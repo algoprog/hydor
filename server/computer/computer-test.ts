@@ -119,6 +119,9 @@ test('actions: checked, with what is wrong said plainly; steps, and a screenshot
   };
   assert.match(err({ action: 'left_click', coordinate: [1280, 10] }), /outside the screenshot, which is 1280×800: x from 0 to 1279/);
   assert.match(err({ action: 'left_click', coordinate: [5, 5] }, null), /Take a screenshot first/);
+  // One full stop between the reason and what follows, also when the reason ends with its own.
+  assert.match(err({ action: 'left_click', coordinate: [5, 5] }, null), /its picture\. Nothing was done\.$/);
+  assert.match(err({ steps: [{ action: 'wait' }, { action: 'left_click', coordinate: [5, 5] }] }, null), /^Step 2: Take a screenshot first .*picture\. Nothing was done\.$/);
   assert.match(err({ action: 'mouse_move' }), /needs coordinate/);
   assert.match(err({ action: 'type' }), /type needs text/);
   assert.match(err({ action: 'fly' }), /“fly” is not an action/);
@@ -407,6 +410,12 @@ test('only in a desktop app with Computer use on: no tools and no instructions o
   assert.match(told, /passwords/);
   assert.match(told, /this Mac/);
   assert.match(told, /Esc/);
+  // Codex calls MCP tools from its exec scripts, where a picture reaches the model only through image(): it is told so.
+  assert.doesNotMatch(told, /image\(c\)/);
+  const codexTold = (computer.spawn!({ agent: 'codex' } as never, deps) as { guides: { text: string }[] }).guides.map((g) => g.text).join(' ');
+  assert.match(codexTold, /tools\.mcp__hydor__computer_screenshot\(\{\}\); for \(const c of r\.content\) if \(c\.type === 'image'\) image\(c\); else text\(c\.text\);/);
+  assert.match(codexTold, /screenshot before acting/);
+  assert.doesNotMatch((computer.spawn!({ agent: 'claude' } as never, deps) as { guides: { text: string }[] }).guides.map((g) => g.text).join(' '), /exec/);
 });
 
 test('macOS’s permissions first: a missing one is named, with where the user allows it', async () => {

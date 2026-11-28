@@ -462,7 +462,10 @@ export function parseInput(input: Record<string, unknown>, g: Geometry | undefin
   const actions: Action[] = [];
   for (const [i, s] of list.entries()) {
     const x = parseAction(s as Record<string, unknown>, g, km);
-    if (typeof x === 'string') return { error: list.length > 1 ? `Step ${i + 1}: ${x}. Nothing was done.` : `${x}. Nothing was done.` };
+    if (typeof x === 'string') {
+      const why = x.replace(/\.$/, '');
+      return { error: list.length > 1 ? `Step ${i + 1}: ${why}. Nothing was done.` : `${why}. Nothing was done.` };
+    }
     actions.push(x);
   }
   return { actions, screenshot: a.screenshot !== false && a.screenshot !== 'false' };

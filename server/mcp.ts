@@ -279,7 +279,8 @@ export function mcpRoutes(app: FastifyInstance, db: DB, sessions: SessionManager
   });
   app.post('/mcp/run/:token', { bodyLimit: MAX_RUN_BODY }, async (req, reply) => {
     const runId = runOf((req.params as { token: string }).token);
-    const live = runId ? sessions.liveByRun(runId) : null;
+    // A new Codex session asks for its tools a moment before the app knows its key: it waits for that (a 404 is fatal to Codex).
+    const live = runId ? await sessions.liveByRunSoon(runId) : null;
     if (!runId || !live) return reply.code(404).send({ error: 'No session runs with that address' });
     // The agent may give up on a call (a tool's time limit): a card still waiting on the user then goes.
     const gone = new AbortController();

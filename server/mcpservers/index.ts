@@ -239,7 +239,8 @@ function relayRoute(d: Deps) {
   const { db } = d;
   d.app.post('/agent/run/:token/mcp', { bodyLimit: 32 << 20 }, async (req, reply) => {
     const runId = LOOPBACK.has(req.ip) ? runOf((req.params as { token: string }).token) : null;
-    const live = runId ? d.sessions.liveByRun(runId) : null;
+    // A new Codex session reaches its servers a moment before the app knows its key (server/mcp.ts says why it waits).
+    const live = runId ? await d.sessions.liveByRunSoon(runId) : null;
     if (!live) return reply.code(403).send({ error: 'Not a running agent' });
     // A confidential session reaches nothing outside but its model.
     if (confidentialKey(db, live.key)) return reply.code(403).send({ error: 'A confidential session reaches no outside server' });

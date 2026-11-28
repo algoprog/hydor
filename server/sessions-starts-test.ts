@@ -113,6 +113,36 @@ test('a second agent process attached to a session stops the first, and the sess
   }
 });
 
+test('the MCP servers reached through the app wait for a run while it starts, and no longer', async () => {
+  // Codex 0.172 asks the app's MCP server for its tools right after answering thread/start, a moment before its session
+  // is attached under the key that answer gives (seen 28 November 2026: a 404 then, and the session had none of them).
+  const m = manager();
+  m.booting = new Map();
+  m.liveByRun = proto.liveByRun;
+  const CODEX = 'codex:01a22488-f884-7310-ab4f-fecfd23d7616';
+  const done = proto.markBooting.call(m, 'r9');
+  const asked = proto.liveByRunSoon.call(m, 'r9', 5000);
+  await sleep(40);
+  m.lives.set(CODEX, { ...live(CODEX, 'r9'), agent: 'codex' });
+  done();
+  assert.equal((await asked)?.key, CODEX);
+  assert.equal(m.booting.size, 0, 'forgotten once attached');
+  assert.equal((await proto.liveByRunSoon.call(m, 'r9', 5000))?.key, CODEX, 'an attached run answers at once');
+  // A run nobody started, and a start that failed, answer at once.
+  let t = Date.now();
+  assert.equal(await proto.liveByRunSoon.call(m, 'nope', 5000), null);
+  const failed = proto.markBooting.call(m, 'r10');
+  const gone = proto.liveByRunSoon.call(m, 'r10', 5000);
+  failed();
+  assert.equal(await gone, null);
+  assert.ok(Date.now() - t < 1000, 'no waiting for those');
+  // A start that hangs is waited for only so long.
+  proto.markBooting.call(m, 'r11');
+  t = Date.now();
+  assert.equal(await proto.liveByRunSoon.call(m, 'r11', 60), null);
+  assert.ok(Date.now() - t >= 50);
+});
+
 test('each run of a session reads MCP servers of its own, with its own address', () => {
   const o = (runId: string) => ({ cwd: '/', sessionId: '00000000-0000-0000-0000-0000000000aa', pageServer: `http://127.0.0.1:8790/mcp/run/${runId}.sig`, runId });
   const files = ['run-one', 'run-two'].map((runId) => {

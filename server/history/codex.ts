@@ -627,7 +627,12 @@ export class CodexParser {
 
   private legacyCall(p: Json, ts?: number) {
     const callId = String(p.call_id ?? p.id ?? `c${this.seq++}`);
-    const name = String(p.name ?? (p.type === 'local_shell_call' ? 'local_shell' : 'tool'));
+    const bare = String(p.name ?? (p.type === 'local_shell_call' ? 'local_shell' : 'tool'));
+    // Codex 0.161 names an MCP server's tool apart from its server ({ namespace: "mcp__hydor", name: "computer_act" }):
+    // its whole name, so that the structured record of the same call (McpToolCall) stands for it and the app's own
+    // tools show as they do (a computer step with its picture). Codex's own namespaces (collaboration) keep the bare name.
+    const ns = typeof p.namespace === 'string' ? p.namespace.replace(/_+$/, '') : '';
+    const name = /^mcp__./.test(ns) ? `${ns}__${bare}` : bare;
     let args: Json = {};
     if (typeof p.arguments === 'string') {
       try {

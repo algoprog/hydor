@@ -436,6 +436,12 @@ export interface BackgroundWork {
 
 export class SessionManager extends EventEmitter {
   lives = new Map<string, Live>();
+  /**
+   * Agent processes started and not attached yet, by run id (markBooting). A new Codex thread is attached only once
+   * Codex has answered thread/start, which gives its key, and Codex 0.172 asks the app's MCP server for its tools right
+   * after answering: the server waits for these (liveByRunSoon), since a 404 then would leave the session without them.
+   */
+  private booting = new Map<string, Promise<void>>();
   private timelines = new Map<string, Timeline>();
   private liveTimers = new Map<string, NodeJS.Timeout>();
   private pendingSummaries = new Set<string>();
@@ -1657,23 +1663,38 @@ export class SessionManager extends EventEmitter {
     if (wikiHookCommand) env.HYDOR_WIKI_HOOK_TOKEN = wikiHookToken(runId);
     const o = { cwd, threadId: opts.threadId, forkFrom: opts.forkFrom, forkLastTurn: opts.forkFrom ? opts.forkAt : undefined, model: opts.model, effort: opts.effort, mode: opts.mode, pageServer: pageServerUrl(runId), add, wikiHookCommand };
     const meta: RunMeta = { runId, agent, createdAt: Date.now(), cwd, opts: { ...o, account } };
-    const runner = await Runner.start(meta, codexSpec(o, env));
-    const adapter = new CodexLive(runner, o);
-    await runner.connect();
+    const booted = this.markBooting(runId);
     try {
-      await adapter.boot();
-    } catch (e) {
-      const tail = lastWords(runner.stderrTail());
-      runner.stop(500);
-      throw new HttpError(500, `Codex did not start: ${(e as Error).message}${tail ? ` (${tail})` : ''}`);
+      const runner = await Runner.start(meta, codexSpec(o, env));
+      const adapter = new CodexLive(runner, o);
+      await runner.connect();
+      try {
+        await adapter.boot();
+      } catch (e) {
+        const tail = lastWords(runner.stderrTail());
+        runner.stop(500);
+        throw new HttpError(500, `Codex did not start: ${(e as Error).message}${tail ? ` (${tail})` : ''}`);
+      }
+      meta.key = `codex:${adapter.sessionId}`;
+      meta.opts = { ...o, account, threadId: adapter.sessionId, forkFrom: undefined, forkLastTurn: undefined };
+      runner.meta = meta;
+      runner.saveMeta();
+      const l: Live = { key: meta.key, agent, cwd, adapter, runner, account, firstNotes: add.notes.join('\n\n') || undefined };
+      this.attach(l);
+      return l;
+    } finally {
+      booted();
     }
-    meta.key = `codex:${adapter.sessionId}`;
-    meta.opts = { ...o, account, threadId: adapter.sessionId, forkFrom: undefined, forkLastTurn: undefined };
-    runner.meta = meta;
-    runner.saveMeta();
-    const l: Live = { key: meta.key, agent, cwd, adapter, runner, account, firstNotes: add.notes.join('\n\n') || undefined };
-    this.attach(l);
-    return l;
+  }
+
+  /** Notes a run as starting until the returned function is called (attached, or failed): see `booting`. */
+  private markBooting(runId: string): () => void {
+    let done!: () => void;
+    this.booting.set(runId, new Promise<void>((resolve) => (done = resolve)));
+    return () => {
+      this.booting.delete(runId);
+      done();
+    };
   }
 
   /** An ACP agent (Gemini CLI, OpenCode…): its own command, driven over the Agent Client Protocol. */
@@ -3915,6 +3936,20 @@ export class SessionManager extends EventEmitter {
   liveByRun(runId: string): { key: string; agent: Agent; cwd: string; acpAgent?: string } | null {
     for (const l of this.lives.values()) if (l.runner.meta.runId === runId) return { key: l.key, agent: l.agent, cwd: l.cwd, acpAgent: l.acpAgent };
     return null;
+  }
+
+  /**
+   * liveByRun, waiting up to `ms` for a run still starting (see `booting`): for the MCP servers an agent reaches through
+   * the app, which Codex asks for their tools a moment before its session is attached. Null for a run that is neither.
+   */
+  async liveByRunSoon(runId: string, ms = 10_000): Promise<ReturnType<SessionManager['liveByRun']>> {
+    const now = this.liveByRun(runId);
+    const starting = now ? undefined : this.booting.get(runId);
+    if (!starting) return now;
+    let timer: NodeJS.Timeout | undefined;
+    await Promise.race([starting, new Promise<void>((resolve) => (timer = setTimeout(resolve, ms)))]);
+    clearTimeout(timer);
+    return this.liveByRun(runId);
   }
 
   /** Links a pull request to the session, or unlinks it (it stays on its host). */
