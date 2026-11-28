@@ -10,7 +10,7 @@ CSS and JavaScript with no framework, dark like the app's own dark theme, and no
 - `build.mjs` copies `src/` to `dist/website`, writes in the version people download (GitHub's latest release)
   with its date and the line that sums it up in `CHANGELOG.md`, makes every page in each language (below), hashes
   every inline script on every page for the Content-Security-Policy, writes `sitemap.xml` (with each page's
-  alternates in the other languages), and adds the app's tour film from `docs/media/hydor-intro.mp4`. Every page asks
+  alternates in the other languages), and adds the launch film from `docs/media/hydor-launch.mp4` (under Cloudflare Pages' 25 MiB a file). Every page asks
   for the pictures and the film with `?v=` and a hash of what they hold: Cloudflare and browsers keep `/img/` and
   `/media/` for a week, so without it a picture taken again under the same name would show the old one until then.
 - `i18n.mjs` is the machinery of the languages (below); `i18n/` holds `strings.json` and the translations;

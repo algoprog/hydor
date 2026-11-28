@@ -34,7 +34,7 @@ const SRC = path.join(ROOT, 'website/src');
 const I18N = path.join(ROOT, 'website/i18n');
 const DIST = process.env.HYDOR_SITE_OUT ? path.resolve(process.env.HYDOR_SITE_OUT) : path.join(ROOT, 'dist/website');
 let OUT = DIST;
-const TOUR = path.join(ROOT, 'docs/media/hydor-intro.mp4');
+const TOUR = path.join(ROOT, 'docs/media/hydor-launch.mp4');
 const PROJECT = 'hydor';
 const args = process.argv.slice(2);
 /** The value of a flag: `--langs en,de` as ['en', 'de'], or null when it is not given. */
