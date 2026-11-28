@@ -626,11 +626,19 @@ export interface MachineView {
   /** Its pages are /m/<id>/… */
   id: string;
   name: string;
-  via: 'url' | 'ssh';
+  /**
+   * How this server reaches it: by its address, over SSH, or `back`: it reaches this server itself (it uses this one) and
+   * lets this one open it, through connections it opens here when asked (server/machines.ts, the back tunnel).
+   */
+  via: 'url' | 'ssh' | 'back';
   url?: string;
   /** SSH host (from ~/.ssh/config, or user@host) and the port Hydor listens on there. */
   ssh?: string;
   port?: number;
+  /** For `back`: its ref among the machines that use this one ('c:' and its own id, as ClientView.ref). */
+  client?: string;
+  /** For a machine this one reaches (`url`, `ssh`): this machine lets it open this one (PUT /api/machines/:id/lend). */
+  lends?: boolean;
   status: MachineStatus;
 }
 
@@ -651,6 +659,10 @@ export interface ClientView {
   takes: boolean;
   /** When it connected. */
   since: number;
+  /** It lets this machine open it (it is in Settings → Machines here as a `back` machine). */
+  lends?: boolean;
+  /** The machine in Settings → Machines here that is this same machine, when there is one: pages list it once, as that machine. */
+  machine?: string;
 }
 
 export interface MachineStatus {
@@ -658,6 +670,8 @@ export interface MachineStatus {
   /** Its hostname and Hydor version, once reached. */
   host?: string;
   version?: string;
+  /** Its own id (GET /api/machine there), once reached. */
+  id?: string;
   error?: string;
   /** Sessions there that need you, and that are working. */
   waiting: number;

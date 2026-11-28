@@ -130,7 +130,7 @@ function EditMachine({ value, onClose, onSaved }: { value: Partial<MachineView> 
   useEffect(() => {
     if (!value) return;
     setName(value.name ?? '');
-    setVia(value.via ?? 'ssh');
+    setVia(value.via === 'url' ? 'url' : 'ssh');
     setSsh(value.ssh ?? '');
     setPort(String(value.port ?? 8790));
     setUrl(value.url ?? '');
