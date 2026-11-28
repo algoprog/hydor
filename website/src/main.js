@@ -959,15 +959,77 @@ void main() {
     const dlg = $('[data-tour-dialog]');
     const vid = $('[data-tour-video]');
     if (!dlg) return;
+    let hls = null;
+    let started = false;
+
+    // The film plays in pieces where it can (hls.js, loaded with the first click), at the quality the connection allows;
+    // Safari plays them by itself; otherwise the single file, the <source> in the page, plays.
+    const file = () => vid.querySelector('source').src;
+    const script = (src) =>
+      new Promise((ok, no) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = ok;
+        s.onerror = no;
+        document.head.append(s);
+      });
+    function single() {
+      hls?.destroy();
+      hls = null;
+      vid.removeAttribute('src');
+      vid.load();
+    }
+    async function stream() {
+      if (started) return hls?.startLoad(-1);
+      started = true;
+      if (!vid.dataset.tourFilm) return;
+      const master = new URL(`${vid.dataset.tourFilm}/master.m3u8`, file()).href;
+      if (/Apple/.test(navigator.vendor) && vid.canPlayType('application/vnd.apple.mpegurl')) return void (vid.src = master);
+      if (!window.MediaSource && !window.ManagedMediaSource) return;
+      try {
+        await script(new URL('../vendor/hls.light-1.7.4.min.js', file()).href);
+        if (!window.Hls?.isSupported()) return;
+        // It starts at the best quality (on a connection the browser calls slow, or with data saving on, at a low one) and
+        // goes up or down as it plays; someone saving data gets 720p at most.
+        const net = navigator.connection;
+        hls = new window.Hls({
+          enableWorker: false,
+          startLevel: -1,
+          testBandwidth: false,
+          abrEwmaDefaultEstimate: net?.saveData || /2g|3g/.test(net?.effectiveType ?? '') ? 1.5e6 : 14e6,
+          maxBufferLength: 20,
+          maxMaxBufferLength: 40,
+          backBufferLength: 15,
+        });
+        if (net?.saveData) hls.autoLevelCapping = 1;
+        hls.on(window.Hls.Events.ERROR, (_e, d) => {
+          if (!d.fatal) return;
+          const at = vid.currentTime;
+          const playing = !vid.paused;
+          single();
+          vid.currentTime = at;
+          if (playing) vid.play().catch(() => {});
+        });
+        hls.loadSource(master);
+        hls.attachMedia(vid);
+      } catch {
+        single();
+      }
+    }
+
     for (const b of $$('[data-tour]'))
-      b.addEventListener('click', () => {
+      b.addEventListener('click', async () => {
         if (typeof dlg.showModal !== 'function') return void (location.href = '/media/hydor-tour.mp4');
         dlg.showModal();
+        await stream();
         vid.play().catch(() => {});
       });
     $('[data-tour-close]').addEventListener('click', () => dlg.close());
     dlg.addEventListener('click', (e) => e.target === dlg && dlg.close());
-    dlg.addEventListener('close', () => vid.pause());
+    dlg.addEventListener('close', () => {
+      vid.pause();
+      hls?.stopLoad();
+    });
   }
 
   /* ---------- The language menu: a native <details> that works without this; Escape, arrow keys, and the choice saved ---------- */

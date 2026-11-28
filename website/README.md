@@ -10,9 +10,13 @@ CSS and JavaScript with no framework, dark like the app's own dark theme, and no
 - `build.mjs` copies `src/` to `dist/website`, writes in the version people download (GitHub's latest release)
   with its date and the line that sums it up in `CHANGELOG.md`, makes every page in each language (below), hashes
   every inline script on every page for the Content-Security-Policy, writes `sitemap.xml` (with each page's
-  alternates in the other languages), and adds the launch film from `docs/media/hydor-launch.mp4` (under Cloudflare Pages' 25 MiB a file). Every page asks
+  alternates in the other languages), and adds the launch film: in pieces (HLS, three qualities up to 1080p60, `film.mjs`) where they are made, and one file (made with the pieces; else `docs/media/hydor-launch.mp4`) for browsers that cannot play the pieces (each under Cloudflare Pages' 25 MiB a file). Every page asks
   for the pictures and the film with `?v=` and a hash of what they hold: Cloudflare and browsers keep `/img/` and
   `/media/` for a week, so without it a picture taken again under the same name would show the old one until then.
+- `film.mjs` encodes the film in pieces (`node website/film.mjs <master>.mp4`, a minute and a half). They and the single file are about
+  200 MB, too much for git, so they stay in a folder outside the repository (`~/.cache/hydor-site/launch-film`, or `HYDOR_SITE_FILM`) that
+  `build.mjs` copies to `media/film-<hash>/`; `--deploy` refuses to publish without them. The player is hls.js (the light
+  build, Apache-2.0, in `src/vendor/`), loaded when the dialog opens; Safari plays the pieces by itself.
 - `i18n.mjs` is the machinery of the languages (below); `i18n/` holds `strings.json` and the translations;
   `i18n-test.mjs` checks them.
 - `docs.mjs` makes the docs (`/docs`) from the repository's Markdown: a page for each topic of the guide

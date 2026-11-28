@@ -35,6 +35,8 @@ const I18N = path.join(ROOT, 'website/i18n');
 const DIST = process.env.HYDOR_SITE_OUT ? path.resolve(process.env.HYDOR_SITE_OUT) : path.join(ROOT, 'dist/website');
 let OUT = DIST;
 const TOUR = path.join(ROOT, 'docs/media/hydor-launch.mp4');
+/** The tour film in pieces (website/film.mjs): kept outside the repository, they are too large for it. */
+const FILM_ROOT = process.env.HYDOR_SITE_FILM || path.join(os.homedir(), '.cache/hydor-site/launch-film');
 const PROJECT = 'hydor';
 const args = process.argv.slice(2);
 /** The value of a flag: `--langs en,de` as ['en', 'de'], or null when it is not given. */
@@ -192,7 +194,22 @@ async function build({ extract = false } = {}) {
 
   // The tour film is the app's own (docs/media), not a copy kept here.
   fs.mkdirSync(path.join(OUT, 'media'), { recursive: true });
-  fs.copyFileSync(TOUR, path.join(OUT, 'media/hydor-tour.mp4'));
+  const film = tourFilm();
+  fs.copyFileSync(film?.single ?? TOUR, path.join(OUT, 'media/hydor-tour.mp4'));
+  // The same film in pieces, which the player prefers (main.js): its folder, named after its content, beside the single
+  // file, and the folder's name in the pages that have the dialog.
+  if (film) {
+    fs.cpSync(film.src, path.join(OUT, 'media', film.dir), { recursive: true });
+    for (const f of fs.readdirSync(OUT, { recursive: true }).filter((x) => /(^|\/)index\.html$/.test(x))) {
+      const file = path.join(OUT, f);
+      const text = fs.readFileSync(file, 'utf8');
+      if (/data-tour-video(="")?/.test(text)) fs.writeFileSync(file, text.replace(/data-tour-video(="")?/, `data-tour-video="" data-tour-film="${film.dir}"`));
+    }
+  } else {
+    const how = `the tour film is not in pieces in ${FILM_ROOT}: node website/film.mjs <master>.mp4 makes them (about 140 MB, kept outside git); the page plays the single file`;
+    if (args.includes('--deploy')) throw new Error(`${how}. Not publishing (visitors would get the compressed file).`);
+    console.log(`  ${how}`);
+  }
   // Every page in the sitemap, with its alternates in the other languages.
   const urls = [...entries]
     .sort(([a], [b]) => (a === '/' ? -1 : b === '/' ? 1 : a.localeCompare(b)))
@@ -224,6 +241,16 @@ async function build({ extract = false } = {}) {
   const file = path.join(I18N, 'strings.json');
   const listed = fs.existsSync(file) ? Object.keys(JSON.parse(fs.readFileSync(file, 'utf8'))) : [];
   if (record.size && (listed.length !== record.size || listed.some((k) => !record.has(k)))) console.log('  website/i18n/strings.json is out of date: run  node website/build.mjs --extract');
+}
+
+/** The folder of the tour film's pieces, and where it is, or null when website/film.mjs has not made them here. */
+function tourFilm() {
+  const meta = path.join(FILM_ROOT, 'film.json');
+  if (!fs.existsSync(meta)) return null;
+  const { dir, single } = JSON.parse(fs.readFileSync(meta, 'utf8'));
+  const one = /^single-[0-9a-f]{8}\.mp4$/.test(single ?? '') ? path.join(FILM_ROOT, single) : null;
+  const src = path.join(FILM_ROOT, dir);
+  return /^film-[0-9a-f]{8}$/.test(dir) && fs.existsSync(path.join(src, 'master.m3u8')) ? { dir, src, single: one && fs.existsSync(one) ? one : null } : null;
 }
 
 /** Every page asks for the pictures and the film with ?v= and a hash of what they hold. Cloudflare and browsers keep
@@ -261,6 +288,8 @@ const TYPES = {
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
   '.mp4': 'video/mp4',
+  '.m3u8': 'application/vnd.apple.mpegurl',
+  '.m4s': 'video/iso.segment',
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml',
   '.json': 'application/json',
