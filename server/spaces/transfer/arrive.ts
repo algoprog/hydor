@@ -75,17 +75,19 @@ const text = (v: unknown, max = 100_000): string | undefined => (typeof v === 's
  */
 export function arrivalPlace(db: DB, q: { name?: string; rel?: string; also?: string[] }, version: string): ArrivalPlace {
   const home = homeDir();
+  // An empty folder is free, unless a project here has it (one made today and still empty, say).
+  const free = (p: string) => isFreePlace(p) && !projectAt(db, p);
   let folder: string;
   if (q.rel) {
     const parts = relParts(q.rel);
     const base = path.join(home, ...parts);
     folder = base;
-    for (let i = 2; !isFreePlace(folder); i++) folder = `${base}-${i}`;
+    for (let i = 2; !free(folder); i++) folder = `${base}-${i}`;
   } else {
     const root = path.join(taskRoot(db), 'Projects');
     const name = slug(q.name?.trim() || 'project');
     folder = path.join(root, name);
-    for (let i = 2; !isFreePlace(folder); i++) folder = path.join(root, `${name}-${i}`);
+    for (let i = 2; !free(folder); i++) folder = path.join(root, `${name}-${i}`);
   }
   const also = q.also?.map((rel) => {
     try {
@@ -96,6 +98,16 @@ export function arrivalPlace(db: DB, q: { name?: string; rel?: string; also?: st
     }
   });
   return { folder, free: freeSpace(folder), home, platform: process.platform, version, ...(also ? { also } : {}) };
+}
+
+/**
+ * The project here whose folder, or one of whose other folders, is `folder`. Two projects you make may share a folder
+ * (createSpace allows it), but one arriving never takes another's: they would share its files and its memory too.
+ */
+export function projectAt(db: DB, folder: string): { id: string; name: string } | undefined {
+  const fold = process.platform === 'darwin' || process.platform === 'win32' ? (p: string) => p.toLowerCase() : (p: string) => p;
+  const want = fold(path.resolve(folder));
+  return allSpaces(db).find((s) => [s.folder, ...(s.folders ?? [])].some((f) => typeof f === 'string' && f && fold(path.resolve(f)) === want));
 }
 
 // ---- arriving ------------------------------------------------------------------------------------------------------
@@ -133,6 +145,8 @@ export async function arrive(d: Heard, stream: Readable, o: ArriveOptions): Prom
   if (!path.isAbsolute(o.folder)) throw new HttpError(400, 'Which folder? Give its whole path');
   const folder = path.resolve(o.folder);
   if (!isFreePlace(folder)) throw new HttpError(409, `There are files at ${folder} already: pick a new or empty folder`);
+  const owner = projectAt(db, folder);
+  if (owner) throw new HttpError(409, `${folder} is the folder of the project “${owner.name}” here: pick a new or empty folder`);
   if (!['copy', 'sync', 'move'].includes(o.how)) throw new HttpError(400, 'how: copy, sync or move');
   const parent = path.dirname(folder);
   const preexisting = exists(folder);

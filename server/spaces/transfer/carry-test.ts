@@ -537,6 +537,23 @@ test('the arrival place: free, numbered beside a taken one, or the new-project p
   assert.throws(() => arrivalPlace(db, { rel: '/abs' }, '1'));
 });
 
+test('the arrival place passes over an empty folder that a project here has, and arriving there is refused (409)', async () => {
+  const home = process.env.HOME!;
+  const mine = path.join(home, 'Naget', 'Projects', 'recipes');
+  fs.mkdirSync(mine, { recursive: true });
+  const other = path.join(home, 'Naget', 'Projects', 'recipes-other');
+  fs.mkdirSync(other, { recursive: true });
+  const p = createSpace(db, { name: 'Recipes', folder: mine, folders: [other] });
+  assert.equal(arrivalPlace(db, { rel: 'Naget/Projects/recipes' }, '1').folder, path.join(home, 'Naget/Projects/recipes-2'), 'its own folder, empty, is not offered');
+  assert.equal(arrivalPlace(db, { rel: 'Naget/Projects/recipes-other' }, '1').folder, path.join(home, 'Naget/Projects/recipes-other-2'), 'nor one of its other folders');
+  const unused = await carryBundle(db, id);
+  await assert.rejects(arrive(d, unused, { folder: mine, how: 'copy', from: 'laptop' }), (e: any) => e.status === 409 && /is the folder of the project “Recipes” here/.test(e.message));
+  unused.destroy();
+  assert.deepEqual(fs.readdirSync(mine), [], 'nothing written there');
+  db.prepare('delete from spaces where id = ?').run(p.id);
+  assert.equal(arrivalPlace(db, { rel: 'Naget/Projects/recipes' }, '1').folder, mine, 'free again once the project is gone');
+});
+
 test('leaving: everything of the project goes with it and nothing else is touched', async () => {
   const r = await arrive(d, await carryBundle(db, id), { folder: path.join(tmp, 'to-move', 'thesis'), how: 'move', from: 'laptop' });
   const moved = spaceById(db, r.project.id)!;
