@@ -1,13 +1,10 @@
-// Word suggestions: the rest of the word after the caret, from a small model of the app's own mixed with Qwen3.5-0.8B,
-// on this computer (docs/plans/word-suggestions.md). This is the server's part: its routes, and the service behind them
-// (service.ts) that sets things up, runs the two processes and personalises on a schedule.
+// Word suggestions: the rest of the word after the caret, from the Grayling engine on this computer (docs/plans/word-suggestions.md).
+// This is the server's part: its routes, and the service behind them (service.ts) that holds the one connection to the engine.
 import type { SuggestRequest } from '../../shared/suggest.ts';
 import { HttpError } from '../auth.ts';
 import type { Deps, Feature } from '../features/types.ts';
-import { cleanJudged } from './fit.ts';
+import { cleanJudged, cleanUsage, cleanWord } from './clean.ts';
 import { SuggestService } from './service.ts';
-import { cleanWord } from './kept.ts';
-import { cleanUsage } from './usage.ts';
 
 let svc: SuggestService | null = null;
 /** The service, once the routes are up. */
@@ -67,12 +64,12 @@ export const suggest: Feature = {
   id: 'suggest',
   routes(d: Deps) {
     const s = (svc = new SuggestService(d.db, (state) => d.broadcast({ t: 'feature', id: 'suggest', data: state })));
-    d.app.get('/api/suggest', async () => s.state());
+    d.app.get('/api/suggest', async () => s.refresh());
     d.app.put('/api/suggest', async (req) => s.configure(req.body ?? {}));
     d.app.post('/api/suggest', async (req, reply) => {
       const body = cleanRequest(req.body);
       if (!s.settings.enabled || !s.surfaceOn(body.surface)) return reply.code(204).send();
-      // The request is closed (the person typed on): the worker is told to stop it.
+      // The request is closed (the person typed on): the engine is told to stop it.
       const ac = new AbortController();
       reply.raw.on('close', () => {
         if (!reply.raw.writableFinished) ac.abort();
@@ -82,10 +79,10 @@ export const suggest: Feature = {
       return out;
     });
     d.app.post('/api/suggest/warm', async () => s.warm());
-    d.app.post('/api/suggest/train', async () => s.train());
-    d.app.post('/api/suggest/train/pause', async () => s.pause());
-    d.app.delete('/api/suggest/train', async () => s.stopTraining());
-    d.app.delete('/api/suggest/personal', async () => s.forget());
+    d.app.post('/api/suggest/train', async () => s.learn('now'));
+    d.app.post('/api/suggest/train/pause', async () => s.learn('pause'));
+    d.app.delete('/api/suggest/train', async () => s.learn('stop'));
+    d.app.delete('/api/suggest/personal', async () => s.learn('forget'));
     // What suggestions did, and the guesses judged, as counts: the page sends them in batches.
     d.app.post('/api/suggest/usage', async (req) => {
       const body = req.body ?? {};
@@ -95,7 +92,7 @@ export const suggest: Feature = {
     // The words kept as typed (Esc on a fix): never a typo again.
     d.app.post('/api/suggest/kept', async (req) => {
       const b = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
-      return { kept: s.keep(cleanWord(b.word)) };
+      return { kept: await s.keep(cleanWord(b.word)) };
     });
     d.app.delete('/api/suggest/kept', async () => s.forgetKept());
   },

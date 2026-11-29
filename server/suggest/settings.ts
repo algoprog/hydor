@@ -1,6 +1,9 @@
-// The settings of word suggestions: kept in the database (kv, "suggest.settings") as the part that differs from
+// Hydor's own settings of word suggestions: kept in the database (kv, "suggest.settings") as the part that differs from
 // SUGGEST_DEFAULTS, read through the same checks a change goes through, so a value that is no longer valid reads as its default.
-import os from 'node:os';
+// Only the settings that are Hydor's own are kept here (where suggestions show, how sure they must be, what is read, what is
+// learned from); the engine's (language model, its size, threads, learning, its schedule) belong to the Grayling engine on
+// this computer, which every program that uses it shares: configure() hands those to it (service.ts).
+import { GRAYLING_SETTING_KEYS } from 'grayling/node';
 import { SUGGEST_DEFAULTS, SUGGEST_LIMITS, type SuggestSettings } from '../../shared/suggest.ts';
 import { HttpError } from '../auth.ts';
 import { kvGet, kvSet, type DB } from '../db.ts';
@@ -14,6 +17,10 @@ const WHERE = ['chat', 'docs', 'notes', 'other'] as const;
 const SOURCES = ['messages', 'replies', 'notes', 'docs'] as const;
 const NUMBERS = ['precision', 'typedWords', 'contextWords', 'threads', 'userWeight', 'trainThreads'] as const;
 const SWITCHES = ['enabled', 'nextWord', 'midText', 'fixTypos', 'switchByLanguage', 'sessionCache', 'personalise', 'trainGpu'] as const;
+
+/** The settings that are the engine's, shared by every program that uses it (what `GraylingSettings` holds). */
+export const ENGINE_KEYS: readonly (keyof SuggestSettings)[] = GRAYLING_SETTING_KEYS;
+const OWN_KEYS = (Object.keys(SUGGEST_DEFAULTS) as (keyof SuggestSettings)[]).filter((k) => !ENGINE_KEYS.includes(k));
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
@@ -60,33 +67,32 @@ export function merge(base: SuggestSettings, patch: unknown, strict: boolean): S
   return out;
 }
 
-/** The settings now: the defaults, with what is kept laid over them. */
+/** What a patch holds of the engine's settings (the keys it names), and what of Hydor's own. */
+export function splitPatch(patch: Record<string, unknown>): { engine: Record<string, unknown>; own: Record<string, unknown> } {
+  const engine: Record<string, unknown> = {};
+  const own: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(patch)) ((ENGINE_KEYS as readonly string[]).includes(k) ? engine : own)[k] = v;
+  return { engine, own };
+}
+
+/** Hydor's own settings now: the defaults, with what is kept laid over them (the engine's are the defaults here: the engine says its own). */
 export function readSettings(db: DB): SuggestSettings {
   const raw = kvGet(db, KEY);
   if (!raw) return structuredClone(SUGGEST_DEFAULTS);
   try {
-    return merge(structuredClone(SUGGEST_DEFAULTS), JSON.parse(raw), false);
+    const kept = JSON.parse(raw) as Record<string, unknown>;
+    // An older version kept the engine's settings here too: they went to the engine (adopt), and are not read from here again.
+    return merge(structuredClone(SUGGEST_DEFAULTS), splitPatch(isObj(kept) ? kept : {}).own, false);
   } catch {
     return structuredClone(SUGGEST_DEFAULTS);
   }
 }
 
-/** Keeps `next` (only what differs from the defaults, so a later default shows in what was never changed). */
+/** Keeps `next`'s own settings (only what differs from the defaults, so a later default shows in what was never changed). */
 export function writeSettings(db: DB, next: SuggestSettings) {
   const diff: Record<string, unknown> = {};
-  for (const k of Object.keys(next) as (keyof SuggestSettings)[]) {
+  for (const k of OWN_KEYS) {
     if (JSON.stringify(next[k]) !== JSON.stringify(SUGGEST_DEFAULTS[k])) diff[k] = next[k];
   }
   kvSet(db, KEY, JSON.stringify(diff));
 }
-
-/** Threads for the language model's server: the setting, else the smaller of 4 and half the cores. */
-export const llmThreads = (s: SuggestSettings) => s.threads || Math.max(1, Math.min(4, Math.floor(os.cpus().length / 2)));
-/** Threads for the small model's worker: 2, or the setting (at most 4). */
-export const workerThreads = (s: SuggestSettings) => (s.threads ? Math.min(4, s.threads) : 2);
-/**
- * Threads for personalising: the setting, else the smaller of 16 and half the logical cores (the physical cores on a computer with
- * two threads each). It runs at the lowest priority, so whatever else the computer is doing goes first; on a 16-core processor 16
- * threads learned about 1.2 times as fast as 8 and 1.1 times as fast as 12.
- */
-export const trainThreads = (s: SuggestSettings) => s.trainThreads || Math.max(1, Math.min(16, Math.floor(os.cpus().length / 2)));
