@@ -29236,5 +29236,10 @@
   "inside middle text after the caret cursor more text following mid sentence insert word chip above fit before": "dentro medio texto después del cursor más texto siguiente mitad frase insertar palabra chip encima ajustar antes",
   "typo typos misspelled spelling mistake wrong word correct fix autocorrect right word tab esc keep": "errata erratas error ortográfico ortografía falta palabra incorrecta corregir arreglar autocorrección palabra correcta tab esc conservar",
   "want: all or fix": "want: all or fix",
-  "word: one word": "word: one word"
+  "word: one word": "word: one word",
+  "The Grayling engine is not reachable: {0}": "El motor Grayling no está accesible: {0}",
+  "it could not be started": "no se pudo iniciar",
+  "Word suggestions are not available: {0}": "Las sugerencias de palabras no están disponibles: {0}",
+  "Word suggestions are not running yet": "Las sugerencias de palabras aún no están en marcha",
+  "The language model's settings, and those for threads and learning below, are shared with the other programs on this computer that use Grayling.": "Los ajustes del modelo de lenguaje, y los de threads y aprendizaje que aparecen abajo, se comparten con los demás programas de este equipo que usan Grayling."
 }

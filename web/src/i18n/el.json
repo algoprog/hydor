@@ -31076,5 +31076,10 @@
   "inside middle text after the caret cursor more text following mid sentence insert word chip above fit before": "inside middle text after the caret cursor more text following mid sentence insert word chip above fit before μέσα μέση κείμενο μετά δρομέας περισσότερο κείμενο επόμενο μέση πρότασης εισαγωγή λέξη από πάνω πριν",
   "typo typos misspelled spelling mistake wrong word correct fix autocorrect right word tab esc keep": "typo typos misspelled spelling mistake wrong word correct fix autocorrect right word tab esc keep τυπογραφικό λάθος ορθογραφία λάθος λέξη διόρθωση αυτόματη διόρθωση σωστή λέξη διατήρηση",
   "want: all or fix": "want: all or fix",
-  "word: one word": "word: one word"
+  "word: one word": "word: one word",
+  "The Grayling engine is not reachable: {0}": "Η μηχανή Grayling δεν είναι προσβάσιμη: {0}",
+  "it could not be started": "δεν ήταν δυνατή η εκκίνησή της",
+  "Word suggestions are not available: {0}": "Οι προτάσεις λέξεων δεν είναι διαθέσιμες: {0}",
+  "Word suggestions are not running yet": "Οι προτάσεις λέξεων δεν λειτουργούν ακόμη",
+  "The language model's settings, and those for threads and learning below, are shared with the other programs on this computer that use Grayling.": "Οι ρυθμίσεις του γλωσσικού μοντέλου, καθώς και αυτές για τα threads και τη μάθηση παρακάτω, μοιράζονται με τα άλλα προγράμματα σε αυτόν τον υπολογιστή που χρησιμοποιούν το Grayling."
 }

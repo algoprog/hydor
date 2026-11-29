@@ -20,7 +20,7 @@ import { memorySchema } from '../memory/store.ts';
 import { initPages } from '../pages/store.ts';
 import { adopt, endLeftovers, pruneEmpty, whatToAdopt } from './adopt.ts';
 import { cleanJudged, cleanUsage, cleanWord } from './clean.ts';
-import { FakeHost } from './fake-host.ts';
+import { FakeHost } from './tests/fake-host.ts';
 import { suggest, suggestService, cleanRequest } from './index.ts';
 import { CLAIM, engineEnv, instanceOf, retryAfter, SuggestService } from './service.ts';
 import { merge, readSettings, writeSettings } from './settings.ts';

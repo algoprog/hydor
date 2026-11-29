@@ -29237,5 +29237,10 @@
   "inside middle text after the caret cursor more text following mid sentence insert word chip above fit before": "inside middle text after the caret cursor more text following mid sentence insert word chip above fit before テキスト内 途中 文中 カーソルの後ろ 挿入 候補 単語 チップ",
   "typo typos misspelled spelling mistake wrong word correct fix autocorrect right word tab esc keep": "typo typos misspelled spelling mistake wrong word correct fix autocorrect right word tab esc keep 誤字 タイプミス スペルミス 間違い 修正 訂正 自動修正 正しい単語",
   "want: all or fix": "want: all or fix",
-  "word: one word": "word: one word"
+  "word: one word": "word: one word",
+  "The Grayling engine is not reachable: {0}": "Grayling エンジンに接続できません: {0}",
+  "it could not be started": "起動できませんでした",
+  "Word suggestions are not available: {0}": "単語候補を利用できません: {0}",
+  "Word suggestions are not running yet": "単語候補はまだ動作していません",
+  "The language model's settings, and those for threads and learning below, are shared with the other programs on this computer that use Grayling.": "言語モデルの設定と、下のスレッドと学習の設定は、このコンピューターで Grayling を使う他のプログラムと共有されます。"
 }

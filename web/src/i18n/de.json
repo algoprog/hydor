@@ -29870,5 +29870,10 @@
   "inside middle text after the caret cursor more text following mid sentence insert word chip above fit before": "innerhalb mitte text nach dem cursor mehr text folgend mitten im satz einfügen wort chip darüber passen davor",
   "typo typos misspelled spelling mistake wrong word correct fix autocorrect right word tab esc keep": "tippfehler fehler falsch geschrieben rechtschreibung falsches wort korrigieren korrektur autokorrektur richtiges wort tab esc behalten typo",
   "want: all or fix": "want: all or fix",
-  "word: one word": "word: one word"
+  "word: one word": "word: one word",
+  "The Grayling engine is not reachable: {0}": "Die Grayling-Engine ist nicht erreichbar: {0}",
+  "it could not be started": "sie konnte nicht gestartet werden",
+  "Word suggestions are not available: {0}": "Wortvorschläge sind nicht verfügbar: {0}",
+  "Word suggestions are not running yet": "Wortvorschläge laufen noch nicht",
+  "The language model's settings, and those for threads and learning below, are shared with the other programs on this computer that use Grayling.": "Die Einstellungen für das Sprachmodell sowie die unten für Threads und Lernen gelten für alle Programme auf diesem Computer, die Grayling verwenden."
 }

@@ -31073,5 +31073,10 @@
   "inside middle text after the caret cursor more text following mid sentence insert word chip above fit before": "文本内部 中间 光标后 插入符 更多文字 后面 句中 插入 单词 提示条 上方 适合 之前 inside middle caret cursor",
   "typo typos misspelled spelling mistake wrong word correct fix autocorrect right word tab esc keep": "错别字 拼写错误 拼错 拼写 错误单词 更正 纠正 修正 自动更正 正确单词 typo typos autocorrect tab esc 保留",
   "want: all or fix": "want：all 或 fix",
-  "word: one word": "word：一个单词"
+  "word: one word": "word：一个单词",
+  "The Grayling engine is not reachable: {0}": "无法连接 Grayling 引擎：{0}",
+  "it could not be started": "无法启动",
+  "Word suggestions are not available: {0}": "词语建议不可用：{0}",
+  "Word suggestions are not running yet": "词语建议尚未运行",
+  "The language model's settings, and those for threads and learning below, are shared with the other programs on this computer that use Grayling.": "语言模型的设置，以及下方线程和学习的设置，与此电脑上其他使用 Grayling 的程序共享。"
 }
