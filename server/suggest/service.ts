@@ -10,6 +10,7 @@ import {
   connect,
   GRAYLING_SETTING_DEFAULTS,
   GraylingError,
+  installProgram,
   optionsFor,
   suggestState,
   type Grayling,
@@ -102,6 +103,8 @@ export interface ServiceOptions {
   env?: NodeJS.ProcessEnv;
   /** For a test: the waits of the connection. */
   timeouts?: Partial<Timeouts>;
+  /** For a test: gets the engine's program (default: Grayling's `installProgram`). */
+  installProgram?: (o: { env: NodeJS.ProcessEnv; signal: AbortSignal }) => Promise<string>;
 }
 
 export class SuggestService {
@@ -267,6 +270,9 @@ export class SuggestService {
           this.changed();
         }),
       );
+      // Connected to an engine another program started, with no program of its own: when that engine goes (the person quit Grayling's
+      // app) there is nothing to start one with. The program is got then, if the background download of the client has not got it.
+      this.offs.push(g.on('disconnect', () => void this.getProgram(g, env)));
       // What this connection tells the engine: the program it claims, and the texts it can give for learning.
       await g.claim([CLAIM]);
       await g.provide((job) => this.texts(job), Date.now());
@@ -288,6 +294,23 @@ export class SuggestService {
     } catch (e) {
       if (!signal.aborted) this.fail(e instanceof GraylingError ? e.message : ((e as Error)?.message ?? String(e)));
       return null;
+    }
+  }
+
+  private gettingProgram = false;
+
+  /** The engine this connection used has gone and there is no program here to start one: get it, and the connection starts one with it. */
+  private async getProgram(g: Grayling, env: NodeJS.ProcessEnv) {
+    if (this.gettingProgram || this.stopped || this.g !== g || g.hasProgram) return;
+    if (!this.o.installProgram && process.env.GRAYLING_INSTALL === 'off') return;
+    this.gettingProgram = true;
+    try {
+      const program = await (this.o.installProgram ?? ((o) => installProgram(o)))({ env, signal: this.abort.signal });
+      if (!this.stopped && this.g === g && !g.hasProgram) g.setProgram(program);
+    } catch (e) {
+      if (!this.abort.signal.aborted) console.warn(`[suggest] getting the engine's program: ${(e as Error).message}`);
+    } finally {
+      this.gettingProgram = false;
     }
   }
 

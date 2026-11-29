@@ -769,6 +769,44 @@ test('the engine gone and back: the state says so at once, and it carries on by 
   assert.equal((await ask({ surface: 'chat', text: 'Hello wor', client: 'tab-back' })).statusCode, 200);
 });
 
+test('an engine that ends while this connection has no program: the program is got then, and the connection is given it', async () => {
+  // An engine another program (Grayling's own app) started, a connection with nothing to start one with: when the engine goes, the
+  // program is got (once, however often the connection drops) and handed to the connection, which then starts an engine by itself.
+  const home = path.join(tmp, 'noprogram-home');
+  fs.mkdirSync(home, { recursive: true, mode: 0o700 });
+  const fake = await FakeHost.start(home);
+  const db4 = openDb(path.join(fs.mkdtempSync(path.join(tmp, 'noprogram-')), 'np.db'));
+  memorySchema(db4);
+  initPages(db4);
+  const got: string[] = [];
+  const stub = path.join(tmp, 'stub-grayling');
+  fs.writeFileSync(stub, '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  const own = new SuggestService(db4, undefined, {
+    env: { ...process.env, GRAYLING_HOME: home },
+    dataDir: '/tmp/hydor-noprogram',
+    installProgram: async () => {
+      got.push('asked');
+      await sleep(50);
+      return stub;
+    },
+  });
+  try {
+    await own.warm();
+    await until('the connection', () => fake.conns.size === 1);
+    const g = (own as unknown as { g: { hasProgram: boolean } | null }).g!;
+    assert.equal(g.hasProgram, false, 'no program here');
+    assert.equal(got.length, 0, 'nothing is got while the engine runs');
+    await fake.stop();
+    await until('the program to be asked for', () => got.length === 1);
+    await until('the connection to have the program', () => g.hasProgram);
+    // It goes on dropping: the program is not got again.
+    assert.equal(got.length, 1);
+  } finally {
+    await own.stop();
+    await fake.stop();
+  }
+});
+
 test('no engine and no program: failed with the reason, tried again after ten minutes and twice as long after each failure, never with every request', async () => {
   const home = path.join(tmp, 'nobody-home');
   fs.mkdirSync(home, { recursive: true, mode: 0o700 });
