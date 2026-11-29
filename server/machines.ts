@@ -444,6 +444,9 @@ class Machine extends EventEmitter {
         let share = typeof run?.share === 'number' ? run.share : run?.total ? (run.done ?? 0) / run.total : undefined;
         if (share !== undefined) share = Math.round(Math.max(0, Math.min(1, share)) * 100) / 100;
         this.setStatus({ update: run ? { phase: String(run.phase), ...(share !== undefined ? { share } : {}) } : undefined });
+      } else if (e.t === 'sync-changed' && typeof e.link === 'string' && e.link && e.link.length <= 200) {
+        // A project this machine keeps in sync with its copy there changed there: the hub looks at once (it checks the link is this machine's).
+        this.emit('sync-changed', this.def.id, e.link);
       } else if (e.t === 'call' && typeof e.id === 'number' && typeof e.op === 'string') {
         void this.answer(ws, e.id, e.op, e.args);
       } else if (e.t === 'notify' && e.n && !e.n.machine) {
@@ -684,6 +687,8 @@ export class Machines extends EventEmitter {
     m.lookedAt = () => this.looked.at(m.def.id);
     m.on('changed', () => this.emit('changed'));
     m.on('notify', (n: NotifyEvent) => this.emit('notify', n));
+    // A project kept in sync with a copy on that machine changed there (the machine's id in this list, the link).
+    m.on('sync-changed', (id: string, link: string) => this.emit('sync-changed', id, link));
     m.start();
   }
 

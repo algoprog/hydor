@@ -25,6 +25,17 @@ export function useFeatureEvent(id: string, fn: Handler) {
   useEffect(() => onFeatureEvent(id, (e) => ref.current(e)), [id]);
 }
 
+/**
+ * Whether `path` is `folder` or lies inside it (a 'files' event: a round of "Keep in sync" wrote into a project's folder, and
+ * the listings and editors of what is in it look at once). Compares as the server writes paths, with `/`.
+ */
+export function insideFolder(path: string, folder: unknown): boolean {
+  if (typeof folder !== 'string' || !folder) return false;
+  const p = path.replace(/\\/g, '/').replace(/\/+$/, '');
+  const f = folder.replace(/\\/g, '/').replace(/\/+$/, '');
+  return p === f || p.startsWith(`${f}/`);
+}
+
 /** What the message box did with words given to it: sent them as a message, or put them in the box. */
 export type Composed = 'sent' | 'added';
 

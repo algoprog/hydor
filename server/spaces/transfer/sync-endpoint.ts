@@ -25,6 +25,7 @@ import { spaceById, updateSpace } from '../index.ts';
 import { memoryKeyOf } from './carry.ts';
 import { keyOf, noteHash } from './merge.ts';
 import { BundleError, isSafeRel, isTemporary, joinSafe, nameProblem, relativeTo, tempBeside } from './safe.ts';
+import { peerQuiet, peerRefresh } from './peer-watch.ts';
 import { bundleStream, readBundle } from './stream.ts';
 import { SYNC_FILE_LIMIT, walk } from './walk.ts';
 
@@ -318,6 +319,35 @@ function skillsChanged(d: SyncDeps, id: string) {
   d.broadcast({ t: 'feature', id: 'skillpack', data: { space: id } });
 }
 
+const filesTold = new Map<string, { at: number; timer?: NodeJS.Timeout }>();
+/** How often open pages hear that files arrived in the same folder. */
+export const FILES_TOLD_MS = 500;
+
+/**
+ * Open pages hear (a 'files' feature event with the folder) that a round wrote into a project's folder: the folder views and
+ * editors look at once instead of at their next turn. At most once in FILES_TOLD_MS for a folder; the last one is never lost.
+ */
+function filesArrived(d: SyncDeps, folder: string | null | undefined) {
+  if (!folder) return;
+  const s = filesTold.get(folder) ?? { at: 0 };
+  filesTold.set(folder, s);
+  const tell = () => {
+    s.at = Date.now();
+    s.timer = undefined;
+    d.broadcast({ t: 'feature', id: 'files', data: { folder } });
+    // An entry that has been quiet for a while is forgotten.
+    const t = setTimeout(() => filesTold.get(folder) === s && !s.timer && Date.now() - s.at >= FILES_TOLD_MS * 4 && filesTold.delete(folder), FILES_TOLD_MS * 4 + 50);
+    t.unref();
+  };
+  if (s.timer) return;
+  const wait = s.at + FILES_TOLD_MS - Date.now();
+  if (wait <= 0) tell();
+  else {
+    s.timer = setTimeout(tell, wait);
+    s.timer.unref();
+  }
+}
+
 /**
  * Files from a bundle (the hub's pull from the other machine): each is written to a temporary name beside its place, checked,
  * and renamed over it only when the place still is what its record's `expect` says; its time is the sender's. Nothing is
@@ -329,6 +359,9 @@ export async function syncPush(d: SyncDeps, id: string, stream: Readable, o: { s
   const temps = new Set<string>();
   const links = new Map<string, boolean>();
   let skills = false;
+  // The folders a file was written into, whose pages hear of it; and this project's own watcher (peer-watch.ts) leaves the round's echo alone.
+  const touched = new Set<string>();
+  const endQuiet = peerQuiet(id);
   try {
     await readBundle(
       stream,
@@ -378,6 +411,7 @@ export async function syncPush(d: SyncDeps, id: string, stream: Readable, o: { s
               res.size = st.size;
               res.mtime = rounded(st);
               if (rec.area === 'skills') skills = true;
+              else touched.add(root);
               if (skill && after !== null) record(d.db, { name: skill, action: before === null ? 'create' : 'update', before, after, space: id });
             } catch (e) {
               res.why = (e as Error).message;
@@ -392,6 +426,8 @@ export async function syncPush(d: SyncDeps, id: string, stream: Readable, o: { s
   } finally {
     for (const t of temps) await fs.promises.rm(t, { force: true }).catch(() => {});
     if (skills) skillsChanged(d, id);
+    for (const f of touched) filesArrived(d, f);
+    endQuiet();
   }
   return { results };
 }
@@ -414,6 +450,17 @@ async function trash(abs: string) {
 /** The changes the hub makes: renames (a conflict's loser), removals (to the Trash), details and notes. */
 export async function syncApply(d: SyncDeps, id: string, body: ApplyBody): Promise<{ results: ApplyResult[] }> {
   const r = rootsOf(d.db, id);
+  const endQuiet = peerQuiet(id);
+  const touched = new Set<string>();
+  try {
+    return await applyChanges(d, id, r, body, touched);
+  } finally {
+    for (const f of touched) filesArrived(d, f);
+    endQuiet();
+  }
+}
+
+async function applyChanges(d: SyncDeps, id: string, r: Roots, body: ApplyBody, touched: Set<string>): Promise<{ results: ApplyResult[] }> {
   const b = (body ?? {}) as ApplyBody;
   const results: ApplyResult[] = [];
   const links = new Map<string, boolean>();
@@ -442,6 +489,7 @@ export async function syncApply(d: SyncDeps, id: string, body: ApplyBody): Promi
       res.size = now.size;
       res.mtime = rounded(now);
       if (op.area === 'skills') skills = true;
+      else touched.add(root);
     } catch (e) {
       res.why = (e as Error).message;
     }
@@ -468,6 +516,7 @@ export async function syncApply(d: SyncDeps, id: string, body: ApplyBody): Promi
       await trash(abs);
       res.ok = true;
       if (op.area === 'skills') skills = true;
+      else touched.add(root);
       if (skill && text !== null) record(d.db, { name: skill, action: 'remove', before: text, after: null, space: id });
     } catch (e) {
       res.why = (e as Error).message;
@@ -555,6 +604,8 @@ export function setSyncMark(d: SyncDeps, id: string, mark: unknown, ifLink?: str
   const { sync: _was, ...rest } = s;
   d.db.prepare('update spaces set data = ? where id = ?').run(JSON.stringify(m ? { ...rest, sync: m } : rest), id);
   d.broadcast({ t: 'feature', id: 'spaces', data: { changed: true } });
+  // Whether another machine keeps it may have changed: its folder is watched or not (peer-watch.ts).
+  peerRefresh();
   return true;
 }
 

@@ -59,6 +59,7 @@ import { FolderFinder } from '../../components/FolderPicker';
 import { RefreshIcon } from '../../components/RefreshIcon';
 import { Button, cx, Empty, IconButton, MenuBack, MenuItem, MenuSep, Popover, Throbber, useConfirm, useIsMobile } from '../../components/ui';
 import { api, post, put } from '../../lib/api';
+import { insideFolder, useFeatureEvent } from '../../lib/featureEvents';
 import { ago, basename, bytes, dirname, joinPath } from '../../lib/format';
 import { go, openFile, useFilePeek } from '../../lib/nav';
 import { canReveal, reveal, revealLabel } from '../../lib/reveal';
@@ -680,6 +681,11 @@ export function FolderView({ dir, onDir, base, select, onFile = openFile, onSear
     for (const p of expanded) void load(p);
   }, [dir, expanded, load]);
   useEffect(refresh, [refresh]);
+  // Files that arrive from another machine (a project kept in sync) show at once, not at the next turn of the clock below.
+  useFeatureEvent('files', (e) => {
+    const folder = (e.data as { folder?: unknown } | null)?.folder;
+    if (insideFolder(dir, folder) || [...expanded].some((p) => insideFolder(p, folder))) refresh();
+  });
   // Agents change files all the time: what is on screen stays fresh.
   useEffect(() => {
     const t = setInterval(() => document.visibilityState === 'visible' && refresh(), 5000);

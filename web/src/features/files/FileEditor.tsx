@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { ArrowLeft, ClipboardPaste, Copy, CornerDownRight, Download, Ellipsis, Eye, FileDiff, FolderOpen, Highlighter, Keyboard, MessageSquarePlus, Replace, RotateCcw, Save, Scissors, Search, Signature, SlidersHorizontal, Sparkles, SquareTerminal, TextSelect, WrapText } from 'lucide-react';
 import { api, ApiError, post, put } from '../../lib/api';
+import { insideFolder, useFeatureEvent } from '../../lib/featureEvents';
 import type { EditorHandle, EditorSnapshot, EditorStatus } from '../../lib/codemirror';
 import { basename, bytes, dirname } from '../../lib/format';
 import { canReveal, reveal, revealLabel } from '../../lib/reveal';
@@ -429,27 +430,33 @@ export function FileEditor({
   // Pick up edits made by agents or terminals, every second while an agent is at work.
   const watchMs = useWatchMs();
   const loaded = !!file;
+  const checking = useRef(false);
+  // Whether the file changed on disk: reloaded when there is nothing unsaved, else the file says it changed.
+  const checkDisk = useCallback(async () => {
+    if (document.visibilityState !== 'visible' || checking.current) return;
+    checking.current = true;
+    try {
+      const st = await api<{ exists: boolean; mtime: number }>(`/api/fs/stat?path=${encodeURIComponent(path)}`);
+      if (!st.exists || st.mtime === mtime.current) return;
+      if (dirtyRef.current) setChangedOnDisk(true);
+      else {
+        const f = await load();
+        if (f?.content != null) editor.current?.setDoc(forEditor(f.content), { flash: true });
+      }
+    } catch {
+    } finally {
+      checking.current = false;
+    }
+  }, [path, load]);
   useEffect(() => {
     if (!loaded || media) return;
-    let busy = false;
-    const t = setInterval(async () => {
-      if (document.visibilityState !== 'visible' || busy) return;
-      busy = true;
-      try {
-        const st = await api<{ exists: boolean; mtime: number }>(`/api/fs/stat?path=${encodeURIComponent(path)}`);
-        if (!st.exists || st.mtime === mtime.current) return;
-        if (dirtyRef.current) setChangedOnDisk(true);
-        else {
-          const f = await load();
-          if (f?.content != null) editor.current?.setDoc(forEditor(f.content), { flash: true });
-        }
-      } catch {
-      } finally {
-        busy = false;
-      }
-    }, watchMs);
+    const t = setInterval(() => void checkDisk(), watchMs);
     return () => clearInterval(t);
-  }, [loaded, path, load, media, watchMs]);
+  }, [loaded, media, watchMs, checkDisk]);
+  // A file that arrives from another machine (a project kept in sync) shows at once: its folder says so.
+  useFeatureEvent('files', (e) => {
+    if (loaded && !media && insideFolder(path, (e.data as { folder?: unknown } | null)?.folder)) void checkDisk();
+  });
 
   useEffect(() => {
     if (mode !== 'diff') return;

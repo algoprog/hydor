@@ -394,6 +394,40 @@ test('links: nothing is read, written, renamed or removed through a symbolic lin
   fs.rmSync(path.join(folder, 'selflink.txt'));
 });
 
+test('files arriving in the folder are told to the pages: one \'files\' feature event with the folder, at most one in 500 ms, the last never lost; skills and nothing written tell none', async () => {
+  const filesTold = () => told.filter((e) => e.id === 'files');
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  // What the earlier tests wrote has been told, and the half second after it is over.
+  await sleep(1200);
+  told.length = 0;
+  const src = path.join(tmp, 'src-files');
+  // One push: one event, with the project's folder.
+  await syncPush(d, id, send(src, [{ path: 'fev1.txt', text: '1', mtime: 1_700_000_000_000 }]));
+  assert.deepEqual(filesTold().map((e) => e.data), [{ folder }]);
+  // A push right after it: held back, and told once the half second is over; three pushes make that one.
+  await syncPush(d, id, send(src, [{ path: 'fev2.txt', text: '2' }]));
+  await syncPush(d, id, send(src, [{ path: 'fev3.txt', text: '3' }]));
+  await syncPush(d, id, send(src, [{ path: 'fev4.txt', text: '4' }]));
+  assert.equal(filesTold().length, 1);
+  await sleep(700);
+  assert.equal(filesTold().length, 2);
+  // A removal through syncApply tells too.
+  await sleep(600);
+  const st = stat(path.join(folder, 'fev1.txt'));
+  await syncApply(d, id, { remove: [{ area: 'folder', path: 'fev1.txt', expect: st }] });
+  assert.equal(filesTold().length, 3);
+  // A push that writes nothing (the place changed since the hub looked), a skill, and details alone tell no page about the folder.
+  await sleep(600);
+  await syncPush(d, id, send(src, [{ path: 'fev2.txt', text: 'other', expect: null }]));
+  assert.ok(fs.readFileSync(path.join(folder, 'fev2.txt'), 'utf8') === '2');
+  await syncPush(d, id, send(src, [{ area: 'skills', path: 'tidy-files/SKILL.md', text: '---\nname: tidy-files\ndescription: Use when tidying the files, to keep them in order\n---\n# Tidy\n\n1. Look.\n2. Sort.\n3. Report.\n' }]));
+  await syncApply(d, id, { details: { description: 'about it still' } });
+  await sleep(700);
+  assert.equal(filesTold().length, 3);
+  for (const f of ['fev2.txt', 'fev3.txt', 'fev4.txt']) fs.rmSync(path.join(folder, f), { force: true });
+  fs.rmSync(path.join(spaceSkillsDir(id), 'tidy-files'), { recursive: true, force: true });
+});
+
 test('nothing temporary was left anywhere', async () => {
   assert.deepEqual(leftovers(folder, outside, spaceSkillsDir(id).replace(/\/skills$/, '')), []);
 });

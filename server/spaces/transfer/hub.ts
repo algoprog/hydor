@@ -28,6 +28,7 @@ import { arrivalPlace } from './arrive.ts';
 import { endpointOf, isGone, LONG, RemoteError, SHORT, selfName, transferClients, transferMachines, Unreachable, useTransferLocal, wordsOf, type Endpoint } from './endpoints.ts';
 import { keyOf, mergeDetails, mergeFiles, mergeNotes, settle, type Base, type BaseEntry, type FilePlan, type Outcome } from './merge.ts';
 import { setSyncMark, syncRoutes, type ApplyBody, type ApplyResult } from './sync-endpoint.ts';
+import { MAX_WATCHED_DIRS, startPeerWatch } from './peer-watch.ts';
 import { sizeWords } from './safe.ts';
 import { BundleError, tapBundle } from './stream.ts';
 
@@ -663,6 +664,8 @@ interface Live {
   watcher?: fs.FSWatcher;
   watched?: string;
   debounce?: NodeJS.Timeout;
+  /** The other machine said its copy changed: a round starts soon. */
+  poke?: NodeJS.Timeout;
   ac?: AbortController;
   progress?: SyncLink['progress'];
   /** The marks as last written, to write them only when they change. */
@@ -673,7 +676,10 @@ const lives = new Map<string, Live>();
 let active = 0;
 const waiting: Live[] = [];
 const MAX_ROUNDS = 2;
-const MAX_WATCHED_DIRS = 5000;
+/** A round starts this long after the other machine says its copy changed (a burst of changes makes one). */
+const POKE_MS = 500;
+/** A round starts this long after the last change in the project's own folder (a burst of changes makes one). */
+export const WATCH_MS = 1500;
 const tellLink = throttled(250);
 
 const linkOf = (L: LinkRow, live?: Live): SyncLink => ({
@@ -803,7 +809,7 @@ async function run(live: Live) {
   }
 }
 
-/** Watches the project's folder: a change there brings a round about three seconds later. */
+/** Watches the project's folder: a change there brings a round about a second and a half later. */
 function watch(live: Live, folder: string | null, dirs: number) {
   if (live.watcher && (live.watched !== folder || !folder)) {
     live.watcher.close();
@@ -816,7 +822,7 @@ function watch(live: Live, folder: string | null, dirs: number) {
       const n = String(name ?? '').replace(/\\/g, '/');
       if (n.startsWith('.git/') || n === '.git' || n.includes('/.git/') || n.includes('node_modules/') || /(^|\/)\.hydor-(sync|arriving)-/.test(n)) return;
       clearTimeout(live.debounce);
-      live.debounce = setTimeout(() => want(live), 3000);
+      live.debounce = setTimeout(() => want(live), WATCH_MS);
       live.debounce.unref();
     });
     live.watcher.on('error', () => {
@@ -843,6 +849,7 @@ async function endLink(live: Live, why: Why['by'], o: { clearHere: boolean; clea
   live.ac?.abort();
   clearTimeout(live.timer);
   clearTimeout(live.debounce);
+  clearTimeout(live.poke);
   live.watcher?.close();
   lives.delete(L.id);
   deleteLinkRows(dep().db, L.id);
@@ -1187,6 +1194,25 @@ function hubRoutes(d: Deps) {
 }
 
 let stopClients: (() => void) | null = null;
+let stopPeers: (() => void) | null = null;
+
+/** What a poke needs of a link (a test gives its own). */
+export type PokeTarget = Pick<Live, 'row' | 'dead' | 'poke'>;
+
+/**
+ * The machine on the other side of a link says its copy changed (peer-watch.ts there): a round soon, so a change made there
+ * reaches this side in seconds. Only the machine the link points at may say so; a frame for a link this server does not keep is ignored.
+ */
+export function syncChanged(machine: string, link: string, seam: { links?: Map<string, PokeTarget>; start?: (live: PokeTarget) => void; ms?: number } = {}) {
+  const live = (seam.links ?? lives).get(link);
+  if (!live || live.dead || live.row.machine !== machine) return;
+  clearTimeout(live.poke);
+  live.poke = setTimeout(() => {
+    live.poke = undefined;
+    (seam.start ?? ((l) => want(l as Live)))(live);
+  }, seam.ms ?? POKE_MS);
+  live.poke.unref();
+}
 
 export const projectHub: Feature = {
   id: 'project-hub',
@@ -1200,6 +1226,9 @@ export const projectHub: Feature = {
     deps = d;
     stopClients = watchClients();
     transferMachines()?.setCallHandler({ call: answerCall, back: handedBack });
+    transferMachines()?.on('sync-changed', syncChanged);
+    // Projects another machine keeps in sync: a change here is told to it at once (peer-watch.ts).
+    stopPeers = startPeerWatch({ db: d.db, self: () => machineId(d.db), tell: (ref, frame) => transferClients()?.tell(ref, frame) ?? false });
     tables(d.db);
     d.db.prepare("update project_links set state = 'ok' where state = 'syncing'").run();
     const rows = (d.db.prepare('select * from project_links order by created_at').all() as Row[]).map(rowOf);
@@ -1214,11 +1243,15 @@ export const projectHub: Feature = {
     stopClients?.();
     stopClients = null;
     transferMachines()?.setCallHandler(null);
+    transferMachines()?.off('sync-changed', syncChanged);
+    stopPeers?.();
+    stopPeers = null;
     for (const live of lives.values()) {
       live.dead = true;
       live.ac?.abort();
       clearTimeout(live.timer);
       clearTimeout(live.debounce);
+      clearTimeout(live.poke);
       live.watcher?.close();
     }
     for (const r of transfers.values()) if (!r.t.endedAt) r.ac.abort();

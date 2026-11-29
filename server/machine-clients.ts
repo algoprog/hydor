@@ -5,6 +5,7 @@
 //
 // Frames, as JSON text. Here to there: { t: 'call', id, op, args }. There to here: { t: 'reply', id, ok, value | status, error }
 // and, unasked, { t: 'transfer', handoff, transfer }. Only the socket registered for a machine may send those two.
+// Also here to there, unasked (tell): { t: 'sync-changed', link } says a project kept in sync changed here (peer-watch.ts).
 import { EventEmitter } from 'node:events';
 import WebSocket from 'ws';
 import type { ClientView } from '../shared/types.ts';
@@ -41,6 +42,8 @@ interface Entry {
   view: ClientView;
   /** Calls waiting for an answer from this socket (they end with it). */
   pending: Map<number, Pending>;
+  /** Sockets of the same machine that this one replaced and that are still open (the machine is listed twice, say): the newest of them takes over when this one closes. */
+  older: Entry[];
 }
 
 /** What a stream this machine asked for waits for: the socket the client opens for it (see `expectStream`). */
@@ -85,21 +88,30 @@ export class MachineClients extends EventEmitter {
       since: Date.now(),
       ...(o.lend && id ? { lends: true } : {}),
     };
-    const entry: Entry = { ws, ref, name: o.tokenName, tokenId: o.tokenId, view, pending: new Map() };
-    // A machine that connects again replaces its old socket's entry (that one may not have noticed it is gone yet).
+    const entry: Entry = { ws, ref, name: o.tokenName, tokenId: o.tokenId, view, pending: new Map(), older: [] };
+    // A machine that connects again replaces its old socket's entry (that one may not have noticed it is gone yet). An old socket
+    // that is still open is kept behind it: when the new one closes first (another listing of the same machine ended), the machine
+    // stays reachable, and what it tells this one (a project changed there) still comes.
+    const was = this.byRef.get(ref);
+    if (was) entry.older = [...was.older, was].filter((x) => x.ws.readyState === WebSocket.OPEN);
     this.byRef.set(ref, entry);
     // One that stops answering (it slept, the network changed) is ended, which runs the close below.
     watchControl(ws);
     ws.on('message', (raw: unknown) => this.heard(entry, raw));
     ws.on('close', () => {
       const mine = this.byRef.get(ref) === entry;
-      if (mine) this.byRef.delete(ref);
+      const next = mine ? entry.older.filter((x) => x.ws.readyState === WebSocket.OPEN).pop() : undefined;
+      if (next) {
+        next.older = entry.older.filter((x) => x !== next);
+        this.byRef.set(ref, next);
+      } else if (mine) this.byRef.delete(ref);
       for (const [n, p] of entry.pending) {
         clearTimeout(p.timer);
         p.reject(new Unreachable(`${entry.name} is not connected now`));
         entry.pending.delete(n);
       }
-      if (mine) {
+      if (next) this.emit('changed');
+      else if (mine) {
         // What it was asked to open and has not yet is not coming now.
         for (const [stream, x] of this.expected) if (x.ref === ref && x.tokenId === entry.tokenId) this.dropStream(stream, new Unreachable(`${entry.name} is not connected now`));
         this.emit('changed');
@@ -178,6 +190,18 @@ export class MachineClients extends EventEmitter {
         reject(new Unreachable(`${e.name} is not connected now: ${(err as Error).message}`));
       }
     });
+  }
+
+  /** Sends a frame to a connected machine over its socket, with no answer asked; false when it is not connected (nothing is kept for later). */
+  tell(ref: string, frame: unknown): boolean {
+    const e = this.byRef.get(ref);
+    if (!e || e.ws.readyState !== WebSocket.OPEN) return false;
+    try {
+      e.ws.send(JSON.stringify(frame));
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   private heard(e: Entry, raw: unknown) {

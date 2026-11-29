@@ -189,6 +189,87 @@ async function roundDone(after, ms = 40_000) {
   }, ms, 200);
 }
 
+/** A page's socket (/ws) on a server, with the frames it has heard (it resolves once the server has said hello). */
+const listen = (n) =>
+  new Promise((resolve, reject) => {
+    const frames = [];
+    const w = new WebSocket(`ws://127.0.0.1:${PORTS[n]}/ws`, { headers: { authorization: `Bearer ${tokens[n]}`, origin: `http://127.0.0.1:${PORTS[n]}` } });
+    const t = setTimeout(() => reject(new Error(`the page socket on ${n} did not open`)), 15_000);
+    w.on('message', (d) => {
+      let m;
+      try {
+        m = JSON.parse(String(d));
+      } catch {
+        return;
+      }
+      frames.push(m);
+      if (m.t === 'hello') {
+        clearTimeout(t);
+        resolve({ frames, close: () => w.close() });
+      }
+    });
+    w.on('error', reject);
+  });
+const filesFrames = (sock, folder) => sock.frames.filter((m) => m.t === 'feature' && m.id === 'files' && m.data?.folder === folder);
+const secs = (ms) => (ms === null ? 'not seen' : `${(ms / 1000).toFixed(1)} s`);
+
+/**
+ * "Keep in sync" is live in both directions: once the link's first round is over and its rounds have settled, an edit made on the
+ * machine that does NOT keep the link reaches the keeper within 10 s (its shortest timed round is 30 s: only the machine telling it
+ * at once can do that), and an edit on the keeper reaches the other within 10 s; a page's socket on the machine that receives files
+ * hears a 'files' feature event with that project's folder. K and P: { n: 'a' | 'b', dir, link: () => the link as its keeper lists it }.
+ */
+async function liveSync(label, K, P, files, T) {
+  // The rounds the earlier changes brought are over (a timed round is 30 s or more away after each).
+  await until(`${label}: the link is idle`, async () => (await K.link())?.state === 'ok', 60_000, 200);
+  await sleep(5000);
+  await until(`${label}: the link is idle again`, async () => (await K.link())?.state === 'ok', 60_000, 200);
+  const sockK = await listen(K.n);
+  const sockP = await listen(P.n);
+  try {
+    // P → K: an edit of a file, and a new one.
+    const p0 = Date.now();
+    put(P.dir, files.peerEdits, `edited live on ${P.n}\n`, Date.now());
+    put(P.dir, 'live/from-peer.txt', `new live on ${P.n}\n`, Date.now());
+    const edited = await until('edit on P', async () => fs.readFileSync(`${K.dir}/${files.peerEdits}`, 'utf8') === `edited live on ${P.n}\n` && fs.existsSync(`${K.dir}/live/from-peer.txt`), 10_000, 100).then(() => Date.now() - p0, () => null);
+    check(`${label}: an edit on ${P.n} (it does not keep the link) reaches the keeper ${K.n} within 10 s (took ${secs(edited)})`, edited !== null, `${JSON.stringify(await K.link())}`);
+    console.log(`     timing ${label} ${P.n}→${K.n}: ${edited} ms`);
+    await sleep(300);
+    check(`${label}: a page socket on ${K.n}, which got the files, heard a 'files' event with the project's folder`, filesFrames(sockK, K.dir).length > 0, JSON.stringify(sockK.frames.filter((m) => m.id === 'files')));
+    // K → P.
+    await sleep(4000);
+    const k0 = Date.now();
+    put(K.dir, files.keeperEdits, `edited live on ${K.n}\n`, Date.now());
+    put(K.dir, 'live/from-keeper.txt', `new live on ${K.n}\n`, Date.now());
+    const back = await until('edit on K', async () => fs.readFileSync(`${P.dir}/${files.keeperEdits}`, 'utf8') === `edited live on ${K.n}\n` && fs.existsSync(`${P.dir}/live/from-keeper.txt`), 10_000, 100).then(() => Date.now() - k0, () => null);
+    check(`${label}: an edit on the keeper ${K.n} reaches ${P.n} within 10 s (took ${secs(back)})`, back !== null, `${JSON.stringify(await K.link())}`);
+    console.log(`     timing ${label} ${K.n}→${P.n}: ${back} ms`);
+    await sleep(300);
+    check(`${label}: a page socket on ${P.n}, which got the files, heard a 'files' event with the project's folder`, filesFrames(sockP, P.dir).length > 0, JSON.stringify(sockP.frames.filter((m) => m.id === 'files')));
+    // The round that wrote to P is followed by at most two more within 10 s (one for what P's watcher held while it wrote: the echo, which
+    // finds nothing and writes nothing on P), and then the keeper is idle until the next change. A round counts when it ends in step: the link's `at`.
+    const seen = new Set();
+    for (let end = k0 + 10_000; Date.now() < end; await sleep(100)) {
+      const l = await K.link();
+      if (l?.at && l.at >= k0) seen.add(l.at);
+    }
+    const first = [...seen].sort();
+    check(`${label}: the round that wrote to ${P.n} is followed by at most 2 more within 10 s (rounds ended: ${first.length})`, first.length >= 1 && first.length <= 3, JSON.stringify(first.map((x) => x - k0)));
+    console.log(`     rounds ${label} within 10 s of the ${K.n} edit: ${first.length} (ended at +${first.map((x) => x - k0).join(' ms, +')} ms)`);
+    const late = new Set();
+    for (let end = Date.now() + 6000; Date.now() < end; await sleep(100)) {
+      const l = await K.link();
+      if (l?.at && l.at > first[first.length - 1]) late.add(l.at);
+    }
+    check(`${label}: the keeper is idle afterwards, no round for 6 s with nothing changed`, late.size === 0, JSON.stringify([...late].map((x) => x - k0)));
+    check(`${label}: the live changes left both trees the same`, await until('same trees', async () => same(hashes(tree(K.dir)), hashes(tree(P.dir))), 20_000, 300).then(() => true, () => false), diff(tree(K.dir), tree(P.dir)));
+    void T;
+  } finally {
+    sockK.close();
+    sockP.close();
+  }
+}
+
 async function main() {
   fs.rmSync(ROOT, { recursive: true, force: true });
   fs.mkdirSync(ROOT, { recursive: true });
@@ -346,6 +427,7 @@ async function main() {
   put(folderA, 'watched.txt', 'seen by the watcher\n', Date.now());
   const seen = await until('the watcher', async () => fs.existsSync(`${folderS}/watched.txt`), 25_000, 300).then(() => true, () => false);
   check('sync: a change in the folder is carried by itself, without Sync now', seen);
+  await liveSync('live sync', { n: 'a', dir: folderA, link }, { n: 'b', dir: folderS }, { peerEdits: 'edit_b.txt', keeperEdits: 'edit_a.txt' }, T1);
 
   // A file that leaves a side's listing while it is still on disk is not deleted: a folder Git now ignores stays on both machines.
   const sync = async () => {
@@ -644,6 +726,7 @@ async function main() {
   check('back sync: a new file made on a reaches b', fs.existsSync(`${folderBSb}/new_a.txt`) && fs.readFileSync(`${folderBSb}/new_a.txt`, 'utf8') === 'new on a\n');
   check('back sync: a new file made on b reaches a', fs.existsSync(`${folderBS}/sub/new_b.txt`) && fs.readFileSync(`${folderBS}/sub/new_b.txt`, 'utf8') === 'new on b\n');
   check('back sync: both trees are the same after the round', same(hashes(tree(folderBS)), hashes(tree(folderBSb))), diff(tree(folderBS), tree(folderBSb)));
+  await liveSync('live back sync', { n: 'b', dir: folderBSb, link: linkB }, { n: 'a', dir: folderBS }, { peerEdits: 'edit_b.txt', keeperEdits: 'edit_a.txt' }, T2);
 
   // One of b's own projects to a, through the back machine.
   const ownB = await makeOnB('BackOwn', { 'x.txt': 'x\n', 'd/y.txt': 'y\n'.repeat(200), 'bin/run.sh': '#!/bin/sh\n' });

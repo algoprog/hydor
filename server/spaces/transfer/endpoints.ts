@@ -88,6 +88,9 @@ export interface MachinesFor {
     /** Sends a frame up the machine's open socket (false: there is none). */
     tell(frame: unknown): boolean;
   };
+  /** 'sync-changed' (machine id, link): a project kept in sync with a copy on that machine changed there. */
+  on(event: string, fn: (...a: any[]) => void): unknown;
+  off(event: string, fn: (...a: any[]) => void): unknown;
   /** Who answers what a machine of the list asks of this server over its socket. */
   setCallHandler(h: { call(machine: { id: string; name: string }, op: string, args: unknown): Promise<unknown>; back(machine: { id: string; name: string }): void } | null): void;
 }
@@ -97,6 +100,8 @@ export interface ClientsFor {
   list(): ClientView[];
   get(ref: string): ClientView | undefined;
   call(ref: string, op: string, args: unknown, timeoutMs: number): Promise<unknown>;
+  /** Sends a frame over its socket with no answer asked (false: it is not connected). */
+  tell(ref: string, frame: unknown): boolean;
   /** 'transfer' (ref, handoff, Transfer), 'gone' (ref) and 'back' (ref). */
   on(event: string, fn: (...a: any[]) => void): unknown;
   off(event: string, fn: (...a: any[]) => void): unknown;

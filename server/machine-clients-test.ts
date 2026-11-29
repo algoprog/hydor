@@ -326,6 +326,68 @@ test('a socket that stops answering ping is ended with the usual close: gone, pe
   }
 });
 
+test('two sockets of one machine: when the newest closes first the older one that is still open takes over (no gone), and its frames and calls still work', async () => {
+  const c = new MachineClients();
+  const seen: string[] = [];
+  for (const e of ['gone', 'back']) c.on(e, (ref?: string) => seen.push(`${e}:${ref}`));
+  const old = new FakeSocket();
+  const mid = new FakeSocket();
+  const fresh = new FakeSocket();
+  c.add(old.ws, hello);
+  c.add(mid.ws, hello);
+  c.add(fresh.ws, hello);
+  seen.length = 0;
+  // The newest is the one asked and told.
+  assert.equal(c.tell(`c:${ID}`, { n: 1 }), true);
+  assert.deepEqual([old.sent.length, mid.sent.length, fresh.sent.length], [0, 0, 1]);
+  fresh.close();
+  assert.ok(c.get(`c:${ID}`), 'still listed');
+  assert.deepEqual(seen, [], 'not gone');
+  assert.equal(c.tell(`c:${ID}`, { n: 2 }), true);
+  assert.deepEqual(mid.sent, [{ n: 2 }], 'the next newest took over');
+  // A frame from the one that took over is heard as the registered socket's (a transfer notice).
+  const got: string[] = [];
+  c.on('transfer', (ref: string, handoff: string) => got.push(`${ref}:${handoff}`));
+  mid.hear({ t: 'transfer', handoff: 'h1', transfer: { id: 't', state: 'sending', done: { bytes: 1, files: 1 }, total: { bytes: 2, files: 2 } } });
+  assert.deepEqual(got, [`c:${ID}:h1`]);
+  // One that closed already is not taken over by: the last closes, the machine is gone.
+  old.close();
+  assert.ok(c.get(`c:${ID}`));
+  mid.close();
+  assert.equal(c.get(`c:${ID}`), undefined);
+  assert.deepEqual(seen, [`gone:c:${ID}`]);
+  // An old socket closing after a newer one replaced it, when it is not open any more, takes nothing away (the usual case).
+  const o2 = new FakeSocket();
+  const n2 = new FakeSocket();
+  c.add(o2.ws, hello);
+  o2.close();
+  c.add(n2.ws, hello);
+  assert.equal(c.tell(`c:${ID}`, { n: 3 }), true);
+  assert.equal(n2.sent.length, 1);
+  n2.close();
+  assert.equal(c.get(`c:${ID}`), undefined);
+});
+
+test('tell: a frame goes up the socket of the machine, with nothing asked; false when it is not connected or its socket is not open', async () => {
+  const c = new MachineClients();
+  const a = new FakeSocket();
+  c.add(a.ws, hello);
+  assert.equal(c.tell(`c:${ID}`, { t: 'sync-changed', link: 'l1' }), true);
+  assert.deepEqual(a.sent, [{ t: 'sync-changed', link: 'l1' }]);
+  assert.equal(c.tell('c:ffffffff', { t: 'sync-changed', link: 'l1' }), false);
+  // A socket that is closing takes nothing; one that throws is false, not an error.
+  a.readyState = 2;
+  assert.equal(c.tell(`c:${ID}`, { t: 'sync-changed', link: 'l2' }), false);
+  assert.equal(a.sent.length, 1);
+  a.readyState = 1;
+  a.send = () => {
+    throw new Error('broken pipe');
+  };
+  assert.equal(c.tell(`c:${ID}`, { t: 'x' }), false);
+  a.close();
+  assert.equal(c.tell(`c:${ID}`, { t: 'sync-changed', link: 'l3' }), false);
+});
+
 let passed = 0;
 for (const [name, fn] of tests) {
   try {

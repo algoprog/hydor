@@ -3,7 +3,7 @@
 // Build and run:
 //   OUTDIR=dist/dev node scripts/build-server.mjs web/src/lib/featureEvents-test.ts && node dist/dev/featureEvents-test.js
 import assert from 'node:assert/strict';
-import { composeAction, composeInsert, putText, RESEND_MS, type ComposeDetail } from './featureEvents';
+import { composeAction, composeInsert, insideFolder, putText, RESEND_MS, type ComposeDetail } from './featureEvents';
 
 let passed = 0;
 let total = 0;
@@ -79,6 +79,19 @@ test('words added to the box: after what is there, or in place of the choice the
   assert.equal(putText('', 'I’ll go with: B'), 'I’ll go with: B');
   assert.equal(putText('half a thought', 'I’ll go with: B'), 'half a thought I’ll go with: B');
   assert.equal(putText('Size: M, colour: red', 'colour: blue', 'colour: red'), 'Size: M, colour: blue');
+});
+
+test('insideFolder: a path is in the folder a "files" event names when it is that folder or below it, not a sibling that shares a prefix', () => {
+  assert.ok(insideFolder('/home/me/proj', '/home/me/proj'));
+  assert.ok(insideFolder('/home/me/proj/src/a.ts', '/home/me/proj'));
+  assert.ok(insideFolder('/home/me/proj/', '/home/me/proj'));
+  assert.ok(insideFolder('/home/me/proj/src', '/home/me/proj/'));
+  assert.ok(!insideFolder('/home/me/proj-two/a.ts', '/home/me/proj'));
+  assert.ok(!insideFolder('/home/me', '/home/me/proj'));
+  assert.ok(insideFolder('C:\\work\\proj\\a.txt', 'C:/work/proj'));
+  assert.ok(!insideFolder('/home/me/proj', undefined));
+  assert.ok(!insideFolder('/home/me/proj', ''));
+  assert.ok(!insideFolder('/home/me/proj', 42));
 });
 
 console.log(`\n${passed}/${total} passed`);
