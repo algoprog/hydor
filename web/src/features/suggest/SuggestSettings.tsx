@@ -1,7 +1,8 @@
 // Settings → Capabilities → Word suggestions: the grey rest of the word after the caret while you type (and the next
-// word, dimmer), from a small model of the app's own, learning from what you write, and a larger language model, both
-// on this computer. At the top the switch and how it is doing (set-up, the language model and why it is not running,
-// which model is in use, when it last learned, learning under way); then every option, in groups.
+// word, dimmer), from a small model learning from what you write and a larger language model, both run by the Grayling
+// engine on this computer (which other programs share, so its settings are shared). At the top the switch and how it is
+// doing (set-up, the language model and why it is not running, which model is in use, when it last learned, learning under
+// way); then every option, in groups.
 import { useEffect, useState, type ReactNode } from 'react';
 import { useSearch } from 'wouter';
 import { SUGGEST_LIMITS, type SuggestCounts, type SuggestSettings as Settings, type SuggestStatus } from '@shared/suggest';
@@ -322,7 +323,9 @@ export function SuggestSettings() {
               ]}
             />
           }
-        />
+        >
+          <span className="block text-[12px] text-fg-3">The language model's settings, and those for threads and learning below, are shared with the other programs on this computer that use Grayling.</span>
+        </Row>
         <Row
           label="Language model size"
           hint="8-bit guesses a little better; 4-bit takes less memory"
