@@ -44,6 +44,8 @@ for (const k of Object.keys(process.env)) if (k.startsWith('GRAYLING') && k !== 
 delete process.env.HYDOR_SUGGEST;
 for (const k of Object.keys(process.env)) if (k.startsWith('HYDOR_SUGGEST_')) delete process.env[k];
 process.env.GRAYLING_HOME = HOME;
+// The program is never downloaded by a test (it would be, once the package has its program.json): none is found, none is fetched.
+process.env.GRAYLING_INSTALL = 'off';
 process.env.XDG_CACHE_HOME = path.join(tmp, 'cache');
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -857,7 +859,7 @@ test('what an older version kept is brought over once for a data folder (a dry r
     assert.deepEqual(what.usage, { since: 5, total: { shown: 9 }, days: {} });
     assert.deepEqual([what.kept, what.settings], [['teh'], { llm: 'off', precision: 0.3 }]);
     assert.deepEqual([what.personal, what.llama, what.venv, what.venvGpu], ['personal', 'llama', 'venv', 'venv-gpu'].map((d) => path.join(old, d)));
-    assert.deepEqual(what.models?.map((m) => path.basename(m)).sort(), ['hydor-suggest-49m-0123456789ab', 'qwen3.5-0.8b-base-0123456789ab']);
+    assert.deepEqual(what.models, [cache], 'the cache folder itself: the engine looks in it for the model folders');
     const took: unknown[] = [];
     // The engine renames folders into place: the stand-in does too.
     const g = {

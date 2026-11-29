@@ -88,10 +88,7 @@ Word suggestions are on by default and set themselves up the first time a messag
 about 1.2 GB), so a scratch copy driven in a browser needs `HYDOR_SUGGEST=off` unless it has all of these; `scripts/guide-shots` and the
 desktop app's tests set it.
 
-The code that built the small model, and its tests, are in [`scripts/word-suggest/`](../scripts/word-suggest/) (its
-README says how the released model was made). To run its tests, install the packages that README lists, then
-`cd scripts/word-suggest && CUDA_VISIBLE_DEVICES= python -m unittest discover -s tests`: they need no corpus, no data
-and no GPU.
+The code that built the small model, and its tests, are in [`training/`](https://github.com/algoprog/grayling/tree/main/training) of the Grayling repository (it was `scripts/word-suggest/` here; that folder's README says so).
 
 Use on your phone (`server/phone/`) never runs the computer's own `tailscale` in tests: `phone-test.ts` plays it with
 `server/phone/fake-tailscale.mjs`, a stand-in that answers `version`, `status --json` and `serve` from a state file

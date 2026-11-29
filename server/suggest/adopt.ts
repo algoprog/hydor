@@ -119,13 +119,10 @@ export function whatToAdopt(db: DB, dataDir: string, cacheRoot?: string): AdoptW
   }
   const folders: [keyof AdoptWhat, string][] = [['personal', 'personal'], ['llama', 'llama'], ['venv', 'venv'], ['venvGpu', 'venv-gpu']];
   for (const [key, name] of folders) if (isDir(path.join(dir, name))) (what as Record<string, unknown>)[key] = path.join(dir, name);
+  // The engine takes the pinned files out of the folder that holds the model folders (the cache itself), not out of each of them.
   const root = modelsRoot(dataDir, cacheRoot);
   try {
-    const models = fs
-      .readdirSync(root)
-      .filter((n) => /^(hydor-suggest-49m|qwen3\.5-0\.8b-base)-/.test(n) && isDir(path.join(root, n)))
-      .map((n) => path.join(root, n));
-    if (models.length) what.models = models;
+    if (fs.readdirSync(root).some((n) => /^(hydor-suggest-49m|qwen3\.5-0\.8b-base)-/.test(n) && isDir(path.join(root, n)))) what.models = [root];
   } catch {}
   return what;
 }

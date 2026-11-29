@@ -17,7 +17,7 @@ someone types in a message box or a document (about 1.3 GB are downloaded then; 
 
 | Part | Where |
 |---|---|
-| The engine: the small model (49M parameters, 200 languages) and Qwen3.5-0.8B through llama.cpp, mixing, the language guess, typos, learning from the person's writing | Grayling's `grayling` program (Rust, [docs/engine.md](https://github.com/algoprog/grayling/blob/main/docs/engine.md), [docs/suggestions.md](https://github.com/algoprog/grayling/blob/main/docs/suggestions.md)). The training of the models: `scripts/word-suggest/` here, until it moves there. |
+| The engine: the small model (49M parameters, 200 languages) and Qwen3.5-0.8B through llama.cpp, mixing, the language guess, typos, learning from the person's writing | Grayling's `grayling` program (Rust, [docs/engine.md](https://github.com/algoprog/grayling/blob/main/docs/engine.md), [docs/suggestions.md](https://github.com/algoprog/grayling/blob/main/docs/suggestions.md)). How the models were trained: [`training/`](https://github.com/algoprog/grayling/tree/main/training) there. |
 | One engine for a person and computer, shared by every program that uses it; Grayling's own desktop app; how a client finds, starts and talks to it | [docs/design.md](https://github.com/algoprog/grayling/blob/main/docs/design.md) ("One engine per person and computer"), [docs/protocol.md](https://github.com/algoprog/grayling/blob/main/docs/protocol.md), [docs/host.md](https://github.com/algoprog/grayling/blob/main/docs/host.md) |
 | Hydor's server | `server/suggest/`: `service.ts` (the one connection, the state the pages show, sessions, claims), `settings.ts` (Hydor's own settings), `texts.ts` (what learning reads), `adopt.ts` (what an earlier version kept), `index.ts` (the routes) |
 | Shared types | `shared/suggest.ts`: the `grayling` package's types and limits |
@@ -71,7 +71,7 @@ never sees any text but the kept words. The same request and response types are 
 
 ## Environment (docs/configuration.md)
 
-`HYDOR_SUGGEST=off` (and `GRAYLING=off`) never connect and never start an engine. `GRAYLING_BIN` (the program), `GRAYLING_HOME` (the
+`HYDOR_SUGGEST=off` (and `GRAYLING=off`) never connect and never start an engine. `GRAYLING_INSTALL=off` never downloads the engine's program. `GRAYLING_BIN` (the program), `GRAYLING_HOME` (the
 engine's folders), `GRAYLING_MODEL_DIR`, `GRAYLING_GGUF`, `GRAYLING_LLAMA_SERVER`, `GRAYLING_GPUS`, `GRAYLING_NVIDIA_SMI` are the
 engine's; the older `HYDOR_SUGGEST_MODEL_DIR`, `_GGUF`, `_LLAMA_SERVER`, `_GPUS` and `_NVIDIA_SMI` are passed on to it under those names
 (a name the engine already has wins). `HYDOR_SUGGEST_PYTHON` is gone: the engine fetches the Python it needs for learning itself.

@@ -27,8 +27,8 @@ export const classes: Classes = {
   chipRest: 'text-fg-3',
   chipDim: 'opacity-40',
   kbd: '',
-  // The × that keeps a word as typed: its lines as thick as the icon the app uses everywhere else draws them.
-  chipClose: 'flex min-w-6 items-center justify-center pr-1.5 pl-1 text-fg-3 hover:text-fg [@media(hover:none)]:min-w-10 [&_svg]:[stroke-width:1.3333]',
+  // The × that keeps a word as typed (drawn with the app's own icon: controller.tsx).
+  chipClose: 'flex min-w-6 items-center justify-center pr-1.5 pl-1 text-fg-3 hover:text-fg [@media(hover:none)]:min-w-10',
 };
 
 /** The words: sentences with the word in them as one string each, so that each is translated whole. */

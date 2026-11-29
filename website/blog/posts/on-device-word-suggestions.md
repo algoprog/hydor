@@ -115,26 +115,21 @@ Before it has learned, mixing in the small model would cost 2.1 points on this c
 
 ## Open, and easy to try
 
-The model, `hydor-suggest-49m`, is on [Hugging Face](https://huggingface.co/algoprog/hydor-suggest-49m) under the AGPL-3.0-only, like Hydor itself (its tokenizer is Qwen3.5's, under the Apache-2.0). The code that runs it is in [`server/suggest/py/hydor_suggest`](https://github.com/algoprog/hydor/tree/main/server/suggest/py/hydor_suggest), and the public recipe that trained it, with its test scripts, is in [`scripts/word-suggest`](https://github.com/algoprog/hydor/tree/main/scripts/word-suggest).
+<!-- HOLD: this section describes grayling's Python package (`pip install grayling`), which is being published. Do not deploy this change to the website before PyPI has it. -->
 
-It is not a `transformers` model, so `AutoModel` will not load it. The repository's small Python package does, and needs only `onnxruntime`, `tokenizers`, `numpy` and `safetensors`:
+The model, `hydor-suggest-49m`, is on [Hugging Face](https://huggingface.co/algoprog/hydor-suggest-49m) under the AGPL-3.0-only, like Hydor itself (its tokenizer is Qwen3.5's, under the Apache-2.0). It runs in [Grayling](https://github.com/algoprog/grayling), the engine Hydor's word suggestions are built on, which any program on your computer can use ([the engine](https://github.com/algoprog/grayling/tree/main/crates/grayling), written in Rust); the public recipe that trained it, with its test scripts, is in [`training`](https://github.com/algoprog/grayling/tree/main/training) in the same repository.
+
+It is not a `transformers` model, so `AutoModel` will not load it. Grayling's Python package does, with no PyTorch and nothing to compile:
 
 ```bash
-git clone --depth 1 https://github.com/algoprog/hydor
-python -m venv venv && . venv/bin/activate
-pip install onnxruntime tokenizers numpy safetensors huggingface_hub
-export PYTHONPATH="$PWD/hydor/server/suggest/py"
+pip install grayling huggingface_hub
 ```
 
 ```python
-import os
-os.environ["CUDA_VISIBLE_DEVICES"] = ""      # the model runs on the CPU
-
 from huggingface_hub import snapshot_download
-from hydor_suggest.engine import Engine
+from grayling import Engine
 
-engine = Engine()
-engine.load(snapshot_download("algoprog/hydor-suggest-49m"), threads=4)  # ~314 MB, once
+engine = Engine.load(snapshot_download("algoprog/hydor-suggest-49m"))  # ~314 MB, once
 
 texts = ["Buenos días, quería preguntarte si podrías enviarme el docu",
          "Thank you for your "]

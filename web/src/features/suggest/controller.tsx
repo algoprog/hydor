@@ -2,8 +2,8 @@
 // from the stores, this tab's id (a new request cancels the tab's one before, on the server and on the engine too), what the
 // app's look is (look.tsx), and where the counts and the words kept as typed go. It gives the hook for a textarea, the
 // suggester for a box that is not one (Docs' editor), and the chips Docs draws itself.
-import type { ComponentProps } from 'react';
-import { FixChip as BaseFixChip, MidChip as BaseMidChip, createSuggest, newClientId, typedLetters } from 'grayling/react';
+import { X } from 'lucide-react';
+import { createSuggest, newClientId, typedLetters } from 'grayling/react';
 import type { Adapter } from 'grayling/web';
 import type { SuggestRequest, SuggestResponse } from '@shared/suggest';
 import { Kbd } from '../../components/ui';
@@ -33,7 +33,7 @@ const subscribe = (cb: () => void) => {
   return () => (a(), b());
 };
 
-export const { useTextareaSuggest, makeSuggester } = createSuggest({
+export const { useTextareaSuggest, makeSuggester, FixChip, MidChip } = createSuggest({
   send: askServer,
   gate: gateNow,
   subscribe,
@@ -46,10 +46,5 @@ export const { useTextareaSuggest, makeSuggester } = createSuggest({
   labels,
   kbd,
   attributes,
+  icons: { close: <X size={13} aria-hidden="true" /> },
 });
-
-const look = { classes, labels, kbd, attributes };
-/** The right word for one typed wrong, as this app draws it. */
-export const FixChip = (p: ComponentProps<typeof BaseFixChip>) => <BaseFixChip {...look} {...p} />;
-/** A word suggested inside a text, as this app draws it. */
-export const MidChip = (p: ComponentProps<typeof BaseMidChip>) => <BaseMidChip {...look} {...p} />;

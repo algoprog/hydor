@@ -8,14 +8,13 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import {
   connect,
-  findProgram,
   GRAYLING_SETTING_DEFAULTS,
   GraylingError,
-  installProgram,
   optionsFor,
   suggestState,
   type Grayling,
   type GraylingState,
+  type InstallProgress,
   type TextsJob,
   type Timeouts,
 } from 'grayling/node';
@@ -110,7 +109,6 @@ export class SuggestService {
   private g: Grayling | null = null;
   private connecting: Promise<Grayling | null> | null = null;
   private host: GraylingState | null = null;
-  private down: string | null = null;
   private failure: { why: string; at: number } | null = null;
   /** Failures in a row since it last worked: each waits twice as long as the one before to be tried again (retryAfter). */
   private failedTimes = 0;
@@ -192,7 +190,6 @@ export class SuggestService {
       Object.assign(status, { state: 'off', detail: process.env.GRAYLING === 'off' && process.env.HYDOR_SUGGEST !== 'off' ? 'Word suggestions are off on this computer (GRAYLING=off)' : 'Word suggestions are off on this server (HYDOR_SUGGEST=off)' });
     } else if (this.installing) Object.assign(status, { state: 'setting-up', detail: this.installing });
     else if (this.failure) Object.assign(status, { state: 'failed', detail: this.failure.why });
-    else if (this.down) Object.assign(status, { state: 'failed', detail: this.down });
     else if (!this.g) {
       if (this.used()) Object.assign(status, { state: 'setting-up', detail: 'Getting ready' });
       else Object.assign(status, { state: 'waiting', detail: WAITING });
@@ -206,7 +203,6 @@ export class SuggestService {
     if (g?.connected) {
       try {
         this.host = await g.state();
-        if (this.host.status.state !== 'failed') this.down = null;
       } catch {}
     }
     return this.state();
@@ -237,51 +233,38 @@ export class SuggestService {
     const signal = this.abort.signal;
     const env = this.o.env ?? engineEnv();
     try {
-      const base = { client: 'hydor', instance: this.instance, clientVersion: config.version, env, ...(this.o.timeouts ? { timeouts: this.o.timeouts } : {}) };
-      let program = findProgram({ env });
-      let g: Grayling;
-      if (program) g = await connect({ ...base, program });
-      else {
-        // No program of our own: an engine that runs already (another program started it) serves as well, and only when none does is the program downloaded.
-        try {
-          g = await connect({ ...base, start: false });
-        } catch (e) {
-          if (!(e instanceof GraylingError) || e.code !== 'not-running') throw e;
-          this.installing = 'Getting ready';
-          this.changed();
-          const mb = (n: number) => Math.round(n / 2 ** 20);
-          program = await installProgram({
-            signal,
-            env,
-            progress: (p) => {
-              this.installing = p.phase === 'download' ? `Downloading Grayling: ${mb(p.received)} of ${mb(p.total)} MB` : 'Getting ready';
-              this.changed();
-            },
-          });
-          this.installing = 'Getting ready';
-          g = await connect({ ...base, program });
-        }
-      }
-      if (signal.aborted || this.stopped) {
-        await g.close();
-        return null;
-      }
+      // The program is found, or (an engine that runs already serves as well) got in the background, or downloaded first: the client does it.
+      let connected = false;
+      const g = await connect({
+        client: 'hydor',
+        instance: this.instance,
+        clientVersion: config.version,
+        env,
+        ...(this.o.timeouts ? { timeouts: this.o.timeouts } : {}),
+        // (GRAYLING_INSTALL=off: the program is never downloaded, for a server that must not, and for tests.)
+        ...(process.env.GRAYLING_INSTALL === 'off'
+          ? {}
+          : {
+              install: {
+                signal,
+                progress: (p: InstallProgress) => {
+                  if (connected) return;
+                  const mb = (n: number) => Math.round(n / 2 ** 20);
+                  this.installing = p.phase === 'download' ? `Downloading Grayling: ${mb(p.received)} of ${mb(p.total)} MB` : 'Getting ready';
+                  this.changed();
+                },
+              },
+            }),
+      });
+      connected = true;
+      this.installing = null;
       this.failure = null;
       this.failedTimes = 0;
-      this.down = null;
+      // (The client says at once when the engine goes: a `failed` state; and the real one when it is back.)
       this.offs.push(
         g.on('state', (s) => {
           this.host = s;
-          if (s.status.state !== 'failed') this.down = null;
           this.changed();
-        }),
-        g.on('disconnect', (e) => {
-          this.down = `The Grayling engine is not reachable (${e.reason})`;
-          this.changed();
-        }),
-        g.on('connect', () => {
-          this.down = null;
-          void this.refresh().then(() => this.changed());
         }),
       );
       // What this connection tells the engine: the program it claims, and the texts it can give for learning.
@@ -499,7 +482,6 @@ export class SuggestService {
     const offs = this.offs.splice(0);
     this.g = null;
     this.host = null;
-    this.down = null;
     this.failure = null;
     this.failedTimes = 0;
     for (const off of offs) off();
