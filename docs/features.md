@@ -1765,11 +1765,13 @@ agents that speak ACP and take MCP servers.
   dictionary: Tab or a tap puts it in, Esc or × keeps the word as typed for good (Forget the words I kept starts over), a mark stays until
   it is fixed and shows its label again when the caret is in it, and a word is checked when you click into it too; code, paths,
   capitals and words of the conversation are left alone. Suggest inside a text and Correct typos turn each off. It is on from
-  the start and sets itself up the first time you type in a message box or a document: it installs its Python libraries
-  and downloads about 1.2 GB then (ONNX Runtime and the tokenizer from PyPI, llama.cpp from GitHub, the language model and the small model from Hugging Face), and
-  nothing before (Settings says Not set up yet); when an update brings a new version of the small model, only its changed files are downloaded and the old copy is removed once no copy of the app has used it for a week; a setup that fails is tried again later, waiting longer each time.
+  the start and sets itself up the first time you type in a message box or a document: the Grayling engine, a program of its own
+  that does the work (it comes with the app, or is downloaded then), starts and downloads about 1.2 GB (llama.cpp from GitHub, the language model and the small model from Hugging Face), and
+  nothing before (Settings says Not set up yet); when an update brings a new version of the small model, only its changed files are downloaded; a start that fails is tried again later, waiting longer each time.
+  One engine runs for you on this computer and is shared by every program that uses Grayling, Hydor's own desktop app and Grayling's own
+  among them: suggestions show once, never twice, and the language model's, threads' and learning's settings are the same for all of them.
   Settings → Capabilities → Word suggestions turns it off. Everything runs on this computer, and what you type never
-  leaves it. A small model of the app's own (49M parameters, 200 languages)
+  leaves it. A small model (49M parameters, 200 languages)
   is mixed with Qwen3.5-0.8B (8-bit or 4-bit, through llama.cpp), which runs when the computer has at least 8 GB of memory
   and 2.5 GB of it free (Automatic, On or Off; without it the small model alone makes the suggestions, and the section says
   why); Choose by language picks, for the language of the text, the better of the two. It shows in message boxes, in
@@ -1784,11 +1786,11 @@ agents that speak ACP and take MCP servers.
   write: your messages to agents (not in sessions with memory off or confidential, and not the text apps, scheduled tasks
   and other sessions put there), agents' replies, the notes you wrote and the documents you wrote, each source with its
   switch and your own words weighted higher, every night, every week or when you press Retrain now, in the background at
-  the lowest priority and when you have not typed for ten minutes. Every run starts again from the small model that came with the app and learns from all your writing, its newest part, so what it learned never drifts (and it can take hours without a graphics card); after an update brings a new small model, the next run learns again from it even if nothing new was written; in the languages you do not write in, the one that came with the app keeps suggesting.
+  the lowest priority and when you have not typed for ten minutes. Every run starts again from the small model that came with the engine and learns from all your writing, its newest part, so what it learned never drifts (and it can take hours without a graphics card); after an update brings a new small model, the next run learns again from it even if nothing new was written; in the languages you do not write in, the one that came with the app keeps suggesting.
   A run learns on an NVIDIA graphics card with room (4 GB free, under half busy; the one with the most free that no other
   program uses, else, when a model server such as vLLM or Ollama is on every card, one whose server is idle, leaving it 2 GB) or a
   Mac's own, many times faster, when Learn on the graphics card is on (the first time on an NVIDIA card it downloads
-  PyTorch's build for it, about 2.5 GB, and a card that fails is left alone for a day; the first time on the processor it adds PyTorch's processor build, about 200 MB, which only learning needs), and Pause, Resume and Stop on the
+  PyTorch's build for it, about 2.5 GB, and a card that fails is left alone for a day; the first time on the processor it adds the Python and PyTorch's processor build, about 200 MB, which only learning needs), and Pause, Resume and Stop on the
   learning line hold or end a run (a pause keeps what it learned and holds the schedule, also after a restart).
   Forget what it learned goes back to the model that came with the app. **How it's helping** counts how many keystrokes
   the suggestions saved (and their share of your typing) and how many were right (taken with Tab or →, or typed through

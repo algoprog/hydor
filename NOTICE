@@ -20,6 +20,10 @@ Hydor is also available under other terms, such as a commercial license, from Ch
 (https://algoprog.com). Any proceeds from licensing Hydor under other terms go fully into the
 development of Hydor. Contributions come in under the Hydor Contributor License Agreement (CLA.md).
 
+Word suggestions run on Grayling (https://github.com/algoprog/grayling), under the same licence, which Hydor uses as its npm
+package `grayling` and the `grayling` program that comes with it (node_modules/grayling-<platform>-<arch>, also inside the desktop
+apps and the Docker image), unchanged. Its NOTICE lists what it contains and the licences of the models it downloads.
+
 The handwriting styles for typed signatures (web/src/features/signatures/fonts/) are the
 fonts Dancing Script, Mr Dafoe, Mr De Haviland and Mynerve, unchanged but for WOFF
 compression, under the SIL Open Font License 1.1; each keeps that licence beside it.

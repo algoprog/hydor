@@ -59,33 +59,33 @@ the app's sessions (the `sessions` and `app_sessions` tables): it takes them for
 subagents to deliver their reports, in processes of its own beside the app at work. Deleting its `DATA_DIR` stops
 any agent it left running within a minute.
 
-Word suggestions (`server/suggest/`, `web/src/features/suggest/`, the spec in [the plan](plans/word-suggestions.md)) run
-two processes of their own, llama.cpp's `llama-server` and a Python worker (`server/suggest/py/`). `server/suggest/suggest-test.ts`
-needs neither: it plays them with a stand-in worker and a stand-in `llama-server`, and checks the settings, the routes, cancelling,
-the texts personalising reads and their filters, and the schedule; the web side's rules (when to ask, what Tab and → take) have
-their own test beside them. Neither downloads anything. The Python engine's tests need a Python with ONNX Runtime, `onnx`,
-tokenizers, NumPy and safetensors; the ones for learning and for model.py (they skip themselves without it) also need PyTorch (the CPU build):
+Word suggestions (`server/suggest/`, `web/src/features/suggest/`, what Hydor does in [the plan](plans/word-suggestions.md)) are the
+[Grayling](https://github.com/algoprog/grayling) engine's: Hydor connects to it (`grayling/node`, one connection) and draws the text boxes with
+the package's code (`grayling/web`, `grayling/react`); the engine, its models and the tests of both are in that repository. The `grayling`
+package is in `package.json`, and the native program (`grayling`, Rust) comes in a package of its own for each system
+(`node_modules/grayling-<platform>-<arch>/bin`), which the desktop apps and the Docker image carry too.
+`server/suggest/suggest-test.ts` needs no engine: it plays one with a stand-in host (`server/suggest/tests/fake-host.ts`, a socket that speaks
+the engine's protocol), and checks the settings and their split between Hydor's own and the engine's, the routes, the claims, what the engine
+asks Hydor for (the texts learning reads, on a scratch database, and their filters), the engine gone and back, and bringing over what an older
+version kept. With `GRAYLING_TEST_PROGRAM=/path/to/grayling` it also runs against the real program with `GRAYLING_FAKE=1` (a brain that
+answers from a small list and needs no models; it skips itself without). The web side's test checks how the package is joined to the app
+(`look.tsx`) and Docs' own parts; the rules of the text box are the package's, tested there. None of them downloads anything:
 
 ```bash
 OUTDIR=dist/dev node scripts/build-server.mjs server/suggest/suggest-test.ts && DATA_DIR=/tmp/hydor-test-suggest node dist/dev/suggest-test.js
-cd server/suggest/py && /path/to/that/python -m unittest discover -s tests
+GRAYLING_TEST_PROGRAM=/path/to/grayling DATA_DIR=/tmp/hydor-test-suggest node dist/dev/suggest-test.js   # the real program too
 ```
 
-The small model runs on ONNX Runtime from a graph, `server/suggest/py/hydor_suggest/slm.onnx` (313 KB: its weights are not in it; the
-worker puts in those of the release's or the person's `model.safetensors` when it makes the session). When you change the model's
-architecture (`model.py`), change `graph.py` with it and make the file again with
-`python server/suggest/py/export_onnx.py --config <release>/config.json --check <release>/model.safetensors` (it needs `onnx`, and torch for
-`--check`, which compares the graph with `model.py`); `test_ort_slm.py` fails while the file is not what `graph.py` makes.
-
-Keep `CUDA_VISIBLE_DEVICES` empty, as for every test: learning on a graphics card is tested with a stand-in `nvidia-smi`
-(`HYDOR_SUGGEST_NVIDIA_SMI`) and a fake Python, never a real card.
-
-To run the engine in a scratch copy of the app without downloading its model ([algoprog/hydor-suggest-49m](https://huggingface.co/algoprog/hydor-suggest-49m),
-at the revision `server/suggest/pins.ts` pins) or with one of your own, point `HYDOR_SUGGEST_MODEL_DIR` at a folder holding the model's files, `HYDOR_SUGGEST_PYTHON` at that Python and, when you have
-them, `HYDOR_SUGGEST_GGUF` and `HYDOR_SUGGEST_LLAMA_SERVER` at the language model and a `llama-server`: nothing is then downloaded
-([configuration](configuration.md)). Do not put PyTorch into search by meaning's private environment (`memory/venv`): the app rebuilds it whenever its packages differ.
-Word suggestions are on by default and set themselves up (about 1.2 GB) the first time a message box gets the focus, so
-a scratch copy driven in a browser needs `HYDOR_SUGGEST=off` unless it has all of these; `scripts/guide-shots` and the
+A test always sets `GRAYLING_HOME` to a folder in `/tmp` and finds no program to start (`HYDOR_SUGGEST=off` or `GRAYLING=off` never
+connects at all). A scratch copy of the app finds the engine the way any program does: through its `HOME` (or `GRAYLING_HOME`). Give a
+scratch copy a `HOME` of its own, as every scratch copy needs (above), and it has an engine of its own, which it starts from `GRAYLING_BIN`
+and which ends ten minutes after the copy does: it never reaches your engine, and has its own counts besides (its data folder is not the
+default, so its instance is a hash of it). To see it work without downloading models, run that engine with `GRAYLING_FAKE=1`; to use the real
+ones, point `GRAYLING_MODEL_DIR`, `GRAYLING_GGUF` and `GRAYLING_LLAMA_SERVER` at what you already have (the engine's own documents say what it
+links, [docs/host.md](https://github.com/algoprog/grayling/blob/main/docs/host.md); the older `HYDOR_SUGGEST_*` names still work, see
+[configuration](configuration.md)). Keep `CUDA_VISIBLE_DEVICES` empty, as for every test and scratch copy, and turn learning (`personalise`) off there, or at least `trainGpu`: nothing here may use a graphics card.
+Word suggestions are on by default and set themselves up the first time a message box gets the focus (the engine starts then, and downloads
+about 1.2 GB), so a scratch copy driven in a browser needs `HYDOR_SUGGEST=off` unless it has all of these; `scripts/guide-shots` and the
 desktop app's tests set it.
 
 The code that built the small model, and its tests, are in [`scripts/word-suggest/`](../scripts/word-suggest/) (its
