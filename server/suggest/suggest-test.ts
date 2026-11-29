@@ -454,6 +454,8 @@ test('routes: not ready is 204 and starts the worker; then a suggestion comes ba
 test('inside a text: after, apart and want reach the worker, with no next word and no session cache; the gates for midText and fixTypos', async () => {
   const put = (payload: Record<string, unknown>) => app.inject({ method: 'PUT', url: '/api/suggest', payload });
   const lastSent = () => logLines().filter((l) => l.op === 'suggest').pop();
+  // (Only what asks for a suggestion: a setting that loads the models again sends a line of its own, when it gets to it.)
+  const asked = () => logLines().filter((l) => l.op === 'suggest').length;
   await put({ nextWord: true, sessionCache: true, midText: true, fixTypos: true });
   const mid = await ask({ surface: 'chat', text: 'Hello wor', after: ' and more', apart: true, session: 'claude:inside', client: 'tab-mid' });
   assert.equal(mid.statusCode, 200);
@@ -477,18 +479,18 @@ test('inside a text: after, apart and want reach the worker, with no next word a
 
   // midText off: inside a text nothing is asked of the worker, the end of a line and a fix alone are.
   await put({ midText: false });
-  const n = logLines().length;
+  const n = asked();
   assert.equal((await ask({ surface: 'chat', text: 'Hello wor', after: ' and more' })).statusCode, 204);
-  assert.equal(logLines().length, n, 'the worker was not asked');
+  assert.equal(asked(), n, 'the worker was not asked');
   assert.equal((await ask({ surface: 'chat', text: 'Hello wor' })).statusCode, 200);
   assert.equal((await ask({ surface: 'chat', text: 'Hello wor', after: 'x', want: 'fix' })).statusCode, 200, 'a fix alone does not need midText');
   await put({ midText: true });
 
   // fixTypos off: a fix alone is nothing, and a fix the worker found is dropped.
   await put({ fixTypos: false });
-  const m = logLines().length;
+  const m = asked();
   assert.equal((await ask({ surface: 'chat', text: 'fixme', want: 'fix' })).statusCode, 204);
-  assert.equal(logLines().length, m, 'the worker was not asked');
+  assert.equal(asked(), m, 'the worker was not asked');
   const off = await ask({ surface: 'chat', text: 'fixme' });
   assert.equal(off.statusCode, 200);
   assert.equal(off.json().fix, undefined);

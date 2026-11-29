@@ -3,6 +3,25 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.124.0 · 29 November 2026
+
+Word suggestions work inside a text too, a word typed wrong shows with the right one, and Tab takes both.
+
+- **Inside a text**: go back into what you wrote and type, with more text after the cursor, and the word shows on a small
+  label just above the cursor, chosen to fit what follows. Your text does not move. **Tab** (or a tap on the label) takes it, **Esc**
+  hides it. It shows only once you have typed something there.
+- **Words typed wrong**: a word typed wrong gets a tint and a dotted line, and a label shows the right word with the letters that
+  change in bold. **Tab** puts it in while the cursor is in the word or right after it, or while no grey word shows; a click or a tap
+  does at any time. It works in message boxes, notes, other text boxes and Docs, in whatever language you write, with no dictionary:
+  the same models judge, from the words around it, what you meant. Code, paths, words in capitals and the words of the conversation
+  are left alone.
+- **Esc**, or the **×** on the label, keeps a word as you typed it, for good. A mark you pass by stays: put the cursor back in
+  the word and its label is there again. A word is also checked when you click into it, and often before you finish typing it.
+- Two new switches in **Settings → Capabilities → Word suggestions**: **Suggest inside a text** and **Correct typos**. **How it's
+  helping** counts the typos you put right, and **Forget the words I kept** starts over once there are some.
+- Word suggestions' language model takes far less memory: it grew to about 9 GB after a while of typing in many boxes, and now
+  stays at about 1.3 GB, as fast as before.
+
 ## 0.123.0 · 29 November 2026
 
 A laptop that uses a server can now let that server open it, so its sessions, files, terminals and projects are one click away on the server's pages, with no VPN or SSH.
