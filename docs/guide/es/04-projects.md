@@ -471,6 +471,8 @@ Como esta máquina no llega a ella, **la máquina que eliges hace el envío por 
 - **Si no está conectada** cuando envías, el diálogo dice “Esa máquina no está conectada ahora: abre Hydor allí”. Si se va a mitad del envío (su app se cierra o se suspende) y no vuelve en 3 minutos, el envío aquí termina con “Lost touch with My laptop: open Hydor there to see whether it arrived”. Aun así, puede haber llegado: mira en sus Proyectos.
 - **Solo desde las páginas propias de esta máquina.** Un proyecto que está en las páginas de otra máquina no se puede enviar a una máquina que usa esta.
 
+Cuando esa máquina permite que esta la abra (consulta [Permitir que una máquina que usas abra esta](/guide/devices#let-a-machine-you-use-open-this-one)), deja de aparecer en la lista solo mientras está conectada: pasa a ser una de las máquinas de aquí, en Configuración → Máquinas, como cualquier otra. Entonces los proyectos pueden ir en ambos sentidos, también desde sus páginas, y un proyecto que se mantiene sincronizado sigue sincronizado sea cual sea la máquina que conserve el enlace. Las opciones del diálogo son las mismas que para cualquier otra máquina.
+
 ### Mantener dos copias sincronizadas
 
 **Mantener sincronizado** hace la copia como se explicó y después mantiene los dos proyectos iguales: un cambio que hagas en cualquiera de los dos llega al otro. Funciona mientras ambas máquinas estén encendidas; no hace falta que nada se esté ejecutando entre ellas.
@@ -675,6 +677,7 @@ Las herramientas de conocimiento nunca muestran los documentos de otro proyecto,
 - “Deja de compartir mi proyecto Tesis con Nikos.”
 - “Copia mi proyecto Tesis a mi GPU box, sin node_modules, y avísame cuando esté allí.”
 - “Mantén este proyecto sincronizado con la laptop.”
+- "Mi laptop permite que este servidor la abra. Envía mi proyecto Tesis desde aquí a la laptop y mantenlo sincronizado."
 - “Mueve mi proyecto Impuestos 2026 a la computadora de escritorio de casa.”
 - “Envía el proyecto Tesis a mi laptop.”
 - “¿Cuáles de mis proyectos se mantienen sincronizados con otra máquina y cuáles están en espera o retenidos?”

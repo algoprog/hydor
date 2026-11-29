@@ -471,6 +471,8 @@ Since this machine can't reach it, the machine you pick **does the sending itsel
 - **If it isn't connected** when you send, the dialog says "That machine is not connected now: open Hydor there". If it goes away midway (its app quits, or it sleeps) and doesn't come back within 3 minutes, the sending here ends with "Lost touch with My laptop: open Hydor there to see whether it arrived". It may still have arrived there: look in its Projects.
 - **Only from this machine's own pages.** A project on another machine's pages can't be sent to a machine that uses this one.
 
+Once that machine lets this one open it (see [Let a machine you use open this one](/guide/devices#let-a-machine-you-use-open-this-one)), it is no longer only listed while it is connected: it is one of the machines here, in Settings → Machines, like any other. Projects then go both ways, from its pages too, and a project kept in sync stays in sync whichever machine keeps the link. The dialog's choices are the same as for any other machine.
+
 ### Keep two copies in sync
 
 **Keep in sync** makes the copy as above and then keeps the two projects equal: a change you make on either one reaches the other. It works while both machines are on; nothing needs to be running in between.
@@ -675,6 +677,7 @@ The knowledge tools never bring up another project's documents, not even when an
 - "Stop sharing my Thesis project with Nikos."
 - "Copy my Thesis project to my GPU box, without node_modules, and tell me when it is there."
 - "Keep this project in sync with the laptop."
+- "My laptop lets this server open it. Send my Thesis project from here to the laptop and keep it in sync."
 - "Move my Taxes 2026 project to the desktop at home."
 - "Send the Thesis project to my laptop."
 - "Which of my projects are kept in sync with another machine, and which are waiting or held back?"

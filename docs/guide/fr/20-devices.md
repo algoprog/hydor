@@ -138,7 +138,7 @@ Si Hydor s’exécute sur plusieurs machines (un ordinateur de bureau, un serveu
 Cela se configure dans [Paramètres → App → Machines](/settings?s=machines). Son groupe **Machines** (avec **Ajouter une machine** à côté de son titre) commence par cette machine (« This server », avec sa version), suivie de celles que vous avez ajoutées, chacune avec :
 
 - un point : vert quand elle répond, gris pendant la connexion, rouge quand elle ne répond pas ;
-- la manière de l’atteindre (`ssh gpu-box` ou son adresse) et son état : « Online », « 2 need you · 1 working », « Connecting… » ou « Not reachable » (avec la raison) ;
+- comment elle est jointe (`ssh gpu-box` ou son adresse, ou **Via sa propre connexion** pour une machine qui permet à celle-ci de l’ouvrir, voir [Laisser une machine que vous utilisez ouvrir celle-ci](#let-a-machine-you-use-open-this-one)) et comment elle va : « En ligne », « 2 ont besoin de vous · 1 en cours », « Connexion… » ou « Injoignable » (avec la raison) ;
 - **Ouvrir** (ses pages), et un menu **⋯** avec **Modifier** et **Retirer**. Une machine qui ne répond pas a aussi un bouton **Réessayer maintenant**.
 
 ### Ajouter une machine
@@ -194,8 +194,8 @@ Si une page d’une autre machine ne parvient pas à s’afficher, vous voyez «
 
 ### Modifier ou retirer une machine
 
-- **Modifier** change le nom, la manière de l’atteindre ou le jeton d’accès. Laissez le jeton vide pour conserver celui qu’elle a. Une modification de la manière de l’atteindre est revérifiée avant d’être conservée.
-- **Retirer** demande d’abord confirmation. Les sessions de la machine restent sur cette machine ; cette app cesse simplement de les afficher.
+- **Modifier** change le nom, la façon dont la machine est jointe ou le jeton d’accès. Laissez le jeton vide pour garder celui qu’elle a déjà. Une modification de la façon dont la machine est jointe est vérifiée à nouveau avant d’être conservée. Pour une machine qui permet à celle-ci de l’ouvrir (« Via sa propre connexion »), seul le nom peut être modifié, car rien d’autre n’est défini.
+- **Retirer** demande d’abord une confirmation. Les sessions de la machine restent sur cette machine ; cette app cesse simplement de les afficher. Pour une machine qui permet à celle-ci de l’ouvrir, la question précise aussi qu’elle cesse d’autoriser cette machine à entrer : il faut donc réactiver l’interrupteur là-bas pour revenir en arrière (voir [Laisser une machine que vous utilisez ouvrir celle-ci](#let-a-machine-you-use-open-this-one)).
 
 ### Laisser d’autres machines utiliser celle-ci
 
@@ -206,6 +206,26 @@ Dans le groupe **Accès depuis d’autres machines** (sur les pages d’une autr
 3. Copiez le jeton et collez-le dans les Paramètres → Machines de l’autre machine. Il n’est affiché que maintenant.
 
 Chaque jeton indique quand il a été créé et utilisé pour la dernière fois. **Révoquer**, dans son menu **⋯** (après confirmation), coupe l’accès de cette machine immédiatement.
+
+### Laisser une machine que vous utilisez ouvrir celle-ci
+
+Il arrive que cette machine puisse joindre une autre machine, sans que l’inverse soit vrai : un portable derrière un routeur peut utiliser un serveur, alors que le serveur ne peut pas atteindre le portable. Le portable peut alors laisser le serveur l’ouvrir. C’est l’inverse de [Laisser d’autres machines utiliser celle-ci](#let-other-machines-use-this-one), et vous n’avez à créer ni à copier aucun jeton.
+
+Activez cette option **sur la machine qui utilise l’autre** (le portable), pas sur le serveur. Dans ses [Paramètres → App → Machines](/settings?s=machines), sous la ligne du serveur, activez **Autoriser … à ouvrir cette machine**. Une confirmation s’affiche d’abord : « Toute personne connectée au serveur peut alors utiliser cette machine comme vous le faites ici : ses sessions, ses fichiers, ses terminaux et ses projets. Vous pouvez le désactiver à tout moment. » Cliquez sur **L’autoriser à ouvrir cette machine**. La désactivation ne demande pas de confirmation.
+
+Une fois l’option activée, le serveur affiche cette machine dans ses propres Paramètres → Machines comme n’importe quelle autre machine, avec son état. Sa ligne indique **Via sa propre connexion** là où les autres affichent leur adresse ou leur hôte `ssh`. À partir de là, vous pouvez :
+
+- **Ouvrir** les pages de cette machine, et voir ses sessions dans la ligne de la machine et dans le sélecteur ;
+- utiliser ses terminaux et ses fichiers, comme sur n’importe quelle autre machine ;
+- envoyer des projets dans les deux sens : un projet du serveur peut aller sur cette machine, et un projet d’ici peut aller sur le serveur, depuis les pages de l’une ou l’autre machine, en copie, en déplacement ou en synchronisation. Un projet synchronisé le reste, quelle que soit la machine qui garde le lien.
+
+La connexion part de cette machine vers le serveur : il n’y a donc rien à ouvrir ici, ni VPN, ni SSH, ni redirection de ports. Elle fonctionne tant que Hydor tourne sur cette machine et que celle-ci est active. Quand elle se met en veille ou que Hydor s’arrête, le serveur affiche « Not connected now: open Hydor on it », et la connexion revient d’elle-même quand la machine se réveille.
+
+Pour y mettre fin, désactivez **Autoriser … à ouvrir cette machine** sur cette machine, ou révoquez son jeton : dans les Paramètres → Machines de cette machine, sous **Accès depuis d’autres machines**, le jeton porte le nom du serveur, suivi de « (to open this machine) », et **Révoquer** le coupe. Dans les deux cas, l’effet est immédiat : le serveur n’ouvre plus cette machine, et cette machine n’autorise plus le serveur à entrer.
+
+Retirer cette machine sur le serveur (son menu **⋯** → **Retirer**) empêche aussi cette machine de laisser entrer le serveur. Une confirmation est demandée et le précise : « Cette machine cesse de l’ouvrir, et il cesse de laisser entrer cette machine. » Vous pouvez réactiver l’interrupteur ici à tout moment.
+
+Les deux machines doivent avoir Hydor 0.123.0 ou une version plus récente. Si le serveur est plus ancien, l’activation de l’interrupteur affiche « … runs Hydor … : update it there first », et rien ne change.
 
 ## Partager une session avec un lien en lecture seule
 
@@ -275,6 +295,9 @@ Pour savoir comment les pull requests sont ouvertes et suivies : [Ouvrir une pul
 - « Désactive tous les liens de partage de cette session. »
 - « Lesquelles de mes machines sont hors ligne ? Essaie de les reconnecter. »
 - « Renomme la machine nommée gpu-box en Studio GPU. »
+- « Laisse mon serveur à la maison ouvrir ce portable, pour que je puisse utiliser ses sessions et ses fichiers depuis là-bas. »
+- « Lesquelles de mes machines peuvent ouvrir celle-ci via leur propre connexion, et sont-elles connectées en ce moment ? »
+- « Arrête de laisser mon serveur à la maison ouvrir cette machine. »
 - « Quelles sessions se sont terminées sur mes autres machines pendant mon absence ? »
 - « Liste les jetons que d’autres agents utilisent pour accéder à cette app, et révoque celui qui s’appelle old laptop. »
 - « Ajoute mon compte GitHub avec la connexion de la CLI GitHub. »

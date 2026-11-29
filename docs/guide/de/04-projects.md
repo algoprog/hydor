@@ -471,6 +471,8 @@ Da dieser Computer ihn nicht erreicht, **sendet der Computer, den du wählst, se
 - **Ist er nicht verbunden**, wenn du sendest, sagt der Dialog „Dieser Computer ist gerade nicht verbunden: Öffne dort Hydor“. Verschwindet er mittendrin (seine App wird beendet oder er geht in den Ruhezustand) und kommt nicht innerhalb von 3 Minuten zurück, endet das Senden hier mit „Lost touch with My laptop: open Hydor there to see whether it arrived“. Es kann trotzdem dort angekommen sein: Sieh in seinen Projekten nach.
 - **Nur von den eigenen Seiten dieses Computers.** Ein Projekt auf den Seiten eines anderen Computers kann nicht an einen Computer gesendet werden, der diesen nutzt.
 
+Sobald dieser Computer es diesem erlaubt, ihn zu öffnen (siehe [Einem Computer, den du nutzt, erlauben, diesen zu öffnen](/guide/devices#let-a-machine-you-use-open-this-one)), wird er nicht mehr nur aufgelistet, solange er verbunden ist: Er gehört dann zu den Computern hier unter Einstellungen → Computer, wie jeder andere auch. Projekte können dann in beide Richtungen gesendet werden, auch von seinen Seiten aus, und ein Projekt, das synchron gehalten wird, bleibt synchron, egal welcher Computer die Verbindung hält. Die Auswahlmöglichkeiten im Dialog sind dieselben wie bei jedem anderen Computer.
+
 ### Zwei Kopien synchron halten
 
 **Synchron halten** erstellt die Kopie wie oben und hält danach die beiden Projekte gleich: Eine Änderung, die du an einem von beiden machst, erreicht das andere. Es funktioniert, solange beide Computer eingeschaltet sind; dazwischen muss nichts laufen.
@@ -675,6 +677,7 @@ Wissenstools liefern nie unzugängliche Projektdokumente, auch nicht bei direkte
 - „Beende Nikos' Freigabe für Abschlussarbeit.“
 - „Kopiere mein Projekt Thesis auf meine GPU-Box, ohne node_modules, und sag mir Bescheid, wenn es dort ist.“
 - „Halte dieses Projekt mit dem Laptop synchron.“
+- „Mein Laptop erlaubt es diesem Server, ihn zu öffnen. Sende mein Projekt Thesis von hier an den Laptop und halte es synchron.“
 - „Verschiebe mein Projekt Steuern 2026 auf den Desktop zu Hause.“
 - „Sende das Projekt Thesis an meinen Laptop.“
 - „Welche meiner Projekte werden mit einem anderen Computer synchron gehalten, und welche warten oder sind zurückgehalten?“

@@ -471,6 +471,8 @@ Comme cette machine ne l’atteint pas, **la machine que vous choisissez fait l�
 - **Si elle n’est pas connectée** quand vous envoyez, la boîte de dialogue indique « Cette machine n’est pas connectée pour le moment : ouvrez Hydor sur cette machine ». Si elle disparaît en cours d’envoi (son app se ferme ou elle se met en veille) et ne revient pas en 3 minutes, l’envoi se termine ici par « Lost touch with My laptop: open Hydor there to see whether it arrived ». Il peut malgré tout être arrivé : regardez dans ses Projets.
 - **Seulement depuis les pages propres à cette machine.** Un projet qui se trouve sur les pages d’une autre machine ne peut pas être envoyé vers une machine qui utilise celle-ci.
 
+Dès que cette machine autorise celle-ci à l’ouvrir (voir [Autoriser une machine que vous utilisez à ouvrir celle-ci](/guide/devices#let-a-machine-you-use-open-this-one)), elle n’apparaît plus seulement dans la liste tant qu’elle est connectée : elle fait partie des machines listées ici, dans Paramètres → Machines, comme n’importe quelle autre. Les projets peuvent alors circuler dans les deux sens, y compris depuis ses pages, et un projet maintenu synchronisé le reste quelle que soit la machine qui garde le lien. Les choix proposés dans la boîte de dialogue sont les mêmes que pour toute autre machine.
+
 ### Garder deux copies synchronisées
 
 **Garder synchronisé** fait la copie comme ci-dessus, puis maintient les deux projets identiques : une modification faite sur l’un parvient à l’autre. Cela fonctionne tant que les deux machines sont allumées ; rien n’a besoin de tourner entre les deux.
@@ -675,6 +677,7 @@ Les outils de connaissances ne font jamais apparaître les documents d’un autr
 - « Arrête de partager mon projet Thèse avec Nikos. »
 - « Copie mon projet Thèse sur ma machine GPU, sans node_modules, et dis-moi quand il y est. »
 - « Garde ce projet synchronisé avec le portable. »
+- « Mon portable autorise ce serveur à l’ouvrir. Envoie mon projet Thèse d’ici vers le portable et garde-le synchronisé. »
 - « Déplace mon projet Impôts 2026 vers l’ordinateur de bureau à la maison. »
 - « Envoie le projet Thèse vers mon portable. »
 - « Lesquels de mes projets sont gardés synchronisés avec une autre machine, et lesquels sont en attente ou retenus ? »
