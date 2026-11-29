@@ -770,7 +770,7 @@ test('the engine gone and back: the state says so at once, and it carries on by 
 test('no engine and no program: failed with the reason, tried again after ten minutes and twice as long after each failure, never with every request', async () => {
   const home = path.join(tmp, 'nobody-home');
   fs.mkdirSync(home, { recursive: true, mode: 0o700 });
-  const db3 = openDb(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'hydor-suggest-retry-')), 'retry.db'));
+  const db3 = openDb(path.join(fs.mkdtempSync(path.join(tmp, 'retry-')), 'retry.db'));
   memorySchema(db3);
   initPages(db3);
   const own = new SuggestService(db3, undefined, { env: { ...process.env, GRAYLING_HOME: home }, dataDir: '/tmp/hydor-retry' });
@@ -807,7 +807,7 @@ test('no engine and no program: failed with the reason, tried again after ten mi
 });
 
 test('off: HYDOR_SUGGEST=off and GRAYLING=off never connect, and say why', async () => {
-  const db4 = openDb(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'hydor-suggest-off-')), 'off.db'));
+  const db4 = openDb(path.join(fs.mkdtempSync(path.join(tmp, 'off-')), 'off.db'));
   memorySchema(db4);
   initPages(db4);
   const n = host.received.length;
@@ -834,7 +834,7 @@ test('off: HYDOR_SUGGEST=off and GRAYLING=off never connect, and say why', async
 // ---- what an older Hydor kept -----------------------------------------------------------------------------------------
 
 test('what an older version kept is brought over once for a data folder (a dry run on a made-up one), and its leftovers are ended first', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hydor-ws-adopt-'));
+  const dir = fs.mkdtempSync(path.join(tmp, 'adopt-'));
   const data = path.join(dir, 'data');
   const cache = path.join(dir, 'cache', 'suggest');
   const old = path.join(data, 'suggest');
@@ -894,7 +894,7 @@ test('what an older version kept is brought over once for a data folder (a dry r
 });
 
 test('nothing to bring over is marked too; an engine that fails leaves it for the next start', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hydor-ws-adopt2-'));
+  const dir = fs.mkdtempSync(path.join(tmp, 'adopt2-'));
   const adb = openDb(path.join(dir, 'a.db'));
   try {
     const none = { adopt: async () => { throw new Error('must not be asked'); } };
@@ -928,7 +928,7 @@ const program = process.env.GRAYLING_TEST_PROGRAM;
 if (!program) console.log('skip the real `grayling` program (GRAYLING_TEST_PROGRAM is not set)');
 else {
   test('the real grayling program (GRAYLING_FAKE=1): two Hydors share one engine and keep their own counts; its settings are shared; the claim reaches it', async () => {
-    const home = fs.mkdtempSync(path.join('/tmp', 'hws-real-'));
+    const home = fs.mkdtempSync(path.join(tmp, 'real-'));
     const env = { ...process.env, GRAYLING_HOME: home, GRAYLING_BIN: program, GRAYLING_FAKE: '1', HOME: home };
     const mk = (name: string) => {
       const d = openDb(path.join(home, `${name}.db`));
