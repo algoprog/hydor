@@ -3,6 +3,29 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.123.0 · 29 November 2026
+
+A laptop that uses a server can now let that server open it, so its sessions, files, terminals and projects are one click away on the server's pages, with no VPN or SSH.
+
+- **Let … open this machine**, a new switch under each machine in Settings → Machines: on the laptop, turn it on under
+  the server's row. It asks first, then lets the server open the laptop through connections the laptop makes to it, so
+  nothing on the laptop needs opening. Turning it off, revoking its access token on the laptop, or removing the laptop on
+  the server cuts it off at once, open terminals included. In a terminal, `hydor machines lend <machine> on|off` does the
+  same.
+- On the server, the laptop is then one of its machines like any other, reached **Through its own connection**: **Open**
+  its pages, see its sessions in the machine row, use its terminals and files. It works while Hydor runs on the laptop
+  and the laptop is awake; when it sleeps, the server says "Not connected now: open Hydor on it" and picks it up again by
+  itself.
+- Projects go both ways between the two, from either machine's pages: the laptop's projects to the server and the
+  server's to the laptop, as a copy, a move or kept in sync. A project kept in sync carries the changes made on either
+  machine to the other.
+- A project sent from another machine no longer lands in the empty folder of a project you already have here (one made
+  today and still empty, say): the dialog suggests a new folder, and sending into such a folder is refused, with the
+  project's name.
+- Machines notice sooner when another one goes quiet: a connection between them that stops answering is ended within
+  75 seconds, so a machine that went to sleep shows as offline instead of online.
+- Both machines need this version. When the other one is older, the switch says to update it there first.
+
 ## 0.122.0 · 28 November 2026
 
 A project can now go from a server's own pages to a machine that uses it, such as your laptop, while Hydor runs there.
