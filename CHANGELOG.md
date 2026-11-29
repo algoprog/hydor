@@ -3,6 +3,23 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.125.0 · 29 November 2026
+
+A project kept in sync between two machines now carries a change made on either one within a couple of seconds, and open pages show it without a refresh.
+
+- Before, only the machine that keeps the sync link noticed its own changes at once; a change on the other machine waited
+  for the next round, every 30 seconds to 5 minutes. Now that machine tells the keeper the moment its copy changes, so an
+  edit on either side reaches the other in about two seconds while both machines are on. The timed rounds stay, for when
+  one of them was off.
+- A folder open in Files, or a file open in its editor, shows the files a round brings in at once, instead of at its next
+  look a few seconds later.
+- An edit made on the other machine while a round is writing to it no longer waits for the next timed round: it goes
+  across as soon as that round is done.
+- A machine listed twice in Settings → Machines (by its address and over SSH, say) no longer drops out of reach when one
+  of the two is removed.
+- Both machines need this version for the instant part; with an older one, changes go across at the timed rounds as
+  before.
+
 ## 0.124.0 · 29 November 2026
 
 Word suggestions work inside a text too, a word typed wrong shows with the right one, and Tab takes both.
