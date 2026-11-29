@@ -138,7 +138,7 @@ Läuft Hydor auf mehreren Computern, etwa Desktop, GPU-Server und Cloud-Computer
 Das richtest du unter [Einstellungen → App → Computer](/settings?s=machines) ein. Die Gruppe **Computer** (mit **Computer hinzufügen** neben ihrem Titel) beginnt mit diesem Computer („Dieser Server“, mit seiner Version), gefolgt von denen, die du hinzugefügt hast, jeweils mit:
 
 - einen grünen Punkt bei Erreichbarkeit, grau während des Verbindens und rot bei Fehlern;
-- Verbindungsweg wie `ssh gpu-box` oder Adresse und Zustand, etwa „Online“, „2 brauchen dich · 1 arbeitet“, „Verbindung wird hergestellt…“ oder „Nicht erreichbar“ mit Begründung;
+- wie er erreichbar ist (`ssh gpu-box` oder seine Adresse, oder **Über die eigene Verbindung** bei einem Computer, der es diesem Computer erlaubt, ihn zu öffnen, siehe [Einen Computer, den du nutzt, diesen öffnen lassen](#let-a-machine-you-use-open-this-one)) und wie es ihm gerade geht: „Online“, „2 brauchen dich · 1 arbeitet“, „Verbindung wird hergestellt …“ oder „Nicht erreichbar“ (mit dem Grund);
 - **Öffnen** und das Menü **⋯** mit **Bearbeiten** und **Entfernen**. Nicht erreichbare Computer bieten zusätzlich **Jetzt erneut versuchen**.
 
 ### Einen Computer hinzufügen
@@ -194,8 +194,8 @@ Wenn die Seite eines anderen Computers nicht angezeigt werden kann, siehst du st
 
 ### Einen Computer ändern oder entfernen
 
-- **Bearbeiten** ändert Namen, Verbindungsweg oder Token. Ein leeres Tokenfeld behält den bisherigen Wert. Geänderte Verbindungen werden vor dem Speichern erneut geprüft.
-- **Entfernen** fragt vorher nach. Die Sitzungen bleiben auf dem anderen Computer; diese App zeigt ihn lediglich nicht mehr an.
+- Mit **Bearbeiten** änderst du den Namen, die Art der Erreichbarkeit oder den Zugriffstoken. Lass das Token-Feld leer, um das bisherige Token zu behalten. Wird die Art der Erreichbarkeit geändert, wird sie vor dem Speichern erneut geprüft. Bei einem Computer, der es diesem Computer erlaubt, ihn zu öffnen („Über die eigene Verbindung“), kannst du nur den Namen ändern, da nichts anderes festgelegt ist.
+- **Entfernen** fragt vorher nach. Die Sitzungen des Computers bleiben auf diesem Computer; diese App zeigt sie nur nicht mehr an. Bei einem Computer, der es diesem Computer erlaubt, ihn zu öffnen, weist die Rückfrage außerdem darauf hin, dass er diesen Computer nicht mehr hereinlässt. Der Weg zurück ist, den Schalter dort wieder einzuschalten (siehe [Einen Computer, den du nutzt, diesen öffnen lassen](#let-a-machine-you-use-open-this-one)).
 
 ### Anderen Computern Zugriff auf diesen geben
 
@@ -206,6 +206,26 @@ In **Zugriff von anderen Computern**, auf fremden Computerseiten **Zugriff auf �
 3. Kopiere den nur jetzt sichtbaren Token in die Computer-Einstellungen des anderen Hydor.
 
 Jeder Token zeigt Erstellungszeit und letzte Verwendung. **Widerrufen** im Menü **⋯** fragt nach und trennt den Zugriff anschließend sofort.
+
+### Einen Computer, den du nutzt, diesen öffnen lassen
+
+Manchmal kann dieser Computer einen anderen erreichen, der andere aber nicht diesen: Ein Laptop hinter einem Router kann einen Server nutzen, während der Server nicht bis zum Laptop durchkommt. Dann kann der Laptop dem Server erlauben, ihn zu öffnen. Das ist die Gegenrichtung zu [Andere Computer diesen nutzen lassen](#let-other-machines-use-this-one), und du musst kein Token erstellen oder kopieren.
+
+Schalte es **auf dem Computer ein, der den anderen nutzt** (dem Laptop), nicht auf dem Server. Schalte dort unter [Einstellungen → App → Computer](/settings?s=machines) in der Zeile des Servers **Zulassen, dass … diesen Computer öffnet** ein. Es fragt zuerst nach: „Alle, die bei dem Server angemeldet sind, können diesen Computer dann so nutzen wie du hier: seine Sitzungen, Dateien, Terminals und Projekte. Du kannst das jederzeit wieder ausschalten.“ Klicke auf **Öffnen zulassen**. Beim Ausschalten wird nicht nachgefragt.
+
+Sobald es eingeschaltet ist, listet der Server diesen Computer wie jeden anderen in seinen eigenen Einstellungen → Computer auf, mit seinem Zustand. In seiner Zeile steht **Über die eigene Verbindung**, wo bei den anderen die Adresse oder der `ssh`-Host steht. Von dort aus kannst du:
+
+- die Seiten dieses Computers **Öffnen** und seine Sitzungen in der Computer-Zeile und im Umschalter sehen;
+- seine Terminals und Dateien nutzen, wie auf jedem anderen Computer;
+- Projekte in beide Richtungen senden: Ein Projekt des Servers kann an diesen Computer gehen, und ein Projekt von hier kann an den Server gehen, jeweils von den Seiten eines der beiden Computer aus, als Kopie, als Verschiebung oder synchron gehalten. Ein synchron gehaltenes Projekt bleibt synchron, egal welcher Computer die Verbindung hält.
+
+Die Verbindung geht von diesem Computer zum Server hin aus, also muss hier nichts geöffnet werden: kein VPN, kein SSH, keine Portweiterleitung. Sie funktioniert, solange Hydor auf diesem Computer läuft und dieser Computer wach ist. Wenn er schläft oder Hydor beendet wird, zeigt der Server „Not connected now: open Hydor on it“, und die Verbindung kommt von selbst zurück, sobald dieser Computer wieder wach ist.
+
+Um sie zu beenden, schalte entweder **Zulassen, dass … diesen Computer öffnet** auf diesem Computer aus oder widerrufe sein Token: In den Einstellungen → Computer dieses Computers trägt das Token unter **Zugriff von anderen Computern** den Namen des Servers mit dem Zusatz „(to open this machine)“, und mit **Widerrufen** wird es gesperrt. In beiden Fällen wirkt es sofort: Der Server öffnet diesen Computer nicht mehr, und dieser Computer lässt den Server nicht mehr herein.
+
+Wenn du diesen Computer auf dem Server entfernst (sein Menü **⋯** → **Entfernen**), lässt dieser Computer den Server ebenfalls nicht mehr herein. Das fragt vorher nach und sagt es auch: „Dieser Computer öffnet ihn nicht mehr, und er lässt diesen Computer nicht mehr hinein.“ Du kannst den Schalter hier jederzeit wieder einschalten.
+
+Beide Computer brauchen Hydor 0.123.0 oder neuer. Ist der Server älter, sagt das Einschalten des Schalters „… runs Hydor …: update it there first“, und es ändert sich nichts.
 
 ## Eine Sitzung schreibgeschützt teilen
 
@@ -275,6 +295,9 @@ Wie Pull-Requests geöffnet und weiterverfolgt werden: [Einen Pull-Request aus e
 - „Deaktiviere alle Freigabelinks dieser Sitzung.“
 - „Welche meiner Computer sind offline? Versuche die Verbindung erneut.“
 - „Benenne gpu-box in Studio GPU um.“
+- „Lass meinen Heimserver diesen Laptop öffnen, damit ich von dort aus seine Sitzungen und Dateien nutzen kann.“
+- „Welche meiner Computer können diesen über ihre eigene Verbindung öffnen, und sind sie gerade verbunden?“
+- „Hör auf, meinen Heimserver diesen Computer öffnen zu lassen.“
 - „Welche Sitzungen auf meinen anderen Computern wurden abgeschlossen, während ich weg war?“
 - „Liste die Tokens auf, mit denen andere Agenten auf diese App zugreifen, und widerrufe das Token mit dem Namen alter Laptop.“
 - „Füge mein GitHub-Konto mit der Anmeldung der GitHub CLI hinzu.“

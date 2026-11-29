@@ -471,6 +471,8 @@ Como esta máquina não a alcança, **a máquina que você escolhe faz o envio e
 - **Se ela não estiver conectada** quando você enviar, a caixa de diálogo diz “Essa máquina não está conectada agora: abra o Hydor nela”. Se ela sumir no meio do envio (o app fecha ou o computador entra em repouso) e não voltar em 3 minutos, o envio aqui termina com “Lost touch with My laptop: open Hydor there to see whether it arrived”. Mesmo assim, ele pode ter chegado: olhe em Projetos lá.
 - **Só pelas páginas próprias desta máquina.** Um projeto que está nas páginas de outra máquina não pode ser enviado para uma máquina que usa esta.
 
+Depois que essa máquina permite que esta a abra (veja [Permitir que uma máquina que você usa abra esta](/guide/devices#let-a-machine-you-use-open-this-one)), ela deixa de aparecer na lista apenas enquanto está conectada: passa a ser uma das máquinas daqui, em Configurações → Máquinas, como qualquer outra. Os projetos passam então a ir nos dois sentidos, inclusive a partir das páginas dela, e um projeto mantido em sincronia continua em sincronia, qualquer que seja a máquina que mantenha o vínculo. As opções da caixa de diálogo são as mesmas de qualquer outra máquina.
+
 ### Manter duas cópias em sincronia
 
 **Manter em sincronia** faz a cópia como descrito acima e depois mantém os dois projetos iguais: uma alteração que você faz em qualquer um deles chega ao outro. Funciona enquanto as duas máquinas estão ligadas; nada precisa estar rodando no meio do caminho.
@@ -675,6 +677,7 @@ As ferramentas de conhecimento nunca trazem os documentos de outro projeto, nem 
 - "Pare de compartilhar meu projeto Tese com o Nikos."
 - “Copie meu projeto Tese para a minha máquina com GPU, sem node_modules, e me avise quando ele chegar lá.”
 - “Mantenha este projeto em sincronia com o laptop.”
+- "Meu notebook permite que este servidor o abra. Envie meu projeto Tese daqui para o notebook e mantenha os dois em sincronia."
 - “Mova meu projeto Impostos 2026 para o desktop de casa.”
 - “Envie o projeto Tese para o meu laptop.”
 - “Quais dos meus projetos são mantidos em sincronia com outra máquina, e quais estão esperando ou retidos?”

@@ -138,7 +138,7 @@ If Hydor runs on more than one machine (a desktop, a GPU server, a cloud compute
 This is set up in [Settings → App → Machines](/settings?s=machines). Its **Machines** group (with **Add a machine** beside its title) starts with this machine ("This server", with its version), followed by the ones you added, each with:
 
 - a dot: green when it answers, grey while connecting, red when it doesn't;
-- how it is reached (`ssh gpu-box` or its address) and how it is doing: "Online", "2 need you · 1 working", "Connecting…" or "Not reachable" (with the reason);
+- how it is reached (`ssh gpu-box` or its address, or **Through its own connection** for a machine that lets this one open it, see [Let a machine you use open this one](#let-a-machine-you-use-open-this-one)) and how it is doing: "Online", "2 need you · 1 working", "Connecting…" or "Not reachable" (with the reason);
 - **Open** (its pages), and a **⋯** menu with **Edit** and **Remove**. A machine that doesn't answer also has a **Try again now** button.
 
 ### Add a machine
@@ -194,8 +194,8 @@ If a page of another machine fails to draw, you see "This page stopped working" 
 
 ### Change or remove a machine
 
-- **Edit** changes the name, how it is reached or the access token. Leave the token empty to keep the one it has. A change in how it is reached is checked again before it is kept.
-- **Remove** asks first. The machine's sessions stay on that machine; this app stops showing them.
+- **Edit** changes the name, how it is reached or the access token. Leave the token empty to keep the one it has. A change in how it is reached is checked again before it is kept. A machine that lets this one open it ("Through its own connection") has only its name to change, since nothing else is set.
+- **Remove** asks first. The machine's sessions stay on that machine; this app stops showing them. For a machine that lets this one open it, the question also says that it stops letting this machine in, so turning the switch on there again is the way back (see [Let a machine you use open this one](#let-a-machine-you-use-open-this-one)).
 
 ### Let other machines use this one
 
@@ -206,6 +206,26 @@ In the **Access from other machines** group (on another machine's pages: **Acces
 3. Copy the token and paste it into the other machine's Settings → Machines. It is shown only now.
 
 Each token shows when it was made and last used. **Revoke**, in its **⋯** menu (after a question), cuts that machine off at once.
+
+### Let a machine you use open this one
+
+Sometimes this machine can reach another one, but that one can't reach this one: a laptop behind a router can use a server, while the server can't get through to the laptop. Then the laptop can let the server open it. This is the other way round from [Let other machines use this one](#let-other-machines-use-this-one), and you don't make or copy any token.
+
+Turn it on **on the machine that uses the other one** (the laptop), not on the server. In its [Settings → App → Machines](/settings?s=machines), under the server's row, switch on **Let … open this machine**. It asks first: "Anyone signed in to the server can then use this machine as you can here: its sessions, files, terminals and projects. You can turn this off at any time." Click **Let it open this machine**. Turning it off doesn't ask.
+
+Once it is on, the server lists this machine in its own Settings → Machines like any other machine, with its state. Its row shows **Through its own connection** where the others show their address or `ssh` host. From there you can:
+
+- **Open** this machine's pages, and see its sessions in the machine row and the switcher;
+- use its terminals and its files, as you can on any other machine;
+- send projects both ways: a project of the server can go to this machine, and a project here can go to the server, from either machine's pages, as a copy, a move or kept in sync. A project kept in sync stays in sync whichever machine keeps the link.
+
+The connection goes out from this machine to the server, so nothing needs opening here: no VPN, no SSH, no port forwarding. It works while Hydor runs on this machine and this machine is awake. When it sleeps or Hydor stops, the server shows "Not connected now: open Hydor on it", and it comes back by itself when this machine is awake again.
+
+To stop it, either switch **Let … open this machine** off on this machine, or revoke its token: in this machine's Settings → Machines, under **Access from other machines**, the token is named after the server, with "(to open this machine)", and **Revoke** cuts it off. Either way it takes effect at once: the server no longer opens this machine, and this machine no longer lets the server in.
+
+Removing this machine on the server (its **⋯** menu → **Remove**) also stops this machine letting the server in. That asks first, and says so: "This machine stops opening it, and it stops letting this machine in." You can turn the switch on again here at any time.
+
+Both machines need Hydor 0.123.0 or newer. If the server is older, turning the switch on says "… runs Hydor …: update it there first", and nothing changes.
 
 ## Share a session with a read-only link
 
@@ -275,6 +295,9 @@ How pull requests are opened and followed: [Open a pull request from a session](
 - "Turn off every share link on this session."
 - "Which of my machines are offline? Try reconnecting them."
 - "Rename the machine called gpu-box to Studio GPU."
+- "Let my home server open this laptop, so I can use its sessions and files from there."
+- "Which of my machines can open this one through their own connection, and are they connected right now?"
+- "Stop letting my home server open this machine."
 - "Which sessions finished on my other machines while I was away?"
 - "List the tokens other agents use to reach this app, and revoke the one named old laptop."
 - "Add my GitHub account using the GitHub CLI's sign-in."

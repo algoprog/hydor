@@ -20,9 +20,18 @@ tile carries a dot for the same.
    - **By its address**, on a private network or a VPN such as Tailscale: for example `http://100.64.0.5:8790`.
      Set `HOST` on that machine so it listens on that address.
 
+A machine that cannot be reached from here, a laptop behind a router say, can still let this one open it: on that
+machine, in its Settings → Machines, switch on **Let … open this machine** under this one's row (it asks first).
+Then this one lists it like any other, reached **Through its own connection**: it opens it, sees its sessions and
+uses its terminals, files and projects, with no VPN, SSH or port to open on that machine. The connection is made from
+that machine to this one, so it works while Hydor runs there and it is awake. Turning the switch off there, or revoking
+its token under that machine's **Access from other machines**, stops it at once; removing it here asks first and
+stops that machine letting this one in. Both need Hydor 0.123.0 or newer. See
+[Let a machine you use open this one](guide/20-devices.md#let-a-machine-you-use-open-this-one).
+
 A project can go from one machine to another too: its ⋯ menu → **Send to another machine…** copies it, moves it or keeps it
 in sync with a copy there, with its files and Git history, skills, notes, wiki, documents and agents (its conversations stay
-where they were). Both machines need Hydor 0.120.0 or newer. From a machine's own pages a project can also go to a machine that uses it, while it is connected: that machine does the sending itself (both need 0.122.0 or newer). See [Send a project to another machine](guide/04-projects.md#send-a-project-to-another-machine).
+where they were). Both machines need Hydor 0.120.0 or newer. From a machine's own pages a project can also go to a machine that uses it, while it is connected: that machine does the sending itself (both need 0.122.0 or newer). Once a machine lets this one open it, it is one of the machines here, and projects go both ways, from its pages too, staying in sync whichever machine keeps the link. See [Send a project to another machine](guide/04-projects.md#send-a-project-to-another-machine).
 
 An access token can do all you can do on its machine, so make one for each machine that connects, and revoke
 it when that machine no longer needs it. Dev-server previews work on the machine you opened only.

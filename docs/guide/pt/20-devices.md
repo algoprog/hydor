@@ -138,7 +138,7 @@ Se o Hydor roda em mais de uma máquina (um desktop, um servidor com GPU, um com
 Isso é configurado em [Configurações → App → Máquinas](/settings?s=machines). O grupo **Máquinas** (com **Adicionar uma máquina** ao lado do título) começa com esta máquina ("This server", com a versão dela), seguida pelas que você adicionou, cada uma com:
 
 - um ponto: verde quando responde, cinza enquanto conecta, vermelho quando não responde;
-- como ela é alcançada (`ssh gpu-box` ou o endereço dela) e como está: "Online", "2 need you · 1 working", "Connecting…" ou "Not reachable" (com o motivo);
+- como ela é acessada (`ssh gpu-box` ou o endereço dela, ou **Pela própria conexão dele** para uma máquina que permite que esta a abra, veja [Permitir que uma máquina que você usa abra esta](#let-a-machine-you-use-open-this-one)) e como ela está: “Online”, “2 precisam de você · 1 trabalhando”, “Conectando…” ou “Inacessível” (com o motivo);
 - **Abrir** (as páginas dela) e um menu **⋯** com **Editar** e **Remover**. Uma máquina que não responde também tem um botão **Tentar de novo agora**.
 
 ### Adicionar uma máquina
@@ -194,8 +194,8 @@ Se uma página de outra máquina falhar ao ser desenhada, você vê "This page s
 
 ### Alterar ou remover uma máquina
 
-- **Editar** altera o nome, a forma de alcançá-la ou o token de acesso. Deixe o token vazio para manter o atual. Uma mudança na forma de alcançá-la é verificada de novo antes de ser guardada.
-- **Remover** pergunta antes. As sessões da máquina permanecem nela; este app deixa de mostrá-las.
+- **Editar** altera o nome, a forma de acesso ou o token de acesso. Deixe o token vazio para manter o que ela já tem. Uma alteração na forma de acesso é verificada novamente antes de ser mantida. Uma máquina que permite que esta a abra (“Pela própria conexão dele”) só tem o nome para alterar, já que nada mais é definido.
+- **Remover** pergunta antes. As sessões da máquina continuam nela; este app deixa de mostrá-las. No caso de uma máquina que permite que esta a abra, a pergunta também avisa que ela deixa de permitir a entrada desta máquina, então ativar o botão de novo lá é o caminho de volta (veja [Permitir que uma máquina que você usa abra esta](#let-a-machine-you-use-open-this-one)).
 
 ### Deixar outras máquinas usarem esta
 
@@ -206,6 +206,26 @@ No grupo **Acesso de outras máquinas** (nas páginas de outra máquina: **Acces
 3. Copie o token e cole em Configurações → Máquinas da outra máquina. Ele só é mostrado agora.
 
 Cada token mostra quando foi criado e usado pela última vez. **Revogar**, no menu **⋯** dele (após uma pergunta), corta o acesso dessa máquina na hora.
+
+### Permitir que uma máquina que você usa abra esta
+
+Às vezes esta máquina consegue alcançar outra, mas a outra não consegue alcançar esta: um notebook atrás de um roteador pode usar um servidor, mas o servidor não consegue chegar até o notebook. Nesse caso, o notebook pode permitir que o servidor o abra. É o caminho inverso de [Permitir que outras máquinas usem esta](#let-other-machines-use-this-one), e você não precisa criar nem copiar nenhum token.
+
+Ative isso **na máquina que usa a outra** (o notebook), não no servidor. Em [Configurações → App → Máquinas](/settings?s=machines), na linha do servidor, ative **Permitir que … abra esta máquina**. Ele pergunta antes: “Qualquer pessoa conectada ao servidor poderá usar esta máquina como você pode aqui: suas sessões, arquivos, terminais e projetos. Você pode desativar isso a qualquer momento.” Clique em **Permitir que ele abra esta máquina**. Desativar não pede confirmação.
+
+Depois de ativado, o servidor lista esta máquina nas próprias Configurações → Máquinas como qualquer outra máquina, com o estado dela. A linha dela mostra **Pela própria conexão dele** onde as outras mostram o endereço ou o host `ssh`. A partir daí você pode:
+
+- **Abrir** as páginas desta máquina e ver as sessões dela na linha da máquina e no seletor;
+- usar os terminais e os arquivos dela, como em qualquer outra máquina;
+- enviar projetos nos dois sentidos: um projeto do servidor pode ir para esta máquina, e um projeto daqui pode ir para o servidor, a partir das páginas de qualquer uma das máquinas, como cópia, como movimentação ou mantido em sincronia. Um projeto mantido em sincronia continua sincronizado, não importa qual máquina mantenha o vínculo.
+
+A conexão sai desta máquina em direção ao servidor, então nada precisa ser aberto aqui: nem VPN, nem SSH, nem redirecionamento de portas. Ela funciona enquanto o Hydor estiver em execução nesta máquina e ela estiver ativa. Quando ela entra em repouso ou o Hydor é encerrado, o servidor mostra “Not connected now: open Hydor on it”, e a conexão volta sozinha quando esta máquina estiver ativa de novo.
+
+Para interromper, desative **Permitir que … abra esta máquina** nesta máquina ou revogue o token dela: nas Configurações → Máquinas desta máquina, em **Acesso de outras máquinas**, o token tem o nome do servidor, com “(to open this machine)”, e **Revogar** o corta. De qualquer forma, o efeito é imediato: o servidor não abre mais esta máquina, e esta máquina não permite mais a entrada do servidor.
+
+Remover esta máquina no servidor (no menu **⋯** dela → **Remover**) também faz com que esta máquina deixe de permitir a entrada do servidor. Isso pergunta antes e avisa: “Esta máquina deixa de abri-lo, e ele deixa de permitir a entrada desta máquina.” Você pode ativar o botão de novo aqui a qualquer momento.
+
+As duas máquinas precisam do Hydor 0.123.0 ou mais recente. Se o servidor for mais antigo, ao ativar o botão aparece “… runs Hydor …: update it there first”, e nada muda.
 
 ## Compartilhar uma sessão com um link somente leitura
 
@@ -275,6 +295,9 @@ Como os pull requests são abertos e acompanhados: [Abrir um pull request a part
 - "Desative todos os links de compartilhamento desta sessão."
 - "Quais das minhas máquinas estão offline? Tente reconectá-las."
 - "Renomeie a máquina chamada gpu-box para Studio GPU."
+- “Permita que meu servidor doméstico abra este notebook, para eu usar as sessões e os arquivos dele de lá.”
+- “Quais das minhas máquinas podem abrir esta pela própria conexão delas, e elas estão conectadas agora?”
+- “Pare de permitir que meu servidor doméstico abra esta máquina.”
 - "Quais sessões terminaram nas minhas outras máquinas enquanto eu estava fora?"
 - "Liste os tokens que outros agentes usam para acessar este app e revogue o chamado old laptop."
 - "Adicione minha conta do GitHub usando o login da CLI do GitHub."
