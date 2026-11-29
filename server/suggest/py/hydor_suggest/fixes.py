@@ -32,8 +32,8 @@ LOOK = -5.0                  # the small model's odds under which a candidate is
 NEAR = 6.0                   # candidates this much worse than the typed word are not kept (the score may still turn them round)
 DEEPEST = -38.0
 GOOD = 2.0                   # a whole-word candidate this much better than the typed word: words of several tokens are not looked for
-STEPS = 4                    # rows read for words of several tokens
-REST = 1.2                   # what a letter still to come is expected to cost, in that search
+STEPS = 8                    # rows read for words of several tokens
+REST = 2.0                   # what a letter still to come is taken to cost, in that search (the longer beginnings first)
 SCORED = 2                   # candidates the language model scores
 LISTED = 4.0                 # odds in favour of a listed correction (misspellings.json): the models have read such misspellings so often that they find them likely
 NAME = 0.5                   # the least chance for a word with a capital inside a sentence: most are names
@@ -399,6 +399,7 @@ def check_word(small: Callable, large: Optional[Callable], table: CharTable, ind
 # ---- a word still being typed ------------------------------------------------------------------------------------------------
 OPEN_LETTERS = 4             # the letters a word needs before it is looked at while it is typed
 OPEN_ROWS = 4
+OPEN_REST = 1.2              # what a letter still to come is taken to cost, when the beginnings of a word are added up
 OPEN_COST = 9.0              # one slip
 OPEN_MARGIN = 1.0            # how much likelier (log) than every word that begins with exactly those letters
 
@@ -422,7 +423,7 @@ def beginning_mass(rows: Callable, index: PrefixIndex, R: bytes, max_rows: int =
                 m = mass * float(row[t])
                 if m > 1e-14:
                     seq += 1
-                    heapq.heappush(heap, (-(math.log(m) - REST * (len(left) - n)), seq, m, path + (int(t),), left[n:]))
+                    heapq.heappush(heap, (-(math.log(m) - OPEN_REST * (len(left) - n)), seq, m, path + (int(t),), left[n:]))
     return total
 
 

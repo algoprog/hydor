@@ -205,7 +205,7 @@ them likely.
    contexts of the last few words are kept, so the text is not read again).
 3. **Candidates** (`candidates`): the tokens that could be the word by their letters (`CharTable.words`: a 64-bit mask of letters and the
    length, about a millisecond over 222,000 tokens), each with its weighted edit distance (`advance`, over all of them at once) and its
-   chance; when none is good, words of several tokens, best first, at most 4 more rows. The slips' costs are minus the log of how often people
+   chance; when none is good, words of several tokens, best first, at most 8 more rows. The slips' costs are minus the log of how often people
    make them (22,720 corrections committed on GitHub). The right word is among the first four for 4 typos in 5.
 4. **Scoring**: the best two by both models (about 6 rows of Qwen3.5, only for the 2% of right words, and nearly all wrong ones, that get this
    far), then a logistic regression (`typo.json`, one for both models and one for the small model alone; the log odds of the channel, the
@@ -216,12 +216,12 @@ them likely.
 6. **Someone who types fast** finishes words while a request is out, so the word before the one being typed is looked at too, once, and what was
    found is remembered for the last 256 words (`Engine._looked`): it is told again with each answer until there is something newer to tell.
 
-On words the fit never saw (6,772 of them): of 1,364 corrections people committed on GitHub, 59% get the right word and 5% a wrong one (92% of
-the fixes shown are right); of 615 synthetic slips in 20 languages, 57% and 8.5% (English 90% right, French 79%, German 67%, Greek 42%, Finnish
-26%). Of 4,793 right words (the same texts, OpenAssistant messages, Enron email, the person's own messages) 9 were marked, 7 of them typos
-people had left in. With the small model alone: 47% and 3% of the GitHub corrections, 8 of 4,793 right words marked. For a word still being
-typed: a third of the typos get the right word by its last letter, a quarter before it. A request took 83 ms at the median with the checks (79
-without them), 111 at the 90th percentile (104); the small model alone 12 (12) and 30 (20).
+On words the fit never saw (7,703 of them): of 1,558 corrections people committed on GitHub, 60% get the right word and 5.5% a wrong one (92% of
+the fixes shown are right); of 692 synthetic slips in 20 languages, 64% and 9% (English 85% right, French 80%, German 75%, Greek 57%, Finnish
+46%, Swahili 17%). Of 5,453 right words (the same texts, OpenAssistant messages, Enron email, the person's own messages) 11 were marked, 9 of
+them typos people had left in. With the small model alone: 47% and 4% of the GitHub corrections, 10 of 5,453 right words marked. For a word
+still being typed: a third of the typos get the right word by its last letter, a quarter before it. A request took 88 ms at the median with
+the checks (86 without them), 119 at the 90th percentile (113); the small model alone 12 (12) and 30 (18).
 
 The scripts are in `scripts/word-suggest/scripts/` (`typos.py`, `inside.py`).
 
