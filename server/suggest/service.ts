@@ -266,7 +266,6 @@ export class SuggestService {
         await g.close();
         return null;
       }
-      this.g = g;
       this.failure = null;
       this.failedTimes = 0;
       this.down = null;
@@ -288,13 +287,20 @@ export class SuggestService {
       // What this connection tells the engine: the program it claims, and the texts it can give for learning.
       await g.claim([CLAIM]);
       await g.provide((job) => this.texts(job), Date.now());
+      // What an older Hydor kept goes over first, once (the engine takes what it has none of): before a first suggestion asks the
+      // engine to set itself up, which would download what is there already.
+      try {
+        await adopt(g, this.db, { dataDir: this.o.dataDir });
+      } catch (e) {
+        console.warn(`[suggest] bringing over what an earlier version kept: ${(e as Error).message}`);
+      }
+      if (signal.aborted || this.stopped) {
+        await g.close();
+        return null;
+      }
+      this.g = g;
       this.host = await g.state();
       this.changed();
-      // What an older Hydor kept goes over, once: the engine takes what it has none of.
-      void adopt(g, this.db, { dataDir: this.o.dataDir }).then(
-        (took) => took && this.refresh().then(() => this.changed()),
-        (e) => console.warn(`[suggest] bringing over what an earlier version kept: ${(e as Error).message}`),
-      );
       return g;
     } catch (e) {
       if (!signal.aborted) this.fail(e instanceof GraylingError ? e.message : ((e as Error)?.message ?? String(e)));
