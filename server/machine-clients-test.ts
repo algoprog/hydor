@@ -2,12 +2,15 @@
 // machine is called and whether it takes projects, calls and their replies, an error reply keeping its status and words, a
 // call that is not answered in time, calls ending when their socket closes, a machine that connects again replacing its old
 // socket (the old one closing later takes nothing away), and frames from a socket that is not the registered one or that do
-// not parse being ignored. Sockets are stand-ins. Build and run:
+// not parse being ignored; the lend flag a machine announces; and the streams a machine that lets this one open it is asked for
+// (expectStream and pair: only the socket with the access token that machine is connected with pairs, once, in time, and not
+// after the machine has gone). Sockets are stand-ins. Build and run:
 //   OUTDIR=dist/dev node scripts/build-server.mjs server/machine-clients-test.ts
 //   node dist/dev/machine-clients-test.js
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import type WebSocket from 'ws';
+import WebSocket, { WebSocketServer } from 'ws';
+import { LIVE } from './machine-back.ts';
 import { MachineClients } from './machine-clients.ts';
 import { RemoteError, Unreachable } from './spaces/transfer/endpoints.ts';
 
@@ -183,6 +186,144 @@ test('a reply from another machine’s socket does not answer a call', async () 
   const p = c.call(`c:${ID}`, 'info', {}, 40);
   b.hear({ t: 'reply', id: a.sent[0].id, ok: true, value: 'forged' });
   await assert.rejects(p, /did not answer in time/);
+});
+
+test('lend: a machine that lets this one open it says so; the back event carries it', async () => {
+  const c = new MachineClients();
+  const seen: [string, boolean][] = [];
+  c.on('back', (ref: string, lend: boolean) => seen.push([ref, lend]));
+  c.add(new FakeSocket().ws, { ...hello, lend: true });
+  c.add(new FakeSocket().ws, { tokenId: 't2', tokenName: 'Other', id: 'deadbeef' });
+  // One without an id of its own cannot lend (nothing to name it by).
+  c.add(new FakeSocket().ws, { tokenId: 't3', tokenName: 'Old', lend: true });
+  assert.deepEqual(seen, [[`c:${ID}`, true], ['c:deadbeef', false], ['c:token-t3', false]]);
+  assert.equal(c.get(`c:${ID}`)?.lends, true);
+  assert.equal(c.get('c:deadbeef')?.lends, undefined);
+  assert.equal(c.tokenOf(`c:${ID}`), 't1');
+  assert.equal(c.tokenOf('c:nothing'), undefined);
+});
+
+/** A stand-in for the socket a machine opens for a stream. */
+const stream = () => ({ ws: new FakeSocket().ws, id: 'f'.repeat(32) });
+const want = (c: MachineClients, ref: string, id: string, ms?: number) => {
+  const r: { paired: unknown[]; failed: string[]; cancel: (() => void) | null } = { paired: [], failed: [], cancel: null };
+  r.cancel = c.expectStream(ref, id, { paired: (ws) => r.paired.push(ws), failed: (e) => r.failed.push(e.message) }, ms);
+  return r;
+};
+
+test('streams: the socket with the machine’s own access token pairs, once', async () => {
+  const c = new MachineClients();
+  c.add(new FakeSocket().ws, hello);
+  const s = stream();
+  const r = want(c, `c:${ID}`, s.id);
+  assert.ok(r.cancel);
+  assert.equal(c.pair(s.id, s.ws, 't1'), true);
+  assert.deepEqual(r.paired, [s.ws]);
+  // Used: the same stream does not pair again, with the right token or any.
+  assert.equal(c.pair(s.id, stream().ws, 't1'), false);
+  assert.equal(r.paired.length, 1);
+  assert.deepEqual(r.failed, []);
+});
+
+test('streams: a wrong token, an unknown stream and one already used are refused', async () => {
+  const c = new MachineClients();
+  c.add(new FakeSocket().ws, hello);
+  c.add(new FakeSocket().ws, { tokenId: 't2', tokenName: 'Other', id: 'deadbeef' });
+  const s = stream();
+  const r = want(c, `c:${ID}`, s.id);
+  // Another machine's token (a machine that is connected, with its own token) cannot take the stream, nor a token that is not one.
+  assert.equal(c.pair(s.id, s.ws, 't2'), false);
+  assert.equal(c.pair(s.id, s.ws, 'nope'), false);
+  assert.equal(c.pair(s.id, s.ws, ''), false);
+  assert.deepEqual(r.paired, []);
+  // An unknown stream, whoever asks.
+  assert.equal(c.pair('0'.repeat(32), s.ws, 't1'), false);
+  // The right one still pairs after the refusals, and then it is used.
+  assert.equal(c.pair(s.id, s.ws, 't1'), true);
+  assert.equal(c.pair(s.id, s.ws, 't1'), false);
+  assert.equal(r.paired.length, 1);
+  // The same stream id cannot be asked for twice at once; a machine that is not connected is not asked for one.
+  const s2 = want(c, `c:${ID}`, 'a'.repeat(32));
+  assert.equal(want(c, `c:${ID}`, 'a'.repeat(32)).cancel, null);
+  s2.cancel!();
+  assert.equal(want(c, 'c:ffffffff', 'b'.repeat(32)).cancel, null);
+});
+
+test('streams: not paired in time, it fails and cannot pair later', async () => {
+  const c = new MachineClients();
+  c.add(new FakeSocket().ws, hello);
+  const s = stream();
+  const r = want(c, `c:${ID}`, s.id, 30);
+  await new Promise((x) => setTimeout(x, 80));
+  assert.deepEqual(r.failed, ['My laptop did not open the connection in time']);
+  assert.equal(c.pair(s.id, s.ws, 't1'), false);
+  assert.deepEqual(r.paired, []);
+});
+
+test('streams: the default wait is 15 seconds', async () => {
+  const { PAIR_TIMEOUT } = await import('./machine-clients.ts');
+  assert.equal(PAIR_TIMEOUT, 15_000);
+});
+
+test('streams: cancelled, or the machine going away, fails them and a stream of a replaced token does not pair', async () => {
+  const c = new MachineClients();
+  const a = new FakeSocket();
+  c.add(a.ws, hello);
+  const s1 = stream();
+  const r1 = want(c, `c:${ID}`, s1.id);
+  r1.cancel!();
+  assert.deepEqual(r1.failed, ['Cancelled']);
+  assert.equal(c.pair(s1.id, s1.ws, 't1'), false);
+  // It goes: what it was asked to open fails at once.
+  const r2 = want(c, `c:${ID}`, 'c'.repeat(32));
+  a.close();
+  assert.deepEqual(r2.failed, ['My laptop is not connected now']);
+  assert.equal(c.pair('c'.repeat(32), s1.ws, 't1'), false);
+  // It comes back with another access token: a stream asked for the old one is not for the new.
+  const b = new FakeSocket();
+  c.add(b.ws, hello);
+  const r3 = want(c, `c:${ID}`, 'd'.repeat(32));
+  c.add(new FakeSocket().ws, { ...hello, tokenId: 't7' });
+  assert.equal(c.pair('d'.repeat(32), s1.ws, 't1'), false);
+  assert.equal(c.pair('d'.repeat(32), s1.ws, 't7'), false);
+  assert.deepEqual(r3.paired, []);
+});
+
+test('a socket that stops answering ping is ended with the usual close: gone, pending calls rejected; one that answers stays', async () => {
+  const saved = { ...LIVE };
+  Object.assign(LIVE, { every: 30, controlDead: 150 });
+  const wss = new WebSocketServer({ port: 0, host: '127.0.0.1' });
+  await new Promise<void>((r) => wss.once('listening', () => r()));
+  const url = `ws://127.0.0.1:${(wss.address() as { port: number }).port}`;
+  const c = new MachineClients();
+  wss.on('connection', (ws, req) => {
+    const t = req.url!.slice(1);
+    c.add(ws as unknown as WebSocket, { tokenId: t, tokenName: t, id: t === 'quiet' ? 'aaaaaaaa' : 'bbbbbbbb' });
+  });
+  try {
+    const seen: string[] = [];
+    c.on('gone', (ref: string) => seen.push(ref));
+    // One that answers pings (a normal client does, by itself) and one that does not (it slept).
+    const live = new WebSocket(`${url}/live`);
+    const quiet = new WebSocket(`${url}/quiet`, { autoPong: false });
+    await Promise.all([live, quiet].map((w) => new Promise<void>((r) => w.once('open', () => r()))));
+    // Calls are not answered by either: one is pending on the quiet one when it is ended.
+    const pending = c.call('c:aaaaaaaa', 'info', {}, 5000);
+    const rejected = assert.rejects(pending, /My laptop|quiet is not connected now/);
+    await rejected;
+    assert.deepEqual(seen, ['c:aaaaaaaa']);
+    assert.equal(c.get('c:aaaaaaaa'), undefined);
+    await new Promise((r) => setTimeout(r, 400));
+    // The one that answers was never touched.
+    assert.ok(c.get('c:bbbbbbbb'));
+    assert.deepEqual(seen, ['c:aaaaaaaa']);
+    assert.equal(live.readyState, WebSocket.OPEN);
+    quiet.terminate();
+    live.terminate();
+  } finally {
+    Object.assign(LIVE, saved);
+    wss.close();
+  }
 });
 
 let passed = 0;

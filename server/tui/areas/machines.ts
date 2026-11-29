@@ -1,5 +1,7 @@
 // `hydor machines`: Settings → App → Machines, the other computers running Hydor that this one uses (their sessions and pages
-// show here under /m/<id>). List them, add one (by its address, or by SSH, with the access token typed hidden) and remove one.
+// show here under /m/<id>). List them, add one (by its address, or by SSH, with the access token typed hidden), remove one, and let one
+// open this machine (`lend`: it then reaches this one's sessions, files and projects through connections this one opens to it).
+// A machine that lets this one open it (it uses this one) shows in the list as reached "through its own connection".
 // `hydor access-token` (a token for another machine to use this one) is a command of its own and stays. Reaching this one from
 // your phone (Settings → App → Use on your phone) is `hydor machines phone`, its verbs in phone.ts.
 import { enc } from '../client.ts';
@@ -9,10 +11,12 @@ import { phoneVerbs } from './phone.ts';
 interface Machine {
   id: string;
   name: string;
-  via: 'url' | 'ssh';
+  via: 'url' | 'ssh' | 'back';
   url?: string;
   ssh?: string;
   port?: number;
+  /** For a machine this one reaches: it may open this machine. */
+  lends?: boolean;
   status: { state: 'connecting' | 'online' | 'offline'; host?: string; version?: string; error?: string; waiting: number; working: number };
 }
 
@@ -29,7 +33,7 @@ export const machines: Area = {
   name: 'machines',
   aliases: ['machine'],
   summary: 'Other computers, and this one by phone',
-  help: 'Machines this Hydor uses: their sessions and pages show here. Add one by its address (--url) or through SSH (--ssh, a host of ~/.ssh/config or user@host), with an access token made there (hydor access-token there). The token is typed hidden, or comes from stdin with --file -. hydor access-token here makes one for another machine to use this one. hydor machines phone reaches this one from your phone, privately with Tailscale.',
+  help: 'Machines this Hydor uses: their sessions and pages show here. Add one by its address (--url) or through SSH (--ssh, a host of ~/.ssh/config or user@host), with an access token made there (hydor access-token there). The token is typed hidden, or comes from stdin with --file -. hydor access-token here makes one for another machine to use this one. hydor machines lend lets one of them open this machine, through connections this one opens to it (for a laptop that cannot be reached from outside: it then shows there as reached through its own connection). hydor machines phone reaches this one from your phone, privately with Tailscale.',
   group: 'this',
   verbs: [
     {
@@ -52,10 +56,10 @@ export const machines: Area = {
               mark(p, STATE[m.status.state]),
               p.bold(m.name),
               p.dim(m.id),
-              m.via === 'ssh' ? `ssh ${m.ssh}:${m.port ?? 8790}` : (m.url ?? ''),
+              m.via === 'back' ? 'through its own connection' : m.via === 'ssh' ? `ssh ${m.ssh}:${m.port ?? 8790}` : (m.url ?? ''),
               m.status.state === 'online'
                 ? p.dim(
-                    `${m.status.host ?? ''} · Hydor ${m.status.version ?? '?'}${m.status.waiting ? ` · ${m.status.waiting} waiting` : ''}${m.status.working ? ` · ${m.status.working} working` : ''}`,
+                    `${m.status.host ?? ''} · Hydor ${m.status.version ?? '?'}${m.status.waiting ? ` · ${m.status.waiting} waiting` : ''}${m.status.working ? ` · ${m.status.working} working` : ''}${m.lends ? ' · may open this machine' : ''}`,
                   )
                 : p.yellow(m.status.error ?? m.status.state),
             ]),
@@ -111,6 +115,26 @@ export const machines: Area = {
         const r = await ctx.conn.api('DELETE', `/api/machines/${enc(m.id)}`);
         if (ctx.o.json) return ctx.json(r);
         ctx.out(`Removed “${m.name}”.`);
+      },
+    },
+    {
+      name: 'lend',
+      args: [
+        { name: 'machine', kind: 'machine', pick: true },
+        { name: 'state', kind: 'text' },
+      ],
+      summary: 'Let a machine open this one (on or off)',
+      help: 'on: that machine can then use this one as you can here (its sessions, files, terminals and projects) through connections this one opens to it, so nothing here needs to be reachable from outside. It shows there as a machine reached through its own connection (both need the new version). off: it can no longer.',
+      examples: ['hydor machines lend lab on', 'hydor machines lend lab off'],
+      async run(ctx, [given, state]) {
+        if (state !== 'on' && state !== 'off') throw new UsageError(`Say on or off: ${ctx.usage}`);
+        const m = await find(ctx, given);
+        if (m.via === 'back') throw new UsageError(`“${m.name}” already lets this machine open it: it is set on that machine (hydor machines lend there)`);
+        const on = state === 'on';
+        if (on && !m.lends && !(await ctx.confirm(`Let “${m.name}” open this machine? Anyone signed in there can then use this machine as you can here: its sessions, files, terminals and projects. You can turn this off at any time.`))) return ctx.out('Not changed.');
+        const r = await ctx.conn.api<{ machine: Machine }>('PUT', `/api/machines/${enc(m.id)}/lend`, { on });
+        if (ctx.o.json) return ctx.json(r);
+        ctx.out(on ? `“${m.name}” can now open this machine.` : `“${m.name}” can no longer open this machine.`);
       },
     },
     ...phoneVerbs,

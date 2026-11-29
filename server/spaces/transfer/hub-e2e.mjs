@@ -3,6 +3,10 @@
 // additions, deletions and a conflict on both sides, details and notes, the marks, stop syncing) and cancelling a big copy midway.
 // Then the other way round: b is used by a, so b lists a as a machine that uses it, and a project sent to it from b's own pages is
 // handed to a, which runs the sending (copy, sync, move, refused folders, cancel) while b keeps a mirror of it.
+// Last, a lets b open it (a is the laptop that b cannot reach, here: a uses b, and turns on "Let b open this machine"): b lists a as a
+// machine reached through its own connection, its pages and sockets and API answer through connections a opens back, projects go
+// both ways (b keeps a project from a in sync, and sends one of its own to a), a's restart and turning it off and on again, and b
+// removing the machine, leave the two in step.
 // Builds the server from this checkout, starts and stops both servers itself and removes its scratch folder.
 //   node server/spaces/transfer/hub-e2e.mjs            (from the checkout's root; node_modules must be there)
 import { execFileSync, spawn } from 'node:child_process';
@@ -10,6 +14,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import WebSocket from 'ws';
 
 const CHECKOUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const ROOT = '/tmp/hydor-hub-e2e';
@@ -552,6 +557,177 @@ async function main() {
   const leftA = fs.readdirSync(`${D.a.home}/work`).filter((n) => n === 'handoffbig' || n.startsWith('.hydor-'));
   check('handoff cancel: nothing is left on a (no project, no folder, no staging)', !(await projectNamed('a', 'HandoffBig')) && leftA.length === 0, `${leftA}`);
   check('handoff cancel: the original is untouched on b', !!(await projectNamed('b', 'HandoffBig')) && fs.readdirSync(hb.dir).length === 13);
+
+  // ---- back: a lets b open it ----------------------------------------------------------------------------------------
+  // a uses b (b is `gpu` in a's list) and cannot be reached by b: a turns on the switch for b, and b gets a as a machine that
+  // answers through connections a opens back when b asks.
+  const B_URL = `http://127.0.0.1:${PORTS.b}`;
+  const A_URL = `http://127.0.0.1:${PORTS.a}`;
+  const aVersion = (await api('a', 'GET', '/api/machine')).version;
+  // b's pages (/m/<id>/…) need a browser's sign-in, not an access token.
+  const login = await fetch(`${B_URL}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json', origin: B_URL }, body: JSON.stringify({ password: 'correct horse battery staple' }) });
+  const cookie = login.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+  check('back: b signs in as a browser would', login.status === 200 && !!cookie, `${login.status}`);
+  const viaB = (id, p, init = {}) => fetch(`${B_URL}/m/${id}${p}`, { ...init, headers: { cookie, ...(init.headers ?? {}) } });
+  const backOn = async () => (await api('b', 'GET', '/api/machines')).machines.find((m) => m.via === 'back');
+  const lendTokensOnA = async () => (await api('a', 'GET', '/api/access-tokens')).tokens.filter((t) => /to open this machine/.test(t.name));
+  const lendsOnA = async () => (await api('a', 'GET', '/api/machines')).machines.find((m) => m.id === gpu)?.lends;
+  check('back: a does not lend yet', (await lendsOnA()) === false && !(await backOn()) && (await lendTokensOnA()).length === 0);
+
+  const lendRes = await api('a', 'PUT', `/api/machines/${gpu}/lend`, { on: true });
+  check('back: turning it on answers with the machine, lending', lendRes.machine?.id === gpu && lendRes.machine.lends === true && lendRes.machine.via === 'url', JSON.stringify(lendRes));
+  check('back: a made an access token for it', (await lendTokensOnA()).length === 1 && (await lendsOnA()) === true);
+  const bm = await until('b lists a as a back machine, online', async () => {
+    const m = await backOn();
+    return m?.status.state === 'online' ? m : null;
+  }, 60_000, 300);
+  check('back: b lists a as a machine reached through its own connection, named by its access token', bm.via === 'back' && bm.client === ref && bm.name === 'hub' && bm.url === undefined && bm.ssh === undefined && bm.status.id === self.id && bm.status.version === aVersion, JSON.stringify(bm));
+  const listedAs = await clientOf();
+  check('back: while a lends, b lists a\'s client with machine set to it, and lends', listedAs?.machine === bm.id && listedAs.lends === true && listedAs.takes === true, JSON.stringify(listedAs));
+
+  const facts = await (await viaB(bm.id, '/api/machine')).json();
+  check('back: b\'s /m/<id>/api/machine answers with a\'s facts, through the tunnel', facts.id === self.id && facts.version === aVersion && facts.home === D.a.home, JSON.stringify(facts));
+  const hello = await new Promise((resolve) => {
+    const w = new WebSocket(`ws://127.0.0.1:${PORTS.b}/m/${bm.id}/ws`, { headers: { cookie, origin: B_URL } });
+    const t = setTimeout(() => {
+      w.terminate();
+      resolve(null);
+    }, 15_000);
+    w.on('message', (d) => {
+      clearTimeout(t);
+      w.close();
+      resolve(JSON.parse(String(d)));
+    });
+    w.on('error', () => resolve(null));
+  });
+  check('back: b\'s /m/<id>/ws relay gets a\'s hello', hello?.t === 'hello' && hello.version === aVersion, JSON.stringify(hello));
+  const sessionsA = await viaB(bm.id, '/api/sessions?limit=5');
+  const sessionsJson = await sessionsA.json();
+  check('back: another call works through it (a\'s session list)', sessionsA.status === 200 && Array.isArray(sessionsJson.sessions), `${sessionsA.status}`);
+  const projectsViaB = await (await viaB(bm.id, '/api/projects')).json();
+  check('back: a\'s projects are readable through it', Array.isArray(projectsViaB.spaces) && projectsViaB.spaces.some((x) => x.name === 'Thesis'), JSON.stringify(projectsViaB).slice(0, 200));
+
+  // A project from a to b, kept in sync with b keeping the link (from: the back machine).
+  const folderBS = `${D.a.home}/work/backsync`;
+  for (const f of ['edit_a.txt', 'edit_b.txt', 'same.txt']) put(folderBS, f, `original ${f}\n`, T0);
+  put(folderBS, 'sub/deep.txt', 'deep\n'.repeat(500), T0);
+  fs.writeFileSync(`${folderBS}/blob.bin`, crypto.randomBytes(1_500_000));
+  fs.utimesSync(`${folderBS}/blob.bin`, T0 / 1000, T0 / 1000);
+  const bsA = await api('a', 'POST', '/api/projects', { name: 'BackSync', folder: folderBS, wikiMemory: false });
+  const folderBSb = `${D.b.home}/work/backsync`;
+  const bPlan = await api('b', 'GET', `/api/machines/projects/plan?from=${encodeURIComponent(bm.id)}&project=${bsA.id}&to=&leaveOut=1&also=0`);
+  check('back sync: b plans a project of a\'s, and where it goes here', bPlan.plan.files.count >= 5 && bPlan.place.home === D.b.home, JSON.stringify(bPlan.place));
+  const bsT = await waitB((await sendB({ from: bm.id, project: bsA.id, to: '', how: 'sync', folder: folderBSb })).id);
+  check('back sync: b took it from a, with the link', bsT.state === 'done' && !!bsT.result?.link && bsT.from.machine === bm.id, JSON.stringify(bsT));
+  check('back sync: the files are the same on both', same(tree(folderBS), tree(folderBSb)), diff(tree(folderBS), tree(folderBSb)));
+  const linkB = async () => (await api('b', 'GET', '/api/machines/projects/links')).links.find((x) => x.id === bsT.result.link);
+  const first = await until('b\'s first round', async () => {
+    const x = await linkB();
+    return x && x.state === 'ok' && x.at ? x : null;
+  }, 60_000, 300);
+  check('back sync: b keeps the link, between its project and a\'s', first.there.machine === bm.id && first.there.project === bsA.id && first.here.project === bsT.result.project, JSON.stringify(first));
+  check('back sync: a keeps none', (await api('a', 'GET', '/api/machines/projects/links')).links.every((x) => x.there.project !== bsT.result.project));
+  // An edit and a new file on each side, then a round.
+  const T2 = Date.now() - 30_000;
+  put(folderBS, 'edit_a.txt', 'edited on a\n', T2);
+  put(folderBSb, 'edit_b.txt', 'edited on b\n', T2);
+  put(folderBS, 'new_a.txt', 'new on a\n', T2);
+  put(folderBSb, 'sub/new_b.txt', 'new on b\n', T2);
+  const roundFrom = Date.now();
+  await api('b', 'POST', `/api/machines/projects/links/${bsT.result.link}/sync`, {});
+  await until('a round on b', async () => {
+    const x = await linkB();
+    return x && x.state === 'ok' && (x.at ?? 0) > roundFrom ? x : null;
+  }, 60_000, 300);
+  check('back sync: an edit made on a reaches b', fs.readFileSync(`${folderBSb}/edit_a.txt`, 'utf8') === 'edited on a\n');
+  check('back sync: an edit made on b reaches a', fs.readFileSync(`${folderBS}/edit_b.txt`, 'utf8') === 'edited on b\n');
+  check('back sync: a new file made on a reaches b', fs.existsSync(`${folderBSb}/new_a.txt`) && fs.readFileSync(`${folderBSb}/new_a.txt`, 'utf8') === 'new on a\n');
+  check('back sync: a new file made on b reaches a', fs.existsSync(`${folderBS}/sub/new_b.txt`) && fs.readFileSync(`${folderBS}/sub/new_b.txt`, 'utf8') === 'new on b\n');
+  check('back sync: both trees are the same after the round', same(hashes(tree(folderBS)), hashes(tree(folderBSb))), diff(tree(folderBS), tree(folderBSb)));
+
+  // One of b's own projects to a, through the back machine.
+  const ownB = await makeOnB('BackOwn', { 'x.txt': 'x\n', 'd/y.txt': 'y\n'.repeat(200), 'bin/run.sh': '#!/bin/sh\n' });
+  const toA = await waitB((await sendB({ from: '', project: ownB.id, to: bm.id, how: 'copy', folder: `${D.a.home}/work/backown` })).id);
+  check('back copy: b sent its own project to a through the back machine', toA.state === 'done' && toA.to.machine === bm.id && !!toA.result?.project, JSON.stringify(toA));
+  const ownOnA = (await projects('a')).find((x) => x.id === toA.result?.project);
+  check('back copy: it is in a\'s projects, with the same files', !!ownOnA && ownOnA.name === 'BackOwn' && ownOnA.folder === `${D.a.home}/work/backown` && same(tree(ownB.dir), tree(ownOnA.folder)), ownOnA && diff(tree(ownB.dir), tree(ownOnA.folder)));
+  check('back copy: it stays on b', !!(await projectNamed('b', 'BackOwn')));
+
+  // a's server restarts: b's machine for it comes back by itself, when a connects again.
+  children.a.kill('SIGTERM');
+  await until('a is down', async () => children.a.exitCode !== null, 30_000);
+  await until('b sees a gone', async () => (await backOn())?.status.state !== 'online', 60_000, 300);
+  check('back restart: while a is off, b\'s machine says so in words', /Not connected now|did not answer|closed/.test((await backOn())?.status.error ?? ''), JSON.stringify((await backOn())?.status));
+  await spawnServer('a', true);
+  const again = await until('b\'s back machine is online again', async () => {
+    const m = await backOn();
+    return m?.status.state === 'online' ? m : null;
+  }, 180_000, 500);
+  check('back restart: after a\'s restart b\'s machine is online again, by itself, as the same machine', again.id === bm.id && again.status.id === self.id, JSON.stringify(again));
+  check('back restart: and answers', (await (await viaB(bm.id, '/api/machine')).json()).id === self.id);
+  check('back restart: a still lends (the token and the switch were kept)', (await lendsOnA()) === true && (await lendTokensOnA()).length === 1);
+
+  // a turns it off: b's machine is gone, the token is revoked.
+  const dbFile = fs.readdirSync(D.b.data).find((f) => /\.db$/.test(f));
+  const lendToken = async () => {
+    const { default: Database } = await import('better-sqlite3');
+    const db = new Database(path.join(D.b.data, dbFile), { readonly: true });
+    try {
+      const row = db.prepare("select v from kv where k = 'machines'").get();
+      return JSON.parse(row.v).find((d) => d.via === 'back')?.token;
+    } finally {
+      db.close();
+    }
+  };
+  const heldToken = await lendToken();
+  check('back off: the token b holds works on a', !!heldToken && (await fetch(`${A_URL}/api/machine`, { headers: { authorization: `Bearer ${heldToken}` } })).status === 200);
+  // A page's socket to a, open on b (a's own news, through the tunnel): it closes when a stops lending.
+  const openRelay = (id) =>
+    new Promise((resolve, reject) => {
+      const w = new WebSocket(`ws://127.0.0.1:${PORTS.b}/m/${id}/ws`, { headers: { cookie, origin: B_URL } });
+      const t = setTimeout(() => reject(new Error('the relay did not open')), 15_000);
+      w.on('message', () => {
+        clearTimeout(t);
+        resolve({ w, closed: new Promise((r) => w.on('close', () => r(true))) });
+      });
+      w.on('error', () => {});
+    });
+  const relay = await openRelay(bm.id);
+  const offRes = await api('a', 'PUT', `/api/machines/${gpu}/lend`, { on: false });
+  check('back off: a socket open through the tunnel (b\'s /m/<id>/ws relay) closes at once', await Promise.race([relay.closed, sleep(10_000).then(() => false)]) === true && relay.w.readyState === WebSocket.CLOSED);
+  check('back off: a answers lends false', offRes.machine?.lends === false, JSON.stringify(offRes));
+  await until('b\'s machine is gone', async () => !(await backOn()), 30_000, 200);
+  check('back off: b\'s def is gone', !(await backOn()) && (await api('b', 'GET', '/api/machines')).machines.length === 0);
+  check('back off: a\'s token is revoked: a request with it is a 401', (await fetch(`${A_URL}/api/machine`, { headers: { authorization: `Bearer ${heldToken}` } })).status === 401 && (await lendTokensOnA()).length === 0);
+  check('back off: b\'s client entry for a stays, with no machine and no lend', await until('client without machine', async () => {
+    const c = await clientOf();
+    return c && !c.machine && !c.lends;
+  }, 30_000, 200).then(() => true, () => false));
+  check('back off: b\'s own call to a through the removed machine is a 404', (await viaB(bm.id, '/api/machine')).status === 404);
+
+  // On again, then b removes the machine: a stops lending.
+  await api('a', 'PUT', `/api/machines/${gpu}/lend`, { on: true });
+  const bm2 = await until('b has it again', async () => {
+    const m = await backOn();
+    return m?.status.state === 'online' ? m : null;
+  }, 60_000, 300);
+  check('back on again: a new machine for it, online, with a new token', bm2.via === 'back' && (await lendsOnA()) === true && (await lendTokensOnA()).length === 1);
+  // The token revoked in a's Access tokens list is the same as turning the switch off.
+  const relay2 = await openRelay(bm2.id);
+  await api('a', 'DELETE', `/api/access-tokens/${(await lendTokensOnA())[0].id}`);
+  check('back revoked: revoking the token in a\'s Access tokens list closes an open relay at once', await Promise.race([relay2.closed, sleep(10_000).then(() => false)]) === true);
+  await until('a stops lending', async () => (await lendsOnA()) === false, 30_000, 200);
+  await until('b\'s machine is gone', async () => !(await backOn()), 30_000, 200);
+  check('back revoked: a\'s lends is false, its token and b\'s machine are gone', (await lendsOnA()) === false && (await lendTokensOnA()).length === 0 && !(await backOn()));
+  await api('a', 'PUT', `/api/machines/${gpu}/lend`, { on: true });
+  const bm3 = await until('b has it a third time', async () => {
+    const m = await backOn();
+    return m?.status.state === 'online' ? m : null;
+  }, 60_000, 300);
+  await api('b', 'DELETE', `/api/machines/${bm3.id}`);
+  await until('a stops lending', async () => (await lendsOnA()) === false, 30_000, 200);
+  check('back removed: when b removes the machine, a\'s lends becomes false and its token is gone', (await lendsOnA()) === false && (await lendTokensOnA()).length === 0 && !(await backOn()));
+  check('back removed: and b can no longer open a with the old token', (await fetch(`${A_URL}/api/machine`, { headers: { authorization: `Bearer ${heldToken}` } })).status === 401);
 }
 
 let code = 0;

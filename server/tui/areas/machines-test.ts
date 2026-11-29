@@ -18,7 +18,8 @@ const test = (name: string, fn: () => void | Promise<void>) => tests.push([name,
 
 const lab = { id: 'm1', name: 'Lab', via: 'url', url: 'https://lab.example.com', status: { state: 'online', host: 'labbox', version: '0.55.0', waiting: 1, working: 2 } };
 const gpu = { id: 'm2', name: 'Gpu', via: 'ssh', ssh: 'gpu-box', port: 8790, status: { state: 'offline', error: 'Connection refused', waiting: 0, working: 0 } };
-const routes = { 'GET /api/machines': { self: { host: 'here', version: '0.55.2', home: '/home/u', platform: 'linux', user: 'u' }, machines: [lab, gpu] } };
+const back = { id: 'm4', name: 'Laptop', via: 'back', client: 'c:a1b2c3d4e5f60718', status: { state: 'offline', error: 'Not connected now: open Hydor on it', waiting: 0, working: 0 } };
+const routes = { 'GET /api/machines': { self: { host: 'here', version: '0.55.2', home: '/home/u', platform: 'linux', user: 'u' }, machines: [lab, gpu, back] } };
 
 test('list shows this machine and the others, and whether they answer', async () => {
   const { conn } = fakeConn(routes);
@@ -27,6 +28,8 @@ test('list shows this machine and the others, and whether they answer', async ()
   assert.match(t.out, /●\s+Lab\s+m1\s+https:\/\/lab\.example\.com\s+labbox · Hydor 0\.55\.0 · 1 waiting · 2 working/);
   assert.match(t.out, /·|✗/);
   assert.match(t.out, /Gpu\s+m2\s+ssh gpu-box:8790\s+Connection refused/);
+  // A machine that lets this one open it is reached through its own connection, and says why it is off.
+  assert.match(t.out, /Laptop\s+m4\s+through its own connection\s+Not connected now: open Hydor on it/);
   assert.deepEqual((await run(conn, ['machines', 'list', '--json'])).json, [routes['GET /api/machines']]);
   assert.match((await run(fakeConn({ 'GET /api/machines': { machines: [] } }).conn, ['machines'])).out, /No other machines yet/);
 });
@@ -58,6 +61,22 @@ test('remove asks first', async () => {
   assert.ok(!calls.some((c) => c.method === 'DELETE'));
   assert.equal((await run(conn, ['machines', 'rm', 'lab', '-y'])).out, 'Removed “Lab”.\n');
   await assert.rejects(run(conn, ['machines', 'remove', 'nope', '-y']), (e) => e instanceof UsageError && /No machine “nope”/.test((e as Error).message));
+});
+
+test('lend turns on or off letting a machine open this one, asking before it is turned on', async () => {
+  const { conn, calls } = fakeConn({ ...routes, 'PUT /api/machines/m1/lend': (b: any) => ({ machine: { ...lab, lends: b.on } }) });
+  await assert.rejects(run(conn, ['machines', 'lend', 'lab', 'on']), (e) => e instanceof UsageError && /add -y/.test((e as Error).message));
+  const no = await run(conn, ['machines', 'lend', 'lab', 'on'], { interactive: true, confirm: false });
+  assert.match(no.asked[0], /^Let “Lab” open this machine\? Anyone signed in there can then use this machine as you can here: its sessions, files, terminals and projects\./);
+  assert.ok(!calls.some((c) => c.method === 'PUT'));
+  assert.equal((await run(conn, ['machines', 'lend', 'lab', 'on', '-y'])).out, '“Lab” can now open this machine.\n');
+  assert.deepEqual(calls.at(-1), { method: 'PUT', path: '/api/machines/m1/lend', body: { on: true } });
+  // Off asks nothing.
+  assert.equal((await run(conn, ['machines', 'lend', 'lab', 'off'])).out, '“Lab” can no longer open this machine.\n');
+  assert.deepEqual(calls.at(-1)?.body, { on: false });
+  await assert.rejects(run(conn, ['machines', 'lend', 'lab', 'maybe']), (e) => e instanceof UsageError && /Say on or off/.test((e as Error).message));
+  // One that lets this machine open it is set on that machine.
+  await assert.rejects(run(conn, ['machines', 'lend', 'laptop', 'on', '-y']), (e) => e instanceof UsageError && /already lets this machine open it/.test((e as Error).message));
 });
 
 for (const [name, fn] of tests) {

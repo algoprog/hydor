@@ -9,6 +9,7 @@ import { EventEmitter } from 'node:events';
 import WebSocket from 'ws';
 import type { ClientView } from '../shared/types.ts';
 import type { Transfer } from '../shared/transfer.ts';
+import { watchControl } from './machine-back.ts';
 import { RemoteError, Unreachable } from './spaces/transfer/endpoints.ts';
 
 /** What a connecting machine says about itself, as the socket's address gave it. */
@@ -21,6 +22,8 @@ export interface ClientHello {
   version?: string;
   /** What it says it can do: 'send' takes projects handed to it. */
   can?: string[];
+  /** It lets this machine open it (it announces this per machine: machines.ts, Link.announce). */
+  lend?: boolean;
 }
 
 interface Pending {
@@ -33,10 +36,24 @@ interface Entry {
   ws: WebSocket;
   ref: string;
   name: string;
+  /** The access token it connected with: a stream it opens back (/ws/back/:stream) must come with the same one. */
+  tokenId: string;
   view: ClientView;
   /** Calls waiting for an answer from this socket (they end with it). */
   pending: Map<number, Pending>;
 }
+
+/** What a stream this machine asked for waits for: the socket the client opens for it (see `expectStream`). */
+interface Expected {
+  ref: string;
+  tokenId: string;
+  paired(ws: WebSocket): void;
+  failed(err: Error): void;
+  timer: NodeJS.Timeout;
+}
+
+/** How long a client has to open a stream this machine asked it for. */
+export const PAIR_TIMEOUT = 15_000;
 
 const STATES = new Set(['sending', 'finishing', 'done', 'failed', 'cancelled']);
 
@@ -51,6 +68,8 @@ function transferOf(v: unknown): Transfer | null {
 export class MachineClients extends EventEmitter {
   private byRef = new Map<string, Entry>();
   private nextId = 1;
+  /** Streams asked for and not paired yet, by their id. */
+  private expected = new Map<string, Expected>();
 
   /** Registers a socket (one that sent an access token and asked for ?away=1). */
   add(ws: WebSocket, o: ClientHello) {
@@ -64,10 +83,13 @@ export class MachineClients extends EventEmitter {
       ...(o.version ? { version: String(o.version).slice(0, 20) } : {}),
       takes: !!id && can.includes('send'),
       since: Date.now(),
+      ...(o.lend && id ? { lends: true } : {}),
     };
-    const entry: Entry = { ws, ref, name: o.tokenName, view, pending: new Map() };
+    const entry: Entry = { ws, ref, name: o.tokenName, tokenId: o.tokenId, view, pending: new Map() };
     // A machine that connects again replaces its old socket's entry (that one may not have noticed it is gone yet).
     this.byRef.set(ref, entry);
+    // One that stops answering (it slept, the network changed) is ended, which runs the close below.
+    watchControl(ws);
     ws.on('message', (raw: unknown) => this.heard(entry, raw));
     ws.on('close', () => {
       const mine = this.byRef.get(ref) === entry;
@@ -78,12 +100,54 @@ export class MachineClients extends EventEmitter {
         entry.pending.delete(n);
       }
       if (mine) {
+        // What it was asked to open and has not yet is not coming now.
+        for (const [stream, x] of this.expected) if (x.ref === ref && x.tokenId === entry.tokenId) this.dropStream(stream, new Unreachable(`${entry.name} is not connected now`));
         this.emit('changed');
         this.emit('gone', ref);
       }
     });
     this.emit('changed');
-    this.emit('back', ref);
+    // `back`: this machine is connected (again); the second argument says whether it lets this machine open it.
+    this.emit('back', ref, !!view.lends);
+  }
+
+  /** The id of the access token a connected machine uses (undefined: it is not connected). */
+  tokenOf(ref: string): string | undefined {
+    return this.byRef.get(ref)?.tokenId;
+  }
+
+  /**
+   * This machine asked `ref` to open a stream (call 'dial'): `paired` gets the socket it opens at /ws/back/<stream> (called at once
+   * when it arrives, so nothing it sends is missed), `failed` hears why it did not (it did not come in time, the machine went, or
+   * this was cancelled). Returns the way to cancel, or null when that machine is not connected.
+   */
+  expectStream(ref: string, stream: string, h: { paired(ws: WebSocket): void; failed(err: Error): void }, timeoutMs = PAIR_TIMEOUT): (() => void) | null {
+    const e = this.byRef.get(ref);
+    if (!e || this.expected.has(stream)) return null;
+    const timer = setTimeout(() => this.dropStream(stream, new Unreachable(`${e.name} did not open the connection in time`)), timeoutMs);
+    this.expected.set(stream, { ref, tokenId: e.tokenId, paired: h.paired, failed: h.failed, timer });
+    return () => this.dropStream(stream, new Error('Cancelled'));
+  }
+
+  private dropStream(stream: string, why: Error) {
+    const x = this.expected.get(stream);
+    if (!x) return;
+    this.expected.delete(stream);
+    clearTimeout(x.timer);
+    x.failed(why);
+  }
+
+  /**
+   * A socket arrived at /ws/back/<stream> with an access token: it is the stream this machine asked for only when the token is the
+   * one that machine is connected with, and only once. False: the caller closes the socket (1008).
+   */
+  pair(stream: string, ws: WebSocket, tokenId: string): boolean {
+    const x = this.expected.get(stream);
+    if (!x || x.tokenId !== tokenId || this.byRef.get(x.ref)?.tokenId !== tokenId) return false;
+    this.expected.delete(stream);
+    clearTimeout(x.timer);
+    x.paired(ws);
+    return true;
   }
 
   list(): ClientView[] {

@@ -146,6 +146,8 @@ useTransferMachines(machines);
 // The machines that use this one and are connected to it now: projects can be sent to them from its own pages.
 const machineClients = new MachineClients();
 useTransferClients(machineClients);
+// Those that let this one open them are machines here too, reached through connections they open back (machine-back.ts).
+machines.useClients(machineClients);
 const SYSTEM_CHANNEL = '@system';
 
 agentBaseEnv(); // capture the login environment once, up front
@@ -2034,7 +2036,7 @@ app.register(async (scope) => {
     const q = (req.query ?? {}) as Record<string, string>;
     const bearer = q.away ? bearerOf(req.headers.authorization) : null;
     const used = bearer ? accessTokenOf(db, bearer) : null;
-    if (used) machineClients.add(ws, { tokenId: used.id, tokenName: used.name, id: q.from, host: q.host, version: q.v, can: String(q.can ?? '').split(',').filter(Boolean) });
+    if (used) machineClients.add(ws, { tokenId: used.id, tokenName: used.name, id: q.from, host: q.host, version: q.v, can: String(q.can ?? '').split(',').filter(Boolean), lend: q.lend === '1' });
     send(c, { t: 'hello', version: config.version, build: currentBuild() });
     ws.on('message', async (raw) => {
       let m: ClientEvent;
@@ -2087,6 +2089,14 @@ app.register(async (scope) => {
       }
       clients.delete(c);
     });
+  });
+
+  // A machine that lets this one open it dials back, one socket for each connection this one makes to it (machine-back.ts): it must
+  // come with the access token that machine is connected with, for a stream this one asked it for, once.
+  scope.get('/ws/back/:stream', { websocket: true }, (ws: WebSocket, req) => {
+    const bearer = bearerOf(req.headers.authorization);
+    const used = bearer ? accessTokenOf(db, bearer) : null;
+    if (!used || !machineClients.pair(String((req.params as { stream: string }).stream), ws, used.id)) ws.close(1008, 'Not a stream asked for');
   });
 
   scope.get('/ws/term/:id', { websocket: true }, async (ws: WebSocket, req) => {
@@ -2299,13 +2309,23 @@ mcpRoutes(app, db, sessions, (key) => `${publicBase()}/s/${encodeURIComponent(ke
 app.get('/api/machine', async () => ({ ...machineInfo(), id: machineId(db) }));
 
 /** The other machines this one uses (Settings → Machines); their pages are /m/<id>/… */
-app.get('/api/machines', async () => ({ self: { ...machineInfo(), id: machineId(db), status: selfStatus() }, machines: machines.list(), clients: machineClients.list() }));
+app.get('/api/machines', async () => ({
+  self: { ...machineInfo(), id: machineId(db), status: selfStatus() },
+  machines: machines.list(),
+  // A machine that is in the list too (a `back` one, or one that says it is this machine) is named, so pages list it once.
+  clients: machineClients.list().map((c) => ({ ...c, machine: machines.machineFor(c.ref) })),
+}));
 app.post('/api/machines', async (req) => ({ machine: await machines.add(req.body) }));
 app.patch('/api/machines/:id', async (req) => ({ machine: await machines.update((req.params as { id: string }).id, req.body) }));
 app.delete('/api/machines/:id', async (req) => {
-  machines.remove((req.params as { id: string }).id);
+  await machines.remove((req.params as { id: string }).id);
   return { ok: true };
 });
+// A machine this one reaches lets it open it (or not): see Machines.setLend.
+app.put('/api/machines/:id/lend', async (req) => ({ machine: await machines.setLend((req.params as { id: string }).id, !!(req.body as { on?: unknown } | null)?.on) }));
+// A machine that uses this one lets it open it, or stops (machine to machine: it comes with that machine's access token).
+app.post('/api/machines/back', async (req) => ({ machine: await machines.addBack(bearerOf(req.headers.authorization), req.body) }));
+app.delete('/api/machines/back/:id', async (req) => machines.removeBack(bearerOf(req.headers.authorization), (req.params as { id: string }).id));
 app.post('/api/machines/:id/reconnect', async (req) => {
   machines.reconnect((req.params as { id: string }).id);
   return { ok: true };
@@ -2316,6 +2336,7 @@ app.get('/api/access-tokens', async () => ({ tokens: accessTokens(db).map(({ has
 app.post('/api/access-tokens', async (req) => createAccessToken(db, String((req.body as { name?: string })?.name ?? '')));
 app.delete('/api/access-tokens/:id', async (req) => {
   revokeAccessToken(db, (req.params as { id: string }).id);
+  machines.tokensChanged();
   return { ok: true };
 });
 

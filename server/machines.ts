@@ -21,6 +21,7 @@ import type { MachineStatus, MachineView, NotifyEvent, SessionSummary } from '..
 import { HttpError } from './auth.ts';
 import { config } from './config.ts';
 import { kvGet, kvSet, type DB } from './db.ts';
+import { BackTunnel, dialWords, localAddress, MAX_STREAMS, NotConnected, serveDialed, watchControl, type BackSource } from './machine-back.ts';
 import { briefOf, Looked, newsOf, type Brief } from './machine-news.ts';
 
 /** What another Hydor reports about the machine it runs on. */
@@ -104,13 +105,38 @@ export function accessOk(db: DB, token: string): boolean {
 interface MachineDef {
   id: string;
   name: string;
-  via: 'url' | 'ssh';
+  /** `back`: it reaches this server itself and lets it open it through connections it opens back (machine-back.ts). */
+  via: 'url' | 'ssh' | 'back';
   url?: string;
   ssh?: string;
   port?: number;
-  /** The access token made on that machine; it never leaves this server. */
+  /** The access token made on that machine; it never leaves this server. (`back`: the one it made for this server to open it.) */
   token: string;
+  /** `back`: its ref among the machines that use this server ('c:' and its id). */
+  client?: string;
+  /** `back`: the id of the access token made here that it connects with: it may take its own machine out of the list with it. */
+  clientToken?: string;
+  /** `url`, `ssh`: this machine lets that one open it: the access token made here for it (it counts only while the token exists). */
+  lend?: { tokenId: string };
 }
+
+/** The machines that use this server, as the back tunnels and the list of machines need them (machine-clients.ts). */
+export interface ClientsSource extends BackSource {
+  tokenOf(ref: string): string | undefined;
+  on(event: string, fn: (...a: any[]) => void): unknown;
+}
+
+/** An error from a machine's API, with the status it answered. */
+class CallFailed extends Error {
+  constructor(
+    message: string,
+    public status?: number,
+  ) {
+    super(message);
+  }
+}
+
+const REFUSED = 'It no longer lets this machine open it';
 
 const TUNNEL_DIR = path.join(config.dataDir, 'machines');
 const DEFAULT_PORT = 8790;
@@ -218,8 +244,14 @@ export interface CallHandler {
 
 /** What each Machine gets of the Machines that keep it: what its socket says about this server, and who answers its calls. */
 interface Link {
-  announce(): string;
+  announce(def: MachineDef): string;
   handler(): CallHandler | null;
+  /** The machines that use this server (for a `back` machine's tunnel). */
+  clients(): BackSource | null;
+  /** This machine lets that one open it, now. */
+  lends(def: MachineDef): boolean;
+  /** That machine lets this server open it no longer (this server asked). */
+  unlend(id: string): void;
 }
 
 /** One machine: how to reach it, and its events while connected. */
@@ -232,6 +264,10 @@ class Machine extends EventEmitter {
   lookedAt: () => number = () => Infinity;
   /** The step of the update it last said it was in: a socket closing in `restart` is it coming back. */
   private phase: string | undefined;
+  private back: BackTunnel | null = null;
+  /** The streams other machines opened to this one (machine-back.ts), by their way to end. */
+  private dials = new Set<() => void>();
+  private dialing = 0;
   private restartTimer: NodeJS.Timeout | null = null;
   private retry = 0;
   private timer: NodeJS.Timeout | null = null;
@@ -249,15 +285,21 @@ class Machine extends EventEmitter {
       let sock = path.join(TUNNEL_DIR, name);
       if (sock.length > 100) sock = path.join(os.tmpdir(), `ac-${process.getuid?.() ?? 0}-${name}`);
       this.tunnel = new Tunnel(sock, def.ssh!, def.port ?? DEFAULT_PORT);
-    }
+    } else if (def.via === 'back' && def.client) this.back = new BackTunnel(def.client, () => link.clients(), def.id, TUNNEL_DIR);
   }
 
   view(): MachineView {
-    const { id, name, via, url, ssh, port } = this.def;
-    return { id, name, via, url, ssh, port, status: this.status };
+    const { id, name, via, url, ssh, port, client } = this.def;
+    if (via === 'back') return { id, name, via, client, status: this.status };
+    return { id, name, via, url, ssh, port, lends: this.link.lends(this.def), status: this.status };
   }
 
   async endpoint(): Promise<Endpoint> {
+    if (this.back) {
+      await this.back.ready();
+      if (this.back.sock) return { url: new URL('http://localhost'), prefix: '', socketPath: this.back.sock };
+      return { url: new URL(`http://127.0.0.1:${this.back.port}`), prefix: '' };
+    }
     if (this.tunnel) {
       await this.tunnel.ready();
       return { url: new URL('http://localhost'), prefix: '', socketPath: this.tunnel.sock };
@@ -299,8 +341,8 @@ class Machine extends EventEmitter {
           try {
             j = JSON.parse(data);
           } catch {}
-          if (r.statusCode === 401) reject(new Error('It refused the access token: make a new one there (Settings → Machines) and paste it here'));
-          else if (!r.statusCode || r.statusCode >= 400 || !j) reject(new Error(j?.error ?? `It answered ${r.statusCode}${j ? '' : ', not as Hydor does'}`));
+          if (r.statusCode === 401) reject(new CallFailed(this.refusedWords(), 401));
+          else if (!r.statusCode || r.statusCode >= 400 || !j) reject(new CallFailed(j?.error ?? `It answered ${r.statusCode}${j ? '' : ', not as Hydor does'}`, r.statusCode));
           else resolve(j as T);
         });
       });
@@ -309,10 +351,19 @@ class Machine extends EventEmitter {
     });
   }
 
+  /** What a 401 from the machine means, in words. */
+  refusedWords(): string {
+    return this.def.via === 'back' ? REFUSED : 'It refused the access token: make a new one there (Settings → Machines) and paste it here';
+  }
+
   /** What a failed connection means, in words. */
   reason(e: unknown): string {
     const err = e as NodeJS.ErrnoException;
     const port = this.def.port ?? DEFAULT_PORT;
+    if (this.def.via === 'back') {
+      if (e instanceof NotConnected || !this.link.clients()?.get(this.def.client!)) return new NotConnected().message;
+      if (err.code === 'ECONNRESET' || err.code === 'ECONNREFUSED' || /socket hang up/.test(err.message)) return this.back?.why ?? 'Connected, but it did not answer: is Hydor running on that machine?';
+    }
     if (this.tunnel && (err.code === 'ECONNRESET' || err.code === 'ECONNREFUSED' || /socket hang up/.test(err.message)))
       return `Connected over SSH, but nothing answers on port ${port} there: is Hydor running on that machine?`;
     if (err.code === 'ECONNREFUSED') return 'Nothing answers at that address';
@@ -323,9 +374,9 @@ class Machine extends EventEmitter {
   }
 
   /** Checks the machine answers and takes the token; returns what it says about itself. */
-  async check(): Promise<{ host: string; version: string }> {
-    const info = await this.call<{ host: string; version: string }>('GET', '/api/machine');
-    this.status = { ...this.status, host: info.host, version: info.version };
+  async check(): Promise<{ host: string; version: string; id?: string }> {
+    const info = await this.call<{ host: string; version: string; id?: string }>('GET', '/api/machine');
+    this.status = { ...this.status, host: info.host, version: info.version, ...(info.id ? { id: info.id } : {}) };
     return info;
   }
 
@@ -355,9 +406,11 @@ class Machine extends EventEmitter {
     if (this.closed) return;
     // away: this server only listens to its news, so that is not looking at it.
     // It says who it is and that it takes projects handed to it, so that machine can offer to send them here.
-    const ws = new WebSocket(socketUrl(ep, `/ws?away=1${this.link.announce()}`), { headers: { authorization: `Bearer ${this.def.token}` }, perMessageDeflate: false, handshakeTimeout: 15_000 });
+    const ws = new WebSocket(socketUrl(ep, `/ws?away=1${this.link.announce(this.def)}`), { headers: { authorization: `Bearer ${this.def.token}` }, perMessageDeflate: false, handshakeTimeout: 15_000 });
     this.ws = ws;
     let error = '';
+    // A socket that died without a word (the machine slept, the network changed) is ended, and the machine shows offline.
+    watchControl(ws, () => (error ||= 'It stopped answering'));
     ws.on('open', async () => {
       try {
         const info = await this.check();
@@ -365,7 +418,7 @@ class Machine extends EventEmitter {
         this.sessions = new Map(list.sessions.map((s) => [s.key, briefOf(s)]));
         this.retry = 0;
         this.clearRestart();
-        this.setStatus({ state: 'online', error: undefined, restarting: undefined, host: info.host, version: info.version, since: Date.now(), ...this.counts() });
+        this.setStatus({ state: 'online', error: undefined, restarting: undefined, host: info.host, version: info.version, ...(info.id ? { id: info.id } : {}), since: Date.now(), ...this.counts() });
         try {
           this.link.handler()?.back({ id: this.def.id, name: this.def.name });
         } catch {}
@@ -398,7 +451,7 @@ class Machine extends EventEmitter {
         this.emit('notify', { ...(e.n as NotifyEvent), machine: { id: this.def.id, name: this.def.name } });
       }
     });
-    ws.on('error', (e) => (error ||= /server response: 401/.test(e.message) ? 'It refused the access token: make a new one there (Settings → Machines) and paste it here' : this.reason(e)));
+    ws.on('error', (e) => (error ||= /server response: 401/.test(e.message) ? this.refusedWords() : this.reason(e)));
     ws.on('close', () => {
       if (this.ws === ws) this.ws = null;
       if (this.closed) return;
@@ -421,15 +474,63 @@ class Machine extends EventEmitter {
   private async answer(ws: WebSocket, id: number, op: string, args: unknown) {
     const h = this.link.handler();
     let frame: Record<string, unknown>;
-    if (!h) frame = { t: 'reply', id, ok: false, status: 501, error: 'This machine cannot do that' };
+    // Opening a stream for that machine and taking back what it was let to do are this module's own (machine-back.ts).
+    if (!h && op !== 'dial' && op !== 'unlend') frame = { t: 'reply', id, ok: false, status: 501, error: 'This machine cannot do that' };
     else {
       try {
-        frame = { t: 'reply', id, ok: true, value: await h.call({ id: this.def.id, name: this.def.name }, op, args) };
+        let value: unknown;
+        if (op === 'dial') value = await this.dial(args);
+        else if (op === 'unlend') {
+          this.link.unlend(this.def.id);
+          value = {};
+        } else value = await h!.call({ id: this.def.id, name: this.def.name }, op, args);
+        frame = { t: 'reply', id, ok: true, value };
       } catch (e) {
         frame = { t: 'reply', id, ok: false, status: e instanceof HttpError ? e.status : 500, error: (e as Error)?.message ?? String(e) };
       }
     }
     if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(frame));
+  }
+
+  /**
+   * That machine asked this one to open a stream to it (it wants to open this machine: machine-back.ts): a WebSocket to its
+   * /ws/back/<stream>, joined to this machine's own server when the first bytes come. Only when this machine lets it.
+   */
+  private async dial(args: unknown): Promise<Record<string, never>> {
+    if (this.def.via === 'back' || !this.link.lends(this.def)) throw new HttpError(403, 'It does not let this machine open it');
+    const stream = String((args as { stream?: unknown } | null)?.stream ?? '');
+    if (!/^[a-f0-9]{32}$/.test(stream)) throw new HttpError(400, 'stream: an id');
+    if (this.dials.size + this.dialing >= MAX_STREAMS) throw new HttpError(429, 'That machine has the most connections open to this one that it may');
+    this.dialing++;
+    let ws: WebSocket;
+    let end: () => void;
+    try {
+      const ep = await this.endpoint();
+      // It may have stopped lending while this waited.
+      if (!this.link.lends(this.def)) throw new HttpError(403, 'It does not let this machine open it');
+      ws = new WebSocket(socketUrl(ep, `/ws/back/${stream}`), { headers: { authorization: `Bearer ${this.def.token}` }, perMessageDeflate: false, handshakeTimeout: 15_000 });
+      // Listening from the start: what that machine sends right after the handshake may arrive with it.
+      end = serveDialed(ws, localAddress(config.host, config.port), () => this.dials.delete(end));
+      this.dials.add(end);
+    } finally {
+      this.dialing--;
+    }
+    try {
+      await new Promise<void>((resolve, reject) => {
+        ws.once('open', () => resolve());
+        ws.once('error', (e) => reject(new HttpError(502, /server response: 401/.test(e.message) ? this.refusedWords() : this.reason(e))));
+      });
+    } catch (e) {
+      end();
+      throw e;
+    }
+    return {};
+  }
+
+  /** Ends the streams that other machine opened to this one (it may no longer). */
+  closeDials() {
+    for (const end of [...this.dials]) end();
+    this.dials.clear();
   }
 
   /** Sends a frame up the open socket; false when there is none (it is told again once the socket is back). */
@@ -489,6 +590,8 @@ class Machine extends EventEmitter {
     this.ws?.terminate();
     this.ws = null;
     this.tunnel?.stop();
+    this.back?.stop();
+    this.closeDials();
   }
 }
 
@@ -508,9 +611,14 @@ export class Machines extends EventEmitter {
   private handler: CallHandler | null = null;
   /** What each machine's socket tells it about this server, and who answers what it asks. */
   private link: Link = {
-    announce: () => `&from=${machineId(this.db)}&host=${encodeURIComponent(os.hostname())}&v=${encodeURIComponent(config.version)}&can=send`,
+    announce: (def) => `&from=${machineId(this.db)}&host=${encodeURIComponent(os.hostname())}&v=${encodeURIComponent(config.version)}&can=send${this.lends(def) ? '&lend=1' : ''}`,
     handler: () => this.handler,
+    clients: () => this.clients,
+    lends: (def) => this.lends(def),
+    unlend: (id) => this.unlend(id),
   };
+  /** The machines that use this server (set once the server has made them). */
+  private clients: ClientsSource | null = null;
   /** When you last looked at each machine, and this server ('' ): what finished since is news. */
   readonly looked: Looked;
 
@@ -526,6 +634,28 @@ export class Machines extends EventEmitter {
       if (id === '') this.emit('self');
       else this.live.get(id)?.recount();
     });
+  }
+
+  /** Where the machines that use this server are kept: those that let it open them are `back` machines here. */
+  useClients(c: ClientsSource) {
+    this.clients = c;
+    c.on('back', (ref: string, lend?: boolean) => this.clientBack(ref, !!lend));
+    // A machine that is gone (its socket closed, or went silent): its machine here says so now, in words, not when its own sockets give up.
+    c.on('gone', (ref: string) => {
+      for (const m of this.live.values()) if (m.def.client === ref) m.reconnect();
+    });
+  }
+
+  /** How long a machine that says it lends, and has no machine here, is given to ask for one before it is told to stop (ms). */
+  unlendWait = 5_000;
+  /** Those waiting, by client ref. */
+  private unlendTimers = new Map<string, NodeJS.Timeout>();
+  /** Machines (ids) whose lend-on is in flight here: an `unlend` meanwhile is the other machine's old news. */
+  private lending = new Set<string>();
+
+  /** This machine lets that one open it: it has the access token made here for it. */
+  private lends(def: MachineDef): boolean {
+    return !!def.lend && def.via !== 'back' && accessTokens(this.db).some((t) => t.id === def.lend!.tokenId);
   }
 
   private defs(): MachineDef[] {
@@ -561,6 +691,13 @@ export class Machines extends EventEmitter {
     return [...this.live.values()].map((m) => m.view());
   }
 
+  /** The id of the machine of this list that is the machine that uses this one under `ref` (a `back` one, or one that says it is that machine). */
+  machineFor(ref: string): string | undefined {
+    const id = /^c:([a-f0-9]{8,32})$/.exec(ref)?.[1];
+    const all = [...this.live.values()];
+    return (all.find((m) => m.def.client === ref) ?? (id ? all.find((m) => m.status.id === id) : undefined))?.def.id;
+  }
+
   /** Who answers the calls a machine of this list makes over its socket (the hub's, to send a project to this machine). */
   setCallHandler(h: CallHandler | null) {
     this.handler = h;
@@ -578,6 +715,7 @@ export class Machines extends EventEmitter {
       .trim()
       .slice(0, 40);
     if (!name) throw new HttpError(400, 'Give the machine a name');
+    if (b?.via === 'back' || prev?.via === 'back') throw new HttpError(400, 'A machine that lets this one open it is added from there: turn on Let … open this machine in its Settings → Machines');
     // An edit may send only what changes.
     const via = (b?.via ?? prev?.via) === 'ssh' ? 'ssh' : 'url';
     const token = String(b?.token ?? '').trim() || prev?.token || '';
@@ -592,14 +730,14 @@ export class Machines extends EventEmitter {
       }
       if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new HttpError(400, 'The address starts with http:// or https://');
       if (url.username || url.password) throw new HttpError(400, 'Leave the user and password out of the address: the access token is the sign-in');
-      return { id, name, via, url: `${url.origin}${url.pathname.replace(/\/+$/, '')}`, token };
+      return { id, name, via, url: `${url.origin}${url.pathname.replace(/\/+$/, '')}`, token, ...(prev?.lend ? { lend: prev.lend } : {}) };
     }
     const ssh = String(b?.ssh ?? prev?.ssh ?? '').trim();
     // A host from ~/.ssh/config, host or user@host: nothing that ssh could take as an option.
     if (!/^[A-Za-z0-9_.@%:[\]-]{1,200}$/.test(ssh) || ssh.startsWith('-')) throw new HttpError(400, 'Give the SSH host, like gpu-box or chris@10.0.0.5');
     const port = Number(b?.port ?? prev?.port ?? DEFAULT_PORT) || DEFAULT_PORT;
     if (!Number.isInteger(port) || port < 1 || port > 65535) throw new HttpError(400, 'The port is a number from 1 to 65535');
-    return { id, name, via, ssh, port, token };
+    return { id, name, via, ssh, port, token, ...(prev?.lend ? { lend: prev.lend } : {}) };
   }
 
   /** A short id from the name, for the machine's pages (/m/<id>/). */
@@ -641,6 +779,7 @@ export class Machines extends EventEmitter {
   async update(id: string, b: unknown): Promise<MachineView> {
     const prev = this.defs().find((d) => d.id === id);
     if (!prev) throw new HttpError(404, 'That machine is not in Settings → Machines');
+    if (prev.via === 'back') return this.renameBack(prev, b);
     const def = this.parse(b, prev);
     const reach = (d: MachineDef) => JSON.stringify([d.via, d.url, d.ssh, d.port, d.token]);
     this.save(this.defs().map((d) => (d.id === id ? def : d)));
@@ -661,11 +800,200 @@ export class Machines extends EventEmitter {
     return m.view();
   }
 
-  remove(id: string) {
+  /** A machine that lets this one open it: only its name changes here (how it is reached is its own business). */
+  private renameBack(prev: MachineDef, b: any): MachineView {
+    const given = (v: unknown) => v !== undefined && v !== null && v !== '';
+    if ((given(b?.via) && b.via !== 'back') || given(b?.url) || given(b?.ssh) || given(b?.port) || given(b?.token)) throw new HttpError(400, 'Only the name of a machine that lets this one open it can change here');
+    const name = String(b?.name ?? prev.name)
+      .trim()
+      .slice(0, 40);
+    if (!name) throw new HttpError(400, 'Give the machine a name');
+    const def = { ...prev, name };
+    this.save(this.defs().map((d) => (d.id === prev.id ? def : d)));
+    const m = this.get(prev.id);
+    m.def = def;
+    this.emit('changed');
+    return m.view();
+  }
+
+  /** Takes a machine out of the list (nothing is told to it). */
+  private drop(id: string) {
+    const def = this.defs().find((d) => d.id === id);
     this.save(this.defs().filter((d) => d.id !== id));
     this.live.get(id)?.close();
     this.live.delete(id);
     this.looked.forget(id);
+    // The access token made for it to open this machine goes with it.
+    if (def?.lend) revokeAccessToken(this.db, def.lend.tokenId);
+    this.emit('changed');
+  }
+
+  /**
+   * Stops using a machine. One that lets this one open it is told to stop letting it (when it is connected; else it learns when it
+   * connects next), and one this machine lets open it is told it is gone, so it takes this machine out of its list.
+   */
+  async remove(id: string) {
+    const def = this.defs().find((d) => d.id === id);
+    if (def?.lend) await this.live.get(id)?.call('DELETE', `/api/machines/back/${machineId(this.db)}`, 5_000).catch(() => {});
+    this.drop(id);
+    if (def?.via === 'back' && def.client && this.clients?.get(def.client)) void this.clients.call(def.client, 'unlend', {}, 15_000).catch(() => {});
+  }
+
+  // ---- machines that let this one open them (`back`) -------------------------------------------------
+
+  /** The access token of a request, when it is one of a machine that uses this server (null: a browser's sign-in, or none). */
+  private usedToken(bearer: string | null) {
+    const used = bearer ? accessTokenOf(this.db, bearer) : null;
+    if (!used) throw new HttpError(403, 'Only a machine that uses this one, with its access token, can do that');
+    return used;
+  }
+
+  /**
+   * `POST /api/machines/back`: a machine that uses this one (it is connected now, with the access token of the request) lets this
+   * server open it with `token`, an access token it made for that. It must answer through the tunnel before it is kept.
+   */
+  async addBack(bearer: string | null, b: any): Promise<MachineView> {
+    const used = this.usedToken(bearer);
+    const id = String(b?.id ?? '');
+    const ref = `c:${id}`;
+    if (!/^[a-f0-9]{8,32}$/.test(id) || this.clients?.tokenOf(ref) !== used.id) throw new HttpError(403, 'That machine is not connected here with this access token');
+    const token = String(b?.token ?? '').trim();
+    if (!token.startsWith(TOKEN_PREFIX)) throw new HttpError(400, 'token: an access token made on that machine');
+    // It is asking for a machine, so it is not one that was removed while it was away.
+    clearTimeout(this.unlendTimers.get(ref));
+    this.unlendTimers.delete(ref);
+    const prev = this.defs().find((d) => d.via === 'back' && d.client === ref);
+    const def: MachineDef = prev ? { ...prev, token, clientToken: used.id } : { id: this.newId(used.name.slice(0, 40)), name: used.name.trim().slice(0, 40) || 'Another machine', via: 'back', client: ref, token, clientToken: used.id };
+    const m = await this.tryOut(def);
+    if (m.status.id !== id) {
+      m.close();
+      throw new HttpError(400, `Could not use ${def.name}: it did not answer as the machine that connected`);
+    }
+    this.save(prev ? this.defs().map((d) => (d.id === prev.id ? def : d)) : [...this.defs(), def]);
+    if (prev) {
+      this.live.get(prev.id)?.close();
+      this.live.delete(prev.id);
+    }
+    this.track(m);
+    this.emit('changed');
+    return m.view();
+  }
+
+  /** `DELETE /api/machines/back/:id`: that machine stops letting this one open it: it is taken out of the list. */
+  removeBack(bearer: string | null, id: string): { ok: true } {
+    const used = this.usedToken(bearer);
+    const ref = `c:${id}`;
+    const def = this.defs().find((d) => d.via === 'back' && d.client === ref);
+    if (this.clients?.tokenOf(ref) !== used.id && !(def && def.clientToken === used.id)) throw new HttpError(403, 'That machine is not connected here with this access token');
+    if (def) this.drop(def.id);
+    return { ok: true };
+  }
+
+  /** A machine that uses this server connected: what it says about letting this one open it is set against what is kept here. */
+  private clientBack(ref: string, lend: boolean) {
+    const def = this.defs().find((d) => d.via === 'back' && d.client === ref);
+    if (def && !lend) this.drop(def.id); // it stopped lending while away
+    else if (!def && lend) this.unlendLater(ref); // it was removed here while it was away (or is turning lending on: it asks for a machine now)
+    else if (def && lend) this.live.get(def.id)?.reconnect();
+  }
+
+  /** Tells a machine to stop lending after a wait, unless it has asked for a machine here by then (`POST /api/machines/back`). */
+  private unlendLater(ref: string) {
+    clearTimeout(this.unlendTimers.get(ref));
+    const t = setTimeout(() => {
+      this.unlendTimers.delete(ref);
+      if (this.defs().some((d) => d.via === 'back' && d.client === ref) || !this.clients?.get(ref)?.lends) return;
+      void this.clients.call(ref, 'unlend', {}, 15_000).catch(() => {});
+    }, this.unlendWait);
+    t.unref();
+    this.unlendTimers.set(ref, t);
+  }
+
+  // ---- this machine lets another one open it ---------------------------------------------------------
+
+  /** Turns on or off letting a machine of this list open this one (`PUT /api/machines/:id/lend`). */
+  async setLend(id: string, on: boolean): Promise<MachineView> {
+    const m = this.get(id);
+    const def = m.def;
+    if (def.via === 'back') throw new HttpError(400, 'That machine already lets this one open it: lending is for machines this one reaches');
+    const saveDef = (d: MachineDef) => {
+      this.save(this.defs().map((x) => (x.id === d.id ? d : x)));
+      m.def = d;
+    };
+    if (!on) {
+      await this.stopLending(m);
+      return m.view();
+    }
+    if (this.lends(def)) return m.view();
+    this.lending.add(id);
+    try {
+      return await this.lendOn(m, saveDef);
+    } finally {
+      this.lending.delete(id);
+    }
+  }
+
+  private async lendOn(m: Machine, saveDef: (d: MachineDef) => void): Promise<MachineView> {
+    const def = m.def;
+    const made = createAccessToken(this.db, `${def.name} (to open this machine)`);
+    saveDef({ ...def, lend: { tokenId: made.id } });
+    try {
+      // It checks that it can open this machine, which takes a connection back: a minute at most.
+      await m.call('POST', '/api/machines/back', 40_000, { id: machineId(this.db), token: made.token });
+    } catch (e) {
+      revokeAccessToken(this.db, made.id);
+      const { lend: _l, ...rest } = def;
+      saveDef(rest);
+      m.closeDials();
+      const status = (e as CallFailed).status;
+      if (status === 404) throw new HttpError(409, `${def.name} runs Hydor ${m.status.version ?? 'an older version'}: update it there first`);
+      throw new HttpError(502, (e as Error).message);
+    }
+    // What this machine tells it about itself has changed: it connects again to say so.
+    m.reconnect();
+    this.emit('changed');
+    return m.view();
+  }
+
+  /**
+   * This machine stops letting that one open it (the switch turned off, or its token revoked in the Access tokens list): the token
+   * goes, every stream it opened to this machine is closed at once (its socket for news, its terminals, what a page has open),
+   * the machine is told (when it can be; else it learns when this machine connects to it next) and this machine connects to it
+   * again, saying so.
+   */
+  private async stopLending(m: Machine) {
+    const was = m.def.lend;
+    if (!was) return;
+    revokeAccessToken(this.db, was.tokenId);
+    const { lend: _l, ...rest } = m.def;
+    this.save(this.defs().map((x) => (x.id === rest.id ? rest : x)));
+    m.def = rest;
+    m.closeDials();
+    this.emit('changed');
+    await m.call('DELETE', `/api/machines/back/${machineId(this.db)}`, 5_000).catch(() => {});
+    m.reconnect();
+    this.emit('changed');
+  }
+
+  /** `unlend`, asked by a machine over its socket: it no longer lets this one open it. */
+  private unlend(id: string) {
+    const def = this.defs().find((d) => d.id === id);
+    // Turning lending on is in flight: this is about what was before it (the other machine had not heard yet), so it stands.
+    if (!def?.lend || this.lending.has(id)) return;
+    revokeAccessToken(this.db, def.lend.tokenId);
+    const { lend: _l, ...rest } = def;
+    this.save(this.defs().map((d) => (d.id === id ? rest : d)));
+    const m = this.live.get(id);
+    if (m) {
+      m.def = rest;
+      m.closeDials();
+    }
+    this.emit('changed');
+  }
+
+  /** An access token was revoked in the list: a machine that was let open this one with it is let no more, as if the switch were turned off. */
+  tokensChanged() {
+    for (const m of this.live.values()) if (m.def.lend && !this.lends(m.def)) void this.stopLending(m);
     this.emit('changed');
   }
 
@@ -707,7 +1035,7 @@ export class Machines extends EventEmitter {
       up.on('response', (r) => {
         if (r.statusCode === 401) {
           r.resume();
-          reply.code(502).send({ error: `${m.def.name} refused this app's access token: make a new one there and update it in Settings → Machines` });
+          reply.code(502).send({ error: m.def.via === 'back' ? `${m.def.name}: ${REFUSED}` : `${m.def.name} refused this app's access token: make a new one there and update it in Settings → Machines` });
           return resolve();
         }
         reply.code(r.statusCode ?? 502);
