@@ -3,13 +3,14 @@
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, KeyRound, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { MachineView } from '@shared/types';
-import { api, del, patch, post } from '../../lib/api';
+import { api, del, patch, post, put } from '../../lib/api';
+import { tr } from '../../i18n/runtime';
 import { ago } from '../../lib/format';
 import { machineId, machinePath } from '../../lib/machine';
 import { useMachines } from '../../lib/machines';
 import { toastError, useApp } from '../../lib/store';
 import { CopyButton } from '../../components/Markdown';
-import { Button, cx, Dialog, Throbber, IconButton, inputCls, MenuItem, MenuSep, Segmented, useConfirm } from '../../components/ui';
+import { Button, cx, Dialog, Throbber, IconButton, inputCls, MenuItem, MenuSep, Segmented, Switch, useConfirm } from '../../components/ui';
 import { EmptyRow, Group, MoreMenu, Row, Stack } from './kit';
 import { machineDot, machineLine } from '../machines/MachineSwitcher';
 import { RefreshIcon } from '../../components/RefreshIcon';
@@ -27,8 +28,31 @@ export function MachineSettings() {
     reload();
   }, []);
   const remove = async (m: MachineView) => {
-    if (!(await confirm({ title: `Remove ${m.name}?`, body: 'Its sessions stay on that machine; this app stops showing them.', confirm: 'Remove', danger: true }))) return;
+    const body =
+      m.via === 'back'
+        ? tr('This machine stops opening it, and it stops letting this machine in. You can turn that on again in its own Settings → Machines.')
+        : tr('Its sessions stay on that machine; this app stops showing them.');
+    if (!(await confirm({ title: tr(`Remove ${m.name}?`), body, confirm: 'Remove', danger: true }))) return;
     await del(`/api/machines/${m.id}`).catch(toastError);
+    reload();
+  };
+  // Lets the machine open this one (it goes through the connection this one keeps open there); turning it on asks first.
+  const lend = async (m: MachineView, on: boolean) => {
+    if (
+      on &&
+      !(await confirm({
+        title: tr(`Let ${m.name} open this machine?`),
+        body: tr(`Anyone signed in to ${m.name} can then use this machine as you can here: its sessions, files, terminals and projects. You can turn this off at any time.`),
+        confirm: 'Let it open this machine',
+      }))
+    )
+      return;
+    try {
+      const r = await put<{ error?: string }>(`/api/machines/${m.id}/lend`, { on });
+      if (r?.error) toastError(new Error(r.error));
+    } catch (e) {
+      toastError(e);
+    }
     reload();
   };
   const dot = (cls: string) => <span className={cx('h-2.5 w-2.5 rounded-full', cls)} aria-hidden />;
@@ -68,9 +92,13 @@ export function MachineSettings() {
                 label={<span translate="no">{m.name}</span>}
                 hint={
                   <>
-                    <span translate="no" className="font-mono text-[11.5px]">
-                      {m.via === 'ssh' ? `ssh ${m.ssh}${m.port && m.port !== 8790 ? ` · port ${m.port}` : ''}` : m.url}
-                    </span>{' '}
+                    {m.via === 'back' ? (
+                      <span>Through its own connection</span>
+                    ) : (
+                      <span translate="no" className="font-mono text-[11.5px]">
+                        {m.via === 'ssh' ? `ssh ${m.ssh}${m.port && m.port !== 8790 ? ` · port ${m.port}` : ''}` : m.url}
+                      </span>
+                    )}{' '}
                     · <span className={cx(m.status.state === 'offline' && !m.status.restarting ? 'text-err' : m.status.restarting || m.status.waiting ? 'text-warn' : '')}>{machineLine(m)}</span>
                     {m.status.state === 'online' && m.status.version && <> · {m.status.version}</>}
                   </>
@@ -103,7 +131,22 @@ export function MachineSettings() {
                   </>
                 }
               >
-                {m.status.state === 'offline' && m.status.error && <div translate="no" className="text-[12.5px] leading-snug text-fg-3">{m.status.error}</div>}
+                {m.status.state === 'offline' && m.status.error && (
+                  <div translate="no" className="text-[12.5px] leading-snug text-fg-3">
+                    {m.status.error}
+                  </div>
+                )}
+                {m.via !== 'back' && (
+                  <div className="mt-2 flex items-start gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[13px] leading-snug text-fg-2">{tr(`Let ${m.name} open this machine`)}</div>
+                      <div className="mt-0.5 text-[12px] leading-snug text-fg-3">
+                        It can then use this machine as you can here: its sessions, files, terminals and projects. It goes through this machine’s own connection to it, so nothing here needs opening.
+                      </div>
+                    </div>
+                    <Switch on={!!m.lends} onChange={(on) => lend(m, on)} label={tr(`Let ${m.name} open this machine`)} />
+                  </div>
+                )}
               </Row>
             ))}
             {!list.length && <EmptyRow>No other machines yet. Install Hydor on one, make an access token there, then add it here.</EmptyRow>}
@@ -120,6 +163,8 @@ export function MachineSettings() {
 function EditMachine({ value, onClose, onSaved }: { value: Partial<MachineView> | null; onClose: () => void; onSaved: () => void }) {
   const [name, setName] = useState('');
   const [via, setVia] = useState<'ssh' | 'url'>('ssh');
+  // A machine that reaches this one itself and lets it in: its name is all there is to change.
+  const [back, setBack] = useState(false);
   const [ssh, setSsh] = useState('');
   const [port, setPort] = useState('8790');
   const [url, setUrl] = useState('');
@@ -130,7 +175,8 @@ function EditMachine({ value, onClose, onSaved }: { value: Partial<MachineView> 
   useEffect(() => {
     if (!value) return;
     setName(value.name ?? '');
-    setVia(value.via === 'url' ? 'url' : 'ssh');
+    setBack(value.via === 'back');
+    setVia(value.via === 'back' ? 'ssh' : (value.via ?? 'ssh'));
     setSsh(value.ssh ?? '');
     setPort(String(value.port ?? 8790));
     setUrl(value.url ?? '');
@@ -141,7 +187,16 @@ function EditMachine({ value, onClose, onSaved }: { value: Partial<MachineView> 
     setBusy(true);
     setError(null);
     try {
-      const body = { name, via, ssh: via === 'ssh' ? ssh : undefined, port: via === 'ssh' ? Number(port) : undefined, url: via === 'url' ? url : undefined, token: token || undefined };
+      const body = back
+        ? { name }
+        : {
+            name,
+            via,
+            ssh: via === 'ssh' ? ssh : undefined,
+            port: via === 'ssh' ? Number(port) : undefined,
+            url: via === 'url' ? url : undefined,
+            token: token || undefined,
+          };
       if (editing) await patch(`/api/machines/${value!.id}`, body);
       else await post('/api/machines', body);
       onSaved();
@@ -152,7 +207,7 @@ function EditMachine({ value, onClose, onSaved }: { value: Partial<MachineView> 
       setBusy(false);
     }
   };
-  const ready = name.trim() && (via === 'ssh' ? ssh.trim() : url.trim()) && (editing || token.trim());
+  const ready = name.trim() && (back || ((via === 'ssh' ? ssh.trim() : url.trim()) && (editing || token.trim())));
   return (
     <Dialog
       open={!!value}
@@ -175,53 +230,66 @@ function EditMachine({ value, onClose, onSaved }: { value: Partial<MachineView> 
           <span className="mb-1 block text-fg-2">Name</span>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="GPU box" className={inputCls} autoFocus />
         </label>
-        <div>
-          <span className="mb-1 block text-fg-2">Reach it</span>
-          <Segmented
-            size="sm"
-            value={via}
-            onChange={setVia}
-            options={[
-              { value: 'ssh', label: 'Over SSH' },
-              { value: 'url', label: 'By its address' },
-            ]}
-          />
-        </div>
-        {via === 'ssh' ? (
-          <div className="grid grid-cols-[1fr_96px] gap-3">
-            <label className="block">
-              <span className="mb-1 block text-fg-2">SSH host</span>
-              <input value={ssh} onChange={(e) => setSsh(e.target.value)} placeholder="gpu-box or chris@10.0.0.5" spellCheck={false} className={cx(inputCls, 'font-mono text-[12.5px]')} />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-fg-2">Its port</span>
-              <input value={port} onChange={(e) => setPort(e.target.value.replace(/\D/g, ''))} inputMode="numeric" className={cx(inputCls, 'font-mono text-[12.5px]')} />
-            </label>
-            <p className="col-span-2 -mt-1 leading-relaxed text-fg-3">
-              With this server’s SSH keys and ~/.ssh/config (a key without a passphrase). Hydor there keeps listening on 127.0.0.1 only: nothing else to open.
-            </p>
+        {back ? (
+          <div>
+            <span className="mb-1 block text-fg-2">Reach it</span>
+            <p className="leading-relaxed text-fg-3">Through its own connection to this machine: nothing to set here.</p>
           </div>
         ) : (
-          <label className="block">
-            <span className="mb-1 block text-fg-2">Address</span>
-            <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="http://100.64.0.5:8790" spellCheck={false} className={cx(inputCls, 'font-mono text-[12.5px]')} />
-            <span className="mt-1 block leading-relaxed text-fg-3">On a VPN such as Tailscale or WireGuard, or behind HTTPS. Hydor there must listen where this server reaches it (its HOST setting).</span>
-          </label>
+          <div>
+            <span className="mb-1 block text-fg-2">Reach it</span>
+            <Segmented
+              size="sm"
+              value={via}
+              onChange={setVia}
+              options={[
+                { value: 'ssh', label: 'Over SSH' },
+                { value: 'url', label: 'By its address' },
+              ]}
+            />
+          </div>
         )}
-        <label className="block">
-          <span className="mb-1 block text-fg-2">Access token</span>
-          <input
-            value={token}
-            onChange={(e) => setToken(e.target.value.trim())}
-            type="password"
-            autoComplete="off"
-            placeholder={editing ? 'Leave empty to keep the one it has' : 'acm_…'}
-            className={cx(inputCls, 'font-mono text-[12.5px]')}
-          />
-          <span className="mt-1 block leading-relaxed text-fg-3">
-            Make it on that machine: in its Settings → Machines, or run <code className="rounded bg-bg-2 px-1 font-mono text-[11.5px]">{CLI}</code> in its Hydor folder.
-          </span>
-        </label>
+        {!back && (
+          <>
+            {via === 'ssh' ? (
+              <div className="grid grid-cols-[1fr_96px] gap-3">
+                <label className="block">
+                  <span className="mb-1 block text-fg-2">SSH host</span>
+                  <input value={ssh} onChange={(e) => setSsh(e.target.value)} placeholder="gpu-box or chris@10.0.0.5" spellCheck={false} className={cx(inputCls, 'font-mono text-[12.5px]')} />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-fg-2">Its port</span>
+                  <input value={port} onChange={(e) => setPort(e.target.value.replace(/\D/g, ''))} inputMode="numeric" className={cx(inputCls, 'font-mono text-[12.5px]')} />
+                </label>
+                <p className="col-span-2 -mt-1 leading-relaxed text-fg-3">
+                  With this server’s SSH keys and ~/.ssh/config (a key without a passphrase). Hydor there keeps listening on 127.0.0.1 only: nothing else to open.
+                </p>
+              </div>
+            ) : (
+              <label className="block">
+                <span className="mb-1 block text-fg-2">Address</span>
+                <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="http://100.64.0.5:8790" spellCheck={false} className={cx(inputCls, 'font-mono text-[12.5px]')} />
+                <span className="mt-1 block leading-relaxed text-fg-3">
+                  On a VPN such as Tailscale or WireGuard, or behind HTTPS. Hydor there must listen where this server reaches it (its HOST setting).
+                </span>
+              </label>
+            )}
+            <label className="block">
+              <span className="mb-1 block text-fg-2">Access token</span>
+              <input
+                value={token}
+                onChange={(e) => setToken(e.target.value.trim())}
+                type="password"
+                autoComplete="off"
+                placeholder={editing ? 'Leave empty to keep the one it has' : 'acm_…'}
+                className={cx(inputCls, 'font-mono text-[12.5px]')}
+              />
+              <span className="mt-1 block leading-relaxed text-fg-3">
+                Make it on that machine: in its Settings → Machines, or run <code className="rounded bg-bg-2 px-1 font-mono text-[11.5px]">{CLI}</code> in its Hydor folder.
+              </span>
+            </label>
+          </>
+        )}
         {error && <p className="rounded-lg bg-err/10 px-3 py-2 leading-relaxed text-err">{error}</p>}
       </div>
     </Dialog>

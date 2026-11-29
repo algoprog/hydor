@@ -31032,5 +31032,13 @@
   "name: up to 200 characters": "name：最多 200 个字符",
   "rel: a path": "rel：一个路径",
   "{0} runs an older Hydor: update it there to send projects to it": "{0} 运行的是旧版 Hydor：请先在那台机器上更新，才能向它发送项目",
-  "{0}: true or false": "{0}：true 或 false"
+  "{0}: true or false": "{0}：true 或 false",
+  "Anyone signed in to {0} can then use this machine as you can here: its sessions, files, terminals and projects. You can turn this off at any time.": "任何登录 {0} 的人都可以像你在这里一样使用这台机器：包括它的会话、文件、终端和项目。你可以随时关闭此功能。",
+  "It can then use this machine as you can here: its sessions, files, terminals and projects. It goes through this machine’s own connection to it, so nothing here needs opening.": "这样它就可以像你在这里一样使用这台机器：包括它的会话、文件、终端和项目。它会通过这台机器自己的连接访问，所以这里无需开放任何设置。",
+  "Let it open this machine": "允许它打开这台机器",
+  "Let {0} open this machine": "允许 {0} 打开这台机器",
+  "Let {0} open this machine?": "允许 {0} 打开这台机器吗？",
+  "This machine stops opening it, and it stops letting this machine in. You can turn that on again in its own Settings → Machines.": "这台机器将不再打开它，也不再允许它访问这台机器。你可以在它自己的“设置 → 机器”中重新开启。",
+  "Through its own connection": "通过它自己的连接",
+  "Through its own connection to this machine: nothing to set here.": "通过它自己与这台机器的连接：这里无需设置。"
 }

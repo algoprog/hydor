@@ -58,7 +58,7 @@ export function SpaceMenu({ s, onOpen }: { s: Space; onOpen?: (open: boolean) =>
   const [confirm, confirmNode] = useConfirm();
   // Another machine to send it to: this server's own counts when the page shows another machine, and on this server's own
   // pages so do the machines that use it and are connected now (they run the sending themselves).
-  const others = useMachines((x) => x.list.filter((m) => m.id !== machineId).length + (machineId && x.self ? 1 : 0) + (machineId ? 0 : x.clients.length));
+  const others = useMachines((x) => x.list.filter((m) => m.id !== machineId).length + (machineId && x.self ? 1 : 0) + (machineId ? 0 : x.clients.filter((c) => !c.machine).length));
   const keeper = useKeepsLink(s.sync);
   const pick = (f: () => void) => () => {
     setOpen(false);

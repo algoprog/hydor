@@ -29195,5 +29195,13 @@
   "name: up to 200 characters": "name : 200 caractères au maximum",
   "rel: a path": "rel : un chemin",
   "{0} runs an older Hydor: update it there to send projects to it": "{0} utilise une ancienne version de Hydor : mettez-la à jour sur cette machine pour pouvoir y envoyer des projets",
-  "{0}: true or false": "{0} : vrai ou faux"
+  "{0}: true or false": "{0} : vrai ou faux",
+  "Anyone signed in to {0} can then use this machine as you can here: its sessions, files, terminals and projects. You can turn this off at any time.": "Toute personne connectée à {0} peut alors utiliser cette machine comme vous le faites ici : ses sessions, ses fichiers, ses terminaux et ses projets. Vous pouvez le désactiver à tout moment.",
+  "It can then use this machine as you can here: its sessions, files, terminals and projects. It goes through this machine’s own connection to it, so nothing here needs opening.": "Il peut alors utiliser cette machine comme vous le faites ici : ses sessions, ses fichiers, ses terminaux et ses projets. Il passe par la propre connexion de cette machine vers lui, donc rien n’a besoin d’être ouvert ici.",
+  "Let it open this machine": "L’autoriser à ouvrir cette machine",
+  "Let {0} open this machine": "Autoriser {0} à ouvrir cette machine",
+  "Let {0} open this machine?": "Autoriser {0} à ouvrir cette machine ?",
+  "This machine stops opening it, and it stops letting this machine in. You can turn that on again in its own Settings → Machines.": "Cette machine cesse de l’ouvrir, et il cesse de laisser entrer cette machine. Vous pourrez le réactiver dans ses propres Paramètres → Machines.",
+  "Through its own connection": "Via sa propre connexion",
+  "Through its own connection to this machine: nothing to set here.": "Via sa propre connexion à cette machine : rien à configurer ici."
 }

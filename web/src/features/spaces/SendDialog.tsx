@@ -113,7 +113,8 @@ export function SendDialog({ space, onClose }: { space: Pick<Space, 'id' | 'name
       const off = m.status.state === 'offline' ? (m.status.restarting ? tr('Restarting') : tr('Not reachable')) : undefined;
       out.push({ ref: m.id, name: m.name, dot: machineDot(m.status), off });
     }
-    if (!machineId) for (const c of clients) out.push({ ref: c.ref, name: c.name, dot: 'bg-ok', off: c.takes ? undefined : tr('Update Hydor there first') });
+    // A client that is also one of the machines above (it lets this machine open it) is listed there, once.
+    if (!machineId) for (const c of clients) if (!c.machine) out.push({ ref: c.ref, name: c.name, dot: 'bg-ok', off: c.takes ? undefined : tr('Update Hydor there first') });
     return out;
   }, [self, list, clients]);
 

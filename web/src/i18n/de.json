@@ -29829,5 +29829,13 @@
   "name: up to 200 characters": "name: bis zu 200 Zeichen",
   "rel: a path": "rel: ein Pfad",
   "{0} runs an older Hydor: update it there to send projects to it": "Auf {0} läuft eine ältere Version von Hydor: Aktualisiere Hydor dort, um Projekte dorthin zu senden",
-  "{0}: true or false": "{0}: true oder false"
+  "{0}: true or false": "{0}: true oder false",
+  "Anyone signed in to {0} can then use this machine as you can here: its sessions, files, terminals and projects. You can turn this off at any time.": "Alle, die bei {0} angemeldet sind, können diesen Computer dann so nutzen wie du hier: seine Sitzungen, Dateien, Terminals und Projekte. Du kannst das jederzeit wieder ausschalten.",
+  "It can then use this machine as you can here: its sessions, files, terminals and projects. It goes through this machine’s own connection to it, so nothing here needs opening.": "Er kann diesen Computer dann so nutzen wie du hier: seine Sitzungen, Dateien, Terminals und Projekte. Dabei läuft alles über die eigene Verbindung dieses Computers dorthin, sodass hier nichts geöffnet werden muss.",
+  "Let it open this machine": "Öffnen zulassen",
+  "Let {0} open this machine": "Zulassen, dass {0} diesen Computer öffnet",
+  "Let {0} open this machine?": "Zulassen, dass {0} diesen Computer öffnet?",
+  "This machine stops opening it, and it stops letting this machine in. You can turn that on again in its own Settings → Machines.": "Dieser Computer öffnet ihn nicht mehr, und er lässt diesen Computer nicht mehr hinein. Du kannst das in seinen eigenen Einstellungen → Computer wieder einschalten.",
+  "Through its own connection": "Über die eigene Verbindung",
+  "Through its own connection to this machine: nothing to set here.": "Über die eigene Verbindung zu diesem Computer: Hier musst du nichts einrichten."
 }
