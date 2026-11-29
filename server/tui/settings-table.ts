@@ -777,7 +777,7 @@ row('suggest', 'Language model', 'choice', {
   ],
   read: rd('/api/suggest', 'settings.llm'),
   write: put('/api/suggest', (v) => ({ llm: v })),
-  note: 'Qwen3.5-0.8B beside the small model; automatic needs a computer of at least 8 GB with 2.5 GB free.',
+  note: 'Qwen3.5-0.8B beside the small model; automatic needs a computer of at least 8 GB with 2.5 GB free. The engine’s: shared with the other programs on this computer that use Grayling.',
 });
 row('suggest', 'Language model size', 'choice', {
   choices: [
@@ -835,9 +835,13 @@ row('suggest', 'Threads', 'number', {
   range: { min: 0, max: 32 },
   read: rd('/api/suggest', 'settings.threads'),
   write: put('/api/suggest', (v) => ({ threads: v })),
-  note: '0 chooses from the computer’s processors.',
+  note: '0 chooses from the computer’s processors. The engine’s: shared with the other programs on this computer that use Grayling.',
 });
-row('suggest', 'Learn from what I write', 'switch', { read: rd('/api/suggest', 'settings.personalise'), write: put('/api/suggest', (v) => ({ personalise: v })) });
+row('suggest', 'Learn from what I write', 'switch', {
+  read: rd('/api/suggest', 'settings.personalise'),
+  write: put('/api/suggest', (v) => ({ personalise: v })),
+  note: 'The engine’s: shared with the other programs on this computer that use Grayling (so are the schedule, the weight of your own words, the threads and the graphics card for learning).',
+});
 row('suggest', 'When it learns', 'choice', {
   choices: [
     { value: 'nightly', label: 'Every night' },
@@ -856,7 +860,7 @@ row('suggest', 'Threads for learning', 'number', {
   range: { min: 0, max: 64 },
   read: rd('/api/suggest', 'settings.trainThreads'),
   write: put('/api/suggest', (v) => ({ trainThreads: v })),
-  note: '0 chooses from the computer’s processors.',
+  note: '0 chooses from the computer’s processors. The engine’s: shared with the other programs on this computer that use Grayling.',
 });
 row('suggest', 'Learn on the graphics card', 'switch', {
   read: rd('/api/suggest', 'settings.trainGpu'),
