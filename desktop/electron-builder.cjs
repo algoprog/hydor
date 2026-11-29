@@ -20,7 +20,8 @@ module.exports = {
   files: ['main.cjs', 'glow.cjs', 'notices.cjs', 'badge.cjs', 'cli-link.cjs', 'awake.cjs', 'browser.cjs', 'reveal.cjs', 'adblock.cjs', 'adblock-lists.cjs', 'adblock-build.cjs', 'adblock-preload.cjs', 'adblock-stats.cjs', 'request-hub.cjs', 'preload.cjs', 'extensions.cjs', 'extension-preload.cjs', 'package.json'],
   extraResources: [
     // build/ as a whole, not build/server: electron-builder always leaves out a node_modules at the top of
-    // a folder it copies, and the server's packages are in server/node_modules.
+    // a folder it copies, and the server's packages are in server/node_modules. (Word suggestions' engine program, node_modules/
+    // grayling-<platform>-<arch>/bin/grayling, goes with them: a resource, never inside the asar, signed with the other programs.)
     { from: 'build', to: '.', filter: ['server/**/*', 'node/**/*', 'bin/**/*', 'BUILD'] },
     { from: 'resources', to: '.', filter: ['trayTemplate*.png', 'tray.ico', 'tray-linux.png', 'icon-256.png'] },
   ],

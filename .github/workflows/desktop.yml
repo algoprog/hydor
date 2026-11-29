@@ -84,6 +84,8 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libncurses-dev bison xvfb tmux libxtst6 xcompmgr
       - name: Build the app
         run: npm ci --no-audit --no-fund && npm run build
+      - name: The Grayling engine's program for this system came with its package (stage.sh puts it in the app, smoke.mjs runs it)
+        run: node --input-type=module -e "import { findProgram } from 'grayling/node'; const p = findProgram(); if (!p) { console.error('no grayling program'); process.exit(1); } console.log(p);"
       - name: The server on this system (agents, terminals, commands)
         run: OUTDIR=dist/dev node scripts/build-server.mjs server/platform-test.ts && DATA_DIR="$RUNNER_TEMP/hydor-test-platform" node dist/dev/platform-test.js
       - name: Gather the server, Node.js and tmux

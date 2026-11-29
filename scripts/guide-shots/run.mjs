@@ -91,12 +91,12 @@ async function startServer() {
     // The graphics card left alone when asked (HYDOR_VIDEO_GPU=off: videos made on the processor, the card never tried).
     ...(process.env.HYDOR_VIDEO_GPU ? { HYDOR_VIDEO_GPU: process.env.HYDOR_VIDEO_GPU } : {}),
     ...(process.env.CUDA_VISIBLE_DEVICES !== undefined ? { CUDA_VISIBLE_DEVICES: process.env.CUDA_VISIBLE_DEVICES } : {}),
-    // Word suggestions with what is already on this computer (a Python with its libraries, the model files, the GGUF,
-    // llama-server), so a picture can show them without the demo downloading anything; without a Python of its own they
-    // are off (on by default, they would set themselves up when a message box got the focus). HYDOR_SUGGEST=on shows them
-    // as a new install has them, set up at first use: then no message box may get the focus.
-    HYDOR_SUGGEST: process.env.HYDOR_SUGGEST_PYTHON ? 'on' : 'off',
-    ...Object.fromEntries(Object.entries(process.env).filter(([k]) => /^HYDOR_SUGGEST(_|$)/.test(k))),
+    // Word suggestions are off in the demo (on by default, they would start the Grayling engine and set themselves up when a message
+    // box got the focus). Given a `grayling` program (GRAYLING_BIN), they are on: the engine then runs in the demo's own home
+    // (GRAYLING_FAKE=1: a brain with no models, no downloads; or the models you link into the demo's cache), and no message box may
+    // get the focus unless the shot wants them. Any GRAYLING_* and HYDOR_SUGGEST_* of the run's environment pass on.
+    HYDOR_SUGGEST: process.env.GRAYLING_BIN ? 'on' : 'off',
+    ...Object.fromEntries(Object.entries(process.env).filter(([k]) => /^(HYDOR_SUGGEST(_|$)|GRAYLING)/.test(k))),
     // Web apps: the apps' own server listens on its default port (8792, the real app's perhaps) unless APPS_PORT says another; 0 turns them off. The idle time passes on too.
     ...Object.fromEntries(Object.entries(process.env).filter(([k]) => /^(APPS_(PORT|ORIGIN|DOMAIN|IDLE_MINUTES))$/.test(k))),
   };

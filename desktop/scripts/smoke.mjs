@@ -1,7 +1,9 @@
 // Checks a packed desktop app: its Node.js runs its server, which answers, with its native modules and (on macOS and
 // Linux) its tmux working. A Mac app's signature must check out too. The server must also have written the launchers of
 // the command-line tools every agent gets on its PATH (waitfor, job, edits, sym, leancheck: server/shelltools), and they must run
-// from a shell with no node on its PATH, as an agent's shell runs them (on Windows, in Git's bash).
+// from a shell with no node on its PATH, as an agent's shell runs them (on Windows, in Git's bash). The Grayling engine's
+// program (word suggestions run on it: node_modules/grayling-<platform>-<arch>/bin/grayling, outside any asar) must be there,
+// run, and answer a suggestion from its stand-in brain (GRAYLING_FAKE=1: no models, nothing downloaded).
 //   node desktop/scripts/smoke.mjs dist/mac-arm64/Hydor.app    (dist/mac/ on Intel)
 //   node desktop/scripts/smoke.mjs dist/win-unpacked
 //   node desktop/scripts/smoke.mjs dist/linux-unpacked          (dist/linux-arm64-unpacked on ARM)
@@ -26,6 +28,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hydor-smoke-'));
 for (const part of ['server', 'node', 'bin']) if (fs.existsSync(path.join(res, part))) fs.cpSync(path.join(res, part), path.join(tmp, part), { recursive: true, verbatimSymlinks: true });
 const node = WIN ? path.join(tmp, 'node/node.exe') : path.join(tmp, 'node/bin/node');
 const tmux = path.join(tmp, 'bin/tmux');
+const grayling = path.join(tmp, 'server/node_modules', `grayling-${process.platform}-${process.arch}`, 'bin', WIN ? 'grayling.exe' : 'grayling');
 const data = path.join(tmp, 'data');
 fs.mkdirSync(data);
 let server = null;
@@ -67,6 +70,16 @@ const fail = (why) => {
 try {
   if (!fs.existsSync(path.join(tmp, 'server/node_modules/fastify'))) throw new Error("The server's packages are not in the app.");
   console.log(execFileSync(node, ['-e', 'console.log("node", process.version, process.platform, process.arch)'], { encoding: 'utf8' }).trim());
+  // The engine's program, as the server finds it (findProgram of the grayling package), run the way the server starts it.
+  if (!fs.existsSync(grayling)) throw new Error(`The Grayling engine's program is not in the app: ${path.relative(tmp, grayling)}`);
+  console.log(execFileSync(grayling, ['version'], { encoding: 'utf8' }).trim());
+  const gh = fs.mkdtempSync(path.join(tmp, 'grayling-'));
+  const said = execFileSync(grayling, ['suggest', 'Thank', '--json'], { encoding: 'utf8', timeout: 60_000, env: { ...process.env, GRAYLING_HOME: gh, GRAYLING_FAKE: '1' } });
+  try {
+    execFileSync(grayling, ['stop'], { stdio: 'ignore', timeout: 30_000, env: { ...process.env, GRAYLING_HOME: gh, GRAYLING_FAKE: '1' } });
+  } catch {}
+  if (!/"word":"s"/.test(said)) throw new Error(`The Grayling engine did not suggest: ${said}`);
+  console.log('the Grayling engine suggests');
   if (!WIN) {
     console.log(execFileSync(tmux, ['-V'], { encoding: 'utf8' }).trim());
     // A terminal: a session that prints, read back from its pane.

@@ -26,6 +26,8 @@ jobs:
       - name: What some tests use (tmux for terminals, ffmpeg for media)
         run: sudo apt-get update && sudo apt-get install -y tmux ffmpeg
       - run: npm ci
+      - name: The Grayling engine's program for this system came with its package (word suggestions run on it)
+        run: node --input-type=module -e "import { findProgram } from 'grayling/node'; const p = findProgram(); if (!p) { console.error('no grayling program'); process.exit(1); } console.log(p);"
       - run: npm run typecheck
       - run: npm run build
       - run: npm test

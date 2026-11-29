@@ -87,6 +87,14 @@ find "$out/server/node_modules/zeromq/build/$os" -mindepth 1 -maxdepth 1 -type d
 find "$out/server/node_modules/node-pty" -name spawn-helper -exec chmod +x {} + 2>/dev/null || true
 # The native modules load.
 for m in better-sqlite3 node-pty zeromq; do node -e "require('$(native "$out/server/node_modules/$m")')"; done
+# The Grayling engine's program for this system (the grayling package's optional dependency grayling-<platform>-<arch>, which
+# npm installs only where it fits): word suggestions run on it, as one engine for the person's whole computer. It stays in
+# node_modules, outside any asar, where the package finds it; the Mac app's signing (scripts/sign.cjs, or electron-builder's)
+# signs it with the rest of the Mach-O files, as it does Node.js and tmux.
+if [ "$os" = win32 ]; then gray="$out/server/node_modules/grayling-$os-$arch/bin/grayling.exe"; else gray="$out/server/node_modules/grayling-$os-$arch/bin/grayling"; fi
+[ -f "$gray" ] || { echo "The Grayling engine's program is not in the server's packages: $gray (the grayling package has no grayling-$os-$arch for this system?)" >&2; exit 1; }
+chmod +x "$gray" 2>/dev/null || true
+"$gray" version
 
 echo "== Node.js $NODE_VERSION"
 tmp="$(mktemp -d)"
