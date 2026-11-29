@@ -29204,5 +29204,18 @@
   "Let {0} open this machine?": "Permitir que {0} abra esta máquina?",
   "This machine stops opening it, and it stops letting this machine in. You can turn that on again in its own Settings → Machines.": "Esta máquina deixa de abri-lo, e ele deixa de permitir a entrada desta máquina. Você pode ativar isso de novo em Configurações → Máquinas, no próprio Hydor dele.",
   "Through its own connection": "Pela própria conexão dele",
-  "Through its own connection to this machine: nothing to set here.": "Pela própria conexão dele com esta máquina: nada para configurar aqui."
+  "Through its own connection to this machine: nothing to set here.": "Pela própria conexão dele com esta máquina: nada para configurar aqui.",
+  "A machine that lets this one open it is added from there: turn on Let … open this machine in its Settings → Machines": "Uma máquina que permite que esta a abra é adicionada a partir dela: ative “Permitir que … abra esta máquina” em Configurações → Máquinas",
+  "Could not use {0}: it did not answer as the machine that connected": "Não foi possível usar {0}: ela não respondeu como a máquina que se conectou",
+  "It does not let this machine open it": "Ela não permite que esta máquina a abra",
+  "Only a machine that uses this one, with its access token, can do that": "Somente uma máquina que usa esta, com o token de acesso dela, pode fazer isso",
+  "Only the name of a machine that lets this one open it can change here": "Somente o nome de uma máquina que permite que esta a abra pode ser alterado aqui",
+  "That machine has the most connections open to this one that it may": "Essa máquina já tem o número máximo de conexões abertas com esta que ela pode ter",
+  "That machine is not connected here with this access token": "Essa máquina não está conectada aqui com este token de acesso",
+  "an older version": "uma versão mais antiga",
+  "stream: an id": "stream: um id",
+  "token: an access token made on that machine": "token: um token de acesso criado nessa máquina",
+  "{0} is the folder of the project “{1}” here: pick a new or empty folder": "{0} é a pasta do projeto “{1}” aqui: escolha uma pasta nova ou vazia",
+  "{0} runs Hydor {1}: update it there first": "{0} usa o Hydor {1}: atualize-o lá primeiro",
+  "That machine already lets this one open it: the switch is for the machines this one reaches": "Aquela máquina já permite que esta a abra: a opção é para as máquinas que esta alcança"
 }

@@ -29203,5 +29203,18 @@
   "Let {0} open this machine?": "¿Permitir que {0} abra esta máquina?",
   "This machine stops opening it, and it stops letting this machine in. You can turn that on again in its own Settings → Machines.": "Esta máquina deja de abrirla y ella deja de permitir la entrada de esta máquina. Puedes volver a activarlo en su propia Configuración → Máquinas.",
   "Through its own connection": "A través de su propia conexión",
-  "Through its own connection to this machine: nothing to set here.": "A través de su propia conexión con esta máquina: no hay nada que configurar aquí."
+  "Through its own connection to this machine: nothing to set here.": "A través de su propia conexión con esta máquina: no hay nada que configurar aquí.",
+  "A machine that lets this one open it is added from there: turn on Let … open this machine in its Settings → Machines": "Una máquina que permite que esta la abra se añade desde allí: activa Permitir … abrir esta máquina en su Configuración → Máquinas",
+  "Could not use {0}: it did not answer as the machine that connected": "No se pudo usar {0}: no respondió como la máquina que se conectó",
+  "It does not let this machine open it": "No permite que esta máquina la abra",
+  "Only a machine that uses this one, with its access token, can do that": "Solo una máquina que usa esta, con su token de acceso, puede hacer eso",
+  "Only the name of a machine that lets this one open it can change here": "Aquí solo se puede cambiar el nombre de una máquina que permite que esta la abra",
+  "That machine has the most connections open to this one that it may": "Esa máquina ya tiene abiertas con esta todas las conexiones que puede",
+  "That machine is not connected here with this access token": "Esa máquina no está conectada aquí con este token de acceso",
+  "an older version": "una versión anterior",
+  "stream: an id": "stream: an id",
+  "token: an access token made on that machine": "token: an access token made on that machine",
+  "{0} is the folder of the project “{1}” here: pick a new or empty folder": "{0} es la carpeta del proyecto “{1}” aquí: elige una carpeta nueva o vacía",
+  "{0} runs Hydor {1}: update it there first": "{0} usa Hydor {1}: actualiza primero esa máquina",
+  "That machine already lets this one open it: the switch is for the machines this one reaches": "Esa máquina ya permite que esta se conecte a ella: el interruptor es para las máquinas a las que esta accede"
 }

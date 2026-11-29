@@ -29837,5 +29837,18 @@
   "Let {0} open this machine?": "Zulassen, dass {0} diesen Computer öffnet?",
   "This machine stops opening it, and it stops letting this machine in. You can turn that on again in its own Settings → Machines.": "Dieser Computer öffnet ihn nicht mehr, und er lässt diesen Computer nicht mehr hinein. Du kannst das in seinen eigenen Einstellungen → Computer wieder einschalten.",
   "Through its own connection": "Über die eigene Verbindung",
-  "Through its own connection to this machine: nothing to set here.": "Über die eigene Verbindung zu diesem Computer: Hier musst du nichts einrichten."
+  "Through its own connection to this machine: nothing to set here.": "Über die eigene Verbindung zu diesem Computer: Hier musst du nichts einrichten.",
+  "A machine that lets this one open it is added from there: turn on Let … open this machine in its Settings → Machines": "Ein Computer, der diesen öffnen darf, wird von dort aus hinzugefügt: Aktiviere in den Einstellungen → Computer die Option „Dieser Computer darf von … geöffnet werden“",
+  "Could not use {0}: it did not answer as the machine that connected": "{0} konnte nicht verwendet werden: Der Computer hat nicht als der verbundene Computer geantwortet",
+  "It does not let this machine open it": "Er erlaubt diesem Computer nicht, ihn zu öffnen",
+  "Only a machine that uses this one, with its access token, can do that": "Das kann nur ein Computer tun, der diesen verwendet, und zwar mit seinem Zugriffstoken",
+  "Only the name of a machine that lets this one open it can change here": "Hier kann sich nur der Name eines Computers ändern, der diesem Computer erlaubt, ihn zu öffnen",
+  "That machine has the most connections open to this one that it may": "Dieser Computer hat bereits die maximal erlaubte Anzahl an Verbindungen zu diesem Computer geöffnet",
+  "That machine is not connected here with this access token": "Dieser Computer ist hier nicht mit diesem Zugriffstoken verbunden",
+  "an older version": "eine ältere Version",
+  "stream: an id": "stream: eine ID",
+  "token: an access token made on that machine": "token: ein auf diesem Computer erstelltes Zugriffstoken",
+  "{0} is the folder of the project “{1}” here: pick a new or empty folder": "{0} ist hier der Ordner des Projekts „{1}“: Wähle einen neuen oder leeren Ordner",
+  "{0} runs Hydor {1}: update it there first": "Auf {0} läuft Hydor {1}: Aktualisiere es dort zuerst",
+  "That machine already lets this one open it: the switch is for the machines this one reaches": "Dieser Computer erlaubt diesem hier bereits, ihn zu öffnen: Der Schalter gilt für die Computer, die dieser hier erreicht."
 }

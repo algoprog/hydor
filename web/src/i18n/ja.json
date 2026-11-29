@@ -29204,5 +29204,18 @@
   "Let {0} open this machine?": "{0}にこのマシンを開くことを許可しますか？",
   "This machine stops opening it, and it stops letting this machine in. You can turn that on again in its own Settings → Machines.": "このマシンはそのマシンを開かなくなり、そのマシンもこのマシンの接続を受け付けなくなります。そのマシン自身の設定 → マシンでいつでもオンに戻せます。",
   "Through its own connection": "専用の接続を経由",
-  "Through its own connection to this machine: nothing to set here.": "このマシンへの専用の接続を経由します。ここで設定することはありません。"
+  "Through its own connection to this machine: nothing to set here.": "このマシンへの専用の接続を経由します。ここで設定することはありません。",
+  "A machine that lets this one open it is added from there: turn on Let … open this machine in its Settings → Machines": "このマシンからの接続を許可するマシンは、そちら側から追加します。そのマシンの「設定」→「マシン」で、このマシンからの接続を許可する設定をオンにしてください",
+  "Could not use {0}: it did not answer as the machine that connected": "{0}を使用できませんでした。接続したマシンとして応答しませんでした",
+  "It does not let this machine open it": "このマシンからの接続を許可していません",
+  "Only a machine that uses this one, with its access token, can do that": "このマシンを使用しているマシンが、そのアクセストークンを使った場合のみ実行できます",
+  "Only the name of a machine that lets this one open it can change here": "このマシンからの接続を許可しているマシンの名前のみ、ここで変更できます",
+  "That machine has the most connections open to this one that it may": "そのマシンは、このマシンに対して開ける接続数の上限に達しています",
+  "That machine is not connected here with this access token": "そのマシンは、このアクセストークンではここに接続されていません",
+  "an older version": "古いバージョン",
+  "stream: an id": "stream: an id",
+  "token: an access token made on that machine": "token: an access token made on that machine",
+  "{0} is the folder of the project “{1}” here: pick a new or empty folder": "{0}は、ここにあるプロジェクト「{1}」のフォルダです。新しいフォルダか空のフォルダを選んでください",
+  "{0} runs Hydor {1}: update it there first": "{0}はHydor {1}を使用しています。先にそちらで更新してください",
+  "That machine already lets this one open it: the switch is for the machines this one reaches": "このマシンからの接続はすでに許可されています。このスイッチは、このマシンから接続できるマシン用です"
 }

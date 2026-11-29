@@ -31040,5 +31040,18 @@
   "Let {0} open this machine?": "允许 {0} 打开这台机器吗？",
   "This machine stops opening it, and it stops letting this machine in. You can turn that on again in its own Settings → Machines.": "这台机器将不再打开它，也不再允许它访问这台机器。你可以在它自己的“设置 → 机器”中重新开启。",
   "Through its own connection": "通过它自己的连接",
-  "Through its own connection to this machine: nothing to set here.": "通过它自己与这台机器的连接：这里无需设置。"
+  "Through its own connection to this machine: nothing to set here.": "通过它自己与这台机器的连接：这里无需设置。",
+  "A machine that lets this one open it is added from there: turn on Let … open this machine in its Settings → Machines": "可以让这台机器打开它的机器会从那边添加：请在其“设置 → 机器”中打开“允许 … 打开这台机器”",
+  "Could not use {0}: it did not answer as the machine that connected": "无法使用 {0}：它没有以已连接机器的身份应答",
+  "It does not let this machine open it": "它不允许这台机器打开它",
+  "Only a machine that uses this one, with its access token, can do that": "只有使用这台机器并持有其访问令牌的机器才能执行此操作",
+  "Only the name of a machine that lets this one open it can change here": "这里只能更改允许这台机器打开它的机器的名称",
+  "That machine has the most connections open to this one that it may": "那台机器与这台机器已建立了允许的最大连接数",
+  "That machine is not connected here with this access token": "那台机器没有使用此访问令牌连接到这里",
+  "an older version": "旧版本",
+  "stream: an id": "stream: 一个 id",
+  "token: an access token made on that machine": "token: 在那台机器上生成的访问令牌",
+  "{0} is the folder of the project “{1}” here: pick a new or empty folder": "{0} 是这里项目“{1}”的文件夹：请选择一个新的或空的文件夹",
+  "{0} runs Hydor {1}: update it there first": "{0} 运行的是 Hydor {1}：请先在那台机器上更新",
+  "That machine already lets this one open it: the switch is for the machines this one reaches": "那台机器已经允许这台机器打开它：这个开关用于控制这台机器可以连接到的机器"
 }

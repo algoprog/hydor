@@ -31043,5 +31043,18 @@
   "Let {0} open this machine?": "Να επιτρέψετε στο {0} να ανοίγει αυτό το μηχάνημα;",
   "This machine stops opening it, and it stops letting this machine in. You can turn that on again in its own Settings → Machines.": "Αυτό το μηχάνημα παύει να το ανοίγει και εκείνο παύει να επιτρέπει την είσοδο σε αυτό το μηχάνημα. Μπορείτε να το ενεργοποιήσετε ξανά στις δικές του Ρυθμίσεις → Μηχανήματα.",
   "Through its own connection": "Μέσω της δικής του σύνδεσης",
-  "Through its own connection to this machine: nothing to set here.": "Μέσω της δικής του σύνδεσης με αυτό το μηχάνημα: δεν χρειάζεται καμία ρύθμιση εδώ."
+  "Through its own connection to this machine: nothing to set here.": "Μέσω της δικής του σύνδεσης με αυτό το μηχάνημα: δεν χρειάζεται καμία ρύθμιση εδώ.",
+  "A machine that lets this one open it is added from there: turn on Let … open this machine in its Settings → Machines": "Ένα μηχάνημα που επιτρέπει σε αυτό να το ανοίγει προστίθεται από εκεί: ενεργοποιήστε το «Να επιτρέπεται στο … το άνοιγμα αυτού του μηχανήματος» στις Ρυθμίσεις → Μηχανήματα του",
+  "Could not use {0}: it did not answer as the machine that connected": "Δεν ήταν δυνατή η χρήση του {0}: δεν απάντησε ως το μηχάνημα που συνδέθηκε",
+  "It does not let this machine open it": "Δεν επιτρέπει σε αυτό το μηχάνημα να το ανοίγει",
+  "Only a machine that uses this one, with its access token, can do that": "Μόνο ένα μηχάνημα που χρησιμοποιεί αυτό, με το διακριτικό πρόσβασης, μπορεί να το κάνει",
+  "Only the name of a machine that lets this one open it can change here": "Μόνο το όνομα ενός μηχανήματος που επιτρέπει σε αυτό να το ανοίγει μπορεί να αλλάξει εδώ",
+  "That machine has the most connections open to this one that it may": "Αυτό το μηχάνημα έχει ανοιχτές τις μέγιστες επιτρεπόμενες συνδέσεις προς αυτό",
+  "That machine is not connected here with this access token": "Αυτό το μηχάνημα δεν είναι συνδεδεμένο εδώ με αυτό το διακριτικό πρόσβασης",
+  "an older version": "παλαιότερη έκδοση",
+  "stream: an id": "stream: an id",
+  "token: an access token made on that machine": "token: an access token made on that machine",
+  "{0} is the folder of the project “{1}” here: pick a new or empty folder": "Ο φάκελος {0} είναι ο φάκελος του έργου «{1}» εδώ: επιλέξτε έναν νέο ή κενό φάκελο",
+  "{0} runs Hydor {1}: update it there first": "Το μηχάνημα {0} χρησιμοποιεί το Hydor {1}: ενημερώστε το πρώτα εκεί",
+  "That machine already lets this one open it: the switch is for the machines this one reaches": "Εκείνο το μηχάνημα επιτρέπει ήδη σε αυτό να το ανοίγει: ο διακόπτης αφορά τα μηχανήματα στα οποία έχει πρόσβαση αυτό το μηχάνημα"
 }

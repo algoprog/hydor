@@ -915,7 +915,7 @@ export class Machines extends EventEmitter {
   async setLend(id: string, on: boolean): Promise<MachineView> {
     const m = this.get(id);
     const def = m.def;
-    if (def.via === 'back') throw new HttpError(400, 'That machine already lets this one open it: lending is for machines this one reaches');
+    if (def.via === 'back') throw new HttpError(400, 'That machine already lets this one open it: the switch is for the machines this one reaches');
     const saveDef = (d: MachineDef) => {
       this.save(this.defs().map((x) => (x.id === d.id ? d : x)));
       m.def = d;
