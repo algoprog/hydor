@@ -31035,5 +31035,13 @@
   "name: up to 200 characters": "name: έως 200 χαρακτήρες",
   "rel: a path": "rel: μια διαδρομή",
   "{0} runs an older Hydor: update it there to send projects to it": "Το {0} εκτελεί παλαιότερη έκδοση του Hydor: ενημερώστε την εκεί για να στείλετε έργα σε αυτό",
-  "{0}: true or false": "{0}: true ή false"
+  "{0}: true or false": "{0}: true ή false",
+  "Anyone signed in to {0} can then use this machine as you can here: its sessions, files, terminals and projects. You can turn this off at any time.": "Όποιος έχει συνδεθεί στο {0} μπορεί στη συνέχεια να χρησιμοποιεί αυτό το μηχάνημα όπως εσείς εδώ: τις συνεδρίες, τα αρχεία, τα τερματικά και τα έργα του. Μπορείτε να το απενεργοποιήσετε οποιαδήποτε στιγμή.",
+  "It can then use this machine as you can here: its sessions, files, terminals and projects. It goes through this machine’s own connection to it, so nothing here needs opening.": "Στη συνέχεια μπορεί να χρησιμοποιεί αυτό το μηχάνημα όπως εσείς εδώ: τις συνεδρίες, τα αρχεία, τα τερματικά και τα έργα του. Περνά μέσα από τη σύνδεση αυτού του μηχανήματος με εκείνο, επομένως δεν χρειάζεται να ανοίξετε τίποτα εδώ.",
+  "Let it open this machine": "Να επιτρέπεται το άνοιγμα αυτού του μηχανήματος",
+  "Let {0} open this machine": "Να επιτρέπεται στο {0} το άνοιγμα αυτού του μηχανήματος",
+  "Let {0} open this machine?": "Να επιτρέψετε στο {0} να ανοίγει αυτό το μηχάνημα;",
+  "This machine stops opening it, and it stops letting this machine in. You can turn that on again in its own Settings → Machines.": "Αυτό το μηχάνημα παύει να το ανοίγει και εκείνο παύει να επιτρέπει την είσοδο σε αυτό το μηχάνημα. Μπορείτε να το ενεργοποιήσετε ξανά στις δικές του Ρυθμίσεις → Μηχανήματα.",
+  "Through its own connection": "Μέσω της δικής του σύνδεσης",
+  "Through its own connection to this machine: nothing to set here.": "Μέσω της δικής του σύνδεσης με αυτό το μηχάνημα: δεν χρειάζεται καμία ρύθμιση εδώ."
 }

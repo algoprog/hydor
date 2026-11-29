@@ -29196,5 +29196,13 @@
   "name: up to 200 characters": "name：200文字まで",
   "rel: a path": "rel：パス",
   "{0} runs an older Hydor: update it there to send projects to it": "{0}は古いバージョンのHydorを使っています。プロジェクトを送るには、そのマシンでHydorを更新してください",
-  "{0}: true or false": "{0}：true または false"
+  "{0}: true or false": "{0}：true または false",
+  "Anyone signed in to {0} can then use this machine as you can here: its sessions, files, terminals and projects. You can turn this off at any time.": "{0}にサインインしている人は、ここでの操作と同じように、このマシンのセッション、ファイル、ターミナル、プロジェクトを使えるようになります。この設定はいつでもオフにできます。",
+  "It can then use this machine as you can here: its sessions, files, terminals and projects. It goes through this machine’s own connection to it, so nothing here needs opening.": "このマシンのセッション、ファイル、ターミナル、プロジェクトを、ここでの操作と同じように使えるようになります。このマシン自身の接続を経由するため、ここで何かを開放する必要はありません。",
+  "Let it open this machine": "このマシンを開くことを許可",
+  "Let {0} open this machine": "{0}にこのマシンを開くことを許可",
+  "Let {0} open this machine?": "{0}にこのマシンを開くことを許可しますか？",
+  "This machine stops opening it, and it stops letting this machine in. You can turn that on again in its own Settings → Machines.": "このマシンはそのマシンを開かなくなり、そのマシンもこのマシンの接続を受け付けなくなります。そのマシン自身の設定 → マシンでいつでもオンに戻せます。",
+  "Through its own connection": "専用の接続を経由",
+  "Through its own connection to this machine: nothing to set here.": "このマシンへの専用の接続を経由します。ここで設定することはありません。"
 }
