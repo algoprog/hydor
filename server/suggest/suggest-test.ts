@@ -11,7 +11,7 @@ import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import http from 'node:http';
 import Fastify from 'fastify';
-import { SUGGEST_DEFAULTS, SUGGEST_LIMITS, type SuggestState } from '../../shared/suggest.ts';
+import { SUGGEST_COUNT_KEYS, SUGGEST_DEFAULTS, SUGGEST_KEPT_MAX, SUGGEST_LIMITS, type SuggestState } from '../../shared/suggest.ts';
 import { HttpError } from '../auth.ts';
 import { kvGet, kvSet, openDb } from '../db.ts';
 import type { Deps } from '../features/types.ts';
@@ -28,6 +28,7 @@ import { GRACE, MAX_OWN_TOKENS, gpuHold, personalDir, personalState, recoverPers
 import { merge, readSettings, trainThreads, writeSettings } from './settings.ts';
 import { cleanUser, extractTexts, htmlText, texText, writeTexts } from './texts.ts';
 import { SMALL_MODEL, SMALL_MODEL_NEEDS } from './pins.ts';
+import { addKept, cleanWord, KEPT_KEY, readKept, resetKept } from './kept.ts';
 import { addUsage, cleanUsage, dayBefore, dayKey, readUsage, resetUsage, USAGE_KEY } from './usage.ts';
 import { addJudged, cleanJudged, fitTheta, fittedThetas, JUDGED_KEY, lowerBound, readJudged, scoreKey, thetaFor, thresholdsOf, withPoints, SCORE_VERSION } from './fit.ts';
 
@@ -119,7 +120,11 @@ while True:
         if 'block' in text: time.sleep(2.6)
         if 'broken' in text: out({'id': m['id'], 'error': 'no'}); continue
         if 'unsure' in text: out({'id': m['id'], 'word': 'ing', 'next': '', 'conf': 0.05, 'conf_next': 0.0, 'theta': 0.4, 'show': False, 'show_next': False, 'plan': 'mix', 'ms': {'total': 9}}); continue
-        out({'id': m['id'], 'word': 'ing', 'next': ' the', 'conf': 0.7, 'conf_next': 0.6, 'theta': 0.4, 'show': True, 'show_next': True, 'plan': 'slm', 'lang': 'eng_Latn', 'model': 'base', 'ms': {'total': 12, 'llm': 0, 'slm': 12}})
+        fixes = {'fixme': {'back': 5, 'typed': 'teh', 'word': 'the', 'conf': 0.9}, 'fixopen': {'back': 3, 'typed': 'recie', 'word': 'receive', 'conf': 0.8, 'open': True}, 'fixkept': {'back': 4, 'typed': 'Wrng', 'word': 'wrong', 'conf': 0.9}, 'fixsame': {'back': 1, 'typed': 'same', 'word': 'same', 'conf': 0.9}, 'fixconf': {'back': 1, 'typed': 'abc', 'word': 'abd', 'conf': 1.5}, 'fixback': {'back': -1, 'typed': 'abc', 'word': 'abd', 'conf': 0.5}, 'fixfrac': {'back': 1.5, 'typed': 'abc', 'word': 'abd', 'conf': 0.5}, 'fixlong': {'back': 1, 'typed': 'a' * 65, 'word': 'abd', 'conf': 0.5}, 'fixempty': {'back': 1, 'typed': '', 'word': 'abd', 'conf': 0.5}}
+        fix = next((v for k, v in fixes.items() if k in text), None)
+        if m.get('want') == 'fix':
+            out({'id': m['id'], 'word': '', 'next': '', 'conf': 0.0, 'conf_next': 0.0, 'show': False, 'show_next': False, **({'fix': fix} if fix else {})}); continue
+        out({'id': m['id'], 'word': 'ing', 'next': ' the', 'conf': 0.7, 'conf_next': 0.6, 'theta': 0.4, 'show': True, 'show_next': True, 'plan': 'slm', 'lang': 'eng_Latn', 'model': 'base', 'ms': {'total': 12, 'llm': 0, 'slm': 12}, **({'fix': fix} if fix else {})})
     else: out({'id': m['id'], 'error': 'unknown op'})
 `,
 );
@@ -303,6 +308,70 @@ test('requests are checked and kept to the end of long texts', () => {
   assert.deepEqual([r.reply, r.client, r.session, r.prev], ['r', 'tab-1', 'claude:s', undefined]);
 });
 
+test('requests: after (its first 600 characters), apart (only when true) and want (only when fix), and a wrong type names the field', () => {
+  const base = { surface: 'text', text: 'a' };
+  const r = cleanRequest({ ...base, after: 'x'.repeat(700) + 'END', apart: true, want: 'fix' });
+  assert.equal(r.after!.length, 600);
+  assert.equal(r.after, 'x'.repeat(600), 'the first characters are kept');
+  assert.equal(r.apart, true);
+  assert.equal(r.want, 'fix');
+  const plain = cleanRequest({ ...base, after: '', apart: false, want: 'all' });
+  assert.ok(!('after' in plain) && !('apart' in plain) && !('want' in plain), 'empty, false and all are left out');
+  const nulls = cleanRequest({ ...base, after: null, apart: null, want: null });
+  assert.deepEqual(Object.keys(nulls).sort(), ['surface', 'text']);
+  assert.equal(cleanRequest({ ...base, after: ' and more' }).after, ' and more', 'kept as it is, spaces too');
+  const bad = (body: Record<string, unknown>, field: RegExp) => assert.throws(() => cleanRequest({ ...base, ...body }), (e: unknown) => e instanceof HttpError && e.status === 400 && field.test(e.message));
+  bad({ after: 3 }, /^after/);
+  bad({ apart: 'yes' }, /^apart/);
+  bad({ apart: 1 }, /^apart/);
+  bad({ want: 'both' }, /^want: all or fix$/);
+  bad({ want: 5 }, /^want: all or fix$/);
+  bad({ want: '' }, /^want: all or fix$/);
+});
+
+test('kept words: checked, lower case, newest last, no duplicates, at most 500, a damaged value reads as none', () => {
+  assert.equal(cleanWord('  Wrng '), 'wrng');
+  assert.equal(cleanWord("Don't"), "don't");
+  assert.equal(cleanWord('Ελληνικά'), 'ελληνικά');
+  assert.equal(cleanWord('cafe\u0301'), 'caf\u00e9', 'NFC');
+  assert.equal(cleanWord('a'.repeat(64)).length, 64);
+  for (const v of ['', '   ', 'two words', 'a-b', 'abc1', 'a.b', 'a'.repeat(65), 5, null, undefined, {}, ['a']]) {
+    assert.throws(() => cleanWord(v), (e: unknown) => e instanceof HttpError && e.status === 400 && e.message === 'word: one word', JSON.stringify(v));
+  }
+  const kdb = openDb(path.join(tmp, 'kept.db'));
+  assert.deepEqual(readKept(kdb), []);
+  assert.equal(addKept(kdb, 'one'), 1);
+  assert.equal(addKept(kdb, 'two'), 2);
+  assert.equal(addKept(kdb, 'three'), 3);
+  assert.equal(addKept(kdb, 'one'), 3, 'keeping one again adds no second');
+  assert.deepEqual(readKept(kdb), ['two', 'three', 'one'], 'and moves it to the end');
+  assert.equal(addKept(kdb, 'TWO'), 3, 'case does not matter');
+  assert.deepEqual(readKept(kdb), ['three', 'one', 'two']);
+  resetKept(kdb);
+  assert.deepEqual(readKept(kdb), []);
+  for (let i = 0; i < SUGGEST_KEPT_MAX + 5; i++) addKept(kdb, 'w' + String.fromCharCode(97 + (i % 26)) + String.fromCharCode(97 + (Math.floor(i / 26) % 26)) + String.fromCharCode(97 + Math.floor(i / 676)));
+  const all = readKept(kdb);
+  assert.equal(all.length, SUGGEST_KEPT_MAX, 'at most 500');
+  assert.equal(all[all.length - 1], 'w' + String.fromCharCode(97 + ((SUGGEST_KEPT_MAX + 4) % 26)) + String.fromCharCode(97 + (Math.floor((SUGGEST_KEPT_MAX + 4) / 26) % 26)) + String.fromCharCode(97 + Math.floor((SUGGEST_KEPT_MAX + 4) / 676)), 'the newest is last');
+  assert.ok(!all.includes('waaa'), 'the oldest went');
+  kvSet(kdb, KEPT_KEY, '{nonsense');
+  assert.deepEqual(readKept(kdb), []);
+  kvSet(kdb, KEPT_KEY, '{"a":1}');
+  assert.deepEqual(readKept(kdb), [], 'not a list');
+  kvSet(kdb, KEPT_KEY, JSON.stringify(['ok', 3, '', 'OK', null, 'fine']));
+  assert.deepEqual(readKept(kdb), ['ok', 'fine'], 'what is not a word is skipped');
+  kdb.close();
+});
+
+test('settings: midText and fixTypos are on at first, and are switches', () => {
+  assert.deepEqual([SUGGEST_DEFAULTS.midText, SUGGEST_DEFAULTS.fixTypos], [true, true]);
+  const a = merge(SUGGEST_DEFAULTS, { midText: false, fixTypos: false }, true);
+  assert.deepEqual([a.midText, a.fixTypos], [false, false]);
+  assert.deepEqual(JSON.parse(JSON.stringify(a)).midText, false);
+  for (const k of ['midText', 'fixTypos']) assert.throws(() => merge(SUGGEST_DEFAULTS, { [k]: 'yes' }, true), (e: unknown) => e instanceof HttpError && e.message === `${k}: true or false`);
+  assert.equal(merge(SUGGEST_DEFAULTS, { midText: 'yes' }, false).midText, true, 'a kept value of the wrong type reads as the default');
+});
+
 // ---- the routes ----------------------------------------------------------------------------------------------------
 
 const app = Fastify();
@@ -360,12 +429,12 @@ test('routes: not ready is 204 and starts the worker; then a suggestion comes ba
   assert.equal(load.personal_dir, null);
   assert.equal(load.llm_url, null, 'the language model is off');
   assert.equal(load.threads, 2);
-  assert.deepEqual(load.options, { k: 1000 });
+  assert.deepEqual(load.options, { k: 1000, fix: true });
   assert.equal(load.calibration, undefined, 'a folder of one\'s own (HYDOR_SUGGEST_MODEL_DIR) gets no pinned thresholds');
   const sug = logLines().filter((l) => l.op === 'suggest').pop();
   assert.deepEqual(
     { ...sug, id: undefined },
-    { id: undefined, op: 'suggest', surface: 'chat', text: 'Hello wor', reply: 'The previous reply', prev: 'before', precision: 0.2, next: true, cache: false, switch: true, typed_words: 100, context_words: 100 },
+    { id: undefined, op: 'suggest', surface: 'chat', text: 'Hello wor', reply: 'The previous reply', prev: 'before', fix: true, precision: 0.2, next: true, cache: false, switch: true, typed_words: 100, context_words: 100 },
   );
   // The settings go with each request: the next word off hides it.
   await app.inject({ method: 'PUT', url: '/api/suggest', payload: { nextWord: false, precision: 0.5, typedWords: 50, contextWords: 20 } });
@@ -380,6 +449,87 @@ test('routes: not ready is 204 and starts the worker; then a suggestion comes ba
   // The page hears of the changes.
   await sleep(400);
   assert.ok(events.length >= 1 && events.some((e) => e.status.state === 'ready'), 'the page is sent the state as it changes');
+});
+
+test('inside a text: after, apart and want reach the worker, with no next word and no session cache; the gates for midText and fixTypos', async () => {
+  const put = (payload: Record<string, unknown>) => app.inject({ method: 'PUT', url: '/api/suggest', payload });
+  const lastSent = () => logLines().filter((l) => l.op === 'suggest').pop();
+  await put({ nextWord: true, sessionCache: true, midText: true, fixTypos: true });
+  const mid = await ask({ surface: 'chat', text: 'Hello wor', after: ' and more', apart: true, session: 'claude:inside', client: 'tab-mid' });
+  assert.equal(mid.statusCode, 200);
+  assert.deepEqual([mid.json().word, mid.json().fix], ['ing', undefined]);
+  let sent = lastSent();
+  assert.deepEqual([sent.after, sent.apart, sent.want, sent.fix, sent.next, sent.cache], [' and more', true, undefined, true, false, false], 'no next word, no cache inside a text');
+  await ask({ surface: 'chat', text: 'Hello wor', after: 'x', client: 'tab-mid' });
+  sent = lastSent();
+  assert.deepEqual([sent.after, 'apart' in sent], ['x', false], 'apart goes only when the page sent it');
+  await ask({ surface: 'chat', text: 'Hello wor', session: 'claude:inside', client: 'tab-mid' });
+  sent = lastSent();
+  assert.deepEqual([sent.next, sent.cache, 'after' in sent, 'want' in sent], [true, true, false, false], 'at the end of a line it is as before');
+  // want: fix alone: still an answer (word and next empty, nothing to show), with the fix when there is one.
+  const alone = await ask({ surface: 'chat', text: 'Hello wor', after: 'x', want: 'fix', client: 'tab-mid' });
+  assert.equal(alone.statusCode, 200);
+  assert.deepEqual(alone.json(), { word: '', next: '', conf: 0, confNext: 0, show: false, showNext: false });
+  assert.equal(lastSent().want, 'fix');
+  const aloneFix = await ask({ surface: 'chat', text: 'fixme', want: 'fix', client: 'tab-mid' });
+  assert.deepEqual(aloneFix.json().fix, { back: 5, typed: 'teh', word: 'the', conf: 0.9 });
+  assert.equal(aloneFix.json().word, '');
+
+  // midText off: inside a text nothing is asked of the worker, the end of a line and a fix alone are.
+  await put({ midText: false });
+  const n = logLines().length;
+  assert.equal((await ask({ surface: 'chat', text: 'Hello wor', after: ' and more' })).statusCode, 204);
+  assert.equal(logLines().length, n, 'the worker was not asked');
+  assert.equal((await ask({ surface: 'chat', text: 'Hello wor' })).statusCode, 200);
+  assert.equal((await ask({ surface: 'chat', text: 'Hello wor', after: 'x', want: 'fix' })).statusCode, 200, 'a fix alone does not need midText');
+  await put({ midText: true });
+
+  // fixTypos off: a fix alone is nothing, and a fix the worker found is dropped.
+  await put({ fixTypos: false });
+  const m = logLines().length;
+  assert.equal((await ask({ surface: 'chat', text: 'fixme', want: 'fix' })).statusCode, 204);
+  assert.equal(logLines().length, m, 'the worker was not asked');
+  const off = await ask({ surface: 'chat', text: 'fixme' });
+  assert.equal(off.statusCode, 200);
+  assert.equal(off.json().fix, undefined);
+  assert.equal(lastSent().fix, false, 'the worker is told');
+  assert.equal((await ask({ surface: 'chat', text: 'Hello wor', after: 'x' })).statusCode, 200, 'inside a text still works');
+  // The load carries it, so changing it loads again.
+  await until('a load with fix off', async () => logLines().filter((l) => l.op === 'load').pop()?.options?.fix === false);
+  await put({ fixTypos: true });
+  await until('a load with fix on', async () => logLines().filter((l) => l.op === 'load').pop()?.options?.fix === true);
+});
+
+test('a fix from the worker: whole ones only, with the person’s kept words left out, and Forget brings them back', async () => {
+  const fixOf = async (text: string) => (await ask({ surface: 'chat', text, client: 'tab-fix' })).json().fix;
+  assert.deepEqual(await fixOf('fixme'), { back: 5, typed: 'teh', word: 'the', conf: 0.9 });
+  assert.deepEqual(await fixOf('fixopen'), { back: 3, typed: 'recie', word: 'receive', conf: 0.8, open: true });
+  for (const bad of ['fixsame', 'fixconf', 'fixback', 'fixfrac', 'fixlong', 'fixempty']) assert.equal(await fixOf(bad), undefined, bad);
+  assert.equal((await get()).status.kept, 0);
+  // Keeping a word: its answer says how many, and the word (any case) is never a fix again.
+  const k = await app.inject({ method: 'POST', url: '/api/suggest/kept', payload: { word: '  Wrng ' } });
+  assert.equal(k.statusCode, 200);
+  assert.deepEqual(k.json(), { kept: 1 });
+  assert.deepEqual((await app.inject({ method: 'POST', url: '/api/suggest/kept', payload: { word: 'wrng' } })).json(), { kept: 1 }, 'once');
+  assert.deepEqual((await app.inject({ method: 'POST', url: '/api/suggest/kept', payload: { word: 'teh' } })).json(), { kept: 2 });
+  assert.equal((await get()).status.kept, 2);
+  assert.equal(await fixOf('fixkept'), undefined, 'Wrng is kept as wrng');
+  assert.equal(await fixOf('fixme'), undefined, 'so is teh');
+  assert.deepEqual(await fixOf('fixopen'), { back: 3, typed: 'recie', word: 'receive', conf: 0.8, open: true }, 'others are not');
+  assert.deepEqual(readKept(db), ['wrng', 'teh']);
+  for (const payload of [{ word: 'two words' }, { word: '' }, { word: 5 }, {}, { word: 'a'.repeat(65) }, { word: 'abc1' }]) {
+    const bad = await app.inject({ method: 'POST', url: '/api/suggest/kept', payload });
+    assert.equal(bad.statusCode, 400, JSON.stringify(payload));
+    assert.equal(bad.json().message, 'word: one word');
+  }
+  assert.equal((await app.inject({ method: 'POST', url: '/api/suggest/kept' })).statusCode, 400, 'no body');
+  assert.equal((await get()).status.kept, 2, 'a refused word keeps nothing');
+  const gone = await app.inject({ method: 'DELETE', url: '/api/suggest/kept' });
+  assert.equal(gone.statusCode, 200);
+  assert.equal(gone.json().status.kept, 0, 'the state, as the other routes answer');
+  assert.deepEqual(gone.json().settings, (await get()).settings);
+  assert.deepEqual(readKept(db), []);
+  assert.deepEqual(await fixOf('fixme'), { back: 5, typed: 'teh', word: 'the', conf: 0.9 }, 'marked as typos again');
 });
 
 test('a newer suggestion of the same tab cancels the one before; another tab’s stays', async () => {
@@ -436,6 +586,7 @@ test('the session cache is fed once per session, and again when the session has 
   await ask({ surface: 'chat', text: 'a', session: 'claude:cache' });
   await until('the session text', async () => sessionOps().length === 1);
   assert.equal(sessionOps()[0].texts, 2);
+  assert.deepEqual(sessionOps()[0].own, [true, false], 'which of them the person wrote (a word an agent wrote is no typo of theirs)');
   await ask({ surface: 'chat', text: 'ab', session: 'claude:cache' });
   await ask({ surface: 'chat', text: 'abc', session: 'claude:cache' });
   assert.equal(sessionOps().length, 1, 'not again while nothing grew');
@@ -443,14 +594,23 @@ test('the session cache is fed once per session, and again when the session has 
   await ask({ surface: 'chat', text: 'abcd', session: 'claude:cache' });
   await until('the second feed', async () => sessionOps().length === 2);
   assert.equal(sessionOps()[1].texts, 3);
+  assert.deepEqual(sessionOps()[1].own, [true, false, true]);
   const suggestOp = logLines().filter((l) => l.op === 'suggest' && l.session === 'claude:cache').pop();
   assert.equal(suggestOp.cache, true);
-  // With the setting off, nothing is fed and the cache is not used.
+  // The cache off: it is not used, but the session is still fed while typos are corrected (its words are known, not typos).
   await app.inject({ method: 'PUT', url: '/api/suggest', payload: { sessionCache: false } });
   ins.run('claude:cache', 'user', 4, 'And another');
   await ask({ surface: 'chat', text: 'abcde', session: 'claude:cache' });
-  assert.equal(sessionOps().length, 2);
+  await until('the third feed, for the typos', async () => sessionOps().length === 3);
   assert.equal(logLines().filter((l) => l.op === 'suggest').pop().cache, false);
+  // Both off: nothing is fed.
+  await app.inject({ method: 'PUT', url: '/api/suggest', payload: { fixTypos: false } });
+  ins.run('claude:cache', 'user', 5, 'And one more');
+  await ask({ surface: 'chat', text: 'abcdef', session: 'claude:cache' });
+  await sleep(200);
+  assert.equal(sessionOps().length, 3);
+  assert.equal(logLines().filter((l) => l.op === 'suggest').pop().cache, false);
+  await app.inject({ method: 'PUT', url: '/api/suggest', payload: { fixTypos: true } });
   await app.inject({ method: 'PUT', url: '/api/suggest', payload: { sessionCache: true } });
 });
 
@@ -1955,7 +2115,7 @@ test('14: a worker takes requests only once it has its models; short memory is n
 
 // ---- what suggestions did: counts only -----------------------------------------------------------------------------
 
-const zero = { shown: 0, taken: 0, typedThrough: 0, wrong: 0, saved: 0, typedChars: 0 };
+const zero = Object.fromEntries(SUGGEST_COUNT_KEYS.map((k) => [k, 0])) as unknown as Record<(typeof SUGGEST_COUNT_KEYS)[number], number>;
 const counts = (c: Partial<typeof zero>) => ({ ...zero, ...c });
 const postUsage = (payload: unknown) => app.inject({ method: 'POST', url: '/api/suggest/usage', payload: payload as any });
 
@@ -1985,6 +2145,18 @@ test('usage routes: counts add up, GET and PUT show them, nothing but counts is 
   assert.deepEqual([r.total, r.today, r.week], [zero, zero, zero]);
   assert.ok(r.since >= before, 'counting starts again now');
   assert.deepEqual(Object.keys(JSON.parse(kvGet(db, USAGE_KEY)!).days), []);
+});
+
+test('usage routes: the counts of suggestions inside a text and of fixes add up too', async () => {
+  await app.inject({ method: 'DELETE', url: '/api/suggest/usage' });
+  const a = await postUsage({ midShown: 4, midTaken: 1, midThrough: 1, midWrong: 2, midSaved: 6, fixShown: 3, fixTaken: 2, fixKept: 1 });
+  assert.equal(a.statusCode, 200);
+  assert.deepEqual(a.json().usage.total, counts({ midShown: 4, midTaken: 1, midThrough: 1, midWrong: 2, midSaved: 6, fixShown: 3, fixTaken: 2, fixKept: 1 }));
+  assert.equal((await postUsage({ fixKept: 5001 })).statusCode, 400);
+  assert.equal((await postUsage({ midShown: 1.5 })).statusCode, 400);
+  await postUsage({ fixKept: 2 });
+  assert.equal((await get()).status.usage.week.fixKept, 3);
+  await app.inject({ method: 'DELETE', url: '/api/suggest/usage' });
 });
 
 test('usage routes: whole numbers from 0 to 5,000, known counts only; a refused body adds nothing', async () => {
@@ -2038,6 +2210,14 @@ test('usage: today and the week are summed by local day, the last 31 days are ke
   assert.deepEqual(readUsage(udb, now + 40 * 86400_000).week, zero, 'a later week is empty');
   assert.deepEqual(readUsage(udb, now + 40 * 86400_000).total, kept.total, 'and the total is not');
   assert.deepEqual(Object.keys(JSON.parse(kvGet(udb, USAGE_KEY)!).days).length, 5, 'reading changes nothing kept');
+  // Counts stored before the newer ones existed read them as 0, and the new ones add up beside the old.
+  kvSet(udb, USAGE_KEY, JSON.stringify({ since: 5, total: { shown: 7, taken: 2, typedThrough: 1, wrong: 0, saved: 9, typedChars: 40 }, days: { '2026-06-20': { shown: 3, taken: 1, typedThrough: 0, wrong: 0, saved: 4, typedChars: 10 } } }));
+  assert.deepEqual(readUsage(udb, now).total, counts({ shown: 7, taken: 2, typedThrough: 1, saved: 9, typedChars: 40 }));
+  addUsage(udb, counts({ midShown: 2, fixTaken: 1, shown: 1 }), now);
+  const mixed = readUsage(udb, now);
+  assert.deepEqual(mixed.total, counts({ shown: 8, taken: 2, typedThrough: 1, saved: 9, typedChars: 40, midShown: 2, fixTaken: 1 }));
+  assert.deepEqual(mixed.today, counts({ shown: 4, taken: 1, saved: 4, typedChars: 10, midShown: 2, fixTaken: 1 }));
+  assert.deepEqual(Object.keys(mixed.week).sort(), [...SUGGEST_COUNT_KEYS].sort());
   // A damaged value reads as nothing counted.
   kvSet(udb, USAGE_KEY, '{nonsense');
   assert.deepEqual(readUsage(udb, now).total, zero);

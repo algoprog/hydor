@@ -2696,3 +2696,18 @@ html:not([data-motion='off']) .zoom-news {
   border: none;
   border-radius: 6px;
 }
+
+/* The chip word suggestions show over a text (features/suggest/Chip.tsx): a short fade and rise. */
+@keyframes suggest-chip-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+html:not([data-motion='off']) .suggest-chip {
+  animation: suggest-chip-in 120ms ease-out both;
+}

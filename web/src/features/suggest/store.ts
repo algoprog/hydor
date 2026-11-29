@@ -101,6 +101,23 @@ export async function resetUsage(): Promise<void> {
   take(await del<SuggestState>('/api/suggest/usage'));
 }
 
+/** The words kept as typed, as the server counts them (shown in Settings; after a change, the status holds the new count). */
+const setKept = (kept: number) => useSuggest.setState((s) => (s.status ? { status: { ...s.status, kept } } : s));
+
+/** A word was kept as typed (Esc on its fix): the server never offers it as a typo again. Fire and forget. */
+export function keepWord(word: string): void {
+  const w = word.trim().toLowerCase();
+  if (!w || viaLink) return;
+  post<{ kept?: number }>('/api/suggest/kept', { word: w })
+    .then((r) => typeof r?.kept === 'number' && setKept(r.kept))
+    .catch(() => {});
+}
+
+/** Forget the words kept as typed (Settings: Forget): they can be marked as typos again. */
+export async function forgetKept(): Promise<void> {
+  take(await del<SuggestState>('/api/suggest/kept'));
+}
+
 /** The settings page: loaded when it opens and every so often while it is open (more often while something is going on). */
 export function useSuggestOpen() {
   useEffect(() => {
@@ -113,7 +130,14 @@ export function useSuggestOpen() {
 /** The switches as `allowed` reads them, from the stores. */
 export function gateNow(): Gate {
   const { settings, status } = useSuggest.getState();
-  return { enabled: !!settings?.enabled, state: status?.state, where: settings?.where ?? SUGGEST_DEFAULTS.where, browser: useUI.getState().wordSuggestions !== false };
+  return {
+    enabled: !!settings?.enabled,
+    state: status?.state,
+    where: settings?.where ?? SUGGEST_DEFAULTS.where,
+    browser: useUI.getState().wordSuggestions !== false,
+    midText: settings?.midText ?? SUGGEST_DEFAULTS.midText,
+    fixTypos: settings?.fixTypos ?? SUGGEST_DEFAULTS.fixTypos,
+  };
 }
 
 let warmedAt = 0;

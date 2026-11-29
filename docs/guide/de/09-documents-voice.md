@@ -323,9 +323,29 @@ Beim Tippen kann Hydor den Rest des Wortes, das du gerade schreibst, grau hinter
 - **Tab** übernimmt das graue Wort. Drücke die Taste noch einmal, um das nächste zu übernehmen.
 - **→** (der Pfeil nach rechts) übernimmt beide Wörter auf einmal, wenn der Cursor am Ende des Textes steht.
 - **Esc** blendet sie bis zum nächsten Wort aus. Tippst du weiter, verschwinden sie von selbst; tippst du die Buchstaben, die sie zeigen, bleiben sie stehen und werden kürzer. Kommt eine Vermutung an, während du noch tippst, zeigt sie, was von ihr übrig ist, sofern die inzwischen getippten Buchstaben zu ihr passen.
-- Im Nachrichtenfeld behält ein geöffnetes `@`- oder `/`-Menü Tab und Esc für sich, und **Shift+Tab** ändert weiterhin den Berechtigungsmodus. Wenn nichts Graues angezeigt wird, macht jede Taste das, was sie immer gemacht hat.
+- Im Nachrichtenfeld behält ein geöffnetes `@`- oder `/`-Menü Tab und Esc für sich, und **Shift+Tab** ändert weiterhin den Berechtigungsmodus. Wenn nichts angezeigt wird, macht jede Taste das, was sie immer gemacht hat.
+
+Es funktioniert auch [innerhalb eines Textes](#inside-a-text), mit mehr Text hinter dem Cursor, und markiert [falsch getippte Wörter](#words-typed-wrong) mit dem richtigen Wort zum Übernehmen.
 
 Nichts, was du tippst, verlässt deinen Computer: Die Vorschläge kommen von Modellen, die auf ihm laufen. Sie ist von Anfang an eingeschaltet und richtet sich beim ersten Tippen von selbst ein.
+
+### Innerhalb eines Textes
+
+Wenn du in das, was du geschrieben hast, zurückgehst und dort tippst, mit weiterem Text hinter dem Cursor in derselben Zeile, erscheint das Wort stattdessen auf einem kleinen Label direkt über dem Cursor: die Buchstaben, die du getippt hast, der Rest in Grau und eine **Tab**-Taste. Dein Text bewegt sich nicht. **Tab** (oder ein Antippen des Labels) übernimmt das Wort, **Esc** blendet es aus, und wenn du seine Buchstaben tippst, wird es aufgebraucht, wie am Ende eines Textes. Die Pfeiltasten bewegen den Cursor wie immer.
+
+Das Wort wird so gewählt, dass es zu dem passt, was folgt: Vor „is Berlin.“ wird aus *G* das Wort *Germany*. Weil ein Label mehr im Weg ist als graue Schrift am Ende, zeigt es nur die sichereren Vorschläge, und erst, wenn du dort etwas getippt hast, nie nur weil du geklickt oder den Cursor bewegt hast. Innerhalb eines Textes gibt es kein nächstes Wort. **[Innerhalb eines Textes vorschlagen](/settings?s=suggest&find=Suggest%20inside%20a%20text)** schaltet es aus.
+
+### Falsch getippte Wörter
+
+Ein falsch getipptes Wort bekommt eine Tönung und eine gepunktete Linie darunter, und ein kleines Label darüber zeigt das richtige Wort, wobei die Buchstaben, die sich ändern, fett sind: *recieve* zeigt **receive**, *teh* zeigt **the**, und auch ein Wort, das es gibt, aber an dieser Stelle keinen Sinn ergibt, kann erkannt werden (*savior* in „je voudrais savior“ zeigt **savoir**). Es funktioniert in jeder Sprache, in der du schreibst, ohne Wörterbuch: Dieselben Modelle beurteilen anhand der Wörter drumherum, was du gemeint hast.
+
+- **Tab** setzt das richtige Wort ein, solange der Cursor im Wort oder direkt dahinter steht oder solange kein graues Wort angezeigt wird. Wird ein graues Wort angezeigt und du hast weitergetippt, übernimmt Tab das graue Wort; das Label bleibt, mit abgeblendeter Tab-Taste.
+- Ein Antippen oder Anklicken des richtigen Wortes setzt es jederzeit ein (auf dem Handy übernimmst du es so).
+- **Esc** oder das **×** am Label behält das Wort so, wie du es getippt hast. Es wird dann überall dauerhaft in Ruhe gelassen, sodass deine Namen und Fachbegriffe höchstens einmal markiert werden. **[Von mir behaltene Wörter vergessen](/settings?s=suggest&find=Forget%20the%20words%20I%20kept)** beginnt von vorn.
+- Tippst du weiter, verschwindet das Label nach ein paar Wörtern, aber die Markierung bleibt. Setzt du den Cursor zurück in das Wort, ist das Label wieder da.
+- Ein Wort wird auch geprüft, wenn du hineinklickst oder den Cursor dorthin bewegst, sodass du korrigieren kannst, was du früher geschrieben hast. Sehen vier oder mehr Buchstaben eines Wortes schon falsch aus, zeigt das Label das ganze Wort, bevor du es zu Ende getippt hast.
+
+Es lässt Code, Pfade, Adressen, Wörter in Großbuchstaben, Wörter mit Ziffern und jedes Wort in Ruhe, das in der Antwort des Agenten, in der Unterhaltung oder zweimal in dem steht, was du selbst geschrieben hast. Ein richtiges Wort wird seltener als einmal unter tausend fälschlich markiert; die Rechtschreibprüfung deines Browsers ist davon getrennt und bleibt, wie sie ist. Rückgängig (Ctrl+Z) bringt zurück, was du getippt hast. **[Tippfehler korrigieren](/settings?s=suggest&find=Correct%20typos)** schaltet es aus.
 
 ### Das erste Mal und das Ausschalten
 
@@ -349,7 +369,7 @@ Wenn du die Größe änderst, wird die jeweils andere Datei beim ersten Mal heru
 Unter **Wo** im selben Abschnitt hat jeder Ort seinen eigenen Schalter:
 
 - **[In Nachrichtenfeldern](/settings?s=suggest&find=In%20message%20boxes)**: dort, wo du einem Agenten schreibst, auf der Startseite und in einer Unterhaltung.
-- **[In Dokumenten](/settings?s=suggest&find=In%20documents)**: während du in Docs schreibst. Die Option „Während ich tippe, vorschlagen“ unter **Ansicht** in Docs, die das Hilfsmodell fragt, wie ein Satz weitergehen könnte, wartet, solange ein Wortvorschlag angezeigt wird.
+- **[In Dokumenten](/settings?s=suggest&find=In%20documents)**: während du in Docs schreibst, und die falsch getippten Wörter in dem, was du schreibst. Die Option „Während ich tippe, vorschlagen“ unter **Ansicht** in Docs, die das Hilfsmodell fragt, wie ein Satz weitergehen könnte, wartet, solange ein Wortvorschlag angezeigt wird.
 - **[In Notizen](/settings?s=suggest&find=In%20notes)**: Memory-Notizen und dein Profil.
 - **[In anderen Textfeldern](/settings?s=suggest&find=In%20other%20text%20boxes)**: Folgenachrichten, die Warteschlange, ein früherer Prompt, den du bearbeitest, die Fragen-Bereiche und andere kleine Felder.
 
@@ -357,7 +377,7 @@ Diese Einstellungen gelten einmal für die ganze App. Eine Ausnahme ist **[In di
 
 ### Wie sicher es sein muss
 
-Jeder Vorschlag hat eine gewisse Wahrscheinlichkeit, richtig zu sein, und er wird nur angezeigt, wenn diese Wahrscheinlichkeit hoch genug ist. **[Wie sicher, bevor angezeigt wird](/settings?s=suggest&find=How%20sure%20before%20showing)** legt die Schwelle fest: **Mehr** (die Voreinstellung) zeigt mehr Vorschläge, und mehr davon sind falsch; **Ausgewogen** liegt in der Mitte und zielt auf etwa vier richtige von zehn angezeigten Vorschlägen; **Sicherer** zeigt weniger, und mehr davon sind richtig. Ein Agent kann die Schwelle auch noch höher setzen, sodass nur die sichersten Vorschläge erscheinen. Mit **[Nächstes Wort anzeigen](/settings?s=suggest&find=Show%20the%20next%20word)** schaltest du das blassere zweite Wort aus, sodass nur der Rest des Wortes erscheint, das du gerade tippst.
+Jeder Vorschlag hat eine gewisse Wahrscheinlichkeit, richtig zu sein, und er wird nur angezeigt, wenn diese Wahrscheinlichkeit hoch genug ist. **[Wie sicher, bevor angezeigt wird](/settings?s=suggest&find=How%20sure%20before%20showing)** legt die Schwelle fest: **Mehr** (die Voreinstellung) zeigt mehr Vorschläge, und mehr davon sind falsch; **Ausgewogen** liegt in der Mitte und zielt auf etwa vier richtige von zehn angezeigten Vorschlägen; **Sicherer** zeigt weniger, und mehr davon sind richtig. Ein Agent kann die Schwelle auch noch höher setzen, sodass nur die sichersten Vorschläge erscheinen. Mit **[Nächstes Wort anzeigen](/settings?s=suggest&find=Show%20the%20next%20word)** schaltest du das blassere zweite Wort aus, sodass nur der Rest des Wortes erscheint, das du gerade tippst. Innerhalb eines Textes liegt die Schwelle nie unter Ausgewogen, und falsch getippte Wörter haben eine eigene Schwelle (etwa vier richtige von fünf angezeigten).
 
 Die Schwelle, mit der die App beginnt, wurde an Texten anderer Menschen gemessen und wird daher anschließend an deine angepasst. Jede Vermutung, ob angezeigt oder nicht, wird mit dem Wort verglichen, das du dann tatsächlich tippst, und nur eine Zählung wird behalten: wie sicher das Modell war und ob es richtig lag, niemals Text. Ein Wort, das du nicht zu Ende schreibst oder mit der Rücktaste korrigierst, bevor die Vermutung angezeigt wurde, wird nicht gezählt. Sobald 400 Vermutungen einer Art bewertet sind (von beiden Modellen zusammen, vom Sprachmodell allein oder vom kleinen Modell allein), bekommt diese Art eine eigene Schwelle. Sie wird so gesetzt, dass der Anteil der richtigen unter den angezeigten dem entspricht, den du gewählt hast, und liegt nie unter einem Drittel oder über dem Anderthalbfachen der eigenen Schwelle der App. Was du in letzter Zeit geschrieben hast, zählt mehr als das, was du vor langer Zeit geschrieben hast. Unter der Auswahl zeigt eine Zeile, wie weit das ist, **Lernt aus deinem Schreiben (120 von 400)**, und wenn es abgeschlossen ist, **Wie sicher ein Vorschlag sein muss, ist auf dein Schreiben abgestimmt (900 Antworten bewertet).** Die Zählung beginnt von vorn, wenn die App eine neue Version des kleinen Modells mitbringt, wenn das erste Modell aus deinen Texten erstellt wird und wenn du [die Zahlen zurücksetzt](#how-much-it-helps).
 
@@ -388,7 +408,7 @@ Solange ein Durchlauf läuft, hat diese Zeile **Pausieren** und **Stoppen**. **P
 
 ### Wie viel es hilft
 
-Unter **So hilft es dir** im selben Bereich zeigen zwei Zeilen, was die Vorschläge bisher für dich getan haben: die **gesparten Tastenanschläge** (und welchen Anteil deines Tippens das ausmacht) und wie viele Vorschläge von den bewerteten **Richtig** waren, dazu, wie viele du mit Tab übernommen hast. Ein Vorschlag ist richtig, wenn du ihn übernommen hast (Tab oder → für zwei Wörter) oder das ganze graue Wort selbst getippt hast; er ist falsch, wenn du etwas anderes getippt hast, während er angezeigt wurde. Einer, den du mit Esc ausgeblendet hast oder der verschwunden ist, weil du woanders geklickt, die Nachricht gesendet oder den Cursor bewegt hast, zählt weder als richtig noch als falsch. Jedes Tab oder → spart die Buchstaben, die es einfügt, abzüglich der einen Taste, die du gedrückt hast.
+Unter **So hilft es dir** im selben Bereich zeigen zwei Zeilen, was die Vorschläge bisher für dich getan haben: die **gesparten Tastenanschläge** (und welchen Anteil deines Tippens das ausmacht) und wie viele Vorschläge von den bewerteten **Richtig** waren, dazu, wie viele du mit Tab übernommen hast. Ein Vorschlag ist richtig, wenn du ihn übernommen hast (Tab oder → für zwei Wörter) oder das ganze graue Wort selbst getippt hast; er ist falsch, wenn du etwas anderes getippt hast, während er angezeigt wurde. Einer, den du mit Esc ausgeblendet hast oder der verschwunden ist, weil du woanders geklickt, die Nachricht gesendet oder den Cursor bewegt hast, zählt weder als richtig noch als falsch. Jedes Tab oder → spart die Buchstaben, die es einfügt, abzüglich der einen Taste, die du gedrückt hast. Die innerhalb eines Textes übernommenen Wörter zählen mit. Sobald ein falsch getipptes Wort markiert wurde, nennt eine weitere Zeile, wie viele **Tippfehler** du mit Tab oder durch Antippen korrigiert hast, von den markierten.
 
 **Details anzeigen** ergänzt heute, diese Woche und die Gesamtsumme seit Beginn der Zählung, und **[Zahlen zurücksetzen](/settings?s=suggest&find=Reset%20the%20numbers)** beginnt nach deiner Bestätigung wieder bei null. Behalten werden nur Zählungen, nie das, was du getippt hast. Beim Zurücksetzen beginnt auch das [Anpassen, wie sicher eine Vermutung sein muss](#how-sure-it-must-be), von vorn.
 
@@ -520,7 +540,9 @@ Sie hört dafür auf zuzuhören, um das zu sagen, und hört danach wieder zu. Si
 - „Lernen die Wortvorschläge auf der Grafikkarte? Wenn nicht, warum nicht?“ / „Lass die Wortvorschläge nur auf dem Prozessor lernen.“
 - „Läuft das Sprachmodell für die Wortvorschläge? Wenn nicht, warum?“
 - „Schalte die Wortvorschläge nur in diesem Browser aus.“
-- „Wie viele Tastenanschläge haben mir die Wortvorschläge erspart?“
+- „Wie viele Tastenanschläge haben mir die Wortvorschläge erspart?“ / „Wie viele Tippfehler habe ich mit Tab korrigiert?“
+- „Hör auf, Tippfehler zu markieren, aber lass die grauen Wörter.“ / „Schlag keine Wörter innerhalb eines Textes vor.“
+- „Vergiss die Wörter, bei denen ich dir gesagt habe, du sollst sie so lassen, wie ich sie getippt habe.“
 - „Haben die Wortvorschläge schon an mein Schreiben angepasst, wie sicher sie sein müssen?“
 - „Schalte die Spracherkennung auf diesem Computer ein, mit dem Modell Klein.“
 - „Verwende meinen Sprachserver unter http://192.168.1.20:8000/v1 für das Diktieren, mit dem Modell whisper-large-v3.“

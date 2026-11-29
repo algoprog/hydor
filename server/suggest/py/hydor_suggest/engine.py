@@ -3,13 +3,16 @@
 A request is cut into the context and R (the word being typed with the whitespace before it); the language model and one of the
 small models read the context (the published one, or the personal one: both are loaded, see Engine.pick_slot); the plan (mix, llm or
 slm) decides which distribution the word is decoded from; the decoded word and its confidence are compared with the threshold for
-the asked precision.
+the asked precision. With text after the caret the word is chosen to fit before it (infill.py), and the word just typed is checked
+for a slip (fixes.py).
 """
 from __future__ import annotations
 
 import json
 import os
+import sys
 import time
+import unicodedata
 from collections import OrderedDict
 from dataclasses import asdict, dataclass
 from typing import Callable, Optional
@@ -17,9 +20,12 @@ from typing import Callable, Optional
 import numpy as np
 
 from . import cache as cache_mod
+from . import fixes as fixes_mod
+from . import infill
 from . import mix as mix_mod
 from . import vocab as V
-from .decode import decode, next_word_text, text_after
+from .chars import CharTable
+from .decode import Cancelled, decode, next_word_text, text_after
 from .lid import Lid, mostly_letters
 from .llm import LlamaClient, LlmError, LlmUnavailable, dense_from_top
 from .config import config_from_dict, config_to_dict
@@ -29,9 +35,17 @@ from .tokbytes import PrefixIndex, end_token_ids, token_bytes
 FORMAT = 'hydor-suggest/1'
 LLM_BACKOFF = 30.0                   # seconds the language model is left alone after it failed
 ENC_MAX_CHARS = 2_000_000            # the characters the token-id cache may hold
-DEFAULTS = {'k': 1000, 'typed_words': 100, 'context_words': 100, 'max_tokens': 8, 'sessions': 20}
+DEFAULTS = {'k': 1000, 'typed_words': 100, 'context_words': 100, 'max_tokens': 8, 'sessions': 20, 'fix': False}
 PERSONAL_LANG_TOKENS = 2000          # the person's own tokens in a language from which the personal model counts as trained on it
 MAX_TYPED_BYTES = 128
+LOOKED = 256                         # the words looked at for a slip that are remembered
+PAST_CONTEXTS = 6                    # the contexts the small model's runner keeps beside the last one (a word back, the one before a Backspace)
+INSIDE_PRECISION = 0.4               # a word inside a text must be at least as sure as this precision asks (it interrupts more than grey at the end)
+
+
+def _utf16(s: str) -> int:
+    """The length of a text as the page counts it (UTF-16 code units)."""
+    return len(s.encode('utf-16-le')) // 2
 
 
 def _read_json(path: str):
@@ -72,7 +86,8 @@ def with_points(calibration: dict, extra: Optional[dict]) -> dict:
 
 class SlmRunner:
     """The small model with an incremental state: the state after the last context is kept and extended when the next one only adds
-    tokens; decoding steps run on copies of it (a State is never changed in place)."""
+    tokens; decoding steps run on copies of it (a State is never changed in place). A few contexts before it are kept too, so that going
+    back (a Backspace, the word just finished looked at again: at()) does not read the text over."""
 
     def __init__(self, model: OrtSlm):
         self.model = model
@@ -81,22 +96,54 @@ class SlmRunner:
         self.base_row: Optional[np.ndarray] = None         # log-probabilities after self.ids
         self.fed = 0                                       # tokens run through the model (the statistics, the tests)
         self._steps: dict = {}                             # path -> (log-probabilities, state), for this context
+        self._past: OrderedDict = OrderedDict()            # tuple of ids -> (base row, state) of the contexts before
 
     def prepare(self, ids: list) -> None:
-        n = len(self.ids)
-        if self.state is not None and len(ids) >= n and ids[:n] == self.ids:
-            if len(ids) > n:
-                self._feed(ids[n:])
-        else:
-            self.state, self.base_row = None, None
-            self._feed(ids)
+        if self.state is not None and ids == self.ids:
+            self._steps = {(): (self.base_row, self.state)}
+            return
+        self._keep()
+        self.base_row, self.state = self._context(ids)
         self.ids = list(ids)
         self._steps = {(): (self.base_row, self.state)}
 
-    def _feed(self, ids: list) -> None:
-        row, self.state = last_logits(self.model, ids, self.state)
-        self.base_row = log_softmax(row)
-        self.fed += len(ids)
+    def _keep(self) -> None:
+        if self.state is None:
+            return
+        key = tuple(self.ids)
+        self._past[key] = (self.base_row, self.state)
+        self._past.move_to_end(key)
+        while len(self._past) > PAST_CONTEXTS:
+            self._past.popitem(last=False)
+
+    def _context(self, ids: list) -> tuple:
+        """(log-probabilities, state) after these ids: from the longest kept context they begin with, else read from the start."""
+        key = tuple(ids)
+        hit = self._past.get(key)
+        if hit is not None:
+            self._past.move_to_end(key)
+            return hit
+        start, state = 0, None
+        for past, (_, st) in self._past.items():
+            if start < len(past) < len(ids) and key[:len(past)] == past:
+                start, state = len(past), st
+        row, state = last_logits(self.model, ids[start:], state)
+        self.fed += len(ids) - start
+        return log_softmax(row), state
+
+    def at(self, ids: list) -> 'SlmRunner':
+        """A runner of its own after `ids`, from what this one keeps; the context of this one stays."""
+        other = SlmRunner(self.model)
+        if self.state is not None:
+            other._past[tuple(self.ids)] = (self.base_row, self.state)
+        other._past.update(self._past)
+        other.prepare(ids)
+        self.fed += other.fed
+        if tuple(ids) != tuple(self.ids):                  # kept here as well: the next request often asks again
+            self._past[tuple(ids)] = (other.base_row, other.state)
+            while len(self._past) > PAST_CONTEXTS:
+                self._past.popitem(last=False)
+        return other
 
     def logprobs(self, path: tuple) -> np.ndarray:
         """Log-probabilities of the next token after the context and the tokens of `path` (small-model ids)."""
@@ -178,6 +225,14 @@ class Release:
         self.weights = os.path.join(folder, 'model.safetensors')
         if not os.path.isfile(self.weights):
             raise ValueError(f'{folder}: no model.safetensors')
+        self._chars: Optional[CharTable] = None
+
+    @property
+    def chars(self) -> CharTable:
+        """The letters of the tokens (made when first needed, in about a second: load makes it when fixes are on)."""
+        if self._chars is None:
+            self._chars = CharTable(self.tb)
+        return self._chars
 
 
 class Engine:
@@ -189,6 +244,9 @@ class Engine:
         self.opts = dict(DEFAULTS)
         self.caches: Optional[cache_mod.SessionCaches] = None
         self._session_texts: OrderedDict = OrderedDict()
+        self._session_low: dict = {}                   # session -> (what the agents wrote, what the person wrote), in lower case
+        self.scorer: Optional[fixes_mod.Scorer] = None
+        self._looked: OrderedDict = OrderedDict()      # the words looked at for a slip -> (the right word, its chance) or None
         self._enc: OrderedDict = OrderedDict()
         self._enc_chars = 0
         self._clock: Callable = time.monotonic
@@ -287,6 +345,11 @@ class Engine:
             if id(x.model) not in now:
                 x.model.close()
         rel.calibration = thresholds
+        self._looked.clear()
+        if opts.get('fix'):
+            rel.chars  # noqa: B018  (made now, not at the first word)
+            if self.scorer is None:
+                self.scorer = fixes_mod.Scorer.load()
         self.opts, self.release, self.base, self.personal = opts, rel, base, personal
         self.client, self.llm_error, self.llm_down_until = client, None, 0.0
         self.caches = cache_mod.SessionCaches(rel.V, int(opts['sessions']))
@@ -337,13 +400,17 @@ class Engine:
         return hit
 
     # ---- sessions ---------------------------------------------------------------------------------------------------------
-    def session(self, session, texts: list) -> None:
-        """The earlier texts of a session, for its cache. The last `sessions` sessions are kept (least recently used out); ids are strings."""
+    def session(self, session, texts: list, own: Optional[list] = None) -> None:
+        """The earlier texts of a session, for its cache. The last `sessions` sessions are kept (least recently used out); ids are strings.
+        own: which of the texts the person wrote (the same length; None: nobody knows, so none counts as the agents')."""
         session = str(session)
         self._session_texts.pop(session, None)                 # re-inserted last: the order is the order of use
-        self._session_texts[session] = [V.nfc(t) for t in texts if t]
+        kept = [(V.nfc(t), bool(own[i]) if own is not None and i < len(own) else True) for i, t in enumerate(texts) if t]
+        self._session_texts[session] = [t for t, _ in kept]
+        self._session_low[session] = ('\n'.join(t for t, mine in kept if not mine).lower(), '\n'.join(t for t, mine in kept if mine).lower())
         while len(self._session_texts) > int(self.opts['sessions']):
-            self._session_texts.popitem(last=False)
+            gone, _ = self._session_texts.popitem(last=False)
+            self._session_low.pop(gone, None)
         if self.caches is not None:
             self._set_session_cache(session, self._session_texts[session])
 
@@ -423,6 +490,25 @@ class Engine:
         if self.release is None:
             raise RuntimeError('no model is loaded')
         t0 = time.perf_counter()
+        stats = {'llm': 0.0, 'slm': 0.0}
+        out = self._empty(t0, req) if req.get('want') == 'fix' else self._word(t0, req, stats, cancelled)
+        if req.get('fix'):
+            try:
+                fix = self._fix(req, out, stats, cancelled)
+            except Cancelled:
+                raise
+            except Exception as e:                      # the word is never lost to a check of the one before it
+                print(f'fix: {type(e).__name__}: {e}', file=sys.stderr)
+                fix = None
+            if fix is not None:
+                out['fix'] = fix
+        total = (time.perf_counter() - t0) * 1000
+        self._record(total)
+        out['ms'] = {'total': round(total, 1), 'llm': round(stats['llm'], 1), 'slm': round(stats['slm'], 1)}
+        return out
+
+    def _word(self, t0: float, req: dict, stats: dict, cancelled: Optional[Callable]) -> dict:
+        """The word at the caret (and the next): the whole answer but the fix."""
         rel = self.release
         pr = self.prepare(req)
         surface, R, target_ids, llm_prompt, slm_ids = pr.surface, pr.R, pr.target_ids, pr.llm_prompt, pr.slm_ids
@@ -430,7 +516,8 @@ class Engine:
             return self._empty(t0, req)
         plan, lang, slot = self.choose_plan(surface, target_ids, np.concatenate([pr.agent_ids, pr.doc_ids]), bool(req.get('switch', True)),
                                       pr.target_text, pr.agent_ctx or pr.doc_ctx)
-        want_cache = bool(req.get('cache', True)) and surface == 'chat' and self.caches is not None
+        after_ids = self.after_ids(req)
+        want_cache = bool(req.get('cache', True)) and surface == 'chat' and self.caches is not None and after_ids is None
         extras, extra_key = [], None
         if want_cache:
             sess = self._session_id(req)
@@ -443,34 +530,143 @@ class Engine:
         precision = float(req.get('precision') or 0.2)
         want_next = bool(req.get('next', True))
         used = plan
-        stats = {'llm': 0.0, 'slm': 0.0}
         args = (slot, slm_ids, llm_prompt, target_ids, R, req, extras, extra_key, want_cache, precision, want_next, cancelled)
         try:
-            result = self._decode(plan, *args, stats)
+            result = self._decode(plan, *args, stats, after_ids)
         except LlmError as e:                       # the language model stopped answering: this suggestion comes from the small model
             if plan == 'slm':
                 raise
-            if isinstance(e, LlmUnavailable):
-                self._llm_failed(e)                 # the server is not there: not asked again for a while
-            else:
-                self.llm_error = str(e)             # no answer for this prompt only: the next request asks again
-            used, stats = 'slm', {'llm': stats['llm'], 'slm': 0.0}
-            result = self._decode('slm', *args, stats)
-        t_llm, t_slm = stats['llm'], stats['slm']
+            self._llm_error(e)
+            used, stats['slm'] = 'slm', 0.0
+            result = self._decode('slm', *args, stats, after_ids)
         word, nxt, conf, conf_next = result
         theta = self.theta_of(req, used, precision)
+        if after_ids is not None:
+            theta = max(theta, theta_for(rel.calibration, used, max(precision, INSIDE_PRECISION)))
         show = bool(conf >= theta)
         show_next = bool(show and nxt and conf_next >= theta)
-        total = (time.perf_counter() - t0) * 1000
-        self._record(total)
         out = {'word': word, 'next': nxt, 'conf': conf, 'conf_next': conf_next, 'theta': theta, 'show': show,
-               'show_next': show_next, 'plan': used,
-               'ms': {'total': round(total, 1), 'llm': round(t_llm, 1), 'slm': round(t_slm, 1)}}
+               'show_next': show_next, 'plan': used}
         if lang:
             out['lang'] = lang
         if used != 'llm':                           # Qwen3.5 alone does not use the small model
             out['model'] = slot.kind
         return out
+
+    def _llm_error(self, e: LlmError) -> None:
+        if isinstance(e, LlmUnavailable):
+            self._llm_failed(e)                     # the server is not there: not asked again for a while
+        else:
+            self.llm_error = str(e)                 # no answer for this prompt only: the next request asks again
+
+    def after_ids(self, req: dict) -> Optional[np.ndarray]:
+        """The tokens of the text after the caret (its first words), None when nothing stands there: what a word inside a text comes before."""
+        after = V.nfc(req.get('after') or '')
+        if not after.strip():
+            return None
+        if req.get('apart'):
+            after = ' ' + after
+        return self.encode(after[:48])
+
+    # ---- words typed wrong -----------------------------------------------------------------------------------------------
+    def _fix(self, req: dict, out: dict, stats: dict, cancelled: Optional[Callable]) -> Optional[dict]:
+        """A word typed wrong at the caret, or just before it, with the right one: the answer's `fix`, None when there is none."""
+        before, after = req.get('text') or '', req.get('after') or ''
+        if not unicodedata.is_normalized('NFC', before) or not unicodedata.is_normalized('NFC', after):
+            return None
+        target = fixes_mod.word_at(before, after, bool(req.get('apart')), req.get('want') != 'fix')
+        if target is None:
+            return None
+        if not target.open:
+            return self._look(target, req, before, out, stats, cancelled)[0]
+        # The word before the one being typed may have been finished while a request was out (someone who types fast): it is looked at
+        # once, before the one being typed; after that it is only told again when there is nothing newer to tell.
+        prev = fixes_mod.word_at(before[:target.start], '', False, False)
+        told, fresh = self._look(prev, req, before, out, stats, cancelled) if prev is not None else (None, False)
+        if told is not None and fresh:
+            return told
+        # (Too little of a word to say, or one that a likely word begins with.)
+        if len(target.typed) >= fixes_mod.OPEN_LETTERS and not (out.get('show') and out.get('word')):
+            now, _ = self._look(target, req, before, out, stats, cancelled)
+            if now is not None:
+                return now
+        return told
+
+    def _look(self, target, req: dict, before: str, out: dict, stats: dict, cancelled: Optional[Callable]) -> tuple:
+        """(the fix of this word or None, whether it was worked out now rather than remembered)."""
+        if not fixes_mod.worth(target, before):
+            return None, False
+        sess = self._session_id(req)
+        agents, mine = self._session_low.get(sess, ('', '')) if sess else ('', '')
+        others = [(req.get('reply') or '').lower(), agents]
+        rest = before[target.start + len(target.typed):] if not target.open else ''
+        own = [(req.get('prev') or '').lower(), (req.get('doc') or '').lower(), mine, before[:target.start].lower(), (rest or target.tail).lower()]
+        if fixes_mod.known(target.typed, others, own):
+            return None, False
+        if cancelled is not None and cancelled():
+            raise Cancelled()
+        if self.scorer is None:
+            self.scorer = fixes_mod.Scorer.load()
+        rel = self.release
+        pr = self.prepare({**req, 'text': before[:target.start]})
+        _, lang, slot = self.choose_plan(pr.surface, pr.target_ids, np.concatenate([pr.agent_ids, pr.doc_ids]), bool(req.get('switch', True)),
+                                         pr.target_text, pr.agent_ctx or pr.doc_ctx)
+        client = self.llm()
+        # A word still being typed that the suggestion takes for whole (it shows the next one) is looked at as a finished one.
+        going_on = target.open and not out.get('show')
+        key = (slot.kind, client is not None, tuple(pr.slm_ids[-64:]), target.lead, target.typed, target.tail[:24], going_on)
+        back = _utf16(before[target.start:])
+        if key in self._looked:
+            self._looked.move_to_end(key)
+            return self._told(self._looked[key], target, back), False
+        t = time.perf_counter()
+        runner = slot.runner.at(pr.slm_ids)
+        stats['slm'] += (time.perf_counter() - t) * 1000
+        memo: dict = {}
+
+        def small(path: tuple) -> np.ndarray:
+            p = memo.get(path)
+            if p is None:
+                t1 = time.perf_counter()
+                p = memo[path] = V.spread(runner.logprobs(tuple(int(x) + V.NSPEC for x in path)), rel.eos)[0]
+                stats['slm'] += (time.perf_counter() - t1) * 1000
+            return p
+
+        rows: dict = {}
+
+        def large(path: tuple) -> np.ndarray:
+            p = rows.get(path)
+            if p is None:
+                tail = small(path)
+                t1 = time.perf_counter()
+                ids, lps = client.top_logprobs(pr.llm_prompt + list(path))
+                stats['llm'] += (time.perf_counter() - t1) * 1000
+                p = rows[path] = dense_from_top(ids, lps, rel.V, tail)
+            return p
+
+        check = fixes_mod.check_open if going_on else fixes_mod.check_word
+        args = (rel.chars, rel.index, self.encode, self.scorer, target, cancelled, None, lang)
+        try:
+            fix = check(small, large if client else None, *args)
+        except LlmError as e:
+            self._llm_error(e)
+            fix = check(small, None, *args)
+            key = (key[0], False) + key[2:]          # remembered as the small model's alone
+        if cancelled is not None and cancelled():
+            raise Cancelled()                        # cut short: not remembered
+        self._looked[key] = (fix.word, fix.conf) if fix is not None else None
+        while len(self._looked) > LOOKED:
+            self._looked.popitem(last=False)
+        return self._told(self._looked[key], target, back), True
+
+    @staticmethod
+    def _told(found: Optional[tuple], target, back: int) -> Optional[dict]:
+        if found is None:
+            return None
+        res = {'back': back, 'typed': target.typed, 'word': found[0], 'conf': round(found[1], 4)}
+        if target.open:
+            res['open'] = True
+        return res
 
     def theta_of(self, req: dict, plan: str, precision: float) -> float:
         """The confidence a word of this plan needs: the request's own threshold for the plan (`theta`, which the app fits to
@@ -487,7 +683,7 @@ class Engine:
                 'plan': 'slm', 'ms': {'total': round(total, 1), 'llm': 0.0, 'slm': 0.0}}
 
     def _decode(self, plan, slot, slm_ids, llm_prompt, target_ids, R, req, extras, extra_key, want_cache, precision, want_next,
-                cancelled, stats) -> tuple:
+                cancelled, stats, after_ids=None) -> tuple:
         rel = self.release
         n_target = len(target_ids)
         runner = slot.runner
@@ -539,6 +735,9 @@ class Engine:
             memo[path] = p
             return p
 
+        if after_ids is not None:                   # inside a text: the likely words, weighed by how the text after the caret follows each
+            ranked = infill.fitting(infill.nbest(row_fn, rel.index, R, cancelled=cancelled), row_fn, after_ids)
+            return (text_after(ranked[0][0].text, R), '', min(1.0, ranked[0][1]), 0.0) if ranked else ('', '', 0.0, 0.0)
         d = decode(row_fn, rel.index, R, (), int(self.opts['max_tokens']), cancelled)
         word = text_after(d.produced, R)
         conf = d.conf

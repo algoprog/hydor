@@ -1,6 +1,7 @@
 import json
 import os
 import unittest
+from unittest import mock
 
 import helpers
 import numpy as np
@@ -8,7 +9,10 @@ import numpy as np
 from hydor_suggest import vocab as V
 from hydor_suggest.cache import CacheFit
 from hydor_suggest.decode import Cancelled
-from hydor_suggest.engine import Engine, theta_for, with_points
+from hydor_suggest import fixes as fixes_mod
+from hydor_suggest import infill
+from hydor_suggest.engine import Engine, INSIDE_PRECISION, PAST_CONTEXTS, SlmRunner, _utf16, theta_for, with_points
+from hydor_suggest.llm import LlmUnavailable
 
 
 def llm_script(tok, Vq, text, base_len):
@@ -657,6 +661,540 @@ class EngineTests(unittest.TestCase):
             helpers.write_json(os.path.join(d, 'config.json'), cfg)
             with self.assertRaises(ValueError):
                 Engine().load(d)
+
+
+# ---- the small model's runner: contexts kept, read once -----------------------------------------------------------------------
+class RunnerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = helpers.tmpdir()
+        cls.release = os.path.join(cls.dir.name, 'release')
+        helpers.make_release(cls.release)
+        cls.engine = Engine()
+        cls.engine.load(cls.release, None, None, 2)
+        cls.model = cls.engine.base.model
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.dir.cleanup()
+
+    def fresh_row(self, ids):
+        r = SlmRunner(self.model)
+        r.prepare(list(ids))
+        return r.base_row
+
+    def assertSameRow(self, a, b):
+        self.assertTrue(np.array_equal(np.isfinite(a), np.isfinite(b)))
+        fin = np.isfinite(a)
+        self.assertTrue(np.allclose(a[fin], b[fin], atol=1e-4))
+
+    A = [V.BOS, V.DOC] + [V.NSPEC + i for i in (10, 11, 12)]
+    B = A + [V.NSPEC + 13, V.NSPEC + 14]
+    C = [V.BOS, V.USER] + [V.NSPEC + i for i in (20, 21)]
+
+    def test_a_context_is_read_once_whatever_comes_after(self):
+        r = SlmRunner(self.model)
+        r.prepare(self.A)
+        self.assertEqual(r.fed, len(self.A))
+        self.assertSameRow(r.base_row, self.fresh_row(self.A))
+        r.prepare(self.B)                                   # a longer one: only the new tokens are read
+        self.assertEqual(r.fed, len(self.B))
+        self.assertSameRow(r.base_row, self.fresh_row(self.B))
+        r.prepare(self.A)                                   # back to the first: read none
+        self.assertEqual(r.fed, len(self.B))
+        self.assertEqual(r.ids, self.A)
+        self.assertSameRow(r.base_row, self.fresh_row(self.A))
+        r.prepare(self.C)                                   # another: all of it
+        self.assertEqual(r.fed, len(self.B) + len(self.C))
+        self.assertSameRow(r.base_row, self.fresh_row(self.C))
+        r.prepare(self.B)                                   # back to the second: still kept
+        self.assertEqual(r.fed, len(self.B) + len(self.C))
+        self.assertSameRow(r.base_row, self.fresh_row(self.B))
+        r.prepare(self.B + [V.NSPEC + 15])                  # one token more
+        self.assertEqual(r.fed, len(self.B) + len(self.C) + 1)
+        self.assertSameRow(r.base_row, self.fresh_row(self.B + [V.NSPEC + 15]))
+
+    def test_the_same_context_again_reads_nothing_and_starts_the_steps_again(self):
+        r = SlmRunner(self.model)
+        r.prepare(self.A)
+        r.logprobs((V.NSPEC + 30,))
+        fed = r.fed
+        r.prepare(self.A)
+        self.assertEqual(r.fed, fed)
+        self.assertEqual(list(r._steps), [()])
+
+    def test_at_gives_a_runner_of_its_own_and_leaves_this_ones_context(self):
+        r = SlmRunner(self.model)
+        r.prepare(self.A)
+        ids, state, row = list(r.ids), r.state, r.base_row
+        other = r.at(self.C)
+        self.assertIsNot(other, r)
+        self.assertEqual(r.ids, ids)
+        self.assertIs(r.state, state)
+        self.assertIs(r.base_row, row)
+        self.assertEqual(other.ids, self.C)
+        self.assertSameRow(other.base_row, self.fresh_row(self.C))
+        self.assertEqual(r.fed, len(self.A) + len(self.C), 'what it read counts here too')
+        steps = other.logprobs((V.NSPEC + 30,))
+        self.assertEqual(steps.shape, row.shape)
+        self.assertEqual(list(r._steps), [()], 'its steps are not this one\'s')
+        self.assertSameRow(r.logprobs(()), row)
+
+    def test_at_reads_from_what_is_kept_and_remembers_what_it_made(self):
+        r = SlmRunner(self.model)
+        r.prepare(self.A)
+        longer = r.at(self.B)
+        self.assertEqual(r.fed, len(self.A) + len(self.B) - len(self.A), 'only the two new tokens')
+        self.assertSameRow(longer.base_row, self.fresh_row(self.B))
+        self.assertIn(tuple(self.B), r._past, 'the next request often asks for it again')
+        fed = r.fed
+        again = r.at(self.B)
+        self.assertEqual(r.fed, fed)
+        self.assertSameRow(again.base_row, longer.base_row)
+        same = r.at(self.A)                                  # the context of this one itself
+        self.assertEqual(r.fed, fed)
+        self.assertSameRow(same.base_row, r.base_row)
+        r.prepare(self.B)                                    # and this one goes there without reading
+        self.assertEqual(r.fed, fed)
+
+    def test_no_more_than_the_past_contexts_are_kept(self):
+        r = SlmRunner(self.model)
+        for k in range(PAST_CONTEXTS + 4):
+            r.prepare([V.BOS, V.DOC, V.NSPEC + 40 + k])
+        self.assertLessEqual(len(r._past), PAST_CONTEXTS)
+        self.assertNotIn((V.BOS, V.DOC, V.NSPEC + 40), r._past, 'the oldest went')
+        self.assertIn((V.BOS, V.DOC, V.NSPEC + 40 + PAST_CONTEXTS + 2), r._past)
+        fed = r.fed
+        r.prepare([V.BOS, V.DOC, V.NSPEC + 40])              # one that went is read again
+        self.assertGreater(r.fed, fed)
+        for k in range(PAST_CONTEXTS + 4):
+            r.at([V.BOS, V.USER, V.NSPEC + 60 + k])
+        self.assertLessEqual(len(r._past), PAST_CONTEXTS)
+
+
+# ---- inside a text ---------------------------------------------------------------------------------------------------------------
+class InsideTests(EngineTests):
+    """The words of EngineTests' setup, with a text after the caret."""
+
+    def test_no_next_word_and_no_session_cache_inside_a_text(self):
+        e = self.engine()
+        e.session('s1', ['please send the project plan'])
+        req = {'surface': 'chat', 'text': 'we are writing a message to the as', 'session': 's1', 'cache': True, 'next': True}
+        states = []
+        real = e.caches.state
+
+        def spy(*a, **k):
+            states.append(a)
+            return real(*a, **k)
+        with mock.patch.object(e.caches, 'state', side_effect=spy):
+            e.suggest({**req, 'after': ' and then more'})
+            self.assertEqual(states, [], 'the cache was not used')
+            out = e.suggest({**req, 'after': ' and then more'})
+            self.assertEqual((out['next'], out['conf_next'], out['show_next']), ('', 0.0, False))
+            e.suggest(req)
+            self.assertGreater(len(states), 0, 'at the end of a line it is used')
+
+    def test_the_threshold_is_at_least_that_of_precision_0_4(self):
+        e = self.engine()
+        plain = e.suggest({'surface': 'text', 'text': 'we are writing a message to the as', 'precision': 0.2})
+        inside = e.suggest({'surface': 'text', 'text': 'we are writing a message to the as', 'precision': 0.2, 'after': ' and more'})
+        self.assertAlmostEqual(plain['theta'], 0.1)
+        self.assertAlmostEqual(inside['theta'], theta_for(e.release.calibration, 'slm', INSIDE_PRECISION))
+        self.assertGreater(inside['theta'], plain['theta'])
+        self.assertEqual(inside['show'], inside['conf'] >= inside['theta'])
+        higher = e.suggest({'surface': 'text', 'text': 'we are writing a message to the as', 'precision': 0.6, 'after': ' and more'})
+        self.assertAlmostEqual(higher['theta'], theta_for(e.release.calibration, 'slm', 0.6), msg='a higher setting is kept')
+        own = e.suggest({'surface': 'text', 'text': 'we are writing a message to the as', 'after': ' and more', 'theta': {'slm': 0.12}})
+        self.assertAlmostEqual(own['theta'], theta_for(e.release.calibration, 'slm', INSIDE_PRECISION), msg='the person\'s own, fitted, is never below it')
+        own = e.suggest({'surface': 'text', 'text': 'we are writing a message to the as', 'after': ' and more', 'theta': {'slm': 0.9}})
+        self.assertAlmostEqual(own['theta'], 0.9)
+
+    def test_the_text_after_the_caret_is_what_the_words_are_weighed_by(self):
+        e = self.engine()
+        seen = []
+        real = infill.fitting
+        with mock.patch.object(infill, 'fitting', side_effect=lambda words, rows, after, *a: (seen.append(list(after)), real(words, rows, after, *a))[1]):
+            out = e.suggest({'surface': 'text', 'text': 'we are writing a message to the as', 'after': 'ld be fine', 'apart': True})
+        self.assertEqual(seen, [list(e.encode(' ld be fine'))])
+        self.assertEqual(set(out) - {'lang'}, {'word', 'next', 'conf', 'conf_next', 'theta', 'show', 'show_next', 'plan', 'ms', 'model'})
+        self.assertEqual(out['word'], out['word'].strip())
+
+    def test_nothing_likely_inside_a_text_is_an_empty_answer(self):
+        e = self.engine()
+        with mock.patch.object(infill, 'nbest', return_value=[]):
+            out = e.suggest({'surface': 'text', 'text': 'we are writing a message to the as', 'after': ' and more'})
+        self.assertEqual((out['word'], out['next'], out['conf'], out['show']), ('', '', 0.0, False))
+
+    def test_the_text_after_the_caret_as_tokens(self):
+        e = self.engine()
+        self.assertEqual(list(e.after_ids({'after': ' and more'})), list(e.encode(' and more')))
+        self.assertEqual(list(e.after_ids({'after': 'ld', 'apart': True})), list(e.encode(' ld')), 'a space before it: it is another word')
+        self.assertEqual(list(e.after_ids({'after': 'ld'})), list(e.encode('ld')))
+        self.assertEqual(list(e.after_ids({'after': 'x' * 100})), list(e.encode('x' * 48)), 'its first 48 characters')
+        self.assertEqual(list(e.after_ids({'after': 'café ok'})), list(e.encode('café ok')), 'in NFC')
+        for blank in ('', '   ', '\n', ' \t\n', None):
+            self.assertIsNone(e.after_ids({'after': blank}), repr(blank))
+            self.assertIsNone(e.after_ids({'after': blank, 'apart': True}), repr(blank))
+        self.assertIsNone(e.after_ids({}))
+
+    def test_a_blank_text_after_is_none_at_all(self):
+        e = self.engine()
+        req = {'surface': 'chat', 'text': 'we are writing a message to the as', 'session': 's1', 'cache': True, 'next': True, 'precision': 0.2}
+        a = e.suggest(req)
+        for blank in ('', '  ', '\n'):
+            b = e.suggest({**req, 'after': blank})
+            self.assertEqual({k: v for k, v in a.items() if k != 'ms'}, {k: v for k, v in b.items() if k != 'ms'}, repr(blank))
+
+
+# ---- words typed wrong ---------------------------------------------------------------------------------------------------------------
+class FixTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = helpers.tmpdir()
+        cls.release = os.path.join(cls.dir.name, 'release')
+        cls.config = helpers.make_release(cls.release)
+        cls.Vq = cls.config['llm_vocab']
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.dir.cleanup()
+
+    def engine(self, llm_url=None, fix=True):
+        e = Engine()
+        e.load(self.release, None, llm_url, 2, {'fix': fix})
+        self.addCleanup(lambda: e.client and e.client.close())
+        return e
+
+    def stubs(self, word='the', result=True):
+        """check_word and check_open replaced by stand-ins that record what they were given and return a Fix (or None)."""
+        calls = []
+
+        def make(kind):
+            def stub(small, large, table, index, encode, scorer, target, cancelled=None, trace=None, lang=None):
+                if target.typed.lower() in self.RIGHT:       # the word before the one a test is about
+                    return None
+                calls.append({'kind': kind, 'small': small, 'large': large, 'table': table, 'index': index, 'encode': encode, 'scorer': scorer,
+                              'target': target, 'cancelled': cancelled, 'lang': lang})
+                return fixes_mod.Fix(target, word, 0.91234567) if result else None
+            return stub
+        p1 = mock.patch.object(fixes_mod, 'check_word', side_effect=make('word'))
+        p2 = mock.patch.object(fixes_mod, 'check_open', side_effect=make('open'))
+        p1.start()
+        p2.start()
+        self.addCleanup(p1.stop)
+        self.addCleanup(p2.stop)
+        return calls
+
+    SHOW = {'theta': {'slm': 1.1}}                 # nothing is shown, so a word being typed may be looked at
+    RIGHT = ('hello', 'say', 'the', 'quick', 'world')   # words the stand-ins find nothing wrong with, and do not count
+
+    def test_the_word_before_the_one_being_typed_is_looked_at_once_and_told_until_there_is_something_newer(self):
+        e = self.engine()
+        calls = self.stubs()
+        ask = lambda text, **kw: e.suggest({'surface': 'chat', 'text': text, 'fix': True, **self.SHOW, **kw}).get('fix')
+        # the word was finished while a request was out: the next one is about the first letter of the word after it
+        self.assertEqual(ask('hello teh w'), {'back': 5, 'typed': 'teh', 'word': 'the', 'conf': 0.9123})
+        self.assertEqual([(c['kind'], c['target'].typed) for c in calls], [('word', 'teh')])
+        self.assertEqual(ask('hello teh wo'), {'back': 6, 'typed': 'teh', 'word': 'the', 'conf': 0.9123}, 'told again, from where it is now')
+        self.assertEqual(len(calls), 1, 'but worked out once')
+        # something newer to tell comes first
+        self.assertEqual(ask('hello teh wrold')['typed'], 'wrold')
+        self.assertEqual([(c['kind'], c['target'].typed) for c in calls], [('word', 'teh'), ('open', 'wrold')])
+        # a finished word is remembered where it stands, and looked at afresh elsewhere
+        n = len(calls)
+        self.assertEqual(ask('hello teh ', want='fix')['back'], 4)
+        self.assertEqual(len(calls), n, 'the same word at the same place: remembered from when it was the word before')
+        self.assertIsNotNone(ask('the quick teh ', want='fix'))
+        self.assertEqual(len(calls), n + 1, 'another place, another look')
+
+    def test_a_word_found_right_is_remembered_as_right(self):
+        e = self.engine()
+        calls = self.stubs(result=False)
+        for _ in range(3):
+            self.assertNotIn('fix', e.suggest({'surface': 'chat', 'text': 'hello wrold ', 'fix': True, 'want': 'fix'}))
+        self.assertEqual(len(calls), 1)
+        e.load(self.release, None, None, 2, {'fix': True})
+        e.suggest({'surface': 'chat', 'text': 'hello wrold ', 'fix': True, 'want': 'fix'})
+        self.assertEqual(len(calls), 2, 'a load forgets')
+
+    def test_a_look_cut_short_is_not_remembered(self):
+        e = self.engine()
+        calls = self.stubs(result=False)
+        flag = {'on': False}
+
+        def cancelled():
+            if calls:                                # cancelled while the check was going on
+                flag['on'] = True
+            return flag['on']
+        with self.assertRaises(Cancelled):
+            e.suggest({'surface': 'chat', 'text': 'hello wrold ', 'fix': True, 'want': 'fix'}, cancelled)
+        self.assertEqual(len(calls), 1)
+        e.suggest({'surface': 'chat', 'text': 'hello wrold ', 'fix': True, 'want': 'fix'})
+        self.assertEqual(len(calls), 2)
+
+    def test_loading_with_fix_makes_the_letters_and_the_scorer_and_without_it_does_not(self):
+        e = self.engine()
+        self.assertIsNotNone(e.release._chars)
+        self.assertIsNotNone(e.scorer)
+        e2 = self.engine(fix=False)
+        self.assertIsNone(e2.release._chars)
+        self.assertIsNone(e2.scorer)
+
+    def test_a_fix_comes_with_the_rows_of_the_small_model(self):
+        e = self.engine()
+        calls = self.stubs()
+        out = e.suggest({'surface': 'chat', 'text': 'hello teh ', 'fix': True})
+        self.assertEqual(out['fix'], {'back': 4, 'typed': 'teh', 'word': 'the', 'conf': 0.9123})
+        self.assertNotIn('open', out['fix'])
+        self.assertEqual(len(calls), 1)
+        c = calls[0]
+        self.assertEqual(c['kind'], 'word')
+        t = c['target']
+        self.assertEqual((t.typed, t.start, t.lead, t.tail, t.open), ('teh', 6, ' ', ' ', False))
+        self.assertIsNone(c['large'], 'no language model: none')
+        self.assertIs(c['table'], e.release.chars)
+        self.assertIs(c['index'], e.release.index)
+        self.assertIs(c['scorer'], e.scorer)
+        self.assertEqual(c['encode'], e.encode)
+        self.assertTrue(c['lang'] is None or isinstance(c['lang'], str), 'the language guessed, when it was')
+        row = c['small'](())
+        self.assertEqual(row.shape, (self.Vq,))
+        self.assertTrue((row >= 0).all() and row.sum() <= 1.0 + 1e-3)
+        self.assertIs(c['small'](()), row, 'a row is made once')
+        self.assertEqual(c['small']((5,)).shape, (self.Vq,))
+        for k in ('word', 'next', 'conf', 'conf_next', 'theta', 'show', 'show_next', 'plan', 'ms'):
+            self.assertIn(k, out)
+
+    def test_without_the_fix_flag_nothing_is_looked_at(self):
+        e = self.engine()
+        calls = self.stubs()
+        out = e.suggest({'surface': 'chat', 'text': 'hello teh '})
+        self.assertNotIn('fix', out)
+        self.assertEqual(calls, [])
+        out = e.suggest({'surface': 'chat', 'text': 'hello teh ', 'fix': False})
+        self.assertNotIn('fix', out)
+        self.assertEqual(calls, [])
+
+    def test_none_from_the_check_is_no_fix_key(self):
+        e = self.engine()
+        calls = self.stubs(result=False)
+        out = e.suggest({'surface': 'chat', 'text': 'hello teh ', 'fix': True})
+        self.assertEqual(len(calls), 1)
+        self.assertNotIn('fix', out)
+
+    def test_the_language_model_is_given_when_there_is_one(self):
+        fake = helpers.FakeLlama(self.Vq)
+        self.addCleanup(fake.stop)
+        e = self.engine(fake.url)
+        calls = self.stubs()
+
+        def ask_large(*a, **k):
+            return None
+        out = e.suggest({'surface': 'chat', 'text': 'hello teh ', 'fix': True})
+        self.assertIsNotNone(calls[0]['large'])
+        row = calls[0]['large'](())
+        self.assertEqual(row.shape, (self.Vq,))
+        self.assertAlmostEqual(float(row.sum()), 1.0, places=2)
+        self.assertGreater(len(fake.requests), 0)
+        n = len(fake.requests)
+        calls[0]['large'](())
+        self.assertEqual(len(fake.requests), n, 'a row is asked for once')
+        self.assertIn('fix', out)
+        self.assertGreater(out['ms']['llm'], 0)
+
+    def test_want_fix_alone_gives_no_word_and_decodes_nothing(self):
+        e = self.engine()
+        self.stubs()
+        with mock.patch('hydor_suggest.engine.decode', side_effect=AssertionError('decoded')), mock.patch.object(infill, 'nbest', side_effect=AssertionError('infill')):
+            out = e.suggest({'surface': 'chat', 'text': 'hello teh', 'after': ' more', 'want': 'fix', 'fix': True})
+        self.assertEqual((out['word'], out['next'], out['conf'], out['conf_next'], out['show'], out['show_next']), ('', '', 0.0, 0.0, False, False))
+        self.assertEqual(out['fix'], {'back': 3, 'typed': 'teh', 'word': 'the', 'conf': 0.9123})
+        self.assertEqual(set(out['ms']), {'total', 'llm', 'slm'})
+
+    def test_want_fix_looks_at_a_word_the_caret_rests_at_as_finished(self):
+        e = self.engine()
+        calls = self.stubs()
+        e.suggest({'surface': 'chat', 'text': 'hello recie', 'want': 'fix', 'fix': True})
+        self.assertEqual((calls[-1]['kind'], calls[-1]['target'].open), ('word', False))
+        e.suggest({'surface': 'chat', 'text': 'hello recie', 'fix': True, **self.SHOW})
+        self.assertEqual((calls[-1]['kind'], calls[-1]['target'].open), ('open', True), 'asked with the word: it may be still being typed')
+
+    def test_a_word_being_typed_comes_back_open_and_only_when_nothing_is_shown(self):
+        e = self.engine()
+        calls = self.stubs(word='receive')
+        out = e.suggest({'surface': 'chat', 'text': 'hello recie', 'fix': True, **self.SHOW})
+        self.assertEqual(out['fix'], {'back': 5, 'typed': 'recie', 'word': 'receive', 'conf': 0.9123, 'open': True})
+        self.assertEqual(calls[-1]['kind'], 'open')
+        # a suggestion for the word is shown (the word that begins so is likely): not a fix as well
+        n = len(calls)
+        shown = e.suggest({'surface': 'chat', 'text': 'hello recie', 'fix': True, 'theta': {'slm': 0.0}})
+        self.assertTrue(shown['show'])
+        if shown['word']:
+            self.assertNotIn('fix', shown)
+            self.assertEqual(len(calls), n)
+        for word in ('ing', ''):
+            n = len(calls)
+            made = {'word': word, 'next': '', 'conf': 0.9, 'conf_next': 0.0, 'theta': 0.1, 'show': True, 'show_next': False, 'plan': 'slm'}
+            with mock.patch.object(e, '_word', return_value=dict(made)):
+                out = e.suggest({'surface': 'chat', 'text': 'hello recie', 'fix': True})
+            if word:
+                self.assertNotIn('fix', out, 'a word that begins so is likely')
+                self.assertEqual(len(calls), n)
+            else:
+                self.assertEqual((calls[-1]['kind'], len(calls)), ('word', n + 1), 'the suggestion takes it for whole: looked at as a finished word')
+                self.assertEqual(out['fix']['typed'], 'recie')
+
+    def test_a_word_needs_four_letters_to_be_looked_at_while_it_is_typed(self):
+        e = self.engine()
+        calls = self.stubs()
+        for text, looked in (('hello rec', False), ('hello reci', True), ('hello recie', True)):
+            n = len(calls)
+            e.suggest({'surface': 'chat', 'text': text, 'fix': True, **self.SHOW})
+            self.assertEqual(len(calls) > n, looked, text)
+        n = len(calls)
+        e.suggest({'surface': 'chat', 'text': 'hello rec ', 'fix': True, **self.SHOW})
+        self.assertGreater(len(calls), n, 'a finished word of three letters is looked at')
+
+    def test_text_that_is_not_in_nfc_gives_no_fix(self):
+        e = self.engine()
+        calls = self.stubs()
+        out = e.suggest({'surface': 'chat', 'text': 'hello téh ', 'fix': True})
+        self.assertNotIn('fix', out)
+        out = e.suggest({'surface': 'chat', 'text': 'hello teh', 'after': ' café', 'fix': True})
+        self.assertNotIn('fix', out)
+        self.assertEqual(calls, [])
+        e.suggest({'surface': 'chat', 'text': 'hello teh ', 'after': ' café', 'fix': True})
+        self.assertEqual(len(calls), 1)
+
+    def test_back_counts_utf16_units(self):
+        self.assertEqual((_utf16(''), _utf16('abc'), _utf16('é'), _utf16('😀'), _utf16('a😀b'), _utf16('\U0001d41a')), (0, 3, 1, 2, 4, 2))
+        e = self.engine()
+        calls = self.stubs()
+        word = 't\U0001d41ah'                                  # an astral letter (mathematical bold small a) inside the word
+        out = e.suggest({'surface': 'chat', 'text': f'hello {word} ', 'fix': True})
+        self.assertTrue(calls, 'the word is one to look at')
+        self.assertEqual(len(f'{word} '), 4)
+        self.assertEqual(out['fix']['back'], 5, 'the page counts UTF-16 units: four characters, five units')
+        self.assertEqual(out['fix']['typed'], word)
+
+    def test_back_when_the_caret_is_inside_the_word(self):
+        e = self.engine()
+        self.stubs()
+        out = e.suggest({'surface': 'chat', 'text': 'hello wr', 'after': 'ld more', 'fix': True, 'want': 'fix'})
+        self.assertEqual((out['fix']['back'], out['fix']['typed']), (2, 'wrld'))
+
+    def test_words_the_others_wrote_are_known_and_give_none(self):
+        e = self.engine()
+        calls = self.stubs()
+        text = 'hello teh '
+        for extra in ({'reply': 'Use the teh option.'}, {'prev': 'teh teh'}, {'doc': 'teh teh'}):
+            n = len(calls)
+            e.suggest({'surface': 'chat', 'text': text, 'fix': True, **extra})
+            self.assertEqual(len(calls) > n, 'reply' not in extra and 'prev' not in extra and 'doc' not in extra, str(extra))
+        n = len(calls)
+        e.suggest({'surface': 'chat', 'text': text, 'fix': True, 'prev': 'once teh'})
+        self.assertEqual(len(calls), n + 1, 'once in what the person wrote is not enough')
+        e.suggest({'surface': 'chat', 'text': 'teh teh teh ', 'fix': True})
+        self.assertEqual(len(calls), n + 1, 'twice before it in the text itself is')
+        e.suggest({'surface': 'chat', 'text': 'hello teh', 'after': ' and teh', 'fix': True, 'want': 'fix'})
+        self.assertEqual(len(calls), n + 2, 'one more after the caret is only one more')
+
+    def test_a_session_knows_which_texts_the_person_wrote(self):
+        e = self.engine()
+        calls = self.stubs()
+        e.session('s', ['teh is here', 'ok'], own=[False, True])              # an agent wrote it
+        e.suggest({'surface': 'chat', 'text': 'hello teh ', 'fix': True, 'session': 's'})
+        self.assertEqual(calls, [])
+        e.session('s', ['teh is here', 'ok'], own=[True, True])               # the person did, once
+        e.suggest({'surface': 'chat', 'text': 'hello teh ', 'fix': True, 'session': 's'})
+        self.assertEqual(len(calls), 1)
+        e.session('s', ['teh is here and teh', 'ok'], own=[True, True])       # twice
+        e.suggest({'surface': 'chat', 'text': 'hello teh ', 'fix': True, 'session': 's'})
+        self.assertEqual(len(calls), 1)
+        e.session('s', ['teh is here'], None)                                 # nobody knows: as the person's
+        e._looked.clear()
+        e.suggest({'surface': 'chat', 'text': 'hello teh ', 'fix': True, 'session': 's'})
+        self.assertEqual(len(calls), 2)
+        e._looked.clear()                                                     # (the same word at the same place is remembered)
+        e.suggest({'surface': 'chat', 'text': 'hello teh ', 'fix': True, 'session': 'other'})
+        self.assertEqual(len(calls), 3, 'another session does not know it')
+
+    def test_session_keeps_the_texts_apart_in_lower_case(self):
+        e = self.engine()
+        e.session('s', ['Agent TEXT', 'My Words', 'More'], own=[False, True])
+        self.assertEqual(e._session_low['s'], ('agent text', 'my words\nmore'), 'a missing flag is the person\'s')
+        e.session('s2', ['A', 'B'], own=[True, False])
+        self.assertEqual(e._session_low['s2'], ('b', 'a'))
+        e.session('s3', ['x', '', 'y'], own=[False, False, True])
+        self.assertEqual(e._session_low['s3'], ('x', 'y'), 'an empty text is left out, and the flags stay with their texts')
+        e.session('s4', ['é'], own=[False])
+        self.assertEqual(e._session_texts['s4'], ['é'])
+        e2 = self.engine()
+        e2.opts['sessions'] = 2
+        for k in 'abc':
+            e2.session(k, [k])
+        self.assertEqual(sorted(e2._session_low), ['b', 'c'], 'forgotten with its session')
+
+    def test_a_language_model_that_stops_answering_during_a_fix_falls_back_to_the_small_model(self):
+        fake = helpers.FakeLlama(self.Vq)
+        e = self.engine(fake.url)
+        got = []
+
+        def stub(small, large, table, index, encode, scorer, target, cancelled=None, trace=None, lang=None):
+            got.append(large is not None)
+            if large is not None:
+                large(())
+            return fixes_mod.Fix(target, 'the', 0.8)
+        now = {'t': 1000.0}
+        e._clock = lambda: now['t']
+        req = {'surface': 'chat', 'text': 'hello teh ', 'fix': True, 'want': 'fix'}      # the fix alone: the word's own decoding does not meet the failure first
+        with mock.patch.object(fixes_mod, 'check_word', side_effect=stub):
+            self.assertIn('fix', e.suggest(req))
+            self.assertEqual(got, [True], 'the language model answers')
+            fake.stop()
+            e.client.close()
+            got.clear()
+            e._looked.clear()                        # (the same word at the same place is remembered)
+            out = e.suggest(req)
+            self.assertEqual(got, [True, False], 'it failed in the middle: the check is made again from the small model alone')
+            self.assertEqual(out['fix']['word'], 'the')
+            self.assertIsNotNone(e.llm_error)
+            self.assertGreater(e.llm_down_until, now['t'])
+            got.clear()
+            e._looked.clear()                        # (the same word at the same place is remembered)
+            self.assertIn('fix', e.suggest(req))
+            self.assertEqual(got, [False], 'and it is not asked again for a while')
+            now['t'] += 31
+            got.clear()
+            e._looked.clear()                        # (the same word at the same place is remembered)
+            e.suggest(req)
+            self.assertEqual(got[0], True, 'later it is tried again')
+
+    def test_a_cancelled_request_raises_before_the_check(self):
+        e = self.engine()
+        calls = self.stubs()
+        with self.assertRaises(Cancelled):
+            e.suggest({'surface': 'chat', 'text': 'hello teh ', 'want': 'fix', 'fix': True}, cancelled=lambda: True)
+        self.assertEqual(calls, [])
+
+    def test_a_caret_between_two_apostrophes_gives_an_answer(self):
+        e = self.engine()
+        out = e.suggest({'surface': 'chat', 'text': "say '", 'after': "'hello", 'fix': True})
+        self.assertIn('word', out)
+
+    def test_the_answer_is_json(self):
+        e = self.engine()
+        self.stubs()
+        out = e.suggest({'surface': 'chat', 'text': 'hello teh ', 'fix': True})
+        self.assertEqual(json.loads(json.dumps(out))['fix']['word'], 'the')
+
+    def test_the_real_check_runs_on_the_tiny_model_without_error(self):
+        e = self.engine()
+        for text in ('hello recieve ', 'hello recie', 'we are writing a mesage ', 'the quick brown fox'):
+            out = e.suggest({'surface': 'chat', 'text': text, 'fix': True, **self.SHOW})
+            if 'fix' in out:
+                self.assertEqual(set(out['fix']) - {'open'}, {'back', 'typed', 'word', 'conf'})
+                self.assertTrue(0.0 <= out['fix']['conf'] <= 1.0)
 
 
 if __name__ == '__main__':

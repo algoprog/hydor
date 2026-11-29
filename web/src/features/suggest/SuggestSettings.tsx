@@ -12,7 +12,7 @@ import { LOCALE } from '../../i18n/locale';
 import { toastError, useUI } from '../../lib/store';
 import { Group, Notice, Row, Select, Stack, Stepper } from '../settings/kit';
 import { hasCounts, summarise } from './logic';
-import { forgetPersonal, pauseTraining, resetUsage, resumeTraining, retrainNow, setSuggest, stopTraining, useSuggest, useSuggestOpen } from './store';
+import { forgetKept, forgetPersonal, pauseTraining, resetUsage, resumeTraining, retrainNow, setSuggest, stopTraining, useSuggest, useSuggestOpen } from './store';
 import { discardUsage, flushUsage } from './usage';
 
 const automatic = (n: number) => (n === 0 ? 'Automatic' : String(n));
@@ -192,6 +192,7 @@ function Numbers({ counts }: { counts: SuggestCounts }) {
     <>
       <span className="block">{`Keystrokes saved: ${int(n.saved)} (${int(n.savedShare)}% of your typing)`}</span>
       <span className="block">{`Suggestions right: ${int(n.right)} of ${int(n.judged)} (${int(n.rightShare)}%), taken with Tab: ${int(n.taken)}`}</span>
+      {counts.fixShown > 0 && <span className="block">{`Typos put right: ${int(counts.fixTaken)} of ${int(counts.fixShown)}`}</span>}
     </>
   );
 }
@@ -218,7 +219,12 @@ function Helping({ status, off }: { status: SuggestStatus; off: boolean }) {
       {counted && total ? (
         <Row
           label={`Keystrokes saved: ${int(total.saved)} (${int(total.savedShare)}% of your typing)`}
-          hint={`Suggestions right: ${int(total.right)} of ${int(total.judged)} (${int(total.rightShare)}%), taken with Tab: ${int(total.taken)}`}
+          hint={
+            <>
+              <span className="block">{`Suggestions right: ${int(total.right)} of ${int(total.judged)} (${int(total.rightShare)}%), taken with Tab: ${int(total.taken)}`}</span>
+              {u && u.total.fixShown > 0 && <span className="block">{`Typos put right: ${int(u.total.fixTaken)} of ${int(u.total.fixShown)}`}</span>}
+            </>
+          }
           control={
             <Button size="sm" variant="secondary" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
               {open ? 'Hide the details' : 'Show the details'}
@@ -268,8 +274,10 @@ export function SuggestSettings() {
   const settings = useSuggest((s) => s.settings);
   const status = useSuggest((s) => s.status);
   const here = useUI((s) => s.wordSuggestions);
+  // "Forget the words I kept" shows once there is one, and when the search box points at it.
+  const find = new URLSearchParams(useSearch()).get('find');
   const [confirm, confirmNode] = useConfirm();
-  const [busy, setBusy] = useState<'train' | 'forget' | null>(null);
+  const [busy, setBusy] = useState<'train' | 'forget' | 'kept' | null>(null);
   if (!settings || !status) return <Throbber className="text-fg-3" />;
   const set = (c: Parameters<typeof setSuggest>[0]) => void setSuggest(c);
   const off = !settings.enabled;
@@ -338,6 +346,30 @@ export function SuggestSettings() {
           {!off && status.thresholds && <Fitted t={status.thresholds} />}
         </Row>
         <Row label="Show the next word" hint="Also shows the word after it, dimmer; press Tab again to take it" control={<Switch on={settings.nextWord} label="Show the next word" onChange={(nextWord) => set({ nextWord })} />} />
+        <Row label="Suggest inside a text" hint="Also suggests when there is more text after the cursor; the word shows just above it" control={<Switch on={settings.midText} label="Suggest inside a text" onChange={(midText) => set({ midText })} />} />
+        <Row label="Correct typos" hint="Marks a word typed wrong and shows the right one: Tab puts it in, Esc keeps it as it is" control={<Switch on={settings.fixTypos} label="Correct typos" onChange={(fixTypos) => set({ fixTypos })} />} />
+        {(status.kept > 0 || /forget the words/i.test(find ?? '')) && (
+          <Row
+            label="Forget the words I kept"
+            hint={`Words you kept as typed: ${int(status.kept)}. They can be marked as typos again`}
+            disabled={off || !status.kept}
+            control={
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={off || !status.kept || busy === 'kept'}
+                onClick={() => {
+                  setBusy('kept');
+                  forgetKept()
+                    .catch(toastError)
+                    .finally(() => setBusy(null));
+                }}
+              >
+                Forget
+              </Button>
+            }
+          />
+        )}
       </Group>
       <Helping status={status} off={off} />
       <Group title="Where">

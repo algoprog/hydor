@@ -81,6 +81,10 @@ export class LlamaServer {
     env.CUDA_VISIBLE_DEVICES = '';
     // The libraries beside the program (its own folder is also where it looks, on every system).
     env.LD_LIBRARY_PATH = path.dirname(o.binary);
+    // No cache of earlier prompts in memory: llama.cpp keeps up to 8 GB of them, and every box typed in is another, so it grew
+    // to 9 GB. The last prompt's own state stays (a step costs the same), and only a switch to another box reads its text again
+    // (about 0.3 s, once). Said in the environment: a llama-server of the person's own that does not know it goes on as it is.
+    env.LLAMA_ARG_CACHE_RAM = '0';
     const args = ['-m', o.gguf, '-t', String(o.threads), '-np', '1', '-c', '2048', '--host', '127.0.0.1', '--port', String(port), '--no-webui'];
     const proc = spawn(o.binary, args, { cwd: path.dirname(o.binary), stdio: ['ignore', 'ignore', 'pipe'], env });
     this.proc = proc;

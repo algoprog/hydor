@@ -20,11 +20,16 @@ export interface Field {
   after: string;
   /** Some text is selected (there is no caret to suggest at). */
   selected?: boolean;
+  /** The selected text, when neither `before` nor `after` holds it (a textarea). */
+  picked?: string;
   /** An input method (Japanese, Chinese, an accent key…) is composing. */
   composing?: boolean;
   /** Which box it is, where one editor holds many (Docs: a paragraph): another box is never "typing more". */
   id?: string;
 }
+
+/** The whole text of a box: what is before the caret, selected, and after it. */
+export const textOf = (f: Field): string => f.before + (f.picked ?? '') + f.after;
 
 /** The switches that decide whether to ask in a place. */
 export interface Gate {
@@ -33,6 +38,10 @@ export interface Gate {
   where: SuggestSettings['where'];
   /** Settings → Capabilities → Word suggestions → Show in this browser. */
   browser: boolean;
+  /** Suggest inside a text too (more text after the caret on its line). */
+  midText: boolean;
+  /** Mark a word typed wrong and show the right one. */
+  fixTypos: boolean;
 }
 
 /** Whether suggestions show in `place` at all: on, set up (or loading), the place on in the settings, and this browser's switch on. */
@@ -46,19 +55,73 @@ export function allowed(g: Gate, place: Place): boolean {
 const WORD = /[\p{L}\p{N}\p{M}'’]/u;
 const lastChar = (s: string) => (s ? Array.from(s.slice(-2)).pop()! : '');
 
+/** The rest of a line after the caret is only whitespace (or nothing): the grey text would sit on no other text. */
+const lineEnds = (after: string) => !after || /^[ \t]*(\r?\n|$)/.test(after);
+
+/** The first character (a whole code point) of a text, '' for none. */
+const firstChar = (s: string) => (s ? String.fromCodePoint(s.codePointAt(0)!) : '');
+
+/**
+ * Whether the caret is where a word could be suggested, whatever stands after it: collapsed, not mid-composition, some text
+ * before it, right after a letter (the end of a word) or after whitespace (a new word), and not in an @file, a /command or
+ * an address.
+ */
+function wordPlace(f: Field): boolean {
+  if (f.selected || f.composing || !/\S/.test(f.before)) return false;
+  const c = lastChar(f.before);
+  // A file or command being picked from the box's @ and / menus, or an address, is not a word to complete.
+  const token = /\S*$/.exec(f.before)![0];
+  if (token && (/^[@/]/.test(token) || token.includes('://'))) return false;
+  return /\s/.test(c) || WORD.test(c);
+}
+
 /**
  * Whether the caret is where a suggestion makes sense: collapsed, not mid-composition, nothing more on its line
  * (the grey text would sit on top of it), and right after a letter (the end of a word) or after whitespace (a new
  * word). After punctuation or nothing at all there is no word to suggest, nor in an @file, a /command or an address.
  */
 export function atWordEnd(f: Field): boolean {
-  if (f.selected || f.composing || !/\S/.test(f.before)) return false;
-  if (f.after && !/^[ \t]*(\r?\n|$)/.test(f.after)) return false;
-  const c = lastChar(f.before);
-  // A file or command being picked from the box's @ and / menus, or an address, is not a word to complete.
-  const token = /\S*$/.exec(f.before)![0];
-  if (token && (/^[@/]/.test(token) || token.includes('://'))) return false;
-  return /\s/.test(c) || WORD.test(c);
+  return wordPlace(f) && lineEnds(f.after);
+}
+
+/**
+ * Where a suggestion goes at the caret: `end` (grey text after it: nothing more on the line), `mid` (a chip over the caret: more
+ * text follows on the line), or null. Inside a text only after typing there (`typed`), and never before a letter of the same
+ * word, unless the caret was put right before that word to put a new one in (`seam`).
+ */
+export function spotOf(f: Field, o: { typed: boolean; seam: boolean }): 'end' | 'mid' | null {
+  if (atWordEnd(f)) return 'end';
+  if (!o.typed || lineEnds(f.after) || !wordPlace(f)) return null;
+  if (WORD.test(firstChar(f.after)) && !o.seam) return null;
+  return 'mid';
+}
+
+/**
+ * What the caret's place is, inside a text: the text before and after it when it came there, whether a new word is being put in
+ * before the word that follows (`seam`: whitespace or nothing before the caret, a letter after it), and whether something was
+ * typed there (or Tab took a suggestion) since.
+ */
+export interface PlaceState {
+  before: string;
+  after: string;
+  id?: string;
+  seam: boolean;
+  typed: boolean;
+}
+
+/** Whether a new word is about to be put in before the word that follows the caret. */
+export const seamOf = (f: Field) => (!f.before || /\s$/.test(f.before)) && WORD.test(firstChar(f.after));
+
+const placeAt = (f: Field, typed = false): PlaceState => ({ before: f.before, after: f.after, id: f.id, seam: seamOf(f), typed });
+
+/**
+ * The caret's place after a change from `prev` to `cur`: the same while the text after the caret and the id stay, and the text
+ * before still begins as it did when the caret came there; typing there (`grown`: 1 to TYPED_MAX characters) or Tab (`tab`)
+ * makes it typed. Any other change (a caret move, Backspace, another box) starts over.
+ */
+export function placeOf(p: PlaceState | null, prev: Field | null, cur: Field, o: { grown: boolean; tab?: boolean }): PlaceState {
+  if (!p || p.after !== cur.after || p.id !== cur.id || !cur.before.startsWith(p.before) || backspaced(prev, cur)) return placeAt(cur);
+  return p.typed || !(o.grown || o.tab) ? p : { ...p, typed: true };
 }
 
 /** What goes to the server for a text box in `place` (chat: with the reply it answers and the earlier message). */
@@ -69,6 +132,25 @@ export function requestOf(place: Place, f: Field, ctx: { reply?: string; prev?: 
     if (ctx.prev) r.prev = tail(ctx.prev);
     if (ctx.session) r.session = ctx.session;
   } else if (place === 'docs' && ctx.doc) r.doc = tail(ctx.doc);
+  return r;
+}
+
+/** The most characters after the caret that go to the server. */
+export const AFTER_MAX = 300;
+
+/** What goes to the server for a suggestion inside a text: the same, with the text after the caret (and `apart` when a new word is put in before the next one). */
+export function midRequestOf(place: Place, f: Field, ctx: { reply?: string; prev?: string; doc?: string; session?: string }, client: string, seam: boolean): SuggestRequest {
+  const r = requestOf(place, f, ctx, client);
+  r.after = f.after.slice(0, AFTER_MAX);
+  if (seam) r.apart = true;
+  return r;
+}
+
+/** What goes to the server to check a word alone: the text before the caret, and what follows when a word goes on after it or more text stands on the line. */
+export function fixRequestOf(place: Place, f: Field, ctx: { reply?: string; prev?: string; doc?: string; session?: string }, client: string): SuggestRequest {
+  const r = requestOf(place, f, ctx, client);
+  r.want = 'fix';
+  if (f.after && (WORD.test(firstChar(f.after)) || !lineEnds(f.after))) r.after = f.after.slice(0, AFTER_MAX);
   return r;
 }
 
@@ -144,7 +226,19 @@ export const startsWord = (f: Field) => /\s$/.test(f.before);
 // ---- what suggestions did: counts only, never any text (shared/suggest.ts SuggestCounts)
 
 /** No counts. */
-export const noCounts = (): SuggestCounts => ({ shown: 0, taken: 0, typedThrough: 0, wrong: 0, saved: 0, typedChars: 0 });
+export const noCounts = (): SuggestCounts => ({ shown: 0, taken: 0, typedThrough: 0, wrong: 0, saved: 0, typedChars: 0, midShown: 0, midTaken: 0, midThrough: 0, midWrong: 0, midSaved: 0, fixShown: 0, fixTaken: 0, fixKept: 0 });
+
+/** The counts of a suggestion shown inside a text, in the keys of its own (the characters typed are the box's, not the suggestion's). */
+export function toMid(c: Partial<SuggestCounts>): Partial<SuggestCounts> {
+  const { shown, taken, typedThrough, wrong, saved, ...rest } = c;
+  const out: Partial<SuggestCounts> = { ...rest };
+  if (shown) out.midShown = (out.midShown ?? 0) + shown;
+  if (taken) out.midTaken = (out.midTaken ?? 0) + taken;
+  if (typedThrough) out.midThrough = (out.midThrough ?? 0) + typedThrough;
+  if (wrong) out.midWrong = (out.midWrong ?? 0) + wrong;
+  if (saved) out.midSaved = (out.midSaved ?? 0) + saved;
+  return out;
+}
 
 /** `a` and `b` added up. */
 export function addCounts(a: SuggestCounts, b: Partial<SuggestCounts>): SuggestCounts {
@@ -303,9 +397,193 @@ export const hasJudged = (j: SuggestJudged) => SUGGEST_PLANS.some((p) => j[p]?.t
 /** A share as a whole percent (0 when there is nothing to divide by). */
 const percent = (part: number, whole: number) => (whole > 0 ? Math.round((100 * part) / whole) : 0);
 
-/** The numbers Settings shows for a set of counts: keystrokes saved and their share of the typing, suggestions right of those judged. */
+/** The numbers Settings shows for a set of counts: keystrokes saved and their share of the typing, suggestions right of those judged (at the end of a text and inside it together). */
 export function summarise(c: SuggestCounts) {
-  const right = c.taken + c.typedThrough;
-  const judged = right + c.wrong;
-  return { saved: c.saved, savedShare: percent(c.saved, c.typedChars + c.saved), right, judged, rightShare: percent(right, judged), taken: c.taken };
+  const taken = c.taken + c.midTaken;
+  const right = taken + c.typedThrough + c.midThrough;
+  const judged = right + c.wrong + c.midWrong;
+  const saved = c.saved + c.midSaved;
+  return { saved, savedShare: percent(saved, c.typedChars + saved), right, judged, rightShare: percent(right, judged), taken };
+}
+
+// ---- words typed wrong
+
+/** A word typed wrong that was found, and the right one. */
+export interface Mark {
+  typed: string;
+  word: string;
+  conf: number;
+  /** The word was still being typed when it was found: it may have gone on since by a few letters. */
+  open: boolean;
+  /** The up to 16 characters before the word where it was found: a mark is kept by its words, not by its place. */
+  left: string;
+  /** A counter: later marks are newer. */
+  at: number;
+  /** Which box of an editor it was found in (Docs: a paragraph). */
+  id?: string;
+}
+
+/** A stretch of the text (before + after the caret): offsets of its characters. */
+export interface Spot {
+  start: number;
+  end: number;
+}
+
+/** The chip over a mark: the stretch it stands on, the word as typed, the right word, and whether Tab puts it in. */
+export interface FixView {
+  start: number;
+  end: number;
+  typed: string;
+  word: string;
+  tab: boolean;
+}
+
+/** What a text box shows, told to its adapter whenever any of it changes. */
+export interface View {
+  grey: Grey | null;
+  /** The grey word is a suggestion inside a text: a chip over the caret, not grey text after it. */
+  mid: boolean;
+  marks: Spot[];
+  fix: FixView | null;
+}
+
+/** The most marks a box keeps (the oldest go). */
+export const MARKS_MAX = 20;
+/** The characters kept before a mark's word. */
+export const LEFT_MAX = 16;
+/** The letters an open mark's word may have gone on by. */
+export const OPEN_MORE = 3;
+/** The most words typed after a mark for its chip to still show. */
+export const CHIP_WORDS = 6;
+
+const isWord = (c: string) => !!c && WORD.test(c);
+
+/** The `left` a mark found at `start` keeps. */
+export const leftOf = (text: string, start: number) => text.slice(Math.max(0, start - LEFT_MAX), start);
+
+/**
+ * Where a mark stands in a text: the first place where its word stands as a whole word (no letter on either side), with
+ * the text before it ending as `left`; an open mark's word may go on by up to 3 letters. null when it stands nowhere
+ * now (the word was changed, or what was before it).
+ */
+export function findMark(text: string, m: Pick<Mark, 'typed' | 'open' | 'left'>): Spot | null {
+  if (!m.typed) return null;
+  for (let i = text.indexOf(m.typed); i >= 0; i = text.indexOf(m.typed, i + 1)) {
+    if (isWord(lastChar(text.slice(Math.max(0, i - 2), i))) || !text.slice(0, i).endsWith(m.left)) continue;
+    let end = i + m.typed.length;
+    if (m.open) {
+      for (let n = 0; n < OPEN_MORE && isWord(firstChar(text.slice(end))); n++) end += firstChar(text.slice(end)).length;
+    }
+    if (!isWord(firstChar(text.slice(end)))) return { start: i, end };
+  }
+  return null;
+}
+
+/** A mark and where it stands. */
+export interface Placed {
+  mark: Mark;
+  spot: Spot;
+}
+
+/**
+ * Where a stretch of `from` stands in `to`, the same text a change later: before the change as it was, after it moved along, and
+ * nowhere (null) when the change touches it. What is drawn keeps to its words until the marks are looked for again.
+ */
+export function moveSpot(s: Spot, from: string, to: string): Spot | null {
+  if (from === to) return s;
+  const most = Math.min(from.length, to.length);
+  let p = 0;
+  while (p < most && from[p] === to[p]) p++;
+  if (s.end <= p) return s;
+  let q = 0;
+  while (q < most - p && from[from.length - 1 - q] === to[to.length - 1 - q]) q++;
+  const by = to.length - from.length;
+  return s.start >= from.length - q ? { start: s.start + by, end: s.end + by } : null;
+}
+
+/** The marks that stand in a text, with their places (the others are gone). */
+export const placeMarks = (text: string, marks: readonly Mark[]): Placed[] => marks.flatMap((mark) => {
+  const spot = findMark(text, mark);
+  return spot ? [{ mark, spot }] : [];
+});
+
+const newest = (list: Placed[]) => list.reduce<Placed | null>((a, b) => (!a || b.mark.at > a.mark.at ? b : a), null);
+
+/** The words in a text. */
+const wordsIn = (s: string) => (s.match(/[\p{L}\p{N}\p{M}'’]+/gu) ?? []).length;
+
+/** Whether the caret has left a mark behind: a line break, or more than 6 words, stand between its end and the caret. */
+export function leftBehind(text: string, spot: Spot, caret: number): boolean {
+  if (spot.end >= caret) return false;
+  const gap = text.slice(spot.end, caret);
+  return /[\r\n]/.test(gap) || wordsIn(gap) > CHIP_WORDS;
+}
+
+/**
+ * The mark whose chip shows: the one the caret is in or at the end of (the newest if several), else the newest one before the
+ * caret with at most 6 words after it and no line break between (`passed`: marks the caret has left, which show again only when
+ * the caret is in them).
+ */
+export function currentMark(list: readonly Placed[], text: string, caret: number, passed?: ReadonlySet<Mark>): Placed | null {
+  const inside = newest(list.filter((x) => x.spot.start <= caret && caret <= x.spot.end));
+  if (inside) return inside;
+  return newest(list.filter((x) => x.spot.end < caret && !passed?.has(x.mark) && !leftBehind(text, x.spot, caret)));
+}
+
+/** Whether the caret is in a word or right after it: only characters that are no letters stand between the word's end and the caret. */
+export const caretAtWord = (text: string, spot: Spot, caret: number): boolean => caret >= spot.start && (caret <= spot.end || !Array.from(text.slice(spot.end, caret)).some(isWord));
+
+/** Whether Tab is the chip's: the caret is in its word or right after it, or no grey word shows. */
+export const fixOwnsTab = (text: string, spot: Spot, caret: number, greyShows: boolean): boolean => !greyShows || caretAtWord(text, spot, caret);
+
+/**
+ * The chips a box shows: one at a time, the one Tab is for, so that Tab never does what cannot be seen. A fix whose Tab is the
+ * grey word's keeps its chip beside grey text at the end of a text, but gives way to a word suggested inside it.
+ */
+export function chipsOf(v: View): { fix: FixView | null; mid: Grey | null } {
+  const mid = v.mid ? v.grey : null;
+  if (!v.fix || !mid) return { fix: v.fix, mid };
+  return v.fix.tab ? { fix: v.fix, mid: null } : { fix: null, mid };
+}
+
+/** The word a caret is in or at the ends of (a letter right before it or right after it): where it stands, or null. */
+export function wordAround(text: string, caret: number): Spot | null {
+  let start = caret;
+  let end = caret;
+  while (start > 0 && isWord(lastChar(text.slice(Math.max(0, start - 2), start)))) start -= lastChar(text.slice(Math.max(0, start - 2), start)).length;
+  while (end < text.length && isWord(firstChar(text.slice(end)))) end += firstChar(text.slice(end)).length;
+  return start === end ? null : { start, end };
+}
+
+/** Whether a character that is no letter and no whitespace (punctuation, a closing bracket, a quote) was just typed right after a word. */
+export function punctAfterWord(before: string): boolean {
+  const c = lastChar(before);
+  if (!c || /\s/.test(c) || isWord(c)) return false;
+  return isWord(lastChar(before.slice(Math.max(0, before.length - c.length - 2), before.length - c.length)));
+}
+
+/** Whether a word has just ended before the caret: at most three characters that are no letters and no spaces stand after it. */
+export const wordEnded = (before: string): boolean => /[\p{L}\p{N}\p{M}'’][^\p{L}\p{N}\p{M}\s]{1,3}$/u.test(before);
+
+/** Whether a word and one space after it are what stands right before the caret. */
+export const spaceAfterWord = (before: string): boolean => /[\p{L}\p{N}\p{M}'’]\s$/u.test(before);
+
+/** A box as if the caret were one character into the word it stands at the beginning of (so that this word is the one at the caret, not the one before it). */
+export function intoWord(f: Field): Field {
+  const c = firstChar(f.after);
+  return isWord(c) && !isWord(lastChar(f.before)) ? { ...f, before: f.before + c, after: f.after.slice(c.length) } : f;
+}
+
+/** The words a caret rests at, remembered as the 16 characters before it and the word: the same word at the same place is asked about once. */
+export const askedKey = (text: string, w: Spot) => `${leftOf(text, w.start)}\u0000${text.slice(w.start, w.end)}`;
+
+/** The right word with the letters that differ from the typed word marked: outside the longest common prefix and suffix. */
+export function diffLetters(typed: string, word: string): { pre: string; mid: string; post: string } {
+  const a = Array.from(typed);
+  const b = Array.from(word);
+  let p = 0;
+  while (p < a.length && p < b.length && a[p] === b[p]) p++;
+  let q = 0;
+  while (q < a.length - p && q < b.length - p && a[a.length - 1 - q] === b[b.length - 1 - q]) q++;
+  return { pre: b.slice(0, p).join(''), mid: b.slice(p, b.length - q).join(''), post: b.slice(b.length - q).join('') };
 }

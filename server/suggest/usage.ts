@@ -13,7 +13,7 @@ interface Stored {
   days: Record<string, SuggestCounts>;
 }
 
-const none = (): SuggestCounts => ({ shown: 0, taken: 0, typedThrough: 0, wrong: 0, saved: 0, typedChars: 0 });
+const none = (): SuggestCounts => Object.fromEntries(SUGGEST_COUNT_KEYS.map((k) => [k, 0])) as unknown as SuggestCounts;
 const plus = (a: SuggestCounts, b: SuggestCounts): SuggestCounts => {
   const out = none();
   for (const k of SUGGEST_COUNT_KEYS) out[k] = a[k] + b[k];

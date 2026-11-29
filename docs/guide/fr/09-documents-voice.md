@@ -323,9 +323,29 @@ Pendant que vous écrivez, Hydor peut afficher en gris, après le curseur, la fi
 - **Tab** accepte le mot en gris. Appuyez à nouveau pour accepter le suivant.
 - **→** (la flèche droite), avec le curseur à la fin du texte, accepte les deux mots d’un coup.
 - **Esc** les masque jusqu’au mot suivant. Si vous continuez à taper, ils disparaissent d’eux-mêmes ; si vous tapez les lettres qu’ils affichent, ils restent, en plus court. Une proposition qui arrive alors que vous tapez encore montre ce qu’il en reste, si les lettres tapées entre-temps sont bien les siennes.
-- Dans la zone de message, un menu `@` ou `/` ouvert garde Tab et Esc pour lui, et **Maj+Tab** change toujours le mode d’autorisation. Quand rien de gris n’est affiché, chaque touche fait ce qu’elle a toujours fait.
+- Dans la zone de message, un menu `@` ou `/` ouvert garde Tab et Esc pour lui, et **Maj+Tab** change toujours le mode d’autorisation. Quand rien n’est affiché, chaque touche fait ce qu’elle a toujours fait.
+
+Elle fonctionne aussi [à l’intérieur d’un texte](#inside-a-text), avec davantage de texte après le curseur, et signale les [mots mal tapés](#words-typed-wrong) en proposant le bon mot à prendre.
 
 Rien de ce que vous tapez ne quitte votre ordinateur : les suggestions sont produites par des modèles qui s’exécutent dessus. Elle est activée dès le départ et s’installe d’elle-même la première fois que vous tapez.
+
+### À l’intérieur d’un texte
+
+Quand vous revenez dans ce que vous avez écrit et que vous tapez là, avec encore du texte après le curseur sur sa ligne, le mot s’affiche à la place sur une petite étiquette juste au-dessus du curseur : les lettres que vous avez tapées, le reste en gris, et une touche **Tab**. Votre texte ne bouge pas. **Tab** (ou un toucher sur l’étiquette) prend le mot, **Esc** le masque, et taper ses lettres l’use peu à peu, comme à la fin d’un texte. Les flèches déplacent le curseur comme toujours.
+
+Le mot est choisi pour s’accorder avec ce qui suit : devant « is Berlin. », *G* devient *Germany*. Comme une étiquette gêne plus que du texte gris en fin de texte, elle n’affiche que les suggestions les plus sûres, et seulement une fois que vous avez tapé quelque chose à cet endroit, jamais parce que vous avez cliqué ou déplacé le curseur. Il n’y a pas de mot suivant à l’intérieur d’un texte. **[Suggérer à l’intérieur d’un texte](/settings?s=suggest&find=Suggest%20inside%20a%20text)** désactive cette fonction.
+
+### Mots mal tapés
+
+Un mot mal tapé reçoit une teinte et un trait en pointillés dessous, et une petite étiquette au-dessus montre le bon mot, avec en gras les lettres qui changent : *recieve* affiche **receive**, *teh* affiche **the**, et un mot qui existe mais n’a aucun sens à cet endroit peut aussi être repéré (*savior* dans « je voudrais savior » affiche **savoir**). Cela marche dans la langue où vous écrivez, sans dictionnaire : les mêmes modèles jugent, d’après les mots autour, ce que vous vouliez dire.
+
+- **Tab** met le bon mot, tant que le curseur est dans le mot ou juste après, ou tant qu’aucun mot gris n’est affiché. Quand un mot gris est affiché et que vous avez continué à taper, Tab prend le mot gris ; l’étiquette reste, avec sa touche Tab atténuée.
+- Un toucher ou un clic sur le bon mot le met à tout moment (sur un téléphone, c’est ainsi que vous le prenez).
+- **Esc**, ou la croix **×** de l’étiquette, garde le mot tel que vous l’avez tapé. Il est alors laissé tranquille partout, pour de bon, si bien que vos noms et vos termes ne sont marqués qu’une fois au plus. **[Oublier les mots que j’ai gardés](/settings?s=suggest&find=Forget%20the%20words%20I%20kept)** repart de zéro.
+- Continuez à taper et l’étiquette disparaît au bout de quelques mots, mais le marquage reste. Remettez le curseur dans le mot et l’étiquette revient.
+- Un mot est aussi vérifié quand vous cliquez dedans ou y déplacez le curseur, de sorte que vous pouvez corriger ce que vous avez écrit plus tôt. Quand quatre lettres ou plus d’un mot semblent déjà fausses, l’étiquette montre le mot entier avant que vous l’ayez fini.
+
+Le marquage ignore le code, les chemins, les adresses, les mots en majuscules, les mots contenant des chiffres et tout mot qui figure dans la réponse de l’agent, dans la conversation, ou deux fois dans ce que vous avez écrit vous-même. Un mot juste est marqué par erreur moins d’une fois sur mille ; le correcteur orthographique de votre navigateur est à part et reste tel quel. Annuler (Ctrl+Z) rétablit ce que vous aviez tapé. **[Corriger les fautes de frappe](/settings?s=suggest&find=Correct%20typos)** désactive cette fonction.
 
 ### La première fois, et pour la désactiver
 
@@ -349,7 +369,7 @@ Changer la taille télécharge l’autre fichier la première fois. **[Choisir s
 Sous **Où**, dans la même section, chaque endroit a son interrupteur :
 
 - **[Dans les zones de message](/settings?s=suggest&find=In%20message%20boxes)** : là où vous écrivez à un agent, sur la page d’accueil et dans une conversation.
-- **[Dans les documents](/settings?s=suggest&find=In%20documents)** : pendant que vous écrivez un document. L’option « Suggérer pendant la saisie » du menu **Affichage** des documents, qui demande au modèle d’appoint comment une phrase pourrait continuer, attend tant qu’une suggestion de mot est affichée.
+- **[Dans les documents](/settings?s=suggest&find=In%20documents)** : pendant que vous écrivez un document, et les mots mal tapés dans ce que vous écrivez. L’option « Suggérer pendant la saisie » du menu **Affichage** des documents, qui demande au modèle d’appoint comment une phrase pourrait continuer, attend tant qu’une suggestion de mot est affichée.
 - **[Dans les notes](/settings?s=suggest&find=In%20notes)** : les notes de la Mémoire et votre profil.
 - **[Dans les autres zones de texte](/settings?s=suggest&find=In%20other%20text%20boxes)** : les suivis, la file d’attente, un prompt précédent que vous modifiez, les panneaux Demander et les autres petites zones.
 
@@ -357,7 +377,7 @@ Ces réglages sont définis une fois pour toute l’app. **[Afficher dans ce nav
 
 ### Le degré de certitude requis
 
-Chaque suggestion a une chance d’être juste, et elle n’est affichée que si cette chance est assez élevée. **[Certitude avant d’afficher](/settings?s=suggest&find=How%20sure%20before%20showing)** fixe le seuil : **Plus** (par défaut) affiche davantage de suggestions, dont plus d’erreurs ; **Équilibré** est le juste milieu, visant environ quatre suggestions justes sur dix affichées ; **Plus sûr** en affiche moins, mais davantage sont justes. Un agent peut aussi placer le seuil encore plus haut, pour ne garder que les plus sûres. **[Afficher le mot suivant](/settings?s=suggest&find=Show%20the%20next%20word)** désactive le second mot, plus pâle, de sorte que seule la fin du mot en cours de saisie s’affiche.
+Chaque suggestion a une chance d’être juste, et elle n’est affichée que si cette chance est assez élevée. **[Certitude avant d’afficher](/settings?s=suggest&find=How%20sure%20before%20showing)** fixe le seuil : **Plus** (par défaut) affiche davantage de suggestions, dont plus d’erreurs ; **Équilibré** est le juste milieu, visant environ quatre suggestions justes sur dix affichées ; **Plus sûr** en affiche moins, mais davantage sont justes. Un agent peut aussi placer le seuil encore plus haut, pour ne garder que les plus sûres. **[Afficher le mot suivant](/settings?s=suggest&find=Show%20the%20next%20word)** désactive le second mot, plus pâle, de sorte que seule la fin du mot en cours de saisie s’affiche. Dans un texte, le seuil n’est jamais inférieur à Équilibré, et les mots mal tapés ont leur propre seuil (environ quatre justes sur cinq affichés).
 
 La barre de départ de l’app a été mesurée sur les textes d’autres personnes ; elle est donc ensuite ajustée aux vôtres. Chaque proposition, affichée ou non, est comparée au mot que vous tapez ensuite, et seul un décompte est conservé : le degré de certitude du modèle et le fait qu’il ait eu raison ou non, jamais de texte. Un mot que vous laissez inachevé, ou que vous corrigez avec Retour arrière avant que la proposition ait été affichée, n’est pas compté. Une fois 400 propositions d’un même type jugées (venant des deux modèles ensemble, du modèle de langue seul ou du petit modèle seul), ce type reçoit sa propre barre, réglée pour que la part de propositions justes parmi celles affichées soit celle que vous avez choisie, sans jamais descendre sous un tiers de la barre de l’app ni dépasser une fois et demie celle-ci. Ce que vous avez écrit récemment compte plus que ce que vous avez écrit il y a longtemps. Sous le choix, une ligne indique l’avancement, **Apprentissage à partir de vos écrits (120 sur 400)**, puis, une fois terminé, **Le degré de certitude exigé est ajusté à votre façon d’écrire (900 réponses évaluées).** Le décompte recommence quand l’app apporte une nouvelle version du petit modèle, quand le premier modèle est créé à partir de vos écrits et quand vous [réinitialisez les chiffres](#how-much-it-helps).
 
@@ -388,7 +408,7 @@ Tant qu’un cycle est en cours, cette ligne propose **Pause** et **Arrêter**. 
 
 ### Ce que cela vous apporte
 
-Sous **Comment ça vous aide**, dans la même section, deux lignes montrent ce que les suggestions ont fait pour vous jusqu’ici : les **frappes économisées** (et la part de votre saisie qu’elles représentent), et le nombre de suggestions **justes** parmi celles qui ont été évaluées, avec le nombre de celles que vous avez prises avec Tab. Une suggestion est juste quand vous l’avez acceptée (Tab, ou → pour deux mots) ou que vous avez tapé vous-même tout le mot gris ; elle est fausse quand vous avez tapé autre chose pendant qu’elle s’affichait. Une suggestion que vous avez masquée avec Esc, ou qui a disparu parce que vous avez cliqué ailleurs, envoyé le message ou déplacé le curseur, n’est ni l’un ni l’autre. Chaque Tab ou → économise les lettres qu’il ajoute, moins la touche que vous avez pressée.
+Sous **Comment ça vous aide**, dans la même section, deux lignes montrent ce que les suggestions ont fait pour vous jusqu’ici : les **frappes économisées** (et la part de votre saisie qu’elles représentent), et le nombre de suggestions **justes** parmi celles qui ont été évaluées, avec le nombre de celles que vous avez prises avec Tab. Une suggestion est juste quand vous l’avez acceptée (Tab, ou → pour deux mots) ou que vous avez tapé vous-même tout le mot gris ; elle est fausse quand vous avez tapé autre chose pendant qu’elle s’affichait. Une suggestion que vous avez masquée avec Esc, ou qui a disparu parce que vous avez cliqué ailleurs, envoyé le message ou déplacé le curseur, n’est ni l’un ni l’autre. Chaque Tab ou → économise les lettres qu’il ajoute, moins la touche que vous avez pressée. Les mots pris à l’intérieur d’un texte comptent aussi. Dès qu’un mot mal tapé a été marqué, une ligne ajoute combien de **fautes de frappe** vous avez corrigées avec Tab ou d’un toucher, parmi celles qui ont été marquées.
 
 **Afficher les détails** ajoute aujourd’hui, cette semaine et le total depuis le début des compteurs, et **[Réinitialiser les chiffres](/settings?s=suggest&find=Reset%20the%20numbers)** les remet à zéro, après confirmation. Seuls des décomptes sont conservés, jamais ce que vous avez tapé. La réinitialisation relance aussi l’[ajustement du degré de certitude exigé](#how-sure-it-must-be).
 
@@ -520,7 +540,9 @@ Il cesse d’écouter pour dire ces messages, puis écoute de nouveau. Les sessi
 - « L’apprentissage des suggestions de mots utilise-t-il la carte graphique ? Sinon, pourquoi ? » / « Fais apprendre les suggestions de mots uniquement sur le processeur. »
 - « Le modèle de langage tourne-t-il pour les suggestions de mots ? Sinon, pourquoi ? »
 - « Désactive les suggestions de mots dans ce navigateur uniquement. »
-- « Combien de frappes les suggestions de mots m’ont-elles fait économiser ? »
+- « Combien de frappes les suggestions de mots m’ont-elles fait économiser ? » / « Combien de fautes de frappe ai-je corrigées avec Tab ? »
+- « Arrête de marquer les fautes de frappe, mais garde les mots en gris. » / « Ne suggère pas de mots à l’intérieur d’un texte. »
+- « Oublie les mots que je t’ai dit de garder tels que je les ai tapés. »
 - « Est-ce que les suggestions de mots ont déjà ajusté à ma façon d’écrire le degré de certitude qu’elles doivent atteindre ? »
 - « Active la reconnaissance vocale sur cet ordinateur, avec le modèle Petit. »
 - « Utilise mon serveur de reconnaissance vocale à l’adresse http://192.168.1.20:8000/v1 pour la dictée, avec le modèle whisper-large-v3. »

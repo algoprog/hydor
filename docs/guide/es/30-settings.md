@@ -316,7 +316,10 @@ No hace falta saber dónde está una opción: escribe lo que buscas en el cuadro
 - [**Tamaño del modelo de lenguaje**](/settings?s=suggest&find=Language%20model%20size): El modelo de lenguaje en 8 bits (mejor) o en 4 bits (más pequeño, algo peor).
 - [**Seguridad antes de mostrar**](/settings?s=suggest&find=How%20sure%20before%20showing): Qué tan segura debe ser una sugerencia para mostrarse: más sugerencias, o menos pero con más aciertos.
 - [**Mostrar la palabra siguiente**](/settings?s=suggest&find=Show%20the%20next%20word): También la palabra siguiente, más tenue.
+- [**Sugerir dentro de un texto**](/settings?s=suggest&find=Suggest%20inside%20a%20text): También sugiere cuando hay más texto después del cursor; la palabra aparece justo encima.
+- [**Corregir erratas**](/settings?s=suggest&find=Correct%20typos): Muestra la palabra correcta cuando escribes una mal; Tab la inserta y Esc la deja como está.
 - [**Restablecer los números**](/settings?s=suggest&find=Reset%20the%20numbers): Vuelve a contar desde cero las pulsaciones ahorradas y las sugerencias acertadas, y aprende de nuevo cuán segura debe estar una sugerencia.
+- [**Olvidar las palabras que conservé**](/settings?s=suggest&find=Forget%20the%20words%20I%20kept): Las palabras que conservaste tal como las escribiste se pueden volver a marcar como erratas.
 - [**En los cuadros de mensaje**](/settings?s=suggest&find=In%20message%20boxes): Sugerencias en el cuadro donde escribes un mensaje a un agente.
 - [**En documentos**](/settings?s=suggest&find=In%20documents): Sugerencias mientras escribes en un documento.
 - [**En notas**](/settings?s=suggest&find=In%20notes): Sugerencias en las notas.

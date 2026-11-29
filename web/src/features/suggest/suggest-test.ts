@@ -1,8 +1,10 @@
 // Script tests for word suggestions' rules (logic.ts) and one text box's controller (suggester.ts). Build and run:
 //   OUTDIR=dist/dev node scripts/build-server.mjs web/src/features/suggest/suggest-test.ts && node dist/dev/suggest-test.js
+import type { Run } from '@shared/docs';
 import type { SuggestCounts, SuggestJudged, SuggestRequest, SuggestResponse } from '@shared/suggest';
-import { addCounts, addVerdict, afterSpace, allowed, atWordEnd, backspaced, binOf, charCount, consume, greyOf, guessOf, hasCounts, hasJudged, judgeTyped, mergeJudged, noCounts, requestOf, savedBy, splitCounts, startsWord, summarise, takeAll, takenCounts, takeWord, typedBetween, typedChars, verdictOf, type Field, type Gate } from './logic';
+import { addCounts, addVerdict, afterSpace, allowed, atWordEnd, backspaced, binOf, caretAtWord, charCount, chipsOf, consume, currentMark, diffLetters, findMark, fixOwnsTab, fixRequestOf, greyOf, guessOf, hasCounts, hasJudged, intoWord, judgeTyped, leftBehind, mergeJudged, midRequestOf, moveSpot, noCounts, placeMarks, placeOf, punctAfterWord, requestOf, savedBy, seamOf, spaceAfterWord, splitCounts, spotOf, startsWord, summarise, takeAll, takenCounts, takeWord, toMid, typedBetween, typedChars, verdictOf, wordAround, wordEnded, type Field, type Gate, type Mark, type PlaceState, type View } from './logic';
 import { DEBOUNCE_MS, MAX_FLIGHT_MS, Suggester, type Adapter } from './suggester';
+import { hiddenIn, modelAt, visible, visibleAt } from './docmap';
 
 let failed = 0;
 let passed = 0;
@@ -40,7 +42,9 @@ ok(atWordEnd(f('@src/main.ts and then ')), 'after a space once the file is done'
 ok(startsWord(f('a ')) && !startsWord(f('a')), 'a new word begins after whitespace');
 
 // ---- the switches
-const on: Gate = { enabled: true, state: 'ready', where: { chat: true, docs: false, notes: true, other: true }, browser: true };
+const on: Gate = { enabled: true, state: 'ready', where: { chat: true, docs: false, notes: true, other: true }, browser: true, midText: false, fixTypos: false };
+/** Everything on: suggestions inside a text, and words typed wrong. */
+const all: Gate = { ...on, midText: true, fixTypos: true };
 ok(allowed(on, 'chat'), 'allowed when on');
 ok(!allowed(on, 'docs'), 'a place turned off');
 ok(!allowed({ ...on, enabled: false }, 'chat'), 'turned off');
@@ -110,10 +114,10 @@ eq(charCount('😀a'), 2, 'characters of a text');
 eq(savedBy('orld'), 3, 'the characters it inserted minus the key');
 eq(savedBy('a'), 0, 'one character saves nothing');
 eq(savedBy(''), 0, 'never below zero');
-eq(takenCounts({ word: 'orld', next: ' is' }, 'orld', false), { shown: 0, taken: 1, typedThrough: 0, wrong: 0, saved: 3, typedChars: 0 }, 'Tab takes one word');
-eq(takenCounts({ word: 'orld', next: ' is' }, 'orld is', true), { shown: 1, taken: 2, typedThrough: 0, wrong: 0, saved: 6, typedChars: 0 }, '→ takes two: the next was shown too, and one key saved the rest');
-eq(takenCounts({ word: 'orld', next: '' }, 'orld', true), { shown: 0, taken: 1, typedThrough: 0, wrong: 0, saved: 3, typedChars: 0 }, '→ with no next word takes one');
-eq(takenCounts({ word: '', next: ' is' }, ' is', false), { shown: 0, taken: 1, typedThrough: 0, wrong: 0, saved: 2, typedChars: 0 }, 'Tab on only the next word');
+eq(takenCounts({ word: 'orld', next: ' is' }, 'orld', false), { ...noCounts(), shown: 0, taken: 1, typedThrough: 0, wrong: 0, saved: 3, typedChars: 0 }, 'Tab takes one word');
+eq(takenCounts({ word: 'orld', next: ' is' }, 'orld is', true), { ...noCounts(), shown: 1, taken: 2, typedThrough: 0, wrong: 0, saved: 6, typedChars: 0 }, '→ takes two: the next was shown too, and one key saved the rest');
+eq(takenCounts({ word: 'orld', next: '' }, 'orld', true), { ...noCounts(), shown: 0, taken: 1, typedThrough: 0, wrong: 0, saved: 3, typedChars: 0 }, '→ with no next word takes one');
+eq(takenCounts({ word: '', next: ' is' }, ' is', false), { ...noCounts(), shown: 0, taken: 1, typedThrough: 0, wrong: 0, saved: 2, typedChars: 0 }, 'Tab on only the next word');
 const shows = { word: 'orld', next: ' is' };
 eq(judgeTyped(shows, 'o'), { through: 0, fresh: false, wrong: false }, 'a letter of it');
 eq(judgeTyped(shows, 'orld'), { through: 1, fresh: true, wrong: false }, 'the whole word: right, and the next word is now the grey word');
@@ -126,11 +130,11 @@ eq(judgeTyped({ word: '', next: ' is' }, ' '), { through: 0, fresh: false, wrong
 eq(judgeTyped({ word: '', next: ' is' }, ' is'), { through: 1, fresh: false, wrong: false }, 'only the next word showing: all of it');
 ok(backspaced(f('abc'), f('ab')) && backspaced(f('abc', 'x'), f('a', 'x')), 'Backspace, and Ctrl+Backspace');
 ok(!backspaced(f('abc'), f('abcd')) && !backspaced(f('abc', 'x'), f('ab', 'xy')) && !backspaced(f('abc'), f('xy')) && !backspaced(null, f('a')), 'not a deletion before the caret');
-eq(addCounts(noCounts(), { shown: 2, saved: 5 }), { shown: 2, taken: 0, typedThrough: 0, wrong: 0, saved: 5, typedChars: 0 }, 'counts add up');
+eq(addCounts(noCounts(), { shown: 2, saved: 5 }), { ...noCounts(), shown: 2, taken: 0, typedThrough: 0, wrong: 0, saved: 5, typedChars: 0 }, 'counts add up');
 ok(!hasCounts(noCounts()) && hasCounts(addCounts(noCounts(), { wrong: 1 })), 'whether anything was counted');
 eq(splitCounts(noCounts()), [], 'nothing to send');
 eq(splitCounts({ ...noCounts(), typedChars: 12000, saved: 7 }, 5000).map((c) => [c.typedChars, c.saved]), [[5000, 7], [5000, 0], [2000, 0]], 'no count above the cap in one piece');
-eq(summarise({ shown: 10, taken: 3, typedThrough: 2, wrong: 5, saved: 30, typedChars: 70 }), { saved: 30, savedShare: 30, right: 5, judged: 10, rightShare: 50, taken: 3 }, 'the numbers shown');
+eq(summarise({ ...noCounts(), shown: 10, taken: 3, typedThrough: 2, wrong: 5, saved: 30, typedChars: 70 }), { saved: 30, savedShare: 30, right: 5, judged: 10, rightShare: 50, taken: 3 }, 'the numbers shown');
 eq(summarise(noCounts()), { saved: 0, savedShare: 0, right: 0, judged: 0, rightShare: 0, taken: 0 }, 'no division by nothing');
 
 // ---- judging guesses, shown or not
@@ -154,6 +158,137 @@ mergeJudged(j1, j2);
 ok(hasJudged(j1), 'something judged');
 eq([j1.mix?.total[12], j1.mix?.right[12], j1.slm?.total[36], j1.slm?.right[36], j1.llm, j1.mix?.total.length], [3, 2, 1, 0, undefined, 40], 'counts per plan and bin');
 
+// ---- inside a text: where a suggestion goes
+const midOn = { typed: true, seam: false };
+eq([spotOf(f('Hello wor'), midOn), spotOf(f('Hello '), midOn), spotOf(f('Hello wor', '\nnext line'), midOn)], ['end', 'end', 'end'], 'nothing more on the line: the end, as before');
+eq(spotOf(f('Hello wor', ' there'), midOn), 'mid', 'text after the caret, after typing there: inside');
+eq(spotOf(f('Hello wor', ' there'), { typed: false, seam: false }), null, 'inside a text, not before anything was typed there');
+eq(spotOf(f('Hello ', 'there'), { typed: true, seam: false }), null, 'a word begins right before the next one: no');
+eq(spotOf(f('Hello ', 'there'), { typed: true, seam: true }), 'mid', 'a new word put in before the next one (seam): yes');
+eq(spotOf(f('Hel', 'lo there'), { typed: true, seam: false }), null, 'in the middle of a word: no');
+eq(spotOf(f('Hel', 'lo there'), { typed: true, seam: true }), 'mid', 'seam lets a letter follow');
+eq(spotOf(f('Hello ', ' there'), midOn), 'mid', 'after whitespace, before a space: a new word');
+eq(spotOf(f('Hello wor', ', there'), midOn), 'mid', 'before punctuation');
+eq(spotOf(f('Hello,', ' there'), midOn), null, 'after punctuation: no word to suggest');
+eq(spotOf(f('Hello wor', ' there', { selected: true }), midOn), null, 'a selection');
+eq(spotOf(f('Hello wor', ' there', { composing: true }), midOn), null, 'an input method');
+eq(spotOf(f('   ', ' there'), midOn), null, 'no text before it');
+eq(spotOf(f('see @src/ma', ' there'), midOn), null, 'an @file being picked');
+eq(spotOf(f('/comp', ' there'), midOn), null, 'a /command');
+eq(spotOf(f('see https://exam', ' there'), midOn), null, 'an address');
+eq(spotOf(f('Hello wor', ' there'), { typed: true, seam: true }), 'mid', 'seam changes nothing before a space');
+eq(spotOf(f('Hello w', 'Ωmega'), { typed: true, seam: false }), null, 'a letter of another script after it counts as a word letter');
+eq([seamOf(f('Hello ', 'there')), seamOf(f('', 'there')), seamOf(f('Hello', ' there')), seamOf(f('Hello ', '. there')), seamOf(f('Hello', 'there'))], [true, true, false, false, false], 'a seam: whitespace or nothing before, a letter after');
+
+// ---- the place a caret came to, and what was typed there
+let pl: PlaceState | null = null;
+pl = placeOf(pl, null, f('Hello ', 'world'), { grown: false });
+eq([pl.seam, pl.typed], [true, false], 'a caret comes to a seam: nothing typed yet');
+pl = placeOf(pl, f('Hello ', 'world'), f('Hello n', 'world'), { grown: true });
+eq([pl.seam, pl.typed], [true, true], 'typing there keeps the seam');
+pl = placeOf(pl, f('Hello n', 'world'), f('Hello ne', 'world'), { grown: true });
+eq([pl.seam, pl.typed], [true, true], 'and more typing keeps it');
+pl = placeOf(pl, f('Hello ne', 'world'), f('Hello n', 'world'), { grown: false });
+eq([pl.seam, pl.typed, pl.before], [false, false, 'Hello n'], 'Backspace starts over (no seam after a letter)');
+pl = placeOf(pl, f('Hello n', 'world'), f('Hello n', 'wor'), { grown: false });
+eq([pl.typed, pl.after], [false, 'wor'], 'the text after changed: a new place');
+pl = placeOf(null, null, f('ab', ' cd'), { grown: false });
+pl = placeOf(pl, f('ab', ' cd'), f('ab', ' cd', { id: 'p2' }), { grown: true });
+eq(pl.typed, false, 'another box (id): a new place, typing there is a new start');
+pl = placeOf(null, null, f('ab', ' cd'), { grown: false });
+pl = placeOf(pl, f('ab', ' cd'), f('ab', ' cd'), { grown: false, tab: true });
+eq(pl.typed, true, 'Tab taking a suggestion is typing there');
+pl = placeOf(pl, f('ab', ' cd'), f('xy', ' cd'), { grown: false });
+eq(pl.typed, false, 'the text before no longer begins as it did: a new place');
+pl = placeOf(null, null, f('ab', ' cd'), { grown: false });
+pl = placeOf(pl, f('ab', ' cd'), f('ab pasted text', ' cd'), { grown: false });
+eq(pl.typed, false, 'a paste is not typing');
+
+// ---- what is sent inside a text, and for a fix alone
+eq(midRequestOf('chat', f('Hello w', ' there'), { reply: 'r', session: 's' }, 'c1', false), { surface: 'chat', text: 'Hello w', client: 'c1', reply: 'r', session: 's', after: ' there' }, 'inside a text: the text after the caret goes too');
+eq(midRequestOf('notes', f('Hello ', 'x'.repeat(500)), {}, 'c1', true).after?.length, 300, 'at most 300 characters of it');
+eq(midRequestOf('notes', f('Hello ', 'world'), {}, 'c1', true).apart, true, 'apart when a new word is put in before the next one');
+eq(midRequestOf('notes', f('Hello w', ' world'), {}, 'c1', false).apart, undefined, 'and not otherwise');
+eq(requestOf('chat', f('Hello w'), {}, 'c1').after, undefined, 'at the end of a text: no after');
+eq(fixRequestOf('chat', f('I saw teh.'), {}, 'c1'), { surface: 'chat', text: 'I saw teh.', client: 'c1', want: 'fix' }, 'a fix alone, nothing after');
+eq(fixRequestOf('chat', f('I saw t', 'eh cat'), {}, 'c1').after, 'eh cat', 'with the rest of the word after the caret');
+eq(fixRequestOf('chat', f('I saw teh ', 'cat'), {}, 'c1').after, 'cat', 'and a word that follows');
+eq(fixRequestOf('chat', f('I saw teh', '\nnext'), {}, 'c1').after, undefined, 'a new line after: nothing');
+eq(fixRequestOf('chat', f('I saw teh', ' cat'), {}, 'c1').after, ' cat', 'more text on the line: it goes');
+
+// ---- counted apart inside a text
+eq(toMid({ shown: 1, taken: 2, typedThrough: 1, wrong: 1, saved: 3, typedChars: 4, fixShown: 1 }), { typedChars: 4, fixShown: 1, midShown: 1, midTaken: 2, midThrough: 1, midWrong: 1, midSaved: 3 }, 'inside a text the keys are its own, the typing and the fixes are not');
+eq(summarise({ ...noCounts(), taken: 1, midTaken: 2, typedThrough: 1, midThrough: 1, wrong: 1, midWrong: 2, saved: 3, midSaved: 4, typedChars: 3 }), { saved: 7, savedShare: 70, right: 5, judged: 8, rightShare: 63, taken: 3 }, 'both are summed');
+
+// ---- words typed wrong: where a mark stands
+const mk = (typed: string, left: string, o: Partial<Mark> = {}): Mark => ({ typed, word: 'x', conf: 0.9, open: false, left, at: 1, ...o });
+eq(findMark('I saw teh cat', mk('teh', 'I saw ')), { start: 6, end: 9 }, 'a mark stands where its word is');
+eq(findMark('Yesterday I saw teh cat', mk('teh', 'I saw ')), { start: 16, end: 19 }, 'moved by typing before it');
+eq(findMark('I saw the cat', mk('teh', 'I saw ')), null, 'the word changed: gone');
+eq(findMark('I see teh cat', mk('teh', 'I saw ')), null, 'what was before it changed: gone');
+eq(findMark('I saw tehs cat', mk('teh', 'I saw ')), null, 'a longer word is another word');
+eq(findMark('I saw xteh cat', mk('teh', 'I saw ')), null, 'with a letter before it too');
+eq(findMark('I saw teh', mk('teh', 'I saw ')), { start: 6, end: 9 }, 'at the end of the text');
+eq(findMark('teh cat', mk('teh', '')), { start: 0, end: 3 }, 'at the start, nothing before it');
+eq(findMark('teh teh', mk('teh', 'teh ')), { start: 4, end: 7 }, 'the first place where what stands before it fits');
+eq(findMark('teh teh', mk('teh', '')), { start: 0, end: 3 }, 'and the first place of all when nothing was before it');
+eq(findMark('I saw (teh) cat', mk('teh', 'I saw (')), { start: 7, end: 10 }, 'punctuation ends a word');
+eq(findMark("I saw it's cat", mk("it's", 'I saw ')), { start: 6, end: 10 }, "an apostrophe is part of a word");
+eq(findMark('I recieve it', mk('recie', 'I ', { open: true })), { start: 2, end: 9 }, 'an open mark: the word may have gone on by letters');
+eq(findMark('I recieved it', mk('recie', 'I ', { open: true })), { start: 2, end: 10 }, 'by three');
+eq(findMark('I recievedd it', mk('recie', 'I ', { open: true })), null, 'not by four');
+eq(findMark('I recieve it', mk('recie', 'I ')), null, 'a closed mark does not grow');
+eq(findMark('I recie it', mk('recie', 'I ', { open: true })), { start: 2, end: 7 }, 'an open mark as it was found');
+eq(findMark('I saw  cat', mk('', 'I saw ')), null, 'an empty word is nothing');
+eq(placeMarks('I saw teh cat tpyo', [mk('teh', 'I saw ', { at: 1 }), mk('gone', 'x'), mk('tpyo', 'cat ', { at: 2 })]).map((x) => [x.mark.typed, x.spot.start, x.spot.end]), [['teh', 6, 9], ['tpyo', 14, 18]], 'the marks that stand, with where');
+
+eq([moveSpot({ start: 6, end: 9 }, 'I saw teh cat', 'I saw teh cat'), moveSpot({ start: 6, end: 9 }, 'I saw teh cat', 'I saw teh cats'), moveSpot({ start: 6, end: 9 }, 'I saw teh cat', 'Yes I saw teh cat'), moveSpot({ start: 6, end: 9 }, 'I saw teh cat', 'saw teh cat')], [{ start: 6, end: 9 }, { start: 6, end: 9 }, { start: 10, end: 13 }, { start: 4, end: 7 }], 'a change elsewhere moves it with its words');
+eq([moveSpot({ start: 6, end: 9 }, 'I saw teh cat', 'I saw tech cat'), moveSpot({ start: 6, end: 9 }, 'I saw teh cat', ''), moveSpot({ start: 0, end: 3 }, 'teh', 'the')], [null, null, null], 'a change in it: nowhere');
+eq(moveSpot({ start: 6, end: 9 }, 'aa aa teh', 'aa aa aa teh'), { start: 9, end: 12 }, 'the same letters on both sides of the change');
+
+// ---- the mark the chip shows, and who owns Tab
+const placed = (text: string, ...ms: Mark[]) => placeMarks(text, ms);
+const t1 = 'I saw teh cat and tpyo here now ok';
+const pm = placed(t1, mk('teh', 'I saw ', { at: 1 }), mk('tpyo', 'and ', { at: 2 }));
+eq(currentMark(pm, t1, 7)?.mark.typed, 'teh', 'the caret in a mark: its chip');
+eq(currentMark(pm, t1, 9)?.mark.typed, 'teh', 'at its end too');
+eq(currentMark(pm, t1, 6)?.mark.typed, 'teh', 'and at its start');
+eq(currentMark(pm, t1, 23)?.mark.typed, 'tpyo', 'right after the newest');
+eq(currentMark(pm, t1, 33)?.mark.typed, 'tpyo', 'with up to six words typed after it: still (here "here now ok" is three)');
+eq(currentMark(placed('teh a b c d e f g', mk('teh', '')), 'teh a b c d e f g', 17), null, 'seven words after it: no chip');
+eq(currentMark(placed('teh a b c d e f', mk('teh', '')), 'teh a b c d e f', 15)?.mark.typed, 'teh', 'six words after it: still');
+eq(currentMark(placed('teh a\nb', mk('teh', '')), 'teh a\nb', 7), null, 'a line break between: no chip');
+eq(currentMark(pm, t1, 1), null, 'before every mark: none');
+eq(currentMark(pm, t1, 33, new Set([pm[1].mark]))?.mark.typed, 'teh', 'a mark the caret moved away from is passed over: the one before shows');
+eq(currentMark(pm, t1, 33, new Set([pm[0].mark, pm[1].mark])), null, 'both passed: none');
+eq(currentMark(pm, t1, 20, new Set([pm[0].mark, pm[1].mark]))?.mark.typed, 'tpyo', 'but the caret in a passed mark shows it again');
+eq(fixOwnsTab(t1, { start: 6, end: 9 }, 7, true), true, 'the caret in the word: its Tab');
+eq(fixOwnsTab(t1, { start: 6, end: 9 }, 10, true), true, 'only a space typed since');
+eq(fixOwnsTab('I saw teh, ok', { start: 6, end: 9 }, 11, true), true, 'only punctuation and a space typed since');
+eq(fixOwnsTab(t1, { start: 6, end: 9 }, 14, true), false, 'a word typed since, with a grey word showing: the grey word\'s');
+eq(fixOwnsTab(t1, { start: 6, end: 9 }, 14, false), true, 'no grey word showing: the chip\'s');
+eq([caretAtWord('I saw teh, ok', { start: 6, end: 9 }, 5), caretAtWord('I saw teh, ok', { start: 6, end: 9 }, 6), caretAtWord('I saw teh, ok', { start: 6, end: 9 }, 11), caretAtWord('I saw teh, ok', { start: 6, end: 9 }, 12)], [false, true, true, false], 'in a word or right after it');
+eq([leftBehind('teh a b c d e f', { start: 0, end: 3 }, 15), leftBehind('teh a b c d e f g', { start: 0, end: 3 }, 17), leftBehind('teh\n', { start: 0, end: 3 }, 4), leftBehind('a teh', { start: 2, end: 5 }, 1)], [false, true, true, false], 'left behind: more than six words on, or a line');
+eq([wordEnded('teh.'), wordEnded('teh."'), wordEnded('teh...'), wordEnded('teh....'), wordEnded('teh'), wordEnded('teh. '), wordEnded('. ')], [true, true, true, false, false, false, false], 'a word just ended, by up to three characters');
+eq([spaceAfterWord('teh '), spaceAfterWord('teh  '), spaceAfterWord('teh. '), spaceAfterWord('teh')], [true, false, false, false], 'a word and one space');
+eq([intoWord(f('I saw ', 'teh cat')), intoWord(f('I saw t', 'eh cat')), intoWord(f('I saw teh', ' cat')), intoWord(f('I saw ', '😀'))].map((x) => [x.before, x.after]), [['I saw t', 'eh cat'], ['I saw t', 'eh cat'], ['I saw teh', ' cat'], ['I saw ', '😀']], 'as if one character into the word the caret is before');
+eq([wordAround('I saw teh cat', 7), wordAround('I saw teh cat', 9), wordAround('I saw teh cat', 6), wordAround('I saw teh cat', 5), wordAround('I saw  cat', 6), wordAround('', 0)], [{ start: 6, end: 9 }, { start: 6, end: 9 }, { start: 6, end: 9 }, { start: 2, end: 5 }, null, null], 'the word the caret is in, or at an end of');
+eq([punctAfterWord('I saw teh.'), punctAfterWord('I saw teh,'), punctAfterWord('I saw (teh)'), punctAfterWord('I saw teh "'), punctAfterWord('I saw teh'), punctAfterWord('I saw teh '), punctAfterWord('I saw .'), punctAfterWord('')], [true, true, true, false, false, false, false, false], 'punctuation typed right after a word');
+eq(diffLetters('teh', 'the'), { pre: 't', mid: 'he', post: '' }, 'the letters that differ');
+eq(diffLetters('recieve', 'receive'), { pre: 'rec', mid: 'ei', post: 've' }, 'two letters swapped');
+eq(diffLetters('wich', 'which'), { pre: 'w', mid: 'h', post: 'ich' }, 'one letter added');
+eq(diffLetters('i', 'I'), { pre: '', mid: 'I', post: '' }, 'a capital');
+eq(diffLetters('recie', 'receive'), { pre: 'rec', mid: 'eiv', post: 'e' }, 'an open word: the whole word');
+eq(diffLetters('same', 'same'), { pre: 'same', mid: '', post: '' }, 'nothing differs');
+eq(diffLetters('', 'ab'), { pre: '', mid: 'ab', post: '' }, 'nothing typed');
+
+// ---- Docs: the words as the page shows them, and the model's
+const runs: Run[] = [{ t: 'See ' }, { t: 'fn1', fn: true }, { t: ' the teh' }, { t: 'old', del: 'x' }, { t: ' cat' }];
+eq(visible(runs), 'See  the teh cat', 'only what shows');
+eq([modelAt(runs, 0, 'start'), modelAt(runs, 4, 'start'), modelAt(runs, 4, 'end'), modelAt(runs, 5, 'start'), modelAt(runs, 12, 'end'), modelAt(runs, 12, 'start')], [0, 7, 4, 8, 15, 18], 'a visible place as a place in the model');
+eq([visibleAt(runs, 0), visibleAt(runs, 4), visibleAt(runs, 7), visibleAt(runs, 8), visibleAt(runs, 18), visibleAt(runs, 99)], [0, 4, 4, 5, 12, 16], 'and back');
+eq([hiddenIn(runs, 0, 4), hiddenIn(runs, 4, 8), hiddenIn(runs, 7, 15), hiddenIn(runs, 15, 18), hiddenIn(runs, 18, 19)], [false, true, false, true, false], 'whether something that does not show would be replaced too');
+
 // ---- one box
 interface Box {
   adapter: Adapter;
@@ -170,6 +305,11 @@ function box(text = ''): Box & { type(s: string): void; back(): void; moveTo(n: 
       place: 'chat',
       read: () => (b.focused ? { before: b.text.slice(0, b.caret), after: b.text.slice(b.caret) } : null),
       insert: (s) => ((b.text = b.text.slice(0, b.caret) + s + b.text.slice(b.caret)), (b.caret += s.length)),
+      replace: (a, z, w) => {
+        const tailLen = b.text.length - Math.max(b.caret, z);
+        b.text = b.text.slice(0, a) + w + b.text.slice(z);
+        b.caret = b.text.length - tailLen;
+      },
       context: () => ({ reply: 'the reply', session: 's1' }),
     },
     type: (s) => ((b.text = b.text.slice(0, b.caret) + s + b.text.slice(b.caret)), (b.caret += s.length)),
@@ -187,7 +327,7 @@ async function run() {
   const g = { gate: on };
   const shownLog: (string | null)[] = [];
   const mk = (b: ReturnType<typeof box>) =>
-    new Suggester(b.adapter, (x) => shownLog.push(x ? x.word + '|' + x.next : null), {
+    new Suggester(b.adapter, (v) => shownLog.push(v.grey ? v.grey.word + '|' + v.grey.next : null), {
       send: (req, signal) => {
         sent.push(req);
         signal.addEventListener('abort', () => aborted++);
@@ -256,7 +396,7 @@ async function run() {
   sent.length = 0;
   b = box('ab');
   let release: (r: SuggestResponse | null) => void = () => {};
-  s = new Suggester(b.adapter, (x) => shownLog.push(x ? 'late:' + x.word : null), {
+  s = new Suggester(b.adapter, (v) => shownLog.push(v.grey ? 'late:' + v.grey.word : null), {
     send: (req) => (sent.push(req), new Promise((res) => (release = res))),
     gate: () => g.gate,
     client: 'tab1',
@@ -779,8 +919,787 @@ async function judging() {
   t.s.reset();
 }
 
+
+/**
+ * A box with everything a test needs to see: the requests sent (answered by `st.auto` at once, or left to the test: `answer`),
+ * what was counted, judged and kept, and what was told to be drawn.
+ */
+function rig(text: string, gate: Gate = all, rest = 40) {
+  const b = box(text);
+  const sent: SuggestRequest[] = [];
+  const open: ((r: SuggestResponse | null) => void)[] = [];
+  const judged: unknown[] = [];
+  const kept: string[] = [];
+  const views: View[] = [];
+  const st = { gate, tally: noCounts(), auto: undefined as ((req: SuggestRequest) => SuggestResponse | null) | undefined, now: 0, most: 0 };
+  const s = new Suggester(b.adapter, (v) => views.push(v), {
+    send: (req, signal) => {
+      sent.push(req);
+      st.now++;
+      st.most = Math.max(st.most, st.now);
+      signal.addEventListener('abort', () => st.now--);
+      const a = st.auto?.(req);
+      if (a !== undefined) return Promise.resolve(a).then((r) => (signal.aborted || st.now--, r));
+      return new Promise((res) => open.push((r) => (signal.aborted || st.now--, res(r))));
+    },
+    gate: () => st.gate,
+    client: 'tab1',
+    count: (c) => (st.tally = addCounts(st.tally, c)),
+    judge: (...j) => judged.push(j),
+    keep: (w) => kept.push(w),
+    rest,
+  });
+  const type = (t: string) => {
+    for (const c of t) (b.type(c), s.sync());
+  };
+  const settle = (ms = DEBOUNCE_MS + 25) => sleep(ms);
+  const answer = async (r: SuggestResponse | null, i = open.length - 1) => (open[i](r), await sleep(5));
+  return { b, s, sent, st, judged, kept, views, type, settle, answer };
+}
+const fixAns = (back: number, typed: string, word: string, o: Partial<SuggestResponse['fix'] & object> = {}): SuggestResponse => ans({ show: false, word: '', next: '', conf: 0, ...{ fix: { back, typed, word, conf: 0.9, ...o } } });
+
+async function inside() {
+  const midGate: Gate = { ...on, midText: true };
+  // a caret moved to a place inside a text asks for nothing; typing there does, with what follows
+  let t = rig('Hello world today', midGate);
+  t.st.auto = () => guess('es', { next: ' x', showNext: true });
+  t.b.moveTo(5);
+  t.s.sync();
+  await t.settle();
+  eq(t.sent.length, 0, 'a caret move inside a text: nothing asked');
+  t.type('x');
+  await t.settle();
+  eq(t.sent, [{ surface: 'chat', text: 'Hellox', client: 'tab1', reply: 'the reply', session: 's1', after: ' world today' }], 'typing there asks, with the text after the caret');
+  eq([t.s.grey, t.s.view.mid, t.s.view.grey], [{ word: 'es', next: '' }, true, { word: 'es', next: '' }], 'it shows as a word inside a text, with no next word');
+  eq(t.st.tally, { ...noCounts(), midShown: 1, typedChars: 1 }, 'counted as shown inside a text');
+  eq(t.judged, [], 'never judged');
+  t.s.reset();
+
+  // inside a word: nothing, unless a new word is begun before one
+  t = rig('Hello world', midGate);
+  t.st.auto = () => guess('es');
+  t.b.moveTo(8);
+  t.s.sync();
+  t.type('a');
+  await t.settle();
+  eq(t.sent.length, 0, 'typing in the middle of a word: nothing');
+  t.s.reset();
+  t = rig('Hello world', midGate);
+  t.st.auto = () => guess('ey');
+  t.b.moveTo(6);
+  t.s.sync();
+  t.type('h');
+  await t.settle();
+  eq(t.sent.map((r) => [r.text, r.after, r.apart]), [['Hello h', 'world', true]], 'a new word put in before another: asks, with apart');
+  eq(t.s.view.mid, true, 'and shows inside the text');
+  t.s.reset();
+
+  // Backspace starts over; so does a caret move
+  t = rig('Hello x world', midGate);
+  t.st.auto = () => null;
+  t.b.moveTo(7);
+  t.s.sync();
+  t.b.back();
+  t.s.sync();
+  await t.settle();
+  eq(t.sent.length, 0, 'Backspace: nothing typed there');
+  t.type('y');
+  await t.settle();
+  eq(t.sent.length, 1, 'typing again asks');
+  t.b.moveTo(3);
+  t.s.sync();
+  t.b.moveTo(7);
+  t.s.sync();
+  t.type('z');
+  await t.settle();
+  eq(t.sent.length, 2, 'a caret move away and back, then typing: asks');
+  t.s.reset();
+
+  // switched off in the settings
+  t = rig('Hello world', on);
+  t.st.auto = () => guess('es');
+  t.b.moveTo(5);
+  t.s.sync();
+  t.type('x');
+  await t.settle();
+  eq([t.sent.length, t.s.grey], [0, null], 'Suggest inside a text off: nothing asked');
+  t.s.reset();
+
+  // typed through, taken, → left to the box, Esc
+  t = rig('I li cats', midGate);
+  t.st.auto = () => guess('e', { conf: 0.6 });
+  t.b.moveTo(4);
+  t.s.sync();
+  t.type('k');
+  await t.settle();
+  eq(t.s.grey, { word: 'e', next: '' }, 'shows');
+  t.type('e');
+  eq([t.st.tally.midThrough, t.st.tally.typedThrough, t.st.tally.typedChars, t.judged.length], [1, 0, 2, 0], 'typed through: counted inside a text, typing counted as ever, no verdict judged');
+  t.s.reset();
+  t = rig('I li cats', midGate);
+  t.st.auto = () => guess('ed');
+  t.b.moveTo(4);
+  t.s.sync();
+  t.type('k');
+  await t.settle();
+  ok(!t.s.key(key('ArrowRight')), '→ is the box\'s inside a text');
+  ok(t.s.key(key('Tab')), 'Tab takes it');
+  eq(t.b.text, 'I liked cats', 'inserted');
+  eq([t.st.tally.midTaken, t.st.tally.midSaved, t.st.tally.taken, t.st.tally.typedChars], [1, 1, 0, 1], 'counted inside a text; what Tab inserted is not typing');
+  await t.settle();
+  eq(t.sent.length, 2, 'and the word at the caret is asked again, as typing there');
+  t.s.reset();
+  t = rig('I li cats', midGate);
+  t.st.auto = () => guess('ked');
+  t.b.moveTo(4);
+  t.s.sync();
+  t.type('k');
+  await t.settle();
+  ok(t.s.key(key('Escape')), 'Esc is taken');
+  eq(t.s.grey, null, 'hides it');
+  t.type('e');
+  await t.settle();
+  eq([t.s.grey, t.sent.length], [null, 1], 'until the next word');
+  t.type(' ');
+  await t.settle();
+  eq(t.sent.length, 2, 'a new word asks again');
+  t.s.reset();
+
+  // the end of a text is as it was, the keys too
+  t = rig('Hello w', midGate);
+  t.st.auto = () => guess('orld', { next: ' is', showNext: true });
+  t.s.sync();
+  await t.settle();
+  eq([t.s.view.mid, t.s.grey, t.sent[0].after], [false, { word: 'orld', next: ' is' }, undefined], 'at the end: grey, with a next word, no after');
+  ok(t.s.key(key('ArrowRight')), '→ at the end still takes it');
+  eq(t.st.tally.taken, 2, 'counted as before');
+  t.s.reset();
+}
+
+async function fixing() {
+  const wants = (t: { sent: SuggestRequest[] }) => t.sent.map((r) => r.want ?? 'all');
+  // an answer with a fix makes a mark, shown with its chip
+  let t = rig('I saw teh', all);
+  t.st.auto = () => fixAns(3, 'teh', 'the');
+  t.s.sync();
+  await t.settle();
+  eq(t.s.view.marks, [{ start: 6, end: 9 }], 'the word is marked');
+  eq(t.s.view.fix, { start: 6, end: 9, typed: 'teh', word: 'the', tab: true }, 'with its chip: Tab is its');
+  eq([t.st.tally.fixShown, t.s.marks[0]?.left, t.s.marks[0]?.open], [1, 'I saw ', false], 'counted once, with what stood before it');
+  t.s.reset();
+  eq([t.s.view.marks, t.s.view.fix, t.s.marks.length], [[], null, 1], 'a blur hides the chip and the marks, and keeps them');
+  t.s.sync();
+  eq([t.s.view.marks.length, t.s.view.fix?.word], [1, 'the'], 'they show again on the focus');
+  t.b.focused = false;
+  t.s.sync();
+  t.b.focused = true;
+  t.s.sync();
+  eq(t.st.tally.fixShown, 1, 'and are not counted again');
+  t.s.reset();
+
+  // an answer about text that has moved on is not taken
+  t = rig('I saw teh', all);
+  t.s.sync();
+  await t.settle();
+  t.type('x');
+  await t.answer(fixAns(3, 'teh', 'the'));
+  eq([t.s.marks.length, t.st.tally.fixShown], [0, 0], 'the word is no longer there as it was: ignored');
+  t.s.reset();
+  t = rig('I saw teh', all);
+  t.s.sync();
+  await t.settle();
+  await t.answer(fixAns(5, 'teh', 'the'));
+  eq(t.s.marks.length, 0, 'a place that is not where it says: ignored');
+  t.s.reset();
+  t = rig('I saw teh', all);
+  t.s.sync();
+  await t.settle();
+  t.type(' ');
+  await t.answer(fixAns(3, 'teh', 'the'));
+  eq(t.s.marks.length, 1, 'text typed after it: still taken');
+  t.s.reset();
+
+  // someone who types fast: the answer tells of the word before the one being typed, each time, and it is marked once
+  t = rig('I saw teh c', all);
+  t.st.auto = (r) => fixAns(r.text.length - 6, 'teh', 'the');
+  t.s.sync();
+  await t.settle();
+  eq([t.s.view.marks, t.s.view.fix?.word, t.s.view.fix?.tab], [[{ start: 6, end: 9 }], 'the', true], 'the word before is marked, its chip shows (nothing grey: Tab is its)');
+  const first = t.s.marks[0];
+  t.type('at');
+  await t.settle();
+  ok(t.s.marks.length === 1 && t.s.marks[0] === first, 'told again: the same mark, as it was');
+  eq(t.st.tally.fixShown, 1, 'and counted once');
+  t.s.reset();
+
+  // an open mark goes when the answer says nothing about its word, even if it tells of another word
+  t = rig('I saw teh beatif', all);
+  t.st.auto = () => fixAns(6, 'beatif', 'beautiful', { open: true });
+  t.s.sync();
+  await t.settle();
+  eq([t.s.marks.length, t.s.marks[0]?.open], [1, true], 'an open mark');
+  t.st.auto = (r) => fixAns(r.text.length - 6, 'teh', 'the');
+  t.type('y');
+  await t.settle();
+  eq(t.s.marks.map((m) => m.typed), ['teh'], 'the open mark is gone, the word before is marked');
+  t.s.reset();
+
+  // Tab puts it in, once, and keeps the caret
+  t = rig('I saw teh cat', all);
+  t.st.auto = () => fixAns(3, 'teh', 'the');
+  t.b.moveTo(7);
+  t.s.sync();
+  t.b.moveTo(9);
+  t.s.sync();
+  await t.settle(80);
+  eq(wants(t), ['fix'], 'a caret that came to a word and rested asks for it once');
+  ok(!!t.s.view.fix, 'its chip shows');
+  t.st.auto = () => null;
+  ok(t.s.key(key('Tab')), 'Tab is taken');
+  eq([t.b.text, t.b.caret], ['I saw the cat', 9], 'the word is put in place and the caret stays at its end');
+  eq([t.st.tally.fixTaken, t.st.tally.typedChars, t.s.marks.length, t.s.view.fix], [1, 0, 0, null], 'counted once, never as typing; the mark is gone');
+  await t.settle();
+  t.s.reset();
+  t = rig('I saw teh cat', all);
+  t.st.auto = () => fixAns(2, 'teh', 'the');
+  t.b.moveTo(8);
+  t.s.sync();
+  await t.settle(80);
+  ok(t.s.key(key('Tab')), 'Tab with the caret inside the word');
+  eq([t.b.text, t.b.caret], ['I saw the cat', 9], 'the caret ends the word');
+  t.s.reset();
+  t = rig('I saw teh cat', all);
+  t.st.auto = () => fixAns(7, 'teh', 'the');
+  t.s.sync();
+  await t.settle(80);
+  ok(!!t.s.view.fix, 'the caret at the end of the line, the mark before: its chip');
+  ok(t.s.key(key('Tab')), 'Tab');
+  eq([t.b.text, t.b.caret], ['I saw the cat', 13], 'the caret stays after the text that followed');
+  t.st.auto = () => ans({ word: 'x', show: true });
+  t.s.sync();
+  await t.settle();
+  t.s.reset();
+
+  // Tab asks again as after typing, so that grey text comes back
+  t = rig('I saw teh', all);
+  t.st.auto = (r) => (r.text === 'I saw teh' ? fixAns(3, 'teh', 'the') : guess(' cat'));
+  t.s.sync();
+  await t.settle();
+  ok(t.s.key(key('Tab')), 'Tab');
+  await t.settle();
+  eq([t.sent.length, t.s.grey?.word], [2, ' cat'], 'asked again after the fix; its grey word shows');
+  t.s.reset();
+
+  // Esc keeps the word: counted, told, and never marked again here
+  t = rig('I saw teh', all);
+  t.st.auto = () => fixAns(3, 'teh', 'the');
+  t.s.sync();
+  await t.settle();
+  ok(t.s.key(key('Escape')), 'Esc is taken by the chip');
+  eq([t.kept, t.st.tally.fixKept, t.s.marks.length, t.s.view.fix, t.b.text], [['teh'], 1, 0, null, 'I saw teh'], 'kept: told, counted, nothing changed');
+  t.type(' ');
+  await t.settle();
+  eq([t.s.marks.length, t.st.tally.fixShown], [0, 1], 'never marked again in this box');
+  t.s.reset();
+  t = rig('I saw teh', all);
+  t.st.auto = () => fixAns(3, 'teh', 'the');
+  t.s.sync();
+  await t.settle();
+  t.s.keep();
+  eq([t.kept, t.st.tally.fixKept], [['teh'], 1], 'the chip\'s × does the same');
+  t.s.reset();
+  t = rig('I saw teh', all);
+  t.st.auto = () => fixAns(3, 'teh', 'the');
+  t.s.sync();
+  await t.settle();
+  t.s.accept();
+  eq([t.b.text, t.st.tally.fixTaken], ['I saw the', 1], 'and a tap on the word does what Tab does');
+  t.s.reset();
+
+  // the words typed wrong are left alone when there is none
+  t = rig('I saw the', all);
+  t.st.auto = () => ans({ show: false, word: '' });
+  t.s.sync();
+  await t.settle();
+  eq([t.s.marks.length, t.s.view.fix], [0, null], 'no fix: no mark');
+  ok(!t.s.key(key('Tab')) && !t.s.key(key('Escape')), 'and the keys are the box\'s');
+  t.s.reset();
+
+  // an open mark: the word goes on, and a later answer with no fix takes it away; Tab replaces to the caret
+  t = rig('I saw recie', all);
+  t.st.auto = (r) => (r.text === 'I saw recie' ? fixAns(5, 'recie', 'receive', { open: true }) : ans({ show: false, word: '' }));
+  t.s.sync();
+  await t.settle();
+  eq([t.s.marks[0]?.open, t.s.view.fix?.word], [true, 'receive'], 'an open mark');
+  t.st.auto = undefined;
+  t.type('v');
+  eq(t.s.view.fix?.typed, 'recieve'.slice(0, 6), 'the word goes on: the mark stays on it');
+  t.st.auto = () => fixAns(6, 'reciev', 'receive', { open: true });
+  await t.settle();
+  ok(t.s.key(key('Tab')), 'Tab');
+  eq(t.b.text, 'I saw receive', 'an open mark is replaced up to the caret');
+  t.s.reset();
+  t = rig('I saw recie', all);
+  t.st.auto = (r) => (r.text === 'I saw recie' ? fixAns(5, 'recie', 'receive', { open: true }) : ans({ show: false, word: '' }));
+  t.s.sync();
+  await t.settle();
+  t.type('v');
+  await t.settle();
+  eq([t.s.marks.length, t.s.view.fix], [0, null], 'a new answer for the place with no fix takes an open mark away');
+  t.s.reset();
+  t = rig('I saw teh', all);
+  t.st.auto = (r) => (r.text === 'I saw teh' ? fixAns(3, 'teh', 'the') : ans({ show: false, word: '' }));
+  t.s.sync();
+  await t.settle();
+  t.type(' ');
+  await t.settle();
+  eq(t.s.marks.length, 1, 'a closed mark stays');
+  t.s.reset();
+
+  // marks survive typing elsewhere, the chip goes after six words, and a caret move passes them
+  t = rig('I saw teh', all);
+  t.st.auto = (r) => (r.text === 'I saw teh' ? fixAns(3, 'teh', 'the') : null);
+  t.s.sync();
+  await t.settle();
+  t.type(' one two three four five six');
+  eq(t.s.view.fix?.word, 'the', 'six words typed after it: its chip');
+  eq(t.s.view.fix?.tab, true, 'and no grey word, so its Tab');
+  t.type(' seven');
+  eq([t.s.view.fix, t.s.view.marks.length], [null, 1], 'a seventh: no chip, the mark stays');
+  t.b.moveTo(7);
+  t.s.sync();
+  eq(t.s.view.fix?.word, 'the', 'the caret in it: its chip again');
+  t.b.moveTo(t.b.text.length);
+  t.s.sync();
+  eq(t.s.view.fix, null, 'the caret passed and far: none');
+  t.b.text = 'Before. ' + t.b.text;
+  t.b.caret = 12;
+  t.s.sync();
+  eq(t.s.view.marks, [{ start: 14, end: 17 }], 'typing before it moves the mark with its word');
+  t.b.text = '';
+  t.b.caret = 0;
+  t.s.sync();
+  eq([t.s.marks.length, t.s.view.marks], [0, []], 'a box emptied: the marks are dropped');
+  t.s.reset();
+
+  // the word changed: the mark is gone
+  t = rig('I saw teh cat', all);
+  t.st.auto = () => fixAns(3, 'teh', 'the');
+  t.b.moveTo(9);
+  t.s.sync();
+  await t.settle(80);
+  eq(t.s.marks.length, 1, 'a mark');
+  t.b.text = 'I saw teh. cat';
+  t.s.sync();
+  eq(t.s.marks.length, 1, 'punctuation after it does not change the word');
+  t.b.text = 'I saw tehh. cat';
+  t.s.sync();
+  eq(t.s.marks.length, 0, 'the word changed: gone');
+  t.s.reset();
+
+  // the chip's Tab is the grey word's when the caret has gone on and a grey word shows
+  t = rig('I saw teh cat an', all);
+  t.st.auto = () => ans({ word: 'd', next: '', fix: { back: 10, typed: 'teh', word: 'the', conf: 0.9 } });
+  t.s.sync();
+  await t.settle();
+  eq([t.s.view.grey?.word, t.s.view.fix?.word, t.s.view.fix?.tab], ['d', 'the', false], 'both show, the Tab is the grey word\'s');
+  ok(t.s.key(key('Tab')), 'Tab');
+  eq(t.b.text, 'I saw teh cat and', 'it takes the grey word');
+  ok(t.s.marks.length === 1, 'the mark stays');
+  t.s.reset();
+
+  // an adapter that cannot replace
+  t = rig('I saw teh', all);
+  t.st.auto = () => fixAns(3, 'teh', 'the');
+  t.s.sync();
+  await t.settle();
+  t.b.adapter.replace = () => false;
+  t.s.accept();
+  eq([t.b.text, t.st.tally.fixTaken, t.s.marks.length], ['I saw teh', 0, 0], 'nothing replaced: nothing counted, the mark goes');
+  t.s.reset();
+
+  // punctuation asks for a fix alone, through the same single flight
+  t = rig('I saw teh', all);
+  t.st.auto = () => fixAns(4, 'teh', 'the');
+  t.s.sync();
+  await t.settle();
+  t.sent.length = 0;
+  t.s.marks.length = 0;
+  t.type('.');
+  await t.settle();
+  eq(wants(t), ['fix'], 'a full stop after a word: a fix alone');
+  eq(t.sent[0].text, 'I saw teh.', 'with the text before the caret');
+  eq(t.s.view.fix?.word, 'the', 'and its answer is a mark');
+  t.s.reset();
+  t = rig('I saw teh', all);
+  t.s.sync();
+  await t.settle();
+  eq(wants(t), ['all'], 'the word at the end of a text, as before');
+  t.type('.');
+  await t.settle();
+  eq([wants(t), t.st.most], [['all'], 1], 'a request is out: the fix waits for it');
+  await t.answer(ans({ show: false, word: '' }));
+  await t.settle();
+  eq([wants(t), t.st.most], [['all', 'fix'], 1], 'and is asked for when it answers: never two at once');
+  t.s.reset();
+  t = rig('I saw teh', all);
+  t.st.auto = () => null;
+  t.s.sync();
+  await t.settle();
+  t.sent.length = 0;
+  t.type(', and');
+  await t.settle();
+  eq(wants(t).filter((w) => w === 'fix').length <= 1, true, 'at most one fix for it (the word typed after it asks for the word)');
+  t.s.reset();
+  t = rig('I saw (teh', all);
+  t.st.auto = () => null;
+  t.s.sync();
+  await t.settle();
+  t.sent.length = 0;
+  t.type(')');
+  await t.settle();
+  eq(wants(t), ['fix'], 'a closing bracket too');
+  t.type(' ');
+  t.type('"');
+  await t.settle();
+  eq(wants(t), ['fix'], 'a quote after a space is not after a word');
+  t.s.reset();
+  t = rig('I saw teh', { ...all, fixTypos: false });
+  t.st.auto = () => fixAns(3, 'teh', 'the');
+  t.s.sync();
+  t.type('.');
+  await t.settle(80);
+  eq([t.sent.filter((r) => r.want === 'fix').length, t.s.marks.length], [0, 0], 'Correct typos off: no fix asked, none taken');
+  t.s.reset();
+
+  // the caret at rest: once per word, only after a caret move
+  const none = ans({ show: false, word: '' });
+  t = rig('I saw teh cat', all);
+  t.st.auto = () => none;
+  t.b.moveTo(7);
+  t.s.sync();
+  await t.settle(20);
+  eq(t.sent.length, 0, 'not before it has rested');
+  await t.settle(60);
+  eq(wants(t), ['fix'], 'rested in a word: asked');
+  eq([t.sent[0].text, t.sent[0].after], ['I saw t', 'eh cat'], 'with the rest of the word');
+  t.b.moveTo(11);
+  t.s.sync();
+  await t.settle(80);
+  eq(t.sent.length, 2, 'another word: asked');
+  t.b.moveTo(8);
+  t.s.sync();
+  await t.settle(80);
+  eq(t.sent.length, 2, 'a word asked about before, at the same place: not again');
+  t.b.moveTo(4);
+  t.s.sync();
+  t.b.moveTo(12);
+  t.s.sync();
+  await t.settle(80);
+  eq(t.sent.length, 2, 'the caret that did not rest: nothing');
+  t.b.moveTo(3);
+  t.s.sync();
+  t.b.moveTo(13);
+  t.s.sync();
+  await t.settle(80);
+  eq(wants(t), ['fix', 'fix', 'all'], 'at the end of a text the word is asked for as usual (its answer holds the fix), not once more alone');
+  t.s.reset();
+  t = rig('I saw teh', all);
+  t.st.auto = () => null;
+  t.type(' x');
+  await t.settle(80);
+  eq(wants(t).filter((w) => w === 'fix').length, 0, 'typing is not a caret move: no rest request');
+  t.s.reset();
+  t = rig('I saw teh cat', all);
+  t.st.auto = () => null;
+  t.b.moveTo(7);
+  t.s.sync();
+  t.b.type('h');
+  t.s.sync();
+  await t.settle(80);
+  eq(wants(t).filter((w) => w === 'fix').length, 0, 'typing after the move cancels the rest');
+  t.s.reset();
+  t = rig('I saw teh cat', { ...all, fixTypos: false });
+  t.st.auto = () => null;
+  t.b.moveTo(7);
+  t.s.sync();
+  await t.settle(80);
+  eq(t.sent.length, 0, 'Correct typos off: the caret resting asks nothing');
+  t.s.reset();
+
+  // at the beginning of a word the caret is asked about as from inside it: that word, not the one before it
+  t = rig('I saw teh cat', all);
+  t.st.auto = () => fixAns(1, 'teh', 'the');
+  t.b.moveTo(6);
+  t.s.sync();
+  await t.settle(80);
+  eq([t.sent[0]?.text, t.sent[0]?.after], ['I saw t', 'eh cat'], 'the caret at the beginning of a word: the word it stands before');
+  eq([t.s.view.marks, t.s.view.fix?.word, t.s.view.fix?.tab], [[{ start: 6, end: 9 }], 'the', true], 'and its answer is the mark there');
+  ok(t.s.key(key('Tab')), 'Tab');
+  eq(t.b.text, 'I saw the cat', 'puts the word in');
+  t.s.reset();
+
+  // the text its places are in is the box's as last read, also when what shows stays the same
+  t = rig('A long beginning, and then I saw teh', all);
+  t.st.auto = (r) => (/teh$/.test(r.text) ? fixAns(3, 'teh', 'the') : none);
+  t.s.sync();
+  await t.settle();
+  const told = t.views.length;
+  t.type(' ');
+  eq([t.views.length, t.s.text, t.s.view.marks], [told, 'A long beginning, and then I saw teh ', [{ start: 33, end: 36 }]], 'nothing told, the text read');
+  t.s.reset();
+
+  // a selection hides the chip and keeps the marks (the selected text is in neither part), wherever it is
+  t = rig('I saw teh cat', all);
+  t.st.auto = () => fixAns(3, 'teh', 'the');
+  t.b.moveTo(9);
+  t.s.sync();
+  await t.settle(80);
+  const read = t.b.adapter.read;
+  for (const [a, z] of [[0, 3], [2, 8], [6, 9], [0, 13]]) {
+    t.b.adapter.read = () => ({ before: t.b.text.slice(0, a), after: t.b.text.slice(z), selected: true, picked: t.b.text.slice(a, z) });
+    t.s.sync();
+    eq([t.s.view.fix, t.s.view.marks], [null, [{ start: 6, end: 9 }]], `a selection from ${a} to ${z}: no chip, the mark stays`);
+  }
+  t.b.adapter.read = read;
+  t.s.sync();
+  eq(t.s.view.fix?.word, 'the', 'and the caret back in the word: its chip again');
+  t.s.reset();
+
+  // a word that was asked about without an answer (the models are loading, the caret moved on first) is asked about again
+  t = rig('I saw teh cat', all);
+  t.st.auto = () => null;
+  t.b.moveTo(7);
+  t.s.sync();
+  await t.settle(80);
+  t.b.moveTo(1);
+  t.s.sync();
+  t.b.moveTo(8);
+  t.s.sync();
+  await t.settle(80);
+  eq(t.sent.map((r) => r.text), ['I saw t', 'I saw te'], 'no answer: asked about again');
+  t.s.reset();
+  t = rig('I saw teh cat', all);
+  t.b.moveTo(7);
+  t.s.sync();
+  await t.settle(80);
+  t.b.moveTo(8);
+  t.s.sync();
+  await t.settle(80);
+  eq([t.sent.length, t.st.most], [2, 1], 'the request dropped because the caret moved on: asked about again, and never two at once');
+  t.s.reset();
+
+  // a fix that waits for the request out is asked for once, and not at all when the word at the caret is asked for
+  t = rig('I saw teh', all);
+  t.s.sync();
+  await t.settle();
+  t.type('.');
+  await t.settle();
+  t.type(' ');
+  await t.settle();
+  await t.answer(none);
+  await t.settle();
+  eq(wants(t), ['all', 'all'], 'a space typed meanwhile: the word at the caret is asked for, whose answer has the fix');
+  await t.answer(none);
+  await t.settle();
+  t.type('x');
+  await t.settle();
+  await t.answer(none);
+  await t.settle();
+  eq(wants(t), ['all', 'all', 'all'], 'and no fix alone is left over from it');
+  t.s.reset();
+  t = rig('I saw teh', all);
+  t.s.sync();
+  await t.settle();
+  t.type('."');
+  await t.settle();
+  await t.answer(none);
+  await t.settle();
+  eq([wants(t), t.sent[1]?.text], [['all', 'fix'], 'I saw teh."'], 'more punctuation typed meanwhile: still asked for');
+  t.s.reset();
+
+  // Suggest inside a text off: a word typed inside a text is checked once it is ended, by a space too
+  t = rig('I saw . Then', { ...all, midText: false });
+  t.st.auto = () => fixAns(4, 'teh', 'the');
+  t.b.moveTo(6);
+  t.s.sync();
+  t.type('teh');
+  await t.settle();
+  eq(t.sent.length, 0, 'the word at the caret is not asked for');
+  t.type(' ');
+  await t.settle();
+  eq([wants(t), t.sent[0]?.text, t.s.view.fix?.word], [['fix'], 'I saw teh ', 'the'], 'a space after it asks for a fix alone');
+  t.s.reset();
+
+  // an open mark that goes on is one typo shown, and kept once however it goes on
+  t = rig('I saw recie', all);
+  t.st.auto = (r) => {
+    const w = /\S+$/.exec(r.text)?.[0] ?? '';
+    return w ? fixAns(w.length, w, 'receive', { open: true }) : fixAns(8, 'recieve', 'receive');
+  };
+  t.s.sync();
+  await t.settle();
+  t.type('v');
+  await t.settle();
+  t.type('e');
+  await t.settle();
+  t.type(' ');
+  await t.settle();
+  eq([t.st.tally.fixShown, t.s.marks.length, t.s.marks[0]?.open, t.s.marks[0]?.typed], [1, 1, false, 'recieve'], 'counted once, as one mark, closed when the word ends');
+  t.s.reset();
+  t = rig('I run kubern', all);
+  t.st.auto = (r) => {
+    const w = /\S+$/.exec(r.text)?.[0] ?? '';
+    return w ? fixAns(w.length, w, 'cuberns', { open: true }) : none;
+  };
+  t.s.sync();
+  await t.settle();
+  ok(t.s.key(key('Escape')), 'Esc');
+  t.type('e');
+  await t.settle();
+  t.type('tes');
+  await t.settle();
+  eq([t.kept, t.s.marks.length, t.st.tally.fixShown, t.st.tally.fixKept], [['kubern'], 0, 1, 1], 'an open word kept: not marked again however it goes on');
+  t.s.reset();
+  t = rig('I saw recie', all);
+  t.st.auto = (r) => (/\s$/.test(r.text) ? none : fixAns(5, 'recie', 'receive', { open: true }));
+  t.s.sync();
+  await t.settle();
+  t.type(' ');
+  eq(t.s.marks.length, 1, 'an open mark, its word just ended');
+  await t.settle();
+  eq(t.s.marks.length, 0, 'and an answer about the ended word with no fix takes it away');
+  t.s.reset();
+
+  // marks the caret has left stay left: gone on from by more than six words, then back; or the focus back elsewhere
+  t = rig('I saw teh', all);
+  t.st.auto = (r) => (r.text === 'I saw teh' ? fixAns(3, 'teh', 'the') : none);
+  t.s.sync();
+  await t.settle();
+  t.type(' a b c d e f g');
+  t.b.text = t.b.text.slice(0, -4);
+  t.b.caret -= 4;
+  t.s.sync();
+  eq([t.s.view.fix, t.s.view.marks.length], [null, 1], 'seven words on and two taken back: no chip again');
+  t.s.reset();
+  t = rig('I saw teh', all);
+  t.st.auto = (r) => (r.text === 'I saw teh' ? fixAns(3, 'teh', 'the') : none);
+  t.s.sync();
+  await t.settle();
+  t.type(' one two');
+  eq(t.s.view.fix?.word, 'the', 'its chip');
+  t.b.focused = false;
+  t.s.sync();
+  t.b.focused = true;
+  t.s.sync();
+  eq(t.s.view.fix?.word, 'the', 'the focus gone and back at the same place: its chip again');
+  t.b.focused = false;
+  t.s.sync();
+  t.b.focused = true;
+  t.b.moveTo(13);
+  t.s.sync();
+  eq([t.s.view.fix, t.s.view.marks.length], [null, 1], 'the focus back at another place: the mark alone');
+  t.s.reset();
+
+  // one chip at a time inside a text: a word typed wrong comes first, and Tab is for what shows
+  t = rig('I saw . Then', all);
+  t.st.auto = (r) => (/teh $/.test(r.text) ? ans({ word: 'cat', next: '', fix: { back: 4, typed: 'teh', word: 'the', conf: 0.9 } }) : /c$/.test(r.text) ? guess('at') : none);
+  t.b.moveTo(6);
+  t.s.sync();
+  t.type('teh ');
+  await t.settle();
+  eq([t.s.grey, t.s.view.fix?.tab, t.st.tally.midShown], [null, true, 0], 'right after a word typed wrong: no word inside the text, and none counted');
+  t.type('c');
+  await t.settle();
+  eq([t.s.grey?.word, t.s.view.mid, t.s.view.fix?.tab, t.st.tally.midShown], ['at', true, false, 1], 'a letter on: the word inside the text has Tab');
+  eq([chipsOf(t.s.view).fix, chipsOf(t.s.view).mid?.word], [null, 'at'], 'and the one chip');
+  ok(t.s.key(key('Tab')), 'Tab');
+  eq(t.b.text, 'I saw teh cat. Then', 'takes it');
+  eq([chipsOf(t.s.view).fix?.word, t.s.view.fix?.tab], ['the', true], 'and the chip of the word typed wrong is back');
+  ok(t.s.key(key('Tab')), 'Tab');
+  eq([t.b.text, t.b.caret], ['I saw the cat. Then', 13], 'puts it right, the caret where it was');
+  t.s.reset();
+  eq(chipsOf({ grey: { word: 'a', next: '' }, mid: false, marks: [], fix: { start: 0, end: 1, typed: 'x', word: 'y', tab: false } }).fix?.word, 'y', 'beside grey text at the end of a text its chip stays');
+
+  // a new word put in before another is still that after a fix in it
+  t = rig('I saw world', all);
+  t.st.auto = (r) => (/teh $/.test(r.text) ? fixAns(4, 'teh', 'the') : none);
+  t.b.moveTo(6);
+  t.s.sync();
+  t.type('teh ');
+  await t.settle();
+  ok(t.s.key(key('Tab')), 'Tab');
+  t.type('b');
+  await t.settle();
+  eq([t.b.text, t.sent.at(-1)?.text, t.sent.at(-1)?.after, t.sent.at(-1)?.apart], ['I saw the bworld', 'I saw the b', 'world', true], 'the word that follows is still another word (apart)');
+  t.s.reset();
+
+  // a key that comes before the change it follows is read is not taken for a chip that has gone
+  t = rig('I saw teh', all);
+  t.st.auto = () => fixAns(3, 'teh', 'the');
+  t.s.sync();
+  await t.settle();
+  t.b.type('x');
+  ok(!t.s.key(key('Tab')) && !t.s.key(key('Escape')), 'the word is no longer there: the keys are the box\'s');
+  eq([t.b.text, t.st.tally.fixTaken, t.st.tally.fixKept], ['I saw tehx', 0, 0], 'and nothing is put in');
+  t.s.reset();
+
+  // switched off while they show
+  t = rig('I saw teh', all);
+  t.st.auto = () => fixAns(3, 'teh', 'the');
+  t.s.sync();
+  await t.settle();
+  t.st.gate = { ...all, fixTypos: false };
+  t.s.sync();
+  eq([t.s.marks.length, t.views.at(-1)?.fix, t.views.at(-1)?.marks], [0, null, []], 'Correct typos off, with no other change: marks and chip go at once');
+  t.s.reset();
+  t = rig('I li cats', all);
+  t.st.auto = () => guess('ked');
+  t.b.moveTo(4);
+  t.s.sync();
+  t.type('k');
+  await t.settle();
+  eq(t.s.view.mid, true, 'a word inside a text');
+  t.st.gate = { ...all, midText: false };
+  t.s.sync();
+  eq([t.s.grey, t.views.at(-1)?.mid], [null, false], 'Suggest inside a text off: it goes at once');
+  t.s.reset();
+
+  // the settings turned off drop the marks
+  const g = { v: all };
+  t = rig('I saw teh', all);
+  t.st.gate = g.v;
+  t.st.auto = () => fixAns(3, 'teh', 'the');
+  t.s.sync();
+  await t.settle();
+  eq(t.s.marks.length, 1, 'a mark');
+  t.st.gate = { ...all, fixTypos: false };
+  t.b.type(' ');
+  t.s.sync();
+  eq([t.s.marks.length, t.s.view.fix, t.s.view.marks], [0, null, []], 'Correct typos turned off: every mark goes');
+  t.s.reset();
+
+  // never more than 20 marks, the oldest go
+  t = rig('', all);
+  const words = Array.from({ length: 22 }, (_, i) => `w${String.fromCharCode(97 + i)}x`);
+  t.st.auto = (r) => {
+    const w = r.text.split(' ').pop()!;
+    return w ? fixAns(w.length, w, w + 'y') : null;
+  };
+  for (const w of words) {
+    t.type(w);
+    await t.settle();
+    t.type(' ');
+  }
+  eq([t.s.marks.length, t.s.marks[0]?.typed, t.s.marks.at(-1)?.typed], [20, 'wcx', 'wvx'], 'twenty marks: the oldest go');
+  t.s.reset();
+}
+
+
 await run();
 await keeping();
 await judging();
+await inside();
+await fixing();
 console.log(failed ? `${failed} failed, ${passed} passed` : `All ${passed} checks passed`);
 process.exit(failed ? 1 : 0);

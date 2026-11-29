@@ -3,19 +3,25 @@
 It reads requests as JSON lines on stdin and answers each with one JSON line on stdout, carrying the request's id back. First it prints
 {"status": "loading"} and, once its libraries are loaded, {"ready": true, "rss": <MB>}.
 
-  {"id", "op": "load", "model_dir", "personal_dir": str|null, "llm_url": str|null, "threads": int, "options": {"k": 1000},
+  {"id", "op": "load", "model_dir", "personal_dir": str|null, "llm_url": str|null, "threads": int, "options": {"k": 1000, "fix": false},
         "calibration"?: {plan: {precision: theta}}}
         -> {"id", "ok": true, "model": "base"|"personal", "languages": {lang: the person's tokens}}
         (calibration: thresholds measured for the release at precisions its calibration.json does not list; its own come first)
   {"id", "op": "suggest", "surface": "chat"|"doc"|"text", "text", "reply"?, "prev"?, "doc"?, "session"?, "precision": 0.2,
-        "next": true, "cache": true, "switch": true, "typed_words": 100, "context_words": 100, "theta"?: {"mix"?, "llm"?, "slm"?}}
+        "next": true, "cache": true, "switch": true, "typed_words": 100, "context_words": 100, "theta"?: {"mix"?, "llm"?, "slm"?},
+        "after"?: str, "apart"?: bool, "fix"?: bool, "want"?: "fix"}
         (theta: thresholds fitted to the person's writing, used for their plan in place of the release's, for the word and
         the next one; typed_words: how many words of the typed text before the caret are read; context_words: how many of the reply (chat) or the
         document (doc); 0 reads none of the context; both default to the load options', else 100)
-        -> {"id", "word", "next", "conf", "conf_next", "theta", "show", "show_next", "plan", "lang"?, "model"?, "ms": {...}}
+        -> {"id", "word", "next", "conf", "conf_next", "theta", "show", "show_next", "plan", "lang"?, "model"?, "ms": {...},
+            "fix"?: {"back", "typed", "word", "conf", "open"?}}
         (model: "base" | "personal", the small model that answered; both are loaded, the personal one answers in the languages the
         person writes in and where no language was guessed; absent when Qwen3.5 alone answered)
-  {"id", "op": "session", "session", "texts": [str]}                 -> {"id", "ok": true}
+        (after: the text after the caret, when something stands there: the word is to fit before it; apart: its first letters are another
+        word. fix: look for a word typed wrong at the caret or just before it: back is where it begins, in UTF-16 units before the caret,
+        open that it is still being typed; want "fix": only that. The load option "fix" makes ready for it)
+  {"id", "op": "session", "session", "texts": [str], "own"?: [bool]}   -> {"id", "ok": true}
+        (own: which of the texts the person wrote; a word the others use is not looked at as typed wrong)
   {"id", "op": "cancel", "target": <id>}   drops a suggest that waits or stops it between decoding steps: that suggest's answer is
         then {"id": <target>, "cancelled": true}; the cancel itself is answered {"id", "ok": true}
   {"id", "op": "stats"}                                              -> {"id", "rss", "requests", "p50_ms", "p90_ms"}
@@ -161,7 +167,7 @@ class Worker:
             elif op == 'session':
                 if self.engine is None:
                     raise RuntimeError('no model is loaded')
-                self.engine.session(str(req['session']), list(req.get('texts') or []))
+                self.engine.session(str(req['session']), list(req.get('texts') or []), req.get('own'))
                 self.say({'id': rid, 'ok': True})
             elif op == 'stats':
                 e = self.engine

@@ -2,10 +2,11 @@
 // by a mirror of the textarea laid over it, and the keys that take it. A message box gives its ref, its value, its
 // place (chat for a message to an agent, notes, docs, other) and what goes with the text; it draws `overlay` after
 // the textarea inside the same positioned box, and offers each key press to `onKeyDown` first.
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboard, type ReactNode, type RefObject } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboard, type ReactNode, type RefObject } from 'react';
 import { useUI } from '../../lib/store';
+import { FixChip, MidChip, typedLetters } from './Chip';
 import { makeSuggester, type Adapter } from './controller';
-import type { Grey, Place } from './logic';
+import { chipsOf, moveSpot, type Grey, type Place, type Spot, type View } from './logic';
 import { useSuggest, warmSuggest } from './store';
 
 type Context = ReturnType<Adapter['context']>;
@@ -21,6 +22,25 @@ export function insertInto(el: HTMLTextAreaElement, text: string) {
   set?.call(el, el.value.slice(0, at) + text + el.value.slice(at));
   el.setSelectionRange(at + text.length, at + text.length);
   el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+/**
+ * Put `word` in place of the stretch from `start` to `end` of a textarea's text the way typing does (one change for Undo), and
+ * keep its caret where it was in relation to the text after it.
+ */
+export function replaceIn(el: HTMLTextAreaElement, start: number, end: number, word: string): boolean {
+  if (start < 0 || end < start || end > el.value.length) return false;
+  const tail = el.value.length - Math.max(el.selectionStart, end);
+  el.focus();
+  el.setSelectionRange(start, end);
+  if (!document.execCommand?.('insertText', false, word)) {
+    const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
+    set?.call(el, el.value.slice(0, start) + word + el.value.slice(end));
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  const at = Math.max(0, el.value.length - tail);
+  el.setSelectionRange(at, at);
+  return true;
 }
 
 const COPIED = [
@@ -53,11 +73,11 @@ const COPIED = [
 ] as const;
 
 /**
- * The textarea's text, wrapped as the textarea wraps it: its text up to the caret unseen, then the grey words. Laid
- * over the textarea (same font, padding, width and scroll, kept in step as it grows and scrolls), it lets the
- * pointer through and is hidden from screen readers and from translation.
+ * A layer laid exactly over a textarea's inside (same font, wrapping, padding, width and scroll, kept in step as it grows and
+ * scrolls) that lets the pointer through and is hidden from screen readers and from translation. Returns the layer's ref; the
+ * layer draws its own content.
  */
-export function GreyMirror({ ta, before, grey }: { ta: HTMLTextAreaElement | null; before: string; grey: Grey }) {
+function useMirror(ta: HTMLTextAreaElement | null) {
   const box = useRef<HTMLDivElement>(null);
   const place = () => {
     const el = box.current;
@@ -92,6 +112,15 @@ export function GreyMirror({ ta, before, grey }: { ta: HTMLTextAreaElement | nul
       window.removeEventListener('resize', place);
     };
   }, [ta]); // eslint-disable-line react-hooks/exhaustive-deps
+  return box;
+}
+
+/**
+ * The textarea's text, wrapped as the textarea wraps it: its text up to the caret unseen, then the grey words. Laid
+ * over the textarea, it lets the pointer through and is hidden from screen readers and from translation.
+ */
+export function GreyMirror({ ta, before, grey }: { ta: HTMLTextAreaElement | null; before: string; grey: Grey }) {
+  const box = useMirror(ta);
   return (
     <div ref={box} aria-hidden="true" translate="no" className="pointer-events-none absolute box-border overflow-hidden break-words" style={{ borderWidth: 0 }}>
       <span className="invisible">{before}</span>
@@ -104,12 +133,53 @@ export function GreyMirror({ ta, before, grey }: { ta: HTMLTextAreaElement | nul
   );
 }
 
+/** How a word typed wrong is marked: a faint tint, and a dotted line under it. */
+const MARKED = { background: 'color-mix(in srgb, var(--warn) 16%, transparent)', textDecorationLine: 'underline', textDecorationStyle: 'dotted', textDecorationColor: 'var(--warn)', textDecorationThickness: '2px', textUnderlineOffset: '2px', borderRadius: 3 } as const;
+
+/**
+ * Exactly the textarea's text, its letters unseen, with each word typed wrong marked (so that nothing shifts), and an empty
+ * span at the caret where a chip points at. `markRef` is given the first mark's span of `fixAt` (a chip points at its first
+ * line), `caretRef` the span at `caret` when there is one.
+ */
+function MarksMirror({ ta, text, marks, fixAt, caret, markRef, caretRef }: { ta: HTMLTextAreaElement | null; text: string; marks: Spot[]; fixAt: number | null; caret: number | null; markRef: RefObject<HTMLElement | null>; caretRef: RefObject<HTMLElement | null> }) {
+  const box = useMirror(ta);
+  // The text cut where a mark begins or ends and at the caret.
+  const live = marks.filter((m) => m.start < m.end && m.end <= text.length).sort((a, b) => a.start - b.start);
+  const cuts = new Set<number>([0, text.length]);
+  for (const m of live) (cuts.add(m.start), cuts.add(m.end));
+  if (caret !== null && caret <= text.length) cuts.add(caret);
+  const at = [...cuts].sort((a, b) => a - b);
+  const parts: ReactNode[] = [];
+  at.forEach((a, i) => {
+    if (a === caret) parts.push(<span key={`c${a}`} ref={caretRef} />);
+    const b = at[i + 1];
+    if (b === undefined) return;
+    const m = live.find((x) => x.start <= a && b <= x.end);
+    parts.push(
+      m ? (
+        <span key={a} ref={m.start === fixAt && a === m.start ? markRef : undefined} style={MARKED}>
+          {text.slice(a, b)}
+        </span>
+      ) : (
+        <Fragment key={a}>{text.slice(a, b)}</Fragment>
+      ),
+    );
+  });
+  return (
+    <div ref={box} aria-hidden="true" translate="no" data-suggest-marks className="pointer-events-none absolute box-border overflow-hidden break-words text-transparent" style={{ borderWidth: 0 }}>
+      {parts}
+      {/* A textarea has an empty last line after a line break, which a block of text has only when something stands on it. */}
+      {text.endsWith('\n') && '\u200b'}
+    </div>
+  );
+}
+
 export interface TextareaSuggest {
   /** Offer a key press first: Tab, → at the end, Esc; true when it was taken (the box's own handling is then skipped). */
   onKeyDown: (e: ReactKeyboard<HTMLTextAreaElement>) => boolean;
   /** Draw it after the textarea, in the box it is in. */
   overlay: ReactNode;
-  /** What is shown now (for a hint). */
+  /** A word is suggested now (for a hint). */
   shown: boolean;
 }
 
@@ -118,7 +188,9 @@ export interface TextareaSuggest {
  * gives what goes with it (read when a request goes out, so it may be a function of the latest state).
  */
 export function useTextareaSuggest(ref: RefObject<HTMLTextAreaElement | null>, o: { place: Place; value: string; context?: () => Context; off?: boolean }): TextareaSuggest {
-  const [view, setView] = useState<{ grey: Grey; before: string } | null>(null);
+  const [view, setView] = useState<{ v: View; before: string } | null>(null);
+  const markRef = useRef<HTMLElement | null>(null);
+  const caretRef = useRef<HTMLElement | null>(null);
   const composing = useRef(false);
   const opts = useRef(o);
   opts.current = o;
@@ -131,12 +203,14 @@ export function useTextareaSuggest(ref: RefObject<HTMLTextAreaElement | null>, o
       read() {
         const el = ref.current;
         if (!el || opts.current.off || document.activeElement !== el) return null;
-        return { before: el.value.slice(0, el.selectionStart), after: el.value.slice(el.selectionEnd), selected: el.selectionStart !== el.selectionEnd, composing: composing.current };
+        const [a, z] = [el.selectionStart, el.selectionEnd];
+        return { before: el.value.slice(0, a), after: el.value.slice(z), selected: a !== z, ...(a !== z ? { picked: el.value.slice(a, z) } : {}), composing: composing.current };
       },
       insert: (text) => ref.current && insertInto(ref.current, text),
+      replace: (start, end, word) => !!ref.current && replaceIn(ref.current, start, end, word),
       context: () => opts.current.context?.() ?? {},
     };
-    const s = makeSuggester(adapter, (g) => setView(g ? { grey: g, before: ref.current ? ref.current.value.slice(0, ref.current.selectionStart) : '' } : null));
+    const s = makeSuggester(adapter, (v) => setView(v.grey || v.marks.length || v.fix ? { v, before: ref.current ? ref.current.value.slice(0, ref.current.selectionStart) : '' } : null));
     sg.current = s;
   }
   const ctl = sg.current;
@@ -202,9 +276,29 @@ export function useTextareaSuggest(ref: RefObject<HTMLTextAreaElement | null>, o
     return () => (a(), b());
   }, [ctl]);
 
+  // What is drawn: the grey word at the end of a text, the marks on words typed wrong, and the chips over the text.
+  const el = ref.current;
+  let overlay: ReactNode = null;
+  if (view) {
+    const { v, before } = view;
+    const { fix, mid } = chipsOf(v);
+    const text = el?.value ?? o.value;
+    // A letter typed since the box was last read moves the words after it: drawn with them, not a letter off until it is read again.
+    const marks = v.marks.flatMap((m) => moveSpot(m, ctl.text, text) ?? []);
+    const rectOf = (n: HTMLElement | null) => (n?.isConnected ? (n.getClientRects()[0] ?? n.getBoundingClientRect()) : null);
+    overlay = (
+      <>
+        {v.grey && !v.mid && <GreyMirror ta={el} before={before} grey={v.grey} />}
+        {(marks.length > 0 || mid) && <MarksMirror ta={el} text={text} marks={marks} fixAt={fix ? (moveSpot(fix, ctl.text, text)?.start ?? null) : null} caret={mid ? before.length : null} markRef={markRef} caretRef={caretRef} />}
+        {fix && <FixChip fix={fix} anchor={() => rectOf(markRef.current)} within={() => ref.current} onAccept={() => ctl.accept()} onKeep={() => ctl.keep()} />}
+        {mid && <MidChip typed={typedLetters(before)} word={mid.word} anchor={() => rectOf(caretRef.current)} within={() => ref.current} onTake={() => ctl.tab()} />}
+      </>
+    );
+  }
+
   return {
     onKeyDown: (e) => ctl.key({ key: e.key, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, isComposing: e.nativeEvent.isComposing, preventDefault: () => e.preventDefault(), stopPropagation: () => e.stopPropagation() }),
-    overlay: view ? <GreyMirror ta={ref.current} before={view.before} grey={view.grey} /> : null,
-    shown: !!view,
+    overlay,
+    shown: !!view?.v.grey,
   };
 }

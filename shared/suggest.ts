@@ -1,6 +1,7 @@
 /**
  * Word suggestions: the grey rest of the word after the caret (and the next word, dimmer), from a small model of the
- * app's own mixed with Qwen3.5-0.8B, both running on this computer (docs/plans/word-suggestions.md).
+ * app's own mixed with Qwen3.5-0.8B, both running on this computer (docs/plans/word-suggestions.md). With text after the
+ * caret the word shows over the text instead, and a word typed wrong shows with the right one; Tab takes those too.
  */
 
 /** Where a suggestion is asked for: a message to an agent, a document, or any other text box. */
@@ -21,12 +22,38 @@ export interface SuggestRequest {
   session?: string;
   /** This browser tab's id: a new request cancels the tab's one before. */
   client?: string;
+  /**
+   * The text after the caret (its first 300 characters), when something stands there on the caret's line, or the caret is in
+   * a word: what the word is to fit before, or the rest of the word to check. Not sent at the end of a line.
+   */
+  after?: string;
+  /** The letters right after the caret begin another word (one is being put in before it), though no space is between them yet. */
+  apart?: boolean;
+  /** all (what it is when left out): the word at the caret, and a fix of a word typed wrong; fix: the fix alone. */
+  want?: 'all' | 'fix';
 }
 
 /** Which models made a suggestion: mix (both), llm (Qwen3.5 alone), slm (the small model alone). */
 export type SuggestPlan = 'mix' | 'llm' | 'slm';
 
 export const SUGGEST_PLANS = ['mix', 'llm', 'slm'] as const satisfies readonly SuggestPlan[];
+
+/**
+ * A word typed wrong, and the right one: the word at the caret, or the one before it when the caret is past its end. Sent only
+ * when it is sure enough to show.
+ */
+export interface SuggestFix {
+  /** Where the word begins: how many characters before the caret. */
+  back: number;
+  /** The word as it stands in the text, with its letters after the caret when the caret is inside it. */
+  typed: string;
+  /** The word to put in its place. */
+  word: string;
+  /** How sure (0..1). */
+  conf: number;
+  /** The word is still being typed, so `word` guesses its end too. */
+  open?: boolean;
+}
 
 /**
  * A suggestion. With show false it is not shown, but `word` and `conf` still say what was guessed: the page keeps it
@@ -55,6 +82,8 @@ export interface SuggestResponse {
   model?: 'base' | 'personal';
   /** Time taken on the server (ms). */
   ms?: number;
+  /** A word typed wrong (Settings → Correct typos): not there when there is none, or it is not sure enough. */
+  fix?: SuggestFix;
 }
 
 export type SuggestLlmMode = 'auto' | 'on' | 'off';
@@ -72,6 +101,10 @@ export interface SuggestSettings {
   precision: number;
   /** Show the next word too, dimmer. */
   nextWord: boolean;
+  /** Suggest inside a text too, with more of it after the caret on its line. */
+  midText: boolean;
+  /** Show the right word for one typed wrong (Tab puts it in). */
+  fixTypos: boolean;
   /** Where suggestions show. */
   where: { chat: boolean; docs: boolean; notes: boolean; other: boolean };
   /** Words of the typed text read before the caret. */
@@ -103,6 +136,8 @@ export const SUGGEST_DEFAULTS: SuggestSettings = {
   quant: 'q8',
   precision: 0.2,
   nextWord: true,
+  midText: true,
+  fixTypos: true,
   where: { chat: true, docs: true, notes: true, other: true },
   typedWords: 100,
   contextWords: 100,
@@ -133,6 +168,8 @@ export const SUGGEST_LIMITS = {
  * `typedThrough`: the person typed the whole grey word themselves. Right is taken + typedThrough; `wrong`: something
  * else was typed while it showed (a different letter, Backspace). `saved`: for each Tab or →, the characters inserted
  * minus the key pressed. `typedChars`: what was typed in boxes where suggestions are on (never what Tab inserted).
+ * The `mid` ones are the same for suggestions shown inside a text (counted apart, so that neither blurs the other), and the
+ * `fix` ones are the words typed wrong: shown with the right one, taken (Tab or a tap), and kept as typed (Esc or ×).
  */
 export interface SuggestCounts {
   shown: number;
@@ -141,9 +178,20 @@ export interface SuggestCounts {
   wrong: number;
   saved: number;
   typedChars: number;
+  midShown: number;
+  midTaken: number;
+  midThrough: number;
+  midWrong: number;
+  midSaved: number;
+  fixShown: number;
+  fixTaken: number;
+  fixKept: number;
 }
 
-export const SUGGEST_COUNT_KEYS = ['shown', 'taken', 'typedThrough', 'wrong', 'saved', 'typedChars'] as const satisfies readonly (keyof SuggestCounts)[];
+export const SUGGEST_COUNT_KEYS = ['shown', 'taken', 'typedThrough', 'wrong', 'saved', 'typedChars', 'midShown', 'midTaken', 'midThrough', 'midWrong', 'midSaved', 'fixShown', 'fixTaken', 'fixKept'] as const satisfies readonly (keyof SuggestCounts)[];
+
+/** The most words kept as typed (Esc on a fix): the oldest go. */
+export const SUGGEST_KEPT_MAX = 500;
 
 /** The most one POST /api/suggest/usage may add to each count. */
 export const SUGGEST_USAGE_CAP = 5000;
@@ -233,6 +281,8 @@ export interface SuggestStatus {
   usage: SuggestUsage;
   /** Whether the thresholds are fitted to the person's writing, from the guesses judged (Reset starts them again too). */
   thresholds: SuggestThresholds;
+  /** How many words the person kept as they typed them (they are never shown as typed wrong again). */
+  kept: number;
 }
 
 /** GET and PUT /api/suggest */

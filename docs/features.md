@@ -1759,7 +1759,12 @@ agents that speak ACP and take MCP servers.
   headphones by the message box) is for walking: say what you want, and it starts, steers and checks sessions,
   answers approvals and reads you the results, telling you when the session it follows finishes or needs you.
 - **Word suggestions**: while you type, the rest of the word shows in grey after the caret and the next word dimmer; Tab takes
-  the word (again, the next one), → at the end of the text takes both, Esc hides them until the next word. It is on from
+  the word (again, the next one), → at the end of the text takes both, Esc hides them until the next word. Inside a text (more of
+  it after the caret on its line, once you type there) the word shows on a small label over the caret, chosen to fit what follows,
+  and the text does not move. A word typed wrong is marked, with the right word on a label over it, in any language and with no
+  dictionary: Tab or a tap puts it in, Esc or × keeps the word as typed for good (Forget the words I kept starts over), a mark stays until
+  it is fixed and shows its label again when the caret is in it, and a word is checked when you click into it too; code, paths,
+  capitals and words of the conversation are left alone. Suggest inside a text and Correct typos turn each off. It is on from
   the start and sets itself up the first time you type in a message box or a document: it installs its Python libraries
   and downloads about 1.2 GB then (ONNX Runtime and the tokenizer from PyPI, llama.cpp from GitHub, the language model and the small model from Hugging Face), and
   nothing before (Settings says Not set up yet); when an update brings a new version of the small model, only its changed files are downloaded and the old copy is removed once no copy of the app has used it for a week; a setup that fails is tried again later, waiting longer each time.

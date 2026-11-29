@@ -323,9 +323,29 @@ Enquanto você digita, o Hydor pode mostrar em cinza, depois do cursor, o resto 
 - **Tab** aceita a palavra em cinza. Pressione de novo para aceitar a próxima.
 - **→** (a seta para a direita), com o cursor no fim do texto, aceita as duas palavras de uma vez.
 - **Esc** esconde as palavras até a próxima. Se você continuar digitando, elas somem sozinhas; se digitar as letras que elas mostram, elas permanecem, mais curtas. Um palpite que chega enquanto você ainda está digitando mostra o que sobrou dele, se as letras digitadas nesse meio-tempo forem as dele.
-- Na caixa de mensagem, um menu `@` ou `/` aberto fica com Tab e Esc para si, e **Shift+Tab** continua mudando o modo de permissão. Quando não há nada em cinza, cada tecla faz o que sempre fez.
+- Na caixa de mensagem, um menu `@` ou `/` aberto fica com Tab e Esc para si, e **Shift+Tab** continua mudando o modo de permissão. Quando nada está aparecendo, cada tecla faz o que sempre fez.
+
+Ele também funciona [dentro de um texto](#inside-a-text), com mais texto depois do cursor, e marca as [palavras digitadas errado](#words-typed-wrong) com a certa para você aceitar.
 
 Nada do que você digita sai do seu computador: os palpites são feitos por modelos que rodam nele. Ele vem ativado desde o início e se configura sozinho na primeira vez que você digita.
+
+### Dentro de um texto
+
+Quando você volta ao que escreveu e digita ali, com mais texto depois do cursor na mesma linha, a palavra aparece, em vez disso, em um pequeno rótulo logo acima do cursor: as letras que você digitou, o resto em cinza e uma tecla **Tab**. O seu texto não se move. **Tab** (ou um toque no rótulo) aceita a palavra, **Esc** a esconde, e, se você digitar as letras dela, ela vai sendo usada, como no fim de um texto. As setas movem o cursor como sempre.
+
+A palavra é escolhida para combinar com o que vem depois: antes de “is Berlin.”, *G* vira *Germany*. Como um rótulo atrapalha mais do que o texto cinza no fim, ele só mostra os palpites mais seguros, e só depois que você digitou algo ali, nunca porque você clicou ou moveu o cursor. Dentro de um texto não há próxima palavra. **[Sugerir dentro de um texto](/settings?s=suggest&find=Suggest%20inside%20a%20text)** desativa isso.
+
+### Palavras digitadas errado
+
+Uma palavra digitada errado ganha um tom de fundo e uma linha pontilhada embaixo, e um pequeno rótulo acima mostra a palavra certa, com as letras que mudam em negrito: *recieve* mostra **receive**, *teh* mostra **the**, e uma palavra que existe mas não faz sentido ali também pode ser pega (*savior* em “je voudrais savior” mostra **savoir**). Funciona em qualquer idioma em que você escreva, sem dicionário: os mesmos modelos julgam, pelas palavras ao redor, o que você quis dizer.
+
+- **Tab** coloca a palavra certa enquanto o cursor está na palavra ou logo depois dela, ou enquanto nenhuma palavra em cinza aparece. Quando uma palavra em cinza aparece e você continuou digitando, Tab aceita a palavra em cinza; o rótulo fica, com a tecla Tab esmaecida.
+- Um toque ou um clique na palavra certa a coloca a qualquer momento (no celular, é assim que você a aceita).
+- **Esc**, ou o **×** do rótulo, mantém a palavra como você a digitou. Ela passa a ser deixada em paz em todo lugar, para sempre, de modo que seus nomes e termos são marcados uma vez, no máximo. **[Esquecer as palavras que mantive](/settings?s=suggest&find=Forget%20the%20words%20I%20kept)** começa do zero.
+- Continue digitando e o rótulo some depois de algumas palavras, mas a marca fica. Coloque o cursor de volta na palavra e o rótulo reaparece.
+- Uma palavra também é verificada quando você clica nela ou move o cursor até ela, para que você possa corrigir o que escreveu antes. Quando quatro letras ou mais de uma palavra já parecem erradas, o rótulo mostra a palavra inteira antes de você terminar de digitá-la.
+
+A marcação deixa de lado código, caminhos, endereços, palavras em maiúsculas, palavras com dígitos e qualquer palavra que esteja na resposta do agente, na conversa ou duas vezes no que você mesmo escreveu. Uma palavra certa é marcada por engano menos de uma vez em mil; o corretor ortográfico do seu navegador é separado e continua como está. Desfazer (Ctrl+Z) traz de volta o que você digitou. **[Corrigir erros de digitação](/settings?s=suggest&find=Correct%20typos)** desativa isso.
 
 ### A primeira vez e como desativar
 
@@ -349,7 +369,7 @@ Mudar o tamanho baixa o outro arquivo na primeira vez. **[Escolher por idioma](/
 Em **Onde**, na mesma seção, cada lugar tem seu interruptor:
 
 - **[Em caixas de mensagem](/settings?s=suggest&find=In%20message%20boxes)**: onde você escreve para um agente, na página inicial e em uma conversa.
-- **[Em documentos](/settings?s=suggest&find=In%20documents)**: enquanto você escreve um documento. A opção “Sugerir enquanto eu digito” do menu **Exibir** dos documentos, que pergunta ao modelo auxiliar como uma frase pode continuar, espera enquanto uma sugestão de palavra aparece.
+- **[Em documentos](/settings?s=suggest&find=In%20documents)**: enquanto você escreve um documento, e as palavras digitadas errado no que você escreve. A opção “Sugerir enquanto eu digito” do menu **Exibir** dos documentos, que pergunta ao modelo auxiliar como uma frase pode continuar, espera enquanto uma sugestão de palavra aparece.
 - **[Em notas](/settings?s=suggest&find=In%20notes)**: notas de memória e seu perfil.
 - **[Em outras caixas de texto](/settings?s=suggest&find=In%20other%20text%20boxes)**: acompanhamentos, a fila, um prompt anterior que você edita, os painéis Perguntar e outras caixas pequenas.
 
@@ -357,7 +377,7 @@ Isso é definido uma vez para o app. **[Mostrar neste navegador](/settings?s=sug
 
 ### Qual a certeza necessária
 
-Cada palpite tem uma chance de estar certo, e ele só é mostrado quando essa chance é alta o bastante. **[Segurança antes de mostrar](/settings?s=suggest&find=How%20sure%20before%20showing)** define o limite: **Mais** (o padrão) mostra mais palpites, e mais deles errados; **Equilibrado** é o meio-termo, visando a cerca de quatro acertos em cada dez palpites mostrados; **Mais seguro** mostra menos, e mais deles certos. Um agente também pode definir o limite ainda mais alto, só para os mais certeiros. **[Mostrar a palavra seguinte](/settings?s=suggest&find=Show%20the%20next%20word)** desativa a segunda palavra, mais apagada, de modo que só o resto da palavra que você está digitando apareça.
+Cada palpite tem uma chance de estar certo, e ele só é mostrado quando essa chance é alta o bastante. **[Segurança antes de mostrar](/settings?s=suggest&find=How%20sure%20before%20showing)** define o limite: **Mais** (o padrão) mostra mais palpites, e mais deles errados; **Equilibrado** é o meio-termo, visando a cerca de quatro acertos em cada dez palpites mostrados; **Mais seguro** mostra menos, e mais deles certos. Um agente também pode definir o limite ainda mais alto, só para os mais certeiros. **[Mostrar a palavra seguinte](/settings?s=suggest&find=Show%20the%20next%20word)** desativa a segunda palavra, mais apagada, de modo que só o resto da palavra que você está digitando apareça. Dentro de um texto, o limite nunca fica abaixo de Equilibrado, e as palavras digitadas errado têm um limite próprio (cerca de quatro certas em cada cinco mostradas).
 
 A exigência com que o app começa foi medida em textos de outras pessoas, por isso ela é depois ajustada aos seus. Cada palpite, mostrado ou não, é comparado com a palavra que você acaba digitando, e só uma contagem é guardada: quanta certeza o modelo tinha e se ele acertou, nunca o texto. Uma palavra que você deixa incompleta, ou que corrige com Backspace antes de o palpite ser mostrado, não é contada. Quando 400 palpites de um mesmo tipo já foram avaliados (dos dois modelos juntos, só do modelo de linguagem ou só do modelo pequeno), esse tipo ganha uma exigência própria, definida para que a proporção de acertos entre os mostrados seja a que você escolheu, e nunca menor que um terço da exigência do app nem maior que uma vez e meia esse valor. O que você escreveu recentemente pesa mais do que o que escreveu há muito tempo. Abaixo da escolha, uma linha diz o andamento, **Aprendendo com a sua escrita (120 de 400)**, e, quando termina, **A certeza necessária está ajustada à sua escrita (respostas avaliadas: 900).** A contagem recomeça quando o app traz uma nova versão do modelo pequeno, quando o primeiro modelo é criado a partir da sua escrita e quando você [zera os números](#how-much-it-helps).
 
@@ -388,7 +408,7 @@ Enquanto uma execução está em andamento, essa linha tem **Pausar** e **Parar*
 
 ### Quanto ajuda
 
-Em **Como está ajudando**, na mesma seção, duas linhas mostram o que as sugestões fizeram por você até agora: as **teclas economizadas** (e que parte da sua digitação isso representa) e quantas sugestões estavam **certas** entre as que foram avaliadas, com quantas você aceitou com Tab. Uma sugestão está certa quando você a aceitou (Tab, ou → para duas palavras) ou digitou você mesmo a palavra inteira em cinza; está errada quando você digitou outra coisa enquanto ela aparecia. Uma que você escondeu com Esc, ou que sumiu quando você clicou em outro lugar, enviou a mensagem ou moveu o cursor, não conta como nenhuma das duas. Cada Tab ou → economiza as letras que acrescenta, menos a tecla que você pressionou.
+Em **Como está ajudando**, na mesma seção, duas linhas mostram o que as sugestões fizeram por você até agora: as **teclas economizadas** (e que parte da sua digitação isso representa) e quantas sugestões estavam **certas** entre as que foram avaliadas, com quantas você aceitou com Tab. Uma sugestão está certa quando você a aceitou (Tab, ou → para duas palavras) ou digitou você mesmo a palavra inteira em cinza; está errada quando você digitou outra coisa enquanto ela aparecia. Uma que você escondeu com Esc, ou que sumiu quando você clicou em outro lugar, enviou a mensagem ou moveu o cursor, não conta como nenhuma das duas. Cada Tab ou → economiza as letras que acrescenta, menos a tecla que você pressionou. As palavras aceitas dentro de um texto também contam. Depois que uma palavra digitada errado é marcada, uma linha acrescenta quantos **erros de digitação** você corrigiu com Tab ou com um toque, entre os marcados.
 
 **Mostrar os detalhes** acrescenta hoje, esta semana e o total desde que os números começaram, e **[Zerar os números](/settings?s=suggest&find=Reset%20the%20numbers)** recomeça a contagem do zero, depois que você confirma. Só contagens são guardadas, nunca o que você digitou. Zerar também reinicia o [ajuste de quanta certeza é necessária](#how-sure-it-must-be).
 
@@ -520,7 +540,9 @@ Ele para de escutar para dizer isso e depois escuta de novo. Sessões em suas ou
 - "O aprendizado das sugestões de palavras está usando a placa de vídeo? Se não, por quê?" / "Faça as sugestões de palavras aprenderem só no processador."
 - "O modelo de linguagem das sugestões de palavras está em execução? Se não, por quê?"
 - "Desative as sugestões de palavras só neste navegador."
-- “Quantas teclas as sugestões de palavras me pouparam de digitar?”
+- “Quantas teclas as sugestões de palavras me pouparam de digitar?” / “Quantos erros de digitação corrigi com o Tab?”
+- “Pare de marcar erros de digitação, mas mantenha as palavras em cinza.” / “Não sugira palavras dentro de um texto.”
+- “Esqueça as palavras que mandei manter como digitei.”
 - “As sugestões de palavras já ajustaram à minha escrita o grau de certeza que precisam ter?”
 - "Ative o reconhecimento de fala neste computador, com o modelo Pequeno."
 - "Use meu servidor de fala em http://192.168.1.20:8000/v1 para o ditado, com o modelo whisper-large-v3."

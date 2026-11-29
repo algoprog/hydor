@@ -323,9 +323,29 @@ Mientras escribes, Hydor puede mostrar en gris, después del cursor, el resto de
 - **Tab** acepta la palabra en gris. Púlsala otra vez para aceptar la siguiente.
 - **→** (la flecha derecha), con el cursor al final del texto, acepta las dos palabras a la vez.
 - **Esc** las oculta hasta la próxima palabra. Si sigues escribiendo, desaparecen solas; si escribes las letras que muestran, se quedan, más cortas. Una sugerencia que llega mientras todavía estás escribiendo muestra lo que queda de ella, si las letras que escribiste entretanto coinciden con las suyas.
-- En el cuadro de mensaje, un menú `@` o `/` abierto se queda con Tab y Esc, y **Shift+Tab** sigue cambiando el modo de permisos. Cuando no se muestra nada en gris, cada tecla hace lo de siempre.
+- En el cuadro de mensaje, un menú `@` o `/` abierto se queda con Tab y Esc, y **Shift+Tab** sigue cambiando el modo de permisos. Cuando no se muestra nada, cada tecla hace lo de siempre.
+
+También funciona [dentro de un texto](#inside-a-text), con más texto después del cursor, y marca las [palabras mal escritas](#words-typed-wrong) con la correcta para aceptarla.
 
 Nada de lo que escribes sale de tu computadora: las predicciones las hacen modelos que se ejecutan en ella. Está activado desde el principio y se configura solo la primera vez que escribes.
+
+### Dentro de un texto
+
+Cuando vuelves a lo que escribiste y escribes ahí, con más texto después del cursor en su línea, la palabra aparece en cambio en una pequeña etiqueta justo encima del cursor: las letras que escribiste, el resto en gris y una tecla **Tab**. Tu texto no se mueve. **Tab** (o un toque en la etiqueta) acepta la palabra, **Esc** la oculta, y escribir sus letras la va consumiendo, como al final de un texto. Las flechas mueven el cursor como siempre.
+
+La palabra se elige para que encaje con lo que sigue: antes de “is Berlin.”, *G* pasa a ser *Germany*. Como una etiqueta estorba más que el texto gris al final, solo muestra las predicciones más seguras, y solo cuando has escrito algo ahí, nunca porque hayas hecho clic o movido el cursor. Dentro de un texto no hay palabra siguiente. **[Sugerir dentro de un texto](/settings?s=suggest&find=Suggest%20inside%20a%20text)** lo desactiva.
+
+### Palabras mal escritas
+
+Una palabra mal escrita recibe un tinte y una línea punteada debajo, y una pequeña etiqueta encima muestra la palabra correcta, con las letras que cambian en negrita: *recieve* muestra **receive**, *teh* muestra **the**, y también se puede detectar una palabra que existe pero no tiene sentido ahí (*savior* en “je voudrais savior” muestra **savoir**). Funciona en cualquier idioma en que escribas, sin diccionario: los mismos modelos juzgan, por las palabras de alrededor, lo que querías decir.
+
+- **Tab** pone la palabra correcta mientras el cursor está en la palabra o justo después, o mientras no se muestra ninguna palabra en gris. Cuando se muestra una palabra en gris y has seguido escribiendo, Tab acepta la palabra en gris; la etiqueta se queda, con su tecla Tab atenuada.
+- Un toque o un clic en la palabra correcta la pone en cualquier momento (en un teléfono, así se acepta).
+- **Esc**, o la cruz **×** de la etiqueta, deja la palabra como la escribiste. Desde entonces se respeta en todas partes, para siempre, así que tus nombres y términos se marcan una vez como máximo. **[Olvidar las palabras que conservé](/settings?s=suggest&find=Forget%20the%20words%20I%20kept)** empieza de nuevo.
+- Si sigues escribiendo, la etiqueta desaparece al cabo de unas palabras, pero la marca se queda. Vuelve a poner el cursor en la palabra y la etiqueta reaparece.
+- Una palabra también se revisa cuando haces clic en ella o mueves el cursor hasta ella, para que puedas corregir lo que escribiste antes. Cuando cuatro letras o más de una palabra ya parecen erróneas, la etiqueta muestra la palabra entera antes de que la termines.
+
+Deja en paz el código, las rutas, las direcciones, las palabras en mayúsculas, las palabras con dígitos y cualquier palabra que aparezca en la respuesta del agente, en la conversación o dos veces en lo que escribiste tú mismo. Una palabra correcta se marca por error menos de una vez de cada mil; el corrector ortográfico de tu navegador es aparte y sigue como está. Deshacer (Ctrl+Z) recupera lo que escribiste. **[Corregir erratas](/settings?s=suggest&find=Correct%20typos)** lo desactiva.
 
 ### La primera vez y cómo desactivarlo
 
@@ -349,7 +369,7 @@ Cambiar el tamaño descarga el otro archivo la primera vez. **[Elegir según el 
 En **Dónde**, dentro de la misma sección, cada lugar tiene su interruptor:
 
 - **[En los cuadros de mensaje](/settings?s=suggest&find=In%20message%20boxes)**: donde escribes a un agente, en la página de inicio y en una conversación.
-- **[En documentos](/settings?s=suggest&find=In%20documents)**: mientras escribes un documento. La opción “Sugerir mientras escribo” del menú **Ver** de los documentos, que le pregunta al modelo auxiliar cómo podría seguir una frase, espera mientras se muestra una sugerencia de palabra.
+- **[En documentos](/settings?s=suggest&find=In%20documents)**: mientras escribes un documento, y las palabras mal escritas en lo que escribes. La opción “Sugerir mientras escribo” del menú **Ver** de los documentos, que le pregunta al modelo auxiliar cómo podría seguir una frase, espera mientras se muestra una sugerencia de palabra.
 - **[En notas](/settings?s=suggest&find=In%20notes)**: notas de memoria y tu perfil.
 - **[En otros cuadros de texto](/settings?s=suggest&find=In%20other%20text%20boxes)**: seguimientos, la cola, un prompt anterior que editas, los paneles de Preguntar y otros cuadros pequeños.
 
@@ -357,7 +377,7 @@ Estos ajustes se definen una sola vez para toda la app. **[Mostrar en este naveg
 
 ### Qué tan segura debe estar
 
-Cada predicción tiene una probabilidad de ser correcta, y solo se muestra cuando esa probabilidad es lo bastante alta. **[Seguridad antes de mostrar](/settings?s=suggest&find=How%20sure%20before%20showing)** fija el umbral: **Más** (la opción predeterminada) muestra más predicciones, y más de ellas son erróneas; **Equilibrado** es el punto medio, con el objetivo de unas cuatro predicciones correctas de cada diez mostradas; **Más segura** muestra menos, y más de ellas son correctas. Un agente también puede subir el umbral aún más, para mostrar solo las más seguras. **[Mostrar la palabra siguiente](/settings?s=suggest&find=Show%20the%20next%20word)** desactiva la segunda palabra, más tenue, de modo que solo se muestre el resto de la palabra que estás escribiendo.
+Cada predicción tiene una probabilidad de ser correcta, y solo se muestra cuando esa probabilidad es lo bastante alta. **[Seguridad antes de mostrar](/settings?s=suggest&find=How%20sure%20before%20showing)** fija el umbral: **Más** (la opción predeterminada) muestra más predicciones, y más de ellas son erróneas; **Equilibrado** es el punto medio, con el objetivo de unas cuatro predicciones correctas de cada diez mostradas; **Más segura** muestra menos, y más de ellas son correctas. Un agente también puede subir el umbral aún más, para mostrar solo las más seguras. **[Mostrar la palabra siguiente](/settings?s=suggest&find=Show%20the%20next%20word)** desactiva la segunda palabra, más tenue, de modo que solo se muestre el resto de la palabra que estás escribiendo. Dentro de un texto el umbral nunca es inferior a Equilibrado, y las palabras mal escritas tienen un umbral propio (unas cuatro correctas de cada cinco mostradas).
 
 El umbral con el que empieza la app se midió con textos de otras personas, así que después se ajusta a los tuyos. Cada sugerencia, se muestre o no, se compara con la palabra que acabas escribiendo, y solo se guarda un recuento: qué tan seguro estaba el modelo y si acertó, nunca el texto. No se cuenta una palabra que dejas sin terminar, o que corriges con Backspace antes de que se mostrara la sugerencia. Cuando se han evaluado 400 sugerencias de un tipo (de los dos modelos juntos, del modelo de lenguaje solo o del modelo pequeño solo), ese tipo recibe un umbral propio, fijado para que la proporción de aciertos entre las mostradas sea la que elegiste, y nunca inferior a un tercio del umbral de la app ni superior a una vez y media ese umbral. Lo que escribiste hace poco cuenta más que lo que escribiste hace mucho. Debajo de la opción, una línea indica cuánto falta, **Aprendiendo de tu forma de escribir (120 de 400)**, y cuando termina, **El nivel de seguridad que se le exige está ajustado a tu forma de escribir (900 respuestas evaluadas).** El recuento vuelve a empezar cuando la app trae una versión nueva del modelo pequeño, cuando se crea el primer modelo a partir de lo que escribes y cuando [restableces las cifras](#how-much-it-helps).
 
@@ -388,7 +408,7 @@ Mientras un proceso está en marcha, esa línea tiene **Pausar** y **Detener**. 
 
 ### Cómo te ayuda
 
-En **Cómo te está ayudando**, dentro de la misma sección, dos líneas muestran lo que han hecho por ti las sugerencias hasta ahora: las **pulsaciones ahorradas** (y qué parte de lo que escribes representan), y cuántas sugerencias fueron **acertadas** de las que se evaluaron, con cuántas aceptaste con Tab. Una sugerencia es correcta cuando la aceptaste (con Tab, o con → para dos palabras) o escribiste tú mismo la palabra gris completa; es errónea cuando escribiste otra cosa mientras se mostraba. Una que ocultaste con Esc, o que desapareció al hacer clic en otro sitio, enviar el mensaje o mover el cursor, no cuenta como ninguna de las dos. Cada Tab o → ahorra las letras que añade, menos la tecla que pulsaste.
+En **Cómo te está ayudando**, dentro de la misma sección, dos líneas muestran lo que han hecho por ti las sugerencias hasta ahora: las **pulsaciones ahorradas** (y qué parte de lo que escribes representan), y cuántas sugerencias fueron **acertadas** de las que se evaluaron, con cuántas aceptaste con Tab. Una sugerencia es correcta cuando la aceptaste (con Tab, o con → para dos palabras) o escribiste tú mismo la palabra gris completa; es errónea cuando escribiste otra cosa mientras se mostraba. Una que ocultaste con Esc, o que desapareció al hacer clic en otro sitio, enviar el mensaje o mover el cursor, no cuenta como ninguna de las dos. Cada Tab o → ahorra las letras que añade, menos la tecla que pulsaste. También cuentan las palabras aceptadas dentro de un texto. Cuando se ha marcado una palabra mal escrita, una línea añade cuántas **erratas** corregiste con Tab o con un toque, de las marcadas.
 
 **Mostrar los detalles** añade hoy, esta semana y el total desde que empezaron los números, y **[Restablecer los números](/settings?s=suggest&find=Reset%20the%20numbers)** los vuelve a poner en cero, después de que lo confirmes. Solo se guardan recuentos, nunca lo que escribiste. Al restablecerlas también vuelve a empezar el [ajuste de la seguridad necesaria](#how-sure-it-must-be).
 
@@ -520,7 +540,9 @@ Deja de escuchar para decir esto, y luego vuelve a escuchar. Las sesiones de tus
 - «¿Las sugerencias de palabras aprenden con la tarjeta gráfica? Si no, ¿por qué?» / «Haz que las sugerencias de palabras aprendan solo con el procesador.»
 - «¿Está funcionando el modelo de lenguaje de las sugerencias de palabras? Si no, ¿por qué?»
 - «Desactiva las sugerencias de palabras solo en este navegador.»
-- «¿Cuántas pulsaciones de teclas me han ahorrado las sugerencias de palabras?»
+- «¿Cuántas pulsaciones de teclas me han ahorrado las sugerencias de palabras?» / «¿Cuántas erratas he corregido con Tab?»
+- «Deja de marcar erratas, pero conserva las palabras en gris.» / «No sugieras palabras dentro de un texto.»
+- «Olvida las palabras que te dije que dejaras tal como las escribí.»
 - “¿Las sugerencias de palabras ya ajustaron a mi forma de escribir lo seguras que deben estar?”
 - «Activa el reconocimiento de voz en esta computadora, con el modelo Pequeño.»
 - «Usa mi servidor de voz en http://192.168.1.20:8000/v1 para el dictado, con el modelo whisper-large-v3.»

@@ -316,7 +316,10 @@ You don’t have to know where an option lives: type what you want in the search
 - [**Language model size**](/settings?s=suggest&find=Language%20model%20size): The language model in 8 bits (better) or 4 bits (smaller, a little worse).
 - [**How sure before showing**](/settings?s=suggest&find=How%20sure%20before%20showing): How sure a suggestion must be to show: more of them, or fewer and more often right.
 - [**Show the next word**](/settings?s=suggest&find=Show%20the%20next%20word): Also the word after it, dimmer.
+- [**Suggest inside a text**](/settings?s=suggest&find=Suggest%20inside%20a%20text): Also suggests when there is more text after the cursor; the word shows just above it.
+- [**Correct typos**](/settings?s=suggest&find=Correct%20typos): Shows the right word for one typed wrong; Tab puts it in, Esc keeps it as it is.
 - [**Reset the numbers**](/settings?s=suggest&find=Reset%20the%20numbers): Starts counting the keystrokes saved and the suggestions that were right from nothing again, and learns again how sure a suggestion must be.
+- [**Forget the words I kept**](/settings?s=suggest&find=Forget%20the%20words%20I%20kept): Words you kept as typed can be marked as typos again.
 - [**In message boxes**](/settings?s=suggest&find=In%20message%20boxes): Suggestions in the box you write a message to an agent in.
 - [**In documents**](/settings?s=suggest&find=In%20documents): Suggestions as you write in a document.
 - [**In notes**](/settings?s=suggest&find=In%20notes): Suggestions in notes.

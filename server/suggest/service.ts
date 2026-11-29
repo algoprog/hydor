@@ -4,13 +4,14 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { type SuggestCounts, type SuggestJudged, type SuggestPlan, type SuggestRequest, type SuggestResponse, type SuggestSettings, type SuggestState, type SuggestStatus, type SuggestThresholds, type SuggestUsage } from '../../shared/suggest.ts';
+import { type SuggestCounts, type SuggestFix, type SuggestJudged, type SuggestPlan, type SuggestRequest, type SuggestResponse, type SuggestSettings, type SuggestState, type SuggestStatus, type SuggestThresholds, type SuggestUsage } from '../../shared/suggest.ts';
 import { HttpError } from '../auth.ts';
 import { kvGet, kvSet, type DB } from '../db.ts';
 import { ownWords } from '../memory/learn.ts';
 import { availableMemory } from '../models/machine.ts';
 import { childEnv, PyWorker, type Reply } from './engine.ts';
 import { addJudged, fittedThetas, readJudged, resetJudged, scoreKey, thresholdsOf, withPoints, type Calibration } from './fit.ts';
+import { addKept, keptForm, readKept, resetKept } from './kept.ts';
 import { LlamaServer } from './llm.ts';
 import { SMALL_MODEL } from './pins.ts';
 import { llmThreads, merge, readSettings, workerThreads, writeSettings } from './settings.ts';
@@ -107,6 +108,8 @@ export class SuggestService {
   private sent = new Map<string, { n: number; m: number }>();
   private times: number[] = [];
   private requests = 0;
+  /** The words kept as typed, reread after a change. */
+  private keptSet: Set<string> | null = null;
   /** The fitted thresholds for a score key and precision, until what was judged changes. */
   private fit: { key: string; theta: Partial<Record<SuggestPlan, number>> } | null = null;
   private releaseCal: { dir: string; calibration: Calibration } | null = null;
@@ -203,6 +206,7 @@ export class SuggestService {
       training: this.trainingStatus(),
       usage: readUsage(this.db),
       thresholds: this.thresholds(),
+      kept: this.keptWords().size,
     };
     if (s.enabled && suggestDisabled()) Object.assign(status, { detail: 'Word suggestions are off on this server (HYDOR_SUGGEST=off)' });
     else if (s.enabled && unsupportedSystem()) Object.assign(status, { state: 'failed', detail: unsupportedSystem() });
@@ -294,6 +298,27 @@ export class SuggestService {
     return this.state();
   }
 
+  // ---- the words kept as typed ----------------------------------------------------------------------------------
+
+  private keptWords(): Set<string> {
+    return (this.keptSet ??= new Set(readKept(this.db)));
+  }
+
+  /** Keeps a word as typed (checked by `cleanWord`): it is never a fix again. Returns how many are kept now. */
+  keep(word: string): number {
+    const n = addKept(this.db, word);
+    this.keptSet = null;
+    return n;
+  }
+
+  /** Forgets the words kept as typed. */
+  forgetKept(): SuggestState {
+    resetKept(this.db);
+    this.keptSet = null;
+    this.changed();
+    return this.state();
+  }
+
   // ---- how sure a suggestion must be ----------------------------------------------------------------------------
 
   private scoreKey(): string {
@@ -355,6 +380,7 @@ export class SuggestService {
         this.abort = new AbortController();
         void this.ensureSetup();
       } else {
+        if (next.fixTypos !== before.fixTypos) void this.syncLoad();
         if (next.threads !== before.threads) {
           this.stopWorker();
           this.llmGen++;
@@ -660,12 +686,12 @@ export class SuggestService {
     const s = this.st;
     const personal = hasPersonal();
     const url = this.llm.running ? this.llm.url : null;
-    const key = JSON.stringify([personal ? this.trainedAt() || 1 : 0, url, workerThreads(s)]);
+    const key = JSON.stringify([personal ? this.trainedAt() || 1 : 0, url, workerThreads(s), s.fixTypos]);
     if (w.loadedKey === key) return true;
     const release = releaseDir();
     if (!release) return false;
     try {
-      const r = await w.request({ op: 'load', model_dir: release, personal_dir: personal ? personalDir() : null, llm_url: url, threads: workerThreads(s), options: { k: 1000 }, calibration: releaseCalibration() }, LOAD_MS).done;
+      const r = await w.request({ op: 'load', model_dir: release, personal_dir: personal ? personalDir() : null, llm_url: url, threads: workerThreads(s), options: { k: 1000, fix: s.fixTypos }, calibration: releaseCalibration() }, LOAD_MS).done;
       w.loadedKey = key;
       this.loadInfo = { kind: r.model === 'personal' ? 'personal' : 'base', languages: r.languages && typeof r.languages === 'object' ? r.languages : undefined };
       return true;
@@ -691,6 +717,8 @@ export class SuggestService {
   async suggest(req: SuggestRequest, signal?: AbortSignal): Promise<SuggestResponse | null> {
     const s = this.st;
     if (!s.enabled || suggestDisabled() || !this.surfaceOn(req.surface)) return null;
+    // Nothing to work out: inside a text with that turned off, or a fix alone with fixing turned off.
+    if (req.want === 'fix' ? !s.fixTypos : req.after !== undefined && !s.midText) return null;
     this.markUsed();
     this.lastRequest = Date.now();
     const w = this.worker?.ready ? this.worker : null;
@@ -701,7 +729,7 @@ export class SuggestService {
     this.idleLater();
     this.llm.touch();
     if (s.llm !== 'off' && !this.llm.running && !this.startingLlm && Date.now() - this.llmTried > 20_000) void this.startLlm();
-    if (req.surface === 'chat' && req.session && s.sessionCache) this.feedSession(w, req.session);
+    if (req.surface === 'chat' && req.session && (s.sessionCache || s.fixTypos)) this.feedSession(w, req.session);
     return new Promise<SuggestResponse | null>((resolve) => {
       if (signal?.aborted) return resolve(null);
       const job: Job = { req, queuedAt: Date.now(), resolve, worker: w };
@@ -746,6 +774,8 @@ export class SuggestService {
         const s = this.st;
         const r = job.req;
         const theta = this.fitted(s.precision);
+        // Inside a text (with the word to fit before what follows): no next word, no session cache.
+        const inside = r.after !== undefined && r.want !== 'fix';
         const sent = w.request(
           {
             op: 'suggest',
@@ -755,10 +785,14 @@ export class SuggestService {
             ...(r.prev ? { prev: r.prev } : {}),
             ...(r.doc ? { doc: r.doc } : {}),
             ...(r.session ? { session: r.session } : {}),
+            ...(r.after !== undefined ? { after: r.after } : {}),
+            ...(r.apart ? { apart: true } : {}),
+            ...(r.want ? { want: r.want } : {}),
+            fix: s.fixTypos,
             precision: s.precision,
             ...(Object.keys(theta).length ? { theta } : {}),
-            next: s.nextWord,
-            cache: s.sessionCache && r.surface === 'chat' && !!r.session,
+            next: s.nextWord && !inside,
+            cache: s.sessionCache && r.surface === 'chat' && !!r.session && !inside,
             switch: s.switchByLanguage,
             typed_words: s.typedWords,
             context_words: s.contextWords,
@@ -809,9 +843,23 @@ export class SuggestService {
     if (m.plan === 'mix' || m.plan === 'llm' || m.plan === 'slm') out.plan = m.plan;
     if (typeof m.lang === 'string' && m.lang) out.lang = m.lang;
     if (m.model === 'base' || m.model === 'personal') out.model = m.model;
+    const fix = this.fixOf(m.fix, s);
+    if (fix) out.fix = fix;
     const ms = m.ms && typeof m.ms === 'object' ? num((m.ms as Record<string, unknown>).total) : 0;
     if (ms) out.ms = ms;
     return out;
+  }
+
+  /** The worker's fix, when it is whole and the person has not kept that word as typed. */
+  private fixOf(f: unknown, s: SuggestSettings): SuggestFix | undefined {
+    if (!s.fixTypos || !f || typeof f !== 'object') return undefined;
+    const { back, typed, word, conf, open } = f as Record<string, unknown>;
+    const text = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && [...v].length <= 64;
+    if (typeof back !== 'number' || !Number.isInteger(back) || back < 0) return undefined;
+    if (!text(typed) || !text(word) || typed === word) return undefined;
+    if (typeof conf !== 'number' || !Number.isFinite(conf) || conf < 0 || conf > 1) return undefined;
+    if (this.keptWords().has(keptForm(typed))) return undefined;
+    return { back, typed, word, conf, ...(open === true ? { open: true } : {}) };
   }
 
   /** Gives the worker a chat session's earlier text for its cache: once, and again when the session has grown. */
@@ -823,6 +871,8 @@ export class SuggestService {
       if (had && had.n === r.n && had.m === r.m) return;
       const rows = this.db.prepare("select kind, text from chunk_text where key = ? and kind in ('user', 'assistant') order by id desc limit 200").all(key) as { kind: string; text: string }[];
       const texts: string[] = [];
+      // Which of them the person wrote: a word the agents wrote is no typo of theirs.
+      const own: boolean[] = [];
       let room = 120_000;
       for (const row of rows) {
         const t = (row.kind === 'user' ? ownWords(row.text) : row.text).trim().slice(0, 4000);
@@ -830,10 +880,11 @@ export class SuggestService {
         if (t.length > room) break;
         room -= t.length;
         texts.unshift(t);
+        own.unshift(row.kind === 'user');
       }
       this.sent.set(key, { n: r.n, m: r.m });
       while (this.sent.size > 50) this.sent.delete(this.sent.keys().next().value!);
-      if (texts.length) w.request({ op: 'session', session: key, texts }, 30_000).done.catch(() => {});
+      if (texts.length) w.request({ op: 'session', session: key, texts, own }, 30_000).done.catch(() => {});
     } catch {}
   }
 

@@ -1563,7 +1563,7 @@ export function DocEditor({ doc, pageId, layout, readOnly, onSave, lead, tail, b
 
   return (
     <div ref={root} className="flex h-full min-h-0 flex-col bg-bg">
-      <style>{`${css}\n${marks}\n${ai.css}\n.nd-ed.nd-painting,.nd-ed.nd-painting *{cursor:copy!important}\n::highlight(nd-find){background-color:rgba(255,213,79,.55)}\n::highlight(nd-find-now){background-color:#ff9632;color:#000}\n::highlight(nd-read){background-color:rgba(26,115,232,.2)}\n.nd-math-wait{font-family:${'ui-monospace,monospace'};color:#80868b;font-size:.9em}`}</style>
+      <style>{`${css}\n${marks}\n${ai.css}\n.nd-ed.nd-painting,.nd-ed.nd-painting *{cursor:copy!important}\n::highlight(nd-find){background-color:rgba(255,213,79,.55)}\n::highlight(nd-find-now){background-color:#ff9632;color:#000}\n::highlight(nd-read){background-color:rgba(26,115,232,.2)}\n::highlight(nd-typo){background-color:color-mix(in srgb,var(--warn) 16%,transparent);text-decoration:underline dotted;text-decoration-color:var(--warn);text-decoration-thickness:2px}\n.nd-math-wait{font-family:${'ui-monospace,monospace'};color:#80868b;font-size:.9em}`}</style>
       <div className="flex min-h-12 shrink-0 items-center gap-1.5 border-b border-line px-2 py-1.5">
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
           <div className="flex min-w-0 shrink items-center gap-1.5">{lead}</div>

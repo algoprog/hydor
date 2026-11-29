@@ -801,6 +801,8 @@ row('suggest', 'How sure before showing', 'choice', {
   note: 'The share of the suggestions shown that is meant to be right.',
 });
 row('suggest', 'Show the next word', 'switch', { read: rd('/api/suggest', 'settings.nextWord'), write: put('/api/suggest', (v) => ({ nextWord: v })) });
+row('suggest', 'Suggest inside a text', 'switch', { read: rd('/api/suggest', 'settings.midText'), write: put('/api/suggest', (v) => ({ midText: v })) });
+row('suggest', 'Correct typos', 'switch', { read: rd('/api/suggest', 'settings.fixTypos'), write: put('/api/suggest', (v) => ({ fixTypos: v })) });
 row('suggest', 'Reset the numbers', 'action', {
   act: {
     question: 'Start counting the keystrokes saved and the suggestions that were right from nothing again, and learn again how sure a suggestion must be?',
@@ -810,6 +812,16 @@ row('suggest', 'Reset the numbers', 'action', {
     },
   },
   note: 'The numbers are in GET /api/suggest, status.usage: for today, the last 7 days and since the last reset. status.thresholds says whether how sure to be is fitted to the writing.',
+});
+row('suggest', 'Forget the words I kept', 'action', {
+  act: {
+    question: 'Forget the words you kept as you typed them, so that they can be marked as typos again?',
+    run: async (api) => {
+      await api('DELETE', '/api/suggest/kept');
+      return ['Forgotten: those words can be marked as typos again.'];
+    },
+  },
+  note: 'How many are kept is in GET /api/suggest, status.kept.',
 });
 row('suggest', 'In message boxes', 'switch', { read: rd('/api/suggest', 'settings.where.chat'), write: put('/api/suggest', (v) => ({ where: { chat: v } })) });
 row('suggest', 'In documents', 'switch', { read: rd('/api/suggest', 'settings.where.docs'), write: put('/api/suggest', (v) => ({ where: { docs: v } })) });

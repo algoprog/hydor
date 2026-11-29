@@ -10,6 +10,10 @@ after it dimmer still. **Tab** takes the word (pressed again, the next one), **�
 parameters, 200 languages, kept learning from what this person writes) mixed with Qwen3.5-0.8B-Base (8-bit, through
 llama.cpp) when the computer has the memory for it. Nothing typed leaves the machine.
 
+It works **inside a text** too, not only at its end: with text after the caret on its line, the word shows on a small chip over the
+caret (the text itself never moves), and it is chosen to fit what follows. And a **word typed wrong** is marked, with the right word on
+a chip of another look over it: Tab (or a tap) puts it in, Esc (or its ×) keeps the word as typed, for good.
+
 It is on from the start, and sets itself up the first time someone types in a message box or a document (it
 downloads about 1.3 GB then; a server no one types on downloads nothing): **Settings → Capabilities → Word
 suggestions**, where every part of it can be set, and where it is turned off.
@@ -114,6 +118,8 @@ Started as `python -I <dist>/server/suggest/py/worker.py`; prints `{"status": "l
   "precision": 0.2, "next": true, "cache": true, "switch": true}` → `{"id", "word", "next", "conf", "conf_next",
   "theta", "show", "show_next", "plan", "lang", "model", "ms": {"total", "llm", "slm"}}` (`model`: `"base"` or
   `"personal"`, the small model that answered; absent when Qwen3.5 alone did).
+  With `"after"` (and `"apart"`) the word is for inside a text; with `"fix": true` the answer may have `"fix": {"back", "typed", "word",
+  "conf", "open"?}`; with `"want": "fix"` only that is worked out (`word` and `next` are empty).
 - `{"id", "op": "session", "session", "texts": [str]}`: the session's earlier text for its cache (Node sends it once
   per session and when it grows); the worker keeps the last 20 sessions' caches.
 - `{"id", "op": "cancel", "target": <id>}`: drop a suggest that is waiting or stop it between decoding steps (its
@@ -168,6 +174,60 @@ Started as `python -I <dist>/server/suggest/py/worker.py`; prints `{"status": "l
 A suggestion takes about 100–150 ms with the LLM at 4 threads; with the small model alone, median 20 ms and 90th percentile 53 ms at 4 threads
 (32 and 80 ms at 1; PyTorch took 59 and 150 ms), a worker of about 610 MB (PyTorch: 905 MB) that is ready to answer in about 2 s. With a personal model both small models stay loaded (a second set of weights, 250 MB): the worker is then about 830 MB, as against about 575 MB with one.
 
+### Inside a text (`infill.py`)
+
+The request carries `after` (the text after the caret) when something stands there on the caret's line. Both models read left to right
+and were not trained to fill a gap (Qwen3.5-0.8B-Base has the fill-in-the-middle tokens but answers them with line breaks), so the word
+is chosen in two steps: the likely words are listed from the left as decoding does (`nbest`: best first, 6 rows at most, about 5 words
+with their chances), then each is weighed by the chance that the text after the caret follows it (its first token, read from the row
+already computed for the word's end, so this costs nothing). The word typed is not always the last one before the text (people put in
+phrases), so the two are mixed: `P(w) = 0.6 P(w | left) + 0.4 P(w | left, right)`. On 2,629 places inside chat messages (the person's own
+and OpenAssistant's) with 1 to 6 words taken out, half of them one word, the first guess was right 46.9% of the time from the left alone
+and 49.8% so (the last word before the text 47.7% and 55.7%, the words before that 46.1% and 44.2%); a second token of the text would
+add 1.4 points for five more rows. A suggestion inside a text must be as sure as
+precision 0.4 asks (or the setting, when it is higher): it interrupts more than grey at the end does. No next word, no session cache, and it is
+not judged for the fitted thresholds.
+
+### Words typed wrong (`chars.py`, `fixes.py`)
+
+A noisy channel: the right word is the one the models find likely there and that a slip of the fingers turns into what was typed. The
+tokens themselves are the words, so there is no word list and no rule of any language; only the commonest English misspellings
+(`misspellings.json`, 1,547 of them, from the same corrections) are listed, because the models have read them so often that they find
+them likely.
+
+1. **Which word** (`word_at`, `worth`): the one at the caret (with its letters after the caret), else the one just before it (only spaces or
+   closing punctuation between). Never: code (a token with a digit, `_`, `/`, `.`, `@`, `#`… inside, text between backticks), ALL CAPS,
+   camelCase, one letter or more than 24, scripts written without spaces, and a word that also stands in the reply or what the agents wrote
+   in the session, or twice more in what the person wrote (a name, a term: `known`). A word that only lacks an accent is right in a text
+   without accents.
+2. **The typed word's chance**: its tokens' product and the chance of what follows it (the first token of the text after it when it is known,
+   else what ends a word), by the small model. Above `e^-8` nothing within reach could beat it: done (two or three rows of the small model; the
+   contexts of the last few words are kept, so the text is not read again).
+3. **Candidates** (`candidates`): the tokens that could be the word by their letters (`CharTable.words`: a 64-bit mask of letters and the
+   length, about a millisecond over 222,000 tokens), each with its weighted edit distance (`advance`, over all of them at once) and its
+   chance; when none is good, words of several tokens, best first, at most 4 more rows. The slips' costs are minus the log of how often people
+   make them (22,720 corrections committed on GitHub). The right word is among the first four for 4 typos in 5.
+4. **Scoring**: the best two by both models (about 6 rows of Qwen3.5, only for the 2% of right words, and nearly all wrong ones, that get this
+   far), then a logistic regression (`typo.json`, one for both models and one for the small model alone; the log odds of the channel, the
+   tokens of both words, the length, the lead over the next candidate, a capital) gives the chance that the word is wrong and the candidate
+   right. Shown from 0.35 (0.55 with the small model alone; at least 0.5 for a word with a capital inside a sentence).
+5. **A word still being typed** (`check_open`, at least 4 letters) is checked too when no word beginning with exactly those letters is likely
+   (`beginning_mass`): the candidate is then the whole word, and Tab puts all of it in.
+6. **Someone who types fast** finishes words while a request is out, so the word before the one being typed is looked at too, once, and what was
+   found is remembered for the last 256 words (`Engine._looked`): it is told again with each answer until there is something newer to tell.
+
+On words the fit never saw (6,772 of them): of 1,364 corrections people committed on GitHub, 59% get the right word and 5% a wrong one (92% of
+the fixes shown are right); of 615 synthetic slips in 20 languages, 57% and 8.5% (English 90% right, French 79%, German 67%, Greek 42%, Finnish
+26%). Of 4,793 right words (the same texts, OpenAssistant messages, Enron email, the person's own messages) 9 were marked, 7 of them typos
+people had left in. With the small model alone: 47% and 3% of the GitHub corrections, 8 of 4,793 right words marked. For a word still being
+typed: a third of the typos get the right word by its last letter, a quarter before it. A request took 83 ms at the median with the checks (79
+without them), 111 at the 90th percentile (104); the small model alone 12 (12) and 30 (20).
+
+The scripts are in `scripts/word-suggest/scripts/` (`typos.py`, `inside.py`).
+
+The answer's `fix` says where the word begins, how it stands in the text, and the right word; Node leaves out words the person kept
+(`kv` `suggest.kept`).
+
 ### Personalising (`server/suggest/py/train.py`)
 
 `train.py --texts <jsonl> --base <release dir> --init <release dir> --out <new personal dir>
@@ -201,6 +261,8 @@ Qwen3.5 alone (29.7% against 30.5%); one run from the published model on everyth
 - **The LLM** (`llama-server`): started only when the LLM setting allows it: `on`, or `auto` with at least 8 GB of
   memory in the computer and 2.5 GB available now (`server/models/machine.ts`); otherwise the small model alone, and
   the status says why. Flags: `-m <gguf> -t <threads> -np 1 -c 2048 --host 127.0.0.1 --port <free> --no-webui`.
+  Its cache of earlier prompts is off (`LLAMA_ARG_CACHE_RAM=0`, in the environment so that an older llama-server goes on): by default it keeps up
+  to 8 GB of them, and it grew from 0.9 to 9.3 GB after 40 boxes typed in; without it 1.2 to 1.4 GB, and a step costs the same 26 ms.
   Stopped after 30 minutes without a request, like the worker; restarted (once a minute at most) if it dies.
 - **The worker**: as embed.ts's (lazy start, 3-minute load timeout, idle stop, three crashes in ten minutes = failed).
   Only the newest suggestion of each client (the browser tab's id) is kept: a new one cancels the one before.
@@ -239,9 +301,11 @@ threads). Kept by each browser (`shared/device.ts`): show word suggestions in th
 
 - `GET /api/suggest` → `{settings, status}`. `PUT /api/suggest` (a part of the settings) → the same.
 - `POST /api/suggest` (`SuggestRequest`) → `SuggestResponse`; 204 when off or not ready.
+- `POST /api/suggest/kept` `{ word }`: a word kept as typed (lower case, at most 500, the oldest go), never a fix again; `DELETE
+  /api/suggest/kept` forgets them. `status.kept` is how many.
 - `POST /api/suggest/warm`: start what is set up (a message box got the focus).
 - `POST /api/suggest/train`: personalise now; `DELETE /api/suggest/personal`: forget the personal model.
-- `POST /api/suggest/usage` `{shown, taken, typedThrough, wrong, saved, typedChars}` (whole numbers, 0 to 5,000 each, no
+- `POST /api/suggest/usage` `{shown, taken, typedThrough, wrong, saved, typedChars, midShown, midTaken, midThrough, midWrong, midSaved, fixShown, fixTaken, fixKept}` (whole numbers, 0 to 5,000 each, no
   other field): adds to the counts kept in `kv` (`suggest.usage`: totals since `since`, and one bucket per local day, the
   last 31); `DELETE /api/suggest/usage` starts them again. `status.usage` = `{since, total, today, week}` (week: the last
   7 days). Counts only, never any text.
@@ -278,6 +342,17 @@ threads). Kept by each browser (`shared/device.ts`): show word suggestions in th
   mode; with nothing shown, Tab does what it did.
 - **Docs**: the same grey text at the caret in a paragraph, through the editor's existing overlay; while a word
   suggestion shows, the AI "Suggest as I type" one waits.
+- **Inside a text**: when something stands after the caret on its line, a request goes only after typing there (never for a caret
+  move), and the word shows on a chip over the caret (`Chip.tsx`, a fixed layer in the page's body): the letters typed, the rest in
+  grey, a Tab key. Tab takes it, typing its letters uses it up, Esc hides it; → moves the caret as ever. The first character after
+  the caret must not be a letter of the same word, unless the caret was put right before that word and the new one is being typed
+  (`apart`).
+- **Words typed wrong**: asked for with every request, and alone (`want: 'fix'`) when punctuation ends a word or the caret comes to
+  rest on one (half a second, once per word). Each is a **mark** in the box (a tint and a line under the word; in Docs a CSS highlight)
+  until it is fixed, kept, or no longer stands there; a mark is kept by its words, not by its place, so it survives typing
+  elsewhere. The **chip** (the right word, its changed letters strong, Tab, ×) shows over the mark at the caret, else over the last one just typed
+  (until six more words). Tab is the chip's while the caret is in the word or right after it (nothing but spaces and punctuation
+  typed since), or while no grey shows; else it is the grey's, and the chip's Tab key goes dim.
 - **Context**: chat: the agent's last reply (`useTimeline`, the streaming overlay); Docs: the text before the caret's
   paragraph.
 - **Settings → Capabilities → Word suggestions**: the switch and the status (set-up progress, the LLM's state and why,

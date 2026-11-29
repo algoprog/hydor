@@ -6,6 +6,7 @@ import { HttpError } from '../auth.ts';
 import type { Deps, Feature } from '../features/types.ts';
 import { cleanJudged } from './fit.ts';
 import { SuggestService } from './service.ts';
+import { cleanWord } from './kept.ts';
 import { cleanUsage } from './usage.ts';
 
 let svc: SuggestService | null = null;
@@ -14,6 +15,8 @@ export const suggestService = (): SuggestService | null => svc;
 
 const SURFACES = ['chat', 'doc', 'text'];
 const LIMIT = 4000;
+/** The text after the caret: the client sends 300 characters; this keeps the first 600 of what is sent. */
+const AFTER_MAX = 600;
 
 /** A request's body, checked: a text of a few thousand characters at most per field (the client sends 2,000). */
 export function cleanRequest(body: unknown): SuggestRequest {
@@ -39,6 +42,19 @@ export function cleanRequest(body: unknown): SuggestRequest {
   const doc = opt('doc');
   const session = id('session');
   const client = id('client');
+  const after = b.after;
+  if (after != null) {
+    if (typeof after !== 'string') throw new HttpError(400, 'after: text');
+    if (after) req.after = after.length > AFTER_MAX ? after.slice(0, AFTER_MAX) : after;
+  }
+  if (b.apart != null) {
+    if (typeof b.apart !== 'boolean') throw new HttpError(400, 'apart: true or false');
+    if (b.apart) req.apart = true;
+  }
+  if (b.want != null) {
+    if (b.want !== 'all' && b.want !== 'fix') throw new HttpError(400, 'want: all or fix');
+    if (b.want === 'fix') req.want = 'fix';
+  }
   if (reply) req.reply = reply;
   if (prev) req.prev = prev;
   if (doc) req.doc = doc;
@@ -76,6 +92,12 @@ export const suggest: Feature = {
       return s.addUsage(cleanUsage(body), cleanJudged(body));
     });
     d.app.delete('/api/suggest/usage', async () => s.resetUsage());
+    // The words kept as typed (Esc on a fix): never a typo again.
+    d.app.post('/api/suggest/kept', async (req) => {
+      const b = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+      return { kept: s.keep(cleanWord(b.word)) };
+    });
+    d.app.delete('/api/suggest/kept', async () => s.forgetKept());
   },
   start() {
     svc?.start();

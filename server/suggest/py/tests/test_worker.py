@@ -112,6 +112,51 @@ class WorkerTests(unittest.TestCase):
         w.send(id=8, op='load', model_dir=os.path.join(self.dir.name, 'missing'))
         self.assertIn('error', w.answer(8))
 
+    def test_inside_a_text_and_words_typed_wrong_go_through_the_process(self):
+        w = self.start()
+        w.send(id=1, op='load', model_dir=self.release, threads=2, options={'k': 1000, 'fix': True})
+        self.assertTrue(w.answer(1)['ok'])
+        w.send(id=2, op='session', session='s', texts=['teh is here', 'ok'], own=[False, True])
+        self.assertEqual(w.answer(2), {'id': 2, 'ok': True})
+        base = {'surface': 'chat', 'text': 'we wrote a mes', 'session': 's', 'precision': 0.2, 'next': True, 'cache': True}
+        w.send(id=3, op='suggest', **base)
+        plain = w.answer(3)
+        w.send(id=4, op='suggest', **base, after=' and more', apart=True, fix=True)
+        inside = w.answer(4)
+        for a in (plain, inside):
+            for k in ('word', 'next', 'conf', 'conf_next', 'theta', 'show', 'show_next', 'plan', 'ms'):
+                self.assertIn(k, a)
+        self.assertEqual((inside['next'], inside['conf_next'], inside['show_next']), ('', 0.0, False), 'no next word inside a text')
+        self.assertAlmostEqual(plain['theta'], 0.1)
+        self.assertAlmostEqual(inside['theta'], 0.15, msg='at least what precision 0.4 asks')
+        w.send(id=5, op='suggest', **{**base, 'text': 'hello teh '}, want='fix', fix=True)
+        alone = w.answer(5)
+        self.assertEqual((alone['word'], alone['next'], alone['conf'], alone['show'], alone['show_next']), ('', '', 0.0, False, False))
+        self.assertNotIn('fix', alone, 'a word an agent used is no typo')
+        for rid, text in enumerate(('hello recieve ', 'we are writing a mesage ', 'hello recie', 'thank you very mcuh '), start=6):
+            w.send(id=rid, op='suggest', surface='chat', text=text, want='fix', fix=True, **{'theta': {'slm': 1.1}})
+            a = w.answer(rid)
+            self.assertEqual(a['word'], '')
+            if 'fix' in a:
+                self.assertEqual(set(a['fix']) - {'open'}, {'back', 'typed', 'word', 'conf'})
+                self.assertIsInstance(a['fix']['back'], int)
+        w.send(id=20, op='suggest', surface='chat', text='hello teh ', fix=False)
+        self.assertNotIn('fix', w.answer(20))
+        w.send(id=21, op='suggest', surface='chat', text='hello teh ')
+        self.assertNotIn('fix', w.answer(21))
+        w.send(id=22, op='stats')
+        self.assertGreaterEqual(w.answer(22)['requests'], 9)
+
+    def test_fixing_without_the_load_option_still_answers(self):
+        w = self.start()
+        w.send(id=1, op='load', model_dir=self.release, threads=2)
+        w.answer(1)
+        w.send(id=2, op='suggest', surface='chat', text='hello recie', fix=True, want='fix')
+        a = w.answer(2)
+        self.assertEqual((a['word'], a['show']), ('', False))
+        w.send(id=3, op='suggest', surface='chat', text='hello recie ', fix=True)
+        self.assertIn('word', w.answer(3))
+
     def test_the_calibration_of_a_load_reaches_the_engine(self):
         w = self.start()
         w.send(id=1, op='load', model_dir=self.release, threads=2)

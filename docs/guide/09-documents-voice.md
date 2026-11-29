@@ -323,9 +323,29 @@ While you type, Hydor can show the rest of the word you are writing in grey afte
 - **Tab** takes the grey word. Press it again to take the next one.
 - **→** (the right arrow), with the cursor at the end of the text, takes both words at once.
 - **Esc** hides them until the next word. Keep typing and they go away by themselves; type the letters they show and they stay, shorter. A guess that arrives while you are still typing shows what is left of it, if the letters you typed meanwhile are its own.
-- In the message box, an open `@` or `/` menu keeps Tab and Esc for itself, and **Shift+Tab** still changes the permission mode. When nothing grey is showing, every key does what it always did.
+- In the message box, an open `@` or `/` menu keeps Tab and Esc for itself, and **Shift+Tab** still changes the permission mode. When nothing is showing, every key does what it always did.
+
+It also works [inside a text](#inside-a-text), with more of it after the cursor, and marks [words typed wrong](#words-typed-wrong) with the right one to take.
 
 Nothing you type leaves your computer: the guesses are made by models that run on it. It is on from the start, and sets itself up the first time you type.
+
+### Inside a text
+
+When you go back into what you wrote and type there, with more text after the cursor on its line, the word shows on a small label just above the cursor instead: the letters you typed, the rest in grey, and a **Tab** key. Your text does not move. **Tab** (or a tap on the label) takes the word, **Esc** hides it, and typing its letters uses it up, as at the end of a text. The arrow keys move the cursor as ever.
+
+The word is chosen to fit what follows: before "is Berlin.", *G* becomes *Germany*. Because a label is more in the way than grey text at the end, it shows only the surer guesses, and only once you have typed something there, never because you clicked or moved the cursor. There is no next word inside a text. **[Suggest inside a text](/settings?s=suggest&find=Suggest%20inside%20a%20text)** turns it off.
+
+### Words typed wrong
+
+A word typed wrong gets a tint and a dotted line under it, and a small label above it shows the right word, with the letters that change in bold: *recieve* shows **receive**, *teh* shows **the**, and a word that exists but makes no sense there can be caught too (*savior* in "je voudrais savior" shows **savoir**). It works in whatever language you write, with no dictionary: the same models judge, from the words around it, what you meant.
+
+- **Tab** puts the right word in, while the cursor is in the word or right after it, or while no grey word is showing. When a grey word shows and you have typed on, Tab takes the grey word; the label stays, with its Tab key dimmed.
+- A tap or a click on the right word puts it in at any time (on a phone, that is how you take it).
+- **Esc**, or the **×** on the label, keeps the word as you typed it. It is then left alone everywhere, for good, so names and terms of yours are marked once at most. **[Forget the words I kept](/settings?s=suggest&find=Forget%20the%20words%20I%20kept)** starts over.
+- Type on and the label goes after a few words, but the mark stays. Put the cursor back in the word and the label is there again.
+- A word is also checked when you click into it or move the cursor there, so you can fix what you wrote earlier. When four letters or more of a word already look wrong, the label shows the whole word before you finish it.
+
+It leaves alone code, paths, addresses, words in capitals, words with digits in them, and any word that stands in the agent's reply, in the conversation, or twice in what you wrote yourself. A right word is marked by mistake less than once in a thousand; your browser's own spell checker is separate and stays as it is. Undo (Ctrl+Z) brings back what you typed. **[Correct typos](/settings?s=suggest&find=Correct%20typos)** turns it off.
 
 ### The first time, and turning it off
 
@@ -349,7 +369,7 @@ Changing the size downloads the other file the first time. **[Choose by language
 Under **Where** in the same section, each place has its switch:
 
 - **[In message boxes](/settings?s=suggest&find=In%20message%20boxes)**: where you write to an agent, on the start page and in a conversation.
-- **[In documents](/settings?s=suggest&find=In%20documents)**: while you write in Docs. The "Suggest as I type" of **View** in Docs, which asks the helper model how a sentence might go on, waits while a word suggestion shows.
+- **[In documents](/settings?s=suggest&find=In%20documents)**: while you write in Docs, and the words typed wrong in what you write. The "Suggest as I type" of **View** in Docs, which asks the helper model how a sentence might go on, waits while a word suggestion shows.
 - **[In notes](/settings?s=suggest&find=In%20notes)**: memory notes and your profile.
 - **[In other text boxes](/settings?s=suggest&find=In%20other%20text%20boxes)**: follow-ups, the queue, an earlier prompt you edit, the Ask panels and other small boxes.
 
@@ -357,7 +377,7 @@ These are set once for the app. **[Show in this browser](/settings?s=suggest&fin
 
 ### How sure it must be
 
-Every guess has a chance of being right, and a guess is shown only when that chance is high enough. **[How sure before showing](/settings?s=suggest&find=How%20sure%20before%20showing)** sets the bar: **More** (the default) shows more guesses, and more of them are wrong; **Balanced** is the middle, aiming at about four right guesses in ten shown; **Surer** shows fewer, and more of those are right. An agent can also set the bar higher still, for the surest ones only. **[Show the next word](/settings?s=suggest&find=Show%20the%20next%20word)** turns the dimmer second word off, so only the rest of the word you are typing shows.
+Every guess has a chance of being right, and a guess is shown only when that chance is high enough. **[How sure before showing](/settings?s=suggest&find=How%20sure%20before%20showing)** sets the bar: **More** (the default) shows more guesses, and more of them are wrong; **Balanced** is the middle, aiming at about four right guesses in ten shown; **Surer** shows fewer, and more of those are right. An agent can also set the bar higher still, for the surest ones only. **[Show the next word](/settings?s=suggest&find=Show%20the%20next%20word)** turns the dimmer second word off, so only the rest of the word you are typing shows. Inside a text the bar is never below Balanced, and words typed wrong have a bar of their own (about four right of five shown).
 
 The bar the app starts with was measured on other people's text, so it is then fitted to yours. Each guess, shown or not, is checked against the word you go on to type, and only a count is kept: how sure the model was, and whether it was right, never any text. A word you leave unfinished, or correct with Backspace before it was shown, is not counted. Once 400 guesses of one kind are judged (from both models together, the language model alone or the small model alone), that kind gets a bar of its own, set so that the share of right ones among those shown is the one you chose, and never lower than a third of the app's own bar or higher than one and a half times it. What you wrote lately counts for more than what you wrote long ago. Under the choice, a line says how far this is, **Learning from your writing (120 of 400)**, and once it is done, **How sure it must be is fitted to your writing (900 answers judged).** The count starts again when the app brings a new version of the small model, when the first model is made from your writing, and when you [reset the numbers](#how-much-it-helps).
 
@@ -388,7 +408,7 @@ While a run is going, that line has **Pause** and **Stop**. **Pause** stops the 
 
 ### How much it helps
 
-Under **How it's helping** in the same section, two lines show what the suggestions have done for you so far: the **keystrokes saved** (and what share of your typing that is), and how many suggestions were **right** of those that were judged, with how many you took with Tab. A suggestion is right when you took it (Tab, or → for two words) or typed the whole grey word yourself; it is wrong when you typed something else while it showed. One you hid with Esc, or that went away when you clicked elsewhere, sent the message or moved the cursor, is neither. Each Tab or → saves the letters it adds, less the one key you pressed.
+Under **How it's helping** in the same section, two lines show what the suggestions have done for you so far: the **keystrokes saved** (and what share of your typing that is), and how many suggestions were **right** of those that were judged, with how many you took with Tab. A suggestion is right when you took it (Tab, or → for two words) or typed the whole grey word yourself; it is wrong when you typed something else while it showed. One you hid with Esc, or that went away when you clicked elsewhere, sent the message or moved the cursor, is neither. Each Tab or → saves the letters it adds, less the one key you pressed. The words taken inside a text count too. Once a word typed wrong has been marked, a line adds how many **typos** you put right with Tab or a tap, of those marked.
 
 **Show the details** adds today, this week and the total since the numbers began, and **[Reset the numbers](/settings?s=suggest&find=Reset%20the%20numbers)** starts them again from nothing, after you confirm. Only counts are kept, never what you typed. Resetting also starts [fitting how sure it must be](#how-sure-it-must-be) again.
 
@@ -520,7 +540,9 @@ It stops listening to say these, then listens again. Sessions on your other mach
 - "Is word suggestions' learning using the graphics card? If not, why?" / "Make word suggestions learn on the processor only."
 - "Is the language model running for word suggestions? If not, why?"
 - "Turn word suggestions off in this browser only."
-- "How many keystrokes have word suggestions saved me?"
+- "How many keystrokes have word suggestions saved me?" / "How many typos did I put right with Tab?"
+- "Stop marking typos, but keep the grey words." / "Don't suggest words inside a text."
+- "Forget the words I told you to keep as typed."
 - "Have word suggestions fitted how sure they must be to my writing yet?"
 - "Turn on speech recognition on this computer, with the Small model."
 - "Use my speech server at http://192.168.1.20:8000/v1 for dictation, with the model whisper-large-v3."

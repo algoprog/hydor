@@ -3,9 +3,9 @@
 import type { SuggestRequest, SuggestResponse } from '@shared/suggest';
 import { api } from '../../lib/api';
 import { Suggester, type Adapter } from './suggester';
-import { gateNow } from './store';
+import { gateNow, keepWord } from './store';
 import { recordJudged, recordUsage } from './usage';
-import type { Grey } from './logic';
+import type { View } from './logic';
 
 export type { Adapter } from './suggester';
 
@@ -18,5 +18,5 @@ export const CLIENT = (() => {
 /** POST /api/suggest: an answer, or null when there is nothing to show (204). */
 export const askServer = (req: SuggestRequest, signal: AbortSignal) => api<SuggestResponse | null>('/api/suggest', { method: 'POST', body: req, signal });
 
-/** A controller for the box `adapter` reaches; `on` is told what to show after the caret (null: nothing). */
-export const makeSuggester = (adapter: Adapter, on: (g: Grey | null) => void) => new Suggester(adapter, on, { send: askServer, gate: gateNow, client: CLIENT, count: recordUsage, judge: recordJudged });
+/** A controller for the box `adapter` reaches; `on` is told what to show (the grey word, the marks, the chip) whenever any of it changes. */
+export const makeSuggester = (adapter: Adapter, on: (v: View) => void) => new Suggester(adapter, on, { send: askServer, gate: gateNow, client: CLIENT, count: recordUsage, judge: recordJudged, keep: keepWord });
