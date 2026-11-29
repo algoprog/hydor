@@ -493,7 +493,7 @@ A thing the project kept (a page, a document, a picture…) is a file in its fol
 - **Folders a command makes again**, such as `node_modules`, Python environments and caches.
 - Its conversations, experiment runs, documents and agents, as for a copy. A project with more than 200,000 files can't be kept in sync.
 
-**When:** one round happens when the link is made, then again every 30 seconds to 5 minutes (the faster the last round was, the sooner the next), when you click **Sync now**, and a few seconds after a change in the project's folder on the machine that keeps the link. A change on the other machine reaches you in the next round. A round carries the changes over in both directions: a new or changed file goes to the other machine, and a file you delete is deleted there too (it goes to that machine's Trash).
+**When:** one round happens when the link is made, then again every 30 seconds to 5 minutes (the faster the last round was, the sooner the next), when you click **Sync now**, and a couple of seconds after a change in the project's folder on either machine: the machine that doesn't keep the link tells the other one at once, while both are on. A round carries the changes over in both directions: a new or changed file goes to the other machine, and a file you delete is deleted there too (it goes to that machine's Trash). Pages open on either machine, such as a folder in Files or an open file, show files that arrive without a refresh.
 
 If the other machine is off or can't be reached, the project says "Waiting for GPU box" and nothing is lost: it syncs again when the machine is back.
 

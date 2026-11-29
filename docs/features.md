@@ -718,7 +718,7 @@ agents that speak ACP and take MCP servers.
   0.122.0 or newer on both, a folder in its home folder, no **Open it there**, and "Lost touch with …" when it is gone for
   3 minutes). A copy kept in sync is kept by
   the machine you opened the app on (for a project sent to a machine that uses this one, that machine): files (not `.git`, what Git ignores or rebuilt folders), skills, wiki, details and
-  notes go both ways every 30 seconds to 5 minutes, a few seconds after a change here and on **Sync now**; a file
+  notes go both ways every 30 seconds to 5 minutes, a couple of seconds after a change on either machine (the one that doesn't keep the link tells the other at once, while both are on) and on **Sync now**; pages open on either machine show what arrives without a refresh; a file
   changed on both sides is kept both ways as `name (conflict, machine, date time).ext`; a round that would remove more
   than 20 files and over half of what it knew of a part is held until **Sync anyway**; the other machine being off shows
   as Waiting. The project's page and card show the state ("In sync with GPU box · 2m ago") with a panel for what
