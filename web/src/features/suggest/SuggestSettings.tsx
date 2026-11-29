@@ -11,7 +11,7 @@ import { ago } from '../../lib/format';
 import { LOCALE } from '../../i18n/locale';
 import { toastError, useUI } from '../../lib/store';
 import { Group, Notice, Row, Select, Stack, Stepper } from '../settings/kit';
-import { hasCounts, summarise } from './logic';
+import { hasCounts, summarise } from 'grayling/web';
 import { forgetKept, forgetPersonal, pauseTraining, resetUsage, resumeTraining, retrainNow, setSuggest, stopTraining, useSuggest, useSuggestOpen } from './store';
 import { discardUsage, flushUsage } from './usage';
 

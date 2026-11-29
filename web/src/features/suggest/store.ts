@@ -7,7 +7,7 @@ import { SUGGEST_DEFAULTS, type SuggestSettings, type SuggestState, type Suggest
 import { api, del, post, put } from '../../lib/api';
 import { viaLink } from '../../lib/machine';
 import { toastError, useUI } from '../../lib/store';
-import type { Gate } from './logic';
+import type { Gate } from 'grayling/web';
 
 /** What a change to the settings may hold: any of them, `where` and `sources` whole or in part. */
 export type SuggestChange = Partial<Omit<SuggestSettings, 'where' | 'sources'>> & { where?: Partial<SuggestSettings['where']>; sources?: Partial<SuggestSettings['sources']> };

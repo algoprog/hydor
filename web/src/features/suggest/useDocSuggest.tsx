@@ -5,15 +5,14 @@
 // the editor's own typing (so Undo takes it out). A word suggested inside a paragraph, and the right word for one typed
 // wrong, show on a chip over the page (Chip.tsx); the words typed wrong are marked with a CSS highlight (`nd-typo`).
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { BOX_CLASS, allowed, chipsOf, tail, type Field, type Spot, type View } from 'grayling/web';
 import type { Run } from '@shared/docs';
 import type { DocEngine, SelState } from '../pages/docs/engine';
 import * as ops from '../pages/docs/ops';
 import { useUI } from '../../lib/store';
-import { FixChip, MidChip, typedLetters } from './Chip';
-import { makeSuggester } from './controller';
+import { FixChip, MidChip, makeSuggester, typedLetters } from './controller';
 import { hiddenIn, modelAt, visible, visibleAt } from './docmap';
-import { chipsOf, tail, type Field, type Spot, type View } from './logic';
-import { useSuggest, warmSuggest } from './store';
+import { gateNow, useSuggest, warmSuggest } from './store';
 
 type HighlightsApi = { set: (k: string, h: unknown) => void; delete: (k: string) => void };
 const highlights = (): HighlightsApi | null => (globalThis as unknown as { CSS?: { highlights?: HighlightsApi } }).CSS?.highlights ?? null;
@@ -151,9 +150,31 @@ export function useDocSuggest(o: { engine: DocEngine | null; st: SelState | null
       ctl.reset();
     };
   }, [o.engine, ctl]);
+  // The editor carries the class `grayling-box` while suggestions are on in it, as a box of the grayling package does: programs that
+  // read a page's accessibility tree then leave it alone, and suggestions show once, not twice (Grayling's desktop app).
+  const classed = useRef<() => void>(() => {});
   useEffect(() => {
-    const a = useSuggest.subscribe(() => ctl.sync());
-    const b = useUI.subscribe((s, p) => s.wordSuggestions !== p.wordSuggestions && ctl.sync());
+    const root = o.engine?.root;
+    if (!root) return;
+    const want = () => !opts.current.readOnly && allowed(gateNow(), 'docs');
+    const refresh = () => {
+      if (root.classList.contains(BOX_CLASS) !== want()) root.classList.toggle(BOX_CLASS, want());
+    };
+    classed.current = refresh;
+    refresh();
+    // Something that sets the editor's class again drops it: put back (a change that is already right does nothing, so no loop).
+    const mo = new MutationObserver(refresh);
+    mo.observe(root, { attributes: true, attributeFilter: ['class'] });
+    return () => {
+      mo.disconnect();
+      root.classList.remove(BOX_CLASS);
+      classed.current = () => {};
+    };
+  }, [o.engine, o.readOnly]);
+  useEffect(() => {
+    const on = () => (classed.current(), ctl.sync());
+    const a = useSuggest.subscribe(on);
+    const b = useUI.subscribe((s, p) => s.wordSuggestions !== p.wordSuggestions && on());
     return () => (a(), b());
   }, [ctl]);
 
