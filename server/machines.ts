@@ -252,6 +252,10 @@ interface Link {
   lends(def: MachineDef): boolean;
   /** That machine lets this server open it no longer (this server asked). */
   unlend(id: string): void;
+  /** That machine asked this one to let it open this machine (Settings → Machines): when, if it waits for an answer. */
+  asked(id: string): number | undefined;
+  /** What that machine's call 'ask-lend' does (it answers it itself, like 'dial' and 'unlend'). */
+  ask(id: string): void;
 }
 
 /** One machine: how to reach it, and its events while connected. */
@@ -291,7 +295,8 @@ class Machine extends EventEmitter {
   view(): MachineView {
     const { id, name, via, url, ssh, port, client } = this.def;
     if (via === 'back') return { id, name, via, client, status: this.status };
-    return { id, name, via, url, ssh, port, lends: this.link.lends(this.def), status: this.status };
+    const asks = this.link.asked(id);
+    return { id, name, via, url, ssh, port, lends: this.link.lends(this.def), ...(asks ? { asks } : {}), status: this.status };
   }
 
   async endpoint(): Promise<Endpoint> {
@@ -477,14 +482,17 @@ class Machine extends EventEmitter {
   private async answer(ws: WebSocket, id: number, op: string, args: unknown) {
     const h = this.link.handler();
     let frame: Record<string, unknown>;
-    // Opening a stream for that machine and taking back what it was let to do are this module's own (machine-back.ts).
-    if (!h && op !== 'dial' && op !== 'unlend') frame = { t: 'reply', id, ok: false, status: 501, error: 'This machine cannot do that' };
+    // Opening a stream for that machine, taking back what it was let to do and its asking to open this one are this module's own.
+    if (!h && op !== 'dial' && op !== 'unlend' && op !== 'ask-lend') frame = { t: 'reply', id, ok: false, status: 501, error: 'This machine cannot do that' };
     else {
       try {
         let value: unknown;
         if (op === 'dial') value = await this.dial(args);
         else if (op === 'unlend') {
           this.link.unlend(this.def.id);
+          value = {};
+        } else if (op === 'ask-lend') {
+          this.link.ask(this.def.id);
           value = {};
         } else value = await h!.call({ id: this.def.id, name: this.def.name }, op, args);
         frame = { t: 'reply', id, ok: true, value };
@@ -614,11 +622,13 @@ export class Machines extends EventEmitter {
   private handler: CallHandler | null = null;
   /** What each machine's socket tells it about this server, and who answers what it asks. */
   private link: Link = {
-    announce: (def) => `&from=${machineId(this.db)}&host=${encodeURIComponent(os.hostname())}&v=${encodeURIComponent(config.version)}&can=send${this.lends(def) ? '&lend=1' : ''}`,
+    announce: (def) => `&from=${machineId(this.db)}&host=${encodeURIComponent(os.hostname())}&v=${encodeURIComponent(config.version)}&can=send,ask${this.lends(def) ? '&lend=1' : ''}`,
     handler: () => this.handler,
     clients: () => this.clients,
     lends: (def) => this.lends(def),
     unlend: (id) => this.unlend(id),
+    asked: (id) => this.asked.get(id),
+    ask: (id) => this.ask(id),
   };
   /** The machines that use this server (set once the server has made them). */
   private clients: ClientsSource | null = null;
@@ -647,6 +657,35 @@ export class Machines extends EventEmitter {
     c.on('gone', (ref: string) => {
       for (const m of this.live.values()) if (m.def.client === ref) m.reconnect();
     });
+  }
+
+  /** The machines of this list that asked this one to let them open it and wait for the answer (id → when): memory only, as an ask is a question for now. */
+  private asked = new Map<string, number>();
+
+  /** A machine of this list asked this one, over its socket, to let it open this machine: its person is told, once a minute at most. */
+  private ask(id: string) {
+    const def = this.defs().find((d) => d.id === id);
+    if (!def || def.via === 'back') throw new HttpError(400, 'Only a machine that this one reaches can ask that');
+    if (this.lends(def)) throw new HttpError(409, 'It lets this machine open it already');
+    const before = this.asked.get(id);
+    this.asked.set(id, Date.now());
+    this.emit('changed');
+    if (!before || Date.now() - before >= 60_000) this.emit('ask', { id, name: def.name });
+  }
+
+  /** The person said Not now to a machine's ask (`DELETE /api/machines/:id/ask`): it is forgotten here and the machine hears it. */
+  notNow(id: string): { ok: true } {
+    const m = this.get(id);
+    if (this.asked.delete(id)) {
+      this.emit('changed');
+      m.tell({ t: 'ask-no' });
+    }
+    return { ok: true };
+  }
+
+  /** An ask is answered (the switch turned on or off) or void (the machine is gone). */
+  private forgetAsk(id: string) {
+    if (this.asked.delete(id)) this.emit('changed');
   }
 
   /** How long a machine that says it lends, and has no machine here, is given to ask for one before it is told to stop (ms). */
@@ -828,6 +867,7 @@ export class Machines extends EventEmitter {
     this.live.get(id)?.close();
     this.live.delete(id);
     this.looked.forget(id);
+    this.asked.delete(id);
     // The access token made for it to open this machine goes with it.
     if (def?.lend) revokeAccessToken(this.db, def.lend.tokenId);
     this.emit('changed');
@@ -927,12 +967,18 @@ export class Machines extends EventEmitter {
     };
     if (!on) {
       await this.stopLending(m);
+      this.forgetAsk(id);
       return m.view();
     }
-    if (this.lends(def)) return m.view();
+    if (this.lends(def)) {
+      this.forgetAsk(id);
+      return m.view();
+    }
     this.lending.add(id);
     try {
-      return await this.lendOn(m, saveDef);
+      await this.lendOn(m, saveDef);
+      this.forgetAsk(id);
+      return m.view();
     } finally {
       this.lending.delete(id);
     }

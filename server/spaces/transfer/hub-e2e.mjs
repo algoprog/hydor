@@ -3,7 +3,8 @@
 // additions, deletions and a conflict on both sides, details and notes, the marks, stop syncing) and cancelling a big copy midway.
 // Then the other way round: b is used by a, so b lists a as a machine that uses it, and a project sent to it from b's own pages is
 // handed to a, which runs the sending (copy, sync, move, refused folders, cancel) while b keeps a mirror of it.
-// Last, a lets b open it (a is the laptop that b cannot reach, here: a uses b, and turns on "Let b open this machine"): b lists a as a
+// Last, first b asks a to let it open it (a shows the ask, says Not now, b hears it, b asks again), then a lets b open it (a is the
+// laptop that b cannot reach, here: a uses b, and turns on "Let b open this machine", which answers the ask): b lists a as a
 // machine reached through its own connection, its pages and sockets and API answer through connections a opens back, projects go
 // both ways (b keeps a project from a in sync, and sends one of its own to a), a's restart and turning it off and on again, and b
 // removing the machine, leave the two in step.
@@ -656,9 +657,36 @@ async function main() {
   const lendsOnA = async () => (await api('a', 'GET', '/api/machines')).machines.find((m) => m.id === gpu)?.lends;
   check('back: a does not lend yet', (await lendsOnA()) === false && !(await backOn()) && (await lendTokensOnA()).length === 0);
 
+  // b asks a to let it open it, and a's person answers: Not now, then (after b asks again) the switch.
+  const asksOnA = async () => (await api('a', 'GET', '/api/machines')).machines.find((m) => m.id === gpu)?.asks;
+  const clientAsk = async () => (await clientOf())?.ask;
+  const askable = await until('b sees a askable', async () => ((await clientOf())?.askable ? await clientOf() : null), 60_000, 300);
+  check('back ask: b lists a\'s client as one it can ask, with no ask yet', askable.askable === true && !askable.lends && askable.ask === undefined && (await asksOnA()) === undefined, JSON.stringify(askable));
+  const asked1 = await api('b', 'POST', `/api/machines/clients/${self.id}/ask`);
+  check('back ask: b\'s ask answers with a\'s client, asked, named as a\'s machine for b', asked1.client?.ref === ref && typeof asked1.client.ask?.at === 'number' && asked1.client.ask.notNow === undefined && asked1.client.askable === true, JSON.stringify(asked1));
+  const at1 = await until('a keeps the ask', asksOnA, 20_000, 100);
+  check('back ask: a\'s machine for b shows when it asked', typeof at1 === 'number' && Math.abs(at1 - asked1.client.ask.at) < 15_000, `${at1}`);
+  check('back ask: b keeps it on a\'s client', (await clientAsk())?.at === asked1.client.ask.at);
+  check('back ask: nothing is lent by asking', (await lendsOnA()) === false && !(await backOn()) && (await lendTokensOnA()).length === 0);
+  const no = await api('a', 'DELETE', `/api/machines/${gpu}/ask`);
+  check('back ask: a says not now', no.ok === true && (await asksOnA()) === undefined);
+  const noOnB = await until('b hears not now', async () => (await clientAsk())?.notNow, 20_000, 100);
+  check('back ask: b\'s client shows ask.notNow', typeof noOnB === 'number' && (await clientAsk()).at === asked1.client.ask.at, JSON.stringify(await clientAsk()));
+  check('back ask: not now again, with nothing kept, is ok', (await api('a', 'DELETE', `/api/machines/${gpu}/ask`)).ok === true);
+  const gone = await raw('a', 'DELETE', '/api/machines/nobody/ask');
+  check('back ask: not now for a machine that is not in the list is a 404', gone.status === 404, `${gone.status} ${gone.text}`);
+  const badId = await raw('b', 'POST', '/api/machines/clients/not-an-id/ask');
+  const away = await raw('b', 'POST', '/api/machines/clients/0123456789abcdef/ask');
+  check('back ask: a bad id is a 400 and a machine that is not connected a 404, in words', badId.status === 400 && away.status === 404 && /not connected now: open Hydor there/.test(away.json?.error ?? ''), `${badId.status} ${away.status} ${away.text}`);
+  await sleep(50);
+  const asked2 = await api('b', 'POST', `/api/machines/clients/${self.id}/ask`);
+  check('back ask: b asks again: the Not now is gone on b', asked2.client.ask.notNow === undefined && asked2.client.ask.at >= asked1.client.ask.at && (await clientAsk()).notNow === undefined, JSON.stringify(asked2));
+  check('back ask: and a\'s machine for b shows the ask again', typeof (await until('a shows the ask again', asksOnA, 20_000, 100)) === 'number');
+
   const lendRes = await api('a', 'PUT', `/api/machines/${gpu}/lend`, { on: true });
   check('back: turning it on answers with the machine, lending', lendRes.machine?.id === gpu && lendRes.machine.lends === true && lendRes.machine.via === 'url', JSON.stringify(lendRes));
   check('back: a made an access token for it', (await lendTokensOnA()).length === 1 && (await lendsOnA()) === true);
+  check('back ask: turning the switch on answered the ask: a\'s machine for b has no asks', (await asksOnA()) === undefined);
   const bm = await until('b lists a as a back machine, online', async () => {
     const m = await backOn();
     return m?.status.state === 'online' ? m : null;
@@ -666,6 +694,9 @@ async function main() {
   check('back: b lists a as a machine reached through its own connection, named by its access token', bm.via === 'back' && bm.client === ref && bm.name === 'hub' && bm.url === undefined && bm.ssh === undefined && bm.status.id === self.id && bm.status.version === aVersion, JSON.stringify(bm));
   const listedAs = await clientOf();
   check('back: while a lends, b lists a\'s client with machine set to it, and lends', listedAs?.machine === bm.id && listedAs.lends === true && listedAs.takes === true, JSON.stringify(listedAs));
+  check('back ask: b\'s client of a has no ask any more', listedAs.ask === undefined, JSON.stringify(listedAs));
+  const lendingAsk = await raw('b', 'POST', `/api/machines/clients/${self.id}/ask`);
+  check('back ask: asking a machine that lends is a 409, in words', lendingAsk.status === 409 && /lets this machine open it already$/.test(lendingAsk.json?.error ?? ''), `${lendingAsk.status} ${lendingAsk.text}`);
 
   const facts = await (await viaB(bm.id, '/api/machine')).json();
   check('back: b\'s /m/<id>/api/machine answers with a\'s facts, through the tunnel', facts.id === self.id && facts.version === aVersion && facts.home === D.a.home, JSON.stringify(facts));

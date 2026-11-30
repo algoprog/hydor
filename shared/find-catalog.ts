@@ -154,6 +154,7 @@ export const OPTIONS: [string, string, string, string, string?][] = [
   ['connect', 'What they can do', 'mcp tools list sessions start session send message', 'The tools an agent with a token gets'],
   // App › Machines
   ['machines', 'Add a machine', 'remote ssh server computer connect', 'Another machine running Hydor, to use from here'],
+  ['machines', 'Machines that use this one', 'ask open laptop connected let both ways two way reach back', 'Machines connected to this one now, which it can ask to let it open them', 'Ask a machine to let this one open it'],
   ['machines', 'Access from other machines', 'access token remote', 'Tokens other machines use to reach this one'],
   // Agents › Accounts
   ['accounts', 'Accounts', 'login sign in claude code codex grok build xai supergrok antigravity agy google gemini ai pro ultra subscription email plan second account work personal add', 'The Claude Code, Codex, Grok Build and Antigravity CLI sign-ins sessions use, and more you add'],

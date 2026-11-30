@@ -46,7 +46,7 @@
 
 ### 在手机上使用
 
-[设置 → 在手机上使用](/settings?s=phone)：用 Tailscale 在你自己的手机上私密地打开本应用，并在手机上接收通知。详见[手机、其他机器和分享](/guide/devices)。
+[设置 → 在手机上使用](/settings?s=phone)：用 Tailscale 在你自己的手机上私密地打开本应用，并在手机上接收通知。详见[手机、其他机器与分享](/guide/devices)。
 
 - [**发布到我的设备**](/settings?s=phone&find=Serve%20it%20on%20my%20devices)：通过 HTTPS 把应用只发布给登录了你的 Tailscale 账户的设备，绝不发布到公共互联网。
 - [**这台电脑上的 Tailscale**](/settings?s=phone&find=Tailscale%20on%20this%20computer)：这里是否安装并登录了 Tailscale，以及这台电脑在你的 tailnet 上的名字。
@@ -56,7 +56,7 @@
 
 ### 聊天应用
 
-[设置 → 聊天应用](/settings?s=chat)：在 Telegram、Discord 或 Slack 中与你的智能体对话：开始会话，发送照片、文件和语音消息，收到回复，回答它们的提问。详见[手机、其他机器和分享](/guide/devices)。
+[设置 → 聊天应用](/settings?s=chat)：在 Telegram、Discord 或 Slack 中与你的智能体对话：开始会话，发送照片、文件和语音消息，收到回复，回答它们的提问。详见[手机、其他机器与分享](/guide/devices)。
 
 - [**Telegram**](/settings?s=chat&find=Telegram)：你自己的 Telegram 机器人，用 @BotFather 创建，你的聊天通过它与智能体对话。
 - [**Discord**](/settings?s=chat&find=Discord)：你自己的 Discord 机器人，在开发者门户中创建，你的聊天通过它与智能体对话。
@@ -83,22 +83,23 @@
 
 ### 源代码管理
 
-[设置 → 源代码管理](/settings?s=scm)：用于创建拉取请求的 GitHub 和 Gitea 账号。详见[手机、其他机器和分享](/guide/devices)。
+[设置 → 源代码管理](/settings?s=scm)：用于创建拉取请求的 GitHub 和 Gitea 账号。详见[手机、其他机器与分享](/guide/devices)。
 
 - [**添加账户**](/settings?s=scm&find=Add%20an%20account)：用于创建拉取请求的账户。
 
 ### 连接其他智能体
 
-[设置 → 连接其他智能体](/settings?s=connect)：让其他地方的智能体通过本应用的 MCP 服务器，在这里启动和引导会话。详见[手机、其他机器和分享](/guide/devices)。
+[设置 → 连接其他智能体](/settings?s=connect)：让其他地方的智能体通过本应用的 MCP 服务器，在这里启动和引导会话。详见[手机、其他机器与分享](/guide/devices)。
 
 - [**新建令牌**](/settings?s=connect&find=New%20token)：供别处的智能体在这里启动和引导会话的令牌。
 - [**它们能做什么**](/settings?s=connect&find=What%20they%20can%20do)：持有令牌的智能体能用的工具。
 
 ### 机器
 
-[设置 → 机器](/settings?s=machines)：运行 Hydor 的其他机器（可从这里使用），以及对本机的访问。详见[手机、其他机器和分享](/guide/devices)。
+[设置 → 机器](/settings?s=machines)：运行 Hydor 的其他机器（可从这里使用），以及对本机的访问。详见[手机、其他机器与分享](/guide/devices)。
 
 - [**添加机器**](/settings?s=machines&find=Add%20a%20machine)：另一台运行 Hydor 的机器，可从这里使用。
+- [**使用这台机器的机器**](/settings?s=machines&find=Machines%20that%20use%20this%20one)：当前与这台机器相连的机器，可以请求它们允许这台机器打开它们。
 - [**从其他机器访问**](/settings?s=machines&find=Access%20from%20other%20machines)：其他机器用来访问本机的令牌。
 
 ## 智能体

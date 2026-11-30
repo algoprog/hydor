@@ -99,6 +99,7 @@ Você não precisa saber onde fica uma opção: digite o que quer na caixa de bu
 [Configurações → Máquinas](/settings?s=machines): outras máquinas com o Hydor, para usar daqui, e o acesso a esta. Mais em [Celulares, outras máquinas e compartilhamento](/guide/devices).
 
 - [**Adicionar uma máquina**](/settings?s=machines&find=Add%20a%20machine): Outra máquina com o Hydor, para usar daqui.
+- [**Máquinas que usam esta**](/settings?s=machines&find=Machines%20that%20use%20this%20one): Máquinas conectadas a esta agora, às quais ela pode pedir permissão para abri-las.
 - [**Acesso de outras máquinas**](/settings?s=machines&find=Access%20from%20other%20machines): Tokens que outras máquinas usam para acessar esta.
 
 ## Agentes

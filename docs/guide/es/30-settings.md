@@ -99,6 +99,7 @@ No hace falta saber dónde está una opción: escribe lo que buscas en el cuadro
 [Configuración → Máquinas](/settings?s=machines): otras máquinas con Hydor, para usar desde aquí, y el acceso a esta. Más en [Teléfonos, otras máquinas y compartir](/guide/devices).
 
 - [**Añadir una máquina**](/settings?s=machines&find=Add%20a%20machine): Otra máquina con Hydor, para usar desde aquí.
+- [**Máquinas que usan esta**](/settings?s=machines&find=Machines%20that%20use%20this%20one): Máquinas conectadas ahora a esta, a las que puede pedir que le permitan abrirlas.
 - [**Acceso desde otras máquinas**](/settings?s=machines&find=Access%20from%20other%20machines): Tokens que usan otras máquinas para conectarse a esta.
 
 ## Agentes

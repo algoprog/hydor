@@ -12,6 +12,8 @@
 //   - C refusing a dial when it does not lend (403, in words), the unlend op, and C's limit of 64 streams (429)
 //   - S's tunnel: 64 connections at most, a refused or not answered dial destroys the connection at once, with the words
 //   - status in words: not connected, no longer lets it open it
+//   - S asks C to let it open it (the call 'ask-lend' up C's follow socket): C keeps the ask on its machine (`asks`) and says 'ask'
+//     once a minute at most; 409 in words while C lends; Not now clears it and S hears it (`ask-no`); the switch clears it
 // Build and run:
 //   OUTDIR=dist/dev node scripts/build-server.mjs server/machine-back-test.ts && DATA_DIR=/tmp/hydor-test-back node dist/dev/machine-back-test.js
 import assert from 'node:assert/strict';
@@ -828,6 +830,80 @@ test('S’s tunnel: bytes written before the stream is there are kept and go thr
   await until('the stream closed', () => dialed.readyState === WebSocket.CLOSED);
   wss.close();
   t.stop();
+});
+
+// ---- S asks C to let it open it ---------------------------------------------------------------------------------------
+
+test('S asks C to be opened: C keeps and announces the ask once a minute, Not now goes up to S, the switch clears it, 409 while C lends', async () => {
+  // C does not lend now; S has no machine for it.
+  await machinesC.setLend(sOnC, false);
+  await until('S dropped it', () => !backOnS());
+  await until('S sees C askable and not lending', () => clientsS.get(refC)?.askable && !clientsS.get(refC)?.lends);
+  const mine = () => machinesC.list().find((m) => m.id === sOnC)!;
+  const events: { id: string; name: string }[] = [];
+  machinesC.on('ask', (e) => events.push(e));
+  assert.equal(mine().asks, undefined);
+  assert.equal(clientsS.get(refC)!.ask, undefined);
+  // The ask: C keeps its time, says it changed and tells its person (event 'ask'); S keeps it too.
+  const changed = new Promise<void>((r) => machinesC.once('changed', () => r()));
+  const view = await clientsS.askToOpen(idC);
+  await changed;
+  assert.ok(view.ask!.at > 0);
+  const at = mine().asks!;
+  assert.ok(at > 0);
+  assert.deepEqual(events, [{ id: sOnC, name: 'Server' }]);
+  // Again within a minute: the time moves, nobody is told again.
+  await sleep(10);
+  await clientsS.askToOpen(idC);
+  assert.ok(mine().asks! > at);
+  assert.equal(events.length, 1);
+  // A minute and more later it is told again.
+  const real = Date.now;
+  Date.now = () => real() + 61_000;
+  try {
+    await clientsS.askToOpen(idC);
+  } finally {
+    Date.now = real;
+  }
+  assert.equal(events.length, 2);
+  // Not now: C forgets it and S hears it; asking again takes the Not now back and says 'ask' again.
+  assert.deepEqual(machinesC.notNow(sOnC), { ok: true });
+  assert.equal(mine().asks, undefined);
+  const no = await until('S heard Not now', () => clientsS.get(refC)!.ask?.notNow);
+  assert.ok(no > 0);
+  // With nothing kept it is still ok, and changes nothing.
+  let changes = 0;
+  const count = () => changes++;
+  machinesC.on('changed', count);
+  assert.deepEqual(machinesC.notNow(sOnC), { ok: true });
+  machinesC.off('changed', count);
+  assert.equal(changes, 0);
+  assert.throws(() => machinesC.notNow('nobody'), (e: any) => e instanceof HttpError && e.status === 404 && e.message === 'That machine is not in Settings → Machines');
+  await clientsS.askToOpen(idC);
+  assert.equal(events.length, 3);
+  assert.equal(clientsS.get(refC)!.ask!.notNow, undefined);
+  assert.ok(mine().asks);
+  // The switch answers it: the ask is gone on C at once and on S once C connects saying it lends.
+  await machinesC.setLend(sOnC, true);
+  assert.equal(mine().asks, undefined);
+  assert.equal(mine().lends, true);
+  await until('S forgot the ask', () => clientsS.get(refC)?.lends && !clientsS.get(refC)?.ask);
+  // While C lends: S is refused in words before it asks, and a call that comes anyway is refused by C.
+  await assert.rejects(clientsS.askToOpen(idC), (e: any) => e instanceof HttpError && e.status === 409 && e.message === 'Laptop lets this machine open it already');
+  await assert.rejects(clientsS.call(refC, 'ask-lend', {}, 5000), (e: any) => e instanceof RemoteError && e.status === 409 && e.message === 'It lets this machine open it already');
+  assert.equal(mine().asks, undefined);
+  assert.equal(events.length, 3);
+  // Switching it off with an ask waiting answers it too.
+  await machinesC.setLend(sOnC, false);
+  await until('S dropped it', () => !backOnS());
+  await until('S sees C not lending', () => clientsS.get(refC) && !clientsS.get(refC)!.lends);
+  await clientsS.askToOpen(idC);
+  assert.ok(mine().asks);
+  await machinesC.setLend(sOnC, false);
+  assert.equal(mine().asks, undefined);
+  // Only a machine this one reaches can ask.
+  assert.throws(() => (machinesC as any).ask('nobody'), (e: any) => e instanceof HttpError && e.status === 400 && e.message === 'Only a machine that this one reaches can ask that');
+  machinesC.removeAllListeners('ask');
 });
 
 // ---- run -------------------------------------------------------------------------------------------------------------

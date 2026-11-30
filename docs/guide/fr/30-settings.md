@@ -99,6 +99,7 @@ Inutile de savoir où se trouve une option : tapez ce que vous voulez dans le c
 [Paramètres → Machines](/settings?s=machines) : d’autres machines faisant tourner Hydor, à utiliser d’ici, et l’accès à celle-ci. Pour en savoir plus : [Téléphones, autres machines et partage](/guide/devices).
 
 - [**Ajouter une machine**](/settings?s=machines&find=Add%20a%20machine) : Une autre machine qui exécute Hydor, à utiliser d’ici.
+- [**Machines qui utilisent celle-ci**](/settings?s=machines&find=Machines%20that%20use%20this%20one) : Machines actuellement connectées à celle-ci, à qui elle peut demander de pouvoir les ouvrir.
 - [**Accès depuis d’autres machines**](/settings?s=machines&find=Access%20from%20other%20machines) : Jetons que d’autres machines utilisent pour accéder à celle-ci.
 
 ## Agents

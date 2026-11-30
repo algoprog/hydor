@@ -639,6 +639,12 @@ export interface MachineView {
   client?: string;
   /** For a machine this one reaches (`url`, `ssh`): this machine lets it open this one (PUT /api/machines/:id/lend). */
   lends?: boolean;
+  /**
+   * For a machine this one reaches (`url`, `ssh`) that does not open this one yet: it asked to (**Ask to open it** in its own
+   * Settings → Machines), when (ms). It waits for the answer here: `PUT /api/machines/:id/lend` { on: true } lets it,
+   * `DELETE /api/machines/:id/ask` says not now. Gone once answered either way.
+   */
+  asks?: number;
   status: MachineStatus;
 }
 
@@ -661,6 +667,13 @@ export interface ClientView {
   since: number;
   /** It lets this machine open it (it is in Settings → Machines here as a `back` machine). */
   lends?: boolean;
+  /** It can be asked from here to let this machine open it (a Hydor new enough to say so when it connects: `can` has 'ask'). */
+  askable?: boolean;
+  /**
+   * This machine asked it to let this one open it (`POST /api/machines/clients/:id/ask`): when (ms), and when it answered Not
+   * now, if it did. Gone once it lets this machine open it.
+   */
+  ask?: { at: number; notNow?: number };
   /** The machine in Settings → Machines here that is this same machine, when there is one: pages list it once, as that machine. */
   machine?: string;
 }
