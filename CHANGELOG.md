@@ -3,6 +3,13 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.126.1 · 30 November 2026
+
+Hydor can continue a Claude Code session when its subscription rejects a request.
+
+- With **Switch accounts at a limit** on, Hydor continues your last request on another signed-in Claude subscription with usage left for your model.
+- A rejected turn shows as **Failed** and keeps Claude Code's billing message in the conversation.
+
 ## 0.126.0 · 30 November 2026
 
 A server can now ask a laptop that uses it to let it open the laptop, and you say yes on the laptop, so you can reach either machine from the other without first finding the switch in the laptop's settings.
