@@ -41,6 +41,10 @@ const USED_KEY = 'suggest.used';
 export const retryAfter = (n: number) => Math.min(10 * 60_000 * 2 ** Math.max(0, n - 1), 24 * 3600_000);
 /** The program Hydor's suggestions are claimed under, so that Grayling's desktop app shows none of its own over Hydor's windows. */
 export const CLAIM = { bundle: 'com.hydor.app', exe: 'Hydor', wmClass: 'hydor' };
+
+/** For tests: the program a connection starts the engine with when its options name none (left out: the client finds it, as the grayling
+ * package installs it for this system; null: none, so that no engine is started). */
+export const testing: { program?: string | null } = {};
 /** How long a program that starts the engine waits before the first connection at start (the server's start is not slowed). */
 const START_DELAY_MS = 5000;
 
@@ -103,6 +107,8 @@ export interface ServiceOptions {
   env?: NodeJS.ProcessEnv;
   /** For a test: the waits of the connection. */
   timeouts?: Partial<Timeouts>;
+  /** For a test: the program the engine is started with (default: the client finds it; null: none). */
+  program?: string | null;
   /** For a test: gets the engine's program (default: Grayling's `installProgram`). */
   installProgram?: (o: { env: NodeJS.ProcessEnv; signal: AbortSignal }) => Promise<string>;
 }
@@ -243,6 +249,7 @@ export class SuggestService {
         instance: this.instance,
         clientVersion: config.version,
         env,
+        ...(this.o.program !== undefined ? { program: this.o.program } : testing.program !== undefined ? { program: testing.program } : {}),
         ...(this.o.timeouts ? { timeouts: this.o.timeouts } : {}),
         // (GRAYLING_INSTALL=off: the program is never downloaded, for a server that must not, and for tests.)
         ...(process.env.GRAYLING_INSTALL === 'off'

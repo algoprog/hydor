@@ -29242,5 +29242,7 @@
   "it could not be started": "起動できませんでした",
   "Word suggestions are not available: {0}": "単語候補を利用できません: {0}",
   "Word suggestions are not running yet": "単語候補はまだ動作していません",
-  "The language model's settings, and those for threads and learning below, are shared with the other programs on this computer that use Grayling.": "言語モデルの設定と、下のスレッドと学習の設定は、このコンピューターで Grayling を使う他のプログラムと共有されます。"
+  "The language model's settings, and those for threads and learning below, are shared with the other programs on this computer that use Grayling.": "言語モデルの設定と、下のスレッドと学習の設定は、このコンピューターで Grayling を使う他のプログラムと共有されます。",
+  "Suggestion: {0}. {1} takes it.": "候補：{0}。{1} キーで確定します。",
+  "Correction: {0} for {1}. {2} takes it.": "「{1}」の修正候補：{0}。{2} キーで確定します。"
 }

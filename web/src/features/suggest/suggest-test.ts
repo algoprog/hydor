@@ -34,6 +34,7 @@ for (const [k, v] of Object.entries(classes)) ok(!/grayling-/.test(v), `${k}: no
 ok(BOX_CLASS === 'grayling-box', 'the class a box carries while suggestions are on is the one Grayling’s desktop app looks for');
 eq(Object.keys(labels).sort(), Object.keys(DEFAULT_LABELS).sort(), 'every word is the app’s');
 eq([labels.replace('the'), labels.keep(), labels.complete('world'), labels.tab()], ['Replace with the', 'Keep as typed', 'Complete with world', 'Tab'], 'the same English sentences as before (the translations know them)');
+eq([labels.suggestion('world', 'Tab'), labels.correction('their', 'thier', 'Tab')], ['Suggestion: world. Tab takes it.', 'Correction: their for thier. Tab takes it.'], 'what a screen reader is told, as the package says it');
 eq(attributes.grey, { 'data-tip': 'suggest', 'data-tip-through': '' }, 'the tip points at the grey words');
 eq(attributes.chip, { 'data-suggest-chip': '', 'data-keeps-editing': '' }, 'a click on a chip leaves the caret, and editing goes on');
 // The switches: on by default, off where it is switched off.

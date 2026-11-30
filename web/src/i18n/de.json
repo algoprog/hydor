@@ -29875,5 +29875,7 @@
   "it could not be started": "sie konnte nicht gestartet werden",
   "Word suggestions are not available: {0}": "Wortvorschläge sind nicht verfügbar: {0}",
   "Word suggestions are not running yet": "Wortvorschläge laufen noch nicht",
-  "The language model's settings, and those for threads and learning below, are shared with the other programs on this computer that use Grayling.": "Die Einstellungen für das Sprachmodell sowie die unten für Threads und Lernen gelten für alle Programme auf diesem Computer, die Grayling verwenden."
+  "The language model's settings, and those for threads and learning below, are shared with the other programs on this computer that use Grayling.": "Die Einstellungen für das Sprachmodell sowie die unten für Threads und Lernen gelten für alle Programme auf diesem Computer, die Grayling verwenden.",
+  "Suggestion: {0}. {1} takes it.": "Vorschlag: {0}. Mit {1} übernehmen.",
+  "Correction: {0} for {1}. {2} takes it.": "Korrektur: {0} statt {1}. Mit {2} übernehmen."
 }

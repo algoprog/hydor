@@ -37,6 +37,9 @@ export const labels: Labels = {
   keep: () => 'Keep as typed',
   complete: (word) => `Complete with ${word}`,
   tab: () => 'Tab',
+  // What a screen reader is told about a suggestion that has stood a moment (the key is `tab` above).
+  suggestion: (word, key) => `Suggestion: ${word}. ${key} takes it.`,
+  correction: (word, typed, key) => `Correction: ${word} for ${typed}. ${key} takes it.`,
 };
 
 /** What the app's own parts look for: the tip about these words (features/tips) points at them, and a click on a chip leaves the caret where it is. */

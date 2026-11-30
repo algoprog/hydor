@@ -31081,5 +31081,7 @@
   "it could not be started": "δεν ήταν δυνατή η εκκίνησή της",
   "Word suggestions are not available: {0}": "Οι προτάσεις λέξεων δεν είναι διαθέσιμες: {0}",
   "Word suggestions are not running yet": "Οι προτάσεις λέξεων δεν λειτουργούν ακόμη",
-  "The language model's settings, and those for threads and learning below, are shared with the other programs on this computer that use Grayling.": "Οι ρυθμίσεις του γλωσσικού μοντέλου, καθώς και αυτές για τα threads και τη μάθηση παρακάτω, μοιράζονται με τα άλλα προγράμματα σε αυτόν τον υπολογιστή που χρησιμοποιούν το Grayling."
+  "The language model's settings, and those for threads and learning below, are shared with the other programs on this computer that use Grayling.": "Οι ρυθμίσεις του γλωσσικού μοντέλου, καθώς και αυτές για τα threads και τη μάθηση παρακάτω, μοιράζονται με τα άλλα προγράμματα σε αυτόν τον υπολογιστή που χρησιμοποιούν το Grayling.",
+  "Suggestion: {0}. {1} takes it.": "Πρόταση: {0}. Πατήστε {1} για να την αποδεχτείτε.",
+  "Correction: {0} for {1}. {2} takes it.": "Διόρθωση: {0} αντί για {1}. Πατήστε {2} για να την αποδεχτείτε."
 }

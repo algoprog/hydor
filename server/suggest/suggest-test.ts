@@ -22,7 +22,7 @@ import { adopt, endLeftovers, pruneEmpty, whatToAdopt } from './adopt.ts';
 import { cleanJudged, cleanUsage, cleanWord } from './clean.ts';
 import { FakeHost } from './tests/fake-host.ts';
 import { suggest, suggestService, cleanRequest } from './index.ts';
-import { CLAIM, engineEnv, instanceOf, retryAfter, SuggestService } from './service.ts';
+import { CLAIM, engineEnv, instanceOf, retryAfter, SuggestService, testing } from './service.ts';
 import { merge, readSettings, writeSettings } from './settings.ts';
 import { cleanUser, extractTexts, htmlText, texText, writeTexts } from './texts.ts';
 
@@ -46,6 +46,8 @@ for (const k of Object.keys(process.env)) if (k.startsWith('HYDOR_SUGGEST_')) de
 process.env.GRAYLING_HOME = HOME;
 // The program is never downloaded by a test (it would be, once the package has its program.json): none is found, none is fetched.
 process.env.GRAYLING_INSTALL = 'off';
+// Nor is the one the grayling package installed for this system started: a test that wants a program gives one.
+testing.program = null;
 process.env.XDG_CACHE_HOME = path.join(tmp, 'cache');
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -974,7 +976,7 @@ else {
       const d = openDb(path.join(home, `${name}.db`));
       memorySchema(d);
       initPages(d);
-      return { d, s: new SuggestService(d, undefined, { env, dataDir: path.join(home, name) }) };
+      return { d, s: new SuggestService(d, undefined, { env, program, dataDir: path.join(home, name) }) };
     };
     const a = mk('a');
     const b = mk('b');

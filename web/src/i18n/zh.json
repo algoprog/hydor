@@ -31078,5 +31078,7 @@
   "it could not be started": "无法启动",
   "Word suggestions are not available: {0}": "词语建议不可用：{0}",
   "Word suggestions are not running yet": "词语建议尚未运行",
-  "The language model's settings, and those for threads and learning below, are shared with the other programs on this computer that use Grayling.": "语言模型的设置，以及下方线程和学习的设置，与此电脑上其他使用 Grayling 的程序共享。"
+  "The language model's settings, and those for threads and learning below, are shared with the other programs on this computer that use Grayling.": "语言模型的设置，以及下方线程和学习的设置，与此电脑上其他使用 Grayling 的程序共享。",
+  "Suggestion: {0}. {1} takes it.": "建议：{0}。按 {1} 采用。",
+  "Correction: {0} for {1}. {2} takes it.": "更正：用 {0} 替换 {1}。按 {2} 采用。"
 }
