@@ -11,7 +11,7 @@ order: 3
 
 Type "Please let me know if you have any ques" in Hydor and **tions.** appears in grey after the cursor. Press <kbd>Tab</kbd> and it is yours. That is all a word suggestion is: the rest of the word you are writing, and the next word, dimmer. What is worth a post is how little it asks for: a model with 48.8 million parameters, on your own processor, in about 200 languages, that learns how you write while nothing you type goes anywhere.
 
-Each part below starts in plain words, then goes into how it works, with the numbers from the model's [published card](https://huggingface.co/algoprog/hydor-suggest-49m). The numbers are for **version 2** of the model, published on 24 November 2026 and in Hydor 0.111.0 and later.
+Each part below starts in plain words, then goes into how it works, with the numbers from the model's [published card](https://huggingface.co/algoprog/grayling-49m). The numbers are for **version 2** of the model, published on 24 November 2026 and in Hydor 0.111.0 and later.
 
 ## What you see
 
@@ -117,7 +117,7 @@ Before it has learned, mixing in the small model would cost 2.1 points on this c
 
 <!-- HOLD: this section describes grayling's Python package (`pip install grayling`), which is being published. Do not deploy this change to the website before PyPI has it. -->
 
-The model, `hydor-suggest-49m`, is on [Hugging Face](https://huggingface.co/algoprog/hydor-suggest-49m) under the AGPL-3.0-only, like Hydor itself (its tokenizer is Qwen3.5's, under the Apache-2.0). It runs in [Grayling](https://github.com/algoprog/grayling), the engine Hydor's word suggestions are built on, which any program on your computer can use ([the engine](https://github.com/algoprog/grayling/tree/main/crates/grayling), written in Rust); the public recipe that trained it, with its test scripts, is in [`training`](https://github.com/algoprog/grayling/tree/main/training) in the same repository.
+The model, `grayling-49m` (called `hydor-suggest-49m` until 30 November 2026), is on [Hugging Face](https://huggingface.co/algoprog/grayling-49m) under the AGPL-3.0-only, like Hydor itself (its tokenizer is Qwen3.5's, under the Apache-2.0). It runs in [Grayling](https://github.com/algoprog/grayling), the engine Hydor's word suggestions are built on, which any program on your computer can use ([the engine](https://github.com/algoprog/grayling/tree/main/crates/grayling), written in Rust); the public recipe that trained it, with its test scripts, is in [`training`](https://github.com/algoprog/grayling/tree/main/training) in the same repository.
 
 It is not a `transformers` model, so `AutoModel` will not load it. Grayling's Python package does, with no PyTorch and nothing to compile:
 
@@ -129,7 +129,7 @@ pip install grayling huggingface_hub
 from huggingface_hub import snapshot_download
 from grayling import Engine
 
-engine = Engine.load(snapshot_download("algoprog/hydor-suggest-49m"))  # ~314 MB, once
+engine = Engine.load(snapshot_download("algoprog/grayling-49m"))  # ~314 MB, once
 
 texts = ["Buenos días, quería preguntarte si podrías enviarme el docu",
          "Thank you for your "]

@@ -59,7 +59,7 @@ HYDOR_SITE_OUT=/tmp/site-mine node website/build.mjs --langs en --posts meet-hyd
 ```
 
 ```json
-{ "model": "hydor-suggest-49m", "parameters": 48800000, "languages": 200 }
+{ "model": "grayling-49m", "parameters": 48800000, "languages": 200 }
 ```
 
 The figure line, shown here in a code block so it stays text (on its own line, with a blank line before and after, it
