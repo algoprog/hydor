@@ -324,6 +324,7 @@ Beim Tippen kann Hydor den Rest des Wortes, das du gerade schreibst, grau hinter
 - **→** (der Pfeil nach rechts) übernimmt beide Wörter auf einmal, wenn der Cursor am Ende des Textes steht.
 - **Esc** blendet sie bis zum nächsten Wort aus. Tippst du weiter, verschwinden sie von selbst; tippst du die Buchstaben, die sie zeigen, bleiben sie stehen und werden kürzer. Kommt eine Vermutung an, während du noch tippst, zeigt sie, was von ihr übrig ist, sofern die inzwischen getippten Buchstaben zu ihr passen.
 - Im Nachrichtenfeld behält ein geöffnetes `@`- oder `/`-Menü Tab und Esc für sich, und **Shift+Tab** ändert weiterhin den Berechtigungsmodus. Wenn nichts angezeigt wird, macht jede Taste das, was sie immer gemacht hat.
+- **Mit einem Screenreader** wird ein grauer Vorschlag, der einen Moment stehen bleibt, vorgelesen, mit der Taste, die ihn übernimmt; ebenso das richtige Wort für ein falsch getipptes.
 
 Es funktioniert auch [innerhalb eines Textes](#inside-a-text), mit mehr Text hinter dem Cursor, und markiert [falsch getippte Wörter](#words-typed-wrong) mit dem richtigen Wort zum Übernehmen.
 

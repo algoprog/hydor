@@ -324,6 +324,7 @@ Pendant que vous écrivez, Hydor peut afficher en gris, après le curseur, la fi
 - **→** (la flèche droite), avec le curseur à la fin du texte, accepte les deux mots d’un coup.
 - **Esc** les masque jusqu’au mot suivant. Si vous continuez à taper, ils disparaissent d’eux-mêmes ; si vous tapez les lettres qu’ils affichent, ils restent, en plus court. Une proposition qui arrive alors que vous tapez encore montre ce qu’il en reste, si les lettres tapées entre-temps sont bien les siennes.
 - Dans la zone de message, un menu `@` ou `/` ouvert garde Tab et Esc pour lui, et **Maj+Tab** change toujours le mode d’autorisation. Quand rien n’est affiché, chaque touche fait ce qu’elle a toujours fait.
+- **Avec un lecteur d’écran**, le mot gris qui reste un instant est lu à voix haute, avec la touche qui l’accepte, de même que le bon mot pour un mot mal tapé.
 
 Elle fonctionne aussi [à l’intérieur d’un texte](#inside-a-text), avec davantage de texte après le curseur, et signale les [mots mal tapés](#words-typed-wrong) en proposant le bon mot à prendre.
 

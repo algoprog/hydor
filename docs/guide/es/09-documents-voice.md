@@ -324,6 +324,7 @@ Mientras escribes, Hydor puede mostrar en gris, después del cursor, el resto de
 - **→** (la flecha derecha), con el cursor al final del texto, acepta las dos palabras a la vez.
 - **Esc** las oculta hasta la próxima palabra. Si sigues escribiendo, desaparecen solas; si escribes las letras que muestran, se quedan, más cortas. Una sugerencia que llega mientras todavía estás escribiendo muestra lo que queda de ella, si las letras que escribiste entretanto coinciden con las suyas.
 - En el cuadro de mensaje, un menú `@` o `/` abierto se queda con Tab y Esc, y **Shift+Tab** sigue cambiando el modo de permisos. Cuando no se muestra nada, cada tecla hace lo de siempre.
+- **Con un lector de pantalla**, la palabra gris que se queda un momento se lee en voz alta, con la tecla que la acepta, y también la palabra correcta para una mal escrita.
 
 También funciona [dentro de un texto](#inside-a-text), con más texto después del cursor, y marca las [palabras mal escritas](#words-typed-wrong) con la correcta para aceptarla.
 

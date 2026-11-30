@@ -324,6 +324,7 @@ Enquanto você digita, o Hydor pode mostrar em cinza, depois do cursor, o resto 
 - **→** (a seta para a direita), com o cursor no fim do texto, aceita as duas palavras de uma vez.
 - **Esc** esconde as palavras até a próxima. Se você continuar digitando, elas somem sozinhas; se digitar as letras que elas mostram, elas permanecem, mais curtas. Um palpite que chega enquanto você ainda está digitando mostra o que sobrou dele, se as letras digitadas nesse meio-tempo forem as dele.
 - Na caixa de mensagem, um menu `@` ou `/` aberto fica com Tab e Esc para si, e **Shift+Tab** continua mudando o modo de permissão. Quando nada está aparecendo, cada tecla faz o que sempre fez.
+- **Com um leitor de tela**, a palavra cinza que fica um momento é lida em voz alta, com a tecla que a aceita, assim como a palavra certa para uma digitada errado.
 
 Ele também funciona [dentro de um texto](#inside-a-text), com mais texto depois do cursor, e marca as [palavras digitadas errado](#words-typed-wrong) com a certa para você aceitar.
 

@@ -324,6 +324,7 @@ While you type, Hydor can show the rest of the word you are writing in grey afte
 - **→** (the right arrow), with the cursor at the end of the text, takes both words at once.
 - **Esc** hides them until the next word. Keep typing and they go away by themselves; type the letters they show and they stay, shorter. A guess that arrives while you are still typing shows what is left of it, if the letters you typed meanwhile are its own.
 - In the message box, an open `@` or `/` menu keeps Tab and Esc for itself, and **Shift+Tab** still changes the permission mode. When nothing is showing, every key does what it always did.
+- **With a screen reader**, a grey word that stays for a moment is read out, with the key that takes it, and so is the right word for one typed wrong.
 
 It also works [inside a text](#inside-a-text), with more of it after the cursor, and marks [words typed wrong](#words-typed-wrong) with the right one to take.
 
