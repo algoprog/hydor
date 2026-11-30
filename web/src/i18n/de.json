@@ -29899,5 +29899,6 @@
   "{0} asks to open this machine": "{0} möchte diesen Computer öffnen",
   "{0} lets this machine open it already": "{0} kann diesen Computer bereits öffnen",
   "{0} was added, but can't open this machine yet": "{0} wurde hinzugefügt, kann diesen Computer aber noch nicht öffnen",
-  "Say yes in Settings → Machines to let it use this machine as you can here.": "Stimme in Einstellungen → Computer zu, damit er diesen Computer so nutzen darf wie du hier."
+  "Say yes in Settings → Machines to let it use this machine as you can here.": "Stimme in Einstellungen → Computer zu, damit er diesen Computer so nutzen darf wie du hier.",
+  "{0}: Claude Code could not use {1}'s subscription, so it continues on {2}": "{0}: Claude Code konnte das Abo von {1} nicht nutzen. Die Sitzung läuft über {2} weiter."
 }

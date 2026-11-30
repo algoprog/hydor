@@ -286,6 +286,8 @@ On a Mac, the app puts the command on your PATH by itself.
   session moves to another that has usage left, with its history, and a new session starts on one that has. When every
   account is used up, a session can continue by itself once a limit resets, or, for Claude Code, on an API key of
   yours if you turn that on ([switch at a limit](docs/guide/16-agents-models.md#use-all-your-accounts-switch-at-a-limit)).
+- When Claude Code stops with a **subscription billing error**, account switching can continue your last request
+  on another signed-in Claude subscription with usage left ([switch at a limit](docs/guide/16-agents-models.md#use-all-your-accounts-switch-at-a-limit)).
 - **A signed-out account is passed over** the same way, and you're asked to sign in again only when nothing else can
   do the work ([signed out](docs/guide/16-agents-models.md#when-an-account-is-signed-out)).
 

@@ -1130,6 +1130,10 @@ export class Scheduler extends EventEmitter {
         return;
       }
     } else if (!run.queued && t.startedAt < run.started_at - 15_000) return;
+    if (t.status === 'error' && this.sessions.stoppedBySubscription?.(t.key, t.startedAt)) {
+      // A resumed turn is still part of this run and will report its own outcome.
+      if ((await this.sessions.afterLimit(t.key, t.startedAt))?.goes === 'account') return;
+    }
     await this.finalize(run, t.status, t.endedAt);
   }
 

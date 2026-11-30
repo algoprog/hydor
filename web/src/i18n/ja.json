@@ -29266,5 +29266,6 @@
   "{0} asks to open this machine": "{0}がこのマシンを開くことをリクエストしています",
   "{0} lets this machine open it already": "{0}はすでにこのマシンを開けます",
   "{0} was added, but can't open this machine yet": "{0}を追加しましたが、まだこのマシンを開けません",
-  "Say yes in Settings → Machines to let it use this machine as you can here.": "「設定」→「マシン」で許可すると、ここと同じようにこのマシンを使えるようになります。"
+  "Say yes in Settings → Machines to let it use this machine as you can here.": "「設定」→「マシン」で許可すると、ここと同じようにこのマシンを使えるようになります。",
+  "{0}: Claude Code could not use {1}'s subscription, so it continues on {2}": "{0}：Claude Codeが{1}のサブスクリプションを利用できなかったため、{2}で続行します"
 }

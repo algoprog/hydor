@@ -29265,5 +29265,6 @@
   "{0} asks to open this machine": "{0} pide abrir esta máquina",
   "{0} lets this machine open it already": "{0} ya puede abrir esta máquina",
   "{0} was added, but can't open this machine yet": "Se añadió {0}, pero todavía no puede abrir esta máquina",
-  "Say yes in Settings → Machines to let it use this machine as you can here.": "Acepta en Configuración → Máquinas para permitir que use esta máquina como tú puedes hacerlo aquí."
+  "Say yes in Settings → Machines to let it use this machine as you can here.": "Acepta en Configuración → Máquinas para permitir que use esta máquina como tú puedes hacerlo aquí.",
+  "{0}: Claude Code could not use {1}'s subscription, so it continues on {2}": "{0}: Claude Code no pudo usar la suscripción de {1}, así que la sesión continúa en {2}"
 }

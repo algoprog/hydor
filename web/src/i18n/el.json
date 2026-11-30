@@ -31105,5 +31105,6 @@
   "{0} asks to open this machine": "Το {0} ζητά να ανοίξει αυτό το μηχάνημα",
   "{0} lets this machine open it already": "Το {0} μπορεί ήδη να ανοίξει αυτό το μηχάνημα",
   "{0} was added, but can't open this machine yet": "Το {0} προστέθηκε, αλλά δεν μπορεί ακόμη να ανοίξει αυτό το μηχάνημα",
-  "Say yes in Settings → Machines to let it use this machine as you can here.": "Επιλέξτε «Ναι» στις Ρυθμίσεις → Μηχανήματα για να επιτρέψετε να χρησιμοποιεί αυτό το μηχάνημα όπως μπορείτε κι εσείς εδώ."
+  "Say yes in Settings → Machines to let it use this machine as you can here.": "Επιλέξτε «Ναι» στις Ρυθμίσεις → Μηχανήματα για να επιτρέψετε να χρησιμοποιεί αυτό το μηχάνημα όπως μπορείτε κι εσείς εδώ.",
+  "{0}: Claude Code could not use {1}'s subscription, so it continues on {2}": "{0}: Το Claude Code δεν μπόρεσε να χρησιμοποιήσει τη συνδρομή του λογαριασμού {1}, οπότε η συνεδρία συνεχίζει με τον λογαριασμό {2}"
 }

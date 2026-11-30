@@ -53,6 +53,7 @@ function manager(opts: { adapter?: ReturnType<typeof fakeAdapter>; free?: { id: 
     switchForSubagents: [] as unknown[][],
     carryOver: [] as unknown[][],
     delivered: [] as string[],
+    sent: [] as unknown[][],
     usageOf: [] as unknown[][],
     toasts: [] as unknown[],
   };
@@ -66,6 +67,9 @@ function manager(opts: { adapter?: ReturnType<typeof fakeAdapter>; free?: { id: 
     limitEnds: new Map(),
     signedOutHits: new Set<string>(),
     signedOutEnds: new Map<string, number>(),
+    subscriptionRefusals: new Map<string | undefined, number>(),
+    subscriptionEnds: new Map<string, number>(),
+    subscriptionRecoveries: new Map(),
     switching: new Set<string>(),
     userStopped: new Set<string>(),
     moveNotes: new Map<string, string>(),
@@ -106,9 +110,13 @@ function manager(opts: { adapter?: ReturnType<typeof fakeAdapter>; free?: { id: 
     deliverOrQueue: async (_key: string, text: string) => {
       calls.delivered.push(text);
     },
+    send: async (...a: unknown[]) => {
+      calls.sent.push(a);
+    },
     toCredit: async () => false,
     resumeAfterLimit: async () => {},
     summary: () => null,
+    exists: () => true,
   };
   m.accountAgentOf = proto.accountAgentOf.bind(m);
   m.familyOf = proto.familyOf.bind(m);
@@ -120,6 +128,8 @@ function manager(opts: { adapter?: ReturnType<typeof fakeAdapter>; free?: { id: 
   m.releaseHeld = proto.releaseHeld.bind(m);
   m.afterLimit = proto.afterLimit.bind(m);
   m.afterSignOut = proto.afterSignOut.bind(m);
+  m.afterSubscriptionRefusal = proto.afterSubscriptionRefusal.bind(m);
+  m.stoppedBySubscription = proto.stoppedBySubscription.bind(m);
   m.switchAtLimit = proto.switchAtLimit.bind(m);
   m.switchForSubagents = proto.switchForSubagents.bind(m);
   m.subagentsAtWork = proto.subagentsAtWork.bind(m);
@@ -867,6 +877,84 @@ const signedOutTest = (name: string, fn: () => void | Promise<void>) =>
     }
   });
 
+function subscriptionRefusedTurn(t: ReturnType<typeof manager>) {
+  t.adapter.state.status = 'error';
+  const live = t.m.lives.get(KEY);
+  live.key = KEY;
+  live.account = t.m.accountOf(KEY);
+  t.m.afterSubscriptionRefusal(live);
+  return t.m.afterLimit(KEY);
+}
+
+signedOutTest('a Claude subscription refusal moves the session and continues with subscription billing only', async () => {
+  const t = manager({ free: { id: 'b' } });
+  const checked: unknown[][] = [];
+  t.m.freeAccount = async (...args: unknown[]) => (checked.push(args), { id: 'b', used: 0 });
+  const since = Date.now();
+  assert.deepEqual(await subscriptionRefusedTurn(t), { goes: 'account', to: 'Account b', subscriptionRefused: true });
+  assert.deepEqual(checked, [['claude', 'a', null, false, true, true]]);
+  assert.deepEqual(t.calls.carryOver, [[KEY, 'a', 'b', 'subscription']]);
+  assert.equal(t.calls.sent.length, 1);
+  assert.equal(t.calls.sent[0][0], KEY);
+  assert.match(String(t.calls.sent[0][1]), /Continue the last request/);
+  assert.equal(t.calls.sent[0][4], true);
+  assert.equal(t.m.stoppedBySubscription(KEY, since), true);
+  assert.equal(t.m.subscriptionRecoveries.has(KEY), false);
+  assert.equal(isSignedOut('claude', 'a'), false);
+  assert.deepEqual(signInNeeds(), []);
+  t.m.arriving.get(KEY)?.done();
+});
+
+signedOutTest('a Claude subscription refusal stays failed when account switching is off', async () => {
+  const before = kvGet(db, 'auto_switch');
+  kvSet(db, 'auto_switch', '0');
+  try {
+    const t = manager();
+    t.m.freeAccount = async () => assert.fail('should not look for accounts while switching is off');
+    await subscriptionRefusedTurn(t);
+    assert.equal(t.adapter.state.status, 'error');
+    assert.deepEqual(t.calls.carryOver, []);
+    assert.deepEqual(t.calls.sent, []);
+    assert.deepEqual(signInNeeds(), []);
+  } finally {
+    kvSet(db, 'auto_switch', before ?? '1');
+  }
+});
+
+signedOutTest('a Claude subscription refusal with no eligible account leaves the failed turn for the user', async () => {
+  const t = manager({ free: null });
+  t.m.toCredit = async () => assert.fail('should not switch to API credit');
+  t.m.resumeAfterLimit = async () => assert.fail('should not wait for a usage reset');
+  assert.equal(await subscriptionRefusedTurn(t), null);
+  assert.equal(t.adapter.state.status, 'error');
+  assert.deepEqual(t.calls.carryOver, []);
+  assert.deepEqual(t.calls.sent, []);
+  assert.deepEqual(t.calls.toasts, []);
+  assert.deepEqual(signInNeeds(), []);
+});
+
+test('a Claude subscription refusal does not move a session that stopped or took another turn while checking accounts', async () => {
+  for (const stop of [true, false]) {
+    const t = manager();
+    let proceed!: (account: { id: string; used: number }) => void;
+    const eligible = new Promise<{ id: string; used: number }>((resolve) => (proceed = resolve));
+    let checked!: () => void;
+    const checking = new Promise<void>((resolve) => (checked = resolve));
+    t.m.freeAccount = () => {
+      checked();
+      return eligible;
+    };
+    const after = subscriptionRefusedTurn(t);
+    await checking;
+    if (stop) t.m.userStopped.add(KEY);
+    else t.adapter.state.status = 'working';
+    proceed({ id: 'b', used: 0 });
+    assert.equal(await after, null);
+    assert.deepEqual(t.calls.carryOver, []);
+    assert.deepEqual(t.calls.sent, []);
+  }
+});
+
 signedOutTest('a session whose account is signed out moves to another account with usage, and is told so', async () => {
   const t = manager({ free: { id: 'b' } });
   signedOutTurn(t);
@@ -1241,6 +1329,31 @@ const claudeUsageOf = (windows: [id: string, used: number, model?: string][], li
 const fableOnly = (resetsAt = Date.now() + 5 * HOUR) => ({ label: 'Weekly · Fable only', resetsAt, model: 'fable' });
 /** A manager that knows which accounts turn which model families away (for their plans), by account. */
 const refusing = (refuses: (id: string | undefined, family: string) => boolean) => ({ refuses }) as const;
+
+signedOutTest('subscription recovery skips recently refused Claude accounts and requires a usage window for the model', async () => {
+  const refused = addAccount(db, 'claude', 'Previously refused');
+  const empty = addAccount(db, 'claude', 'Empty usage');
+  const eligible = addAccount(db, 'claude', 'Available');
+  try {
+    const t = manager();
+    const usage = new Map<string, ReturnType<typeof claudeUsageOf>>([
+      [refused.id, claudeUsageOf([['weekly_all', 0]])],
+      [empty.id, claudeUsageOf([])],
+      [eligible.id, claudeUsageOf([['weekly_all', 25]])],
+    ]);
+    const asked: (string | undefined)[] = [];
+    t.m.controlFor = () => ({ refuses: () => false });
+    t.m.usageOf = async (_agent: string, id: string) => (asked.push(id), usage.get(id));
+    t.m.subscriptionRefusals.set(refused.id, Date.now());
+    const select = () => proto.freeAccount.call(t.m, 'claude', undefined, 'sonnet', false, true, true);
+    assert.deepEqual(await select(), { id: eligible.id, used: 25 });
+    assert.ok(!asked.includes(refused.id));
+    usage.set(eligible.id, claudeUsageOf([['weekly_fable', 0, 'fable']]));
+    assert.equal(await select(), null);
+  } finally {
+    for (const account of [refused, empty, eligible]) removeAccount(db, account.id, true);
+  }
+});
 
 signedOutTest('freeAccount for a Sonnet session takes an account whose only full window is a Fable-only one, and passes it over for a Fable session', async () => {
   const a = addAccount(db, 'claude', 'Work');

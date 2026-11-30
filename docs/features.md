@@ -183,6 +183,9 @@ Everything Hydor does, by area. [Back to the README](../README.md).
   before sessions are sent anywhere, and the Usage page shows what each account's sessions last heard from the
   provider, so it never shows usage left on an account they were just turned away from. The app's own quick
   questions (the helper model, apps' model steps) go to the next signed-in account too.
+  A Claude subscription billing error marks the turn as failed. With **Switch accounts at a limit** on, the session
+  can move to another signed-in Claude subscription with confirmed usage left for the model and continue your last
+  request. If it cannot switch, the original billing error stays visible in the session.
   An account that has been signed out (its sign-in ended or was revoked) is worked around the same way: a session
   whose turn it turned away moves to another signed-in account with usage left and carries on (with the setting off,
   or none left, it stops with a banner and a **Sign in** button, and continues by itself once you are signed in

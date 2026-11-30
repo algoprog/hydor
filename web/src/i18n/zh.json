@@ -31102,5 +31102,6 @@
   "{0} asks to open this machine": "{0} 请求打开这台机器",
   "{0} lets this machine open it already": "{0} 已可以打开这台机器",
   "{0} was added, but can't open this machine yet": "已添加 {0}，但它暂时还不能打开这台机器",
-  "Say yes in Settings → Machines to let it use this machine as you can here.": "在“设置 → 机器”中点击同意，即可允许它像你在这里一样使用这台机器。"
+  "Say yes in Settings → Machines to let it use this machine as you can here.": "在“设置 → 机器”中点击同意，即可允许它像你在这里一样使用这台机器。",
+  "{0}: Claude Code could not use {1}'s subscription, so it continues on {2}": "{0}：Claude Code 无法使用 {1} 的订阅，因此改用 {2} 继续"
 }

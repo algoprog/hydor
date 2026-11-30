@@ -50,6 +50,36 @@ const lines = (xs: object[]) => xs.map((x) => JSON.stringify(x));
   assert.equal(t.durationMs, 40_000);
 }
 
+// ---- Claude Code: a subscription refusal fails only the turn it stopped -------------------------------------------
+{
+  const p = new ClaudeParser({ ...opts, retain: true });
+  const text = "Claude Code can't use your Claude subscription, usually because a payment is past due · Pay or renew at https://claude.ai/settings/billing";
+  for (const l of lines([
+    { type: 'user', uuid: 'u1', timestamp: at('00:00'), message: { role: 'user', content: 'Go' } },
+    {
+      type: 'assistant',
+      uuid: 'a1',
+      timestamp: at('00:01'),
+      error: 'oauth_org_not_allowed',
+      apiErrorType: 'permission_error',
+      apiErrorCode: 'oauth_not_allowed_for_organization',
+      apiErrorStatus: 403,
+      isApiErrorMessage: true,
+      message: { id: 'm_a1', role: 'assistant', model: '<synthetic>', content: [{ type: 'text', text }] },
+    },
+    { type: 'user', uuid: 'u2', timestamp: at('00:03'), message: { role: 'user', content: 'Try again' } },
+    { type: 'assistant', uuid: 'a2', timestamp: at('00:04'), message: { id: 'm_a2', role: 'assistant', model: 'claude-opus-5-5', content: [{ type: 'text', text: 'Done' }] } },
+  ]))
+    p.feed(l);
+  p.finish();
+  assert.deepEqual(
+    p.items.filter((item) => item.kind === 'turn').map((item) => [item.id, item.status]),
+    [['turn:u1', 'failed'], ['turn:u2', 'completed']],
+    'Claude Code subscription refusal leaves a failed turn in saved history',
+  );
+  assert.ok(p.items.some((item) => item.kind === 'system' && item.level === 'error' && item.detail === text));
+}
+
 // ---- Codex: task_started and task_complete, with the turn's own duration when it gives one --------------------------
 {
   const p = new CodexParser(opts);
