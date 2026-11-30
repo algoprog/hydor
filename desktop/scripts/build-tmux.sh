@@ -24,7 +24,21 @@ trap 'rm -rf "$work"' EXIT
 cd "$work"
 deps="$work/deps"
 mkdir -p "$deps/include" "$deps/lib"
-get() { curl -fsSL -o "$1" "$2" && echo "$3  $1" | sum; }
+get() {
+  local file="$1" url="$2" digest="$3" download_url="$2" attempt
+  for attempt in 1 2 3 4; do
+    if curl -fsSL --connect-timeout 15 --max-time 90 -o "$file" "$download_url"; then
+      printf '%s  %s\n' "$digest" "$file" | sum
+      return $?
+    fi
+    if [ "$attempt" -lt 4 ]; then
+      # Restart at GitHub so the next transfer gets a fresh signed redirect.
+      download_url="$url?retry=${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-0}-$$-$RANDOM-$attempt"
+      sleep "$attempt"
+    fi
+  done
+  return 1
+}
 get libevent.tar.gz "https://github.com/libevent/libevent/releases/download/release-$LIBEVENT_VERSION/libevent-$LIBEVENT_VERSION.tar.gz" "$LIBEVENT_SHA256"
 get jemalloc.tar.bz2 "https://github.com/jemalloc/jemalloc/releases/download/$JEMALLOC_VERSION/jemalloc-$JEMALLOC_VERSION.tar.bz2" "$JEMALLOC_SHA256"
 get utf8proc.tar.gz "https://github.com/JuliaStrings/utf8proc/releases/download/v$UTF8PROC_VERSION/utf8proc-$UTF8PROC_VERSION.tar.gz" "$UTF8PROC_SHA256"

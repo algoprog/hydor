@@ -3,6 +3,14 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.126.2 · 30 November 2026
+
+The desktop apps now include recovery for Claude Code subscription errors.
+
+- With **Switch accounts at a limit** on, Hydor continues your last request on another signed-in Claude subscription with usage left for your model.
+- A rejected turn shows as **Failed** and keeps Claude Code's billing message in the conversation.
+- Desktop packaging retries temporary GitHub download failures and checks the downloaded archives against the same pinned checksums.
+
 ## 0.126.1 · 30 November 2026
 
 Hydor can continue a Claude Code session when its subscription rejects a request.
