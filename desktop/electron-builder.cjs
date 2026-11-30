@@ -21,7 +21,7 @@ module.exports = {
   extraResources: [
     // build/ as a whole, not build/server: electron-builder always leaves out a node_modules at the top of
     // a folder it copies, and the server's packages are in server/node_modules. (Word suggestions' engine program, node_modules/
-    // grayling-<platform>-<arch>/bin/grayling, goes with them: a resource, never inside the asar, signed with the other programs.)
+    // @algoprog/grayling-<platform>-<arch>/bin/grayling, goes with them: a resource, never inside the asar, signed with the other programs.)
     { from: 'build', to: '.', filter: ['server/**/*', 'node/**/*', 'bin/**/*', 'BUILD'] },
     { from: 'resources', to: '.', filter: ['trayTemplate*.png', 'tray.ico', 'tray-linux.png', 'icon-256.png'] },
   ],

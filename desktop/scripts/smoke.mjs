@@ -2,7 +2,7 @@
 // Linux) its tmux working. A Mac app's signature must check out too. The server must also have written the launchers of
 // the command-line tools every agent gets on its PATH (waitfor, job, edits, sym, leancheck: server/shelltools), and they must run
 // from a shell with no node on its PATH, as an agent's shell runs them (on Windows, in Git's bash). The Grayling engine's
-// program (word suggestions run on it: node_modules/grayling-<platform>-<arch>/bin/grayling, outside any asar) must be there,
+// program (word suggestions run on it: node_modules/@algoprog/grayling-<platform>-<arch>/bin/grayling, outside any asar) must be there,
 // run, and answer a suggestion from its stand-in brain (GRAYLING_FAKE=1: no models, nothing downloaded).
 //   node desktop/scripts/smoke.mjs dist/mac-arm64/Hydor.app    (dist/mac/ on Intel)
 //   node desktop/scripts/smoke.mjs dist/win-unpacked
@@ -28,7 +28,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hydor-smoke-'));
 for (const part of ['server', 'node', 'bin']) if (fs.existsSync(path.join(res, part))) fs.cpSync(path.join(res, part), path.join(tmp, part), { recursive: true, verbatimSymlinks: true });
 const node = WIN ? path.join(tmp, 'node/node.exe') : path.join(tmp, 'node/bin/node');
 const tmux = path.join(tmp, 'bin/tmux');
-const grayling = path.join(tmp, 'server/node_modules', `grayling-${process.platform}-${process.arch}`, 'bin', WIN ? 'grayling.exe' : 'grayling');
+const grayling = path.join(tmp, 'server/node_modules', '@algoprog', `grayling-${process.platform}-${process.arch}`, 'bin', WIN ? 'grayling.exe' : 'grayling');
 const data = path.join(tmp, 'data');
 fs.mkdirSync(data);
 let server = null;

@@ -82,9 +82,9 @@ USER node
 COPY --chown=node:node package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund && npm cache clean --force
 # Word suggestions run on the Grayling engine's program, which comes in a package of its own for the image's system
-# (grayling-linux-x64 or grayling-linux-arm64, an optional dependency of the grayling package): it must be there, and run.
+# (@algoprog/grayling-linux-x64 or -arm64, an optional dependency of the grayling package): it must be there, and run.
 RUN node --input-type=module -e "import { findProgram } from 'grayling/node'; const p = findProgram(); if (!p) { console.error('The grayling program for this system is not installed'); process.exit(1); } console.log(p);" \
- && node_modules/grayling-linux-$(node -p "process.arch")/bin/grayling version
+ && node_modules/@algoprog/grayling-linux-$(node -p "process.arch")/bin/grayling version
 COPY --chown=node:node . .
 # Updates come from the public repository over HTTPS, however this copy was cloned.
 RUN (git remote set-url origin https://github.com/algoprog/hydor.git && git config --unset-all core.sshCommand || true) \
