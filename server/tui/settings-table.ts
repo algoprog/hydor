@@ -342,6 +342,7 @@ row('connect', 'New token', 'action', {
 });
 row('connect', 'What they can do', 'page', { note: 'Nothing to set: the page lists the tools an agent with a token gets.' });
 row('machines', 'Add a machine', 'command', { command: 'hydor machines add' });
+row('machines', 'Machines that use this one', 'page', { note: 'The machines connected to this one now; Ask to open it asks one to let this machine open it, and the person says yes on that machine.' });
 row('machines', 'Access from other machines', 'command', {
   command: 'hydor access-token',
   note: 'hydor access-token makes a token for another machine; hydor machines lists the machines this one uses.',

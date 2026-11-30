@@ -3,6 +3,24 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.126.0 · 30 November 2026
+
+A server can now ask a laptop that uses it to let it open the laptop, and you say yes on the laptop, so you can reach either machine from the other without first finding the switch in the laptop's settings.
+
+- **Machines that use this one**: a server's Settings → Machines now lists the machines connected to it right now (a laptop
+  while Hydor runs on it, say), named by the access token each one uses, with its host name. Before, nothing there showed
+  a laptop that was connected.
+- **Ask to open it**: a button beside each of them asks it to let the server open it. Its row then says "Asked …: say yes
+  on …", or "Said not now", with **Ask again**.
+- **On the laptop**, a question shows in Hydor, "… asks to open this machine", with **Let it open this machine** and
+  **Not now**, and a notification, so you see it with the window closed. If you close it, it waits in Settings → Machines,
+  under the server's row. Saying yes does what the switch **Let … open this machine** does: the server then opens the
+  laptop's sessions, files, terminals and projects, and projects can be sent or kept in sync either way.
+- **Both ways from the start**: adding a machine has a new switch, **Let it open this machine too**, off unless you switch
+  it on.
+- Both machines need this version to ask. With an older one there, its row says to switch on **Let … open this machine**
+  on that machine instead.
+
 ## 0.125.0 · 29 November 2026
 
 A project kept in sync between two machines now carries a change made on either one within a couple of seconds, and open pages show it without a refresh.

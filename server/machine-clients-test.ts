@@ -4,14 +4,16 @@
 // socket (the old one closing later takes nothing away), and frames from a socket that is not the registered one or that do
 // not parse being ignored; the lend flag a machine announces; and the streams a machine that lets this one open it is asked for
 // (expectStream and pair: only the socket with the access token that machine is connected with pairs, once, in time, and not
-// after the machine has gone). Sockets are stand-ins. Build and run:
+// after the machine has gone); and the asks to open a machine (askable from `can`, markAsked, `ask-no`, the ask kept across a
+// reconnect and dropped when the machine lends, askToOpen and its refusals). Sockets are stand-ins. Build and run:
 //   OUTDIR=dist/dev node scripts/build-server.mjs server/machine-clients-test.ts
 //   node dist/dev/machine-clients-test.js
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import WebSocket, { WebSocketServer } from 'ws';
 import { LIVE } from './machine-back.ts';
-import { MachineClients } from './machine-clients.ts';
+import { HttpError } from './auth.ts';
+import { ASK_KEPT, MachineClients } from './machine-clients.ts';
 import { RemoteError, Unreachable } from './spaces/transfer/endpoints.ts';
 
 /** A socket as the registry uses it: it sends, it says what it hears, and it closes. */
@@ -386,6 +388,134 @@ test('tell: a frame goes up the socket of the machine, with nothing asked; false
   assert.equal(c.tell(`c:${ID}`, { t: 'x' }), false);
   a.close();
   assert.equal(c.tell(`c:${ID}`, { t: 'sync-changed', link: 'l3' }), false);
+});
+
+const asking = { ...hello, can: ['send', 'ask'] };
+
+test('askable: a machine that says it can be asked, and gave an id', async () => {
+  const c = new MachineClients();
+  c.add(new FakeSocket().ws, asking);
+  assert.equal(c.get(`c:${ID}`)?.askable, true);
+  c.add(new FakeSocket().ws, { ...hello, tokenId: 't2', id: 'ffffffff' });
+  assert.equal(c.get('c:ffffffff')?.askable, undefined, 'an older Hydor does not say it');
+  c.add(new FakeSocket().ws, { tokenId: 't3', tokenName: 'No id', can: ['send', 'ask'] });
+  assert.equal(c.get('c:token-t3')?.askable, undefined, 'no id, no ask');
+});
+
+test('markAsked puts the ask on the view and says changed; list and get agree', async () => {
+  const c = new MachineClients();
+  c.add(new FakeSocket().ws, asking);
+  assert.equal('ask' in c.get(`c:${ID}`)!, false);
+  let changed = 0;
+  c.on('changed', () => changed++);
+  const t0 = Date.now();
+  c.markAsked(`c:${ID}`);
+  assert.equal(changed, 1);
+  const ask = c.get(`c:${ID}`)!.ask!;
+  assert.ok(ask.at >= t0 && ask.at <= Date.now());
+  assert.equal(ask.notNow, undefined);
+  assert.deepEqual(c.list()[0].ask, ask);
+  // A copy: changing the view changes nothing kept.
+  ask.notNow = 1;
+  assert.equal(c.get(`c:${ID}`)!.ask!.notNow, undefined);
+});
+
+test('ask-no: only from the registered socket and only for an ask that is kept', async () => {
+  const c = new MachineClients();
+  const a = new FakeSocket();
+  c.add(a.ws, asking);
+  let changed = 0;
+  c.on('changed', () => changed++);
+  a.hear({ t: 'ask-no' });
+  assert.equal(changed, 0, 'no ask kept: nothing');
+  assert.equal(c.get(`c:${ID}`)!.ask, undefined);
+  c.markAsked(`c:${ID}`);
+  changed = 0;
+  // An older socket of the same machine (replaced by a newer one) is not heard.
+  const b = new FakeSocket();
+  c.add(b.ws, asking);
+  changed = 0;
+  a.hear({ t: 'ask-no' });
+  assert.equal(changed, 0);
+  assert.equal(c.get(`c:${ID}`)!.ask!.notNow, undefined);
+  const t0 = Date.now();
+  b.hear({ t: 'ask-no' });
+  assert.equal(changed, 1);
+  const ask = c.get(`c:${ID}`)!.ask!;
+  assert.ok(ask.notNow! >= t0);
+  assert.ok(ask.at <= ask.notNow!);
+  // Asking again clears the Not now.
+  c.markAsked(`c:${ID}`);
+  assert.equal(c.get(`c:${ID}`)!.ask!.notNow, undefined);
+});
+
+test('the ask survives the machine connecting again, and goes when it connects lending', async () => {
+  const c = new MachineClients();
+  const a = new FakeSocket();
+  c.add(a.ws, asking);
+  c.markAsked(`c:${ID}`);
+  a.close();
+  assert.equal(c.get(`c:${ID}`), undefined);
+  c.add(new FakeSocket().ws, asking);
+  assert.ok(c.get(`c:${ID}`)!.ask, 'kept across the reconnect');
+  const d = new FakeSocket();
+  c.add(d.ws, { ...asking, lend: true });
+  assert.equal(c.get(`c:${ID}`)!.lends, true);
+  assert.equal(c.get(`c:${ID}`)!.ask, undefined, 'answered');
+  c.add(new FakeSocket().ws, asking);
+  assert.equal(c.get(`c:${ID}`)!.ask, undefined, 'and not back when it connects without lending');
+});
+
+test('an ask older than a day is forgotten', async () => {
+  const c = new MachineClients();
+  c.add(new FakeSocket().ws, asking);
+  c.markAsked(`c:${ID}`);
+  const real = Date.now;
+  try {
+    Date.now = () => real() + ASK_KEPT - 1000;
+    assert.ok(c.get(`c:${ID}`)!.ask);
+    Date.now = () => real() + ASK_KEPT + 1000;
+    assert.equal(c.get(`c:${ID}`)!.ask, undefined);
+    assert.equal(c.list()[0].ask, undefined);
+  } finally {
+    Date.now = real;
+  }
+});
+
+test('askToOpen: refusals in words, the call, a failure passed on, and the ask kept on success', async () => {
+  const c = new MachineClients();
+  const status = (e: unknown, n: number, m: string) => e instanceof HttpError && e.status === n && e.message === m;
+  await assert.rejects(c.askToOpen('../x'), (e) => status(e, 400, 'id: a machine id'));
+  await assert.rejects(c.askToOpen(ID), (e) => status(e, 404, 'That machine is not connected now: open Hydor there'));
+  const old = new FakeSocket();
+  c.add(old.ws, { ...hello, can: ['send'] });
+  await assert.rejects(c.askToOpen(ID), (e) => status(e, 409, 'My laptop runs Hydor 0.121.0: update it there first'));
+  c.add(new FakeSocket().ws, { tokenId: 't9', tokenName: 'Mac', id: 'eeeeeeee', can: ['send'] });
+  await assert.rejects(c.askToOpen('eeeeeeee'), (e) => status(e, 409, 'Mac runs Hydor an older version: update it there first'));
+  const a = new FakeSocket();
+  c.add(a.ws, { ...asking, lend: true });
+  await assert.rejects(c.askToOpen(ID), (e) => status(e, 409, 'My laptop lets this machine open it already'));
+  const b = new FakeSocket();
+  c.add(b.ws, asking);
+  // It answers: the ask is kept and the view comes back with it.
+  const p = c.askToOpen(ID);
+  assert.equal(b.sent[0].op, 'ask-lend');
+  assert.equal(c.get(`c:${ID}`)!.ask, undefined, 'not before it answered');
+  b.hear({ t: 'reply', id: b.sent[0].id, ok: true, value: {} });
+  const v = await p;
+  assert.ok(v.ask && v.ask.at > 0);
+  // It refuses with words and a status: both pass on, and nothing is kept.
+  const c2 = new MachineClients();
+  const r = new FakeSocket();
+  c2.add(r.ws, asking);
+  const p2 = c2.askToOpen(ID);
+  r.hear({ t: 'reply', id: r.sent[0].id, ok: false, status: 409, error: 'It lets this machine open it already' });
+  await assert.rejects(p2, (e) => status(e, 409, 'It lets this machine open it already'));
+  assert.equal(c2.get(`c:${ID}`)!.ask, undefined);
+  // Unreachable (a timeout, a closed socket) is a 502 with its words.
+  const p3 = c2.askToOpen(ID);
+  r.close();
+  await assert.rejects(p3, (e) => status(e, 502, 'My laptop is not connected now'));
 });
 
 let passed = 0;

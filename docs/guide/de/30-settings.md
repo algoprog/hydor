@@ -46,7 +46,7 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 
 ### Auf dem Handy nutzen
 
-[Einstellungen → Auf dem Handy nutzen](/settings?s=phone): Öffne die App privat über Tailscale auf deinem eigenen Handy und erhalte dort Benachrichtigungen. Mehr dazu unter [Smartphones, weitere Computer und Teilen](/guide/devices).
+[Einstellungen → Auf dem Handy nutzen](/settings?s=phone): Öffne die App privat über Tailscale auf deinem eigenen Handy und erhalte dort Benachrichtigungen. Mehr dazu unter [Smartphones, andere Computer und Teilen](/guide/devices).
 
 - [**Auf meinen Geräten bereitstellen**](/settings?s=phone&find=Serve%20it%20on%20my%20devices): Stellt die App über HTTPS ausschließlich für Geräte bereit, die mit deinem Tailscale-Konto angemeldet sind, nicht öffentlich im Internet.
 - [**Tailscale auf diesem Computer**](/settings?s=phone&find=Tailscale%20on%20this%20computer): Ob Tailscale hier installiert und angemeldet ist und wie dieser Computer in deinem Tailnet heißt.
@@ -56,7 +56,7 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 
 ### Chat-Apps
 
-[Einstellungen → Chat-Apps](/settings?s=chat): Sprich über Telegram, Discord oder Slack mit deinen Agenten: Starte Sitzungen, sende Fotos, Dateien und Sprachnachrichten, erhalte Antworten und beantworte ihre Fragen.. Mehr dazu unter [Smartphones, weitere Computer und Teilen](/guide/devices).
+[Einstellungen → Chat-Apps](/settings?s=chat): Sprich über Telegram, Discord oder Slack mit deinen Agenten: Starte Sitzungen, sende Fotos, Dateien und Sprachnachrichten, erhalte Antworten und beantworte ihre Fragen.. Mehr dazu unter [Smartphones, andere Computer und Teilen](/guide/devices).
 
 - [**Telegram**](/settings?s=chat&find=Telegram): Ein eigener Telegram-Bot, erstellt mit @BotFather, mit dem deine Chats kommunizieren.
 - [**Discord**](/settings?s=chat&find=Discord): Dein eigener, im Developer Portal erstellter Discord-Bot, mit dem deine Chats kommunizieren.
@@ -83,22 +83,23 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 
 ### Quellcodeverwaltung
 
-[Einstellungen → Quellcodeverwaltung](/settings?s=scm): GitHub- und Gitea-Konten zum Erstellen von Pull-Requests. Mehr dazu unter [Smartphones, weitere Computer und Teilen](/guide/devices).
+[Einstellungen → Quellcodeverwaltung](/settings?s=scm): GitHub- und Gitea-Konten zum Erstellen von Pull-Requests. Mehr dazu unter [Smartphones, andere Computer und Teilen](/guide/devices).
 
 - [**Konto hinzufügen**](/settings?s=scm&find=Add%20an%20account): Konto zum Erstellen von Pull-Requests.
 
 ### Agenten verbinden
 
-[Einstellungen → Agenten verbinden](/settings?s=connect): Erlaube externen Agenten, über den MCP-Server dieser App hier Sitzungen zu starten und zu steuern.. Mehr dazu unter [Smartphones, weitere Computer und Teilen](/guide/devices).
+[Einstellungen → Agenten verbinden](/settings?s=connect): Erlaube externen Agenten, über den MCP-Server dieser App hier Sitzungen zu starten und zu steuern.. Mehr dazu unter [Smartphones, andere Computer und Teilen](/guide/devices).
 
 - [**Neues Token**](/settings?s=connect&find=New%20token): Ein Token für einen Agenten an anderer Stelle, um hier Sitzungen zu starten und zu steuern.
 - [**Was sie tun können**](/settings?s=connect&find=What%20they%20can%20do): Die Tools, die ein Agent mit einem Token erhält.
 
 ### Computer
 
-[Einstellungen → Computer](/settings?s=machines): Andere Computer mit Hydor von hier aus nutzen und den Zugriff auf diesen Computer verwalten. Mehr dazu unter [Smartphones, weitere Computer und Teilen](/guide/devices).
+[Einstellungen → Computer](/settings?s=machines): Andere Computer mit Hydor von hier aus nutzen und den Zugriff auf diesen Computer verwalten. Mehr dazu unter [Smartphones, andere Computer und Teilen](/guide/devices).
 
 - [**Computer hinzufügen**](/settings?s=machines&find=Add%20a%20machine): Ein weiterer Computer, auf dem Hydor läuft, kann von hier aus verwendet werden.
+- [**Computer, die diesen nutzen**](/settings?s=machines&find=Machines%20that%20use%20this%20one): Computer, die jetzt mit diesem verbunden sind und die er bitten kann, ihn zu öffnen.
 - [**Zugriff von anderen Computern**](/settings?s=machines&find=Access%20from%20other%20machines): Tokens, die andere Computer verwenden, um diesen zu erreichen.
 
 ## Agenten

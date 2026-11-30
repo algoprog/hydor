@@ -4,12 +4,14 @@
 // own hub (spaces/transfer/hub.ts) and tells this one how it goes.
 //
 // Frames, as JSON text. Here to there: { t: 'call', id, op, args }. There to here: { t: 'reply', id, ok, value | status, error }
-// and, unasked, { t: 'transfer', handoff, transfer }. Only the socket registered for a machine may send those two.
+// and, unasked, { t: 'transfer', handoff, transfer } and { t: 'ask-no' } (its person said Not now to this machine's ask to open it:
+// `asks` below). Only the socket registered for a machine may send those two.
 // Also here to there, unasked (tell): { t: 'sync-changed', link } says a project kept in sync changed here (peer-watch.ts).
 import { EventEmitter } from 'node:events';
 import WebSocket from 'ws';
 import type { ClientView } from '../shared/types.ts';
 import type { Transfer } from '../shared/transfer.ts';
+import { HttpError } from './auth.ts';
 import { watchControl } from './machine-back.ts';
 import { RemoteError, Unreachable } from './spaces/transfer/endpoints.ts';
 
@@ -21,7 +23,7 @@ export interface ClientHello {
   id?: string;
   host?: string;
   version?: string;
-  /** What it says it can do: 'send' takes projects handed to it. */
+  /** What it says it can do: 'send' takes projects handed to it, 'ask' can be asked to let this machine open it. */
   can?: string[];
   /** It lets this machine open it (it announces this per machine: machines.ts, Link.announce). */
   lend?: boolean;
@@ -58,6 +60,9 @@ interface Expected {
 /** How long a client has to open a stream this machine asked it for. */
 export const PAIR_TIMEOUT = 15_000;
 
+/** How long an ask to open a machine stays on its view: after that it is forgotten (nobody answered). */
+export const ASK_KEPT = 24 * 3600_000;
+
 const STATES = new Set(['sending', 'finishing', 'done', 'failed', 'cancelled']);
 
 /** A transfer frame's body, when it has the shape of one. */
@@ -73,6 +78,54 @@ export class MachineClients extends EventEmitter {
   private nextId = 1;
   /** Streams asked for and not paired yet, by their id. */
   private expected = new Map<string, Expected>();
+  /**
+   * The machines this one asked to let it open them, by ref, with when and whether their person said Not now. Kept apart from the
+   * sockets: the machine may reconnect (a restart, a network change) before anyone answers, and the ask stays.
+   */
+  private asks = new Map<string, { at: number; notNow?: number }>();
+
+  /** The ask kept for a machine, if it is not older than a day (an older one is dropped here). */
+  private askOf(ref: string) {
+    const a = this.asks.get(ref);
+    if (a && Date.now() - a.at > ASK_KEPT) {
+      this.asks.delete(ref);
+      return undefined;
+    }
+    return a;
+  }
+
+  /** This machine asked `ref` to let it open it (it is waiting for its person's answer there). */
+  markAsked(ref: string) {
+    this.asks.set(ref, { at: Date.now() });
+    this.emit('changed');
+  }
+
+  /**
+   * `POST /api/machines/clients/:id/ask`: asks the machine with that id (the one connected here) to let this one open it. It
+   * waits for the machine to take the ask, not for its person's answer; the machine shows it to them in Settings → Machines.
+   */
+  async askToOpen(id: string): Promise<ClientView> {
+    if (!/^[a-f0-9]{8,32}$/.test(id)) throw new HttpError(400, 'id: a machine id');
+    const ref = `c:${id}`;
+    const c = this.get(ref);
+    if (!c) throw new HttpError(404, 'That machine is not connected now: open Hydor there');
+    if (c.lends) throw new HttpError(409, `${c.name} lets this machine open it already`);
+    if (!c.askable) throw new HttpError(409, `${c.name} runs Hydor ${c.version ?? 'an older version'}: update it there first`);
+    try {
+      await this.call(ref, 'ask-lend', {}, 15_000);
+    } catch (e) {
+      if (e instanceof RemoteError) throw new HttpError(e.status >= 400 && e.status < 600 ? e.status : 502, e.message);
+      if (e instanceof Unreachable) throw new HttpError(502, e.message);
+      throw e;
+    }
+    this.markAsked(ref);
+    return this.get(ref) ?? c;
+  }
+
+  private viewOf(e: Entry): ClientView {
+    const ask = this.askOf(e.ref);
+    return { ...e.view, ...(ask ? { ask: { ...ask } } : {}) };
+  }
 
   /** Registers a socket (one that sent an access token and asked for ?away=1). */
   add(ws: WebSocket, o: ClientHello) {
@@ -87,7 +140,10 @@ export class MachineClients extends EventEmitter {
       takes: !!id && can.includes('send'),
       since: Date.now(),
       ...(o.lend && id ? { lends: true } : {}),
+      ...(id && can.includes('ask') ? { askable: true } : {}),
     };
+    // It lets this machine open it now: what was asked is answered.
+    if (o.lend && id) this.asks.delete(ref);
     const entry: Entry = { ws, ref, name: o.tokenName, tokenId: o.tokenId, view, pending: new Map(), older: [] };
     // A machine that connects again replaces its old socket's entry (that one may not have noticed it is gone yet). An old socket
     // that is still open is kept behind it: when the new one closes first (another listing of the same machine ended), the machine
@@ -163,12 +219,12 @@ export class MachineClients extends EventEmitter {
   }
 
   list(): ClientView[] {
-    return [...this.byRef.values()].map((e) => ({ ...e.view }));
+    return [...this.byRef.values()].map((e) => this.viewOf(e));
   }
 
   get(ref: string): ClientView | undefined {
     const e = this.byRef.get(ref);
-    return e ? { ...e.view } : undefined;
+    return e ? this.viewOf(e) : undefined;
   }
 
   /** Asks a machine something over its socket; its answer's value, or the error it gave in words. */
@@ -224,6 +280,13 @@ export class MachineClients extends EventEmitter {
       // Only the socket that is registered for the machine now is heard on this.
       const t = transferOf(m.transfer);
       if (t && this.byRef.get(e.ref) === e) this.emit('transfer', e.ref, m.handoff, t);
+    } else if (m.t === 'ask-no') {
+      // Its person said Not now: only from the socket registered for the machine, and only to an ask that is kept.
+      const a = this.byRef.get(e.ref) === e ? this.askOf(e.ref) : undefined;
+      if (a) {
+        a.notNow = Date.now();
+        this.emit('changed');
+      }
     }
   }
 }

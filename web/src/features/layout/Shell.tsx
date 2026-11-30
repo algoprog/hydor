@@ -33,6 +33,7 @@ import { EditorHost } from '../mediaedit/host';
 import { CrashGuard } from '../../components/CrashGuard';
 import { ProjectDialogHost } from '../spaces/ProjectDialog';
 import { SendDialogHost } from '../spaces/SendHost';
+import { MachineAsk } from '../machines/MachineAsk';
 import { ShareDialogHost } from '../spaces/ShareHost';
 import { Tour } from '../tour/Tour';
 import { Tips } from '../tips/Tips';
@@ -291,6 +292,7 @@ export function Shell() {
         <ProjectDialogHost />
         <ShareDialogHost />
 <SendDialogHost />
+        <MachineAsk />
         <Lightbox />
         <VideoBox />
         <Tour />
@@ -332,6 +334,7 @@ export function Shell() {
       <ProjectDialogHost />
       <ShareDialogHost />
 <SendDialogHost />
+      <MachineAsk />
       <Lightbox />
       <VideoBox />
       <Tour />

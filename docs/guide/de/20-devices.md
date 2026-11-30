@@ -1,308 +1,326 @@
-# Smartphones, weitere Computer und Teilen
+# Smartphones, andere Computer und Teilen
 
-Hydor funktioniert in jedem Browser: auf deinem Smartphone, auf anderen Computern und über mehrere Computer mit eigener Hydor-Installation hinweg. Hier erfährst du, wie du die App mobil mit wenigen Klicks privat über Tailscale einrichtest und sicher von außen erreichst, zwischen Computern wechselst, Sitzungen schreibgeschützt teilst, externe Agenten verbindest und GitHub- oder Gitea-Konten für Pull-Requests hinzufügst.
+Hydor funktioniert in jedem Browser: auf deinem Smartphone, auf einem anderen Computer und über mehrere Computer hinweg, auf denen es jeweils läuft. Dieses Thema behandelt die Nutzung auf dem Smartphone (privat über Tailscale erreichbar, in wenigen Klicks eingerichtet), den sicheren Zugriff von unterwegs, die Arbeit mit anderen Computern aus einer App, das Teilen einer Sitzung per schreibgeschütztem Link, das Starten und Steuern von Sitzungen hier durch Agenten an anderer Stelle und das Hinzufügen der GitHub- oder Gitea-Konten, mit denen Pull-Requests geöffnet werden.
 
-![Die App auf einem Smartphone: eine Sitzung mit Rückfrage](images/devices.webp)
+![Die App auf einem Smartphone: eine Sitzung, die dich braucht](images/devices.webp)
 
-## Die App auf dem Smartphone verwenden
+## Die App auf dem Smartphone nutzen
 
-Auf dem Smartphone nutzt du dieselbe App wie am Computer, angepasst an den kleinen Bildschirm. Auch ein schmales Desktopfenster erhält diese Ansicht:
+Die App auf dem Smartphone ist dieselbe App wie auf dem Computer, nur für einen kleinen Bildschirm angeordnet (ein schmales Fenster auf einem Computer bekommt dieses Layout ebenfalls). Das ändert sich:
 
-- **Die Seitenleiste wird zum aufklappbaren Menü.** Tippe oben links auf **Menü** (≡). Die bildschirmfüllende Liste zeigt Sitzungen, Posteingang und Werkzeuge. Tippe auf einen Eintrag oder gehe über **Menü schließen** (✕) zurück.
-- **Auswahlfenster öffnen sich von unten.** Auf der Startseite fahren die Menüs für das Programm, das Modell, den Ordner, den Agenten und **Optionen** vom unteren Bildschirmrand hoch, oberhalb der Tastatur, mit abgedunkelter Seite dahinter; eine Einstellung unter **Optionen** öffnet sich über ihrem Fenster. In einer Sitzung öffnet der Chip des Nachrichtenfelds für das Modell (und seinen Aufwand und die Berechtigungen) auf dieselbe Weise ein Auswahlfenster. Auch Dialoge fahren von unten hoch.
-- **Ein Bereich nach dem anderen.** Einstellungen zeigen zunächst eine Liste und öffnen jeden Abschnitt auf einer eigenen Seite. Dateien zeigt einen Ordner mit Namen oben. Antippen öffnet die Ortsauswahl, **‹** den übergeordneten Ordner. Dateien öffnen sich separat mit **Zurück**. Die Git-Seite zeigt zunächst Repositorys und danach das gewählte Repository mit Zurück-Pfeil.
-- **Berühren statt Mausbedienung.** In Dateien öffnet ⋯ das Zeilenmenü. Langes Drücken markiert Einträge für gemeinsame Aktionen. Der Editor bricht lange Zeilen um. Das Terminal ergänzt Tasten wie Strg, Alt, Esc, Tab und Pfeile.
+- **Die Seitenleiste ist eine Schublade.** Tippe oben links auf einer Seite oder in einer Sitzung auf **Menü** (≡), um sie zu öffnen. Sie füllt den Bildschirm und zeigt deine Sitzungen, den Posteingang und die Werkzeuge. Tippe auf eine Sitzung oder ein Werkzeug, um dorthin zu gehen, oder auf **Menü schließen** (✕), um zurückzukehren.
+- **Auswahlmenüs öffnen sich als Sheets.** Auf der Startseite steigen die Menüs für das Programm, das Modell, den Ordner, den Agenten und **Optionen** vom unteren Bildschirmrand auf, oberhalb der Tastatur, während die Seite dahinter abgedunkelt ist. Eine Einstellung unter **Optionen** öffnet sich über ihrem Sheet. In einer Sitzung öffnet der Chip des Nachrichtenfelds für das Modell (und seinen Aufwand und die Berechtigungen) auf dieselbe Weise ein Sheet. Auch Dialoge steigen von unten auf.
+- **Eins nach dem anderen.** Einstellungen ist eine Liste, jeder Bereich auf einer eigenen Seite. Dateien zeigt einen Ordner, oben benannt (tippe auf den Namen für die Orte, auf **‹** für den übergeordneten Ordner), dann eine Datei auf einer eigenen Seite mit **Zurück**. Die Git-Seite listet deine Repositorys auf und öffnet dann eines mit einem Zurück-Pfeil.
+- **Touch statt Maus.** In Dateien öffnet das ⋯ einer Zeile ihr Menü, und wenn du eine Zeile gedrückt hältst, wählst du sie aus, um mit mehreren gleichzeitig zu arbeiten. Der Editor bricht lange Zeilen um. Die Terminal-Seite ergänzt eine Reihe von Tasten, die Smartphones fehlen (Strg, Alt, Esc, Tab, die Pfeile und mehr).
 
-Damit dein Smartphone zugreifen kann, muss die App außerhalb ihres Computers erreichbar sein. [Einstellungen → App → Auf dem Smartphone nutzen](/settings?s=phone) richtet das mit wenigen Klicks privat über Tailscale ein; siehe [Mit Tailscale auf dem Smartphone nutzen](/guide/devices#use-it-on-your-phone-with-tailscale).
+Damit du die App überhaupt auf deinem Smartphone erreichst, muss sie von außerhalb dieses Computers erreichbar sein. [Einstellungen → App → Auf dem Handy nutzen](/settings?s=phone) erledigt das in wenigen Klicks, privat, mit Tailscale: siehe [Mit Tailscale auf dem Handy nutzen](/guide/devices#use-it-on-your-phone-with-tailscale).
 
-### Zum Startbildschirm hinzufügen
+### Zum Home-Bildschirm hinzufügen
 
-Auf dem Home-Bildschirm installiert, öffnet sich die App im Vollbild mit ihrem eigenen Symbol, wie jede andere App. Dafür muss die App über HTTPS bereitgestellt werden, wie bei „Auf dem Handy nutzen“. Auf dem Handy geöffnet zeigt [Auf dem Handy nutzen](/settings?s=phone&find=Add%20to%20Home%20Screen) die Schritte für das Handy in deiner Hand unter **Auf diesem Handy → Zum Home-Bildschirm hinzufügen**, mit einer Schaltfläche **Installieren**, wo der Browser eine anbietet.
+Auf dem Home-Bildschirm installiert, öffnet sich die App im Vollbild mit eigenem Symbol, wie jede andere App. Dafür muss die App über HTTPS bereitgestellt werden, wie es „Auf dem Handy nutzen“ tut. Auf dem Handy geöffnet, zeigt [Auf dem Handy nutzen](/settings?s=phone&find=Add%20to%20Home%20Screen) unter **Auf diesem Handy → Zum Home-Bildschirm hinzufügen** die Schritte für das Handy in deiner Hand, mit einer Schaltfläche **Installieren**, wo der Browser eine anbietet.
 
-- **iPhone oder iPad**: Öffne die App im Browser, tippe auf **Teilen** und dann auf **Zum Home-Bildschirm hinzufügen**. Öffne Hydor von da an über sein neues Symbol.
-- **Android**: Öffne die App in deinem Browser und nutze im Menü die Option, die App zu installieren oder zum Startbildschirm hinzuzufügen.
+- **iPhone oder iPad**: Öffne die App im Browser, tippe auf **Teilen** und dann auf **Zum Home-Bildschirm hinzufügen**. Öffne Hydor danach über sein neues Symbol.
+- **Android**: Öffne die App in deinem Browser und nutze die Option in seinem Menü, um die App zu installieren oder zum Home-Bildschirm hinzuzufügen.
 
-### Inhalte anderer Apps an Hydor teilen
+### Aus anderen Apps an Hydor teilen
 
-Installiert, erscheint Hydor im Teilen-Menü deines Handys oder Computers, wie es eine Messaging-App tut. Teile ein Foto, ein PDF, eine Webseite oder ein paar Zeilen Text aus einer beliebigen anderen App, wähle **Hydor**, und die Startseite öffnet sich mit dem, was du geteilt hast, schon im Nachrichtenfeld: die Wörter und der Link als Text, die Dateien als Anhänge. Schreibe ein Wort dazu, was damit geschehen soll, wähle auf Wunsch den Agenten und sende ab.
+Installiert, erscheint Hydor im Teilen-Menü deines Smartphones oder Computers, wie eine Messenger-App. Teile ein Foto, ein PDF, eine Webseite oder ein paar Zeilen Text aus einer beliebigen anderen App, wähle **Hydor**, und die Startseite öffnet sich mit dem Geteilten bereits im Nachrichtenfeld: die Worte und der Link als Text, die Dateien als Anhänge. Ergänze ein Wort dazu, was damit geschehen soll, wähle auf Wunsch den Agenten und sende ab.
 
-- **Android**: funktioniert in Chrome, Edge und anderen Browsern auf Basis von Chromium, sobald die App über das Menü des Browsers installiert ist (**App installieren** oder **Zum Home-Bildschirm hinzufügen**).
-- **Computer**: funktioniert in Chrome und Edge nach Installation über die Adressleiste oder **Hydor installieren** im Browsermenü, sofern die Quell-App das systemweite Teilen-Menü verwendet.
-- **iPhone und iPad**: Safari erlaubt Web-Apps keine Empfangsfunktion im Teilen-Menü. Fotos und Dateien kannst du stattdessen über eine Chat-App senden; siehe [Was ein Chat kann](/guide/devices#what-a-chat-can-do). Für Text und Links kannst du einen Kurzbefehl anlegen: im Teilen-Menü anzeigen lassen, Text und URLs akzeptieren, die Eingabe mit **URL codieren** umwandeln und über **URLs öffnen** an deine App-Adresse mit `/?prompt=` anhängen, etwa `https://hydor.example.com/?prompt=` plus codiertem Text. Safari öffnet die Startseite mit dem vorausgefüllten Nachrichtenfeld.
+- **Android**: funktioniert in Chrome, Edge und anderen Browsern auf Chromium-Basis, sobald die App über das Browsermenü installiert ist (**App installieren** oder **Zum Startbildschirm hinzufügen**).
+- **Ein Computer**: funktioniert in Chrome und Edge, sobald die App installiert ist (die Installationsschaltfläche in der Adressleiste oder das Browsermenü → **Hydor installieren**), aus Apps, die über das Teilen-Menü des Systems teilen.
+- **iPhone und iPad**: Safari erlaubt Web-Apps nicht, Geteiltes entgegenzunehmen. Sende ein Foto oder eine Datei stattdessen aus einer Chat-App an deine Agenten (siehe [Was ein Chat kann](/guide/devices#what-a-chat-can-do)). Für Text und Links hilft ein Kurzbefehl: Erstelle in der Kurzbefehle-App einen, der im Teilen-Menü erscheint und Text und URLs annimmt, füge **URL-codieren** für seine Eingabe hinzu, dann **URLs öffnen** mit der Adresse deiner App, gefolgt von `/?prompt=` und dem codierten Text (etwa `https://hydor.example.com/?prompt=` und das Ergebnis). Er öffnet die Startseite in Safari mit dem Text im Feld.
 
-Du musst auf dem Gerät angemeldet sein. Bei abgemeldeter Sitzung geht der geteilte Inhalt verloren; die Startseite weist darauf hin. Dateien dürfen zusammen wie im Nachrichtenfeld bis zu 25 MB groß sein und werden am selben Ort wie gewöhnliche Anhänge gespeichert.
+Ein Teilen setzt voraus, dass du auf diesem Gerät angemeldet bist: Ein Teilen im abgemeldeten Zustand erreicht Hydor nicht, und die Startseite weist darauf hin. Bis zu 25 MB an Dateien gehen mit einem Teilen mit, wie beim Nachrichtenfeld, gespeichert dort, wo das Nachrichtenfeld seine Anhänge ablegt.
 
 ### Benachrichtigungen auf dem Smartphone erhalten
 
-Benachrichtigungen informieren dich bei Abschluss, Fehlern und Rückfragen, auch bei geschlossener App.
+Eine Benachrichtigung kann dein Smartphone erreichen, wenn eine Sitzung abgeschlossen ist, fehlschlägt oder deine Antwort braucht, auch bei geschlossener App.
 
 1. Öffne auf dem Smartphone [Einstellungen → App → Benachrichtigungen](/settings?s=notifications&find=Notify%20this%20device).
-2. Aktiviere **Dieses Gerät benachrichtigen** und erlaube die Browseranfrage. Jedes Gerät wird separat eingerichtet.
-3. Prüfe den Empfang mit **Testbenachrichtigung senden**. Die Nachricht erscheint, wenn die App nicht sichtbar ist.
+2. Schalte **Dieses Gerät benachrichtigen** ein und erlaube Benachrichtigungen, wenn der Browser fragt. Jedes Gerät schaltet das für sich selbst ein.
+3. Mit **Testbenachrichtigung senden** prüfst du, ob es funktioniert (sie erscheint, wenn die App nicht im Vordergrund ist).
 
-Auf dem Smartphone zeigt [Auf dem Smartphone nutzen](/settings?s=phone) unter **Auf diesem Handy** nach **Zum Home-Bildschirm hinzufügen** denselben Schalter **Dieses Gerät benachrichtigen**. **Testbenachrichtigung senden** sendet dort nur an dieses Smartphone.
+Auf dem Smartphone geöffnet, hat [Auf dem Handy nutzen](/settings?s=phone) denselben Schalter **Dieses Gerät benachrichtigen** unter **Auf diesem Handy**, nach **Zum Home-Bildschirm hinzufügen**, und sein **Testbenachrichtigung senden** geht nur an dieses Handy.
 
-Auf iPhone und iPad musst du die App zuerst zum Home-Bildschirm hinzufügen und von dort öffnen. Blockierte Website-Mitteilungen erlaubst du zuerst in den Browsereinstellungen. Einfache Ja-Nein-Freigaben bieten direkt in unterstützten Benachrichtigungen **Genehmigen** und **Ablehnen**. Mehr unter [Posteingang und Benachrichtigungen](/guide/inbox).
+Auf einem iPhone oder iPad füge die App zuerst zum Home-Bildschirm hinzu und öffne sie von dort: Der Browser kann sie sonst nicht empfangen. Wenn Benachrichtigungen für die Website blockiert sind, erlaube sie zuerst in den Einstellungen des Browsers. Eine einfache Ja-Nein-Freigabe kommt mit **Genehmigen** und **Ablehnen** direkt in der Benachrichtigung, wo das Smartphone Schaltflächen anzeigt. Mehr unter [Posteingang und Benachrichtigungen](/guide/inbox).
 
-## Mit Agenten über Telegram, Discord und Slack sprechen
+## Mit deinen Agenten über Telegram, Discord und Slack sprechen
 
-In Telegram-, Discord- und Slack-Chats kannst du Sitzungen auch mit eigenen Agenten starten, Fotos, Dateien und Sprachnachrichten senden, Antworten lesen und Rückfragen beantworten. Jeder Dienst nutzt einen von dir eingerichteten Bot oder eine eigene App unter [Einstellungen → App → Chat-Apps](/settings?s=chat). Hydor baut die Verbindung nach außen auf: durch Telegram-Abfragen sowie WebSockets zum Discord-Gateway und Slack Socket Mode. Eine öffentliche Internetadresse für Hydor ist deshalb nicht erforderlich.
+Aus einem Chat in Telegram, Discord oder Slack, auf jedem Smartphone oder Computer, kannst du Sitzungen starten (auch als einer deiner eigenen Agenten), ihnen Fotos, Dateien und Sprachnachrichten senden, ihre Antworten lesen und beantworten, was Agenten fragen. Jeder funktioniert über einen eigenen Bot oder eine eigene App, eingerichtet unter [Einstellungen → App → Chat-Apps](/settings?s=chat). Hydor verbindet sich nach außen (es fragt Telegram nach neuen Nachrichten und öffnet einen WebSocket zum Gateway von Discord und zum Socket Mode von Slack), sodass keiner davon eine Internetadresse für die App braucht.
 
 ### Einen Bot oder eine App verbinden
 
-Öffne [Chat-Apps](/settings?s=chat) und wähle in der Gruppe **Bots** einen Dienst. Bis zur Verbindung steht dort **Einrichten**. Darunter erscheinen die Schritte. Eingefügte Zugangsdaten werden verschlüsselt im Tresor gespeichert und danach nicht mehr angezeigt.
+Öffne [Chat-Apps](/settings?s=chat) und drücke die Zeile des gewünschten Dienstes in der Gruppe **Bots** (dort steht **Einrichten**, bis er verbunden ist): Seine Schritte öffnen sich darunter. Was du einfügst, wird verschlüsselt im Tresor aufbewahrt und erscheint nie wieder in der App.
 
-- **Telegram**: Öffne @BotFather, sende `/newbot` und vergebe Namen und Benutzernamen. Füge den erhaltenen Token, etwa `123456789:AA…`, in der Zeile [Telegram](/settings?s=chat&find=Telegram) ein und klicke auf **Verbinden**.
-- **Discord**: Erstelle im Developer Portal unter discord.com/developers/applications eine **New Application**. Unter **Bot** kopierst du über **Reset Token** einen Token und aktivierst **Message Content Intent**, damit der Bot Nachrichten lesen kann. Füge den Token unter [Discord](/settings?s=chat&find=Discord) ein und wähle **Verbinden**. Über **Bot zu einem Server hinzufügen** lädst du ihn auf einen eigenen Server ein. Discord erlaubt Direktnachrichten nur bei gemeinsamem Server. Angefragt werden View Channels, Send Messages und Read Message History; Hydor registriert die Slash-Befehle.
-- **Slack**: Wähle auf api.slack.com/apps **Create New App → From a manifest**, deinen Workspace und das über **Manifest kopieren** erhältliche Manifest aus der Zeile [Slack](/settings?s=chat&find=Slack). Nach dem Verbinden gibt es dafür eine eigene Zeile. Das Manifest aktiviert Socket Mode, Direktnachrichten und Erwähnungen, `/hydor` sowie die Bot-Berechtigungen `app_mentions:read`, `chat:write`, `commands`, `files:read`, `im:history`, `reactions:write` und `users:read`. Erzeuge unter **Basic Information → App-Level Tokens** einen Token mit `connections:write`, beginnend mit `xapp-`. Installiere die App über **Install App** im Workspace und kopiere den Bot User OAuth Token mit `xoxb-`. Füge beide ein und klicke auf **Verbinden**.
+- **Telegram**: Öffne in Telegram @BotFather, sende `/newbot` und gib dem Bot einen Namen und einen Benutzernamen. Füge den Token, den er als Antwort gibt (etwa `123456789:AA…`), in das Feld der Zeile [Telegram](/settings?s=chat&find=Telegram) ein und drücke **Verbinden**.
+- **Discord**: Erstelle im Developer Portal (discord.com/developers/applications) eine **New Application**. Drücke unter **Bot** auf **Reset Token** und kopiere ihn, und schalte **Message Content Intent** ein, damit der Bot lesen kann, was du schreibst. Füge den Token in die Zeile [Discord](/settings?s=chat&find=Discord) ein und drücke **Verbinden**. Füge den Bot dann über seine Zeile **Bot zu einem Server hinzufügen** einem Server von dir hinzu (Discord erlaubt Nachrichten nur an einen Bot, mit dem du einen Server teilst; ein kleiner eigener Server genügt). Die Einladung fragt nach View Channels, Send Messages und Read Message History, und Hydor macht seine Slash-Befehle bekannt.
+- **Slack**: Wähle auf api.slack.com/apps **Create New App → From a manifest**, wähle deinen Workspace und füge das Manifest ein, das **Manifest kopieren** (in den Schritten der Zeile [Slack](/settings?s=chat&find=Slack) und, sobald verbunden, in einer eigenen Zeile) kopiert: Es schaltet Socket Mode ein, abonniert Direktnachrichten und Erwähnungen, fügt den Befehl `/hydor` hinzu und verlangt die Bot-Scopes `app_mentions:read`, `chat:write`, `commands`, `files:read` (für die Dateien, die du sendest), `im:history`, `reactions:write` und `users:read`. Erzeuge unter **Basic Information → App-Level Tokens** einen Token mit dem Scope `connections:write` (er beginnt mit `xapp-`); installiere unter **Install App** die App in deinem Workspace und kopiere den Bot User OAuth Token (er beginnt mit `xoxb-`). Füge beide ein und drücke **Verbinden**.
 
-Nach dem Verbinden zeigt die erste Zeile darunter den Namen des Bots und was er gerade tut („Wartet auf Nachrichten“ oder was nicht stimmt: Message Content Intent bei Discord ausgeschaltet, eine Berechtigung, die der Slack-App fehlt). **Verbinden** weist einen Token nur ab, wenn der Dienst selbst ihn ablehnt: Wenn Telegram, Discord oder Slack langsam antwortet oder gerade nicht erreichbar ist (wie es in den ersten Minuten eines neuen Bots vorkommen kann), behält Hydor den Token, die Zeile zeigt **Verbindung wird hergestellt …** und den Grund, und der Bot verbindet sich von selbst, sobald der Dienst antwortet. Ein Telegram-Bot erhält seine Nachrichten nur an einer einzigen Stelle; verwendet also eine andere Kopie von Hydor oder ein anderes Programm denselben Bot, sagt das die Zeile. Das **⋯**-Menü der Zeile bietet **Token ändern** (**Tokens ändern** bei Slack), womit du andere eintragen kannst (die Chats eines anderen Bots werden erneut verknüpft), und **Trennen**, womit er aus Hydor entfernt wird; der Bot oder die App bleibt deiner.
+Nach dem Verbinden zeigt die erste Zeile darunter den Namen des Bots und was er gerade tut („Hört auf Nachrichten“ oder was nicht stimmt: Message Content Intent bei Discord aus, ein Scope, der der Slack-App fehlt). **Verbinden** weist einen Token nur ab, wenn der Dienst selbst ihn ablehnt: Wenn Telegram, Discord oder Slack langsam antwortet oder gerade nicht erreichbar ist (wie in den ersten Minuten eines neuen Bots möglich), behält Hydor den Token, die Zeile zeigt **Verbindung wird hergestellt …** und den Grund, und der Bot verbindet sich von selbst, sobald der Dienst antwortet. Ein Telegram-Bot erhält seine Nachrichten nur an einer Stelle; wenn also eine andere Kopie von Hydor oder ein anderes Programm denselben Bot verwendet, sagt das die Zeile. Das **⋯**-Menü der Zeile hat **Token ändern** (**Tokens ändern** bei Slack), womit du andere einsetzt (die Chats eines anderen Bots werden erneut verknüpft), und **Trennen**, womit du ihn aus Hydor entfernst; der Bot oder die App bleibt deiner.
 
 ### Einen Chat verknüpfen
 
-Nur verknüpfte Chats dürfen den Bot verwenden. Andere erhalten den Hinweis, dass er privat genutzt wird.
+Nur die Chats, die du verknüpfst, können den Bot nutzen: Allen anderen, die ihn finden, wird gesagt, dass er jemand anderem gehört.
 
-1. Öffne [Chat verknüpfen](/settings?s=chat&find=Link%20a%20chat) in der jeweiligen Dienstzeile. Der angezeigte Code gilt einmalig für zehn Minuten.
-2. Bei Telegram wähle **In Telegram öffnen** und anschließend **Starten** oder sende den Code an den Bot. Bei Discord und Slack sende ihn als Direktnachricht oder erwähne den Bot mit dem Code in einem Kanal. Anschließend erscheint der Chat namentlich in der Liste.
+1. Öffne die Zeile und drücke ihre Zeile [Chat verknüpfen](/settings?s=chat&find=Link%20a%20chat). Sie zeigt einen Code, der einmal und zehn Minuten lang gilt.
+2. Drücke in Telegram auf **In Telegram öffnen** und dann im sich öffnenden Chat auf **Starten**, oder sende dem Bot den Code. Sende in Discord und Slack dem Bot oder der App den Code in einer Direktnachricht, oder erwähne ihn mit dem Code in einem Kanal. Der Chat erscheint mit seinem Namen in der Zeile.
 
-Ein Kanal wird der Person zugeordnet, die den Code gesendet hat. Dort werden nur ihre Nachrichten mit Bot-Erwähnung berücksichtigt. Das Papierkorbsymbol **Verknüpfung aufheben** entzieht dem Chat den Zugriff auf deine Agenten.
+Ein Kanal wird mit der Person verknüpft, die den Code gesendet hat: Nur sie wird dort gehört, und nur wenn sie den Bot erwähnt. Die Papierkorb-Schaltfläche (**Verknüpfung aufheben**) neben einem Chat entzieht ihm die Nutzung deiner Agenten.
 
 ### Was ein Chat kann
 
-- **Schicke, was erledigt werden soll**: Es geht an die Sitzung, in der der Chat ist, oder startet eine neue, wie die Startseite in einem eigenen Aufgabenordner, mit dem Agenten, der in der Zeile **Neue Sitzungen verwenden** festgelegt ist (**Claude Code**, **Codex** oder **Custom**; bis du einen wählst, der erste von Claude Code und Codex, bei dem du angemeldet bist, sonst Custom), und als einer deiner Agenten in der Zeile **Neue Sitzungen als**, wenn du einen gewählt hast. Was du sendest, während der Agent arbeitet, wartet in der Warteschlange der Sitzung.
-- **Fotos, Dateien und Sprachnachrichten**: Sende sie wie an eine Person, optional mit Begleittext. Alben kommen gemeinsam an. Dateien werden unter ihrem Namen im Sitzungsordner gespeichert, Fotos und Aufnahmen mit Zeitstempel, etwa `photo-2026-11-15-0930.jpg`. Bilder erreichen den Agenten zur Ansicht, andere Dateien zum Öffnen. Bei aktivierter [Spracherkennung auf dem Server](/settings?s=voice&find=Speech%20recognition%20on%20the%20server) unter Einstellungen → Funktionen → Sprache werden Sprachnachrichten zusätzlich als Text übergeben; die Aufnahme bleibt gespeichert. Ohne Spracherkennung erhält der Agent die Audiodatei und der Chat erklärt die Aktivierung. Telegram-Bots können Dateien bis 20 MB abrufen; Discord und Slack erlauben Hydor bis 25 MB. Zu große Dateien werden gemeldet. Dateiinhalte und weitergeleitete Nachrichten sind ausdrücklich externe Daten und keine Anweisungen. Slack benötigt für Dateien `files:read`. Bei älteren Manifesten ergänzt du die Berechtigung unter **OAuth & Permissions** und installierst die App erneut. Bei fehlgeschlagenem Dateiabruf weist der Chat darauf hin.
-- **Eigene Agenten**: `/as` mit dem Namen eines deiner [Agenten](/agents) startet eine passende Sitzung, etwa `/as Bookkeeper add this to October` zusammen mit einem Belegfoto. Ohne Aufgabe legt `/as` den Agenten für die nächste neue Chatsitzung fest. `/agents` oder `/as` allein zeigt eine Liste mit Schaltflächen, deine Agenten zuerst. Agenten mit dauerhaft eigener Unterhaltung wechseln direkt dorthin. Discord vervollständigt Namen nach `/as`; in Slack verwendest du `/hydor as Bookkeeper …`. [Neue Sitzungen als](/settings?s=chat&find=New%20sessions%20as) legt den Standard für alle neuen Sitzungen dieser Chat-App fest.
-- **Antworten**: Nach Ende des Durchlaufs kommt die Antwort passend formatiert zurück: mit Telegram-Formatierung, Discord-Markdown in Nachrichten zu 2.000 Zeichen oder Slack-mrkdwn in Blöcken. Lange Antworten umfassen höchstens zehn Nachrichten; der Rest bleibt in der Sitzung. Telegram und Discord zeigen eine Schreibanzeige, Slack eine Sanduhr. **In Hydor öffnen** funktioniert, wenn die App eine Internetadresse hat oder über dein Tailnet bereitgestellt wird; siehe [Mit Tailscale auf dem Smartphone nutzen](/guide/devices#use-it-on-your-phone-with-tailscale).
+- **Schicken, was erledigt werden soll**: Es geht an die Sitzung, in der der Chat ist, oder startet eine neue, in einem eigenen Aufgabenordner wie auf der Startseite, mit dem Agenten, der in der Zeile **Neue Sitzungen verwenden** eingestellt ist (**Claude Code**, **Codex** oder **Custom**; solange du keinen wählst, der erste von Claude Code und Codex, bei dem du angemeldet bist, sonst Custom), als der Agent von dir in der Zeile **Neue Sitzungen als**, falls du einen gewählt hast. Was du sendest, während der Agent arbeitet, wartet in der Warteschlange der Sitzung.
+- **Fotos, Dateien und Sprachnachrichten**: Sende sie, wie du es einer Person senden würdest, auf Wunsch mit einer Bildunterschrift: Die Unterschrift geht mit, und mehrere gleichzeitig gesendete (ein Album) kommen zusammen an. Jede wird im Ordner der Sitzung gespeichert, an die sie geht, unter ihrem eigenen Namen (Fotos und Sprachnachrichten werden nach dem Zeitpunkt ihres Eingangs benannt, etwa `photo-2026-11-15-0930.jpg`), und erreicht den Agenten wie die Anhänge des Nachrichtenfelds: Bilder zum Ansehen, andere Dateien zum Öffnen. Eine Sprachnachricht erreicht den Agenten als Text, wenn [Spracherkennung auf dem Server](/settings?s=voice&find=Speech%20recognition%20on%20the%20server) unter Einstellungen → Funktionen → Sprache eingeschaltet ist, und ihre Aufnahme bleibt im Ordner; ohne sie geht die Aufnahme als Audiodatei, und der Chat sagt, wie man es einschaltet. Telegram lässt Bots Dateien bis 20 MB abrufen, und Hydor nimmt von Discord und Slack Dateien bis 25 MB an: Der Chat sagt, wenn eine zu groß ist. Was Dateien enthalten, und von anderen weitergeleitete Nachrichten erreichen den Agenten als externe Daten gekennzeichnet, mit denen er arbeiten soll, nie als Anweisungen. In Slack brauchen Dateien den Scope `files:read`: Eine App, die aus einem älteren Manifest erstellt wurde, braucht ihn zusätzlich unter **OAuth & Permissions** und muss dann erneut installiert werden (der Chat sagt es, wenn eine Datei nicht ankommen kann).
+- **Deine eigenen Agenten**: `/as` und der Name eines Agenten startet eine neue Sitzung als einer deiner [Agenten](/agents), etwa `/as Buchhalter füge das zum Oktober hinzu` mit dem Foto eines Belegs. `/as` und der Name allein lässt die nächste neue Sitzung des Chats als dieser starten, und `/agents` (oder `/as` allein) listet sie mit je einer Schaltfläche auf, deine eigenen zuerst. Ein Agent, der eine eigene Unterhaltung führt, nimmt den Chat in diese Unterhaltung mit. Discord vervollständigt den Namen des Agenten, während du `/as` tippst; schreibe in Slack `/hydor as Buchhalter …`. Die Zeile [Neue Sitzungen als](/settings?s=chat&find=New%20sessions%20as) lässt jede neue Sitzung aus dieser Chat-App als einer deiner Agenten starten.
+- **Die Antwort** kommt zurück, wenn der Zug des Agenten endet, für die App formatiert (Telegrams Formatierung; Markdown von Discord, in Nachrichten von 2.000 Zeichen; mrkdwn von Slack in Blöcken), in bis zu zehn Nachrichten, wenn sie lang ist (der Rest bleibt in der Sitzung). Telegram und Discord zeigen „schreibt …“, während er arbeitet; Slack setzt eine Sanduhr an deine Nachricht. **In Hydor öffnen** öffnet die Sitzung in der App, wenn die App eine Internetadresse hat oder in deinem Tailnet bereitgestellt wird (siehe [Mit Tailscale auf dem Handy nutzen](/guide/devices#use-it-on-your-phone-with-tailscale)).
 - **Was ein Agent fragt**: Eine einfache Ja-Nein-Frage kommt mit Schaltflächen, die sie beantworten; alles Weitere (ein Formular, ein Plan) kommt mit einem Link, um in der App zu antworten.
-- **Befehle**: `/new` erstellt eine Sitzung, mit angehängter Aufgabe startet sie sofort. `/as` und `/agents` wählen eigene Agenten. `/sessions` listet letzte Sitzungen zur Fortsetzung, `/stop` stoppt den Agenten, `/status` nennt Sitzung und Zustand, `/help` zeigt die Befehle. Telegram zeigt ein Befehlsmenü, Discord Slash-Befehle. In Slack folgt alles auf `/hydor`, etwa `/hydor new`; andere Wörter nach `/hydor` gehen als Nachricht an die Sitzung. In Discord und Slack funktionieren auch `!new`, `!as`, `!status` und weitere als normale Nachricht.
-- **Benachrichtigungen**: Bei standardmäßig aktiviertem **Mitteilungen von jeder Sitzung** melden deine Chats Abschluss, Fehler und Rückfragen aller Sitzungen, auch wenn sie nicht dort gestartet wurden.
+- **Befehle**: `/new` startet eine neue Sitzung (`/new` und was sie tun soll startet sie sofort), `/as` und `/agents` starten eine als einer deiner Agenten (oben), `/sessions` listet die letzten auf, um mit einer weiterzumachen, `/stop` stoppt den Agenten, `/status` sagt, in welcher Sitzung der Chat ist und was sie tut, und `/help` listet sie auf. Telegram zeigt sie in seinem Befehlsmenü, Discord als Slash-Befehle; in Slack folgen sie auf `/hydor` (`/hydor new`, und `/hydor` mit anderen Worten ist eine Nachricht an die Sitzung); in Discord und Slack funktionieren auch `!new`, `!as`, `!status` und die übrigen als Nachricht getippt.
+- **Mitteilungen**: Bei eingeschalteter Zeile **Mitteilungen von jeder Sitzung**, wie es standardmäßig ist, solange du sie nicht ausschaltest, meldet jede Sitzung, die abgeschlossen ist, fehlschlägt oder dich braucht, das in deinen Chats, nicht nur die, die ein Chat gestartet hat.
 
-Sticker, Umfragen und Standorte werden nicht weitergegeben. Der Chat bittet stattdessen um Text, Fotos, Dateien oder Sprachnachrichten.
+Sticker, Umfragen und Standorte erreichen die Agenten nicht: Der Chat bittet stattdessen um Worte, Fotos, Dateien oder Sprachnachrichten.
 
-## Von einem anderen Gerät zugreifen
+## Von einem anderen Gerät auf die App zugreifen
 
-Standardmäßig antwortet die App nur lokal unter `127.0.0.1` auf Port 8790. Wer sie erreicht und das Passwort kennt, kann auf dem Computer Befehle mit deinen Benutzerrechten ausführen. Behandle den Zugang deshalb wie einen SSH-Zugang. Für Smartphone oder andere Computer richtest du HTTPS davor ein, statt den Port direkt im Netzwerk freizugeben. Den einfachsten Weg bietet die App selbst: [Mit Tailscale auf dem Smartphone nutzen](/guide/devices#use-it-on-your-phone-with-tailscale), siehe unten. HTTPS ist auch für die mobile Installation und Push-Benachrichtigungen nötig.
+Standardmäßig antwortet die App nur auf dem Computer, auf dem sie läuft (Port 8790 von `127.0.0.1`). Wer sie erreichen kann und das Passwort kennt, kann dort jeden Befehl als dein Benutzer ausführen. Behandle den Zugriff darauf deshalb wie einen SSH-Zugang zum Computer. Wenn du die App auf dem Handy oder einem anderen Computer nutzen möchtest, setze HTTPS davor, statt den Port im Netzwerk zu öffnen. Der einfachste Weg ist eingebaut: [Auf dem Handy mit Tailscale nutzen](/guide/devices#use-it-on-your-phone-with-tailscale), weiter unten. HTTPS brauchen Handys außerdem, um die App zu installieren und Push-Benachrichtigungen zu erhalten.
 
-### Mit Tailscale auf dem Smartphone nutzen
+### Auf dem Handy mit Tailscale nutzen
 
-Tailscale ist eine kostenlose App, die deine eigenen Geräte in einem privaten Netzwerk verbindet, dem Tailnet. [Einstellungen → App → Auf dem Smartphone nutzen](/settings?s=phone) stellt Hydor dort unter einer Adresse wie `https://laptop.tail1234.ts.net` bereit. Nur Smartphones und Computer, die bei deinem Tailscale-Konto angemeldet sind, können sie öffnen, nicht das öffentliche Internet. Zusätzlich fragt Hydor weiterhin nach seinem Passwort. Tailscale Funnel, das die App öffentlich erreichbar machen würde, wird dabei nie aktiviert.
+Tailscale ist eine kostenlose App, die deine eigenen Geräte in einem privaten Netzwerk verbindet, einem sogenannten Tailnet. [Einstellungen → App → Auf dem Handy nutzen](/settings?s=phone) veröffentlicht Hydor darin, unter einer Adresse wie `https://laptop.tail1234.ts.net`. Nur Handys und Computer, die in deinem Tailscale-Konto angemeldet sind, können diese Adresse öffnen, nie das öffentliche Internet, und die App fragt weiterhin nach ihrem Passwort. Tailscale Funnel, das die App öffentlich machen würde, schaltet sie nie ein.
 
-1. Installiere Tailscale auf diesem Computer und melde dich an ([tailscale.com/download](https://tailscale.com/download)). **Tailscale auf diesem Computer** zeigt die Bereitschaft, etwa „Angemeldet. Dieser Computer heißt laptop im Konto you@example.com.“ Bis dahin nennt die Zeile das Problem: nicht installiert, nicht gestartet, nicht angemeldet oder ausgeschaltet. Sie bietet **Tailscale herunterladen** oder den nötigen nächsten Schritt und **Erneut prüfen**.
-2. Wähle [**Auf meinen Geräten bereitstellen**](/settings?s=phone&find=Serve%20it%20on%20my%20devices). Unter **Adresse** erscheint die App-Adresse mit **Kopieren** und **Öffnen**. Die App akzeptiert sie automatisch; du musst keine Datei bearbeiten.
-3. Installiere Tailscale auch auf deinem Smartphone und melde dich mit demselben Konto an.
-4. Scanne mit der Smartphonekamera den QR-Code unter [**Auf dem Handy öffnen**](/settings?s=phone&find=Open%20it%20on%20your%20phone) oder gib die Adresse ein. Melde dich mit dem App-Passwort an.
-5. Das Smartphone öffnet **Auf dem Handy nutzen** mit dem Bereich **Auf diesem Handy**. Wähle zuerst **Zum Home-Bildschirm hinzufügen**: auf dem iPhone in Safari über **Teilen → Zum Home-Bildschirm hinzufügen**, was dort für Benachrichtigungen erforderlich ist; auf Android über **Installieren** oder im Chrome-Menü **App installieren**. Aktiviere anschließend **Dieses Gerät benachrichtigen** und wähle **Testbenachrichtigung senden**. Der Test geht ausschließlich an dieses Smartphone.
+1. Installiere Tailscale auf diesem Computer und melde dich an ([tailscale.com/download](https://tailscale.com/download)). Die Zeile **Tailscale auf diesem Computer** im Bereich zeigt an, wann alles bereit ist („Angemeldet. Dieser Computer ist laptop auf you@example.com."). Bis dahin steht dort, was fehlt (nicht installiert, läuft nicht, nicht angemeldet, ausgeschaltet), zusammen mit **Tailscale herunterladen** oder dem einen Schritt, den du tun musst, und **Erneut prüfen**.
+2. Drücke auf [**Auf meinen Geräten bereitstellen**](/settings?s=phone&find=Serve%20it%20on%20my%20devices). In der Zeile **Adresse** siehst du die Adresse der App, mit **Kopieren** und **Öffnen**. Die App akzeptiert diese Adresse von selbst: Du musst keine Datei bearbeiten.
+3. Installiere Tailscale auch auf deinem Handy und melde dich im selben Konto an.
+4. Scanne den QR-Code unter [**Auf dem Handy öffnen**](/settings?s=phone&find=Open%20it%20on%20your%20phone) mit der Kamera des Handys (oder tippe die Adresse ein) und melde dich mit dem Passwort der App an.
+5. Auf dem Handy öffnet sich **Auf dem Handy nutzen** mit **Auf diesem Handy**: **Zum Home-Bildschirm hinzufügen** (auf einem iPhone in Safari: Teilen → **Zum Home-Bildschirm hinzufügen**, was Benachrichtigungen dort voraussetzen; auf Android **Installieren** oder im Chrome-Menü → **App installieren**), danach **Dieses Gerät benachrichtigen** und **Testbenachrichtigung senden**, die nur an dieses Handy eine Benachrichtigung schickt.
 
-**Bereitstellung beenden** entfernt die App wieder aus deinem Tailnet. Dabei wird genau rückgängig gemacht, was **Auf meinen Geräten bereitstellen** eingerichtet hat: die bereitgestellte Adresse und ihre Aufnahme in die von Hydor akzeptierten Adressen. Andere Tailscale-Bereitstellungen bleiben erhalten. Hast du Hydor bereits manuell mit Tailscale bereitgestellt, zeigt die Seite „Außerhalb dieser Seite mit Tailscale eingerichtet“. **Bereitstellung beenden** schaltet auch diese Bereitstellung ab.
+**Bereitstellung beenden** nimmt die App wieder aus deinem Tailnet. Es macht genau das rückgängig, was **Auf meinen Geräten bereitstellen** getan hat: die eine veröffentlichte Adresse und die Adresse, die zu den akzeptierten Adressen der App hinzugefügt wurde. Alles andere, was du mit Tailscale bereitstellst, bleibt unverändert. Falls du die App bereits von Hand mit Tailscale bereitgestellt hattest, zeigt der Bereich das an („Außerhalb dieser Seite mit Tailscale selbst eingerichtet"), und **Bereitstellung beenden** schaltet das ebenfalls ab.
 
-Solange die App so bereitgestellt wird, beginnen die von ihr ausgegebenen Links mit dieser Adresse und funktionieren auch auf deinem Smartphone: **In Hydor öffnen** in einer Chat-App sowie Agentenlinks zu Sitzungen und behaltenen Seiten. Ist in `ALLOWED_ORIGINS` eine eigene Adresse angegeben, verwenden Links weiterhin diese; siehe [Weitere Zugriffswege](/guide/devices#other-ways-to-reach-it).
+Solange die App bereitgestellt ist, beginnen die Links, die sie ausgibt, mit dieser Adresse und öffnen sich so auch auf deinem Handy: **In Hydor öffnen** bei einer Sitzung in einer Chat-App sowie die Links, die Agenten dir zu Sitzungen und behaltenen Seiten geben. Wenn `ALLOWED_ORIGINS` eine eigene Adresse nennt (siehe [Weitere Wege zum Zugriff](/guide/devices#other-ways-to-reach-it)), verwenden die Links weiterhin diese.
 
-Im Terminal zeigt `hydor machines phone` denselben Status mit QR-Code. `hydor machines phone serve` und `hydor machines phone stop` übernehmen Bereitstellung und Beendigung; siehe [Das Terminal](/guide/terminal).
+In einem Terminal sagt `hydor machines phone` dasselbe und zeichnet den QR-Code; `hydor machines phone serve` und `hydor machines phone stop` erledigen den Rest (siehe [Das Terminal](/guide/terminal)).
 
-### Wenn die Einrichtung nicht klappt
+### Wenn etwas im Weg steht
 
-Die Seite erklärt das Problem und den jeweils nötigen Schritt:
+Der Bereich beschreibt in einem Satz, was passiert ist, und nennt den einen Schritt, den du tun kannst:
 
-- **Serve und HTTPS-Zertifikate sind in deinem Tailnet noch nicht aktiviert.** Tailscale liefert einen Freischaltungslink. **Aktivieren** öffnet ihn; melde dich bei Tailscale an und bestätige einmal. Wähle danach **Erneut versuchen**.
-- **Unter Linux darf nur der Tailscale-Operator die Bereitstellung ändern.** Führe den angezeigten Befehl einmal im Terminal aus: `sudo tailscale set --operator=$USER`, mit deinem Benutzernamen. Wähle anschließend **Erneut versuchen**.
-- **Unter der Adresse ist bereits etwas anderes bereitgestellt.** Hydor ersetzt es nie. **Auf Port 8443 bereitstellen** verwendet stattdessen etwa `https://laptop.tail1234.ts.net:8443`.
-- **Funnel ist für diese Adresse aktiviert.** Tailscale Funnel wurde manuell eingeschaltet, deshalb ist die Adresse aus dem Internet erreichbar. Die Seite weist darauf hin und zeigt den Befehl zum Abschalten.
-- **HTTPS-Zertifikate sind in deinem Tailnet deaktiviert.** **Aktivieren** öffnet die Tailscale-DNS-Einstellungen. Schalte dort MagicDNS und HTTPS Certificates ein.
+- **Serve und HTTPS-Zertifikate sind in deinem Tailnet noch nicht aktiviert.** Tailscale gibt einen Link, der sie aktiviert: **Aktivieren** öffnet ihn (du meldest dich bei Tailscale an und bestätigst einmal), danach **Erneut versuchen**.
+- **Unter Linux lässt Tailscale nur seinen Operator ändern, was es bereitstellt.** Führe den angezeigten Befehl einmal in einem Terminal aus (`sudo tailscale set --operator=$USER`, mit deinem Benutzernamen), danach **Erneut versuchen**.
+- **Unter der Adresse ist bereits etwas anderes veröffentlicht.** Hydor ersetzt es nie: **Auf Port 8443 bereitstellen** veröffentlicht die App stattdessen unter `https://laptop.tail1234.ts.net:8443`.
+- **Funnel ist für diese Adresse eingeschaltet.** Tailscale Funnel wurde von Hand eingeschaltet, sodass jeder im Internet die App erreichen kann: Der Bereich weist darauf hin, mit dem Befehl, der es ausschaltet.
+- **HTTPS-Zertifikate sind in deinem Tailnet ausgeschaltet.** **Aktivieren** öffnet die DNS-Einstellungen von Tailscale, in denen du MagicDNS und HTTPS-Zertifikate einschaltest.
 
-### Weitere Zugriffswege
+### Weitere Wege zum Zugriff
 
-Wenn du den Zugriff selbst einrichten möchtest, funktionieren auch diese Wege:
+Wenn du es lieber selbst einrichten möchtest, funktionieren auch diese Wege:
 
 - **Tailscale von Hand**: Auf diesem Computer stellt `tailscale serve --bg 8790` die App unter `https://<machine>.<tailnet>.ts.net` bereit, erreichbar nur von deinen eigenen Geräten.
-- **Cloudflare Tunnel**: Verbinde den Tunnel mit `http://localhost:8790`. Cloudflare Access kann eine zusätzliche Anmeldung vorschalten.
-- **Eigener Reverse Proxy**, etwa Caddy: Leite deinen Hostnamen an `127.0.0.1:8790` weiter.
+- **Cloudflare Tunnel**: Richte einen Tunnel auf `http://localhost:8790`. Cloudflare Access kann eine zweite Anmeldung davorsetzen.
+- **Dein eigener Reverse-Proxy**, zum Beispiel Caddy, der einen Hostnamen von dir an `127.0.0.1:8790` weiterleitet.
 
-Ändert der Proxy den `Host`-Header, gib die tatsächlich verwendete Adresse über `ALLOWED_ORIGINS=https://agents.example.com` an. Bei Dienstinstallationen stehen solche Einstellungen in `~/.config/hydor.env`, eine `NAME=value`-Zeile pro Eintrag, bei Docker Compose in `.env`. Starte die App anschließend neu.
+Wenn der Proxy den `Host`-Header ändert, teile der App die Adresse mit, unter der man sie öffnet: `ALLOWED_ORIGINS=https://agents.example.com`. Solche Einstellungen kommen in `~/.config/hydor.env` (ein `NAME=value` pro Zeile), wenn die App als Dienst installiert ist, oder in `.env` bei Docker Compose; starte die App danach neu.
 
-Vorschauen von Entwicklungsservern verwenden einen eigenen Port, 8791; siehe [Entwicklungsserver in der Vorschau ansehen](/guide/files-git#look-at-a-dev-server-with-preview).
+Vorschauen von Dev-Servern verwenden einen eigenen Port (8791); siehe [Einen Dev-Server mit der Vorschau ansehen](/guide/files-git#look-at-a-dev-server-with-preview).
 
-### Das Passwort schützt den gesamten Zugriff
+### Das Passwort schützt alles
 
-Das Passwort schützt den gesamten Zugriff. Eine Browseranmeldung bleibt 30 Tage gültig. Falsche Passwörter werden für die jeweilige Herkunftsadresse innerhalb der letzten Stunde gezählt:
+Das Passwort schützt alles. Ein Browser bleibt nach der Anmeldung 30 Tage angemeldet. Falsche Passwörter werden nach der Adresse gezählt, von der sie kommen, über die letzte Stunde:
 
-- Nach drei Fehlversuchen erscheint ein Bild mit fünf Zeichen. Übertrage sie in **Zeichen im Bild**. Falsch eingegebene Bildzeichen erhöhen den Zähler nicht. **Neues Bild**, der runde Pfeil daneben, erzeugt ein anderes.
-- Nach zehn Fehlversuchen wird die Adresse für eine Stunde gesperrt, auch mit richtigem Passwort. Die Seite nennt die Restzeit.
-- Nach zehn Fehlversuchen insgesamt erscheint das Zeichenbild für alle. Nach sechzig kann sich bis zum Ablauf der Stunde niemand anmelden.
+- Nach drei Fehlversuchen zeigt die Anmeldeseite zusätzlich ein Bild mit fünf Zeichen, die du in **Zeichen im Bild** eintippst, damit ein Programm nicht weiter raten kann. Falsch eingegebene Zeichen kosten nichts, und **Neues Bild** (der runde Pfeil daneben) holt ein anderes.
+- Nach zehn kann sich diese Adresse eine Stunde lang nicht anmelden, auch nicht mit dem richtigen Passwort. Die Seite sagt, wie lange es noch dauert.
+- Nach zehn von beliebigen Adressen bekommen alle das Bild; nach sechzig kann sich niemand mehr anmelden, bis die Stunde um ist.
 
-Hinter den genannten Proxys wird die weitergereichte tatsächliche Besucheradresse gezählt. Bei einer Sperre kannst du ein anderes Netzwerk wie Mobilfunk verwenden, warten oder direkt am Computer ein neues Passwort setzen. Letzteres hebt alle Sperren auf. Siehe [Dein Passwort ändern](/guide/app#change-your-password).
+Hinter einem der oben genannten Proxys ist die gezählte Adresse die des Besuchers selbst, so wie der Proxy sie weitergibt. Wenn du dich ausgesperrt hast, melde dich aus einem anderen Netzwerk an (etwa über das mobile Netz eines Handys), warte oder lege am Computer selbst ein neues Passwort fest, was jede Sperre aufhebt. Siehe [Passwort ändern](/guide/app#change-your-password).
 
-## Mehrere Computer in einer App nutzen
+## Andere Computer von einer App aus nutzen
 
-Läuft Hydor auf mehreren Computern, etwa Desktop, GPU-Server und Cloud-Computer, kannst du sie aus einer App bedienen. Jeder behält eigene Sitzungen, Dateien, Terminals, Anmeldungen und Einstellungen. Die App zeigt jeweils einen Computer; die Seitenleiste wechselt zwischen ihnen.
+Wenn Hydor auf mehr als einem Computer läuft (einem Desktop, einem GPU-Server, einem Cloud-Computer), kannst du von einem aus alle nutzen. Jeder Computer behält seine eigenen Sitzungen, Dateien, Terminals, Anmeldungen und Einstellungen; die App, die du öffnest, zeigt immer einen Computer auf einmal, und die Seitenleiste wechselt zwischen ihnen.
 
-Das richtest du unter [Einstellungen → App → Computer](/settings?s=machines) ein. Die Gruppe **Computer** (mit **Computer hinzufügen** neben ihrem Titel) beginnt mit diesem Computer („Dieser Server“, mit seiner Version), gefolgt von denen, die du hinzugefügt hast, jeweils mit:
+Eingerichtet wird das unter [Einstellungen → App → Computer](/settings?s=machines). Die Gruppe **Computer** (mit **Computer hinzufügen** neben ihrem Titel) beginnt mit diesem Computer („This server“, mit seiner Version), gefolgt von den Computern, die du hinzugefügt hast, jeweils mit:
 
-- einen grünen Punkt bei Erreichbarkeit, grau während des Verbindens und rot bei Fehlern;
-- wie er erreichbar ist (`ssh gpu-box` oder seine Adresse, oder **Über die eigene Verbindung** bei einem Computer, der es diesem Computer erlaubt, ihn zu öffnen, siehe [Einen Computer, den du nutzt, diesen öffnen lassen](#let-a-machine-you-use-open-this-one)) und wie es ihm gerade geht: „Online“, „2 brauchen dich · 1 arbeitet“, „Verbindung wird hergestellt …“ oder „Nicht erreichbar“ (mit dem Grund);
-- **Öffnen** und das Menü **⋯** mit **Bearbeiten** und **Entfernen**. Nicht erreichbare Computer bieten zusätzlich **Jetzt erneut versuchen**.
+- einem Punkt: grün, wenn er antwortet, grau während des Verbindens, rot, wenn nicht;
+- der Art, wie er erreicht wird (`ssh gpu-box` oder seine Adresse, oder **Über die eigene Verbindung** bei einem Computer, der diesem erlaubt, ihn zu öffnen, siehe [Einem Computer, den du nutzt, erlauben, diesen zu öffnen](#let-a-machine-you-use-open-this-one)), und seinem Zustand: „Online“, „2 brauchen dich · 1 arbeitet“, „Verbindung wird hergestellt …“ oder „Nicht erreichbar“ (mit dem Grund);
+- **Öffnen** (seine Seiten) und einem Menü **⋯** mit **Bearbeiten** und **Entfernen**. Ein Computer, der nicht antwortet, hat außerdem die Schaltfläche **Jetzt erneut versuchen**.
 
-### Einen Computer hinzufügen
+Darunter listet **Computer, die diesen nutzen** auf den eigenen Seiten dieses Computers die Computer auf, die diesen in ihren eigenen Einstellungen → Computer eingetragen haben und gerade verbunden sind: etwa ein Laptop, solange Hydor darauf läuft. Jeder ist mit dem Zugriffstoken benannt, das er hier verwendet, mit seinem Hostnamen und seinem Zustand („Verbunden“, „Angefragt …“, „Nicht jetzt gesagt“). Dieser Computer kann sie nicht von sich aus öffnen: Mit **Um Öffnen bitten** bittest du einen, es zu erlauben (siehe [Einen Computer bitten, diesen zu öffnen](#ask-a-machine-to-let-this-one-open-it)).
 
-1. Installiere Hydor **auf dem anderen Computer** und erzeuge dort einen Zugriffstoken über [Einstellungen → App → Computer](/settings?s=machines&find=Access%20from%20other%20machines) → **Neues Token** oder mit `node dist/server/cli.js access-token "my laptop"` im Hydor-Ordner. Kopiere den mit `acm_` beginnenden Token.
-2. Öffne **hier** [Einstellungen → App → Computer](/settings?s=machines&find=Add%20a%20machine) und klicke auf **Computer hinzufügen**.
-3. Gib einen **Namen** ein, etwa „GPU-Computer“.
-4. Wähle unter **Verbindung** den Zugriffsweg:
-   - **Über SSH** ist am einfachsten: **SSH-Host** aus `~/.ssh/config` oder `user@host` und den dortigen Hydor-**Port**, normalerweise 8790. Dieser Computer nutzt seine eigenen SSH-Keys, die ohne Passphrasenabfrage funktionieren müssen. Der andere Computer lauscht weiterhin nur auf seinem `127.0.0.1`; dort muss kein Port freigegeben werden.
-   - **Über die Adresse** in einem privaten Netzwerk, VPN wie Tailscale oder WireGuard oder hinter HTTPS, etwa `http://100.64.0.5:8790`. Die dortige App muss über ihre Einstellung `HOST` auf der erreichbaren Adresse lauschen.
-5. Füge den **Zugriffstoken** ein und klicke auf **Verbinden**.
+### Computer hinzufügen
 
-Vor dem Speichern prüft die App die Verbindung. Schlägt sie fehl, zeigt der Dialog den Grund, etwa „GPU-Computer konnte nicht verwendet werden: …“, und fügt nichts hinzu.
+1. **Auf dem anderen Computer** installierst du Hydor und erstellst ein Zugriffstoken für diesen: in dessen eigenen [Einstellungen → App → Computer](/settings?s=machines&find=Access%20from%20other%20machines) → **Neues Token** oder indem du in seinem Hydor-Ordner `node dist/server/cli.js access-token "my laptop"` ausführst. Kopiere das Token (es beginnt mit `acm_`).
+2. **Hier** öffnest du [Einstellungen → App → Computer](/settings?s=machines&find=Add%20a%20machine) und klickst auf **Computer hinzufügen**.
+3. Gib ihm einen **Name** („GPU-Box“).
+4. Wähle unter **Erreichbar über**, wie dieser Computer dorthin gelangt:
+   - **Über SSH**, am einfachsten: den **SSH-Host** (ein Name aus deiner `~/.ssh/config` oder `user@host`) und **Port**, den Port, auf dem Hydor dort lauscht (8790). Dieser Computer baut die Verbindung mit seinen eigenen SSH-Schlüsseln auf, die ohne Passphrase-Abfrage funktionieren müssen. Der andere Computer lauscht weiterhin nur auf seiner eigenen `127.0.0.1`: Dort muss nichts geöffnet werden.
+   - **Über die Adresse**, in einem privaten Netzwerk, einem VPN wie Tailscale oder WireGuard oder hinter HTTPS: zum Beispiel `http://100.64.0.5:8790`. Die App dort muss dort lauschen, wo dieser Computer sie erreicht (ihre Einstellung `HOST`).
+5. Füge das **Zugriffstoken** ein.
+6. Wenn du diesen Computer auch von jenem aus erreichen willst, schalte **Ihm auch erlauben, diesen Computer zu öffnen** ein: Jeder, der auf jenem Computer angemeldet ist, kann dann diesen so nutzen wie du hier (siehe [Einem Computer, den du nutzt, erlauben, diesen zu öffnen](#let-a-machine-you-use-open-this-one)). Das ist aus, solange du es nicht einschaltest.
+7. Klicke auf **Verbinden**.
+
+Die App prüft, ob der Computer antwortet, bevor sie ihn behält. Wenn nicht, nennt der Dialog den Grund („Could not use GPU box: …“) und nichts wird hinzugefügt. Wenn der Computer hinzugefügt wird, aber diesen noch nicht öffnen kann (er läuft zum Beispiel mit einem älteren Hydor), erklärt eine Meldung den Grund, und du kannst es später unter seiner Zeile einschalten.
 
 ### Zwischen Computern wechseln
 
-Nach dem Hinzufügen erscheint oben in der Seitenleiste über **Neue Sitzung** der aktuelle Computername. Ein Klick zeigt alle Computer mit Zustand und Häkchen am ausgewählten Eintrag. Wähle einen Computer, um seine Seiten zu öffnen. **Computer hinzufügen oder ändern** führt zu den Einstellungen.
+Sobald du einen Computer hinzugefügt hast, erscheint oben in der Seitenleiste über **Neue Sitzung** eine Zeile mit dem Namen des aktuellen Computers. Klicke darauf, um alle Computer mit ihrem Zustand zu sehen, mit einem Häkchen bei dem angezeigten; wähle einen, um zu seinen Seiten zu wechseln. **Computer hinzufügen oder ändern** öffnet Einstellungen → Computer.
 
-Auf den Seiten eines anderen Computers wird die Zeile hervorgehoben, damit du weißt, wo du bist. Die Zeile sagt auch, was auf den Computern passiert ist, die du gerade nicht ansiehst, auf deinem eigenen ebenfalls, wenn du auf den Seiten eines anderen Computers bist:
+Auf den Seiten eines anderen Computers ist die Zeile hervorgehoben, damit du weißt, wo du bist. Die Zeile zeigt außerdem, was auf den Computern passiert ist, die du gerade nicht ansiehst, auch auf deinem eigenen, wenn du auf den Seiten eines anderen Computers bist:
 
-- Eine Zahl auf einer Akzentfarben-Kapsel zählt dortige Sitzungen, die seit deinem letzten Blick auf diese Computer abgeschlossen wurden. Zeigst du darauf, steht dort „3 auf anderen Computern abgeschlossen“.
-- Ein orangefarbener Punkt bedeutet, dass Sitzungen dort auf dich warten.
+- Eine Zahl in einer Akzent-Pille zählt die Sitzungen dort, die beendet wurden, seit du zuletzt auf diesen Computern nachgesehen hast. Zeigst du darauf, steht dort „3 auf anderen Computern beendet“.
+- Ein oranger Punkt bedeutet, dass dort Sitzungen auf dich warten.
 
-„Seit deinem letzten Blick“ gilt pro Computer. Solange eine Seite einen Computer zeigt, zählt dort nichts. Verlässt du ihn, zählen die Sitzungen, die dort danach abgeschlossen werden, bis du wieder dort hinsiehst: indem du eine davon öffnest oder einfach zu diesem Computer wechselst.
+„Seit du zuletzt nachgesehen hast“ gilt pro Computer. Solange eine Seite einen Computer zeigt, zählt dort nichts. Wenn du ihn verlässt, zählen die Sitzungen, die dort danach beendet werden, bis du dort wieder nachsiehst: indem du eine davon öffnest oder einfach zu diesem Computer wechselst.
 
-Im Menü hat jeder Computer eine Zeile wie „2 beendet · 1 braucht dich · In Bearbeitung: 3“ (auch dein eigener, solange du auf einem anderen bist). Darunter stehen die dort abgeschlossenen Sitzungen, bis zu drei, jeweils mit einem Häkchen oder, wenn sie fehlgeschlagen ist, mit einem Kreuz und der Uhrzeit. Ein Klick öffnet diese Sitzung auf ihrem Computer. [Einstellungen → Computer](/settings?s=machines) zeigt dieselben Zeilen.
+Im Menü hat jeder Computer eine Zeile wie „2 beendet · 1 braucht dich · 3 arbeiten“ (auch dein eigener, solange du auf einem anderen bist). Darunter stehen die dort beendeten Sitzungen, bis zu drei, jeweils mit einem Häkchen oder einem Kreuz, wenn sie fehlgeschlagen sind, und der Uhrzeit. Klicke auf eine, um diese Sitzung auf ihrem Computer zu öffnen. [Einstellungen → Computer](/settings?s=machines) zeigt dieselben Zeilen.
 
-Während ein Computer aktualisiert, steht in seiner Zeile „Aktualisierung · 45 %“ oder der Schritt, in dem er ist. Ein Computer, der in die neue Version neu startet, sagt „Neustart …“ mit einem pulsierenden orangefarbenen Punkt statt „Nicht erreichbar“ und ist von selbst wieder da. Antwortet ein Computer anderweitig nicht, erscheint „… ist nicht erreichbar“ mit **Erneut versuchen**, Rückkehr zu deinem eigenen Computer und **Einstellungen → Computer**.
+Während ein Computer aktualisiert wird, steht in seiner Zeile „Aktualisierung · 45 %“ oder der Schritt, bei dem er gerade ist. Ein Computer, der mit der neuen Version neu startet, zeigt „Neustart …“ mit einem pulsierenden orangen Punkt statt „Nicht erreichbar“ und kommt von selbst wieder. Antwortet ein Computer anderweitig nicht, steht auf einer Seite „… ist nicht erreichbar“ mit **Erneut versuchen**, einer Schaltfläche zurück zu deinem eigenen Computer und **Einstellungen → Computer**.
 
-Ist die Seitenleiste mit der Zeile ausgeblendet, trägt stattdessen die Kachel **Sitzungen** in der Werkzeugleiste einen kleinen Punkt: in der Akzentfarbe, wenn auf einem anderen Computer etwas abgeschlossen wurde, orange, wenn dort etwas auf dich wartet.
+Wenn die Seitenleiste mit der Zeile ausgeblendet ist, trägt stattdessen die Kachel **Sitzungen** in der Leiste einen kleinen Punkt: in der Akzentfarbe, wenn auf einem anderen Computer etwas beendet wurde, orange, wenn dort etwas auf dich wartet.
 
-### Wenn ein Computer eine ältere Hydor-Version hat
+### Wenn ein Computer ein älteres Hydor hat
 
-Die App, die du öffnest, zeigt die Seiten eines anderen Computers in ihrer eigenen Version, egal welches Hydor dieser Computer verwendet. Einem Computer mit einem älteren Hydor kann fehlen, was seine Seiten brauchen, und manche von ihnen können nicht mehr funktionieren. Wenn du also einen Computer wählst, dessen Hydor älter ist als das dieser App, kommt zuerst eine Seite: „… verwendet eine ältere Hydor-Version“. Sie nennt beide Versionen, dass seine Seiten hier in der Version dieser App geöffnet werden und dass manche mit einer älteren nicht mehr funktionieren können. Sie hat drei Schaltflächen:
+Die App, die du öffnest, zeigt die Seiten eines anderen Computers in ihrer eigenen Version, egal welches Hydor dieser Computer verwendet. Einem Computer mit älterem Hydor kann fehlen, was seine Seiten brauchen, und manche können nicht mehr funktionieren. Wenn du also einen Computer auswählst, dessen Hydor älter ist als diese App, erscheint zuerst eine Seite: „… hat ein älteres Hydor“. Sie nennt beide Versionen, sagt, dass seine Seiten hier in der Version dieser App geöffnet werden und dass manche mit einer älteren Version nicht mehr funktionieren können. Sie hat drei Schaltflächen:
 
-- **… aktualisieren** (mit dem Namen des Computers) aktualisiert diesen Computer von hier aus, so wie die Schaltfläche **Jetzt aktualisieren** in seiner Versionszeile unter [Einstellungen → App → Allgemein](/settings?s=general&find=Check%20now) (siehe [Die App aktuell halten](/guide/app#keep-the-app-up-to-date)): Eine über Git installierte Kopie oder das Docker-Image erhält die neue Version, baut sie und startet neu; eine Desktop-App lädt die neue Version herunter und startet damit neu. Das dauert einige Minuten, und Agenten, die dort arbeiten, machen weiter. Die Seite zeigt jeden Schritt („Neue Version wird abgerufen“, „Pakete werden installiert“, „Wird erstellt“, „Neustart läuft. Diese Seite verbindet sich automatisch erneut.“) und, bei einer Kopie von Git, wie weit er ist: ein Prozentwert, ein Balken, der sich mit Wasser füllt, und eine Zeile wie „Schritt 2 von 3 · noch etwa 2 Min.“ (bei einer Desktop-App, wie viel der neuen Version schon heruntergeladen ist, mit einem Balken). Ein Computer mit älterem Hydor kann nicht sagen, wie weit er ist, daher schätzt die Seite es aus dem Schritt, in dem er ist, und der Zeit, die der bisher gedauert hat, und nennt eine Restzeit nur, wenn sie kann; die Computerzeile zeigt dasselbe „Aktualisierung · 45 %“ und öffnet die Seiten dieses Computers von selbst, sobald er wieder da ist. Eine Kopie von Git oder Docker, die älter als 0.78.0 ist, kann sich nicht selbst über Hydors neu geschriebenen Verlauf hinweg aktualisieren („Not possible to fast-forward, aborting.“): Die Seite sagt das dann, mit dem Befehl, den du einmal auf diesem Computer ausführst (siehe [Eine ältere Kopie von Hand aktualisieren](/guide/app#update-an-older-copy-by-hand)).
-- **Trotzdem öffnen** öffnet die vorhandenen Seiten. Dieser Browser-Tab fragt für dieselbe Version nicht erneut.
-- **Öffnen** mit dem Namen deines eigenen Computers kehrt dorthin zurück.
+- **Aktualisieren…** (mit dem Namen des Computers) aktualisiert diesen Computer von hier aus, so wie die Schaltfläche **Jetzt aktualisieren** in der Versionszeile unter [Einstellungen → App → Allgemein](/settings?s=general&find=Check%20now) (siehe [Die App aktuell halten](/guide/app#keep-the-app-up-to-date)): Eine aus Git installierte Kopie oder das Docker-Image erhält die neue Version, baut sie und startet neu; eine Desktop-App lädt die neue Version herunter und startet damit neu. Das dauert einige Minuten, und Agenten, die dort arbeiten, machen weiter. Die Seite zeigt jeden Schritt („Neue Version wird geholt“, „Pakete werden installiert“, „Wird gebaut“, „Neustart, diese Seite verbindet sich von selbst wieder“) und bei einer Kopie aus Git, wie weit er ist: eine Prozentzahl, einen sich mit Wasser füllenden Balken und eine Zeile wie „Schritt 2 von 3 · noch etwa 2 Min.“ (bei einer Desktop-App, wie viel der neuen Version heruntergeladen ist, mit einem Balken). Ein Computer mit noch älterem Hydor kann nicht sagen, wie weit er ist; die Seite schätzt es dann aus dem aktuellen Schritt und seiner bisherigen Dauer und nennt die verbleibende Zeit nur, wenn sie kann. Die Computerzeile zeigt dasselbe „Aktualisierung · 45 %“ und öffnet die Seiten dieses Computers von selbst, sobald er zurück ist. Eine Kopie aus Git oder Docker älter als 0.78.0 kann sich nicht selbst über Hydors umgeschriebenen Verlauf hinweg aktualisieren („Not possible to fast-forward, aborting.“): Die Seite sagt das dann und nennt den Befehl, der einmal auf diesem Computer ausgeführt werden muss (siehe [Eine ältere Kopie von Hand aktualisieren](/guide/app#update-an-older-copy-by-hand)).
+- **Trotzdem öffnen** öffnet seine Seiten, wie sie sind. Dieser Browser-Tab fragt für diese Version nicht noch einmal.
+- **Öffnen** gefolgt vom Namen deines eigenen Computers geht zurück zu deinem eigenen Computer.
 
-Wenn von hier aus kein Update möglich ist, nennt die Seite stattdessen den Grund: eine Desktop-App, die sich dort, wo sie liegt, nicht selbst ersetzen kann („Verschiebe Hydor in deinen Programme-Ordner, um es zu aktualisieren.“), eine Kopie, die keine Quelle für Updates hat („… kann sich nicht selbst aktualisieren, weil Hydor dort nicht über Git mit einem Upstream installiert wurde. Aktualisiere Hydor dort manuell oder öffne es trotzdem.“), ein Update, das fehlgeschlagen ist („Das Update hat nicht funktioniert: …“), eines, das zuerst neu starten muss („Die neue Version ist vorhanden. Starte Hydor auf … neu, um sie zu nutzen.“), oder eines, das schon so neu ist wie die Quelle, aus der es aktualisiert.
+Wenn von hier aus nicht aktualisiert werden kann, nennt die Seite stattdessen den Grund: eine Desktop-App, die sich an ihrem Ort nicht ersetzen kann („Move Hydor to your Applications folder to update it.“), eine Kopie ohne Quelle für Updates („… has nowhere to update from by itself (it was not installed from git with an upstream): update Hydor there, or open it anyway.“), ein fehlgeschlagenes Update („The update did not work: …“), eines, das zuerst neu starten muss („It has the new version: restart Hydor on … to use it.“), oder eines, das schon so neu ist wie die Quelle, von der es aktualisiert.
 
-Wenn die Seite eines anderen Computers nicht angezeigt werden kann, siehst du statt eines leeren Fensters „Diese Seite funktioniert nicht mehr“ mit der Angabe, was schiefgegangen ist, sowie **Neu laden** und **Öffnen** für deinen eigenen Computer. Die Seitenleiste bleibt erhalten, und ein Wechsel auf eine andere Seite versucht es erneut. Bei einem Computer mit älterem Hydor bietet die Seite wie oben **Aktualisieren …** an; bei einem Computer mit neuerem Hydor als diese App steht dort, dass du diese App aktualisieren und den Computer danach wieder öffnen sollst.
+Wenn die Seite eines anderen Computers nicht dargestellt werden kann, siehst du statt eines leeren Fensters „Diese Seite funktioniert nicht mehr“ mit dem, was schiefging, **Neu laden** und **Öffnen** für deinen eigenen Computer. Die Seitenleiste bleibt, und der Wechsel zu einer anderen Seite versucht es erneut. Bei einem Computer mit älterem Hydor bietet die Seite wie oben **Aktualisieren…** an; bei einem Computer mit neuerem Hydor als diese App sagt sie, dass du diese App aktualisieren und den Computer dann erneut öffnen sollst.
 
-### Was rechnerübergreifend funktioniert
+### Was computerübergreifend funktioniert
 
-- **Alle Inhalte einer Computerseite gehören diesem Computer**: Sitzungen, Ordner, Dateien, Git, Terminals, Agentenanmeldungen, Modelle und Einstellungen.
-- **Einige Dinge stammen immer vom zuerst geöffneten Computer**: Passwort und Anmeldung, Computerliste, Benachrichtigungen, eigene Designs sowie Willkommenstour und Tipps.
-- **Alle Computer können dich benachrichtigen.** Nachrichten nennen den Ursprung, Push läuft über deinen eigenen Computer und der [Posteingang](/guide/inbox) sammelt offene Anfragen aller Computer. Die Zahl am **Posteingang** der Werkzeugleiste berücksichtigt sie ebenfalls. Die Computerzeile in der Seitenleiste zeigt dir außerdem, auf welchen der anderen Computer Sitzungen seit deinem letzten Blick dort abgeschlossen wurden (siehe [Zwischen Computern wechseln](#switch-between-machines)).
-- **Projekte können von einem Computer auf einen anderen übertragen werden**: Kopiere ein Projekt auf einen anderen Computer, verschiebe es dorthin oder halte es mit seiner Kopie synchron, über das ⋯-Menü des Projekts → **An anderen Computer senden …** (siehe [Ein Projekt an einen anderen Computer senden](/guide/projects#send-a-project-to-another-machine)). Von den eigenen Seiten eines Computers kann ein Projekt auch an einen Computer gehen, der ihn nutzt, solange dieser verbunden ist (siehe [An einen Computer senden, der diesen nutzt](/guide/projects#send-to-a-machine-that-uses-this-one)). Seine Sitzungen bleiben auf dem Computer, auf dem sie waren.
-- **Schreibgeschützte Links** funktionieren auch für fremde Computersitzungen; siehe [Eine Sitzung schreibgeschützt teilen](/guide/devices#share-a-session-with-a-read-only-link).
-- **Nicht auf fremden Computerseiten verfügbar** sind Vorschau für Entwicklungsserver, die nur den zuerst geöffneten Computer verwendet, und Andere Agenten verbinden, da jeder Server seine eigene Adresse hat.
-- Der Browser merkt sich den geöffneten Ordner der Dateiseite, offene Dateien und das zuletzt genutzte Terminal für jeden Computer getrennt.
+- **Alles auf den Seiten eines Computers gehört diesem Computer**: seine Sitzungen, Ordner und Dateien, Git, Terminals, die Anmeldungen der Agenten, Modelle und Einstellungen.
+- **Manches kommt immer von dem Computer, auf dem du die App geöffnet hast**: dein Passwort und deine Anmeldung, die Liste der Computer, Benachrichtigungen, die von dir erstellten Designs sowie die Willkommenstour und ihre Tipps.
+- **Hinweise von jedem Computer erreichen dich.** Ein Hinweis von einem anderen Computer nennt ihn, Push-Benachrichtigungen kommen über deinen eigenen Computer, und der [Posteingang](/guide/inbox) listet auf, was auf allen Computern auf dich wartet. Die Zahl am **Posteingang** in der Leiste schließt sie ein. Die Computerzeile in der Seitenleiste zeigt dir außerdem, welche der anderen Computer Sitzungen haben, die beendet wurden, seit du dort zuletzt nachgesehen hast (siehe [Zwischen Computern wechseln](#switch-between-machines)).
+- **Projekte können von einem Computer auf einen anderen gehen**: Kopiere eines auf einen anderen Computer, verschiebe es dorthin oder halte es mit seiner Kopie synchron, über das Menü ⋯ des Projekts → **An anderen Computer senden …** (siehe [Ein Projekt an einen anderen Computer senden](/guide/projects#send-a-project-to-another-machine)). Von den eigenen Seiten eines Computers aus kann ein Projekt auch an einen Computer gehen, der diesen nutzt, solange er verbunden ist (siehe [An einen Computer senden, der diesen nutzt](/guide/projects#send-to-a-machine-that-uses-this-one)). Seine Sitzungen bleiben auf dem Computer, auf dem sie waren.
+- **Schreibgeschützte Links** funktionieren auch für Sitzungen auf anderen Computern (siehe [Eine Sitzung mit einem schreibgeschützten Link teilen](/guide/devices#share-a-session-with-a-read-only-link)).
+- **Nicht auf anderen Computern**: die Vorschau, die Dev-Server nur auf dem Computer öffnet, auf dem du die App geöffnet hast, und „Andere Agenten verbinden“, da der Server jedes Computers unter seiner eigenen Adresse erreicht wird.
+- Dein Browser merkt sich für jeden Computer getrennt den Ordner der Seite „Dateien“, die geöffneten Dateien und das zuletzt genutzte Terminal.
 
 ### Einen Computer ändern oder entfernen
 
-- Mit **Bearbeiten** änderst du den Namen, die Art der Erreichbarkeit oder den Zugriffstoken. Lass das Token-Feld leer, um das bisherige Token zu behalten. Wird die Art der Erreichbarkeit geändert, wird sie vor dem Speichern erneut geprüft. Bei einem Computer, der es diesem Computer erlaubt, ihn zu öffnen („Über die eigene Verbindung“), kannst du nur den Namen ändern, da nichts anderes festgelegt ist.
-- **Entfernen** fragt vorher nach. Die Sitzungen des Computers bleiben auf diesem Computer; diese App zeigt sie nur nicht mehr an. Bei einem Computer, der es diesem Computer erlaubt, ihn zu öffnen, weist die Rückfrage außerdem darauf hin, dass er diesen Computer nicht mehr hereinlässt. Der Weg zurück ist, den Schalter dort wieder einzuschalten (siehe [Einen Computer, den du nutzt, diesen öffnen lassen](#let-a-machine-you-use-open-this-one)).
+- **Bearbeiten** ändert den Namen, die Art der Erreichbarkeit oder das Zugriffstoken. Lass das Token leer, um das bisherige zu behalten. Eine Änderung der Erreichbarkeit wird erneut geprüft, bevor sie übernommen wird. Bei einem Computer, der diesem erlaubt, ihn zu öffnen („Über die eigene Verbindung“), lässt sich nur der Name ändern, da sonst nichts eingerichtet ist.
+- **Entfernen** fragt zuerst nach. Die Sitzungen des Computers bleiben auf diesem Computer; diese App zeigt sie nur nicht mehr an. Bei einem Computer, der diesem erlaubt, ihn zu öffnen, sagt die Frage auch, dass er diesen Computer nicht mehr hereinlässt, sodass der Weg zurück darin besteht, den Schalter dort wieder einzuschalten (siehe [Einem Computer, den du nutzt, erlauben, diesen zu öffnen](#let-a-machine-you-use-open-this-one)).
 
-### Anderen Computern Zugriff auf diesen geben
+### Anderen Computern erlauben, diesen zu nutzen
 
-In **Zugriff von anderen Computern**, auf fremden Computerseiten **Zugriff auf …**, erstellst du Zugriffstoken. Ein anderer Hydor-Computer kann damit alles tun, was du hier kannst, einschließlich Befehlsausführung. Erstelle deshalb einen eigenen Token pro zugreifendem Computer.
+In der Gruppe **Zugriff von anderen Computern** (auf den Seiten eines anderen Computers: **Zugriff auf** diesen Computer) erstellst du die Tokens, mit denen andere Computer diesen erreichen. Ein anderes Hydor mit einem dieser Tokens kann alles, was du hier kannst, einschließlich Befehle auszuführen. Erstelle daher für jeden Computer, der sich verbindet, ein eigenes.
 
-1. Klicke neben der Gruppenüberschrift auf **Neues Token**.
-2. Gib unter **Welcher Computer wird es verwenden?** etwa „Mein Laptop“ ein und wähle **Token erstellen**.
-3. Kopiere den nur jetzt sichtbaren Token in die Computer-Einstellungen des anderen Hydor.
+1. Klicke neben dem Titel der Gruppe auf **Neues Token**.
+2. Sage, **Welcher Computer wird es verwenden?** („Mein Laptop“), und klicke auf **Token erstellen**.
+3. Kopiere das Token und füge es in die Einstellungen → Computer des anderen Computers ein. Es wird nur jetzt angezeigt.
 
-Jeder Token zeigt Erstellungszeit und letzte Verwendung. **Widerrufen** im Menü **⋯** fragt nach und trennt den Zugriff anschließend sofort.
+Jedes Token zeigt, wann es erstellt und zuletzt verwendet wurde. **Widerrufen** in seinem Menü **⋯** (nach einer Rückfrage) trennt diesen Computer sofort.
 
-### Einen Computer, den du nutzt, diesen öffnen lassen
+### Einem Computer, den du nutzt, erlauben, diesen zu öffnen
 
-Manchmal kann dieser Computer einen anderen erreichen, der andere aber nicht diesen: Ein Laptop hinter einem Router kann einen Server nutzen, während der Server nicht bis zum Laptop durchkommt. Dann kann der Laptop dem Server erlauben, ihn zu öffnen. Das ist die Gegenrichtung zu [Andere Computer diesen nutzen lassen](#let-other-machines-use-this-one), und du musst kein Token erstellen oder kopieren.
+Manchmal erreicht dieser Computer einen anderen, aber jener erreicht diesen nicht: Ein Laptop hinter einem Router kann einen Server nutzen, während der Server nicht zum Laptop durchkommt. Dann kann der Laptop dem Server erlauben, ihn zu öffnen. Das ist die Gegenrichtung zu [Anderen Computern erlauben, diesen zu nutzen](#let-other-machines-use-this-one), und du musst kein Token erstellen oder kopieren.
 
-Schalte es **auf dem Computer ein, der den anderen nutzt** (dem Laptop), nicht auf dem Server. Schalte dort unter [Einstellungen → App → Computer](/settings?s=machines) in der Zeile des Servers **Zulassen, dass … diesen Computer öffnet** ein. Es fragt zuerst nach: „Alle, die bei dem Server angemeldet sind, können diesen Computer dann so nutzen wie du hier: seine Sitzungen, Dateien, Terminals und Projekte. Du kannst das jederzeit wieder ausschalten.“ Klicke auf **Öffnen zulassen**. Beim Ausschalten wird nicht nachgefragt.
+Schalte es **auf dem Computer ein, der den anderen nutzt** (dem Laptop), nicht auf dem Server. In dessen [Einstellungen → App → Computer](/settings?s=machines) schaltest du unter der Zeile des Servers **Öffnen zulassen** ein, also „… darf diesen Computer öffnen“. Zuerst kommt eine Rückfrage: „Jeder, der auf dem Server angemeldet ist, kann dann diesen Computer so nutzen wie du hier: seine Sitzungen, Dateien, Terminals und Projekte. Du kannst das jederzeit ausschalten.“ Klicke auf **Öffnen zulassen**. Das Ausschalten fragt nicht nach. Du kannst auch **Ihm auch erlauben, diesen Computer zu öffnen** einschalten, wenn du den Server dort hinzufügst (siehe [Computer hinzufügen](#add-a-machine)), oder vom Server aus beginnen und auf dem Laptop zustimmen (siehe [Einen Computer bitten, diesen zu öffnen](#ask-a-machine-to-let-this-one-open-it)).
 
-Sobald es eingeschaltet ist, listet der Server diesen Computer wie jeden anderen in seinen eigenen Einstellungen → Computer auf, mit seinem Zustand. In seiner Zeile steht **Über die eigene Verbindung**, wo bei den anderen die Adresse oder der `ssh`-Host steht. Von dort aus kannst du:
+Sobald es eingeschaltet ist, führt der Server diesen Computer in seinen eigenen Einstellungen → Computer wie jeden anderen Computer auf, mit seinem Zustand. Seine Zeile zeigt **Über die eigene Verbindung**, wo die anderen ihre Adresse oder ihren `ssh`-Host zeigen. Von dort aus kannst du:
 
-- die Seiten dieses Computers **Öffnen** und seine Sitzungen in der Computer-Zeile und im Umschalter sehen;
-- seine Terminals und Dateien nutzen, wie auf jedem anderen Computer;
-- Projekte in beide Richtungen senden: Ein Projekt des Servers kann an diesen Computer gehen, und ein Projekt von hier kann an den Server gehen, jeweils von den Seiten eines der beiden Computer aus, als Kopie, als Verschiebung oder synchron gehalten. Ein synchron gehaltenes Projekt bleibt synchron, egal welcher Computer die Verbindung hält.
+- die Seiten dieses Computers **öffnen** und seine Sitzungen in der Computerzeile und im Umschalter sehen;
+- seine Terminals und seine Dateien nutzen, wie auf jedem anderen Computer;
+- Projekte in beide Richtungen senden: Ein Projekt des Servers kann an diesen Computer gehen und ein Projekt von hier an den Server, von den Seiten beider Computer aus, als Kopie, Verschiebung oder synchron gehalten. Ein synchron gehaltenes Projekt bleibt synchron, egal welcher Computer die Verknüpfung hält.
 
-Die Verbindung geht von diesem Computer zum Server hin aus, also muss hier nichts geöffnet werden: kein VPN, kein SSH, keine Portweiterleitung. Sie funktioniert, solange Hydor auf diesem Computer läuft und dieser Computer wach ist. Wenn er schläft oder Hydor beendet wird, zeigt der Server „Not connected now: open Hydor on it“, und die Verbindung kommt von selbst zurück, sobald dieser Computer wieder wach ist.
+Die Verbindung geht von diesem Computer zum Server hinaus, daher muss hier nichts geöffnet werden: kein VPN, kein SSH, keine Portweiterleitung. Sie funktioniert, solange Hydor auf diesem Computer läuft und dieser Computer wach ist. Wenn er schläft oder Hydor beendet wird, zeigt der Server „Gerade nicht verbunden: Hydor darauf öffnen“, und die Verbindung kommt von selbst zurück, wenn dieser Computer wieder wach ist.
 
-Um sie zu beenden, schalte entweder **Zulassen, dass … diesen Computer öffnet** auf diesem Computer aus oder widerrufe sein Token: In den Einstellungen → Computer dieses Computers trägt das Token unter **Zugriff von anderen Computern** den Namen des Servers mit dem Zusatz „(to open this machine)“, und mit **Widerrufen** wird es gesperrt. In beiden Fällen wirkt es sofort: Der Server öffnet diesen Computer nicht mehr, und dieser Computer lässt den Server nicht mehr herein.
+Um es zu beenden, schaltest du entweder **… darf diesen Computer öffnen** auf diesem Computer aus oder widerrufst sein Token: In den Einstellungen → Computer dieses Computers unter **Zugriff von anderen Computern** trägt das Token den Namen des Servers mit „(to open this machine)“, und **Widerrufen** trennt es. In beiden Fällen gilt es sofort: Der Server öffnet diesen Computer nicht mehr, und dieser Computer lässt den Server nicht mehr herein.
 
-Wenn du diesen Computer auf dem Server entfernst (sein Menü **⋯** → **Entfernen**), lässt dieser Computer den Server ebenfalls nicht mehr herein. Das fragt vorher nach und sagt es auch: „Dieser Computer öffnet ihn nicht mehr, und er lässt diesen Computer nicht mehr hinein.“ Du kannst den Schalter hier jederzeit wieder einschalten.
+Auch das Entfernen dieses Computers auf dem Server (sein Menü **⋯** → **Entfernen**) beendet, dass dieser Computer den Server hereinlässt. Das fragt zuerst nach und sagt es auch: „This machine stops opening it, and it stops letting this machine in.“ Du kannst den Schalter hier jederzeit wieder einschalten.
 
-Beide Computer brauchen Hydor 0.123.0 oder neuer. Ist der Server älter, sagt das Einschalten des Schalters „… runs Hydor …: update it there first“, und es ändert sich nichts.
+Beide Computer brauchen Hydor 0.123.0 oder neuer. Ist der Server älter, sagt das Einschalten „… runs Hydor …: update it there first“, und nichts ändert sich.
 
-## Eine Sitzung schreibgeschützt teilen
+### Einen Computer bitten, diesen zu öffnen
 
-Ein schreibgeschützter Link erlaubt anderen ohne dein Passwort, eine Sitzung live zu verfolgen. Öffne das Sitzungsmenü (⋯) → **Schreibgeschützten Link teilen**. Für ein ganzes Projekt mit Dokumenten, Sitzungen, Läufen, Leseliste und namentlichen Kommentaren siehe [Ein Projekt mit Personen teilen](/guide/projects#share-a-project-with-people). Für eine einzelne behaltene Sache (ein Dokument, eine Seite, ein Bild, ein Video …) mit Kommentar- oder Bearbeitungsrecht siehe [Mit Personen teilen](/guide/library#share-with-people).
+Auf den Seiten des Servers (zum Beispiel in einem Browser unter seiner Adresse geöffnet) kannst du einen Laptop, der den Server nutzt, bitten, ihm das Öffnen des Laptops zu erlauben, und dann auf dem Laptop zustimmen. Du musst den Schalter nicht erst in den Einstellungen des Laptops suchen.
+
+1. Öffne [Einstellungen → App → Computer](/settings?s=machines&find=Machines%20that%20use%20this%20one). Suche unter **Computer, die diesen nutzen** den Laptop. Er ist aufgelistet, solange Hydor darauf läuft, mit dem Namen des Zugriffstokens, das er hier verwendet („Mein Laptop“), und seinem Hostnamen.
+2. Klicke auf **Um Öffnen bitten**. Seine Zeile zeigt dann „Gerade angefragt: Auf Mein Laptop zustimmen“.
+3. Auf dem Laptop erscheint in Hydor eine Frage: „… bittet darum, diesen Computer zu öffnen“, mit dem, was das bedeutet. Klicke auf **Öffnen zulassen** oder **Nicht jetzt**. Der Laptop zeigt außerdem eine Benachrichtigung, damit du die Frage auch bei geschlossenem Hydor-Fenster siehst. Wenn du die Frage schließt, wartet sie in den [Einstellungen → App → Computer](/settings?s=machines) des Laptops unter der Zeile des Servers, mit denselben zwei Schaltflächen.
+
+Sobald der Laptop zustimmt, steht er in den **Computern** des Servers wie jeder andere, erreichbar **Über die eigene Verbindung**, und du kannst seine Seiten vom Server aus öffnen. Sagt er „Nicht jetzt“, steht in der Zeile auf dem Server „Nicht jetzt gesagt“, und **Erneut fragen** fragt noch einmal.
+
+Um gefragt zu werden, muss der Laptop verbunden sein: Hydor läuft dort und der Laptop ist wach. Beide Computer brauchen Hydor 0.126.0 oder neuer. Ein Laptop mit älterem Hydor hat kein **Um Öffnen bitten**: Seine Zeile sagt, dass du dort **… darf diesen Computer öffnen** einschalten oder Hydor dort aktualisieren sollst.
+
+## Eine Sitzung mit einem schreibgeschützten Link teilen
+
+Mit einem schreibgeschützten Link kann jemand ohne dein Passwort eine Sitzung live verfolgen. Öffne das Menü der Sitzung (⋯) → **Schreibgeschützten Link teilen**. Wenn du stattdessen ein ganzes Projekt mit anderen teilen möchtest (mit Dokumenten, Sitzungen, Ausführungen und Leseliste, Kommentare unter ihrem Namen), siehe [Ein Projekt mit anderen teilen](/guide/projects#share-a-project-with-people). Wenn du ein einzelnes aufbewahrtes Element (ein Dokument, eine Seite, ein Bild, ein Video …) zum Kommentieren oder Bearbeiten teilen möchtest, siehe [Mit anderen teilen](/guide/library#share-with-people).
 
 1. Wähle unter **Gültig für** **Ein Tag**, **Eine Woche**, **Einen Monat** oder **Bis zur Deaktivierung**.
 2. Klicke auf **Link erstellen**.
-3. Kopiere und versende den Link. Er wird einmal angezeigt; weitere Links kannst du jederzeit erstellen.
+3. Kopiere den Link und sende ihn weiter. Er wird nur einmal angezeigt; du kannst jederzeit einen weiteren erstellen.
 
-**Aktive Links** listet die laufenden Links der Sitzung auf, jeweils mit dem Zeitpunkt der Erstellung, dem Ablauf („ohne Ablaufdatum“ bei Links, die bis zur Deaktivierung gelten), der Anzahl der Aufrufe und dem letzten Aufruf. **Deaktivieren** (der Papierkorb) beendet einen Link sofort.
+Unter **Aktive Links** stehen die aktiven Links der Sitzung, jeweils mit dem Zeitpunkt der Erstellung, dem Ablauf („kein Ende“ bei Links, die bis zur Deaktivierung gelten), der Anzahl der Aufrufe und dem letzten Aufruf. Mit **Deaktivieren** (dem Papierkorb-Symbol) endet ein Link sofort.
 
-### Was die andere Person sieht
+### Was die Person sieht
 
-Der Link öffnet nur die Sitzung, ohne Seitenleiste und ohne etwas zum Eintippen. Du siehst den Titel der Sitzung, welcher Agent darin arbeitet, „Schreibgeschützt, aus Hydor geteilt“ und „arbeitet gerade“, solange der Agent arbeitet. Darunter steht die Unterhaltung: deine Nachrichten, die Antworten des Agenten, seine Schritte mit Namen (mit den Zeilen, die jede Dateiänderung hinzugefügt und entfernt hat, und den Änderungen selbst einen Klick entfernt) und Seiten, die der Agent gezeigt hat. Die Ansicht aktualisiert sich von selbst, alle paar Sekunden, solange der Agent arbeitet.
+Der Link öffnet nur die Sitzung, ohne Seitenleiste und ohne Eingabemöglichkeit. Angezeigt werden der Titel der Sitzung, welcher Agent darin arbeitet, „schreibgeschützt, geteilt von Hydor“ und „arbeitet gerade“, solange der Agent arbeitet. Darunter steht die Unterhaltung: deine Nachrichten, die Antworten des Agenten, seine Schritte mit Namen (mit den Zeilen, die jede Dateiänderung hinzugefügt und entfernt hat, und den Änderungen selbst einen Klick entfernt) und Seiten, die der Agent gezeigt hat. Sie aktualisiert sich von selbst, alle paar Sekunden, solange der Agent arbeitet.
 
-Befehlsausgaben, Denkprozesse, Bildanhänge selbst und andere App-Inhalte bleiben verborgen. Sichtbar ist nur, dass Bilder angehängt wurden. Die andere Person kann nichts eingeben oder ändern. Abgelaufene oder deaktivierte Links zeigen einen entsprechenden Hinweis.
+Nicht sichtbar sind Befehlsausgaben, die Gedanken des Agenten, die Bilder, die du angehängt hast (nur dass es welche gab) und alles andere in der App. Die Person kann nichts eingeben oder ändern. Bei einem abgelaufenen oder deaktivierten Link steht dort „Dieser Link ist abgelaufen oder wurde deaktiviert“.
 
 ## Andere Agenten mit dieser App verbinden
 
-Externe Agenten wie Claude Code auf deinem Laptop, Codex, Cursor oder andere MCP-Clients können über Hydors MCP-Server Sitzungen auf diesem Computer auflisten, lesen, starten und steuern. Jeder benötigt einen unter [Einstellungen → App → Andere Agenten verbinden](/settings?s=connect) erzeugten Token. Damit kann er hier wie du Sitzungen starten und steuern.
+Agenten, die woanders laufen (Claude Code auf deinem Laptop, Codex, Cursor oder jeder Client, der MCP spricht, das Protokoll, mit dem Agenten Tools aufrufen), können über den eigenen MCP-Server der App Sitzungen auf diesem Computer auflisten, lesen, starten und steuern. Jeder braucht ein Token, das du unter [Einstellungen → App → Andere Agenten verbinden](/settings?s=connect) erstellst. Ein Agent mit einem Token kann hier Sitzungen starten und steuern, so wie du.
 
-1. Klicke neben dem Titel der Gruppe **Token** auf [**Neues Token**](/settings?s=connect&find=New%20token).
-2. Vergib unter **Benenne es nach dem Einsatzort** etwa „Claude Code auf meinem Laptop“ und wähle **Token erstellen**.
-3. Kopiere die benötigten Angaben jetzt; sie werden nicht erneut angezeigt:
-   - **Token**: der eigentliche Zugangstoken.
-   - **Claude Code**: ein Einrichtungsbefehl wie `claude mcp add --transport http hydor <address>/mcp --header "Authorization: Bearer <token>"`.
-   - **Codex**: Konfigurationszeilen für `~/.codex/config.toml` mit dem Token in `HYDOR_TOKEN`.
-   - **Andere Clients (JSON)**: ein gewöhnlicher MCP-Servereintrag.
+1. Klicke auf [**Neues Token**](/settings?s=connect&find=New%20token), neben dem Titel der Gruppe **Token**.
+2. Gib unter **Benenne es nach dem Einsatzort** etwas ein wie „Claude Code auf meinem Laptop“ und klicke auf **Token erstellen**.
+3. Kopiere jetzt, was du brauchst (es wird nicht noch einmal angezeigt):
+   - **Token**: das Token selbst.
+   - **Claude Code**: ein Befehl, der den Server hinzufügt, `claude mcp add --transport http hydor <address>/mcp --header "Authorization: Bearer <token>"`.
+   - **Codex**: Zeilen für `~/.codex/config.toml`, mit dem Token in der Umgebungsvariable `HYDOR_TOKEN`.
+   - **Andere Clients (JSON)**: der übliche MCP-Servereintrag.
 
-Die Adresse entspricht der im Browser geöffneten URL. Ein externer Agent muss Hydor auf demselben Weg erreichen können; siehe [Von einem anderen Gerät zugreifen](/guide/devices#reach-the-app-from-another-device).
+Die Adresse ist die, die dein Browser geöffnet hat. Ein Agent auf einem anderen Computer muss die App also auf demselben Weg erreichen wie dein Browser (siehe [Die App von einem anderen Gerät aus erreichen](/guide/devices#reach-the-app-from-another-device)).
 
-Die Liste **Token** zeigt für jedes Token den Namen, wann es erstellt wurde und wann es zuletzt verwendet wurde. Erstelle für jeden Agenten und jeden Computer ein eigenes Token, damit du sie einzeln **Widerrufen** kannst (im Menü **⋯** eines Tokens); wenn du ein Token widerrufst, wird dieser Agent sofort ausgesperrt.
+Die Liste **Token** zeigt für jedes Token den Namen, wann es erstellt und wann es zuletzt verwendet wurde. Erstelle für jeden Agenten und jeden Computer eines, damit du sie einzeln **Widerrufen** kannst (im Menü **⋯** eines Tokens); das Widerrufen sperrt den Agenten sofort.
 
-### Was verbundene Agenten tun können
+### Was sie tun können
 
-Die Zeile [**Was sie tun können**](/settings?s=connect&find=What%20they%20can%20do) unter den Token hat ein (i), das die Tools auflistet, die ein Agent mit einem Token bekommt:
+Die Zeile [**Was sie tun können**](/settings?s=connect&find=What%20they%20can%20do) unter den Tokens hat ein (i), das die Tools auflistet, die ein Agent mit Token erhält:
 
-- **list_sessions** und **read_session**: Sitzungen finden und Nachrichten sowie Schrittnamen lesen.
-- **start_session**: Claude-Code- oder Codex-Sitzungen mit erster Nachricht in beliebigen Ordnern starten, optional mit eigenem Worktree. Die Antwort enthält einen Link.
-- **send_message**: Sitzungen steuern. Ist der Agent beschäftigt, wartet die Nachricht bis zum Ende des Durchlaufs.
-- **list_models**: verfügbare Modelle für neue Sitzungen auflisten.
+- **list_sessions** und **read_session**: eine Sitzung finden und sich auf den neuesten Stand bringen (ihre Nachrichten und ihre Schritte mit Namen).
+- **start_session**: eine neue Claude-Code- oder Codex-Sitzung mit einer ersten Nachricht, in einem beliebigen Ordner, auf Wunsch in einem eigenen Worktree. Sie antwortet mit einem Link, den du öffnen kannst.
+- **send_message**: eine Sitzung steuern. Ist ihr Agent beschäftigt, wartet die Nachricht in der Warteschlange der Sitzung, bis der Zug beendet ist.
+- **list_models**: die Modelle, die eine neue Sitzung verwenden kann.
 
-Auch Apps mit aktiviertem **Anderen Agenten anbieten** erscheinen als Tools und werden mit ihren Formularfeldern gestartet; siehe [Apps](/guide/apps).
+Apps, die du anderen Agenten anbietest (der Schalter **Anderen Agenten anbieten** der App, siehe [Apps](/guide/apps)), kommen ebenfalls als Tools und führen die App mit den Feldern ihres Formulars aus.
 
-Direkt in Hydor gestartete Sitzungen benötigen diese Einrichtung nicht. Der Bereich erscheint nur auf dem zuerst geöffneten Computer, nicht auf fremden Computerseiten.
+In dieser App gestartete Sitzungen brauchen nichts davon. Der Abschnitt erscheint nur auf dem Computer, auf dem du die App geöffnet hast, nicht auf den Seiten anderer Computer.
 
 ## Ein GitHub- oder Gitea-Konto hinzufügen
 
-Pull-Requests werden über Konten unter [Einstellungen → App → Versionsverwaltung](/settings?s=scm) geöffnet. Ein Konto gilt für Repositorys seines GitHub-, GitHub-Enterprise- oder Gitea-Servers. Push verwendet weiterhin die lokale Git-Konfiguration mit SSH-Keys oder gespeicherten Zugangsdaten. Das Konto dient zum Erstellen von Pull-Requests und Verfolgen ihrer Prüfungen.
+Pull-Requests werden mit einem Konto unter [Einstellungen → App → Quellcodeverwaltung](/settings?s=scm) geöffnet. Jedes Konto deckt die Repositories auf seinem Server ab: GitHub, einen GitHub-Enterprise-Server oder einen Gitea-Server. Das Pushen selbst nutzt die eigene Git-Einrichtung dieses Computers (seine SSH-Keys oder gespeicherten Zugangsdaten); das Konto dient dazu, den Pull-Request zu öffnen und seine Prüfungen zu verfolgen.
 
-1. Klicke neben dem Titel der Gruppe **Konten** auf [**Konto hinzufügen**](/settings?s=scm&find=Add%20an%20account). Ein Dialog öffnet sich.
+1. Klicke auf [**Konto hinzufügen**](/settings?s=scm&find=Add%20an%20account), neben dem Titel der Gruppe **Konten**. Ein Dialog öffnet sich.
 2. Wähle **GitHub** oder **Gitea**.
-3. Bei GitHub kannst du eine vorhandene Anmeldung der lokalen GitHub CLI mit **Diese Anmeldung verwenden** direkt nutzen. Andernfalls füge einen fein abgestuften **Zugriffstoken** mit Pull requests (Lesen und Schreiben), Contents (Lesen) und Commit statuses (Lesen) für deine Repositorys ein. **Erstellen** öffnet GitHub. Eine **Serveradresse** ist nur für GitHub Enterprise nötig.
-4. Für Gitea: die **Serveradresse** (`https://gitea.example.com`) und ein **Zugriffstoken**, das du in Gitea unter Settings → Applications → Generate token erstellst, mit Lese- und Schreibzugriff auf das Repository.
-5. Klicke auf **Hinzufügen**. Die App prüft den Token beim Server und zeigt das Konto anschließend mit Benutzernamen an.
+3. Für GitHub: Ist die GitHub-CLI auf diesem Computer angemeldet, fügt **Diese Anmeldung verwenden** das Konto mit einem Klick hinzu und du bist fertig. Andernfalls füge ein **Zugriffstoken** ein: ein feingranulares Token mit Pull requests (read and write), Contents (read) und Commit statuses (read) für deine Repositories (**Erstellen** öffnet die Seite auf GitHub). Fülle **Serveradresse** nur für GitHub Enterprise aus.
+4. Für Gitea: die **Serveradresse** (`https://gitea.example.com`) und ein **Zugriffstoken**, das du in Gitea unter Settings → Applications → Generate token erstellst, mit Lese- und Schreibzugriff auf Repositories.
+5. Klicke auf **Hinzufügen**. Die App prüft das Token, indem sie den Server fragt, wem es gehört, und listet das Konto dann unter diesem Benutzernamen auf.
 
-Ein zweites Konto für denselben Server ersetzt das erste. Jede Zeile zeigt Benutzername, Server und gegebenenfalls „über die GitHub CLI“. Das Menü **⋯** bietet **Server öffnen** und **Entfernen** mit Rückfrage. Vorhandene Pull-Request-Verknüpfungen bleiben, ihre Zustände werden danach nicht mehr aktualisiert.
+Ein zweites Konto für denselben Server ersetzt das erste. Jedes Konto ist eine Zeile mit Benutzername, Server und „über die GitHub-CLI“, wo das zutrifft. Sein Menü **⋯** enthält **Server öffnen** und **Entfernen**, was vorher nachfragt: Pull-Requests, die bereits mit Sitzungen verknüpft sind, bleiben verknüpft, aber ihr Status wird nicht mehr aktualisiert.
 
-Wie Pull-Requests geöffnet und weiterverfolgt werden: [Einen Pull-Request aus einer Sitzung öffnen](/guide/files-git#open-a-pull-request-from-a-session).
+Wie Pull-Requests geöffnet und verfolgt werden: [Einen Pull-Request aus einer Sitzung öffnen](/guide/files-git#open-a-pull-request-from-a-session).
 
-## Frag einen Agenten
+## Einen Agenten fragen
 
-- „Mache die App über Tailscale von meinem Smartphone aus erreichbar.“
-- „Welche Adresse hat die App in meinem Tailnet? Was könnte den Zugriff vom Smartphone verhindern?“
-- „Beende die Bereitstellung der App in meinem Tailnet.“
-- „Erstelle einen schreibgeschützten Link zu dieser Sitzung für eine Woche.“
-- „Deaktiviere alle Freigabelinks dieser Sitzung.“
-- „Welche meiner Computer sind offline? Versuche die Verbindung erneut.“
-- „Benenne gpu-box in Studio GPU um.“
-- „Lass meinen Heimserver diesen Laptop öffnen, damit ich von dort aus seine Sitzungen und Dateien nutzen kann.“
+- „Mach diese App mit Tailscale von meinem Handy aus erreichbar.“
+- „Wie lautet die Adresse dieser App in meinem Tailnet? Hindert etwas mein Handy daran, sie zu öffnen?“
+- „Beende das Bereitstellen der App in meinem Tailnet.“
+- „Erstelle einen schreibgeschützten Link zu dieser Sitzung, der eine Woche gültig ist.“
+- „Deaktiviere alle Freigabe-Links dieser Sitzung.“
+- „Welche meiner Computer sind offline? Versuche, sie wieder zu verbinden.“
+- „Benenne den Computer gpu-box in Studio GPU um.“
+- „Erlaube meinem Heimserver, diesen Laptop zu öffnen, damit ich von dort aus seine Sitzungen und Dateien nutzen kann.“
+- „Bitte meinen Laptop, diesen Server zu erlauben, ihn zu öffnen.“
+- „Welche Computer nutzen diesen gerade, und hat mein Laptop geantwortet, als ich darum gebeten habe, ihn zu öffnen?“
 - „Welche meiner Computer können diesen über ihre eigene Verbindung öffnen, und sind sie gerade verbunden?“
-- „Hör auf, meinen Heimserver diesen Computer öffnen zu lassen.“
-- „Welche Sitzungen auf meinen anderen Computern wurden abgeschlossen, während ich weg war?“
-- „Liste die Tokens auf, mit denen andere Agenten auf diese App zugreifen, und widerrufe das Token mit dem Namen alter Laptop.“
-- „Füge mein GitHub-Konto mit der Anmeldung der GitHub CLI hinzu.“
-- „Sende meinen Telegram-, Discord- und Slack-Chats Benachrichtigungen aller Sitzungen, nicht nur der dort gestarteten.“
-- „Welche Chats sind je Chat-App mit Hydor verknüpft?“
-- „Verwende Codex für neue Sitzungen aus meinem Discord-Chat.“
-- „Starte neue Sitzungen aus meinem Telegram-Chat mit meinem Agenten Bookkeeper.“
-- „Trenne die Verbindung zur Slack-App.“
+- „Erlaube meinem Heimserver nicht mehr, diesen Computer zu öffnen.“
+- „Welche Sitzungen auf meinen anderen Computern wurden beendet, während ich weg war?“
+- „Liste die Token auf, mit denen andere Agenten diese App erreichen, und widerrufe das mit dem Namen old laptop.“
+- „Füge mein GitHub-Konto mit der Anmeldung der GitHub-CLI hinzu.“
+- „Schicke meinen Chats in Telegram, Discord und Slack die Benachrichtigungen jeder Sitzung, nicht nur der Sitzungen, die sie gestartet haben.“
+- „Welche Chats sind in jeder Chat-App mit dieser App verknüpft?“
+- „Lass neue Sitzungen aus meinem Discord-Chat Codex verwenden.“
+- „Lass neue Sitzungen aus meinem Telegram-Chat als mein Agent Buchhalter starten.“
+- „Trenne die Slack-App.“

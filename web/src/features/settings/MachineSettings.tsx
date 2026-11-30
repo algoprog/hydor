@@ -2,8 +2,8 @@
 // reached over SSH or by URL), and the access tokens other machines use to reach the machine shown.
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, KeyRound, Pencil, Plus, Trash2 } from 'lucide-react';
-import type { MachineView } from '@shared/types';
-import { api, del, patch, post, put } from '../../lib/api';
+import type { ClientView, MachineView } from '@shared/types';
+import { api, del, enc, patch, post, put } from '../../lib/api';
 import { tr } from '../../i18n/runtime';
 import { ago } from '../../lib/format';
 import { machineId, machinePath } from '../../lib/machine';
@@ -13,6 +13,7 @@ import { CopyButton } from '../../components/Markdown';
 import { Button, cx, Dialog, Throbber, IconButton, inputCls, MenuItem, MenuSep, Segmented, Switch, useConfirm } from '../../components/ui';
 import { EmptyRow, Group, MoreMenu, Row, Stack } from './kit';
 import { machineDot, machineLine } from '../machines/MachineSwitcher';
+import { answerAsk, AskButtons, askConsent } from '../machines/MachineAsk';
 import { RefreshIcon } from '../../components/RefreshIcon';
 
 const CLI = 'node dist/server/cli.js access-token';
@@ -20,8 +21,12 @@ const CLI = 'node dist/server/cli.js access-token';
 export function MachineSettings() {
   const list = useMachines((s) => s.list);
   const self = useMachines((s) => s.self);
+  const clients = useMachines((s) => s.clients);
   const loaded = useMachines((s) => s.loaded);
   const [edit, setEdit] = useState<Partial<MachineView> | null>(null);
+  // The machine whose ask is being answered, and the client being asked.
+  const [answering, setAnswering] = useState<string | null>(null);
+  const [asking, setAsking] = useState<string | null>(null);
   const [confirm, confirmNode] = useConfirm();
   const reload = () => useMachines.getState().load().catch(toastError);
   useEffect(() => {
@@ -55,6 +60,24 @@ export function MachineSettings() {
     }
     reload();
   };
+  const answer = async (m: MachineView, yes: boolean) => {
+    setAnswering(m.id);
+    await answerAsk(m, yes);
+    setAnswering(null);
+  };
+  // Asks that machine to let this one open it; it answers on its own screen.
+  const askClient = async (c: ClientView) => {
+    setAsking(c.ref);
+    try {
+      await post(`/api/machines/clients/${enc(c.ref.replace(/^c:/, ''))}/ask`);
+    } catch (e) {
+      toastError(e);
+    }
+    setAsking(null);
+    reload();
+  };
+  // The machines that use this one and that this one does not list as one of its own (those are rows above).
+  const users = machineId ? [] : clients.filter((c) => !c.machine);
   const dot = (cls: string) => <span className={cx('h-2.5 w-2.5 rounded-full', cls)} aria-hidden />;
   return (
     <Stack>
@@ -136,6 +159,16 @@ export function MachineSettings() {
                     {m.status.error}
                   </div>
                 )}
+                {m.via !== 'back' && m.asks && (
+                  <div className="mt-2 rounded-xl bg-accent-soft px-3.5 py-3 ring-1 ring-accent/30 ring-inset">
+                    <div className="text-[13px] leading-snug font-medium text-fg">{tr(`${m.name} asks to open this machine`)}</div>
+                    <div className="mt-0.5 text-[12px] leading-snug text-fg-3">{tr(`Asked ${ago(m.asks)}`)}</div>
+                    <div className="mt-1.5 text-[12.5px] leading-snug text-fg-2">{askConsent(m.name)}</div>
+                    <div className="mt-2.5 flex flex-wrap items-center justify-end gap-2">
+                      <AskButtons busy={answering === m.id} onAnswer={(yes) => answer(m, yes)} />
+                    </div>
+                  </div>
+                )}
                 {m.via !== 'back' && (
                   <div className="mt-2 flex items-start gap-3">
                     <div className="min-w-0 flex-1">
@@ -153,6 +186,49 @@ export function MachineSettings() {
           </>
         )}
       </Group>
+      {users.length > 0 && (
+        <Group title="Machines that use this one" hint="Connected to this one now. This machine can open one only once it lets it">
+          {users.map((c) => (
+            <Row
+              key={c.ref}
+              icon={dot('bg-ok')}
+              label={<span translate="no">{c.name}</span>}
+              hint={
+                <>
+                  {c.host && (
+                    <>
+                      <span translate="no">{c.host}</span> ·{' '}
+                    </>
+                  )}
+                  {c.ask?.notNow ? (
+                    tr(`Said not now · ${ago(c.ask.notNow)}`)
+                  ) : c.ask ? (
+                    tr(`Asked ${ago(c.ask.at)}: say yes on ${c.name}`)
+                  ) : (
+                    <>
+                      Connected
+                      {c.version && <span translate="no"> · {c.version}</span>}
+                    </>
+                  )}
+                </>
+              }
+              control={
+                c.askable && (
+                  <Button size="sm" variant="secondary" disabled={asking === c.ref} onClick={() => askClient(c)}>
+                    {c.ask ? 'Ask again' : 'Ask to open it'}
+                  </Button>
+                )
+              }
+            >
+              {!c.askable && (
+                <div className="text-[12.5px] leading-snug text-fg-3">
+                  To open it from here, switch on Let … open this machine in its own Settings → Machines, or update Hydor there to ask from here.
+                </div>
+              )}
+            </Row>
+          ))}
+        </Group>
+      )}
       <AccessTokens />
       <EditMachine value={edit} onClose={() => setEdit(null)} onSaved={reload} />
       {confirmNode}
@@ -171,6 +247,8 @@ function EditMachine({ value, onClose, onSaved }: { value: Partial<MachineView> 
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Adding only: also lets the new machine open this one.
+  const [lendToo, setLendToo] = useState(false);
   const editing = !!value?.id;
   useEffect(() => {
     if (!value) return;
@@ -182,6 +260,7 @@ function EditMachine({ value, onClose, onSaved }: { value: Partial<MachineView> 
     setUrl(value.url ?? '');
     setToken('');
     setError(null);
+    setLendToo(false);
   }, [value]);
   const save = async () => {
     setBusy(true);
@@ -198,7 +277,18 @@ function EditMachine({ value, onClose, onSaved }: { value: Partial<MachineView> 
             token: token || undefined,
           };
       if (editing) await patch(`/api/machines/${value!.id}`, body);
-      else await post('/api/machines', body);
+      else {
+        const r = await post<{ machine: MachineView }>('/api/machines', body);
+        if (lendToo) {
+          // The machine stays added when this fails: it only cannot open this one yet.
+          try {
+            const l = await put<{ error?: string }>(`/api/machines/${r.machine.id}/lend`, { on: true });
+            if (l?.error) throw new Error(l.error);
+          } catch (e) {
+            toastError(new Error(`${tr(`${name} was added, but can't open this machine yet`)}: ${(e as Error).message}`));
+          }
+        }
+      }
       onSaved();
       onClose();
     } catch (e) {
@@ -289,6 +379,17 @@ function EditMachine({ value, onClose, onSaved }: { value: Partial<MachineView> 
               </span>
             </label>
           </>
+        )}
+        {!editing && !back && (
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="text-fg-2">Let it open this machine too</div>
+              <div className="mt-0.5 text-[12px] leading-snug text-fg-3">
+                Anyone signed in to it can then use this machine as you can here: its sessions, files, terminals and projects. You can turn this off at any time.
+              </div>
+            </div>
+            <Switch on={lendToo} onChange={setLendToo} label="Let it open this machine too" />
+          </div>
         )}
         {error && <p className="rounded-lg bg-err/10 px-3 py-2 leading-relaxed text-err">{error}</p>}
       </div>

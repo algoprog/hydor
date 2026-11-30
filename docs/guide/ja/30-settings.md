@@ -99,6 +99,7 @@
 [設定 → マシン](/settings?s=machines)：Hydorが動くほかのマシン（ここから使う用）と、このマシンへのアクセス。詳しくは[スマートフォン、他のマシン、共有](/guide/devices)。
 
 - [**マシンを追加**](/settings?s=machines&find=Add%20a%20machine)：ここから使う、Hydorが動いている別のマシン。
+- [**このマシンを使うマシン**](/settings?s=machines&find=Machines%20that%20use%20this%20one)：現在このマシンに接続中のマシンです。このマシンを開けるようにリクエストできます。
 - [**ほかのマシンからのアクセス**](/settings?s=machines&find=Access%20from%20other%20machines)：他のマシンがこのマシンに接続するためのトークン。
 
 ## エージェント

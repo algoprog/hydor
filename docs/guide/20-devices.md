@@ -141,6 +141,8 @@ This is set up in [Settings → App → Machines](/settings?s=machines). Its **M
 - how it is reached (`ssh gpu-box` or its address, or **Through its own connection** for a machine that lets this one open it, see [Let a machine you use open this one](#let-a-machine-you-use-open-this-one)) and how it is doing: "Online", "2 need you · 1 working", "Connecting…" or "Not reachable" (with the reason);
 - **Open** (its pages), and a **⋯** menu with **Edit** and **Remove**. A machine that doesn't answer also has a **Try again now** button.
 
+Below it, on this machine's own pages, **Machines that use this one** lists the machines that have this one in their own Settings → Machines and are connected now: a laptop while Hydor runs on it, say. Each is named by the access token it uses here, with its host name and how it is doing ("Connected", "Asked …", "Said not now"). This machine can't open them by itself: **Ask to open it** asks one to let it (see [Ask a machine to let this one open it](#ask-a-machine-to-let-this-one-open-it)).
+
 ### Add a machine
 
 1. **On the other machine**, install Hydor and make an access token for this one: in its own [Settings → App → Machines](/settings?s=machines&find=Access%20from%20other%20machines) → **New token**, or by running `node dist/server/cli.js access-token "my laptop"` in its Hydor folder. Copy the token (it starts with `acm_`).
@@ -149,9 +151,11 @@ This is set up in [Settings → App → Machines](/settings?s=machines). Its **M
 4. Under **Reach it**, pick how this machine gets there:
    - **Over SSH**, the simplest: the **SSH host** (a name from your `~/.ssh/config`, or `user@host`) and **Its port**, the port Hydor listens on there (8790). This machine opens the connection with its own SSH keys, which must work without a passphrase prompt. The other machine keeps listening only on its own `127.0.0.1`: nothing there needs opening.
    - **By its address**, on a private network, a VPN such as Tailscale or WireGuard, or behind HTTPS: for example `http://100.64.0.5:8790`. The app there must listen where this machine reaches it (its `HOST` setting).
-5. Paste the **Access token** and click **Connect**.
+5. Paste the **Access token**.
+6. To reach this machine from that one too, switch on **Let it open this machine too**: anyone signed in to that machine can then use this one as you can here (see [Let a machine you use open this one](#let-a-machine-you-use-open-this-one)). It is off unless you switch it on.
+7. Click **Connect**.
 
-The app checks that the machine answers before it keeps it. If it doesn't, the dialog says why ("Could not use GPU box: …") and nothing is added.
+The app checks that the machine answers before it keeps it. If it doesn't, the dialog says why ("Could not use GPU box: …") and nothing is added. If the machine is added but can't open this one yet (it runs an older Hydor, say), a message says why, and you can switch it on later under its row.
 
 ### Switch between machines
 
@@ -211,7 +215,7 @@ Each token shows when it was made and last used. **Revoke**, in its **⋯** menu
 
 Sometimes this machine can reach another one, but that one can't reach this one: a laptop behind a router can use a server, while the server can't get through to the laptop. Then the laptop can let the server open it. This is the other way round from [Let other machines use this one](#let-other-machines-use-this-one), and you don't make or copy any token.
 
-Turn it on **on the machine that uses the other one** (the laptop), not on the server. In its [Settings → App → Machines](/settings?s=machines), under the server's row, switch on **Let … open this machine**. It asks first: "Anyone signed in to the server can then use this machine as you can here: its sessions, files, terminals and projects. You can turn this off at any time." Click **Let it open this machine**. Turning it off doesn't ask.
+Turn it on **on the machine that uses the other one** (the laptop), not on the server. In its [Settings → App → Machines](/settings?s=machines), under the server's row, switch on **Let … open this machine**. It asks first: "Anyone signed in to the server can then use this machine as you can here: its sessions, files, terminals and projects. You can turn this off at any time." Click **Let it open this machine**. Turning it off doesn't ask. You can also switch on **Let it open this machine too** when you add the server there (see [Add a machine](#add-a-machine)), or start from the server and say yes on the laptop (see [Ask a machine to let this one open it](#ask-a-machine-to-let-this-one-open-it)).
 
 Once it is on, the server lists this machine in its own Settings → Machines like any other machine, with its state. Its row shows **Through its own connection** where the others show their address or `ssh` host. From there you can:
 
@@ -226,6 +230,18 @@ To stop it, either switch **Let … open this machine** off on this machine, or 
 Removing this machine on the server (its **⋯** menu → **Remove**) also stops this machine letting the server in. That asks first, and says so: "This machine stops opening it, and it stops letting this machine in." You can turn the switch on again here at any time.
 
 Both machines need Hydor 0.123.0 or newer. If the server is older, turning the switch on says "… runs Hydor …: update it there first", and nothing changes.
+
+### Ask a machine to let this one open it
+
+On the server's pages (opened in a browser at its address, say), you can ask a laptop that uses the server to let it open the laptop, then say yes on the laptop. You don't need to find the switch in the laptop's settings first.
+
+1. Open [Settings → App → Machines](/settings?s=machines&find=Machines%20that%20use%20this%20one). Under **Machines that use this one**, find the laptop. It is listed while Hydor runs on it, by the name of the access token it uses here ("My laptop"), with its host name.
+2. Click **Ask to open it**. Its row then says "Asked just now: say yes on My laptop".
+3. On the laptop, a question shows in Hydor: "… asks to open this machine", with what that means. Click **Let it open this machine**, or **Not now**. The laptop also shows a notification, so you see the question when Hydor's window is closed. If you close the question, it waits in the laptop's [Settings → App → Machines](/settings?s=machines), under the server's row, with the same two buttons.
+
+Once the laptop says yes, it is in the server's **Machines** like any other, reached **Through its own connection**, and you can open its pages from the server. If it says not now, the row on the server says "Said not now", and **Ask again** asks once more.
+
+To be asked, the laptop must be connected: Hydor running there and the laptop awake. Both machines need Hydor 0.126.0 or newer. A laptop with an older Hydor has no **Ask to open it**: its row says to switch on **Let … open this machine** there, or to update Hydor there.
 
 ## Share a session with a read-only link
 
@@ -296,6 +312,8 @@ How pull requests are opened and followed: [Open a pull request from a session](
 - "Which of my machines are offline? Try reconnecting them."
 - "Rename the machine called gpu-box to Studio GPU."
 - "Let my home server open this laptop, so I can use its sessions and files from there."
+- "Ask my laptop to let this server open it."
+- "Which machines use this one right now, and did my laptop answer when I asked to open it?"
 - "Which of my machines can open this one through their own connection, and are they connected right now?"
 - "Stop letting my home server open this machine."
 - "Which sessions finished on my other machines while I was away?"

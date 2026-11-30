@@ -1913,6 +1913,17 @@ machines.on('notify', (n: NotifyEvent) => {
   // Where the page opens it: that machine's page of it (web/src/lib/notify.ts).
   tellDesktop({ type: 'notice', n, title: p.t.title, body, path: `/m/${n.machine!.id}${n.url ?? `/s/${encodeURIComponent(n.key)}`}` });
 });
+// A machine this one reaches asks to open this one: its person is told where to say yes. The pages show it from /api/machines
+// (they reload it on { t: 'machines' }), so no 'notify' goes to them.
+machines.on('ask', ({ id, name }: { id: string; name: string }) => {
+  const tr = appWords(db);
+  const title = tr(`${name} asks to open this machine`);
+  const body = tr('Say yes in Settings → Machines to let it use this machine as you can here.');
+  const url = '/settings?s=machines';
+  push.send({ key: `machine-ask:${id}`, kind: 'waiting', title, body, url, api: '' }).catch(() => {});
+  const n: NotifyEvent = { key: `machine-ask:${id}`, kind: 'waiting', title, body, agent: 'claude', at: Date.now(), url };
+  tellDesktop({ type: 'notice', n, title, body, path: url });
+});
 machines.on('changed', () => broadcast({ t: 'machines' }));
 machineClients.on('changed', () => broadcast({ t: 'machines' }));
 
@@ -2326,6 +2337,12 @@ app.put('/api/machines/:id/lend', async (req) => ({ machine: await machines.setL
 // A machine that uses this one lets it open it, or stops (machine to machine: it comes with that machine's access token).
 app.post('/api/machines/back', async (req) => ({ machine: await machines.addBack(bearerOf(req.headers.authorization), req.body) }));
 app.delete('/api/machines/back/:id', async (req) => machines.removeBack(bearerOf(req.headers.authorization), (req.params as { id: string }).id));
+// A machine that uses this one is asked to let it open it, and its person says not now (see MachineClients.askToOpen, Machines.notNow).
+app.post('/api/machines/clients/:id/ask', async (req) => {
+  const client = await machineClients.askToOpen((req.params as { id: string }).id);
+  return { client: { ...client, machine: machines.machineFor(client.ref) } };
+});
+app.delete('/api/machines/:id/ask', async (req) => machines.notNow((req.params as { id: string }).id));
 app.post('/api/machines/:id/reconnect', async (req) => {
   machines.reconnect((req.params as { id: string }).id);
   return { ok: true };

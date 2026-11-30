@@ -29,6 +29,12 @@ its token under that machine's **Access from other machines**, stops it at once;
 stops that machine letting this one in. Both need Hydor 0.123.0 or newer. See
 [Let a machine you use open this one](guide/20-devices.md#let-a-machine-you-use-open-this-one).
 
+This one can ask for it too, so you can start from either machine: its Settings → Machines lists, under **Machines that use
+this one**, the machines connected to it now, and **Ask to open it** puts the question on that machine (in Hydor, and as a
+notification there), where **Let it open this machine** or **Not now** answers it. Adding a machine can set up both ways at
+once: switch on **Let it open this machine too** in the Add a machine dialog. Asking needs Hydor 0.126.0 or newer on both. See
+[Ask a machine to let this one open it](guide/20-devices.md#ask-a-machine-to-let-this-one-open-it).
+
 A project can go from one machine to another too: its ⋯ menu → **Send to another machine…** copies it, moves it or keeps it
 in sync with a copy there, with its files and Git history, skills, notes, wiki, documents and agents (its conversations stay
 where they were). Both machines need Hydor 0.120.0 or newer. From a machine's own pages a project can also go to a machine that uses it, while it is connected: that machine does the sending itself (both need 0.122.0 or newer). Once a machine lets this one open it, it is one of the machines here, and projects go both ways, from its pages too, staying in sync whichever machine keeps the link. See [Send a project to another machine](guide/04-projects.md#send-a-project-to-another-machine).
