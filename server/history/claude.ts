@@ -85,9 +85,20 @@ interface TurnAcc {
   firstTs?: number;
   model?: string;
   interrupted?: boolean;
+  subscriptionRefused?: boolean;
 }
 
 type Json = Record<string, any>;
+
+/** Claude Code disallows subscription OAuth for this organization. A generic 403 is not enough. */
+export function claudeSubscriptionRefused(message: Record<string, unknown>): boolean {
+  return (
+    message.error === 'oauth_org_not_allowed' ||
+    message.api_error === 'oauth_org_not_allowed' ||
+    message.apiErrorCode === 'oauth_not_allowed_for_organization' ||
+    message.api_error_code === 'oauth_not_allowed_for_organization'
+  );
+}
 
 export const CALL_BUCKET_MS = 10_000;
 
@@ -327,7 +338,7 @@ export class ClaudeParser {
       id: `turn:${t.id}`,
       seq: 0,
       ts: t.last,
-      status: status ?? (t.interrupted ? 'interrupted' : 'completed'),
+      status: status ?? (t.interrupted ? 'interrupted' : t.subscriptionRefused ? 'failed' : 'completed'),
       durationMs: t.last - t.start,
       tokens: { input: t.tokensIn, output: t.tokensOut, cacheRead: t.cacheRead, ...(t.cacheWrite ? { cacheWrite: t.cacheWrite } : {}) },
       ...(t.genMs ? { modelMs: t.genMs } : {}),
@@ -551,6 +562,8 @@ export class ClaudeParser {
 
   private onAssistant(m: Json, ts?: number) {
     const msg = m.message ?? {};
+    const subscriptionRefused = claudeSubscriptionRefused(m);
+    if (this.turn && subscriptionRefused) this.turn.subscriptionRefused = true;
     const msgId: string | undefined = msg.id;
     if (msg.model && msg.model !== '<synthetic>') {
       this.summary.model = msg.model;
@@ -598,7 +611,7 @@ export class ClaudeParser {
       if (b.type === 'text') {
         const text = String(b.text ?? '');
         if (!text.trim()) return;
-        if (m.isApiErrorMessage || m.error) {
+        if (m.isApiErrorMessage || m.error || subscriptionRefused) {
           this.upsert({ kind: 'system', id: key, seq: 0, ts, level: 'error', text: firstLine(text, 300), detail: text });
           return;
         }

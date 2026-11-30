@@ -1956,7 +1956,10 @@ async function turnStep(d: Deps, key: string, t: { endedAt: number; startedAt: n
   const turn = lastTurn((await d.sessions.timeline(key)).parser.items);
   // Stopped by its plan's usage limit: the app carries such a turn on by itself (another account, or at the reset)
   // unless the person stopped it or when the limit lifts is not known; then the goal says so instead of waiting for ever.
-  if (d.sessions.stoppedAtLimit?.(key, t.startedAt)) {
+  if (d.sessions.stoppedBySubscription?.(key, t.startedAt)) {
+    // The next turn will finish this round if the app can move it to another subscription.
+    if ((await d.sessions.afterLimit(key, t.startedAt))?.goes === 'account') return;
+  } else if (d.sessions.stoppedAtLimit?.(key, t.startedAt)) {
     if (d.sessions.summary(key)?.resumeAt || now - t.endedAt < LIMIT_GRACE_MS) return;
     const f = fresh(d, g);
     if (!f || (f.status !== 'drafting' && f.status !== 'working')) return;

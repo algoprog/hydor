@@ -1783,6 +1783,7 @@
 "{0}: at most {1}.":"server/mediaedit/index.ts",
 "{0}: cell_type is code, markdown or raw":"server/pages/notebooks.ts",
 "{0}: check the proof {1} using the proof-check skill. Go through it step by step and report gap by gap, with line numbers: does it hold as written, hold once its gaps are filled, or fail?":"web/src/features/pages/latex/PaperTools.tsx",
+"{0}: Claude Code could not use {1}'s subscription, so it continues on {2}":"server/sessions.ts",
 "{0}: could not continue after signing in: {1}":"server/sessions.ts",
 "{0}: could not switch accounts: {1}":"server/sessions.ts",
 "{0}: data.{1}: it keeps no list “{2}”{3}":"shared/app-ui.ts",

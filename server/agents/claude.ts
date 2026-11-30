@@ -6,7 +6,7 @@ import path from 'node:path';
 import os from 'node:os';
 import type { ApprovalRequest, ModelOption, TimelineItem, ToolItem } from '../../shared/types.ts';
 import { config } from '../config.ts';
-import { describeClaudeTool, questionsFrom } from '../history/claude.ts';
+import { claudeSubscriptionRefused, describeClaudeTool, questionsFrom } from '../history/claude.ts';
 import { firstLine, snippetDiff, stripWrappers, wholeFileDiff } from '../history/common.ts';
 import type { Runner, RunSpec } from '../runner/client.ts';
 import { approvalTitleFor, LiveAdapter, type ApprovalAnswer, type ImageInput, type LiveConfig, type ModelCall } from './live.ts';
@@ -22,6 +22,7 @@ type Json = Record<string, any>;
 
 /** How long one of the app's own tools may go unstarted after the model asked for it before it shows as waiting its turn. */
 const QUEUE_AFTER_MS = 1500;
+const SUBSCRIPTION_ERROR = "Claude Code couldn't use this account's subscription.";
 /** The app's tools that save a page, a deck, a document, a spreadsheet or a LaTeX document, given its id to save it again
  * (named naget-agent or agent-console in sessions started before the renames). */
 const SAVES_PAGE = new RegExp(`^mcp__(?:${PAGE_SERVER}|naget-agent|agent-console)__save_(?:page|slides|doc|sheet|latex)$`);
@@ -423,7 +424,14 @@ export class ClaudeLive extends LiveAdapter {
           if (!replay) this.emit('limithit');
         }
         if (!replay) this.callFrom(m);
-        if (!m.parent_tool_use_id) this.onAssistant(m);
+        if (!m.parent_tool_use_id) {
+          if (claudeSubscriptionRefused(m)) {
+            const content = m.message?.content;
+            const message = Array.isArray(content) ? content.find((block) => block.type === 'text')?.text : undefined;
+            this.subscriptionError = typeof message === 'string' && message.trim() ? message : SUBSCRIPTION_ERROR;
+          }
+          this.onAssistant(m);
+        }
         break;
       case 'user':
         if (!m.parent_tool_use_id) this.onUser(m);
@@ -527,7 +535,7 @@ export class ClaudeLive extends LiveAdapter {
         if (m.permissionMode) this.state.mode = m.permissionMode;
         break;
       case 'session_state_changed':
-        if (m.state === 'idle' && !this.approvals.size) this.state.status = 'idle';
+        if (m.state === 'idle' && !this.approvals.size && this.state.status !== 'error') this.state.status = 'idle';
         else if (m.state === 'running') this.setWorking();
         else if (m.state === 'requires_action') this.state.status = 'waiting';
         break;
@@ -596,6 +604,8 @@ export class ClaudeLive extends LiveAdapter {
   }
 
   private setWorking() {
+    if (this.state.status === 'stopping') return;
+    if (this.state.status === 'error') this.state.error = undefined;
     if (this.approvals.size) this.state.status = 'waiting';
     else {
       if (this.state.status !== 'working') this.state.turnStartedAt = this.state.turnStartedAt ?? Date.now();
@@ -825,8 +835,16 @@ export class ClaudeLive extends LiveAdapter {
     }
   }
 
+  private subscriptionError?: string;
+
   /** `replay`: re-read after a restart; an old turn's error is already in the transcript, so it is not re-added. */
   private onResult(m: Json, replay = false) {
+    const said = typeof m.result === 'string' ? m.result : '';
+    const subscriptionError = m.terminal_reason === 'aborted_streaming'
+      ? undefined
+      : this.subscriptionError ?? (claudeSubscriptionRefused(m) ? said.trim() || SUBSCRIPTION_ERROR : undefined);
+    const stopping = this.state.status === 'stopping';
+    this.subscriptionError = undefined;
     // A turn the CLI starts by itself (a background task's notice) while the plan is still used up can end
     // without asking the model anything: that does not show the limit lifted, so the session stays stopped on it.
     const kept = this.limitStopped === true && !m.is_error && !((m.usage?.output_tokens ?? 0) > 0);
@@ -834,12 +852,12 @@ export class ClaudeLive extends LiveAdapter {
     if (!replay && this.limitStopped && !kept) this.emit('limithit');
     // Signed out ("Not logged in · Please run /login") or a token the API turned away (401): not a limit, and another
     // account may do the work. Each result decides afresh, a quiet turn the CLI starts by itself included.
-    const said = String(m.result ?? '');
-    this.signedOut = !!m.is_error && !/hit your .*limit/i.test(said) && (m.api_error_status === 401 || signedOutText('claude', said));
+    this.signedOut = !subscriptionError && !!m.is_error && !/hit your .*limit/i.test(said) && (m.api_error_status === 401 || signedOutText('claude', said));
     if (!replay && this.signedOut) this.emit('signedout');
     this.approvals.clear();
     this.dropWaiting();
-    this.state.status = 'idle';
+    if (!stopping) this.state.status = subscriptionError ? 'error' : 'idle';
+    this.state.error = subscriptionError;
     this.state.turnStartedAt = undefined;
     this.overlayItems.delete('retry');
     for (const it of this.overlayItems.values()) if (it.kind === 'assistant' || it.kind === 'thinking') it.streaming = false;
@@ -867,6 +885,7 @@ export class ClaudeLive extends LiveAdapter {
       const id = `result:${m.uuid ?? Date.now()}`;
       this.overlayItems.set(id, { kind: 'system', id, seq: 0, ts: Date.now(), level: internal ? 'warn' : 'error', text, detail: internal ? raw : undefined });
     }
+    if (subscriptionError && !replay && !stopping) this.emit('subscriptionrefused');
     this.emit('result', m, replay);
   }
 

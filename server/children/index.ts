@@ -576,8 +576,11 @@ const MESSAGE: RunTool = {
  */
 export function resultMessage(o: { key: string; title: string; label: string; link: string; turn: Turn; error?: string; stopped?: string; summary?: string; after?: LimitAfter; still?: string; goneOn?: boolean }, now = Date.now()): string {
   const who = `Hydor subagent "${o.title}" (${o.key}, ${o.label})`;
-  if (o.after)
-    return `[The ${who} ${o.after.goes === 'account' && o.after.signedOut ? 'found its account signed out' : 'reached a usage limit'} and carries on${goesOn(o.after, now)}.]\n(Its reply comes when it finishes, so there is no need to start its work again. child_sessions shows how it stands; the user can open it at ${o.link}.)`;
+  if (o.after) {
+    const account = o.after.goes === 'account' ? o.after : null;
+    const why = account?.subscriptionRefused ? 'could not use its Claude subscription' : account?.signedOut ? 'found its account signed out' : 'reached a usage limit';
+    return `[The ${who} ${why} and carries on${goesOn(o.after, now)}.]\n(Its reply comes when it finishes, so there is no need to start its work again. child_sessions shows how it stands; the user can open it at ${o.link}.)`;
+  }
   const reply = o.turn.reply.trim();
   const head =
     o.turn.status === 'interrupted'

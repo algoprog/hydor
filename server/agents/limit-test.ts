@@ -12,10 +12,12 @@ const make = () => {
   const a = new ClaudeLive(runner, { sessionId: 's' } as any);
   let hits = 0;
   let outs = 0;
+  let subscriptionRefusals = 0;
   a.on('limithit', () => hits++);
   a.on('signedout', () => outs++);
-  const line = (m: object) => runner.emit('line', JSON.stringify(m), false);
-  return { a, line, hits: () => hits, outs: () => outs };
+  a.on('subscriptionrefused', () => subscriptionRefusals++);
+  const line = (m: object, replay = false) => runner.emit('line', JSON.stringify(m), replay);
+  return { a, line, hits: () => hits, outs: () => outs, subscriptionRefusals: () => subscriptionRefusals };
 };
 
 /** A Codex thread fed its app-server's notifications. */
@@ -36,6 +38,17 @@ const failed = { type: 'result', is_error: true, subtype: 'success', result: "Yo
 
 const notLoggedIn = { type: 'result', is_error: true, subtype: 'success', result: 'Not logged in · Please run /login', usage: { output_tokens: 0 } };
 const rejectedToken = { type: 'result', is_error: true, subtype: 'success', result: 'Failed to authenticate. API Error: 401 OAuth access token is invalid.', api_error_status: 401 };
+const subscriptionMessage = "Claude Code can't use your Claude subscription, usually because a payment is past due · Pay or renew at https://claude.ai/settings/billing";
+const subscriptionRefusal = {
+  type: 'assistant',
+  parent_tool_use_id: null,
+  error: 'oauth_org_not_allowed',
+  api_error_code: 'oauth_not_allowed_for_organization',
+  api_error_status: 403,
+  is_api_error_message: true,
+  message: { model: '<synthetic>', role: 'assistant', content: [{ type: 'text', text: subscriptionMessage }] },
+};
+const refusedResult = { type: 'result', subtype: 'success', is_error: true, result: subscriptionMessage, usage: { output_tokens: 0 } };
 
 const hitSummary = (name: string) =>
   `Agent "${name}" failed: Agent terminated early due to an API error: You've hit your 5-hour limit · resets 4:20am (UTC) (error type rate_limit, HTTP 429, request id req_1, model sent to the API: claude-sonnet-5-5)`;
@@ -43,6 +56,47 @@ const started = (id: string, description: string) => ({ type: 'system', subtype:
 const notice = (id: string, status: string, summary: string) => ({ type: 'system', subtype: 'task_notification', task_id: id, status, summary });
 
 const tests: [string, () => void][] = [
+  [
+    'a subscription refusal fails the turn with the provider message and emits a distinct recovery event',
+    () => {
+      const t = make();
+      t.line(subscriptionRefusal);
+      assert.equal(t.subscriptionRefusals(), 0, 'the turn has not ended yet');
+      t.line(refusedResult);
+      assert.equal(t.a.state.status, 'error');
+      assert.equal(t.a.state.error, subscriptionMessage);
+      assert.equal(t.subscriptionRefusals(), 1);
+      assert.equal(t.hits(), 0);
+      assert.equal(t.outs(), 0);
+
+      t.line({ type: 'user', message: { role: 'user', content: 'Try again' } });
+      t.line({ type: 'result', subtype: 'success', is_error: false, result: 'Done', usage: { output_tokens: 120 } });
+      assert.equal(t.a.state.status, 'idle');
+      assert.equal(t.a.state.error, undefined);
+      assert.equal(t.subscriptionRefusals(), 1);
+    },
+  ],
+  [
+    'replaying a subscription refusal does not start recovery',
+    () => {
+      const t = make();
+      t.line(subscriptionRefusal, true);
+      t.line(refusedResult, true);
+      assert.equal(t.subscriptionRefusals(), 0);
+      assert.equal(t.hits(), 0);
+      assert.equal(t.outs(), 0);
+    },
+  ],
+  [
+    'an unrelated 403 does not trigger subscription recovery',
+    () => {
+      const t = make();
+      const text = 'API Error: 403 Access denied to this resource';
+      t.line({ ...subscriptionRefusal, error: 'permission_error', api_error_code: 'access_denied', message: { ...subscriptionRefusal.message, content: [{ type: 'text', text }] } });
+      t.line({ ...refusedResult, result: text });
+      assert.equal(t.subscriptionRefusals(), 0);
+    },
+  ],
   [
     'a signed-out result flags the turn and says so, and is no limit hit',
     () => {

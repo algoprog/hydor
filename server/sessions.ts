@@ -312,7 +312,7 @@ const familyName = (family: string) => family.charAt(0).toUpperCase() + family.s
  * (`to`, by its name), on API credit, by itself once the limit lifts (`at`), or by other means (a message moved it
  * first, or a turn got through). A session its account's sign-out stopped moves the same way (`signedOut`).
  */
-export type LimitAfter = { goes: 'account'; to: string; signedOut?: boolean } | { goes: 'credit' } | { goes: 'resume'; at: number } | { goes: 'on' };
+export type LimitAfter = { goes: 'account'; to: string; signedOut?: boolean; subscriptionRefused?: boolean } | { goes: 'credit' } | { goes: 'resume'; at: number } | { goes: 'on' };
 
 /** How long a session moving by itself onto another account waits at most for the one before it to show its cost there. */
 const ARRIVAL_MS = 90_000;
@@ -320,6 +320,8 @@ const ARRIVAL_MS = 90_000;
 const LANDING_ROOM = 0.5;
 /** How long sessions moved onto an account by themselves keep it for themselves after the last came, once none of them works. */
 const LANDING_MS = 3 * 60_000;
+/** How long a subscription the provider just refused is passed over when a session automatically changes accounts. */
+const SUBSCRIPTION_REFUSAL_MS = 15 * 60_000;
 /** What a session that waits out a usage limit is told by its notice: an account with room it does not move to, kept for the sessions moved there lately. */
 export type LimitKept = { name: string; sessions: number };
 
@@ -866,7 +868,7 @@ export class SessionManager extends EventEmitter {
         if (ended !== undefined && (st === 'idle' || st === 'error')) {
           const t = { key: s.key, agent: s.agent, cwd: s.cwd, status: st, startedAt: ended, endedAt: now, external: false };
           setTimeout(() => turnEnded(t), 1500);
-          setTimeout(() => this.keepEnding(s.key, s.agent, st, now), 2000);
+          setTimeout(() => this.keepEnding(s.key, s.agent, st, now, s.live?.error), 2000);
           const hit = this.limitHits.delete(s.key);
           if (hit) this.limitEnds.set(s.key, now);
           this.afterTurn(s, hit, now);
@@ -1088,13 +1090,61 @@ export class SessionManager extends EventEmitter {
     }
   }
 
-  /** How each session's turn that its plan's usage limit stopped last carries on (`at`: when that turn ended). */
+  private subscriptionRefusals?: Map<string | undefined, number>;
+  private subscriptionEnds?: Map<string, number>;
+  private subscriptionRecoveries?: Map<string, Promise<LimitAfter | null>>;
+
+  /** Whether Claude Code's subscription, rather than the work, stopped this turn. */
+  stoppedBySubscription(key: string, since: number): boolean {
+    return (this.subscriptionEnds?.get(key) ?? -1) >= since;
+  }
+
+  /** A subscription rejection has no reset time and signing in again may not fix it. Try another subscription. */
+  private afterSubscriptionRefusal(l: Live) {
+    const { key, account } = l;
+    if (l.apiCredit || this.lives.get(key) !== l) return;
+    const at = Date.now();
+    (this.subscriptionRefusals ??= new Map()).set(account, at);
+    (this.subscriptionEnds ??= new Map()).set(key, at);
+    if (!autoSwitchOn(this.db) || this.switching.has(key)) return;
+    const recoveries = (this.subscriptionRecoveries ??= new Map());
+    this.switching.add(key);
+    const current = () => this.lives.get(key) === l && l.adapter.state.status === 'error' && !this.userStopped.has(key) && !this.external.get(key);
+    const after = this.inTurn('claude', async (): Promise<{ value: LimitAfter | null; arrived?: Promise<void> }> => {
+      if (!current()) return { value: null };
+      const to = await this.freeAccount('claude', account, this.familyOf(key), false, true, true);
+      if (!to || !current() || !autoSwitchOn(this.db)) return { value: null };
+      await this.carryOver(key, account, to.id, 'subscription');
+      if (this.userStopped.has(key) || !this.exists(key)) return { value: null };
+      const arrived = this.landed('claude', to, key);
+      try {
+        await this.send(key, 'The previous Claude account could not use its subscription. Continue the last request from this conversation.', [], [], true);
+        if (this.userStopped.has(key)) {
+          this.arriving.get(key)?.done();
+          return { value: null };
+        }
+      } catch (e) {
+        this.arriving.get(key)?.done();
+        throw e;
+      }
+      return { value: { goes: 'account', to: this.accountName('claude', to.id), subscriptionRefused: true }, arrived };
+    }).catch((e: Error) => {
+      this.emit('toast', { level: 'error', text: `${this.summary(key)?.title ?? 'A session'}: could not switch accounts: ${e.message}` });
+      return null;
+    }).finally(() => {
+      recoveries.delete(key);
+      this.switching.delete(key);
+    });
+    recoveries.set(key, after);
+    this.limitAfter.set(key, { at, after });
+  }
+
+  /** How each session's turn stopped by its account carries on (`at`: when that turn ended). */
   private limitAfter = new Map<string, { at: number; after: Promise<LimitAfter | null> }>();
 
   /**
-   * How a session whose turn its plan's usage limit stopped at `since` or later carries on, once that is settled (the
-   * move may first wait up to two minutes for its own subagents to stop); null when it stays stopped. Undefined when no
-   * limit stopped such a turn while the app ran. A Hydor subagent's lead hears which (server/children reportTurn).
+   * How a session whose account stopped a turn at `since` or later carries on, once that is settled; null when it stays
+   * stopped. Undefined when no such recovery was considered. A Hydor subagent's lead hears which.
    */
   afterLimit(key: string, since = 0): Promise<LimitAfter | null> | undefined {
     const a = this.limitAfter.get(key);
@@ -1485,6 +1535,7 @@ export class SessionManager extends EventEmitter {
       markSignedOut(adapter.agent, this.lives.get(key)?.account, adapter.state.error);
       if (!this.userStopped.has(key)) this.signedOutHits.add(key);
     });
+    adapter.on('subscriptionrefused', () => this.afterSubscriptionRefusal(l));
     // A tool call's input as the model writes it: Pages draws a page while it is being written.
     adapter.on('toolstream', (e: unknown) => this.emit('toolstream', key, e));
     adapter.on('ratelimit', (info: any) => {
@@ -1525,7 +1576,7 @@ export class SessionManager extends EventEmitter {
         setTimeout(() => {
           tl.readMore()
             .then(() => {
-              if (adapter.state.status === 'idle') tl.endTurn();
+              if (adapter.state.status === 'idle' || adapter.state.status === 'error') tl.endTurn();
             })
             .catch(() => {});
         }, 700);
@@ -1613,7 +1664,7 @@ export class SessionManager extends EventEmitter {
   private async spawn(
     agent: Agent,
     cwd: string,
-    opts: { sessionId?: string; threadId?: string; resume?: boolean; forkFrom?: string; forkAt?: string; model?: string; effort?: string; mode?: string; account?: string; acpAgent?: string; extra?: SessionExtra; prompt?: string },
+    opts: { sessionId?: string; threadId?: string; resume?: boolean; forkFrom?: string; forkAt?: string; model?: string; effort?: string; mode?: string; account?: string; acpAgent?: string; extra?: SessionExtra; prompt?: string; subscriptionOnly?: boolean },
   ): Promise<Live> {
     if (!fs.existsSync(cwd) || !fs.statSync(cwd).isDirectory()) throw new HttpError(400, `Folder not found: ${cwd}`);
     if (agent === 'acp') return this.spawnAcp(cwd, opts);
@@ -1630,7 +1681,7 @@ export class SessionManager extends EventEmitter {
     // Claude Code keeps a copy of each file it edits, per message, so "Edit from here" can put them back.
     const env: Record<string, string> = agent === 'claude' ? { ...agentBaseEnv(), ...acct, CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING: '1' } : { ...agentBaseEnv(), ...acct };
     // Every account at its limit and Use API credit on: Claude Code bills this run to the account's API key.
-    const credit = agent === 'claude' ? await this.creditKey(account, claudeFamily(opts.model)) : null;
+    const credit = agent === 'claude' && !opts.subscriptionOnly ? await this.creditKey(account, claudeFamily(opts.model)) : null;
     if (credit) env.ANTHROPIC_API_KEY = credit;
     const runId = crypto.randomBytes(6).toString('hex');
     if (agent === 'claude') {
@@ -1638,6 +1689,12 @@ export class SessionManager extends EventEmitter {
       // What the app's capabilities add: instructions (memory, the assistant), MCP servers, environment.
       const add = await spawnAdditions({ agent, key: `claude:${sessionId}`, cwd, runId, resume: !!opts.resume || !!opts.forkFrom, extra: opts.extra ?? sessionExtra(this.db, `claude:${sessionId}`), prompt: opts.prompt, model: opts.model, path: env.PATH });
       Object.assign(env, add.env);
+      if (opts.subscriptionOnly) {
+        // The alternate subscription is the authorization for this retry, even if the login shell sets different Claude credentials.
+        delete env.ANTHROPIC_API_KEY;
+        delete env.ANTHROPIC_AUTH_TOKEN;
+        delete env.CLAUDE_CODE_OAUTH_TOKEN;
+      }
       const o = { cwd, sessionId, resume: !!opts.resume, forkFrom: opts.forkFrom, forkAt: opts.forkAt, model: opts.model, effort: opts.effort, mode: opts.mode, pageServer: pageServerUrl(runId), add, runId };
       const meta: RunMeta = { runId, agent, key: `claude:${sessionId}`, createdAt: Date.now(), cwd, opts: { ...o, account, apiCredit: !!credit || undefined } };
       const runner = await Runner.start(meta, claudeSpec(o, env));
@@ -2261,13 +2318,15 @@ export class SessionManager extends EventEmitter {
    * when there is none. One found signed out lately is passed over, and one whose plan turned that model away. A limit of
    * another model alone does not count, unless `anyLimit` (for subagents whose model is not known).
    */
-  private async freeAccount(agent: AccountAgent, except: string | undefined, family: string | null = null, anyLimit = false, byItself = false): Promise<{ id: string | undefined; used: number } | null> {
+  private async freeAccount(agent: AccountAgent, except: string | undefined, family: string | null = null, anyLimit = false, byItself = false, subscriptionOnly = false): Promise<{ id: string | undefined; used: number } | null> {
     let best: { id: string | undefined; used: number } | null = null;
     const counts = anyLimit ? null : family;
     for (const id of accountPool(this.db, agent)) {
       if (id === except || isSignedOut(agent, id) || (family && this.refusesModel(agent, id, family))) continue;
+      if (agent === 'claude' && Date.now() - (this.subscriptionRefusals?.get(id) ?? -Infinity) < SUBSCRIPTION_REFUSAL_MS) continue;
       const u = await this.usageOf(agent, id);
       if (SessionManager.usedUp(u, counts)) continue;
+      if (subscriptionOnly && !u?.windows.some((w) => w.usedPercent != null && limitHolds(w.model, counts))) continue;
       // A session moving by itself passes over an account kept for the sessions moved there lately (keptFor).
       if (byItself && this.keptFor(agent, id, u, counts) !== null) continue;
       const used = SessionManager.usedFor(u, counts);
@@ -2535,7 +2594,7 @@ export class SessionManager extends EventEmitter {
   stoppedAtLimit(key: string, since = 0): boolean {
     const a = this.lives.get(key)?.adapter;
     // A turn its account's sign-out stopped is no failure of the work either: a tier above would fail the same way.
-    return (this.limitEnds.get(key) ?? -1) >= since || this.limitHits.has(key) || a?.limitStopped === true || (this.signedOutEnds.get(key) ?? -1) >= since || this.signedOutHits.has(key) || a?.signedOut === true;
+    return (this.limitEnds.get(key) ?? -1) >= since || this.limitHits.has(key) || a?.limitStopped === true || (this.signedOutEnds.get(key) ?? -1) >= since || this.signedOutHits.has(key) || a?.signedOut === true || this.stoppedBySubscription(key, since);
   }
 
   /** Sessions whose running turn stopped on the plan's usage limit, as the agent said. */
@@ -2723,7 +2782,7 @@ export class SessionManager extends EventEmitter {
    * Moves the session to the account, says so (`why` it moves: a limit, a sign-out, or a plan without the session's model),
    * and brings a Codex goal along. True when that goal continues it by itself.
    */
-  private async carryOver(key: string, from: string | undefined, to: string | undefined, why: 'limit' | 'signedout' | 'model' = 'limit'): Promise<boolean> {
+  private async carryOver(key: string, from: string | undefined, to: string | undefined, why: 'limit' | 'signedout' | 'model' | 'subscription' = 'limit'): Promise<boolean> {
     const agent = this.accountAgentOf(key);
     if (!agent) return false;
     const s = this.summary(key);
@@ -2741,7 +2800,9 @@ export class SessionManager extends EventEmitter {
       text:
         why === 'signedout'
           ? `${title}: ${was} is signed out, so it continues on ${now}`
-          : family
+          : why === 'subscription'
+            ? `${title}: Claude Code could not use ${was}'s subscription, so it continues on ${now}`
+            : family
             ? `${title}: ${was}'s plan does not include ${familyName(family)}, so it continues on ${now}`
             : `${title}: ${was} is at its usage limit, so it continues on ${now}`,
     });
@@ -2902,18 +2963,18 @@ export class SessionManager extends EventEmitter {
    * silently took the session over and the first ran on unseen, its tools answering "No session runs with that
    * address". A second caller now waits for the first's start.
    */
-  start(key: string, cfg: LiveConfig = {}, prompt?: string): Promise<void> {
+  start(key: string, cfg: LiveConfig = {}, prompt?: string, subscriptionOnly = false): Promise<void> {
     if (this.lives.has(key)) return Promise.resolve();
     const going = this.agentStarts.get(key);
     if (going) return going;
-    const p = this.startNow(key, cfg, prompt).finally(() => {
+    const p = this.startNow(key, cfg, prompt, subscriptionOnly).finally(() => {
       if (this.agentStarts.get(key) === p) this.agentStarts.delete(key);
     });
     this.agentStarts.set(key, p);
     return p;
   }
 
-  private async startNow(key: string, cfg: LiveConfig = {}, prompt?: string): Promise<void> {
+  private async startNow(key: string, cfg: LiveConfig = {}, prompt?: string, subscriptionOnly = false): Promise<void> {
     refuseSubagent(leadsOf(this), key);
     if (this.lives.has(key)) return;
     checkModelSwitch(this.db, key, cfg.model);
@@ -2935,7 +2996,7 @@ export class SessionManager extends EventEmitter {
     if (agent === 'acp') {
       const r = this.db.prepare('select acp_agent from app_sessions where key = ?').get(key) as { acp_agent: string | null } | undefined;
       await this.spawn('acp', cwd, { sessionId: id, resume: true, model, effort, mode: cfg.mode ?? prefs.mode ?? undefined, account, acpAgent: r?.acp_agent ?? undefined, prompt });
-    } else await this.spawn(agent, cwd, agent === 'claude' ? { sessionId: id, resume: hasTranscript, model, effort, mode, account, prompt } : { threadId: id, model, effort, mode, account, prompt });
+    } else await this.spawn(agent, cwd, agent === 'claude' ? { sessionId: id, resume: hasTranscript, model, effort, mode, account, prompt, subscriptionOnly } : { threadId: id, model, effort, mode, account, prompt });
     this.db
       .prepare(
         `insert into app_sessions (key, agent, cwd, model, effort, mode, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?)
@@ -2968,6 +3029,7 @@ export class SessionManager extends EventEmitter {
 
   async stop(key: string) {
     this.holdQueue(key);
+    if (this.subscriptionRecoveries?.has(key)) this.userStopped.add(key);
     const l = this.lives.get(key);
     if (!l) return;
     l.adapter.state.status = 'stopping';
@@ -3094,6 +3156,7 @@ export class SessionManager extends EventEmitter {
 
   /** One session's own part of stopAll: its turn and its running background tasks, and its queue held. */
   private async stopOwn(key: string): Promise<{ turn: boolean; tasks: number }> {
+    if (this.subscriptionRecoveries?.has(key)) this.userStopped.add(key);
     const a = this.lives.get(key)?.adapter;
     const status = a?.state.status;
     const turn = status === 'starting' || status === 'working' || status === 'waiting';
@@ -3648,7 +3711,7 @@ export class SessionManager extends EventEmitter {
   }
 
   /** Hands a message to the session's agent; 'queued' when it went to the queue instead, for the agent to take later. */
-  async send(key: string, text: string, images: ImageInput[] = [], files: FileInput[] = []): Promise<'queued' | undefined> {
+  async send(key: string, text: string, images: ImageInput[] = [], files: FileInput[] = [], subscriptionOnly = false): Promise<'queued' | undefined> {
     refuseSubagent(leadsOf(this), key);
     if (!text.trim() && !images.length && !files.length) throw new HttpError(400, 'Empty message');
     const queued = () => {
@@ -3657,17 +3720,21 @@ export class SessionManager extends EventEmitter {
     };
     // The agent has not had its first message yet (it waits for the project's memory): this one goes after it.
     if (this.gates.has(key)) return queued();
-    return this.handing(key, () => this.sendNow(key, text, images, files, queued));
+    const recovery = !subscriptionOnly && this.subscriptionRecoveries?.get(key);
+    if (recovery) await recovery;
+    return this.handing(key, () => this.sendNow(key, text, images, files, queued, subscriptionOnly));
   }
 
-  private async sendNow(key: string, text: string, images: ImageInput[], files: FileInput[], queued: () => 'queued'): Promise<'queued' | undefined> {
+  private async sendNow(key: string, text: string, images: ImageInput[], files: FileInput[], queued: () => 'queued', subscriptionOnly = false): Promise<'queued' | undefined> {
     await beforeSend(key);
     await this.switchBeforeSend(key).catch(() => {});
-    if (!this.lives.has(key)) await this.start(key);
+    if (subscriptionOnly && this.userStopped.has(key)) return;
+    if (!this.lives.has(key)) await this.start(key, {}, undefined, subscriptionOnly);
     const l = this.live(key);
     // Custom accepts follow-ups between steps; other ACP agents take only one prompt at a time.
     if (l.agent === 'acp' && (l.adapter.state.status === 'starting' || (!this.isCustom(key) && ['working', 'waiting'].includes(l.adapter.state.status)))) return queued();
     await this.snapshot(key);
+    if (subscriptionOnly && this.userStopped.has(key)) return;
     this.limitHits.delete(key);
     this.signedOutHits.delete(key);
     this.userStopped.delete(key);
@@ -3678,7 +3745,9 @@ export class SessionManager extends EventEmitter {
     this.emit('resumeCancelled', key);
     try {
       const first = [takeFirst(l, text), this.takeMoveNote(key, text)].filter(Boolean).join('\n\n');
-      await l.adapter.sendMessage(await withNotes(key, withFiles(text, this.saveFiles(files)), text, first), this.saveImages(images));
+      const message = await withNotes(key, withFiles(text, this.saveFiles(files)), text, first);
+      if (subscriptionOnly && this.userStopped.has(key)) return;
+      await l.adapter.sendMessage(message, this.saveImages(images));
     } catch (e) {
       // A Custom process started before the update may not know _hydor/message. Keep the user's
       // original message and attachments in the persistent queue, without stopping its running turn.
