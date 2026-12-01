@@ -31165,5 +31165,6 @@
   "Installing Antigravity CLI first, with Google’s installer: this takes a minute or two.": "正在先用 Google 的安装程序安装 Antigravity CLI：这需要一两分钟。",
   "You can also run the installer yourself, on the computer Hydor runs on, and then try again:": "你也可以在运行 Hydor 的电脑上自己运行安装程序，然后重试：",
   "Antigravity CLI is not set up here: sign in to it in Settings → Agents → Accounts": "此处尚未设置 Antigravity CLI：请在 设置 → 智能体 → 账户 中登录",
-  "Reading how much of the plan is left…": "正在读取套餐剩余额度…"
+  "Reading how much of the plan is left…": "正在读取套餐剩余额度…",
+  "That is a PDF: saved as text, it would no longer open": "这是 PDF 文件：如果保存为文本，将无法再打开"
 }

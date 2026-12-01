@@ -7,6 +7,7 @@
 // Every git command runs with arguments as a list (never a shell), never asks for anything (no password
 // prompt, no editor) and gives up after a while; names and paths are checked before they reach git.
 import { execFile, spawn } from 'node:child_process';
+import { looksBinary } from './files.ts';
 import { isAbsPath } from './platform.ts';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -239,7 +240,7 @@ async function countLines(abs: string): Promise<{ added?: number; removed?: numb
     const st = await fs.promises.stat(abs);
     if (!st.isFile() || st.size > 2 << 20) return {};
     const buf = await fs.promises.readFile(abs);
-    if (buf.subarray(0, 8000).includes(0)) return { binary: true };
+    if (looksBinary(abs, buf)) return { binary: true };
     let n = 0;
     for (const b of buf) if (b === 10) n++;
     if (buf.length && buf[buf.length - 1] !== 10) n++;

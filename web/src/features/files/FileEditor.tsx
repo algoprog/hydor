@@ -76,6 +76,13 @@ const MEDIA: Record<string, 'image' | 'pdf' | 'video' | 'audio'> = {
   weba: 'audio',
 };
 
+/**
+ * A picture, a sound, a video or a PDF whose bytes came as text: an older Hydor (another machine's, say) took one with no NUL
+ * near its start for a text file, a PDF most often. Saved as text it would be ruined, so it is never opened to edit as one.
+ */
+const cameAsText = (path: string, kind: (typeof MEDIA)[string] | undefined, f: FileData) =>
+  !!kind && f.content != null && !/\.svg$/i.test(path) && ((kind === 'pdf' && f.content.slice(0, 1024).includes('%PDF-')) || f.content.includes('\ufffd'));
+
 /** The text editor's keys, for the shortcuts list (More → Keyboard shortcuts). */
 const SHORTCUTS: ShortcutGroup[] = [
   {
@@ -282,7 +289,8 @@ export function FileEditor({
   const load = useCallback(async (keep = false) => {
     setError('');
     try {
-      const f = await api<FileData>(`/api/fs/read?path=${encodeURIComponent(path)}`);
+      const read = await api<FileData>(`/api/fs/read?path=${encodeURIComponent(path)}`);
+      const f = cameAsText(path, media, read) ? { ...read, binary: true, content: null } : read;
       const text = forEditor(f.content ?? '');
       const disk = detectEol(f.content ?? '');
       const kept = keep && !embedded ? getDraft(path) : undefined;

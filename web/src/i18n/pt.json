@@ -29329,5 +29329,6 @@
   "Installing Antigravity CLI first, with Google’s installer: this takes a minute or two.": "Instalando o Antigravity CLI primeiro, com o instalador do Google: isso leva um ou dois minutos.",
   "You can also run the installer yourself, on the computer Hydor runs on, and then try again:": "Você também pode executar o instalador, no computador em que o Hydor está rodando, e depois tentar de novo:",
   "Antigravity CLI is not set up here: sign in to it in Settings → Agents → Accounts": "O Antigravity CLI não está configurado aqui: entre nele em Configurações → Agentes → Contas",
-  "Reading how much of the plan is left…": "Lendo quanto resta do plano…"
+  "Reading how much of the plan is left…": "Lendo quanto resta do plano…",
+  "That is a PDF: saved as text, it would no longer open": "É um PDF: salvo como texto, ele não abriria mais"
 }

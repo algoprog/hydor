@@ -27,6 +27,7 @@ import { HttpError } from '../auth.ts';
 import { spending, statsCost } from '../budget/spend.ts';
 import { config } from '../config.ts';
 import { extractText } from '../documents/extract.ts';
+import { looksBinary } from '../files.ts';
 import type { Deps, RunCtx } from '../features/types.ts';
 import { tierPick } from '../assistants/tiers.ts';
 import { AGENT_FILE } from '../models/config.ts';
@@ -410,7 +411,7 @@ async function fileText(file: string): Promise<string | null> {
     if (r.status === 0 && r.stdout.trim()) return r.stdout.replace(/\f/g, '\n');
   }
   const buf = fs.readFileSync(file);
-  if (buf.subarray(0, 8000).includes(0)) return null;
+  if (looksBinary(file, buf)) return null;
   return buf.toString('utf8');
 }
 

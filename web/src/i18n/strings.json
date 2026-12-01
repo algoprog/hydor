@@ -22489,6 +22489,7 @@
 "That is a drawing (SVG), which picture models cannot take: use a PNG, JPEG or WebP picture":"server/images/make.ts",
 "That is a folder":"server/files.ts",
 "That is a lot of agents: delete some first":"server/assistants/store.ts",
+"That is a PDF: saved as text, it would no longer open":"server/files.ts",
 "That is as many runs as one visitor gets in an hour. Try again {0}.":"server/apps/public.ts",
 "That is Hydor itself":"server/index.ts",
 "That is long for a description: say it in a few sentences":"server/assistants/index.ts",

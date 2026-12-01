@@ -1,6 +1,7 @@
 // File explorer / editor backend: listing with git decorations, reading, atomic writes,
 // trash-backed deletes, content and name search (ripgrep), and resumable chunked uploads.
 import { execFile, spawn } from 'node:child_process';
+import { isUtf8 } from 'node:buffer';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -134,10 +135,43 @@ export async function listDir(dirIn: string, opts: { hidden?: boolean; dirsOnly?
   return { path: dir, parent: path.dirname(dir) === dir ? null : path.dirname(dir), gitRoot: root, entries: out };
 }
 
-function looksBinary(buf: Buffer): boolean {
-  const n = Math.min(buf.length, 8000);
-  for (let i = 0; i < n; i++) if (buf[i] === 0) return true;
-  return false;
+const PDF_HEADER = Buffer.from('%PDF-');
+
+/**
+ * Whether a file is a PDF by its bytes (its first 1,024 or more). One whose start is written as text has no NUL for
+ * thousands of bytes, so looking for one does not tell. In a file named .pdf the header may come a little late, as readers
+ * allow (some have a line or a mail's headers before it); under another name only first thing, so that a text that merely
+ * mentions it is not taken for one.
+ */
+export function isPdf(file: string, start: Buffer): boolean {
+  const at = start.subarray(0, 1024).indexOf(PDF_HEADER);
+  return at === 0 || (at > 0 && /\.pdf$/i.test(file));
+}
+
+/** Pictures, sounds, videos and PDFs by their names (an SVG is text). */
+const MEDIA_NAME = /\.(png|jpe?g|gif|webp|ico|bmp|avif|pdf|mp4|webm|mov|m4v|mkv|ogv|mp3|wav|og[ga]|opus|m4a|aac|flac|weba)$/i;
+
+/**
+ * Whether a file is shown as what it is rather than as text to edit: it has a NUL near its start, it is a PDF, or it is
+ * named as a picture, a sound, a video or a PDF and its bytes are no text (a Git LFS pointer named like a picture is text,
+ * and reads as such). `buf` is the whole file.
+ */
+export function looksBinary(file: string, buf: Buffer): boolean {
+  return buf.subarray(0, 8000).includes(0) || isPdf(file, buf) || (MEDIA_NAME.test(file) && !isUtf8(buf));
+}
+
+/** Whether the file there now is a PDF (only its start is read). */
+async function pdfOnDisk(file: string): Promise<boolean> {
+  const fd = await fs.promises.open(file, 'r').catch(() => null);
+  if (!fd) return false;
+  try {
+    const { buffer, bytesRead } = await fd.read(Buffer.alloc(1024), 0, 1024, 0);
+    return isPdf(file, buffer.subarray(0, bytesRead));
+  } catch {
+    return false;
+  } finally {
+    await fd.close();
+  }
 }
 
 export async function readFile(fileIn: string) {
@@ -153,7 +187,7 @@ export async function readFile(fileIn: string) {
   // Notebooks carry their plots inline, so they get the larger write limit.
   if (st.size > (file.endsWith('.ipynb') ? 40 * 1024 * 1024 : MAX_TEXT)) return { ...base, binary: false, tooLarge: true, content: null as string | null };
   const buf = await fs.promises.readFile(file);
-  if (looksBinary(buf)) return { ...base, binary: true, tooLarge: false, content: null as string | null };
+  if (looksBinary(file, buf)) return { ...base, binary: true, tooLarge: false, content: null as string | null };
   return { ...base, binary: false, tooLarge: false, content: buf.toString('utf8') };
 }
 
@@ -244,6 +278,8 @@ export async function writeFile(fileIn: string, content: string | Buffer, o: { e
   } catch (e) {
     if (e instanceof HttpError) throw e;
   }
+  // A PDF's bytes read as text do not write back as they were: the file would be ruined.
+  if (exists && typeof content === 'string' && (await pdfOnDisk(file))) throw new HttpError(400, 'That is a PDF: saved as text, it would no longer open');
   if (!exists) await fs.promises.mkdir(path.dirname(file), { recursive: true });
   const tmp = path.join(path.dirname(file), `.${path.basename(file)}.${crypto.randomBytes(4).toString('hex')}.tmp`);
   await fs.promises.writeFile(tmp, content, { mode });
