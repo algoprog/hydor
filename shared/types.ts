@@ -590,6 +590,8 @@ export interface QueuedMessage {
   id: string;
   text: string;
   at: number;
+  /** Handed to the agent already: it goes into the running turn at the agent's next step, and leaves the queue then. */
+  joins?: boolean;
   images?: number;
   files?: number;
   /** What is attached, to show and to edit. */

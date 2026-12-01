@@ -24,7 +24,7 @@ import { enc, spentOf, type Conn } from './client.ts';
 import { conversationLines, openBrowser, readUsage, resolveKey, sessionLines, shortKey, statusWord, tierLines, usageLines, whyNoReply } from './commands.ts';
 import { commandItems, contextOf, filterKeep, historyItems, listsFolder, menuRows, rank, windowTop, type Context, type Item, type Ranked } from './complete.ts';
 import { ghostOf, ghostWord, KeyReader, layout, LineEditor, type Key } from './editor.ts';
-import { approvalBody, approvalKeys, approvalLines, approvalNeedsApp, askBody, browserCard, browserCardId, browserCardLines, browserChoiceLine, browserKeys, choiceLine, dialogBody, INDENT, isDeny, itemLines, LOGO, logo, modelLabel, runningLine, shimmer, stepLines, textLines, tierName, type Look } from './lines.ts';
+import { queuedNewsWords, approvalBody, approvalKeys, approvalLines, approvalNeedsApp, askBody, browserCard, browserCardId, browserCardLines, browserChoiceLine, browserKeys, choiceLine, dialogBody, INDENT, isDeny, itemLines, LOGO, logo, modelLabel, runningLine, shimmer, stepLines, textLines, tierName, type Look } from './lines.ts';
 import { backgroundEnd, busy, historyLines, lastReply, Printer, SessionView } from './session.ts';
 import { Screen, suspend, takeTerminal } from './screen.ts';
 import { setTerminalPref, terminalPrefs, type TerminalPrefs } from './settings-table.ts';
@@ -489,7 +489,7 @@ export class Chat {
       if (bg.length) rows.push(truncate(`${INDENT}${p.accent('◆')} ${p.dim(backgroundWords(bg))}`, width));
     }
     rows.push(...this.cardRows(look));
-    for (const q of (view?.summary?.queue ?? []).slice(0, 3)) rows.push(truncate(`${INDENT}${p.dim(`◦ queued: ${q.text.replace(/\s+/g, ' ')}`)}`, width));
+    for (const q of (view?.summary?.queue ?? []).slice(0, 3)) rows.push(truncate(`${INDENT}${p.dim(`◦ ${queuedNewsWords(q) ?? `queued: ${q.text.replace(/\s+/g, ' ')}`}`)}`, width));
     if ((view?.summary?.queue?.length ?? 0) > 3) rows.push(`${INDENT}${p.dim(`◦ and ${view!.summary!.queue!.length - 3} more`)}`);
     if (this.working()) {
       const l = view?.live;

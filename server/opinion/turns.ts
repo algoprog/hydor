@@ -1,12 +1,16 @@
 // A conversation's turns, as the timeline groups them: a message from the user and everything the agent
 // did until the next one. Child sessions report a turn's reply; a second opinion checks a turn's work.
+import { joinedNews } from '../../shared/children.ts';
 import type { FileChange, TimelineItem, UserItem } from '../../shared/types.ts';
 
 /** The program's own record of a model switch ("/model …": Claude Code writes one down when a session's model changes, mid-turn too, as when it steps up to Max). */
 const modelSwitch = (it: UserItem) => it.meta === 'slash' && /^\/model\b/.test(it.text.trim());
 
-/** A message from the user that begins a turn (not a note the harness added, a command's output, nor a model switch written down mid-turn). */
-export const opensTurn = (it: TimelineItem): it is UserItem => it.kind === 'user' && it.meta !== 'note' && it.meta !== 'command-output' && !modelSwitch(it);
+/**
+ * A message from the user that begins a turn (not a note the harness added, a command's output, a model switch written down
+ * mid-turn, nor a Hydor subagent's news that came in the middle of one).
+ */
+export const opensTurn = (it: TimelineItem): it is UserItem => it.kind === 'user' && it.meta !== 'note' && it.meta !== 'command-output' && !modelSwitch(it) && !joinedNews(it);
 
 export interface Turn {
   /** The message that began it; none for what came before the first one. */
@@ -37,6 +41,9 @@ function build(prompt: UserItem | undefined, items: TimelineItem[]): Turn {
       lastStep = i;
       if (it.tool.files && it.tool.status !== 'error' && it.tool.status !== 'declined') files.push(...it.tool.files);
       if (it.tool.category === 'command') commands.push({ title: it.tool.title, failed: it.tool.status === 'error' || (it.tool.exitCode != null && it.tool.exitCode !== 0) });
+    } else if (joinedNews(it)) {
+      // The reply is what it wrote after the last it was given, as after its last step.
+      lastStep = i;
     } else if (it.kind === 'turn') status = it.status;
     else if (it.kind === 'system' && it.level === 'error') error = it.detail || it.text;
   });

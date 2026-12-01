@@ -1,6 +1,7 @@
 // Claude Code transcript (~/.claude/projects/<project>/<session>.jsonl) -> timeline items.
 import type { DB } from '../db.ts';
 import { costOf } from '../prices.ts';
+import { isChildNews } from '../../shared/children.ts';
 import type { BackgroundTask, FileChange, GoalInfo, Question, SessionStats, SubagentReply, TimelineItem, TodoEntry, ToolInfo, ToolItem, ToolSubagent } from '../../shared/types.ts';
 import {
   ActivityLog,
@@ -419,7 +420,9 @@ export class ClaudeParser {
     // A conversation carried over from another agent: the request is what follows its context.
     const ho = splitHandoff(textIn);
     const text = ho ? ho.request : textIn;
-    // A message typed while the agent works joins the running turn.
+    // A message typed while the agent works joins the running turn. A Hydor subagent's news joins it when it is taken in:
+    // its line has the time it was sent, which may be minutes before the step it then follows ended.
+    if (meta === 'queued' && this.turn && isChildNews(text) && ts) ts = Math.max(ts, this.genPrevTs ?? 0);
     if (meta !== 'queued' || !this.turn) this.startTurn(id, ts);
     this.genPrevTs = ts; // the reply after this prompt is generated from here
     this.stats.userMessages++;

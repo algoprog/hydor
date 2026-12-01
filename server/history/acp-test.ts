@@ -29,4 +29,72 @@ assert.equal(tool.tool.status, 'ok');
 const said = p.items.filter((i) => i.kind === 'assistant') as any[];
 assert.equal(said.length, 1);
 assert.equal(said[0].text, 'Done and dusted.\n\nBye', 'a message starts at its first word, and keeps its own blank lines');
+
+// A Hydor subagent's news that joined the running turn (a prompt line with joined: true) is part of that turn.
+{
+  const NEWS = '[Reply from the Hydor subagent "Count words" (claude:abc, Claude Code · sonnet)]\n42 words.';
+  const read = (lines: object[]) => {
+    const q = new AcpParser({ retain: true, collectChunks: false });
+    for (const l of lines) q.feed(JSON.stringify(l));
+    return q;
+  };
+  const users = (q: AcpParser) => q.items.filter((i) => i.kind === 'user') as any[];
+  const turns = (q: AcpParser) => q.items.filter((i) => i.kind === 'turn') as any[];
+  const step = (n: number) => update({ sessionUpdate: 'tool_call', toolCallId: `s${n}`, title: 'ls', kind: 'execute', status: 'completed' }, n);
+
+  // In an open turn: the turn goes on, keeps its start, and the news is a line of it.
+  const open = read([
+    { t: 'meta', ts: t0, agent: 'console', name: 'Custom', cwd: '/tmp' },
+    { t: 'prompt', ts: t0 + 1000, id: 'p1', text: 'Count the words' },
+    update({ sessionUpdate: 'tool_call', toolCallId: 'c1', title: 'wc', kind: 'execute', status: 'completed' }, 20),
+    { t: 'prompt', ts: t0 + 5000, id: 'n1', text: NEWS, joined: true },
+    update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Thanks, 42 it is.' } }, 70),
+    { t: 'end', ts: t0 + 9000, stopReason: 'end_turn' },
+  ]);
+  const [first, news] = users(open);
+  assert.equal(first.text, 'Count the words');
+  assert.equal(first.meta, undefined);
+  assert.equal(news.text, NEWS);
+  assert.equal(news.meta, 'queued', 'a line of the turn, not its beginning');
+  assert.equal(news.turn, 'n1', 'Custom cuts its conversation from here under the news’ id');
+  assert.equal(turns(open).length, 1, 'one turn');
+  assert.equal(turns(open)[0].durationMs, 8000, 'counted from the first prompt');
+  assert.equal(turns(open)[0].status, 'completed');
+  assert.equal(open.stats.userMessages, 1, 'the news is no message of the person’s');
+  assert.equal(open.stats.turns, 1);
+  // The reply is the text after it, in the same turn.
+  const reply = open.items.find((i) => i.kind === 'assistant') as any;
+  assert.equal(reply.text, 'Thanks, 42 it is.');
+  assert.equal(reply.turn, 'n1', 'what follows the news goes by its id, where Custom can cut');
+  assert.equal(turns(open)[0].id, 'turn:n1');
+  assert.deepEqual(open.items.filter((i) => i.kind === 'tool').map((i) => i.turn), ['p1'], 'what came before it keeps the prompt’s');
+  const order = open.items.map((i) => i.kind);
+  assert.ok(order.indexOf('user') < order.indexOf('tool') && order.lastIndexOf('user') > order.indexOf('tool'), 'in order');
+
+  // With no turn open it begins one, as any prompt.
+  const alone = read([
+    { t: 'meta', ts: t0, agent: 'console', name: 'Custom', cwd: '/tmp' },
+    { t: 'prompt', ts: t0 + 1000, id: 'n1', text: NEWS, joined: true },
+    step(20),
+    { t: 'end', ts: t0 + 4000, stopReason: 'end_turn' },
+  ]);
+  const [only] = users(alone);
+  assert.equal(only.meta, undefined, 'it begins the turn');
+  assert.equal(only.turn, 'n1');
+  assert.equal(turns(alone).length, 1);
+  assert.equal(turns(alone)[0].durationMs, 3000);
+  assert.equal(alone.stats.userMessages, 1);
+
+  // After a turn that ended: a new turn, not the end of the one before.
+  const after = read([
+    { t: 'meta', ts: t0, agent: 'console', name: 'Custom', cwd: '/tmp' },
+    { t: 'prompt', ts: t0 + 1000, id: 'p1', text: 'Count the words' },
+    { t: 'end', ts: t0 + 3000, stopReason: 'end_turn' },
+    { t: 'prompt', ts: t0 + 6000, id: 'n1', text: NEWS, joined: true },
+    { t: 'end', ts: t0 + 9000, stopReason: 'end_turn' },
+  ]);
+  assert.deepEqual(users(after).map((u) => u.meta), [undefined, undefined]);
+  assert.deepEqual(turns(after).map((x) => x.durationMs), [2000, 3000]);
+}
+
 console.log('acp history tests passed');

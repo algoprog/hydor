@@ -5,7 +5,7 @@
 // streaming text's finished chunks as they finish); what is still under way is left for the redrawn region.
 import { EventEmitter } from 'node:events';
 import type { BrowserNote, BrowserView } from '../../shared/browser.ts';
-import { childReplyOf, type ChildNote } from '../../shared/children.ts';
+import { childRepliesOf, isChildNews, joinedNews, type ChildNote } from '../../shared/children.ts';
 import type { SessionNote } from '../../shared/features.ts';
 import type { BackgroundTask, LiveOverlay, LiveState, ServerEvent, SessionSummary, TimelineItem, TimelinePage, ToolItem, TurnItem } from '../../shared/types.ts';
 import { enc, type Conn } from './client.ts';
@@ -203,8 +203,12 @@ export class SessionView extends EventEmitter {
       if (old) old.replaced = true;
     }
     if (this.helpers.has(c.child)) return;
-    const replies = this.items.filter((i) => i.kind === 'user' && childReplyOf(i.text)?.key === c.child).length;
-    this.helpers.set(c.child, { key: c.child, note: c, summary: null, turns: 1, replies });
+    // The news of it so far: its replies (and how it ended without one), and the times a usage limit stopped it, whose turn
+    // owed no reply of its own (it carries on in another).
+    const news = this.items.flatMap((i) => (i.kind === 'user' ? (childRepliesOf(i.text) ?? []) : [])).filter((r) => r.key === c.child);
+    const replies = news.filter((r) => r.ended === 'replied' || r.ended === 'stopped' || r.ended === 'failed').length;
+    const limits = news.filter((r) => r.ended === 'continues').length;
+    this.helpers.set(c.child, { key: c.child, note: c, summary: null, turns: Math.max(replies, 1 - limits), replies });
     void this.conn
       .api<{ summary: SessionSummary | null; live: LiveState | null }>('GET', `/api/sessions/${enc(c.child)}`)
       .then((r) => {
@@ -215,14 +219,22 @@ export class SessionView extends EventEmitter {
       .catch(() => {});
   }
 
-  /** A reply from a subagent in the lead's conversation. */
+  /**
+   * The news of subagents in the lead's conversation, each piece for its own subagent (a message may hold several). A reply
+   * (or how it ended without one) is the reply that was owed. A usage limit that stopped it is not: its turn is settled
+   * with no reply, and the reply comes with the turn it carries on in. Nor is "runs again": the card of the subagent that
+   * takes over its brief marks it replaced (noteHelper), and its reply comes from that one.
+   */
   private countReply(it: TimelineItem) {
     if (it.kind !== 'user') return;
-    const r = childReplyOf(it.text);
-    const h = r && this.helpers.get(r.key);
-    if (h) {
-      h.replies++;
-      h.idleSince = undefined;
+    for (const r of childRepliesOf(it.text) ?? []) {
+      const h = this.helpers.get(r.key);
+      if (!h) continue;
+      if (r.ended === 'continues') h.turns = Math.max(h.replies, h.turns - 1);
+      else if (r.ended !== 'again') {
+        h.replies++;
+        h.idleSince = undefined;
+      }
     }
   }
 
@@ -452,7 +464,7 @@ export class Printer {
   private groupOf(it: TimelineItem): Group {
     if (it.kind === 'assistant') return 'text';
     if (it.kind === 'turn') return 'turn';
-    if (it.kind === 'user' && !childReplyOf(it.text) && !it.peer && it.meta !== 'note' && it.meta !== 'command-output') return 'prompt';
+    if (it.kind === 'user' && !isChildNews(it.text) && !it.peer && it.meta !== 'note' && it.meta !== 'command-output') return 'prompt';
     return 'step';
   }
 
@@ -559,7 +571,8 @@ export function historyLines(items: TimelineItem[], notes: SessionNote[], look: 
   const turns: TimelineItem[][] = [];
   let cur: TimelineItem[] = [];
   for (const it of items) {
-    if (it.kind === 'user' && cur.some((x) => x.kind !== 'user')) {
+    // A subagent's news that came in the middle of a turn is part of it: it begins none.
+    if (it.kind === 'user' && !joinedNews(it) && cur.some((x) => x.kind !== 'user')) {
       turns.push(cur);
       cur = [];
     }

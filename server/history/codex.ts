@@ -3,6 +3,7 @@
 // Newer CLIs write `event_msg/item_completed` records (the same ThreadItems the app
 // server streams); those are used when a turn has them. Older rollouts only have the
 // raw Responses API items (function calls, custom tool calls, messages).
+import { isChildNews } from '../../shared/children.ts';
 import type { FileChange, GoalInfo, Question, SessionStats, SubagentReply, TimelineItem, TodoEntry, ToolInfo, ToolItem, ToolSubagent } from '../../shared/types.ts';
 import {
   ActivityLog,
@@ -94,6 +95,8 @@ export class CodexParser {
   private turnStart?: number;
   /** The current turn has item_completed records, so raw response items are ignored. */
   private turnItems = false;
+  /** The turn that has had the message that began it: one after that joined it. */
+  private turnAsked?: string;
   private turnModel?: string;
   private turnTokens = { in: 0, out: 0, cached: 0 };
   private lastTotals: Json | null = null;
@@ -324,6 +327,7 @@ export class CodexParser {
     // Codex's own context (a goal set, a nudge to keep working on it) is not something the user typed.
     const internal = /^<codex_internal_context source="([^"]*)">([\s\S]*?)<\/codex_internal_context>\s*$/.exec(textIn.trim());
     if (internal) {
+      this.turnAsked = this.turnId;
       const note = internal[1] === 'user_goal' ? goalNote(internal[2]) : '';
       if (note) this.upsert({ kind: 'user', id, seq: 0, ts, text: note, meta: 'command-output' });
       // Clears, pauses and resumes are recorded only here (sets also get a thread_goal_updated event).
@@ -336,13 +340,16 @@ export class CodexParser {
     // A conversation carried over from another agent: the request is what follows its context.
     const ho = splitHandoff(textIn);
     const text = ho ? ho.request : textIn;
+    // A Hydor subagent's news that came in the middle of the turn (steered in) is part of it.
+    const joined = !!this.turnId && this.turnAsked === this.turnId && isChildNews(text);
     if (!this.turnId) this.startTurn(`p:${id}`, ts);
+    this.turnAsked = this.turnId;
     this.stats.userMessages++;
     this.act?.bump(ts, 'prompts');
     if (!this.summary.firstPrompt && text) this.summary.firstPrompt = firstLine(text, 300);
     if (text) this.summary.lastPrompt = firstLine(text, 300);
     this.chunk('user', text, ts);
-    this.upsert({ kind: 'user', id, seq: 0, ts, text, images: images || undefined, handoff: ho?.handoff, imageAt: images ? at : undefined, turn: this.turnId });
+    this.upsert({ kind: 'user', id, seq: 0, ts, text, images: images || undefined, handoff: ho?.handoff, imageAt: images ? at : undefined, turn: this.turnId, ...(joined ? { meta: 'queued' as const } : {}) });
   }
 
   private flushHeld() {

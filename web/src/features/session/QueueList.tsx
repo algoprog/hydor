@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { closestCenter, DndContext, KeyboardSensor, MouseSensor, useSensor, useSensors, type DragEndEvent, type Modifier } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { CornerDownLeft, FileText, FlaskConical, GripVertical, Paperclip, Pencil, Play, Target, Trash2, X } from 'lucide-react';
-import { childReplyOf } from '@shared/children';
+import { ChevronRight, CornerDownLeft, FileText, FlaskConical, GripVertical, Paperclip, Pencil, Play, Reply, Target, Trash2, X } from 'lucide-react';
+import { childRepliesOf } from '@shared/children';
 import { goalMessageOf } from '@shared/goals';
 import { experimentNoticeOf } from '@shared/experiments';
 import { ExperimentNoticeLabel } from '../experiments/Notice';
@@ -17,7 +17,7 @@ import { toast, toastError } from '../../lib/store';
 import { AttachmentList } from '../../components/Attachments';
 import { openLightbox } from '../../components/Lightbox';
 import { Button, cx } from '../../components/ui';
-import { ChildReplyLabel } from '../children/ChildReply';
+import { ChildNewsLabel } from '../children/ChildReply';
 import { mu } from '../../lib/machine';
 import { AreaTouchSensor, touchDragArea } from '../../lib/dragTouch';
 import { useTextareaSuggest } from '../suggest/useTextareaSuggest';
@@ -69,7 +69,7 @@ function Chip({ sessionKey, m, a, sent, big, onRemove }: { sessionKey: string; m
 function QueueRow({ s, m, n, sent, onEdit }: { s: SessionSummary; m: QueuedMessage; n: number; sent?: SentPictures; onEdit: () => void }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: m.id });
   const call = (path: string, then?: () => void) => post(`/api/sessions/${enc(s.key)}/queue/${enc(m.id)}${path}`).then(then, toastError);
-  const reply = childReplyOf(m.text);
+  const replies = childRepliesOf(m.text);
   // A message of the app's goal loop waiting its turn: one line, and nothing to edit.
   const goal = goalMessageOf(m.text);
   // As is a notice that runs ended, which Experiments adds to while it waits.
@@ -112,8 +112,8 @@ function QueueRow({ s, m, n, sent, onEdit }: { s: SessionSummary; m: QueuedMessa
                   <ExperimentNoticeLabel wrong={notice.wrong} />
                 </span>
               </span>
-            ) : reply ? (
-              <ChildReplyLabel reply={reply} />
+            ) : replies ? (
+              <ChildNewsLabel replies={replies} />
             ) : (
               m.text
             )}
@@ -140,6 +140,57 @@ function QueueRow({ s, m, n, sent, onEdit }: { s: SessionSummary; m: QueuedMessa
           <Trash2 size={13} />
         </button>
       </span>
+    </div>
+  );
+}
+
+/** A subagent's news already handed to the agent, in its line; it can be removed (`inside`: one of several, under their line). */
+function JoinedRow({ s, m, inside }: { s: SessionSummary; m: QueuedMessage; inside?: boolean }) {
+  const replies = childRepliesOf(m.text);
+  return (
+    <div className={cx('flex items-center gap-2 pr-2 pl-3', inside ? 'py-0.5' : 'py-1.5')}>
+      <Reply size={13} className={cx('shrink-0 text-accent', inside && 'invisible')} />
+      {/* On a phone the words go under the title, which is cut short rather than pushed away. */}
+      <div className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-2">
+        <div className="min-w-0 truncate text-[13px] text-fg-2 sm:flex-1">{replies ? <ChildNewsLabel replies={replies} /> : <span translate="no">{m.text}</span>}</div>
+        {!inside && <div className="text-[11.5px] text-fg-3 sm:shrink-0">goes in at the next step</div>}
+      </div>
+      <button title="Remove" onClick={() => post(`/api/sessions/${enc(s.key)}/queue/${enc(m.id)}/delete`).catch(toastError)} className="shrink-0 rounded-md p-1 text-fg-3 opacity-70 hover:bg-bg-2 hover:text-err hover:opacity-100">
+        <Trash2 size={13} />
+      </button>
+    </div>
+  );
+}
+
+/**
+ * What was handed to the agent already (subagents' news): it goes into the running turn at the agent's next step and leaves
+ * the queue then. Above the list, which it is not part of (no handle, no number, nothing to send now or edit). Several are
+ * one line, which opens to each.
+ */
+function Joining({ s, list }: { s: SessionSummary; list: QueuedMessage[] }) {
+  const [open, setOpen] = useState(false);
+  const titles = useMemo(() => list.flatMap((m) => childRepliesOf(m.text)?.map((r) => r.title) ?? []).join(' · '), [list]);
+  return (
+    <div className="rounded-xl border border-dashed border-line-2 bg-panel/60">
+      {list.length === 1 ? (
+        <JoinedRow s={s} m={list[0]} />
+      ) : (
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} title={titles} className="group flex w-full items-center gap-2 rounded-xl py-2 pr-3 pl-3 text-left text-[13px] text-fg-2 transition-colors hover:text-fg">
+          <Reply size={13} className="shrink-0 text-accent" />
+          <span className="shrink-0">{`${list.length} replies go in at the next step`}</span>
+          <span translate="no" className="min-w-0 flex-1 truncate text-[12px] text-fg-3">
+            {!open && <span className="max-sm:hidden">{`· ${titles}`}</span>}
+          </span>
+          <ChevronRight size={14} className={cx('shrink-0 text-fg-3 transition-transform duration-200', open && 'rotate-90')} />
+        </button>
+      )}
+      {open && list.length > 1 && (
+        <div className="pb-1.5">
+          {list.map((m) => (
+            <JoinedRow key={m.id} s={s} m={m} inside />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -288,14 +339,17 @@ function QueueEditor({ s, m, sent, onDone }: { s: SessionSummary; m: QueuedMessa
 
 export function QueueList({ s }: { s: SessionSummary }) {
   const server = s.queue ?? [];
-  const ids = server.map((m) => m.id).join(',');
+  const ids = server.map((m) => m.id + (m.joins ? '+' : '')).join(',');
+  // What was handed to the agent already shows above; the rest is the queue, which can be put in order.
+  const joined = server.filter((m) => m.joins);
   // A dragged order shows at once; the server's copy replaces it when it arrives.
   const [order, setOrder] = useState<string[] | null>(null);
   useEffect(() => setOrder(null), [ids]);
   const [editing, setEditing] = useState<string | null>(null);
   const sensors = useSensors(useSensor(MouseSensor, MOUSE), useSensor(AreaTouchSensor, TOUCH), useSensor(KeyboardSensor, KEYS));
   const sentList = useSentPictures((x) => x.byKey[s.key]);
-  const list = order ? order.map((id) => server.find((m) => m.id === id)).filter((m): m is QueuedMessage => !!m) : server;
+  const waiting = server.filter((m) => !m.joins);
+  const list = order ? order.map((id) => waiting.find((m) => m.id === id)).filter((m): m is QueuedMessage => !!m) : waiting;
   // Messages sent here from this page show at once, each until the queue's own copy does (lib/outgoing.ts).
   const outgoing = useOutgoing((x) => x.byKey[s.key]);
   const copies = useMemo(() => copiesInQueue(outgoing, s.queue ?? []), [outgoing, s.queue]);
@@ -304,7 +358,7 @@ export function QueueList({ s }: { s: SessionSummary }) {
     const ids = [...copies.keys()].filter((id) => !outgoing?.find((o) => o.id === id)?.shown);
     if (ids.length) sentShown(s.key, ids);
   }, [copies, outgoing, s.key]);
-  if (!list.length && !sending.length) return null;
+  if (!joined.length && !list.length && !sending.length) return null;
   const sent = queuedPicturesOf(sentList, server);
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
@@ -326,6 +380,7 @@ export function QueueList({ s }: { s: SessionSummary }) {
           </button>
         </div>
       )}
+      {joined.length > 0 && <Joining s={s} list={joined} />}
       <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[vertical]} onDragEnd={onDragEnd}>
         <SortableContext items={list.map((m) => m.id)} strategy={verticalListSortingStrategy}>
           {list.map((m, i) =>

@@ -37,6 +37,8 @@ function manager(startNow?: () => Promise<void>) {
     timeline: async () => {},
     queueSummary() {},
     queueAncestors() {},
+    watchJoins() {},
+    queues: new Map(),
   };
   m.startNow = startNow ?? (async () => {});
   return m;

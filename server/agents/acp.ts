@@ -761,6 +761,31 @@ export class AcpLive extends LiveAdapter {
       .catch((e) => this.turnEnded({ error: (e as Error).message }, e instanceof RpcError ? { code: e.code, data: e.data } : undefined));
   }
 
+  /** A Custom process from before its update takes no message into a running turn. */
+  private cannotJoin = false;
+
+  /** Custom alone: other ACP agents take one prompt at a time. */
+  canJoin(): boolean {
+    return this.o.def.id === CONSOLE_ID && this.prompting && !this.exited && !this.cannotJoin;
+  }
+
+  /** Custom keeps what it accepts with the session (taken in at its next model step, or with the next prompt after a stop): accepted, it has it. */
+  async join(id: string, text: string): Promise<boolean> {
+    if (!this.canJoin()) return false;
+    this.joining.set(id, text);
+    try {
+      const r = await this.rpc.call('_hydor/message', { sessionId: this.acpSession, prompt: [{ type: 'text', text }], promptId: id });
+      if (!r?.accepted) return (this.joining.delete(id), false);
+    } catch (e) {
+      this.joining.delete(id);
+      if (e instanceof RpcError && e.code === -32601) this.cannotJoin = true;
+      return false;
+    }
+    this.record({ t: 'prompt', id, text, joined: true });
+    this.tookIn(id);
+    return true;
+  }
+
   private turnEnded(r: { stopReason?: string; error?: string }, why?: { code?: number; data?: unknown }) {
     if (!this.prompting) return;
     this.prompting = false;

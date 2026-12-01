@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
+import { isChildNews } from '../../shared/children.ts';
 import type { ApprovalOption, ApprovalRequest, ModelOption, Question, TimelineItem, ToolInfo } from '../../shared/types.ts';
 import { config } from '../config.ts';
 import { clip, firstLine, stripWrappers } from '../history/common.ts';
@@ -401,6 +402,12 @@ export class CodexLive extends LiveAdapter {
   private childTurns = new Map<string, string>();
   /** What each subagent is called, by its thread; also of one that is no task here (it ran before the program was started again). */
   private childNames = new Map<string, string>();
+  /** The turn's steps under way (commands, edits, tools), by their items. */
+  private steps = new Set<string>();
+  /** What the model is writing in the turn now (a message, its reasoning), by its items. */
+  private writing = new Set<string>();
+  /** The turn has had a step or a text since the message that began it: a message after that joined it. */
+  private underWay = false;
   /** The thread's running token totals as last reported, and how many calls this process saw. */
   private usageTotal: Json | null = null;
   private calls = 0;
@@ -594,6 +601,31 @@ export class CodexLive extends LiveAdapter {
     this.state.openCommands = this.commands.size || undefined;
   }
 
+  /** A part of the turn started or ended: what is under way says whether a message may join now (canJoin); a message's own means that it was taken in. */
+  private onTurnItem(it: Json, started: boolean) {
+    const id = String(it.id ?? '');
+    const type = typeOf(it);
+    if (type === 'usermessage') {
+      const said = (it.content ?? []).filter((c: Json) => c?.type === 'text').map((c: Json) => c.text).join('\n');
+      // By its id; by its words, from a Codex that does not give it back.
+      const own = typeof it.clientId === 'string' ? it.clientId : [...this.joining].find(([, text]) => text === said)?.[0];
+      if (own) this.tookIn(own);
+      return;
+    }
+    if (type === 'hookprompt' || type === 'subagentactivity' || type === 'contextcompaction') return;
+    const text = type === 'agentmessage' || type === 'reasoning' || type === 'plan';
+    this.underWay = true;
+    if (!started) {
+      this.steps.delete(id);
+      this.writing.delete(id);
+    } else if (text) this.writing.add(id);
+    else {
+      // A step follows what was written before it, also a text Codex dropped and never ended.
+      this.writing.clear();
+      this.steps.add(id);
+    }
+  }
+
   /**
    * A subagent's thread on this connection said something: that a turn of its own started or ended, or that the thread is
    * gone. A thread not known as a subagent (a review Codex runs by itself) is no task.
@@ -667,6 +699,9 @@ export class CodexLive extends LiveAdapter {
       }
       case 'turn/started':
         this.turnId = p.turn?.id;
+        this.steps.clear();
+        this.writing.clear();
+        this.underWay = false;
         this.state.status = 'working';
         this.state.turnStartedAt = now;
         this.turnStartMs = now;
@@ -676,8 +711,12 @@ export class CodexLive extends LiveAdapter {
       case 'turn/completed': {
         const t = p.turn ?? {};
         this.turnId = undefined;
+        this.steps.clear();
+        this.writing.clear();
         this.state.status = 'idle';
         this.state.turnStartedAt = undefined;
+        // What joined the turn and was not taken in is gone with it: Codex keeps nothing of it once the turn is stopped.
+        for (const id of [...this.joining.keys()]) this.notTaken(id);
         // Output over the whole turn's wall time (Codex reports no per-reply timing).
         if (this.turnStartMs && this.lastTurnOut > 0) {
           const sec = (now - this.turnStartMs) / 1000;
@@ -714,8 +753,11 @@ export class CodexLive extends LiveAdapter {
       case 'item/completed': {
         this.onAgentItem(p.item ?? {}, method === 'item/started');
         this.onCommandItem(p.item ?? {}, method === 'item/started');
+        this.onTurnItem(p.item ?? {}, method === 'item/started');
         const it = liveItem(p.item ?? {}, method === 'item/started' ? now : this.overlayItems.get(String(p.item?.id))?.ts ?? now);
         if (!it) break;
+        // A subagent's news that came in the middle of the turn is a line of its work, as its transcript has it.
+        if (it.kind === 'user' && this.underWay && isChildNews(it.text)) it.meta = 'queued';
         const prev = this.overlayItems.get(it.id);
         if (method === 'item/started') {
           if (it.kind === 'assistant' || it.kind === 'thinking') it.streaming = true;
@@ -928,6 +970,31 @@ export class CodexLive extends LiveAdapter {
   }
 
   // ---- actions -------------------------------------------------------------
+
+  /**
+   * While one of the turn's steps runs and nothing is being written: Codex takes a message in before the model's next
+   * call, and drops what the model is writing when one comes (seen in 0.172: a reply cut off in the middle, not kept).
+   */
+  canJoin(): boolean {
+    return !!this.turnId && !this.exited && (this.state.status === 'working' || this.state.status === 'waiting') && this.steps.size > 0 && !this.writing.size;
+  }
+
+  async join(id: string, text: string): Promise<boolean> {
+    if (!this.canJoin()) return false;
+    this.joining.set(id, text);
+    try {
+      await this.rpc.call('turn/steer', { threadId: this.sessionId, input: [{ type: 'text', text, text_elements: [] }], expectedTurnId: this.turnId, clientUserMessageId: id });
+      return true;
+    } catch {
+      // The turn ended in between, or takes none (a review, a compaction): it waits on.
+      this.joining.delete(id);
+      return this.took(id);
+    }
+  }
+
+  adopt(id: string, text: string): void {
+    if (this.turnId && !this.took(id)) this.joining.set(id, text);
+  }
 
   async sendMessage(text: string, images: ImageInput[]): Promise<void> {
     if (!this.sessionId) throw new Error('The thread is still starting');

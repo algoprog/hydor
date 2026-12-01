@@ -6,7 +6,7 @@
 // nobody to answer stops it (exit 3), as does what the agent's browser waits for (a login, a payment, a button to allow); --json prints one object at the end, --stream-json a line per event.
 // Exit codes: 0 done, 1 the session failed or the server refused, 2 bad usage, 3 it needs an answer, 124 timed out,
 // 130 interrupted (Ctrl+C stops the turn first).
-import { childReplyOf } from '../../shared/children.ts';
+import { childRepliesOf } from '../../shared/children.ts';
 import type { SessionNote } from '../../shared/features.ts';
 import type { LiveState, TimelineItem } from '../../shared/types.ts';
 import { UsageError, type Opts } from './args.ts';
@@ -89,8 +89,8 @@ function resultOf(conn: Conn, view: SessionView, v: Pick<RunResult, 'status' | '
   const tok = [s?.stats, ...helpers.map((h) => h.summary?.stats)].filter(Boolean);
   const replies = new Map<string, string>();
   for (const it of view.items) if (it.kind === 'user') {
-    const r = childReplyOf(it.text);
-    if (r) replies.set(r.key, r.ended);
+    // Each piece of news is for its own subagent; a limit it carries on after, or a brief that runs again, is no end of it.
+    for (const r of childRepliesOf(it.text) ?? []) if (r.ended !== 'continues' && r.ended !== 'again') replies.set(r.key, r.ended);
   }
   return {
     key: view.key,

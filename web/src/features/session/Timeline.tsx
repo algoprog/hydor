@@ -21,7 +21,8 @@ import { noteLike, noteTitle, partsOf, plainText, runsOf, type Part, type Run } 
 import { toolView } from '../registry';
 import { LooseNotes, type NoteGroup, NoteChips, TurnNotes, turnChips, useSessionNotes } from './Notes';
 import { ProgramCards } from '../children/ProgramCard';
-import { ProgramReplyRow } from '../children/ChildReply';
+import { joinedNews } from '@shared/children';
+import { ChildReplyRows, ProgramReplyRow } from '../children/ChildReply';
 import { TurnCost } from './TurnCost';
 import type { SessionNote } from '@shared/features';
 import { runEndedNotice } from '@shared/apps';
@@ -193,6 +194,12 @@ function segment(items: TimelineItem[]): Segment[] {
     return cur;
   };
   for (const it of items) {
+    // A subagent's news that came in the middle of a turn is part of it, as a step is: it begins none.
+    const here = cur as Segment | null;
+    if (here && joinedNews(it)) {
+      here.work.push(it);
+      continue;
+    }
     if (it.kind === 'user' && it.meta !== 'note' && it.meta !== 'command-output') {
       const seg = open(`seg:${it.id}`);
       seg.prompt = it;
@@ -229,7 +236,7 @@ function segment(items: TimelineItem[]): Segment[] {
     // The reply is what the agent wrote after its last step.
     let last = -1;
     s.work.forEach((it, i) => {
-      if (it.kind === 'tool' || (it.kind === 'thinking' && !hiddenThought(it))) last = i;
+      if (it.kind === 'tool' || (it.kind === 'thinking' && !hiddenThought(it)) || joinedNews(it)) last = i;
     });
     s.answer = [...pages, ...s.work.filter((it, i) => i > last && it.kind === 'assistant')];
     if (s.answer.length > pages.length) s.work = s.work.filter((it, i) => !(i > last && it.kind === 'assistant'));
@@ -983,11 +990,12 @@ const SegmentView = memo(function SegmentView({
               </div>
             );
           }
-          // A subagent of the program's own that came back to the agent in the middle of its work.
+          // A subagent that came back to the agent in the middle of its work: the program's own (a system item), or a Hydor
+          // subagent's news (a message that joined the turn).
           if (r.kind === 'reply') {
             return quiet ? null : (
               <div key={`reply:${r.id}`} className={cx(fresh(r.id) && 'anim-in')}>
-                <ProgramReplyRow ts={r.item.ts} reply={r.item.subagent} />
+                {r.item.kind === 'system' ? <ProgramReplyRow ts={r.item.ts} reply={r.item.subagent} /> : <ChildReplyRows ts={r.item.ts} text={r.item.text} />}
               </div>
             );
           }

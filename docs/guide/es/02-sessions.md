@@ -328,7 +328,8 @@ Los mensajes en cola esperan sobre el cuadro de mensaje, numerados en el orden e
 - **Enviar ahora** (la flecha): lo envía de inmediato, al turno en curso.
 - **Editar** (el lápiz): cambia su texto, quita adjuntos o añade más (**Adjuntar**, o pega o suelta archivos). Enter guarda, Esc cancela.
 - **Quitar** (la papelera): lo saca de la cola; sus adjuntos se eliminan.
-- Cuando detienes al agente, o la app se reinicia, la cola se pausa: «La cola está en pausa (el agente se detuvo o el servidor se reinició)». **Reanudar** permite que los mensajes salgan de nuevo a medida que el agente queda libre. Los mensajes que los agentes se envían entre sí (los de una sesión a sus subagentes de Hydor y sus respuestas) no se pausan con un reinicio: si el agente al que esperan sigue trabajando, salen cuando termine su turno. Un límite de gasto alcanzado también retiene la cola; si lo subes, continúa.
+- La respuesta de un subagente de Hydor no espera a que termine el turno cuando el agente puede recibirla mientras trabaja ([Cómo llegan las respuestas](/guide/research#how-replies-come-back)): se muestra con «entra en el siguiente paso» hasta que el agente la recibe, y **Quitar** la retira (Codex no la devuelve). Las respuestas que sí esperan a que termine el turno salen juntas, en un solo mensaje.
+- Cuando detienes al agente, o la app se reinicia, la cola se pausa: «La cola está en pausa (el agente se detuvo o el servidor se reinició)». **Reanudar** permite que los mensajes salgan de nuevo a medida que el agente queda libre. Los mensajes que los agentes se envían entre sí (los de una sesión a sus subagentes de Hydor y sus respuestas) no se pausan con un reinicio: si el agente al que esperan sigue trabajando, una respuesta entra en su turno y los demás mensajes salen cuando termina el turno. Un límite de gasto alcanzado también retiene la cola; si lo subes, continúa.
 
 ## Cambiar el agente, el modelo, el esfuerzo o los permisos
 

@@ -13,6 +13,7 @@
 // comes as it touches them (Claude Code's hook, Custom's tools) or with the next message (deliver.ts); nothing twice
 // (given.ts). When a turn ends, what the agent used of what it was given counts as used.
 import { isAppNotice } from '../../shared/app-notice.ts';
+import { joinedNews } from '../../shared/children.ts';
 import type { Agent, TimelineItem } from '../../shared/types.ts';
 import { CONSOLE_ID } from '../agents/acp.ts';
 import type { Deps, Feature, SpawnAdditions } from '../features/types.ts';
@@ -73,7 +74,7 @@ function attachRun(d: Deps, key: string) {
 function startOf(items: TimelineItem[], after?: string): number {
   const i = after ? items.findIndex((x) => x.id === after) + 1 : 0;
   if (i > 0) return i;
-  for (let j = items.length - 1; j >= 0; j--) if (items[j].kind === 'user') return j;
+  for (let j = items.length - 1; j >= 0; j--) if (items[j].kind === 'user' && !joinedNews(items[j])) return j;
   return 0;
 }
 

@@ -3,9 +3,9 @@
 // way into the child. One that was stopped or failed says so instead, and one a usage limit stopped that carries on
 // (with another account, on API credit, or once the limit lifts) says how: its reply comes later, in a line of its own.
 // A subagent of the program's own (Claude Code's, Codex's) coming back to its lead shows the same way (ProgramReplyRow).
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ChevronRight, CircleAlert, CircleStop, RefreshCw, Reply } from 'lucide-react';
-import type { ChildReply } from '@shared/children';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ChevronRight, ChevronsUp, CircleAlert, CircleStop, RefreshCw, Reply } from 'lucide-react';
+import { childRepliesOf, type ChildReply } from '@shared/children';
 import type { SubagentReply } from '@shared/types';
 import { ReplyMarkdown } from '../../components/Markdown';
 import { cx, Throbber } from '../../components/ui';
@@ -13,6 +13,7 @@ import { api, enc } from '../../lib/api';
 import { clockTime } from '../../lib/format';
 import { openSession } from '../../lib/nav';
 import { useSessions } from '../../lib/store';
+import { tr } from '../../i18n/runtime';
 
 /** A text's first line, without Markdown's marks; past a heading such as "Summary:" when more follows. */
 function firstLine(t: string) {
@@ -38,7 +39,22 @@ export function ChildReplyLabel({ reply }: { reply: ChildReply }) {
   const name = <span className="font-medium text-fg">{title}</span>;
   if (reply.ended === 'replied') return <>Reply from {name}</>;
   if (reply.ended === 'continues') return <>{name} carries on after a usage limit</>;
+  if (reply.ended === 'again') return reply.next ? <>{name} {`runs again on ${tr(reply.next.tier)}`}</> : <>{name} runs again</>;
   return reply.ended === 'stopped' ? <>{name} was stopped</> : <>{name} stopped with an error</>;
+}
+
+/** The words of a waiting message with the news of one subagent or several: each one's label, one after the other. */
+export function ChildNewsLabel({ replies }: { replies: ChildReply[] }) {
+  return (
+    <>
+      {replies.map((r, i) => (
+        <Fragment key={`${i}:${r.key}:${r.ended}`}>
+          {i > 0 && ' · '}
+          <ChildReplyLabel reply={r} />
+        </Fragment>
+      ))}
+    </>
+  );
 }
 
 type Ended = ChildReply['ended'];
@@ -46,7 +62,7 @@ type Ended = ChildReply['ended'];
 /** The line of a reply: how it ended, whose it is, how it begins and when; opened, `children` (what it wrote, a way in). */
 function ReplyLine({ ts, ended, label, head, onOpen, children }: { ts?: number; ended: Ended; label: ReactNode; head: string; /** Called as the line opens. */ onOpen?: () => void; children: ReactNode }) {
   const [open, setOpen] = useState(false);
-  const Icon = ended === 'replied' ? Reply : ended === 'stopped' ? CircleStop : ended === 'continues' ? RefreshCw : CircleAlert;
+  const Icon = ended === 'replied' ? Reply : ended === 'stopped' ? CircleStop : ended === 'continues' ? RefreshCw : ended === 'again' ? ChevronsUp : CircleAlert;
   return (
     <div className="tl-item">
       <button
@@ -57,7 +73,7 @@ function ReplyLine({ ts, ended, label, head, onOpen, children }: { ts?: number; 
         aria-expanded={open}
         className={cx('group flex min-h-8 w-full items-center gap-2.5 rounded-lg px-2 py-1 text-left transition-colors hover:bg-bg-2', open && 'bg-bg-2')}
       >
-        <Icon size={14} className={cx('shrink-0', ended === 'replied' ? 'text-accent' : ended === 'stopped' ? 'text-warn' : ended === 'continues' ? 'text-fg-3' : 'text-err')} />
+        <Icon size={14} className={cx('shrink-0', ended === 'replied' ? 'text-accent' : ended === 'stopped' ? 'text-warn' : ended === 'continues' ? 'text-fg-3' : ended === 'again' ? 'text-accent' : 'text-err')} />
         {/* On a phone the line has room for its name only. */}
         <span className="max-w-[60%] shrink-0 truncate text-[13px] text-fg-2 max-sm:max-w-none max-sm:min-w-0 max-sm:flex-1 max-sm:shrink">{label}</span>
         <span translate="no" className="min-w-0 flex-1 truncate text-[12.5px] text-fg-3 max-sm:hidden">
@@ -85,16 +101,33 @@ export function ChildReplyRow({ ts, reply }: { ts?: number; reply: ChildReply })
           {reply.why && <div translate="no">{reply.why}</div>}
           <div>Its reply comes here when it finishes.</div>
         </div>
+      ) : reply.ended === 'again' ? (
+        <div className="text-[13px] text-fg-3">
+          {reply.why && <div>Its reply fell short: <span translate="no">{reply.why}</span></div>}
+          <div>Its reply comes here when it finishes.</div>
+        </div>
       ) : reply.text ? (
         <ReplyMarkdown text={reply.text} breaks className="!text-[13.5px] !leading-relaxed !text-fg-2" />
       ) : (
         <div className="text-[13px] text-fg-3">{reply.why ?? 'It wrote no reply.'}</div>
       )}
-      <button type="button" onClick={() => openSession(reply.key)} className={OPEN_LINK}>
+      <button type="button" onClick={() => openSession(reply.ended === 'again' && reply.next ? reply.next.key : reply.key)} className={OPEN_LINK}>
         {reply.summaryOf ? 'Read the whole reply' : 'Open its session'}
         <ChevronRight size={13} />
       </button>
     </ReplyLine>
+  );
+}
+
+/** A message with the news of one subagent or several (they came together): a line for each. */
+export function ChildReplyRows({ ts, text }: { ts?: number; text: string }) {
+  const replies = useMemo(() => childRepliesOf(text) ?? [], [text]);
+  return (
+    <>
+      {replies.map((r, i) => (
+        <ChildReplyRow key={`${i}:${r.key}:${r.ended}`} ts={ts} reply={r} />
+      ))}
+    </>
   );
 }
 

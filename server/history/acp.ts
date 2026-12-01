@@ -240,6 +240,14 @@ export class AcpParser {
         const text = ho ? ho.request : said;
         const id = String(m.id ?? `u${this.seq++}`);
         this.open = null;
+        // A Hydor subagent's news that came in the middle of the turn is part of it: the turn goes on, under the news' id,
+        // where Custom too cuts its conversation from here (forks, "Edit from here").
+        if (m.joined && this.turn) {
+          this.turn = { ...this.turn, id };
+          this.chunk('user', text, ts);
+          this.upsert({ kind: 'user', id, seq: 0, ts, text, turn: id, meta: 'queued' });
+          break;
+        }
         this.turn = { id, start: ts ?? Date.now(), tools: 0 };
         this.turnBase = this.spent();
         if (this.goalStep !== null && text === this.goalStep) {

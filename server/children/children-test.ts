@@ -1,7 +1,7 @@
 // Checks for child sessions: starting one (agent, model, folder, mode never freer than the parent's, a
 // share of the cap, the card in the parent's conversation), one level only, how many run at once, the
 // reply flowing back to the parent (whole, summarized when long, stopped, failed, refused by a cap),
-// message_child and child_sessions. Sessions are a stub; the helper model is a tiny fake server.
+// its news read back from a message (one, or several in one), message_child and child_sessions. Sessions are a stub; the helper model is a tiny fake server.
 // Build and run with a scratch data folder:
 //   OUTDIR=dist/dev node scripts/build-server.mjs server/children/children-test.ts
 //   DATA_DIR=/tmp/hydor-test-children PRICES_URL= node dist/dev/children-test.js
@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { childLabel, childReplyOf, type ChildNote } from '../../shared/children.ts';
+import { childLabel, childRepliesOf, childReplyOf, isChildNews, type ChildNote } from '../../shared/children.ts';
 import type { Agent, AgentModel, ExternalState, LiveState, SessionSummary, TimelineItem } from '../../shared/types.ts';
 import { HttpError } from '../auth.ts';
 import { budget } from '../budget/index.ts';
@@ -53,16 +53,18 @@ const test = (name: string, fn: () => void | Promise<void>) => tests.push([name,
 const asked: string[] = [];
 /** What the helper model says when it checks a helper's work (stepping up). */
 let verdict = '{"pass": true, "why": "it does the job"}';
-/** Runs as the helper model is asked to check a helper's work (a test acts while the check runs). */
-let onCheck: (() => void) | undefined;
+/** Runs as the helper model is asked to check a helper's work (a test acts while the check runs); it answers after. */
+let onCheck: (() => unknown) | undefined;
+/** The same, as it is asked to sum up a long reply. */
+let onSummary: (() => unknown) | undefined;
 const srv = http.createServer((req, res) => {
   let b = '';
   req.on('data', (c) => (b += c));
-  req.on('end', () => {
+  req.on('end', async () => {
     const body = JSON.parse(b);
     asked.push(String(body.messages.at(-1).content));
     const checking = String(body.messages[0]?.content ?? '').startsWith('You check the work');
-    if (checking) onCheck?.();
+    await (checking ? onCheck : onSummary)?.();
     res.writeHead(200, { 'content-type': 'text/event-stream' });
     res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: checking ? verdict : 'SUMMARY: three files changed, tests pass.' }, finish_reason: 'stop' }] })}\n\n`);
     res.end('data: [DONE]\n\n');
@@ -248,7 +250,7 @@ test('start_child_session: Custom with a named model, the parent’s folder, a m
   assert.equal(d.child, key);
   assert.equal(d.label, 'Custom · Qwen3 Coder');
   assert.equal(d.title, 'Count words');
-  assert.match(out, /Its reply comes to you as a message/);
+  assert.match(out, /its reply comes to you as a message, between two of your steps while you work/);
 });
 
 test('start_child_session: Claude Code and another folder; errors that say what to do', async () => {
@@ -1515,6 +1517,176 @@ test('a Hydor subagent is never started on a Claude Code or Codex not signed in:
     assert.equal(sessions.created.at(-1)!.agent, 'claude');
   } finally {
     resetPrograms();
+  }
+});
+
+// ---- several children's news in one message, and a long reply that is checked ------------------------------------
+
+const newsBase = { key: 'claude:x-1', title: 'Find papers', label: 'Claude Code · claude-opus-5-5', link: 'https://naget.test/s/claude%3Ax-1' };
+const newsTurn = (o: Partial<{ reply: string; status: string }>) => ({ items: [], files: [], commands: [], last: end(), reply: '', ...o });
+const newsWho = { title: newsBase.title, key: newsBase.key, label: newsBase.label };
+
+test('childRepliesOf: one child’s news is a list of one, as childReplyOf reads it', () => {
+  const m = resultMessage({ ...newsBase, turn: newsTurn({ reply: '# Found\n\nTwelve papers.' }) });
+  assert.deepEqual(childRepliesOf(m), [{ ...newsWho, ended: 'replied', text: '# Found\n\nTwelve papers.' }]);
+  assert.deepEqual(childRepliesOf(m), [childReplyOf(m)!]);
+  assert.equal(isChildNews(m), true);
+});
+
+test('childRepliesOf: three in one message (a reply, a stop, one that carries on), joined by a blank line, each read back in order', () => {
+  const reply = resultMessage({ ...newsBase, turn: newsTurn({ reply: 'Twelve papers.\n\nTwo are disputed.' }) });
+  const stopped = resultMessage({ ...newsBase, key: 'claude:y-2', title: 'Check links', turn: newsTurn({ status: 'interrupted', reply: 'half' }), stopped: 'its spending cap was reached' });
+  const goes = resultMessage({ ...newsBase, key: 'acp:z-3', title: 'Count words', label: 'Custom · M', turn: newsTurn({ status: 'failed', reply: 'You’ve hit your limit' }), error: 'You’ve hit your limit', after: { goes: 'account', to: 'Work 2' } });
+  const got = childRepliesOf([reply, stopped, goes].join('\n\n'))!;
+  assert.equal(got.length, 3);
+  assert.deepEqual(got[0], { ...newsWho, ended: 'replied', text: 'Twelve papers.\n\nTwo are disputed.' });
+  assert.deepEqual(got[1], { title: 'Check links', key: 'claude:y-2', label: newsBase.label, ended: 'stopped', why: 'its spending cap was reached', text: 'half' });
+  assert.deepEqual(got[2], { title: 'Count words', key: 'acp:z-3', label: 'Custom · M', ended: 'continues', why: 'with Work 2, an account with usage left', text: '' });
+  // Whichever order they came in.
+  assert.deepEqual(childRepliesOf([goes, reply].join('\n\n'))!.map((r) => r.ended), ['continues', 'replied']);
+});
+
+test('childRepliesOf: a line of a reply that starts like a head but is none stays that reply’s own words', () => {
+  const text = 'Notes:\n[Reply from the Hydor subagent "x" is what I would expect to see]\n[The Hydor subagent "Z" (acp:z, M) did well]\nEnd.';
+  const reply = resultMessage({ ...newsBase, turn: newsTurn({ reply: text }) });
+  const other = resultMessage({ ...newsBase, key: 'claude:y-2', title: 'Other', turn: newsTurn({ reply: 'Second.' }) });
+  const got = childRepliesOf(`${reply}\n\n${other}`)!;
+  assert.equal(got.length, 2);
+  assert.equal(got[0].text, text);
+  assert.equal(got[1].title, 'Other');
+  assert.equal(childRepliesOf(reply)!.length, 1);
+});
+
+test('childRepliesOf: one that runs again a tier up says which, and why, and what follows (the new subagent and its tier)', () => {
+  const again = '[The Hydor subagent "T" (claude:x) on Standard fell short: its tests were not run. It runs again on Best.]\nStarted Hydor subagent claude:y: "T" (Claude Code · opus, tier Best).\nIt works on its own now.';
+  assert.deepEqual(childRepliesOf(again), [{ title: 'T', key: 'claude:x', label: 'Standard', ended: 'again', why: 'its tests were not run', next: { key: 'claude:y', tier: 'Best' }, text: '' }]);
+  assert.equal(isChildNews(again), true);
+  // After a reply in one message.
+  const reply = resultMessage({ ...newsBase, turn: newsTurn({ reply: 'Done.' }) });
+  const got = childRepliesOf(`${reply}\n\n${again}`)!;
+  assert.deepEqual(got.map((r) => r.ended), ['replied', 'again']);
+  assert.equal(got[1].next?.key, 'claude:y');
+});
+
+test('childRepliesOf: a subagent whose account was signed out, or its Claude subscription refused, carries on', () => {
+  const out = '[The Hydor subagent "T" (claude:x, Claude Code · claude-sonnet-5-5) found its account signed out and carries on with Work 2, an account that is signed in.]\n(Its reply comes when it finishes.)';
+  assert.deepEqual(childRepliesOf(out), [{ title: 'T', key: 'claude:x', label: 'Claude Code · claude-sonnet-5-5', ended: 'continues', why: 'with Work 2, an account that is signed in', text: '' }]);
+  // As the app writes both.
+  const failed = { ...newsBase, turn: newsTurn({ status: 'failed', reply: 'Not logged in · Please run /login' }), error: 'Not logged in' };
+  const signedOut = resultMessage({ ...failed, after: { goes: 'account', to: 'Work 2', signedOut: true } });
+  assert.match(signedOut, /found its account signed out and carries on/);
+  assert.deepEqual(childRepliesOf(signedOut), [{ ...newsWho, ended: 'continues', why: 'with Work 2, another account', text: '' }]);
+  const noPlan = resultMessage({ ...failed, after: { goes: 'account', to: 'Work 2', subscriptionRefused: true } });
+  assert.match(noPlan, /could not use its Claude subscription and carries on/);
+  assert.equal(childRepliesOf(noPlan)![0].ended, 'continues');
+  const refused = '[The Hydor subagent "T" (claude:x, Claude Code · claude-sonnet-5-5) could not use its Claude subscription and carries on with API credit.]';
+  assert.equal(childRepliesOf(refused)![0].ended, 'continues');
+  assert.equal(isChildNews(refused), true);
+});
+
+test('childRepliesOf: a person’s message, or anything that only looks like news, is none', () => {
+  assert.equal(childRepliesOf('Please look at the logs too'), null);
+  assert.equal(childRepliesOf('[Reply from me] hello'), null);
+  assert.equal(childRepliesOf('[Reply from the Hydor subagent "x"'), null, 'a head that is not whole');
+  assert.equal(isChildNews('Please look at the logs too'), false);
+  const quoted = 'Look at this:\n[Reply from the Hydor subagent "T" (claude:x, C)]\nDone.';
+  assert.equal(isChildNews(quoted), false, 'only a message that begins with the news is news');
+  assert.equal(childRepliesOf(quoted), null, 'a person quotes one');
+  assert.equal(isChildNews(''), false);
+});
+
+test('a long reply is summed up while it is checked: the report still holds the summary when the check passes', async () => {
+  const k = leadKey('sum1');
+  await call(k, 'start_child_session', { brief: 'Write the appendix.', tier: 'standard', title: 'Appendix' });
+  const a = newest();
+  const long = `Appendix:\n${'word '.repeat(LONG_REPLY / 4)}`;
+  finish(a, long);
+  const before = asked.length;
+  await reportTurn(deps, { key: a, startedAt: Date.now() - 1000, external: false });
+  const m = sessions.delivered.at(-1)!.text;
+  assert.match(m, /^\[Reply from the Hydor subagent "Appendix"/);
+  assert.match(m, /Its reply is long \([\d,]+ characters\), so here is a summary\./);
+  assert.match(m, /SUMMARY: three files changed, tests pass\.$/);
+  const calls = asked.slice(before);
+  assert.equal(calls.length, 2, 'the summary and the check were both asked, once');
+  assert.ok(calls.some((c) => c.startsWith('Appendix:')), 'the reply was summed up');
+  assert.deepEqual(childRepliesOf(m)![0].summaryOf, long.trim().length);
+});
+
+test('a long reply’s summary is asked for while its check still runs; one that comes after the check is waited for', async () => {
+  const k = leadKey('sum3');
+  await call(k, 'start_child_session', { brief: 'Write the appendix.', tier: 'standard', title: 'Appendix' });
+  const a = newest();
+  const log: string[] = [];
+  let summing!: () => void;
+  const asks = new Promise<void>((r) => (summing = r));
+  let checked!: () => void;
+  const check = new Promise<void>((r) => (checked = r));
+  const atMost = (p: Promise<void>) => Promise.race([p.then(() => true), new Promise<boolean>((r) => setTimeout(() => r(false), 2000).unref())]);
+  // The check's answer waits for the summary to be asked, the summary's for the check's answer to have gone (2 s each at most).
+  onCheck = async () => {
+    const came = await atMost(asks);
+    log.push(came ? 'checked, the summary asked for already' : 'checked, no summary asked for');
+    setTimeout(checked, 60);
+  };
+  onSummary = async () => {
+    summing();
+    log.push((await atMost(check)) ? 'summed up after the check' : 'summed up, no check asked for');
+  };
+  try {
+    finish(a, `Appendix:\n${'word '.repeat(LONG_REPLY / 4)}`);
+    await reportTurn(deps, { key: a, startedAt: Date.now() - 1000, external: false });
+  } finally {
+    onCheck = onSummary = undefined;
+  }
+  assert.deepEqual(log, ['checked, the summary asked for already', 'summed up after the check']);
+  assert.match(sessions.delivered.at(-1)!.text, /^\[Reply from the Hydor subagent "Appendix"[^]*SUMMARY: three files changed, tests pass\.$/);
+});
+
+test('a short reply is checked and not summed up', async () => {
+  const k = leadKey('sum4');
+  await call(k, 'start_child_session', { brief: 'Count the words.', tier: 'standard', title: 'Count words' });
+  const a = newest();
+  finish(a, '42 words.');
+  const before = asked.length;
+  await reportTurn(deps, { key: a, startedAt: Date.now() - 1000, external: false });
+  assert.equal(asked.length - before, 1, 'the check alone');
+  const [r] = childRepliesOf(sessions.delivered.at(-1)!.text)!;
+  assert.equal(r.text, '42 words.');
+  assert.equal(r.summaryOf, undefined);
+});
+
+test('a long reply that fails its check: the step-up message goes to the lead, not the summary', async () => {
+  const k = leadKey('sum2');
+  await call(k, 'start_child_session', { brief: 'Write the appendix.', tier: 'quick', title: 'Appendix' });
+  const a = newest();
+  verdict = '{"pass": false, "why": "it never reached the tables"}';
+  // The summary is still being written when the check fails: it is not waited for.
+  let write!: () => void;
+  onSummary = () => new Promise<void>((r) => {
+    write = r;
+    setTimeout(r, 2000).unref();
+  });
+  try {
+    finish(a, `Appendix:\n${'word '.repeat(LONG_REPLY / 4)}`);
+    const made = sessions.created.length;
+    const told = sessions.delivered.length;
+    await reportTurn(deps, { key: a, startedAt: Date.now() - 1000, external: false });
+    write();
+    await new Promise((r) => setTimeout(r, 60));
+    assert.equal(sessions.delivered.length, told + 1, 'one message: the summary that came later is let go');
+    assert.equal(sessions.created.length, made + 1, 'it runs again one tier up');
+    const m = sessions.delivered.at(-1)!.text;
+    assert.match(m, /on Quick fell short: it never reached the tables\. It runs again on Standard\.\]\nStarted Hydor subagent/);
+    assert.doesNotMatch(m, /SUMMARY|Its reply is long/);
+    const [r] = childRepliesOf(m)!;
+    assert.equal(r.ended, 'again');
+    assert.equal(r.why, 'it never reached the tables');
+    assert.equal(r.next?.key, newest());
+    assert.equal(r.summaryOf, undefined);
+  } finally {
+    onSummary = undefined;
+    verdict = '{"pass": true, "why": "it does the job"}';
   }
 });
 

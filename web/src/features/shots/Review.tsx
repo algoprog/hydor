@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { ArrowLeftRight, ChevronDown, ChevronLeft, ChevronRight, Columns2, Image as ImageIcon, Maximize2, Monitor, Moon, Smartphone, Sun, SunMoon, X } from 'lucide-react';
 import { SHOT_TOOLS, shotIdsOf, type ShotPair, type UiShot } from '@shared/shots';
+import { joinedNews } from '@shared/children';
 import type { TimelineItem, ToolItem } from '@shared/types';
 import { api, enc } from '../../lib/api';
 import { mu } from '../../lib/machine';
@@ -34,7 +35,8 @@ const isShot = (it: TimelineItem): it is ToolItem => it.kind === 'tool' && SHOT_
 export function shotsOfTurn(items: TimelineItem[], id: string): ToolItem[] {
   const at = items.findIndex((i) => i.id === id || (i.kind === 'tool' && shotIdsOf(i.tool.output).includes(id)));
   if (at < 0) return [];
-  const edge = (i: TimelineItem) => i.kind === 'turn' || (i.kind === 'user' && i.meta !== 'note' && i.meta !== 'command-output');
+  // A subagent's news that came in the middle of the turn is part of it, not its edge.
+  const edge = (i: TimelineItem) => i.kind === 'turn' || (i.kind === 'user' && i.meta !== 'note' && i.meta !== 'command-output' && !joinedNews(i));
   let a = at;
   while (a > 0 && !edge(items[a - 1])) a--;
   let b = at;

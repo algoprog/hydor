@@ -1060,7 +1060,10 @@ agents that speak ACP and take MCP servers.
   never the app's notes or an agent's words, and never because a usage limit stopped the session's own program, whose
   subagents wait for the limit to lift); it shows under its parent in the sidebar while it
   works or waits for you (and while you have it open), and in the work tray above the prompt bar, it opens to its
-  reply, and you can talk to it. In the sessions Hydor runs, every subagent is a Hydor one: the programs' own are
+  reply, and you can talk to it. Its reply wakes its parent, or goes into the parent's running turn between two steps
+  (Claude Code, Codex and Custom; until the parent has it, it waits above the prompt bar with “goes in at the next
+  step”, and Stop loses none); other agents get the replies that came during a turn in one message when it ends. In
+  the sessions Hydor runs, every subagent is a Hydor one: the programs' own are
   switched off (Claude Code's Agent tool, its workflows and its cloud agents, Codex's multi-agent tools) and other
   agents are told to use Hydor's. A subagent is never started on a Claude Code or Codex that is not signed in: the
   agent is offered only those that are, and asked for another it is told so. A Claude Code or Codex subagent that a session in VS Code or a terminal (or an

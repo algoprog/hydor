@@ -57,6 +57,8 @@ export interface LiveConfig {
  *   'limithit'   the turn stopped because the plan's usage ran out
  *   'signedout'  the turn stopped because the program's account is signed out (or its token was turned away)
  *   'call'       a model call finished: what it used (ModelCall)
+ *   'joined'     the agent took in a message (by its id; also one that only joined the turn)
+ *   'unjoined'   a message handed over for the running turn (join) was not taken in, and will not be
  *   'exit'
  */
 export abstract class LiveAdapter extends EventEmitter {
@@ -82,6 +84,13 @@ export abstract class LiveAdapter extends EventEmitter {
   limitTasks = new Map<string, string>();
   /** Cards the app asks for itself (a connected app's form), beside the agent's own approvals: answered here. */
   private asides = new Map<string, { done: (a: ApprovalAnswer | null) => void; check?: (a: ApprovalAnswer) => string | null }>();
+  /**
+   * Messages handed over for the running turn (join) that the agent has not taken in yet, by their ids. Each ends with one
+   * event: 'joined' (it has it) or 'unjoined' (taken back, or the turn or the process ended first: it never had it).
+   */
+  readonly joining = new Map<string, string>();
+  /** The latest messages the agent said it took in, by their ids. */
+  private taken = new Set<string>();
 
   constructor(public readonly runner: Runner) {
     super();
@@ -97,6 +106,7 @@ export abstract class LiveAdapter extends EventEmitter {
       this.overlayItems.clear();
       this.approvals.clear();
       this.patches.clear();
+      for (const id of [...this.joining.keys()]) this.notTaken(id);
       this.onExited();
       this.emit('exit', info);
       this.changed();
@@ -197,6 +207,47 @@ export abstract class LiveAdapter extends EventEmitter {
     if (wrong) throw new HttpError(400, wrong);
     x.done(a);
     return true;
+  }
+
+  // ---- messages that join the running turn ------------------------------------------------------------
+  // sendMessage puts a message into the running turn and leaves it there: one the agent has not taken in when its process
+  // ends, or (Codex) when the turn is stopped, is gone. One that must not be lost (a subagent's reply, waiting in the queue)
+  // joins instead: it is known to have been taken in, or not.
+
+  /** Whether a message handed over now goes into the running turn at the agent's next step, and the agent says when it has it. */
+  canJoin(): boolean {
+    return false;
+  }
+
+  /** Hands over a message for the running turn under an id (a UUID, new each time); false when the agent does not take it now. */
+  async join(_id: string, _text: string): Promise<boolean> {
+    return false;
+  }
+
+  /** Takes back a message handed over that the agent has not taken in; false when it has, or when its program cannot give it back. */
+  async unjoin(_id: string): Promise<boolean> {
+    return false;
+  }
+
+  /** A message handed over before the app restarted (`took` says it was not taken in then): joining still, when the agent holds it. */
+  adopt(_id: string, _text: string): void {}
+
+  /** Whether the agent took the message in (read again from its output after a restart of the app). */
+  took(id: string): boolean {
+    return this.taken.has(id);
+  }
+
+  protected tookIn(id: string) {
+    if (this.taken.has(id)) return;
+    this.taken.add(id);
+    if (this.taken.size > 1000) this.taken.delete(this.taken.values().next().value!);
+    this.joining.delete(id);
+    this.emit('joined', id);
+  }
+
+  /** A message handed over will not be taken in: it was taken back, or nothing is left to take it. */
+  notTaken(id: string) {
+    if (this.joining.delete(id)) this.emit('unjoined', id);
   }
 
   abstract sendMessage(text: string, images: ImageInput[]): Promise<void>;

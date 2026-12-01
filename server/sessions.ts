@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { isAppNotice } from '../shared/app-notice.ts';
+import { isChildNews } from '../shared/children.ts';
 import type { AccountAgent, Agent, AgentCatalog, AgentUsage, BackgroundTask, ExternalState, LiveOverlay, LiveState, ModelOption, NotifyEvent, PullRequestInfo, QueuedMessage, SessionPrefs, SessionSummary, TimelineItem, WorktreeInfo } from '../shared/types.ts';
 import { ClaudeLive, CLAUDE_MODES, claudeSpec, mcpRunFiles, precompactCopy, removeMcpRunFiles } from './agents/claude.ts';
 import { acpControl } from './agents/acp-accounts.ts';
@@ -350,6 +351,32 @@ class GateStartError extends Error {}
 
 /** The id of the card that asks to build the project's memory first (one to a session). */
 const MEMORY_CARD = 'memory-ask';
+
+/** A message waiting in a session's queue. */
+interface Queued {
+  id: string;
+  text: string;
+  images: { path: string; mediaType: string }[];
+  files: string[];
+  at: number;
+  /** Handed to this run of the agent, to join its running turn (joinNews), under this id. */
+  joins?: { run: string; as: string };
+  /** Taken back to be changed or removed (takeBack): not handed over again meanwhile. */
+  back?: boolean;
+}
+
+/** The hand-over of a queued message as its row keeps it ("<run> <id>"), read back. */
+const joinsOf = (s: string | null): Queued['joins'] => {
+  const [run, as] = (s ?? '').split(' ');
+  return run && as ? { run, as } : undefined;
+};
+
+/** A Hydor subagent's news for its lead (and nothing a person attached to it in the queue). */
+const isNews = (m: Queued) => isChildNews(m.text) && !m.images.length && !m.files.length;
+
+/** How long a session's replies wait before they are handed over again: refused (a spending cap reached), or not taken just now. */
+const JOIN_REFUSED_MS = 60_000;
+const JOIN_AGAIN_MS = 3_000;
 
 /** What models take as pictures, by a file's extension. */
 const PICTURES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
@@ -1462,6 +1489,8 @@ export class SessionManager extends EventEmitter {
           asked.delete(id);
           if (now - w.at >= 500) this.db.prepare('insert into approval_waits (key, approval, kind, asked_at, answered_at) values (?, ?, ?, ?, ?)').run(key, id, w.kind, w.at, now);
         }
+      // A subagent's reply that waits for it: the agent may take it into its turn now.
+      if (this.queues.get(key)?.length) void this.joinNews(key);
       const tasks = adapter.state.backgroundTasks?.length ?? 0;
       const goal = JSON.stringify(adapter.state.goal ?? null);
       if (goal !== lastGoal) {
@@ -1619,6 +1648,7 @@ export class SessionManager extends EventEmitter {
         this.emit('live', key, snap.live, snap.overlay);
       }, 400);
     });
+    this.watchJoins(l);
     // Make sure a timeline exists so transcript changes reach subscribers. One read before this (at a restart, while
     // its still-running program looked like one elsewhere) kept its last turn open: resting, it is closed now.
     this.timeline(key)
@@ -3572,7 +3602,7 @@ export class SessionManager extends EventEmitter {
 
   // ---- queued messages --------------------------------------------------------------
 
-  private queues = new Map<string, { id: string; text: string; images: { path: string; mediaType: string }[]; files: string[]; at: number }[]>();
+  private queues = new Map<string, Queued[]>();
   /** Queues that wait for Resume: you stopped the agent, or the server restarted. */
   private held = new Set<string>();
   private queuesLoaded = false;
@@ -3580,9 +3610,9 @@ export class SessionManager extends EventEmitter {
   private loadQueues() {
     if (this.queuesLoaded) return;
     this.queuesLoaded = true;
-    for (const r of this.db.prepare('select id, key, text, images, files, created_at from queued order by coalesce(pos, created_at), created_at').all() as { id: string; key: string; text: string; images: string | null; files: string | null; created_at: number }[]) {
+    for (const r of this.db.prepare('select id, key, text, images, files, created_at, joins from queued order by coalesce(pos, created_at), created_at').all() as { id: string; key: string; text: string; images: string | null; files: string | null; created_at: number; joins: string | null }[]) {
       const q = this.queues.get(r.key) ?? [];
-      q.push({ id: r.id, text: r.text, images: JSON.parse(r.images ?? '[]'), files: JSON.parse(r.files ?? '[]'), at: r.created_at });
+      q.push({ id: r.id, text: r.text, images: JSON.parse(r.images ?? '[]'), files: JSON.parse(r.files ?? '[]'), at: r.created_at, joins: joinsOf(r.joins) });
       this.queues.set(r.key, q);
       this.held.add(r.key); // nothing goes out by itself after a restart
     }
@@ -3597,6 +3627,7 @@ export class SessionManager extends EventEmitter {
         id: m.id,
         text: m.text,
         at: m.at,
+        joins: this.joining(key, m) || undefined,
         images: m.images.length || undefined,
         files: m.files.length || undefined,
         att: m.images.length + m.files.length ? [...m.images.map((_, n) => ({ ref: `img:${n}`, name: `Image ${n + 1}`, image: true })), ...m.files.map((f, n) => ({ ref: `file:${n}`, name: path.basename(f), image: false }))] : undefined,
@@ -3646,6 +3677,7 @@ export class SessionManager extends EventEmitter {
     this.queueSummary(key);
     const st = this.lives.get(key)?.adapter.state.status;
     if (st === 'idle' && !this.held.has(key)) this.dispatchQueued(key);
+    else if (isNews(m)) void this.joinNews(key);
   }
 
   private take(key: string, id?: string) {
@@ -3718,11 +3750,19 @@ export class SessionManager extends EventEmitter {
 
   private dispatchQueued(key: string) {
     if (this.held.has(key) || this.gates.has(key) || this.lives.get(key)?.adapter.state.status !== 'idle') return;
+    // What was handed over for the turn that just ended and was not taken in begins the agent's next one: nothing goes beside it.
+    if (this.lives.get(key)?.adapter.joining?.size) return this.afterJoins(key);
     // A capability may refuse it (a spending cap reached): the queue then waits for you.
     beforeSend(key).then(
       () => {
-        const m = this.take(key);
-        if (m) this.deliver(key, m).catch((e) => this.emit('toast', { level: 'error', text: `A queued message was not sent: ${(e as Error).message}` }));
+        const next = this.takeNext(key);
+        if (!next) return;
+        this.deliver(key, next.length === 1 ? next[0] : { ...next[0], text: next.map((m) => m.text).join('\n\n') }).catch((e) => {
+          // It waits, with the queue, for you to let it go again: a subagent's reply lost here would leave its lead waiting for good.
+          this.putBack(key, next, 0);
+          this.holdQueue(key);
+          this.emit('toast', { level: 'error', text: `A queued message was not sent: ${(e as Error).message}` });
+        });
       },
       (e) => {
         this.holdQueue(key);
@@ -3731,11 +3771,146 @@ export class SessionManager extends EventEmitter {
     );
   }
 
+  /**
+   * Takes what goes out next off the queue: the first message, and with a subagent's reply every other one that waits, in
+   * one message. Each would have a turn of its own otherwise, and the agent know of the last only after all the turns
+   * before it.
+   */
+  private takeNext(key: string): Queued[] | null {
+    const q = this.queues.get(key) ?? [];
+    if (!q.length) return null;
+    const ids = isNews(q[0]) ? q.filter(isNews).map((m) => m.id) : [q[0].id];
+    return ids.map((id) => this.take(key, id)!);
+  }
+
+  /** Puts messages that did not go back where they were in the queue. */
+  private putBack(key: string, ms: Queued[], pos: number) {
+    const q = this.queues.get(key) ?? [];
+    q.splice(Math.max(0, pos), 0, ...ms);
+    this.queues.set(key, q);
+    for (const m of ms) this.db.prepare('insert into queued (id, key, text, images, files, created_at) values (?, ?, ?, ?, ?, ?)').run(m.id, key, m.text, JSON.stringify(m.images), JSON.stringify(m.files), m.at);
+    this.reorderQueued(key, q.map((m) => m.id));
+  }
+
+  // ---- subagents' replies that join the running turn ------------------------------------------------------------
+  // A Hydor subagent's reply (server/children: any news of one for its lead) does not wait for its lead's turn to end: on
+  // 2026-12-01 five waited, the first for a quarter of an hour, while the lead worked on without them; then each had a turn
+  // of its own. An agent that takes messages in as it works is handed it at once, and has it at its next step (Claude
+  // Code, Codex, Custom: LiveAdapter.join). Until the agent says so it stays in the queue, so a process that ends or a turn
+  // that is stopped loses none. Other agents get all that wait in one message when the turn ends (takeNext).
+
+  /** Whether a queued message was handed to the session's agent and not taken in yet. */
+  private joining(key: string, m: Queued): boolean {
+    return !!m.joins && !!this.lives.get(key)?.adapter.joining.has(m.joins.as);
+  }
+
+  /** The first reply in a session's queue that its agent could be handed now. */
+  private newsToJoin(key: string): Queued | undefined {
+    if (this.held.has(key) || this.gates.has(key)) return undefined;
+    const q = this.queues.get(key);
+    if (!q?.length || !this.lives.get(key)?.adapter.canJoin?.()) return undefined;
+    return q.find((m) => isNews(m) && !m.back && !this.joining(key, m));
+  }
+
+  /** Until when a session's replies are not handed over (again): while they are, and for a while after they were refused or not taken. */
+  private joinsWait?: Map<string, number>;
+
+  /** Hands a session's agent the subagents' replies that wait for it, when it is in a turn it takes messages into. */
+  private async joinNews(key: string) {
+    const waits = (this.joinsWait ??= new Map());
+    if ((waits.get(key) ?? 0) > Date.now() || !this.newsToJoin(key)) return;
+    waits.set(key, Infinity);
+    let wait = JOIN_REFUSED_MS;
+    try {
+      // A capability may refuse it (a spending cap reached): it waits, and the queue says why when the turn ends (dispatchQueued).
+      await beforeSend(key);
+      wait = JOIN_AGAIN_MS;
+      for (let m = this.newsToJoin(key); m; m = this.newsToJoin(key)) {
+        const l = this.lives.get(key)!;
+        // An id of its own each time: Claude Code passes over a message whose id it had before, taken back since or not.
+        const as = crypto.randomUUID();
+        this.handed(m, { run: l.runner.meta.runId, as });
+        if (!(await l.adapter.join(as, m.text))) {
+          this.handed(m);
+          return;
+        }
+        this.queueSummary(key);
+      }
+      wait = 0;
+    } catch {
+      // It waits in the queue, as it did.
+    } finally {
+      if (wait) {
+        waits.set(key, Date.now() + wait);
+        setTimeout(() => void this.joinNews(key), wait + 50).unref?.();
+      } else waits.delete(key);
+    }
+  }
+
+  /** Notes to which run of the agent a queued message was handed, and as what (for after a restart of the app too); none has it: nothing. */
+  private handed(m: Queued, joins?: Queued['joins']) {
+    m.joins = joins;
+    this.db.prepare('update queued set joins = ? where id = ?').run(joins ? `${joins.run} ${joins.as}` : null, m.id);
+  }
+
+  /**
+   * The turn is over with replies handed over and not taken in. Claude Code begins its next turn with them at once; what it
+   * does not comes back and goes as any queued message.
+   */
+  private afterJoins(key: string, wait = JOIN_AGAIN_MS) {
+    const settling = (this.settlingJoins ??= new Set());
+    if (settling.has(key)) return;
+    settling.add(key);
+    setTimeout(() => {
+      settling.delete(key);
+      const a = this.lives.get(key)?.adapter;
+      if (!a || a.state.status !== 'idle') return;
+      void Promise.all([...a.joining.keys()].map(async (id) => (await a.unjoin(id)) || a.notTaken(id))).then(() => this.dispatchQueued(key));
+    }, wait).unref?.();
+  }
+
+  private settlingJoins?: Set<string>;
+
+  /** A session's agent runs (it started, or was found again after a restart of the app): what it says of the messages handed over settles them in the queue. */
+  private watchJoins(l: Live) {
+    const { key, adapter } = l;
+    const handedAs = (as: string) => this.queues.get(key)?.find((m) => m.joins?.as === as);
+    adapter.on('joined', (as: string) => {
+      const m = handedAs(as);
+      if (m) this.take(key, m.id);
+    });
+    adapter.on('unjoined', (as: string) => {
+      const m = handedAs(as);
+      if (!m) return;
+      this.handed(m);
+      this.queueSummary(key);
+    });
+    this.loadQueues();
+    for (const m of [...(this.queues.get(key) ?? [])]) {
+      if (m.joins?.run !== l.runner.meta.runId) continue;
+      if (adapter.took(m.joins.as)) this.take(key, m.id);
+      else adapter.adopt(m.joins.as, m.text);
+    }
+  }
+
+  /** Takes a queued message back from the agent it was handed to, before it is changed or removed (editQueued, dropQueued). */
+  async takeBack(key: string, id: string) {
+    const m = this.queues.get(key)?.find((x) => x.id === id);
+    if (!m) return;
+    // Until it is changed or gone: the agent's own word that it gave it back is a change that would hand it over again at once.
+    m.back = true;
+    if (!m.joins || !this.joining(key, m) || (await this.lives.get(key)!.adapter.unjoin(m.joins.as)) || !this.joining(key, m)) return;
+    m.back = undefined;
+    throw new HttpError(409, 'The agent has this message already: it goes into the running turn at its next step');
+  }
+
   /** Sends one queued message right away: into the running turn if there is one. */
   async sendQueuedNow(key: string, id: string) {
     if (this.gates.has(key)) throw new HttpError(409, 'The agent has not started yet: it gets your first message when the memory is ready (or press Start now).');
     this.loadQueues();
     const pos = this.queues.get(key)?.findIndex((m) => m.id === id) ?? -1;
+    // It is on its way into the running turn already.
+    if (pos >= 0 && this.joining(key, this.queues.get(key)![pos])) return;
     const held = this.held.has(key);
     const m = this.take(key, id);
     if (!m) throw new HttpError(404, 'That message already went out');
@@ -3743,12 +3918,8 @@ export class SessionManager extends EventEmitter {
       await this.deliver(key, m);
     } catch (e) {
       // A rejected send must not lose the queued message or its attachments.
-      const q = this.queues.get(key) ?? [];
-      q.splice(Math.max(0, pos), 0, m);
-      this.queues.set(key, q);
       if (held) this.held.add(key);
-      this.db.prepare('insert into queued (id, key, text, images, files, created_at) values (?, ?, ?, ?, ?, ?)').run(m.id, key, m.text, JSON.stringify(m.images), JSON.stringify(m.files), m.at);
-      this.reorderQueued(key, q.map((m) => m.id));
+      this.putBack(key, [m], pos);
       // Custom processes survive app updates: older ones cannot accept a live correction yet.
       if (!this.isCustom(key) || !(e instanceof RpcError) || e.code !== -32601 || !e.message.includes('_hydor/message')) throw e;
       if (!held) this.dispatchQueued(key);
@@ -3777,10 +3948,11 @@ export class SessionManager extends EventEmitter {
       }
     }
     if (!o.text.trim() && !images.length && !files.length) throw new HttpError(400, 'A message needs some text or an attachment');
-    Object.assign(m, { text: o.text, images, files });
+    Object.assign(m, { text: o.text, images, files, back: undefined });
     this.db.prepare('update queued set text = ?, images = ?, files = ? where id = ?').run(o.text, JSON.stringify(images), JSON.stringify(files), id);
     removeUploads(dropped);
     this.queueSummary(key);
+    if (isNews(m)) void this.joinNews(key);
   }
 
   /** Takes a message off the queue without sending it; its attachments go too. */
@@ -3800,6 +3972,7 @@ export class SessionManager extends EventEmitter {
     this.held.delete(key);
     this.queueSummary(key);
     this.dispatchQueued(key);
+    void this.joinNews(key);
   }
 
   /**
@@ -3811,7 +3984,10 @@ export class SessionManager extends EventEmitter {
     this.loadQueues();
     const q = this.queues.get(key);
     const queue = (q ?? []).map((m) => ({ text: m.text, at: m.at, attachments: m.images.length + m.files.length }));
-    if (queueGoesOn(queue, sessionExtra(this.db, key)) && this.held.delete(key)) this.queueSummary(key);
+    if (queueGoesOn(queue, sessionExtra(this.db, key)) && this.held.delete(key)) {
+      this.queueSummary(key);
+      void this.joinNews(key);
+    }
   }
 
   private saveImages(images: ImageInput[]): ImageInput[] {
@@ -3847,9 +4023,9 @@ export class SessionManager extends EventEmitter {
   onLimited?: (key: string, at: number) => void;
 
   /**
-   * Sends now when the agent is free, or queues the message for after the running turn. `person`: it carries something a
-   * person did (an answer on a card, a key saved, their voice), not the app's or another agent's own news. `lead`: the agent
-   * that leads this Hydor subagent sent it.
+   * Sends now when the agent is free, or queues the message for after the running turn (which a subagent's reply joins:
+   * joinNews). `person`: it carries something a person did (an answer on a card, a key saved, their voice), not the app's
+   * or another agent's own news. `lead`: the agent that leads this Hydor subagent sent it.
    */
   async deliverOrQueue(key: string, text: string, o: { person?: boolean; lead?: boolean } = {}) {
     // The app starts no turns of its own on Antigravity CLI (ANTIGRAVITY_NOT_BY_ITSELF): what it would send it by itself

@@ -233,6 +233,10 @@ function ceilingOf(d: Deps, ctx: { key: string; agent: Agent; acpAgent?: string 
 
 const orList = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} or ${xs[xs.length - 1]}`);
 
+/** How a child's reply reaches its lead, as the lead is told (server/sessions.ts joinNews): some programs take it in as they work, the others between turns. */
+const comesAs = (lead: RunsOn) =>
+  lead.agent !== 'acp' || lead.acpAgent === CONSOLE_ID ? 'between two of your steps while you work, or waking you once you have ended your turn' : 'waking you once you have ended your turn';
+
 /** What each tier is for, as a lead reads it when it picks one for a child. */
 const TIER_FOR: Record<Tier, string> = {
   quick: 'quick (the cheapest: a small, very clear job whose result can be checked, such as a targeted edit in files you name, pulling out facts, sorting, formatting or a short summary)',
@@ -271,7 +275,7 @@ function startTool(d: Deps, max: number, local = false, named: Assistant[] = [],
         ? 'This session is confidential, so a Hydor subagent runs here too: on custom, with one of the models on this computer, and confidential like this one.'
         : `It runs on ${own}, the program the user picked for this session, with its tier’s model. Another program (${orList(others)}) only when the user asks for it by name in this conversation ("let Codex write the tests"): never by your own choice, and never because a usage limit stops ${own} (wait for it to lift: a Hydor subagent the limit stopped carries on then).`,
       !local && out.length ? `${out.join(' and ')} ${out.length > 1 ? 'are' : 'is'} not signed in here: do not ask for ${out.length > 1 ? 'them' : 'it'}.` : '',
-      'It starts at once and returns its key; when its turn ends, its reply comes back to you as a message, and you go on from there.',
+      `It starts at once and returns its key; when its turn ends, its reply comes to you as a message by itself, ${comesAs(lead)} (so never wait for it with a command, nor by asking child_sessions again and again).`,
       'A Hydor subagent sees nothing of this conversation: put everything it needs in the brief (the goal, the facts and files it needs, what to hand back).',
       `Use it for parts that can be handed over whole, not for single steps you can take yourself. A Hydor subagent cannot start Hydor subagents; at most ${max} of yours run at once.`,
       local
@@ -495,7 +499,7 @@ async function startChild(
   addNote(d.db, { key: ctx.key, kind: 'child', anchor: await currentPrompt(d, ctx.key), data: note });
   return [
     `Started Hydor subagent ${key}: "${title}" (${target.label}${mode ? `, mode ${mode}` : ''}${s?.worktree ? `, on branch ${s.worktree.branch}` : ''}${capUsd != null ? `, spending cap $${capUsd.toFixed(2)}` : ''}).`,
-    'It works on its own now. Its reply comes to you as a message when its turn ends: go on with other work, or end your turn to wait for it.',
+    `It works on its own now. When its turn ends, its reply comes to you as a message, ${comesAs(ctx)}: go on with other work, or end your turn to wait for it.`,
     'child_sessions shows how your Hydor subagents are doing; message_child sends one more to do.',
   ].join('\n');
 }
@@ -780,6 +784,8 @@ async function reportNow(d: Deps, t: Pick<TurnInfo, 'key' | 'startedAt' | 'exter
   if (turn.status === 'interrupted' && sessionExtra(d.db, t.key).swarmStopped) return sent();
   // A child stopped with its parent (Stop all): the stop was the parent's own doing, so it is not told of it.
   if (turn.status === 'interrupted' && markedSince(d, t.key, 'stoppedWithParent', t.startedAt)) return sent();
+  // A long reply is summed up while it is checked, so that it reaches its parent sooner.
+  const summary = !after && turn.reply.length > LONG_REPLY ? summarize(d, turn.reply, t.key).catch(() => undefined) : undefined;
   // A child on a tier whose turn did not pass a check runs again one tier up (never above its lead's highest). Not when
   // its news is held for its parent (stopped, its goal paused or at its limit since the turn began: R3): a new child
   // would start, unmarked, and spend after the stop; the reply goes as it is, held.
@@ -806,7 +812,7 @@ async function reportNow(d: Deps, t: Pick<TurnInfo, 'key' | 'startedAt' | 'exter
     // An error the agent got past (it still replied) is not how the turn ended.
     error: turn.status === 'failed' || (turn.error && !turn.reply) ? (turn.error ?? s?.live?.error ?? 'it failed') : undefined,
     stopped: cap ? 'its spending cap was reached' : undefined,
-    summary: !after && turn.reply.length > LONG_REPLY ? await summarize(d, turn.reply, t.key) : undefined,
+    summary: await summary,
     after: after ?? undefined,
     still: (s && stillRunning(s)) || undefined,
     goneOn: (!!latest?.prompt && latest.prompt.id !== turn.prompt.id) || undefined,

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ShieldAlert } from 'lucide-react';
+import { joinedNews } from '@shared/children';
 import type { Agent, ToolItem } from '@shared/types';
 import { enc, post } from '../../lib/api';
 import { toastError, useTimeline } from '../../lib/store';
@@ -22,7 +23,8 @@ export function BlockedApproval({ sessionKey, agent, running, mode }: { sessionK
     if (!running || agent !== 'claude' || !items?.length) return [] as ToolItem[];
     let lastUser = 0;
     for (let i = items.length - 1; i >= 0; i--)
-      if (items[i].kind === 'user') {
+      // A subagent's news in the middle of the turn is not where the turn began.
+      if (items[i].kind === 'user' && !joinedNews(items[i])) {
         lastUser = i;
         break;
       }

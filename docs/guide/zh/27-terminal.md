@@ -41,7 +41,7 @@ hydor completion install
 - **智能体的文字**，随生成逐步显示，包括标题、列表、引用、表格、链接（地址跟在文字后面）和代码（不会重新换行，所以复制下来就能运行）。
 - **每个步骤**占一行：它读取、搜索、编辑（附带增加和删除的行数）、运行（附带所用时间；失败时附带退出码，错误的第一行显示在其下方）了什么。
 - **思考**显示为一行暗色文字，例如“Thought for 8 s”。用 `--thinking` 启动可以看到完整内容，用 `-v` 启动可以看到每个步骤输出的前几行。
-- **子智能体**：当智能体把一部分工作交给 [Hydor 子智能体](/guide/research#let-an-agent-hand-work-to-subagents)时，显示“Subagent started”；它的回复返回时，显示“Subagent finished”（或“Subagent failed”）。Claude Code 还可以在后台运行它自己的子智能体，并在它们工作时结束本轮：底部几行会说明哪些正在后台工作，每个结束时会显示“Finished in the background”，智能体随后自行继续。它留在后台运行的命令（例如开发服务器）不会拖住任何事情。`/subagents` 会列出所有子智能体及各自正在做的事（以及某个子智能体花了多少费用）。
+- **子智能体**：当智能体把一部分工作交给 [Hydor 子智能体](/guide/research#let-an-agent-hand-work-to-subagents)时，显示“Subagent started”；它的回复返回时，显示“Subagent finished”（或“Subagent failed”）。“Subagent carries on after a usage limit”和“Subagent runs again on Best”（它的回复没有达到要求）表示它的回复稍后才到。Claude Code 还可以在后台运行它自己的子智能体，并在它们工作时结束本轮：底部几行会说明哪些正在后台工作，每个结束时会显示“Finished in the background”，智能体随后自行继续。它留在后台运行的命令（例如开发服务器）不会拖住任何事情。`/subagents` 会列出所有子智能体及各自正在做的事（以及某个子智能体花了多少费用）。
 - **每一轮的结尾**：用了多长时间、花费多少、使用的模型，以及有多少个子智能体参与工作（“1 subagent”、“3 subagents”）。
 
 在底部，有几行会在智能体工作时不断变化：仍在写的文字、正在进行的步骤、正在工作的子智能体、一个带颜色的旋转图标和已用时间（“Working”上会有微光掠过），以及你的输入行。按 **Esc** 或 Ctrl+C 可以停止本轮。

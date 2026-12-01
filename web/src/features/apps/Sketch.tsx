@@ -12,6 +12,7 @@ import type { StepKind } from '@shared/app-manifest';
 import { STEP_KINDS } from '@shared/app-manifest';
 import type { Range } from '@shared/app-estimate';
 import { cleanUi } from '@shared/app-ui';
+import { joinedNews } from '@shared/children';
 import type { ToolItem } from '@shared/types';
 import { tr } from '../../i18n/runtime';
 import { composeInsert } from '../../lib/featureEvents';
@@ -228,7 +229,7 @@ export function SketchRow({ item, sessionKey }: { item: ToolItem; sessionKey: st
     const items = x.byKey[sessionKey]?.items;
     if (!items) return false;
     const i = items.findIndex((it) => it.id === item.id);
-    return i >= 0 && items.slice(i + 1).some((it) => it.kind === 'user');
+    return i >= 0 && items.slice(i + 1).some((it) => it.kind === 'user' && !joinedNews(it));
   });
   const out = useMemo(() => {
     try {

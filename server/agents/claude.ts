@@ -347,6 +347,13 @@ export class ClaudeLive extends LiveAdapter {
   queueAfterMs = QUEUE_AFTER_MS;
   /** Tasks the CLI's list of background tasks has named: only these end by leaving it (a foreground subagent is never on it). */
   private listed = new Set<string>();
+  /**
+   * This process says what becomes of each message it is sent (command_lifecycle: queued, started, completed, cancelled),
+   * as Claude Code does since 2.1.33x: what joins a turn is then known to have been taken in, and can be taken back.
+   */
+  private tellsMessages = false;
+  /** Messages it said it holds and has not taken in (ones a person sent too). */
+  private holds = new Set<string>();
 
   constructor(runner: Runner, opts: ClaudeOpts) {
     super(runner);
@@ -443,6 +450,9 @@ export class ClaudeLive extends LiveAdapter {
       case 'result':
         this.onResult(m, replay);
         break;
+      case 'command_lifecycle':
+        this.onMessage(String(m.command_uuid ?? ''), m.state);
+        break;
       case 'rate_limit_event':
         this.emit('ratelimit', m.rate_limit_info);
         break;
@@ -454,6 +464,20 @@ export class ClaudeLive extends LiveAdapter {
     }
     this.emit('activity');
     this.changed();
+  }
+
+  /** What became of a message it was sent. */
+  private onMessage(id: string, state: unknown) {
+    this.tellsMessages = true;
+    if (!id) return;
+    if (state === 'queued') {
+      if (!this.took(id)) this.holds.add(id);
+      return;
+    }
+    this.holds.delete(id);
+    if (state === 'started' || state === 'completed') this.tookIn(id);
+    // Taken back (unjoin); one it had taken in is cancelled too, with the turn it was in.
+    else if (state === 'cancelled') this.notTaken(id);
   }
 
   private onControlResponse(r: Json) {
@@ -893,10 +917,7 @@ export class ClaudeLive extends LiveAdapter {
 
   // ---- actions -------------------------------------------------------------
 
-  async sendMessage(text: string, images: ImageInput[]): Promise<void> {
-    const uuid = crypto.randomUUID();
-    const content: Json[] = images.map((img) => ({ type: 'image', source: { type: 'base64', media_type: img.mediaType, data: img.data } }));
-    if (text) content.push({ type: 'text', text });
+  private writeMessage(uuid: string, content: Json[]) {
     this.runner.writeLine({
       type: 'user',
       message: { role: 'user', content },
@@ -905,6 +926,41 @@ export class ClaudeLive extends LiveAdapter {
       uuid,
       origin: { kind: 'human' },
     });
+  }
+
+  canJoin(): boolean {
+    return this.tellsMessages && !this.exited && (this.state.status === 'working' || this.state.status === 'waiting');
+  }
+
+  /**
+   * Claude Code holds it and takes it in after the step under way, with all else it holds; a turn that ends first is
+   * followed at once by one that begins with it. The id must be new: it passes over one it had before (it repeats the
+   * message as if it had it, and the model never sees it), also when that one was taken back (seen in 2.1.333).
+   */
+  async join(id: string, text: string): Promise<boolean> {
+    if (!this.canJoin()) return false;
+    this.joining.set(id, text);
+    this.writeMessage(id, [{ type: 'text', text }]);
+    return true;
+  }
+
+  async unjoin(id: string): Promise<boolean> {
+    if (!this.joining.has(id)) return false;
+    const r = await this.control({ subtype: 'cancel_async_message', message_uuid: id }, 10_000).catch(() => null);
+    if (r?.cancelled !== true) return false;
+    this.notTaken(id);
+    return true;
+  }
+
+  adopt(id: string, text: string): void {
+    if (this.holds.has(id)) this.joining.set(id, text);
+  }
+
+  async sendMessage(text: string, images: ImageInput[]): Promise<void> {
+    const uuid = crypto.randomUUID();
+    const content: Json[] = images.map((img) => ({ type: 'image', source: { type: 'base64', media_type: img.mediaType, data: img.data } }));
+    if (text) content.push({ type: 'text', text });
+    this.writeMessage(uuid, content);
     // What the app added for the agent alone (<system-reminder>) is not shown, as in the transcript.
     const shown = stripWrappers(text).text;
     const ho = splitHandoff(shown);
@@ -921,6 +977,9 @@ export class ClaudeLive extends LiveAdapter {
    * with an account. So no count of open commands here (LiveState.openCommands is Codex's).
    */
   async interrupt(): Promise<void> {
+    // What joins the turn and was not taken in comes back first: stopped, Claude Code begins a new turn with what it still
+    // holds. It reads these in order, so the stop waits for no answer.
+    for (const id of [...this.joining.keys()]) void this.unjoin(id);
     await this.control({ subtype: 'interrupt' }, 15_000).catch(() => {});
   }
 

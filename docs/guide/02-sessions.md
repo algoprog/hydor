@@ -328,7 +328,8 @@ Queued messages wait above the message box, numbered in the order they go out; o
 - **Send now** (the arrow): sends it at once, into the running turn.
 - **Edit** (the pencil): change its text, take attachments off, or add more (**Attach**, or paste or drop files). Enter saves, Esc cancels.
 - **Remove** (the bin): takes it off the queue; its attachments are deleted.
-- When you stop the agent, or the app restarts, the queue pauses: "The queue is paused (the agent was stopped, or the server restarted)." **Resume** lets the messages go out again as the agent becomes free. Messages that agents send each other (a session's messages to its Hydor subagents, and their replies) don't pause for a restart: if the agent they wait for is still at work, they go out when its turn ends. A spending cap that is reached holds the queue too; raising the cap lets it go on.
+- A Hydor subagent's reply does not wait for the turn to end when the agent can take it in as it works ([How replies come back](/guide/research#how-replies-come-back)): it shows with "goes in at the next step" until the agent has it, and **Remove** takes it back (Codex does not give it back). Replies that do wait for the end of the turn go out together, in one message.
+- When you stop the agent, or the app restarts, the queue pauses: "The queue is paused (the agent was stopped, or the server restarted)." **Resume** lets the messages go out again as the agent becomes free. Messages that agents send each other (a session's messages to its Hydor subagents, and their replies) don't pause for a restart: if the agent they wait for is still at work, a reply goes into its turn and the others go out when the turn ends. A spending cap that is reached holds the queue too; raising the cap lets it go on.
 
 ## Change the agent, model, effort or permissions
 

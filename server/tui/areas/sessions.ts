@@ -5,6 +5,7 @@ import { roundParents, type GoalCheck, type GoalResult, type GoalRound, type Goa
 import type { SessionSummary, LiveState } from '../../../shared/types.ts';
 import { usd } from '../../goals/verdict.ts';
 import { enc } from '../client.ts';
+import { queuedNewsWords } from '../lines.ts';
 import { tildify, timeAgo, truncate } from '../term.ts';
 import { choose, fields, mark, pickOne, flag, num, str, table, UsageError, type Area, type Ctx } from './kit.ts';
 
@@ -502,7 +503,7 @@ export const sessions: Area = {
         ctx.out([
           ...table(
             ctx,
-            q.map((m, i) => [`${i + 1}`, m.text.replace(/\s+/g, ' '), p.dim(timeAgo(m.at))]),
+            q.map((m, i) => [`${i + 1}`, queuedNewsWords(m) ?? m.text.replace(/\s+/g, ' '), p.dim(timeAgo(m.at))]),
             { grow: 1 },
           ),
           ...(held ? [p.yellow('Held: the queue goes out when the agent runs again.')] : []),

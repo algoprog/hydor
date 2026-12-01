@@ -1,6 +1,7 @@
 // OUTDIR=dist/dev node scripts/build-server.mjs web/src/features/session/outline-test.ts && node dist/dev/outline-test.js
 import assert from 'node:assert/strict';
 import type { TimelineItem } from '@shared/types';
+import { joinedNews } from '@shared/children';
 import { noteLike, noteTitle, partsOf, runsOf, type Run } from './outline';
 
 // A note in a few words: what it says it does next, else its sentence that introduces the step.
@@ -72,6 +73,8 @@ assert.deepEqual(partsOf([]), []);
 
 // Runs: what reads as a reply shows in its place, between the work before and after it; short notes stay in the work.
 const shape = (rs: Run[]) => rs.map((r) => (r.kind === 'said' ? `said:${r.item.id}` : r.kind === 'reply' ? `reply:${r.item.id}` : `work:${r.items.map((i) => i.id).join(',')}`));
+/** A subagent's news that joined the running turn. */
+const news = (text: string): TimelineItem => ({ kind: 'user', id: `n${++n}`, seq: n, text, meta: 'queued' });
 const back = (ended: 'replied' | 'stopped' | 'failed' = 'replied'): TimelineItem => ({ kind: 'system', id: `s${++n}`, seq: n, level: 'info', text: 'Subagent replied', subagent: { id: 'a1', title: 'Look it up', ended, text: 'Found it.' } });
 {
   // Your question, its answer (a table), a step to record it, and a closing line after it (that is the reply, not here).
@@ -107,11 +110,30 @@ const back = (ended: 'replied' | 'stopped' | 'failed' = 'replied'): TimelineItem
   const w = [tool(), r1, tool(), thought(), r2];
   const r = runsOf(w);
   assert.deepEqual(shape(r), [`work:${w[0].id}`, `reply:${r1.id}`, `work:${w[2].id},${w[3].id}`, `reply:${r2.id}`]);
-  assert.equal(r[1].kind === 'reply' && r[1].item.subagent.ended, 'replied');
+  assert.equal(r[1].kind === 'reply' && r[1].item.kind === 'system' && r[1].item.subagent.ended, 'replied');
   // A plain system notice (no subagent) stays among the work.
   const plain: TimelineItem = { kind: 'system', id: 'sys', seq: 99, level: 'info', text: 'Compacted' };
   const t1 = tool();
   assert.deepEqual(shape(runsOf([t1, plain])), [`work:${t1.id},${plain.id}`]);
+}
+{
+  // A Hydor subagent's news that came in the middle of the turn (a queued user message) cuts the work in place, as a program's
+  // own subagent's reply does, whether it holds one piece of news or several.
+  const w = [tool(), news('[Reply from the Hydor subagent "Count" (claude:a1, Claude Code · haiku)]\n\n42 files.'), tool(), thought(), news(`[Reply from the Hydor subagent "One" (claude:b2, Claude Code · haiku)]\n\nA.\n\n[The Hydor subagent "Two" (claude:c3) on Quick fell short: too thin. It runs again on Best.]\nStarted Hydor subagent claude:d4: x`), tool()];
+  const r = runsOf(w);
+  assert.deepEqual(shape(r), [`work:${w[0].id}`, `reply:${w[1].id}`, `work:${w[2].id},${w[3].id}`, `reply:${w[4].id}`, `work:${w[5].id}`]);
+  assert.equal(r[1].kind === 'reply' && r[1].item.kind, 'user');
+  // Runs that did not change keep their objects when the work grows.
+  const again = runsOf([...w, tool()]);
+  assert.equal(again[1].kind === 'reply' && (again[1] as { item: unknown }).item, w[1]);
+  // A message of the person's, or a subagent's news that is not part of a running turn (it is not queued), is no run of its own.
+  const mine: TimelineItem = { kind: 'user', id: 'me', seq: 98, text: 'and then?', meta: 'queued' };
+  const t2 = tool();
+  assert.deepEqual(shape(runsOf([t2, mine])), [`work:${t2.id},${mine.id}`]);
+  const opens: TimelineItem = { kind: 'user', id: 'op', seq: 97, text: '[Reply from the Hydor subagent "Count" (claude:a1, Claude Code · haiku)]\n\nx' };
+  assert.equal(joinedNews(opens), false);
+  assert.equal(joinedNews(w[1]), true);
+  assert.equal(joinedNews(mine), false);
 }
 assert.deepEqual(runsOf([]), []);
 

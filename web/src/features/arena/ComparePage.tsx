@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useLocation } from 'wouter';
 import { ArrowUpRight, Check, Swords } from 'lucide-react';
 import type { ArenaMatch, ArenaEntry } from '@shared/arena';
+import { joinedNews } from '@shared/children';
 import type { TimelineItem } from '@shared/types';
 import { AgentIcon } from '../../components/AgentIcon';
 import { ReplyMarkdown } from '../../components/Markdown';
@@ -21,7 +22,7 @@ import { useContenderName } from './names';
 function lastReply(items: TimelineItem[] | undefined): string {
   if (!items?.length) return '';
   let i = items.length - 1;
-  while (i >= 0 && items[i].kind !== 'user') i--;
+  while (i >= 0 && (items[i].kind !== 'user' || joinedNews(items[i]))) i--;
   return items
     .slice(i + 1)
     .filter((it): it is Extract<TimelineItem, { kind: 'assistant' }> => it.kind === 'assistant')

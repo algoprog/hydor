@@ -2,6 +2,7 @@
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
+import { joinedNews } from '../shared/children.ts';
 import type { Agent, TimelineItem, TimelinePage } from '../shared/types.ts';
 import { agentRoots, config } from './config.ts';
 import { ClaudeParser } from './history/claude.ts';
@@ -13,8 +14,8 @@ import { LineSplitter } from './runner/frames.ts';
 const CHUNK = 4 << 20;
 const WHOLE_CAP = 1500;
 
-/** A message from the user, which opens a turn (as the timeline groups them). */
-const startsTurn = (it: TimelineItem | undefined) => !!it && it.kind === 'user' && it.meta !== 'note' && it.meta !== 'command-output';
+/** A message from the user, which opens a turn (as the timeline groups them); not a Hydor subagent's news that came in the middle of one. */
+const startsTurn = (it: TimelineItem | undefined) => !!it && it.kind === 'user' && it.meta !== 'note' && it.meta !== 'command-output' && !joinedNews(it);
 
 /** Where Claude Code keeps the transcript for a session started in `cwd` (by the account whose history is `projectsDir`). */
 export function claudeTranscriptPath(cwd: string, sessionId: string, projectsDir = config.claudeProjectsDir): string {

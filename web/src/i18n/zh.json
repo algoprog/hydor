@@ -31160,5 +31160,12 @@
   "Its sessions move to another account with your next message (with Switch accounts at a limit on), or wait until it signs in again.": "它的会话会在你发送下一条消息时转到另一个账户（需开启“达到上限时切换账户”），或等它重新登录后再继续。",
   "New sessions start on the account with the most usage left, and one that runs out of usage or is signed out carries on with another": "新会话会从剩余用量最多的账户开始；如果某个账户用完用量或已退出登录，会话会改用另一个账户继续",
   "auto automatic switch rotate use all accounts usage limit signed out continue other account": "auto automatic switch rotate use all accounts usage limit signed out continue other account 自动 切换 轮换 所有账户 用量 上限 退出登录 继续 其他账户",
-  "Each row is an agent’s sign-in, which its sessions use: Claude Code (Claude), Codex (ChatGPT), Grok Build (Grok) and Antigravity CLI (Google AI). Signing in to one adds it to the agents you can start a session with. You can add another subscription, a work and a personal one say: each session starts on one with usage left, or on the one you pick.": "每一行都是一个智能体的登录方式，它的会话会使用这些登录信息：Claude Code（Claude）、Codex（ChatGPT）、Grok Build（Grok）和 Antigravity CLI（Google AI）。登录其中一个后，它就会加入你可以用来开始会话的智能体中。你还可以添加另一个订阅，比如工作账户和个人账户各一个：每个会话会在还有用量的订阅上开始，或者在你选择的订阅上开始。"
+  "Each row is an agent’s sign-in, which its sessions use: Claude Code (Claude), Codex (ChatGPT), Grok Build (Grok) and Antigravity CLI (Google AI). Signing in to one adds it to the agents you can start a session with. You can add another subscription, a work and a personal one say: each session starts on one with usage left, or on the one you pick.": "每一行都是一个智能体的登录方式，它的会话会使用这些登录信息：Claude Code（Claude）、Codex（ChatGPT）、Grok Build（Grok）和 Antigravity CLI（Google AI）。登录其中一个后，它就会加入你可以用来开始会话的智能体中。你还可以添加另一个订阅，比如工作账户和个人账户各一个：每个会话会在还有用量的订阅上开始，或者在你选择的订阅上开始。",
+  "{0} runs again": "{0}重新运行",
+  "runs again": "重新运行",
+  "goes in at the next step": "将在下一步送入",
+  "Its reply fell short:": "它的回复未达要求：",
+  "The agent has this message already: it goes into the running turn at its next step": "智能体已经收到这条消息：它会在下一步加入进行中的这一轮。",
+  "runs again on {0}": "以{0}档位重新运行",
+  "{0} replies go in at the next step": "{0} 条回复将在下一步送入"
 }

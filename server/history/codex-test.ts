@@ -76,4 +76,45 @@ test('codex: a namespace written with its trailing underscores, and Codex’s ow
   assert.equal(tools(parse([...start, rec('response_item', { type: 'function_call', name: 'mcp__hydor__web_search', arguments: '{}', call_id: 'c3' }), output('c3', 'Results')]))[0].tool.name, 'mcp__hydor__web_search');
 });
 
+// A Hydor subagent's news that was steered into a turn (a second UserMessage item in it) is a line of that turn.
+const NEWS = '[Reply from the Hydor subagent "Count words" (claude:abc, Claude Code · sonnet)]\n42 words.';
+const said = (id: string, text: string) => rec('event_msg', { type: 'item_completed', turn_id: 't1', item: { type: 'UserMessage', id, content: [{ type: 'text', text }] } });
+const users = (p: { items: TimelineItem[] }) => p.items.filter((i) => i.kind === 'user') as { id: string; text: string; meta?: string; turn?: string }[];
+const ended = rec('event_msg', { type: 'task_complete', turn_id: 't1' });
+
+test('codex: a second message in a turn that is a subagent’s news is a line of the turn (queued); the one that begins it is not', () => {
+  const p = parse([...start, said('um1', 'Count the words'), call('c1', 'exec_command', { cmd: 'wc' }), output('c1', '42'), said('um2', NEWS), ended]);
+  const [first, news] = users(p);
+  assert.equal(first.meta, undefined);
+  assert.equal(news.text, NEWS);
+  assert.equal(news.meta, 'queued');
+  assert.equal(news.turn, 't1', 'the same turn');
+  assert.equal(p.items.filter((i) => i.kind === 'turn').length, 1);
+});
+
+test('codex: news that begins a turn is none of its steps', () => {
+  const p = parse([...start, said('um1', NEWS), ended]);
+  assert.equal(users(p)[0].meta, undefined);
+  // Nor is news in the turn after one that had a message of its own.
+  const two = parse([
+    ...start,
+    said('um1', 'Count the words'),
+    ended,
+    rec('event_msg', { type: 'task_started', turn_id: 't2' }),
+    rec('event_msg', { type: 'item_completed', turn_id: 't2', item: { type: 'UserMessage', id: 'um2', content: [{ type: 'text', text: NEWS }] } }),
+  ]);
+  assert.deepEqual(users(two).map((u) => u.meta), [undefined, undefined]);
+});
+
+test('codex: a person’s second message in a turn is not marked, and news after it is', () => {
+  const p = parse([...start, said('um1', 'Count the words'), said('um2', 'And the lines too'), said('um3', NEWS), ended]);
+  assert.deepEqual(users(p).map((u) => u.meta), [undefined, undefined, 'queued']);
+  assert.deepEqual(users(p).map((u) => u.turn), ['t1', 't1', 't1']);
+});
+
+test('codex: several of the subagent’s news in a turn are all lines of it', () => {
+  const p = parse([...start, said('um1', 'Count the words'), said('um2', NEWS), said('um3', NEWS.replace('Count words', 'Count lines')), ended]);
+  assert.deepEqual(users(p).map((u) => u.meta), [undefined, 'queued', 'queued']);
+});
+
 console.log(`${passed} passed`);

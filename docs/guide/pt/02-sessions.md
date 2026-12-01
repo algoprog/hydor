@@ -328,7 +328,8 @@ As mensagens na fila esperam acima da caixa de mensagem, numeradas na ordem em q
 - **Enviar agora** (a seta): a envia na hora, para o turno em andamento.
 - **Editar** (o lápis): altere o texto, retire anexos ou adicione mais (**Anexar**, ou cole ou solte arquivos). Enter salva, Esc cancela.
 - **Remover** (a lixeira): a tira da fila; os anexos dela são excluídos.
-- Quando você para o agente, ou o app reinicia, a fila pausa: "A fila está pausada (o agente foi parado ou o servidor reiniciou)." **Retomar** deixa as mensagens saírem de novo conforme o agente fica livre. As mensagens que os agentes enviam entre si (as mensagens de uma sessão aos seus subagentes do Hydor e as respostas deles) não pausam por causa de uma reinicialização: se o agente que elas aguardam ainda está trabalhando, saem quando o turno dele termina. Um limite de gastos atingido também segura a fila; aumentar o limite a deixa seguir.
+- A resposta de um subagente do Hydor não espera o turno terminar quando o agente consegue incorporá-la enquanto trabalha ([Como as respostas voltam](/guide/research#how-replies-come-back)): ela aparece com "entra na próxima etapa" até que o agente a receba, e **Remover** a pega de volta (o Codex não a devolve). As respostas que precisam esperar o fim do turno saem juntas, em uma só mensagem.
+- Quando você para o agente, ou o app reinicia, a fila pausa: "A fila está pausada (o agente foi parado ou o servidor foi reiniciado)." **Retomar** deixa as mensagens saírem de novo conforme o agente fica livre. As mensagens que os agentes enviam entre si (as mensagens de uma sessão aos seus subagentes do Hydor e as respostas deles) não pausam por causa de uma reinicialização: se o agente que elas aguardam ainda está trabalhando, uma resposta entra no turno dele e as outras mensagens saem quando o turno termina. Um limite de gastos atingido também segura a fila; aumentar o limite a deixa seguir.
 
 ## Mudar o agente, o modelo, o esforço ou as permissões
 

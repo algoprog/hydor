@@ -191,6 +191,12 @@ export function openDb(file = paths.db, o: { cacheMb?: number } = {}): DB {
       db.exec('alter table queued add column pos real');
     } catch {}
   }
+  // The run of the agent it was handed to, to join its running turn, and the id it has there: it leaves the queue once taken in.
+  if (!(db.prepare('pragma table_info(queued)').all() as { name: string }[]).some((c) => c.name === 'joins')) {
+    try {
+      db.exec('alter table queued add column joins text');
+    } catch {}
+  }
   for (const [col, type] of [
     ['handoff_from', 'text'],
     ['handoff_to', 'text'],

@@ -797,6 +797,7 @@ app.post('/api/sessions/:key/queue/:id/send', async (req) => {
 app.post('/api/sessions/:key/queue/:id/edit', async (req) => {
   const b = (req.body ?? {}) as any;
   if (!isInternal(req)) noteAsked(db, K(req), b.text);
+  await sessions.takeBack(K(req), (req.params as { id: string }).id);
   sessions.editQueued(K(req), (req.params as { id: string }).id, {
     text: String(b.text ?? ''),
     keep: Array.isArray(b.keep) ? b.keep.map(String) : undefined,
@@ -823,6 +824,7 @@ app.get('/api/sessions/:key/queue/:id/attachment', async (req, reply) => {
     .send(data);
 });
 app.post('/api/sessions/:key/queue/:id/delete', async (req) => {
+  await sessions.takeBack(K(req), (req.params as { id: string }).id);
   sessions.dropQueued(K(req), (req.params as { id: string }).id);
   return { ok: true };
 });

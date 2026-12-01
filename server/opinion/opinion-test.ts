@@ -17,7 +17,7 @@ import { AGENT_FILE } from '../models/config.ts';
 import { getNote, notesOf } from '../notes.ts';
 import { makerOf, opinionOptions, reviewersFor, startOpinion } from './index.ts';
 import { buildOpinionPrompt, OPINION_SYSTEM, parseOpinion } from './prompt.ts';
-import { findTurn, lastTurn, mergedDiffs, turnsOf } from './turns.ts';
+import { findTurn, lastTurn, mergedDiffs, turnAt, turnsOf } from './turns.ts';
 
 if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
   console.error('Run with DATA_DIR=/tmp/… so nothing touches real data.');
@@ -219,6 +219,55 @@ test('a second opinion: an earlier turn, a Custom reviewer, failures, and refusa
   assert.equal(opts.reviewers[0].id, 'codex');
   live = null;
   assert.equal(notesOf(db, 'claude:s', 'opinion').length, 2);
+});
+
+// ---- a subagent's news that joined a turn ------------------------------------------------------------
+
+test('a Hydor subagent’s news that joined a turn is no turn of its own: turnsOf, lastTurn and turnAt pass over it, and the reply is what came after it', () => {
+  const NEWS = '[Reply from the Hydor subagent "Count words" (claude:abc, Claude Code · sonnet)]\n42 words.';
+  const news = (ts: number): TimelineItem => ({ kind: 'user', id: `n${++seq}`, seq, ts, text: NEWS, meta: 'queued' });
+  const first = user('Count the words in README.md');
+  const joined = news(900);
+  const list: TimelineItem[] = [
+    first,
+    said('I will start a Hydor subagent for it.'),
+    tool({ title: 'start_child_session' }),
+    said('Waiting for it, then I will check.'),
+    joined,
+    said('The subagent counted 42 words.'),
+    end(),
+  ];
+  const all = turnsOf(list);
+  assert.equal(all.length, 1, 'one turn');
+  assert.equal(all[0].prompt?.id, first.id, 'its prompt is the person’s message');
+  assert.equal(all[0].reply, 'The subagent counted 42 words.', 'what was written after the news, not what came before it');
+  assert.equal(all[0].status, 'completed');
+  assert.equal(all[0].items.includes(joined), true, 'the news is among the turn’s items');
+  const last = lastTurn(list)!;
+  assert.equal(last.prompt?.id, first.id);
+  assert.equal(last.reply, 'The subagent counted 42 words.');
+  assert.equal(turnAt(list, 5000)?.prompt?.id, first.id);
+  assert.equal(findTurn(list)?.prompt?.id, first.id);
+  assert.equal(findTurn(list, joined.id), undefined, 'it begins no turn that could be asked about');
+  // News that came and nothing after it: the reply is the last thing said before it, as when a turn ends in a step.
+  const none = turnsOf([user('Count the words'), said('Starting.'), news(901)]);
+  assert.equal(none.length, 1);
+  assert.equal(none[0].reply, 'Starting.');
+});
+
+test('a person’s message queued in a turn still begins one, news beside it or not', () => {
+  const NEWS = '[Reply from the Hydor subagent "T" (claude:abc, Claude Code)]\nDone.';
+  const person: TimelineItem = { kind: 'user', id: `q${++seq}`, seq, ts: seq, text: 'And the lines too', meta: 'queued' };
+  const list: TimelineItem[] = [user('Count the words'), tool({}), { kind: 'user', id: `n${++seq}`, seq, ts: seq, text: NEWS, meta: 'queued' }, said('Counted.'), end(), person, said('Counted lines.'), end()];
+  const all = turnsOf(list);
+  assert.equal(all.length, 2);
+  assert.equal(all[1].prompt?.id, person.id);
+  assert.equal(all[0].reply, 'Counted.');
+  assert.equal(lastTurn(list)?.reply, 'Counted lines.');
+  // The same words as a message that begins a turn (no meta): the person’s, or a reply the app delivered once idle.
+  const begins = turnsOf([{ kind: 'user', id: `b${++seq}`, seq, ts: seq, text: NEWS }, said('Thanks.'), end()]);
+  assert.equal(begins.length, 1);
+  assert.equal(begins[0].prompt?.text, NEWS);
 });
 
 // ---- run ---------------------------------------------------------------------------------------------

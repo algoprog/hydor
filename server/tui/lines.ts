@@ -4,7 +4,7 @@
 // The words follow the web app's (web/src/features/session: items.tsx, outline.ts, Timeline.tsx).
 import type { BrowserAsk, BrowserDialog, BrowserNote, BrowserView } from '../../shared/browser.ts';
 import type { BudgetNote } from '../../shared/budget.ts';
-import { childLabel, childReplyOf, type ChildNote } from '../../shared/children.ts';
+import { childLabel, childRepliesOf, type ChildNote } from '../../shared/children.ts';
 import type { SessionNote } from '../../shared/features.ts';
 import type { ApprovalOption, ApprovalRequest, ModelOption, TimelineItem, ToolInfo, ToolItem, TurnItem } from '../../shared/types.ts';
 import { commandLabel, commandLine } from '../../web/src/lib/commands.ts';
@@ -228,18 +228,50 @@ export function promptLines(text: string, look: Look, queued = false): string[] 
   return wrap(p.bold(words) + (queued ? p.dim('  (queued)') : ''), look.width, { first: `${p.accent('›')} `, indent: '  ' });
 }
 
-/** A subagent's reply coming back to its lead: one line, in the colour of how it ended. */
+/**
+ * A subagent's news coming back to its lead: one line for each piece (a message holds several when they came together), in
+ * the colour of how it ended. One that carries on after a usage limit, or runs again a tier up, is no reply: its reply comes later.
+ */
 export function childReplyLines(text: string, look: Look): string[] | null {
-  const r = childReplyOf(text);
-  if (!r) return null;
+  const rs = childRepliesOf(text);
+  if (!rs) return null;
   const { p } = look;
-  const line =
-    r.ended === 'replied'
-      ? `${p.accent('◆')} Subagent finished: ${r.title}`
-      : r.ended === 'stopped'
-        ? `${p.yellow('◆')} ${p.yellow(`Subagent stopped: ${r.title}`)}${r.why ? p.dim(` · ${r.why}`) : ''}`
-        : `${p.red('◆')} ${p.red(`Subagent failed: ${r.title}`)}${r.why ? p.dim(` · ${r.why}`) : ''}`;
-  return [truncate(`${INDENT}${line}`, look.width)];
+  return rs.map((r) => {
+    const line =
+      r.ended === 'replied'
+        ? `${p.accent('◆')} Subagent finished: ${r.title}`
+        : r.ended === 'stopped'
+          ? `${p.yellow('◆')} ${p.yellow(`Subagent stopped: ${r.title}`)}${r.why ? p.dim(` · ${r.why}`) : ''}`
+          : r.ended === 'continues'
+            ? `${p.yellow('◆')} ${p.yellow(`Subagent carries on after a usage limit: ${r.title}`)}${r.why ? p.dim(` · ${r.why}`) : ''}`
+            : r.ended === 'again'
+              ? `${p.yellow('◆')} ${p.yellow(`Subagent runs again${r.next ? ` on ${r.next.tier}` : ''}: ${r.title}`)}${r.why ? p.dim(` · ${r.why}`) : ''}`
+              : `${p.red('◆')} ${p.red(`Subagent failed: ${r.title}`)}${r.why ? p.dim(` · ${r.why}`) : ''}`;
+    return truncate(`${INDENT}${line}`, look.width);
+  });
+}
+
+/**
+ * A waiting message as the queue lists it: a subagent's news by its words ("Reply from Count the files", and what else it is),
+ * with ", at the next step" when it was handed to the agent already (`joins`); null for any other message.
+ */
+export function queuedNewsWords(m: { text: string; joins?: boolean }): string | null {
+  const rs = childRepliesOf(m.text);
+  if (!rs) return null;
+  const words = rs
+    .map((r) =>
+      r.ended === 'replied'
+        ? `Reply from ${r.title}`
+        : r.ended === 'stopped'
+          ? `${r.title} was stopped`
+          : r.ended === 'failed'
+            ? `${r.title} stopped with an error`
+            : r.ended === 'continues'
+              ? `${r.title} carries on after a usage limit`
+              : `${r.title} runs again${r.next ? ` on ${r.next.tier}` : ''}`,
+    )
+    .join(' · ');
+  return m.joins ? `${words}, at the next step` : words;
 }
 
 /** A user item: your message, a subagent's reply, a message from another session, or a note the app added. */

@@ -169,7 +169,7 @@ test('Send now keeps an unsupported Custom follow-up in the persistent queue', a
     gates: new Map(),
     lives: new Map([[key, { adapter: { state: { status: 'working' } } }]]),
     queueSummary: () => {}, saveImages: () => [], saveFiles: () => [], isCustom: () => true,
-    take: proto.take, loadQueues: proto.loadQueues, reorderQueued: proto.reorderQueued, dispatchQueued: proto.dispatchQueued,
+    take: proto.take, loadQueues: proto.loadQueues, reorderQueued: proto.reorderQueued, dispatchQueued: proto.dispatchQueued, joining: proto.joining, putBack: proto.putBack,
     deliver: async () => { throw new RpcError('_hydor/message is not supported', -32601); },
   };
   proto.enqueue.call(m, key, 'Keep this correction');

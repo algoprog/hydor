@@ -138,5 +138,60 @@ tl2.dispose();
   tl3.dispose();
 }
 
+// A page of whole turns reaches back to the message that began the turn: not stopping at a Hydor subagent's news that
+// joined it, which is a line of the turn, but at a person's message queued in one, which is a message of theirs.
+{
+  const sid = crypto.randomUUID();
+  const NEWS = '[Reply from the Hydor subagent "Count words" (claude:abc, Claude Code · sonnet)]\n42 words.';
+  const at = (sec: number) => new Date(Date.parse('2026-12-01T10:00:00.000Z') + sec * 1000).toISOString();
+  const prompt = (id: string, sec: number, text: string) => ({ type: 'user', uuid: id, timestamp: at(sec), sessionId: sid, message: { role: 'user', content: text } });
+  const queued = (id: string, sec: number, text: string) => ({ type: 'attachment', uuid: id, timestamp: at(sec), attachment: { type: 'queued_command', commandMode: 'prompt', prompt: text } });
+  const said = (id: string, sec: number, text: string) => ({ type: 'assistant', uuid: id, timestamp: at(sec), message: { id: `msg_${id}`, role: 'assistant', model: 'claude-opus-5-5', content: [{ type: 'text', text }], usage: { input_tokens: 1, output_tokens: 1 } } });
+  const bash = (id: string, sec: number) => [
+    { type: 'assistant', uuid: `c-${id}`, timestamp: at(sec), message: { id: `msg_${id}`, role: 'assistant', model: 'claude-opus-5-5', content: [{ type: 'tool_use', id, name: 'Bash', input: { command: 'sleep 1' } }], usage: { input_tokens: 1, output_tokens: 1 } } },
+    { type: 'user', uuid: `r-${id}`, timestamp: at(sec + 1), message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: 'ok' }] }, toolUseResult: { stdout: 'ok', stderr: '' } },
+  ];
+  const lines = [
+    prompt('p0', 0, 'First request'),
+    said('s0', 1, 'Done.'),
+    prompt('p1', 10, 'Count the words'),
+    ...bash('b1', 11),
+    queued('n1', 12, NEWS),
+    ...bash('b2', 20),
+    said('s1', 30, 'Thanks, 42 it is.'),
+    prompt('p2', 40, 'Count the lines'),
+    ...bash('b3', 41),
+    queued('q1', 42, 'And the words too'),
+    said('s2', 50, 'Both counted.'),
+  ];
+  const file = path.join(config.claudeProjectsDir, '-home-u-proj', `${sid}.jsonl`);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, lines.map((m) => JSON.stringify(m) + '\n').join(''));
+  const tl4 = new Timeline(`claude:${sid}`, 'claude', file);
+  await tl4.load(true);
+  const all = tl4.page(undefined, 1000).items;
+  const where = (text: string) => all.findIndex((i) => i.kind === 'user' && i.text === text);
+  assert.ok(where(NEWS) > where('Count the words') && where(NEWS) < where('Count the lines'), 'the news is in the first turn’s own items');
+
+  // The page ends in the first turn's reply, one item long: it reaches back over the news, to the message that began the turn.
+  const upTo = all.findIndex((i) => i.kind === 'assistant' && i.text.startsWith('Thanks'));
+  const page = tl4.page(upTo + 1, 1, true);
+  assert.equal(page.items[0].kind, 'user');
+  assert.equal((page.items[0] as { text: string }).text, 'Count the words', 'the news is not where a turn begins');
+  assert.equal(page.start, where('Count the words'));
+  assert.ok(page.items.some((i) => i.kind === 'user' && i.text === NEWS), 'and it is in the page');
+  // A page of a few items that starts after the news: also back to the turn's message.
+  const after = tl4.page(upTo + 1, 2, true);
+  assert.equal(after.start, where('Count the words'));
+  // Without whole turns, the page is where its length says.
+  assert.equal(tl4.page(upTo + 1, 1, false).start, upTo);
+
+  // A person's message queued in a turn is one of theirs: a page stops at it.
+  const last = tl4.page(undefined, 1, true);
+  assert.equal(last.start, where('And the words too'));
+  assert.equal((last.items[0] as { text: string }).text, 'And the words too');
+  tl4.dispose();
+}
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log('timeline-test: all passed');

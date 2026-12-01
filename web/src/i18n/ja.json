@@ -29324,5 +29324,12 @@
   "Its sessions move to another account with your next message (with Switch accounts at a limit on), or wait until it signs in again.": "このアカウントのセッションは、次のメッセージを送ると別のアカウントに移ります（「上限に達したらアカウントを切り替える」がオンの場合）。または、再びサインインするまで待機します。",
   "New sessions start on the account with the most usage left, and one that runs out of usage or is signed out carries on with another": "新しいセッションは使用量の残りが最も多いアカウントで始まります。使用量が上限に達したアカウントやサインアウトしたアカウントのセッションは、別のアカウントで続行されます。",
   "auto automatic switch rotate use all accounts usage limit signed out continue other account": "auto automatic switch rotate use all accounts usage limit signed out continue other account 自動 切り替え アカウント 使用量 上限 サインアウト 別のアカウント 続行",
-  "Each row is an agent’s sign-in, which its sessions use: Claude Code (Claude), Codex (ChatGPT), Grok Build (Grok) and Antigravity CLI (Google AI). Signing in to one adds it to the agents you can start a session with. You can add another subscription, a work and a personal one say: each session starts on one with usage left, or on the one you pick.": "各行はエージェントのサインインを表し、そのセッションで使われます：Claude Code（Claude）、Codex（ChatGPT）、Grok Build（Grok）、Antigravity CLI（Google AI）。いずれかにサインインすると、セッションを開始できるエージェントに追加されます。仕事用と個人用など、別のサブスクリプションを追加することもできます。各セッションは、使用量に余裕のあるサブスクリプション、または選んだサブスクリプションで開始されます。"
+  "Each row is an agent’s sign-in, which its sessions use: Claude Code (Claude), Codex (ChatGPT), Grok Build (Grok) and Antigravity CLI (Google AI). Signing in to one adds it to the agents you can start a session with. You can add another subscription, a work and a personal one say: each session starts on one with usage left, or on the one you pick.": "各行はエージェントのサインインを表し、そのセッションで使われます：Claude Code（Claude）、Codex（ChatGPT）、Grok Build（Grok）、Antigravity CLI（Google AI）。いずれかにサインインすると、セッションを開始できるエージェントに追加されます。仕事用と個人用など、別のサブスクリプションを追加することもできます。各セッションは、使用量に余裕のあるサブスクリプション、または選んだサブスクリプションで開始されます。",
+  "{0} runs again": "{0}は再実行されます",
+  "runs again": "は再実行されます",
+  "goes in at the next step": "次のステップで渡されます",
+  "Its reply fell short:": "返信が基準に届きませんでした：",
+  "The agent has this message already: it goes into the running turn at its next step": "エージェントはこのメッセージをすでに受け取っています。次のステップで実行中のターンに入ります。",
+  "runs again on {0}": "は{0}ティアで再実行されます",
+  "{0} replies go in at the next step": "{0}件の返信が次のステップで渡されます"
 }

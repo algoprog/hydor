@@ -1,7 +1,7 @@
 // Hydor subagents (child sessions in the code): an agent hands a part of its job to a new session, which works in parallel and
 // whose reply comes back to it as a message.
 import type { Tier } from './tiers.ts';
-import type { Agent } from './types.ts';
+import type { Agent, TimelineItem, UserItem } from './types.ts';
 
 /** A note of kind "child": the card a child session gets in its parent's conversation. */
 export interface ChildNote {
@@ -59,10 +59,15 @@ export interface ChildReply {
   key: string;
   /** "Claude Code · claude-opus-5-5". */
   label: string;
-  /** continues: a usage limit stopped its turn, and it carries on (with another account, on API credit, or once the limit lifts). */
-  ended: 'replied' | 'stopped' | 'failed' | 'continues';
-  /** Why it was stopped, its error, or how it carries on ("with Work 2, an account with usage left"). */
+  /**
+   * continues: a usage limit stopped its turn, and it carries on (with another account, on API credit, or once the limit
+   * lifts). again: its reply fell short of its brief, which runs again one tier up (`next`).
+   */
+  ended: 'replied' | 'stopped' | 'failed' | 'continues' | 'again';
+  /** Why it was stopped, its error, how it carries on ("with Work 2, an account with usage left"), or why it fell short. */
   why?: string;
+  /** The subagent that runs its brief again, and the tier it runs on ("Best"). */
+  next?: { key: string; tier: string };
   /** The reply's length when `text` is the helper model's summary of it. */
   summaryOf?: number;
   /** What it wrote, or the summary of a long reply; empty when it wrote nothing. */
@@ -72,10 +77,45 @@ export interface ChildReply {
 const REPLIED = /^\[Reply from the (?:Hydor subagent|child session) "(.*)" \(([^\s,()]+), (.*)\)\]$/;
 const STOPPED = /^\[The (?:Hydor subagent|child session) "(.*)" \(([^\s,()]+), (.*?)\) was stopped before it finished(?:: (.*?))?\.(?: What it wrote is below\.)?\]$/;
 const FAILED = /^\[The (?:Hydor subagent|child session) "(.*)" \(([^\s,()]+), (.*?)\) stopped with an error: (.*)\]$/;
-const CONTINUES = /^\[The (?:Hydor subagent|child session) "(.*)" \(([^\s,()]+), (.*?)\) reached a usage limit and carries on(?: (.*?))?\.\]$/;
+const CONTINUES = /^\[The (?:Hydor subagent|child session) "(.*)" \(([^\s,()]+), (.*?)\) (?:reached a usage limit|found its account signed out|could not use its Claude subscription) and carries on(?: (.*?))?\.\]$/;
+const AGAIN = /^\[The Hydor subagent "(.*)" \(([^\s,()]+)\) on (\S+) fell short: (.*?)\.? It runs again on (\S+)\.\]$/;
 const SUMMARY = /^Its reply is long \(([\d,]+) characters\), so here is a summary\./;
 
-/** A message that is a child's reply, read back; null for any other message. */
+/** How a child's news for its lead begins: its reply, how it stopped, that it carries on after a limit or runs again a tier up. */
+const NEWS = /^\[(?:Reply from the|The) (?:Hydor subagent|child session) "/;
+
+/** Whether a message is a child's news for its lead (server/children resultMessage, stepUpChild), or several's in one. */
+export const isChildNews = (message: string): boolean => NEWS.test(message);
+
+/**
+ * A child's news that reached its lead in the middle of a turn (server/sessions.ts joinNews): it is part of that turn, as a
+ * step is, and begins none.
+ */
+export const joinedNews = (it: TimelineItem): it is UserItem => it.kind === 'user' && it.meta === 'queued' && isChildNews(it.text);
+
+/**
+ * The children's news a message holds, read back; null for any other message. Several in one, when they waited together:
+ * joined by the app (dispatchQueued), or by Claude Code (messages it still held as a turn ended begin the next as one).
+ */
+export function childRepliesOf(message: string): ChildReply[] | null {
+  if (!isChildNews(message)) return null;
+  const out: ChildReply[] = [];
+  // A new one begins where a line reads as a head does, whole; a line that does not read as one is the news' own words.
+  let part: string[] = [];
+  const flush = () => {
+    const r = part.length ? childReplyOf(part.join('\n')) : null;
+    if (r) out.push(r);
+    part = [];
+  };
+  for (const line of message.split('\n')) {
+    if (part.length && NEWS.test(line) && childReplyOf(line)) flush();
+    part.push(line);
+  }
+  flush();
+  return out.length ? out : null;
+}
+
+/** A message that is a child's news, read back; null for any other message. Of several in one, the first with the rest as its text: childRepliesOf. */
 export function childReplyOf(message: string): ChildReply | null {
   if (!message.startsWith('[')) return null;
   const nl = message.indexOf('\n');
@@ -88,7 +128,10 @@ export function childReplyOf(message: string): ChildReply | null {
   else if ((m = FAILED.exec(head))) who = { title: m[1], key: m[2], label: m[3], ended: 'failed', why: m[4] };
   // What follows is for the agent alone: its reply comes later, in a message of its own.
   else if ((m = CONTINUES.exec(head))) return { title: m[1], key: m[2], label: m[3], ended: 'continues', ...(m[4] ? { why: m[4] } : {}), text: '' };
-  else return null;
+  else if ((m = AGAIN.exec(head))) {
+    const next = /^Started Hydor subagent ([^\s:]+:[^\s:]+): /m.exec(rest);
+    return { title: m[1], key: m[2], label: m[3], ended: 'again', why: m[4], ...(next ? { next: { key: next[1], tier: m[5] } } : {}), text: '' };
+  } else return null;
   if (rest.startsWith('(It wrote no reply.')) return { ...who, text: '' };
   const s = SUMMARY.exec(rest);
   if (!s) return { ...who, text: rest.trim() };

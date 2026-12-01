@@ -460,4 +460,89 @@ test('codex: a subagent\'s own rollout keeps showing only its own work', () => {
   assert.equal(csys(p)[0].subagent!.title, 'Child');
 });
 
+// ---- a Hydor subagent's news that joins the running turn ----------------------------------------------------------
+
+const NEWS = '[Reply from the Hydor subagent "Count words" (claude:abc, Claude Code · sonnet)]\n42 words.';
+const iso = (sec: number) => new Date(Date.parse('2026-12-01T10:00:00.000Z') + sec * 1000).toISOString();
+const queuedPrompt = (uuid: string, sec: number, text: string) => ({ type: 'attachment', uuid, timestamp: iso(sec), attachment: { type: 'queued_command', commandMode: 'prompt', prompt: text } });
+const say = (id: string, sec: number, text: string) => ({
+  type: 'assistant',
+  uuid: `a-${id}`,
+  timestamp: iso(sec),
+  message: { id: `msg-${id}`, role: 'assistant', model: 'claude-opus-5-5', content: [{ type: 'text', text }], usage: { input_tokens: 1, output_tokens: 5 } },
+});
+const step = (id: string, sec: number) => [
+  { ...call(id, 'Bash', { command: 'sleep 1' }), timestamp: iso(sec) },
+  { ...result(id, 'ok', {}), timestamp: iso(sec + 10) },
+];
+const people = (p: { items: TimelineItem[] }) => p.items.filter((i) => i.kind === 'user') as (TimelineItem & { kind: 'user' })[];
+
+test('claude: a subagent’s news queued in the middle of a turn is a line of it (queued), not before the step it follows, and the turn goes on', () => {
+  const p = claude([
+    { type: 'user', uuid: 'u1', timestamp: iso(0), message: { role: 'user', content: 'Count the words' } },
+    ...step('t1', 5),
+    // Sent at 3 s, minutes before the step that ended at 15 s: the line has the time it was sent.
+    queuedPrompt('q1', 3, NEWS),
+    say('m2', 40, 'Thanks: 42 it is.'),
+  ]);
+  const [first, news] = people(p);
+  assert.equal(first.meta, undefined);
+  assert.equal(news.text, NEWS);
+  assert.equal(news.meta, 'queued');
+  const tool = p.items.find((i) => i.kind === 'tool')!;
+  assert.ok(news.ts! >= Date.parse(iso(15)), `its time (${news.ts}) is not before the step’s end`);
+  assert.ok(news.ts! > tool.ts!);
+  const turns = p.items.filter((i) => i.kind === 'turn') as any[];
+  assert.equal(turns.length, 1, 'one turn at the end: the news did not begin another');
+  assert.equal(turns[0].id, 'turn:u1');
+  assert.equal(turns[0].durationMs, 40_000, 'it goes on to the reply after the news');
+  assert.deepEqual(
+    p.items.map((i) => i.kind).filter((k) => k !== 'thinking'),
+    ['user', 'tool', 'user', 'assistant', 'turn'],
+    'the news follows the step, the reply the news, and the turn ends after them all',
+  );
+  assert.equal(p.stats.turns, 1);
+});
+
+test('claude: news sent after the step it follows keeps the time it was sent; two of them stay in order, and the turn goes on', () => {
+  const p = claude([
+    { type: 'user', uuid: 'u1', timestamp: iso(0), message: { role: 'user', content: 'Count the words' } },
+    ...step('t1', 5),
+    queuedPrompt('q1', 20, NEWS),
+    queuedPrompt('q2', 12, NEWS.replace('Count words', 'Count lines')),
+    ...step('t2', 30),
+    say('m2', 60, 'Both counted.'),
+  ]);
+  const [, one, two] = people(p);
+  assert.deepEqual([one.meta, two.meta], ['queued', 'queued']);
+  assert.equal(one.ts, Date.parse(iso(20)), 'not moved');
+  assert.ok(two.ts! >= one.ts!, 'sent earlier, taken in after the first: not before it');
+  const turns = p.items.filter((i) => i.kind === 'turn') as any[];
+  assert.deepEqual(turns.map((t) => t.id), ['turn:u1']);
+  assert.equal(turns[0].durationMs, 60_000);
+});
+
+test('claude: a person’s message queued in the middle of a turn keeps the time it was sent', () => {
+  const p = claude([
+    { type: 'user', uuid: 'u1', timestamp: iso(0), message: { role: 'user', content: 'Count the words' } },
+    ...step('t1', 5),
+    queuedPrompt('q1', 3, 'And the lines too'),
+    say('m2', 40, 'Done.'),
+  ]);
+  const [, queued] = people(p);
+  assert.equal(queued.meta, 'queued');
+  assert.equal(queued.ts, Date.parse(iso(3)));
+  assert.equal(p.items.filter((i) => i.kind === 'turn').length, 1);
+});
+
+test('claude: a subagent’s news with no turn open begins one, as any message', () => {
+  const p = claude([queuedPrompt('q1', 3, NEWS), say('m1', 10, 'Thanks.')]);
+  const [news] = people(p);
+  assert.equal(news.text, NEWS);
+  assert.equal(news.ts, Date.parse(iso(3)), 'it follows nothing: the time it was sent');
+  const turns = p.items.filter((i) => i.kind === 'turn') as any[];
+  assert.equal(turns.length, 1);
+  assert.equal(turns[0].id, 'turn:q1');
+});
+
 console.log(`${passed} passed`);

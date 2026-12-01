@@ -22,7 +22,7 @@ import type { ApprovalRequest, LiveOverlay, LiveState, SessionSummary, TimelineI
 import { parseArgv, UsageError, type Opts } from './args.ts';
 import type { Conn } from './client.ts';
 import { KeyReader, layout, LineEditor } from './editor.ts';
-import { approvalBody, approvalKeys, askBody, browserCard, browserCardLines, browserChoiceLine, browserKeys, browserNoteLines, childReplyLines, dialogBody, foldedLine, itemLines, modelLabel, noteLines, stepLines, turnLines, type Look } from './lines.ts';
+import { queuedNewsWords, approvalBody, approvalKeys, askBody, browserCard, browserCardLines, browserChoiceLine, browserKeys, browserNoteLines, childReplyLines, dialogBody, foldedLine, itemLines, modelLabel, noteLines, stepLines, turnLines, type Look } from './lines.ts';
 import { chunksOf, finishedLength, renderMarkdown } from './markdown.ts';
 import { historyLines, lastReply, Printer, SessionView } from './session.ts';
 import { modeFor, planStart, startBody, type Boot } from './start.ts';
@@ -209,6 +209,80 @@ test('the turn’s line, subagents, tiers and a spending cap', () => {
   assert.equal(childReplyLines('[Reply from the child session "Old" (claude:c0, Claude Code · sonnet)]\n\nDone.', L)![0], '  ◆ Subagent finished: Old');
   assert.match(childReplyLines('[The child session "Old" (claude:c0, Claude Code · haiku) stopped with an error: x]', L)![0], /Subagent failed: Old · x/);
   assert.match(childReplyLines('[The Hydor subagent "T" (claude:c2, Claude Code · haiku) stopped with an error: model not found]\n(It wrote no reply.)', L)![0], /Subagent failed: T · model not found/);
+  // Carrying on after a usage limit is no failure, and a brief that runs again a tier up says where.
+  const cont = childReplyLines('[The Hydor subagent "Slow" (claude:c3, Claude Code · haiku) reached a usage limit and carries on with Work 2, an account with usage left.]\n(Its reply comes when it finishes.)', L)!;
+  assert.match(cont[0], /^  ◆ Subagent carries on after a usage limit: Slow · with Work 2/);
+  assert.doesNotMatch(cont[0], /failed/);
+  const again = '[The Hydor subagent "Thin" (claude:c4) on Quick fell short: it listed no files. It runs again on Best.]\nStarted Hydor subagent claude:c5: Thin';
+  assert.deepEqual(childReplyLines(again, L), ['  ◆ Subagent runs again on Best: Thin · it listed no files']);
+  // Without the line that names the new subagent, the tier is not known to show.
+  assert.match(childReplyLines('[The Hydor subagent "Thin" (claude:c4) on Quick fell short: x. It runs again on Best.]', L)![0], /Subagent runs again: Thin/);
+  // Several pieces of news in one message: a line for each.
+  const several = `[Reply from the Hydor subagent "One" (claude:c1, Claude Code · haiku)]\n\nA.\n\n${again}\n\n[Reply from the Hydor subagent "Two" (claude:c6, Claude Code · haiku)]\n\nB.`;
+  assert.deepEqual(childReplyLines(several, L), ['  ◆ Subagent finished: One', '  ◆ Subagent runs again on Best: Thin · it listed no files', '  ◆ Subagent finished: Two']);
+  assert.equal(childReplyLines('not news', L), null);
+  // The queue's words for it.
+  assert.equal(queuedNewsWords({ text: several, joins: true }), 'Reply from One · Thin runs again on Best · Reply from Two, at the next step');
+  assert.equal(queuedNewsWords({ text: '[Reply from the Hydor subagent "One" (claude:c1, Claude Code · haiku)]\n\nA.' }), 'Reply from One');
+  assert.equal(queuedNewsWords({ text: 'a message of yours', joins: true }), null);
+});
+
+test('subagents: each piece of news counts for its own subagent; a limit it carries on after and a brief that runs again are no reply', () => {
+  const note = (child: string, title: string, steppedFrom?: ChildNote['steppedFrom']): SessionNote => ({ id: `n${child}`, key: 'claude:x', kind: 'child', at: 0, data: { child, agent: 'claude', label: 'L', title, brief: '', cwd: '/', startedAt: 0, ...(steppedFrom ? { steppedFrom } : {}) } satisfies ChildNote });
+  const news = (text: string, joined = false): TimelineItem => ({ kind: 'user', id: `u${Math.random()}`, seq: 0, text, ...(joined ? { meta: 'queued' as const } : {}) });
+  const v = viewOf([]);
+  // A subagent's card fetches its session; here there is none.
+  (v as unknown as { conn: unknown }).conn = { api: async () => ({ summary: null, live: null }) };
+  const priv = v as unknown as { noteHelper(n: SessionNote): void; countReply(it: TimelineItem): void };
+  for (const [k, t] of [['claude:a', 'A'], ['claude:b', 'B'], ['claude:c', 'C']]) {
+    priv.noteHelper(note(k, t));
+    v.helpers.get(k)!.summary = { key: k, agent: 'claude', id: k, title: t, stats: {} as SessionSummary['stats'], live: { status: 'idle', startedAt: 0, pendingApprovals: 0 } };
+  }
+  const h = (k: string) => v.helpers.get(`claude:${k}`)!;
+  assert.deepEqual(v.helpersOwed().map((x) => x.key).sort(), ['claude:a', 'claude:b', 'claude:c']);
+  // One message with the news of two of them: each counts for its own.
+  priv.countReply(news(`[Reply from the Hydor subagent "A" (claude:a, Claude Code · haiku)]\n\nx\n\n[The Hydor subagent "B" (claude:b, Claude Code · haiku) stopped with an error: no]`, true));
+  assert.deepEqual([h('a').replies, h('b').replies, h('c').replies], [1, 1, 0]);
+  assert.deepEqual(v.helpersOwed().map((x) => x.key), ['claude:c']);
+  // A usage limit stopped C: no reply came, and its turn owes none; the one it carries on in does.
+  priv.countReply(news('[The Hydor subagent "C" (claude:c, Claude Code · haiku) reached a usage limit and carries on once the limit lifts.]', true));
+  assert.equal(h('c').replies, 0);
+  assert.deepEqual(v.helpersOwed(), []);
+  h('c').turns++;
+  assert.deepEqual(v.helpersOwed().map((x) => x.key), ['claude:c']);
+  priv.countReply(news('[Reply from the Hydor subagent "C" (claude:c, Claude Code · haiku)]\n\ndone'));
+  assert.deepEqual([h('c').turns, h('c').replies, v.helpersOwed().length], [1, 1, 0]);
+  // "Runs again": the news is no reply of the old one; the card of the new one marks it replaced.
+  priv.noteHelper(note('claude:d', 'D'));
+  priv.noteHelper(note('claude:e', 'D', { key: 'claude:d', tier: 'quick', why: 'thin' }));
+  v.helpers.get('claude:d')!.summary = { ...h('a').summary!, key: 'claude:d' };
+  priv.countReply(news('[The Hydor subagent "D" (claude:d) on Quick fell short: thin. It runs again on Best.]\nStarted Hydor subagent claude:e: D', true));
+  assert.equal(h('d').replies, 0);
+  assert.equal(h('d').replaced, true);
+  assert.equal(v.helpersOwed().some((x) => x.key === 'claude:d'), false);
+  // A conversation read from its start gets the same counts.
+  const w = viewOf([news('[The Hydor subagent "C" (claude:c, Claude Code · haiku) reached a usage limit and carries on once the limit lifts.]', true)]);
+  (w as unknown as { conn: unknown }).conn = { api: async () => ({ summary: null, live: null }) };
+  (w as unknown as typeof priv).noteHelper(note('claude:c', 'C'));
+  assert.deepEqual([w.helpers.get('claude:c')!.turns, w.helpers.get('claude:c')!.replies], [0, 0]);
+});
+
+test('history: a subagent’s news in the middle of a turn is part of it and begins none', () => {
+  const items: TimelineItem[] = [
+    { kind: 'user', id: 'u', seq: 0, text: 'do it' },
+    tool({ name: 'Bash', category: 'command', title: 'a' }),
+    { kind: 'user', id: 'n', seq: 0, text: '[Reply from the Hydor subagent "Count" (claude:c1, Claude Code · haiku)]\n\n42 files.', meta: 'queued' },
+    tool({ name: 'Read', category: 'read', title: '/x' }),
+    { kind: 'assistant', id: 'r', seq: 0, text: 'Done it.' },
+    { kind: 'turn', id: 't', seq: 0, status: 'completed', durationMs: 1000 },
+  ];
+  const lines = historyLines(items, [], look(60, { verbose: true }));
+  assert.equal(lines.filter((l) => l.startsWith('›')).length, 1);
+  assert.ok(lines.includes('  ◆ Subagent finished: Count'));
+  assert.equal(lines.indexOf('  ◆ Subagent finished: Count') < lines.findIndex((l) => /Read \/x/.test(l)), true);
+  assert.equal(lines.filter((l) => /✓/.test(l)).length, 1);
+  // The reply is what follows the news.
+  assert.equal(lastReply(items), 'Done it.');
 });
 
 const APPROVAL: ApprovalRequest = {
