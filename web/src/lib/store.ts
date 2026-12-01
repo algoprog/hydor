@@ -164,6 +164,9 @@ const removedAt = new Map<string, number>();
  */
 const deleted = new Set<string>();
 
+/** Whether a session was deleted from this page (lib/starting.ts keeps its stand-in out too). */
+export const isDeleted = (key: string) => deleted.has(key);
+
 /** Takes a session you are deleting off the list now (deleteSession, lib/flags.ts). */
 export function markDeleted(key: string) {
   deleted.add(key);
@@ -201,7 +204,7 @@ export const useSessions = create<{
       if (deleted.has(s.key) || (gone > started && gone >= (upsertedAt.get(s.key) ?? 0))) continue;
       byKey[s.key] = (upsertedAt.get(s.key) ?? 0) > started && prev[s.key] ? prev[s.key] : stops.summary(s);
     }
-    for (const [k, s] of Object.entries(prev)) if (!byKey[k] && (upsertedAt.get(k) ?? 0) > started) byKey[k] = s;
+    for (const [k, s] of Object.entries(prev)) if (!byKey[k] && !deleted.has(k) && (upsertedAt.get(k) ?? 0) > started) byKey[k] = s;
     set({ byKey, order: sortKeys(byKey), loaded: true, total: r.total });
   },
   upsert: (list) => {

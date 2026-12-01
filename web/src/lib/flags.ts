@@ -2,6 +2,7 @@
 // Ctrl+Z. Settling a session (finished work out of the way) and deleting one are here too.
 import type { SessionSummary } from '@shared/types';
 import { del, enc, post } from './api';
+import { forgetSession } from './starting';
 import { markDeleted, toastError, unmarkDeleted, useSessions, useToasts } from './store';
 import { LOCALE } from '../i18n/locale';
 
@@ -33,7 +34,9 @@ export function whenLabel(ts: number): string {
  * is running; if the delete fails, it is listed again and the error is thrown.
  */
 export async function deleteSession(key: string) {
+  const prev = useSessions.getState().byKey[key];
   markDeleted(key);
+  forgetSession(key, prev);
   try {
     await del(`/api/sessions/${enc(key)}`);
   } catch (e) {

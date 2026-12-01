@@ -34,7 +34,7 @@ import { OFFER_MS, SLACK, startOf, turnDocFiles, TurnDocs, turnFiles, useMadeFil
 import { fileDoc, offerBeside } from '../pages/Canvas';
 
 /**
- * Custom works with Hydor's loading mark; other agents keep their own animation. `name`: an agent of Settings → More
+ * Custom works with Hydor's loading mark; other agents show their own mark. `name`: an agent of Settings → More
  * agents by name, for a session not in the list yet (one starting); otherwise the session's own.
  */
 function WorkingIcon({ agent, name, size, spinning, className }: { agent: Agent; name?: string; size: number; spinning?: boolean; className?: string }) {

@@ -72,7 +72,7 @@ export function ChildStatus({ s, state }: { s: SessionSummary; state: WorkState 
   return <span className="truncate text-fg-3">{when ? `Done · ${when}` : 'Done'}</span>;
 }
 
-/** A Hydor subagent's icon: its agent's mark (turning while it works) with its status dot. A block, so the dot sits at its corner (inside an inline box Chrome puts it at the top left). */
+/** A Hydor subagent's icon: its agent's mark with its status dot. A block, so the dot sits at its corner (inside an inline box Chrome puts it at the top left). */
 export function ChildIcon({ s, agent, acpName }: { s?: SessionSummary; agent: SessionSummary['agent']; acpName?: string }) {
   const busy = isBusy(activityOf(s));
   return (
@@ -83,7 +83,7 @@ export function ChildIcon({ s, agent, acpName }: { s?: SessionSummary; agent: Se
   );
 }
 
-/** A program subagent's icon: its lead's program mark (turning while it works) with a dot in the colours of its state. */
+/** A program subagent's icon: its lead's program mark with a dot in the colours of its state. */
 export function ProgramIcon({ agent, acpName, state }: { agent: SessionSummary['agent']; acpName?: string; state: WorkState }) {
   return (
     <span className="relative block shrink-0">

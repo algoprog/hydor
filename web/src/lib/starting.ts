@@ -12,7 +12,7 @@ import { sendingPictures, type Attachment } from './attachments';
 import { keepStartDraft, startDraft, type StartDraft } from './drafts';
 import { machineBase, viaLink } from './machine';
 import { go, sessionPath } from './nav';
-import { toast, useLive, useSessions, useTimeline } from './store';
+import { isDeleted, toast, useLive, useSessions, useTimeline } from './store';
 
 let warmedAt = 0;
 
@@ -107,10 +107,19 @@ export function startSession(s: StartShown, body: () => Promise<Record<string, u
     again.delete(id);
     // Started after all (Try again): the box no longer needs it, unless something new was written there meanwhile.
     if (startDraft() === draft) keepStartDraft(null, false);
+    // Deleted from the list before the start's own answer came back: leave it gone.
+    if (isDeleted(key)) {
+      forget(id);
+      return;
+    }
     change(id, { key, reconnecting: false });
     // Its pictures show in your message until the agent has written it down, as when sent from a session's own box.
     sendingPictures(key, s.text, s.atts)(true);
     await load(key);
+    if (isDeleted(key)) {
+      forget(id);
+      return;
+    }
     // The stand-in, if it is on screen (now or when you come back to it), becomes the session.
     change(id, { ready: true });
     setTimeout(() => forget(id), 5 * 60_000);
@@ -229,19 +238,31 @@ async function load(key: string) {
 
 const NO_STATS = { userMessages: 1, assistantMessages: 0, toolCalls: 0, commands: 0, backgroundCommands: 0, filesChanged: 0, linesAdded: 0, linesRemoved: 0, turns: 0, tokensIn: 0, tokensOut: 0, tokensCached: 0 };
 
+function sameStart(st: Starting, s: Pick<SessionSummary, 'agent' | 'createdAt' | 'firstPrompt'>): boolean {
+  return s.agent === st.agent && (s.createdAt ?? 0) >= st.at - 5_000 && !!st.text && s.firstPrompt === st.text.slice(0, 300);
+}
+
+/** A session that started from here was deleted: drop its stand-in so it never comes back in the sidebar or on Back. */
+export function forgetSession(key: string, summary?: Pick<SessionSummary, 'agent' | 'createdAt' | 'firstPrompt'>) {
+  const byId = useStarting.getState().byId;
+  for (const st of Object.values(byId)) {
+    if (st.key === key || (!st.key && summary && sameStart(st, summary))) forget(st.id);
+  }
+}
+
 /**
  * The sidebar's rows for sessions still starting: each shows at once, at the top of Active, as the session will
- * ("Starting", its first words for a title), until the session itself is in the list. One that did not start
- * leaves it (its page says why).
+ * ("Starting", its first words for a title), until the session itself is in the list. One that did not start, or
+ * has already finished starting (even if later deleted), leaves it.
  */
 export function startingRows(byId: Record<string, Starting>, listed: Record<string, SessionSummary | undefined>): SessionSummary[] {
-  const all = Object.values(byId).filter((st) => !st.error);
+  const all = Object.values(byId).filter((st) => !st.error && !st.ready && !(st.key && isDeleted(st.key)));
   if (!all.length) return [];
   // The session can be in the list a moment before its start is answered: one made since, with your message.
   const since = Math.min(...all.map((st) => st.at)) - 5_000;
   const fresh = Object.values(listed).filter((s): s is SessionSummary => !!s && (s.createdAt ?? 0) >= since);
   return all
-    .filter((st) => !(st.key && listed[st.key]) && !fresh.some((s) => s.agent === st.agent && (s.createdAt ?? 0) >= st.at - 5_000 && !!st.text && s.firstPrompt === st.text.slice(0, 300)))
+    .filter((st) => !(st.key && listed[st.key]) && !fresh.some((s) => sameStart(st, s)))
     .map((st) => ({
       key: st.id,
       id: st.id,
