@@ -74,7 +74,17 @@ try {
   if (!fs.existsSync(grayling)) throw new Error(`The Grayling engine's program is not in the app: ${path.relative(tmp, grayling)}`);
   console.log(execFileSync(grayling, ['version'], { encoding: 'utf8' }).trim());
   const gh = fs.mkdtempSync(path.join(tmp, 'grayling-'));
-  const said = execFileSync(grayling, ['suggest', 'Thank', '--json'], { encoding: 'utf8', timeout: 60_000, env: { ...process.env, GRAYLING_HOME: gh, GRAYLING_FAKE: '1' } });
+  // Its answer goes to files, not pipes: the engine host it starts goes on in the background, and on Windows a pipe it was handed
+  // stays open until that host ends, so a read of the pipe would wait for it.
+  const outFd = fs.openSync(path.join(gh, 'said.json'), 'w');
+  const errFd = fs.openSync(path.join(gh, 'said.err'), 'w');
+  try {
+    execFileSync(grayling, ['suggest', 'Thank', '--json'], { stdio: ['ignore', outFd, errFd], timeout: 60_000, env: { ...process.env, GRAYLING_HOME: gh, GRAYLING_FAKE: '1' } });
+  } finally {
+    fs.closeSync(outFd);
+    fs.closeSync(errFd);
+  }
+  const said = fs.readFileSync(path.join(gh, 'said.json'), 'utf8') + fs.readFileSync(path.join(gh, 'said.err'), 'utf8');
   try {
     execFileSync(grayling, ['stop'], { stdio: 'ignore', timeout: 30_000, env: { ...process.env, GRAYLING_HOME: gh, GRAYLING_FAKE: '1' } });
   } catch {}
