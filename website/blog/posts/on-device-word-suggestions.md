@@ -115,8 +115,6 @@ Before it has learned, mixing in the small model would cost 2.1 points on this c
 
 ## Open, and easy to try
 
-<!-- HOLD: this section describes grayling's Python package (`pip install grayling`), which is being published. Do not deploy this change to the website before PyPI has it. -->
-
 The model, `grayling-49m` (called `hydor-suggest-49m` until 30 November 2026), is on [Hugging Face](https://huggingface.co/algoprog/grayling-49m) under the AGPL-3.0-only, like Hydor itself (its tokenizer is Qwen3.5's, under the Apache-2.0). It runs in [Grayling](https://github.com/algoprog/grayling), the engine Hydor's word suggestions are built on, which any program on your computer can use ([the engine](https://github.com/algoprog/grayling/tree/main/crates/grayling), written in Rust); the public recipe that trained it, with its test scripts, is in [`training`](https://github.com/algoprog/grayling/tree/main/training) in the same repository.
 
 It is not a `transformers` model, so `AutoModel` will not load it. Grayling's Python package does, with no PyTorch and nothing to compile:
