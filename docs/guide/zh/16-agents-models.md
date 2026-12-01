@@ -78,7 +78,7 @@ Grok 的模型支持推理强度，和 Claude Code、Codex 提供的选择一样
 
 ## 智能体程序会自行安装和更新
 
-Claude Code、Codex、Gemini CLI、Grok Build 和其他智能体都是这台电脑上的程序。你不必手动安装。例外是 Antigravity CLI：Google 要求用户自己安装它，所以应用不会代装（参见 [Antigravity CLI](#antigravity-cli)）。它会自行更新。
+Claude Code、Codex、Gemini CLI、Grok Build 和其他智能体都是这台电脑上的程序。你不必手动安装。Antigravity CLI 使用 Google 自己的安装程序，登录时会运行它（参见 [Antigravity CLI](#antigravity-cli)）。它会自行更新。
 
 打开[设置 → 智能体 → 账户](/settings?s=accounts&find=Agent%20programs)，查看**智能体程序**分组。它列出 Claude Code、Codex、Gemini CLI、OpenCode、Qwen Code、Auggie、Grok Build 以及需要 ACP 适配器的智能体，每一项都附有会话所运行的版本及其来源：
 
@@ -91,7 +91,7 @@ Claude Code、Codex、Gemini CLI、Grok Build 和其他智能体都是这台电�
 
 缺失的程序也会在第一次需要时自行安装：Claude Code 在你登录它或启动 Claude Code 会话时，ACP 智能体在你于设置 → 智能体 → 更多智能体中添加它或用它启动会话时，Grok Build 在你为它点按**登录**时。应用用 npm 把它们安装到自己的文件夹中，所以你不需要管理员权限。
 
-Goose、Kimi CLI、Antigravity CLI 和其他一些智能体不在这个列表中：请自行安装（设置 → 智能体 → 更多智能体会显示获取地址；对于 Antigravity CLI，账户下的**登录**会显示 Google 的安装程序）。需要 ACP 适配器的智能体分两部分安装，即适配器和智能体本身；列表中两者合用一行。
+Goose、Kimi CLI 和其他一些智能体不在这个列表中：请自行安装（设置 → 智能体 → 更多智能体会显示获取地址）。Antigravity CLI 也不在其中：账户下的**登录**会安装它。需要 ACP 适配器的智能体分两部分安装，即适配器和智能体本身；列表中两者合用一行。
 
 ## 保持智能体程序为最新版本
 
@@ -133,7 +133,7 @@ Claude Code 和 Codex 需要先登录才能工作，Grok Build 和 Antigravity C
 
 成功后你会看到“Claude Code 已登录”（或 Codex、Grok Build）。如果失败，对话框会说明原因；点击 **重试**。如果你之前已在终端中登录过 Grok Build 或 Antigravity CLI，**登录**只会链接它（“Already signed in”）。完成登录后，该智能体会被加入你可以用来开始会话的智能体中。
 
-Antigravity CLI 是 Google 为你的 Google AI 套餐提供的智能体，同一分组中有它自己的一行 **Antigravity CLI**。它的登录方式略有不同，并且在这里没有 Google 的程序时，会先从安装开始：参见 [Antigravity CLI](#antigravity-cli)。
+Antigravity CLI 是 Google 为你的 Google AI 套餐提供的智能体，同一分组中有它自己的一行 **Antigravity CLI**。它的登录方式相同，需要把代码贴回去；如果这里没有 Google 的程序，会先安装它：参见 [Antigravity CLI](#antigravity-cli)。
 
 登录之后，按钮会变为 **切换账户**：它会为另一个账户启动同样的登录流程（对 Grok Build 来说是一个新的验证码）。**退出登录** 在该行的 **⋯** 菜单中：确认之后，它会在这台电脑上让该程序退出登录，所有使用它的终端和编辑器都会受影响。
 
@@ -239,7 +239,7 @@ Antigravity CLI 没有其他账户可以切换。如果你在它登出时新建�
 添加方法：
 
 1. 点击该行末尾的 **添加**。如果程序已经安装，这个按钮会更醒目。
-2. 如果应用知道如何安装它（Gemini CLI、OpenCode、Qwen Code、Auggie、Grok Build，以及需要 ACP 适配器的智能体），就会立即在后台安装。Goose、Kimi CLI、Antigravity CLI 和其他智能体需要你自己安装，使用它们所在行里的命令或地址即可。
+2. 如果应用知道如何安装它（Gemini CLI、OpenCode、Qwen Code、Auggie、Grok Build，以及需要 ACP 适配器的智能体），就会立即在后台安装。Goose、Kimi CLI 和其他智能体需要你自己安装，使用它们所在行里的命令或地址即可。Antigravity CLI 会在你登录时安装。
 3. 在该智能体自己的程序中登录一次：打开 [终端](/terminal)，运行它的命令（例如 `gemini`），并按提示登录。如果跳过这一步，会话会提示：“Gemini CLI is not signed in. Run gemini once in a terminal and sign in there, then try again.” Grok Build 和 Antigravity CLI 是例外：它们在 [设置 → 智能体 → 账户](/settings?s=accounts) 下登录，对其中任一个点击 **添加** 之后，屏幕底部的提示中有一个通向那里的 **登录** 按钮。
 
 Gemini CLI 适用于 Gemini API 密钥，或 Gemini Code Assist 标准版或企业版许可；这里的预设会用 `--acp` 启动它。自 2026 年 6 月 18 日起，它不再支持 Google AI Pro 和 Ultra（以及面向个人的 Gemini Code Assist）：这些套餐请使用 Antigravity CLI。
@@ -258,23 +258,23 @@ Gemini CLI 适用于 Gemini API 密钥，或 Gemini Code Assist 标准版或企�
 
 **Antigravity CLI** 是 Google 推出的终端编程智能体（即 `agy` 程序），也是适用于你的 Google AI 套餐的那一个。自 2026 年 6 月 18 日起，Gemini CLI 不再支持 Google AI Pro 和 Ultra（以及面向个人的 Gemini Code Assist）。Gemini CLI 仍适用于 Gemini API 密钥，或 Gemini Code Assist 标准版或企业版许可。
 
-**自行安装。** Google 要求用户自己安装，因此应用不会内置或代为安装。当这台电脑上没有 `agy` 时，在 [设置 → 智能体 → 账户](/settings?s=accounts) 中 **Antigravity CLI** 那一行点击 **登录**，会先显示 Google 的安装程序：“Antigravity CLI is Google’s own program, and Google asks that you install it yourself.”，并附有可复制的命令、**在终端中运行**（Windows 上没有）、**Google 的页面** 和 **我已安装**。它在 [设置 → 智能体 → 更多智能体](/settings?s=agents&find=Agents%20that%20speak%20ACP) 中的那一行也会显示该命令。在 macOS 和 Linux 上，在 [终端](/terminal) 中运行下面的命令（**在终端中运行** 会替你完成并关闭对话框：完成后再次点击 **登录**）；它会把 `agy` 放到 `~/.local/bin` 中：
+**安装。** Google 要求其他应用不要内置或改动这个程序，并要求用 Google 自己的安装程序来安装。所以应用本身不带它；当这台电脑上没有 `agy` 时，在 [设置 → 智能体 → 账户](/settings?s=accounts) 中 **Antigravity CLI** 那一行点击 **获取登录链接**，会先在后台原样运行 Google 的安装程序：“正在先用 Google 的安装程序安装 Antigravity CLI：这需要一两分钟。”不需要打开或输入任何东西。它会把 `agy` 放到 `~/.local/bin` 中（在 Windows 上是 `%LOCALAPPDATA%\agy\bin`），关闭对话框后它仍会继续完成。如果失败，对话框会说明原因，并显示可自行运行的命令；对话框里的 **Google 的页面** 有更多说明。它在 [设置 → 智能体 → 更多智能体](/settings?s=agents&find=Agents%20that%20speak%20ACP) 中的那一行也会显示该命令。在 macOS 和 Linux 上，命令是：
 
 ```
 curl -fsSL https://antigravity.google/cli/install.sh | bash
 ```
 
-在 Windows 上，在 PowerShell 中运行：
+在 Windows 上，在 PowerShell 中：
 
 ```
 irm https://antigravity.google/cli/install.ps1 | iex
 ```
 
-它会自动更新，所以不在应用负责保持最新的 **智能体程序** 之列。安装完成后，**我已安装** 会继续进入登录步骤（当 `agy` 还不存在时，它会显示“暂未找到。请等待安装程序完成，然后重试。”）。
+它会自动更新，所以不在应用负责保持最新的 **智能体程序** 之列。
 
 **登录。** [设置 → 智能体 → 账户](/settings?s=accounts) 一开始就会显示一行 **Antigravity CLI**，并有它自己的登录流程（如果你已经在终端中登录过 `agy`，**登录** 只会把它链接起来，登录完成后它会被加入你可以用来开始会话的智能体中）：
 
-1. 点击 **登录**，然后点击 **获取登录链接**。
+1. 点击 **登录**，然后点击 **获取登录链接**。如果还没有安装 Antigravity CLI，这一步会先花上一两分钟。
 2. 点击 **1. 打开此链接**：这是 Google 的登录页面。使用你的 Google 账户登录，需为个人账户，且订阅了 Google AI Pro、Ultra、Plus 或 Antigravity 的免费套餐。随后页面会显示一个代码。
 3. 把代码粘贴到 **2. 粘贴页面上的代码**（或者粘贴你跳转到的页面的完整地址），然后点击 **完成登录**。
 
@@ -312,7 +312,7 @@ irm https://antigravity.google/cli/install.ps1 | iex
 
 列表中有些智能体是需要你自己设置的程序，与应用替你安装的那些相比，有几点不同：
 
-- 它们在 **更多智能体** 中的那一行会显示安装它们所用的命令或地址。应用不会替你运行来自网络的脚本：请自己安装，在 [终端](/terminal) 中或按那一行说明的方式安装。
+- 它们在 **更多智能体** 中的那一行会显示安装它们所用的命令或地址。应用不会替你运行来自网络的脚本（登录 Antigravity CLI 时运行 Google 的安装程序除外）：请自己安装，在 [终端](/terminal) 中或按那一行说明的方式安装。
 - 在智能体自己的程序中登录一次，同样在终端中进行（例如运行它的命令并按提示登录，或在那里选择它的模型）。此后应用就会启动它。它会把自己的会话和记忆保存在它自己的文件夹中，批准卡片也是它自己提供的那些。
 - 其中一个会连接到它自己的网关：先用该智能体自己的设置命令把它设置好，并保持网关运行。
 - 当智能体本身不支持 ACP 时，它需要一个 ACP 适配器。应用会把适配器和智能体一起安装，二者都通过 npm 装在它自己的文件夹中，并且不运行它们的安装脚本。如果你自己安装的智能体在 PATH 中，就会使用它。

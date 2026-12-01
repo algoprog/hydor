@@ -84,7 +84,7 @@ const RULES: Rule[] = [
   ['*', /^\/api\/signatures\/./, 'refuse', 'A signature is the user’s own: you never see its picture, and only the user changes or deletes one (Settings → App → Signatures). Ask them to draw one with ask_signature, and place one by name with place_signature (they allow each placement on a card).'],
   ['W', /^\/api\/signatures$/, 'refuse', 'Only the user draws their signature: ask for one with ask_signature, which shows them a card to draw it on.'],
   ['POST', /^\/api\/apps\/[^/]+\/secrets$/, 'refuse', 'A key’s value never passes through an agent: the user gives the keys an app needs on its page, its install card, or its card in a session (use_app shows it).'],
-  ['*', /^\/api\/accounts\/[^/]+\/(login|logout|installer)/, 'refuse', 'Signing in and out of an agent’s account is the user’s to do, in Settings → Agents → Accounts.'],
+  ['*', /^\/api\/accounts\/[^/]+\/(login|logout)/, 'refuse', 'Signing in and out of an agent’s account is the user’s to do, in Settings → Agents → Accounts.'],
   ['*', /^\/api\/accounts\/claude\/api-keys\//, 'refuse', 'An API key is the user’s to add, in Settings → Agents → Accounts (an account’s ⋯ menu → Add API key…).'],
   ['W', /^\/api\/budget\//, 'ask', CAP],
   // Reaching the app from other devices: a card each time, Full access too (Settings → App → Use on your phone).

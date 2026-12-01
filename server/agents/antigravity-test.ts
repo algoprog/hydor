@@ -1,7 +1,8 @@
 // Script tests for Antigravity CLI's sign-in: what `agy acp --login` prints (the link, "Logged in as"), what `agy models` says
 // of the sign-in, the plan's name from a session's tier, and the control itself against a made-up `agy` (a small program put
 // first on the agents' PATH): the sign-in check and its minute of memory, signing in with a pasted code, usage that starts
-// nothing, a limit that is remembered until it lifts, a wrong code, a cancelled and an unfinished sign-in, and signing out.
+// nothing, a limit that is remembered until it lifts, a wrong code, a cancelled and an unfinished sign-in, signing out, and a
+// sign-in without the program, which runs Google's installer first (a made-up one: nothing is downloaded here).
 // Build and run with a scratch data folder:
 //   OUTDIR=dist/dev node scripts/build-server.mjs server/agents/antigravity-test.ts && CUDA_VISIBLE_DEVICES= DATA_DIR=/tmp/hydor-test-antigravity node dist/dev/antigravity-test.js
 import assert from 'node:assert/strict';
@@ -12,7 +13,7 @@ import type { LoginFlow } from '../../shared/types.ts';
 import { config, ensureDirs } from '../config.ts';
 import { openDb } from '../db.ts';
 import { agentBaseEnv } from '../env.ts';
-import { agyInstall, agyInstalled, agyLoggedInAs, agyLoginPrompt, agySignedIn, antigravityControl, antigravityPlanName, dropAntigravityControl } from './antigravity.ts';
+import { agyInstall, agyInstalled, agyLoggedInAs, agyLoginPrompt, agySignedIn, antigravityControl, antigravityPlanName, dropAntigravityControl, installAgy } from './antigravity.ts';
 
 if (!config.dataDir.startsWith('/tmp/')) {
   console.error('Run with DATA_DIR=/tmp/… so nothing touches real data.');
@@ -296,23 +297,92 @@ await assert.rejects(ctl.logout(), /could not sign out: could not remove the cre
 setMode('');
 fs.rmSync(marker, { force: true });
 
-// Not installed: said in words, and no sign-in to start; signing out has nothing to do but forget.
+// Not installed: said in words, with the installer; signing out has nothing to do but forget.
 env.PATH = path.join(tmp, 'nothing-here');
 forget();
 const none = await ctl.account();
-assert.deepEqual(none, { agent: 'antigravity', loggedIn: false, error: 'Antigravity CLI is not installed: press Sign in in Settings → Agents → Accounts for Google’s installer.', install: agyInstall() });
+assert.deepEqual(none, { agent: 'antigravity', loggedIn: false, error: 'Antigravity CLI is not installed: press Sign in in Settings → Agents → Accounts, which installs it.', install: agyInstall() });
 assert.equal(agyInstalled(), false, 'agy is not found on this PATH');
-await assert.rejects(ctl.startLogin(), /not installed/);
 await ctl.logout();
-env.PATH = realPath;
+
+// Google’s own installer for the computer’s system, as Google’s page gives it (the app does not bundle the program).
+assert.deepEqual(agyInstall(), {
+  command: process.platform === 'win32' ? 'irm https://antigravity.google/cli/install.ps1 | iex' : 'curl -fsSL https://antigravity.google/cli/install.sh | bash',
+  url: 'https://antigravity.google/docs/getting-started?tab=cli',
+});
+
+// Signing in without the program runs the installer first, in the background: a made-up curl hands bash a made-up one, which
+// puts the made-up agy where the agents' PATH finds it.
+if (process.platform !== 'win32') {
+  const tools = path.join(tmp, 'tools');
+  const target = path.join(tmp, 'home-bin');
+  const runs = path.join(tmp, 'installs');
+  const bash = ['/bin/bash', '/usr/bin/bash', '/usr/local/bin/bash', '/opt/homebrew/bin/bash'].find((p) => fs.existsSync(p))!;
+  fs.mkdirSync(tools);
+  fs.mkdirSync(target);
+  fs.symlinkSync(bash, path.join(tools, 'bash'));
+  const curl = (script: string) => fs.writeFileSync(path.join(tools, 'curl'), `#!${bash}\n${script}\n`, { mode: 0o755 });
+  const installs = () => (fs.existsSync(runs) ? fs.readFileSync(runs, 'utf8').split('\n').filter(Boolean) : []);
+  // (bash's own words and /bin's programs only: no real agy, and no real curl.)
+  env.PATH = [tools, target, '/usr/bin', '/bin'].join(path.delimiter);
+  fs.writeFileSync(path.join(tools, 'agy-to-copy'), fs.readFileSync(path.join(bin, 'agy')), { mode: 0o755 });
+  const works = `echo "$*" >> '${runs}'; printf '%s\\n' 'echo "Downloading…"; sleep 0.5; cp "${tools}/agy-to-copy" "${target}/agy"; echo "installed"'`;
+  curl(works);
+  assert.equal(agyInstalled(), false);
+  const heard: string[] = [];
+  const onFlow = (f: LoginFlow) => heard.push(`${f.id} ${f.state} ${f.installing ? 'installing' : ''}${f.url ? ' link' : ''}`.trim());
+  ctl.on('flow', onFlow);
+  // The first answer says it is being installed; a second sign-in meanwhile takes over, and one installer does for both.
+  const first = await ctl.startLogin();
+  assert.deepEqual([first.state, first.installing, first.url], ['starting', true, undefined], 'answered at once');
+  const second = await ctl.startLogin();
+  assert.deepEqual([first.state, second.state, second.installing], ['cancelled', 'starting', true]);
+  await until(() => second.state === 'waiting', 'the link after the installer');
+  assert.deepEqual([second.url, second.installing, second.needsInput], [URL_TEXT, undefined, 'code']);
+  assert.deepEqual(installs(), ['-fsSL https://antigravity.google/cli/install.sh'], 'Google’s installer, run once');
+  assert.ok(heard.includes(`${second.id} waiting  link`), `the pages hear of the link: ${heard.join('; ')}`);
+  assert.equal(agyInstalled(), true);
+  ctl.submitCode(second.id, '4/0AbCd');
+  await until(() => second.state === 'done', 'the sign-in to end');
+  assert.equal(ctl.email, 'test@example.com');
+  // It is here now: no installer, and the first answer has the link.
+  await ctl.logout();
+  const again = await ctl.startLogin();
+  assert.deepEqual([again.state, again.installing, again.url], ['waiting', undefined, URL_TEXT]);
+  ctl.cancelLogin(again.id);
+  assert.equal(installs().length, 1);
+  // The dialog closed while it installs: the installer finishes, and the program is there for the next time.
+  fs.rmSync(path.join(target, 'agy'));
+  const left = await ctl.startLogin();
+  assert.equal(left.installing, true);
+  ctl.cancelLogin(left.id);
+  await installAgy();
+  await new Promise((r) => setTimeout(r, 100));
+  assert.deepEqual([left.state, left.url, agyInstalled(), installs().length], ['cancelled', undefined, true, 2]);
+  // It cannot be downloaded, stops halfway, or ends without the program: the sign-in fails, says why, and says that it was the installer.
+  fs.rmSync(path.join(target, 'agy'));
+  for (const [script, why] of [
+    ["echo 'curl: (22) The requested URL returned error: 404' >&2; exit 22", /^Google’s installer did not finish: curl: \(22\) The requested URL returned error: 404$/],
+    [`printf '%s\\n' 'echo "✓ Platform detected"; echo "Write Error: Permission denied." >&2; exit 1'`, /^Google’s installer did not finish: Write Error: Permission denied$/],
+    [`printf '%s\\n' 'true'`, /^Google’s installer did not finish: the program is not where it puts it$/],
+  ] as const) {
+    curl(script);
+    const f = await ctl.startLogin();
+    await until(() => f.state === 'failed', 'the installer to fail');
+    assert.match(f.error!, why);
+    assert.equal(f.installing, true, 'it was the installer');
+  }
+  // A program that is there but whose sign-in fails is no installer's fault.
+  curl(works);
+  setMode('early');
+  const early = await ctl.startLogin();
+  await until(() => early.state === 'failed', 'the sign-in to fail');
+  assert.deepEqual([early.error, early.installing], ['Error: could not reach Google', undefined]);
+  setMode('');
+  ctl.off('flow', onFlow);
+}
 env.PATH = `${bin}${path.delimiter}${realPath}`;
 assert.equal(agyInstalled(), true, 'the made-up agy is found');
 env.PATH = realPath;
-
-// How people install it: Google’s own installer for the computer’s system, run by them (the app does not bundle it).
-const how = agyInstall();
-assert.equal(how.url, 'https://antigravity.google/docs/getting-started?tab=cli');
-if (process.platform === 'win32') assert.deepEqual([how.command, how.terminal], ['irm https://antigravity.google/cli/install.ps1 | iex', false]);
-else assert.deepEqual([how.command, how.terminal], ['curl -fsSL https://antigravity.google/cli/install.sh | bash', true]);
 
 console.log('antigravity-test: all passed');

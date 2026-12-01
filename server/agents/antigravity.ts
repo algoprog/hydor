@@ -8,9 +8,9 @@
 // nothing here starts the program by itself: the plan's usage is never read from it (it shows that with /usage in its own
 // terminal). Sessions run over ACP (server/agents/acp.ts); this is only the account side, and the one run a question needs:
 // `agy models` says whether it is signed in, `agy acp --login` signs in (a link to open, then the code Google's page shows pasted
-// back here), and its ACP `logout` method signs out. The app does not bundle or install it: Google asks that people install it
-// with its own installer, so Settings → Agents → Accounts shows the command (agyInstall) and opens it in Hydor's Terminal when
-// the person presses the button.
+// back here), and its ACP `logout` method signs out. Google asks apps not to bundle, change or pass on the program, and that
+// people install it with its own installer: the app comes without it, and a person's Sign in runs that installer, as it is and
+// in the background, when `agy` is not here (installAgy). Nothing else does.
 import { spawn, type ChildProcess } from 'node:child_process';
 import crypto from 'node:crypto';
 import { EventEmitter } from 'node:events';
@@ -21,7 +21,6 @@ import { config, paths } from '../config.ts';
 import { kvGet, kvSet, type DB } from '../db.ts';
 import { agentBaseEnv } from '../env.ts';
 import { execProgram, launch, WIN } from '../platform.ts';
-import { HttpError } from '../auth.ts';
 import { findCommand } from './acp.ts';
 
 type Json = Record<string, any>;
@@ -29,14 +28,13 @@ type Json = Record<string, any>;
 const ANSI = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]/g;
 const clean = (text: string) => text.replace(ANSI, '').replace(/\r/g, '');
 
-const NOT_INSTALLED = 'Antigravity CLI is not installed: press Sign in in Settings → Agents → Accounts for Google’s installer.';
+const NOT_INSTALLED = 'Antigravity CLI is not installed: press Sign in in Settings → Agents → Accounts, which installs it.';
 
-/** How people install Antigravity CLI: Google’s own installer, which they run themselves (the app does not bundle or install it). */
+/** Google’s own installer for Antigravity CLI on this computer’s system, and Google’s page on it. */
 export function agyInstall(): ProgramInstall {
   return {
     command: WIN ? 'irm https://antigravity.google/cli/install.ps1 | iex' : 'curl -fsSL https://antigravity.google/cli/install.sh | bash',
     url: 'https://antigravity.google/docs/getting-started?tab=cli',
-    terminal: !WIN,
   };
 }
 /** Whether the `agy` program is on this computer (where the agents run). */
@@ -50,6 +48,8 @@ const SAVED_KEY = 'antigravity_signin';
 const KEEP_MS = 60_000;
 /** A sign-in that nobody finishes is stopped after this. */
 const LOGIN_MS = 15 * 60_000;
+/** Google’s installer is stopped after this (it downloads some 100 MB). */
+const INSTALL_MS = 10 * 60_000;
 /** A limit noted without a time it lifts is forgotten after this. */
 const LIMIT_MS = 6 * 3600_000;
 
@@ -189,6 +189,31 @@ export async function agyAsk(env: Record<string, string>, calls: { method: strin
     clearTimeout(timer);
     proc.kill();
   }
+}
+
+let installer: Promise<string> | undefined;
+
+/** Runs Google’s installer, once for all who ask meanwhile, and gives the program’s path. A person’s sign-in starts it (startLogin). */
+export function installAgy(): Promise<string> {
+  return (installer ??= runInstaller().finally(() => (installer = undefined)));
+}
+
+function runInstaller(): Promise<string> {
+  const env = { ...agentBaseEnv() };
+  const { command } = agyInstall();
+  // A download that fails does not pass for an installer that had nothing to do.
+  const [cmd, args] = WIN ? ['powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', command]] : ['bash', ['-c', `set -o pipefail; ${command}`]];
+  fs.mkdirSync(paths.probe, { recursive: true });
+  return new Promise((resolve, reject) => {
+    const proc = execProgram(cmd, args, { env, cwd: paths.probe, timeout: INSTALL_MS, maxBuffer: 4 << 20 }, (err, stdout, stderr) => {
+      const bin = err ? null : findCommand('agy', env);
+      if (bin) return resolve(bin);
+      // Its errors go to stderr, its progress to stdout (a program that is not there then says nothing of why).
+      const said = err ? lastLines(stderr, 2) || lastLines(stdout, 1) || err.message : 'the program is not where it puts it';
+      reject(new Error(`Google’s installer did not finish: ${(err as { killed?: boolean } | null)?.killed ? 'it took too long' : said.replace(/[.\s]+$/, '')}`));
+    });
+    proc.stdin?.end();
+  });
 }
 
 type Flow = LoginFlow & { proc?: ChildProcess; buf?: string; timer?: NodeJS.Timeout; expired?: boolean };
@@ -332,16 +357,37 @@ export class AntigravityControl extends EventEmitter {
     this.lastUsage = null;
   }
 
-  /** `agy acp --login`: Google's link, then the code its page shows (or the page's whole address), pasted back. */
+  /**
+   * A person's sign-in. Without `agy` here Google's installer runs first, and the flow says so meanwhile (longer than a page
+   * should wait for one answer). Closing the dialog leaves the installer to finish: the next sign-in finds the program, or
+   * waits for it.
+   */
   async startLogin(): Promise<LoginFlow> {
-    const env = { ...agentBaseEnv() };
-    const bin = findCommand('agy', env);
-    if (!bin) throw new HttpError(400, NOT_INSTALLED);
     this.cancelAll();
     for (const [id, f] of this.flows) if (ended(f)) this.flows.delete(id);
     const id = crypto.randomBytes(8).toString('hex');
     const flow: Flow = { id, agent: 'antigravity', method: 'google', state: 'starting', buf: '' };
     this.flows.set(id, flow);
+    // While the installer runs, the program may be there but not whole.
+    const here = installer ? null : findCommand('agy', agentBaseEnv());
+    if (here) return this.login(flow, here);
+    flow.installing = true;
+    void installAgy()
+      .then((bin) => (flow.state === 'starting' ? this.login(flow, bin) : undefined))
+      .catch((e: Error) => {
+        if (flow.state !== 'starting') return;
+        // (Still `installing` when it was the installer that failed: the page then shows how to run it by hand.)
+        flow.state = 'failed';
+        flow.error = e.message;
+        this.emit('flow', flow);
+      });
+    return flow;
+  }
+
+  /** Runs the sign-in of a flow with the program: `agy acp --login` gives Google's link, then takes the code its page shows (or the page's whole address). */
+  private async login(flow: Flow, bin: string): Promise<LoginFlow> {
+    flow.installing = undefined;
+    const env = { ...agentBaseEnv() };
     fs.mkdirSync(paths.probe, { recursive: true });
     const run = launch(bin, ['acp', '--login'], env);
     const proc = spawn(run.cmd, run.args, { cwd: paths.probe, env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });

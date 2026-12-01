@@ -677,7 +677,7 @@ Haz clic en **Sistema** y luego en **Terminal**, o ve a [Terminal](/terminal): s
 - Cada terminal es una pestaña, con el nombre de su carpeta y del programa que se ejecuta en ella. **Nueva terminal** (+) abre otra, también en tu carpeta de inicio.
 - Haz doble clic en una pestaña para cambiarle el nombre.
 - ✕ cierra una terminal. Si todavía hay un programa ejecutándose en ella, la app te pregunta antes, porque al cerrarla se termina el shell y todo lo que ejecuta.
-- Los enlaces que aparecen en la salida se abren en una pestaña nueva.
+- Los enlaces que aparecen en la salida se abren en una pestaña nueva. Un enlace largo que un programa partió en varias filas, como el de un inicio de sesión, se abre completo desde cualquiera de sus filas y se copia completo cuando lo seleccionas entero.
 
 Las terminales se ejecutan en el servidor tmux privado de la propia app, así que siguen funcionando cuando sales de la página, la recargas o cierras el navegador, y también tras reiniciar la app: vuelve y las encontrarás como las dejaste.
 
@@ -685,7 +685,7 @@ Para abrir una en otra carpeta, empieza desde allí: en la página Archivos, el 
 
 ### El panel de la terminal
 
-En una computadora, `` Ctrl+` `` (también en Mac) muestra u oculta un panel de terminal en la parte inferior de cualquier página, con las mismas terminales que la página Terminal. Arrastra su borde superior para hacerlo más alto o más bajo, y haz clic en **Ocultar panel** para cerrarlo. La opción **Mostrar u ocultar el panel de la terminal** del cuadro de búsqueda hace lo mismo. Las terminales abiertas desde otras páginas aparecen en este panel.
+En una computadora, `` Ctrl+` `` (también en Mac) muestra u oculta un panel de terminal en la parte inferior de cualquier página, con las mismas terminales que la página Terminal. Arrastra su borde superior para hacerlo más alto o más bajo, y haz clic en **Ocultar panel** para cerrarlo. La opción **Mostrar u ocultar el panel de la terminal** del cuadro de búsqueda hace lo mismo. Las terminales abiertas desde otras páginas aparecen en este panel. Una que la app abre por ti para que inicies sesión en algo (un servidor MCP, por ejemplo) hace el panel más alto hasta que lo arrastres o lo ocultes.
 
 ### Sugerencias en gris
 

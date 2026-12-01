@@ -236,7 +236,7 @@ function editorsKey(e: KeyboardEvent, key: string): boolean {
 export function Shell() {
   const mobile = useIsMobile();
   const panelOpen = useUI((s) => s.panelOpen);
-  const panelHeight = useUI((s) => s.panelHeight);
+  const panelHeight = useUI((s) => Math.max(s.panelHeight, s.panelGrown));
   const [loc] = useLocation();
   useTitleBadge();
 
@@ -269,7 +269,14 @@ export function Shell() {
     return () => window.removeEventListener('keydown', k);
   }, []);
 
-  const dragPanel = useDrag((dy) => useUI.getState().set({ panelHeight: Math.max(140, Math.min(window.innerHeight - 160, useUI.getState().panelHeight - dy)) }));
+  const dragPanel = useDrag((dy) => {
+    const ui = useUI.getState();
+    ui.set({ panelGrown: 0, panelHeight: Math.max(140, Math.min(window.innerHeight - 160, Math.max(ui.panelHeight, ui.panelGrown) - dy)) });
+  });
+  // Opened again, it is as tall as it was left.
+  useEffect(() => {
+    if (!panelOpen && useUI.getState().panelGrown) useUI.getState().set({ panelGrown: 0 });
+  }, [panelOpen]);
 
   if (mobile) {
     return (

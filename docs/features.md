@@ -155,10 +155,9 @@ Everything Hydor does, by area. [Back to the README](../README.md).
   Antigravity's free plan) over ACP, with the app's tools and approval cards. Since 18 June 2026 Gemini CLI no longer
   serves Google AI Pro and Ultra (or Gemini Code Assist for individuals): it stays for a Gemini API key or a Gemini
   Code Assist Standard or Enterprise licence, and Antigravity CLI is the agent for those plans. The app does not
-  install it, as Google asks people to do it themselves: when `agy` is missing, Sign in under Settings → Accounts first
-  shows Google's installer (the command, Run it in the Terminal except on Windows, Google's page, I've installed it), and it
-  updates itself. Then sign in with Google's page and the code it shows (`hydor accounts
-  sign-in antigravity` in the terminal app); its models and thinking levels (low to max) show in a session's Model and
+  bundle it, as Google asks: when `agy` is missing, Sign in under Settings → Accounts first runs Google's own installer, as
+  it is, in the background (nothing to open or type), and it updates itself. Then sign in with Google's page and the code it
+  shows, as for Claude Code (`hydor accounts sign-in antigravity` in the terminal app does all of it); its models and thinking levels (low to max) show in a session's Model and
   Effort after its first session. Google's terms (changed on 30 November 2026) allow running it unmodified in another app's interface, as a subagent and
   headless, but not its sign-in in other software, as a raw model behind another agent, or a plan shared or pooled (Google can
   suspend Antigravity access, the Google account unaffected). So it has one sign-in (Google does not support switching between accounts: no added
@@ -2404,7 +2403,8 @@ programs shows each program's version and what is out, with Check now, Update no
   key row on phones); or as still pictures. A screen goes to a new session as a picture, with a question.
 - Terminal: real shells that survive reloads and server restarts, with suggestions as you type (from your
   history, branches, scripts and folders, or written from a plain description) and an extra row of keys on
-  phones.
+  phones. A link a program broke over several rows opens and copies whole, and a terminal the app opens for a
+  sign-in (an MCP server's, say) comes taller.
 - Scheduled tasks: agent work, by any agent (Custom included), that starts at a time of day in your time zone,
   every few minutes, once, by a cron expression, when a webhook is called, or when a watcher sees a change (new
   items in a feed, a page or a value in JSON changing, new files in a folder, a command's output, new email in a

@@ -677,7 +677,7 @@ Cliquez sur **Système**, puis sur **Terminal**, ou allez à [Terminal](/termina
 - Chaque terminal est un onglet, nommé d’après son dossier et le programme qui s’y exécute. **Nouveau terminal** (+) en ouvre un autre, lui aussi dans votre dossier personnel.
 - Double-cliquez sur un onglet pour le renommer.
 - ✕ ferme un terminal. Si un programme s’y exécute encore, l’app demande d’abord confirmation, car fermer le terminal met fin au shell et à tout ce qu’il exécute.
-- Les liens dans la sortie s’ouvrent dans un nouvel onglet.
+- Les liens dans la sortie s’ouvrent dans un nouvel onglet. Un long lien qu’un programme a coupé sur plusieurs lignes, comme un lien de connexion, s’ouvre en entier depuis n’importe laquelle de ses lignes, et se copie en entier quand vous le sélectionnez en entier.
 
 Les terminaux s’exécutent dans le serveur tmux privé de l’app : ils continuent donc de tourner quand vous quittez la page, la rechargez ou fermez le navigateur, ainsi qu’à travers les redémarrages de l’app. Revenez, et ils sont dans l’état où vous les avez laissés.
 
@@ -685,7 +685,7 @@ Pour en ouvrir un dans un autre dossier, lancez-le depuis ce dossier : sur la pa
 
 ### Le panneau du terminal
 
-Sur ordinateur, `` Ctrl+` `` (aussi sur Mac) affiche ou masque un panneau de terminal en bas de n’importe quelle page, avec les mêmes terminaux que la page Terminal. Faites glisser son bord supérieur pour l’agrandir ou le réduire, et cliquez sur **Masquer le panneau** pour le fermer. L’option **Afficher ou masquer le panneau du terminal** de la zone de recherche fait la même chose. Les terminaux ouverts depuis d’autres pages apparaissent dans ce panneau.
+Sur ordinateur, `` Ctrl+` `` (aussi sur Mac) affiche ou masque un panneau de terminal en bas de n’importe quelle page, avec les mêmes terminaux que la page Terminal. Faites glisser son bord supérieur pour l’agrandir ou le réduire, et cliquez sur **Masquer le panneau** pour le fermer. L’option **Afficher ou masquer le panneau du terminal** de la zone de recherche fait la même chose. Les terminaux ouverts depuis d’autres pages apparaissent dans ce panneau. Un terminal que l’app ouvre pour vous afin que vous vous connectiez à quelque chose (un serveur MCP, par exemple) agrandit le panneau jusqu’à ce que vous le fassiez glisser ou le masquiez.
 
 ### Suggestions en gris
 

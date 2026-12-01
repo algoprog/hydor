@@ -8,10 +8,10 @@ Release notes, and says what is new after it updates.
 Link your Grok and Google AI subscriptions in Settings → Agents → Accounts, with one press of Sign in.
 
 - **Grok and Google AI in Accounts**: the page lists Grok Build (your Grok plan) and Antigravity CLI (your Google AI plan, with
-  Gemini) from the start, beside Claude Code and Codex. **Sign in** does the rest: Grok Build is installed for you, Antigravity CLI
-  shows Google's own installer first, and one you signed in to in a terminal is only linked. It then joins the agents you can start
-  a session with. **Add an account** always offers Grok Build, the start page's **Runs on** menu has **Link a subscription**, the
-  welcome tour offers both, and `hydor accounts` lists all four.
+  Gemini) from the start, beside Claude Code and Codex. **Sign in** does the rest, as for those: the program is installed for you
+  when it is not here (Antigravity CLI with Google's own installer, in the background), and one you signed in to in a terminal is
+  only linked. It then joins the agents you can start a session with. **Add an account** always offers Grok Build, the start page's
+  **Runs on** menu has **Link a subscription**, the welcome tour offers both, and `hydor accounts` lists all four.
 - **Your Grok plan in Custom**: its models join those of your Claude and ChatGPT plans under **Your subscriptions**, for Custom
   sessions, the helper model and the app's small jobs, on the plan's usage and through xAI's own program. With only a Grok plan
   linked, background work such as titles and memory notes runs on it. Google does not allow this for its plans.
@@ -19,6 +19,9 @@ Link your Grok and Google AI subscriptions in Settings → Agents → Accounts, 
   name, and it can be one of the models of an arena match you start. It still never runs by itself.
 - **Grok's usage, put right**: the Usage page could show a Grok account at its weekly limit when it was not, so sessions passed over
   it, and cents as dollars. It shows Grok's own numbers now, and the account's email and plan.
+- **Long links in the Terminal**: a link that a program breaks over several rows, such as the one `agy` shows, opens whole from any
+  of its rows and copies whole. Before, only its first row opened, and Google answered "Access blocked". A terminal the app opens for
+  a sign-in (an MCP server's, say) comes tall enough to read.
 
 ## 0.127.3 · 1 December 2026
 

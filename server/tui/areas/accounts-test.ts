@@ -275,9 +275,9 @@ test('Antigravity CLI: listed once the API sends it, one sign-in only (add is re
   await assert.rejects(run(conn, ['accounts', 'remove', 'antigravity', '-y']), (e) => e instanceof UsageError && /own sign-in cannot be removed/.test((e as Error).message));
 });
 
-test('Grok Build and Antigravity CLI are listed before they are linked: not linked yet, signing in works, and a missing agy says how to install it', async () => {
+test('Grok Build and Antigravity CLI are listed before they are linked: not linked yet, signing in works, and installs a missing agy first', async () => {
   const notLinked = (agent: string, more: object = {}) => ({ agent, loggedIn: false, notSetUp: true, ...more });
-  const install = { command: 'curl -fsSL https://antigravity.google/cli/install.sh | bash', url: 'https://antigravity.google/docs/getting-started?tab=cli', terminal: true };
+  const install = { command: 'curl -fsSL https://antigravity.google/cli/install.sh | bash', url: 'https://antigravity.google/docs/getting-started?tab=cli' };
   const four = { ...accountsAnswer, grok: notLinked('grok'), antigravity: notLinked('antigravity') };
   const link = 'https://accounts.x.ai/oauth2/device?user_code=S6NR-VBPF';
   const { conn, calls } = fakeConn({
@@ -299,19 +299,39 @@ test('Grok Build and Antigravity CLI are listed before they are linked: not link
   assert.deepEqual(calls.filter((c) => c.method === 'POST').map((c) => c.path), ['/api/accounts/grok/login']);
   // `add` takes grok as it always did; Antigravity CLI never gets accounts of its own.
   assert.ok(!calls.some((c) => c.path === '/api/agent-accounts'));
-  // Antigravity CLI is not installed: Google asks that people run its installer themselves, so the command is printed and nothing starts.
-  const missing = fakeConn({
+  // Antigravity CLI is not installed: the sign-in installs it first and says so, then goes on as any other. The same for one
+  // that is set up but whose program went missing.
+  const google = 'https://accounts.google.com/o/oauth2/auth?client_id=x&state=y';
+  for (const status of [notLinked('antigravity', { install }), { agent: 'antigravity', loggedIn: false, error: 'Antigravity CLI is not installed', install }]) {
+    const missing = fakeConn({
+      'GET /api/accounts': { ...four, antigravity: status },
+      'GET /api/bootstrap': { start: { runs: {} } },
+      'POST /api/accounts/antigravity/login': { id: 'fl7', agent: 'antigravity', method: 'google', state: 'starting', installing: true },
+      'POST /api/accounts/antigravity/login/fl7': { id: 'fl7', agent: 'antigravity', method: 'google', state: 'verifying' },
+    });
+    const evs = withEvents(missing.conn);
+    setTimeout(() => evs.push({ id: 'fl7', agent: 'antigravity', method: 'google', state: 'waiting', url: google, needsInput: 'code' }), 15);
+    setTimeout(() => evs.push({ id: 'fl7', agent: 'antigravity', method: 'google', state: 'done' }), 60);
+    const done = await run(missing.conn, ['accounts', 'sign-in', 'antigravity'], { interactive: true, typed: ['4/0AbCd-code'] });
+    assert.match(done.out, /^Installing Antigravity CLI first, with Google’s installer: this takes a minute or two\.\n[^]*1\. Open this link and sign in:\n\s+https:\/\/accounts\.google\.com\/o\/oauth2\/auth/);
+    assert.doesNotMatch(done.out, /Grok Build/);
+    assert.match(done.out, /Antigravity CLI is signed in\./);
+  }
+  // Its installer does not finish: why, and the command to run by hand.
+  const failing = fakeConn({
     'GET /api/accounts': { ...four, antigravity: notLinked('antigravity', { install }) },
     'GET /api/bootstrap': { start: { runs: {} } },
+    'POST /api/accounts/antigravity/login': { id: 'fl8', agent: 'antigravity', method: 'google', state: 'starting', installing: true },
   });
+  const evf = withEvents(failing.conn);
+  setTimeout(() => evf.push({ id: 'fl8', agent: 'antigravity', method: 'google', state: 'failed', installing: true, error: 'Google’s installer did not finish: no network' }), 15);
   await assert.rejects(
-    run(missing.conn, ['accounts', 'sign-in', 'antigravity']),
-    (e) => e instanceof UsageError && (e as Error).message === `Antigravity CLI is not installed. Google asks that you install it yourself, on the computer Hydor runs on:\n  ${install.command}\nThen run this again.`,
+    run(failing.conn, ['accounts', 'sign-in', 'antigravity']),
+    (e) =>
+      e instanceof UsageError &&
+      (e as Error).message ===
+        `Signing in failed: Google’s installer did not finish: no network\nYou can also run the installer yourself, on the computer Hydor runs on, and then sign in again:\n  ${install.command}`,
   );
-  assert.ok(!missing.calls.some((c) => c.method === 'POST'), 'no sign-in was started');
-  // The same for one that is set up but whose program went missing.
-  const gone = fakeConn({ 'GET /api/accounts': { ...four, antigravity: { agent: 'antigravity', loggedIn: false, error: 'Antigravity CLI is not installed', install } }, 'GET /api/bootstrap': { start: { runs: {} } } });
-  await assert.rejects(run(gone.conn, ['accounts', 'sign-in', 'antigravity']), (e) => e instanceof UsageError && /^Antigravity CLI is not installed\. Google asks/.test((e as Error).message));
 });
 
 test('sign-in with Codex’s browser method asks for the address; failing or backing out cancels the flow', async () => {

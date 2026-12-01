@@ -677,7 +677,7 @@ Klicke auf **System** und dann auf **Terminal** oder öffne [Terminal](/terminal
 - Jedes Terminal ist ein Tab, benannt nach seinem Ordner und dem Programm, das darin läuft. **Neues Terminal** (+) öffnet ein weiteres, ebenfalls in deinem Home-Ordner.
 - Doppelklick benennt Tabs um.
 - ✕ schließt ein Terminal. Läuft darin noch ein Programm, fragt die App vorher nach, denn das Schließen beendet die Shell und alles, was sie ausführt.
-- Ausgabelinks öffnen neue Tabs.
+- Ausgabelinks öffnen neue Tabs. Ein langer Link, den ein Programm auf mehrere Zeilen umgebrochen hat, etwa ein Anmeldelink, öffnet sich vollständig von jeder seiner Zeilen aus und wird vollständig kopiert, wenn du ihn ganz markierst.
 
 Terminals laufen im privaten tmux-Server der App und überstehen Seitenwechsel, Neuladen, Browserschließen und App-Neustarts. Beim Zurückkehren ist der bisherige Stand vorhanden.
 
@@ -685,7 +685,7 @@ Um eines in einem anderen Ordner zu öffnen, starte es von dort: auf der Seite �
 
 ### Terminalbereich
 
-Am Computer öffnet oder schließt `` Ctrl+` ``, auch auf dem Mac, den unteren Terminalbereich auf jeder Seite. Es sind dieselben Terminals wie auf der Terminalseite. Ziehe die Oberkante für die Höhe; **Panel ausblenden** schließt. Auch die Suchaktion **Terminalbereich ein- oder ausblenden** schaltet ihn. Aus anderen Seiten gestartete Terminals erscheinen dort.
+Am Computer öffnet oder schließt `` Ctrl+` ``, auch auf dem Mac, den unteren Terminalbereich auf jeder Seite. Es sind dieselben Terminals wie auf der Terminalseite. Ziehe die Oberkante für die Höhe; **Panel ausblenden** schließt. Auch die Suchaktion **Terminalbereich ein- oder ausblenden** schaltet ihn. Aus anderen Seiten gestartete Terminals erscheinen dort. Ein Terminal, das die App für dich öffnet, damit du dich bei etwas anmeldest (etwa bei einem MCP-Server), macht den Bereich höher, bis du seine Höhe änderst oder ihn ausblendest.
 
 ### Graue Vorschläge
 

@@ -110,8 +110,6 @@ const state = (s: AccountStatus) => (s.notSetUp ? 'not linked yet' : s.loggedIn 
  * or an error, cancels it there.
  */
 export async function signIn(ctx: Ctx, e: Entry, method?: string): Promise<LoginFlow> {
-  // Antigravity CLI's program is Google's to install, and people do: the command is the one to run, here as in Settings.
-  if (e.agent === 'antigravity' && e.status.install) throw new UsageError(`Antigravity CLI is not installed. Google asks that you install it yourself, on the computer Hydor runs on:\n  ${e.status.install.command}\nThen run this again.`);
   const q = e.own ? '' : `?account=${enc(e.ref)}`;
   const events = ctx.conn.events();
   const buffered: LoginFlow[] = [];
@@ -138,7 +136,8 @@ export async function signIn(ctx: Ctx, e: Entry, method?: string): Promise<Login
     const deadline = Date.now() + 10 * 60_000;
     for (;;) {
       const f: LoginFlow = cur!;
-      if (f.installing) say('installing', ['Installing Grok Build first: this takes a minute or two.']);
+      if (f.installing && f.state === 'starting')
+        say('installing', [e.agent === 'antigravity' ? 'Installing Antigravity CLI first, with Google’s installer: this takes a minute or two.' : 'Installing Grok Build first: this takes a minute or two.']);
       if (f.url) {
         say(`url ${f.url}`, ['', `1. Open this link and sign in${e.own ? '' : ` to “${e.name}”`}:`, `   ${f.url}`]);
         if (ctx.o.browser && !said.has('browser')) {
@@ -153,7 +152,8 @@ export async function signIn(ctx: Ctx, e: Entry, method?: string): Promise<Login
       }
       if (f.state === 'failed' || f.state === 'cancelled') {
         finished = true;
-        throw new UsageError(`Signing in ${f.state === 'cancelled' ? 'was cancelled' : 'failed'}${f.error || f.message ? `: ${f.error ?? f.message}` : ''}`);
+        const byHand = f.installing && e.status.install ? `\nYou can also run the installer yourself, on the computer Hydor runs on, and then sign in again:\n  ${e.status.install.command}` : '';
+        throw new UsageError(`Signing in ${f.state === 'cancelled' ? 'was cancelled' : 'failed'}${f.error || f.message ? `: ${f.error ?? f.message}` : ''}${byHand}`);
       }
       if (f.needsInput && !said.has(`in ${f.needsInput}`)) {
         said.add(`in ${f.needsInput}`);
