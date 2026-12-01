@@ -280,7 +280,7 @@ It updates itself, so it is not among the **Agent programs** the app keeps up to
 
 The row then shows the email, and the plan (Google AI Pro, say) once a session has opened. **Sign out**, in the row's **⋯** menu, signs Antigravity CLI out on this computer, for every program that uses it. In the terminal app, `hydor accounts sign-in antigravity` does the same sign-in. If you start a session while it is signed out, it stops with "Antigravity CLI is not signed in: sign in with your Google account in Settings → Agents → Accounts, then try again."
 
-**Models and effort.** In a session, **Model** lists Antigravity CLI's own models (Gemini 4 models, Gemini 3.8 Flash and others your plan offers), **Effort** its thinking levels (low, medium, high, xhigh and max) and **Permissions** its permission modes. They show after its first session, when the app learns them as the session opens. The app's own tools and approval cards work as for other ACP agents.
+**Models and effort.** On the start page and in a session, **Model** lists Antigravity CLI's own models (Gemini 4 models, Claude models and others your plan offers) and **Effort** (in **Options** on the start page) the thinking levels of the one you picked, such as low, medium, high and xhigh; the Orchestrators have none. **Permissions** lists its permission modes, after its first session. The app's own tools and approval cards work as for other ACP agents.
 
 **What Google's terms mean here.** Since 30 November 2026, [Google's terms](https://antigravity.google/terms) (point 6) allow running the unmodified Antigravity CLI inside another app's interface (over ACP, as Hydor does), as a subagent of another agent, and headless. They do not allow its sign-in in other software, the program as a raw model behind another agent, or sharing or pooling a plan among people: Google can then suspend Antigravity access (you can appeal, and the Google account is not affected). Once it is set up, the app says under its row: "Google allows Antigravity CLI in other apps’ sessions and as a subagent. Hydor keeps it to sessions you start and subagents you ask for, on one sign-in: nothing runs in the background." In Hydor that means:
 
@@ -288,11 +288,11 @@ The row then shows the email, and the plan (Google AI Pro, say) once a session h
 - **Sessions you start, and subagents you ask for.** The start page, the terminal app, a chat app (Telegram and the like) and hands-free voice can start one, and it can be another model of an [arena](/guide/research#compare-models-in-the-arena) match you start. A session's agent can hand it a part as a Hydor subagent when you ask for it by name ("let Antigravity CLI review this"). A schedule, an [app](/guide/apps) run or anything else that starts by itself is refused: "Antigravity CLI runs in sessions you start and as a subagent in them, not in work that starts by itself (schedules, apps): Hydor keeps your Google AI plan to what Google’s terms name. Pick another agent for this."
 - **No messages of the app's own.** The app never sends it a message by itself. What it would send (a subagent's result, an app's answer, a reminder) shows in the session as a note: "Not sent: Hydor starts no turns of its own on your Google AI plan, so Antigravity CLI gets only the messages you send. To pass it on, send it yourself:" followed by the text. What you do yourself (answering a card, saving a key, your voice) still reaches it.
 - **No carrying on by itself.** After a limit it never continues on its own: there is no **Resume after usage limits** for it and no **Resume at reset** button. See [Usage, limits and costs](/guide/usage#what-happens-when-you-hit-a-limit).
-- **Not lent to other models.** Its models are not offered in Custom or to the helper model, because the terms do not allow its program to serve as a raw model behind another agent, and the app never reads its usage.
+- **Not lent to other models.** Its models are not offered in Custom or to the helper model, because the terms do not allow its program to serve as a raw model behind another agent.
 
 For unattended work, such as schedules and apps, a Gemini API key with Gemini CLI is the way.
 
-Its usage shows as a card on the [Usage page](/usage), with the email and plan but no meters: see [Read a plan's limits](/guide/usage#read-a-plans-limits).
+Its usage shows as a card on the [Usage page](/usage), with the email, the plan and a meter for each limit, read when you look at it: see [Read a plan's limits](/guide/usage#read-a-plans-limits).
 
 ### Add an agent of your own
 

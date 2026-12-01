@@ -392,7 +392,11 @@ export const useUsage = create<{
   /** Added accounts' usage, by account id. */
   accounts: Record<string, AgentUsage>;
   loading: boolean;
+  /** Antigravity CLI's plan is being read. */
+  reading: boolean;
   refresh: (force?: boolean) => Promise<void>;
+  /** Reads Antigravity CLI's plan usage, because you look at it: Google asks apps not to read it by themselves. `now`: also one read moments ago. */
+  readAntigravity: (now?: boolean) => Promise<void>;
   set: (p: { claude?: AgentUsage; codex?: AgentUsage; grok?: AgentUsage; antigravity?: AgentUsage; accounts?: Record<string, AgentUsage> }) => void;
 }>((set) => ({
   claude: null,
@@ -401,6 +405,15 @@ export const useUsage = create<{
   antigravity: null,
   accounts: {},
   loading: false,
+  reading: false,
+  readAntigravity: async (now) => {
+    set({ reading: true });
+    try {
+      set({ antigravity: (await post<{ usage: AgentUsage }>('/api/usage/antigravity/read', { now: !!now })).usage });
+    } finally {
+      set({ reading: false });
+    }
+  },
   refresh: async (force) => {
     set({ loading: true });
     try {

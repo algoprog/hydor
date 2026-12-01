@@ -6,13 +6,14 @@
 //   {"t":"meta","ts":…,"agent":"gemini","name":"Gemini CLI","cwd":"…","acpSession":"…"}
 //   {"t":"prompt","ts":…,"id":"u…","text":"…","images":0}
 //   {"t":"update","ts":…,"u":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"…"}}}
-//   {"t":"end","ts":…,"stopReason":"end_turn"}
+//   {"t":"end","ts":…,"stopReason":"end_turn","used":{"in":…,"out":…,"cached":…,"usd":…}}
 //   {"t":"title","title":"…"}
 //   {"t":"goal","ts":…,"goal":{…}|null,"note":{"text":"…"},"step":"…"}   Custom's /goal before the app's own goal loop
 //                                                                     (server/goals): still read, so old transcripts keep their notes
 //
 // Custom adds a usage_update after each model call: its running totals for the ACP session (tokens in
 // `_meta.hydor`, or `_meta.naget` from before the rename, the cost when it knows it). Another ACP agent may send the cost alone.
+// Grok Build and Antigravity CLI say what a turn used as it ends (`used`, server/agents/acp.ts turnUse).
 import type { FileChange, GoalInfo, SessionStats, TimelineItem, TodoEntry, ToolCategory, ToolInfo, ToolItem } from '../../shared/types.ts';
 import { ActivityLog, clip, emptyStats, firstLine, snippetDiff, stripWrappers, wholeFileDiff, type Chunk } from './common.ts';
 import { splitHandoff } from '../handoff.ts';
@@ -270,6 +271,7 @@ export class AcpParser {
         this.open = null;
         const t = this.turn;
         this.turn = null;
+        if (m.used && typeof m.used === 'object') this.turnUsed(ts, m.used);
         this.stats.turns++;
         this.act?.bump(ts, 'turns');
         if (t && ts && ts > t.start) this.stats.workMs = (this.stats.workMs ?? 0) + (ts - t.start);
@@ -400,11 +402,7 @@ export class AcpParser {
         this.act?.bump(ts, 'tokensOut', Math.max(0, cur.out - prev.out));
         this.act?.bump(ts, 'tokensCached', Math.max(0, cur.cached - prev.cached));
         this.spend.set(this.acpSession, cur);
-        const all = this.spent();
-        this.stats.tokensIn = all.in;
-        this.stats.tokensOut = all.out;
-        this.stats.tokensCached = all.cached;
-        this.stats.costUsd = all.priced ? all.usd : undefined;
+        this.totals();
         if (typeof n.model === 'string' && n.model) this.summary.model = n.model;
         return;
       }
@@ -412,6 +410,26 @@ export class AcpParser {
         if (u.currentModeId) this.upsert({ kind: 'system', id: `mode${this.seq++}`, seq: 0, ts, level: 'info', text: `Mode: ${u.currentModeId}` });
         return;
     }
+  }
+
+  /** Adds what a turn used, as its agent said when it ended. */
+  private turnUsed(ts: number | undefined, u: Json) {
+    const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
+    const prev = this.spend.get(this.acpSession) ?? { in: 0, out: 0, cached: 0, usd: 0, priced: false };
+    this.act?.bump(ts, 'tokensIn', num(u.in));
+    this.act?.bump(ts, 'tokensOut', num(u.out));
+    this.act?.bump(ts, 'tokensCached', num(u.cached));
+    this.spend.set(this.acpSession, { in: prev.in + num(u.in), out: prev.out + num(u.out), cached: prev.cached + num(u.cached), usd: prev.usd + num(u.usd), priced: prev.priced || num(u.usd) > 0 });
+    this.totals();
+  }
+
+  /** The session's totals, from those of its ACP sessions. */
+  private totals() {
+    const all = this.spent();
+    this.stats.tokensIn = all.in;
+    this.stats.tokensOut = all.out;
+    this.stats.tokensCached = all.cached;
+    this.stats.costUsd = all.priced ? all.usd : undefined;
   }
 
   /** The totals of every ACP session in this transcript. */

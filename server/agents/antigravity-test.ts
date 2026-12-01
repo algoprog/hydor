@@ -1,7 +1,8 @@
 // Script tests for Antigravity CLI's sign-in: what `agy acp --login` prints (the link, "Logged in as"), what `agy models` says
 // of the sign-in, the plan's name from a session's tier, and the control itself against a made-up `agy` (a small program put
 // first on the agents' PATH): the sign-in check and its minute of memory, signing in with a pasted code, usage that starts
-// nothing, a limit that is remembered until it lifts, a wrong code, a cancelled and an unfinished sign-in, signing out, and a
+// nothing, the plan's usage read when a person looks (windows, credits, kept, failing, signed out, an old version), a limit that is
+// remembered until a reading finds room, the models, a wrong code, a cancelled and an unfinished sign-in, signing out, and a
 // sign-in without the program, which runs Google's installer first (a made-up one: nothing is downloaded here).
 // Build and run with a scratch data folder:
 //   OUTDIR=dist/dev node scripts/build-server.mjs server/agents/antigravity-test.ts && CUDA_VISIBLE_DEVICES= DATA_DIR=/tmp/hydor-test-antigravity node dist/dev/antigravity-test.js
@@ -9,11 +10,27 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { LoginFlow } from '../../shared/types.ts';
+import type { AgentUsage, LoginFlow } from '../../shared/types.ts';
 import { config, ensureDirs } from '../config.ts';
 import { openDb } from '../db.ts';
 import { agentBaseEnv } from '../env.ts';
-import { agyInstall, agyInstalled, agyLoggedInAs, agyLoginPrompt, agySignedIn, antigravityControl, antigravityPlanName, dropAntigravityControl, installAgy } from './antigravity.ts';
+import {
+  agyCommand,
+  agyGroup,
+  agyInstall,
+  agyInstalled,
+  agyLoggedInAs,
+  agyLoginPrompt,
+  agyModels,
+  agySignedIn,
+  agyWindows,
+  AntigravityControl,
+  antigravityControl,
+  antigravityFlows,
+  antigravityPlanName,
+  dropAntigravityControl,
+  installAgy,
+} from './antigravity.ts';
 
 if (!config.dataDir.startsWith('/tmp/')) {
   console.error('Run with DATA_DIR=/tmp/… so nothing touches real data.');
@@ -74,6 +91,165 @@ assert.equal(antigravityPlanName(null), undefined);
 assert.equal(antigravityPlanName(undefined), undefined);
 assert.equal(antigravityPlanName(['pro']), undefined);
 
+// ---- the plan's usage, from `agy -p "/usage" --output-format json` ---------------------------------------------------------------
+
+// Google's answer as 1.5.21 gives it (the buckets in the order it sends them: weekly first).
+const USAGE_DATA = {
+  description: 'Your plan’s usage',
+  groups: [
+    {
+      name: 'Gemini Models',
+      description: 'Gemini 4 and Gemini 3.x models',
+      buckets: [
+        { id: 'gemini-weekly', name: 'Weekly Limit Remaining', window: 'weekly', remaining_fraction: 0.978, reset_time: '2026-12-08T10:01:14Z' },
+        { id: 'gemini-5h', name: 'Five Hour Limit Remaining', window: '5h', remaining_fraction: 0.972, reset_time: '2026-12-01T15:01:14Z' },
+      ],
+    },
+    {
+      name: 'Claude and GPT models',
+      description: 'Third-party models',
+      buckets: [
+        { id: '3p-weekly', name: 'Weekly Limit Remaining', window: 'weekly', remaining_fraction: 1, reset_time: '1970-01-01T00:00:00Z' },
+        { id: '3p-5h', name: 'Five Hour Limit Remaining', window: '5h', remaining_fraction: 1, reset_time: '1970-01-01T00:00:00Z' },
+      ],
+    },
+  ],
+};
+const NOW = Date.parse('2026-12-01T12:00:00Z');
+assert.deepEqual(agyWindows(USAGE_DATA, NOW), [
+  { id: 'gemini-5h', label: '5 hours · Gemini models', usedPercent: 2.8, resetsAt: Date.parse('2026-12-01T15:01:14Z'), windowMinutes: 300, model: 'gemini' },
+  { id: 'gemini-weekly', label: 'Weekly · Gemini models', usedPercent: 2.2, resetsAt: Date.parse('2026-12-08T10:01:14Z'), windowMinutes: 10080, model: 'gemini' },
+  { id: '3p-5h', label: '5 hours · Claude and GPT models', usedPercent: 0, resetsAt: null, windowMinutes: 300, model: '3p' },
+  { id: '3p-weekly', label: 'Weekly · Claude and GPT models', usedPercent: 0, resetsAt: null, windowMinutes: 10080, model: '3p' },
+], '5 hours before weekly in each group; a reset only where something is used and it is ahead');
+// A reset that has passed (by `now`) is no time.
+assert.equal(agyWindows(USAGE_DATA, Date.parse('2026-12-02T00:00:00Z')).find((w) => w.id === 'gemini-5h')!.resetsAt, null);
+assert.equal(agyWindows(USAGE_DATA, Date.parse('2026-12-02T00:00:00Z')).find((w) => w.id === 'gemini-weekly')!.resetsAt, Date.parse('2026-12-08T10:01:14Z'));
+// A group and a bucket it does not know: its own words make the label; no model is claimed for it.
+{
+  const w = agyWindows(
+    {
+      groups: [
+        {
+          name: 'Other things',
+          buckets: [
+            { id: 'x-1d', name: 'Daily Limit Remaining', window: '1d', remaining_fraction: 0.25, reset_time: '2026-12-02T00:00:00Z' },
+            { id: 'x-fortnight', name: 'Fortnight Remaining', window: 'fortnight', remaining_fraction: 0.5, reset_time: '2026-12-10T00:00:00Z' },
+            { window: '2h', remaining_fraction: 0.5, reset_time: '1970-01-01T00:00:00Z' },
+            { id: 'x-over', window: 'weekly', remaining_fraction: 1.7 },
+            { id: 'x-under', window: 'monthly', remaining_fraction: -0.4, reset_time: '2026-12-31T00:00:00Z' },
+            { id: 'x-str', window: 'weekly', remaining_fraction: '0.5' },
+            { id: 'x-nan', window: 'weekly', remaining_fraction: NaN },
+            { id: 'x-none', window: 'weekly' },
+            null,
+            7,
+          ],
+        },
+        { buckets: [{ id: 'y-1', window: '3h', remaining_fraction: 0.8, reset_time: 'soon' }] },
+      ],
+    },
+    NOW,
+  );
+  assert.deepEqual(w.map((x) => x.id), ['Other things-2h', 'x-1d', 'x-over', 'x-under', 'x-fortnight', 'y-1'], 'bad buckets are left out; the shortest window first, one it cannot measure last');
+  const by = (id: string) => w.find((x) => x.id === id)!;
+  assert.deepEqual(by('x-1d'), { id: 'x-1d', label: 'Daily · Other things', usedPercent: 75, resetsAt: Date.parse('2026-12-02T00:00:00Z'), windowMinutes: 1440 });
+  assert.equal('model' in by('x-1d'), false);
+  assert.deepEqual(by('Other things-2h'), { id: 'Other things-2h', label: '2h · Other things', usedPercent: 50, resetsAt: null, windowMinutes: 120 }, 'no name, no id: the window names it; 1970 is no time');
+  assert.equal(by('y-1').label, '3h · all models', 'no name, no group name');
+  assert.equal(by('y-1').windowMinutes, 180);
+  assert.equal(by('y-1').resetsAt, null, 'a time that is no time');
+  assert.equal(by('x-over').usedPercent, 0, 'more than all is clamped');
+  assert.equal(by('x-over').resetsAt, null);
+  assert.equal(by('x-under').usedPercent, 100, 'less than none is clamped');
+  assert.equal(by('x-under').resetsAt, Date.parse('2026-12-31T00:00:00Z'));
+  assert.equal(by('x-fortnight').windowMinutes, null, 'a window it cannot measure');
+  assert.equal(by('x-fortnight').label, 'Fortnight · Other things');
+  // Within a group, the shortest first, the ones with no length last.
+  const order = agyWindows({ groups: [{ name: 'G', buckets: [{ id: 'a', window: 'fortnight', remaining_fraction: 1 }, { id: 'b', window: 'weekly', remaining_fraction: 1 }, { id: 'c', window: '5h', remaining_fraction: 1 }, { id: 'd', window: 'monthly', remaining_fraction: 1 }] }] }, NOW);
+  assert.deepEqual(order.map((x) => x.id), ['c', 'b', 'd', 'a']);
+}
+// Rubbish gives nothing, and no crash.
+for (const bad of [null, undefined, 0, 'groups', [], {}, { groups: 'x' }, { groups: {} }, { groups: [null, 5, 'a', [], {}, { buckets: 'no' }, { buckets: [null, 3, 'x', {}, { remaining_fraction: '0.5' }] }] }]) {
+  assert.deepEqual(agyWindows(bad, NOW), [], JSON.stringify(bad));
+}
+
+const LINE = (name: string, data: unknown) => JSON.stringify({ conversation_id: '', status: 'SUCCESS', response: 'text for people', num_turns: 0, usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 }, command: { name, data } });
+assert.deepEqual(agyCommand(LINE('usage', USAGE_DATA), 'usage'), { data: USAGE_DATA });
+assert.deepEqual(agyCommand(LINE('credits', { remaining_credits: 0, upgrade_uri: 'https://antigravity.google/g1-upgrade' }), 'credits'), { data: { remaining_credits: 0, upgrade_uri: 'https://antigravity.google/g1-upgrade' } });
+// Colours and a progress line before it; the last line that is JSON wins; CRLF.
+assert.deepEqual(agyCommand(`\x1b[2K\rLoading usage…\r\n\x1b[32m${LINE('usage', USAGE_DATA)}\x1b[0m\r\n`, 'usage'), { data: USAGE_DATA }, 'ANSI and a progress line');
+assert.deepEqual(agyCommand(`{"status":"SUCCESS","command":{"name":"credits","data":{"a":1}}}\n${LINE('usage', USAGE_DATA)}\n`, 'usage'), { data: USAGE_DATA }, 'the last line');
+// It failed: its own words.
+assert.deepEqual(agyCommand('{"conversation_id":"","status":"ERROR","error":"quota service unavailable"}', 'usage'), { error: 'quota service unavailable' });
+assert.deepEqual(agyCommand('{"status":"ERROR"}', 'usage'), { error: 'ERROR' });
+assert.deepEqual(agyCommand('{"error":"nothing said of status"}', 'usage'), { error: 'nothing said of status' });
+assert.deepEqual(agyCommand('{"foo":1}', 'usage'), { error: 'it failed' });
+// An older version answers with the model's own words, with no command in it: said as too old.
+const TOO_OLD = /does not say how much of the plan is left\. Update it with agy update/;
+assert.match(agyCommand('{"conversation_id":"c1","status":"SUCCESS","response":"I cannot see your usage.","num_turns":1,"usage":{"inputTokens":10}}', 'usage').error!, TOO_OLD);
+assert.equal(agyCommand('{"conversation_id":"c1","status":"SUCCESS","response":"x","num_turns":1}', 'usage').data, undefined);
+assert.match(agyCommand(LINE('credits', { remaining_credits: 1 }), 'usage').error!, TOO_OLD, 'another command’s answer is no answer');
+assert.match(agyCommand(LINE('usage', null), 'usage').error!, TOO_OLD, 'a command with no data');
+assert.match(agyCommand(LINE('usage', 'text'), 'usage').error!, TOO_OLD);
+// Not JSON at all: no answer ({}), for the caller to say what the program printed.
+for (const text of ['', 'something odd happened', '{broken', 'Error: Please sign in\n', '[1,2]']) assert.deepEqual(agyCommand(text, 'usage'), {}, JSON.stringify(text));
+
+// The models `agy models` lists: each once, with its thinking levels, as the session's options have them.
+const LISTED: [string, string][] = [
+  ['gemini-4-neon-high', 'Gemini 4 Neon (High)'],
+  ['gemini-4-neon-xhigh', 'Gemini 4 Neon (XHigh)'],
+  ['gemini-4-neon-medium', 'Gemini 4 Neon (Medium)'],
+  ['gemini-4-neon-low', 'Gemini 4 Neon (Low)'],
+  ['gemini-4-carbon-medium', 'Gemini 4 Carbon (Medium)'],
+  ['gemini-4-carbon-high', 'Gemini 4 Carbon (High)'],
+  ['gemini-4-carbon-low', 'Gemini 4 Carbon (Low)'],
+  ['gemini-4-hydrogen-high', 'Gemini 4 Hydrogen (High)'],
+  ['gemini-4-hydrogen-xhigh', 'Gemini 4 Hydrogen (XHigh)'],
+  ['gemini-4-hydrogen-medium', 'Gemini 4 Hydrogen (Medium)'],
+  ['gemini-4-hydrogen-low', 'Gemini 4 Hydrogen (Low)'],
+  ['gemini-pro-orchestrator-neon', 'Orchestrator (Neon)'],
+  ['gemini-pro-orchestrator', 'Orchestrator (Carbon)'],
+  ['gemini-pro-orchestrator-argon', 'Orchestrator (Argon)'],
+  ['claude-opus-5-5-low', 'Claude Opus 5.5 (Low)'],
+  ['claude-opus-5-5-medium', 'Claude Opus 5.5 (Medium)'],
+  ['claude-opus-5-5-high', 'Claude Opus 5.5 (High)'],
+  ['claude-sonnet-5-5-low', 'Claude Sonnet 5.5 (Low)'],
+  ['claude-sonnet-5-5-medium', 'Claude Sonnet 5.5 (Medium)'],
+  ['claude-sonnet-5-5-high', 'Claude Sonnet 5.5 (High)'],
+];
+const MODELS_TEXT = `Fetching available models...\n${LISTED.map(([id, name]) => `${id}\t${name}`).join('\n')}\n`;
+const FOUR = ['low', 'medium', 'high', 'xhigh'];
+const THREE = ['low', 'medium', 'high'];
+const WANT_MODELS = [
+  { value: 'gemini-4-neon', label: 'Gemini 4 Neon', efforts: FOUR, isDefault: true, defaultEffort: 'high' },
+  { value: 'gemini-4-carbon', label: 'Gemini 4 Carbon', efforts: THREE },
+  { value: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen', efforts: FOUR },
+  { value: 'gemini-pro-orchestrator-neon', label: 'Orchestrator (Neon)', efforts: [] },
+  { value: 'gemini-pro-orchestrator', label: 'Orchestrator (Carbon)', efforts: [] },
+  { value: 'gemini-pro-orchestrator-argon', label: 'Orchestrator (Argon)', efforts: [] },
+  { value: 'claude-opus-5-5', label: 'Claude Opus 5.5', efforts: THREE },
+  { value: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', efforts: THREE },
+];
+assert.deepEqual(agyModels(MODELS_TEXT), WANT_MODELS, '8 models in order; the first is the default, with its level; Orchestrators have none');
+assert.deepEqual(agyModels(MODELS_TEXT.replace(/\n/g, '\r\n')), WANT_MODELS, 'CRLF');
+assert.deepEqual(agyModels(`\x1b[2mFetching available models...\x1b[0m\n${LISTED.map(([id, name]) => `\x1b[1m${id}\x1b[0m\t${name}`).join('\n')}`).map((m) => m.value), WANT_MODELS.map((m) => m.value), 'colours');
+assert.deepEqual(agyModels('gemini-3-pro\ngemini-3-flash\n'), [], 'no tabs: nothing');
+assert.deepEqual(agyModels('Fetching available models...\n'), []);
+assert.deepEqual(agyModels(''), []);
+assert.deepEqual(agyModels('gemini-a-low  Gemini A (Low)\n'), [], 'spaces are no tab');
+// A model with no levels in its name stays as it is, and the default has no level to name then.
+assert.deepEqual(agyModels('plain-model\tPlain model\nplain-model-high\tPlain model (High)\n'), [{ value: 'plain-model', label: 'Plain model', efforts: ['high'], isDefault: true }], 'a line of a model it has joins it');
+
+assert.equal(agyGroup('gemini-4-neon'), 'gemini');
+assert.equal(agyGroup('Gemini-3.8-flash'), 'gemini');
+assert.equal(agyGroup('gemini-pro-orchestrator'), 'gemini');
+assert.equal(agyGroup('claude-opus-5-5'), '3p');
+assert.equal(agyGroup('claude-sonnet-5-5'), '3p');
+assert.equal(agyGroup('gpt-5.5'), '3p');
+assert.equal(agyGroup(null), null);
+assert.equal(agyGroup(undefined), null);
+assert.equal(agyGroup(''), null);
+
 // ---- the control, against a made-up agy ------------------------------------------------------------------------------
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hydor-antigravity-test-'));
 const bin = path.join(tmp, 'bin');
@@ -91,9 +267,19 @@ const a = process.argv.slice(2);
 fs.appendFileSync(${JSON.stringify(log)}, a.join(' ') + '\\n');
 const mode = fs.existsSync(${JSON.stringify(mode)}) ? fs.readFileSync(${JSON.stringify(mode)}, 'utf8').trim() : '';
 const URL = ${JSON.stringify(URL_TEXT)};
+// What the other commands print is read from files too: <name>.out, .err and .code.
+const rd = (name, dflt) => { const f = ${JSON.stringify(tmp)} + '/' + name; return fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : dflt; };
+if (a[0] === '--version') { process.stdout.write(rd('version.out', '1.5.21') + '\\n'); process.exit(0); }
+if (a[0] === '-p' && (a[1] === '/usage' || a[1] === '/credits')) {
+  const n = a[1].slice(1);
+  const out = rd(n + '.out', ''), err = rd(n + '.err', '');
+  if (out) process.stdout.write(out + '\\n');
+  if (err) process.stderr.write(err + '\\n');
+  process.exit(Number(rd(n + '.code', '0')));
+}
 if (a[0] === 'models') {
   if (mode === 'broken') { console.log('something odd happened'); process.exit(2); }
-  if (fs.existsSync(${JSON.stringify(marker)})) { console.log('gemini-3-pro\\ngemini-3-flash'); process.exit(0); }
+  if (fs.existsSync(${JSON.stringify(marker)})) { process.stdout.write(${JSON.stringify(MODELS_TEXT)} + '\\n'); process.exit(0); }
   console.error('Error: Please sign in to view available models. Launch the CLI without arguments to sign in.');
   process.exit(1);
 }
@@ -110,7 +296,7 @@ if (a[0] === 'acp' && a[1] === '--login') {
       const line = got.split('\\n')[0].trim();
       if (line === 'bad') { console.error('Error: authorization code rejected'); process.exit(1); }
       fs.writeFileSync(${JSON.stringify(marker)}, '');
-      console.log('Logged in as test@example.com');
+      console.log('Logged in as ' + rd('email', 'test@example.com').trim());
       process.exit(0);
     });
     process.stdin.on('end', () => { console.error('login cancelled: no authorization code was entered'); process.exit(1); });
@@ -144,6 +330,42 @@ const until = async (check: () => boolean, what: string, ms = 10_000) => {
   for (const t = Date.now(); !check(); await new Promise((r) => setTimeout(r, 20))) if (Date.now() - t > ms) throw new Error(`waited too long for ${what}`);
 };
 
+// What `/usage` and `/credits` print (files the program reads as it starts), as 1.5.21 prints them.
+const put = (name: string, text?: string) => (text === undefined ? fs.rmSync(path.join(tmp, name), { force: true }) : fs.writeFileSync(path.join(tmp, name), text));
+const setUsage = (out: string, o: { err?: string; code?: number } = {}) => (put('usage.out', out), put('usage.err', o.err), put('usage.code', o.code ? String(o.code) : undefined));
+const setCredits = (out: string) => put('credits.out', out);
+const setVersion = (v?: string) => put('version.out', v);
+const setEmail = (e?: string) => put('email', e);
+/** What is left of a window as a fraction, and in how many ms it starts again (null: never used, so no time). */
+type Left = [number, number | null];
+const iso = (ms: number | null) => (ms == null ? '1970-01-01T00:00:00Z' : new Date(Date.now() + ms).toISOString());
+const bucket = (id: string, window: string, [left, ms]: Left) => ({ id, name: window === '5h' ? 'Five Hour Limit Remaining' : 'Weekly Limit Remaining', window, remaining_fraction: left, reset_time: iso(ms) });
+const usageLine = (gemini5h: Left, geminiWeekly: Left, third5h: Left, thirdWeekly: Left) =>
+  JSON.stringify({
+    conversation_id: '',
+    status: 'SUCCESS',
+    response: 'Plan usage …',
+    num_turns: 0,
+    usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 },
+    command: {
+      name: 'usage',
+      data: {
+        description: 'Plan usage',
+        groups: [
+          { name: 'Gemini Models', description: '…', buckets: [bucket('gemini-weekly', 'weekly', geminiWeekly), bucket('gemini-5h', '5h', gemini5h)] },
+          { name: 'Claude and GPT models', description: '…', buckets: [bucket('3p-weekly', 'weekly', thirdWeekly), bucket('3p-5h', '5h', third5h)] },
+        ],
+      },
+    },
+  });
+const creditsLine = (n: number) => JSON.stringify({ conversation_id: '', status: 'SUCCESS', response: '…', num_turns: 0, usage: {}, command: { name: 'credits', data: { remaining_credits: n, upgrade_uri: 'https://antigravity.google/g1-upgrade' } } });
+const HOUR = 3600_000;
+const DAY = 24 * HOUR;
+// Room left everywhere but in the Gemini models' windows a little.
+const ROOM = () => usageLine([0.972, 3 * HOUR], [0.978, 7 * DAY], [1, null], [1, null]);
+setUsage(ROOM());
+setCredits(creditsLine(0));
+
 const db = openDb(path.join(tmp, 'test.db'));
 const ctl = antigravityControl(db);
 assert.equal(antigravityControl(db), ctl, 'one sign-in, one control');
@@ -162,6 +384,8 @@ await ctl.account();
 assert.equal(ran('models'), 1, 'kept for a minute');
 const out = await ctl.usage();
 assert.deepEqual([out.ok, out.error, out.windows, out.agent], [false, 'Sign in to Antigravity CLI in Settings → Agents → Accounts.', [], 'antigravity']);
+assert.equal(out.signedOut, true);
+assert.equal(ran('-p'), 0, 'nothing was read: it is signed out');
 assert.equal(ctl.lastUsage, out);
 assert.equal(ctl.email, undefined);
 
@@ -194,15 +418,24 @@ const into = await ctl.account();
 assert.equal(ran('models'), 2, 'the sign-in cleared the kept answer');
 assert.deepEqual(into, { agent: 'antigravity', loggedIn: true, email: 'test@example.com', method: 'Google' });
 
-// Usage starts nothing: no windows, who and which plan, where to see the rest; a plan from a session is kept.
+// A finished sign-in reads what is left of the plan once by itself, for the person who just signed in.
+const settled = () => until(() => !(ctl as any).readingPlan, 'the reading of the usage to end');
+await settled();
+assert.deepEqual([ran('--version'), ran('-p /usage --output-format json'), ran('-p /credits --output-format json')], [1, 1, 1], 'the version, then /usage, then /credits, once each');
+assert.deepEqual(calls().filter((l) => l.startsWith('-p') || l.startsWith('--version')), ['--version', '-p /usage --output-format json', '-p /credits --output-format json'], 'in that order');
+assert.ok(ctl.readAt! > Date.now() - 20_000);
+
+// Usage itself starts nothing: what was read, who and which plan; a plan from a session is kept.
 const before = calls().length;
 const u = await ctl.usage();
 assert.equal(calls().length, before, 'no program was run for the usage');
-assert.deepEqual(u.windows, []);
+assert.deepEqual(u.windows.map((w) => w.id), ['gemini-5h', 'gemini-weekly', '3p-5h', '3p-weekly']);
 assert.equal(u.ok, true);
 assert.deepEqual(u.account, { email: 'test@example.com' });
-assert.equal(u.note, 'Antigravity CLI shows how much of your plan is left with /usage in its own terminal.');
+assert.equal(u.note, undefined);
+assert.equal(u.error, undefined);
 assert.equal(u.limited, null);
+assert.equal(u.fetchedAt, ctl.readAt, 'the time of the reading, not of the question');
 ctl.notePlan({ id: 'g1-pro-tier' });
 ctl.notePlan({ id: 'g1-pro-tier' });
 assert.deepEqual((await ctl.usage()).account, { email: 'test@example.com', plan: 'Google AI Pro' });
@@ -210,7 +443,21 @@ assert.equal((await ctl.account()).plan, 'Google AI Pro', 'the kept answer has i
 assert.equal(seen.filter((x) => x === 'account').length, 2, 'a plan seen again is no news');
 ctl.notePlan({});
 assert.equal((await ctl.usage()).account?.plan, 'Google AI Pro', 'a tier with no name leaves it');
-assert.deepEqual(await ctl.models(), []);
+
+// Before any reading: no windows, and a note that says what to do; and no program started to say so.
+{
+  const fresh = new AntigravityControl(openDb(path.join(tmp, 'fresh.db')));
+  const n = calls().length;
+  const f = await fresh.usage();
+  assert.equal(calls().length, n);
+  assert.equal(f.ok, true);
+  assert.deepEqual(f.windows, []);
+  assert.match(f.note!, /Press Refresh to read how much of your plan is left/);
+  assert.equal(f.error, undefined);
+  assert.equal(f.limited, null);
+  assert.equal(f.credits, undefined);
+  assert.equal(fresh.readAt, undefined);
+}
 
 // A limit a session ran into: shown while it lasts, forgotten when it has lifted.
 const lifts = Date.now() + 3600_000;
@@ -224,6 +471,204 @@ assert.deepEqual((await ctl.usage()).limited, { label: 'Rate limit', resetsAt: n
 (ctl as any).limit.at = Date.now() - 7 * 3600_000;
 assert.equal((await ctl.usage()).limited, null, 'but not for ever');
 assert.equal(calls().length, before, 'still no program run');
+
+// ---- reading the plan's usage because a person looks ------------------------------------------------------------------------------
+const heard: AgentUsage[] = [];
+const heardAll: AgentUsage[] = [];
+ctl.on('usage', (x: AgentUsage) => heard.push(x));
+antigravityFlows.on('usage', (x: AgentUsage) => heardAll.push(x));
+const savedReading = () => {
+  const row = db.prepare("select v from kv where k = 'antigravity_usage'").get() as { v: string } | undefined;
+  return row ? JSON.parse(row.v) : undefined;
+};
+{
+  setUsage(ROOM());
+  setCredits(creditsLine(0));
+  const [v0, u0, c0] = [ran('--version'), ran('-p /usage'), ran('-p /credits')];
+  const t0 = Date.now();
+  const [r1, r2] = await Promise.all([ctl.readUsage(), ctl.readUsage()]);
+  assert.equal(r1, r2, 'two asking at once share one reading');
+  assert.deepEqual([ran('--version') - v0, ran('-p /usage') - u0, ran('-p /credits') - c0], [1, 1, 1], 'and the program runs once');
+  assert.equal(r1.ok, true);
+  assert.deepEqual(r1.windows.map((w) => [w.id, w.label, w.usedPercent, w.windowMinutes, w.model]), [
+    ['gemini-5h', '5 hours · Gemini models', 2.8, 300, 'gemini'],
+    ['gemini-weekly', 'Weekly · Gemini models', 2.2, 10080, 'gemini'],
+    ['3p-5h', '5 hours · Claude and GPT models', 0, 300, '3p'],
+    ['3p-weekly', 'Weekly · Claude and GPT models', 0, 10080, '3p'],
+  ]);
+  assert.deepEqual(r1.windows.map((w) => w.resetsAt != null), [true, true, false, false], 'a reset only where something is used');
+  assert.ok(Math.abs(r1.windows[0].resetsAt! - (t0 + 3 * HOUR)) < 5000);
+  assert.deepEqual(r1.credits, { balance: '0', hasCredits: false });
+  assert.deepEqual(r1.account, { email: 'test@example.com', plan: 'Google AI Pro' }, 'who it is and the plan it knows');
+  assert.ok(r1.fetchedAt >= t0 && r1.fetchedAt <= Date.now(), 'when it was read');
+  assert.equal(r1.fetchedAt, ctl.readAt);
+  assert.equal(r1.note, undefined);
+  assert.equal(r1.error, undefined);
+  assert.equal(r1.limited, null);
+  assert.equal(ctl.lastUsage, r1);
+  assert.deepEqual([heard.length, heard[0] === r1, heardAll[0] === r1], [1, true, true], "'usage' is said, here and on the pages' channel");
+  // Kept: in the database, and a control that starts afterwards has it with no program run.
+  const kept = savedReading();
+  assert.equal(kept.at, r1.fetchedAt);
+  assert.equal(kept.credits, 0);
+  assert.deepEqual(kept.windows, r1.windows);
+  const n = calls().length;
+  const later = new AntigravityControl(db);
+  const lu = await later.usage();
+  assert.equal(calls().length, n);
+  assert.deepEqual(lu.windows, r1.windows);
+  assert.deepEqual([lu.fetchedAt, later.readAt, lu.credits], [r1.fetchedAt, r1.fetchedAt, r1.credits]);
+
+  // Credits left are shown as they are; credits that do not come leave the windows alone.
+  setCredits(creditsLine(12.5));
+  assert.deepEqual((await ctl.readUsage()).credits, { balance: '12.5', hasCredits: true });
+  setCredits('credits are not a thing here');
+  const noCredits = await ctl.readUsage();
+  assert.equal(noCredits.credits, undefined);
+  assert.equal(noCredits.windows.length, 4);
+  assert.equal(noCredits.error, undefined);
+  setCredits(creditsLine(0));
+  assert.equal(heard.length, 3, 'each reading is said');
+}
+
+// A window whose reset has passed shows nothing used and no reset: it started again.
+{
+  setUsage(usageLine([0.5, 1200], [0.5, 7 * DAY], [1, null], [1, null]));
+  const r = await ctl.readUsage();
+  assert.deepEqual([r.windows[0].usedPercent, r.windows[1].usedPercent], [50, 50]);
+  assert.equal(typeof r.windows[0].resetsAt, 'number');
+  await new Promise((res) => setTimeout(res, 1400));
+  const n = calls().length;
+  const w = (await ctl.usage()).windows;
+  assert.equal(calls().length, n, 'no run to find that out');
+  assert.deepEqual([w[0].usedPercent, w[0].resetsAt], [0, null], 'the 5 hours began again');
+  assert.deepEqual([w[1].usedPercent, typeof w[1].resetsAt], [50, 'number'], 'the week did not');
+}
+
+// A reading that fails keeps the last windows, with the error; the next good one clears it.
+{
+  const good = (await ctl.usage()).windows;
+  const at = ctl.readAt;
+  const sent = heard.length;
+  const failing: [string, () => void, RegExp][] = [
+    ['the program fails', () => setUsage('', { err: 'boom', code: 1 }), /^Antigravity CLI could not say how much of the plan is left: boom$/],
+    ['an error answer', () => setUsage('{"status":"ERROR","error":"quota service unavailable"}'), /left: quota service unavailable$/],
+    ['no JSON at all', () => setUsage('something odd happened'), /left: something odd happened$/],
+    ['no answer at all', () => setUsage(''), /left: no answer$/],
+    ['an old version’s own words', () => setUsage('{"conversation_id":"c","status":"SUCCESS","response":"I do not know","num_turns":1,"usage":{}}'), /does not say how much of the plan is left\. Update it with agy update/],
+  ];
+  for (const [what, set, error] of failing) {
+    set();
+    const r = await ctl.readUsage();
+    assert.equal(r.ok, true, what);
+    assert.match(r.error!, error, what);
+    assert.deepEqual(r.windows, good, `${what}: the last windows stay`);
+    assert.equal(r.note, undefined, what);
+    assert.equal(ctl.readAt, at, `${what}: the kept reading is the old one`);
+    assert.equal(savedReading().at, at, what);
+    assert.equal((await ctl.usage()).error, r.error, what);
+  }
+  assert.equal(heard.length, sent, 'a failure is no news to say');
+  // A good reading clears the error.
+  setUsage(ROOM());
+  const ok = await ctl.readUsage();
+  assert.equal(ok.error, undefined);
+  assert.equal(ok.windows.length, 4);
+  assert.ok(ctl.readAt! > at!);
+  assert.equal((await ctl.usage()).error, undefined);
+
+  // With nothing ever read, the failure is the note in place of the windows.
+  const fresh = new AntigravityControl(openDb(path.join(tmp, 'fresh2.db')));
+  setUsage('', { err: 'boom', code: 1 });
+  const f = await fresh.readUsage();
+  assert.deepEqual(f.windows, []);
+  assert.match(f.note!, /could not say how much of the plan is left: boom/);
+  assert.equal(f.error, undefined);
+  assert.equal(fresh.readAt, undefined);
+  setUsage(ROOM());
+}
+
+// An old version (before 1.1.10) answers /usage with the model: never sent it.
+{
+  const [u0, c0, v0] = [ran('-p /usage'), ran('-p /credits'), ran('--version')];
+  const at = ctl.readAt;
+  for (const old of ['1.1.9', 'agy 1.0.3', '0.9.12-beta']) {
+    setVersion(`${old}`);
+    const r = await ctl.readUsage();
+    assert.match(r.error!, /does not say how much of the plan is left\. Update it with agy update/, old);
+    assert.equal(r.windows.length, 4, `${old}: the windows read before stay`);
+    assert.equal(ctl.readAt, at);
+  }
+  assert.deepEqual([ran('-p /usage') - u0, ran('-p /credits') - c0, ran('--version') - v0], [0, 0, 3], 'asked its version, nothing more');
+  // 1.1.10 is the first that answers it.
+  setVersion('1.1.10');
+  assert.equal((await ctl.readUsage()).error, undefined);
+  assert.equal(ran('-p /usage') - u0, 1);
+  setVersion('agy 1.5.21 (abcdef)');
+  assert.equal((await ctl.readUsage()).error, undefined);
+  assert.equal(ran('-p /usage') - u0, 2);
+  setVersion();
+}
+
+// A limit a session ran into, on the Gemini models: it shows until a reading finds room in the Gemini windows.
+{
+  const lifts = () => Date.now() + HOUR;
+  const room = usageLine([0.9, 2 * HOUR], [0.9, 5 * DAY], [1, null], [1, null]);
+  setUsage(room);
+  await ctl.readUsage();
+  const at = lifts();
+  ctl.noteLimit({ label: 'Weekly limit', resetsAt: at, model: 'gemini' });
+  assert.deepEqual((await ctl.usage()).limited, { label: 'Weekly limit', resetsAt: at, model: 'gemini' }, 'shown by the question alone');
+  await ctl.readUsage();
+  assert.equal((await ctl.usage()).limited, null, 'a reading found room in the Gemini windows');
+  assert.equal((await ctl.usage()).limited, null, 'and it is forgotten');
+
+  // A Gemini window at 100% keeps it, however often it is read.
+  const used = usageLine([0.9, 2 * HOUR], [0, 5 * DAY], [1, null], [1, null]);
+  setUsage(used);
+  ctl.noteLimit({ label: 'Weekly limit', resetsAt: at, model: 'gemini' });
+  for (let i = 0; i < 2; i++) assert.deepEqual((await ctl.readUsage()).limited, { label: 'Weekly limit', resetsAt: at, model: 'gemini' });
+  // A window at 100% of the other group's models holds nothing back from them.
+  setUsage(usageLine([0.9, 2 * HOUR], [0.9, 5 * DAY], [1, null], [0, 3 * DAY]));
+  ctl.noteLimit({ label: 'Weekly limit', resetsAt: at, model: 'gemini' });
+  assert.equal((await ctl.readUsage()).limited, null, 'the Claude and GPT window is not the Gemini models’');
+  // A limit that does not say its models is held by any window used up, and goes when none is.
+  ctl.noteLimit({ label: 'Rate limit', resetsAt: at });
+  assert.equal((await ctl.readUsage()).limited?.label, 'Rate limit', 'a window of any group is used up');
+  setUsage(room);
+  assert.equal((await ctl.readUsage()).limited, null);
+  // And the other way: a limit of Claude and GPT models is not lifted by room in the Gemini windows.
+  setUsage(usageLine([0.9, 2 * HOUR], [0.9, 5 * DAY], [1, null], [0, 3 * DAY]));
+  ctl.noteLimit({ label: 'Weekly limit', resetsAt: at, model: '3p' });
+  assert.deepEqual((await ctl.readUsage()).limited, { label: 'Weekly limit', resetsAt: at, model: '3p' });
+  setUsage(room);
+  assert.equal((await ctl.readUsage()).limited, null);
+}
+
+// Every group of models with a window used up is a limit of the plan; one group alone is not.
+{
+  // Gemini: both windows used up (the week lifts last); Claude and GPT: the 5 hours, which lift first.
+  setUsage(usageLine([0, HOUR], [0, 3 * DAY], [0, 2 * HOUR], [0.5, 4 * DAY]));
+  const r = await ctl.readUsage();
+  const third = r.windows.find((w) => w.id === '3p-5h')!;
+  assert.deepEqual(r.limited, { label: '5 hours · Claude and GPT models', resetsAt: third.resetsAt }, 'it lifts with the first group that can run again');
+  assert.equal(typeof third.resetsAt, 'number');
+  assert.deepEqual((await ctl.usage()).limited, r.limited, 'and the question alone says so too');
+  // A group runs again only when all its used-up windows have started again.
+  setUsage(usageLine([0, HOUR], [0, 3 * DAY], [0, 5 * DAY], [0, 6 * DAY]));
+  const both = await ctl.readUsage();
+  assert.equal(both.limited?.label, 'Weekly · Gemini models');
+  assert.equal(both.limited?.resetsAt, both.windows.find((w) => w.id === 'gemini-weekly')!.resetsAt, 'the later of the Gemini windows, which is sooner than the Claude and GPT ones');
+  // One group alone does not.
+  setUsage(usageLine([0, HOUR], [0, 3 * DAY], [1, null], [0.4, 3 * DAY]));
+  assert.equal((await ctl.readUsage()).limited, null);
+  setUsage(usageLine([0.2, HOUR], [0.2, 3 * DAY], [0, 5 * DAY], [0, 6 * DAY]));
+  assert.equal((await ctl.readUsage()).limited, null);
+  assert.equal((await ctl.usage()).limited, null);
+  setUsage(ROOM());
+  await ctl.readUsage();
+}
+assert.equal(ran('models'), 2, 'none of this asked the program about its sign-in');
 
 // A session found it signed out.
 ctl.noteSignedOut();
@@ -277,11 +722,86 @@ assert.equal(ran('models'), asked + 1, 'not kept');
 setMode('');
 
 // Signing out: its agent's logout, then no sign-in anywhere.
+const signIn = async () => {
+  const f = await ctl.startLogin();
+  ctl.submitCode(f.id, '4/ok');
+  await until(() => f.state === 'done', 'a sign-in');
+  await settled();
+};
+const usageRuns = ran('-p /usage');
 const again = await ctl.startLogin();
 ctl.submitCode(again.id, '4/ok');
 await until(() => again.state === 'done', 'the second sign-in');
 assert.equal((await ctl.account()).loggedIn, true);
 assert.equal(ctl.email, 'test@example.com');
+// It read the usage once by itself (what was read before the person was found signed out had gone).
+await settled();
+assert.equal(ran('-p /usage') - usageRuns, 1, 'a finished sign-in reads the usage once');
+assert.deepEqual((await ctl.usage()).windows.map((w) => w.id), ['gemini-5h', 'gemini-weekly', '3p-5h', '3p-weekly']);
+
+// The models: the check just made listed them, so asking for them runs nothing; they are asked again after ten minutes, once for
+// however many ask.
+{
+  const m0 = ran('models');
+  assert.deepEqual(await ctl.models(), WANT_MODELS);
+  assert.equal(ran('models') - m0, 0, 'listed by the sign-in check just made');
+  (ctl as any).modelsKept.at = Date.now() - 11 * 60_000;
+  const [a, b] = await Promise.all([ctl.models(), ctl.models()]);
+  assert.deepEqual(a, WANT_MODELS);
+  assert.deepEqual(b, WANT_MODELS);
+  await ctl.models();
+  forget();
+  await ctl.models();
+  assert.equal(ran('models') - m0, 1, 'asked once for repeated calls');
+}
+
+// The same person signing in again keeps what was read of the plan (and the plan), though the next reading fails; another person
+// loses it, and their own plan with it.
+ctl.notePlan({ id: 'g1-pro-tier' });
+{
+  const had = (await ctl.usage()).windows;
+  setUsage('', { err: 'boom', code: 1 });
+  await signIn();
+  const same = await ctl.usage();
+  assert.deepEqual(same.windows, had, 'the same email: the reading stays');
+  assert.match(same.error!, /left: boom$/);
+  assert.deepEqual(same.account, { email: 'test@example.com', plan: 'Google AI Pro' });
+  assert.ok(savedReading());
+
+  setEmail('other@example.com');
+  const runs = ran('-p /usage');
+  await signIn();
+  assert.equal(ran('-p /usage') - runs, 1, 'and the sign-in read it for them');
+  const other = await ctl.usage();
+  assert.deepEqual(other.windows, [], 'another email: the earlier person’s reading is gone');
+  assert.equal(other.error, undefined);
+  assert.match(other.note!, /could not say how much of the plan is left: boom/);
+  assert.deepEqual(other.account, { email: 'other@example.com' }, 'and their plan');
+  assert.equal(savedReading(), undefined);
+  assert.equal(ctl.readAt, undefined);
+  assert.equal(ctl.email, 'other@example.com');
+
+  // A reading for them, and then that a reading that says "sign in" signs it out: nothing kept, no windows.
+  setEmail();
+  setUsage(ROOM());
+  await signIn();
+  assert.equal((await ctl.usage()).windows.length, 4);
+  assert.equal(ctl.email, 'test@example.com');
+  assert.ok(savedReading());
+  setUsage('', { err: 'Error: Please sign in to view usage.', code: 1 });
+  const m1 = ran('models');
+  const out = await ctl.readUsage();
+  assert.deepEqual([out.ok, out.signedOut, out.error, out.windows], [false, true, 'Sign in to Antigravity CLI in Settings → Agents → Accounts.', []]);
+  assert.equal(savedReading(), undefined, 'the kept reading is gone');
+  assert.equal(ctl.readAt, undefined);
+  assert.equal(ctl.email, undefined);
+  assert.equal((await ctl.account()).loggedIn, false);
+  assert.equal(ran('models'), m1, 'said with no run');
+  setUsage(ROOM());
+  // The program is still signed in as far as it knows: a sign-in puts it right.
+  await signIn();
+  assert.equal((await ctl.account()).loggedIn, true);
+}
 await ctl.logout();
 assert.ok(calls().some((l) => l.startsWith('rpc logout')), 'the logout call was made');
 assert.ok(calls().some((l) => l.startsWith('rpc initialize') && l.includes('"hydor"')), 'after initialize');
@@ -290,6 +810,7 @@ assert.equal(ctl.email, undefined);
 assert.equal(ctl.lastUsage, null);
 assert.equal((await ctl.account()).loggedIn, false);
 assert.equal((await ctl.usage()).ok, false);
+assert.deepEqual(await ctl.models(), [], 'signed out: no models to offer');
 // Its agent says it could not: the sign-out did not happen, and the person hears it.
 fs.writeFileSync(marker, '');
 setMode('logout-fails');
@@ -303,6 +824,7 @@ forget();
 const none = await ctl.account();
 assert.deepEqual(none, { agent: 'antigravity', loggedIn: false, error: 'Antigravity CLI is not installed: press Sign in in Settings → Agents → Accounts, which installs it.', install: agyInstall() });
 assert.equal(agyInstalled(), false, 'agy is not found on this PATH');
+assert.match((await new AntigravityControl(openDb(path.join(tmp, 'fresh3.db'))).readUsage()).note!, /not installed/, 'a reading without the program says so');
 await ctl.logout();
 
 // Google’s own installer for the computer’s system, as Google’s page gives it (the app does not bundle the program).

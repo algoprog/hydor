@@ -1,12 +1,12 @@
 # Usage, limits and costs
 
-Claude Code, Codex and Grok Build run on plans with usage limits, Antigravity CLI runs on your Google AI plan (its own terminal shows what is left of it), and every model call has a price. This topic shows where to see how much of each plan you've used and when it resets, what happens at a limit (and how to have sessions continue by themselves), what the agents did over time, and how the app estimates costs, including prices you set yourself.
+Claude Code, Codex, Grok Build and Antigravity CLI (on your Google AI plan) run on plans with usage limits, and every model call has a price. This topic shows where to see how much of each plan you've used and when it resets, what happens at a limit (and how to have sessions continue by themselves), what the agents did over time, and how the app estimates costs, including prices you set yourself.
 
 ![Usage: how much of each plan you have used, and when it resets](images/usage.webp)
 
 ## Open the Usage page
 
-Open **Usage** on the rail (on a phone, open the sidebar first). A thin bar under the Usage icon shows at a glance how much is left across all your paid Claude Code, Codex and Grok Build subscriptions, each counted by the limit it is closest to; if you only have free subscriptions it counts those, and with none it does not show. It turns red when nothing is left. Hover over it to see what each subscription has left. Antigravity CLI does not count in this bar: the app does not read its quota.
+Open **Usage** on the rail (on a phone, open the sidebar first). A thin bar under the Usage icon shows at a glance how much is left across all your paid Claude Code, Codex, Grok Build and Antigravity CLI subscriptions, each counted by the limit it is closest to; if you only have free subscriptions it counts those, and with none it does not show. It turns red when nothing is left. Hover over it to see what each subscription has left. Antigravity CLI counts as it was last read.
 
 The [Usage page](/usage) has three tabs:
 
@@ -14,7 +14,7 @@ The [Usage page](/usage) has three tabs:
 - **Activity** (`/stats`): lines changed, tokens and sessions over time.
 - **Arena** (`/arena`): which models win on your own tasks.
 
-The app reads your usage when you open the page, and every five minutes while the app is open; on the Limits tab, **Refresh** reads it again now. In between, each card also shows what that account's sessions last heard from the provider, so a limit a session has just hit shows on its card at once. Grok Build's usage is read from its agent a few minutes apart, and **Refresh** reads it at once too. With two or more accounts of an agent, the app also reads them when it starts, and when a session starts or gets a message and the numbers are old.
+The app reads your usage when you open the page, and every five minutes while the app is open; on the Limits tab, **Refresh** reads it again now. In between, each card also shows what that account's sessions last heard from the provider, so a limit a session has just hit shows on its card at once. Grok Build's usage is read from its agent a few minutes apart, and **Refresh** reads it at once too. Antigravity CLI's is read when you open the Limits tab (again after two minutes), with **Refresh** and right after you sign in, never on a clock: Google asks apps not to read its plans by themselves. Its card says how long ago that was, and a limit whose reset has passed since shows as unused. With two or more accounts of an agent, the app also reads them when it starts, and when a session starts or gets a message and the numbers are old.
 
 ## Read a plan's limits
 
@@ -25,14 +25,14 @@ Each card shows the account's email and plan, how long ago the numbers were read
 - Claude Code: **Current session (5 h)**, **Weekly · all models**, and weekly limits for one model, such as **Weekly · Sonnet only**.
 - Codex: **5-hour window**, **Weekly**, or windows of other lengths. When Codex has several limits, each row starts with the limit's name.
 - Grok Build: how much of the plan's usage the period has used, **Weekly** as a rule (or **Monthly** or **Daily**, as your plan's period is), with when it resets. The numbers are Grok's own. The card also names the plan (SuperGrok Heavy, say). Grok Build's own account has its card, and each Grok account you added has one.
-- Antigravity CLI: no rows. Once it is set up, its **Antigravity CLI** card shows the email and plan, and says "Antigravity CLI shows how much of your plan is left with /usage in its own terminal." The app does not read its quota: it starts Antigravity CLI only in sessions you start and as a subagent you ask for. Its Google AI Pro and Ultra plans refresh every five hours up to a weekly limit; Free and Plus have a weekly limit.
+- Antigravity CLI: **5 hours · Gemini models** and **Weekly · Gemini models**, and the same two for **Claude and GPT models**, which have limits of their own in Google's plans. Its Google AI Pro and Ultra plans refresh every five hours up to a weekly limit; Free and Plus have a weekly limit. The numbers are Google's own, from the `/usage` command of Antigravity CLI, which runs no turn and uses nothing of the plan. The card also names the plan (Google AI Pro, say) once a session has opened.
 
 Each row gives the percentage used, a bar, the percentage left, and when it resets ("resets in 2 h 15 min"; hover for the exact time). A warning sign appears at 90% or more.
 
 Depending on the plan, the card also shows:
 
 - **Extra usage** (Claude): whether paid use beyond the plan's limits is on, and how much of its monthly limit is spent.
-- **Credits** (Codex, Grok Build): your credit balance (for Grok Build, its prepaid balance in dollars), or "Unlimited".
+- **Credits** (Codex, Grok Build, Antigravity CLI): your credit balance (for Grok Build, its prepaid balance in dollars; for Antigravity CLI, the Google AI credits left), or "Unlimited".
 - **Pay as you go** (Grok Build): when the plan has it turned on, what you spent on it this month against its cap ("$12.00 of $50.00 this month").
 - **Limit resets**: resets you can use now (see [Use a limit reset](#use-a-limit-reset)).
 - **This week by surface** (Claude): how this week's use splits between the places you use Claude.
@@ -118,7 +118,7 @@ Below, in both views, the period so far again, as the tiles count it:
 
 - **By agent**: each agent by name (Claude Code, Codex, Custom, Gemini CLI and the others that did something), with sessions, prompts, lines, input and output.
 - **Top projects**: the folders with the most lines changed.
-- **By model**: each model's sessions, prompts, input, cached input, output and API cost, Custom's models (OpenRouter, Ollama, vLLM…) as much as Claude's and Codex's. Click a model to see the whole page for it alone. A model without a known price shows **set a price** instead. Hover over a model for its price per million tokens and where it comes from ("your price" or "public price table").
+- **By model**: each model's sessions, prompts, input, cached input, output and API cost, Custom's models (OpenRouter, Ollama, vLLM…) as much as Claude's and Codex's, and those of Grok Build and Antigravity CLI, which say what each turn used as it ends. Click a model to see the whole page for it alone. A model without a known price shows **set a price** instead. Hover over a model for its price per million tokens and where it comes from ("your price" or "public price table").
 
 On a phone the tiles sit two to a row, and some table columns are left out.
 

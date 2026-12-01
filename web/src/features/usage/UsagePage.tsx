@@ -39,7 +39,8 @@ function WindowRow({ w }: { w: UsageWindow }) {
 /** Dollars as the account's currency writes them. */
 const dollars = (n: number | null | undefined, currency?: string | null) => (n == null ? '–' : n.toLocaleString(LOCALE, { style: 'currency', currency: currency || 'USD' }));
 
-function Card({ u, agent, account }: { u: AgentUsage | null; agent: AccountAgent; account?: AgentAccount }) {
+/** `reading`: what is left of it is being read now. */
+function Card({ u, agent, account, reading }: { u: AgentUsage | null; agent: AccountAgent; account?: AgentAccount; reading?: boolean }) {
   const grok = agent === 'grok';
   // Grok Build and Antigravity CLI are ACP agents: their sign-in is checked in Settings → Accounts.
   const acp = isAcpAccountAgent(agent);
@@ -56,7 +57,7 @@ function Card({ u, agent, account }: { u: AgentUsage | null; agent: AccountAgent
             {[u?.account?.email, u?.account?.plan].filter(Boolean).join(' · ') || '—'}
           </div>
         </div>
-        {u && <span className="shrink-0 text-[12px] text-fg-3">{ago(u.fetchedAt)}</span>}
+        {u && <span className="shrink-0 text-[12px] text-fg-3">{reading ? <Throbber /> : ago(u.fetchedAt)}</span>}
       </header>
       {!u ? (
         <div className="flex justify-center py-6 text-fg-3">
@@ -85,7 +86,9 @@ function Card({ u, agent, account }: { u: AgentUsage | null; agent: AccountAgent
               <WindowRow key={w.id} w={w} />
             ))}
             {!u.windows.length &&
-              (u.account || acp ? (
+              (reading ? (
+                <div className="py-3 text-[12.5px] text-fg-3">Reading how much of the plan is left…</div>
+              ) : u.account || acp ? (
                 <div className="py-3 text-[12.5px] text-fg-3">{u.note ?? (grok && (u.credits || u.extra) ? 'No weekly limit reported for this plan.' : 'No usage limits reported for this plan.')}</div>
               ) : (
                 <div className="py-3 text-[12.5px] text-fg-3">
@@ -149,7 +152,7 @@ function Card({ u, agent, account }: { u: AgentUsage | null; agent: AccountAgent
               />
             </div>
           )}
-          {!u.ok && u.error && <div className="mt-2 text-[11.5px] text-warn">Showing the last known numbers: {u.error}</div>}
+          {u.error && (!u.ok || u.windows.length > 0) && <div className="mt-2 text-[11.5px] text-warn">Showing the last known numbers: {u.error}</div>}
         </>
       )}
     </section>
@@ -159,11 +162,20 @@ function Card({ u, agent, account }: { u: AgentUsage | null; agent: AccountAgent
 const SUBS = { limits: 'How much of each plan is left, and when it resets', activity: 'Lines changed, tokens and sessions over time', arena: 'Which models win on your own tasks' };
 
 export function UsagePage({ tab }: { tab: 'limits' | 'activity' | 'arena' }) {
-  const { claude, codex, grok, antigravity, accounts: usageByAccount, loading, refresh } = useUsage();
+  const { claude, codex, grok, antigravity, accounts: usageByAccount, loading, reading, refresh, readAntigravity } = useUsage();
   const added = useApp((s) => s.boot?.accounts) ?? [];
   useEffect(() => {
     refresh().catch(() => {});
   }, [refresh]);
+  // Antigravity CLI's plan is read when you look at it, here: never on a clock.
+  const agy = tab === 'limits' && !!antigravity?.ok;
+  useEffect(() => {
+    if (agy) readAntigravity().catch(() => {});
+  }, [agy, readAntigravity]);
+  const again = () => {
+    refresh(true).catch(() => {});
+    if (agy) readAntigravity(true).catch(() => {});
+  };
   // Each program's accounts together: its own, then the added ones. Grok Build's and Antigravity CLI's own once they are set up.
   const programs: [AccountAgent, AgentUsage | null, boolean][] = [
     ['claude', claude, true],
@@ -182,7 +194,7 @@ export function UsagePage({ tab }: { tab: 'limits' | 'activity' | 'arena' }) {
         sub={SUBS[tab]}
         actions={
           tab === 'limits' && (
-            <Button size="sm" variant="ghost" icon={<RefreshIcon size={14} busy={loading} />} onClick={() => refresh(true)} disabled={loading}>
+            <Button size="sm" variant="ghost" icon={<RefreshIcon size={14} busy={loading || reading} />} onClick={again} disabled={loading || reading}>
               <span className="hidden sm:inline">Refresh</span>
             </Button>
           )
@@ -204,7 +216,7 @@ export function UsagePage({ tab }: { tab: 'limits' | 'activity' | 'arena' }) {
           <div className="mx-auto max-w-[1040px] px-3 py-4 sm:px-6 sm:py-6">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {programs.flatMap(([agent, u, shown]) => [
-                shown && own(u, agent) && <Card key={agent} u={u} agent={agent} />,
+                shown && own(u, agent) && <Card key={agent} u={u} agent={agent} reading={agent === 'antigravity' && reading} />,
                 ...added.filter((a) => a.agent === agent).map((a) => <Card key={a.id} u={usageByAccount[a.id] ?? null} agent={agent} account={a} />),
               ])}
             </div>

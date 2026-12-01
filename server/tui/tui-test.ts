@@ -1697,6 +1697,47 @@ test('usage: every account under its program, a signed-out own sign-in left out 
   assert.deepEqual(usageLines({}, look(100), []), ['No usage to show.']);
 });
 
+test('usage: Antigravity CLI with its windows, plan and AI credits, its note before any reading, an error under kept numbers', () => {
+  const at = Date.now();
+  const read = {
+    agent: 'antigravity' as const,
+    ok: true,
+    fetchedAt: at,
+    account: { email: 'me@x.example', plan: 'Google AI Pro' },
+    windows: [
+      { id: 'gemini-5h', label: '5 hours · Gemini models', usedPercent: 2.8, resetsAt: at + 3600_000, windowMinutes: 300, model: 'gemini' },
+      { id: 'gemini-weekly', label: 'Weekly · Gemini models', usedPercent: 50, resetsAt: at + 2 * 86_400_000, windowMinutes: 10080, model: 'gemini' },
+    ],
+    credits: { balance: '120', hasCredits: true },
+    limited: null,
+  };
+  const text = usageLines({ antigravity: read }, look(100), []).join('\n');
+  assert.match(text, /^Antigravity CLI {2}Google AI Pro · me@x\.example$/m, 'its plan and who');
+  assert.match(text, /^ +5 hours · Gemini models +█*░* 3%.*resets/m);
+  assert.match(text, /^ +Weekly · Gemini models +█+░* 50%.*resets/m);
+  assert.match(text, /^ {2}AI credits: 120$/m);
+  assert.doesNotMatch(text, /Last known numbers|At its limit|Press Refresh/);
+
+  // Before any reading: no windows, so its note says what to do; credits are Antigravity's alone.
+  const none = { agent: 'antigravity' as const, ok: true, fetchedAt: at, account: { email: 'me@x.example' }, windows: [], note: 'Press Refresh to read how much of your plan is left.', limited: null };
+  const unread = usageLines({ antigravity: none }, look(100), []).join('\n');
+  assert.match(unread, /^Antigravity CLI {2}me@x\.example$/m);
+  assert.match(unread, /^ {2}Press Refresh to read how much of your plan is left\.$/m);
+  assert.doesNotMatch(unread, /AI credits/);
+  // The note is for a card without windows: with windows it is not repeated.
+  assert.doesNotMatch(usageLines({ antigravity: { ...read, note: 'a note' } }, look(100), []).join('\n'), /a note/);
+  // A program that is not signed in says so; a note is for a working card only.
+  assert.equal(usageLines({ antigravity: { agent: 'antigravity', ok: false, signedOut: true, error: 'Sign in', fetchedAt: at, windows: [], note: 'ignored' } }, look(100), []).join('\n'), 'Antigravity CLI\n  Not signed in');
+
+  // A reading that failed after a good one: the numbers stay, the error is said under them.
+  const kept = usageLines({ antigravity: { ...read, error: 'Antigravity CLI could not say how much of the plan is left: it failed' } }, look(100), []).join('\n');
+  assert.match(kept, /Weekly · Gemini models +█+░* 50%/);
+  assert.match(kept, /^ {2}Last known numbers: Antigravity CLI could not say how much of the plan is left: it failed$/m);
+  // A limit of the plan.
+  const limited = usageLines({ antigravity: { ...read, limited: { label: 'Weekly · Gemini models', resetsAt: at + 86_400_000 } } }, look(100), []).join('\n');
+  assert.match(limited, /^ {2}At its limit \(Weekly · Gemini models\), lifts /m);
+});
+
 test('start: the account the start page picked for a program goes with the session; Automatic sends none; Antigravity CLI never', async () => {
   const boot = {
     version: '0',

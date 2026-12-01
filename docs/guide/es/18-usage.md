@@ -1,12 +1,12 @@
 # Uso, límites y costos
 
-Claude Code, Codex y Grok Build funcionan con planes que tienen límites de uso, Antigravity CLI funciona con tu plan de Google AI (su propia terminal muestra lo que te queda), y cada llamada a un modelo tiene un precio. Este tema muestra dónde ver cuánto has usado de cada plan y cuándo se restablece, qué pasa al llegar a un límite (y cómo hacer que las sesiones continúen solas), qué hicieron los agentes a lo largo del tiempo y cómo la app estima los costos, incluidos los precios que estableces tú.
+Claude Code, Codex, Grok Build y Antigravity CLI (con tu plan de Google AI) funcionan con planes que tienen límites de uso, y cada llamada a un modelo tiene un precio. Este tema muestra dónde ver cuánto has usado de cada plan y cuándo se restablece, qué pasa al llegar a un límite (y cómo hacer que las sesiones continúen solas), qué hicieron los agentes a lo largo del tiempo y cómo la app estima los costos, incluidos los precios que estableces tú.
 
 ![Uso: cuánto has usado de cada plan y cuándo se restablece](images/usage.webp)
 
 ## Abrir la página Uso
 
-Abre **Uso** en la barra de iconos (en un teléfono, abre primero la barra lateral). Una barra delgada bajo el icono de Uso muestra de un vistazo cuánto queda en todas tus suscripciones de pago de Claude Code, Codex y Grok Build, contando cada una por el límite que tiene más cerca; si solo tienes suscripciones gratuitas, cuenta esas, y si no tienes ninguna, no aparece. Se pone en rojo cuando no queda nada. Pasa el cursor por encima para ver lo que le queda a cada suscripción. Antigravity CLI no cuenta en esta barra: la app no lee su cuota.
+Abre **Uso** en la barra de iconos (en un teléfono, abre primero la barra lateral). Una barra delgada bajo el icono de Uso muestra de un vistazo cuánto queda en todas tus suscripciones de pago de Claude Code, Codex, Grok Build y Antigravity CLI, contando cada una por el límite que tiene más cerca; si solo tienes suscripciones gratuitas, cuenta esas, y si no tienes ninguna, no aparece. Se pone en rojo cuando no queda nada. Pasa el cursor por encima para ver lo que le queda a cada suscripción. Antigravity CLI cuenta tal como se leyó por última vez.
 
 La [página Uso](/usage) tiene tres pestañas:
 
@@ -14,7 +14,7 @@ La [página Uso](/usage) tiene tres pestañas:
 - **Actividad** (`/stats`): líneas modificadas, tokens y sesiones a lo largo del tiempo.
 - **Arena** (`/arena`): qué modelos ganan en tus propias tareas.
 
-La app lee tu uso cuando abres la página, y cada cinco minutos mientras la app está abierta; en la pestaña Límites, **Actualizar** lo vuelve a leer ahora mismo. Mientras tanto, cada tarjeta muestra también lo último que las sesiones de esa cuenta recibieron del proveedor, así que un límite que una sesión acaba de alcanzar aparece en su tarjeta de inmediato. El uso de Grok Build se lee de su agente con unos minutos de diferencia, y **Actualizar** también lo lee al instante. Con dos o más cuentas de un agente, la app también las lee al arrancar, y cuando una sesión empieza o recibe un mensaje y las cifras están desactualizadas.
+La app lee tu uso cuando abres la página, y cada cinco minutos mientras la app está abierta; en la pestaña Límites, **Actualizar** lo vuelve a leer ahora mismo. Mientras tanto, cada tarjeta muestra también lo último que las sesiones de esa cuenta recibieron del proveedor, así que un límite que una sesión acaba de alcanzar aparece en su tarjeta de inmediato. El uso de Grok Build se lee de su agente con unos minutos de diferencia, y **Actualizar** también lo lee al instante. El de Antigravity CLI se lee cuando abres la pestaña Límites (de nuevo pasados dos minutos), con **Actualizar** y justo después de iniciar sesión, nunca a intervalos fijos: Google pide que las apps no lean sus planes por su cuenta. Su tarjeta dice hace cuánto fue, y un límite cuyo restablecimiento ya pasó desde entonces aparece como sin usar. Con dos o más cuentas de un agente, la app también las lee al arrancar, y cuando una sesión empieza o recibe un mensaje y las cifras están desactualizadas.
 
 ## Leer los límites de un plan
 
@@ -25,14 +25,14 @@ Cada tarjeta muestra el correo y el plan de la cuenta, hace cuánto se leyeron l
 - Claude Code: **Sesión actual (5 h)**, **Semanal · todos los modelos** y límites semanales para un solo modelo, como **Semanal · solo Sonnet**.
 - Codex: **Ventana de 5 horas**, **Semanal** o ventanas de otras duraciones. Cuando Codex tiene varios límites, cada fila empieza con el nombre del límite.
 - Grok Build: cuánto del uso del plan ha consumido el periodo, **Semanal** por lo general (o **Mensual** o **Diario**, según el periodo de tu plan), con cuándo se restablece. Las cifras son las propias de Grok. La tarjeta también indica el plan (SuperGrok Heavy, por ejemplo). La cuenta propia de Grok Build tiene su tarjeta, y cada cuenta de Grok que añadiste tiene una.
-- Antigravity CLI: sin filas. Una vez configurado, su tarjeta **Antigravity CLI** muestra el correo y el plan, y dice: «Antigravity CLI muestra cuánto te queda de tu plan con /usage en su propia terminal». La app no lee su cuota: solo inicia Antigravity CLI en las sesiones que empiezas tú y como subagente cuando lo pides. Sus planes Google AI Pro y Ultra se actualizan cada cinco horas hasta un límite semanal; Free y Plus tienen un límite semanal.
+- Antigravity CLI: **5 hours · Gemini models** y **Weekly · Gemini models**, y los mismos dos para **Claude and GPT models**, que tienen límites propios en los planes de Google. Sus planes Google AI Pro y Ultra se actualizan cada cinco horas hasta un límite semanal; Free y Plus tienen un límite semanal. Las cifras son las de Google, del comando `/usage` de Antigravity CLI, que no ejecuta ningún turno ni gasta nada del plan. La tarjeta también indica el plan (Google AI Pro, por ejemplo) una vez que se ha abierto una sesión.
 
 Cada fila indica el porcentaje usado, una barra, el porcentaje restante y cuándo se restablece («se restablece en 2 h 15 min»; pasa el cursor por encima para ver la hora exacta). Aparece una señal de advertencia al llegar al 90 % o más.
 
 Según el plan, la tarjeta también muestra:
 
 - **Uso adicional** (Claude): si el uso de pago más allá de los límites del plan está activado y cuánto de su límite mensual se ha gastado.
-- **Créditos** (Codex, Grok Build): tu saldo de créditos (en Grok Build, su saldo prepagado en dólares), o «Ilimitado».
+- **Créditos** (Codex, Grok Build, Antigravity CLI): tu saldo de créditos (en Grok Build, su saldo prepagado en dólares; en Antigravity CLI, los créditos de Google AI que quedan), o «Ilimitado».
 - **Pago por uso** (Grok Build): cuando el plan lo tiene activado, lo que gastaste este mes frente a su tope («$12,00 de $50,00 este mes»).
 - **Restablecimientos de límite**: restablecimientos que puedes usar ahora (consulta [Usar un restablecimiento de límite](#use-a-limit-reset)).
 - **Esta semana por superficie** (Claude): cómo se reparte el uso de esta semana entre los lugares donde usas Claude.
@@ -118,7 +118,7 @@ Más abajo, en ambas vistas, otra vez el periodo en curso, tal como lo cuentan l
 
 - **Por agente**: cada agente por su nombre (Claude Code, Codex, Custom, Gemini CLI y los demás que hicieron algo), con sesiones, mensajes, líneas, entrada y salida.
 - **Proyectos principales**: las carpetas con más líneas modificadas.
-- **Por modelo**: las sesiones, los mensajes, la entrada, la entrada en caché, la salida y el costo de API de cada modelo, tanto de los modelos de Custom (OpenRouter, Ollama, vLLM…) como de los de Claude y Codex. Haz clic en un modelo para ver toda la página solo para él. Un modelo sin precio conocido muestra **establecer un precio**. Pasa el cursor sobre un modelo para ver su precio por millón de tokens y de dónde viene («tu precio» o «tabla de precios públicos»).
+- **Por modelo**: las sesiones, los mensajes, la entrada, la entrada en caché, la salida y el costo de API de cada modelo, tanto de los modelos de Custom (OpenRouter, Ollama, vLLM…) como de los de Claude y Codex, y los de Grok Build y Antigravity CLI, que indican lo que usó cada turno al terminar. Haz clic en un modelo para ver toda la página solo para él. Un modelo sin precio conocido muestra **establecer un precio**. Pasa el cursor sobre un modelo para ver su precio por millón de tokens y de dónde viene («tu precio» o «tabla de precios públicos»).
 
 En un teléfono los recuadros se colocan de dos en dos y se omiten algunas columnas de la tabla.
 

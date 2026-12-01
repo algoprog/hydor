@@ -157,8 +157,8 @@ Everything Hydor does, by area. [Back to the README](../README.md).
   Code Assist Standard or Enterprise licence, and Antigravity CLI is the agent for those plans. The app does not
   bundle it, as Google asks: when `agy` is missing, Sign in under Settings → Accounts first runs Google's own installer, as
   it is, in the background (nothing to open or type), and it updates itself. Then sign in with Google's page and the code it
-  shows, as for Claude Code (`hydor accounts sign-in antigravity` in the terminal app does all of it); its models and thinking levels (low to max) show in a session's Model and
-  Effort after its first session. Google's terms (changed on 30 November 2026) allow running it unmodified in another app's interface, as a subagent and
+  shows, as for Claude Code (`hydor accounts sign-in antigravity` in the terminal app does all of it); its models and thinking levels are picked on
+  the start page and in a session like Claude's. Google's terms (changed on 30 November 2026) allow running it unmodified in another app's interface, as a subagent and
   headless, but not its sign-in in other software, as a raw model behind another agent, or a plan shared or pooled (Google can
   suspend Antigravity access, the Google account unaffected). So it has one sign-in (Google does not support switching between accounts: no added
   accounts, no switching at a limit), runs from the start page, the terminal app, a chat app or hands-free voice, as another
@@ -2120,7 +2120,7 @@ with one click. Models without native tool calls are told about the tools in the
 prompt, and their calls are read from what they write.
 
 The agents' own programs install by themselves when first needed (Claude Code, Gemini CLI, OpenCode, Grok Build…,
-with npm into the app's folder; not Antigravity CLI, which you install yourself and which updates itself), and stay up to date: once a day each is brought to its newest version, the
+with npm into the app's folder; not Antigravity CLI, which its sign-in installs with Google's installer and which updates itself), and stay up to date: once a day each is brought to its newest version, the
 app's copies with npm and your own installs with their own updater (`claude update`, `codex update`,
 `opencode upgrade`, `grok update`, or npm for `npm install -g` ones), Claude Code on its own release line (stable or latest). A
 new version is kept only once it starts and answers the way the sessions use it (no sign-in or usage needed),
@@ -2449,7 +2449,7 @@ programs shows each program's version and what is out, with Check now, Update no
   whose limit it hit, all your signed-in accounts of that agent or one by name, which one and when, while Resume after
   usage limits is on); one you stopped yourself never does. One continued as soon as usage was back that stops at
   the limit again tries again 15 minutes later, and says so.
-- Usage: how much of each plan's limits (Claude Code, Codex and Grok Build, each account; Antigravity CLI's card points to its own /usage) you have used and when they reset, what the same work would cost
+- Usage: how much of each plan's limits (Claude Code, Codex, Grok Build and Antigravity CLI, each account; Antigravity CLI's is read when you look, as Google asks) you have used and when they reset, what the same work would cost
   through the API, and activity over time, for every agent or one (Custom and the ACP agents by name) and every
   model or one: today, this week, this month or this year so far, against the period before up to the same point,
   with a bar for each day, week, month or year.

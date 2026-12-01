@@ -97,4 +97,71 @@ assert.equal(said[0].text, 'Done and dusted.\n\nBye', 'a message starts at its f
   assert.deepEqual(turns(after).map((x) => x.durationMs), [2000, 3000]);
 }
 
+// What a turn used, as its agent said when it ended (Grok Build, Antigravity CLI: `used` on the end line): it adds to the session's
+// totals, and the turn has its own tokens and cost.
+{
+  const read = (lines: object[]) => {
+    const q = new AcpParser({ retain: true, collectChunks: false });
+    for (const l of lines) q.feed(JSON.stringify(l));
+    return q;
+  };
+  const turns = (q: AcpParser) => q.items.filter((i) => i.kind === 'turn') as any[];
+  const base = [
+    { t: 'meta', ts: t0, agent: 'antigravity', name: 'Antigravity CLI', cwd: '/tmp', acpSession: 's1' },
+    { t: 'prompt', ts: t0 + 1000, id: 'p1', text: 'one' },
+    { t: 'end', ts: t0 + 2000, stopReason: 'end_turn', used: { in: 2124, out: 2, cached: 12319 } },
+  ];
+  const one = read(base);
+  assert.equal(one.stats.tokensIn, 2124);
+  assert.equal(one.stats.tokensOut, 2);
+  assert.equal(one.stats.tokensCached, 12319);
+  assert.equal(one.stats.costUsd, undefined, 'no price said, none shown');
+  assert.equal(one.stats.turns, 1);
+  assert.deepEqual(turns(one)[0].tokens, { input: 2124, output: 2, cacheRead: 12319 });
+  assert.equal(turns(one)[0].costUsd, undefined);
+
+  // Two turns add up; each turn item has its own part, and the dollars of the one that said them.
+  const two = read([
+    ...base,
+    { t: 'prompt', ts: t0 + 3000, id: 'p2', text: 'two' },
+    { t: 'end', ts: t0 + 4000, stopReason: 'end_turn', used: { in: 21000, out: 640, cached: 12000, usd: 0.0312 } },
+  ]);
+  assert.equal(two.stats.tokensIn, 23124);
+  assert.equal(two.stats.tokensOut, 642);
+  assert.equal(two.stats.tokensCached, 24319);
+  assert.ok(Math.abs((two.stats.costUsd ?? 0) - 0.0312) < 1e-9, `cost ${two.stats.costUsd}`);
+  assert.equal(two.stats.turns, 2);
+  const [a, b] = turns(two);
+  assert.deepEqual(a.tokens, { input: 2124, output: 2, cacheRead: 12319 });
+  assert.equal(a.costUsd, undefined);
+  assert.deepEqual(b.tokens, { input: 21000, output: 640, cacheRead: 12000 });
+  assert.ok(Math.abs(b.costUsd - 0.0312) < 1e-9, `turn cost ${b.costUsd}`);
+
+  // Dollars of both add up too.
+  const priced = read([
+    { t: 'meta', ts: t0, agent: 'grok', name: 'Grok Build', cwd: '/tmp', acpSession: 's1' },
+    { t: 'prompt', ts: t0 + 1000, id: 'p1', text: 'one' },
+    { t: 'end', ts: t0 + 2000, stopReason: 'end_turn', used: { in: 10, out: 5, cached: 0, usd: 0.01 } },
+    { t: 'prompt', ts: t0 + 3000, id: 'p2', text: 'two' },
+    { t: 'end', ts: t0 + 4000, stopReason: 'end_turn', used: { in: 10, out: 5, cached: 0, usd: 0.02 } },
+  ]);
+  assert.ok(Math.abs((priced.stats.costUsd ?? 0) - 0.03) < 1e-9);
+  assert.deepEqual(turns(priced).map((x) => Math.round(x.costUsd * 1e6) / 1e6), [0.01, 0.02]);
+
+  // A transcript with no `used` reads as before: no totals, no tokens on the turn; rubbish in `used` counts for nothing.
+  const none = read([
+    { t: 'meta', ts: t0, agent: 'antigravity', name: 'Antigravity CLI', cwd: '/tmp' },
+    { t: 'prompt', ts: t0 + 1000, id: 'p1', text: 'one' },
+    { t: 'end', ts: t0 + 2000, stopReason: 'end_turn' },
+    { t: 'prompt', ts: t0 + 3000, id: 'p2', text: 'two' },
+    { t: 'end', ts: t0 + 4000, stopReason: 'end_turn', used: { in: 'many', out: -3, cached: null } },
+  ]);
+  assert.equal(none.stats.tokensIn ?? 0, 0);
+  assert.equal(none.stats.tokensOut ?? 0, 0);
+  assert.equal(none.stats.costUsd, undefined);
+  assert.equal(none.stats.turns, 2);
+  assert.deepEqual(turns(none).map((x) => x.tokens), [undefined, undefined]);
+  assert.deepEqual(turns(none).map((x) => x.costUsd), [undefined, undefined]);
+}
+
 console.log('acp history tests passed');

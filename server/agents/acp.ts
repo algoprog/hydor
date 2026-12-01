@@ -305,6 +305,31 @@ export function antigravityLimit(turn: { error?: string; data?: unknown; text?: 
   return { label, resetsAt: ms != null ? now + ms : null };
 }
 
+/** What a turn used: tokens (fresh, out, read from cache), and dollars when its agent says. */
+export interface TurnUse {
+  in: number;
+  out: number;
+  cached: number;
+  usd?: number;
+}
+
+/**
+ * What a turn used, as the answer to its prompt says: Grok Build in `_meta.usage` (every call of the turn; its fields beside that
+ * are the last call's alone), Antigravity CLI in `usage`. Grok Build's input holds what came from the cache, Antigravity CLI's does
+ * not, as their totals show. Grok Build prices it too (`costUsdTicks`, 10^10 to a dollar), unless it knows only a part of it.
+ */
+export function turnUse(r: Json | null | undefined): TurnUse | null {
+  const grok = r?._meta?.usage;
+  const u: Json | undefined = grok && typeof grok === 'object' ? grok : r?.usage && typeof r.usage === 'object' ? r.usage : undefined;
+  if (!u) return null;
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
+  const [input, out, cached, total] = [num(u.inputTokens), num(u.outputTokens), num(u.cachedReadTokens), num(u.totalTokens)];
+  if (!input && !out && !cached) return null;
+  const fresh = cached && total && total < input + out + cached ? Math.max(0, input - cached) : input;
+  const usd = !u.costIsPartial && !u.usageIsIncomplete && typeof u.costUsdTicks === 'number' && u.costUsdTicks > 0 ? u.costUsdTicks / 1e10 : undefined;
+  return { in: fresh, out, cached, ...(usd !== undefined ? { usd } : {}) };
+}
+
 /** Why a turn ended when a restart of the app cut its agent's model call (its lead does not run it again a tier up for that). */
 export const CUT_BY_RESTART = 'The app restarted while this turn was waiting for its model, so the turn stopped there: send a message to carry on';
 
@@ -507,11 +532,15 @@ export class AcpLive extends LiveAdapter {
       if (r!.modes.currentModeId) this.state.mode = String(r!.modes.currentModeId);
     }
     this.thought = thoughtOption(r?.configOptions);
-    if (Array.isArray(r?.models?.availableModels)) {
+    const listed: Json[] | null = Array.isArray(r?.models?.availableModels) ? r!.models.availableModels : null;
+    // Antigravity CLI offers its models both ways: as options, where the model and its thinking level are two choices, and as a
+    // list with an entry for each pair of them. The options it is, unless the list's models say their own efforts (Grok Build's).
+    const paired = !!listed && !!this.thought && !!selectOption(r?.configOptions, 'model') && !listed.some((m) => Array.isArray(m?._meta?.reasoningEfforts));
+    if (listed && !paired) {
       this.models = acpModelOptions(r!.models, this.thought);
       if (r!.models.currentModelId) this.state.model = String(r!.models.currentModelId);
     }
-    this.pickersFrom(r?.configOptions, !Array.isArray(r?.models?.availableModels), !Array.isArray(r?.modes?.availableModes));
+    this.pickersFrom(r?.configOptions, !listed || paired, !Array.isArray(r?.modes?.availableModes));
     if (this.thought?.current) this.state.effort = this.thought.current;
     // Antigravity CLI names the account's plan (its tier) when a session opens.
     const tier = r?._meta?.antigravity?.tier;
@@ -541,7 +570,16 @@ export class AcpLive extends LiveAdapter {
       this.changed();
     }
     const thought = thoughtOption(configOptions);
-    if (!thought) return;
+    if (!thought) {
+      // Its options come whole: the model picked has no thinking levels (Antigravity CLI's Orchestrators).
+      if (this.modelOption && Array.isArray(configOptions)) {
+        this.thought = null;
+        this.state.effort = undefined;
+        this.models = this.models.map((m) => (m.value === this.state.model ? { ...m, efforts: [] } : m));
+        this.changed();
+      }
+      return;
+    }
     const was = this.thought?.options ?? [];
     this.thought = thought;
     if (thought.current) this.state.effort = thought.current;
@@ -602,7 +640,7 @@ export class AcpLive extends LiveAdapter {
     // The answer to a prompt sent before the server restarted (its call is gone): the turn ended, as the agent says, or
     // with what went wrong. Its model call cut by the restart (Custom's on a plan's model asks through the app) says so.
     if (m.id != null && this.prompting && this.answersOpenPrompt(String(m.id), m)) {
-      if (!m.error) return void this.turnEnded({ stopReason: m.result.stopReason ?? 'end_turn' });
+      if (!m.error) return void this.turnEnded({ stopReason: m.result.stopReason ?? 'end_turn' }, { result: m.result });
       const said = String(m.error.message ?? 'The turn failed');
       this.turnEnded({ error: /^(terminated|fetch failed)$|ECONNRESET|ECONNREFUSED|socket hang up|other side closed/i.test(said) ? CUT_BY_RESTART : said }, { code: m.error.code, data: m.error.data });
     }
@@ -757,7 +795,7 @@ export class AcpLive extends LiveAdapter {
     this.promptDone = this.rpc
       // Custom keeps the prompt's id with the turn: forks and "Edit from here" cut its conversation by it.
       .call('session/prompt', { sessionId: this.acpSession, prompt, ...(this.o.def.id === CONSOLE_ID ? { _meta: { promptId: id } } : {}) }, 7 * 24 * 3600_000)
-      .then((r) => this.turnEnded({ stopReason: r?.stopReason ?? 'end_turn' }))
+      .then((r) => this.turnEnded({ stopReason: r?.stopReason ?? 'end_turn' }, { result: r }))
       .catch((e) => this.turnEnded({ error: (e as Error).message }, e instanceof RpcError ? { code: e.code, data: e.data } : undefined));
   }
 
@@ -786,12 +824,16 @@ export class AcpLive extends LiveAdapter {
     return true;
   }
 
-  private turnEnded(r: { stopReason?: string; error?: string }, why?: { code?: number; data?: unknown }) {
+  private turnEnded(r: { stopReason?: string; error?: string }, why?: { code?: number; data?: unknown; result?: Json }) {
     if (!this.prompting) return;
     this.prompting = false;
     // Requests the agent left open end with the turn.
     for (const p of this.permissions.values()) this.reply(p.rpcId, { outcome: { outcome: 'cancelled' } });
-    this.record({ t: 'end', ...r });
+    const acct = acpAccountAgent(this.o.def);
+    // Grok Build and Antigravity CLI say what a turn used as it ends (Custom after each model call, in its updates).
+    const used = acct ? turnUse(why?.result) : null;
+    this.record({ t: 'end', ...r, ...(used ? { used } : {}) });
+    if (used) this.emit('call', { id: `acp-${this.runner.meta.runId}-${++this.calls}`, model: this.state.model, tokens: { in: used.in, cached: used.cached, out: used.out }, usd: used.usd } satisfies ModelCall);
     this.approvals.clear();
     this.permissions.clear();
     // An agent that stopped keeps its exited state (and why).
@@ -802,8 +844,7 @@ export class AcpLive extends LiveAdapter {
     this.changed();
     // A Grok Build or Antigravity CLI turn the plan's usage limit stopped: said before its result, as the other agents do
     // (Antigravity's says when it lifts).
-    const acct = acpAccountAgent(this.o.def);
-    const turn = { error: r.error, ...why, text: this.turn.text, tools: this.turn.tools };
+    const turn = { error: r.error, code: why?.code, data: why?.data, text: this.turn.text, tools: this.turn.tools };
     const hit = acct === 'grok' ? (planLimitHit(turn) ? {} : null) : acct === 'antigravity' ? antigravityLimit(turn) : null;
     if (hit) {
       this.limitStopped = true;

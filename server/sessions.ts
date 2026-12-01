@@ -10,7 +10,7 @@ import type { AccountAgent, Agent, AgentCatalog, AgentUsage, BackgroundTask, Ext
 import { ClaudeLive, CLAUDE_MODES, claudeSpec, mcpRunFiles, precompactCopy, removeMcpRunFiles } from './agents/claude.ts';
 import { acpControl } from './agents/acp-accounts.ts';
 import { startRefusal } from './agents/programs.ts';
-import { antigravityControl } from './agents/antigravity.ts';
+import { agyGroup, antigravityControl } from './agents/antigravity.ts';
 import { RpcError } from './agents/rpc.ts';
 import { CodexLive, codexEnv, CODEX_MODES, codexSpec } from './agents/codex.ts';
 import { ClaudeControl, claudeFamily, claudeUsage, CodexControl, limitHolds, mergeCodexSnapshot, pastItsReset } from './agents/control.ts';
@@ -1547,8 +1547,8 @@ export class SessionManager extends EventEmitter {
     });
     adapter.on('limithit', (hit?: { label: string; resetsAt: number | null }) => {
       if (!this.userStopped.has(key)) this.limitHits.add(key);
-      // Antigravity CLI's limit comes from its error alone (its usage is never read): which one, and when it lifts.
-      if (adapter.agent === 'acp' && hit?.label && this.acpAccountAgentOf(key) === 'antigravity') antigravityControl(this.db).noteLimit(hit);
+      // Antigravity CLI's limit comes from its error (its usage is only read when a person looks): which one, of which models, and when it lifts.
+      if (adapter.agent === 'acp' && hit?.label && this.acpAccountAgentOf(key) === 'antigravity') antigravityControl(this.db).noteLimit({ ...hit, model: agyGroup(adapter.state.model) });
       // An ACP agent's account has no rate-limit event (Grok Build, Antigravity CLI): its usage is read now, so the limit and
       // its reset are known.
       const acct = adapter.agent === 'acp' ? this.acpAccountAgentOf(key) : null;
@@ -2358,8 +2358,13 @@ export class SessionManager extends EventEmitter {
     return times.length && times.every((t): t is number => typeof t === 'number') ? Math.max(...times) : undefined;
   }
 
-  /** The model family a Claude Code session runs ("fable", "opus"…), for limits of one model alone; null when it is not known. */
+  /**
+   * The model family a Claude Code session runs ("fable", "opus"…), for limits of one model alone, or the group of models whose
+   * limits an Antigravity CLI session counts against; null when it is not known.
+   */
   private familyOf(key: string): string | null {
+    // (A running session's: summary() asks for the family itself.)
+    if (this.acpAccountAgentOf(key) === 'antigravity') return agyGroup(this.lives.get(key)?.adapter.state.model);
     if (agentOfKey(key) !== 'claude') return null;
     return claudeFamily(this.lives.get(key)?.adapter.state.model ?? this.summary(key)?.model);
   }
@@ -4534,11 +4539,12 @@ export class SessionManager extends EventEmitter {
     if (agent === 'acp' && acpId === CONSOLE_ID && this.consoleOffers) return this.consoleOffers();
     if (agent === 'acp') {
       const o = this.acpOffers.get(acpId ?? '');
-      // Grok Build and Antigravity CLI say their models (and their efforts) before any session: their agent is asked briefly.
+      // Grok Build and Antigravity CLI say their models (and their efforts) before any session: their program is asked briefly.
+      // Antigravity CLI's own list stays the one to pick from: a session knows the thinking levels of its own model only.
       const acct = acpAccountAgent(acpAgents(this.db).find((a) => a.id === acpId));
-      if (!o?.models.length && acct) {
+      if (acct && (acct === 'antigravity' || !o?.models.length)) {
         const models = await acpControl(this.db, acct).models().catch(() => []);
-        return { models, modes: o?.modes ?? [], defaultMode: '' };
+        return { models: models.length ? models : (o?.models ?? []), modes: o?.modes ?? [], defaultMode: '' };
       }
       return { models: o?.models ?? [], modes: o?.modes ?? [], defaultMode: '' };
     }

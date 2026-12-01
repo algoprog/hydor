@@ -1137,7 +1137,7 @@ export class Chat {
         case 'tiers':
           return this.say(...(await tierLines(this.conn, this.look, this.tiers ? await this.conn.api<TiersState>('GET', '/api/models/tiers') : undefined)));
         case 'usage': {
-          const { usage, added } = await readUsage(this.conn);
+          const { usage, added } = await readUsage(this.conn, true);
           return this.say(...usageLines(usage, this.look, added));
         }
         case 'cost': {

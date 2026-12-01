@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { AcpAgentDef } from '../../shared/types.ts';
-import { AcpLive, antigravityLimit, durationMs, selectOption, thoughtOption } from './acp.ts';
+import { AcpLive, antigravityLimit, durationMs, selectOption, thoughtOption, turnUse } from './acp.ts';
 
 type Json = Record<string, any>;
 
@@ -80,14 +80,16 @@ const CONFIG: Json[] = [
 }
 
 /** A fake Antigravity-like agent: each prompt is answered by `script(n)`, as in acp-limit-test. Every request is kept in `calls`. */
-type Step = { text?: string; tool?: boolean; error?: { code: number; message: string; data?: unknown }; stopReason?: string };
-function fakeRunner(script: (n: number) => Step) {
+type Step = { text?: string; tool?: boolean; error?: { code: number; message: string; data?: unknown }; stopReason?: string; result?: Json };
+/** `newResult`: what session/new answers (default: CONFIG and a tier); `setOption`: the options after one is set (default: its value is current). */
+type Fake = { newResult?: Json; setOption?: (options: Json[], id: string, value: string) => Json[] };
+function fakeRunner(script: (n: number) => Step, fake: Fake = {}) {
   const runner: any = new EventEmitter();
   runner.meta = { runId: 'run1' };
   runner.stop = () => {};
   const calls: { method: string; params: Json }[] = [];
   runner.calls = calls;
-  let options: Json[] = structuredClone(CONFIG);
+  let options: Json[] = structuredClone(fake.newResult?.configOptions ?? CONFIG);
   let n = 0;
   const send = (m: Json) => setImmediate(() => runner.emit('line', JSON.stringify({ jsonrpc: '2.0', ...m }), false));
   const update = (u: Json) => send({ method: 'session/update', params: { sessionId: 's1', update: u } });
@@ -98,9 +100,11 @@ function fakeRunner(script: (n: number) => Step) {
       case 'initialize':
         return send({ id: m.id, result: { protocolVersion: 1, agentCapabilities: {} } });
       case 'session/new':
-        return send({ id: m.id, result: { sessionId: 's1', configOptions: structuredClone(options), _meta: { antigravity: { tier: 'g1-pro-tier' } } } });
+        return send({ id: m.id, result: fake.newResult ? structuredClone(fake.newResult) : { sessionId: 's1', configOptions: structuredClone(options), _meta: { antigravity: { tier: 'g1-pro-tier' } } } });
+      case 'session/set_model':
+        return send({ id: m.id, result: {} });
       case 'session/set_config_option': {
-        options = options.map((c) => (c.id === m.params.configId ? { ...c, currentValue: m.params.value } : c));
+        options = fake.setOption ? fake.setOption(options, m.params.configId, m.params.value) : options.map((c) => (c.id === m.params.configId ? { ...c, currentValue: m.params.value } : c));
         return send({ id: m.id, result: { configOptions: structuredClone(options) } });
       }
       case 'session/prompt': {
@@ -108,7 +112,7 @@ function fakeRunner(script: (n: number) => Step) {
         if (st.tool) update({ sessionUpdate: 'tool_call', toolCallId: 't1', title: 'ls', kind: 'execute' });
         if (st.text) update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: st.text } });
         // The answer follows its updates.
-        return setTimeout(() => send(st.error ? { id: m.id, error: st.error } : { id: m.id, result: { stopReason: st.stopReason ?? 'end_turn' } }), 5);
+        return setTimeout(() => send(st.error ? { id: m.id, error: st.error } : { id: m.id, result: { stopReason: st.stopReason ?? 'end_turn', ...st.result } }), 5);
       }
       default:
         return send({ id: m.id, error: { code: -32601, message: 'no' } });
@@ -122,17 +126,20 @@ const agyDef: AcpAgentDef = { id: 'antigravity', name: 'Antigravity CLI', comman
 const geminiDef: AcpAgentDef = { id: 'gemini', name: 'Gemini CLI', command: 'gemini', args: [] };
 
 // The events of one turn, in order, and the agent's own record of its requests.
-async function turn(id: string, step: Step, def = agyDef) {
-  const runner = fakeRunner(() => step);
+async function turn(id: string, step: Step, def = agyDef, fake: Fake = {}) {
+  const runner = fakeRunner(() => step, fake);
   const live = new AcpLive(runner, { cwd: dir, id, def, transcript: path.join(dir, `${id}.jsonl`) });
   await live.boot(false);
   const events: string[] = [];
   live.on('limithit', (hit: unknown) => events.push('limithit'));
   live.on('signedout', () => events.push('signedout'));
   live.on('result', () => events.push('result'));
+  const calledOut: Json[] = [];
+  live.on('call', (c: Json) => calledOut.push(c));
   await live.sendMessage('go', []);
   for (let i = 0; i < 100 && !events.includes('result'); i++) await new Promise((r) => setTimeout(r, 10));
-  return { live, events, calls: runner.calls as { method: string; params: Json }[] };
+  const transcript = fs.readFileSync(path.join(dir, `${id}.jsonl`), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  return { live, events, calls: runner.calls as { method: string; params: Json }[], made: calledOut, transcript };
 }
 
 // The session: its tier, its model and effort, and the config options it sets them through.
@@ -228,6 +235,239 @@ async function turn(id: string, step: Step, def = agyDef) {
   const lines = fs.readFileSync(path.join(dir, 'n.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
   assert.ok(lines.some((e) => e.t === 'note' && e.text === 'hello'), 'a note line for hello');
   live.stop();
+}
+
+
+// ---- the models: both lists at once (Antigravity CLI 1.5.21), and Grok Build's own ----------------------------------------------
+
+const LEVEL_NAMES: Record<string, string> = { low: 'Low', medium: 'Medium', high: 'High', xhigh: 'XHigh' };
+const pairs = (id: string, name: string, levels: string[]) => levels.map((l) => ({ modelId: `${id}-${l}`, name: `${name} (${LEVEL_NAMES[l]})` }));
+const LISTED = [
+  ...pairs('gemini-4-neon', 'Gemini 4 Neon', ['high', 'xhigh', 'medium', 'low']),
+  ...pairs('gemini-4-carbon', 'Gemini 4 Carbon', ['medium', 'high', 'low']),
+  ...pairs('gemini-4-hydrogen', 'Gemini 4 Hydrogen', ['high', 'xhigh', 'medium', 'low']),
+  { modelId: 'gemini-pro-orchestrator-neon', name: 'Orchestrator (Neon)' },
+  { modelId: 'gemini-pro-orchestrator', name: 'Orchestrator (Carbon)' },
+  { modelId: 'gemini-pro-orchestrator-argon', name: 'Orchestrator (Argon)' },
+  ...pairs('claude-opus-5-5', 'Claude Opus 5.5', ['low', 'medium', 'high']),
+  ...pairs('claude-sonnet-5-5', 'Claude Sonnet 5.5', ['low', 'medium', 'high']),
+];
+assert.equal(LISTED.length, 20);
+const MODELS8: [string, string][] = [
+  ['gemini-4-neon', 'Gemini 4 Neon'],
+  ['gemini-4-carbon', 'Gemini 4 Carbon'],
+  ['gemini-4-hydrogen', 'Gemini 4 Hydrogen'],
+  ['gemini-pro-orchestrator-neon', 'Orchestrator (Neon)'],
+  ['gemini-pro-orchestrator', 'Orchestrator (Carbon)'],
+  ['gemini-pro-orchestrator-argon', 'Orchestrator (Argon)'],
+  ['claude-opus-5-5', 'Claude Opus 5.5'],
+  ['claude-sonnet-5-5', 'Claude Sonnet 5.5'],
+];
+const option = (id: string, name: string, category: string, current: string, values: [string, string][]) => ({
+  id,
+  name,
+  category,
+  type: 'select',
+  currentValue: current,
+  options: values.map(([value, n]) => ({ value, name: n })),
+});
+const levelOption = (levels: string[], current: string) => option('thought_level', 'Thinking level', 'thought_level', current, levels.map((l) => [l, LEVEL_NAMES[l]] as [string, string]));
+const MODE_OPTION = option('mode', 'Mode', 'mode', 'default', [['default', 'Default'], ['accept-edits', 'Accept edits'], ['plan', 'Plan']]);
+const AGY_OPTIONS = (model = 'gemini-4-neon', levels: string[] | null = ['low', 'medium', 'high', 'xhigh'], level = 'high') => [
+  option('model', 'Model', 'model', model, MODELS8),
+  ...(levels ? [levelOption(levels, level)] : []),
+  MODE_OPTION,
+];
+const AGY_NEW = {
+  sessionId: 's1',
+  models: { availableModels: LISTED, currentModelId: 'gemini-4-neon-high' },
+  configOptions: AGY_OPTIONS(),
+  _meta: { antigravity: { tier: { name: 'Google AI Pro', id: 'g1-pro-tier' } } },
+};
+/** What the agent answers when a model is set: the options of that model (Orchestrators have no thinking level; Carbon and Claude no xhigh). */
+const AGY_SET = (options: Json[], id: string, value: string): Json[] => {
+  if (id === 'thought_level') return options.map((c) => (c.id === id ? { ...c, currentValue: value } : c));
+  if (id !== 'model') return options.map((c) => (c.id === id ? { ...c, currentValue: value } : c));
+  const had = options.find((c) => c.id === 'thought_level')?.currentValue as string | undefined;
+  if (/orchestrator/.test(value)) return AGY_OPTIONS(value, null);
+  const levels = /carbon|claude/.test(value) ? ['low', 'medium', 'high'] : ['low', 'medium', 'high', 'xhigh'];
+  return AGY_OPTIONS(value, levels, had && levels.includes(had) ? had : 'high');
+};
+{
+  const runner = fakeRunner(() => ({ text: 'ok' }), { newResult: AGY_NEW, setOption: AGY_SET });
+  const live = new AcpLive(runner, { cwd: dir, id: 'agy-both', def: agyDef, transcript: path.join(dir, 'agy-both.jsonl') });
+  const tiers: unknown[] = [];
+  live.on('tier', (t: unknown) => tiers.push(t));
+  await live.boot(false);
+  assert.deepEqual(tiers, [{ name: 'Google AI Pro', id: 'g1-pro-tier' }], 'the plan, as _meta names it');
+  // The 8 models, not the 20 pairs; the thinking level is the other choice.
+  assert.deepEqual(live.models.map((m) => [m.value, m.label]), MODELS8);
+  for (const m of live.models) assert.deepEqual(m.efforts, ['low', 'medium', 'high', 'xhigh'], m.value);
+  assert.deepEqual(live.models.filter((m) => m.isDefault).map((m) => m.value), ['gemini-4-neon']);
+  assert.equal(live.state.model, 'gemini-4-neon', 'not the list’s "gemini-4-neon-high"');
+  assert.equal(live.state.effort, 'high');
+  assert.deepEqual(live.modes.map((m) => m.id), ['default', 'accept-edits', 'plan']);
+  assert.equal(live.state.mode, 'default');
+
+  const sets = () => runner.calls.filter((c: Json) => c.method === 'session/set_config_option').map((c: Json) => c.params);
+  // A model is set through its option, never session/set_model.
+  await live.configure({ model: 'gemini-4-carbon' });
+  assert.deepEqual(sets(), [{ sessionId: 's1', configId: 'model', value: 'gemini-4-carbon' }]);
+  assert.equal(runner.calls.some((c: Json) => c.method === 'session/set_model'), false);
+  assert.equal(live.state.model, 'gemini-4-carbon');
+  assert.equal(live.state.effort, 'high', 'the level stays: this model has it');
+  assert.deepEqual(live.models.find((m) => m.value === 'gemini-4-carbon')!.efforts, ['low', 'medium', 'high'], 'this model’s own levels');
+  assert.equal(live.models.length, 8);
+  await live.configure({ effort: 'low' });
+  assert.equal(live.state.effort, 'low');
+  assert.deepEqual(sets()[1], { sessionId: 's1', configId: 'thought_level', value: 'low' });
+
+  // An Orchestrator has no thinking level: none left to set, and none shown.
+  await live.configure({ model: 'gemini-pro-orchestrator' });
+  assert.deepEqual(sets()[2], { sessionId: 's1', configId: 'model', value: 'gemini-pro-orchestrator' });
+  assert.equal(sets().length, 3, 'no effort was set with it');
+  assert.equal(live.state.model, 'gemini-pro-orchestrator');
+  assert.equal(live.state.effort, undefined);
+  assert.deepEqual(live.models.find((m) => m.value === 'gemini-pro-orchestrator')!.efforts, []);
+  assert.equal(live.models.length, 8);
+  // And back to one that has them.
+  await live.configure({ model: 'gemini-4-neon' });
+  assert.equal(live.state.effort, 'high');
+  assert.deepEqual(live.models.find((m) => m.value === 'gemini-4-neon')!.efforts, ['low', 'medium', 'high', 'xhigh']);
+  await live.configure({ effort: 'xhigh' });
+  assert.equal(live.state.effort, 'xhigh');
+  live.stop();
+}
+
+// Grok Build's models say their own efforts, and its options have a thinking level and a model too: its models list stays.
+{
+  const grokDef: AcpAgentDef = { id: 'grok', name: 'Grok Build', command: 'grok', args: ['agent', 'stdio'] };
+  const listed = {
+    availableModels: [
+      { modelId: 'grok-4.7', name: 'Grok 4.7', _meta: { reasoningEfforts: [{ value: 'low' }, { value: 'high', default: true }] } },
+      { modelId: 'grok-4.7-fast', name: 'Grok 4.7 Fast', _meta: { reasoningEfforts: [{ value: 'low' }] } },
+    ],
+    currentModelId: 'grok-4.7',
+  };
+  const newResult = {
+    sessionId: 's1',
+    models: listed,
+    configOptions: [option('model', 'Model', 'model', 'grok-4.7', [['grok-4.7', 'Grok 4.7'], ['grok-4.7-fast', 'Grok 4.7 Fast']]), levelOption(['low', 'high'], 'high')],
+  };
+  const runner = fakeRunner(() => ({ text: 'ok' }), { newResult });
+  const live = new AcpLive(runner, { cwd: dir, id: 'grok-models', def: grokDef, transcript: path.join(dir, 'grok-models.jsonl') });
+  await live.boot(false);
+  assert.deepEqual(live.models.map((m) => [m.value, m.label, m.efforts, m.defaultEffort, m.isDefault]), [
+    ['grok-4.7', 'Grok 4.7', ['low', 'high'], 'high', true],
+    ['grok-4.7-fast', 'Grok 4.7 Fast', ['low'], undefined, undefined],
+  ]);
+  assert.equal(live.state.model, 'grok-4.7');
+  assert.equal(live.state.effort, 'high');
+  // Set as its list says: its own call, not an option.
+  runner.calls.length = 0;
+  await live.configure({ model: 'grok-4.7-fast' });
+  assert.deepEqual(runner.calls.map((c: Json) => [c.method, c.params.modelId]), [['session/set_model', 'grok-4.7-fast']]);
+  live.stop();
+}
+
+// ---- what a turn used ---------------------------------------------------------------------------------------------------------
+
+const AGY_USAGE = { inputTokens: 2124, outputTokens: 2, cachedReadTokens: 12319, cachedWriteTokens: 0, thoughtTokens: 0, totalTokens: 14445 };
+const grokAnswer = (usage: Json = {}) => ({
+  stopReason: 'end_turn',
+  _meta: {
+    modelId: 'grok-4.7',
+    totalTokens: 15200,
+    inputTokens: 9000,
+    outputTokens: 80,
+    cachedReadTokens: 4000,
+    usage: { inputTokens: 21000, outputTokens: 640, totalTokens: 21640, cachedReadTokens: 12000, cacheCreationTokens: 0, reasoningTokens: 210, modelCalls: 2, apiDurationMs: 4100, costUsdTicks: 312000000, numTurns: 2, ...usage },
+  },
+});
+{
+  // Antigravity CLI: its input leaves out what came from the cache (the total says so).
+  assert.deepEqual(turnUse({ stopReason: 'end_turn', usage: AGY_USAGE }), { in: 2124, out: 2, cached: 12319 });
+  assert.equal('usd' in turnUse({ usage: AGY_USAGE })!, false, 'no price');
+  // Grok Build's, of every call of the turn (not the last call's fields beside it): its input holds the cache.
+  const g = turnUse(grokAnswer())!;
+  assert.deepEqual([g.in, g.out, g.cached], [9000, 640, 12000]);
+  assert.ok(Math.abs(g.usd! - 0.0312) < 1e-12, `dollars ${g.usd}`);
+  // A price it knows only a part of is none.
+  for (const flag of ['costIsPartial', 'usageIsIncomplete']) {
+    const p = turnUse(grokAnswer({ [flag]: true }))!;
+    assert.deepEqual([p.in, p.out, p.cached], [9000, 640, 12000], flag);
+    assert.equal('usd' in p, false, `${flag}: no price`);
+  }
+  assert.equal('usd' in turnUse(grokAnswer({ costUsdTicks: 0 }))!, false, 'a zero price is none');
+  assert.equal('usd' in turnUse(grokAnswer({ costUsdTicks: undefined }))!, false);
+  // A total that holds all three: the input has no cache in it; one that is less: the input holds the cache.
+  assert.deepEqual(turnUse({ usage: { inputTokens: 100, outputTokens: 20, cachedReadTokens: 30, totalTokens: 150 } }), { in: 100, out: 20, cached: 30 });
+  assert.deepEqual(turnUse({ usage: { inputTokens: 100, outputTokens: 20, cachedReadTokens: 30, totalTokens: 120 } }), { in: 70, out: 20, cached: 30 });
+  // Nothing to count.
+  assert.equal(turnUse({}), null);
+  assert.equal(turnUse(null), null);
+  assert.equal(turnUse(undefined), null);
+  assert.equal(turnUse({ stopReason: 'end_turn' }), null);
+  assert.equal(turnUse({ usage: {} }), null);
+  assert.equal(turnUse({ usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 } }), null);
+  assert.equal(turnUse({ usage: 'lots' }), null);
+  assert.equal(turnUse({ _meta: { usage: { inputTokens: 'x' } } }), null);
+}
+
+// A turn's end notes what it used in the transcript, and the turn is one call of its model: Antigravity CLI and Grok Build.
+{
+  const agy = await turn('use-agy', { text: 'ok', result: { usage: AGY_USAGE } }, agyDef, { newResult: AGY_NEW, setOption: AGY_SET });
+  const end = agy.transcript.filter((l) => l.t === 'end');
+  assert.equal(end.length, 1);
+  assert.deepEqual(end[0].used, { in: 2124, out: 2, cached: 12319 });
+  assert.equal(end[0].stopReason, 'end_turn');
+  assert.equal(agy.made.length, 1, 'one call');
+  assert.deepEqual(agy.made[0].tokens, { in: 2124, cached: 12319, out: 2 });
+  assert.equal(agy.made[0].model, 'gemini-4-neon');
+  assert.equal(agy.made[0].usd, undefined);
+  assert.match(agy.made[0].id, /^acp-run1-\d+$/);
+  assert.deepEqual(agy.events, ['result']);
+  agy.live.stop();
+
+  const grokDef: AcpAgentDef = { id: 'grok', name: 'Grok Build', command: 'grok', args: ['agent', 'stdio'] };
+  const grok = await turn('use-grok', { text: 'ok', result: grokAnswer() }, grokDef);
+  const gend = grok.transcript.find((l) => l.t === 'end')!;
+  assert.deepEqual([gend.used.in, gend.used.out, gend.used.cached], [9000, 640, 12000]);
+  assert.ok(Math.abs(gend.used.usd - 0.0312) < 1e-12);
+  assert.equal(grok.made.length, 1);
+  assert.deepEqual(grok.made[0].tokens, { in: 9000, cached: 12000, out: 640 });
+  assert.ok(Math.abs(grok.made[0].usd - 0.0312) < 1e-12);
+  grok.live.stop();
+
+  // Grok Build's, with a price it knows a part of: the tokens count, the dollars do not.
+  const partial = await turn('use-grok-partial', { text: 'ok', result: grokAnswer({ costIsPartial: true }) }, grokDef);
+  assert.equal('usd' in partial.transcript.find((l) => l.t === 'end')!.used, false);
+  assert.equal(partial.made.length, 1);
+  assert.equal(partial.made[0].usd, undefined);
+  partial.live.stop();
+
+  // Another ACP agent sending the same: not counted, and not in its transcript.
+  const other = await turn('use-gemini', { text: 'ok', result: { usage: AGY_USAGE } }, geminiDef);
+  assert.equal('used' in other.transcript.find((l) => l.t === 'end')!, false);
+  assert.equal(other.made.length, 0);
+  assert.deepEqual(other.events, ['result']);
+  other.live.stop();
+  const otherGrokShaped = await turn('use-gemini2', { text: 'ok', result: grokAnswer() }, geminiDef);
+  assert.equal('used' in otherGrokShaped.transcript.find((l) => l.t === 'end')!, false);
+  assert.equal(otherGrokShaped.made.length, 0);
+  otherGrokShaped.live.stop();
+
+  // An answer with no usage: an end line as before, and no call.
+  const bare = await turn('use-none', { text: 'ok' });
+  assert.equal('used' in bare.transcript.find((l) => l.t === 'end')!, false);
+  assert.equal(bare.made.length, 0);
+  bare.live.stop();
+
+  // A turn that failed has no usage to note.
+  const failed = await turn('use-failed', { error: { code: -32603, message: 'boom' } });
+  assert.equal('used' in failed.transcript.find((l) => l.t === 'end')!, false);
+  assert.equal(failed.made.length, 0);
+  failed.live.stop();
 }
 
 fs.rmSync(dir, { recursive: true, force: true });

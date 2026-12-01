@@ -1,12 +1,12 @@
 # Uso, limites e custos
 
-Claude Code, Codex e Grok Build funcionam com planos que têm limites de uso, o Antigravity CLI funciona com o seu plano Google AI (o próprio terminal dele mostra o que resta), e cada chamada de modelo tem um preço. Este tópico mostra onde ver quanto você já usou de cada plano e quando ele é renovado, o que acontece ao atingir um limite (e como fazer as sessões continuarem sozinhas), o que os agentes fizeram ao longo do tempo e como o app estima os custos, incluindo preços que você mesmo define.
+Claude Code, Codex, Grok Build e Antigravity CLI (com o seu plano Google AI) funcionam com planos que têm limites de uso, e cada chamada de modelo tem um preço. Este tópico mostra onde ver quanto você já usou de cada plano e quando ele é renovado, o que acontece ao atingir um limite (e como fazer as sessões continuarem sozinhas), o que os agentes fizeram ao longo do tempo e como o app estima os custos, incluindo preços que você mesmo define.
 
 ![Uso: quanto você já usou de cada plano e quando ele é renovado](images/usage.webp)
 
 ## Abrir a página Uso
 
-Abra **Uso** na barra de ícones (no celular, abra primeiro a barra lateral). Uma barra fina sob o ícone de Uso mostra, de relance, quanto resta em todas as suas assinaturas pagas do Claude Code, do Codex e do Grok Build, cada uma contada pelo limite do qual está mais perto; se você só tem assinaturas gratuitas, o app conta essas, e se não tem nenhuma, a barra não aparece. Ela fica vermelha quando não resta nada. Passe o mouse sobre ela para ver o que resta em cada assinatura. O Antigravity CLI não conta nessa barra: o app não lê a cota dele.
+Abra **Uso** na barra de ícones (no celular, abra primeiro a barra lateral). Uma barra fina sob o ícone de Uso mostra, de relance, quanto resta em todas as suas assinaturas pagas do Claude Code, do Codex, do Grok Build e do Antigravity CLI, cada uma contada pelo limite do qual está mais perto; se você só tem assinaturas gratuitas, o app conta essas, e se não tem nenhuma, a barra não aparece. Ela fica vermelha quando não resta nada. Passe o mouse sobre ela para ver o que resta em cada assinatura. O Antigravity CLI conta como foi lido da última vez.
 
 A [página Uso](/usage) tem três abas:
 
@@ -14,7 +14,7 @@ A [página Uso](/usage) tem três abas:
 - **Atividade** (`/stats`): linhas alteradas, tokens e sessões ao longo do tempo.
 - **Arena** (`/arena`): quais modelos se saem melhor nas suas próprias tarefas.
 
-O app lê o seu uso quando você abre a página e a cada cinco minutos enquanto o app está aberto; na aba Limites, **Atualizar** lê de novo agora. Enquanto isso, cada cartão também mostra o que as sessões dessa conta receberam por último do provedor, então um limite que uma sessão acabou de atingir aparece no cartão na hora. O uso do Grok Build é lido do agente dele com alguns minutos de intervalo, e **Atualizar** também o lê na hora. Com duas ou mais contas de um agente, o app também as lê ao iniciar, e quando uma sessão começa ou recebe uma mensagem e os números estão desatualizados.
+O app lê o seu uso quando você abre a página e a cada cinco minutos enquanto o app está aberto; na aba Limites, **Atualizar** lê de novo agora. Enquanto isso, cada cartão também mostra o que as sessões dessa conta receberam por último do provedor, então um limite que uma sessão acabou de atingir aparece no cartão na hora. O uso do Grok Build é lido do agente dele com alguns minutos de intervalo, e **Atualizar** também o lê na hora. O do Antigravity CLI é lido quando você abre a aba Limites (de novo após dois minutos), com **Atualizar** e logo depois de você entrar, nunca em intervalos fixos: o Google pede que os apps não leiam os planos dele por conta própria. O cartão dele diz há quanto tempo foi isso, e um limite cuja renovação já passou desde então aparece como não usado. Com duas ou mais contas de um agente, o app também as lê ao iniciar, e quando uma sessão começa ou recebe uma mensagem e os números estão desatualizados.
 
 ## Ler os limites de um plano
 
@@ -25,14 +25,14 @@ Cada cartão mostra o e-mail e o plano da conta, há quanto tempo os números fo
 - Claude Code: **Current session (5 h)**, **Weekly · all models** e limites semanais para um só modelo, como **Weekly · Sonnet only**.
 - Codex: **5-hour window**, **Semanal** ou janelas de outras durações. Quando o Codex tem vários limites, cada linha começa com o nome do limite.
 - Grok Build: quanto do uso do plano o período já consumiu, **Semanal** em geral (ou **Mensal** ou **Diário**, conforme o período do seu plano), com a data de renovação. Os números são do próprio Grok. O cartão também informa o plano (SuperGrok Heavy, por exemplo). A conta própria do Grok Build tem seu cartão, e cada conta Grok que você adicionou tem o dela.
-- Antigravity CLI: sem linhas. Depois de configurado, o cartão **Antigravity CLI** mostra o e-mail e o plano e diz "Antigravity CLI shows how much of your plan is left with /usage in its own terminal." O app não lê a cota dele: só inicia o Antigravity CLI em sessões que você começa e como subagente que você pede. Os planos Google AI Pro e Ultra são renovados a cada cinco horas até um limite semanal; Free e Plus têm um limite semanal.
+- Antigravity CLI: **5 hours · Gemini models** e **Weekly · Gemini models**, e os mesmos dois para **Claude and GPT models**, que têm limites próprios nos planos do Google. Os planos Google AI Pro e Ultra são renovados a cada cinco horas até um limite semanal; Free e Plus têm um limite semanal. Os números são os do próprio Google, do comando `/usage` do Antigravity CLI, que não executa nenhum turno e não gasta nada do plano. O cartão também mostra o plano (Google AI Pro, por exemplo) depois que uma sessão foi aberta.
 
 Cada linha mostra a porcentagem usada, uma barra, a porcentagem restante e quando ocorre a renovação ("resets in 2 h 15 min"; passe o mouse para ver o horário exato). Um sinal de aviso aparece a partir de 90%.
 
 Dependendo do plano, o cartão também mostra:
 
 - **Uso extra** (Claude): se o uso pago além dos limites do plano está ativado e quanto do limite mensal já foi gasto.
-- **Créditos** (Codex, Grok Build): seu saldo de créditos (no Grok Build, o saldo pré-pago em dólares), ou "Unlimited".
+- **Créditos** (Codex, Grok Build, Antigravity CLI): seu saldo de créditos (no Grok Build, o saldo pré-pago em dólares; no Antigravity CLI, os créditos do Google AI que restam), ou "Unlimited".
 - **Pague conforme o uso** (Grok Build): quando o plano tem essa opção ativada, quanto você gastou nela neste mês em relação ao teto ("$12.00 of $50.00 this month").
 - **Renovações de limite**: renovações que você pode usar agora (veja [Usar uma renovação de limite](#use-a-limit-reset)).
 - **Esta semana por superfície** (Claude): como o uso desta semana se divide entre os lugares onde você usa o Claude.
@@ -118,7 +118,7 @@ Mais abaixo, nas duas visualizações, o período até agora de novo, como os bl
 
 - **Por agente**: cada agente pelo nome (Claude Code, Codex, Custom, Gemini CLI e os outros que fizeram algo), com sessões, prompts, linhas, entrada e saída.
 - **Principais projetos**: as pastas com mais linhas alteradas.
-- **Por modelo**: sessões, prompts, entrada, entrada em cache, saída e custo da API de cada modelo, tanto os do Custom (OpenRouter, Ollama, vLLM…) quanto os do Claude e do Codex. Clique em um modelo para ver a página inteira só com ele. Um modelo sem preço conhecido mostra **definir um preço**. Passe o mouse sobre um modelo para ver o preço por milhão de tokens e de onde ele vem ("your price" ou "public price table").
+- **Por modelo**: sessões, prompts, entrada, entrada em cache, saída e custo da API de cada modelo, tanto os do Custom (OpenRouter, Ollama, vLLM…) quanto os do Claude e do Codex, e os do Grok Build e do Antigravity CLI, que informam o que cada turno usou ao terminar. Clique em um modelo para ver a página inteira só com ele. Um modelo sem preço conhecido mostra **definir um preço**. Passe o mouse sobre um modelo para ver o preço por milhão de tokens e de onde ele vem ("your price" ou "public price table").
 
 No celular, os blocos ficam dois por linha, e algumas colunas da tabela são omitidas.
 

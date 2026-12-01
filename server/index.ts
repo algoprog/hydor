@@ -55,7 +55,7 @@ import { createGuestLink, guestItem, guestLinks, openGuestLink, revokeGuestLink 
 import { checkUpdates, installUpdateNow, laterUpdate, noteUserMessage, setAutoUpdate, startUpdate, updateState, watchUpdates } from './updates.ts';
 import { accountById, accountEnv, accountPool, addAccount, addedAccounts, apiCreditOn, autoSwitchOn, hasApiKey, setApiKey, removeAccount as removeAgentAccount, renameAccount, syncRoots } from './accounts.ts';
 import { grokFlows } from './agents/grok.ts';
-import { antigravityFlows } from './agents/antigravity.ts';
+import { antigravityControl, antigravityFlows } from './agents/antigravity.ts';
 import { acpControl, dropAcpControls, type AcpAccountAgent, type AcpAccountControl } from './agents/acp-accounts.ts';
 import { ACCOUNT_AGENT_NAMES, isAcpAccountAgent, OWN_ACCOUNT } from '../shared/account-agents.ts';
 import { ACP_PRESETS, acpAgents, CONSOLE_ID, findCommand, removeAcpAgent, saveAcpAgent } from './agents/acp.ts';
@@ -1223,6 +1223,17 @@ const acctOf = (req: FastifyRequest) => {
   return typeof a === 'string' && a && a !== OWN_ACCOUNT ? a : undefined;
 };
 
+/**
+ * Antigravity CLI's plan usage, read because a person looks: the Usage page opens (a reading of the last two minutes stands) or
+ * its Refresh is pressed (`now`). Google asks apps not to read it by themselves, so GET /api/usage only gives out the last one.
+ */
+app.post('/api/usage/antigravity/read', async (req) => {
+  if (!acpSetUp(db, 'antigravity')) throw new HttpError(400, 'Antigravity CLI is not set up here: sign in to it in Settings → Agents → Accounts');
+  const c = antigravityControl(db);
+  const now = (req.body as { now?: unknown } | undefined)?.now === true;
+  return { usage: now || c.readAt === undefined || Date.now() - c.readAt > 120_000 ? await c.readUsage() : await c.usage() };
+});
+
 /** Uses a limit reset (a Codex reset credit or a Claude reset grant), then reports the fresh usage. */
 app.post('/api/usage/:agent/reset', async (req) => {
   const agent = (req.params as { agent: string }).agent;
@@ -1351,6 +1362,7 @@ app.post('/api/accounts/:agent/login', async (req) => {
       if (setUpAcp(db, agent)) broadcast({ t: 'acpAgents', agents: acpAgents(db) });
       broadcastAccounts();
       if (agent === 'grok') forgetGrokPlan();
+      else void antigravityControl(db).readUsage().catch(() => {});
       return publicFlow({ id: crypto.randomBytes(8).toString('hex'), agent, method: 'saved', state: 'done', message: 'Already signed in' });
     }
     return publicFlow(await acpControl(db, agent, account).startLogin());
@@ -2019,6 +2031,7 @@ codex.on('flow', (f: LoginFlow) => onFlow(f));
 sessions.on('flow', onFlow);
 grokFlows.on('flow', onFlow);
 antigravityFlows.on('flow', onFlow);
+antigravityFlows.on('usage', (u: AgentUsage) => broadcast({ t: 'usage', antigravity: u }));
 // Projects found in Claude Code and Codex (server/spaces/found.ts): a session that works in a project's folder joins it as the
 // indexer reads it, and the folders those programs work in become projects once the first pass is over, then as they change.
 const foundSync = () => {

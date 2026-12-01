@@ -353,13 +353,15 @@ export function planLines(a: AgentUsage, look: Look): string[] {
   if (a.limited) out.push(`  ${p.red(`At its limit (${a.limited.label})`)}${a.limited.resetsAt ? p.dim(`, lifts ${inTime(a.limited.resetsAt)}`) : ''}`);
   const rows = a.windows.map((w) => [`  ${w.label}`, w.usedPercent == null ? p.dim('–') : `${bar(w.usedPercent, 20, p)} ${Math.round(w.usedPercent)}%`, p.dim(w.resetsAt ? `resets ${inTime(w.resetsAt)}` : '')]);
   out.push(...columns(rows));
+  if (a.credits && a.agent === 'antigravity') out.push(p.dim(`  AI credits: ${a.credits.balance ?? 0}`));
+  if (a.error) out.push(p.dim(`  Last known numbers: ${a.error}`));
   if (a.extra?.enabled && a.extra.used != null) out.push(p.dim(`  Extra usage: ${a.extra.used}${a.extra.monthlyLimit ? ` of ${a.extra.monthlyLimit}` : ''} ${a.extra.currency ?? ''}`.trimEnd()));
   return out;
 }
 
 /** Plan usage as lines: each program's own account and its added accounts, each with its windows and a bar, its limit when used up. */
 export function usageLines(
-  u: { claude?: AgentUsage; codex?: AgentUsage; grok?: AgentUsage; accounts?: Record<string, AgentUsage> },
+  u: { claude?: AgentUsage; codex?: AgentUsage; grok?: AgentUsage; antigravity?: AgentUsage; accounts?: Record<string, AgentUsage> },
   look: Look,
   // The added accounts (GET /api/bootstrap → accounts): their usage is in u.accounts by id.
   added: AgentAccount[] = [],
@@ -371,8 +373,9 @@ export function usageLines(
     const who = [a.account?.plan, a.account?.email].filter(Boolean).join(' · ');
     out.push(`${p.bold(heading)}${who ? p.dim(`  ${who}`) : ''}`);
     out.push(...planLines(a, look));
+    if (a.ok && !a.windows.length && a.note) out.push(p.dim(`  ${a.note}`));
   };
-  for (const [agent, name, own] of [['claude', 'Claude Code', u.claude], ['codex', 'Codex', u.codex], ['grok', 'Grok Build', u.grok]] as const) {
+  for (const [agent, name, own] of [['claude', 'Claude Code', u.claude], ['codex', 'Codex', u.codex], ['grok', 'Grok Build', u.grok], ['antigravity', 'Antigravity CLI', u.antigravity]] as const) {
     const mine = added.filter((x) => x.agent === agent);
     // A signed-out own sign-in is left out when the program has added accounts: they are what it runs on.
     if (own && !(own.signedOut && mine.length)) block(name, own);
@@ -381,17 +384,24 @@ export function usageLines(
   return out.length ? out : ['No usage to show.'];
 }
 
-/** Every account's usage, and the added accounts it names. */
-export async function readUsage(conn: Conn): Promise<{ usage: Parameters<typeof usageLines>[0]; added: AgentAccount[] }> {
+/**
+ * Every account's usage, and the added accounts it names. `look`: a person looks at it now, at a terminal, so Antigravity CLI's is
+ * read afresh (Google asks apps not to read it by themselves: a script gets the last reading).
+ */
+export async function readUsage(conn: Conn, look = false): Promise<{ usage: Parameters<typeof usageLines>[0]; added: AgentAccount[] }> {
   const [usage, boot] = await Promise.all([
     conn.api<Parameters<typeof usageLines>[0]>('GET', '/api/usage', undefined, { timeoutMs: 60_000 }),
     conn.api<{ accounts?: AgentAccount[] }>('GET', '/api/bootstrap').catch((): { accounts?: AgentAccount[] } => ({})),
   ]);
+  if (look && usage.antigravity?.ok) {
+    const read = await conn.api<{ usage?: AgentUsage }>('POST', '/api/usage/antigravity/read', {}, { timeoutMs: 60_000 }).catch(() => undefined);
+    if (read?.usage) usage.antigravity = read.usage;
+  }
   return { usage, added: boot.accounts ?? [] };
 }
 
 async function usage(conn: Conn, o: Opts, look: Look) {
-  const { usage: u, added } = await readUsage(conn);
+  const { usage: u, added } = await readUsage(conn, !!process.stdout.isTTY && !o.json);
   if (o.json) return json(u);
   say(usageLines(u, look, added));
 }

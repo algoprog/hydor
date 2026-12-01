@@ -1,12 +1,12 @@
 # Utilisation, limites et coûts
 
-Claude Code, Codex et Grok Build fonctionnent avec des forfaits soumis à des limites d’utilisation, Antigravity CLI fonctionne avec votre forfait Google AI (son propre terminal indique ce qu’il en reste), et chaque appel à un modèle a un prix. Cette rubrique explique où voir quelle part de chaque forfait vous avez utilisée et quand il se réinitialise, ce qui se passe quand une limite est atteinte (et comment faire reprendre les sessions toutes seules), ce que les agents ont fait au fil du temps, et comment l’app estime les coûts, y compris avec les prix que vous définissez vous-même.
+Claude Code, Codex, Grok Build et Antigravity CLI (avec votre forfait Google AI) fonctionnent avec des forfaits soumis à des limites d’utilisation, et chaque appel à un modèle a un prix. Cette rubrique explique où voir quelle part de chaque forfait vous avez utilisée et quand il se réinitialise, ce qui se passe quand une limite est atteinte (et comment faire reprendre les sessions toutes seules), ce que les agents ont fait au fil du temps, et comment l’app estime les coûts, y compris avec les prix que vous définissez vous-même.
 
 ![Utilisation : quelle part de chaque forfait vous avez utilisée, et quand il se réinitialise](images/usage.webp)
 
 ## Ouvrir la page Utilisation
 
-Ouvrez **Utilisation** dans la barre d’icônes (sur un téléphone, ouvrez d’abord la barre latérale). Une fine barre sous l’icône Utilisation montre d’un coup d’œil ce qu’il reste sur l’ensemble de vos abonnements payants Claude Code, Codex et Grok Build, chacun étant compté selon la limite dont il est le plus proche ; si vous n’avez que des abonnements gratuits, ce sont eux qui sont comptés, et si vous n’en avez aucun, la barre ne s’affiche pas. Elle devient rouge quand il ne reste plus rien. Survolez-la pour voir ce qu’il reste sur chaque abonnement. Antigravity CLI n’est pas pris en compte dans cette barre : l’app ne lit pas son quota.
+Ouvrez **Utilisation** dans la barre d’icônes (sur un téléphone, ouvrez d’abord la barre latérale). Une fine barre sous l’icône Utilisation montre d’un coup d’œil ce qu’il reste sur l’ensemble de vos abonnements payants Claude Code, Codex, Grok Build et Antigravity CLI, chacun étant compté selon la limite dont il est le plus proche ; si vous n’avez que des abonnements gratuits, ce sont eux qui sont comptés, et si vous n’en avez aucun, la barre ne s’affiche pas. Elle devient rouge quand il ne reste plus rien. Survolez-la pour voir ce qu’il reste sur chaque abonnement. Antigravity CLI compte tel qu’il a été lu en dernier.
 
 La [page Utilisation](/usage) comporte trois onglets :
 
@@ -14,7 +14,7 @@ La [page Utilisation](/usage) comporte trois onglets :
 - **Activité** (`/stats`) : lignes modifiées, jetons et sessions au fil du temps.
 - **Arène** (`/arena`) : quels modèles l’emportent sur vos propres tâches.
 
-L’app lit votre utilisation à l’ouverture de la page, puis toutes les cinq minutes tant que l’app est ouverte ; dans l’onglet Limites, **Actualiser** la relit tout de suite. Entre-temps, chaque carte montre aussi ce que les sessions de ce compte ont reçu en dernier du fournisseur, si bien qu’une limite qu’une session vient d’atteindre apparaît tout de suite sur sa carte. L’utilisation de Grok Build est lue auprès de son agent à quelques minutes d’intervalle, et **Actualiser** la lit aussi immédiatement. Avec deux comptes ou plus pour un agent, l’app les lit aussi à son démarrage, et quand une session démarre ou reçoit un message alors que les chiffres sont anciens.
+L’app lit votre utilisation à l’ouverture de la page, puis toutes les cinq minutes tant que l’app est ouverte ; dans l’onglet Limites, **Actualiser** la relit tout de suite. Entre-temps, chaque carte montre aussi ce que les sessions de ce compte ont reçu en dernier du fournisseur, si bien qu’une limite qu’une session vient d’atteindre apparaît tout de suite sur sa carte. L’utilisation de Grok Build est lue auprès de son agent à quelques minutes d’intervalle, et **Actualiser** la lit aussi immédiatement. Celle d’Antigravity CLI est lue quand vous ouvrez l’onglet Limites (de nouveau après deux minutes), avec **Actualiser** et juste après la connexion, jamais à intervalles réguliers : Google demande aux apps de ne pas lire ses forfaits d’elles-mêmes. Sa carte indique depuis combien de temps, et une limite dont la réinitialisation est passée depuis apparaît comme inutilisée. Avec deux comptes ou plus pour un agent, l’app les lit aussi à son démarrage, et quand une session démarre ou reçoit un message alors que les chiffres sont anciens.
 
 ## Lire les limites d’un forfait
 
@@ -25,14 +25,14 @@ Chaque carte montre l’e-mail et le forfait du compte, il y a combien de temps 
 - Claude Code : **Session en cours (5 h)**, **Hebdomadaire · tous les modèles**, et des limites hebdomadaires propres à un modèle, comme **Hebdomadaire · Sonnet uniquement**.
 - Codex : **Fenêtre de 5 heures**, **Hebdomadaire**, ou des fenêtres d’autres durées. Quand Codex a plusieurs limites, chaque ligne commence par le nom de la limite.
 - Grok Build : la part de l’utilisation du forfait consommée sur la période, **Hebdomadaire** en règle générale (ou **Mensuel** ou **Quotidien**, selon la période de votre forfait), avec la date de réinitialisation. Les chiffres sont ceux de Grok. La carte indique aussi le forfait (SuperGrok Heavy, par exemple). Le compte propre à Grok Build a sa carte, et chaque compte Grok ajouté a la sienne.
-- Antigravity CLI : aucune ligne. Une fois configuré, sa carte **Antigravity CLI** affiche l’e-mail et le forfait, et indique « Antigravity CLI shows how much of your plan is left with /usage in its own terminal. » (Antigravity CLI indique ce qu’il reste de votre forfait avec /usage dans son propre terminal.) L’app ne lit pas son quota : elle ne démarre Antigravity CLI que dans les sessions que vous lancez et comme sous-agent que vous demandez. Ses forfaits Google AI Pro et Ultra se renouvellent toutes les cinq heures jusqu’à une limite hebdomadaire ; Free et Plus ont une limite hebdomadaire.
+- Antigravity CLI : **5 hours · Gemini models** et **Weekly · Gemini models**, puis les deux mêmes pour **Claude and GPT models**, qui ont leurs propres limites dans les forfaits de Google. Ses forfaits Google AI Pro et Ultra se renouvellent toutes les cinq heures jusqu’à une limite hebdomadaire ; Free et Plus ont une limite hebdomadaire. Les chiffres sont ceux de Google, tirés de la commande `/usage` d’Antigravity CLI, qui ne lance aucun tour et n’utilise rien du forfait. La carte indique aussi le forfait (Google AI Pro, par exemple) une fois qu’une session a été ouverte.
 
 Chaque ligne indique le pourcentage utilisé, une barre, le pourcentage restant, et le moment de la réinitialisation (« se réinitialise dans 2 h 15 min » ; survolez pour l’heure exacte). Un signe d’avertissement apparaît à partir de 90 %.
 
 Selon le forfait, la carte affiche aussi :
 
 - **Utilisation supplémentaire** (Claude) : si l’utilisation payante au-delà des limites du forfait est activée, et quelle part de sa limite mensuelle est dépensée.
-- **Crédits** (Codex, Grok Build) : votre solde de crédits (pour Grok Build, son solde prépayé en dollars), ou « Illimité ».
+- **Crédits** (Codex, Grok Build, Antigravity CLI) : votre solde de crédits (pour Grok Build, son solde prépayé en dollars ; pour Antigravity CLI, les crédits Google AI restants), ou « Illimité ».
 - **Paiement à l’usage** (Grok Build) : quand le forfait l’a activé, ce que vous y avez dépensé ce mois-ci par rapport à son plafond (« 12,00 $ sur 50,00 $ ce mois-ci »).
 - **Réinitialisations de limite** : les réinitialisations que vous pouvez utiliser maintenant (voir [Utiliser une réinitialisation de limite](#use-a-limit-reset)).
 - **Cette semaine par surface** (Claude) : comment l’utilisation de la semaine se répartit entre les endroits où vous utilisez Claude.
@@ -118,7 +118,7 @@ Plus bas, dans les deux vues, la période en cours à nouveau, telle que les tui
 
 - **Par agent** : chaque agent par son nom (Claude Code, Codex, Custom, Gemini CLI et les autres qui ont fait quelque chose), avec sessions, requêtes, lignes, entrée et sortie.
 - **Principaux projets** : les dossiers où le plus de lignes ont été modifiées.
-- **Par modèle** : pour chaque modèle, sessions, requêtes, entrée, entrée en cache, sortie et coût API, les modèles de Custom (OpenRouter, Ollama, vLLM…) autant que ceux de Claude et de Codex. Cliquez sur un modèle pour voir toute la page pour lui seul. Un modèle sans prix connu affiche **définir un prix** à la place. Survolez un modèle pour voir son prix par million de jetons et son origine (« votre prix » ou « table des prix publics »).
+- **Par modèle** : pour chaque modèle, sessions, requêtes, entrée, entrée en cache, sortie et coût API, les modèles de Custom (OpenRouter, Ollama, vLLM…) autant que ceux de Claude et de Codex, et ceux de Grok Build et d’Antigravity CLI, qui indiquent ce que chaque tour a utilisé à sa fin. Cliquez sur un modèle pour voir toute la page pour lui seul. Un modèle sans prix connu affiche **définir un prix** à la place. Survolez un modèle pour voir son prix par million de jetons et son origine (« votre prix » ou « table des prix publics »).
 
 Sur un téléphone, les tuiles s’affichent deux par ligne, et certaines colonnes du tableau sont omises.
 

@@ -5,23 +5,26 @@
 // several accounts on one computer and switching between them are not supported. So it has ONE sign-in only: no added
 // accounts. On top of that Hydor keeps to the safe side: Antigravity CLI runs in sessions a person starts and drives, and as a
 // Hydor subagent in them, never by itself (schedules, apps' runs, continuing after a limit, messages the app would send), and
-// nothing here starts the program by itself: the plan's usage is never read from it (it shows that with /usage in its own
-// terminal). Sessions run over ACP (server/agents/acp.ts); this is only the account side, and the one run a question needs:
-// `agy models` says whether it is signed in, `agy acp --login` signs in (a link to open, then the code Google's page shows pasted
-// back here), and its ACP `logout` method signs out. Google asks apps not to bundle, change or pass on the program, and that
+// nothing here starts the program by itself. Sessions run over ACP (server/agents/acp.ts); this is only the account side, and the
+// runs a person's question needs: `agy models` says whether it is signed in and which models there are, `agy -p "/usage"` and
+// `/credits` what is left of the plan (read-only commands of its headless mode: no turn, no quota), `agy acp --login` signs in (a
+// link to open, then the code Google's page shows pasted back here), and its ACP `logout` method signs out. What is left of the
+// plan is read when a person looks (the Usage page opens, its Refresh, `hydor usage`, a finished sign-in) and never on a clock:
+// Google's staff call the command fine on a press of Refresh and ask apps not to poll it (github.com/google-antigravity/antigravity-cli/issues/2053). Google asks apps not to bundle, change or pass on the program, and that
 // people install it with its own installer: the app comes without it, and a person's Sign in runs that installer, as it is and
 // in the background, when `agy` is not here (installAgy). Nothing else does.
 import { spawn, type ChildProcess } from 'node:child_process';
 import crypto from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
-import type { AccountStatus, AgentUsage, LoginFlow, ModelOption, ProgramInstall } from '../../shared/types.ts';
+import type { AccountStatus, AgentUsage, LoginFlow, ModelOption, ProgramInstall, UsageWindow } from '../../shared/types.ts';
 import { accountEnv } from '../accounts.ts';
 import { config, paths } from '../config.ts';
 import { kvGet, kvSet, type DB } from '../db.ts';
 import { agentBaseEnv } from '../env.ts';
 import { execProgram, launch, WIN } from '../platform.ts';
 import { findCommand } from './acp.ts';
+import { limitHolds } from './control.ts';
 
 type Json = Record<string, any>;
 
@@ -40,10 +43,16 @@ export function agyInstall(): ProgramInstall {
 /** Whether the `agy` program is on this computer (where the agents run). */
 export const agyInstalled = (): boolean => !!findCommand('agy', agentBaseEnv());
 const SIGN_IN_FIRST = 'Sign in to Antigravity CLI in Settings → Agents → Accounts.';
-const USAGE_NOTE = 'Antigravity CLI shows how much of your plan is left with /usage in its own terminal.';
+/** What the usage card says before the plan was ever read here. */
+const NOT_READ = 'Press Refresh to read how much of your plan is left.';
+const TOO_OLD = 'This version of Antigravity CLI does not say how much of the plan is left. Update it with agy update.';
 
 /** Where the sign-in is kept: who it is and the plan, as far as they are known (agy keeps the credentials itself). */
 const SAVED_KEY = 'antigravity_signin';
+/** Where the last reading of the plan's usage is kept, so that it is there after a restart too. */
+const PLAN_KEY = 'antigravity_usage';
+/** `agy models` answers stand this long for the start page's pickers. */
+const MODELS_MS = 10 * 60_000;
 /** How long the answer to "is it signed in" stands (a sign-in or sign-out forgets it). */
 const KEEP_MS = 60_000;
 /** A sign-in that nobody finishes is stopped after this. */
@@ -104,6 +113,96 @@ export function antigravityPlanName(tier: unknown): string | undefined {
     .filter(Boolean)
     .map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase())
     .join(' ');
+}
+
+/** The limits a model counts against: the Gemini models share theirs, the others (Claude, GPT) have theirs. */
+export const agyGroup = (model: string | null | undefined): string | null => (!model ? null : /^gemini/i.test(model) ? 'gemini' : '3p');
+
+/** How long one of the plan's windows is, in minutes ("5h", "weekly"), when its name says. */
+function windowMinutes(window: unknown): number | null {
+  const w = String(window ?? '').toLowerCase();
+  const n = /^(\d+)\s*([hd])$/.exec(w);
+  if (n) return Number(n[1]) * (n[2] === 'h' ? 60 : 1440);
+  return { daily: 1440, weekly: 10080, monthly: 43200 }[w] ?? null;
+}
+
+/** The windows Google's plans have today, by their ids. */
+const WINDOW_LABELS: Record<string, string> = {
+  'gemini-5h': '5 hours · Gemini models',
+  'gemini-weekly': 'Weekly · Gemini models',
+  '3p-5h': '5 hours · Claude and GPT models',
+  '3p-weekly': 'Weekly · Claude and GPT models',
+};
+
+/**
+ * The plan's windows from `agy -p "/usage" --output-format json` (its `command.data`): groups of models that share their limits,
+ * each with its buckets (what is left of one as a fraction, and when it starts again; 1970 and an untouched one's are no time).
+ */
+export function agyWindows(data: unknown, now = Date.now()): UsageWindow[] {
+  const groups: Json[] = Array.isArray((data as Json)?.groups) ? (data as Json).groups : [];
+  return groups.flatMap((g) => {
+    const buckets: Json[] = Array.isArray(g?.buckets) ? g.buckets : [];
+    return buckets
+      .filter((b) => typeof b?.remaining_fraction === 'number' && Number.isFinite(b.remaining_fraction))
+      .map((b): UsageWindow => {
+        const id = String(b.id ?? `${g.name}-${b.window}`);
+        const left = Math.max(0, Math.min(1, b.remaining_fraction));
+        const at = Date.parse(String(b.reset_time ?? ''));
+        const span = String(b.name ?? b.window ?? 'Usage').replace(/\s*(limit\s*)?remaining$/i, '') || 'Usage';
+        return {
+          id,
+          label: WINDOW_LABELS[id] ?? `${span} · ${String(g.name ?? 'all models')}`,
+          usedPercent: Math.round((1 - left) * 1000) / 10,
+          resetsAt: left < 1 && at > now ? at : null,
+          windowMinutes: windowMinutes(b.window),
+          ...(/^(gemini|3p)-/.test(id) ? { model: id.split('-')[0] } : {}),
+        };
+      })
+      .sort((a, b) => (a.windowMinutes ?? Infinity) - (b.windowMinutes ?? Infinity));
+  });
+}
+
+/**
+ * What a read-only command of `agy -p … --output-format json` answered (its `command.data`), or why it did not. An answer without
+ * the command is the model's own words: a version from before it knew the command in headless mode.
+ */
+export function agyCommand(stdout: string, name: string): { data?: Json; error?: string } {
+  const line = clean(stdout)
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l.startsWith('{'))
+    .pop();
+  let j: Json;
+  try {
+    j = JSON.parse(line ?? '');
+  } catch {
+    return {};
+  }
+  if (j.status !== 'SUCCESS') return { error: String(j.error ?? j.status ?? 'it failed') };
+  return j.command?.name === name && j.command.data && typeof j.command.data === 'object' ? { data: j.command.data } : { error: TOO_OLD };
+}
+
+const LEVELS = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
+
+/**
+ * The models `agy models` lists, one line for each with each thinking level it has ("gemini-4-neon-high", a tab, "Gemini 4 Neon
+ * (High)"): each model once, with its levels, as a session's own options have them. The first is the one a session starts with.
+ */
+export function agyModels(text: string): ModelOption[] {
+  const out: ModelOption[] = [];
+  for (const l of clean(text).split('\n')) {
+    const m = /^([\w.:/-]+)\t(.+)$/.exec(l.trim());
+    if (!m) continue;
+    const [, id, name] = m;
+    const level = LEVELS.find((x) => id.endsWith(`-${x}`));
+    const paired = !!level && /\s\([^()]+\)$/.test(name.trim());
+    const value = paired ? id.slice(0, -level!.length - 1) : id;
+    let o = out.find((x) => x.value === value);
+    if (!o) out.push((o = { value, label: paired ? name.trim().replace(/\s\([^()]+\)$/, '') : name.trim(), efforts: [], ...(out.length ? {} : { isDefault: true }), ...(paired && !out.length ? { defaultEffort: level } : {}) }));
+    if (paired && !o.efforts.includes(level!)) o.efforts.push(level!);
+  }
+  for (const o of out) o.efforts.sort((a, b) => LEVELS.indexOf(a) - LEVELS.indexOf(b));
+  return out;
 }
 
 /** The last lines of a program's output, for a sign-in that failed. */
@@ -218,19 +317,37 @@ function runInstaller(): Promise<string> {
 
 type Flow = LoginFlow & { proc?: ChildProcess; buf?: string; timer?: NodeJS.Timeout; expired?: boolean };
 
+/** A limit of the whole plan: every group of models has a window used up. It lifts with the first of them that starts again. */
+function allUsedUp(windows: UsageWindow[]): AgentUsage['limited'] {
+  const groups = [...new Set(windows.map((w) => w.model ?? ''))];
+  const full = groups.map((g) => windows.filter((w) => (w.model ?? '') === g && (w.usedPercent ?? 0) >= 100));
+  if (!groups.length || full.some((f) => !f.length)) return null;
+  // A group's windows all have to start again before its models run.
+  const lifts = full.map((f) => f.reduce((a, b) => ((b.resetsAt ?? 0) > (a.resetsAt ?? 0) ? b : a)));
+  const first = lifts.reduce((a, b) => ((b.resetsAt ?? Infinity) < (a.resetsAt ?? Infinity) ? b : a));
+  return { label: first.label, resetsAt: first.resetsAt ?? null };
+}
+
 const ended = (f: Flow) => f.state === 'done' || f.state === 'failed' || f.state === 'cancelled';
 
+/** The last reading of the plan's usage: when, its windows, and the AI credits left. */
+interface PlanReading {
+  at: number;
+  windows: UsageWindow[];
+  credits?: number;
+}
+
 /**
- * Antigravity CLI's one sign-in: whether `agy` is signed in, signing in with a link and a pasted code, signing out, and what
- * sessions have said of the plan. The program is only ever started for a question the person asked (the sign-in check, a
- * sign-in, a sign-out), never to read usage.
+ * Antigravity CLI's one sign-in: whether `agy` is signed in, signing in with a link and a pasted code, signing out, what is left of
+ * the plan and which models there are. The program is only ever started for a question the person asked (the sign-in check, a
+ * sign-in, a sign-out, looking at the usage, picking a model), never on a clock.
  */
 export class AntigravityControl extends EventEmitter {
   constructor(private db: DB) {
     super();
   }
   flows = new Map<string, Flow>();
-  /** What the usage says: nothing from the program, only what the last sign-in check and the sessions have said. */
+  /** The usage as last given out: the last reading of the plan, the last sign-in check, and what the sessions have said. */
   lastUsage: AgentUsage | null = null;
 
   /** The answer to "is it signed in", kept for a minute; `gen` changes when it is forgotten, so a check that was running does not bring it back. */
@@ -239,7 +356,13 @@ export class AntigravityControl extends EventEmitter {
   private gen = 0;
   /** The last answer whatever its age: usage() says to sign in when it was signed out. */
   private last?: AccountStatus;
-  private limit?: { label: string; resetsAt?: number | null; at: number };
+  private limit?: { label: string; resetsAt?: number | null; model?: string; at: number };
+  /** The last reading of the plan's usage, from the app's data until the first one here (null: none). */
+  private plan?: PlanReading | null;
+  /** Why the last reading failed. */
+  private planError?: string;
+  private readingPlan?: Promise<AgentUsage>;
+  private modelsKept?: { at: number; models: ModelOption[] };
 
   private saved(): { email?: string; plan?: string } {
     try {
@@ -253,7 +376,22 @@ export class AntigravityControl extends EventEmitter {
     kvSet(this.db, SAVED_KEY, JSON.stringify(s));
   }
   private forgetSaved() {
-    this.db.prepare('delete from kv where k = ?').run(SAVED_KEY);
+    this.db.prepare('delete from kv where k in (?, ?)').run(SAVED_KEY, PLAN_KEY);
+    this.plan = null;
+    this.planError = undefined;
+    this.modelsKept = undefined;
+  }
+
+  private planReading(): PlanReading | null {
+    if (this.plan === undefined) {
+      try {
+        const j = JSON.parse(kvGet(this.db, PLAN_KEY) ?? 'null');
+        this.plan = j && typeof j.at === 'number' && Array.isArray(j.windows) ? j : null;
+      } catch {
+        this.plan = null;
+      }
+    }
+    return this.plan ?? null;
   }
   private forgetAnswers() {
     this.gen++;
@@ -286,6 +424,8 @@ export class AntigravityControl extends EventEmitter {
     if (signedIn === null) return { agent: 'antigravity', loggedIn: false, error: `Could not ask Antigravity CLI about its sign-in: ${lastLines(r.out) || r.err?.message || 'no answer'}` };
     let status: AccountStatus;
     if (signedIn) {
+      const listed = agyModels(r.out);
+      if (listed.length) this.modelsKept = { at: Date.now(), models: listed };
       const s = this.saved();
       status = { agent: 'antigravity', loggedIn: true, ...(s.email ? { email: s.email } : {}), ...(s.plan ? { plan: s.plan } : {}), method: 'Google' };
     } else {
@@ -302,24 +442,93 @@ export class AntigravityControl extends EventEmitter {
   }
 
   /**
-   * What the usage card shows. It never starts agy (Google's guidance for its plans: no calls in the background), so there are
-   * no windows: the sign-in as last seen, a limit a session ran into while it lasts, and where the program shows the rest.
+   * The usage as it stands, without starting agy: the last reading of the plan (readUsage; a window that started again since is
+   * unused), the sign-in as last seen, and a limit a session ran into while it lasts.
    */
   async usage(): Promise<AgentUsage> {
-    const fetchedAt = Date.now();
-    if (this.last && !this.last.loggedIn && !this.last.error) return (this.lastUsage = { agent: 'antigravity', ok: false, error: SIGN_IN_FIRST, fetchedAt, windows: [] });
+    const now = Date.now();
+    if (this.last && !this.last.loggedIn && !this.last.error) return (this.lastUsage = { agent: 'antigravity', ok: false, signedOut: true, error: SIGN_IN_FIRST, fetchedAt: now, windows: [] });
     const s = this.saved();
+    const plan = this.planReading();
+    const windows = (plan?.windows ?? []).map((w) => (w.resetsAt && w.resetsAt <= now ? { ...w, usedPercent: 0, resetsAt: null } : w));
     const l = this.limit;
     let limited: AgentUsage['limited'] = null;
-    if (l && (l.resetsAt != null ? l.resetsAt > fetchedAt : fetchedAt - l.at < LIMIT_MS)) limited = { label: l.label, resetsAt: l.resetsAt ?? null };
+    if (l && (l.resetsAt != null ? l.resetsAt > now : now - l.at < LIMIT_MS)) limited = { label: l.label, resetsAt: l.resetsAt ?? null, ...(l.model ? { model: l.model } : {}) };
     else this.limit = undefined;
+    limited ??= allUsedUp(windows);
     const account = { ...(s.email ? { email: s.email } : {}), ...(s.plan ? { plan: s.plan } : {}) };
-    return (this.lastUsage = { agent: 'antigravity', ok: true, fetchedAt, windows: [], ...(Object.keys(account).length ? { account } : {}), note: USAGE_NOTE, limited });
+    return (this.lastUsage = {
+      agent: 'antigravity',
+      ok: true,
+      fetchedAt: plan?.at ?? now,
+      windows,
+      ...(Object.keys(account).length ? { account } : {}),
+      ...(plan?.credits != null ? { credits: { balance: String(plan.credits), hasCredits: plan.credits > 0 } } : {}),
+      ...(windows.length ? (this.planError ? { error: this.planError } : {}) : { note: this.planError ?? NOT_READ }),
+      limited,
+    });
   }
 
-  /** The models are listed in each session's own options (before any session there are none to show). */
+  /** When the plan's usage was last read. */
+  get readAt(): number | undefined {
+    return this.planReading()?.at;
+  }
+
+  /** Reads what is left of the plan with the program, because a person looks (see the top); one reading serves all who ask meanwhile. */
+  readUsage(): Promise<AgentUsage> {
+    return (this.readingPlan ??= this.readPlan().finally(() => (this.readingPlan = undefined)));
+  }
+
+  private async readPlan(): Promise<AgentUsage> {
+    const gen = this.gen;
+    const env = { ...agentBaseEnv() };
+    const bin = findCommand('agy', env);
+    const fail = (why: string) => {
+      this.planError = why;
+      return this.usage();
+    };
+    if (!bin) return fail(NOT_INSTALLED);
+    fs.mkdirSync(paths.probe, { recursive: true });
+    const run = (args: string[]) =>
+      new Promise<{ out: string; err: string; code: number }>((resolve) => {
+        const p = execProgram(bin, args, { env, cwd: paths.probe, timeout: 30_000, maxBuffer: 4 << 20 }, (e, out, err) => resolve({ out, err, code: e ? (typeof e.code === 'number' ? e.code : -1) : 0 }));
+        p.stdin?.end();
+      });
+    const ask = async (command: string) => {
+      const r = await run(['-p', `/${command}`, '--output-format', 'json']);
+      const a = agyCommand(r.out, command);
+      return { ...a, error: a.error ?? (a.data ? undefined : lastLines(r.err) || lastLines(r.out) || 'no answer'), signedOut: !a.data && agySignedIn(`${r.out}\n${r.err}`, r.code || 1) === false };
+    };
+    // Headless mode answers these commands itself since 1.1.10; an older one would have the model answer them.
+    const version = /(\d+)\.(\d+)\.(\d+)/.exec((await run(['--version'])).out);
+    if (version && Number(version[1]) * 1e6 + Number(version[2]) * 1e3 + Number(version[3]) < 1_001_010) return fail(TOO_OLD);
+    const u = await ask('usage');
+    // Signed in or out meanwhile: what was read may be another person's.
+    if (gen !== this.gen) return this.usage();
+    if (u.signedOut) {
+      this.signedOut();
+      return this.usage();
+    }
+    if (!u.data) return fail(`Antigravity CLI could not say how much of the plan is left: ${u.error}`);
+    const c = await ask('credits');
+    if (gen !== this.gen) return this.usage();
+    const credits = c.data?.remaining_credits;
+    this.planError = undefined;
+    this.plan = { at: Date.now(), windows: agyWindows(u.data), ...(typeof credits === 'number' && Number.isFinite(credits) ? { credits } : {}) };
+    kvSet(this.db, PLAN_KEY, JSON.stringify(this.plan));
+    // A limit a session ran into is over when no window of those it counts against is used up any more.
+    if (this.limit && !this.plan.windows.some((w) => (w.usedPercent ?? 0) >= 100 && limitHolds(w.model, this.limit!.model))) this.limit = undefined;
+    const usage = await this.usage();
+    this.emit('usage', usage);
+    return usage;
+  }
+
+  /** The models of this account, each with its thinking levels (`agy models`, kept a while): what the start page offers before any session. */
   async models(): Promise<ModelOption[]> {
-    return [];
+    if (this.modelsKept && Date.now() - this.modelsKept.at < MODELS_MS) return this.modelsKept.models;
+    this.kept = undefined;
+    await this.account();
+    return this.modelsKept?.models ?? [];
   }
 
   /** A session said which plan this is (the tier its `session/new` answer carries). */
@@ -338,9 +547,9 @@ export class AntigravityControl extends EventEmitter {
     this.emit('account');
   }
 
-  /** A session ran into a usage limit: usage() shows it until it lifts. */
-  noteLimit(l: { label: string; resetsAt?: number | null }) {
-    this.limit = { label: l.label, resetsAt: l.resetsAt, at: Date.now() };
+  /** A session ran into a usage limit, on a model whose limits are `model` (agyGroup): usage() shows it until it lifts. */
+  noteLimit(l: { label: string; resetsAt?: number | null; model?: string | null }) {
+    this.limit = { label: l.label, resetsAt: l.resetsAt, ...(l.model ? { model: l.model } : {}), at: Date.now() };
   }
 
   /** A session found it signed out: the answer to "is it signed in" is no from now on, and the saved sign-in goes. */
@@ -424,7 +633,9 @@ export class AntigravityControl extends EventEmitter {
         flow.message = 'Signed in to Antigravity CLI';
         const email = agyLoggedInAs(flow.buf ?? '');
         const before = this.saved();
-        // The plan stays only for the same person: a different account may have another one (a session tells it again).
+        // The plan stays only for the same person: a different account may have another one (a session tells it again), and its
+        // own usage.
+        if (!email || before.email !== email) this.forgetSaved();
         this.save({ ...(email ? { email } : {}), ...(email && before.email === email && before.plan ? { plan: before.plan } : {}) });
         this.forgetAnswers();
         this.lastUsage = null;
@@ -436,7 +647,11 @@ export class AntigravityControl extends EventEmitter {
         flow.error = (flow.expired ? why : lastLines(said)) || why || 'Sign-in failed';
       }
       this.emit('flow', flow);
-      if (ok) this.emit('account');
+      if (ok) {
+        this.emit('account');
+        // What is left of the plan, for the person who just signed in.
+        void this.readUsage().catch(() => {});
+      }
     };
     proc.on('error', (e) => finish(false, e.message));
     proc.on('close', (code) => finish(code === 0, flow.expired ? 'The sign-in took too long: start it again' : `agy stopped with code ${code}`));
@@ -500,7 +715,7 @@ export class AntigravityControl extends EventEmitter {
   }
 }
 
-/** Antigravity CLI's sign-in progress, for the page (there is only the one, so no account goes with it). */
+/** Antigravity CLI's sign-in progress ('flow') and readings of its plan's usage ('usage'), for the pages (there is only the one, so no account goes with them). */
 export const antigravityFlows = new EventEmitter();
 
 let control: AntigravityControl | undefined;
@@ -511,6 +726,7 @@ export function antigravityControl(db: DB, account?: string | null): Antigravity
   if (!control) {
     control = new AntigravityControl(db);
     control.on('flow', (f: LoginFlow) => antigravityFlows.emit('flow', f, undefined));
+    control.on('usage', (u: AgentUsage) => antigravityFlows.emit('usage', u));
   }
   return control;
 }

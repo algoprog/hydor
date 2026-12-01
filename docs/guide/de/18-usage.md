@@ -1,12 +1,12 @@
 # Nutzung, Limits und Kosten
 
-Claude Code, Codex und Grok Build laufen mit Tarifen, die Nutzungslimits haben, Antigravity CLI läuft mit deinem Google-AI-Tarif (sein eigenes Terminal zeigt, was davon übrig ist), und jeder Modellaufruf hat einen Preis. Dieses Thema zeigt, wo du siehst, wie viel du von jedem Tarif verbraucht hast und wann er zurückgesetzt wird, was bei einem Limit passiert (und wie Sitzungen von selbst weiterlaufen), was die Agenten im Lauf der Zeit getan haben und wie die App Kosten schätzt, auch mit Preisen, die du selbst festlegst.
+Claude Code, Codex, Grok Build und Antigravity CLI (mit deinem Google-AI-Tarif) laufen mit Tarifen, die Nutzungslimits haben, und jeder Modellaufruf hat einen Preis. Dieses Thema zeigt, wo du siehst, wie viel du von jedem Tarif verbraucht hast und wann er zurückgesetzt wird, was bei einem Limit passiert (und wie Sitzungen von selbst weiterlaufen), was die Agenten im Lauf der Zeit getan haben und wie die App Kosten schätzt, auch mit Preisen, die du selbst festlegst.
 
 ![Nutzung: wie viel du von jedem Tarif verbraucht hast und wann er zurückgesetzt wird](images/usage.webp)
 
 ## Die Seite „Nutzung“ öffnen
 
-Öffne **Nutzung** in der Leiste (auf einem Smartphone öffnest du zuerst die Seitenleiste). Ein dünner Balken unter dem Nutzung-Symbol zeigt auf einen Blick, wie viel über alle deine bezahlten Claude-Code-, Codex- und Grok-Build-Abos hinweg noch übrig ist, jeweils nach dem Limit gezählt, dem es am nächsten ist; hast du nur kostenlose Abos, zählt er diese, und ohne Abo wird er nicht angezeigt. Er wird rot, wenn nichts mehr übrig ist. Fahre mit der Maus darüber, um zu sehen, was jedes Abo noch übrig hat. Antigravity CLI zählt in diesem Balken nicht mit: Die App liest sein Kontingent nicht.
+Öffne **Nutzung** in der Leiste (auf einem Smartphone öffnest du zuerst die Seitenleiste). Ein dünner Balken unter dem Nutzung-Symbol zeigt auf einen Blick, wie viel über alle deine bezahlten Claude-Code-, Codex-, Grok-Build- und Antigravity-CLI-Abos hinweg noch übrig ist, jeweils nach dem Limit gezählt, dem es am nächsten ist; hast du nur kostenlose Abos, zählt er diese, und ohne Abo wird er nicht angezeigt. Er wird rot, wenn nichts mehr übrig ist. Fahre mit der Maus darüber, um zu sehen, was jedes Abo noch übrig hat. Antigravity CLI zählt so, wie es zuletzt gelesen wurde.
 
 Die [Seite „Nutzung“](/usage) hat drei Tabs:
 
@@ -14,7 +14,7 @@ Die [Seite „Nutzung“](/usage) hat drei Tabs:
 - **Aktivität** (`/stats`): geänderte Zeilen, Token und Sitzungen im Lauf der Zeit.
 - **Arena** (`/arena`): welche Modelle bei deinen eigenen Aufgaben gewinnen.
 
-Die App liest deine Nutzung, wenn du die Seite öffnest, und alle fünf Minuten, solange die App geöffnet ist; im Tab Grenzen liest **Aktualisieren** sie sofort erneut. Dazwischen zeigt jede Karte außerdem, was die Sitzungen dieses Kontos zuletzt vom Anbieter erfahren haben, sodass ein Limit, das eine Sitzung gerade erreicht hat, sofort auf ihrer Karte erscheint. Die Nutzung von Grok Build wird in Abständen von einigen Minuten von seinem Agenten gelesen, und **Aktualisieren** liest sie ebenfalls sofort. Bei zwei oder mehr Konten eines Agenten liest die App sie außerdem beim Start sowie dann, wenn eine Sitzung startet oder eine Nachricht erhält und die Zahlen veraltet sind.
+Die App liest deine Nutzung, wenn du die Seite öffnest, und alle fünf Minuten, solange die App geöffnet ist; im Tab Grenzen liest **Aktualisieren** sie sofort erneut. Dazwischen zeigt jede Karte außerdem, was die Sitzungen dieses Kontos zuletzt vom Anbieter erfahren haben, sodass ein Limit, das eine Sitzung gerade erreicht hat, sofort auf ihrer Karte erscheint. Die Nutzung von Grok Build wird in Abständen von einigen Minuten von seinem Agenten gelesen, und **Aktualisieren** liest sie ebenfalls sofort. Die von Antigravity CLI wird gelesen, wenn du den Tab Grenzen öffnest (nach zwei Minuten erneut), mit **Aktualisieren** und gleich nach der Anmeldung, nie in festen Abständen: Google bittet Apps, seine Tarife nicht von sich aus auszulesen. Seine Karte sagt, wie lange das her ist, und ein Limit, dessen Zurücksetzung seitdem vergangen ist, erscheint als unbenutzt. Bei zwei oder mehr Konten eines Agenten liest die App sie außerdem beim Start sowie dann, wenn eine Sitzung startet oder eine Nachricht erhält und die Zahlen veraltet sind.
 
 ## Die Limits eines Tarifs lesen
 
@@ -25,14 +25,14 @@ Jede Karte zeigt die E-Mail-Adresse und den Tarif des Kontos, wie lange es her i
 - Claude Code: **Current session (5 h)**, **Weekly · all models** und wöchentliche Limits für ein Modell, etwa **Weekly · Sonnet only**.
 - Codex: **5-hour window**, **Weekly** oder Zeitfenster anderer Länge. Hat Codex mehrere Limits, beginnt jede Zeile mit dem Namen des Limits.
 - Grok Build: wie viel von der Nutzung des Tarifs der Zeitraum verbraucht hat, in der Regel **Wöchentlich** (oder **Monatlich** oder **Täglich**, je nach Zeitraum deines Tarifs), mit dem Zeitpunkt des Zurücksetzens. Die Zahlen stammen von Grok selbst. Die Karte nennt auch den Tarif (zum Beispiel SuperGrok Heavy). Das eigene Konto von Grok Build hat seine Karte, und jedes Grok-Konto, das du hinzugefügt hast, hat eine.
-- Antigravity CLI: keine Zeilen. Sobald es eingerichtet ist, zeigt seine Karte **Antigravity CLI** die E-Mail-Adresse und den Tarif und sagt: „Antigravity CLI zeigt mit /usage in seinem eigenen Terminal, wie viel von deinem Tarif noch übrig ist.“ Die App liest sein Kontingent nicht: Sie startet Antigravity CLI nur in Sitzungen, die du startest, und als Subagent, den du anforderst. Seine Tarife Google AI Pro und Ultra werden alle fünf Stunden bis zu einem Wochenlimit aufgefrischt; Free und Plus haben ein Wochenlimit.
+- Antigravity CLI: **5 hours · Gemini models** und **Weekly · Gemini models** sowie dieselben zwei für **Claude and GPT models**, die in den Tarifen von Google eigene Limits haben. Seine Tarife Google AI Pro und Ultra werden alle fünf Stunden bis zu einem Wochenlimit aufgefrischt; Free und Plus haben ein Wochenlimit. Die Zahlen sind die von Google selbst, aus dem Befehl `/usage` der Antigravity CLI, der keine Runde ausführt und nichts vom Tarif verbraucht. Die Karte nennt außerdem den Tarif (etwa Google AI Pro), sobald eine Sitzung geöffnet war.
 
 Jede Zeile zeigt den verbrauchten Prozentsatz, einen Balken, den Prozentsatz, der übrig ist, und wann zurückgesetzt wird („wird in 2 h 15 min zurückgesetzt“; fahre mit der Maus darüber für die genaue Zeit). Ab 90 % erscheint ein Warnzeichen.
 
 Je nach Tarif zeigt die Karte außerdem:
 
 - **Zusätzliche Nutzung** (Claude): ob bezahlte Nutzung über die Limits des Tarifs hinaus aktiviert ist und wie viel von ihrem Monatslimit ausgegeben ist.
-- **Credits** (Codex, Grok Build): dein Credit-Guthaben (bei Grok Build sein vorausbezahltes Guthaben in Dollar) oder „Unbegrenzt“.
+- **Credits** (Codex, Grok Build, Antigravity CLI): dein Credit-Guthaben (bei Grok Build sein vorausbezahltes Guthaben in Dollar, bei Antigravity CLI die übrigen Google-AI-Credits) oder „Unbegrenzt“.
 - **Nach Verbrauch bezahlen** (Grok Build): wenn der Tarif es aktiviert hat, was du diesen Monat dafür ausgegeben hast im Vergleich zur Obergrenze („12,00 $ von 50,00 $ in diesem Monat“).
 - **Limit-Resets**: Resets, die du jetzt verwenden kannst (siehe [Einen Limit-Reset verwenden](#use-a-limit-reset)).
 - **Diese Woche nach Nutzungsbereich** (Claude): wie sich die Nutzung dieser Woche auf die Orte verteilt, an denen du Claude verwendest.
@@ -118,7 +118,7 @@ Weiter unten, in beiden Ansichten, noch einmal der bisherige Zeitraum, so wie ih
 
 - **Nach Agent**: jeder Agent mit Namen (Claude Code, Codex, Custom, Gemini CLI und die anderen, die etwas getan haben), mit Sitzungen, Prompts, Zeilen, Eingabe und Ausgabe.
 - **Top-Projekte**: die Ordner mit den meisten geänderten Zeilen.
-- **Nach Modell**: Sitzungen, Prompts, Eingabe, Eingabe aus dem Cache, Ausgabe und API-Kosten jedes Modells, bei den Modellen von Custom (OpenRouter, Ollama, vLLM …) ebenso wie bei denen von Claude und Codex. Klicke auf ein Modell, um die ganze Seite nur für dieses zu sehen. Bei einem Modell ohne bekannten Preis steht stattdessen **einen Preis festlegen**. Fahre mit der Maus über ein Modell für seinen Preis pro Million Token und woher er stammt („dein Preis“ oder „öffentliche Preistabelle“).
+- **Nach Modell**: Sitzungen, Prompts, Eingabe, Eingabe aus dem Cache, Ausgabe und API-Kosten jedes Modells, bei den Modellen von Custom (OpenRouter, Ollama, vLLM …) ebenso wie bei denen von Claude und Codex sowie bei denen von Grok Build und Antigravity CLI, die am Ende jeder Runde melden, was sie verbraucht hat. Klicke auf ein Modell, um die ganze Seite nur für dieses zu sehen. Bei einem Modell ohne bekannten Preis steht stattdessen **einen Preis festlegen**. Fahre mit der Maus über ein Modell für seinen Preis pro Million Token und woher er stammt („dein Preis“ oder „öffentliche Preistabelle“).
 
 Auf einem Smartphone stehen die Kacheln zu zweit in einer Zeile, und einige Tabellenspalten entfallen.
 

@@ -280,7 +280,7 @@ irm https://antigravity.google/cli/install.ps1 | iex
 
 之后该行会显示邮箱，在打开过一次会话后还会显示套餐（例如 Google AI Pro）。该行 **⋯** 菜单中的 **退出登录** 会在这台电脑上退出 Antigravity CLI，所有使用它的程序都会受影响。在终端应用中，`hydor accounts sign-in antigravity` 可以完成同样的登录。如果在未登录时启动会话，会话会停止并提示：“Antigravity CLI is not signed in: sign in with your Google account in Settings → Agents → Accounts, then try again.”
 
-**模型和思考强度。** 在会话中，**模型** 列出 Antigravity CLI 自己的模型（Gemini 4 系列模型、Gemini 3.8 Flash，以及你的套餐提供的其他模型），**思考强度** 列出它的思考级别（low、medium、high、xhigh 和 max），**权限** 列出它的权限模式。它们会在第一次会话之后显示，因为应用是在会话打开时了解到这些内容的。应用自己的工具和批准卡片的工作方式与其他 ACP 智能体相同。
+**模型和思考强度。** 在开始页面和会话中，**模型** 列出 Antigravity CLI 自己的模型（Gemini 4 系列模型、Claude 模型，以及你的套餐提供的其他模型），**思考强度**（在开始页面的 **选项** 中）列出你所选模型的思考级别，例如 low、medium、high 和 xhigh；Orchestrators 没有。**权限** 列出它的权限模式，在第一次会话之后显示。应用自己的工具和批准卡片的工作方式与其他 ACP 智能体相同。
 
 **Google 的条款在这里意味着什么。** 自 2026 年 11 月 30 日起，[Google 的条款](https://antigravity.google/terms)（第 6 点）允许在其他应用的界面中运行未经修改的 Antigravity CLI（通过 ACP，Hydor 就是这样做的）、将它作为其他智能体的子智能体，以及以无界面方式运行。条款不允许在其他软件中使用它的登录、把该程序作为其他智能体背后的原始模型，或在多人之间共享或合用一个套餐：否则 Google 可能会暂停 Antigravity 访问权限（你可以申诉，Google 账户不受影响）。设置完成后，应用会在它那一行下方说明：“Google 允许 Antigravity CLI 用于其他应用的会话，也可作为子智能体。Hydor 只把它用于你发起的会话和你要求的子智能体，并且只使用一个登录：不会在后台运行任何内容。” 在 Hydor 中，这意味着：
 
@@ -288,11 +288,11 @@ irm https://antigravity.google/cli/install.ps1 | iex
 - **你发起的会话，以及你要求的子智能体。** 开始页面、终端应用、聊天应用（Telegram 等）和免提语音可以启动它，它也可以是你发起的[竞技场](/guide/research#compare-models-in-the-arena)对比中的另一个模型。当你按名称要求时（“让 Antigravity CLI 审查一下这个”），会话的智能体可以把其中一部分交给它，作为 Hydor 子智能体。定时计划、[应用](/guide/apps)运行或其他任何自行启动的工作都会被拒绝：“Antigravity CLI 只在你发起的会话中运行，也可作为其中的子智能体运行，不会用于自行启动的工作（定时任务、应用）：Hydor 只按 Google 条款所列的范围使用你的 Google AI 套餐。请为此选择其他智能体。”
 - **应用不会自行发送消息。** 应用永远不会自己给它发消息。本来要发送的内容（子智能体的结果、应用的回答、提醒）会作为备注显示在会话中：“未发送：Hydor 不会在你的 Google AI 套餐上自行发起任何轮次，所以 Antigravity CLI 只会收到你发送的消息。如需转达，请亲自发送：”，后面跟着相应的文字。你自己做的操作（回答卡片、保存密钥、你的语音）仍然会送达它。
 - **不会自行继续。** 达到限额后，它永远不会自行继续：它没有 **用量限制解除后继续**，也没有 **重置时继续** 按钮。参见 [用量、限额和费用](/guide/usage#what-happens-when-you-hit-a-limit)。
-- **不借给其他模型。** 它的模型不会提供给 Custom 或辅助模型，因为条款不允许将它的程序作为其他智能体背后的原始模型，而且应用从不读取它的用量。
+- **不借给其他模型。** 它的模型不会提供给 Custom 或辅助模型，因为条款不允许将它的程序作为其他智能体背后的原始模型。
 
 对于无人值守的工作，例如定时任务和应用，使用 Gemini CLI 搭配 Gemini API 密钥才是正确的做法。
 
-它的用量会以卡片形式显示在 [用量页面](/usage) 上，有邮箱和套餐，但没有计量条：参见 [查看套餐的限额](/guide/usage#read-a-plans-limits)。
+它的用量会以卡片形式显示在 [用量页面](/usage) 上，有邮箱、套餐和每项限制的计量条，在你查看时读取：参见 [查看套餐的限额](/guide/usage#read-a-plans-limits)。
 
 ### 添加你自己的智能体
 

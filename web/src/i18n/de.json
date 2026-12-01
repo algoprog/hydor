@@ -29960,5 +29960,7 @@
   "Antigravity CLI is not installed yet: getting the link installs it first, with Google’s own installer.": "Antigravity CLI ist noch nicht installiert: Beim Abrufen des Links wird es zuerst mit Googles eigenem Installationsprogramm installiert.",
   "Google’s installer did not finish: {0}": "Googles Installationsprogramm wurde nicht fertig: {0}",
   "Installing Antigravity CLI first, with Google’s installer: this takes a minute or two.": "Antigravity CLI wird zuerst mit Googles Installationsprogramm installiert: Das dauert ein bis zwei Minuten.",
-  "You can also run the installer yourself, on the computer Hydor runs on, and then try again:": "Du kannst das Installationsprogramm auch selbst ausführen, auf dem Computer, auf dem Hydor läuft, und es dann erneut versuchen:"
+  "You can also run the installer yourself, on the computer Hydor runs on, and then try again:": "Du kannst das Installationsprogramm auch selbst ausführen, auf dem Computer, auf dem Hydor läuft, und es dann erneut versuchen:",
+  "Antigravity CLI is not set up here: sign in to it in Settings → Agents → Accounts": "Antigravity CLI ist hier nicht eingerichtet: Melde dich unter Einstellungen → Agenten → Konten an",
+  "Reading how much of the plan is left…": "Liest, wie viel vom Abonnement noch übrig ist …"
 }
