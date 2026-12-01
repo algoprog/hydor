@@ -385,6 +385,31 @@ test('codex: the newer activity records: started by the call id, completed by th
   assert.equal(ctool(p, 'call_a').subagent!.state, 'running');
 });
 
+test('codex: a message to one that has ended does not run it again; a follow-up task does', () => {
+  const to = (name: string, callId: string, target: string) => rec('response_item', { type: 'function_call', name, namespace: 'collaboration', call_id: callId, arguments: JSON.stringify({ target, message: TOKEN }) });
+  const answered = (callId: string) => rec('response_item', { type: 'function_call_output', call_id: callId, output: '' });
+  for (const record of [older, newer]) {
+    const p = codex([
+      ...turn,
+      spawn('call_1', { task_name: 'alpha', message: TOKEN }),
+      record('started', 'call_1', 'th-1', '/root/alpha'),
+      spawned('call_1', 'alpha'),
+      to('send_message', 'call_2', 'alpha'),
+      record('interacted', 'call_2', 'th-1', '/root/alpha'),
+      answered('call_2'),
+    ]);
+    assert.equal(ctool(p, 'call_1').subagent!.state, 'running', 'a message to one at work');
+    p.feed(JSON.stringify(older('completed', 'subagent-completed-1', 'th-1', '/root/alpha')));
+    const ended = ctool(p, 'call_1').subagent!.endedAt;
+    // Its record comes before the call's output, or after it.
+    for (const l of [to('send_message', 'call_3', 'alpha'), record('interacted', 'call_3', 'th-1', '/root/alpha'), answered('call_3'), to('send_message', 'call_4', 'alpha'), answered('call_4'), record('interacted', 'call_4', 'th-1', '/root/alpha')]) p.feed(JSON.stringify(l));
+    assert.equal(ctool(p, 'call_1').subagent!.state, 'done');
+    assert.equal(ctool(p, 'call_1').subagent!.endedAt, ended);
+    for (const l of [to('followup_task', 'call_5', 'alpha'), record('interacted', 'call_5', 'th-1', '/root/alpha'), answered('call_5')]) p.feed(JSON.stringify(l));
+    assert.equal(ctool(p, 'call_1').subagent!.state, 'running');
+  }
+});
+
 test('codex: a started record without the call id finds the call by the task name', () => {
   const p = codex([
     ...turn,

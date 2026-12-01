@@ -382,13 +382,110 @@ test('Codex: a subagent’s activity makes, runs again and ends its task (both s
   assert.equal(a.state.backgroundTasks?.length, 0);
   assert.equal(a.state.endedTasks?.[0]?.id, 'child-1', 'listed as ended');
   item('item/completed', { type: 'SubAgentActivity', id: 'sa3', agent_thread_id: 'child-1', agent_path: '/root/negotiation_review', kind: 'interacted' });
-  assert.equal(a.tasks.get('child-1')!.status, 'running', 'spoken to: running again (snake_case spelling)');
+  assert.equal(a.tasks.get('child-1')!.status, 'completed', 'spoken to: that alone does not run it again (snake_case spelling)');
   item('item/completed', { type: 'sub_agent_activity', agent_thread_id: 'child-1', kind: 'interrupted' });
   assert.equal(a.tasks.get('child-1')!.status, 'stopped');
   item('item/completed', { type: 'subAgentActivity', agentThreadId: 'child-2', agentPath: '/root/audit', kind: 'started' });
   item('item/completed', { type: 'subAgentActivity', agentThreadId: 'child-2', kind: 'errored' });
   assert.equal(a.tasks.get('child-2')!.status, 'failed');
   assert.equal(a.tasks.get('child-2')!.description, 'Audit');
+});
+
+test('Codex: a subagent that speaks to its lead, or is spoken to once it has ended, does not run: its own turns say when it does', () => {
+  // Lines of Codex 0.172 (its app server, 2026-12-01), in their order; a session showed "1 subagent" for hours: itself.
+  for (const replay of [false, true]) {
+    const { a, note } = codexLead();
+    const says = (by: string, kind: string, of: string, path: string) => {
+      for (const m of ['item/started', 'item/completed']) note(m, { threadId: by, turnId: 't', item: { type: 'subAgentActivity', id: `${kind}-${of}`, agentThreadId: of, agentPath: path, kind } }, replay);
+    };
+    const status = (thread: string, type: string) => note('thread/status/changed', { threadId: thread, status: { type, ...(type === 'active' ? { activeFlags: [] } : {}) } }, replay);
+    const turnOf = (thread: string, end?: string) => {
+      if (!end) status(thread, 'active');
+      else status(thread, 'idle');
+      note(end ? 'turn/completed' : 'turn/started', { threadId: thread, turn: { id: `${thread}-turn`, status: end ?? 'inProgress' } }, replay);
+    };
+    const running = () => (a.state.backgroundTasks ?? []).map((t) => t.description).join(', ');
+    note('turn/started', { threadId: 'lead-thread', turn: { id: 'lt' } }, replay);
+    says('lead-thread', 'started', 'alpha', '/root/alpha');
+    status('alpha', 'idle');
+    assert.equal(running(), 'Alpha', 'idle before its first turn: it is starting');
+    turnOf('alpha');
+    // It reports to its lead: the lead is no subagent of its own.
+    says('alpha', 'interacted', 'lead-thread', '/root');
+    assert.equal(running(), 'Alpha');
+    assert.ok(!a.tasks.has('lead-thread'));
+    says('lead-thread', 'completed', 'alpha', '/root/alpha');
+    turnOf('alpha', 'completed');
+    assert.equal(running(), '');
+    assert.equal(a.tasks.get('alpha')!.status, 'completed');
+    // Its lead thanks it, and so does another subagent: send_message starts no turn.
+    says('lead-thread', 'interacted', 'alpha', '/root/alpha');
+    assert.equal(running(), '');
+    says('lead-thread', 'started', 'beta', '/root/beta');
+    turnOf('beta');
+    says('beta', 'interacted', 'alpha', '/root/alpha');
+    assert.equal(running(), 'Beta');
+    turnOf('beta', 'completed');
+    says('lead-thread', 'completed', 'beta', '/root/beta');
+    assert.equal(running(), '');
+    // A follow-up task runs it again, also once Codex has unloaded it and loads it anew.
+    status('alpha', 'notLoaded');
+    says('lead-thread', 'interacted', 'alpha', '/root/alpha');
+    status('alpha', 'idle');
+    assert.equal(running(), '');
+    turnOf('alpha');
+    assert.equal(running(), 'Alpha');
+    turnOf('alpha', 'completed');
+    // An older Codex (0.148) says nothing at its end; its turn does.
+    assert.equal(running(), '');
+    // Interrupted, failed, and gone without a word.
+    turnOf('alpha');
+    says('lead-thread', 'interrupted', 'alpha', '/root/alpha');
+    turnOf('alpha', 'interrupted');
+    assert.equal(a.tasks.get('alpha')!.status, 'stopped');
+    turnOf('beta');
+    turnOf('beta', 'failed');
+    assert.equal(a.tasks.get('beta')!.status, 'failed');
+    turnOf('beta');
+    assert.equal(running(), 'Beta');
+    status('beta', 'notLoaded');
+    assert.equal(running(), '');
+    // What is told late changes nothing: its start, told again after its turn ended; the end of a turn, after the next began.
+    says('lead-thread', 'started', 'gamma', '/root/gamma');
+    turnOf('gamma');
+    turnOf('gamma', 'completed');
+    says('lead-thread', 'started', 'gamma', '/root/gamma');
+    assert.equal(running(), '');
+    turnOf('gamma');
+    says('lead-thread', 'completed', 'gamma', '/root/gamma');
+    assert.equal(running(), 'Gamma');
+    // It outlives its lead's turn, and then ends.
+    note('turn/completed', { threadId: 'lead-thread', turn: { id: 'lt', status: 'completed' } }, replay);
+    assert.equal(a.state.status, 'idle');
+    assert.equal(running(), 'Gamma');
+    turnOf('gamma', 'completed');
+    assert.equal(running(), '');
+  }
+});
+
+test('Codex: one that ran before the program started again is listed once a turn of its own starts; a thread that is no subagent never', () => {
+  const { a, note, item } = codexLead();
+  item('item/completed', { type: 'subAgentActivity', agentThreadId: 'old', agentPath: '/root/old_audit', kind: 'interacted' });
+  assert.equal(a.tasks.size, 0, 'a message to one that does not run is no work');
+  note('turn/started', { threadId: 'old', turn: { id: 'o1' } });
+  assert.deepEqual(a.state.backgroundTasks?.map((t) => [t.id, t.description, t.status]), [['old', 'Old audit', 'running']]);
+  note('turn/completed', { threadId: 'old', turn: { id: 'o1', status: 'completed' } });
+  assert.equal(a.state.backgroundTasks?.length, 0);
+  // Codex's own review of an approval runs as a thread too.
+  note('turn/started', { threadId: 'guardian', turn: { id: 'g1' } });
+  assert.ok(!a.tasks.has('guardian'));
+  // Its turn may be told before its start is: it runs, and once.
+  note('turn/started', { threadId: 'quick', turn: { id: 'q1' } });
+  item('item/started', { type: 'subAgentActivity', agentThreadId: 'quick', agentPath: '/root/quick', kind: 'started' });
+  assert.equal(a.tasks.get('quick')!.status, 'running');
+  note('turn/completed', { threadId: 'quick', turn: { id: 'q1', status: 'completed' } });
+  item('item/completed', { type: 'subAgentActivity', agentThreadId: 'quick', agentPath: '/root/quick', kind: 'started' });
+  assert.equal(a.tasks.get('quick')!.status, 'completed');
 });
 
 test('Codex: a spawnAgent call makes tasks of its receivers, and its states end them; it shows as a step, never its encrypted prompt', () => {

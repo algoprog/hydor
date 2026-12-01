@@ -28,6 +28,7 @@ import { costWords, teamInstructions } from './team.ts';
 import { inboxOf, inboxTurnEnded, pump, standingKey } from '../assistants/inbox.ts';
 import { sessionExtra } from '../sessionExtra.ts';
 import { CUT_BY_RESTART } from '../agents/acp.ts';
+import { codexSettings } from '../agents/codex.ts';
 import { initPrograms, programStatus, resetPrograms } from '../agents/programs.ts';
 import { catchUp, CHILD_INSTRUCTIONS, children, findModel, liftsAt, LONG_REPLY, OWN_SUBAGENTS_NOTE, reportTurn, resultMessage } from './index.ts';
 import { mergeTables } from '../features/registry.ts';
@@ -274,12 +275,22 @@ test('subagents are Hydor’s alone: each program’s own is switched off in eve
     assert.deepEqual(claude.disallowedTools, ['Agent', 'Task', 'Workflow', 'RemoteTrigger']);
     assert.deepEqual(claude.env, { CLAUDE_CODE_DISABLE_WORKFLOWS: '1' });
     assert.ok(!claude.instructions!.includes(OWN_SUBAGENTS_NOTE));
-    // Codex: spawn_agent and its kin.
-    assert.deepEqual(given('codex', undefined, extra).codexConfig, { features: { multi_agent: false, multi_agent_v2: false } });
+    // Codex: spawn_agent and its kin. Its flags alone leave them to the models that bring them (seen with 0.172).
+    assert.deepEqual(given('codex', undefined, extra).codexConfig, { agents: { enabled: false }, features: { multi_agent: false, multi_agent_v2: false } });
     // A program with no known switch is told; Custom has no subagents of its own.
     assert.ok(given('acp', 'gemini', extra).instructions!.includes(OWN_SUBAGENTS_NOTE));
     assert.ok(!given('acp', 'console', extra).instructions!.includes(OWN_SUBAGENTS_NOTE));
   }
+  // A Codex before 0.145 refuses a thread given [agents] enabled: it gets the flags alone, and whatever else is in the table.
+  const codex = given('codex').codexConfig!;
+  const agent = (v: string) => `web_agent/${v} (Ubuntu 24.4.0; x86_64) unknown (web_agent; 0)`;
+  for (const v of ['0.145.0', '0.161.0', '0.172.0', '0.171.0-alpha.13.2', '0.1000.0', '1.0.0', '0.0.0']) assert.deepEqual(codexSettings(agent(v), codex), codex, v);
+  assert.deepEqual(codexSettings('/usr/bin/codex:321244472:1796067178649', codex), codex, 'a version that is not told is taken for a new one');
+  for (const v of ['0.144.6', '0.142.5', '0.99.0']) assert.deepEqual(codexSettings(agent(v), codex), { features: { multi_agent: false, multi_agent_v2: false } }, v);
+  assert.deepEqual(codexSettings(agent('0.144.6'), { agents: { enabled: false, max_threads: 2 }, web_search: 'disabled' }), { agents: { max_threads: 2 }, web_search: 'disabled' });
+  assert.deepEqual(codexSettings(agent('0.144.6'), { web_search: 'disabled' }), { web_search: 'disabled' });
+  assert.deepEqual(codexSettings(agent('0.172.0')), {});
+  assert.deepEqual(codex, given('codex').codexConfig, 'what a capability gave is not changed');
   // Two capabilities that both set Codex's features keep both (memory's memories, the subagents' multi_agent).
   const shared = { features: { memories: false } };
   const merged = mergeTables(mergeTables({}, shared), { features: { multi_agent: false }, web_search: 'disabled' });

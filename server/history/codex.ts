@@ -764,7 +764,9 @@ export class CodexParser {
       return;
     }
     if (kind === 'interacted') {
-      if (call) this.setSubagent(call, (s) => ((s.state = 'running'), delete s.endedAt));
+      // A message alone starts no turn, as a follow-up task does: one that has ended stays so.
+      const message = !!recordId && this.callById(String(recordId))?.tool.name === 'send_message';
+      if (call && !message) this.setSubagent(call, (s) => ((s.state = 'running'), delete s.endedAt));
       return;
     }
     const state = kind === 'completed' ? 'done' : kind === 'interrupted' ? 'stopped' : kind === 'errored' || kind === 'failed' || kind === 'error' ? 'failed' : undefined;

@@ -171,6 +171,20 @@ function codexVersion(initialized: unknown): string {
   try { const st = fs.statSync(config.codexBin); return `${config.codexBin}:${st.size}:${Math.round(st.mtimeMs)}`; } catch { return config.codexBin; }
 }
 
+/**
+ * The capabilities' settings as this Codex (its app server's user agent) takes them. Before 0.145 its [agents] holds roles
+ * alone, and a thread given `enabled` there (the subagents' switch, server/children) is refused: those go without it.
+ */
+export function codexSettings(version: string, given: Json = {}): Json {
+  const v = /\/0\.(\d+)\.\d/.exec(version);
+  if (!isTable(given.agents) || !v || !Number(v[1]) || Number(v[1]) >= 145) return given;
+  const { agents, ...rest } = given;
+  const { enabled: _, ...roles } = agents;
+  return Object.keys(roles).length ? { ...rest, agents: roles } : rest;
+}
+
+const isTable = (v: unknown): v is Json => !!v && typeof v === 'object' && !Array.isArray(v);
+
 /** MCP servers in Codex's own config format; the app's tools need no approval. */
 function codexServers(o: CodexOpts): Record<string, unknown> {
   const out: Record<string, Record<string, unknown>> = {};
@@ -379,6 +393,14 @@ export class CodexLive extends LiveAdapter {
    * was interrupted). Nothing in its protocol stops one of the agent's commands, so they are counted, not stopped.
    */
   private commands = new Set<string>();
+  /**
+   * What each subagent's own turns said last, by its thread: running, or how the last one ended. Once heard, they alone tell
+   * whether it runs. What others say of it does not: a message to it may start no turn (Codex's send_message never does),
+   * and an older Codex (0.148) never says that one completed.
+   */
+  private childTurns = new Map<string, string>();
+  /** What each subagent is called, by its thread; also of one that is no task here (it ran before the program was started again). */
+  private childNames = new Map<string, string>();
   /** The thread's running token totals as last reported, and how many calls this process saw. */
   private usageTotal: Json | null = null;
   private calls = 0;
@@ -432,7 +454,7 @@ export class CodexLive extends LiveAdapter {
         // What the capabilities add to its instructions (memory, the assistant…).
         ...(this.opts.add?.instructions.length ? { developer_instructions: this.opts.add.instructions.join('\n\n') } : {}),
         // And to its settings (an assistant without the web: web_search "disabled").
-        ...this.opts.add?.codexConfig,
+        ...codexSettings(codexVersion(initialized), this.opts.add?.codexConfig),
       },
       cwd: this.opts.cwd,
       approvalPolicy: mode.approval,
@@ -530,16 +552,17 @@ export class CodexLive extends LiveAdapter {
 
   /**
    * What a subagent's items say, as this thread's tasks (they list in the work tray and count as running work): a
-   * subagent started (or a spawnAgent call's receivers) is a running task, one spoken to runs again, one that
-   * completed, was interrupted or failed has ended. Records of both spellings (the rollouts' snake_case too).
+   * subagent started (or a spawnAgent call's receivers) is a running task, and one that completed, was interrupted or
+   * failed has ended, unless its own turns say otherwise (onChildTurn). One spoken to is only named: the turn that this
+   * may start says that it runs again. Records of both spellings (the rollouts' snake_case too).
    */
   private onAgentItem(it: Json, started: boolean) {
     const type = typeOf(it);
     if (type === 'subagentactivity') {
       const thread = String(field(it, 'agentThreadId') ?? '');
       const act = String(it.kind ?? '').toLowerCase();
-      const status = act === 'started' || act === 'interacted' ? 'running' : act === 'completed' ? 'completed' : act === 'interrupted' ? 'stopped' : ['errored', 'failed', 'error'].includes(act) ? 'failed' : undefined;
-      if (thread && status) this.agentTask(thread, { status, path: String(field(it, 'agentPath') ?? '') });
+      const status = act === 'started' ? 'running' : act === 'completed' ? 'completed' : act === 'interrupted' ? 'stopped' : ['errored', 'failed', 'error'].includes(act) ? 'failed' : undefined;
+      if (thread && (status || act === 'interacted')) this.agentTask(thread, { status, path: String(field(it, 'agentPath') ?? '') });
       return;
     }
     if (type !== 'collabagenttoolcall') return;
@@ -571,27 +594,49 @@ export class CodexLive extends LiveAdapter {
     this.state.openCommands = this.commands.size || undefined;
   }
 
-  /** A subagent's task: made when first heard of, its name and call filled in as they are told. */
+  /**
+   * A subagent's thread on this connection said something: that a turn of its own started or ended, or that the thread is
+   * gone. A thread not known as a subagent (a review Codex runs by itself) is no task.
+   */
+  private onChildTurn(id: string, method: string, p: Json) {
+    let status: string | undefined;
+    if (method === 'turn/started') status = 'running';
+    else if (method === 'turn/completed') status = p.turn?.status === 'failed' ? 'failed' : p.turn?.status === 'interrupted' ? 'stopped' : 'completed';
+    // Gone without its turn's end.
+    else if (this.childTurns.get(id) === 'running' && (method === 'thread/closed' || (method === 'thread/status/changed' && ['notLoaded', 'systemError'].includes(p.status?.type)))) status = p.status?.type === 'systemError' ? 'failed' : 'stopped';
+    if (!status) return;
+    this.childTurns.set(id, status);
+    if (this.tasks.has(id) || this.childNames.has(id)) this.agentTask(id, {});
+  }
+
+  /** A subagent's task: made when it is first known to run or to have ended, its name and call filled in as they are told. */
   private agentTask(id: string, o: { status?: string; path?: string; callId?: string; description?: string }) {
+    // Its subagents speak to the lead as to one another: it is none of its own.
+    if (id === this.sessionId) return;
     const last = (o.path ?? '').split('/').filter(Boolean).pop();
     const name = last && last !== 'root' ? last.replace(/[_-]+/g, ' ').trim() : '';
-    const readable = name ? name[0].toUpperCase() + name.slice(1) : '';
+    if (name) this.childNames.set(id, name[0].toUpperCase() + name.slice(1));
+    const readable = this.childNames.get(id);
+    const status = this.childTurns.get(id) ?? o.status;
     let t = this.tasks.get(id);
     if (!t) {
-      t = { id, kind: 'agent', description: readable || o.description || 'Subagent', status: 'running', startedAt: this.replaying ? undefined : Date.now(), toolUseId: o.callId || undefined };
+      if (!status) return;
+      t = { id, kind: 'agent', description: readable || o.description || 'Subagent', status, startedAt: this.replaying ? undefined : Date.now(), toolUseId: o.callId || undefined };
       this.tasks.set(id, t);
     }
     if (readable) t.description = readable;
     if (o.callId && !t.toolUseId) t.toolUseId = o.callId;
-    if (o.status) t.status = o.status;
+    if (status) t.status = status;
   }
 
   private onNotification(method: string, p: Json) {
     const now = Date.now();
     // A subagent's thread runs on this connection too, and its notifications carry its own thread id: its turns, steps,
-    // settings and usage are its own, never the lead's. Only what its items tell of subagents (a deeper one it starts) counts.
+    // settings and usage are its own, never the lead's. Only that its turns start and end counts, and what its items tell
+    // of subagents (a deeper one it starts).
     if (typeof p.threadId === 'string' && this.sessionId && p.threadId !== this.sessionId) {
       if (method === 'item/started' || method === 'item/completed') this.onAgentItem(p.item ?? {}, method === 'item/started');
+      else this.onChildTurn(p.threadId, method, p);
       return;
     }
     switch (method) {

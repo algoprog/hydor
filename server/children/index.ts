@@ -86,12 +86,14 @@ export const OWN_SUBAGENTS_NOTE =
 /**
  * Subagents are Hydor's alone (start_child_session): each program's own is switched off in the sessions Hydor runs, so
  * every part of a job shows, costs and stops as a Hydor subagent does. Claude Code: its Agent tool (Task, its old name),
- * its workflows, and the cloud agents RemoteTrigger starts; Codex: spawn_agent and its kin (multi_agent, and its v2).
+ * its workflows, and the cloud agents RemoteTrigger starts; Codex: spawn_agent and its kin. Its models since GPT-5.6 bring
+ * those with them whatever the multi_agent flags say: [agents] enabled takes them away (Codex 0.145 on; codexSettings
+ * leaves it out before), unless multi_agent_v2 is on. A thread keeps what it was started with, also resumed or forked.
  * Another program is told (OWN_SUBAGENTS_NOTE), since no switch for its own is known; Custom has none.
  */
 export function ownSubagentsOff(s: Pick<SpawnInfo, 'agent' | 'acpAgent'>): SpawnAdditions {
   if (s.agent === 'claude') return { disallowedTools: ['Agent', 'Task', 'Workflow', 'RemoteTrigger'], env: { CLAUDE_CODE_DISABLE_WORKFLOWS: '1' } };
-  if (s.agent === 'codex') return { codexConfig: { features: { multi_agent: false, multi_agent_v2: false } } };
+  if (s.agent === 'codex') return { codexConfig: { agents: { enabled: false }, features: { multi_agent: false, multi_agent_v2: false } } };
   return s.acpAgent === CONSOLE_ID ? {} : { instructions: [OWN_SUBAGENTS_NOTE] };
 }
 
