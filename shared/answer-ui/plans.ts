@@ -344,7 +344,7 @@ Item = md | { text: md, note?: string, done?: boolean }   // done: ticked to beg
     id?: string                // what depends names it by
     name: string
     start: date
-    end: date                  // its last day
+    end?: date                 // its last day (a milestone has none)
     progress?: number          // 0 to 100: how much is done (a plain bar without)
     group?: string             // the heading it goes under: "Design"
     depends?: string[]         // the ids (or names) of the tasks it waits for

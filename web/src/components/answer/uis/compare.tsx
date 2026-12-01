@@ -28,11 +28,30 @@ function bestOf(row: Data, values: unknown[]): Set<number> {
   return new Set(nums.flatMap((v, i) => (v === target ? [i] : [])));
 }
 
+/** Whether a row holds the options' pros or their cons, by its label. */
+const pcOf = (row: Data) => /^(pros|cons)$/i.exec(str(row.label))?.[0].toLowerCase();
+
 function Cell({ v, row }: { v: unknown; row: Data }) {
   if (v === true) return <Check size={16} strokeWidth={2.5} className="inline text-ok" aria-label={tr('Yes')} />;
   if (v === false) return <X size={16} strokeWidth={2.5} className="inline text-fg-3" aria-label={tr('No')} />;
   if (v === null || v === undefined || v === '') return <Minus size={14} className="inline text-fg-3" />;
   if (typeof v === 'number') return <span className="tabular-nums">{withUnit(v, str(row.unit), str(row.prefix))}</span>;
+  // Several points: one under the other, pros and cons with their marks.
+  if (Array.isArray(v)) {
+    const mark = pcOf(row);
+    return (
+      <ul className="m-0 list-none space-y-1 p-0">
+        {arr(v).map((x, i) => (
+          <li key={i} className="flex gap-1.5 leading-snug">
+            {mark === 'pros' ? <Check size={14} strokeWidth={2.5} className="mt-[3px] shrink-0 text-ok" /> : mark === 'cons' ? <X size={14} strokeWidth={2.5} className="mt-[3px] shrink-0 text-err" /> : <span className="mt-[0.55em] h-1 w-1 shrink-0 rounded-full bg-fg-3" aria-hidden />}
+            <span className="min-w-0">
+              <Cell v={x} row={row} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    );
+  }
   return <Md text={v} inline />;
 }
 

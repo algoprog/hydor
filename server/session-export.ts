@@ -13,6 +13,7 @@ import os from 'node:os';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { answerUi } from '../shared/answer-ui/index.ts';
 import { answerMarkdown } from '../shared/answer-ui/text.ts';
+import { drawnData } from '../shared/answer-ui/fit.ts';
 import { isConfidential } from '../shared/confidential.ts';
 import { readPartial } from '../shared/partial-json.ts';
 import type { Agent, TimelineItem, ToolItem, UserItem } from '../shared/types.ts';
@@ -136,7 +137,7 @@ function cardMarkdown(name: string, code: string): string | null {
   if (!data || typeof data !== 'object') return null;
   const asked = name || (typeof (data as { ui?: unknown }).ui === 'string' ? String((data as { ui: string }).ui) : '');
   const spec = answerUi(asked);
-  const md = answerMarkdown(spec?.id ?? asked, data, spec?.title);
+  const md = answerMarkdown(spec?.id ?? asked, drawnData(spec, Array.isArray(data) ? { items: data } : data), spec?.title);
   return md || null;
 }
 

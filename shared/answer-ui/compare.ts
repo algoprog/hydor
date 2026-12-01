@@ -13,7 +13,7 @@ export const COMPARE: AnswerUiSpec[] = [
   items: { name: string, image?: image, subtitle?: string, badge?: string, url?: url }[]   // the columns, 2 to 6; url: its own page (the place's site, the product's), its name links to it
   rows: {
     label: string
-    values: (md | number | boolean | null)[]   // one per item, in order: true/false show as ✓/✗, null as —
+    values: (md | number | boolean | null | md[])[]   // one per item, in order: true/false show as ✓/✗, null as —, a list as points
     best?: "high" | "low" | number             // mark the highest or lowest number, or the item at that index (from 0)
     unit?: string                               // shown after each number ("g", "h", "GB")
     prefix?: string                             // shown before each number ("$")

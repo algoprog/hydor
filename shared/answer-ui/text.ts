@@ -87,6 +87,7 @@ function table(head: string[], rows: string[][]): string[] {
 
 /** A number as it reads with its unit, its prefix, or as a percent. */
 function amount(v: unknown, o: { unit?: unknown; prefix?: unknown; type?: unknown; currency?: unknown } = {}): string {
+  if (Array.isArray(v)) return v.map((x) => `• ${amount(x, o)}`).join('\n') || '—';
   if (typeof v !== 'number') return v === undefined ? '' : scalar(v);
   if (o.type === 'percent') return `${+(v * 100).toFixed(2)}%`;
   const p = str(o.prefix) || (o.type === 'money' && str(o.currency) ? `${str(o.currency)} ` : '');

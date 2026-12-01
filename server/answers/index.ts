@@ -2,17 +2,19 @@
 // tool, by writing a ```ui <name> block of JSON that the pages draw in place (web/src/components/answer); an answer with
 // several parts may hold several, and a session as many as its answers need. Every agent hears how when it starts
 // (server/formatting); this gives it find_ui, which finds the few UIs that fit what its answer shows, or each of its parts
-// (search.ts: by words and by meaning), and says the data each takes, with an example, so it can fill them in.
+// (search.ts: by words and by meaning), and says the data each takes, with an example, so it can fill them in. Cards whose
+// data was written another way are told to the agent with the next message (slips.ts).
 import { ANSWER_UI_GROUPS, ANSWER_UIS, answerUi, type AnswerUiSpec } from '../../shared/answer-ui/index.ts';
 import type { Feature, RunTool } from '../features/types.ts';
 import { dataRoutes } from './data.ts';
 import { findUis, UI_K, UI_MAX } from './search.ts';
+import { checkCards, takeCardNote } from './slips.ts';
 
 /** How agents write any UI: said once at the top of what find_ui returns. */
 export const HOW_TO_WRITE = [
   'To show one, write it in your reply where it should appear: a line ```ui <name>, its data as one JSON object, then a line ``` . It draws in place as you write.',
   'In the types: md is Markdown (bold, links, `code`, $maths$); image is a picture’s address from a search, find_media or a page you read (never a guessed one), or a path on this computer; url is the address of that thing’s own page, from a search or a page you read (never a guessed one): fill it for each thing the user may want to open, and its name links to it; date is YYYY-MM-DD, time HH:MM, datetime YYYY-MM-DDTHH:MM; tone is "good", "warn", "bad", "info" or "neutral"; a field with ? may be left out. Give numbers as numbers. The example only shows the form: fill it with your own answer’s content.',
-  'An answer with several parts may hold several blocks, each where it belongs, with a line of text between them. This holds for every answer in the conversation: in later turns use these UIs again without looking them up (the same UI again with its data brought up to date, too), and call find_ui again whenever an answer needs others.',
+  'An answer with several parts may hold several blocks, each where it belongs, with a line of text between them. This holds for every answer in the conversation: in later turns use these UIs again without looking them up (the same UI again with its data brought up to date, too) while this is still in your context, and call find_ui again whenever an answer needs others, or once the conversation has been condensed: each UI has fields of its own, so never write one from its name alone.',
   'Keep a sentence or two of text with them, and do not repeat their content in words.',
 ].join(' ');
 
@@ -121,4 +123,7 @@ export const answers: Feature = {
   // Cards that read their data from a saved spreadsheet or a data file (data.ts).
   routes: dataRoutes,
   tools: () => [findUiTool()],
+  // The cards of the turn's replies that did not hold what their UI takes, with the next message.
+  turnEnd: checkCards,
+  beforeMessage: (key) => takeCardNote(key),
 };

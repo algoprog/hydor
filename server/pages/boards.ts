@@ -5,6 +5,7 @@
 // page of it are made from. An agent is told it card by card, with each card's id, UI, size and data.
 import { blockHtml, docCss, listInfo, normalizeDoc } from '../../shared/docs.ts';
 import { answerMarkdown } from '../../shared/answer-ui/text.ts';
+import { drawnData } from '../../shared/answer-ui/fit.ts';
 import { answerUi } from '../../shared/answer-ui/index.ts';
 import {
   BOARD_LIMITS,
@@ -79,7 +80,7 @@ function markdownHtml(md: string): string {
 /** A card's data as Markdown, without the title its tile shows above it. */
 function cardBody(c: BoardCard): string {
   const spec = answerUi(c.ui);
-  const md = answerMarkdown(spec?.id ?? c.ui, c.data, spec?.title);
+  const md = answerMarkdown(spec?.id ?? c.ui, drawnData(spec, c.data), spec?.title);
   return md.replace(/^\*\*[^\n]*\*\*\n*/, '');
 }
 

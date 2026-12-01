@@ -7,6 +7,7 @@
 import { answerUi, type AnswerUiSpec } from './answer-ui/index.ts';
 import { isDataRef, REF_UIS } from './answer-ui/data-ref.ts';
 import { answerMarkdown, answerText } from './answer-ui/text.ts';
+import { drawnData } from './answer-ui/fit.ts';
 import { dataProblems } from './boards.ts';
 import { fieldId, setCardRules, type AnswerField } from './apps.ts';
 
@@ -57,8 +58,9 @@ export function cardLines(fields: AnswerField[]): string[] {
 /** A card's data as text: plain (a CSV cell) or Markdown (what an agent reads). */
 export function cardText(ui: string | undefined, data: unknown, how: 'text' | 'markdown' = 'text'): string {
   const spec = cardSpec(ui);
-  if (how === 'markdown') return answerMarkdown(spec?.id ?? ui ?? '', data, spec?.title);
-  return answerText(data, spec?.title);
+  const drawn = drawnData(spec, data);
+  if (how === 'markdown') return answerMarkdown(spec?.id ?? ui ?? '', drawn, spec?.title);
+  return answerText(drawn, spec?.title);
 }
 
 /** A result with each card field as its text, for those who read it rather than draw it; the rest as it is. */

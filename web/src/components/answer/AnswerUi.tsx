@@ -1,16 +1,18 @@
 // An answer UI in an agent's reply: a ```ui <name> block of JSON (shared/answer-ui), drawn by its view (registry.ts) in
 // place of the code. While the reply streams, what has arrived of the JSON is read as far as it can be (readPartial) and
 // drawn as it comes, an address still being written left out (no picture loads half an address); once whole it is read
-// as JSON (or as far as it can be, when the agent wrote it a little wrong). A name it does not know, or a view that fails,
-// shows the data laid out as it is (DataView). On hover or keyboard focus, its toolbar: the data itself, a copy of it as
-// text, Full screen, and under "…" Pin to a board and the card as a picture (CardTools.tsx). Loaded the first time a reply
-// has one (Markdown.tsx). A board (features/pages/board) draws its cards with CardView, the same views. A card whose data
-// names a source instead of holding its numbers (`from`: a spreadsheet kept in a project's files, or a data file, shared/answer-ui/data-ref.ts)
-// is drawn from what the server reads there, with a line naming it (DataRef.tsx).
+// as JSON (or as far as it can be, when the agent wrote it a little wrong). Data not as the UI takes it (from an agent that
+// did not look the UI up) is put right first (shared/answer-ui/fit.ts). A name it does not know, a view that fails, or data
+// no card can be made of, shows the data laid out as it is (DataView). On hover or keyboard focus, its toolbar: the data
+// itself, a copy of it as text, Full screen, and under "…" Pin to a board and the card as a picture (CardTools.tsx). Loaded
+// the first time a reply has one (Markdown.tsx). A board (features/pages/board) draws its cards with CardView, the same
+// views. A card whose data names a source instead of holding its numbers (`from`: a spreadsheet kept in a project's files,
+// or a data file, shared/answer-ui/data-ref.ts) is drawn from what the server reads there, with a line naming it (DataRef.tsx).
 import { Component, memo, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Braces, Expand, Shapes } from 'lucide-react';
-import { answerUi } from '@shared/answer-ui';
+import { answerUi, type AnswerUiSpec } from '@shared/answer-ui';
 import { isDataRef, REF_UIS } from '@shared/answer-ui/data-ref';
+import { fitCard } from '@shared/answer-ui/fit';
 import { readPartial, type JsonPath } from '@shared/partial-json';
 import { tr } from '../../i18n/runtime';
 import { BarButton, CodeBlock, CopyButton, MdCtx } from '../Markdown';
@@ -87,7 +89,11 @@ class Guard extends Component<{ children: ReactNode; fallback: ReactNode; done: 
   }
 }
 
-/**
+/** A card's data as its UI takes it, however it was written (shared/answer-ui/fit.ts); `raw`: shown as it is instead. */
+function useFit(spec: AnswerUiSpec | undefined, data: Data | null, done: boolean): { data: Data | null; raw: boolean } {
+  return useMemo(() => (spec && data ? fitCard(spec, data, done) : { data, raw: false }), [spec, data, done]);
+}
+
 /**
  * A card drawn by its UI's view (unknown, or failing: its data as it is), with nothing around it: what a board shows for
  * each of its cards. `info` is what the views read of where they are (AuiCtx); a card that reads a spreadsheet or a file
@@ -98,8 +104,9 @@ export function CardView({ name, data, info }: { name: string; data: Data; info:
   const View = spec ? UIS[spec.id] : undefined;
   const ref = !!spec && REF_UIS.has(spec.id) && isDataRef(data);
   const fed = useCardData(spec?.id ?? '', data, ref, { session: info.sessionKey, board: info.board });
-  const value = ref ? (fed.got?.data ?? null) : data;
-  const fallback = <DataView data={value ?? data} />;
+  const fit = useFit(spec, ref ? (fed.got?.data ?? null) : data, true);
+  const value = fit.data;
+  const fallback = <DataView data={fit.raw || !value ? data : value} />;
   return (
     <AuiCtx.Provider value={info}>
       {ref && !value ? (
@@ -110,7 +117,7 @@ export function CardView({ name, data, info }: { name: string; data: Data; info:
         )
       ) : (
         <Guard done fallback={fallback}>
-          {View ? <View data={value ?? data} done /> : fallback}
+          {View && !fit.raw ? <View data={value ?? data} done /> : fallback}
         </Guard>
       )}
       {ref && fed.got && <FromLine card={fed.got} loading={fed.loading} again={fed.again} />}
@@ -133,7 +140,8 @@ export function AnswerBlock({ name, code, done, demo, session, board, noPin, web
   // Its numbers read from a spreadsheet or a file, once the block is whole.
   const ref = !!spec && REF_UIS.has(spec.id) && isDataRef(parsed.value);
   const fed = useCardData(spec?.id ?? '', parsed.value, ref && done && !parsed.bad, { session: session ?? md.sessionKey, board });
-  const value = ref ? (fed.got?.data ?? null) : parsed.value;
+  const fit = useFit(spec, ref ? (fed.got?.data ?? null) : parsed.value, done);
+  const value = fit.raw ? parsed.value : fit.data;
   const [raw, setRaw] = useState(false);
   const [full, setFull] = useState(false);
   // Whether it can be a picture: asked as its toolbar shows (a map or a figure inside comes in its own time).
@@ -160,8 +168,8 @@ export function AnswerBlock({ name, code, done, demo, session, board, noPin, web
       if (isObj(v)) data = v;
     } catch {}
     const from = md.pinFrom ?? (md.sessionKey ? { session: md.sessionKey, ...(md.cwd ? { cwd: md.cwd } : {}) } : undefined);
-    return { ui: spec.id, data, title: str(data.title) || spec.title, from };
-  }, [done, spec, code, parsed.value, md.pinFrom, md.sessionKey, md.cwd, md.offline, noPin]);
+    return { ui: spec.id, data, title: str(data.title) || str(fit.data?.title) || spec.title, from };
+  }, [done, spec, code, parsed.value, fit.data, md.pinFrom, md.sessionKey, md.cwd, md.offline, noPin]);
   if (done && parsed.bad)
     return (
       <div className="my-3">
@@ -179,10 +187,10 @@ export function AnswerBlock({ name, code, done, demo, session, board, noPin, web
       )
     ) : (
       <Guard done={done} fallback={fallback}>
-        {View ? <View data={value ?? parsed.value} done={done} /> : fallback}
+        {View && !fit.raw ? <View data={value ?? parsed.value} done={done} /> : fallback}
       </Guard>
     );
-  const title = str(parsed.value.title) || spec?.title || asked || tr('Card');
+  const title = str((value ?? parsed.value).title) || spec?.title || asked || tr('Card');
   const look = () => setPictures(!raw && picturable(card.current));
   return (
     <AuiCtx.Provider value={info}>

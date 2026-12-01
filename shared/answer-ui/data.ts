@@ -14,7 +14,7 @@ export const DATA: AnswerUiSpec[] = [
   x?: (string | number)[]      // the labels along the x axis: dates, months, categories (a pie's slices, a radar's axes)
   series: {
     name: string
-    values: number[]           // one per x, in order (null for a gap); scatter: { x: number, y: number, label?: string, size?: number }[]
+    values: (number | null)[] | { x: number, y: number, label?: string, size?: number }[]   // one per x, in order (null for a gap); scatter: its points
   }[]                          // one series for a pie or donut; at most 8 otherwise
   unit?: string                // shown after values ("%", "°C", " km")
   prefix?: string              // shown before values ("$", "€")

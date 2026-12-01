@@ -2211,7 +2211,10 @@ programs shows each program's version and what is out, with Check now, Update no
   answer may hold a UI for each of its parts and a session as many as its answers need. What you tick or answer in one
   is kept on that device; a button that says Send (your pick, a quiz score, practice results, where a wheel stopped)
   sends it at once as your next message and shows Sent, leaving what you are writing in the box (into the box instead
-  when the session cannot take a message just then); an entry without a picture, or whose picture cannot load, shows without one (no empty box); **Show the data**,
+  when the session cannot take a message just then); an entry without a picture, or whose picture cannot load, shows without one (no empty box); a card whose data an agent
+  wrote in another form than the card takes (a table's rows as lists, an option's points under the option, a field by
+  another name) is put right by the UI's own type before it is drawn, or its data shown as plain labels and values when no
+  card can be made of it, and the agent hears of it with the next message; **Show the data**,
   **Copy as text** and **Full screen** (the card alone over the page, as wide as the window, scrolling when tall) sit on each, and under
   its … **Save as picture** (a PNG of the card as it looks, in the current theme, at twice its size, named after its title) and **Copy as
   picture** where the browser allows it; a card with a map, a library-drawn plot, a video player or a playground's output inside has no

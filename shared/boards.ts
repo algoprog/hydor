@@ -10,6 +10,7 @@
 // A board's title and description are the page's, as every kind's are (shared/pages.ts PageInfo). How cards refresh
 // themselves is in shared/board-refresh.ts.
 import { answerUi, type AnswerUiSpec } from './answer-ui/index.ts';
+import { shapeOf, type UiType } from './answer-ui/shape.ts';
 import { cleanCap, cleanRefresh, RefreshError, type CardRefresh } from './board-refresh.ts';
 
 export type { CardRefresh } from './board-refresh.ts';
@@ -108,93 +109,29 @@ export interface ShapeField {
 const TONES = ['good', 'warn', 'bad', 'info', 'neutral'];
 const STRINGY = new Set(['string', 'md', 'url', 'image', 'date', 'time', 'datetime']);
 
-/** A text split at a character outside any brackets. */
-function splitTop(text: string, at: string): string[] {
-  const parts: string[] = [];
-  let depth = 0;
-  let cur = '';
-  for (const ch of text) {
-    if ('{[('.includes(ch)) depth++;
-    else if ('}])'.includes(ch)) depth = Math.max(0, depth - 1);
-    if (depth === 0 && at.includes(ch)) {
-      parts.push(cur);
-      cur = '';
-    } else cur += ch;
+/** A type as one of FieldType's (a union of plain kinds as the loosest of them; a named type as any). */
+function roughly(t: UiType): FieldType {
+  if (t.k === 'union') {
+    if (t.of.every((x) => x.k === 'word')) return { t: 'enum', of: t.of.map((x) => (x as { word: string }).word) };
+    const all = t.of.map(roughly);
+    return all.every((x) => x.t === all[0].t) ? all[0] : { t: 'any' };
   }
-  parts.push(cur);
-  return parts;
+  if (t.k === 'list') return { t: 'array' };
+  if (t.k === 'obj') return { t: 'object' };
+  if (t.k === 'word') return { t: 'enum', of: [t.word] };
+  if (t.k !== 'name') return { t: 'any' };
+  if (t.name === 'tone') return { t: 'enum', of: TONES };
+  if (STRINGY.has(t.name)) return { t: 'string' };
+  return t.name === 'number' || t.name === 'boolean' ? { t: t.name } : { t: 'any' };
 }
-
-/** A type's text read as one of FieldType's (unions of plain kinds read as the loosest of them; a named type as any). */
-function typeOf(text: string): FieldType {
-  const t = text.trim().replace(/,$/, '').trim();
-  if (!t) return { t: 'any' };
-  // A union at the top: literal words make an enum; parts of one kind that kind; else any.
-  const parts = splitTop(t, '|').map((p) => p.trim());
-  if (parts.length > 1) {
-    if (parts.every((p) => /^"[^"]*"$/.test(p))) return { t: 'enum', of: parts.map((p) => p.slice(1, -1)) };
-    const kinds = new Set(parts.map((p) => typeOf(p).t));
-    return kinds.size === 1 ? typeOf(parts[0]) : { t: 'any' };
-  }
-  // A list: X[] (of objects, of words, of numbers…).
-  if (/\[\]$/.test(t)) return { t: 'array' };
-  if (t.startsWith('{')) return { t: 'object' };
-  if (/^"[^"]*"$/.test(t)) return { t: 'enum', of: [t.slice(1, -1)] };
-  if (t === 'tone') return { t: 'enum', of: TONES };
-  if (STRINGY.has(t)) return { t: 'string' };
-  if (t === 'number') return { t: 'number' };
-  if (t === 'boolean') return { t: 'boolean' };
-  return { t: 'any' };
-}
-
-/** The objects a shape's text gives at its top, each as its inside: one, or several it may be instead ("or …"), not `Name = {…}`. */
-function topObjects(text: string): string[] {
-  const out: string[] = [];
-  let depth = 0;
-  let from = -1;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (ch === '{') {
-      // A named type (`Fact = { … }`) is part of the type, not another shape of it.
-      if (depth === 0 && !/=\s*$/.test(text.slice(Math.max(0, i - 40), i))) from = i;
-      depth++;
-    } else if (ch === '}') {
-      depth = Math.max(0, depth - 1);
-      if (depth === 0 && from >= 0) {
-        out.push(text.slice(from + 1, i));
-        from = -1;
-      }
-    }
-  }
-  return out;
-}
-
-const shapes = new Map<string, ShapeField[][]>();
 
 /**
  * The top-level fields of a UI's type (its `shape`), each with whether it may be left out and roughly what it is: a list
  * for each shape its data may take (most have one; pros-cons may be one subject's or several options').
  */
 export function shapeFields(spec: AnswerUiSpec): ShapeField[][] {
-  const known = shapes.get(spec.id);
-  if (known) return known;
-  // Its notes (// … to the end of a line) are words, not type.
-  const text = spec.shape.replace(/\/\/[^\n]*/g, '');
-  const all = topObjects(text).map((body) => {
-    // Its entries: split at line breaks and commas outside any brackets; a line that is no `name?: type` goes on with
-    // the type before it.
-    const out: { name: string; optional: boolean; text: string }[] = [];
-    for (const part of splitTop(body, '\n,')) {
-      const t = part.trim();
-      if (!t) continue;
-      const m = /^([A-Za-z_$][\w$]*)(\?)?\s*:([\s\S]*)$/.exec(t);
-      if (m) out.push({ name: m[1], optional: !!m[2], text: m[3] });
-      else if (out.length) out[out.length - 1].text += ` ${t}`;
-    }
-    return out.map((f) => ({ name: f.name, optional: f.optional, type: typeOf(f.text) }));
-  });
-  shapes.set(spec.id, all.length ? all : [[]]);
-  return shapes.get(spec.id)!;
+  const { forms } = shapeOf(spec);
+  return forms.length ? forms.map((f) => Object.entries(f.fields).map(([name, x]) => ({ name, optional: x.optional, type: roughly(x.type) }))) : [[]];
 }
 
 const kindWord = (v: unknown) => (Array.isArray(v) ? 'a list' : isObj(v) ? 'an object' : typeof v === 'string' ? 'words' : typeof v === 'number' ? 'a number' : typeof v === 'boolean' ? 'true or false' : String(v));
