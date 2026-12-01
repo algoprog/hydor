@@ -296,6 +296,16 @@ const themeOfName = (file: string): UiShot['theme'] | undefined => {
   return /(^|[^a-z])dark([^a-z]|$)/i.test(name) ? 'dark' : /(^|[^a-z])light([^a-z]|$)/i.test(name) ? 'light' : undefined;
 };
 
+/** The screen a picture shows, by its file's name ("checkout-page_dark-phone.png": "Checkout page"), for one given without its label: its versions stay one screen. */
+export function labelOfName(file: string): string {
+  const words = path
+    .basename(file, path.extname(file))
+    .split(/[\s._-]+/)
+    .filter((w) => w && !/^(dark|light|desktop|computer|phone|mobile|before|after|new|old)$/i.test(w))
+    .join(' ');
+  return words ? words[0].toUpperCase() + words.slice(1) : '';
+}
+
 /** A picture file read and checked: its bytes, type and size, or why it cannot be shown. */
 function readPicture(raw: string, cwd: string): { file: string; data: Buffer; mime: string; w: number; h: number } | { file: string; error: string } {
   const file = pictureAt(raw, cwd);
@@ -320,6 +330,7 @@ function readPicture(raw: string, cwd: string): { file: string; data: Buffer; mi
 
 const SHOW: RunTool = {
   name: 'show_screenshots',
+  always: true,
   description:
     "Show the user screenshots you already have as files (taken with a script such as Playwright, another browser, a phone, or files you were given) as one card in the conversation, instead of pictures in your reply: a small picture per screen, under the headings you group them by, each opening a review beside the conversation with arrows to the others. The versions of one screen (the same label: its computer and phone sizes, its dark and light themes) show as one, with switches; give before (the path of the screen before your change) to show it beside the after one with a slider. Put all of a reply's screenshots in one call, in the order to show them. The pictures are copied and kept with the session, so they stay when you remove your copies. PNG, JPEG, WebP or GIF; up to 120 pictures.",
   annotations: { readOnlyHint: true },
@@ -350,7 +361,7 @@ const SHOW: RunTool = {
   async run(a, ctx): Promise<ToolOutput> {
     const { db } = ctx.deps;
     const entries = Array.isArray(a.shots) ? (a.shots as Record<string, unknown>[]).slice(0, 120) : [];
-    if (!entries.length) return { text: 'Give shots: a list of { file, label } to show.', isError: true };
+    if (!entries.length) return { text: 'There was nothing to show: give shots, a list of { file, label }, one for each picture.', isError: true };
     fs.mkdirSync(DIR, { recursive: true, mode: 0o700 });
     const insert = db.prepare(
       'insert into ui_shots (id, key, label, phase, viewport, url, title, width, height, bytes, created_at, theme, section, note, mime, source) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -365,6 +376,7 @@ const SHOW: RunTool = {
     const shown: string[] = [];
     const all: string[] = [];
     const screens = new Set<string>();
+    const versions = new Set<string>();
     const failed: string[] = [];
     let last = 0;
     for (const e of entries) {
@@ -374,11 +386,17 @@ const SHOW: RunTool = {
         failed.push(`${raw || '(no path)'}: ${pic.error}`);
         continue;
       }
-      const label = String(e.label ?? '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'The page';
       const section = String(e.group ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
       const note = String(e.note ?? '').replace(/\s+/g, ' ').trim().slice(0, 300);
       const viewport: UiShot['viewport'] = e.viewport === 'desktop' || e.viewport === 'phone' ? e.viewport : pic.w < 1000 && pic.h > pic.w ? 'phone' : 'desktop';
       const theme = e.theme === 'dark' || e.theme === 'light' ? e.theme : (themeOfName(pic.file) ?? '');
+      const given = String(e.label ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      const version = (l: string) => [section, l, viewport, theme].join('\n').toLowerCase();
+      const name = labelOfName(pic.file) || 'The page';
+      let label = given || name;
+      // Named by their files, two pictures of one kind are two screens (old/usage.png, new/usage.png), not one's newer picture.
+      for (let n = 2; !given && versions.has(version(label)); n++) label = `${name} (${(n === 2 && path.basename(path.dirname(pic.file))) || n})`;
+      versions.add(version(label));
       const meta = { label, viewport, theme, section, note };
       let phase: UiShot['phase'] = 'check';
       let at = Math.max(Date.now(), last + 1);
@@ -409,7 +427,7 @@ const SHOW: RunTool = {
 };
 
 const INSTRUCTIONS_SHOW =
-  "Screenshots you already have as files (taken with a script, another browser or tool, or given to you): show them with show_screenshots, all of a reply's in one call, a label per screen, its sizes and themes as versions of the same label, and a group for each part, instead of pictures in your reply (![…](…)), which the user has to scroll through one by one.";
+  "Screenshots you already have as files (taken with a script, another browser or tool, or given to you): show them with show_screenshots ({ shots: [{ file, label, group, before }] }), all of a reply's in one call, a label per screen, its sizes and themes as versions of the same label, and a group for each part, instead of pictures in your reply (![…](…)), which the user has to scroll through one by one.";
 
 const INSTRUCTIONS =
   'Web app changes: when you change how a web app looks or works in a browser (a frontend with a dev server, or HTML files; not Pages, which the user sees themselves), always show the user before and after screenshots with ui_screenshot: before your first edit, phase "before" of each screen you will change; when you are done, phase "after" of the same screens with the same labels. Start the app’s dev server first if it is not running.';

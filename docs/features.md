@@ -2252,6 +2252,10 @@ programs shows each program's version and what is out, with Check now, Update no
   same card with show_screenshots, instead of as pictures in its reply: no Chromium needed, and allowed in confidential
   sessions. The pictures are copied into the app and kept with the session (they go when it is deleted, the oldest first
   past 500 MB in all), so they stay after the agent cleans up its own files.
+- What an agent could not show (screenshots, files, a page, a saved document, an app, an experiment's run) is a step of its work and no card: its line says
+  what ("Could not show the screenshots") and opens to why, and it shows with the reply only when the turn ended without a later call making it good. The
+  app's tools read a call by their own description first (a list written as text, `paths` for `files`, a number as text), and a call that still does not fit
+  tells the agent what the tool takes, which the conversation leaves out.
 - Every file a turn changed, with its diff, and the commits it made, each opening to its message and diff. Screenshots you attach show in the conversation and open full size.
 - **Jobs** (**Jobs** on the rail, `/jobs`, with a count of what runs; [guide](guide/31-jobs.md)): the long work running
   in the background, all in one place and organized by tags: sessions' background commands, monitors and subagents

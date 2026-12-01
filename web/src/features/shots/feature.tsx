@@ -7,7 +7,7 @@ import { ShotCard } from './Review';
 export const shotsFeature: WebFeature = {
   id: 'shots',
   toolViews: {
-    ui_screenshot: { place: 'answer', many: 'shots', Row: ShotCard },
-    show_screenshots: { place: 'answer', many: 'shots', Row: ShotCard },
+    ui_screenshot: { place: 'answer', many: 'shots', failed: 'Could not take the screenshot', Row: ShotCard },
+    show_screenshots: { place: 'answer', many: 'shots', failed: 'Could not show the screenshots', Row: ShotCard },
   },
 };

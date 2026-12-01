@@ -4,6 +4,8 @@ import { isAppNotice } from '../../shared/app-notice.ts';
 import type { SessionExtra } from '../../shared/features.ts';
 import type { InboxItem } from '../../shared/inbox.ts';
 import type { ServerEvent } from '../../shared/types.ts';
+import { config } from '../config.ts';
+import { fitCall } from '../agent/calls.ts';
 import type { Deps, Feature, GivenAdditions, RunCtx, RunTool, SpawnInfo, ToolGuide, TurnInfo } from './types.ts';
 
 let list: Feature[] = [];
@@ -103,6 +105,43 @@ export function runTools(ctx: RunCtx): RunTool[] {
       return typeof r === 'string' ? add(r) : { ...r, text: add(r.text) };
     },
   }));
+}
+
+/**
+ * What each of the app's own tools takes, by name, as a session with nothing of its own is given them: a tool whose schema
+ * differs from run to run (an app's answer, submit_result) is not among them. Looked through again, at most once a minute,
+ * for one that is not there (a capability turned on since).
+ */
+let schemas: Map<string, Record<string, unknown>> | null = null;
+let schemasAt = 0;
+
+function schemaOf(name: string): Record<string, unknown> | undefined {
+  if (deps && !schemas?.has(name) && Date.now() - schemasAt > 60_000) {
+    schemas = new Map();
+    schemasAt = Date.now();
+    const ctx: RunCtx = { runId: '', key: '', agent: 'claude', cwd: config.defaultCwd, deps };
+    for (const f of list) {
+      try {
+        for (const t of f.tools?.(ctx) ?? []) schemas.set(t.name, t.inputSchema);
+      } catch {} // it lists its tools only for a session it knows
+    }
+  }
+  return schemas?.get(name);
+}
+
+/** One of the app's own tools by a step's name, whatever the server was called then. */
+const OWN_TOOL = /^mcp__(?:hydor|naget-agent|agent-console)__(.+)$/;
+export const isOwnTool = (name: string) => OWN_TOOL.test(name);
+
+/**
+ * What a step was called with, as the tool reads it: one of the app's own takes a list as JSON text or an argument under
+ * another name (fitCall, where its server takes the call, server/mcp.ts), and what a card draws is what it was given.
+ */
+export function asCalled(name: string, input: unknown): unknown {
+  const own = OWN_TOOL.exec(name)?.[1];
+  const schema = own ? schemaOf(own) : undefined;
+  if (!schema || !input || typeof input !== 'object') return input;
+  return fitCall(input, schema);
 }
 
 const isTable = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);

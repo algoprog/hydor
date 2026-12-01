@@ -49,7 +49,7 @@ import { StepClock } from '../../components/StepClock';
 import { allAnswered, answerOf, QuestionForm, type Picks } from './QuestionForm';
 import { openLightbox } from '../../components/Lightbox';
 import { commandLabel, commandLine } from '../../lib/commands';
-import { toolView } from '../registry';
+import { failedWords, toolView } from '../registry';
 import { mu } from '../../lib/machine';
 import { ReadAloudButton } from '../voice/ReadAloud';
 import { DoThisAgain } from '../apps/DoThisAgain';
@@ -247,7 +247,11 @@ const CAT_ICON: Record<string, typeof Wrench> = {
 
 /** A step as its capability presents it (registry.tsx): the kind it counts as, its verb and title. */
 function shown(t: ToolInfo): ToolInfo & { verb?: string } {
-  const s = toolView(t.name, t)?.step?.(t);
+  const view = toolView(t.name, t);
+  const s = view?.step?.(t);
+  // A failed call (or one whose arguments did not fit) reads as what could not be done, with no verb: its details have the answer.
+  const failed = failedWords(view, t);
+  if (failed) return { ...t, category: s?.category ?? t.category, title: failed, verb: '' };
   return s ? { ...t, category: s.category ?? t.category, title: s.title ?? t.title, verb: s.verb } : t;
 }
 
@@ -395,7 +399,8 @@ export function ToolDetail({ t, item, sessionKey }: { t: ToolInfo; item: ToolIte
           <Markdown text={String(input.plan)} />
         </div>
       )}
-      {tool.error && tool.category !== 'edit' && tool.category !== 'command' && <div className="text-[12px] text-err">{tool.error}</div>}
+      {/* Mostly the answer's own first line, which is shown above already. */}
+      {tool.error && tool.category !== 'edit' && tool.category !== 'command' && !tool.output?.trimStart().startsWith(tool.error) && <div className="text-[12px] text-err">{tool.error}</div>}
     </div>
   );
 }
@@ -494,8 +499,10 @@ export const ToolRow = memo(function ToolRow({
   const isOpen = open || !!forceOpen;
 
   // The app's own tools (show_html, web_search…) show as their capability draws them (registry.tsx).
+  // A failed call reads as a step wherever it shows, with the reply too (Timeline.tsx): its answer is for the agent.
   const view = toolView(t.name, t);
-  if (view && !(inWork && view.place === 'answer')) return <view.Row item={item} sessionKey={sessionKey} more={more} />;
+  const asStep = !!failedWords(view, t) || (inWork && (view?.place === 'answer' || view?.place === 'attention'));
+  if (view && !asStep) return <view.Row item={item} sessionKey={sessionKey} more={more} />;
   if (t.category === 'todo') return <TodoCard t={t} sessionKey={sessionKey} />;
   if (t.category === 'question') return <QuestionCard t={t} sessionKey={sessionKey} />;
 

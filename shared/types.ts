@@ -197,6 +197,8 @@ export interface ToolInfo {
   answers?: Record<string, string>;
   agentId?: string;
   error?: string;
+  /** A call of one of the app's own tools whose arguments it could not use (server/agent/calls.ts): the agent was told what it takes and nothing was done, so it is only ever a step of the work. */
+  misfit?: boolean;
   /** The agent's own guard refused the command (auto-mode classifier / built-in safety check): the reason it gave. */
   blocked?: string;
   /** Custom's Auto mode decided this step without asking: "Auto: routine command", or why it stopped it. */

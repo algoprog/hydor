@@ -186,8 +186,8 @@ function ScreenRow({ item }: { item: ToolItem; sessionKey: string }) {
 }
 
 export const BUILDER_VIEWS = {
-  app_sketch: { place: 'answer' as const, Row: SketchRow },
-  app_save: { place: 'answer' as const, Row: SavedRow },
-  app_try: { place: 'answer' as const, Row: TriedRow },
-  app_screen: { place: 'answer' as const, Row: ScreenRow },
+  app_sketch: { place: 'answer' as const, failed: 'Could not sketch the app', Row: SketchRow },
+  app_save: { place: 'answer' as const, failed: 'Could not save the app', Row: SavedRow },
+  app_try: { place: 'answer' as const, failed: 'Could not try the app', Row: TriedRow },
+  app_screen: { place: 'answer' as const, failed: 'Could not make its screen', Row: ScreenRow },
 };

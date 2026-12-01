@@ -26,8 +26,6 @@ function Note({ children }: { children: ReactNode }) {
   return <div className="tl-item my-1 flex items-center gap-2 px-1 text-[12.5px] text-fg-3">{children}</div>;
 }
 
-const failure = (item: ToolItem) => (item.tool.output ?? item.tool.error ?? '').slice(0, 300);
-
 /** The icon square every card here leads with, as the file cards do. */
 function Tile({ children, tone = 'accent' }: { children: ReactNode; tone?: 'accent' | 'muted' }) {
   return <span className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px]', tone === 'accent' ? 'bg-accent-soft text-accent' : 'bg-bg-2 text-fg-3')}>{children}</span>;
@@ -171,7 +169,6 @@ export function SavedPageCard({ item, sessionKey, more }: { item: ToolItem; sess
   const deck = kind !== null;
   // A deck stands whole: its slide is as tall as the card's width makes it (16:9), its buttons under it.
   const max = kind === 'slides' ? Math.max(fit, 900) : fit;
-  const noun = kind === 'slides' ? 'the slides' : kind === 'doc' ? 'the document' : kind === 'sheet' ? 'the spreadsheet' : kind === 'tex' ? 'the LaTeX document' : kind === 'notebook' ? 'the notebook' : kind === 'diagram' ? 'the diagram' : kind === 'board' ? 'the board' : 'the page';
   const status = saving ? ' · saving a new version…' : ref && !current ? ' · a newer one is there' : '';
   // A spreadsheet this turn changed (every save of it named one already there): what changed, against the version
   // before the turn's first save (its saves in a row are one version, store.ts addVersion).
@@ -193,7 +190,6 @@ export function SavedPageCard({ item, sessionKey, more }: { item: ToolItem; sess
       toastError(e);
     }
   };
-  if (item.tool.status === 'error') return <Note>{`Could not save ${noun}`}: {failure(item)}</Note>;
   if (wide && besideOpen) {
     // What is being written, and how much of the call has come (nothing to count for an agent that hands over whole calls).
     const size = draft?.text ? ` · ${kb(draft.text.length)}` : '';
@@ -408,7 +404,6 @@ export function PublishCard({ item }: { item: ToolItem; sessionKey: string }) {
     }
   };
 
-  if (item.tool.status === 'error') return <Note>Could not ask to publish: {failure(item)}</Note>;
   if (!id)
     return (
       <Note>

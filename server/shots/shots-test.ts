@@ -16,7 +16,7 @@ import { canCapture, closeCapture, withTab } from '../capture/index.ts';
 import { openDb } from '../db.ts';
 import type { UiShot } from '../../shared/shots.ts';
 import type { Deps, RunCtx, ToolOutput } from '../features/types.ts';
-import { initShots, kitPage, kitScript, pairOf, pathOf, shotOf, shots, whereTo } from './index.ts';
+import { initShots, kitPage, kitScript, labelOfName, pairOf, pathOf, shotOf, shots, whereTo } from './index.ts';
 
 if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
   console.error('Run with DATA_DIR=/tmp/… so nothing touches real data.');
@@ -171,6 +171,19 @@ const gif = (w: number, h: number) => {
   ok(!('section' in get(pRoom)) && !('note' in get(pRoom)), 'no group or note are left out');
   const listed = (await app.inject({ url: '/api/shots?key=claude:show' })).json().shots as UiShot[];
   ok(listed.length === 6 && listed.map((x) => x.id).join() === idsOf(r1.text).join(), 'they are listed in the order given');
+
+  // Without a label: the screen's name is the file's, its versions one screen, two pictures of one kind two screens.
+  ok(labelOfName('/x/checkout-page_dark-phone.png') === 'Checkout page' && labelOfName('/x/dark.png') === '' && labelOfName('/x/1-dialog.webp') === '1 dialog', 'a screen is named by its file, without what only says its version');
+  for (const d of ['old', 'new']) {
+    fs.mkdirSync(path.join(tmp, d));
+    fs.writeFileSync(path.join(tmp, d, 'usage-dark.png'), png(1440, 900, d));
+  }
+  fs.writeFileSync(path.join(tmp, 'new', 'usage-light-phone.png'), png(780, 1688, 'PHONE'));
+  const r0 = await call([{ file: path.join(tmp, 'old/usage-dark.png') }, { file: path.join(tmp, 'new/usage-dark.png') }, { file: path.join(tmp, 'new/usage-light-phone.png') }]);
+  const named = idsOf(r0.text).map((id) => get(id).label);
+  ok(named.join() === 'Usage,Usage (new),Usage' && r0.text.startsWith('Showed the user 2 screens (3 pictures)'), `pictures without labels are named by their files, none hidden behind another (${named.join()})`);
+  const none = (await show.run({ title: 'Before and after', shots: [] }, ctx)) as ToolOutput;
+  ok(none.isError === true && none.text.startsWith('There was nothing to show: give shots'), 'a call with no pictures says so');
 
   // Before and after, with a slider.
   const r2 = await call([{ file: afterPng, label: 'Checkout', group: 'Pay', before: beforePng }]);

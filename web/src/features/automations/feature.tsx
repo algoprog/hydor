@@ -83,8 +83,8 @@ export const automationsFeature: WebFeature = {
   id: 'automations',
   toolViews: {
     // A proposal needs you: outside the folded work.
-    schedule_task: { place: 'attention', Row: ProposalCard, step: (t) => ({ verb: running(t) ? 'Proposing' : 'Proposed', title: arg(t, 'name') ?? 'a scheduled task' }) },
-    update_task: { place: 'attention', Row: ProposalCard, step: () => ({ verb: 'Proposed', title: 'a change to a task' }) },
+    schedule_task: { place: 'attention', failed: 'Could not propose the task', Row: ProposalCard, step: (t) => ({ verb: running(t) ? 'Proposing' : 'Proposed', title: arg(t, 'name') ?? 'a scheduled task' }) },
+    update_task: { place: 'attention', failed: 'Could not propose the change', Row: ProposalCard, step: () => ({ verb: 'Proposed', title: 'a change to a task' }) },
     list_tasks: { Row: StepRow, step: (t) => ({ category: 'read', verb: running(t) ? 'Looking at' : 'Looked at', title: 'the scheduled tasks' }) },
     report_outcome: {
       Row: StepRow,

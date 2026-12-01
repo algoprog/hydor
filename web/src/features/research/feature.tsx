@@ -307,6 +307,7 @@ export const researchFeature: WebFeature = {
   toolViews: {
     prior_work: {
       place: 'answer',
+      failed: 'Could not check for earlier work',
       Row: PriorWorkCard,
       step: (t) => {
         const idea = (t.input as { idea?: unknown } | undefined)?.idea;

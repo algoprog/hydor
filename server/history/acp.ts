@@ -15,7 +15,8 @@
 // `_meta.hydor`, or `_meta.naget` from before the rename, the cost when it knows it). Another ACP agent may send the cost alone.
 // Grok Build and Antigravity CLI say what a turn used as it ends (`used`, server/agents/acp.ts turnUse).
 import type { FileChange, GoalInfo, SessionStats, TimelineItem, TodoEntry, ToolCategory, ToolInfo, ToolItem } from '../../shared/types.ts';
-import { ActivityLog, clip, emptyStats, firstLine, snippetDiff, stripWrappers, wholeFileDiff, type Chunk } from './common.ts';
+import { ActivityLog, clip, emptyStats, failedAnswer, firstLine, snippetDiff, stripWrappers, wholeFileDiff, type Chunk } from './common.ts';
+import { asCalled } from '../features/registry.ts';
 import { splitHandoff } from '../handoff.ts';
 import { argumentsOf, CALL_TOOL } from '../mcp-fit.ts';
 import type { ParserOptions, SummaryData } from './claude.ts';
@@ -55,6 +56,9 @@ const KIND: Record<string, ToolCategory> = {
 };
 
 const STATUS: Record<string, ToolInfo['status']> = { pending: 'running', in_progress: 'running', completed: 'ok', failed: 'error' };
+
+/** What a call has answered: a failed one's as people see it. */
+const answered = (name: string, status: ToolInfo['status'], text: string): { text: string; misfit?: true } => (status === 'error' && text ? failedAnswer(name, text) : { text });
 
 /** How Custom titles a call of the app's own tools ("naget-agent: …" before the rename). */
 const CUSTOM_OWN = /^(?:hydor|naget-agent): (\w+)$/;
@@ -375,15 +379,19 @@ export class AcpParser {
         const id = String(u.toolCallId ?? `t${this.seq++}`);
         const category = KIND[u.kind] ?? 'other';
         const files = acpDiffs(u.content);
-        const out = clip(acpText(u.content) || terminalOutput(u), MAX_OUTPUT);
         // The app's own tools by their full name, which lets their views show.
         const own = ownToolOf(u);
+        const name = own ? `mcp__hydor__${own}` : String(u.kind ?? 'tool');
+        const status = STATUS[u.status] ?? 'running';
+        const said = answered(name, status, acpText(u.content) || terminalOutput(u));
+        const out = clip(said.text, MAX_OUTPUT);
         const tool: ToolInfo = {
-          name: own ? `mcp__hydor__${own}` : String(u.kind ?? 'tool'),
+          name,
           category,
           title: own ? ownTitle(u, own) : String(u.title ?? u.kind ?? 'Tool'),
-          status: STATUS[u.status] ?? 'running',
-          input: own ? ownInput(u) : u.rawInput,
+          status,
+          ...(said.misfit ? { misfit: true } : {}),
+          input: own ? asCalled(name, ownInput(u)) : u.rawInput,
           output: out.text || undefined,
           truncated: out.truncated || undefined,
           files: files.length ? files : undefined,
@@ -408,20 +416,24 @@ export class AcpParser {
         const files = u.content ? acpDiffs(u.content) : [];
         // Terminal output arrives in pieces to append (Zed's extension); other output replaces what was shown.
         const piece = terminalOutput(u);
-        const text = (u.content ? acpText(u.content) : '') || (piece ? (prev.tool.output ?? '') + piece : '');
-        const out = text ? clip(text, MAX_OUTPUT) : null;
         const own = ownToolOf(u);
         // Which tool call_tool calls is said where its arguments are, which an update may leave out.
         const named = own === CALL_TOOL ? undefined : own;
+        const name = named ? `mcp__hydor__${named}` : prev.tool.name;
+        const status = u.status ? (STATUS[u.status] ?? prev.tool.status) : prev.tool.status;
+        // The answer may come before the word that it failed.
+        const said = answered(name, status, (u.content ? acpText(u.content) : '') || (piece ? (prev.tool.output ?? '') + piece : '') || (status === 'error' ? (prev.tool.output ?? '') : ''));
+        const out = said.text ? clip(said.text, MAX_OUTPUT) : null;
         const tool: ToolInfo = {
           ...prev.tool,
-          name: named ? `mcp__hydor__${named}` : prev.tool.name,
+          name,
           title: named ? ownTitle(u, named) : u.title && !own ? String(u.title) : prev.tool.title,
-          status: u.status ? (STATUS[u.status] ?? prev.tool.status) : prev.tool.status,
+          status,
+          ...(said.misfit ? { misfit: true } : {}),
           output: out ? out.text || undefined : prev.tool.output,
           truncated: out ? out.truncated || undefined : prev.tool.truncated,
           files: files.length ? files : prev.tool.files,
-          input: own && u.rawInput ? ownInput(u) : (u.rawInput ?? prev.tool.input),
+          input: own && u.rawInput ? asCalled(name, ownInput(u)) : (u.rawInput ?? prev.tool.input),
           category: u.kind ? (KIND[u.kind] ?? prev.tool.category) : prev.tool.category,
           auto: typeof u._meta?.auto === 'string' ? u._meta.auto : prev.tool.auto,
         };

@@ -17,8 +17,9 @@ import { AgentIcon } from '../../components/AgentIcon';
 import { QuoteSelection } from './QuoteSelection';
 import { ConvZoomCtx, zoomOf } from '../../lib/convZoom';
 import { AssistantBlock, hiddenThought, SessionCtx, StepLine, stepsIcon, summarize, SystemRow, ThinkingRow, ToolRow, UNFOLD, UserBubble, WorkTime } from './items';
+import { stepsOfWork, type PlacedCall } from './failedCalls';
 import { noteLike, noteTitle, partsOf, plainText, runsOf, type Part, type Run } from './outline';
-import { toolView } from '../registry';
+import { failedWords, toolView } from '../registry';
 import { LooseNotes, type NoteGroup, NoteChips, TurnNotes, turnChips, useSessionNotes } from './Notes';
 import { ProgramCards } from '../children/ProgramCard';
 import { joinedNews } from '@shared/children';
@@ -128,6 +129,21 @@ const isOpenQuestion = (it: TimelineItem) =>
 /** Where one of the app's own tools shows (registry.tsx): with the reply, outside the fold, or in the work. */
 const placeOf = (it: TimelineItem) => (it.kind === 'tool' ? toolView(it.tool.name, it.tool)?.place : undefined);
 
+/** A failed call whose view has words for it (registry.tsx `failed`): it reads as a line, not as the card its tool makes. */
+const showsFailure = (it: TimelineItem) => it.kind === 'tool' && it.tool.status === 'error' && !!failedWords(toolView(it.tool.name, it.tool), it.tool);
+
+/** Of the turn's calls shown with the reply or outside the fold, those that are steps of the work after all (failedCalls.ts). */
+function stepsOfFailed(work: TimelineItem[], ended: boolean): Set<string> {
+  const calls: PlacedCall[] = [];
+  for (const it of work) {
+    if (it.kind !== 'tool') continue;
+    const view = toolView(it.tool.name, it.tool);
+    if (view?.place !== 'answer' && view?.place !== 'attention') continue;
+    calls.push({ id: it.id, kind: manyOf(it) ?? it.tool.name, status: it.tool.status, misfit: it.tool.misfit, hasFailedWords: !!failedWords(view, it.tool) });
+  }
+  return stepsOfWork(calls, ended);
+}
+
 /** A call that came to nothing: it failed, was declined, or was stopped. */
 const cameToNothing = (i: ToolItem) => i.tool.status === 'error' || i.tool.status === 'declined' || i.tool.status === 'interrupted';
 
@@ -222,12 +238,16 @@ function segment(items: TimelineItem[]): Segment[] {
     cur!.work.push(it);
   }
   for (const s of out) {
-    s.attention = s.work.filter((i) => isOpenQuestion(i) || placeOf(i) === 'attention');
+    // A failed call is the agent's business, which calls again: it stays a step of the work unless the turn ended on it.
+    const steps = stepsOfFailed(s.work, !!s.end);
+    s.attention = s.work.filter((i) => isOpenQuestion(i) || (placeOf(i) === 'attention' && !steps.has(i.id)));
     if (s.attention.length) s.work = s.work.filter((i) => !s.attention.includes(i));
     // Pages the agent showed (and what else the app's tools put with a reply) belong with it, outside the folded work;
     // a page saved several times, once: its newest version. Its earlier saves stay steps of the work.
-    const withReply = s.work.filter((it) => placeOf(it) === 'answer');
-    const { hidden, same } = newestOfSame(withReply);
+    const withReply = s.work.filter((it) => placeOf(it) === 'answer' && !steps.has(it.id));
+    // A failure that shows with the reply is a line of its own: it is neither a save nor one of the saves' versions.
+    const failedShown = new Set(withReply.filter((it) => showsFailure(it)).map((it) => it.id));
+    const { hidden, same } = newestOfSame(withReply.filter((it) => !failedShown.has(it.id)));
     // Its card stays where the page first came, whichever save it shows.
     const at = new Map([...same].map(([lead, g]) => [g.first, withReply.find((it) => it.id === lead)!]));
     const pages = withReply.flatMap((it) => (at.has(it.id) ? [at.get(it.id)!] : hidden.has(it.id) || same.has(it.id) ? [] : [it]));
@@ -259,7 +279,8 @@ function together(items: TimelineItem[], same: Segment['same']): { key: string; 
   const out: { key: string; item: TimelineItem; more?: ToolItem[] }[] = [];
   const first = new Map<string, { key: string; item: TimelineItem; more?: ToolItem[] }>();
   for (const it of items) {
-    const group = it.kind === 'tool' ? manyOf(it) : undefined;
+    // A failed call that shows with the reply is its own entry, never a part of a group's card.
+    const group = it.kind === 'tool' && !showsFailure(it) ? manyOf(it) : undefined;
     const lead = group ? first.get(group) : undefined;
     if (lead) (lead.more ??= []).push(it as ToolItem);
     else {

@@ -1,4 +1,6 @@
 import type { ActivityCounters, FileChange, SessionStats, TimelineItem, ToolInfo } from '../../shared/types.ts';
+import { forPeople, misfitted } from '../../shared/tool-notes.ts';
+import { isOwnTool } from '../features/registry.ts';
 
 /** Raising an agent's version re-reads all of its transcripts from the start (Claude 6: background tasks; 13, Codex 8, ACP 2: the time each session worked). */
 export const PARSE_VERSION = { claude: 13, codex: 8, acp: 2 } as const;
@@ -109,6 +111,14 @@ export function hunksToDiff(hunks: Hunk[]): string {
     for (const l of h.lines) out.push(l);
   }
   return out.join('\n');
+}
+
+/**
+ * What a failed call answered, as people see it: without what was added for the agent alone (what the tool takes).
+ * `misfit`: one of the app's own tools could not use the call as it was written.
+ */
+export function failedAnswer(name: string, raw: string): { text: string; misfit?: true } {
+  return { text: forPeople(raw), ...(isOwnTool(name) && misfitted(raw) ? { misfit: true } : {}) };
 }
 
 /** Whole-file diff for a new or deleted file. */

@@ -87,6 +87,12 @@ export interface RunTool {
   inputSchema: Record<string, unknown>;
   /** MCP's hints: a tool that only reads (`readOnlyHint`) may run beside other reads, and in Plan mode. */
   annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean; openWorldHint?: boolean };
+  /**
+   * In the agent's prompt from its first request, whole: Claude Code otherwise names a server's tools only, until it looks one
+   * up, and forgets what it looked up once the conversation is condensed. For the few that agents are told to end a turn's work
+   * with. Each costs its description in every request, and a change to it has the sessions open then read their context anew.
+   */
+  always?: boolean;
   run(args: Record<string, any>, ctx: RunCtx): Promise<string | ToolOutput>;
 }
 

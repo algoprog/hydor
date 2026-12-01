@@ -66,6 +66,12 @@ export interface ToolView {
    * coming to it as `more`; they stay steps of the work, drawn as their `step` says.
    */
   same?: (t: ToolInfo) => string | undefined;
+  /**
+   * What a failed call reads as ("Could not show the screenshots"), for a tool shown with the reply or outside the fold. Its answer is written for the
+   * agent, which mostly calls again: so a failed call is a step of the work (its line says this; its details, what it answered), and shows on a line
+   * of its own with the reply only when the turn is over and no later call of its kind made it good.
+   */
+  failed?: string | ((t: ToolInfo) => string);
   Row: ComponentType<{ item: ToolItem; sessionKey: string; more?: ToolItem[] }>;
 }
 
@@ -193,6 +199,16 @@ export function toolView(name: string, t?: ToolInfo): ToolView | undefined {
       if (v) return v;
     }
   return undefined;
+}
+
+/**
+ * What a failed call of one of the app's own tools reads as, when its view has words for it (also a call whose arguments did not fit).
+ * Not a call the person said no to ("The user said no…", which the experiments' cards answer with "You said no"): that is not a failure.
+ */
+export function failedWords(view: ToolView | undefined, t: ToolInfo): string | undefined {
+  if (!view?.failed || (t.status !== 'error' && !t.misfit)) return undefined;
+  if (!t.misfit && /^The user said no/.test(t.output ?? '')) return undefined;
+  return typeof view.failed === 'function' ? view.failed(t) : view.failed;
 }
 
 export function noteView(kind: string): NoteView | undefined {

@@ -17,6 +17,7 @@ import { frameHtml } from './pages/kit.ts';
 import type { RunCtx, ToolOutput } from './features/types.ts';
 import type { SessionManager } from './sessions.ts';
 import { programRefusal } from './agents/programs.ts';
+import { fitCall, misfitNote, wrongIn } from './agent/calls.ts';
 import { callTool, fitTools } from './mcp-fit.ts';
 
 const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
@@ -28,7 +29,34 @@ interface Tool {
   description: string;
   inputSchema: Record<string, unknown>;
   annotations?: Record<string, unknown>;
+  /** Kept whole in the agent's prompt (RunTool's `always`, for Claude Code). */
+  always?: boolean;
   run: (args: Record<string, any>) => Promise<string | ToolOutput>;
+}
+
+/**
+ * A tool as agents call it. They may write a call without what it takes in front of them (Claude Code shows its model a
+ * server's tools by name until it looks one up, and forgets it once the conversation is condensed): the arguments are read
+ * by the tool's own schema first (a list as JSON text, an argument under another name), and a call that fails and still does
+ * not fit is told what the tool takes. That note is the agent's alone: the conversation leaves it out (shared/tool-notes.ts).
+ */
+export function readingCalls(t: Tool): Tool {
+  return {
+    ...t,
+    async run(given) {
+      const args = fitCall(given, t.inputSchema);
+      const told = (text: string) => {
+        const wrong = wrongIn(args, t.inputSchema);
+        return wrong.length ? `${text.trimEnd()}\n\n${misfitNote(t.name, t.inputSchema, wrong)}` : text;
+      };
+      try {
+        const r = await t.run(args);
+        return typeof r === 'string' || !r.isError ? r : { ...r, text: told(r.text) };
+      } catch (e) {
+        throw new Error(told(String((e as Error)?.message ?? e)));
+      }
+    },
+  };
 }
 
 /**
@@ -57,7 +85,15 @@ async function answer(m: Rpc, tools: Tool[], info: ServeInfo): Promise<object | 
     case 'ping':
       return ok({});
     case 'tools/list':
-      return ok({ tools: (info.listed ?? tools).map(({ name, description, inputSchema, annotations }) => ({ name, description, inputSchema, ...(annotations ? { annotations } : {}) })) });
+      return ok({
+        tools: (info.listed ?? tools).map(({ name, description, inputSchema, annotations, always }) => ({
+          name,
+          description,
+          inputSchema,
+          ...(annotations ? { annotations } : {}),
+          ...(always ? { _meta: { 'anthropic/alwaysLoad': true } } : {}),
+        })),
+      });
     case 'tools/call': {
       const tool = tools.find((t) => t.name === m.params?.name);
       if (!tool) return fail(-32602, `Unknown tool: ${m.params?.name}`);
@@ -279,7 +315,7 @@ export function mcpRoutes(app: FastifyInstance, db: DB, sessions: SessionManager
   app.post('/mcp', { bodyLimit: 1024 * 1024 }, async (req, reply) => {
     if (!checkBearer(db, req)) return reply.code(401).header('WWW-Authenticate', 'Bearer').send({ error: 'A token from Settings → Connect other agents is needed' });
     // The user's apps (server/apps) come as tools too, as they are now.
-    return serve(req, reply, [...tools, ...appMcpTools()], info);
+    return serve(req, reply, [...tools, ...appMcpTools()].map(readingCalls), info);
   });
   app.post('/mcp/run/:token', { bodyLimit: MAX_RUN_BODY }, async (req, reply) => {
     const runId = runOf((req.params as { token: string }).token);
@@ -290,12 +326,14 @@ export function mcpRoutes(app: FastifyInstance, db: DB, sessions: SessionManager
     const gone = new AbortController();
     reply.raw.on('close', () => reply.raw.writableFinished || gone.abort());
     const ctx: RunCtx = { runId, key: live.key, agent: live.agent, acpAgent: live.acpAgent, cwd: live.cwd, deps: featureDeps(), signal: gone.signal };
-    const tools: Tool[] = runTools(ctx).map((t) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema, annotations: t.annotations, run: (a) => t.run(a, ctx) }));
+    const tools: Tool[] = runTools(ctx).map((t) =>
+      readingCalls({ name: t.name, description: t.description, inputSchema: t.inputSchema, annotations: t.annotations, ...(t.always && live.agent === 'claude' ? { always: true } : {}), run: (a) => t.run(a, ctx) }),
+    );
     const callStarted = (id: string) => sessions.adapterByRun(runId)?.callStarted(id);
     // Antigravity CLI shows its model only so much of a server: the tools that matter most, and one that calls the others.
     if (sessions.acpAccountAgentOf(live.key) === 'antigravity') {
       const { offered, left } = fitTools(tools);
-      const more: Tool[] = left.length ? [callTool(left)] : [];
+      const more: Tool[] = left.length ? [readingCalls(callTool(left))] : [];
       return serve(req, reply, [...tools, ...more], { callStarted, listed: [...offered, ...more] });
     }
     return serve(req, reply, tools, { callStarted });

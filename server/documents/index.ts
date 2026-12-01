@@ -83,6 +83,7 @@ async function pagesPdf(file: string): Promise<{ pdf: string; v: string }> {
 
 const PRESENT: RunTool = {
   name: 'present_files',
+  always: true,
   // It shows files; it changes none.
   annotations: { readOnlyHint: true },
   description: [
@@ -241,7 +242,7 @@ export const documents: Feature = {
     // Reading documents and the PDF tools are about those tools alone (guides); presenting what a turn made holds whatever tools are in use.
     instructions: [
       KEEP_LOCAL,
-      'Whenever a turn makes or changes files for the user (a document, a paper, a spreadsheet, slides, a PDF, a notebook, images), updates included, finish it by calling present_files with them: they show as cards the user can open and download (a notebook opens in the notebook page, to run). In your reply, name each file as a Markdown link to its path ([report.pdf](/full/path/report.pdf)): a click opens it in the app’s file viewer.',
+      'Whenever a turn makes or changes files for the user (a document, a paper, a spreadsheet, slides, a PDF, a notebook, images), updates included, finish it by calling present_files with them ({ files: [{ path, caption }] }): they show as cards the user can open and download (a notebook opens in the notebook page, to run). In your reply, name each file as a Markdown link to its path ([report.pdf](/full/path/report.pdf)): a click opens it in the app’s file viewer.',
     ],
     guides: [
       { tools: ['read_document'], text: 'Documents: read PDF, Word, Excel, PowerPoint and other documents with read_document.' },

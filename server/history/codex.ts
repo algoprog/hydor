@@ -10,6 +10,7 @@ import {
   addFileStats,
   clip,
   emptyStats,
+  failedAnswer,
   firstLine,
   GEN_MS_CAP,
   makeFileChange,
@@ -20,6 +21,7 @@ import {
   wholeFileDiff,
   type Chunk,
 } from './common.ts';
+import { asCalled } from '../features/registry.ts';
 import { splitHandoff } from '../handoff.ts';
 import type { ParserOptions, SummaryData } from './claude.ts';
 
@@ -502,14 +504,17 @@ export class CodexParser {
         break;
       }
       case 'McpToolCall': {
+        const name = `mcp__${it.server}__${it.tool}`;
         const result = it.result?.content ? mcpText(it.result.content) : it.error ? JSON.stringify(it.error) : '';
-        const c = clip(result, MAX_OUTPUT);
+        const failed = it.status === 'failed' ? failedAnswer(name, result) : null;
+        const c = clip(failed?.text ?? result, MAX_OUTPUT);
         this.toolItem(id, ts, startedAt, {
-          name: `mcp__${it.server}__${it.tool}`,
+          name,
           category: 'mcp',
           title: `${it.server} · ${it.tool}`,
-          status: it.status === 'failed' ? 'error' : 'ok',
-          input: it.arguments,
+          status: failed ? 'error' : 'ok',
+          ...(failed?.misfit ? { misfit: true } : {}),
+          input: asCalled(name, it.arguments),
           output: c.text || undefined,
           truncated: c.truncated || undefined,
           durationMs: durationMs(it.duration),
@@ -699,7 +704,7 @@ export class CodexParser {
     } else if (name === 'request_user_input' || name === 'request_user_input_async') {
       tool = { name, category: 'question', title: firstLine(String(args.questions?.[0]?.question ?? 'Question for the user'), 160), status: 'running', questions: codexQuestions(args.questions) };
     } else {
-      tool = { name, category: name.includes('__') ? 'mcp' : 'other', title: name, status: 'running', input: input != null ? { input } : args };
+      tool = { name, category: name.includes('__') ? 'mcp' : 'other', title: name, status: 'running', input: input != null ? { input } : asCalled(name, args) };
     }
     const item: ToolItem = { kind: 'tool', id: callId, seq: 0, ts, tool };
     this.calls.set(callId, item);
@@ -876,7 +881,11 @@ export class CodexParser {
       } catch {}
       tool.status = 'ok';
     } else {
-      tool.status = /^(Error|error:)/.test(out) ? 'error' : 'ok';
+      // One of the app's own tools may say the call did not fit without saying it failed.
+      const failed = failedAnswer(tool.name, out);
+      tool.status = failed.misfit || /^(Error|error:)/.test(out) ? 'error' : 'ok';
+      if (tool.status === 'error') tool.output = clip(failed.text, MAX_OUTPUT).text || undefined;
+      if (failed.misfit) tool.misfit = true;
     }
     if (prev.ts && ts) tool.durationMs = ts - prev.ts;
     // A spawn that was refused never gets a thread: its subagent ended with the call.

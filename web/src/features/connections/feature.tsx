@@ -19,7 +19,7 @@ export const connectionsFeature: WebFeature = {
   // An agent asking for a key: a card outside the folded work, since it needs you. A command run with keys
   // reads and counts as the agent's other commands.
   toolViews: {
-    request_secret: { place: 'attention', Row: SecretCard },
+    request_secret: { place: 'attention', failed: 'Could not ask for the key', Row: SecretCard },
     run_with_secrets: { Row: StepRow, step: (t: ToolInfo) => ({ category: 'command', verb: t.status === 'running' || t.status === 'pending' ? 'Running' : 'Ran', title: commandOf(t) }) },
   },
   // A web app's keys card, put up by webapp_keys or before a launch.

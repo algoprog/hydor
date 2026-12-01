@@ -347,9 +347,9 @@ export const experimentsFeature: WebFeature = {
   nav: [{ id: 'experiments', path: '/experiments', label: 'Experiments', icon: <FlaskConical size={17} />, match: (p) => p === '/experiments' || p.startsWith('/experiments/') }],
   routes: [{ match: (p) => p === '/experiments' || p.startsWith('/experiments/'), Page: ExperimentsPage }],
   toolViews: {
-    experiment_run: { place: 'answer', Row: RunCard, step: (t) => ({ verb: going(t) ? 'Starting' : 'Started', title: arg(t, 'name') ?? arg(t, 'command') ?? 'a run' }) },
-    experiment_sweep: { place: 'answer', Row: SweepCard, step: (t) => ({ verb: going(t) ? 'Starting' : 'Started', title: `a sweep${arg(t, 'group') ? `: ${arg(t, 'group')}` : ''}` }) },
-    experiment_table: { place: 'answer', Row: TableCard, step: () => ({ verb: 'Made', title: 'a results table' }) },
+    experiment_run: { place: 'answer', failed: 'Could not start the run', Row: RunCard, step: (t) => ({ verb: going(t) ? 'Starting' : 'Started', title: arg(t, 'name') ?? arg(t, 'command') ?? 'a run' }) },
+    experiment_sweep: { place: 'answer', failed: 'Could not start the sweep', Row: SweepCard, step: (t) => ({ verb: going(t) ? 'Starting' : 'Started', title: `a sweep${arg(t, 'group') ? `: ${arg(t, 'group')}` : ''}` }) },
+    experiment_table: { place: 'answer', failed: 'Could not make the results table', Row: TableCard, step: () => ({ verb: 'Made', title: 'a results table' }) },
     experiment_list: { Row: StepRow, step: (t) => ({ category: 'read', verb: going(t) ? 'Looking at' : 'Looked at', title: arg(t, 'group') ? `the runs of ${arg(t, 'group')}` : 'the runs' }) },
     experiment_get: { Row: StepRow, step: (t) => ({ category: 'read', verb: going(t) ? 'Reading' : 'Read', title: `the run ${arg(t, 'id') ?? ''}`.trim() }) },
     experiment_stop: { Row: StepRow, step: (t) => ({ verb: going(t) ? 'Stopping' : 'Stopped', title: `the run ${arg(t, 'id') ?? ''}`.trim() }) },
@@ -357,10 +357,10 @@ export const experimentsFeature: WebFeature = {
     experiment_note: { Row: StepRow, step: (t) => ({ verb: going(t) ? 'Noting' : 'Noted', title: `something about the run ${arg(t, 'id') ?? ''}`.trim() }) },
     experiment_wait: { Row: StepRow, step: (t) => ({ verb: going(t) ? 'Waiting for' : 'Waited for', title: 'runs to end' }) },
     experiment_budget: { Row: StepRow, step: (t) => (arg(t, 'why') ? { verb: going(t) ? 'Asking for' : 'Asked for', title: 'GPU hours for its runs' } : { category: 'read', verb: going(t) ? 'Reading' : 'Read', title: 'its budget of GPU hours' }) },
-    evaluation_score: { place: 'answer', Row: ScoreCard, step: (t) => ({ verb: going(t) ? 'Scoring with' : 'Scored with', title: 'an evaluation' }) },
-    evaluation_propose: { place: 'answer', Row: ProposalCard, step: (t) => ({ verb: going(t) ? 'Proposing' : 'Proposed', title: arg(t, 'name') ? `the evaluation ${arg(t, 'name')}` : 'an evaluation' }) },
+    evaluation_score: { place: 'answer', failed: 'Could not score it', Row: ScoreCard, step: (t) => ({ verb: going(t) ? 'Scoring with' : 'Scored with', title: 'an evaluation' }) },
+    evaluation_propose: { place: 'answer', failed: 'Could not propose the evaluation', Row: ProposalCard, step: (t) => ({ verb: going(t) ? 'Proposing' : 'Proposed', title: arg(t, 'name') ? `the evaluation ${arg(t, 'name')}` : 'an evaluation' }) },
     evaluation_get: { Row: StepRow, step: (t) => ({ category: 'read', verb: going(t) ? 'Reading' : 'Read', title: arg(t, 'score') ? 'a score' : 'the evaluations' }) },
-    evolve_start: { place: 'answer', Row: EvolveCard, step: (t) => ({ verb: going(t) ? 'Starting' : 'Started', title: 'an evolution' }) },
+    evolve_start: { place: 'answer', failed: 'Could not start the evolution', Row: EvolveCard, step: (t) => ({ verb: going(t) ? 'Starting' : 'Started', title: 'an evolution' }) },
     evolve_get: {
       Row: StepRow,
       step: (t) => {

@@ -8,7 +8,7 @@ import { createInterface } from 'node:readline';
 import { isChildNews } from '../../shared/children.ts';
 import type { ApprovalOption, ApprovalRequest, ModelOption, Question, TimelineItem, ToolInfo } from '../../shared/types.ts';
 import { config } from '../config.ts';
-import { clip, firstLine, stripWrappers } from '../history/common.ts';
+import { clip, failedAnswer, firstLine, stripWrappers } from '../history/common.ts';
 import { codexGoal, commandInfo, fileChanges, unwrapShellString } from '../history/codex.ts';
 import type { Runner, RunSpec } from '../runner/client.ts';
 import { HttpError } from '../auth.ts';
@@ -16,6 +16,7 @@ import { elicitCard, elicitCheck, elicitResult } from './elicit.ts';
 import { LiveAdapter, type ApprovalAnswer, type ImageInput, type LiveConfig, type ModelCall } from './live.ts';
 import { RpcError, RpcPeer } from './rpc.ts';
 import { splitHandoff } from '../handoff.ts';
+import { asCalled } from '../features/registry.ts';
 import type { GivenAdditions } from '../features/types.ts';
 import { PAGE_SERVER } from '../mcp.ts';
 import { signedOutText } from '../signin.ts';
@@ -341,17 +342,20 @@ export function liveItem(it: Json, ts: number): TimelineItem | null {
       return { ...base, kind: 'tool', tool: { name: 'apply_patch', category: 'edit', title: files.length === 1 ? files[0].path : `${files.length} files`, status, files } };
     }
     case 'mcpToolCall': {
+      const name = `mcp__${it.server}__${it.tool}`;
       const out = it.result?.content ? (it.result.content as Json[]).map((c) => (c.type === 'text' ? c.text : `[${c.type}]`)).join('\n') : it.error ? JSON.stringify(it.error) : '';
-      const c = clip(out, 64 * 1024);
+      const failed = it.status === 'failed' ? failedAnswer(name, out) : null;
+      const c = clip(failed?.text ?? out, 64 * 1024);
       return {
         ...base,
         kind: 'tool',
         tool: {
-          name: `mcp__${it.server}__${it.tool}`,
+          name,
           category: 'mcp',
           title: `${it.server} · ${it.tool}`,
-          status: it.status === 'inProgress' ? 'running' : it.status === 'failed' ? 'error' : 'ok',
-          input: it.arguments,
+          status: it.status === 'inProgress' ? 'running' : failed ? 'error' : 'ok',
+          ...(failed?.misfit ? { misfit: true } : {}),
+          input: asCalled(name, it.arguments),
           output: c.text || undefined,
           durationMs: it.durationMs ?? undefined,
         },

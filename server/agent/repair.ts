@@ -318,8 +318,8 @@ export function fitArgs(args: Record<string, any>, schema: any): Record<string, 
 
 const typeName = (p: any) => (p?.enum ? p.enum.map((e: unknown) => JSON.stringify(e)).join(' | ') : p?.type === 'array' ? `list of ${p.items?.type ?? 'values'}` : (p?.type ?? 'value'));
 
-/** What is still wrong with fitted arguments, said so the model can fix it; null when nothing is. */
-export function checkArgs(tool: Callable, args: Record<string, any>): string | null {
+/** What is still wrong with fitted arguments, said so the model can fix it; null when nothing is. `takes` says what the tool takes (calls.ts: it imports this file, so it is given). */
+export function checkArgs(tool: Callable, args: Record<string, any>, takes: (schema: unknown) => string): string | null {
   const schema: any = tool.parameters ?? {};
   const props: Record<string, any> = schema.properties ?? {};
   const problems: string[] = [];
@@ -333,8 +333,7 @@ export function checkArgs(tool: Callable, args: Record<string, any>): string | n
     else if (p.type === 'object' && (typeof v !== 'object' || Array.isArray(v))) problems.push(`${k} must be an object`);
   }
   if (!problems.length) return null;
-  const example = Object.fromEntries((schema.required ?? Object.keys(props).slice(0, 2)).map((k: string) => [k, props[k]?.type === 'integer' || props[k]?.type === 'number' ? 1 : props[k]?.type === 'boolean' ? true : props[k]?.type === 'array' ? [] : '…']));
-  return `${tool.name} did not run: ${problems.join('; ')}. Call it again with arguments like ${JSON.stringify(example)}.`;
+  return `${tool.name} did not run: ${problems.join('; ')}. It takes ${takes(schema)}. Call it again that way.`;
 }
 
 /**

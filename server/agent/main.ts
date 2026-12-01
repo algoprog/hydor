@@ -25,6 +25,7 @@ import { parsePatch, shellPatch } from './patch.ts';
 import { alwaysLabel, attachedUploads, decide, type Ask } from './permissions.ts';
 import { runningOf } from './procs.ts';
 import { findSkills, MODES, projectOf, promptParts, scaleParts, type AppContext, type Mode, type Skill } from './prompt.ts';
+import { fitCall, takes } from './calls.ts';
 import { adapt, checkArgs, cleanPath, closeNames, findTool, fitArgs, repairJson } from './repair.ts';
 import { autoReview } from './review.ts';
 import { CONFIDENTIAL_ENV, confidentialSession, NET_NOTE, netRefused, SANDBOX_NOTE, sandboxShell, wallsHit } from './sandbox.ts';
@@ -823,8 +824,9 @@ function prepare(c: Call, tools: Tool[], cwd: string): Prepared {
   if (parsed.error || (parsed.value !== undefined && (typeof parsed.value !== 'object' || Array.isArray(parsed.value))))
     return { c, tool, error: `${tool.name} did not run: its arguments were not a readable JSON object. Send them again as one, like {"${Object.keys((tool.parameters as any).properties ?? {})[0] ?? 'arg'}": …}.` };
   args = fitArgs(args, tool.parameters);
+  args = fitCall(args, tool.parameters);
   if (typeof args.path === 'string') args.path = cleanPath(args.path, cwd);
-  const wrong = checkArgs(tool, args);
+  const wrong = checkArgs(tool, args, takes);
   return wrong ? { c, tool, error: wrong } : { c, tool, args };
 }
 

@@ -80,11 +80,13 @@ export function findUiTool(): RunTool {
       },
     },
     async run(args, ctx) {
-      const names = Array.isArray(args.names) ? args.names.map(String).filter((n) => n.trim()) : [];
+      // One name or one part may come as text.
+      const listed = (v: unknown): unknown[] => (Array.isArray(v) ? v : typeof v === 'string' && v.trim() ? [v] : []);
+      const names = listed(args.names).map(String).filter((n) => n.trim());
       const named = [...new Map(names.map((n) => answerUi(n)).filter((s): s is AnswerUiSpec => !!s).map((s) => [s.id, s])).values()].slice(0, UI_MAX);
       const unknown = names.filter((n) => !answerUi(n));
-      const multi = Array.isArray(args.queries);
-      const parts = [...new Set([...(multi ? args.queries : []), ...(typeof args.query === 'string' ? [args.query] : [])].map((q) => String(q ?? '').trim()).filter(Boolean))].slice(0, MAX_QUERIES);
+      const multi = listed(args.queries).length > 0;
+      const parts = [...new Set([...listed(args.queries), ...listed(args.query)].map((q) => String(q ?? '').trim()).filter(Boolean))].slice(0, MAX_QUERIES);
       if (names.length && !parts.length) {
         if (!named.length) return { text: `No answer UI is called ${unknown.map((n) => `“${n}”`).join(', ')}. The UIs:\n${allUiNames()}`, isError: true };
         return [HOW_TO_WRITE, unknown.length ? `(No UI is called ${unknown.map((n) => `“${n}”`).join(', ')}.)` : '', ...named.map((s) => describeUi(s)), ...refHow(named)].filter(Boolean).join('\n\n');

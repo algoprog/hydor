@@ -8,7 +8,7 @@ import { docPath, ReadRow } from './ReadRow';
 export const documentsFeature: WebFeature = {
   id: 'documents',
   toolViews: {
-    present_files: { place: 'answer', Row: FileCards },
+    present_files: { place: 'answer', failed: 'Could not show the files', Row: FileCards },
     // A step of the work, counted with the agent's other reads.
     read_document: {
       place: 'work',

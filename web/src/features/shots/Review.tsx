@@ -160,10 +160,8 @@ function useScreens(calls: ToolItem[]): { screens: Screen[]; loading: boolean; e
   );
   const fetching = done.key !== key && ids.some((id) => !pairCache.has(id));
   const running = calls.some((c) => !shotIdsOf(c.tool.output).length && (c.tool.status === 'pending' || c.tool.status === 'running' || c.tool.status === 'waiting'));
-  const failed = calls.find((c) => c.tool.status === 'error');
-  const why = failed ? (failed.tool.output ?? failed.tool.error ?? '').slice(0, 300) : '';
-  const error =
-    done.key === key && done.error ? done.error : failed ? (/show_screenshots$/.test(failed.tool.name) ? `Could not show the screenshots: ${why}` : `Could not take the screenshot: ${why}`) : null;
+  // A call that failed is a step of the work or a line of its own (registry.tsx `failed`): only the pictures can fail to come here.
+  const error = done.key === key && done.error ? done.error : null;
   return { screens, loading: fetching || running, error };
 }
 
@@ -446,6 +444,9 @@ export function ShotCard({ item, sessionKey, more }: { item: ToolItem; sessionKe
     else setOver(s.id);
   };
   const frame = 'tl-item my-1.5 rounded-xl border border-line bg-panel p-2';
+  // Pictures there were and are not kept any more (the oldest go first). With none at all, a card says nothing, unless the person stopped or declined the call.
+  const gone = all.some((c) => shotIdsOf(c.tool.output).length > 0);
+  if (!screens.length && !loading && !error && !gone && !all.some((c) => c.tool.status === 'interrupted' || c.tool.status === 'declined')) return null;
   if (!screens.length)
     return (
       <div className={cx(frame, 'sm:max-w-[22rem]')}>
@@ -458,7 +459,7 @@ export function ShotCard({ item, sessionKey, more }: { item: ToolItem; sessionKe
             <Throbber />
           </div>
         ) : (
-          <p className="px-1 pb-1 text-[12px] text-fg-3">{error ?? 'Could not take it'}</p>
+          <p className="px-1 pb-1 text-[12px] text-fg-3">{error ?? (gone ? 'No longer kept' : 'Could not take it')}</p>
         )}
       </div>
     );

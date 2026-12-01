@@ -63,7 +63,7 @@ function AppsRoutes() {
   return <GalleryPage />;
 }
 
-/** submit_result in the conversation: what the agent handed in, or why it did not fit yet. */
+/** submit_result in the conversation: what the agent handed in (one that did not fit the answer fields reads as a step: registry.tsx `failed`). */
 function SubmitRow({ item, sessionKey }: { item: ToolItem; sessionKey: string }) {
   const run = useSessions((s) => (s.byKey[sessionKey]?.extra?.app as { run?: string } | undefined)?.run);
   const [loc] = useLocation();
@@ -75,15 +75,14 @@ function SubmitRow({ item, sessionKey }: { item: ToolItem; sessionKey: string })
   useEffect(() => {
     if (run && card) api<{ recipe: AppRecipe }>(`/api/apps/runs/${enc(run)}`).then((r) => setAnswer(r.recipe.answer), () => {});
   }, [run, card]);
-  const failed = t.status === 'error';
   const running = t.status === 'running' || t.status === 'pending';
   return (
     <div className="my-2">
       <div className="mb-2 flex items-center gap-2 text-[13px]">
-        <ClipboardCheck size={15} className={failed ? 'text-warn' : 'text-ok'} />
-        <span className="min-w-0 flex-1 font-medium">{running ? 'Handing in the result…' : failed ? 'The result did not fit the answer fields yet' : 'Result handed in'}</span>
+        <ClipboardCheck size={15} className="text-ok" />
+        <span className="min-w-0 flex-1 font-medium">{running ? 'Handing in the result…' : 'Result handed in'}</span>
         {/* On the session's own page, its Result view; anywhere else, the run's page. */}
-        {run && !failed && (
+        {run && (
           <button
             type="button"
             onClick={() => (loc === sessionPath(sessionKey) ? useSessionShow.getState().show(sessionKey, 'pane') : go(runPath(run)))}
@@ -93,7 +92,7 @@ function SubmitRow({ item, sessionKey }: { item: ToolItem; sessionKey: string })
           </button>
         )}
       </div>
-      {failed ? <div className="rounded-xl bg-bg-2 px-3 py-2 text-[12.5px] whitespace-pre-wrap text-fg-2">{(t.output ?? '').slice(0, 1200)}</div> : input && <ResultView answer={answer} result={input} />}
+      {input && <ResultView answer={answer} result={input} />}
     </div>
   );
 }
@@ -109,11 +108,11 @@ export const appsFeature: WebFeature = {
   routes: [{ match: (p) => p === '/apps' || p.startsWith('/apps/'), Page: AppsRoutes }],
   nav: [{ id: 'apps', path: '/apps', label: 'Apps', icon: <LayoutGrid size={17} />, match: (p) => p === '/apps' || p.startsWith('/apps/') }],
   toolViews: {
-    submit_result: { place: 'answer', Row: SubmitRow },
+    submit_result: { place: 'answer', Row: SubmitRow, failed: 'The result did not fit the answer fields yet' },
     use_app: USE_APP_VIEW,
     ...BUILDER_VIEWS,
     // Web apps: the options put to the maker (answered on a card), and the app as an agent makes or changes it, beside the conversation.
-    webapp_choose: { place: 'answer', Row: ChooseRow },
+    webapp_choose: { place: 'answer', Row: ChooseRow, failed: 'Could not put the options to you' },
     // Of a turn's calls about one app only the newest shows with the reply (the others stay steps of the work).
     webapp_new: { place: 'answer', same: (t) => webAppOf(t.output ?? '') ?? undefined, Row: WebAppRow },
     // One with a keys card is not folded into a later call's row: the card stays where it was asked.

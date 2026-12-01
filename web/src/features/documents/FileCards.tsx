@@ -146,9 +146,6 @@ export function FileCards({ item, sessionKey }: { item: ToolItem; sessionKey: st
   const cards = cardsOf(item, cwd, home);
   const done = item.tool.status === 'ok';
   const stats = useFileStats(cards.map((c) => c.path), done);
-  if (item.tool.status === 'error') {
-    return <div className="tl-item my-1 px-1 text-[12.5px] text-fg-3">Could not show the files: {(item.tool.output ?? item.tool.error ?? '').replace(/^Nothing was shown\.\s*/, '').slice(0, 300)}</div>;
-  }
   if (!cards.length) return null;
   return (
     <div data-tip="files-made" className={cardsGrid(cards.length)}>

@@ -9,6 +9,7 @@ import {
   basename,
   clip,
   emptyStats,
+  failedAnswer,
   firstLine,
   hunksToDiff,
   makeFileChange,
@@ -21,6 +22,7 @@ import {
   type Chunk,
   type Hunk,
 } from './common.ts';
+import { asCalled } from '../features/registry.ts';
 import { splitHandoff } from '../handoff.ts';
 
 export interface ParserOptions {
@@ -668,8 +670,10 @@ export class ClaudeParser {
     this.pending.delete(id);
     if (ts != null) this.genPrevTs = ts;
     const tool: ToolInfo = { ...prev.tool };
-    const text = toolResultText(b.content);
     const isError = !!b.is_error;
+    const raw = toolResultText(b.content);
+    const failed = isError ? failedAnswer(tool.name, raw) : null;
+    const text = failed?.text ?? raw;
     const r = (result && typeof result === 'object' ? result : {}) as Json;
 
     tool.status = isError ? 'error' : 'ok';
@@ -793,6 +797,7 @@ export class ClaudeParser {
     }
     if (isError) {
       tool.error = firstLine(text, 300);
+      if (failed?.misfit) tool.misfit = true;
       const reason = blockedReason(text);
       if (reason) tool.blocked = reason;
     } else {
@@ -1093,7 +1098,7 @@ export function describeClaudeTool(name: string, input: Json): ToolInfo {
     default:
       if (name.startsWith('mcp__')) {
         const [, server, ...rest] = name.split('__');
-        return { ...base, category: 'mcp', title: `${server} · ${rest.join('__')}` };
+        return { ...base, input: asCalled(name, input), category: 'mcp', title: `${server} · ${rest.join('__')}` };
       }
       return { ...base, category: 'other', title: name };
   }

@@ -17,6 +17,8 @@ import { savedPageOf, savedRef } from './state';
 import { nagetTool } from '../registry';
 
 const saved = { place: 'answer', Row: SavedPageCard, same: savedPageOf, step: savedPageStep } satisfies ToolView;
+/** A save that failed reads as what could not be saved (page_action's saves, built from `saved` below, are not these: it has no words for it). */
+const savedAs = (failed: string): ToolView => ({ ...saved, failed });
 /** page_action: a version it saved shows as the saves' card does (one card for a page's saves in a turn); else a step of the work. */
 const actionSaved = { ...saved, step: pageActionStep } satisfies ToolView;
 const actionWork = { place: 'work', Row: ReadPageRow, step: pageActionStep } satisfies ToolView;
@@ -29,19 +31,19 @@ const isOld = (p: string) => p === '/library' || p.startsWith('/library/') || p 
 export const pagesFeature: WebFeature = {
   id: 'pages',
   toolViews: {
-    show_html: { place: 'answer', Row: HtmlPage },
+    show_html: { place: 'answer', failed: 'Could not show the page', Row: HtmlPage },
     // A page saved several times in a turn shows once, at its newest save; the earlier saves are steps of the work.
-    save_page: saved,
+    save_page: savedAs('Could not save the page'),
     // A deck shows as its slideshow, a document as its pages, a spreadsheet as its tables: each opens to edit in Pages.
-    save_slides: saved,
-    save_doc: saved,
-    save_sheet: saved,
-    save_latex: saved,
-    save_notebook: saved,
-    save_diagram: saved,
-    save_board: saved,
+    save_slides: savedAs('Could not save the slides'),
+    save_doc: savedAs('Could not save the document'),
+    save_sheet: savedAs('Could not save the spreadsheet'),
+    save_latex: savedAs('Could not save the LaTeX document'),
+    save_notebook: savedAs('Could not save the notebook'),
+    save_diagram: savedAs('Could not save the diagram'),
+    save_board: savedAs('Could not save the board'),
     // Nothing is published until the user says so on its card.
-    publish_site: { place: 'attention', Row: PublishCard },
+    publish_site: { place: 'attention', failed: 'Could not ask to publish', Row: PublishCard },
     // A step of the work, counted with the agent's other reads.
     get_page: { place: 'work', Row: ReadPageRow, step: readPageStep },
     export_page: { place: 'work', Row: ReadPageRow, step: exportPageStep },

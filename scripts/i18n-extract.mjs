@@ -340,6 +340,8 @@ const NO_WORDS = new Set([
   'shared/draft-diagram.ts',
   // Which tools act outside (word lists), and what agents are told of Ask first: none of it is shown.
   'shared/outbox-words.ts',
+  // The notes added to a failed call for the agent alone, which the conversation leaves out.
+  'shared/tool-notes.ts',
   // An answer card as text and Markdown, for the clipboard and a conversation's export (files, not the pages' words).
   'shared/answer-ui/text.ts',
   // A message on its way, its files listed as the server lists them (split off again before it shows).
