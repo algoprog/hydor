@@ -17,6 +17,7 @@
 import type { FileChange, GoalInfo, SessionStats, TimelineItem, TodoEntry, ToolCategory, ToolInfo, ToolItem } from '../../shared/types.ts';
 import { ActivityLog, clip, emptyStats, firstLine, snippetDiff, stripWrappers, wholeFileDiff, type Chunk } from './common.ts';
 import { splitHandoff } from '../handoff.ts';
+import { argumentsOf, CALL_TOOL } from '../mcp-fit.ts';
 import type { ParserOptions, SummaryData } from './claude.ts';
 
 type Json = Record<string, any>;
@@ -54,6 +55,46 @@ const KIND: Record<string, ToolCategory> = {
 };
 
 const STATUS: Record<string, ToolInfo['status']> = { pending: 'running', in_progress: 'running', completed: 'ok', failed: 'error' };
+
+/** How Custom titles a call of the app's own tools ("naget-agent: …" before the rename). */
+const CUSTOM_OWN = /^(?:hydor|naget-agent): (\w+)$/;
+
+/**
+ * Which of the app's own tools (its MCP server, "hydor") a step is, by the names its agents give such a call: Custom's
+ * "hydor: web_search", Antigravity CLI's mcp_hydor_web_search ("Run mcp_hydor_web_search"), Grok Build's hydor__web_search
+ * (or in `tool_name`, when it calls it through its use_tool); the tool itself, of one called through the app's call_tool
+ * (server/mcp-fit.ts). Undefined for any other step, a command among them.
+ */
+export function ownToolOf(u: Json): string | undefined {
+  const own = ownName(u);
+  const inner = own === CALL_TOOL && u.rawInput?.arguments ? String(u.rawInput.tool ?? '') : '';
+  return /^\w+$/.test(inner) ? inner : own;
+}
+
+/** What a step of the app's own tools was called with: those of the tool itself, when it was called through another. */
+function ownInput(u: Json): unknown {
+  const r = u.rawInput;
+  if (r?.tool_input) return r.tool_input;
+  if (ownName(u) !== CALL_TOOL || !r?.arguments) return r;
+  try {
+    return argumentsOf(r.arguments);
+  } catch {
+    return r;
+  }
+}
+
+function ownName(u: Json): string | undefined {
+  if (u.kind === 'execute') return undefined;
+  const custom = CUSTOM_OWN.exec(String(u.title ?? ''));
+  if (custom) return custom[1];
+  // The program's own name of the tool, where it gives one, says it alone: never a title it made of something else. What
+  // Grok Build's use_tool calls is said in its input, which counts for no other tool (it is the model's own writing).
+  const named = typeof u.name === 'string' && u.name ? u.name : String(u.title ?? '');
+  const said = named === 'use_tool' ? u.rawInput?.tool_name : named;
+  return typeof said === 'string' ? /^(?:Run )?(?:mcp_hydor_|(?:mcp__)?hydor__)(\w+)$/.exec(said)?.[1] : undefined;
+}
+
+const ownTitle = (u: Json, own: string) => (CUSTOM_OWN.test(String(u.title ?? '')) ? String(u.title) : `hydor: ${own}`);
 
 /**
  * The app's instructions for an ACP agent other than Custom (memory, the assistant, the tone, when to use
@@ -335,14 +376,14 @@ export class AcpParser {
         const category = KIND[u.kind] ?? 'other';
         const files = acpDiffs(u.content);
         const out = clip(acpText(u.content) || terminalOutput(u), MAX_OUTPUT);
-        // Custom calls the app's own tools "hydor: web_search" ("naget-agent: …" before the rename): their full name lets their views show.
-        const own = /^(?:hydor|naget-agent): (\w+)$/.exec(String(u.title ?? ''));
+        // The app's own tools by their full name, which lets their views show.
+        const own = ownToolOf(u);
         const tool: ToolInfo = {
-          name: own ? `mcp__hydor__${own[1]}` : String(u.kind ?? 'tool'),
+          name: own ? `mcp__hydor__${own}` : String(u.kind ?? 'tool'),
           category,
-          title: String(u.title ?? u.kind ?? 'Tool'),
+          title: own ? ownTitle(u, own) : String(u.title ?? u.kind ?? 'Tool'),
           status: STATUS[u.status] ?? 'running',
-          input: u.rawInput,
+          input: own ? ownInput(u) : u.rawInput,
           output: out.text || undefined,
           truncated: out.truncated || undefined,
           files: files.length ? files : undefined,
@@ -369,14 +410,18 @@ export class AcpParser {
         const piece = terminalOutput(u);
         const text = (u.content ? acpText(u.content) : '') || (piece ? (prev.tool.output ?? '') + piece : '');
         const out = text ? clip(text, MAX_OUTPUT) : null;
+        const own = ownToolOf(u);
+        // Which tool call_tool calls is said where its arguments are, which an update may leave out.
+        const named = own === CALL_TOOL ? undefined : own;
         const tool: ToolInfo = {
           ...prev.tool,
-          title: u.title ? String(u.title) : prev.tool.title,
+          name: named ? `mcp__hydor__${named}` : prev.tool.name,
+          title: named ? ownTitle(u, named) : u.title && !own ? String(u.title) : prev.tool.title,
           status: u.status ? (STATUS[u.status] ?? prev.tool.status) : prev.tool.status,
           output: out ? out.text || undefined : prev.tool.output,
           truncated: out ? out.truncated || undefined : prev.tool.truncated,
           files: files.length ? files : prev.tool.files,
-          input: u.rawInput ?? prev.tool.input,
+          input: own && u.rawInput ? ownInput(u) : (u.rawInput ?? prev.tool.input),
           category: u.kind ? (KIND[u.kind] ?? prev.tool.category) : prev.tool.category,
           auto: typeof u._meta?.auto === 'string' ? u._meta.auto : prev.tool.auto,
         };

@@ -138,7 +138,8 @@ export function rateFor(db: DB, model: string | null | undefined): (ModelPrice &
   if (UNPRICED.has(key)) return null;
   const t = ensureTable();
   const bare = key.replace(/-\d{8}$/, '');
-  for (const k of [key, bare, `anthropic/${key}`, `anthropic/${bare}`, `openai/${key}`, `openai/${bare}`, bare.replace(/(\d)-(\d)(?!\d)/g, '$1.$2')]) {
+  // Antigravity CLI and Grok Build name their models plainly ("gemini-4-neon", "grok-4.7").
+  for (const k of [key, bare, `anthropic/${key}`, `anthropic/${bare}`, `openai/${key}`, `openai/${bare}`, `gemini/${key}`, `xai/${key}`, bare.replace(/(\d)-(\d)(?!\d)/g, '$1.$2')]) {
     const r = t.get(k);
     if (r) return { input: r.input, output: r.output, cacheRead: r.cacheRead, source: 'table' };
   }

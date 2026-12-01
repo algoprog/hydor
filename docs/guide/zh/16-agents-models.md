@@ -18,7 +18,8 @@ Hydor 可以运行多种 AI 智能体：Claude Code、Codex、Custom（应用自
 - 目标（应用让智能体一轮接一轮地持续工作，直到你认可的检查项成立；参见[目标](/guide/goals)）：所有智能体都支持，包括 Claude Code、Codex、Custom 和其他 ACP 智能体。在 Claude Code 或 Codex 聊天中输入的 `/goal` 是该程序自己的、更简单的目标。分叉（从较早的一条回复处复制出的会话）：Claude Code、Codex 和 Custom 支持，其他 ACP 智能体不支持。
 - **转到…**（把对话交给另一个智能体）：从 Claude Code 或 Codex 出发，可转到另一个或 Custom。
 - 思考强度（模型思考的投入程度）：Claude Code、Codex、Grok Build 和 Antigravity CLI，以及其模型提供该选项的任何其他 ACP 智能体。
-- 多个账户，以及在达到上限时切换账户：Claude Code、Codex 和 Grok Build。用量页面显示的套餐用量上限：这三个，外加 Antigravity CLI 的一张卡片，说明在哪里查看它的用量（它只有一个登录，且只在你自己启动的会话中以及你要求的子智能体中运行：参见 [Antigravity CLI](#antigravity-cli)）。
+- 多个账户，以及在达到上限时切换账户：Claude Code、Codex 和 Grok Build。用量页面显示的套餐用量上限：这三个，外加 Antigravity CLI，它的限额会在你查看时读取（它只有一个登录，且只在你自己启动的会话中以及作为子智能体运行：参见 [Antigravity CLI](#antigravity-cli)）。
+- 档位、**自动**，以及在更便宜的档位上带领子智能体的主智能体：Claude Code、Codex、Custom、Grok Build 和 Antigravity CLI（参见[档位：为每类工作配一个模型](#tiers-a-model-for-each-kind-of-job)）。其他 ACP 智能体的会话保留它自己的模型。
 - 上限重置和达到上限时的 API 额度：仅限 Claude Code 和 Codex。
 
 ## 为新会话选择智能体和模型
@@ -69,7 +70,7 @@ Grok 的模型支持推理强度，和 Claude Code、Codex 提供的选择一样
 
 在开始页面上，**模型**默认停在**自动**：会话从最佳开始（同样的**自动**也用于启动[定时任务](/guide/tasks#model-effort-permissions-and-other-options)的会话，[应用](/guide/apps)也可以用档位而不是按名称指定的模型来思考）。它的主智能体会把明确的部分交给标准和快速档的子智能体，并且在问题证明比最佳档应付得了的更难时（修复失败了两次、找不到原因、一个证明），可能把自己切换到最大值；对话中会有一行说明这一点及原因。请求不会仅凭措辞就被送到最大值：看上去很难的事情，大多数最佳档就能解决，而且花费更少。改为按名称选择一个模型，会话就用那个模型思考；它的子智能体仍然使用档位。你的某个智能体可以改用某一个档位来思考（参见[智能体用什么来思考：档位](/guide/agents#what-an-agent-thinks-with-tiers)）。
 
-[设置 → 智能体 → 模型 → 档位](/settings?s=models&find=Tiers)说明每个档位对每个程序意味着什么：每个档位一行，分组标题旁有一个开关用来选择程序（**Claude Code**、**Codex** 或 **Custom**），每一行中有一个模型，Claude Code 和 Codex 还有一个思考强度。点击档位的 (i) 可以了解更多。起初，对 Claude Code 来说，快速是 Haiku，标准是 Sonnet，最佳是 Opus，最大值是最新的 Fable；对 Codex 来说，快速是 Luna，标准是 Terra，最佳是 Sol，最大值是 Astra（在缺少其中某个的套餐上，则用它提供的最接近的模型，如果两个档位共用一个模型，较高的档位会用更高的思考强度）；Custom 的档位会自动填写：你不去动的档位，会从 Custom 拥有的模型中取同类型的最新模型。来自你的 Claude 套餐的，快速是 Haiku，标准是 Sonnet，最佳是 Opus，最大值是最新的 Fable；否则来自你的 ChatGPT 套餐，即 Luna、Terra、Sol 和 Astra；再否则来自你的 Grok 套餐的模型（快速用它的 Fast 或 mini 模型，其他档位用它最新的 Grok）；再否则来自你添加的、不在这台电脑上（OpenRouter、某个端点）且名称属于这些系列之一的模型。这台电脑上的模型绝不会被自动选中，因为它的名称看不出强弱，小模型（Haiku、Luna）也绝不会成为最佳：如果只有小模型或本地模型，档位会一直为空，直到你来选择，而 Custom 会话则保留它所选的模型。一旦最佳指定了模型，开始页面就会为 Custom 提供**自动**，它的会话会带领子智能体（和所有会话一样，是 Hydor 子智能体）。在 **Custom** 标签页上，你可以为某个档位指定它的任何模型（参见[Custom 的模型从哪里来](#where-customs-models-come-from)）。你没有登录的 Claude Code 或 Codex 在开关中显示为灰色，并有一行说明它**未设置**，还带有一个**配置**按钮；该部分打开时会停在第一个你能用的程序上。为它保存的档位保持原样，留待你登录后使用。你不去动的档位，会跟随其程序中同类型的最新模型。标题旁 **⋯** 菜单中的**恢复默认**会把它们恢复，包括 Custom 的选择。
+[设置 → 智能体 → 模型 → 档位](/settings?s=models&find=Tiers)说明每个档位对每个程序意味着什么：每个档位一行，分组标题旁有一个开关用来选择程序（**Claude Code**、**Codex** 或 **Custom**，以及一旦成为你的智能体后的 **Grok Build** 和 **Antigravity CLI**；超过三个时，开关独占该分组的第一行），每一行中有一个模型，除 Custom 外的每个程序还有一个思考强度。点击档位的 (i) 可以了解更多。起初，对 Claude Code 来说，快速是 Haiku，标准是 Sonnet，最佳是 Opus，最大值是最新的 Fable；对 Codex 来说，快速是 Luna，标准是 Terra，最佳是 Sol，最大值是 Astra（在缺少其中某个的套餐上，则用它提供的最接近的模型，如果两个档位共用一个模型，较高的档位会用更高的思考强度）；对 Grok Build 来说，四个档位都是最新的 Grok，思考强度为 low、medium、high 和 xhigh，它能接受到哪一级就用哪一级（套餐里有 mini 模型的话，它是快速；名为 Fast 的绝不会被选中，因为它是同一个模型、价格翻倍）；对 Antigravity CLI 来说，快速是 low 的 Gemini 4 Hydrogen，标准是同一个模型用 high，最佳是 high 的 Gemini 4 Neon，最大值是同一个模型用 xhigh（在没有 Neon 的套餐上，则用它提供的最接近的模型；只有 Hydrogen 时，四个档位都用它，各自用更高的思考强度）；Custom 的档位会自动填写：你不去动的档位，会从 Custom 拥有的模型中取同类型的最新模型。来自你的 Claude 套餐的，快速是 Haiku，标准是 Sonnet，最佳是 Opus，最大值是最新的 Fable；否则来自你的 ChatGPT 套餐，即 Luna、Terra、Sol 和 Astra；再否则来自你的 Grok 套餐的模型（它最新的 Grok，有 mini 模型时快速用它）；再否则来自你添加的、不在这台电脑上（OpenRouter、某个端点）且名称属于这些系列之一的模型。这台电脑上的模型绝不会被自动选中，因为它的名称看不出强弱，小模型（Haiku、Luna）也绝不会成为最佳：如果只有小模型或本地模型，档位会一直为空，直到你来选择，而 Custom 会话则保留它所选的模型。一旦最佳指定了模型，开始页面就会为 Custom 提供**自动**，它的会话会带领子智能体（和所有会话一样，是 Hydor 子智能体）。在 **Custom** 标签页上，你可以为某个档位指定它的任何模型（参见[Custom 的模型从哪里来](#where-customs-models-come-from)）。你没有登录的 Claude Code 或 Codex 在开关中显示为灰色，并有一行说明它**未设置**，还带有一个**配置**按钮；该部分打开时会停在第一个你能用的程序上。为它保存的档位保持原样，留待你登录后使用。你不去动的档位，会跟随其程序中同类型的最新模型。标题旁 **⋯** 菜单中的**恢复默认**会把它们恢复，包括 Custom 的选择。
 
 档位下方**会话中的档位**分组里有两个开关，说明会话如何使用档位：
 
@@ -280,14 +281,16 @@ irm https://antigravity.google/cli/install.ps1 | iex
 
 之后该行会显示邮箱，在打开过一次会话后还会显示套餐（例如 Google AI Pro）。该行 **⋯** 菜单中的 **退出登录** 会在这台电脑上退出 Antigravity CLI，所有使用它的程序都会受影响。在终端应用中，`hydor accounts sign-in antigravity` 可以完成同样的登录。如果在未登录时启动会话，会话会停止并提示：“Antigravity CLI is not signed in: sign in with your Google account in Settings → Agents → Accounts, then try again.”
 
-**模型和思考强度。** 在开始页面和会话中，**模型** 列出 Antigravity CLI 自己的模型（Gemini 4 系列模型、Claude 模型，以及你的套餐提供的其他模型），**思考强度**（在开始页面的 **选项** 中）列出你所选模型的思考级别，例如 low、medium、high 和 xhigh；Orchestrators 没有。**权限** 列出它的权限模式，在第一次会话之后显示。应用自己的工具和批准卡片的工作方式与其他 ACP 智能体相同。
+**模型和思考强度。** 在开始页面和会话中，**模型** 列出 Antigravity CLI 自己的模型（Gemini 4 系列模型、Claude 模型，以及你的套餐提供的其他模型），**思考强度**（在开始页面的 **选项** 中）列出你所选模型的思考级别，例如 low、medium、high 和 xhigh。Google 的 Orchestrators（一个负责规划的模型，搭配负责干活的 Hydrogen）不出现在菜单里：由[档位](#tiers-a-model-for-each-kind-of-job)用你可以查看、打开和停止的子智能体来完成这件事。正在使用 Orchestrator 的会话会保留它。**权限** 列出它的权限模式，在第一次会话之后显示。它的批准卡片与其他 ACP 智能体的工作方式相同，应用自己的工具（搜索、页面、子智能体）则像在 Claude Code 和 Codex 中一样，无需询问即可运行。Antigravity CLI 只会向它的模型展示一长串工具中的一部分，因此 Hydor 会直接给它主要的工具，再加一个 `call_tool`，通过它可以使用其他所有工具。
 
-**Google 的条款在这里意味着什么。** 自 2026 年 11 月 30 日起，[Google 的条款](https://antigravity.google/terms)（第 6 点）允许在其他应用的界面中运行未经修改的 Antigravity CLI（通过 ACP，Hydor 就是这样做的）、将它作为其他智能体的子智能体，以及以无界面方式运行。条款不允许在其他软件中使用它的登录、把该程序作为其他智能体背后的原始模型，或在多人之间共享或合用一个套餐：否则 Google 可能会暂停 Antigravity 访问权限（你可以申诉，Google 账户不受影响）。设置完成后，应用会在它那一行下方说明：“Google 允许 Antigravity CLI 用于其他应用的会话，也可作为子智能体。Hydor 只把它用于你发起的会话和你要求的子智能体，并且只使用一个登录：不会在后台运行任何内容。” 在 Hydor 中，这意味着：
+**自动与子智能体。** **模型** 像 Claude Code 和 Codex 一样默认停在**自动**：你发起的会话用最佳来思考（起初是 Gemini 4 Neon），把清晰的部分交给标准和快速档位（Gemini 4 Hydrogen）的 Hydor 子智能体，并可能自己切换到最大值。它的子智能体同样运行在 Antigravity CLI 上，使用你的套餐和会话自己的权限模式，因此像它一样会在执行命令前询问你。它们的回复会自动回到它那里。套餐限额让它停下时，它们会在消息框上方的队列中等待，直到你点**继续**。
+
+**Google 的条款在这里意味着什么。** 自 2026 年 11 月 30 日起，[Google 的条款](https://antigravity.google/terms)（第 6 点）允许在其他应用的界面中运行未经修改的 Antigravity CLI（通过 ACP，Hydor 就是这样做的）、将它作为其他智能体的子智能体，以及以无界面方式运行。条款不允许在其他软件中使用它的登录、把该程序作为其他智能体背后的原始模型，或在多人之间共享或合用一个套餐：否则 Google 可能会暂停 Antigravity 访问权限（你可以申诉，Google 账户不受影响）。设置完成后，应用会在它那一行下方说明：“Google 允许 Antigravity CLI 用于其他应用的会话，也可作为子智能体。Hydor 只把它用于你发起的会话及其子智能体，并且只使用一个登录：没有定时计划，也没有其他自行启动的内容。” 在 Hydor 中，这意味着：
 
 - **只有一个登录。** Google 不支持在账户之间切换，所以你不能添加更多 Antigravity CLI 账户：**添加账户** 不提供它，**达到限额时切换账户** 也永远不适用于它。
-- **你发起的会话，以及你要求的子智能体。** 开始页面、终端应用、聊天应用（Telegram 等）和免提语音可以启动它，它也可以是你发起的[竞技场](/guide/research#compare-models-in-the-arena)对比中的另一个模型。当你按名称要求时（“让 Antigravity CLI 审查一下这个”），会话的智能体可以把其中一部分交给它，作为 Hydor 子智能体。定时计划、[应用](/guide/apps)运行或其他任何自行启动的工作都会被拒绝：“Antigravity CLI 只在你发起的会话中运行，也可作为其中的子智能体运行，不会用于自行启动的工作（定时任务、应用）：Hydor 只按 Google 条款所列的范围使用你的 Google AI 套餐。请为此选择其他智能体。”
-- **应用不会自行发送消息。** 应用永远不会自己给它发消息。本来要发送的内容（子智能体的结果、应用的回答、提醒）会作为备注显示在会话中：“未发送：Hydor 不会在你的 Google AI 套餐上自行发起任何轮次，所以 Antigravity CLI 只会收到你发送的消息。如需转达，请亲自发送：”，后面跟着相应的文字。你自己做的操作（回答卡片、保存密钥、你的语音）仍然会送达它。
-- **不会自行继续。** 达到限额后，它永远不会自行继续：它没有 **用量限制解除后继续**，也没有 **重置时继续** 按钮。参见 [用量、限额和费用](/guide/usage#what-happens-when-you-hit-a-limit)。
+- **你发起的会话，以及它们的子智能体。** 开始页面、终端应用、聊天应用（Telegram 等）和免提语音可以启动它，它也可以是你发起的[竞技场](/guide/research#compare-models-in-the-arena)对比中的另一个模型。Antigravity CLI 会话会带领它自己的子智能体；使用其他程序的会话，只有当你按名称要求时（“让 Antigravity CLI 审查一下这个”），才会把其中一部分交给它。定时计划、[应用](/guide/apps)运行或其他任何自行启动的工作都会被拒绝：“Antigravity CLI 只在你发起的会话中运行，也可作为其中的子智能体运行，不会用于自行启动的工作（定时任务、应用）：Hydor 只按 Google 条款所列的范围使用你的 Google AI 套餐。请为此选择其他智能体。”
+- **应用不会自行发送消息，子智能体的工作除外。** 会话的智能体在那里要求的内容会自动发送：交给子智能体的任务和消息，以及它们发回的回复。Google 的条款明确允许通过 ACP 运行的应用和子智能体；在条款改写之前，Google 的工作人员曾称个人套餐上的此类回复越界（[他们在 GitHub 上的回答](https://github.com/google-antigravity/antigravity-cli/issues/1993)，2026 年 11 月 30 日）。如果你不想要它们，请在[设置 → 模型 → 档位](/settings?s=models&find=Lead%20with%20subagents)中关闭**主智能体带领子智能体**：它的会话就会独自工作，除非你要求用子智能体。应用本来还要发送的其他内容（应用的回答、提醒）会作为备注显示在会话中：“未发送：Hydor 不会在你的 Google AI 套餐上自行发起任何一轮对话，所以 Antigravity CLI 只会收到你发送的消息和它的子智能体的回复。如需转交，请自行发送：”，后面跟着相应的文字。你自己做的操作（回答卡片、保存密钥、你的语音）仍然会送达它。
+- **不会自行继续。** 达到限额后，它永远不会自行继续：它没有 **用量限制解除后继续**，它上面的子智能体也没有，也没有 **重置时继续** 按钮。参见 [用量、限额和费用](/guide/usage#what-happens-when-you-hit-a-limit)。
 - **不借给其他模型。** 它的模型不会提供给 Custom 或辅助模型，因为条款不允许将它的程序作为其他智能体背后的原始模型。
 
 对于无人值守的工作，例如定时任务和应用，使用 Gemini CLI 搭配 Gemini API 密钥才是正确的做法。
@@ -326,8 +329,8 @@ irm https://antigravity.google/cli/install.ps1 | iex
 - 无法重新打开早期会话的智能体，在你继续旧会话时会从头开始，没有上面的对话内容。会话会说明这一点。如果智能体以前能重新打开会话、现在不能了，也会这样：它会带着一条备注重新开始，而不是失败。
 - 你附加的图片只有在它接受图像时才会送达。
 - 不支持分叉和交接（Custom 支持分叉）。目标是支持的：应用自己的循环为每个智能体驱动目标。
-- Antigravity CLI 只在你发起的会话中运行，也可作为你要求的子智能体运行，且只有一个登录（参见 [Antigravity CLI](#antigravity-cli)）。
-- 应用的工具（网页、搜索、记忆……）以 MCP 服务器的形式送达智能体：如果智能体接受，就通过地址；否则通过应用为它启动的一个小程序。完全不接受这些的智能体只能使用它自己的工具，但仍会获得准则、记忆备注和技能。
+- Antigravity CLI 只在你发起的会话中运行，也可作为子智能体运行，且只有一个登录（参见 [Antigravity CLI](#antigravity-cli)）。
+- 应用的工具（网页、搜索、记忆……）以 MCP 服务器的形式送达智能体：如果智能体接受，就通过地址；否则通过应用为它启动的一个小程序。按应用所知的名称来调用它们的智能体（Grok Build 和 Antigravity CLI 就是如此）无需询问即可使用。完全不接受这些的智能体只能使用它自己的工具，但仍会获得准则、记忆备注和技能。
 
 ## Custom 的模型从哪里来
 
@@ -529,6 +532,7 @@ vLLM 是一个适用于 NVIDIA 显卡的快速模型服务器，也是来自 Hug
 - “这里安装了 Antigravity CLI 吗？我登录它了吗？”
 - “为什么定时任务不能使用 Antigravity CLI？”
 - “让 Antigravity CLI 审查一下这个改动。”
+- “对 Antigravity CLI 和 Grok Build 来说，快速、标准、最佳和最大值分别是哪些模型？”
 - “为工作添加第二个 Grok 账户，并让我的下一个会话使用它。”
 - “我的 Claude 账户中哪一个剩余用量最多？”
 - “让 Hydor 再次为我新的 Claude Code 会话选择账户。”

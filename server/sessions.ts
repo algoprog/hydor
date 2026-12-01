@@ -37,7 +37,7 @@ import { jobRunning, jobState, wikiJobEvents } from './wiki/areas/jobs.ts';
 import { allSpaces } from './spaces/index.ts';
 import { checkpoint, createWorktree, removeWorktree, restoreCheckpoint, worktreeState } from './worktrees.ts';
 import { pageServerUrl, runToken } from './mcp.ts';
-import { beforeSend, featureDeps, messageNotes, spawnAdditions, turnEnded } from './features/registry.ts';
+import { beforeSend, featureDeps, messageNotes, runTools, spawnAdditions, turnEnded } from './features/registry.ts';
 import { addNote, dropNotes } from './notes.ts';
 import { parseExtra, sessionExtra, setSessionExtra } from './sessionExtra.ts';
 import type { SessionExtra } from '../shared/features.ts';
@@ -60,7 +60,8 @@ import { carriedExtra, checkHandoff, checkModelSwitch, confidentialStart, confid
 import { agentStart } from './assistants/rules.ts';
 import { autoPlan, tierNote } from './assistants/auto.ts';
 import { noteModels } from './assistants/tiers.ts';
-import { AUTO_MODEL, type Tier, type TierNote, type TierPick } from '../shared/tiers.ts';
+import { CALL_TOOL, CALL_TOOL_NOTE } from './mcp-fit.ts';
+import { AUTO_MODEL, tierProgram, type Tier, type TierNote, type TierPick } from '../shared/tiers.ts';
 import { opensTurn } from './opinion/turns.ts';
 import { filesOf, sessionEnd } from '../shared/ending.ts';
 import { recordEnding } from './away/index.ts';
@@ -259,6 +260,7 @@ export interface CreateOpts {
 /**
  * Why Antigravity CLI does not run a session that starts by itself. Google's terms let other apps run it in a session and as a
  * subagent (antigravity.google/terms, point 6, since 30 November 2026), and say nothing of schedules: Hydor keeps out of those.
+ * Its subagents' work is in: a session a person starts leads Hydor subagents on Antigravity CLI and gets their replies.
  */
 export const ANTIGRAVITY_NOT_BY_ITSELF =
   'Antigravity CLI runs in sessions you start and as a subagent in them, not in work that starts by itself (schedules, apps): Hydor keeps your Google AI plan to what Google’s terms name. Pick another agent for this.';
@@ -1459,6 +1461,8 @@ export class SessionManager extends EventEmitter {
     }
     this.lives.set(l.key, l);
     const { adapter, key } = l;
+    if (adapter instanceof AcpLive)
+      adapter.ownTools = () => new Set([CALL_TOOL, ...runTools({ runId: l.runner.meta.runId, key, agent: 'acp', acpAgent: l.acpAgent, cwd: l.cwd, deps: featureDeps() }).map((t) => t.name)]);
     const emitLive = () => {
       if (this.liveTimers.has(key)) return;
       this.liveTimers.set(
@@ -1824,6 +1828,7 @@ export class SessionManager extends EventEmitter {
     if (def.id === CONSOLE_ID) env.HYDOR_RUNTIME = `http://127.0.0.1:${config.port}/agent/run/${runToken(runId)}`;
     const add = await spawnAdditions({ agent: 'acp', acpAgent: def.id, key: `acp:${id}`, cwd, runId, resume: !!opts.resume, extra: opts.extra ?? sessionExtra(this.db, `acp:${id}`), prompt: opts.prompt, model: opts.model, path: env.PATH });
     Object.assign(env, add.env, acpEnvFor(def.command, env));
+    if (acct === 'antigravity') add.instructions.push(CALL_TOOL_NOTE);
     const o = { cwd, id, def, acpSession: opts.resume ? acpSessionOf(transcript) : undefined, transcript, mode: opts.mode, model: opts.model, effort: opts.effort, account, pageServer: pageServerUrl(runId), add };
     const meta: RunMeta = { runId, agent: 'acp', key: `acp:${id}`, createdAt: Date.now(), cwd, opts: o };
     const runner = await Runner.start(meta, { cmd, args: def.args, cwd, env });
@@ -4030,12 +4035,18 @@ export class SessionManager extends EventEmitter {
   /**
    * Sends now when the agent is free, or queues the message for after the running turn (which a subagent's reply joins:
    * joinNews). `person`: it carries something a person did (an answer on a card, a key saved, their voice), not the app's
-   * or another agent's own news. `lead`: the agent that leads this Hydor subagent sent it.
+   * or another agent's own news. `lead`: the agent that leads this Hydor subagent sent it. `news`: a Hydor subagent of this
+   * session replied (or its step up to Max is done): what its own agent asked for in a turn the person started.
    */
-  async deliverOrQueue(key: string, text: string, o: { person?: boolean; lead?: boolean } = {}) {
-    // The app starts no turns of its own on Antigravity CLI (ANTIGRAVITY_NOT_BY_ITSELF): what it would send it by itself
-    // (a subagent's result, an app's answer, a schedule's prompt) shows in the session for the person to pass on.
-    if (!o.person && !o.lead && this.acpAccountAgentOf(key) === 'antigravity') return this.holdForPerson(key, text);
+  async deliverOrQueue(key: string, text: string, o: { person?: boolean; lead?: boolean; news?: boolean } = {}) {
+    if (!o.person && !o.lead && this.acpAccountAgentOf(key) === 'antigravity') {
+      // The app starts no turns of its own on Antigravity CLI but for its Hydor subagents' work (ANTIGRAVITY_NOT_BY_ITSELF):
+      // what else it would send it by itself (an app's answer, a schedule's prompt) shows in the session for the person to pass on.
+      if (!o.news) return this.holdForPerson(key, text);
+      // At its plan's limit, or signed out, a reply would only fail as the last message did: it waits in the queue for the person.
+      const a = this.lives.get(key)?.adapter;
+      if (a && (a.limitStopped || a.signedOut)) return this.enqueue(key, text, [], [], true);
+    }
     const st = this.lives.get(key)?.adapter.state.status;
     if (st === 'working' || st === 'waiting' || st === 'starting') this.enqueue(key, text);
     else await this.send(key, text);
@@ -4043,7 +4054,7 @@ export class SessionManager extends EventEmitter {
 
   /** A message the app would have sent an Antigravity CLI session by itself: a note in the session with it, never sent. */
   private holdForPerson(key: string, text: string) {
-    const note = `Not sent: Hydor starts no turns of its own on your Google AI plan, so Antigravity CLI gets only the messages you send. To pass it on, send it yourself:\n\n${text}`;
+    const note = `Not sent: Hydor starts no turns of its own on your Google AI plan, so Antigravity CLI gets only the messages you send and its subagents’ replies. To pass it on, send it yourself:\n\n${text}`;
     const l = this.lives.get(key);
     if (l?.adapter instanceof AcpLive) l.adapter.note(note);
     else fs.appendFileSync(acpTranscriptPath(key.slice(4)), JSON.stringify({ t: 'note', text: note, ts: Date.now() }) + '\n');
@@ -4173,11 +4184,15 @@ export class SessionManager extends EventEmitter {
   async moveToTier(key: string, tier: Tier, pick: TierPick, why: { event: TierNote['event']; why?: string }) {
     checkModelSwitch(this.db, key, pick.model);
     const l = this.lives.get(key);
-    if (l) await l.adapter.configure({ ...(pick.model ? { model: pick.model } : {}), ...(pick.effort ? { effort: pick.effort } : {}) });
+    const was = l?.adapter.state.model;
+    const cfg = { ...(pick.model ? { model: pick.model } : {}), ...(pick.effort ? { effort: pick.effort } : {}) };
+    // An ACP agent other than Custom takes it between its turns (AcpLive.configureNext).
+    if (l) await (l.adapter instanceof AcpLive ? l.adapter.configureNext(cfg) : l.adapter.configure(cfg));
     this.db.prepare('update app_sessions set model = coalesce(?, model), effort = coalesce(?, effort) where key = ?').run(pick.model ?? null, pick.effort ?? null, key);
     this.queueSummary(key);
     const s = this.summary(key);
-    const data = tierNote(this.db, { agent: agentOfKey(key), acpAgent: s?.acpAgent, event: why.event, tier, model: pick.model ?? l?.adapter.state.model, why: why.why });
+    const model = pick.model ?? was;
+    const data = tierNote(this.db, { agent: agentOfKey(key), acpAgent: s?.acpAgent, event: why.event, tier, model, effort: model === was ? pick.effort : undefined, why: why.why });
     void this.noteAtTurn(key, 'tier', data);
   }
 
@@ -4544,8 +4559,11 @@ export class SessionManager extends EventEmitter {
       const acct = acpAccountAgent(acpAgents(this.db).find((a) => a.id === acpId));
       if (acct && (acct === 'antigravity' || !o?.models.length)) {
         const models = await acpControl(this.db, acct).models().catch(() => []);
+        // Its tiers follow what it offers, as those of Claude Code and Codex do (below).
+        if (tierProgram('acp', acpId) === acct) noteModels(this.db, acct, models.length ? models : (o?.models ?? []));
         return { models: models.length ? models : (o?.models ?? []), modes: o?.modes ?? [], defaultMode: '' };
       }
+      if (acct && tierProgram('acp', acpId) === acct) noteModels(this.db, acct, o?.models ?? []);
       return { models: o?.models ?? [], modes: o?.modes ?? [], defaultMode: '' };
     }
     if (agent === 'claude') {

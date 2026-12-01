@@ -224,19 +224,24 @@ const WANT_MODELS = [
   { value: 'gemini-4-neon', label: 'Gemini 4 Neon', efforts: FOUR, isDefault: true, defaultEffort: 'high' },
   { value: 'gemini-4-carbon', label: 'Gemini 4 Carbon', efforts: THREE },
   { value: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen', efforts: FOUR },
-  { value: 'gemini-pro-orchestrator-neon', label: 'Orchestrator (Neon)', efforts: [] },
-  { value: 'gemini-pro-orchestrator', label: 'Orchestrator (Carbon)', efforts: [] },
-  { value: 'gemini-pro-orchestrator-argon', label: 'Orchestrator (Argon)', efforts: [] },
+  { value: 'gemini-pro-orchestrator-neon', label: 'Orchestrator (Neon)', efforts: [], hidden: true },
+  { value: 'gemini-pro-orchestrator', label: 'Orchestrator (Carbon)', efforts: [], hidden: true },
+  { value: 'gemini-pro-orchestrator-argon', label: 'Orchestrator (Argon)', efforts: [], hidden: true },
   { value: 'claude-opus-5-5', label: 'Claude Opus 5.5', efforts: THREE },
   { value: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', efforts: THREE },
 ];
-assert.deepEqual(agyModels(MODELS_TEXT), WANT_MODELS, '8 models in order; the first is the default, with its level; Orchestrators have none');
+assert.deepEqual(agyModels(MODELS_TEXT), WANT_MODELS, '8 models in order; the first is the default, with its level; Orchestrators have none, and are kept out of the menus (hidden)');
 assert.deepEqual(agyModels(MODELS_TEXT.replace(/\n/g, '\r\n')), WANT_MODELS, 'CRLF');
 assert.deepEqual(agyModels(`\x1b[2mFetching available models...\x1b[0m\n${LISTED.map(([id, name]) => `\x1b[1m${id}\x1b[0m\t${name}`).join('\n')}`).map((m) => m.value), WANT_MODELS.map((m) => m.value), 'colours');
 assert.deepEqual(agyModels('gemini-3-pro\ngemini-3-flash\n'), [], 'no tabs: nothing');
 assert.deepEqual(agyModels('Fetching available models...\n'), []);
 assert.deepEqual(agyModels(''), []);
 assert.deepEqual(agyModels('gemini-a-low  Gemini A (Low)\n'), [], 'spaces are no tab');
+// Only the Orchestrators are hidden; one listed first stays visible (it is the default).
+assert.deepEqual(agyModels(MODELS_TEXT).filter((m) => m.hidden).map((m) => m.value), ['gemini-pro-orchestrator-neon', 'gemini-pro-orchestrator', 'gemini-pro-orchestrator-argon']);
+assert.equal(agyModels(MODELS_TEXT).filter((m) => !m.hidden).length, 5);
+assert.deepEqual(agyModels('gemini-pro-orchestrator\tOrchestrator (Carbon)\ngemini-4-neon-high\tGemini 4 Neon (High)\n'), [{ value: 'gemini-pro-orchestrator', label: 'Orchestrator (Carbon)', efforts: [], isDefault: true }, { value: 'gemini-4-neon', label: 'Gemini 4 Neon', efforts: ['high'] }], 'an Orchestrator listed first is the default, and visible');
+assert.equal(agyModels('gemini-pro-orchestrator\tOrchestrator (Carbon)\n')[0].hidden, undefined);
 // A model with no levels in its name stays as it is, and the default has no level to name then.
 assert.deepEqual(agyModels('plain-model\tPlain model\nplain-model-high\tPlain model (High)\n'), [{ value: 'plain-model', label: 'Plain model', efforts: ['high'], isDefault: true }], 'a line of a model it has joins it');
 

@@ -526,7 +526,7 @@ export function AccountSettings() {
           <AccountRow
             key={agent}
             agent={agent}
-            note={agent === 'antigravity' && own && !own.notSetUp ? 'Google allows Antigravity CLI in other apps’ sessions and as a subagent. Hydor keeps it to sessions you start and subagents you ask for, on one sign-in: nothing runs in the background.' : undefined}
+            note={agent === 'antigravity' && own && !own.notSetUp ? 'Google allows Antigravity CLI in other apps’ sessions and as a subagent. Hydor keeps it to sessions you start and their subagents, on one sign-in: no schedules, nothing else that starts by itself.' : undefined}
             a={own ?? null}
             onChange={load}
             spare={!!own && !own.loggedIn && added.some((x) => x.status.loggedIn)}

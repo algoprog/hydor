@@ -129,9 +129,9 @@ test('complete: after a command', async () => {
   for (const c of ['send', 'stop', 'resume']) assert.equal((await values(c, '')).length, 2, c);
   assert.deepEqual(await values('send', 'aaaa1111', ''), [], 'only the first word is a key');
   assert.deepEqual(await values('show', 'cc'), ['cccc3333']);
-  assert.deepEqual(await values('models', ''), ['claude', 'codex', 'custom']);
+  assert.deepEqual(await values('models', ''), ['claude', 'codex', 'custom', 'grok', 'antigravity']);
   assert.deepEqual(await values('tiers', ''), ['show', 'set', 'reset', 'team', 'hard']);
-  assert.deepEqual(await values('tiers', 'set', ''), ['claude', 'codex', 'custom']);
+  assert.deepEqual(await values('tiers', 'set', ''), ['claude', 'codex', 'custom', 'grok', 'antigravity']);
   assert.deepEqual(await values('tiers', 'set', 'claude', ''), ['quick', 'standard', 'best', 'max']);
   assert.deepEqual(await values('tiers', 'team', ''), ['on', 'off']);
   assert.deepEqual(await values('service', ''), ['install', 'uninstall', 'status', 'logs']);

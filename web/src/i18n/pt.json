@@ -22770,7 +22770,7 @@
   "this text is not in {0}: “{1}” (copy it exactly as get_page gives it)": "este texto não está em {0}: “{1}” (copie-o exatamente como get_page o entrega)",
   "those characters": "esses caracteres",
   "threads ·": "threads ·",
-  "tiers quick standard best max cheaper cheap strong strongest model per job helpers helper sessions child sessions subagents haiku sonnet opus fable terra sol astra effort automatic": "níveis tiers rápido padrão melhor máximo quick standard best max mais barato barato forte mais forte modelo por tarefa auxiliares modelo auxiliar sessões auxiliares sessões filhas subagentes helpers haiku sonnet opus fable terra sol astra esforço automático effort automatic",
+  "tiers quick standard best max cheaper cheap strong strongest model per job helpers helper sessions child sessions subagents haiku sonnet opus fable terra sol astra grok antigravity gemini hydrogen neon effort automatic": "níveis tiers rápido padrão melhor máximo quick standard best max mais barato barato forte mais forte modelo por tarefa auxiliares modelo auxiliar sessões auxiliares sessões filhas subagentes helpers haiku sonnet opus fable terra sol astra grok antigravity gemini hydrogen neon esforço automático effort automatic",
   "time": "vez",
   "timed out": "tempo esgotado",
   "timed out connecting to runner": "tempo esgotado ao conectar ao runner",
@@ -29279,7 +29279,7 @@
   "Google AI": "Google AI",
   "Google AI (Antigravity CLI)": "Google AI (Antigravity CLI)",
   "Google AI (Gemini)": "Google AI (Gemini)",
-  "Google allows Antigravity CLI in other apps’ sessions and as a subagent. Hydor keeps it to sessions you start and subagents you ask for, on one sign-in: nothing runs in the background.": "O Google permite o Antigravity CLI em sessões de outros apps e como subagente. O Hydor o limita a sessões que você inicia e a subagentes que você pede, com um único login: nada é executado em segundo plano.",
+  "Google allows Antigravity CLI in other apps’ sessions and as a subagent. Hydor keeps it to sessions you start and their subagents, on one sign-in: no schedules, nothing else that starts by itself.": "O Google permite o Antigravity CLI em sessões de outros apps e como subagente. O Hydor o limita a sessões que você inicia e a seus subagentes, com um único login: sem agendamentos, nada mais que comece sozinho.",
   "Google · AI plan (Gemini)": "Google · plano Google AI (Gemini)",
   "Google’s page": "Página do Google",
   "Grok (Grok Build)": "Grok (Grok Build)",
@@ -29291,7 +29291,7 @@
   "Link your Claude, ChatGPT, Grok and Google AI (Gemini) subscriptions": "Vincule suas assinaturas Claude, ChatGPT, Grok e Google AI (Gemini)",
   "Models for Custom, the app’s own agent: your Claude, ChatGPT and Grok plans, models on this computer, and OpenRouter or other providers in the cloud": "Modelos para o Custom, o agente do próprio app: seus planos Claude, ChatGPT e Grok, modelos neste computador, e OpenRouter ou outros provedores na nuvem",
   "Not linked yet: sign in to use its models": "Ainda não vinculado: entre para usar os modelos dele",
-  "Not sent: Hydor starts no turns of its own on your Google AI plan, so Antigravity CLI gets only the messages you send. To pass it on, send it yourself: {0}": "Não enviado: o Hydor não inicia turnos por conta própria no seu plano Google AI, então o Antigravity CLI recebe apenas as mensagens que você envia. Para repassar, envie você mesmo: {0}",
+  "Not sent: Hydor starts no turns of its own on your Google AI plan, so Antigravity CLI gets only the messages you send and its subagents’ replies. To pass it on, send it yourself: {0}": "Não enviado: o Hydor não inicia turnos por conta própria no seu plano Google AI, então o Antigravity CLI recebe apenas as mensagens que você envia e as respostas dos subagentes dele. Para repassar, envie você mesmo: {0}",
   "Pick one or more, and add others later. Already pay for Claude, ChatGPT, Grok or Google AI? Start with that. Not sure? Pay as you go suits everyone.": "Escolha uma ou mais e adicione outras depois. Já paga Claude, ChatGPT, Grok ou Google AI? Comece por ele. Não tem certeza? Pagar conforme o uso serve para todo mundo.",
   "Sign in to Google AI": "Entrar no Google AI",
   "Sign in to Grok": "Entrar no Grok",
@@ -29330,5 +29330,9 @@
   "You can also run the installer yourself, on the computer Hydor runs on, and then try again:": "Você também pode executar o instalador, no computador em que o Hydor está rodando, e depois tentar de novo:",
   "Antigravity CLI is not set up here: sign in to it in Settings → Agents → Accounts": "O Antigravity CLI não está configurado aqui: entre nele em Configurações → Agentes → Contas",
   "Reading how much of the plan is left…": "Lendo quanto resta do plano…",
-  "That is a PDF: saved as text, it would no longer open": "É um PDF: salvo como texto, ele não abriria mais"
+  "That is a PDF: saved as text, it would no longer open": "É um PDF: salvo como texto, ele não abriria mais",
+  "{0} did not take the change: {1}": "{0} não aceitou a alteração: {1}",
+  "A session you start leads subagents on your Google AI plan: Hydor sends them their work and brings back their replies by itself, which Google’s terms allow.": "Uma sessão que você inicia lidera subagentes no seu plano Google AI: o Hydor envia a eles o trabalho e traz de volta as respostas sozinho, o que os termos do Google permitem.",
+  "It has not listed its models here: sign in to it to set its tiers. Those saved stay as they are.": "Ele não listou seus modelos aqui: entre nele para definir seus níveis. Os já salvos permanecem como estão.",
+  "What Google’s terms mean here": "O que os termos do Google significam aqui"
 }

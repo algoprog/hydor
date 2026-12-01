@@ -820,6 +820,8 @@ export interface ModelOption {
   efforts: string[];
   defaultEffort?: string;
   isDefault?: boolean;
+  /** Kept out of the model menus: only named, where a session runs on it or a pick of it is kept (Antigravity CLI's Orchestrators). */
+  hidden?: boolean;
   /** Custom's: it runs on this computer or your private network, so a confidential session may use it. */
   local?: boolean;
   /** Custom's: how it is paid for and where it runs (a plan through Claude Code, Codex or Grok Build, this computer, or the cloud). */

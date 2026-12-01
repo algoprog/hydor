@@ -23587,7 +23587,7 @@
   "This session {0}, its Hydor subagents {1}": "Αυτή η συνεδρία {0}, οι υποπράκτορες του Hydor που ξεκίνησε {1}",
   "This session is confidential: its Hydor subagents cannot work as other agents.": "Αυτή η συνεδρία είναι εμπιστευτική: οι υποπράκτορες του Hydor που ξεκινά δεν μπορούν να δουλέψουν ως άλλοι πράκτορες.",
   "This session's spending cap is reached (${0} of ${1}): there is nothing left for a Hydor subagent. Finish with what you have, or ask the user to raise the cap.": "Το όριο δαπανών αυτής της συνεδρίας εξαντλήθηκε (${0} από ${1}): δεν απομένει τίποτα για υποπράκτορα του Hydor. Ολοκληρώστε με ό,τι έχετε ή ζητήστε από τον χρήστη να αυξήσει το όριο.",
-  "tiers quick standard best max cheaper cheap strong strongest model per job helpers helper sessions child sessions subagents haiku sonnet opus fable terra sol astra effort automatic": "βαθμίδες γρήγορο τυπικό καλύτερο μέγιστο φθηνότερο φθηνό ισχυρό ισχυρότερο μοντέλο ανά δουλειά βοηθοί βοηθητικές συνεδρίες θυγατρικές συνεδρίες υποπράκτορες haiku sonnet opus fable terra sol astra προσπάθεια αυτόματα tiers",
+  "tiers quick standard best max cheaper cheap strong strongest model per job helpers helper sessions child sessions subagents haiku sonnet opus fable terra sol astra grok antigravity gemini hydrogen neon effort automatic": "βαθμίδες γρήγορο τυπικό καλύτερο μέγιστο φθηνότερο φθηνό ισχυρό ισχυρότερο μοντέλο ανά δουλειά βοηθοί βοηθητικές συνεδρίες θυγατρικές συνεδρίες υποπράκτορες haiku sonnet opus fable terra sol astra grok antigravity gemini hydrogen neon προσπάθεια αυτόματα tiers",
   "What this session and its subagents spent, at API prices. At the cap the agent stops until you raise it.": "Τι ξόδεψαν αυτή η συνεδρία και οι υποπράκτορές της, σε τιμές API. Στο όριο ο πράκτορας σταματά μέχρι να το αυξήσετε.",
   "Working{0} · {1} subagent{2}": "Εργάζεται{0} · υποπράκτορες: {1}{2}",
   "Working{0} · {1} subagent{2} and {3} background task{4} running": "Εργάζεται{0} · υποπράκτορες σε εξέλιξη: {1}{2}, εργασίες στο παρασκήνιο: {3}{4}",
@@ -31118,7 +31118,7 @@
   "Google AI": "Google AI",
   "Google AI (Antigravity CLI)": "Google AI (Antigravity CLI)",
   "Google AI (Gemini)": "Google AI (Gemini)",
-  "Google allows Antigravity CLI in other apps’ sessions and as a subagent. Hydor keeps it to sessions you start and subagents you ask for, on one sign-in: nothing runs in the background.": "Η Google επιτρέπει το Antigravity CLI σε συνεδρίες άλλων εφαρμογών και ως υποπράκτορα. Το Hydor το περιορίζει σε συνεδρίες που ξεκινάτε εσείς και σε υποπράκτορες που ζητάτε εσείς, με μία σύνδεση: τίποτα δεν εκτελείται στο παρασκήνιο.",
+  "Google allows Antigravity CLI in other apps’ sessions and as a subagent. Hydor keeps it to sessions you start and their subagents, on one sign-in: no schedules, nothing else that starts by itself.": "Η Google επιτρέπει το Antigravity CLI σε συνεδρίες άλλων εφαρμογών και ως υποπράκτορα. Το Hydor το περιορίζει σε συνεδρίες που ξεκινάτε εσείς και στους υποπράκτορές τους, με μία σύνδεση: χωρίς προγραμματισμούς, τίποτα άλλο που ξεκινά από μόνο του.",
   "Google · AI plan (Gemini)": "Google · συνδρομή Google AI (Gemini)",
   "Google’s page": "Σελίδα της Google",
   "Grok (Grok Build)": "Grok (Grok Build)",
@@ -31130,7 +31130,7 @@
   "Link your Claude, ChatGPT, Grok and Google AI (Gemini) subscriptions": "Σύνδεση των συνδρομών σας Claude, ChatGPT, Grok και Google AI (Gemini)",
   "Models for Custom, the app’s own agent: your Claude, ChatGPT and Grok plans, models on this computer, and OpenRouter or other providers in the cloud": "Μοντέλα για το Custom, τον ίδιο τον πράκτορα της εφαρμογής: τα πλάνα σας Claude, ChatGPT και Grok, μοντέλα σε αυτόν τον υπολογιστή, και το OpenRouter ή άλλοι πάροχοι στο cloud",
   "Not linked yet: sign in to use its models": "Δεν έχει συνδεθεί ακόμη: συνδεθείτε για να χρησιμοποιήσετε τα μοντέλα του",
-  "Not sent: Hydor starts no turns of its own on your Google AI plan, so Antigravity CLI gets only the messages you send. To pass it on, send it yourself: {0}": "Δεν στάλθηκε: το Hydor δεν ξεκινά δικούς του γύρους στο πλάνο Google AI σας, οπότε το Antigravity CLI λαμβάνει μόνο τα μηνύματα που στέλνετε εσείς. Για να το προωθήσετε, στείλτε το εσείς: {0}",
+  "Not sent: Hydor starts no turns of its own on your Google AI plan, so Antigravity CLI gets only the messages you send and its subagents’ replies. To pass it on, send it yourself: {0}": "Δεν στάλθηκε: το Hydor δεν ξεκινά δικούς του γύρους στο πλάνο Google AI σας, οπότε το Antigravity CLI λαμβάνει μόνο τα μηνύματα που στέλνετε εσείς και τις απαντήσεις των υποπρακτόρων του. Για να το προωθήσετε, στείλτε το εσείς: {0}",
   "Pick one or more, and add others later. Already pay for Claude, ChatGPT, Grok or Google AI? Start with that. Not sure? Pay as you go suits everyone.": "Επιλέξτε ένα ή περισσότερα και προσθέστε άλλα αργότερα. Πληρώνετε ήδη για Claude, ChatGPT, Grok ή Google AI; Ξεκινήστε με αυτό. Δεν είστε σίγουροι; Η πληρωμή ανάλογα με τη χρήση ταιριάζει σε όλους.",
   "Sign in to Google AI": "Σύνδεση στο Google AI",
   "Sign in to Grok": "Σύνδεση στο Grok",
@@ -31169,5 +31169,9 @@
   "You can also run the installer yourself, on the computer Hydor runs on, and then try again:": "Μπορείτε επίσης να εκτελέσετε εσείς το πρόγραμμα εγκατάστασης, στον υπολογιστή όπου εκτελείται το Hydor, και μετά να δοκιμάσετε ξανά:",
   "Antigravity CLI is not set up here: sign in to it in Settings → Agents → Accounts": "Το Antigravity CLI δεν έχει ρυθμιστεί εδώ: συνδεθείτε σε αυτό από τις Ρυθμίσεις → Πράκτορες → Λογαριασμοί",
   "Reading how much of the plan is left…": "Ανάγνωση του πόσο απομένει από το πρόγραμμα…",
-  "That is a PDF: saved as text, it would no longer open": "Είναι PDF: αν αποθηκευτεί ως κείμενο, δεν θα ανοίγει πια"
+  "That is a PDF: saved as text, it would no longer open": "Είναι PDF: αν αποθηκευτεί ως κείμενο, δεν θα ανοίγει πια",
+  "{0} did not take the change: {1}": "Το {0} δεν δέχτηκε την αλλαγή: {1}",
+  "A session you start leads subagents on your Google AI plan: Hydor sends them their work and brings back their replies by itself, which Google’s terms allow.": "Μια συνεδρία που ξεκινάτε καθοδηγεί υποπράκτορες στο πλάνο Google AI σας: το Hydor τους στέλνει τη δουλειά τους και φέρνει πίσω τις απαντήσεις τους από μόνο του, κάτι που οι όροι της Google επιτρέπουν.",
+  "It has not listed its models here: sign in to it to set its tiers. Those saved stay as they are.": "Δεν έχει καταχωρίσει εδώ τα μοντέλα του: συνδεθείτε σε αυτό για να ορίσετε τις βαθμίδες του. Όσες έχουν αποθηκευτεί παραμένουν ως έχουν.",
+  "What Google’s terms mean here": "Τι σημαίνουν εδώ οι όροι της Google"
 }

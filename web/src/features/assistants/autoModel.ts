@@ -3,22 +3,34 @@
 // confidential session picks among this computer's models. What it comes to is the line under "Automatic" in the model menu.
 import type { AgentCatalog, Agent } from '@shared/types';
 import { AUTO_MODEL, tierProgram, type TeamSettings, type TierMap } from '@shared/tiers';
-import { modelLabel } from '../../components/AgentPickers';
+import { modelLabel, tierMeans } from '../../components/AgentPickers';
 import { useTeam, useTierMap } from './agentsState';
 
-/** Whether Automatic is offered for a program: what the start page's model menu goes by. Not before the tiers and the team are loaded. */
+/**
+ * Whether Automatic is offered for a program: what the start page's model menu goes by. Not before the tiers and the team
+ * are loaded; Custom once its Best names a model, Grok Build and Antigravity CLI on a server that has tiers for them.
+ */
 export function autoOfferedFor(team: TeamSettings | null, tiers: TierMap | null, agent: Agent, acpId: string | null | undefined, confidential: boolean): boolean {
   const prog = tierProgram(agent, acpId ?? undefined);
-  return !!team?.on && !!prog && !confidential && (prog !== 'console' || !!tiers?.console.best.model);
+  if (!team?.on || !prog || confidential) return false;
+  const best = tiers?.[prog].best;
+  return prog === 'claude' || prog === 'codex' || !!best?.model || (prog !== 'console' && !!best?.effort);
 }
 
-/** What Automatic's line says: Best's model, "or Max's if the problem proves too hard" when that switch is on and Max differs. */
+/**
+ * What Automatic's line says: Best's model, "or Max's if the problem proves too hard" when that switch is on and Max is
+ * another model, or the same one at more effort.
+ */
 function autoLine(team: TeamSettings | null, tiers: TierMap | null, cat: AgentCatalog | undefined, agent: Agent, acpId: string | null | undefined): { best: string | null; line: string } {
   const prog = tierProgram(agent, acpId ?? undefined);
-  const best = prog ? (tiers?.[prog].best.model ?? null) : null;
-  const max = prog ? (tiers?.[prog].max.model ?? null) : null;
-  const line = team?.hard && max && max !== best ? `${modelLabel(cat, best)}, or ${modelLabel(cat, max)} if the problem proves too hard` : modelLabel(cat, best);
-  return { best, line };
+  const best = prog ? tiers?.[prog].best : undefined;
+  const max = prog ? tiers?.[prog].max : undefined;
+  const name = modelLabel(cat, best?.model);
+  const same = max?.model === best?.model;
+  const more = team?.hard && best && max && (same ? max.effort && max.effort !== best.effort && max.effort[0].toUpperCase() + max.effort.slice(1) : max.model && modelLabel(cat, max.model));
+  // "Gemini 4 Neon · High, or Xhigh if…", "Opus 5.5, or Fable 5.2 if…"
+  const line = more ? `${same ? tierMeans(cat, best) : name}, or ${more} if the problem proves too hard` : name;
+  return { best: best?.model ?? null, line };
 }
 
 /**

@@ -68,12 +68,13 @@ interface ModelRow {
 
 /**
  * One row per model, the default marked rather than listed twice; older versions of a family are set apart. `named`:
- * picking the default model names it (where "no model" means Automatic, the tiers' pick).
+ * picking the default model names it (where "no model" means Automatic, the tiers' pick). One kept out of the menus only
+ * shows where it is the one picked (`value`).
  */
-function modelRows(c: Catalog, named = false): ModelRow[] {
+function modelRows(c: Catalog, named = false, value?: string | null): ModelRow[] {
   const def = c.models.find((m) => m.isDefault);
   const defModel = def?.value === 'default' ? findModel(c, def.resolved) : def;
-  const listed = c.models.filter((m) => m.value !== 'default');
+  const listed = c.models.filter((m) => m.value !== 'default' && (!m.hidden || m.value === value));
   const best = new Map<string, number[]>();
   for (const m of listed) {
     const f = family(m.label);
@@ -146,7 +147,7 @@ function ModelMenu({
   const tierMap = useTierMap();
   if (!c) return <div className="px-2.5 py-1.5 text-[12px] text-fg-3">Loading {agentName(agent)} models…</div>;
   // A confidential session: only models on this computer or your network.
-  const rows = modelRows(c, !!auto).filter((r) => !localOnly || r.opt.local);
+  const rows = modelRows(c, !!auto, value).filter((r) => !localOnly || r.opt.local);
   if (localOnly && !rows.length)
     return (
       <div className="px-2.5 py-2 text-[12.5px] leading-snug text-fg-3">

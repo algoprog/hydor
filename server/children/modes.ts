@@ -15,10 +15,12 @@ const LEVELS: Record<string, Record<string, number>> = {
   // Codex has no "edits": Auto also runs commands (in its sandbox) without asking.
   codex: { plan: PLAN, 'read-only': ASK, auto: AUTO, 'auto-review': AUTO, full: BYPASS },
   custom: { plan: PLAN, ask: ASK, edits: EDITS, auto: AUTO, full: BYPASS },
+  // Antigravity CLI asks before commands in all of its modes.
+  'acp:antigravity': { plan: PLAN, default: ASK, 'accept-edits': EDITS },
 };
 
-/** Whose mode names a session uses: claude, codex, custom; null for another ACP agent (its modes are its own). */
-export const modeFamily = (agent: Agent, acpAgent?: string): string | null => (agent === 'acp' ? (acpAgent === CONSOLE_ID ? 'custom' : null) : agent);
+/** Whose mode names a session uses: claude, codex, custom, or an ACP agent's own (acp:<id>). */
+export const modeFamily = (agent: Agent, acpAgent?: string): string | null => (agent === 'acp' ? (acpAgent === CONSOLE_ID ? 'custom' : acpAgent ? `acp:${acpAgent}` : null) : agent);
 
 /** How free a mode is; ask when it is not known. */
 export const modeLevel = (family: string | null, mode: string | undefined): number => (family && mode ? (LEVELS[family]?.[mode] ?? ASK) : ASK);
@@ -27,12 +29,13 @@ export const modeLevel = (family: string | null, mode: string | undefined): numb
 export const neverAsks = (family: string | null, mode: string | undefined): boolean => modeLevel(family, mode) >= BYPASS;
 
 /**
- * The mode for a child of agent family `child`: the parent's own when the child's agent has it, else the
- * freest of the child's modes that is no freer than the parent's. None for another ACP agent (its default).
+ * The mode for a child of agent family `child`: the parent's own when they run the same program, else the freest of the
+ * child's modes that is no freer than the parent's. None for an ACP agent whose modes are not known here (its default).
  */
 export function childMode(parent: { family: string | null; mode?: string }, child: string | null): string | undefined {
-  if (!child || !LEVELS[child]) return undefined;
+  if (!child) return undefined;
   const table = LEVELS[child];
+  if (!table) return parent.family === child ? parent.mode : undefined;
   const level = modeLevel(parent.family, parent.mode);
   if (parent.family === child && parent.mode && parent.mode in table) return parent.mode;
   let best: string | undefined;

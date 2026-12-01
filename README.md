@@ -282,8 +282,8 @@ On a Mac, the app puts the command on your PATH by itself.
   VS Code or a terminal show up too ([agents and models](docs/guide/16-agents-models.md)). Grok Build and Antigravity
   CLI link to your Grok and Google AI plans from Settings → Accounts, with one press of Sign in. Antigravity CLI is Google's
   agent for a Google AI Pro, Ultra or Plus plan (Gemini CLI now serves a Gemini API key or a Gemini Code Assist
-  Standard or Enterprise licence); it has one sign-in and runs in sessions you start and as a subagent you ask for,
-  never by itself, within Google's terms ([Antigravity CLI](docs/guide/16-agents-models.md#antigravity-cli)).
+  Standard or Enterprise licence); it has one sign-in and runs in sessions you start, which lead subagents on it as
+  Claude Code's and Codex's do, and never from a schedule, within Google's terms ([Antigravity CLI](docs/guide/16-agents-models.md#antigravity-cli)).
 - **Several accounts of each**: sign in to Claude Code, Codex and Grok Build with your subscriptions, and add more than
   one account of each, a work and a personal one say
   ([accounts](docs/guide/16-agents-models.md#sign-claude-code-codex-and-grok-build-in)). Each session starts on

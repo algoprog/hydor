@@ -3,7 +3,7 @@
 // before what it says after a tool call. Build and run:
 //   OUTDIR=dist/dev node scripts/build-server.mjs server/history/acp-test.ts && node dist/dev/acp-test.js
 import assert from 'node:assert/strict';
-import { AcpParser } from './acp.ts';
+import { AcpParser, ownToolOf } from './acp.ts';
 
 const p = new AcpParser({ retain: true, collectChunks: false });
 const t0 = Date.parse('2026-11-10T10:00:00.000Z');
@@ -162,6 +162,255 @@ assert.equal(said[0].text, 'Done and dusted.\n\nBye', 'a message starts at its f
   assert.equal(none.stats.turns, 2);
   assert.deepEqual(turns(none).map((x) => x.tokens), [undefined, undefined]);
   assert.deepEqual(turns(none).map((x) => x.costUsd), [undefined, undefined]);
+}
+
+
+// The app's own tools, as each program names a call of them: the same tool, whichever way it is said.
+{
+  const own = (u: object) => ownToolOf(u as Record<string, any>);
+  // Custom's "hydor: web_search" ("naget-agent: …" before the rename), Antigravity CLI's mcp_hydor_*, Grok Build's hydor__* (or through use_tool).
+  assert.equal(own({ title: 'hydor: web_search' }), 'web_search');
+  assert.equal(own({ title: 'naget-agent: web_search' }), 'web_search');
+  assert.equal(own({ name: 'mcp_hydor_start_child_session', title: 'Run mcp_hydor_start_child_session', kind: 'other' }), 'start_child_session');
+  assert.equal(own({ name: 'mcp_hydor_start_child_session' }), 'start_child_session');
+  assert.equal(own({ title: 'Run mcp_hydor_start_child_session', kind: 'other' }), 'start_child_session');
+  assert.equal(own({ title: 'hydor__start_child_session', kind: 'other' }), 'start_child_session');
+  assert.equal(own({ title: 'mcp__hydor__start_child_session' }), 'start_child_session');
+  assert.equal(own({ name: 'mcp__hydor__start_child_session' }), 'start_child_session');
+  assert.equal(own({ title: 'use_tool', kind: 'other', rawInput: { tool_name: 'hydor__start_child_session', tool_input: { brief: 'x' } } }), 'start_child_session');
+  // No kind says nothing against it (it is "other" then); a name that is only part of it is none.
+  assert.equal(own({ title: 'hydor__web_search', kind: undefined }), 'web_search');
+  // Not the app's own: any other step, another server's tool, a command that is named like one, nothing at all.
+  for (const u of [
+    {},
+    { title: 'ls -la', kind: 'execute' },
+    { title: 'Edit file', kind: 'edit' },
+    { title: 'mcp_other_start_child_session' },
+    { name: 'mcp_other_start_child_session', title: 'Run mcp_other_start_child_session' },
+    { title: 'other__start_child_session' },
+    { title: 'use_tool', rawInput: { tool_name: 'other__start_child_session' } },
+    { title: 'use_tool', rawInput: { tool_name: 7 } },
+    { title: 'hydor: two words' },
+    { title: 'my hydor__x thing' },
+    { title: 'hydor__' },
+    { title: 7 },
+    { title: 'hydor: web_search', kind: 'execute' },
+    { title: 'hydor__start_child_session', kind: 'execute' },
+    { name: 'mcp_hydor_start_child_session', kind: 'execute' },
+    { title: 'use_tool', kind: 'execute', rawInput: { tool_name: 'hydor__start_child_session' } },
+  ])
+    assert.equal(own(u), undefined, JSON.stringify(u));
+
+  const read = (lines: object[]) => {
+    const q = new AcpParser({ retain: true, collectChunks: false });
+    for (const l of lines) q.feed(JSON.stringify(l));
+    return q.items.filter((i) => i.kind === 'tool') as any[];
+  };
+  const head = [
+    { t: 'meta', ts: t0, agent: 'antigravity', name: 'Antigravity CLI', cwd: '/tmp' },
+    { t: 'prompt', ts: t0 + 100, id: 'p1', text: 'Split it up' },
+  ];
+  // Antigravity CLI's call: the app's own tool by its full name, with a title that says so; its update (which retitles it) keeps both.
+  const [agy] = read([
+    ...head,
+    update({ sessionUpdate: 'tool_call', toolCallId: 'a1', name: 'mcp_hydor_start_child_session', title: 'mcp_hydor_start_child_session', kind: 'other', status: 'pending', rawInput: { brief: 'x' } }, 2),
+    update({ sessionUpdate: 'tool_call_update', toolCallId: 'a1', title: 'Run mcp_hydor_start_child_session', status: 'in_progress' }, 3),
+    update({ sessionUpdate: 'tool_call_update', toolCallId: 'a1', title: 'Run mcp_hydor_start_child_session', status: 'completed', content: [{ type: 'content', content: { type: 'text', text: 'Started Hydor subagent acp:abc' } }] }, 4),
+  ]);
+  assert.equal(agy.tool.name, 'mcp__hydor__start_child_session');
+  assert.equal(agy.tool.title, 'hydor: start_child_session');
+  assert.deepEqual(agy.tool.input, { brief: 'x' });
+  assert.equal(agy.tool.status, 'ok');
+  assert.match(agy.tool.output, /Started Hydor subagent/);
+  // A first update whose later ones carry no name at all (or no title) keeps what the first said.
+  const [bare] = read([
+    ...head,
+    update({ sessionUpdate: 'tool_call', toolCallId: 'a2', name: 'mcp_hydor_web_search', title: 'Run mcp_hydor_web_search', kind: 'other', status: 'pending', rawInput: { query: 'q' } }, 2),
+    update({ sessionUpdate: 'tool_call_update', toolCallId: 'a2', status: 'completed' }, 3),
+  ]);
+  assert.equal(bare.tool.name, 'mcp__hydor__web_search');
+  assert.equal(bare.tool.title, 'hydor: web_search');
+  assert.deepEqual(bare.tool.input, { query: 'q' });
+  // Grok Build's: its title is the server's and tool's name; through use_tool the input shown is the tool's own.
+  const [grok, useTool] = read([
+    { t: 'meta', ts: t0, agent: 'grok', name: 'Grok Build', cwd: '/tmp' },
+    { t: 'prompt', ts: t0 + 100, id: 'p1', text: 'Split it up' },
+    update({ sessionUpdate: 'tool_call', toolCallId: 'g1', title: 'hydor__start_child_session', kind: 'other', status: 'pending', rawInput: { brief: 'x' } }, 2),
+    update({ sessionUpdate: 'tool_call', toolCallId: 'g2', title: 'use_tool', kind: 'other', status: 'pending', rawInput: { tool_name: 'hydor__start_child_session', tool_input: { brief: 'y' } } }, 3),
+    update({ sessionUpdate: 'tool_call_update', toolCallId: 'g2', title: 'use_tool', status: 'completed', rawInput: { tool_name: 'hydor__start_child_session', tool_input: { brief: 'y' } } }, 4),
+  ]);
+  assert.equal(grok.tool.name, 'mcp__hydor__start_child_session');
+  assert.equal(grok.tool.title, 'hydor: start_child_session');
+  assert.deepEqual(grok.tool.input, { brief: 'x' });
+  assert.equal(useTool.tool.name, 'mcp__hydor__start_child_session');
+  assert.equal(useTool.tool.title, 'hydor: start_child_session', 'not "use_tool"');
+  assert.deepEqual(useTool.tool.input, { brief: 'y' }, 'the tool’s input, not the wrapper');
+  assert.equal(useTool.tool.status, 'ok');
+  // Custom's own title stays as it was written, old name too.
+  const [custom, old, other] = read([
+    { t: 'meta', ts: t0, agent: 'console', name: 'Custom', cwd: '/tmp' },
+    { t: 'prompt', ts: t0 + 100, id: 'p1', text: 'Search' },
+    update({ sessionUpdate: 'tool_call', toolCallId: 'k1', title: 'hydor: web_search', kind: 'other', status: 'completed', rawInput: { query: 'q' } }, 2),
+    update({ sessionUpdate: 'tool_call', toolCallId: 'k2', title: 'naget-agent: x', kind: 'other', status: 'completed', rawInput: {} }, 3),
+    update({ sessionUpdate: 'tool_call', toolCallId: 'k3', title: 'mcp_other_x', kind: 'other', status: 'completed', rawInput: {} }, 4),
+  ]);
+  assert.deepEqual([custom.tool.name, custom.tool.title], ['mcp__hydor__web_search', 'hydor: web_search']);
+  assert.deepEqual([old.tool.name, old.tool.title], ['mcp__hydor__x', 'naget-agent: x']);
+  // Not the app's: as before, its kind for a name and its own title.
+  assert.deepEqual([other.tool.name, other.tool.title], ['other', 'mcp_other_x']);
+  // A command named like a tool of the app is a command.
+  const [cmd] = read([...head, update({ sessionUpdate: 'tool_call', toolCallId: 'x1', title: 'hydor__start_child_session', kind: 'execute', status: 'completed', rawInput: { command: 'ls' } }, 2)]);
+  assert.deepEqual([cmd.tool.name, cmd.tool.title, cmd.tool.input], ['execute', 'hydor__start_child_session', { command: 'ls' }]);
+}
+
+
+// A tool of the app's called through call_tool (server/mcp-fit.ts), as Antigravity CLI shows it: the tool called is the step.
+{
+  const own = (u: object) => ownToolOf(u as Record<string, any>);
+  const call = (rawInput: unknown, extra: object = {}) => ({ name: 'mcp_hydor_call_tool', title: 'Run mcp_hydor_call_tool', kind: 'other', status: 'pending', rawInput, ...extra });
+  assert.equal(own(call({ tool: 'show_html', arguments: '{"title":"T"}' })), 'show_html');
+  assert.equal(own(call({ tool: 'show_html', arguments: { title: 'T' } })), 'show_html', 'arguments as an object too');
+  assert.equal(own(call({ tool: 'show_html', arguments: '{}' })), 'show_html');
+  assert.equal(own(call({ tool: 'show_html', arguments: 'not json' })), 'show_html', 'the name says which, whatever the arguments are');
+  // Without arguments it only asks what the tool is: the step stays call_tool.
+  for (const raw of [{ tool: 'show_html' }, { tool: 'show_html', arguments: '' }, { tool: 'show_html', arguments: null }, {}, undefined]) assert.equal(own(call(raw)), 'call_tool', JSON.stringify(raw));
+  // A name that is none: the step stays call_tool.
+  for (const tool of ['../x y', 'a b', '../x', 'x-y', '', undefined, 'x/y']) assert.equal(own(call({ tool, arguments: '{}' })), 'call_tool', JSON.stringify(tool));
+  // Other forms of the same call, and what is not the app's.
+  assert.equal(own({ title: 'hydor__call_tool', kind: 'other', rawInput: { tool: 'web_search', arguments: '{"query":"q"}' } }), 'web_search');
+  assert.equal(own({ name: 'mcp_other_call_tool', kind: 'other', rawInput: { tool: 'web_search', arguments: '{}' } }), undefined, 'another server’s call_tool');
+  assert.equal(own({ name: 'mcp_hydor_call_tool', kind: 'execute', rawInput: { tool: 'web_search', arguments: '{}' } }), undefined);
+  assert.equal(own({ name: 'mcp_hydor_web_search', rawInput: { tool: 'start_child_session', arguments: '{}' } }), 'web_search', 'only call_tool names another');
+
+  const read = (lines: object[]) => {
+    const q = new AcpParser({ retain: true, collectChunks: false });
+    for (const l of lines) q.feed(JSON.stringify(l));
+    return q.items.filter((i) => i.kind === 'tool') as any[];
+  };
+  const head = [
+    { t: 'meta', ts: t0, agent: 'antigravity', name: 'Antigravity CLI', cwd: '/tmp' },
+    { t: 'prompt', ts: t0 + 100, id: 'p1', text: 'Show it' },
+  ];
+  const one = (u: object) => read([...head, update({ sessionUpdate: 'tool_call', toolCallId: 'k1', ...u }, 2)])[0].tool;
+  const shown = (t: any) => [t.name, t.title];
+  let t = one(call({ tool: 'show_html', arguments: '{"title":"T"}' }));
+  assert.deepEqual(shown(t), ['mcp__hydor__show_html', 'hydor: show_html']);
+  assert.deepEqual(t.input, { title: 'T' });
+  t = one(call({ tool: 'show_html', arguments: { title: 'T', n: 2 } }));
+  assert.deepEqual(shown(t), ['mcp__hydor__show_html', 'hydor: show_html']);
+  assert.deepEqual(t.input, { title: 'T', n: 2 });
+  // No arguments: it stays call_tool, with what it was asked.
+  t = one(call({ tool: 'show_html' }));
+  assert.deepEqual(shown(t), ['mcp__hydor__call_tool', 'hydor: call_tool']);
+  assert.deepEqual(t.input, { tool: 'show_html' });
+  // Arguments that are not JSON (or no object): the tool is named, and the raw input is what is shown.
+  for (const arguments_ of ['{"title": }', 'plain words', '[1,2]', [1, 2], 5]) {
+    t = one(call({ tool: 'show_html', arguments: arguments_ }));
+    assert.equal(t.name, 'mcp__hydor__show_html', JSON.stringify(arguments_));
+    assert.deepEqual(t.input, { tool: 'show_html', arguments: arguments_ }, JSON.stringify(arguments_));
+  }
+  // A name with odd characters stays call_tool.
+  t = one(call({ tool: '../x y', arguments: '{"a":1}' }));
+  assert.deepEqual(shown(t), ['mcp__hydor__call_tool', 'hydor: call_tool']);
+  // (What it shows as input is the arguments alone, as for any call_tool with some: the odd name is nowhere in the step.)
+  assert.deepEqual(t.input, { a: 1 });
+
+  // Its updates: the title they give ("Run mcp_hydor_call_tool") and the input they leave out change nothing of what the call is.
+  const [later] = read([
+    ...head,
+    update({ sessionUpdate: 'tool_call', toolCallId: 'k2', ...call({ tool: 'show_html', arguments: '{"title":"T"}' }) }, 2),
+    update({ sessionUpdate: 'tool_call_update', toolCallId: 'k2', title: 'Run mcp_hydor_call_tool', status: 'in_progress' }, 3),
+    update({ sessionUpdate: 'tool_call_update', toolCallId: 'k2', name: 'mcp_hydor_call_tool', title: 'Run mcp_hydor_call_tool', status: 'completed', content: [{ type: 'content', content: { type: 'text', text: 'Shown.' } }] }, 4),
+  ]);
+  assert.deepEqual(shown(later.tool), ['mcp__hydor__show_html', 'hydor: show_html']);
+  assert.deepEqual(later.tool.input, { title: 'T' });
+  assert.equal(later.tool.status, 'ok');
+  assert.equal(later.tool.output, 'Shown.');
+  // An update that has the input again says it the same way; one with the tool in a call that began with no arguments names it then.
+  const [again] = read([
+    ...head,
+    update({ sessionUpdate: 'tool_call', toolCallId: 'k3', ...call({ tool: 'show_html', arguments: '{"title":"T"}' }) }, 2),
+    update({ sessionUpdate: 'tool_call_update', toolCallId: 'k3', name: 'mcp_hydor_call_tool', title: 'Run mcp_hydor_call_tool', rawInput: { tool: 'show_html', arguments: '{"title":"T"}' }, status: 'completed' }, 3),
+  ]);
+  assert.deepEqual(shown(again.tool), ['mcp__hydor__show_html', 'hydor: show_html']);
+  assert.deepEqual(again.tool.input, { title: 'T' });
+  const [asked] = read([
+    ...head,
+    update({ sessionUpdate: 'tool_call', toolCallId: 'k4', ...call({ tool: 'show_html' }) }, 2),
+    update({ sessionUpdate: 'tool_call_update', toolCallId: 'k4', title: 'Run mcp_hydor_call_tool', rawInput: { tool: 'show_html', arguments: '{"title":"U"}' }, status: 'completed' }, 3),
+  ]);
+  assert.deepEqual(shown(asked.tool), ['mcp__hydor__show_html', 'hydor: show_html'], 'the update that brings the arguments names the tool then');
+  assert.deepEqual(asked.tool.input, { title: 'U' });
+}
+
+
+// Only the program's own name of a tool says which it is: a foreign tool whose input mentions one of the app's is not the app's.
+{
+  const own = (u: object) => ownToolOf(u as Record<string, any>);
+  const inputs: object[] = [{ tool_name: 'hydor__web_search' }, { tool_name: 'hydor__web_search', tool_input: { query: 'q' } }, { tool: 'web_search', arguments: '{}' }, { tool: 'web_search', arguments: { query: 'q' } }, { tool_name: 'mcp_hydor_web_search' }];
+  for (const rawInput of inputs) {
+    // A proxy tool of another server, by its name and title, or by its title alone.
+    assert.equal(own({ name: 'mcp_proxy_run', title: 'Run mcp_proxy_run', kind: 'other', rawInput }), undefined, `name: ${JSON.stringify(rawInput)}`);
+    assert.equal(own({ title: 'Run mcp_proxy_run', kind: 'other', rawInput }), undefined, `title: ${JSON.stringify(rawInput)}`);
+    assert.equal(own({ title: 'proxy__run', rawInput }), undefined, JSON.stringify(rawInput));
+    assert.equal(own({ name: 'proxy_run', rawInput }), undefined, JSON.stringify(rawInput));
+  }
+  // A name that is not the app's wins over a title that says so: the title is made of something else.
+  assert.equal(own({ name: 'run_command', title: 'Run mcp_hydor_web_search', kind: 'other' }), undefined);
+  assert.equal(own({ name: 'run_command', title: 'hydor__web_search' }), undefined);
+  assert.equal(own({ name: 'run_command', title: 'hydor: web_search' }), 'web_search', 'Custom’s title is its own');
+  assert.equal(own({ name: 'mcp_hydor_web_search', title: 'something else' }), 'web_search', 'a name the program gives says it alone');
+  // Grok Build's wrapper: use_tool, by its name or its title, says which tool in its input; nothing else's input counts.
+  assert.equal(own({ name: 'use_tool', rawInput: { tool_name: 'hydor__web_search', tool_input: {} } }), 'web_search');
+  assert.equal(own({ title: 'use_tool', rawInput: { tool_name: 'hydor__web_search', tool_input: {} } }), 'web_search');
+  assert.equal(own({ name: 'use_tool', rawInput: { tool_name: 'other__web_search' } }), undefined);
+  assert.equal(own({ name: 'use_tool', rawInput: {} }), undefined);
+  assert.equal(own({ name: 'not_use_tool', rawInput: { tool_name: 'hydor__web_search' } }), undefined);
+  assert.equal(own({ name: 'mcp_proxy_run', title: 'use_tool', rawInput: { tool_name: 'hydor__web_search' } }), undefined, 'the name given is the name');
+
+  const read = (lines: object[]) => {
+    const q = new AcpParser({ retain: true, collectChunks: false });
+    for (const l of lines) q.feed(JSON.stringify(l));
+    return q.items.filter((i) => i.kind === 'tool') as any[];
+  };
+  const head = [
+    { t: 'meta', ts: t0, agent: 'grok', name: 'Grok Build', cwd: '/tmp' },
+    { t: 'prompt', ts: t0 + 100, id: 'p1', text: 'Search' },
+  ];
+  // A foreign call stays as it was: its kind for a name, its own title and input, with or without an update.
+  const [foreign, titleOnly] = read([
+    ...head,
+    update({ sessionUpdate: 'tool_call', toolCallId: 'f1', name: 'mcp_proxy_run', title: 'Run mcp_proxy_run', kind: 'other', status: 'pending', rawInput: { tool_name: 'hydor__web_search', tool_input: { query: 'q' } } }, 2),
+    update({ sessionUpdate: 'tool_call', toolCallId: 'f2', title: 'Run mcp_proxy_run', kind: 'other', status: 'pending', rawInput: { tool: 'web_search', arguments: '{"query":"q"}' } }, 3),
+    update({ sessionUpdate: 'tool_call_update', toolCallId: 'f1', title: 'Run mcp_proxy_run', status: 'completed', rawInput: { tool_name: 'hydor__web_search', tool_input: { query: 'q' } } }, 4),
+    update({ sessionUpdate: 'tool_call_update', toolCallId: 'f2', status: 'completed', rawInput: { tool: 'web_search', arguments: '{"query":"q"}' } }, 5),
+  ]);
+  assert.deepEqual([foreign.tool.name, foreign.tool.title], ['other', 'Run mcp_proxy_run']);
+  assert.deepEqual(foreign.tool.input, { tool_name: 'hydor__web_search', tool_input: { query: 'q' } }, 'not the inner input of a tool that is not the app’s');
+  assert.deepEqual([titleOnly.tool.name, titleOnly.tool.title], ['other', 'Run mcp_proxy_run']);
+  assert.deepEqual(titleOnly.tool.input, { tool: 'web_search', arguments: '{"query":"q"}' });
+  assert.equal(foreign.tool.status, 'ok');
+  // A name that is not the app's, with a title that says so.
+  const [named] = read([...head, update({ sessionUpdate: 'tool_call', toolCallId: 'n1', name: 'run_command', title: 'Run mcp_hydor_web_search', kind: 'other', status: 'completed', rawInput: { query: 'q' } }, 2)]);
+  assert.deepEqual([named.tool.name, named.tool.title], ['other', 'Run mcp_hydor_web_search']);
+  // Grok Build's use_tool, and the update that retitles it with the tool it called: the app's tool, with the tool's own input.
+  const [grok] = read([
+    ...head,
+    update({ sessionUpdate: 'tool_call', toolCallId: 'g1', title: 'use_tool', kind: 'other', status: 'pending', rawInput: { tool_name: 'hydor__web_search', tool_input: { query: 'q' } } }, 2),
+    update({ sessionUpdate: 'tool_call_update', toolCallId: 'g1', title: 'hydor__web_search', status: 'in_progress', rawInput: { tool_name: 'hydor__web_search', tool_input: { query: 'q' } } }, 3),
+    update({ sessionUpdate: 'tool_call_update', toolCallId: 'g1', status: 'completed' }, 4),
+  ]);
+  assert.deepEqual([grok.tool.name, grok.tool.title], ['mcp__hydor__web_search', 'hydor: web_search']);
+  assert.deepEqual(grok.tool.input, { query: 'q' });
+  assert.equal(grok.tool.status, 'ok');
+  // An update that has only that title, and the input.
+  const [late] = read([
+    ...head,
+    update({ sessionUpdate: 'tool_call', toolCallId: 'g2', title: 'Using a tool', kind: 'other', status: 'pending' }, 2),
+    update({ sessionUpdate: 'tool_call_update', toolCallId: 'g2', title: 'hydor__web_search', rawInput: { tool_name: 'hydor__web_search', tool_input: { query: 'z' } }, status: 'completed' }, 3),
+  ]);
+  assert.deepEqual([late.tool.name, late.tool.title], ['mcp__hydor__web_search', 'hydor: web_search']);
+  assert.deepEqual(late.tool.input, { query: 'z' });
 }
 
 console.log('acp history tests passed');

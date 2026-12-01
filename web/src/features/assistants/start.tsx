@@ -5,7 +5,7 @@ import { Children, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Folder, FolderPlus } from 'lucide-react';
 import type { Space, SpaceView } from '@shared/spaces';
 import { agentMode, type Assistant } from '@shared/assistants';
-import { tierProgram } from '@shared/tiers';
+import { isAddedTierProgram, tierProgram } from '@shared/tiers';
 import type { Agent } from '@shared/types';
 import { post } from '../../lib/api';
 import { tildify } from '../../lib/format';
@@ -174,6 +174,7 @@ export function useAssistantDefaults(
     setAgent: (a: Agent) => void;
     setAcpId: (id: string | null) => void;
     setModel: (m: string | null) => void;
+    setEffort?: (e: string | null) => void;
     setMode: (m: string | null) => void;
     applyFirst?: boolean;
   },
@@ -204,8 +205,11 @@ export function useAssistantDefaults(
     done.current = o.cat;
     const prog = tierProgram(o.agent, o.acpId ?? undefined);
     const tierModel = a.tier && tiers && prog ? tiers[prog][a.tier].model : undefined;
-    if (tierModel) o.setModel(tierModel);
-    else if (a.agent && a.model) o.setModel(a.model);
+    if (tierModel) {
+      o.setModel(tierModel);
+      // Grok Build's and Antigravity CLI's tiers share models, told apart by effort.
+      if (prog && isAddedTierProgram(prog)) o.setEffort?.(tiers?.[prog][a.tier!].effort ?? null);
+    } else if (a.agent && a.model) o.setModel(a.model);
     const m = agentMode(a.mode, o.agent, o.acpId ?? undefined);
     if (m) o.setMode(m);
   });

@@ -91,7 +91,7 @@ function StatusPill({ s, end }: { s: SessionSummary; end: SessionEnd | null | un
 function Header({ s, detailsOpen, onDetails, onFork, conversation }: { s: SessionSummary; detailsOpen: boolean; onDetails: () => void; onFork: () => void; conversation: boolean }) {
   const end = useSessionEnd(s);
   const home = useApp((x) => x.boot?.home);
-  const cat = useCatalog(s.agent);
+  const cat = useCatalog(s.agent, s.acpAgent);
   const mobile = useIsMobile();
   const [menu, setMenu] = useState(false);
   // The account it runs as (Settings → Accounts), by name, once its program has more than one.
@@ -477,7 +477,7 @@ function InfoRow({ label, children }: { label: string; children: ReactNode }) {
 
 function InfoPanel({ s }: { s: SessionSummary }) {
   const home = useApp((x) => x.boot?.home);
-  const cat = useCatalog(s.agent);
+  const cat = useCatalog(s.agent, s.acpAgent);
   const lv = useLive((x) => x.byKey[s.key]?.live) ?? s.live;
   const st = s.stats;
   const a = activityOf(s);

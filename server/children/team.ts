@@ -2,7 +2,7 @@
 // Max once it has stepped up) and hands well-defined parts to subagents on cheaper tiers, so most of the work costs less
 // while the judgement stays with the strongest model in the room. Settings → Models → Tiers turns it off.
 import { swarmMode } from '../../shared/swarm.ts';
-import { resolvedName, tierProgram, tierRank, type Tier, type TierPick } from '../../shared/tiers.ts';
+import { resolvedName, sameModel, tierProgram, tierRank, type Tier, type TierPick } from '../../shared/tiers.ts';
 import { rateFor } from '../prices.ts';
 import type { Agent } from '../../shared/types.ts';
 import type { Deps, SpawnInfo } from '../features/types.ts';
@@ -11,6 +11,8 @@ import { findAssistant } from '../assistants/store.ts';
 
 const samePick = (a: TierPick, b: TierPick) => (a.model ?? '') === (b.model ?? '') && (a.effort ?? '') === (b.effort ?? '');
 
+/** What a subagent costs beside a lead on the same model (a plan of few models): what its lower effort saves, which no price says. */
+export const SAME_MODEL = 'less than you do (your own model at less effort)';
 
 /** What a subagent on a tier costs beside its lead, in words ("about 1/40 of what you do"); `r`: its price over the lead's. */
 export function costWords(r: number): string {
@@ -31,7 +33,13 @@ export function costWords(r: number): string {
  * model, so the provider's cache of the instructions holds.
  */
 export function teamInstructions(o: { stepUp?: boolean; costs?: { quick?: string; standard?: string } } = {}): string {
-  const costs = o.costs?.quick && o.costs.standard ? `one on quick costs ${o.costs.quick}, one on standard ${o.costs.standard}` : 'one on quick costs a small fraction of what you do, one on standard clearly less than you';
+  const { quick, standard } = o.costs ?? {};
+  const costs =
+    quick === SAME_MODEL && standard === SAME_MODEL
+      ? 'one on quick or standard thinks with your own model at less effort, which costs less'
+      : quick && standard
+        ? `one on quick costs ${quick}, one on standard ${standard}`
+        : 'one on quick costs a small fraction of what you do, one on standard clearly less than you';
   const lines = [
     '# Working with subagents',
     `You are this session’s main agent: you work out what is asked, decide how it is done, and answer for the result. You are also the most expensive model in it, so the doing goes to subagents wherever a cheaper model does it as well: ${costs}.`,
@@ -103,11 +111,13 @@ export function teamNote(d: Deps, s: SpawnInfo): string | null {
   const picks = tiersOf(d.db)[p];
   const cheaper = (['standard', 'quick'] as const).filter((t) => (picks[t].model || picks[t].effort) && !samePick(picks[t], picks[own]));
   if (!cheaper.length) return null;
-  // What each cheaper tier costs beside this lead, when the price table knows both models.
-  const lead = priceOf(d, s, modelOf(d, s).model ?? picks[own].model);
+  // What each cheaper tier costs beside this lead, when the price table knows both models (or both are one).
+  const model = modelOf(d, s).model ?? picks[own].model;
+  const lead = priceOf(d, s, model);
   const beside = (t: 'quick' | 'standard') => {
-    const p = priceOf(d, s, picks[t].model);
-    return lead && p !== null && lead > 0 ? costWords(p / lead) : undefined;
+    if (p !== 'console' && sameModel(seenModels(d.db)[p] ?? [], picks[t].model, model)) return SAME_MODEL;
+    const price = priceOf(d, s, picks[t].model);
+    return lead && price !== null && lead > 0 ? costWords(price / lead) : undefined;
   };
   // A session on Automatic is told of stepping up whatever it thinks with now (one already on Max too): the same words from one such session to the next.
   const stepUp = x.auto === true && teamOf(d.db).hard && !findAssistant(d.db, x.assistant)?.tier && !!(picks.max.model || picks.max.effort) && !samePick(picks.max, picks.best);

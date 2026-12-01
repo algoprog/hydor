@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { inScope, mayAsk } from '../../shared/assistants.ts';
 import type { SessionExtra } from '../../shared/features.ts';
-import { AUTO_MODEL, clampTier, defaultTiers, lowerTier, nextTier, sameModel, tierOfModel, tierProgram, type KnownModel } from '../../shared/tiers.ts';
+import { AUTO_MODEL, agentOfProgram, clampTier, defaultTiers, lowerTier, nextTier, sameModel, tierOfModel, tierProgram, type KnownModel } from '../../shared/tiers.ts';
 import { kvGet, kvSet } from '../db.ts';
 import { openDb } from '../db.ts';
 import type { Scheduler } from '../scheduler.ts';
@@ -19,7 +19,8 @@ import { BUILTINS } from './builtins.ts';
 import { activity, agentSessions, agentStart, monthSpend, monthStart } from './rules.ts';
 import { cleanAssistant, findAssistant, removeAssistant, saveAssistant } from './store.ts';
 import { modelName, noteModels, seenModels, setTeam, setTiers, teamOf, tierDefaults, tierOf, tierPick, tiersOf } from './tiers.ts';
-import { autoPlan, tierNote } from './auto.ts';
+import { autoOffered, autoPlan, thinksWith, tierNote } from './auto.ts';
+import { agyModels } from '../agents/antigravity.ts';
 import { enoughToGoOn, fromTemplate, kindOf, makeProjectAgent, scanFolder, templateOf } from './projectAgent.ts';
 import { createSpace, spaceById } from '../spaces/index.ts';
 import { EventEmitter } from 'node:events';
@@ -197,9 +198,13 @@ test('Custom’s tiers follow its own models: your Claude plan, then ChatGPT, th
   assert.equal(custom([opus45, opus55]).best.model, opus55.value);
   // GPT Luna alone is never Custom's Best.
   assert.deepEqual(custom([m('openrouter/openai/gpt-6-luna', 'OpenAI: GPT-6 Luna', 'openrouter')]), { quick: {}, standard: {}, best: {}, max: {} });
-  // Your Grok plan comes after ChatGPT's and before the cloud's: Fast for Quick, the newest plain Grok for the rest.
+  // Your Grok plan comes after ChatGPT's and before the cloud's: the newest plain Grok for every tier (Fast is the same model at twice the price), a "mini" one for Quick where there is one.
   const grok = [m('grok/grok-4.6', 'Grok 4.6', 'grok'), m('grok/grok-4.7-fast', 'Grok 4.7 Fast', 'grok'), m('grok/grok-4.7', 'Grok 4.7', 'grok')];
-  assert.deepEqual(custom(grok), { quick: { model: 'grok/grok-4.7-fast' }, standard: { model: 'grok/grok-4.7' }, best: { model: 'grok/grok-4.7' }, max: { model: 'grok/grok-4.7' } });
+  assert.deepEqual(custom(grok), { quick: { model: 'grok/grok-4.7' }, standard: { model: 'grok/grok-4.7' }, best: { model: 'grok/grok-4.7' }, max: { model: 'grok/grok-4.7' } });
+  const mini = m('grok/grok-4.7-mini', 'Grok 4.7 mini', 'grok');
+  assert.deepEqual(custom([...grok, mini]), { quick: { model: 'grok/grok-4.7-mini' }, standard: { model: 'grok/grok-4.7' }, best: { model: 'grok/grok-4.7' }, max: { model: 'grok/grok-4.7' } });
+  assert.deepEqual(custom([mini, ...grok]).quick, { model: 'grok/grok-4.7-mini' }, 'wherever the mini one is listed');
+  assert.deepEqual(custom([m('grok/grok-4.6-mini', 'Grok 4.6 mini', 'grok'), grok[2]]), { quick: { model: 'grok/grok-4.6-mini' }, standard: { model: 'grok/grok-4.7' }, best: { model: 'grok/grok-4.7' }, max: { model: 'grok/grok-4.7' } }, 'an older mini is still the small one');
   assert.equal(custom([grok[1], grok[2]]).best.model, 'grok/grok-4.7', 'a plain name before Fast, whichever is listed first');
   assert.deepEqual(custom([...grok, ...chatgpt]).best, { model: 'codex/sol' });
   assert.deepEqual(custom([...grok, sonnet]).best, { model: 'grok/grok-4.7' });
@@ -285,6 +290,282 @@ test('Automatic: Best’s model for its program, never Max on a request’s word
   // What the conversation says of a move to Max: a step up, and the notes of sessions Automatic once started there.
   assert.deepEqual(tierNote(db, { agent: 'claude', event: 'auto', tier: 'max', model: 'claude-fable-5-2', why: 'a proof' }), { event: 'auto', tier: 'max', label: 'Fable 5.2', why: 'a proof' });
   assert.deepEqual(tierNote(db, { agent: 'acp', acpAgent: 'console', event: 'stepUp', tier: 'max' }), { event: 'stepUp', tier: 'max', label: 'Max' });
+});
+
+// ---- Grok Build's and Antigravity CLI's tiers ------------------------------------------------------------
+
+/** A database of its own: what these tests note of a program's models is not what the tests above see. */
+const freshDb = () => openDb(path.join(tmp, `tiers-${++n}.db`));
+
+const grokModel = (value: string, label: string, efforts: string[], isDefault?: boolean): KnownModel => ({ value, label, efforts, ...(isDefault ? { isDefault } : {}) });
+const GROK_FOUR = ['low', 'medium', 'high', 'xhigh'];
+const GROK_PLAN: KnownModel[] = [grokModel('grok-4.6', 'Grok 4.6', GROK_FOUR), grokModel('grok-4.7-fast', 'Grok 4.7 Fast', ['low', 'high']), grokModel('grok-4.7', 'Grok 4.7', GROK_FOUR)];
+
+/** What `agy models` lists (the sample of antigravity-test.ts): Neon, Carbon and Hydrogen, the Orchestrators, Claude. */
+const AGY_LISTED: [string, string][] = [
+  ['gemini-4-neon-high', 'Gemini 4 Neon (High)'],
+  ['gemini-4-neon-xhigh', 'Gemini 4 Neon (XHigh)'],
+  ['gemini-4-neon-medium', 'Gemini 4 Neon (Medium)'],
+  ['gemini-4-neon-low', 'Gemini 4 Neon (Low)'],
+  ['gemini-4-carbon-medium', 'Gemini 4 Carbon (Medium)'],
+  ['gemini-4-carbon-high', 'Gemini 4 Carbon (High)'],
+  ['gemini-4-carbon-low', 'Gemini 4 Carbon (Low)'],
+  ['gemini-4-hydrogen-high', 'Gemini 4 Hydrogen (High)'],
+  ['gemini-4-hydrogen-xhigh', 'Gemini 4 Hydrogen (XHigh)'],
+  ['gemini-4-hydrogen-medium', 'Gemini 4 Hydrogen (Medium)'],
+  ['gemini-4-hydrogen-low', 'Gemini 4 Hydrogen (Low)'],
+  ['gemini-pro-orchestrator-neon', 'Orchestrator (Neon)'],
+  ['gemini-pro-orchestrator', 'Orchestrator (Carbon)'],
+  ['gemini-pro-orchestrator-argon', 'Orchestrator (Argon)'],
+  ['claude-opus-5-5-low', 'Claude Opus 5.5 (Low)'],
+  ['claude-opus-5-5-medium', 'Claude Opus 5.5 (Medium)'],
+  ['claude-opus-5-5-high', 'Claude Opus 5.5 (High)'],
+  ['claude-sonnet-5-5-low', 'Claude Sonnet 5.5 (Low)'],
+  ['claude-sonnet-5-5-medium', 'Claude Sonnet 5.5 (Medium)'],
+  ['claude-sonnet-5-5-high', 'Claude Sonnet 5.5 (High)'],
+];
+const agyList = (only?: RegExp) => agyModels(AGY_LISTED.filter(([id]) => !only || only.test(id)).map(([id, name]) => `${id}\t${name}`).join('\n'));
+const AGY = { agent: 'acp' as const, acpAgent: 'antigravity' };
+const GROK = { agent: 'acp' as const, acpAgent: 'grok' };
+
+test('Grok Build’s tiers: its newest Grok on every tier, told apart by effort; a mini one for Quick alone', () => {
+  // Never "Fast" (the same model at twice the price): the plain one, whichever is listed first.
+  assert.deepEqual(defaultTiers({ grok: GROK_PLAN }).grok, {
+    quick: { model: 'grok-4.7', effort: 'low' },
+    standard: { model: 'grok-4.7', effort: 'medium' },
+    best: { model: 'grok-4.7', effort: 'high' },
+    max: { model: 'grok-4.7', effort: 'xhigh' },
+  });
+  assert.deepEqual(defaultTiers({ grok: [GROK_PLAN[1], GROK_PLAN[2], GROK_PLAN[0]] }).grok.best, { model: 'grok-4.7', effort: 'high' });
+  // A model that takes fewer efforts gets the nearest one at no more than the effort wanted.
+  const two = defaultTiers({ grok: [grokModel('grok-4.7', 'Grok 4.7', ['low', 'high'])] }).grok;
+  assert.deepEqual([two.quick, two.standard, two.best, two.max].map((x) => x.effort), ['low', 'low', 'high', 'high']);
+  assert.equal(two.max.model, 'grok-4.7');
+  // The efforts it takes start above the one wanted: the least it takes.
+  assert.equal(defaultTiers({ grok: [grokModel('grok-4.7', 'Grok 4.7', ['high', 'xhigh'])] }).grok.quick.effort, 'high');
+  // No efforts: the model alone, with no effort key.
+  assert.deepEqual(defaultTiers({ grok: [grokModel('grok-4.7', 'Grok 4.7', [])] }).grok, { quick: { model: 'grok-4.7' }, standard: { model: 'grok-4.7' }, best: { model: 'grok-4.7' }, max: { model: 'grok-4.7' } });
+  assert.deepEqual(defaultTiers({ grok: [{ value: 'grok-4.7', label: 'Grok 4.7' }] }).grok.best, { model: 'grok-4.7' }, 'a model listed without efforts at all');
+  assert.equal('effort' in defaultTiers({ grok: [grokModel('grok-4.7', 'Grok 4.7', [])] }).grok.quick, false);
+  // A mini model takes Quick only.
+  const withMini = defaultTiers({ grok: [...GROK_PLAN, grokModel('grok-4.7-mini', 'Grok 4.7 mini', ['low', 'high'])] }).grok;
+  assert.deepEqual(withMini.quick, { model: 'grok-4.7-mini', effort: 'low' });
+  assert.deepEqual([withMini.standard, withMini.best, withMini.max], [{ model: 'grok-4.7', effort: 'medium' }, { model: 'grok-4.7', effort: 'high' }, { model: 'grok-4.7', effort: 'xhigh' }]);
+  // A mini model alone is every tier's (nothing else to pick), at its own efforts.
+  assert.deepEqual(defaultTiers({ grok: [grokModel('grok-4.7-mini', 'Grok 4.7 mini', ['low', 'high'])] }).grok.max, { model: 'grok-4.7-mini', effort: 'high' });
+  // Nothing in its families: as before it was seen.
+  assert.deepEqual(defaultTiers({ grok: [{ value: 'x1', label: 'X1' }] }).grok.best, { effort: 'high' });
+});
+
+test('Antigravity CLI’s tiers: Hydrogen for Quick and Standard, Neon for Best and Max, told apart by thinking level; Orchestrators never', () => {
+  const adb = freshDb();
+  noteModels(adb, 'antigravity', agyList());
+  const seen = seenModels(adb).antigravity!;
+  assert.deepEqual(seen.map((m) => m.value), ['gemini-4-neon', 'gemini-4-carbon', 'gemini-4-hydrogen', 'claude-opus-5-5', 'claude-sonnet-5-5'], 'the Orchestrators are not kept');
+  assert.deepEqual(seen.find((m) => m.value === 'gemini-4-carbon')!.efforts, ['low', 'medium', 'high']);
+  assert.deepEqual(seen[0], { value: 'gemini-4-neon', label: 'Gemini 4 Neon', isDefault: true, efforts: GROK_FOUR });
+  assert.deepEqual(tiersOf(adb).antigravity, {
+    quick: { model: 'gemini-4-hydrogen', effort: 'low' },
+    standard: { model: 'gemini-4-hydrogen', effort: 'high' },
+    best: { model: 'gemini-4-neon', effort: 'high' },
+    max: { model: 'gemini-4-neon', effort: 'xhigh' },
+  });
+  assert.deepEqual(tierPick(adb, 'max', 'acp', 'antigravity'), { model: 'gemini-4-neon', effort: 'xhigh' });
+  // An Orchestrator "Argon" beside Hydrogen is not Best's model (argon is a family of Best's), nor anything's.
+  const free = freshDb();
+  noteModels(free, 'antigravity', agyModels('gemini-4-hydrogen-low\tGemini 4 Hydrogen (Low)\ngemini-4-hydrogen-high\tGemini 4 Hydrogen (High)\ngemini-pro-orchestrator-argon\tOrchestrator (Argon)\n'));
+  assert.deepEqual(seenModels(free).antigravity!.map((m) => m.value), ['gemini-4-hydrogen']);
+  assert.deepEqual(tiersOf(free).antigravity.best, { model: 'gemini-4-hydrogen', effort: 'high' });
+  assert.equal(JSON.stringify(tiersOf(free).antigravity).includes('orchestrator'), false);
+  // A list of Orchestrators alone says nothing: what was known stays (and before anything, the program's own default at each effort).
+  noteModels(free, 'antigravity', [{ value: 'gemini-pro-orchestrator', label: 'Orchestrator (Carbon)', efforts: [], hidden: true }]);
+  assert.deepEqual(seenModels(free).antigravity!.map((m) => m.value), ['gemini-4-hydrogen']);
+  const none = freshDb();
+  noteModels(none, 'antigravity', [{ value: 'gemini-pro-orchestrator', label: 'Orchestrator (Carbon)', efforts: [], hidden: true }]);
+  assert.equal(seenModels(none).antigravity, undefined);
+  assert.deepEqual(tiersOf(none).antigravity, defaultTiers().antigravity);
+  // A free plan: Hydrogen alone, every tier on it, from low to the most.
+  const hydrogen = freshDb();
+  noteModels(hydrogen, 'antigravity', agyList(/hydrogen/));
+  assert.deepEqual(tiersOf(hydrogen).antigravity, {
+    quick: { model: 'gemini-4-hydrogen', effort: 'low' },
+    standard: { model: 'gemini-4-hydrogen', effort: 'medium' },
+    best: { model: 'gemini-4-hydrogen', effort: 'high' },
+    max: { model: 'gemini-4-hydrogen', effort: 'xhigh' },
+  });
+  // Carbon without Neon (and Hydrogen for the small tiers): Best and Max on Carbon, at the most it takes.
+  const carbon = freshDb();
+  noteModels(carbon, 'antigravity', agyList(/carbon|hydrogen|orchestrator/));
+  assert.deepEqual(tiersOf(carbon).antigravity, {
+    quick: { model: 'gemini-4-hydrogen', effort: 'low' },
+    standard: { model: 'gemini-4-hydrogen', effort: 'high' },
+    best: { model: 'gemini-4-carbon', effort: 'high' },
+    max: { model: 'gemini-4-carbon', effort: 'high' },
+  });
+  // Carbon alone: one model for all, the most it takes at the top.
+  const only = freshDb();
+  noteModels(only, 'antigravity', agyList(/carbon/));
+  assert.deepEqual(tiersOf(only).antigravity, {
+    quick: { model: 'gemini-4-carbon', effort: 'low' },
+    standard: { model: 'gemini-4-carbon', effort: 'medium' },
+    best: { model: 'gemini-4-carbon', effort: 'high' },
+    max: { model: 'gemini-4-carbon', effort: 'high' },
+  });
+  // Its models are known by Neon's name apart from Claude's: nothing of the Claude models is picked.
+  noteModels(adb, 'claude', CLAUDE_MODELS as any);
+  assert.equal(JSON.stringify(tiersOf(adb).antigravity).includes('claude'), false);
+  for (const d of [adb, free, none, hydrogen, carbon, only]) d.close();
+});
+
+test('before Grok Build’s and Antigravity CLI’s models are seen: their own default model, at each effort', () => {
+  const d = defaultTiers();
+  for (const p of ['grok', 'antigravity'] as const) assert.deepEqual(d[p], { quick: { effort: 'low' }, standard: { effort: 'medium' }, best: { effort: 'high' }, max: { effort: 'xhigh' } }, p);
+  assert.notEqual(d.grok, d.antigravity, 'each program has a table of its own');
+  const fresh = freshDb();
+  assert.deepEqual(tierPick(fresh, 'best', 'acp', 'grok'), { effort: 'high' });
+  assert.deepEqual(tierPick(fresh, 'quick', 'acp', 'antigravity'), { effort: 'low' });
+  fresh.close();
+});
+
+test('which tiers an agent has: Claude Code, Codex, Custom, Grok Build and Antigravity CLI; the other ACP agents none', () => {
+  assert.equal(tierProgram('acp', 'grok'), 'grok');
+  assert.equal(tierProgram('acp', 'antigravity'), 'antigravity');
+  assert.equal(tierProgram('acp', 'console'), 'console');
+  assert.equal(tierProgram('acp', 'gemini'), null);
+  assert.equal(tierProgram('acp'), null);
+  assert.equal(tierProgram('claude'), 'claude');
+  assert.equal(tierProgram('codex'), 'codex');
+  assert.equal(tierProgram('claude', 'grok'), 'claude', 'the ACP agent matters for acp alone');
+  for (const p of ['claude', 'codex', 'console', 'grok', 'antigravity'] as const) {
+    const a = agentOfProgram(p);
+    assert.equal(tierProgram(a.agent, a.acpAgent), p, `${p} comes back as itself`);
+  }
+  assert.deepEqual(agentOfProgram('grok'), { agent: 'acp', acpAgent: 'grok' });
+  assert.deepEqual(agentOfProgram('antigravity'), { agent: 'acp', acpAgent: 'antigravity' });
+  assert.deepEqual(agentOfProgram('console'), { agent: 'acp', acpAgent: 'console' });
+  assert.deepEqual(agentOfProgram('claude'), { agent: 'claude' });
+  assert.deepEqual(agentOfProgram('codex'), { agent: 'codex' });
+  const d = freshDb();
+  assert.equal(tierPick(d, 'best', 'acp', 'gemini'), null);
+  assert.equal(tierPick(d, 'best', 'acp'), null);
+  d.close();
+});
+
+test('the tier a session on Antigravity CLI is: by model and effort, the tiers sharing Neon and Hydrogen told apart by effort', () => {
+  const d = freshDb();
+  noteModels(d, 'antigravity', agyList());
+  const t = (model: string | undefined, effort?: string) => tierOf(d, { ...AGY, model, effort });
+  assert.equal(t('gemini-4-neon', 'high'), 'best');
+  assert.equal(t('gemini-4-neon', 'xhigh'), 'max');
+  // An effort between two tiers’ (or below both) is the lowest tier that names the model.
+  assert.equal(t('gemini-4-neon', 'low'), 'best');
+  assert.equal(t('gemini-4-neon', 'medium'), 'best');
+  assert.equal(t('gemini-4-hydrogen', 'low'), 'quick');
+  assert.equal(t('gemini-4-hydrogen', 'medium'), 'quick');
+  assert.equal(t('gemini-4-hydrogen', 'high'), 'standard');
+  assert.equal(t('gemini-4-hydrogen', 'xhigh'), 'standard');
+  // No effort: the highest tier that names it.
+  assert.equal(t('gemini-4-neon'), 'max');
+  assert.equal(t('gemini-4-hydrogen'), 'standard');
+  // Another maker’s model on this plan is no tier’s; an older Neon is in Neon’s family.
+  assert.equal(t('claude-opus-5-5', 'high'), undefined);
+  assert.equal(t('claude-opus-5-5'), undefined);
+  assert.equal(t('gemini-3-neon', 'high'), 'max');
+  assert.equal(t('gemini-3-neon'), 'max');
+  assert.equal(t('gemini-3-hydrogen'), 'standard');
+  assert.equal(t('mystery-1'), undefined);
+  // A made-up effort is no effort.
+  assert.equal(t('gemini-4-neon', 'sideways'), 'max');
+  // Grok Build’s: its one model on four tiers.
+  noteModels(d, 'grok', GROK_PLAN as any);
+  const g = (effort?: string, model = 'grok-4.7') => tierOf(d, { ...GROK, model, effort });
+  assert.deepEqual(['low', 'medium', 'high', 'xhigh'].map((e) => g(e)), ['quick', 'standard', 'best', 'max']);
+  assert.equal(g(), 'max');
+  assert.equal(g('minimal'), 'quick', 'below all: the lowest tier that names it');
+  // Codex’s free plan shares one model across three tiers: the exact effort still decides, and between them the one below.
+  const free = defaultTiers({ codex: CODEX_FREE }).codex;
+  assert.equal(tierOfModel(free, CODEX_FREE, 'gpt-5.6-terra', 'medium'), 'standard');
+  assert.equal(tierOfModel(free, CODEX_FREE, 'gpt-5.6-terra', 'high'), 'best');
+  assert.equal(tierOfModel(free, CODEX_FREE, 'gpt-5.6-terra', 'xhigh'), 'max');
+  assert.equal(tierOfModel(free, CODEX_FREE, 'gpt-5.6-terra', 'low'), 'standard', 'below all of them: the lowest');
+  assert.equal(tierOfModel(free, CODEX_FREE, 'gpt-5.6-terra', 'max'), 'max', 'above all of them: the highest');
+  assert.equal(tierOfModel(free, CODEX_FREE, 'gpt-5.6-terra'), 'max');
+  d.close();
+});
+
+test('Automatic and the team on Grok Build and Antigravity CLI: Best’s model and effort; offered while the team is on', () => {
+  const d = freshDb();
+  noteModels(d, 'antigravity', agyList());
+  noteModels(d, 'grok', GROK_PLAN as any);
+  assert.deepEqual(autoPlan(d, AGY), { tier: 'best', model: 'gemini-4-neon', effort: 'high' });
+  assert.deepEqual(autoPlan(d, GROK), { tier: 'best', model: 'grok-4.7', effort: 'high' });
+  assert.equal(autoPlan(d, { agent: 'acp', acpAgent: 'gemini' }), null);
+  assert.equal(autoOffered(d, AGY), true);
+  assert.equal(autoOffered(d, GROK), true);
+  assert.equal(autoOffered(d, { agent: 'acp', acpAgent: 'gemini' }), false);
+  assert.equal(autoOffered(d, { agent: 'acp' }), false);
+  assert.equal(autoOffered(freshDb(), AGY), true, 'before the program was ever seen too: its default model at Best’s effort');
+  setTeam(d, { on: false });
+  assert.equal(autoOffered(d, AGY), false);
+  assert.equal(autoOffered(d, GROK), false);
+  assert.deepEqual(autoPlan(d, AGY), { tier: 'best', model: 'gemini-4-neon', effort: 'high' }, 'the plan is Best’s still: whether it is offered is the start page’s');
+  setTeam(d, { on: true });
+  assert.equal(autoOffered(d, AGY), true);
+  d.close();
+});
+
+test('a change to one Antigravity tier is kept alone; the others follow the models; a table from before these programs reads with their defaults', () => {
+  const d = freshDb();
+  noteModels(d, 'antigravity', agyList());
+  const before = tiersOf(d).antigravity;
+  const next = setTiers(d, { antigravity: { ...before, best: { model: 'gemini-4-carbon', effort: 'high' } } });
+  assert.deepEqual(JSON.parse(kvGet(d, 'models.tiers')!), { v: 2, picks: { antigravity: { best: { model: 'gemini-4-carbon', effort: 'high' } } } });
+  assert.deepEqual(next.antigravity, { ...before, best: { model: 'gemini-4-carbon', effort: 'high' } });
+  assert.deepEqual(tierPick(d, 'max', 'acp', 'antigravity'), { model: 'gemini-4-neon', effort: 'xhigh' }, 'the others stay on their defaults');
+  assert.deepEqual(tiersOf(d).claude, defaultTiers(seenModels(d)).claude, 'and no other program moved');
+  assert.deepEqual(tiersOf(d).grok, defaultTiers(seenModels(d)).grok);
+  // A tier changed in effort alone keeps the model its default has.
+  setTiers(d, { antigravity: { quick: { model: 'gemini-4-hydrogen', effort: 'medium' } } });
+  assert.deepEqual(JSON.parse(kvGet(d, 'models.tiers')!).picks, { antigravity: { quick: { model: 'gemini-4-hydrogen', effort: 'medium' } } });
+  // A newer Neon arrives: Best and Max follow it where nobody changed them.
+  setTiers(d, null);
+  noteModels(d, 'antigravity', agyModels(`${AGY_LISTED.map(([id, name]) => `${id}\t${name}`).join('\n')}\ngemini-4-1-neon-high\tGemini 4.1 Neon (High)\ngemini-4-1-neon-xhigh\tGemini 4.1 Neon (XHigh)\n`));
+  assert.deepEqual(tierPick(d, 'max', 'acp', 'antigravity'), { model: 'gemini-4-1-neon', effort: 'xhigh' });
+  assert.equal(tierPick(d, 'quick', 'acp', 'antigravity')!.model, 'gemini-4-hydrogen');
+  // A table saved before these programs existed (whole, from before 0.52; or kept as picks of the others alone).
+  const old = freshDb();
+  noteModels(old, 'antigravity', agyList());
+  noteModels(old, 'grok', GROK_PLAN as any);
+  kvSet(old, 'models.tiers', JSON.stringify({ claude: { quick: { model: 'haiku' }, standard: { model: 'sonnet' }, best: { model: 'opus', effort: 'high' } }, codex: { quick: { effort: 'low' }, standard: { effort: 'medium' }, best: { effort: 'high' } }, console: { quick: {}, standard: {}, best: {} } }));
+  assert.deepEqual(tiersOf(old).antigravity, defaultTiers(seenModels(old)).antigravity);
+  assert.deepEqual(tiersOf(old).grok, defaultTiers(seenModels(old)).grok);
+  assert.equal(tiersOf(old).antigravity.best.model, 'gemini-4-neon');
+  kvSet(old, 'models.tiers', JSON.stringify({ v: 2, picks: { claude: { best: { model: 'opus', effort: 'max' } } } }));
+  assert.deepEqual(tiersOf(old).antigravity, defaultTiers(seenModels(old)).antigravity);
+  assert.deepEqual(tiersOf(old).claude.best, { model: 'opus', effort: 'max' });
+  assert.deepEqual(tiersOf(old).grok.max, { model: 'grok-4.7', effort: 'xhigh' });
+  d.close();
+  old.close();
+});
+
+test('a model and its effort as people read them: "Gemini 4 Neon", "Gemini 4 Neon · xhigh"', () => {
+  const d = freshDb();
+  noteModels(d, 'antigravity', agyList());
+  noteModels(d, 'grok', GROK_PLAN as any);
+  assert.equal(modelName(d, 'acp', 'antigravity', 'gemini-4-neon'), 'Gemini 4 Neon');
+  assert.equal(modelName(d, 'acp', 'antigravity', 'GEMINI-4-NEON'), 'Gemini 4 Neon');
+  assert.equal(modelName(d, 'acp', 'antigravity', 'gemini-9-made-up'), 'gemini-9-made-up');
+  assert.equal(modelName(d, 'acp', 'grok', 'grok-4.7'), 'Grok 4.7');
+  assert.equal(modelName(d, 'acp', 'gemini', 'gemini-4-neon'), 'gemini-4-neon', 'a program without tiers has no list here');
+  assert.equal(thinksWith(d, { ...AGY, model: 'gemini-4-neon' }), 'Gemini 4 Neon');
+  assert.equal(thinksWith(d, { ...AGY, model: 'gemini-4-neon', effort: 'xhigh' }), 'Gemini 4 Neon · xhigh');
+  assert.equal(thinksWith(d, { ...GROK, model: 'grok-4.7', effort: 'low' }), 'Grok 4.7 · low');
+  assert.equal(thinksWith(d, { ...AGY }), '');
+  assert.deepEqual(tierNote(d, { ...AGY, event: 'stepUp', tier: 'max', model: 'gemini-4-neon', effort: 'xhigh', why: 'a proof' }), { event: 'stepUp', tier: 'max', label: 'Gemini 4 Neon · xhigh', why: 'a proof' });
+  assert.deepEqual(tierNote(d, { ...AGY, event: 'auto', tier: 'best', model: 'gemini-4-neon' }), { event: 'auto', tier: 'best', label: 'Gemini 4 Neon' });
+  assert.deepEqual(tierNote(d, { ...AGY, event: 'stepUp', tier: 'max' }), { event: 'stepUp', tier: 'max', label: 'Max' });
+  assert.equal(tierNote(d, { agent: 'claude', event: 'stepUp', tier: 'max', model: 'opus', effort: 'max' }).label, 'opus · max', 'an unseen Claude model keeps its own name');
+  d.close();
 });
 
 // ---- starting a session as an agent --------------------------------------------------------------------

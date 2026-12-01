@@ -1198,7 +1198,7 @@ export class Chat {
     // A slash command or words are not a model (an Esc and a command typed fast after `/model ` once made one).
     if (arg && (arg.startsWith('/') || /\s/.test(arg))) return this.flash(p.yellow(`Not a model: ${arg} (/model lists them)`));
     if (arg) return apply(arg);
-    const items = [...(this.tiers?.team && !this.view ? [{ label: 'Automatic', hint: 'picked by the job, from your tiers', value: 'auto' }] : []), ...this.cat.models.map((m) => ({ label: m.label, hint: [m.value, m.isDefault ? 'default' : ''].filter(Boolean).join(' · '), value: m.value }))];
+    const items = [...(this.tiers?.team && !this.view ? [{ label: 'Automatic', hint: 'picked by the job, from your tiers', value: 'auto' }] : []), ...this.cat.models.filter((m) => !m.hidden).map((m) => ({ label: m.label, hint: [m.value, m.isDefault ? 'default' : ''].filter(Boolean).join(' · '), value: m.value }))];
     this.pick('Which model?', items, apply);
   }
 
@@ -1409,7 +1409,7 @@ export class Chat {
     const item = (label: string, hint: string | undefined, value = label): Item => ({ label, hint, value, kind: 'value' });
     switch (cmd) {
       case 'model':
-        return [...(this.tiers?.team && !this.view ? [item('auto', 'Automatic · picked by the job, from your tiers')] : []), ...this.cat.models.map((m) => item(m.value, [m.label, m.isDefault ? 'default' : ''].filter(Boolean).join(' · ')))];
+        return [...(this.tiers?.team && !this.view ? [item('auto', 'Automatic · picked by the job, from your tiers')] : []), ...this.cat.models.filter((m) => !m.hidden).map((m) => item(m.value, [m.label, m.isDefault ? 'default' : ''].filter(Boolean).join(' · ')))];
       case 'mode': {
         const out: Item[] = [];
         const seen = new Set<string>();

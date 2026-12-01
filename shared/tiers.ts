@@ -2,11 +2,13 @@
 // medium size, Best for a session's main agent (it plans, leads subagents and checks their work) and Max for the hardest
 // problems. Settings → Models → Tiers names each tier's model (and effort) for each agent program; until one is
 // changed it is the newest model of its family the program offers (Haiku, Sonnet, Opus and Fable for Claude Code;
-// Luna, Terra, Sol and Astra for Codex). Custom's tiers start on the newest of its models from the user's Claude plan, then
+// Luna, Terra, Sol and Astra for Codex; Hydrogen and Neon, each at two thinking levels, for Antigravity CLI; the newest Grok
+// at four efforts for Grok Build). Custom's tiers start on the newest of its models from the user's Claude plan, then
 // its ChatGPT plan, then its Grok plan, then the models not on this computer, whichever first has a model for Best (never a small one).
 // A session started on Automatic thinks with Best (its main agent may step itself up to Max when a problem proves too
 // hard), and hands clear parts to subagents on Standard and Quick: the team. An agent of the user's thinks with one tier, or with
 // Automatic, and a lead gives each subagent it starts one, never above its own.
+import { ANTIGRAVITY_ID, GROK_ID } from './account-agents.ts';
 import type { Agent, ModelOption } from './types.ts';
 
 export type Tier = 'quick' | 'standard' | 'best' | 'max';
@@ -41,13 +43,21 @@ export interface TierPick {
   effort?: string;
 }
 
-/** The programs with tiers: Claude Code, Codex and Custom (the app's own agent, "console"). */
-export type TierProgram = 'claude' | 'codex' | 'console';
+/** The programs with tiers: Claude Code, Codex, Custom (the app's own agent, "console"), Grok Build and Antigravity CLI. */
+export type TierProgram = 'claude' | 'codex' | 'console' | 'grok' | 'antigravity';
 export const TIER_PROGRAMS: { id: TierProgram; label: string }[] = [
   { id: 'claude', label: 'Claude Code' },
   { id: 'codex', label: 'Codex' },
   { id: 'console', label: 'Custom' },
+  { id: 'grok', label: 'Grok Build' },
+  { id: 'antigravity', label: 'Antigravity CLI' },
 ];
+
+/** The ACP agents with tiers, by their ids: Custom, Grok Build and Antigravity CLI. */
+const ACP_PROGRAMS: Record<string, TierProgram> = { console: 'console', [GROK_ID]: 'grok', [ANTIGRAVITY_ID]: 'antigravity' };
+
+/** Which of them, beside Claude Code, Codex and Custom, a person may have added (Settings → Agents → Accounts): nothing shows one that is not. */
+export const isAddedTierProgram = (p: TierProgram): p is 'grok' | 'antigravity' => p === 'grok' || p === 'antigravity';
 
 export type TierMap = Record<TierProgram, Record<Tier, TierPick>>;
 /** Only the picks that differ from the defaults: what is kept. */
@@ -85,9 +95,10 @@ export const newerVersion = (a: number[], b: number[]): boolean => {
 
 /**
  * What a model list needs to say of each model for tiers: its name there, what it shows as, and what an alias stands for.
- * `provider` and `local` are only set for Custom's models (where the model comes from, and whether it runs on this computer).
+ * `provider` and `local` are only set for Custom's models (where the model comes from, and whether it runs on this computer),
+ * `efforts` for Grok Build's and Antigravity CLI's (the efforts each takes: their tiers share models, told apart by effort).
  */
-export type KnownModel = Pick<ModelOption, 'value' | 'label'> & { resolved?: string; isDefault?: boolean; provider?: string; local?: boolean };
+export type KnownModel = Pick<ModelOption, 'value' | 'label'> & { resolved?: string; isDefault?: boolean; provider?: string; local?: boolean; efforts?: string[] };
 
 /**
  * The newest model of a family ("fable", "terra") in a program's list; the one listed first when two are as new, or with
@@ -108,13 +119,28 @@ function newestOf(models: KnownModel[], fam: string, plain = false): KnownModel 
 // ---- what each tier means until it is changed ----------------------------------------------------
 
 /**
+ * Grok's families. Quick is a "mini" model where there is one, the others the newest Grok. Never one named "Fast" beside a
+ * plain one as new (newestOf's `plain`): that is the same model on faster machines, at twice the price (docs.x.ai).
+ */
+const GROK_FAMILIES: Record<Tier, string[]> = { quick: ['mini', 'grok'], standard: ['grok'], best: ['grok'], max: ['grok'] };
+
+/**
  * Each tier's families for a program, the one wanted first: the newest model of the first family the program offers.
  * Quick is each maker's small model (Haiku, Luna), Standard its middle one (Sonnet, Terra), Best its main one (Opus,
- * Sol), Max its strongest (Fable, Astra); a plan without one takes the nearest it has.
+ * Sol), Max its strongest (Fable, Astra); a plan without one takes the nearest it has. Antigravity CLI's small model
+ * (Hydrogen) does for Quick and Standard, its main one (Neon, in Google's and others' tests as strong as Carbon, for less)
+ * for Best and Max, each pair told apart by thinking level; a free plan has Hydrogen alone.
  */
-const FAMILIES: Record<'claude' | 'codex', Record<Tier, string[]>> = {
+const FAMILIES: Record<Exclude<TierProgram, 'console'>, Record<Tier, string[]>> = {
   claude: { quick: ['haiku', 'sonnet'], standard: ['sonnet', 'haiku'], best: ['opus', 'sonnet'], max: ['fable', 'opus', 'sonnet'] },
   codex: { quick: ['luna', 'terra'], standard: ['terra', 'luna'], best: ['sol', 'terra', 'luna'], max: ['astra', 'sol', 'terra', 'luna'] },
+  grok: GROK_FAMILIES,
+  antigravity: {
+    quick: ['hydrogen', 'flash', 'neon', 'carbon'],
+    standard: ['hydrogen', 'flash', 'neon', 'carbon'],
+    best: ['neon', 'carbon', 'argon', 'pro', 'hydrogen', 'flash'],
+    max: ['neon', 'carbon', 'argon', 'pro', 'hydrogen', 'flash'],
+  },
 };
 
 /**
@@ -127,13 +153,9 @@ const CUSTOM_FAMILIES: Record<Tier, string[]>[] = [
 ];
 
 /**
- * Grok's families, for its plan's models only (a model of OpenRouter or an endpoint that happens to be named Grok is no
- * Grok plan model): Quick is the "Fast" or "mini" one, the others the newest Grok (among as new ones a plain name before
- * "Fast": newestOf's `plain`).
+ * Custom's groups of models, tried in this order: your Claude plan, your ChatGPT plan, your Grok plan (its models only: one of
+ * OpenRouter or an endpoint that happens to be named Grok is no Grok plan model), then every other model not on this computer.
  */
-const GROK_FAMILIES: Record<Tier, string[]> = { quick: ['fast', 'mini', 'grok'], standard: ['grok'], best: ['grok'], max: ['grok'] };
-
-/** Custom's groups of models, tried in this order: your Claude plan, your ChatGPT plan, your Grok plan, then every other model not on this computer. */
 const CUSTOM_GROUPS: { in: (m: KnownModel) => boolean; families?: Record<Tier, string[]>[]; plain?: boolean }[] = [
   { in: (m) => m.provider === 'claude' },
   { in: (m) => m.provider === 'codex' },
@@ -152,7 +174,7 @@ function customTiers(models: KnownModel[]): TierMap['console'] {
       const found = {} as Record<Tier, KnownModel | undefined>;
       for (const t of TIERS) {
         let m: KnownModel | undefined;
-        for (const fam of fams[t.id]) if ((m = newestOf(list, fam, group.plain && t.id !== 'quick'))) break;
+        for (const fam of fams[t.id]) if ((m = newestOf(list, fam, group.plain))) break;
         found[t.id] = m;
       }
       if (found.best) return { quick: found.quick ? { model: found.quick.value } : {}, standard: found.standard ? { model: found.standard.value } : {}, best: { model: found.best.value }, max: found.max ? { model: found.max.value } : {} };
@@ -164,12 +186,28 @@ function customTiers(models: KnownModel[]): TierMap['console'] {
 /** Codex's effort for a tier on a model of its own, and where tiers share a model (a plan with few), which then differ by effort alone. */
 const OWN_EFFORT: Record<Tier, string> = { quick: 'medium', standard: 'medium', best: 'high', max: 'high' };
 const SHARED_EFFORT: Record<Tier, string> = { quick: 'low', standard: 'medium', best: 'high', max: 'xhigh' };
+/** Antigravity CLI's where Standard has a smaller model than Best: what Hydrogen costs at high is still half of what Neon does. */
+const PAIRED_EFFORT: Record<Tier, string> = { quick: 'low', standard: 'high', best: 'high', max: 'xhigh' };
 
-/** Before a program has said which models it offers: Claude Code's own names for its families; Codex's default model at each effort. */
+/** The efforts, from least to most. */
+const EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra'];
+
+/** The effort a model takes nearest to the one wanted, no higher where it has one; undefined for a model that takes none. */
+function nearestEffort(m: KnownModel, want: string): string | undefined {
+  const known = (m.efforts ?? []).filter((e) => EFFORTS.includes(e)).sort((a, b) => EFFORTS.indexOf(a) - EFFORTS.indexOf(b));
+  return known.filter((e) => EFFORTS.indexOf(e) <= EFFORTS.indexOf(want)).at(-1) ?? known[0];
+}
+
+/** A program's own default model, at each tier's effort. */
+const byEffort = (): Record<Tier, TierPick> => ({ quick: { effort: 'low' }, standard: { effort: 'medium' }, best: { effort: 'high' }, max: { effort: 'xhigh' } });
+
+/** Before a program has said which models it offers: Claude Code's own names for its families; the others' default model at each effort. */
 const UNSEEN: TierMap = {
   claude: { quick: { model: 'haiku' }, standard: { model: 'sonnet' }, best: { model: 'opus' }, max: { model: 'fable' } },
-  codex: { quick: { effort: 'low' }, standard: { effort: 'medium' }, best: { effort: 'high' }, max: { effort: 'xhigh' } },
+  codex: byEffort(),
   console: { quick: {}, standard: {}, best: {}, max: {} },
+  grok: byEffort(),
+  antigravity: byEffort(),
 };
 
 /** What Settings → Models → Tiers held before 0.52 when nothing was changed: kept tables from then drop these. */
@@ -184,27 +222,32 @@ const samePick = (a?: TierPick, b?: TierPick) => (a?.model ?? '') === (b?.model 
 /**
  * What each tier means until it is changed, from the models each program offers (`seen`; none yet: its own names):
  * Claude Code's Haiku, Sonnet, Opus and newest Fable; Codex's Luna, Terra, Sol and Astra, or the nearest it offers,
- * told apart by effort where tiers share a model; Custom's newest of its own models (see customTiers), or nothing when
- * it has no model it can make a Best of, such as only small or local ones.
+ * told apart by effort where tiers share a model; Grok Build's newest Grok at four efforts; Antigravity CLI's Hydrogen at
+ * low and high and Neon at high and xhigh, or what its plan has; Custom's newest of its own models (see customTiers), or
+ * nothing when it has no model it can make a Best of, such as only small or local ones.
  */
 export function defaultTiers(seen: Partial<Record<TierProgram, KnownModel[]>> = {}): TierMap {
-  const out: TierMap = { claude: { ...UNSEEN.claude }, codex: { ...UNSEEN.codex }, console: { ...UNSEEN.console } };
+  const out = Object.fromEntries(TIER_PROGRAMS.map((p) => [p.id, { ...UNSEEN[p.id] }])) as TierMap;
   if (seen.console?.length) out.console = customTiers(seen.console);
-  for (const p of ['claude', 'codex'] as const) {
+  for (const p of ['claude', 'codex', 'grok', 'antigravity'] as const) {
     const models = seen[p];
     if (!models?.length) continue;
-    const pick = {} as Record<Tier, string | undefined>;
+    const pick = {} as Record<Tier, KnownModel | undefined>;
     for (const t of TIERS) {
       let m: KnownModel | undefined;
-      for (const fam of FAMILIES[p][t.id]) if ((m = newestOf(models, fam))) break;
-      pick[t.id] = m?.value;
+      for (const fam of FAMILIES[p][t.id]) if ((m = newestOf(models, fam, p === 'grok'))) break;
+      pick[t.id] = m;
     }
     for (const t of TIERS) {
-      const model = pick[t.id];
-      // None of its families is offered: as before the program was seen (Codex: its default model, at the tier's effort).
-      if (!model) out[p][t.id] = { ...UNSEEN[p][t.id] };
-      else if (p === 'claude') out[p][t.id] = { model };
-      else out[p][t.id] = { model, effort: (TIERS.filter((x) => pick[x.id] === model).length > 1 ? SHARED_EFFORT : OWN_EFFORT)[t.id] };
+      const m = pick[t.id];
+      // None of its families is offered: as before the program was seen (its default model, at the tier's effort).
+      if (!m) out[p][t.id] = { ...UNSEEN[p][t.id] };
+      else if (p === 'claude') out[p][t.id] = { model: m.value };
+      else if (p === 'codex') out[p][t.id] = { model: m.value, effort: (TIERS.filter((x) => pick[x.id] === m).length > 1 ? SHARED_EFFORT : OWN_EFFORT)[t.id] };
+      else {
+        const effort = nearestEffort(m, (pick.standard === pick.best ? SHARED_EFFORT : PAIRED_EFFORT)[t.id]);
+        out[p][t.id] = { model: m.value, ...(effort ? { effort } : {}) };
+      }
     }
   }
   return out;
@@ -248,9 +291,13 @@ export function withDefaults(o: TierOverrides, defaults: TierMap): TierMap {
   return out;
 }
 
-/** Which program's tiers an agent uses; null for ACP agents other than Custom (they keep their own model). */
+/** Which program's tiers an agent uses; null for the other ACP agents (they keep their own model). */
 export const tierProgram = (agent: Agent, acpAgent?: string): TierProgram | null =>
-  agent === 'claude' ? 'claude' : agent === 'codex' ? 'codex' : agent === 'acp' && acpAgent === 'console' ? 'console' : null;
+  agent === 'acp' ? (ACP_PROGRAMS[acpAgent ?? ''] ?? null) : agent === 'claude' || agent === 'codex' ? agent : null;
+
+/** A program's agent: the one its tiers are for, as sessions name it. */
+export const agentOfProgram = (p: TierProgram): { agent: Agent; acpAgent?: string } =>
+  p === 'claude' || p === 'codex' ? { agent: p } : { agent: 'acp', acpAgent: p === 'grok' ? GROK_ID : p === 'antigravity' ? ANTIGRAVITY_ID : 'console' };
 
 const RANK: Record<Tier, number> = { quick: 0, standard: 1, best: 2, max: 3 };
 
@@ -295,14 +342,18 @@ function familyWords(models: KnownModel[], model: string | undefined): string {
 }
 
 /**
- * The tier a model is in a program's tiers: the highest that names it (with `effort`, the one at that effort when
- * several name the model), else the highest that names a model of its family (an older Opus where Best is Opus).
- * Undefined when none does: a model the tiers do not know.
+ * The tier a model is in a program's tiers: the highest that names it (with `effort`, where several name the model, the
+ * highest at no more than that effort, or the lowest of them), else the highest that names a model of its family (an
+ * older Opus where Best is Opus). Undefined when none does: a model the tiers do not know.
  */
 export function tierOfModel(picks: Record<Tier, TierPick>, models: KnownModel[], model: string | undefined, effort?: string): Tier | undefined {
   const down = [...TIERS].reverse().filter((t) => picks[t.id].model);
   const hits = down.filter((t) => sameModel(models, picks[t.id].model, model));
-  if (hits.length) return (effort ? hits.find((t) => picks[t.id].effort === effort) : undefined)?.id ?? hits[0].id;
+  if (hits.length) {
+    const at = effort ? EFFORTS.indexOf(effort) : -1;
+    if (at < 0 || hits.length === 1) return hits[0].id;
+    return (hits.find((t) => picks[t.id].effort === effort) ?? hits.find((t) => EFFORTS.indexOf(picks[t.id].effort ?? '') <= at) ?? hits.at(-1)!).id;
+  }
   const fam = familyWords(models, model);
   return fam ? down.find((t) => familyWords(models, picks[t.id].model) === fam)?.id : undefined;
 }

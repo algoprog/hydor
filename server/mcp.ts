@@ -17,6 +17,7 @@ import { frameHtml } from './pages/kit.ts';
 import type { RunCtx, ToolOutput } from './features/types.ts';
 import type { SessionManager } from './sessions.ts';
 import { programRefusal } from './agents/programs.ts';
+import { callTool, fitTools } from './mcp-fit.ts';
 
 const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 export const PAGE_SERVER = 'hydor';
@@ -30,8 +31,11 @@ interface Tool {
   run: (args: Record<string, any>) => Promise<string | ToolOutput>;
 }
 
-/** `callStarted`: told of each tool call as it starts, with the agent's id for that step ('' when the agent sends none). */
-type ServeInfo = { instructions?: string; callStarted?: (toolUseId: string) => void };
+/**
+ * `callStarted`: told of each tool call as it starts, with the agent's id for that step ('' when the agent sends none).
+ * `listed`: the tools to list, when not all that may be called.
+ */
+type ServeInfo = { instructions?: string; callStarted?: (toolUseId: string) => void; listed?: Tool[] };
 
 type Rpc = { jsonrpc?: string; id?: string | number | null; method?: string; params?: any };
 
@@ -53,7 +57,7 @@ async function answer(m: Rpc, tools: Tool[], info: ServeInfo): Promise<object | 
     case 'ping':
       return ok({});
     case 'tools/list':
-      return ok({ tools: tools.map(({ name, description, inputSchema, annotations }) => ({ name, description, inputSchema, ...(annotations ? { annotations } : {}) })) });
+      return ok({ tools: (info.listed ?? tools).map(({ name, description, inputSchema, annotations }) => ({ name, description, inputSchema, ...(annotations ? { annotations } : {}) })) });
     case 'tools/call': {
       const tool = tools.find((t) => t.name === m.params?.name);
       if (!tool) return fail(-32602, `Unknown tool: ${m.params?.name}`);
@@ -287,7 +291,14 @@ export function mcpRoutes(app: FastifyInstance, db: DB, sessions: SessionManager
     reply.raw.on('close', () => reply.raw.writableFinished || gone.abort());
     const ctx: RunCtx = { runId, key: live.key, agent: live.agent, acpAgent: live.acpAgent, cwd: live.cwd, deps: featureDeps(), signal: gone.signal };
     const tools: Tool[] = runTools(ctx).map((t) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema, annotations: t.annotations, run: (a) => t.run(a, ctx) }));
-    return serve(req, reply, tools, { callStarted: (id) => sessions.adapterByRun(runId)?.callStarted(id) });
+    const callStarted = (id: string) => sessions.adapterByRun(runId)?.callStarted(id);
+    // Antigravity CLI shows its model only so much of a server: the tools that matter most, and one that calls the others.
+    if (sessions.acpAccountAgentOf(live.key) === 'antigravity') {
+      const { offered, left } = fitTools(tools);
+      const more: Tool[] = left.length ? [callTool(left)] : [];
+      return serve(req, reply, [...tools, ...more], { callStarted, listed: [...offered, ...more] });
+    }
+    return serve(req, reply, tools, { callStarted });
   });
   // No event stream: clients fall back to plain request and reply.
   for (const p of ['/mcp', '/mcp/run/:token']) {

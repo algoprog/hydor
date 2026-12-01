@@ -19,7 +19,7 @@ import { AGENT_FILE, MODELS_DIR } from '../models/config.ts';
 import { kvGet, kvSet, type DB } from '../db.ts';
 import type { GivenAdditions } from '../features/types.ts';
 import { PAGE_SERVER } from '../mcp.ts';
-import { acpBriefing, acpText } from '../history/acp.ts';
+import { acpBriefing, acpText, ownToolOf } from '../history/acp.ts';
 import type { Runner } from '../runner/client.ts';
 import { LiveAdapter, type ApprovalAnswer, type ImageInput, type LiveConfig, type ModelCall } from './live.ts';
 import { RpcPeer, RpcError } from './rpc.ts';
@@ -361,6 +361,11 @@ export class AcpLive extends LiveAdapter {
   /** The config options that stand for the model and the mode, for an agent that offers them that way (Antigravity CLI). */
   private modelOption?: string;
   private modeOption?: string;
+  /** The app's own tools this session has, by name (set by the session manager): its agent uses them without asking, as Claude Code and Codex do. */
+  ownTools?: () => Set<string>;
+  /** What to set once the running turn ends (configureNext), and its setting then, which the next message waits for. */
+  private next: LiveConfig | null = null;
+  private setting?: Promise<unknown>;
 
   constructor(
     runner: Runner,
@@ -697,6 +702,10 @@ export class AcpLive extends LiveAdapter {
         const tc: Json = p.toolCall ?? {};
         const id = String(m.id);
         const options: Json[] = Array.isArray(p.options) ? p.options : [];
+        // An ACP agent may ask before every MCP tool (Antigravity CLI and Grok Build do). The app's own are no different
+        // there than in Claude Code and Codex: used without asking, those that need the person's word asking for it themselves.
+        const yes = this.isOwnTool(tc) ? options.find((o) => o?.kind === 'allow_once' && o.optionId != null) : undefined;
+        if (yes) return void this.reply(m.id, { outcome: { outcome: 'selected', optionId: yes.optionId } });
         this.permissions.set(id, { rpcId: m.id, options });
         // A question from one of Pi's extensions (a select or confirm dialog) says it all in its title; its raw input is only the dialog's plumbing.
         const dialog = ['select', 'confirm', 'input', 'editor'].includes(String(tc.rawInput?.method));
@@ -750,6 +759,17 @@ export class AcpLive extends LiveAdapter {
     }
   }
 
+  /** Whether a step the agent asks about is one of the app's own tools, as its program names it, and one this session has. */
+  private isOwnTool(tc: Json): boolean {
+    if (this.o.def.id === CONSOLE_ID || !this.o.pageServer || ['execute', 'edit', 'delete', 'move'].includes(tc.kind)) return false;
+    const own = ownToolOf(tc);
+    try {
+      return !!own && !!this.ownTools?.().has(own);
+    } catch {
+      return false;
+    }
+  }
+
   /**
    * The app's instructions, once per ACP session, for an agent other than Custom (which reads them before
    * each turn): before the first message of a new session, or of one opened before they were sent.
@@ -766,6 +786,8 @@ export class AcpLive extends LiveAdapter {
 
   async sendMessage(text: string, images: ImageInput[]): Promise<void> {
     if (!this.acpSession) throw new HttpError(409, 'The agent is still starting');
+    // What was to be set between its turns (configureNext) is set first.
+    if (this.setting) await this.setting;
     if (this.prompting && this.o.def.id !== CONSOLE_ID) throw new HttpError(409, 'The agent takes one message at a time: send it when this turn ends');
     const id = `u${Date.now().toString(36)}${crypto.randomBytes(2).toString('hex')}`;
     const prompt: Json[] = this.briefing();
@@ -841,6 +863,14 @@ export class AcpLive extends LiveAdapter {
       this.state.status = 'idle';
       if (r.error) this.state.error = r.error;
     }
+    if (this.next && !this.exited) {
+      const cfg = this.next;
+      this.next = null;
+      const setting: Promise<unknown> = this.configure(cfg)
+        .catch((e) => this.record({ t: 'note', text: `${this.o.def.name} did not take the change: ${(e as Error).message.slice(0, 200)}` }))
+        .finally(() => this.setting === setting && (this.setting = undefined));
+      this.setting = setting;
+    }
     this.changed();
     // A Grok Build or Antigravity CLI turn the plan's usage limit stopped: said before its result, as the other agents do
     // (Antigravity's says when it lifts).
@@ -911,6 +941,15 @@ export class AcpLive extends LiveAdapter {
     // Default (null) goes back to the model's own effort, for an agent whose thought level offers "default" (Custom).
     else if (cfg.effort === null && this.thought?.options.includes('default')) await this.setEffort('default').catch((e) => Promise.reject(new HttpError(400, (e as Error).message)));
     this.changed();
+  }
+
+  /**
+   * Sets a model or an effort for the agent's next turn: an agent other than Custom (which takes one at its next model call)
+   * may be in the turn that asks for it, and need not take it up there, so it is set when that turn ends.
+   */
+  async configureNext(cfg: LiveConfig): Promise<void> {
+    if (this.o.def.id === CONSOLE_ID || !this.prompting) return this.configure(cfg);
+    this.next = { ...this.next, ...cfg };
   }
 
   async stopTask(): Promise<void> {}

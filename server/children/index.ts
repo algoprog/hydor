@@ -13,6 +13,7 @@ import { researchOf } from '../../shared/research.ts';
 import { isSubscription, type Agent, type AgentModel, type SessionSummary } from '../../shared/types.ts';
 import { acpAgents, CONSOLE_ID, CUT_BY_RESTART } from '../agents/acp.ts';
 import { defaultProgram, programRefusal, programsNow } from '../agents/programs.ts';
+import { ANTIGRAVITY_ID } from '../../shared/account-agents.ts';
 import { PROGRAM_IDS, PROGRAM_LABEL, programUsable, type Program } from '../../shared/programs.ts';
 import { HttpError } from '../auth.ts';
 import { capReached, childShare, spending } from '../budget/index.ts';
@@ -31,7 +32,8 @@ import { roleOf } from '../swarm/roles.ts';
 import { agentMode, assistantExtra, inScope, mayAsk, type Assistant } from '../../shared/assistants.ts';
 import { clampTier, isTier, lowerTier, nextTier, tierLabel, tierProgram, tierRank, TIERS, type Tier } from '../../shared/tiers.ts';
 import { allAssistants, findAssistant } from '../assistants/store.ts';
-import { modelName, teamOf, tierPick } from '../assistants/tiers.ts';
+import { thinksWith } from '../assistants/auto.ts';
+import { modelName, seenModels, teamOf, tierPick } from '../assistants/tiers.ts';
 import { leadTier, stepUpSelf, teamNote } from './team.ts';
 import { sendToInbox, standingKey } from '../assistants/inbox.ts';
 import { mayRunOn, otherProgramRefusal, programName, sameProgram, type RunsOn } from './asked.ts';
@@ -132,11 +134,13 @@ const modelList = (models: AgentModel[]) => models.map((m) => `${m.id} (${m.labe
  * The Custom model a child asked for by model alone (no agent named) is, when that makes it a Custom session: by its
  * exact id, or by a name no program of its parent's own serves. Custom's models of your plans carry Claude Code's,
  * Codex's and Grok Build's own plain names (opus, sonnet, a Codex model's, grok-4.7): a Claude Code, Codex or Grok Build parent's subagent asked for one, as
- * its tier asks (Standard is sonnet for Claude Code), stays with its parent's program, with that program's own tools.
+ * its tier asks (Standard is sonnet for Claude Code), stays with its parent's program, with that program's own tools. So does
+ * one asked for a model its parent's program itself lists (`own`: Antigravity CLI's gemini-4-neon, which OpenRouter has too).
  */
-function customModelFor(models: AgentModel[], model: string, parent: Agent, parentAcp?: string): AgentModel | undefined {
+function customModelFor(models: AgentModel[], model: string, parent: Agent, parentAcp?: string, own: { value: string }[] = []): AgentModel | undefined {
   const m = model ? findModel(models, model) : undefined;
   if (!m || m.id.toLowerCase() === model.trim().toLowerCase()) return m;
+  if (parent === 'acp' && parentAcp !== CONSOLE_ID && own.some((x) => x.value.toLowerCase() === model.trim().toLowerCase())) return undefined;
   // Grok Build is an ACP agent of its own: a model of the Grok plan named plainly stays with a Grok Build parent too.
   const program = parent === 'acp' && parentAcp === 'grok' ? 'grok' : parent;
   return isSubscription(m.provider) && m.provider === program ? undefined : m;
@@ -147,7 +151,7 @@ export function pickAgent(d: Deps, ctx: Pick<RunCtx, 'agent' | 'acpAgent' | 'key
   const models = customModels();
   const model = String(modelArg ?? '').trim();
   let want = String(agentArg ?? '').trim().toLowerCase();
-  if (!want) want = customModelFor(models, model, ctx.agent, ctx.acpAgent) ? 'custom' : ctx.agent === 'acp' ? (ctx.acpAgent === CONSOLE_ID ? 'custom' : (ctx.acpAgent ?? 'custom')) : ctx.agent;
+  if (!want) want = customModelFor(models, model, ctx.agent, ctx.acpAgent, ownModels(d, ctx)) ? 'custom' : ctx.agent === 'acp' ? (ctx.acpAgent === CONSOLE_ID ? 'custom' : (ctx.acpAgent ?? 'custom')) : ctx.agent;
   if (want === 'custom' || want === CONSOLE_ID) {
     if (!models.length) throw new Error('Custom has no models yet: the user adds them in Settings → Models.');
     // A Custom parent's own model by default; from another agent, the model has to be named.
@@ -161,13 +165,19 @@ export function pickAgent(d: Deps, ctx: Pick<RunCtx, 'agent' | 'acpAgent' | 'key
   const others = acpAgents(d.db).filter((a) => a.id !== CONSOLE_ID);
   const a = others.find((x) => x.id.toLowerCase() === want || x.name.toLowerCase() === want);
   if (!a) throw new Error(`There is no agent "${String(agentArg)}". Pick custom (with a model), claude, codex${others.length ? `, or one of ${others.map((x) => x.id).join(', ')}` : ''}.`);
-  return { agent: 'acp', acpAgent: a.id, model: model || undefined, label: a.name };
+  return { agent: 'acp', acpAgent: a.id, model: model || undefined, label: [a.name, model && modelName(d.db, 'acp', a.id, model)].filter(Boolean).join(' · ') };
 }
 
+/** The models a parent's program listed itself (Grok Build's, Antigravity CLI's). */
+const ownModels = (d: Deps, ctx: Pick<RunCtx, 'agent' | 'acpAgent'>) => {
+  const p = tierProgram(ctx.agent, ctx.acpAgent);
+  return (p && seenModels(d.db)[p]) || [];
+};
+
 /** The program a child will run (for its tier's model), as pickAgent would choose it from the same arguments. */
-function programOf(ctx: Pick<RunCtx, 'agent' | 'acpAgent'>, agentArg: string, modelArg: string, models: AgentModel[]): { agent: Agent; acpAgent?: string } {
+function programOf(d: Deps, ctx: Pick<RunCtx, 'agent' | 'acpAgent'>, agentArg: string, modelArg: string, models: AgentModel[]): { agent: Agent; acpAgent?: string } {
   let want = agentArg.trim().toLowerCase();
-  if (!want) want = customModelFor(models, modelArg, ctx.agent, ctx.acpAgent) ? 'custom' : ctx.agent === 'acp' ? (ctx.acpAgent === CONSOLE_ID ? 'custom' : (ctx.acpAgent ?? 'custom')) : ctx.agent;
+  if (!want) want = customModelFor(models, modelArg, ctx.agent, ctx.acpAgent, ownModels(d, ctx)) ? 'custom' : ctx.agent === 'acp' ? (ctx.acpAgent === CONSOLE_ID ? 'custom' : (ctx.acpAgent ?? 'custom')) : ctx.agent;
   if (want === 'custom' || want === CONSOLE_ID) return { agent: 'acp', acpAgent: CONSOLE_ID };
   if (want === 'claude' || want === 'claude code' || want === 'claude-code') return { agent: 'claude' };
   if (want === 'codex') return { agent: 'codex' };
@@ -262,6 +272,8 @@ function startTool(d: Deps, max: number, local = false, named: Assistant[] = [],
   const out = PROGRAM_IDS.filter((p) => !programs.includes(p)).map((p) => PROGRAM_LABEL[p]);
   const forModel = programs.length ? `For ${orList(programs)}, a model name (default: the agent’s own).` : 'For another agent, a model name (default: its own).';
   const own = programName(d.db, lead);
+  // Antigravity CLI's plan is not waited out by the app: a subagent its limit stopped has to be given its work again.
+  const lifts = sameProgram(lead, { agent: 'acp', acpAgent: ANTIGRAVITY_ID }) ? 'a Hydor subagent the limit stopped gets its work again from you then, with message_child' : 'a Hydor subagent the limit stopped carries on then';
   const others = [
     ...programs.filter((p) => !sameProgram(lead, { agent: p })).map((p) => PROGRAM_LABEL[p]),
     ...(sameProgram(lead, { agent: 'acp', acpAgent: CONSOLE_ID }) ? [] : ['one of Custom’s models']),
@@ -273,7 +285,7 @@ function startTool(d: Deps, max: number, local = false, named: Assistant[] = [],
       'Hand a self-contained part of the job to a Hydor subagent: a new session of its own that works on it in parallel.',
       local
         ? 'This session is confidential, so a Hydor subagent runs here too: on custom, with one of the models on this computer, and confidential like this one.'
-        : `It runs on ${own}, the program the user picked for this session, with its tier’s model. Another program (${orList(others)}) only when the user asks for it by name in this conversation ("let Codex write the tests"): never by your own choice, and never because a usage limit stops ${own} (wait for it to lift: a Hydor subagent the limit stopped carries on then).`,
+        : `It runs on ${own}, the program the user picked for this session, with its tier’s model. Another program (${orList(others)}) only when the user asks for it by name in this conversation ("let Codex write the tests"): never by your own choice, and never because a usage limit stops ${own} (wait for it to lift: ${lifts}).`,
       !local && out.length ? `${out.join(' and ')} ${out.length > 1 ? 'are' : 'is'} not signed in here: do not ask for ${out.length > 1 ? 'them' : 'it'}.` : '',
       `It starts at once and returns its key; when its turn ends, its reply comes to you as a message by itself, ${comesAs(lead)} (so never wait for it with a command, nor by asking child_sessions again and again).`,
       'A Hydor subagent sees nothing of this conversation: put everything it needs in the brief (the goal, the facts and files it needs, what to hand back).',
@@ -408,21 +420,21 @@ async function startChild(
   let tier: Tier | undefined = o.tierOverride ?? (named ? named.tier : modelArg ? undefined : asked);
   let tierEffort: string | undefined;
   /** The program the tier's model was picked for, which the child then runs. */
-  let tierProgram = '';
+  let tierAgent = '';
   if (tier && !modelArg) {
-    const prog = programOf(ctx, agentArg, modelArg, models);
+    const prog = programOf(d, ctx, agentArg, modelArg, models);
     const pick = tierPick(d.db, tier, prog.agent, prog.acpAgent);
     // Custom's tier names one of its models; one that is gone is passed over.
     if (pick?.model && (prog.acpAgent !== CONSOLE_ID || findModel(models, pick.model))) {
       modelArg = pick.model;
-      tierProgram = prog.agent === 'acp' ? (prog.acpAgent === CONSOLE_ID ? 'custom' : (prog.acpAgent ?? 'custom')) : prog.agent;
+      tierAgent = prog.agent === 'acp' ? (prog.acpAgent === CONSOLE_ID ? 'custom' : (prog.acpAgent ?? 'custom')) : prog.agent;
     }
     tierEffort = pick?.effort;
     // A tier that says nothing for the child's program (Custom before its tiers are set, another ACP agent) is no tier:
     // the child runs as it would have, with no tier to its name and none to step up to.
     if (!pick?.model && !pick?.effort && !o.tierOverride) tier = undefined;
   }
-  const target = pickAgent(d, ctx, agentArg || tierProgram, modelArg);
+  const target = pickAgent(d, ctx, agentArg || tierAgent, modelArg);
   // The session's own program; another only when the user asked for it by name (a step up stays where its first try ran).
   if (!local && !o.stepFrom && !mayRunOn(d.db, ctx.key, ctx, target, named))
     throw new Error(otherProgramRefusal(d.db, ctx, target.label, named && !String(a.agent ?? '').trim() && named.agent ? named : null));
@@ -667,10 +679,10 @@ async function summarize(d: Deps, reply: string, key?: string): Promise<string> 
   return `${reply.slice(0, 1500).trimEnd()}…`;
 }
 
-/** Sends the parent a message: now when it is free, else after its turn; refused (its cap), it waits in its queue. False when neither took it. */
+/** Sends the parent news of its subagents: now when it is free, else after its turn; refused (its cap), it waits in its queue. False when neither took it. */
 async function tell(d: Deps, parent: string, text: string): Promise<boolean> {
   try {
-    await d.sessions.deliverOrQueue(parent, text);
+    await d.sessions.deliverOrQueue(parent, text, { news: true });
     return true;
   } catch {
     try {
@@ -801,8 +813,8 @@ async function reportNow(d: Deps, t: Pick<TurnInfo, 'key' | 'startedAt' | 'exter
   }
   const s = d.sessions.summary(t.key);
   const cap = capReached(d.db, t.key);
-  // Custom's models by their names, the others' as the agent gives them.
-  const model = s?.acpAgent === CONSOLE_ID && s.model ? (customModels().find((m) => m.id === s.model)?.label ?? s.model) : s?.model;
+  // Custom's models by their names, as Grok Build's and Antigravity CLI's, the others' as the agent gives them.
+  const model = !s?.model || s.agent !== 'acp' ? s?.model : s.acpAgent === CONSOLE_ID ? (customModels().find((m) => m.id === s.model)?.label ?? s.model) : modelName(d.db, s.agent, s.acpAgent, s.model);
   const msg = resultMessage({
     key: t.key,
     title: s?.title ?? 'child',
@@ -941,10 +953,12 @@ const STEP_UP_SELF: RunTool = {
     const can = stepUpSelf(d, { agent: ctx.agent, acpAgent: ctx.acpAgent, key: ctx.key, assistant: own.assistant, auto: own.auto });
     if ('no' in can) throw new Error(can.no);
     const why = firstLine(String(a.why ?? ''), 200) || 'the problem is harder than it looked';
+    const now = d.sessions.summary(ctx.key)?.live?.model;
     await d.sessions.moveToTier(ctx.key, 'max', can.max, { event: 'stepUp', why });
-    const name = modelName(d.db, ctx.agent, ctx.acpAgent, can.max.model) || 'the Max tier';
-    // Codex takes a new model with its next turn: it ends this one, and is woken at once to carry on.
-    if (ctx.agent === 'codex') {
+    // Where Max is the model it has at more effort (a plan of few models), that is what is new.
+    const name = thinksWith(d.db, { agent: ctx.agent, acpAgent: ctx.acpAgent, model: can.max.model ?? now, effort: (can.max.model ?? now) === now ? can.max.effort : undefined }) || 'the Max tier';
+    // Codex, Grok Build and Antigravity CLI take a new model with their next turn: it ends this one, and is woken at once to carry on.
+    if (ctx.agent === 'codex' || (ctx.agent === 'acp' && ctx.acpAgent !== CONSOLE_ID)) {
       await tell(d, ctx.key, `[You now think with ${name}. Carry on with the task from where you stopped.]`);
       return `From your next turn you think with ${name}. End this turn now with one line on where you are: you are woken at once to carry on.`;
     }

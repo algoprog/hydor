@@ -158,15 +158,16 @@ Everything Hydor does, by area. [Back to the README](../README.md).
   bundle it, as Google asks: when `agy` is missing, Sign in under Settings → Accounts first runs Google's own installer, as
   it is, in the background (nothing to open or type), and it updates itself. Then sign in with Google's page and the code it
   shows, as for Claude Code (`hydor accounts sign-in antigravity` in the terminal app does all of it); its models and thinking levels are picked on
-  the start page and in a session like Claude's. Google's terms (changed on 30 November 2026) allow running it unmodified in another app's interface, as a subagent and
+  the start page and in a session like Claude's (Google's Orchestrators are left out: the tiers do that with subagents you see), and a session on Automatic leads subagents on it as Claude Code's does. Google's terms (changed on 30 November 2026) allow running it unmodified in another app's interface, as a subagent and
   headless, but not its sign-in in other software, as a raw model behind another agent, or a plan shared or pooled (Google can
   suspend Antigravity access, the Google account unaffected). So it has one sign-in (Google does not support switching between accounts: no added
   accounts, no switching at a limit), runs from the start page, the terminal app, a chat app or hands-free voice, as another
-  model of an arena match you start, and as a Hydor subagent when you ask for it by name, but never from a schedule or an app
-  run, is never sent a message by the app itself (what the app would send shows in the session as a note to pass on
-  yourself) and never continues by itself after a limit. Its models are never lent to Custom or the helper. Its Usage card
-  shows the email and plan and points to /usage in its own terminal: the app never reads its quota. For unattended work, a
-  Gemini API key with Gemini CLI is the way.
+  model of an arena match you start, as a Hydor subagent of a session on it, and of one on another program when you ask for it
+  by name, but never from a schedule or an app run. The app sends it its subagents' work (their briefs, and their replies to the
+  session that leads them) and no other message of its own (an app's answer, a reminder shows in the session as a note to pass
+  on yourself), and it never continues by itself after a limit. The app's own tools run in it without asking, as in Claude Code
+  and Codex (Grok Build too); its model is shown only part of a long list of tools, so it gets the main ones and one that calls all the others. Its models are never lent to Custom or the helper. Its Usage card shows the email, the plan and a
+  meter for each limit, read when you look. For unattended work, a Gemini API key with Gemini CLI is the way.
 - Several accounts per agent: the program's own (the one the program in a terminal is signed in to) and the Claude
   Code, Codex or Grok Build accounts you add in Settings → Accounts, all equal. The start page's Options →
   **Account**, shown with two or more to pick from, opens on **Automatic** ("Whichever has the most usage left"): each
@@ -1085,12 +1086,13 @@ agents that speak ACP and take MCP servers.
   talk to a program's subagent, resume, fork or delete it (its lead can talk to it), its spending is its lead's own
   and it has no share of a spending cap, and Codex's cannot be stopped one by one. A Codex session counts its
   subagents as running work, as Claude Code's does: “Working · 2 subagents running”, no Done marker until they end.
-- **Tiers and the team** (Settings → Models → Tiers): four tiers name a model and an effort for Claude Code, Codex
-  and Custom: Quick for small, very clear jobs, Standard for clear tasks of medium size, Best for a session's main
+- **Tiers and the team** (Settings → Models → Tiers): four tiers name a model and an effort for Claude Code, Codex,
+  Custom, Grok Build and Antigravity CLI: Quick for small, very clear jobs, Standard for clear tasks of medium size, Best for a session's main
   agent, Max for the hardest problems. Until you change one it is the newest model of its kind the program offers
-  (Haiku, Sonnet, Opus and Fable for Claude Code; Luna, Terra, Sol and Astra for Codex). Custom's tiers fill
+  (Haiku, Sonnet, Opus and Fable for Claude Code; Luna, Terra, Sol and Astra for Codex; the newest Grok at four efforts
+  for Grok Build; Gemini 4 Hydrogen at low and high and Gemini 4 Neon at high and xhigh for Antigravity CLI). Custom's tiers fill
   themselves in the same way from the models it has: your Claude plan's (Haiku, Sonnet, Opus, the newest Fable),
-  else your ChatGPT plan's (Luna, Terra, Sol, Astra), else your Grok plan's (its Fast or mini one for Quick, its newest Grok for the rest), else the models you added that are not on this computer
+  else your ChatGPT plan's (Luna, Terra, Sol, Astra), else your Grok plan's (its newest Grok, and a mini one for Quick where there is one), else the models you added that are not on this computer
   (OpenRouter, an endpoint) whose names say one of those families; a model on this computer is never picked for you
   (its name does not say how strong it is), and a small model (Haiku, Luna) never becomes Best, so with only small or
   local models the tiers stay empty until you choose. Once Best names a model, Custom has Automatic and its sessions

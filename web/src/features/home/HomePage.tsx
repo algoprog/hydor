@@ -351,6 +351,7 @@ function StartComposer({
     setAgent: (a) => void (quiet() || chooseAgent(a, a === 'acp' ? pendingAcp.current : null)),
     setAcpId: (id) => void (pendingAcp.current = id),
     setModel: (m) => void (quiet() || (setModel(m), keepRun({ model: m }))),
+    setEffort: (e) => void (quiet() || (setEffort(e), keepRun({ effort: e }))),
     setMode: (m) => void (quiet() || (setMode(m), keepRun({ mode: m }))),
     applyFirst: !!suggest || (!!link?.assistant && !link?.agent && !link?.model) || (!recorded && !link?.agent && !link?.model),
   });

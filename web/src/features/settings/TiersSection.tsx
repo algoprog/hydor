@@ -1,21 +1,19 @@
 // Settings → Models → Tiers: the model (and effort) Quick, Standard, Best and Max mean for each program, and how
 // sessions use them. A session on Automatic thinks with Best (its main agent may move itself to Max when a problem
 // proves too hard), and its main agent hands clear parts to subagents on Standard and Quick; an agent of yours thinks
-// with one tier. A Claude Code or Codex not signed in here is greyed, with a line on why; its saved tiers stay.
+// with one tier. A Claude Code or Codex not signed in here is greyed, with a line on why; its saved tiers stay. Grok Build
+// and Antigravity CLI show once they are among the agents here (a sign-in adds them).
 import { useEffect, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { PROGRAM_LABEL, isProgram, programUsable } from '@shared/programs';
-import { TIER_PROGRAMS, TIERS, type TeamSettings, type Tier, type TierMap, type TierPick, type TierProgram } from '@shared/tiers';
-import type { Agent } from '@shared/types';
+import { agentOfProgram, isAddedTierProgram, TIER_PROGRAMS, TIERS, type TeamSettings, type Tier, type TierMap, type TierPick, type TierProgram } from '@shared/tiers';
 import { api, put } from '../../lib/api';
 import { go } from '../../lib/nav';
 import { toastError, useApp } from '../../lib/store';
-import { EffortPicker, ModelPicker } from '../../components/AgentPickers';
+import { EffortPicker, ModelPicker, useCatalog } from '../../components/AgentPickers';
 import { Button, MenuItem, Segmented, Switch, Throbber } from '../../components/ui';
 import { Group, MoreMenu, Row } from './kit';
 import { useTiers } from '../assistants/agentsState';
-
-const AGENT_OF: Record<TierProgram, { agent: Agent; acp?: string }> = { claude: { agent: 'claude' }, codex: { agent: 'codex' }, console: { agent: 'acp', acp: 'console' } };
 
 interface State {
   tiers: TierMap;
@@ -35,11 +33,14 @@ const SHORT: Record<Tier, string> = {
 export function TiersSection() {
   const [st, setSt] = useState<State | null>(null);
   const programs = useApp((s) => s.boot?.programs);
+  const agents = useApp((s) => s.boot?.acpAgents);
   const usable = (p: TierProgram) => programUsable(programs, p);
-  const out = TIER_PROGRAMS.map((p) => p.id).filter((p) => !usable(p));
+  // Grok Build and Antigravity CLI only where they are among the agents here, on a server that has tiers for them.
+  const shown = TIER_PROGRAMS.filter((p) => !isAddedTierProgram(p.id) || (agents?.some((a) => a.id === agentOfProgram(p.id).acpAgent) && (!st || !!st.tiers[p.id])));
+  const out = shown.map((p) => p.id).filter((p) => !usable(p));
   // Opens on the first program signed in here (Custom always is).
   const [picked, setProgram] = useState<TierProgram | null>(null);
-  const program = picked && usable(picked) ? picked : TIER_PROGRAMS.find((p) => usable(p.id))!.id;
+  const program = picked && usable(picked) && shown.some((p) => p.id === picked) ? picked : shown.find((p) => usable(p.id))!.id;
   useEffect(() => {
     api<State>('/api/models/tiers').then(setSt, toastError);
   }, []);
@@ -50,7 +51,9 @@ export function TiersSection() {
     }, toastError);
   const set = (p: TierProgram, t: Tier, pick: TierPick) => st && save({ tiers: { ...st.tiers, [p]: { ...st.tiers[p], [t]: pick } } });
   const same = st && JSON.stringify(st.tiers) === JSON.stringify(st.defaults);
-  const { agent, acp } = AGENT_OF[program];
+  const { agent, acpAgent: acp } = agentOfProgram(program);
+  const cat = useCatalog(agent, acp);
+  const picker = <Segmented size="sm" value={program} onChange={setProgram} options={shown.map((p) => ({ value: p.id, label: p.label, disabled: !usable(p.id), title: usable(p.id) ? undefined : 'Not set up' }))} />;
   return (
     <>
       <Group
@@ -58,7 +61,7 @@ export function TiersSection() {
         info="The model each tier means for each program. A session on Automatic thinks with Best, and its main agent may move itself to Max when a problem proves too hard; it hands clear parts to subagents on Standard and Quick. A tier you leave alone follows its program’s newest model."
         actions={
           <>
-            <Segmented size="sm" value={program} onChange={setProgram} options={TIER_PROGRAMS.map((p) => ({ value: p.id, label: p.label, disabled: !usable(p.id), title: usable(p.id) ? undefined : 'Not set up' }))} />
+            {shown.length <= 3 && picker}
             <MoreMenu width={220}>
               {(close) => (
                 <MenuItem
@@ -76,6 +79,8 @@ export function TiersSection() {
           </>
         }
       >
+        {/* More of them than fit beside the title go on a line of their own. */}
+        {shown.length > 3 && <div className="px-3 py-2.5">{picker}</div>}
         {out.map((p) => (
           <Row
             key={p}
@@ -88,8 +93,19 @@ export function TiersSection() {
             }
           />
         ))}
+        {isAddedTierProgram(program) && cat && !cat.models.length && (
+          <Row
+            label={shown.find((p) => p.id === program)!.label}
+            hint="It has not listed its models here: sign in to it to set its tiers. Those saved stay as they are."
+            control={
+              <Button size="sm" variant="secondary" onClick={() => go('/settings?s=accounts')}>
+                Set up
+              </Button>
+            }
+          />
+        )}
         {TIERS.map((t) => {
-          const pick = st?.tiers[program][t.id];
+          const pick = st?.tiers[program]?.[t.id];
           return (
             <Row
               key={t.id}
@@ -109,7 +125,7 @@ export function TiersSection() {
                   <>
                     <ModelPicker agent={agent} acp={acp} value={pick.model ?? null} onChange={(model) => set(program, t.id, { ...pick, model: model ?? undefined })} />
                     {program !== 'console' && (
-                      <EffortPicker agent={agent} model={pick.model ?? null} value={pick.effort ?? null} onChange={(effort) => set(program, t.id, { ...pick, effort: effort ?? undefined })} />
+                      <EffortPicker agent={agent} acp={acp} model={pick.model ?? null} value={pick.effort ?? null} onChange={(effort) => set(program, t.id, { ...pick, effort: effort ?? undefined })} />
                     )}
                   </>
                 )
@@ -117,6 +133,14 @@ export function TiersSection() {
             />
           );
         })}
+        {program === 'antigravity' && (
+          <p className="px-4 py-3 text-[12.5px] leading-snug text-fg-3">
+            A session you start leads subagents on your Google AI plan: Hydor sends them their work and brings back their replies by itself, which Google’s terms allow.{' '}
+            <button type="button" className="font-medium text-accent hover:underline" onClick={() => go('/guide/agents-models#antigravity-cli')}>
+              What Google’s terms mean here
+            </button>
+          </p>
+        )}
       </Group>
       {st?.team && (
         <Group title="Tiers in sessions">

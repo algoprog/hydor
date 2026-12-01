@@ -34,7 +34,12 @@ export function autoOffered(db: DB, o: { agent: Agent; acpAgent?: string }): boo
   return p !== 'console' || !!tiersOf(db).console.best.model;
 }
 
-/** What a move to a tier's model says in the conversation. */
-export function tierNote(db: DB, o: { agent: Agent; acpAgent?: string; event: TierNote['event']; tier: Tier; model?: string; why?: string }): TierNote {
-  return { event: o.event, tier: o.tier, label: modelName(db, o.agent, o.acpAgent, o.model) || tierLabel(o.tier), ...(o.why ? { why: o.why } : {}) };
+/** What a move to a tier's model says in the conversation; with `effort`, the same model at another effort. */
+export function tierNote(db: DB, o: { agent: Agent; acpAgent?: string; event: TierNote['event']; tier: Tier; model?: string; effort?: string; why?: string }): TierNote {
+  return { event: o.event, tier: o.tier, label: thinksWith(db, o) || tierLabel(o.tier), ...(o.why ? { why: o.why } : {}) };
+}
+
+/** A model as people read it, with the effort it is set to when one is given ("Gemini 4 Neon · xhigh"). */
+export function thinksWith(db: DB, o: { agent: Agent; acpAgent?: string; model?: string; effort?: string }): string {
+  return [modelName(db, o.agent, o.acpAgent, o.model), o.effort].filter(Boolean).join(' · ');
 }

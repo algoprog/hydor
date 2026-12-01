@@ -22773,7 +22773,7 @@
   "this text is not in {0}: “{1}” (copy it exactly as get_page gives it)": "このテキストは{0}にありません：「{1}」（get_pageが返したとおりにコピーしてください）",
   "those characters": "それらの文字",
   "threads ·": "スレッド ·",
-  "tiers quick standard best max cheaper cheap strong strongest model per job helpers helper sessions child sessions subagents haiku sonnet opus fable terra sol astra effort automatic": "ティア 高速 標準 最高 最大 安い 強力 モデル 補助モデル 補助セッション 子セッション サブエージェント 思考レベル 自動 tiers quick standard best max cheaper cheap strong strongest model per job helpers helper sessions child sessions subagents haiku sonnet opus fable terra sol astra effort automatic",
+  "tiers quick standard best max cheaper cheap strong strongest model per job helpers helper sessions child sessions subagents haiku sonnet opus fable terra sol astra grok antigravity gemini hydrogen neon effort automatic": "ティア 高速 標準 最高 最大 安い 強力 モデル 補助モデル 補助セッション 子セッション サブエージェント 思考レベル 自動 tiers quick standard best max cheaper cheap strong strongest model per job helpers helper sessions child sessions subagents haiku sonnet opus fable terra sol astra grok antigravity gemini hydrogen neon effort automatic",
   "time": "回",
   "timed out": "タイムアウトしました",
   "timed out connecting to runner": "ランナーへの接続がタイムアウトしました",
@@ -29279,7 +29279,7 @@
   "Google AI": "Google AI",
   "Google AI (Antigravity CLI)": "Google AI（Antigravity CLI）",
   "Google AI (Gemini)": "Google AI（Gemini）",
-  "Google allows Antigravity CLI in other apps’ sessions and as a subagent. Hydor keeps it to sessions you start and subagents you ask for, on one sign-in: nothing runs in the background.": "GoogleはAntigravity CLIを他のアプリのセッションやサブエージェントとして使うことを認めています。Hydorでは、自分で開始したセッションと依頼したサブエージェントに限定し、サインインは1つだけにしています。バックグラウンドでは何も実行されません。",
+  "Google allows Antigravity CLI in other apps’ sessions and as a subagent. Hydor keeps it to sessions you start and their subagents, on one sign-in: no schedules, nothing else that starts by itself.": "GoogleはAntigravity CLIを他のアプリのセッションやサブエージェントとして使うことを認めています。Hydorでは、自分で開始したセッションとそのサブエージェントに限定し、サインインは1つだけにしています。スケジュールなど、自動で始まるものはありません。",
   "Google · AI plan (Gemini)": "Google · Google AIプラン（Gemini）",
   "Google’s page": "Googleのページ",
   "Grok (Grok Build)": "Grok（Grok Build）",
@@ -29291,7 +29291,7 @@
   "Link your Claude, ChatGPT, Grok and Google AI (Gemini) subscriptions": "Claude、ChatGPT、Grok、Google AI（Gemini）のサブスクリプションを連携します",
   "Models for Custom, the app’s own agent: your Claude, ChatGPT and Grok plans, models on this computer, and OpenRouter or other providers in the cloud": "アプリ独自のエージェントCustom用のモデル：Claude、ChatGPT、Grokのプラン、このコンピューター上のモデル、クラウドのOpenRouterなどのプロバイダー",
   "Not linked yet: sign in to use its models": "未連携：サインインするとモデルを使えます",
-  "Not sent: Hydor starts no turns of its own on your Google AI plan, so Antigravity CLI gets only the messages you send. To pass it on, send it yourself: {0}": "送信されませんでした。HydorはGoogle AIプランで独自のターンを開始しないため、Antigravity CLIには自分で送信したメッセージだけが届きます。渡すには、自分で送信してください：{0}",
+  "Not sent: Hydor starts no turns of its own on your Google AI plan, so Antigravity CLI gets only the messages you send and its subagents’ replies. To pass it on, send it yourself: {0}": "送信されませんでした。HydorはGoogle AIプランで独自のターンを開始しないため、Antigravity CLIには自分で送信したメッセージとサブエージェントの返信だけが届きます。渡すには、自分で送信してください：{0}",
   "Pick one or more, and add others later. Already pay for Claude, ChatGPT, Grok or Google AI? Start with that. Not sure? Pay as you go suits everyone.": "1つ以上選べます。他のものは後から追加できます。Claude、ChatGPT、Grok、Google AIをすでに契約している場合は、まずそれを選んでください。迷ったときは、従量課金がどなたにもおすすめです。",
   "Sign in to Google AI": "Google AIにサインイン",
   "Sign in to Grok": "Grokにサインイン",
@@ -29330,5 +29330,9 @@
   "You can also run the installer yourself, on the computer Hydor runs on, and then try again:": "Hydorが動作しているコンピューターでインストーラーを自分で実行してから、もう一度試すこともできます：",
   "Antigravity CLI is not set up here: sign in to it in Settings → Agents → Accounts": "Antigravity CLIはここで設定されていません。設定 → エージェント → アカウントでサインインしてください",
   "Reading how much of the plan is left…": "プランの残りを読み込んでいます…",
-  "That is a PDF: saved as text, it would no longer open": "これはPDFです。テキストとして保存すると開けなくなります"
+  "That is a PDF: saved as text, it would no longer open": "これはPDFです。テキストとして保存すると開けなくなります",
+  "{0} did not take the change: {1}": "{0}は変更を受け付けませんでした：{1}",
+  "A session you start leads subagents on your Google AI plan: Hydor sends them their work and brings back their replies by itself, which Google’s terms allow.": "自分で開始したセッションは、Google AIプランでサブエージェントを主導します。Hydorは作業を渡し、返信を自動で受け取りますが、これはGoogleの規約が認めていることです。",
+  "It has not listed its models here: sign in to it to set its tiers. Those saved stay as they are.": "モデルの一覧がここにありません。ティアを設定するには、サインインしてください。保存済みのものはそのまま残ります。",
+  "What Google’s terms mean here": "Googleの規約がここで意味すること"
 }

@@ -199,6 +199,8 @@ const PROGRAMS: Candidate[] = [
   ['codex', 'Codex'],
   ['custom', 'The custom agent'],
 ];
+/** The programs with models and tiers of their own: Grok Build's and Antigravity CLI's show once they are set up. */
+const TIER_NAMES: Candidate[] = [...PROGRAMS, ['grok', 'Grok Build'], ['antigravity', 'Antigravity CLI']];
 
 /** What `hydor __complete` found on the line before the word under the cursor. */
 interface Line {
@@ -357,12 +359,12 @@ async function afterCommand(line: Line, cur: string, get: <T>(p: string) => Prom
     case 'resume':
       return n === 0 ? startingWith((await LOADERS.session({ get, cur, opts: line.opts, args: [] })) as Candidate[], cur) : [];
     case 'models':
-      return n === 0 ? startingWith(PROGRAMS, cur) : [];
+      return n === 0 ? startingWith(TIER_NAMES, cur) : [];
     case 'tiers':
       if (n === 0) return startingWith([['show', 'Show the tiers'], ...subs('tiers')], cur);
       if (line.rest[0] === 'set')
         return n === 1
-          ? startingWith(PROGRAMS, cur)
+          ? startingWith(TIER_NAMES, cur)
           : n === 2
             ? startingWith(
                 ['quick', 'standard', 'best', 'max'].map((t) => [t] as Candidate),
@@ -417,8 +419,8 @@ async function valuesOf(name: string, line: Line, c: { get: <T>(p: string) => Pr
         prog = { agent: open.agent, ...(open.acp ? { acpAgent: open.acp } : {}) };
       }
       // As start.ts's catalogOf asks for it.
-      const cat = await get<{ models?: { value: string; label: string }[] }>(`/api/catalog/${prog.agent}${prog.agent === 'acp' ? `?acp=${encodeURIComponent(prog.acpAgent ?? 'console')}` : ''}`);
-      return [['auto', 'Automatic: the team’s tiers choose'], ...(cat?.models ?? []).map((m) => [m.value, m.label] as Candidate)];
+      const cat = await get<{ models?: { value: string; label: string; hidden?: boolean }[] }>(`/api/catalog/${prog.agent}${prog.agent === 'acp' ? `?acp=${encodeURIComponent(prog.acpAgent ?? 'console')}` : ''}`);
+      return [['auto', 'Automatic: the team’s tiers choose'], ...(cat?.models ?? []).filter((m) => !m.hidden).map((m) => [m.value, m.label] as Candidate)];
     }
     case 'effort':
       return EFFORTS.map((e) => [e] as Candidate);

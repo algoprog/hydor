@@ -2,8 +2,9 @@
 // how sessions use them (the team), kept in the kv table. An agent that thinks with a tier starts on its model; a
 // session on Automatic starts on Best's (its agent may step up to Max's); a lead gives each helper a tier. Only the picks
 // that were changed are kept: the others follow the models each program offers, remembered here each time a program
-// lists them, so a tier left alone moves to its family's newest model by itself. Custom's models are not remembered
-// here: they are read from the agent file each time they may have changed.
+// lists them, so a tier left alone moves to its family's newest model by itself (Grok Build's and Antigravity CLI's with
+// the efforts each takes). Custom's models are not remembered here: they are read from the agent file each time they may
+// have changed.
 import fs from 'node:fs';
 import { AGENT_FILE } from '../models/config.ts';
 import {
@@ -33,7 +34,7 @@ type Seen = Partial<Record<TierProgram, KnownModel[]>>;
 /** The kept list as it was last read, by database: asked for at every start, changed a few times a year. */
 const read = new WeakMap<DB, { raw: string; seen: Seen }>();
 
-/** The models Claude Code and Codex offered when they last listed them (none before they ever did). */
+/** The models each program but Custom offered when it last listed them (none before it ever did). */
 export function seenModels(db: DB): Seen {
   const raw = kvGet(db, SEEN) ?? '';
   const had = read.get(db);
@@ -47,10 +48,13 @@ export function seenModels(db: DB): Seen {
   return seen;
 }
 
-/** A program listed its models (the session manager's catalog): the tiers nobody changed follow them. */
-export function noteModels(db: DB, program: 'claude' | 'codex', models: ModelOption[]) {
-  if (!models.length) return;
-  const slim: KnownModel[] = models.map((m) => ({ value: m.value, label: m.label, ...(m.resolved ? { resolved: m.resolved } : {}), ...(m.isDefault ? { isDefault: true } : {}) }));
+/** A program listed its models (the session manager's catalog): the tiers nobody changed follow them, those kept out of the menus left out. */
+export function noteModels(db: DB, program: Exclude<TierProgram, 'console'>, models: ModelOption[]) {
+  const efforts = program === 'grok' || program === 'antigravity';
+  const slim: KnownModel[] = models
+    .filter((m) => !m.hidden)
+    .map((m) => ({ value: m.value, label: m.label, ...(m.resolved ? { resolved: m.resolved } : {}), ...(m.isDefault ? { isDefault: true } : {}), ...(efforts ? { efforts: m.efforts } : {}) }));
+  if (!slim.length) return;
   const next = JSON.stringify({ ...seenModels(db), [program]: slim });
   if (next !== (kvGet(db, SEEN) ?? '')) kvSet(db, SEEN, next);
 }
@@ -106,7 +110,7 @@ export function setTiers(db: DB, v: unknown): TierMap {
   return withDefaults(picks, defaults);
 }
 
-/** A tier's model and effort for an agent program; null for the programs without tiers (ACP agents other than Custom). */
+/** A tier's model and effort for an agent program; null for the programs without tiers (the other ACP agents). */
 export function tierPick(db: DB, tier: Tier, agent: Agent, acpAgent?: string): TierPick | null {
   const p = tierProgram(agent, acpAgent);
   return p ? tiersOf(db)[p][tier] : null;

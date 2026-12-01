@@ -1,7 +1,7 @@
 // Script test for one agent process per session: two starts at once start it once (SessionManager.start), a second
 // process attached to the same session stops the first (attach), each run reads MCP files of its own
 // (server/agents/claude.ts mcpRunFiles), the files of runs that are gone are swept (sweepMcpRunFiles), and which messages
-// an Antigravity CLI session gets (deliverOrQueue).
+// an Antigravity CLI session gets (deliverOrQueue: a person's and its lead's, and its Hydor subagents' replies, not the app's own).
 // Two starts 105 ms apart on 23 November 2026 left a session with two agent processes; after a restart the app followed
 // one and the other's tools answered "No session runs with that address".
 // Build and run with a scratch data folder:
@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
+import { AcpLive } from './agents/acp.ts';
 import { claudeSpec, mcpRunFiles, removeMcpRunFiles } from './agents/claude.ts';
 import { config } from './config.ts';
 import { SessionManager } from './sessions.ts';
@@ -129,6 +130,83 @@ test('Antigravity CLI gets a person’s messages and its lead’s; the app’s o
   m.acpAccountAgentOf = () => 'grok';
   await proto.deliverOrQueue.call(m, 'acp:g', 'a result of a subagent');
   assert.equal(sent.at(-1), 'a result of a subagent');
+});
+
+test('Antigravity CLI gets its Hydor subagents’ replies (news): now when it is free, in its queue at work, held for the person at its plan’s limit or signed out', async () => {
+  const sent: string[] = [];
+  const held: string[] = [];
+  const queued: { key: string; text: string; args: unknown[] }[] = [];
+  const m: any = {
+    ...manager(),
+    acpAccountAgentOf: () => 'antigravity' as string | null,
+    holdForPerson: (_k: string, t: string) => held.push(t),
+    send: async (_k: string, t: string) => sent.push(t),
+    enqueue: (key: string, text: string, ...args: unknown[]) => queued.push({ key, text, args }),
+  };
+  const adapter = (status: string, flags: Record<string, boolean> = {}) => ({ state: { status }, limitStopped: false, signedOut: false, ...flags });
+  // Free (or not running at all): sent.
+  await proto.deliverOrQueue.call(m, 'acp:a', 'reply 1', { news: true });
+  m.lives.set('acp:b', { adapter: adapter('idle') });
+  await proto.deliverOrQueue.call(m, 'acp:b', 'reply 2', { news: true });
+  assert.deepEqual(sent, ['reply 1', 'reply 2']);
+  assert.deepEqual(held, [], 'not held for the person');
+  assert.equal(queued.length, 0);
+  // At work: queued for after its turn, in the ordinary queue (not held).
+  for (const status of ['working', 'waiting', 'starting']) {
+    m.lives.set('acp:w', { adapter: adapter(status) });
+    await proto.deliverOrQueue.call(m, 'acp:w', `reply at ${status}`, { news: true });
+  }
+  assert.deepEqual(queued.map((q) => [q.key, q.text, q.args.length]), [['acp:w', 'reply at working', 0], ['acp:w', 'reply at waiting', 0], ['acp:w', 'reply at starting', 0]], 'no images, no files, no hold');
+  assert.deepEqual(sent, ['reply 1', 'reply 2']);
+  assert.deepEqual(held, []);
+  // The plan’s limit stopped its last turn, or it is signed out: the reply would only fail as that message did, so it waits in the held queue.
+  queued.length = 0;
+  for (const [name, flags] of [['limit', { limitStopped: true }], ['signedOut', { signedOut: true }]] as const)
+    for (const status of ['idle', 'working']) {
+      m.lives.set('acp:x', { adapter: adapter(status, flags) });
+      await proto.deliverOrQueue.call(m, 'acp:x', `reply ${name} ${status}`, { news: true });
+    }
+  assert.deepEqual(
+    queued.map((q) => [q.text, q.args]),
+    ['limit idle', 'limit working', 'signedOut idle', 'signedOut working'].map((t) => [`reply ${t}`, [[], [], true]]),
+    'queued as held (the last argument), with no images or files',
+  );
+  assert.deepEqual(sent, ['reply 1', 'reply 2'], 'none of them sent');
+  assert.deepEqual(held, [], 'and not turned into a note: they are the person’s to send');
+  // What a lead sends, or a person, is not news: the limit does not hold it back here (it is the caller's to decide).
+  m.lives.set('acp:x', { adapter: adapter('idle', { limitStopped: true }) });
+  await proto.deliverOrQueue.call(m, 'acp:x', 'from the lead', { lead: true });
+  await proto.deliverOrQueue.call(m, 'acp:x', 'from the person', { person: true });
+  assert.deepEqual(sent.slice(-2), ['from the lead', 'from the person']);
+  // Without news it is still the app’s own: a note, never sent.
+  await proto.deliverOrQueue.call(m, 'acp:b', 'a schedule’s prompt');
+  await proto.deliverOrQueue.call(m, 'acp:b', 'an app’s answer', { news: false });
+  assert.deepEqual(held, ['a schedule’s prompt', 'an app’s answer']);
+  // Other programs are not held, news or not.
+  m.acpAccountAgentOf = () => 'grok';
+  await proto.deliverOrQueue.call(m, 'acp:g', 'plain');
+  await proto.deliverOrQueue.call(m, 'acp:g', 'news', { news: true });
+  assert.deepEqual(sent.slice(-2), ['plain', 'news']);
+  m.lives.set('acp:g2', { adapter: adapter('idle', { limitStopped: true }) });
+  queued.length = 0;
+  await proto.deliverOrQueue.call(m, 'acp:g2', 'a limit on Grok Build is another path', { news: true });
+  assert.equal(queued.length, 0, 'the hold at a limit is Antigravity CLI’s alone');
+});
+
+test('what is held for the person says what Antigravity CLI does get, and how to pass the rest on', async () => {
+  const notes: string[] = [];
+  const adapter = Object.create(AcpLive.prototype);
+  adapter.note = (t: string) => notes.push(t);
+  adapter.state = { status: 'idle' };
+  const m: any = { ...manager(), acpAccountAgentOf: () => 'antigravity', holdForPerson: proto.holdForPerson, send: async () => assert.fail('never sent') };
+  m.lives.set('acp:n', { adapter });
+  await proto.deliverOrQueue.call(m, 'acp:n', 'Run the tests again.');
+  assert.equal(
+    notes[0],
+    'Not sent: Hydor starts no turns of its own on your Google AI plan, so Antigravity CLI gets only the messages you send and its subagents’ replies. To pass it on, send it yourself:\n\nRun the tests again.',
+  );
+  assert.match(notes[0], /and its subagents’ replies\. To pass it on, send it yourself:\n\n/);
+  assert.equal(notes.length, 1);
 });
 
 test('the MCP servers reached through the app wait for a run while it starts, and no longer', async () => {

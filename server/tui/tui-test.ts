@@ -574,6 +574,8 @@ let tiersState: any = {
   defaults: { claude: { quick: { model: 'haiku' }, standard: { model: 'sonnet' }, best: { model: 'opus' }, max: { model: 'fable' } }, codex: { quick: {}, standard: {}, best: {}, max: {} }, console: { quick: {}, standard: {}, best: {}, max: {} } },
   team: { on: true, hard: false },
 };
+/** The catalogs of Grok Build and Antigravity CLI by their ids; empty (not set up here) until a test gives them models. */
+const acpCatalogs: Record<string, any> = {};
 let seqKey = 0;
 
 const toSubs = (key: string, e: unknown) => {
@@ -814,6 +816,7 @@ const server = http.createServer((req, res) => {
       if (body.team) tiersState = { ...tiersState, team: body.team };
       return send(200, tiersState);
     }
+    if (p.startsWith('/api/catalog/') && ['grok', 'antigravity'].includes(url.searchParams.get('acp') ?? '')) return send(200, acpCatalogs[url.searchParams.get('acp')!] ?? { models: [], modes: [], defaultMode: '' });
     if (p.startsWith('/api/catalog/')) return send(200, { models: [{ value: 'opus', label: 'Opus 5.5', resolved: 'claude-opus-5-5', efforts: ['low', 'high'], isDefault: true }, { value: 'haiku', label: 'Haiku 4.5', resolved: 'claude-haiku-4-5', efforts: [] }], modes: [{ value: 'default', label: 'Ask', description: '' }, { value: 'acceptEdits', label: 'Accept edits', description: '' }, { value: 'bypassPermissions', label: 'Full access', description: '' }], defaultMode: 'default', commands: [{ name: 'compact' }] });
     if (p === '/api/usage') return send(200, { claude: { agent: 'claude', ok: true, fetchedAt: Date.now(), windows: [{ id: 'w', label: 'Weekly · all models', usedPercent: 100, resetsAt: Date.now() + 3 * 3600_000 }], limited: { label: 'Weekly · all models', resetsAt: Date.now() + 3 * 3600_000 } } });
     if (p === '/api/assistants') return send(200, { assistants: [{ id: 'general', name: 'General', icon: 'sparkles', description: 'Anything', instructions: '', builtin: true }] });
@@ -1067,6 +1070,68 @@ test('tiers: shown, set, the team switched', async () => {
   // Without a team, the model is the server's default.
   await hydor(['run', 'say hello without a team']);
   assert.equal(calls.find((c) => c.method === 'POST' && c.body?.prompt === 'say hello without a team')!.body.model, undefined);
+});
+
+test('tiers and models: Grok Build and Antigravity CLI only where they have models, hidden models left out', async () => {
+  // Not set up here: no column, no listing (but named, the program says it has no models).
+  const none = await hydor(['tiers']);
+  assert.equal(none.code, 0, none.err);
+  assert.doesNotMatch(none.out, /Grok Build|Antigravity CLI/);
+  const listed = await hydor(['models']);
+  assert.doesNotMatch(listed.out, /Grok Build|Antigravity CLI/);
+  const namedEmpty = await hydor(['models', 'grok']);
+  assert.equal(namedEmpty.code, 0, namedEmpty.err);
+  assert.match(namedEmpty.out, /Grok Build/);
+  assert.match(namedEmpty.out, /No models to pick here\./);
+  // Set up: Grok Build has one model, Antigravity CLI one plus a hidden Orchestrator (named only).
+  acpCatalogs.grok = { models: [{ value: 'grok-5', label: 'Grok 5', efforts: ['low', 'high'], isDefault: true }], modes: [], defaultMode: '' };
+  acpCatalogs.antigravity = {
+    models: [
+      { value: 'gemini-4-carbon', label: 'Gemini 4 Carbon', efforts: ['low', 'high'] },
+      { value: 'orchestrator-x', label: 'Orchestrator X', efforts: [], hidden: true },
+    ],
+    modes: [],
+    defaultMode: '',
+  };
+  const tab = await hydor(['tiers']);
+  assert.equal(tab.code, 0, tab.err);
+  assert.match(tab.out.split('\n')[0], /Custom +Grok Build +Antigravity CLI/);
+  assert.match(tab.out, /Quick +Haiku 4\.5/);
+  const models = await hydor(['models']);
+  assert.equal(models.code, 0, models.err);
+  assert.match(models.out, /Grok Build/);
+  assert.match(models.out, /^ +grok-5 +Grok 5 +\(default\)/m);
+  assert.match(models.out, /Antigravity CLI/);
+  assert.match(models.out, /^ +gemini-4-carbon +Gemini 4 Carbon/m);
+  assert.doesNotMatch(models.out, /orchestrator-x|Orchestrator X/);
+  const agy = await hydor(['models', 'agy']);
+  assert.equal(agy.code, 0, agy.err);
+  assert.doesNotMatch(agy.out, /orchestrator-x|Orchestrator X/);
+  assert.match(agy.out, /gemini-4-carbon/);
+  const json = JSON.parse((await hydor(['models', '--json'])).out);
+  assert.deepEqual(Object.keys(json), ['claude', 'codex', 'custom', 'grok', 'antigravity']);
+  assert.deepEqual(json.antigravity.models.map((m: any) => m.value), ['gemini-4-carbon']);
+  // Set a tier by its name, with an effort: the body is the program's own name for it.
+  const set = await hydor(['tiers', 'set', 'antigravity', 'best', 'gemini-4-carbon', '--effort', 'high']);
+  assert.equal(set.code, 0, set.err);
+  const put = calls.filter((c) => c.method === 'PUT' && c.path === '/api/models/tiers').at(-1)!;
+  assert.deepEqual(put.body.tiers.antigravity.best, { model: 'gemini-4-carbon', effort: 'high' });
+  assert.match(set.out, /Gemini 4 Carbon · high/);
+  // The program's alias works as its name.
+  const alias = await hydor(['tiers', 'set', 'agy', 'quick', 'gemini-4-carbon']);
+  assert.equal(alias.code, 0, alias.err);
+  assert.deepEqual(calls.filter((c) => c.method === 'PUT' && c.path === '/api/models/tiers').at(-1)!.body.tiers.antigravity.quick, { model: 'gemini-4-carbon' });
+  const grokBuild = await hydor(['tiers', 'set', 'grok-build', 'standard', 'grok-5']);
+  assert.equal(grokBuild.code, 0, grokBuild.err);
+  assert.deepEqual(calls.filter((c) => c.method === 'PUT' && c.path === '/api/models/tiers').at(-1)!.body.tiers.grok.standard, { model: 'grok-5' });
+  // A hidden model may still be a tier's: the table names it, though the list does not.
+  await hydor(['tiers', 'set', 'antigravity', 'max', 'orchestrator-x']);
+  assert.match((await hydor(['tiers'])).out, /Orchestrator X/);
+  const bad = await hydor(['tiers', 'set', 'gemini', 'best', 'x']);
+  assert.equal(bad.code, 2);
+  assert.match(bad.err, /No program “gemini”: claude, codex, custom, grok or antigravity/);
+  delete acpCatalogs.grok;
+  delete acpCatalogs.antigravity;
 });
 
 // ---- the chat, in a pseudo-terminal ------------------------------------------------------------------------------------

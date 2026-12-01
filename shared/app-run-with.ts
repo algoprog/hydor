@@ -126,9 +126,9 @@ export function cleanPick(v: unknown): AppPick | null {
   return tidy({ agent, acpAgent: text(o.acpAgent), model: text(o.model), tier: isTier(o.tier) ? o.tier : undefined, effort: text(o.effort), mode: text(o.mode) });
 }
 
-/** Two picks that run the same way (no mode named is Auto, for the programs that have it). */
+/** Two picks that run the same way (no mode named is Auto, for the programs that have it: Claude Code, Codex and Custom). */
 export function samePick(a: AppPick, b: AppPick): boolean {
-  const mode = (p: AppPick) => p.mode ?? (tierProgram(p.agent, p.agent === 'acp' ? p.acpAgent || 'console' : undefined) ? 'auto' : '');
+  const mode = (p: AppPick) => p.mode ?? (p.agent !== 'acp' || (p.acpAgent || 'console') === 'console' ? 'auto' : '');
   return sameProgram(a, b) && (a.model ?? '') === (b.model ?? '') && (a.model ? '' : (a.tier ?? '')) === (b.model ? '' : (b.tier ?? '')) && (a.effort ?? '') === (b.effort ?? '') && mode(a) === mode(b);
 }
 

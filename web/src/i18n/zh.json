@@ -23604,7 +23604,7 @@
   "This session {0}, its Hydor subagents {1}": "此会话 {0}，其 Hydor 子智能体 {1}",
   "This session is confidential: its Hydor subagents cannot work as other agents.": "这个会话是保密的：它的 Hydor 子智能体不能以其他智能体的身份工作。",
   "This session's spending cap is reached (${0} of ${1}): there is nothing left for a Hydor subagent. Finish with what you have, or ask the user to raise the cap.": "此会话已达到花费上限（已用 ${0}，共 ${1}）：没有余额留给 Hydor 子智能体了。请用手头已有的结果收尾，或请用户提高上限。",
-  "tiers quick standard best max cheaper cheap strong strongest model per job helpers helper sessions child sessions subagents haiku sonnet opus fable terra sol astra effort automatic": "档位 快速 标准 最佳 最高 更便宜 便宜 强 最强 按任务选模型 助手 辅助会话 子会话 子智能体 haiku sonnet opus fable terra sol astra 投入 自动 tiers",
+  "tiers quick standard best max cheaper cheap strong strongest model per job helpers helper sessions child sessions subagents haiku sonnet opus fable terra sol astra grok antigravity gemini hydrogen neon effort automatic": "档位 快速 标准 最佳 最高 更便宜 便宜 强 最强 按任务选模型 助手 辅助会话 子会话 子智能体 haiku sonnet opus fable terra sol astra grok antigravity gemini hydrogen neon 投入 自动 tiers",
   "What this session and its subagents spent, at API prices. At the cap the agent stops until you raise it.": "这个会话及其子智能体花费的金额，按 API 价格计算。到达上限后智能体会停止，直到你提高上限。",
   "Working{0} · {1} subagent{2}": "工作中{0} · {1} 个子智能体{2}",
   "Working{0} · {1} subagent{2} and {3} background task{4} running": "工作中{0} · {1} 个子智能体{2}和 {3} 个后台任务{4}正在运行",
@@ -31115,7 +31115,7 @@
   "Google AI": "Google AI",
   "Google AI (Antigravity CLI)": "Google AI（Antigravity CLI）",
   "Google AI (Gemini)": "Google AI（Gemini）",
-  "Google allows Antigravity CLI in other apps’ sessions and as a subagent. Hydor keeps it to sessions you start and subagents you ask for, on one sign-in: nothing runs in the background.": "Google 允许 Antigravity CLI 用于其他应用的会话，也可作为子智能体。Hydor 只把它用于你发起的会话和你要求的子智能体，并且只使用一个登录：不会在后台运行任何内容。",
+  "Google allows Antigravity CLI in other apps’ sessions and as a subagent. Hydor keeps it to sessions you start and their subagents, on one sign-in: no schedules, nothing else that starts by itself.": "Google 允许 Antigravity CLI 用于其他应用的会话，也可作为子智能体。Hydor 只把它用于你发起的会话及其子智能体，并且只使用一个登录：没有定时计划，也没有其他自行启动的内容。",
   "Google · AI plan (Gemini)": "Google · Google AI 套餐（Gemini）",
   "Google’s page": "Google 的页面",
   "Grok (Grok Build)": "Grok（Grok Build）",
@@ -31127,7 +31127,7 @@
   "Link your Claude, ChatGPT, Grok and Google AI (Gemini) subscriptions": "链接你的 Claude、ChatGPT、Grok 和 Google AI（Gemini）订阅",
   "Models for Custom, the app’s own agent: your Claude, ChatGPT and Grok plans, models on this computer, and OpenRouter or other providers in the cloud": "Custom（应用自带的智能体）使用的模型：你的 Claude、ChatGPT 和 Grok 套餐、这台电脑上的模型，以及云端的 OpenRouter 或其他提供商",
   "Not linked yet: sign in to use its models": "尚未链接：登录后即可使用其模型",
-  "Not sent: Hydor starts no turns of its own on your Google AI plan, so Antigravity CLI gets only the messages you send. To pass it on, send it yourself: {0}": "未发送：Hydor 不会在你的 Google AI 套餐上自行发起任何一轮对话，所以 Antigravity CLI 只会收到你发送的消息。如需转交，请自行发送：{0}",
+  "Not sent: Hydor starts no turns of its own on your Google AI plan, so Antigravity CLI gets only the messages you send and its subagents’ replies. To pass it on, send it yourself: {0}": "未发送：Hydor 不会在你的 Google AI 套餐上自行发起任何一轮对话，所以 Antigravity CLI 只会收到你发送的消息和它的子智能体的回复。如需转交，请自行发送：{0}",
   "Pick one or more, and add others later. Already pay for Claude, ChatGPT, Grok or Google AI? Start with that. Not sure? Pay as you go suits everyone.": "可选择一个或多个，之后还可以再添加其他的。已经订阅了 Claude、ChatGPT、Grok 或 Google AI？就从它开始。不确定？按量付费适合所有人。",
   "Sign in to Google AI": "登录 Google AI",
   "Sign in to Grok": "登录 Grok",
@@ -31166,5 +31166,9 @@
   "You can also run the installer yourself, on the computer Hydor runs on, and then try again:": "你也可以在运行 Hydor 的电脑上自己运行安装程序，然后重试：",
   "Antigravity CLI is not set up here: sign in to it in Settings → Agents → Accounts": "此处尚未设置 Antigravity CLI：请在 设置 → 智能体 → 账户 中登录",
   "Reading how much of the plan is left…": "正在读取套餐剩余额度…",
-  "That is a PDF: saved as text, it would no longer open": "这是 PDF 文件：如果保存为文本，将无法再打开"
+  "That is a PDF: saved as text, it would no longer open": "这是 PDF 文件：如果保存为文本，将无法再打开",
+  "{0} did not take the change: {1}": "{0} 没有接受这项更改：{1}",
+  "A session you start leads subagents on your Google AI plan: Hydor sends them their work and brings back their replies by itself, which Google’s terms allow.": "你发起的会话会在你的 Google AI 套餐上带领子智能体：Hydor 会自动把工作交给它们并带回它们的回复，Google 的条款允许这样做。",
+  "It has not listed its models here: sign in to it to set its tiers. Those saved stay as they are.": "它没有在这里列出模型：请登录它以设置它的档位。已保存的保持不变。",
+  "What Google’s terms mean here": "Google 的条款在这里意味着什么"
 }

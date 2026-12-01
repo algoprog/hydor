@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Assistant } from '../../shared/assistants.ts';
 import type { SessionNote } from '../../shared/features.ts';
-import { TIER_PROGRAMS } from '../../shared/tiers.ts';
+import { isAddedTierProgram, TIER_PROGRAMS, type TierProgram } from '../../shared/tiers.ts';
 import type { AgentAccount, AgentCatalog, AgentUsage, LiveOverlay, LiveState, SessionSummary, TimelinePage } from '../../shared/types.ts';
 import { UsageError, type Opts } from './args.ts';
 import { ApiError, enc, health, localBase, type Conn } from './client.ts';
@@ -202,18 +202,29 @@ async function stop(conn: Conn, o: Opts) {
   say('Stopped its turn.');
 }
 
-/** The programs the commands about models speak of, by the names people type. */
-const PROGRAMS: { name: string; agent: 'claude' | 'codex' | 'acp'; acp?: string; tier: 'claude' | 'codex' | 'console' }[] = [
+/** The programs the commands about models speak of, by the names people type (Grok Build and Antigravity CLI only where they are set up). */
+const PROGRAMS: { name: string; alias?: string; agent: 'claude' | 'codex' | 'acp'; acp?: string; tier: TierProgram }[] = [
   { name: 'claude', agent: 'claude', tier: 'claude' },
   { name: 'codex', agent: 'codex', tier: 'codex' },
   { name: 'custom', agent: 'acp', acp: 'console', tier: 'console' },
+  { name: 'grok', alias: 'grok-build', agent: 'acp', acp: 'grok', tier: 'grok' },
+  { name: 'antigravity', alias: 'agy', agent: 'acp', acp: 'antigravity', tier: 'antigravity' },
 ];
+
+/** The models a person may pick or see listed: a hidden one (Antigravity CLI's Orchestrators) is only found by name. */
+const visibleModels = (cat: AgentCatalog) => cat.models.filter((m) => !m.hidden);
+
+/** A program's name as people read it ("Grok Build", "Custom"). */
+const programLabel = (prog: TierProgram) => TIER_PROGRAMS.find((x) => x.id === prog)?.label ?? prog;
+
+/** Whether a program's column or listing is shown: Grok Build and Antigravity CLI only when they have models here. */
+const shownProgram = (x: (typeof PROGRAMS)[number], cat: AgentCatalog) => !isAddedTierProgram(x.tier) || visibleModels(cat).length > 0;
 
 function programArg(name: string | undefined) {
   if (!name) return undefined;
   const n = name.toLowerCase();
-  const p = PROGRAMS.find((x) => x.name === n || x.tier === n || (n === 'claude-code' && x.name === 'claude'));
-  if (!p) throw new UsageError(`No program “${name}”: claude, codex or custom`);
+  const p = PROGRAMS.find((x) => x.name === n || x.tier === n || x.alias === n || (n === 'claude-code' && x.name === 'claude'));
+  if (!p) throw new UsageError(`No program “${name}”: claude, codex, custom, grok or antigravity`);
   return p;
 }
 
@@ -221,8 +232,9 @@ function programArg(name: string | undefined) {
 export function modelLines(name: string, cat: AgentCatalog, look: Look): string[] {
   const { p } = look;
   const out = [p.bold(name)];
-  if (!cat.models.length) out.push(p.dim(`  ${cat.modelsError ?? 'No models to pick here.'}`));
-  const rows = cat.models.map((m) => [`  ${m.value}`, `${m.label}${m.isDefault && !/default/i.test(m.label) ? p.dim(' (default)') : ''}`, p.dim(m.efforts.length ? `effort: ${m.efforts.join(', ')}` : '')]);
+  const models = visibleModels(cat);
+  if (!models.length) out.push(p.dim(`  ${cat.modelsError ?? 'No models to pick here.'}`));
+  const rows = models.map((m) => [`  ${m.value}`, `${m.label}${m.isDefault && !/default/i.test(m.label) ? p.dim(' (default)') : ''}`, p.dim(m.efforts.length ? `effort: ${m.efforts.join(', ')}` : '')]);
   out.push(...columns(rows).map((l) => truncate(l, look.width)));
   if (cat.modes.length) out.push(p.dim(`  Modes: ${cat.modes.map((m) => `${m.label} (${m.value})${m.value === cat.defaultMode ? ' default' : ''}`).join(', ')}`));
   return out;
@@ -231,14 +243,14 @@ export function modelLines(name: string, cat: AgentCatalog, look: Look): string[
 /** `hydor models [program]`. */
 async function models(conn: Conn, o: Opts, look: Look) {
   const one = programArg(o.args[0]);
-  const list = one ? [one] : PROGRAMS;
-  const cats = await Promise.all(list.map((x) => catalogOf(conn, x.agent, x.acp)));
-  if (o.json) return json(Object.fromEntries(list.map((x, i) => [x.name, cats[i]])));
+  const all = await Promise.all((one ? [one] : PROGRAMS).map(async (x) => ({ x, cat: await catalogOf(conn, x.agent, x.acp) })));
+  const shown = all.filter(({ x, cat }) => one || shownProgram(x, cat));
+  if (o.json) return json(Object.fromEntries(shown.map(({ x, cat }) => [x.name, { ...cat, models: visibleModels(cat) }])));
   const out: string[] = [];
-  list.forEach((x, i) => {
+  for (const { x, cat } of shown) {
     if (out.length) out.push('');
-    out.push(...modelLines(programName(x.agent, x.acp), cats[i], look));
-  });
+    out.push(...modelLines(programLabel(x.tier), cat, look));
+  }
   say(out);
 }
 
@@ -254,12 +266,14 @@ export async function tierLines(conn: Conn, look: Look, t?: TiersState | null): 
   const { p } = look;
   const st = t ?? (await conn.api<TiersState>('GET', '/api/models/tiers'));
   const cats = await Promise.all(PROGRAMS.map((x) => catalogOf(conn, x.agent, x.acp)));
-  const cell = (prog: string, tier: string, i: number) => {
+  // A model's label is looked up in the whole list, hidden ones too: a tier may name one.
+  const cell = (prog: string, tier: string, cat: AgentCatalog) => {
     const pick = st.tiers[prog]?.[tier] ?? {};
-    const m = pick.model ? modelLabel(pick.model, cats[i].models) : p.dim('its default');
+    const m = pick.model ? modelLabel(pick.model, cat.models) : p.dim('its default');
     return `${m}${pick.effort ? p.dim(` · ${pick.effort}`) : ''}`;
   };
-  const rows = [['', ...TIER_PROGRAMS.map((x) => p.bold(x.label))], ...tierIds(st).map((id) => [p.bold(tierName(id)), ...PROGRAMS.map((x, i) => cell(x.tier, id, i))])];
+  const cols = PROGRAMS.map((x, i) => ({ x, cat: cats[i] })).filter(({ x, cat }) => shownProgram(x, cat));
+  const rows = [['', ...cols.map(({ x }) => p.bold(programLabel(x.tier)))], ...tierIds(st).map((id) => [p.bold(tierName(id)), ...cols.map(({ x, cat }) => cell(x.tier, id, cat))])];
   const out = columns(rows, '   ');
   if (st.team) out.push('', `Lead with subagents: ${st.team.on ? p.green('on') : 'off'}    Max for hard problems: ${st.team.hard ? p.green('on') : 'off'}`);
   return out;
@@ -286,7 +300,7 @@ async function tiers(conn: Conn, o: Opts, look: Look) {
     case 'set': {
       const [progName, tier, model] = rest;
       const prog = programArg(progName);
-      if (!prog || !tier || (!model && !o.effort)) throw new UsageError('hydor tiers set <claude|codex|custom> <tier> <model|default> [--effort <level>]');
+      if (!prog || !tier || (!model && !o.effort)) throw new UsageError('hydor tiers set <claude|codex|custom|grok|antigravity> <tier> <model|default> [--effort <level>]');
       if (!tierIds(st).includes(tier)) throw new UsageError(`No tier “${tier}” here: ${tierIds(st).join(', ')}`);
       const pick = { ...(model && model !== 'default' ? { model } : {}), ...(o.effort && o.effort !== 'default' ? { effort: o.effort } : {}) };
       if (!model && st.tiers[prog.tier]?.[tier]?.model) Object.assign(pick, { model: st.tiers[prog.tier][tier].model });

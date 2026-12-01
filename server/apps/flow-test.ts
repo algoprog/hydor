@@ -1805,7 +1805,14 @@ test('a tier in place of a model: a run starts its session on the tier’s model
     assert.deepEqual(startedWith(store.getRun(db, r4.id)!.key!), ['codex', 'luna-t', 'minimal']);
     sessions.end(store.getRun(db, r4.id)!.key!, 'Done.');
     await ended(r4.id);
-    const other = app({ name: 'On another', prompt: 'Do {{topic}}', tier: 'quick', agent: 'acp', acpAgent: 'grok' });
+    // Grok Build has tiers too: its default model at the tier's effort, before it has said which models it offers.
+    const grok = app({ name: 'On Grok Build', prompt: 'Do {{topic}}', tier: 'quick', agent: 'acp', acpAgent: 'grok' });
+    const rg = startRun({ app: grok.id, slug: grok.slug, recipe: grok, source: 'web', inputs: { topic: 'x' } });
+    await sleep(100);
+    assert.deepEqual(startedWith(store.getRun(db, rg.id)!.key!), ['acp', undefined, 'low']);
+    sessions.end(store.getRun(db, rg.id)!.key!, 'Done.');
+    await ended(rg.id);
+    const other = app({ name: 'On another', prompt: 'Do {{topic}}', tier: 'quick', agent: 'acp', acpAgent: 'gemini' });
     const r5 = startRun({ app: other.id, slug: other.slug, recipe: other, source: 'web', inputs: { topic: 'x' } });
     await sleep(100);
     assert.deepEqual(startedWith(store.getRun(db, r5.id)!.key!), ['acp', undefined, undefined]);

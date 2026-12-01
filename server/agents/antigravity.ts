@@ -187,6 +187,8 @@ const LEVELS = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 /**
  * The models `agy models` lists, one line for each with each thinking level it has ("gemini-4-neon-high", a tab, "Gemini 4 Neon
  * (High)"): each model once, with its levels, as a session's own options have them. The first is the one a session starts with.
+ * The Orchestrators (Google's pairs of a model that plans and Hydrogen that does the work) are kept out of the menus: Hydor's
+ * own tiers do that, with subagents of their own.
  */
 export function agyModels(text: string): ModelOption[] {
   const out: ModelOption[] = [];
@@ -198,7 +200,12 @@ export function agyModels(text: string): ModelOption[] {
     const paired = !!level && /\s\([^()]+\)$/.test(name.trim());
     const value = paired ? id.slice(0, -level!.length - 1) : id;
     let o = out.find((x) => x.value === value);
-    if (!o) out.push((o = { value, label: paired ? name.trim().replace(/\s\([^()]+\)$/, '') : name.trim(), efforts: [], ...(out.length ? {} : { isDefault: true }), ...(paired && !out.length ? { defaultEffort: level } : {}) }));
+    if (!o) {
+      o = { value, label: paired ? name.trim().replace(/\s\([^()]+\)$/, '') : name.trim(), efforts: [] };
+      if (!out.length) Object.assign(o, { isDefault: true }, paired ? { defaultEffort: level } : {});
+      else if (/\borchestrator\b/i.test(`${value} ${name}`)) o.hidden = true;
+      out.push(o);
+    }
     if (paired && !o.efforts.includes(level!)) o.efforts.push(level!);
   }
   for (const o of out) o.efforts.sort((a, b) => LEVELS.indexOf(a) - LEVELS.indexOf(b));
