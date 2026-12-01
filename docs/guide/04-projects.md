@@ -407,7 +407,7 @@ Each link is a long random code that opens one project for one person. A code th
 
 If Hydor runs on more than one machine (see [Use other machines from one app](/guide/devices#use-other-machines-from-one-app)), a project can go from one to another: as a **copy**, **moved** for good, or as a copy you **keep in sync** with the first. When both machines have the project's folder already, on a NAS or a network drive, the two projects can instead be linked with **Use a shared folder**, and no file is copied. It is one dialog, from the project's menu. A copy, a move or a copy kept in sync arrives whole on the other machine: its files with their Git history, its skills, what agents remember about it, its wiki, its documents, what it kept and its agents.
 
-Each machine has to run Hydor 0.120.0 or newer; linking a shared folder takes a newer one still, on both. A machine with an older one says so ("… runs Hydor …: update it there to send projects to it", or "… to link a shared folder with it"); update it from where you are (see [When a machine has an older Hydor](/guide/devices#when-a-machine-has-an-older-hydor)). A group of projects can't be sent or linked: do it for its projects one by one.
+Each machine has to run Hydor 0.120.0 or newer; linking a shared folder takes 0.129.0 or newer on both. A machine with an older one says so ("… runs Hydor …: update it there to send projects to it", or "… to link a shared folder with it"); update it from where you are (see [When a machine has an older Hydor](/guide/devices#when-a-machine-has-an-older-hydor)). A group of projects can't be sent or linked: do it for its projects one by one.
 
 ### Open the dialog and choose how
 

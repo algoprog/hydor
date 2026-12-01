@@ -407,7 +407,7 @@ Hydor 会列出你在 Hydor 之外用 Claude Code 和 Codex 开始的会话：�
 
 如果 Hydor 运行在不止一台机器上（参见[在一个应用中使用其他机器](/guide/devices#use-other-machines-from-one-app)），项目可以从一台机器发送到另一台：可以作为**复制**，也可以永久**移动**，或者作为与原项目**保持同步**的副本。当两台机器上都已有项目的文件夹（位于 NAS 或网络驱动器上）时，也可以改用**使用共享文件夹**把两个项目关联起来，不复制任何文件。这一切都在同一个对话框中完成，从项目的菜单打开。复制、移动或保持同步的副本会完整地到达另一台机器：包括带 Git 历史的文件、技能、智能体对它的记忆、它的 wiki、它的文档、它保留的内容以及它的智能体。
 
-每台机器都必须运行 Hydor 0.120.0 或更新版本；关联共享文件夹则需要更新的版本，两台机器都是如此。版本较旧的机器会提示（“… runs Hydor …: update it there to send projects to it”，或“… to link a shared folder with it”）；你可以在当前所在的机器上为它更新（参见[当机器上的 Hydor 版本较旧时](/guide/devices#when-a-machine-has-an-older-hydor)）。项目组无法发送或关联：请逐个处理其中的项目。
+每台机器都必须运行 Hydor 0.120.0 或更新版本；关联共享文件夹则要求两台机器都是 0.129.0 或更新版本。版本较旧的机器会提示（“… runs Hydor …: update it there to send projects to it”，或“… to link a shared folder with it”）；你可以在当前所在的机器上为它更新（参见[当机器上的 Hydor 版本较旧时](/guide/devices#when-a-machine-has-an-older-hydor)）。项目组无法发送或关联：请逐个处理其中的项目。
 
 ### 打开对话框并选择方式
 

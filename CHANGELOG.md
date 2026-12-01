@@ -3,6 +3,39 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.129.0 · 1 December 2026
+
+One project on two machines without copying it, schedules that move to another machine, skills and plugins kept the same on both, no main account any more, and Antigravity and Grok as leads with subagents of their own.
+
+- **Use a shared folder**: when two machines have a project's folder already (a Mac over the network and the NAS itself, say), **Send
+  to another machine…** links the two projects without copying a file. Hydor makes sure that it is the same folder, and keeps the
+  project's details, settings, agents, skills, notes and wiki in step. The dialog, and the panel under the project's name, list what
+  is in step and what stays on each machine. A copy kept in sync has its agents and settings in step now too.
+- **Move a schedule to another machine**: a scheduled task's ⋯ menu, or a right-click in **Schedules**, has **Move to another
+  machine…**. Hydor looks there first for the project, the agent, the program, the accounts, the keys and the time zone it needs, and
+  says what is missing. From then on it runs only there, with its notes and its past results.
+- **Skills, plugins and connections on two machines**: **Settings → Machines →** a machine's ⋯ **→ Skills, plugins and
+  connections…** keeps the ones you pick the same on both. Whether each is on, its sign-in and its keys stay on each machine.
+- **No main account any more**: a session starts and goes on with whichever of your accounts is signed in and has usage left, the
+  least used first, so one that is signed out no longer costs a session its first turn. **Options → Account** still lets you pick
+  one, and the model menu has the models of all your signed-in accounts.
+- **Antigravity CLI and Grok Build lead subagents**: both have **Automatic**, tiers of their own (**Settings → Models → Tiers**) and
+  Hydor subagents, as Claude Code and Codex do. Antigravity also gets the app's main tools directly, the browser and computer use
+  among them, and calls the others through one more.
+- **Antigravity CLI on the Usage page**: a meter for each limit of your Google AI plan and the AI credits left. The start page offers
+  its models with their thinking levels, and Antigravity's and Grok's tokens count in your stats.
+- **Computer use with models that don't see images**: Custom gives them each screenshot in words, with where every button, field and
+  link is (this needs a helper model that sees images).
+- **Subagents' replies reach their lead while it works**, at its next step, with Claude Code, Codex and Custom, instead of waiting for
+  its turn to end.
+- **PDFs always open in the viewer**: about 3 in 100 opened as raw text, with a Save that would have ruined them.
+- **Cards and failed calls**: an answer card an agent wrote in another form is put right before it is drawn, and a failed call of one
+  of the app's tools is a step of the agent's work instead of an error in a card. A call with its arguments under other names is
+  understood.
+- **Updating another machine** from its page goes through to the restart also when that machine was already downloading the new
+  version by itself.
+- **File cards** show one per line where a conversation is too narrow for two.
+
 ## 0.128.0 · 1 December 2026
 
 Link your Grok and Google AI subscriptions in Settings → Agents → Accounts, with one press of Sign in.
