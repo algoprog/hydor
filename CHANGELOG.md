@@ -3,6 +3,16 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.130.1 · 1 December 2026
+
+Word suggestions finish words as a phone's keyboard does, and answer faster.
+
+- **Words finished from a word list**: once you have typed two letters of a word, the commonest words of your language that begin with
+  them are weighed too, so the word you mean shows more often (on the test texts, 3 to 6 more keys in 100 saved). The list, 23 MB for
+  183 languages, is downloaded once beside the small model; there is nothing to set.
+- **Faster suggestions**, above all with the language model: what was worked out for a word is kept as you type its next letter.
+- The engine is Grayling 0.1.6; the guide's **Word suggestions** part says what the list does.
+
 ## 0.130.0 · 1 December 2026
 
 A tidier sidebar: pick several sessions and act on them at once, subagents that go with their session, working sessions that stay in their project, sessions moved to another project, and new sessions started straight in a folder; and permission modes for Antigravity and Grok.
