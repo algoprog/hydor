@@ -112,6 +112,16 @@ if (!process.env.HYDOR_TEST_SIDE) {
     console.log('  ok  Later puts it off past its minute, and Restart to Update in the menu bar installs it');
     fs.rmSync(path.join(tmp, 'data'), { recursive: true, force: true });
 
+    // Update now while a new version downloads by itself (an older machine's page, from another machine, asks what is
+    // out first, which starts that download): it joins it, and the version installs as soon as it is checked.
+    const join = await run({ HYDOR_TEST_AUTO: 'join' });
+    assert.equal(join.code, 0, 'the joining checks passed');
+    const said = join.messages.filter((m) => m.type === 'update' || m.type === 'install');
+    assert.ok(!said.some((m) => m.type === 'update' && m.notice), 'no notification first: it installs at once');
+    assert.equal(said.at(-1)?.type, 'install', 'it installed');
+    console.log('  ok  Update now pressed while a version downloads by itself installs it as soon as it is in');
+    fs.rmSync(path.join(tmp, 'data'), { recursive: true, force: true });
+
     // The Windows app and an AppImage: their own feeds and builds, handed to the app as they are.
     const others: { messages: Msg[] }[] = [];
     for (const [platform, format, ending] of [
@@ -133,7 +143,7 @@ if (!process.env.HYDOR_TEST_SIDE) {
     assert.equal(deb.code, 0, 'the .deb checks passed');
     assert.ok(!deb.messages.some((m) => m.type === 'install'), 'it did not install by itself');
     console.log('  ok  the .deb downloads a new version by itself and waits for you to install it');
-    console.log(`${passed(first, second, auto, later, ...others, deb) + 6} passed`);
+    console.log(`${passed(first, second, auto, later, join, ...others, deb) + 7} passed`);
   } finally {
     server.close();
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -200,30 +210,43 @@ if (!process.env.HYDOR_TEST_SIDE) {
     feed('good.json');
     let u = (await checkUpdates())!;
     assert.deepEqual([u.running?.phase, u.running?.auto], ['download', true], 'it downloads at once, by itself');
-    await until(() => !!updateState()?.ready, 'the download');
-    u = updateState()!;
-    assert.equal(u.running, undefined);
-    assert.equal(u.ready?.version, '9.9.9');
-    assert.ok(u.ready!.installIn! > 0 && u.ready!.installIn! <= 400, `it counts down (${u.ready?.installIn} ms left)`);
-    ok('the download waits, counting down to its install');
-    if (process.env.HYDOR_TEST_AUTO === 'countdown') {
+    if (process.env.HYDOR_TEST_AUTO === 'join') {
+      // Update now on the way: not "An update is already running", but that download, now as one you asked for.
+      u = startUpdate(false)!;
+      assert.deepEqual([u.running?.phase, u.running?.auto], ['download', false], 'Update now joins the download under way');
+      assert.equal(startUpdate(false)?.running?.phase, 'download', 'pressing it again changes nothing');
       await until(() => updateState()?.running?.phase === 'restart', 'the install', 3000);
       u = updateState()!;
-      assert.deepEqual([u.last?.ok, u.last?.to, u.last?.auto, u.ready], [true, '9.9.9', true, undefined]);
-      ok('once its minute is up it installs, as an update made by itself');
+      assert.deepEqual([u.last?.ok, u.last?.to, u.last?.auto, u.ready], [true, '9.9.9', false, undefined], 'it installed at once, as an update you asked for');
+      ok('Update now joins a download the app started by itself, which installs as soon as it is checked');
+      assert.equal(startUpdate(false)?.running?.phase, 'restart', 'Update now while it restarts waits with it');
+      ok('… and pressed again while the app restarts into it, it is not refused');
     } else {
-      u = laterUpdate()!;
-      assert.equal(u.ready?.installIn, undefined, 'no countdown after Later');
-      assert.ok(u.ready!.later! - Date.now() > 3.9 * 3600_000, 'it asks again in 4 hours');
-      assert.equal(JSON.parse(kvGet(db, 'update.later')!).version, '9.9.9', 'Later is kept across restarts');
-      ok('Later puts it off for 4 hours');
-      await new Promise((r) => setTimeout(r, 500));
-      assert.equal(updateState()?.running, undefined, 'it did not install when the minute was up');
-      // The app's menu bar: Restart to Update.
-      await until(() => updateState()?.running?.phase === 'restart', 'Restart to Update', 3000);
+      await until(() => !!updateState()?.ready, 'the download');
       u = updateState()!;
-      assert.deepEqual([u.last?.ok, u.last?.to, u.last?.auto], [true, '9.9.9', false]);
-      ok('Restart to Update installs it at once, as an update you asked for');
+      assert.equal(u.running, undefined);
+      assert.equal(u.ready?.version, '9.9.9');
+      assert.ok(u.ready!.installIn! > 0 && u.ready!.installIn! <= 400, `it counts down (${u.ready?.installIn} ms left)`);
+      ok('the download waits, counting down to its install');
+      if (process.env.HYDOR_TEST_AUTO === 'countdown') {
+        await until(() => updateState()?.running?.phase === 'restart', 'the install', 3000);
+        u = updateState()!;
+        assert.deepEqual([u.last?.ok, u.last?.to, u.last?.auto, u.ready], [true, '9.9.9', true, undefined]);
+        ok('once its minute is up it installs, as an update made by itself');
+      } else {
+        u = laterUpdate()!;
+        assert.equal(u.ready?.installIn, undefined, 'no countdown after Later');
+        assert.ok(u.ready!.later! - Date.now() > 3.9 * 3600_000, 'it asks again in 4 hours');
+        assert.equal(JSON.parse(kvGet(db, 'update.later')!).version, '9.9.9', 'Later is kept across restarts');
+        ok('Later puts it off for 4 hours');
+        await new Promise((r) => setTimeout(r, 500));
+        assert.equal(updateState()?.running, undefined, 'it did not install when the minute was up');
+        // The app's menu bar: Restart to Update.
+        await until(() => updateState()?.running?.phase === 'restart', 'Restart to Update', 3000);
+        u = updateState()!;
+        assert.deepEqual([u.last?.ok, u.last?.to, u.last?.auto], [true, '9.9.9', false]);
+        ok('Restart to Update installs it at once, as an update you asked for');
+      }
     }
   } else {
     // The channel: a question to the app and its answer, and one it could not do.

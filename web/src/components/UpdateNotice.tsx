@@ -14,8 +14,8 @@ import { downloadOf, mb, stepWords, UPDATE_PHASE, useUpdateProgress } from '../l
 import { DownloadBar } from './DownloadBar';
 import { Button, Throbber } from './ui';
 
-// The pages that show the download themselves (Settings → General's version row): the card in the corner stays away
-// while one is open.
+// The pages that show the download and the restart themselves (Settings → General's version row, an older machine's
+// page): the card in the corner and the restart's line stay away while one is open.
 let holders = 0;
 const listeners = new Set<() => void>();
 const heard = () => listeners.forEach((l) => l());
@@ -131,7 +131,7 @@ export function UpdateNotice() {
 
   if (restarting) {
     // The desktop app's window shows the whole-window screen instead (UpdateScreen.tsx).
-    if (inDesktopApp && !machineId) return null;
+    if ((inDesktopApp && !machineId) || away) return null;
     return (
       <div role="status" className="pointer-events-auto flex w-[min(92vw,340px)] items-center gap-2.5 rounded-xl border border-line bg-elevated px-3.5 py-2.5 text-[13px] text-fg-2 shadow-lg">
         <Throbber className="shrink-0 text-fg-3" />

@@ -70,6 +70,12 @@ let ctx: { db: DB; onChange: (u: UpdateState | null) => void } | null = null;
 /** The last message you sent through the app (the activity index has the rest, by the hour). */
 let lastMessage = 0;
 
+/**
+ * The desktop app's download under way: whether it installs as soon as it is checked (Update now started it, or was
+ * pressed while it ran) or waits for its notice (the app found the version by itself), and whether it counts as an
+ * update made by itself.
+ */
+let downloading: { auto: boolean; install: boolean } | null = null;
 /** The Mac app: a new version downloaded and checked, waiting for its turn (see Waiting). */
 let ready: Waiting | null = null;
 let readyTimer: NodeJS.Timeout | null = null;
@@ -197,12 +203,23 @@ const tail = (out: string) =>
     .slice(0, 300) || 'it failed';
 
 /**
- * Starts an update (409 while one runs); its progress and outcome arrive as update events. In the Mac app, a version
- * already downloaded and waiting installs at once.
+ * Starts an update; its progress and outcome arrive as update events. In the Mac app, a version already downloaded and
+ * waiting installs at once. While one runs, Update now joins it rather than being refused: a download the app started
+ * by itself, which would then wait for its minute's notice (or, put off with Later or on the .deb, for you), installs as
+ * soon as it is checked, as an update you asked for. An older machine's page relies on that when it updates this copy
+ * from another machine, where asking for what is out first starts such a download.
  */
 export function startUpdate(auto: boolean): UpdateState | null {
   if (!ctx) throw new HttpError(503, 'Starting up');
-  if (running) throw new HttpError(409, 'An update is already running');
+  if (running) {
+    if (!auto && downloading && !downloading.install) {
+      downloading.install = true;
+      downloading.auto = false;
+      running = { ...running, auto: false };
+      emit();
+    }
+    return updateState();
+  }
   if (desktop) {
     if (!desktop.updatable) cannotUpdate();
     if (ready) {
@@ -210,7 +227,7 @@ export function startUpdate(auto: boolean): UpdateState | null {
       return updateState();
     }
     running = { phase: 'download', since: Date.now(), auto };
-    void updateApp(ctx.db, auto, 'install');
+    void updateApp(ctx.db, (downloading = { auto, install: true }));
     emit();
     return updateState();
   }
@@ -663,7 +680,7 @@ function autoDownload() {
     schedule();
   }
   running = { phase: 'download', since: Date.now(), auto: true };
-  void updateApp(ctx.db, true, 'wait');
+  void updateApp(ctx.db, (downloading = { auto: true, install: false }));
 }
 
 const run = (cmd: string, args: string[], timeout = 120_000) =>
@@ -704,20 +721,22 @@ async function fetchBuild(to: string, file: Feed['files'][string], onProgress?: 
 }
 
 /**
- * Downloads the newest version and checks it; then installs it at once (Update now), or keeps it waiting for its
- * notice (`wait`: found by itself).
+ * Downloads the newest version and checks it; then installs it at once (`job.install`: Update now), or keeps it
+ * waiting for its notice (found by itself). Update now pressed on the way turns the second into the first (startUpdate),
+ * so `job` is read as it stands at each step.
  */
-async function updateApp(db: DB, auto: boolean, then: 'install' | 'wait') {
+async function updateApp(db: DB, job: { auto: boolean; install: boolean }) {
   const at = Date.now();
   const from = config.version;
   const done = (r: Omit<UpdateResult, 'at' | 'auto' | 'from'>) => {
-    kvSet(db, 'update.last', JSON.stringify({ ...r, from, at, auto }));
+    kvSet(db, 'update.last', JSON.stringify({ ...r, from, at, auto: job.auto }));
     running = undefined;
+    downloading = null;
     emit();
   };
   const fail = (error: string, to?: string, again = false) => {
-    console.log(`[updates] ${auto ? 'the automatic update' : 'the update'}${to ? ` to ${to}` : ''} failed: ${error}`);
-    if (then === 'wait') {
+    console.log(`[updates] ${job.auto ? 'the automatic update' : 'the update'}${to ? ` to ${to}` : ''} failed: ${error}`);
+    if (!job.install) {
       failedAt = Date.now();
       // Stopped on the way (the network, not the build): it tries again in an hour, carrying on from what it has.
       if (retryTimer) clearTimeout(retryTimer);
@@ -732,8 +751,9 @@ async function updateApp(db: DB, auto: boolean, then: 'install' | 'wait') {
     const file = f.files[buildKey()];
     if (!newer(f.version, from) || !file) {
       check = { behind: 0, checkedAt: Date.now() };
-      if (then === 'wait') {
+      if (!job.install) {
         running = undefined;
+        downloading = null;
         return emit();
       }
       return done({ ok: true, to: from });
@@ -760,8 +780,9 @@ async function updateApp(db: DB, auto: boolean, then: 'install' | 'wait') {
       if ((await teamOf(app)) !== team) return fail('the new version is signed by someone else', to);
     }
     running = undefined;
+    downloading = null;
     ready = { version: to, app, at: Date.now(), askAt: 0, installAt: 0 };
-    if (then === 'install') return installReady(db, auto);
+    if (job.install) return installReady(db, job.auto);
     if (autoOn(db) && installsAlone()) ready = { ...ready, ...appInstallTimes(Date.now(), to, laterOf(db)) };
     schedule();
     emit();
