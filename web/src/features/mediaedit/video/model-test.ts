@@ -5,7 +5,7 @@
 // end as well as its start. Build and run:
 //   OUTDIR=dist/dev node scripts/build-server.mjs web/src/features/mediaedit/video/model-test.ts && node dist/dev/model-test.js
 import { clipSpans, type VideoFactsOf, type VideoRecipe } from '@shared/mediaedit-video';
-import { splitClip, copyPicks, cutTimes, deletePicks, duplicatePicks, moveClips, neighbourCut, pasteAttributes, pasteBoard, pickedIn, samePick, shiftPicks, snapSpan, splitPicks, togglePick, trackOf, trimItemTo, trimToPlayhead, type Pick1 } from './model';
+import { splitClip, copyPicks, cutTimes, deletePicks, duplicatePicks, moveClips, neighbourCut, pasteAttributes, pasteBoard, pickedIn, samePick, shiftPicks, snapSpan, splitItem, splitPicks, togglePick, trackOf, trimItemTo, trimToPlayhead, type Pick1 } from './model';
 
 let passed = 0;
 let failed = 0;
@@ -139,14 +139,42 @@ const P = (kind: Pick1['kind'], id: string): Pick1 => ({ kind, id });
   ok(pasteAttributes(pr, copyPicks(pr, [P('clip', 'v')])!, [P('clip', 'p')]).recipe.clips![0].speed === undefined, 'a picture keeps its own (no) speed');
 }
 
-// ---- a clip cut in two: each half has an id of its own ---------------------------------------------------------------
+// ---- a clip cut in two: each half has an id of its own, and its own part of the clip ---------------------------------
 {
   const r = base();
   for (const withSound of [false, true]) {
     const src: VideoRecipe = withSound ? { ...r, clips: [{ ...r.clips![0], levels: [[0, 0], [2, -6]] as [number, number][], silence: [[0.2, 0.5]] as [number, number][] }, ...r.clips!.slice(1)] } : r;
     const cut = splitClip(src, facts, 'c1', 2);
     ok(cut.clips!.length === 4 && new Set(cut.clips!.map((c) => c.id)).size === 4, `the halves have different ids${withSound ? ' (with a volume line)' : ''}: ${cut.clips!.map((c) => c.id)}`);
+    is(cut.clips!.slice(0, 2).map((c) => c.trim), [[0, 2], [2, 4]], `a clip with a part of its own shares it between the halves${withSound ? ' (with a volume line)' : ''}`);
+    ok(close(lens(cut).length, lens(src).length), `cutting keeps the length${withSound ? ' (with a volume line)' : ''}: ${lens(cut).length} s`);
   }
+  // A whole video cut again and again (S at the playhead): its length never changes, and the parts follow one another.
+  let whole: VideoRecipe = { clips: [{ id: 'w' }] };
+  for (const t of [2, 5, 7]) {
+    const spans = lens(whole).spans;
+    whole = splitClip(whole, facts, whole.clips![spans.findIndex((x) => t > x.start && t < x.end)].id!, t);
+  }
+  is(whole.clips!.map((c) => c.trim), [[0, 2], [2, 5], [5, 7], [7, 10]], 'three cuts of a video make four parts, one after another');
+  ok(close(lens(whole).length, 10), `and it is as long as it was: ${lens(whole).length} s`);
+  // At a speed, backwards, and a picture (its time, and where its zoom has got to).
+  const fast = splitClip(r, facts, 'c2', 5);
+  is(fast.clips!.slice(1, 3).map((c) => c.trim), [[2, 4], [4, 8]], 'a clip at twice the speed is cut at the moment of its source that shows');
+  ok(fast.clips![1].transition === undefined && fast.clips![2].transition?.kind === 'dissolve', 'the first half goes straight into the second, which keeps the transition');
+  const back = splitClip({ clips: [{ id: 'b', trim: [1, 5], reverse: true }] }, facts, 'b', 1);
+  is(back.clips!.map((c) => c.trim), [[4, 5], [1, 4]], 'a clip played backwards: the first half is the end of its part');
+  const pic = splitClip({ clips: [{ id: 'p', src: 'pic', picture: true, length: 4, motion: { from: { zoom: 1, x: 0.5, y: 0.5 }, to: { zoom: 2, x: 0.5, y: 0.5 } } }] }, facts, 'p', 1);
+  is(pic.clips!.map((c) => c.length), [1, 3], 'a picture’s time is shared between the halves');
+  const [m1, m2] = pic.clips!.map((c) => c.motion!);
+  ok(JSON.stringify(m1.to) === JSON.stringify(m2.from) && JSON.stringify(m1.to) !== JSON.stringify(m2.to), 'a picture’s zoom goes on in the second half from where the first left it');
+  // The sound of each half is its own: the volume line and the silenced parts before and after the cut.
+  const heard = splitClip({ clips: [{ id: 's', trim: [0, 4], levels: [[0, 0], [4, -8]], silence: [[0.5, 1], [1.5, 3]], soundFadeIn: 0.2, soundFadeOut: 0.3 }] }, facts, 's', 2).clips!;
+  is(heard.map((c) => c.levels), [[[0, 0], [2, -4]], [[0, -4], [2, -8]]], 'each half has its part of the volume line');
+  is(heard.map((c) => c.silence), [[[0.5, 1], [1.5, 2]], [[0, 1]]], 'and its own silenced parts');
+  ok(heard[0].soundFadeIn === 0.2 && heard[0].soundFadeOut === undefined && heard[1].soundFadeIn === undefined && heard[1].soundFadeOut === 0.3, 'the sound fades in at the first half’s start and out at the second’s end');
+  // A sound of A2 or A3 with a volume line, the same.
+  const music = splitItem({ ...base(), audio: [{ ...base().audio![0], levels: [[0, 0], [10, -10]] }] }, facts, 'audio', 'a1', 4).audio!;
+  is(music.map((a) => [a.start, a.trim, a.levels]), [[0, [0, 4], [[0, 0], [4, -4]]], [4, [4, 10], [[0, -4], [6, -10]]]], 'music cut in two: each half its part, where it starts, and its volume line');
 }
 
 // ---- delete and split several -----------------------------------------------------------------------------------------

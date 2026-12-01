@@ -63,10 +63,11 @@ export function shiftSound<T extends SoundBits>(x: T, by: number, len: number): 
   return out;
 }
 
-/** A sound's volume line and silenced parts cut at `u` seconds into it: the parts before and after (the after's from 0). */
-function splitSound<T extends SoundBits>(x: T, u: number, len: number): [T, T] {
-  const a = { ...x };
-  const b = { ...x };
+/** A sound's volume line and silenced parts cut at `u` seconds into it: those of the parts before and after (the after's from 0), and
+ * nothing else of what it is on, so that they go over the halves without putting back the whole's part, length or id. */
+function splitSound(x: SoundBits, u: number, len: number): [SoundBits, SoundBits] {
+  const a: SoundBits = {};
+  const b: SoundBits = {};
   if (x.levels) {
     const at = levelAt(x.levels, u);
     a.levels = [...x.levels.filter(([t]) => t < u), [ms(u), at]];
@@ -195,9 +196,8 @@ export function splitClip(r: VideoRecipe, f: VideoFactsOf, id: string, t: number
     b = { ...c, id: videoId(), trim: c.reverse ? [x, s] : [s, y] };
   }
   const [sa, sb] = splitSound(c, u, span.length);
-  // The sound's halves are whole copies of the clip: the second half keeps its own id.
   a = { ...a, ...sa, soundFadeOut: undefined };
-  b = { ...b, ...sb, id: b.id, soundFadeIn: undefined };
+  b = { ...b, ...sb, soundFadeIn: undefined };
   delete a.transition;
   const out = [...clips];
   out.splice(i, 1, a, b);

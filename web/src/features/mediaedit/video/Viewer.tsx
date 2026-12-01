@@ -260,7 +260,9 @@ const ClipLayer = memo(function ClipLayer({
     const win = clipWindow(c, f.width, f.height, uu, len);
     g.draw(src, sw, sh, uvMap(f.width, f.height, c, win), { grade: c.grade, split: sp ?? 0, time: performance.now() / 40 });
   }, [engine]);
-  useEffect(() => {
+  // Set up before the first draw below (a layout effect, as that is): a clip whose video is loaded and at its moment already, as
+  // the second half of one just cut is, has no frame to wait for, and would stay black.
+  useLayoutEffect(() => {
     if (!ref.current) return;
     try {
       gc.current = new GradeCanvas(ref.current);
@@ -325,7 +327,8 @@ function OverlayLayer(p: ViewerProps & { o: VideoOverlay; t: number; k: number; 
     if (!sw || !sh) return;
     g.draw(src, sw, sh, [1, 0, 0, 1, 0, 0], { key: x.key });
   }, [engine]);
-  useEffect(() => {
+  // Before the first draw, as a clip's.
+  useLayoutEffect(() => {
     if (!ref.current) return;
     gc.current = new GradeCanvas(ref.current);
     return () => {
@@ -624,7 +627,8 @@ function CropView(p: ViewerProps & { clip: VideoClip; room: { w: number; h: numb
     if (!sw || !sh) return;
     g.draw(src, sw, sh, uvMap(facts.width, facts.height, c, { x: 0, y: 0, w: up.w, h: up.h }), { grade: c.grade });
   }, [c, facts, p.engine, up.w, up.h]);
-  useEffect(() => {
+  // Before the first draw, as a clip's.
+  useLayoutEffect(() => {
     if (!ref.current) return;
     gc.current = new GradeCanvas(ref.current);
     return () => {
