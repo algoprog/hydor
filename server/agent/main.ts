@@ -281,15 +281,21 @@ function keptImages(s: Session, images: Img[]): Part[] {
   return out;
 }
 
-/** Words for images, for a model that does not see them: the helper model's, or why there are none. */
-async function described(images: Img[], hint: string, signal: AbortSignal): Promise<string> {
+/**
+ * Words for images, for a model that does not see them: the helper model's, or why there are none. `screen`: the screenshot
+ * of computer use, whose coordinates are its pixels: it goes as it is (about 1280 pixels wide already), and its words say
+ * where each control is in those pixels.
+ */
+async function described(images: Img[], hint: string, signal: AbortSignal, screen = false): Promise<string> {
   const n = images.length > 1 ? `${images.length} images` : 'an image';
   try {
-    const small = images.map((i) => {
-      const fit = fitImage(Buffer.from(i.data, 'base64'), 1280, 2_000_000);
-      return fit ? { data: fit.data.toString('base64'), mimeType: fit.mimeType } : i;
-    });
-    const text = await describeImages(RUNTIME, small, hint, signal);
+    const small = screen
+      ? images
+      : images.map((i) => {
+          const fit = fitImage(Buffer.from(i.data, 'base64'), 1280, 2_000_000);
+          return fit ? { data: fit.data.toString('base64'), mimeType: fit.mimeType } : i;
+        });
+    const text = await describeImages(RUNTIME, small, hint, signal, screen);
     if (text) return `[This model does not see images, so the helper model describes ${n}:]\n${text}`;
   } catch (e) {
     return `[There is ${n} here, but this model does not see images and it could not be described: ${(e as Error).message}.]`;
@@ -772,7 +778,7 @@ async function turn(s: Session, blocks: any[]): Promise<string> {
     // Images: kept and shown to a model that sees, described for one that does not.
     for (const r of done)
       if (r.images?.length && !m.vision) {
-        r.output += `\n\n${await described(r.images, r.output.slice(0, 300), ac.signal)}`;
+        r.output += `\n\n${await described(r.images, r.output.slice(0, 300), ac.signal, r.images.length === 1 && /(?:^|_)computer_(?:screenshot|act)$/.test(r.name))}`;
         r.images = undefined;
       }
     const note = guard.step(step, results.flatMap((r, i) => (r ? [{ sig: signature(r.name, prepared[i].args ?? prepared[i].c.raw), ok: r.ok }] : [])), s.plan);

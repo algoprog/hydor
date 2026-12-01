@@ -1,8 +1,12 @@
 // The app's tools for Antigravity CLI. Its model is shown only so much of a client's MCP server: measured with agy 1.5.21 over
-// ACP (2026-12-01), it declares the smallest tools first until their names, descriptions and schemas come to about 36,000
-// characters, and leaves out the rest, with no way to call them (its on-demand loader, call_mcp_tool, is not there over ACP).
+// ACP (2026-12-01), it declares tools until their names, descriptions and schemas come to about 36,000 characters, and leaves
+// out the rest, with no way to call them (its on-demand loader, call_mcp_tool, is not there over ACP). Which go is not the
+// server's to say, nor the largest: of 20 tools of about 3,000 characters each, listed in order, the 1st and the 7th could not
+// be called and the 13th and the 20th could; 60 small ones (6,600 characters) could all be.
 // With the app's 135 tools that left out web_search, show_html and start_child_session, among 85. So a session of Antigravity
-// CLI is offered the tools that matter most, as far as they fit, and one more that calls any of the others by name.
+// CLI is offered the tools that matter most, as far as they fit, and one more that calls any of the others by name. The browser's
+// and computer use's tools are among them when the session has them: an agent works with those step after step, and each call
+// through call_tool costs it one more step and its arguments written as JSON in a string.
 
 /** A tool as its MCP server lists and runs it. */
 export interface FitTool<R> {
@@ -24,9 +28,11 @@ export const CALL_TOOL_NOTE =
   'Hydor’s tools you are told of that are not functions of yours (mcp_hydor_…) are called through mcp_hydor_call_tool: give it the tool’s name and its arguments as JSON. With no arguments it tells what that tool does and takes: ask that first for one you have not used in this conversation.';
 
 /** Offered first, the most wanted one first; then the others, the smallest first. */
-const FIRST = [
+export const FIRST = [
   'start_child_session', 'child_sessions', 'message_child', 'step_up_child', 'step_up_session',
-  'web_search', 'read_page', 'find_ui', 'find_media', 'present_files', 'show_screenshots', 'read_document',
+  'web_search', 'read_page',
+  'browser_open', 'browser_act', 'browser_read', 'browser_tabs', 'browser_ask_user', 'browser_upload', 'computer_screenshot', 'computer_act',
+  'find_ui', 'find_media', 'present_files', 'show_screenshots', 'read_document',
   'recall', 'remember', 'memory_search', 'knowledge_search', 'knowledge_read', 'wiki_search', 'wiki_read',
   'app_guide', 'use_app', 'find_apps', 'list_connections', 'run_with_secrets', 'ask_form', 'notify_user', 'search_sessions', 'read_session',
   'goal_report', 'goal_ask', 'goal_note',

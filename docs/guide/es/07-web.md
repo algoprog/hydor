@@ -744,6 +744,8 @@ En la app de escritorio, [Configuración → Navegador](/settings?s=browser) tam
 
 En la app de escritorio, en Mac, en Windows y en Linux, los agentes también pueden usar la propia computadora, como una persona frente a ella: ven su pantalla y usan su ratón y su teclado, en cualquier app (Notas o Calendario en una Mac, el Bloc de notas o Excel en Windows, Archivos en Linux, una app a la que el navegador no llega). Para los sitios web se limitan al navegador, que es más rápido y más seguro. El uso de la computadora está desactivado al principio. Además, cada agente tiene su propio interruptor **Usar la computadora**, en [Lo que puede usar](/guide/agents#what-it-may-use): un agente que lo tenga desactivado no puede usar la computadora, aunque **Uso de la computadora** esté activado.
 
+Todos los programas que ejecuta la app pueden usarlo: Claude Code, Codex, Custom, Antigravity CLI, Grok Build y otros agentes que hablan ACP, en la medida en que su programa acepte las herramientas de la app y muestre sus imágenes a su modelo. A un modelo de Custom que no ve imágenes, el modelo auxiliar le describe con palabras cada captura de pantalla, con el lugar donde está cada botón, campo y enlace, para que sepa dónde hacer clic (esto requiere un modelo auxiliar que vea imágenes: consulta [Imágenes para modelos que no ven](/guide/custom#images-for-models-that-dont-see)).
+
 ### Activar el uso de la computadora
 
 Abre [Configuración → Capacidades → Uso de la computadora](/settings?s=computer) («Los agentes ven tu pantalla y usan el ratón y el teclado, en la app de escritorio») y activa el interruptor [**Uso de la computadora**](/settings?s=computer&find=Computer%20use) junto al título de la sección. Después, según tu sistema:

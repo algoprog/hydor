@@ -281,7 +281,7 @@ irm https://antigravity.google/cli/install.ps1 | iex
 
 之后该行会显示邮箱，在打开过一次会话后还会显示套餐（例如 Google AI Pro）。该行 **⋯** 菜单中的 **退出登录** 会在这台电脑上退出 Antigravity CLI，所有使用它的程序都会受影响。在终端应用中，`hydor accounts sign-in antigravity` 可以完成同样的登录。如果在未登录时启动会话，会话会停止并提示：“Antigravity CLI is not signed in: sign in with your Google account in Settings → Agents → Accounts, then try again.”
 
-**模型和思考强度。** 在开始页面和会话中，**模型** 列出 Antigravity CLI 自己的模型（Gemini 4 系列模型、Claude 模型，以及你的套餐提供的其他模型），**思考强度**（在开始页面的 **选项** 中）列出你所选模型的思考级别，例如 low、medium、high 和 xhigh。Google 的 Orchestrators（一个负责规划的模型，搭配负责干活的 Hydrogen）不出现在菜单里：由[档位](#tiers-a-model-for-each-kind-of-job)用你可以查看、打开和停止的子智能体来完成这件事。正在使用 Orchestrator 的会话会保留它。**权限** 列出它的权限模式，在第一次会话之后显示。它的批准卡片与其他 ACP 智能体的工作方式相同，应用自己的工具（搜索、页面、子智能体）则像在 Claude Code 和 Codex 中一样，无需询问即可运行。Antigravity CLI 只会向它的模型展示一长串工具中的一部分，因此 Hydor 会直接给它主要的工具，再加一个 `call_tool`，通过它可以使用其他所有工具。
+**模型和思考强度。** 在开始页面和会话中，**模型** 列出 Antigravity CLI 自己的模型（Gemini 4 系列模型、Claude 模型，以及你的套餐提供的其他模型），**思考强度**（在开始页面的 **选项** 中）列出你所选模型的思考级别，例如 low、medium、high 和 xhigh。Google 的 Orchestrators（一个负责规划的模型，搭配负责干活的 Hydrogen）不出现在菜单里：由[档位](#tiers-a-model-for-each-kind-of-job)用你可以查看、打开和停止的子智能体来完成这件事。正在使用 Orchestrator 的会话会保留它。**权限** 列出它的权限模式，在第一次会话之后显示。它的批准卡片与其他 ACP 智能体的工作方式相同，应用自己的工具（搜索、页面、子智能体）则像在 Claude Code 和 Codex 中一样，无需询问即可运行。Antigravity CLI 只会向它的模型展示一长串工具中的一部分，因此 Hydor 会直接给它主要的工具（包括子智能体、网络搜索、浏览器和电脑操控），再加一个 `call_tool`，通过它可以使用其他所有工具。
 
 **自动与子智能体。** **模型** 像 Claude Code 和 Codex 一样默认停在**自动**：你发起的会话用最佳来思考（起初是 Gemini 4 Neon），把清晰的部分交给标准和快速档位（Gemini 4 Hydrogen）的 Hydor 子智能体，并可能自己切换到最大值。它的子智能体同样运行在 Antigravity CLI 上，使用你的套餐和会话自己的权限模式，因此像它一样会在执行命令前询问你。它们的回复会自动回到它那里。套餐限额让它停下时，它们会在消息框上方的队列中等待，直到你点**继续**。
 

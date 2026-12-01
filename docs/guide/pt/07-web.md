@@ -744,6 +744,8 @@ No app para desktop, [Configurações → Navegador](/settings?s=browser) també
 
 No app para desktop, no Mac, no Windows e no Linux, os agentes também podem usar o próprio computador, como uma pessoa diante dele: eles veem a tela e usam o mouse e o teclado, em qualquer app (Notas ou Calendário no Mac, Bloco de Notas ou Excel no Windows, Arquivos no Linux, um app que o navegador não alcança). Para sites, eles ficam no navegador, que é mais rápido e seguro. O uso do computador vem desligado. Cada agente também tem o seu próprio interruptor **Usar o computador**, em [O que ele pode usar](/guide/agents#what-it-may-use): um agente com ele desligado não pode usar o computador, mesmo com o Uso do computador ligado.
 
+Todo programa que o app executa pode usá-lo: Claude Code, Codex, Custom, Antigravity CLI, Grok Build e outros agentes que falam ACP, na medida em que o programa deles aceite as ferramentas do app e mostre as imagens delas ao modelo. Um modelo do Custom que não enxerga imagens recebe cada captura de tela em palavras, vinda do modelo auxiliar, com a posição de cada botão, campo e link nela, para saber onde clicar (isso exige um modelo auxiliar que enxergue imagens: veja [Imagens para modelos que não enxergam](/guide/custom#images-for-models-that-dont-see)).
+
 ### Ligar o uso do computador
 
 Abra [Configurações → Recursos → Uso do computador](/settings?s=computer) (“Os agentes veem a sua tela e usam o mouse e o teclado, no app para desktop”) e ligue o interruptor [**Uso do computador**](/settings?s=computer&find=Computer%20use) ao lado do título da seção. Depois, conforme o seu sistema:

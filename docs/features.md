@@ -166,7 +166,8 @@ Everything Hydor does, by area. [Back to the README](../README.md).
   by name, but never from a schedule or an app run. The app sends it its subagents' work (their briefs, and their replies to the
   session that leads them) and no other message of its own (an app's answer, a reminder shows in the session as a note to pass
   on yourself), and it never continues by itself after a limit. The app's own tools run in it without asking, as in Claude Code
-  and Codex (Grok Build too); its model is shown only part of a long list of tools, so it gets the main ones and one that calls all the others. Its models are never lent to Custom or the helper. Its Usage card shows the email, the plan and a
+  and Codex (Grok Build too); its model is shown only part of a long list of tools, so it gets the main ones (subagents, web search,
+  the browser and computer use among them) and one that calls all the others. Its models are never lent to Custom or the helper. Its Usage card shows the email, the plan and a
   meter for each limit, read when you look. For unattended work, a Gemini API key with Gemini CLI is the way.
 - Several accounts per agent: the program's own (the one the program in a terminal is signed in to) and the Claude
   Code, Codex or Grok Build accounts you add in Settings → Accounts, all equal. The start page's Options →
@@ -2593,7 +2594,10 @@ programs shows each program's version and what is out, with Check now, Update no
   with an Agent tag circles the pointer the agent moves, which glides to each place instead of jumping, with a ripple
   on each click and the words or keys it types beside it, hidden from its screenshots too. Esc stops the agent (⌘⇧Esc too on a Mac), as do Stop in the menu bar or tray,
   in the session and in Settings; the agent pressing Escape itself does not. Each step shows in the conversation with
-  the screen after it. Agents are told to look before they act and to leave passwords and payments to you.
+  the screen after it. Agents are told to look before they act and to leave passwords and payments to you. Every program
+  the app runs can use it (Claude Code, Codex, Custom, Antigravity CLI, Grok Build, and other ACP agents whose program
+  takes the app's tools and shows their pictures to its model); a Custom model that does not see images gets each
+  screenshot described by the helper model (one that sees images), with where each button, field and link is on it.
 - Works on phones and can be installed as an app. Four themes, light and dark, and your own: every colour
   can be changed. Text size, set per device in Settings → General → Appearance (Default, Large or Larger: about 15% or
   30% bigger), enlarges what is read and typed: the messages in a conversation (the agent's replies and your own), the

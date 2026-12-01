@@ -744,6 +744,8 @@ In der Desktop-App hat [Einstellungen → Browser](/settings?s=browser) außerde
 
 In der Desktop-App können Agenten auf einem Mac, unter Windows und unter Linux auch den Computer selbst bedienen, wie eine Person davor: Sie sehen seinen Bildschirm und benutzen Maus und Tastatur, in jeder App (Notizen oder Kalender auf einem Mac, Editor oder Excel unter Windows, Dateien unter Linux, eine App, die der Browser nicht erreichen kann). Bei Websites bleiben sie beim Browser, der schneller und sicherer ist. Die Computersteuerung ist anfangs ausgeschaltet. Jeder Agent hat außerdem einen eigenen Schalter **Nutze den Computer** unter [Erlaubte Werkzeuge](/guide/agents#what-it-may-use): Ein Agent, bei dem er aus ist, kann den Computer nicht bedienen, auch wenn die Computersteuerung eingeschaltet ist.
 
+Jedes Programm, das die App ausführt, kann sie nutzen: Claude Code, Codex, Custom, Antigravity CLI, Grok Build und weitere Agenten, die ACP sprechen, soweit ihr Programm die Tools der App annimmt und ihrem Modell deren Bilder zeigt. Ein Custom-Modell, das keine Bilder sehen kann, bekommt jeden Screenshot vom Hilfsmodell in Worten beschrieben, einschließlich der Stelle, an der sich jede Schaltfläche, jedes Feld und jeder Link darauf befindet, damit es weiß, wohin es klicken muss (dafür braucht es ein Hilfsmodell, das Bilder sehen kann: siehe [Bilder für Modelle, die nichts sehen](/guide/custom#images-for-models-that-dont-see)).
+
 ### Computer Use aktivieren
 
 Öffne [Einstellungen → Funktionen → Computer Use](/settings?s=computer) mit „Agenten sehen deinen Bildschirm und bedienen Maus und Tastatur in der Desktop-App“. Aktiviere [**Computer Use**](/settings?s=computer&find=Computer%20use) neben der Überschrift. Je nach System gilt anschließend:

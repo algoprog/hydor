@@ -5,7 +5,7 @@
 // Build and run:
 //   OUTDIR=dist/dev node scripts/build-server.mjs server/mcp-fit-test.ts && DATA_DIR=/tmp/hydor-test-mcp-fit node dist/dev/mcp-fit-test.js
 import assert from 'node:assert/strict';
-import { argumentsOf, callTool, CALL_TOOL, fitTools, OFFERED_CHARS, type FitTool } from './mcp-fit.ts';
+import { argumentsOf, callTool, CALL_TOOL, FIRST, fitTools, OFFERED_CHARS, type FitTool } from './mcp-fit.ts';
 
 let passed = 0;
 const tests: [string, () => void | Promise<void>][] = [];
@@ -96,6 +96,30 @@ test('what is offered with call_tool is never over the budget: many small, a few
   const tiny = fitTools(many, 3000);
   assert.deepEqual(tiny.offered, []);
   assert.equal(tiny.left.length, 400);
+});
+
+test('the browser’s and computer use’s tools come right after the web’s, before answer cards, memory and the wiki', () => {
+  const steps = ['browser_open', 'browser_act', 'browser_read', 'browser_tabs', 'browser_ask_user', 'browser_upload', 'computer_screenshot', 'computer_act'];
+  for (const n of steps) {
+    assert.ok(FIRST.indexOf(n) > FIRST.indexOf('read_page'), `${n} after read_page`);
+    assert.ok(FIRST.indexOf(n) < FIRST.indexOf('find_ui'), `${n} before find_ui`);
+  }
+  // The sizes the app's tools had in a desktop session with the browser and computer use on (2026-12-01), and 110 others.
+  const sizes: Record<string, number> = {
+    start_child_session: 4351, child_sessions: 379, message_child: 419, step_up_child: 583, web_search: 3714, read_page: 757,
+    browser_open: 890, browser_act: 2591, browser_read: 1171, browser_tabs: 340, browser_ask_user: 613, browser_upload: 594,
+    computer_screenshot: 431, computer_act: 4311, find_ui: 1831, find_media: 1796, present_files: 1178, show_screenshots: 1821,
+    read_document: 948, recall: 491, remember: 2133, memory_search: 1137, wiki_search: 2359, wiki_read: 1573, app_guide: 1054,
+    find_apps: 1107, list_connections: 334, run_with_secrets: 1183, read_session: 393,
+  };
+  const tools = [...Object.entries(sizes).map(([n, s]) => tool(n, s)), ...Array.from({ length: 110 }, (_, i) => tool(`other_${i}`, 1000 + ((i * 37) % 4000)))];
+  const desk = check(tools, OFFERED_CHARS, 'desktop');
+  for (const n of [...steps, 'start_child_session', 'child_sessions', 'web_search', 'read_page']) assert.ok(names(desk.offered).includes(n), `${n} is offered`);
+  assert.ok(shown(desk.offered, desk.left) <= OFFERED_CHARS);
+  // They take the room of tools ranked after them, which call_tool still reaches; without them those are offered again.
+  assert.ok(names(desk.left).includes('remember'));
+  const plain = check(tools.filter((t) => !steps.includes(t.name)), OFFERED_CHARS, 'no browser or computer use');
+  assert.ok(names(plain.offered).includes('remember'));
 });
 
 test('a tool that matters most but is too large is passed over, and the next is tried', () => {

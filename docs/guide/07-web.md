@@ -744,6 +744,8 @@ In the desktop app, [Settings → Browser](/settings?s=browser) also has a **You
 
 In the desktop app, on a Mac, on Windows and on Linux, agents can also use the computer itself, like a person at it: they see its screen and use its mouse and keyboard, in any app (Notes or Calendar on a Mac, Notepad or Excel on Windows, Files on Linux, an app the browser can't reach). For websites they keep to the browser, which is quicker and safer. Computer use is off at first. Each agent also has its own **Use the computer** switch, under [What it may use](/guide/agents#what-it-may-use): an agent with it off can't use the computer, even with Computer use on.
 
+Every program the app runs can use it: Claude Code, Codex, Custom, Antigravity CLI, Grok Build, and other agents that speak ACP as far as their program takes the app's tools and shows their pictures to its model. A Custom model that doesn't see images gets each screenshot in words from the helper model, with where each button, field and link is on it, so it knows where to click (this needs a helper model that sees images: see [Images for models that don't see](/guide/custom#images-for-models-that-dont-see)).
+
 ### Turn on computer use
 
 Open [Settings → Capabilities → Computer use](/settings?s=computer) ("Agents see your screen and use the mouse and keyboard, in the desktop app") and turn on the [**Computer use**](/settings?s=computer&find=Computer%20use) switch beside the section's title. Then, as your system needs:
