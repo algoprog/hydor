@@ -92,7 +92,7 @@ interface TourState {
   closing: boolean;
   i: number;
   signIn: AccountAgent | null;
-  /** How to install the program being signed in to, when its status said so (Antigravity CLI): the sign-in begins with it. */
+  /** The installer of the program being signed in to, when its status said so (Antigravity CLI): the sign-in runs it first. */
   install: ProgramInstall | null;
   accountsRev: number;
   uses: Use[];
@@ -389,8 +389,7 @@ function AccountsSetup() {
   };
   // What a signed-out row says: its program to install first, or why it is not signed in, or what to sign in with.
   const hint = (a: AccountAgent, s: AccountStatus) => {
-    if (s.install) return 'Google’s installer comes first: Sign in shows how';
-    if (missing.includes(a) || (a === 'grok' && /not installed/i.test(s.error ?? ''))) return 'Signing in installs it first: it takes a minute';
+    if (s.install || missing.includes(a) || (a === 'grok' && /not installed/i.test(s.error ?? ''))) return 'Signing in installs it first: it takes a minute';
     return s.error ?? asks[a];
   };
   return (
@@ -1379,8 +1378,7 @@ export function Tour() {
       {signIn && (
         <LoginDialog
           agent={signIn}
-          // The Terminal would open under the tour: there the command is to copy.
-          install={install ? { ...install, terminal: false } : undefined}
+          install={install ?? undefined}
           open
           onClose={() => useTour.setState({ signIn: null, install: null })}
           onDone={() => useTour.setState((s) => ({ accountsRev: s.accountsRev + 1 }))}

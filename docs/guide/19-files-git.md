@@ -677,7 +677,7 @@ Click **System**, then **Terminal**, or go to [Terminal](/terminal): real shells
 - Each terminal is a tab, named after its folder and the program running in it. **New terminal** (+) opens another, also in your home folder.
 - Double-click a tab to rename it.
 - ✕ closes a terminal. If a program is still running in it, the app asks first, since closing ends the shell and everything it runs.
-- Links in the output open in a new tab.
+- Links in the output open in a new tab. A long link that a program broke over several rows, such as a sign-in link, opens whole from any of its rows, and copies whole when you select all of it.
 
 Terminals run in the app's own private tmux server, so they keep running when you leave the page, reload it or close the browser, and through restarts of the app: come back and they're as you left them.
 
@@ -685,7 +685,7 @@ To open one in another folder, start it from there: on the Files page, a folder'
 
 ### The terminal panel
 
-On a computer, `` Ctrl+` `` (also on a Mac) shows or hides a terminal panel at the bottom of any page, with the same terminals as the Terminal page. Drag its top edge to make it taller or shorter, and click **Hide panel** to close it. The search box's **Show or hide the terminal panel** does the same. Terminals opened from other pages appear in this panel.
+On a computer, `` Ctrl+` `` (also on a Mac) shows or hides a terminal panel at the bottom of any page, with the same terminals as the Terminal page. Drag its top edge to make it taller or shorter, and click **Hide panel** to close it. The search box's **Show or hide the terminal panel** does the same. Terminals opened from other pages appear in this panel. One the app opens for you to sign in to something (an MCP server, say) makes the panel taller until you drag or hide it.
 
 ### Grey suggestions
 

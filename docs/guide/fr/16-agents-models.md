@@ -78,7 +78,7 @@ Deux interrupteurs du groupe **Niveaux dans les sessions**, sous les niveaux, in
 
 ## Les programmes d’agents s’installent et se mettent à jour tout seuls
 
-Claude Code, Codex, Gemini CLI, Grok Build et les autres sont des programmes présents sur cet ordinateur. Vous n’avez pas à les installer à la main. L’exception est Antigravity CLI : Google demande que chacun l’installe lui-même, donc l’app ne le fait pas (voir [Antigravity CLI](#antigravity-cli)). Il se met à jour tout seul.
+Claude Code, Codex, Gemini CLI, Grok Build et les autres sont des programmes présents sur cet ordinateur. Vous n’avez pas à les installer à la main. Antigravity CLI vient du programme d’installation de Google lui-même, que la connexion lance (voir [Antigravity CLI](#antigravity-cli)). Il se met à jour tout seul.
 
 Ouvrez [Paramètres → Agents → Comptes](/settings?s=accounts&find=Agent%20programs) et regardez le groupe **Programmes d’agents**. Il liste Claude Code, Codex, Gemini CLI, OpenCode, Qwen Code, Auggie, Grok Build et les agents qui ont besoin d’un adaptateur ACP, chacun avec la version qu’exécutent les sessions et son origine :
 
@@ -91,7 +91,7 @@ Une ligne indique aussi « … est disponible » quand une version plus récente
 
 Un programme manquant s’installe aussi tout seul la première fois qu’il est nécessaire : Claude Code quand vous vous y connectez ou démarrez une session Claude Code, un agent ACP quand vous l’ajoutez dans Paramètres → Agents → Plus d’agents ou démarrez une session avec lui, et Grok Build quand vous appuyez sur **Se connecter** pour lui. L’app les installe avec npm dans son propre dossier, donc vous n’avez besoin d’aucun droit d’administrateur.
 
-Goose, Kimi CLI, Antigravity CLI et quelques autres agents ne figurent pas dans cette liste : installez-les vous-même (Paramètres → Agents → Plus d’agents indique où les obtenir ; pour Antigravity CLI, **Se connecter** sous Comptes affiche le programme d’installation de Google). Un agent qui a besoin d’un adaptateur ACP s’installe en deux parties, l’adaptateur et l’agent lui-même ; la liste montre une seule ligne pour les deux.
+Goose, Kimi CLI et quelques autres agents ne figurent pas dans cette liste : installez-les vous-même (Paramètres → Agents → Plus d’agents indique où les obtenir). Antigravity CLI non plus : **Se connecter** sous Comptes l’installe. Un agent qui a besoin d’un adaptateur ACP s’installe en deux parties, l’adaptateur et l’agent lui-même ; la liste montre une seule ligne pour les deux.
 
 ## Garder les programmes d’agents à jour
 
@@ -133,7 +133,7 @@ Pour vous connecter :
 
 Lorsque tout se passe bien, vous voyez « Claude Code is signed in » (ou Codex, ou Grok Build). En cas d’échec, la boîte de dialogue en indique la raison ; cliquez sur **Réessayer**. Si vous vous êtes déjà connecté à Grok Build ou à Antigravity CLI depuis un terminal, **Se connecter** ne fait que le lier (« Already signed in »). Une connexion terminée ajoute l’agent à ceux avec lesquels vous pouvez démarrer une session.
 
-Antigravity CLI, l’agent de Google pour votre offre Google AI, a sa propre ligne **Antigravity CLI** dans le même groupe. Sa connexion fonctionne un peu différemment, et commence par l’installer quand le programme de Google n’est pas là : voir [Antigravity CLI](#antigravity-cli).
+Antigravity CLI, l’agent de Google pour votre offre Google AI, a sa propre ligne **Antigravity CLI** dans le même groupe. Sa connexion fonctionne de la même façon, avec un code à recoller, et installe d’abord le programme de Google quand il n’est pas là : voir [Antigravity CLI](#antigravity-cli).
 
 Une fois connecté, le bouton devient **Changer de compte** : il lance la même connexion pour un autre compte (pour Grok Build, un nouveau code). **Se déconnecter** se trouve dans le menu **⋯** de la ligne : il déconnecte le programme sur cet ordinateur, pour tous les terminaux et éditeurs qui l’utilisent, après confirmation.
 
@@ -235,7 +235,7 @@ Ouvrez [Paramètres → Agents → Plus d’agents](/settings?s=agents&find=Agen
 Pour en ajouter un :
 
 1. Cliquez sur **Ajouter** à la fin de sa ligne. Le bouton ressort quand le programme est déjà installé.
-2. Si l’app sait l’installer (Gemini CLI, OpenCode, Qwen Code, Auggie, Grok Build et les agents qui ont besoin d’un adaptateur ACP), elle l’installe tout de suite, en arrière-plan. Goose, Kimi CLI, Antigravity CLI et les autres, vous les installez vous-même, avec la commande ou l’adresse indiquée dans leur ligne.
+2. Si l’app sait l’installer (Gemini CLI, OpenCode, Qwen Code, Auggie, Grok Build et les agents qui ont besoin d’un adaptateur ACP), elle l’installe tout de suite, en arrière-plan. Goose, Kimi CLI et les autres, vous les installez vous-même, avec la commande ou l’adresse indiquée dans leur ligne. Antigravity CLI s’installe quand vous vous y connectez.
 3. Connectez-vous une fois dans le programme de l’agent : ouvrez le [Terminal](/terminal), exécutez sa commande (par exemple `gemini`) et suivez sa procédure de connexion. Si vous sautez cette étape, une session vous le dit : « Gemini CLI n’est pas connecté. Exécutez gemini une fois dans un terminal et connectez-vous là, puis réessayez. » Grok Build et Antigravity CLI font exception : ils se connectent dans [Paramètres → Agents → Comptes](/settings?s=accounts), et après **Ajouter** de l’un ou de l’autre, la note en bas de l’écran comporte un bouton **Se connecter** qui y mène.
 
 Gemini CLI est destiné à une clé d’API Gemini ou à une licence Gemini Code Assist Standard ou Enterprise ; son préréglage ici le démarre avec `--acp`. Depuis le 18 juin 2026, il ne prend plus en charge Google AI Pro et Ultra (ni Gemini Code Assist pour les particuliers) : utilisez Antigravity CLI pour ces offres.
@@ -254,23 +254,23 @@ Sa connexion diffère de celle des autres agents ACP : elle ne se fait pas dans 
 
 **Antigravity CLI** est l’agent de développement de Google pour le terminal (le programme `agy`), et celui qui fonctionne avec votre offre Google AI. Depuis le 18 juin 2026, Gemini CLI ne prend plus en charge Google AI Pro et Ultra (ni Gemini Code Assist pour les particuliers). Gemini CLI reste utilisable avec une clé d’API Gemini ou une licence Gemini Code Assist Standard ou Enterprise.
 
-**Installez-le vous-même.** Google demande que chacun l’installe lui-même, donc l’app ne l’inclut pas et ne l’installe pas. Lorsque `agy` n’est pas présent sur cet ordinateur, **Se connecter** dans la ligne **Antigravity CLI** de [Paramètres → Agents → Comptes](/settings?s=accounts) affiche d’abord l’installateur de Google : « Antigravity CLI est le programme de Google, et Google demande que vous l’installiez vous-même. », avec la commande à copier, **Exécuter dans le Terminal** (pas sous Windows), **Page de Google** et **Je l’ai installé**. Sa ligne dans [Paramètres → Agents → Plus d’agents](/settings?s=agents&find=Agents%20that%20speak%20ACP) affiche aussi la commande. Sur macOS et Linux, exécutez ceci dans le [Terminal](/terminal) (**Exécuter dans le Terminal** le fait pour vous et ferme la boîte de dialogue : cliquez de nouveau sur **Se connecter** une fois terminé) ; cela place `agy` dans `~/.local/bin` :
+**L’installation.** Google demande que les autres apps n’incluent ni ne modifient le programme, et qu’il soit installé avec le programme d’installation de Google. L’app est donc livrée sans lui, et lorsque `agy` n’est pas présent sur cet ordinateur, **Obtenir le lien de connexion** dans la ligne **Antigravity CLI** de [Paramètres → Agents → Comptes](/settings?s=accounts) lance d’abord le programme d’installation de Google, tel quel, en arrière-plan : « Installation préalable d’Antigravity CLI avec le programme de Google : cela prend une minute ou deux. » Il n’y a rien à ouvrir ni à saisir. Il place `agy` dans `~/.local/bin` (sous Windows dans `%LOCALAPPDATA%\agy\bin`), et fermer la boîte de dialogue le laisse se terminer. Quand il n’y arrive pas, la boîte de dialogue dit pourquoi et affiche la commande à exécuter vous-même ; **Page de Google**, dans la boîte de dialogue, en dit plus. Sa ligne dans [Paramètres → Agents → Plus d’agents](/settings?s=agents&find=Agents%20that%20speak%20ACP) affiche aussi la commande. Sur macOS et Linux, c’est :
 
 ```
 curl -fsSL https://antigravity.google/cli/install.sh | bash
 ```
 
-Sous Windows, exécutez ceci dans PowerShell :
+Sous Windows, dans PowerShell :
 
 ```
 irm https://antigravity.google/cli/install.ps1 | iex
 ```
 
-Il se met à jour tout seul, donc il ne fait pas partie des **Programmes d’agents** que l’app tient à jour. Une fois installé, **Je l’ai installé** passe à la connexion (il indique « Pas encore trouvé. Attendez la fin de l’installation, puis réessayez. » tant que `agy` n’est pas là).
+Il se met à jour tout seul, donc il ne fait pas partie des **Programmes d’agents** que l’app tient à jour.
 
 **Se connecter.** [Paramètres → Agents → Comptes](/settings?s=accounts) affiche dès le départ une ligne **Antigravity CLI**, avec une connexion qui lui est propre (si vous vous êtes déjà connecté à `agy` dans un terminal, **Se connecter** ne fait que le lier, et une connexion terminée l’ajoute aux agents avec lesquels vous pouvez démarrer une session) :
 
-1. Cliquez sur **Se connecter**, puis sur **Obtenir le lien de connexion**.
+1. Cliquez sur **Se connecter**, puis sur **Obtenir le lien de connexion**. Si Antigravity CLI n’est pas encore installé, cela prend d’abord une minute ou deux.
 2. Cliquez sur **1. Ouvrez ce lien** : c’est la page de connexion de Google. Connectez-vous avec votre compte Google, un compte personnel avec Google AI Pro, Ultra, Plus ou l’offre gratuite d’Antigravity. La page affiche alors un code.
 3. Collez le code dans **2. Collez le code affiché par la page** (ou l’adresse complète de la page sur laquelle vous arrivez) et cliquez sur **Terminer la connexion**.
 
@@ -308,7 +308,7 @@ La commande doit démarrer l’agent en mode ACP, en communiquant par son entré
 
 Certains agents de la liste sont des programmes que vous configurez vous-même, et quelques points diffèrent de ceux que l’app installe pour vous :
 
-- Leur ligne dans **Plus d’agents** indique la commande ou l’adresse pour les installer. L’app n’exécute pas de script venu du web à votre place : installez-les vous-même, dans le [Terminal](/terminal) ou de la façon indiquée par la ligne.
+- Leur ligne dans **Plus d’agents** indique la commande ou l’adresse pour les installer. L’app n’exécute pas de script venu du web à votre place (seulement le programme d’installation de Google, quand vous vous connectez à Antigravity CLI) : installez-les vous-même, dans le [Terminal](/terminal) ou de la façon indiquée par la ligne.
 - Connectez-vous une fois dans le programme de l’agent, là aussi dans le Terminal (par exemple en exécutant sa commande et en suivant sa connexion, ou en y choisissant son modèle). L’app le démarre ensuite. Il garde ses propres sessions et sa propre mémoire dans son propre dossier, et ses cartes d’approbation sont celles qu’il propose.
 - L’un d’eux se connecte à une passerelle qui lui est propre : configurez-la d’abord, avec la commande de configuration de l’agent, et laissez la passerelle active.
 - Quand un agent ne parle pas ACP lui-même, il a besoin d’un adaptateur ACP. L’app installe l’adaptateur en même temps que l’agent, tous deux avec npm dans son propre dossier, sans exécuter leurs scripts d’installation. Un agent que vous avez installé vous-même est utilisé lorsqu’il se trouve dans le PATH.

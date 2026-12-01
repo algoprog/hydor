@@ -677,7 +677,7 @@ Clique em **Sistema** e depois em **Terminal**, ou vá para [Terminal](/terminal
 - Cada terminal é uma aba, com o nome da pasta e do programa que está rodando nele. **Novo terminal** (+) abre outro, também na sua pasta pessoal.
 - Clique duas vezes em uma aba para renomeá-la.
 - ✕ fecha um terminal. Se ainda houver um programa rodando nele, o app pergunta antes, pois fechar encerra o shell e tudo o que ele executa.
-- Os links na saída abrem em uma nova aba.
+- Os links na saída abrem em uma nova aba. Um link longo que um programa quebrou em várias linhas, como um link de login, abre inteiro a partir de qualquer uma delas e é copiado inteiro quando você seleciona tudo.
 
 Os terminais rodam no servidor tmux privado do próprio app, então continuam rodando quando você sai da página, a recarrega ou fecha o navegador, e também durante reinicializações do app: ao voltar, eles estão como você os deixou.
 
@@ -685,7 +685,7 @@ Para abrir um terminal em outra pasta, comece a partir dela: na página Arquivos
 
 ### O painel do terminal
 
-Em um computador, `` Ctrl+` `` (também no Mac) mostra ou oculta um painel de terminal na parte inferior de qualquer página, com os mesmos terminais da página Terminal. Arraste a borda superior para deixá-lo mais alto ou mais baixo e clique em **Ocultar painel** para fechá-lo. A opção **Mostrar ou ocultar o painel do terminal**, na caixa de busca, faz o mesmo. Os terminais abertos a partir de outras páginas aparecem neste painel.
+Em um computador, `` Ctrl+` `` (também no Mac) mostra ou oculta um painel de terminal na parte inferior de qualquer página, com os mesmos terminais da página Terminal. Arraste a borda superior para deixá-lo mais alto ou mais baixo e clique em **Ocultar painel** para fechá-lo. A opção **Mostrar ou ocultar o painel do terminal**, na caixa de busca, faz o mesmo. Os terminais abertos a partir de outras páginas aparecem neste painel. Um terminal que o app abre para você entrar em algo (um servidor MCP, por exemplo) deixa o painel mais alto até você arrastá-lo ou ocultá-lo.
 
 ### Sugestões em cinza
 

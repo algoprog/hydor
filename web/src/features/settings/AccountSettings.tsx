@@ -1,7 +1,7 @@
 // Settings → Accounts: the Claude Code, Codex, Grok Build and Antigravity CLI sign-ins every session uses, switching accounts and API credit at a
 // limit, and the agents’ programs on this machine.
 import { useEffect, useState, type ReactNode } from 'react';
-import { ExternalLink, KeyRound, LogIn, LogOut, Pencil, Plus, SquareTerminal, Trash2 } from 'lucide-react';
+import { ExternalLink, KeyRound, LogIn, LogOut, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { AccountAgent, AccountStatus, AgentAccount, ClientInfo, ClientUpdateItem, ClientUpdates, LoginFlow, ProgramInstall } from '@shared/types';
 import { ACCOUNT_AGENT_NAMES, takesAddedAccounts } from '@shared/account-agents';
 import { api, del, patch, post, put } from '../../lib/api';
@@ -10,7 +10,6 @@ import { toast, toastError, useAppSettings, useLogins } from '../../lib/store';
 import { AgentIcon } from '../../components/AgentIcon';
 import { CopyButton } from '../../components/Markdown';
 import { Badge, Button, cx, Dialog, MenuItem, MenuSep, Throbber, inputCls, Segmented, Switch, useConfirm } from '../../components/ui';
-import { showTerminal, type TerminalInfo } from '../terminal/TerminalPanel';
 import { Group, MoreMenu, Row, Stack } from './kit';
 
 /** An account program's name, as the app shows it. */
@@ -19,6 +18,7 @@ const agentName = (a: AccountAgent) => ACCOUNT_AGENT_NAMES[a];
 /** What a Grok Build or Antigravity CLI row says while it is not signed in (and nothing is wrong): whose plan it takes. */
 const PLAN_HINT: Partial<Record<AccountAgent, string>> = { grok: 'xAI · Grok plan or API key', antigravity: 'Google · AI plan (Gemini)' };
 
+/** `install`: its program is not here yet, and its maker's installer, which the sign-in runs first. */
 export function LoginDialog({ agent, account, install, open, onClose, onDone }: { agent: AccountAgent; account?: AgentAccount; install?: ProgramInstall; open: boolean; onClose: () => void; onDone: () => void }) {
   // An added account signs in into its own folder.
   const q = account ? `?account=${encodeURIComponent(account.id)}` : '';
@@ -28,17 +28,11 @@ export function LoginDialog({ agent, account, install, open, onClose, onDone }: 
   const flow = useLogins((s) => (flowId ? s.flows[flowId] : undefined));
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
-  // Antigravity CLI's program is not here yet: its installer comes first, and is the person's to run (Google asks for that).
-  const [installing, setInstalling] = useState(!!install);
-  const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
     if (!open) {
       setFlowId(null);
       setInput('');
-    } else {
-      setInstalling(!!install);
-      setNotFound(false);
     }
   }, [open]);
 
@@ -74,34 +68,6 @@ export function LoginDialog({ agent, account, install, open, onClose, onDone }: 
       setBusy(false);
     }
   };
-  // The installer runs in Hydor's own Terminal. The dialog's dimmed page would hide the panel, so the dialog goes.
-  const runInstaller = async () => {
-    setBusy(true);
-    try {
-      showTerminal(await post<TerminalInfo>('/api/accounts/antigravity/installer'));
-      toast('Google’s installer is running in the Terminal. Press Sign in again when it is done.');
-      onClose();
-    } catch (e) {
-      toastError(e);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const installed = async () => {
-    setBusy(true);
-    try {
-      const r = await api<{ antigravity?: AccountStatus }>('/api/accounts');
-      if (r.antigravity?.install) setNotFound(true);
-      else {
-        setNotFound(false);
-        setInstalling(false);
-      }
-    } catch (e) {
-      toastError(e);
-    } finally {
-      setBusy(false);
-    }
-  };
   const cancel = async () => {
     if (flowId && flow && flow.state !== 'done' && flow.state !== 'failed') await del(`/api/accounts/${agent}/login/${flowId}${q}`).catch(() => {});
     onClose();
@@ -109,30 +75,7 @@ export function LoginDialog({ agent, account, install, open, onClose, onDone }: 
 
   return (
     <Dialog open={open} onClose={cancel} title={`Sign in to ${who}`} width={520}>
-      {!flow && installing && install ? (
-        <div className="space-y-4">
-          <p className="text-[13px] text-fg-2">Antigravity CLI is Google’s own program, and Google asks that you install it yourself. Run its installer on the computer Hydor runs on:</p>
-          <div className="flex items-center gap-2 rounded-lg border border-line bg-bg-1 px-2.5 py-2">
-            <span className="min-w-0 flex-1 break-all font-mono text-[12px]">{install.command}</span>
-            <CopyButton text={install.command} />
-          </div>
-          {notFound && <p className="text-[12.5px] text-warn">Not found yet. Wait for the installer to finish, then try again.</p>}
-          <div className="flex flex-wrap items-center gap-2">
-            {install.terminal && (
-              <Button variant="secondary" onClick={runInstaller} disabled={busy} icon={<SquareTerminal size={14} />}>
-                Run it in the Terminal
-              </Button>
-            )}
-            <a href={install.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-[13px] text-fg-2 hover:text-fg">
-              <ExternalLink size={13} /> Google’s page
-            </a>
-            <span className="flex-1" />
-            <Button variant="primary" onClick={installed} disabled={busy}>
-              I’ve installed it
-            </Button>
-          </div>
-        </div>
-      ) : !flow ? (
+      {!flow ? (
         <div className="space-y-4">
           {agent !== 'grok' && agent !== 'antigravity' && (
             <Segmented
@@ -162,6 +105,14 @@ export function LoginDialog({ agent, account, install, open, onClose, onDone }: 
                   ? 'You get a link and a one-time code. Open the link on any device, sign in to ChatGPT, and enter the code. This page notices when you are done.'
                   : 'You get a sign-in link. After you sign in, your browser tries to open a localhost page and fails: copy that address and paste it here.'}
           </p>
+          {install && (
+            <p className="text-[12.5px] leading-snug text-fg-3">
+              Antigravity CLI is not installed yet: getting the link installs it first, with Google’s own installer.{' '}
+              <a href={install.url} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap underline underline-offset-2 hover:text-fg-2">
+                Google’s page
+              </a>
+            </p>
+          )}
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={cancel}>
               Cancel
@@ -178,7 +129,11 @@ export function LoginDialog({ agent, account, install, open, onClose, onDone }: 
               <Throbber /> Starting {agentName(agent)} sign-in…
             </div>
           )}
-          {flow.installing && <p className="text-[12.5px] text-fg-3">Installing Grok Build first: this takes a minute or two.</p>}
+          {flow.installing && flow.state === 'starting' && (
+            <p className="text-[12.5px] text-fg-3">
+              {agent === 'antigravity' ? 'Installing Antigravity CLI first, with Google’s installer: this takes a minute or two.' : 'Installing Grok Build first: this takes a minute or two.'}
+            </p>
+          )}
           {flow.url && (
             <div>
               <div className="mb-1.5 text-[12px] font-medium text-fg-2">1. Open this link</div>
@@ -236,6 +191,17 @@ export function LoginDialog({ agent, account, install, open, onClose, onDone }: 
               <button className="ml-2 underline" onClick={() => setFlowId(null)}>
                 Try again
               </button>
+            </div>
+          )}
+          {flow.state === 'failed' && flow.installing && install && (
+            <div>
+              <p className="mb-1.5 text-[12.5px] text-fg-3">You can also run the installer yourself, on the computer Hydor runs on, and then try again:</p>
+              <div className="flex items-center gap-2 rounded-lg border border-line bg-bg-1 px-2.5 py-2">
+                <span translate="no" className="min-w-0 flex-1 break-all font-mono text-[12px]">
+                  {install.command}
+                </span>
+                <CopyButton text={install.command} />
+              </div>
             </div>
           )}
           {flow.message && flow.state !== 'failed' && <p className="text-[12px] text-fg-3">{flow.message}</p>}
@@ -372,7 +338,7 @@ function AccountRow({
         open={login}
         onClose={() => {
           setLogin(false);
-          // Its program may have been installed meanwhile: the row reads it again.
+          // Its program may be installed meanwhile: the row reads it again.
           if (a.install) onChange();
         }}
         onDone={onChange}

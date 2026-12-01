@@ -8,6 +8,7 @@ import { toastError, useApp, useUI } from '../../lib/store';
 import { SystemHeader } from '../system/SystemHeader';
 import { cx, Throbber, IconButton, useConfirm } from '../../components/ui';
 import { Suggester, type SuggestView } from './suggest';
+import { brokenLinkProvider, screenOf, selectedLink } from './links';
 import { TermSuggest } from './TermSuggest';
 import { machineBase, machineKey } from '../../lib/machine';
 
@@ -46,10 +47,14 @@ export async function newTerminal(cwd?: string) {
   return t;
 }
 
-/** Shows a terminal the server just started (a login command, say): the panel on desktop, the page on phones. */
+/**
+ * Shows a terminal the server just started (a login command, say): the panel on desktop, the page on phones. What runs in
+ * it is to be read and answered (a sign-in's long link and its question take some twenty rows), so the panel is at least
+ * this tall until it is dragged or hidden.
+ */
 export function showTerminal(t: TerminalInfo) {
   useTerms.setState((s) => ({ list: [...s.list.filter((x) => x.id !== t.id), t], active: t.id }));
-  if (window.matchMedia('(min-width: 768px)').matches) useUI.getState().set({ panelOpen: true });
+  if (window.matchMedia('(min-width: 768px)').matches) useUI.getState().set({ panelOpen: true, panelGrown: Math.min(560, window.innerHeight - 200) });
   else go('/terminal');
 }
 
@@ -163,6 +168,17 @@ function TerminalView({ id, onReady }: { id: string; onReady?: (api: TermApi) =>
     const onTheme = () => {
       if (term) term.options.theme = xtermTheme();
     };
+    const el = host.current;
+    // A link a program broke over several rows is copied whole, without the margins between them.
+    const onCopy = (e: ClipboardEvent) => {
+      const at = term?.getSelectionPosition();
+      const link = term && at && selectedLink(screenOf(term), term.getSelection(), at.start.y);
+      if (!link || !e.clipboardData) return;
+      e.clipboardData.setData('text/plain', link);
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    el?.addEventListener('copy', onCopy, true);
     let retry: number | null = null;
     (async () => {
       const [{ Terminal }, { FitAddon }, { WebLinksAddon }, { Unicode11Addon }] = await Promise.all([
@@ -186,7 +202,9 @@ function TerminalView({ id, onReady }: { id: string; onReady?: (api: TermApi) =>
       });
       const fit = new FitAddon();
       term.loadAddon(fit);
-      term.loadAddon(new WebLinksAddon((_e, uri) => window.open(uri, '_blank', 'noopener')));
+      const openLink = (uri: string) => void window.open(uri, '_blank', 'noopener');
+      term.registerLinkProvider(brokenLinkProvider(term, openLink));
+      term.loadAddon(new WebLinksAddon((_e, uri) => openLink(uri)));
       term.loadAddon(new Unicode11Addon());
       term.unicode.activeVersion = '11';
       term.open(host.current);
@@ -262,6 +280,7 @@ function TerminalView({ id, onReady }: { id: string; onReady?: (api: TermApi) =>
       if (retry) clearTimeout(retry);
       ro?.disconnect();
       window.removeEventListener('wa:theme', onTheme);
+      el?.removeEventListener('copy', onCopy, true);
       sug.current?.dispose();
       sug.current = null;
       ws?.close();

@@ -511,6 +511,8 @@ interface UIState {
   sideWidth: number;
   panelOpen: boolean;
   panelHeight: number;
+  /** The least height of the terminal panel while it shows something to read and answer (showTerminal), until it is dragged or hidden; not kept. */
+  panelGrown: number;
   explorerRoot: string | null;
   showHidden: boolean;
   tabs: OpenTab[];
@@ -572,6 +574,7 @@ export const useUI = create<UIState>((set, get) => ({
   sideWidth: 300,
   panelOpen: false,
   panelHeight: 280,
+  panelGrown: 0,
   explorerRoot: null,
   showHidden: false,
   tabs: [],
@@ -593,7 +596,7 @@ export const useUI = create<UIState>((set, get) => ({
 
 useUI.subscribe((s) => {
   try {
-    const { set: _s, openTab: _o, closeTab: _c, drawerOpen: _d, detailsFocus: _f, ...rest } = s;
+    const { set: _s, openTab: _o, closeTab: _c, drawerOpen: _d, detailsFocus: _f, panelGrown: _g, ...rest } = s;
     if (!machineId) return localStorage.setItem(UI_KEY, JSON.stringify(rest));
     // Another machine's page keeps this machine's folders and files apart from the main one's.
     const own: Record<string, unknown> = {};

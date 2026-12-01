@@ -239,7 +239,8 @@ export function claudeTemp(env: Record<string, string>) {
 /**
  * Windows: a program there gets your whole environment as it is, so this process's own is the agents', with the same
  * names left out; then ~/.local/bin first (where Claude Code installs itself), the agents' programs the app installed
- * itself, and Git's tools (for bash and the commands agents run) last. Grok Build's own folder (~/.grok/bin) comes before the app's.
+ * itself, and Git's tools (for bash and the commands agents run) last. Grok Build's own folder (~/.grok/bin) and Antigravity
+ * CLI's (%LOCALAPPDATA%\agy\bin, there once its installer has run) come before the app's.
  */
 function windowsEnv(): Record<string, string> {
   const env: Record<string, string> = {};
@@ -248,8 +249,9 @@ function windowsEnv(): Record<string, string> {
   const before = [path.join(os.homedir(), '.local', 'bin')].filter((d) => !have.has(d.toLowerCase()));
   // Grok Build's own installer puts its program in %USERPROFILE%\.grok\bin.
   const grok = path.join(os.homedir(), '.grok', 'bin');
+  const agy = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'agy', 'bin');
   const tools = appTools();
-  const after = [...(!have.has(grok.toLowerCase()) && fs.existsSync(grok) ? [grok] : []), path.join(config.dataDir, 'clients', 'node_modules', '.bin'), ...(tools ? [tools] : [])];
+  const after = [...(!have.has(grok.toLowerCase()) && fs.existsSync(grok) ? [grok] : []), ...(!have.has(agy.toLowerCase()) ? [agy] : []), path.join(config.dataDir, 'clients', 'node_modules', '.bin'), ...(tools ? [tools] : [])];
   const bash = bashPath();
   if (bash) {
     // …\Git\bin\bash.exe: the commands are in …\Git\usr\bin (and git in …\Git\cmd).

@@ -922,18 +922,16 @@ export interface AccountStatus {
   noSignInNeeded?: boolean;
   /** Grok Build or Antigravity CLI that is not set up here yet (no agent of it in Settings → More agents, no added account): signing in sets it up. */
   notSetUp?: boolean;
-  /** Its program is not on this computer, and people install it themselves (Antigravity CLI): how. */
+  /** Its program is not on this computer and comes from its maker's own installer, which signing in runs (Antigravity CLI). */
   install?: ProgramInstall;
 }
 
-/** How people install an agent's program themselves. */
+/** An agent's program comes from its maker's own installer, which signing in runs when the program is not here. */
 export interface ProgramInstall {
-  /** The command to run on the computer Hydor runs on. */
+  /** What runs it, to run by hand on the computer Hydor runs on when it does not finish. */
   command: string;
   /** The maker's page on installing it. */
   url: string;
-  /** Hydor's own Terminal can run it (not on Windows). */
-  terminal: boolean;
 }
 
 /**
@@ -968,7 +966,7 @@ export interface LoginFlow {
   state: 'starting' | 'waiting' | 'verifying' | 'done' | 'failed' | 'cancelled';
   url?: string;
   code?: string;
-  /** Its program is being installed first (Grok Build, the first time): the sign-in starts by itself after that. */
+  /** Its program is being installed first (Grok Build and Antigravity CLI, the first time): the sign-in starts by itself after that. With `failed`: that is what failed. */
   installing?: boolean;
   /** The flow needs the user to paste a code (Claude) or the final redirect URL (Codex browser). */
   needsInput?: 'code' | 'url';

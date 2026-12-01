@@ -60,7 +60,6 @@ import { acpControl, dropAcpControls, type AcpAccountAgent, type AcpAccountContr
 import { ACCOUNT_AGENT_NAMES, isAcpAccountAgent } from '../shared/account-agents.ts';
 import { ACP_PRESETS, acpAgents, CONSOLE_ID, findCommand, removeAcpAgent, saveAcpAgent } from './agents/acp.ts';
 import { acpSetUp, acpStatus, setUpAcp } from './agents/acp-setup.ts';
-import { agyInstall, agyInstalled } from './agents/antigravity.ts';
 import { buildCsp } from './csp.ts';
 import { webapps, webappsOptionsFromEnv } from './webapps/index.ts';
 import { carryPathWay } from './webapps/proxy.ts';
@@ -1383,17 +1382,6 @@ app.delete('/api/accounts/:agent/login/:flow', async (req) => {
   else if (agent === 'claude') sessions.controlFor('claude', account).cancelLogin(flow);
   else await sessions.controlFor('codex', account).cancelLogin(flow);
   return { ok: true };
-});
-
-/**
- * Google asks that people install Antigravity CLI with its own installer: a terminal of Hydor's runs it, because the person
- * pressed the button. The command is this server's own, nothing of the request goes into it (bash runs it, whatever the
- * person's shell is); it ends in a shell, so what the installer printed stays to be read.
- */
-app.post('/api/accounts/antigravity/installer', async () => {
-  if (WIN) throw new HttpError(400, 'Run it in PowerShell on that computer');
-  if (agyInstalled()) throw new HttpError(400, 'Antigravity CLI is installed already');
-  return terms.createTerminal({ cwd: config.home, name: 'Install Antigravity CLI', command: `bash -c '${agyInstall().command}; exec "\${SHELL:-/bin/bash}" -l'` });
 });
 
 app.post('/api/accounts/:agent/logout', async (req) => {
