@@ -206,6 +206,21 @@ export function namedWikiRoot(db: DB, name: string): string | null {
 }
 
 /**
+ * Whether a project's wiki is in the project's own folder, or would be once it is made (nothing is made here). Two machines
+ * that share that folder have one wiki then, which is not kept in step: it is the same files.
+ */
+export function wikiInProject(db: DB, space: string): boolean {
+  const project = spaceById(db, space);
+  const base = projectBase(project?.folder);
+  if (!project || !base) return false;
+  const settings = wikiSettings(db);
+  const hub = path.resolve(settings.hubPath);
+  const real = fs.existsSync(hub) ? fs.realpathSync(hub) : hub;
+  if (boundRoot(project.folder, base, hubDir(db), false)) return true;
+  return settings.projectWikis === 'folder' || real === base || inside(base, real);
+}
+
+/**
  * The wiki's folder, its real path: the shared wiki (space null) or a project's. Null while wiki memory is off for
  * it, or while the folder does not exist and `create` is not given; with `create`, made with wiki/ and raw/.
  * Throws when the folder would lie outside the hub or the project.

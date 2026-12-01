@@ -12,7 +12,7 @@ Agenten können mehr, wenn du ihnen Werkzeuge gibst. Dafür gibt es drei Stellen
 - **Tresor** im Tab **Keys** derselben Seite: API-Keys, Tokens und Anmeldepasswörter. Ein API-Key erlaubt Programmen, einen Dienst über dein Konto zu verwenden. Agenten nutzen diese Daten für Aufrufe, Webseitenanmeldungen und Programme, sehen die Werte aber nicht.
 - **MCP-Server und Plugins** unter [Einstellungen → MCP-Server](/settings?s=mcp) und [Einstellungen → Plugins](/settings?s=plugins): selbst eingerichtete Tool-Server für Claude Code, Codex oder Custom sowie Plugins mit Skills und Tools für alle Agenten; siehe [Plugins](/guide/plugins).
 
-MCP, das Model Context Protocol, ist ein gemeinsamer Standard für Agentenwerkzeuge. Ein verbundenes Konto ist ein von Hydor für alle Agenten eingerichteter und angemeldeter MCP-Server. Unter Einstellungen → Agenten richtest du dagegen MCP-Server selbst per Befehl oder Adresse ein.
+MCP, das Model Context Protocol, ist ein gemeinsamer Standard für Agentenwerkzeuge. Ein verbundenes Konto ist ein von Hydor für alle Agenten eingerichteter und angemeldeter MCP-Server. Unter Einstellungen → Agenten richtest du dagegen MCP-Server selbst per Befehl oder Adresse ein. Verbundene Konten und MCP-Server können auch auf einem anderen Computer gleich gehalten werden, wobei die Anmeldung und die Keys jedes Kontos auf jedem Computer bleiben (siehe [Skills, Plugins und Verbindungen abgleichen](/guide/devices#keep-skills-plugins-and-connections-in-step)).
 
 ## Verbundene Apps öffnen
 

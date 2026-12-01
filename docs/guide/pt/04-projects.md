@@ -133,8 +133,8 @@ Abra-os como descrito em [Abra os detalhes de um projeto](#open-a-projects-detai
 - **Mostrar no Finder**, **Mostrar no Explorador de Arquivos** ou **Mostrar na pasta**: no app para computador, a pasta do projeto selecionada no gerenciador de arquivos do sistema (veja [Trabalhar com arquivos e pastas](/guide/files-git#work-with-files-and-folders)).
 - **Só as sessões dele na barra lateral**: a lista de sessões mostra apenas as sessões do projeto, como faz o filtro da própria barra lateral (veja [Mostrar as sessões de um projeto na barra lateral](#show-one-projects-sessions-in-the-sidebar)). Escolha de novo para ver todas as sessões.
 - **Compartilhar com pessoas**: convide alguém (um orientador, um aluno) para ver o projeto e comentar os documentos dele em um link próprio (veja [Compartilhar um projeto com pessoas](#share-a-project-with-people)).
-- **Enviar para outra máquina…**: copie o projeto para outra máquina que execute o Hydor, mova-o para lá ou mantenha-o em sincronia com uma cópia de lá (veja [Enviar um projeto para outra máquina](#send-a-project-to-another-machine)). Ele aparece quando você tem outra máquina em [Configurações → Máquinas](/settings?s=machines) ou, nas páginas próprias desta máquina, enquanto uma máquina que usa esta estiver conectada (veja [Enviar para uma máquina que usa esta](#send-to-a-machine-that-uses-this-one)), e não para um grupo.
-- **Sincronizar agora** e **Parar sincronização**: apenas para um projeto mantido em sincronia com uma cópia. **Sincronizar agora** aparece na máquina que mantém o vínculo (**Sincronizar mesmo assim** no lugar dele quando uma rodada está retida), e **Parar sincronização** nas duas (veja [Manter duas cópias em sincronia](#keep-two-copies-in-sync)).
+- **Enviar para outra máquina…**: copie o projeto para outra máquina que execute o Hydor, mova-o para lá, mantenha-o em sincronia com uma cópia de lá ou vincule-o ao projeto da mesma pasta de lá quando as duas máquinas já têm essa pasta (veja [Enviar um projeto para outra máquina](#send-a-project-to-another-machine)). Ele aparece quando você tem outra máquina em [Configurações → Máquinas](/settings?s=machines) ou, nas páginas próprias desta máquina, enquanto uma máquina que usa esta estiver conectada (veja [Enviar para uma máquina que usa esta](#send-to-a-machine-that-uses-this-one)), e não para um grupo.
+- **Sincronizar agora** e **Parar sincronização**: apenas para um projeto mantido em sincronia com uma cópia ou vinculado por uma pasta compartilhada. **Sincronizar agora** aparece na máquina que mantém o vínculo (**Sincronizar mesmo assim** no lugar dele quando uma rodada está retida), e **Parar sincronização** nas duas (veja [Manter duas cópias em sincronia](#keep-two-copies-in-sync)).
 - **Excluir o projeto** (veja [Excluir um projeto](#delete-a-project)).
 
 ### Visão geral
@@ -147,7 +147,7 @@ O projeto num relance, em cartões:
 - **Compartilhado com** (ao lado deles, embaixo deles no celular), depois que você compartilha o projeto com alguém: cada pessoa, com as iniciais e o que fez por último (“Comentou em “Capítulo 3” · há 2 h”, “Ainda não abriu”). Clique em uma, ou em **Participação**, para ver e alterar com quem ele é compartilhado (veja [Compartilhar um projeto com pessoas](#share-a-project-with-people)).
 - **Todas as sessões daqui** (ao lado deles, embaixo deles no celular): o que toda sessão do projeto recebe. **Pasta** (a pasta dele e com quantas outras ele trabalha: clique para ir à aba **Arquivos**), **Diretrizes** (o início das diretrizes dele: clique para ir a **Configurações**), **Memória** (o que ele lembra, em uma linha: “12 notas · 8 artigos · 5 documentos”, com os artigos só enquanto a memória wiki está ativada; clique para ir à aba **Memória**), **Habilidades** (quantas são só dele) e **Começa como** (o agente dele).
 - **Os projetos que ele reúne**, para um grupo: cada um dos projetos, com quantas sessões tem. Clique em um para abri-lo.
-- **De onde veio**, sob a pasta dele em **Todas as sessões daqui**, para um projeto enviado de outra máquina: “Copiado de laptop · 27 nov” ou “Movido de laptop · 27 nov”. Um projeto mantido em sincronia informa isso sob o nome dele (veja [Ver e controlar a sincronização](#see-and-control-the-syncing)).
+- **De onde veio**, sob a pasta dele em **Todas as sessões daqui**, para um projeto enviado de outra máquina: “Copiado de laptop · 27 nov” ou “Movido de laptop · 27 nov”. Um projeto mantido em sincronia, ou vinculado por uma pasta compartilhada, informa isso sob o nome dele (veja [Ver e controlar a sincronização](#see-and-control-the-syncing)).
 
 ### Arquivos
 
@@ -405,9 +405,9 @@ Cada link é um código aleatório longo que abre um projeto para uma pessoa. Um
 
 ## Enviar um projeto para outra máquina
 
-Se o Hydor roda em mais de uma máquina (veja [Usar outras máquinas a partir de um só app](/guide/devices#use-other-machines-from-one-app)), um projeto pode ir de uma para outra: como uma **cópia**, **movida** em definitivo, ou como uma cópia que você **mantém em sincronia** com a primeira. É uma única caixa de diálogo, aberta pelo menu do projeto, e o projeto chega inteiro à outra máquina: seus arquivos com o histórico do Git, suas habilidades, o que os agentes lembram sobre ele, sua wiki, seus documentos, o que ele guardou e seus agentes.
+Se o Hydor roda em mais de uma máquina (veja [Usar outras máquinas a partir de um só app](/guide/devices#use-other-machines-from-one-app)), um projeto pode ir de uma para outra: como uma **cópia**, **movida** em definitivo, ou como uma cópia que você **mantém em sincronia** com a primeira. Quando as duas máquinas já têm a pasta do projeto, em um NAS ou unidade de rede, os dois projetos podem ser vinculados com **Usar uma pasta compartilhada**, e nenhum arquivo é copiado. É uma única caixa de diálogo, aberta pelo menu do projeto. Uma cópia, uma mudança ou uma cópia mantida em sincronia chega inteira à outra máquina: seus arquivos com o histórico do Git, suas habilidades, o que os agentes lembram sobre ele, sua wiki, seus documentos, o que ele guardou e seus agentes.
 
-Cada máquina precisa rodar o Hydor 0.120.0 ou mais recente. Uma máquina com uma versão mais antiga avisa (“… runs Hydor …: update it there to send projects to it”); atualize-a de onde você está (veja [Quando uma máquina tem um Hydor mais antigo](/guide/devices#when-a-machine-has-an-older-hydor)). Um grupo de projetos não pode ser enviado: envie os projetos um por um.
+Cada máquina precisa rodar o Hydor 0.120.0 ou mais recente; vincular uma pasta compartilhada exige uma versão ainda mais nova, nas duas. Uma máquina com uma versão mais antiga avisa (“… runs Hydor …: update it there to send projects to it” ou “… to link a shared folder with it”); atualize-a de onde você está (veja [Quando uma máquina tem um Hydor mais antigo](/guide/devices#when-a-machine-has-an-older-hydor)). Um grupo de projetos não pode ser enviado nem vinculado: faça isso com os projetos dele um por um.
 
 ### Abrir a caixa de diálogo e escolher como
 
@@ -416,14 +416,15 @@ Cada máquina precisa rodar o Hydor 0.120.0 ou mais recente. Uma máquina com um
 3. Em **Como**, escolha uma opção:
    - **Copiar**: uma cópia vai para lá, e este projeto continua como está.
    - **Manter em sincronia**: uma cópia vai para lá, e uma alteração em qualquer um dos dois chega ao outro enquanto as duas máquinas estiverem ligadas (veja [Manter duas cópias em sincronia](#keep-two-copies-in-sync)). Fica esmaecida (“One of the two must be this machine”) quando o projeto está em uma de suas outras máquinas e a que vai recebê-lo também é outra: a máquina em que você abriu o app precisa ser uma das duas, pois é ela que mantém o vínculo.
+   - **Usar uma pasta compartilhada**: nada é copiado, porque as duas máquinas já têm a pasta do projeto. Os dois projetos são vinculados, e o que o Hydor guarda de um projeto é mantido em sincronia (veja [Usar uma pasta compartilhada](#use-a-shared-folder)). Fica desativado da mesma forma que **Manter em sincronia** (“Uma das duas precisa ser esta máquina”) e para uma máquina que apenas usa esta (“Vincular pelo Hydor em …”).
    - **Mover**: o projeto vai para lá e sai desta máquina; a pasta dele vai para a Lixeira aqui (veja [Mover um projeto](#move-a-project)). Uma linha sob as opções avisa isso.
-4. Confira **O que vai** e **Where on …** (abaixo) e clique em **Copiar**, **Manter em sincronia** ou **Mover**, conforme sua escolha. **Cancelar** sai sem enviar nada.
+4. Para **Copiar**, **Manter em sincronia** e **Mover**, confira **O que vai** e **Onde em …** (abaixo) e clique no botão com o nome da escolha. Para **Usar uma pasta compartilhada**, **A pasta dele em …** e duas listas curtas ocupam o lugar (veja [Usar uma pasta compartilhada](#use-a-shared-folder)), e o botão é **Vincular**. **Cancelar** sai sem enviar nem vincular nada.
 
-O Hydor pergunta à máquina em que o projeto está o que ela levaria, antes de você enviar qualquer coisa, e pergunta à outra máquina onde colocaria o projeto, então a caixa de diálogo mostra números reais.
+Para uma cópia, uma mudança e uma cópia mantida em sincronia, o Hydor pergunta à máquina em que o projeto está o que ela levaria, antes de você enviar qualquer coisa, e pergunta à outra máquina onde colocaria o projeto, então a caixa de diálogo mostra números reais.
 
 ### O que vai com um projeto
 
-Em **O que vai**, a primeira linha diz quanto da pasta do projeto vai: “1,284 files · 2.3 GB, with its Git history”. Uma linha abaixo, **Also**, lista o que mais vai, apenas os tipos que o projeto tem: “3 skills · 42 memory notes · its wiki · 5 documents · 12 kept things · its agent”. Tudo o que está abaixo vai:
+Isto vale para **Copiar**, **Manter em sincronia** e **Mover**: **Usar uma pasta compartilhada** não envia nada. Em **O que vai**, a primeira linha diz quanto da pasta do projeto vai: “1,284 files · 2.3 GB, with its Git history”. Uma linha abaixo, **Also**, lista o que mais vai, apenas os tipos que o projeto tem: “3 skills · 42 memory notes · its wiki · 5 documents · 12 kept things · its agent”. Tudo o que está abaixo vai:
 
 - **Its details**: nome, cor, do que se trata, suas diretrizes, o agente com que suas sessões começam (quando é um agente nativo ou um dos agentes do próprio projeto; qualquer outro é descartado) e suas configurações de memória wiki, conhecimento compartilhado e de poder ser pesquisado a partir de outros projetos.
 - **Pasta do app**, com o histórico do Git (a pasta `.git`), para que seja também um repositório funcional lá.
@@ -482,16 +483,20 @@ Depois que essa máquina permite que esta a abra (veja [Permitir que uma máquin
 - os **arquivos** do projeto (a pasta dele),
 - suas **habilidades** e sua **wiki** (quando ele tem uma),
 - seus **detalhes**: nome, cor, do que se trata e suas diretrizes,
+- seus **agentes**: os que trabalham no projeto e o agente com que as sessões dele começam,
+- suas **configurações**: a memória wiki e o máximo de documentos que a wiki dele lê, se as sessões dele também pesquisam o conhecimento compartilhado, se outros projetos podem pesquisá-lo e quais habilidades estão ativadas ou desativadas para ele,
 - suas **notas da memória**: as notas e descobertas que os agentes escreveram. Tópicos e perfis são resumos próprios de cada máquina e ficam como estão.
 
 Algo que o projeto guardou (uma página, um documento, uma imagem…) é um arquivo na pasta dele, então sincroniza como arquivo, e o projeto da outra máquina lê a alteração como uma nova versão daquilo.
+
+**Como os agentes vão.** Um agente que trabalha no projeto também é criado na outra máquina, trabalhando no projeto de lá. Os agentes das duas máquinas que têm o mesmo nome são considerados um só agente. Quando um deles é alterado, o que mudou vai para o outro, campo por campo; onde os dois alteraram o mesmo campo, vale o da máquina que mantém o vínculo. Um agente que você exclui em uma máquina também é excluído na outra, a menos que tenha agendamentos lá: nesse caso ele fica. Um que também trabalha em outros projetos lá é apenas removido deste projeto. Um que só saiu do projeto na outra máquina e ainda existe lá, ou que trabalha em todos os projetos, não é excluído. Um agente embutido nunca é alterado nem excluído dessa forma. O que pertence a uma máquina fica nela: os agendamentos de um agente, a caixa de entrada e os resultados dele, as páginas para onde vão os resultados, os projetos em que ele trabalha e de onde foi importado. O agente com que as sessões de um projeto começam é o mesmo agente nas duas máquinas: um embutido por si só, um dos seus como o agente com que está pareado, que é criado primeiro.
 
 **O que não é:**
 
 - **A pasta própria do Git** (`.git`): cada máquina mantém seu próprio histórico. Use o próprio Git (push e pull) para compartilhar commits; o que está nos arquivos de trabalho sincroniza como qualquer outra alteração.
 - **O que o Git ignora**: em um projeto cuja pasta é um repositório Git, os arquivos que o Git ignora ficam na máquina deles; os arquivos que ele rastreia e os novos que ele não ignora sincronizam. Um projeto que não é um repositório sincroniza todos os seus arquivos.
 - **Pastas que um comando refaz**, como `node_modules`, ambientes Python e caches.
-- Suas conversas, execuções de experimentos, documentos e agentes, como numa cópia. Um projeto com mais de 200.000 arquivos não pode ser mantido em sincronia.
+- Suas conversas, execuções de experimentos, **agendamentos** e documentos, como numa cópia: ficam na máquina em que estão. Um agendamento pode ser movido sozinho para a outra máquina (veja [Mover uma tarefa para outra máquina](/guide/tasks#move-a-task-to-another-machine)). Um projeto com mais de 200.000 arquivos não pode ser mantido em sincronia.
 
 **Quando:** uma rodada acontece quando o vínculo é criado e, depois, a cada 30 segundos a 5 minutos (quanto mais rápida foi a última rodada, mais cedo vem a próxima), quando você clica em **Sincronizar agora** e alguns segundos após uma alteração na pasta do projeto em qualquer uma das máquinas: a máquina que não mantém o vínculo avisa a outra na hora, enquanto as duas estiverem ligadas. Uma rodada leva as alterações nos dois sentidos: um arquivo novo ou alterado vai para a outra máquina, e um arquivo que você exclui também é excluído lá (ele vai para a Lixeira dessa máquina). As páginas abertas em qualquer uma das máquinas, como uma pasta em Arquivos ou um arquivo aberto, mostram os arquivos que chegam sem precisar atualizar.
 
@@ -507,13 +512,13 @@ Quando um arquivo mudou nas duas máquinas desde a última rodada, o Hydor mant�
 
 ou seja, o nome do arquivo, depois “conflict”, o nome da máquina de onde veio aquela versão e quando foi alterada pela última vez (UTC), e então a extensão. As duas cópias recebem os dois arquivos. Dê uma olhada neles, fique com o que quiser e exclua o outro. Um aviso informa, uma vez por rodada, quando isso aconteceu, e o painel do projeto os lista em **Alterado nas duas** (veja abaixo).
 
-Quando um arquivo foi excluído em uma máquina e alterado na outra, o alterado vence e volta para a máquina que o excluiu. Um detalhe (o nome, por exemplo) alterado nas duas vale o da máquina que mantém o vínculo. Uma nota da memória que uma máquina esqueceu também é esquecida na outra, e uma nota nova em uma é adicionada à outra.
+Quando um arquivo foi excluído em uma máquina e alterado na outra, o alterado vence e volta para a máquina que o excluiu. Um detalhe (o nome, por exemplo), um agente ou uma configuração alterados nas duas vale o da máquina que mantém o vínculo. Uma nota da memória que uma máquina esqueceu também é esquecida na outra, e uma nota nova em uma é adicionada à outra.
 
 ### Quando uma rodada removeria muitos arquivos
 
 A sincronização leva as exclusões de um lado ao outro, então um erro poderia se espalhar: uma pasta esvaziada, ou um disco que não foi montado, em uma máquina esvaziaria a outra. Quando uma rodada removeria mais de 20 arquivos de uma parte do projeto e mais da metade do que ele conhecia ali, o Hydor retém essas remoções. O projeto diz **Retido**, e o painel diz o que faria: “… would remove 1,200 files on GPU box: Sync anyway, or Stop syncing”. Nada mais fica parado.
 
-Veja o que aconteceu naquela máquina. Se as remoções são o que você queria, clique em **Sincronizar mesmo assim** (no painel ou no menu do projeto); caso contrário, recoloque os arquivos ou **Parar sincronização**. A mesma retenção vale para o esquecimento de muitas notas.
+Veja o que aconteceu naquela máquina. Se as remoções são o que você queria, clique em **Sincronizar mesmo assim** (no painel ou no menu do projeto); caso contrário, recoloque os arquivos ou **Parar sincronização**. A mesma retenção vale para o esquecimento de muitas notas e para a exclusão de muitos agentes. Quando uma máquina perdeu todos os agentes de uma vez, nada é excluído nem criado na outra por causa disso até você clicar em **Sincronizar mesmo assim**.
 
 ### Ver e controlar a sincronização
 
@@ -525,18 +530,47 @@ Um projeto mantido em sincronia mostra o estado sob o nome dele na página do pr
 - **Retido**: remoções esperam a sua palavra (veja acima).
 - **Sem sincronia**: algo deu errado; o painel diz o quê.
 
-Clique na linha para abrir **Mantido em sincronia**: o estado, “Its copy: *Thesis* on *GPU box*”, os arquivos **Alterado nas duas** com o nome com que cada um foi mantido e quando, e os botões:
+Clique na linha para abrir **Mantido em sincronia**: o estado, “Cópia dele: *Thesis* em *GPU box*” (“Vinculado a *Thesis* em *GPU box*” para uma pasta compartilhada), os arquivos **Alterado nas duas** com o nome com que cada um foi mantido e quando, **O que é mantido em sincronia** (abre as duas listas do que é mantido em sincronia e do que fica em cada máquina, como a caixa de diálogo as mostra), e os botões:
 
 - **Sincronizar agora** inicia uma rodada imediatamente (na máquina que mantém o vínculo). Quando há remoções retidas, ele diz **Sincronizar mesmo assim**.
 - **Parar sincronização** a encerra. Na máquina que mantém o vínculo, encerra para os dois projetos; as duas cópias ficam como estão, e nada é excluído. Se feito na outra máquina, aquele projeto deixa de sincronizar, e a máquina que mantém o vínculo percebe e encerra o vínculo, com um aviso. Se você excluir o projeto em uma máquina, o vínculo também termina.
 
 Os mesmos dois estão no menu do projeto (veja [O menu do projeto](#the-projects-menu)). Um agente pode fazer os dois por você (“Mantenha este projeto em sincronia com o laptop”).
 
+### Usar uma pasta compartilhada
+
+Use isto quando as duas máquinas já têm a pasta do projeto, cada uma por um caminho próprio: uma pasta em um NAS ou outra unidade de rede que as duas montam, ou uma pasta que um contêiner vê em um caminho diferente do computador em que ele roda. Nada é copiado. **Usar uma pasta compartilhada** vincula o projeto daqui ao projeto dessa pasta na outra máquina e mantém em sincronia o que o Hydor guarda de um projeto além dos arquivos: os detalhes, os agentes e as configurações, as habilidades e as notas. Os arquivos são uma pasta que as duas máquinas usam, então não há nada para sincronizar nela.
+
+1. Abra a caixa de diálogo como em [Abrir a caixa de diálogo e escolher como](#open-the-dialog-and-choose-how), escolha a máquina em **Para** e **Usar uma pasta compartilhada** em **Como**.
+2. Em **A pasta dele em** essa máquina, o Hydor procura a pasta lá por conta própria (“Procurando em GPU box…”) e a preenche quando a encontra. Se não conseguir, ou se encontrar a errada, digite o caminho como o Hydor dessa máquina o vê, como `/volume2/dev/shop`: em um contêiner, o caminho dentro dele. O Hydor verifica um instante depois que você para de digitar, ou quando você pressiona Enter ou sai do campo.
+3. O Hydor confirma que os dois caminhos são uma só pasta: coloca um pequeno arquivo na pasta por um instante a partir da máquina em que o projeto está e o procura na outra máquina. Ele é removido logo em seguida; se algo interromper a verificação no meio, a máquina que o criou o remove sozinha depois de um minuto. Quando a máquina do próprio projeto não pode gravar na pasta, o Hydor tenta ao contrário, com o caminho que você digitou. “A mesma pasta que esta” sob o campo significa que é.
+4. Quando a outra máquina já tem um projeto dessa pasta, a caixa de diálogo avisa (“Já existe um projeto dele lá, “Loja”: os dois ficam vinculados. Onde forem diferentes, valem as configurações deste.”), e é esse projeto que é vinculado. Quando não tem nenhum, o Hydor cria um lá com o nome, a cor, a descrição e as diretrizes deste projeto, que é um projeto como qualquer outro.
+5. Confira as duas listas sob o campo, **Em sincronia** e **Em cada máquina** (abaixo), e clique em **Vincular**. Quando termina, a caixa de diálogo diz ““Loja” está vinculado a GPU box” e “Ele está vinculado ao projeto que estava lá.” quando encontrou um. Um aviso também informa você.
+
+**O que é mantido em sincronia.** Seus detalhes (nome, cor, descrição e diretrizes), seus agentes, o agente com que as sessões dele começam e as configurações, suas habilidades e quais delas estão ativadas ou desativadas para ele, e suas notas, descobertas e wiki. O modo como agentes e configurações vão é o descrito em [Manter duas cópias em sincronia](#keep-two-copies-in-sync). **O que fica em cada máquina:** suas conversas e execuções de experimentos, seus agendamentos (você pode movê-los um por um), os documentos adicionados à Memória e os links de compartilhamento, as outras pastas com que ele trabalha, e programas, logins e chaves.
+
+**Nada na pasta é gravado, renomeado ou removido** pelo vínculo: o pequeno arquivo da verificação, que some logo em seguida, é tudo o que o Hydor coloca lá. A pasta não é listada, observada nem tocada por uma rodada.
+
+**Quem vence.** Na primeira vez, onde os dois projetos têm um valor e eles são diferentes (um nome, uma diretriz, uma configuração, um campo de agente), vence o projeto de onde você vinculou; o que só um deles tem vai para o outro. Depois disso, uma alteração em um vai para o outro, e o que mudou nos dois vale o da máquina que mantém o vínculo (veja [Manter duas cópias em sincronia](#keep-two-copies-in-sync)). As rodadas acontecem como numa cópia mantida em sincronia: quando o vínculo é feito, a cada poucos minutos e quando você clica em **Sincronizar agora**. Uma pasta compartilhada não é observada, então uma alteração nela não inicia uma rodada.
+
+**Quando não pode ser vinculado,** a caixa de diálogo diz o motivo, em palavras, e **Vincular** fica desativado:
+
+- “Não é a mesma pasta: um arquivo colocado em uma não apareceu na outra”: os dois caminhos são duas pastas.
+- “Não há pasta em … em GPU box”.
+- “Loja” já está em sincronia com …: pare isso lá primeiro” (ou “… já está em sincronia com … lá: pare isso lá primeiro”, quando é o projeto da outra máquina): um projeto é vinculado ou mantido em sincronia com uma máquina de cada vez.
+- “Nenhuma das máquinas pode gravar nessa pasta, então o Hydor não consegue saber se é a mesma”: uma pasta somente leitura nas duas.
+- “A pasta de “Loja” não está lá agora”: uma unidade que não está conectada. Conecte-a e tente de novo. Um vínculo já feito espera do mesmo modo: enquanto a unidade está ausente, as notas esperam.
+- “Ele já está nessa máquina: escolha outra máquina”: a máquina que você escolheu é esta com outro nome.
+
+As duas máquinas precisam de um Hydor que vincule pastas compartilhadas: para uma que não tem, a caixa de diálogo diz “… runs Hydor …: update it there to link a shared folder with it” (veja [Quando uma máquina tem um Hydor mais antigo](/guide/devices#when-a-machine-has-an-older-hydor)). Uma máquina que apenas usa esta (veja [Enviar para uma máquina que usa esta](#send-to-a-machine-that-uses-this-one)) nunca é vinculada daqui, já que o que ela tem da pasta (notas, agentes, habilidades) chegaria aqui sem a palavra da pessoa dela: a opção fica desativada com “Vincular pelo Hydor em …”. Vincule-a pelo Hydor dessa máquina, onde esta é uma máquina como qualquer outra depois que ela permite que esta a abra (veja [Permitir que uma máquina sua abra esta](/guide/devices#let-a-machine-you-use-open-this-one)).
+
+**Parando.** **Parar sincronização** encerra o vínculo como numa cópia mantida em sincronia (veja [Ver e controlar a sincronização](#see-and-control-the-syncing)): os dois projetos e a pasta ficam como estão, e nada é excluído. Um projeto vinculado por uma pasta compartilhada **não pode ser movido** (“A pasta dele é compartilhada com …: pare isso primeiro”), já que movê-lo colocaria os arquivos da outra máquina na Lixeira. O estado dele aparece como o de uma cópia, e o painel acrescenta “Uma pasta, vista pelas duas máquinas: os arquivos não são copiados.”
+
 ### Mover um projeto
 
 **Mover** envia o projeto e, quando ele chegou inteiro e verificado, o remove daqui, com o que ele continha, já que tudo isso agora está na outra máquina. Ao contrário de **Excluir o projeto** (veja [Excluir um projeto](#delete-a-project)), nada dele fica para trás para o resto do seu trabalho nesta máquina: a pasta, as habilidades e os arquivos soltos nos documentos dele vão para a Lixeira (você pode recuperá-los de lá); seus documentos, o que ele guardou e os agentes próprios são removidos (um agente que também trabalha em outros projetos continua para eles); e suas notas da memória são esquecidas, o que você ainda pode ver no histórico da memória. As conversas dele ficam nesta máquina, sem projeto; um projeto movido começa sem nenhuma. Se a Lixeira estiver em outro disco e não puder receber a pasta, a pasta fica onde estava e a caixa de diálogo avisa.
 
-Nada é removido até que a cópia lá esteja inteira: se o envio falhar ou você o cancelar, o projeto continua aqui. A página de um projeto movido se fecha depois que você fecha a caixa de diálogo, já que ele não está mais aqui. Para continuar trabalhando nos dois, use **Copiar** ou **Manter em sincronia**.
+Nada é removido até que a cópia lá esteja inteira: se o envio falhar ou você o cancelar, o projeto continua aqui. A página de um projeto movido se fecha depois que você fecha a caixa de diálogo, já que ele não está mais aqui. Para continuar trabalhando nos dois, use **Copiar** ou **Manter em sincronia**. Um projeto cuja pasta é compartilhada com outra máquina não pode ser movido, já que os arquivos da outra máquina iriam para a Lixeira: pare o vínculo primeiro (veja [Usar uma pasta compartilhada](#use-a-shared-folder)).
 
 ## Conhecimento compartilhado: documentos que toda sessão pode pesquisar
 
@@ -677,6 +711,8 @@ As ferramentas de conhecimento nunca trazem os documentos de outro projeto, nem 
 - "Pare de compartilhar meu projeto Tese com o Nikos."
 - “Copie meu projeto Tese para a minha máquina com GPU, sem node_modules, e me avise quando ele chegar lá.”
 - “Mantenha este projeto em sincronia com o laptop.”
+- “Minha pasta do NAS ~/nas/shop é a mesma pasta que /volume2/dev/shop na máquina NAS. Vincule meu projeto Loja ao de lá.”
+- “Quais dos meus projetos compartilham a pasta com outra máquina?”
 - "Meu notebook permite que este servidor o abra. Envie meu projeto Tese daqui para o notebook e mantenha os dois em sincronia."
 - “Mova meu projeto Impostos 2026 para o desktop de casa.”
 - “Envie o projeto Tese para o meu laptop.”

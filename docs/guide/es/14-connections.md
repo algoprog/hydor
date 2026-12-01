@@ -12,7 +12,7 @@ Los agentes pueden hacer más cuando les das herramientas. Hay tres lugares para
 - **La bóveda** (la pestaña **Claves** de la misma página): claves de API, tokens y las contraseñas de los inicios de sesión. Una clave de API es una contraseña que te da un servicio para que los programas puedan usar tu cuenta. Los agentes las usan para llamar a un servicio, iniciar sesión en un sitio o ejecutar un programa, pero nunca las ven.
 - **Servidores MCP y plugins** ([Configuración → Servidores MCP](/settings?s=mcp) y [Configuración → Plugins](/settings?s=plugins)): servidores de herramientas que configuras tú mismo, para Claude Code, Codex o Custom, y plugins que aportan habilidades y herramientas a todos los agentes (consulta [Plugins](/guide/plugins)).
 
-MCP (el Model Context Protocol) es la forma común en que un servicio ofrece herramientas a los agentes. Una cuenta conectada es un servidor MCP que Hydor configura y en el que inicia sesión para todos los agentes. Los servidores MCP de Configuración → Agentes son los que configuras a mano, con un comando o una dirección.
+MCP (el Model Context Protocol) es la forma común en que un servicio ofrece herramientas a los agentes. Una cuenta conectada es un servidor MCP que Hydor configura y en el que inicia sesión para todos los agentes. Los servidores MCP de Configuración → Agentes son los que configuras a mano, con un comando o una dirección. Las cuentas conectadas y los servidores MCP también se pueden mantener iguales en otra máquina, y el inicio de sesión y las claves de cada cuenta se quedan en cada máquina (consulta [Mantener sincronizadas las habilidades, los plugins y las conexiones](/guide/devices#keep-skills-plugins-and-connections-in-step)).
 
 ## Abrir Apps conectadas
 

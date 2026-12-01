@@ -4,7 +4,7 @@
 // keeps how each run went. Examples start common ones from a short form.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearch } from 'wouter';
-import { CalendarClock, CalendarDays, ChevronDown, Copy, CopyPlus, Eye, FlaskConical, LayoutDashboard, ListChecks, MailX, MoreHorizontal, Pencil, Play, Plus, Trash2, Webhook } from 'lucide-react';
+import { CalendarClock, CalendarDays, ChevronDown, Copy, CopyPlus, Eye, FlaskConical, LayoutDashboard, ListChecks, MailX, MonitorUp, MoreHorizontal, Pencil, Play, Plus, Trash2, Webhook } from 'lucide-react';
 import { scheduleText, type ScheduledTask, type TaskApp, type TaskDraft, type TaskRun, type TaskSchedule } from '@shared/automations';
 import { isConfidential } from '@shared/confidential';
 import { hookHelp } from '@shared/engineering';
@@ -25,6 +25,8 @@ import { autoOfferedFor, useAutoModel } from '../assistants/autoModel';
 import { AgentPicker } from '../home/AgentPicker';
 import { ProjectSelect } from '../apps/Form';
 import { History } from '../automations/History';
+import { openMoveDialog } from '../automations/MoveHost';
+import { useMoveTargets } from '../automations/moveTargets';
 import { HookOptions } from '../automations/HookOptions';
 import { boxCls, browserZone, localTime, OutcomeBadge, RunDots } from '../automations/parts';
 import { defaultMode, lastAgent, TemplateGallery } from '../automations/Templates';
@@ -121,6 +123,8 @@ function PlainTaskRow({ t, onEdit, onDuplicate, onChanged, flush }: { t: Schedul
   const [confirm, confirmNode] = useConfirm();
   const [running, setRunning] = useState(false);
   const [history, setHistory] = useState(false);
+  // Another machine it could run on (a schedule that posts into a conversation here stays here).
+  const canMove = useMoveTargets().length > 0 && !t.target;
   const failed = t.lastStatus && t.lastStatus !== 'ok';
   const Icon = t.schedule.kind === 'webhook' ? Webhook : t.schedule.kind === 'watch' ? Eye : CalendarClock;
   const hasMore = !!(t.schedule.kind === 'watch' && t.check) || !!(t.pausedReason && !t.enabled) || !!(t.lastAt || t.recent?.length) || !!(t.schedule.kind === 'webhook' && t.hookPath) || history;
@@ -167,7 +171,7 @@ function PlainTaskRow({ t, onEdit, onDuplicate, onChanged, flush }: { t: Schedul
           <IconButton ref={setAnchor} label="Task menu" size="sm" onClick={() => setMenu((m) => !m)}>
             {running ? <Throbber /> : <MoreHorizontal size={16} />}
           </IconButton>
-          <Popover anchor={{ current: anchor }} open={menu} onClose={() => setMenu(false)} align="end" width={210}>
+          <Popover anchor={{ current: anchor }} open={menu} onClose={() => setMenu(false)} align="end" width={240}>
             <MenuItem
               icon={<Play size={14} />}
               onClick={async () => {
@@ -214,6 +218,11 @@ function PlainTaskRow({ t, onEdit, onDuplicate, onChanged, flush }: { t: Schedul
             <MenuItem icon={<CopyPlus size={14} />} onClick={() => (setMenu(false), onDuplicate())}>
               Duplicate
             </MenuItem>
+            {canMove && (
+              <MenuItem icon={<MonitorUp size={14} />} onClick={() => (setMenu(false), openMoveDialog(t))}>
+                Move to another machine…
+              </MenuItem>
+            )}
             {t.schedule.kind === 'webhook' && (
               <MenuItem
                 icon={<RefreshIcon size={14} />}

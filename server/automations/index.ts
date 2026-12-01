@@ -11,6 +11,7 @@ import { draftFromSession } from './draft.ts';
 import { hookRoutes } from './hooks.ts';
 import { nextRuns } from './schedule.ts';
 import { automationTools, decide, getProposal, migrateProposals, noteSpawn } from './tools.ts';
+import { carryRoutes } from './carry.ts';
 import { checkWatch, validWatch } from './watch.ts';
 import { findOf, useAccountDeps, watchAccounts } from './account-watch.ts';
 import { scheduleWeek } from './week.ts';
@@ -67,6 +68,8 @@ export const automations: Feature = {
     app.get('/api/automations/proposals/:id', async (req) => ({ proposal: getProposal(d.db, id(req)) }));
     app.post('/api/automations/proposals/:id/confirm', async (req) => ({ proposal: await decide(d, id(req), true, body(req).task) }));
     app.post('/api/automations/proposals/:id/decline', async (req) => ({ proposal: await decide(d, id(req), false) }));
+    // What each machine does for its own schedules when one moves to another machine (move.ts is the hub that asks).
+    carryRoutes(d);
     hookRoutes(d);
   },
   tools: (ctx) => automationTools(ctx),

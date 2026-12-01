@@ -3,6 +3,8 @@
 // makes (files written, renamed or removed, details and notes). shared/transfer.ts has the shapes; hub.ts drives them.
 //
 // The same functions answer the hub's own endpoint (endpoints.ts calls them directly) and other hubs (the routes below).
+// A project whose mark says its folder is shared (the two are one folder both machines have) has no folder here at all: it is
+// not listed, and nothing in it is written, renamed or removed, whoever asks.
 // Every path goes through safe.ts; a file is written to a temporary name beside it and renamed over its place only when
 // the place still looks the way the hub saw it (`expect`), so a change made in between is never lost.
 import crypto from 'node:crypto';
@@ -20,16 +22,17 @@ import { deletePath, trashCopy } from '../../files.ts';
 import { addEntry, deleteEntry, entries } from '../../memory/store.ts';
 import { record } from '../../skillpack/history.ts';
 import { spaceSkillsDir, spaceSwitches, spaceView } from '../../skillpack/spaceSkills.ts';
-import { wikiMemoryOn, wikiRoot } from '../../wiki/roots.ts';
+import { wikiInProject, wikiMemoryOn, wikiRoot } from '../../wiki/roots.ts';
 import { spaceById, updateSpace } from '../index.ts';
 import { memoryKeyOf } from './carry.ts';
-import { keyOf, noteHash } from './merge.ts';
+import { keyOf, noteHash, type SettingsPatch } from './merge.ts';
 import { BundleError, isSafeRel, isTemporary, joinSafe, nameProblem, relativeTo, tempBeside } from './safe.ts';
 import { peerQuiet, peerRefresh } from './peer-watch.ts';
 import { bundleStream, readBundle } from './stream.ts';
+import { applyAgents, applySettings, settingsOf, syncAgents, type AgentDeps, type AgentsBody, type AgentsResult, type SettingsResult } from './sync-agents.ts';
 import { SYNC_FILE_LIMIT, walk } from './walk.ts';
 
-export type SyncDeps = Pick<Deps, 'db' | 'broadcast'>;
+export type SyncDeps = AgentDeps;
 
 const AREAS: SyncArea[] = ['folder', 'skills', 'wiki'];
 const isArea = (a: unknown): a is SyncArea => AREAS.includes(a as SyncArea);
@@ -64,17 +67,20 @@ export interface ApplyBody {
   rename?: { area: SyncArea; path: string; expect: Expect; to: string }[];
   remove?: { area: SyncArea; path: string; expect: Expect }[];
   details?: Partial<SyncDetails>;
+  settings?: SettingsPatch;
+  agents?: AgentsBody;
   addNotes?: SyncNote[];
   forgetNotes?: string[];
 }
-export interface ApplyResult {
-  op: 'rename' | 'remove' | 'details' | 'notes';
+export interface ApplyResult extends Partial<Pick<AgentsResult, 'made' | 'saved' | 'kept'>> {
+  op: 'rename' | 'remove' | 'details' | 'notes' | 'agents' | 'settings';
   area?: string;
   path?: string;
   ok: boolean;
   why?: string;
   size?: number;
   mtime?: number;
+  failed?: AgentsResult['failed'] | SettingsResult['failed'];
 }
 
 // ---- where a project's areas are ----------------------------------------------------------------------------
@@ -96,7 +102,9 @@ const realOr = (p: string) => {
 
 interface Roots {
   space: Space;
-  /** null: the folder is not there. */
+  /** Its folder is one that both machines have: it is never an area of its own, nor is a wiki in it. */
+  shared: boolean;
+  /** null: the folder is not there, or shared. */
   folder: string | null;
   skills: string;
   /** null: wiki memory is off for it, or its wiki has no folder yet. */
@@ -107,25 +115,38 @@ interface Roots {
   skip: string[];
 }
 
-function rootsOf(db: DB, id: string): Roots {
+/** `files: false`: as for a shared folder, whatever its mark says (the hub asks so before the mark is written, too). */
+function rootsOf(db: DB, id: string, o: { files?: boolean } = {}): Roots {
   const space = spaceById(db, id);
   if (!space) throw new HttpError(404, 'No such project');
   if (isGroup(space)) throw new HttpError(400, 'A group can’t be kept in sync');
-  const folder = isDir(space.folder) ? space.folder : null;
+  const shared = o.files === false || !!space.sync?.shared;
+  const there = isDir(space.folder);
+  const folder = there && !shared ? space.folder : null;
   let wiki: string | null = null;
   let wikiOn = false;
   try {
     wikiOn = wikiMemoryOn(db, id);
+    // One in the shared folder is the same files on both machines: none to keep in step.
+    if (wikiOn && shared && (!there || wikiInProject(db, id))) wikiOn = false;
     if (wikiOn) wiki = wikiRoot(db, id);
-  } catch {}
+    // A wiki that should be in a folder that is not there now is not an empty one.
+    if (!wiki && !there) wikiOn = false;
+  } catch {
+    // Where it is cannot be told: not an empty one.
+    wikiOn = false;
+  }
   if (wiki && !isDir(wiki)) wiki = null;
   const skip: string[] = [];
   if (wiki && folder) {
     const rel = relativeTo(realOr(folder), realOr(wiki));
     if (rel) skip.push(rel);
   }
-  return { space, folder, skills: spaceSkillsDir(id), wiki, wikiOn, skip };
+  return { space, shared, folder, skills: spaceSkillsDir(id), wiki, wikiOn, skip };
 }
+
+/** The project's shared folder is no area, so a file for it is refused in a word of its own. */
+const closed = (r: Roots, area: SyncArea) => r.shared && area === 'folder';
 
 const rootOf = (r: Roots, area: SyncArea): string | null => (area === 'folder' ? r.folder : area === 'skills' ? r.skills : r.wiki);
 
@@ -161,9 +182,12 @@ export function syncNotes(db: DB, folder: string): SyncNote[] {
 
 export const detailsOf = (s: Space): SyncDetails => ({ name: s.name, color: s.color, ...(s.description ? { description: s.description } : {}), ...(s.instructions ? { instructions: s.instructions } : {}) });
 
-/** What this machine's copy holds now. Throws (in words) when its folder has too many files to keep in step. */
-export async function syncState(d: SyncDeps, id: string): Promise<SyncState> {
-  const r = rootsOf(d.db, id);
+/**
+ * What this machine's copy holds now; `files: false` for a shared folder, which is not listed (it may be huge, and slow to walk).
+ * Throws (in words) when its folder has too many files to keep in step.
+ */
+export async function syncState(d: SyncDeps, id: string, o: { files?: boolean } = {}): Promise<SyncState> {
+  const r = rootsOf(d.db, id, o);
   const [folder, skills, wiki] = await Promise.all([
     r.folder ? listArea(r.folder, 'folder', r.skip) : null,
     // No skills folder yet is no skills, not an area that is missing.
@@ -171,7 +195,10 @@ export async function syncState(d: SyncDeps, id: string): Promise<SyncState> {
     // Wiki memory on but no wiki folder yet is an empty wiki, not one that is missing.
     r.wiki ? listArea(r.wiki, 'wiki', []) : r.wikiOn ? [] : null,
   ]);
-  return { details: detailsOf(r.space), files: { folder, skills, wiki }, notes: syncNotes(d.db, r.folder ?? r.space.folder), mark: r.space.sync ?? null };
+  // The rest as it is now, after the walk (which may take minutes): one that is leaving has lost its mark by then (arrive.ts leave).
+  const s = spaceById(d.db, id);
+  if (!s) throw new HttpError(404, 'No such project');
+  return { details: detailsOf(s), files: { folder, skills, wiki }, notes: syncNotes(d.db, s.folder), mark: s.sync ?? null, settings: settingsOf(d.db, s), ...syncAgents(d.db, s), ...(isDir(s.folder) ? {} : { away: true as const }) };
 }
 
 // ---- hashes and bytes ----------------------------------------------------------------------------------------
@@ -370,6 +397,7 @@ export async function syncPush(d: SyncDeps, id: string, stream: Readable, o: { s
           const res: PushResult = { area: rec.area, path: rec.path, ok: false };
           results.push(res);
           if (!isArea(rec.area)) return void (res.why = 'area');
+          if (closed(r, rec.area)) return void (res.why = 'shared');
           const root = writeRootOf(d, r, id, rec.area);
           if (!root) return void (res.why = rec.area === 'folder' ? 'no folder' : 'not here');
           const why = refused(rec.area, rec.path);
@@ -447,7 +475,7 @@ async function trash(abs: string) {
   }
 }
 
-/** The changes the hub makes: renames (a conflict's loser), removals (to the Trash), details and notes. */
+/** The changes the hub makes: renames (a conflict's loser), removals (to the Trash), details, agents, settings and notes. */
 export async function syncApply(d: SyncDeps, id: string, body: ApplyBody): Promise<{ results: ApplyResult[] }> {
   const r = rootsOf(d.db, id);
   const endQuiet = peerQuiet(id);
@@ -472,6 +500,7 @@ async function applyChanges(d: SyncDeps, id: string, r: Roots, body: ApplyBody, 
     results.push(res);
     try {
       if (!isArea(op.area) || !isSafeRel(op.path) || !isSafeRel(op.to)) throw new Error('path');
+      if (closed(r, op.area)) throw new Error('shared');
       const root = writeRootOf(d, r, id, op.area);
       if (!root) throw new Error('not here');
       const why = refused(op.area, op.to);
@@ -500,6 +529,7 @@ async function applyChanges(d: SyncDeps, id: string, r: Roots, body: ApplyBody, 
     results.push(res);
     try {
       if (!isArea(op.area) || !isSafeRel(op.path)) throw new Error('path');
+      if (closed(r, op.area)) throw new Error('shared');
       const root = rootOf(r, op.area);
       if (!root) throw new Error('not here');
       if (await viaLink(root, op.path, links)) throw new Error('link');
@@ -538,10 +568,21 @@ async function applyChanges(d: SyncDeps, id: string, r: Roots, body: ApplyBody, 
     }
   }
 
+  // Its agents before its settings: what its sessions start as must be there.
+  for (const [part, change] of [['agents', applyAgents], ['settings', applySettings]] as const) {
+    if (!b[part] || typeof b[part] !== 'object') continue;
+    try {
+      results.push(change(d, id, b[part]));
+    } catch (e) {
+      const why = (e as Error).message;
+      results.push(part === 'agents' ? { op: 'agents', ok: false, why, made: [], saved: [], kept: [], failed: [{ why }] } : { op: 'settings', ok: false, why, failed: [] });
+    }
+  }
+
   if (b.addNotes?.length || b.forgetNotes?.length) {
     const res: ApplyResult = { op: 'notes', ok: true };
     results.push(res);
-    const place = { scope: 'repo' as const, scopeKey: memoryKeyOf(r.folder ?? r.space.folder) };
+    const place = { scope: 'repo' as const, scopeKey: memoryKeyOf(r.space.folder) };
     const live = () => entries(d.db, { ...place, status: 'active', kinds: ['note', 'finding'], limit: 20000 });
     try {
       const have = new Set(live().map((e) => noteHash(e.kind, e.text)));
@@ -590,6 +631,7 @@ function checkedMark(v: unknown): ProjectSyncMark | null {
     state: m.state!,
     ...(typeof m.error === 'string' && m.error ? { error: m.error.slice(0, 500) } : {}),
     ...(Array.isArray(m.conflicts) && m.conflicts.length ? { conflicts: m.conflicts.slice(0, 10).map((c) => ({ path: String(c.path).slice(0, 300), copy: String(c.copy).slice(0, 300), at: Number(c.at) || 0 })) } : {}),
+    ...(m.shared === true ? { shared: true as const } : {}),
   };
 }
 
@@ -600,6 +642,8 @@ export function setSyncMark(d: SyncDeps, id: string, mark: unknown, ifLink?: str
   if (!s) throw new HttpError(404, 'No such project');
   // `ifLink`: only when the mark now is that link's (a link that ended must not clear what another one wrote).
   if (ifLink && s.sync?.link !== ifLink) return false;
+  // A shared folder's link stays one while it lasts: a keeper that went back to an older Hydor does not say so any more.
+  if (m && s.sync?.shared && s.sync.link === m.link) m.shared = true;
   if (JSON.stringify(s.sync ?? null) === JSON.stringify(m)) return false;
   const { sync: _was, ...rest } = s;
   d.db.prepare('update spaces set data = ? where id = ?').run(JSON.stringify(m ? { ...rest, sync: m } : rest), id);
@@ -614,7 +658,8 @@ export function setSyncMark(d: SyncDeps, id: string, mark: unknown, ifLink?: str
 export function syncRoutes(d: Deps) {
   const id = (req: { params: unknown }) => String((req.params as { id: string }).id);
   const body = (req: { body: unknown }) => (req.body ?? {}) as Record<string, unknown>;
-  d.app.get('/api/projects/:id/sync/state', async (req) => syncState(d, id(req)));
+  // `files=0`: without a look in its folder (a shared one).
+  d.app.get('/api/projects/:id/sync/state', async (req) => syncState(d, id(req), { files: (req.query as Record<string, string | undefined> | undefined)?.files !== '0' }));
   d.app.post('/api/projects/:id/sync/hashes', async (req) => (body(req).stat === true ? syncStats(d, id(req), body(req).files) : syncHashes(d, id(req), body(req).files)));
   d.app.post('/api/projects/:id/sync/pull', { compress: false } as object, async (req, reply) => {
     const stream = syncPull(d, id(req), body(req).files);

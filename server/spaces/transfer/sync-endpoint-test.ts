@@ -16,9 +16,17 @@ import { listTrash } from '../../files.ts';
 import { addEntry, entries } from '../../memory/store.ts';
 import { history } from '../../skillpack/history.ts';
 import { skillsOf, spaceSkillsDir } from '../../skillpack/spaceSkills.ts';
-import { createSpace, spaceById } from '../index.ts';
+import { agentVersions } from '../../assistants/versions.ts';
+import { allAssistants, findAssistant, removeAssistant, saveAssistant } from '../../assistants/store.ts';
+import { setSpaceSwitch, spaceSwitches } from '../../skillpack/spaceSkills.ts';
+import { setWikiSettings } from '../../wiki/settings/settings.ts';
+import { wikiRoot } from '../../wiki/roots.ts';
+import { createSpace, spaceById, updateSpace } from '../index.ts';
+import { defHash } from './agents-merge.ts';
+import { leave } from './arrive.ts';
 import { memoryKeyOf } from './carry.ts';
 import { noteHash } from './merge.ts';
+import { agentDef, checkedAgents, checkedAgentsResult, checkedSettings } from './sync-agents.ts';
 import { syncApply, syncHashes, syncPull, syncPush, syncState, syncStats, setSyncMark, type PullFile } from './sync-endpoint.ts';
 import { bundleStream, readBundle } from './stream.ts';
 
@@ -34,7 +42,9 @@ fs.mkdirSync(process.env.HOME, { recursive: true });
 const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'hydor-syncep-test-')));
 const db = openDb(path.join(tmp, 'test.db'));
 const told: { id: string; data: any }[] = [];
-const d = { db, broadcast: (e: any) => told.push(e) } as unknown as Deps;
+/** The schedules there are: the agents (extra.assistant) they run as, and the project they run in. */
+let schedules: { extra: { assistant?: string; space?: string }; cwd?: string }[] = [];
+const d = { db, broadcast: (e: any) => told.push(e), scheduler: { list: () => schedules, remove: () => {} } } as unknown as Deps;
 
 let passed = 0;
 const tests: [string, () => Promise<void>][] = [];
@@ -426,6 +436,257 @@ test('files arriving in the folder are told to the pages: one \'files\' feature 
   assert.equal(filesTold().length, 3);
   for (const f of ['fev2.txt', 'fev3.txt', 'fev4.txt']) fs.rmSync(path.join(folder, f), { force: true });
   fs.rmSync(path.join(spaceSkillsDir(id), 'tidy-files'), { recursive: true, force: true });
+});
+
+// ---- agents and settings ----------------------------------------------------------------------------------------
+
+const agentsFolder = path.join(tmp, 'agents-proj');
+fs.mkdirSync(agentsFolder);
+const P = createSpace(db, { name: 'Shop', folder: agentsFolder, wikiMemory: false });
+fs.mkdirSync(path.join(tmp, 'other-proj'));
+const Q = createSpace(db, { name: 'Other', folder: path.join(tmp, 'other-proj'), wikiMemory: false });
+const agentsOp = async (body: object) => (await syncApply(d, P.id, { agents: body as never })).results.find((r) => r.op === 'agents')! as { ok: boolean; why?: string; made: { key: string; id: string }[]; saved: { key: string; def: any }[]; kept: string[]; failed: { key?: string; id?: string; why: string }[] };
+const settingsOp = async (body: object) => (await syncApply(d, P.id, { settings: body as never })).results.find((r) => r.op === 'settings')! as { ok: boolean; why?: string; failed: string[] };
+const theirs = (o: object = {}) => ({ name: 'Scout', icon: 'telescope', description: 'finds', instructions: 'Find it.', folder: 'project', ...o });
+
+test('state: no agents and no settings at first; its own agents, the one it starts as when that works everywhere, and how many there are in all', async () => {
+  let s = await syncState(d, P.id);
+  assert.deepEqual([s.agents, s.agentsInAll, s.agentsElsewhere, s.settings], [[], 0, [], { wikiMemory: false }]);
+  const own = saveAssistant(db, { name: 'Own', instructions: 'x', projects: [P.id], source: '/home/me/.claude/agents/own.md', output: { to: [{ kind: 'library', page: 'pg1' }, { kind: 'sheet', page: 'sh1', tab: 'Runs' }, { kind: 'notify' }] }, tools: [] });
+  const everywhere = saveAssistant(db, { name: 'Everywhere', instructions: 'y' });
+  const other = saveAssistant(db, { name: 'Others', instructions: 'z', projects: [Q.id] });
+  s = await syncState(d, P.id);
+  assert.deepEqual(s.agents!.map((a) => a.id), [own.id]);
+  assert.deepEqual([s.agentsInAll, s.agentsElsewhere], [3, [{ id: everywhere.id, everywhere: true }, { id: other.id }]]);
+  const def = s.agents![0].def as any;
+  for (const k of ['id', 'projects', 'builtin', 'source']) assert.ok(!(k in def), k);
+  assert.deepEqual(def.output.to, [{ kind: 'library' }, { kind: 'sheet', tab: 'Runs' }, { kind: 'notify' }], 'without the pages it has here');
+  assert.deepEqual(def.tools, [], 'nothing it may use is not everything');
+  updateSpace(db, P.id, { assistant: everywhere.id });
+  s = await syncState(d, P.id);
+  assert.deepEqual([s.agents!.map((a) => a.id), s.settings], [[own.id, everywhere.id], { assistant: everywhere.id, wikiMemory: false }]);
+  updateSpace(db, P.id, { assistant: 'general' });
+  assert.deepEqual((await syncState(d, P.id)).agents!.map((a) => a.id), [own.id], 'a built-in is none of them');
+  updateSpace(db, P.id, { assistant: '', sharedKnowledge: false, memoryShared: false, wikiDocumentLimit: 12 });
+  setSpaceSwitch(db, P.id, { name: 'tidy', on: false });
+  setSpaceSwitch(db, P.id, { name: 'pdf:read', agent: 'claude', on: true });
+  assert.deepEqual((await syncState(d, P.id)).settings, { sharedKnowledge: false, wikiMemory: false, wikiDocumentLimit: 12, memoryShared: false, switches: { 'claude:pdf:read': true, tidy: false } });
+  updateSpace(db, P.id, { sharedKnowledge: true, memoryShared: true, wikiDocumentLimit: null });
+  removeAssistant(db, own.id);
+});
+
+test('agents: one is made in this project alone, changed with what is its machine\'s own kept, and each is told as it is now', async () => {
+  told.length = 0;
+  let r = await agentsOp({ save: [{ key: 'a1', def: theirs({ id: 'evil', projects: ['x'], builtin: true, source: '/etc/passwd', output: { to: [{ kind: 'library', page: 'theirs' }, { kind: 'sheet' }] }, canAsk: ['general'] }) }], drop: [] });
+  assert.ok(r.ok, r.why);
+  assert.equal(r.made.length, 1);
+  const id = r.made[0].id;
+  let a = findAssistant(db, id)!;
+  assert.notEqual(id, 'evil');
+  assert.deepEqual([a.projects, a.source, a.builtin, a.output!.to, a.canAsk], [[P.id], undefined, undefined, [{ kind: 'library' }, { kind: 'sheet' }], ['general']]);
+  assert.deepEqual(r.saved, [{ key: 'a1', def: agentDef(a) }]);
+  assert.ok(told.some((t) => t.id === 'assistants'));
+  assert.match(agentVersions(db, id)[0].line, /Kept in step with its project on another machine/);
+  // It is the person's here as well: other projects, pages of its own, where it was imported from, examples.
+  saveAssistant(db, { ...a, projects: [P.id, Q.id], source: '/mine.md', output: { to: [{ kind: 'library', page: 'here1' }, { kind: 'sheet', page: 'here2' }] }, examples: [{ id: 'e1', message: 'try' }] });
+  a = findAssistant(db, id)!;
+  r = await agentsOp({ save: [{ id, key: 'a1', expect: defHash(agentDef(a)), def: theirs({ instructions: 'Anew.', output: { to: [{ kind: 'sheet', tab: 'T' }, { kind: 'library' }, { kind: 'notify' }] } }) }], drop: [] });
+  assert.ok(r.ok, r.why);
+  a = findAssistant(db, id)!;
+  assert.deepEqual([a.instructions, a.projects, a.source, a.output!.to, a.examples, r.made], ['Anew.', [P.id, Q.id], '/mine.md', [{ kind: 'sheet', page: 'here2', tab: 'T' }, { kind: 'library', page: 'here1' }, { kind: 'notify' }], undefined, []]);
+  // A new page each run has none.
+  r = await agentsOp({ save: [{ id, key: 'a1', def: theirs({ output: { to: [{ kind: 'library', each: 'new' }] } }) }] });
+  assert.deepEqual(findAssistant(db, id)!.output!.to, [{ kind: 'library', each: 'new' }]);
+});
+
+test('agents: one changed here since the hub looked, one of no project of this, a built-in and what is no agent are refused in words, and the rest goes on', async () => {
+  const mine = allAssistants(db).find((x) => x.name === 'Scout')!;
+  const other = allAssistants(db).find((x) => x.name === 'Others')!;
+  const before = JSON.stringify([mine, other]);
+  const r = await agentsOp({
+    save: [
+      { id: mine.id, key: '1', expect: defHash({ name: 'as it was' }), def: theirs() },
+      { id: other.id, key: '2', def: theirs() },
+      { id: 'general', key: '3', def: theirs({ name: 'General' }) },
+      { id: 'not-there', key: '4', def: theirs() },
+      { key: '5', def: null },
+      { key: '6', def: theirs({ name: '  ' }) },
+      { key: '7', def: theirs({ name: 'Mailer', output: { to: [{ kind: 'email', to: 'not an address' }] } }) },
+      null,
+      { key: '8', def: theirs({ name: 'Good one' }) },
+    ],
+    drop: [{ id: 'general' }, { id: other.id, deleted: true }, { id: 'not-there', deleted: true }, { id: mine.id, expect: 'x', deleted: true }, 5],
+  });
+  assert.equal(r.ok, false);
+  assert.deepEqual(r.failed.filter((f) => f.key).map((f) => [f.key, f.why]), [['1', 'changed'], ['2', 'changed'], ['3', 'A built-in agent stays as it is'], ['4', 'changed'], ['5', 'It is not an agent'], ['6', 'Give the agent a name'], ['7', '“not an address” is not an email address']]);
+  assert.deepEqual(r.failed.filter((f) => !f.key && f.id).map((f) => [f.id, f.why]), [['general', 'A built-in agent stays as it is'], [mine.id, 'changed']]);
+  assert.deepEqual(r.made.map((m) => m.key), ['8']);
+  assert.equal(JSON.stringify([findAssistant(db, mine.id), findAssistant(db, other.id)]), before, 'none of them was touched');
+  // Not a body at all.
+  for (const body of [{ save: 'x' }, { drop: new Array(1000).fill({ id: 'a' }) }]) assert.equal((await agentsOp(body)).ok, false);
+  removeAssistant(db, r.made[0].id);
+});
+
+test('agents dropped: deleted when it works only here; one that works in other projects only leaves this one; one with schedules, one that works everywhere and one that only left the project there stay', async () => {
+  const make = (name: string, o: object = {}) => saveAssistant(db, { name, instructions: 'i', projects: [P.id], ...o });
+  const only = make('Only');
+  const both = make('Both', { projects: [P.id, Q.id] });
+  const bothHere = make('Both with one here', { projects: [P.id, Q.id] });
+  // Most schedules only have a folder: the project is the one it is in.
+  const bothFolder = make('Both with one in its folder', { projects: [P.id, Q.id] });
+  const timed = make('Timed');
+  const left = make('Left');
+  const everywhere = allAssistants(db).find((x) => x.name === 'Everywhere')!;
+  updateSpace(db, P.id, { assistant: everywhere.id });
+  updateSpace(db, Q.id, { assistant: only.id });
+  schedules = [{ extra: { assistant: timed.id } }, { extra: { assistant: both.id, space: Q.id }, cwd: path.join(P.folder, 'x') }, { extra: { assistant: both.id }, cwd: Q.folder }, { extra: { assistant: bothHere.id, space: P.id } }, { extra: { assistant: bothFolder.id }, cwd: path.join(P.folder, 'reports') }];
+  const drop = (a: { id: string }, deleted = true) => ({ id: a.id, expect: defHash(agentDef(findAssistant(db, a.id)!)), deleted });
+  const r = await agentsOp({ save: [], drop: [drop(only), drop(both), drop(bothHere), drop(bothFolder), drop(timed), drop(left, false), drop(everywhere)] });
+  assert.ok(r.ok, r.why);
+  assert.deepEqual(r.kept, [bothHere.id, bothFolder.id, timed.id, left.id, everywhere.id]);
+  assert.equal(findAssistant(db, only.id), null);
+  assert.equal(spaceById(db, Q.id)!.assistant, undefined, 'a project that started as it starts as the default');
+  assert.deepEqual(findAssistant(db, both.id)!.projects, [Q.id]);
+  assert.deepEqual([bothHere, timed, left].map((a) => findAssistant(db, a.id)!.projects?.includes(P.id)), [true, true, true]);
+  assert.ok(findAssistant(db, everywhere.id));
+  // Asked again: done is done.
+  assert.deepEqual(await agentsOp({ drop: [{ id: only.id, deleted: true }, { id: both.id, deleted: true }] }), { op: 'agents', ok: true, made: [], saved: [], kept: [], failed: [] });
+  // With no schedules to look at (the app is still starting), none is deleted.
+  const r2 = (await syncApply({ ...d, scheduler: undefined } as never, P.id, { agents: { drop: [drop(left)] } })).results[0] as { kept: string[] };
+  assert.deepEqual(r2.kept, [left.id]);
+  schedules = [];
+  updateSpace(db, P.id, { assistant: '' });
+  for (const a of allAssistants(db).filter((x) => !x.builtin)) removeAssistant(db, a.id);
+});
+
+test('settings: each on its own, null as if never set, a wrong one said and the rest set; the pages hear of it', async () => {
+  const a = saveAssistant(db, { name: 'Starter', instructions: 'i', projects: [P.id] });
+  told.length = 0;
+  let r = await settingsOp({ assistant: a.id, sharedKnowledge: false, memoryShared: false, wikiMemory: true, wikiDocumentLimit: 7, switches: { tidy: null, 'codex:x': true, other: false } });
+  assert.deepEqual(r, { op: 'settings', ok: true, failed: [] });
+  let s = spaceById(db, P.id)!;
+  assert.deepEqual([s.assistant, s.sharedKnowledge, s.memoryShared, s.wikiMemory, s.wikiDocumentLimit, spaceSwitches(db, P.id)], [a.id, false, false, true, 7, { 'claude:pdf:read': true, 'codex:x': true, other: false }]);
+  assert.deepEqual(['spaces', 'wiki', 'skillpack'].map((id) => told.some((t) => t.id === id)), [true, true, true]);
+  r = await settingsOp({ assistant: 'no-such-agent', sharedKnowledge: 'no', wikiDocumentLimit: 1e9, memoryShared: null, switches: { '../evil': true, good: true, bad: 'yes' } });
+  assert.deepEqual([r.ok, r.failed], [false, ['assistant', 'sharedKnowledge', 'wikiDocumentLimit', 'switches/../evil', 'switches/bad']]);
+  s = spaceById(db, P.id)!;
+  assert.deepEqual([s.assistant, s.sharedKnowledge, s.memoryShared, s.wikiDocumentLimit, spaceSwitches(db, P.id).good], [a.id, false, undefined, 7, true]);
+  r = await settingsOp({ assistant: null, sharedKnowledge: null, wikiMemory: null, wikiDocumentLimit: null });
+  s = spaceById(db, P.id)!;
+  assert.deepEqual([r.ok, s.assistant, s.sharedKnowledge, s.wikiMemory, s.wikiDocumentLimit], [true, undefined, undefined, undefined, undefined]);
+  assert.deepEqual([s.name, s.color, s.folder], [P.name, P.color, P.folder], 'what was not given stays');
+  updateSpace(db, P.id, { wikiMemory: false });
+  removeAssistant(db, a.id);
+});
+
+test('what another machine says is checked: agents that are not all agents, settings that are not, results with parts missing', async () => {
+  const ok = { agents: [{ id: 'x', name: 'X', def: { name: 'X' } }], agentsInAll: 1, agentsElsewhere: [{ id: 'y', everywhere: true }, { id: 'z' }] };
+  assert.deepEqual(checkedAgents(ok)!.elsewhere, [{ id: 'y', everywhere: true }, { id: 'z' }]);
+  for (const bad of [{}, { ...ok, agents: undefined }, { ...ok, agentsInAll: undefined }, { ...ok, agentsElsewhere: undefined }, { ...ok, agents: [...ok.agents, { id: 'q', name: 'Q' }] }, { ...ok, agents: [ok.agents[0], ok.agents[0]] }, { ...ok, agents: [{ id: 5, name: 'X', def: {} }] }, { ...ok, agents: new Array(500).fill(ok.agents[0]) }]) assert.equal(checkedAgents(bad as never), null);
+  assert.equal(checkedAgents({ ...ok, agentsInAll: 0 })!.inAll, 1, 'never fewer than it lists');
+  assert.deepEqual(checkedSettings({ assistant: 'x', switches: { a: true } }), { assistant: 'x', switches: { a: true } });
+  for (const bad of [undefined, null, [], 'x', { assistant: 5 }, { wikiMemory: 'yes' }, { switches: { a: 1 } }, { switches: [] }]) assert.equal(checkedSettings(bad), null);
+  assert.equal(checkedAgentsResult(undefined), null);
+  assert.deepEqual(checkedAgentsResult({ op: 'agents', ok: 'yes', made: [{ key: 'k' }, { key: 'k', id: 'i' }], saved: 5, kept: [1, 'x'], failed: [{}] }), { op: 'agents', ok: false, made: [{ key: 'k', id: 'i' }], saved: [], kept: ['x'], failed: [{ why: 'it could not be done' }] });
+});
+
+// ---- a shared folder --------------------------------------------------------------------------------------------
+
+test('files: false: the folder is not looked at, nor a wiki in it (or that would be made in it); skills and the rest are there', async () => {
+  const big = path.join(tmp, 'shared-proj');
+  put(big, 'a.txt', 'alpha');
+  // A folder of the project nobody may read: a walk would say so.
+  const S = createSpace(db, { name: 'Shared', folder: big, wikiMemory: true });
+  put(spaceSkillsDir(S.id), 'one/SKILL.md', '---\nname: one\ndescription: d\n---\n');
+  const state = () => syncState(d, S.id, { files: false });
+  // Its wiki is in the app's own folder: kept in step.
+  let s = await state();
+  assert.deepEqual([s.files.folder, s.files.wiki, s.files.skills!.map((f) => f.path)], [null, [], ['one/SKILL.md']]);
+  // The whole state otherwise lists it.
+  assert.deepEqual((await syncState(d, S.id)).files.folder!.map((f) => f.path), ['a.txt']);
+  // In the project's folder: not there yet (it would be made in it), then there.
+  const had = setWikiSettings(db, { projectWikis: 'folder' });
+  assert.equal((await state()).files.wiki, null);
+  wikiRoot(db, S.id, { create: true });
+  assert.equal((await state()).files.wiki, null);
+  assert.ok((await syncState(d, S.id)).files.wiki, 'an ordinary link keeps it in step');
+  fs.rmSync(path.join(big, '.wiki'), { recursive: true, force: true });
+  setWikiSettings(db, { ...had, projectWikis: 'hub' });
+  // Named by its AGENTS.md: in the folder too.
+  put(big, 'AGENTS.md', '- Wiki: `notes/wiki`\n');
+  assert.equal((await state()).files.wiki, null);
+  fs.rmSync(path.join(big, 'AGENTS.md'));
+  assert.deepEqual((await state()).files.wiki, []);
+  // A hub inside the project's folder: in it as well.
+  const hub = setWikiSettings(db, {}).hubPath;
+  setWikiSettings(db, { hubPath: path.join(big, 'hub') });
+  assert.equal((await state()).files.wiki, null);
+  setWikiSettings(db, { hubPath: hub });
+  // Not there now (a drive that is not connected): said, and its wiki is not an empty one.
+  fs.renameSync(big, `${big}-away`);
+  s = await state();
+  assert.deepEqual([s.away, s.files.wiki], [true, null]);
+  fs.renameSync(`${big}-away`, big);
+  assert.equal((await state()).away, undefined);
+});
+
+test('the guard: in a project whose mark says its folder is shared nothing of it is listed, read, written, renamed or removed, whoever asks', async () => {
+  const S = spaceById(db, (db.prepare("select id from spaces where json_extract(data, '$.name') = 'Shared'").get() as { id: string }).id)!;
+  put(S.folder, 'sub/b.txt', 'bravo', 1_700_000_000_000);
+  const snap = () => JSON.stringify(everything(S.folder).map((f) => [f, fs.readFileSync(path.join(S.folder, f), 'utf8'), stat(path.join(S.folder, f))]));
+  const mark = { link: 'sh1', by: { id: 'm1', name: 'laptop' }, peer: { name: 'NAS', project: 'sp2', projectName: 'Shared' }, state: 'ok' as const, shared: true as const };
+  setSyncMark(d, S.id, mark);
+  assert.equal(spaceById(db, S.id)!.sync!.shared, true);
+  const before = snap();
+  // The state without asking for it.
+  assert.equal((await syncState(d, S.id)).files.folder, null);
+  const src = path.join(tmp, 'src-shared');
+  const st = stat(path.join(S.folder, 'sub/b.txt'));
+  const push = await syncPush(d, S.id, send(src, [{ path: 'new.txt', text: 'evil' }, { path: 'sub/b.txt', text: 'evil', expect: st }, { area: 'skills', path: 'two/SKILL.md', text: '---\nname: two\ndescription: d\n---\n' }]));
+  assert.deepEqual(push.results.map((x) => [x.area, x.ok, x.why]), [['folder', false, 'shared'], ['folder', false, 'shared'], ['skills', true, undefined]]);
+  const r = await syncApply(d, S.id, { rename: [{ area: 'folder', path: 'sub/b.txt', expect: st, to: 'c.txt' }], remove: [{ area: 'folder', path: 'sub/b.txt', expect: st }, { area: 'folder', path: 'never.txt', expect: st }] });
+  assert.deepEqual(r.results.map((x) => [x.op, x.ok, x.why]), [['rename', false, 'shared'], ['remove', false, 'shared'], ['remove', false, 'shared']]);
+  // A wiki in the folder is the folder's, also when it would only be made there.
+  const had = setWikiSettings(db, { projectWikis: 'folder' });
+  assert.equal((await syncPush(d, S.id, send(src, [{ area: 'wiki', path: 'wiki/x.md', text: 'evil' }]))).results[0].ok, false);
+  wikiRoot(db, S.id, { create: true });
+  const mid = snap();
+  const w = await syncPush(d, S.id, send(src, [{ area: 'wiki', path: 'wiki/x.md', text: 'evil' }]));
+  assert.deepEqual([w.results[0].ok, snap()], [false, mid]);
+  fs.rmSync(path.join(S.folder, '.wiki'), { recursive: true, force: true });
+  setWikiSettings(db, { ...had, projectWikis: 'hub' });
+  // Nothing of it is read out either.
+  assert.deepEqual((await syncHashes(d, S.id, [{ area: 'folder', path: 'sub/b.txt' }])).hashes, { 'folder\nsub/b.txt': null });
+  assert.equal(snap(), before);
+  // A keeper that went back to an older Hydor does not say `shared` any more: it stays so while the link is the same.
+  const { shared: _s, ...older } = mark;
+  setSyncMark(d, S.id, { ...older, state: 'waiting' });
+  assert.deepEqual([spaceById(db, S.id)!.sync!.state, spaceById(db, S.id)!.sync!.shared], ['waiting', true]);
+  // A moved project's last step: refused, the folder is not put in the Trash.
+  const trashed = (await listTrash()).items.length;
+  await assert.rejects(leave(d, S.id, { to: 'gpu' }), (e: any) => e.status === 409 && e.message === 'Its folder is shared with NAS: stop that first');
+  assert.deepEqual([snap(), (await listTrash()).items.length, !!spaceById(db, S.id)], [before, trashed, true]);
+  // Another link's mark, or none, is what it says.
+  setSyncMark(d, S.id, { ...older, link: 'ordinary' });
+  assert.equal(spaceById(db, S.id)!.sync!.shared, undefined);
+  assert.deepEqual((await syncState(d, S.id)).files.folder!.map((f) => f.path), ['a.txt', 'sub/b.txt']);
+  setSyncMark(d, S.id, null);
+});
+
+test('leaving: the mark goes before anything else does, so no round takes what leaves for removals', async () => {
+  const f = path.join(tmp, 'leaver');
+  put(f, 'x.txt', 'x');
+  const L = createSpace(db, { name: 'Leaver', folder: f, wikiMemory: false });
+  const a = saveAssistant(db, { name: 'Goes', instructions: 'i', projects: [L.id] });
+  setSyncMark(d, L.id, { link: 'ord', by: { id: 'm1', name: 'laptop' }, peer: { name: 'GPU box', project: 'sp2', projectName: 'Leaver' }, state: 'ok' });
+  const going = leave(d, L.id, { to: 'gpu' });
+  assert.equal(spaceById(db, L.id)?.sync, undefined, 'at once');
+  // A state asked for in the middle of it has no mark, or no project.
+  const s = await syncState(d, L.id).then((v) => v.mark, (e) => e.status);
+  assert.ok(s === null || s === 404, String(s));
+  await going;
+  assert.equal(findAssistant(db, a.id), null);
+  assert.equal(spaceById(db, L.id), null);
 });
 
 test('nothing temporary was left anywhere', async () => {

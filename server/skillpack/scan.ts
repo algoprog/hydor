@@ -14,7 +14,7 @@ interface Rule {
 const PLACEHOLDER = /^(?:x+|\*+|\.+|<[^>]*>|\{[^}]*\}|\$\{?[\w.]+\}?|%[\w]+%|your[\w-]*|my[\w-]*|example[\w-]*|changeme|redacted|placeholder|secret|password|token|api[_-]?key|none|null|undefined|test|dummy|sample)$/i;
 
 /** Mixed letters and digits, not a word or a placeholder: likely a real value. */
-function realValue(v: string): boolean {
+export function realValue(v: string): boolean {
   const s = v.replace(/^['"]|['"]$/g, '');
   if (s.length < 10 || PLACEHOLDER.test(s) || /^(.)\1+$/.test(s) || /\s/.test(s)) return false;
   if (!/[a-z]/i.test(s) || !/\d/.test(s)) return false;

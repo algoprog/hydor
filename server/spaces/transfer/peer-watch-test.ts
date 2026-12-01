@@ -136,6 +136,26 @@ test('nothing for a project this machine keeps itself, nor one with no mark', as
   }
 });
 
+test('a project whose folder is shared is not watched at all (no file of it is copied), until its link is an ordinary one', async () => {
+  const p = project();
+  setSyncMark(d, p.id, { ...mark('shared1'), shared: true });
+  const w = watcher();
+  try {
+    await sleep(300);
+    fs.writeFileSync(path.join(p.folder, 'a.txt'), 'changed');
+    await sleep(600);
+    assert.equal(w.told.length, 0);
+    setSyncMark(d, p.id, mark('ordinary1'));
+    await sleep(300);
+    fs.writeFileSync(path.join(p.folder, 'a.txt'), 'changed again');
+    await sleep(700);
+    assert.deepEqual(w.told.map((t) => t.frame), [{ t: 'sync-changed', link: 'ordinary1' }]);
+  } finally {
+    w.stop();
+    setSyncMark(d, p.id, null);
+  }
+});
+
 test('nothing for what the keeper\'s own watch leaves out', async () => {
   const p = project(KEEPER);
   fs.mkdirSync(path.join(p.folder, '.git'));

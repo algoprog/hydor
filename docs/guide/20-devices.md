@@ -191,10 +191,41 @@ If a page of another machine fails to draw, you see "This page stopped working" 
 - **Everything on a machine's pages is that machine's**: its sessions, folders and files, Git, terminals, agents' sign-ins, models and settings.
 - **Some things always come from the machine you opened the app on**: your password and sign-in, the list of machines, notifications, the themes you made, and the welcome tour and its tips.
 - **Notices from every machine reach you.** A notice from another machine names it, push notifications come through your own machine, and the [Inbox](/guide/inbox) lists what waits on you on every machine. The count on the rail's **Inbox** includes them. The machine row in the sidebar also tells you which of the other machines have sessions that finished since you last looked there (see [Switch between machines](#switch-between-machines)).
-- **Projects can go from one machine to another**: copy one to another machine, move it there, or keep it in sync with its copy, from the project's ⋯ menu → **Send to another machine…** (see [Send a project to another machine](/guide/projects#send-a-project-to-another-machine)). From a machine's own pages, a project can also go to a machine that uses it, while it is connected (see [Send to a machine that uses this one](/guide/projects#send-to-a-machine-that-uses-this-one)). Its sessions stay on the machine they were on.
+- **Projects can go from one machine to another**: copy one to another machine, move it there, or keep it in sync with its copy, from the project's ⋯ menu → **Send to another machine…** (see [Send a project to another machine](/guide/projects#send-a-project-to-another-machine)). When both machines have the project's folder already, on a NAS or a network drive, the two projects can be linked with **Use a shared folder** without copying a file (see [Use a shared folder](/guide/projects#use-a-shared-folder)). From a machine's own pages, a project can also go to a machine that uses it, while it is connected (see [Send to a machine that uses this one](/guide/projects#send-to-a-machine-that-uses-this-one)). Its sessions stay on the machine they were on.
+- **Scheduled tasks can move from one machine to another**: from a task's ⋯ menu → **Move to another machine…**, and it runs only there from then on (see [Move a task to another machine](/guide/tasks#move-a-task-to-another-machine)).
+- **Skills, plugins and connections can be kept the same** on two machines, the ones you pick (see [Keep skills, plugins and connections in step](#keep-skills-plugins-and-connections-in-step)).
 - **Read-only links** work for sessions on other machines too (see [Share a session with a read-only link](/guide/devices#share-a-session-with-a-read-only-link)).
 - **Not on other machines**: Preview, which opens dev servers on the machine you opened only, and Connect other agents, since each machine's own server is reached at its own address.
 - Your browser remembers the Files page's folder, the open files and the terminal you last used for each machine on its own.
+
+### Keep skills, plugins and connections in step
+
+Skills you wrote, plugins, connected accounts and MCP servers are each a machine's own. To have the same ones on two machines without adding them twice, keep them in step: you pick which, and Hydor makes them the same.
+
+1. Open [Settings → Machines](/settings?s=machines), click the **⋯** of the machine and pick **Skills, plugins and connections…**. It isn't in the menu of the machine whose pages are open. **Skills, plugins and connections with *GPU box*** opens.
+2. The dialog lists what either machine has, in groups: **Skills**, **Plugins**, **Connections** and **MCP servers** (a search field shows above 12 items). Beside each is where it is: **On both** (the same), **On both, different**, **Only here** (or **Only on** a machine's name), and a switch, **Keep … in step**. Turn it on for what you want the same.
+3. Hydor brings it in step at once. The row says "Getting it in step…" and then "In step, 2m ago". **Sync now** at the bottom of the dialog (shown once something is picked) does a round again.
+
+**What is kept the same, and what never travels:**
+
+- **Skills**: the skills of your own (**Yours** in [Skills](/guide/skills)) are kept the same: their text and all their files, up to 200 files and 4 MB. Whether a skill is on or off stays each machine's own. The built-in skills, a plugin's and a project's are not in the list.
+- **Plugins**: which plugin it is and its version: a built-in one by its name, one from a Git link by its link, one from a file or made on that machine as its files. Whether it is on or off stays each machine's own (a plugin that is new on a machine starts on), and so does its setup. A plugin used from a folder is never overwritten on its machine.
+- **Connections**: which account is connected, and what each of its tools may do (**On**, **Ask first** or **Off**). Its sign-in, its keys, the details you enter for it (a folder, an account) and whether it is on stay each machine's own.
+- **MCP servers**: how the server starts, its command and arguments, or its address, for Claude Code, Codex or Custom. The values of its variables and headers stay each machine's own and never travel, and so does whether it is on.
+
+An account that needs a sign-in, a key or a detail is connected on each machine by hand: the row says "Sign in to it there" or "Connect it there: it takes details you enter on each machine", and once it is connected on both, its tool choices follow. An MCP server whose address or arguments hold a key is added by hand there too.
+
+**Items that hold a key are not sent.** A skill or plugin with a file that looks to hold a key, a token or a password says "It holds what looks like a key or a password, so it is not sent: take that out to keep it in step", and an MCP server whose address or arguments hold one says to add it by hand on the other machine. An item over the limits (a plugin over 40 MB, a skill over its 200 files or 4 MB) says "Too big to keep in step". Each stays where it is, and is in step once it is on both.
+
+**What it waits for.** A row can say that something has to be done first, in amber. For a plugin, a connection or an MCP server it has **Open on** the machine or **Open here**, which goes to the page where it is done: a sign-in, an app that isn't in the list there ("update Hydor there"), a program that isn't installed (Claude Code, Codex) or a plugin still being added. The round tries again by itself. A failed round shows in red, with why.
+
+**When both changed.** Hydor remembers what each machine had when they were last in step. What changed on one machine goes to the other. When both changed it, the one changed later wins. When nothing says which was later, the row says "It differs on the two: change it on one of them". A skill that is replaced goes to the Trash first, and its change is in its history (see [Read a skill and its history](/guide/skills#read-a-skill-and-its-history)), so the earlier one can be got back.
+
+**Removing never spreads.** If you remove an item on one machine, it isn't removed on the other: it stops being kept in step (after half a minute), a notice says so ("“…” is no longer kept in step with GPU box"), and the other machine keeps it. Pick it again to keep it in step; it comes back to the machine that lost it. A kind of item that a machine couldn't list for a moment is not taken for removed.
+
+**When it happens.** When you turn the switch on, when you click **Sync now**, a few seconds after a skill, plugin, connection or MCP server changes on either machine, when a machine comes back online, and every ten minutes. It runs from the machine you opened the app on, while both machines are on; a machine that is off is brought in step when it is back. Each machine needs a Hydor that knows it ("… runs Hydor …: update it there to keep skills, plugins and connections in step with it").
+
+An agent can show what each machine has, and pick and sync items for you; you confirm each change ("Keep my writing skill the same on the laptop").
 
 ### Change or remove a machine
 
@@ -311,6 +342,8 @@ How pull requests are opened and followed: [Open a pull request from a session](
 - "Turn off every share link on this session."
 - "Which of my machines are offline? Try reconnecting them."
 - "Rename the machine called gpu-box to Studio GPU."
+- "Keep my skills of my own, the GitHub connection and the docker plugin the same on the GPU box."
+- "What is different between the skills on this machine and on the laptop?"
 - "Let my home server open this laptop, so I can use its sessions and files from there."
 - "Ask my laptop to let this server open it."
 - "Which machines use this one right now, and did my laptop answer when I asked to open it?"

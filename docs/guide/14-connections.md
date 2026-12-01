@@ -12,7 +12,7 @@ Agents can do more when you give them tools. There are three places to do that:
 - **The vault** (the **Keys** tab of the same page): API keys, tokens and the passwords of sign-ins. An API key is a password a service gives you so that programs can use your account. Agents use these to call a service, sign in to a site or run a program, but never see them.
 - **MCP servers and plugins** ([Settings → MCP servers](/settings?s=mcp) and [Settings → Plugins](/settings?s=plugins)): tool servers you set up yourself, for Claude Code, Codex or Custom, and plugins that bring skills and tools to every agent (see [Plugins](/guide/plugins)).
 
-MCP (the Model Context Protocol) is the common way a service offers tools to agents. A connected account is an MCP server that Hydor sets up and signs in to for every agent. The MCP servers in Settings → Agents are ones you set up by hand, with a command or an address.
+MCP (the Model Context Protocol) is the common way a service offers tools to agents. A connected account is an MCP server that Hydor sets up and signs in to for every agent. The MCP servers in Settings → Agents are ones you set up by hand, with a command or an address. Connected accounts and MCP servers can also be kept the same on another machine, with each account's sign-in and keys staying on each machine (see [Keep skills, plugins and connections in step](/guide/devices#keep-skills-plugins-and-connections-in-step)).
 
 ## Open Connected apps
 

@@ -133,8 +133,8 @@ Cuando la carpeta del proyecto es un repositorio de Git, el final del menú ofre
 - **Mostrar en Finder**, **Mostrar en el Explorador de archivos** o **Mostrar en la carpeta**: en la app de escritorio, la carpeta del proyecto seleccionada en el administrador de archivos del sistema (consulta [Trabajar con archivos y carpetas](/guide/files-git#work-with-files-and-folders)).
 - **Solo sus sesiones en la barra lateral**: la lista de sesiones muestra solo las sesiones del proyecto, igual que el filtro de la propia barra lateral (consulta [Mostrar en la barra lateral las sesiones de un solo proyecto](#show-one-projects-sessions-in-the-sidebar)). Vuelve a elegirla para ver todas las sesiones.
 - **Compartir con otras personas**: invita a alguien (un asesor, un estudiante) a ver el proyecto y comentar sus documentos en un enlace propio (consulta [Compartir un proyecto con otras personas](#share-a-project-with-people)).
-- **Enviar a otra máquina…**: copia el proyecto a otra máquina que ejecute Hydor, múdalo allí o mantenlo sincronizado con una copia de allí (consulta [Enviar un proyecto a otra máquina](#send-a-project-to-another-machine)). Aparece cuando tienes otra máquina en [Configuración → Máquinas](/settings?s=machines) o, en las páginas propias de esta máquina, mientras haya conectada una máquina que usa esta (consulta [Enviar a una máquina que usa esta](#send-to-a-machine-that-uses-this-one)), y no para un grupo.
-- **Sincronizar ahora** y **Dejar de sincronizar**: solo para un proyecto que se mantiene sincronizado con una copia. **Sincronizar ahora** aparece en la máquina que mantiene el vínculo (**Sincronizar de todos modos** cuando se retiene una ronda), y **Dejar de sincronizar** en ambas (consulta [Mantener dos copias sincronizadas](#keep-two-copies-in-sync)).
+- **Enviar a otra máquina…**: copia el proyecto a otra máquina que ejecute Hydor, múdalo allí, mantenlo sincronizado con una copia de allí o vincúlalo con el proyecto de la misma carpeta de allí cuando ambas máquinas ya tienen esa carpeta (consulta [Enviar un proyecto a otra máquina](#send-a-project-to-another-machine)). Aparece cuando tienes otra máquina en [Configuración → Máquinas](/settings?s=machines) o, en las páginas propias de esta máquina, mientras haya conectada una máquina que usa esta (consulta [Enviar a una máquina que usa esta](#send-to-a-machine-that-uses-this-one)), y no para un grupo.
+- **Sincronizar ahora** y **Dejar de sincronizar**: solo para un proyecto que se mantiene sincronizado con una copia o que está vinculado mediante una carpeta compartida. **Sincronizar ahora** aparece en la máquina que mantiene el vínculo (**Sincronizar de todos modos** cuando se retiene una ronda), y **Dejar de sincronizar** en ambas (consulta [Mantener dos copias sincronizadas](#keep-two-copies-in-sync)).
 - **Eliminar el proyecto** (consulta [Eliminar un proyecto](#delete-a-project)).
 
 ### Resumen
@@ -147,7 +147,7 @@ El proyecto de un vistazo, en tarjetas:
 - **Compartido con** (al lado de ellas, debajo en un teléfono), una vez que compartes el proyecto con alguien: cada persona, con sus iniciales y lo último que hizo (“Comentó en “Capítulo 3” · hace 2 h”, “Aún no lo ha abierto”). Haz clic en una, o en **Compartir**, para ver y cambiar con quién está compartido (consulta [Compartir un proyecto con otras personas](#share-a-project-with-people)).
 - **Todas las sesiones de aquí** (al lado de ellas, debajo en un teléfono): lo que recibe cada sesión del proyecto. **Carpeta** (su carpeta y cuántas más usa: haz clic para ir a la pestaña **Archivos**), **Pautas** (el inicio de sus pautas: haz clic para ir a **Configuración**), **Memoria** (lo que recuerda, en una línea: “12 notas · 8 artículos · 5 documentos”, con los artículos solo mientras su memoria wiki está activada; haz clic para ir a la pestaña **Memoria**), **Habilidades** (cuántas tiene propias) y **Empieza como** (su agente).
 - **Los proyectos que reúne**, para un grupo: cada uno de sus proyectos, con cuántas sesiones tiene. Haz clic en uno para abrirlo.
-- **De dónde vino**, debajo de su carpeta en **Todas las sesiones de aquí**, para un proyecto enviado desde otra máquina: "Copiado desde laptop · 27 nov" o "Movido desde laptop · 27 nov". Un proyecto que se mantiene sincronizado lo indica bajo su nombre (consulta [Ver y controlar la sincronización](#see-and-control-the-syncing)).
+- **De dónde vino**, debajo de su carpeta en **Todas las sesiones de aquí**, para un proyecto enviado desde otra máquina: “Copiado desde laptop · 27 nov” o “Movido desde laptop · 27 nov”. Un proyecto que se mantiene sincronizado, o vinculado mediante una carpeta compartida, lo indica bajo su nombre (consulta [Ver y controlar la sincronización](#see-and-control-the-syncing)).
 
 ### Archivos
 
@@ -405,9 +405,9 @@ Cada enlace es un código aleatorio largo que abre un proyecto para una persona.
 
 ## Enviar un proyecto a otra máquina
 
-Si Hydor se ejecuta en más de una máquina (consulta [Usar otras máquinas desde una sola app](/guide/devices#use-other-machines-from-one-app)), un proyecto puede pasar de una a otra: como una **copia**, **movida** definitivamente, o como una copia que **mantienes sincronizada** con la primera. Es un único diálogo, desde el menú del proyecto, y el proyecto llega completo a la otra máquina: sus archivos con su historial de Git, sus habilidades, lo que los agentes recuerdan sobre él, su wiki, sus documentos, lo que conservó y sus agentes.
+Si Hydor se ejecuta en más de una máquina (consulta [Usar otras máquinas desde una sola app](/guide/devices#use-other-machines-from-one-app)), un proyecto puede pasar de una a otra: como una **copia**, **movido** definitivamente, o como una copia que **mantienes sincronizada** con la primera. Cuando ambas máquinas ya tienen la carpeta del proyecto, en un NAS o una unidad de red, los dos proyectos pueden vincularse con **Usar una carpeta compartida**, sin copiar ningún archivo. Es un único diálogo, desde el menú del proyecto. Una copia, un movimiento o una copia sincronizada llega completa a la otra máquina: sus archivos con su historial de Git, sus habilidades, lo que los agentes recuerdan sobre él, su wiki, sus documentos, lo que conservó y sus agentes.
 
-Cada máquina debe ejecutar Hydor 0.120.0 o una versión más reciente. Una máquina con una versión anterior lo indica (“… runs Hydor …: update it there to send projects to it”); actualízala desde donde estás (consulta [Cuando una máquina tiene un Hydor más antiguo](/guide/devices#when-a-machine-has-an-older-hydor)). Un grupo de proyectos no se puede enviar: envía sus proyectos uno por uno.
+Cada máquina debe ejecutar Hydor 0.120.0 o una versión más reciente; vincular una carpeta compartida requiere una aún más reciente, en ambas. Una máquina con una versión anterior lo indica (“… runs Hydor …: update it there to send projects to it” o “… to link a shared folder with it”); actualízala desde donde estás (consulta [Cuando una máquina tiene un Hydor más antiguo](/guide/devices#when-a-machine-has-an-older-hydor)). Un grupo de proyectos no se puede enviar ni vincular: hazlo con sus proyectos uno por uno.
 
 ### Abrir el diálogo y elegir cómo
 
@@ -416,14 +416,15 @@ Cada máquina debe ejecutar Hydor 0.120.0 o una versión más reciente. Una máq
 3. En **Cómo**, elige una opción:
    - **Copiar**: se envía una copia allí y esta se queda como está.
    - **Mantener sincronizado**: se envía una copia allí, y un cambio en cualquiera de las dos llega a la otra mientras ambas máquinas estén encendidas (consulta [Mantener dos copias sincronizadas](#keep-two-copies-in-sync)). Aparece en gris (“One of the two must be this machine”) cuando el proyecto está en una de tus otras máquinas y también lo está aquella a la que lo envías: la máquina en la que abriste la app debe ser una de las dos, porque es la que mantiene el vínculo.
+   - **Usar una carpeta compartida**: no se copia nada, porque ambas máquinas ya tienen la carpeta del proyecto. Los dos proyectos quedan vinculados y lo que Hydor guarda de un proyecto se mantiene sincronizado (consulta [Usar una carpeta compartida](#use-a-shared-folder)). Aparece en gris igual que **Mantener sincronizado** (“Una de las dos debe ser esta máquina”) y para una máquina que solo usa esta (“Vincúlalo desde Hydor en …”).
    - **Mover**: se va allí y deja esta máquina; su carpeta pasa a la Papelera de aquí (consulta [Mover un proyecto](#move-a-project)). Una línea bajo las opciones lo indica.
-4. Revisa **Qué se envía** y **Where on …** (más abajo), y luego haz clic en **Copiar**, **Mantener sincronizado** o **Mover**, según lo que hayas elegido. **Cancelar** cierra el diálogo sin enviar nada.
+4. Para **Copiar**, **Mantener sincronizado** y **Mover**, revisa **Qué se envía** y **Dónde en …** (más abajo), y luego haz clic en el botón con el nombre de la opción. Para **Usar una carpeta compartida**, **Su carpeta en …** y dos listas cortas ocupan su lugar (consulta [Usar una carpeta compartida](#use-a-shared-folder)), y el botón es **Vincular**. **Cancelar** cierra el diálogo sin enviar ni vincular nada.
 
-Hydor pregunta a la máquina donde está el proyecto qué llevaría consigo antes de que envíes nada, y pregunta a la otra máquina dónde lo colocaría, de modo que el diálogo muestra cifras reales.
+Para una copia, un movimiento y una copia sincronizada, Hydor pregunta a la máquina donde está el proyecto qué llevaría consigo antes de que envíes nada, y pregunta a la otra máquina dónde lo colocaría, de modo que el diálogo muestra cifras reales.
 
 ### Qué se envía con un proyecto
 
-En **Qué se envía**, la primera línea indica cuánto de su carpeta se envía: “1.284 archivos · 2,3 GB, con su historial de Git”. Una línea debajo, **Also**, enumera qué más se envía, solo de los tipos que tiene el proyecto: “3 habilidades · 42 notas de memoria · su wiki · 5 documentos · 12 cosas conservadas · su agente”. Todo lo siguiente se envía:
+Esto vale para **Copiar**, **Mantener sincronizado** y **Mover**: **Usar una carpeta compartida** no envía nada. En **Qué se envía**, la primera línea indica cuánto de su carpeta se envía: “1.284 archivos · 2,3 GB, con su historial de Git”. Una línea debajo, **Also**, enumera qué más se envía, solo de los tipos que tiene el proyecto: “3 habilidades · 42 notas de memoria · su wiki · 5 documentos · 12 cosas conservadas · su agente”. Todo lo siguiente se envía:
 
 - **Sus detalles**: nombre, color, de qué trata, sus pautas, el agente con el que empiezan sus sesiones (cuando es un agente integrado o uno de los propios del proyecto; cualquier otro se descarta) y su configuración de memoria wiki, conocimiento compartido y de si otros proyectos pueden buscar en él.
 - **Su carpeta**, con el historial de Git (la carpeta `.git`), de modo que también sea un repositorio funcional allí.
@@ -482,16 +483,20 @@ Cuando esa máquina permite que esta la abra (consulta [Permitir que una máquin
 - los **archivos** del proyecto (su carpeta),
 - sus **habilidades** y su **wiki** (cuando tiene una),
 - sus **detalles**: nombre, color, de qué trata y sus pautas,
+- sus **agentes**: los que trabajan en el proyecto y el agente con el que empiezan sus sesiones,
+- su **configuración**: la memoria wiki y el máximo de documentos que lee su wiki, si sus sesiones también buscan en el conocimiento compartido, si otros proyectos pueden buscar en él, y qué habilidades están activadas o desactivadas para él,
 - sus **notas de memoria**: las notas y hallazgos que escribieron los agentes. Los temas y los perfiles son resúmenes propios de cada máquina y se quedan como están.
 
 Algo que el proyecto conservó (una página, un documento, una imagen…) es un archivo de su carpeta, así que se sincroniza como archivo, y el proyecto de la otra máquina lee un cambio como una nueva versión de eso.
+
+**Cómo se envían los agentes.** Un agente que trabaja en el proyecto también se crea en la otra máquina, trabajando en el proyecto de allí. Los agentes de las dos máquinas que tienen el mismo nombre se consideran un solo agente. Cuando se modifica uno de ellos, lo que cambió pasa al otro, campo por campo; donde ambos cambiaron el mismo campo, gana la máquina que mantiene el vínculo. Un agente que eliminas en una máquina también se elimina en la otra, a menos que tenga programaciones allí: entonces se queda. Uno que también trabaja en otros proyectos de allí solo se quita de este proyecto. Uno que solo salió del proyecto en la otra máquina y sigue existiendo allí, o que trabaja en todos los proyectos, no se elimina. Un agente integrado nunca se modifica ni se elimina de esta forma. Lo que pertenece a una máquina se queda en ella: las programaciones de un agente, su bandeja de entrada y sus resultados, las páginas a las que van sus resultados, los proyectos en los que trabaja y de dónde se importó. El agente con el que empiezan las sesiones de un proyecto es el mismo agente en ambas máquinas: uno integrado por sí mismo, uno propio como el agente con el que está emparejado, que se crea primero.
 
 **Lo que no:**
 
 - **La carpeta propia de Git** (`.git`): cada máquina conserva su propio historial. Usa el propio Git (push y pull) para compartir commits; lo que hay en los archivos de trabajo se sincroniza como cualquier otro cambio.
 - **Lo que Git ignora**: en un proyecto cuya carpeta es un repositorio de Git, los archivos que Git ignora se quedan en su máquina; los archivos que rastrea y los nuevos que no ignora se sincronizan. Un proyecto que no es un repositorio sincroniza todos sus archivos.
 - **Las carpetas que un comando vuelve a crear**, como `node_modules`, los entornos de Python y las cachés.
-- Sus conversaciones, ejecuciones de experimentos, documentos y agentes, como en una copia. Un proyecto con más de 200.000 archivos no se puede mantener sincronizado.
+- Sus conversaciones, ejecuciones de experimentos, **programaciones** y documentos, como en una copia: se quedan en la máquina en la que están. Una programación puede moverse sola a la otra máquina (consulta [Mover una tarea a otra máquina](/guide/tasks#move-a-task-to-another-machine)). Un proyecto con más de 200.000 archivos no se puede mantener sincronizado.
 
 **Cuándo:** una ronda ocurre al crear el enlace y después cada 30 segundos a 5 minutos (cuanto más rápida fue la última ronda, antes llega la siguiente), al hacer clic en **Sincronizar ahora**, y un par de segundos después de un cambio en la carpeta del proyecto en cualquiera de las dos máquinas: la máquina que no conserva el enlace avisa de inmediato a la otra, mientras ambas estén encendidas. Una ronda lleva los cambios en ambas direcciones: un archivo nuevo o modificado pasa a la otra máquina, y un archivo que eliminas también se elimina allí (va a la Papelera de esa máquina). Las páginas abiertas en cualquiera de las dos máquinas, como una carpeta en Archivos o un archivo abierto, muestran los archivos que llegan sin necesidad de actualizar.
 
@@ -507,13 +512,13 @@ Cuando un archivo cambió en ambas máquinas desde la última ronda, Hydor conse
 
 es decir, el nombre del archivo, luego “conflict”, el nombre de la máquina de la que vino esa versión y cuándo se modificó por última vez (UTC), y luego su extensión. Ambas copias reciben ambos archivos. Revísalos, conserva el que quieras y elimina el otro. Un aviso te lo dice, una vez por ronda, cuando ocurre, y el panel del proyecto los enumera en **Modificado en ambas** (consulta más abajo).
 
-Cuando un archivo se eliminó en una máquina y se modificó en la otra, gana el modificado y vuelve a la máquina que lo eliminó. Un detalle (el nombre, por ejemplo) modificado en ambas se decide según la máquina que mantiene el vínculo. Una nota de memoria que una máquina olvidó se olvida también en la otra, y una nota nueva en una se añade a la otra.
+Cuando un archivo se eliminó en una máquina y se modificó en la otra, gana el modificado y vuelve a la máquina que lo eliminó. Un detalle (el nombre, por ejemplo), un agente o una configuración modificados en ambas se deciden según la máquina que mantiene el vínculo. Una nota de memoria que una máquina olvidó se olvida también en la otra, y una nota nueva en una se añade a la otra.
 
 ### Cuando una ronda eliminaría muchos archivos
 
 La sincronización traslada las eliminaciones, así que un error podría propagarse: una carpeta vaciada, o un disco que no estaba montado, en una máquina vaciaría la otra. Cuando una ronda eliminaría más de 20 archivos de una parte del proyecto y más de la mitad de lo que conocía allí, Hydor retiene esas eliminaciones. El proyecto dice “Retenido”, y el panel explica qué haría: “… would remove 1,200 files on GPU box: Sync anyway, or Stop syncing”. Nada más se detiene.
 
-Revisa lo que pasó en esa máquina. Si las eliminaciones son lo que querías, haz clic en **Sincronizar de todos modos** (en el panel o en el menú del proyecto); si no, vuelve a poner los archivos, o **Dejar de sincronizar**. La misma retención se aplica cuando se olvidarían muchas notas.
+Revisa lo que pasó en esa máquina. Si las eliminaciones son lo que querías, haz clic en **Sincronizar de todos modos** (en el panel o en el menú del proyecto); si no, vuelve a poner los archivos, o **Dejar de sincronizar**. La misma retención se aplica cuando se olvidarían muchas notas y cuando se eliminarían muchos agentes. Cuando una máquina ha perdido todos sus agentes de golpe, por eso no se elimina ni se crea nada en la otra hasta que hagas clic en **Sincronizar de todos modos**.
 
 ### Ver y controlar la sincronización
 
@@ -525,18 +530,47 @@ Un proyecto mantenido sincronizado muestra su estado bajo su nombre en la págin
 - **Retenido**: hay eliminaciones esperando tu confirmación (consulta más arriba).
 - **Sin sincronizar**: algo salió mal; el panel dice qué.
 
-Haz clic en la línea para abrir **Mantenido sincronizado**: el estado, “Its copy: *Thesis* on *GPU box*”, los archivos **Modificados en ambas** con el nombre con el que se conservó cada uno y cuándo, y los botones:
+Haz clic en la línea para abrir **Mantenido sincronizado**: el estado, “Su copia: *Thesis* en *GPU box*” (“Vinculado con *Thesis* en *GPU box*” para una carpeta compartida), los archivos **Modificados en ambas** con el nombre con el que se conservó cada uno y cuándo, **Qué se mantiene sincronizado** (abre las dos listas de lo que se mantiene sincronizado y lo que se queda en cada máquina, tal como las muestra el diálogo), y los botones:
 
 - **Sincronizar ahora** inicia una ronda de inmediato (en la máquina que mantiene el vínculo). Cuando hay eliminaciones retenidas, dice **Sincronizar de todos modos**.
 - **Dejar de sincronizar** lo termina. En la máquina que mantiene el vínculo, lo termina para ambos proyectos; las dos copias se quedan como están y no se elimina nada. Si se hace en la otra máquina, ese proyecto deja de sincronizarse, y la máquina que mantiene el vínculo lo ve y termina el vínculo, con un aviso. Si eliminas el proyecto en una máquina, el vínculo también termina.
 
 Los mismos dos están en el menú del proyecto (consulta [El menú del proyecto](#the-projects-menu)). Un agente puede hacer ambas cosas por ti (“Mantén este proyecto sincronizado con la laptop”).
 
+### Usar una carpeta compartida
+
+Úsala cuando ambas máquinas ya tienen la carpeta del proyecto, cada una con su propia ruta: una carpeta en un NAS u otra unidad de red que ambas montan, o una carpeta que un contenedor ve en una ruta distinta a la de la computadora en la que se ejecuta. No se copia nada. **Usar una carpeta compartida** vincula el proyecto de aquí con el proyecto de esa carpeta en la otra máquina, y mantiene sincronizado lo que Hydor guarda de un proyecto además de sus archivos: sus datos, sus agentes y su configuración, sus habilidades y sus notas. Los archivos son una sola carpeta que usan ambas máquinas, así que no hay nada que sincronizar en ella.
+
+1. Abre el diálogo como en [Abrir el diálogo y elegir cómo](#open-the-dialog-and-choose-how), elige la máquina en **Para** y **Usar una carpeta compartida** en **Cómo**.
+2. En **Su carpeta en** esa máquina, Hydor busca allí la carpeta por sí mismo (“Buscándolo en GPU box…”) y la rellena cuando la encuentra. Si no puede, o encontró una equivocada, escribe la ruta tal como la ve Hydor en esa máquina, como `/volume2/dev/shop`: en un contenedor, la ruta dentro de él. Hydor la comprueba un momento después de que dejes de escribir, o cuando pulsas Intro o sales del campo.
+3. Hydor se asegura de que las dos rutas son una misma carpeta: pone un archivo pequeño en la carpeta por un momento desde la máquina donde está el proyecto, y lo busca en la otra máquina. Se quita de nuevo enseguida; si algo interrumpe la comprobación a mitad, la máquina que lo creó lo quita sola después de un minuto. Cuando la máquina del proyecto no puede escribir en la carpeta, Hydor lo intenta al revés, con la ruta que escribiste. “La misma carpeta que esta” bajo el campo significa que lo es.
+4. Cuando la otra máquina ya tiene un proyecto de esa carpeta, el diálogo lo dice (“Ya hay allí un proyecto de esta carpeta, “Tienda”: los dos quedan vinculados. Donde difieran, prevalece la configuración de este.”), y es ese proyecto el que se vincula. Cuando no tiene ninguno, Hydor crea uno allí con el nombre, el color, la descripción y las pautas de este proyecto, que es un proyecto como cualquier otro.
+5. Revisa las dos listas bajo el campo, **Sincronizado** y **En cada máquina** (más abajo), y luego haz clic en **Vincular**. Cuando termina, el diálogo dice “Tienda” está vinculado con GPU box”, y “Está vinculado con el proyecto que había allí.” cuando encontró uno. También te lo avisa una notificación.
+
+**Qué se mantiene sincronizado.** Sus datos (nombre, color, descripción y pautas), sus agentes, el agente con el que empiezan sus sesiones y su configuración, sus habilidades y cuáles están activadas o desactivadas para él, y sus notas, hallazgos y wiki. Cómo se envían los agentes y la configuración es como se describe en [Mantener dos copias sincronizadas](#keep-two-copies-in-sync). **Lo que se queda en cada máquina:** sus conversaciones y ejecuciones de experimentos, sus programaciones (puedes moverlas una por una), los documentos agregados a su Memoria y sus enlaces para compartir, las otras carpetas con las que trabaja, y programas, inicios de sesión y claves.
+
+**El vínculo no escribe, renombra ni quita nada en la carpeta**: el archivo pequeño de la comprobación, que se quita enseguida, es lo único que Hydor pone allí. Una ronda no enumera, vigila ni toca la carpeta.
+
+**Quién gana.** La primera vez, donde ambos proyectos tienen un valor y son distintos (un nombre, una pauta, una configuración, un campo de un agente), gana el proyecto desde el que vinculaste; lo que solo tiene uno pasa al otro. Después, un cambio en uno pasa al otro, y lo que cambió en ambos se decide según la máquina que mantiene el vínculo (consulta [Mantener dos copias sincronizadas](#keep-two-copies-in-sync)). Las rondas se ejecutan como en una copia sincronizada: cuando se crea el vínculo, cada pocos minutos y cuando haces clic en **Sincronizar ahora**. Una carpeta compartida no se vigila, así que un cambio en ella no inicia una.
+
+**Cuando no se puede vincular,** el diálogo dice por qué, con palabras, y **Vincular** queda en gris:
+
+- “No es la misma carpeta: un archivo puesto en una no apareció en la otra”: las dos rutas son dos carpetas.
+- “No hay ninguna carpeta en … en GPU box”.
+- “Tienda” ya se mantiene sincronizado con … : detén eso primero” (o “… ya se mantiene sincronizado con … allí: detén eso primero allí”, cuando es el proyecto de la otra máquina): un proyecto está vinculado o sincronizado con una sola máquina a la vez.
+- “Ninguna de las dos máquinas puede escribir en esa carpeta, así que Hydor no puede saber si es la misma”: una carpeta que es de solo lectura en ambas.
+- “La carpeta de “Tienda” no está ahora”: una unidad que no está conectada. Conéctala e inténtalo de nuevo. Un vínculo ya hecho espera de la misma forma: mientras la unidad no está, las notas esperan.
+- “Ya está en esa máquina: elige otra máquina”: la máquina que elegiste es esta con otro nombre.
+
+Ambas máquinas necesitan un Hydor que vincule carpetas compartidas: para una que no lo tiene, el diálogo dice “… runs Hydor …: update it there to link a shared folder with it” (consulta [Cuando una máquina tiene un Hydor más antiguo](/guide/devices#when-a-machine-has-an-older-hydor)). Una máquina que solo usa esta (consulta [Enviar a una máquina que usa esta](#send-to-a-machine-that-uses-this-one)) nunca se vincula desde aquí, porque lo que tiene de la carpeta (notas, agentes, habilidades) llegaría aquí sin el permiso de su persona: la opción aparece en gris con “Vincúlalo desde Hydor en …”. Vincúlalo desde Hydor en esa máquina, donde esta es una máquina como cualquier otra una vez que le permite abrirla (consulta [Permitir que una máquina que usas abra esta](/guide/devices#let-a-machine-you-use-open-this-one)).
+
+**Detener.** **Dejar de sincronizar** termina el vínculo como en una copia sincronizada (consulta [Ver y controlar la sincronización](#see-and-control-the-syncing)): ambos proyectos y la carpeta se quedan como están, y no se elimina nada. Un proyecto vinculado mediante una carpeta compartida **no se puede mover** (“Su carpeta se comparte con …: detén eso primero”), porque moverlo enviaría los archivos de la otra máquina a la Papelera. Su estado se muestra como en una copia, y su panel añade “Una carpeta vista por ambas máquinas: sus archivos no se copian.”
+
 ### Mover un proyecto
 
 **Mover** envía el proyecto y, cuando ha llegado completo y comprobado, lo elimina de aquí, con lo que contenía, ya que todo eso está ahora en la otra máquina. A diferencia de **Eliminar el proyecto** (consulta [Eliminar un proyecto](#delete-a-project)), no queda nada de él para el resto de tu trabajo en esta máquina: su carpeta, sus habilidades y los archivos soltados en sus documentos van a la Papelera (puedes recuperarlos desde allí); sus documentos, lo que conservó y los agentes propios se eliminan (un agente que también trabaja en otros proyectos se queda para ellos); y sus notas de memoria se olvidan, lo cual aún puedes ver en el historial de la memoria. Sus conversaciones se quedan en esta máquina, en ningún proyecto; un proyecto movido empieza sin ninguna. Si la Papelera está en otro disco y no puede recibir la carpeta, la carpeta se queda donde estaba y el diálogo lo dice.
 
-No se elimina nada hasta que la copia de allí esté completa: si el envío falla o lo cancelas, el proyecto sigue aquí. La página de un proyecto movido se cierra después de que cierres el diálogo, porque ya no está aquí. Para seguir trabajando en ambos, usa **Copiar** o **Mantener sincronizado**.
+No se elimina nada hasta que la copia de allí esté completa: si el envío falla o lo cancelas, el proyecto sigue aquí. La página de un proyecto movido se cierra después de que cierres el diálogo, porque ya no está aquí. Para seguir trabajando en ambos, usa **Copiar** o **Mantener sincronizado**. Un proyecto cuya carpeta se comparte con otra máquina no se puede mover, porque los archivos de la otra máquina irían a la Papelera: detén primero el vínculo (consulta [Usar una carpeta compartida](#use-a-shared-folder)).
 
 ## Conocimiento compartido: documentos que toda sesión puede buscar
 
@@ -677,6 +711,8 @@ Las herramientas de conocimiento nunca muestran los documentos de otro proyecto,
 - “Deja de compartir mi proyecto Tesis con Nikos.”
 - “Copia mi proyecto Tesis a mi GPU box, sin node_modules, y avísame cuando esté allí.”
 - “Mantén este proyecto sincronizado con la laptop.”
+- “Mi carpeta del NAS ~/nas/shop es la misma carpeta que /volume2/dev/shop en la máquina NAS. Vincula mi proyecto Tienda con el de allí.”
+- “¿Cuáles de mis proyectos comparten su carpeta con otra máquina?”
 - "Mi laptop permite que este servidor la abra. Envía mi proyecto Tesis desde aquí a la laptop y mantenlo sincronizado."
 - “Mueve mi proyecto Impuestos 2026 a la computadora de escritorio de casa.”
 - “Envía el proyecto Tesis a mi laptop.”

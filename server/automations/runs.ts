@@ -156,6 +156,28 @@ export function recentByTask(db: DB, n = 6): Map<string, { status: RunStatus; at
   return out;
 }
 
+/** A run kept from another machine's history of a task that moved here: how it went, with no session and no input. */
+export interface KeptRun {
+  trigger: RunTrigger;
+  startedAt: number;
+  endedAt?: number;
+  status: RunStatus;
+  outcome?: RunOutcome;
+  summary?: string;
+  error?: string;
+  costUsd?: number;
+}
+
+/** Puts a moved task's past runs in its history (they are over, so none is running and none will be told about again). */
+export function importRuns(db: DB, taskId: string, runs: KeptRun[]) {
+  const add = db.prepare(
+    `insert into task_runs (id, task_id, trigger, started_at, ended_at, status, outcome, summary, cost_usd, error, notified) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+  );
+  db.transaction(() => {
+    for (const r of runs) add.run(crypto.randomBytes(8).toString('hex'), taskId, r.trigger, r.startedAt, r.endedAt ?? r.startedAt, r.status, r.outcome ?? null, r.summary ?? null, r.costUsd ?? null, r.error ?? null);
+  })();
+}
+
 export function dropRuns(db: DB, taskId: string) {
   db.prepare('delete from task_runs where task_id = ?').run(taskId);
   db.prepare('delete from hook_deliveries where task_id = ?').run(taskId);

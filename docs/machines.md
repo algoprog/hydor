@@ -39,6 +39,12 @@ A project can go from one machine to another too: its ⋯ menu → **Send to ano
 in sync with a copy there, with its files and Git history, skills, notes, wiki, documents and agents (its conversations stay
 where they were). Both machines need Hydor 0.120.0 or newer. From a machine's own pages a project can also go to a machine that uses it, while it is connected: that machine does the sending itself (both need 0.122.0 or newer). Once a machine lets this one open it, it is one of the machines here, and projects go both ways, from its pages too, staying in sync whichever machine keeps the link. See [Send a project to another machine](guide/04-projects.md#send-a-project-to-another-machine).
 
+When both machines have a project's folder already, on a NAS or a network drive, **Use a shared folder** in the same dialog links the two projects without copying a file: Hydor makes sure that it is the same folder, and keeps the project's details, agents, settings, skills and notes in step. A copy kept in sync keeps its agents and settings in step now too. See [Use a shared folder](guide/04-projects.md#use-a-shared-folder).
+
+A scheduled task can move to another machine (its ⋯ menu → **Move to another machine…**), and then runs only there. See [Move a task to another machine](guide/12-tasks.md#move-a-task-to-another-machine).
+
+Skills of your own, plugins, connected accounts and MCP servers can be kept the same on two machines: Settings → Machines, the machine's ⋯ menu → **Skills, plugins and connections…**. Whether each is on, its sign-in and its keys stay on each machine. See [Keep skills, plugins and connections in step](guide/20-devices.md#keep-skills-plugins-and-connections-in-step).
+
 An access token can do all you can do on its machine, so make one for each machine that connects, and revoke
 it when that machine no longer needs it. Dev-server previews work on the machine you opened only.
 

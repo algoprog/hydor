@@ -35,6 +35,7 @@ import type { BundleManifest, ManifestKeptFile } from './carry.ts';
 import { memoryKeyOf } from './carry.ts';
 import { BundleError, caseInsensitive, freeSpace, homeDir, isFreePlace, joinSafe, moveDir, nameProblem, relativeTo, relParts, sizeWords, stagingName, tempBeside } from './safe.ts';
 import { readBundle } from './stream.ts';
+import { setSyncMark } from './sync-endpoint.ts';
 import { findingOf } from '../../../shared/findings.ts';
 
 export type Heard = Pick<Deps, 'db' | 'broadcast'>;
@@ -758,6 +759,10 @@ export async function leave(d: Heard & Pick<Deps, 'sessions'> & Partial<Pick<Dep
   const { db } = d;
   const s = spaceById(db, id);
   if (!s) throw new HttpError(404, 'No such project');
+  // Its folder is the other machine's too: it must not go in the Trash.
+  if (s.sync?.shared) throw new HttpError(409, `Its folder is shared with ${s.sync.peer.name}: stop that first`);
+  // It is kept in sync with its copy no longer, before anything of it goes: a round in between would take that for removals there.
+  if (s.sync) setSyncMark(d, id, null);
   const stays: string[] = [];
   /** Into the Trash; false (and said) when it cannot be. */
   const trash = async (p: string, what: string): Promise<boolean> => {

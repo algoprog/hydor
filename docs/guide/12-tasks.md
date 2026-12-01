@@ -41,7 +41,7 @@ Continuing a session by itself once a plan's usage limit resets is a separate sw
 - Dots for its latest runs (up to six, oldest first: green for done, amber for partly done or blocked, red for failed or an error, grey for nothing new) with **History** beside them; **Last run 3h ago** (in red, with the reason, when the last run could not start); and **Open**, which opens the last run's session.
 - For a webhook task, its address with a copy button, and, for one made from an example, where to paste it in the service that calls it.
 
-At the right of each row are a switch that pauses the task or turns it on, and the task's menu (⋯): **Run now**, **Test without sending**, **Edit**, **History**, **Duplicate**, **New address** (webhook tasks only) and **Delete**.
+At the right of each row are a switch that pauses the task or turns it on, and the task's menu (⋯): **Run now**, **Test without sending**, **Edit**, **History**, **Duplicate**, **Move to another machine…** (only when you have another machine to move it to, and not for a task that posts into a session), **New address** (webhook tasks only) and **Delete**.
 
 A board card that keeps itself up to date is listed too, as the board's: "Shop · Sales by day: refresh". Its row has its switch, **Refresh now** and **Open the board**, which opens the card's settings on the board: its question, schedule and tier are changed there, and **Stop refreshing** there (or taking the card off, or deleting the board) removes it from this list ([Keep cards up to date](/guide/library#keep-cards-up-to-date)).
 
@@ -55,7 +55,7 @@ Everything that runs by itself is in one place: [Agents → Schedules](/agents/s
 - **Each day's column** says what its runs cost and how many failed.
 - **Every few minutes, watchers and webhooks**: what runs more than eight times a day, watchers and webhooks show as one band per task above the hours, rather than a block for each run. Each day has a bar of how its runs went, how many ran, and **+48** (say) for those still to come. Click the line to fold them away.
 - **Click a block** for its card: how it went, when, how long it took and what it cost, what started it (when it was not its schedule), the agent's one-line summary, **Open its session** (or **Open its run**, for an app), **Edit**, **Pause** (or **Turn on**) and **Delete**. A run to come says when it runs, with the same three. A band's day counts its runs by how they went, with **Open the latest** when it has a session and the same three. A board card's refresh has no **Delete**: stop it on its board.
-- **Right-click an entry** (a block, a run to come or a band's day) or a row of the list for a menu: **Edit**, **Pause** (or **Turn on**) and **Delete…**, which asks "Delete *name*?" first. For a board card's refresh the menu says **Stop it on its board** instead, and takes you there. With the keyboard, the menu key or Shift+F10 on a focused entry opens it and Esc closes it. Where there is no right-click (a phone or a tablet) press the entry: its card has the same buttons.
+- **Right-click an entry** (a block, a run to come or a band's day) or a row of the list for a menu: **Edit**, **Pause** (or **Turn on**), **Move to another machine…** (see [Move a task to another machine](#move-a-task-to-another-machine)) and **Delete…**, which asks "Delete *name*?" first. **Move to another machine…** shows only when you have another machine to move it to, and not for a schedule that posts into a session. For a board card's refresh the menu says **Stop it on its board** instead, and takes you there; it has no **Move to another machine…**. With the keyboard, the menu key or Shift+F10 on a focused entry opens it and Esc closes it. Where there is no right-click (a phone or a tablet) press the entry: its card has the same buttons.
 - **‹** and **›** go to the week before or after, and **Today** comes back. **Week** and **Month**, at the top right, switch to a month: each day with a bar of how its runs went, how many ran and failed, how many are to come (and **+48 repeats** for what runs every few minutes), and its cost. Click a day to open its week.
 - The line above the calendar adds up what is shown: how many ran, how many failed, what they cost and how many are to come, then what the colours mean and your time zone.
 - **The chips** at the top (**All**, **Tasks**, **Agents**, **Apps**, **Boards**, **Watchers**, **Webhooks**, **Paused**, each with how many) show only those: on the calendar, in its totals and in the list.
@@ -256,8 +256,48 @@ An agent can also send you a notification while it works (its notify_user tool),
 - **Pausing by itself**: after the set number of failures in a row, the task pauses and its row says why ("Paused after 3 failed runs in a row. The last: …").
 - **Edit**: the task's menu (⋯) → **Edit** opens the form as **Edit task**; select **Save**. A saved task's form has **Delete** in its footer too, with the same question first.
 - **Duplicate**: opens a new task form with a copy named "<name> (copy)", to change and save.
+- **Move to another machine**: the task's menu (⋯) → **Move to another machine…** makes it run on another machine instead (see [Move a task to another machine](#move-a-task-to-another-machine)).
 - **Delete**: asks first: "It stops running, and its history goes. Sessions it started stay."
 - **Deleting by itself**: a task that is no longer needed goes by itself, about a minute after its last run ends: a one-off task after a run that went well, and a task whose run found its job done, because what it waited or watched for has happened and its prompt said to stop then (the run's notification says so). An agent's schedules are deleted with the agent.
+
+## Move a task to another machine
+
+If Hydor runs on more than one machine (see [Use other machines from one app](/guide/devices#use-other-machines-from-one-app)), a task can move to another one and run there instead. It runs on one machine only: after the move it no longer runs on the machine it left.
+
+**Where.** In the task's menu (⋯) in [Settings → Scheduled tasks](/settings?s=tasks) (and in the same list under an app's **Runs**), or in the right-click menu of an entry in [Schedules](/agents/schedules), which also has your agents' schedules and your apps': **Move to another machine…**. It shows once you have another machine to move to, that is, one in [Settings → Machines](/settings?s=machines) that this one can open (a machine that only uses this one is not one of them), or, on another machine's pages, this machine. It doesn't show for a board card's refresh, which stays with its board, nor for a task that posts into a session, which stays where that session is.
+
+**The dialog**, "Move “*name*” to another machine":
+
+- **To**: the machines, each with its state; one that doesn't answer is greyed out, with why ("Not reachable", "Restarting"). The first one that is up is picked. Hydor then looks at what the task needs there ("Looking at what it needs…").
+- **Where it works there**: for a task that works in a project, a list of the other machine's projects, the one that fits first with why ("Kept in sync with this one", "The same folder", "The same name"), and its folder under it. For one that works in a folder alone, the folder, which you can change: the same place under the other machine's home folder, or the same path, to start with; type a whole path or one that starts with `~/`.
+- **Starts as**: only for a task that starts as an agent the other machine doesn't have. Pick one of its agents, or **No agent**.
+- **What it needs**: one line, "Everything it needs is there", or a row for each thing the task needs, with a mark: a green tick for **There**, an amber triangle for **Worth knowing** (it can move, but see what it says), a red cross for **Stops it** (it can't run there like this: **Move** stays grey until you pick another place, agent or machine, or fix it there). It looks at the project and folder, the agent, what runs it (Claude Code, Codex or another agent), the app it runs, the connected accounts it uses and the folder it watches, and at the keys, time zone, webhook address and command it has. A folder it watches is looked for at the same place in the project there, then at the same place under the home folder there, then at the same path.
+- A line says what happens: "It stops here and runs only on *GPU box*. What it remembers between runs and its past results go along; the sessions it started stay here." A paused task adds "It is paused now, so it stays paused there."
+
+Click **Move**. When it is done the dialog says "“*name*” runs on *GPU box* now" and when it runs next, or "is on *GPU box*, paused" and why, and "It no longer runs on *this machine*." **Open it there** opens it in Settings → Scheduled tasks on that machine.
+
+**What goes along:** the task itself with its settings, its notes (see [Notes a task keeps between runs](#notes-a-task-keeps-between-runs)), what a watcher knows of its last look, and the last 50 of its runs in its history, with how each went. **What stays:** the sessions it started, since they belong to the machine they ran on, and every sign-in and key: Hydor only looks whether they are there.
+
+**It never runs on both.** It is made on the other machine paused first, then taken away from this one, and only then turned on there. If it can't leave this machine (it is running now: "It is running now: move it when the run has ended", or it is looking at what it watches), the paused copy is deleted again and the task stays here. If this machine doesn't answer at that point, so that Hydor can't tell whether it is still here, the copy stays on the other machine paused, and the message says which of the two to delete or turn on. A task that was paused stays paused there ("turn it on when you want it to run").
+
+**What stops a move:**
+
+- It posts into a session, or refreshes a board's card: these stay on this machine.
+- It is running now, or looking at what it watches.
+- The project it works in isn't on the other machine ("There is no such project there: pick one"), or the folder isn't ("There is no such folder there"; one that has none says "Neither the project “…” nor this folder is there: send the project there first, or give a folder": see [Send a project to another machine](/guide/projects#send-a-project-to-another-machine)). A task that works in a project there is matched with the project that is kept in sync with this one, then the one of the same folder, then of the same name.
+- The agent it starts as isn't there ("There is no agent of that name there"): pick another, or **No agent**.
+- The app it runs isn't there; an agent it runs as (not Claude Code or Codex) isn't set up there; a mail account it watches isn't connected there; the account its watcher uses isn't connected or is signed out; the folder it watches isn't there.
+
+**What it only warns of** (it can move, but it won't work well until you do something there):
+
+- Claude Code or Codex isn't signed in there, or an agent isn't installed ("its runs fail until you sign in"); a ready-made app it runs isn't installed there.
+- A connected account it uses isn't connected, is signed out or is switched off there.
+- A key its words name isn't in the vault there ("The key is not in the vault there"). Add it there (see [Keep keys in the vault](/guide/connections#keep-keys-in-the-vault)).
+- The other machine's time zone differs, so its times mean something else there; the warning says what time it becomes.
+- A webhook task gets a new address there: give it to what calls it (see [Give a webhook task a new address](#give-a-webhook-task-a-new-address)). A signing secret doesn't travel: set it again there.
+- A watcher's command runs on that machine.
+
+To bring it back, do the same from the other machine's pages: open that machine (see [Switch between machines](/guide/devices#switch-between-machines)), pick **Move to another machine…** on the task there and pick the machine it came from under **To**. An agent can do it for you ("Move my Morning brief to the GPU box").
 
 ## Let an agent set up a task
 
@@ -322,6 +362,8 @@ A reminder is a task whose run tells you something at a set time, as a notificat
 - "What runs by itself tomorrow, and at what time?"
 - "Why did so many of my tasks start at 08:00 on Monday? Spread them out."
 - "Pause my Morning brief", or "Run the weekly report now."
+- "Move my Morning brief to the GPU box, and tell me what it needs there that is missing."
+- "Which of my scheduled tasks can't move to another machine, and why?"
 - "Delete the weekly schedule I put on the Researcher by mistake."
 - "Check every 30 minutes whether my parcel has been delivered, tell me when it has, and then stop."
 - "Which of my scheduled tasks are no longer needed? Delete them."

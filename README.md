@@ -368,7 +368,7 @@ On a Mac, the app puts the command on your PATH by itself.
 **Everywhere**
 
 - Desktop apps for Mac, Windows and Linux, your phone's home screen with notifications, the share sheet on Android
-  and computers, and several machines from one place (a laptop can let a server open it too, asked from either one), with a project copied, moved or kept in sync between them
+  and computers, and several machines from one place (a laptop can let a server open it too, asked from either one), with a project copied, moved, kept in sync or linked by a shared folder between them, a scheduled task moved, and skills, plugins and connections kept the same
   ([devices](docs/guide/20-devices.md), [several machines](docs/machines.md)).
 - **Your computer too**: in the desktop apps, agents can use your screen, mouse and keyboard once you allow it.
 - **In your terminal**: the `hydor` command talks to an agent, runs one request from a script, and does everything

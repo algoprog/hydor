@@ -792,8 +792,8 @@ export class Machines extends EventEmitter {
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '')
         .slice(0, 24) || 'machine';
-    // `projects` is the hub's own route (/api/machines/projects/…), so no machine gets it.
-    const taken = new Set([...this.defs().map((d) => d.id), 'projects']);
+    // `projects` and `schedules` are the hub's own routes (/api/machines/projects/…), so no machine gets them.
+    const taken = new Set([...this.defs().map((d) => d.id), 'projects', 'schedules', 'clients', 'back']);
     let id = base;
     for (let i = 2; taken.has(id); i++) id = `${base}-${i}`;
     return id;

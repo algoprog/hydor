@@ -125,6 +125,26 @@ test('a bundle streamed straight from one request to the other (as the hub pipes
   assert.equal(spaceById(db, JSON.parse(out.body).project.id)!.came?.how, 'move');
 });
 
+test('a shared folder: the mark put, looked for and taken away, the project joined (static: `shared` is no project\'s id); what is wrong is refused', async () => {
+  const post = async (p: string, body: unknown) => {
+    const r = await fetch(`${base}/api/projects/shared/${p}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    return { status: r.status, json: (await r.json()) as any };
+  };
+  const there = path.join(tmp, 'one-folder');
+  fs.mkdirSync(there);
+  const m = { name: '.hydor-sync-shared-0123456789abcdef', text: 'a'.repeat(32) };
+  assert.deepEqual((await post('mark', { folder: there, ...m })).json, { put: true });
+  assert.deepEqual((await post('look', { folder: there, ...m })).json, { folder: there, exists: true, same: true });
+  const j = await post('join', { folder: there, ...m, details: { name: 'One', color: 'red' } });
+  assert.deepEqual([j.status, j.json.made, j.json.project.name, j.json.project.folder], [200, true, 'One', there]);
+  assert.deepEqual((await post('look', { ...m, hint: 'one-folder' })).json, { folder: there, exists: true, same: true, project: { id: j.json.project.id, name: 'One' } });
+  assert.deepEqual((await post('unmark', { folder: there, name: m.name })).json, { ok: true });
+  assert.deepEqual(fs.readdirSync(there), []);
+  for (const [p, body] of [['mark', {}], ['mark', { folder: there, name: '../x', text: m.text }], ['mark', null], ['unmark', { folder: 'x', name: m.name }], ['look', { folder: 'rel', ...m }], ['look', []], ['join', {}]] as const) assert.equal((await post(p, body)).status, 400, `${p} ${JSON.stringify(body)}`);
+  assert.equal((await post('join', { folder: path.join(tmp, 'none'), ...m, details: { name: 'X', color: 'red' } })).status, 409);
+  assert.equal(fs.existsSync(path.join(tmp, 'x')), false);
+});
+
 test('a broken bundle is a 400 with the reason, and a taken folder a 409; nothing stays', async () => {
   const bundle = Buffer.from(await (await fetch(`${base}/api/projects/${id}/carry/bundle`)).arrayBuffer());
   const spacesBefore = allSpaces(db).length;

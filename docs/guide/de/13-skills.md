@@ -233,7 +233,7 @@ Eingebaute Skills lassen sich nicht entfernen. Du kannst sie jedoch deaktivieren
 
 Ein Skill für alle Agenten wird in deinem Skills-Ordner innerhalb der App-Daten gespeichert, normalerweise `~/.hydor/skills`, und erscheint unter **Deine Skills**. Claude-Code-Skills liegen in `~/.claude/skills`, Codex-Skills in `~/.agents/skills`. Der jeweilige Agent liest sie in allen Arbeitsordnern. Existiert der Name bereits, meldet die App das und speichert nichts. Einen Skill für ein einzelnes Projekt schreibst du im **Skills**-Tab des Projekts; siehe [Eigene Skills für ein Projekt](/guide/projects#give-a-project-skills-of-its-own).
 
-Öffne einen eigenen Skill und klicke auf **Ändern**, um dieselben Felder erneut zu bearbeiten. **Speichern** übernimmt die Änderung und legt sie im Verlauf ab. Du kannst Skills auch selbst im Skills-Ordner anlegen: ein Ordner pro Skill, Name aus Kleinbuchstaben, Ziffern und Bindestrichen, darin SKILL.md. Auch diese erscheinen unter **Deine Skills**.
+Öffne einen eigenen Skill und klicke auf **Veränderung**, um dieselben Felder erneut zu bearbeiten. **Speichern** übernimmt die Änderung und legt sie im Verlauf ab. Die eigenen Skills lassen sich auch auf einem anderen Computer gleich halten (siehe [Skills, Plugins und Verbindungen abgleichen](/guide/devices#keep-skills-plugins-and-connections-in-step)). Du kannst Skills auch selbst im Skills-Ordner anlegen: ein Ordner pro Skill, Name aus Kleinbuchstaben, Ziffern und Bindestrichen, darin SKILL.md. Auch diese erscheinen unter **Eigene**.
 
 ## Einen eingebauten Skill ändern
 

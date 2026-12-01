@@ -1,7 +1,7 @@
 // Settings → Machines: other machines running Hydor that this app shows (each under /m/<id>/,
 // reached over SSH or by URL), and the access tokens other machines use to reach the machine shown.
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, KeyRound, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowUpRight, KeyRound, Pencil, Plus, Puzzle, Trash2 } from 'lucide-react';
 import type { ClientView, MachineView } from '@shared/types';
 import { api, del, enc, patch, post, put } from '../../lib/api';
 import { tr } from '../../i18n/runtime';
@@ -14,6 +14,7 @@ import { Button, cx, Dialog, Throbber, IconButton, inputCls, MenuItem, MenuSep, 
 import { EmptyRow, Group, MoreMenu, Row, Stack } from './kit';
 import { machineDot, machineLine } from '../machines/MachineSwitcher';
 import { answerAsk, AskButtons, askConsent } from '../machines/MachineAsk';
+import { ItemsDialog } from '../machines/ItemsDialog';
 import { RefreshIcon } from '../../components/RefreshIcon';
 
 const CLI = 'node dist/server/cli.js access-token';
@@ -24,6 +25,8 @@ export function MachineSettings() {
   const clients = useMachines((s) => s.clients);
   const loaded = useMachines((s) => s.loaded);
   const [edit, setEdit] = useState<Partial<MachineView> | null>(null);
+  // The machine whose skills, plugins and connections are being kept in step.
+  const [items, setItems] = useState<MachineView | null>(null);
   // The machine whose ask is being answered, and the client being asked.
   const [answering, setAnswering] = useState<string | null>(null);
   const [asking, setAsking] = useState<string | null>(null);
@@ -138,12 +141,17 @@ export function MachineSettings() {
                         Open
                       </Button>
                     )}
-                    <MoreMenu width={200}>
+                    <MoreMenu width={300}>
                       {(close) => (
                         <>
                           <MenuItem icon={<Pencil size={14} />} onClick={() => (close(), setEdit(m))}>
                             Edit
                           </MenuItem>
+                          {m.id !== machineId && (
+                            <MenuItem icon={<Puzzle size={14} />} onClick={() => (close(), setItems(m))}>
+                              Skills, plugins and connections…
+                            </MenuItem>
+                          )}
                           <MenuSep />
                           <MenuItem icon={<Trash2 size={14} />} danger onClick={() => (close(), remove(m))}>
                             Remove
@@ -231,6 +239,7 @@ export function MachineSettings() {
       )}
       <AccessTokens />
       <EditMachine value={edit} onClose={() => setEdit(null)} onSaved={reload} />
+      <ItemsDialog machine={items} onClose={() => setItems(null)} />
       {confirmNode}
     </Stack>
   );

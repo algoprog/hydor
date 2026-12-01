@@ -133,8 +133,8 @@ Open them as described in [Open a project's details](#open-a-projects-details). 
 - **Show in Finder**, **Show in File Explorer** or **Show in folder**: in the desktop app, the project's folder selected in the system's file manager (see [Work with files and folders](/guide/files-git#work-with-files-and-folders)).
 - **Only its sessions in the sidebar**: the session list shows only the sessions in the project, as the sidebar's own filter does (see [Show one project's sessions in the sidebar](#show-one-projects-sessions-in-the-sidebar)). Pick it again to see every session.
 - **Share with people**: invite someone (an advisor, a student) to see the project and comment on its documents at a link of their own (see [Share a project with people](#share-a-project-with-people)).
-- **Send to another machine…**: copy the project to another machine running Hydor, move it there, or keep it in sync with a copy there (see [Send a project to another machine](#send-a-project-to-another-machine)). It shows once you have another machine in [Settings → Machines](/settings?s=machines), or, on this machine's own pages, while a machine that uses this one is connected (see [Send to a machine that uses this one](#send-to-a-machine-that-uses-this-one)), and not for a group.
-- **Sync now** and **Stop syncing**: only for a project kept in sync with a copy. **Sync now** shows on the machine that keeps the link (**Sync anyway** instead when a round is held back), and **Stop syncing** on both (see [Keep two copies in sync](#keep-two-copies-in-sync)).
+- **Send to another machine…**: copy the project to another machine running Hydor, move it there, keep it in sync with a copy there, or link it with the project of the same folder there when both machines have that folder already (see [Send a project to another machine](#send-a-project-to-another-machine)). It shows once you have another machine in [Settings → Machines](/settings?s=machines), or, on this machine's own pages, while a machine that uses this one is connected (see [Send to a machine that uses this one](#send-to-a-machine-that-uses-this-one)), and not for a group.
+- **Sync now** and **Stop syncing**: only for a project kept in sync with a copy, or linked by a shared folder. **Sync now** shows on the machine that keeps the link (**Sync anyway** instead when a round is held back), and **Stop syncing** on both (see [Keep two copies in sync](#keep-two-copies-in-sync)).
 - **Delete the project** (see [Delete a project](#delete-a-project)).
 
 ### Overview
@@ -147,7 +147,7 @@ The project at a glance, in cards:
 - **Shared with** (beside them, under them on a phone), once you share the project with someone: each person, with their initials and what they did last ("Commented on “Chapter 3” · 2 h ago", "Not opened yet"). Click one, or **Share**, to see and change who it is shared with (see [Share a project with people](#share-a-project-with-people)).
 - **Every session here** (beside them, under them on a phone): what every session in the project gets. **Folder** (its folder, and how many more it works with: click for the **Files** tab), **Guidelines** (the start of its guidelines: click for **Settings**), **Memory** (what it remembers, in a line: "12 notes · 8 articles · 5 documents", with the articles only while its wiki memory is on; click for the **Memory** tab), **Skills** (how many of its own) and **Starts as** (its agent).
 - **The projects it brings together**, for a group: each of its projects, with how many sessions it has. Click one to open it.
-- **Where it came from**, under its folder in **Every session here**, for a project sent from another machine: "Copied from laptop · 27 Nov" or "Moved from laptop · 27 Nov". A project kept in sync says so under its name instead (see [See and control the syncing](#see-and-control-the-syncing)).
+- **Where it came from**, under its folder in **Every session here**, for a project sent from another machine: "Copied from laptop · 27 Nov" or "Moved from laptop · 27 Nov". A project kept in sync, or linked by a shared folder, says so under its name instead (see [See and control the syncing](#see-and-control-the-syncing)).
 
 ### Files
 
@@ -405,9 +405,9 @@ Each link is a long random code that opens one project for one person. A code th
 
 ## Send a project to another machine
 
-If Hydor runs on more than one machine (see [Use other machines from one app](/guide/devices#use-other-machines-from-one-app)), a project can go from one to another: as a **copy**, **moved** for good, or as a copy you **keep in sync** with the first. It is one dialog, from the project's menu, and the project arrives whole on the other machine: its files with their Git history, its skills, what agents remember about it, its wiki, its documents, what it kept and its agents.
+If Hydor runs on more than one machine (see [Use other machines from one app](/guide/devices#use-other-machines-from-one-app)), a project can go from one to another: as a **copy**, **moved** for good, or as a copy you **keep in sync** with the first. When both machines have the project's folder already, on a NAS or a network drive, the two projects can instead be linked with **Use a shared folder**, and no file is copied. It is one dialog, from the project's menu. A copy, a move or a copy kept in sync arrives whole on the other machine: its files with their Git history, its skills, what agents remember about it, its wiki, its documents, what it kept and its agents.
 
-Each machine has to run Hydor 0.120.0 or newer. A machine with an older one says so ("… runs Hydor …: update it there to send projects to it"); update it from where you are (see [When a machine has an older Hydor](/guide/devices#when-a-machine-has-an-older-hydor)). A group of projects can't be sent: send its projects one by one.
+Each machine has to run Hydor 0.120.0 or newer; linking a shared folder takes a newer one still, on both. A machine with an older one says so ("… runs Hydor …: update it there to send projects to it", or "… to link a shared folder with it"); update it from where you are (see [When a machine has an older Hydor](/guide/devices#when-a-machine-has-an-older-hydor)). A group of projects can't be sent or linked: do it for its projects one by one.
 
 ### Open the dialog and choose how
 
@@ -416,14 +416,15 @@ Each machine has to run Hydor 0.120.0 or newer. A machine with an older one says
 3. Under **How**, pick one:
    - **Copy**: a copy goes there, and this one stays as it is.
    - **Keep in sync**: a copy goes there, and a change on either one reaches the other while both machines are on (see [Keep two copies in sync](#keep-two-copies-in-sync)). It is greyed out ("One of the two must be this machine") when the project is on one of your other machines and so is the one you send it to: the machine you opened the app on has to be one of the two, since it keeps the link.
+   - **Use a shared folder**: nothing is copied, because both machines have the project's folder already. The two projects are linked, and what Hydor keeps of a project is kept in step (see [Use a shared folder](#use-a-shared-folder)). It is greyed out the same way as **Keep in sync** ("One of the two must be this machine"), and for a machine that only uses this one ("Link it from Hydor on …").
    - **Move**: it goes there and leaves this machine; its folder goes to the Trash here (see [Move a project](#move-a-project)). A line under the choices says so.
-4. Look at **What goes** and **Where on …** (below), then click **Copy**, **Keep in sync** or **Move**, as you picked. **Cancel** leaves without sending anything.
+4. For **Copy**, **Keep in sync** and **Move**, look at **What goes** and **Where on …** (below), then click the button with the choice's name. For **Use a shared folder**, **Its folder on …** and two short lists take their place (see [Use a shared folder](#use-a-shared-folder)), and the button is **Link them**. **Cancel** leaves without sending or linking anything.
 
-Hydor asks the machine the project is on what it would carry before you send anything, and asks the other machine where it would put it, so the dialog shows real numbers.
+For a copy, a move and a copy kept in sync, Hydor asks the machine the project is on what it would carry before you send anything, and asks the other machine where it would put it, so the dialog shows real numbers.
 
 ### What goes with a project
 
-Under **What goes**, the first line says how much of its folder goes: "1,284 files · 2.3 GB, with its Git history". A line under it, **Also**, lists what else goes, only the kinds the project has: "3 skills · 42 memory notes · its wiki · 5 documents · 12 kept things · its agent". Everything below goes:
+This is for **Copy**, **Keep in sync** and **Move**: **Use a shared folder** sends nothing. Under **What goes**, the first line says how much of its folder goes: "1,284 files · 2.3 GB, with its Git history". A line under it, **Also**, lists what else goes, only the kinds the project has: "3 skills · 42 memory notes · its wiki · 5 documents · 12 kept things · its agent". Everything below goes:
 
 - **Its details**: name, colour, what it is about, its guidelines, the agent its sessions start as (when it is a built-in agent or one of the project's own agents; any other is dropped), and its settings for wiki memory, shared knowledge and being searchable from other projects.
 - **Its folder**, with the Git history (the `.git` folder), so it is a working repository there too.
@@ -482,16 +483,20 @@ Once that machine lets this one open it (see [Let a machine you use open this on
 - the project's **files** (its folder),
 - its **skills** and its **wiki** (when it has one),
 - its **details**: name, colour, what it is about and its guidelines,
+- its **agents**: the ones that work in the project, and the agent its sessions start as,
+- its **settings**: wiki memory and the most documents its wiki reads, whether its sessions also search the shared knowledge, whether other projects may search it, and which skills are on or off for it,
 - its **memory notes**: the notes and findings agents wrote. Topics and profiles are each machine's own summaries and stay as they are.
 
 A thing the project kept (a page, a document, a picture…) is a file in its folder, so it syncs as a file, and the other machine's project reads a change in as a new version of that thing.
+
+**How agents go.** An agent that works in the project is made on the other machine too, working in the project there. The agents of the two machines that have the same name are taken to be one agent. When one of them is changed, what changed goes over to the other, field by field; where both changed the same field, the machine that keeps the link wins. An agent you delete on one machine is deleted on the other too, unless it has schedules there: then it stays. One that works in other projects there as well is only taken out of this project. One that only left the project on the other machine and still exists there, or that works in every project, is not deleted. A built-in agent is never changed or deleted this way. What belongs to a machine stays on it: an agent's schedules, its inbox and results, the pages its results go to, the projects it works in and where it was imported from. The agent a project's sessions start as is the same agent on both machines: a built-in one by itself, one of your own as the agent it is paired with, which is made first.
 
 **What is not:**
 
 - **Git's own folder** (`.git`): each machine keeps its own history. Use Git itself (push and pull) to share commits; what is in the working files syncs as any other change.
 - **What Git ignores**: in a project whose folder is a Git repository, the files Git ignores stay on their machine; the files it tracks and new ones it doesn't ignore sync. A project that isn't a repository syncs all its files.
 - **Folders a command makes again**, such as `node_modules`, Python environments and caches.
-- Its conversations, experiment runs, documents and agents, as for a copy. A project with more than 200,000 files can't be kept in sync.
+- Its conversations, experiment runs, **schedules** and documents, as for a copy: they stay on the machine they are on. A schedule can be moved to the other machine by itself (see [Move a task to another machine](/guide/tasks#move-a-task-to-another-machine)). A project with more than 200,000 files can't be kept in sync.
 
 **When:** one round happens when the link is made, then again every 30 seconds to 5 minutes (the faster the last round was, the sooner the next), when you click **Sync now**, and a couple of seconds after a change in the project's folder on either machine: the machine that doesn't keep the link tells the other one at once, while both are on. A round carries the changes over in both directions: a new or changed file goes to the other machine, and a file you delete is deleted there too (it goes to that machine's Trash). Pages open on either machine, such as a folder in Files or an open file, show files that arrive without a refresh.
 
@@ -507,13 +512,13 @@ When a file changed on both machines since the last round, Hydor keeps both vers
 
 that is, the file's name, then "conflict", the name of the machine that version came from and when it was last changed (UTC), then its extension. Both copies get both files. Look at them, keep the one you want and delete the other. A notice tells you, once per round, when it happened, and the project's panel lists them under **Changed on both** (see below).
 
-When a file was deleted on one machine and changed on the other, the changed one wins and comes back to the machine that deleted it. A detail (the name, say) changed on both goes by the machine that keeps the link. A memory note that one machine forgot is forgotten on the other too, and a new note on one is added to the other.
+When a file was deleted on one machine and changed on the other, the changed one wins and comes back to the machine that deleted it. A detail (the name, say), an agent or a setting changed on both goes by the machine that keeps the link. A memory note that one machine forgot is forgotten on the other too, and a new note on one is added to the other.
 
 ### When a round would remove many files
 
 Syncing carries deletions over, so a mistake could spread: an emptied folder, or a disk that was not mounted, on one machine would empty the other. When one round would remove more than 20 files of one part of the project and more than half of what it knew there, Hydor holds those removals back. The project says "Held back", and the panel says what it would do: "… would remove 1,200 files on GPU box: Sync anyway, or Stop syncing". Nothing else is held up.
 
-Look at what happened on that machine. If the removals are what you meant, click **Sync anyway** (in the panel or the project's menu); otherwise put the files back, or **Stop syncing**. The same hold applies to forgetting many notes.
+Look at what happened on that machine. If the removals are what you meant, click **Sync anyway** (in the panel or the project's menu); otherwise put the files back, or **Stop syncing**. The same hold applies to forgetting many notes and to deleting many agents. When a machine has lost all its agents at once, nothing is deleted or made on the other because of it until you click **Sync anyway**.
 
 ### See and control the syncing
 
@@ -525,18 +530,47 @@ A project kept in sync shows its state under its name on the project's page, and
 - **Held back**: removals are waiting for your word (see above).
 - **Not syncing**: something went wrong; the panel says what.
 
-Click the line to open **Kept in sync**: the state, "Its copy: *Thesis* on *GPU box*", the files that **Changed on both** with the name each was kept as and when, and the buttons:
+Click the line to open **Kept in sync**: the state, "Its copy: *Thesis* on *GPU box*" ("Linked with *Thesis* on *GPU box*" for a shared folder), the files that **Changed on both** with the name each was kept as and when, **What is kept in step** (it opens the two lists of what is kept in step and what stays on each machine, as the dialog shows them), and the buttons:
 
 - **Sync now** starts a round at once (on the machine that keeps the link). When removals are held back it reads **Sync anyway**.
 - **Stop syncing** ends it. On the machine that keeps the link, it ends it for both projects; both copies stay as they are, and nothing is deleted. Done on the other machine, that project stops syncing, and the machine that keeps the link sees it and ends the link, with a notice. If you delete the project on one machine, the link ends too.
 
 The same two are in the project's menu (see [The project's menu](#the-projects-menu)). An agent can do both for you ("Keep this project in sync with the laptop").
 
+### Use a shared folder
+
+Use this when both machines already have the project's folder, each by a path of its own: a folder on a NAS or another network drive that both mount, or a folder that a container sees at another path than the computer it runs on does. Nothing is copied. **Use a shared folder** links the project here with the project of that folder on the other machine, and keeps in step what Hydor keeps of a project besides its files: its details, its agents and settings, its skills and its notes. The files are one folder that both machines use, so there is nothing to sync in it.
+
+1. Open the dialog as in [Open the dialog and choose how](#open-the-dialog-and-choose-how), pick the machine under **To** and **Use a shared folder** under **How**.
+2. Under **Its folder on** that machine, Hydor looks for the folder there by itself ("Looking for it on GPU box…") and fills it in when it finds it. If it can't, or it found the wrong one, type the path as Hydor on that machine sees it, such as `/volume2/dev/shop`: in a container, the path inside it. Hydor checks it a moment after you stop typing, or when you press Enter or leave the field.
+3. Hydor makes sure that the two paths are one folder: it puts a small file in the folder for a moment from the machine the project is on, and looks for it on the other machine. It is taken away again at once; if something stops the check in between, the machine that made it takes it away by itself after a minute. When the project's own machine can't write in the folder, Hydor tries it the other way round, with the path you typed. "The same folder as this one" under the field means it is.
+4. When the other machine has a project of that folder already, the dialog says so ("There is a project of it there already, “Shop”: the two are linked. Where they differ, this one’s settings win."), and it is that project that is linked. When it has none, Hydor makes one there with this project's name, colour, description and guidelines, which is a project like any other.
+5. Look at the two lists under the field, **In step** and **On each machine** (below), then click **Link them**. When it is done the dialog says "“Shop” is linked with GPU box", and "It is linked with the project that was there." when it found one. A notice tells you too.
+
+**What is kept in step.** Its details (name, colour, description and guidelines), its agents, the agent its sessions start as and its settings, its skills and which of them are on or off for it, and its notes, findings and wiki. How agents and settings go is as described in [Keep two copies in sync](#keep-two-copies-in-sync). **What stays on each machine:** its conversations and experiment runs, its schedules (you can move them one by one), the documents added to its Memory and its share links, the other folders it works with, and programs, sign-ins and keys.
+
+**Nothing in the folder is written, renamed or removed** by the link: the check's small file, which goes at once, is all Hydor ever puts there. The folder isn't listed, watched or touched by a round.
+
+**Who wins.** The first time, where both projects have a value and they differ (a name, a guideline, a setting, an agent's field), the project you linked from wins; what only one of them has goes to the other. After that a change on one goes to the other, and what changed on both goes by the machine that keeps the link (see [Keep two copies in sync](#keep-two-copies-in-sync)). Rounds run as for a copy kept in sync: when the link is made, every few minutes, and when you click **Sync now**. A shared folder isn't watched, so a change in it doesn't start one.
+
+**When it can't be linked,** the dialog says why, in words, and **Link them** stays grey:
+
+- "That is not the same folder: a file put in one did not show up in the other": the two paths are two folders.
+- "There is no folder at … on GPU box".
+- "“Shop” is kept in sync with … already: stop that first" (or "…there already: stop that there first", when it is the other machine's project): a project is linked or kept in sync with one machine at a time.
+- "Neither machine can write in that folder, so Hydor can't tell that it is the same one": a folder that is read-only on both.
+- "The folder of “Shop” is not there now": a drive that isn't connected. Connect it and try again. A link already made waits the same way: while the drive is away, the notes wait.
+- "It is on that machine already: pick another machine": the machine you picked is this one under another name.
+
+Both machines need a Hydor that links shared folders: for one that doesn't, the dialog says "… runs Hydor …: update it there to link a shared folder with it" (see [When a machine has an older Hydor](/guide/devices#when-a-machine-has-an-older-hydor)). A machine that only uses this one (see [Send to a machine that uses this one](#send-to-a-machine-that-uses-this-one)) is never linked from here, since what it has of the folder (notes, agents, skills) would come here without its person's word: the choice is greyed out with "Link it from Hydor on …". Link it from Hydor on that machine, where this one is a machine like any other once it lets this one open it (see [Let a machine you use open this one](/guide/devices#let-a-machine-you-use-open-this-one)).
+
+**Stopping.** **Stop syncing** ends the link as for a copy kept in sync (see [See and control the syncing](#see-and-control-the-syncing)): both projects and the folder stay as they are, and nothing is deleted. A project linked by a shared folder **can't be moved** ("Its folder is shared with …: stop that first"), since moving it would put the other machine's files in the Trash. Its state shows as for a copy, and its panel adds "One folder, seen by both machines: its files are not copied."
+
 ### Move a project
 
 **Move** sends the project and, when it has arrived whole and checked, removes it here, with what it held, since all of that is on the other machine now. Unlike **Delete the project** (see [Delete a project](#delete-a-project)), nothing of it stays behind for the rest of your work on this machine: its folder, its skills and the files dropped into its documents go to the Trash (you can get them back from there); its documents, the things it kept and the agents of its own are removed (an agent that also works in other projects stays for them); and its memory notes are forgotten, which you can still see in the memory's history. Its conversations stay on this machine, in no project; a moved project starts with none. If the Trash is on another disk and can't take the folder, the folder stays where it was and the dialog says so.
 
-Nothing is removed until the copy there is whole: if the sending fails or you cancel it, the project is still here. A moved project's page closes after you close the dialog, since it is no longer here. To keep working on both, use **Copy** or **Keep in sync**.
+Nothing is removed until the copy there is whole: if the sending fails or you cancel it, the project is still here. A moved project's page closes after you close the dialog, since it is no longer here. To keep working on both, use **Copy** or **Keep in sync**. A project whose folder is shared with another machine can't be moved, since the other machine's files would go to the Trash: stop the link first (see [Use a shared folder](#use-a-shared-folder)).
 
 ## Shared knowledge: documents every session can search
 
@@ -677,6 +711,8 @@ The knowledge tools never bring up another project's documents, not even when an
 - "Stop sharing my Thesis project with Nikos."
 - "Copy my Thesis project to my GPU box, without node_modules, and tell me when it is there."
 - "Keep this project in sync with the laptop."
+- "My NAS folder ~/nas/shop is the same folder as /volume2/dev/shop on the NAS box. Link my Shop project with the one there."
+- "Which of my projects share their folder with another machine?"
 - "My laptop lets this server open it. Send my Thesis project from here to the laptop and keep it in sync."
 - "Move my Taxes 2026 project to the desktop at home."
 - "Send the Thesis project to my laptop."

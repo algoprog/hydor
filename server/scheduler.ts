@@ -24,7 +24,7 @@ import { AUTO_MODEL, nextTier, tierRank, type Tier } from '../shared/tiers.ts';
 import { findAssistant } from './assistants/store.ts';
 import { tierPick } from './assistants/tiers.ts';
 import { deliveryId, passesFilter, verifySignature, type HookCall } from './automations/hooks.ts';
-import { deliveryRun, finishRun, firstDelivery, getRun, hasOpenRun, lastRealRun, listRuns, migrateRuns, openRunIn, openRunOf, openRuns, recentByTask, recentRunIn, runOfApp, setRun, startRun, toRun, dropRuns, type RunRow } from './automations/runs.ts';
+import { deliveryRun, finishRun, firstDelivery, getRun, hasOpenRun, importRuns, type KeptRun, lastRealRun, listRuns, migrateRuns, openRunIn, openRunOf, openRuns, recentByTask, recentRunIn, runOfApp, setRun, startRun, toRun, dropRuns, type RunRow } from './automations/runs.ts';
 import { checkCron, HHMM, nextRun } from './automations/schedule.ts';
 import { checkWatch, sameWatch, validWatch } from './automations/watch.ts';
 
@@ -59,7 +59,7 @@ interface Row {
 }
 
 /** What a watcher kept from its last look. */
-interface WatchState {
+export interface WatchState {
   data?: unknown;
   at?: number;
   ok?: boolean;
@@ -631,6 +631,27 @@ export class Scheduler extends EventEmitter {
     t = t.slice(-NOTEPAD_MAX);
     this.db.prepare('update tasks set notepad = ? where id = ?').run(t || null, taskId);
     return t;
+  }
+
+  /** What a task keeps between runs, to carry it to another machine: its notepad and its watcher's state. */
+  kept(id: string): { notepad: string; watchState?: WatchState; lastAt?: number } {
+    const r = this.get(id);
+    return { notepad: r.notepad ?? '', watchState: parse<WatchState>(r.watch_state), ...(r.last_at ? { lastAt: r.last_at } : {}) };
+  }
+
+  /** Gives a task made here for a move what the other machine kept for it (its notepad, its watcher's state), and its past runs. */
+  keep(id: string, k: { notepad?: string; watchState?: WatchState; lastAt?: number; runs?: KeptRun[] }) {
+    this.get(id);
+    this.db.prepare('update tasks set notepad = ?, watch_state = ?, last_at = ? where id = ?').run(k.notepad?.slice(-NOTEPAD_MAX) || null, k.watchState ? JSON.stringify(k.watchState) : null, k.lastAt ?? null, id);
+    if (k.runs?.length) importRuns(this.db, id, k.runs);
+    this.emit('changed');
+  }
+
+  /** Why a task cannot leave this machine now (a run going or starting, a look at its watcher under way), in words; null when it can. */
+  busy(id: string): string | null {
+    if (this.starting.has(id) || hasOpenRun(this.db, id)) return 'It is running now: move it when the run has ended';
+    if (this.checking.has(id)) return 'It is looking at what it watches now: try again in a moment';
+    return null;
   }
 
   /** Tasks that post into a session. */

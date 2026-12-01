@@ -10,14 +10,19 @@ import {
   mergeDetails,
   mergeFiles,
   mergeNotes,
+  mergeSettings,
+  noFolderOps,
   noteHash,
+  settingsBaseOf,
   settle,
   splitKey,
   type Base,
   type FilePlan,
   type Outcome,
+  type SettingsBase,
   type Stat,
 } from './merge.ts';
+import type { Refs } from './agents-merge.ts';
 
 let passed = 0;
 function test(name: string, fn: () => void): void {
@@ -346,6 +351,110 @@ test('mergeDetails: four cases', () => {
   const r6 = mergeDetails(d, { ...d, description: undefined }, d);
   assert.deepEqual(r6.toA, { description: '' });
   assert.equal(r6.base.description, undefined);
+});
+
+test('mergeDetails: with the side it was sent from (`first`), it wins where both have one, and what one side alone has is kept', () => {
+  const a = { name: 'A', color: 'red', description: 'of a' };
+  const b = { name: 'B', color: 'blue', instructions: 'of b' };
+  assert.deepEqual(mergeDetails(a, b, null, { first: 'a' }), { toA: { instructions: 'of b' }, toB: { name: 'A', color: 'red', description: 'of a' }, base: { name: 'A', color: 'red', description: 'of a', instructions: 'of b' } });
+  assert.deepEqual(mergeDetails(a, b, null, { first: 'b' }), { toA: { name: 'B', color: 'blue', instructions: 'of b' }, toB: { description: 'of a' }, base: { name: 'B', color: 'blue', description: 'of a', instructions: 'of b' } });
+  // A link from before has none: as ever (A's to B, cleared fields too).
+  assert.deepEqual(mergeDetails(a, b, null, { first: null }), mergeDetails(a, b, null));
+  assert.deepEqual(mergeDetails(a, b, null).toB, { name: 'A', color: 'red', description: 'of a', instructions: '' });
+  // Once there is a base it says nothing any more: changed on both is the keeper's, a cleared field is cleared.
+  const base = { name: 'P', color: 'red', description: 'x' };
+  assert.deepEqual(mergeDetails({ name: 'A', color: 'red' }, { name: 'B', color: 'red', description: 'x' }, base, { first: 'b' }).toB, { name: 'A', description: '' });
+});
+
+// ---- settings
+const refsOf = (pairs: [string, string][] = [], waiting: { a?: string[]; b?: string[] } = {}): Refs => ({ toB: new Map(pairs), toA: new Map(pairs.map(([x, y]) => [y, x])), builtin: (x) => x === 'general' || x === 'researcher', waiting: { a: new Set(waiting.a), b: new Set(waiting.b) } });
+const none = refsOf();
+test('mergeSettings: no base: what one side alone has goes to the other; where they differ the side in `first` wins', () => {
+  const a = { wikiMemory: true, wikiDocumentLimit: 10, switches: { one: true, both: false } };
+  const b = { memoryShared: false, wikiDocumentLimit: 20, switches: { two: false, both: true } };
+  const ra = mergeSettings(a, b, null, { first: 'a', refs: none });
+  assert.deepEqual(ra.toA, { memoryShared: false, switches: { two: false } });
+  assert.deepEqual(ra.toB, { wikiMemory: true, wikiDocumentLimit: 10, switches: { one: true, both: false } });
+  const rb = mergeSettings(a, b, null, { first: 'b', refs: none });
+  assert.deepEqual(rb.toA, { memoryShared: false, wikiDocumentLimit: 20, switches: { two: false, both: true } });
+  assert.deepEqual(rb.toB, { wikiMemory: true, switches: { one: true } });
+  // Done: the next round, with both as they are then, has nothing to do.
+  const now = { wikiMemory: true, memoryShared: false, wikiDocumentLimit: 10, switches: { one: true, two: false, both: false } };
+  const next = mergeSettings(now, { ...now, switches: { both: false, two: false, one: true } }, ra.settle(), { first: 'a', refs: none });
+  assert.deepEqual([next.toA, next.toB], [{}, {}]);
+});
+test('mergeSettings: no base and no `first`: both stay as they are, and the next change on either side goes over', () => {
+  const a = { wikiDocumentLimit: 10, wikiMemory: false, switches: { s: true } };
+  const b = { wikiDocumentLimit: 20, wikiMemory: true, switches: { s: false } };
+  const r = mergeSettings(a, b, null, { first: null, refs: none });
+  assert.deepEqual([r.toA, r.toB], [{}, {}]);
+  const base = settingsBaseOf(JSON.parse(JSON.stringify(r.settle())))!;
+  assert.deepEqual(base, { wikiDocumentLimit: [10, 20], wikiMemory: [false, true], 'switches/s': [true, false] });
+  // B changes one of them: that one alone.
+  const n = mergeSettings(a, { ...b, wikiDocumentLimit: 30 }, base, { first: null, refs: none });
+  assert.deepEqual([n.toA, n.toB], [{ wikiDocumentLimit: 30 }, {}]);
+  assert.deepEqual(n.settle(), { ...base, wikiDocumentLimit: [30, 30] });
+  // Not set any more is a change too.
+  const m = mergeSettings({ wikiDocumentLimit: 10, wikiMemory: false }, b, base, { first: null, refs: none });
+  assert.deepEqual([m.toA, m.toB], [{}, { switches: { s: null } }]);
+});
+test('mergeSettings: changed on one side goes to the other, on both the keeper\'s; taken off is null', () => {
+  const base: SettingsBase = { wikiMemory: [true, true], wikiDocumentLimit: [5, 5], sharedKnowledge: [false, false], 'switches/x': [true, true] };
+  const r = mergeSettings({ wikiMemory: false, wikiDocumentLimit: 6, switches: { x: true, y: true } }, { wikiMemory: true, wikiDocumentLimit: 7, sharedKnowledge: false }, base, { first: 'b', refs: none });
+  assert.deepEqual(r.toB, { wikiMemory: false, wikiDocumentLimit: 6, sharedKnowledge: null, switches: { y: true } });
+  assert.deepEqual(r.toA, { switches: { x: null } });
+});
+test('mergeSettings: a field a side could not take stays as it was, and is tried again; the rest is settled', () => {
+  const a = { wikiDocumentLimit: 10, wikiMemory: true };
+  const r = mergeSettings(a, {}, null, { first: 'a', refs: none });
+  const base = r.settle({ b: ['wikiDocumentLimit'] });
+  assert.deepEqual(base, { wikiDocumentLimit: 0, wikiMemory: [true, true] });
+  assert.deepEqual(mergeSettings(a, { wikiMemory: true }, settingsBaseOf(base), { first: null, refs: none }).toB, { wikiDocumentLimit: 10 }, 'never in step yet: as with no base');
+  const was: SettingsBase = { wikiMemory: [true, true] };
+  const s = mergeSettings({ wikiMemory: false, wikiDocumentLimit: 3 }, { wikiMemory: true }, was, { first: 'a', refs: none });
+  assert.deepEqual(s.settle({ b: ['wikiMemory', 'wikiDocumentLimit'] }), was);
+  assert.deepEqual(settingsBaseOf({ x: [1], y: [1, {}], z: 0, ok: ['a', null] }), { z: 0, ok: ['a', null] });
+  assert.equal(settingsBaseOf([]), null);
+});
+test('mergeSettings: the agent its sessions start as is the same agent there; one with none there stays; one being made waits', () => {
+  const pairs = refsOf([['a1', 'b1']]);
+  assert.deepEqual(mergeSettings({ assistant: 'a1' }, {}, null, { first: 'a', refs: pairs }).toB, { assistant: 'b1' });
+  assert.deepEqual(mergeSettings({}, { assistant: 'b1' }, null, { first: 'a', refs: pairs }).toA, { assistant: 'a1' });
+  assert.deepEqual(mergeSettings({ assistant: 'general' }, {}, null, { first: 'a', refs: pairs }).toB, { assistant: 'general' });
+  const same = mergeSettings({ assistant: 'a1' }, { assistant: 'b1' }, null, { first: 'a', refs: pairs });
+  assert.deepEqual([same.toA, same.toB], [{}, {}]);
+  // Still to be made there: nothing yet, and it counts as a change when it is.
+  const wait = mergeSettings({ assistant: 'a2' }, { assistant: 'general' }, { assistant: ['built-in:general', 'built-in:general'] }, { first: null, refs: refsOf([], { a: ['a2'] }) });
+  assert.deepEqual([wait.toA, wait.toB, wait.settle()], [{}, {}, { assistant: ['built-in:general', 'built-in:general'] }]);
+  assert.deepEqual(mergeSettings({ assistant: 'a2' }, { assistant: 'general' }, wait.settle(), { first: null, refs: refsOf([['a2', 'b2']]) }).toB, { assistant: 'b2' });
+  // With no base and no `first` too: never in step until then, so it stays as it is.
+  const w0 = mergeSettings({ assistant: 'a2' }, { assistant: 'general' }, null, { first: null, refs: refsOf([], { a: ['a2'] }) });
+  assert.deepEqual(w0.settle(), { assistant: 0 });
+  const w1 = mergeSettings({ assistant: 'a2' }, { assistant: 'general' }, w0.settle(), { first: null, refs: refsOf([['a2', 'b2']]) });
+  assert.deepEqual([w1.toA, w1.toB], [{}, {}]);
+  // One of its machine alone (it works in other projects): never sent, and the other side's is left.
+  const own = mergeSettings({ assistant: 'elsewhere' }, { assistant: 'general' }, { assistant: ['built-in:general', 'built-in:general'] }, { first: 'a', refs: none });
+  assert.deepEqual([own.toA, own.toB], [{}, {}]);
+  // Until the other side picks another.
+  assert.deepEqual(mergeSettings({ assistant: 'elsewhere' }, { assistant: 'researcher' }, own.settle(), { first: 'a', refs: none }).toA, { assistant: 'researcher' });
+  // Taken off.
+  assert.deepEqual(mergeSettings({}, { assistant: 'b1' }, { assistant: ['pair:a1', 'pair:a1'] }, { first: 'a', refs: pairs }).toB, { assistant: null });
+});
+
+// ---- a shared folder
+test('noFolderOps: a plan with anything in the folder is refused, whatever it is', () => {
+  const plan = { renames: [], removes: [], copies: [] } as unknown as FilePlan;
+  noFolderOps(plan);
+  noFolderOps({ ...plan, copies: [{ area: 'skills', path: 'x/SKILL.md', from: 'a', stat: st(1, 1), expect: null }], removes: [{ area: 'wiki', path: 'p', side: 'a', expect: st(1, 1) }] });
+  assert.throws(() => noFolderOps({ ...plan, copies: [{ area: 'folder', path: 'a.txt', from: 'a', stat: st(1, 1), expect: null }] }), /shared.*a\.txt/);
+  assert.throws(() => noFolderOps({ ...plan, removes: [{ area: 'folder', path: 'a.txt', side: 'b', expect: st(1, 1) }] }), /shared/);
+  assert.throws(() => noFolderOps({ ...plan, renames: [{ area: 'folder', path: 'a.txt', side: 'b', expect: st(1, 1), to: 'b' }] }), /shared/);
+});
+test('mergeFiles: a folder that is no area on either side (a shared one) is left alone, base and all', () => {
+  const base: Base = new Map([[keyOf('folder', 'a.txt'), { a: st(1, T), b: st(1, T) }]]);
+  const p = mergeFiles(sides(null), sides([f('a.txt', 2, T + 9000), f('new.txt', 1, T)]), base, { names: { a: 'A', b: 'B' } });
+  assert.deepEqual([p.renames, p.removes, p.copies, p.drop, p.same], [[], [], [], [], []]);
+  noFolderOps(p);
 });
 
 // ---- notes

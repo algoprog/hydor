@@ -6,7 +6,7 @@
 // Held, then told once: what changes while a round writes here (sync-endpoint.ts: syncPush and syncApply hold a quiet window on the
 // project while they work, and for QUIET_MS after) is reported when the window ends: it may be the person's own change, and the
 // round that follows an echo finds nothing, writes nothing here and ends. Not told: a project this machine keeps itself (hub.ts
-// watches those), a keeper that is not connected (its timed rounds catch up), a folder with more than MAX_WATCHED_DIRS folders
+// watches those), one whose folder is shared (no file of it is copied), a keeper that is not connected (its timed rounds catch up), a folder with more than MAX_WATCHED_DIRS folders
 // (the hub's own limit) and one the keeper's mark no longer names. An older keeper ignores the frame.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -164,7 +164,7 @@ export function createPeerWatch(o: PeerWatchOptions): PeerWatch {
     let mine: PeerSpace[] = [];
     try {
       const self = o.self();
-      mine = o.list().filter((s) => s.folder && s.sync && s.sync.by.id !== self && s.sync.link);
+      mine = o.list().filter((s) => s.folder && s.sync && !s.sync.shared && s.sync.by.id !== self && s.sync.link);
     } catch {}
     const want = new Map(mine.map((s) => [keyOf(s), s]));
     for (const [k, e] of [...entries]) {

@@ -41,7 +41,7 @@ Continuar una sesión por sí sola cuando se restablece el límite de uso de un 
 - Puntos para sus últimas ejecuciones (hasta seis, de la más antigua a la más reciente: verde si terminó, ámbar si terminó en parte o se bloqueó, rojo si falló o hubo un error, gris si no hubo nada nuevo) con **Historial** al lado; **Última ejecución hace 3 h** (en rojo, con el motivo, cuando la última ejecución no pudo empezar); y **Abrir**, que abre la sesión de la última ejecución.
 - Para una tarea con webhook, su dirección con un botón de copiar y, si se creó a partir de un ejemplo, dónde pegarla en el servicio que la llama.
 
-A la derecha de cada fila hay un interruptor que pausa la tarea o la activa, y el menú de la tarea (⋯): **Ejecutar ahora**, **Probar sin enviar**, **Editar**, **Historial**, **Duplicar**, **Nueva dirección** (solo para tareas con webhook) y **Eliminar**.
+A la derecha de cada fila hay un interruptor que pausa la tarea o la activa, y el menú de la tarea (⋯): **Ejecutar ahora**, **Probar sin enviar**, **Editar**, **Historial**, **Duplicar**, **Mover a otra máquina…** (solo cuando tienes otra máquina a la que moverla, y no para una tarea que publica en una sesión), **Nueva dirección** (solo para tareas con webhook) y **Eliminar**.
 
 Una tarjeta de un tablero que se mantiene al día también aparece en la lista, como del tablero: “Shop · Sales by day: refresh”. Su fila tiene su interruptor, **Actualizar ahora** y **Abrir el tablero**, que abre la configuración de la tarjeta en el tablero: su pregunta, su programación y su nivel se cambian ahí, y **Dejar de actualizar** ahí (o quitar la tarjeta, o eliminar el tablero) la quita de esta lista ([Mantener las tarjetas al día](/guide/library#keep-cards-up-to-date)).
 
@@ -55,7 +55,7 @@ Todo lo que se ejecuta solo está en un único lugar: [Agentes → Programacione
 - **La columna de cada día** indica lo que costaron sus ejecuciones y cuántas fallaron.
 - **Cada pocos minutos, vigilantes y webhooks**: lo que se ejecuta más de ocho veces al día, los vigilantes y los webhooks aparecen como una banda por tarea sobre las horas, en lugar de un bloque por cada ejecución. Cada día tiene una barra con cómo fueron sus ejecuciones, cuántas se ejecutaron y **+48** (por ejemplo) para las que aún están por venir. Haz clic en la línea para plegarlas.
 - **Haz clic en un bloque** para ver su tarjeta: cómo le fue, cuándo, cuánto tardó y cuánto costó, qué la inició (cuando no fue su programación), el resumen de una línea del agente, **Abrir su sesión** (o **Abrir su ejecución**, para una app), **Editar**, **Pausar** (o **Activar**) y **Eliminar**. Una ejecución futura indica cuándo se ejecutará, con esos mismos tres. El día de una banda cuenta sus ejecuciones según cómo les fue, con **Abrir la más reciente** cuando tiene una sesión y esos mismos tres. La actualización de una tarjeta de tablero no tiene **Eliminar**: se detiene en su tablero.
-- **Haz clic derecho en una entrada** (un bloque, una ejecución futura o el día de una banda) o en una fila de la lista para ver un menú: **Editar**, **Pausar** (o **Activar**) y **Eliminar…**, que antes pregunta «¿Eliminar *nombre*?». Para la actualización de una tarjeta de tablero, el menú dice **Detenerla en su tablero** y te lleva allí. Con el teclado, la tecla de menú o Shift+F10 sobre una entrada enfocada lo abre y Esc lo cierra. Donde no hay clic derecho (un teléfono o una tableta), toca la entrada: su tarjeta tiene los mismos botones.
+- **Haz clic derecho en una entrada** (un bloque, una ejecución futura o el día de una banda) o en una fila de la lista para ver un menú: **Editar**, **Pausar** (o **Activar**), **Mover a otra máquina…** (consulta [Mover una tarea a otra máquina](#move-a-task-to-another-machine)) y **Eliminar…**, que antes pregunta «¿Eliminar *nombre*?». **Mover a otra máquina…** solo aparece cuando tienes otra máquina a la que moverla, y no para una programación que publica en una sesión. Para la actualización de una tarjeta de tablero, el menú dice **Detenerla en su tablero** y te lleva allí; no tiene **Mover a otra máquina…**. Con el teclado, la tecla de menú o Shift+F10 sobre una entrada enfocada lo abre y Esc lo cierra. Donde no hay clic derecho (un teléfono o una tableta), toca la entrada: su tarjeta tiene los mismos botones.
 - **‹** y **›** van a la semana anterior o siguiente, y **Hoy** vuelve a la actual. **Semana** y **Mes**, arriba a la derecha, cambian a un mes: cada día con una barra de cómo fueron sus ejecuciones, cuántas se ejecutaron y fallaron, cuántas están por venir (y **+48 repeticiones** para lo que se ejecuta cada pocos minutos), y su costo. Haz clic en un día para abrir su semana.
 - La línea sobre el calendario suma lo que se muestra: cuántas se ejecutaron, cuántas fallaron, cuánto costaron y cuántas están por venir, y luego qué significan los colores y tu zona horaria.
 - **Los filtros** de la parte superior (**Todos**, **Tareas**, **Agentes**, **Apps**, **Tableros**, **Vigilantes**, **Webhooks**, **En pausa**, cada uno con su cantidad) muestran solo esos: en el calendario, en sus totales y en la lista.
@@ -256,8 +256,48 @@ Un agente también puede enviarte una notificación mientras trabaja (su herrami
 - **Pausa automática**: tras el número establecido de fallos seguidos, la tarea se pausa y su fila dice por qué (“En pausa tras 3 ejecuciones fallidas seguidas. La última: …”).
 - **Editar**: el menú de la tarea (⋯) → **Editar** abre el formulario como **Editar tarea**; selecciona **Guardar**. El formulario de una tarea guardada también tiene **Eliminar** en su pie, con la misma pregunta antes.
 - **Duplicar**: abre un formulario de tarea nueva con una copia llamada “<nombre> (copia)”, para cambiarla y guardarla.
+- **Mover a otra máquina**: el menú de la tarea (⋯) → **Mover a otra máquina…** hace que se ejecute en otra máquina (consulta [Mover una tarea a otra máquina](#move-a-task-to-another-machine)).
 - **Eliminar**: pregunta antes: “Deja de ejecutarse y su historial se elimina. Las sesiones que inició se conservan.”
 - **Eliminación automática**: una tarea que ya no hace falta se elimina sola, aproximadamente un minuto después de que termine su última ejecución: una tarea de una sola vez tras una ejecución que salió bien, y una tarea cuya ejecución encontró su trabajo hecho, porque lo que esperaba o vigilaba ya ocurrió y su instrucción decía que se detuviera entonces (la notificación de la ejecución lo dice). Los horarios de un agente se eliminan junto con el agente.
+
+## Mover una tarea a otra máquina
+
+Si Hydor se ejecuta en más de una máquina (consulta [Usar otras máquinas desde una sola app](/guide/devices#use-other-machines-from-one-app)), una tarea puede moverse a otra y ejecutarse allí. Se ejecuta en una sola máquina: después del movimiento ya no se ejecuta en la máquina que dejó.
+
+**Dónde.** En el menú de la tarea (⋯) en [Configuración → Tareas programadas](/settings?s=tasks) (y en la misma lista, bajo las **Ejecuciones** de una app), o en el menú de clic derecho de una entrada de [Programaciones](/agents/schedules), que también incluye las programaciones de tus agentes y las de tus apps: **Mover a otra máquina…**. Aparece cuando tienes otra máquina a la que moverla, es decir, una de [Configuración → Máquinas](/settings?s=machines) que esta pueda abrir (una máquina que solo usa esta no cuenta), o, en las páginas de otra máquina, esta máquina. No aparece para la actualización de una tarjeta de tablero, que se queda con su tablero, ni para una tarea que publica en una sesión, que se queda donde está esa sesión.
+
+**El cuadro de diálogo**, «Mover “*nombre*” a otra máquina»:
+
+- **Para**: las máquinas, cada una con su estado; la que no responde aparece atenuada, con el motivo («No disponible», «Reiniciando»). Se elige la primera que está disponible. Después Hydor revisa lo que la tarea necesita allí («Revisando lo que necesita…»).
+- **Dónde trabaja allí**: para una tarea que trabaja en un proyecto, una lista de los proyectos de la otra máquina, con el que mejor encaja primero y el motivo («Sincronizado con este», «La misma carpeta», «El mismo nombre»), y su carpeta debajo. Para una que trabaja solo en una carpeta, la carpeta, que puedes cambiar: al empezar, el mismo lugar dentro de la carpeta personal de la otra máquina, o la misma ruta; escribe una ruta completa o una que empiece con `~/`.
+- **Empieza como**: solo para una tarea que empieza como un agente que la otra máquina no tiene. Elige uno de sus agentes, o **Sin agente**.
+- **Lo que necesita**: una línea, «Todo lo que necesita está allí», o una fila por cada cosa que la tarea necesita, con una marca: una marca verde para **Allí**, un triángulo ámbar para **Conviene saber** (puede moverse, pero lee lo que dice), una cruz roja para **Lo impide** (no puede ejecutarse allí así: **Mover** sigue en gris hasta que elijas otro lugar, agente o máquina, o lo arregles allí). Revisa el proyecto y la carpeta, el agente, lo que la ejecuta (Claude Code, Codex u otro agente), la app que ejecuta, las cuentas conectadas que usa y la carpeta que vigila, y también las claves, la zona horaria, la dirección de webhook y el comando que tiene. La carpeta que vigila se busca en el mismo lugar del proyecto de allí, luego en el mismo lugar dentro de la carpeta personal de allí, y luego en la misma ruta.
+- Una línea dice qué ocurre: «Se detiene aquí y se ejecuta solo en *GPU box*. Lo que recuerda entre ejecuciones y sus resultados anteriores se van con ella; las sesiones que empezó se quedan aquí.» Una tarea en pausa añade «Ahora está en pausa, así que seguirá en pausa allí.»
+
+Haz clic en **Mover**. Cuando termina, el cuadro de diálogo dice «“*nombre*” ahora se ejecuta en *GPU box*» y cuándo se ejecutará la próxima vez, o «está en *GPU box*, en pausa» y el motivo, y «Ya no se ejecuta en *esta máquina*.» **Abrir allí** la abre en Configuración → Tareas programadas de esa máquina.
+
+**Lo que se va con ella:** la tarea misma con su configuración, sus notas (consulta [Notas que una tarea guarda entre ejecuciones](#notes-a-task-keeps-between-runs)), lo que un vigilante sabe de su última revisión, y las últimas 50 de sus ejecuciones en su historial, con cómo salió cada una. **Lo que se queda:** las sesiones que empezó, porque pertenecen a la máquina en la que se ejecutaron, y todos los inicios de sesión y claves: Hydor solo comprueba si están allí.
+
+**Nunca se ejecuta en ambas.** Primero se crea en la otra máquina en pausa, luego se quita de esta, y solo después se activa allí. Si no puede salir de esta máquina (se está ejecutando ahora: «Se está ejecutando ahora: muévela cuando termine la ejecución», o está revisando lo que vigila), la copia en pausa se vuelve a eliminar y la tarea se queda aquí. Si esta máquina no responde en ese momento y Hydor no puede saber si la tarea sigue aquí, la copia se queda en pausa en la otra máquina, y el mensaje indica cuál de las dos eliminar o activar. Una tarea que estaba en pausa sigue en pausa allí («actívala cuando quieras que se ejecute»).
+
+**Lo que impide un movimiento:**
+
+- Publica en una sesión o actualiza la tarjeta de un tablero: estas se quedan en esta máquina.
+- Se está ejecutando ahora, o está revisando lo que vigila.
+- El proyecto en el que trabaja no está en la otra máquina («No existe ese proyecto allí: elige uno»), o no está la carpeta («No existe esa carpeta allí»; una que no tiene dice «Ni el proyecto “…” ni esta carpeta existen allí: envía primero el proyecto allí, o indica una carpeta»: consulta [Enviar un proyecto a otra máquina](/guide/projects#send-a-project-to-another-machine)). Una tarea que trabaja en un proyecto se empareja allí con el proyecto sincronizado con este, luego con el de la misma carpeta, luego con el del mismo nombre.
+- El agente con el que empieza no está allí («No hay ningún agente con ese nombre allí»): elige otro, o **Sin agente**.
+- La app que ejecuta no está allí; un agente con el que se ejecuta (que no sea Claude Code ni Codex) no está configurado allí; una cuenta de correo que vigila no está conectada allí; la cuenta que usa su vigilante no está conectada o su sesión está cerrada; la carpeta que vigila no está allí.
+
+**De lo que solo avisa** (puede moverse, pero no funcionará bien hasta que hagas algo allí):
+
+- Claude Code o Codex no tiene la sesión iniciada allí, o un agente no está instalado («sus ejecuciones fallarán hasta que inicies sesión»); una app lista para usar que ejecuta no está instalada allí.
+- Una cuenta conectada que usa no está conectada, tiene la sesión cerrada o está desactivada allí.
+- Una clave que nombran sus palabras no está en la bóveda de allí («La clave no está en la bóveda de allí»). Agrégala allí (consulta [Guardar claves en la bóveda](/guide/connections#keep-keys-in-the-vault)).
+- La zona horaria de la otra máquina es distinta, así que sus horarios significan otra cosa allí; el aviso dice a qué hora pasa a ser.
+- Una tarea con webhook recibe allí una dirección nueva: dásela a lo que la llama (consulta [Dar una dirección nueva a una tarea con webhook](#give-a-webhook-task-a-new-address)). Un secreto de firma no se traslada: vuelve a configurarlo allí.
+- El comando de un vigilante se ejecuta en esa máquina.
+
+Para traerla de vuelta, haz lo mismo desde las páginas de la otra máquina: abre esa máquina (consulta [Cambiar entre máquinas](/guide/devices#switch-between-machines)), elige **Mover a otra máquina…** en la tarea de allí y elige la máquina de la que vino en **Para**. Un agente puede hacerlo por ti («Mueve mi Resumen matutino a la GPU box»).
 
 ## Deja que un agente configure una tarea
 
@@ -322,6 +362,8 @@ Un recordatorio es una tarea cuya ejecución te avisa de algo a una hora fijada,
 - “¿Qué se ejecuta solo mañana y a qué hora?”
 - “¿Por qué tantas de mis tareas empezaron a las 08:00 del lunes? Distribúyelas.”
 - “Pausa mi Resumen de la mañana”, o “Ejecuta ahora el informe semanal.”
+- «Mueve mi Resumen matutino a la GPU box y dime qué le falta allí de lo que necesita.»
+- «¿Cuáles de mis tareas programadas no se pueden mover a otra máquina, y por qué?»
 - “Elimina la programación semanal que puse por error en el Investigador.”
 - “Comprueba cada 30 minutos si ya entregaron mi paquete, avísame cuando lo hayan hecho y luego detente.”
 - “¿Cuáles de mis tareas programadas ya no hacen falta? Elimínalas.”

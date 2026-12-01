@@ -12,7 +12,7 @@ Les agents peuvent faire davantage quand vous leur donnez des outils. Il y a tro
 - **Le coffre** (l’onglet **Clés** de la même page) : clés d’API, jetons et mots de passe de connexion. Une clé d’API est un mot de passe que fournit un service pour que des programmes puissent utiliser votre compte. Les agents s’en servent pour appeler un service, se connecter à un site ou exécuter un programme, mais ne les voient jamais.
 - **Serveurs MCP et plugins** ([Paramètres → Serveurs MCP](/settings?s=mcp) et [Paramètres → Plugins](/settings?s=plugins)) : des serveurs d’outils que vous configurez vous-même, pour Claude Code, Codex ou Custom, et des plugins qui apportent des compétences et des outils à tous les agents (voir [Plugins](/guide/plugins)).
 
-MCP (Model Context Protocol) est la manière commune dont un service propose des outils aux agents. Un compte connecté est un serveur MCP que Hydor configure et auquel il se connecte pour chaque agent. Les serveurs MCP de Paramètres → Agents sont ceux que vous configurez à la main, avec une commande ou une adresse.
+MCP (Model Context Protocol) est la manière commune dont un service propose des outils aux agents. Un compte connecté est un serveur MCP que Hydor configure et auquel il se connecte pour chaque agent. Les serveurs MCP de Paramètres → Agents sont ceux que vous configurez à la main, avec une commande ou une adresse. Les comptes connectés et les serveurs MCP peuvent aussi être gardés identiques sur une autre machine, la connexion et les clés de chaque compte restant propres à chaque machine (voir [Garder les compétences, plugins et connexions synchronisés](/guide/devices#keep-skills-plugins-and-connections-in-step)).
 
 ## Ouvrir Apps connectées
 

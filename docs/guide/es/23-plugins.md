@@ -120,6 +120,7 @@ Los plugins que creas se guardan en la carpeta de datos de la app (plugins/mine)
 
 - **Como archivo**: abre el plugin y luego **⋯ → Empaquetar en un .zip** (o **Empaquetar en un .zip** en su editor). Cualquiera lo añade con **Añadir → Desde un archivo .zip**. Su configuración no se empaqueta: se vuelve a hacer donde se añade.
 - **Como enlace**: coloca su carpeta en un repositorio de Git (por ejemplo, en GitHub). Cualquiera lo añade con **Añadir → Desde un enlace** y recibe tus nuevas versiones con **Obtener la última versión**.
+- **A tus otras máquinas**: los plugins que elijas se mantienen iguales en otra máquina de [Configuración → Máquinas](/settings?s=machines), y si cada uno está activado y su configuración se quedan en cada máquina (consulta [Mantener sincronizadas las habilidades, los plugins y las conexiones](/guide/devices#keep-skills-plugins-and-connections-in-step)).
 
 Otras herramientas que leen el formato Agent Plugins también pueden usar sus habilidades y servidores de herramientas; las partes que solo lee esta app (lo que necesita, sus instrucciones) se guardan en su parte `com.naget.agent`, que ellas pasan por alto.
 

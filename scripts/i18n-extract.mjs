@@ -407,6 +407,27 @@ for (const f of ['brave', 'duckduckgo', 'naget', 'searxng', 'service'].map((x) =
   const js = transformSync(fs.readFileSync(path.join(ROOT, f), 'utf8'), { loader: 'ts', legalComments: 'none' }).code;
   for (const s of literals(js)) add(s, f);
 }
+// What a machine says of a schedule that would move to it, of a folder seen from another machine, and of a skill, a plugin or a
+// connection kept in step with it: sentences the pages show as they come (tr in MoveDialog, SendDialog and ItemsDialog). The items'
+// words are written for the machine that takes ("Sign in to it there"); the hub says them of this one ("here") or of the other by
+// its name ("on NAS", server/items/hub.ts phrase): those readings too, their values numbered in the order they come.
+for (const f of ['server/automations/carry.ts', 'server/automations/move.ts', 'server/spaces/transfer/shared.ts', ...files(path.join(ROOT, 'server/items'), /\.ts$/).map((x) => path.relative(ROOT, x).split(path.sep).join('/'))]) {
+  const abs = path.join(ROOT, f);
+  if (!fs.existsSync(abs)) continue;
+  const js = transformSync(fs.readFileSync(abs, 'utf8').replace(/^.*\bconsole\.\w+\(.*$/gm, ''), { loader: 'ts', legalComments: 'none' }).code;
+  for (const raw of literals(js)) {
+    const t = raw.replace(/\s+/g, ' ').trim();
+    // A sentence, or a few words said as one: not a key, a flag or a path.
+    if (!/^[A-Z“]/.test(t) || t.split(' ').length < 2) continue;
+    add(t, f);
+    if (!f.startsWith('server/items/') || !/\bthere\b/.test(t)) continue;
+    add(t.replace(/\bthere\b/g, 'here'), f);
+    let n = 0;
+    add(t.replace(/\bthere\b/g, 'on {}').replace(/\{\d*\}/g, () => `{${n++}}`), f);
+  }
+}
+// Why a folder is not one that another machine has too (SharedLook.why, which the dialog shows): the hub's lines that say so.
+for (const line of fs.readFileSync(path.join(ROOT, 'server/spaces/transfer/hub.ts'), 'utf8').split('\n')) if (/\bno\((folder|null), |\{ why: `/.test(line)) for (const s of literals(line)) add(s, 'server/spaces/transfer/hub.ts');
 // What the server tells people in the app's own words through appWords' tr (server/index.ts: a machine asks to open this one).
 for (const m of fs.readFileSync(path.join(ROOT, 'server/index.ts'), 'utf8').matchAll(/\btr\(\s*((['"`])(?:(?!\2)[^\\]|\\.)*\2)\s*\)/g)) for (const s of literals(m[1])) add(s, 'server/index.ts');
 // What background work says when there is no model at all (server/oneshot.ts), a constant the helper passes on.

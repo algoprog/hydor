@@ -120,6 +120,7 @@ Les plugins que vous créez sont conservés dans le dossier de données de l’a
 
 - **Sous forme de fichier** : ouvrez le plugin, puis **⋯ → Empaqueter dans un .zip** (ou **Empaqueter dans un .zip** dans son éditeur). Chacun peut l’ajouter avec **Ajouter → Depuis un fichier .zip**. Sa configuration n’est pas empaquetée : elle est refaite là où il est ajouté.
 - **Sous forme de lien** : placez son dossier dans un dépôt Git (sur GitHub, par exemple). Chacun peut l’ajouter avec **Ajouter → Depuis un lien**, et obtient vos nouvelles versions avec **Obtenir la dernière version**.
+- **Vers vos autres machines** : les plugins que vous choisissez sont gardés identiques sur une autre machine de [Paramètres → Machines](/settings?s=machines), l’activation de chacun et sa configuration restant propres à chaque machine (voir [Garder les compétences, plugins et connexions synchronisés](/guide/devices#keep-skills-plugins-and-connections-in-step)).
 
 D’autres outils qui lisent le format Agent Plugins peuvent aussi utiliser ses compétences et ses serveurs d’outils ; les éléments que seule cette app lit (ce dont il a besoin, ses consignes) sont conservés dans sa partie `com.naget.agent`, qu’ils ignorent.
 

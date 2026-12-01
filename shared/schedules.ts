@@ -34,6 +34,8 @@ export interface ScheduleItem {
   app?: { id: string; name?: string; daily?: boolean };
   /** The board whose card it refreshes (a board's refreshes), and the card's title. */
   board?: { id: string; name: string; card: string };
+  /** It posts into a conversation of this machine instead of starting sessions, so it cannot move to another machine. */
+  posts?: true;
   /** Where it is changed, a page of the app: the agent's page, the app's page, the board, or Settings → Scheduled tasks. */
   edit: string;
   /**

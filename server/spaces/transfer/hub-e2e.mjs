@@ -1,6 +1,9 @@
 // End to end: two real Hydor servers (ports 18811 and 18812, each with its own HOME, data folder and sign-in) linked as machines,
 // and a project sent from one to the other through the first one's hub routes: plan, copy, copy back, move, keep in sync (changes,
 // additions, deletions and a conflict on both sides, details and notes, the marks, stop syncing) and cancelling a big copy midway.
+// A shared folder (one folder under two paths): told apart from another, linked with a new project and with one that was there, what
+// Hydor keeps of it in step both ways (details, settings, agents, skills, notes) while nothing in the folder is ever touched; agents
+// and settings on an ordinary link, and on one whose row is from before them.
 // Then the other way round: b is used by a, so b lists a as a machine that uses it, and a project sent to it from b's own pages is
 // handed to a, which runs the sending (copy, sync, move, refused folders, cancel) while b keeps a mirror of it.
 // Last, first b asks a to let it open it (a shows the ask, says Not now, b hears it, b asks again), then a lets b open it (a is the
@@ -519,6 +522,345 @@ async function main() {
   check('waiting: when it is back, what was written meanwhile is carried and the state is ok again', back2 && (await until('ok again', async () => (await link())?.state === 'ok', 30_000, 300).then(() => true, () => false)));
   await api('a', 'DELETE', `/api/machines/projects/links/${(await link()).id}`);
 
+  // ---- a shared folder -----------------------------------------------------------------------------------------------
+  // The same folder through two paths: a has it as it is, b through a link outside its home (a NAS and a Mac over the network).
+  const dbOf = async (n, fn, readonly = false) => {
+    const { default: Database } = await import('better-sqlite3');
+    const db = new Database(path.join(D[n].data, fs.readdirSync(D[n].data).find((f) => /\.db$/.test(f))), { readonly });
+    try {
+      return fn(db);
+    } finally {
+      db.close();
+    }
+  };
+  /** Everything under a folder as it is, .git and hidden files too: what it is, its size, time, mode and bytes (a folder's own time too, but the top's). */
+  const everything = (root) => {
+    const out = {};
+    const go = (dir, rel) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const r = rel ? `${rel}/${e.name}` : e.name;
+        const p = path.join(dir, e.name);
+        const st = fs.lstatSync(p);
+        out[r] = { kind: e.isDirectory() ? 'dir' : e.isSymbolicLink() ? 'link' : 'file', mtime: st.mtimeMs, mode: st.mode, ino: st.ino, ...(e.isFile() ? { size: st.size, hash: sha(fs.readFileSync(p)) } : {}) };
+        if (e.isDirectory()) go(p, r);
+      }
+    };
+    go(root, '');
+    return out;
+  };
+  const shareA = `${ROOT}/volume2/dev/shop`;
+  const shareB = `${ROOT}/mnt-b/dev/shop`;
+  put(shareA, 'index.html', '<h1>Shop</h1>\n', T0);
+  put(shareA, 'src/cart.ts', 'export const cart = [];\n'.repeat(40), T0 + 1000);
+  put(shareA, 'node_modules/dep/index.js', 'rebuilt', T0);
+  put(shareA, '.gitignore', 'node_modules/\n', T0);
+  fs.symlinkSync('index.html', `${shareA}/home.html`);
+  const gitS = (...x) => execFileSync('git', ['-C', shareA, '-c', 'user.name=t', '-c', 'user.email=t@t', ...x], { stdio: 'ignore' });
+  gitS('init', '-q');
+  gitS('add', '-A');
+  gitS('commit', '-q', '-m', 'first');
+  fs.mkdirSync(`${ROOT}/mnt-b/dev`, { recursive: true });
+  fs.symlinkSync(shareA, shareB);
+  const otherShop = `${ROOT}/mnt-b/old/shop`;
+  put(otherShop, 'index.html', '<h1>Shop</h1>\n', T0);
+  const untouched = everything(shareA);
+  const untouchedOther = everything(otherShop);
+  const marksLeft = () => [shareA, otherShop].flatMap((r) => fs.readdirSync(r).filter((n) => n.startsWith('.hydor-')));
+  /** Whether nothing in the folder was written, renamed or removed, and no mark is left in it. */
+  const asItWas = (want = untouched) => same(everything(shareA), want) && same(everything(otherShop), untouchedOther) && marksLeft().length === 0;
+  const agentsOn = async (n) => (await api(n, 'GET', '/api/assistants')).assistants.filter((x) => !x.builtin);
+  const agentNamed = async (n, name, project) => (await agentsOn(n)).find((x) => x.name === name && (!project || x.projects?.includes(project)));
+  const makeAgent = async (n, body) => (await api(n, 'POST', '/api/assistants', body)).assistant;
+  const changeAgent = async (n, a, body) => (await api(n, 'PUT', `/api/assistants/${a.id}`, { ...a, ...body })).assistant;
+  const space = async (n, id) => (await api(n, 'GET', `/api/projects/${id}`)).space;
+  const switchesOn = async (n, id) => (await api(n, 'GET', `/api/projects/${id}/skills`)).switches;
+  const skillsOn = async (n, id) => ((await api(n, 'GET', `/api/projects/${id}/skills`)).skills ?? []).map((s) => s.name).sort();
+  const linkById = async (id, n = 'a') => (await api(n, 'GET', '/api/machines/projects/links')).links.find((x) => x.id === id);
+  /** Rounds of a link until what is asked holds (and says why not when it does not come to). */
+  const inStep = async (id, what, fn, ms = 40_000, n = 'a') => {
+    await api(n, 'POST', `/api/machines/projects/links/${id}/sync`, {});
+    let asked = Date.now();
+    return until(what, async () => {
+      if (await fn()) return true;
+      if (Date.now() - asked > 3000) {
+        asked = Date.now();
+        await api(n, 'POST', `/api/machines/projects/links/${id}/sync`, {});
+      }
+      return false;
+    }, ms, 250).then(() => true, async () => (console.log(`     not in step: ${what}: ${JSON.stringify(await linkById(id, n))}`), false));
+  };
+  const okAgain = async (id, n = 'a') => inStep(id, 'ok', async () => (await linkById(id, n))?.state === 'ok', 40_000, n);
+  const look = (n, body) => raw(n, 'POST', '/api/machines/projects/shared/look', body);
+
+  const shop = await api('a', 'POST', '/api/projects', { name: 'Shop', folder: shareA, description: 'The shop', instructions: 'Be brief.', color: 'teal', wikiMemory: false });
+  const house = await makeAgent('a', { name: 'House style', instructions: 'Write as the house does.' });
+  const seller = await makeAgent('a', { name: 'Seller', instructions: 'Sell.', projects: [shop.id] });
+  const buyer = await makeAgent('a', { name: 'Buyer', instructions: 'Buy.', projects: [shop.id], canAsk: ['researcher', seller.id, house.id], tools: ['read', 'web'], source: '/a/only.md', output: { to: [{ kind: 'library', page: 'page-on-a' }, { kind: 'notify' }] }, examples: [{ message: 'Buy two', checks: ['Says two'] }] });
+  await api('a', 'PATCH', `/api/projects/${shop.id}`, { assistant: house.id, memoryShared: false, wikiDocumentLimit: 33 });
+  await api('a', 'PUT', `/api/projects/${shop.id}/skill-switches`, { name: 'debugging-code', on: false });
+  await api('a', 'POST', `/api/projects/${shop.id}/skills`, { name: 'restock', description: 'Use when restocking the shop, to keep the shelves full', body: '# Restock\n\n1. List what is low.\n2. Order it.\n3. Report what was ordered.\n' });
+  const keyShop = (await api('a', 'GET', `/api/projects/${shop.id}`)).memoryKey;
+  await api('a', 'POST', '/api/memory/entries', { scope: 'repo', key: keyShop, text: 'The till opens at nine' });
+
+  // look
+  let lk = await look('a', { from: '', project: shop.id, to: gpu });
+  check('shared look: b knows no such folder: its path is asked for', lk.status === 200 && lk.json.folder === null && lk.json.same === false && /path/.test(lk.json.why ?? ''), lk.text);
+  lk = await look('a', { from: '', project: shop.id, to: gpu, folder: shareB });
+  check('shared look: by its path there it is the same folder', lk.json.same === true && lk.json.folder === shareB && !lk.json.why && !lk.json.project, lk.text);
+  const t0Look = Date.now();
+  lk = await look('a', { from: '', project: shop.id, to: gpu, folder: otherShop });
+  check('shared look: another folder of that name is not, in words, after looking for a while', lk.json.same === false && lk.json.folder === otherShop && /^That is not the same folder: a file put in one did not show up in the other$/.test(lk.json.why ?? '') && Date.now() - t0Look > 7000, lk.text);
+  lk = await look('a', { from: '', project: shop.id, to: gpu, folder: `${ROOT}/mnt-b/none` });
+  check('shared look: no folder at that path, in words', lk.json.same === false && lk.json.why === `There is no folder at ${ROOT}/mnt-b/none on GPU box`, lk.text);
+  check('shared look: no mark was left anywhere and nothing was touched', asItWas(), diff(everything(shareA), untouched));
+  for (const [what, body, code, words] of [
+    ['no project', { from: '', to: gpu }, 400, /Which project/],
+    ['an unknown project', { from: '', project: 'spnone', to: gpu }, 404, /No such project/],
+    ['the same machine', { from: '', project: shop.id, to: '' }, 400, /already/],
+    ['a path that is not whole', { from: '', project: shop.id, to: gpu, folder: 'dev/shop' }, 400, /whole path/],
+    ['an unknown machine', { from: '', project: shop.id, to: 'nothere' }, 404, /Settings/],
+  ]) {
+    const r = await look('a', body);
+    check(`shared look: ${what} is refused in words`, r.status === code && words.test(r.json?.error ?? ''), r.text);
+  }
+  // A folder nothing can be written in from here: the mark is put on the other machine instead, or neither can tell.
+  if (process.getuid() !== 0) {
+    const ro = `${ROOT}/volume2/ro`;
+    fs.mkdirSync(ro, { recursive: true });
+    fs.symlinkSync(ro, `${ROOT}/mnt-b/ro`);
+    const roP = await api('a', 'POST', '/api/projects', { name: 'Read only', folder: ro, wikiMemory: false });
+    fs.chmodSync(ro, 0o555);
+    lk = await look('a', { from: '', project: roP.id, to: gpu, folder: `${ROOT}/mnt-b/ro` });
+    check('shared look: when neither machine can write there it says so', lk.json.same === false && lk.json.why === "Neither machine can write in that folder, so Hydor can't tell that it is the same one", lk.text);
+    lk = await look('a', { from: '', project: roP.id, to: gpu });
+    check('shared look: nor can it be looked for by itself', lk.json.folder === null && !!lk.json.why, lk.text);
+    fs.chmodSync(ro, 0o755);
+    await api('a', 'DELETE', `/api/projects/${roP.id}`);
+  }
+
+  // send: refused
+  const sendRaw = (body, n = 'a') => raw(n, 'POST', '/api/machines/projects/send', body);
+  let refusal = await sendRaw({ from: '', project: shop.id, to: gpu, how: 'shared' });
+  check('shared send: without a folder it is refused in words', refusal.status === 400 && /whole path/.test(refusal.json?.error ?? ''), refusal.text);
+  refusal = await sendRaw({ from: gpu, project: shop.id, to: gpu, how: 'shared', folder: shareB });
+  check('shared send: one of the two must be this machine', refusal.status === 400 && /must be this machine/.test(refusal.json?.error ?? ''), refusal.text);
+  let st = await waitTransfer((await send({ from: '', project: shop.id, to: gpu, how: 'shared', folder: otherShop })).id);
+  check('shared send: another folder is refused, in words, and nothing is made there', st.state === 'failed' && /not the same folder/.test(st.error ?? '') && !(await projectNamed('b', 'Shop')), JSON.stringify(st));
+
+  // link, with a new project there
+  const started = await send({ from: '', project: shop.id, to: gpu, how: 'shared', folder: shareB });
+  check('shared send: a transfer with nothing to carry, finishing at once', started.how === 'shared' && started.state === 'finishing' && started.total.files === 0 && started.total.bytes === 0, JSON.stringify(started));
+  st = await waitTransfer(started.id);
+  check('shared send: done, linked with a new project there', st.state === 'done' && !!st.result?.link && st.result.folder === shareB && !st.result.joined && st.result.leftOut.length === 0, JSON.stringify(st));
+  const linkId = st.result.link;
+  const idS = st.result.project;
+  let sb = await space('b', idS);
+  check('shared: the project there has its folder and details', sb.folder === shareB && sb.name === 'Shop' && sb.color === 'teal' && sb.description === 'The shop' && sb.instructions === 'Be brief.' && sb.memoryShared === false, JSON.stringify(sb));
+  check('shared: its agents are there, and references to them, in step', await inStep(linkId, 'agents on b', async () => {
+    const [h, s, y] = await Promise.all(['House style', 'Seller', 'Buyer'].map((x) => agentNamed('b', x, idS)));
+    const here = await space('b', idS);
+    return h && s && y && [...(y.canAsk ?? [])].sort().join() === ['researcher', s.id, h.id].sort().join() && here.assistant === h.id;
+  }));
+  let buyerB = await agentNamed('b', 'Buyer', idS);
+  check('shared: an agent made there works in that project alone, with what it is and nothing of the other machine\'s', JSON.stringify(buyerB.projects) === JSON.stringify([idS]) && buyerB.id !== buyer.id && !buyerB.source && JSON.stringify(buyerB.output?.to) === JSON.stringify([{ kind: 'library' }, { kind: 'notify' }]) && JSON.stringify(buyerB.tools) === JSON.stringify(['read', 'web']) && buyerB.examples?.length === 1, JSON.stringify(buyerB));
+  check('shared: here they are as they were', JSON.stringify((await agentNamed('a', 'Buyer')).canAsk) === JSON.stringify(buyer.canAsk) && (await agentNamed('a', 'Buyer')).source === '/a/only.md' && (await agentsOn('a')).length === 3 && !(await agentNamed('a', 'House style')).projects);
+  check('shared: its settings, switches, skill and note are there', await inStep(linkId, 'the rest on b', async () => {
+    const x = await space('b', idS);
+    return x.wikiDocumentLimit === 33 && x.wikiMemory === false && (await switchesOn('b', idS))['debugging-code'] === false && (await skillsOn('b', idS)).join() === 'restock' && (await noteTexts('b', idS)).join() === 'The till opens at nine';
+  }));
+  check('shared: the link and both marks say it is one folder', await okAgain(linkId) && (await linkById(linkId)).shared === true && (await space('a', shop.id)).sync?.shared === true && (await space('b', idS)).sync?.shared === true, JSON.stringify([await linkById(linkId), (await space('b', idS)).sync]));
+  check('shared: nothing in the folder was written, renamed or removed', asItWas(), diff(everything(shareA), untouched));
+  lk = await look('a', { from: '', project: shop.id, to: gpu, folder: shareB });
+  check('shared: a project that is linked is refused in words', lk.status === 409 && /kept in sync with GPU box already/.test(lk.json?.error ?? ''), lk.text);
+
+  // changes on either side
+  await api('b', 'PATCH', `/api/projects/${idS}`, { name: 'Shop (b)', instructions: 'Be briefer.', wikiDocumentLimit: 44 });
+  await api('a', 'PATCH', `/api/projects/${shop.id}`, { description: 'Our shop', sharedKnowledge: false });
+  await changeAgent('b', buyerB, { instructions: 'Buy less.', output: { to: [{ kind: 'library', page: 'page-on-b' }, { kind: 'notify' }] } });
+  await changeAgent('a', await agentNamed('a', 'Buyer'), { description: 'Buys', budgetUsd: 4 });
+  await makeAgent('b', { name: 'Packer', instructions: 'Pack.', projects: [idS] });
+  await makeAgent('a', { name: 'Driver', instructions: 'Drive.', projects: [shop.id] });
+  await api('b', 'PUT', `/api/projects/${idS}/skill-switches`, { name: 'restock', on: false });
+  await api('a', 'PUT', `/api/projects/${shop.id}/skill-switches`, { name: 'debugging-code', on: null });
+  await api('b', 'POST', `/api/projects/${idS}/skills`, { name: 'pack-boxes', description: 'Use when packing boxes for the shop, to pack them well', body: '# Pack\n\n1. Fold the box.\n2. Fill it.\n3. Report its weight.\n' });
+  await api('b', 'POST', '/api/memory/entries', { scope: 'repo', key: (await api('b', 'GET', `/api/projects/${idS}`)).memoryKey, text: 'The van is blue' });
+  const noteA = (await api('a', 'GET', `/api/memory/entries?scope=repo&key=${encodeURIComponent(keyShop)}&kind=note`)).entries[0];
+  await api('a', 'DELETE', `/api/memory/entries/${noteA.id}`);
+  check('shared: details and settings changed on either side reach the other', await inStep(linkId, 'details both ways', async () => {
+    const [x, y] = [await space('a', shop.id), await space('b', idS)];
+    return [x, y].every((z) => z.name === 'Shop (b)' && z.instructions === 'Be briefer.' && z.description === 'Our shop' && z.sharedKnowledge === false && z.wikiDocumentLimit === 44);
+  }), JSON.stringify([await space('a', shop.id), await space('b', idS)]));
+  check('shared: agents changed and made on either side reach the other, and what is a machine\'s own stays', await inStep(linkId, 'agents both ways', async () => {
+    const [x, y] = [await agentNamed('a', 'Buyer', shop.id), await agentNamed('b', 'Buyer', idS)];
+    return x.instructions === 'Buy less.' && y.description === 'Buys' && y.budgetUsd === 4 && x.output.to[0].page === 'page-on-a' && y.output.to[0].page === 'page-on-b' && x.source === '/a/only.md' && !y.source && (await agentNamed('a', 'Packer', shop.id)) && (await agentNamed('b', 'Driver', idS));
+  }), JSON.stringify([await agentsOn('a'), await agentsOn('b')]));
+  check('shared: an agent changed by the sync has that in its versions', (await api('a', 'GET', `/api/assistants/${(await agentNamed('a', 'Buyer')).id}/versions`)).versions.some((v) => /Kept in step with its project on GPU box/.test(v.line)));
+  check('shared: switches, skills and notes both ways (one forgotten here is forgotten there)', await inStep(linkId, 'skills and notes both ways', async () => {
+    const [sx, sy] = [await switchesOn('a', shop.id), await switchesOn('b', idS)];
+    return [sx, sy].every((z) => z.restock === false && !('debugging-code' in z)) && (await skillsOn('a', shop.id)).join() === 'pack-boxes,restock' && (await noteTexts('a', shop.id)).join() === 'The van is blue' && (await noteTexts('b', idS)).join() === 'The van is blue';
+  }), JSON.stringify([await switchesOn('a', shop.id), await switchesOn('b', idS), await noteTexts('a', shop.id), await noteTexts('b', idS)]));
+  await api('a', 'PATCH', `/api/projects/${shop.id}`, { assistant: (await agentNamed('a', 'Packer')).id });
+  check('shared: the agent its sessions start as is the same agent there; the one before, which works everywhere here, stays on both', await inStep(linkId, 'starts as', async () => (await space('b', idS)).assistant === (await agentNamed('b', 'Packer', idS)).id) && !!(await agentNamed('a', 'House style')) && !!(await agentNamed('b', 'House style')));
+  // Changed on both at once: the keeper's.
+  await changeAgent('a', await agentNamed('a', 'Driver'), { instructions: 'Drive, says a.' });
+  await changeAgent('b', await agentNamed('b', 'Driver'), { instructions: 'Drive, says b.' });
+  check('shared: an agent changed on both: the keeper\'s', await inStep(linkId, 'driver', async () => (await agentNamed('a', 'Driver')).instructions === 'Drive, says a.' && (await agentNamed('b', 'Driver')).instructions === 'Drive, says a.'));
+
+  // deleted
+  await api('a', 'DELETE', `/api/assistants/${(await agentNamed('a', 'Seller')).id}`);
+  await api('b', 'DELETE', `/api/assistants/${(await agentNamed('b', 'Driver')).id}`);
+  check('shared: an agent deleted on either side is gone from the other, and from what could ask it', await inStep(linkId, 'deleted', async () => !(await agentNamed('a', 'Driver')) && !(await agentNamed('b', 'Seller')) && (await agentNamed('b', 'Buyer')).canAsk.length === 2));
+  const packerB = await agentNamed('b', 'Packer');
+  await api('b', 'POST', '/api/tasks', { name: 'Pack at night', schedule: { kind: 'daily', time: '03:00' }, prompt: 'Pack.', agent: 'claude', cwd: shareB, extra: { assistant: packerB.id, space: idS }, enabled: false });
+  await api('a', 'DELETE', `/api/assistants/${(await agentNamed('a', 'Packer')).id}`);
+  await okAgain(linkId);
+  await sleep(1500);
+  await okAgain(linkId);
+  check('shared: one with a schedule there stays there, and is not made here again', !!(await agentNamed('b', 'Packer')) && !(await agentNamed('a', 'Packer')) && (await api('b', 'GET', '/api/tasks')).tasks.length === 1 && (await linkById(linkId)).state === 'ok', JSON.stringify(await linkById(linkId)));
+  // One that also works elsewhere there only loses this project.
+  const q = await api('b', 'POST', '/api/projects', { name: 'Elsewhere', wikiMemory: false });
+  await changeAgent('b', await agentNamed('b', 'Buyer'), { projects: [idS, q.id] });
+  await okAgain(linkId);
+  await api('a', 'DELETE', `/api/assistants/${(await agentNamed('a', 'Buyer')).id}`);
+  check('shared: one that works in another project there as well only leaves this one', await inStep(linkId, 'buyer', async () => JSON.stringify((await agentNamed('b', 'Buyer')).projects) === JSON.stringify([q.id])));
+
+  // a machine that lost its agents
+  await makeAgent('a', { name: 'Keeper of keys', instructions: 'Keep.', projects: [shop.id] });
+  await inStep(linkId, 'keys', async () => !!(await agentNamed('b', 'Keeper of keys', idS)));
+  await okAgain(linkId);
+  const had = await dbOf('b', (db) => {
+    const v = db.prepare("select v from kv where k = 'assistants.mine'").get().v;
+    db.prepare("update kv set v = '[]' where k = 'assistants.mine'").run();
+    return v;
+  });
+  await api('a', 'POST', `/api/machines/projects/links/${linkId}/sync`, {});
+  const heldL = await until('held', async () => ((await linkById(linkId))?.state === 'held' ? linkById(linkId) : null), 30_000, 200).catch(() => null);
+  check('shared: a machine that lost all its agents takes none with it: held, in words', /^Sync would remove \d+ agents? on .*Sync anyway, or Stop syncing$/.test(heldL?.error ?? '') && !!(await agentNamed('a', 'Keeper of keys')), JSON.stringify(heldL));
+  await dbOf('b', (db) => db.prepare("update kv set v = ? where k = 'assistants.mine'").run(had));
+  check('shared: with them back it is in step again', await okAgain(linkId) && !!(await agentNamed('b', 'Keeper of keys')));
+
+  // the files are the one folder's
+  put(shareA, 'new.txt', 'written by hand\n', Date.now());
+  fs.rmSync(`${shareA}/src/cart.ts`);
+  const byHand = everything(shareA);
+  await okAgain(linkId);
+  await api('b', 'POST', `/api/projects/${idS}/skills`, { name: 'more', description: 'Use when there is more to do in the shop, to do it', body: '# More\n\n1. Look.\n2. Do it.\n3. Report it.\n' });
+  await inStep(linkId, 'more', async () => (await skillsOn('a', shop.id)).includes('more'));
+  check('shared: files changed by hand are no business of the link (no copy, no conflict copy, nothing brought back)', asItWas(byHand) && !((await linkById(linkId)).conflicts ?? []).length, diff(everything(shareA), byHand));
+  // What another hub would ask of b for files is refused there too.
+  const bApply = await api('b', 'POST', `/api/projects/${idS}/sync/apply`, { remove: [{ area: 'folder', path: 'new.txt', expect: { size: 16, mtime: 1 } }], rename: [{ area: 'folder', path: 'new.txt', expect: { size: 16, mtime: 1 }, to: 'x' }] });
+  check('shared: the other side refuses any change in the folder itself', bApply.results.length === 2 && bApply.results.every((x) => !x.ok && x.why === 'shared'), JSON.stringify(bApply));
+  const bState = await api('b', 'GET', `/api/projects/${idS}/sync/state`);
+  check('shared: the other side does not list it', bState.files.folder === null && Array.isArray(bState.agents) && !!bState.settings);
+
+  // a wiki: in the app\'s own folder it is kept in step, in the shared folder it is the folder\'s
+  await api('a', 'PATCH', `/api/projects/${shop.id}`, { wikiMemory: true });
+  check('shared: wiki memory turned on here is on there', await inStep(linkId, 'wiki on', async () => (await space('b', idS)).wikiMemory === true));
+  check('shared: still nothing of it in the folder', asItWas(byHand), diff(everything(shareA), byHand));
+  await api('a', 'PATCH', `/api/projects/${shop.id}`, { wikiMemory: false });
+  await inStep(linkId, 'wiki off', async () => (await space('b', idS)).wikiMemory === false);
+
+  // move, leave, copy
+  refusal = await sendRaw({ from: '', project: shop.id, to: gpu, how: 'move', folder: `${D.b.home}/work/shop-moved` });
+  check('shared: Move is refused before anything starts', refusal.status === 409 && refusal.json?.error === 'Its folder is shared with GPU box: stop that first', refusal.text);
+  refusal = await sendRaw({ from: gpu, project: idS, to: '', how: 'move', folder: `${D.a.home}/work/shop-moved` });
+  check('shared: from the other machine too', refusal.status === 409 && /Its folder is shared with/.test(refusal.json?.error ?? ''), refusal.text);
+  for (const [n, p] of [['a', shop.id], ['b', idS]]) {
+    refusal = await raw(n, 'POST', `/api/projects/${p}/leave`, { to: 'x' });
+    check(`shared: leave is refused on ${n}`, refusal.status === 409 && /^Its folder is shared with .*: stop that first$/.test(refusal.json?.error ?? ''), refusal.text);
+  }
+  refusal = await sendRaw({ from: '', project: shop.id, to: gpu, how: 'sync', folder: `${D.b.home}/work/shop-sync` });
+  check('shared: Keep in sync is refused while it is linked', refusal.status === 409 && /kept in sync/.test(refusal.json?.error ?? ''), refusal.text);
+  st = await waitTransfer((await send({ from: '', project: shop.id, to: gpu, how: 'copy', folder: `${D.b.home}/work/shop-copy` })).id);
+  check('shared: a copy is still possible', st.state === 'done' && fs.existsSync(`${D.b.home}/work/shop-copy/new.txt`) && !(await space('b', st.result.project)).sync, JSON.stringify(st));
+  for (const x of (await agentsOn('b')).filter((y) => y.projects?.includes(st.result.project))) await api('b', 'DELETE', `/api/assistants/${x.id}`);
+  await api('b', 'DELETE', `/api/projects/${st.result.project}`);
+  check('shared: the folder is as it was after all that', asItWas(byHand), diff(everything(shareA), byHand));
+
+  // the hub restarts, and a machine is off for a while
+  children.a.kill('SIGTERM');
+  await until('a is down', async () => children.a.exitCode !== null, 30_000);
+  await changeAgent('b', await agentNamed('b', 'Keeper of keys'), { instructions: 'Keep them well.' });
+  await spawnServer('a', true);
+  await until('GPU box online again', async () => (await api('a', 'GET', '/api/machines')).machines.find((m) => m.id === gpu)?.status.state === 'online', 60_000);
+  check('shared: after a restart of the keeper it carries on', await inStep(linkId, 'after restart', async () => (await agentNamed('a', 'Keeper of keys')).instructions === 'Keep them well.') && (await linkById(linkId)).shared === true && asItWas(byHand), JSON.stringify(await linkById(linkId)));
+
+  // stop syncing
+  await api('a', 'DELETE', `/api/machines/projects/links/${linkId}`);
+  check('shared: Stop syncing leaves both projects, their agents and the folder', !(await space('a', shop.id)).sync && !(await space('b', idS)).sync && !!(await agentNamed('a', 'Keeper of keys')) && !!(await agentNamed('b', 'Keeper of keys')) && asItWas(byHand), diff(everything(shareA), byHand));
+  await api('a', 'DELETE', `/api/assistants/${(await agentNamed('a', 'Keeper of keys')).id}`);
+  await sleep(1500);
+  check('shared: and what is deleted afterwards stays on the other', !!(await agentNamed('b', 'Keeper of keys')));
+
+  // linked again: b has a project of it, which is found by itself and joined; where the two differ, the one it was sent from wins
+  lk = await look('a', { from: '', project: shop.id, to: gpu });
+  check('shared look: it finds the folder by itself where b has a project of it', lk.json.same === true && lk.json.folder === shareB && lk.json.project?.id === idS && !lk.json.why, lk.text);
+  await api('a', 'PATCH', `/api/projects/${shop.id}`, { name: 'Shop', description: 'Says a', wikiDocumentLimit: 1 });
+  await api('b', 'PATCH', `/api/projects/${idS}`, { description: 'Says b', wikiDocumentLimit: 2, color: 'pink' });
+  await makeAgent('a', { name: 'keeper of keys', instructions: 'Keep, says a.', projects: [shop.id] });
+  const countB = (await agentsOn('b')).length;
+  st = await waitTransfer((await send({ from: '', project: shop.id, to: gpu, how: 'shared', folder: lk.json.folder })).id);
+  check('shared: linked with the project that was there, none made', st.state === 'done' && st.result.joined === true && st.result.project === idS && (await projects('b')).filter((x) => x.folder === shareB).length === 1, JSON.stringify(st));
+  check('shared: where the two differ, what it was sent from wins; agents of the same name are one', await inStep(st.result.link, 'joined', async () => {
+    const x = await space('b', idS);
+    const k = await agentNamed('b', 'keeper of keys', idS);
+    return x.name === 'Shop' && x.description === 'Says a' && x.wikiDocumentLimit === 1 && x.color === 'teal' && k?.instructions === 'Keep, says a.';
+  }) && (await agentsOn('b')).length === countB && !!(await agentNamed('a', 'Packer', shop.id)), JSON.stringify([await space('b', idS), await agentsOn('b'), await agentsOn('a')]));
+  // Stopped on the other side: the link ends here.
+  await api('b', 'PUT', `/api/projects/${idS}/sync/mark`, { mark: null });
+  await api('a', 'POST', `/api/machines/projects/links/${st.result.link}/sync`, {});
+  check('shared: stopped on the other side, the link ends here', await until('ended', async () => !(await linkById(st.result.link)), 30_000).then(() => true, () => false) && !(await space('a', shop.id)).sync);
+
+  // From the other machine's project to this one: what it was sent from (b) wins
+  await api('b', 'PATCH', `/api/projects/${idS}`, { description: 'Sent from b' });
+  lk = await look('a', { from: gpu, project: idS, to: '' });
+  check('shared look: from the other machine, its folder is found here', lk.json.same === true && lk.json.folder === shareA && lk.json.project?.id === shop.id, lk.text);
+  st = await waitTransfer((await send({ from: gpu, project: idS, to: '', how: 'shared', folder: shareA })).id);
+  check('shared: sent from the other machine, the project here is joined', st.state === 'done' && st.result.joined === true && st.result.project === shop.id, JSON.stringify(st));
+  check('shared: and the other machine\'s wins where they differ', await inStep(st.result.link, 'from b', async () => (await space('a', shop.id)).description === 'Sent from b'));
+  await okAgain(st.result.link);
+  await api('a', 'DELETE', `/api/machines/projects/links/${st.result.link}`);
+  check('shared: the folder is as it was at the end', asItWas(byHand), diff(everything(shareA), byHand));
+
+  // ---- agents and settings on an ordinary Keep in sync link, and a link from before ----------------------------------
+  const folderK = `${D.a.home}/work/kept`;
+  put(folderK, 'k.txt', 'k', T0);
+  const kept = await api('a', 'POST', '/api/projects', { name: 'Kept', folder: folderK, wikiMemory: false, memoryShared: false });
+  await makeAgent('a', { name: 'Curator', instructions: 'Curate.', projects: [kept.id] });
+  await api('a', 'PATCH', `/api/projects/${kept.id}`, { assistant: house.id });
+  const ks = await waitTransfer((await send({ from: '', project: kept.id, to: gpu, how: 'sync', folder: `${D.b.home}/work/kept` })).id);
+  const kLink = ks.result.link;
+  const kB = ks.result.project;
+  check('sync agents: a project kept in sync has its agents there, once each, and the one it starts as', await inStep(kLink, 'curator', async () => (await agentsOn('b')).filter((x) => x.name === 'Curator').length === 1 && (await space('b', kB)).assistant === (await agentNamed('b', 'House style', kB))?.id));
+  await changeAgent('b', await agentNamed('b', 'Curator', kB), { instructions: 'Curate better.' });
+  await api('b', 'PATCH', `/api/projects/${kB}`, { wikiDocumentLimit: 5 });
+  put(folderK, 'k2.txt', 'k2', Date.now());
+  check('sync agents: changes to agents and settings there reach this side, with files as ever', await inStep(kLink, 'curator back', async () => (await agentNamed('a', 'Curator', kept.id)).instructions === 'Curate better.' && (await space('a', kept.id)).wikiDocumentLimit === 5 && fs.existsSync(`${D.b.home}/work/kept/k2.txt`)));
+  check('sync agents: an ordinary link says nothing of a shared folder', !('shared' in (await linkById(kLink))) && !(await space('b', kB)).sync.shared);
+  await okAgain(kLink);
+  // As a Hydor from before shared folders left it: a table without the new columns.
+  children.a.kill('SIGTERM');
+  await until('a is down', async () => children.a.exitCode !== null, 30_000);
+  await dbOf('a', (db) => {
+    for (const c of ['shared', 'first', 'base_settings', 'base_agents']) db.exec(`alter table project_links drop column ${c}`);
+  });
+  await changeAgent('b', await agentNamed('b', 'Curator', kB), { instructions: 'Differs on b.' });
+  await api('b', 'PATCH', `/api/projects/${kB}`, { wikiDocumentLimit: 6 });
+  await spawnServer('a', true);
+  await until('GPU box online again', async () => (await api('a', 'GET', '/api/machines')).machines.find((m) => m.id === gpu)?.status.state === 'online', 60_000);
+  check('link from before: it opens and carries on', await okAgain(kLink));
+  await sleep(1500);
+  await okAgain(kLink);
+  check('link from before: agents found by their names, none made twice; where the two differ both stay as they are', (await agentsOn('a')).filter((x) => x.name === 'Curator').length === 1 && (await agentsOn('b')).filter((x) => x.name === 'Curator').length === 1 && (await agentNamed('a', 'Curator')).instructions === 'Curate better.' && (await agentNamed('b', 'Curator')).instructions === 'Differs on b.' && (await space('a', kept.id)).wikiDocumentLimit === 5 && (await space('b', kB)).wikiDocumentLimit === 6, JSON.stringify([await agentsOn('a'), await agentsOn('b')]));
+  await changeAgent('b', await agentNamed('b', 'Curator', kB), { instructions: 'Changed on b.' });
+  await api('a', 'PATCH', `/api/projects/${kept.id}`, { wikiDocumentLimit: 7 });
+  put(`${D.b.home}/work/kept`, 'k3.txt', 'k3', Date.now());
+  check('link from before: the next change on either side goes over', await inStep(kLink, 'from before', async () => (await agentNamed('a', 'Curator')).instructions === 'Changed on b.' && (await space('b', kB)).wikiDocumentLimit === 7 && fs.existsSync(`${folderK}/k3.txt`)));
+  // A project that is moved away while it is kept in sync takes nothing of the other copy with it.
+  await okAgain(kLink);
+  st = await waitTransfer((await send({ from: '', project: kept.id, to: gpu, how: 'move', folder: `${D.b.home}/work/kept-moved` })).id);
+  check('moved away while kept in sync: it left, and its copy there keeps its agents and files', st.state === 'done' && !(await projects('a')).some((x) => x.id === kept.id) && (await agentsOn('b')).some((x) => x.name === 'Curator' && x.projects?.includes(kB)) && fs.existsSync(`${D.b.home}/work/kept/k.txt`) && await until('link gone', async () => !(await linkById(kLink)), 60_000).then(() => true, () => false), JSON.stringify(st));
+
   // ---- cancel --------------------------------------------------------------------------------------------------------
   const folderBig = `${D.a.home}/work/big`;
   fs.mkdirSync(folderBig, { recursive: true });
@@ -614,6 +956,16 @@ async function main() {
   check('handoff sync: a change on a reaches b', await until('later.txt on b', async () => fs.existsSync(`${hs.dir}/later.txt`), 40_000, 300).then(() => true, () => false));
   await api('a', 'DELETE', `/api/machines/projects/links/${aLink.id}`);
   check('handoff sync: a stops syncing: the marks go from both', await until('marks gone', async () => !(await api('b', 'GET', `/api/projects/${hs.id}`)).space.sync && !(await api('a', 'GET', `/api/projects/${ht.result.project}`)).space.sync, 30_000, 300).then(() => true, () => false));
+
+  // a shared folder: a machine that only uses this one is never linked from here (what it has of the folder would come without its person's word)
+  const shareHB = `${ROOT}/volume3/till`;
+  put(shareHB, 'till.txt', 'till\n', T0);
+  const tillWas = everything(shareHB);
+  const till = await api('b', 'POST', '/api/projects', { name: 'Till', folder: shareHB, wikiMemory: false });
+  const hl = await look('b', { project: till.id, to: ref, folder: shareHB });
+  check('shared: a machine that uses this one is not looked on', hl.status === 400 && /^Link it from Hydor on .*: this machine can't open it$/.test(hl.json?.error ?? ''), hl.text);
+  const hn2 = await raw('b', 'POST', '/api/machines/projects/send', { from: '', project: till.id, to: ref, how: 'shared', folder: shareHB });
+  check('shared: nor linked: no project on a, no mark on b, nothing put in the folder', hn2.status === 400 && /^Link it from Hydor on /.test(hn2.json?.error ?? '') && !(await projectNamed('a', 'Till')) && !(await space('b', till.id)).sync && same(everything(shareHB), tillWas), hn2.text);
 
   // move: it leaves b (its folder to b\'s Trash), a has it
   const hm = await makeOnB('HandoffMove', { 'm.txt': 'moved\n', 'x/y.txt': 'y\n' });

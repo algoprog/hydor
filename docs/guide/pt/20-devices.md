@@ -191,10 +191,41 @@ Se uma página de outra máquina não conseguir ser exibida, você vê “Esta p
 - **Tudo nas páginas de uma máquina é dela**: as sessões, pastas e arquivos, o Git, os terminais, os logins dos agentes, os modelos e as configurações.
 - **Algumas coisas sempre vêm da máquina em que você abriu o app**: sua senha e seu login, a lista de máquinas, as notificações, os temas que você criou, e o tour de boas-vindas e suas dicas.
 - **Os avisos de todas as máquinas chegam até você.** Um aviso de outra máquina cita o nome dela, as notificações push chegam pela sua própria máquina, e a [Caixa de entrada](/guide/inbox) lista o que espera por você em todas as máquinas. A contagem da **Caixa de entrada** na barra de ícones as inclui. A linha da máquina na barra lateral também informa quais das outras máquinas têm sessões que terminaram desde a última vez que você olhou lá (veja [Alternar entre máquinas](#switch-between-machines)).
-- **Projetos podem ir de uma máquina para outra**: copie um para outra máquina, mova-o para lá ou mantenha-o sincronizado com a cópia, pelo menu ⋯ do projeto → **Enviar para outra máquina…** (veja [Enviar um projeto para outra máquina](/guide/projects#send-a-project-to-another-machine)). Nas páginas de uma máquina, um projeto também pode ir para uma máquina que a usa, enquanto ela está conectada (veja [Enviar para uma máquina que usa esta](/guide/projects#send-to-a-machine-that-uses-this-one)). As sessões dele ficam na máquina em que estavam.
+- **Projetos podem ir de uma máquina para outra**: copie um para outra máquina, mova-o para lá ou mantenha-o sincronizado com a cópia, pelo menu ⋯ do projeto → **Enviar para outra máquina…** (veja [Enviar um projeto para outra máquina](/guide/projects#send-a-project-to-another-machine)). Quando as duas máquinas já têm a pasta do projeto, em um NAS ou unidade de rede, os dois projetos podem ser vinculados com **Usar uma pasta compartilhada** sem copiar nenhum arquivo (veja [Usar uma pasta compartilhada](/guide/projects#use-a-shared-folder)). Nas páginas de uma máquina, um projeto também pode ir para uma máquina que a usa, enquanto ela está conectada (veja [Enviar para uma máquina que usa esta](/guide/projects#send-to-a-machine-that-uses-this-one)). As sessões dele ficam na máquina em que estavam.
+- **Tarefas agendadas podem ir de uma máquina para outra**: pelo menu ⋯ da tarefa → **Mover para outra máquina…**, e a partir daí ela é executada somente lá (veja [Mover uma tarefa para outra máquina](/guide/tasks#move-a-task-to-another-machine)).
+- **Habilidades, plugins e conexões podem ser mantidos iguais** em duas máquinas, os que você escolher (veja [Manter habilidades, plugins e conexões sincronizados](#keep-skills-plugins-and-connections-in-step)).
 - **Links somente leitura** também funcionam para sessões em outras máquinas (veja [Compartilhar uma sessão com um link somente leitura](/guide/devices#share-a-session-with-a-read-only-link)).
 - **Não funcionam em outras máquinas**: a Pré-visualização, que abre servidores de desenvolvimento apenas na máquina em que você abriu o app, e Conectar outros agentes, já que o servidor de cada máquina é alcançado no próprio endereço.
 - Seu navegador lembra, para cada máquina separadamente, a pasta da página Arquivos, os arquivos abertos e o último terminal usado.
+
+### Manter habilidades, plugins e conexões sincronizados
+
+Habilidades que você escreveu, plugins, contas conectadas e servidores MCP pertencem cada um a uma máquina. Para ter os mesmos em duas máquinas sem adicioná-los duas vezes, mantenha-os em sincronia: você escolhe quais, e o Hydor os deixa iguais.
+
+1. Abra [Configurações → Máquinas](/settings?s=machines), clique em **⋯** da máquina e escolha **Habilidades, plugins e conexões…**. Ele não aparece no menu da máquina cujas páginas estão abertas. Abre **Habilidades, plugins e conexões com *GPU box***.
+2. A caixa de diálogo lista o que qualquer uma das máquinas tem, em grupos: **Habilidades**, **Plugins**, **Conexões** e **Servidores MCP** (um campo de busca aparece acima de 12 itens). Ao lado de cada um está onde ele fica: **Nas duas** (igual), **Nas duas, diferentes**, **Só aqui** (ou **Só em** o nome de uma máquina), e um interruptor, **Manter … em sincronia**. Ative para o que você quer igual.
+3. O Hydor sincroniza tudo na hora. A linha diz “Sincronizando…” e depois “Em sincronia, há 2 min”. **Sincronizar agora**, na parte de baixo da caixa de diálogo (aparece quando algo é escolhido), faz uma nova rodada.
+
+**O que é mantido igual e o que nunca é transferido:**
+
+- **Habilidades**: as habilidades suas (**Seus** em [Habilidades](/guide/skills)) são mantidas iguais: o texto e todos os arquivos, até 200 arquivos e 4 MB. Se uma habilidade está ativada ou desativada fica por conta de cada máquina. As habilidades embutidas, as de um plugin e as de um projeto não estão na lista.
+- **Plugins**: qual plugin é e a versão dele: um embutido pelo nome, um de um link do Git pelo link, um de um arquivo ou criado naquela máquina pelos arquivos. Se ele está ativado ou desativado fica por conta de cada máquina (um plugin novo em uma máquina começa ativado), assim como a configuração dele. Um plugin usado a partir de uma pasta nunca é sobrescrito na máquina dele.
+- **Conexões**: qual conta está conectada e o que cada ferramenta dela pode fazer (**Ativada**, **Perguntar antes** ou **Desativada**). O login, as chaves, os dados que você informa para ela (uma pasta, uma conta) e se ela está ativada ficam por conta de cada máquina.
+- **Servidores MCP**: como o servidor inicia, o comando e os argumentos ou o endereço, para o Claude Code, o Codex ou o Custom. Os valores das variáveis e dos cabeçalhos ficam em cada máquina e nunca são transferidos, assim como se ele está ativado.
+
+Uma conta que precisa de login, chave ou algum dado é conectada à mão em cada máquina: a linha diz “Entre nele lá” ou “Conecte-o lá: ele usa dados que você informa em cada máquina”, e quando ela está conectada nas duas, as escolhas de ferramentas a acompanham. Um servidor MCP cujo endereço ou argumentos contêm uma chave também é adicionado à mão lá.
+
+**Itens que contêm uma chave não são enviados.** Uma habilidade ou plugin com um arquivo que parece conter uma chave, um token ou uma senha diz “Contém algo que parece uma chave ou uma senha, por isso não é enviado: remova isso para mantê-lo sincronizado”, e um servidor MCP cujo endereço ou argumentos contêm uma diz para adicioná-lo à mão na outra máquina. Um item acima dos limites (um plugin acima de 40 MB, uma habilidade acima de 200 arquivos ou 4 MB) diz “Grande demais para manter em sincronia”. Cada um fica onde está e entra em sincronia quando estiver nas duas.
+
+**O que ele espera.** Uma linha pode dizer, em âmbar, que algo precisa ser feito antes. Para um plugin, uma conexão ou um servidor MCP há **Abrir em** a máquina ou **Abrir aqui**, que leva à página onde isso se resolve: um login, um app que não está na lista de lá (“atualize o Hydor lá”), um programa que não está instalado (Claude Code, Codex) ou um plugin que ainda está sendo adicionado. A rodada tenta de novo sozinha. Uma rodada que falha aparece em vermelho, com o motivo.
+
+**Quando as duas mudaram.** O Hydor lembra o que cada máquina tinha na última vez em que estavam em sincronia. O que mudou em uma máquina vai para a outra. Quando as duas mudaram, vale a mudança mais recente. Quando nada indica qual foi a mais recente, a linha diz “É diferente nas duas: altere em uma delas”. Uma habilidade substituída vai antes para a Lixeira, e a mudança fica no histórico dela (veja [Ler uma habilidade e seu histórico](/guide/skills#read-a-skill-and-its-history)), então a versão anterior pode ser recuperada.
+
+**Remover nunca se espalha.** Se você remove um item em uma máquina, ele não é removido na outra: ele deixa de ser mantido em sincronia (depois de meio minuto), um aviso informa (““…” não é mais mantido em sincronia com GPU box”), e a outra máquina fica com ele. Escolha-o de novo para mantê-lo em sincronia; ele volta para a máquina que o perdeu. Um tipo de item que uma máquina não conseguiu listar por um momento não é tomado como removido.
+
+**Quando acontece.** Quando você ativa o interruptor, quando clica em **Sincronizar agora**, alguns segundos depois de uma habilidade, plugin, conexão ou servidor MCP mudar em qualquer uma das máquinas, quando uma máquina volta a ficar online e a cada dez minutos. Funciona a partir da máquina em que você abriu o app, enquanto as duas máquinas estão ligadas; uma máquina desligada é sincronizada quando voltar. Cada máquina precisa de um Hydor que conheça esse recurso (“… usa o Hydor …: atualize-o lá para manter habilidades, plugins e conexões em sincronia com ele”).
+
+Um agente pode mostrar o que cada máquina tem, e escolher e sincronizar itens para você; você confirma cada mudança (“Mantenha minha habilidade de escrita igual no notebook”).
 
 ### Alterar ou remover uma máquina
 
@@ -311,6 +342,8 @@ Como os pull requests são abertos e acompanhados: [Abrir um pull request a part
 - “Desative todos os links de compartilhamento desta sessão.”
 - “Quais das minhas máquinas estão offline? Tente reconectá-las.”
 - “Renomeie a máquina chamada gpu-box para Studio GPU.”
+- “Mantenha minhas habilidades próprias, a conexão do GitHub e o plugin docker iguais na GPU box.”
+- “O que é diferente entre as habilidades desta máquina e as do notebook?”
 - “Deixe meu servidor doméstico abrir este notebook, para que eu use as sessões e os arquivos dele de lá.”
 - “Peça ao meu notebook para permitir que este servidor o abra.”
 - “Quais máquinas usam esta agora, e meu notebook respondeu quando pedi para abri-lo?”

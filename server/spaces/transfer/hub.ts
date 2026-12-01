@@ -3,33 +3,42 @@
 // asked to keep in sync in step while both machines are on. shared/transfer.ts has the shapes; endpoints.ts says how a machine
 // is asked; sync-endpoint.ts is what each machine does for a round.
 //
-// Transfers (copy, move, keep in sync) live in memory: the running ones and the last 20 that ended. A sync link is kept
-// in this server's database (project_links, its files' last-known stats in project_link_files, its details and notes as last
-// settled in the link's row) so a restart carries on where it was.
+// Transfers (copy, move, keep in sync, a shared folder) live in memory: the running ones and the last 20 that ended. A sync link
+// is kept in this server's database (project_links, its files' last-known stats in project_link_files, its details, notes,
+// settings and agents as last settled in the link's row) so a restart carries on where it was.
 //
 // A round of a link: both machines say what they hold (state) → merge against the base (twice when it needs hashes) →
-// renames, removals, details and notes on each machine (one call each) → files copied (pulled from the machine that has
-// them, pushed to the other, through tapBundle for progress) → the next base is settled from what happened and saved →
-// marks on both projects. One round per link at a time, two links at once, the others wait their turn.
+// renames, removals, details, agents, settings and notes on each machine (one call each) → files copied (pulled from the
+// machine that has them, pushed to the other, through tapBundle for progress) → the next base is settled from what happened and
+// saved → marks on both projects. One round per link at a time, two links at once, the others wait their turn.
+//
+// A shared folder: both machines have the project's folder already, through paths of their own. Whether it is the same one is
+// seen by a file put in it for a moment on one machine and looked for on the other (shared.ts); then its project there is found or
+// made, and linked. Such a link never lists, watches or touches the folder: all the rest of the project is kept in step.
 import crypto from 'node:crypto';
 import type { Readable } from 'node:stream';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { NotifyEvent } from '../../../shared/types.ts';
-import type { ArrivalPlace, CarryPlan, MachineRef, ProjectSyncMark, SendHow, SyncArea, SyncLink, SyncState, Transfer } from '../../../shared/transfer.ts';
+import type { ArrivalPlace, CarryPlan, MachineRef, ProjectSyncMark, SendHow, SharedLook, SyncArea, SyncLink, SyncState, Transfer } from '../../../shared/transfer.ts';
 import { isClientRef } from '../../../shared/transfer.ts';
+import { isGroup } from '../../../shared/spaces.ts';
+import { findAssistant } from '../../assistants/store.ts';
 import { HttpError } from '../../auth.ts';
 import { config } from '../../config.ts';
 import type { DB } from '../../db.ts';
 import type { Deps, Feature } from '../../features/types.ts';
 import { machineId } from '../../machines.ts';
 import { spaceById } from '../index.ts';
+import { mergeAgents, pairsOf, settleAgents, stable, type AgentPair, type AgentsOutcome } from './agents-merge.ts';
 import { arrivalPlace } from './arrive.ts';
-import { endpointOf, isGone, LONG, RemoteError, SHORT, selfName, transferClients, transferMachines, Unreachable, useTransferLocal, wordsOf, type Endpoint } from './endpoints.ts';
-import { keyOf, mergeDetails, mergeFiles, mergeNotes, settle, type Base, type BaseEntry, type FilePlan, type Outcome } from './merge.ts';
+import { endpointOf, isGone, LONG, RemoteError, SHORT, selfName, transferClients, transferMachines, Unreachable, useTransferLocal, wordsOf, type Endpoint, type ProjectAbout } from './endpoints.ts';
+import { keyOf, mergeDetails, mergeFiles, mergeNotes, mergeSettings, noFolderOps, settingsBaseOf, settle, type Base, type BaseEntry, type FilePlan, type Outcome, type SettingsBase } from './merge.ts';
+import { checkedAgents, checkedAgentsResult, checkedSettings } from './sync-agents.ts';
 import { setSyncMark, syncRoutes, type ApplyBody, type ApplyResult } from './sync-endpoint.ts';
 import { MAX_WATCHED_DIRS, startPeerWatch } from './peer-watch.ts';
 import { sizeWords } from './safe.ts';
+import { newMark, NOT_SAME, type MarkLook } from './shared.ts';
 import { BundleError, tapBundle } from './stream.ts';
 
 const enc = encodeURIComponent;
@@ -176,7 +185,16 @@ interface SendBody {
   also?: unknown;
 }
 
+const HOWS: SendHow[] = ['copy', 'sync', 'move', 'shared'];
+const HOW_WORDS = 'how: copy, sync, move or shared';
 const isAbs = (p: string) => /^([\\/]|[A-Za-z]:[\\/])/.test(p);
+
+/** Fails when a project's folder is one another machine has too: moving it would put that machine's files in the Trash. */
+function notShared(machine: MachineRef, project: string, mark?: { shared?: boolean; peer: { name: string } } | null) {
+  const own = [...lives.values()].find((l) => l.row.shared && (machine === '' ? l.row.here === project : l.row.machine === machine && l.row.there === project));
+  const other = own ? (machine === '' ? own.row.machineName : selfName()) : mark?.shared ? mark.peer.name : null;
+  if (other) throw new HttpError(409, `Its folder is shared with ${other}: stop that first`);
+}
 
 /** Fails when this project is being sent from there already. */
 function notBusy(project: string, from: MachineRef) {
@@ -190,10 +208,12 @@ async function send(b: SendBody, o: { handedFrom?: { machine: string; id: string
   const project = typeof b.project === 'string' ? b.project : '';
   const how = b.how as SendHow;
   if (!project) throw new HttpError(400, 'Which project?');
-  if (!['copy', 'sync', 'move'].includes(how)) throw new HttpError(400, 'how: copy, sync or move');
+  if (!HOWS.includes(how)) throw new HttpError(400, HOW_WORDS);
   if (how === 'sync' && from !== '' && to !== '') throw new HttpError(400, 'One of the two must be this machine to keep them in sync');
+  if (how === 'shared') return sendShared(b, { from, to, project });
   if (isClientRef(to)) return handOff(b, { from, to, project, how });
   notBusy(project, from);
+  if (how === 'move') notShared(from, project);
   const leaveOut = b.leaveOut !== false;
   const also = b.also === true;
   let planned: Planned;
@@ -203,6 +223,7 @@ async function send(b: SendBody, o: { handedFrom?: { machine: string; id: string
     throw http(e);
   }
   const { src, dst, plan, place } = planned;
+  if (how === 'move') notShared(from, project, plan.sync);
   // A disk that is too small is said here: arrive() finds out mid-upload, which the sender sees as a connection reset.
   if (place.free != null && place.free < plan.total.bytes) throw new HttpError(507, `${dst.name} has ${sizeWords(place.free)} free; the project needs ${sizeWords(plan.total.bytes)}`);
   if (how === 'sync' && plan.sync) throw new HttpError(409, `“${plan.project.name}” is kept in sync with ${plan.sync.peer.name} already: stop that first`);
@@ -260,7 +281,7 @@ async function runTransfer(r: Running, p: Planned, o: { folder: string; leaveOut
       const here = t.from.machine === '' ? t.project.id : arrived.project.id;
       const there = t.from.machine === '' ? arrived.project.id : t.project.id;
       const remote = t.from.machine === '' ? t.to : t.from;
-      const link = await createLink({ here, there, machine: remote.machine, machineName: remote.name, hereName: t.project.name, thereName: arrived.project.name });
+      const link = await createLink({ here, there, machine: remote.machine, machineName: remote.name, hereName: t.project.name, thereName: arrived.project.name, first: t.from.machine === '' ? 'a' : 'b' });
       t.result.link = link.id;
     }
     t.state = 'done';
@@ -311,6 +332,167 @@ async function cancelTransfer(id: string): Promise<Transfer> {
   return structuredClone(r.t);
 }
 
+// ---- a shared folder: both machines have it already -----------------------------------------------------------
+
+/** Fails when a project cannot be linked with another at all, in words. */
+function linkable(p: { name: string; group: boolean; sync?: { peer: string } | null }) {
+  if (p.group) throw new HttpError(400, 'A group can’t be linked: link its projects one by one');
+  if (p.sync) throw new HttpError(409, `“${p.name}” is kept in sync with ${p.sync.peer} already: stop that first`);
+}
+
+/**
+ * A machine that uses this one, and does not let this one open it, is never linked from here: what it has of the folder (notes, agents,
+ * skills, a project it may have of it) would come here without its person's word. From its own Hydor it can be.
+ */
+function notClient(to: MachineRef) {
+  if (isClientRef(to)) throw new HttpError(400, `Link it from Hydor on ${transferClients()?.get(to)?.name ?? 'that machine'}: this machine can't open it`);
+}
+
+interface SharedEnds {
+  src: Endpoint;
+  dst: Endpoint;
+  about: ProjectAbout;
+}
+
+/** The two machines and the project, checked: two machines, one of them this one, and a project that can be linked. */
+async function sharedEnds(o: { from: MachineRef; project: string; to: MachineRef }): Promise<SharedEnds> {
+  if (!o.project) throw new HttpError(400, 'Which project?');
+  if (o.from === o.to) throw new HttpError(400, 'It is on that machine already: pick another machine');
+  if (o.from !== '' && o.to !== '') throw new HttpError(400, 'One of the two must be this machine to link them');
+  notClient(o.to);
+  const src = endpointOf(o.from);
+  const dst = endpointOf(o.to);
+  const [a, b] = await Promise.all([src.info(), dst.info()]);
+  // One machine under two names would be linked with itself.
+  if (a.id && a.id === b.id) throw new HttpError(400, 'It is on that machine already: pick another machine');
+  const about = await src.about(o.project);
+  linkable(about);
+  return { src, dst, about };
+}
+
+/** A folder there as the person gave it, or none. */
+const givenFolder = (v: unknown): string | undefined => {
+  if (v === undefined || v === null || (typeof v === 'string' && !v.trim())) return undefined;
+  if (typeof v !== 'string' || v.length > 4096 || v.includes('\0') || !isAbs(v.trim())) throw new HttpError(400, 'Where is its folder on that machine? Give its whole path');
+  return v.trim();
+};
+
+/**
+ * Puts a file in the project's folder for a moment, looks for it on the other machine (in `folder`, or among the folders it
+ * knows), and hands on what that says while the file is still there. When nothing can be written in the folder from where the
+ * project is, the file is put in `folder` on the other machine and looked for here. It is taken away whatever happens.
+ */
+async function withMark<T>({ src, dst, about }: SharedEnds, folder: string | undefined, then: (look: SharedLook, mark: { name: string; text: string }) => Promise<T>): Promise<T> {
+  const mark = newMark();
+  const drops: (() => Promise<void>)[] = [];
+  const no = (f: string | null, why: string): SharedLook => ({ folder: f, same: false, why });
+  const outcome = (look: MarkLook): SharedLook => {
+    if (!look.same || !look.folder) {
+      if (!folder) return no(null, 'Give its path there');
+      return no(folder, look.exists ? NOT_SAME : `There is no folder at ${folder} on ${dst.name}`);
+    }
+    const p = look.project;
+    return { folder: look.folder, same: true, ...(p ? { project: { id: p.id, name: p.name } } : {}), ...(p?.synced ? { why: `“${p.name}” is kept in sync with ${p.synced} there already: stop that there first` } : {}) };
+  };
+  const look = async (): Promise<SharedLook> => {
+    drops.push(() => src.dropMark(about.folder, mark.name));
+    const put = await src.putMark(about.folder, mark.name, mark.text);
+    if (put.put) return outcome(await dst.lookMark({ ...mark, ...(folder ? { folder } : {}), hint: about.folder.replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? '' }));
+    if (put.why === 'missing') throw new HttpError(400, `The folder of “${about.name}” is not there now (${about.folder})`);
+    if (!folder) return no(null, 'Give its path there');
+    drops.push(() => dst.dropMark(folder, mark.name));
+    const there = await dst.putMark(folder, mark.name, mark.text);
+    if (!there.put) return no(folder, there.why === 'missing' ? `There is no folder at ${folder} on ${dst.name}` : "Neither machine can write in that folder, so Hydor can't tell that it is the same one");
+    const here = await src.lookMark({ ...mark, folder: about.folder });
+    // Its own mark: what that machine says of the folder's project.
+    return here.same ? outcome(await dst.lookMark({ ...mark, folder })) : no(folder, NOT_SAME);
+  };
+  try {
+    return await then(await look(), mark);
+  } finally {
+    await Promise.all(drops.map((f) => f().catch(() => {})));
+  }
+}
+
+/** Where the folder of a project is on another machine, and whether it is the same one (POST /api/machines/projects/shared/look). */
+async function sharedLook(b: SendBody): Promise<SharedLook> {
+  const text = (v: unknown) => (typeof v === 'string' ? v : '');
+  const folder = givenFolder(b.folder);
+  const ends = await sharedEnds({ from: text(b.from), project: text(b.project), to: text(b.to) });
+  return withMark(ends, folder, async (look) => look);
+}
+
+/** Links a project with the one another machine has, or gets, of the same folder: nothing is copied. */
+async function sendShared(b: SendBody, o: { from: MachineRef; to: MachineRef; project: string }): Promise<Transfer> {
+  const { from, to, project } = o;
+  if (from !== '' && to !== '') throw new HttpError(400, 'One of the two must be this machine to link them');
+  notClient(to);
+  const folder = givenFolder(b.folder);
+  if (!folder) throw new HttpError(400, 'Where is its folder on that machine? Give its whole path');
+  notBusy(project, from);
+  let ends: SharedEnds;
+  try {
+    ends = await sharedEnds({ from, project, to });
+  } catch (e) {
+    throw http(e);
+  }
+  // Two asked for at once: the second finds the first at work.
+  notBusy(project, from);
+  const r: Running = {
+    ac: new AbortController(),
+    cancelled: false,
+    t: {
+      id: newId(),
+      how: 'shared',
+      from: { machine: from, name: ends.src.name },
+      to: { machine: to, name: ends.dst.name },
+      project: { id: project, name: ends.about.name },
+      state: 'finishing',
+      done: { files: 0, bytes: 0 },
+      total: { files: 0, bytes: 0 },
+      startedAt: Date.now(),
+    },
+  };
+  transfers.set(r.t.id, r);
+  void runShared(r, ends, folder);
+  return structuredClone(r.t);
+}
+
+async function runShared(r: Running, ends: SharedEnds, folder: string) {
+  const { t } = r;
+  const { src, dst } = ends;
+  try {
+    emitTransfer(r, true);
+    // Read first: the mark is there for a minute at most.
+    const s = await src.state(t.project.id, { files: false });
+    const joined = await withMark(ends, folder, async (look, mark) => {
+      if (look.why || !look.same || !look.folder) throw new HttpError(409, look.why ?? NOT_SAME);
+      return dst.joinShared({ folder: look.folder, ...mark, details: s.details, ...(s.settings ? { settings: s.settings } : {}) });
+    });
+    const sent = t.from.machine === '';
+    const here = sent ? t.project.id : joined.project.id;
+    const there = sent ? joined.project.id : t.project.id;
+    const remote = sent ? t.to : t.from;
+    const mine = spaceById(dep().db, here);
+    if (!mine) throw new HttpError(404, 'No such project');
+    linkable({ name: mine.name, group: isGroup(mine), sync: mine.sync && { peer: mine.sync.peer.name } });
+    const link = await createLink({ here, there, machine: remote.machine, machineName: remote.name, hereName: sent ? t.project.name : joined.project.name, thereName: sent ? joined.project.name : t.project.name, first: sent ? 'a' : 'b', shared: true });
+    t.result = { project: joined.project.id, folder: joined.project.folder, leftOut: [], link: link.id, ...(joined.made ? {} : { joined: true }) };
+    t.state = 'done';
+    t.endedAt = Date.now();
+    emitTransfer(r, true);
+    notice({ kind: 'done', title: `“${t.project.name}” is linked with ${sent ? dst.name : src.name} now`, body: '', url: projectUrl('', here) });
+  } catch (e) {
+    t.endedAt = Date.now();
+    t.state = 'failed';
+    t.error = wordsOf(e);
+    notice({ kind: 'failed', title: `Could not link “${t.project.name}” with ${dst.name}`, body: t.error, url: projectUrl(t.from.machine, t.project.id) });
+    emitTransfer(r, true);
+  } finally {
+    trimTransfers();
+  }
+}
+
 // ---- handed over: a machine that uses this one runs the sending -----------------------------------------------
 
 /** How long a machine may stay away before a sending it runs for this one counts as lost. */
@@ -327,6 +509,7 @@ async function handOff(b: SendBody, o: { from: MachineRef; to: MachineRef; proje
   if (!c.takes) throw new HttpError(409, `${c.name} runs an older Hydor: update it there to send projects to it`);
   const space = spaceById(dep().db, o.project);
   if (!space) throw new HttpError(404, 'No such project');
+  if (o.how === 'move') notShared('', o.project, space.sync);
   notBusy(o.project, o.from);
   const r: Running = {
     ac: new AbortController(),
@@ -492,6 +675,7 @@ async function answerCall(machine: { id: string; name: string }, op: string, arg
   if (op === 'send') {
     const how = a.how as SendHow;
     if (typeof a.project !== 'string' || !a.project) throw new HttpError(400, 'Which project?');
+    // Not a shared folder: what this machine has of it would go there without its person's word (notClient, on the other side).
     if (!['copy', 'sync', 'move'].includes(how)) throw new HttpError(400, 'how: copy, sync or move');
     if (typeof a.handoff !== 'string' || !HANDOFF_ID.test(a.handoff)) throw new HttpError(400, 'handoff: an id');
     if (typeof a.folder !== 'string' || !a.folder.trim()) throw new HttpError(400, 'Where on that machine? Give the whole path of a new or empty folder');
@@ -530,8 +714,14 @@ interface LinkRow {
   error?: string;
   conflicts?: NonNullable<ProjectSyncMark['conflicts']>;
   lastMs?: number;
+  /** The two are one folder that both machines have: no file of it is ever touched. */
+  shared: boolean;
+  /** The side that wins where the two differ and were never in step: the one it was sent from; null for a link from before this was kept. */
+  first: 'a' | 'b' | null;
   baseDetails: { name: string; color: string; description?: string; instructions?: string } | null;
   baseNotes: Set<string> | null;
+  baseSettings: SettingsBase | null;
+  baseAgents: AgentPair[] | null;
 }
 
 const made = new WeakSet<DB>();
@@ -548,6 +738,9 @@ function tables(db: DB) {
       primary key (link, k)
     ) without rowid;
   `);
+  // A database from before shared folders, and agents and settings kept in step.
+  const has = new Set((db.prepare('pragma table_info(project_links)').all() as { name: string }[]).map((c) => c.name));
+  for (const [name, type] of [['shared', 'integer'], ['first', 'text'], ['base_settings', 'text'], ['base_agents', 'text']]) if (!has.has(name)) db.exec(`alter table project_links add column ${name} ${type}`);
   made.add(db);
 }
 
@@ -567,6 +760,10 @@ interface Row {
   last_ms: number | null;
   base_details: string | null;
   base_notes: string | null;
+  shared: number | null;
+  first: string | null;
+  base_settings: string | null;
+  base_agents: string | null;
 }
 const parse = <T>(s: string | null): T | null => {
   try {
@@ -589,16 +786,32 @@ const rowOf = (r: Row): LinkRow => ({
   ...(r.error ? { error: r.error } : {}),
   ...(r.conflicts ? { conflicts: parse(r.conflicts) ?? undefined } : {}),
   ...(r.last_ms ? { lastMs: r.last_ms } : {}),
+  shared: r.shared === 1,
+  first: r.first === 'a' || r.first === 'b' ? r.first : null,
   baseDetails: parse(r.base_details),
   baseNotes: (() => {
     const a = parse<string[]>(r.base_notes);
     return a ? new Set(a) : null;
   })(),
+  baseSettings: settingsBaseOf(parse(r.base_settings)),
+  baseAgents: pairsOf(parse(r.base_agents)),
 });
 
 function insertLink(db: DB, L: LinkRow) {
   tables(db);
-  db.prepare('insert into project_links (id, here, machine, machine_name, there, here_name, there_name, created_at, state) values (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(L.id, L.here, L.machine, L.machineName, L.there, L.hereName, L.thereName, L.createdAt, L.state);
+  db.prepare('insert into project_links (id, here, machine, machine_name, there, here_name, there_name, created_at, state, shared, first) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(L.id, L.here, L.machine, L.machineName, L.there, L.hereName, L.thereName, L.createdAt, L.state, L.shared ? 1 : null, L.first);
+}
+
+/** What the settings and the agents were when last in step: written only when it changed (agents' instructions can be long). */
+function saveSideBases(db: DB, L: LinkRow, next: { settings?: SettingsBase; agents?: AgentPair[] }) {
+  if (next.settings && stable(next.settings) !== stable(L.baseSettings)) {
+    L.baseSettings = next.settings;
+    db.prepare('update project_links set base_settings = ? where id = ?').run(JSON.stringify(next.settings), L.id);
+  }
+  if (next.agents && stable(next.agents) !== stable(L.baseAgents)) {
+    L.baseAgents = next.agents;
+    db.prepare('update project_links set base_agents = ? where id = ?').run(JSON.stringify(next.agents), L.id);
+  }
 }
 
 function saveLink(db: DB, L: LinkRow) {
@@ -691,6 +904,7 @@ const linkOf = (L: LinkRow, live?: Live): SyncLink => ({
   ...(L.at ? { at: L.at } : {}),
   ...(L.error ? { error: L.error } : {}),
   ...(L.conflicts?.length ? { conflicts: L.conflicts } : {}),
+  ...(L.shared ? { shared: true as const } : {}),
   ...(live?.progress ? { progress: live.progress } : {}),
 });
 
@@ -708,6 +922,7 @@ const markOf = (L: LinkRow, role: 'here' | 'there'): ProjectSyncMark => {
     state: L.state,
     ...(L.error ? { error: L.error } : {}),
     ...(L.conflicts?.length ? { conflicts: L.conflicts } : {}),
+    ...(L.shared ? { shared: true as const } : {}),
   };
 };
 
@@ -870,9 +1085,10 @@ async function endLink(live: Live, why: Why['by'], o: { clearHere: boolean; clea
   if (why === 'gone-there') notice({ kind: 'waiting', title: `Stopped keeping “${L.hereName}” in sync`, body: `The copy on ${L.machineName} is gone. This one is kept as it is.`, url: projectUrl('', L.here) });
 }
 
-async function createLink(o: { here: string; there: string; machine: string; machineName: string; hereName: string; thereName: string }): Promise<LinkRow> {
+/** `first`: the side the project was sent from, which wins where the two differ and were never in step ('a': this machine). */
+async function createLink(o: { here: string; there: string; machine: string; machineName: string; hereName: string; thereName: string; first: 'a' | 'b'; shared?: boolean }): Promise<LinkRow> {
   const d = dep();
-  const L: LinkRow = { id: newId(), here: o.here, machine: o.machine, machineName: o.machineName, there: o.there, hereName: o.hereName, thereName: o.thereName, createdAt: Date.now(), state: 'ok', baseDetails: null, baseNotes: null };
+  const L: LinkRow = { id: newId(), here: o.here, machine: o.machine, machineName: o.machineName, there: o.there, hereName: o.hereName, thereName: o.thereName, createdAt: Date.now(), state: 'ok', shared: !!o.shared, first: o.first, baseDetails: null, baseNotes: null, baseSettings: null, baseAgents: null };
   insertLink(d.db, L);
   const live: Live = { row: L, running: false, queued: false, again: false, force: false, retrySoon: false, dead: false, remoteMarked: false, lastMark: {} };
   lives.set(L.id, live);
@@ -914,7 +1130,8 @@ async function round(live: Live, force: boolean) {
   const ac = (live.ac = new AbortController());
   const signal = ac.signal;
 
-  const [ra, rb] = await Promise.all([got(here.state(L.here)), got(there.state(L.there))]);
+  const files = !L.shared;
+  const [ra, rb] = await Promise.all([got(here.state(L.here, { files })), got(there.state(L.there, { files }))]);
   if (live.dead || signal.aborted) return;
   if ('e' in ra) {
     // The project here is gone: nothing here to keep in step.
@@ -928,6 +1145,13 @@ async function round(live: Live, force: boolean) {
   }
   const sa = ra.v;
   const sb = rb.v;
+  if (L.shared) {
+    // An older Hydor (it went back to one) lists the folder all the same, and a wiki in it: neither is looked at.
+    for (const s of [sa, sb]) {
+      if (s.files.folder) s.files.wiki = null;
+      s.files.folder = null;
+    }
+  }
 
   // Who stopped it: the mark is gone from one of the two projects.
   if (sa.mark?.link !== L.id) return endLink(live, 'here', { clearHere: false, clearThere: sb.mark?.link === L.id, there });
@@ -941,7 +1165,8 @@ async function round(live: Live, force: boolean) {
     L.hereName = sa.details.name;
     L.thereName = sb.details.name;
   }
-  watch(live, sa.files.folder ? spaceById(d.db, L.here)?.folder ?? null : null, dirsOf(sa));
+  // A shared folder is never watched: its files are not this link's.
+  watch(live, sa.files.folder && !L.shared ? spaceById(d.db, L.here)?.folder ?? null : null, dirsOf(sa));
 
   const base = loadBase(d.db, L.id);
   const names = { a: selfName(), b: there.name };
@@ -991,12 +1216,24 @@ async function round(live: Live, force: boolean) {
       for (const k of onDisk) base2.delete(k);
     }
     plan = mergeFiles(planned.a, planned.b, base2, { names, hashes, force });
+    if (L.shared) noFolderOps(plan);
   } catch (e) {
     if (e instanceof Unreachable) return setState(live, 'waiting', e.message);
     throw e;
   }
-  const notes = mergeNotes(sa.notes, sb.notes, L.baseNotes, { force });
-  const details = mergeDetails(sa.details, sb.details, L.baseDetails);
+  // Where the folder is not there now (a drive that is not connected), the place its notes are kept by cannot be told: they wait.
+  const away = sa.away ? names.a : sb.away ? names.b : null;
+  const notes = away ? null : mergeNotes(sa.notes, sb.notes, L.baseNotes, { force });
+  const details = mergeDetails(sa.details, sb.details, L.baseDetails, { first: L.first });
+  // Agents and settings: a side that does not say them (an older Hydor) keeps its own, and so does the other.
+  const [ca, cb] = [checkedAgents(sa), checkedAgents(sb)];
+  const [ga, gb] = [checkedSettings(sa.settings), checkedSettings(sb.settings)];
+  const agents = ca && cb ? mergeAgents(ca, cb, L.baseAgents, { first: L.first, builtin: (x) => !!findAssistant(d.db, x)?.builtin, force }) : null;
+  // A machine that lost its agents lost what is kept with them: its settings wait too, until it has some again or Sync anyway.
+  const settings = agents && !agents.lost && ga && gb ? mergeSettings(ga, gb, L.baseSettings, { first: L.first, refs: agents.refs }) : null;
+
+  // Stopped meanwhile (the walk and the hashes may take long): nothing is changed any more.
+  if (live.dead || signal.aborted) return;
 
   const hasDetails = (x: object) => Object.keys(x).length > 0;
   const work = plan.renames.length + plan.removes.length + plan.copies.length;
@@ -1005,11 +1242,14 @@ async function round(live: Live, force: boolean) {
 
   const outcome: Outcome = { copies: plan.copies.map(() => ({ ok: false })), removes: plan.removes.map(() => false), renames: plan.renames.map(() => ({ ok: false })) };
   const failures: { path: string; why: string; on: string }[] = [];
+  const sideFailures: { what: string; why: string; on: string }[] = [];
   let stopped: unknown = null;
   let detailsDone = !hasDetails(details.toA) && !hasDetails(details.toB);
   let notesDone = false;
+  const agentsOutcome: AgentsOutcome = { saves: agents?.saves.map(() => ({ ok: false as const })) ?? [], drops: agents?.drops.map(() => 'failed' as const) ?? [] };
+  const settingsFailed: { a: string[]; b: string[] } = { a: [], b: [] };
   try {
-    // Renames (a conflict's loser), removals, details and notes: one call to each machine.
+    // Renames (a conflict's loser), removals, details, agents, settings and notes: one call to each machine.
     const bodyFor = (side: 'a' | 'b'): ApplyBody => {
       const b: ApplyBody = {};
       const rn = plan.renames.filter((r) => r.side === side).map((r) => ({ area: r.area, path: r.path, expect: { size: r.expect.size, mtime: r.expect.mtime }, to: r.to }));
@@ -1018,10 +1258,15 @@ async function round(live: Live, force: boolean) {
       if (rm.length) b.remove = rm;
       const dt = side === 'a' ? details.toA : details.toB;
       if (hasDetails(dt)) b.details = dt;
-      const add = side === 'a' ? notes.addToA : notes.addToB;
-      const forget = side === 'a' ? notes.forgetOnA : notes.forgetOnB;
-      if (add.length) b.addNotes = add;
-      if (forget.length) b.forgetNotes = forget;
+      const st = side === 'a' ? settings?.toA : settings?.toB;
+      if (st && hasDetails(st)) b.settings = st;
+      const save = agents?.saves.filter((x) => x.side === side).map((x) => ({ ...(x.id ? { id: x.id } : {}), key: x.key, def: x.def, ...(x.expect ? { expect: x.expect } : {}) })) ?? [];
+      const drop = agents?.drops.filter((x) => x.side === side).map((x) => ({ id: x.id, expect: x.expect, deleted: x.deleted })) ?? [];
+      if (save.length || drop.length) b.agents = { save, drop };
+      const add = side === 'a' ? notes?.addToA : notes?.addToB;
+      const forget = side === 'a' ? notes?.forgetOnA : notes?.forgetOnB;
+      if (add?.length) b.addNotes = add;
+      if (forget?.length) b.forgetNotes = forget;
       return b;
     };
     const apply = async (side: 'a' | 'b'): Promise<ApplyResult[] | null> => {
@@ -1044,7 +1289,36 @@ async function round(live: Live, force: boolean) {
     });
     const sideOk = (res: ApplyResult[] | null, op: 'details' | 'notes', needed: boolean) => !needed || !!res?.find((r) => r.op === op)?.ok;
     detailsDone = sideOk(resA, 'details', hasDetails(details.toA)) && sideOk(resB, 'details', hasDetails(details.toB));
-    notesDone = sideOk(resA, 'notes', notes.addToA.length + notes.forgetOnA.length > 0) && sideOk(resB, 'notes', notes.addToB.length + notes.forgetOnB.length > 0);
+    notesDone = !!notes && sideOk(resA, 'notes', notes.addToA.length + notes.forgetOnA.length > 0) && sideOk(resB, 'notes', notes.addToB.length + notes.forgetOnB.length > 0);
+    for (const [side, res] of [['a', resA], ['b', resB]] as const) {
+      const on = side === 'a' ? names.a : names.b;
+      const did = checkedAgentsResult(res?.find((x) => x.op === 'agents'));
+      agents?.saves.forEach((x, i) => {
+        if (x.side !== side) return;
+        const id = x.id ?? did?.made.find((m) => m.key === x.key)?.id;
+        const def = did?.saved.find((m) => m.key === x.key)?.def;
+        if (id && def) agentsOutcome.saves[i] = { ok: true, id, def };
+        else sideFailures.push({ what: `The agent “${x.name}”`, why: did?.failed.find((f) => f.key === x.key)?.why ?? did?.failed.find((f) => !f.key && !f.id)?.why ?? 'it did not say why', on });
+      });
+      agents?.drops.forEach((x, i) => {
+        if (x.side !== side) return;
+        const bad = did ? did.failed.find((f) => f.id === x.id || (!f.id && !f.key)) : { why: 'it did not say why' };
+        agentsOutcome.drops[i] = bad ? 'failed' : did!.kept.includes(x.id) ? 'kept' : 'dropped';
+        if (bad) sideFailures.push({ what: `The agent “${x.name}”`, why: bad.why, on });
+      });
+      const set = res?.find((x) => x.op === 'settings');
+      const asked = side === 'a' ? settings?.toA : settings?.toB;
+      if (!asked || !hasDetails(asked) || set?.ok) continue;
+      const fields = Object.entries(asked).flatMap(([k, v]) => (k === 'switches' ? Object.keys(v as object).map((s) => `switches/${s}`) : [k]));
+      const said = Array.isArray(set?.failed) ? set.failed.filter((f): f is string => typeof f === 'string' && fields.includes(f)) : [];
+      settingsFailed[side] = said.length ? said : fields;
+      sideFailures.push({ what: 'A setting of the project', why: typeof set?.why === 'string' ? set.why.slice(0, 300) : 'it did not say why', on });
+    }
+    // Kept at once (the files may take long): what is not kept is found to be the same next time, by its name when it was made.
+    if (live.dead) return;
+    saveSideBases(d.db, L, { ...(agents ? { agents: settleAgents(agents, agentsOutcome) } : {}), ...(settings ? { settings: settings.settle(settingsFailed) } : {}) });
+    // What names an agent that was just made (the agents that may ask it, the one sessions start as) goes over right after.
+    if (agents?.saves.some((x, i) => !x.id && agentsOutcome.saves[i].ok)) live.again = true;
 
     // Files: from the machine that has the newer one, in batches.
     const progress = { files: 0, bytes: 0, total: { files: plan.copies.length, bytes: plan.copies.reduce((n, c) => n + c.stat.size, 0) } };
@@ -1109,7 +1383,7 @@ async function round(live: Live, force: boolean) {
   const next = settle(base2, plan, outcome);
   saveBase(d.db, L.id, base, next);
   if (detailsDone) L.baseDetails = details.base;
-  if (notesDone) L.baseNotes = notes.base;
+  if (notesDone && notes) L.baseNotes = notes.base;
 
   if (signal.aborted && !stopped) stopped = new Error('Cancelled');
   if (stopped && signal.aborted) return;
@@ -1129,9 +1403,11 @@ async function round(live: Live, force: boolean) {
   }
 
   const hard = failures.filter((f) => f.why !== 'changed');
+  const hardSides = sideFailures.filter((f) => f.why !== 'changed');
   const heldWords = [
     ...plan.held.map((h) => `Sync would remove ${plural(h.count, 'file')} on ${h.side === 'a' ? names.a : names.b}`),
-    ...notes.held.map((h) => `Sync would forget ${plural(h.count, 'note')} on ${h.side === 'a' ? names.a : names.b}`),
+    ...(agents?.held ?? []).map((h) => `Sync would remove ${plural(h.count, 'agent')} on ${h.side === 'a' ? names.a : names.b}`),
+    ...(notes?.held ?? []).map((h) => `Sync would forget ${plural(h.count, 'note')} on ${h.side === 'a' ? names.a : names.b}`),
   ];
   if (stopped) {
     if (stopped instanceof Unreachable) await setState(live, 'waiting', stopped.message, { remote: false });
@@ -1141,9 +1417,14 @@ async function round(live: Live, force: boolean) {
   } else if (hard.length) {
     const f = hard[0];
     await setState(live, 'error', `${plural(hard.length, 'file')} could not be updated on ${f.on === 'a' ? names.a : names.b} (${f.path}: ${f.why})`, { remote: true, there });
+  } else if (hardSides.length) {
+    const f = hardSides[0];
+    await setState(live, 'error', `${f.what} could not be updated on ${f.on} (${f.why})${hardSides.length > 1 ? `, and ${plural(hardSides.length - 1, 'more change')}` : ''}`, { remote: true, there });
+  } else if (away) {
+    await setState(live, 'waiting', `Its folder is not there now on ${away}: its notes are kept in step when it is back`, { remote: true, there });
   } else {
     L.at = Date.now();
-    if (failures.length) live.retrySoon = true;
+    if (failures.length || sideFailures.length) live.retrySoon = true;
     L.state = 'ok';
     delete L.error;
     saveLink(d.db, L);
@@ -1152,7 +1433,7 @@ async function round(live: Live, force: boolean) {
     return;
   }
   saveLink(d.db, L);
-  if (failures.length) live.retrySoon = true;
+  if (failures.length || sideFailures.some((f) => f.why === 'changed')) live.retrySoon = true;
 }
 
 // ---- the routes ----------------------------------------------------------------------------------------------
@@ -1177,6 +1458,8 @@ function hubRoutes(d: Deps) {
       return { plan, place };
     });
   });
+  // Where the folder of a project is on another machine that has it too (nothing is copied).
+  d.app.post('/api/machines/projects/shared/look', async (req) => wrap(() => sharedLook((req.body ?? {}) as SendBody)));
   d.app.post('/api/machines/projects/send', async (req) => ({ transfer: await send((req.body ?? {}) as SendBody) }));
   d.app.get('/api/machines/projects/transfers', async () => ({ transfers: listTransfers() }));
   d.app.delete('/api/machines/projects/transfers/:id', async (req) => ({ transfer: await cancelTransfer(id(req)) }));

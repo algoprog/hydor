@@ -233,7 +233,7 @@ As habilidades integradas não podem ser removidas, mas você pode desativar qua
 
 Uma habilidade para todos os agentes é salva na sua pasta de habilidades (na pasta de dados do app, `~/.hydor/skills`, a menos que sua instalação guarde os dados em outro lugar) e aparece em **Seus**. Uma habilidade do Claude Code vai para `~/.claude/skills`, e uma do Codex para `~/.agents/skills`, que cada um lê em todas as pastas. Se já existir uma habilidade com esse nome, o app avisa e não salva nada. Uma habilidade só para um projeto é escrita na aba **Habilidades** desse projeto: veja [Dar habilidades próprias a um projeto](/guide/projects#give-a-project-skills-of-its-own).
 
-Para alterar uma das suas, abra-a e clique em **Variação**: os mesmos campos, salvos com **Salvar**. Cada alteração fica guardada no histórico. Você também pode colocar habilidades na sua pasta de habilidades por conta própria: uma pasta por habilidade, com nome em letras minúsculas, dígitos e hifens, e o SKILL.md dentro. Elas aparecem em **Seus**.
+Para alterar uma das suas, abra-a e clique em **Variação**: os mesmos campos, salvos com **Salvar**. Cada alteração fica guardada no histórico. As habilidades suas também podem ser mantidas iguais em outra máquina (veja [Manter habilidades, plugins e conexões sincronizados](/guide/devices#keep-skills-plugins-and-connections-in-step)). Você também pode colocar habilidades na sua pasta de habilidades por conta própria: uma pasta por habilidade, com nome em letras minúsculas, dígitos e hifens, e o SKILL.md dentro. Elas aparecem em **Seus**.
 
 ## Alterar uma habilidade integrada
 

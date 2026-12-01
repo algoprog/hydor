@@ -63,7 +63,7 @@ Then you choose:
 - **Allow for this session** makes it, and lets this session make more changes of the same everyday kind without asking again. Changes that ask every time (below) still ask.
 - **Don’t** (or **Decline**) changes nothing. You can say why, or what to do instead, and the agent reads it.
 
-Some changes ask every time, even after **Allow for this session**: deleting anything, starting a session or a scheduled task's run, adding, changing or removing an agent's schedules, sending a message to another session, adding an MCP server, adding, turning on or changing a plugin, changing what agents may do in Custom or the browser, adding a machine or an account, downloading a model, setting up the picture tools on this computer, updating the app. For a deletion the button says **Delete**; for a new agent, **Create agent**, and for a change to one, **Save**.
+Some changes ask every time, even after **Allow for this session**: deleting anything, starting a session or a scheduled task's run, adding, changing or removing an agent's schedules, sending a message to another session, adding an MCP server, adding, turning on or changing a plugin, changing what agents may do in Custom or the browser, adding a machine or an account, moving a scheduled task to another machine, picking what is kept the same on two machines, downloading a model, setting up the picture tools on this computer, updating the app. For a deletion the button says **Delete**; for a new agent, **Create agent**, and for a change to one, **Save**.
 
 Giving one of your agents **Full access** (it never asks) asks every time, even with Full access in this session, as a session's own permissions do.
 

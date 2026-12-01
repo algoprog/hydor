@@ -76,6 +76,7 @@ function itemOf(t: ScheduledTask, agents: Map<string, { name: string; icon?: str
     ...(t.enabled && t.nextAt ? { nextAt: t.nextAt } : {}),
     ...(t.recent?.length ? { recent: t.recent } : {}),
     ...(t.lastStatus ? { lastStatus: t.lastStatus } : {}),
+    ...(t.target ? { posts: true as const } : {}),
     ...(agent ? { agent: { id: agentId!, name: agent.name, ...(agent.icon ? { icon: agent.icon } : {}) } } : {}),
     ...(appId ? { app: { id: appId, ...(t.appName ? { name: t.appName } : {}), ...(daily ? { daily: true } : {}) } } : {}),
     edit,

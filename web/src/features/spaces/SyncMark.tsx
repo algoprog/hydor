@@ -4,7 +4,7 @@
 // keeps the link runs the rounds; on the other, the panel only stops the syncing there. Sync now and Stop syncing are
 // also in the project's menu (ProjectMenu.tsx).
 import { useRef, useState } from 'react';
-import { Check, RefreshCw } from 'lucide-react';
+import { Check, ChevronRight, RefreshCw } from 'lucide-react';
 import type { Space } from '@shared/spaces';
 import type { ProjectSyncMark } from '@shared/transfer';
 import { Button, cx, Popover } from '../../components/ui';
@@ -14,6 +14,7 @@ import { del, enc, post, put } from '../../lib/api';
 import { ago } from '../../lib/format';
 import { useMachines } from '../../lib/machines';
 import { toastError } from '../../lib/store';
+import { InStepLists } from './InStepLists';
 import { loadSpaces } from './state';
 
 /** This server keeps the link of a project's sync (the one that can sync it now). */
@@ -69,6 +70,7 @@ export function SyncBadge({ s, className }: { s: Space; className?: string }) {
   const m = s.sync;
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLButtonElement>(null);
+  const [more, setMore] = useState(false);
   const keeper = useKeepsLink(m);
   if (!m) return null;
   const when = (t: number) => new Date(t).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
@@ -99,8 +101,16 @@ export function SyncBadge({ s, className }: { s: Space; className?: string }) {
               </div>
             )}
             <div className="mt-0.5 text-[12.5px] leading-snug text-fg-3">
-              <span translate="no">{tr(`Its copy: ${m.peer.projectName} on ${m.peer.name}`)}</span>
+              <span translate="no">{m.shared ? tr(`Linked with ${m.peer.projectName} on ${m.peer.name}`) : tr(`Its copy: ${m.peer.projectName} on ${m.peer.name}`)}</span>
             </div>
+          </div>
+          {m.shared && <div className="text-[12.5px] leading-snug text-fg-3">{tr('One folder, seen by both machines: its files are not copied.')}</div>}
+          <div>
+            <button type="button" onClick={() => setMore((o) => !o)} aria-expanded={more} className="inline-flex items-center gap-1 rounded-md text-[12.5px] text-fg-3 transition-colors hover:text-fg">
+              <ChevronRight size={13} className={cx('transition-transform', more && 'rotate-90')} />
+              {tr('What is kept in step')}
+            </button>
+            {more && <InStepLists shared={m.shared} className="mt-2 space-y-2.5 border-l border-line pl-3" />}
           </div>
           {!!m.conflicts?.length && (
             <div>

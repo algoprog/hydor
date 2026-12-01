@@ -120,6 +120,7 @@ Selbst erstellte Plugins liegen im Datenordner der App unter plugins/mine. Zum s
 
 - **Als Datei**: Öffne das Plugin und wähle **⋯ → In eine ZIP-Datei packen** (oder **In eine ZIP-Datei packen** in seinem Editor). Jeder kann es mit **Hinzufügen → Aus einer ZIP-Datei** hinzufügen. Seine Einrichtung wird nicht mit verpackt: Sie wird dort, wo es hinzugefügt wird, neu durchgeführt.
 - **Als Link**: Lege den Plugin-Ordner in einem Git-Repository ab, etwa auf GitHub. Andere fügen das Plugin über **Hinzufügen → Von einem Link** hinzu und erhalten neue Versionen über **Neueste Version herunterladen**.
+- **Auf deine anderen Computer**: Die Plugins, die du auswählst, werden auf einem anderen Computer unter [Einstellungen → Computer](/settings?s=machines) gleich gehalten, wobei ihr Ein-/Aus-Zustand und ihre Einrichtung auf jedem Computer bleiben (siehe [Skills, Plugins und Verbindungen abgleichen](/guide/devices#keep-skills-plugins-and-connections-in-step)).
 
 Auch andere Tools mit Unterstützung für das Format Agent Plugins können seine Skills und Tool-Server verwenden. App-spezifische Angaben wie Voraussetzungen und Anweisungen liegen im Abschnitt `com.naget.agent`, den andere Tools überspringen.
 

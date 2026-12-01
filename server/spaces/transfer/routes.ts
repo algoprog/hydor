@@ -1,6 +1,7 @@
 // The endpoint routes for sending a project to another machine: what it would carry, the bundle that carries it, where one
-// arriving would go, making a project from a bundle, and leaving after a move (shared/transfer.ts has the shapes; the hub
-// that drives them is hub.ts). A machine's access token already allows all of these there; paths are checked anyway.
+// arriving would go, making a project from a bundle, leaving after a move, and whether a folder here is the one another machine
+// has (shared.ts), with the project of it here (shared/transfer.ts has the shapes; the hub that drives them is hub.ts). A machine's
+// access token already allows all of these there; paths are checked anyway.
 import { Readable } from 'node:stream';
 import type { SendHow } from '../../../shared/transfer.ts';
 import { HttpError } from '../../auth.ts';
@@ -8,6 +9,7 @@ import { config } from '../../config.ts';
 import type { Feature } from '../../features/types.ts';
 import { arrivalPlace, arrive, leave } from './arrive.ts';
 import { carryBundle, carryPlan, type CarryOptions } from './carry.ts';
+import { dropMark, joinShared, lookMark, putMark, type JoinRequest, type LookRequest } from './shared.ts';
 import { BundleError } from './stream.ts';
 
 type Query = Record<string, string | undefined>;
@@ -65,6 +67,20 @@ export const projectTransfer: Feature = {
         void reply;
       }
     });
+    // Whether a folder here is one that another machine has too: a file put in it for a moment, taken away, looked for; and the
+    // project of such a folder here, made when there is none (static: `shared` is not a project's id).
+    const body = <T>(req: { body: unknown }) => (req.body && typeof req.body === 'object' ? req.body : {}) as T;
+    d.app.post('/api/projects/shared/mark', async (req) => {
+      const b = body<{ folder?: unknown; name?: unknown; text?: unknown }>(req);
+      return putMark(b.folder, b.name, b.text);
+    });
+    d.app.post('/api/projects/shared/unmark', async (req) => {
+      const b = body<{ folder?: unknown; name?: unknown }>(req);
+      await dropMark(b.folder, b.name);
+      return { ok: true };
+    });
+    d.app.post('/api/projects/shared/look', async (req) => lookMark(d, body<LookRequest>(req)));
+    d.app.post('/api/projects/shared/join', async (req) => joinShared(d, body<JoinRequest>(req)));
     // A moved project leaves: deleted here, its folder in the Trash.
     d.app.post('/api/projects/:id/leave', async (req) => leave(d, id(req), (req.body ?? {}) as { to?: string }));
   },

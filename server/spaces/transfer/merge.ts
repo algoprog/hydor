@@ -2,7 +2,8 @@
 // side has now and what both had at the last round (the base). Pure: no files, no network, no clock. The hub lists both
 // sides, calls mergeFiles (twice when it needs hashes), carries out the plan, and settles the base with what happened.
 import { createHash } from 'node:crypto';
-import type { SyncArea, SyncDetails, SyncFile, SyncNote } from '../../../shared/transfer.ts';
+import type { SyncArea, SyncDetails, SyncFile, SyncNote, SyncSettings } from '../../../shared/transfer.ts';
+import { idOf, tokenOf, type Refs } from './agents-merge.ts';
 
 /** A file as a side lists it: its size, the time it was last changed (ms) and its permission bits. */
 export interface Stat { size: number; mtime: number; mode?: number }
@@ -224,11 +225,15 @@ export function settle(base: Base, plan: FilePlan, outcome: Outcome): Base {
 
 const FIELDS = ['name', 'color', 'description', 'instructions'] as const;
 
-/** Per field: equal → nothing; only B changed → to A; only A changed → to B; both changed or no base → A's to B. */
+/**
+ * Per field: equal → nothing; only B changed → to A; only A changed → to B; both changed → A's to B. With no base: A's to B, or
+ * with `first` (the side the project was sent from) that side's, and what one side alone has goes to the other.
+ */
 export function mergeDetails(
   a: SyncDetails,
   b: SyncDetails,
   base: SyncDetails | null,
+  o: { first?: 'a' | 'b' | null } = {},
 ): { toA: Partial<SyncDetails>; toB: Partial<SyncDetails>; base: SyncDetails } {
   const toA: Partial<SyncDetails> = {};
   const toB: Partial<SyncDetails> = {};
@@ -239,7 +244,8 @@ export function mergeDetails(
     let win = va;
     if (va !== vb) {
       const vo = base ? (base[f] ?? '') : null;
-      if (vo !== null && vo === va) {
+      const bWins = vo !== null ? vo === va : !!o.first && (va === '' || (vb !== '' && o.first === 'b'));
+      if (bWins) {
         win = vb;
         toA[f] = vb;
       } else {
@@ -250,6 +256,96 @@ export function mergeDetails(
     else if (win !== '') out[f] = win;
   }
   return { toA, toB, base: out };
+}
+
+// ---- settings
+
+const SETTINGS = ['assistant', 'sharedKnowledge', 'wikiMemory', 'wikiDocumentLimit', 'memoryShared'] as const;
+type Value = string | number | boolean;
+/** A field of the settings: one of them, or 'switches/<skill>'. */
+type Field = string;
+/** What each side had of a field when the two were last in step (null: not set); 0: the two never were, the same as no base. */
+export type SettingsBase = Record<Field, [Value | null, Value | null] | 0>;
+/** Settings to change on a side: null for one to be as if never set. */
+export type SettingsPatch = { [K in (typeof SETTINGS)[number]]?: Value | null } & { switches?: Record<string, boolean | null> };
+
+const flat = (s: SyncSettings): Map<Field, Value> => {
+  const out = new Map<Field, Value>();
+  for (const f of SETTINGS) if (s[f] !== undefined) out.set(f, s[f]!);
+  for (const [k, on] of Object.entries(s.switches ?? {})) out.set(`switches/${k}`, on);
+  return out;
+};
+
+/**
+ * Per field, with what each side had at the last round (a base per side: a value only one machine can have stays there):
+ * changed on one side → to the other; on both → A's; on neither → nothing. With no base: what one side alone has goes to the
+ * other; where both have one and differ, the side in `first` wins, and with `first` null both stay as they are. The agent its
+ * sessions start as is the same agent there (`refs`): one that has none there stays, and one that is still to be made there
+ * waits for the next round. `settle` gives the next base, leaving as they were the fields a side could not take.
+ */
+export function mergeSettings(
+  a: SyncSettings,
+  b: SyncSettings,
+  base: SettingsBase | null,
+  o: { first: 'a' | 'b' | null; refs: Refs },
+): { toA: SettingsPatch; toB: SettingsPatch; settle(failed?: { a?: string[]; b?: string[] }): SettingsBase } {
+  const [fa, fb] = [flat(a), flat(b)];
+  const patches = { a: {} as SettingsPatch, b: {} as SettingsPatch };
+  const next = new Map<Field, [Value | null, Value | null] | 0 | undefined>();
+  /** A value as both sides can compare it: an agent's id as the pair it is of, or as its machine's own. */
+  const word = (side: 'a' | 'b', f: Field, v: Value | undefined): Value | null => (v === undefined ? null : f === 'assistant' ? (tokenOf(side, String(v), o.refs) ?? `own:${v}`) : v);
+  const put = (side: 'a' | 'b', f: Field, w: Value | null): boolean => {
+    const v = f === 'assistant' && w !== null ? idOf(side, String(w), o.refs) : w;
+    if (v === null && w !== null) return false; // it has no such agent
+    if (f.startsWith('switches/')) (patches[side].switches ??= {})[f.slice('switches/'.length)] = v as boolean | null;
+    else (patches[side] as Record<string, Value | null>)[f] = v;
+    return true;
+  };
+  for (const f of new Set([...fa.keys(), ...fb.keys(), ...Object.keys(base ?? {})])) {
+    const was = base === null ? 0 : Object.hasOwn(base, f) ? base[f] : ([null, null] as [null, null]);
+    const [va, vb] = [fa.get(f), fb.get(f)];
+    if (f === 'assistant' && ((va !== undefined && o.refs.waiting.a.has(String(va))) || (vb !== undefined && o.refs.waiting.b.has(String(vb))))) {
+      next.set(f, was);
+      continue;
+    }
+    const [wa, wb] = [word('a', f, va), word('b', f, vb)];
+    let now: [Value | null, Value | null] = [wa, wb];
+    if (wa !== wb) {
+      let to: 'a' | 'b' | null;
+      if (was !== 0) to = wa !== was[0] ? 'b' : wb !== was[1] ? 'a' : null;
+      else if (wa === null) to = 'a';
+      else if (wb === null) to = 'b';
+      else to = o.first === null ? null : o.first === 'a' ? 'b' : 'a';
+      if (to && put(to, f, to === 'b' ? wa : wb)) now = to === 'b' ? [wa, wa] : [wb, wb];
+    }
+    next.set(f, now);
+  }
+  return {
+    toA: patches.a,
+    toB: patches.b,
+    settle(failed = {}) {
+      const out: SettingsBase = {};
+      const bad = new Set([...(failed.a ?? []), ...(failed.b ?? [])]);
+      for (const [f, now] of next) {
+        const v = bad.has(f) ? (base === null ? 0 : Object.hasOwn(base, f) ? base[f] : undefined) : now;
+        if (v === 0 || (v && (v[0] !== null || v[1] !== null))) out[f] = v;
+      }
+      return out;
+    },
+  };
+}
+
+/** A base as a database has it; null when it is none. */
+export function settingsBaseOf(v: unknown): SettingsBase | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const ok = (x: unknown) => x === null || ['string', 'number', 'boolean'].includes(typeof x);
+  return Object.fromEntries(Object.entries(v).filter(([, x]) => x === 0 || (Array.isArray(x) && x.length === 2 && x.every(ok)))) as SettingsBase;
+}
+
+/** A link of a shared folder never touches its files: both machines have the same ones, and what one did here the other would undo. */
+export function noFolderOps(plan: Pick<FilePlan, 'renames' | 'removes' | 'copies'>): void {
+  const op = [...plan.renames, ...plan.removes, ...plan.copies].find((x) => x.area === 'folder');
+  if (op) throw new Error(`The folder is shared, so nothing in it may be changed (${op.path})`);
 }
 
 /** The same note on any machine: sha256 of kind + '\n' + its text with its spaces made one, first 32 hex characters. */

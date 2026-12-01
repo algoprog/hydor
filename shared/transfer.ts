@@ -1,5 +1,6 @@
 // Projects between machines (Settings → Machines): a project sent to another machine running Hydor as a copy, moved
-// there, or kept in sync with its copy there. What the server and the pages share.
+// there, kept in sync with its copy there, or linked where both machines have its folder already (a NAS, a network
+// drive): no file goes then, and what Hydor keeps of the project is in step. What the server and the pages share.
 //
 // Every Hydor answers for its own projects (the endpoint routes, /api/projects/…): what one would carry, the bundle that
 // carries it, where a project arriving would go, making one from a bundle, and the state and changes of a project kept
@@ -16,8 +17,12 @@ export type MachineRef = string;
 /** A machine that uses this one, connected now: this server cannot reach it, so a project sent to it goes by its own hub. */
 export const isClientRef = (ref: MachineRef) => ref.startsWith('c:');
 
-/** How a project goes: a copy there (this one stays), a copy kept in sync with this one, or moved (it leaves here). */
-export type SendHow = 'copy' | 'sync' | 'move';
+/**
+ * How a project goes: a copy there (this one stays), a copy kept in sync with this one, moved (it leaves here), or
+ * `shared`: the folder is the same on both machines, so nothing is copied and what Hydor keeps of the project (its details,
+ * settings, agents, skills, notes) is kept in step.
+ */
+export type SendHow = 'copy' | 'sync' | 'move' | 'shared';
 
 /** The Hydor version that first has these routes: an older machine is asked to update. */
 export const TRANSFER_SINCE = '0.120.0';
@@ -123,8 +128,10 @@ export interface Transfer {
     /** A move: where its folder went in the Trash of the machine it left (null: it stayed where it was, `kept` says why). */
     trashed?: string | null;
     kept?: string;
-    /** A copy kept in sync: the link. */
+    /** A copy kept in sync, or a shared folder: the link. */
     link?: string;
+    /** A shared folder: there was a project of it there already, which is linked (none was made). */
+    joined?: boolean;
   };
 }
 
@@ -143,6 +150,8 @@ export interface ProjectSyncMark {
   error?: string;
   /** Files changed on both sides that were kept both, the latest first (at most 10): the copy's name and when. */
   conflicts?: { path: string; copy: string; at: number }[];
+  /** The two are one folder that both machines have (a NAS, a network drive): no file is copied. */
+  shared?: true;
 }
 
 /** One of the links this server keeps (GET /api/machines/projects/links). */
@@ -156,6 +165,7 @@ export interface SyncLink {
   at?: number;
   error?: string;
   conflicts?: ProjectSyncMark['conflicts'];
+  shared?: true;
   /** A round under way: how far its files have got. */
   progress?: { files: number; bytes: number; total: { files: number; bytes: number } };
 }
@@ -190,6 +200,30 @@ export interface SyncDetails {
   instructions?: string;
 }
 
+/** A project's own settings, kept in step with its details; one that is not set is left out. */
+export interface SyncSettings {
+  /** The agent its sessions start as, by its id on that machine. */
+  assistant?: string;
+  /** False: its sessions search only the project's own documents. */
+  sharedKnowledge?: boolean;
+  wikiMemory?: boolean;
+  wikiDocumentLimit?: number;
+  /** False: agents in other projects may not read its memory. */
+  memoryShared?: boolean;
+  /** The skills it switches on or off for its own sessions (SpaceSkills.switches). */
+  switches?: Record<string, boolean>;
+}
+
+/**
+ * An agent of a project kept in step: its id on its machine, and what it is. What belongs to one machine stays there and is
+ * not in `def`: its projects, its schedules, its inbox and results, the pages its results go to, and where it was imported from.
+ */
+export interface SyncAgent {
+  id: string;
+  name: string;
+  def: Record<string, unknown>;
+}
+
 /** A project kept in sync as its machine has it now (GET /api/projects/:id/sync/state). */
 export interface SyncState {
   details: SyncDetails;
@@ -197,4 +231,31 @@ export interface SyncState {
   files: Record<SyncArea, SyncFile[] | null>;
   notes: SyncNote[];
   mark: ProjectSyncMark | null;
+  /** Its own settings and its agents (a Hydor that does not keep them in step leaves them out: they are left alone then). */
+  settings?: SyncSettings;
+  agents?: SyncAgent[];
+  /** How many agents of the person's own that machine has in all: 0 where it lost them, and then none is removed on the other side. */
+  agentsInAll?: number;
+  /**
+   * Those of them that are not in `agents` (`everywhere`: it works in every project): one that left the project there but still
+   * exists was not deleted, so the other side's is not deleted for it.
+   */
+  agentsElsewhere?: { id: string; everywhere?: true }[];
+  /** Its folder is not there now (a drive that is not connected): what is kept by the folder's place cannot be told, so its notes wait. */
+  away?: true;
+}
+
+/**
+ * Where the folder of a project is on another machine (POST /api/machines/projects/shared/look): a file made in it for a moment
+ * on one machine shows up on the other, or it is not the same folder.
+ */
+export interface SharedLook {
+  /** The folder there: the one asked about, or the one found among the folders Hydor there knows; null: none found. */
+  folder: string | null;
+  /** It is the same folder. */
+  same: boolean;
+  /** The project there that has this folder already: the two are linked, and no other is made. */
+  project?: { id: string; name: string };
+  /** Why it cannot be linked, in words (no such folder, another folder, a project there that is kept in sync already). */
+  why?: string;
 }

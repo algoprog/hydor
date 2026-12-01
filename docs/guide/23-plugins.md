@@ -120,6 +120,7 @@ Plugins you make are kept in the app's data folder (plugins/mine). To change one
 
 - **As a file**: open the plugin, then **⋯ → Pack into a .zip** (or **Pack into a .zip** in its editor). Anyone adds it with **Add → From a .zip file**. Its setup is not packed: it is done again where it is added.
 - **As a link**: put its folder in a Git repository (on GitHub, say). Anyone adds it with **Add → From a link**, and gets your new versions with **Get the latest version**.
+- **To your other machines**: the plugins you pick are kept the same on another machine of [Settings → Machines](/settings?s=machines), with whether each is on and its setup staying on each machine (see [Keep skills, plugins and connections in step](/guide/devices#keep-skills-plugins-and-connections-in-step)).
 
 Other tools that read the Agent Plugins format can use its skills and tool servers too; the parts only this app reads (what it needs, its instructions) are kept in its `com.naget.agent` part, which they pass over.
 

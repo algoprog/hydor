@@ -5,7 +5,7 @@
 // schedule, watcher and webhook, with its last result, its next run, a switch to pause it and a link to where it is
 // changed (editing stays where it was). On a phone, one day at a time (arrows, or a swipe) and the list.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type TouchEvent } from 'react';
-import { AppWindow, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, Eye, LayoutDashboard, Pause, Pencil, Play, Plus, Repeat, Trash2, Webhook } from 'lucide-react';
+import { AppWindow, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, Eye, LayoutDashboard, MonitorUp, Pause, Pencil, Play, Plus, Repeat, Trash2, Webhook } from 'lucide-react';
 import { OUTCOME_LABEL, TRIGGER_LABEL, type RunStatus } from '@shared/automations';
 import { addDate, mondayOf, type ScheduleItem, type ScheduleWeek, type WeekBand, type WeekDay, type WeekNext, type WeekRun } from '@shared/schedules';
 import { api, del, enc, post } from '../../lib/api';
@@ -16,6 +16,8 @@ import { Badge, Button, cx, IconButton, Popover, Segmented, Switch, Throbber, us
 import { LOCALE } from '../../i18n/locale';
 import { AssistantIcon } from '../assistants/icons';
 import { ContextMenu, isMenuKey, type ContextMenuAt, type MenuEntry } from '../pages/common/menus';
+import { openMoveDialog } from './MoveHost';
+import { useMoveTargets } from './moveTargets';
 import { layLanes } from './lanes';
 import { localTime, OutcomeBadge, RunDots } from './parts';
 
@@ -164,6 +166,8 @@ const editTitle = (it: ScheduleItem) => (it.agent ? 'Change it on its agent’s 
 interface ItemActions {
   toggle: (it: ScheduleItem) => void;
   remove: (it: ScheduleItem) => void;
+  /** Move it to another machine; none when there is no other machine it can go to. */
+  move?: (it: ScheduleItem) => void;
 }
 
 /** Its right-click menu: change it, pause or resume it, delete it (a board card's refresh: where to stop it). */
@@ -171,6 +175,8 @@ function menuOf(it: ScheduleItem, a: ItemActions): MenuEntry[] {
   return [
     { label: 'Edit', icon: <Pencil size={14} />, run: () => go(it.edit) },
     { label: it.enabled ? 'Pause' : 'Turn on', icon: it.enabled ? <Pause size={14} /> : <Play size={14} />, run: () => a.toggle(it) },
+    // A board card's refresh stays with its board, and one that posts into a conversation stays where the conversation is.
+    a.move && it.source !== 'board' && !it.posts && { label: 'Move to another machine…', icon: <MonitorUp size={14} />, run: () => a.move!(it) },
     '-',
     it.source === 'board'
       ? { label: 'Stop it on its board', icon: <LayoutDashboard size={14} />, run: () => go(it.edit) }
@@ -726,7 +732,9 @@ export function SchedulesView() {
     const it = items.get(id);
     return !!it && matches(it, filter);
   }, [items, filter]);
+  const others = useMoveTargets().length > 0;
   const actions: ItemActions = {
+    ...(others ? { move: (it: ScheduleItem) => openMoveDialog(it) } : {}),
     toggle: (it) => void post(`/api/automations/tasks/${enc(it.id)}/enabled`, { on: !it.enabled }).then(load, toastError),
     remove: async (it) => {
       if (!(await confirm({ title: `Delete ${it.name}?`, body: 'It stops running, and its history goes. Sessions it started stay.', confirm: 'Delete', danger: true }))) return;

@@ -5,10 +5,10 @@
 // the end Open it there. Closing the dialog while it runs leaves it running. SendHost.tsx opens it from anywhere.
 // On this server's own pages the machines that use it and are connected now are listed too: one of them runs the sending
 // itself (this server cannot reach it), the bar follows what it says, and at the end it says where to open it instead.
-import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowUpRight, Check, Copy, MoveRight, RefreshCw } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, ArrowUpRight, Check, Copy, Link2, MoveRight, RefreshCw } from 'lucide-react';
 import type { Space } from '@shared/spaces';
-import { isClientRef, type ArrivalPlace, type CarryPlan, type SendHow, type Transfer } from '@shared/transfer';
+import { isClientRef, type ArrivalPlace, type CarryPlan, type SendHow, type SharedLook, type Transfer } from '@shared/transfer';
 import { Button, cx, Dialog, inputCls, Throbber } from '../../components/ui';
 import { tr } from '../../i18n/runtime';
 import { LOCALE } from '../../i18n/locale';
@@ -19,6 +19,7 @@ import { machineId, machinePath } from '../../lib/machine';
 import { useMachines } from '../../lib/machines';
 import { closeProject, openProject } from '../../lib/nav';
 import { machineDot } from '../machines/MachineSwitcher';
+import { InStepLists } from './InStepLists';
 
 /** A machine a project can go to: '' is this server's own (when the page shows another machine). */
 interface Target {
@@ -32,6 +33,7 @@ interface Target {
 const HOWS: { how: SendHow; label: string; hint: string; icon: typeof Copy }[] = [
   { how: 'copy', label: 'Copy', hint: 'A copy goes there. This one stays as it is.', icon: Copy },
   { how: 'sync', label: 'Keep in sync', hint: 'A copy goes there, and a change on either one reaches the other while both are on.', icon: RefreshCw },
+  { how: 'shared', label: 'Use a shared folder', hint: 'Both machines have this folder already, on a NAS or a network drive. Nothing is copied: its settings, agents, skills and notes are kept in step.', icon: Link2 },
   { how: 'move', label: 'Move', hint: 'It goes there and leaves this machine: its folder goes to the Trash here.', icon: MoveRight },
 ];
 
@@ -50,6 +52,9 @@ function alsoLine(p: CarryPlan): string {
   ].filter(Boolean);
   return parts.join(' · ');
 }
+
+/** Where the folder stands on the other machine (Use a shared folder): being looked for, being checked, or what the check said. */
+type Seen = { state: 'idle' } | { state: 'finding' } | { state: 'checking' } | { state: 'done'; look: SharedLook } | { state: 'error'; error: string };
 
 const percent = (t: Transfer) => (t.total.bytes > 0 ? t.done.bytes / t.total.bytes : t.total.files > 0 ? t.done.files / t.total.files : 0);
 
@@ -130,9 +135,13 @@ export function SendDialog({ space, onClose }: { space: Pick<Space, 'id' | 'name
   }, [targets, to]);
   // Keeping in sync needs this server on one side: the hub keeps the link.
   const syncOff = from !== '' && to !== '' ? tr('One of the two must be this machine') : undefined;
+  // So does a shared folder; and a machine that only uses this one is linked from its own Hydor, where its person says so.
+  const sharedOff = syncOff ?? (to !== null && isClientRef(to) ? tr(`Link it from Hydor on ${target?.name ?? ''}`) : undefined);
   useEffect(() => {
     if (syncOff && how === 'sync') setHow('copy');
-  }, [syncOff, how]);
+    if (sharedOff && how === 'shared') setHow('copy');
+  }, [syncOff, sharedOff, how]);
+  const shared = how === 'shared';
 
   // What goes, and where: asked again when the machine or a checkbox changes.
   const [planned, setPlanned] = useState<{ plan: CarryPlan; place: ArrivalPlace } | null>(null);
@@ -142,7 +151,11 @@ export function SendDialog({ space, onClose }: { space: Pick<Space, 'id' | 'name
     setFolder(null);
   }, [to]);
   useEffect(() => {
-    if (to === null) return;
+    // A shared folder is the same one on both machines: nothing is read of it (the plan walks all of it, and on a NAS that is slow).
+    if (to === null || shared) {
+      setLoading(false);
+      return;
+    }
     let dead = false;
     setLoading(true);
     setPlanError('');
@@ -157,11 +170,86 @@ export function SendDialog({ space, onClose }: { space: Pick<Space, 'id' | 'name
     return () => {
       dead = true;
     };
-  }, [from, space.id, to, leaveOut, also]);
+  }, [from, space.id, to, leaveOut, also, shared]);
   const plan = planned?.plan;
   const place = planned?.place;
   const alsoHome = plan?.also.filter((a) => a.home) ?? [];
   const tight = !!plan && !!place && place.free != null && place.free < plan.total.bytes;
+
+  // A shared folder: where it is on the other machine, found by Hydor there or typed, and checked by making a file in it for a moment.
+  const [sharedFolder, setSharedFolder] = useState('');
+  const [seen, setSeen] = useState<Seen>({ state: 'idle' });
+  const lookCtx = `${from}|${space.id}|${to}`;
+  // `busy`: for which machine a check runs now. One at a time for a machine: a path typed while one runs waits for it, and an answer for
+  // another path or machine is dropped.
+  const look = useRef({ ctx: lookCtx, busy: null as string | null, want: null as { ctx: string; ask: { from: string; project: string; to: string; folder?: string } } | null, typed: '', checked: '', timer: 0 as unknown as ReturnType<typeof setTimeout> });
+  const pump = () => {
+    const r = look.current;
+    if (!r.want || r.busy === r.want.ctx) return;
+    const { ctx, ask: q } = r.want;
+    r.want = null;
+    r.busy = ctx;
+    r.checked = q.folder ?? '';
+    const stale = () => r.ctx !== ctx || !!r.want || r.typed !== (q.folder ?? '');
+    post<SharedLook>('/api/machines/projects/shared/look', q)
+      .then((l) => {
+        if (stale()) return;
+        if (q.folder === undefined) {
+          r.typed = l.folder ?? '';
+          r.checked = l.folder ?? '';
+          setSharedFolder(l.folder ?? '');
+        }
+        setSeen(q.folder === undefined && !l.folder ? { state: 'idle' } : { state: 'done', look: l });
+      })
+      .catch((e) => {
+        if (!stale()) setSeen({ state: 'error', error: e instanceof Error ? e.message : String(e) });
+      })
+      .finally(() => {
+        if (r.busy === ctx) r.busy = null;
+        pump();
+      });
+  };
+  const ask = (folder?: string) => {
+    if (to === null) return;
+    look.current.want = { ctx: lookCtx, ask: { from, project: space.id, to, ...(folder === undefined ? {} : { folder }) } };
+    pump();
+  };
+  // Picking it, or another machine: Hydor looks for the folder there by itself.
+  useEffect(() => {
+    const r = look.current;
+    clearTimeout(r.timer);
+    r.ctx = lookCtx;
+    r.typed = '';
+    r.want = null;
+    setSharedFolder('');
+    if (!shared || to === null) {
+      setSeen({ state: 'idle' });
+      return;
+    }
+    setSeen({ state: 'finding' });
+    ask();
+    return () => clearTimeout(r.timer);
+  }, [shared, lookCtx]);
+  const typeFolder = (v: string) => {
+    const r = look.current;
+    r.typed = v;
+    setSharedFolder(v);
+    clearTimeout(r.timer);
+    if (!v.trim()) return setSeen({ state: 'idle' });
+    setSeen({ state: 'checking' });
+    r.timer = setTimeout(() => ask(v), 500);
+  };
+  // Enter or leaving the field checks at once.
+  const checkNow = () => {
+    const r = look.current;
+    const v = r.typed.trim();
+    if (!v || (seen.state === 'done' && r.checked === r.typed)) return;
+    clearTimeout(r.timer);
+    setSeen({ state: 'checking' });
+    ask(r.typed);
+  };
+  const seenLook = seen.state === 'done' ? seen.look : null;
+  const linkable = !!seenLook && seenLook.same && !seenLook.why;
 
   // Sending: the hub's transfer, followed by its news and, for a page of another machine (whose socket is not the hub's), a look every couple of seconds.
   const [transfer, setTransfer] = useState<Transfer | null>(null);
@@ -187,11 +275,12 @@ export function SendDialog({ space, onClose }: { space: Pick<Space, 'id' | 'name
   }, [tid, running]);
 
   const start = async () => {
-    if (to === null || !plan || !place) return;
+    if (to === null || (shared ? !seenLook : !plan || !place)) return;
     setStarting(true);
     setSendError('');
     try {
-      const r = await post<{ transfer: Transfer }>('/api/machines/projects/send', { from, project: space.id, to, how, folder: folder ?? place.folder, leaveOut, also });
+      const body = shared ? { from, project: space.id, to, how, folder: seenLook?.folder ?? sharedFolder } : { from, project: space.id, to, how, folder: folder ?? place?.folder, leaveOut, also };
+      const r = await post<{ transfer: Transfer }>('/api/machines/projects/send', body);
       setTransfer(r.transfer);
     } catch (e) {
       setSendError(e instanceof Error ? e.message : String(e));
@@ -216,7 +305,7 @@ export function SendDialog({ space, onClose }: { space: Pick<Space, 'id' | 'name
     } else location.href = machinePath(at, `/projects/${enc(transfer.result.project)}`);
   };
 
-  const verb = how === 'sync' ? tr('Keep in sync') : how === 'move' ? tr('Move') : tr('Copy');
+  const verb = how === 'shared' ? tr('Link them') : how === 'sync' ? tr('Keep in sync') : how === 'move' ? tr('Move') : tr('Copy');
   const ended = !!transfer && !running;
 
   const footer = running ? (
@@ -261,7 +350,11 @@ export function SendDialog({ space, onClose }: { space: Pick<Space, 'id' | 'name
       <Button variant="ghost" onClick={close}>
         Cancel
       </Button>
-      <Button variant="primary" disabled={starting || loading || !plan || !place || to === null || !(folder ?? place.folder).trim()} onClick={() => void start()}>
+      <Button
+        variant="primary"
+        disabled={starting || to === null || (shared ? !linkable : loading || !plan || !place || !(folder ?? place.folder).trim())}
+        onClick={() => void start()}
+      >
         {starting && <Throbber size={14} />}
         {verb}
       </Button>
@@ -292,13 +385,36 @@ export function SendDialog({ space, onClose }: { space: Pick<Space, 'id' | 'name
                 <Label>How</Label>
                 <div role="radiogroup" aria-label={tr('How')} className="space-y-1.5">
                   {HOWS.map((h) => (
-                    <Choice key={h.how} on={how === h.how} off={h.how === 'sync' && !!syncOff} label={h.label} hint={h.how === 'sync' && syncOff ? syncOff : h.hint} icon={<h.icon size={14} />} onClick={() => setHow(h.how)} />
+                    <Choice key={h.how} on={how === h.how} off={(h.how === 'sync' && !!syncOff) || (h.how === 'shared' && !!sharedOff)} label={h.label} hint={h.how === 'sync' && syncOff ? syncOff : h.how === 'shared' && sharedOff ? sharedOff : h.hint} icon={<h.icon size={14} />} onClick={() => setHow(h.how)} />
                   ))}
                 </div>
                 {how === 'move' && (
                   <p className="mt-2 text-[12.5px] leading-snug text-warn">{tr(`It leaves ${fromName}. Its folder goes to the Trash there, and you can get it back from the Trash.`)}</p>
                 )}
               </div>
+              {shared ? (
+                <div>
+                  <Label>{tr(`Its folder on ${target?.name ?? ''}`)}</Label>
+                  <input
+                    value={sharedFolder}
+                    onChange={(e) => typeFolder(e.target.value)}
+                    onBlur={checkNow}
+                    onKeyDown={(e) => e.key === 'Enter' && checkNow()}
+                    aria-label={tr(`Its folder on ${target?.name ?? ''}`)}
+                    placeholder={seen.state === 'finding' ? '' : '/volume2/dev/shop'}
+                    spellCheck={false}
+                    translate="no"
+                    className={cx(inputCls, 'font-mono text-[13px]')}
+                  />
+                  <SeenLine seen={seen} name={target?.name ?? ''} empty={!sharedFolder.trim()} />
+                  {seenLook?.project && linkable && (
+                    <p className="mt-2 text-[12.5px] leading-snug text-fg-2" translate="no">
+                      {tr(`There is a project of it there already, “${seenLook.project.name}”: the two are linked. Where they differ, this one’s settings win.`)}
+                    </p>
+                  )}
+                  <InStepLists shared className="mt-3 grid gap-x-4 gap-y-2.5 rounded-xl border border-line bg-bg-1 px-3 py-2.5 sm:grid-cols-2" />
+                </div>
+              ) : (
               <div>
                 <Label>What goes</Label>
                 {loading && !plan ? (
@@ -353,7 +469,8 @@ export function SendDialog({ space, onClose }: { space: Pick<Space, 'id' | 'name
                   </div>
                 ) : null}
               </div>
-              {plan && place && (
+              )}
+              {!shared && plan && place && (
                 <div>
                   <Label>{tr(`Where on ${target?.name ?? ''}`)}</Label>
                   <input
@@ -381,6 +498,46 @@ export function SendDialog({ space, onClose }: { space: Pick<Space, 'id' | 'name
       )}
     </Dialog>
   );
+}
+
+/** The line under the shared folder's field: looking for it, checking it, the same folder (ok), or why not. */
+function SeenLine({ seen, name, empty }: { seen: Seen; name: string; empty: boolean }) {
+  const tone = 'mt-1 flex items-start gap-1.5 text-[12.5px] leading-snug';
+  if (seen.state === 'finding')
+    return (
+      <p className={cx(tone, 'items-center text-fg-3')} aria-live="polite">
+        <Throbber size={13} /> {tr(`Looking for it on ${name}…`)}
+      </p>
+    );
+  if (seen.state === 'checking')
+    return (
+      <p className={cx(tone, 'items-center text-fg-3')} aria-live="polite">
+        <Throbber size={13} /> {tr('Checking…')}
+      </p>
+    );
+  if (seen.state === 'error')
+    return (
+      <p className={cx(tone, 'text-err')} aria-live="polite" translate="no">
+        <AlertTriangle size={13} className="mt-0.5 shrink-0" />
+        <span className="min-w-0">{tr(seen.error)}</span>
+      </p>
+    );
+  if (seen.state === 'done') {
+    const l = seen.look;
+    if (l.same && !l.why)
+      return (
+        <p className={cx(tone, 'text-ok')} aria-live="polite">
+          <Check size={13} strokeWidth={3} className="mt-0.5 shrink-0" /> {tr('The same folder as this one')}
+        </p>
+      );
+    return (
+      <p className={cx(tone, 'text-err')} aria-live="polite">
+        <AlertTriangle size={13} className="mt-0.5 shrink-0" />
+        <span className="min-w-0" translate="no">{l.why ? tr(l.why) : tr('That is not the same folder as this one.')}</span>
+      </p>
+    );
+  }
+  return <p className={cx(tone, 'text-fg-3')}>{empty ? tr('Its path there, such as /volume2/dev/shop: in a container, the path inside it.') : ''}</p>;
 }
 
 function Warn({ children }: { children: React.ReactNode }) {
@@ -414,10 +571,11 @@ function Progress({ t }: { t: Transfer }) {
           </span>
           <div className="min-w-0">
             <div className="font-medium" translate="no">
-              {tr(`“${t.project.name}” is on ${t.to.name} now`)}
+              {t.how === 'shared' ? tr(`“${t.project.name}” is linked with ${t.to.name}`) : tr(`“${t.project.name}” is on ${t.to.name} now`)}
             </div>
+            {t.how === 'shared' && r?.joined && <div className="mt-0.5 text-[12.5px] leading-snug text-fg-3">{tr('It is linked with the project that was there.')}</div>}
             <div className="mt-0.5 text-[12.5px] leading-snug text-fg-3">
-              {t.how === 'sync' ? tr('The two are kept in sync while both machines are on.') : t.how === 'move' ? (r?.trashed ? tr(`Its folder here is in the Trash: ${r.trashed}`) : r?.kept ? tr(`Its folder here stayed where it was: ${r.kept}`) : tr('It has left this machine.')) : tr('This one stays as it is.')}
+              {t.how === 'shared' ? tr('Their settings, agents, skills and notes are kept in step while both machines are on. Its files are one folder that both use.') : t.how === 'sync' ? tr('The two are kept in sync while both machines are on.') : t.how === 'move' ? (r?.trashed ? tr(`Its folder here is in the Trash: ${r.trashed}`) : r?.kept ? tr(`Its folder here stayed where it was: ${r.kept}`) : tr('It has left this machine.')) : tr('This one stays as it is.')}
             </div>
             {isClientRef(t.to.machine) && (
               <div className="mt-0.5 text-[12.5px] leading-snug text-fg-3" translate="no">

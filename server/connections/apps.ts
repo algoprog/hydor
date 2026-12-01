@@ -281,6 +281,11 @@ export function patchConnection(db: DB, id: string, p: { enabled?: boolean; tool
   db.prepare('update conn_apps set updated_at = ? where id = ?').run(Date.now(), id);
 }
 
+/** Sets the person's choice per tool to exactly these (another machine's, kept in step), leaving the sign-in and what is on or off alone. */
+export function replacePrefs(db: DB, id: string, prefs: Record<string, boolean | 'ask'>) {
+  db.prepare('update conn_apps set tool_prefs = ?, updated_at = ? where id = ?').run(JSON.stringify(prefs), Date.now(), id);
+}
+
 export function removeConnection(db: DB, id: string) {
   db.prepare('delete from conn_apps where id = ?').run(id);
   invalidateMask();

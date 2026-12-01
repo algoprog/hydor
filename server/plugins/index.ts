@@ -60,6 +60,9 @@ import {
   type Loaded,
 } from './store.ts';
 
+/** What the plugin functions need of the app: its database and the pages to tell (another machine's items use them without the whole app). */
+export type Hand = Pick<Deps, 'db' | 'broadcast'>;
+
 export { setPluginRoots } from './store.ts';
 
 const warn = (e: unknown) => console.warn(`[plugins] ${(e as Error)?.message ?? e}`);
@@ -73,7 +76,7 @@ interface Rep {
   log(text: string): void;
 }
 
-function newJob(d: Deps, plugin: string, action: PluginJob['action']): { job: PluginJob; rep: Rep; finish: (e?: unknown) => void } {
+function newJob(d: Hand, plugin: string, action: PluginJob['action']): { job: PluginJob; rep: Rep; finish: (e?: unknown) => void } {
   const job: PluginJob = { id: crypto.randomBytes(6).toString('hex'), plugin, action, state: 'running', steps: [], log: '', startedAt: Date.now() };
   jobs.set(job.id, job);
   let timer: NodeJS.Timeout | null = null;
@@ -253,11 +256,55 @@ function previewOf(db: DB, p: Pending): PluginPreview {
   return { token: p.token, view: viewOfPlugin(db, m, undefined, all, { readme: true }), brings: add.map((b) => b.name), unavailable, replaces: have ? m.name : undefined };
 }
 
+/**
+ * Looks at a plugin before it is added: from a Git link (`url`, `ref`, `subdir`), a .zip (`file`: its name and base64 data) or a
+ * folder on this computer (`path`). The plugin is read and kept under a token for `install` (and forgotten after half an hour).
+ */
+export async function inspectSource(db: DB, b: Record<string, any>): Promise<{ token: string; preview: PluginPreview; source: PluginSource; root: string }> {
+  sweepPending();
+  const token = crypto.randomBytes(9).toString('hex');
+  const dir = path.join(tmpDir(), token);
+  try {
+    let p: Pending;
+    if (typeof b.url === 'string' && b.url.trim()) {
+      const link = parseGitLink(b.url, { ref: typeof b.ref === 'string' ? b.ref : undefined, subdir: typeof b.subdir === 'string' ? b.subdir : undefined });
+      const got = await cloneTo(dir, link);
+      p = { token, root: got.root, dir, source: { kind: 'git', ...link, commit: got.commit }, at: Date.now() };
+    } else if (b.file && typeof b.file.data === 'string') {
+      const root = unzipTo(dir, Buffer.from(b.file.data, 'base64'));
+      p = { token, root, dir, source: { kind: 'file', file: asText(b.file.name, 200) || 'plugin.zip' }, at: Date.now() };
+    } else if (typeof b.path === 'string' && b.path.trim()) {
+      const abs = path.resolve(b.path.trim().replace(/^~(?=$|\/)/, os.homedir()));
+      if (!fs.existsSync(abs) || !fs.statSync(abs).isDirectory()) throw new HttpError(400, `No folder at ${abs}`);
+      if (!isPluginFolder(abs)) throw new HttpError(400, 'That folder has no plugin.json: it is not a plugin');
+      p = { token, root: abs, source: { kind: 'folder', path: abs }, at: Date.now() };
+    } else throw new HttpError(400, 'Give a Git link, a .zip file or a folder');
+    let preview: PluginPreview;
+    try {
+      preview = previewOf(db, p);
+    } catch (e) {
+      throw new HttpError(400, (e as Error).message);
+    }
+    pending.set(token, p);
+    return { token, preview, source: p.source, root: p.root };
+  } catch (e) {
+    fs.rmSync(dir, { recursive: true, force: true });
+    throw e;
+  }
+}
+
+/** Forgets a look at a plugin that will not be added (its temporary copy goes). */
+export function dropPending(token: string) {
+  const p = pending.get(token);
+  pending.delete(token);
+  if (p?.dir) fs.rmSync(p.dir, { recursive: true, force: true });
+}
+
 // ---- adding, setting up, updating, removing ----------------------------------------------------------
 
-const changed = (d: Deps) => d.broadcast({ t: 'feature', id: 'plugins', data: { changed: true } });
+const changed = (d: Hand) => d.broadcast({ t: 'feature', id: 'plugins', data: { changed: true } });
 
-function refresh(d: Deps) {
+function refresh(d: Hand) {
   forgetRead();
   try {
     syncPluginSkills(d.db, { force: true });
@@ -267,7 +314,7 @@ function refresh(d: Deps) {
 }
 
 /** Sets a plugin up when it needs it and its needs changed (or `force`). */
-async function setUp(d: Deps, name: string, rep: Rep, force = false) {
+async function setUp(d: Hand, name: string, rep: Rep, force = false) {
   const i = installedOne(d.db, name);
   if (!i) return;
   const m = load(rootOf(i));
@@ -310,7 +357,7 @@ function place(src: string, name: string): string {
  * Adds a plugin (a built-in one by name, or one looked at with `token`) with the built-in plugins it needs
  * first, sets each up, and turns them on. Runs as a job the pages follow.
  */
-function install(d: Deps, input: { name?: unknown; token?: unknown }): PluginJob {
+export function install(d: Hand, input: { name?: unknown; token?: unknown; keepState?: boolean }): PluginJob {
   sweepPending();
   const db = d.db;
   let m: Manifest;
@@ -345,7 +392,8 @@ function install(d: Deps, input: { name?: unknown; token?: unknown }): PluginJob
       pending.delete(p.token);
       if (p.dir) fs.rmSync(p.dir, { recursive: true, force: true });
     }
-    record(db, { name: m.name, source, enabled: true, installedAt: prev?.installedAt ?? Date.now(), updatedAt: prev ? Date.now() : undefined });
+    // A plugin that is here already stays on or off as it was when `keepState` (another machine's copy replaces its files).
+    record(db, { name: m.name, source, enabled: input.keepState && prev ? prev.enabled : true, installedAt: prev?.installedAt ?? Date.now(), updatedAt: prev ? Date.now() : undefined });
     forgetRead();
     await setUp(d, m.name, rep);
     refresh(d);
@@ -360,7 +408,7 @@ function install(d: Deps, input: { name?: unknown; token?: unknown }): PluginJob
   return job;
 }
 
-function setupJob(d: Deps, name: string): PluginJob {
+function setupJob(d: Hand, name: string): PluginJob {
   const i = installedOne(d.db, name);
   if (!i) throw new HttpError(404, `${name} is not installed`);
   if (busy.has(name)) throw new HttpError(409, `${name} is being set up already`);
@@ -377,7 +425,7 @@ function setupJob(d: Deps, name: string): PluginJob {
   return job;
 }
 
-function updateJob(d: Deps, name: string): PluginJob {
+export function updateJob(d: Hand, name: string): PluginJob {
   const i = installedOne(d.db, name);
   if (!i) throw new HttpError(404, `${name} is not installed`);
   if (i.source.kind === 'file') throw new HttpError(400, 'It came from a file: add the newer file to update it');
@@ -413,7 +461,7 @@ function updateJob(d: Deps, name: string): PluginJob {
 }
 
 /** Turns a plugin on, with the plugins it needs; returns every one turned on. */
-function enable(d: Deps, name: string): string[] {
+function enable(d: Hand, name: string): string[] {
   const list = installedList(d.db);
   const byName = new Map(list.map((i) => [i.name, i]));
   if (!byName.has(name)) throw new HttpError(404, `${name} is not installed`);
@@ -450,7 +498,7 @@ function dependentsOf(db: DB, name: string): string[] {
 }
 
 /** Turns a plugin off, and the ones that need it; returns every one turned off. */
-function disable(d: Deps, name: string): string[] {
+function disable(d: Hand, name: string): string[] {
   const list = installedList(d.db);
   if (!list.some((i) => i.name === name)) throw new HttpError(404, `${name} is not installed`);
   const names = new Set([name, ...dependentsOf(d.db, name)]);
@@ -467,7 +515,7 @@ function disable(d: Deps, name: string): string[] {
 }
 
 /** Removes a plugin and the ones that need it; its data folder too unless `keepData`. A folder of your own is left where it is, except the ones made here. */
-function remove(d: Deps, name: string, o: { keepData?: boolean }): string[] {
+function remove(d: Hand, name: string, o: { keepData?: boolean }): string[] {
   const list = installedList(d.db);
   if (!list.some((i) => i.name === name)) throw new HttpError(404, `${name} is not installed`);
   const names = new Set([name, ...dependentsOf(d.db, name)]);
@@ -634,7 +682,7 @@ function saveDraft(db: DB, name: string, body: Record<string, any>): { m: Manife
 }
 
 /** A new plugin of your own, in plugins/mine/<name>, added and turned on. */
-function createMine(d: Deps, body: Record<string, any>): string {
+function createMine(d: Hand, body: Record<string, any>): string {
   const name = asText(body.name, 64).trim();
   if (!validPluginName(name)) throw new HttpError(400, 'Name it with lowercase letters, digits and dashes, like trip-tools');
   if (installedOne(d.db, name) || builtins().some((b) => b.name === name)) throw new HttpError(409, `A plugin named ${name} is here already`);
@@ -654,25 +702,32 @@ function createMine(d: Deps, body: Record<string, any>): string {
   return name;
 }
 
-/** A plugin as a .zip to share: its folder under <name>/, without what setup or Git leave behind. */
-function exportZip(root: string, name: string): Buffer {
-  const files: { name: string; data: Buffer }[] = [];
-  let total = 0;
+/** The files of a plugin as they are packed to share (relative path with '/' between parts, and where it is), without what setup or Git leave behind. */
+export function packPaths(root: string): { rel: string; abs: string }[] {
+  const out: { rel: string; abs: string }[] = [];
   const SKIP = new Set(['.git', 'node_modules', '__pycache__', '.venv', 'venv', '.DS_Store']);
   const walk = (dir: string, rel: string) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       if (SKIP.has(e.name) || e.name.endsWith('.tmp')) continue;
       const p = path.join(dir, e.name);
       if (e.isDirectory()) walk(p, `${rel}${e.name}/`);
-      else if (e.isFile()) {
-        const data = fs.readFileSync(p);
-        total += data.length;
-        if (total > 300 << 20) throw new HttpError(413, 'The plugin is over 300 MB: too big to pack');
-        files.push({ name: `${name}/${rel}${e.name}`, data });
-      }
+      else if (e.isFile()) out.push({ rel: `${rel}${e.name}`, abs: p });
     }
   };
   walk(root, '');
+  return out;
+}
+
+/** A plugin as a .zip to share: its folder under <name>/, without what setup or Git leave behind. */
+export function exportZip(root: string, name: string): Buffer {
+  const files: { name: string; data: Buffer }[] = [];
+  let total = 0;
+  for (const f of packPaths(root)) {
+    const data = fs.readFileSync(f.abs);
+    total += data.length;
+    if (total > 300 << 20) throw new HttpError(413, 'The plugin is over 300 MB: too big to pack');
+    files.push({ name: `${name}/${f.rel}`, data });
+  }
   return zipOf(files);
 }
 
@@ -716,39 +771,7 @@ export const plugins: Feature = {
     });
     app.get('/api/plugins/:name', async (req) => detail(db, param(req, 'name')));
     // Looking at a plugin before adding it: from a Git link, a .zip (base64) or a folder on this computer.
-    app.post('/api/plugins/inspect', { bodyLimit: Math.ceil(MAX_ZIP * 1.37) + (1 << 20) }, async (req) => {
-      sweepPending();
-      const b = body(req);
-      const token = crypto.randomBytes(9).toString('hex');
-      const dir = path.join(tmpDir(), token);
-      try {
-        let p: Pending;
-        if (typeof b.url === 'string' && b.url.trim()) {
-          const link = parseGitLink(b.url, { ref: typeof b.ref === 'string' ? b.ref : undefined, subdir: typeof b.subdir === 'string' ? b.subdir : undefined });
-          const got = await cloneTo(dir, link);
-          p = { token, root: got.root, dir, source: { kind: 'git', ...link, commit: got.commit }, at: Date.now() };
-        } else if (b.file && typeof b.file.data === 'string') {
-          const root = unzipTo(dir, Buffer.from(b.file.data, 'base64'));
-          p = { token, root, dir, source: { kind: 'file', file: asText(b.file.name, 200) || 'plugin.zip' }, at: Date.now() };
-        } else if (typeof b.path === 'string' && b.path.trim()) {
-          const abs = path.resolve(b.path.trim().replace(/^~(?=$|\/)/, os.homedir()));
-          if (!fs.existsSync(abs) || !fs.statSync(abs).isDirectory()) throw new HttpError(400, `No folder at ${abs}`);
-          if (!isPluginFolder(abs)) throw new HttpError(400, 'That folder has no plugin.json: it is not a plugin');
-          p = { token, root: abs, source: { kind: 'folder', path: abs }, at: Date.now() };
-        } else throw new HttpError(400, 'Give a Git link, a .zip file or a folder');
-        let preview: PluginPreview;
-        try {
-          preview = previewOf(db, p);
-        } catch (e) {
-          throw new HttpError(400, (e as Error).message);
-        }
-        pending.set(token, p);
-        return preview;
-      } catch (e) {
-        fs.rmSync(dir, { recursive: true, force: true });
-        throw e;
-      }
-    });
+    app.post('/api/plugins/inspect', { bodyLimit: Math.ceil(MAX_ZIP * 1.37) + (1 << 20) }, async (req) => (await inspectSource(db, body(req))).preview);
     app.post('/api/plugins/install', async (req) => ({ job: install(d, body(req)) }));
     app.post('/api/plugins/new', async (req) => ({ plugin: detail(db, createMine(d, body(req))) }));
     app.post('/api/plugins/:name/enable', async (req) => ({ on: enable(d, param(req, 'name')) }));

@@ -41,7 +41,7 @@ Continuar uma sessão sozinho quando o limite de uso de um plano é renovado é 
 - Pontos para as últimas execuções (até seis, da mais antiga para a mais recente: verde para concluída, âmbar para parcial ou bloqueada, vermelho para falha ou erro, cinza para nada novo) com **Histórico** ao lado; **Última execução há 3h** (em vermelho, com o motivo, quando a última execução não pôde começar); e **Abrir**, que abre a sessão da última execução.
 - Para uma tarefa de webhook, o endereço dela com um botão de copiar e, para uma criada a partir de um exemplo, onde colá-lo no serviço que a chama.
 
-À direita de cada linha ficam um interruptor que pausa a tarefa ou a ativa e o menu da tarefa (⋯): **Executar agora**, **Testar sem enviar**, **Editar**, **Histórico**, **Duplicar**, **Novo endereço** (somente tarefas de webhook) e **Excluir**.
+À direita de cada linha ficam um interruptor que pausa a tarefa ou a ativa e o menu da tarefa (⋯): **Executar agora**, **Testar sem enviar**, **Editar**, **Histórico**, **Duplicar**, **Mover para outra máquina…** (somente quando você tem outra máquina para a qual movê-la, e não para uma tarefa que publica em uma sessão), **Novo endereço** (somente tarefas de webhook) e **Excluir**.
 
 Um cartão de painel que se mantém atualizado também aparece na lista, como do painel: “Loja · Vendas por dia: atualização”. A linha dele tem o interruptor, **Atualizar agora** e **Abrir o painel**, que abre as configurações do cartão no painel: a pergunta, o agendamento e o nível dele são alterados ali, e **Parar de atualizar** ali (ou tirar o cartão, ou excluir o painel) o remove desta lista ([Mantenha os cartões atualizados](/guide/library#keep-cards-up-to-date)).
 
@@ -55,7 +55,7 @@ Tudo o que roda sozinho fica em um só lugar: [Agentes → Agendamentos](/agents
 - **A coluna de cada dia** informa quanto as execuções custaram e quantas falharam.
 - **A cada poucos minutos, observadores e webhooks**: o que roda mais de oito vezes por dia, observadores e webhooks aparecem como uma faixa por tarefa acima das horas, e não como um bloco para cada execução. Cada dia tem uma barra de como foram as execuções, quantas rodaram e **+48** (por exemplo) para as que ainda virão. Clique na linha para recolhê-las.
 - **Clique em um bloco** para ver o cartão dele: como foi, quando, quanto tempo levou e quanto custou, o que a iniciou (quando não foi o agendamento), o resumo de uma linha do agente, **Abrir a sessão** (ou **Abrir a execução**, para um app), **Editar**, **Pausar** (ou **Ativar**) e **Excluir**. Uma execução futura mostra quando vai rodar, com os mesmos três. O dia de uma faixa conta as execuções por resultado, com **Abrir a mais recente** quando há uma sessão e os mesmos três. A atualização de um cartão de painel não tem **Excluir**: pare-a no painel dele.
-- **Clique com o botão direito em uma entrada** (um bloco, uma execução futura ou o dia de uma faixa) ou em uma linha da lista para abrir um menu: **Editar**, **Pausar** (ou **Ativar**) e **Excluir…**, que antes pergunta “Excluir *nome*?”. Para a atualização de um cartão de painel, o menu mostra **Parar no painel** e leva você até lá. Com o teclado, a tecla de menu ou Shift+F10 em uma entrada com foco o abre e Esc o fecha. Onde não há botão direito (um celular ou um tablet), toque na entrada: o cartão dela tem os mesmos botões.
+- **Clique com o botão direito em uma entrada** (um bloco, uma execução futura ou o dia de uma faixa) ou em uma linha da lista para abrir um menu: **Editar**, **Pausar** (ou **Ativar**), **Mover para outra máquina…** (veja [Mover uma tarefa para outra máquina](#move-a-task-to-another-machine)) e **Excluir…**, que antes pergunta “Excluir *nome*?”. **Mover para outra máquina…** aparece somente quando você tem outra máquina para a qual movê-la, e não para um agendamento que publica em uma sessão. Para a atualização de um cartão de painel, o menu mostra **Parar no painel** e leva você até lá; ele não tem **Mover para outra máquina…**. Com o teclado, a tecla de menu ou Shift+F10 em uma entrada com foco o abre e Esc o fecha. Onde não há botão direito (um celular ou um tablet), toque na entrada: o cartão dela tem os mesmos botões.
 - **‹** e **›** vão para a semana anterior ou seguinte, e **Hoje** volta. **Semana** e **Mês**, no alto à direita, alternam para um mês: cada dia com uma barra de como foram as execuções, quantas rodaram e falharam, quantas ainda virão (e **+48 repetições** para o que roda a cada poucos minutos) e o custo. Clique em um dia para abrir a semana dele.
 - A linha acima do calendário soma o que está sendo mostrado: quantas rodaram, quantas falharam, quanto custaram e quantas ainda virão, depois o significado das cores e o seu fuso horário.
 - **Os filtros** no alto (**Todos**, **Tarefas**, **Agentes**, **Apps**, **Painéis**, **Observadores**, **Webhooks**, **Pausado**, cada um com a quantidade) mostram só esses itens: no calendário, nos totais e na lista.
@@ -256,8 +256,48 @@ Um agente também pode enviar uma notificação enquanto trabalha (a ferramenta 
 - **Pausa automática**: depois do número definido de falhas seguidas, a tarefa se pausa e a linha dela diz o motivo (“Pausada após 3 execuções com falha seguidas. A última: …”).
 - **Editar**: menu da tarefa (⋯) → **Editar** abre o formulário como **Editar tarefa**; selecione **Salvar**. O formulário de uma tarefa salva também tem **Excluir** no rodapé, com a mesma pergunta antes.
 - **Duplicar**: abre um formulário de nova tarefa com uma cópia chamada “<nome> (cópia)”, para você alterar e salvar.
+- **Mover para outra máquina**: o menu da tarefa (⋯) → **Mover para outra máquina…** faz com que ela seja executada em outra máquina (veja [Mover uma tarefa para outra máquina](#move-a-task-to-another-machine)).
 - **Excluir**: pergunta antes: “Ela deixa de executar e o histórico dela some. As sessões que ela iniciou permanecem.”
 - **Exclusão automática**: uma tarefa que não é mais necessária some sozinha, cerca de um minuto depois que a última execução dela termina: uma tarefa de uma vez só após uma execução que deu certo, e uma tarefa cuja execução constatou que o trabalho estava concluído, porque aquilo que ela esperava ou acompanhava aconteceu e o prompt dela mandava parar nesse caso (a notificação da execução avisa). As agendas de um agente são excluídas junto com o agente.
+
+## Mover uma tarefa para outra máquina
+
+Se o Hydor é executado em mais de uma máquina (veja [Usar outras máquinas em um só app](/guide/devices#use-other-machines-from-one-app)), uma tarefa pode ser movida para outra e ser executada lá. Ela é executada em apenas uma máquina: depois da mudança, ela não é mais executada na máquina de onde saiu.
+
+**Onde.** No menu da tarefa (⋯) em [Configurações → Tarefas agendadas](/settings?s=tasks) (e na mesma lista, em **Execuções** de um app), ou no menu de clique com o botão direito de uma entrada em [Agendamentos](/agents/schedules), que também tem os agendamentos dos seus agentes e dos seus apps: **Mover para outra máquina…**. Ele aparece quando você tem outra máquina para a qual mover, isto é, uma em [Configurações → Máquinas](/settings?s=machines) que esta consiga abrir (uma máquina que apenas usa esta não conta), ou, nas páginas de outra máquina, esta máquina. Não aparece para a atualização de um cartão de painel, que fica com o painel dela, nem para uma tarefa que publica em uma sessão, que fica onde essa sessão está.
+
+**A caixa de diálogo**, “Mover “*nome*” para outra máquina”:
+
+- **Para**: as máquinas, cada uma com seu estado; a que não responde fica esmaecida, com o motivo (“Inacessível”, “Reiniciando”). A primeira que está ativa é escolhida. Em seguida, o Hydor verifica o que a tarefa precisa lá (“Verificando o que ele precisa…”).
+- **Onde ela trabalha lá**: para uma tarefa que trabalha em um projeto, uma lista dos projetos da outra máquina, com o que melhor se encaixa primeiro e o motivo (“Mantido em sincronia com este”, “A mesma pasta”, “O mesmo nome”), e a pasta dele logo abaixo. Para uma que trabalha apenas em uma pasta, a pasta, que você pode alterar: para começar, o mesmo lugar dentro da pasta pessoal da outra máquina, ou o mesmo caminho; digite um caminho completo ou um que comece com `~/`.
+- **Começa como**: somente para uma tarefa que começa como um agente que a outra máquina não tem. Escolha um dos agentes dela ou **Nenhum agente**.
+- **O que ele precisa**: uma linha, “Tudo o que ela precisa está lá”, ou uma linha para cada coisa de que a tarefa precisa, com uma marca: um visto verde para **Lá**, um triângulo âmbar para **Bom saber** (ela pode ser movida, mas veja o que diz), uma cruz vermelha para **Impede** (ela não pode ser executada lá assim: **Mover** continua cinza até você escolher outro lugar, agente ou máquina, ou resolver isso lá). Ele verifica o projeto e a pasta, o agente, o que a executa (Claude Code, Codex ou outro agente), o app que ela executa, os apps conectados que ela usa e a pasta que ela observa, e também as chaves, o fuso horário, o endereço de webhook e o comando que ela tem. Uma pasta que ela observa é procurada no mesmo lugar dentro do projeto de lá, depois no mesmo lugar dentro da pasta pessoal de lá e, por fim, no mesmo caminho.
+- Uma linha diz o que acontece: “Ela para aqui e é executada só em *GPU box*. O que ela guarda entre execuções e os resultados anteriores vão junto; as sessões que ela começou ficam aqui.” Uma tarefa pausada acrescenta “Ele está pausado agora, então continua pausado lá.”
+
+Clique em **Mover**. Quando terminar, a caixa de diálogo diz “*nome*” agora é executada em *GPU box*” e quando será a próxima execução, ou “está em *GPU box*, pausado” e o motivo, e “Ela não é mais executada em *esta máquina*.” **Abrir lá** a abre em Configurações → Tarefas agendadas nessa máquina.
+
+**O que vai junto:** a tarefa em si com suas configurações, as notas dela (veja [Notas que uma tarefa guarda entre execuções](#notes-a-task-keeps-between-runs)), o que um observador sabe da última verificação e as últimas 50 execuções no histórico, com o resultado de cada uma. **O que fica:** as sessões que ela começou, já que pertencem à máquina em que foram executadas, e todos os logins e chaves: o Hydor apenas verifica se eles existem lá.
+
+**Ela nunca é executada nas duas.** Ela é criada primeiro pausada na outra máquina, depois retirada desta e só então ativada lá. Se ela não puder sair desta máquina (está em execução agora: “Está em execução agora: mova-a quando a execução terminar”, ou está verificando o que observa), a cópia pausada é excluída novamente e a tarefa continua aqui. Se esta máquina não responder nesse momento, de modo que o Hydor não saiba se ela ainda está aqui, a cópia fica pausada na outra máquina, e a mensagem diz qual das duas excluir ou ativar. Uma tarefa que estava pausada continua pausada lá (“ative-a quando quiser que seja executada”).
+
+**O que impede uma mudança:**
+
+- Ela publica em uma sessão ou atualiza o cartão de um painel: essas ficam nesta máquina.
+- Ela está em execução agora ou verificando o que observa.
+- O projeto em que ela trabalha não está na outra máquina (“Não há esse projeto lá: escolha um”), ou a pasta não está (“Não há essa pasta lá”; uma que não tem nenhuma diz “Nem o projeto “…” nem esta pasta existem lá: envie o projeto para lá primeiro ou informe uma pasta”: veja [Enviar um projeto para outra máquina](/guide/projects#send-a-project-to-another-machine)). Uma tarefa que trabalha em um projeto é associada lá ao projeto mantido em sincronia com este, depois ao da mesma pasta e depois ao de mesmo nome.
+- O agente com que ela começa não está lá (“Não há agente com esse nome lá”): escolha outro ou **Nenhum agente**.
+- O app que ela executa não está lá; um agente com que ela é executada (que não seja Claude Code nem Codex) não está configurado lá; uma conta de e-mail que ela observa não está conectada lá; a conta que o observador dela usa não está conectada ou foi desconectada; a pasta que ela observa não está lá.
+
+**O que ela apenas avisa** (ela pode ser movida, mas não funcionará bem até você fazer algo lá):
+
+- O Claude Code ou o Codex não está com a conta conectada lá, ou um agente não está instalado (“suas execuções falham até você entrar”); um app pronto que ela executa não está instalado lá.
+- Um app conectado que ela usa não está conectado, foi desconectado ou está desativado lá.
+- Uma chave citada nas palavras dela não está no cofre de lá (“A chave não está no cofre de lá”). Adicione-a lá (veja [Guardar chaves no cofre](/guide/connections#keep-keys-in-the-vault)).
+- O fuso horário da outra máquina é diferente, então os horários dela significam outra coisa lá; o aviso diz que horas passam a ser.
+- Uma tarefa de webhook recebe um novo endereço lá: informe-o a quem a chama (veja [Dar um novo endereço a uma tarefa de webhook](#give-a-webhook-task-a-new-address)). Um segredo de assinatura não é transferido: defina-o novamente lá.
+- O comando de um observador é executado nessa máquina.
+
+Para trazê-la de volta, faça o mesmo pelas páginas da outra máquina: abra essa máquina (veja [Alternar entre máquinas](/guide/devices#switch-between-machines)), escolha **Mover para outra máquina…** na tarefa de lá e escolha em **Para** a máquina de onde ela veio. Um agente pode fazer isso por você (“Mova minha Resumo da manhã para a GPU box”).
 
 ## Deixe um agente configurar uma tarefa
 
@@ -322,6 +362,8 @@ Um lembrete é uma tarefa cuja execução avisa você em um horário definido, c
 - "O que é executado sozinho amanhã, e em que horário?"
 - "Por que tantas das minhas tarefas começaram às 08:00 na segunda? Distribua melhor os horários."
 - "Pause meu Resumo da manhã", ou "Execute o relatório semanal agora."
+- “Mova minha Resumo da manhã para a GPU box e me diga o que falta lá que ela precisa.”
+- “Quais das minhas tarefas agendadas não podem ser movidas para outra máquina, e por quê?”
 - "Exclua o agendamento semanal que coloquei no Pesquisador por engano."
 - "Verifique a cada 30 minutos se minha encomenda foi entregue, me avise quando for e depois pare."
 - "Quais das minhas tarefas agendadas não são mais necessárias? Exclua-as."
