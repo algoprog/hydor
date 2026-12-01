@@ -72,8 +72,8 @@ export function useFileStats(paths: string[], ready = true): Record<string, Stat
   return stats;
 }
 
-/** The cards' grid: two across when there are several. */
-export const cardsGrid = (n: number) => cx('tl-item my-1.5 grid gap-2', n > 1 ? 'sm:grid-cols-2' : 'sm:max-w-[30rem]');
+/** The cards' grid: two across when there are several and the conversation is wide enough for both (a document beside it, or the sidebar, takes from the window's width), else one per line. */
+export const cardsGrid = (n: number) => cx('tl-item my-1.5 grid gap-2', n > 1 ? 'grid-cols-[repeat(auto-fit,minmax(min(100%,384px),1fr))]' : 'sm:max-w-[30rem]');
 
 export function FileCard({ card, stat, sessionKey }: { card: Card; stat: Stat; sessionKey: string }) {
   const name = basename(card.path);
@@ -91,11 +91,12 @@ export function FileCard({ card, stat, sessionKey }: { card: Card; stat: Stat; s
   return (
     <div
       className={cx(
-        'flex min-w-0 items-center gap-3 rounded-xl border bg-panel py-2.5 pr-2 pl-2.5 transition-colors',
+        'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border bg-panel py-2.5 pr-2 pl-2.5 transition-colors',
         gone ? 'border-line opacity-60' : here ? 'border-accent/50 shadow-[0_0_0_3px_var(--accent-soft)]' : 'border-line hover:border-line-2',
       )}
     >
-      <button type="button" disabled={gone} onClick={() => openFile(card.path)} className="flex min-w-0 flex-1 items-center gap-3 text-left" title={card.path}>
+      {/* The least its icon and text take before the buttons go on a line below them. A card without the panel's button counts its room too, so a list's cards change together. */}
+      <button type="button" disabled={gone} onClick={() => openFile(card.path)} className={cx('flex min-w-0 flex-1 items-center gap-3 text-left', wide && !beside ? 'basis-[204px]' : 'basis-[168px]')} title={card.path}>
         {image && thumbOk ? (
           <img src={mu(`/api/fs/raw?path=${encodeURIComponent(card.path)}`)} alt="" loading="lazy" onError={() => setThumbOk(false)} className="h-10 w-10 shrink-0 rounded-[10px] border border-line object-cover" />
         ) : gone ? (
@@ -120,7 +121,7 @@ export function FileCard({ card, stat, sessionKey }: { card: Card; stat: Stat; s
         </span>
       </button>
       {!gone && (
-        <div className="flex shrink-0 items-center gap-0.5">
+        <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-0.5">
           <Button size="sm" variant="subtle" onClick={() => openFile(card.path)} className="h-8 px-2.5">
             Open
           </Button>
