@@ -3,6 +3,16 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.127.2 · 1 December 2026
+
+A Codex session that has finished says so, and Codex's own subagents are off again in the sessions Hydor runs.
+
+- **Working · 1 subagent, with nothing at work**: a finished Codex session could go on showing a subagent at work, and hold back
+  its Finished notice, once one of Codex's own subagents had sent it a message (the session listed itself), or when a subagent
+  that had ended was sent one. A session stuck this way is put right by this update.
+- **Codex's own subagents** are off again in new Codex sessions: GPT-5.6 and later models brought theirs along whatever Hydor
+  set. A session started before this update keeps them.
+
 ## 0.127.1 · 1 December 2026
 
 The desktop apps of 0.127.0, with word suggestions on Grayling and a space after the word that Tab takes.
