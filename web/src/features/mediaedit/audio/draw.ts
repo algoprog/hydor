@@ -344,51 +344,72 @@ function ramp(pal: Palette): [number, number, number][] {
 }
 let ramped: { key: string; r: [number, number, number][] } | null = null;
 
-/** A clip as a spectrogram: how loud each pitch is (low at the bottom, on a log scale) along its time. */
-function drawSpectrum(c2: CanvasRenderingContext2D, o: { view: View; clip: SoundTrack['clips'][number]; d: Decoded; xa: number; xb: number; top: number; bottom: number; pal: Palette }) {
-  const { view, clip: c, d } = o;
-  const key = `${o.pal.bg1}${o.pal.accent}${o.pal.fg}`;
-  if (ramped?.key !== key) ramped = { key, r: ramp(o.pal) };
-  const colors = ramped.r;
+/**
+ * A clip's spectrogram as pixels: how loud each pitch is (low at the bottom, on a log scale) along its time, and where on the lane it
+ * goes (`x`, `y`, `w`, `h`, in the lane's own pixels). A column for each pixel of the lane, as the waveform has, and `scale` rows for
+ * each, so it is sharp on a dense screen and takes no longer to work out there.
+ */
+export function spectrumPixels(o: { view: View; clip: SoundTrack['clips'][number]; d: Decoded; xa: number; xb: number; top: number; bottom: number; colors: [number, number, number][]; scale: number }) {
+  const { view, clip: c, d, colors } = o;
   const N = d.rate > 30000 ? 1024 : 512;
   const re = new Float32Array(N);
   const im = new Float32Array(N);
-  const w = new Float32Array(N).map((_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N));
-  const x0 = Math.floor(o.xa);
-  const width = Math.max(1, Math.ceil(o.xb) - x0);
-  const height = Math.max(1, Math.round(o.bottom - o.top));
-  const img = c2.createImageData(width, height);
+  const win = new Float32Array(N).map((_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N));
+  const x = Math.floor(o.xa);
+  const cols = Math.max(1, Math.ceil(o.xb) - x);
+  const h = Math.max(1, o.bottom - o.top);
+  const rows = Math.max(1, Math.round(h * o.scale));
+  const data = new Uint8ClampedArray(cols * rows * 4);
   const speed = c.speed ?? 1;
   const nyq = d.rate / 2;
   const fLo = 40;
   // Each row's bin, on a log scale from 40 Hz to the top.
-  const rowBin = Array.from({ length: height }, (_, y) => Math.min(N / 2 - 1, Math.round((fLo * Math.pow(nyq / fLo, 1 - y / Math.max(1, height - 1)) * N) / d.rate)));
+  const rowBin = Array.from({ length: rows }, (_, r) => Math.min(N / 2 - 1, Math.round((fLo * Math.pow(nyq / fLo, 1 - r / Math.max(1, rows - 1)) * N) / d.rate)));
   const ch0 = d.ch[0];
   const ch1 = d.ch[1];
-  for (let x = 0; x < width; x++) {
-    const t = view.x0 + (x0 + x + 0.5) / view.pps;
+  for (let i = 0; i < cols; i++) {
+    const t = view.x0 + (x + i + 0.5) / view.pps;
     const s = Math.round((c.from + (t - c.at) * speed) * d.rate) - N / 2;
-    for (let i = 0; i < N; i++) {
-      const j = s + i;
+    for (let k = 0; k < N; k++) {
+      const j = s + k;
       const v = j >= 0 && j < ch0.length ? (ch1 ? (ch0[j] + ch1[j]) / 2 : ch0[j]) : 0;
-      re[i] = v * w[i];
-      im[i] = 0;
+      re[k] = v * win[k];
+      im[k] = 0;
     }
     fft(re, im);
-    for (let y = 0; y < height; y++) {
-      const b = rowBin[y];
-      const mag = Math.sqrt(re[b] * re[b] + im[b] * im[b]) / (N / 4);
+    for (let r = 0; r < rows; r++) {
+      const bin = rowBin[r];
+      const mag = Math.sqrt(re[bin] * re[bin] + im[bin] * im[bin]) / (N / 4);
       const dbv = 20 * Math.log10(mag + 1e-9);
-      const k = Math.max(0, Math.min(255, Math.round(((dbv + 90) / 90) * 255)));
-      const p = (y * width + x) * 4;
-      const col = colors[k];
-      img.data[p] = col[0];
-      img.data[p + 1] = col[1];
-      img.data[p + 2] = col[2];
-      img.data[p + 3] = 255;
+      const p = (r * cols + i) * 4;
+      const col = colors[Math.max(0, Math.min(255, Math.round(((dbv + 90) / 90) * 255)))];
+      data[p] = col[0];
+      data[p + 1] = col[1];
+      data[p + 2] = col[2];
+      data[p + 3] = 255;
     }
   }
-  c2.putImageData(img, x0, Math.round(o.top));
+  return { x, y: o.top, w: cols, h, cols, rows, data };
+}
+
+/** The canvas a spectrogram's pixels are put on before they are drawn on a lane (one for them all: each is drawn at once). */
+let sheet: HTMLCanvasElement | null = null;
+
+/** A clip as a spectrogram, on its lane. */
+function drawSpectrum(c2: CanvasRenderingContext2D, o: { view: View; clip: SoundTrack['clips'][number]; d: Decoded; xa: number; xb: number; top: number; bottom: number; pal: Palette }) {
+  const key = `${o.pal.bg1}${o.pal.accent}${o.pal.fg}`;
+  if (ramped?.key !== key) ramped = { key, r: ramp(o.pal) };
+  const p = spectrumPixels({ ...o, colors: ramped.r, scale: c2.getTransform().d });
+  sheet ??= document.createElement('canvas');
+  sheet.width = p.cols;
+  sheet.height = p.rows;
+  const s2 = sheet.getContext('2d')!;
+  const img = s2.createImageData(p.cols, p.rows);
+  img.data.set(p.data);
+  s2.putImageData(img, 0, 0);
+  // Drawn, not put: putImageData goes by the canvas's own pixels, whatever its scale (half the size on a screen twice as dense) and
+  // its clip (over the clip's name bar).
+  c2.drawImage(sheet, p.x, p.y, p.w, p.h);
 }
 
 // ---- the ruler ---------------------------------------------------------------------------------------------------------
