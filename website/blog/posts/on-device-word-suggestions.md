@@ -11,16 +11,24 @@ order: 3
 
 Type "Please let me know if you have any ques" in Hydor and **tions.** appears in grey after the cursor. Press <kbd>Tab</kbd> and it is yours. That is all a word suggestion is: the rest of the word you are writing, and the next word, dimmer. What is worth a post is how little it asks for: a model with 48.8 million parameters, on your own processor, in about 200 languages, that learns how you write while nothing you type goes anywhere.
 
+Hydor's word suggestions are built on [Grayling](https://github.com/algoprog/grayling), an open engine written in Rust (AGPL-3.0-only). One engine runs for you on your computer, shared by every program that uses it, and its model, [`grayling-49m`](https://huggingface.co/algoprog/grayling-49m), is the one this post is about. Grayling also has its own desktop app for macOS, Windows and Linux ([downloads](https://github.com/algoprog/grayling/releases)) that brings the same suggestions to the text boxes of any program, and packages for npm (`grayling`), PyPI (`grayling`) and crates.io.
+
 Each part below starts in plain words, then goes into how it works, with the numbers from the model's [published card](https://huggingface.co/algoprog/grayling-49m). The numbers are for **version 2** of the model, published on 24 November 2026 and in Hydor 0.111.0 and later.
 
 ## What you see
 
 While you type in a message box, in a document or in a note, Hydor shows the rest of the word in grey after the cursor, and the next word dimmer still. Four keys cover it:
 
-- <kbd>Tab</kbd> takes the grey word. Press it again to take the next one.
+- <kbd>Tab</kbd> takes the grey word, and puts a space after it, as a phone keyboard does. Press it again to take the next one.
 - <kbd>→</kbd>, with the cursor at the end of the text, takes both words at once.
 - <kbd>Esc</kbd> hides them until the next word.
 - Keep typing and they go away by themselves. Type the letters they show and they stay, shorter.
+
+Three more things happen without a key:
+
+- A **word typed wrong** gets a dotted line, and the right word appears on a small label. <kbd>Tab</kbd> puts it in.
+- A word **inside a text**, with more text after the cursor, shows on a small label over the cursor, so the text does not move.
+- The space <kbd>Tab</kbd> adds is taken back if the next thing you type is a comma, a full stop or another punctuation mark.
 
 <!-- figure: typing -->
 
@@ -34,18 +42,18 @@ Three reasons.
 
 **Nothing you type leaves it.** Suggestions need to read what you are writing, which is exactly what you may not want to send to a server. Here the guesses are made by models that run on your computer, and the model that learns from you is kept in the app's data folder and shared with no one. After the first download nothing is downloaded again, and it needs no graphics card.
 
-**It keeps up with you.** A suggestion that arrives after your next key is worse than none. The small model takes about 15 ms for a suggestion on an ordinary processor. The card's measurement: with 4 threads the median was 14 ms and 90% of suggestions took under 20 ms; with one thread, 18 ms. That was on an AMD Ryzen Threadripper PRO 9955WX with ONNX Runtime, while the computer was busy with other work.
+**It keeps up with you.** A suggestion that arrives after your next key is worse than none. While you type, the engine keeps what it worked out for a word when you press the word's next letter, so most keys are answered quickly; the first suggestion of a new word is the slow one. Typing texts key by key, the median suggestion took 19 ms with the small model alone and 41 ms with Qwen3.5-0.8B beside it (90% of them under 55 ms and 244 ms). That was on an AMD Ryzen Threadripper PRO 9955WX with 4 threads, while the computer was busy with other work.
 
 **It works in the language you write.** The model was trained on text in about 200 languages, not on English with a few others added.
 
 <div class="stats">
 <div class="stat"><b data-count-to="48.8" data-suffix="M">48.8M</b><span>parameters in the small model</span></div>
 <div class="stat"><b data-count-to="202">202</b><span>languages in its training text</span></div>
-<div class="stat"><b data-count-to="14" data-suffix=" ms">14 ms</b><span>median time for a suggestion, on a CPU</span></div>
+<div class="stat"><b data-count-to="19" data-suffix=" ms">19 ms</b><span>median time for a suggestion while typing, small model alone, on a CPU</span></div>
 <div class="stat"><b>0</b><span>words you type are sent anywhere</span></div>
 </div>
 
-**Under the hood.** The weights are 195 MB (float32). Since Hydor 0.107.0 the model runs on [ONNX Runtime](https://onnxruntime.ai) instead of PyTorch, about three times faster on the processor and in much less memory, with the same suggestions. PyTorch is needed only to train.
+**Under the hood.** The weights are 195 MB (float32). The small model runs in Grayling's Rust engine, on the processor: no Python, no PyTorch and nothing to install (PyTorch is needed only to train). The times above were measured typing texts key by key. The first suggestion of a new word costs the most, the keys after it much less, and the p90 of 55 ms (small model alone) and 244 ms (with Qwen3.5-0.8B) is where those first suggestions show.
 
 ## Two models, one guess
 
@@ -53,17 +61,18 @@ A parameter is one learned number, and 49 million of them is tiny next to a chat
 
 <!-- figure: pipeline -->
 
-**Under the hood.** The small model is a hybrid of short convolutions and attention. Qwen3.5-0.8B-Base is a base model: it only continues text. Hydor starts it as a local [llama.cpp](https://github.com/ggml-org/llama.cpp) `llama-server` on the 8-bit file (`Q8_0`) or the 4-bit one (`Q4_0`), with one slot and a context of 2,048 tokens, and asks it for its top guesses. The small model uses Qwen3.5's tokenizer unchanged, and that is what makes mixing possible: both models score the same word pieces. The mixing is done word piece by word piece:
+**Under the hood.** The small model is a hybrid of short convolutions and attention. Qwen3.5-0.8B-Base is a base model: it only continues text. Grayling's engine starts it as a local [llama.cpp](https://github.com/ggml-org/llama.cpp) `llama-server` on the 8-bit file (`Q8_0`) or the 4-bit one (`Q4_0`), with one slot and a context of 2,048 tokens, and asks it for its top guesses. The small model uses Qwen3.5's tokenizer unchanged, and that is what makes mixing possible: both models score the same word pieces. The mixing is done word piece by word piece:
 
 ```text
 p = (1 − λ) · p(Qwen3.5) + λ · p(small model)
 ```
 
-λ is how much to trust the small model at that step. It comes from a tiny learned gate (`gate.json`), not from a constant. Three more pieces decide what gets shown.
+λ is how much to trust the small model at that step. It comes from a tiny learned gate (`gate.json`), not from a constant. Four more pieces decide what gets shown.
 
 - **The language guess.** The engine guesses the language from the tokens, using for each language its 20,000 most used tokens and how likely each is. On the first 16 tokens it is right 88.7% of the time; it trusts a guess when its posterior is 0.9 or more, which happens for 87.5% of those texts, and 95.3% of those are right. The mistakes are mostly between close varieties (Arabic dialects, Bosnian and Croatian, Malay and Indonesian, Xhosa and Zulu), and they rarely matter: the guessed language has the same mixing choice as the true one for 99.3% of whole sentences.
 - **The per-language switch.** For each of the 204 FLORES-200 language variants, `switch.json` says whether to mix with Qwen3.5 (104 of them) or to use Qwen3.5 alone, whichever was more accurate on the dev half of FLORES-200. English, Spanish, German and French are among those where Qwen3.5 alone wins, until the model has learned your own writing ([below](#learning-how-you-write)).
 - **Keeping to the letters you typed.** When you are in the middle of a word, only continuations that fit the letters already typed are kept, and the word is finished from them.
+- **The word list.** Once two letters of a word are typed, the engine also weighs the 20 commonest words of the language that begin with them. The list covers 183 languages, counted in the public pretraining text, and is 23 MB, downloaded once beside the small model. A candidate word scores `ln P(word) + 0.25 · ln f(word)`: P is the models' chance of the whole word, and f its share of the listed words' frequency. Whether a word is shown is still the models' own chance against the bar, so the list changes which word is shown, not how often. On the comparison's held-out texts it saves 3 to 6 more keys in 100.
 
 ## Knowing when to stay quiet
 
@@ -115,7 +124,7 @@ Before it has learned, mixing in the small model would cost 2.1 points on this c
 
 ## Open, and easy to try
 
-The model, `grayling-49m` (called `hydor-suggest-49m` until 30 November 2026), is on [Hugging Face](https://huggingface.co/algoprog/grayling-49m) under the AGPL-3.0-only, like Hydor itself (its tokenizer is Qwen3.5's, under the Apache-2.0). It runs in [Grayling](https://github.com/algoprog/grayling), the engine Hydor's word suggestions are built on, which any program on your computer can use ([the engine](https://github.com/algoprog/grayling/tree/main/crates/grayling), written in Rust); the public recipe that trained it, with its test scripts, is in [`training`](https://github.com/algoprog/grayling/tree/main/training) in the same repository.
+The model, `grayling-49m` (called `hydor-suggest-49m` until 30 November 2026), is on [Hugging Face](https://huggingface.co/algoprog/grayling-49m) under the AGPL-3.0-only, like Hydor itself (its tokenizer is Qwen3.5's, under the Apache-2.0). It runs in [Grayling](https://github.com/algoprog/grayling), the engine Hydor's word suggestions are built on, which any program on your computer can use ([the engine](https://github.com/algoprog/grayling/tree/main/crates/grayling), written in Rust); the public recipe that trained it, with its test scripts, is in [`training`](https://github.com/algoprog/grayling/tree/main/training) in the same repository. If you would rather have the suggestions in every program than in one, Grayling's desktop app for macOS, Windows and Linux, from the [releases](https://github.com/algoprog/grayling/releases), shows them in the text boxes of any of them.
 
 It is not a `transformers` model, so `AutoModel` will not load it. Grayling's Python package does, with no PyTorch and nothing to compile:
 
@@ -127,7 +136,8 @@ pip install grayling huggingface_hub
 from huggingface_hub import snapshot_download
 from grayling import Engine
 
-engine = Engine.load(snapshot_download("algoprog/grayling-49m"))  # ~314 MB, once
+path = snapshot_download("algoprog/grayling-49m")  # ~337 MB, once
+engine = Engine.load(path, words=path + "/words.bin")  # words= is optional: the word list
 
 texts = ["Buenos días, quería preguntarte si podrías enviarme el docu",
          "Thank you for your "]
@@ -137,13 +147,30 @@ for text in texts:
     print(f"   word={r['word']!r}  confidence={r['conf']:.2f}  needed={r['theta']:.2f}  show={r['show']}")
 ```
 
-On the card, the first prints `word='mento'` with confidence 0.77 against a needed 0.24 (`show=True`); the second prints `word='help.'` with 0.06 (`show=False`): the model is only 6% sure, so it stays quiet. `precision` is the share of shown suggestions meant to be right: **More** is `0.2`, **Balanced** `0.4` and **Surer** `0.5`. The card's table starts at `0.3` (a lower one gets its bar), and Hydor adds the bar for `0.2`, measured the same way.
+The snapshot holds the word list too, `words.bin` (23 MB; about 337 MB in all). Leave out `words=` and the engine works without it. On the card, the first prints `word='mento'` with confidence 0.77 against a needed 0.24 (`show=True`); the second prints `word='help.'` with 0.06 (`show=False`): the model is only 6% sure, so it stays quiet. `precision` is the share of shown suggestions meant to be right: **More** is `0.2`, **Balanced** `0.4` and **Surer** `0.5`. The card's table starts at `0.3` (a lower one gets its bar), and Hydor adds the bar for `0.2`, measured the same way.
+
+## Beside phone keyboards
+
+Phone keyboards have done this for years, so the fair question is how a suggestion from Grayling compares. The test: the same 279 texts, typed key by key into each program. They are 60 English messages that people typed to an assistant (from OpenAssistant oasst2), and 59 English and 160 sentences in eight other languages from FLORES-200 devtest. Each program has its own way with the space: Grayling with the space after <kbd>Tab</kbd>, the keyboards with their automatic space. Grayling is at its default bar (**More**, 20% right). The table shows the keys saved by the first suggestion:
+
+| | English messages | English sentences | 8 other languages |
+|---|---|---|---|
+| Grayling, both models | 43.4% | 45.3% | 35.0% |
+| Grayling, small model alone | 34.2% | 31.0% | 20.2% |
+| Gboard (Android) | 35.0% | 28.3% | 26.9% |
+| iPhone keyboard (QuickType) | 34.1% | 34.8% | 30.6% |
+
+With both models, Grayling's single grey word saves more than the first suggestion of either keyboard in all three groups: against Gboard by 8.4, 16.9 and 8.1 points, against the iPhone keyboard by 9.3, 10.5 and 4.4, and every 95% paired interval is above zero. The messages flatter Grayling: the small model read most of the OpenAssistant conversations while it was trained, while the FLORES-200 sentences were kept out of its training.
+
+Be fair about the rest. The keyboards show a strip of three words, and a tap on any of the three counts as help. Counted that way, Gboard saves 43.6%, 37.9% and 36.6%, and the iPhone keyboard 46.5%, 47.4% and 39.1%. Gboard's strip is level with Grayling on English messages and a little ahead (1.6 points) in the other languages, and behind on English sentences. The iPhone's strip is 2 to 4 points ahead in all three. The small model alone trails both keyboards in the other languages.
+
+**Under the hood.** The method, and the numbers of every program tried (macOS, Windows, Edge, other Android keyboards and Linux programs), are in the repository's [`evals/report.md`](https://github.com/algoprog/grayling/blob/main/evals/report.md), with what each could and could not measure.
 
 ## What it cannot do
 
 Small is small. A model this size makes plain mistakes: wrong agreement, rare words, names. Alone it saves 5.7% of keystrokes where Qwen3.5 saves 9.0% (at 40% right, on FLORES), and its value is in the mix and in what it learns from you.
 
-It was tested on FLORES-200 sentences (translated news, travel and wiki text), on two public collections of messages and email, and on one person's chat, not on a wide range of chat or documents; the bar comes from FLORES, so elsewhere it gives a different share of right suggestions. The model saw most of the OpenAssistant conversations in pretraining, so its numbers on those messages flatter it.
+It was tested on FLORES-200 sentences (translated news, travel and wiki text), on two public collections of messages and email, and on one person's chat, not on a wide range of chat or documents; the bar comes from FLORES, so elsewhere it gives a different share of right suggestions. The model saw most of the OpenAssistant conversations in pretraining, so its numbers on those messages flatter it. The comparison with phone keyboards is one set of 279 texts, run on one computer, with the keyboards driven through their emulators and simulators; it is a guide to how they compare, not a measure of how they feel in a hand (the report says what each could and could not measure).
 
 For about a third of the languages there is little public text, and accuracy is low even with this model (8.6% in the weakest 57). Some languages cannot be guessed reliably, and for a few there is no profile at all.
 
