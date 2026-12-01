@@ -3,6 +3,13 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.127.1 · 1 December 2026
+
+The desktop apps of 0.127.0, with word suggestions on Grayling and a space after the word that Tab takes.
+
+- 0.127.0's desktop apps did not build: their packaging looked for the Grayling engine's program under the name its package had
+  before, so nothing was published. This version is 0.127.0 with that put right.
+
 ## 0.127.0 · 1 December 2026
 
 Word suggestions now run on [Grayling](https://github.com/algoprog/grayling), the same engine as Grayling's own desktop app, and Tab puts a space after the word.
