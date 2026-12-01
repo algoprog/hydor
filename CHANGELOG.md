@@ -3,6 +3,23 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.128.0 · 1 December 2026
+
+Link your Grok and Google AI subscriptions in Settings → Agents → Accounts, with one press of Sign in.
+
+- **Grok and Google AI in Accounts**: the page lists Grok Build (your Grok plan) and Antigravity CLI (your Google AI plan, with
+  Gemini) from the start, beside Claude Code and Codex. **Sign in** does the rest: Grok Build is installed for you, Antigravity CLI
+  shows Google's own installer first, and one you signed in to in a terminal is only linked. It then joins the agents you can start
+  a session with. **Add an account** always offers Grok Build, the start page's **Runs on** menu has **Link a subscription**, the
+  welcome tour offers both, and `hydor accounts` lists all four.
+- **Your Grok plan in Custom**: its models join those of your Claude and ChatGPT plans under **Your subscriptions**, for Custom
+  sessions, the helper model and the app's small jobs, on the plan's usage and through xAI's own program. With only a Grok plan
+  linked, background work such as titles and memory notes runs on it. Google does not allow this for its plans.
+- **Antigravity CLI as a subagent**: Google's terms allow it since 30 November, so an agent can hand it a part when you ask for it by
+  name, and it can be one of the models of an arena match you start. It still never runs by itself.
+- **Grok's usage, put right**: the Usage page could show a Grok account at its weekly limit when it was not, so sessions passed over
+  it, and cents as dollars. It shows Grok's own numbers now, and the account's email and plan.
+
 ## 0.127.3 · 1 December 2026
 
 Cutting a clip in the video editor works however often you cut, and the sound editor's spectrogram fills its clip on sharp screens.
