@@ -320,7 +320,7 @@ Dans une [session confidentielle](/guide/sessions#keep-a-session-confidential), 
 
 Pendant que vous écrivez, Hydor peut afficher en gris, après le curseur, la fin du mot que vous êtes en train de taper, puis le mot suivant en plus pâle. Il le fait dans la zone de message, dans les documents, dans les notes et dans d’autres zones de texte, quelle que soit la langue dans laquelle vous écrivez.
 
-- **Tab** accepte le mot en gris. Appuyez à nouveau pour accepter le suivant.
+- **Tab** accepte le mot en gris et met une espace après, comme le clavier d’un téléphone ; un point, une virgule ou une autre ponctuation tapée juste après retire cette espace (elle reste devant ; : ! ?). Appuyez à nouveau pour accepter le suivant.
 - **→** (la flèche droite), avec le curseur à la fin du texte, accepte les deux mots d’un coup.
 - **Esc** les masque jusqu’au mot suivant. Si vous continuez à taper, ils disparaissent d’eux-mêmes ; si vous tapez les lettres qu’ils affichent, ils restent, en plus court. Une proposition qui arrive alors que vous tapez encore montre ce qu’il en reste, si les lettres tapées entre-temps sont bien les siennes.
 - Dans la zone de message, un menu `@` ou `/` ouvert garde Tab et Esc pour lui, et **Maj+Tab** change toujours le mode d’autorisation. Quand rien n’est affiché, chaque touche fait ce qu’elle a toujours fait.

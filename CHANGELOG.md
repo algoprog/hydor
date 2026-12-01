@@ -3,6 +3,16 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.127.0 · 1 December 2026
+
+Word suggestions now run on [Grayling](https://github.com/algoprog/grayling), the same engine as Grayling's own desktop app, and Tab puts a space after the word.
+
+- **One engine for every program**: word suggestions come from the Grayling engine on your computer, which Hydor, a second copy of Hydor and Grayling's desktop app share, so it never runs twice and its suggestions show once. What you set up and what it learned from your writing are brought over the first time.
+- **A space after the word**: Tab puts a space after the word it takes, as a phone's keyboard does; a full stop, comma or other punctuation you type next takes the space back.
+- **With a screen reader**, a grey word that stays for a moment is read out with the key that takes it, and so is the right word for one typed wrong.
+- **Settings → Word suggestions** says which settings are the engine's and so shared with the other programs that use it.
+- The word-suggestion model is called grayling-49m on Hugging Face now (it was hydor-suggest-49m).
+
 ## 0.126.2 · 30 November 2026
 
 The desktop apps now include recovery for Claude Code subscription errors.

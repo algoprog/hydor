@@ -320,7 +320,7 @@ In a [confidential session](/guide/sessions#keep-a-session-confidential) none of
 
 While you type, Hydor can show the rest of the word you are writing in grey after the cursor, and the next word dimmer still. It does this in the message box, in documents, in notes and in other text boxes, in whatever language you write.
 
-- **Tab** takes the grey word. Press it again to take the next one.
+- **Tab** takes the grey word and puts a space after it, as a phone's keyboard does; a full stop, comma or other punctuation you type next takes the space back. Press Tab again to take the next word.
 - **→** (the right arrow), with the cursor at the end of the text, takes both words at once.
 - **Esc** hides them until the next word. Keep typing and they go away by themselves; type the letters they show and they stay, shorter. A guess that arrives while you are still typing shows what is left of it, if the letters you typed meanwhile are its own.
 - In the message box, an open `@` or `/` menu keeps Tab and Esc for itself, and **Shift+Tab** still changes the permission mode. When nothing is showing, every key does what it always did.

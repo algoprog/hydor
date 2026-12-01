@@ -320,7 +320,7 @@ En una [sesión confidencial](/guide/sessions#keep-a-session-confidential) nada 
 
 Mientras escribes, Hydor puede mostrar en gris, después del cursor, el resto de la palabra que estás escribiendo, y la palabra siguiente con un gris aún más tenue. Lo hace en el cuadro de mensaje, en documentos, en notas y en otros cuadros de texto, en el idioma en que escribas.
 
-- **Tab** acepta la palabra en gris. Púlsala otra vez para aceptar la siguiente.
+- **Tab** acepta la palabra en gris y pone un espacio después, como el teclado de un móvil; un punto, una coma u otro signo de puntuación que escribas justo después quita ese espacio. Púlsala otra vez para aceptar la siguiente.
 - **→** (la flecha derecha), con el cursor al final del texto, acepta las dos palabras a la vez.
 - **Esc** las oculta hasta la próxima palabra. Si sigues escribiendo, desaparecen solas; si escribes las letras que muestran, se quedan, más cortas. Una sugerencia que llega mientras todavía estás escribiendo muestra lo que queda de ella, si las letras que escribiste entretanto coinciden con las suyas.
 - En el cuadro de mensaje, un menú `@` o `/` abierto se queda con Tab y Esc, y **Shift+Tab** sigue cambiando el modo de permisos. Cuando no se muestra nada, cada tecla hace lo de siempre.

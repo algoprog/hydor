@@ -320,7 +320,7 @@ Em uma [sessão confidencial](/guide/sessions#keep-a-session-confidential), nada
 
 Enquanto você digita, o Hydor pode mostrar em cinza, depois do cursor, o resto da palavra que você está escrevendo, e a próxima palavra ainda mais apagada. Ele faz isso na caixa de mensagem, em documentos, em notas e em outras caixas de texto, em qualquer idioma que você escreva.
 
-- **Tab** aceita a palavra em cinza. Pressione de novo para aceitar a próxima.
+- **Tab** aceita a palavra em cinza e coloca um espaço depois dela, como o teclado de um celular; um ponto, uma vírgula ou outra pontuação que você digitar logo em seguida remove esse espaço. Pressione de novo para aceitar a próxima.
 - **→** (a seta para a direita), com o cursor no fim do texto, aceita as duas palavras de uma vez.
 - **Esc** esconde as palavras até a próxima. Se você continuar digitando, elas somem sozinhas; se digitar as letras que elas mostram, elas permanecem, mais curtas. Um palpite que chega enquanto você ainda está digitando mostra o que sobrou dele, se as letras digitadas nesse meio-tempo forem as dele.
 - Na caixa de mensagem, um menu `@` ou `/` aberto fica com Tab e Esc para si, e **Shift+Tab** continua mudando o modo de permissão. Quando nada está aparecendo, cada tecla faz o que sempre fez.

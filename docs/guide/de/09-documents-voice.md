@@ -320,7 +320,7 @@ In einer [vertraulichen Sitzung](/guide/sessions#keep-a-session-confidential) gi
 
 Beim Tippen kann Hydor den Rest des Wortes, das du gerade schreibst, grau hinter dem Cursor anzeigen, und das nächste Wort noch blasser. Das funktioniert im Nachrichtenfeld, in Dokumenten, in Notizen und in anderen Textfeldern, in jeder Sprache, in der du schreibst.
 
-- **Tab** übernimmt das graue Wort. Drücke die Taste noch einmal, um das nächste zu übernehmen.
+- **Tab** übernimmt das graue Wort und setzt ein Leerzeichen dahinter, wie die Tastatur eines Handys; ein Punkt, Komma oder anderes Satzzeichen, das du direkt danach tippst, nimmt das Leerzeichen wieder weg. Drücke die Taste noch einmal, um das nächste zu übernehmen.
 - **→** (der Pfeil nach rechts) übernimmt beide Wörter auf einmal, wenn der Cursor am Ende des Textes steht.
 - **Esc** blendet sie bis zum nächsten Wort aus. Tippst du weiter, verschwinden sie von selbst; tippst du die Buchstaben, die sie zeigen, bleiben sie stehen und werden kürzer. Kommt eine Vermutung an, während du noch tippst, zeigt sie, was von ihr übrig ist, sofern die inzwischen getippten Buchstaben zu ihr passen.
 - Im Nachrichtenfeld behält ein geöffnetes `@`- oder `/`-Menü Tab und Esc für sich, und **Shift+Tab** ändert weiterhin den Berechtigungsmodus. Wenn nichts angezeigt wird, macht jede Taste das, was sie immer gemacht hat.

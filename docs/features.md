@@ -1762,7 +1762,7 @@ agents that speak ACP and take MCP servers.
   headphones by the message box) is for walking: say what you want, and it starts, steers and checks sessions,
   answers approvals and reads you the results, telling you when the session it follows finishes or needs you.
 - **Word suggestions**: while you type, the rest of the word shows in grey after the caret and the next word dimmer; Tab takes
-  the word (again, the next one), → at the end of the text takes both, Esc hides them until the next word. Inside a text (more of
+  the word and puts a space after it, which punctuation typed next takes back (again, the next one), → at the end of the text takes both, Esc hides them until the next word. Inside a text (more of
   it after the caret on its line, once you type there) the word shows on a small label over the caret, chosen to fit what follows,
   and the text does not move. A word typed wrong is marked, with the right word on a label over it, in any language and with no
   dictionary: Tab or a tap puts it in, Esc or × keeps the word as typed for good (Forget the words I kept starts over), a mark stays until
