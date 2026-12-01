@@ -3,6 +3,31 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.130.0 · 1 December 2026
+
+A tidier sidebar: pick several sessions and act on them at once, subagents that go with their session, working sessions that stay in their project, sessions moved to another project, and new sessions started straight in a folder; and permission modes for Antigravity and Grok.
+
+- **Select several sessions**: Ctrl+click (⌘+click on a Mac) or Shift+click rows in the sidebar, or point at a row's icon and tick
+  its box; on a phone, ⋯ → **Select**, then tap rows. A bar takes the place of **New session**, with **Archive**, **Snooze**, **Move
+  to folder**, **Move to project**, **Settle** and **Delete** for all of them at once. A message says what was done, with **Undo**,
+  and names any session it could not do with the reason. **Delete** asks first, saying how many sessions and subagent sessions go.
+- **Subagents go with their session**: archiving a session archives its Hydor subagent sessions too, at any depth, and unarchiving
+  it brings back the ones archived with it (not one you archived on its own). Deleting a session deletes them as well, and the
+  question says how many. They no longer stay behind in the list on their own.
+- **Working sessions stay in their project**: a session at work shows in its project or folder as well as under **Active**, so it
+  no longer leaves the place it belongs while it works. You can put it in a folder at once, from either row.
+- **Move a session to another project**: its ⋯ → **Move to project**, or drag it onto a project's heading. Its conversation stays
+  and it keeps working in its folder; from its next message it has the new project's guidelines, memory and documents, and its
+  subagent sessions move with it. **Undo** puts it back.
+- **New session in a folder**: a folder you made in the sidebar has a pen, and **New session** in its ⋯ menu. The start page opens
+  in its project with an "In folder" chip, and the session starts in that folder.
+- **Permission modes for Antigravity and Grok**: Antigravity CLI sessions have modes as Claude Code and Codex do, **Bypass** and
+  **Auto** among them, and Grok Build has **Accept edits** and **Bypass**. A mode can be changed at any moment, also in the middle
+  of a turn, and a restart keeps the one you left.
+- In Spanish, Portuguese and French, **Archive** is the verb again (it said "compressed file"), and Spanish no longer calls
+  **Settle** "Archivar". File tiles name compressed files by their format: ZIP, RAR, 7Z.
+- A session deleted right after it started leaves the sidebar at once, and the agents' icons no longer spin while they work.
+
 ## 0.129.0 · 1 December 2026
 
 One project on two machines without copying it, schedules that move to another machine, skills and plugins kept the same on both, no main account any more, and Antigravity and Grok as leads with subagents of their own.
