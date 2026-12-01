@@ -115,6 +115,8 @@ Na sessão, um passo que o Automático deixou passar leva um pequeno rótulo **A
 
 [Configurações → Recursos → Custom](/settings?s=custom&find=Auto%20mode) tem uma linha **Modo automático** cujo (i) descreve o Modo automático com as mesmas palavras; não há nada para ativar ali.
 
+O modo automático no Antigravity CLI (onde ele não tem um próprio) segue as mesmas regras e a mesma verificação: veja [O que significa cada modo de permissão](/guide/sessions#what-each-permissions-mode-means).
+
 ## O sandbox para comandos
 
 No modo Automático, os comandos do Custom podem ser executados em um sandbox: eles só podem alterar arquivos na pasta da sessão e em pastas temporárias, e todo o resto do computador fica somente para leitura. Eles ainda podem usar a rede. Quando a sessão trabalha em um git worktree ou em uma subpasta de um repositório, a pasta do próprio repositório também continua gravável, para que o git possa fazer commits. Os caches dos gerenciadores de pacotes vão para uma pasta temporária. Como o sandbox é feito depende do seu computador:

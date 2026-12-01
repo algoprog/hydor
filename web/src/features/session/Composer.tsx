@@ -6,6 +6,7 @@ import { isConfidential } from '@shared/confidential';
 import { goalMessageOf } from '@shared/goals';
 import { experimentNoticeOf } from '@shared/experiments';
 import { OWN_ACCOUNT, accountAgentOf } from '@shared/account-agents';
+import { NEVER_ASKS } from '@shared/assistants';
 import { enc, lostOnTheWay, post } from '../../lib/api';
 import { warmMemory } from '../../lib/starting';
 import { chatContext } from '../suggest/chat';
@@ -486,7 +487,7 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
   const modeNow = on.c?.modes.find((m) => m.value === (on.mode ?? on.c?.defaultMode))?.label;
   const summary = [assistantOn, on.c ? modelLabel(on.c, on.model) : '…', effortOn, modeOn, s.goal?.app ? 'Goal mode' : null].filter(Boolean).join(' · ');
   // Running without asking: the chip turns amber, so it is not forgotten.
-  const unguarded = on.mode === 'bypassPermissions' || on.mode === 'full';
+  const unguarded = !!on.mode && NEVER_ASKS.has(on.mode);
   const optionsTitle = [
     assistantOn && `Assistant: ${assistantOn}`,
     `Model: ${on.c ? modelLabel(on.c, on.model) : '…'}`,

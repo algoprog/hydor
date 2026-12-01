@@ -32,7 +32,7 @@ Hydor 可以运行多种 AI 智能体：Claude Code、Codex、Custom（应用自
 
 开始页面会记住你在每个工作位置（每个项目、每个文件夹和**新建任务文件夹**）所做的选择，并在所有设备上同步：每个程序的模型、思考强度和权限都会像你离开时那样恢复（参见[开始页面会记住什么](/guide/sessions#what-the-start-page-remembers)）。
 
-除 Custom 之外的 ACP 智能体，只有在它的第一个会话之后才会显示它的**模型**和**权限**选项：它们列出智能体上次运行时提供的内容。Grok Build 是例外：添加后，它的模型以及每个模型支持的思考强度就会立即显示，因为应用会向 Grok 询问这些信息。Antigravity CLI 的模型和思考强度会在它的第一个会话之后显示，即会话打开时应用了解到它们的时候。
+除 Custom 之外的 ACP 智能体，只有在它的第一个会话之后才会显示它的**模型**和**权限**选项：它们列出智能体上次运行时提供的内容。Grok Build 和 Antigravity CLI 是例外：设置好后，它们的模型（以及每个模型支持的思考强度）和权限模式就会立即显示，因为应用会向它们的程序询问模型，并且知道这些模式。
 
 开启**选项** → **保密**后，**运行于**为 **Custom**，**模型**只列出这台电脑或你的私人网络上的模型，其中最好的排在最前面并被选中：参见[让会话保密](/guide/sessions#keep-a-session-confidential)。
 
@@ -253,6 +253,8 @@ Gemini CLI 适用于 Gemini API 密钥，或 Gemini Code Assist 标准版或企�
 
 **Grok Build** 是 xAI 的编程智能体（即 `grok` 程序）。在 [设置 → 智能体 → 账户](/settings?s=accounts) 下它的 **Grok Build** 那一行点击 **登录** 就完成了（点击这里它那一行的 **添加** 也可以）：应用会在第一次需要时从 npm（`@xai-official/grok`）安装它，或者使用这里已有的版本，包括通过 xAI 自带安装程序装在 `~/.grok/bin` 中的版本。之后它会显示在 **智能体程序** 下，并与其他程序一起保持最新。Hydor 通过 ACP 运行它，使用应用自己的工具、批准卡片以及 Grok 的模型。
 
+**权限。** 会话的 **选项** 中有 **询问**、**接受编辑** 和 **绕过**，与 Claude Code 的相同（参见[各权限模式的含义](/guide/sessions#what-each-permissions-mode-means)）。
+
 它的登录方式与其他 ACP 智能体不同：不在终端中登录，而是在 [设置 → 智能体 → 账户](/settings?s=accounts) 下，那里从一开始就有它的 **Grok Build** 一行（参见 [登录 Claude Code、Codex 和 Grok Build](#sign-claude-code-codex-and-grok-build-in)）。你还可以在那里添加更多 Grok 账户。
 
 ### Antigravity CLI
@@ -281,9 +283,9 @@ irm https://antigravity.google/cli/install.ps1 | iex
 
 之后该行会显示邮箱，在打开过一次会话后还会显示套餐（例如 Google AI Pro）。该行 **⋯** 菜单中的 **退出登录** 会在这台电脑上退出 Antigravity CLI，所有使用它的程序都会受影响。在终端应用中，`hydor accounts sign-in antigravity` 可以完成同样的登录。如果在未登录时启动会话，会话会停止并提示：“Antigravity CLI is not signed in: sign in with your Google account in Settings → Agents → Accounts, then try again.”
 
-**模型和思考强度。** 在开始页面和会话中，**模型** 列出 Antigravity CLI 自己的模型（Gemini 4 系列模型、Claude 模型，以及你的套餐提供的其他模型），**思考强度**（在开始页面的 **选项** 中）列出你所选模型的思考级别，例如 low、medium、high 和 xhigh。Google 的 Orchestrators（一个负责规划的模型，搭配负责干活的 Hydrogen）不出现在菜单里：由[档位](#tiers-a-model-for-each-kind-of-job)用你可以查看、打开和停止的子智能体来完成这件事。正在使用 Orchestrator 的会话会保留它。**权限** 列出它的权限模式，在第一次会话之后显示。它的批准卡片与其他 ACP 智能体的工作方式相同，应用自己的工具（搜索、页面、子智能体）则像在 Claude Code 和 Codex 中一样，无需询问即可运行。Antigravity CLI 只会向它的模型展示一长串工具中的一部分，因此 Hydor 会直接给它主要的工具（包括子智能体、网络搜索、浏览器和电脑操控），再加一个 `call_tool`，通过它可以使用其他所有工具。
+**模型和思考强度。** 在开始页面和会话中，**模型** 列出 Antigravity CLI 自己的模型（Gemini 4 系列模型、Claude 模型，以及你的套餐提供的其他模型），**思考强度**（在开始页面的 **选项** 中）列出你所选模型的思考级别，例如 low、medium、high 和 xhigh。Google 的 Orchestrators（一个负责规划的模型，搭配负责干活的 Hydrogen）不出现在菜单里：由[档位](#tiers-a-model-for-each-kind-of-job)用你可以查看、打开和停止的子智能体来完成这件事。正在使用 Orchestrator 的会话会保留它。**权限** 有 **询问**、**接受编辑**、**自动**、**计划** 和 **绕过**，与 Claude Code 的相同：在 **绕过** 中它从不询问（参见[各权限模式的含义](/guide/sessions#what-each-permissions-mode-means)）。它的批准卡片与其他 ACP 智能体的工作方式相同，应用自己的工具（搜索、页面、子智能体）则像在 Claude Code 和 Codex 中一样，无需询问即可运行。Antigravity CLI 只会向它的模型展示一长串工具中的一部分，因此 Hydor 会直接给它主要的工具（包括子智能体、网络搜索、浏览器和电脑操控），再加一个 `call_tool`，通过它可以使用其他所有工具。
 
-**自动与子智能体。** **模型** 像 Claude Code 和 Codex 一样默认停在**自动**：你发起的会话用最佳来思考（起初是 Gemini 4 Neon），把清晰的部分交给标准和快速档位（Gemini 4 Hydrogen）的 Hydor 子智能体，并可能自己切换到最大值。它的子智能体同样运行在 Antigravity CLI 上，使用你的套餐和会话自己的权限模式，因此像它一样会在执行命令前询问你。它们的回复会自动回到它那里。套餐限额让它停下时，它们会在消息框上方的队列中等待，直到你点**继续**。
+**自动与子智能体。** **模型** 像 Claude Code 和 Codex 一样默认停在**自动**：你发起的会话用最佳来思考（起初是 Gemini 4 Neon），把清晰的部分交给标准和快速档位（Gemini 4 Hydrogen）的 Hydor 子智能体，并可能自己切换到最大值。它的子智能体同样运行在 Antigravity CLI 上，使用你的套餐和会话自己的权限模式：它询问时，子智能体也会在执行命令前询问你；在 **绕过** 中则从不询问。它们的回复会自动回到它那里。套餐限额让它停下时，它们会在消息框上方的队列中等待，直到你点**继续**。
 
 **Google 的条款在这里意味着什么。** 自 2026 年 11 月 30 日起，[Google 的条款](https://antigravity.google/terms)（第 6 点）允许在其他应用的界面中运行未经修改的 Antigravity CLI（通过 ACP，Hydor 就是这样做的）、将它作为其他智能体的子智能体，以及以无界面方式运行。条款不允许在其他软件中使用它的登录、把该程序作为其他智能体背后的原始模型，或在多人之间共享或合用一个套餐：否则 Google 可能会暂停 Antigravity 访问权限（你可以申诉，Google 账户不受影响）。设置完成后，应用会在它那一行下方说明：“Google 允许 Antigravity CLI 用于其他应用的会话，也可作为子智能体。Hydor 只把它用于你发起的会话及其子智能体，并且只使用一个登录：没有定时计划，也没有其他自行启动的内容。” 在 Hydor 中，这意味着：
 
@@ -554,3 +556,4 @@ vLLM 是一个适用于 NVIDIA 显卡的快速模型服务器，也是来自 Hug
 - “为什么 Hydor 又要我登录 Claude Code？”
 - “我的 Claude Code 账户已退出登录：我的哪些会话在等它？它们能换另一个账户继续吗？”
 - “Claude Code 因计费错误停下了。这个会话能用我的另一个 Claude 订阅继续吗？”
+- “把我的 Antigravity CLI 会话切换到绕过。”

@@ -94,7 +94,7 @@ Ce que les autorisations d’une session permettent détermine dans quelle mesur
 
 - **Plan** (et **Lecture seule** pour Codex) : l’agent peut lire les paramètres de l’app et répondre aux questions, mais ne change rien. Il vous dit ce qu’il modifierait. Une exception : les paramètres de sa propre session. Demandez-lui de quitter le mode Planifier, d’utiliser un autre modèle ou de réfléchir davantage, et il vous le demande sur une carte.
 - **Demander**, **Accepter les modifications**, **Automatique** et les modes similaires : les modifications demandent confirmation sur une carte, comme décrit plus haut.
-- **Contourner** (Claude Code) et **Accès complet** (Codex) : pas de cartes ; l’agent effectue les modifications que vous demandez. Un formulaire s’affiche tout de même quand l’agent a besoin de précisions.
+- **Contourner** (Claude Code, Antigravity CLI, Grok Build) et **Accès complet** (Codex) : pas de cartes ; l’agent effectue les modifications que vous demandez. Un formulaire s’affiche tout de même quand l’agent a besoin de précisions.
 - **Accès complet** de Custom : pas de cartes d’approbation, y compris pour les modifications qui demandent normalement confirmation à chaque fois. Un formulaire s’affiche tout de même quand des précisions sont nécessaires.
 
 Quelles que soient les autorisations, une modification des autorisations d’une session ou de son plafond de dépenses demande toujours confirmation sur une carte, sans **Autoriser pour cette session** : « Passer cette session en mode Contourner », « Relever le plafond à 20 $ ». Vous pouvez les demander dans l’app comme dans le terminal ; le terminal affiche la même carte, et **y** ou **n** y répond.

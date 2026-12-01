@@ -13,7 +13,7 @@ import { formContent, formFields } from '../../shared/forms.ts';
 import { BUILT_IN_THEMES } from '../../shared/themes.ts';
 import type { ApprovalRequest, ServerEvent } from '../../shared/types.ts';
 import type { ApprovalAnswer } from '../agents/live.ts';
-import { CONSOLE_ID } from '../agents/acp.ts';
+import { modeFamily, neverAsks } from '../children/modes.ts';
 import { confidentialIn, NOT_FROM_HERE, withoutConfidential } from '../confidential/index.ts';
 import type { RunCtx, ToolOutput } from '../features/types.ts';
 import { internalHeaders } from '../internal.ts';
@@ -250,11 +250,8 @@ export type Mode = 'read-only' | 'full' | 'normal';
 
 export function modeOf(ctx: RunCtx): Mode {
   const m = ctx.deps.sessions.adapterByRun(ctx.runId)?.state.mode;
-  const custom = ctx.agent === 'acp' && ctx.acpAgent === CONSOLE_ID;
   if (m === 'plan' || (ctx.agent === 'codex' && m === 'read-only')) return 'read-only';
-  if ((ctx.agent === 'claude' && m === 'bypassPermissions') || (ctx.agent === 'codex' && m === 'full')) return 'full';
-  if (custom && m === 'full') return 'full';
-  return 'normal';
+  return neverAsks(modeFamily(ctx.agent, ctx.acpAgent), m) ? 'full' : 'normal';
 }
 
 /** Sessions whose user allowed app changes for the rest of the session (until the app restarts). */

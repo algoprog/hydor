@@ -150,7 +150,8 @@ Everything Hydor does, by area. [Back to the README](../README.md).
   in. A session whose ACP agent can no longer reopen it starts afresh, with a note, instead of failing. Its models take
   a reasoning effort (xhigh, high, medium or low as each model takes them; Grok 4.5 has no xhigh), offered on the start
   page as soon as Grok Build is added, changed in a running session and taken by app runs; a model that does not take
-  the effort you had shows its own default. Any ACP agent whose models offer efforts gets the same picker.
+  the effort you had shows its own default. Any ACP agent whose models offer efforts gets the same picker. Its sessions have Ask, Accept edits and Bypass
+  as Claude Code's, listed before any session and cycled with Shift+Tab; in Bypass the app answers each of its requests with yes (a question to you still shows), and its subagents get the session's mode.
 - Antigravity CLI, Google's coding agent (the `agy` program), runs with your Google AI plan (Pro, Ultra, Plus or
   Antigravity's free plan) over ACP, with the app's tools and approval cards. Since 18 June 2026 Gemini CLI no longer
   serves Google AI Pro and Ultra (or Gemini Code Assist for individuals): it stays for a Gemini API key or a Gemini
@@ -165,7 +166,9 @@ Everything Hydor does, by area. [Back to the README](../README.md).
   model of an arena match you start, as a Hydor subagent of a session on it, and of one on another program when you ask for it
   by name, but never from a schedule or an app run. The app sends it its subagents' work (their briefs, and their replies to the
   session that leads them) and no other message of its own (an app's answer, a reminder shows in the session as a note to pass
-  on yourself), and it never continues by itself after a limit. The app's own tools run in it without asking, as in Claude Code
+  on yourself), and it never continues by itself after a limit. Its sessions have Ask, Accept edits, Auto, Plan and Bypass (Auto is its own
+  where its terminal sandbox runs here, else the app's, by Custom's rules and quick check; in Bypass the app answers each request with yes, a question to you
+  still shows), shown before any session and cycled with Shift+Tab, and its subagents get the session's mode. The app's own tools run in it without asking, as in Claude Code
   and Codex (Grok Build too); its model is shown only part of a long list of tools, so it gets the main ones (subagents, web search,
   the browser and computer use among them) and one that calls all the others. Its models are never lent to Custom or the helper. Its Usage card shows the email, the plan and a
   meter for each limit, read when you look. For unattended work, a Gemini API key with Gemini CLI is the way.

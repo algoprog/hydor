@@ -115,6 +115,8 @@ Dans la session, une étape que le mode Automatique a laissée passer porte une 
 
 [Paramètres → Capacités → Custom](/settings?s=custom&find=Auto%20mode) comporte une ligne **Mode automatique** dont le (i) décrit le mode automatique dans les mêmes termes ; il n’y a rien à activer là.
 
+Le mode automatique d’Antigravity CLI (là où il n’en a pas de propre) suit les mêmes règles et la même vérification : voir [Ce que signifie chaque mode d’autorisation](/guide/sessions#what-each-permissions-mode-means).
+
 ## Le bac à sable pour les commandes
 
 En mode Automatique, les commandes de Custom peuvent s’exécuter dans un bac à sable : elles ne peuvent modifier des fichiers que dans le dossier de la session et dans les dossiers temporaires, et tout le reste de l’ordinateur est en lecture seule. Elles peuvent toujours utiliser le réseau. Quand la session travaille dans un worktree git ou dans un sous-dossier d’un dépôt, le dossier propre du dépôt reste lui aussi accessible en écriture, pour que git puisse faire des commits. Les caches des gestionnaires de paquets sont déplacés dans un dossier temporaire. La façon dont le bac à sable est construit dépend de votre ordinateur :

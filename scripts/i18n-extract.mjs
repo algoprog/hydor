@@ -401,9 +401,10 @@ for (const f of ['server/phone/index.ts', 'server/pages/board-refresh.ts']) {
     for (const line of src.split('\n')) if (/\bfail\(|return \{ error:|^\s*body:/.test(line)) record(line);
   }
 }
-// Whole files whose strings the pages show: the search providers, the helper model's choices, the agents' list, the
-// sessions' notices (a session finished, needs you, failed) and messages, and the form an image or a video asks first.
-for (const f of ['brave', 'duckduckgo', 'naget', 'searxng', 'service'].map((x) => `server/search/${x}.ts`).concat('server/helper.ts', 'server/agents/acp.ts', 'server/sessions.ts', 'server/images/settings.ts')) {
+// Whole files whose strings the pages show: the search providers, the helper model's choices, the agents' list and the modes
+// and cards of those that speak ACP, the sessions' notices (a session finished, needs you, failed) and messages, and the form
+// an image or a video asks first.
+for (const f of ['brave', 'duckduckgo', 'naget', 'searxng', 'service'].map((x) => `server/search/${x}.ts`).concat('server/helper.ts', 'server/agents/acp.ts', 'server/agents/acp-modes.ts', 'server/sessions.ts', 'server/images/settings.ts')) {
   const js = transformSync(fs.readFileSync(path.join(ROOT, f), 'utf8'), { loader: 'ts', legalComments: 'none' }).code;
   for (const s of literals(js)) add(s, f);
 }

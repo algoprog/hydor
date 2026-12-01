@@ -384,11 +384,17 @@ export const assistantExtra = (a: Pick<Assistant, 'id' | 'connections'>): { assi
 
 // ---- modes ------------------------------------------------------------------------------------------
 
-const MODE_OF: Record<string, Record<AssistantMode, string>> = {
+const MODE_OF: Record<string, Partial<Record<AssistantMode, string>>> = {
   claude: { ask: 'default', edits: 'acceptEdits', full: 'bypassPermissions', plan: 'plan' },
   codex: { ask: 'read-only', edits: 'auto', full: 'full', plan: 'plan' },
   console: { ask: 'ask', edits: 'edits', full: 'full', plan: 'plan' },
+  antigravity: { ask: 'default', edits: 'accept-edits', full: 'bypass', plan: 'plan' },
+  // Grok Build plans when it finds it needs to: it has no mode for that to start in.
+  grok: { ask: 'default', edits: 'edits', full: 'bypass' },
 };
+
+/** The modes in which an agent never asks: Claude Code's Bypass, Codex's and Custom's Full access, Antigravity CLI's and Grok Build's Bypass. */
+export const NEVER_ASKS: ReadonlySet<string> = new Set(['bypassPermissions', 'full', 'bypass']);
 
 /** The agent's own mode for an assistant's; undefined when the agent has none like it (another ACP agent). */
 export function agentMode(mode: AssistantMode | undefined, agent: Agent, acpAgent?: string): string | undefined {

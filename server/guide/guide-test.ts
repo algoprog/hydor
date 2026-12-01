@@ -28,7 +28,7 @@ import { internalHeaders, isInternal } from '../internal.ts';
 import { sessionExtra, setSessionExtra } from '../sessionExtra.ts';
 import { createSpace } from '../spaces/index.ts';
 import { ROWS } from '../tui/settings-table.ts';
-import { appApi, forgetAllowed, ruleFor } from './api.ts';
+import { appApi, forgetAllowed, modeOf, ruleFor } from './api.ts';
 import { findByWords, guideTopics } from './content.ts';
 import { askForm } from './form.ts';
 import { answersText, keepForm, standAll, standingForm, standingForms } from '../openForms.ts';
@@ -438,6 +438,45 @@ test('app_api: Plan mode only reads; full access asks nothing, including Custom'
   assert.equal(custom.cards.length, 0);
   await appApi({ method: 'DELETE', path: '/api/projects/sp1' }, ctxOf(app, custom, 'acp', 'console'));
   assert.equal(custom.cards.length, 0);
+  await app.close();
+});
+
+test('app_api: what each agent’s mode lets an agent do: Bypass is full access, Plan only reads, anything else asks', async () => {
+  forgetAllowed();
+  const app = await testApp();
+  const at = (mode: string | undefined, agent: RunCtx['agent'], acpAgent?: string) => modeOf(ctxOf(app, session(mode, () => null), agent, acpAgent));
+  // Antigravity CLI and Grok Build: their Bypass is full access, as Claude Code's and Codex's are.
+  for (const acp of ['antigravity', 'grok']) {
+    assert.equal(at('bypass', 'acp', acp), 'full', `${acp} in Bypass`);
+    assert.equal(at('plan', 'acp', acp), 'read-only', `${acp} in Plan`);
+    for (const m of ['default', 'accept-edits', 'edits', 'auto', undefined]) assert.equal(at(m, 'acp', acp), 'normal', `${acp} in ${m}`);
+  }
+  // Each family has its own word for it: another one's is no way to full access.
+  assert.equal(at('bypass', 'claude'), 'normal');
+  assert.equal(at('bypass', 'codex'), 'normal');
+  assert.equal(at('bypass', 'acp', 'gemini'), 'normal', 'an ACP agent whose modes the app does not know');
+  assert.equal(at('bypass', 'acp'), 'normal');
+  assert.equal(at('full', 'acp', 'grok'), 'normal');
+  assert.equal(at('full', 'acp', 'antigravity'), 'normal');
+  // As before.
+  assert.equal(at('bypassPermissions', 'claude'), 'full');
+  assert.equal(at('full', 'codex'), 'full');
+  assert.equal(at('full', 'acp', 'console'), 'full');
+  assert.equal(at('read-only', 'codex'), 'read-only');
+  assert.equal(at('read-only', 'claude'), 'normal');
+  assert.equal(at('plan', 'claude'), 'read-only');
+  assert.equal(at('plan', 'acp', 'console'), 'read-only');
+  // And the card: in Bypass the app's changes ask nothing; in Accept edits they do.
+  const bypass = session('bypass', () => null);
+  assert.match((await appApi({ method: 'DELETE', path: '/api/projects/sp1' }, ctxOf(app, bypass, 'acp', 'grok'))).text, /^200 OK/);
+  assert.equal(bypass.cards.length, 0);
+  const accept = session('accept-edits', () => ({ decision: 'accept' }));
+  await appApi({ method: 'PUT', path: '/api/search/settings', body: { results: 5 } }, ctxOf(app, accept, 'acp', 'antigravity'));
+  assert.equal(accept.cards.length, 1, 'a card in Accept edits');
+  const plan = session('plan', () => ({ decision: 'accept' }));
+  const r = await appApi({ method: 'PUT', path: '/api/search/settings', body: { results: 6 } }, ctxOf(app, plan, 'acp', 'antigravity'));
+  assert.equal(r.isError, true);
+  assert.match(r.text, /only reads/);
   await app.close();
 });
 

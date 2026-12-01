@@ -94,7 +94,7 @@ Lo que permiten los permisos de una sesión decide cuánto preguntan las tarjeta
 
 - **Plan** (y **Solo lectura** de Codex): el agente puede leer la configuración de la app y responder preguntas, pero no cambia nada. Te dice lo que cambiaría. Hay una excepción: la configuración de su propia sesión. Pídele que salga del modo Plan, que use otro modelo o que piense con más esfuerzo, y te lo pregunta en una tarjeta.
 - **Preguntar**, **Aceptar ediciones**, **Auto** y similares: los cambios preguntan en una tarjeta, como se explicó antes.
-- **Omitir** (Claude Code) y **Acceso total** (Codex): sin tarjetas; el agente hace los cambios que pides. Aun así se muestra un formulario cuando el agente necesita datos.
+- **Omitir** (Claude Code, Antigravity CLI, Grok Build) y **Acceso total** (Codex): sin tarjetas; el agente hace los cambios que pides. Aun así se muestra un formulario cuando el agente necesita datos.
 - **Acceso total** de Custom: sin tarjetas de aprobación, incluso para los cambios que normalmente preguntan siempre. Aun así se muestra un formulario cuando se necesitan datos.
 
 Sean cuales sean los permisos, un cambio en los permisos de una sesión o en su límite de gasto te pregunta siempre en una tarjeta, sin **Permitir en esta sesión**: "Cambiar esta sesión a Omitir", "Subir el límite a 20 $". Puedes pedirlo tanto en la app como en la terminal; la terminal muestra la misma tarjeta, y **y** o **n** la responde.

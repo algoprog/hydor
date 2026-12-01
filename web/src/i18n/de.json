@@ -30234,5 +30234,14 @@
   "keep same in step skills plugins connections connected apps mcp servers two machines another machine sync pick settings machines machine menu more the same on both laptop gpu box server sign in keys never travel": "gleich synchron abgleichen skills plugins verbindungen verbundene apps mcp server zwei computer anderer computer synchronisieren auswählen einstellungen machines computer menü mehr auf beiden laptop gpu box server anmelden keys werden nie übertragen",
   "move scheduled task schedule another machine computer laptop gpu box server run there only migrate transfer what it needs project folder agent sign in keys time zone webhook address paused move to another machine task menu schedules right click": "verschieben geplante aufgabe zeitplan anderer computer laptop gpu box server nur dort ausführen migrieren übertragen was sie braucht projektordner agent anmelden keys zeitzone webhook adresse pausiert an anderen computer verschieben aufgabenmenü zeitpläne rechtsklick",
   "use a shared folder link project nas network drive mounted container path same folder both machines no copy nothing copied linked shared folder agents settings skills notes in step send to another machine how project menu more": "gemeinsamen ordner verwenden verknüpfen projekt nas netzlaufwerk eingebunden container pfad gleicher ordner beide computer keine kopie nichts kopiert verknüpfter ordner agenten einstellungen skills notizen abgleichen an anderen computer senden wie projektmenü mehr",
-  "Link them": "Verknüpfen"
+  "Link them": "Verknüpfen",
+  "Auto: {0}": "Automatisch: {0}",
+  "Auto: {0} · {1}": "Automatisch: {0} · {1}",
+  "Plans first and waits for your go-ahead": "Plant zuerst und wartet auf dein Okay",
+  "reads a file that holds keys or passwords": "liest eine Datei mit Schlüsseln oder Passwörtern",
+  "there is no reviewer to check it": "es gibt keine Prüfinstanz, die es kontrolliert",
+  "Asks before edits and commands": "Fragt vor Änderungen und Befehlen",
+  "Routine steps go ahead, risky ones ask you": "Routineschritte laufen durch, riskante fragen dich",
+  "Read a file": "Datei lesen",
+  "{0} has no such mode": "{0} hat keinen solchen Modus"
 }

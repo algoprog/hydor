@@ -13,7 +13,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import Fastify from 'fastify';
-import { agentMode, assistantExtra, toolAllowed, toolKind, upgradeKinds, type Assistant } from '../../shared/assistants.ts';
+import { agentMode, assistantExtra, NEVER_ASKS, toolAllowed, toolKind, upgradeKinds, type Assistant } from '../../shared/assistants.ts';
 import { AcpLive } from '../agents/acp.ts';
 import { claudeSpec } from '../agents/claude.ts';
 import { CodexLive } from '../agents/codex.ts';
@@ -604,6 +604,31 @@ test('assistantStart: the suggested agent, model and mode in the agent’s own n
   assert.equal(agentMode('ask', 'codex'), 'read-only');
   assert.equal(agentMode('plan', 'acp', 'gemini'), undefined);
   assert.deepEqual(assistantExtra({ id: 'x', connections: [] }), { assistant: 'x' });
+});
+
+test('an assistant’s mode in Antigravity CLI and Grok Build: Full access is their Bypass, Ask and Edits their own, Plan only where they have one', () => {
+  assert.equal(agentMode('full', 'acp', 'antigravity'), 'bypass');
+  assert.equal(agentMode('edits', 'acp', 'antigravity'), 'accept-edits');
+  assert.equal(agentMode('ask', 'acp', 'antigravity'), 'default');
+  assert.equal(agentMode('plan', 'acp', 'antigravity'), 'plan');
+  assert.equal(agentMode('full', 'acp', 'grok'), 'bypass');
+  assert.equal(agentMode('edits', 'acp', 'grok'), 'edits');
+  assert.equal(agentMode('ask', 'acp', 'grok'), 'default');
+  assert.equal(agentMode('plan', 'acp', 'grok'), undefined, 'Grok Build plans when it finds it needs to: no mode to start in');
+  assert.equal(agentMode(undefined, 'acp', 'grok'), undefined);
+  // Others as before.
+  assert.equal(agentMode('full', 'claude'), 'bypassPermissions');
+  assert.equal(agentMode('full', 'acp', 'console'), 'full');
+  assert.equal(agentMode('full', 'acp', 'gemini'), undefined);
+  assert.equal(agentMode('full', 'acp'), undefined);
+  // The modes that never ask: Claude Code’s Bypass, Codex’s and Custom’s Full access, and their Bypass; nothing else.
+  assert.deepEqual([...NEVER_ASKS].sort(), ['bypass', 'bypassPermissions', 'full']);
+  for (const m of ['default', 'accept-edits', 'edits', 'auto', 'plan', 'acceptEdits', 'read-only', 'ask']) assert.equal(NEVER_ASKS.has(m), false, m);
+  // Every assistant's Full access reaches a mode that never asks, in every agent that has one.
+  for (const [agent, acpAgent] of [['claude'], ['codex'], ['acp', 'console'], ['acp', 'antigravity'], ['acp', 'grok']] as const) {
+    const m = agentMode('full', agent, acpAgent);
+    assert.ok(m && NEVER_ASKS.has(m), `${agent} ${acpAgent ?? ''}: ${m}`);
+  }
 });
 
 test('settings: the tone (trimmed, capped) and the task root (~ read as home)', () => {

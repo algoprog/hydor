@@ -1978,6 +1978,24 @@ test('a template as a file: .hydor-app and .json round trips with its records; i
   assert.match(broken.json().error, /comes later/);
 });
 
+test('a template that asks to run with every step allowed starts in Auto here: Bypass of Antigravity CLI and of Grok Build, like the others', async () => {
+  const noted = (n: string[], mode: string) => n.some((x) => x.includes(`every step allowed (${mode})`));
+  for (const mode of ['bypass', 'bypassPermissions', 'full', 'danger-full-access', 'full-access']) {
+    const got = (await http.inject({ method: 'POST', url: '/api/apps/install', payload: { package: { name: `Allowed ${mode}`, prompt: 'Do {{x}}', fields: [{ id: 'x', label: 'X' }], mode } } })).json();
+    assert.equal(got.app.mode, undefined, `${mode}: it starts in Auto`);
+    assert.ok(noted(got.notes, mode), `${mode}: said so\n${got.notes.join('\n')}`);
+  }
+  // A step's own mode too.
+  const flow = (await http.inject({ method: 'POST', url: '/api/apps/install', payload: { package: { name: 'Stepwise', flow: { steps: [{ id: 'go', do: 'agent', instructions: 'Do it.', mode: 'bypass' }] } } } })).json();
+  assert.equal(flow.app.flow.steps[0].mode, undefined);
+  assert.ok(flow.notes.some((x: string) => /Its step “go” asked for every step allowed \(bypass\)/.test(x)), flow.notes.join('\n'));
+  // The modes that ask, or that go ahead only in part, are kept as they are.
+  for (const mode of ['default', 'accept-edits', 'edits', 'auto', 'plan', 'acceptEdits']) {
+    const got = (await http.inject({ method: 'POST', url: '/api/apps/install', payload: { package: { name: `Kept ${mode}`, prompt: 'Do {{x}}', fields: [{ id: 'x', label: 'X' }], mode } } })).json();
+    assert.ok(!got.notes.some((x: string) => /every step allowed/.test(x)), mode);
+  }
+});
+
 test('what a template needs: packages by name and version only, installed in a folder of its own before its runs; its agents get them first on PATH', async () => {
   const bad = cleanRequires({ node: { lodash: 'git+https://example.com/x.git', '-x': '1' }, python: ['pandas>=2', '--index-url http://evil.example', 'x @ https://example.com/x.whl'], commands: ['ffmpeg', 'rm -rf'] });
   assert.equal(bad.errors.length, 5, bad.errors.join('\n'));

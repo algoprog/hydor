@@ -110,6 +110,20 @@ Inside Docker, Codex's own sandbox cannot start, so **Full access** is the defau
 
 Outside Full access, Custom asks you before risky commands. In Ask, Accept edits and Plan it also asks before it reads or changes files outside the folder, or files that hold keys or passwords; in Auto, the quick check judges those first. See [Custom, the app's own agent](/guide/custom).
 
+**Antigravity CLI**
+
+| Mode | What the agent may do |
+| --- | --- |
+| Ask (its default) | Asks before edits and commands, and before reading outside the folder, as its own settings say |
+| Accept edits | Edits files in the folder freely, asks before running commands |
+| Auto | Routine steps go ahead; a quick check asks you about risky ones |
+| Plan | Plans first and waits for your go-ahead |
+| Bypass | Never asks (full access) |
+
+**Grok Build** has the same **Ask**, **Accept edits** and **Bypass**. It plans by itself when it finds it needs to, so there is no **Plan** to pick, and it has no **Auto**.
+
+Neither program offers other apps a mode that never asks, so in **Bypass** Hydor answers their requests itself, each with yes; a question to you still shows. You can switch at any time, also in the middle of a turn: **Bypass** lets a step that waits on a card go ahead, and with any other mode the next one asks again. **Auto** is Antigravity CLI's own where it offers one (that needs its terminal sandbox to run on this computer). Elsewhere it is Hydor's: it goes by [the rules and the quick check of Custom's Auto](/guide/custom#auto-mode), and what that would stop outright is a card for you.
+
 **Other ACP agents** offer their own modes, listed once the agent has run.
 
 ### Keep a session confidential

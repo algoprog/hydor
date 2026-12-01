@@ -94,7 +94,7 @@ O que as permissões de uma sessão permitem decide quanto os cartões perguntam
 
 - **Planejar** (e **Somente leitura** do Codex): o agente pode ler as configurações do app e responder a perguntas, mas não muda nada. Ele diz o que mudaria. Uma exceção: as configurações da própria sessão dele. Peça a ele para sair do modo Planejar, usar outro modelo ou pensar com mais esforço, e ele pergunta a você em um cartão.
 - **Perguntar**, **Aceitar edições**, **Automático** e similares: as mudanças pedem confirmação em um cartão, como descrito acima.
-- **Ignorar** (Claude Code) e **Acesso total** (Codex): sem cartões; o agente faz as mudanças que você pede. Um formulário ainda aparece quando o agente precisa de detalhes.
+- **Ignorar** (Claude Code, Antigravity CLI, Grok Build) e **Acesso total** (Codex): sem cartões; o agente faz as mudanças que você pede. Um formulário ainda aparece quando o agente precisa de detalhes.
 - **Acesso total** do Custom: sem cartões de aprovação, inclusive para mudanças que normalmente perguntam sempre. Um formulário ainda aparece quando são necessários detalhes.
 
 Quaisquer que sejam as permissões, uma mudança nas permissões de uma sessão ou no limite de gastos dela pergunta a você em um cartão todas as vezes, sem **Permitir nesta sessão**: "Mudar esta sessão para Ignorar", "Aumentar o limite para US$ 20". Você pode pedir isso tanto no app quanto no terminal; o terminal mostra o mesmo cartão, e **y** ou **n** responde a ele.

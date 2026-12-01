@@ -115,6 +115,8 @@ In the session, a step Auto let through carries a small **Auto** label; hover ov
 
 [Settings → Capabilities → Custom](/settings?s=custom&find=Auto%20mode) has an **Auto mode** row whose (i) describes Auto mode in the same words; there is nothing to switch there.
 
+Auto in Antigravity CLI (where it has none of its own) goes by the same rules and check: see [What each permissions mode means](/guide/sessions#what-each-permissions-mode-means).
+
 ## The sandbox for commands
 
 In Auto mode, Custom's commands can run in a sandbox: they can change files only in the session's folder and in temporary folders, and everything else on the computer is read-only. They can still use the network. When the session works in a git worktree or a subfolder of a repository, the repository's own folder stays writable too, so git can commit. Package managers' caches move to a temporary folder. How the sandbox is made depends on your computer:

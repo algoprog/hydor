@@ -203,7 +203,7 @@ On a computer a column at the left lists seven sections, each with what it is se
     - **Full access**: never asks.
     - **Plan**: reads and plans only, until you approve.
 
-    Claude Code, Codex and Custom each have a mode that matches these. Other agents (Gemini CLI, OpenCode…) keep their own.
+    Claude Code, Codex, Custom, Antigravity CLI and Grok Build each have a mode that matches these (Grok Build has no **Plan** to start in). Other agents (Gemini CLI, OpenCode…) keep their own.
   - **Subagents it starts**: **Any**, or never above a tier.
   - **Step up when a check fails**: on unless you turn it off.
 - **Tools**: **What it may use** (seven switches, all on for a new agent, with **Turn all on** when some are off; see below), **Skills to favor** (see below) and **Connected apps**, shown when you have connected accounts (see below).

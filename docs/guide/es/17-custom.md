@@ -115,6 +115,8 @@ En la sesión, un paso que Auto dejó pasar lleva una pequeña etiqueta **Auto**
 
 [Configuración → Capacidades → Custom](/settings?s=custom&find=Auto%20mode) tiene una fila **Modo automático** cuyo (i) describe el Modo automático con las mismas palabras; no hay nada que activar ahí.
 
+El modo automático en Antigravity CLI (donde no tiene uno propio) se rige por las mismas reglas y la misma comprobación: consulta [Qué significa cada modo de permisos](/guide/sessions#what-each-permissions-mode-means).
+
 ## El entorno aislado para comandos
 
 En el modo Automático, los comandos de Custom pueden ejecutarse en un entorno aislado: solo pueden cambiar archivos en la carpeta de la sesión y en carpetas temporales, y todo lo demás en la computadora es de solo lectura. Aun así, pueden usar la red. Cuando la sesión trabaja en un worktree de Git o en una subcarpeta de un repositorio, la carpeta propia del repositorio también permanece con permiso de escritura, para que Git pueda hacer commits. Las cachés de los gestores de paquetes se mueven a una carpeta temporal. Cómo se crea el entorno aislado depende de tu computadora:

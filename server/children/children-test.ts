@@ -35,7 +35,7 @@ import { catchUp, CHILD_INSTRUCTIONS, children, findModel, liftsAt, LONG_REPLY, 
 import { mergeTables } from '../features/registry.ts';
 import type { SpawnAdditions } from '../features/types.ts';
 import { ancestorsOf, betweenAgents, childKeys, FROM_LEAD, parentOf, queueGoesOn, runningBelow, runningChildren, stillRunning, workStatus } from './family.ts';
-import { childMode, modeFamily } from './modes.ts';
+import { childMode, modeFamily, modeLevel, neverAsks } from './modes.ts';
 import { namedIn, noteAsked } from './asked.ts';
 
 if (!process.env.DATA_DIR?.startsWith('/tmp/') || process.env.PRICES_URL !== '') {
@@ -1739,29 +1739,85 @@ const programLead = (n: string, acpAgent: 'antigravity' | 'grok', o: { model?: s
 
 test('modes of Antigravity CLI and Grok Build: the same program keeps the parent’s own mode; across programs, never freer', () => {
   // The same ACP program: the parent’s own mode, whatever it is called.
-  assert.equal(childMode({ family: 'acp:grok', mode: 'whatever' }, 'acp:grok'), 'whatever');
+  assert.equal(childMode({ family: 'acp:grok', mode: 'edits' }, 'acp:grok'), 'edits');
+  // A mode of Grok Build’s that is not one of the app’s (it lists none of its own) is ask, for the same program too.
+  assert.equal(childMode({ family: 'acp:grok', mode: 'whatever' }, 'acp:grok'), 'default');
   assert.equal(childMode({ family: 'acp:antigravity', mode: 'accept-edits' }, 'acp:antigravity'), 'accept-edits');
   assert.equal(childMode({ family: 'acp:antigravity', mode: 'plan' }, 'acp:antigravity'), 'plan');
-  assert.equal(childMode({ family: 'acp:grok', mode: undefined }, 'acp:grok'), undefined);
+  // No mode of the lead's said yet: ask, which is where a Grok Build session starts.
+  assert.equal(childMode({ family: 'acp:grok', mode: undefined }, 'acp:grok'), 'default');
+  // Their own among the app’s (agents/acp-modes.ts): Bypass and Auto, and Grok Build’s Accept edits.
+  for (const m of ['bypass', 'auto', 'default', 'plan']) assert.equal(childMode({ family: 'acp:antigravity', mode: m }, 'acp:antigravity'), m);
+  for (const m of ['bypass', 'edits', 'default', 'plan']) assert.equal(childMode({ family: 'acp:grok', mode: m }, 'acp:grok'), m);
   // Antigravity CLI's modes sit in the scale: accept-edits is as free as Claude Code's acceptEdits, plan as plan.
   assert.equal(childMode({ family: 'acp:antigravity', mode: 'accept-edits' }, 'claude'), 'acceptEdits');
-  assert.equal(childMode({ family: 'claude', mode: 'bypassPermissions' }, 'acp:antigravity'), 'accept-edits');
+  assert.equal(childMode({ family: 'acp:antigravity', mode: 'auto' }, 'claude'), 'auto');
+  assert.equal(childMode({ family: 'acp:antigravity', mode: 'bypass' }, 'claude'), 'bypassPermissions');
+  assert.equal(childMode({ family: 'acp:antigravity', mode: 'bypass' }, 'codex'), 'full');
+  assert.equal(childMode({ family: 'acp:antigravity', mode: 'bypass' }, 'custom'), 'full');
+  assert.equal(childMode({ family: 'acp:grok', mode: 'bypass' }, 'claude'), 'bypassPermissions');
+  assert.equal(childMode({ family: 'acp:grok', mode: 'bypass' }, 'codex'), 'full');
+  assert.equal(childMode({ family: 'acp:grok', mode: 'edits' }, 'claude'), 'acceptEdits');
+  assert.equal(childMode({ family: 'acp:grok', mode: 'plan' }, 'claude'), 'plan');
+  // From the others to theirs: the freest of theirs that is no freer than the parent’s.
+  assert.equal(childMode({ family: 'claude', mode: 'bypassPermissions' }, 'acp:antigravity'), 'bypass');
+  assert.equal(childMode({ family: 'claude', mode: 'bypassPermissions' }, 'acp:grok'), 'bypass');
+  assert.equal(childMode({ family: 'codex', mode: 'full' }, 'acp:antigravity'), 'bypass');
+  assert.equal(childMode({ family: 'codex', mode: 'full' }, 'acp:grok'), 'bypass');
+  assert.equal(childMode({ family: 'custom', mode: 'full' }, 'acp:grok'), 'bypass');
+  assert.equal(childMode({ family: 'custom', mode: 'auto' }, 'acp:antigravity'), 'auto');
+  assert.equal(childMode({ family: 'claude', mode: 'auto' }, 'acp:antigravity'), 'auto');
+  assert.equal(childMode({ family: 'claude', mode: 'acceptEdits' }, 'acp:antigravity'), 'accept-edits');
+  assert.equal(childMode({ family: 'claude', mode: 'acceptEdits' }, 'acp:grok'), 'edits');
+  // Grok Build has no Auto: an Auto parent gets its Accept edits, never freer than the parent.
+  assert.equal(childMode({ family: 'custom', mode: 'auto' }, 'acp:grok'), 'edits');
+  assert.equal(childMode({ family: 'claude', mode: 'default' }, 'acp:grok'), 'default');
+  assert.equal(childMode({ family: 'claude', mode: 'default' }, 'acp:antigravity'), 'default');
+  // Plan both ways.
   assert.equal(childMode({ family: 'claude', mode: 'plan' }, 'acp:antigravity'), 'plan');
-  assert.equal(childMode({ family: 'codex', mode: 'full' }, 'acp:antigravity'), 'accept-edits');
-  // A program whose modes are not known here: its own default, from any parent.
-  assert.equal(childMode({ family: 'claude', mode: 'bypassPermissions' }, 'acp:grok'), undefined);
-  assert.equal(childMode({ family: 'claude', mode: 'plan' }, 'acp:grok'), undefined);
-  assert.equal(childMode({ family: 'claude', mode: 'acceptEdits' }, 'acp:grok'), undefined);
+  assert.equal(childMode({ family: 'claude', mode: 'plan' }, 'acp:grok'), 'plan');
+  assert.equal(childMode({ family: 'codex', mode: 'plan' }, 'acp:grok'), 'plan');
+  assert.equal(childMode({ family: 'acp:antigravity', mode: 'plan' }, 'codex'), 'plan');
+  assert.equal(childMode({ family: 'acp:grok', mode: 'plan' }, 'custom'), 'plan');
+  assert.equal(childMode({ family: 'acp:grok', mode: 'plan' }, 'acp:antigravity'), 'plan');
+  assert.equal(childMode({ family: 'acp:antigravity', mode: 'plan' }, 'acp:grok'), 'plan');
+  // A mode not known is ask: for them and from them.
   assert.equal(childMode({ family: 'acp:grok', mode: 'agent' }, 'claude'), 'default', 'a mode not known is ask');
   assert.equal(childMode({ family: 'acp:grok', mode: 'agent' }, 'acp:antigravity'), 'default');
+  assert.equal(childMode({ family: 'acp:grok', mode: 'agent' }, 'acp:grok'), 'default');
+  assert.equal(childMode({ family: 'acp:grok', mode: 'never-heard' }, 'codex'), 'read-only');
   // A mode of another program’s family that this one does not have: the freest of its own no freer than the parent's.
   assert.equal(childMode({ family: 'acp:antigravity', mode: 'never-heard' }, 'acp:antigravity'), 'default');
+  // Another ACP program, whose modes are not known here: its own default, from any parent.
+  assert.equal(childMode({ family: 'claude', mode: 'bypassPermissions' }, 'acp:gemini'), undefined);
+  assert.equal(childMode({ family: 'acp:grok', mode: 'bypass' }, 'acp:gemini'), undefined);
   assert.equal(modeFamily('acp', 'antigravity'), 'acp:antigravity');
   assert.equal(modeFamily('acp', 'grok'), 'acp:grok');
   assert.equal(modeFamily('acp', 'console'), 'custom');
   assert.equal(modeFamily('acp'), null);
   assert.equal(modeFamily('claude'), 'claude');
   assert.equal(modeFamily('codex'), 'codex');
+});
+
+test('neverAsks: Bypass of Antigravity CLI and of Grok Build, with Claude Code’s, Codex’s and Custom’s, and no other mode', () => {
+  for (const family of ['acp:antigravity', 'acp:grok']) {
+    assert.equal(neverAsks(family, 'bypass'), true, family);
+    for (const m of ['default', 'accept-edits', 'edits', 'auto', 'plan', 'agent', 'whatever', undefined]) assert.equal(neverAsks(family, m), false, `${family} ${m}`);
+  }
+  assert.equal(neverAsks('claude', 'bypassPermissions'), true);
+  assert.equal(neverAsks('codex', 'full'), true);
+  assert.equal(neverAsks('custom', 'full'), true);
+  // The names of the one are no way to never ask in another.
+  assert.equal(neverAsks('claude', 'bypass'), false);
+  assert.equal(neverAsks('acp:grok', 'full'), false);
+  assert.equal(neverAsks('acp:antigravity', 'bypassPermissions'), false);
+  assert.equal(neverAsks('acp:gemini', 'bypass'), false, 'an ACP agent whose modes are not known');
+  assert.equal(neverAsks(null, 'bypass'), false);
+  // How free: Accept edits and Auto of Antigravity CLI sit where Claude Code’s do.
+  assert.equal(modeLevel('acp:antigravity', 'accept-edits'), modeLevel('claude', 'acceptEdits'));
+  assert.equal(modeLevel('acp:antigravity', 'auto'), modeLevel('claude', 'auto'));
+  assert.equal(modeLevel('acp:grok', 'edits'), modeLevel('claude', 'acceptEdits'));
+  assert.equal(modeLevel('acp:grok', 'plan'), modeLevel('claude', 'plan'));
 });
 
 test('an Antigravity CLI lead’s subagent: its own program and the tier’s model at the tier’s effort, in the lead’s mode, said by name in the card', async () => {
@@ -1837,11 +1893,11 @@ test('a model its program lists stays with the program, though Custom has a mode
 });
 
 test('a Grok Build lead’s subagent: Grok 4.7 at the tier’s effort, in its own program, said by name in the card', async () => {
-  const k = programLead('e', 'grok', { effort: 'xhigh', mode: 'whatever' });
+  const k = programLead('e', 'grok', { effort: 'xhigh', mode: 'edits' });
   await call(k, 'start_child_session', { brief: 'List the commits since the last release.', tier: 'quick', title: 'Commits' });
   let o = sessions.created.at(-1)!;
   assert.deepEqual([o.agent, o.acpAgent, o.model, o.effort, o.subagent], ['acp', 'grok', 'grok-4.7', 'low', true]);
-  assert.equal(o.mode, 'whatever', 'the lead’s own mode');
+  assert.equal(o.mode, 'edits', 'the lead’s own mode');
   const d = notesOf(db, k, 'child').at(-1)!.data as ChildNote;
   assert.equal(d.label, 'Grok Build · Grok 4.7 · Quick');
   await call(k, 'start_child_session', { brief: 'Do the part as specified.' });

@@ -203,7 +203,7 @@ Auf einem Computer listet eine Spalte links sieben Bereiche auf, jeweils mit der
     - **Voller Zugriff**: fragt nie.
     - **Plan**: liest und plant nur, bis du genehmigst.
 
-    Claude Code, Codex und Custom haben jeweils einen passenden Modus dazu. Andere Agenten (Gemini CLI, OpenCode…) behalten ihre eigenen.
+    Claude Code, Codex, Custom, Antigravity CLI und Grok Build haben jeweils einen passenden Modus dazu (Grok Build hat keinen **Plan** zum Starten). Andere Agenten (Gemini CLI, OpenCode…) behalten ihre eigenen.
   - **Subagenten, die er startet**: **Beliebig** oder nie über einer bestimmten Leistungsstufe.
   - **Bei fehlgeschlagener Prüfung auf eine höhere Stufe wechseln**: eingeschaltet, solange du es nicht ausschaltest.
 - **Werkzeuge**: **Erlaubte Werkzeuge** (sieben Schalter, bei einem neuen Agenten alle eingeschaltet, mit **Alle aktivieren**, wenn einige ausgeschaltet sind; siehe unten), **Bevorzugte Skills** (siehe unten) und **Verbundene Apps**, angezeigt, wenn du Konten verbunden hast (siehe unten).

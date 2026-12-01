@@ -3,9 +3,9 @@
 //
 // The app is the ACP client. It opens a session (session/new, or session/load to continue one when the
 // agent can), sends prompts (session/prompt, which returns when the turn ends), answers permission
-// requests from the approval cards, and reads and writes files for the agent when asked. Every update
-// the agent sends goes into the session's transcript (server/history/acp.ts reads it back), since ACP
-// agents keep none the app can read.
+// requests from the approval cards (or itself, in a mode of its own: acp-modes.ts), and reads and writes
+// files for the agent when asked. Every update the agent sends goes into the session's transcript
+// (server/history/acp.ts reads it back), since ACP agents keep none the app can read.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,10 +17,13 @@ import { APP_ROOT, config } from '../config.ts';
 import { STORE_ENV, storeFile } from '../mcpservers/store.ts';
 import { AGENT_FILE, MODELS_DIR } from '../models/config.ts';
 import { kvGet, kvSet, type DB } from '../db.ts';
+import type { Verdict } from '../agent/review.ts';
+import type { StepInfo } from '../custom/review.ts';
 import type { GivenAdditions } from '../features/types.ts';
 import { PAGE_SERVER } from '../mcp.ts';
-import { acpBriefing, acpText, ownToolOf } from '../history/acp.ts';
+import { acpBriefing, acpDiffs, acpText, ownToolOf } from '../history/acp.ts';
 import type { Runner } from '../runner/client.ts';
+import { appMode, autoRules, DEFAULT_MODE, goAhead, modeMenu, modeName, reviewInfo, stepCard, type AcpMode, type Answers, type AppMode } from './acp-modes.ts';
 import { LiveAdapter, type ApprovalAnswer, type ImageInput, type LiveConfig, type ModelCall } from './live.ts';
 import { RpcPeer, RpcError } from './rpc.ts';
 import { which, WIN } from '../platform.ts';
@@ -330,6 +333,13 @@ export function turnUse(r: Json | null | undefined): TurnUse | null {
   return { in: fresh, out, cached, ...(usd !== undefined ? { usd } : {}) };
 }
 
+/** A request to go ahead the agent waits on: its call, the answers it takes, and the step. */
+interface Asked {
+  rpcId: string | number;
+  options: Json[];
+  tc: Json;
+}
+
 /** Why a turn ended when a restart of the app cut its agent's model call (its lead does not run it again a tier up for that). */
 export const CUT_BY_RESTART = 'The app restarted while this turn was waiting for its model, so the turn stopped there: send a message to carry on';
 
@@ -341,7 +351,7 @@ export class AcpLive extends LiveAdapter {
   private loading = false;
   private prompting = false;
   private promptDone?: Promise<void>;
-  private permissions = new Map<string, { rpcId: string | number; options: Json[] }>();
+  private permissions = new Map<string, Asked>();
   /** The ACP session has had the app's instructions (they go with its first message), by its id. */
   private briefed?: string;
   /** The running totals the agent last reported (for its ACP session), to tell what each model call used. */
@@ -351,11 +361,27 @@ export class AcpLive extends LiveAdapter {
   private turn = { text: '', tools: 0 };
   /** Lines the agent printed in this run so far; each transcript entry notes how many were handled. */
   private ln = 0;
-  /** After a restart: how far the replayed output was handled, the agent's requests answered, and the open turn's prompt call. */
-  private caught: { handled: number; answered: Set<string>; prompt?: string } | null = null;
-  /** What the agent offers, for the pickers. */
-  modes: { id: string; name: string; description?: string }[] = [];
+  /** After a restart: how far the replayed output was handled, the agent's requests answered, the open turn's prompt call, and the mode of the program's and the model last set. */
+  private caught: { handled: number; answered: Set<string>; prompt?: string; own?: string; model?: string } | null = null;
+  /** What the agent offers, for the pickers (its modes with the app's own beside them). */
+  modes: AcpMode[] = [];
   models: ModelOption[] = [];
+  /** Which of the agents with accounts this is: Antigravity CLI and Grok Build have modes of the app's own. */
+  private readonly acct: 'grok' | 'antigravity' | null;
+  /** The modes the program offers and the one it is in, and the app's mode on top of it, when the person picked one. */
+  private offered: AcpMode[] = [];
+  private own?: string;
+  private app?: AppMode;
+  /** The mode the program is being set to, until it has answered. */
+  private going?: string;
+  /** Reconnected after a restart of the app: until then nothing is said of the requests the replay asks again (what answers them is not set yet). */
+  private back = false;
+  /** The modes picked so far, set one after the other, so that the last one picked is the one that stays. */
+  private picks = 0;
+  private picking: Promise<unknown> = Promise.resolve();
+  /** Auto's check of a step its rules say nothing of (the helper model's; set by the session manager), and its decisions in this turn. */
+  review?: (step: StepInfo) => Promise<Verdict>;
+  private verdicts = new Map<string, Promise<Verdict>>();
   /** The agent's thought-level option (Grok Build's `reasoning_effort`), when it has one: the values it takes and the one set. */
   private thought: { id: string; options: string[]; current?: string } | null = null;
   /** The config options that stand for the model and the mode, for an agent that offers them that way (Antigravity CLI). */
@@ -374,6 +400,7 @@ export class AcpLive extends LiveAdapter {
     super(runner);
     this.sessionId = o.id;
     this.transcriptPath = o.transcript;
+    this.acct = acpAccountAgent(o.def);
     this.acpSession = o.acpSession;
     this.state.model = o.model;
     this.state.mode = o.mode;
@@ -473,7 +500,9 @@ export class AcpLive extends LiveAdapter {
       this.record({ t: 'session', acpSession: this.acpSession });
       this.offers(r);
     }
-    if (this.o.mode && this.modes.some((m) => m.id === this.o.mode)) await this.setMode(this.o.mode).catch(() => {});
+    // The mode asked for, when it is one it can be in; else the one it is in.
+    if (this.acct) this.state.mode = this.own ?? DEFAULT_MODE;
+    if (this.o.mode && this.modes.some((m) => m.id === this.o.mode)) await this.setMode(this.o.mode, true).catch(() => {});
     if (this.o.model && this.models.some((m) => m.value === this.o.model)) await this.setModel(this.o.model).catch(() => {});
     // The effort too, when the agent takes it for the model now set (it is skipped when the model does not take it).
     if (this.o.effort && this.takesEffort(this.o.effort)) await this.setEffort(this.o.effort).catch(() => {});
@@ -484,14 +513,17 @@ export class AcpLive extends LiveAdapter {
   /** Reconnected after the server restarted: the session is open; a turn still going shows as working until it ends. */
   restored() {
     this.catchUp();
-    // Requests asked again during the replay keep it waiting for you.
+    // Requests asked again during the replay: answered as the mode says, else they keep it waiting for you.
+    this.back = true;
+    this.reconsider();
     this.state.status = this.approvals.size ? 'waiting' : this.prompting ? 'working' : 'idle';
     this.changed();
   }
 
   /**
    * After a restart the runner replays all the agent printed in this run. The transcript says how far
-   * that was handled (and which of the agent's requests were answered) and whether a turn is open.
+   * that was handled (and which of the agent's requests were answered), whether a turn is open, and the
+   * mode and the model the session was last set to.
    */
   private catchUp() {
     if (this.caught) return this.caught;
@@ -501,6 +533,9 @@ export class AcpLive extends LiveAdapter {
     let promptCall: string | undefined;
     let inRun = false;
     let handled = 0;
+    let model: string | undefined;
+    let picked: { mode: string; app?: Answers } | undefined;
+    let own: string | undefined;
     let answered = new Set<string>();
     let all = new Set<string>();
     try {
@@ -519,6 +554,14 @@ export class AcpLive extends LiveAdapter {
           } else if (l.startsWith('{"t":"rpc"')) {
             const id = /"id":"([^"]*)"/.exec(l)?.[1];
             if (id != null) (inRun ? answered : all).add(id);
+          } else if (inRun && l.startsWith('{"t":"mode"')) {
+            const m: Json = JSON.parse(l);
+            picked = { mode: String(m.mode), ...(m.app ? { app: m.app as Answers } : {}) };
+            own = m.own ?? own;
+          } else if (inRun && l.startsWith('{"t":"model"')) model = JSON.parse(l).model;
+          else if (inRun && l.startsWith('{"t":"update"') && l.includes('"current_mode_update"')) {
+            const u: Json = JSON.parse(l).u;
+            if (u?.sessionUpdate === 'current_mode_update' && u.currentModeId) own = String(u.currentModeId);
           }
           if (inRun) handled = Math.max(handled, Number(/"ln":(\d+)\}$/.exec(l)?.[1] ?? 0));
         });
@@ -526,15 +569,41 @@ export class AcpLive extends LiveAdapter {
     this.prompting = prompted > ended;
     // A transcript from before runs were noted: take all of it as handled.
     const prompt = this.prompting ? promptCall : undefined;
-    this.caught = handled || answered.size ? { handled, answered, prompt } : { handled: Infinity, answered: all, prompt };
+    this.caught = { ...(handled || answered.size ? { handled, answered } : { handled: Infinity, answered: all }), prompt, own, model };
+    // The mode as it was left: a session taken out of Bypass, say, does not come back in the one it started with.
+    this.own = own ?? this.own;
+    if (picked?.app) this.app = { id: picked.mode, answers: picked.app, own: own ?? '' };
+    if (model) this.state.model = model;
+    this.showMode(picked?.mode);
     return this.caught;
+  }
+
+  /** What a line handled before the restart said of what the agent offers (its modes, models and options), for the pickers. */
+  private recall(m: Json) {
+    const u: Json | undefined = m.method === 'session/update' ? m.params?.update : undefined;
+    const r: Json | undefined = m.id != null && !m.method && m.result && typeof m.result === 'object' ? m.result : undefined;
+    const options = u?.sessionUpdate === 'config_option_update' ? u.configOptions : r && !r.modes && !r.models ? r.configOptions : undefined;
+    if (r && (r.modes || r.models)) this.offers(r);
+    else if (Array.isArray(options)) this.optionsChanged(options);
+    else return;
+    // The transcript says which mode and model were set since; those among the agent's options say it there.
+    if (!this.modeOption && this.caught?.own !== undefined) this.own = this.caught.own;
+    this.showMode();
+    if (!this.modelOption && this.caught?.model) this.state.model = this.caught.model;
+  }
+
+  /** The modes the menu lists, and the one the session is in: the app's on top of the program's, unless that went into its Plan by itself. */
+  private showMode(otherwise?: string) {
+    this.modes = modeMenu(this.acct, this.offered);
+    const mode = this.app && this.own !== 'plan' ? this.app.id : (this.own ?? otherwise);
+    if (mode) this.state.mode = mode;
   }
 
   /** Modes and models the agent offers for the session (as `modes` and `models`, or as config options), and its plan. */
   private offers(r: Json | null | undefined) {
     if (Array.isArray(r?.modes?.availableModes)) {
-      this.modes = r!.modes.availableModes.map((m: Json) => ({ id: String(m.id), name: String(m.name ?? m.id), description: m.description ?? undefined }));
-      if (r!.modes.currentModeId) this.state.mode = String(r!.modes.currentModeId);
+      this.offered = r!.modes.availableModes.map((m: Json) => ({ id: String(m.id), name: String(m.name ?? m.id), description: m.description ?? undefined }));
+      if (r!.modes.currentModeId) this.own = String(r!.modes.currentModeId);
     }
     this.thought = thoughtOption(r?.configOptions);
     const listed: Json[] | null = Array.isArray(r?.models?.availableModels) ? r!.models.availableModels : null;
@@ -546,6 +615,7 @@ export class AcpLive extends LiveAdapter {
       if (r!.models.currentModelId) this.state.model = String(r!.models.currentModelId);
     }
     this.pickersFrom(r?.configOptions, !listed || paired, !Array.isArray(r?.modes?.availableModes));
+    this.showMode();
     if (this.thought?.current) this.state.effort = this.thought.current;
     // Antigravity CLI names the account's plan (its tier) when a session opens.
     const tier = r?._meta?.antigravity?.tier;
@@ -563,8 +633,9 @@ export class AcpLive extends LiveAdapter {
     const o = modes || this.modeOption ? selectOption(configOptions, 'mode') : null;
     if (o) {
       this.modeOption = o.id;
-      this.modes = o.values.map((v) => ({ id: v.value, name: v.name, description: v.description }));
-      if (o.current) this.state.mode = o.current;
+      this.offered = o.values.map((v) => ({ id: v.value, name: v.name, description: v.description }));
+      if (o.current) this.own = o.current;
+      this.showMode();
     }
   }
 
@@ -619,13 +690,14 @@ export class AcpLive extends LiveAdapter {
     if (replay) {
       const c = this.catchUp();
       if (this.ln <= c.handled) {
-        if (m.id != null && m.method && !c.answered.has(String(m.id))) this.onRequest(m);
+        if (m.id != null && m.method && !c.answered.has(String(m.id))) this.onRequest(m, replay);
+        else this.recall(m);
         return;
       }
     }
     this.touch();
     if (this.rpc.settle(m)) return;
-    if (m.id != null && m.method) return void this.onRequest(m);
+    if (m.id != null && m.method) return void this.onRequest(m, replay);
     if (m.method === 'session/update') {
       const u = m.params?.update;
       if (!u || this.loading) return;
@@ -634,10 +706,13 @@ export class AcpLive extends LiveAdapter {
         if (u.sessionUpdate === 'agent_message_chunk' && typeof u.content?.text === 'string') this.turn.text = (this.turn.text + u.content.text).slice(-2000);
         else if (u.sessionUpdate === 'tool_call' || u.sessionUpdate === 'tool_call_update') this.turn.tools++;
       }
-      this.record({ t: 'update', u });
+      // Its word that it took up the mode it was just set to is no news.
+      if (u.sessionUpdate !== 'current_mode_update' || (u.currentModeId !== this.own && u.currentModeId !== this.going)) this.record({ t: 'update', u });
       if (u.sessionUpdate === 'current_mode_update' && u.currentModeId) {
-        this.state.mode = String(u.currentModeId);
+        this.own = String(u.currentModeId);
+        this.showMode();
         this.changed();
+        this.reconsider();
       }
       if (u.sessionUpdate === 'config_option_update') this.optionsChanged(u.configOptions);
       return;
@@ -695,39 +770,15 @@ export class AcpLive extends LiveAdapter {
     this.record({ t: 'rpc', id: String(id) });
   }
 
-  private onRequest(m: Json) {
+  private onRequest(m: Json, replay = false) {
     const p: Json = m.params ?? {};
     switch (m.method) {
       case 'session/request_permission': {
         const tc: Json = p.toolCall ?? {};
         const id = String(m.id);
         const options: Json[] = Array.isArray(p.options) ? p.options : [];
-        // An ACP agent may ask before every MCP tool (Antigravity CLI and Grok Build do). The app's own are no different
-        // there than in Claude Code and Codex: used without asking, those that need the person's word asking for it themselves.
-        const yes = this.isOwnTool(tc) ? options.find((o) => o?.kind === 'allow_once' && o.optionId != null) : undefined;
-        if (yes) return void this.reply(m.id, { outcome: { outcome: 'selected', optionId: yes.optionId } });
-        this.permissions.set(id, { rpcId: m.id, options });
-        // A question from one of Pi's extensions (a select or confirm dialog) says it all in its title; its raw input is only the dialog's plumbing.
-        const dialog = ['select', 'confirm', 'input', 'editor'].includes(String(tc.rawInput?.method));
-        const detail = tc.rawInput?.command
-          ? Array.isArray(tc.rawInput.command)
-            ? tc.rawInput.command.join(' ')
-            : String(tc.rawInput.command)
-          : acpText(tc.content) || (dialog ? String(tc.rawInput.message ?? '') : tc.rawInput ? JSON.stringify(tc.rawInput, null, 2) : '');
-        this.approvals.set(id, {
-          id,
-          itemId: tc.toolCallId,
-          ...(typeof tc.rawInput?.description === 'string' && tc.rawInput.description.trim() ? { say: tc.rawInput.description.trim().slice(0, 300) } : {}),
-          kind: tc.kind === 'execute' ? 'command' : tc.kind === 'edit' || tc.kind === 'delete' || tc.kind === 'move' ? 'file' : 'other',
-          title: String(tc.title ?? 'The agent asks to go ahead'),
-          detail: detail.slice(0, 4000),
-          options: options.map(
-            (o): ApprovalOption => ({ id: String(o.optionId), label: String(o.name ?? o.optionId), style: String(o.kind).startsWith('reject') || /^(no|deny|decline|cancel|reject)\b/i.test(String(o.name ?? '')) ? 'danger' : o.kind === 'allow_once' ? 'primary' : 'default' }),
-          ),
-          createdAt: Date.now(),
-        });
-        this.state.status = 'waiting';
-        this.changed();
+        this.permissions.set(id, { rpcId: m.id, options, tc });
+        if (!replay || this.back) this.consider(id);
         return;
       }
       case 'fs/read_text_file': {
@@ -757,6 +808,84 @@ export class AcpLive extends LiveAdapter {
       default:
         this.reply(m.id, null, `${m.method} is not supported by this client`, -32601);
     }
+  }
+
+  /** What the app answers for the agent now: in a mode of its own, while the program has not gone into its Plan by itself. */
+  private get answers(): Answers | undefined {
+    return this.app && this.own !== 'plan' ? this.app.answers : undefined;
+  }
+
+  /** What becomes of a step the agent asks about: the app's answer, when it has one for it, else a card for the person. */
+  private consider(id: string) {
+    const p = this.permissions.get(id);
+    if (!p) return;
+    // An ACP agent may ask before every MCP tool (Antigravity CLI and Grok Build do). The app's own are no different
+    // there than in Claude Code and Codex: used without asking, those that need the person's word asking for it themselves.
+    const own = this.isOwnTool(p.tc) ? p.options.find((o) => o?.kind === 'allow_once' && o.optionId != null) : undefined;
+    if (own) return this.allow(id, own.optionId);
+    const yes = goAhead(p.tc, p.options);
+    const answers = yes !== undefined ? this.answers : undefined;
+    if (answers === 'bypass') this.allow(id, yes!);
+    else if (answers) void this.check(id, p, answers, yes!);
+    else this.card(id, p);
+  }
+
+  /** The steps still open, after a change of mode: the app's answers where it has them now, else their cards. */
+  private reconsider() {
+    for (const id of [...this.permissions.keys()]) this.consider(id);
+  }
+
+  /** Auto's check of a step (or, in Accept edits, whether it is an edit in the folder): it goes ahead, or the person is asked. */
+  private async check(id: string, p: Asked, answers: Answers, yes: string) {
+    const v = answers === 'auto' ? await this.verdict(p.tc) : p.tc.kind === 'edit' ? autoRules(p.tc, this.o.cwd) : null;
+    // Answered meanwhile, ended with its turn, or under another mode now (which considered it again).
+    if (this.permissions.get(id) !== p || this.answers !== answers) return;
+    if (v?.decision !== 'allow') return this.card(id, p, answers === 'auto' ? v?.reason : undefined);
+    // The step says why it went ahead, as Custom's do.
+    if (answers === 'auto' && p.tc.toolCallId) this.record({ t: 'update', u: { sessionUpdate: 'tool_call_update', toolCallId: p.tc.toolCallId, _meta: { auto: `Auto: ${v.reason}` } } });
+    this.allow(id, yes);
+  }
+
+  /** What Auto decides of a step: by its rules, else by the check, whose answer holds for the turn. */
+  private verdict(tc: Json): Promise<Verdict> | Verdict {
+    const said = autoRules(tc, this.o.cwd);
+    if (said) return said;
+    const none: Verdict = { decision: 'ask', reason: 'there is no reviewer to check it' };
+    if (!this.review) return none;
+    const step = reviewInfo(tc, this.o.cwd);
+    const sig = JSON.stringify(step);
+    let v = this.verdicts.get(sig);
+    if (!v) this.verdicts.set(sig, (v = this.review(step).catch(() => none)));
+    return v;
+  }
+
+  /** The app lets a step go ahead, this once. */
+  private allow(id: string, optionId: string) {
+    const p = this.permissions.get(id);
+    if (!p) return;
+    this.reply(p.rpcId, { outcome: { outcome: 'selected', optionId } });
+    this.permissions.delete(id);
+    if (!this.approvals.delete(id)) return;
+    if (this.state.status === 'waiting' && !this.approvals.size) this.state.status = 'working';
+    this.changed();
+  }
+
+  /** Asks the person about a step; `why`: what Auto's check said of it. */
+  private card(id: string, p: Asked, why?: string) {
+    if (this.approvals.has(id)) return;
+    const { title, ...shown } = stepCard(p.tc, acpText(p.tc.content), acpDiffs(p.tc.content));
+    this.approvals.set(id, {
+      id,
+      itemId: p.tc.toolCallId,
+      ...shown,
+      title: why ? `Auto: ${why} · ${title}` : title,
+      options: p.options.map(
+        (o): ApprovalOption => ({ id: String(o.optionId), label: String(o.name ?? o.optionId), style: String(o.kind).startsWith('reject') || /^(no|deny|decline|cancel|reject)\b/i.test(String(o.name ?? '')) ? 'danger' : o.kind === 'allow_once' ? 'primary' : 'default' }),
+      ),
+      createdAt: Date.now(),
+    });
+    this.state.status = 'waiting';
+    this.changed();
   }
 
   /** Whether a step the agent asks about is one of the app's own tools, as its program names it, and one this session has. */
@@ -808,6 +937,7 @@ export class AcpLive extends LiveAdapter {
     this.record({ t: 'prompt', id, text, images: images.length || undefined, rpc: this.rpc.nextId() });
     this.prompting = true;
     this.limitStopped = false;
+    this.verdicts.clear();
     this.turn = { text: '', tools: 0 };
     this.state.status = 'working';
     this.state.turnStartedAt = Date.now();
@@ -851,7 +981,7 @@ export class AcpLive extends LiveAdapter {
     this.prompting = false;
     // Requests the agent left open end with the turn.
     for (const p of this.permissions.values()) this.reply(p.rpcId, { outcome: { outcome: 'cancelled' } });
-    const acct = acpAccountAgent(this.o.def);
+    const acct = this.acct;
     // Grok Build and Antigravity CLI say what a turn used as it ends (Custom after each model call, in its updates).
     const used = acct ? turnUse(why?.result) : null;
     this.record({ t: 'end', ...r, ...(used ? { used } : {}) });
@@ -914,10 +1044,57 @@ export class AcpLive extends LiveAdapter {
     this.changed();
   }
 
-  private async setMode(modeId: string) {
-    if (this.modeOption) await this.setOption(this.modeOption, modeId);
-    else await this.rpc.call('session/set_mode', { sessionId: this.acpSession, modeId }, 15_000);
-    this.state.mode = modeId;
+  /**
+   * Sets the session's mode: the program's own, or one of the app's, for which the program goes into the mode it runs in
+   * meanwhile. `starting`: as the session opens, which is no change to tell of.
+   */
+  private setMode(id: string, starting = false): Promise<void> {
+    const n = ++this.picks;
+    const p = this.picking
+      .then(() => this.setModeNow(id, starting, n))
+      // What came meanwhile was left to the change, taken or refused; with another one picked by now, to that one.
+      .finally(() => n === this.picks && this.reconsider());
+    this.picking = p.catch(() => {});
+    return p;
+  }
+
+  private async setModeNow(id: string, starting: boolean, n: number) {
+    if (this.acct && !this.modes.some((m) => m.id === id)) throw new Error(`${this.o.def.name} has no such mode`);
+    const app = appMode(this.acct, id, this.offered);
+    const was = this.app;
+    const shown = this.state.mode;
+    // From here on the app answers no more than both modes let it: the change is the person's word, the program's is still to come.
+    if (app?.answers !== was?.answers) this.app = undefined;
+    const own = app ? app.own : id;
+    // Grok Build lists no modes (its Plan it goes into by itself), so it is only set back to the usual one out of that.
+    const set = this.acct === 'grok' ? this.own !== undefined && this.own !== own : !app || own !== this.own;
+    try {
+      if (set) await this.setOwn(own);
+    } catch (e) {
+      // A mode of the app's does not hang on the program's, unless that is its Plan.
+      if (!app || this.own === 'plan') {
+        this.app = was;
+        this.state.mode = shown;
+        this.showMode();
+        throw e;
+      }
+    }
+    this.app = app;
+    this.state.mode = id;
+    this.record({ t: 'mode', mode: id, ...(app ? { app: app.answers } : {}), ...(this.own !== undefined ? { own: this.own } : {}) });
+    if (!starting && shown !== id && n === this.picks && this.o.def.id !== CONSOLE_ID) this.note(`Permissions: ${modeName(this.modes, id)}`);
+  }
+
+  /** Sets the program's own mode. */
+  private async setOwn(modeId: string) {
+    this.going = modeId;
+    try {
+      if (this.modeOption) await this.setOption(this.modeOption, modeId);
+      else await this.rpc.call('session/set_mode', { sessionId: this.acpSession, modeId }, 15_000);
+      this.own = modeId;
+    } finally {
+      this.going = undefined;
+    }
   }
 
   private async setModel(modelId: string) {

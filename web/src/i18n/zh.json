@@ -31437,5 +31437,15 @@
   "keep same in step skills plugins connections connected apps mcp servers two machines another machine sync pick settings machines machine menu more the same on both laptop gpu box server sign in keys never travel": "保持 同步 一致 skills 技能 plugins 插件 connections 连接 connected apps 已连接的应用 mcp servers MCP 服务器 两台机器 另一台机器 machines 机器 machine 设置 选择 菜单 更多 两边相同 笔记本电脑 laptop gpu box 服务器 server 登录 密钥 keys 不会同步",
   "move scheduled task schedule another machine computer laptop gpu box server run there only migrate transfer what it needs project folder agent sign in keys time zone webhook address paused move to another machine task menu schedules right click": "移动 定时任务 scheduled task 计划 schedule 另一台机器 电脑 笔记本电脑 laptop gpu box 服务器 server 只在那边运行 迁移 转移 所需条件 项目文件夹 智能体 登录 密钥 keys 时区 time zone webhook 地址 已暂停 移到另一台机器 任务菜单 任务 计划 右键",
   "use a shared folder link project nas network drive mounted container path same folder both machines no copy nothing copied linked shared folder agents settings skills notes in step send to another machine how project menu more": "使用共享文件夹 关联 链接 项目 nas 网络驱动器 已挂载 容器路径 同一个文件夹 两台机器 不复制 没有文件被复制 已关联 共享文件夹 智能体 设置 技能 备注 同步 发送到另一台机器 如何 项目菜单 更多",
-  "Link them": "关联"
+  "Link them": "关联",
+  "Auto: {0}": "自动：{0}",
+  "Auto: {0} · {1}": "自动：{0} · {1}",
+  "Plans first and waits for your go-ahead": "先做计划，等你同意后再继续",
+  "Run a command": "运行命令",
+  "reads a file that holds keys or passwords": "读取存有密钥或密码的文件",
+  "there is no reviewer to check it": "没有可检查它的审查者",
+  "Asks before edits and commands": "编辑和运行命令之前先询问",
+  "Routine steps go ahead, risky ones ask you": "常规步骤直接进行，有风险的会询问你",
+  "Read a file": "读取文件",
+  "{0} has no such mode": "{0} 没有该模式"
 }

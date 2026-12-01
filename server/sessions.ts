@@ -45,6 +45,7 @@ import { approvalKind, quickAnswer, type InboxItem } from '../shared/inbox.ts';
 import { accountById, accountEnv, accountOfPath, accountPool, apiCreditOn, apiKeyOf, autoSwitchOn, claudeTranscriptOf, clearWay, grokSessionMove, historyMoves, moveAcross, ownMcpServers, shareTrust } from './accounts.ts';
 import { deletePath } from './files.ts';
 import { AcpLive, acpAgent, acpAgents, acpSessionOf, acpTranscriptPath, ACP_DIR, CONSOLE_ID, findCommand } from './agents/acp.ts';
+import { DEFAULT_MODE, modeMenu, type AcpMode } from './agents/acp-modes.ts';
 import { acpEnvFor, ensureClaude, ensureCommand } from './clients.ts';
 import { customTurnBefore, prepareCustomFork, restoreCustomFiles } from './custom/fork.ts';
 import { goalAction, goalNotSetText, goalOnCreate, goalResetRefusal, goalStartIgnored, goalStartRefusal, goalStopAll } from './goals/driver.ts';
@@ -59,6 +60,7 @@ import { carriedBrowserOnly, checkBrowserOnlyHandoff } from './browser/handoff.t
 import { carriedExtra, checkHandoff, checkModelSwitch, confidentialStart, confidentialTitle, localModel } from './confidential/index.ts';
 import { agentStart } from './assistants/rules.ts';
 import { autoPlan, tierNote } from './assistants/auto.ts';
+import { reviewStep } from './custom/review.ts';
 import { noteModels } from './assistants/tiers.ts';
 import { CALL_TOOL, CALL_TOOL_NOTE } from './mcp-fit.ts';
 import { AUTO_MODEL, tierProgram, type Tier, type TierNote, type TierPick } from '../shared/tiers.ts';
@@ -459,6 +461,9 @@ function carried(db: DB, key: string): SessionExtra | undefined {
   const b = carriedBrowserOnly(db, key);
   return a || b ? { ...a, ...b } : undefined;
 }
+/** An ACP agent's mode, as a catalog lists it. */
+const asMode = (m: AcpMode): AgentCatalog['modes'][number] => ({ value: m.id, label: m.name, description: m.description ?? '' });
+
 /** What the subagent helpers read of a manager (also of the stand-ins that tests make of one). */
 const leadsOf = (m: SessionManager): Leads => ({ db: (m as any).db, lives: (m as any).lives, external: (m as any).external });
 
@@ -528,6 +533,13 @@ export class SessionManager extends EventEmitter {
     wikiJobEvents.on('end', (space: string | null, state: string) => void this.buildReached(space, state));
     setInterval(() => this.wakeSnoozed(), 30_000).unref();
     db.exec('create table if not exists checkpoints (key text not null, at integer not null, commit_id text not null); create index if not exists checkpoints_key on checkpoints (key, at);');
+    // Until 0.130 an ACP session in which no mode was picked was kept as in "auto" once resumed. Some agents have a mode of that name
+    // (Antigravity CLI, Goose), which nobody had chosen: those sessions are in no mode picked again, once. (Custom's is left: a
+    // Custom session is always started in a mode.)
+    if (!kvGet(db, 'acp.auto-mode')) {
+      db.prepare(`update app_sessions set mode = null where agent = 'acp' and mode = 'auto' and coalesce(acp_agent, '') <> ?`).run(CONSOLE_ID);
+      kvSet(db, 'acp.auto-mode', '1');
+    }
     setInterval(() => this.sweepTimelines(), 60_000).unref();
     this.external = new ExternalWatcher(
       (key) => this.lives.has(key),
@@ -1461,8 +1473,11 @@ export class SessionManager extends EventEmitter {
     }
     this.lives.set(l.key, l);
     const { adapter, key } = l;
-    if (adapter instanceof AcpLive)
+    if (adapter instanceof AcpLive) {
       adapter.ownTools = () => new Set([CALL_TOOL, ...runTools({ runId: l.runner.meta.runId, key, agent: 'acp', acpAgent: l.acpAgent, cwd: l.cwd, deps: featureDeps() }).map((t) => t.name)]);
+      // Auto, for an agent whose Auto is the app's (agents/acp-modes.ts): the check Custom's Auto asks for.
+      adapter.review = (step) => reviewStep(this.db, this, key, l.cwd, step);
+    }
     const emitLive = () => {
       if (this.liveTimers.has(key)) return;
       this.liveTimers.set(
@@ -1838,7 +1853,7 @@ export class SessionManager extends EventEmitter {
     this.attach(l);
     try {
       await adapter.boot(!!opts.resume);
-      this.acpOffers.set(def.id, { models: adapter.models, modes: adapter.modes.map((m) => ({ value: m.id, label: m.name, description: m.description ?? '' })) });
+      this.acpOffers.set(def.id, { models: adapter.models, modes: adapter.modes.map(asMode) });
     } catch (e) {
       const tail = lastWords(runner.stderrTail());
       adapter.stop();
@@ -3193,20 +3208,21 @@ export class SessionManager extends EventEmitter {
     const prefs = this.summary(key)?.prefs ?? {};
     const model = (cfg.model ?? prefs.model) || undefined;
     const effort = (cfg.effort ?? prefs.effort) || undefined;
-    const mode = (cfg.mode ?? prefs.mode) || (agent === 'claude' ? 'default' : 'auto');
+    // An ACP agent in no mode picked starts in its own.
+    const mode = (cfg.mode ?? prefs.mode) || (agent === 'claude' ? 'default' : agent === 'codex' ? 'auto' : undefined);
     const hasTranscript = !!this.transcriptFor(key) && fs.existsSync(this.transcriptFor(key)!);
     // The account it ran as: its history is in that account's folder, where the agent looks for it (an ACP agent has one only for Grok Build).
     const account = this.accountOf(key);
     if (agent === 'acp') {
       const r = this.db.prepare('select acp_agent from app_sessions where key = ?').get(key) as { acp_agent: string | null } | undefined;
-      await this.spawn('acp', cwd, { sessionId: id, resume: true, model, effort, mode: cfg.mode ?? prefs.mode ?? undefined, account, acpAgent: r?.acp_agent ?? undefined, prompt });
+      await this.spawn('acp', cwd, { sessionId: id, resume: true, model, effort, mode, account, acpAgent: r?.acp_agent ?? undefined, prompt });
     } else await this.spawn(agent, cwd, agent === 'claude' ? { sessionId: id, resume: hasTranscript, model, effort, mode, account, prompt, subscriptionOnly } : { threadId: id, model, effort, mode, account, prompt });
     this.db
       .prepare(
         `insert into app_sessions (key, agent, cwd, model, effort, mode, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?)
          on conflict(key) do update set model = coalesce(excluded.model, model), effort = coalesce(excluded.effort, effort), mode = coalesce(excluded.mode, mode), updated_at = excluded.updated_at`,
       )
-      .run(key, agent, cwd, model ?? null, effort ?? null, mode, Date.now(), Date.now());
+      .run(key, agent, cwd, model ?? null, effort ?? null, mode ?? null, Date.now(), Date.now());
     if (account) this.db.prepare('update app_sessions set account = ? where key = ?').run(account, key);
   }
 
@@ -4557,14 +4573,17 @@ export class SessionManager extends EventEmitter {
       // Grok Build and Antigravity CLI say their models (and their efforts) before any session: their program is asked briefly.
       // Antigravity CLI's own list stays the one to pick from: a session knows the thinking levels of its own model only.
       const acct = acpAccountAgent(acpAgents(this.db).find((a) => a.id === acpId));
+      // Their permission modes too: the app knows them, its own among them.
+      const modes = o?.modes ?? modeMenu(acct, []).map(asMode);
+      const defaultMode = acct ? DEFAULT_MODE : '';
       if (acct && (acct === 'antigravity' || !o?.models.length)) {
         const models = await acpControl(this.db, acct).models().catch(() => []);
         // Its tiers follow what it offers, as those of Claude Code and Codex do (below).
         if (tierProgram('acp', acpId) === acct) noteModels(this.db, acct, models.length ? models : (o?.models ?? []));
-        return { models: models.length ? models : (o?.models ?? []), modes: o?.modes ?? [], defaultMode: '' };
+        return { models: models.length ? models : (o?.models ?? []), modes, defaultMode };
       }
       if (acct && tierProgram('acp', acpId) === acct) noteModels(this.db, acct, o?.models ?? []);
-      return { models: o?.models ?? [], modes: o?.modes ?? [], defaultMode: '' };
+      return { models: o?.models ?? [], modes, defaultMode };
     }
     if (agent === 'claude') {
       const models = await this.modelsOf('claude');

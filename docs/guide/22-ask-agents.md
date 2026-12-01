@@ -94,7 +94,7 @@ What a session's permissions allow decides how much the cards ask:
 
 - **Plan** (and Codex's **Read only**): the agent can read the app's settings and answer questions, but changes nothing. It tells you what it would change. One exception: its own session's settings. Ask it to leave Plan mode, use another model or think harder, and it asks you on a card.
 - **Ask**, **Accept edits**, **Auto** and the like: changes ask on a card, as above.
-- **Bypass** (Claude Code) and **Full access** (Codex): no cards; the agent makes the changes you ask for. A form still shows when the agent needs details.
+- **Bypass** (Claude Code, Antigravity CLI, Grok Build) and **Full access** (Codex): no cards; the agent makes the changes you ask for. A form still shows when the agent needs details.
 - Custom's **Full access**: no approval cards, including for changes that normally ask every time. A form still shows when details are needed.
 
 Whatever the permissions, a change to a session's permissions or its spending cap asks you on a card every time, with no **Allow for this session**: "Switch this session to Bypass", "Raise the cap to $20". You can ask for these in the app and in the terminal alike; the terminal shows the same card, and **y** or **n** answers it.

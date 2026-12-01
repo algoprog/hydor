@@ -203,7 +203,7 @@ Sur un ordinateur, une colonne à gauche liste sept sections, chacune avec son r
     - **Accès complet** : ne demande jamais.
     - **Plan** : lit et planifie seulement, jusqu’à votre approbation.
 
-    Claude Code, Codex et Custom ont chacun un mode équivalent. Les autres agents (Gemini CLI, OpenCode…) gardent les leurs.
+    Claude Code, Codex, Custom, Antigravity CLI et Grok Build ont chacun un mode équivalent (Grok Build n’a pas de mode **Planifier** pour démarrer). Les autres agents (Gemini CLI, OpenCode…) gardent les leurs.
   - **Sous-agents qu’il démarre** : **Tous**, ou jamais au-dessus d’un niveau.
   - **Monter d’un niveau quand une vérification échoue** : activé sauf si vous le désactivez.
 - **Outils** : **Ce qu’il peut utiliser** (sept interrupteurs, tous activés pour un nouvel agent, avec **Tout activer** quand certains sont désactivés ; voir plus bas), **Compétences à privilégier** (voir plus bas) et **Apps connectées**, affichées quand vous avez des comptes connectés (voir plus bas).

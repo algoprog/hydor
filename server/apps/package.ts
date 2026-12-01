@@ -17,6 +17,7 @@ import { appSummary } from '../../shared/app-summary.ts';
 import { allSteps, checkFlow, cleanData, cleanFlow, cleanRequires, DATA_LIMITS, modelsUsed } from '../../shared/app-manifest.ts';
 import { ASSET_NAME, MEDIA_LIMITS, type AppAsset } from '../../shared/app-media.ts';
 import { cleanSecrets } from '../../shared/app-secrets.ts';
+import { NEVER_ASKS } from '../../shared/assistants.ts';
 import { tierLabel } from '../../shared/tiers.ts';
 import type { AgentModel } from '../../shared/types.ts';
 import { AGENT_FILE } from '../models/config.ts';
@@ -71,7 +72,7 @@ function filesOf(db: DB, assets: Record<string, AppAsset> | undefined): Record<s
 }
 
 /** Modes that do everything without asking: an installed template starts in Auto instead. */
-const SKIP_ASKING = new Set(['bypassPermissions', 'full', 'danger-full-access', 'full-access']);
+const SKIP_ASKING = new Set([...NEVER_ASKS, 'danger-full-access', 'full-access']);
 
 // ---- out ---------------------------------------------------------------------------------------------------
 

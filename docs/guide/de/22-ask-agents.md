@@ -94,7 +94,7 @@ Die Berechtigungen einer Sitzung bestimmen, wann eine Karte nachfragt:
 
 - **Plan** und bei Codex **Nur lesen**: Der Agent darf Einstellungen lesen und Fragen beantworten, aber nichts ändern. Er beschreibt die vorgesehenen Änderungen. Eine Ausnahme sind die Einstellungen seiner eigenen Sitzung: Wenn du ihn bittest, den Plan-Modus zu verlassen, das Modell zu wechseln oder gründlicher nachzudenken, fragt er auf einer Karte nach.
 - **Fragen**, **Änderungen akzeptieren**, **Automatisch** und ähnliche Modi: Änderungen benötigen die oben beschriebenen Bestätigungskarten.
-- **Bypass** bei Claude Code und **Voller Zugriff** bei Codex: Der Agent führt deine beauftragten Änderungen ohne Bestätigungskarte aus. Braucht er Angaben, erscheint weiterhin ein Formular.
+- **Bypass** bei Claude Code, Antigravity CLI und Grok Build und **Voller Zugriff** bei Codex: Der Agent führt deine beauftragten Änderungen ohne Bestätigungskarte aus. Braucht er Angaben, erscheint weiterhin ein Formular.
 - **Voller Zugriff** bei Custom: Keine Bestätigungskarten, auch bei Aktionen, die sonst immer nachfragen. Für weitere Angaben erscheinen weiterhin Formulare.
 
 Unabhängig vom Modus erfordert jede Änderung der Sitzungsberechtigungen oder des Ausgabenlimits eine eigene Bestätigungskarte ohne **Für diese Sitzung erlauben**, etwa „Stelle diese Sitzung auf Bypass um“ oder „Erhöhe das Limit auf 20 $“. Das geht sowohl in der App als auch im Terminal. Im Terminal erscheint dieselbe Karte; mit **y** oder **n** antwortest du.

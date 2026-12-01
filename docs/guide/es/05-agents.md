@@ -203,7 +203,7 @@ En una computadora, una columna a la izquierda enumera siete secciones, cada una
     - **Acceso total**: nunca pregunta.
     - **Plan**: solo lee y planifica, hasta que lo apruebes.
 
-    Claude Code, Codex y Custom tienen cada uno un modo equivalente a estos. Otros agentes (Gemini CLI, OpenCode…) conservan los suyos.
+    Claude Code, Codex, Custom, Antigravity CLI y Grok Build tienen cada uno un modo equivalente a estos (Grok Build no tiene **Planificar** para empezar). Otros agentes (Gemini CLI, OpenCode…) conservan los suyos.
   - **Subagentes que inicia**: **Cualquiera**, o nunca por encima de un nivel.
   - **Subir de nivel cuando falla una comprobación**: activado a menos que lo desactives.
 - **Herramientas**: **Qué puede usar** (siete interruptores, todos activados para un agente nuevo, con **Activar todo** cuando algunos están desactivados; consulta más abajo), **Habilidades preferidas** (consulta más abajo) y **Apps conectadas**, que aparece cuando tienes cuentas conectadas (consulta más abajo).

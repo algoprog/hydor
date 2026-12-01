@@ -8,6 +8,8 @@
 //   {"t":"update","ts":…,"u":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"…"}}}
 //   {"t":"end","ts":…,"stopReason":"end_turn","used":{"in":…,"out":…,"cached":…,"usd":…}}
 //   {"t":"title","title":"…"}
+//   {"t":"mode","mode":"bypass","app":"bypass","own":"accept-edits"}   the mode the session was set to (read again after a restart;
+//                                                                     `app`: one of the app's own, server/agents/acp-modes.ts)
 //   {"t":"goal","ts":…,"goal":{…}|null,"note":{"text":"…"},"step":"…"}   Custom's /goal before the app's own goal loop
 //                                                                     (server/goals): still read, so old transcripts keep their notes
 //
@@ -140,7 +142,7 @@ export function acpText(content: unknown): string {
 const terminalOutput = (u: Json): string => (typeof u?._meta?.terminal_output?.data === 'string' ? u._meta.terminal_output.data : '');
 
 /** File changes in a tool call's content: ACP sends whole old and new texts per file. */
-function acpDiffs(content: unknown): FileChange[] {
+export function acpDiffs(content: unknown): FileChange[] {
   const out: FileChange[] = [];
   for (const c of (Array.isArray(content) ? content : []) as Json[]) {
     if (c?.type !== 'diff' || typeof c.path !== 'string') continue;

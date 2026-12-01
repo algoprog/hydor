@@ -84,7 +84,7 @@ O enxame (ou uma campanha) e a pesquisa aprofundada comandam subagentes do Hydor
 | Aceitar edições | Edita arquivos livremente, pergunta antes de outros comandos |
 | Automático | Uma verificação de segurança aprova ações de rotina e pergunta a você sobre as arriscadas |
 | Planejar | Só lê e planeja, depois propõe um plano para você aprovar |
-| Bypass | Nunca pergunta (acesso total) |
+| Ignorar | Nunca pergunta (acesso total) |
 
 **Codex**
 
@@ -109,6 +109,20 @@ Dentro do Docker, o sandbox do próprio Codex não consegue iniciar, então **Ac
 | Planejar | Só lê e planeja: sem edições, sem comandos |
 
 Fora do Acesso total, o Custom pergunta a você antes de comandos arriscados. Em Perguntar, Aceitar edições e Planejar, ele também pergunta antes de ler ou alterar arquivos fora da pasta, ou arquivos que contêm chaves ou senhas; no Automático, a verificação rápida os avalia primeiro. Veja [Custom, o agente próprio do app](/guide/custom).
+
+**Antigravity CLI**
+
+| Modo | O que o agente pode fazer |
+| --- | --- |
+| Perguntar (o padrão) | Pergunta antes de edições e comandos, e antes de ler fora da pasta, conforme as configurações dele |
+| Aceitar edições | Edita arquivos na pasta livremente, pergunta antes de executar comandos |
+| Automático | Passos de rotina seguem em frente; uma verificação rápida pergunta a você sobre os arriscados |
+| Planejar | Planeja primeiro e espera o seu aval |
+| Ignorar | Nunca pergunta (acesso total) |
+
+O **Grok Build** tem os mesmos modos **Perguntar**, **Aceitar edições** e **Ignorar**. Ele planeja por conta própria quando percebe que precisa, então não há um modo **Planejar** para escolher, e também não tem **Automático**.
+
+Nenhum dos dois programas oferece a outros apps um modo que nunca pergunta; por isso, em **Ignorar**, o Hydor responde às solicitações deles por conta própria, cada uma com um sim; uma pergunta para você continua aparecendo. Você pode trocar a qualquer momento, também no meio de um turno: **Ignorar** deixa seguir um passo que espera em um cartão, e com qualquer outro modo o próximo volta a perguntar. O **Automático** é o próprio do Antigravity CLI onde ele oferece um (isso exige que o sandbox de terminal dele funcione neste computador). No resto, é o do Hydor: segue [as regras e a verificação rápida do modo automático do Custom](/guide/custom#auto-mode), e o que isso barraria de vez vira um cartão para você.
 
 **Outros agentes ACP** oferecem os próprios modos, listados depois que o agente foi executado.
 

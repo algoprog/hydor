@@ -115,6 +115,8 @@ In der Sitzung trägt ein Schritt, den Automatisch durchgelassen hat, ein kleine
 
 [Einstellungen → Funktionen → Custom](/settings?s=custom&find=Auto%20mode) hat eine Zeile **Auto-Modus**, deren (i) den Auto-Modus mit denselben Worten beschreibt; dort gibt es nichts umzuschalten.
 
+Auto in der Antigravity CLI (wo sie keinen eigenen hat) folgt denselben Regeln und derselben Prüfung: siehe [Was die Berechtigungsmodi bedeuten](/guide/sessions#what-each-permissions-mode-means).
+
 ## Die Sandbox für Befehle
 
 Im Modus „Automatisch“ können die Befehle von Custom in einer Sandbox laufen: Sie dürfen Dateien nur im Ordner der Sitzung und in temporären Ordnern ändern, alles andere auf dem Computer ist schreibgeschützt. Das Netzwerk dürfen sie weiterhin nutzen. Arbeitet die Sitzung in einem Git-Worktree oder in einem Unterordner eines Repositorys, bleibt auch der eigene Ordner des Repositorys beschreibbar, damit Git committen kann. Die Caches von Paketmanagern wandern in einen temporären Ordner. Wie die Sandbox aufgebaut ist, hängt von deinem Computer ab:

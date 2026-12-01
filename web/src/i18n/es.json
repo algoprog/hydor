@@ -29600,5 +29600,15 @@
   "keep same in step skills plugins connections connected apps mcp servers two machines another machine sync pick settings machines machine menu more the same on both laptop gpu box server sign in keys never travel": "mantener igual sincronizar habilidades skills plugins conexiones apps conectadas servidores mcp dos máquinas otra máquina sync elegir configuración máquinas máquina menú más lo mismo en ambas portátil laptop gpu box servidor iniciar sesión claves nunca viajan",
   "move scheduled task schedule another machine computer laptop gpu box server run there only migrate transfer what it needs project folder agent sign in keys time zone webhook address paused move to another machine task menu schedules right click": "mover tarea programada programación otra máquina computadora laptop portátil gpu box servidor ejecutar solo allí migrar transferir qué necesita proyecto carpeta agente iniciar sesión claves zona horaria webhook dirección en pausa mover a otra máquina menú de la tarea programaciones clic derecho",
   "use a shared folder link project nas network drive mounted container path same folder both machines no copy nothing copied linked shared folder agents settings skills notes in step send to another machine how project menu more": "usar una carpeta compartida enlace vincular proyecto nas unidad de red montada ruta del contenedor misma carpeta ambas máquinas sin copia no se copia nada carpeta compartida agentes configuración habilidades notas sincronizados enviar a otra máquina cómo proyecto menú más",
-  "Link them": "Vincular"
+  "Link them": "Vincular",
+  "Auto: {0}": "Auto: {0}",
+  "Auto: {0} · {1}": "Auto: {0} · {1}",
+  "Plans first and waits for your go-ahead": "Planifica primero y espera tu visto bueno",
+  "Run a command": "Ejecutar un comando",
+  "reads a file that holds keys or passwords": "lee un archivo que contiene claves o contraseñas",
+  "there is no reviewer to check it": "no hay ningún revisor que lo compruebe",
+  "Asks before edits and commands": "Pregunta antes de editar y de ejecutar comandos",
+  "Routine steps go ahead, risky ones ask you": "Los pasos rutinarios siguen adelante, los arriesgados te preguntan",
+  "Read a file": "Leer un archivo",
+  "{0} has no such mode": "{0} no tiene ese modo"
 }

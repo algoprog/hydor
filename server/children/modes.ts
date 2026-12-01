@@ -15,8 +15,9 @@ const LEVELS: Record<string, Record<string, number>> = {
   // Codex has no "edits": Auto also runs commands (in its sandbox) without asking.
   codex: { plan: PLAN, 'read-only': ASK, auto: AUTO, 'auto-review': AUTO, full: BYPASS },
   custom: { plan: PLAN, ask: ASK, edits: EDITS, auto: AUTO, full: BYPASS },
-  // Antigravity CLI asks before commands in all of its modes.
-  'acp:antigravity': { plan: PLAN, default: ASK, 'accept-edits': EDITS },
+  // The app's own among them (agents/acp-modes.ts). Grok Build's Plan is one it goes into by itself.
+  'acp:antigravity': { plan: PLAN, default: ASK, 'accept-edits': EDITS, auto: AUTO, bypass: BYPASS },
+  'acp:grok': { plan: PLAN, default: ASK, edits: EDITS, bypass: BYPASS },
 };
 
 /** Whose mode names a session uses: claude, codex, custom, or an ACP agent's own (acp:<id>). */
@@ -25,7 +26,7 @@ export const modeFamily = (agent: Agent, acpAgent?: string): string | null => (a
 /** How free a mode is; ask when it is not known. */
 export const modeLevel = (family: string | null, mode: string | undefined): number => (family && mode ? (LEVELS[family]?.[mode] ?? ASK) : ASK);
 
-/** Whether a mode lets the agent run anything without asking (Claude Code's Bypass, Codex's and Custom's Full access); not when it is not known. */
+/** Whether a mode lets the agent run anything without asking (Bypass, or Codex's and Custom's Full access); not when it is not known. */
 export const neverAsks = (family: string | null, mode: string | undefined): boolean => modeLevel(family, mode) >= BYPASS;
 
 /**

@@ -110,6 +110,20 @@ Dans Docker, le bac à sable propre à Codex ne peut pas démarrer ; **Accès co
 
 Hors Accès complet, Custom vous demande avant les commandes risquées. Dans Demander, Accepter les modifications et Planifier, il demande aussi avant de lire ou de modifier des fichiers hors du dossier, ou des fichiers qui contiennent des clés ou des mots de passe ; dans Auto, la vérification rapide les évalue d’abord. Voir [Custom, l’agent propre à l’app](/guide/custom).
 
+**Antigravity CLI**
+
+| Mode | Ce que l’agent peut faire |
+| --- | --- |
+| Demander (par défaut) | Demande avant les modifications et les commandes, et avant de lire hors du dossier, selon ses propres paramètres |
+| Accepter les modifications | Modifie librement les fichiers du dossier, demande avant d’exécuter des commandes |
+| Auto | Les étapes courantes se déroulent ; une vérification rapide vous interroge sur celles qui sont risquées |
+| Planifier | Planifie d’abord et attend votre feu vert |
+| Contourner | Ne demande jamais (accès complet) |
+
+**Grok Build** a les mêmes modes **Demander**, **Accepter les modifications** et **Contourner**. Il planifie de lui-même quand il juge en avoir besoin ; il n’y a donc pas de mode **Planifier** à choisir, et pas de mode **Auto** non plus.
+
+Aucun des deux programmes ne propose aux autres apps un mode qui ne demande jamais ; en **Contourner**, Hydor répond donc lui-même à leurs demandes, chacune par un oui ; une question qui vous est posée s’affiche toujours. Vous pouvez changer à tout moment, même au milieu d’un tour : **Contourner** laisse passer une étape qui attend sur une carte, et avec tout autre mode la suivante demande de nouveau. **Auto** est celui d’Antigravity CLI lorsqu’il en propose un (il faut que son bac à sable de terminal puisse fonctionner sur cet ordinateur). Sinon, c’est celui de Hydor : il suit [les règles et la vérification rapide du mode automatique de Custom](/guide/custom#auto-mode), et ce que cela arrêterait net devient une carte pour vous.
+
 **Les autres agents ACP** proposent leurs propres modes, listés une fois que l’agent a été exécuté.
 
 ### Garder une session confidentielle

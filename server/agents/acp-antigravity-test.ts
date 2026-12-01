@@ -306,7 +306,9 @@ const AGY_SET = (options: Json[], id: string, value: string): Json[] => {
   assert.deepEqual(live.models.filter((m) => m.isDefault).map((m) => m.value), ['gemini-4-neon']);
   assert.equal(live.state.model, 'gemini-4-neon', 'not the list’s "gemini-4-neon-high"');
   assert.equal(live.state.effort, 'high');
-  assert.deepEqual(live.modes.map((m) => m.id), ['default', 'accept-edits', 'plan']);
+  // Its Default, Accept edits and Plan, with the app's Auto and Bypass among them (acp-modes.ts): five, Bypass last.
+  assert.deepEqual(live.modes.map((m) => m.id), ['default', 'accept-edits', 'auto', 'plan', 'bypass']);
+  assert.deepEqual(live.modes.map((m) => m.name), ['Ask', 'Accept edits', 'Auto', 'Plan', 'Bypass']);
   assert.equal(live.state.mode, 'default');
 
   const sets = () => runner.calls.filter((c: Json) => c.method === 'session/set_config_option').map((c: Json) => c.params);

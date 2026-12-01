@@ -167,7 +167,12 @@ function Card({ a, sessionKey, agent, id, base, onDone }: { a: ApprovalRequest; 
   // The command, change or input itself: shown on the card, or behind the plain card's button.
   const raw = (
     <>
-      {a.detail && a.kind === 'command' && <CodeBlock code={a.detail} lang="bash" maxHeight={260} className={cx('!my-0', a.wrap && '[&_code]:!whitespace-pre-wrap', a.wrap && '[&_pre]:!whitespace-pre-wrap', a.wrap && '[&_pre]:break-words')} />}
+      {/* In a box of its own, whose space to the buttons the block's missing margins do not take away. */}
+      {a.detail && a.kind === 'command' && (
+        <div>
+          <CodeBlock code={a.detail} lang="bash" maxHeight={260} className={cx('!my-0', a.wrap && '[&_code]:!whitespace-pre-wrap', a.wrap && '[&_pre]:!whitespace-pre-wrap', a.wrap && '[&_pre]:break-words')} />
+        </div>
+      )}
       {a.detail && a.kind === 'file' && <FileDetail detail={a.detail} />}
       {a.detail && a.kind === 'plan' && (
         <div className="max-h-[420px] overflow-auto rounded-lg border border-line px-3 py-2">

@@ -1,7 +1,9 @@
 // Script test for one agent process per session: two starts at once start it once (SessionManager.start), a second
 // process attached to the same session stops the first (attach), each run reads MCP files of its own
 // (server/agents/claude.ts mcpRunFiles), the files of runs that are gone are swept (sweepMcpRunFiles), and which messages
-// an Antigravity CLI session gets (deliverOrQueue: a person's and its lead's, and its Hydor subagents' replies, not the app's own).
+// an Antigravity CLI session gets (deliverOrQueue: a person's and its lead's, and its Hydor subagents' replies, not the app's own),
+// the mode a resumed session starts in (an ACP agent's none picked stays none, once "auto"), the one-time clean-up of that "auto"
+// in SessionManager's constructor, and the modes of Antigravity CLI and Grok Build in the agent catalog before any session.
 // Two starts 105 ms apart on 23 November 2026 left a session with two agent processes; after a restart the app followed
 // one and the other's tools answered "No session runs with that address".
 // Build and run with a scratch data folder:
@@ -11,9 +13,11 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
-import { AcpLive } from './agents/acp.ts';
+import { acpControl } from './agents/acp-accounts.ts';
+import { AcpLive, CONSOLE_ID } from './agents/acp.ts';
 import { claudeSpec, mcpRunFiles, removeMcpRunFiles } from './agents/claude.ts';
 import { config } from './config.ts';
+import { kvGet, kvSet, openDb } from './db.ts';
 import { SessionManager } from './sessions.ts';
 
 if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
@@ -277,6 +281,135 @@ test('the sweep keeps the files of running agents and of runs just starting, and
   for (const p of kept) fs.rmSync(p, { force: true });
 });
 
+// ---- the mode a resumed session starts in ------------------------------------------------------------------------------------------
+
+const scratch = fs.mkdtempSync(path.join(config.dataDir, 'starts-'));
+const row = (db: ReturnType<typeof openDb>, key: string, o: { agent: string; acp?: string | null; mode?: string | null }) =>
+  db.prepare('insert into app_sessions (key, agent, acp_agent, cwd, mode, created_at, updated_at) values (?, ?, ?, ?, ?, 1, 1)').run(key, o.agent, o.acp ?? null, scratch, o.mode ?? null);
+const modeOf = (db: ReturnType<typeof openDb>, key: string) => (db.prepare('select mode from app_sessions where key = ?').get(key) as { mode: string | null }).mode;
+
+/** startNow (a resumed session's start) over stand-ins for the agent's start, with what each is asked to start in. */
+async function resumed(db: ReturnType<typeof openDb>, key: string, o: { prefs?: Record<string, string>; cfg?: Record<string, string> } = {}) {
+  const spawned: any[] = [];
+  const m: any = Object.create(proto);
+  Object.assign(m, {
+    db,
+    lives: new Map(),
+    agentStarts: new Map(),
+    external: { get: () => null },
+    sessionCwd: () => scratch,
+    summary: () => ({ prefs: o.prefs ?? {} }),
+    transcriptFor: () => null,
+    accountOf: () => undefined,
+    spawn: async (agent: string, _cwd: string, opts: any) => void spawned.push({ agent, ...opts }),
+  });
+  await proto.startNow.call(m, key, o.cfg ?? {});
+  return spawned[0];
+}
+
+test('a resumed ACP session with no mode picked starts in none (it used to be kept as "auto"), and none is stored', async () => {
+  const db = openDb(path.join(scratch, 'resume.db'));
+  for (const acp of ['antigravity', 'grok', 'goose', CONSOLE_ID]) {
+    const key = `acp:${acp}-1`;
+    row(db, key, { agent: 'acp', acp });
+    const o = await resumed(db, key);
+    assert.equal(o.mode, undefined, acp);
+    assert.equal(o.acpAgent, acp);
+    assert.equal(modeOf(db, key), null, `${acp}: nothing is stored as picked`);
+  }
+});
+
+test('a resumed ACP session with a mode picked keeps it, and one asked for now wins over it', async () => {
+  const db = openDb(path.join(scratch, 'resume2.db'));
+  row(db, 'acp:agy-2', { agent: 'acp', acp: 'antigravity', mode: 'bypass' });
+  assert.equal((await resumed(db, 'acp:agy-2', { prefs: { mode: 'bypass' } })).mode, 'bypass');
+  assert.equal(modeOf(db, 'acp:agy-2'), 'bypass');
+  assert.equal((await resumed(db, 'acp:agy-2', { prefs: { mode: 'bypass' }, cfg: { mode: 'plan' } })).mode, 'plan');
+  assert.equal(modeOf(db, 'acp:agy-2'), 'plan', 'and it is the one kept');
+  row(db, 'acp:grok-2', { agent: 'acp', acp: 'grok', mode: 'edits' });
+  assert.equal((await resumed(db, 'acp:grok-2', { prefs: { mode: 'edits' } })).mode, 'edits');
+});
+
+test('a resumed Claude Code session starts in Ask and a Codex one in Auto when none is picked, as before', async () => {
+  const db = openDb(path.join(scratch, 'resume3.db'));
+  row(db, 'claude:c-3', { agent: 'claude' });
+  row(db, 'codex:x-3', { agent: 'codex' });
+  assert.equal((await resumed(db, 'claude:c-3')).mode, 'default');
+  assert.equal((await resumed(db, 'codex:x-3')).mode, 'auto');
+  assert.equal(modeOf(db, 'claude:c-3'), 'default');
+  assert.equal(modeOf(db, 'codex:x-3'), 'auto');
+  assert.equal((await resumed(db, 'claude:c-3', { prefs: { mode: 'bypassPermissions' } })).mode, 'bypassPermissions');
+});
+
+// ---- the one-time clean-up of the "auto" nobody picked --------------------------------------------------------------------------------
+
+const manage = (db: ReturnType<typeof openDb>) => new SessionManager(db, Object.assign(new EventEmitter(), { poke() {} }) as any, {} as any, {} as any);
+
+test('the constructor clears "auto" of ACP sessions once, except Custom’s, and leaves every other mode and agent alone', () => {
+  const db = openDb(path.join(scratch, 'clean.db'));
+  const rows: [string, { agent: string; acp?: string | null; mode?: string | null }, string | null][] = [
+    ['acp:agy', { agent: 'acp', acp: 'antigravity', mode: 'auto' }, null],
+    ['acp:grok', { agent: 'acp', acp: 'grok', mode: 'auto' }, null],
+    ['acp:goose', { agent: 'acp', acp: 'goose', mode: 'auto' }, null],
+    ['acp:none', { agent: 'acp', acp: null, mode: 'auto' }, null],
+    ['acp:custom', { agent: 'acp', acp: CONSOLE_ID, mode: 'auto' }, 'auto'],
+    ['acp:agy-bypass', { agent: 'acp', acp: 'antigravity', mode: 'bypass' }, 'bypass'],
+    ['acp:agy-plan', { agent: 'acp', acp: 'antigravity', mode: 'plan' }, 'plan'],
+    ['acp:agy-none', { agent: 'acp', acp: 'antigravity', mode: null }, null],
+    ['claude:a', { agent: 'claude', mode: 'auto' }, 'auto'],
+    ['codex:a', { agent: 'codex', mode: 'auto' }, 'auto'],
+  ];
+  for (const [key, o] of rows) row(db, key, o);
+  assert.ok(!kvGet(db, 'acp.auto-mode'));
+  manage(db);
+  for (const [key, , want] of rows) assert.equal(modeOf(db, key), want, key);
+  assert.equal(kvGet(db, 'acp.auto-mode'), '1');
+  // Once: a session that is put in Auto later (the app’s own Auto, picked) is kept at the next start.
+  db.prepare("update app_sessions set mode = 'auto' where key = 'acp:agy'").run();
+  manage(db);
+  assert.equal(modeOf(db, 'acp:agy'), 'auto');
+});
+
+test('the clean-up does not run again once it has, and it runs on a database that has no session yet', () => {
+  const db = openDb(path.join(scratch, 'clean2.db'));
+  manage(db);
+  assert.equal(kvGet(db, 'acp.auto-mode'), '1');
+  kvSet(db, 'acp.auto-mode', '1');
+  row(db, 'acp:late', { agent: 'acp', acp: 'grok', mode: 'auto' });
+  manage(db);
+  assert.equal(modeOf(db, 'acp:late'), 'auto');
+});
+
+// ---- the catalog before any session ---------------------------------------------------------------------------------------------------
+
+test('the catalog of Antigravity CLI and Grok Build lists their modes before any session, with Ask as the default; no program runs', async () => {
+  const db = openDb(path.join(scratch, 'catalog.db'));
+  kvSet(db, 'acp_agents', JSON.stringify([{ id: 'antigravity', name: 'Antigravity CLI', command: 'agy', args: ['acp'] }, { id: 'grok', name: 'Grok Build', command: 'grok', args: ['agent', 'stdio'] }, { id: 'goose', name: 'Goose', command: 'goose', args: ['acp'] }]));
+  // The program is asked for its models briefly: stood in for, so that none runs.
+  let asked = 0;
+  for (const a of ['antigravity', 'grok'] as const) acpControl(db, a).models = async () => (asked++, [{ value: 'm1', label: 'M1' }]) as any;
+  const m = manage(db);
+  const agy = await m.catalog('acp', 'antigravity');
+  assert.deepEqual(agy.modes.map((x) => x.value), ['default', 'accept-edits', 'auto', 'plan', 'bypass']);
+  assert.deepEqual(agy.modes.map((x) => x.label), ['Ask', 'Accept edits', 'Auto', 'Plan', 'Bypass']);
+  for (const x of agy.modes) assert.ok(x.description, x.value);
+  assert.equal(agy.defaultMode, 'default');
+  assert.deepEqual(agy.models.map((x) => x.value), ['m1']);
+  const grok = await m.catalog('acp', 'grok');
+  assert.deepEqual(grok.modes.map((x) => x.value), ['default', 'edits', 'bypass']);
+  assert.equal(grok.defaultMode, 'default');
+  assert.ok(asked >= 2, 'their models were asked of the (stand-in) programs');
+  // Another ACP agent lists its own and has no default of the app's.
+  const other = await m.catalog('acp', 'goose');
+  assert.deepEqual(other.modes, []);
+  assert.equal(other.defaultMode, '');
+  // Once a session has opened, what the program said is listed (the app's own beside it, as the session lists them).
+  (m as any).acpOffers.set('antigravity', { models: [], modes: [{ value: 'default', label: 'Ask', description: 'x' }, { value: 'plan', label: 'Plan', description: 'y' }] });
+  const after = await m.catalog('acp', 'antigravity');
+  assert.deepEqual(after.modes.map((x) => x.value), ['default', 'plan']);
+  assert.equal(after.defaultMode, 'default');
+});
+
 for (const [name, fn] of tests) {
   try {
     await fn();
@@ -287,4 +420,5 @@ for (const [name, fn] of tests) {
   }
 }
 console.log(`${passed}/${tests.length} passed`);
+fs.rmSync(scratch, { recursive: true, force: true });
 process.exit(passed === tests.length ? 0 : 1);

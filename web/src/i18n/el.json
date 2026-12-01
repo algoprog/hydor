@@ -31440,5 +31440,15 @@
   "keep same in step skills plugins connections connected apps mcp servers two machines another machine sync pick settings machines machine menu more the same on both laptop gpu box server sign in keys never travel": "keep same in step skills plugins connections connected apps mcp servers two machines another machine sync pick settings machines machine menu more the same on both laptop gpu box server sign in keys never travel συγχρονισμός δεξιότητες πρόσθετα συνδέσεις συνδεδεμένες εφαρμογές δύο μηχανήματα άλλο μηχάνημα μηχανήματα μηχάνημα κλειδιά σύνδεση ίδια και στα δύο",
   "move scheduled task schedule another machine computer laptop gpu box server run there only migrate transfer what it needs project folder agent sign in keys time zone webhook address paused move to another machine task menu schedules right click": "move scheduled task schedule another machine computer laptop gpu box server run there only migrate transfer what it needs project folder agent sign in keys time zone webhook address paused move to another machine task menu schedules right click μετακίνηση προγραμματισμένη εργασία πρόγραμμα άλλο μηχάνημα υπολογιστής εκτέλεση μόνο εκεί μεταφορά φάκελος έργου πράκτορας κλειδιά ζώνη ώρας παύση μενού εργασίας δεξί κλικ",
   "use a shared folder link project nas network drive mounted container path same folder both machines no copy nothing copied linked shared folder agents settings skills notes in step send to another machine how project menu more": "use a shared folder link project nas network drive mounted container path same folder both machines no copy nothing copied linked shared folder agents settings skills notes in step send to another machine how project menu more κοινόχρηστος φάκελος σύνδεση έργο δίσκος δικτύου ίδιος φάκελος και τα δύο μηχανήματα χωρίς αντιγραφή πράκτορες ρυθμίσεις δεξιότητες σημειώσεις συγχρονισμός αποστολή σε άλλο μηχάνημα μενού έργου",
-  "Link them": "Σύνδεση"
+  "Link them": "Σύνδεση",
+  "Auto: {0}": "Αυτόματα: {0}",
+  "Auto: {0} · {1}": "Αυτόματα: {0} · {1}",
+  "Plans first and waits for your go-ahead": "Σχεδιάζει πρώτα και περιμένει το πράσινο φως σας",
+  "Run a command": "Εκτέλεση εντολής",
+  "reads a file that holds keys or passwords": "διαβάζει ένα αρχείο που περιέχει κλειδιά ή κωδικούς πρόσβασης",
+  "there is no reviewer to check it": "δεν υπάρχει ελεγκτής για να το ελέγξει",
+  "Asks before edits and commands": "Ρωτά πριν από αλλαγές και εντολές",
+  "Routine steps go ahead, risky ones ask you": "Τα συνήθη βήματα προχωρούν, τα επικίνδυνα σας ρωτούν",
+  "Read a file": "Ανάγνωση αρχείου",
+  "{0} has no such mode": "Το {0} δεν έχει τέτοια λειτουργία"
 }

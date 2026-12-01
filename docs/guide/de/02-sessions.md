@@ -110,6 +110,20 @@ In Docker kann die eigene Sandbox von Codex nicht starten, daher ist dort **Voll
 
 Außerhalb von Voller Zugriff fragt Custom dich vor riskanten Befehlen. In Fragen, Änderungen akzeptieren und Plan fragt es außerdem, bevor es Dateien außerhalb des Ordners liest oder ändert oder Dateien, die Keys oder Passwörter enthalten; in Auto beurteilt die schnelle Prüfung diese zuerst. Siehe [Custom, der App-eigene Agent](/guide/custom).
 
+**Antigravity CLI**
+
+| Modus | Was der Agent tun darf |
+| --- | --- |
+| Fragen (Standard) | Fragt vor Änderungen und Befehlen sowie vor dem Lesen außerhalb des Ordners, wie es seine eigenen Einstellungen vorsehen |
+| Änderungen akzeptieren | Bearbeitet Dateien im Ordner frei, fragt vor dem Ausführen von Befehlen |
+| Auto | Routineschritte laufen durch; eine schnelle Prüfung fragt dich bei riskanten |
+| Plan | Plant zuerst und wartet auf dein Okay |
+| Bypass | Fragt nie (voller Zugriff) |
+
+**Grok Build** hat dieselben Modi **Fragen**, **Änderungen akzeptieren** und **Bypass**. Es plant von selbst, wenn es das für nötig hält; deshalb gibt es keinen **Plan** zum Auswählen, und auch kein **Auto**.
+
+Keines der beiden Programme bietet anderen Apps einen Modus an, der nie fragt; deshalb beantwortet Hydor in **Bypass** ihre Anfragen selbst, jede mit Ja; eine Frage an dich erscheint weiterhin. Du kannst jederzeit wechseln, auch mitten in einem Durchlauf: **Bypass** lässt einen Schritt, der auf eine Karte wartet, weitergehen, und bei jedem anderen Modus fragt der nächste wieder. **Auto** ist das eigene der Antigravity CLI, wo sie eines anbietet (dafür muss ihre Terminal-Sandbox auf diesem Computer laufen). Sonst ist es das von Hydor: Es folgt [den Regeln und der schnellen Prüfung des Auto-Modus von Custom](/guide/custom#auto-mode), und was diese gleich ganz stoppen würden, wird zu einer Karte für dich.
+
 **Andere ACP-Agenten** bieten eigene Modi an, die aufgelistet werden, sobald der Agent gelaufen ist.
 
 ### Eine Sitzung vertraulich halten
