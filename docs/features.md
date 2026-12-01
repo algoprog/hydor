@@ -1800,7 +1800,7 @@ agents that speak ACP and take MCP servers.
   it is fixed and shows its label again when the caret is in it, and a word is checked when you click into it too; code, paths,
   capitals and words of the conversation are left alone. Suggest inside a text and Correct typos turn each off. It is on from
   the start and sets itself up the first time you type in a message box or a document: the Grayling engine, a program of its own
-  that does the work (it comes with the app, or is downloaded then), starts and downloads about 1.2 GB (llama.cpp from GitHub, the language model and the small model from Hugging Face), and
+  that does the work (it comes with the app, or is downloaded then), starts and downloads about 1.2 GB (llama.cpp from GitHub, the language model, the small model and a 23 MB word list from Hugging Face; once two letters of a word are typed, the commonest words of the language that begin with them are weighed too), and
   nothing before (Settings says Not set up yet); when an update brings a new version of the small model, only its changed files are downloaded; a start that fails is tried again later, waiting longer each time.
   One engine runs for you on this computer and is shared by every program that uses Grayling, Hydor's own desktop app and Grayling's own
   among them: suggestions show once, never twice, and the language model's, threads' and learning's settings are the same for all of them.
