@@ -34,9 +34,9 @@ export const ACP_PRESETS: AcpAgentDef[] = [
   // Gemini CLI serves a Gemini API key or a Gemini Code Assist Standard or Enterprise licence (Google AI Pro and Ultra moved to
   // Antigravity CLI). It takes --acp; --experimental-acp still works in 0.70, deprecated.
   { id: 'gemini', name: 'Gemini CLI', command: 'gemini', args: ['--acp'], hint: 'npm install -g @google/gemini-cli' },
-  // Antigravity CLI (Google's `agy`) runs a Google AI Pro or Ultra plan, or Antigravity's free one. You install it with Google's
-  // installer (the app does not); it signs in from Settings → Agents → Accounts (server/agents/antigravity.ts), and Google's
-  // terms for its plans allow it only in sessions a person starts and drives, which server/sessions.ts keeps to.
+  // Antigravity CLI (Google's `agy`) runs a Google AI Plus, Pro or Ultra plan, or Antigravity's free one. You install it with
+  // Google's installer (the app does not); it signs in from Settings → Agents → Accounts (server/agents/antigravity.ts). It runs
+  // in sessions a person starts and as a Hydor subagent, never by itself, which server/sessions.ts keeps to.
   { id: 'antigravity', name: 'Antigravity CLI', command: 'agy', args: ['acp'], hint: 'curl -fsSL https://antigravity.google/cli/install.sh | bash' },
   { id: 'opencode', name: 'OpenCode', command: 'opencode', args: ['acp'], hint: 'npm install -g opencode-ai' },
   // Grok Build (xAI) signs in with a Grok subscription (Settings → Agents → Accounts) or an xAI API key (XAI_API_KEY).
@@ -114,6 +114,8 @@ export function acpModelOptions(state: Json | null | undefined, thought?: { opti
         efforts,
         defaultEffort: def && efforts.includes(def) ? def : undefined,
         isDefault: state?.currentModelId != null && String(state.currentModelId) === String(m.modelId) ? true : undefined,
+        // How much a model takes in, where its agent says (Grok Build does): Custom's plan models use it.
+        ...(typeof m._meta?.totalContextTokens === 'number' && m._meta.totalContextTokens > 0 ? { contextLength: m._meta.totalContextTokens } : {}),
       };
     });
 }

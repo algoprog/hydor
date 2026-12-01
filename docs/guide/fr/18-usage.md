@@ -18,22 +18,22 @@ L’app lit votre utilisation à l’ouverture de la page, puis toutes les cinq 
 
 ## Lire les limites d’un forfait
 
-L’onglet **Limites** comporte une carte pour Claude Code, une pour Codex, une pour Grok Build et une pour Antigravity CLI (une fois que vous les avez ajoutés dans [Paramètres → Agents → Plus d’agents](/settings?s=agents)), ainsi qu’une carte pour chaque compte ajouté dans [Paramètres → Agents → Comptes](/settings?s=accounts). Sur un grand écran, elles s’affichent deux par ligne ; sur un téléphone, les unes sous les autres.
+L’onglet **Limites** comporte une carte pour Claude Code, une pour Codex, une pour Grok Build et une pour Antigravity CLI (une fois configurés : connectés sous Comptes, ou ajoutés dans [Paramètres → Agents → Plus d’agents](/settings?s=agents)), ainsi qu’une carte pour chaque compte ajouté dans [Paramètres → Agents → Comptes](/settings?s=accounts). Sur un grand écran, elles s’affichent deux par ligne ; sur un téléphone, les unes sous les autres.
 
 Chaque carte montre l’e-mail et le forfait du compte, il y a combien de temps les chiffres ont été lus, et une ligne par limite (une fenêtre de temps avec un plafond d’utilisation) :
 
 - Claude Code : **Session en cours (5 h)**, **Hebdomadaire · tous les modèles**, et des limites hebdomadaires propres à un modèle, comme **Hebdomadaire · Sonnet uniquement**.
 - Codex : **Fenêtre de 5 heures**, **Hebdomadaire**, ou des fenêtres d’autres durées. Quand Codex a plusieurs limites, chaque ligne commence par le nom de la limite.
-- Grok Build : **Hebdomadaire**, avec la date de réinitialisation. La carte indique aussi le forfait (SuperGrok, SuperGrok Plus ou SuperGrok Heavy). La connexion propre à Grok a sa carte, et chaque compte Grok ajouté a la sienne.
-- Antigravity CLI : aucune ligne. Une fois ajouté, sa carte **Antigravity CLI** affiche l’e-mail et le forfait, et indique « Antigravity CLI shows how much of your plan is left with /usage in its own terminal. » (Antigravity CLI indique ce qu’il reste de votre forfait avec /usage dans son propre terminal.) L’app ne lit pas son quota, car les consignes de Google excluent les appels faits en arrière-plan. Ses forfaits Google AI Pro et Ultra se renouvellent toutes les cinq heures jusqu’à une limite hebdomadaire ; Free et Plus ont une limite hebdomadaire.
+- Grok Build : la part de l’utilisation du forfait consommée sur la période, **Hebdomadaire** en règle générale (ou **Mensuel** ou **Quotidien**, selon la période de votre forfait), avec la date de réinitialisation. Les chiffres sont ceux de Grok. La carte indique aussi le forfait (SuperGrok Heavy, par exemple). La connexion propre à Grok a sa carte, et chaque compte Grok ajouté a la sienne.
+- Antigravity CLI : aucune ligne. Une fois configuré, sa carte **Antigravity CLI** affiche l’e-mail et le forfait, et indique « Antigravity CLI shows how much of your plan is left with /usage in its own terminal. » (Antigravity CLI indique ce qu’il reste de votre forfait avec /usage dans son propre terminal.) L’app ne lit pas son quota : elle ne démarre Antigravity CLI que dans les sessions que vous lancez et comme sous-agent que vous demandez. Ses forfaits Google AI Pro et Ultra se renouvellent toutes les cinq heures jusqu’à une limite hebdomadaire ; Free et Plus ont une limite hebdomadaire.
 
 Chaque ligne indique le pourcentage utilisé, une barre, le pourcentage restant, et le moment de la réinitialisation (« se réinitialise dans 2 h 15 min » ; survolez pour l’heure exacte). Un signe d’avertissement apparaît à partir de 90 %.
 
 Selon le forfait, la carte affiche aussi :
 
 - **Utilisation supplémentaire** (Claude) : si l’utilisation payante au-delà des limites du forfait est activée, et quelle part de sa limite mensuelle est dépensée.
-- **Crédits** (Codex, Grok Build) : votre solde de crédits, ou « Illimité ».
-- **Paiement à l’usage** (Grok Build) : quand le forfait le propose, ce que vous y avez dépensé ce mois-ci par rapport à son plafond (« 12,00 $ sur 50,00 $ ce mois-ci »).
+- **Crédits** (Codex, Grok Build) : votre solde de crédits (pour Grok Build, son solde prépayé en dollars), ou « Illimité ».
+- **Paiement à l’usage** (Grok Build) : quand le forfait l’a activé, ce que vous y avez dépensé ce mois-ci par rapport à son plafond (« 12,00 $ sur 50,00 $ ce mois-ci »).
 - **Réinitialisations de limite** : les réinitialisations que vous pouvez utiliser maintenant (voir [Utiliser une réinitialisation de limite](#use-a-limit-reset)).
 - **Cette semaine par surface** (Claude) : comment l’utilisation de la semaine se répartit entre les endroits où vous utilisez Claude.
 - **Jetons par jour** (Codex) : un graphique des 30 derniers jours, avec votre total depuis le début. Un jeton est un morceau de mot ; les modèles comptent leur lecture et leur écriture en jetons.
@@ -41,14 +41,13 @@ Selon le forfait, la carte affiche aussi :
 Quand quelque chose ne va pas, la carte le dit :
 
 - « Non connecté » avec **Se connecter dans les Paramètres** (pour Grok Build : « Connectez-vous pour voir l’utilisation du forfait Grok. ») ;
-- avec un forfait géré par une équipe, la carte de Grok Build indique « Les limites d’utilisation sont gérées par votre équipe. », puisqu’il n’y a pas de limites propres à afficher ;
 - « Aucune limite d’utilisation signalée pour ce forfait » ;
 - une erreur avec **Vérifiez la connexion dans les Paramètres** ;
 - « Derniers chiffres connus : … » quand la dernière lecture a échoué.
 
 ## Que se passe-t-il quand vous atteignez une limite
 
-Quand l’utilisation d’un forfait est épuisée, le tour de l’agent s’arrête. Pour Grok Build, cela désigne sa limite hebdomadaire, sa limite de crédits ou son plafond de dépenses du paiement à l’usage ; une courte limite de débit (une rafale de requêtes) n’en est pas une et passe toute seule. Un avis indique de qui est la limite atteinte, de quelle limite il s’agit et quand elle se réinitialise : « Vous avez atteint la limite d’utilisation de Claude Code » (ou de Codex, Grok Build ou Antigravity CLI) quand l’agent n’a qu’un compte, « Tous vos comptes Claude Code ont atteint leur limite d’utilisation » quand vous en avez plusieurs et qu’aucun n’a plus d’utilisation disponible, ou le compte par son nom (« Travail a atteint sa limite d’utilisation ») quand un autre en a encore. Il s’affiche :
+Quand l’utilisation d’un forfait est épuisée, le tour de l’agent s’arrête. Pour Grok Build, cela désigne la limite de son forfait atteinte sans qu’il reste ni crédits prépayés ni paiement à l’usage (l’avis indique « Limite hebdomadaire », ou « Plafond de dépenses » quand c’est ce plafond qui est épuisé) ; une courte limite de débit (une rafale de requêtes) n’en est pas une et passe toute seule. Un avis indique de qui est la limite atteinte, de quelle limite il s’agit et quand elle se réinitialise : « Vous avez atteint la limite d’utilisation de Claude Code » (ou de Codex, Grok Build ou Antigravity CLI) quand l’agent n’a qu’un compte, « Tous vos comptes Claude Code ont atteint leur limite d’utilisation » quand vous en avez plusieurs et qu’aucun n’a plus d’utilisation disponible, ou le compte par son nom (« Travail a atteint sa limite d’utilisation ») quand un autre en a encore. Il s’affiche :
 
 - sur la page de démarrage, au-dessus de la zone de message, pour l’agent (et le compte) que vous avez choisis ;
 - dans une session, au-dessus de la zone de message ;
@@ -61,11 +60,11 @@ L’avis propose ce que vous pouvez faire :
 
 Une fois l’utilisation revenue, si une session doit encore reprendre, l’avis indique « Reprend toute seule dans … », avec **Annuler**.
 
-Antigravity CLI fait exception. Quand son quota est épuisé (« Individual quota reached… Resets in 2h39m52s »), le tour s’arrête, et l’avis indique qu’il a atteint sa limite d’utilisation et quand elle se réinitialise, avec la ligne « Antigravity CLI ne reprend pas tout seul (les conditions de Google pour ses forfaits n’autorisent que les tours que vous lancez), envoyez donc un message une fois la limite réinitialisée. » Il n’a pas de bouton **Reprendre à la réinitialisation**, et **Reprendre après les limites d’utilisation** ne s’y applique pas. L’avis vous prévient aussi quand les crédits Google AI deviennent trop bas (« AI credits »).
+Antigravity CLI fait exception. Quand son quota est épuisé (« Individual quota reached… Resets in 2h39m52s »), le tour s’arrête, et l’avis indique qu’il a atteint sa limite d’utilisation et quand elle se réinitialise, avec la ligne « Antigravity CLI ne continue pas tout seul (Hydor ne lance aucun tour de lui-même sur votre forfait Google AI) : envoyez un message après la réinitialisation. » Il n’a pas de bouton **Reprendre à la réinitialisation**, et **Reprendre après les limites d’utilisation** ne s’y applique pas. L’avis vous prévient aussi quand les crédits Google AI deviennent trop bas (« AI credits »).
 
 ## Faire reprendre les sessions automatiquement après une limite
 
-Pour que chaque session qui atteint une limite reprenne toute seule, ouvrez [Paramètres → App → Général](/settings?s=general&find=Resume%20after%20usage%20limits) et activez **Reprendre après les limites d’utilisation** (quand un tour s’arrête parce que l’utilisation d’un forfait est épuisée, la session reprend toute seule une minute après la réinitialisation de la limite). Ce réglage est désactivé tant que vous ne l’activez pas. Il fonctionne même quand aucun navigateur n’est ouvert. Il ne s’applique jamais à une session Antigravity CLI : les conditions de Google pour ses forfaits n’autorisent que les tours que vous lancez vous-même, envoyez donc un message une fois sa limite réinitialisée. Quand il est activé, une session n’affiche aucun avertissement lorsqu’une limite l’arrête : une ligne au-dessus de la zone de message indique de qui est la limite atteinte (comme le fait l’avis), laquelle, et « Reprend toute seule dans … », avec **Utiliser une réinitialisation** quand le compte en détient une, et **Annuler**.
+Pour que chaque session qui atteint une limite reprenne toute seule, ouvrez [Paramètres → App → Général](/settings?s=general&find=Resume%20after%20usage%20limits) et activez **Reprendre après les limites d’utilisation** (quand un tour s’arrête parce que l’utilisation d’un forfait est épuisée, la session reprend toute seule une minute après la réinitialisation de la limite). Ce réglage est désactivé tant que vous ne l’activez pas. Il fonctionne même quand aucun navigateur n’est ouvert. Il ne s’applique jamais à une session Antigravity CLI : Hydor ne lance aucun tour de lui-même sur votre forfait Google AI, envoyez donc un message une fois sa limite réinitialisée. Quand il est activé, une session n’affiche aucun avertissement lorsqu’une limite l’arrête : une ligne au-dessus de la zone de message indique de qui est la limite atteinte (comme le fait l’avis), laquelle, et « Reprend toute seule dans … », avec **Utiliser une réinitialisation** quand le compte en détient une, et **Annuler**.
 
 Comment fonctionne le calendrier, avec le réglage ou avec **Reprendre à la réinitialisation** :
 

@@ -18,22 +18,22 @@ Die App liest deine Nutzung, wenn du die Seite öffnest, und alle fünf Minuten,
 
 ## Die Limits eines Tarifs lesen
 
-Der Tab **Grenzen** hat eine Karte für Claude Code, eine für Codex, eine für Grok Build und eine für Antigravity CLI (sobald du sie in [Einstellungen → Agents → Weitere Agenten](/settings?s=agents) hinzugefügt hast) sowie eine für jedes Konto, das du in [Einstellungen → Agents → Konten](/settings?s=accounts) hinzugefügt hast. Auf einem breiten Bildschirm stehen sie zu zweit in einer Zeile; auf einem Smartphone untereinander.
+Der Tab **Grenzen** hat eine Karte für Claude Code, eine für Codex, eine für Grok Build und eine für Antigravity CLI (sobald sie eingerichtet sind: unter Konten angemeldet oder in [Einstellungen → Agents → Weitere Agenten](/settings?s=agents) hinzugefügt) sowie eine für jedes Konto, das du in [Einstellungen → Agents → Konten](/settings?s=accounts) hinzugefügt hast. Auf einem breiten Bildschirm stehen sie zu zweit in einer Zeile; auf einem Smartphone untereinander.
 
 Jede Karte zeigt die E-Mail-Adresse und den Tarif des Kontos, wie lange es her ist, dass die Zahlen gelesen wurden, und eine Zeile pro Limit (ein Zeitfenster mit einer Obergrenze für die Nutzung):
 
 - Claude Code: **Current session (5 h)**, **Weekly · all models** und wöchentliche Limits für ein Modell, etwa **Weekly · Sonnet only**.
 - Codex: **5-hour window**, **Weekly** oder Zeitfenster anderer Länge. Hat Codex mehrere Limits, beginnt jede Zeile mit dem Namen des Limits.
-- Grok Build: **Wöchentlich**, mit dem Zeitpunkt des Zurücksetzens. Die Karte nennt auch den Tarif (SuperGrok, SuperGrok Plus oder SuperGrok Heavy). Die eigene Anmeldung von Grok hat ihre Karte, und jedes Grok-Konto, das du hinzugefügt hast, hat eine.
-- Antigravity CLI: keine Zeilen. Sobald du es hinzugefügt hast, zeigt seine Karte **Antigravity CLI** die E-Mail-Adresse und den Tarif und sagt: „Antigravity CLI zeigt mit /usage in seinem eigenen Terminal, wie viel von deinem Tarif noch übrig ist.“ Die App liest sein Kontingent nicht, weil Googles Vorgaben Aufrufe im Hintergrund ausschließen. Seine Tarife Google AI Pro und Ultra werden alle fünf Stunden bis zu einem Wochenlimit aufgefrischt; Free und Plus haben ein Wochenlimit.
+- Grok Build: wie viel von der Nutzung des Tarifs der Zeitraum verbraucht hat, in der Regel **Wöchentlich** (oder **Monatlich** oder **Täglich**, je nach Zeitraum deines Tarifs), mit dem Zeitpunkt des Zurücksetzens. Die Zahlen stammen von Grok selbst. Die Karte nennt auch den Tarif (zum Beispiel SuperGrok Heavy). Die eigene Anmeldung von Grok hat ihre Karte, und jedes Grok-Konto, das du hinzugefügt hast, hat eine.
+- Antigravity CLI: keine Zeilen. Sobald es eingerichtet ist, zeigt seine Karte **Antigravity CLI** die E-Mail-Adresse und den Tarif und sagt: „Antigravity CLI zeigt mit /usage in seinem eigenen Terminal, wie viel von deinem Tarif noch übrig ist.“ Die App liest sein Kontingent nicht: Sie startet Antigravity CLI nur in Sitzungen, die du startest, und als Subagent, den du anforderst. Seine Tarife Google AI Pro und Ultra werden alle fünf Stunden bis zu einem Wochenlimit aufgefrischt; Free und Plus haben ein Wochenlimit.
 
 Jede Zeile zeigt den verbrauchten Prozentsatz, einen Balken, den Prozentsatz, der übrig ist, und wann zurückgesetzt wird („wird in 2 h 15 min zurückgesetzt“; fahre mit der Maus darüber für die genaue Zeit). Ab 90 % erscheint ein Warnzeichen.
 
 Je nach Tarif zeigt die Karte außerdem:
 
 - **Zusätzliche Nutzung** (Claude): ob bezahlte Nutzung über die Limits des Tarifs hinaus aktiviert ist und wie viel von ihrem Monatslimit ausgegeben ist.
-- **Credits** (Codex, Grok Build): dein Credit-Guthaben oder „Unbegrenzt“.
-- **Nach Verbrauch bezahlen** (Grok Build): wenn der Tarif es hat, was du diesen Monat dafür ausgegeben hast im Vergleich zur Obergrenze („12,00 $ von 50,00 $ in diesem Monat“).
+- **Credits** (Codex, Grok Build): dein Credit-Guthaben (bei Grok Build sein vorausbezahltes Guthaben in Dollar) oder „Unbegrenzt“.
+- **Nach Verbrauch bezahlen** (Grok Build): wenn der Tarif es aktiviert hat, was du diesen Monat dafür ausgegeben hast im Vergleich zur Obergrenze („12,00 $ von 50,00 $ in diesem Monat“).
 - **Limit-Resets**: Resets, die du jetzt verwenden kannst (siehe [Einen Limit-Reset verwenden](#use-a-limit-reset)).
 - **Diese Woche nach Nutzungsbereich** (Claude): wie sich die Nutzung dieser Woche auf die Orte verteilt, an denen du Claude verwendest.
 - **Token pro Tag** (Codex): ein Diagramm der letzten 30 Tage mit deiner Gesamtsumme über die gesamte Zeit. Ein Token ist ein Wortstück; Modelle zählen ihr Lesen und Schreiben in Token.
@@ -41,14 +41,13 @@ Je nach Tarif zeigt die Karte außerdem:
 Wenn etwas nicht stimmt, sagt die Karte es:
 
 - „Nicht angemeldet“ mit **In den Einstellungen anmelden** (bei Grok Build: „Melde dich an, um die Tarifnutzung von Grok zu sehen.“);
-- bei einem Tarif, den ein Team verwaltet, sagt die Karte von Grok Build „Die Nutzungslimits werden von deinem Team verwaltet.“, da es keine eigenen Limits zu zeigen gibt;
 - „Für diesen Tarif werden keine Nutzungslimits gemeldet“;
 - ein Fehler mit **Anmeldung in den Einstellungen prüfen**;
 - „Zuletzt bekannte Zahlen werden angezeigt: …“, wenn das letzte Lesen fehlgeschlagen ist.
 
 ## Was passiert, wenn du ein Limit erreichst
 
-Wenn die Nutzung eines Tarifs aufgebraucht ist, stoppt der Zug des Agenten. Bei Grok Build bedeutet das sein Wochenlimit, sein Credit-Limit oder sein Ausgabenlimit für Nach-Verbrauch-Bezahlung; ein kurzes Ratenlimit (eine Welle von Anfragen) zählt nicht dazu und geht von selbst vorbei. Ein Hinweis sagt, wessen Limit erreicht wurde, welches Limit es ist und wann es zurückgesetzt wird: „Du hast das Nutzungslimit von Claude Code erreicht“ (oder Codex, Grok Build oder Antigravity CLI) bei einem Konto dieses Agenten, „Alle deine Claude-Code-Konten haben ihr Nutzungslimit erreicht“, wenn du mehrere hast und keines mehr Nutzung übrig hat, oder das Konto mit seinem Namen („Work hat sein Nutzungslimit erreicht“), wenn ein anderes noch welche hat. Er wird angezeigt:
+Wenn die Nutzung eines Tarifs aufgebraucht ist, stoppt der Zug des Agenten. Bei Grok Build bedeutet das, dass das Limit seines Tarifs aufgebraucht ist und weder vorausbezahlte Credits noch Nach-Verbrauch-Bezahlung übrig sind (der Hinweis sagt „Wochenlimit“ oder „Ausgabenlimit“, wenn diese Obergrenze aufgebraucht ist); ein kurzes Ratenlimit (eine Welle von Anfragen) zählt nicht dazu und geht von selbst vorbei. Ein Hinweis sagt, wessen Limit erreicht wurde, welches Limit es ist und wann es zurückgesetzt wird: „Du hast das Nutzungslimit von Claude Code erreicht“ (oder Codex, Grok Build oder Antigravity CLI) bei einem Konto dieses Agenten, „Alle deine Claude-Code-Konten haben ihr Nutzungslimit erreicht“, wenn du mehrere hast und keines mehr Nutzung übrig hat, oder das Konto mit seinem Namen („Work hat sein Nutzungslimit erreicht“), wenn ein anderes noch welche hat. Er wird angezeigt:
 
 - auf der Startseite, über dem Nachrichtenfeld, für den Agenten (und das Konto), den du gewählt hast;
 - in einer Sitzung, über dem Nachrichtenfeld;
@@ -61,11 +60,11 @@ Der Hinweis bietet an, was du tun kannst:
 
 Sobald die Nutzung wieder da ist, eine Sitzung aber noch weiterlaufen soll, lautet der Hinweis „Läuft von selbst weiter in …“, mit **Abbrechen**.
 
-Antigravity CLI ist anders. Wenn sein Kontingent aufgebraucht ist („Individual quota reached… Resets in 2h39m52s“), stoppt der Zug, und der Hinweis sagt, dass es sein Nutzungslimit erreicht hat und wann es zurückgesetzt wird, mit der Zeile „Antigravity CLI läuft nicht von selbst weiter (Googles Bedingungen für seine Tarife erlauben nur Züge, die du startest), sende also eine Nachricht, sobald zurückgesetzt wurde.“ Es hat keine Schaltfläche **Beim Zurücksetzen fortsetzen**, und **Nach dem Zurücksetzen von Nutzungslimits fortsetzen** gilt dafür nicht. Der Hinweis sagt dir auch, wenn Google-AI-Credits zu knapp werden („AI credits“).
+Antigravity CLI ist anders. Wenn sein Kontingent aufgebraucht ist („Individual quota reached… Resets in 2h39m52s“), stoppt der Zug, und der Hinweis sagt, dass es sein Nutzungslimit erreicht hat und wann es zurückgesetzt wird, mit der Zeile „Die Antigravity CLI macht nicht von selbst weiter (Hydor startet in deinem Google-AI-Plan keine eigenen Züge). Sende also eine Nachricht, sobald das Limit zurückgesetzt ist.“ Es hat keine Schaltfläche **Beim Zurücksetzen fortsetzen**, und **Nach dem Zurücksetzen von Nutzungslimits fortsetzen** gilt dafür nicht. Der Hinweis sagt dir auch, wenn Google-AI-Credits zu knapp werden („KI-Guthaben“).
 
 ## Sitzungen nach einem Limit automatisch fortsetzen
 
-Damit jede Sitzung, die ein Limit erreicht, von selbst weiterläuft, öffne [Einstellungen → App → Allgemein](/settings?s=general&find=Resume%20after%20usage%20limits) und aktiviere **Nach dem Zurücksetzen von Nutzungslimits fortsetzen** (wenn ein Zug stoppt, weil die Nutzung eines Tarifs aufgebraucht ist, läuft die Sitzung eine Minute nach dem Zurücksetzen des Limits von selbst weiter). Die Option ist aus, bis du sie aktivierst. Sie funktioniert, auch wenn kein Browser geöffnet ist. Auf eine Antigravity-CLI-Sitzung wird sie nie angewendet: Googles Bedingungen für seine Tarife erlauben nur Züge, die du selbst startest, sende also eine Nachricht, sobald sein Limit zurückgesetzt wurde. Ist sie aktiviert, zeigt eine Sitzung keine Warnung, wenn ein Limit sie stoppt: Eine Zeile über dem Nachrichtenfeld sagt, wessen Limit erreicht wurde (wie es der Hinweis tut), welches Limit und „Läuft von selbst weiter in …“, mit **Reset verwenden**, wenn das Konto einen hat, und **Abbrechen**.
+Damit jede Sitzung, die ein Limit erreicht, von selbst weiterläuft, öffne [Einstellungen → App → Allgemein](/settings?s=general&find=Resume%20after%20usage%20limits) und aktiviere **Nach dem Zurücksetzen von Nutzungslimits fortsetzen** (wenn ein Zug stoppt, weil die Nutzung eines Tarifs aufgebraucht ist, läuft die Sitzung eine Minute nach dem Zurücksetzen des Limits von selbst weiter). Die Option ist aus, bis du sie aktivierst. Sie funktioniert, auch wenn kein Browser geöffnet ist. Auf eine Antigravity-CLI-Sitzung wird sie nie angewendet: Hydor startet in deinem Google-AI-Plan keine eigenen Züge, sende also eine Nachricht, sobald sein Limit zurückgesetzt wurde. Ist sie aktiviert, zeigt eine Sitzung keine Warnung, wenn ein Limit sie stoppt: Eine Zeile über dem Nachrichtenfeld sagt, wessen Limit erreicht wurde (wie es der Hinweis tut), welches Limit und „Läuft von selbst weiter in …“, mit **Reset verwenden**, wenn das Konto einen hat, und **Abbrechen**.
 
 So funktioniert das Timing, mit dem Schalter oder mit **Beim Zurücksetzen fortsetzen**:
 

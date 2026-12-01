@@ -820,10 +820,12 @@ export interface ModelOption {
   isDefault?: boolean;
   /** Custom's: it runs on this computer or your private network, so a confidential session may use it. */
   local?: boolean;
-  /** Custom's: how it is paid for and where it runs (a plan through Claude Code or Codex, this computer, or the cloud). */
+  /** Custom's: how it is paid for and where it runs (a plan through Claude Code, Codex or Grok Build, this computer, or the cloud). */
   source?: ModelSource;
-  /** Custom's: what it comes through, in a few words ("Claude Code", "Codex", "OpenRouter", "Ollama", "vLLM", an endpoint's name). */
+  /** Custom's: what it comes through, in a few words ("Claude Code", "Codex", "Grok Build", "OpenRouter", "Ollama", "vLLM", an endpoint's name). */
   via?: string;
+  /** How many tokens of conversation the model takes, when its program says (Grok Build does). */
+  contextLength?: number;
 }
 
 export interface ModeOption {
@@ -918,6 +920,20 @@ export interface AccountStatus {
   error?: string;
   /** Codex set to a model provider that asks for no OpenAI sign-in: it works signed out. */
   noSignInNeeded?: boolean;
+  /** Grok Build or Antigravity CLI that is not set up here yet (no agent of it in Settings → More agents, no added account): signing in sets it up. */
+  notSetUp?: boolean;
+  /** Its program is not on this computer, and people install it themselves (Antigravity CLI): how. */
+  install?: ProgramInstall;
+}
+
+/** How people install an agent's program themselves. */
+export interface ProgramInstall {
+  /** The command to run on the computer Hydor runs on. */
+  command: string;
+  /** The maker's page on installing it. */
+  url: string;
+  /** Hydor's own Terminal can run it (not on Windows). */
+  terminal: boolean;
 }
 
 /**
@@ -952,6 +968,8 @@ export interface LoginFlow {
   state: 'starting' | 'waiting' | 'verifying' | 'done' | 'failed' | 'cancelled';
   url?: string;
   code?: string;
+  /** Its program is being installed first (Grok Build, the first time): the sign-in starts by itself after that. */
+  installing?: boolean;
   /** The flow needs the user to paste a code (Claude) or the final redirect URL (Codex browser). */
   needsInput?: 'code' | 'url';
   message?: string;
@@ -1639,22 +1657,22 @@ export interface UpdateReady {
 // ---- models for Console, the app's own agent ---------------------------------------------------------
 
 /**
- * Where a model of Custom's comes from. claude and codex: a model of your Claude or ChatGPT plan, reached through the
- * Claude Code or Codex sign-in on this computer (server/models/subscription.ts), so it uses the plan's usage.
+ * Where a model of Custom's comes from. claude, codex and grok: a model of your Claude, ChatGPT or Grok plan, reached through
+ * the Claude Code, Codex or Grok Build sign-in on this computer (server/models/subscription.ts), so it uses the plan's usage.
  */
-export type ModelProvider = 'openrouter' | 'ollama' | 'vllm' | 'endpoint' | 'claude' | 'codex';
+export type ModelProvider = 'openrouter' | 'ollama' | 'vllm' | 'endpoint' | 'claude' | 'codex' | 'grok';
 
 /** The programs whose sign-in lends Custom their plan's models. */
-export type SubscriptionProvider = 'claude' | 'codex';
+export type SubscriptionProvider = 'claude' | 'codex' | 'grok';
 
 /**
  * How a model of Custom's is paid for and where it runs, as the pickers group them: subscription (your Claude or
- * ChatGPT plan, through Claude Code's or Codex's sign-in), local (this computer or your network) or cloud (OpenRouter,
+ * ChatGPT or Grok plan, through Claude Code's, Codex's or Grok Build's sign-in), local (this computer or your network) or cloud (OpenRouter,
  * an endpoint elsewhere, Ollama's cloud models: billed by the provider).
  */
 export type ModelSource = 'subscription' | 'local' | 'cloud';
 
-export const isSubscription = (provider: ModelProvider | string | undefined): provider is SubscriptionProvider => provider === 'claude' || provider === 'codex';
+export const isSubscription = (provider: ModelProvider | string | undefined): provider is SubscriptionProvider => provider === 'claude' || provider === 'codex' || provider === 'grok';
 
 export const modelSource = (m: { provider: ModelProvider | string; local?: boolean }): ModelSource => (isSubscription(m.provider) ? 'subscription' : m.local ? 'local' : 'cloud');
 
@@ -1887,12 +1905,14 @@ export interface ModelDownload {
 /** A program whose sign-in lends Custom its plan's models (Settings → Models shows each). */
 export interface SubscriptionModels {
   provider: SubscriptionProvider;
-  /** "Claude Code", "Codex". */
+  /** "Claude Code", "Codex", "Grok Build". */
   program: string;
   /** Whether the program is here and answered when asked for its models. */
   installed: boolean;
   /** At least one of its accounts is signed in (none found signed out lately). */
   signedIn: boolean;
+  /** Grok Build only: it is not linked yet (no agent of it in Settings → More agents, no added account), and signing in sets it up. */
+  notSetUp?: boolean;
   /** Custom's ids and names for the models it lends ("claude/sonnet", "Sonnet"). */
   models: { id: string; label: string }[];
 }

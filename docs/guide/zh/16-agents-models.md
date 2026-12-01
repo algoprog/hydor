@@ -10,22 +10,22 @@ Hydor 可以运行多种 AI 智能体：Claude Code、Codex、Custom（应用自
 
 - **Claude Code**（Anthropic）。使用你的 Claude 套餐运行，或向 Anthropic API 账户计费。它的模型是 Anthropic 的（Opus、Sonnet、Haiku）。它有自己的用量上限，[用量页面](/usage)会显示。
 - **Codex**（OpenAI）。使用你的 ChatGPT 套餐运行。它的模型是 OpenAI 的。它同样有用量上限，在用量页面显示。Codex 随应用提供。
-- **Custom**，应用自带的智能体。它可以运行你的 Claude 和 ChatGPT 套餐中的模型（通过 Claude Code 和 Codex 的登录），也可以运行你在[设置 → 智能体 → 模型](/settings?s=models)中添加的任何模型：通过 OpenRouter 的模型、在这台电脑上的模型（使用 Ollama 或 vLLM），或任何兼容 OpenAI 的端点。开放模型、更便宜的模型，或永远不会离开你电脑的模型，都可以用它。参见 [Custom，应用自带的智能体](/guide/custom)。
-- **支持 ACP 的智能体**：Gemini CLI、OpenCode、Qwen Code、Goose、Kimi CLI、Auggie、Grok Build（xAI 的编程智能体，搭配 Grok 模型）、Antigravity CLI（Google 的编程智能体，搭配你的 Google AI 套餐）等，或你自己的命令。ACP（Agent Client Protocol）是应用与智能体程序通信的一种通用方式。每个智能体登录一次，并使用各自的模型：大多数在它们自己的程序中登录，Grok Build 和 Antigravity CLI 则在[设置 → 智能体 → 账户](/settings?s=accounts)下登录。自 2026 年 6 月 18 日起，Gemini CLI 不再为 Google AI Pro 和 Ultra（或面向个人的 Gemini Code Assist）提供服务：这些套餐对应的 Google 终端智能体是 Antigravity CLI（参见 [Antigravity CLI](#antigravity-cli)）。Gemini CLI 仍可用于 Gemini API 密钥，或 Gemini Code Assist Standard 或 Enterprise 许可。
+- **Custom**，应用自带的智能体。它可以运行你的 Claude、ChatGPT 和 Grok 套餐中的模型（通过 Claude Code、Codex 和 Grok Build 的登录），也可以运行你在[设置 → 智能体 → 模型](/settings?s=models)中添加的任何模型：通过 OpenRouter 的模型、在这台电脑上的模型（使用 Ollama 或 vLLM），或任何兼容 OpenAI 的端点。开放模型、更便宜的模型，或永远不会离开你电脑的模型，都可以用它。参见 [Custom，应用自带的智能体](/guide/custom)。
+- **支持 ACP 的智能体**：Gemini CLI、OpenCode、Qwen Code、Goose、Kimi CLI、Auggie、Grok Build（xAI 的编程智能体，搭配 Grok 模型）、Antigravity CLI（Google 的编程智能体，搭配你的 Google AI 套餐）等，或你自己的命令。ACP（Agent Client Protocol）是应用与智能体程序通信的一种通用方式。每个智能体登录一次，并使用各自的模型：大多数在它们自己的程序中登录，Grok Build 和 Antigravity CLI 则在[设置 → 智能体 → 账户](/settings?s=accounts)下登录，它们从一开始就列在那里：**登录**即可完成设置。自 2026 年 6 月 18 日起，Gemini CLI 不再为 Google AI Pro 和 Ultra（或面向个人的 Gemini Code Assist）提供服务：这些套餐对应的 Google 终端智能体是 Antigravity CLI（参见 [Antigravity CLI](#antigravity-cli)）。Gemini CLI 仍可用于 Gemini API 密钥，或 Gemini Code Assist Standard 或 Enterprise 许可。
 
 各智能体在应用中能做什么：
 
 - 目标（应用让智能体一轮接一轮地持续工作，直到你认可的检查项成立；参见[目标](/guide/goals)）：所有智能体都支持，包括 Claude Code、Codex、Custom 和其他 ACP 智能体。在 Claude Code 或 Codex 聊天中输入的 `/goal` 是该程序自己的、更简单的目标。分叉（从较早的一条回复处复制出的会话）：Claude Code、Codex 和 Custom 支持，其他 ACP 智能体不支持。
 - **转到…**（把对话交给另一个智能体）：从 Claude Code 或 Codex 出发，可转到另一个或 Custom。
 - 思考强度（模型思考的投入程度）：Claude Code、Codex、Grok Build 和 Antigravity CLI，以及其模型提供该选项的任何其他 ACP 智能体。
-- 多个账户，以及在达到上限时切换账户：Claude Code、Codex 和 Grok Build。用量页面显示的套餐用量上限：这三个，外加 Antigravity CLI 的一张卡片，说明在哪里查看它的用量（它只有一个登录，且只在你自己启动的会话中可用：参见 [Antigravity CLI](#antigravity-cli)）。
+- 多个账户，以及在达到上限时切换账户：Claude Code、Codex 和 Grok Build。用量页面显示的套餐用量上限：这三个，外加 Antigravity CLI 的一张卡片，说明在哪里查看它的用量（它只有一个登录，且只在你自己启动的会话中以及你要求的子智能体中运行：参见 [Antigravity CLI](#antigravity-cli)）。
 - 上限重置和达到上限时的 API 额度：仅限 Claude Code 和 Codex。
 
 ## 为新会话选择智能体和模型
 
 在开始页面（`/`），消息框下方的一行说明由谁来干活。
 
-1. 点击**运行于**。列表显示 **Claude Code**（“Anthropic · Claude 套餐或 API 密钥”）、**Codex**（“OpenAI · ChatGPT 套餐或 API 密钥”）、**Custom**（“任意模型：OpenRouter、Ollama、vLLM”），以及你在设置 → 更多智能体中添加的每个智能体（“ACP 智能体 · ”加上它的命令）。底部的 **Custom 的模型**会打开设置 → 模型，**添加或管理智能体**会打开设置 → 更多智能体。
+1. 点击**运行于**。列表显示 **Claude Code**（“Anthropic · Claude 套餐或 API 密钥”）、**Codex**（“OpenAI · ChatGPT 套餐或 API 密钥”）、**Custom**（“任意模型：OpenRouter、Ollama、vLLM”），以及你在设置 → 更多智能体中添加的每个智能体（“ACP 智能体 · ”加上它的命令；Grok Build 显示“xAI · Grok 套餐或 API 密钥”，Antigravity CLI 显示“Google · Google AI 套餐（Gemini）”）。底部的**链接订阅**会打开设置 → 账户，**Custom 的模型**会打开设置 → 模型，**添加或管理智能体**会打开设置 → 更多智能体。
 2. 点击**模型**并选择一个。位于顶部、起初就被选中的**自动**，让档位来做选择：最佳，如果问题证明太难，则用最大值（参见[档位：为每类工作配一个模型](#tiers-a-model-for-each-kind-of-job)）。它下方的列表只显示该智能体自己的模型。智能体的默认模型标有“默认”。较旧版本的模型收在类似“2 个较旧的模型”的一行后面；点击它即可查看。当模型超过八个时，顶部会出现**搜索模型**框：输入几个字母并按回车，即可选中第一个匹配项。如果智能体没有按应用的要求启动并提供它的模型，菜单会说明这一点，并附上智能体自己给出的原因，点击**重试**会再问一次。
 3. 在**选项**下，你会找到**思考强度**（适用于有此功能的智能体和模型：默认、低、中、高等；Grok Build 的情况参见 [Grok Build 的思考强度](#effort-for-grok-build)）和**权限**（智能体无需询问你就可以做的事）。在消息框中按 Shift+Tab 也可以切换权限。
 
@@ -69,7 +69,7 @@ Grok 的模型支持推理强度，和 Claude Code、Codex 提供的选择一样
 
 在开始页面上，**模型**默认停在**自动**：会话从最佳开始（同样的**自动**也用于启动[定时任务](/guide/tasks#model-effort-permissions-and-other-options)的会话，[应用](/guide/apps)也可以用档位而不是按名称指定的模型来思考）。它的主智能体会把明确的部分交给标准和快速档的子智能体，并且在问题证明比最佳档应付得了的更难时（修复失败了两次、找不到原因、一个证明），可能把自己切换到最大值；对话中会有一行说明这一点及原因。请求不会仅凭措辞就被送到最大值：看上去很难的事情，大多数最佳档就能解决，而且花费更少。改为按名称选择一个模型，会话就用那个模型思考；它的子智能体仍然使用档位。你的某个智能体可以改用某一个档位来思考（参见[智能体用什么来思考：档位](/guide/agents#what-an-agent-thinks-with-tiers)）。
 
-[设置 → 智能体 → 模型 → 档位](/settings?s=models&find=Tiers)说明每个档位对每个程序意味着什么：每个档位一行，分组标题旁有一个开关用来选择程序（**Claude Code**、**Codex** 或 **Custom**），每一行中有一个模型，Claude Code 和 Codex 还有一个思考强度。点击档位的 (i) 可以了解更多。起初，对 Claude Code 来说，快速是 Haiku，标准是 Sonnet，最佳是 Opus，最大值是最新的 Fable；对 Codex 来说，快速是 Luna，标准是 Terra，最佳是 Sol，最大值是 Astra（在缺少其中某个的套餐上，则用它提供的最接近的模型，如果两个档位共用一个模型，较高的档位会用更高的思考强度）；Custom 的档位会自动填写：你不去动的档位，会从 Custom 拥有的模型中取同类型的最新模型。来自你的 Claude 套餐的，快速是 Haiku，标准是 Sonnet，最佳是 Opus，最大值是最新的 Fable；否则来自你的 ChatGPT 套餐，即 Luna、Terra、Sol 和 Astra；再否则来自你添加的、不在这台电脑上（OpenRouter、某个端点）且名称属于这些系列之一的模型。这台电脑上的模型绝不会被自动选中，因为它的名称看不出强弱，小模型（Haiku、Luna）也绝不会成为最佳：如果只有小模型或本地模型，档位会一直为空，直到你来选择，而 Custom 会话则保留它所选的模型。一旦最佳指定了模型，开始页面就会为 Custom 提供**自动**，它的会话会带领子智能体（和所有会话一样，是 Hydor 子智能体）。在 **Custom** 标签页上，你可以为某个档位指定它的任何模型（参见[Custom 的模型从哪里来](#where-customs-models-come-from)）。你没有登录的 Claude Code 或 Codex 在开关中显示为灰色，并有一行说明它**未设置**，还带有一个**配置**按钮；该部分打开时会停在第一个你能用的程序上。为它保存的档位保持原样，留待你登录后使用。你不去动的档位，会跟随其程序中同类型的最新模型。标题旁 **⋯** 菜单中的**恢复默认**会把它们恢复，包括 Custom 的选择。
+[设置 → 智能体 → 模型 → 档位](/settings?s=models&find=Tiers)说明每个档位对每个程序意味着什么：每个档位一行，分组标题旁有一个开关用来选择程序（**Claude Code**、**Codex** 或 **Custom**），每一行中有一个模型，Claude Code 和 Codex 还有一个思考强度。点击档位的 (i) 可以了解更多。起初，对 Claude Code 来说，快速是 Haiku，标准是 Sonnet，最佳是 Opus，最大值是最新的 Fable；对 Codex 来说，快速是 Luna，标准是 Terra，最佳是 Sol，最大值是 Astra（在缺少其中某个的套餐上，则用它提供的最接近的模型，如果两个档位共用一个模型，较高的档位会用更高的思考强度）；Custom 的档位会自动填写：你不去动的档位，会从 Custom 拥有的模型中取同类型的最新模型。来自你的 Claude 套餐的，快速是 Haiku，标准是 Sonnet，最佳是 Opus，最大值是最新的 Fable；否则来自你的 ChatGPT 套餐，即 Luna、Terra、Sol 和 Astra；再否则来自你的 Grok 套餐的模型（快速用它的 Fast 或 mini 模型，其他档位用它最新的 Grok）；再否则来自你添加的、不在这台电脑上（OpenRouter、某个端点）且名称属于这些系列之一的模型。这台电脑上的模型绝不会被自动选中，因为它的名称看不出强弱，小模型（Haiku、Luna）也绝不会成为最佳：如果只有小模型或本地模型，档位会一直为空，直到你来选择，而 Custom 会话则保留它所选的模型。一旦最佳指定了模型，开始页面就会为 Custom 提供**自动**，它的会话会带领子智能体（和所有会话一样，是 Hydor 子智能体）。在 **Custom** 标签页上，你可以为某个档位指定它的任何模型（参见[Custom 的模型从哪里来](#where-customs-models-come-from)）。你没有登录的 Claude Code 或 Codex 在开关中显示为灰色，并有一行说明它**未设置**，还带有一个**配置**按钮；该部分打开时会停在第一个你能用的程序上。为它保存的档位保持原样，留待你登录后使用。你不去动的档位，会跟随其程序中同类型的最新模型。标题旁 **⋯** 菜单中的**恢复默认**会把它们恢复，包括 Custom 的选择。
 
 档位下方**会话中的档位**分组里有两个开关，说明会话如何使用档位：
 
@@ -80,7 +80,7 @@ Grok 的模型支持推理强度，和 Claude Code、Codex 提供的选择一样
 
 Claude Code、Codex、Gemini CLI、Grok Build 和其他智能体都是这台电脑上的程序。你不必手动安装。例外是 Antigravity CLI：Google 要求用户自己安装它，所以应用不会代装（参见 [Antigravity CLI](#antigravity-cli)）。它会自行更新。
 
-打开[设置 → 智能体 → 账户](/settings?s=accounts&find=Agent%20programs)，查看**智能体程序**分组。它列出 Claude Code、Codex、Gemini CLI、OpenCode、Qwen Code、Auggie、Grok Build（添加之后）以及需要 ACP 适配器的智能体，每一项都附有会话所运行的版本及其来源：
+打开[设置 → 智能体 → 账户](/settings?s=accounts&find=Agent%20programs)，查看**智能体程序**分组。它列出 Claude Code、Codex、Gemini CLI、OpenCode、Qwen Code、Auggie、Grok Build 以及需要 ACP 适配器的智能体，每一项都附有会话所运行的版本及其来源：
 
 - **你自己安装的**：你自己安装的（对 Grok Build，也可以用 xAI 自己的安装程序，它会把程序放在 `~/.grok/bin`）。
 - **由应用安装**：应用把它安装在自己的文件夹中。
@@ -89,9 +89,9 @@ Claude Code、Codex、Gemini CLI、Grok Build 和其他智能体都是这台电�
 
 有更新版本时，该行还会写明“… 已发布”。如果你自己也有一个 Codex，Codex 的那一行还会加上“你在终端中的：…”：会话运行的是应用的那个，终端运行的是你的那个。
 
-缺失的程序也会在第一次需要时自行安装：Claude Code 在你登录它或启动 Claude Code 会话时，ACP 智能体在你于设置 → 智能体 → 更多智能体中添加它或用它启动会话时。应用用 npm 把它们安装到自己的文件夹中，所以你不需要管理员权限。
+缺失的程序也会在第一次需要时自行安装：Claude Code 在你登录它或启动 Claude Code 会话时，ACP 智能体在你于设置 → 智能体 → 更多智能体中添加它或用它启动会话时，Grok Build 在你为它点按**登录**时。应用用 npm 把它们安装到自己的文件夹中，所以你不需要管理员权限。
 
-Goose、Kimi CLI、Antigravity CLI 和其他一些智能体不在这个列表中：请自行安装（设置 → 智能体 → 更多智能体会显示获取地址）。需要 ACP 适配器的智能体分两部分安装，即适配器和智能体本身；列表中两者合用一行。
+Goose、Kimi CLI、Antigravity CLI 和其他一些智能体不在这个列表中：请自行安装（设置 → 智能体 → 更多智能体会显示获取地址；对于 Antigravity CLI，账户下的**登录**会显示 Google 的安装程序）。需要 ACP 适配器的智能体分两部分安装，即适配器和智能体本身；列表中两者合用一行。
 
 ## 保持智能体程序为最新版本
 
@@ -115,7 +115,7 @@ Goose、Kimi CLI、Antigravity CLI 和其他一些智能体不在这个列表中
 
 ## 登录 Claude Code、Codex 和 Grok Build
 
-Claude Code 和 Codex 需要先登录才能工作，Grok Build 在你添加之后也一样（参见[添加 Gemini CLI、OpenCode 和其他 ACP 智能体](#add-gemini-cli-opencode-and-other-acp-agents)）。打开[设置 → 智能体 → 账户](/settings?s=accounts)（在手机上，设置是一个分区列表：在“智能体”下点按 **账户**；顶部的标题可以带你返回）。**账户** 分组（它的 (i) 说明这里是你的会话所使用的 Claude Code、Codex 和 Grok Build 登录，你可以再添加一个订阅，比如工作和个人各一个，并在开始会话时选择其中一个）会先列出每个智能体自己的登录，然后是你为它添加的账户。Grok Build 自己的登录在这里也有一行，即 **Grok Build**，添加之后才会显示。每一行会显示一个绿色对勾，以及邮箱、套餐和登录方式；或者显示一个红色叉号，以及“未登录”或出错的原因。
+Claude Code 和 Codex 需要先登录才能工作，Grok Build 和 Antigravity CLI 也一样：它们从一开始就列在这里，所以无需先在更多智能体中添加（参见[添加 Gemini CLI、OpenCode 和其他 ACP 智能体](#add-gemini-cli-opencode-and-other-acp-agents)）。打开[设置 → 智能体 → 账户](/settings?s=accounts)（在手机上，设置是一个分区列表：在“智能体”下点按 **账户**；顶部的标题可以带你返回）。**账户** 分组（它的 (i) 说明每一行是一个智能体的登录，它的会话会使用该登录，登录其中一个就会把它加入你可以用来开始会话的智能体，并且你可以再添加一个订阅，比如工作和个人各一个，并在开始会话时选择其中一个）按顺序列出 Claude Code、Codex、Grok Build 和 Antigravity CLI，每个之后是你为它添加的账户。每一行会显示一个绿色对勾，以及邮箱、套餐和登录方式；或者显示一个红色叉号，以及“未登录”或出错的原因；尚未链接的 Grok Build 或 Antigravity CLI 会显示“xAI · Grok 套餐或 API 密钥”或“Google · Google AI 套餐（Gemini）”，并带有一个**登录**按钮。
 
 登录步骤：
 
@@ -129,17 +129,17 @@ Claude Code 和 Codex 需要先登录才能工作，Grok Build 在你添加之�
    - Claude Code：打开链接（**打开登录页面**），在浏览器中批准访问，然后把页面显示的代码粘贴到 **粘贴页面上的代码** 中，再点击 **完成登录**。
    - Codex，设备码：在任意设备上打开链接，登录 ChatGPT，并输入对话框中显示的一次性代码。完成后，对话框会自动察觉。
    - Codex，浏览器跳转：登录后，你的浏览器会尝试打开一个“localhost”页面，但会失败。复制该页面的地址，粘贴到 **粘贴浏览器中的 localhost 地址** 中，然后点击 **完成登录**。
-   - Grok Build：你会得到一个链接和一个一次性验证码。在任意设备上打开链接，用你的 Grok 账户登录并确认验证码（**2. 确认此验证码**）。不需要粘贴任何内容：完成后，对话框会自动察觉。
+   - Grok Build：你会得到一个链接和一个一次性验证码。在任意设备上打开链接，用你的 Grok 账户登录并确认验证码（**2. 确认此验证码**）。不需要粘贴任何内容：完成后，对话框会自动察觉。如果这台电脑上没有 Grok Build，对话框会先显示“正在先安装 Grok Build：这需要一两分钟。”
 
-成功后你会看到“Claude Code 已登录”（或 Codex、Grok Build）。如果失败，对话框会说明原因；点击 **重试**。
+成功后你会看到“Claude Code 已登录”（或 Codex、Grok Build）。如果失败，对话框会说明原因；点击 **重试**。如果你之前已在终端中登录过 Grok Build 或 Antigravity CLI，**登录**只会链接它（“Already signed in”）。完成登录后，该智能体会被加入你可以用来开始会话的智能体中。
 
-Antigravity CLI 是 Google 为你的 Google AI 套餐提供的智能体，添加之后，同一分组中会有它自己的一行 **Antigravity CLI**。它的登录方式略有不同：参见 [Antigravity CLI](#antigravity-cli)。
+Antigravity CLI 是 Google 为你的 Google AI 套餐提供的智能体，同一分组中有它自己的一行 **Antigravity CLI**。它的登录方式略有不同，并且在这里没有 Google 的程序时，会先从安装开始：参见 [Antigravity CLI](#antigravity-cli)。
 
 登录之后，按钮会变为 **切换账户**：它会为另一个账户启动同样的登录流程（对 Grok Build 来说是一个新的验证码）。**退出登录** 在该行的 **⋯** 菜单中：确认之后，它会在这台电脑上让该程序退出登录，所有使用它的终端和编辑器都会受影响。
 
 如果你在 Grok Build 未登录时启动 Grok Build 会话，会话会停止，并提示“Grok Build is not signed in: sign in with your Grok account in Settings → Agents → Accounts, then try again.”请在那里登录，然后重新发送你的消息。放在智能体环境中的 `XAI_API_KEY` 里的 xAI API 密钥，也可以代替订阅用于 Grok Build。
 
-欢迎导览（从侧栏上的 **帮助** 进入）会询问你想使用哪些智能体和模型，并带你完成这些登录。
+欢迎导览（从侧栏上的 **帮助** 进入）会询问你想使用哪些智能体和模型（其中有 Claude、ChatGPT、Grok 和 Google AI（Gemini）），并在一个步骤中带你完成这些登录。
 
 ## 添加第二个账户（工作和个人）
 
@@ -147,7 +147,7 @@ Antigravity CLI 是 Google 为你的 Google AI 套餐提供的智能体，添加
 
 1. 打开[设置 → 智能体 → 账户](/settings?s=accounts&find=Accounts)。
 2. 点击 **账户** 分组标题旁边的 **添加账户**。
-3. 选择 **Claude Code**、**Codex** 或 **Grok Build**（Grok Build 在设置好之后才会出现；Antigravity CLI 永远不会出现：它只有一个登录，参见 [Antigravity CLI](#antigravity-cli)），输入一个名称（最多 40 个字符，例如“工作”或“个人”），然后点击 **添加并登录**。
+3. 选择 **Claude Code**、**Codex** 或 **Grok Build**（Antigravity CLI 永远不会出现：它只有一个登录，参见 [Antigravity CLI](#antigravity-cli)），输入一个名称（最多 40 个字符，例如“工作”或“个人”），然后点击 **添加并登录**。
 4. 会为新账户打开登录对话框。按上面所述登录。
 
 每个添加的账户各自登录，并保留自己的会话历史。你的设置、指令、技能和插件与该智能体的主登录共享，所以修改会对两者都生效。对于 Claude Code，你在主登录下信任的文件夹，对添加的账户也同样受信任，因此该文件夹自己的权限规则会在它的会话中生效。同一个智能体的两个账户不能同名。
@@ -182,7 +182,7 @@ Antigravity CLI 是 Google 为你的 Google AI 套餐提供的智能体，添加
 - Claude Code 会话在后台运行的子智能体也会继续。限额触发时仍在工作的那些，会在下一步停止并保留它们的工作，应用会等待它们（最多两分钟），然后再移动会话。随后的消息会点出它们的名字，智能体会让每一个从停下的地方继续。如果只有子智能体达到了限额（比如仅针对它们的模型），会话会在这一轮结束且没有任何子智能体仍在工作时移动。
 - Hydor 子智能体（智能体为完成一部分工作而启动的会话）本身就是独立的会话，所以当限额使它们的某一轮停止时，每一个都会自行移动。启动它的智能体会得知它在继续，而不是失败了，并在它完成时收到它的回复。
 - 你的主登录和每个添加的账户都算在内。Claude Code 账户由 Claude Code 账户接替，Codex 由 Codex 接替，Grok Build 由 Grok Build 接替。Antigravity CLI 没有其他账户可以移过去，所以这一功能从不适用于它（参见 [Antigravity CLI](#antigravity-cli)）。
-- Grok Build 账户在达到每周限额、额度限额或按量付费花费上限时，即为达到限额。此时会话会移到另一个已登录且仍有用量的 Grok 账户（用量最少的那个），并以“… reached its usage limit, so this session now runs on …”继续。短暂的速率限制（一阵密集的请求）不会触发移动：它会自行过去。消息框上方的限额提示对 Grok 会话同样会显示。
+- Grok Build 账户在其套餐当期用量（通常为一周）用完，且既没有预付额度也没有剩余的按量付费时，即为达到限额。此时会话会移到另一个已登录且仍有用量的 Grok 账户（用量最少的那个），并以“… reached its usage limit, so this session now runs on …”继续。短暂的速率限制（一阵密集的请求）不会触发移动：它会自行过去。消息框上方的限额提示对 Grok 会话同样会显示。
 - 由应用驱动的目标属于应用，所以它会在新账户上继续进行。在 Codex 中以 `/goal` 输入的目标会随会话一起移动并继续。
 - 算数的是会话所用模型剩余的用量。只针对某一个模型的限额（例如 Fable 的每周限额）只会挡住使用该模型的会话：使用 Sonnet 或 Opus 的会话仍会转到只用完了 Fable 份额的账户。套餐不包含会话所用模型的账户会被跳过（Claude Code 会提示该模型“requires usage credits”，比如 Pro 套餐下的 Fable）：会话会转到套餐包含该模型的账户，或者等待其中最先重置的账户，提示会写“… 的套餐不包含 …”。
 - 如果 Claude Code 因订阅计费问题中断了你的请求，这一轮会标记为失败。如果开启了**达到限额时切换账户**，Hydor 会切换到另一个已登录、且显示该模型还有用量的 Claude 订阅账户，并继续处理你的最后一条请求。如果无法切换，计费错误会继续显示在会话中。
@@ -203,7 +203,7 @@ Antigravity CLI 没有其他账户可以切换。如果你在它登出时新建�
 
 - **你的会话.** 当某个会话的一轮请求因其账户已登出而被拒绝，并且 [达到限额时切换账户](/settings?s=accounts&find=Switch%20accounts%20at%20a%20limit) 已开启（默认开启）时，该会话会连同全部历史记录，转移到同一智能体的另一个仍有用量的已登录账户，并继续运行。屏幕底部会出现一条简短的提示："<session>: <account> is signed out, so it continues on <other account>"，同时智能体会收到这样的告知："… is signed out, so this session now runs on …. Continue where you left off."。如果你向一个不久前被发现账户已登出的会话发送消息，会话会先以同样的方式转移，这样你的消息就不会被拒绝。
 - **会话无法转移时。** 如果 **达到限额时切换账户** 已关闭，或者该智能体没有其他账户还有用量，会话就会停止。消息框上方会出现一条横幅，写着 "<account> is signed out" 和 "This session continues once you sign in again."，并带有一个 **登录** 按钮。你重新登录后（无论是在这里还是在终端中），会话会自行继续，智能体会收到这样的告知："Signed in again. Continue where you left off."。
-- **后台工作。** 在 [辅助模型](/settings?s=models&find=Helper%20model) 设为 **自动** 时，它负责的小任务（会话标题、记忆备注、精简[你的个人资料](/guide/memory#your-profile)、应用的快速模型步骤、提交信息、拉取请求描述等）会跳过已登出的账户 15 分钟，之后再重试，因此你在终端中完成的登录会被察觉。接下来由下一个已登录的账户来回答，再之后是 Codex。你没有登录的程序根本不会启动。当 Claude Code 和 Codex 都无法回答（已登出、已达限额或未安装）时，会由你的某个 **Custom** 模型来完成：即 Custom 的 **快速** 档位在 [设置 → 智能体 → 模型 → 档位](/settings?s=models&find=Tiers) 中指定的那个模型（其次是 **标准**，遇到少见的较大任务则依次是 **最佳**、**最大值**），否则就用你添加的最便宜的模型（本机上的模型视为免费）。最多尝试两个。它的花费和其他 Custom 模型的用量一样计算。
+- **后台工作。** 在 [辅助模型](/settings?s=models&find=Helper%20model) 设为 **自动** 时，它负责的小任务（会话标题、记忆备注、精简[你的个人资料](/guide/memory#your-profile)、应用的快速模型步骤、提交信息、拉取请求描述等）会跳过已登出的账户 15 分钟，之后再重试，因此你在终端中完成的登录会被察觉。接下来由下一个已登录的账户来回答，再之后是 Codex。你没有登录的程序根本不会启动。当 Claude Code 和 Codex 都无法回答（已登出、已达限额或未安装）时，会由你的某个 **Custom** 模型来完成：即 Custom 的 **快速** 档位在 [设置 → 智能体 → 模型 → 档位](/settings?s=models&find=Tiers) 中指定的那个模型（其次是 **标准**，遇到少见的较大任务则依次是 **最佳**、**最大值**），否则就用你添加的最便宜的模型（本机上的模型视为免费）。已链接的 Grok 套餐的模型也算在内，因为它们通过 Grok Build 回答，那是不同于这两者的另一个程序，所以只链接了 Grok 套餐时，这项工作就在它上面运行。最多尝试两个。它的花费和其他 Custom 模型的用量一样计算。
 - **登录提示。** 只有在没有任何方式能完成工作、且有账户已登出时，每个页面的右下角（手机上则在消息框上方）才会显示一张卡片。标题是 "Sign in to Claude Code again"（或 Codex、Grok Build；如果你从未在这里登录过它，则是 "Sign in to Claude Code"），下面是 "<account> is signed out."，然后说明原因："Background work needs it (shortening your profile), and no other account or Custom model could do it."，如果是它停止的会话，则是 "… continues once you sign in."。**登录** 会打开与 [设置 → 智能体 → 账户](/settings?s=accounts) 相同的登录对话框。**暂不** 会把这张卡片隐藏一小时；如果有会话因此而停止，卡片会再次显示，而该会话中的横幅会一直保留。同时最多显示两张卡片，多出的部分会显示为 "+N more"，点击后会跳转到 设置 → 智能体 → 账户。账户重新登录后，卡片就会消失，无论是通过卡片、设置还是在终端中登录（应用会在下一次成功的调用时察觉）。当后台工作通过其他方式重新得以完成（其他账户或某个 Custom 模型作答）时，卡片也会消失。当 Claude Code 和 Codex 都已登出时，只会询问最先作答的 Claude Code。
 
 你的个人资料也会显示这一点：如果精简它时因账户已登出而失败，下方的原因会这样说明（"Your Claude Code account “Work” is signed out, and no other account or Custom model could do this: sign in again (Settings → Agents → Accounts)."），并且会出现这张卡片。
@@ -236,7 +236,7 @@ Antigravity CLI 没有其他账户可以切换。如果你在它登出时新建�
 
 1. 点击该行末尾的 **添加**。如果程序已经安装，这个按钮会更醒目。
 2. 如果应用知道如何安装它（Gemini CLI、OpenCode、Qwen Code、Auggie、Grok Build，以及需要 ACP 适配器的智能体），就会立即在后台安装。Goose、Kimi CLI、Antigravity CLI 和其他智能体需要你自己安装，使用它们所在行里的命令或地址即可。
-3. 在该智能体自己的程序中登录一次：打开 [终端](/terminal)，运行它的命令（例如 `gemini`），并按提示登录。如果跳过这一步，会话会提示：“Gemini CLI is not signed in. Run gemini once in a terminal and sign in there, then try again.” Grok Build 和 Antigravity CLI 是例外：它们在 [设置 → 智能体 → 账户](/settings?s=accounts) 下登录。
+3. 在该智能体自己的程序中登录一次：打开 [终端](/terminal)，运行它的命令（例如 `gemini`），并按提示登录。如果跳过这一步，会话会提示：“Gemini CLI is not signed in. Run gemini once in a terminal and sign in there, then try again.” Grok Build 和 Antigravity CLI 是例外：它们在 [设置 → 智能体 → 账户](/settings?s=accounts) 下登录，对其中任一个点击 **添加** 之后，屏幕底部的提示中有一个通向那里的 **登录** 按钮。
 
 Gemini CLI 适用于 Gemini API 密钥，或 Gemini Code Assist 标准版或企业版许可；这里的预设会用 `--acp` 启动它。自 2026 年 6 月 18 日起，它不再支持 Google AI Pro 和 Ultra（以及面向个人的 Gemini Code Assist）：这些套餐请使用 Antigravity CLI。
 
@@ -246,15 +246,15 @@ Gemini CLI 适用于 Gemini API 密钥，或 Gemini Code Assist 标准版或企�
 
 ### Grok Build
 
-**Grok Build** 是 xAI 的编程智能体（即 `grok` 程序）。点击它那一行的 **添加** 就完成了：应用会在第一次需要时从 npm（`@xai-official/grok`）安装它，或者使用这里已有的版本，包括通过 xAI 自带安装程序装在 `~/.grok/bin` 中的版本。之后它会显示在 **智能体程序** 下，并与其他程序一起保持最新。Hydor 通过 ACP 运行它，使用应用自己的工具、批准卡片以及 Grok 的模型。
+**Grok Build** 是 xAI 的编程智能体（即 `grok` 程序）。在 [设置 → 智能体 → 账户](/settings?s=accounts) 下它的 **Grok Build** 那一行点击 **登录** 就完成了（点击这里它那一行的 **添加** 也可以）：应用会在第一次需要时从 npm（`@xai-official/grok`）安装它，或者使用这里已有的版本，包括通过 xAI 自带安装程序装在 `~/.grok/bin` 中的版本。之后它会显示在 **智能体程序** 下，并与其他程序一起保持最新。Hydor 通过 ACP 运行它，使用应用自己的工具、批准卡片以及 Grok 的模型。
 
-它的登录方式与其他 ACP 智能体不同：不在终端中登录，而是在 [设置 → 智能体 → 账户](/settings?s=accounts) 下，添加后那里会立即出现一行 **Grok Build**（参见 [登录 Claude Code、Codex 和 Grok Build](#sign-claude-code-codex-and-grok-build-in)）。你还可以在那里添加更多 Grok 账户。
+它的登录方式与其他 ACP 智能体不同：不在终端中登录，而是在 [设置 → 智能体 → 账户](/settings?s=accounts) 下，那里从一开始就有它的 **Grok Build** 一行（参见 [登录 Claude Code、Codex 和 Grok Build](#sign-claude-code-codex-and-grok-build-in)）。你还可以在那里添加更多 Grok 账户。
 
 ### Antigravity CLI
 
 **Antigravity CLI** 是 Google 推出的终端编程智能体（即 `agy` 程序），也是适用于你的 Google AI 套餐的那一个。自 2026 年 6 月 18 日起，Gemini CLI 不再支持 Google AI Pro 和 Ultra（以及面向个人的 Gemini Code Assist）。Gemini CLI 仍适用于 Gemini API 密钥，或 Gemini Code Assist 标准版或企业版许可。
 
-**自行安装。** Google 要求用户自己安装，因此应用不会代为安装。它在 [设置 → 智能体 → 更多智能体](/settings?s=agents&find=Agents%20that%20speak%20ACP) 中的那一行（位于 **支持 ACP 的智能体** 下，名为 **Antigravity CLI**，命令为 `agy acp`）会显示 Google 的安装程序。在 macOS 和 Linux 上，在 [终端](/terminal) 中运行下面的命令；它会把 `agy` 放到 `~/.local/bin` 中：
+**自行安装。** Google 要求用户自己安装，因此应用不会内置或代为安装。当这台电脑上没有 `agy` 时，在 [设置 → 智能体 → 账户](/settings?s=accounts) 中 **Antigravity CLI** 那一行点击 **登录**，会先显示 Google 的安装程序：“Antigravity CLI is Google’s own program, and Google asks that you install it yourself.”，并附有可复制的命令、**在终端中运行**（Windows 上没有）、**Google 的页面** 和 **我已安装**。它在 [设置 → 智能体 → 更多智能体](/settings?s=agents&find=Agents%20that%20speak%20ACP) 中的那一行也会显示该命令。在 macOS 和 Linux 上，在 [终端](/terminal) 中运行下面的命令（**在终端中运行** 会替你完成并关闭对话框：完成后再次点击 **登录**）；它会把 `agy` 放到 `~/.local/bin` 中：
 
 ```
 curl -fsSL https://antigravity.google/cli/install.sh | bash
@@ -266,9 +266,9 @@ curl -fsSL https://antigravity.google/cli/install.sh | bash
 irm https://antigravity.google/cli/install.ps1 | iex
 ```
 
-它会自动更新，所以不在应用负责保持最新的 **智能体程序** 之列。安装完成后，点击它那一行的 **添加**。
+它会自动更新，所以不在应用负责保持最新的 **智能体程序** 之列。安装完成后，**我已安装** 会继续进入登录步骤（当 `agy` 还不存在时，它会显示“暂未找到。请等待安装程序完成，然后重试。”）。
 
-**登录。** 添加之后，[设置 → 智能体 → 账户](/settings?s=accounts) 会显示一行 **Antigravity CLI**，并有它自己的登录流程：
+**登录。** [设置 → 智能体 → 账户](/settings?s=accounts) 一开始就会显示一行 **Antigravity CLI**，并有它自己的登录流程（如果你已经在终端中登录过 `agy`，**登录** 只会把它链接起来，登录完成后它会被加入你可以用来开始会话的智能体中）：
 
 1. 点击 **登录**，然后点击 **获取登录链接**。
 2. 点击 **1. 打开此链接**：这是 Google 的登录页面。使用你的 Google 账户登录，需为个人账户，且订阅了 Google AI Pro、Ultra、Plus 或 Antigravity 的免费套餐。随后页面会显示一个代码。
@@ -278,14 +278,15 @@ irm https://antigravity.google/cli/install.ps1 | iex
 
 **模型和思考强度。** 在会话中，**模型** 列出 Antigravity CLI 自己的模型（Gemini 4 系列模型、Gemini 3.8 Flash，以及你的套餐提供的其他模型），**思考强度** 列出它的思考级别（low、medium、high、xhigh 和 max），**权限** 列出它的权限模式。它们会在第一次会话之后显示，因为应用是在会话打开时了解到这些内容的。应用自己的工具和批准卡片的工作方式与其他 ACP 智能体相同。
 
-**Google 的条款在这里意味着什么。** 在这一行下方，应用会说明：“Google 的套餐条款只允许在你亲自发起并操作的会话中使用 Antigravity CLI，因此它只有一种登录方式，也从不在后台工作。” 在 Hydor 中，这意味着：
+**Google 的条款在这里意味着什么。** 自 2026 年 11 月 30 日起，[Google 的条款](https://antigravity.google/terms)（第 6 点）允许在其他应用的界面中运行未经修改的 Antigravity CLI（通过 ACP，Hydor 就是这样做的）、将它作为其他智能体的子智能体，以及以无界面方式运行。条款不允许在其他软件中使用它的登录、把该程序作为其他智能体背后的原始模型，或在多人之间共享或合用一个套餐：否则 Google 可能会暂停 Antigravity 访问权限（你可以申诉，Google 账户不受影响）。设置完成后，应用会在它那一行下方说明：“Google 允许 Antigravity CLI 用于其他应用的会话，也可作为子智能体。Hydor 只把它用于你发起的会话和你要求的子智能体，并且只使用一个登录：不会在后台运行任何内容。” 在 Hydor 中，这意味着：
 
-- **只有一个登录。** 你不能添加更多 Antigravity CLI 账户：**添加账户** 不提供它，**达到限额时切换账户** 也永远不适用于它。
-- **只限你自己启动的会话。** 开始页面、终端应用、聊天应用（Telegram 等）和免提语音可以启动它。定时计划、其他智能体启动的子智能体、[应用](/guide/apps) 运行、竞技场，或应用启动的其他任何内容，都会被拒绝：“Antigravity CLI 只能在你亲自发起并操作的会话中运行：Google 的套餐条款不允许由应用或其他智能体发起的工作（定时任务、子智能体、应用）。请为此选择其他智能体。”
-- **应用不会自行发送消息。** 应用永远不会自己给它发消息。本来要发送的内容（子智能体的结果、应用的回答、提醒）会作为备注显示在会话中：“未发送给 Antigravity CLI，它只接收你亲自发送的消息（Google 的套餐条款）。如需转达，请亲自发送：”，后面跟着相应的文字。你自己做的操作（回答卡片、保存密钥、你的语音）仍然会送达它。
+- **只有一个登录。** Google 不支持在账户之间切换，所以你不能添加更多 Antigravity CLI 账户：**添加账户** 不提供它，**达到限额时切换账户** 也永远不适用于它。
+- **你发起的会话，以及你要求的子智能体。** 开始页面、终端应用、聊天应用（Telegram 等）和免提语音可以启动它，它也可以是你发起的[竞技场](/guide/research#compare-models-in-the-arena)对比中的另一个模型。当你按名称要求时（“让 Antigravity CLI 审查一下这个”），会话的智能体可以把其中一部分交给它，作为 Hydor 子智能体。定时计划、[应用](/guide/apps)运行或其他任何自行启动的工作都会被拒绝：“Antigravity CLI 只在你发起的会话中运行，也可作为其中的子智能体运行，不会用于自行启动的工作（定时任务、应用）：Hydor 只按 Google 条款所列的范围使用你的 Google AI 套餐。请为此选择其他智能体。”
+- **应用不会自行发送消息。** 应用永远不会自己给它发消息。本来要发送的内容（子智能体的结果、应用的回答、提醒）会作为备注显示在会话中：“未发送：Hydor 不会在你的 Google AI 套餐上自行发起任何轮次，所以 Antigravity CLI 只会收到你发送的消息。如需转达，请亲自发送：”，后面跟着相应的文字。你自己做的操作（回答卡片、保存密钥、你的语音）仍然会送达它。
 - **不会自行继续。** 达到限额后，它永远不会自行继续：它没有 **用量限制解除后继续**，也没有 **重置时继续** 按钮。参见 [用量、限额和费用](/guide/usage#what-happens-when-you-hit-a-limit)。
+- **不借给其他模型。** 它的模型不会提供给 Custom 或辅助模型，因为条款不允许将它的程序作为其他智能体背后的原始模型，而且应用从不读取它的用量。
 
-在其他任何程序中使用它的登录，或轮换账户，可能会导致该 Google 账户的 Antigravity 访问权限被暂停（Google 在其常见问题中这样说明），所以请只按这里所述的方式使用。对于无人值守的工作，例如定时计划、子智能体和应用，使用 Gemini CLI 搭配 Gemini API 密钥才是正确的做法。
+对于无人值守的工作，例如定时任务和应用，使用 Gemini CLI 搭配 Gemini API 密钥才是正确的做法。
 
 它的用量会以卡片形式显示在 [用量页面](/usage) 上，有邮箱和套餐，但没有计量条：参见 [查看套餐的限额](/guide/usage#read-a-plans-limits)。
 
@@ -321,14 +322,14 @@ irm https://antigravity.google/cli/install.ps1 | iex
 - 无法重新打开早期会话的智能体，在你继续旧会话时会从头开始，没有上面的对话内容。会话会说明这一点。如果智能体以前能重新打开会话、现在不能了，也会这样：它会带着一条备注重新开始，而不是失败。
 - 你附加的图片只有在它接受图像时才会送达。
 - 不支持分叉和交接（Custom 支持分叉）。目标是支持的：应用自己的循环为每个智能体驱动目标。
-- Antigravity CLI 只能在你自己启动并操作的会话中工作，且只有一个登录（参见 [Antigravity CLI](#antigravity-cli)）。
+- Antigravity CLI 只在你发起的会话中运行，也可作为你要求的子智能体运行，且只有一个登录（参见 [Antigravity CLI](#antigravity-cli)）。
 - 应用的工具（网页、搜索、记忆……）以 MCP 服务器的形式送达智能体：如果智能体接受，就通过地址；否则通过应用为它启动的一个小程序。完全不接受这些的智能体只能使用它自己的工具，但仍会获得准则、记忆备注和技能。
 
 ## Custom 的模型从哪里来
 
-Custom 可以运行你的 Claude 和 ChatGPT 套餐中的模型、这台电脑上的模型以及云端的模型，使用的工具、技能和 MCP 服务器与其他智能体相同。在开始页面选择 Custom，然后选择模型。它们来自三个地方：
+Custom 可以运行你的 Claude、ChatGPT 和 Grok 套餐中的模型、这台电脑上的模型以及云端的模型，使用的工具、技能和 MCP 服务器与其他智能体相同。在开始页面选择 Custom，然后选择模型。它们来自三个地方：
 
-- **你的订阅**：你的 Claude 和 ChatGPT 方案中的模型，借助这台电脑上 Claude Code 和 Codex 的登录状态使用。无需任何设置：Claude Code 登录后，Custom 的**模型**菜单会提供 Claude Opus、Fable、Sonnet 和 Haiku（始终是各自的最新版本）；Codex 用 ChatGPT 登录后，菜单会提供你的 ChatGPT 方案列出的模型（例如 GPT-6 Luna）。如果发现某个程序已退出登录，它的模型会从菜单中消失，直到你重新登录；用 API 密钥而不是 ChatGPT 登录的 Codex 不提供任何模型。这些模型消耗的是你的方案用量，不使用 API 密钥，也不按 token 收费，因此 Custom 会话中使用它们的步骤显示为 $0。**思考强度**菜单为每个模型提供其程序列出的级别；选择**默认**时，使用程序自身的默认值。和其他一次性工作一样，程序的各个账户会依次尝试：如果某个账户达到用量限额或已退出登录，这一步会交给你的下一个账户（需开启**达到限额时切换账户**）。[保密会话](/guide/sessions#keep-a-session-confidential)从不使用这些模型，因为它们运行在 Anthropic 或 OpenAI 的服务器上。它们的回答方式见 [Custom](/guide/custom#what-custom-is-and-when-to-use-it)。
+- **你的订阅**：你的 Claude、ChatGPT 和 Grok 套餐中的模型，借助这台电脑上 Claude Code、Codex 和 Grok Build 的登录状态使用。除了登录之外无需任何设置：Claude Code 登录后，Custom 的 **模型** 菜单会提供 Claude Opus、Fable、Sonnet 和 Haiku（始终是各自的最新版本）；Codex 用 ChatGPT 登录后，菜单会提供你的 ChatGPT 套餐列出的模型（例如 GPT-6 Luna）；Grok Build 登录 Grok 套餐后，菜单会提供 Grok 为它列出的模型。如果发现某个程序已退出登录，它的模型会从菜单中消失，直到你重新登录；用 API 密钥而不是 ChatGPT 登录的 Codex 不提供任何模型，用 xAI API 密钥的 Grok Build 也不提供。这些模型消耗的是你的套餐用量，不使用 API 密钥，也不按 token 收费，因此使用它们的 Custom 会话在这些步骤中显示为 $0（Grok Build 每一步还会为标题单独发起一次小调用，同样计入你的套餐）。Grok 的模型不接受图片：会改为向它们描述图片内容。Google 不允许在 Google AI 套餐上这样做：请在会话中使用 Antigravity CLI。**思考强度** 菜单为每个模型提供其程序列出的强度；选择 **默认** 时，使用程序自身的默认值。和其他一次性工作一样，程序的各个账户会依次尝试：如果某个账户达到用量上限或已退出登录，这一步会交给你的下一个账户（需开启 **达到限额时切换账户**）。[保密会话](/guide/sessions#keep-a-session-confidential)从不使用这些模型，因为它们运行在 Anthropic、OpenAI 或 xAI 的服务器上。它们的回答方式见 [Custom](/guide/custom#what-custom-is-and-when-to-use-it)。
 - **在这台电脑上**：安装在这里的模型（Ollama、vLLM），以及你网络中的端点。
 - **在云端**：OpenRouter、其他地方的端点，以及 Ollama 的云端模型。
 
@@ -338,13 +339,13 @@ Custom 可以运行你的 Claude 和 ChatGPT 套餐中的模型、这台电脑�
 
 - **辅助模型**：用于应用小任务的模型。
 - **档位**：为每一类工作指定一个模型（参见 [档位：为每一类工作指定一个模型](#tiers-a-model-for-each-kind-of-job)）。
-- **你的订阅**：Claude Code 和 Codex 各占一行，显示它借给 Custom 的模型。某一行会显示“已退出登录：请重新登录以使用这些模型”，并带有指向 **账户** 的链接，或者显示“未安装在这台电脑上”。
+- **你的订阅**：Claude Code、Codex 和 Grok Build 各占一行，显示它借给 Custom 的模型。某一行会显示“已退出登录：请重新登录以使用这些模型”，并带有指向 **账户** 的链接，或者显示“这台电脑上未安装”；对于尚未链接的 Grok Build，则显示“尚未链接：登录后即可使用其模型”，并带有一个 **账户** 按钮。
 - **在本机**：这台电脑所具备的条件，以及安装在这里的模型。
 - **从 Hugging Face 添加模型**：搜索、检查并安装开放模型。
 - **OpenRouter**：通过一个密钥使用数百个模型，分为三组：你的密钥、你添加的模型，以及用于添加更多模型的搜索。
 - **运行时和端点**：Ollama、vLLM、其他兼容 OpenAI 的服务器，以及 Hugging Face 令牌。
 
-在 Custom 的 **模型** 菜单中，模型按 **你的订阅**、**在这台电脑上** 和 **在云端** 分组，每一行都会说明它通过什么提供：“Claude Code”、“Codex”、“OpenRouter”、“Ollama”、“vLLM”或某个端点的名称。将鼠标悬停在模型上，可以看到它在哪里运行以及一次能读取多少内容，例如“OpenRouter · 128K context”或“vLLM, on this machine · 32K context · starts when used”。这些列表每分钟自动刷新一次。
+在 Custom 的 **模型** 菜单中，模型按 **你的订阅**、**在这台电脑上** 和 **在云端** 分组，每一行都会说明它通过什么提供：“Claude Code”、“Codex”、“Grok Build”、“OpenRouter”、“Ollama”、“vLLM”或某个端点的名称。将鼠标悬停在模型上，可以看到它在哪里运行以及一次能读取多少内容，例如“OpenRouter · 128K context”或“vLLM, on this machine · 32K context · starts when used”。这些列表每分钟自动刷新一次。
 
 ## 选择辅助模型
 
@@ -363,8 +364,8 @@ Custom 可以运行你的 Claude 和 ChatGPT 套餐中的模型、这台电脑�
 
 打开 [设置 → 智能体 → 模型](/settings?s=models&find=Helper%20model)，点击**辅助模型**组中的**模型**菜单（其中的 (i) 列出了这些小任务）：
 
-- **自动**（默认）：通过 Claude Code 使用 Claude Haiku；Claude Code 无法回答时使用 Codex。只会询问你已登录的程序：你没有登录的程序永远不会启动。如果某个账户已达到用量上限，会先把问题交给你的下一个已登录账户（需开启**达到限额时切换账户**），已退出登录的账户会被跳过。两个程序都无法回答，或者两个你都没有登录时，由你的某个 Custom 模型来完成（即 Custom 的**快速**档位所指定的模型，其次是**标准**，否则是你添加的最便宜的模型；你的套餐中的模型在这里会被跳过，因为它们走的是同样的两个程序）。较长的问题会先交给能读完全部内容的模型。只有在没有任何模型能完成时，才会出现一张卡片请你重新登录你在这里用过的程序（参见[账户已退出登录时](#when-an-account-is-signed-out)）；如果你从未设置过其中任何一个，也没有添加过模型，错误信息会请你在[设置 → 模型](/settings?s=models)中添加一个，或者设置 Claude Code 或 Codex。当没有任何模型回答时，错误信息会逐一说明原因：“You've hit your weekly limit”、你的 Codex 套餐不提供的模型……
-- Custom 的任一模型，分组与 Custom 的**模型**菜单相同（**你的订阅**、**在这台电脑上**和**在云端**），并标明它通过什么提供（Claude Code、Codex、OpenRouter、Ollama、vLLM 或某个端点的名称），能看图片的模型会标注“能看图片”。你的 Claude 或 ChatGPT 套餐中的模型也可以做辅助模型：它通过 Claude Code 或 Codex 回答，消耗你套餐的用量。
+- **自动**（默认）：通过 Claude Code 使用 Claude Haiku；Claude Code 无法回答时使用 Codex。只会询问你已登录的程序：你没有登录的程序永远不会启动。如果某个账户已达到用量上限，会先把问题交给你的下一个已登录账户（需开启 **达到限额时切换账户**），已退出登录的账户会被跳过。两个程序都无法回答，或者两个你都没有登录时，由你的某个 Custom 模型来完成（即 Custom 的 **快速** 档位所指定的模型，其次是 **标准**，否则是你添加的最便宜的模型；你的 Claude 和 ChatGPT 套餐中的模型在这里会被跳过，因为它们走的是同样的两个程序，但已链接的 Grok 套餐中的模型会被计入，因为 Grok Build 是另一个程序）。较长的问题会先交给能读完全部内容的模型。只有在没有任何模型能完成时，才会出现一张卡片请你重新登录你在这里用过的程序（参见[账户已退出登录时](#when-an-account-is-signed-out)）；如果你从未设置过其中任何一个，也没有添加过模型，错误信息会请你在[设置 → 模型](/settings?s=models)中添加一个，或者设置 Claude Code 或 Codex。当没有任何模型回答时，错误信息会逐一说明原因：“You've hit your weekly limit”、你的 Codex 套餐不提供的模型……
+- Custom 的任一模型，分组与 Custom 的 **模型** 菜单相同（**你的订阅**、**在这台电脑上** 和 **在云端**），并标明它通过什么提供（Claude Code、Codex、OpenRouter、Ollama、vLLM 或某个端点的名称），能看图片的模型会标注“能看图片”。你的 Claude、ChatGPT 或 Grok 套餐中的模型也可以做辅助模型：它通过 Claude Code、Codex 或 Grok Build 回答，消耗你套餐的用量。
 
 通过 Claude Code 或 Codex 时，自动无法查看图片；当两个你都没有登录时，它会询问你的某个能看图片的 Custom 模型。如果你使用的 Custom 模型看不了图片，请选择一个能看图片的辅助模型，否则 Custom 无法为你的图片生成描述。
 
@@ -519,10 +520,11 @@ vLLM 是一个适用于 NVIDIA 显卡的快速模型服务器，也是来自 Hug
 - “这里装了哪些智能体程序？请安装 Gemini CLI。”
 - “Claude Code 和 Codex 是最新版本吗？现在就更新它们。”
 - “把 OpenCode 添加到我的智能体中。”
-- “把 Grok Build 添加到我的智能体中，并用我的 Grok 订阅登录。”
-- “用我的 Google AI Pro 套餐设置 Antigravity CLI。”
+- “我在哪里把我的 Grok 订阅链接到 Hydor？”
+- “告诉我如何通过 Antigravity CLI 链接我的 Google AI Pro 套餐。”
 - “这里安装了 Antigravity CLI 吗？我登录它了吗？”
 - “为什么定时任务不能使用 Antigravity CLI？”
+- “让 Antigravity CLI 审查一下这个改动。”
 - “为工作添加第二个 Grok 账户，并让我的下一个会话使用它。”
 - “让我的下一个 Grok 会话使用 xhigh 思考强度。”
 - “让我网关端点上的 gpt 模型提供 low、high 和 xhigh 这几个思考强度级别。”
@@ -533,6 +535,7 @@ vLLM 是一个适用于 NVIDIA 显卡的快速模型服务器，也是来自 Hug
 - “把 OpenRouter 上最新的 DeepSeek 模型添加到我的模型中。”（设置好你的 OpenRouter 密钥之后）
 - “把辅助模型换成能看图片的模型。”
 - “在 Custom 会话中使用我的 Claude 套餐里的 Sonnet，并告诉我它的花费。”
+- “我的哪些套餐把它们的模型借给了 Custom？把我的 Grok 套餐中最新的模型设为辅助模型。”
 - “停止正在运行的 vLLM 模型，释放显卡。”
 - “使用我所有的 Claude 账户：一个达到上限时，就换另一个继续。”
 - “当我所有的 Claude 账户都用完时，改用我的 API 额度继续。”

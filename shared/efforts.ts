@@ -30,7 +30,7 @@ export function orderEfforts(list: string[]): string[] {
 export function effortsOf(m: Pick<AgentModel, 'provider' | 'reasoning' | 'efforts'>): string[] {
   if (!m.reasoning) return [];
   if (m.provider === 'endpoint') return m.efforts ?? ENDPOINT_EFFORTS;
-  if (m.provider === 'openrouter' || m.provider === 'claude' || m.provider === 'codex') return m.efforts ?? [];
+  if (m.provider === 'openrouter' || m.provider === 'claude' || m.provider === 'codex' || m.provider === 'grok') return m.efforts ?? [];
   return [];
 }
 

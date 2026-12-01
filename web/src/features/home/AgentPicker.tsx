@@ -3,8 +3,9 @@
 // session runs on Custom alone, with a model on this computer. A Claude Code or Codex not signed in here
 // is listed as Not set up, with the way to set it up; one picked before stays picked, and says so.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, ChevronDown, Plus, SlidersHorizontal } from 'lucide-react';
+import { Check, ChevronDown, KeyRound, Plus, SlidersHorizontal } from 'lucide-react';
 import { PROGRAM_IDS, PROGRAM_LABEL, programUsable, type Program } from '@shared/programs';
+import { acpAccountAgent } from '@shared/account-agents';
 import type { AcpAgentDef, Agent } from '@shared/types';
 import { api } from '../../lib/api';
 import { go } from '../../lib/nav';
@@ -16,6 +17,8 @@ const HINT: Record<'claude' | 'codex', string> = {
   claude: 'Anthropic · Claude plan or API key',
   codex: 'OpenAI · ChatGPT plan or API key',
 };
+/** The same for the ACP agents with sign-ins of their own (Settings → Accounts). */
+const ACP_HINT = { grok: 'xAI · Grok plan or API key', antigravity: 'Google · AI plan (Gemini)' };
 
 /** A program that is not signed in here: greyed, not to be picked, with the way to where it is set up. */
 function NotSetUpRow({ program, selected, onSetUp }: { program: Program; selected: boolean; onSetUp: () => void }) {
@@ -117,17 +120,25 @@ export function AgentPicker({
         {localOnly && <div className="px-2.5 pt-1 pb-1.5 text-[12px] leading-snug text-fg-3">Confidential: only Custom, with a model on this computer.</div>}
         {!localOnly && row('claude')}
         {!localOnly && row('codex')}
-        {acpList.filter((a) => !localOnly || a.builtin).map((a) => (
-          <OptionRow
-            key={a.id}
-            icon={<AgentIcon agent="acp" name={a.name} size={15} />}
-            label={a.name}
-            hint={a.builtin ? 'Any model: OpenRouter, Ollama, vLLM' : `ACP agent · ${a.command}`}
-            selected={agent === 'acp' && a.id === acpId}
-            onClick={() => pick('acp', a.id)}
-          />
-        ))}
+        {acpList.filter((a) => !localOnly || a.builtin).map((a) => {
+          const plan = acpAccountAgent(a);
+          return (
+            <OptionRow
+              key={a.id}
+              icon={<AgentIcon agent="acp" name={a.name} size={15} />}
+              label={a.name}
+              hint={a.builtin ? 'Any model: OpenRouter, Ollama, vLLM' : plan ? ACP_HINT[plan] : `ACP agent · ${a.command}`}
+              selected={agent === 'acp' && a.id === acpId}
+              onClick={() => pick('acp', a.id)}
+            />
+          );
+        })}
         <MenuSep />
+        {!localOnly && (
+          <MenuItem icon={<KeyRound size={14} />} onClick={() => (setOpen(false), go('/settings?s=accounts'))}>
+            Link a subscription
+          </MenuItem>
+        )}
         <MenuItem icon={<SlidersHorizontal size={14} />} onClick={() => (setOpen(false), go('/settings?s=models'))}>Models for Custom</MenuItem>
         <MenuItem icon={<Plus size={14} />} onClick={() => (setOpen(false), go('/settings?s=agents'))}>Add or manage agents</MenuItem>
       </Popover>

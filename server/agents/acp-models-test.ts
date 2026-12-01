@@ -49,6 +49,11 @@ assert.deepEqual(models[0], { value: 'grok-4.6', label: 'Grok 4.6', description:
 assert.deepEqual(models[1].efforts, ['high', 'medium', 'low'], 'Grok 4.5 has no xhigh');
 assert.equal(models[1].defaultEffort, 'high');
 assert.equal(models[1].isDefault, undefined);
+// What a model takes in is read when its agent says it as a number (_meta.totalContextTokens), and left out otherwise.
+const sized = (n: unknown) => acpModelOptions({ availableModels: [{ modelId: 'm', name: 'M', _meta: { totalContextTokens: n } }] })[0];
+assert.equal(sized(256000).contextLength, 256000);
+for (const bad of ['256000', null, 0, undefined]) assert.ok(!('contextLength' in sized(bad)), `a context of ${String(bad)}`);
+assert.ok(!('contextLength' in models[0]));
 // The model's own list wins over the session's option, and the same models without the option still have their efforts.
 assert.deepEqual(acpModelOptions(MODELS, { options: ['low'], current: 'low' })[0].efforts, ['xhigh', 'high', 'medium', 'low']);
 assert.deepEqual(acpModelOptions(MODELS)[1].efforts, ['high', 'medium', 'low']);

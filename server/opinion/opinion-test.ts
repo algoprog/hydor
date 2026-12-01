@@ -160,6 +160,11 @@ test('who reviews whom: another company’s model, the suggested one first', () 
   assert.deepEqual(ids({ agent: 'codex' }), ['claude', 'openrouter/anthropic/claude-sonnet-4.5', 'openrouter/qwen/qwen3-coder', 'ollama/qwen3:8b']);
   assert.deepEqual(ids({ agent: 'acp', model: 'ollama/qwen3:8b' }), ['claude', 'codex', 'openrouter/anthropic/claude-sonnet-4.5', 'openrouter/openai/gpt-5']);
   assert.deepEqual(ids({ agent: 'acp', model: 'openrouter/anthropic/claude-sonnet-4.5' }), ['codex', 'openrouter/qwen/qwen3-coder', 'openrouter/openai/gpt-5', 'ollama/qwen3:8b']);
+  // A linked Grok plan's model is xAI's: it reviews work of the other companies, and Grok's own work goes to another.
+  const grok: AgentModel = { id: 'grok/grok-4.7', label: 'Grok 4.7', provider: 'grok', baseUrl: '', model: 'grok-4.7', tools: 'text' };
+  assert.deepEqual(reviewersFor({ agent: 'claude' }, [...MODELS, grok]).map((r) => r.id).slice(-1), ['grok/grok-4.7']);
+  assert.ok(!reviewersFor({ agent: 'acp', model: 'grok/grok-4.7' }, [...MODELS, grok]).some((r) => r.id === 'grok/grok-4.7'));
+  assert.equal(makerOf('grok/grok-4.7'), 'xai');
   assert.equal(makerOf('endpoint/lab/my-model'), 'model:my-model');
   assert.equal(makerOf('ollama/llama3.1:8b'), 'meta');
 });

@@ -3,7 +3,7 @@
 // problems. Settings → Models → Tiers names each tier's model (and effort) for each agent program; until one is
 // changed it is the newest model of its family the program offers (Haiku, Sonnet, Opus and Fable for Claude Code;
 // Luna, Terra, Sol and Astra for Codex). Custom's tiers start on the newest of its models from the user's Claude plan, then
-// its ChatGPT plan, then the models not on this computer, whichever first has a model for Best (never a small one).
+// its ChatGPT plan, then its Grok plan, then the models not on this computer, whichever first has a model for Best (never a small one).
 // A session started on Automatic thinks with Best (its main agent may step itself up to Max when a problem proves too
 // hard), and hands clear parts to subagents on Standard and Quick: the team. An agent of the user's thinks with one tier, or with
 // Automatic, and a lead gives each subagent it starts one, never above its own.
@@ -89,14 +89,18 @@ export const newerVersion = (a: number[], b: number[]): boolean => {
  */
 export type KnownModel = Pick<ModelOption, 'value' | 'label'> & { resolved?: string; isDefault?: boolean; provider?: string; local?: boolean };
 
-/** The newest model of a family ("fable", "terra") in a program's list; the one listed first when two are as new. */
-function newestOf(models: KnownModel[], fam: string): KnownModel | undefined {
+/**
+ * The newest model of a family ("fable", "terra") in a program's list; the one listed first when two are as new, or with
+ * `plain` the one without "Fast" or "mini" in its name first.
+ */
+function newestOf(models: KnownModel[], fam: string, plain = false): KnownModel | undefined {
   let best: { m: KnownModel; v: number[] } | undefined;
+  const small = (m: KnownModel) => /\b(?:fast|mini)\b/i.test(`${m.label} ${m.value}`);
   for (const m of models) {
     if (m.value === 'default' || !`${m.label} ${m.value}`.toLowerCase().split(/[^a-z]+/).includes(fam)) continue;
     // A date at the end of an id (claude-haiku-4-5-20251001) is not its version: the label says that.
     const v = modelFamily(m.label)?.version ?? modelFamily(m.value)?.version ?? [];
-    if (!best || newerVersion(v, best.v)) best = { m, v };
+    if (!best || newerVersion(v, best.v) || (plain && !newerVersion(best.v, v) && small(best.m) && !small(m))) best = { m, v };
   }
   return best?.m;
 }
@@ -122,11 +126,19 @@ const CUSTOM_FAMILIES: Record<Tier, string[]>[] = [
   { quick: ['luna', 'terra'], standard: ['terra', 'luna'], best: ['sol', 'terra'], max: ['astra', 'sol', 'terra'] },
 ];
 
-/** Custom's groups of models, tried in this order: your Claude plan, your ChatGPT plan, then every other model not on this computer. */
-const CUSTOM_GROUPS: ((m: KnownModel) => boolean)[] = [
-  (m) => m.provider === 'claude',
-  (m) => m.provider === 'codex',
-  (m) => !m.local && m.provider !== 'ollama' && m.provider !== 'vllm' && m.provider !== 'claude' && m.provider !== 'codex',
+/**
+ * Grok's families, for its plan's models only (a model of OpenRouter or an endpoint that happens to be named Grok is no
+ * Grok plan model): Quick is the "Fast" or "mini" one, the others the newest Grok (among as new ones a plain name before
+ * "Fast": newestOf's `plain`).
+ */
+const GROK_FAMILIES: Record<Tier, string[]> = { quick: ['fast', 'mini', 'grok'], standard: ['grok'], best: ['grok'], max: ['grok'] };
+
+/** Custom's groups of models, tried in this order: your Claude plan, your ChatGPT plan, your Grok plan, then every other model not on this computer. */
+const CUSTOM_GROUPS: { in: (m: KnownModel) => boolean; families?: Record<Tier, string[]>[]; plain?: boolean }[] = [
+  { in: (m) => m.provider === 'claude' },
+  { in: (m) => m.provider === 'codex' },
+  { in: (m) => m.provider === 'grok', families: [GROK_FAMILIES], plain: true },
+  { in: (m) => !m.local && m.provider !== 'ollama' && m.provider !== 'vllm' && m.provider !== 'claude' && m.provider !== 'codex' && m.provider !== 'grok' },
 ];
 
 /**
@@ -134,13 +146,13 @@ const CUSTOM_GROUPS: ((m: KnownModel) => boolean)[] = [
  * first of its families the group has. The first whose Best got a model wins; none gives every tier nothing (no pick).
  */
 function customTiers(models: KnownModel[]): TierMap['console'] {
-  for (const inGroup of CUSTOM_GROUPS) {
-    const list = models.filter(inGroup);
-    for (const fams of CUSTOM_FAMILIES) {
+  for (const group of CUSTOM_GROUPS) {
+    const list = models.filter(group.in);
+    for (const fams of group.families ?? CUSTOM_FAMILIES) {
       const found = {} as Record<Tier, KnownModel | undefined>;
       for (const t of TIERS) {
         let m: KnownModel | undefined;
-        for (const fam of fams[t.id]) if ((m = newestOf(list, fam))) break;
+        for (const fam of fams[t.id]) if ((m = newestOf(list, fam, group.plain && t.id !== 'quick'))) break;
         found[t.id] = m;
       }
       if (found.best) return { quick: found.quick ? { model: found.quick.value } : {}, standard: found.standard ? { model: found.standard.value } : {}, best: { model: found.best.value }, max: found.max ? { model: found.max.value } : {} };

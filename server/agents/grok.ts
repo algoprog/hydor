@@ -45,6 +45,12 @@ export function grokSignedIn(text: string): { loggedIn: boolean; detail?: string
   return { loggedIn: true, detail, email: /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/.exec(detail ?? '')?.[0] };
 }
 
+/** The email in what Grok's agent answers `_x.ai/auth/info` with, when it is there. */
+export function grokEmail(answer: Json | undefined): string | undefined {
+  const v = answer?.email ?? answer?.result?.email;
+  return typeof v === 'string' && /^[^\s@]+@[^\s@]+$/.test(v) ? v : undefined;
+}
+
 /** The last lines of a program's output, for a sign-in that failed. */
 const lastLines = (text: string, n = 3) =>
   clean(text)
@@ -65,48 +71,22 @@ function grokEnv(extra: Record<string, string>): Record<string, string> {
 type Flow = LoginFlow & { proc?: ChildProcess; buf?: string };
 
 // ---- plan usage: Grok's `_x.ai/billing` answer -----------------------------------------------------------------------
-// The answer's exact shape is not known yet (it was written before anyone could read a signed-in one; the first read logs its
-// keys: "[grok] billing shape"). So `grokUsage` looks for things by what their keys are called, anywhere in the answer, and
-// when the real shape is seen, this is the one place to make exact.
+// The answer is the `BillingConfigResponse` of Grok Build's public source (billing.rs): `config` in camelCase, and the two
+// top-level names as the source serializes them (`on_demand_enabled`, `subscription_tier`). It is proto3 JSON: a zero amount is
+// `{}`, and a zero percentage or a missing field is left out. Amounts are US cents: `{ "val": 1250 }` is $12.50.
 
-const norm = (k: string) => k.toLowerCase().replace(/[^a-z0-9]/g, '');
-
-/** A number from a number, a numeric string, or a wrapper such as `{ val: "1250" }`. */
-function numOf(v: unknown): number | null {
-  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
-  if (typeof v === 'string') return /^\s*-?\d+(\.\d+)?\s*$/.test(v) ? Number(v) : null;
-  if (v && typeof v === 'object' && !Array.isArray(v)) {
-    for (const k of ['val', 'value', 'amount', 'cents', 'units', 'usd']) if (k in v) return numOf((v as Json)[k]);
-  }
-  return null;
+/** Dollars from a cent amount: `{ val: 1250 }` (`{}` is zero), or a plain number or numeric string of cents. Null when there is none. */
+function dollarsOf(v: unknown): number | null {
+  const raw = v && typeof v === 'object' && !Array.isArray(v) ? ((v as Json).val ?? 0) : v;
+  const cents = typeof raw === 'number' ? raw : typeof raw === 'string' && /^\s*-?\d+(\.\d+)?\s*$/.test(raw) ? Number(raw) : null;
+  return cents == null || !Number.isFinite(cents) ? null : cents / 100;
 }
 
-/** Money in dollars: a key that says cents is divided by 100, any other is taken as dollars. */
-const dollarsOf = (v: unknown, key: string): number | null => {
-  const n = numOf(v);
-  return n == null ? null : Math.round((/cents?$/.test(key) ? n / 100 : n) * 100) / 100;
-};
-
-/** A time in ms: epoch seconds or ms, an ISO date, or a `{ seconds, nanos }` timestamp. */
-function msOf(v: unknown): number | null {
-  if (typeof v === 'number') return v > 1e12 ? v : v > 1e8 ? v * 1000 : null;
-  if (typeof v === 'string') {
-    if (/^\d+$/.test(v)) return msOf(Number(v));
-    const t = Date.parse(v);
-    return Number.isNaN(t) ? null : t;
-  }
-  if (v && typeof v === 'object' && 'seconds' in v) return msOf(numOf((v as Json).seconds));
-  return null;
+/** A time in ms from an RFC 3339 string (the source's period start and end), or null. */
+function timeOf(v: unknown): number | null {
+  const t = typeof v === 'string' ? Date.parse(v) : NaN;
+  return Number.isNaN(t) ? null : t;
 }
-
-const PAYG = /(payg|payasyougo|ondemand|overage|spendingcap|spendcap|spendinglimit|usagebased)/;
-const PERCENT = /(percent|pct|utili[sz]ation|ratio|fraction)/;
-const USED = /^(used|spent|consumed|usage|currentusage|usedamount|usedcredits|totalused|amountused|usedcents|usedusd)$/;
-const LIMIT = /(limit|cap|allowance|quota|included|budget|max)/;
-const END = /(^end$|(periodend|cycleend|endsat|endat|endtime|enddate|resetsat|resetat|resettime|nextreset\w*|renewsat|renewal\w*|expiresat)$)/;
-const START = /(^start$|(periodstart|cyclestart|startsat|startat|starttime|startdate)$)/;
-/** Objects that hold a period's start and end beside the usage (a billing cycle). */
-const CYCLE = /(cycle|period|reset|renew|week|month)/;
 
 /** The plan's name as people say it: Grok's tier codes (SUPER_GROK_HEAVY…) or names, tidied. */
 function planName(v: string): string {
@@ -118,127 +98,68 @@ function planName(v: string): string {
 }
 
 /**
- * Grok Build's plan usage from its `_x.ai/billing` answer, whatever its shape (see above). Looks for:
- * - a window: an object with a percentage (a key with percent, pct, utilization, ratio or fraction), or a used amount with a
- *   limit (or what is left), outside anything about pay as you go; its reset is the nearest period end (end, resetsAt,
- *   nextReset…) in it or around it, its length the period start to that end, and it is "Weekly" (10080 minutes) or "Monthly"
- *   or "Daily" by a word in its keys or by that length, else just "Usage";
- * - credits as a balance key; pay as you go as keys under a payg, pay-as-you-go, on-demand, overage or spending-cap name
- *   (enabled, a cap or limit, used), in dollars (a key ending in cents is divided by 100);
- * - the plan as a plan, tier or subscription key (SuperGrok, SuperGrok Plus, SuperGrok Heavy);
- * - a limit reached: a window at 100%, a true "limit reached" or "exhausted" key, or a status saying so;
- * - a plan run by a team: a true "managed by team" key, as `note`.
+ * Grok Build's plan usage from its `_x.ai/billing` answer, read by the names the answer has (see above):
+ * - the window: `config.creditUsagePercent` (0 to 100); else the deprecated `used` over `monthlyLimit`; else 0 when there is a
+ *   `currentPeriod`; else no window. Its period is `currentPeriod`, else `billingPeriodStart` and `billingPeriodEnd`: weekly,
+ *   monthly or daily by its type, else by its length, else "Usage". Its reset is the period's end;
+ * - credits: `prepaidBalance`, in dollars, when the answer has it;
+ * - pay as you go: on unless `on_demand_enabled` is false, with an `onDemandCap` above zero: the cap and `onDemandUsed`, in dollars;
+ * - a limit reached: the window at 100% with no prepaid balance and no pay as you go left under its cap ("Spending cap" when
+ *   the cap is what is used up, else "Weekly limit", "Monthly limit", "Daily limit" or "Plan limit");
+ * - the plan from `subscription_tier` (SuperGrok Heavy, Premium+, Ultra).
+ * The history of past periods is not read.
  */
 export function grokUsage(raw: Json): AgentUsage {
-  type Node = { path: string[]; obj: Json; chain: Json[] };
-  const nodes: Node[] = [];
-  const leaves: { path: string; key: string; value: unknown; parent: string }[] = [];
-  const walk = (v: unknown, path: string[], chain: Json[]) => {
-    if (path.length > 7) return;
-    if (Array.isArray(v)) return v.slice(0, 20).forEach((x, i) => walk(x, [...path, String(i)], chain));
-    if (!v || typeof v !== 'object') return;
-    const obj = v as Json;
-    const here = [...chain, obj];
-    nodes.push({ path, obj, chain: here });
-    for (const [k, x] of Object.entries(obj)) {
-      if (!x || typeof x !== 'object' || numOf(x) != null) leaves.push({ path: [...path, k].map(norm).join('.'), key: norm(k), value: x, parent: norm(path[path.length - 1] ?? '') });
-      walk(x, [...path, k], here);
-    }
-  };
-  walk(raw, [], []);
+  const c: Json = raw.config && typeof raw.config === 'object' ? raw.config : {};
+  const period: Json | undefined = c.currentPeriod ?? (c.billingPeriodStart || c.billingPeriodEnd ? { start: c.billingPeriodStart, end: c.billingPeriodEnd } : undefined);
+  const start = timeOf(period?.start);
+  const end = timeOf(period?.end);
+  const days = start != null && end != null ? (end - start) / 86_400_000 : null;
 
-  // The nearest time under a key pattern: in the object itself, then in each one around it, and in the cycle or period
-  // objects beside the usage in each.
-  const near = (chain: Json[], re: RegExp): number | null => {
-    const within = (o: Json) => {
-      for (const [k, x] of Object.entries(o)) {
-        const t = re.test(norm(k)) ? msOf(x) : null;
-        if (t != null) return t;
-      }
-      return null;
-    };
-    for (let i = chain.length - 1; i >= 0; i--) {
-      const t = within(chain[i]);
-      if (t != null) return t;
-      for (const [k, x] of Object.entries(chain[i])) {
-        if (x && typeof x === 'object' && !Array.isArray(x) && CYCLE.test(norm(k))) {
-          const c = within(x as Json);
-          if (c != null) return c;
-        }
-      }
-    }
-    return null;
-  };
+  // The window's kind: by the period's type, else by its length (a week is 6 to 8 days, a month 27 to 32, a day 0.9 to 1.1).
+  const type = typeof period?.type === 'string' ? period.type.toUpperCase() : '';
+  const kind = /WEEK/.test(type) ? 'weekly' : /MONTH/.test(type) ? 'monthly' : /DAY/.test(type) ? 'daily' : days == null ? 'usage' : days >= 6 && days <= 8 ? 'weekly' : days >= 27 && days <= 32 ? 'monthly' : days >= 0.9 && days <= 1.1 ? 'daily' : 'usage';
+  const label = { weekly: 'Weekly', monthly: 'Monthly', daily: 'Daily', usage: 'Usage' }[kind];
+  const windowMinutes = kind === 'weekly' ? 10080 : kind === 'daily' ? 1440 : days != null ? Math.round(days * 1440) : null;
 
+  const limit = dollarsOf(c.monthlyLimit);
+  let usedPercent: number | null = null;
+  if (typeof c.creditUsagePercent === 'number' && Number.isFinite(c.creditUsagePercent)) usedPercent = c.creditUsagePercent;
+  else if (limit != null && limit > 0) usedPercent = ((dollarsOf(c.used) ?? 0) / limit) * 100;
+  else if (c.currentPeriod) usedPercent = 0;
   const windows: UsageWindow[] = [];
-  for (const { path, obj, chain } of nodes) {
-    const keys = Object.keys(obj).map(norm);
-    if (PAYG.test(path.map(norm).join('.'))) continue;
-    const entries = Object.entries(obj)
-      .map(([k, x]) => ({ k: norm(k), x }))
-      .filter((e) => !PAYG.test(e.k));
-    const find = (re: RegExp, skip?: RegExp) => entries.find((e) => re.test(e.k) && !(skip && skip.test(e.k)) && numOf(e.x) != null);
-    const pc = find(PERCENT);
-    const used = find(USED);
-    const limit = find(LIMIT, USED);
-    const left = find(/^(remaining|left|available)\w*$/);
-    let usedPercent: number | null = null;
-    if (pc) {
-      const n = numOf(pc.x)!;
-      usedPercent = /(ratio|fraction)/.test(pc.k) || (/utili[sz]ation/.test(pc.k) && n <= 1 && !Number.isInteger(n)) ? n * 100 : n;
-    } else if (limit && numOf(limit.x)! > 0) {
-      const l = numOf(limit.x)!;
-      const u = used ? numOf(used.x) : left ? l - numOf(left.x)! : null;
-      if (u != null) usedPercent = (u / l) * 100;
-    }
-    if (usedPercent == null) continue;
-    const resetsAt = near(chain, END);
-    const startsAt = near(chain, START);
-    const days = resetsAt && startsAt ? (resetsAt - startsAt) / 86_400_000 : null;
-    const text = path.map(norm).join('.') + keys.join('.');
-    const kind = /week/.test(text) ? 'weekly' : /month/.test(text) ? 'monthly' : /dail|day/.test(text) ? 'daily' : days == null ? '' : days >= 6 && days <= 8 ? 'weekly' : days >= 27 && days <= 32 ? 'monthly' : days >= 0.9 && days <= 1.1 ? 'daily' : '';
-    const [id, label, windowMinutes] = kind === 'weekly' ? ['weekly', 'Weekly', 10080] : kind === 'monthly' ? ['monthly', 'Monthly', days ? Math.round(days * 1440) : null] : kind === 'daily' ? ['daily', 'Daily', 1440] : ['usage', 'Usage', days ? Math.round(days * 1440) : null];
-    if (windows.some((w) => w.id === id)) continue;
-    windows.push({ id: id as string, label: label as string, usedPercent: Math.max(0, Math.round(usedPercent * 10) / 10), resetsAt, windowMinutes: windowMinutes as number | null });
-  }
+  if (usedPercent != null) windows.push({ id: kind, label, usedPercent: Math.max(0, Math.round(usedPercent * 10) / 10), resetsAt: end, windowMinutes });
 
-  const under = (l: { path: string }) => PAYG.test(l.path);
-  // Credits: a balance, not one of pay as you go's.
-  const bal = leaves.find((l) => /^(credits?|creditbalance|creditsbalance|balance|availablecredits?|remainingcredits?|prepaidbalance)(cents|usd)?$/.test(l.key) && !under(l) && dollarsOf(l.value, l.key) != null);
-  const balance = bal ? dollarsOf(bal.value, bal.key)! : null;
-  const credits = balance != null ? { balance: String(balance), hasCredits: balance > 0 } : leaves.some((l) => /^unlimited/.test(l.key) && l.value === true) ? { unlimited: true } : null;
+  // Credits: the prepaid balance, when the answer has one.
+  const prepaid = dollarsOf(c.prepaidBalance) ?? 0;
+  const credits: AgentUsage['credits'] = c.prepaidBalance != null ? { balance: String(prepaid), hasCredits: prepaid > 0 } : null;
 
-  // Pay as you go: its on/off, its cap and what it has used.
-  const pay = leaves.filter(under);
-  const on = pay.find((l) => typeof l.value === 'boolean' && /(enabled|active|on|payg|payasyougo|ondemand|overage)$/.test(l.key));
-  const cap = pay.find((l) => LIMIT.test(l.key) && !USED.test(l.key) && dollarsOf(l.value, l.key) != null);
-  const spent = pay.find((l) => /(used|spent|usage|current)/.test(l.key) && !LIMIT.test(l.key) && dollarsOf(l.value, l.key) != null);
-  const monthlyLimit = cap ? dollarsOf(cap.value, cap.key) : null;
-  const paid = spent ? dollarsOf(spent.value, spent.key) : null;
-  const extra = on || cap ? { enabled: on ? on.value === true : true, monthlyLimit, used: paid, utilization: monthlyLimit && paid != null ? (paid / monthlyLimit) * 100 : null, currency: 'USD' } : null;
+  // Pay as you go: on unless the answer turns it off, and with a cap above zero.
+  const onDemandOn = (raw.on_demand_enabled ?? raw.onDemandEnabled) !== false;
+  const cap = dollarsOf(c.onDemandCap);
+  const onDemand = onDemandOn && cap != null && cap > 0 ? { cap, used: dollarsOf(c.onDemandUsed) ?? 0 } : null;
+  const extra: AgentUsage['extra'] = onDemand ? { enabled: true, monthlyLimit: onDemand.cap, used: onDemand.used, utilization: (onDemand.used / onDemand.cap) * 100, currency: 'USD' } : null;
 
-  const planLeaf = leaves.find((l) => typeof l.value === 'string' && l.value && (/^(plan|planname|plantype|plantier|tier|tiername|subscription\w*)$/.test(l.key) || (/^(plan|tier|subscription\w*)$/.test(l.parent) && /^(name|displayname|title|type|id)$/.test(l.key))));
-  const plan = planLeaf ? planName(planLeaf.value as string) : undefined;
-
-  // A limit reached: a full window, or the answer says so.
-  const flagged = leaves.find((l) => l.value === true && /(limitreached|reachedlimit|limithit|hitlimit|limitexceeded|exceeded|exhausted|overlimit|capreached|outofcredits)/.test(l.path));
-  const said = leaves.find((l) => typeof l.value === 'string' && /^(status|state|reason|limitstate|usagestate)$/.test(l.key) && /(limit.?reached|exceeded|exhausted|capped|limit.?hit)/i.test(l.value as string));
-  const full = windows.filter((w) => (w.usedPercent ?? 0) >= 100).sort((a, b) => (b.resetsAt ?? 0) - (a.resetsAt ?? 0))[0];
+  // A limit reached: the window is full, and nothing is left to go on with.
   let limited: AgentUsage['limited'] = null;
-  if (full) limited = { label: `${full.label} limit`, resetsAt: full.resetsAt ?? null };
-  else if (flagged || said) {
-    const t = flagged?.path ?? String(said?.value).toLowerCase();
-    const w = windows.find((x) => x.id === 'weekly') ?? windows[0];
-    limited = { label: /week/.test(t) ? 'Weekly limit' : /credit/.test(t) ? 'Credit limit' : /(spend|cap|payg)/.test(t) ? 'Spending cap' : w ? `${w.label} limit` : 'Plan limit', resetsAt: w?.resetsAt ?? null };
+  const full = windows.find((w) => (w.usedPercent ?? 0) >= 100);
+  const paygLeft = onDemand != null && onDemand.used < onDemand.cap;
+  if (full && prepaid <= 0 && !paygLeft) limited = { label: onDemand ? 'Spending cap' : full.id === 'usage' ? 'Plan limit' : `${full.label} limit`, resetsAt: full.resetsAt ?? null };
+
+  const tier = raw.subscription_tier ?? raw.subscriptionTier;
+  const plan = typeof tier === 'string' && tier.trim() ? planName(tier) : undefined;
+
+  // An answer in which nothing was recognised logs its shape once (its keys and kinds, never its values).
+  if (!windows.length && !credits && !plan && !shapeLogged) {
+    shapeLogged = true;
+    console.warn('[grok] billing shape', JSON.stringify(shapeOf(raw)));
   }
-  const team = leaves.some((l) => l.value === true && /(managedbyteam|teammanaged|managedbyorg|limitsmanaged|managedbyadmin|isteamplan|teamplan)/.test(l.path));
 
   const u: AgentUsage = { agent: 'grok', ok: true, fetchedAt: Date.now(), windows };
   if (plan) u.account = { plan };
   if (credits) u.credits = credits;
   if (extra) u.extra = extra;
   if (limited) u.limited = limited;
-  if (team) u.note = 'Usage limits are managed by your team.';
   return u;
 }
 
@@ -246,9 +167,11 @@ export function grokUsage(raw: Json): AgentUsage {
 export function grokBilling(a: GrokAnswer | undefined): { usage: AgentUsage } | { error: string; keep: boolean } {
   const e = a?.error;
   if (!e) return { usage: grokUsage(a?.result ?? {}) };
-  if (e.code === -32000 || /authentication|sign.?in|log.?in/i.test(`${e.message} ${e.data ?? ''}`)) return { error: "Sign in to see Grok's plan usage.", keep: false };
+  // The reason is text in `data` when the agent has one ("Billing service error: HTTP 403"); "Internal error" alone hides it.
+  const detail = typeof e.data === 'string' && e.data ? e.data : e.message;
+  if (e.code === -32000 || /authentication|sign.?in|log.?in|HTTP 401/i.test(`${e.message} ${detail}`)) return { error: "Sign in to see Grok's plan usage.", keep: false };
   if (e.code === -32601) return { error: 'This version of Grok Build does not report plan usage. Update it in Settings → Agents.', keep: false };
-  return { error: `Grok Build could not read the plan usage: ${e.message}`, keep: true };
+  return { error: `Grok Build could not read the plan usage: ${detail}`, keep: true };
 }
 
 /** The keys and kinds of values in an answer, never the values: what the log shows of the billing answer. */
@@ -341,6 +264,8 @@ export class GrokControl extends EventEmitter {
   private reading?: Promise<AgentUsage>;
   /** The email this account was last seen signed in as (account()), to name it in notes. */
   email?: string;
+  /** Who is signed in, as Grok's agent says (`grok models` says only that someone is): until a sign-in or sign-out, ten minutes at most. */
+  private who?: { at: number; email?: string };
 
   /**
    * The plan's usage, as Grok's agent answers `_x.ai/billing` (it starts for a second: do not call it often). Signed out or
@@ -361,10 +286,6 @@ export class GrokControl extends EventEmitter {
       const a = (await grokAsk(this.extraEnv, [{ method: '_x.ai/billing', params: {} }])).results[0];
       const b = grokBilling(a);
       if ('error' in b) return fail(b.error, b.keep);
-      if (!shapeLogged) {
-        shapeLogged = true;
-        console.warn('[grok] billing shape', JSON.stringify(shapeOf(a?.result ?? {})));
-      }
       // The billing does not say who is signed in: the quick sign-in check gives the email for the card, once.
       if (this.email === undefined) await this.account().catch(() => undefined);
       const account = { ...b.usage.account, ...(this.email && !b.usage.account?.email ? { email: this.email } : {}) };
@@ -382,13 +303,23 @@ export class GrokControl extends EventEmitter {
   async models(): Promise<ModelOption[]> {
     if (this.modelsKept && Date.now() - this.modelsKept.at < 10 * 60_000) return this.modelsKept.models;
     const { init, results } = await grokAsk(this.extraEnv, [{ method: '_x.ai/models/list' }]);
-    const listed = results[0]?.result;
+    // Grok's agent wraps this answer once more ({ result: { availableModels } }).
+    const listed = results[0]?.result?.result ?? results[0]?.result;
     const models = acpModelOptions(Array.isArray(listed?.availableModels) ? listed : init._meta?.modelState);
     this.modelsKept = { at: Date.now(), models };
     return models;
   }
 
-  /** Whether grok is signed in here, from `grok models` (a quick call that needs no model turn). */
+  /** The email of the account signed in, from Grok's agent: asked once for a sign-in, as it starts for a moment. */
+  private async askEmail(): Promise<string | undefined> {
+    if (!this.who || Date.now() - this.who.at > 10 * 60_000) {
+      const said = await grokAsk(this.extraEnv, [{ method: '_x.ai/auth/info' }], 10_000).catch(() => null);
+      this.who = { at: Date.now(), email: grokEmail(said?.results[0]?.result) };
+    }
+    return this.who.email;
+  }
+
+  /** Whether grok is signed in here, from `grok models` (a quick call that needs no model turn), and as whom. */
   async account(): Promise<AccountStatus> {
     const env = grokEnv(this.extraEnv);
     const bin = findCommand('grok', env);
@@ -398,8 +329,17 @@ export class GrokControl extends EventEmitter {
       execProgram(bin, ['models'], { env, cwd: paths.probe, timeout: 20_000, maxBuffer: 4 << 20 }, (err, stdout, stderr) => resolve({ out: `${stdout}\n${stderr}`, err: err ?? undefined }));
     });
     const s = grokSignedIn(r.out);
-    if (s) this.email = s.loggedIn ? s.email : undefined;
-    if (s) return { agent: 'grok', loggedIn: s.loggedIn, email: s.email, method: s.loggedIn ? 'Grok' : undefined, detail: s.detail };
+    if (s?.loggedIn) {
+      // An xAI API key (XAI_API_KEY) is billed by use, not a plan.
+      const key = /\bapi key\b/i.test(s.detail ?? '');
+      this.email = s.email ?? (key ? undefined : await this.askEmail());
+      const plan = key ? undefined : this.lastGood?.account?.plan;
+      return { agent: 'grok', loggedIn: true, ...(this.email ? { email: this.email } : {}), ...(plan ? { plan } : {}), method: key ? 'API key' : 'Grok', detail: s.detail };
+    }
+    if (s) {
+      this.email = this.who = undefined;
+      return { agent: 'grok', loggedIn: false, detail: s.detail };
+    }
     return {
       agent: 'grok',
       loggedIn: false,
@@ -409,12 +349,31 @@ export class GrokControl extends EventEmitter {
 
   /** `grok login --device-auth`: the link and the code to confirm, then it waits for the approval. */
   async startLogin(): Promise<LoginFlow> {
-    // Signing in needs Grok Build: installed now when it is not here.
-    const bin = (await ensureCommand('grok')) ?? 'grok';
-    for (const f of this.flows.values()) if (f.proc && (f.state === 'waiting' || f.state === 'starting')) this.cancelLogin(f.id);
+    this.cancelAll();
     const id = crypto.randomBytes(8).toString('hex');
     const flow: Flow = { id, agent: 'grok', method: 'device', state: 'starting', buf: '' };
     this.flows.set(id, flow);
+    // Signing in needs Grok Build: when it is not here it is installed first, and the flow says so meanwhile (a minute or two,
+    // longer than a page should wait for one answer).
+    const here = findCommand('grok', grokEnv(this.extraEnv));
+    if (here) return this.login(flow, here);
+    flow.installing = true;
+    void ensureCommand('grok').then(
+      (bin) => (flow.state === 'starting' ? this.login(flow, bin ?? 'grok') : undefined),
+      (e: Error) => {
+        if (flow.state !== 'starting') return;
+        flow.state = 'failed';
+        flow.installing = undefined;
+        flow.error = e.message;
+        this.emit('flow', flow);
+      },
+    );
+    return flow;
+  }
+
+  /** Runs the sign-in of a flow, once the program is here. */
+  private async login(flow: Flow, bin: string): Promise<LoginFlow> {
+    flow.installing = undefined;
     fs.mkdirSync(paths.probe, { recursive: true });
     // The program is not asked to open a browser on this computer: the page shows the link.
     const env = { ...grokEnv(this.extraEnv), BROWSER: 'true' };
@@ -451,7 +410,7 @@ export class GrokControl extends EventEmitter {
       }
       this.emit('flow', flow);
       if (ok) {
-        this.modelsKept = undefined;
+        this.modelsKept = this.who = undefined;
         this.lastUsage = this.lastGood = null;
         this.emit('account');
       }
@@ -487,7 +446,7 @@ export class GrokControl extends EventEmitter {
       fs.mkdirSync(paths.probe, { recursive: true });
       await new Promise<void>((resolve) => execProgram(bin, ['logout'], { env, cwd: paths.probe, timeout: 20_000 }, () => resolve()));
     }
-    this.modelsKept = undefined;
+    this.modelsKept = this.who = this.email = undefined;
     this.lastUsage = this.lastGood = null;
     this.emit('account');
   }

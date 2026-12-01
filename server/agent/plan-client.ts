@@ -1,5 +1,5 @@
-// Custom's agent process asks a model of your Claude or ChatGPT plan through the app, at its run's address: the app holds
-// Claude Code's and Codex's sign-ins (server/models/subscription.ts) and streams the reply back, one JSON object a line
+// Custom's agent process asks a model of your Claude, ChatGPT or Grok plan through the app, at its run's address: the app holds
+// Claude Code's, Codex's and Grok Build's sign-ins (server/models/subscription.ts) and streams the reply back, one JSON object a line
 // (pieces of text and reasoning as they come, then the reply or what went wrong; pings keep a long silence open).
 //
 // The app restarts now and then (an update), and the agent outlives it: a step whose connection the restart cut, or that

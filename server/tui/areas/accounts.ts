@@ -1,6 +1,6 @@
 // `hydor accounts`: Settings → Accounts, the Claude Code, Codex, Grok Build and Antigravity CLI sign-ins every session uses.
-// List them (and which one new sessions start with), add another account and sign it in (not for Antigravity CLI: Google's
-// terms rule out switching between accounts, so it has its own sign-in only), sign in or out, remove an added account, and say
+// List them (and which one new sessions start with), add another account and sign it in (not for Antigravity CLI: Google does
+// not support switching between accounts, so it has its own sign-in only), sign in or out, remove an added account, and say
 // which account new sessions use. A sign-in is the page's: a link to open in your browser (printed, and opened with --browser),
 // then a code or a redirect address pasted back here (Antigravity CLI: the code Google's page shows), or a one-time code to
 // enter there; this command follows the flow until it ends. Never run it against a real account you do not mean to sign in or
@@ -39,7 +39,7 @@ async function entries(ctx: Ctx): Promise<Entry[]> {
   const [r, boot] = await Promise.all([ctx.conn.api<any>('GET', '/api/accounts'), ctx.conn.api<any>('GET', '/api/bootstrap').catch(() => ({}))]);
   const runs = boot?.start?.runs ?? {};
   const usedBy = (agent: Program) => String(runs?.[runKey(agent)]?.account ?? '');
-  // Grok Build and Antigravity CLI are listed once they are set up (the API says so by sending their status).
+  // Grok Build and Antigravity CLI are always in the API's answer (one not set up yet says so); a server of an older version sends none.
   const programs: Program[] = ['claude', 'codex', ...(r.grok ? (['grok'] as const) : []), ...(r.antigravity ? (['antigravity'] as const) : [])];
   const mains: Entry[] = programs.map((a) => ({
     ref: a,
@@ -89,7 +89,7 @@ const programOf = (word: string): Program => {
   throw new UsageError(`An account is for claude, codex, grok or antigravity (it was “${word}”)`);
 };
 
-const state = (s: AccountStatus) => (s.loggedIn ? [s.email, s.plan, s.method].filter(Boolean).join(' · ') || 'signed in' : (s.error ?? 'not signed in'));
+const state = (s: AccountStatus) => (s.notSetUp ? 'not linked yet' : s.loggedIn ? [s.email, s.plan, s.method].filter(Boolean).join(' · ') || 'signed in' : (s.error ?? 'not signed in'));
 
 /**
  * The page's sign-in: asks the server for a link (and a one-time code for a device sign-in), prints them, and follows the flow
@@ -97,6 +97,8 @@ const state = (s: AccountStatus) => (s.loggedIn ? [s.email, s.plan, s.method].fi
  * or an error, cancels it there.
  */
 export async function signIn(ctx: Ctx, e: Entry, method?: string): Promise<LoginFlow> {
+  // Antigravity CLI's program is Google's to install, and people do: the command is the one to run, here as in Settings.
+  if (e.agent === 'antigravity' && e.status.install) throw new UsageError(`Antigravity CLI is not installed. Google asks that you install it yourself, on the computer Hydor runs on:\n  ${e.status.install.command}\nThen run this again.`);
   const q = e.main ? '' : `?account=${enc(e.ref)}`;
   const events = ctx.conn.events();
   const buffered: LoginFlow[] = [];
@@ -123,6 +125,7 @@ export async function signIn(ctx: Ctx, e: Entry, method?: string): Promise<Login
     const deadline = Date.now() + 10 * 60_000;
     for (;;) {
       const f: LoginFlow = cur!;
+      if (f.installing) say('installing', ['Installing Grok Build first: this takes a minute or two.']);
       if (f.url) {
         say(`url ${f.url}`, ['', `1. Open this link and sign in${e.main ? '' : ` to “${e.name}”`}:`, `   ${f.url}`]);
         if (ctx.o.browser && !said.has('browser')) {
@@ -171,7 +174,7 @@ export const accounts: Area = {
   name: 'accounts',
   aliases: ['account'],
   summary: 'The agents’ sign-ins and added accounts',
-  help: 'The sign-ins sessions run as: each program’s own (claude, codex, grok, antigravity) and the accounts you added (a work and a personal one; Antigravity CLI has its own sign-in only, since Google’s terms for its plans rule out switching between accounts). Name one by its id, its name, or claude:name when two programs have one by the same name. New sessions start with one of them (accounts use). The API key for API credit and the switches at a usage limit are hydor settings (accounts.*).',
+  help: 'The sign-ins sessions run as: each program’s own (claude, codex, grok, antigravity) and the accounts you added (a work and a personal one; Antigravity CLI has its own sign-in only, since Google does not support switching between accounts). Grok Build and Antigravity CLI are listed before they are linked: signing in sets them up. Name one by its id, its name, or claude:name when two programs have one by the same name. New sessions start with one of them (accounts use). The API key for API credit and the switches at a usage limit are hydor settings (accounts.*).',
   group: 'models',
   verbs: [
     {
@@ -191,7 +194,7 @@ export const accounts: Area = {
               p.bold(e.name),
               p.dim(e.main ? 'its own sign-in' : e.ref),
               PROGRAM[e.agent],
-              e.status.loggedIn ? p.green(state(e.status)) : p.yellow(state(e.status)),
+              e.status.loggedIn ? p.green(state(e.status)) : e.status.notSetUp ? p.dim(state(e.status)) : p.yellow(state(e.status)),
               p.dim(e.apiKey ? 'API key saved' : ''),
             ]),
             { head: ['', 'ACCOUNT', 'ID', 'PROGRAM', 'STATE', ''], grow: 1, fixed: [2], drop: [5, 2] },
@@ -223,7 +226,7 @@ export const accounts: Area = {
             ['Id', e.ref],
             ['Program', PROGRAM[e.agent]],
             ['Sign-in', e.main ? 'the program’s own' : 'an account you added'],
-            ['State', e.status.loggedIn ? p.green('signed in') : p.yellow(e.status.error ?? 'not signed in')],
+            ['State', e.status.loggedIn ? p.green('signed in') : e.status.notSetUp ? p.dim('not linked yet') : p.yellow(e.status.error ?? 'not signed in')],
             ['Who', e.status.email],
             ['Plan', e.status.plan],
             ['Signed in with', e.status.method],
@@ -249,11 +252,11 @@ export const accounts: Area = {
         method: { type: 'string', value: '<how>', desc: 'claude: claudeai or console; codex: device or browser', values: ['claudeai', 'console', 'device', 'browser'] },
       },
       summary: 'Add another account, and sign it in',
-      help: 'It gets a folder of its own (settings, instructions, skills and plugins are shared). Then it signs in as hydor accounts sign-in does: a link to open in your browser, then a code or an address pasted back (Grok Build: a code to confirm there). Antigravity CLI has its own sign-in only (Google’s terms for its plans rule out switching between accounts): nothing is added for it, and hydor accounts sign-in antigravity signs it in.',
+      help: 'It gets a folder of its own (settings, instructions, skills and plugins are shared). Then it signs in as hydor accounts sign-in does: a link to open in your browser, then a code or an address pasted back (Grok Build: a code to confirm there). Antigravity CLI has its own sign-in only (Google does not support switching between accounts): nothing is added for it, and hydor accounts sign-in antigravity signs it in.',
       examples: ['hydor accounts add claude Work', 'hydor accounts add codex Personal --no-sign-in', 'hydor accounts add grok Work'],
       async run(ctx, [word, ...name], v) {
         const agent = programOf(word);
-        if (!takesAddedAccounts(agent)) throw new UsageError(`${PROGRAM[agent]} has its own sign-in only: Google’s terms for its plans rule out switching between accounts`);
+        if (!takesAddedAccounts(agent)) throw new UsageError(`${PROGRAM[agent]} has its own sign-in only: Google does not support switching between accounts`);
         if (!name.length) throw new UsageError(`Give the account a name: ${ctx.usage}`);
         const made = await ctx.conn.api<{ id: string; agent: Program; name: string }>('POST', '/api/agent-accounts', { agent, name: name.join(' ') });
         if (v['no-sign-in']) {

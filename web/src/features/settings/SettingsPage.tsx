@@ -70,9 +70,9 @@ const GROUPS: { label: string; items: SectionDef[] }[] = [
   {
     label: 'Agents',
     items: [
-      { id: 'accounts', label: 'Accounts', icon: UserRound, sub: 'The Claude Code, Codex, Grok Build and Antigravity CLI sign-ins every session uses' },
+      { id: 'accounts', label: 'Accounts', icon: UserRound, sub: 'Link your Claude, ChatGPT, Grok and Google AI (Gemini) subscriptions' },
       { id: 'agents', label: 'More agents', icon: Bot, sub: 'Gemini CLI, Antigravity CLI, Grok Build, OpenCode, Goose and other agents that speak ACP' },
-      { id: 'models', label: 'Models', icon: Cpu, sub: 'Models for Custom, the app’s own agent: your Claude and ChatGPT plans through Claude Code and Codex, models on this computer, and OpenRouter or other providers in the cloud' },
+      { id: 'models', label: 'Models', icon: Cpu, sub: 'Models for Custom, the app’s own agent: your Claude, ChatGPT and Grok plans, models on this computer, and OpenRouter or other providers in the cloud' },
       { id: 'guidelines', label: 'Agent Guidelines', icon: ScrollText, sub: 'What every agent follows: in every session, in a project, or in one session' },
       { id: 'mcp', label: 'MCP servers', icon: Plug, sub: 'Tools the agents can call', folder: true },
       { id: 'skills', label: 'Skills', icon: Sparkles, sub: 'Written methods agents load when a task calls for one: built in, yours, from plugins and the agents’ own' },

@@ -44,7 +44,7 @@ const OWN = 'hydor';
 /** A public app's run (server/apps/publicRun.ts): no shell, no files, only the app's own server. */
 const PUBLIC_RUN = publicRunOf(process.env[PUBLIC_RUN_ENV]);
 const MAX_STEPS = 200;
-// A model of your Claude or ChatGPT plan is asked through the app, which holds Claude Code's and Codex's sign-ins.
+// A model of your Claude, ChatGPT or Grok plan is asked through the app, which holds Claude Code's, Codex's and Grok Build's sign-ins.
 if (RUNTIME) setPlanGateway(planClient(RUNTIME));
 
 // ---- the protocol --------------------------------------------------------------------------------

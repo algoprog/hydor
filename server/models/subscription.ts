@@ -1,7 +1,7 @@
-// Custom's models from your Claude and ChatGPT plans, through the sign-ins of Claude Code and Codex on this computer: a
-// Custom session (or the helper model, or a tier) that picks one uses the plan's usage, with no API key and nothing to
-// install. Each program's accounts are tried in turn, as one-off questions do (server/oneshot.ts): one at its usage
-// limit or signed out hands the step to the next.
+// Custom's models from your Claude, ChatGPT and Grok plans, through the sign-ins of Claude Code, Codex and Grok Build on this
+// computer: a Custom session (or the helper model, or a tier) that picks one uses the plan's usage, with no API key and
+// nothing to install. Each program's accounts are tried in turn, as one-off questions do (server/oneshot.ts): one at its
+// usage limit or signed out hands the step to the next.
 //
 // Codex: OpenAI lets other apps use a ChatGPT plan, so its models are asked directly, step by step like any of Custom's
 // models (its tools as tools), on the plan's Responses API with the token Codex's own app-server hands out and keeps
@@ -10,6 +10,8 @@
 // one message: the conversation goes to it as one, the earlier steps in order, and Custom's tools are described in the
 // instructions with their calls written as text (these models' tools are 'text', as for models that take none). Claude Code
 // has no stop sequence to end a reply at its calls, so the app ends it there itself (CallGate) and stops the program.
+// Grok: the same way through Grok Build (`grok --prompt-file`, with none of its tools), one step at a time (grok-plan.ts).
+// Google's plan is never lent: its terms do not allow its program as a model behind another agent.
 //
 // The server holds the sign-ins: Custom's agent process asks through its run's address (POST /agent/run/:token/model,
 // index.ts), which runs planChat here; the helper model and the app's other model calls run it in this process.
@@ -18,7 +20,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
-import { effortsOf } from '../../shared/efforts.ts';
 import type { AgentModel, ModelOption, SubscriptionModels, SubscriptionProvider } from '../../shared/types.ts';
 import { ContextOverflow, StreamCut, type ChatMessage, type ChatOptions, type Part, type Reply } from '../agent/llm.ts';
 import { CallGate } from '../agent/parse.ts';
@@ -26,6 +27,11 @@ import { config } from '../config.ts';
 import { agentBaseEnv } from '../env.ts';
 import { spawnProgram } from '../platform.ts';
 import { isSignedOut, markSignedIn, markSignedOut, signedOutText } from '../signin.ts';
+import { grokStep } from './grok-plan.ts';
+import { claudeBlocks, effortFor, partsOf, PlanLimit, PlanSignedOut, STALL_MS, TagTrim, textOf, tooLong } from './plan-parts.ts';
+
+// What the tests of this file (and grok-plan.ts) import from here.
+export { claudeBlocks, TagTrim };
 
 type Env = Record<string, string>;
 /** An account of a program: its id when it is an added one, and the environment that points the program at it. */
@@ -42,13 +48,18 @@ export interface PlanDeps {
   /** The models each program lists (the default account's). */
   claudeModels: () => Promise<ModelOption[]>;
   codexModels: () => Promise<ModelOption[]>;
+  /**
+   * Grok Build, from what the app knows: whether it is set up (no program is started when not), its program is here, an
+   * account is signed in to a Grok plan (an xAI API key is none), and the models that account lists.
+   */
+  grok?: () => Promise<{ setUp: boolean; installed: boolean; signedIn: boolean; models: ModelOption[] }>;
 }
 
 let deps: PlanDeps | null = null;
 /** How the gateway reaches the programs' accounts and models (index.ts). */
 export const initPlans = (d: PlanDeps) => (deps = d);
 
-export const PROGRAM: Record<SubscriptionProvider, string> = { claude: 'Claude Code', codex: 'Codex' };
+export const PROGRAM: Record<SubscriptionProvider, string> = { claude: 'Claude Code', codex: 'Codex', grok: 'Grok Build' };
 
 // ---- the models ---------------------------------------------------------------------------------------
 
@@ -56,13 +67,18 @@ export const PROGRAM: Record<SubscriptionProvider, string> = { claude: 'Claude C
 const CLAUDE_KINDS = ['opus', 'fable', 'sonnet', 'haiku'];
 const CLAUDE_CONTEXT = 200_000;
 const CODEX_CONTEXT = 256_000;
+const GROK_CONTEXT = 256_000;
 
 /** The models each signed-in program lends Custom, and how each program stands (Settings → Models). */
 export async function planModels(): Promise<{ models: AgentModel[]; state: SubscriptionModels[] }> {
   if (!deps) return { models: [], state: [] };
   const d = deps;
   const signedIn = (p: SubscriptionProvider) => d.accounts(p).some((a) => !isSignedOut(p, a.account));
-  const [claude, codex] = await Promise.all([d.claudeModels().catch(() => [] as ModelOption[]), d.codexModels().catch(() => [] as ModelOption[])]);
+  const [claude, codex, grok] = await Promise.all([
+    d.claudeModels().catch(() => [] as ModelOption[]),
+    d.codexModels().catch(() => [] as ModelOption[]),
+    d.grok ? d.grok().catch(() => ({ setUp: true, installed: false, signedIn: false, models: [] as ModelOption[] })) : Promise.resolve(null),
+  ]);
   const fromClaude: AgentModel[] = CLAUDE_KINDS.flatMap((kind) => {
     const o = claude.find((x) => x.value === kind);
     if (!o) return [];
@@ -80,34 +96,35 @@ export async function planModels(): Promise<{ models: AgentModel[]; state: Subsc
     reasoning: true,
     efforts: o.efforts,
   }));
+  // Grok's list is the program's own, shown only while an account is signed in to a Grok plan.
+  const fromGrok: AgentModel[] = (grok?.models ?? []).map((o) => ({
+    id: `grok/${o.value}`,
+    label: o.label,
+    provider: 'grok' as const,
+    baseUrl: '',
+    model: o.value,
+    contextLength: o.contextLength ?? GROK_CONTEXT,
+    tools: 'text' as const,
+    // Pictures cannot go on a command line (128 KB): the app describes them for such models.
+    vision: false,
+    reasoning: o.efforts.length > 0,
+    efforts: o.efforts,
+  }));
   const state: SubscriptionModels[] = [
     { provider: 'claude', program: PROGRAM.claude, installed: claude.length > 0, signedIn: claude.length > 0 && signedIn('claude'), models: fromClaude.map((m) => ({ id: m.id, label: m.label })) },
     { provider: 'codex', program: PROGRAM.codex, installed: codex.length > 0, signedIn: codex.length > 0 && signedIn('codex'), models: fromCodex.map((m) => ({ id: m.id, label: m.label })) },
+    ...(grok ? [{ provider: 'grok' as const, program: PROGRAM.grok, installed: grok.installed, signedIn: grok.signedIn && grok.installed && signedIn('grok'), notSetUp: !grok.setUp, models: fromGrok.map((m) => ({ id: m.id, label: m.label })) }] : []),
   ];
   // Only the models of a program that can answer now: one found signed out shows again when it is signed in.
-  const models = [...(state[0].signedIn ? fromClaude : []), ...(state[1].signedIn ? fromCodex : [])];
+  const models = [...(state[0].signedIn ? fromClaude : []), ...(state[1].signedIn ? fromCodex : []), ...(state[2]?.signedIn ? fromGrok : [])];
   return { models, state };
 }
 
 // ---- asking -------------------------------------------------------------------------------------------
 
-/** The account is at its plan's usage limit (the next one may answer). */
-class PlanLimit extends Error {}
-/** The program turned the account away for its sign-in. */
-class PlanSignedOut extends Error {}
-
-const textOf = (c: ChatMessage['content']): string => (typeof c === 'string' ? c : Array.isArray(c) ? c.map((p) => (p.type === 'text' ? p.text : '')).join('') : '');
-const partsOf = (c: ChatMessage['content']): Part[] => (typeof c === 'string' ? (c ? [{ type: 'text', text: c }] : []) : (c ?? []));
-
-/** The effort to ask for: the one chosen when the model takes it, else none (the program's own default). */
-function effortFor(m: AgentModel, chosen: string | undefined): string | undefined {
-  const e = (chosen ?? '').toLowerCase();
-  return effortsOf(m).includes(e) ? e : undefined;
-}
-
 /** A step of a plan's model: each account of its program in turn, while one at its limit or signed out hands it on. */
 export async function planChat(m: AgentModel, o: ChatOptions): Promise<Reply> {
-  if (!deps) throw new Error(`${m.label} is a model of your plan, and this part of the app cannot reach ${m.provider === 'claude' ? 'Claude Code' : 'Codex'}`);
+  if (!deps) throw new Error(`${m.label} is a model of your plan, and this part of the app cannot reach ${PROGRAM[m.provider as SubscriptionProvider]}`);
   const p = m.provider as SubscriptionProvider;
   const pool = deps.accounts(p);
   let limited: Error | null = null;
@@ -121,7 +138,7 @@ export async function planChat(m: AgentModel, o: ChatOptions): Promise<Reply> {
     let shown = false;
     const seen: ChatOptions = { ...o, onText: (t) => ((shown = true), o.onText(t)), onReasoning: (t) => ((shown = true), o.onReasoning(t)) };
     try {
-      const r = p === 'claude' ? await claudeStep(m, seen, a) : await codexStep(m, seen, a);
+      const r = p === 'claude' ? await claudeStep(m, seen, a) : p === 'grok' ? await grokStep(m, seen, a) : await codexStep(m, seen, a);
       markSignedIn(p, a.account);
       return r;
     } catch (e) {
@@ -146,77 +163,9 @@ export async function planChat(m: AgentModel, o: ChatOptions): Promise<Reply> {
   );
 }
 
-const STALL_MS = Number(process.env.HYDOR_STALL_MS) || 10 * 60_000;
-
 // ---- Claude, through Claude Code ----------------------------------------------------------------------
 
-/** What Claude is told of the conversation it is given as one message. */
-const TRANSCRIPT_HEAD =
-  'The conversation so far follows, oldest first. <user> blocks are the user’s messages (and notes the app adds), <assistant> blocks are your own earlier replies with the tool calls you wrote in them, and <tool_response> blocks are what those calls returned. After the last block, write only your next reply as the assistant: your tool calls, then end the reply there (the app runs them, and their results come in the next message), or your answer once the work is done. Never write <tool_response>, <assistant> or <user> blocks yourself: only the app does.';
-
-/** A picture as Claude takes it: from a data: address, else by its address. */
-function claudeImage(url: string): object {
-  const d = /^data:(image\/[a-z+.-]+);base64,(.*)$/s.exec(url);
-  return d ? { type: 'image', source: { type: 'base64', media_type: d[1], data: d[2] } } : { type: 'image', source: { type: 'url', url } };
-}
-
-/**
- * The conversation as one message's blocks: the first request as it is; after that a head, then each message in its
- * own block (pictures right after the words they came with), so each step's message starts with the last one's and
- * the provider's cache of it holds.
- */
-export function claudeBlocks(rest: ChatMessage[]): object[] {
-  const blocks: object[] = [];
-  const add = (parts: Part[], wrap?: string) => {
-    const text = parts.map((x) => (x.type === 'text' ? x.text : '')).join('');
-    if (text.trim() || wrap) blocks.push({ type: 'text', text: wrap ? `<${wrap}>\n${text}\n</${wrap}>` : text });
-    for (const x of parts) if (x.type === 'image_url') blocks.push(claudeImage(x.image_url.url));
-  };
-  if (rest.length === 1 && rest[0].role === 'user') {
-    add(partsOf(rest[0].content));
-    return blocks.length ? blocks : [{ type: 'text', text: '(no message)' }];
-  }
-  blocks.push({ type: 'text', text: TRANSCRIPT_HEAD });
-  for (const msg of rest) {
-    const parts = partsOf(msg.content);
-    if (msg.role === 'assistant') add(parts, 'assistant');
-    // What tools returned keeps its own tags; anything else from that side is the user's (or a note of the app's).
-    else if (/^\s*<tool_response[\s>]/.test(textOf(msg.content)) && /<\/tool_response>\s*$/.test(textOf(msg.content))) add(parts);
-    else add(parts, 'user');
-  }
-  return blocks;
-}
-
-/** Holds back the end of the text until it is over, so a closing tag the model wrote after the transcript's can be dropped. */
-export class TagTrim {
-  private start = '';
-  private started = false;
-  private tail = '';
-  constructor(private emit: (t: string) => void) {}
-  push(t: string) {
-    if (!this.started) {
-      this.start += t;
-      // A reply that opens with the transcript's own tag: the tag goes.
-      if (this.start.length < 12 && '<assistant>'.startsWith(this.start.trimStart())) return;
-      this.started = true;
-      t = this.start.replace(/^\s*<assistant>\s*/, '');
-      this.start = '';
-    }
-    this.tail += t;
-    if (this.tail.length > 16) {
-      this.emit(this.tail.slice(0, -16));
-      this.tail = this.tail.slice(-16);
-    }
-  }
-  end() {
-    if (!this.started) this.tail = this.start.replace(/^\s*<assistant>\s*/, '');
-    this.emit(this.tail.replace(/\s*<\/assistant>\s*$/, ''));
-    this.tail = '';
-  }
-}
-
 const claudeLimit = (t: string) => /\b(?:hit|reached) your\b.{0,40}?\blimit\b|usage limit|limit reached|out of (?:extra )?usage|rate_limit_error|\b429\b/i.test(t);
-const tooLong = (t: string) => /prompt is too long|context (?:window|length)|too many tokens|exceeds? the (?:max|context)|input length and `max_tokens` exceed/i.test(t);
 
 async function claudeStep(m: AgentModel, o: ChatOptions, a: PlanAccount): Promise<Reply> {
   const [sys, ...rest] = o.messages;

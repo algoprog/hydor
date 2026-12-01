@@ -67,6 +67,8 @@ test('a match: the same prompt, folder and settings to each model; one that cann
   // The first model's effort is its own; the others start with their own defaults.
   assert.equal(made[0].effort, undefined);
   assert.deepEqual(made[0].extra, { memory: false, arena: match.id });
+  // The app's own start of a match (no person there) is no person's session for the other models either.
+  assert.equal(made[0].person, undefined);
   assert.equal(sessionExtra(db, 'claude:main').arena, match.id);
   assert.match(toasts[0], /Arena: Broken is not installed/);
   assert.equal(getMatch(db, match.id)?.prompt, 'Which is faster, A or B?');

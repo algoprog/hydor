@@ -106,9 +106,9 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 
 ### Konten
 
-[Einstellungen → Konten](/settings?s=accounts): Die Anmeldungen für Claude Code, Codex, Grok Build und Antigravity CLI, die jede Sitzung verwendet. Mehr dazu unter [Agenten, Konten und Modelle](/guide/agents-models).
+[Einstellungen → Konten](/settings?s=accounts): Verknüpfe deine Abos von Claude, ChatGPT, Grok und Google AI (Gemini). Mehr dazu unter [Agenten, Konten und Modelle](/guide/agents-models).
 
-- [**Konten**](/settings?s=accounts&find=Accounts): Die Anmeldungen für Claude Code, Codex, Grok Build und Antigravity CLI, die Sitzungen verwenden, und weitere, die du hinzufügst.
+- [**Konten**](/settings?s=accounts&find=Accounts): Die Claude-, ChatGPT-, Grok- und Google-AI-Pläne, die deine Sitzungen nutzen, und weitere Konten, die du hinzufügst.
 - [**Bei erreichtem Limit das Konto wechseln**](/settings?s=accounts&find=Switch%20accounts%20at%20a%20limit): Eine Sitzung, deren Nutzung erschöpft ist, wird mit einem anderen Konto fortgesetzt.
 - [**Bei erreichtem Limit API-Guthaben verwenden**](/settings?s=accounts&find=Use%20API%20credit%20at%20a%20limit): Wenn jedes Claude Code-Konto sein Limit erreicht hat, werden die Sitzungen weiterhin über einen Anthropic-API-Key abgerechnet.
 - [**Agentenprogramme**](/settings?s=accounts&find=Agent%20programs): Welche Agentenprogramme, darunter Grok Build, installiert sind, und die anderen installieren.
@@ -124,13 +124,13 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 
 ### Modelle
 
-[Einstellungen → Modelle](/settings?s=models): Modelle für Custom, den eigenen Agenten der App: deine Claude- und ChatGPT-Pläne über Claude Code und Codex, Modelle auf diesem Computer sowie OpenRouter oder andere Anbieter in der Cloud. Mehr dazu unter [Agenten, Konten und Modelle](/guide/agents-models).
+[Einstellungen → Modelle](/settings?s=models): Modelle für Custom, den eigenen Agenten der App: deine Claude-, ChatGPT- und Grok-Pläne, Modelle auf diesem Computer sowie OpenRouter oder andere Anbieter in der Cloud. Mehr dazu unter [Agenten, Konten und Modelle](/guide/agents-models).
 
 - [**Hilfsmodell**](/settings?s=models&find=Helper%20model): Modell für kleine Aufgaben neben den Sitzungen.
 - [**Leistungsstufen**](/settings?s=models&find=Tiers): Modellzuordnung der Stufen Quick, Standard, Best und Max je Agentenprogramm. Hauptsitzungen nutzen Best oder Max, Subagenten Standard und Quick.
 - [**Subagenten koordinieren**](/settings?s=models&find=Lead%20with%20subagents): Der Hauptagent plant, delegiert klar abgegrenzte Teilaufgaben an günstigere Subagenten und prüft deren Ergebnisse.
 - [**Max für schwierige Probleme**](/settings?s=models&find=Max%20for%20hard%20problems): Ein Hauptagent auf Automatic kann zu Max wechseln, wenn sich ein Problem als schwieriger erweist, als Best bewältigen kann.
-- [**Deine Abos**](/settings?s=models&find=Your%20subscriptions): Die Modelle deiner Claude- und ChatGPT-Pläne, die Custom über Claude Code und Codex nutzen kann.
+- [**Deine Abos**](/settings?s=models&find=Your%20subscriptions): Die Modelle deiner Claude-, ChatGPT- und Grok-Pläne, die Custom über Claude Code, Codex und Grok Build nutzen kann.
 - [**Auf diesem Computer**](/settings?s=models&find=On%20this%20machine): Hier installierte Modelle und deren Downloads.
 - [**Modell von Hugging Face hinzufügen**](/settings?s=models&find=Add%20a%20model%20from%20Hugging%20Face): Vorschläge für diesen Computer: Suche weitere Modelle, prüfe ihre lokale Ausführbarkeit und installiere ein passendes Modell.
 - [**OpenRouter**](/settings?s=models&find=OpenRouter): Modelle über OpenRouter mit deinem Key.

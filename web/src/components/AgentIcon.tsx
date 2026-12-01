@@ -25,17 +25,32 @@ function GrokMark({ size, className, spinning }: { size: number; className?: str
   );
 }
 
+/** Antigravity CLI, Google's agent: a four-pointed star with curved sides (the Gemini plans people look for), drawn here, not Google's logo. */
+function AntigravityMark({ size, className, spinning }: { size: number; className?: string; spinning?: boolean }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" className={cx('shrink-0 text-info', spinning && 'spin-gentle', className)} aria-label="Antigravity CLI" role="img">
+      <path
+        d="M12 2.6C12.6 8.3 15.7 11.4 21.4 12 15.7 12.6 12.6 15.7 12 21.4 11.4 15.7 8.3 12.6 2.6 12 8.3 11.4 11.4 8.3 12 2.6Z"
+        fill="currentColor"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 /**
  * Small agent marks: a starburst for Claude Code, a knot for Codex, a ring and slash for Grok Build ('grok' for its
- * accounts; its ACP agent by name), a letter on a tile for other ACP agents (Antigravity CLI's is its 'A': 'antigravity'
- * for its sign-in, its ACP agent by name); `spinning` turns it slowly while it works.
+ * accounts; its ACP agent by name), a four-pointed star for Antigravity CLI ('antigravity' for its sign-in, its ACP agent
+ * by name), a letter on a tile for other ACP agents; `spinning` turns it slowly while it works.
  */
 export function AgentIcon({ agent, size = 16, className, spinning, name }: { agent: Agent | 'grok' | 'antigravity'; size?: number; className?: string; spinning?: boolean; name?: string }) {
   if (agent === 'grok' || (agent === 'acp' && name && /^grok\b/i.test(name.trim()))) return <GrokMark size={size} className={className} spinning={spinning} />;
+  if (agent === 'antigravity' || (agent === 'acp' && name && /^antigravity\b/i.test(name.trim()))) return <AntigravityMark size={size} className={className} spinning={spinning} />;
   // Custom was once called Console.
   if (agent === 'acp' && (name === 'Custom' || name === 'Console')) return <CustomMark size={size} className={className} working={spinning} />;
-  if (agent === 'antigravity') name = 'Antigravity CLI';
-  if (agent === 'acp' || agent === 'antigravity') {
+  if (agent === 'acp') {
     // Another agent (Gemini CLI, OpenCode…): its first letter on a rounded tile.
     return (
       <svg width={size} height={size} viewBox="0 0 24 24" className={cx('shrink-0 text-info', spinning && 'spin-gentle', className)} aria-label={name ?? 'Agent'} role="img">

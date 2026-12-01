@@ -1,6 +1,6 @@
 // The welcome tour. The first time someone opens the app (right after choosing a password on a new install), and
 // whenever they start it again from Help, it shows what Hydor is with a short film of a request being done, asks
-// what should do the work (Claude, ChatGPT's Codex, models through OpenRouter or on this computer, other agents) and
+// what should do the work (Claude, ChatGPT's Codex, Grok, Google AI, models through OpenRouter or on this computer, other agents) and
 // sets up each one picked, on pages that fill the screen over a still sea that rises a little with each step, a
 // picture beside each page. Then it builds the app up as it shows it around: a step lights an element marked
 // data-tour="…", which arrives as the step comes, with the rest of the page dimmed around it and a card beside it,
@@ -13,7 +13,8 @@ import { useLocation } from 'wouter';
 import { create } from 'zustand';
 import { ArrowRight, Bell, Blocks, Check, Cloud, Cpu, Import, LayoutGrid, ListChecks, MessageSquareText, MessagesSquare, Plus, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles, X } from 'lucide-react';
 import { programUsable } from '@shared/programs';
-import type { AccountAgent, AccountStatus, AcpAgentDef, Agent, ClientInfo, ModelsState } from '@shared/types';
+import { acpAccountAgent } from '@shared/account-agents';
+import type { AccountAgent, AccountStatus, AcpAgentDef, ClientInfo, ModelsState, ProgramInstall } from '@shared/types';
 import { api, post } from '../../lib/api';
 import { go, goApp } from '../../lib/nav';
 import { agentKey, lastAgent, saveStart, startSettings } from '../../lib/start';
@@ -39,7 +40,11 @@ export { Sea, setupDone, TOUR_SETUP_STEPS, TourProgress, type Use };
 /** Raise it when the tour changes enough to be worth showing again to everyone. */
 export const TOUR_VERSION = 2;
 
-const USES: Use[] = ['claude', 'codex', 'openrouter', 'local', 'agents'];
+const USES: Use[] = ['claude', 'codex', 'grok', 'google', 'openrouter', 'local', 'agents'];
+/** The plans that are signed in to: the program of each (Google AI is Antigravity CLI). */
+const PLAN_AGENT: Partial<Record<Use, AccountAgent>> = { claude: 'claude', codex: 'codex', grok: 'grok', google: 'antigravity' };
+/** What GET /api/accounts says of each program (an older server sends no grok or antigravity). */
+type Accounts = Partial<Record<AccountAgent, AccountStatus>>;
 const USES_KEY = 'wa.tour.uses';
 
 function savedUses(): Use[] | null {
@@ -87,6 +92,8 @@ interface TourState {
   closing: boolean;
   i: number;
   signIn: AccountAgent | null;
+  /** How to install the program being signed in to, when its status said so (Antigravity CLI): the sign-in begins with it. */
+  install: ProgramInstall | null;
   accountsRev: number;
   uses: Use[];
   /** The uses came from the person (saved or picked), not from what is set up already. */
@@ -101,7 +108,7 @@ interface TourState {
   browsers: boolean;
 }
 
-const useTour = create<TourState>(() => ({ open: false, closing: false, i: 0, signIn: null, accountsRev: 0, uses: [], picked: false, fresh: false, found: [], bringIn: false, browsers: false }));
+const useTour = create<TourState>(() => ({ open: false, closing: false, i: 0, signIn: null, install: null, accountsRev: 0, uses: [], picked: false, fresh: false, found: [], bringIn: false, browsers: false }));
 
 /** The tour is on screen (tips wait for it). */
 export const tourOpen = () => useTour.getState().open;
@@ -121,7 +128,7 @@ export function startTour(from?: string, fresh = false) {
   resume = from ? null : savedResume();
   offered = false;
   const i = from ? steps(uses, fresh, [], false).findIndex((s) => s.id === from) : 0;
-  useTour.setState({ open: true, closing: false, i: Math.max(0, i), signIn: null, uses, picked: !!saved, fresh, found: [], bringIn: false, browsers: false });
+  useTour.setState({ open: true, closing: false, i: Math.max(0, i), signIn: null, install: null, uses, picked: !!saved, fresh, found: [], bringIn: false, browsers: false });
   // Which assistants are here is looked up as the tour opens; the step comes (and the dots count it) once it is known.
   api<{ found: { name: string }[] }>('/api/memory/bring-in/found')
     .then((r) => arrives({ found: r.found.map((f) => f.name) }))
@@ -174,7 +181,7 @@ function arrives(set: Partial<Pick<TourState, 'found' | 'browsers'>>) {
 function endTour(finished = false, skipped = false) {
   const s = useTour.getState();
   if (!s.open || s.closing) return;
-  useTour.setState({ closing: true, signIn: null, bringIn: false });
+  useTour.setState({ closing: true, signIn: null, install: null, bringIn: false });
   forgetResume();
   window.clearTimeout(closeTimer);
   closeTimer = window.setTimeout(() => {
@@ -207,13 +214,23 @@ function invite() {
 /** The start page's agent, when the one it has is not among those chosen. */
 function pickAgent(uses: Use[]) {
   const cur = startSettings().agent ?? '';
-  const own = useApp.getState().boot?.acpAgents.filter((a) => !a.builtin) ?? [];
+  const own = useApp.getState().boot?.acpAgents.filter((a) => !a.builtin && !acpAccountAgent(a)) ?? [];
   const fits = (v: string) =>
-    v === 'claude' ? uses.includes('claude') : v === 'codex' ? uses.includes('codex') : v === 'acp:console' ? uses.includes('openrouter') || uses.includes('local') : v.startsWith('acp:') && uses.includes('agents');
+    v === 'claude'
+      ? uses.includes('claude')
+      : v === 'codex'
+        ? uses.includes('codex')
+        : v === 'acp:grok'
+          ? uses.includes('grok')
+          : v === 'acp:antigravity'
+            ? uses.includes('google')
+            : v === 'acp:console'
+              ? uses.includes('openrouter') || uses.includes('local')
+              : v.startsWith('acp:') && uses.includes('agents');
   if (cur && fits(cur)) return;
   // A program ticked but not signed in is passed over for the next ticked one.
   const programs = useApp.getState().boot?.programs;
-  const ticked = ['claude', 'codex', 'acp:console', ...own.map((a) => `acp:${a.id}`)].filter(fits);
+  const ticked = ['claude', 'codex', 'acp:grok', 'acp:antigravity', 'acp:console', ...own.map((a) => `acp:${a.id}`)].filter(fits);
   const next = ticked.find((v) => programUsable(programs, v)) ?? ticked[0];
   const now = lastAgent();
   if (!next || next === (cur || agentKey(now.agent, now.acp))) return;
@@ -265,6 +282,8 @@ const Connected = ({ label = 'Connected' }: { label?: string }) => (
 const TILES: { id: Use; title: string; sub: string; icon: ReactNode }[] = [
   { id: 'claude', title: 'Claude', sub: 'I pay for Claude (Pro or Max): use that plan', icon: <AgentIcon agent="claude" size={19} /> },
   { id: 'codex', title: 'ChatGPT', sub: 'I pay for ChatGPT (Plus or Pro): use its agent, Codex', icon: <AgentIcon agent="codex" size={19} /> },
+  { id: 'grok', title: 'Grok', sub: 'I pay for SuperGrok or an X subscription: use that plan', icon: <AgentIcon agent="grok" size={19} /> },
+  { id: 'google', title: 'Google AI (Gemini)', sub: 'I pay for Google AI Plus, Pro or Ultra: use that plan', icon: <AgentIcon agent="antigravity" size={19} /> },
   { id: 'openrouter', title: 'Pay as you go', sub: 'The best AI models from every company, with one account', icon: <Cloud size={18} /> },
   { id: 'local', title: 'Free, on this computer', sub: 'Private AI that runs right here: nothing leaves this computer', icon: <Cpu size={18} /> },
   { id: 'agents', title: 'Other agents', sub: 'I already use Gemini CLI, OpenCode, Goose or the like', icon: <Blocks size={18} /> },
@@ -273,21 +292,23 @@ const TILES: { id: Use; title: string; sub: string; icon: ReactNode }[] = [
 /** The choice the tour adapts to; what is set up already starts ticked. */
 function UsesPicker() {
   const uses = useTour((s) => s.uses);
-  const [acc, setAcc] = useState<Record<Agent, AccountStatus> | null>(null);
+  const [acc, setAcc] = useState<Accounts | null>(null);
   const [models, setModels] = useState<ModelsState | null>(null);
   useEffect(() => {
     let alive = true;
-    Promise.allSettled([api<Record<Agent, AccountStatus>>('/api/accounts'), api<ModelsState>('/api/models')]).then(([a, m]) => {
+    Promise.allSettled([api<Accounts>('/api/accounts'), api<ModelsState>('/api/models')]).then(([a, m]) => {
       if (!alive) return;
       const accounts = a.status === 'fulfilled' ? a.value : null;
       const st = m.status === 'fulfilled' ? m.value : null;
       setAcc(accounts);
       setModels(st);
       if (useTour.getState().picked) return;
-      const own = useApp.getState().boot?.acpAgents.some((x) => !x.builtin);
+      const own = useApp.getState().boot?.acpAgents.some((x) => !x.builtin && !acpAccountAgent(x));
       const have: Record<Use, boolean> = {
         claude: !!accounts?.claude?.loggedIn,
         codex: !!accounts?.codex?.loggedIn,
+        grok: !!accounts?.grok?.loggedIn,
+        google: !!accounts?.antigravity?.loggedIn,
         openrouter: !!st?.openrouter.keyHint,
         local: !!st?.local.length,
         agents: !!own,
@@ -301,8 +322,9 @@ function UsesPicker() {
   }, []);
   const toggle = (u: Use) => useTour.setState((s) => ({ uses: USES.filter((x) => (x === u ? !s.uses.includes(u) : s.uses.includes(x))), picked: true }));
   const status = (u: Use): string | null => {
-    if (u === 'claude' || u === 'codex') {
-      const s = acc?.[u];
+    const plan = PLAN_AGENT[u];
+    if (plan) {
+      const s = acc?.[plan];
       return s?.loggedIn ? `Signed in${s.plan ? ` · ${planName(s.plan)}` : ''}` : null;
     }
     if (!models) return null;
@@ -346,10 +368,10 @@ function UsesPicker() {
 function AccountsSetup() {
   const rev = useTour((s) => s.accountsRev);
   const uses = useTour((s) => s.uses);
-  const [acc, setAcc] = useState<Record<Agent, AccountStatus> | null>(null);
+  const [acc, setAcc] = useState<Accounts | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
   useEffect(() => {
-    api<Record<Agent, AccountStatus>>('/api/accounts')
+    api<Accounts>('/api/accounts')
       .then(setAcc)
       .catch(toastError);
     api<{ clients: ClientInfo[] }>('/api/clients').then(
@@ -357,7 +379,20 @@ function AccountsSetup() {
       () => {},
     );
   }, [rev]);
-  const agents = (['claude', 'codex'] as const).filter((a) => uses.includes(a));
+  const agents = USES.flatMap((u) => PLAN_AGENT[u] ?? []).filter((a) => uses.includes(a === 'antigravity' ? 'google' : a));
+  const names: Record<AccountAgent, string> = { claude: 'Claude', codex: `ChatGPT (${agentName('codex')})`, grok: 'Grok (Grok Build)', antigravity: 'Google AI (Antigravity CLI)' };
+  const asks: Record<AccountAgent, string> = {
+    claude: 'A Claude plan (Pro, Max or Team) or an Anthropic Console account',
+    codex: 'A ChatGPT plan: Plus, Pro, Business or Enterprise',
+    grok: 'A Grok plan, or an xAI API key',
+    antigravity: 'A Google AI plan (Plus, Pro or Ultra), or Antigravity’s free one',
+  };
+  // What a signed-out row says: its program to install first, or why it is not signed in, or what to sign in with.
+  const hint = (a: AccountAgent, s: AccountStatus) => {
+    if (s.install) return 'Google’s installer comes first: Sign in shows how';
+    if (missing.includes(a) || (a === 'grok' && /not installed/i.test(s.error ?? ''))) return 'Signing in installs it first: it takes a minute';
+    return s.error ?? asks[a];
+  };
   return (
     <div className="divide-y divide-line overflow-hidden rounded-2xl bg-panel/70 ring-1 ring-line">
       {agents.map((a) => {
@@ -368,22 +403,16 @@ function AccountsSetup() {
               <AgentIcon agent={a} size={19} />
             </span>
             <div className="min-w-0 flex-1">
-              <div className="text-[14px] font-medium text-fg">{a === 'claude' ? 'Claude' : `ChatGPT (${agentName(a)})`}</div>
+              <div className="text-[14px] font-medium text-fg">{names[a]}</div>
               <div className="truncate text-[12.5px] text-fg-3">
-                {!s
-                  ? 'Checking…'
-                  : s.loggedIn
-                    ? `${s.email ?? 'Signed in'}${s.plan ? ` · ${planName(s.plan)}` : ''}`
-                    : missing.includes(a)
-                      ? 'Signing in installs it first: it takes a minute'
-                      : (s.error ?? (a === 'claude' ? 'A Claude plan (Pro, Max or Team) or an Anthropic Console account' : 'A ChatGPT plan: Plus, Pro, Business or Enterprise'))}
+                {!s ? 'Checking…' : s.loggedIn ? `${s.email ?? 'Signed in'}${s.plan ? ` · ${planName(s.plan)}` : ''}` : hint(a, s)}
               </div>
             </div>
             {s &&
               (s.loggedIn ? (
                 <Connected />
               ) : (
-                <Button size="sm" variant="primary" className="rounded-full px-4" onClick={() => useTour.setState({ signIn: a })}>
+                <Button size="sm" variant="primary" className="rounded-full px-4" onClick={() => useTour.setState({ signIn: a, install: s.install ?? null })}>
                   Sign in
                 </Button>
               ))}
@@ -407,7 +436,8 @@ function AgentsSetup() {
   const add = (d: AgentDef) => post('/api/acp-agents', { id: d.id, name: d.name, command: d.command, args: d.args, env: d.env }).catch(toastError);
   // The app installs the ones published on npm by itself.
   const installs = (d: AgentDef) => !!d.hint?.startsWith('npm install');
-  const rows = [...data.agents.filter((a) => !a.builtin).map((a) => ({ a, added: true })), ...data.presets.map((a) => ({ a, added: false }))];
+  // Grok Build and Antigravity CLI have tiles of their own.
+  const rows = [...data.agents.filter((a) => !a.builtin && !acpAccountAgent(a)).map((a) => ({ a, added: true })), ...data.presets.filter((a) => !acpAccountAgent(a)).map((a) => ({ a, added: false }))];
   const status = (a: AgentDef, added: boolean) =>
     a.installed ? (added ? 'Ready: sign in to it once in its own program' : 'On this computer') : added ? (installs(a) ? 'Installing…' : `Install it: ${a.hint}`) : installs(a) ? 'The app installs it' : `Install it first: ${a.hint}`;
   // Two to a row, so all of them fit the page.
@@ -627,6 +657,7 @@ function steps(uses: Use[], fresh: boolean, found: string[], browsers: boolean):
   const claude = has('claude');
   const codex = has('codex');
   const cli = claude || codex;
+  const plans = uses.filter((u) => PLAN_AGENT[u]);
   const models = has('openrouter') || has('local');
   const list: Step[] = [];
   if (!fresh)
@@ -660,20 +691,20 @@ function steps(uses: Use[], fresh: boolean, found: string[], browsers: boolean):
   list.push({
     id: 'choose',
     title: 'What should do the work?',
-    body: 'Pick one or more, and add others later. Already pay for Claude or ChatGPT? Start with that. Not sure? Pay as you go suits everyone.',
+    body: 'Pick one or more, and add others later. Already pay for Claude, ChatGPT, Grok or Google AI? Start with that. Not sure? Pay as you go suits everyone.',
     scene: (u) => <SourcesMap on={u} />,
     Extra: UsesPicker,
     ready: (u) => u.length > 0,
   });
-  if (cli)
+  if (plans.length)
     list.push({
       id: 'accounts',
-      title: claude && codex ? 'Sign in to your plans' : claude ? 'Sign in to Claude' : 'Sign in to ChatGPT',
+      title: plans.length > 1 ? 'Sign in to your plans' : { claude: 'Sign in to Claude', codex: 'Sign in to ChatGPT', grok: 'Sign in to Grok', google: 'Sign in to Google AI' }[plans[0] as 'claude' | 'codex' | 'grok' | 'google'],
       body:
-        claude && codex
+        plans.length > 1
           ? 'Hydor uses the plans you already pay for, so there is nothing more to pay. Sign in once to each, and they work on every device.'
           : 'Hydor uses the plan you already pay for, so there is nothing more to pay. Sign in once, and it works on every device.',
-      scene: (u) => <SourcesMap on={u} focus={['claude', 'codex']} />,
+      scene: (u) => <SourcesMap on={u} focus={['claude', 'codex', 'grok', 'google']} />,
       Extra: AccountsSetup,
     });
   if (has('openrouter'))
@@ -737,7 +768,7 @@ function steps(uses: Use[], fresh: boolean, found: string[], browsers: boolean):
       ),
       Extra: BrowsersStep,
     });
-  const names = [claude && 'Claude Code', codex && 'Codex', models && 'Custom with your models', has('agents') && 'the agents you added'].filter((x): x is string => !!x);
+  const names = [claude && 'Claude Code', codex && 'Codex', has('grok') && 'Grok Build', has('google') && 'Antigravity CLI', models && 'Custom with your models', has('agents') && 'the agents you added'].filter((x): x is string => !!x);
   // The app arrives in this order, the message box before the row under it.
   list.push(
     {
@@ -1051,7 +1082,7 @@ function TourPage(p: {
 }
 
 export function Tour() {
-  const { open, closing, i, signIn, uses, fresh, found, browsers, bringIn } = useTour();
+  const { open, closing, i, signIn, install, uses, fresh, found, browsers, bringIn } = useTour();
   // A dialog is open over the tour: the tour waits under it.
   const over = !!signIn || bringIn;
   const boot = useApp((s) => s.boot);
@@ -1348,8 +1379,10 @@ export function Tour() {
       {signIn && (
         <LoginDialog
           agent={signIn}
+          // The Terminal would open under the tour: there the command is to copy.
+          install={install ? { ...install, terminal: false } : undefined}
           open
-          onClose={() => useTour.setState({ signIn: null })}
+          onClose={() => useTour.setState({ signIn: null, install: null })}
           onDone={() => useTour.setState((s) => ({ accountsRev: s.accountsRev + 1 }))}
         />
       )}

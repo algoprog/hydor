@@ -12,7 +12,7 @@ import type { LoginFlow } from '../../shared/types.ts';
 import { config, ensureDirs } from '../config.ts';
 import { openDb } from '../db.ts';
 import { agentBaseEnv } from '../env.ts';
-import { agyLoggedInAs, agyLoginPrompt, agySignedIn, antigravityControl, antigravityPlanName, dropAntigravityControl } from './antigravity.ts';
+import { agyInstall, agyInstalled, agyLoggedInAs, agyLoginPrompt, agySignedIn, antigravityControl, antigravityPlanName, dropAntigravityControl } from './antigravity.ts';
 
 if (!config.dataDir.startsWith('/tmp/')) {
   console.error('Run with DATA_DIR=/tmp/… so nothing touches real data.');
@@ -300,9 +300,19 @@ fs.rmSync(marker, { force: true });
 env.PATH = path.join(tmp, 'nothing-here');
 forget();
 const none = await ctl.account();
-assert.deepEqual(none, { agent: 'antigravity', loggedIn: false, error: 'Antigravity CLI is not installed: install it with Google’s installer (Settings → Agents → More agents shows the command).' });
+assert.deepEqual(none, { agent: 'antigravity', loggedIn: false, error: 'Antigravity CLI is not installed: press Sign in in Settings → Agents → Accounts for Google’s installer.', install: agyInstall() });
+assert.equal(agyInstalled(), false, 'agy is not found on this PATH');
 await assert.rejects(ctl.startLogin(), /not installed/);
 await ctl.logout();
 env.PATH = realPath;
+env.PATH = `${bin}${path.delimiter}${realPath}`;
+assert.equal(agyInstalled(), true, 'the made-up agy is found');
+env.PATH = realPath;
+
+// How people install it: Google’s own installer for the computer’s system, run by them (the app does not bundle it).
+const how = agyInstall();
+assert.equal(how.url, 'https://antigravity.google/docs/getting-started?tab=cli');
+if (process.platform === 'win32') assert.deepEqual([how.command, how.terminal], ['irm https://antigravity.google/cli/install.ps1 | iex', false]);
+else assert.deepEqual([how.command, how.terminal], ['curl -fsSL https://antigravity.google/cli/install.sh | bash', true]);
 
 console.log('antigravity-test: all passed');

@@ -143,10 +143,10 @@ Everything Hydor does, by area. [Back to the README](../README.md).
   reach every one that takes MCP servers (through a small bridge when it takes only commands). The app installs the
   ones it can get with npm by itself (with an ACP adapter when the agent needs one, without install scripts); the
   others show their own install command.
-- Grok Build, xAI's coding agent, is one click in More agents (the app installs it from npm when first needed, or uses
+- Grok Build, xAI's coding agent, is one press of Sign in under Settings → Accounts, where it is listed from the start with Antigravity CLI (a finished sign-in adds the agent to those you can start a session with; one already signed in from a terminal is only linked; Add an account always offers Grok Build, and Link a subscription at the bottom of the start page's Runs on menu leads there), or one click in More agents (the app installs it from npm when first needed, or uses
   yours, also xAI's own installer's `~/.grok/bin`) and runs over ACP with the app's tools, approval cards and Grok's
   models. Sign in with a Grok subscription under Settings → Accounts: a link and a one-time code to confirm on any
-  device, no pasting; an `XAI_API_KEY` works instead. A session started while signed out stops and says where to sign
+  device, no pasting; an `XAI_API_KEY` works instead. A linked Grok plan also lends its models to Custom and the helper model (see Custom). A session started while signed out stops and says where to sign
   in. A session whose ACP agent can no longer reopen it starts afresh, with a note, instead of failing. Its models take
   a reasoning effort (xhigh, high, medium or low as each model takes them; Grok 4.5 has no xhigh), offered on the start
   page as soon as Grok Build is added, changed in a running session and taken by app runs; a model that does not take
@@ -155,23 +155,26 @@ Everything Hydor does, by area. [Back to the README](../README.md).
   Antigravity's free plan) over ACP, with the app's tools and approval cards. Since 18 June 2026 Gemini CLI no longer
   serves Google AI Pro and Ultra (or Gemini Code Assist for individuals): it stays for a Gemini API key or a Gemini
   Code Assist Standard or Enterprise licence, and Antigravity CLI is the agent for those plans. The app does not
-  install it, as Google asks people to do it themselves: its row in More agents shows Google's installer, and it
-  updates itself. Sign in under Settings → Accounts (Google's page, then paste the code it shows; `hydor accounts
+  install it, as Google asks people to do it themselves: when `agy` is missing, Sign in under Settings → Accounts first
+  shows Google's installer (the command, Run it in the Terminal except on Windows, Google's page, I've installed it), and it
+  updates itself. Then sign in with Google's page and the code it shows (`hydor accounts
   sign-in antigravity` in the terminal app); its models and thinking levels (low to max) show in a session's Model and
-  Effort after its first session. Google's terms for its plans allow it only in sessions you start and drive yourself,
-  so it has one sign-in (no added accounts, no switching at a limit), runs from the start page, the terminal app, a chat
-  app or hands-free voice but never from a schedule, subagent, app run or the arena, is never sent a message by the app
-  itself (what the app would send shows in the session as a note to pass on yourself) and never continues by itself
-  after a limit. Its Usage card shows the email and plan and points to /usage in its own terminal: the app does not read
-  its quota. Using its sign-in from another program, or rotating accounts, can get the Google account's Antigravity
-  access suspended; for unattended work, a Gemini API key with Gemini CLI is the way.
+  Effort after its first session. Google's terms (changed on 30 November 2026) allow running it unmodified in another app's interface, as a subagent and
+  headless, but not its sign-in in other software, as a raw model behind another agent, or a plan shared or pooled (Google can
+  suspend Antigravity access, the Google account unaffected). So it has one sign-in (Google does not support switching between accounts: no added
+  accounts, no switching at a limit), runs from the start page, the terminal app, a chat app or hands-free voice, as another
+  model of an arena match you start, and as a Hydor subagent when you ask for it by name, but never from a schedule or an app
+  run, is never sent a message by the app itself (what the app would send shows in the session as a note to pass on
+  yourself) and never continues by itself after a limit. Its models are never lent to Custom or the helper. Its Usage card
+  shows the email and plan and points to /usage in its own terminal: the app never reads its quota. For unattended work, a
+  Gemini API key with Gemini CLI is the way.
 - Several accounts per agent: sign in more than one Claude Code, Codex or Grok Build account and pick one per session
   (Grok accounts each keep their own sign-in and Grok history, and share the CLI's config, rules, skills, plugins and
   MCP sign-ins; a Grok session's Account chip moves it to another from the next message, its history with it); each
-  shows its own usage and limits (Grok Build's too: its plan, weekly usage, credits and pay as you go, from Grok's own
-  billing; no limit resets or API credit for Grok yet), and an added Claude account trusts the folders the main
+  shows its own usage and limits (Grok Build's too: its plan, the week's use in percent with its reset, prepaid credits and pay as you go in dollars, and the account's
+  email, all Grok's own numbers; no limit resets or API credit for Grok yet), and an added Claude account trusts the folders the main
   sign-in trusts. With **Switch accounts at a limit** (on by default), the app uses them all: a session whose
-  account runs out of usage (for Grok, its weekly limit, credit limit or pay-as-you-go cap, not a short rate limit) moves, with its history, to another account with usage left and carries on (a Claude Code
+  account runs out of usage (for Grok, its week used up with no prepaid credits or pay as you go left, not a short rate limit) moves, with its history, to another account with usage left and carries on (a Claude Code
   session's subagents that the limit stopped go on there too, and a Hydor subagent's lead hears that it carries on
   rather than an error). Usage counts for the model the session runs: a limit of one model alone (a weekly Fable
   limit) holds back only sessions on that model, and an account whose plan doesn't include the model ("requires usage
@@ -190,7 +193,7 @@ Everything Hydor does, by area. [Back to the README](../README.md).
   whose turn it turned away moves to another signed-in account with usage left and carries on (with the setting off,
   or none left, it stops with a banner and a **Sign in** button, and continues by itself once you are signed in
   again); the helper model's background jobs pass it over for 15 minutes, then the next signed-in account, then
-  Codex, then one of your Custom models (the one Custom's Quick tier names, then Standard, else the cheapest you added; not your plans' models, which go through the same two programs) answer; and
+  Codex, then one of your Custom models (the one Custom's Quick tier names, then Standard, else the cheapest you added; not your Claude and ChatGPT plans' models, which go through the same two programs, but a linked Grok plan's, which go through Grok Build) answer; and
   only when nothing could do the work does a card on every page ask you to sign in again (just "sign in" for a
   Claude Code or Codex never signed in here).
   With **Use API credit at a limit** (off by default), Claude Code sessions carry on billed to an Anthropic API key saved for an
@@ -1067,7 +1070,7 @@ agents that speak ACP and take MCP servers.
   agent, Max for the hardest problems. Until you change one it is the newest model of its kind the program offers
   (Haiku, Sonnet, Opus and Fable for Claude Code; Luna, Terra, Sol and Astra for Codex). Custom's tiers fill
   themselves in the same way from the models it has: your Claude plan's (Haiku, Sonnet, Opus, the newest Fable),
-  else your ChatGPT plan's (Luna, Terra, Sol, Astra), else the models you added that are not on this computer
+  else your ChatGPT plan's (Luna, Terra, Sol, Astra), else your Grok plan's (its Fast or mini one for Quick, its newest Grok for the rest), else the models you added that are not on this computer
   (OpenRouter, an endpoint) whose names say one of those families; a model on this computer is never picked for you
   (its name does not say how strong it is), and a small model (Haiku, Luna) never becomes Best, so with only small or
   local models the tiers stay empty until you choose. Once Best names a model, Custom has Automatic and its sessions
@@ -2027,7 +2030,7 @@ agents that speak ACP and take MCP servers.
 
 OpenRouter session costs and token usage show above the message box without a spending cap. Charges come from OpenRouter automatically, with its generation records and catalog prices as fallbacks; its catalog also supplies Usage estimates, so no manual prices are required.
 
-Custom is the app's own agent, for models beyond Claude Code's and Codex's, and for theirs too: it also runs the models of your Claude and ChatGPT plans. Its working and starting indicators use the Hydor loading animation (a stream of bright water running through its Ω), vertically centred beside their text. It works like them: it reads,
+Custom is the app's own agent, for models beyond Claude Code's and Codex's, and for theirs too: it also runs the models of your Claude, ChatGPT and Grok plans. Its working and starting indicators use the Hydor loading animation (a stream of bright water running through its Ω), vertically centred beside their text. It works like them: it reads,
 edits and searches files, runs commands, keeps a plan, loads skills, uses its own MCP servers (added in
 Settings → MCP servers, kept by Hydor, no other program needed) and those set up for Claude Code and for Codex (and
 the project's `.mcp.json`), signing in to the HTTP ones that ask for it in the browser, asks before edits and commands (or not, by mode), and condenses a
@@ -2035,7 +2038,7 @@ long conversation to stay within the model's context. In Auto mode routine steps
 about risky ones, and commands can run in a sandbox that lets them change files only in the folder and the temporary folders (bubblewrap on Linux, Seatbelt on a Mac; on Windows, low integrity, with the folder marked once and a temporary folder of their own). Forks and
 "Edit from here" (with the files put back) work for it as they do for Claude Code and Codex, and goals work for it as for every agent.
 
-- **Your plans' models, and any others**: Custom's Model menu groups models under **Your subscriptions**, **On this computer** and **In the cloud**, each row with what it comes through (Claude Code, Codex, OpenRouter, Ollama, vLLM, an endpoint's name). With nothing to set up, a signed-in Claude Code offers Claude Opus, Fable, Sonnet and Haiku (always the newest of each), and Codex signed in with ChatGPT offers the models the plan lists (a program found signed out drops its models; Codex on an API key lends none). They use the plan's usage, not an API key or money per token (a session shows $0 for those steps), and each account of the program is tried in turn, so one at its limit or signed out hands the step to the next (with **Switch accounts at a limit** on). The Effort menu offers each the efforts its program lists; the program's own is used while Default is picked. Claude's models answer through Claude Code itself, one step at a time, as Anthropic lets only its own programs use a plan's sign-in: Custom's tools are described in its instructions and Claude writes its calls as text, each step reusing the last one's cache. Claude Code cannot end a reply at its calls, so Custom ends it there and stops the program: what Claude writes after its calls (results it imagined, more calls on top of them) is never run, shown or kept. A step cut short by an update of the app is asked again once the app is back. Codex's are asked directly on the ChatGPT plan, with Custom's tools as real tools. A confidential session never uses them. They can be picked wherever Custom's models can: the start page, a session's model menu, Custom's tiers, the helper model, an agent's or app's model. Settings → Agents → Models shows them in **Your subscriptions**, after **Tiers**.
+- **Your plans' models, and any others**: Custom's Model menu groups models under **Your subscriptions**, **On this computer** and **In the cloud**, each row with what it comes through (Claude Code, Codex, Grok Build, OpenRouter, Ollama, vLLM, an endpoint's name). With nothing to set up, a signed-in Claude Code offers Claude Opus, Fable, Sonnet and Haiku (always the newest of each), Codex signed in with ChatGPT offers the models the plan lists, and Grok Build signed in to a Grok plan offers the models Grok lists (a program found signed out drops its models; Codex on an API key and Grok Build on an xAI API key lend none; Grok Build not linked yet says so, with an Accounts button). They use the plan's usage, not an API key or money per token (a session shows $0 for those steps), and each account of the program is tried in turn, so one at its limit or signed out hands the step to the next (with **Switch accounts at a limit** on). The Effort menu offers each the efforts its program lists; the program's own is used while Default is picked. Claude's models answer through Claude Code itself, one step at a time, as Anthropic lets only its own programs use a plan's sign-in: Custom's tools are described in its instructions and Claude writes its calls as text, each step reusing the last one's cache. Claude Code cannot end a reply at its calls, so Custom ends it there and stops the program: what Claude writes after its calls (results it imagined, more calls on top of them) is never run, shown or kept. A step cut short by an update of the app is asked again once the app is back. Codex's are asked directly on the ChatGPT plan, with Custom's tools as real tools. Grok's answer through Grok Build, one step at a time, as Claude's do (Custom's tools described in its instructions, the reply ended where its calls end; Grok Build also makes a small call for a title with each step, on the plan), without pictures (the helper describes them for it). Google AI plans are never lent: Google's terms forbid its program as a model behind another agent. A confidential session never uses them. They can be picked wherever Custom's models can: the start page, a session's model menu, Custom's tiers, the helper model, an agent's or app's model. Settings → Agents → Models shows them in **Your subscriptions**, after **Tiers**.
 - **A helper for anything**: research, writing, documents and everyday tasks, with an engineer's habits in a code
   project (it runs the project's checks before it says it is done). It reads PDFs, Office files and images
   (described by the helper model for a model that does not see), and web pages as clean Markdown.
@@ -2597,7 +2600,7 @@ programs shows each program's version and what is out, with Check now, Update no
   page, a download shows its file in its folder; what you type to find them is not remembered, and agents never get
   them. `Ctrl+F` finds within a conversation.
 - A short welcome tour, made for people new to AI and drawn in water (Hydor is the Greek for it), calmly: a short
-  film of a request being done, then what should do the work (Claude or ChatGPT with the plan you pay for, pay as you
+  film of a request being done, then what should do the work (Claude, ChatGPT, Grok or Google AI (Gemini) with the plan you pay for, pay as you
   go through OpenRouter, free models on this computer, other agents), each set up on a page that fits the screen,
   its picture and words always in the same place: sign-ins, the suggested OpenRouter models and those for pictures,
   music, voices and videos, or a model suggested for this computer installed with one click. Beside each page,

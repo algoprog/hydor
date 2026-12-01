@@ -717,8 +717,8 @@ export class ClaudeControl extends EventEmitter {
 }
 
 export function publicFlow(f: LoginFlow): LoginFlow {
-  const { id, agent, method, state, url, code, needsInput, message, error } = f;
-  return { id, agent, method, state, url, code, needsInput, message, error };
+  const { id, agent, method, state, url, code, installing, needsInput, message, error } = f;
+  return { id, agent, method, state, url, code, installing, needsInput, message, error };
 }
 
 const LIMIT_LABELS: Record<string, string> = {

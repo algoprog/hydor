@@ -1,8 +1,8 @@
 // Settings → Accounts: the Claude Code, Codex, Grok Build and Antigravity CLI sign-ins every session uses, switching accounts and API credit at a
 // limit, and the agents’ programs on this machine.
 import { useEffect, useState, type ReactNode } from 'react';
-import { ExternalLink, KeyRound, LogIn, LogOut, Pencil, Plus, Trash2 } from 'lucide-react';
-import type { AccountAgent, AccountStatus, AgentAccount, ClientInfo, ClientUpdateItem, ClientUpdates, LoginFlow } from '@shared/types';
+import { ExternalLink, KeyRound, LogIn, LogOut, Pencil, Plus, SquareTerminal, Trash2 } from 'lucide-react';
+import type { AccountAgent, AccountStatus, AgentAccount, ClientInfo, ClientUpdateItem, ClientUpdates, LoginFlow, ProgramInstall } from '@shared/types';
 import { ACCOUNT_AGENT_NAMES, takesAddedAccounts } from '@shared/account-agents';
 import { api, del, patch, post, put } from '../../lib/api';
 import { ago } from '../../lib/format';
@@ -10,12 +10,16 @@ import { toast, toastError, useAppSettings, useLogins } from '../../lib/store';
 import { AgentIcon } from '../../components/AgentIcon';
 import { CopyButton } from '../../components/Markdown';
 import { Badge, Button, cx, Dialog, MenuItem, MenuSep, Throbber, inputCls, Segmented, Switch, useConfirm } from '../../components/ui';
+import { showTerminal, type TerminalInfo } from '../terminal/TerminalPanel';
 import { Group, MoreMenu, Row, Stack } from './kit';
 
 /** An account program's name, as the app shows it. */
 const agentName = (a: AccountAgent) => ACCOUNT_AGENT_NAMES[a];
 
-export function LoginDialog({ agent, account, open, onClose, onDone }: { agent: AccountAgent; account?: AgentAccount; open: boolean; onClose: () => void; onDone: () => void }) {
+/** What a Grok Build or Antigravity CLI row says while it is not signed in (and nothing is wrong): whose plan it takes. */
+const PLAN_HINT: Partial<Record<AccountAgent, string>> = { grok: 'xAI · Grok plan or API key', antigravity: 'Google · AI plan (Gemini)' };
+
+export function LoginDialog({ agent, account, install, open, onClose, onDone }: { agent: AccountAgent; account?: AgentAccount; install?: ProgramInstall; open: boolean; onClose: () => void; onDone: () => void }) {
   // An added account signs in into its own folder.
   const q = account ? `?account=${encodeURIComponent(account.id)}` : '';
   const who = account ? `${agentName(agent)} (${account.name})` : agentName(agent);
@@ -24,11 +28,17 @@ export function LoginDialog({ agent, account, open, onClose, onDone }: { agent: 
   const flow = useLogins((s) => (flowId ? s.flows[flowId] : undefined));
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
+  // Antigravity CLI's program is not here yet: its installer comes first, and is the person's to run (Google asks for that).
+  const [installing, setInstalling] = useState(!!install);
+  const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
     if (!open) {
       setFlowId(null);
       setInput('');
+    } else {
+      setInstalling(!!install);
+      setNotFound(false);
     }
   }, [open]);
 
@@ -64,6 +74,34 @@ export function LoginDialog({ agent, account, open, onClose, onDone }: { agent: 
       setBusy(false);
     }
   };
+  // The installer runs in Hydor's own Terminal. The dialog's dimmed page would hide the panel, so the dialog goes.
+  const runInstaller = async () => {
+    setBusy(true);
+    try {
+      showTerminal(await post<TerminalInfo>('/api/accounts/antigravity/installer'));
+      toast('Google’s installer is running in the Terminal. Press Sign in again when it is done.');
+      onClose();
+    } catch (e) {
+      toastError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const installed = async () => {
+    setBusy(true);
+    try {
+      const r = await api<{ antigravity?: AccountStatus }>('/api/accounts');
+      if (r.antigravity?.install) setNotFound(true);
+      else {
+        setNotFound(false);
+        setInstalling(false);
+      }
+    } catch (e) {
+      toastError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
   const cancel = async () => {
     if (flowId && flow && flow.state !== 'done' && flow.state !== 'failed') await del(`/api/accounts/${agent}/login/${flowId}${q}`).catch(() => {});
     onClose();
@@ -71,7 +109,30 @@ export function LoginDialog({ agent, account, open, onClose, onDone }: { agent: 
 
   return (
     <Dialog open={open} onClose={cancel} title={`Sign in to ${who}`} width={520}>
-      {!flow ? (
+      {!flow && installing && install ? (
+        <div className="space-y-4">
+          <p className="text-[13px] text-fg-2">Antigravity CLI is Google’s own program, and Google asks that you install it yourself. Run its installer on the computer Hydor runs on:</p>
+          <div className="flex items-center gap-2 rounded-lg border border-line bg-bg-1 px-2.5 py-2">
+            <span className="min-w-0 flex-1 break-all font-mono text-[12px]">{install.command}</span>
+            <CopyButton text={install.command} />
+          </div>
+          {notFound && <p className="text-[12.5px] text-warn">Not found yet. Wait for the installer to finish, then try again.</p>}
+          <div className="flex flex-wrap items-center gap-2">
+            {install.terminal && (
+              <Button variant="secondary" onClick={runInstaller} disabled={busy} icon={<SquareTerminal size={14} />}>
+                Run it in the Terminal
+              </Button>
+            )}
+            <a href={install.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-[13px] text-fg-2 hover:text-fg">
+              <ExternalLink size={13} /> Google’s page
+            </a>
+            <span className="flex-1" />
+            <Button variant="primary" onClick={installed} disabled={busy}>
+              I’ve installed it
+            </Button>
+          </div>
+        </div>
+      ) : !flow ? (
         <div className="space-y-4">
           {agent !== 'grok' && agent !== 'antigravity' && (
             <Segmented
@@ -117,6 +178,7 @@ export function LoginDialog({ agent, account, open, onClose, onDone }: { agent: 
               <Throbber /> Starting {agentName(agent)} sign-in…
             </div>
           )}
+          {flow.installing && <p className="text-[12.5px] text-fg-3">Installing Grok Build first: this takes a minute or two.</p>}
           {flow.url && (
             <div>
               <div className="mb-1.5 text-[12px] font-medium text-fg-2">1. Open this link</div>
@@ -246,7 +308,11 @@ function AccountRow({
     close();
     fn();
   };
-  const hasMenu = rest.length > 0 || danger.length > 0 || a.loggedIn;
+  const hasMenu = !a.notSetUp && (rest.length > 0 || danger.length > 0 || a.loggedIn);
+  // Grok Build and Antigravity CLI's own sign-in says whose plan it takes until it is signed in; red is for what is wrong
+  // (not for a program that people install themselves, and the installer is the next step).
+  const planHint = !account ? PLAN_HINT[agent] : undefined;
+  const plain = !!planHint && (a.notSetUp || !a.error || !!a.install);
   return (
     <>
       <Row
@@ -259,13 +325,15 @@ function AccountRow({
               {a.plan ? ` · ${a.plan}` : ''}
               {a.method ? ` · ${a.method}` : ''}
             </span>
+          ) : plain ? (
+            <span>{planHint}</span>
           ) : (
             <span className="text-err">{a.error ?? a.detail ?? 'Not signed in'}</span>
           )
         }
         control={
           <>
-            <Button size="sm" variant={a.loggedIn ? 'secondary' : 'primary'} icon={<LogIn size={13} />} onClick={() => setLogin(true)}>
+            <Button size="sm" variant={a.loggedIn || a.notSetUp ? 'secondary' : 'primary'} icon={<LogIn size={13} />} onClick={() => setLogin(true)}>
               {a.loggedIn ? 'Switch account' : 'Sign in'}
             </Button>
             {hasMenu && (
@@ -297,7 +365,18 @@ function AccountRow({
       >
         {note && <p className="text-[12px] leading-snug text-fg-3">{note}</p>}
       </Row>
-      <LoginDialog agent={agent} account={account} open={login} onClose={() => setLogin(false)} onDone={onChange} />
+      <LoginDialog
+        agent={agent}
+        account={account}
+        install={a.install}
+        open={login}
+        onClose={() => {
+          setLogin(false);
+          // Its program may have been installed meanwhile: the row reads it again.
+          if (a.install) onChange();
+        }}
+        onDone={onChange}
+      />
       {node}
     </>
   );
@@ -465,12 +544,13 @@ export function AccountSettings() {
   ];
   // Each agent’s own sign-in, then the accounts added for it.
   const rows = (agent: AccountAgent, main: AccountStatus | undefined) => [
-    // Grok Build's and Antigravity CLI's own sign-ins only when they are set up (Grok Build's added accounts show either way).
+    // Grok Build's and Antigravity CLI's own rows are always there, set up or not: a server of an older version does not send
+    // them, and then there is no row for them.
     (main || (agent !== 'grok' && agent !== 'antigravity')) && (
       <AccountRow
         key={agent}
         agent={agent}
-        note={agent === 'antigravity' ? 'Google’s terms for its plans allow Antigravity CLI only in sessions you start and drive yourself, so it has one sign-in and never works in the background.' : undefined}
+        note={agent === 'antigravity' && main && !main.notSetUp ? 'Google allows Antigravity CLI in other apps’ sessions and as a subagent. Hydor keeps it to sessions you start and subagents you ask for, on one sign-in: nothing runs in the background.' : undefined}
         a={main ?? null}
         onChange={load}
         apiKey={agent === 'claude' && !!accounts?.apiKeys?.main}
@@ -501,7 +581,7 @@ export function AccountSettings() {
     <Stack>
       <Group
         title="Accounts"
-        info="The Claude Code, Codex, Grok Build and Antigravity CLI sign-ins your sessions use. Add another subscription, a work and a personal one say, and pick one when you start a session."
+        info="Each row is an agent’s sign-in, which its sessions use: Claude Code (Claude), Codex (ChatGPT), Grok Build (Grok) and Antigravity CLI (Google AI). Signing in to one adds it to the agents you can start a session with. You can add another subscription, a work and a personal one say, and pick one when you start a session."
         actions={
           <Button size="sm" variant="secondary" icon={<Plus size={14} />} onClick={() => setAdding(true)}>
             Add an account
@@ -510,8 +590,8 @@ export function AccountSettings() {
       >
         {rows('claude', accounts?.claude)}
         {rows('codex', accounts?.codex)}
-        {(accounts?.grok || accounts?.extra.some((x) => x.agent === 'grok')) && rows('grok', accounts?.grok)}
-        {accounts?.antigravity && rows('antigravity', accounts.antigravity)}
+        {rows('grok', accounts?.grok)}
+        {rows('antigravity', accounts?.antigravity)}
       </Group>
       {limits && (
         <Group title="At a usage limit">
@@ -520,7 +600,7 @@ export function AccountSettings() {
         </Group>
       )}
       <AgentPrograms />
-      <AddAgentAccount open={adding} grok={!!accounts?.grok} onClose={() => setAdding(false)} onAdded={load} />
+      <AddAgentAccount open={adding} onClose={() => setAdding(false)} onAdded={load} />
       <ApiKeyDialog target={keyFor} onClose={() => setKeyFor(null)} onDone={load} />
       {confirmNode}
     </Stack>
@@ -660,7 +740,7 @@ function AgentPrograms() {
   );
 }
 
-function AddAgentAccount({ open, grok, onClose, onAdded }: { open: boolean; grok: boolean; onClose: () => void; onAdded: () => void }) {
+function AddAgentAccount({ open, onClose, onAdded }: { open: boolean; onClose: () => void; onAdded: () => void }) {
   const [agent, setAgent] = useState<AccountAgent>('claude');
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -705,7 +785,7 @@ function AddAgentAccount({ open, grok, onClose, onAdded }: { open: boolean; grok
             options={([
               { value: 'claude', label: 'Claude Code', icon: <AgentIcon agent="claude" size={14} /> },
               { value: 'codex', label: 'Codex', icon: <AgentIcon agent="codex" size={14} /> },
-              ...(grok ? [{ value: 'grok', label: 'Grok Build', icon: <AgentIcon agent="grok" size={14} /> }] : []),
+              { value: 'grok', label: 'Grok Build', icon: <AgentIcon agent="grok" size={14} /> },
             ] as { value: AccountAgent; label: string; icon: ReactNode }[]).filter((o) => takesAddedAccounts(o.value))}
           />
           <label className="block">

@@ -2,10 +2,11 @@
 // notes after a turn, checking a step in Auto mode, a commit message, a terminal command, or reading a web
 // page for one question. Settings → Models picks it: one of Custom's models, or "auto", which asks Claude's
 // Haiku through its CLI (else Codex), as far as they are signed in here (server/oneshot.ts), and else one of
-// Custom's models.
+// Custom's models (a linked Grok plan's among them: another program than the two tried).
 import fs from 'node:fs';
 import { isSubscription, modelSource, type AgentModel } from '../shared/types.ts';
 import { programRefusal, programsNow, signedInBefore } from './agents/programs.ts';
+import { isProgram } from '../shared/programs.ts';
 import { chat, ToolsUnsupported, type ChatMessage, type Part, type Reply, type ToolSchema } from './agent/llm.ts';
 import { HttpError } from './auth.ts';
 import { kvGet, kvSet, type DB } from './db.ts';
@@ -144,7 +145,7 @@ export function helperCost(db: DB, t: { tokensIn: number; tokensOut: number }): 
   if (id === 'auto') return { model: 'auto', label: 'Automatic', priced: false };
   if (!m) return { model: id, label: id, priced: false };
   if (m.provider === 'ollama' || m.provider === 'vllm') return { model: id, label: m.label, priced: true, usd: 0 };
-  // A model of your plan uses the plan's usage, as Automatic does: no price to show.
+  // A model of your plan (Claude, ChatGPT or Grok) uses the plan's usage, as Automatic does: no price to show.
   if (isSubscription(m.provider)) return { model: id, label: m.label, priced: false };
   const tokens = { tokensIn: t.tokensIn, tokensCached: 0, tokensOut: t.tokensOut };
   const usd = costOf(db, m.id, tokens) ?? costOf(db, m.model, tokens);
@@ -159,8 +160,8 @@ export function helperParallel(db: DB): number {
   const { id, model: m } = helperChoice(db);
   if (id === 'auto') return 3;
   if (!m || m.local || m.provider === 'ollama' || m.provider === 'vllm') return 1;
-  // Each call to a model of your Claude plan is a Claude Code program, as on Automatic.
-  if (m.provider === 'claude') return 3;
+  // Each call to a model of your Claude or Grok plan is a program (Claude Code, Grok Build), as on Automatic.
+  if (m.provider === 'claude' || m.provider === 'grok') return 3;
   return 4;
 }
 
@@ -185,14 +186,16 @@ function guessCost(db: DB, m: AgentModel): number {
 }
 
 /**
- * Custom's models to try when neither Claude Code nor Codex could answer, at most two: first the models Custom's tiers
+ * Custom's models to try when neither Claude Code nor Codex could answer, at most two (a linked Grok plan's models are
+ * another program, so they stay among them): first the models Custom's tiers
  * name for a call of this size (Quick then Standard; Best, Max then Standard for a strong one), then the others,
  * cheapest first; one whose context is known to be too small for the question goes after those it fits. A call with
  * pictures needs a model that sees them.
  */
 function fallbackModels(db: DB, q: HelperAsk): AgentModel[] {
-  // Your plans' models go through the same Claude Code and Codex that could not answer: they are no way round them.
-  const all = customModels().filter((m) => !isSubscription(m.provider) && (!q.images?.length || m.vision));
+  // Your Claude and ChatGPT plans' models go through the same Claude Code and Codex that could not answer: they are no way
+  // round them. Your Grok plan's go through Grok Build, another program, so they are one.
+  const all = customModels().filter((m) => (!isSubscription(m.provider) || m.provider === 'grok') && (!q.images?.length || m.vision));
   const tiers = tiersOf(db).console;
   const named: AgentModel[] = [];
   for (const pick of q.strong ? [tiers.best, tiers.max, tiers.standard] : [tiers.quick, tiers.standard]) {
@@ -220,8 +223,9 @@ function replyCost(db: DB, m: AgentModel, usage: NonNullable<Reply['usage']>): n
 
 /** One of Custom's models answers: its text, and what it cost told to `onCost`. */
 async function askModel(db: DB, q: HelperAsk, model: AgentModel, timeout: number): Promise<string> {
-  // A model of your plan answers through its program: one not signed in here is not started.
-  if (isSubscription(model.provider)) {
+  // A model of your Claude or ChatGPT plan answers through its program: one not signed in here is not started (a Grok plan's
+  // models are listed only while Grok Build is signed in, and its step says when it is not).
+  if (isSubscription(model.provider) && isProgram(model.provider)) {
     const why = await programRefusal(model.provider);
     if (why) throw new HttpError(502, `${model.label}: ${why}`);
   }

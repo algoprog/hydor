@@ -177,7 +177,7 @@ test('tiers follow the models a program offers: the newest of each family, small
   assert.deepEqual(defaultTiers({ claude: CLAUDE_MODELS.filter((m) => !/fable/i.test(m.label)) }).claude.max, { model: 'opus' });
 });
 
-test('Custom’s tiers follow its own models: your Claude plan, then ChatGPT, then the models not on this computer; never a small model as Best', () => {
+test('Custom’s tiers follow its own models: your Claude plan, then ChatGPT, then Grok, then the models not on this computer; never a small model as Best', () => {
   const m = (value: string, label: string, provider: string, local?: boolean): KnownModel => ({ value, label, provider, ...(local ? { local } : {}) });
   const claudePlan = [m('claude/haiku', 'Claude Haiku 4.5', 'claude'), m('claude/sonnet', 'Claude Sonnet 5.5', 'claude'), m('claude/opus', 'Claude Opus 5.5', 'claude'), m('claude/fable', 'Claude Fable 5.2', 'claude')];
   const chatgpt = [m('codex/luna', 'GPT-6-Luna', 'codex'), m('codex/terra', 'GPT-6-Terra', 'codex'), m('codex/sol', 'GPT-6-Sol', 'codex'), m('codex/astra', 'GPT-6-Astra', 'codex')];
@@ -197,6 +197,14 @@ test('Custom’s tiers follow its own models: your Claude plan, then ChatGPT, th
   assert.equal(custom([opus45, opus55]).best.model, opus55.value);
   // GPT Luna alone is never Custom's Best.
   assert.deepEqual(custom([m('openrouter/openai/gpt-6-luna', 'OpenAI: GPT-6 Luna', 'openrouter')]), { quick: {}, standard: {}, best: {}, max: {} });
+  // Your Grok plan comes after ChatGPT's and before the cloud's: Fast for Quick, the newest plain Grok for the rest.
+  const grok = [m('grok/grok-4.6', 'Grok 4.6', 'grok'), m('grok/grok-4.7-fast', 'Grok 4.7 Fast', 'grok'), m('grok/grok-4.7', 'Grok 4.7', 'grok')];
+  assert.deepEqual(custom(grok), { quick: { model: 'grok/grok-4.7-fast' }, standard: { model: 'grok/grok-4.7' }, best: { model: 'grok/grok-4.7' }, max: { model: 'grok/grok-4.7' } });
+  assert.equal(custom([grok[1], grok[2]]).best.model, 'grok/grok-4.7', 'a plain name before Fast, whichever is listed first');
+  assert.deepEqual(custom([...grok, ...chatgpt]).best, { model: 'codex/sol' });
+  assert.deepEqual(custom([...grok, sonnet]).best, { model: 'grok/grok-4.7' });
+  // A Grok on OpenRouter or an endpoint is no model of the plan: it follows the cloud's families, which have none for Grok.
+  assert.deepEqual(custom([m('openrouter/x-ai/grok-4', 'xAI: Grok 4', 'openrouter'), m('endpoint/e/grok', 'Grok 3 Mini', 'endpoint')]), { quick: {}, standard: {}, best: {}, max: {} });
   // Custom has no models: its tiers stay empty, as before.
   assert.deepEqual(defaultTiers({ console: [] }).console, { quick: {}, standard: {}, best: {}, max: {} });
 });

@@ -1,7 +1,8 @@
 // One question to a model, outside any session: Claude (Haiku unless asked otherwise) when signed in,
 // else Codex; a program that is not signed in here is never started. No tools, settings, hooks or MCP
 // servers, and nothing saved, so no session is left behind. The helper model on "Automatic" (server/helper.ts)
-// asks through it, and falls back to one of Custom's models when neither program can answer. An account that
+// asks through it, and falls back to one of Custom's models when neither program can answer (a linked Grok plan's models
+// are among them: Grok Build is another program, asked step by step as Custom asks it, server/models/grok-plan.ts). An account that
 // has reached its usage limit, or is signed out, hands the question to the next one signed in, as sessions
 // switch accounts at a limit.
 import { execFile } from 'node:child_process';

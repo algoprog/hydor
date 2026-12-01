@@ -9,7 +9,8 @@ date. [Back to the README](../README.md).
   [Git for Windows](https://git-scm.com/download/win); **Linux**, x86-64 or ARM64, for the Linux app (a system from
   2022 or later: Ubuntu 22.04, Debian 12, Fedora 36, RHEL 9 or newer), Docker or the installer.
 - **A subscription for at least one agent:** a Claude plan (Pro, Max, Team or Enterprise) or an Anthropic
-  Console account for Claude Code, and a ChatGPT plan for Codex. You sign in from the app.
+  Console account for Claude Code, a ChatGPT plan for Codex, a Grok plan for Grok Build, or a Google AI plan for
+  Antigravity CLI. You sign in from the app.
 - With a desktop app or Docker, nothing else (the apps bring their own Node.js, and tmux on a Mac and on Linux). On
   Linux with the installer: Node.js 22.12 or newer, `git`, `tmux`, a C/C++ toolchain for the native modules
   (`build-essential` and `python3` on Debian or Ubuntu), and

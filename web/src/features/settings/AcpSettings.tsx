@@ -3,9 +3,10 @@
 // happens once in the agent's own CLI.
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Plus, Trash2, XCircle } from 'lucide-react';
+import { acpAccountAgent } from '@shared/account-agents';
 import type { AcpAgentDef } from '@shared/types';
 import { api, del, post } from '../../lib/api';
-import { toast, toastError } from '../../lib/store';
+import { toastError, useToasts } from '../../lib/store';
 import { go } from '../../lib/nav';
 import { AgentIcon } from '../../components/AgentIcon';
 import { Button, cx, Dialog, MenuItem, Throbber, inputCls, useConfirm } from '../../components/ui';
@@ -27,7 +28,8 @@ export function AcpSettings() {
   }, []);
   const add = async (d: AcpAgentDef) => {
     await post('/api/acp-agents', { id: d.id, name: d.name, command: d.command, args: d.args, env: d.env }).catch(toastError);
-    toast(`Added ${d.name}`, 'ok');
+    // Grok Build and Antigravity CLI work once they are signed in (Settings → Accounts): the toast says where.
+    useToasts.getState().push('ok', `Added ${d.name}`, acpAccountAgent(d) ? { label: 'Sign in', run: () => go('/settings?s=accounts') } : undefined);
     load();
   };
   const remove = async (d: Def) => {

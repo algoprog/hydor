@@ -359,6 +359,23 @@ test('a plan model gets the session’s effort when it lists it, else none: the 
   delete process.env.HYDOR_EFFORT;
 });
 
+test('the manager lists a Grok plan’s models with where they come through, and its state row says when it is not linked', async () => {
+  const { ModelManager } = await import('./manager.ts');
+  const grokModels = [{ value: 'grok-4.7', label: 'Grok 4.7', efforts: ['low', 'high'], contextLength: 500_000 }];
+  const base = { accounts: () => [{ env: {} }], codexToken: async () => ({ token: null, method: null }), claudeModels: async () => [], codexModels: async () => [] };
+  const mgr = new ModelManager(() => {});
+  mgr.setPlans(planModels);
+  initPlans({ ...base, grok: async () => ({ setUp: true, installed: true, signedIn: true, models: grokModels }) });
+  await mgr.refresh();
+  const o = mgr.options().find((x) => x.value === 'grok/grok-4.7')!;
+  assert.deepEqual([o.source, o.via, o.description, o.efforts], ['subscription', 'Grok Build', 'Your Grok plan, through Grok Build · 500K context', ['low', 'high']]);
+  assert.ok(!o.local);
+  initPlans({ ...base, grok: async () => ({ setUp: false, installed: false, signedIn: false, models: [] }) });
+  await mgr.refresh();
+  assert.ok(!mgr.options().some((x) => x.value.startsWith('grok/')));
+  assert.deepEqual((await mgr.state()).subscriptions?.find((p) => p.provider === 'grok'), { provider: 'grok', program: 'Grok Build', installed: false, signedIn: false, notSetUp: true, models: [] });
+});
+
 for (const [name, fn] of tests) {
   try {
     await fn();

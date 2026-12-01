@@ -1,6 +1,6 @@
 // The welcome tour's pictures, drawn in water: Hydor is the Greek ὕδωρ. The sea under the tour's pages, its waves
 // drifting slowly and rising a little with each step; where the tour stands, as a row of small dots; the welcome's
-// short film of a request being done, played once; and what can do the work (Claude, ChatGPT's Codex, OpenRouter's
+// short film of a request being done, played once; and what can do the work (Claude, ChatGPT's Codex, Grok, Google AI, OpenRouter's
 // models, this computer, other agents) as streams flowing into a pool around the Ω, which fills as more are picked.
 // The motion is slow and quiet (styles.css, "the welcome tour"), and still for those who ask for less motion; the
 // pictures are hidden from screen readers: the words beside them say the same.
@@ -11,7 +11,7 @@ import { cx } from '../../components/ui';
 import { MARK_BOX, MARK_STROKE, OMEGA, TileGradient, WaterGradient } from '../../components/Logo';
 
 /** What someone may use: the tour sets up those picked. */
-export type Use = 'claude' | 'codex' | 'openrouter' | 'local' | 'agents';
+export type Use = 'claude' | 'codex' | 'grok' | 'google' | 'openrouter' | 'local' | 'agents';
 
 // ---- the sea -----------------------------------------------------------------------------------------------
 
@@ -166,6 +166,8 @@ export function WelcomeFilm() {
 const SOURCES: { id: Use; label: string; icon: ReactNode }[] = [
   { id: 'claude', label: 'Claude', icon: <AgentIcon agent="claude" size={16} /> },
   { id: 'codex', label: 'ChatGPT', icon: <AgentIcon agent="codex" size={16} /> },
+  { id: 'grok', label: 'Grok', icon: <AgentIcon agent="grok" size={16} /> },
+  { id: 'google', label: 'Google AI', icon: <AgentIcon agent="antigravity" size={16} /> },
   { id: 'openrouter', label: 'Any model', icon: <Cloud size={15} strokeWidth={1.75} /> },
   { id: 'local', label: 'This computer', icon: <Cpu size={15} strokeWidth={1.75} /> },
   { id: 'agents', label: 'Other agents', icon: <Blocks size={15} strokeWidth={1.75} /> },
@@ -174,8 +176,8 @@ const SOURCES: { id: Use; label: string; icon: ReactNode }[] = [
 /** The figure's drawing, in its own units: 360 wide, 300 high. */
 const FIG = { w: 360, h: 300 };
 /** Each source's row, its circle's centre and radius, and the pool's centre and radius. */
-const rowY = (i: number) => 38 + i * 56;
-const NODE = { x: 134, r: 17 };
+const rowY = (i: number) => 22 + i * 43;
+const NODE = { x: 134, r: 15 };
 const POOL = { x: 286, y: 150, r: 58 };
 
 /** A stream from a source to the pool's edge: level from the source, curving in to meet the pool head-on. */

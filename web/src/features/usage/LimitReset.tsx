@@ -131,7 +131,7 @@ export function LimitBanner({
   const autoSwitch = useAppSettings((s) => s.autoSwitch);
   const autoResume = useAppSettings((s) => s.autoResume);
   const first = useFirstBack(agent, spare || alone, autoSwitch);
-  // Antigravity CLI's sessions never continue by themselves (Google's terms for its plans allow only turns you start).
+  // Antigravity CLI's sessions never continue by themselves (Hydor starts no turns of its own on your Google AI plan).
   const byHand = agent === 'antigravity';
   useEffect(() => void useAppSettings.getState().load(), []);
   // Another account has usage left and Switch accounts at a limit is on: the session (or a new one) just moves there, unless
@@ -251,7 +251,7 @@ export function LimitBanner({
         {session && byHand && (
           <div className="mt-2 flex items-center gap-1.5 border-t border-warn/20 pt-2 text-[12.5px] text-fg-2">
             <Clock3 size={13} className="shrink-0 text-fg-3" />
-            <span className="min-w-0 flex-1">Antigravity CLI doesn’t continue by itself (Google’s terms for its plans allow only turns you start), so send a message once it resets.</span>
+            <span className="min-w-0 flex-1">Antigravity CLI doesn’t continue by itself (Hydor starts no turns of its own on your Google AI plan), so send a message once it resets.</span>
           </div>
         )}
         {spare && autoSwitch === false && (

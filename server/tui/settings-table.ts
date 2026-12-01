@@ -387,7 +387,7 @@ row('models', 'Lead with subagents', 'switch', { read: rd('/api/models/tiers', '
 row('models', 'Max for hard problems', 'switch', { read: rd('/api/models/tiers', 'team.hard'), write: put('/api/models/tiers', (v) => ({ team: { hard: v } })) });
 row('models', 'Your subscriptions', 'page', {
   read: { endpoint: '/api/models', pick: (d) => (d.subscriptions ?? []).filter((p: any) => p.installed && p.signedIn).map((p: any) => p.program) },
-  note: 'The Claude and ChatGPT plans whose models Custom can use through Claude Code and Codex; signing in is done in Accounts.',
+  note: 'The Claude, ChatGPT and Grok plans whose models Custom can use through Claude Code, Codex and Grok Build; signing in is done in Accounts.',
 });
 row('models', 'On this machine', 'page', {
   read: { endpoint: '/api/models', pick: (d) => (d.local ?? []).map((m: any) => m.repo ?? m.id) },

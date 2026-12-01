@@ -2,7 +2,7 @@
 // the ACP agents in Settings → More agents, Grok Build (the `grok` program, a Grok subscription) and Antigravity CLI (the
 // `agy` program, a Google account with Google AI Pro or Ultra, or Antigravity's free plan). Claude Code, Codex and Grok Build
 // can have more than one account, each in a folder of its own (server/accounts.ts); Antigravity CLI has only its own sign-in,
-// since Google's terms for its consumer plans rule out switching accounts automatically.
+// since Google does not support several accounts on one computer or switching between them.
 import type { AccountAgent, Agent } from './types.ts';
 
 /** Grok Build's preset id (server/agents/acp.ts). */
@@ -38,7 +38,7 @@ export function accountAgentOf(agent: Agent, acp?: Def): AccountAgent | null {
 /** Whether a program with accounts is one of the ACP agents (its sessions are ACP sessions of its preset). */
 export const isAcpAccountAgent = (a: AccountAgent | null | undefined): a is 'grok' | 'antigravity' => a === 'grok' || a === 'antigravity';
 
-/** Whether more accounts can be added for a program: not for Antigravity CLI (one Google sign-in, never switched automatically). */
+/** Whether more accounts can be added for a program: not for Antigravity CLI (one Google sign-in: Google does not support switching between accounts). */
 export const takesAddedAccounts = (a: AccountAgent): boolean => a !== 'antigravity';
 
 /** The preset id of each ACP agent with accounts: the start page keeps its picks under acp:<id>. */

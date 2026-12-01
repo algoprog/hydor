@@ -1,7 +1,7 @@
 // The models Console can use, and installing, running and removing them. It keeps agent.json current
 // for the agent process and tells the browser as things change (a download's progress, a server
-// coming up). A vLLM model starts when a session first uses it. Your Claude and ChatGPT plans' models,
-// through Claude Code's and Codex's sign-ins, come after your own (server/models/subscription.ts).
+// coming up). A vLLM model starts when a session first uses it. Your Claude, ChatGPT and Grok plans' models,
+// through Claude Code's, Codex's and Grok Build's sign-ins, come after your own (server/models/subscription.ts).
 import fs from 'node:fs';
 import path from 'node:path';
 import { modelSource, type AgentModel, type EndpointModelCaps, type HfInspect, type LocalModel, type ModelDownload, type ModelEntry, type ModelOption, type ModelsState, type SubscriptionModels, type VllmServer } from '../../shared/types.ts';
@@ -34,7 +34,7 @@ export class ModelManager {
   private noModelInfo = new Set<string>();
   private pinnedInfo = new Map<string, openrouter.OrModel>();
   private emitTimer: NodeJS.Timeout | null = null;
-  /** Your plans' models (Claude Code's and Codex's sign-ins), and how each program stands. */
+  /** Your plans' models (Claude Code's, Codex's and Grok Build's sign-ins), and how each program stands. */
   private plans: AgentModel[] = [];
   private planState: SubscriptionModels[] = [];
   private planSource: (() => Promise<{ models: AgentModel[]; state: SubscriptionModels[] }>) | null = null;
@@ -199,7 +199,7 @@ export class ModelManager {
       const via = m.provider === 'endpoint' ? (names.get(m.id.split('/')[1] ?? '') ?? 'Endpoint') : VIA[m.provider];
       const where =
         source === 'subscription'
-          ? `Your ${m.provider === 'claude' ? 'Claude' : 'ChatGPT'} plan, through ${via}`
+          ? `Your ${m.provider === 'claude' ? 'Claude' : m.provider === 'grok' ? 'Grok' : 'ChatGPT'} plan, through ${via}`
           : m.provider === 'vllm'
             ? 'vLLM, on this machine'
             : source === 'local'
@@ -501,7 +501,7 @@ export class ModelManager {
 const TOOL_RANK = { native: 3, template: 2, text: 1 } as const;
 
 /** What each kind of model comes through, as the pickers name it. */
-const VIA: Record<AgentModel['provider'], string> = { openrouter: 'OpenRouter', ollama: 'Ollama', vllm: 'vLLM', endpoint: 'Endpoint', claude: 'Claude Code', codex: 'Codex' };
+const VIA: Record<AgentModel['provider'], string> = { openrouter: 'OpenRouter', ollama: 'Ollama', vllm: 'vLLM', endpoint: 'Endpoint', claude: 'Claude Code', codex: 'Codex', grok: 'Grok Build' };
 
 /** Local models, the best first (see localModels); `sizeOf` gives a model's size in bytes (0 when not known). */
 export function rankLocal(models: AgentModel[], sizeOf: (m: AgentModel) => number, prefer?: string | null): AgentModel[] {

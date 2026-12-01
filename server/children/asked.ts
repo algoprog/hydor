@@ -35,9 +35,10 @@ const COMMON = new Set(
   ),
 );
 
-/** The names of Claude Code and of Codex as people write them. GPT Image is a picture model, not Codex. */
+/** The names of Claude Code, of Codex and of Grok as people write them. GPT Image is a picture model, not Codex. */
 const CLAUDE_NAMES: Name[] = [{ text: 'claude' }];
 const CODEX_NAMES: Name[] = [{ text: 'codex' }, { text: 'chatgpt' }, { text: 'gpt', not: 'image' }];
+const GROK_NAMES: Name[] = [{ text: 'grok' }];
 
 interface Name {
   text: string;
@@ -89,9 +90,10 @@ function modelNames(m: AgentModel): Name[] {
   const out: Name[] = [];
   for (const s of [m.label, m.model, m.id]) if (s && !allCommon(s)) out.push({ text: s });
   for (const f of new Set([family(m.label), family(m.model?.split('/').at(-1))])) if (f) out.push(f === 'gpt' ? { text: f, not: 'image' } : { text: f });
-  // A model of the person's Claude or ChatGPT plan is named with its program too.
+  // A model of the person's Claude, ChatGPT or Grok plan is named with its program too.
   if (m.provider === 'claude') out.push(...CLAUDE_NAMES);
   if (m.provider === 'codex') out.push(...CODEX_NAMES);
+  if (m.provider === 'grok') out.push(...GROK_NAMES);
   return out;
 }
 

@@ -47,9 +47,10 @@
 Six reasons to move your work here:
 
 1. **[Every agent, on the plans you already pay for.](docs/guide/16-agents-models.md)** Claude Code on your Claude plan
-   and Codex on your ChatGPT plan: the official programs, with nothing more to pay. Gemini CLI, OpenCode, Grok Build
-   and more run beside them, and Hydor's own agent takes any model: one in the cloud, or a local model that runs on
-   your own computer with Ollama, vLLM or llama.cpp, with the same memory, tools and subagents as the rest.
+   and Codex on your ChatGPT plan: the official programs, with nothing more to pay. Grok Build on your Grok plan and
+   Antigravity CLI on your Google AI plan link in Settings too, and Gemini CLI, OpenCode and more run beside them.
+   Hydor's own agent takes any model: one in the cloud, or a local model that runs on your own computer with Ollama,
+   vLLM or llama.cpp, with the same memory, tools and subagents as the rest.
 2. **[A usage limit doesn't stop the work.](docs/guide/16-agents-models.md#use-all-your-accounts-switch-at-a-limit)**
    Sign in more than one Claude, ChatGPT or Grok account, a work and a personal one say. When one hits its limit, the
    session moves to another by itself, with its history, and carries on.
@@ -157,8 +158,9 @@ Six reasons to move your work here:
 
 You keep your plan, and you don't start from nothing.
 
-1. **Keep the plan you pay for.** Sign in with your Claude plan or your ChatGPT plan, and Hydor runs Claude Code and
-   Codex on it. Or use any model: pay as you go through OpenRouter, or free and private on your own computer
+1. **Keep the plan you pay for.** Sign in with your Claude, ChatGPT, Grok or Google AI plan, and Hydor runs Claude Code,
+   Codex, Grok Build or Antigravity CLI on it. Or use any model: pay as you go through OpenRouter, or free and private on
+   your own computer
    ([agents and models](docs/guide/16-agents-models.md)).
 2. **Bring what it knows about you.** [**Settings → Memory → Bring in**](docs/guide/06-memory.md#bring-in-from-other-assistants)
    reads the export ChatGPT or Claude emails you, and the memory and skills you made in Claude Code, Codex and other
@@ -276,10 +278,11 @@ On a Mac, the app puts the command on your PATH by itself.
 
 - **Other agents run inside Hydor**: Gemini CLI, OpenCode, Qwen Code, Goose, Kimi CLI, Auggie, Grok Build and
   Antigravity CLI run as agents of Hydor, beside Claude Code, Codex and its own agent, and sessions you start in
-  VS Code or a terminal show up too ([agents and models](docs/guide/16-agents-models.md)). Antigravity CLI is Google's
+  VS Code or a terminal show up too ([agents and models](docs/guide/16-agents-models.md)). Grok Build and Antigravity
+  CLI link to your Grok and Google AI plans from Settings → Accounts, with one press of Sign in. Antigravity CLI is Google's
   agent for a Google AI Pro, Ultra or Plus plan (Gemini CLI now serves a Gemini API key or a Gemini Code Assist
-  Standard or Enterprise licence); it has one sign-in and runs only in sessions you start yourself, as Google's terms
-  ask ([Antigravity CLI](docs/guide/16-agents-models.md#antigravity-cli)).
+  Standard or Enterprise licence); it has one sign-in and runs in sessions you start and as a subagent you ask for,
+  never by itself, within Google's terms ([Antigravity CLI](docs/guide/16-agents-models.md#antigravity-cli)).
 - **Several accounts of each**: sign in to Claude Code, Codex and Grok Build with your subscriptions, and add more than
   one account of each, a work and a personal one say
   ([accounts](docs/guide/16-agents-models.md#sign-claude-code-codex-and-grok-build-in)). When one hits its limit, the

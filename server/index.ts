@@ -1,4 +1,5 @@
 import './env-compat.ts';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,7 +10,7 @@ import compress from '@fastify/compress';
 import fastifyStatic from '@fastify/static';
 import websocket from '@fastify/websocket';
 import type { WebSocket } from 'ws';
-import type { AccountAgent, AcpAgentDef, Agent, AgentUsage, ClientEvent, FileChange, KernelOp, LimitResetResult, LoginFlow, MachineCounts, McpSpec, NotifyEvent, ServerEvent, SessionSummary, TimelineItem, ToolItem } from '../shared/types.ts';
+import type { AccountAgent, AcpAgentDef, Agent, AgentUsage, ClientEvent, FileChange, KernelOp, LimitResetResult, LoginFlow, MachineCounts, McpSpec, ModelOption, NotifyEvent, ServerEvent, SessionSummary, TimelineItem, ToolItem } from '../shared/types.ts';
 import { isSubscription } from '../shared/types.ts';
 import type { SessionExtra } from '../shared/features.ts';
 import { AuthManager, clientAddress, HttpError, SESSION_COOKIE } from './auth.ts';
@@ -56,8 +57,10 @@ import { accountById, accountEnv, accountPool, addAccount, addedAccounts, apiCre
 import { grokFlows } from './agents/grok.ts';
 import { antigravityFlows } from './agents/antigravity.ts';
 import { acpControl, dropAcpControls, type AcpAccountAgent, type AcpAccountControl } from './agents/acp-accounts.ts';
-import { ACCOUNT_AGENT_NAMES, acpAccountAgent, isAcpAccountAgent } from '../shared/account-agents.ts';
+import { ACCOUNT_AGENT_NAMES, isAcpAccountAgent } from '../shared/account-agents.ts';
 import { ACP_PRESETS, acpAgents, CONSOLE_ID, findCommand, removeAcpAgent, saveAcpAgent } from './agents/acp.ts';
+import { acpSetUp, acpStatus, setUpAcp } from './agents/acp-setup.ts';
+import { agyInstall, agyInstalled } from './agents/antigravity.ts';
 import { buildCsp } from './csp.ts';
 import { webapps, webappsOptionsFromEnv } from './webapps/index.ts';
 import { carryPathWay } from './webapps/proxy.ts';
@@ -77,7 +80,7 @@ import { onDesktop, tellDesktop } from './desktop.ts';
 import { KeepAwake, setAwakeMode } from './awake.ts';
 import { linkBase, loadOrigins, originListed } from './origins.ts';
 import { Phone, phoneRoutes } from './phone/index.ts';
-import { isAbsPath, trimSep, within } from './platform.ts';
+import { isAbsPath, trimSep, WIN, within } from './platform.ts';
 import { startSettings, updateStartSettings } from './startSettings.ts';
 import { claudeRetention, setClaudeRetention } from './claudeHistory.ts';
 import { computeStats, periodKey } from './stats.ts';
@@ -738,8 +741,8 @@ app.post('/api/tasks/:id/run', async (req) => ({ key: await scheduler.runNow((re
 app.post('/api/tasks/:id/rotate', async (req) => ({ task: scheduler.rotate((req.params as { id: string }).id) }));
 /** Continue a session when its usage limit resets; the time then follows the reset as it moves (scheduler.syncResumes). */
 app.post('/api/sessions/:key/resume-at', async (req) => {
-  // Antigravity CLI takes only turns a person starts (Google's terms for its plans).
-  if (sessions.acpAccountAgentOf(K(req)) === 'antigravity') throw new HttpError(400, 'Antigravity CLI does not continue by itself: Google’s terms for its plans allow only turns you start. Send a message once its limit resets.');
+  // Antigravity CLI takes only turns a person starts (Hydor's own rule on top of Google's terms for its plans).
+  if (sessions.acpAccountAgentOf(K(req)) === 'antigravity') throw new HttpError(400, 'Antigravity CLI does not continue by itself: Hydor starts no turns of its own on your Google AI plan. Send a message once its limit resets.');
   const at = Number(((req.body ?? {}) as any).at);
   if (!Number.isFinite(at) || at < Date.now() - 60_000) throw new HttpError(400, 'Pick a time in the future');
   scheduler.resumeAt(K(req), at);
@@ -936,10 +939,10 @@ app.post('/api/clients/:id/install', async (req) => {
 
 const models = new ModelManager((state) => broadcast({ t: 'models', state }));
 setHelperModels(models);
-// One-off questions to Claude or Codex go to the next signed-in account when one is at its limit, as sessions do (unless switching is off).
+// One-off questions to Claude or Codex (and a Grok plan's model steps) go to the next signed-in account when one is at its limit, as sessions do (unless switching is off).
 // An account known to be at a limit now is asked last, so a question does not first wait for its refusal.
-const atLimit = (agent: 'claude' | 'codex', id: string | undefined) => {
-  const lim = sessions.controlFor(agent, id).lastUsage?.limited;
+const atLimit = (agent: 'claude' | 'codex' | 'grok', id: string | undefined) => {
+  const lim = (agent === 'grok' ? acpControl(db, 'grok', id) : sessions.controlFor(agent, id)).lastUsage?.limited;
   return !!lim && (lim.resetsAt == null || lim.resetsAt > Date.now());
 };
 // Accounts found signed out and the prompts to sign in again (server/signin.ts) reach every page, and are named as people know them.
@@ -948,19 +951,50 @@ initSignIn({ broadcast, nameOf: (agent, account) => sessions.accountName(agent, 
 // session's tools know.
 initPrograms({ db, accounts: (p) => accountPool(db, p), account: (p, id) => sessions.controlFor(p, id).account(), changed: (programs) => broadcast({ t: 'programs', programs }) });
 void programStatus().catch(() => {});
-const accountsToAsk = (agent: 'claude' | 'codex') => {
+const accountsToAsk = (agent: 'claude' | 'codex' | 'grok') => {
   const pool = autoSwitchOn(db) ? accountPool(db, agent) : [undefined];
   return [...pool.filter((id) => !atLimit(agent, id)), ...pool.filter((id) => atLimit(agent, id))].map((id) => ({ ...(id ? { account: id } : {}), env: accountEnv(db, agent, id) }));
 };
 setOneShotAccounts(accountsToAsk);
-// Custom's models of your Claude and ChatGPT plans: asked through Claude Code's and Codex's sign-ins, the accounts in
-// the same order (server/models/subscription.ts), by the helper and the app here and by Custom's sessions through
-// their run's address (/agent/run/:token/model).
+/**
+ * Grok Build's side of your Grok plan's models: not set up here (no agent of it in Settings → More agents, no added account)
+ * and no program is started at all; else whether its program is here, whether an account is signed in to a Grok plan (an
+ * xAI API key is no plan), and the models that account lists. Kept five minutes, as it costs a program started for a moment
+ * or two; forgotten when that changes (a Grok sign-in or sign-out, an account added or removed, Grok Build set up).
+ */
+let grokPlan: { at: number; read: Promise<{ setUp: boolean; installed: boolean; signedIn: boolean; models: ModelOption[] }> } | null = null;
+const readGrokPlan = async () => {
+  if (!acpSetUp(db, 'grok')) return { setUp: false, installed: false, signedIn: false, models: [] };
+  const installed = !!findCommand('grok', agentBaseEnv());
+  if (!installed) return { setUp: true, installed, signedIn: false, models: [] };
+  for (const id of accountPool(db, 'grok')) {
+    const control = acpControl(db, 'grok', id);
+    const status = await control.account().catch(() => null);
+    if (status?.loggedIn && status.method === 'Grok') return { setUp: true, installed, signedIn: true, models: await control.models() };
+  }
+  return { setUp: true, installed, signedIn: false, models: [] };
+};
+const forgetGrokPlan = () => {
+  grokPlan = null;
+  void models.refresh();
+};
+// Custom's models of your Claude, ChatGPT and Grok plans: asked through Claude Code's, Codex's and Grok Build's sign-ins,
+// the accounts in the same order (server/models/subscription.ts), by the helper and the app here and by Custom's sessions
+// through their run's address (/agent/run/:token/model).
 initPlans({
   accounts: accountsToAsk,
   codexToken: (account, refresh) => sessions.controlFor('codex', account).authToken(refresh),
   claudeModels: () => sessions.controlFor('claude').models(),
   codexModels: () => sessions.controlFor('codex').models(),
+  grok: () => {
+    if (!grokPlan || Date.now() - grokPlan.at > 5 * 60_000) {
+      const mine = { at: Date.now(), read: readGrokPlan() };
+      // One that failed is asked again next time, not kept.
+      mine.read.catch(() => grokPlan === mine && (grokPlan = null));
+      grokPlan = mine;
+    }
+    return grokPlan.read;
+  },
 });
 setPlanGateway(planChat);
 models.setPlans(planModels);
@@ -1019,7 +1053,7 @@ app.post('/agent/run/:token/ensure', async (req, reply) => {
   return { model: await models.ensure(String((req.body as { id?: string } | undefined)?.id ?? '')) };
 });
 /**
- * Custom asks a model of your Claude or ChatGPT plan (server/models/subscription.ts); its run's token is the permission.
+ * Custom asks a model of your Claude, ChatGPT or Grok plan (server/models/subscription.ts); its run's token is the permission.
  * The reply streams back a JSON object a line: pieces of text and reasoning, then the reply or what went wrong.
  */
 app.post('/agent/run/:token/model', async (req, reply) => {
@@ -1027,7 +1061,7 @@ app.post('/agent/run/:token/model', async (req, reply) => {
   if (!run) return reply.code(403).send({ error: 'Not a running agent' });
   const b = (req.body ?? {}) as { id?: string; messages?: ChatMessage[]; tools?: ToolSchema[]; toolChoice?: 'auto' | 'none'; maxTokens?: number; cacheKey?: string; effort?: string };
   const m = models.agentModels().find((x) => x.id === b.id);
-  if (!m || !isSubscription(m.provider)) return reply.code(404).send({ error: `${b.id ?? 'That model'} is not one of your plans' models here: Claude Code or Codex may be signed out (Settings → Models)` });
+  if (!m || !isSubscription(m.provider)) return reply.code(404).send({ error: `${b.id ?? 'That model'} is not one of your plans' models here: Claude Code, Codex or Grok Build may be signed out (Settings → Models)` });
   if (!Array.isArray(b.messages) || !b.messages.length) return reply.code(400).send({ error: 'No conversation to answer' });
   // A confidential session uses only models on this computer (its agent offers no others, and the app refuses them too).
   const live = sessions.liveByRun(run);
@@ -1100,6 +1134,7 @@ app.get('/api/acp-agents', async () => {
 app.post('/api/acp-agents', async (req) => {
   const a = saveAcpAgent(db, (req.body ?? {}) as Partial<AcpAgentDef>);
   broadcast({ t: 'acpAgents', agents: acpAgents(db) });
+  forgetGrokPlan();
   // Its program installs now (when the app knows how), so the first session need not wait for it.
   void ensureCommand(a.command)
     .then(() => broadcast({ t: 'acpAgents', agents: acpAgents(db) }))
@@ -1109,6 +1144,7 @@ app.post('/api/acp-agents', async (req) => {
 app.delete('/api/acp-agents/:id', async (req) => {
   removeAcpAgent(db, (req.params as { id: string }).id);
   broadcast({ t: 'acpAgents', agents: acpAgents(db) });
+  forgetGrokPlan();
   return { ok: true };
 });
 
@@ -1117,13 +1153,8 @@ app.delete('/api/acp-agents/:id', async (req) => {
 let usageAt = 0;
 const extraUsage: Record<string, AgentUsage> = {};
 
-/**
- * An ACP agent with accounts (Grok Build, Antigravity CLI) is set up: its agent is added in Settings → More agents, or an
- * account of it exists.
- */
-const acpSetUp = (agent: AcpAccountAgent) => acpAgents(db).some((a) => acpAccountAgent(a) === agent) || addedAccounts(db).some((a) => a.agent === agent);
-/** The ACP agents with accounts that are set up, whose own sign-ins Settings → Accounts and the Usage page show. */
-const acpAccountAgents = (): AcpAccountAgent[] => (['grok', 'antigravity'] as const).filter(acpSetUp);
+/** The ACP agents with accounts that are set up (server/agents/acp-setup.ts), whose usage the Usage page shows. */
+const acpAccountAgents = (): AcpAccountAgent[] => (['grok', 'antigravity'] as const).filter((a) => acpSetUp(db, a));
 
 /**
  * An ACP agent's plan usage costs a process started for a second, so a reading stands for 4 minutes (the page asks every 5,
@@ -1217,11 +1248,11 @@ app.post('/api/usage/:agent/reset', async (req) => {
 
 app.get('/api/accounts', async () => {
   const added = addedAccounts(db);
-  // Grok Build and Antigravity CLI show once they are set up: the agent is added in Settings → More agents, or an account of it exists.
+  // Grok Build and Antigravity CLI are always there: one that is not set up yet says so without starting its program, and signing in sets it up.
   const [c, x, acp, extra] = await Promise.all([
     claude.account(),
     codex.account(),
-    Promise.all(acpAccountAgents().map(async (a) => [a, await acpControl(db, a).account()] as const)),
+    Promise.all((['grok', 'antigravity'] as const).map(async (a) => [a, await acpStatus(db, a)] as const)),
     Promise.all(added.map(async (a) => ({ ...a, status: await accountStatus(a.agent, a.id) }))),
   ]);
   // Which Claude accounts have an API key for API credit ("main": the CLI's own sign-in).
@@ -1257,6 +1288,7 @@ app.post('/api/agent-accounts', async (req) => {
   const a = addAccount(db, b.agent, String(b.name ?? ''));
   indexer.rootsChanged();
   broadcastAccounts();
+  if (a.agent === 'grok') forgetGrokPlan();
   return a;
 });
 app.patch('/api/agent-accounts/:id', async (req) => {
@@ -1270,11 +1302,13 @@ app.delete('/api/agent-accounts/:id', async (req) => {
   sessions.dropControl(id);
   dropAcpControls(id);
   sessions.forgetAccount(id);
+  const wasGrok = accountById(db, id)?.agent === 'grok';
   removeAgentAccount(db, id, (req.query as Record<string, string>).wipe === '1');
   delete extraUsage[id];
   indexer.rootsChanged();
   broadcastAccounts();
   programsChanged();
+  if (wasGrok) forgetGrokPlan();
   return { ok: true };
 });
 function broadcastAccounts() {
@@ -1315,7 +1349,16 @@ app.post('/api/accounts/:agent/login', async (req) => {
   const agent = loginAgent((req.params as { agent: string }).agent);
   const method = String((req.body as any)?.method ?? '');
   const account = acctOf(req);
-  if (isAcpAccountAgent(agent)) return publicFlow(await acpControl(db, agent, account).startLogin());
+  if (isAcpAccountAgent(agent)) {
+    // Not set up here yet, but already signed in from a terminal: nothing to sign in to, it only has to be set up.
+    if (!account && !acpSetUp(db, agent) && (await acpControl(db, agent).account()).loggedIn) {
+      if (setUpAcp(db, agent)) broadcast({ t: 'acpAgents', agents: acpAgents(db) });
+      broadcastAccounts();
+      if (agent === 'grok') forgetGrokPlan();
+      return publicFlow({ id: crypto.randomBytes(8).toString('hex'), agent, method: 'saved', state: 'done', message: 'Already signed in' });
+    }
+    return publicFlow(await acpControl(db, agent, account).startLogin());
+  }
   const flow = agent === 'claude' ? await sessions.controlFor('claude', account).startLogin(method === 'console' ? 'console' : 'claudeai') : await sessions.controlFor('codex', account).startLogin(method === 'browser' ? 'browser' : 'device');
   return publicFlow(flow);
 });
@@ -1342,11 +1385,24 @@ app.delete('/api/accounts/:agent/login/:flow', async (req) => {
   return { ok: true };
 });
 
+/**
+ * Google asks that people install Antigravity CLI with its own installer: a terminal of Hydor's runs it, because the person
+ * pressed the button. The command is this server's own, nothing of the request goes into it (bash runs it, whatever the
+ * person's shell is); it ends in a shell, so what the installer printed stays to be read.
+ */
+app.post('/api/accounts/antigravity/installer', async () => {
+  if (WIN) throw new HttpError(400, 'Run it in PowerShell on that computer');
+  if (agyInstalled()) throw new HttpError(400, 'Antigravity CLI is installed already');
+  return terms.createTerminal({ cwd: config.home, name: 'Install Antigravity CLI', command: `bash -c '${agyInstall().command}; exec "\${SHELL:-/bin/bash}" -l'` });
+});
+
 app.post('/api/accounts/:agent/logout', async (req) => {
   const agent = loginAgent((req.params as { agent: string }).agent);
   const account = acctOf(req);
-  if (isAcpAccountAgent(agent)) await acpControl(db, agent, account).logout();
-  else if (agent === 'claude') await sessions.controlFor('claude', account).logout();
+  if (isAcpAccountAgent(agent)) {
+    await acpControl(db, agent, account).logout();
+    if (agent === 'grok') forgetGrokPlan();
+  } else if (agent === 'claude') await sessions.controlFor('claude', account).logout();
   else await sessions.controlFor('codex', account).logout();
   if (isProgram(agent)) programsChanged();
   return { ok: true };
@@ -1965,6 +2021,13 @@ const onFlow = (f: LoginFlow, account?: string) => {
   // a sign-in the service revoked can still read as signed in on this computer, so the accounts list clears nothing.
   if (f.state === 'done') markSignedIn(f.agent, account);
   if (f.state === 'done' && isProgram(f.agent)) programsChanged();
+  // A sign-in to Grok Build or Antigravity CLI that was not set up yet sets it up: its agent joins Settings → More agents.
+  if (f.state === 'done' && isAcpAccountAgent(f.agent)) {
+    if (setUpAcp(db, f.agent)) broadcast({ t: 'acpAgents', agents: acpAgents(db) });
+    broadcastAccounts();
+  }
+  // Grok's plan models appear (or go) with its sign-in.
+  if (f.state === 'done' && f.agent === 'grok') forgetGrokPlan();
 };
 claude.on('flow', (f: LoginFlow) => onFlow(f));
 codex.on('flow', (f: LoginFlow) => onFlow(f));

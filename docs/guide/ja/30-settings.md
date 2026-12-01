@@ -106,9 +106,9 @@
 
 ### アカウント
 
-[設定 → アカウント](/settings?s=accounts)：すべてのセッションが使うClaude Code、Codex、Grok Build、Antigravity CLIのサインイン。詳しくは[エージェント、アカウント、モデル](/guide/agents-models)。
+[設定 → アカウント](/settings?s=accounts)：Claude、ChatGPT、Grok、Google AI（Gemini）のサブスクリプションを連携します。詳しくは[エージェント、アカウント、モデル](/guide/agents-models)。
 
-- [**アカウント**](/settings?s=accounts&find=Accounts)：セッションが使うClaude Code、Codex、Grok Build、Antigravity CLIのサインインと、追加したサインイン。
+- [**アカウント**](/settings?s=accounts&find=Accounts)：セッションで使うClaude、ChatGPT、Grok、Google AIのプランと、追加したアカウント。
 - [**上限時にアカウントを切り替え**](/settings?s=accounts&find=Switch%20accounts%20at%20a%20limit)：使用量を使い切ったセッションは、別のアカウントで続行します。
 - [**上限時にAPIクレジットを使う**](/settings?s=accounts&find=Use%20API%20credit%20at%20a%20limit)：すべてのClaude Codeアカウントが上限に達したとき、セッションはAnthropic APIキーの課金で続行されます。
 - [**エージェントプログラム**](/settings?s=accounts&find=Agent%20programs)：Grok Buildを含め、どのエージェントプログラムがインストールされているか。他のプログラムのインストール。
@@ -124,13 +124,13 @@
 
 ### モデル
 
-[設定 → モデル](/settings?s=models)：アプリ独自のエージェントCustom用のモデル：Claude CodeとCodex経由のClaudeやChatGPTのプラン、このコンピューター上のモデル、クラウドのOpenRouterなどのプロバイダー。詳しくは[エージェント、アカウント、モデル](/guide/agents-models)。
+[設定 → モデル](/settings?s=models)：アプリ独自のエージェントCustom用のモデル：Claude、ChatGPT、Grokのプラン、このコンピューター上のモデル、クラウドのOpenRouterなどのプロバイダー。詳しくは[エージェント、アカウント、モデル](/guide/agents-models)。
 
 - [**補助モデル**](/settings?s=models&find=Helper%20model)：セッションとは別の、小さな作業用のモデル。
 - [**ティア**](/settings?s=models&find=Tiers)：各プログラムで高速、標準、最高、最大が指すモデル：セッションは最高または最大で進行し、サブエージェントは標準と高速を使います。
 - [**サブエージェントを主導**](/settings?s=models&find=Lead%20with%20subagents)：セッションの主エージェントが計画を立て、明確な部分をより低いティアのサブエージェントに任せ、その成果を確認します。
 - [**難問には最大**](/settings?s=models&find=Max%20for%20hard%20problems)：自動の主エージェントは、最高では手に負えない難しい問題だと分かると、自分で最大に切り替えることがあります。
-- [**契約中のサブスクリプション**](/settings?s=models&find=Your%20subscriptions)：ClaudeとChatGPTのプランのモデル。CustomがClaude CodeとCodex経由で使えます。
+- [**契約中のサブスクリプション**](/settings?s=models&find=Your%20subscriptions)：Claude、ChatGPT、Grokの各プランのモデル。CustomがClaude Code、Codex、Grok Build経由で使えます。
 - [**このマシン上**](/settings?s=models&find=On%20this%20machine)：ここにインストールされているモデルとそのダウンロード。
 - [**Hugging Faceからモデルを追加**](/settings?s=models&find=Add%20a%20model%20from%20Hugging%20Face)：このコンピューター向けのおすすめ、または検索して、ここでの動作を確認し、インストールします。
 - [**OpenRouter**](/settings?s=models&find=OpenRouter)：OpenRouter経由のモデル（自分のキーを使用）。

@@ -248,14 +248,19 @@ export interface CreateOpts {
   askMemory?: boolean;
   /**
    * A person started it and drives it (the start page, the terminal app, a chat app, hands-free voice), not the app or an agent
-   * (a schedule, a subagent, an app run, a goal). Only such a session may run Antigravity CLI (Google's terms for its plans).
+   * (a schedule, a subagent, an app run, a goal). Antigravity CLI runs only in such a session and as a Hydor subagent.
    */
   person?: boolean;
+  /** A Hydor subagent: another session's agent started it for part of its work (server/children). */
+  subagent?: boolean;
 }
 
-/** Why Antigravity CLI does not run a session the app or an agent starts. */
-export const ANTIGRAVITY_PERSON_ONLY =
-  'Antigravity CLI runs only in sessions you start and drive yourself: Google’s terms for its plans rule out work that the app or another agent starts (schedules, subagents, apps). Pick another agent for this.';
+/**
+ * Why Antigravity CLI does not run a session that starts by itself. Google's terms let other apps run it in a session and as a
+ * subagent (antigravity.google/terms, point 6, since 30 November 2026), and say nothing of schedules: Hydor keeps out of those.
+ */
+export const ANTIGRAVITY_NOT_BY_ITSELF =
+  'Antigravity CLI runs in sessions you start and as a subagent in them, not in work that starts by itself (schedules, apps): Hydor keeps your Google AI plan to what Google’s terms name. Pick another agent for this.';
 
 interface Live {
   key: string;
@@ -987,8 +992,8 @@ export class SessionManager extends EventEmitter {
    */
   private afterTurn(s: SessionSummary, hit: boolean, now: number) {
     const agent = this.accountAgentOf(s.key, s.agent);
-    // Antigravity CLI has one sign-in and takes only turns a person starts (Google's terms for its plans): at its limit it
-    // waits for you, its notice saying when the limit lifts.
+    // Antigravity CLI has one sign-in, and the app starts no turns of its own on it (ANTIGRAVITY_NOT_BY_ITSELF): at its limit
+    // it waits for you, its notice saying when the limit lifts (a subagent's lead hears that it stopped).
     if (!agent || agent === 'antigravity' || !this.onLimited) return;
     // A resume is set already: it continues then.
     const resumes = this.resumeLookup?.(s.key);
@@ -1920,7 +1925,7 @@ export class SessionManager extends EventEmitter {
     if (o.agent === 'acp' && !acpAccountAgent(acpAgent(this.db, o.acpAgent))) account = undefined;
     // The account picked is at its usage limit: with Switch accounts at a limit on, one with usage left starts it.
     const acctAgent = accountAgentOf(o.agent, o.agent === 'acp' ? acpAgent(this.db, o.acpAgent) : null);
-    if (acctAgent === 'antigravity' && !o.person) throw new HttpError(400, ANTIGRAVITY_PERSON_ONLY);
+    if (acctAgent === 'antigravity' && !o.person && !o.subagent) throw new HttpError(400, ANTIGRAVITY_NOT_BY_ITSELF);
     if (acctAgent && autoSwitchOn(this.db)) {
       // Only a limit that holds back the session's model counts (not one of another model alone), and a plan that turned
       // that model away.
@@ -3684,12 +3689,13 @@ export class SessionManager extends EventEmitter {
 
   /**
    * Sends now when the agent is free, or queues the message for after the running turn. `person`: it carries something a
-   * person did (an answer on a card, a key saved, their voice), not the app's or another agent's own news.
+   * person did (an answer on a card, a key saved, their voice), not the app's or another agent's own news. `lead`: the agent
+   * that leads this Hydor subagent sent it.
    */
-  async deliverOrQueue(key: string, text: string, o: { person?: boolean } = {}) {
-    // Antigravity CLI takes only turns a person starts (Google's terms for its plans): what the app would send it by itself
+  async deliverOrQueue(key: string, text: string, o: { person?: boolean; lead?: boolean } = {}) {
+    // The app starts no turns of its own on Antigravity CLI (ANTIGRAVITY_NOT_BY_ITSELF): what it would send it by itself
     // (a subagent's result, an app's answer, a schedule's prompt) shows in the session for the person to pass on.
-    if (!o.person && this.acpAccountAgentOf(key) === 'antigravity') return this.holdForPerson(key, text);
+    if (!o.person && !o.lead && this.acpAccountAgentOf(key) === 'antigravity') return this.holdForPerson(key, text);
     const st = this.lives.get(key)?.adapter.state.status;
     if (st === 'working' || st === 'waiting' || st === 'starting') this.enqueue(key, text);
     else await this.send(key, text);
@@ -3697,7 +3703,7 @@ export class SessionManager extends EventEmitter {
 
   /** A message the app would have sent an Antigravity CLI session by itself: a note in the session with it, never sent. */
   private holdForPerson(key: string, text: string) {
-    const note = `Not sent to Antigravity CLI, which takes only the messages you send yourself (Google’s terms for its plans). To pass it on, send it yourself:\n\n${text}`;
+    const note = `Not sent: Hydor starts no turns of its own on your Google AI plan, so Antigravity CLI gets only the messages you send. To pass it on, send it yourself:\n\n${text}`;
     const l = this.lives.get(key);
     if (l?.adapter instanceof AcpLive) l.adapter.note(note);
     else fs.appendFileSync(acpTranscriptPath(key.slice(4)), JSON.stringify({ t: 'note', text: note, ts: Date.now() }) + '\n');

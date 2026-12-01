@@ -91,7 +91,7 @@ export interface ChatOptions {
 }
 
 /**
- * How a model of your Claude or ChatGPT plan (provider claude or codex) is asked: through the server, which holds the
+ * How a model of your Claude, ChatGPT or Grok plan (provider claude, codex or grok) is asked: through the server, which holds the
  * programs' sign-ins (server/models/subscription.ts). The server sets it to ask in its own process; Custom's agent
  * process, to ask through its run's address.
  */
@@ -99,8 +99,8 @@ let planGateway: ((m: AgentModel, o: ChatOptions) => Promise<Reply>) | null = nu
 export const setPlanGateway = (f: (m: AgentModel, o: ChatOptions) => Promise<Reply>) => (planGateway = f);
 
 export async function chat(m: AgentModel, o: ChatOptions): Promise<Reply> {
-  if (m.provider === 'claude' || m.provider === 'codex') {
-    if (!planGateway) throw new Error(`${m.label} is a model of your ${m.provider === 'claude' ? 'Claude' : 'ChatGPT'} plan, which only the app can reach`);
+  if (m.provider === 'claude' || m.provider === 'codex' || m.provider === 'grok') {
+    if (!planGateway) throw new Error(`${m.label} is a model of your ${m.provider === 'claude' ? 'Claude' : m.provider === 'grok' ? 'Grok' : 'ChatGPT'} plan, which only the app can reach`);
     return planGateway(m, o);
   }
   // Claude through OpenRouter keeps a cache of the conversation only when asked (OpenAI, DeepSeek and Gemini do on their

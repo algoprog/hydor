@@ -1,6 +1,7 @@
 // Script test for one agent process per session: two starts at once start it once (SessionManager.start), a second
 // process attached to the same session stops the first (attach), each run reads MCP files of its own
-// (server/agents/claude.ts mcpRunFiles), and the files of runs that are gone are swept (sweepMcpRunFiles).
+// (server/agents/claude.ts mcpRunFiles), the files of runs that are gone are swept (sweepMcpRunFiles), and which messages
+// an Antigravity CLI session gets (deliverOrQueue).
 // Two starts 105 ms apart on 23 November 2026 left a session with two agent processes; after a restart the app followed
 // one and the other's tools answered "No session runs with that address".
 // Build and run with a scratch data folder:
@@ -111,6 +112,21 @@ test('a second agent process attached to a session stops the first, and the sess
   } finally {
     console.warn = warn;
   }
+});
+
+test('Antigravity CLI gets a person’s messages and its lead’s; the app’s own show as a note, never sent', async () => {
+  const sent: string[] = [];
+  const held: string[] = [];
+  const m = { ...manager(), acpAccountAgentOf: () => 'antigravity' as string | null, holdForPerson: (_k: string, t: string) => held.push(t), send: async (_k: string, t: string) => sent.push(t) };
+  await proto.deliverOrQueue.call(m, 'acp:a', 'a result of a subagent');
+  await proto.deliverOrQueue.call(m, 'acp:a', 'the answer on a card', { person: true });
+  await proto.deliverOrQueue.call(m, 'acp:a', 'more to do, from its lead', { lead: true });
+  assert.deepEqual(held, ['a result of a subagent']);
+  assert.deepEqual(sent, ['the answer on a card', 'more to do, from its lead']);
+  // Another agent gets them all.
+  m.acpAccountAgentOf = () => 'grok';
+  await proto.deliverOrQueue.call(m, 'acp:g', 'a result of a subagent');
+  assert.equal(sent.at(-1), 'a result of a subagent');
 });
 
 test('the MCP servers reached through the app wait for a run while it starts, and no longer', async () => {

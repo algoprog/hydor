@@ -1,18 +1,18 @@
 # Custom，Hydor 自带的智能体
 
-Custom 是 Hydor 自带的智能体：它可以运行你的 Claude 和 ChatGPT 套餐中的模型，以及你自行添加的任何模型（来自 OpenRouter、Ollama、vLLM 或其他兼容 OpenAI 的服务器），并且拥有与 Claude Code 和 Codex 相同的工具、技能和连接。本主题介绍它能做什么、它的权限模式以及它如何检查命令、自动模式、命令的沙盒、目标、它如何应对长时间的工作和较弱的模型，以及它的设置。
+Custom 是 Hydor 自带的智能体：它可以运行你的 Claude、ChatGPT 和 Grok 套餐中的模型，以及你自行添加的任何模型（来自 OpenRouter、Ollama、vLLM 或其他兼容 OpenAI 的服务器），并且拥有与 Claude Code 和 Codex 相同的工具、技能和连接。本主题介绍它能做什么、它的权限模式以及它如何检查命令、自动模式、命令的沙盒、目标、它如何应对长时间的工作和较弱的模型，以及它的设置。
 
 ![设置 → 模型：辅助模型，以及这台电脑上的模型](images/custom.webp)
 
 ## Custom 是什么，什么时候用
 
-Claude Code 只能运行 Anthropic 的模型，Codex 只能运行 OpenAI 的模型。Custom 也能通过这台电脑上 Claude Code 和 Codex 的登录状态来运行你的 Claude 和 ChatGPT 套餐中的模型，还能运行你在[设置 → 智能体 → 模型](/settings?s=models)中配置的任何模型：你自己电脑上的开源模型、通过 OpenRouter 使用的低价或免费模型，或者你自己的服务器。你套餐中的模型无需任何设置：Claude Code 登录后，Custom 的**模型**菜单会提供 Claude Opus、Fable、Sonnet 和 Haiku；Codex 用 ChatGPT 登录后，则会提供你的 ChatGPT 套餐所列出的模型，它们都在**你的订阅**下。这些模型使用的是你套餐的用量，而不是 API 密钥。关于 Custom 的模型从哪里来以及如何添加更多模型，请参阅[智能体、账户和模型](/guide/agents-models#where-customs-models-come-from)。
+Claude Code 只能运行 Anthropic 的模型，Codex 只能运行 OpenAI 的模型。Custom 也能通过这台电脑上 Claude Code、Codex 和 Grok Build 的登录状态来运行你的 Claude、ChatGPT 和 Grok 套餐中的模型，还能运行你在[设置 → 智能体 → 模型](/settings?s=models)中配置的任何模型：你自己电脑上的开源模型、通过 OpenRouter 使用的低价或免费模型，或者你自己的服务器。你套餐中的模型无需任何设置：Claude Code 登录后，Custom 的**模型**菜单会提供 Claude Opus、Fable、Sonnet 和 Haiku；Codex 用 ChatGPT 登录后，会提供你的 ChatGPT 套餐所列出的模型；Grok Build 登录 Grok 套餐后，则会提供 Grok 为该套餐列出的模型，它们都在**你的订阅**下。这些模型使用的是你套餐的用量，而不是 API 密钥。关于 Custom 的模型从哪里来以及如何添加更多模型，请参阅[智能体、账户和模型](/guide/agents-models#where-customs-models-come-from)。
 
 在以下情况下使用 Custom：
 
-- 你想要一个不会离开你电脑的模型（Ollama 或 vLLM），或者让整个会话都不离开电脑：[保密会话](/guide/sessions#keep-a-session-confidential)总是在 Custom 上运行，并且只使用这台电脑或你自己网络中的模型（绝不会使用你套餐中的模型，因为它们运行在 Anthropic 或 OpenAI 的服务器上）；
+- 你想要一个不会离开你电脑的模型（Ollama 或 vLLM），或者让整个会话都不离开电脑：[保密会话](/guide/sessions#keep-a-session-confidential)总是在 Custom 上运行，并且只使用这台电脑或你自己网络中的模型（绝不会使用你套餐中的模型，因为它们运行在 Anthropic、OpenAI 或 xAI 的服务器上）；
 - 你想要某个特定的模型，例如 DeepSeek、Qwen、GLM 或 Kimi；
-- 你想在你的 Claude 或 ChatGPT 套餐的模型上使用 Custom 自己的工具和规则，或者想降低成本，又或者在你的 Claude 或 ChatGPT 套餐额度用完时继续工作（使用其他来源的模型）。
+- 你想在你的 Claude、ChatGPT 或 Grok 套餐的模型上使用 Custom 自己的工具和规则，或者想降低成本，又或者在你的某个套餐额度用完时继续工作（使用其他来源的模型）。
 
 它什么都能帮上忙：研究、写作、文档和日常任务。在代码项目中（包含 `package.json`、`Cargo.toml`、git 仓库等的文件夹），它像一位细心的工程师那样工作：先阅读再修改，遵循项目自己的说明，并在说完成之前运行项目的测试和检查。
 
@@ -21,8 +21,8 @@ Custom 会读取项目的 `AGENTS.md` 或 `CLAUDE.md` 文件，并像其他智�
 ## 开始 Custom 会话
 
 1. 在起始页上，点击**智能体**并选择 **Custom**（“任意模型：OpenRouter、Ollama、vLLM”）。
-2. 点击**模型**并选择你的某个模型；菜单提供**自动**时也可以选它：Custom 的档位会根据它拥有的模型自动填充（先是你的 Claude 套餐的模型，然后是你的 ChatGPT 套餐的模型，再然后是你添加的、不在这台电脑上的模型），一旦它的“最佳”档位指定了模型，处于**自动**的会话就会从该模型开始，并由它带领子智能体（参见[档位：为每类工作选择模型](/guide/agents-models#tiers-a-model-for-each-kind-of-job)）。如果列表是空的，请先添加模型：**智能体** → **Custom 的模型**。
-3. 在**选项**下选择**权限**（参阅[选择 Custom 无需询问就能做什么](#choose-what-custom-may-do-without-asking)）。能进行推理的模型会提供**思考强度**设置：Claude 或 ChatGPT 套餐中的模型，可选其程序为它列出的强度（选中**默认**时，用程序自己的默认值）；[OpenRouter 模型](/guide/agents-models#effort-for-openrouter-models)，可选 OpenRouter 为它列出的强度（选中**默认**时为中等）；或[端点](/guide/agents-models#other-openai-compatible-endpoints)的模型（端点表明它能推理，或你将它的**推理强度**设为**是**），可选它的**思考强度级别**。对于其他模型，Custom 没有思考强度设置。
+2. 点击**模型**并选择你的某个模型；菜单提供**自动**时也可以选它：Custom 的档位会根据它拥有的模型自动填充（先是你的 Claude 套餐的模型，然后是你的 ChatGPT 套餐的模型，接着是你的 Grok 套餐的模型，再然后是你添加的、不在这台电脑上的模型），一旦它的“最佳”档位指定了模型，处于自动的会话就会从该模型开始，并由它带领子智能体（参见[档位：为每类工作选择模型](/guide/agents-models#tiers-a-model-for-each-kind-of-job)）。如果列表是空的，请先添加模型：**智能体** → **Custom 的模型**。
+3. 在**选项**下选择**权限**（参阅[选择 Custom 无需询问就能做什么](#choose-what-custom-may-do-without-asking)）。能进行推理的模型会提供**思考强度**设置：Claude、ChatGPT 或 Grok 套餐中的模型，可选其程序为它列出的强度（选中**默认**时，用程序自己的默认值）；[OpenRouter 模型](/guide/agents-models#effort-for-openrouter-models)，可选 OpenRouter 为它列出的强度（选中**默认**时为中等）；或[端点](/guide/agents-models#other-openai-compatible-endpoints)的模型（端点表明它能推理，或你将它的**推理强度**设为**是**），可选它的**思考强度级别**。对于其他模型，Custom 没有思考强度设置。
 4. 输入任务并按 Enter。
 
 由 vLLM 提供服务的这台电脑上的模型会在会话第一次使用它时启动；会话会显示“Starting … with vLLM (the first time takes a minute or two)…”。
@@ -195,6 +195,7 @@ Custom 与其他智能体拥有相同的目标功能：应用自己的循环会�
 - **损坏的工具调用**：以文本形式写出的调用会被读取并运行，参数几乎正确的调用会被修复，拼错的工具名会被匹配到正确的工具，或者以工具列表作为回应。以文本形式写出调用的回复会在其调用结束处结束：模型在这些调用之后写的内容（它想象出来的结果、叠加在其上的更多调用、重复的同一调用）既不会运行也不会保留，并且一条回复最多运行六个调用。
 - **不支持工具调用的模型**：当模型的服务器不接受工具时，Custom 会在指令中描述这些工具，并从模型所写的内容中读取它的调用。
 - **通过 Claude Code 使用 Claude**：Anthropic 只允许它自己的程序使用套餐的登录凭据，所以你套餐中的 Claude 模型会通过 Claude Code 本身一步一步地作答。Custom 的工具在它的指令中被描述，Claude 把工具调用写成文本，就像不支持工具调用的模型一样，而且每一步都会复用上一步的缓存。Claude Code 无法在工具调用处结束一条回复，所以由 Custom 自己在那里结束它并停止该程序，以免 Claude 写出它想象出来的结果。Codex 的模型则不同：它们直接通过你的 ChatGPT 套餐来请求，Custom 的工具是真正的工具。
+- **通过 Grok Build 使用 Grok**：xAI 在文档中说明了可以从其他应用运行 Grok Build，所以你套餐中的 Grok 模型会通过它一步一步地作答，就像 Claude 那样：Custom 的工具在它的指令中有描述，Grok 把工具调用写成文本，Custom 在调用结束处结束回复并停止该程序。Grok Build 每一步还会自己发起一次小调用来生成标题，这同样会消耗你的套餐用量。图片不会随之传递：由辅助模型为它描述图片。xAI API 密钥在这里不提供任何模型，只有 Grok 套餐才可以。Google AI 套餐绝不会以这种方式借出：Google 不允许其程序作为另一个智能体背后的模型，所以请在单独的会话中使用 Antigravity CLI。
 - **小故障**：当回复中途连接中断，或服务器繁忙时，Custom 会等待并重试几次。当应用重启（更新）而某一步正在等待你套餐中的模型时，应用恢复后会再次请求这一步；因重启而结束的一轮会注明这一点，发送一条消息即可继续。
 - **工具很多时**：当工具很多（来自 MCP 服务器和连接）时，模型会看到一个简短的列表，并查找它需要的那些工具的完整说明；某项功能中关于工具的说明会在模型查找或使用该工具时一并提供（见[模型会读到什么](#what-the-model-reads)）。上下文较短的模型（约 32,000 个词元或更少，不含通过 OpenRouter 的情况）会得到一套更精简的配置：没有关于回答卡片的指引，工具列表只列出名称，完整提供的工具更少（用于显示 HTML 网页的那个工具也留在列表中等待）。同时它也会被要求小步前进。
 - **每个模型系列**都会得到其厂商推荐的设置、它训练时使用的编辑格式，以及（若有）思考强度。只读取的步骤会同时运行，以节省等待时间。
@@ -216,7 +217,7 @@ Custom 会把每段对话保存在磁盘上，因此应用重启后也能接着�
 ## Custom 的费用
 
 - 通过 OpenRouter 使用的模型：OpenRouter 会报告每次调用的费用，会话的花费就以此为准。那里的 Claude 模型会被要求把对话保留在缓存中（其他模型会自行这样做），因此每一步读回缓存的价格约为十分之一；而且 Custom 获得的工具在一个会话中最多只变化一次（在后台运行命令的工具，一旦运行过就会保留），这样缓存才能一直有效。
-- 你的 Claude 或 ChatGPT 套餐中的模型（在 **你的订阅** 下）：消耗的是套餐的用量，而不是按 token 计费的金额，所以这些步骤在会话中显示为 $0。如果某个账户达到用量限额或已退出登录，这一步会交给该程序的下一个账户（需开启 **达到限额时切换账户**）。
+- 你的 Claude、ChatGPT 或 Grok 套餐中的模型（在**你的订阅**下）：消耗的是套餐的用量，而不是按 token 计费的金额，所以这些步骤在会话中显示为 $0。如果某个账户达到用量限额或已退出登录，这一步会交给该程序的下一个账户（需开启**达到限额时切换账户**）。
 - 这台电脑上的模型（Ollama、vLLM）：不收费。
 - 其他端点：token 的定价与其他智能体相同（参见[用量、限额与费用](/guide/usage)）。
 

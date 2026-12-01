@@ -60,7 +60,7 @@ export function ModelsSettings() {
   );
 }
 
-/** The plans whose models Custom borrows through Claude Code's and Codex's sign-ins. */
+/** The plans whose models Custom borrows through the sign-ins of Claude Code, Codex and Grok Build. */
 function Subscriptions({ st }: { st: ModelsState }) {
   // An older server does not send them.
   const list = st.subscriptions ?? [];
@@ -68,14 +68,16 @@ function Subscriptions({ st }: { st: ModelsState }) {
   return (
     <Group
       title="Your subscriptions"
-      info="Custom can use the models of your Claude and ChatGPT plans through Claude Code’s and Codex’s sign-ins on this computer. They use your plan’s usage instead of an API key. Claude answers through Claude Code one step at a time, with Custom’s tools described in its instructions. A confidential session never uses them."
+      info="Custom can use the models of your Claude, ChatGPT and Grok plans through the sign-ins of Claude Code, Codex and Grok Build on this computer. They use your plan’s usage instead of an API key. Claude and Grok answer through their own programs one step at a time, with Custom’s tools described in the instructions. Google does not allow this for Google AI plans: use Antigravity CLI in a session. A confidential session never uses any of them."
     >
       {list.map((p) => (
         <Row
           key={p.provider}
           label={<span translate="no">{p.program}</span>}
           hint={
-            !p.installed ? (
+            p.notSetUp ? (
+              'Not linked yet: sign in to use its models'
+            ) : !p.installed ? (
               'Not installed on this computer'
             ) : p.signedIn ? (
               <span translate="no">{p.models.map((m) => m.label).join(', ')}</span>
@@ -84,7 +86,7 @@ function Subscriptions({ st }: { st: ModelsState }) {
             )
           }
           control={
-            p.installed && !p.signedIn ? (
+            p.notSetUp || (p.installed && !p.signedIn) ? (
               <Button size="sm" variant="secondary" onClick={() => go('/settings?s=accounts')}>
                 Accounts
               </Button>

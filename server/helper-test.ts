@@ -36,7 +36,8 @@ const { openDb } = await import('./db.ts');
 const signin = await import('./signin.ts');
 const programs = await import('./agents/programs.ts');
 const { NOTHING_SET_UP } = await import('./oneshot.ts');
-const { helper, helperCost, helperName, helperOptions, helperSees, setHelperModel } = await import('./helper.ts');
+const { helper, helperCost, helperName, helperOptions, helperParallel, helperSees, setHelperModel } = await import('./helper.ts');
+const { setPlanGateway } = await import('./agent/llm.ts');
 const { AGENT_FILE, MODELS_DIR } = await import('./models/config.ts');
 const { setTiers } = await import('./assistants/tiers.ts');
 const { GitRepos } = await import('./git.ts');
@@ -151,6 +152,40 @@ test('a plan model picked as the helper does not start a program that is not sig
   await install({});
   await assert.rejects(helper(db, { ...ask, model: 'claude/opus' }), /Claude Code is not signed in here/);
   assert.deepEqual(called(), []);
+});
+
+test('a linked Grok plan’s model is another program: Automatic turns to it when neither Claude Code nor Codex answers, and no program is refused for it', async () => {
+  // The step goes through the app's gateway (server/models/subscription.ts): a made-up one answers, so Grok Build is never started.
+  const steps: string[] = [];
+  setPlanGateway(async (m) => (steps.push(m.id), { text: `grok says ok (${m.model})`, reasoning: '', calls: [], usage: { prompt: 3, completion: 2 } }));
+  const grok = model('grok/grok-4.7', { provider: 'grok', baseUrl: '', model: 'grok-4.7', tools: 'text', contextLength: 256_000, label: 'Grok 4.7' });
+  customModels(grok, model('claude/opus', { provider: 'claude', baseUrl: '' }), model('codex/gpt', { provider: 'codex', baseUrl: '' }));
+  await install({});
+  assert.equal(await helper(db, ask), 'grok says ok (grok-4.7)', 'the plans of Claude and ChatGPT are no way round their programs, Grok’s is');
+  assert.deepEqual(steps, ['grok/grok-4.7']);
+  assert.deepEqual(called(), []);
+  assert.equal(helperName(db), 'Grok 4.7');
+  assert.equal(helperOptions(db).options[0].detail, 'Grok 4.7, one of Custom’s models');
+  // Picked as the helper: it answers (its step says when the program is signed out), costs nothing and takes three at once.
+  setHelperModel(db, 'grok/grok-4.7');
+  const costs: number[] = [];
+  assert.equal(await helper(db, { ...ask, onCost: (u) => costs.push(u) }), 'grok says ok (grok-4.7)');
+  assert.deepEqual(costs, [0]);
+  assert.equal(helperCost(db, { tokensIn: 1000, tokensOut: 1000 }).priced, false);
+  assert.equal(helperParallel(db), 3);
+  setHelperModel(db, 'auto');
+  assert.equal(helperParallel(db), 3);
+  // With a program signed in, Automatic asks that one, not Grok.
+  await install({ codex: true });
+  steps.length = 0;
+  assert.equal((await helper(db, ask)).trim(), 'ok from codex');
+  assert.deepEqual(steps, []);
+  // It sees no pictures: they go to a model that does.
+  await install({});
+  assert.equal(helperSees(db), false);
+  setPlanGateway(async () => {
+    throw new Error('no gateway here');
+  });
 });
 
 test('pictures go to a Custom model that sees them when no program is signed in', async () => {

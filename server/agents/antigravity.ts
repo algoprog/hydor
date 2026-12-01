@@ -1,21 +1,26 @@
 // Antigravity CLI's sign-in: which Google account the `agy` program is signed in as, signing in and out of it, and what its
-// sessions say of the plan. It has ONE sign-in only: Google's terms for its consumer plans (Google AI Plus, Pro and Ultra, and
-// the free plan) rule out switching between accounts, running it in the background or on a schedule, and turns that nobody
-// asked for, so there are no added accounts, nothing here starts the program by itself, and the plan's usage is never read from it
-// (it shows that with /usage in its own terminal). Sessions run over ACP (server/agents/acp.ts); this is only the account
-// side, and the one run a question needs: `agy models` says whether it is signed in, `agy acp --login` signs in (a link to
-// open, then the code Google's page shows pasted back here), and its ACP `logout` method signs out. The app does not install
-// it: people do, with Google's own installer (Settings → Agents → More agents shows the command).
+// sessions say of the plan. Google's terms (antigravity.google/terms, point 6, rewritten on 30 November 2026) allow running its
+// unmodified program through its supported interfaces (a third-party UI over ACP, a tool or subagent of another harness, its
+// headless mode), but not its sign-in in other software nor the program as a raw model behind another agent; its staff say that
+// several accounts on one computer and switching between them are not supported. So it has ONE sign-in only: no added
+// accounts. On top of that Hydor keeps to the safe side: Antigravity CLI runs in sessions a person starts and drives, and as a
+// Hydor subagent in them, never by itself (schedules, apps' runs, continuing after a limit, messages the app would send), and
+// nothing here starts the program by itself: the plan's usage is never read from it (it shows that with /usage in its own
+// terminal). Sessions run over ACP (server/agents/acp.ts); this is only the account side, and the one run a question needs:
+// `agy models` says whether it is signed in, `agy acp --login` signs in (a link to open, then the code Google's page shows pasted
+// back here), and its ACP `logout` method signs out. The app does not bundle or install it: Google asks that people install it
+// with its own installer, so Settings → Agents → Accounts shows the command (agyInstall) and opens it in Hydor's Terminal when
+// the person presses the button.
 import { spawn, type ChildProcess } from 'node:child_process';
 import crypto from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
-import type { AccountStatus, AgentUsage, LoginFlow, ModelOption } from '../../shared/types.ts';
+import type { AccountStatus, AgentUsage, LoginFlow, ModelOption, ProgramInstall } from '../../shared/types.ts';
 import { accountEnv } from '../accounts.ts';
 import { config, paths } from '../config.ts';
 import { kvGet, kvSet, type DB } from '../db.ts';
 import { agentBaseEnv } from '../env.ts';
-import { execProgram, launch } from '../platform.ts';
+import { execProgram, launch, WIN } from '../platform.ts';
 import { HttpError } from '../auth.ts';
 import { findCommand } from './acp.ts';
 
@@ -24,7 +29,18 @@ type Json = Record<string, any>;
 const ANSI = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]/g;
 const clean = (text: string) => text.replace(ANSI, '').replace(/\r/g, '');
 
-const NOT_INSTALLED = 'Antigravity CLI is not installed: install it with Google’s installer (Settings → Agents → More agents shows the command).';
+const NOT_INSTALLED = 'Antigravity CLI is not installed: press Sign in in Settings → Agents → Accounts for Google’s installer.';
+
+/** How people install Antigravity CLI: Google’s own installer, which they run themselves (the app does not bundle or install it). */
+export function agyInstall(): ProgramInstall {
+  return {
+    command: WIN ? 'irm https://antigravity.google/cli/install.ps1 | iex' : 'curl -fsSL https://antigravity.google/cli/install.sh | bash',
+    url: 'https://antigravity.google/docs/getting-started?tab=cli',
+    terminal: !WIN,
+  };
+}
+/** Whether the `agy` program is on this computer (where the agents run). */
+export const agyInstalled = (): boolean => !!findCommand('agy', agentBaseEnv());
 const SIGN_IN_FIRST = 'Sign in to Antigravity CLI in Settings → Agents → Accounts.';
 const USAGE_NOTE = 'Antigravity CLI shows how much of your plan is left with /usage in its own terminal.';
 
@@ -234,7 +250,7 @@ export class AntigravityControl extends EventEmitter {
     const gen = this.gen;
     const env = { ...agentBaseEnv() };
     const bin = findCommand('agy', env);
-    if (!bin) return { agent: 'antigravity', loggedIn: false, error: NOT_INSTALLED };
+    if (!bin) return { agent: 'antigravity', loggedIn: false, error: NOT_INSTALLED, install: agyInstall() };
     fs.mkdirSync(paths.probe, { recursive: true });
     const r = await new Promise<{ out: string; code: number; err?: Error }>((resolve) => {
       execProgram(bin, ['models'], { env, cwd: paths.probe, timeout: 30_000, maxBuffer: 4 << 20 }, (err, stdout, stderr) =>

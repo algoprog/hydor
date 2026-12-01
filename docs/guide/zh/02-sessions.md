@@ -25,7 +25,7 @@
 
 你没有登录的 Claude Code 或 Codex 会以灰色列出，并标明**未设置**：它无法被选中，旁边的**配置**会打开[设置 → 智能体 → 账户](/settings?s=accounts)，你可以在那里登录。如果某个地方之前已经选了它，这个选择会保留：**运行于**会显示它并带一个琥珀色圆点（指针移上去时显示**未设置**），输入框下方有一行说明原因，在你登录或改选其他项之前，什么都不会启动。Hydor 绝不会替你换成别的程序。第一次、在你还没有做过任何选择时，如果你已登录 Claude Code，**运行于**就是 Claude Code，否则是 Codex，再否则是 Custom。
 
-当**运行于**为 Custom 而 Custom 还没有模型时（没有添加任何模型，也没有登录 Claude 或 ChatGPT 套餐），输入框下方会有一行文字说明这一点，并且消息无法发送：**添加模型**会打开[设置 → 智能体 → 模型](/settings?s=models)，**设置 Claude Code 或 Codex** 会打开[设置 → 智能体 → 账户](/settings?s=accounts)。
+当**运行于**为 Custom 而 Custom 还没有模型时（没有添加任何模型，也没有登录 Claude、ChatGPT 或 Grok 套餐），输入框下方会有一行文字说明这一点，并且消息无法发送：**添加模型**会打开[设置 → 智能体 → 模型](/settings?s=models)，**设置 Claude Code 或 Codex** 会打开[设置 → 智能体 → 账户](/settings?s=accounts)。
 
 在底部，**Custom 的模型** 会打开 [设置 → 模型](/settings?s=models)，**添加或管理智能体** 会打开 [设置 → 更多智能体](/settings?s=agents)。参见 [智能体、账户和模型](/guide/agents-models)。
 
@@ -61,7 +61,7 @@
 
 **选项** 包含其余设置。它的选项会显示“选项”，或者列出你设置得与通常不同的内容，例如“最高思考强度 · 计划 · $5.00 上限”。在电脑上，它的菜单末尾有一条提示：在消息框中按 Shift+Tab 可以切换权限。
 
-- **思考强度**：模型思考得多深入。**默认**使用模型自身的设置，之后是模型提供的各个级别：**最低**（快速、轻量推理）、**中等**（均衡）、**最高**（更深入的推理）、**Xhigh**（超深度推理）、**最大**（最大限度推理），有些模型还有**极简**、**无**或 **Ultra**。Custom 在以下情况提供此项：你的 Claude 或 ChatGPT 套餐中的模型（它的程序为该模型列出的思考强度）、能推理的 [OpenRouter 模型](/guide/agents-models#effort-for-openrouter-models)（此时**默认**为中等），以及能推理的[端点模型](/guide/agents-models#other-openai-compatible-endpoints)（最低、中等和最高，或你为它设置的级别）；其他 ACP 智能体在列出级别时提供此项，没有级别的模型则没有此项。
+- **思考强度**：模型思考得多深入。**默认**使用模型自身的设置，之后是模型提供的各个级别：**最低**（快速、轻量推理）、**中等**（均衡）、**最高**（更深入的推理）、**Xhigh**（超深度推理）、**最大值**（最大限度推理），有些模型还有**极简**、**无**或 **Ultra**。Custom 在以下情况提供此项：你的 Claude、ChatGPT 或 Grok 套餐中的模型（它的程序为该模型列出的思考强度）、能推理的 [OpenRouter 模型](/guide/agents-models#effort-for-openrouter-models)（此时**默认**为中等），以及能推理的[端点模型](/guide/agents-models#other-openai-compatible-endpoints)（最低、中等和最高，或你为它设置的级别）；其他 ACP 智能体在列出级别时提供此项，没有级别的模型则没有此项。
 - **权限**：智能体无需先询问你就可以做什么。每个智能体有自己的模式；参见 [各权限模式的含义](#what-each-permissions-mode-means)。在消息框中按 Shift+Tab 会切换到下一个。
 - **账户**：只有在 [设置 → 智能体 → 账户](/settings?s=accounts&find=Accounts) 中为 Claude Code 或 Codex 添加了其他账户后才会出现。**你的登录** 是智能体自己的账户；选择另一个账户，就以它运行本会话。**管理账户** 会打开设置。
 - **保密**，一个带锁的开关（“仅限本机上的模型。任何内容都不会离开本机。”）：适用于你评审的论文、患者数据或客户的代码。**运行于** 会变为 **Custom**，**模型** 会变为本机上安装的最佳模型。参见 [让会话保持保密](#keep-a-session-confidential)。

@@ -27,7 +27,7 @@ import { setTeam, setTiers } from '../assistants/tiers.ts';
 import { costWords, teamInstructions } from './team.ts';
 import { inboxOf, inboxTurnEnded, pump, standingKey } from '../assistants/inbox.ts';
 import { sessionExtra } from '../sessionExtra.ts';
-import { CUT_BY_RESTART } from '../agents/acp.ts';
+import { ACP_PRESETS, CUT_BY_RESTART, saveAcpAgent } from '../agents/acp.ts';
 import { codexSettings } from '../agents/codex.ts';
 import { initPrograms, programStatus, resetPrograms } from '../agents/programs.ts';
 import { catchUp, CHILD_INSTRUCTIONS, children, findModel, liftsAt, LONG_REPLY, OWN_SUBAGENTS_NOTE, reportTurn, resultMessage } from './index.ts';
@@ -100,7 +100,7 @@ interface Fake {
 class Sessions extends EventEmitter {
   all = new Map<string, Fake>();
   created: CreateOpts[] = [];
-  delivered: { key: string; text: string }[] = [];
+  delivered: { key: string; text: string; lead?: boolean }[] = [];
   queued: { key: string; text: string }[] = [];
   /** Makes create() wait, to see calls that overlap. */
   gate: Promise<void> | null = null;
@@ -140,9 +140,9 @@ class Sessions extends EventEmitter {
   async timeline(key: string) {
     return { parser: { items: this.all.get(key)?.items ?? [] }, readMore: async () => {} };
   }
-  async deliverOrQueue(key: string, text: string) {
+  async deliverOrQueue(key: string, text: string, o: { lead?: boolean } = {}) {
     await budget.beforeSend!(key, deps);
-    this.delivered.push({ key, text });
+    this.delivered.push({ key, text, ...(o.lead ? { lead: true } : {}) });
   }
   /** Whether each queued message was put in a held queue. */
   queuedHeld: boolean[] = [];
@@ -230,6 +230,9 @@ test('start_child_session: Custom with a named model, the parent’s folder, a m
   assert.equal(o.model, 'openrouter/qwen/qwen3-coder');
   assert.equal(o.mode, 'edits');
   assert.equal(o.cwd, tmp);
+  // A subagent, not a person's own session: Antigravity CLI may run it, and the app still starts nothing of its own on it.
+  assert.equal(o.subagent, true);
+  assert.equal(o.person, undefined);
   assert.equal(o.remember, false);
   assert.equal(o.prompt, 'Count the words in every chapter and report a table.');
   assert.deepEqual(o.extra, { parent: 'claude:p' });
@@ -524,6 +527,7 @@ test('message_child: only one’s own children; queued while it works', async ()
   sessions.all.get(kid)!.live = 'idle';
   assert.match(await call('claude:p', 'message_child', { key: kid, text: 'Add a total row.' }), /^Sent\./);
   assert.equal(sessions.delivered.at(-1)!.text, 'Message from the session that started you:\n\nAdd a total row.');
+  assert.equal(sessions.delivered.at(-1)!.lead, true, 'from its lead');
   sessions.all.get(kid)!.live = 'working';
   assert.match(await call('claude:p', 'message_child', { key: kid, text: 'And a chart.' }), /^Queued:/);
 });
@@ -946,6 +950,34 @@ test('a Claude Code parent’s Standard helper stays Claude Code on Sonnet, thou
     assert.equal(o.acpAgent, 'console');
     assert.equal(o.model, 'claude/sonnet');
   });
+});
+
+test('a Grok plan’s model named plainly goes to Custom from a Claude Code parent, and stays with a Grok Build parent; its exact id is always Custom', async () => {
+  const grok: AgentModel = { id: 'grok/grok-4.7', label: 'Grok 4.7', provider: 'grok', baseUrl: '', model: 'grok-4.7', tools: 'text' };
+  fs.writeFileSync(AGENT_FILE, JSON.stringify({ models: [...MODELS, grok] }));
+  try {
+    const k = leadKey('grok1');
+    noteAsked(db, k, 'Send the Custom model Grok 4.7 through Custom for this part.');
+    await call(k, 'start_child_session', { brief: 'Check the numbers in the report.', model: 'grok-4.7' });
+    let o = sessions.created.at(-1)!;
+    assert.deepEqual([o.agent, o.acpAgent, o.model], ['acp', 'console', 'grok/grok-4.7'], 'Claude Code has no Grok of its own: Custom runs it on the plan');
+    await call(k, 'start_child_session', { brief: 'Same, by its exact id.', model: 'grok/grok-4.7' });
+    o = sessions.created.at(-1)!;
+    assert.deepEqual([o.agent, o.acpAgent, o.model], ['acp', 'console', 'grok/grok-4.7']);
+    // A Grok Build parent stays with its own program (the agent must be one the person added).
+    saveAcpAgent(db, ACP_PRESETS.find((a) => a.id === 'grok')!);
+    const g = 'acp:grok-lead';
+    sessions.add(g, { agent: 'acp', acpAgent: 'grok', model: 'grok-4.7', live: 'working', mode: 'edits', title: 'Grok lead', items: [user('Fix it')] });
+    await call(g, 'start_child_session', { brief: 'Check the numbers in the report.', model: 'grok-4.7' });
+    o = sessions.created.at(-1)!;
+    assert.deepEqual([o.agent, o.acpAgent, o.model], ['acp', 'grok', 'grok-4.7']);
+    noteAsked(db, g, 'Send the Custom model Grok 4.7 through Custom for this part.');
+    await call(g, 'start_child_session', { brief: 'Same, through Custom.', model: 'grok/grok-4.7' });
+    o = sessions.created.at(-1)!;
+    assert.deepEqual([o.agent, o.acpAgent, o.model], ['acp', 'console', 'grok/grok-4.7']);
+  } finally {
+    fs.writeFileSync(AGENT_FILE, JSON.stringify({ models: MODELS }));
+  }
 });
 
 test('a helper whose turn a restart of the app cut is not run again a tier up; one that failed otherwise is', async () => {

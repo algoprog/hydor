@@ -18,22 +18,22 @@ O app lê o seu uso quando você abre a página e a cada cinco minutos enquanto 
 
 ## Ler os limites de um plano
 
-A aba **Limites** tem um cartão para o Claude Code, um para o Codex, um para o Grok Build e um para o Antigravity CLI (depois que você os adicionar em [Configurações → Agentes → Mais agentes](/settings?s=agents)), e um para cada conta que você adicionou em [Configurações → Agentes → Contas](/settings?s=accounts). Em telas largas, ficam dois por linha; no celular, um embaixo do outro.
+A aba **Limites** tem um cartão para o Claude Code, um para o Codex, um para o Grok Build e um para o Antigravity CLI (depois que estiverem configurados: com login em Contas, ou adicionados em [Configurações → Agentes → Mais agentes](/settings?s=agents)), e um para cada conta que você adicionou em [Configurações → Agentes → Contas](/settings?s=accounts). Em telas largas, ficam dois por linha; no celular, um embaixo do outro.
 
 Cada cartão mostra o e-mail e o plano da conta, há quanto tempo os números foram lidos e uma linha por limite (um período de tempo com um teto de uso):
 
 - Claude Code: **Current session (5 h)**, **Weekly · all models** e limites semanais para um só modelo, como **Weekly · Sonnet only**.
 - Codex: **5-hour window**, **Semanal** ou janelas de outras durações. Quando o Codex tem vários limites, cada linha começa com o nome do limite.
-- Grok Build: **Semanal**, com a data de renovação. O cartão também informa o plano (SuperGrok, SuperGrok Plus ou SuperGrok Heavy). O login próprio do Grok tem seu cartão, e cada conta Grok que você adicionou tem o dela.
-- Antigravity CLI: sem linhas. Depois de adicioná-lo, o cartão **Antigravity CLI** mostra o e-mail e o plano e diz "Antigravity CLI shows how much of your plan is left with /usage in its own terminal." O app não lê a cota dele, porque a orientação do Google impede chamadas feitas em segundo plano. Os planos Google AI Pro e Ultra são renovados a cada cinco horas até um limite semanal; Free e Plus têm um limite semanal.
+- Grok Build: quanto do uso do plano o período já consumiu, **Semanal** em geral (ou **Mensal** ou **Diário**, conforme o período do seu plano), com a data de renovação. Os números são do próprio Grok. O cartão também informa o plano (SuperGrok Heavy, por exemplo). O login próprio do Grok tem seu cartão, e cada conta Grok que você adicionou tem o dela.
+- Antigravity CLI: sem linhas. Depois de configurado, o cartão **Antigravity CLI** mostra o e-mail e o plano e diz "Antigravity CLI shows how much of your plan is left with /usage in its own terminal." O app não lê a cota dele: só inicia o Antigravity CLI em sessões que você começa e como subagente que você pede. Os planos Google AI Pro e Ultra são renovados a cada cinco horas até um limite semanal; Free e Plus têm um limite semanal.
 
 Cada linha mostra a porcentagem usada, uma barra, a porcentagem restante e quando ocorre a renovação ("resets in 2 h 15 min"; passe o mouse para ver o horário exato). Um sinal de aviso aparece a partir de 90%.
 
 Dependendo do plano, o cartão também mostra:
 
 - **Uso extra** (Claude): se o uso pago além dos limites do plano está ativado e quanto do limite mensal já foi gasto.
-- **Créditos** (Codex, Grok Build): seu saldo de créditos, ou "Unlimited".
-- **Pague conforme o uso** (Grok Build): quando o plano tem essa opção, quanto você gastou nela neste mês em relação ao teto ("$12.00 of $50.00 this month").
+- **Créditos** (Codex, Grok Build): seu saldo de créditos (no Grok Build, o saldo pré-pago em dólares), ou "Unlimited".
+- **Pague conforme o uso** (Grok Build): quando o plano tem essa opção ativada, quanto você gastou nela neste mês em relação ao teto ("$12.00 of $50.00 this month").
 - **Renovações de limite**: renovações que você pode usar agora (veja [Usar uma renovação de limite](#use-a-limit-reset)).
 - **Esta semana por superfície** (Claude): como o uso desta semana se divide entre os lugares onde você usa o Claude.
 - **Tokens por dia** (Codex): um gráfico dos últimos 30 dias, com seu total de todo o período. Um token é um pedaço de palavra; os modelos contam o que leem e escrevem em tokens.
@@ -41,14 +41,13 @@ Dependendo do plano, o cartão também mostra:
 Quando algo está errado, o cartão avisa:
 
 - "Not signed in" com **Entrar em Configurações** (para o Grok Build: "Sign in to see Grok's plan usage.");
-- em um plano gerenciado por uma equipe, o cartão do Grok Build diz "Usage limits are managed by your team.", pois ele não tem limites próprios para mostrar;
 - "No usage limits reported for this plan";
 - um erro com **Verifique o login em Configurações**;
 - "Showing the last known numbers: …" quando a última leitura falhou.
 
 ## O que acontece ao atingir um limite
 
-Quando o uso de um plano se esgota, a vez do agente é interrompida. No Grok Build, isso significa o limite semanal, o limite de créditos ou o teto de gastos do Pague conforme o uso; um limite de taxa curto (uma rajada de requisições) não conta e passa sozinho. Um aviso diz de quem é o limite atingido, qual é e quando ele é renovado: "You've hit the Claude Code usage limit" (ou Codex, Grok Build ou Antigravity CLI) com uma conta desse agente, "All your Claude Code accounts have hit their usage limit" quando você tem várias e nenhuma tem mais uso disponível, ou a conta pelo nome ("Work has hit its usage limit") quando outra ainda tem. Ele aparece:
+Quando o uso de um plano se esgota, a vez do agente é interrompida. No Grok Build, isso significa o limite do plano esgotado sem créditos pré-pagos nem Pague conforme o uso restantes (o aviso diz "Limite semanal", ou "Limite de gastos" quando é esse teto que acabou); um limite de taxa curto (uma rajada de requisições) não conta e passa sozinho. Um aviso diz de quem é o limite atingido, qual é e quando ele é renovado: "You've hit the Claude Code usage limit" (ou Codex, Grok Build ou Antigravity CLI) com uma conta desse agente, "All your Claude Code accounts have hit their usage limit" quando você tem várias e nenhuma tem mais uso disponível, ou a conta pelo nome ("Work has hit its usage limit") quando outra ainda tem. Ele aparece:
 
 - na página inicial, acima da caixa de mensagem, para o agente (e a conta) que você escolheu;
 - em uma sessão, acima da caixa de mensagem;
@@ -61,11 +60,11 @@ O aviso oferece o que você pode fazer:
 
 Quando o uso volta, mas uma sessão ainda vai continuar, o aviso diz "Continues by itself in …", com **Cancelar**.
 
-O Antigravity CLI é diferente. Quando a cota dele se esgota ("Individual quota reached… Resets in 2h39m52s"), a vez é interrompida, e o aviso diz que ele atingiu o limite de uso e quando é renovado, com a frase "O Antigravity CLI não continua sozinho (os termos do Google para os planos dele permitem apenas turnos iniciados por você), então envie uma mensagem quando o limite for renovado." Ele não tem o botão **Retomar na renovação**, e **Retomar após limites de uso** não se aplica a ele. O aviso também informa quando os créditos Google AI ficam muito baixos ("AI credits").
+O Antigravity CLI é diferente. Quando a cota dele se esgota ("Individual quota reached… Resets in 2h39m52s"), a vez é interrompida, e o aviso diz que ele atingiu o limite de uso e quando é renovado, com a frase "O Antigravity CLI não continua sozinho (o Hydor não inicia turnos por conta própria no seu plano Google AI), então envie uma mensagem quando o limite for redefinido." Ele não tem o botão **Retomar na renovação**, e **Retomar após limites de uso** não se aplica a ele. O aviso também informa quando os créditos Google AI ficam muito baixos ("Créditos de IA").
 
 ## Continuar sessões automaticamente após um limite
 
-Para que toda sessão que atinge um limite continue sozinha, abra [Configurações → App → Geral](/settings?s=general&find=Resume%20after%20usage%20limits) e ative **Retomar após limites de uso** (quando uma vez do agente é interrompida porque o uso de um plano acabou, a sessão continua sozinha um minuto depois da renovação do limite). Ela vem desativada. Funciona mesmo sem nenhum navegador aberto. Nunca se aplica a uma sessão do Antigravity CLI: os termos do Google para os planos dele só permitem vezes iniciadas por você, então envie uma mensagem depois que o limite for renovado. Com a opção ativada, a sessão não mostra aviso quando um limite a interrompe: uma linha acima da caixa de mensagem diz de quem é o limite atingido (como o aviso faz), qual limite e "Continues by itself in …", com **Usar uma renovação** quando a conta tem uma, e **Cancelar**.
+Para que toda sessão que atinge um limite continue sozinha, abra [Configurações → App → Geral](/settings?s=general&find=Resume%20after%20usage%20limits) e ative **Retomar após limites de uso** (quando uma vez do agente é interrompida porque o uso de um plano acabou, a sessão continua sozinha um minuto depois da renovação do limite). Ela vem desativada. Funciona mesmo sem nenhum navegador aberto. Nunca se aplica a uma sessão do Antigravity CLI: o Hydor não inicia turnos por conta própria no seu plano Google AI, então envie uma mensagem depois que o limite for renovado. Com a opção ativada, a sessão não mostra aviso quando um limite a interrompe: uma linha acima da caixa de mensagem diz de quem é o limite atingido (como o aviso faz), qual limite e "Continues by itself in …", com **Usar uma renovação** quando a conta tem uma, e **Cancelar**.
 
 Como funciona o tempo, com a opção ativada ou com **Retomar na renovação**:
 

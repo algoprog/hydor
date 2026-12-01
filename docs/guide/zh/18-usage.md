@@ -18,22 +18,22 @@ Claude Code、Codex 和 Grok Build 都按带有用量限制的套餐运行，Ant
 
 ## 查看套餐的限制
 
-**限制**标签页为 Claude Code、Codex、Grok Build 各有一张卡片，Antigravity CLI 也有一张（在你于[设置 → 智能体 → 更多智能体](/settings?s=agents)中添加之后），你在[设置 → 智能体 → 账户](/settings?s=accounts)中添加的每个账户也各有一张。在宽屏上每行放两张；在手机上则一张接一张地竖排。
+**限制**标签页为 Claude Code、Codex、Grok Build 各有一张卡片，Antigravity CLI 也有一张（在设置完成之后：在“账户”下登录，或在[设置 → 智能体 → 更多智能体](/settings?s=agents)中添加），你在[设置 → 智能体 → 账户](/settings?s=accounts)中添加的每个账户也各有一张。在宽屏上每行放两张；在手机上则一张接一张地竖排。
 
 每张卡片显示账户的邮箱和套餐、数字是多久前读取的，以及每项限制一行（一段时间窗口加上用量上限）：
 
 - Claude Code：**Current session (5 h)**、**Weekly · all models**，以及针对某一个模型的每周限制，例如 **Weekly · Sonnet only**。
 - Codex：**5-hour window**、**每周**，或其他时长的窗口。当 Codex 有多项限制时，每一行都以该限制的名称开头。
-- Grok Build：**每周**，并显示何时重置。卡片还会注明套餐名称（SuperGrok、SuperGrok Plus 或 SuperGrok Heavy）。Grok 自己的登录有一张卡片，你添加的每个 Grok 账户也各有一张。
-- Antigravity CLI：没有任何行。添加之后，它的 **Antigravity CLI** 卡片会显示邮箱和套餐，并说明“Antigravity CLI shows how much of your plan is left with /usage in its own terminal.”应用不会读取它的额度，因为 Google 的指引不允许在后台发起调用。它的 Google AI Pro 和 Ultra 套餐每五小时刷新一次，直至达到每周上限；Free 和 Plus 套餐只有每周上限。
+- Grok Build：该周期已用掉套餐用量的多少，通常是**每周**（也可能是**按月**或**每日**，取决于你的套餐周期），并显示何时重置。这些数字来自 Grok 自己。卡片还会注明套餐名称（例如 SuperGrok Heavy）。Grok 自己的登录有一张卡片，你添加的每个 Grok 账户也各有一张。
+- Antigravity CLI：没有任何行。设置完成后，它的 **Antigravity CLI** 卡片会显示邮箱和套餐，并说明“Antigravity CLI shows how much of your plan is left with /usage in its own terminal.”应用不会读取它的额度：它只会在你发起的会话中，以及你要求的子智能体中启动 Antigravity CLI。它的 Google AI Pro 和 Ultra 套餐每五小时刷新一次，直至达到每周上限；Free 和 Plus 套餐只有每周上限。
 
 每一行会给出已用百分比、一条进度条、剩余百分比，以及何时重置（“resets in 2 h 15 min”；悬停可看到确切时间）。达到 90% 或以上时会出现警告标志。
 
 根据套餐不同，卡片还会显示：
 
 - **额外用量**（Claude）：超出套餐限制的付费使用是否已开启，以及已花掉月度上限的多少。
-- **额度**（Codex、Grok Build）：你的额度余额，或“Unlimited”。
-- **按用量付费**（Grok Build）：套餐支持时，显示你本月在其上的花费与上限的对比（“$12.00 of $50.00 this month”）。
+- **额度**（Codex、Grok Build）：你的额度余额（对于 Grok Build，是以美元计的预付余额），或“Unlimited”。
+- **按用量付费**（Grok Build）：套餐开启该功能时，显示你本月在其上的花费与上限的对比（“$12.00 of $50.00 this month”）。
 - **限额重置**：你现在可以使用的重置（见[使用限额重置](#use-a-limit-reset)）。
 - **本周按使用端**（Claude）：本周的用量在你使用 Claude 的各个地方之间如何分布。
 - **每日 Token**（Codex）：最近 30 天的图表，以及你的累计总数。token 是一个词的片段；模型用 token 来计算它们的阅读量和写作量。
@@ -41,14 +41,13 @@ Claude Code、Codex 和 Grok Build 都按带有用量限制的套餐运行，Ant
 出现问题时，卡片会告诉你：
 
 - “Not signed in”，并附有**在设置中登录**（对于 Grok Build：“Sign in to see Grok's plan usage.”）；
-- 对于由团队管理的套餐，Grok Build 的卡片会显示“Usage limits are managed by your team.”，因为它没有自己的限制可显示；
 - “No usage limits reported for this plan”；
 - 一条错误，附有**请在设置中检查登录**；
 - 当最近一次读取失败时，显示“Showing the last known numbers: …”。
 
 ## 达到限制时会发生什么
 
-当套餐的用量用完时，智能体的当前轮次会停止。对于 Grok Build，这指的是它的每周限制、额度限制或按用量付费的花费上限；短暂的速率限制（一阵密集的请求）不算，它会自行过去。系统会弹出通知，说明是谁的限制被触发、是哪一项限制以及何时重置：“You've hit the Claude Code usage limit”（或 Codex、Grok Build、Antigravity CLI），即该智能体只有一个账户时；“All your Claude Code accounts have hit their usage limit”，即你有多个账户而且都没有剩余用量时；或者以账户名称显示（“Work has hit its usage limit”），即另一个账户仍有剩余时。通知会出现在：
+当套餐的用量用完时，智能体的当前轮次会停止。对于 Grok Build，这指的是其套餐的上限已用完，且预付额度和按用量付费都已没有剩余（通知会显示“Weekly limit”，如果用完的是花费上限，则显示“Spending cap”）；短暂的速率限制（一阵密集的请求）不算，它会自行过去。系统会弹出通知，说明是谁的限制被触发、是哪一项限制以及何时重置：“You've hit the Claude Code usage limit”（或 Codex、Grok Build、Antigravity CLI），即该智能体只有一个账户时；“All your Claude Code accounts have hit their usage limit”，即你有多个账户而且都没有剩余用量时；或者以账户名称显示（“Work has hit its usage limit”），即另一个账户仍有剩余时。通知会出现在：
 
 - 起始页上，消息框的上方，针对你选择的智能体（和账户）；
 - 会话中，消息框的上方；
@@ -61,17 +60,18 @@ Claude Code、Codex 和 Grok Build 都按带有用量限制的套餐运行，Ant
 
 用量恢复后，如果某个会话仍待继续，通知会显示“Continues by itself in …”，并带有**取消**。
 
-Antigravity CLI 是个例外。当它的额度用完时（“Individual quota reached… Resets in 2h39m52s”），该轮次会停止，通知会说明它已达到用量限制以及何时重置，并附上这句话：“Antigravity CLI 不会自行继续（Google 的套餐条款只允许由你发起的轮次），所以请在重置后发送一条消息。”它没有**重置时继续**按钮，**用量限制解除后继续**也不适用于它。当 Google AI 额度过低时（“AI credits”），通知也会告诉你。
+Antigravity CLI 是个例外。当它的额度用完时（“Individual quota reached… Resets in 2h39m52s”），该轮次会停止，通知会说明它已达到用量限制以及何时重置，并附上这句话：“Antigravity CLI 不会自动继续（Hydor 不会在你的 Google AI 套餐上自行发起任何一轮对话），所以请在重置后发送一条消息。”它没有**重置时继续**按钮，**用量限制解除后继续**也不适用于它。当 Google AI 额度过低时（“AI 额度”），通知也会告诉你。
 
 ## 达到限制后自动继续会话
 
-若想让每个达到限制的会话都自动继续，请打开[设置 → 应用 → 通用](/settings?s=general&find=Resume%20after%20usage%20limits)，并开启**用量限制解除后继续**（当某一轮因套餐用量用完而停止时，会话会在限制重置一分钟后自动继续）。它默认是关闭的，直到你开启。它在没有打开任何浏览器时也能工作。它绝不适用于 Antigravity CLI 会话：Google 对其套餐的条款只允许由你自己发起的轮次，所以请在它的限制重置后发送一条消息。开启后，会话在被限制停止时不会显示警告：消息框上方的一行会说明是谁的限制被触发了（与通知一样）、是哪一项限制，以及“Continues by itself in …”，当账户持有重置时附带**使用一次重置**，另外还有**取消**。
+若想让每个达到限制的会话都自动继续，请打开[设置 → 应用 → 通用](/settings?s=general&find=Resume%20after%20usage%20limits)，并开启**用量限制解除后继续**（当某一轮因套餐用量用完而停止时，会话会在限制重置一分钟后自动继续）。它默认是关闭的，直到你开启。它在没有打开任何浏览器时也能工作。它绝不适用于 Antigravity CLI 会话：Hydor 不会在你的 Google AI 套餐上自行发起任何一轮对话，所以请在它的限制重置后发送一条消息。开启后，会话在被限制停止时不会显示警告：消息框上方的一行会说明是谁的限制被触发了（与通知一样）、是哪一项限制，以及“Continues by itself in …”，当账户持有重置时附带**使用一次重置**，另外还有**取消**。
 
 无论使用该开关还是**重置时继续**，时间是这样安排的：
 
 - 会话在限制重置一分钟后到期，以提供方最近一次报告的时间为准。会话等待期间，应用会不时读取用量，重置临近时更频繁，并且如果提供方改动了重置时间，应用也会随之调整。
 - 如果限制提前解除（你使用了一次重置，或用另一个账户登录了），会话会立即继续。如果它在最近 15 分钟内以那种方式继续、又再次触及限制，它会在这 15 分钟过后再试（若重置更早，则在重置时），通知会说明时间。使用限额重置会立即继续它。
 - 只有真正被限制中断的轮次才会被继续，刚好在套餐用量达到 100% 时完成的轮次不会。当会话不靠它继续下去时，已计划的继续会被取消：你发送了消息或点击了**停止**，或者某一轮正常完成了。智能体在等待期间自己发起的轮次（当它自己的后台任务或子智能体在同一限制下停止时）不会取消它。用**停止**停下的会话绝不会自动继续，即使限制的错误先出现也一样，直到你给它发送消息。
+- 通知上的**取消**会停止已计划的继续。
 
 当该智能体（Claude Code、Codex 或 Grok Build）有多个账户时，[**达到限额时切换账户**](/settings?s=accounts&find=Switch%20accounts%20at%20a%20limit)会让会话立即改用另一个账户继续，而不是等待，只有当所有账户都达到限制时才会等待（见[智能体、账户和模型](/guide/agents-models#use-all-your-accounts-switch-at-a-limit)）。对于 Claude Code，[**达到限额时使用 API 额度**](/settings?s=accounts&find=Use%20API%20credit%20at%20a%20limit)可以在那时让它继续，改为记在你保存的 Anthropic API 密钥上计费，而不是等待（见[当所有账户都达到限额时使用 API 额度](/guide/agents-models#use-api-credit-when-every-account-is-at-its-limit)）。
 

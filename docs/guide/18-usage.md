@@ -18,22 +18,22 @@ The app reads your usage when you open the page, and every five minutes while th
 
 ## Read a plan's limits
 
-The **Limits** tab has a card for Claude Code, one for Codex, one for Grok Build and one for Antigravity CLI (once you have added them in [Settings → Agents → More agents](/settings?s=agents)), and one for each account you added in [Settings → Agents → Accounts](/settings?s=accounts). On a wide screen they sit two to a row; on a phone, one under the other.
+The **Limits** tab has a card for Claude Code, one for Codex, one for Grok Build and one for Antigravity CLI (once they are set up: signed in to under Accounts, or added in [Settings → Agents → More agents](/settings?s=agents)), and one for each account you added in [Settings → Agents → Accounts](/settings?s=accounts). On a wide screen they sit two to a row; on a phone, one under the other.
 
 Each card shows the account's email and plan, how long ago the numbers were read, and one row per limit (a window of time with a cap on use):
 
 - Claude Code: **Current session (5 h)**, **Weekly · all models**, and weekly limits for one model, such as **Weekly · Sonnet only**.
 - Codex: **5-hour window**, **Weekly**, or windows of other lengths. When Codex has several limits, each row starts with the limit's name.
-- Grok Build: **Weekly**, with when it resets. The card also names the plan (SuperGrok, SuperGrok Plus or SuperGrok Heavy). Grok's own sign-in has its card, and each Grok account you added has one.
-- Antigravity CLI: no rows. Once you have added it, its **Antigravity CLI** card shows the email and plan, and says "Antigravity CLI shows how much of your plan is left with /usage in its own terminal." The app does not read its quota, because Google's guidance rules out calls made in the background. Its Google AI Pro and Ultra plans refresh every five hours up to a weekly limit; Free and Plus have a weekly limit.
+- Grok Build: how much of the plan's usage the period has used, **Weekly** as a rule (or **Monthly** or **Daily**, as your plan's period is), with when it resets. The numbers are Grok's own. The card also names the plan (SuperGrok Heavy, say). Grok's own sign-in has its card, and each Grok account you added has one.
+- Antigravity CLI: no rows. Once it is set up, its **Antigravity CLI** card shows the email and plan, and says "Antigravity CLI shows how much of your plan is left with /usage in its own terminal." The app does not read its quota: it starts Antigravity CLI only in sessions you start and as a subagent you ask for. Its Google AI Pro and Ultra plans refresh every five hours up to a weekly limit; Free and Plus have a weekly limit.
 
 Each row gives the percentage used, a bar, the percentage left, and when it resets ("resets in 2 h 15 min"; hover for the exact time). A warning sign appears at 90% or more.
 
 Depending on the plan, the card also shows:
 
 - **Extra usage** (Claude): whether paid use beyond the plan's limits is on, and how much of its monthly limit is spent.
-- **Credits** (Codex, Grok Build): your credit balance, or "Unlimited".
-- **Pay as you go** (Grok Build): when the plan has it, what you spent on it this month against its cap ("$12.00 of $50.00 this month").
+- **Credits** (Codex, Grok Build): your credit balance (for Grok Build, its prepaid balance in dollars), or "Unlimited".
+- **Pay as you go** (Grok Build): when the plan has it turned on, what you spent on it this month against its cap ("$12.00 of $50.00 this month").
 - **Limit resets**: resets you can use now (see [Use a limit reset](#use-a-limit-reset)).
 - **This week by surface** (Claude): how this week's use splits between the places you use Claude.
 - **Tokens per day** (Codex): a chart of the last 30 days, with your lifetime total. A token is a piece of a word; models count their reading and writing in tokens.
@@ -41,14 +41,13 @@ Depending on the plan, the card also shows:
 When something is wrong, the card says so:
 
 - "Not signed in" with **Sign in in Settings** (for Grok Build: "Sign in to see Grok's plan usage.");
-- on a plan run by a team, Grok Build's card says "Usage limits are managed by your team.", since it has no limits of its own to show;
 - "No usage limits reported for this plan";
 - an error with **Check the sign-in in Settings**;
 - "Showing the last known numbers: …" when the latest read failed.
 
 ## What happens when you hit a limit
 
-When a plan's usage runs out, the agent's turn stops. For Grok Build that means its weekly limit, its credit limit or its pay-as-you-go spending cap; a short rate limit (a burst of requests) is not one, and passes by itself. A notice says whose limit it hit, which limit it is and when it resets: "You've hit the Claude Code usage limit" (or Codex, Grok Build or Antigravity CLI) with one account of that agent, "All your Claude Code accounts have hit their usage limit" when you have several and none has usage left, or the account by its name ("Work has hit its usage limit") when another still has some. It shows:
+When a plan's usage runs out, the agent's turn stops. For Grok Build that means its plan's limit used up with neither prepaid credits nor pay as you go left (the notice says "Weekly limit", or "Spending cap" when that cap is what ran out); a short rate limit (a burst of requests) is not one, and passes by itself. A notice says whose limit it hit, which limit it is and when it resets: "You've hit the Claude Code usage limit" (or Codex, Grok Build or Antigravity CLI) with one account of that agent, "All your Claude Code accounts have hit their usage limit" when you have several and none has usage left, or the account by its name ("Work has hit its usage limit") when another still has some. It shows:
 
 - on the start page, above the message box, for the agent (and account) you picked;
 - in a session, above the message box;
@@ -61,11 +60,11 @@ The notice offers what you can do:
 
 Once usage is back but a session is still due to continue, the notice reads "Continues by itself in …", with **Cancel**.
 
-Antigravity CLI is different. When its quota runs out ("Individual quota reached… Resets in 2h39m52s"), the turn stops, and the notice says it hit its usage limit and when it resets, with the line "Antigravity CLI doesn’t continue by itself (Google’s terms for its plans allow only turns you start), so send a message once it resets." It has no **Resume at reset** button, and **Resume after usage limits** does not apply to it. The notice also tells you when Google AI credits run too low ("AI credits").
+Antigravity CLI is different. When its quota runs out ("Individual quota reached… Resets in 2h39m52s"), the turn stops, and the notice says it hit its usage limit and when it resets, with the line "Antigravity CLI doesn’t continue by itself (Hydor starts no turns of its own on your Google AI plan), so send a message once it resets." It has no **Resume at reset** button, and **Resume after usage limits** does not apply to it. The notice also tells you when Google AI credits run too low ("AI credits").
 
 ## Continue sessions automatically after a limit
 
-To have every session that hits a limit continue by itself, open [Settings → App → General](/settings?s=general&find=Resume%20after%20usage%20limits) and turn on **Resume after usage limits** (when a turn stops because a plan's usage ran out, the session continues by itself a minute after the limit resets). It is off until you turn it on. It works while no browser is open. It never applies to an Antigravity CLI session: Google's terms for its plans allow only turns you start yourself, so send a message once its limit resets. With it on, a session shows no warning when a limit stops it: a line above the message box says whose limit it hit (as the notice does), which limit and "Continues by itself in …", with **Use a reset** when the account holds one, and **Cancel**.
+To have every session that hits a limit continue by itself, open [Settings → App → General](/settings?s=general&find=Resume%20after%20usage%20limits) and turn on **Resume after usage limits** (when a turn stops because a plan's usage ran out, the session continues by itself a minute after the limit resets). It is off until you turn it on. It works while no browser is open. It never applies to an Antigravity CLI session: Hydor starts no turns of its own on your Google AI plan, so send a message once its limit resets. With it on, a session shows no warning when a limit stops it: a line above the message box says whose limit it hit (as the notice does), which limit and "Continues by itself in …", with **Use a reset** when the account holds one, and **Cancel**.
 
 How the timing works, with the switch or with **Resume at reset**:
 

@@ -60,7 +60,8 @@ export function reviewersFor(s: Pick<SessionSummary, 'agent' | 'model'>, models:
 }
 
 /**
- * The reviewers offered for a session: Claude and Codex only when signed in here (and so the models of their plans), and
+ * The reviewers offered for a session: Claude and Codex only when signed in here (and so the models of their plans; a Grok
+ * plan's models are listed only while it is signed in), and
  * a confidential session's work only to another model on this computer (server/confidential). With one of the two out,
  * the other stays first; with neither to offer, Custom's models, those its tiers name first (Best, Max, Standard), so
  * the suggested one is a strong one.

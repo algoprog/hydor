@@ -130,14 +130,16 @@ const modelList = (models: AgentModel[]) => models.map((m) => `${m.id} (${m.labe
 
 /**
  * The Custom model a child asked for by model alone (no agent named) is, when that makes it a Custom session: by its
- * exact id, or by a name no program of its parent's own serves. Custom's models of your plans carry Claude Code's and
- * Codex's own plain names (opus, sonnet, a Codex model's): a Claude Code or Codex parent's subagent asked for one, as
+ * exact id, or by a name no program of its parent's own serves. Custom's models of your plans carry Claude Code's,
+ * Codex's and Grok Build's own plain names (opus, sonnet, a Codex model's, grok-4.7): a Claude Code, Codex or Grok Build parent's subagent asked for one, as
  * its tier asks (Standard is sonnet for Claude Code), stays with its parent's program, with that program's own tools.
  */
-function customModelFor(models: AgentModel[], model: string, parent: Agent): AgentModel | undefined {
+function customModelFor(models: AgentModel[], model: string, parent: Agent, parentAcp?: string): AgentModel | undefined {
   const m = model ? findModel(models, model) : undefined;
   if (!m || m.id.toLowerCase() === model.trim().toLowerCase()) return m;
-  return isSubscription(m.provider) && m.provider === parent ? undefined : m;
+  // Grok Build is an ACP agent of its own: a model of the Grok plan named plainly stays with a Grok Build parent too.
+  const program = parent === 'acp' && parentAcp === 'grok' ? 'grok' : parent;
+  return isSubscription(m.provider) && m.provider === program ? undefined : m;
 }
 
 /** The agent and model a child runs with, from the tool's arguments; the same agent as the parent by default. */
@@ -145,7 +147,7 @@ export function pickAgent(d: Deps, ctx: Pick<RunCtx, 'agent' | 'acpAgent' | 'key
   const models = customModels();
   const model = String(modelArg ?? '').trim();
   let want = String(agentArg ?? '').trim().toLowerCase();
-  if (!want) want = customModelFor(models, model, ctx.agent) ? 'custom' : ctx.agent === 'acp' ? (ctx.acpAgent === CONSOLE_ID ? 'custom' : (ctx.acpAgent ?? 'custom')) : ctx.agent;
+  if (!want) want = customModelFor(models, model, ctx.agent, ctx.acpAgent) ? 'custom' : ctx.agent === 'acp' ? (ctx.acpAgent === CONSOLE_ID ? 'custom' : (ctx.acpAgent ?? 'custom')) : ctx.agent;
   if (want === 'custom' || want === CONSOLE_ID) {
     if (!models.length) throw new Error('Custom has no models yet: the user adds them in Settings → Models.');
     // A Custom parent's own model by default; from another agent, the model has to be named.
@@ -165,7 +167,7 @@ export function pickAgent(d: Deps, ctx: Pick<RunCtx, 'agent' | 'acpAgent' | 'key
 /** The program a child will run (for its tier's model), as pickAgent would choose it from the same arguments. */
 function programOf(ctx: Pick<RunCtx, 'agent' | 'acpAgent'>, agentArg: string, modelArg: string, models: AgentModel[]): { agent: Agent; acpAgent?: string } {
   let want = agentArg.trim().toLowerCase();
-  if (!want) want = customModelFor(models, modelArg, ctx.agent) ? 'custom' : ctx.agent === 'acp' ? (ctx.acpAgent === CONSOLE_ID ? 'custom' : (ctx.acpAgent ?? 'custom')) : ctx.agent;
+  if (!want) want = customModelFor(models, modelArg, ctx.agent, ctx.acpAgent) ? 'custom' : ctx.agent === 'acp' ? (ctx.acpAgent === CONSOLE_ID ? 'custom' : (ctx.acpAgent ?? 'custom')) : ctx.agent;
   if (want === 'custom' || want === CONSOLE_ID) return { agent: 'acp', acpAgent: CONSOLE_ID };
   if (want === 'claude' || want === 'claude code' || want === 'claude-code') return { agent: 'claude' };
   if (want === 'codex') return { agent: 'codex' };
@@ -462,6 +464,7 @@ async function startChild(
       worktree,
       title,
       remember: false,
+      subagent: true,
       account: target.agent === ctx.agent && target.agent !== 'acp' ? d.sessions.accountOf(ctx.key) : undefined,
       extra: { parent: ctx.key, ...(capUsd != null ? { capUsd } : {}), ...(named ? assistantExtra(named) : {}), ...(stepRec ? { stepUp: stepRec } : {}) },
     });
@@ -561,7 +564,7 @@ const MESSAGE: RunTool = {
     if (!text) throw new Error('The text is empty.');
     if (!childKeys(d.db, ctx.key).includes(key)) throw new Error('That is not one of your Hydor subagents: child_sessions lists them.');
     const queued = busy(d.sessions.summary(key));
-    await d.sessions.deliverOrQueue(key, `${FROM_LEAD}\n\n${text}`);
+    await d.sessions.deliverOrQueue(key, `${FROM_LEAD}\n\n${text}`, { lead: true });
     return queued ? 'Queued: it goes to the Hydor subagent when its current turn ends. Its reply comes to you as a message.' : 'Sent. Its reply comes to you as a message when its turn ends.';
   },
 };

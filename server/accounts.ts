@@ -2,7 +2,7 @@
 // the CLI's own (~/.claude, ~/.codex); each added one lives in a folder of its own under the app's data
 // (CLAUDE_CONFIG_DIR / CODEX_HOME / GROK_HOME), with its own sign-in and history. Settings, instructions, skills
 // and plugins are linked in from the default account, so only the sign-in differs. Antigravity CLI has its own sign-in
-// only: Google's terms for its consumer plans rule out rotating accounts automatically, so none are added for it.
+// only: Google does not support several accounts on one computer or switching between them, so none are added for it.
 import crypto from 'node:crypto';
 import { linkPath } from './platform.ts';
 import fs from 'node:fs';
@@ -315,7 +315,7 @@ export function moveAcross(src: string, dst: string) {
 }
 
 export function addAccount(db: DB, agent: AccountAgent, name: string): AgentAccount {
-  if (agent === 'antigravity' || (agent && !takesAddedAccounts(agent))) throw new HttpError(400, 'Antigravity CLI has its own sign-in only: Google’s terms for its plans rule out switching between accounts');
+  if (agent === 'antigravity' || (agent && !takesAddedAccounts(agent))) throw new HttpError(400, 'Antigravity CLI has its own sign-in only: Google does not support switching between accounts');
   if (agent !== 'claude' && agent !== 'codex' && agent !== 'grok') throw new HttpError(400, 'Pick Claude Code, Codex or Grok Build');
   const n = name.replace(/\s+/g, ' ').trim().slice(0, 40);
   if (!n) throw new HttpError(400, 'Name the account (Work, Personal…)');

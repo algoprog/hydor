@@ -106,9 +106,9 @@ You don’t have to know where an option lives: type what you want in the search
 
 ### Accounts
 
-[Settings → Accounts](/settings?s=accounts): the Claude Code, Codex, Grok Build and Antigravity CLI sign-ins every session uses. More in [Agents, accounts and models](/guide/agents-models).
+[Settings → Accounts](/settings?s=accounts): link your Claude, ChatGPT, Grok and Google AI (Gemini) subscriptions. More in [Agents, accounts and models](/guide/agents-models).
 
-- [**Accounts**](/settings?s=accounts&find=Accounts): The Claude Code, Codex, Grok Build and Antigravity CLI sign-ins sessions use, and more you add.
+- [**Accounts**](/settings?s=accounts&find=Accounts): The Claude, ChatGPT, Grok and Google AI plans your sessions use, and more accounts you add.
 - [**Switch accounts at a limit**](/settings?s=accounts&find=Switch%20accounts%20at%20a%20limit): A session that runs out of usage carries on with another account.
 - [**Use API credit at a limit**](/settings?s=accounts&find=Use%20API%20credit%20at%20a%20limit): When every Claude Code account is at its limit, sessions carry on billed to an Anthropic API key.
 - [**Agent programs**](/settings?s=accounts&find=Agent%20programs): Which agent programs, Grok Build among them, are installed, and installing the others.
@@ -124,13 +124,13 @@ You don’t have to know where an option lives: type what you want in the search
 
 ### Models
 
-[Settings → Models](/settings?s=models): models for Custom, the app’s own agent: your Claude and ChatGPT plans through Claude Code and Codex, models on this computer, and OpenRouter or other providers in the cloud. More in [Agents, accounts and models](/guide/agents-models).
+[Settings → Models](/settings?s=models): models for Custom, the app’s own agent: your Claude, ChatGPT and Grok plans, models on this computer, and OpenRouter or other providers in the cloud. More in [Agents, accounts and models](/guide/agents-models).
 
 - [**Helper model**](/settings?s=models&find=Helper%20model): The model for small jobs beside sessions.
 - [**Tiers**](/settings?s=models&find=Tiers): The model Quick, Standard, Best and Max mean for each program: a session leads on Best or Max, and its subagents get Standard and Quick.
 - [**Lead with subagents**](/settings?s=models&find=Lead%20with%20subagents): A session’s main agent plans, hands clear parts to subagents on cheaper tiers and checks their work.
 - [**Max for hard problems**](/settings?s=models&find=Max%20for%20hard%20problems): A main agent on Automatic may move itself to Max when a problem proves harder than Best can manage.
-- [**Your subscriptions**](/settings?s=models&find=Your%20subscriptions): The models of your Claude and ChatGPT plans, which Custom can use through Claude Code and Codex.
+- [**Your subscriptions**](/settings?s=models&find=Your%20subscriptions): The models of your Claude, ChatGPT and Grok plans, which Custom can use through Claude Code, Codex and Grok Build.
 - [**On this machine**](/settings?s=models&find=On%20this%20machine): Models installed here, and their downloads.
 - [**Add a model from Hugging Face**](/settings?s=models&find=Add%20a%20model%20from%20Hugging%20Face): The ones suggested for this computer, or search, see how each would run here, and install it.
 - [**OpenRouter**](/settings?s=models&find=OpenRouter): Models through OpenRouter, with your key.

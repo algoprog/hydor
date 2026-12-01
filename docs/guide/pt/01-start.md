@@ -176,7 +176,7 @@ Em um terminal, `hydor away` lista o mesmo e `hydor away seen` a limpa (veja [Hy
 
 ## Comece sua primeira sessão
 
-1. Confirme que o agente pode trabalhar. O Claude Code e o Codex precisam que você esteja conectado: abra [Configurações → Agentes → Contas](/settings?s=accounts&find=Accounts), encontre o grupo **Contas**, pressione **Entrar** ao lado do agente e siga os passos (você abre um link, aprova e cola ou digita um código). O Custom precisa de um modelo: adicione um em [Configurações → Agentes → Modelos](/settings?s=models). O tour de boas-vindas faz isso com você na primeira vez. Veja [Agentes, contas e modelos](/guide/agents-models).
+1. Confirme que o agente pode trabalhar. O Claude Code, o Codex, o Grok Build e o Antigravity CLI funcionam depois que você entra neles: abra [Configurações → Agentes → Contas](/settings?s=accounts&find=Accounts), encontre o grupo **Contas**, pressione **Entrar** ao lado do agente e siga os passos (você abre um link, aprova e cola ou digita um código). O Custom precisa de um modelo: adicione um em [Configurações → Agentes → Modelos](/settings?s=models). O tour de boas-vindas faz isso com você na primeira vez. Veja [Agentes, contas e modelos](/guide/agents-models).
 2. Pressione **Nova sessão** no topo da barra lateral. O app abre na página inicial também.
 3. Pressione **Executa em** sob a caixa de mensagem e escolha o programa. **Modelo**, ao lado, escolhe o modelo dele; o marcado como "padrão" serve para começar.
 4. Pressione **Pasta** e escolha onde o agente trabalha:
