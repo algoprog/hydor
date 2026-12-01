@@ -4,10 +4,14 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { sessionFolderList, type SessionFolder } from '@shared/sidebar';
+import { placeKey } from '@shared/start';
 import type { SessionSummary } from '@shared/types';
 import { api, del, enc, patch, post } from '../../lib/api';
 import { onFeatureEvent } from '../../lib/featureEvents';
-import { toastError, useSessions } from '../../lib/store';
+import { go } from '../../lib/nav';
+import { placePicks, saveStart, startSettings } from '../../lib/start';
+import { toastError, useApp, useSessions } from '../../lib/store';
+import { useSpacesStore } from '../spaces/state';
 
 export const useSessionFolderStore = create<{ list: SessionFolder[] | null }>(() => ({ list: null }));
 
@@ -63,4 +67,27 @@ export function moveToFolder(s: SessionSummary, folder: string | null) {
     useSessions.getState().upsert([{ ...now, extra: { ...now.extra, folder: before.extra?.folder } }]);
     toastError(e);
   });
+}
+
+/**
+ * The start page for a new session in a folder you made: in its project for a folder inside one (as the project's own
+ * pen does), else in a place outside any project (the folder shown last if it is none, else the default folder). The
+ * folder goes in the address (/?folder=<id>): the start page says so in a chip, and the session starts in it. It is for
+ * this one start and not kept with the start settings.
+ */
+export function startInFolder(f: SessionFolder) {
+  const s = startSettings();
+  if (f.space) {
+    const sp = useSpacesStore.getState().list?.find((x) => x.id === f.space);
+    if (!sp) return;
+    saveStart({ space: sp.id, cwd: sp.folder, task: false, ...placePicks(s, placeKey({ space: sp.id }), placeKey({ cwd: sp.folder })) }, true);
+  } else {
+    // The place picked last is a project (or its own folder): back to the default folder, in no project.
+    const list = useSpacesStore.getState().list;
+    const inProject = !!s.space || (!s.task && !!s.cwd && !!list?.some((x) => x.folder.replace(/[\\/]+$/, '') === s.cwd!.replace(/[\\/]+$/, '')));
+    const dir = useApp.getState().boot?.defaultCwd;
+    if (inProject && dir) saveStart({ space: null, cwd: dir, task: false, ...placePicks(s, placeKey({ cwd: dir })) }, true);
+  }
+  window.dispatchEvent(new CustomEvent('wa:place', { detail: { folder: f.id } }));
+  go(`/?folder=${enc(f.id)}`);
 }

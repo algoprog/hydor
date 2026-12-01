@@ -6,16 +6,16 @@ Un proyecto mantiene reunido un trabajo: sus sesiones, una carpeta para sus arch
 
 ## Qué es un proyecto
 
-Un proyecto es un trabajo con todo lo que le pertenece, como Proyectos en ChatGPT o Claude. Una declaración de impuestos, una tesis, un jardín, un sitio web: cada uno puede ser un proyecto. En la página de inicio eliges un proyecto por su nombre en lugar de una carpeta, y cada sesión que empieces en él:
+Un proyecto es un trabajo completo con todo lo que le pertenece, como los Proyectos de ChatGPT o de Claude. Una declaración de impuestos, una tesis, un jardín, un sitio web: cada uno puede ser un proyecto. En la página de inicio eliges un proyecto por su nombre en lugar de una carpeta, y cada sesión que empieces en él:
 
-- **trabaja en la carpeta del proyecto**. Al agente se le dice que esa carpeta contiene los archivos del proyecto y que guarde allí lo que cree para él, y con tu primer mensaje recibe lo que hay en ella ahora (primero lo último que cambió). También trabaja con las otras carpetas con las que trabaja el proyecto, donde estén: Claude Code trabaja en ellas como en su propia carpeta, y a los demás agentes se les dice dónde están;
+- **trabaja en la carpeta del proyecto**. Al agente se le dice que esa carpeta contiene los archivos del proyecto y que guarde allí lo que cree para el proyecto, y con tu primer mensaje recibe lo que hay en ella ahora (lo último que cambió, primero). También trabaja con las otras carpetas con las que trabaja el proyecto, donde estén: Claude Code trabaja en ellas como en su propia carpeta, y a los demás agentes se les dice dónde están;
 - **sigue las pautas del proyecto**: lo que todo agente del proyecto debe saber, como para quién es el trabajo, cómo trabajar y qué tener en cuenta (consulta [Pautas de los agentes](/guide/guidelines));
-- **recibe las habilidades propias del proyecto** junto con tu biblioteca de habilidades: métodos escritos sobre cómo se hace su trabajo, que los agentes cargan cuando una tarea lo requiere (consulta [Dar a un proyecto habilidades propias](#give-a-project-skills-of-its-own));
+- **recibe las habilidades propias del proyecto** junto con tu biblioteca de habilidades: métodos escritos sobre cómo se hace su trabajo, que los agentes cargan cuando una tarea lo requiere (consulta [Dar habilidades propias a un proyecto](#give-a-project-skills-of-its-own));
 - **empieza como el agente del proyecto**, cuando el proyecto tiene uno (consulta [Agentes](/guide/agents));
 - **recuerda lo que aprendieron las sesiones anteriores del proyecto**: los agentes guardan notas sobre un proyecto según su carpeta, así que las sesiones de un proyecto las comparten (consulta [Memoria](/guide/memory));
-- **busca en los documentos propios del proyecto**, y también en el conocimiento compartido, salvo que el proyecto lo desactive (consulta [Qué sesiones buscan en qué conocimiento](#which-sessions-search-which-knowledge)).
+- **busca en los documentos del proyecto**, y también en el conocimiento compartido, salvo que el proyecto lo desactive (consulta [Qué sesiones buscan en qué conocimiento](#which-sessions-search-which-knowledge)).
 
-Las sesiones pertenecen a un proyecto según dónde trabajan. Toda sesión que trabaja en la carpeta del proyecto, o en una carpeta dentro de ella, está en el proyecto, sin importar dónde se empezó: en Hydor, en Claude Code o en Codex. Cuando la carpeta de un proyecto está dentro de la de otro, la sesión pasa al proyecto interior. Una sesión en un worktree cuenta para la carpeta a partir de la cual se creó el worktree, y un proyecto cuya carpeta es tu carpeta personal recibe solo las sesiones de la propia carpeta personal. Así, crear un proyecto para una carpeta en la que ya trabajas incorpora de inmediato sus sesiones anteriores (la barra lateral las muestra bajo el proyecto, no como un grupo de carpeta), y una sesión que Hydor empieza en la carpeta de un proyecto (desde la página de inicio, una tarea programada, una app o la API) empieza dentro del proyecto, con sus pautas, habilidades y conocimiento desde el primer turno.
+Las sesiones pertenecen a un proyecto según dónde trabajan. Toda sesión que trabaja en la carpeta del proyecto, o en una carpeta dentro de ella, está en el proyecto, sin importar dónde se empezó: en Hydor, en Claude Code o en Codex. Cuando la carpeta de un proyecto está dentro de la de otro, la sesión pasa al proyecto interior. Una sesión en un worktree cuenta para la carpeta de la que se creó el worktree, y un proyecto cuya carpeta es tu carpeta personal recibe solo las sesiones de la carpeta personal en sí. Así, crear un proyecto para una carpeta en la que ya trabajas incorpora de inmediato sus sesiones anteriores (la barra lateral las muestra bajo el proyecto, no como un grupo de carpeta), y una sesión que Hydor empieza en la carpeta de un proyecto (desde la página de inicio, una tarea programada, una app o la API) empieza dentro del proyecto, con sus pautas, habilidades y conocimiento desde el primer turno. También puedes poner una sesión en otro proyecto tú mismo, sin cambiar dónde trabaja: consulta [Mover una sesión a otro proyecto](#move-a-session-to-another-project).
 
 Un proyecto también puede reunir otros proyectos. Eso es un **grupo**: consulta [Reunir proyectos en un grupo](#bring-projects-together-in-a-group).
 
@@ -120,6 +120,19 @@ Cada proyecto conserva sus propias elecciones en la página de inicio: su progra
 En un teléfono, el menú se abre como una hoja desde la parte inferior de la pantalla, con el título “Proyecto o carpeta donde trabajar”, y el teclado espera hasta que toques el campo.
 
 Cuando la carpeta del proyecto es un repositorio de Git, el final del menú ofrece **Nuevo worktree**, como para cualquier carpeta de un repositorio: la sesión trabaja entonces en una rama propia, en una copia separada del repositorio (consulta [Sesiones](/guide/sessions)). Las sesiones que empiezas por voz en modo manos libres empiezan en el último lugar elegido en la página de inicio, con sus elecciones (consulta [Documentos, imágenes, videos y voz](/guide/documents-voice)).
+
+## Mover una sesión a otro proyecto
+
+Una sesión que empezaste en un proyecto, o en ninguno, puede pasar a otro. En la barra lateral, abre el menú de la sesión (**⋯** o clic derecho) → **Mover al proyecto**, y elige el proyecto (un cuadro de búsqueda aparece cuando hay más de ocho proyectos; el proyecto en el que está la sesión lleva una marca de verificación), o **Sin proyecto**. O arrastra su fila hasta el encabezado de un proyecto de la lista. Una línea del menú dice: “Sigue trabajando en su carpeta: solo cambia su proyecto.”
+
+Qué cambia y qué no:
+
+- **Cambia su proyecto**, así que desde su siguiente mensaje la sesión sigue las pautas del nuevo proyecto y recibe sus documentos, sus habilidades y lo que aprendieron las sesiones anteriores del proyecto. El historial propio de la sesión se queda como estaba.
+- **Su carpeta de trabajo no cambia**: los archivos que cree seguirán yendo donde trabajaba. Para trabajar en la carpeta del nuevo proyecto, empieza una sesión en ese proyecto.
+- **Sale de su carpeta de la barra lateral**, porque una carpeta pertenece al proyecto en el que se creó. Después, si quieres, colócala en una de las carpetas del nuevo proyecto (consulta [Ordenar sesiones en carpetas](/guide/start#sort-sessions-into-folders)).
+- **Sus sesiones de subagentes de Hydor se mueven con ella**, a cualquier profundidad.
+
+Un mensaje indica adónde fue, con **Deshacer**. Para mover varias sesiones a la vez, selecciónalas primero (consulta [Seleccionar varias sesiones](/guide/start#select-several-sessions)): el **Mover al proyecto** de la barra hace lo mismo con todas ellas. Desde una terminal, `hydor sessions move` también lo hace (consulta [La terminal](/guide/terminal)).
 
 ## Los detalles de un proyecto
 
@@ -326,20 +339,20 @@ La pestaña **Memoria** de un grupo, bajo su chip **Documentos**, también muest
 - Un proyecto puede estar en varios grupos.
 - Un grupo reúne como máximo 12 proyectos. Cuando ya hay 12 elegidos, no se pueden tocar los demás.
 
-## Mostrar en la barra lateral solo las sesiones de un proyecto
+## Mostrar en la barra lateral las sesiones de un solo proyecto
 
-La barra lateral le da a cada proyecto su propio grupo, bajo su nombre y su marca, con sus sesiones más recientes; el lápiz al final del encabezado del grupo empieza una nueva sesión en el proyecto. Consulta [La lista de sesiones](/guide/start#the-session-list). Un proyecto puede tener allí carpetas propias para ordenar sus sesiones: su menú **⋯** → **Nueva carpeta**, y aparecen bajo su encabezado antes de sus demás sesiones. Consulta [Ordenar las sesiones en carpetas](/guide/start#sort-sessions-into-folders). Al eliminar un proyecto se quitan sus carpetas; sus sesiones se conservan.
+La barra lateral da a cada proyecto un grupo propio, con su nombre y su marca, con sus sesiones más recientes, y una sesión que está trabajando aparece también ahí, además de en **Activas**; el lápiz al final del encabezado del grupo empieza una nueva sesión en el proyecto. Consulta [La lista de sesiones](/guide/start#the-session-list). Un proyecto puede tener allí carpetas propias para ordenar sus sesiones: su menú **⋯** → **Nueva carpeta**, y se muestran bajo su encabezado antes de sus otras sesiones. Consulta [Ordenar las sesiones en carpetas](/guide/start#sort-sessions-into-folders). Al eliminar un proyecto se eliminan sus carpetas; sus sesiones se conservan.
 
 Para mostrar solo las sesiones de un proyecto:
 
 1. En la parte superior de la barra lateral, haz clic en el botón de filtro (**Filtrar y agrupar sesiones**).
 2. En **Proyecto**, el menú muestra **Todos los proyectos** y hasta ocho de tus proyectos (encima están **Agente** y **Se ejecuta en**; **Nuevo proyecto…** y **Agrupar por carpeta o proyecto** están debajo). Elige un proyecto.
 
-La lista de sesiones muestra entonces solo las sesiones de ese proyecto, por día, el botón de filtro se colorea mientras hay un filtro activo, y bajo **Nueva sesión** aparece un chip con el nombre del proyecto: haz clic en su × para volver a ver todas las sesiones. También puedes elegir **Todos los proyectos**. Los demás filtros funcionan a la vez: elige un agente en **Agente** (o un programa en **Se ejecuta en**) para mostrar solo sus sesiones en el proyecto. Si se elimina el proyecto, la lista vuelve a mostrar todas las sesiones.
+La lista de sesiones muestra entonces solo las sesiones de ese proyecto, por día, el botón de filtro se colorea mientras hay un filtro activo, y bajo **Nueva sesión** aparece una etiqueta con el nombre del proyecto: haz clic en su × para volver a ver todas las sesiones. También puedes elegir **Todos los proyectos**. Los otros filtros funcionan al mismo tiempo: elige un agente en **Agente** (o un programa en **Se ejecuta en**) para mostrar solo sus sesiones en el proyecto. Si el proyecto se elimina, la lista vuelve a mostrar todas las sesiones.
 
-En los detalles del proyecto, **Más** (⋯) → **Solo sus sesiones en la barra lateral** hace lo mismo, con una marca mientras está activo; vuelve a elegirlo para ver todas las sesiones.
+En los detalles del proyecto, **Más** (⋯) → **Solo sus sesiones en la barra lateral** hace lo mismo, con una marca de verificación mientras está activado; vuelve a elegirlo para ver todas las sesiones.
 
-En un teléfono, abre primero la barra lateral (un cajón).
+En un teléfono, abre primero la barra lateral (un panel deslizante).
 
 ## Compartir un proyecto con otras personas
 
@@ -683,39 +696,41 @@ En la página de Conocimiento compartido, este campo busca lo que busca una sesi
 
 Las herramientas de conocimiento nunca muestran los documentos de otro proyecto, ni siquiera cuando un agente pide un archivo por su ruta. Una base de conocimiento cuyo proyecto se eliminó pasa a ser compartida.
 
-## Pídeselo a un agente
+## Pregunta a un agente
 
-- “Crea un proyecto llamado Impuestos 2026 para mis recibos y mi declaración de impuestos. Sus sesiones deben empezar como el Investigador, y todos los agentes del proyecto deben saber que los importes están en EUR.”
+- “Crea un proyecto llamado Impuestos 2026 para mis recibos y mi declaración de impuestos. Sus sesiones deben empezar con el Investigador, y todos los agentes del proyecto deben saber que los importes están en EUR.”
 - “Crea un proyecto llamado Tienda para mi código en ~/code/shop.”
-- “¿Qué guarda mi proyecto Tesis en sus archivos? Mueve a él el seguimiento de lecturas.”
-- “Guarda este informe en mi proyecto Tesis, en su carpeta reports.”
+- “¿Qué guarda en sus archivos mi proyecto Tesis? Mueve a él el seguimiento de lecturas.”
+- “Guarda este informe en mi proyecto Tesis, en su carpeta de informes.”
 - “¿En qué carpetas he estado trabajando que todavía no están en un proyecto? Crea proyectos para las dos que más uso.”
 - “¿Cuáles de mis proyectos vienen de Claude Code o de Codex?”
-- “Abre la página Proyectos y ordena mis proyectos por más sesiones.”
+- “Mueve mi sesión sobre los formularios de impuestos al proyecto Impuestos 2026.”
+- “Saca estas tres sesiones de su proyecto.”
+- “Abre la página Proyectos y ordena mis proyectos por mayor número de sesiones.”
 - “¿Cuál de mis proyectos lleva un mes sin ninguna sesión?”
 - “¿Qué necesita mi atención en mi proyecto Recuperador denso?”
-- “¿Qué pasó en mi proyecto Recuperador denso desde la última vez que lo miré?”
-- “No crees un proyecto para ~/code/scratch por separado.”
-- “Copia ~/Downloads/contract.pdf en mi proyecto Impuestos 2026, y haz que trabaje también con ~/Documents/Receipts.”
+- “¿Qué ha pasado en mi proyecto Recuperador denso desde la última vez que lo miré?”
+- “No crees por tu cuenta un proyecto para ~/code/scratch.”
+- “Copia ~/Downloads/contract.pdf en mi proyecto Impuestos 2026 y haz que trabaje también con ~/Documents/Receipts.”
 - “Agrupa mis proyectos Tesis y Notas de lectura en uno llamado Todo para la tesis.”
-- “Dale una habilidad a mi proyecto Tesis: citar en APA 7 y comprobar que cada DOI funcione antes de que entregue un capítulo.”
-- “Copia la habilidad de redacción en mi proyecto Jardín y cámbiala ahí para que use palabras sencillas para niños.”
-- “En mi proyecto Sitio web de la tienda, activa la habilidad de docker y desactiva la habilidad deploy de Claude Code, solo para ese proyecto.”
+- “Dale a mi proyecto Tesis una habilidad: citar en APA 7 y comprobar que cada DOI funcione antes de que entregue un capítulo.”
+- “Copia la habilidad de redacción en mi proyecto Jardín y cámbiala allí para que use palabras sencillas para niños.”
+- “En mi proyecto Sitio web de la tienda, activa la habilidad docker y desactiva la habilidad deploy de Claude Code, solo para ese proyecto.”
 - “Añade la carpeta ~/Documents/Manuals a mi conocimiento compartido.”
-- “Haz privado mi proyecto Impuestos 2026: los demás proyectos no deben poder buscar en él.”
+- “Haz privado mi proyecto Impuestos 2026: otros proyectos no deben poder buscar en él.”
 - “Mueve la base de conocimiento Contratos al proyecto Impuestos 2026 y haz que ese proyecto deje de buscar en el conocimiento compartido.”
 - “¿Qué bases de conocimiento tengo y qué documentos no se pudieron leer?”
 - “Comparte mi proyecto Tesis con María para que pueda comentar, durante un mes, y con Nikos para que pueda editar los documentos.”
 - “¿Con quién está compartido mi proyecto Tesis y qué hizo cada uno por última vez?”
-- “Responde a los comentarios de María sobre el Capítulo 3 y luego resuelve los que ya atendiste.”
+- “Responde a los comentarios de María en el Capítulo 3 y luego resuelve los que ya hayas atendido.”
 - “Deja de compartir mi proyecto Tesis con Nikos.”
-- “Copia mi proyecto Tesis a mi GPU box, sin node_modules, y avísame cuando esté allí.”
+- “Copia mi proyecto Tesis a mi máquina con GPU, sin node_modules, y avísame cuando esté allí.”
 - “Mantén este proyecto sincronizado con la laptop.”
-- “Mi carpeta del NAS ~/nas/shop es la misma carpeta que /volume2/dev/shop en la máquina NAS. Vincula mi proyecto Tienda con el de allí.”
+- “Mi carpeta del NAS ~/nas/shop es la misma que /volume2/dev/shop en el NAS. Vincula mi proyecto Tienda con el que está allí.”
 - “¿Cuáles de mis proyectos comparten su carpeta con otra máquina?”
-- "Mi laptop permite que este servidor la abra. Envía mi proyecto Tesis desde aquí a la laptop y mantenlo sincronizado."
+- “Mi laptop permite que este servidor la abra. Envía mi proyecto Tesis desde aquí a la laptop y mantenlo sincronizado.”
 - “Mueve mi proyecto Impuestos 2026 a la computadora de escritorio de casa.”
 - “Envía el proyecto Tesis a mi laptop.”
 - “¿Cuáles de mis proyectos se mantienen sincronizados con otra máquina y cuáles están en espera o retenidos?”
-- “Sincroniza ahora mi proyecto Tesis con la laptop y dime si algún archivo cambió en ambas.”
-- “Deja de sincronizar mi proyecto Tesis con la GPU box.”
+- “Sincroniza ahora mi proyecto Tesis con la laptop y dime si algún archivo se cambió en ambas.”
+- “Deja de sincronizar mi proyecto Tesis con la máquina con GPU.”

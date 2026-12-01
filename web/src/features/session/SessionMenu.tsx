@@ -8,7 +8,7 @@ import { isConfidential } from '@shared/confidential';
 import { programUsable } from '@shared/programs';
 import { enc, post } from '../../lib/api';
 import { activityOf, isBusy } from '../../lib/activity';
-import { deleteSession, setFlags, settle } from '../../lib/flags';
+import { deleteSession, setFlags, settle, subagentSessionCount } from '../../lib/flags';
 import { go } from '../../lib/nav';
 import { canReveal, reveal, revealLabel } from '../../lib/reveal';
 import { toast, toastError, useApp, useUI } from '../../lib/store';
@@ -262,7 +262,7 @@ function MenuBody({ s, anchor, close, show, confirm, onRename, onFork, onPullReq
           icon={<Trash2 size={15} />}
           onClick={async () => {
             close();
-            if (!(await confirm(deleteDialog(s)))) return;
+            if (!(await confirm(deleteDialog(s, await subagentSessionCount(s.key))))) return;
             go('/');
             deleteSession(s.key).catch(toastError);
           }}

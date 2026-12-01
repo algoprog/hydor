@@ -437,16 +437,18 @@ Most of these are in the session's menu (⋯), and in its row's menu in the side
 
 - **Rename**: type a new title (up to 200 characters); Enter saves, Esc cancels. Double-clicking the title in the header or the sidebar, or F2 on a selected row, does the same.
 - **Rename folder** (in the sidebar, for a session not in a project): a name of yours for the folder it works in, which the sidebar, the session rows and the folder menus show on every device; the folder keeps its own name on disk. Leave it empty for the folder's own.
+- **Select** (in the sidebar): picks the row, to archive, snooze, move, settle or delete several sessions at once. See [Select several sessions](/guide/start#select-several-sessions).
 - **Move to folder** (in the sidebar): puts the session in one of your folders for sessions, or takes it out again, or makes a new folder for it. You can also drag the session onto a folder's heading. See [Sort sessions into folders](/guide/start#sort-sessions-into-folders).
+- **Move to project** (in the sidebar, once you have projects): puts the session in another project, or in none. Only its project changes, so from its next message it gets that project's guidelines, memory and documents; it keeps working in its folder, leaves its sidebar folder, and its Hydor subagent sessions move with it. A message says where it went, with **Undo**. You can also drag the row onto a project's heading. See [Move a session to another project](/guide/start#move-a-session-to-another-project).
 - **Pin to the top** / **Unpin**: pinned sessions stay in the **Pinned** group, in the order you drag them into. You can also drag a session from the groups below it (a project's or a folder's, Today, Yesterday…) onto Pinned, or onto "Drop here to pin" when nothing is pinned yet.
 - **Snooze**: hides the session in the **Snoozed** group at the bottom until **For an hour**, **For 3 hours**, **This evening** (while it is before 5 pm), **Tomorrow morning**, **Next week** (Monday morning), or **Pick a date and time**. It comes back by itself, with a notice, or sooner if it needs you. **Unsnooze** brings it back now.
 - **Settle: done for now**: for finished work. The agent stops (it is not offered while a turn runs) and the session counts as read; its history and any worktree stay. For a session in a worktree, the worktree's dialog opens so you can remove it.
-- **Archive** / **Unarchive**: takes the session out of the list; nothing is deleted. Archived sessions are found with the search box (Ctrl+K), marked **Archived**; open one and choose **Unarchive** in its menu.
-- **Delete session**: after you confirm, the session's history is removed from disk, so it disappears from the agent's own command line and VS Code too. This cannot be undone. **Delete** in its row's menu in the sidebar does the same.
+- **Archive** / **Unarchive**: takes the session out of the list; nothing is deleted. Its Hydor subagent sessions, at any depth, that are not archived yet are archived with it. Archived sessions are found with the search box (Ctrl+K), marked **Archived**; open one and choose **Unarchive** in its menu: the subagent sessions that were archived with it come back too, while one you archived on its own stays archived.
+- **Delete session**: after you confirm, the session's history is removed from disk, so it disappears from the agent's own command line and VS Code too. Its Hydor subagent sessions are deleted with it, archived ones included, and the question says how many ("Its 3 subagent sessions are deleted with it."). This cannot be undone. **Delete** in its row's menu in the sidebar does the same.
 
 Until you delete it, the app keeps every session, even when the agent's own program deletes its conversation (Claude Code does after 30 days unless told otherwise): it comes back, listed and openable. Sessions nobody used for a year are deleted by themselves, unless you pin them or change that in Settings → General (see [Delete inactive sessions](/guide/app#delete-inactive-sessions)).
 
-Pin, unpin, archive, unarchive and snooze show a notice with **Undo**, and Ctrl+Z undoes them within 8 seconds.
+Pin, unpin, archive, unarchive and snooze show a notice with **Undo**, and Ctrl+Z undoes them within 8 seconds. To do any of these to several sessions at once, pick them in the sidebar (see [Select several sessions](/guide/start#select-several-sessions)).
 
 ## Share a read-only link
 
@@ -520,6 +522,8 @@ Inside a Hydor subagent, a bar above the message box says "Subagent of" and the 
 
 A parent whose own turn is over while its subagents still run is not finished: its dot keeps breathing blue, the ring on the message box's Stop button keeps turning, its status reads "Working · 2 subagents running", it shows no "Done" marker and stays in Active, and you can still send it a message. This holds for a Claude Code session and for a Codex session. A Hydor subagent counts as running too while subagents or background tasks it started (a command, a monitor) still run after its own turn ended, so its parent shows as working, not done. A spending cap on the parent covers its Hydor subagents, and what a Claude Code or Codex subagent spends is already the parent's own. See [Deep research, second opinions and several agents](/guide/research).
 
+A Hydor subagent is a session of its own, but it goes with its lead when you archive, delete or move the lead: archiving the lead archives its subagent sessions too, at any depth, and unarchiving it brings back the ones archived with it; deleting it deletes them, archived ones included, after a question that says how many; and moving it to another project moves them to that project too. A subagent that has finished and left the sidebar is archived with its lead all the same. See [Rename, pin, snooze, settle, archive or delete](#rename-pin-snooze-settle-archive-or-delete).
+
 Above the message box, one line sums up everything the session started: its subagents and its background tasks (commands, monitors, workflows). It reads "2 subagents and 1 background task running", with "1 needs you" in amber when a Hydor subagent waits for you, or "3 subagents · 2 background tasks · all done" when nothing runs, and it is folded each time you open the session. Click it to list each one: what needs you on top, then what runs, then what ended, newest first, scrolling inside after about five. Every row looks the same: an icon with a status dot, the title, what it is ("Hydor subagent · Claude Code · Sonnet 5.5", "Claude Code subagent · Explore · Haiku 5.5", "Command", "Monitor", "Workflow"), how it stands ("Working · 2m 10s", "Needs you", "Done · 3 min ago", "Stopped", "Failed"), a Hydor subagent's cost (a program subagent shows none: its spending is its parent's), **Open**, and a stop button (a square in a circle) while it runs. Point at what it is to see who runs it: "Hydor started it as a session of its own: open it to watch it or talk to it", or "Claude Code runs it inside this session: open it to watch it". **Open** takes you to the session of a Hydor subagent or of a Claude Code or Codex subagent; a command, a monitor or a workflow opens in a panel over the right of the page (the whole screen on a phone), with its title, kind and state, **Stop** while it runs, and under it its output. It refreshes every two seconds and keeps to the newest lines unless you scroll up. A subagent's stop button reads "Stop this subagent", a task's "Stop this task". **Stop all** at the right of the line stops everything that runs, as the Stop button by the box does. A swarm's or campaign's members are not listed here: its board shows them. Tasks that ended stay listed until the agent's program stops; a session open in VS Code or a terminal lists its tasks but cannot stop them.
 
 How many Hydor subagents one session runs at once is set in [Settings → Capabilities → Subagents](/settings?s=children): those settings are for Hydor subagents, because Claude Code's and Codex's own subagents run inside their session. With [Lead with subagents](/settings?s=models&find=Lead%20with%20subagents) on in Settings → Models → Tiers, a session's main agent plans, hands clear parts to subagents on cheaper tiers and checks their work.
@@ -560,8 +564,8 @@ The ⋯ button at the top right of a session opens its menu. Some items show onl
   - **Compact the conversation** (Claude Code and Codex).
   - **Copy the CLI resume command**: the command to continue this session in a terminal.
   - **Stop the agent process** (while the agent runs and no turn is under way).
-- **Archive** / **Unarchive**.
-- **Delete session**: removes its history from disk, after you confirm.
+- **Archive** / **Unarchive**: with its Hydor subagent sessions.
+- **Delete session**: removes its history from disk, and its Hydor subagent sessions' too, after you confirm.
 
 ## Ask an agent
 
@@ -572,6 +576,7 @@ The ⋯ button at the top right of a session opens its menu. Some items show onl
 - "The text in my sessions is small on my laptop: make the conversation bigger."
 - "What did the last turn of this session cost, and how much of it was the cache?"
 - "Snooze the session about the tax forms until Monday at 9."
+- "Move this session to my Thesis project, and archive the sessions it started once they are done."
 - "Put the sales chart and the key figures you just showed me on my Shop board."
 - "Fork the release-notes session and try a shorter version."
 - "Switch the session 'Data cleanup' to Accept edits and send it: carry on with the next file."

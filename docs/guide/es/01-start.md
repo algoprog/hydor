@@ -61,28 +61,28 @@ La barra lateral es la columna junto a la barra de iconos. Contiene:
 
 Bajo **Nueva sesión** están todas las sesiones, en grupos:
 
-- **Activas**: todas las sesiones con actividad en los últimos cinco minutos, aquí, en VS Code o en una terminal, incluidas las que ya terminaron. Tras cinco minutos sin actividad vuelven a su grupo habitual, aunque su agente siga abierto. Las sesiones detenidas por un límite de uso se quedan aquí mientras estén programadas para reanudarse automáticamente; si cancelas esa reanudación, vuelve a aplicarse la regla de los cinco minutos. Las sesiones cuyos agentes, comandos o monitores en segundo plano siguen ejecutándose también se quedan aquí, por muy quietas que estén, hasta que estos terminen. Mantienen su lugar mientras están en la lista; arrastra una para moverla.
-- **Fijadas**: las sesiones que fijaste, en el orden en que las arrastres. Arrastra una sesión desde los grupos de abajo hasta aquí para fijarla. Haz clic en el encabezado para plegarlo; mientras está plegado, al arrastrar una sesión aparece bajo el encabezado un recuadro **Suelta aquí para fijar** donde soltarla.
-- **Carpetas**: las carpetas que creaste para las sesiones que no están en ningún proyecto, si creaste alguna (consulta [Organizar las sesiones en carpetas](#sort-sessions-into-folders)). Está encima de **Proyectos**.
-- **Proyectos**: un grupo por cada uno de tus proyectos que tiene sesiones, y por cada carpeta tuya en la que trabajan dos o más sesiones, con su nombre; primero va el que se usó más recientemente, hasta que los pongas en un orden propio: arrastra un grupo por su encabezado a otro lugar entre ellos (en un teléfono, mantén presionado el encabezado un momento antes). Ese orden es el mismo en todos los dispositivos, y un grupo que nunca moviste (un proyecto creado después) va primero. Cada uno muestra sus cinco sesiones más recientes; **Mostrar 12 más** (o las que haya) muestra el resto, y **Mostrar menos** vuelve atrás. Las carpetas propias de un proyecto (consulta [Organizar las sesiones en carpetas](#sort-sessions-into-folders)) van primero debajo de su encabezado.
-- **Hoy**, **Ayer**, **Esta semana**, y luego nombres de meses y años: el resto, según cuándo estuvieron activas por última vez.
+- **Activas**: todas las sesiones con actividad en los últimos cinco minutos, aquí, en VS Code o en una terminal, incluidas las que ya terminaron. Tras cinco minutos sin actividad vuelven a su grupo habitual, aunque su agente siga abierto. Las sesiones detenidas por un límite de uso se quedan aquí mientras estén programadas para reanudarse automáticamente; si cancelas esa reanudación, vuelve a valer la regla de los cinco minutos. Las sesiones cuyos agentes, comandos o monitores en segundo plano siguen ejecutándose también se quedan aquí, por callada que esté la sesión, hasta que terminen. Una sesión que está en un proyecto, en una carpeta que creaste o en el grupo de una carpeta dentro de **Proyectos** aparece también ahí mientras está activa, además de aquí: dos filas para la misma sesión, y ambas la abren y muestran cómo va. Cuando deja de estar activa, solo desaparece su fila de aquí. Una sesión fijada aparece solo aquí mientras está activa y después en **Fijadas**; una sesión sin proyecto y sin carpeta aparece solo aquí (no se coloca además en **Hoy** y los demás); una pospuesta aparece solo en **Pospuestas**. Las filas conservan su lugar mientras están en la lista; arrastra una para moverla, o sobre una carpeta de su proyecto o sobre el encabezado de otro proyecto para ponerla ahí (consulta [Mover una sesión a otro proyecto](#move-a-session-to-another-project)); también sigue en **Activas**.
+- **Fijadas**: las sesiones que fijaste, en el orden en que las arrastras. Arrastra hasta ahí una sesión de los grupos de abajo para fijarla (las filas de **Fijadas** también se pueden arrastrar sobre una carpeta de su proyecto o sobre el encabezado de otro proyecto, y siguen fijadas). Haz clic en el encabezado para plegarlo; mientras está plegado, al arrastrar una sesión aparece un recuadro **Suelta aquí para fijar** bajo el encabezado para soltarla en él.
+- **Carpetas**: las carpetas que creaste tú para sesiones que no están en ningún proyecto, si creaste alguna (consulta [Ordenar las sesiones en carpetas](#sort-sessions-into-folders)). Está encima de **Proyectos**.
+- **Proyectos**: un grupo para cada uno de tus proyectos que tenga sesiones, y para cada carpeta tuya en la que trabajen dos o más sesiones, bajo su nombre; el usado más recientemente va primero, hasta que los pongas en un orden propio: arrastra un grupo por su encabezado a otro lugar entre ellos (en un teléfono, mantén pulsado un momento el encabezado antes). Ese orden es el mismo en todos los dispositivos, y un grupo que nunca moviste (un proyecto creado después) va primero. Cada uno muestra sus cinco sesiones más recientes; **Mostrar 12 más** (o la cantidad que haya) enumera el resto, y **Mostrar menos** vuelve atrás. Las carpetas propias de un proyecto (consulta [Ordenar las sesiones en carpetas](#sort-sessions-into-folders)) van primero bajo su encabezado.
+- **Hoy**, **Ayer**, **Esta semana**, y después nombres de meses y años: el resto, según cuándo estuvieron activas por última vez.
 - **Pospuestas**: al final, hasta que llegue su hora.
 
-Solo las carpetas que elegiste tienen un grupo. La carpeta personal, la carpeta predeterminada, las nuevas carpetas de tarea, las carpetas en las que se ejecutan las apps y las carpetas temporales no tienen ninguno, así que sus sesiones se organizan por día. Una sesión en un worktree va en el grupo de la carpeta a partir de la cual se creó el worktree, y cualquier sesión que trabaje en la carpeta de un proyecto, o en una carpeta dentro de ella, va en el grupo del proyecto, sin importar dónde se haya empezado: en Hydor, Claude Code o Codex. Una carpeta de un proyecto de Codex se muestra con el nombre del proyecto. Las carpetas que la app de Codex crea para tus proyectos de ChatGPT se nombran solo con un id, así que, a menos que Codex conozca el nombre del proyecto, tampoco tienen grupo, y sus sesiones muestran **Proyecto de ChatGPT** como carpeta. Dale un nombre con **Cambiar nombre de la carpeta** en el menú de una de sus sesiones y tendrá un grupo con ese nombre. Dos carpetas con el mismo nombre se muestran con tantas de las carpetas superiores como haga falta para distinguirlas (“client/app”, “server/app”).
+Solo las carpetas que elegiste tienen un grupo. La carpeta personal, la carpeta predeterminada, las carpetas nuevas de tareas, las carpetas en las que se ejecutan las apps y las carpetas temporales no tienen ninguno, así que sus sesiones se ordenan por día. Una sesión en un worktree va en el grupo de la carpeta a partir de la cual se creó el worktree, y cualquier sesión que trabaje en la carpeta de un proyecto, o en una carpeta dentro de ella, va en el grupo del proyecto, se haya empezado donde se haya empezado: en Hydor, Claude Code o Codex. Una carpeta de un proyecto de Codex aparece con el nombre del proyecto. Las carpetas que la app de Codex crea para tus proyectos de ChatGPT se nombran solo con un id, así que, si Codex no conoce el nombre del proyecto, tampoco tienen grupo, y sus sesiones muestran **Proyecto de ChatGPT** como carpeta. Ponle un nombre con **Cambiar nombre de la carpeta** en el menú de una de sus sesiones y tendrá un grupo con ese nombre. Dos carpetas con el mismo nombre se muestran con tantas de las carpetas superiores como haga falta para distinguirlas (“client/app”, “server/app”).
 
-En **Carpetas** y **Proyectos** la lista es un árbol: cada encabezado tiene primero su flecha (haz clic en ella para plegarlo), las sesiones de un proyecto o carpeta aparecen con sangría debajo de su encabezado, a lo largo de una línea fina, y un encabezado plegado muestra en su extremo derecho cuántas sesiones contiene. Los encabezados **Activas**, **Fijadas**, **Carpetas** y **Proyectos** se pliegan: haz clic en uno para ocultar todo lo que tiene debajo, y otra vez para mostrarlo. Plegados, **Activas** y **Fijadas** muestran cuántas sesiones contienen, y un punto cuando alguna terminó desde la última vez que miraste. La sesión que tienes abierta sigue a la vista debajo de su encabezado, incluso cuando su sección está plegada. Se quedan como los dejaste en esta computadora, salvo el plegado de cada proyecto o carpeta dentro de **Proyectos**. El **+** al final del encabezado **Proyectos** siempre está a la vista: **Nuevo proyecto…**, **Nuevo grupo de proyectos…** (consulta [Crear un proyecto](/guide/projects#make-a-project)) y **Nueva carpeta…**.
+Bajo **Carpetas** y **Proyectos** la lista es un árbol: cada encabezado tiene primero su flecha (haz clic en ella para plegar), las sesiones de un proyecto o de una carpeta aparecen sangradas bajo su encabezado a lo largo de una línea fina, y un encabezado plegado muestra cuántas sesiones contiene en su extremo derecho. Los encabezados **Activas**, **Fijadas**, **Carpetas** y **Proyectos** se pliegan: haz clic en uno para ocultar todo lo que tiene debajo, y otra vez para mostrarlo. Plegados, **Activas** y **Fijadas** muestran cuántas sesiones contienen, y un punto cuando alguna terminó desde la última vez que miraste. La sesión que tienes abierta permanece a la vista bajo su encabezado, incluso con su sección plegada. Se quedan como los dejaste en esta computadora, salvo el plegado de cada proyecto o carpeta dentro de **Proyectos**. El **+** al final del encabezado **Proyectos** siempre está a la vista: **Nuevo proyecto…**, **Nuevo grupo de proyectos…** (consulta [Crear un proyecto](/guide/projects#make-a-project)) y **Nueva carpeta…**.
 
-Haz clic en el encabezado de una carpeta para plegarla en una sola línea, con cuántas sesiones contiene y un punto cuando alguna terminó desde la última vez que miraste; haz clic otra vez para abrirla. El encabezado de un proyecto funciona de otra manera: haz clic en su nombre para abrir sus detalles en una ventana (consulta [Abrir los detalles de un proyecto](/guide/projects#open-a-projects-details)), y usa la flecha que está antes del nombre para plegar sus sesiones. Cada grupo empieza plegado, como su encabezado con cuántas sesiones contiene; abre los que quieras y se quedarán como los dejaste. La sesión abierta sigue a la vista en su grupo, plegado o no. La forma en que pliegas los grupos se guarda en este navegador. Los botones al final de un encabezado (en una computadora, sobre el extremo del encabezado cuando le pasas el puntero por encima; en una pantalla táctil siempre están ahí) son el lápiz, que empieza una nueva sesión en esa carpeta o proyecto, y **⋯**, que abre su menú (un clic derecho en el encabezado también lo abre): para un proyecto, **Detalles del proyecto**, **Cambiar nombre** y **Nueva carpeta**; para una carpeta de tu computadora, **Cambiar nombre**, **Usar el nombre de la carpeta** (una vez que le cambiaste el nombre), **Convertir en proyecto** y **Abrir en Archivos**. Para cambiar el nombre de una carpeta, también puedes hacer doble clic en él: escribe el nuevo y presiona Enter (Esc lo deja como estaba). El nombre de un proyecto se cambia desde su ⋯ → **Cambiar nombre** (o con un clic derecho en su encabezado). El nuevo nombre de un proyecto es su nombre en todas partes; el de una carpeta es como la llama la app, en la barra lateral, debajo de cada sesión y en los menús de carpetas, en todos los dispositivos (la carpeta en sí conserva su nombre en el disco). Deja vacío el nombre para devolverle a una carpeta el suyo.
+Haz clic en el encabezado de una carpeta para plegarla a una línea, con cuántas sesiones contiene y un punto cuando alguna terminó desde la última vez que miraste; haz clic de nuevo para abrirla. El encabezado de un proyecto funciona de otro modo: haz clic en su nombre para abrir sus detalles en una ventana (consulta [Abrir los detalles de un proyecto](/guide/projects#open-a-projects-details)), y usa la flecha que hay antes del nombre para plegar sus sesiones. Cada grupo empieza plegado, como su encabezado con cuántas sesiones contiene; abre los que quieras y se quedan como los dejaste. La sesión abierta permanece a la vista en su grupo, esté plegado o no. La forma en que pliegas los grupos se guarda en este navegador. Los botones al final de un encabezado (en una computadora, sobre el extremo del encabezado cuando lo señalas; en una pantalla táctil siempre están ahí) son el lápiz, que empieza una nueva sesión en esa carpeta o proyecto, y el **⋯**, que abre su menú (un clic derecho en el encabezado también lo abre): para un proyecto, **Detalles del proyecto**, **Cambiar nombre** y **Nueva carpeta**; para una carpeta de tu computadora, **Cambiar nombre**, **Usar el nombre de la carpeta** (una vez que la renombraste), **Convertir en proyecto** y **Abrir en Archivos**. Para cambiar el nombre de una carpeta, también puedes hacer doble clic en su nombre: escribe el nuevo y pulsa Enter (Esc lo deja como estaba). Un proyecto se renombra desde su ⋯ → **Cambiar nombre** (o con un clic derecho en su encabezado). El nuevo nombre de un proyecto es su nombre en todas partes; el de una carpeta es como la llama la app, en la barra lateral, bajo cada sesión y en los menús de carpetas, en todos los dispositivos (la carpeta en sí conserva su nombre en el disco). Vacía el nombre para devolverle a una carpeta el suyo propio.
 
-Las sesiones que tenías en Claude Code o Codex fuera de Hydor (en VS Code, una terminal, la app de escritorio de Claude o la app de Codex) también aparecen en la lista. Las carpetas en las que trabajas con ellos se convierten en proyectos por sí solas (consulta [Proyectos encontrados en Claude Code y Codex](/guide/projects#projects-found-in-claude-code-and-codex)), así que su grupo es el del proyecto, con la marca de Claude Code o de Codex después de su nombre (o ambas). Una carpeta cuyas sesiones vinieron de fuera pero que no es un proyecto (tiene una sola sesión de fuera, o Hydor la dejó fuera) conserva su grupo de carpeta, como cualquier otra carpeta. Una carpeta cuya primera sesión se empezó fuera de Hydor muestra de dónde vinieron sus sesiones: la marca de Claude Code o de Codex después de su nombre, o ambas cuando tiene sesiones de cada uno. Pasa el cursor sobre el nombre, o abre el **⋯** del encabezado, para ver las apps en las que se empezaron, como **From Codex: VS Code, Terminal**, con el nombre de la cuenta cuando están en una que agregaste en [Configuración → Agentes → Cuentas](/settings?s=accounts&find=Accounts). La marca permanece cuando sigues trabajando allí desde Hydor: indica dónde empezó el trabajo de la carpeta.
+Las sesiones que tuviste en Claude Code o Codex fuera de Hydor (en VS Code, una terminal, la app de escritorio de Claude o la app de Codex) también aparecen en la lista. Las carpetas en las que trabajas con ellos se convierten en proyectos por sí solas (consulta [Proyectos encontrados en Claude Code y Codex](/guide/projects#projects-found-in-claude-code-and-codex)), así que su grupo es el del proyecto, con la marca de Claude Code o de Codex después del nombre (o ambas). Una carpeta cuyas sesiones vinieron de fuera pero que no es un proyecto (tiene una sola sesión de fuera, o Hydor la dejó fuera) conserva su grupo de carpeta, como cualquier otra carpeta. Una carpeta cuya primera sesión se empezó fuera de Hydor muestra de dónde vinieron sus sesiones: la marca de Claude Code o de Codex después de su nombre, o ambas cuando tiene sesiones de cada uno. Señala el nombre, o abre el **⋯** del encabezado, para ver las apps en las que se empezaron, como **Desde Codex: VS Code, Terminal**, con el nombre de la cuenta cuando están en una que añadiste en [Configuración → Agentes → Cuentas](/settings?s=accounts&find=Accounts). La marca se mantiene cuando sigues trabajando ahí desde Hydor: indica dónde empezó el trabajo de la carpeta.
 
-Para listar las sesiones solo por día, como antes, desmarca **Agrupar por carpeta o proyecto** en el menú del botón de filtro, o busca **Agrupar las sesiones por carpeta o proyecto** en el cuadro de búsqueda; se vuelve a activar de la misma manera. Mientras la lista muestra un solo proyecto, sus sesiones van por día.
+Para listar las sesiones solo por día, como antes, desmarca **Agrupar por carpeta o proyecto** en el menú del botón de filtro, o busca **Agrupar las sesiones por carpeta o proyecto** en el cuadro de búsqueda; se vuelve a activar del mismo modo. Mientras la lista muestra un solo proyecto, sus sesiones se ordenan por día.
 
-Las sesiones archivadas no aparecen en la lista, pero el cuadro de búsqueda (Ctrl+K) aún las encuentra, marcadas como **Archivada**. “No sessions yet.” aparece antes de tu primera sesión.
+Las sesiones archivadas no aparecen en la lista, pero el cuadro de búsqueda (Ctrl+K) todavía las encuentra, marcadas como **Archivada**. “Aún no hay sesiones.” aparece antes de tu primera sesión.
 
-Cada fila muestra el icono del agente con un punto de estado, el título de la sesión y una segunda línea. Mientras el agente se ejecuta, la segunda línea dice lo que está haciendo (“Working · 2m 10s”, con el tiempo total que ha trabajado tras turnos anteriores, “Working · 2m 10s (47m)”; “Needs you”, “Ready”, “Working · 1 in background”, “Open in VS Code”). En los demás casos muestra la carpeta (“Home folder” para la tuya), hace cuánto estuvo activa la sesión y cuántas líneas se añadieron y se quitaron. Una sesión empezada con un agente distinto del habitual (el propio agente del proyecto para una sesión en un proyecto que lo tiene, General para todas las demás sesiones) empieza su segunda línea con el icono y el nombre de ese agente: “Planner · web-agent · 5d” cuando está inactiva, “Researcher · Working · 2m 10s” mientras trabaja. El agente habitual, las sesiones empezadas fuera de Hydor y un agente que eliminaste después no se nombran, así que la mayoría de las filas se ven como antes: en un proyecto cuyo propio agente es Programador, las sesiones del Programador no se nombran, pero sí una sesión del Investigador, y también una de General. Bajo **Proyectos**, donde el nombre del grupo ya indica la carpeta, una fila ocupa una línea: el título, luego hace cuánto estuvo activa la sesión (después de la rama de un worktree), o lo que hace el agente mientras trabaja o te necesita; una sesión empezada con un agente distinto del habitual conserva allí una segunda línea que lo nombra (“Planner · 5d”). Pueden aparecer pequeñas marcas después del título:
+Cada fila muestra el icono del agente con un punto de estado, el título de la sesión y una segunda línea. Mientras el agente se ejecuta, la segunda línea dice qué está haciendo (“Trabajando · 2m 10s”, con el tiempo total que ha trabajado sumando los turnos anteriores, “Trabajando · 2m 10s (47m)”; “Te necesita”, “Lista”, “Trabajando · 1 en segundo plano”, “Abierta en VS Code”). Si no, muestra la carpeta (“Carpeta personal” para la tuya), hace cuánto estuvo activa la sesión y cuántas líneas añadió y quitó. Una sesión iniciada con un agente distinto del habitual (el agente propio de su proyecto, para una sesión en un proyecto que lo tiene, y General para todas las demás sesiones) empieza su segunda línea con el icono y el nombre de ese agente: “Planificador · web-agent · 5 d” cuando está inactiva, “Investigador · Trabajando · 2m 10s” mientras trabaja. El agente habitual, las sesiones iniciadas fuera de Hydor y un agente que has eliminado desde entonces no se nombran, así que la mayoría de las filas se ven como antes: en un proyecto cuyo agente propio es Programador, las sesiones de Programador no se nombran, pero sí una sesión de Investigador, y también una de General. Bajo **Proyectos**, donde el nombre del grupo ya indica la carpeta, una fila ocupa una línea: el título y después hace cuánto estuvo activa la sesión (tras la rama de un worktree), o lo que hace el agente mientras trabaja o te necesita; una sesión iniciada con un agente distinto del habitual conserva ahí una segunda línea que lo nombra (“Planificador · 5 d”). Pueden seguir al título pequeñas marcas:
 
-- un punto del color de acento: terminó desde la última vez que miraste (su segunda línea dice “Done · 5m ago”); al abrirla se marca como leída en todos los dispositivos;
+- un punto del color de acento: terminó desde la última vez que miraste (su segunda línea dice “Terminada · hace 5 min”); al abrirla se marca como leída en todos los dispositivos;
 - una insignia de pull request con su estado;
 - una diana: la sesión tiene un objetivo;
 - una chincheta: está fijada (en el grupo **Fijadas**, que ya lo indica, no aparece).
@@ -93,41 +93,72 @@ El punto de estado indica cómo va una sesión:
 
 | Punto | Qué significa |
 | --- | --- |
-| Azul, que “respira” | Trabajando: hay un turno en curso, o tareas en segundo plano o jobs que inició |
+| Azul, que “respira” | Trabajando: se está ejecutando un turno, o las tareas o trabajos en segundo plano que inició |
 | Ámbar | Te necesita: hay una aprobación, una pregunta o un formulario esperando |
-| Verde | Lista: el agente se está ejecutando y espera tu próximo mensaje |
+| Verde | Lista: el agente se está ejecutando y espera tu siguiente mensaje |
 | Gris | Abierta en VS Code o en una terminal, e inactiva allí |
-| Sin punto | Detenida: el agente no se está ejecutando; tu próximo mensaje lo vuelve a iniciar |
+| Sin punto | Detenida: el agente no se está ejecutando; tu siguiente mensaje lo vuelve a iniciar |
 
 La pestaña del navegador muestra cuántas sesiones te esperan, como en “(2) Hydor”.
 
-Los subagentes, las sesiones que un agente empezó para partes de su trabajo (subagentes de Hydor) y las que su programa ejecutó dentro de la sesión (los propios de Claude Code y de Codex), aparecen plegados bajo ella mientras trabajan o te esperan, con una línea como “3 subagents · 1 needs you”; haz clic en ella para verlos. Cuando uno termina, deja la barra lateral, a menos que lo tengas abierto: sigue estando en la tarjeta de subagentes de la conversación y en la línea sobre el cuadro de mensaje. Consulta [Subagentes](/guide/sessions#subagents).
+Los subagentes, las sesiones que un agente inició para partes de su trabajo (subagentes de Hydor) y las que su programa ejecutó dentro de la sesión (los propios de Claude Code y de Codex), aparecen plegados bajo ella mientras trabajan o te esperan, con una línea como “3 subagentes · 1 te necesita”; haz clic en ella para verlos. Cuando uno termina, sale de la barra lateral, a menos que lo tengas abierto: sigue en la tarjeta de subagentes de la conversación y en la línea que hay sobre el cuadro de mensaje. Consulta [Subagentes](/guide/sessions#subagents). Archivar, eliminar o mover una sesión a otro proyecto se lleva consigo las sesiones de sus subagentes de Hydor (consulta [Cambiar el nombre, fijar, posponer, archivar o eliminar](/guide/sessions#rename-pin-snooze-settle-archive-or-delete)).
 
-Cada sesión tiene un menú en la lista: pasa el puntero sobre su fila y haz clic en **⋯** al final, o haz clic derecho en la fila (en un teléfono, toca su **⋯**). Contiene **Cambiar nombre**, **Cambiar nombre de la carpeta** (para una sesión que no está en un proyecto), **Mover a carpeta** (consulta [Organizar las sesiones en carpetas](#sort-sessions-into-folders)), **Fijar** (o **Dejar de fijar**), **Posponer**, **Archivar**, **Archivo comprimido** y **Eliminar**, que pide confirmación antes. Haz doble clic en un título, o presiona F2 en una fila seleccionada, para cambiarle el nombre. Todo esto se explica en [Cambiar nombre, fijar, posponer, archivar o eliminar](/guide/sessions#rename-pin-snooze-settle-archive-or-delete).
+Cada sesión tiene un menú en la lista: señala su fila y haz clic en **⋯** al final, o haz clic derecho en la fila (en un teléfono, toca su **⋯**). Contiene **Seleccionar** (consulta [Seleccionar varias sesiones](#select-several-sessions)), **Cambiar nombre**, **Cambiar nombre de la carpeta** (para una sesión que no está en un proyecto), **Fijar** (o **Dejar de fijar**), **Mover a carpeta** (consulta [Ordenar las sesiones en carpetas](#sort-sessions-into-folders)), **Mover al proyecto** (cuando ya tienes proyectos; consulta [Mover una sesión a otro proyecto](#move-a-session-to-another-project)), **Posponer**, **Dar por terminada**, **Archivar** y **Eliminar**. **Eliminar** pregunta primero, e indica cuántas sesiones de subagentes de la sesión se eliminan con ella (“Sus 3 sesiones de subagentes se eliminan con ella.”). Haz doble clic en un título, o pulsa F2 con una fila seleccionada, para cambiarle el nombre. Todo esto se explica en [Cambiar el nombre, fijar, posponer, archivar o eliminar](/guide/sessions#rename-pin-snooze-settle-archive-or-delete).
 
-### Organizar las sesiones en carpetas
+### Mover una sesión a otro proyecto
 
-Las carpetas son tuyas, para organizar las sesiones según como pienses en ellas: “Viajes”, “Impuestos”, “Para leer”. Solo existen en la barra lateral: nada cambia en tu computadora, y todos los dispositivos muestran las mismas. No hay que confundirlas con las carpetas de la computadora en las que trabajan tus sesiones, que tienen su propio grupo en **Proyectos**.
+Una sesión pertenece al proyecto en el que trabaja, pero puedes ponerla en otro sin cambiar dónde trabaja. Abre su menú (**⋯** o clic derecho) → **Mover al proyecto** y elige el proyecto: tus proyectos aparecen en una lista con el de la propia sesión marcado (a partir de ocho aparece un cuadro de búsqueda), y **Sin proyecto** la saca de su proyecto. Debajo hay una línea que dice “Sigue trabajando en su carpeta: solo cambia su proyecto.” O arrastra la fila hasta el encabezado de un proyecto en la lista; el encabezado se resalta cuando la fila pasa por encima (en un teléfono, mantén pulsada la fila un momento para levantarla primero).
 
-Una carpeta es de uno de dos tipos:
+Solo cambia el proyecto: desde su siguiente mensaje, la sesión recibe las pautas, la memoria y los documentos del nuevo proyecto, y sigue trabajando en la carpeta en la que estaba. Sale de la carpeta de la barra lateral en la que estaba (una carpeta pertenece a su proyecto), y sus sesiones de subagentes de Hydor se mueven con ella. Un mensaje indica adónde fue, con **Deshacer**. Consulta [Proyectos y conocimiento](/guide/projects#move-a-session-to-another-project).
+
+### Seleccionar varias sesiones
+
+Para hacer algo con muchas sesiones a la vez, primero selecciónalas:
+
+- **Ctrl+clic** (⌘+clic en una Mac) en una fila la selecciona sin abrirla; vuelve a hacer clic con Ctrl o ⌘ para quitarla de la selección.
+- **Mayús+clic** selecciona todas las filas desde la última que elegiste (o la sesión abierta) hasta esa; **Ctrl+Mayús+clic** (⌘+Mayús+clic) añade ese rango a lo que ya está seleccionado.
+- Apunta con el cursor al icono de una fila y se convierte en una casilla: haz clic en ella para elegir solo esa fila. Mientras haya alguna fila seleccionada, todas las filas muestran su casilla.
+- Un clic normal en una fila borra la selección y la abre. **Esc** también la borra, y **Espacio** en una fila con el foco la selecciona o la quita de la selección.
+- En un teléfono, abre el **⋯** de una fila → **Seleccionar**, y luego toca las filas para añadirlas o quitarlas. El menú de la fila también tiene **Seleccionar** en las computadoras.
+
+Las sesiones que todavía se están iniciando y las filas de subagentes que hay bajo una sesión no se pueden seleccionar.
+
+Mientras haya sesiones seleccionadas, una barra ocupa el lugar de **Nueva sesión** y de los filtros: “3 sesiones seleccionadas”, con **Borrar selección** (la ✕) y un botón para cada acción:
+
+- **Archivar**: las archiva, junto con sus sesiones de subagentes de Hydor.
+- **Posponer**: las horas que ofrece el menú, o **Elegir fecha y hora** a tu gusto.
+- **Mover a carpeta**: las carpetas de su proyecto cuando todas están en un mismo proyecto, o todas están en ninguno, con una marca cuando todas están en esa carpeta, **Sacar de sus carpetas** y **Nueva carpeta…**, que crea una carpeta y mueve todas a ella. Cuando están en proyectos distintos, lo indica en su lugar: una carpeta solo admite sesiones de su propio proyecto.
+- **Mover al proyecto**: igual que con una sola sesión; sus sesiones de subagentes de Hydor van con ellas.
+- **Dar por terminada**: para las que ya están terminadas.
+- **Eliminar**: pregunta antes (“¿Eliminar 3 sesiones?”), indica cuántas de sus sesiones de subagentes se van con ellas y que no se puede deshacer.
+
+Después de una acción, un mensaje indica lo que se hizo, con las sesiones de subagentes que se incluyeron, y tiene **Deshacer** para archivar, posponer y los movimientos. Una sesión que una acción no pudo procesar se nombra con el motivo, en el mensaje cuando son una o dos, y si no en una ventana, **Se dejan como están**: por ejemplo, una sesión en marcha no se puede archivar, y una carpeta solo admite sesiones de su propio proyecto.
+
+### Ordenar las sesiones en carpetas
+
+Las carpetas son tuyas, para ordenar las sesiones como tú las piensas: “Viajes”, “Impuestos”, “Para leer”. Solo existen en la barra lateral: no cambia nada en tu computadora, y todos los dispositivos muestran las mismas. No las confundas con las carpetas en las que trabajan tus sesiones en la computadora, que tienen un grupo propio bajo **Proyectos**.
+
+Una carpeta es de uno de estos dos tipos:
 
 - **Fuera de cualquier proyecto**: aparece en la sección **Carpetas**, encima de **Proyectos**, y admite sesiones que no están en ningún proyecto.
-- **Dentro de un proyecto**: aparece debajo del encabezado de ese proyecto, antes de las demás sesiones del proyecto, y admite las sesiones de ese proyecto.
+- **Dentro de un proyecto**: aparece bajo el encabezado de ese proyecto, antes de las demás sesiones del proyecto, y admite las sesiones de ese proyecto.
 
 Para crear una:
 
 - Haz clic en el **+** del encabezado **Carpetas**, o en el **+** del encabezado **Proyectos** → **Nueva carpeta…**. Así se crea una carpeta fuera de cualquier proyecto.
 - Para una carpeta dentro de un proyecto, abre el menú **⋯** del proyecto en la barra lateral → **Nueva carpeta**.
-- Abre el menú de una sesión (⋯ o clic derecho) → **Mover a carpeta** → **Nueva carpeta…**: se crea la carpeta y la sesión va a ella (el botón dice **Crear y mover**). Si está en un proyecto, la carpeta se crea dentro de ese proyecto.
-- El menú del botón de filtro (**Filtrar y agrupar sesiones**) también tiene **Nueva carpeta…**, mientras la lista está agrupada.
+- Abre el menú de una sesión (⋯ o clic derecho) → **Mover a carpeta** → **Nueva carpeta…**: se crea la carpeta y la sesión entra en ella (el botón dice **Crear y mover**). Bajo un proyecto, se crea dentro de ese proyecto.
+- El menú del botón de filtro (**Filtrar y agrupar sesiones**) también tiene **Nueva carpeta…** mientras la lista está agrupada.
 
-Ponle un nombre (de hasta 60 caracteres; dos carpetas en el mismo lugar no pueden llamarse igual) y presiona **Crear**.
+Ponle un nombre (hasta 60 caracteres; dos carpetas en el mismo lugar no pueden tener el mismo nombre) y pulsa **Crear**.
 
-Para poner una sesión en una carpeta, abre su menú → **Mover a carpeta** y elige la carpeta; la carpeta en la que está la sesión tiene una marca de verificación, y **Sacar de la carpeta** la saca. También puedes arrastrar la sesión hasta el encabezado de la carpeta (en un teléfono, mantén presionada la sesión un momento para levantarla primero). Una sesión está como máximo en una carpeta, y una sesión de un proyecto solo puede ir en las carpetas de ese proyecto.
+Para meter una sesión en una carpeta, abre su menú → **Mover a carpeta** y elige la carpeta; la carpeta en la que está la sesión lleva una marca, y **Sacar de la carpeta** la saca. O arrastra la sesión hasta el encabezado de la carpeta (en un teléfono, mantén pulsada la sesión un momento para levantarla primero). Esto funciona también desde **Activas** y **Fijadas**, así que una sesión que está trabajando se puede meter en una carpeta enseguida. Para meter varias en una carpeta, consulta [Seleccionar varias sesiones](#select-several-sessions). Una sesión está como máximo en una carpeta, y una sesión de un proyecto solo puede ir en las carpetas de ese proyecto.
 
-El encabezado de una carpeta la pliega, como en todos los demás encabezados; las carpetas empiezan plegadas y muestran cuántas sesiones contienen. Las carpetas se ordenan por nombre. Haz doble clic en el nombre, o abre su **⋯** → **Cambiar nombre**, para cambiar el nombre de una carpeta. **⋯** → **Eliminar carpeta** la elimina: sus sesiones no se eliminan, se quedan en la lista donde estaban (pide confirmación antes cuando la carpeta contiene alguna). Al eliminar un proyecto, sus carpetas se quitan de la misma forma; sus sesiones se quedan.
+El encabezado de una carpeta la pliega, como en cualquier otro encabezado; las carpetas empiezan plegadas y muestran cuántas sesiones contienen. Las carpetas se ordenan por nombre. Para cambiar el nombre de una carpeta, haz doble clic en el nombre o abre su **⋯** → **Cambiar nombre**. **⋯** → **Eliminar carpeta** la elimina: sus sesiones no se eliminan, siguen en la lista donde estaban (si la carpeta contiene alguna, antes te lo pregunta). Al eliminar un proyecto se quitan sus carpetas de la misma manera; sus sesiones se quedan.
 
-Una sesión que está trabajando o fijada sigue apareciendo en **Activas** o **Fijadas**, y después vuelve a su carpeta. Las carpetas solo se muestran mientras **Agrupar por carpeta o proyecto** está activado en el menú del botón de filtro.
+Para empezar una sesión en una carpeta, haz clic en el lápiz al final de su encabezado (**Nueva sesión en** y el nombre de la carpeta), o abre su menú **⋯**, que empieza con **Nueva sesión**. La página de inicio se abre en el proyecto de la carpeta (para una carpeta fuera de cualquier proyecto, en un lugar fuera de cualquier proyecto), con un chip “En carpeta” y su nombre: la sesión empieza en esa carpeta, y la × del chip la descarta. Si eliges en la página de inicio el lugar de otro proyecto, la carpeta ya no puede aplicarse y el chip desaparece.
+
+Una sesión que está trabajando sigue apareciendo en **Activas** además de en su carpeta, y una fijada en **Fijadas** mientras esté fijada (consulta [La lista de sesiones](#the-session-list)). Las carpetas solo se muestran mientras **Agrupar por carpeta o proyecto** esté activado en el menú del botón de filtro.
 
 ### La página de inicio
 
@@ -250,14 +281,15 @@ Instalada en Android, o con Chrome o Edge en una computadora, Hydor también apa
 
 En un iPhone o iPad, las notificaciones funcionan solo en la app añadida a la pantalla de inicio: ábrela desde ahí y luego activa [Notificar a este dispositivo](/settings?s=notifications&find=Notify%20this%20device) en Configuración → App → Notificaciones. Consulta [Bandeja de entrada y notificaciones](/guide/inbox).
 
-### La barra lateral es un panel
+### La barra lateral es un cajón
 
-- El botón **Menú**, arriba a la izquierda de cada página, la abre. Llena la pantalla.
-- Las herramientas, **Proyectos** entre ellas, están en una cuadrícula en la parte inferior del panel.
-- Tocar una sesión o una herramienta te lleva allí y cierra el panel. **Cerrar menú** (la ×) también lo cierra.
-- Mantén pulsada una sesión un momento para levantarla y luego arrástrala (para reordenar las sesiones Activas o Fijadas, o para fijar una).
+- El botón **Menú** de la esquina superior izquierda de cada página lo abre. Ocupa toda la pantalla.
+- Las herramientas, entre ellas **Proyectos**, están en una cuadrícula en la parte inferior del cajón.
+- Al tocar una sesión o una herramienta, vas a ella y el cajón se cierra. **Cerrar menú** (la ×) también lo cierra.
+- Mantén pulsada una sesión un momento para levantarla y luego arrástrala: para reordenar las sesiones activas o fijadas, para fijar una, o hasta el encabezado de una carpeta o de un proyecto para colocarla ahí.
 - Mantén pulsada una herramienta de la parte inferior un momento para levantarla y luego arrástrala a otro lugar entre ellas.
-- El **⋯** al final de cada fila abre el menú de la sesión: **Cambiar nombre**, **Cambiar nombre de la carpeta**, **Fijar**, **Posponer**, **Archivar**, **Archivo comprimido** y **Eliminar**, que pregunta antes.
+- El botón **⋯** al final de cada fila abre el menú de la sesión: **Seleccionar**, **Cambiar nombre**, **Cambiar nombre de la carpeta**, **Fijar**, **Mover a carpeta**, **Mover al proyecto**, **Posponer**, **Dar por terminada**, **Archivar** y **Eliminar**, que antes pide confirmación.
+- Para elegir varias sesiones, abre el **⋯** de una fila → **Seleccionar**, y luego toca las filas para añadirlas o quitarlas; la barra con **Archivar**, **Posponer**, los movimientos, **Dar por terminada** y **Eliminar** aparece en la parte superior del cajón. Un toque en una fila vuelve a abrirla cuando no hay ninguna seleccionada (consulta [Seleccionar varias sesiones](#select-several-sessions)).
 
 ### Los menús se abren como hojas
 
@@ -280,23 +312,27 @@ En un Mac, usa ⌘ donde esta tabla dice Ctrl, excepto en Ctrl+` y Ctrl+Space, q
 | Teclas | Qué hace | Dónde |
 | --- | --- | --- |
 | Ctrl+K | Abre o cierra el cuadro de búsqueda | En cualquier lugar, excepto al escribir en un editor de código o en una terminal |
-| Ctrl+B | Muestra u oculta la columna junto a la barra de iconos: la barra lateral, o la de Apps, Agentes, Ayuda o Configuración (la barra de iconos se queda) | En cualquier lugar de una computadora, excepto en un editor de código |
+| Ctrl+B | Muestra u oculta la columna junto a la barra de iconos: la barra lateral, o la de Apps, Agentes, Ayuda o Configuración (la barra de iconos se mantiene) | En cualquier lugar de una computadora, excepto en un editor de código |
 | Ctrl+` | Muestra u oculta el panel de la terminal en la parte inferior | En una computadora |
 | Ctrl+P | Apertura rápida: salta a un archivo por una parte de su nombre, en la carpeta que muestra la página Archivos | En cualquier lugar |
-| Ctrl+Z | Deshace una acción de fijar, dejar de fijar, archivar, desarchivar o posponer, dentro de los 8 segundos siguientes | Fuera de los campos de texto |
+| Ctrl+Z | Deshace un fijado, un cambio a «Dejar de fijar», un archivado, un desarchivado o una pausa, dentro de 8 segundos | Fuera de los campos de texto |
 | Enter | Empieza la sesión o envía el mensaje | La página de inicio y el cuadro de mensaje (en un teléfono: una línea nueva) |
 | Shift+Enter | Una línea nueva | El cuadro de mensaje |
 | Ctrl+Enter | Mientras el agente trabaja: lo contrario de Enter (poner en cola en lugar de unirse al turno, o al revés). En un teléfono: envía | El cuadro de mensaje |
 | Shift+Tab | Cambia al siguiente modo de permisos | El cuadro de mensaje, en la página de inicio o en una sesión |
-| ↑ en un cuadro vacío | Recupera tus mensajes anteriores de esta sesión, uno por uno (↓ vuelve hacia adelante) | El cuadro de mensaje de una sesión |
-| Ctrl+S | Aparta el borrador; en un cuadro vacío, lo recupera | El cuadro de mensaje de una sesión |
-| @ | Muestra una lista de los archivos de la carpeta de la sesión para señalar uno | El cuadro de mensaje |
-| / al principio | Muestra una lista de los comandos y habilidades del agente (Claude Code) | El cuadro de mensaje |
+| ↑ en un cuadro vacío | Recupera tus mensajes anteriores de esta sesión, uno por uno (↓ avanza de nuevo) | El cuadro de mensaje en una sesión |
+| Ctrl+S | Aparta el borrador; en un cuadro vacío, lo recupera | El cuadro de mensaje en una sesión |
+| @ | Muestra una lista de archivos de la carpeta de la sesión para señalar uno | El cuadro de mensaje |
+| / al principio | Muestra una lista de los comandos y las habilidades del agente (Claude Code) | El cuadro de mensaje |
 | ↑ ↓, Enter o Tab, Esc | Moverse por las listas de @ y /, insertar un elemento o cerrarlas | El cuadro de mensaje |
 | Ctrl+F | Busca texto en los mensajes de esta sesión | En una sesión |
 | Enter, Shift+Enter | Coincidencia anterior, coincidencia siguiente | La barra de búsqueda |
 | 1 a 9 | Elige una opción de la pregunta que hizo el agente | Una tarjeta de pregunta, mientras ningún campo de texto tenga el teclado |
 | F2 | Cambia el nombre de la sesión seleccionada | La lista de sesiones de la barra lateral |
+| Ctrl+clic | Selecciona o deselecciona una sesión sin abrirla | La lista de sesiones de la barra lateral |
+| Shift+clic, Ctrl+Shift+clic | Selecciona las filas desde la última seleccionada hasta esta; añade ese rango a lo seleccionado | La lista de sesiones de la barra lateral |
+| Space | Selecciona o deselecciona la fila con el foco | La lista de sesiones de la barra lateral |
+| Esc | Borra la selección de sesiones | La lista de sesiones de la barra lateral |
 | ↑ ↓, Enter, Esc | Moverse, abrir, borrar y luego cerrar | El cuadro de búsqueda |
 | ↑ ↓, Enter, Tab | Moverse, elegir, mostrar las carpetas que hay dentro | El menú de carpetas de la página de inicio |
 | Ctrl+S | Guarda el archivo | El editor de archivos |
@@ -317,25 +353,28 @@ En una ventana estrecha o en un teléfono, **Preguntar a un agente**, arriba a l
 - **Notas de la versión** (en Configuración → App → General, o desde el cuadro de búsqueda) explican qué cambió en cada versión. Después de una actualización, se muestra una sola vez una nota de “Novedades”.
 - Los agentes de la app también leen esta guía: pregunta en cualquier sesión “¿cómo hago…?” y puede responderte, o hacerlo por ti (consulta [Deja que los agentes manejen la app por ti](/guide/ask-agents)).
 
-## Preguntar a un agente
+## Pregunta a un agente
 
-- “¿Cuáles de mis sesiones están esperando algo de mí ahora mismo y qué necesita cada una?”
+- “¿Cuáles de mis sesiones están esperando una respuesta mía ahora mismo y qué necesita cada una?”
 - “Empieza una sesión de Codex en ~/code/shop que haga pasar las pruebas del pago.”
-- “Encuentra la sesión en la que planeamos el viaje a Lisboa y fíjala.”
-- “¿Por qué una sesión que espera el restablecimiento del uso sigue en Activas?”
+- “Busca la sesión donde planeamos el viaje a Lisboa y fíjala.”
+- “¿Por qué una sesión que espera a que se restablezca el uso sigue en Activas?”
 - “Muestra mis sesiones en la barra lateral por día, sin los grupos de carpetas.”
 - “Crea una carpeta llamada Viajes y pon en ella mis sesiones de Lisboa.”
-- “Crea una carpeta llamada Revisiones dentro de mi proyecto Tesis y pon esta sesión en ella.”
+- “Crea una carpeta llamada Revisiones dentro de mi proyecto Tesis y pon en ella esta sesión.”
+- “Mueve mis sesiones de Lisboa al proyecto Viajes.”
+- “Archiva todas mis sesiones de la semana pasada que ya estén terminadas, junto con sus subagentes.”
+- “¿Cómo elijo varias sesiones en la barra lateral y las pospongo juntas?”
 - “La próxima vez que abra la página de inicio, déjala configurada con Claude Code y el agente Investigador.”
-- “Oculta las ideas para empezar que aparecen bajo el cuadro de mensaje en la página de inicio.”
+- “Oculta las ideas para empezar que aparecen debajo del cuadro de mensaje en la página de inicio.”
 - “¿Qué pasó mientras estuve fuera? ¿Falló algo?”
-- “Marca todo lo de Mientras estabas fuera como visto.”
-- “¿Cuánto costaron mis sesiones de hoy a precios de API?”
-- “Haz que mi cuadro de búsqueda busque solo en mis sesiones y páginas.”
+- “Marca como vistos todos los elementos de Mientras estabas fuera.”
+- “¿Cuánto costaron mis sesiones de hoy a precios de la API?”
+- “Haz que mi cuadro de búsqueda mire solo en mis sesiones y páginas.”
 - “¿Puede el cuadro de búsqueda encontrar la página sobre hoteles de Lisboa que visité el mes pasado?” (en la app de escritorio: tu historial, marcadores y descargas, por sus palabras o por de qué tratan; los agentes no pueden verlos)
 - “Pon Configuración primero entre las herramientas de la parte inferior de mi barra de iconos.”
 - “Pon Proyectos primero entre las secciones de mi barra de iconos.”
 - “Pon mi proyecto Tesis primero entre los grupos de mi barra lateral.”
 - “¿Cuáles de mis proyectos creó Hydor a partir de mis sesiones de Claude Code y Codex?”
 - “¿Qué hay en mi bandeja de entrada?”
-- “Configura la app para que pueda usarla en mi teléfono.”
+- “Configura la app para poder usarla en mi teléfono.”

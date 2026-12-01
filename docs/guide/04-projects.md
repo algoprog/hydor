@@ -15,7 +15,7 @@ A project is one piece of work with everything that belongs to it, like Projects
 - **remembers what earlier sessions in the project learned**: agents keep notes about a project by its folder, so the sessions of a project share them (see [Memory](/guide/memory));
 - **searches the project's own documents**, and the shared knowledge too unless the project turns that off (see [Which sessions search which knowledge](#which-sessions-search-which-knowledge)).
 
-Sessions belong to a project by where they work. Every session that works in the project's folder, or in a folder inside it, is in the project, wherever it was started: in Hydor, in Claude Code or in Codex. When one project's folder is inside another's, the inner project gets it. A session in a worktree counts for the folder the worktree was made from, and a project whose folder is your home folder gets only the sessions in the home folder itself. So making a project for a folder you already work in brings its earlier sessions into it at once (the sidebar shows them under the project, not as a folder group), and a session that Hydor starts in a project's folder (from the start page, a scheduled task, an app or the API) starts in the project, with its guidelines, skills and knowledge from its first turn.
+Sessions belong to a project by where they work. Every session that works in the project's folder, or in a folder inside it, is in the project, wherever it was started: in Hydor, in Claude Code or in Codex. When one project's folder is inside another's, the inner project gets it. A session in a worktree counts for the folder the worktree was made from, and a project whose folder is your home folder gets only the sessions in the home folder itself. So making a project for a folder you already work in brings its earlier sessions into it at once (the sidebar shows them under the project, not as a folder group), and a session that Hydor starts in a project's folder (from the start page, a scheduled task, an app or the API) starts in the project, with its guidelines, skills and knowledge from its first turn. You can also put a session in another project yourself, without changing where it works: see [Move a session to another project](#move-a-session-to-another-project).
 
 A project can also bring other projects together. That is a **group**: see [Bring projects together in a group](#bring-projects-together-in-a-group).
 
@@ -120,6 +120,19 @@ Each project keeps its own picks on the start page: its program, model, effort, 
 On a phone, the menu opens as a sheet from the bottom of the screen, titled "Project or folder to work in", and the keyboard waits until you tap the field.
 
 When the project's folder is a Git repository, the end of the menu offers **New worktree**, as for any folder in a repository: the session then works on a branch of its own, in a separate copy of the repository (see [Sessions](/guide/sessions)). Sessions you start by voice in hands-free mode start in the place picked last on the start page, with its picks (see [Documents, images, videos and voice](/guide/documents-voice)).
+
+## Move a session to another project
+
+A session you started in one project, or in none, can belong to another. In the sidebar, open the session's menu (**⋯** or a right-click) → **Move to project**, and pick the project (a search box shows past eight projects; the one it is in has a tick), or **No project**. Or drag its row onto the heading of a project in the list. A line in the menu says "It keeps working in its folder: only its project changes."
+
+What changes, and what does not:
+
+- **Its project changes**, so from its next message the session follows the new project's guidelines and gets its documents, skills and what earlier sessions of the project learned. The session's own history stays as it was.
+- **Its working folder does not change**: files it makes still go where it was working. To work in the new project's folder, start a session in that project instead.
+- **It leaves its sidebar folder**, because a folder belongs to the project it was made in. Put it in one of the new project's folders afterwards, if you like (see [Sort sessions into folders](/guide/start#sort-sessions-into-folders)).
+- **Its Hydor subagent sessions move with it**, at any depth.
+
+A message says where it went, with **Undo**. To move many sessions at once, pick them first (see [Select several sessions](/guide/start#select-several-sessions)): the bar's **Move to project** does the same for all of them. From a terminal, `hydor sessions move` does it too (see [The terminal](/guide/terminal)).
 
 ## A project's details
 
@@ -328,7 +341,7 @@ A group's **Memory** tab, under its **Documents** chip, also lists **Also search
 
 ## Show one project's sessions in the sidebar
 
-The sidebar gives each project a group of its own, under its name and mark, with its newest sessions; the pen at the end of the group's heading starts a new session in the project. See [The session list](/guide/start#the-session-list). A project can have folders of its own there, for sorting its sessions: its **⋯** menu → **New folder**, and they show under its heading before its other sessions. See [Sort sessions into folders](/guide/start#sort-sessions-into-folders). Deleting a project removes its folders; its sessions stay.
+The sidebar gives each project a group of its own, under its name and mark, with its newest sessions, and a session that is working shows there too, besides **Active**; the pen at the end of the group's heading starts a new session in the project. See [The session list](/guide/start#the-session-list). A project can have folders of its own there, for sorting its sessions: its **⋯** menu → **New folder**, and they show under its heading before its other sessions. See [Sort sessions into folders](/guide/start#sort-sessions-into-folders). Deleting a project removes its folders; its sessions stay.
 
 To list only one project's sessions:
 
@@ -691,6 +704,8 @@ The knowledge tools never bring up another project's documents, not even when an
 - "Save this report in my Thesis project, in its reports folder."
 - "Which folders have I been working in that aren't in a project yet? Make projects for the two I use most."
 - "Which of my projects came from Claude Code or Codex?"
+- "Move my session about the tax forms into the Taxes 2026 project."
+- "Take these three sessions out of their project."
 - "Open the Projects page and sort my projects by most sessions."
 - "Which of my projects has had no session for a month?"
 - "What needs me in my Dense retriever project?"

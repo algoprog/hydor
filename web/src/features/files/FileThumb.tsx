@@ -61,7 +61,7 @@ const BADGES: Record<string, string> = {
   md: 'Markdown', markdown: 'Markdown',
   json: 'JSON',
   epub: 'E-book',
-  zip: 'Archive', tar: 'Archive', gz: 'Archive', tgz: 'Archive', '7z': 'Archive', rar: 'Archive',
+  zip: 'ZIP', tar: 'TAR', gz: 'GZIP', tgz: 'TAR', '7z': '7Z', rar: 'RAR',
   svg: 'SVG',
   gif: 'GIF',
 };

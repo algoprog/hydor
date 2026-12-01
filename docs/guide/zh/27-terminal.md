@@ -198,25 +198,26 @@ hydor completion install
 
 | 命令 | 作用 |
 | --- | --- |
-| `hydor sessions` | 你最近的会话，每个都带一个标记：● 工作中，● 需要你处理，✓ 已完成，✗ 出错。它的动词与会话菜单的功能一一对应：`search`、`rename`、`archive` 和 `unarchive`、`pin` 和 `unpin`、`read`、`snooze`、`move`（移到某个项目）、`fork`、`goal`（不带文字时显示目标：它的状态、轮次、每个检查项、已花费的费用和等待回答的问题；带文字则设定一个目标，智能体会提出检查项；`--start` 对这些检查项点击**开始**，`--answer 1,3` 按显示的编号回答它的问题（可配合 `--other "你自己的办法"` 和 `--note`），`--wait` 让问题继续等你，`--more rounds=8,usd=5,minutes=60` 给它更多额度，`--rule "…"` 添加一条规则，`--pause`、`--resume`、`--clear` 用来暂停、继续、清除：每次调用只做一个操作，在你于这里或应用中点击**开始**之前不会启动任何操作）、`share`（只读链接）、`changes`（它改动过的文件）、`commands`（它运行过的命令）、`queue`（等待中的消息，以及 `queue clear` 和 `queue remove`）、`show`、`export`（把对话导出为 Markdown 文件，用 `-o -` 直接打印，或用 `--library` 在会话所属项目中生成文档）、`send`、`stop` 和 `delete`。 |
-| `hydor inbox` | 等你处理的事项（批准、问题、智能体索要的密钥、待审核的技能）：`list`，以及 `show`（查看某一项，并告诉你在哪里回复）。 |
-| `hydor outbox` | 等你确认的调用（已连接账户的工具设为“先询问”时）：`list`，`show`（查看某一项及其输入），`send`（原样发送，或用 `--set NAME=value` 修改某个字段）和 `drop`。 |
-| `hydor away` | 自你上次访问以来发生的事，就像起始页的**你不在时**所显示的那样：等你处理的事项、已完成或失败的会话、自动运行的内容及其费用，以及今天接下来要运行的内容。`hydor away seen` 会把这一切标为已查看。 |
+| `hydor sessions` | 列出你最近的会话，每个会话带有一个标记：● 工作中，● 需要你处理，✓ 已完成，✗ 出错。它的子命令与会话菜单的功能一致：`search`、`rename`、`archive` 和 `unarchive`（会话的 Hydor 子智能体会话会随它一起归档，也会随它一起恢复）、`pin` 和 `unpin`、`read`、`snooze`、`move`（移到某个项目，如 `hydor sessions move 6f1e thesis`，或用 `none`：只改变它所属的项目，它仍在自己的文件夹中工作，会离开侧边栏中的文件夹，它的子智能体会话也会一起移动）、`fork`、`goal`（不加文字时显示目标：它的状态、当前第几轮、每个检查项、已花费的用量和待回答的问题；加上文字则设置一个目标，并由智能体提出检查项；`--start` 会对这些检查项按下 **开始**，`--answer 1,3` 按显示的编号回答它的问题（可搭配 `--other "a way of your own"` 和 `--note`），`--wait` 保留这个问题，`--more rounds=8,usd=5,minutes=60` 给它更多额度，`--rule "…"` 添加一条规则，`--pause`、`--resume` 和 `--clear` 用来控制它：每次调用只做一个操作，在你按下 **开始** 之前不会有任何东西启动，无论是在这里还是在应用中）、`share`（只读链接）、`changes`（它修改过的文件）、`commands`（它运行过的命令）、`queue`（等待中的消息，以及 `queue clear` 和 `queue remove`）、`show`、`export`（把对话导出为 Markdown 文件，用 `-o -` 直接打印，或用 `--library` 导出为会话所在项目中的一份文档）、`send`、`stop` 和 `delete`（删除前会先询问；如果有子智能体会话，会列出将随该会话一起删除的子智能体会话；删除后无法恢复）。 |
+| `hydor inbox` | 等待你处理的事项（批准、问题、智能体索要的密钥、待审查的技能）：用 `list` 列出，用 `show` 查看某一项以及在哪里回答。 |
+| `hydor outbox` | 等待你确认的调用（已连接账户中设为“先询问”的工具）：`list`，用 `show` 查看某一项及其输入，`send`（照原样发送，或用 `--set NAME=value` 修改某个字段）和 `drop`。 |
+| `hydor away` | 自你上次访问以来发生的事，与起始页的 **你不在时** 所显示的一致：等待你处理的事项、已完成或失败的会话、自动运行的内容及其花费，以及今天接下来要运行的内容。`hydor away seen` 会把这些全部标记为已看过。 |
 
-`hydor show 6f1e2a3b` 等同于 `hydor sessions show 6f1e2a3b`，`send` 和 `stop` 也是如此：这些简短写法依然保留。
+`hydor show 6f1e2a3b` 与 `hydor sessions show 6f1e2a3b` 等效，`send` 和 `stop` 也一样：简短的写法仍然保留。
 
 ```bash
-hydor sessions search login          # 与登录有关的会话
-hydor sessions rename 6f1e "修复登录问题"
-hydor sessions fork 6f1e "改用缓存试试"
-hydor sessions export 6f1e -o notes.md  # 把对话导出为 Markdown
-hydor sessions goal 6f1e "all tests pass and the PR is open"  # 设定目标：智能体提出检查项
-hydor sessions goal 6f1e                  # 查看：状态、轮次、检查项、花费、它的问题
-hydor sessions goal 6f1e --start          # 点击开始：各轮开始
-hydor sessions goal 6f1e --answer 1,3    # 回答它的问题：办法 1 和 3，按此顺序
-hydor sessions goal 6f1e --more rounds=20,usd=10  # 给它更多额度，达到上限时也可以
+hydor sessions search login          # sessions about login
+hydor sessions rename 6f1e "Fix the login bug"
+hydor sessions move 6f1e thesis        # put it in the Thesis project (none: out of its project)
+hydor sessions fork 6f1e "try it with a cache instead"
+hydor sessions export 6f1e -o notes.md  # the conversation as Markdown
+hydor sessions goal 6f1e "all tests pass and the PR is open"  # set a goal: the agent proposes the checks
+hydor sessions goal 6f1e                  # look: state, round, checks, spending, its question
+hydor sessions goal 6f1e --start          # press Start: the rounds begin
+hydor sessions goal 6f1e --answer 1,3    # answer its question: ways 1 and 3, in that order
+hydor sessions goal 6f1e --more rounds=20,usd=10  # give it more, also at a limit
 hydor inbox
-hydor away                           # 你不在时发生了什么
+hydor away                           # what happened while you were away
 ```
 
 ### 你的工作

@@ -320,7 +320,7 @@ export const sessions: Area = {
           id = p.id;
           label = `“${p.name}”`;
         }
-        const r = await ctx.conn.api('PATCH', `/api/sessions/${enc(s.key)}/extra`, { space: id });
+        const r = await ctx.conn.api('POST', `/api/sessions/${enc(s.key)}/project`, { space: id });
         if (ctx.o.json) return ctx.json(r);
         ctx.out(`${name(s)} is in ${label} now.`);
       },
@@ -633,13 +633,20 @@ export const sessions: Area = {
       aliases: ['remove', 'rm'],
       args: [session],
       summary: 'Delete a session and its history for good',
-      help: 'Its history, queued messages and notes go from disk; this cannot be undone. Archive it instead to keep it.',
+      help: 'Its history, queued messages and notes go from disk, and so do those of its subagent sessions; this cannot be undone. Archive it instead to keep it.',
       examples: ['hydor sessions delete 3f9a', 'hydor sessions delete 3f9a -y'],
       async run(ctx, [given]) {
         const s = await findSession(ctx, given);
-        if (!(await ctx.confirm(`Delete ${name(s)} and its history? This cannot be undone. [hydor sessions archive keeps it]`))) return ctx.out('Not deleted.');
-        await ctx.conn.api('DELETE', `/api/sessions/${enc(s.key)}`);
-        ctx.o.json ? ctx.json({ ok: true }) : ctx.out(`Deleted ${name(s)}.`);
+        // Its Hydor subagent sessions go with it: the question names them when there are some (a server too old to say: none).
+        const n = await ctx.conn
+          .api<{ also?: string[] }>('POST', '/api/sessions/bulk', { keys: [s.key], action: 'delete', dryRun: true })
+          .then((r) => r.also?.length ?? 0)
+          .catch(() => 0);
+        const with_ = n === 0 ? '' : n === 1 ? ', with its subagent session' : `, with its ${n} subagent sessions`;
+        if (!(await ctx.confirm(`Delete ${name(s)} and its history${with_}? This cannot be undone. [hydor sessions archive keeps it]`))) return ctx.out('Not deleted.');
+        const r = await ctx.conn.api<{ ok: boolean; also?: number }>('DELETE', `/api/sessions/${enc(s.key)}`);
+        const also = r?.also ?? 0;
+        ctx.o.json ? ctx.json({ ok: true, also }) : ctx.out(`Deleted ${name(s)}${also === 0 ? '' : also === 1 ? ' and its subagent session' : ` and its ${also} subagent sessions`}.`);
       },
     },
   ],

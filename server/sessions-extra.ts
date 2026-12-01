@@ -9,11 +9,13 @@ import type { DB } from './db.ts';
 import { goalTeamChange } from './goals/driver.ts';
 import { sessionExtra, setSessionExtra } from './sessionExtra.ts';
 
-export function sessionExtraRoutes(app: FastifyInstance, db: DB, sessions: { queueSummary(key: string): void }) {
+export function sessionExtraRoutes(app: FastifyInstance, db: DB, sessions: { queueSummary(key: string): void; exists(key: string): boolean }) {
   app.get('/api/sessions/:key/extra', async (req) => ({ extra: sessionExtra(db, (req.params as { key: string }).key) }));
   app.patch('/api/sessions/:key/extra', async (req) => {
     const key = (req.params as { key: string }).key;
     const patch = (req.body ?? {}) as Record<string, unknown>;
+    // Only a session that is there: a row written for any other key would show in the list as a session that is not.
+    if (!sessions.exists(key)) throw new HttpError(404, 'Session not found');
     // Confidential is set when a session starts and stays; memory stays off in one (server/confidential).
     checkExtraChange(db, key, patch);
     // Browser-only (Do this here) is set when a session starts and stays (server/browser/handoff.ts).

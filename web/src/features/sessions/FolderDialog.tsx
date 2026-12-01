@@ -9,12 +9,13 @@ import { Button, Dialog } from '../../components/ui';
 import { useUI } from '../../lib/store';
 import { tr } from '../../i18n/runtime';
 import { createSessionFolder, moveToFolder } from './folders';
+import { folderSelected } from './selectionActions';
 
 interface Ask {
   /** The project it goes in; none for one at the top level, for sessions in no project. */
   space?: SpaceView;
-  /** A session to put in it once made. */
-  moving?: SessionSummary;
+  /** A session to put in it once made, or several (the sidebar's selection: one call, one toast with Undo). */
+  moving?: SessionSummary | SessionSummary[];
 }
 
 const useAsk = create<{ ask: Ask | null }>(() => ({ ask: null }));
@@ -42,7 +43,8 @@ function NewFolderDialog({ ask, onClose }: { ask: Ask; onClose: () => void }) {
     try {
       const f = await createSessionFolder(name.trim(), ask.space?.id);
       showFolder(f.id, f.space);
-      if (ask.moving) moveToFolder(ask.moving, f.id);
+      if (Array.isArray(ask.moving)) void folderSelected(f.id, f.name, ask.moving.map((x) => x.key));
+      else if (ask.moving) moveToFolder(ask.moving, f.id);
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));

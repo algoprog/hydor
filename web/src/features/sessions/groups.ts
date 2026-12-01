@@ -10,10 +10,13 @@
 // The folders you made are different: you name them and put sessions in them. One at the top is for sessions in no
 // project and one inside a project is for that project's; each shows by name, even with nothing in it, so it can take
 // sessions, and a project's are in the project's group, which comes when one of its sessions does (or, for a project
-// with a folder and no session listed, after the others). A session in a folder stays in Active, Pinned or Snoozed
-// while it is one of those, and otherwise shows in its folder instead of its project's group, its folder on disk's or
-// its day (a folder on disk then counts one less towards its two). A folder of a project that is gone is ignored, a
-// session whose folder is not in its own project goes as if it had none, and with grouping off all folders are ignored.
+// with a folder and no session listed, after the others). A session in a folder stays in Pinned or Snoozed while it
+// is one of those, and otherwise shows in its folder instead of its project's group, its folder on disk's or its day (a
+// folder on disk then counts one less towards its two). A folder of a project that is gone is ignored, a session whose
+// folder is not in its own project goes as if it had none, and with grouping off all folders are ignored.
+// An active session (not pinned, not snoozed) is in Active and also in the place it would be in if it were not active:
+// its folder you made, else its project's group, else its folder on disk's (counting towards its two, as before). Never
+// in a day's group: there Active is its only place. A pinned or snoozed session is in that group alone.
 import { isChatgptProjectFolder, type FolderOrigin, type SessionFolder } from '@shared/sidebar';
 import type { SpaceView } from '@shared/spaces';
 import type { SessionSummary } from '@shared/types';
@@ -205,16 +208,25 @@ export function groupSessions(
     const space = o.byFolder ? spaceOf(s) : undefined;
     const box = o.byFolder ? boxOf(s) : undefined;
     const dir = o.byFolder && !space && !box ? folderOf(s) : undefined;
+    /** Where it shows when it is neither pinned nor snoozed: false when it has no place of its own (a day's group is for the rest). */
+    const inPlace = () => {
+      if (box) {
+        if (space) spaceGroup(space);
+        box.items.push(s);
+      } else if (space) spaceGroup(space).items.push(s);
+      else if (dir && (inFolder.get(dir)?.length ?? 0) >= FOLDER_MIN) put(s, `dir:${dir}`, 'folder', basename(dir) || dir, { path: dir });
+      else return false;
+      return true;
+    };
+    const active = s.resumeAt != null || hasBackgroundWork(s) || lastActivityAt(s) > t - ACTIVE_MS;
     // Snoozed ones wait at the bottom until their time (or until they need you).
     if (s.snoozedUntil && s.snoozedUntil > t) put(s, 'snoozed', 'snoozed', 'Snoozed');
-    else if (s.resumeAt != null || hasBackgroundWork(s) || lastActivityAt(s) > t - ACTIVE_MS) put(s, 'active', 'active', 'Active');
-    else if (s.pinned) put(s, 'pinned', 'pinned', 'Pinned');
-    else if (box) {
-      if (space) spaceGroup(space);
-      box.items.push(s);
-    } else if (space) spaceGroup(space).items.push(s);
-    else if (dir && (inFolder.get(dir)?.length ?? 0) >= FOLDER_MIN) put(s, `dir:${dir}`, 'folder', basename(dir) || dir, { path: dir });
-    else {
+    else if (active) {
+      put(s, 'active', 'active', 'Active');
+      // An active one that is not pinned stays in its place too.
+      if (!s.pinned) inPlace();
+    } else if (s.pinned) put(s, 'pinned', 'pinned', 'Pinned');
+    else if (!inPlace()) {
       const day = dayGroup(s.updatedAt, o.now);
       put(s, `day:${day}`, 'day', day);
     }

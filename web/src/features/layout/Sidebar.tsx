@@ -21,6 +21,8 @@ import { AssistantIcon } from '../assistants/icons';
 import { assistantTranslate } from '../assistants/language';
 import { SessionList } from '../sessions/SessionList';
 import { NewFolderHost, openNewFolder } from '../sessions/FolderDialog';
+import { SelectionBar, SelectionHost } from '../sessions/SelectionBar';
+import { useSelection } from '../sessions/selection';
 import { openPalette } from '../palette/CommandPalette';
 import { MachineSwitcher } from '../machines/MachineSwitcher';
 import { ColumnScroll } from './ColumnScroll';
@@ -254,6 +256,7 @@ export const Sidebar = memo(function Sidebar({ mobile }: { mobile?: boolean }) {
     if (agents && agentFilter && !agents.some((a) => a.id === agentFilter)) useUI.getState().set({ assistantFilter: null });
   }, [agents, agentFilter]);
   const filtered = filter !== 'all' || !!agentFilter || !!spaceFilter;
+  const selecting = useSelection((s) => s.keys.length > 0);
   const connected = useApp((s) => s.connected);
   const filterRef = useRef<HTMLButtonElement>(null);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -326,6 +329,7 @@ export const Sidebar = memo(function Sidebar({ mobile }: { mobile?: boolean }) {
         }}
       />
       <NewFolderHost />
+      <SelectionHost />
     </>
   );
   // Machine, New session and the sessions: under the header of the column, or of the drawer.
@@ -333,14 +337,21 @@ export const Sidebar = memo(function Sidebar({ mobile }: { mobile?: boolean }) {
     <>
       <div data-tour="sidebar-search" className="space-y-2 px-3 pb-3">
         <MachineSwitcher onGo={mobile ? close : undefined} />
-        <button
-          onClick={() => nav('/')}
-          className="flex h-9 w-full items-center gap-2.5 rounded-[10px] bg-bg-2 px-3 text-[13.5px] font-medium text-fg ring-1 ring-line-2 transition-colors ring-inset hover:bg-bg-3"
-        >
-          <SquarePen size={16} className="shrink-0" />
-          New session
-        </button>
-        <FilterChips agent={agent} />
+        {/* While sessions are picked in the list, their actions take the place of New session and the filters. */}
+        {selecting ? (
+          <SelectionBar />
+        ) : (
+          <>
+            <button
+              onClick={() => nav('/')}
+              className="flex h-9 w-full items-center gap-2.5 rounded-[10px] bg-bg-2 px-3 text-[13.5px] font-medium text-fg ring-1 ring-line-2 transition-colors ring-inset hover:bg-bg-3"
+            >
+              <SquarePen size={16} className="shrink-0" />
+              New session
+            </button>
+            <FilterChips agent={agent} />
+          </>
+        )}
       </div>
 
       <ColumnScroll

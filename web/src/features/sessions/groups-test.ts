@@ -119,7 +119,7 @@ test('a session in a worktree counts for the checkout it was made from', () => {
   assert.deepEqual(shape(gs), ['shop: Session 1, Session 2']);
 });
 
-test('active, pinned and snoozed sessions keep their groups, and still count for their folder', () => {
+test('active, pinned and snoozed sessions keep their groups, and still count for their folder (an active one is in its folder too)', () => {
   n = 0;
   const live = { status: 'idle' } as unknown as SessionSummary['live'];
   const gs = group([
@@ -129,7 +129,7 @@ test('active, pinned and snoozed sessions keep their groups, and still count for
     ses(`${HOME}/code/blog`, 4 * H),
     ses(`${HOME}/code/blog`, 5 * H, { snoozedUntil: now.getTime() + H }),
   ]);
-  assert.deepEqual(shape(gs), ['Active: Session 1', 'Pinned: Session 3', 'shop: Session 2', 'blog: Session 4', 'Snoozed: Session 5']);
+  assert.deepEqual(shape(gs), ['Active: Session 1', 'Pinned: Session 3', 'shop: Session 1, Session 2', 'blog: Session 4', 'Snoozed: Session 5']);
 });
 
 test('Active includes recent finished sessions but excludes stale agents, even working or waiting ones', () => {
@@ -413,7 +413,7 @@ test('a project with folders and no session listed still has its group; one drag
   assert.deepEqual(first.map((g) => g.id), ['space:shop', 'space:blog']);
 });
 
-test('a session at work, pinned or snoozed stays in Active, Pinned or Snoozed though it is in a folder', () => {
+test('a session pinned or snoozed stays in Pinned or Snoozed alone though it is in a folder; one at work is in Active and its folder', () => {
   n = 0;
   const shop = space('shop', 'Shop');
   const folders = [box('sfa', 'Top'), box('sfb', 'In', 'shop')];
@@ -421,7 +421,7 @@ test('a session at work, pinned or snoozed stays in Active, Pinned or Snoozed th
     [inBox(undefined, 1000, 'sfa'), inBox(undefined, H, 'sfa', undefined, { pinned: true }), inBox(undefined, 2 * H, 'sfa', undefined, { snoozedUntil: now.getTime() + H }), inBox(undefined, 3 * H, 'sfb', 'shop', { pinned: true }), inBox(undefined, 4 * H, 'sfb', 'shop')],
     { spaces: [shop], folders },
   );
-  assert.deepEqual(shape(gs), ['Active: Session 1', 'Pinned: Session 2, Session 4', 'Top: ', 'Shop: ', 'Snoozed: Session 3']);
+  assert.deepEqual(shape(gs), ['Active: Session 1', 'Pinned: Session 2, Session 4', 'Top: Session 1', 'Shop: ', 'Snoozed: Session 3']);
   assert.deepEqual(gs[3].boxes?.map((b) => b.items.map((s) => s.title)), [['Session 5']]);
 });
 
@@ -475,6 +475,55 @@ test("a found project's group says where its sessions came from, those in its fo
   assert.equal(gs[0].kind, 'space');
   assert.ok(gs[0].from?.length);
   assert.equal(gs[0].from?.[0].agent, 'claude');
+});
+
+test('an active session is also in its project, its folder you made, or its folder on disk; never in a day', () => {
+  n = 0;
+  const shop = space('shop', 'Shop');
+  const folders = [box('sfa', 'Top'), box('sfb', 'In', 'shop')];
+  const live = { status: 'idle' } as unknown as SessionSummary['live'];
+  const gs = group(
+    [
+      inBox(undefined, 1000, undefined, 'shop'), // 1: in a project
+      inBox(undefined, 2000, 'sfb', 'shop'), // 2: in a project's folder
+      inBox(undefined, 3000, 'sfa'), // 3: in a top folder
+      ses(`${HOME}/code/blog`, 4000, { live }), // 4: in a folder on disk with another listed
+      ses(`${HOME}/code/blog`, 3 * H), // 5
+      ses(`${HOME}/code/lone`, 5000), // 6: a folder on disk of its own session alone
+      ses(undefined, 6000), // 7: no place
+    ],
+    { spaces: [shop], folders },
+  );
+  assert.deepEqual(shape(gs), ['Active: Session 1, Session 2, Session 3, Session 4, Session 6, Session 7', 'Top: Session 3', 'Shop: Session 1', 'blog: Session 4, Session 5']);
+  assert.deepEqual(gs[2].boxes?.map((b) => b.items.map((s) => s.title)), [['Session 2']]);
+  assert.equal(gs.some((g) => g.kind === 'day'), false);
+});
+
+test('an active session counts for its folder on disk as before: it needs one more to make the group, and the group stays with two', () => {
+  n = 0;
+  const live = { status: 'idle' } as unknown as SessionSummary['live'];
+  const two = group([ses(`${HOME}/code/shop`, 1000, { live }), ses(`${HOME}/code/shop`, 2000, { live })]);
+  assert.deepEqual(shape(two), ['Active: Session 1, Session 2', 'shop: Session 1, Session 2']);
+  n = 0;
+  const one = group([ses(`${HOME}/code/shop`, 1000, { live })]);
+  assert.deepEqual(shape(one), ['Active: Session 1']);
+});
+
+test('an active session that is pinned stays in Active alone (Pinned is for the rest), a snoozed one in Snoozed alone, and one with no place in Active alone', () => {
+  n = 0;
+  const shop = space('shop', 'Shop');
+  const gs = group(
+    [inBox(undefined, 1000, undefined, 'shop', { pinned: true }), inBox(undefined, 2000, undefined, 'shop', { snoozedUntil: now.getTime() + H }), ses(undefined, 3000)],
+    { spaces: [shop] },
+  );
+  assert.deepEqual(shape(gs), ['Active: Session 1, Session 3', 'Snoozed: Session 2']);
+});
+
+test('with grouping off, an active session is in Active alone', () => {
+  n = 0;
+  const shop = space('shop', 'Shop');
+  const gs = group([inBox(undefined, 1000, undefined, 'shop')], { spaces: [shop], byFolder: false });
+  assert.deepEqual(shape(gs), ['Active: Session 1']);
 });
 
 for (const [name, fn] of tests) {

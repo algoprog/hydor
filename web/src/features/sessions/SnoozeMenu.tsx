@@ -25,26 +25,16 @@ export function snoozeOptions(now = new Date()): { label: string; until: number 
   return out;
 }
 
-/** Menu rows for a session's menu: snooze options, or "Unsnooze" while snoozed. A submenu with a title
- * of its own leaves out the heading. */
-export function SnoozeItems({ s, onDone, heading = true }: { s: SessionSummary; onDone: () => void; heading?: boolean }) {
+/**
+ * The times to snooze until, as menu rows: a few common ones and a date and time of your own. `onPick` gets the time (epoch
+ * ms); a submenu with a title of its own leaves out the heading.
+ */
+export function SnoozePicker({ onPick, heading = true }: { onPick: (until: number) => void; heading?: boolean }) {
   const [custom, setCustom] = useState(false);
   const [value, setValue] = useState(() => {
     const d = new Date(at(1, 9));
     return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
   });
-  if (s.snoozedUntil)
-    return (
-      <MenuItem
-        icon={<AlarmClock size={15} />}
-        onClick={() => {
-          setFlags(s, { snoozedUntil: null });
-          onDone();
-        }}
-      >
-        Unsnooze (back at {whenLabel(s.snoozedUntil)})
-      </MenuItem>
-    );
   if (custom)
     return (
       <form
@@ -53,8 +43,7 @@ export function SnoozeItems({ s, onDone, heading = true }: { s: SessionSummary; 
           e.preventDefault();
           const until = new Date(value).getTime();
           if (!(until > Date.now())) return;
-          setFlags(s, { snoozedUntil: until });
-          onDone();
+          onPick(until);
         }}
       >
         <input type="datetime-local" value={value} onChange={(e) => setValue(e.target.value)} className={inputCls.replace('h-9.5', 'h-8') + ' text-[13px]'} autoFocus />
@@ -72,14 +61,7 @@ export function SnoozeItems({ s, onDone, heading = true }: { s: SessionSummary; 
     <>
       {heading && <MenuLabel>Snooze until later</MenuLabel>}
       {snoozeOptions().map((o) => (
-        <MenuItem
-          key={o.label}
-          icon={<AlarmClock size={15} />}
-          onClick={() => {
-            setFlags(s, { snoozedUntil: o.until });
-            onDone();
-          }}
-        >
+        <MenuItem key={o.label} icon={<AlarmClock size={15} />} onClick={() => onPick(o.until)}>
           <span className="flex min-w-0 flex-1 items-baseline gap-2">
             <span>{o.label}</span>
             <span className="ml-auto text-[11.5px] text-fg-3">{whenLabel(o.until)}</span>
@@ -90,5 +72,31 @@ export function SnoozeItems({ s, onDone, heading = true }: { s: SessionSummary; 
         Pick a date and time
       </MenuItem>
     </>
+  );
+}
+
+/** Menu rows for a session's menu: snooze options, or "Unsnooze" while snoozed. A submenu with a title
+ * of its own leaves out the heading. */
+export function SnoozeItems({ s, onDone, heading = true }: { s: SessionSummary; onDone: () => void; heading?: boolean }) {
+  if (s.snoozedUntil)
+    return (
+      <MenuItem
+        icon={<AlarmClock size={15} />}
+        onClick={() => {
+          setFlags(s, { snoozedUntil: null });
+          onDone();
+        }}
+      >
+        Unsnooze (back at {whenLabel(s.snoozedUntil)})
+      </MenuItem>
+    );
+  return (
+    <SnoozePicker
+      heading={heading}
+      onPick={(until) => {
+        setFlags(s, { snoozedUntil: until });
+        onDone();
+      }}
+    />
   );
 }

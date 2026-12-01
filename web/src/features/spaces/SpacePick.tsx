@@ -12,7 +12,7 @@ import { SpaceMark } from './parts';
 import { useSpaces } from './state';
 
 /** Past this many spaces the menu gets a box to find one by name, so it stays short. */
-const FIND_PAST = 8;
+export const FIND_PAST = 8;
 
 /** The space a session is in, when it still exists. */
 export function useSessionSpace(sessionKey?: string): string | null {

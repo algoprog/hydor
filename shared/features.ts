@@ -24,6 +24,8 @@ export interface SessionExtra {
   arena?: ArenaStart | string;
   /** The space it belongs to (shared/spaces.ts), by its id. */
   space?: string;
+  /** Archived together with this session (its key): set on a Hydor subagent session when its lead was archived, so that restoring the lead restores it too; one archived on its own has none. */
+  archivedWith?: string;
   /** The folder of the sidebar it was put in (shared/sidebar.ts SessionFolder), by its id. */
   folder?: string;
   /** Agent Guidelines for this session alone (shared/guidelines.ts). */

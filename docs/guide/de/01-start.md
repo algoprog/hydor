@@ -59,75 +59,106 @@ Die Seitenleiste ist die Spalte neben der Werkzeugleiste. Sie enthält:
 
 ### Die Sitzungsliste
 
-Unter **Neue Sitzung** stehen alle Sitzungen in Gruppen:
+Unter **Neue Sitzung** stehen alle Sitzungen, in Gruppen:
 
-- **Aktiv**: Sitzungen mit Aktivität in den letzten fünf Minuten, hier, in VS Code oder einem Terminal, auch bereits abgeschlossene. Nach fünf Minuten ohne Aktivität wechseln sie in ihre normale Gruppe, selbst wenn das Agentenprogramm noch offen ist. Durch Nutzungslimits gestoppte Sitzungen bleiben hier, solange ihre automatische Fortsetzung geplant ist; brichst du diese ab, gilt wieder die Fünf-Minuten-Regel. Laufende Hintergrundagenten, Befehle oder Überwachungen halten eine Sitzung ebenfalls hier, unabhängig von zwischenzeitlicher Stille. Die Einträge behalten ihre Position; per Ziehen änderst du sie.
-- **Angepinnt**: deine angehefteten Sitzungen in frei veränderbarer Reihenfolge. Ziehe eine Sitzung aus einer unteren Gruppe hierher, um sie anzuheften. Ein Klick auf die Überschrift klappt sie ein; solange sie eingeklappt ist, zeigt das Ziehen einer Sitzung unter der Überschrift ein Feld **Zum Anheften hier ablegen**, auf das du sie ziehst.
-- **Ordner**: die Ordner, die du selbst für Sitzungen ohne Projekt angelegt hast, falls du welche angelegt hast (siehe [Sitzungen in Ordner sortieren](#sort-sessions-into-folders)). Die Gruppe steht über **Projekte**.
-- **Projekte**: eine Gruppe für jedes deiner Projekte, das Sitzungen hat, und für jeden deiner Ordner, in dem zwei oder mehr Sitzungen arbeiten, unter seinem Namen; die zuletzt genutzte steht oben, bis du sie in eine eigene Reihenfolge bringst: Zieh eine Gruppe an ihrer Überschrift an eine andere Stelle zwischen den anderen (auf dem Handy hältst du die Überschrift zuerst kurz gedrückt). Diese Reihenfolge ist auf jedem Gerät gleich, und eine Gruppe, die du nie verschoben hast (etwa ein seither angelegtes Projekt), steht oben. Jede zeigt ihre fünf neuesten Sitzungen; **Show 12 more** (oder wie viele es eben sind) listet den Rest auf, und **Weniger anzeigen** führt zurück. Die eigenen Ordner eines Projekts (siehe [Sitzungen in Ordner sortieren](#sort-sessions-into-folders)) stehen unter seiner Überschrift ganz oben.
-- **Heute**, **Gestern**, **Diese Woche**, danach Monate und Jahre: die übrigen Sitzungen nach letzter Aktivität.
-- **Zurückgestellt**: unten bis zum festgelegten Zeitpunkt.
+- **Aktiv**: alle Sitzungen mit Aktivität in den letzten fünf Minuten, hier oder in VS Code oder einem Terminal, auch bereits beendete. Nach fünf Minuten ohne Aktivität kehren sie in ihre übliche Gruppe zurück, selbst wenn ihr Agent noch geöffnet ist. Sitzungen, die durch ein Nutzungslimit angehalten wurden, bleiben hier, solange ihre automatische Fortsetzung geplant ist; wird diese Fortsetzung abgebrochen, gilt wieder die Fünf-Minuten-Regel. Sitzungen, deren Hintergrund-Agenten, Befehle oder Monitore noch laufen, bleiben ebenfalls hier, egal wie ruhig sie sind, bis diese enden. Eine Sitzung, die in einem Projekt, in einem von dir angelegten Ordner oder in der Gruppe eines Ordners unter **Projekte** liegt, wird dort zusätzlich angezeigt, solange sie aktiv ist: zwei Zeilen für dieselbe Sitzung, die beide die Sitzung öffnen und zeigen, wie es ihr geht. Sobald sie nicht mehr aktiv ist, verschwindet nur ihre Zeile hier. Eine angeheftete Sitzung erscheint nur hier, solange sie aktiv ist, danach unter **Angepinnt**; eine Sitzung ohne Projekt und ohne Ordner erscheint nur hier (sie wird nicht zusätzlich unter **Heute** und Ähnlichem einsortiert); eine zurückgestellte erscheint nur unter **Zurückgestellt**. Die Zeilen behalten ihre Plätze, solange sie aufgelistet sind; zieh eine Zeile, um sie zu verschieben, oder auf einen Ordner ihres Projekts oder auf die Überschrift eines anderen Projekts, um sie dort einzuordnen (siehe [Eine Sitzung in ein anderes Projekt verschieben](#move-a-session-to-another-project)); sie bleibt auch unter **Aktiv**.
+- **Angepinnt**: die Sitzungen, die du angeheftet hast, in der Reihenfolge, in die du sie ziehst. Zieh eine Sitzung aus den Gruppen darunter darauf, um sie anzuheften (Zeilen unter **Angepinnt** lassen sich ebenfalls auf einen Ordner ihres Projekts oder auf die Überschrift eines anderen Projekts ziehen und bleiben dabei angeheftet). Klick auf die Überschrift, um sie einzuklappen; solange sie eingeklappt ist, zeigt sich beim Ziehen einer Sitzung unter der Überschrift ein Feld **Zum Anheften hier ablegen**, auf das du sie fallen lassen kannst.
+- **Ordner**: die Ordner, die du selbst für Sitzungen angelegt hast, die in keinem Projekt liegen, falls du welche angelegt hast (siehe [Sitzungen in Ordnern sortieren](#sort-sessions-into-folders)). Sie steht über **Projekte**.
+- **Projekte**: eine Gruppe für jedes deiner Projekte, das Sitzungen hat, und für jeden deiner Ordner, in dem zwei oder mehr Sitzungen arbeiten, unter seinem Namen; die zuletzt verwendete steht zuerst, bis du sie in eine eigene Reihenfolge bringst: Zieh eine Gruppe an ihrer Überschrift an eine andere Stelle (auf dem Smartphone halte die Überschrift zuerst einen Moment gedrückt). Diese Reihenfolge ist auf jedem Gerät dieselbe, und eine Gruppe, die du nie verschoben hast (ein neu angelegtes Projekt), steht zuerst. Jede zeigt ihre fünf neuesten Sitzungen; **12 weitere anzeigen** (oder wie viele es eben sind) listet den Rest auf, und **Weniger anzeigen** geht zurück. Die eigenen Ordner eines Projekts (siehe [Sitzungen in Ordnern sortieren](#sort-sessions-into-folders)) stehen unter seiner Überschrift ganz oben.
+- **Heute**, **Gestern**, **Diese Woche**, danach Monatsnamen und Jahre: der Rest, danach sortiert, wann die Sitzungen zuletzt aktiv waren.
+- **Zurückgestellt**: ganz unten, bis ihre Zeit kommt.
 
-Nur selbst ausgewählte Ordner erhalten Gruppen. Benutzerordner, Standardordner, neue Aufgabenordner, App-Arbeitsordner und temporäre Ordner werden nach Tagen einsortiert. Worktree-Sitzungen gehören zur Gruppe des Ausgangsordners. Sitzungen im Projektordner oder seinen Unterordnern erscheinen in der Projektgruppe, unabhängig davon, ob sie in Hydor, Claude Code oder Codex gestartet wurden. Codex-Projektordner erscheinen unter dem Projektnamen. Die Codex-App benennt Ordner für ChatGPT-Projekte nur mit einer ID. Kennt Codex den Projektnamen nicht, erhalten sie keine Gruppe und zeigen als Ordner **ChatGPT-Projekt**. Vergib über **Ordner umbenennen** im Sitzungsmenü einen Namen, um eine entsprechende Gruppe zu erhalten. Gleichnamige Ordner zeigen so viele übergeordnete Pfadteile wie nötig zur Unterscheidung, etwa „client/app“ und „server/app“.
+Nur Ordner, die du ausgewählt hast, bekommen eine Gruppe. Der Home-Ordner, der Standardordner, neue Aufgabenordner, die Ordner, in denen Apps laufen, und temporäre Ordner bekommen keine, daher werden ihre Sitzungen nach Tagen sortiert. Eine Sitzung in einem Worktree kommt in die Gruppe des Ordners, aus dem der Worktree erstellt wurde, und jede Sitzung, die im Ordner eines Projekts oder in einem Ordner darin arbeitet, kommt in die Gruppe des Projekts, egal wo sie gestartet wurde: in Hydor, Claude Code oder Codex. Ein Ordner eines Codex-Projekts erscheint unter dem Namen des Projekts. Die Ordner, die die Codex-App für deine ChatGPT-Projekte anlegt, haben nur eine ID als Namen; solange Codex den Namen des Projekts nicht kennt, bekommen sie also ebenfalls keine Gruppe, und ihre Sitzungen zeigen **ChatGPT-Projekt** als Ordner. Gib einem Ordner mit **Ordner umbenennen** im Menü einer seiner Sitzungen einen Namen, dann bekommt er eine Gruppe unter diesem Namen. Zwei Ordner mit demselben Namen werden mit so vielen der übergeordneten Ordner angezeigt, wie nötig sind, um sie zu unterscheiden („client/app“, „server/app“).
 
-Unter **Ordner** und **Projekte** ist die Liste ein Baum: Jede Überschrift hat vorne ihren Pfeil (klick darauf zum Einklappen), die Sitzungen eines Projekts oder Ordners sind unter seiner Überschrift entlang einer dünnen Linie eingerückt, und eine eingeklappte Überschrift zeigt am rechten Ende, wie viele Sitzungen sie enthält. Die Überschriften **Aktiv**, **Angepinnt**, **Ordner** und **Projekte** lassen sich einklappen: Klick auf eine, um alles darunter auszublenden, und noch einmal, um es anzuzeigen. Eingeklappt zeigen **Aktiv** und **Angepinnt**, wie viele Sitzungen sie enthalten, und einen Punkt, wenn eine davon fertig geworden ist, seit du zuletzt hingesehen hast. Die geöffnete Sitzung bleibt unter ihrer Überschrift sichtbar, auch wenn ihr Abschnitt eingeklappt ist. Die Abschnitte bleiben auf diesem Computer so, wie du sie verlassen hast, abgesehen vom Einklappen der einzelnen Projekte oder Ordner innerhalb von **Projekte**. Das **+** am Ende der Überschrift **Projekte** ist immer sichtbar: **Neues Projekt …**, **Neue Gruppe von Projekten …** (siehe [Ein Projekt anlegen](/guide/projects#make-a-project)) und **Neuer Ordner…**.
+Unter **Ordner** und **Projekte** ist die Liste ein Baum: Jede Überschrift hat zuerst ihren Pfeil (klick darauf, um sie einzuklappen), die Sitzungen eines Projekts oder Ordners sind unter seiner Überschrift entlang einer dünnen Linie eingerückt, und eine eingeklappte Überschrift zeigt an ihrem rechten Ende, wie viele Sitzungen sie enthält. Die Überschriften **Aktiv**, **Angepinnt**, **Ordner** und **Projekte** lassen sich einklappen: Klick auf eine, um alles darunter auszublenden, und noch einmal, um es wieder einzublenden. Eingeklappt zeigen **Aktiv** und **Angepinnt**, wie viele Sitzungen sie enthalten, und einen Punkt, wenn eine davon fertig wurde, seit du zuletzt nachgesehen hast. Die Sitzung, die du geöffnet hast, bleibt unter ihrer Überschrift sichtbar, auch wenn ihr Bereich eingeklappt ist. Sie bleiben auf diesem Computer so, wie du sie verlassen hast, abgesehen vom Einklappen jedes Projekts oder Ordners innerhalb von **Projekte**. Das **+** am Ende der Überschrift **Projekte** ist immer sichtbar: **Neues Projekt …**, **Neue Gruppe von Projekten …** (siehe [Ein Projekt anlegen](/guide/projects#make-a-project)) und **Neuer Ordner …**.
 
-Klick auf die Überschrift eines Ordners, um ihn auf eine Zeile einzuklappen, mit der Anzahl seiner Sitzungen und einem Punkt, wenn eine davon fertig geworden ist, seit du zuletzt hingesehen hast; klick noch einmal, um ihn zu öffnen. Die Überschrift eines Projekts funktioniert anders: Klick auf seinen Namen, um seine Details in einem Fenster zu öffnen (siehe [Die Details eines Projekts öffnen](/guide/projects#open-a-projects-details)), und nutz den Pfeil vor dem Namen, um seine Sitzungen einzuklappen. Jede Gruppe ist anfangs eingeklappt, als Überschrift mit der Anzahl ihrer Sitzungen; öffne die gewünschten, und sie bleiben so, wie du sie verlassen hast. Die geöffnete Sitzung bleibt in ihrer Gruppe sichtbar, ob eingeklappt oder nicht. Wie du die Gruppen einklappst, wird in diesem Browser gespeichert. Die Schaltflächen am Ende einer Überschrift (am Computer über dem Ende der Überschrift, wenn du darauf zeigst; auf einem Touchscreen sind sie immer da) sind der Stift, der eine neue Sitzung in diesem Ordner oder Projekt startet, und die **⋯**, die das Menü öffnet (ein Rechtsklick auf die Überschrift öffnet es auch): bei einem Projekt **Projektdetails**, **Umbenennen** und **Neuer Ordner**; bei einem Ordner auf deinem Computer **Umbenennen**, **Ursprünglichen Ordnernamen verwenden** (sobald du ihn umbenannt hast), **Zum Projekt machen** und **In Dateien öffnen**. Um einen Ordner umzubenennen, kannst du auch auf seinen Namen doppelklicken: Tipp den neuen ein und drück Enter (Esc lässt ihn, wie er war). Ein Projekt benennst du über seine ⋯ → **Umbenennen** um (oder per Rechtsklick auf seine Überschrift). Der neue Name eines Projekts gilt überall; der eines Ordners ist der, unter dem die App ihn führt, in der Seitenleiste, unter jeder Sitzung und in den Ordnermenüs, auf jedem Gerät (der Ordner selbst behält seinen Namen auf der Festplatte). Leer den Namen, um einem Ordner wieder seinen eigenen zu geben.
+Klick auf die Überschrift eines Ordners, um ihn auf eine Zeile einzuklappen, mit der Anzahl seiner Sitzungen und einem Punkt, wenn eine davon fertig wurde, seit du zuletzt nachgesehen hast; klick noch einmal, um ihn zu öffnen. Die Überschrift eines Projekts funktioniert anders: Klick auf seinen Namen, um seine Details in einem Fenster zu öffnen (siehe [Die Details eines Projekts öffnen](/guide/projects#open-a-projects-details)), und nutze den Pfeil vor dem Namen, um seine Sitzungen einzuklappen. Jede Gruppe ist zu Beginn eingeklappt, als Überschrift mit der Anzahl ihrer Sitzungen; öffne die, die du willst, und sie bleiben so, wie du sie verlassen hast. Die geöffnete Sitzung bleibt in ihrer Gruppe sichtbar, eingeklappt oder nicht. Wie du die Gruppen einklappst, wird in diesem Browser gespeichert. Die Schaltflächen am Ende einer Überschrift (auf einem Computer erscheinen sie über dem Ende der Überschrift, wenn du darauf zeigst; auf einem Touchscreen sind sie immer da) sind der Stift, der eine neue Sitzung in diesem Ordner oder Projekt startet, und das **⋯**, das sein Menü öffnet (ein Rechtsklick auf die Überschrift öffnet es ebenfalls): für ein Projekt **Projektdetails**, **Umbenennen** und **Neuer Ordner**; für einen Ordner auf deinem Computer **Umbenennen**, **Ursprünglichen Ordnernamen verwenden** (sobald du ihn umbenannt hast), **Zum Projekt machen** und **In Dateien öffnen**. Um einen Ordner umzubenennen, kannst du auch doppelt auf seinen Namen klicken: Tippe den neuen ein und drücke die Eingabetaste (Esc lässt ihn, wie er war). Ein Projekt benennst du über sein ⋯ → **Umbenennen** um (oder per Rechtsklick auf seine Überschrift). Der neue Name eines Projekts ist sein Name überall; der eines Ordners ist das, was die App ihn nennt: in der Seitenleiste, unter jeder Sitzung und in den Ordnermenüs, auf jedem Gerät (der Ordner selbst behält seinen Namen auf der Festplatte). Leere den Namen, um einem Ordner seinen eigenen zurückzugeben.
 
-Auch außerhalb von Hydor gestartete Claude-Code- und Codex-Sitzungen erscheinen hier, etwa aus VS Code, Terminal, Claude-Desktop-App oder Codex-App. Ihre Arbeitsordner werden automatisch zu Projekten; siehe [Aus Claude Code und Codex erkannte Projekte](/guide/projects#projects-found-in-claude-code-and-codex). Die Projektgruppe zeigt hinter dem Namen die Kennzeichnung von Claude Code, Codex oder beiden. Externe Arbeitsordner ohne Projekt, etwa mit nur einer externen Sitzung oder von Hydor ausgelassene Ordner, behalten ihre gewöhnliche Ordnergruppe. Hat die erste Sitzung eines Ordners außerhalb von Hydor begonnen, zeigen entsprechende Kennzeichnungen die Herkunft. Beim Darüberfahren oder unter **⋯** siehst du die ursprünglichen Programme, etwa **Aus Codex: VS Code, Terminal**, gegebenenfalls mit dem Namen eines unter [Einstellungen → Agenten → Konten](/settings?s=accounts&find=Accounts) hinzugefügten Kontos. Die Herkunftsmarkierung bleibt bestehen, wenn du später aus Hydor weiterarbeitest.
+Sitzungen, die du in Claude Code oder Codex außerhalb von Hydor hattest (in VS Code, einem Terminal, der Desktop-App von Claude oder der Codex-App), werden ebenfalls aufgelistet. Die Ordner, in denen du mit ihnen arbeitest, werden von selbst zu Projekten (siehe [Projekte aus Claude Code und Codex](/guide/projects#projects-found-in-claude-code-and-codex)); ihre Gruppe ist also die des Projekts, mit dem Zeichen von Claude Code oder Codex hinter dem Namen (oder beiden). Ein Ordner, dessen Sitzungen von außen kamen, der aber kein Projekt ist (er hat eine Sitzung von außen, oder Hydor hat ihn ausgelassen), behält seine Ordnergruppe wie jeder andere Ordner. Ein Ordner, dessen erste Sitzung außerhalb von Hydor gestartet wurde, zeigt, woher seine Sitzungen stammen: das Zeichen von Claude Code oder Codex hinter seinem Namen, oder beide, wenn er Sitzungen von jedem hat. Zeig auf den Namen oder öffne das **⋯** der Überschrift, um die Apps zu sehen, in denen sie gestartet wurden, etwa **From Codex: VS Code, Terminal**, mit dem Namen des Kontos, wenn sie in einem Konto liegen, das du unter [Einstellungen → Agents → Accounts](/settings?s=accounts&find=Accounts) hinzugefügt hast. Das Zeichen bleibt, wenn du von Hydor aus dort weiterarbeitest: Es zeigt, wo die Arbeit des Ordners begann.
 
-Für eine reine Tagesansicht deaktiviere **Nach Ordner oder Projekt gruppieren** im Filtermenü oder suche nach **Sitzungen nach Ordner oder Projekt gruppieren**. Auf dieselbe Weise aktivierst du die Gruppen wieder. Bei einem Filter auf ein einzelnes Projekt werden dessen Sitzungen nach Tagen angezeigt.
+Um die Sitzungen wie früher nur nach Tag aufzulisten, entferne im Menü der Filterschaltfläche das Häkchen bei **Nach Ordner oder Projekt gruppieren**, oder such im Suchfeld nach **Sitzungen nach Ordner oder Projekt gruppieren**; auf demselben Weg schaltest du zurück. Solange die Liste ein Projekt zeigt, werden seine Sitzungen nach Tag sortiert.
 
-Archivierte Sitzungen erscheinen nicht in der Liste, bleiben aber über die Suche (Strg+K) auffindbar, mit **Archiviert** markiert. Vor der ersten Sitzung steht dort „Noch keine Sitzungen“.
+Archivierte Sitzungen werden nicht aufgelistet, aber das Suchfeld (Strg+K) findet sie weiterhin, gekennzeichnet mit **Archiviert**. Vor deiner ersten Sitzung steht dort „Noch keine Sitzungen.“
 
-Jede Zeile zeigt das Symbol des Agenten mit einem Statuspunkt, den Titel der Sitzung und eine zweite Zeile. Solange der Agent läuft, steht in der zweiten Zeile, was er gerade tut („Arbeitet · 2 Min. 10 Sek.“; wenn er nach früheren Durchläufen insgesamt schon länger gearbeitet hat, steht dort auch diese Gesamtzeit, „Arbeitet · 2 Min. 10 Sek. (47 Min.)“; „Braucht dich“, „Bereit“, „Arbeitet · 1 im Hintergrund“, „In VS Code öffnen“). Sonst zeigt die Zeile den Ordner („Persönlicher Ordner“ bei deinem eigenen), wie lange die Sitzung zuletzt aktiv war und wie viele Zeilen der Agent hinzugefügt und entfernt hat. Eine Sitzung, die als anderer Agent als der übliche gestartet wurde (bei einer Sitzung in einem Projekt mit eigenem Agenten dessen Agent, sonst General), beginnt ihre zweite Zeile mit dem Symbol und dem Namen dieses Agenten: „Planner · web-agent · 5 T.“ im Leerlauf, „Researcher · Arbeitet · 2 Min. 10 Sek.“, solange sie arbeitet. Der übliche Agent, außerhalb von Hydor gestartete Sitzungen und inzwischen gelöschte Agenten werden nicht genannt, die meisten Zeilen sehen also aus wie bisher: In einem Projekt, dessen eigener Agent Coder ist, werden Coder-Sitzungen nicht genannt, eine Researcher-Sitzung aber schon, und eine General-Sitzung ebenso. Unter **Projekte**, wo schon die Gruppe den Ordner nennt, hat eine Zeile nur eine Zeile mit dem Titel, dann (nach dem Branch eines Worktrees) wie lange die Sitzung zuletzt aktiv war, oder was der Agent gerade tut, solange er arbeitet oder dich braucht; eine Sitzung, die als anderer Agent als der übliche gestartet wurde, behält dort eine zweite Zeile, die ihn nennt („Planner · 5 T.“). Hinter dem Titel können kleine Symbole stehen:
+Jede Zeile zeigt das Symbol des Agents mit einem Statuspunkt, den Titel der Sitzung und eine zweite Zeile. Solange der Agent läuft, sagt die zweite Zeile, was er gerade tut („Arbeitet · 2m 10s“, mit der gesamten Arbeitszeit nach früheren Zügen, „Arbeitet · 2m 10s (47m)“; „Braucht dich“, „Bereit“, „Arbeitet · 1 im Hintergrund“, „In VS Code öffnen“). Sonst zeigt sie den Ordner („Home-Ordner“ für deinen), wie lange die Sitzung zuletzt aktiv war und wie viele Zeilen hinzugefügt und entfernt wurden. Eine Sitzung, die mit einem anderen als dem üblichen Agent gestartet wurde (der eigene Agent des Projekts bei einer Sitzung in einem Projekt, das einen hat, Allgemein bei jeder anderen Sitzung), beginnt ihre zweite Zeile mit dem Symbol und dem Namen dieses Agents: „Planer · web-agent · 5d“, wenn sie ruht, „Forscher · Arbeitet · 2m 10s“, während sie arbeitet. Der übliche Agent, außerhalb von Hydor gestartete Sitzungen und ein inzwischen gelöschter Agent werden nicht genannt, daher sehen die meisten Zeilen aus wie zuvor: In einem Projekt, dessen eigener Agent Programmierer ist, werden Sitzungen mit dem Programmierer nicht genannt, eine Sitzung mit dem Forscher aber schon, ebenso eine mit Allgemein. Unter **Projekte**, wo die Gruppe den Ordner schon nennt, braucht eine Zeile eine Zeile: den Titel, dann wie lange die Sitzung zuletzt aktiv war (nach dem Branch eines Worktrees) oder was der Agent tut, solange er arbeitet oder dich braucht; eine Sitzung, die mit einem anderen als dem üblichen Agent gestartet wurde, behält dort eine zweite Zeile, die ihn nennt („Planer · 5d“). Kleine Zeichen können dem Titel folgen:
 
-- Ein Punkt in Akzentfarbe bedeutet, dass die Sitzung seit deinem letzten Besuch fertig geworden ist. Die zweite Zeile zeigt etwa „Abgeschlossen · vor 5 Min.“. Öffnen markiert sie auf allen Geräten als gelesen.
-- Eine Pull-Request-Anzeige nennt dessen Status.
-- Ein Zielsymbol zeigt ein gesetztes Ziel.
-- eine Stecknadel: Die Sitzung ist angepinnt (in der Gruppe **Angepinnt**, die das schon sagt, gibt es keine).
+- ein Punkt in der Akzentfarbe: Die Sitzung wurde fertig, seit du zuletzt nachgesehen hast (ihre zweite Zeile lautet „Fertig · vor 5m“); sie zu öffnen markiert sie auf jedem Gerät als gelesen;
+- ein Pull-Request-Abzeichen mit seinem Status;
+- eine Zielscheibe: Die Sitzung hat ein Ziel;
+- eine Stecknadel: Die Sitzung ist angeheftet (in der Gruppe **Angepinnt**, die das schon sagt, gibt es keine).
 
-Beim Start und während der Arbeit verwendet Custom die Hydor-Ladeanimation mit einem hellen Wasserstrom, der durch das Ω fließt, statt eines rotierenden Agentensymbols. Ladeanzeigen sind neben ihrem Text vertikal zentriert.
+Solange Custom arbeitet oder startet, nutzt seine Arbeitsanzeige die Hydor-Ladeanimation (ein Strom hellen Wassers, der durch sein Ω fließt) statt eines rotierenden Agent-Symbols. Ladezeichen sitzen senkrecht zentriert neben ihrem Text.
 
-Der Statuspunkt zeigt den Zustand der Sitzung:
+Der Statuspunkt zeigt, wie es einer Sitzung geht:
 
-| Punkt | Bedeutung |
+| Punkt | Was er bedeutet |
 | --- | --- |
-| Blau, pulsierend | In Arbeit: Ein Durchlauf oder Hintergrundaufgaben oder Jobs, die sie gestartet hat, laufen |
-| Gelb | Benötigt dich: Freigabe, Frage oder Formular wartet |
+| Blau, atmend | Arbeitet: Ein Zug läuft, oder Hintergrundaufgaben oder Jobs, die sie gestartet hat |
+| Gelb | Braucht dich: Eine Genehmigung, eine Frage oder ein Formular wartet |
 | Grün | Bereit: Der Agent läuft und wartet auf deine nächste Nachricht |
-| Grau | In VS Code oder einem Terminal geöffnet, dort gerade ohne Arbeit |
-| Kein Punkt | Gestoppt: Das Agentenprogramm läuft nicht; eine Nachricht startet es erneut |
+| Grau | In VS Code oder einem Terminal geöffnet und dort untätig |
+| Kein Punkt | Gestoppt: Der Agent läuft nicht; deine nächste Nachricht startet ihn wieder |
 
-Der Browser-Tab zeigt die Zahl der wartenden Sitzungen, etwa „(2) Hydor“.
+Der Browser-Tab zeigt, wie viele Sitzungen auf dich warten, etwa „(2) Hydor“.
 
-Subagenten, also die vom Agenten für Teilaufgaben gestarteten Sitzungen (Hydor-Subagenten) und die, die sein Programm innerhalb der Sitzung ausführt (die eigenen von Claude Code und Codex), stehen eingeklappt unter der übergeordneten Sitzung, solange sie arbeiten oder auf dich warten, etwa „3 Subagenten · 1 benötigt dich“. Ein Klick zeigt sie. Ist einer fertig, verschwindet er aus der Seitenleiste, außer du hast ihn geöffnet: Er steht weiter auf der Subagenten-Karte in der Unterhaltung und in der Zeile über dem Nachrichtenfeld. Siehe [Subagenten](/guide/sessions#subagents).
+Subagents, die Sitzungen, die ein Agent für Teile seiner Aufgabe gestartet hat (Hydor-Subagents) und die, die sein Programm innerhalb der Sitzung ausgeführt hat (die eigenen von Claude Code und Codex), stehen eingeklappt unter ihr, solange sie arbeiten oder auf dich warten, mit einer Zeile wie „3 Subagents · 1 braucht dich“; klick darauf, um sie zu sehen. Sobald einer fertig ist, verschwindet er aus der Seitenleiste, es sei denn, du hast ihn geöffnet: Er steht weiterhin in der Subagent-Karte in der Unterhaltung und in der Zeile über dem Nachrichtenfeld. Siehe [Subagents](/guide/sessions#subagents). Wenn du eine Sitzung archivierst, löschst oder in ein anderes Projekt verschiebst, nimmt das ihre Hydor-Subagent-Sitzungen mit (siehe [Umbenennen, anheften, zurückstellen, abschließen, archivieren oder löschen](/guide/sessions#rename-pin-snooze-settle-archive-or-delete)).
 
-Jede Sitzung hat in der Liste ein Menü: Zeig auf ihre Zeile und klick am Ende auf **⋯**, oder klick mit der rechten Maustaste auf die Zeile (auf dem Handy tippst du auf ihre **⋯**). Es enthält **Umbenennen**, **Ordner umbenennen** (bei einer Sitzung, die in keinem Projekt ist), **In Ordner verschieben** (siehe [Sitzungen in Ordner sortieren](#sort-sessions-into-folders)), **Anheften** (oder **Lösen**), **Zurückstellen**, **Abschließen**, **Archivieren** und **Löschen**, das vorher nachfragt. Doppelklick auf einen Titel oder drück F2 auf einer ausgewählten Zeile, um sie umzubenennen. All das wird in [Umbenennen, anheften, zurückstellen, abschließen, archivieren oder löschen](/guide/sessions#rename-pin-snooze-settle-archive-or-delete) erklärt.
+Jede Sitzung hat in der Liste ein Menü: Zeig auf ihre Zeile und klick am Ende auf **⋯**, oder klick mit der rechten Maustaste auf die Zeile (auf dem Smartphone tippe auf ihr **⋯**). Es enthält **Auswählen** (siehe [Mehrere Sitzungen auswählen](#select-several-sessions)), **Umbenennen**, **Ordner umbenennen** (für eine Sitzung, die in keinem Projekt liegt), **Anheften** (oder **Lösen**), **In Ordner verschieben** (siehe [Sitzungen in Ordnern sortieren](#sort-sessions-into-folders)), **In Projekt verschieben** (sobald du Projekte hast; siehe [Eine Sitzung in ein anderes Projekt verschieben](#move-a-session-to-another-project)), **Zurückstellen**, **Abschließen**, **Archivieren** und **Löschen**. **Löschen** fragt zuerst nach und sagt, wie viele der Subagent-Sitzungen der Sitzung mit ihr gelöscht werden („Ihre 3 Subagent-Sitzungen werden mit ihr gelöscht.“). Doppelklick auf einen Titel oder F2 bei einer ausgewählten Zeile benennt sie um. All das wird unter [Umbenennen, anheften, zurückstellen, abschließen, archivieren oder löschen](/guide/sessions#rename-pin-snooze-settle-archive-or-delete) erklärt.
 
-### Sitzungen in Ordner sortieren
+### Eine Sitzung in ein anderes Projekt verschieben
 
-Ordner gehören dir, um Sitzungen so zu sortieren, wie du über sie denkst: „Reisen“, „Steuern“, „Zu lesen“. Es gibt sie nur in der Seitenleiste: Auf deinem Computer ändert sich nichts, und jedes Gerät zeigt dieselben. Nicht zu verwechseln mit den Ordnern auf dem Computer, in denen deine Sitzungen arbeiten und die unter **Projekte** eine eigene Gruppe bekommen.
+Eine Sitzung gehört zu dem Projekt, in dem sie arbeitet. Du kannst sie aber in ein anderes Projekt legen, ohne zu ändern, wo sie arbeitet. Öffne ihr Menü (**⋯** oder Rechtsklick) → **In Projekt verschieben** und wähle das Projekt aus: Deine Projekte werden aufgelistet, das aktuelle Projekt der Sitzung ist abgehakt (ab acht Projekten erscheint ein Suchfeld), und mit **Kein Projekt** nimmst du sie aus ihrem Projekt heraus. Darunter steht der Hinweis „Sie arbeitet weiter in ihrem Ordner: Nur ihr Projekt ändert sich.“ Oder zieh die Zeile auf die Überschrift eines Projekts in der Liste; die Überschrift wird hervorgehoben, sobald die Zeile darüber liegt (auf dem Smartphone halte die Zeile kurz gedrückt, um sie aufzunehmen).
 
-Ein Ordner ist von einer von zwei Arten:
+Nur das Projekt ändert sich: Ab der nächsten Nachricht bekommt die Sitzung die Agentenrichtlinien, das Memory und die Dokumente des neuen Projekts und arbeitet weiter in dem Ordner, in dem sie vorher gearbeitet hat. Sie verlässt den Ordner in der Seitenleiste, in dem sie lag (ein Ordner gehört zu seinem Projekt), und ihre Hydor-Subagent-Sitzungen ziehen mit um. Eine Meldung zeigt, wohin sie verschoben wurde, mit **Rückgängig machen**. Siehe [Projekte und Wissen](/guide/projects#move-a-session-to-another-project).
 
-- **Außerhalb jedes Projekts**: Er erscheint im Abschnitt **Ordner** über **Projekte** und nimmt Sitzungen auf, die in keinem Projekt sind.
-- **Innerhalb eines Projekts**: Er erscheint unter der Überschrift dieses Projekts, vor den anderen Sitzungen des Projekts, und nimmt die Sitzungen dieses Projekts auf.
+### Mehrere Sitzungen auswählen
+
+Um etwas mit vielen Sitzungen auf einmal zu tun, wähle sie zuerst aus:
+
+- **Strg+Klick** (⌘+Klick auf einem Mac) auf eine Zeile wählt sie aus, ohne sie zu öffnen; klicke sie mit Strg oder ⌘ noch einmal an, um sie wieder abzuwählen.
+- **Umschalt+Klick** wählt alle Zeilen von der zuletzt ausgewählten (oder der geöffneten Sitzung) bis zu dieser aus; **Strg+Umschalt+Klick** (⌘+Umschalt+Klick) fügt diesen Bereich zu dem hinzu, was schon ausgewählt ist.
+- Zeige auf das Symbol einer Zeile, dann wird es zu einem Kontrollkästchen: Klicke darauf, um nur diese Zeile auszuwählen. Solange irgendeine Zeile ausgewählt ist, zeigt jede Zeile ihr Kontrollkästchen.
+- Ein einfacher Klick auf eine Zeile hebt die Auswahl auf und öffnet die Zeile. **Esc** hebt sie ebenfalls auf, und die **Leertaste** wählt eine fokussierte Zeile aus oder ab.
+- Öffne auf dem Smartphone bei einer Zeile **⋯** → **Auswählen** und tippe dann auf Zeilen, um sie hinzuzufügen oder wieder zu entfernen. Das Zeilenmenü hat **Auswählen** auch auf dem Computer.
+
+Sitzungen, die noch starten, und die Subagent-Zeilen unter einer Sitzung können nicht ausgewählt werden.
+
+Solange Sitzungen ausgewählt sind, ersetzt eine Leiste **Neue Sitzung** und die Filter-Chips: „3 Sitzungen ausgewählt“, mit **Auswahl aufheben** (dem ✕) und je einer Schaltfläche für jede Aktion:
+
+- **Archivieren**: archiviert sie samt ihren Hydor-Subagent-Sitzungen.
+- **Zurückstellen**: die Zeiten des Menüs oder ein eigenes Datum mit **Datum und Uhrzeit auswählen**.
+- **In Ordner verschieben**: die Ordner ihres Projekts, wenn alle in demselben Projekt oder alle in keinem sind, mit einem Häkchen, wenn alle in diesem Ordner sind, außerdem **Aus ihren Ordnern nehmen** und **Neuer Ordner …**, was einen Ordner anlegt und alle hineinverschiebt. Gehören sie zu verschiedenen Projekten, steht stattdessen ein Hinweis dazu: Ein Ordner nimmt nur Sitzungen seines eigenen Projekts auf.
+- **In Projekt verschieben**: wie bei einer einzelnen Sitzung; ihre Hydor-Subagent-Sitzungen werden mitverschoben.
+- **Abschließen**: für die Sitzungen, die erledigt sind.
+- **Löschen**: fragt zuerst nach („3 Sitzungen löschen?“), nennt, wie viele ihrer Subagent-Sitzungen mitgelöscht werden, und weist darauf hin, dass sich das nicht rückgängig machen lässt.
+
+Nach einer Aktion sagt eine Meldung, was getan wurde, einschließlich der mitgenommenen Subagent-Sitzungen, und bietet bei Archivieren, Zurückstellen und Verschieben **Rückgängig machen** an. Eine Sitzung, bei der eine Aktion nicht möglich war, wird mit Grund genannt: in der Meldung, wenn es eine oder zwei sind, sonst in einem Fenster, **Unverändert gelassen**. Eine laufende Sitzung lässt sich zum Beispiel nicht abschließen, und ein Ordner nimmt nur Sitzungen seines eigenen Projekts auf.
+
+### Sitzungen in Ordnern sortieren
+
+Ordner gehören dir: Du sortierst Sitzungen so, wie du sie dir vorstellst, zum Beispiel „Reisen“, „Steuern“, „Zum Lesen“. Sie gibt es nur in der Seitenleiste: Auf deinem Computer ändert sich nichts, und jedes Gerät zeigt dieselben Ordner. Nicht zu verwechseln mit den Ordnern, in denen deine Sitzungen auf dem Computer arbeiten. Diese haben unter **Projekte** eine eigene Gruppe.
+
+Ein Ordner ist einer von zwei Arten:
+
+- **Außerhalb eines Projekts**: Er erscheint im Bereich **Ordner** über **Projekte** und nimmt Sitzungen auf, die in keinem Projekt sind.
+- **Innerhalb eines Projekts**: Er erscheint unter der Überschrift dieses Projekts, vor den übrigen Sitzungen des Projekts, und nimmt die Sitzungen dieses Projekts auf.
 
 So legst du einen an:
 
-- Klick auf das **+** an der Überschrift **Ordner** oder auf das **+** an der Überschrift **Projekte** → **Neuer Ordner…**. Damit legst du einen Ordner außerhalb jedes Projekts an.
-- Für einen Ordner innerhalb eines Projekts öffne das Menü **⋯** des Projekts in der Seitenleiste → **Neuer Ordner**.
-- Öffne das Menü einer Sitzung (⋯ oder Rechtsklick) → **In Ordner verschieben** → **Neuer Ordner…**: Der Ordner wird angelegt und die Sitzung kommt hinein (die Schaltfläche heißt **Erstellen und verschieben**). Unter einem Projekt wird er innerhalb dieses Projekts angelegt.
-- Auch das Menü der Filterschaltfläche (**Sitzungen filtern und gruppieren**) enthält **Neuer Ordner…**, solange die Liste gruppiert ist.
+- Klicke auf das **+** in der Überschrift **Ordner** oder auf das **+** in der Überschrift **Projekte** → **Neuer Ordner …**. Damit entsteht ein Ordner außerhalb eines Projekts.
+- Für einen Ordner innerhalb eines Projekts öffnest du in der Seitenleiste das **⋯**-Menü des Projekts → **Neuer Ordner**.
+- Öffne das Menü einer Sitzung (⋯ oder Rechtsklick) → **In Ordner verschieben** → **Neuer Ordner …**: Der Ordner wird angelegt und die Sitzung kommt hinein (die Schaltfläche heißt **Erstellen und verschieben**). Unter einem Projekt wird er innerhalb dieses Projekts angelegt.
+- Auch das Menü der Filter-Schaltfläche (**Sitzungen filtern und gruppieren**) enthält **Neuer Ordner …**, solange die Liste gruppiert ist.
 
-Gib ihm einen Namen (bis zu 60 Zeichen; zwei Ordner an derselben Stelle können nicht denselben Namen haben) und drück **Erstellen**.
+Gib ihm einen Namen (bis zu 60 Zeichen; zwei Ordner am selben Ort dürfen nicht denselben Namen haben) und drücke auf **Erstellen**.
 
-Um eine Sitzung in einen Ordner zu legen, öffne ihr Menü → **In Ordner verschieben** und wähl den Ordner; der, in dem die Sitzung liegt, hat ein Häkchen, und **Aus dem Ordner nehmen** nimmt sie heraus. Oder zieh die Sitzung auf die Überschrift des Ordners (auf dem Handy hältst du die Sitzung zuerst kurz gedrückt, um sie aufzunehmen). Eine Sitzung liegt in höchstens einem Ordner, und eine Sitzung in einem Projekt kann nur in die Ordner dieses Projekts.
+Um eine Sitzung in einen Ordner zu legen, öffne ihr Menü → **In Ordner verschieben** und wähle den Ordner aus. Der Ordner, in dem die Sitzung liegt, hat ein Häkchen, und mit **Aus dem Ordner nehmen** nimmst du sie wieder heraus. Oder ziehe die Sitzung auf die Überschrift des Ordners (auf dem Smartphone halte die Sitzung zuerst einen Moment gedrückt, um sie aufzunehmen). Das funktioniert auch aus **Aktiv** und **Angepinnt**, sodass du eine Sitzung, die gerade arbeitet, sofort in einen Ordner legen kannst. Wie du mehrere auf einmal in einen Ordner legst, siehst du unter [Mehrere Sitzungen auswählen](#select-several-sessions). Eine Sitzung liegt höchstens in einem Ordner, und eine Sitzung in einem Projekt kann nur in die Ordner dieses Projekts.
 
-Die Überschrift eines Ordners klappt ihn ein, wie bei jeder anderen Überschrift; Ordner sind anfangs eingeklappt und zeigen, wie viele Sitzungen sie enthalten. Ordner sind nach Namen sortiert. Doppelklick auf den Namen oder öffne seine **⋯** → **Umbenennen**, um einen Ordner umzubenennen. **⋯** → **Ordner löschen** löscht ihn: Seine Sitzungen werden nicht gelöscht, sie bleiben in der Liste dort, wo sie vorher waren (es wird nachgefragt, wenn der Ordner welche enthält). Wenn du ein Projekt löschst, werden seine Ordner auf dieselbe Weise entfernt; seine Sitzungen bleiben.
+Die Überschrift eines Ordners klappt ihn zu und auf, wie jede andere Überschrift; Ordner sind zu Beginn zugeklappt und zeigen, wie viele Sitzungen sie enthalten. Ordner sind nach Namen sortiert. Um einen Ordner umzubenennen, doppelklicke auf den Namen oder öffne sein **⋯** → **Umbenennen**. Mit **⋯** → **Ordner löschen** löschst du ihn: Seine Sitzungen werden nicht gelöscht, sie bleiben in der Liste dort, wo sie waren (wenn der Ordner Sitzungen enthält, wird vorher nachgefragt). Wenn du ein Projekt löschst, werden seine Ordner auf dieselbe Weise entfernt; die Sitzungen bleiben erhalten.
 
-Eine Sitzung, die arbeitet oder angepinnt ist, erscheint trotzdem unter **Aktiv** oder **Angepinnt** und ist danach wieder in ihrem Ordner. Ordner werden nur angezeigt, solange **Nach Ordner oder Projekt gruppieren** im Menü der Filterschaltfläche eingeschaltet ist.
+Um eine Sitzung in einem Ordner zu starten, klicke auf den Stift am Ende seiner Überschrift (**New session in** und der Name des Ordners) oder öffne sein **⋯**-Menü, das mit **Neue Sitzung** beginnt. Die Startseite öffnet sich im Projekt des Ordners (bei einem Ordner außerhalb eines Projekts an einem Ort außerhalb eines Projekts), mit einem Chip „In Ordner“ und seinem Namen: Die Sitzung startet in diesem Ordner, und mit dem × des Chips lässt du ihn weg. Wenn du auf der Startseite den Ort eines anderen Projekts wählst, kann der Ordner nicht gelten und der Chip verschwindet.
+
+Eine Sitzung, die gerade arbeitet, erscheint zusätzlich zu ihrem Ordner weiterhin unter **Aktiv**, eine angeheftete unter **Angepinnt**, solange sie angeheftet ist (siehe [Die Sitzungsliste](#the-session-list)). Ordner werden nur angezeigt, solange im Menü der Filter-Schaltfläche **Nach Ordner oder Projekt gruppieren** aktiviert ist.
 
 ### Die Startseite
 
@@ -250,14 +281,15 @@ Nach der Installation unter Android sowie mit Chrome oder Edge am Computer ersch
 
 Auf iPhone und iPad funktionieren Benachrichtigungen nur in der zum Home-Bildschirm hinzugefügten App. Öffne sie dort und aktiviere unter Einstellungen → App → Benachrichtigungen [Dieses Gerät benachrichtigen](/settings?s=notifications&find=Notify%20this%20device). Siehe [Posteingang und Benachrichtigungen](/guide/inbox).
 
-### Die Seitenleiste als Menü
+### Die Seitenleiste als Schublade
 
-- Die Schaltfläche **Menü** oben links auf jeder Seite öffnet sie. Sie füllt den Bildschirm.
-- Die Werkzeuge, darunter **Projekte**, stehen in einem Raster unten im Menü.
-- Tippe auf eine Sitzung oder ein Werkzeug, um dorthin zu wechseln und das Menü zu schließen. Auch **Menü schließen**, das ×, schließt es.
-- Halte eine Sitzung kurz gedrückt und ziehe sie, um aktive oder angeheftete Sitzungen umzusortieren oder sie anzuheften.
-- Halte ein Werkzeug unten einen Moment gedrückt, um es aufzunehmen, und ziehe es dann an eine andere Stelle zwischen den anderen.
-- **⋯** am Zeilenende öffnet das Sitzungsmenü mit **Umbenennen**, **Ordner umbenennen**, **Anheften**, **Zurückstellen**, **Abschließen**, **Archivieren** und **Löschen** mit Bestätigung.
+- Die Schaltfläche **Menü** oben links auf jeder Seite öffnet sie. Sie füllt den ganzen Bildschirm.
+- Die Tools, darunter **Projekte**, befinden sich unten in der Schublade in einem Raster.
+- Wenn du auf eine Sitzung oder ein Tool tippst, gelangst du dorthin und die Schublade schließt sich. **Menü schließen** (das ×) schließt sie ebenfalls.
+- Halte eine Sitzung einen Moment gedrückt, um sie aufzunehmen, und ziehe sie dann: um aktive oder angeheftete Sitzungen neu anzuordnen, um eine Sitzung anzuheften oder auf die Überschrift eines Ordners oder eines Projekts, um sie dort einzusortieren.
+- Halte unten ein Tool einen Moment gedrückt, um es aufzunehmen, und ziehe es dann an eine andere Stelle zwischen den übrigen.
+- Das **⋯** am Ende jeder Zeile öffnet das Menü der Sitzung: **Auswählen**, **Umbenennen**, **Ordner umbenennen**, **Anheften**, **In Ordner verschieben**, **In Projekt verschieben**, **Zurückstellen**, **Abschließen**, **Archivieren** und **Löschen**, wobei vorher nachgefragt wird.
+- Um mehrere Sitzungen auszuwählen, öffne das **⋯** einer Zeile → **Auswählen** und tippe dann auf Zeilen, um sie hinzuzufügen oder wieder zu entfernen. Die Leiste mit **Archivieren**, **Zurückstellen**, den Verschieben-Aktionen, **Abschließen** und **Löschen** erscheint oben in der Schublade. Ein Tippen auf eine Zeile öffnet sie wieder, sobald keine mehr ausgewählt ist (siehe [Mehrere Sitzungen auswählen](#select-several-sessions)).
 
 ### Menüs als Bedienfelder
 
@@ -273,34 +305,38 @@ Auf dem Smartphone öffnen die Startseitenauswahlen für Programm, Modell, Ordne
 - Die Suche füllt den Bildschirm; **Abbrechen** schließt sie.
 - Die Screenshot-Funktion gibt es nur am Computer.
 
-## Tastenkombinationen
+## Tastenkürzel
 
-Auf dem Mac steht ⌘ statt Strg. Ausnahmen sind Strg+` und Strg+Leertaste, die unverändert bleiben.
+Auf einem Mac verwendest du ⌘, wo in dieser Tabelle Ctrl steht – außer bei Ctrl+` und Ctrl+Leertaste, die bleiben Ctrl.
 
-| Tasten | Funktion | Wo |
+| Tasten | Was sie bewirken | Wo |
 | --- | --- | --- |
-| Strg+K | Suche öffnen oder schließen | Überall außer beim Tippen in Codeeditoren oder Terminals |
-| Strg+B | Die Spalte neben der Werkzeugleiste ein- oder ausblenden: die Seitenleiste oder die von Apps, Agenten, Hilfe oder Einstellungen (die Werkzeugleiste bleibt) | Am Computer außer im Codeeditor |
-| Strg+` | Unteren Terminalbereich ein- oder ausblenden | Am Computer |
-| Strg+P | Datei im Ordner der Dateien-Seite über einen Teil ihres Namens schnell öffnen | Überall |
-| Strg+Z | Anheften, Lösen, Archivieren, Wiederherstellen oder Zurückstellen innerhalb von 8 Sekunden rückgängig machen | Außerhalb von Textfeldern |
-| Enter | Sitzung starten oder Nachricht senden | Startseite und Nachrichtenfeld; auf dem Smartphone neue Zeile |
-| Umschalt+Enter | Neue Zeile | Nachrichtenfeld |
-| Strg+Enter | Während der Arbeit das Gegenteil von Enter: Nachricht einreihen statt im laufenden Durchlauf senden oder umgekehrt; auf dem Smartphone senden | Nachrichtenfeld |
-| Umschalt+Tab | Zum nächsten Berechtigungsmodus wechseln | Nachrichtenfeld auf Startseite oder in Sitzung |
-| ↑ in einem leeren Feld | Holt deine früheren Nachrichten in dieser Sitzung zurück, eine nach der anderen (↓ geht wieder vorwärts) | Das Nachrichtenfeld in einer Sitzung |
-| Strg+S | Entwurf beiseitelegen; im leeren Feld wiederherstellen | Nachrichtenfeld einer Sitzung |
-| @ | Dateien im Sitzungsordner zum Erwähnen auflisten | Nachrichtenfeld |
-| / am Anfang | Befehle und Skills des Agenten anzeigen, bei Claude Code | Nachrichtenfeld |
-| ↑ ↓, Enter oder Tab, Esc | Durch @- und /-Listen bewegen, einfügen oder schließen | Nachrichtenfeld |
-| Strg+F | Nachrichtentext in dieser Sitzung suchen | Sitzung |
-| Enter, Umschalt+Enter | Älterer beziehungsweise neuerer Treffer | Suchleiste |
-| 1 bis 9 | Eine Antwort auf die Frage des Agenten auswählen | Fragekarte, wenn kein Textfeld den Fokus hat |
-| F2 | Ausgewählte Sitzung umbenennen | Sitzungsliste der Seitenleiste |
-| ↑ ↓, Enter, Esc | Auswählen, öffnen, leeren und schließen | Übergreifende Suche |
-| ↑ ↓, Enter, Tab | Auswählen, übernehmen, Unterordner anzeigen | Ordnermenü auf der Startseite |
-| Strg+S | Datei speichern | Dateieditor |
-| Strg+Leertaste, → | Befehlsvorschläge anzeigen beziehungsweise grauen Vorschlag übernehmen | Terminal |
+| Ctrl+K | Öffnet oder schließt das Suchfeld | Überall, außer beim Tippen in einem Code-Editor oder Terminal |
+| Ctrl+B | Blendet die Spalte neben der Leiste ein oder aus: die Seitenleiste oder die von Apps, Agenten, Hilfe oder Einstellungen (die Leiste bleibt) | Überall auf einem Computer, außer in einem Code-Editor |
+| Ctrl+` | Blendet das Terminal-Panel unten ein oder aus | Auf einem Computer |
+| Ctrl+P | Schnellöffnen: springt anhand eines Teils des Namens zu einer Datei, und zwar im Ordner, den die Seite „Dateien“ zeigt | Überall |
+| Ctrl+Z | Macht Anheften, Lösen, Archivieren, Wiederherstellen oder Zurückstellen innerhalb von 8 Sekunden rückgängig | Außerhalb von Textfeldern |
+| Enter | Startet die Sitzung oder sendet die Nachricht | Die Startseite und das Nachrichtenfeld (auf dem Handy: neue Zeile) |
+| Shift+Enter | Neue Zeile | Das Nachrichtenfeld |
+| Ctrl+Enter | Während der Agent arbeitet: das Gegenteil von Enter (in die Warteschlange stellen statt in den laufenden Durchgang einfließen lassen, oder umgekehrt). Auf dem Handy: sendet | Das Nachrichtenfeld |
+| Shift+Tab | Wechselt zum nächsten Berechtigungsmodus | Das Nachrichtenfeld, auf der Startseite oder in einer Sitzung |
+| ↑ in einem leeren Feld | Holt deine früheren Nachrichten in dieser Sitzung nacheinander zurück (↓ geht wieder vor) | Das Nachrichtenfeld in einer Sitzung |
+| Ctrl+S | Legt den Entwurf beiseite; in einem leeren Feld holt es ihn zurück | Das Nachrichtenfeld in einer Sitzung |
+| @ | Listet Dateien im Ordner der Sitzung auf, auf die du verweisen kannst | Das Nachrichtenfeld |
+| / am Anfang | Listet die Befehle und Skills des Agents auf (Claude Code) | Das Nachrichtenfeld |
+| ↑ ↓, Enter oder Tab, Esc | Durch die @- und /-Listen navigieren, etwas einfügen oder sie schließen | Das Nachrichtenfeld |
+| Ctrl+F | Sucht Text in den Nachrichten dieser Sitzung | In einer Sitzung |
+| Enter, Shift+Enter | Älterer Treffer, neuerer Treffer | Die Suchleiste |
+| 1 bis 9 | Wählt eine Option der Frage, die der Agent gestellt hat | Eine Fragenkarte, solange kein Textfeld die Tastatureingabe hat |
+| F2 | Benennt die ausgewählte Sitzung um | Die Sitzungsliste der Seitenleiste |
+| Ctrl+Klick | Wählt eine Sitzung aus oder hebt die Auswahl auf, ohne sie zu öffnen | Die Sitzungsliste der Seitenleiste |
+| Shift+Klick, Ctrl+Shift+Klick | Wählt die Zeilen von der zuletzt gewählten bis zu dieser aus; fügt diesen Bereich zur Auswahl hinzu | Die Sitzungsliste der Seitenleiste |
+| Leertaste | Wählt die fokussierte Zeile aus oder hebt die Auswahl auf | Die Sitzungsliste der Seitenleiste |
+| Esc | Hebt die Auswahl der Sitzungen auf | Die Sitzungsliste der Seitenleiste |
+| ↑ ↓, Enter, Esc | Bewegen, öffnen, leeren und dann schließen | Das Suchfeld |
+| ↑ ↓, Enter, Tab | Bewegen, auswählen, die Ordner darin auflisten | Das Ordnermenü auf der Startseite |
+| Ctrl+S | Speichert die Datei | Der Datei-Editor |
+| Ctrl+Leertaste, → | Listet Befehlsvorschläge auf; übernimmt den grauen Vorschlag | Ein Terminal |
 
 ## Hilfe erhalten
 
@@ -319,23 +355,26 @@ In einem schmalen Fenster oder auf dem Smartphone öffnet **Agenten fragen** obe
 
 ## Einen Agenten fragen
 
-- „Welche Sitzungen warten gerade auf mich, und was braucht jede davon?“
-- „Starte eine Codex-Sitzung in ~/code/shop und repariere die Checkout-Tests.“
-- „Finde die Sitzung zur Lissabon-Reise und hefte sie an.“
-- „Warum steht eine auf ihre Kontingentfreigabe wartende Sitzung noch unter Aktiv?“
-- „Zeige meine Sitzungen in der Seitenleiste nach Tagen, ohne Ordnergruppen.“
-- „Erstelle einen Ordner namens Reisen und lege meine Lissabon-Sitzungen hinein.“
-- „Erstelle in meinem Projekt Abschlussarbeit einen Ordner namens Gutachten und lege diese Sitzung hinein.“
-- „Wähle auf der Startseite beim nächsten Öffnen Claude Code mit dem Agenten Forscher.“
-- „Blende die Einstiegsideen unter dem Nachrichtenfeld aus.“
-- „Was ist während meiner Abwesenheit passiert? Ist etwas fehlgeschlagen?“
-- „Markiere alle Ereignisse während meiner Abwesenheit als gesehen.“
-- „Was hätten meine heutigen Sitzungen zu API-Preisen gekostet?“
-- „Beschränke meine Suche auf Sitzungen und Seiten.“
-- „Findet die Suche die Seite über Hotels in Lissabon, die ich letzten Monat besucht habe?“ (in der Desktop-App: dein Verlauf, deine Lesezeichen und Downloads, über ihre Wörter oder darüber, worum es geht; Agenten können sie nicht ansehen)
-- „Setze Einstellungen an den Anfang der Werkzeuge ganz unten in meiner Werkzeugleiste.“
-- „Setze Projekte an die erste Stelle der Bereiche in meiner Werkzeugleiste.“
-- „Setze mein Projekt Abschlussarbeit an die erste Stelle der Gruppen in der Seitenleiste.“
-- „Welche Projekte hat Hydor aus meinen Claude-Code- und Codex-Sitzungen erstellt?“
-- „Was steht in meinem Posteingang?“
-- „Richte die App so ein, dass ich sie auf meinem Smartphone nutzen kann.“
+- „Welche meiner Sitzungen warten gerade auf mich, und was braucht jede davon?“
+- „Starte eine Codex-Sitzung in ~/code/shop, die die Checkout-Tests zum Laufen bringt.“
+- „Finde die Sitzung, in der wir die Lissabon-Reise geplant haben, und hefte sie an.“
+- „Warum steht eine Sitzung, die auf das Zurücksetzen der Nutzung wartet, noch unter „Aktiv“?“
+- „Zeige meine Sitzungen in der Seitenleiste nach Tagen sortiert an, ohne die Ordnergruppen.“
+- „Erstelle einen Ordner namens Reisen und lege meine Lissabon-Sitzungen darin ab.“
+- „Erstelle einen Ordner namens Gutachten in meinem Projekt Abschlussarbeit und lege diese Sitzung darin ab.“
+- „Verschiebe meine Lissabon-Sitzungen in das Projekt Reisen.“
+- „Archiviere alle meine erledigten Sitzungen von letzter Woche samt ihren Subagents.“
+- „Wie wähle ich mehrere Sitzungen in der Seitenleiste aus und stelle sie gemeinsam zurück?“
+- „Stelle die Startseite beim nächsten Öffnen auf Claude Code mit dem Agenten Forscher ein.“
+- „Blende die Ideenvorschläge unter dem Nachrichtenfeld auf der Startseite aus.“
+- „Was ist passiert, während ich weg war? Ist etwas fehlgeschlagen?“
+- „Markiere alles unter „Während du weg warst“ als gesehen.“
+- „Was haben meine heutigen Sitzungen zu API-Preisen gekostet?“
+- „Stelle mein Suchfeld so ein, dass es nur in meinen Sitzungen und Seiten sucht.“
+- „Kann das Suchfeld die Seite über Hotels in Lissabon finden, die ich letzten Monat besucht habe?“ (in der Desktop-App: dein Verlauf, deine Lesezeichen und Downloads, nach ihren Wörtern oder danach, worum es geht; Agenten können sie nicht ansehen)
+- „Setze Einstellungen an die erste Stelle der Werkzeuge unten in meiner Leiste.“
+- „Setze Projekte an die erste Stelle der Bereiche in meiner Leiste.“
+- „Setze mein Projekt Abschlussarbeit an die erste Stelle der Gruppen in meiner Seitenleiste.“
+- „Welche meiner Projekte hat Hydor aus meinen Claude-Code- und Codex-Sitzungen erstellt?“
+- „Was ist in meinem Posteingang?“
+- „Richte die App so ein, dass ich sie auf meinem Handy nutzen kann.“

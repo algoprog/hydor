@@ -59,75 +59,106 @@ La barre latérale est la colonne à côté de la barre d’icônes. Elle contie
 
 ### La liste des sessions
 
-Sous **Nouvelle session** se trouvent toutes les sessions, réparties en groupes :
+Sous **Nouvelle session** se trouvent toutes les sessions, en groupes :
 
-- **Actives** : toutes les sessions avec une activité au cours des cinq dernières minutes, ici ou dans VS Code ou un terminal, y compris celles qui sont terminées. Après cinq minutes sans activité, elles retournent dans leur groupe habituel, même si leur agent est toujours ouvert. Les sessions arrêtées par une limite d’utilisation restent ici tant qu’une reprise automatique est planifiée ; annuler cette reprise rétablit la règle des cinq minutes. Les sessions dont des agents, des commandes ou des moniteurs en arrière-plan sont encore en cours restent aussi ici, même sans aucune activité visible, jusqu’à la fin de ceux-ci. Elles gardent leur place tant qu’elles sont listées ; faites glisser l’une d’elles pour la déplacer.
-- **Épinglées** : les sessions que vous avez épinglées, dans l’ordre où vous les y déposez. Faites glisser une session des groupes ci-dessous sur ce groupe pour l’épingler. Cliquez sur le titre pour replier le groupe ; tant qu’il est replié, faire glisser une session affiche sous le titre une zone **Déposer ici pour épingler** où la déposer.
-- **Dossiers** : les dossiers que vous avez créés vous-même pour les sessions qui ne sont dans aucun projet, si vous en avez créé (voir [Ranger les sessions dans des dossiers](#sort-sessions-into-folders)). Ce groupe se trouve au-dessus de **Projets**.
-- **Projets** : un groupe pour chacun de vos projets qui contient des sessions, et pour chacun de vos dossiers dans lesquels travaillent deux sessions ou plus, sous son nom ; le dernier utilisé vient en premier, jusqu’à ce que vous les placiez dans l’ordre qui vous convient : faites glisser un groupe par son titre vers une autre position parmi eux (sur un téléphone, maintenez d’abord le titre un instant). Cet ordre est le même sur tous les appareils, et un groupe que vous n’avez jamais déplacé (un projet créé depuis) vient en premier. Chacun montre ses cinq sessions les plus récentes ; **Show 12 more** (ou le nombre qu’il y en a) affiche les autres, et **En afficher moins** revient en arrière. Les dossiers propres à un projet (voir [Ranger les sessions dans des dossiers](#sort-sessions-into-folders)) viennent en premier sous son titre.
-- **Aujourd’hui**, **Hier**, **Cette semaine**, puis les noms de mois et les années : toutes les autres, selon leur dernière activité.
-- **Reportées** : tout en bas, jusqu’à l’heure prévue.
+- **Actives** : toutes les sessions qui ont eu de l’activité au cours des cinq dernières minutes, ici ou dans VS Code ou un terminal, y compris celles qui sont terminées. Après cinq minutes sans activité, elles retournent dans leur groupe habituel, même si leur agent est toujours ouvert. Les sessions arrêtées par une limite d’utilisation restent ici tant qu’une reprise automatique est planifiée ; si vous annulez cette reprise, la règle des cinq minutes s’applique de nouveau. Les sessions dont des agents, des commandes ou des moniteurs en arrière-plan sont encore en cours d’exécution restent aussi ici, même si elles sont silencieuses, jusqu’à ce qu’ils se terminent. Une session qui se trouve dans un projet, dans un dossier que vous avez créé ou dans le groupe d’un dossier sous **Projets** y apparaît aussi tant qu’elle est active, en plus d’ici : deux lignes pour la même session, qui l’ouvrent toutes les deux et montrent où elle en est. Lorsqu’elle n’est plus active, seule sa ligne d’ici disparaît. Une session épinglée n’apparaît qu’ici tant qu’elle est active, puis dans **Épinglées** ; une session qui n’est dans aucun projet ni aucun dossier n’apparaît qu’ici (elle n’est pas placée en plus dans **Aujourd’hui** et les groupes semblables) ; une session reportée n’apparaît que dans **Reportées**. Les lignes gardent leur place tant qu’elles sont listées ; faites-en glisser une pour la déplacer, ou sur un dossier de son projet ou sur le titre d’un autre projet pour l’y mettre (voir [Déplacer une session vers un autre projet](#move-a-session-to-another-project)) ; elle reste aussi dans **Actives**.
+- **Épinglées** : les sessions que vous avez épinglées, dans l’ordre où vous les y faites glisser. Faites glisser une session des groupes ci-dessous sur ce groupe pour l’épingler (les lignes de **Épinglées** peuvent aussi être glissées sur un dossier de leur projet ou sur le titre d’un autre projet, et restent épinglées). Cliquez sur le titre pour replier le groupe ; tant qu’il est replié, faire glisser une session affiche sous le titre une zone **Déposer ici pour épingler** où la déposer.
+- **Dossiers** : les dossiers que vous avez créés vous-même pour les sessions qui ne sont dans aucun projet, si vous en avez créé (voir [Ranger les sessions dans des dossiers](#sort-sessions-into-folders)). Ce groupe est au-dessus de **Projets**.
+- **Projets** : un groupe pour chacun de vos projets qui a des sessions, et pour chacun de vos dossiers dans lequel travaillent deux sessions ou plus, sous son nom ; celui utilisé en dernier vient en premier, jusqu’à ce que vous les mettiez dans un ordre à vous : faites glisser un groupe par son titre vers un autre endroit parmi eux (sur un téléphone, maintenez d’abord le titre un instant). Cet ordre est le même sur tous les appareils, et un groupe que vous n’avez jamais déplacé (un projet créé depuis) vient en premier. Chacun affiche ses cinq sessions les plus récentes ; **Afficher 12 de plus** (ou autant qu’il y en a) liste le reste, et **En afficher moins** revient en arrière. Les dossiers propres à un projet (voir [Ranger les sessions dans des dossiers](#sort-sessions-into-folders)) viennent en premier sous son titre.
+- **Aujourd’hui**, **Hier**, **Cette semaine**, puis les noms de mois et les années : le reste, selon la date de leur dernière activité.
+- **Reportées** : tout en bas, jusqu’à ce que leur heure arrive.
 
-Seuls les dossiers que vous avez choisis ont un groupe. Le dossier personnel, le dossier par défaut, les nouveaux dossiers de tâche, les dossiers dans lesquels s’exécutent les apps et les dossiers temporaires n’en ont pas : leurs sessions sont classées par jour. Une session dans un worktree va dans le groupe du dossier à partir duquel le worktree a été créé, et toute session qui travaille dans le dossier d’un projet, ou dans un dossier qu’il contient, va dans le groupe du projet, où qu’elle ait été démarrée : dans Hydor, Claude Code ou Codex. Un dossier d’un projet Codex apparaît sous le nom du projet. Les dossiers que l’app Codex crée pour vos projets ChatGPT ne sont désignés que par un identifiant ; sauf si Codex connaît le nom du projet, ils n’ont donc pas de groupe non plus, et leurs sessions affichent **Projet ChatGPT** comme dossier. Donnez-lui un nom avec **Renommer le dossier** dans le menu de l’une de ses sessions, et il obtient un groupe sous ce nom. Deux dossiers portant le même nom s’affichent avec autant de dossiers parents qu’il en faut pour les distinguer (« client/app », « server/app »).
+Seuls les dossiers que vous avez choisis obtiennent un groupe. Le dossier personnel, le dossier par défaut, les nouveaux dossiers de tâches, les dossiers dans lesquels s’exécutent les apps et les dossiers temporaires n’en obtiennent aucun : leurs sessions sont donc classées par jour. Une session dans un worktree va dans le groupe du dossier à partir duquel le worktree a été créé, et toute session qui travaille dans le dossier d’un projet, ou dans un dossier à l’intérieur de celui-ci, va dans le groupe du projet, où qu’elle ait été démarrée : dans Hydor, Claude Code ou Codex. Un dossier d’un projet Codex apparaît sous le nom du projet. Les dossiers que l’app Codex crée pour vos projets ChatGPT ne sont désignés que par un identifiant ; sauf si Codex connaît le nom du projet, ils n’obtiennent donc pas de groupe non plus, et leurs sessions affichent **Projet ChatGPT** comme dossier. Donnez-leur un nom avec **Renommer le dossier** dans le menu d’une de leurs sessions, et ils obtiennent un groupe sous ce nom. Deux dossiers du même nom s’affichent avec autant de dossiers parents qu’il en faut pour les distinguer (« client/app », « server/app »).
 
-Sous **Dossiers** et **Projets**, la liste est une arborescence : chaque titre commence par sa flèche (cliquez dessus pour replier), les sessions d’un projet ou d’un dossier sont placées en retrait sous son titre le long d’un trait fin, et un titre replié indique à son extrémité droite le nombre de sessions qu’il contient. Les titres **Actives**, **Épinglées**, **Dossiers** et **Projets** se replient : cliquez sur l’un d’eux pour masquer tout ce qui est en dessous, et de nouveau pour l’afficher. Repliés, **Actives** et **Épinglées** indiquent le nombre de sessions qu’ils contiennent, et un point lorsque l’une d’elles a terminé depuis votre dernière consultation. La session que vous avez ouverte reste visible sous son titre, même quand sa section est repliée. Ces titres restent tels que vous les avez laissés sur cet ordinateur, à la différence du repliage de chaque projet ou dossier à l’intérieur de **Projets**. Le **+** au bout du titre **Projets** est toujours visible : **Nouveau projet…**, **Nouveau groupe de projets…** (voir [Créer un projet](/guide/projects#make-a-project)) et **Nouveau dossier…**.
+Sous **Dossiers** et **Projets**, la liste est un arbre : chaque titre commence par sa flèche (cliquez dessus pour replier), les sessions d’un projet ou d’un dossier sont en retrait sous son titre le long d’un fin trait, et un titre replié indique à son extrémité droite le nombre de sessions qu’il contient. Les titres **Actives**, **Épinglées**, **Dossiers** et **Projets** se replient : cliquez sur l’un d’eux pour masquer tout ce qu’il contient, et de nouveau pour l’afficher. Repliés, **Actives** et **Épinglées** indiquent le nombre de sessions qu’ils contiennent, et un point lorsque l’une d’elles s’est terminée depuis votre dernier coup d’œil. La session que vous avez ouverte reste visible sous son titre, même lorsque sa section est repliée. Ils restent tels que vous les avez laissés sur cet ordinateur, hormis le repliage de chaque projet ou dossier à l’intérieur de **Projets**. Le **+** au bout du titre **Projets** est toujours visible : **Nouveau projet…**, **Nouveau groupe de projets…** (voir [Créer un projet](/guide/projects#make-a-project)) et **Nouveau dossier…**.
 
-Cliquez sur le titre d’un dossier pour le replier sur une ligne, avec le nombre de sessions qu’il contient et un point lorsque l’une d’elles a terminé depuis votre dernière consultation ; cliquez de nouveau pour l’ouvrir. Le titre d’un projet fonctionne différemment : cliquez sur son nom pour ouvrir ses détails dans une fenêtre (voir [Ouvrir les détails d’un projet](/guide/projects#open-a-projects-details)), et utilisez la flèche placée avant le nom pour replier ses sessions. Chaque groupe est replié au départ, réduit à son titre avec le nombre de sessions qu’il contient ; ouvrez ceux que vous voulez et ils restent tels que vous les avez laissés. La session ouverte reste visible dans son groupe, replié ou non. La façon dont vous repliez les groupes est conservée dans ce navigateur. Les boutons au bout d’un titre (sur un ordinateur, par-dessus la fin du titre quand vous le survolez ; sur un écran tactile, ils sont toujours là) sont le stylo, qui démarre une nouvelle session dans ce dossier ou ce projet, et le **⋯**, qui ouvre son menu (un clic droit sur le titre l’ouvre aussi) : pour un projet, **Détails du projet**, **Renommer** et **Nouveau dossier** ; pour un dossier de votre ordinateur, **Renommer**, **Utiliser le nom du dossier** (une fois que vous l’avez renommé), **En faire un projet** et **Ouvrir dans Fichiers**. Pour renommer un dossier, vous pouvez aussi double-cliquer sur son nom : tapez le nouveau et appuyez sur Entrée (Échap le laisse tel qu’il était). Un projet se renomme depuis son menu ⋯ → **Renommer** (ou par un clic droit sur son titre). Le nouveau nom d’un projet est son nom partout ; celui d’un dossier est la façon dont l’app l’appelle, dans la barre latérale, sous chaque session et dans les menus de dossiers, sur tous les appareils (le dossier lui-même garde son nom sur le disque). Videz le nom pour rendre à un dossier son nom d’origine.
+Cliquez sur le titre d’un dossier pour le replier sur une seule ligne, avec le nombre de sessions qu’il contient et un point lorsque l’une d’elles s’est terminée depuis votre dernier coup d’œil ; cliquez de nouveau pour l’ouvrir. Le titre d’un projet fonctionne autrement : cliquez sur son nom pour ouvrir ses détails dans une fenêtre (voir [Ouvrir les détails d’un projet](/guide/projects#open-a-projects-details)), et utilisez la flèche devant le nom pour replier ses sessions. Chaque groupe commence replié, avec son titre et le nombre de sessions qu’il contient ; ouvrez ceux que vous voulez et ils restent tels que vous les avez laissés. La session ouverte reste visible dans son groupe, replié ou non. La façon dont vous repliez les groupes est conservée dans ce navigateur. Les boutons au bout d’un titre (sur un ordinateur, au-dessus de l’extrémité du titre quand vous le pointez ; sur un écran tactile, ils sont toujours là) sont le crayon, qui démarre une nouvelle session dans ce dossier ou ce projet, et le **⋯**, qui ouvre son menu (un clic droit sur le titre l’ouvre aussi) : pour un projet, **Détails du projet**, **Renommer** et **Nouveau dossier** ; pour un dossier sur votre ordinateur, **Renommer**, **Utiliser le nom du dossier** (une fois qu’il a été renommé), **En faire un projet** et **Ouvrir dans Fichiers**. Pour renommer un dossier, vous pouvez aussi double-cliquer sur son nom : saisissez le nouveau et appuyez sur Entrée (Échap le laisse tel qu’il était). Un projet se renomme avec son ⋯ → **Renommer** (ou un clic droit sur son titre). Le nouveau nom d’un projet est son nom partout ; celui d’un dossier est le nom que lui donne l’app, dans la barre latérale, sous chaque session et dans les menus de dossiers, sur tous les appareils (le dossier lui-même garde son nom sur le disque). Videz le nom pour redonner à un dossier le sien.
 
-Les sessions que vous avez eues dans Claude Code ou Codex en dehors de Hydor (dans VS Code, un terminal, l’app de bureau de Claude ou l’app Codex) sont également listées. Les dossiers dans lesquels vous travaillez avec eux deviennent d’eux-mêmes des projets (voir [Projets trouvés dans Claude Code et Codex](/guide/projects#projects-found-in-claude-code-and-codex)) ; leur groupe est donc celui du projet, avec la marque de Claude Code ou de Codex après son nom (ou les deux). Un dossier dont les sessions viennent de l’extérieur mais qui n’est pas un projet (il a une seule session venue de l’extérieur, ou Hydor l’a laissé de côté) garde son groupe de dossier, comme tout autre dossier. Un dossier dont la première session a été démarrée en dehors de Hydor indique d’où viennent ses sessions : la marque de Claude Code ou de Codex après son nom, ou les deux lorsqu’il a des sessions de chacun. Pointez le nom, ou ouvrez le **⋯** du titre, pour voir les apps dans lesquelles elles ont été démarrées, par exemple **From Codex: VS Code, Terminal**, avec le nom du compte lorsqu’elles se trouvent dans un compte que vous avez ajouté dans [Paramètres → Agents → Comptes](/settings?s=accounts&find=Accounts). La marque reste lorsque vous continuez à y travailler depuis Hydor : elle indique où le travail du dossier a commencé.
+Les sessions que vous avez eues dans Claude Code ou Codex en dehors de Hydor (dans VS Code, un terminal, l’app de bureau de Claude ou l’app Codex) sont listées aussi. Les dossiers dans lesquels vous travaillez avec eux deviennent des projets d’eux-mêmes (voir [Projets trouvés dans Claude Code et Codex](/guide/projects#projects-found-in-claude-code-and-codex)) ; leur groupe est donc celui du projet, avec la marque de Claude Code ou de Codex après son nom (ou les deux). Un dossier dont les sessions viennent de l’extérieur mais qui n’est pas un projet (il a une seule session venue de l’extérieur, ou Hydor l’a écarté) garde son groupe de dossier, comme tout autre dossier. Un dossier dont la première session a été démarrée en dehors de Hydor indique d’où viennent ses sessions : la marque de Claude Code ou de Codex après son nom, ou les deux quand il a des sessions de chacun. Pointez le nom, ou ouvrez le **⋯** du titre, pour voir les apps dans lesquelles elles ont été démarrées, par exemple **From Codex: VS Code, Terminal**, avec le nom du compte lorsqu’elles sont dans un compte que vous avez ajouté dans [Paramètres → Agents → Comptes](/settings?s=accounts&find=Accounts). La marque reste lorsque vous continuez à y travailler depuis Hydor : elle indique où le travail du dossier a commencé.
 
-Pour lister les sessions uniquement par jour, comme avant, décochez **Regrouper par dossier ou par projet** dans le menu du bouton de filtre, ou cherchez **Regrouper les sessions par dossier ou par projet** dans la zone de recherche ; on revient en arrière de la même façon. Quand la liste n’affiche qu’un seul projet, ses sessions sont classées par jour.
+Pour lister les sessions uniquement par jour, comme avant, décochez **Regrouper par dossier ou par projet** dans le menu du bouton de filtre, ou cherchez **Regrouper les sessions par dossier ou par projet** dans la zone de recherche ; on revient en arrière de la même façon. Lorsque la liste affiche un seul projet, ses sessions sont classées par jour.
 
-Les sessions archivées ne sont pas listées, mais la zone de recherche (Ctrl+K) les trouve quand même, signalées par **Archivée**. « Aucune session pour l’instant. » s’affiche avant votre première session.
+Les sessions archivées ne sont pas listées, mais la zone de recherche (Ctrl+K) les trouve encore, marquées **Archivée**. « Aucune session pour l’instant. » s’affiche avant votre première session.
 
-Chaque ligne montre l’icône de l’agent avec un point d’état, le titre de la session et une seconde ligne. Tant que l’agent travaille, la seconde ligne indique ce qu’il fait (« Travail en cours · 2 min 10 s », avec la durée totale de travail après les tours précédents, « Travail en cours · 2 min 10 s (47 min) » ; « Besoin de vous », « Prête », « Travail en cours · 1 en arrière-plan », « Ouvrir dans VS Code »). Sinon, elle affiche le dossier (« Dossier personnel » pour le vôtre), depuis combien de temps la session a été active, et combien de lignes elle a ajoutées et supprimées. Une session démarrée avec un autre agent que l’agent habituel (l’agent propre à son projet pour une session dans un projet qui en a un, Général pour toutes les autres) commence sa seconde ligne par l’icône et le nom de cet agent : « Planificateur · web-agent · 5 j » au repos, « Chercheur · Travail en cours · 2 min 10 s » pendant qu’il travaille. L’agent habituel, les sessions démarrées en dehors de Hydor et un agent que vous avez supprimé depuis ne sont pas nommés ; la plupart des lignes ressemblent donc à ce qu’elles étaient : dans un projet dont l’agent propre est Développeur, les sessions Développeur ne sont pas nommées, mais une session Chercheur l’est, tout comme une session Général. Sous **Projets**, où le nom du groupe désigne déjà le dossier, une ligne n’en prend qu’une : le titre, puis depuis combien de temps la session a été active (après la branche d’un worktree), ou ce que fait l’agent pendant qu’il travaille ou qu’il a besoin de vous ; une session démarrée avec un autre agent que l’agent habituel y garde une seconde ligne, qui le nomme (« Planificateur · 5 j »). De petites marques peuvent suivre le titre :
+Chaque ligne affiche l’icône de l’agent avec un point d’état, le titre de la session et une seconde ligne. Tant que l’agent s’exécute, la seconde ligne dit ce qu’il fait (« Working · 2m 10s », avec la durée totale de travail après les tours précédents, « Working · 2m 10s (47m) » ; « Needs you », « Ready », « Working · 1 in background », « Open in VS Code »). Sinon, elle affiche le dossier (« Home folder » pour le vôtre), depuis combien de temps la session a été active, et combien de lignes elle a ajoutées et supprimées. Une session démarrée avec un autre agent que l’agent habituel (l’agent propre du projet pour une session dans un projet qui en a un, Général pour toutes les autres sessions) commence sa seconde ligne par l’icône et le nom de cet agent : « Planner · web-agent · 5d » à l’arrêt, « Researcher · Working · 2m 10s » pendant qu’il travaille. L’agent habituel, les sessions démarrées en dehors de Hydor et un agent que vous avez supprimé depuis ne sont pas nommés, si bien que la plupart des lignes ressemblent à ce qu’elles étaient : dans un projet dont l’agent propre est Développeur, les sessions Développeur ne sont pas nommées, mais une session Chercheur l’est, et une session Général aussi. Sous **Projets**, où le nom du groupe désigne déjà le dossier, une ligne tient sur une seule ligne : le titre, puis depuis combien de temps la session a été active (après la branche d’un worktree), ou ce que fait l’agent pendant qu’il travaille ou qu’il a besoin de vous ; une session démarrée avec un autre agent que l’agent habituel y garde une seconde ligne, qui le nomme (« Planner · 5d »). De petites marques peuvent suivre le titre :
 
-- un point de la couleur d’accent : la session s’est terminée depuis votre dernier coup d’œil (sa seconde ligne indique « Terminée · il y a 5 min ») ; l’ouvrir la marque comme lue sur tous les appareils ;
+- un point de la couleur d’accentuation : la session s’est terminée depuis votre dernier coup d’œil (sa seconde ligne indique « Done · 5m ago ») ; l’ouvrir la marque comme lue sur tous les appareils ;
 - un badge de pull request avec son état ;
 - une cible : la session a un objectif ;
-- une épingle : elle est épinglée (dans le groupe **Épinglées**, qui le précise déjà, il n’y en a pas).
+- une épingle : elle est épinglée (dans le groupe **Épinglées**, qui l’indique déjà, il n’y en a pas).
 
-Quand Custom travaille ou démarre, son indicateur d’activité utilise l’animation de chargement de Hydor (un flot d’eau lumineuse qui parcourt son Ω) au lieu d’une icône d’agent qui tourne. Les repères de chargement sont centrés verticalement à côté de leur texte.
+Pendant que Custom travaille ou démarre, son indicateur d’activité utilise l’animation de chargement de Hydor (un filet d’eau lumineux qui coule à travers son Ω) au lieu d’une icône d’agent qui tourne. Les marques de chargement sont centrées verticalement à côté de leur texte.
 
 Le point d’état indique où en est une session :
 
-| Point | Signification |
+| Point | Ce que cela signifie |
 | --- | --- |
-| Bleu, qui respire | En cours de travail : un tour est en cours, ou des tâches en arrière-plan ou des jobs qu’elle a lancés |
-| Orange | Besoin de vous : une approbation, une question ou un formulaire attend |
-| Vert | Prête : l’agent est en cours d’exécution et attend votre prochain message |
-| Gris | Ouverte dans VS Code ou un terminal, et inactive à cet endroit |
-| Pas de point | Arrêtée : l’agent n’est pas en cours d’exécution ; votre prochain message le relance |
+| Bleu, qui pulse | En cours de travail : un tour est en cours, ou des tâches ou des jobs en arrière-plan qu’elle a démarrés le sont |
+| Ambre | A besoin de vous : une approbation, une question ou un formulaire attend |
+| Vert | Prête : l’agent s’exécute et attend votre prochain message |
+| Gris | Ouverte dans VS Code ou un terminal, et inactive là-bas |
+| Pas de point | Arrêtée : l’agent ne s’exécute pas ; votre prochain message le redémarre |
 
 L’onglet du navigateur indique combien de sessions vous attendent, comme dans « (2) Hydor ».
 
-Les sous-agents, c’est-à-dire les sessions qu’un agent a démarrées pour des parties de son travail (les sous-agents Hydor) et celles que son programme a exécutées dans la session (les sous-agents propres à Claude Code et à Codex), sont repliés sous lui tant qu’ils travaillent ou qu’ils vous attendent, avec une ligne telle que « 3 sous-agents · 1 a besoin de vous » ; cliquez dessus pour les voir. Dès que l’un d’eux se termine, il quitte la barre latérale, sauf si vous l’avez ouvert : il reste dans la carte des sous-agents de la conversation et dans la ligne au-dessus de la zone de message. Voir [Sous-agents](/guide/sessions#subagents).
+Les sous-agents, les sessions qu’un agent a démarrées pour des parties de son travail (les sous-agents Hydor) et celles que son programme a exécutées dans la session (les propres sous-agents de Claude Code et de Codex), sont repliés sous lui tant qu’ils travaillent ou qu’ils vous attendent, avec une ligne comme « 3 subagents · 1 needs you » ; cliquez dessus pour les voir. Une fois qu’un sous-agent a terminé, il quitte la barre latérale, sauf si vous l’avez ouvert : il reste dans la carte des sous-agents de la conversation et dans la ligne au-dessus de la zone de message. Voir [Sous-agents](/guide/sessions#subagents). Archiver ou supprimer une session, ou la déplacer vers un autre projet, emporte avec elle ses sessions de sous-agents Hydor (voir [Renommer, épingler, reporter, régler, archiver ou supprimer](/guide/sessions#rename-pin-snooze-settle-archive-or-delete)).
 
-Chaque session a un menu dans la liste : survolez sa ligne et cliquez sur **⋯** au bout, ou faites un clic droit sur la ligne (sur un téléphone, touchez son **⋯**). Il contient **Renommer**, **Renommer le dossier** (pour une session qui n’est pas dans un projet), **Déplacer vers un dossier** (voir [Ranger les sessions dans des dossiers](#sort-sessions-into-folders)), **Épingler** (ou **Désépingler**), **Reporter**, **Régler**, **Archive** et **Supprimer**, qui demande d’abord confirmation. Double-cliquez sur un titre, ou appuyez sur F2 sur une ligne sélectionnée, pour le renommer. Toutes ces actions sont expliquées dans [Renommer, épingler, reporter, régler, archiver ou supprimer](/guide/sessions#rename-pin-snooze-settle-archive-or-delete).
+Chaque session a un menu dans la liste : pointez sa ligne et cliquez sur **⋯** à son extrémité, ou faites un clic droit sur la ligne (sur un téléphone, touchez son **⋯**). Il contient **Sélectionner** (voir [Sélectionner plusieurs sessions](#select-several-sessions)), **Renommer**, **Renommer le dossier** (pour une session qui n’est pas dans un projet), **Épingler** (ou **Désépingler**), **Déplacer vers un dossier** (voir [Ranger les sessions dans des dossiers](#sort-sessions-into-folders)), **Déplacer vers un projet** (dès que vous avez des projets ; voir [Déplacer une session vers un autre projet](#move-a-session-to-another-project)), **Reporter**, **Clore**, **Archiver** et **Supprimer**. **Supprimer** demande d’abord confirmation, et indique combien de sessions de sous-agents sont supprimées avec la session (« Its 3 subagent sessions are deleted with it. »). Double-cliquez sur un titre, ou appuyez sur F2 sur une ligne sélectionnée, pour le renommer. Tout cela est expliqué dans [Renommer, épingler, reporter, régler, archiver ou supprimer](/guide/sessions#rename-pin-snooze-settle-archive-or-delete).
 
-### Ranger les sessions dans des dossiers
+### Déplacer une session vers un autre projet
 
-Les dossiers sont à vous, pour classer les sessions selon votre façon de les voir : « Voyages », « Impôts », « À lire ». Ils n’existent que dans la barre latérale : rien ne change sur votre ordinateur, et tous les appareils montrent les mêmes. Ne les confondez pas avec les dossiers de l’ordinateur dans lesquels travaillent vos sessions, qui ont leur propre groupe sous **Projets**.
+Une session appartient au projet dans lequel elle travaille, mais vous pouvez la placer dans un autre sans changer l’endroit où elle travaille. Ouvrez son menu (**⋯** ou un clic droit) → **Déplacer vers un projet**, puis choisissez le projet : vos projets sont listés, avec celui de la session coché (une zone de recherche apparaît au-delà de huit), et **Aucun projet** la retire de son projet. Une ligne en dessous indique « Elle continue de travailler dans son dossier : seul son projet change. » Vous pouvez aussi faire glisser la ligne sur le titre d’un projet dans la liste ; le titre est mis en évidence quand la ligne passe dessus (sur un téléphone, maintenez d’abord la ligne un instant pour la saisir).
+
+Seul le projet change : dès son message suivant, la session reçoit les consignes, la mémoire et les documents du nouveau projet, et elle continue de travailler dans le dossier où elle se trouvait. Elle quitte le dossier de la barre latérale où elle était (un dossier appartient à son projet), et ses sessions de sous-agent Hydor se déplacent avec elle. Un message indique où elle est allée, avec **Annuler**. Voir [Projets et connaissances](/guide/projects#move-a-session-to-another-project).
+
+### Sélectionner plusieurs sessions
+
+Pour faire une même action sur plusieurs sessions à la fois, commencez par les sélectionner :
+
+- **Ctrl+clic** (⌘+clic sur un Mac) sur une ligne la sélectionne sans l’ouvrir ; cliquez de nouveau dessus avec Ctrl ou ⌘ pour la désélectionner.
+- **Maj+clic** sélectionne toutes les lignes depuis la dernière que vous avez choisie (ou la session ouverte) jusqu’à celle-ci ; **Ctrl+Maj+clic** (⌘+Maj+clic) ajoute cette plage à ce qui est déjà sélectionné.
+- Placez le pointeur sur l’icône d’une ligne : elle se transforme en case à cocher. Cliquez dessus pour sélectionner cette ligne seule. Dès qu’une ligne est sélectionnée, toutes les lignes affichent leur case à cocher.
+- Un simple clic sur une ligne efface la sélection et ouvre cette ligne. **Esc** l’efface aussi, et **Espace** sur une ligne ayant le focus la sélectionne ou la désélectionne.
+- Sur un téléphone, ouvrez le menu **⋯** d’une ligne → **Sélectionner**, puis touchez des lignes pour en ajouter ou en retirer. Le menu d’une ligne propose aussi **Sélectionner** sur ordinateur.
+
+Les sessions qui sont encore en cours de démarrage et les lignes de sous-agents sous une session ne peuvent pas être sélectionnées.
+
+Tant que des sessions sont sélectionnées, une barre remplace **Nouvelle session** et les puces de filtre : « 3 sessions sélectionnées », avec **Effacer la sélection** (le ✕), et un bouton pour chaque action :
+
+- **Archiver** : les archive, avec leurs sessions de sous-agents Hydor.
+- **Reporter** : les horaires proposés par le menu, ou **Choisir une date et une heure** de votre choix.
+- **Déplacer vers un dossier** : les dossiers de leur projet quand elles sont toutes dans un même projet, ou toutes dans aucun, avec une coche quand elles sont toutes dans ce dossier, **Sortir de leurs dossiers** et **Nouveau dossier…**, qui crée un dossier et y déplace toutes les sessions. Quand elles sont dans des projets différents, un message l’indique à la place : un dossier n’accepte que les sessions de son propre projet.
+- **Déplacer vers un projet** : comme pour une seule session ; leurs sessions de sous-agents Hydor les suivent.
+- **Clore** : pour celles qui sont terminées.
+- **Supprimer** : demande d’abord confirmation (« Supprimer 3 sessions ? »), indique combien de leurs sessions de sous-agents sont supprimées avec elles et que cette action est irréversible.
+
+Après une action, un message indique ce qui a été fait, avec les sessions de sous-agents concernées, et propose **Annuler** pour l’archivage, le report et les déplacements. Une session qu’une action n’a pas pu traiter est citée avec la raison, dans le message quand il y en a une ou deux, sinon dans une fenêtre, **Laissées telles quelles** : par exemple, une session en cours d’exécution ne peut pas être réglée, et un dossier n’accepte que les sessions de son propre projet.
+
+### Classer les sessions dans des dossiers
+
+Les dossiers sont à vous, pour classer vos sessions comme vous les pensez : « Voyages », « Impôts », « À lire ». Ils n’existent que dans la barre latérale : rien ne change sur votre ordinateur, et tous vos appareils affichent les mêmes. À ne pas confondre avec les dossiers dans lesquels vos sessions travaillent sur l’ordinateur, qui ont leur propre groupe sous **Projets**.
 
 Un dossier est de l’un de ces deux types :
 
-- **En dehors de tout projet** : il apparaît dans la section **Dossiers**, au-dessus de **Projets**, et accueille les sessions qui ne sont dans aucun projet.
-- **À l’intérieur d’un projet** : il apparaît sous le titre de ce projet, avant les autres sessions du projet, et accueille les sessions de ce projet.
+- **Hors de tout projet** : il apparaît dans la section **Dossiers**, au-dessus de **Projets**, et accueille les sessions qui ne sont dans aucun projet.
+- **Dans un projet** : il apparaît sous le titre de ce projet, avant les autres sessions du projet, et accueille les sessions de ce projet.
 
 Pour en créer un :
 
-- Cliquez sur le **+** du titre **Dossiers**, ou sur le **+** du titre **Projets** → **Nouveau dossier…**. Ces deux actions créent un dossier en dehors de tout projet.
-- Pour un dossier à l’intérieur d’un projet, ouvrez le menu **⋯** du projet dans la barre latérale → **Nouveau dossier**.
-- Ouvrez le menu d’une session (⋯ ou clic droit) → **Déplacer vers un dossier** → **Nouveau dossier…** : le dossier est créé et la session y est placée (le bouton indique **Créer et déplacer**). Sous un projet, il est créé à l’intérieur de ce projet.
-- Le menu du bouton de filtre (**Filtrer et regrouper les sessions**) propose aussi **Nouveau dossier…** tant que la liste est regroupée.
+- Cliquez sur le **+** du titre **Dossiers**, ou sur le **+** du titre **Projets** → **Nouveau dossier…**. Ces deux gestes créent un dossier hors de tout projet.
+- Pour un dossier dans un projet, ouvrez le menu **⋯** du projet dans la barre latérale → **Nouveau dossier**.
+- Ouvrez le menu d’une session (⋯ ou clic droit) → **Déplacer vers un dossier** → **Nouveau dossier…** : le dossier est créé et la session y est placée (le bouton indique **Créer et déplacer**). Sous un projet, le dossier est créé dans ce projet.
+- Le menu du bouton de filtre (**Filtrer et regrouper les sessions**) propose aussi **Nouveau dossier…**, tant que la liste est regroupée.
 
 Donnez-lui un nom (60 caractères au maximum ; deux dossiers au même endroit ne peuvent pas porter le même nom) et appuyez sur **Créer**.
 
-Pour mettre une session dans un dossier, ouvrez son menu → **Déplacer vers un dossier** et choisissez le dossier ; celui où se trouve la session est coché, et **Retirer du dossier** l’en sort. Vous pouvez aussi faire glisser la session sur le titre du dossier (sur un téléphone, maintenez d’abord la session un instant pour la saisir). Une session se trouve dans un dossier au plus, et une session d’un projet ne peut aller que dans les dossiers de ce projet.
+Pour placer une session dans un dossier, ouvrez son menu → **Déplacer vers un dossier** et choisissez le dossier ; celui où se trouve la session est coché, et **Retirer du dossier** l’en sort. Vous pouvez aussi faire glisser la session sur le titre du dossier (sur un téléphone, maintenez d’abord la session un instant pour la saisir). Cela fonctionne aussi depuis **Actives** et **Épinglées** : une session en cours de travail peut donc être placée tout de suite dans un dossier. Pour en placer plusieurs d’un coup, voir [Sélectionner plusieurs sessions](#select-several-sessions). Une session est dans un seul dossier au plus, et une session d’un projet ne peut aller que dans les dossiers de ce projet.
 
-Le titre d’un dossier le replie, comme tous les autres titres ; les dossiers sont repliés au départ et indiquent le nombre de sessions qu’ils contiennent. Les dossiers sont classés par nom. Double-cliquez sur le nom, ou ouvrez son **⋯** → **Renommer**, pour renommer un dossier. **⋯** → **Supprimer le dossier** le supprime : ses sessions ne sont pas supprimées, elles restent dans la liste là où elles étaient (une confirmation est demandée quand le dossier en contient). La suppression d’un projet retire ses dossiers de la même façon ; ses sessions restent.
+Le titre d’un dossier le replie, comme tous les autres titres ; les dossiers sont repliés au départ et indiquent le nombre de sessions qu’ils contiennent. Les dossiers sont classés par nom. Pour renommer un dossier, double-cliquez sur son nom, ou ouvrez son menu **⋯** → **Renommer**. **⋯** → **Supprimer le dossier** le supprime : ses sessions ne sont pas supprimées, elles restent dans la liste là où elles étaient (une confirmation est demandée quand le dossier en contient). Supprimer un projet retire ses dossiers de la même façon ; ses sessions restent.
 
-Une session qui travaille ou qui est épinglée apparaît toujours sous **Actives** ou **Épinglées**, et retourne ensuite dans son dossier. Les dossiers n’apparaissent que tant que **Regrouper par dossier ou par projet** est coché dans le menu du bouton de filtre.
+Pour démarrer une session dans un dossier, cliquez sur le crayon à la fin de son titre (**Nouvelle session dans** suivi du nom du dossier), ou ouvrez son menu **⋯**, qui commence par **Nouvelle session**. La page de démarrage s’ouvre dans le projet du dossier (pour un dossier hors de tout projet, dans un emplacement hors de tout projet), avec une pastille « Dans le dossier » et son nom : la session démarre dans ce dossier, et la × de la pastille l’en détache. Si vous choisissez sur la page de démarrage l’emplacement d’un autre projet, le dossier ne peut plus s’appliquer et la pastille disparaît.
+
+Une session en cours de travail apparaît toujours sous **Actives** en plus de son dossier, et une session épinglée sous **Épinglées** tant qu’elle est épinglée (voir [La liste des sessions](#the-session-list)). Les dossiers ne s’affichent que lorsque **Regrouper par dossier ou par projet** est activé dans le menu du bouton de filtre.
 
 ### La page de démarrage
 
@@ -250,14 +281,15 @@ Une fois installée sur Android, ou avec Chrome ou Edge sur un ordinateur, Hydor
 
 Sur un iPhone ou un iPad, les notifications ne fonctionnent que dans l’app ajoutée à l’écran d’accueil : ouvrez-la depuis là, puis activez [Notify this device](/settings?s=notifications&find=Notify%20this%20device) dans Paramètres → App → Notifications. Voir [Boîte de réception et notifications](/guide/inbox).
 
-### La barre latérale devient un tiroir
+### La barre latérale est un tiroir
 
-- Le bouton **Menu**, en haut à gauche de chaque page, l’ouvre. Il occupe tout l’écran.
-- Les outils, **Projets** compris, sont dans une grille en bas du tiroir.
-- Toucher une session ou un outil vous y emmène et ferme le tiroir. **Fermer le menu** (la ×) le ferme aussi.
-- Maintenez une session un instant pour la saisir, puis faites-la glisser (pour réordonner les sessions actives ou épinglées, ou pour en épingler une).
-- Maintenez un outil en bas un instant pour le saisir, puis faites-le glisser vers un autre emplacement parmi eux.
-- Le **⋯** à la fin de chaque ligne ouvre le menu de la session : **Renommer**, **Renommer le dossier**, **Épingler**, **Reporter**, **Régler**, **Archive** et **Supprimer**, qui demande d’abord confirmation.
+- Le bouton **Menu** en haut à gauche de chaque page l’ouvre. Il occupe tout l’écran.
+- Les outils, dont **Projets**, sont réunis dans une grille en bas du tiroir.
+- Toucher une session ou un outil vous y conduit et ferme le tiroir. **Fermer le menu** (la ×) le ferme aussi.
+- Maintenez une session un instant pour la saisir, puis faites-la glisser : pour réorganiser les sessions actives ou épinglées, pour en épingler une, ou sur le titre d’un dossier ou d’un projet pour l’y placer.
+- Maintenez un outil en bas un instant pour le saisir, puis faites-le glisser vers un autre emplacement parmi les outils.
+- Le bouton **⋯** à la fin de chaque ligne ouvre le menu de la session : **Sélectionner**, **Renommer**, **Renommer le dossier**, **Épingler**, **Déplacer vers un dossier**, **Déplacer vers un projet**, **Reporter**, **Clore**, **Archiver** et **Supprimer**, qui demande d’abord confirmation.
+- Pour choisir plusieurs sessions, ouvrez le **⋯** d’une ligne → **Sélectionner**, puis touchez des lignes pour les ajouter ou les retirer ; la barre avec **Archiver**, **Reporter**, les déplacements, **Clore** et **Supprimer** s’affiche en haut du tiroir. Toucher une ligne l’ouvre de nouveau dès qu’aucune n’est choisie (voir [Sélectionner plusieurs sessions](#select-several-sessions)).
 
 ### Les menus s’ouvrent en feuilles
 
@@ -275,32 +307,36 @@ Sur un téléphone, les choix sous la zone de message de la page d’accueil (Fo
 
 ## Raccourcis clavier
 
-Sur Mac, utilisez ⌘ à la place de Ctrl dans ce tableau, sauf pour Ctrl+` et Ctrl+Espace, qui restent Ctrl.
+Sur Mac, utilisez ⌘ là où ce tableau indique Ctrl, sauf pour Ctrl+` et Ctrl+Espace, qui restent Ctrl.
 
 | Touches | Action | Où |
 | --- | --- | --- |
 | Ctrl+K | Ouvre ou ferme la zone de recherche | Partout, sauf pendant la saisie dans un éditeur de code ou un terminal |
 | Ctrl+B | Affiche ou masque la colonne à côté de la barre d’icônes : la barre latérale, ou celle des Apps, des agents, de l’Aide ou des Paramètres (la barre d’icônes reste) | Partout sur un ordinateur, sauf dans un éditeur de code |
 | Ctrl+` | Affiche ou masque le panneau du terminal en bas | Sur un ordinateur |
-| Ctrl+P | Ouverture rapide : accéder à un fichier à partir d’une partie de son nom, dans le dossier affiché par la page Fichiers | Partout |
+| Ctrl+P | Ouverture rapide : accéder à un fichier à partir d’une partie de son nom, dans le dossier que montre la page Fichiers | Partout |
 | Ctrl+Z | Annule un épinglage, un désépinglage, un archivage, un désarchivage ou une mise en veille, dans les 8 secondes | En dehors des champs de texte |
-| Entrée | Démarre la session ou envoie le message | La page de démarrage et la zone de message (sur un téléphone : un retour à la ligne) |
+| Entrée | Démarre la session ou envoie le message | La page de démarrage et la zone de message (sur téléphone : un retour à la ligne) |
 | Maj+Entrée | Un retour à la ligne | La zone de message |
-| Ctrl+Entrée | Pendant que l’agent travaille : l’inverse d’Entrée (mettre en file d’attente au lieu de s’intégrer au tour en cours, ou l’inverse). Sur un téléphone : envoie | La zone de message |
+| Ctrl+Entrée | Pendant que l’agent travaille : l’opposé d’Entrée (mettre en file d’attente au lieu de rejoindre le tour, ou l’inverse). Sur téléphone : envoie | La zone de message |
 | Maj+Tab | Passe au mode d’autorisation suivant | La zone de message, sur la page de démarrage ou dans une session |
-| ↑ dans une zone vide | Rappelle un à un vos messages précédents de cette session (↓ pour revenir en avant) | La zone de message d’une session |
-| Ctrl+S | Met le brouillon de côté ; dans une zone vide, le rappelle | La zone de message d’une session |
+| ↑ dans une zone vide | Rappelle vos messages précédents dans cette session, un par un (↓ pour revenir en avant) | La zone de message dans une session |
+| Ctrl+S | Met le brouillon de côté ; dans une zone vide, le rétablit | La zone de message dans une session |
 | @ | Liste les fichiers du dossier de la session à désigner | La zone de message |
 | / au début | Liste les commandes et les compétences de l’agent (Claude Code) | La zone de message |
 | ↑ ↓, Entrée ou Tab, Échap | Parcourir, insérer ou fermer les listes @ et / | La zone de message |
 | Ctrl+F | Recherche du texte dans les messages de cette session | Dans une session |
-| Entrée, Maj+Entrée | Résultat précédent, résultat suivant | La barre de recherche |
+| Entrée, Maj+Entrée | Résultat plus ancien, résultat plus récent | La barre de recherche |
 | 1 à 9 | Choisit une option de la question posée par l’agent | Une carte de question, tant qu’aucun champ de texte n’a le clavier |
 | F2 | Renomme la session sélectionnée | La liste des sessions de la barre latérale |
-| ↑ ↓, Entrée, Échap | Parcourir, ouvrir, effacer puis fermer | La zone de recherche |
-| ↑ ↓, Entrée, Tab | Parcourir, choisir, lister les dossiers qu’il contient | Le menu des dossiers de la page de démarrage |
+| Ctrl+clic | Sélectionne ou désélectionne une session sans l’ouvrir | La liste des sessions de la barre latérale |
+| Maj+clic, Ctrl+Maj+clic | Sélectionne les lignes depuis la dernière sélectionnée jusqu’à celle-ci ; ajoute cette plage à la sélection | La liste des sessions de la barre latérale |
+| Espace | Sélectionne ou désélectionne la ligne ayant le focus | La liste des sessions de la barre latérale |
+| Échap | Efface la sélection de sessions | La liste des sessions de la barre latérale |
+| ↑ ↓, Entrée, Échap | Se déplacer, ouvrir, effacer puis fermer | La zone de recherche |
+| ↑ ↓, Entrée, Tab | Se déplacer, choisir, lister les dossiers qu’il contient | Le menu des dossiers sur la page de démarrage |
 | Ctrl+S | Enregistre le fichier | L’éditeur de fichiers |
-| Ctrl+Espace, → | Liste des suggestions de commandes ; accepte la suggestion grise | Un terminal |
+| Ctrl+Espace, → | Liste les suggestions de commandes ; accepte la suggestion grise | Un terminal |
 
 ## Obtenir de l’aide
 
@@ -320,22 +356,25 @@ Dans une fenêtre étroite ou sur un téléphone, **Demander à un agent** en ha
 ## Demander à un agent
 
 - « Lesquelles de mes sessions m’attendent en ce moment, et de quoi chacune a-t-elle besoin ? »
-- « Démarre une session Codex dans ~/code/shop qui fasse passer les tests du paiement. »
-- « Retrouve la session où nous avons planifié le voyage à Lisbonne et épingle-la. »
-- « Pourquoi une session qui attend la réinitialisation de l’utilisation est-elle encore dans Actives ? »
-- « Affiche mes sessions dans la barre latérale par jour, sans les groupes par dossier. »
+- « Démarre une session Codex dans ~/code/shop qui fait passer les tests du paiement. »
+- « Trouve la session où nous avons planifié le voyage à Lisbonne et épingle-la. »
+- « Pourquoi une session qui attend la réinitialisation de son utilisation est-elle encore dans Actives ? »
+- « Affiche mes sessions dans la barre latérale par jour, sans les groupes de dossiers. »
 - « Crée un dossier nommé Voyages et mets-y mes sessions sur Lisbonne. »
 - « Crée un dossier nommé Relectures dans mon projet Thèse et mets-y cette session. »
-- « La prochaine fois que j’ouvre la page de démarrage, configure-la sur Claude Code avec l’agent Chercheur. »
+- « Déplace mes sessions sur Lisbonne vers le projet Voyages. »
+- « Archive toutes mes sessions de la semaine dernière qui sont terminées, avec leurs sous-agents. »
+- « Comment sélectionner plusieurs sessions dans la barre latérale et les mettre en veille ensemble ? »
+- « La prochaine fois que j’ouvrirai la page de démarrage, règle-la sur Claude Code avec l’agent Chercheur. »
 - « Masque les idées de départ sous la zone de message de la page de démarrage. »
 - « Que s’est-il passé pendant mon absence ? Y a-t-il eu des échecs ? »
-- « Marque tout ce qui est dans Pendant votre absence comme vu. »
+- « Marque tout ce qui se trouve dans Pendant votre absence comme vu. »
 - « Combien mes sessions d’aujourd’hui ont-elles coûté aux tarifs de l’API ? »
 - « Fais en sorte que ma zone de recherche ne cherche que dans mes sessions et mes pages. »
-- « La zone de recherche peut-elle retrouver la page sur les hôtels à Lisbonne que j’ai consultée le mois dernier ? » (dans l’app de bureau : votre historique, vos favoris et vos téléchargements, par leurs mots ou par leur sujet ; les agents ne peuvent pas les consulter)
-- « Mets Paramètres en premier parmi les outils en bas de ma barre d’icônes. »
-- « Mets Projets en premier parmi les sections de ma barre d’icônes. »
-- « Mets mon projet Thèse en premier parmi les groupes de ma barre latérale. »
+- « La zone de recherche peut-elle retrouver la page sur les hôtels de Lisbonne que j’ai consultée le mois dernier ? » (dans l’app de bureau : votre historique, vos favoris et vos téléchargements, par leurs mots ou par leur sujet ; les agents ne peuvent pas les consulter)
+- « Place Paramètres en premier parmi les outils en bas de ma barre d’icônes. »
+- « Place Projets en premier parmi les sections de ma barre d’icônes. »
+- « Place mon projet Thèse en premier parmi les groupes de ma barre latérale. »
 - « Lesquels de mes projets Hydor a-t-il créés à partir de mes sessions Claude Code et Codex ? »
-- « Qu’y a-t-il dans ma boîte de réception ? »
+- « Que contient ma boîte de réception ? »
 - « Configure l’app pour que je puisse l’utiliser sur mon téléphone. »

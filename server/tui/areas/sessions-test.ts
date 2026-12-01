@@ -125,11 +125,11 @@ test('move: into a project, or out of one', async () => {
           { id: 'sp2', name: 'Notes' },
         ],
       },
-      [path(a, '/extra')]: { extra: {} },
+      [path(a, '/project')]: { ok: true, also: 0 },
     }),
   );
   const r = await run(t.conn, ['sessions', 'move', 'fix the login', 'thesis']);
-  assert.deepEqual(t.calls.at(-1), { method: 'PATCH', path: path(a, '/extra'), body: { space: 'sp1' } });
+  assert.deepEqual(t.calls.at(-1), { method: 'POST', path: path(a, '/project'), body: { space: 'sp1' } });
   assert.match(r.out, /is in “Thesis” now/);
   await run(t.conn, ['sessions', 'move', 'fix the login', 'none']);
   assert.deepEqual(t.calls.at(-1)!.body, { space: null });
@@ -382,6 +382,17 @@ test('delete: only after a yes, naming the session', async () => {
   r = await run(t.conn, ['sessions', 'rm', 'fix the login', '-y']);
   assert.deepEqual(t.calls.at(-1), { method: 'DELETE', path: path(a) });
   assert.match(r.out, /Deleted “Fix the login bug”/);
+});
+
+test('delete: the question and the answer name the subagent sessions that go with it', async () => {
+  const t = fakeConn(routes({ 'POST /api/sessions/bulk': { done: [a.key], also: ['claude:kid-0001', 'claude:kid-0002'], skipped: [] }, [`DELETE ${path(a)}`]: { ok: true, also: 2 } }));
+  await refused(run(t.conn, ['sessions', 'delete', 'fix the login']), /^Delete “Fix the login bug” and its history, with its 2 subagent sessions\? This cannot be undone|nobody to ask here, so add -y/);
+  const dry = t.calls.find((x) => x.path === '/api/sessions/bulk');
+  assert.deepEqual(dry?.body, { keys: [a.key], action: 'delete', dryRun: true });
+  assert.ok(!t.calls.some((x) => x.method === 'DELETE'));
+  const r = await run(t.conn, ['sessions', 'delete', 'fix the login', '-y']);
+  assert.deepEqual(t.calls.at(-1), { method: 'DELETE', path: path(a) });
+  assert.match(r.out, /Deleted “Fix the login bug” and its 2 subagent sessions\./);
 });
 
 test('list, search, show, send, stop as verbs', async () => {

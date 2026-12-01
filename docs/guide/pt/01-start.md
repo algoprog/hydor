@@ -61,73 +61,104 @@ A barra lateral é a coluna ao lado da barra de ícones. Ela contém:
 
 Abaixo de **Nova sessão** estão todas as sessões, em grupos:
 
-- **Ativas**: todas as sessões com atividade nos últimos cinco minutos, aqui, no VS Code ou em um terminal, incluindo as que já terminaram. Após cinco minutos sem atividade, elas voltam ao grupo de costume, mesmo que o agente delas continue aberto. As sessões paradas por um limite de uso ficam aqui enquanto estiverem programadas para retomar automaticamente; cancelar essa retomada restaura a regra dos cinco minutos. As sessões cujos agentes em segundo plano, comandos ou monitores ainda estão em execução também ficam aqui, por mais quietas que estejam, até que eles terminem. Elas mantêm suas posições enquanto estão na lista; arraste uma para movê-la.
-- **Fixados**: as sessões que você fixou, na ordem em que você as arrastar. Arraste uma sessão dos grupos abaixo até ele para fixá-la. Clique no título para recolher o grupo; enquanto ele estiver recolhido, ao arrastar uma sessão aparece uma caixa **Solte aqui para fixar** sob o título, na qual você a solta.
-- **Pastas**: as pastas que você mesmo criou para sessões que não estão em nenhum projeto, se tiver criado alguma (veja [Organizar sessões em pastas](#sort-sessions-into-folders)). Fica acima de **Projetos**.
-- **Projetos**: um grupo para cada um dos seus projetos que tem sessões, e para cada pasta sua em que duas ou mais sessões trabalham, com o nome dela; o usado por último vem primeiro, até você colocá-los em uma ordem própria: arraste um grupo pelo título para outro lugar entre eles (no celular, primeiro mantenha o título pressionado por um instante). Essa ordem é a mesma em todos os dispositivos, e um grupo que você nunca moveu (um projeto criado depois) vem primeiro. Cada um mostra suas cinco sessões mais recentes; **Mostrar mais 12** (ou quantas houver) lista as demais, e **Mostrar menos** volta ao que era. As pastas do próprio projeto (veja [Organizar sessões em pastas](#sort-sessions-into-folders)) vêm primeiro, abaixo do título dele.
-- **Hoje**, **Ontem**, **Esta semana**, depois nomes de meses e anos: as demais, conforme a última atividade.
-- **Adiadas**: no final, até chegar a hora delas.
+- **Ativas**: todas as sessões com atividade nos últimos cinco minutos, aqui, no VS Code ou em um terminal, incluindo as que já terminaram. Depois de cinco minutos sem atividade, elas voltam ao grupo de costume, mesmo que o agente delas ainda esteja aberto. As sessões paradas por um limite de uso continuam aqui enquanto estiverem programadas para retomar automaticamente; cancelar essa retomada restaura a regra dos cinco minutos. As sessões cujos agentes, comandos ou monitores em segundo plano ainda estão em execução também continuam aqui, por mais quietas que estejam, até que eles terminem. Uma sessão que está em um projeto, em uma pasta que você criou ou no grupo de uma pasta em **Projetos** aparece também ali enquanto estiver ativa, além de aparecer aqui: são duas linhas para a mesma sessão, e as duas a abrem e mostram como ela está. Quando deixa de estar ativa, só sua linha aqui some. Uma sessão fixada aparece só aqui enquanto está ativa e depois em **Fixados**; uma sessão sem projeto e sem pasta aparece só aqui (ela não é colocada também em **Hoje** e afins); uma sessão adiada aparece só em **Adiadas**. As linhas mantêm seus lugares enquanto estão na lista; arraste uma para movê-la, ou até uma pasta do projeto dela ou o título de outro projeto para colocá-la ali (veja [Mover uma sessão para outro projeto](#move-a-session-to-another-project)); ela continua também em **Ativas**.
+- **Fixados**: as sessões que você fixou, na ordem em que você as arrasta. Arraste uma sessão dos grupos abaixo até ele para fixá-la (as linhas em **Fixados** também podem ser arrastadas até uma pasta do projeto delas ou até o título de outro projeto, e continuam fixadas). Clique no título para recolher o grupo; enquanto ele estiver recolhido, ao arrastar uma sessão aparece uma caixa **Solte aqui para fixar** abaixo do título, onde você pode soltá-la.
+- **Pastas**: as pastas que você mesmo criou para sessões que não estão em nenhum projeto, se você criou alguma (veja [Organizar sessões em pastas](#sort-sessions-into-folders)). Ficam acima de **Projetos**.
+- **Projetos**: um grupo para cada um dos seus projetos que têm sessões, e para cada pasta sua em que duas ou mais sessões trabalham, com o nome dela; o usado por último vem primeiro, até você colocá-los em uma ordem própria: arraste um grupo pelo título para outro lugar entre eles (no celular, segure o título um instante antes). Essa ordem é a mesma em todos os dispositivos, e um grupo que você nunca moveu (um projeto criado depois) vem primeiro. Cada um mostra suas cinco sessões mais recentes; **Mostrar mais 12** (ou quantas houver) lista as demais, e **Mostrar menos** volta ao que era. As pastas do próprio projeto (veja [Organizar sessões em pastas](#sort-sessions-into-folders)) vêm primeiro, abaixo do título dele.
+- **Hoje**, **Ontem**, **Esta semana**, depois nomes de meses e anos: as demais, de acordo com a última atividade.
+- **Adiadas**: no fim, até chegar a hora delas.
 
-Só as pastas que você escolheu têm um grupo. A pasta pessoal, a pasta padrão, as novas pastas de tarefa, as pastas em que os apps são executados e as pastas temporárias não têm, então as sessões delas vão por dia. Uma sessão em um worktree vai no grupo da pasta a partir da qual o worktree foi criado, e qualquer sessão que trabalhe na pasta de um projeto, ou em uma pasta dentro dela, vai no grupo do projeto, onde quer que tenha sido iniciada: no Hydor, no Claude Code ou no Codex. Uma pasta de um projeto do Codex aparece com o nome do projeto. As pastas que o app do Codex cria para os seus projetos do ChatGPT são nomeadas apenas por um id, então, a menos que o Codex saiba o nome do projeto, elas também ficam sem grupo, e as sessões delas mostram **Projeto do ChatGPT** como pasta. Dê um nome a uma delas com **Renomear pasta** no menu de uma das sessões dela, e ela ganha um grupo com esse nome. Duas pastas com o mesmo nome aparecem com tantas das pastas acima delas quantas forem necessárias para diferenciá-las (“client/app”, “server/app”).
+Só as pastas que você escolheu ganham um grupo. A pasta pessoal, a pasta padrão, as pastas de tarefas novas, as pastas em que os apps são executados e as pastas temporárias não ganham nenhum, então as sessões delas ficam organizadas por dia. Uma sessão em um worktree vai para o grupo da pasta de onde o worktree foi criado, e qualquer sessão que trabalha na pasta de um projeto, ou em uma pasta dentro dela, vai para o grupo do projeto, onde quer que tenha sido iniciada: no Hydor, no Claude Code ou no Codex. Uma pasta de um projeto do Codex aparece com o nome do projeto. As pastas que o app do Codex cria para seus projetos do ChatGPT são identificadas apenas por um id, então, a menos que o Codex conheça o nome do projeto, elas também não ganham grupo, e as sessões delas mostram **Projeto do ChatGPT** como pasta. Dê um nome a uma delas com **Renomear pasta** no menu de uma de suas sessões, e ela ganha um grupo com esse nome. Duas pastas com o mesmo nome mostram quantas das pastas acima delas forem necessárias para diferenciá-las (“client/app”, “server/app”).
 
-Em **Pastas** e **Projetos**, a lista é uma árvore: todo título começa com uma seta (clique nela para recolher), as sessões de um projeto ou pasta ficam recuadas abaixo do título, ao longo de uma linha fina, e um título recolhido mostra na ponta direita quantas sessões contém. Os títulos **Ativas**, **Fixados**, **Pastas** e **Projetos** podem ser recolhidos: clique em um deles para esconder tudo o que está abaixo, e clique de novo para mostrar. Recolhidos, **Ativas** e **Fixados** mostram quantas sessões contêm, além de um ponto quando uma delas terminou desde a última vez que você olhou. A sessão que está aberta continua à vista abaixo do título, mesmo com a seção recolhida. Eles ficam como você os deixou neste computador, com exceção do estado de cada projeto ou pasta dentro de **Projetos**. O **+** no fim do título **Projetos** está sempre à vista: **Novo projeto…**, **Novo grupo de projetos…** (veja [Criar um projeto](/guide/projects#make-a-project)) e **Nova pasta…**.
+Em **Pastas** e **Projetos** a lista é uma árvore: cada título tem sua seta na frente (clique nela para recolher), as sessões de um projeto ou pasta ficam recuadas abaixo do título, ao longo de uma linha fina, e um título recolhido mostra, na ponta direita, quantas sessões ele contém. Os títulos **Ativas**, **Fixados**, **Pastas** e **Projetos** podem ser recolhidos: clique em um para ocultar tudo o que há abaixo dele, e de novo para mostrar. Quando recolhidos, **Ativas** e **Fixados** mostram quantas sessões contêm, e um ponto quando alguma delas terminou desde a última vez que você olhou. A sessão que você tem aberta continua à vista abaixo do título dela, mesmo com a seção recolhida. Eles ficam como você os deixou neste computador, exceto o recolhimento de cada projeto ou pasta dentro de **Projetos**. O **+** no fim do título **Projetos** está sempre à vista: **Novo projeto…**, **Novo grupo de projetos…** (veja [Criar um projeto](/guide/projects#make-a-project)) e **Nova pasta…**.
 
-Clique no título de uma pasta para recolhê-la em uma única linha, com o número de sessões que ela contém e um ponto quando uma delas terminou desde a última vez que você olhou; clique de novo para abri-la. O título de um projeto funciona de outro jeito: clique no nome para abrir os detalhes em uma janela (veja [Abrir os detalhes de um projeto](/guide/projects#open-a-projects-details)), e use a seta antes do nome para recolher as sessões. Cada grupo começa recolhido, mostrando o título e quantas sessões contém; abra os que quiser, e eles ficam como você os deixou. A sessão aberta continua à vista no grupo dela, recolhido ou não. O modo como você recolhe os grupos fica guardado neste navegador. Os botões no fim de um título (no computador, sobre a ponta do título quando você passa o mouse; em uma tela de toque, estão sempre lá) são a caneta, que começa uma nova sessão naquela pasta ou projeto, e o **⋯**, que abre o menu (um clique com o botão direito no título também abre): em um projeto, **Detalhes do projeto**, **Renomear** e **Nova pasta**; em uma pasta do seu computador, **Renomear**, **Usar o nome da própria pasta** (depois que você a tiver renomeado), **Transformar em projeto** e **Abrir em Arquivos**. Para renomear uma pasta, você também pode clicar duas vezes no nome: digite o novo e pressione Enter (Esc deixa como estava). Um projeto é renomeado pelo ⋯ → **Renomear** dele (ou com um clique com o botão direito no título). O novo nome de um projeto passa a valer em todo lugar; o de uma pasta é como o app a chama, na barra lateral, abaixo de cada sessão e nos menus de pastas, em todos os dispositivos (a pasta em si mantém o nome no disco). Apague o nome para que a pasta volte a usar o próprio.
+Clique no título de uma pasta para recolhê-la em uma linha, com quantas sessões ela contém e um ponto quando alguma delas terminou desde a última vez que você olhou; clique de novo para abri-la. O título de um projeto funciona de outro jeito: clique no nome dele para abrir os detalhes em uma janela (veja [Abrir os detalhes de um projeto](/guide/projects#open-a-projects-details)), e use a seta antes do nome para recolher as sessões dele. Cada grupo começa recolhido, com o título e quantas sessões ele contém; abra os que você quiser e eles ficam como você os deixou. A sessão aberta continua à vista no grupo dela, recolhido ou não. A forma como você recolhe os grupos é mantida neste navegador. Os botões no fim de um título (no computador, sobre o fim do título quando você aponta para ele; em uma tela de toque, sempre visíveis) são a caneta, que começa uma nova sessão naquela pasta ou projeto, e o **⋯**, que abre o menu dele (clicar com o botão direito no título também o abre): para um projeto, **Detalhes do projeto**, **Renomear** e **Nova pasta**; para uma pasta no seu computador, **Renomear**, **Usar o nome da própria pasta** (depois de você renomeá-la), **Transformar em projeto** e **Abrir em Arquivos**. Para renomear uma pasta, você também pode dar um duplo clique no nome dela: digite o novo nome e pressione Enter (Esc deixa como estava). Um projeto é renomeado em ⋯ → **Renomear** (ou com o botão direito no título dele). O novo nome de um projeto é o nome dele em todo lugar; o de uma pasta é como o app a chama, na barra lateral, embaixo de cada sessão e nos menus de pastas, em todos os dispositivos (a pasta em si mantém o nome no disco). Apague o nome para devolver à pasta o nome original.
 
-As sessões que você teve no Claude Code ou no Codex fora do Hydor (no VS Code, em um terminal, no app de desktop do Claude ou no app do Codex) também aparecem na lista. As pastas em que você trabalha com eles viram projetos automaticamente (veja [Projetos encontrados no Claude Code e no Codex](/guide/projects#projects-found-in-claude-code-and-codex)), então o grupo delas é o do projeto, com a marca do Claude Code ou do Codex depois do nome (ou as duas). Uma pasta cujas sessões vieram de fora, mas que não é um projeto (ela tem uma sessão de fora, ou o Hydor a deixou de lado), mantém o grupo de pasta, como qualquer outra pasta. Uma pasta cuja primeira sessão foi iniciada fora do Hydor mostra de onde vieram as sessões dela: a marca do Claude Code ou do Codex depois do nome, ou as duas quando ela tem sessões de cada um. Aponte para o nome, ou abra o **⋯** do título, para ver os apps em que elas foram iniciadas, como **From Codex: VS Code, Terminal**, com o nome da conta quando estiverem em uma que você adicionou em [Configurações → Agentes → Contas](/settings?s=accounts&find=Accounts). A marca permanece quando você continua trabalhando ali a partir do Hydor: ela indica onde o trabalho da pasta começou.
+As sessões que você teve no Claude Code ou no Codex fora do Hydor (no VS Code, em um terminal, no app de desktop do Claude ou no app do Codex) também aparecem na lista. As pastas em que você trabalha com eles se tornam projetos automaticamente (veja [Projetos encontrados no Claude Code e no Codex](/guide/projects#projects-found-in-claude-code-and-codex)), então o grupo delas é o do projeto, com a marca do Claude Code ou do Codex depois do nome (ou as duas). Uma pasta cujas sessões vieram de fora mas que não é um projeto (tem uma só sessão de fora, ou o Hydor a deixou de fora) mantém o grupo de pasta, como qualquer outra pasta. Uma pasta cuja primeira sessão foi iniciada fora do Hydor mostra de onde vieram as sessões dela: a marca do Claude Code ou do Codex depois do nome, ou as duas quando ela tem sessões de cada um. Aponte para o nome, ou abra o **⋯** do título, para ver os apps em que elas foram iniciadas, como **Do Codex: VS Code, Terminal**, com o nome da conta quando elas estão em uma que você adicionou em [Configurações → Agentes → Contas](/settings?s=accounts&find=Accounts). A marca permanece quando você continua trabalhando ali pelo Hydor: ela diz onde o trabalho da pasta começou.
 
-Para listar as sessões só por dia, como antes, desmarque **Agrupar por pasta ou projeto** no menu do botão de filtro, ou procure **Agrupar sessões por pasta ou projeto** na caixa de busca; para voltar, faça o mesmo. Enquanto a lista mostra um único projeto, as sessões dele vão por dia.
+Para listar as sessões só por dia, como antes, desmarque **Agrupar por pasta ou projeto** no menu do botão de filtro, ou encontre **Agrupar sessões por pasta ou projeto** na caixa de busca; para voltar, é do mesmo jeito. Enquanto a lista mostra um só projeto, as sessões dele ficam organizadas por dia.
 
 As sessões arquivadas não aparecem na lista, mas a caixa de busca (Ctrl+K) ainda as encontra, marcadas como **Arquivada**. “Nenhuma sessão ainda.” aparece antes da sua primeira.
 
-Cada linha mostra o ícone do agente com um ponto de status, o título da sessão e uma segunda linha. Enquanto o agente trabalha, a segunda linha diz o que ele está fazendo (“Working · 2m 10s”, com o tempo total trabalhado após turnos anteriores, “Working · 2m 10s (47m)”; “Needs you”, “Ready”, “Working · 1 in background”, “Open in VS Code”). Fora isso, ela mostra a pasta (“Home folder” para a sua), há quanto tempo a sessão esteve ativa e quantas linhas foram adicionadas e removidas. Uma sessão iniciada como um agente diferente do habitual (o agente próprio do projeto, para uma sessão em um projeto que tenha um, e Geral para todas as outras sessões) começa a segunda linha com o ícone e o nome desse agente: “Planejador · web-agent · 5d” quando parada, “Pesquisador · Working · 2m 10s” enquanto trabalha. O agente habitual, as sessões iniciadas fora do Hydor e um agente que você excluiu depois não são nomeados, então a maioria das linhas fica como antes: em um projeto cujo agente próprio é o Programador, as sessões do Programador não são nomeadas, mas uma sessão do Pesquisador é, e uma do Geral também. Em **Projetos**, onde o nome do grupo já indica a pasta, uma linha ocupa uma só linha: o título e depois há quanto tempo a sessão esteve ativa (após o branch de um worktree), ou o que o agente está fazendo enquanto trabalha ou precisa de você; uma sessão iniciada como um agente diferente do habitual mantém ali uma segunda linha, que o nomeia (“Planejador · 5d”). Pequenas marcas podem vir depois do título:
+Cada linha mostra o ícone do agente com um ponto de status, o título da sessão e uma segunda linha. Enquanto o agente trabalha, a segunda linha diz o que ele está fazendo (“Trabalhando · 2m 10s”, com o tempo total trabalhado somando os turnos anteriores, “Trabalhando · 2m 10s (47m)”; “Precisa de você”, “Pronta”, “Trabalhando · 1 em segundo plano”, “Abrir no VS Code”). Caso contrário, mostra a pasta (“Pasta pessoal” para a sua), há quanto tempo a sessão esteve ativa e quantas linhas foram adicionadas e removidas. Uma sessão iniciada com um agente diferente do habitual (o agente próprio do projeto, para uma sessão em um projeto que tem um, e Geral para todas as outras sessões) começa a segunda linha com o ícone e o nome desse agente: “Planejador · web-agent · 5d” quando ociosa, “Pesquisador · Trabalhando · 2m 10s” enquanto trabalha. O agente habitual, as sessões iniciadas fora do Hydor e um agente que você excluiu depois não são nomeados, então a maioria das linhas fica como antes: em um projeto cujo agente próprio é o Programador, as sessões do Programador não são nomeadas, mas uma sessão do Pesquisador é, e uma do Geral também. Em **Projetos**, onde o nome do grupo já indica a pasta, uma linha ocupa uma só linha: o título, depois há quanto tempo a sessão esteve ativa (após o branch de um worktree), ou o que o agente está fazendo enquanto trabalha ou precisa de você; uma sessão iniciada com um agente diferente do habitual mantém ali uma segunda linha, que o nomeia (“Planejador · 5d”). Pequenas marcas podem vir depois do título:
 
-- um ponto na cor de destaque: a sessão terminou desde a última vez que você olhou (a segunda linha diz “Done · 5m ago”); abri-la a marca como lida em todos os dispositivos;
-- um selo de pull request com o estado dela;
-- um alvo: a sessão tem uma meta;
-- um alfinete: ela está fixada (no grupo **Fixados**, que já indica isso, não aparece).
+- um ponto na cor de destaque: a sessão terminou desde a última vez que você olhou (a segunda linha diz “Concluída · há 5m”); abri-la a marca como lida em todos os dispositivos;
+- um selo de pull request com o estado dele;
+- um alvo: a sessão tem um objetivo;
+- um alfinete: a sessão está fixada (no grupo **Fixados**, que já diz isso, ele não aparece).
 
-Enquanto o Custom trabalha ou inicia, o indicador de atividade dele usa a animação de carregamento do Hydor (um fluxo de água brilhante percorrendo o Ω) em vez de um ícone de agente giratório. As marcas de carregamento ficam centralizadas na vertical ao lado do texto.
+Enquanto o Custom trabalha ou inicia, o indicador de trabalho dele usa a animação de carregamento do Hydor (um fluxo de água brilhante correndo pelo seu Ω) em vez de um ícone de agente girando. As marcas de carregamento ficam centralizadas na vertical ao lado do texto.
 
-O ponto de status indica como está uma sessão:
+O ponto de status diz como uma sessão está:
 
 | Ponto | O que significa |
 | --- | --- |
-| Azul, pulsando | Trabalhando: um turno está em execução, ou tarefas em segundo plano ou jobs que ela iniciou estão |
+| Azul, pulsando | Trabalhando: um turno está em execução, ou tarefas ou jobs em segundo plano que ela iniciou estão |
 | Âmbar | Precisa de você: uma aprovação, uma pergunta ou um formulário está esperando |
-| Verde | Pronta: o agente está em execução e aguarda sua próxima mensagem |
-| Cinza | Aberta no VS Code ou em um terminal, e parada lá |
+| Verde | Pronta: o agente está em execução e espera sua próxima mensagem |
+| Cinza | Aberta no VS Code ou em um terminal, e ociosa ali |
 | Sem ponto | Parada: o agente não está em execução; sua próxima mensagem o inicia de novo |
 
 A aba do navegador mostra quantas sessões esperam por você, como em “(2) Hydor”.
 
-Os subagentes, as sessões que um agente iniciou para partes do trabalho dele (subagentes do Hydor) e as que o programa dele executou dentro da sessão (os próprios do Claude Code e do Codex), ficam recolhidos sob ele enquanto trabalham ou esperam por você, com uma linha como “3 subagents · 1 needs you”; clique nela para vê-los. Quando um termina, ele sai da barra lateral, a menos que você o tenha aberto: ele continua no cartão de subagentes na conversa e na linha acima da caixa de mensagem. Veja [Subagentes](/guide/sessions#subagents).
+Os subagentes, as sessões que um agente iniciou para partes do trabalho dele (subagentes do Hydor) e as que o programa dele executou dentro da sessão (os próprios do Claude Code e do Codex), ficam recolhidos abaixo dela enquanto trabalham ou esperam por você, com uma linha como “3 subagentes · 1 precisa de você”; clique nela para vê-los. Quando um termina, ele sai da barra lateral, a menos que você o tenha aberto: ele continua no cartão de subagentes na conversa e na linha acima da caixa de mensagem. Veja [Subagentes](/guide/sessions#subagents). Arquivar, excluir ou mover uma sessão para outro projeto leva junto as sessões dos subagentes do Hydor dela (veja [Renomear, fixar, adiar, resolver, arquivar ou excluir](/guide/sessions#rename-pin-snooze-settle-archive-or-delete)).
 
-Cada sessão tem um menu na lista: passe o mouse sobre a linha e clique em **⋯** no final, ou clique na linha com o botão direito (no celular, toque no **⋯** dela). O menu contém **Renomear**, **Renomear pasta** (para uma sessão que não está em um projeto), **Mover para pasta** (veja [Organizar sessões em pastas](#sort-sessions-into-folders)), **Fixar** (ou **Desafixar**), **Adiar**, **Resolver**, **Arquivar** e **Excluir**, que pede confirmação antes. Clique duas vezes em um título, ou pressione F2 em uma linha selecionada, para renomear. Tudo isso é explicado em [Renomear, fixar, adiar, resolver, arquivar ou excluir](/guide/sessions#rename-pin-snooze-settle-archive-or-delete).
+Cada sessão tem um menu na lista: aponte para a linha dela e clique em **⋯** no fim, ou clique com o botão direito na linha (no celular, toque no **⋯** dela). Ele contém **Selecionar** (veja [Selecionar várias sessões](#select-several-sessions)), **Renomear**, **Renomear pasta** (para uma sessão fora de um projeto), **Fixar** (ou **Desafixar**), **Mover para pasta** (veja [Organizar sessões em pastas](#sort-sessions-into-folders)), **Mover para o projeto** (quando você tem projetos; veja [Mover uma sessão para outro projeto](#move-a-session-to-another-project)), **Adiar**, **Encerrar**, **Arquivar** e **Excluir**. **Excluir** pergunta antes e diz quantas sessões de subagentes da sessão são excluídas junto com ela (“As 3 sessões de subagentes dela são excluídas junto.”). Dê um duplo clique em um título, ou pressione F2 em uma linha selecionada, para renomeá-la. Tudo isso é explicado em [Renomear, fixar, adiar, resolver, arquivar ou excluir](/guide/sessions#rename-pin-snooze-settle-archive-or-delete).
+
+### Mover uma sessão para outro projeto
+
+Uma sessão pertence ao projeto em que trabalha, mas você pode colocá-la em outro sem mudar o lugar onde ela trabalha. Abra o menu dela (**⋯** ou clique com o botão direito) → **Mover para o projeto** e escolha o projeto: seus projetos aparecem em uma lista com o da própria sessão marcado (uma caixa de busca aparece a partir de oito) e **Nenhum projeto** tira a sessão do projeto dela. Uma linha abaixo diz “Ela continua trabalhando na pasta dela: só o projeto muda.” Ou arraste a linha até o título de um projeto na lista; o título fica destacado quando a linha passa por cima dele (no celular, segure a linha por um instante para pegá-la primeiro).
+
+Só o projeto muda: a partir da próxima mensagem, a sessão passa a receber as diretrizes, a memória e os documentos do novo projeto, e continua trabalhando na pasta em que estava. Ela sai da pasta da barra lateral em que estava (uma pasta pertence ao projeto dela), e as sessões de subagente do Hydor dela vão junto. Uma mensagem informa para onde ela foi, com **Desfazer**. Veja [Projetos e conhecimento](/guide/projects#move-a-session-to-another-project).
+
+### Selecionar várias sessões
+
+Para fazer uma mesma coisa com várias sessões de uma vez, selecione-as primeiro:
+
+- **Ctrl+clique** (⌘+clique no Mac) em uma linha a seleciona sem abri-la; clique nela de novo com Ctrl ou ⌘ para desmarcá-la.
+- **Shift+clique** seleciona todas as linhas desde a última que você marcou (ou a sessão aberta) até aquela; **Ctrl+Shift+clique** (⌘+Shift+clique) adiciona esse intervalo ao que já está selecionado.
+- Passe o mouse sobre o ícone de uma linha e ele vira uma caixa de seleção: clique nela para marcar só aquela linha. Enquanto houver qualquer linha selecionada, todas as linhas mostram a caixa de seleção.
+- Um clique simples em uma linha limpa a seleção e abre a sessão. **Esc** também limpa a seleção, e **Espaço** em uma linha com foco marca ou desmarca a linha.
+- No celular, abra o **⋯** da linha → **Selecionar** e toque nas linhas para adicioná-las ou tirá-las. O menu da linha também tem **Selecionar** no computador.
+
+Sessões que ainda estão iniciando e as linhas de subagentes abaixo de uma sessão não podem ser selecionadas.
+
+Enquanto houver sessões selecionadas, uma barra ocupa o lugar de **Nova sessão** e dos filtros: “3 sessões selecionadas”, com **Limpar seleção** (o ✕) e um botão para cada ação:
+
+- **Arquivar**: arquiva as sessões, junto com as sessões de seus subagentes do Hydor.
+- **Adiar**: os horários do menu, ou **Escolher data e hora** à sua escolha.
+- **Mover para pasta**: as pastas do projeto delas, quando todas estão em um mesmo projeto ou todas estão sem projeto, com uma marca quando todas já estão naquela pasta, **Tirar das pastas** e **Nova pasta…**, que cria uma pasta e move todas para dentro dela. Quando estão em projetos diferentes, o menu avisa isso: uma pasta aceita apenas as sessões do seu próprio projeto.
+- **Mover para o projeto**: como para uma sessão; as sessões de seus subagentes do Hydor vão junto.
+- **Encerrar**: para as que já terminaram.
+- **Excluir**: pergunta antes (“Excluir 3 sessões?”), informa quantas sessões de subagentes vão junto e que a ação não pode ser desfeita.
+
+Depois de uma ação, uma mensagem diz o que foi feito, incluindo as sessões de subagentes que foram junto, e traz **Desfazer** para arquivar, adiar e as movimentações. Uma sessão que uma ação não pôde atender é citada com o motivo, na própria mensagem quando são uma ou duas, ou, caso contrário, em uma janela, **Deixadas como estão**: uma sessão em andamento não pode ser resolvida, e uma pasta aceita apenas as sessões do seu próprio projeto, por exemplo.
 
 ### Organizar sessões em pastas
 
-As pastas são suas, para organizar as sessões do jeito que você pensa nelas: “Viagens”, “Impostos”, “Para ler”. Elas existem apenas na barra lateral: nada muda no seu computador, e todos os dispositivos mostram as mesmas. Não confunda com as pastas do computador em que suas sessões trabalham, que ganham um grupo próprio em **Projetos**.
+As pastas são suas, para organizar as sessões do jeito que você pensa nelas: “Viagens”, “Impostos”, “Para ler”. Elas existem apenas na barra lateral: nada muda no seu computador, e todos os dispositivos mostram as mesmas pastas. Não confunda com as pastas em que suas sessões trabalham no computador, que ganham um grupo próprio em **Projetos**.
 
 Uma pasta pode ser de dois tipos:
 
 - **Fora de qualquer projeto**: aparece na seção **Pastas**, acima de **Projetos**, e recebe sessões que não estão em nenhum projeto.
-- **Dentro de um projeto**: aparece abaixo do título desse projeto, antes das outras sessões dele, e recebe as sessões desse projeto.
+- **Dentro de um projeto**: aparece sob o título desse projeto, antes das outras sessões do projeto, e recebe as sessões desse projeto.
 
 Para criar uma:
 
-- Clique no **+** do título **Pastas**, ou no **+** do título **Projetos** → **Nova pasta…**. Isso cria uma pasta fora de qualquer projeto.
+- Clique no **+** do título **Pastas**, ou no **+** do título **Projetos** → **Nova pasta…**. Assim você cria uma pasta fora de qualquer projeto.
 - Para uma pasta dentro de um projeto, abra o menu **⋯** do projeto na barra lateral → **Nova pasta**.
-- Abra o menu de uma sessão (⋯ ou clique com o botão direito) → **Mover para pasta** → **Nova pasta…**: a pasta é criada e a sessão vai para dentro dela (o botão diz **Criar e mover**). Em um projeto, ela é criada dentro desse projeto.
+- Abra o menu de uma sessão (⋯ ou clique com o botão direito) → **Mover para pasta** → **Nova pasta…**: a pasta é criada e a sessão vai para dentro dela (o botão diz **Criar e mover**). Sob um projeto, a pasta é criada dentro desse projeto.
 - O menu do botão de filtro (**Filtrar e agrupar sessões**) também tem **Nova pasta…**, enquanto a lista está agrupada.
 
-Dê um nome a ela (até 60 caracteres; duas pastas no mesmo lugar não podem ter o mesmo nome) e pressione **Criar**.
+Dê um nome a ela (até 60 caracteres; duas pastas no mesmo lugar não podem ter o mesmo nome) e clique em **Criar**.
 
-Para colocar uma sessão em uma pasta, abra o menu dela → **Mover para pasta** e escolha a pasta; aquela em que a sessão está aparece marcada, e **Tirar da pasta** a retira de lá. Ou arraste a sessão até o título da pasta (no celular, primeiro mantenha a sessão pressionada por um instante para pegá-la). Uma sessão fica em no máximo uma pasta, e uma sessão de um projeto só pode ir para as pastas desse projeto.
+Para colocar uma sessão em uma pasta, abra o menu dela → **Mover para pasta** e escolha a pasta; a pasta em que a sessão está aparece marcada com um visto, e **Tirar da pasta** a tira de lá. Você também pode arrastar a sessão até o título da pasta (no celular, mantenha a sessão pressionada por um instante para pegá-la antes). Isso funciona também a partir de **Ativas** e **Fixados**, então uma sessão em andamento pode ser colocada em uma pasta na hora. Para colocar várias sessões em uma pasta, veja [Selecionar várias sessões](#select-several-sessions). Uma sessão fica em no máximo uma pasta, e uma sessão de um projeto só pode ir para as pastas desse projeto.
 
-O título de uma pasta a recolhe, como qualquer outro título; as pastas começam recolhidas e mostram quantas sessões contêm. As pastas são ordenadas pelo nome. Clique duas vezes no nome, ou abra o **⋯** dela → **Renomear**, para renomear uma pasta. **⋯** → **Excluir pasta** a exclui: as sessões dela não são excluídas, continuam na lista onde estavam (há um pedido de confirmação quando a pasta contém alguma). Excluir um projeto remove as pastas dele do mesmo modo; as sessões continuam.
+O título de uma pasta a recolhe, como em todos os outros títulos; as pastas começam recolhidas e mostram quantas sessões contêm. As pastas ficam em ordem alfabética. Para renomear uma pasta, dê um duplo clique no nome ou abra o **⋯** dela → **Renomear**. **⋯** → **Excluir pasta** exclui a pasta: as sessões dela não são excluídas, e continuam na lista onde estavam (o app pergunta antes quando a pasta tem sessões). Excluir um projeto remove as pastas dele da mesma forma; as sessões continuam.
 
-Uma sessão que está trabalhando ou fixada continua aparecendo em **Ativas** ou **Fixados**, e depois volta para a pasta dela. As pastas só aparecem enquanto **Agrupar por pasta ou projeto** está ativado no menu do botão de filtro.
+Para começar uma sessão em uma pasta, clique na caneta no fim do título dela (**Nova sessão em** e o nome da pasta), ou abra o menu **⋯** dela, que começa com **Nova sessão**. A página inicial abre no projeto da pasta (para uma pasta fora de qualquer projeto, em um lugar fora de qualquer projeto), com um chip “Na pasta” e o nome dela: a sessão começa nessa pasta, e o × do chip a descarta. Se você escolher na página inicial o lugar de outro projeto, a pasta não pode ser aplicada e o chip some.
+
+Uma sessão em andamento continua aparecendo em **Ativas** além de sua pasta, e uma sessão fixada aparece em **Fixados** enquanto estiver fixada (veja [A lista de sessões](#the-session-list)). As pastas só aparecem enquanto **Agrupar por pasta ou projeto** estiver ativado no menu do botão de filtro.
 
 ### A página inicial
 
@@ -252,12 +283,13 @@ No iPhone ou iPad, as notificações só funcionam no app adicionado à tela ini
 
 ### A barra lateral é uma gaveta
 
-- O botão **Menu** no canto superior esquerdo de cada página a abre. Ela ocupa a tela toda.
-- As ferramentas, **Projetos** entre elas, ficam em uma grade na parte de baixo da gaveta.
-- Tocar em uma sessão ou em uma ferramenta leva você até lá e fecha a gaveta. **Fechar menu** (o ×) também a fecha.
-- Segure uma sessão por um instante para pegá-la e depois arraste (para reordenar as sessões ativas ou fixadas, ou para fixar uma).
+- O botão **Menu**, no canto superior esquerdo de cada página, abre a gaveta. Ela ocupa a tela toda.
+- As ferramentas, entre elas **Projetos**, ficam em uma grade na parte de baixo da gaveta.
+- Ao tocar em uma sessão ou em uma ferramenta, você vai até ela e a gaveta se fecha. **Fechar menu** (o ×) também a fecha.
+- Segure uma sessão por um instante para pegá-la e depois arraste: para reordenar as sessões Ativas ou Fixadas, para fixar uma sessão, ou até o título de uma pasta ou de um projeto para colocá-la ali.
 - Segure uma ferramenta na parte de baixo por um instante para pegá-la e depois arraste-a para outro lugar entre elas.
-- O **⋯** no fim de cada linha abre o menu da sessão: **Renomear**, **Renomear pasta**, **Fixar**, **Adiar**, **Resolver**, **Arquivo compactado** e **Excluir**, que pergunta antes.
+- O **⋯** no fim de cada linha abre o menu da sessão: **Selecionar**, **Renomear**, **Renomear pasta**, **Fixar**, **Mover para pasta**, **Mover para o projeto**, **Adiar**, **Encerrar**, **Arquivar** e **Excluir**, que pergunta antes.
+- Para escolher várias sessões, abra o **⋯** de uma linha → **Selecionar**, depois toque nas linhas para adicioná-las ou tirá-las; a barra com **Arquivar**, **Adiar**, as opções de mover, **Encerrar** e **Excluir** aparece no topo da gaveta. Um toque em uma linha volta a abri-la quando nenhuma estiver escolhida (veja [Selecionar várias sessões](#select-several-sessions)).
 
 ### Os menus abrem como painéis
 
@@ -279,24 +311,28 @@ No Mac, use ⌘ onde esta tabela diz Ctrl, exceto em Ctrl+` e Ctrl+Space, que co
 
 | Teclas | O que faz | Onde |
 | --- | --- | --- |
-| Ctrl+K | Abre ou fecha a caixa de busca | Em qualquer lugar, exceto ao digitar em um editor de código ou no terminal |
-| Ctrl+B | Mostra ou oculta a coluna ao lado da barra de ícones: a barra lateral, ou a de Apps, de agentes, da Ajuda ou das Configurações (a barra de ícones permanece) | Em qualquer lugar no computador, exceto em um editor de código |
-| Ctrl+` | Mostra ou oculta o painel do terminal na parte de baixo | No computador |
-| Ctrl+P | Abertura rápida: vai até um arquivo por parte do nome, na pasta que a página Arquivos mostra | Em qualquer lugar |
-| Ctrl+Z | Desfaz fixar, desafixar, arquivar, desarquivar ou adiar, em até 8 segundos | Fora dos campos de texto |
+| Ctrl+K | Abre ou fecha a caixa de busca | Em qualquer lugar, exceto ao digitar em um editor de código ou terminal |
+| Ctrl+B | Mostra ou oculta a coluna ao lado da barra de ícones: a barra lateral, ou a de Apps, de Agentes, de Ajuda ou de Configurações (a barra de ícones permanece) | Em qualquer lugar no computador, exceto em um editor de código |
+| Ctrl+` | Mostra ou oculta o painel do Terminal na parte inferior | No computador |
+| Ctrl+P | Abertura rápida: vá para um arquivo por parte do nome, na pasta que a página Arquivos mostra | Em qualquer lugar |
+| Ctrl+Z | Desfaz fixar, desafixar, arquivar, desarquivar ou adiar, em até 8 segundos | Fora de campos de texto |
 | Enter | Começa a sessão ou envia a mensagem | A página inicial e a caixa de mensagem (no celular: uma nova linha) |
 | Shift+Enter | Uma nova linha | A caixa de mensagem |
 | Ctrl+Enter | Enquanto o agente trabalha: o oposto de Enter (colocar na fila em vez de entrar na vez atual, ou o contrário). No celular: envia | A caixa de mensagem |
-| Shift+Tab | Passa para o próximo modo de permissão | A caixa de mensagem, na página inicial ou em uma sessão |
+| Shift+Tab | Muda para o próximo modo de permissão | A caixa de mensagem, na página inicial ou em uma sessão |
 | ↑ em uma caixa vazia | Traz de volta suas mensagens anteriores nesta sessão, uma a uma (↓ avança de novo) | A caixa de mensagem em uma sessão |
 | Ctrl+S | Guarda o rascunho de lado; em uma caixa vazia, traz o rascunho de volta | A caixa de mensagem em uma sessão |
-| @ | Lista os arquivos da pasta da sessão para você apontar um | A caixa de mensagem |
+| @ | Lista os arquivos da pasta da sessão para você indicar | A caixa de mensagem |
 | / no início | Lista os comandos e as habilidades do agente (Claude Code) | A caixa de mensagem |
-| ↑ ↓, Enter ou Tab, Esc | Percorrer, inserir ou fechar as listas de @ e /  | A caixa de mensagem |
+| ↑ ↓, Enter ou Tab, Esc | Percorrem, inserem ou fecham as listas de @ e /  | A caixa de mensagem |
 | Ctrl+F | Procura texto nas mensagens desta sessão | Em uma sessão |
 | Enter, Shift+Enter | Resultado anterior, resultado seguinte | A barra de busca |
-| 1 a 9 | Escolhe uma opção da pergunta que o agente fez | Um cartão de pergunta, enquanto nenhum campo de texto estiver com o teclado |
+| 1 a 9 | Escolhe uma opção da pergunta feita pelo agente | Um cartão de pergunta, enquanto nenhum campo de texto está com o teclado |
 | F2 | Renomeia a sessão selecionada | A lista de sessões da barra lateral |
+| Ctrl+clique | Seleciona ou desmarca uma sessão sem abri-la | A lista de sessões da barra lateral |
+| Shift+clique, Ctrl+Shift+clique | Seleciona as linhas da última escolhida até esta; adiciona esse intervalo ao que já está selecionado | A lista de sessões da barra lateral |
+| Space | Seleciona ou desmarca a linha em foco | A lista de sessões da barra lateral |
+| Esc | Limpa a seleção de sessões | A lista de sessões da barra lateral |
 | ↑ ↓, Enter, Esc | Mover, abrir, limpar e depois fechar | A caixa de busca |
 | ↑ ↓, Enter, Tab | Mover, escolher, listar as pastas dentro | O menu de pastas na página inicial |
 | Ctrl+S | Salva o arquivo | O editor de arquivos |
@@ -317,25 +353,28 @@ Em uma janela estreita ou no celular, **Perguntar a um agente** no canto superio
 - **Notas da versão** (em Configurações → App → Geral, ou pela caixa de busca) dizem o que mudou em cada versão. Depois de uma atualização, uma nota de "Novidades" aparece uma vez.
 - Os agentes do app também leem este guia: pergunte a qualquer sessão "como eu faço…" e ela pode responder ou fazer por você (veja [Deixe os agentes operarem o app por você](/guide/ask-agents)).
 
-## Perguntar a um agente
+## Pergunte a um agente
 
 - "Quais das minhas sessões estão esperando por mim agora, e o que cada uma precisa?"
 - "Comece uma sessão do Codex em ~/code/shop que faça os testes do checkout passarem."
 - "Encontre a sessão em que planejamos a viagem a Lisboa e fixe-a."
-- "Por que uma sessão que espera a renovação do uso ainda está em Ativas?"
+- "Por que uma sessão que espera a renovação do Uso ainda aparece em Ativas?"
 - "Liste minhas sessões na barra lateral por dia, sem os grupos de pastas."
-- “Crie uma pasta chamada Viagens e coloque nela minhas sessões sobre Lisboa.”
-- “Crie uma pasta chamada Revisões dentro do meu projeto Tese e coloque esta sessão nela.”
-- "Na próxima vez que eu abrir a página inicial, deixe-a configurada com o Claude Code e o agente Pesquisador."
-- "Oculte as ideias iniciais sob a caixa de mensagem na página inicial."
+- "Crie uma pasta chamada Viagens e coloque nela minhas sessões de Lisboa."
+- "Crie uma pasta chamada Revisões dentro do meu projeto Tese e coloque esta sessão nela."
+- "Mova minhas sessões de Lisboa para o projeto Viagens."
+- "Arquive todas as minhas sessões da semana passada que já foram concluídas, junto com seus subagentes."
+- "Como escolho várias sessões na barra lateral e as adio juntas?"
+- "Da próxima vez que eu abrir a página inicial, deixe-a configurada com o Claude Code e o agente Pesquisador."
+- "Oculte as ideias iniciais embaixo da caixa de mensagem na página inicial."
 - "O que aconteceu enquanto eu estava fora? Algo falhou?"
 - "Marque tudo em Enquanto você estava fora como visto."
-- "Quanto minhas sessões de hoje custaram nos preços da API?"
-- "Faça minha caixa de busca procurar só nas minhas sessões e páginas."
-- "A caixa de busca consegue encontrar a página sobre hotéis em Lisboa que visitei no mês passado?" (no app de computador: seu histórico, favoritos e downloads, pelas palavras ou pelo assunto; os agentes não conseguem vê-los)
+- "Quanto minhas sessões de hoje custaram pelos preços da API?"
+- "Faça a minha caixa de busca procurar só nas minhas sessões e páginas."
+- "A caixa de busca consegue encontrar a página sobre hotéis em Lisboa que visitei no mês passado?" (no app para desktop: seu histórico, favoritos e downloads, pelas palavras ou pelo assunto; os agentes não conseguem ver esses itens)
 - "Coloque Configurações em primeiro lugar entre as ferramentas na parte de baixo da minha barra de ícones."
 - "Coloque Projetos em primeiro lugar entre as seções da minha barra de ícones."
 - "Coloque meu projeto Tese em primeiro lugar entre os grupos da minha barra lateral."
 - "Quais dos meus projetos o Hydor criou a partir das minhas sessões do Claude Code e do Codex?"
-- "O que há na minha caixa de entrada?"
-- "Configure o app para eu poder usá-lo no celular."
+- "O que há na minha Caixa de entrada?"
+- "Configure o app para que eu possa usá-lo no meu celular."

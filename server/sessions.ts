@@ -34,7 +34,8 @@ import { removeSessionScratch } from './tasklog.ts';
 import { projectOfFolder } from './spaces/found.ts';
 import { askFor, askLater, askNever, buildApi, cardOf, loadGates, offerOf, saveGates, type Gate } from './wiki/ask.ts';
 import { jobRunning, jobState, wikiJobEvents } from './wiki/areas/jobs.ts';
-import { allSpaces } from './spaces/index.ts';
+import { folderAtStart } from './sidebar/folders.ts';
+import { allSpaces, spaceById } from './spaces/index.ts';
 import { checkpoint, createWorktree, removeWorktree, restoreCheckpoint, worktreeState } from './worktrees.ts';
 import { pageServerUrl, runToken } from './mcp.ts';
 import { beforeSend, featureDeps, messageNotes, runTools, spawnAdditions, turnEnded } from './features/registry.ts';
@@ -67,7 +68,7 @@ import { AUTO_MODEL, tierProgram, type Tier, type TierNote, type TierPick } from
 import { opensTurn } from './opinion/turns.ts';
 import { filesOf, sessionEnd } from '../shared/ending.ts';
 import { recordEnding } from './away/index.ts';
-import { ancestorsOf, isRunningStatus, queueGoesOn, runningBelow, runningChildren, workStatus } from './children/family.ts';
+import { ancestorsOf, archiveCascade, isRunningStatus, queueGoesOn, runningBelow, runningChildren, subagentLinks, subagentSessionsOf, workStatus } from './children/family.ts';
 import { hubDir, wikiMemoryOn, wikiSpaceOfSession } from './wiki/roots.ts';
 import { sessionMemoryOn } from './memory/store.ts';
 import { sessionCaptureEnabled } from './wiki/session/store.ts';
@@ -1289,7 +1290,7 @@ export class SessionManager extends EventEmitter {
    * not: arriving just after a delete (a page still open on it marking it read, a pull request check on its way), it
    * would have brought the deleted session back to the list.
    */
-  private exists(key: string): boolean {
+  exists(key: string): boolean {
     return (
       this.lives.has(key) ||
       !!this.db.prepare('select 1 from app_sessions where key = ?').get(key) ||
@@ -1983,6 +1984,11 @@ export class SessionManager extends EventEmitter {
     if (!o.extra?.space) {
       const sp = projectOfFolder(allSpaces(this.db), wt?.repo ?? cwd, config.home);
       if (sp) o = { ...o, extra: { ...o.extra, space: sp.id } };
+    }
+    // Started into a sidebar folder: kept only when that folder is of the session's own project (server/sidebar/folders.ts).
+    if (o.extra && 'folder' in o.extra) {
+      const folder = folderAtStart(this.db, o.extra.folder, o.extra.space);
+      o = { ...o, extra: { ...o.extra, folder } };
     }
     // A person starting a session in a project with no wiki memory: it may ask to build it before the agent gets the message.
     const hasFirst = !!(o.prompt?.trim() || o.images?.length || o.files?.length || o.paths?.length);
@@ -3481,6 +3487,8 @@ export class SessionManager extends EventEmitter {
     const wt = parseJson<WorktreeInfo>(r.worktree);
     const extra = { ...sessionExtra(this.db, key) } as SessionExtra;
     delete extra.memoryBuild;
+    // It goes on in place of the old one, which is put away on its own: no mark of an archive together carries over.
+    delete extra.archivedWith;
     const images: ImageInput[] = g.images.flatMap((i) => {
       try {
         return [{ mediaType: i.mediaType, data: fs.readFileSync(i.path).toString('base64'), path: i.path }];
@@ -4321,6 +4329,79 @@ export class SessionManager extends EventEmitter {
     this.queueSummary(key);
   }
 
+  /**
+   * Archives or restores a session together with the Hydor subagent sessions below it (the flags route and the bulk route; setFlags,
+   * for the server's own callers, never cascades). Archiving archives each of them not archived yet and marks it extra.archivedWith =
+   * key; restoring restores those that carry a mark, walking down (one archived on its own stays, and nothing under it is touched).
+   * Returns the subagent sessions that changed, nearest first; with `dry` it only says which would, and changes nothing.
+   */
+  archiveTree(key: string, archived: boolean, dry = false): string[] {
+    if (!this.exists(key)) return [];
+    const below = archiveCascade(subagentLinks(this.db), key, archived);
+    if (dry) return below.map((b) => b.key);
+    const was = this.db.prepare('select archived from app_sessions where key = ?').get(key) as { archived: number | null } | undefined;
+    this.setFlags(key, { archived });
+    // Archived on its own now, or restored: whatever mark it had is no longer true.
+    if ((!archived || !was?.archived) && typeof sessionExtra(this.db, key).archivedWith === 'string') setSessionExtra(this.db, key, { archivedWith: null });
+    for (const b of below) {
+      this.db.prepare('update app_sessions set archived = ? where key = ?').run(archived ? 1 : 0, b.key);
+      setSessionExtra(this.db, b.key, { archivedWith: b.archivedWith });
+      this.queueSummary(b.key);
+    }
+    return below.map((b) => b.key);
+  }
+
+  /**
+   * Deletes a session and, unless `subagents` is false, every Hydor subagent session below it (archived ones too), the deepest first,
+   * each through remove(). A program subagent is refused before anything is deleted. A subagent session that cannot be deleted stays.
+   * Returns the subagent sessions deleted.
+   */
+  async removeTree(key: string, o: { subagents?: boolean } = {}): Promise<string[]> {
+    refuseSubagent(leadsOf(this), key);
+    const below = o.subagents === false ? [] : subagentSessionsOf(this.db, key);
+    const gone: string[] = [];
+    for (const k of [...below].reverse()) {
+      try {
+        await this.remove(k);
+        gone.push(k);
+      } catch {}
+    }
+    await this.remove(key);
+    return gone.reverse();
+  }
+
+  /**
+   * Moves a session, and the Hydor subagent sessions below it, to another project (null: none): extra.space only, not the working
+   * folder. One whose project changes leaves its sidebar folder (a folder is of one project). 404 for a session that is not there,
+   * 400 for a program subagent or a project that does not exist. Returns the subagent sessions it moved; with `dry`, changes nothing.
+   */
+  setProject(key: string, space: string | null, dry = false): string[] {
+    if (!this.exists(key)) throw new HttpError(404, 'Session not found');
+    refuseSubagent(leadsOf(this), key);
+    if (space !== null && !spaceById(this.db, space)) throw new HttpError(400, 'There is no such project');
+    const below = subagentSessionsOf(this.db, key);
+    if (dry) return below;
+    for (const k of [key, ...below]) {
+      const now = sessionExtra(this.db, k).space;
+      const patch: Record<string, unknown> = { space };
+      if ((typeof now === 'string' && now ? now : null) !== space) patch.folder = null;
+      setSessionExtra(this.db, k, patch);
+      this.queueSummary(k);
+    }
+    return below;
+  }
+
+  /** Whether the session is one of its lead's program subagents (Claude Code's or Codex's own): part of its lead's conversation, never changed alone. */
+  isProgramSubagent(key: string): boolean {
+    return !!leadOf(leadsOf(this), key);
+  }
+
+  /** Whether settle would refuse the session for being at work. */
+  settleBlocked(key: string): boolean {
+    const st = this.lives.get(key)?.adapter.state.status;
+    return st === 'working' || st === 'waiting' || st === 'starting';
+  }
+
   /** Puts the session in one of the sidebar's folders (server/sidebar/folders.ts: the caller has checked it), or with null out of any; does nothing for a session that is not there. */
   setFolder(key: string, folder: string | null) {
     if (!this.exists(key)) return;
@@ -4429,8 +4510,7 @@ export class SessionManager extends EventEmitter {
    * the session counts as read. Its history and any worktree stay.
    */
   async settle(key: string) {
-    const st = this.lives.get(key)?.adapter.state.status;
-    if (st === 'working' || st === 'waiting' || st === 'starting') throw new HttpError(409, 'It is still working; stop it first');
+    if (this.settleBlocked(key)) throw new HttpError(409, 'It is still working; stop it first');
     if (this.lives.has(key)) await this.stop(key);
     this.markSeen(key);
   }

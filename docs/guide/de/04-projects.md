@@ -6,18 +6,18 @@ Ein Projekt hält eine Arbeit zusammen: ihre Sitzungen, einen Ordner für ihre D
 
 ## Was ein Projekt ist
 
-Ein Projekt sammelt alles zu einem Vorhaben, ähnlich wie Projekte in ChatGPT oder Claude. Steuererklärung, Abschlussarbeit, Garten oder Website können eigene Projekte sein. Auf der Startseite wählst du den Projektnamen statt eines Ordners. Jede dort gestartete Sitzung:
+Ein Projekt ist eine Arbeit mit allem, was dazugehört, wie Projekte in ChatGPT oder Claude. Eine Steuererklärung, eine Abschlussarbeit, ein Garten, eine Website: Jedes davon kann ein Projekt sein. Auf der Startseite wählst du ein Projekt über seinen Namen statt über einen Ordner, und jede Sitzung, die du darin startest:
 
-- **arbeitet im Projektordner**. Der Agent soll Projektdateien dort ablegen und erfährt mit deiner ersten Nachricht, was aktuell darin liegt, zuletzt geänderte Dateien zuerst. Weitere zugeordnete Ordner bleiben an ihrem Ort und werden mitverwendet. Claude Code behandelt sie wie eigene Arbeitsordner; andere Agenten erhalten ihre Pfade;
-- **befolgt die Richtlinien des Projekts**: was jeder Agent im Projekt wissen sollte, etwa für wen die Arbeit ist, wie gearbeitet wird und was zu beachten ist (siehe [Agentenrichtlinien](/guide/guidelines));
-- **erhält projektspezifische Skills** zusätzlich zu deiner Skill-Bibliothek und lädt diese Arbeitsanleitungen bei passenden Aufgaben. Siehe [Eigene Projekt-Skills](#give-a-project-skills-of-its-own);
-- **startet mit dem Projektagenten**, falls einer festgelegt ist. Siehe [Agenten](/guide/agents);
-- **nutzt Erkenntnisse früherer Projektsitzungen**. Memory-Notizen sind dem Arbeitsordner zugeordnet und deshalb für alle Projektsitzungen gemeinsam verfügbar. Siehe [Memory](/guide/memory);
-- **durchsucht Projektdokumente** und, sofern nicht deaktiviert, das gemeinsame Wissen. Siehe [Welche Sitzungen welches Wissen durchsuchen](#which-sessions-search-which-knowledge).
+- **arbeitet im Ordner des Projekts**. Dem Agenten wird gesagt, dass dieser Ordner die Dateien des Projekts enthält und dass er alles, was er für das Projekt erstellt, dort ablegen soll. Mit deiner ersten Nachricht erfährt er außerdem, was gerade darin liegt (das zuletzt Geänderte zuerst). Sie arbeitet auch mit den anderen Ordnern, mit denen das Projekt arbeitet, wo sie sich befinden: Claude Code arbeitet in ihnen wie im eigenen Ordner, anderen Agenten wird gesagt, wo sie liegen;
+- **folgt den Richtlinien des Projekts**: was jeder Agent im Projekt wissen sollte, etwa für wen die Arbeit gemacht ist, wie gearbeitet wird und was zu beachten ist (siehe [Agentenrichtlinien](/guide/guidelines));
+- **bekommt die eigenen Skills des Projekts** zusammen mit deiner Skill-Bibliothek: aufgeschriebene Methoden dafür, wie seine Arbeit gemacht wird, die Agenten laden, wenn eine Aufgabe sie erfordert (siehe [Einem Projekt eigene Skills geben](#give-a-project-skills-of-its-own));
+- **startet als Agent des Projekts**, wenn das Projekt einen hat (siehe [Agenten](/guide/agents));
+- **erinnert sich an das, was frühere Sitzungen im Projekt gelernt haben**: Agenten führen Notizen zu einem Projekt anhand seines Ordners, sodass die Sitzungen eines Projekts sie gemeinsam nutzen (siehe [Memory](/guide/memory));
+- **durchsucht die eigenen Dokumente des Projekts** und auch das Gemeinsame Wissen, sofern das Projekt das nicht ausschaltet (siehe [Welche Sitzungen welches Wissen durchsuchen](#which-sessions-search-which-knowledge)).
 
-Sitzungen gehören danach zu einem Projekt, wo sie arbeiten. Jede Sitzung, die im Ordner des Projekts oder in einem Ordner darin arbeitet, gehört zum Projekt, egal wo sie gestartet wurde: in Hydor, in Claude Code oder in Codex. Liegt der Ordner eines Projekts in dem eines anderen, bekommt das innere Projekt die Sitzung. Eine Sitzung in einem Worktree zählt für den Ordner, aus dem der Worktree erstellt wurde, und ein Projekt, dessen Ordner dein persönlicher Ordner ist, bekommt nur die Sitzungen im persönlichen Ordner selbst. Wenn du also ein Projekt für einen Ordner erstellst, in dem du schon arbeitest, kommen seine früheren Sitzungen sofort hinein (die Seitenleiste zeigt sie unter dem Projekt, nicht als Ordnergruppe), und eine Sitzung, die Hydor im Ordner eines Projekts startet (von der Startseite, einer geplanten Aufgabe, einer App oder der API), startet im Projekt, mit seinen Richtlinien, Skills und seinem Wissen von der ersten Runde an.
+Sitzungen gehören zu einem Projekt, je nachdem, wo sie arbeiten. Jede Sitzung, die im Ordner des Projekts oder in einem Ordner darin arbeitet, gehört zum Projekt, egal wo sie gestartet wurde: in Hydor, in Claude Code oder in Codex. Liegt der Ordner eines Projekts im Ordner eines anderen, bekommt das innere Projekt die Sitzung. Eine Sitzung in einem Worktree zählt für den Ordner, aus dem der Worktree erstellt wurde, und ein Projekt, dessen Ordner dein Home-Ordner ist, bekommt nur die Sitzungen im Home-Ordner selbst. Wenn du also ein Projekt für einen Ordner anlegst, in dem du schon arbeitest, kommen seine früheren Sitzungen sofort in das Projekt (die Seitenleiste zeigt sie unter dem Projekt, nicht als Ordnergruppe), und eine Sitzung, die Hydor im Ordner eines Projekts startet (von der Startseite, durch eine Geplante Aufgabe, eine App oder die API), startet im Projekt, mit seinen Richtlinien, Skills und seinem Wissen von der ersten Runde an. Du kannst eine Sitzung auch selbst in ein anderes Projekt verschieben, ohne zu ändern, wo sie arbeitet: siehe [Eine Sitzung in ein anderes Projekt verschieben](#move-a-session-to-another-project).
 
-Ein Projekt kann andere Projekte zusammenfassen. Das ist eine **Gruppe**; siehe [Projekte zu einer Gruppe verbinden](#bring-projects-together-in-a-group).
+Ein Projekt kann auch andere Projekte zusammenbringen. Das ist eine **Gruppe**: siehe [Projekte in einer Gruppe zusammenbringen](#bring-projects-together-in-a-group).
 
 ## Die Details eines Projekts öffnen
 
@@ -120,6 +120,19 @@ Jedes Projekt merkt sich Programm, Modell, Denkaufwand, Berechtigungen, Agent, M
 Auf dem Smartphone öffnet das Menü als Bedienfeld „Projekt oder Arbeitsordner“. Die Tastatur erscheint erst beim Antippen der Suche.
 
 Wenn der Ordner des Projekts ein Git-Repository ist, bietet das Ende des Menüs **Neuer Worktree**, wie bei jedem Ordner in einem Repository: Die Sitzung arbeitet dann auf einem eigenen Branch in einer getrennten Kopie des Repositorys (siehe [Sitzungen](/guide/sessions)). Sitzungen, die du per Sprache im Freisprechmodus startest, beginnen an dem Ort, der zuletzt auf der Startseite ausgewählt wurde, mit seinen Auswahlen (siehe [Dokumente, Bilder, Videos und Sprache](/guide/documents-voice)).
+
+## Eine Sitzung in ein anderes Projekt verschieben
+
+Eine Sitzung, die du in einem Projekt oder in keinem gestartet hast, kann zu einem anderen Projekt gehören. Öffne in der Seitenleiste das Menü der Sitzung (**⋯** oder Rechtsklick) → **In Projekt verschieben** und wähle das Projekt (ab acht Projekten erscheint ein Suchfeld; das Projekt, in dem die Sitzung liegt, ist mit einem Häkchen markiert) oder **Kein Projekt**. Du kannst die Zeile auch auf die Überschrift eines Projekts in der Liste ziehen. Im Menü steht der Hinweis: „Sie arbeitet weiter in ihrem Ordner: Nur ihr Projekt ändert sich.“
+
+Was sich ändert und was nicht:
+
+- **Ihr Projekt ändert sich.** Ab der nächsten Nachricht folgt die Sitzung daher den Richtlinien des neuen Projekts und erhält dessen Dokumente, Skills und das, was frühere Sitzungen des Projekts gelernt haben. Der bisherige Verlauf der Sitzung bleibt unverändert.
+- **Ihr Arbeitsordner ändert sich nicht.** Dateien, die sie erstellt, landen weiterhin dort, wo sie bisher gearbeitet hat. Wenn du im Ordner des neuen Projekts arbeiten möchtest, starte stattdessen eine Sitzung in diesem Projekt.
+- **Sie verlässt ihren Ordner in der Seitenleiste**, denn ein Ordner gehört zu dem Projekt, in dem er erstellt wurde. Du kannst sie danach in einen der Ordner des neuen Projekts legen (siehe [Sitzungen in Ordnern sortieren](/guide/start#sort-sessions-into-folders)).
+- **Ihre Hydor-Subagent-Sitzungen werden mitverschoben**, in jeder Tiefe.
+
+Eine Meldung zeigt, wohin die Sitzung verschoben wurde, mit **Rückgängig machen**. Um mehrere Sitzungen auf einmal zu verschieben, wähle sie zuerst aus (siehe [Mehrere Sitzungen auswählen](/guide/start#select-several-sessions)): Mit **In Projekt verschieben** in der Leiste verschiebst du alle gemeinsam. Auch im Terminal geht das mit `hydor sessions move` (siehe [Das Terminal](/guide/terminal)).
 
 ## Details eines Projekts
 
@@ -326,20 +339,20 @@ Der Tab **Memory** einer Gruppe listet unter dem Chip **Dokumente** außerdem un
 - Ein Projekt darf mehreren Gruppen angehören.
 - Eine Gruppe umfasst höchstens zwölf Projekte. Danach ist keine weitere Auswahl möglich.
 
-## Projektsitzungen in der Seitenleiste filtern
+## Sitzungen eines Projekts in der Seitenleiste anzeigen
 
-Die Seitenleiste gibt jedem Projekt eine eigene Gruppe unter seinem Namen und Zeichen, mit seinen neuesten Sitzungen. Der Stift am Ende der Gruppenüberschrift startet eine neue Sitzung im Projekt. Siehe [Die Sitzungsliste](/guide/start#the-session-list). Ein Projekt kann dort eigene Ordner haben, um seine Sitzungen zu sortieren: sein Menü **⋯** → **Neuer Ordner**. Sie erscheinen unter seiner Überschrift vor seinen anderen Sitzungen. Siehe [Sitzungen in Ordner sortieren](/guide/start#sort-sessions-into-folders). Beim Löschen eines Projekts werden seine Ordner entfernt, seine Sitzungen bleiben.
+Die Seitenleiste gibt jedem Projekt eine eigene Gruppe mit Namen und Zeichen sowie den neuesten Sitzungen. Eine Sitzung, die gerade arbeitet, erscheint dort ebenfalls, zusätzlich zu **Aktiv**. Mit dem Stift am Ende der Gruppenüberschrift startest du eine neue Sitzung im Projekt. Siehe [Die Sitzungsliste](/guide/start#the-session-list). Ein Projekt kann dort eigene Ordner haben, um seine Sitzungen zu sortieren: über sein **⋯**-Menü → **Neuer Ordner**. Die Ordner erscheinen unter der Überschrift des Projekts, vor den übrigen Sitzungen. Siehe [Sitzungen in Ordnern sortieren](/guide/start#sort-sessions-into-folders). Wenn du ein Projekt löschst, werden seine Ordner entfernt; die Sitzungen bleiben erhalten.
 
-So zeigst du nur ein Projekt:
+So zeigst du nur die Sitzungen eines Projekts an:
 
-1. Klicke oben in der Seitenleiste auf die Filterschaltfläche (**Sitzungen filtern und gruppieren**).
-2. Unter **Projekt** listet das Menü **Jedes Projekt** und bis zu acht deiner Projekte (darüber stehen **Agent** und **Ausführungsumgebung**, darunter **Neues Projekt …** und **Nach Ordner oder Projekt gruppieren**). Wähle das gewünschte Projekt.
+1. Klicke oben in der Seitenleiste auf die Filter-Schaltfläche (**Sitzungen filtern und gruppieren**).
+2. Unter **Projekt** listet das Menü **Jedes Projekt** und bis zu acht deiner Projekte auf (darüber stehen **Agent** und **Ausführungsumgebung**; **Neues Projekt …** und **Nach Ordner oder Projekt gruppieren** stehen darunter). Wähle ein Projekt aus.
 
-Die Sitzungsliste zeigt dann nur die Sitzungen dieses Projekts, nach Tagen, die Filterschaltfläche ist farbig, solange ein Filter eingeschaltet ist, und unter **Neue Sitzung** erscheint ein Chip mit dem Namen des Projekts: Klicke auf sein ×, um wieder alle Sitzungen zu sehen. Du kannst auch **Jedes Projekt** wählen. Die anderen Filter wirken gleichzeitig: Wähle unter **Agent** einen Agenten (oder unter **Ausführungsumgebung** ein Programm), um nur dessen Sitzungen im Projekt zu sehen. Wird das Projekt gelöscht, zeigt die Liste wieder alle Sitzungen.
+Die Sitzungsliste zeigt dann nur die Sitzungen dieses Projekts, nach Tagen geordnet. Die Filter-Schaltfläche ist farbig, solange ein Filter aktiv ist, und unter **Neue Sitzung** erscheint ein Chip mit dem Namen des Projekts: Klicke auf sein ×, um wieder alle Sitzungen zu sehen. Du kannst auch **Jedes Projekt** wählen. Die anderen Filter wirken gleichzeitig: Wähle unter **Agent** einen Agenten (oder unter **Ausführungsumgebung** ein Programm), um nur dessen Sitzungen im Projekt anzuzeigen. Wird das Projekt gelöscht, zeigt die Liste wieder alle Sitzungen.
 
-In den Details des Projekts bewirkt **Mehr** (⋯) → **Nur Projektsitzungen in der Seitenleiste** dasselbe, mit einem Haken, solange es eingeschaltet ist; wähle es noch einmal, um wieder alle Sitzungen zu sehen.
+In den Details des Projekts bewirkt **Mehr** (⋯) → **Nur Projektsitzungen in der Seitenleiste** dasselbe, mit einem Häkchen, solange die Option aktiv ist. Wähle sie erneut, um wieder alle Sitzungen zu sehen.
 
-Auf dem Smartphone öffnest du zuerst das Seitenleistenmenü.
+Auf einem Smartphone öffnest du zuerst die Seitenleiste (eine Schublade).
 
 ## Ein Projekt mit Personen teilen
 
@@ -685,37 +698,39 @@ Wissenstools liefern nie unzugängliche Projektdokumente, auch nicht bei direkte
 
 ## Einen Agenten fragen
 
-- „Erstelle das Projekt Steuern 2026 für Belege und Steuererklärung. Starte Sitzungen als Forscher; alle Agenten sollen wissen, dass Beträge in EUR angegeben werden.“
-- „Erstelle das Projekt Shop für meinen Code in ~/code/shop.“
-- „Was liegt für meine Abschlussarbeit in den Dateien des Projekts? Ordne den Lesetracker diesem Projekt zu.“
-- „Speichere diesen Bericht in meinem Projekt Abschlussarbeit, im Ordner reports.“
-- „Welche meiner Arbeitsordner haben noch kein Projekt? Erstelle Projekte für die beiden häufigsten.“
-- „Welche Projekte wurden aus Claude Code oder Codex übernommen?“
-- „Öffne die Projekte-Seite und sortiere meine Projekte nach den meisten Sitzungen.“
-- „In welchem meiner Projekte gab es einen Monat lang keine Sitzung?“
+- „Erstelle ein Projekt namens Steuern 2026 für meine Belege und meine Steuererklärung. Die Sitzungen darin sollen als Forscher starten, und jeder Agent darin soll wissen, dass Beträge in EUR angegeben sind.“
+- „Erstelle ein Projekt namens Shop für meinen Code in ~/code/shop.“
+- „Was enthält mein Projekt Abschlussarbeit in seinen Dateien? Verschiebe den Lese-Tracker hinein.“
+- „Speichere diesen Bericht in meinem Projekt Abschlussarbeit, in dessen Ordner reports.“
+- „In welchen Ordnern habe ich gearbeitet, die noch nicht in einem Projekt sind? Erstelle Projekte für die zwei, die ich am häufigsten benutze.“
+- „Welche meiner Projekte stammen aus Claude Code oder Codex?“
+- „Verschiebe meine Sitzung zu den Steuerformularen in das Projekt Steuern 2026.“
+- „Nimm diese drei Sitzungen aus ihrem Projekt heraus.“
+- „Öffne die Seite Projekte und sortiere meine Projekte nach den meisten Sitzungen.“
+- „Welches meiner Projekte hatte seit einem Monat keine Sitzung?“
 - „Was braucht mich in meinem Projekt Dense Retriever?“
 - „Was ist in meinem Projekt Dense Retriever passiert, seit ich zuletzt nachgesehen habe?“
-- „Erstelle für ~/code/scratch kein automatisches Projekt.“
-- „Kopiere ~/Downloads/contract.pdf ins Projekt Steuern 2026 und verknüpfe zusätzlich ~/Documents/Receipts.“
-- „Fasse Abschlussarbeit und Lesenotizen zur Gruppe Alles zur Abschlussarbeit zusammen.“
-- „Erstelle dort einen Skill: nach APA 7 zitieren und vor jeder Kapitelabgabe alle DOIs prüfen.“
-- „Kopiere den Schreib-Skill ins Projekt Garten und passe ihn für verständliche Kindersprache an.“
-- „Aktiviere im Shop-Projekt docker und deaktiviere dort Claude Codes deploy-Skill, nur für dieses Projekt.“
-- „Füge ~/Documents/Manuals zum gemeinsamen Wissen hinzu.“
-- „Mach mein Projekt Steuern 2026 privat: Andere Projekte sollen es nicht durchsuchen können.“
-- „Verschiebe die Wissensdatenbank Verträge nach Steuern 2026 und schalte dort die Suche im gemeinsamen Wissen aus.“
-- „Welche Wissensdatenbanken habe ich, und welche Dokumente waren nicht lesbar?“
-- „Teile mein Projekt Thesis einen Monat lang mit Maria, damit sie kommentieren kann, und mit Nikos, damit er die Dokumente bearbeiten kann.“
-- „Mit wem ist Abschlussarbeit geteilt, und was haben diese Personen zuletzt getan?“
-- „Beantworte Marias Kommentare zu Kapitel 3 und erledige die bearbeiteten.“
-- „Beende Nikos' Freigabe für Abschlussarbeit.“
-- „Kopiere mein Projekt Thesis auf meine GPU-Box, ohne node_modules, und sag mir Bescheid, wenn es dort ist.“
+- „Erstelle für ~/code/scratch nicht von selbst ein Projekt.“
+- „Kopiere ~/Downloads/contract.pdf in mein Projekt Steuern 2026 und lass es auch mit ~/Documents/Receipts arbeiten.“
+- „Fasse meine Projekte Abschlussarbeit und Lesenotizen zu einem Projekt namens Alles für die Abschlussarbeit zusammen.“
+- „Gib meinem Projekt Abschlussarbeit einen Skill: nach APA 7 zitieren und prüfen, dass jeder DOI funktioniert, bevor ich ein Kapitel abgebe.“
+- „Kopiere den Skill zum Schreiben in mein Projekt Garten und ändere ihn dort so, dass er einfache Wörter für Kinder verwendet.“
+- „Schalte in meinem Projekt Shop-Website den Skill docker ein und den Skill deploy von Claude Code aus, nur für dieses Projekt.“
+- „Füge den Ordner ~/Documents/Manuals zu meinem Gemeinsamen Wissen hinzu.“
+- „Mache mein Projekt Steuern 2026 privat: Andere Projekte sollen es nicht durchsuchen können.“
+- „Verschiebe die Wissensdatenbank Verträge in das Projekt Steuern 2026 und verhindere, dass dieses Projekt das Gemeinsame Wissen durchsucht.“
+- „Welche Wissensdatenbanken habe ich, und welche Dokumente konnten nicht gelesen werden?“
+- „Teile mein Projekt Abschlussarbeit einen Monat lang mit Maria, damit sie kommentieren kann, und mit Nikos, damit er die Dokumente bearbeiten kann.“
+- „Mit wem ist mein Projekt Abschlussarbeit geteilt, und was hat jeder von ihnen zuletzt gemacht?“
+- „Beantworte Marias Kommentare zu Kapitel 3 und markiere dann die erledigten als gelöst.“
+- „Höre auf, mein Projekt Abschlussarbeit mit Nikos zu teilen.“
+- „Kopiere mein Projekt Abschlussarbeit auf meinen GPU-Computer, ohne node_modules, und sag mir Bescheid, wenn es dort ist.“
 - „Halte dieses Projekt mit dem Laptop synchron.“
-- „Mein NAS-Ordner ~/nas/shop ist derselbe Ordner wie /volume2/dev/shop auf der NAS-Box. Verknüpfe mein Projekt Einkaufen mit dem dort.“
+- „Mein NAS-Ordner ~/nas/shop ist derselbe Ordner wie /volume2/dev/shop auf dem NAS-Computer. Verknüpfe mein Projekt Shop mit dem dortigen.“
 - „Welche meiner Projekte teilen ihren Ordner mit einem anderen Computer?“
-- „Mein Laptop erlaubt es diesem Server, ihn zu öffnen. Sende mein Projekt Thesis von hier an den Laptop und halte es synchron.“
-- „Verschiebe mein Projekt Steuern 2026 auf den Desktop zu Hause.“
-- „Sende das Projekt Thesis an meinen Laptop.“
+- „Mein Laptop erlaubt es diesem Server, auf ihn zuzugreifen. Sende mein Projekt Abschlussarbeit von hier an den Laptop und halte es synchron.“
+- „Verschiebe mein Projekt Steuern 2026 auf den Desktop-Computer zu Hause.“
+- „Sende das Projekt Abschlussarbeit an meinen Laptop.“
 - „Welche meiner Projekte werden mit einem anderen Computer synchron gehalten, und welche warten oder sind zurückgehalten?“
-- „Synchronisiere mein Projekt Thesis jetzt mit dem Laptop und sag mir, ob eine Datei auf beiden geändert wurde.“
-- „Beende die Synchronisierung meines Projekts Thesis mit der GPU-Box.“
+- „Synchronisiere mein Projekt Abschlussarbeit jetzt mit dem Laptop und sag mir, wenn eine Datei auf beiden geändert wurde.“
+- „Beende die Synchronisierung meines Projekts Abschlussarbeit mit dem GPU-Computer.“

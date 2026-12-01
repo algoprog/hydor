@@ -18,6 +18,75 @@ export function childKeys(db: DB, key: string): string[] {
   return rows.filter((r) => parseExtra(r.extra).parent === key).map((r) => r.key);
 }
 
+/** One Hydor subagent session as the app's own rows name it: its lead (extra.parent), whether it is archived, and the mark an archive together left (extra.archivedWith). */
+export interface SubagentRow {
+  key: string;
+  parent: string;
+  archived: boolean;
+  archivedWith?: string;
+}
+
+/**
+ * Every session that names a lead, from one query, by its lead's key (siblings oldest first). The sessions below a key,
+ * at any depth, are found in memory from it with subagentsBelow: pass the same links for several keys.
+ */
+export function subagentLinks(db: DB): Map<string, SubagentRow[]> {
+  const out = new Map<string, SubagentRow[]>();
+  const rows = db.prepare(`select key, archived, extra from app_sessions where instr(extra, '"parent":') > 0 order by created_at, key`).all() as { key: string; archived: number | null; extra: string }[];
+  for (const r of rows) {
+    const x = parseExtra(r.extra);
+    if (typeof x.parent !== 'string' || !x.parent) continue;
+    const row: SubagentRow = { key: r.key, parent: x.parent, archived: !!r.archived, ...(typeof x.archivedWith === 'string' && x.archivedWith ? { archivedWith: x.archivedWith } : {}) };
+    const list = out.get(x.parent);
+    if (list) list.push(row);
+    else out.set(x.parent, [row]);
+  }
+  return out;
+}
+
+/** The sessions below a key through extra.parent, at any depth, nearest first (a lead's own helpers before theirs); never the key itself, never one twice, so a cycle ends. */
+export function subagentsBelow(links: Map<string, SubagentRow[]>, key: string): SubagentRow[] {
+  const out: SubagentRow[] = [];
+  const seen = new Set([key]);
+  for (let i = -1; i < out.length; i++) {
+    for (const c of links.get(i < 0 ? key : out[i].key) ?? []) {
+      if (seen.has(c.key)) continue;
+      seen.add(c.key);
+      out.push(c);
+    }
+  }
+  return out;
+}
+
+/** Every Hydor subagent session below a session, at any depth, nearest first: one query over the rows that name a lead, not one for each level. */
+export function subagentSessionsOf(db: DB, key: string): string[] {
+  return subagentsBelow(subagentLinks(db), key).map((r) => r.key);
+}
+
+/**
+ * What archiving (`archived` true) or restoring a session does to the sessions below it, nearest first. Archiving: each that is
+ * not archived yet, marked with the key archived. Restoring: it walks down: one that is archived and carries a mark is restored
+ * (its mark cleared) and walked through; one archived on its own (no mark) stays, and nothing under it is touched; one that is
+ * not archived is walked through. `archivedWith` is the mark to write, or null to clear it.
+ */
+export function archiveCascade(links: Map<string, SubagentRow[]>, key: string, archived: boolean): { key: string; archivedWith: string | null }[] {
+  const out: { key: string; archivedWith: string | null }[] = [];
+  if (archived) {
+    for (const r of subagentsBelow(links, key)) if (!r.archived) out.push({ key: r.key, archivedWith: key });
+    return out;
+  }
+  const open = new Set([key]);
+  for (const r of subagentsBelow(links, key)) {
+    if (!open.has(r.parent)) continue;
+    if (!r.archived) open.add(r.key);
+    else if (r.archivedWith) {
+      open.add(r.key);
+      out.push({ key: r.key, archivedWith: null });
+    }
+  }
+  return out;
+}
+
 /** A child session's live statuses that mean it is running: its turn is going, starting or waiting for an answer. */
 const RUNNING_STATUSES = new Set(['starting', 'working', 'waiting']);
 

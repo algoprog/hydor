@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearch } from 'wouter';
-import { ArrowUp, ChevronRight, CircleHelp, GitBranch, MonitorUp, Paperclip, SlidersHorizontal } from 'lucide-react';
+import { ArrowUp, ChevronRight, CircleHelp, Folder, GitBranch, MonitorUp, Paperclip, SlidersHorizontal, X } from 'lucide-react';
 import { startTour } from '../tour/Tour';
 import type { Agent, StartPlace, StartRun, StartSettings } from '@shared/types';
 import type { SessionExtra } from '@shared/features';
@@ -42,6 +42,8 @@ import { taskFolderFor, useAssistantDefaults, useTaskFolder, WorkFolderChip } fr
 import { useAutoModel } from '../assistants/autoModel';
 import { assistantIn, useAssistants } from '../assistants/state';
 import { NewSpaceDialog } from '../spaces/parts';
+import { useSessionFolderStore, useSessionFolders } from '../sessions/folders';
+import { tr } from '../../i18n/runtime';
 import type { NewKind } from '../pages/NewDialog';
 import { useSpaces, useSpacesStore } from '../spaces/state';
 import type { Space } from '@shared/spaces';
@@ -85,7 +87,7 @@ const ownOptions = (x: SessionExtra): SessionExtra => Object.fromEntries(Object.
  * Confidential); `placed`: false when the place was chosen by an agent picked, not picked itself; `suggest`: that
  * agent's suggestions (program, model, permissions) apply there.
  */
-type Reopen = { link: ReturnType<typeof fromLink>; placed: boolean; suggest: boolean };
+type Reopen = { link: ReturnType<typeof fromLink>; placed: boolean; suggest: boolean; folder?: string };
 
 /** The same folder, however its end is written. */
 const sameDir = (a: string, b: string) => a.replace(/[\\/]+$/, '') === b.replace(/[\\/]+$/, '');
@@ -128,6 +130,7 @@ function MoreOptions({ changed, title, children }: { changed: string[]; title: s
  */
 function StartComposer({
   initialCwd,
+  initialFolder,
   link,
   from,
   placed,
@@ -135,6 +138,8 @@ function StartComposer({
   onPlace,
 }: {
   initialCwd?: string;
+  /** A folder you made (/?folder=<id>) the session starts in: it shows as a chip while it applies, and is for this start alone. */
+  initialFolder?: string;
   link?: ReturnType<typeof fromLink>;
   from: string;
   /** Opened again for a place picked in it (or elsewhere): a folder was picked. */
@@ -189,6 +194,16 @@ function StartComposer({
   const spaces = useSpaces();
   const space = spaces?.find((s) => s.id === extra.space) ?? null;
   const [newSpace, setNewSpace] = useState(false);
+  // The folder you made that the session starts in: one of the project picked (or at the top, with none), until the place changes.
+  const [boxFolder, setBoxFolder] = useState<string | undefined>(initialFolder);
+  const madeFolders = useSessionFolderStore((x) => x.list);
+  useSessionFolders();
+  const inFolder = boxFolder ? madeFolders?.find((f) => f.id === boxFolder) : undefined;
+  const folderFits = !!inFolder && (inFolder.space ?? null) === (typeof extra.space === 'string' ? extra.space : null);
+  useEffect(() => {
+    // Gone, or the place changed so that it cannot apply: it is dropped for good, and nothing is sent.
+    if (boxFolder && madeFolders && spaces && !folderFits) setBoxFolder(undefined);
+  }, [boxFolder, madeFolders, spaces, folderFits]);
   useEffect(() => {
     // A space deleted since it was picked: the folder stays, the space goes.
     if (spaces && extra.space && !space) setExtra((x) => ({ ...x, space: undefined }));
@@ -442,7 +457,7 @@ function StartComposer({
       mode,
       account: picked || undefined,
       worktree: !task && !!repo && worktree,
-      ...(Object.keys(extra).length ? { extra } : {}),
+      ...(Object.keys(extra).length || folderFits ? { extra: { ...extra, ...(folderFits ? { folder: inFolder!.id } : {}) } } : {}),
       // A person starting it: in a project with no wiki memory, the session may first ask to build it.
       askMemory: true,
       ...attachmentPayload(atts),
@@ -482,6 +497,7 @@ function StartComposer({
     const k = placeKey({ ...where, cwd: to.cwd ?? cwd });
     const also = to.space ? placeKey({ cwd: to.cwd ?? spaces?.find((s) => s.id === to.space)?.folder }) : null;
     if (onPlace && k && k !== place) {
+      folderOnPlace.current = inFolder && (inFolder.space ?? null) === to.space ? inFolder.id : undefined;
       const s = startSettings();
       saveStart({
         ...where,
@@ -504,6 +520,7 @@ function StartComposer({
    * from elsewhere, untouched here), and so do the link's agent (unless another is picked: `agentNow`) and
    * Confidential while they are still set.
    */
+  const folderOnPlace = useRef<string | undefined>(undefined);
   const reopen = (o: Omit<Reopen, 'link'>, agentNow = extra.assistant) => {
     if (!sent.current && !opened.current) keepStartDraft({ text, files: atts, extra: JSON.parse(own), from });
     const keep = {
@@ -512,13 +529,14 @@ function StartComposer({
       ...(link?.confidential && confidential ? { confidential: true } : {}),
       stripped: false,
     };
-    onPlace?.({ ...o, link: keep });
+    onPlace?.({ ...o, ...(o.folder ? {} : folderOnPlace.current ? { folder: folderOnPlace.current } : {}), link: keep });
+    folderOnPlace.current = undefined;
   };
   // A project picked elsewhere while the box shows (the sidebar): it opens there (startInSpace saved it as picked).
   const reopenHere = useRef(reopen);
   reopenHere.current = reopen;
   useEffect(() => {
-    const f = () => reopenHere.current({ placed: true, suggest: false });
+    const f = (e: Event) => reopenHere.current({ placed: true, suggest: false, folder: (e as CustomEvent<{ folder?: string } | undefined>).detail?.folder });
     window.addEventListener('wa:place', f);
     return () => window.removeEventListener('wa:place', f);
   }, []);
@@ -747,6 +765,17 @@ function StartComposer({
                   </label>
                 )}
               </WorkFolderChip>
+              {folderFits && (
+                <span title="The session starts in this folder of the sidebar" className="inline-flex h-8 max-w-[min(100%,18rem)] min-w-0 shrink-0 items-center gap-1.5 rounded-lg bg-bg-2 pr-1 pl-2 text-[13px] text-fg-2">
+                  <Folder size={14} className="shrink-0 text-fg-3" />
+                  <span className="truncate" translate="no">
+                    {tr(`In folder ${inFolder!.name}`)}
+                  </span>
+                  <button type="button" aria-label="Don’t start in the folder" title="Don’t start in the folder" onClick={() => setBoxFolder(undefined)} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-fg-3 hover:bg-fg/10 hover:text-fg">
+                    <X size={13} />
+                  </button>
+                </span>
+              )}
               <FeatureStartOptions part="lead" value={extra} cwd={cwd} onChange={onExtra} />
               <span data-tour="pickers" className="ml-auto flex min-w-0">
                 <MoreOptions changed={changed} title={optionsTitle}>
@@ -835,6 +864,7 @@ export function HomePage() {
   const host = useApp((s) => s.boot?.host);
   const search = useSearch();
   const initialCwd = new URLSearchParams(search).get('cwd') ?? undefined;
+  const initialFolder = new URLSearchParams(search).get('folder') ?? undefined;
   const link = useMemo(() => fromLink(search), [search]);
   useEffect(() => {
     if (link.stripped) toast('Invisible characters were removed from the linked prompt', 'error');
@@ -912,6 +942,7 @@ export function HomePage() {
               <StartComposer
                 key={`${search}#${cur.n}`}
                 initialCwd={cur.n ? undefined : initialCwd}
+                initialFolder={cur.n ? cur.folder : initialFolder}
                 link={cur.n ? cur.link : link}
                 from={search}
                 placed={cur.n > 0 && cur.placed !== false}

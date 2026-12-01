@@ -6,16 +6,16 @@ Un projet regroupe un même travail : ses sessions, un dossier pour ses fichiers
 
 ## Ce qu’est un projet
 
-Un projet est un travail avec tout ce qui s’y rattache, comme les Projets dans ChatGPT ou Claude. Une déclaration d’impôts, une thèse, un jardin, un site web : chacun peut être un projet. Sur la page de démarrage, vous choisissez un projet par son nom plutôt qu’un dossier, et chaque session que vous y démarrez :
+Un projet est un travail complet avec tout ce qui s’y rapporte, comme les Projets dans ChatGPT ou Claude. Une déclaration d’impôts, une thèse, un jardin, un site web : chacun peut être un projet. Sur la page de démarrage, vous choisissez un projet par son nom plutôt qu’un dossier, et chaque session que vous y démarrez :
 
-- **travaille dans le dossier du projet**. L’agent sait que ce dossier contient les fichiers du projet et qu’il doit y ranger ce qu’il produit pour le projet ; avec votre premier message, il reçoit aussi le contenu actuel du dossier (le plus récemment modifié en premier). Il travaille aussi avec les autres dossiers du projet, là où ils se trouvent : Claude Code y travaille comme dans son propre dossier, et les autres agents savent où ils sont ;
-- **suit les consignes du projet** : ce que tout agent du projet doit savoir, par exemple pour qui est le travail, comment travailler et ce qu’il faut garder en tête (voir [Consignes des agents](/guide/guidelines)) ;
-- **reçoit les compétences propres du projet** en plus de votre bibliothèque de compétences : des méthodes écrites pour réaliser son travail, que les agents chargent quand une tâche l’exige (voir [Donner à un projet des compétences qui lui sont propres](#give-a-project-skills-of-its-own)) ;
-- **démarre avec l’agent du projet**, si le projet en a un (voir [Agents](/guide/agents)) ;
-- **se souvient de ce que les sessions précédentes du projet ont appris** : les agents gardent des notes sur un projet d’après son dossier, si bien que les sessions d’un projet les partagent (voir [Mémoire](/guide/memory)) ;
-- **consulte les documents propres du projet**, ainsi que les connaissances partagées, sauf si le projet les désactive (voir [Quelles sessions consultent quelles connaissances](#which-sessions-search-which-knowledge)).
+- **travaille dans le dossier du projet**. L’agent sait que ce dossier contient les fichiers du projet et qu’il doit y ranger ce qu’il produit pour le projet ; avec votre premier message, il reçoit aussi ce que le dossier contient à ce moment-là (les fichiers modifiés le plus récemment en premier). Elle travaille aussi avec les autres dossiers du projet, là où ils se trouvent : Claude Code y travaille comme dans son propre dossier, et les autres agents sont informés de leur emplacement ;
+- **suit les consignes du projet** : ce que chaque agent du projet doit savoir, comme pour qui le travail est fait, comment travailler et ce qu’il faut garder à l’esprit (voir [Consignes des agents](/guide/guidelines)) ;
+- **obtient les compétences propres au projet** avec votre bibliothèque de compétences : des méthodes écrites décrivant comment son travail se fait, que les agents chargent quand une tâche l’exige (voir [Donner des compétences propres à un projet](#give-a-project-skills-of-its-own)) ;
+- **démarre avec l’agent du projet**, lorsque le projet en a un (voir [Agents](/guide/agents)) ;
+- **se souvient de ce que les sessions précédentes du projet ont appris** : les agents conservent des notes sur un projet d’après son dossier, de sorte que les sessions d’un projet les partagent (voir [Mémoire](/guide/memory)) ;
+- **recherche dans les documents propres au projet**, ainsi que dans les connaissances partagées, sauf si le projet désactive cette option (voir [Quelles sessions recherchent dans quelles connaissances](#which-sessions-search-which-knowledge)).
 
-Les sessions appartiennent à un projet selon l’endroit où elles travaillent. Toute session qui travaille dans le dossier du projet, ou dans un dossier qu’il contient, fait partie du projet, où qu’elle ait été démarrée : dans Hydor, dans Claude Code ou dans Codex. Quand le dossier d’un projet est à l’intérieur de celui d’un autre, c’est le projet intérieur qui la reçoit. Une session dans un worktree compte pour le dossier à partir duquel le worktree a été créé, et un projet dont le dossier est votre dossier personnel ne reçoit que les sessions situées dans le dossier personnel lui-même. Ainsi, créer un projet pour un dossier dans lequel vous travaillez déjà y fait entrer aussitôt ses sessions précédentes (la barre latérale les affiche sous le projet, et non dans un groupe de dossier), et une session que Hydor démarre dans le dossier d’un projet (depuis la page de démarrage, une tâche planifiée, une app ou l’API) démarre dans le projet, avec ses consignes, ses compétences et ses connaissances dès son premier tour.
+Les sessions appartiennent à un projet selon l’endroit où elles travaillent. Toute session qui travaille dans le dossier du projet, ou dans un dossier qu’il contient, fait partie du projet, où qu’elle ait été démarrée : dans Hydor, dans Claude Code ou dans Codex. Quand le dossier d’un projet se trouve à l’intérieur de celui d’un autre, c’est le projet interne qui la reçoit. Une session dans un worktree compte pour le dossier à partir duquel le worktree a été créé, et un projet dont le dossier est votre dossier personnel ne reçoit que les sessions situées dans le dossier personnel lui-même. Ainsi, créer un projet pour un dossier dans lequel vous travaillez déjà y fait entrer aussitôt ses sessions antérieures (la barre latérale les affiche sous le projet, et non comme un groupe de dossier), et une session que Hydor démarre dans le dossier d’un projet (depuis la page de démarrage, une tâche planifiée, une app ou l’API) démarre dans le projet, avec ses consignes, ses compétences et ses connaissances dès son premier tour. Vous pouvez aussi placer vous-même une session dans un autre projet, sans changer l’endroit où elle travaille : voir [Déplacer une session vers un autre projet](#move-a-session-to-another-project).
 
 Un projet peut aussi réunir d’autres projets. C’est un **groupe** : voir [Réunir des projets dans un groupe](#bring-projects-together-in-a-group).
 
@@ -120,6 +120,19 @@ Chaque projet conserve ses propres choix sur la page de démarrage : son program
 Sur téléphone, le menu s’ouvre sous forme de feuille depuis le bas de l’écran, intitulée « Projet ou dossier où travailler », et le clavier attend que vous touchiez le champ.
 
 Lorsque le dossier du projet est un dépôt Git, le bas du menu propose **Nouveau worktree**, comme pour tout dossier d’un dépôt : la session travaille alors sur sa propre branche, dans une copie séparée du dépôt (voir [Sessions](/guide/sessions)). Les sessions que vous démarrez à la voix en mode mains libres démarrent à l’endroit sélectionné en dernier sur la page de démarrage, avec ses choix (voir [Documents, images, vidéos et voix](/guide/documents-voice)).
+
+## Déplacer une session vers un autre projet
+
+Une session démarrée dans un projet, ou dans aucun, peut appartenir à un autre. Dans la barre latérale, ouvrez le menu de la session (**⋯** ou clic droit) → **Déplacer vers un projet**, puis choisissez le projet (un champ de recherche apparaît au-delà de huit projets ; celui où se trouve la session est coché), ou **Aucun projet**. Vous pouvez aussi faire glisser sa ligne sur le titre d’un projet de la liste. Une ligne du menu indique : « Elle continue de travailler dans son dossier : seul son projet change. »
+
+Ce qui change, et ce qui ne change pas :
+
+- **Son projet change** : dès son prochain message, la session suit les consignes du nouveau projet et dispose de ses documents, de ses compétences et de ce qu’ont appris les sessions précédentes du projet. L’historique propre à la session reste tel quel.
+- **Son dossier de travail ne change pas** : les fichiers qu’elle crée vont toujours là où elle travaillait. Pour travailler dans le dossier du nouveau projet, démarrez plutôt une session dans ce projet.
+- **Elle quitte son dossier de la barre latérale**, car un dossier appartient au projet dans lequel il a été créé. Si vous le souhaitez, placez-la ensuite dans l’un des dossiers du nouveau projet (voir [Classer les sessions dans des dossiers](/guide/start#sort-sessions-into-folders)).
+- **Ses sessions de sous-agents Hydor la suivent**, quelle que soit leur profondeur.
+
+Un message indique où elle est allée, avec **Annuler**. Pour déplacer plusieurs sessions à la fois, sélectionnez-les d’abord (voir [Sélectionner plusieurs sessions](/guide/start#select-several-sessions)) : le bouton **Déplacer vers un projet** de la barre fait la même chose pour toutes. Depuis un terminal, `hydor sessions move` fonctionne aussi (voir [Le terminal](/guide/terminal)).
 
 ## Les détails d’un projet
 
@@ -328,16 +341,16 @@ L’onglet **Mémoire** d’un groupe, sous sa pastille **Documents**, liste aus
 
 ## Afficher les sessions d’un seul projet dans la barre latérale
 
-La barre latérale attribue à chaque projet son propre groupe, sous son nom et sa marque, avec ses sessions les plus récentes ; le stylo au bout du titre du groupe démarre une nouvelle session dans le projet. Voir [La liste des sessions](/guide/start#the-session-list). Un projet peut y avoir ses propres dossiers pour trier ses sessions : son menu **⋯** → **Nouveau dossier**, et ils apparaissent sous son titre, avant ses autres sessions. Voir [Trier les sessions dans des dossiers](/guide/start#sort-sessions-into-folders). La suppression d’un projet supprime ses dossiers ; ses sessions restent.
+La barre latérale donne à chaque projet un groupe à part, sous son nom et son repère, avec ses sessions les plus récentes ; une session en cours de travail s’y affiche aussi, en plus de **Actives**. Le crayon au bout de l’intitulé du groupe démarre une nouvelle session dans le projet. Voir [La liste des sessions](/guide/start#the-session-list). Un projet peut y avoir ses propres dossiers, pour classer ses sessions : son menu **⋯** → **Nouveau dossier**. Ils s’affichent sous son intitulé, avant ses autres sessions. Voir [Classer les sessions dans des dossiers](/guide/start#sort-sessions-into-folders). Supprimer un projet supprime ses dossiers ; ses sessions restent.
 
-Pour ne lister que les sessions d’un projet :
+Pour n’afficher que les sessions d’un seul projet :
 
 1. En haut de la barre latérale, cliquez sur le bouton de filtre (**Filtrer et regrouper les sessions**).
-2. Sous **Projet**, le menu liste **Tous les projets** et jusqu’à huit de vos projets (au-dessus se trouvent **Agent** et **Fonctionne avec** ; **Nouveau projet…** et **Regrouper par dossier ou par projet** sont en dessous). Choisissez un projet.
+2. Sous **Projet**, le menu propose **Tous les projets** et jusqu’à huit de vos projets (au-dessus se trouvent **Agent** et **Fonctionne avec** ; **Nouveau projet…** et **Regrouper par dossier ou par projet** sont en dessous). Choisissez un projet.
 
-La liste des sessions n’affiche alors que les sessions de ce projet, par jour, le bouton de filtre est coloré tant qu’un filtre est actif, et une pastille portant le nom du projet apparaît sous **Nouvelle session** : cliquez sur sa croix × pour revoir toutes les sessions. Vous pouvez aussi choisir **Tous les projets**. Les autres filtres fonctionnent en même temps : choisissez un agent sous **Agent** (ou un programme sous **Fonctionne avec**) pour n’afficher que ses sessions dans le projet. Si le projet est supprimé, la liste affiche de nouveau toutes les sessions.
+La liste des sessions n’affiche alors que les sessions de ce projet, par jour. Le bouton de filtre est coloré tant qu’un filtre est actif, et une pastille portant le nom du projet apparaît sous **Nouvelle session** : cliquez sur son × pour revoir toutes les sessions. Vous pouvez aussi choisir **Tous les projets**. Les autres filtres fonctionnent en même temps : choisissez un agent sous **Agent** (ou un programme sous **Fonctionne avec**) pour n’afficher que ses sessions dans le projet. Si le projet est supprimé, la liste affiche de nouveau toutes les sessions.
 
-Dans les détails du projet, **Plus** (⋯) → **Seulement ses sessions dans la barre latérale** fait la même chose, avec une coche tant que c’est actif ; choisissez-le de nouveau pour revoir toutes les sessions.
+Dans les détails du projet, **Plus** (⋯) → **Seulement ses sessions dans la barre latérale** produit le même effet, avec une coche tant que l’option est activée ; choisissez-la de nouveau pour revoir toutes les sessions.
 
 Sur un téléphone, ouvrez d’abord la barre latérale (un tiroir).
 
@@ -685,37 +698,39 @@ Les outils de connaissances ne font jamais apparaître les documents d’un autr
 
 ## Demander à un agent
 
-- « Crée un projet appelé Impôts 2026 pour mes justificatifs et ma déclaration de revenus. Ses sessions doivent démarrer avec le Chercheur, et chaque agent du projet doit savoir que les montants sont en EUR. »
-- « Crée un projet appelé Boutique pour mon code dans ~/code/shop. »
-- « Que contient le dossier de mon projet Thèse dans ses fichiers ? Déplace-y le suivi de lectures. »
+- « Crée un projet nommé Impôts 2026 pour mes justificatifs et ma déclaration de revenus. Ses sessions doivent démarrer avec le Chercheur, et tous les agents du projet doivent savoir que les montants sont en EUR. »
+- « Crée un projet nommé Boutique pour mon code dans ~/code/shop. »
+- « Qu’est-ce que mon projet Thèse garde dans ses fichiers ? Déplace-y le suivi de lectures. »
 - « Enregistre ce rapport dans mon projet Thèse, dans son dossier reports. »
-- « Dans quels dossiers ai-je travaillé sans qu’ils soient encore dans un projet ? Crée des projets pour les deux que j’utilise le plus. »
+- « Dans quels dossiers ai-je travaillé sans qu’ils fassent partie d’un projet ? Crée des projets pour les deux que j’utilise le plus. »
 - « Lesquels de mes projets viennent de Claude Code ou de Codex ? »
-- « Ouvre la page Projets et trie mes projets par nombre de sessions. »
-- « Lequel de mes projets n’a eu aucune session depuis un mois ? »
-- « Qu’est-ce qui attend une action de ma part dans mon projet Recherche dense ? »
-- « Que s’est-il passé dans mon projet Recherche dense depuis ma dernière visite ? »
-- « Ne crée pas de projet pour ~/code/scratch à lui seul. »
-- « Copie ~/Downloads/contract.pdf dans mon projet Impôts 2026, et fais-le travailler aussi avec ~/Documents/Receipts. »
-- « Regroupe mes projets Thèse et Notes de lecture en un seul appelé Tout pour la thèse. »
-- « Donne une compétence à mon projet Thèse : citer en APA 7, et vérifier que chaque DOI fonctionne avant que je rende un chapitre. »
-- « Copie la compétence de rédaction dans mon projet Jardin, et modifie-la là-bas pour employer des mots simples destinés aux enfants. »
-- « Dans mon projet Site de la boutique, active la compétence docker et désactive la compétence de déploiement de Claude Code, pour ce projet uniquement. »
+- « Déplace ma session sur les formulaires d’impôts dans le projet Impôts 2026. »
+- « Sors ces trois sessions de leur projet. »
+- « Ouvre la page Projets et trie mes projets par nombre de sessions, du plus élevé au plus faible. »
+- « Lesquels de mes projets n’ont eu aucune session depuis un mois ? »
+- « Qu’est-ce qui attend ma réponse dans mon projet Dense retriever ? »
+- « Que s’est-il passé dans mon projet Dense retriever depuis ma dernière visite ? »
+- « Ne crée pas de projet automatiquement pour ~/code/scratch. »
+- « Copie ~/Downloads/contract.pdf dans mon projet Impôts 2026, et fais-le aussi travailler avec ~/Documents/Receipts. »
+- « Regroupe mes projets Thèse et Notes de lecture en un seul, nommé Tout pour la thèse. »
+- « Ajoute une compétence à mon projet Thèse : citer en APA 7 et vérifier que chaque DOI fonctionne avant que je rende un chapitre. »
+- « Copie la compétence de rédaction dans mon projet Jardin, et modifie-la là-bas pour qu’elle utilise des mots simples pour les enfants. »
+- « Dans mon projet Site de la boutique, active la compétence docker et désactive la compétence deploy de Claude Code, pour ce projet uniquement. »
 - « Ajoute le dossier ~/Documents/Manuals à mes connaissances partagées. »
 - « Rends mon projet Impôts 2026 privé : les autres projets ne doivent pas pouvoir y faire de recherche. »
-- « Déplace la base de connaissances Contrats dans le projet Impôts 2026, et empêche ce projet de rechercher dans les connaissances partagées. »
+- « Déplace la base de connaissances Contrats dans le projet Impôts 2026, et empêche ce projet de faire des recherches dans les connaissances partagées. »
 - « Quelles bases de connaissances ai-je, et quels documents n’ont pas pu être lus ? »
 - « Partage mon projet Thèse avec Maria pour qu’elle puisse commenter, pendant un mois, et avec Nikos pour qu’il puisse modifier les documents. »
 - « Avec qui mon projet Thèse est-il partagé, et qu’a fait chacun en dernier ? »
 - « Réponds aux commentaires de Maria sur le chapitre 3, puis résous ceux que tu as traités. »
 - « Arrête de partager mon projet Thèse avec Nikos. »
-- « Copie mon projet Thèse sur ma machine GPU, sans node_modules, et dis-moi quand il y est. »
+- « Copie mon projet Thèse sur ma machine GPU, sans node_modules, et préviens-moi quand c’est fait. »
 - « Garde ce projet synchronisé avec le portable. »
-- « Mon dossier NAS ~/nas/shop est le même dossier que /volume2/dev/shop sur la machine NAS. Lie mon projet Boutique à celui-là. »
-- « Lesquels de mes projets partagent leur dossier avec une autre machine ? »
-- « Mon portable autorise ce serveur à l’ouvrir. Envoie mon projet Thèse d’ici vers le portable et garde-le synchronisé. »
+- « Mon dossier NAS ~/nas/shop est le même dossier que /volume2/dev/shop sur le NAS. Associe mon projet Boutique à celui qui s’y trouve. »
+- « Lesquels de mes projets partagent leur dossier avec une autre machine ? »
+- « Mon portable autorise ce serveur à y accéder. Envoie mon projet Thèse d’ici vers le portable et garde-le synchronisé. »
 - « Déplace mon projet Impôts 2026 vers l’ordinateur de bureau à la maison. »
-- « Envoie le projet Thèse vers mon portable. »
-- « Lesquels de mes projets sont gardés synchronisés avec une autre machine, et lesquels sont en attente ou retenus ? »
+- « Envoie le projet Thèse sur mon portable. »
+- « Lesquels de mes projets sont synchronisés avec une autre machine, et lesquels sont en attente ou bloqués ? »
 - « Synchronise maintenant mon projet Thèse avec le portable, et dis-moi si un fichier a été modifié des deux côtés. »
-- « Arrête la synchronisation de mon projet Thèse avec la machine GPU. »
+- « Arrête de synchroniser mon projet Thèse avec la machine GPU. »

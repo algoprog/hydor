@@ -6,18 +6,18 @@ Um projeto mantém um trabalho reunido: suas sessões, uma pasta para os arquivo
 
 ## O que é um projeto
 
-Um projeto é um trabalho com tudo o que pertence a ele, como os Projetos no ChatGPT ou no Claude. Uma declaração de imposto de renda, uma tese, um jardim, um site: cada um pode ser um projeto. Na página inicial, você escolhe um projeto pelo nome em vez de uma pasta, e toda sessão que você começa nele:
+Um projeto é um trabalho completo, com tudo o que pertence a ele, como os Projetos no ChatGPT ou no Claude. Uma declaração de imposto de renda, uma tese, um jardim, um site: cada um pode ser um projeto. Na página inicial, você escolhe um projeto pelo nome em vez de uma pasta, e toda sessão que você começar nele:
 
-- **trabalha na pasta do projeto**. O agente é informado de que essa pasta guarda os arquivos do projeto e de que deve manter nela o que criar para o projeto, e, com a sua primeira mensagem, recebe o que há nela agora (os alterados mais recentemente primeiro). Ele também trabalha com as outras pastas com as quais o projeto trabalha, onde elas estão: o Claude Code trabalha nelas como na própria pasta, e os outros agentes são informados de onde elas ficam;
-- **segue as diretrizes do projeto**: o que todo agente no projeto deve saber, como para quem é o trabalho, como trabalhar e o que ter em mente (veja [Diretrizes dos agentes](/guide/guidelines));
-- **recebe as habilidades próprias do projeto**, junto com a sua biblioteca de habilidades: métodos escritos de como o trabalho dele é feito, que os agentes carregam quando uma tarefa pede (veja [Dê habilidades próprias a um projeto](#give-a-project-skills-of-its-own));
+- **trabalha na pasta do projeto**. O agente é informado de que essa pasta contém os arquivos do projeto e de que deve guardar ali o que produzir para ele, e com a sua primeira mensagem recebe o que há nela agora (os alterados mais recentemente primeiro). Ele também trabalha com as outras pastas com as quais o projeto trabalha, onde elas estão: o Claude Code trabalha nelas como na própria pasta, e os outros agentes são informados de onde elas ficam;
+- **segue as diretrizes do projeto**: o que todo agente do projeto deve saber, como para quem é o trabalho, como trabalhar e o que ter em mente (veja [Diretrizes dos agentes](/guide/guidelines));
+- **recebe as habilidades próprias do projeto** junto com a sua biblioteca de habilidades: métodos escritos de como o trabalho dele é feito, que os agentes carregam quando uma tarefa pede (veja [Dar habilidades próprias a um projeto](#give-a-project-skills-of-its-own));
 - **começa como o agente do projeto**, quando o projeto tem um (veja [Agentes](/guide/agents));
-- **lembra o que as sessões anteriores no projeto aprenderam**: os agentes guardam notas sobre um projeto pela pasta dele, então as sessões de um projeto as compartilham (veja [Memória](/guide/memory));
-- **pesquisa os documentos do próprio projeto**, e também o Conhecimento compartilhado, a menos que o projeto desative isso (veja [Quais sessões pesquisam qual conhecimento](#which-sessions-search-which-knowledge)).
+- **lembra o que as sessões anteriores do projeto aprenderam**: os agentes guardam notas sobre um projeto pela pasta dele, então as sessões de um projeto as compartilham (veja [Memória](/guide/memory));
+- **busca nos documentos do próprio projeto**, e também no conhecimento compartilhado, a menos que o projeto desative isso (veja [Quais sessões buscam em qual conhecimento](#which-sessions-search-which-knowledge)).
 
-As sessões pertencem a um projeto pelo lugar onde trabalham. Toda sessão que trabalha na pasta do projeto, ou em uma pasta dentro dela, está no projeto, onde quer que tenha sido iniciada: no Hydor, no Claude Code ou no Codex. Quando a pasta de um projeto está dentro da pasta de outro, o projeto interno fica com a sessão. Uma sessão em um worktree conta para a pasta de onde o worktree foi criado, e um projeto cuja pasta é a sua pasta pessoal recebe só as sessões da própria pasta pessoal. Assim, criar um projeto para uma pasta em que você já trabalha traz as sessões anteriores dela para o projeto na hora (a barra lateral as mostra sob o projeto, não como um grupo de pasta), e uma sessão que o Hydor inicia na pasta de um projeto (pela página inicial, por uma tarefa agendada, por um app ou pela API) começa no projeto, com as diretrizes, as habilidades e o conhecimento dele desde o primeiro turno.
+As sessões pertencem a um projeto pelo lugar onde trabalham. Toda sessão que trabalha na pasta do projeto, ou em uma pasta dentro dela, está no projeto, onde quer que tenha sido iniciada: no Hydor, no Claude Code ou no Codex. Quando a pasta de um projeto está dentro da pasta de outro, o projeto interno fica com a sessão. Uma sessão em um worktree conta para a pasta a partir da qual o worktree foi criado, e um projeto cuja pasta é a sua pasta pessoal recebe apenas as sessões da própria pasta pessoal. Assim, criar um projeto para uma pasta em que você já trabalha traz imediatamente as sessões anteriores dela para o projeto (a barra lateral as mostra sob o projeto, não como um grupo de pasta), e uma sessão que o Hydor começa na pasta de um projeto (pela página inicial, por uma tarefa agendada, por um app ou pela API) começa dentro do projeto, com as diretrizes, as habilidades e o conhecimento dele desde a primeira vez que o agente responde. Você também pode colocar uma sessão em outro projeto por conta própria, sem mudar onde ela trabalha: veja [Mover uma sessão para outro projeto](#move-a-session-to-another-project).
 
-Um projeto também pode reunir outros projetos. Isso é um **grupo**: veja [Reúna projetos em um grupo](#bring-projects-together-in-a-group).
+Um projeto também pode reunir outros projetos. Isso é um **grupo**: veja [Reunir projetos em um grupo](#bring-projects-together-in-a-group).
 
 ## Abra os detalhes de um projeto
 
@@ -120,6 +120,19 @@ Cada projeto guarda suas próprias escolhas na página inicial: programa, modelo
 No celular, o menu abre como uma folha na parte de baixo da tela, com o título “Project or folder to work in”, e o teclado só aparece quando você toca no campo.
 
 Quando a pasta do projeto é um repositório Git, o fim do menu oferece **Novo worktree**, como para qualquer pasta de um repositório: a sessão passa a trabalhar em um branch próprio, em uma cópia separada do repositório (veja [Sessões](/guide/sessions)). As sessões que você começa por voz no modo Mãos livres começam no último lugar escolhido na página inicial, com as escolhas dele (veja [Documentos, imagens, vídeos e voz](/guide/documents-voice)).
+
+## Mover uma sessão para outro projeto
+
+Uma sessão que você começou em um projeto, ou em nenhum, pode passar a pertencer a outro. Na barra lateral, abra o menu da sessão (**⋯** ou clique com o botão direito) → **Mover para o projeto** e escolha o projeto (uma caixa de busca aparece quando há mais de oito projetos; o projeto em que a sessão está tem uma marca de verificação), ou **Nenhum projeto**. Você também pode arrastar a linha da sessão até o título de um projeto na lista. Uma linha no menu diz: “Ela continua trabalhando na própria pasta: só o projeto muda.”
+
+O que muda e o que não muda:
+
+- **O projeto dela muda**, então, a partir da próxima mensagem, a sessão segue as diretrizes do novo projeto e passa a ter acesso aos documentos, às habilidades e ao que as sessões anteriores do projeto aprenderam. O histórico da própria sessão continua como estava.
+- **A pasta de trabalho dela não muda**: os arquivos que ela criar continuam indo para onde ela estava trabalhando. Para trabalhar na pasta do novo projeto, comece uma sessão nesse projeto.
+- **Ela sai da pasta da barra lateral**, porque uma pasta pertence ao projeto em que foi criada. Depois, se quiser, coloque a sessão em uma das pastas do novo projeto (veja [Organizar sessões em pastas](/guide/start#sort-sessions-into-folders)).
+- **As sessões de subagentes do Hydor dela se movem junto**, em qualquer nível de profundidade.
+
+Uma mensagem informa para onde a sessão foi, com a opção **Desfazer**. Para mover várias sessões de uma vez, selecione-as primeiro (veja [Selecionar várias sessões](/guide/start#select-several-sessions)): o **Mover para o projeto** da barra faz o mesmo com todas elas. Em um terminal, `hydor sessions move` também faz isso (veja [O terminal](/guide/terminal)).
 
 ## Detalhes de um projeto
 
@@ -326,16 +339,16 @@ A aba **Memória** de um grupo, abaixo do chip **Documentos**, também lista **T
 - Um projeto pode estar em vários grupos.
 - Um grupo reúne no máximo 12 projetos. Quando 12 estão escolhidos, os outros não podem ser tocados.
 
-## Mostrar na barra lateral só as sessões de um projeto
+## Mostrar as sessões de um projeto na barra lateral
 
-A barra lateral dá a cada projeto um grupo próprio, sob o nome e a marca dele, com as sessões mais recentes; a caneta no fim do título do grupo começa uma nova sessão no projeto. Veja [A lista de sessões](/guide/start#the-session-list). Um projeto pode ter pastas próprias ali, para organizar as sessões: no menu **⋯** dele → **Nova pasta**, e elas aparecem sob o título dele, antes das outras sessões. Veja [Organizar sessões em pastas](/guide/start#sort-sessions-into-folders). Excluir um projeto remove as pastas dele; as sessões permanecem.
+A barra lateral dá a cada projeto um grupo próprio, com o nome e a marca do projeto, mostrando as sessões mais recentes dele; uma sessão que está em andamento também aparece ali, além de em **Ativas**. A caneta no fim do título do grupo começa uma nova sessão no projeto. Veja [A lista de sessões](/guide/start#the-session-list). Um projeto pode ter pastas próprias ali, para organizar suas sessões: o menu **⋯** dele → **Nova pasta**, e elas aparecem sob o título do grupo, antes das outras sessões. Veja [Organizar sessões em pastas](/guide/start#sort-sessions-into-folders). Excluir um projeto remove as pastas dele; as sessões continuam.
 
-Para listar só as sessões de um projeto:
+Para listar apenas as sessões de um projeto:
 
-1. No topo da barra lateral, clique no botão de filtro (**Filtrar e agrupar sessões**).
+1. No alto da barra lateral, clique no botão de filtro (**Filtrar e agrupar sessões**).
 2. Em **Projeto**, o menu lista **Todos os projetos** e até oito dos seus projetos (acima dele ficam **Agente** e **Executa em**; **Novo projeto…** e **Agrupar por pasta ou projeto** ficam abaixo). Escolha um projeto.
 
-A lista de sessões passa então a mostrar só as sessões desse projeto, por dia, o botão de filtro fica colorido enquanto há um filtro ativo, e um chip com o nome do projeto aparece sob **Nova sessão**: clique no × dele para ver todas as sessões de novo. Você também pode escolher **Todos os projetos**. Os outros filtros funcionam ao mesmo tempo: escolha um agente em **Agente** (ou um programa em **Executa em**) para mostrar só as sessões dele no projeto. Se o projeto for excluído, a lista volta a mostrar todas as sessões.
+A lista de sessões passa a mostrar apenas as sessões desse projeto, por dia; o botão de filtro fica colorido enquanto um filtro está ativo, e um chip com o nome do projeto aparece sob **Nova sessão**: clique no × dele para ver todas as sessões de novo. Você também pode escolher **Todos os projetos**. Os outros filtros funcionam ao mesmo tempo: escolha um agente em **Agente** (ou um programa em **Executa em**) para mostrar apenas as sessões dele no projeto. Se o projeto for excluído, a lista volta a mostrar todas as sessões.
 
 Nos detalhes do projeto, **Mais** (⋯) → **Só as sessões dele na barra lateral** faz o mesmo, com uma marca de seleção enquanto está ativo; escolha de novo para ver todas as sessões.
 
@@ -686,36 +699,38 @@ As ferramentas de conhecimento nunca trazem os documentos de outro projeto, nem 
 ## Peça a um agente
 
 - "Crie um projeto chamado Impostos 2026 para meus recibos e minha declaração de imposto de renda. As sessões dele devem começar como o Pesquisador, e todos os agentes dele devem saber que os valores estão em EUR."
-- "Crie um projeto chamado Loja para o meu código em ~/code/shop."
-- "O que o meu projeto Tese guarda nos arquivos dele? Mova a planilha de acompanhamento de leituras para dentro dele."
-- "Salve este relatório no meu projeto Tese, na pasta reports dele."
-- "Em quais pastas eu andei trabalhando que ainda não estão em um projeto? Crie projetos para as duas que mais uso."
+- "Crie um projeto chamado Loja para meu código em ~/code/shop."
+- "O que meu projeto Tese guarda nos arquivos dele? Mova a planilha de acompanhamento de leituras para dentro dele."
+- "Salve este relatório no meu projeto Tese, na pasta de relatórios dele."
+- "Em quais pastas eu tenho trabalhado que ainda não estão em um projeto? Crie projetos para as duas que eu mais uso."
 - "Quais dos meus projetos vieram do Claude Code ou do Codex?"
-- "Abra a página Projetos e ordene meus projetos por mais sessões."
-- "Qual dos meus projetos ficou um mês sem nenhuma sessão?"
-- “O que precisa de mim no meu projeto Recuperador denso?”
-- “O que aconteceu no meu projeto Recuperador denso desde a última vez que olhei?”
-- "Não crie um projeto para ~/code/scratch por conta própria."
+- "Mova minha sessão sobre os formulários de imposto para o projeto Impostos 2026."
+- "Tire estas três sessões do projeto delas."
+- "Abra a página Projetos e ordene meus projetos pelo maior número de sessões."
+- "Qual dos meus projetos está há um mês sem nenhuma sessão?"
+- "O que precisa de mim no meu projeto Dense retriever?"
+- "O que aconteceu no meu projeto Dense retriever desde a última vez que olhei?"
+- "Não crie por conta própria um projeto para ~/code/scratch."
 - "Copie ~/Downloads/contract.pdf para o meu projeto Impostos 2026 e faça com que ele trabalhe também com ~/Documents/Receipts."
-- "Agrupe meus projetos Tese e Notas de leitura em um só chamado Tudo para a tese."
-- "Dê uma habilidade ao meu projeto Tese: citar no formato APA 7 e conferir se todo DOI funciona antes de eu entregar um capítulo."
+- "Reúna meus projetos Tese e Notas de leitura em um só, chamado Tudo para a tese."
+- "Dê uma habilidade ao meu projeto Tese: citar no formato APA 7 e verificar se todos os DOIs funcionam antes de eu entregar um capítulo."
 - "Copie a habilidade de redação para o meu projeto Jardim e altere-a lá para usar palavras simples para crianças."
 - "No meu projeto Site da loja, ative a habilidade docker e desative a habilidade deploy do Claude Code, só para esse projeto."
-- "Adicione a pasta ~/Documents/Manuals ao meu conhecimento compartilhado."
-- "Torne meu projeto Impostos 2026 privado: outros projetos não devem poder pesquisá-lo."
-- "Mova a base de conhecimento Contratos para o projeto Impostos 2026 e faça esse projeto parar de pesquisar o conhecimento compartilhado."
+- "Adicione a pasta ~/Documents/Manuals ao meu Conhecimento compartilhado."
+- "Deixe meu projeto Impostos 2026 privado: outros projetos não devem poder pesquisar nele."
+- "Mova a base de conhecimento Contratos para o projeto Impostos 2026 e faça esse projeto parar de pesquisar no Conhecimento compartilhado."
 - "Quais bases de conhecimento eu tenho e quais documentos não puderam ser lidos?"
-- "Compartilhe meu projeto Tese com a Maria para ela poder comentar, por um mês, e com o Nikos para ele poder editar os documentos."
-- "Com quem o meu projeto Tese está compartilhado e o que cada pessoa fez por último?"
+- "Compartilhe meu projeto Tese com a Maria para que ela possa comentar, por um mês, e com o Nikos para que ele possa editar os documentos."
+- "Com quem meu projeto Tese está compartilhado e o que cada pessoa fez por último?"
 - "Responda aos comentários da Maria no Capítulo 3 e depois marque como resolvidos os que você tratou."
 - "Pare de compartilhar meu projeto Tese com o Nikos."
-- “Copie meu projeto Tese para a minha máquina com GPU, sem node_modules, e me avise quando ele chegar lá.”
-- “Mantenha este projeto em sincronia com o laptop.”
-- “Minha pasta do NAS ~/nas/shop é a mesma pasta que /volume2/dev/shop na máquina NAS. Vincule meu projeto Loja ao de lá.”
-- “Quais dos meus projetos compartilham a pasta com outra máquina?”
-- "Meu notebook permite que este servidor o abra. Envie meu projeto Tese daqui para o notebook e mantenha os dois em sincronia."
-- “Mova meu projeto Impostos 2026 para o desktop de casa.”
-- “Envie o projeto Tese para o meu laptop.”
-- “Quais dos meus projetos são mantidos em sincronia com outra máquina, e quais estão esperando ou retidos?”
-- “Sincronize meu projeto Tese com o laptop agora e me diga se algum arquivo foi alterado nas duas.”
-- “Pare de sincronizar meu projeto Tese com a máquina com GPU.”
+- "Copie meu projeto Tese para o meu computador com GPU, sem node_modules, e me avise quando ele chegar lá."
+- "Mantenha este projeto sincronizado com o laptop."
+- "Minha pasta do NAS ~/nas/shop é a mesma pasta que /volume2/dev/shop na máquina do NAS. Vincule meu projeto Loja com o que está lá."
+- "Quais dos meus projetos compartilham a pasta com outra máquina?"
+- "Meu laptop permite que este servidor o acesse. Envie meu projeto Tese daqui para o laptop e mantenha-o sincronizado."
+- "Mova meu projeto Impostos 2026 para o desktop de casa."
+- "Envie o projeto Tese para o meu laptop."
+- "Quais dos meus projetos são mantidos sincronizados com outra máquina e quais estão aguardando ou retidos?"
+- "Sincronize agora meu projeto Tese com o laptop e me avise se algum arquivo foi alterado nos dois."
+- "Pare de sincronizar meu projeto Tese com o computador com GPU."

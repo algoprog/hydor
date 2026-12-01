@@ -1,7 +1,7 @@
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useRoute } from 'wouter';
-import { AlarmClock, Archive, Boxes, CheckCheck, ChevronRight, Ellipsis, Folder, FolderInput, FolderOpen, FolderOutput, FolderPen, FolderPlus, Info, Lock, Pencil, Pin, PinOff, Plus, RotateCcw, SquarePen, Target, Trash2 } from 'lucide-react';
+import { AlarmClock, Archive, Ban, Boxes, Check, CheckCheck, ChevronRight, Ellipsis, Folder, FolderInput, FolderOpen, FolderOutput, FolderPen, FolderPlus, Info, Lock, Pencil, Pin, PinOff, Plus, RotateCcw, Search, SquareCheck, SquarePen, Target, Trash2 } from 'lucide-react';
 import {
   closestCenter,
   DndContext,
@@ -39,10 +39,13 @@ import { NewSpaceDialog, SpaceMark, startInSpace } from '../spaces/parts';
 import { openProject } from '../spaces/ProjectDialog';
 import { loadSpaces, useSpaces, useSpacesStore } from '../spaces/state';
 import { ACTIVE_MS, GROUP_ROWS, groupCount, groupItems, groupSessions, hasBackgroundWork, isFolded, isPlaceKind, lastActivityAt, sessionFolderId, sessionSpaceId, unpickedFolders, type GroupKind, type SessionGroup } from './groups';
-import { deleteSessionFolder, moveToFolder, renameSessionFolder, useSessionFolders } from './folders';
+import { deleteSessionFolder, moveToFolder, renameSessionFolder, startInFolder, useSessionFolders } from './folders';
+import { moveToProject } from './projects';
+import { FIND_PAST } from '../spaces/SpacePick';
 import { openNewFolder } from './FolderDialog';
-import { deleteSession, setFlags, settle } from '../../lib/flags';
+import { deleteSession, setFlags, settle, subagentSessionCount } from '../../lib/flags';
 import { SnoozeItems } from './SnoozeMenu';
+import { rowClicked, selectRow, setRows, toggleRow, useSelection } from './selection';
 import { PrBadge } from '../session/PullRequest';
 import { ChildNest, nestChildren } from '../children/Nest';
 import { AreaTouchSensor, MOUSE_DRAG, TOUCH_DRAG, touchDragArea } from '../../lib/dragTouch';
@@ -129,6 +132,14 @@ const orderable = (kind: GroupKind) => kind === 'active' || kind === 'pinned';
 /** A space's or a folder's group: under Projects, with a heading that folds it, and dragged by that heading. */
 const isPlace = (g: SessionGroup) => isPlaceKind(g.kind);
 const PIN_ZONE = 'zone:pin';
+/** A project's heading, as a place to drop a session: "proj:<project id>". */
+const PROJ = 'proj:';
+/**
+ * The row of an active session in its folder or project (it shows there too, beside its row in Active) has this in front
+ * of its key for dragging, so no id is in the list twice; Active's row keeps the key.
+ */
+const DUP = 'dup:';
+const keyOf = (id: string) => (id.startsWith(DUP) ? id.slice(DUP.length) : id);
 /** A folder you made, as a place to drop a session: its group's id ("box:<folder id>"). */
 const BOX = 'box:';
 /** Rows under a project's, a folder's heading: set in from it, along a line that runs down from its arrow. */
@@ -211,12 +222,24 @@ interface RowProps {
   place?: boolean;
   /** In the Pinned group, which says so: no pin mark. */
   inPinned?: boolean;
+  /** The row of an active session in its place (it has one in Active too): its own id to drag by. */
+  dup?: boolean;
+  /** What the list glides the row by when it is not the session's key (the Active row of a session that shows in its place too). */
+  flip?: string;
 }
 
-/** Asking before a session is deleted: its transcript goes, for every app that shows it. */
-export const deleteDialog = (s: SessionSummary) => ({
+/**
+ * Asking before a session is deleted: its transcript goes, for every app that shows it. `subagents`: how many of its
+ * subagent sessions go with it (subagentSessionCount; 0 when there are none or the server could not say).
+ */
+export const deleteDialog = (s: SessionSummary, subagents = 0) => ({
   title: 'Delete this session?',
-  body: <>The transcript is removed from disk ({agentName(s.agent, s.acpName)} history included), so it disappears from the CLI and VS Code too. This cannot be undone.</>,
+  body: (
+    <>
+      <>The transcript is removed from disk ({agentName(s.agent, s.acpName)} history included), so it disappears from the CLI and VS Code too. This cannot be undone.</>
+      {subagents > 0 && <> {subagents === 1 ? tr('Its subagent session is deleted with it.') : tr(`Its ${subagents} subagent sessions are deleted with it.`)}</>}
+    </>
+  ),
   confirm: 'Delete',
   danger: true,
 });
@@ -274,6 +297,36 @@ function AgentTag({ a }: { a: Assistant }) {
 const FADE = '[mask-image:linear-gradient(to_left,transparent_26px,black_54px)]';
 const HOVER_FADE = 'group-hover:[mask-image:linear-gradient(to_left,transparent_26px,black_54px)] group-focus-within:[mask-image:linear-gradient(to_left,transparent_26px,black_54px)]';
 
+/** A row's box: a real checkbox over its icon, which toggles that row alone and never opens the session. */
+function SelectBox({ s, picked, show, touch }: { s: SessionSummary; picked: boolean; show: boolean; touch: boolean }) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={picked}
+      aria-label={`Select ${s.title}`}
+      tabIndex={show ? 0 : -1}
+      // Its own press: not the row's (open it, or pick it up to drag), and not the drawer's (a tap on a button closes it).
+      onPointerDown={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+      onTouchStart={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        toggleRow(s.key);
+      }}
+      className={cx(
+        'absolute -inset-1.5 flex items-center justify-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-accent/50',
+        show ? 'opacity-100' : cx('pointer-events-none opacity-0', !touch && 'group-hover/ico:pointer-events-auto group-hover/ico:opacity-100'),
+      )}
+    >
+      <span className={cx('flex h-[15px] w-[15px] items-center justify-center rounded-[4px] border transition-colors', picked ? 'border-accent bg-accent text-white' : 'border-fg-3 bg-bg-1 hover:border-fg-2')}>
+        {picked && <Check size={11} strokeWidth={3} />}
+      </span>
+    </button>
+  );
+}
+
 /**
  * What a row shows; also the floating copy while it is dragged. Two lines: the title, then the agent it started as
  * (unless the usual one: useRowAgent), and what it is doing, or the folder and when it was last active. In a space's
@@ -292,7 +345,10 @@ const RowBody = memo(function RowBody({
   lifted,
   place,
   inPinned,
+  selectable,
 }: Pick<RowProps, 's' | 'active' | 'home' | 'place' | 'inPinned'> & {
+  /** A row of the list itself (not a subagent's, a starting session's or the one being dragged): it can be picked with others (selection.ts). */
+  selectable?: boolean;
   renaming?: boolean;
   onRename?: RowProps['onRename'];
   onMore?: RowProps['onMore'];
@@ -304,6 +360,8 @@ const RowBody = memo(function RowBody({
   const running = !!a;
   const agent = useRowAgent(s);
   const oneLine = place && !agent;
+  const picked = useSelection((x) => !!selectable && x.keys.includes(s.key));
+  const picking = useSelection((x) => !!selectable && x.keys.length > 0);
   // A turn finished since the session was last looked at.
   const unread = !active && !!s.doneAt && s.doneAt > (s.seenAt ?? 0) && !(a && (isWorking(a) || a.status === 'waiting'));
   // A folder renamed anywhere shows its new name at once.
@@ -372,14 +430,16 @@ const RowBody = memo(function RowBody({
     </button>
   );
   const icon = (
-    <span className={cx('relative shrink-0', !oneLine && 'mt-[3px]')}>
-      <AgentIcon agent={s.agent} name={s.acpName} size={15} />
+    <span className={cx('relative shrink-0', !oneLine && 'mt-[3px]', selectable && 'group/ico')}>
+      {/* While any session is picked, every icon is a box; otherwise one turns into a box under the pointer (on a computer). */}
+      <AgentIcon agent={s.agent} name={s.acpName} size={15} className={cx(selectable && (picking ? 'invisible' : !touch && 'group-hover/ico:invisible'))} />
+      {selectable && <SelectBox s={s} picked={picked} show={picking} touch={!!touch} />}
       <StatusDot s={s} className={cx('absolute -right-0.5 -bottom-0.5 ring-2', active ? 'ring-bg-3' : menuOpen ? 'ring-bg-2' : 'ring-sidebar group-hover:ring-bg-2')} />
     </span>
   );
   const row = cx(
     'group relative flex w-full gap-2.5 rounded-[10px] px-2.5 text-left transition-colors',
-    lifted ? 'bg-bg-2 shadow-lg ring-1 ring-line-2' : active ? 'bg-bg-3' : menuOpen ? 'bg-bg-2' : 'hover:bg-bg-2',
+    lifted ? 'bg-bg-2 shadow-lg ring-1 ring-line-2' : picked ? 'bg-accent/10 ring-1 ring-accent/40 ring-inset' : active ? 'bg-bg-3' : menuOpen ? 'bg-bg-2' : 'hover:bg-bg-2',
   );
 
   if (oneLine) {
@@ -474,24 +534,30 @@ interface DragBits {
   lifted: boolean;
 }
 
-function RowShell({ s, active, home, renaming, onRename, onMenu, onMore, menuOpen, touch, eager, place, inPinned, drag }: RowProps & { drag: DragBits }) {
+function RowShell({ s, active, home, renaming, onRename, onMenu, onMore, menuOpen, touch, eager, place, inPinned, flip, drag }: RowProps & { drag: DragBits }) {
   // One line in a project's or a folder's group, unless it names its agent (RowBody).
   const oneLine = place && !useRowAgent(s);
+  const picked = useSelection((x) => x.keys.includes(s.key));
   return (
     <div
       ref={drag.ref}
       style={drag.style}
       {...drag.attrs}
-      data-flip={s.key}
+      data-flip={flip ?? s.key}
+      data-select-key={s.key}
       role="button"
+      aria-selected={picked}
       tabIndex={0}
-      onClick={() => {
+      onClick={(e) => {
         if (renaming || Date.now() - lastDragEnd < 300) return;
+        // Ctrl/⌘, Shift, or a tap while some are picked, pick rows; a plain click lets them go and opens the session.
+        if (rowClicked(s.key, e, touch)) return;
         openSession(s.key);
       }}
       onKeyDown={(e) => {
         if (renaming) return;
-        if (e.key === 'Enter') openSession(s.key);
+        if (e.key === 'Enter') (rowClicked(s.key, {}, false), openSession(s.key));
+        else if (e.key === ' ') (e.preventDefault(), toggleRow(s.key));
         else if (e.key === 'F2') onRename(s.key);
       }}
       onContextMenu={(e) => {
@@ -508,7 +574,7 @@ function RowShell({ s, active, home, renaming, onRename, onMenu, onMore, menuOpe
         drag.lifted && 'opacity-40',
       )}
     >
-      <RowBody s={s} active={active} home={home} renaming={renaming} onRename={onRename} onMore={onMore} menuOpen={menuOpen} touch={touch} place={place} inPinned={inPinned} />
+      <RowBody s={s} active={active} home={home} renaming={renaming} onRename={onRename} onMore={onMore} menuOpen={menuOpen} touch={touch} place={place} inPinned={inPinned} selectable />
     </div>
   );
 }
@@ -524,14 +590,14 @@ const SortableRow = memo(function SortableRow(p: RowProps) {
 });
 
 /** A session still starting: it opens its page, and has no menu and no drag until it has started. */
-const StartingRow = memo(function StartingRow({ s, active, home, touch, place }: RowProps) {
+const StartingRow = memo(function StartingRow({ s, active, home, touch, place, flip }: RowProps) {
   return (
     <div
       role="button"
       tabIndex={0}
       onClick={() => go(sessionPath(s.key))}
       onKeyDown={(e) => e.key === 'Enter' && go(sessionPath(s.key))}
-      data-flip={s.key}
+      data-flip={flip ?? s.key}
       className="press cursor-default rounded-[10px] outline-none select-none [-webkit-touch-callout:none] focus-visible:ring-2 focus-visible:ring-accent/50"
     >
       <RowBody s={s} active={active} home={home} touch={touch} place={place} />
@@ -541,8 +607,12 @@ const StartingRow = memo(function StartingRow({ s, active, home, touch, place }:
 
 /** A dated row: it can be dropped on Pinned to pin it, but dated groups keep their order. */
 const DraggableRow = memo(function DraggableRow(p: RowProps) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: p.s.key, disabled: p.renaming });
-  return <RowShell {...p} drag={{ ref: setNodeRef, attrs: { ...attributes, ...(listeners as HTMLAttributes<HTMLDivElement>) }, lifted: isDragging }} />;
+  const id = p.dup ? DUP + p.s.key : p.s.key;
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id, disabled: p.renaming });
+  // Renaming is of this row alone: the list keeps the row's id, not the session's key.
+  const rename = p.onRename;
+  const onRename = useCallback((k: string | null) => rename(k === null ? null : id), [rename, id]);
+  return <RowShell {...p} onRename={onRename} drag={{ ref: setNodeRef, attrs: { ...attributes, ...(listeners as HTMLAttributes<HTMLDivElement>) }, lifted: isDragging }} />;
 });
 
 /**
@@ -760,7 +830,9 @@ function sourceLines(from: FolderSource[], accounts?: AgentAccount[]) {
  * and its ⋯ can make it a project. A folder whose work began outside Hydor shows the marks of the agents its sessions
  * came from after its name, and its tooltip and ⋯ say which apps they were started in.
  */
-function PlaceHead({ g, folded, home, onFold, handle, lifted, touch }: { g: SessionGroup; folded: boolean; home?: string; onFold?: () => void; handle?: PlaceHandle; lifted?: boolean; touch?: boolean }) {
+function PlaceHead({ g, folded, home, onFold, handle, lifted, touch, hot }: { g: SessionGroup; folded: boolean; home?: string; onFold?: () => void; handle?: PlaceHandle; lifted?: boolean; touch?: boolean; hot?: boolean }) {
+  // A project's heading takes a session dropped on it (not the copy that follows the pointer).
+  const { setNodeRef: dropRef } = useDroppable({ id: PROJ + (g.space?.id ?? ''), disabled: !g.space || !!lifted });
   const unread = folded && groupItems(g).some(unreadOf);
   const [renaming, setRenaming] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -780,7 +852,11 @@ function PlaceHead({ g, folded, home, onFold, handle, lifted, touch }: { g: Sess
   const shown = <span className="flex w-[15px] shrink-0 justify-center">{project ? <SpaceMark s={project} size={14} /> : <Folder size={14} className="text-fg-3" />}</span>;
   const chevron = <ChevronRight size={12} className={cx('shrink-0 text-fg-3 transition-transform duration-200', !folded && 'rotate-90')} />;
   return (
-    <div data-tip="groups" className={cx('group/head relative flex items-center py-0.5', lifted ? 'rounded-lg bg-bg-2 shadow-lg ring-1 ring-line-2' : 'sticky top-0 z-[1] bg-sidebar')}>
+    <div
+      ref={dropRef}
+      data-tip="groups"
+      className={cx('group/head relative flex items-center py-0.5', lifted ? 'rounded-lg bg-bg-2 shadow-lg ring-1 ring-line-2' : cx('sticky top-0 z-[1] transition-colors', hot ? 'rounded-lg bg-bg-2 ring-1 ring-accent/60 ring-inset' : 'bg-sidebar'))}
+    >
       {renaming ? (
         <PlaceRename g={g} onDone={() => setRenaming(false)} />
       ) : (
@@ -977,9 +1053,15 @@ function BoxHead({ g, folded, hot, touch, onFold }: { g: SessionGroup; folded: b
           <IconButton ref={more} size="sm" label={`More for “${g.label}”`} active={menu} onClick={(e) => (e.stopPropagation(), setMenu(true))}>
             <Ellipsis size={13} />
           </IconButton>
+          <IconButton size="sm" label={`New session in ${g.label}`} onClick={() => startInFolder(g.box!)}>
+            <SquarePen size={13} />
+          </IconButton>
         </div>
       )}
       <Popover anchor={more} open={menu} onClose={() => setMenu(false)} width={190} align="end">
+        <MenuItem icon={<SquarePen size={14} />} onClick={() => (setMenu(false), startInFolder(g.box!))}>
+          New session
+        </MenuItem>
         <MenuItem icon={<Pencil size={14} />} onClick={() => (setMenu(false), setRenaming(true))}>
           Rename
         </MenuItem>
@@ -1022,6 +1104,45 @@ function FolderItems({ s, onDone }: { s: SessionSummary; onDone: () => void }) {
       <MenuItem icon={<FolderPlus size={14} />} onClick={() => (onDone(), openNewFolder({ space, moving: s }))}>
         New folder…
       </MenuItem>
+    </>
+  );
+}
+
+/**
+ * A session's menu, on Move to project: the projects, the session's own ticked (a search box past a few, as the
+ * project pickers have), and No project. Only its project changes: it keeps working in its folder.
+ */
+function ProjectItems({ s, onDone }: { s: SessionSummary; onDone: () => void }) {
+  const spaces = useSpaces();
+  const [q, setQ] = useState('');
+  const list = spaces ?? [];
+  const own = sessionSpaceId(s);
+  const cur = own && list.some((x) => x.id === own) ? own : null;
+  const low = q.trim().toLowerCase();
+  const shown = list.filter((x) => !low || x.name.toLowerCase().includes(low));
+  const pick = (id: string | null) => (id !== cur && moveToProject(s, id), onDone());
+  return (
+    <>
+      <MenuLabel>Move to project</MenuLabel>
+      {list.length > FIND_PAST && (
+        <label className="mx-1 mb-1 flex h-8 items-center gap-2 rounded-lg bg-bg-2 px-2.5">
+          <Search size={13} className="shrink-0 text-fg-3" />
+          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a project" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-fg-3" />
+        </label>
+      )}
+      <div className={cx(list.length > FIND_PAST && 'max-h-[260px] overflow-y-auto')}>
+        {shown.map((x) => (
+          <MenuItem key={x.id} icon={<SpaceMark s={x} size={16} />} checked={x.id === cur} onClick={() => pick(x.id)}>
+            <span translate="no">{x.name}</span>
+          </MenuItem>
+        ))}
+        {!shown.length && <div className="px-3 py-2 text-[12.5px] text-fg-3">No project’s name has that in it</div>}
+      </div>
+      <MenuSep />
+      <MenuItem icon={<Ban size={15} />} checked={cur === null} onClick={() => pick(null)}>
+        No project
+      </MenuItem>
+      <div className="px-2.5 pt-1 pb-1.5 text-[12px] leading-4 text-fg-3">It keeps working in its folder: only its project changes.</div>
     </>
   );
 }
@@ -1075,6 +1196,8 @@ export function SessionList({ query }: { query: string }) {
   const [snoozing, setSnoozing] = useState(false);
   /** The session's menu shows the folders it can go in. */
   const [moving, setMoving] = useState(false);
+  /** The session's menu shows the projects it can go to. */
+  const [projecting, setProjecting] = useState(false);
   /** The folder whose name is being changed from a session's menu. */
   const [namingFolder, setNamingFolder] = useState<string | null>(null);
   // The + on the Projects heading: its menu, and the dialog for a new project or a group of them.
@@ -1155,11 +1278,21 @@ export function SessionList({ query }: { query: string }) {
     return () => clearTimeout(timer);
   }, [groups]);
 
+  // An active session shows in Active and in its place too (groups.ts): the sessions with two rows.
+  const dupKeys = useMemo(() => {
+    const out = new Set<string>();
+    const act = groups.find((g) => g.kind === 'active');
+    if (!act) return out;
+    const keys = new Set(act.items.map((s) => s.key));
+    for (const g of groups) if (g.kind === 'box' || isPlace(g)) for (const s of groupItems(g)) if (keys.has(s.key)) out.add(s.key);
+    return out;
+  }, [groups]);
+  // The group of each row by its id for dragging: a session's key, but `dup:<key>` for its row in its place while it is active too.
   const groupOf = useMemo(() => {
     const m = new Map<string, 'active' | 'pinned' | 'dated'>();
-    for (const g of groups) for (const s of groupItems(g)) m.set(s.key, g.kind === 'active' || g.kind === 'pinned' ? g.kind : 'dated');
+    for (const g of groups) for (const s of groupItems(g)) m.set(g.kind === 'active' || g.kind === 'pinned' || !dupKeys.has(s.key) ? s.key : DUP + s.key, g.kind === 'active' || g.kind === 'pinned' ? g.kind : 'dated');
     return m;
-  }, [groups]);
+  }, [groups, dupKeys]);
   const keysOf = (kind: 'active' | 'pinned') => groups.find((g) => g.kind === kind)?.keys ?? [];
   /** Folds a group or opens it; the 200 changed last are kept. */
   const fold = (g: SessionGroup) => {
@@ -1169,25 +1302,37 @@ export function SessionList({ query }: { query: string }) {
     useUI.getState().set({ groupFolds: { ...Object.fromEntries(Object.entries(rest).slice(-199)), [g.id]: !shut } });
   };
 
-  // A space's or a folder's group: the nearest of those groups. Active or Pinned: the nearest row of the same group.
-  // A dated row: only a Pinned row or the pin zone right under the pointer, or a folder's heading it can go in (one of
-  // its own project, or outside any for a session in none; not the folder it is in).
+  // A space's or a folder's group: the nearest of those groups. Active or Pinned: a folder's or a project's heading it fits
+  // with the pointer on it, else the nearest row of the same group. A dated row: only a Pinned row or the pin zone right
+  // under the pointer, or a fitting heading (a folder of its own project, or outside any for a session in none, not the
+  // folder it is in; a project that is not its own).
+  const ownSpace = (s: SessionSummary) => {
+    const sid = sessionSpaceId(s);
+    return sid && spaces?.some((x) => x.id === sid) ? sid : null;
+  };
   const fits = (boxId: string, key: string) => {
     const s = byKey[key];
     const f = folders.find((x) => BOX + x.id === boxId);
     if (!s || !f || f.id === sessionFolderId(s)) return false;
-    const sid = sessionSpaceId(s);
-    const space = sid && spaces?.some((x) => x.id === sid) ? sid : null;
-    return (f.space ?? null) === space;
+    return (f.space ?? null) === ownSpace(s);
+  };
+  const fitsProject = (projId: string, key: string) => {
+    const s = byKey[key];
+    const id = projId.slice(PROJ.length);
+    return !!s && !!spaces?.some((x) => x.id === id) && ownSpace(s) !== id;
   };
   const collision: CollisionDetection = (args) => {
-    if (String(args.active.id).startsWith(PLACE)) return closestCenter({ ...args, droppableContainers: args.droppableContainers.filter((c) => String(c.id).startsWith(PLACE)) });
-    const from = groupOf.get(String(args.active.id));
-    if (from === 'dated')
-      return pointerWithin({
-        ...args,
-        droppableContainers: args.droppableContainers.filter((c) => c.id === PIN_ZONE || groupOf.get(String(c.id)) === 'pinned' || (String(c.id).startsWith(BOX) && fits(String(c.id), String(args.active.id)))),
-      });
+    const id = String(args.active.id);
+    if (id.startsWith(PLACE)) return closestCenter({ ...args, droppableContainers: args.droppableContainers.filter((c) => String(c.id).startsWith(PLACE)) });
+    const key = keyOf(id);
+    const from = groupOf.get(id);
+    const headings = args.droppableContainers.filter((c) => {
+      const cid = String(c.id);
+      return (cid.startsWith(BOX) && fits(cid, key)) || (cid.startsWith(PROJ) && fitsProject(cid, key));
+    });
+    if (from === 'dated') return pointerWithin({ ...args, droppableContainers: [...headings, ...args.droppableContainers.filter((c) => c.id === PIN_ZONE || groupOf.get(String(c.id)) === 'pinned')] });
+    const onHeading = pointerWithin({ ...args, droppableContainers: headings });
+    if (onHeading.length) return onHeading;
     return closestCenter({ ...args, droppableContainers: args.droppableContainers.filter((c) => groupOf.get(String(c.id)) === from) });
   };
 
@@ -1221,12 +1366,17 @@ export function SessionList({ query }: { query: string }) {
       if (String(over.id).startsWith(PLACE)) dropPlace(String(active.id).slice(PLACE.length), String(over.id).slice(PLACE.length));
       return;
     }
-    const key = String(active.id);
-    const from = groupOf.get(key);
-    // Dropped on a folder's heading: it goes in.
+    const id = String(active.id);
+    const key = keyOf(id);
+    const from = groupOf.get(id);
+    const s = byKey[key];
+    // Dropped on a folder's or a project's heading: it goes in (an active or pinned one stays in Active or Pinned too).
     if (String(over.id).startsWith(BOX)) {
-      const s = byKey[key];
-      if (s && from === 'dated') moveToFolder(s, String(over.id).slice(BOX.length));
+      if (s && fits(String(over.id), key)) moveToFolder(s, String(over.id).slice(BOX.length));
+      return;
+    }
+    if (String(over.id).startsWith(PROJ)) {
+      if (s && fitsProject(String(over.id), key)) moveToProject(s, String(over.id).slice(PROJ.length));
       return;
     }
     const to = over.id === PIN_ZONE ? 'pinned' : groupOf.get(String(over.id));
@@ -1248,6 +1398,11 @@ export function SessionList({ query }: { query: string }) {
   };
 
   const onRename = useCallback((key: string | null) => setRenaming(key), []);
+  // The rows showing, top to bottom, each session once, and the session open: where a Shift+click range runs (selection.ts).
+  useEffect(() => {
+    const keys = [...document.querySelectorAll<HTMLElement>('[data-select-key]')].map((el) => el.dataset.selectKey!);
+    setRows([...new Set(keys)], activeKey);
+  });
   const onMenu = useCallback(
     (s: SessionSummary, el: HTMLElement) => {
       if (coarse) return; // a long press on a phone picks the row up; its ⋯ has the menu there
@@ -1255,6 +1410,7 @@ export function SessionList({ query }: { query: string }) {
       setMenuByButton(false);
       setSnoozing(false);
       setMoving(false);
+      setProjecting(false);
       setMenu(s);
     },
     [coarse],
@@ -1265,6 +1421,7 @@ export function SessionList({ query }: { query: string }) {
     setMenuByButton(true);
     setSnoozing(false);
     setMoving(false);
+    setProjecting(false);
     setMenu((m) => (m?.key === s.key ? null : s));
   }, []);
 
@@ -1276,7 +1433,7 @@ export function SessionList({ query }: { query: string }) {
   }, [activeKey]);
   const onDelete = useCallback(
     async (s: SessionSummary) => {
-      if (!(await confirm(deleteDialog(s)))) return;
+      if (!(await confirm(deleteDialog(s, await subagentSessionCount(s.key))))) return;
       if (s.key === openKey.current) go('/');
       deleteSession(s.key).catch(toastError);
     },
@@ -1310,7 +1467,7 @@ export function SessionList({ query }: { query: string }) {
       </div>
     );
 
-  const dragging = dragKey ? byKey[dragKey] : null;
+  const dragging = dragKey ? byKey[keyOf(dragKey)] : null;
   const draggingPlace = dragPlace ? groups.find((g) => g.id === dragPlace) : undefined;
   const datedDrag = !!dragKey && groupOf.get(dragKey) === 'dated';
   // Dragging a dated session shows where to drop it to pin it while there are no Pinned rows to drop it among: no
@@ -1341,13 +1498,16 @@ export function SessionList({ query }: { query: string }) {
   });
   // Rows drawn so far: the first ones are drawn at once, the rest as they come near.
   let drawn = 0;
-  const rowsOf = (list: SessionSummary[], o: { place: boolean; inPinned?: boolean; sortable?: boolean }) =>
+  const rowsOf = (list: SessionSummary[], o: { place: boolean; inPinned?: boolean; sortable?: boolean; inActive?: boolean }) =>
     list.map((s) => {
+      // An active session that shows in its place too has two rows: the place's has an id of its own to drag and rename
+      // by, and Active's glides by one of its own (a row appears in Active, rather than gliding away from its place).
+      const dup = o.place && dupKeys.has(s.key);
       const p: RowProps = {
         s,
         active: s.key === activeKey,
         home,
-        renaming: renaming === s.key,
+        renaming: renaming === (dup ? DUP + s.key : s.key),
         onRename,
         onMenu,
         onMore,
@@ -1356,9 +1516,12 @@ export function SessionList({ query }: { query: string }) {
         eager: drawn++ < 30,
         place: o.place,
         inPinned: o.inPinned,
+        ...(dup ? { dup } : {}),
+        ...(o.inActive && dupKeys.has(s.key) ? { flip: `active:${s.key}` } : {}),
       };
       const row = isStartingKey(s.key) ? <StartingRow key={s.key} {...p} /> : o.sortable ? <SortableRow key={s.key} {...p} /> : <DraggableRow key={s.key} {...p} />;
-      const kids = nest.byParent.get(s.key);
+      // Its subagents show under one row: Active's, while it is in Active.
+      const kids = dup ? undefined : nest.byParent.get(s.key);
       if (!kids) return row;
       return (
         <Fragment key={s.key}>
@@ -1432,11 +1595,11 @@ export function SessionList({ query }: { query: string }) {
     );
     const body = (handle?: PlaceHandle) => {
       if (g.kind === 'box') return boxBlock(g);
-      const rows = rowsOf(visible, { place, inPinned: g.kind === 'pinned', sortable });
+      const rows = rowsOf(visible, { place, inPinned: g.kind === 'pinned', sortable, inActive: g.kind === 'active' });
       return (
         <>
           {place ? (
-            <PlaceHead g={g} folded={shutNow} home={home} onFold={() => fold(g)} handle={handle} touch={coarse} />
+            <PlaceHead g={g} folded={shutNow} home={home} onFold={() => fold(g)} handle={handle} touch={coarse} hot={!!g.space && overGroup === PROJ + g.space.id} />
           ) : g.kind === 'active' || g.kind === 'pinned' ? (
             <SectionHead label={g.label} folded={!!sectionFolds?.[g.kind]} count={g.items.length} unread={g.items.some(unreadOf)} onFold={() => foldSection(g.kind as 'active' | 'pinned')} />
           ) : (
@@ -1472,7 +1635,7 @@ export function SessionList({ query }: { query: string }) {
     else if (last && last.kind !== 'one' && last.kind === run) last.items.push(it);
     else listed.push({ kind: run, first: it.i, items: [it] });
   }
-  const closeMenu = () => (setMenu(null), setSnoozing(false), setMoving(false));
+  const closeMenu = () => (setMenu(null), setSnoozing(false), setMoving(false), setProjecting(false));
 
   return (
     <DndContext
@@ -1488,7 +1651,7 @@ export function SessionList({ query }: { query: string }) {
         } else setDragKey(id);
         setMenu(null);
       }}
-      onDragOver={({ over }) => setOverGroup(!over ? null : over.id === PIN_ZONE ? 'pinned' : String(over.id).startsWith(BOX) ? String(over.id) : (groupOf.get(String(over.id)) ?? null))}
+      onDragOver={({ over }) => setOverGroup(!over ? null : over.id === PIN_ZONE ? 'pinned' : String(over.id).startsWith(BOX) || String(over.id).startsWith(PROJ) ? String(over.id) : (groupOf.get(String(over.id)) ?? null))}
       onDragEnd={onDragEnd}
       onDragCancel={() => {
         setDragKey(null);
@@ -1497,7 +1660,7 @@ export function SessionList({ query }: { query: string }) {
       }}
       accessibility={{
         screenReaderInstructions: {
-          draggable: 'Drag to move this session. Active and Pinned keep the order you set; drop a session on Pinned to pin it, or on a folder to put it in. Drag a project or folder by its name to move its group.',
+          draggable: 'Drag to move this session. Active and Pinned keep the order you set; drop a session on Pinned to pin it, or on a folder or a project to put it there. Drag a project or folder by its name to move its group.',
         },
       }}
     >
@@ -1586,11 +1749,21 @@ export function SessionList({ query }: { query: string }) {
         </DragOverlay>,
         document.body,
       )}
-      <Popover anchor={menuAnchor} open={!!menu} onClose={closeMenu} width={snoozing ? 240 : moving ? 230 : 190} align={menuByButton ? 'end' : 'start'}>
+      <Popover anchor={menuAnchor} open={!!menu} onClose={closeMenu} width={snoozing ? 240 : moving || projecting ? 230 : 190} align={menuByButton ? 'end' : 'start'}>
         {menu && snoozing && <SnoozeItems s={menu} onDone={closeMenu} />}
         {menu && moving && <FolderItems s={menu} onDone={closeMenu} />}
-        {menu && !snoozing && !moving && (
+        {menu && projecting && <ProjectItems s={menu} onDone={closeMenu} />}
+        {menu && !snoozing && !moving && !projecting && (
           <>
+            <MenuItem
+              icon={<SquareCheck size={14} />}
+              onClick={() => {
+                selectRow(menu.key);
+                setMenu(null);
+              }}
+            >
+              Select
+            </MenuItem>
             <MenuItem
               icon={<Pencil size={14} />}
               onClick={() => {
@@ -1624,6 +1797,11 @@ export function SessionList({ query }: { query: string }) {
             {byFolder && !spaceFilter && (
               <MenuItem icon={<FolderInput size={14} />} onClick={() => setMoving(true)}>
                 Move to folder
+              </MenuItem>
+            )}
+            {!!spaces?.length && (
+              <MenuItem icon={<Boxes size={14} />} onClick={() => setProjecting(true)}>
+                Move to project
               </MenuItem>
             )}
             {menu.snoozedUntil ? (

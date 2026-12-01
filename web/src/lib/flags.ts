@@ -45,6 +45,19 @@ export async function deleteSession(key: string) {
   }
 }
 
+/**
+ * How many subagent sessions would be deleted with this session (0 when the server cannot say: the dialog then keeps its
+ * usual words). Nothing is changed by asking.
+ */
+export async function subagentSessionCount(key: string): Promise<number> {
+  try {
+    const r = await post<{ also?: string[] }>('/api/sessions/bulk', { keys: [key], action: 'delete', dryRun: true });
+    return Array.isArray(r?.also) ? r.also.length : 0;
+  } catch {
+    return 0;
+  }
+}
+
 /** Finished work out of the way: the agent process stops and the session counts as read. */
 export async function settle(s: SessionSummary) {
   try {

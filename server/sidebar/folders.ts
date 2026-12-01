@@ -107,6 +107,18 @@ export function moveSessionToFolder(db: DB, key: string, folder: unknown, set: (
   set(f.id);
 }
 
+/**
+ * The folder a session may start in: `folder` (what POST /api/sessions carried in extra.folder), kept only when that folder exists
+ * and is of the session's project `space` (a folder outside any project: only for a session in none). Else undefined, with no error.
+ */
+export function folderAtStart(db: DB, folder: unknown, space: unknown): string | undefined {
+  if (typeof folder !== 'string' || !folder) return undefined;
+  const f = sessionFolders(db).find((x) => x.id === folder);
+  if (!f) return undefined;
+  const mine = typeof space === 'string' && space ? space : '';
+  return (f.space ?? '') === mine ? f.id : undefined;
+}
+
 export const sessionFoldersFeature: Feature = {
   id: 'session-folders',
   routes(d) {

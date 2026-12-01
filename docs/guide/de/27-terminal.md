@@ -196,25 +196,26 @@ So funktionieren alle:
 
 ### Sitzungen
 
-| Befehl | Was er tut |
+| Befehl | Was er macht |
 | --- | --- |
-| `hydor sessions` | Deine neuesten Sitzungen, jede mit einer Markierung: ● arbeitet, ● braucht dich, ✓ fertig, ✗ Fehler. Seine Verben tun, was das Menü einer Sitzung tut: `search`, `rename`, `archive` und `unarchive`, `pin` und `unpin`, `read`, `snooze`, `move` in ein Projekt, `fork`, `goal` (ohne Worte zeigt es das Ziel: seinen Stand, die Runde, jede Prüfung, was es gekostet hat und eine offene Frage; mit Worten setzt es ein Ziel, und der Agent schlägt die Prüfungen vor; `--start` drückt **Starten** dafür, `--answer 1,3` beantwortet seine Frage mit den angezeigten Nummern (dazu passen `--other "ein eigener Weg"` und `--note`), `--wait` hält die Frage an, `--more rounds=8,usd=5,minutes=60` gibt ihm mehr, `--rule "…"` fügt eine Regel hinzu, und `--pause`, `--resume` und `--clear` steuern es: eine Aktion pro Aufruf, und nichts startet, bis du **Starten** drückst, hier oder in der App), `share` (ein schreibgeschützter Link), `changes` (die Dateien, die er geändert hat), `commands` (die Befehle, die er ausgeführt hat), `queue` (die wartenden Nachrichten, sowie `queue clear` und `queue remove`), `show`, `export` (die Unterhaltung als Markdown-Datei, `-o -` zum Ausgeben, oder `--library` als Dokument im Projekt der Sitzung), `send`, `stop` und `delete`. |
-| `hydor inbox` | Was auf dich wartet (Genehmigungen, Fragen, ein Key, den ein Agent angefragt hat, ein Skill zur Prüfung): `list`, und `show` für einen Eintrag, mit dem Ort, an dem du ihn beantwortest. |
-| `hydor outbox` | Aufrufe, die auf dein OK warten (die Tools eines verbundenen Kontos auf „Zuerst fragen“): `list`, `show` für einen mit seiner Eingabe, `send` (unverändert oder mit `--set NAME=value`, um ein Feld zu ändern) und `drop`. |
-| `hydor away` | Was seit deinem letzten Besuch passiert ist, wie es **Während du weg warst** auf der Startseite zeigt: was auf dich wartet, Sitzungen, die fertig wurden oder fehlgeschlagen sind, was von selbst lief, mit seinen Kosten, und was heute als Nächstes läuft. `hydor away seen` markiert alles als gesehen. |
+| `hydor sessions` | Deine neuesten Sitzungen, jeweils mit einer Markierung: ● arbeitet, ● braucht dich, ✓ fertig, ✗ Fehler. Die Verben tun dasselbe wie das Menü einer Sitzung: `search`, `rename`, `archive` und `unarchive` (die Hydor-Subagent-Sitzungen einer Sitzung gehen mit ihr ins Archiv und kommen mit ihr zurück), `pin` und `unpin`, `read`, `snooze`, `move` in ein Projekt (`hydor sessions move 6f1e thesis`, oder `none`: Nur das Projekt ändert sich, die Sitzung arbeitet weiter in ihrem Ordner, verlässt ihren Ordner in der Seitenleiste, und ihre Subagent-Sitzungen ziehen mit um), `fork`, `goal` (ohne Worte zeigt es das Ziel: seinen Status, die Runde, jede Prüfung, was es verbraucht hat und eine mögliche Frage; mit Worten legt es ein Ziel fest, und der Agent schlägt die Prüfungen vor; `--start` drückt bei ihnen auf **Starten**, `--answer 1,3` beantwortet die Frage anhand der angezeigten Nummern (`--other "a way of your own"` und `--note` gehören dazu), `--wait` hält die Frage zurück, `--more rounds=8,usd=5,minutes=60` gibt mehr, `--rule "…"` fügt eine Regel hinzu, und `--pause`, `--resume` und `--clear` steuern es: eine Aktion pro Aufruf, und nichts startet, bevor du auf **Starten** drückst, hier oder in der App), `share` (ein schreibgeschützter Link), `changes` (die geänderten Dateien), `commands` (die ausgeführten Befehle), `queue` (die wartenden Nachrichten, sowie `queue clear` und `queue remove`), `show`, `export` (die Unterhaltung als Markdown-Datei, mit `-o -` zum Ausgeben, oder mit `--library` als Dokument im Projekt der Sitzung), `send`, `stop` und `delete` (es fragt zuerst nach und nennt die Subagent-Sitzungen, die mit der Sitzung gelöscht werden, falls es welche gibt; sie lassen sich nicht wiederherstellen). |
+| `hydor inbox` | Was auf dich wartet (Genehmigungen, Fragen, ein Key, den ein Agent angefragt hat, ein Skill zur Prüfung): `list` und `show` für einen Eintrag, mit dem Ort, an dem du ihn beantwortest. |
+| `hydor outbox` | Aufrufe, die auf dein OK warten (die Tools eines verbundenen Kontos bei „Zuerst fragen“): `list`, `show` für einen Aufruf mit seiner Eingabe, `send` (unverändert oder mit `--set NAME=value`, um ein Feld zu ändern) und `drop`. |
+| `hydor away` | Was seit deinem letzten Besuch passiert ist, so wie es **Während du weg warst** auf der Startseite zeigt: was auf dich wartet, Sitzungen, die fertig wurden oder fehlgeschlagen sind, was von selbst lief, mit seinen Kosten, und was heute als Nächstes läuft. `hydor away seen` markiert alles als gesehen. |
 
-`hydor show 6f1e2a3b` ist dasselbe wie `hydor sessions show 6f1e2a3b`, und ebenso `send` und `stop`: Die kurzen bleiben.
+`hydor show 6f1e2a3b` ist dasselbe wie `hydor sessions show 6f1e2a3b`, und das gilt auch für `send` und `stop`: Die kurzen Formen bleiben.
 
 ```bash
 hydor sessions search login          # sessions about login
 hydor sessions rename 6f1e "Fix the login bug"
+hydor sessions move 6f1e thesis        # put it in the Thesis project (none: out of its project)
 hydor sessions fork 6f1e "try it with a cache instead"
 hydor sessions export 6f1e -o notes.md  # the conversation as Markdown
-hydor sessions goal 6f1e "all tests pass and the PR is open"  # ein Ziel setzen: der Agent schlägt die Prüfungen vor
-hydor sessions goal 6f1e                  # ansehen: Stand, Runde, Prüfungen, Kosten, seine Frage
-hydor sessions goal 6f1e --start          # Starten drücken: die Runden beginnen
-hydor sessions goal 6f1e --answer 1,3    # seine Frage beantworten: Wege 1 und 3, in dieser Reihenfolge
-hydor sessions goal 6f1e --more rounds=20,usd=10  # ihm mehr geben, auch an einer Grenze
+hydor sessions goal 6f1e "all tests pass and the PR is open"  # set a goal: the agent proposes the checks
+hydor sessions goal 6f1e                  # look: state, round, checks, spending, its question
+hydor sessions goal 6f1e --start          # press Start: the rounds begin
+hydor sessions goal 6f1e --answer 1,3    # answer its question: ways 1 and 3, in that order
+hydor sessions goal 6f1e --more rounds=20,usd=10  # give it more, also at a limit
 hydor inbox
 hydor away                           # what happened while you were away
 ```

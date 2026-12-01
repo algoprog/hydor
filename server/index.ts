@@ -121,6 +121,7 @@ import { loadGoal } from './goals/store.ts';
 import { goalOver } from '../shared/goals.ts';
 import { cleanReport, type DeviceReport } from '../shared/device.ts';
 import { sessionExtraRoutes } from './sessions-extra.ts';
+import { deleteSession, setSessionFlags } from './sidebar/bulk.ts';
 import { copyAsked, noteAsked } from './children/asked.ts';
 import { useMachines } from './experiments/remote.ts';
 import { BROWSING_KEY } from '../shared/browser.ts';
@@ -874,8 +875,7 @@ app.post('/api/sessions/order', async (req) => {
 });
 app.post('/api/sessions/:key/flags', async (req) => {
   const b = (req.body ?? {}) as any;
-  sessions.setFlags(K(req), { archived: b.archived, pinned: b.pinned, snoozedUntil: b.snoozedUntil === null ? null : typeof b.snoozedUntil === 'number' ? b.snoozedUntil : undefined });
-  return { ok: true };
+  return setSessionFlags(sessions, K(req), b);
 });
 /** A goal the app's own loop drives towards (server/goals): set it, agree its checks, answer it, steer it, pause or stop it. */
 app.post('/api/sessions/:key/goal', async (req) => ({ goal: await sessions.goal(K(req), parseGoalAction(req.body)) }));
@@ -888,8 +888,7 @@ app.post('/api/sessions/:key/settle', async (req) => {
   return { ok: true };
 });
 app.delete('/api/sessions/:key', async (req) => {
-  await sessions.remove(K(req));
-  return { ok: true };
+  return deleteSession(sessions, K(req), req.query as Record<string, string>);
 });
 app.get('/api/sessions/:key/tasks/:taskId/log', async (req) => {
   const s = sessions.summary(K(req));

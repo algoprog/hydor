@@ -61,8 +61,8 @@ The sidebar is the column beside the rail. It holds:
 
 Under **New session** is every session, in groups:
 
-- **Active**: all sessions with activity in the last five minutes, here or in VS Code or a terminal, including ones that have finished. After five minutes without activity they return to their usual group, even if their agent is still open. Sessions stopped by a usage limit stay here while scheduled to resume automatically; cancelling that resume restores the five-minute rule. Sessions whose background agents, commands or monitors are still running stay here too, however quiet, until those end. They keep their places while listed; drag one to move it.
-- **Pinned**: the sessions you pinned, in the order you drag them into. Drag a session from the groups below onto it to pin it. Click the heading to fold it; while it is folded, dragging a session shows a **Drop here to pin** box under the heading to drop it on.
+- **Active**: all sessions with activity in the last five minutes, here or in VS Code or a terminal, including ones that have finished. After five minutes without activity they return to their usual group, even if their agent is still open. Sessions stopped by a usage limit stay here while scheduled to resume automatically; cancelling that resume restores the five-minute rule. Sessions whose background agents, commands or monitors are still running stay here too, however quiet, until those end. A session that is in a project, in a folder you made or in a folder's group under **Projects** shows there too while it is active, besides here: two rows for the same session, which both open it and show how it is doing. When it is no longer active, only its row here goes. A pinned session shows only here while it is active, then in **Pinned**; a session in no project and no folder shows only here (it is not put in **Today** and the like as well); a snoozed one shows only in **Snoozed**. The rows keep their places while listed; drag one to move it, or onto a folder of its project or another project's heading to put it there (see [Move a session to another project](#move-a-session-to-another-project)); it stays in **Active** as well.
+- **Pinned**: the sessions you pinned, in the order you drag them into. Drag a session from the groups below onto it to pin it (rows in **Pinned** can be dragged onto a folder of their project or another project's heading too, and stay pinned). Click the heading to fold it; while it is folded, dragging a session shows a **Drop here to pin** box under the heading to drop it on.
 - **Folders**: the folders you made yourself for sessions that are in no project, if you made any (see [Sort sessions into folders](#sort-sessions-into-folders)). It is above **Projects**.
 - **Projects**: a group for each of your projects that has sessions, and for each folder of yours that two or more sessions work in, under its name; the one used last comes first, until you put them in an order of your own: drag a group by its heading to another place among them (on a phone, hold the heading a moment first). That order is the same on every device, and a group you never moved (a project made since) comes first. Each shows its five newest sessions; **Show 12 more** (or however many there are) lists the rest, and **Show fewer** goes back. A project's own folders (see [Sort sessions into folders](#sort-sessions-into-folders)) come first under its heading.
 - **Today**, **Yesterday**, **This week**, then month names and years: the rest, by when they were last active.
@@ -101,9 +101,38 @@ The status dot says how a session is doing:
 
 The browser tab shows how many sessions wait on you, as in "(2) Hydor".
 
-Subagents, the sessions that an agent started for parts of its job (Hydor subagents) and the ones its program ran inside the session (Claude Code's and Codex's own), sit folded under it while they are at work or waiting for you, with a line such as "3 subagents · 1 needs you"; click it to see them. Once one finishes it leaves the sidebar, unless you have it open: it is still in the subagents card in the conversation and in the line above the message box. See [Subagents](/guide/sessions#subagents).
+Subagents, the sessions that an agent started for parts of its job (Hydor subagents) and the ones its program ran inside the session (Claude Code's and Codex's own), sit folded under it while they are at work or waiting for you, with a line such as "3 subagents · 1 needs you"; click it to see them. Once one finishes it leaves the sidebar, unless you have it open: it is still in the subagents card in the conversation and in the line above the message box. See [Subagents](/guide/sessions#subagents). Archiving, deleting or moving a session to another project takes its Hydor subagent sessions along (see [Rename, pin, snooze, settle, archive or delete](/guide/sessions#rename-pin-snooze-settle-archive-or-delete)).
 
-Each session has a menu in the list: point at its row and click **⋯** at the end, or right-click the row (on a phone, tap its **⋯**). It holds **Rename**, **Rename folder** (for a session not in a project), **Move to folder** (see [Sort sessions into folders](#sort-sessions-into-folders)), **Pin** (or **Unpin**), **Snooze**, **Settle**, **Archive** and **Delete**, which asks first. Double-click a title, or press F2 on a selected row, to rename it. All of these are explained in [Rename, pin, snooze, settle, archive or delete](/guide/sessions#rename-pin-snooze-settle-archive-or-delete).
+Each session has a menu in the list: point at its row and click **⋯** at the end, or right-click the row (on a phone, tap its **⋯**). It holds **Select** (see [Select several sessions](#select-several-sessions)), **Rename**, **Rename folder** (for a session not in a project), **Pin** (or **Unpin**), **Move to folder** (see [Sort sessions into folders](#sort-sessions-into-folders)), **Move to project** (once you have projects; see [Move a session to another project](#move-a-session-to-another-project)), **Snooze**, **Settle**, **Archive** and **Delete**. **Delete** asks first, and says how many of the session's subagent sessions are deleted with it ("Its 3 subagent sessions are deleted with it."). Double-click a title, or press F2 on a selected row, to rename it. All of these are explained in [Rename, pin, snooze, settle, archive or delete](/guide/sessions#rename-pin-snooze-settle-archive-or-delete).
+
+### Move a session to another project
+
+A session belongs to the project it works in, but you can put it in another one without changing where it works. Open its menu (**⋯** or a right-click) → **Move to project** and pick the project: your projects are listed with the session's own ticked (a search box shows past eight), and **No project** takes it out of its project. A line under them says "It keeps working in its folder: only its project changes." Or drag the row onto a project's heading in the list; the heading is highlighted as the row goes over it (on a phone, hold the row a moment to pick it up first).
+
+Only the project changes: from its next message the session gets the new project's guidelines, memory and documents, and it goes on working in the folder it was in. It leaves the sidebar folder it was in (a folder belongs to its project), and its Hydor subagent sessions move with it. A message says where it went, with **Undo**. See [Projects and knowledge](/guide/projects#move-a-session-to-another-project).
+
+### Select several sessions
+
+To do one thing to many sessions at once, pick them first:
+
+- **Ctrl+click** (⌘+click on a Mac) a row selects it without opening it; click it again with Ctrl or ⌘ to let it go.
+- **Shift+click** selects every row from the last one you picked (or the open session) to that one; **Ctrl+Shift+click** (⌘+Shift+click) adds that range to what is picked already.
+- Point at a row's icon and it turns into a checkbox: click it to pick that row alone. While any row is picked, every row shows its checkbox.
+- A plain click on a row clears the selection and opens it. **Esc** clears it too, and **Space** on a focused row picks or lets it go.
+- On a phone, open a row's **⋯** → **Select**, then tap rows to add or take them out. The row menu has **Select** on computers too.
+
+Sessions that are still starting, and the subagent rows under a session, can't be picked.
+
+While any are picked, a bar takes the place of **New session** and the filter chips: "3 sessions selected", with **Clear selection** (the ✕), and a button for each action:
+
+- **Archive**: archives them, with their Hydor subagent sessions.
+- **Snooze**: the menu's times, or **Pick a date and time** of your own.
+- **Move to folder**: the folders of their project when they are all in one project, or all in none, with a tick when they are all in that folder, **Take out of their folders**, and **New folder…**, which makes a folder and moves them all into it. When they are in different projects, it says so instead: a folder takes only its own project's sessions.
+- **Move to project**: as for one session; their Hydor subagent sessions go with them.
+- **Settle**: for the ones that are done.
+- **Delete**: asks first ("Delete 3 sessions?"), says how many of their subagent sessions go with them and that it cannot be undone.
+
+After an action, a message says what was done, with the subagent sessions that went along, and has **Undo** for archive, snooze and the moves. A session an action could not do is named with the reason, in the message when there are one or two, else in a window, **Left as they are**: a working session can't be settled, and a folder takes only its own project's sessions, for example.
 
 ### Sort sessions into folders
 
@@ -123,11 +152,13 @@ To make one:
 
 Name it (up to 60 characters; two folders in the same place can't have the same name) and press **Create**.
 
-To put a session in a folder, open its menu → **Move to folder** and pick the folder; the one the session is in has a tick, and **Take out of the folder** takes it out. Or drag the session onto the folder's heading (on a phone, hold the session a moment to pick it up first). A session is in one folder at most, and a session in a project can only go in that project's folders.
+To put a session in a folder, open its menu → **Move to folder** and pick the folder; the one the session is in has a tick, and **Take out of the folder** takes it out. Or drag the session onto the folder's heading (on a phone, hold the session a moment to pick it up first). This works from **Active** and **Pinned** too, so a session that is working can be put in a folder at once. To put several in a folder, see [Select several sessions](#select-several-sessions). A session is in one folder at most, and a session in a project can only go in that project's folders.
 
 A folder's heading folds it, as on every other heading; folders start folded and show how many sessions they hold. Folders go by name. Double-click the name, or open its **⋯** → **Rename**, to rename a folder. **⋯** → **Delete folder** deletes it: its sessions are not deleted, they stay in the list where they were (it asks first when the folder holds some). Deleting a project removes its folders the same way; its sessions stay.
 
-A session that is working or pinned still shows under **Active** or **Pinned**, and is back in its folder afterwards. Folders show only while **Group by folder or project** is on in the filter button's menu.
+To start a session in a folder, click the pen at the end of its heading (**New session in** and the folder's name), or open its **⋯** menu, which starts with **New session**. The start page opens in the folder's project (for a folder outside any project, in a place outside any project), with a chip "In folder" and its name: the session starts in that folder, and the chip's × drops it. If you pick another project's place on the start page, the folder can't apply and the chip goes.
+
+A session that is working still shows under **Active** besides its folder, and a pinned one under **Pinned** while it is pinned (see [The session list](#the-session-list)). Folders show only while **Group by folder or project** is on in the filter button's menu.
 
 ### The start page
 
@@ -255,9 +286,10 @@ On an iPhone or iPad, notifications work only in the app added to the home scree
 - The **Menu** button at the top left of each page opens it. It fills the screen.
 - The tools, **Projects** among them, are in a grid at the bottom of the drawer.
 - Tapping a session or a tool takes you there and closes the drawer. **Close menu** (the ×) closes it too.
-- Hold a session a moment to pick it up, then drag it (to reorder Active or Pinned sessions, or to pin one).
+- Hold a session a moment to pick it up, then drag it: to reorder Active or Pinned sessions, to pin one, or onto a folder's or a project's heading to put it there.
 - Hold a tool at the bottom a moment to pick it up, then drag it to another place among them.
-- The **⋯** at the end of each row opens the session's menu: **Rename**, **Rename folder**, **Pin**, **Snooze**, **Settle**, **Archive** and **Delete**, which asks first.
+- The **⋯** at the end of each row opens the session's menu: **Select**, **Rename**, **Rename folder**, **Pin**, **Move to folder**, **Move to project**, **Snooze**, **Settle**, **Archive** and **Delete**, which asks first.
+- To pick several sessions, open a row's **⋯** → **Select**, then tap rows to add them or take them out; the bar with **Archive**, **Snooze**, the moves, **Settle** and **Delete** shows at the top of the drawer. A tap on a row opens it again once none is picked (see [Select several sessions](#select-several-sessions)).
 
 ### Menus open as sheets
 
@@ -297,6 +329,10 @@ On a Mac, use ⌘ where this table says Ctrl, except for Ctrl+` and Ctrl+Space, 
 | Enter, Shift+Enter | Older match, newer match | The find bar |
 | 1 to 9 | Picks an option of the question the agent asked | A question card, while no text field has the keyboard |
 | F2 | Renames the selected session | The sidebar's session list |
+| Ctrl+click | Picks or lets go of a session without opening it | The sidebar's session list |
+| Shift+click, Ctrl+Shift+click | Picks the rows from the last one picked to this one; adds that range to what is picked | The sidebar's session list |
+| Space | Picks or lets go of the focused row | The sidebar's session list |
+| Esc | Clears the selection of sessions | The sidebar's session list |
 | ↑ ↓, Enter, Esc | Move, open, clear then close | The search box |
 | ↑ ↓, Enter, Tab | Move, pick, list the folders inside | The folder menu on the start page |
 | Ctrl+S | Saves the file | The file editor |
@@ -326,6 +362,9 @@ In a narrow window or on a phone, **Ask an agent** at the top right opens the sa
 - "List my sessions in the sidebar by day, without the folder groups."
 - "Make a folder called Trips and put my Lisbon sessions in it."
 - "Make a folder called Reviews inside my Thesis project and put this session in it."
+- "Move my Lisbon sessions to the Trips project."
+- "Archive all my sessions from last week that are done, with their subagents."
+- "How do I pick several sessions in the sidebar and snooze them together?"
 - "Next time I open the start page, have it set to Claude Code with the Researcher agent."
 - "Hide the starter ideas under the message box on the start page."
 - "What happened while I was away? Anything failed?"

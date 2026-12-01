@@ -173,9 +173,9 @@ export function markDeleted(key: string) {
   useSessions.getState().remove([key]);
 }
 
-/** The delete did not go through: the session is listed again. */
-export function unmarkDeleted(key: string) {
-  deleted.delete(key);
+/** The delete did not go through: the session (or each of several) is listed again. */
+export function unmarkDeleted(...keys: string[]) {
+  for (const key of keys) deleted.delete(key);
   useSessions.getState().load().catch(() => {});
 }
 

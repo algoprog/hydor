@@ -26,7 +26,7 @@ app.setErrorHandler((err: Error, _req, reply) => {
   reply.code(err instanceof HttpError ? err.status : 500).send({ error: err.message });
 });
 const told: string[] = [];
-sessionExtraRoutes(app, db, { queueSummary: (k) => told.push(k) });
+sessionExtraRoutes(app, db, { queueSummary: (k) => told.push(k), exists: (k) => !!db.prepare('select 1 from app_sessions where key = ?').get(k) });
 
 const KEY = 'claude:extra-goal';
 db.prepare('insert into app_sessions (key, agent, cwd, created_at, updated_at) values (?, ?, ?, ?, ?)').run(KEY, 'claude', tmp, Date.now(), Date.now());
