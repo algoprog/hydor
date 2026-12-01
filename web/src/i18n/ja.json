@@ -29308,5 +29308,21 @@
   "login sign in claude code codex grok build xai supergrok antigravity agy google gemini ai pro ultra subscription email plan second account work personal add link connect advanced x premium grok plan": "ログイン サインイン login sign in claude code codex grok build xai supergrok antigravity agy google gemini ai pro ultra サブスクリプション メール プラン 2つ目のアカウント 仕事 個人 追加 リンク 接続 advanced x premium grok プラン",
   "subscription plan claude chatgpt codex claude code sign in login account use plan usage no api key models custom grok xai supergrok grok build": "サブスクリプション プラン claude chatgpt codex claude code サインイン ログイン アカウント プランを使う 使用量 APIキーなし モデル custom grok xai supergrok grok build",
   "xAI · Grok plan or API key": "xAI · GrokプランまたはAPIキー",
-  "{0} (through Grok Build): {1}": "{0}（Grok Build経由）：{1}"
+  "{0} (through Grok Build): {1}": "{0}（Grok Build経由）：{1}",
+  "At its limit": "上限に達しました",
+  "At its limit · resets {0}": "上限に達しました・{0}にリセット",
+  "New sessions start on whichever account has the most usage left. When a session’s account runs out of usage or is signed out, the session moves to another of that agent’s accounts with usage left and carries on.": "新しいセッションは、使用量に最も余裕があるアカウントで開始されます。セッションのアカウントが使用量の上限に達したりサインアウトされたりした場合は、そのエージェントの別のアカウントのうち使用量に余裕のあるものに移って、作業を続けます。",
+  "No plan limits": "プランの上限なし",
+  "Not signed in, and not needed: sessions use your other accounts": "サインインしていませんが、必要ありません。セッションでは他のアカウントが使われます",
+  "The Claude Code, Codex, Grok Build and Antigravity CLI sign-ins your sessions use. Add another subscription, a work and a personal one say: each session starts on one with usage left, or on the one you pick.": "セッションが使うClaude Code、Codex、Grok Build、AntigravityのCLIのサインインです。仕事用と個人用など、別のサブスクリプションも追加できます。各セッションは、使用量に余裕のあるアカウントか、選んだアカウントで開始されます。",
+  "The previous Claude account could not use its subscription. Continue the last request from this conversation.": "以前のClaudeアカウントではサブスクリプションを利用できませんでした。この会話の最後のリクエストを続けてください。",
+  "Whichever has the most usage left": "使用量に最も余裕があるアカウント",
+  "{0} is signed out, and no other account or Custom model could do this: sign in again (Settings → Agents → Accounts).": "{0}がサインアウトされていて、他のアカウントやCustomモデルでも実行できませんでした。もう一度サインインしてください（設定 → エージェント → アカウント）。",
+  "{0} is signed out, so this session now runs on {1}, which has usage left.{2}": "{0}がサインアウトされているため、このセッションは使用量に余裕のある{1}で実行されるようになりました。{2}",
+  "{0} used": "{0}使用済み",
+  "{0}'s own account": "{0}自身のアカウント",
+  "Its sessions move to another account with your next message (with Switch accounts at a limit on), or wait until it signs in again.": "このアカウントのセッションは、次のメッセージを送ると別のアカウントに移ります（「上限に達したらアカウントを切り替える」がオンの場合）。または、再びサインインするまで待機します。",
+  "New sessions start on the account with the most usage left, and one that runs out of usage or is signed out carries on with another": "新しいセッションは使用量の残りが最も多いアカウントで始まります。使用量が上限に達したアカウントやサインアウトしたアカウントのセッションは、別のアカウントで続行されます。",
+  "auto automatic switch rotate use all accounts usage limit signed out continue other account": "auto automatic switch rotate use all accounts usage limit signed out continue other account 自動 切り替え アカウント 使用量 上限 サインアウト 別のアカウント 続行",
+  "Each row is an agent’s sign-in, which its sessions use: Claude Code (Claude), Codex (ChatGPT), Grok Build (Grok) and Antigravity CLI (Google AI). Signing in to one adds it to the agents you can start a session with. You can add another subscription, a work and a personal one say: each session starts on one with usage left, or on the one you pick.": "各行はエージェントのサインインを表し、そのセッションで使われます：Claude Code（Claude）、Codex（ChatGPT）、Grok Build（Grok）、Antigravity CLI（Google AI）。いずれかにサインインすると、セッションを開始できるエージェントに追加されます。仕事用と個人用など、別のサブスクリプションを追加することもできます。各セッションは、使用量に余裕のあるサブスクリプション、または選んだサブスクリプションで開始されます。"
 }

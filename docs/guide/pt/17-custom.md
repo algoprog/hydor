@@ -217,7 +217,7 @@ O Custom guarda cada conversa no disco, então ela continua depois que o app é 
 ## Quanto o Custom custa
 
 - Modelos pelo OpenRouter: o OpenRouter informa quanto cada chamada custou, e o gasto da sessão usa esse valor. Os modelos Claude por lá são solicitados a manter a conversa no cache, como os outros fazem por conta própria, então cada passo a lê de volta por cerca de um décimo do preço; e as ferramentas oferecidas ao Custom mudam no máximo uma vez em uma sessão (as ferramentas para comandos executados em segundo plano permanecem depois que um deles foi executado), para que esse cache se mantenha.
-- Modelos do seu plano Claude, ChatGPT ou Grok (em **Suas assinaturas**): o uso do seu plano, não dinheiro por token, então uma sessão mostra US$ 0 nesses passos. Uma conta que atingiu o limite de uso ou que saiu da conta passa o passo para a sua próxima conta desse programa (com **Trocar de conta no limite** ativado).
+- Modelos do seu plano Claude, ChatGPT ou Grok (em **Suas assinaturas**): o uso do seu plano, não dinheiro por token, então uma sessão mostra US$ 0 nesses passos. Suas contas conectadas desse programa que ainda têm uso disponível são consultadas primeiro; uma que atinge o limite ou se revela desconectada passa o passo para a próxima (com **Trocar de conta no limite** ativado).
 - Modelos neste computador (Ollama, vLLM): nada.
 - Outros endpoints: os tokens são cobrados como os dos outros agentes (veja [Uso, limites e custos](/guide/usage)).
 

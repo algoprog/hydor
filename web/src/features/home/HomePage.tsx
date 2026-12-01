@@ -20,7 +20,7 @@ import { go, openSession } from '../../lib/nav';
 import { startSession, warmMemory } from '../../lib/starting';
 import { useTextareaSuggest } from '../suggest/useTextareaSuggest';
 import { agentKey, lastAgent, parseAgentKey, picksAt, placePicks, placeRecord, saveStart, startSettings } from '../../lib/start';
-import { toast, toastError, useApp, useSessions, useUI } from '../../lib/store';
+import { toast, toastError, useApp, useAppSettings, useSessions, useUI } from '../../lib/store';
 import { AgentIcon } from '../../components/AgentIcon';
 import { EffortPicker, findModel, ModelPicker, ModePicker, nextMode, useCatalog } from '../../components/AgentPickers';
 import { AttachmentList } from '../../components/Attachments';
@@ -30,6 +30,7 @@ import { ActivityText, folderName, sortActive } from '../sessions/SessionList';
 import { TodayStrip } from '../stats/StatsPage';
 import { LimitBanner } from '../usage/LimitReset';
 import { useComposerMenu } from '../../components/ComposerMenu';
+import { useAccounts } from '../accounts/useAccounts';
 import { AccountPicker } from './AccountPicker';
 import { AgentPicker } from './AgentPicker';
 import { ExploreButton } from './ExploreButton';
@@ -230,13 +231,16 @@ function StartComposer({
   // In a git repository the session can get a worktree of its own: a branch and folder for this task.
   const [repo, setRepo] = useState<{ repo: string; branch: string } | null>(null);
   const [worktree, setWorktree] = useState(!!src.worktree);
-  // Accounts added for this agent (Settings → Accounts); '' is the CLI's own sign-in.
-  const allAccounts = useApp((s) => s.boot?.accounts);
+  // The agent's accounts (Settings → Accounts), all equal: its own sign-in and the added ones. Nothing picked ('') is Automatic.
   // Grok Build and Antigravity CLI, ACP agents, have them too (Antigravity CLI only its own sign-in); the other ACP agents have none.
   const acpDef = agent === 'acp' ? acpList?.find((a) => a.id === acpId) : undefined;
   const accountAgent = accountAgentOf(agent, acpDef);
-  const accounts = useMemo(() => (allAccounts ?? []).filter((a) => a.agent === accountAgent), [allAccounts, accountAgent]);
+  const accounts = useAccounts(accountAgent);
+  // '' (Automatic), 'own' or an added account's id, as remembered.
   const [account, setAccount] = useState('');
+  // Without Switch accounts at a limit there is no Automatic: not loaded yet counts as on.
+  const autoSwitch = useAppSettings((s) => s.autoSwitch);
+  useEffect(() => void useAppSettings.getState().load(), []);
   const key = agentKey(agent, acpId);
   // Picks that land after the agent changes (an assistant's model and mode) belong to the new one.
   const keyNow = useRef(key);
@@ -396,7 +400,10 @@ function StartComposer({
     ta.current?.focus();
   }, []);
 
-  const acct = accounts.some((a) => a.id === account) ? account : undefined;
+  // The pick, when it is still an account (one that is gone, or the own one left out while signed out, counts as none); what
+  // shows as picked is that, else Automatic, or with the switch off the first account that is signed in.
+  const picked = accounts.some((a) => a.id === account) ? account : '';
+  const acct = picked || (autoSwitch === false ? (accounts.find((a) => !a.u?.signedOut)?.id ?? '') : '');
   // The program picked is not signed in here: nothing starts on it, and the box says why.
   const notSetUp = isProgram(agent) && !programUsable(programs, agent) ? PROGRAM_LABEL[agent] : null;
   // Custom with no model at all (none added, no plan signed in): nothing could answer, so the box says what to do.
@@ -410,7 +417,7 @@ function StartComposer({
     saveStart(
       {
         agent: key,
-        runs: { [key]: { model, effort: sentEffort, mode, account: acct ?? '' } },
+        runs: { [key]: { model, effort: sentEffort, mode, account: picked } },
         assistant: typeof extra.assistant === 'string' ? extra.assistant : undefined,
         task,
         cwd,
@@ -432,7 +439,7 @@ function StartComposer({
       model: model === AUTO_MODEL && arenaOf(extra) ? bestModel : model,
       effort: sentEffort,
       mode,
-      account: acct,
+      account: picked || undefined,
       worktree: !task && !!repo && worktree,
       ...(Object.keys(extra).length ? { extra } : {}),
       // A person starting it: in a project with no wiki memory, the session may first ask to build it.
@@ -557,7 +564,7 @@ function StartComposer({
   const sentEffort = agent === 'acp' ? (effort && levels.includes(effort) ? effort : undefined) : effort;
   const effortOn = sentEffort && (!cat || levels.length > 0) ? sentEffort[0].toUpperCase() + sentEffort.slice(1) : null;
   const modeOn = cat && mode && mode !== cat.defaultMode ? (cat.modes.find((m) => m.value === mode)?.label ?? null) : null;
-  const acctOn = acct ? (accounts.find((a) => a.id === acct)?.name ?? null) : null;
+  const acctOn = picked ? (accounts.find((a) => a.id === picked)?.name ?? null) : null;
   const capOn = typeof extra.capUsd === 'number' ? usd(extra.capUsd) : null;
   const changed = [confidential ? 'Confidential' : null, extra.swarm === true ? 'Swarm' : extra.swarm === 'campaign' ? 'Campaign' : null, extra.research ? 'Deep research' : null, arenaOf(extra) ? 'Arena' : null, extra.goal ? 'Goal mode' : null, effortOn && `${effortOn} effort`, modeOn, acctOn, extra.memory === false ? 'No memory' : null, capOn && `${capOn} cap`].filter((x): x is string => !!x);
   const modeNow = cat?.modes.find((m) => m.value === (mode ?? cat.defaultMode))?.label;
@@ -744,7 +751,7 @@ function StartComposer({
                 <MoreOptions changed={changed} title={optionsTitle}>
                   <EffortPicker label="Effort" agent={agent} acp={acpId ?? undefined} model={effortModel} value={effort} onChange={(v) => (touch(), setEffort(v), keepRun({ effort: v }))} />
                   <ModePicker label="Permissions" agent={agent} acp={acpId ?? undefined} value={mode} onChange={(v) => (touch(), setMode(v), keepRun({ mode: v }))} />
-                  {accounts.length > 0 && accountAgent && <AccountPicker agent={accountAgent} accounts={accounts} value={acct ?? ''} onChange={(id) => (setAccount(id), keepRun({ account: id }))} />}
+                  {accounts.length > 1 && <AccountPicker accounts={accounts} value={acct} automatic={autoSwitch !== false} onChange={(id) => (setAccount(id), keepRun({ account: id }))} />}
                   <FeatureStartOptions part="rest" value={extra} cwd={cwd} onChange={onExtra} />
                 </MoreOptions>
               </span>

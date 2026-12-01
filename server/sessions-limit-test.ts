@@ -19,7 +19,9 @@ import { config } from './config.ts';
 import { HttpError } from './auth.ts';
 import { kvGet, kvSet, openDb } from './db.ts';
 import { SessionManager, subagentsLine } from './sessions.ts';
-import { isSignedOut, markSignedIn, markSignedOut, needSignIn, onSignedIn, resetSignIn, signInNeeds } from './signin.ts';
+import { isSignedOut, markSignedIn, markSignedOut, needSignIn, noteSignIn, onSignedIn, resetSignIn, signInNeeds } from './signin.ts';
+import { OWN_ACCOUNT } from '../shared/account-agents.ts';
+import { setSessionExtra } from './sessionExtra.ts';
 
 if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
   console.error('Run with DATA_DIR=/tmp/… so nothing touches real data.');
@@ -145,6 +147,8 @@ function manager(opts: { adapter?: ReturnType<typeof fakeAdapter>; free?: { id: 
   m.limitKept = proto.limitKept.bind(m);
   m.leaveLimit = proto.leaveLimit.bind(m);
   m.limitLiftsAt = proto.limitLiftsAt.bind(m);
+  m.busyOn = proto.busyOn.bind(m);
+  m.usageSoon = proto.usageSoon.bind(m);
   return {
     m,
     adapter,
@@ -776,9 +780,9 @@ test('freeAccount for Grok Build picks the added account with usage left, the le
       [c.id, grokUsage(false, 20)],
     ]);
     const asked: unknown[][] = [];
-    const m: any = { db, usageOf: async (agent: string, id: string | undefined) => (asked.push([agent, id]), reads.get(id)) };
+    const m: any = { db, busyOn: () => 0, usageOf: async (agent: string, id: string | undefined) => (asked.push([agent, id]), reads.get(id)) };
     const free = (except: string | undefined) => proto.freeAccount.call(m, 'grok', except) as Promise<{ id: string | undefined } | null>;
-    assert.equal((await free(undefined))?.id, c.id, 'the main account and Work are at their limit; Spare is the least used');
+    assert.equal((await free(undefined))?.id, c.id, 'the own account and Work are at their limit; Spare is the least used');
     assert.ok(asked.every((x) => x[0] === 'grok'));
     assert.equal((await free(c.id))?.id, b.id);
     // The one the session runs as is never picked, and an unreadable account is skipped.
@@ -786,8 +790,8 @@ test('freeAccount for Grok Build picks the added account with usage left, the le
     reads.set(c.id, grokUsage(true));
     assert.equal(await free(a.id), null);
     reads.set(undefined, grokUsage(false, 5));
-    const main = await free(a.id);
-    assert.ok(main && main.id === undefined, 'the main account takes it when it has usage left');
+    const own = await free(a.id);
+    assert.ok(own && own.id === undefined, 'the own account takes it when it has usage left');
     // Claude Code's pool is its own.
     assert.equal(await proto.freeAccount.call(Object.assign(m, { usageOf: async () => grokUsage(false) }), 'claude', undefined), null);
   } finally {
@@ -1135,9 +1139,9 @@ signedOutTest('freeAccount passes over an account found signed out, and still th
   const b = addAccount(db, 'claude', 'Personal');
   try {
     const usage = { agent: 'claude', ok: true, fetchedAt: Date.now(), windows: [{ id: 'w', label: 'Weekly', usedPercent: 10, resetsAt: null }], limited: null };
-    const m: any = { db, usageOf: async () => usage };
+    const m: any = { db, busyOn: () => 0, usageOf: async () => usage };
     const free = (except: string | undefined) => proto.freeAccount.call(m, 'claude', except) as Promise<{ id: string | undefined } | null>;
-    assert.equal((await free(a.id))?.id, undefined, 'the main account, the least used first among equals, when listed first');
+    assert.equal((await free(a.id))?.id, undefined, 'the program\'s own account, the first listed among equals');
     markSignedOut('claude', undefined);
     markSignedOut('claude', b.id);
     assert.equal(await free(a.id), null);
@@ -1359,7 +1363,7 @@ signedOutTest('freeAccount for a Sonnet session takes an account whose only full
   const a = addAccount(db, 'claude', 'Work');
   try {
     const usage = claudeUsageOf([['weekly_all', 40], ['weekly_fable', 100, 'fable']], fableOnly());
-    const m: any = { db, usageOf: async (_agent: string, id: string | undefined) => (id === a.id ? usage : undefined), controlFor: () => ({ refuses: () => false }) };
+    const m: any = { db, busyOn: () => 0, usageOf: async (_agent: string, id: string | undefined) => (id === a.id ? usage : undefined), controlFor: () => ({ refuses: () => false }) };
     m.refusesModel = proto.refusesModel.bind(m);
     const free = (family: string | null) => proto.freeAccount.call(m, 'claude', undefined, family) as Promise<{ id: string | undefined } | null>;
     assert.equal((await free('sonnet'))?.id, a.id, 'a limit of Fable alone leaves Sonnet its usage');
@@ -1386,6 +1390,7 @@ signedOutTest('freeAccount passes over an account whose plan turned the family a
     const asked: (string | undefined)[] = [];
     const m: any = {
       db,
+      busyOn: () => 0,
       usageOf: async (_agent: string, id: string | undefined) => (asked.push(id), reads.get(id)),
       controlFor: (_agent: string, id: string | undefined) => refusing((f) => f === 'fable' && id === a.id),
     };
@@ -1411,7 +1416,7 @@ signedOutTest('freeAccount picks the least used by the windows that hold the mod
       [a.id, claudeUsageOf([['weekly_all', 90], ['weekly_fable', 10, 'fable']])],
       [b.id, claudeUsageOf([['weekly_all', 50], ['weekly_fable', 99, 'fable']])],
     ]);
-    const m: any = { db, usageOf: async (_agent: string, id: string | undefined) => reads.get(id), controlFor: () => ({ refuses: () => false }) };
+    const m: any = { db, busyOn: () => 0, usageOf: async (_agent: string, id: string | undefined) => reads.get(id), controlFor: () => ({ refuses: () => false }) };
     m.refusesModel = proto.refusesModel.bind(m);
     const free = (family: string | null, anyLimit = false) => proto.freeAccount.call(m, 'claude', undefined, family, anyLimit) as Promise<{ id: string | undefined } | null>;
     assert.equal((await free('sonnet'))?.id, b.id, 'for Sonnet the Fable window counts for nothing: 50 beats 90');
@@ -1830,6 +1835,714 @@ signedOutTest('limitKept names another account with room that is kept for the se
     t.m.landings.set(`claude:${a.id}`, { from: 0, keys: new Set([KEY]), last: Date.now() });
     assert.equal(t.m.limitKept(KEY), undefined, 'the only kept account is the session\'s own');
     t.m.arriving.get(KEY)?.done();
+  } finally {
+    for (const x of [a, b]) removeAccount(db, x.id, true);
+  }
+});
+
+// ---- accounts are equal: which one takes a session (freeAccount, accountToStart) ------------------------------
+
+/** A usage reading of an account that is not signed in, as its program's control gives it. */
+const signedOutReading = (agent = 'claude') => ({ agent, ok: false, signedOut: true, error: 'Not signed in', fetchedAt: Date.now(), windows: [] as unknown[], limited: null });
+/** A reading of a plan used `used` percent (its windows say it), at a limit when 100 or more. */
+const planReading = (used: number, plan?: string) => ({ ...claudeUsageOf([['weekly_all', used]]), ...(plan ? { account: { plan } } : {}) });
+/** A reading of an account whose usage has no limits at all (an API billed by use). */
+const noWindows = () => ({ agent: 'claude', ok: true, fetchedAt: Date.now(), windows: [] as unknown[], limited: null });
+
+/** freeAccount (and what it asks) on a stand-in that has its real busyOn: `lives` are the sessions at work. */
+function freeManager(reads: Map<string | undefined, any>, lives: [string, string | undefined, string][] = []) {
+  const asked: (string | undefined)[] = [];
+  const m: any = {
+    db,
+    lives: new Map(lives.map(([key, account, status]) => [key, { account, adapter: { state: { status } } }])),
+    startingAs: new Map<string, number>(),
+    usageOf: async (_agent: string, id: string | undefined) => (asked.push(id), reads.get(id)),
+    controlFor: () => ({ refuses: () => false }),
+  };
+  m.busyOn = proto.busyOn.bind(m);
+  m.refusesModel = proto.refusesModel.bind(m);
+  m.acpAccountAgentOf = () => null;
+  const free = (except: string | undefined | null, family: string | null = null) => proto.freeAccount.call(m, 'claude', except, family) as Promise<{ id: string | undefined; used: number } | null>;
+  return { m, asked, free };
+}
+
+signedOutTest('freeAccount with no account to leave (null) may pick the program\'s own', async () => {
+  const a = addAccount(db, 'claude', 'Work');
+  try {
+    const t = freeManager(new Map<string | undefined, any>([[undefined, planReading(10)], [a.id, planReading(50)]]));
+    const first = await t.free(null);
+    assert.ok(first && first.id === undefined, 'the own account is the least used');
+    assert.deepEqual((await t.free(undefined))?.id, a.id, 'with the own one to leave, the added one');
+    t.m.usageOf = async (_agent: string, id: string | undefined) => (id === undefined ? planReading(90) : planReading(20));
+    assert.equal((await t.free(null))?.id, a.id);
+  } finally {
+    removeAccount(db, a.id, true);
+  }
+});
+
+signedOutTest('freeAccount never picks an account whose usage says it is signed out, though it would be the least used', async () => {
+  const a = addAccount(db, 'claude', 'Work');
+  const b = addAccount(db, 'claude', 'Personal');
+  try {
+    // 1. The reading itself (what read as 0 % used before: no windows at all).
+    const reads = new Map<string | undefined, any>([[undefined, signedOutReading()], [a.id, planReading(60)], [b.id, planReading(80)]]);
+    const t = freeManager(reads);
+    assert.equal((await t.free(null))?.id, a.id, 'a signed-out reading is not 0 % used');
+    reads.set(a.id, signedOutReading());
+    reads.set(b.id, signedOutReading());
+    assert.equal(await t.free(null), null, 'with every one signed out there is none');
+    // 2. Marked signed out by its program saying so, though its last reading was fine and low.
+    reads.set(undefined, planReading(1));
+    reads.set(a.id, planReading(2));
+    reads.set(b.id, planReading(70));
+    noteSignIn('claude', undefined, false);
+    noteSignIn('claude', a.id, false);
+    assert.equal((await t.free(null))?.id, b.id, 'two marked: the third takes it');
+    noteSignIn('claude', a.id, true);
+    assert.equal((await t.free(null))?.id, a.id, 'signed in again, it is the least used');
+  } finally {
+    for (const x of [a, b]) removeAccount(db, x.id, true);
+  }
+});
+
+signedOutTest('freeAccount: an account with a plan, then a free plan, then one with no plan limits, whatever is used', async () => {
+  const a = addAccount(db, 'claude', 'Free');
+  const b = addAccount(db, 'claude', 'Api');
+  try {
+    const reads = new Map<string | undefined, any>([[undefined, planReading(90, 'Claude Pro')], [a.id, planReading(5, 'Free')], [b.id, noWindows()]]);
+    const t = freeManager(reads);
+    assert.equal((await t.free(null))?.id, undefined, 'a paid plan at 90 % before a free one at 5 % and an API with none');
+    reads.set(undefined, planReading(100, 'Claude Pro'));
+    assert.equal((await t.free(null))?.id, a.id, 'a paid plan at its limit is passed over: the free plan');
+    reads.set(a.id, planReading(100, 'Free'));
+    assert.equal((await t.free(null))?.id, b.id, 'then the one with no limits to reach');
+    reads.set(a.id, planReading(30, 'Claude Free'));
+    reads.set(undefined, planReading(60, 'Claude Max'));
+    assert.equal((await t.free(null))?.id, undefined, 'a plan that only has "free" in its name too');
+  } finally {
+    for (const x of [a, b]) removeAccount(db, x.id, true);
+  }
+});
+
+signedOutTest('freeAccount: equal use goes to the account with fewer sessions at work, each counting 3 points', async () => {
+  const a = addAccount(db, 'claude', 'Work');
+  try {
+    const reads = new Map<string | undefined, any>([[undefined, planReading(20)], [a.id, planReading(20)]]);
+    const S = (n: number) => `claude:00000000-0000-0000-0000-00000000010${n}`;
+    // Equal use, none at work: the first listed (the program's own).
+    let t = freeManager(reads);
+    assert.equal((await t.free(null))?.id, undefined);
+    // One session at work on the own account: the other takes it.
+    t = freeManager(reads, [[S(1), undefined, 'working']]);
+    assert.equal((await t.free(null))?.id, a.id);
+    // Idle sessions and sessions of another agent count for nothing; starting and waiting ones do.
+    t = freeManager(reads, [[S(1), undefined, 'idle'], ['codex:x', undefined, 'working']]);
+    assert.equal((await t.free(null))?.id, undefined);
+    t = freeManager(reads, [[S(1), undefined, 'starting']]);
+    assert.equal((await t.free(null))?.id, a.id, 'a session starting counts');
+    t = freeManager(reads, [[S(1), undefined, 'waiting']]);
+    assert.equal((await t.free(null))?.id, a.id, 'a session waiting counts');
+    // Three points a session: 20 + 3 = 23 is more than 22, not more than 24.
+    reads.set(a.id, planReading(22));
+    t = freeManager(reads, [[S(1), undefined, 'working']]);
+    assert.equal((await t.free(null))?.id, a.id, '20 + 3 points against 22');
+    reads.set(a.id, planReading(24));
+    assert.equal((await t.free(null))?.id, undefined, '20 + 3 points against 24');
+    t = freeManager(reads, [[S(1), undefined, 'working'], [S(2), undefined, 'working']]);
+    assert.equal((await t.free(null))?.id, a.id, '20 + 6 points against 24');
+    // Sessions just started for an account (startsAs) count as well.
+    reads.set(a.id, planReading(20));
+    t = freeManager(reads);
+    t.m.startingAs.set('claude:', 1);
+    assert.equal((await t.free(null))?.id, a.id);
+    // What it reports as used is the account's own, without the points.
+    assert.equal((await t.free(null))?.used, 20);
+  } finally {
+    removeAccount(db, a.id, true);
+  }
+});
+
+signedOutTest('freeAccount reads the accounts side by side, not one after the other', async () => {
+  const a = addAccount(db, 'claude', 'Work');
+  const b = addAccount(db, 'claude', 'Personal');
+  try {
+    const t = freeManager(new Map());
+    // Each reading waits for the other two to have begun: one after the other, they never would.
+    let begun = 0;
+    let all!: () => void;
+    const allBegun = new Promise<void>((resolve) => (all = resolve));
+    t.m.usageOf = async (_agent: string, id: string | undefined) => {
+      if (++begun === 3) all();
+      await allBegun;
+      return planReading(id === undefined ? 50 : id === a.id ? 30 : 40);
+    };
+    const timeout = new Promise<'one at a time'>((resolve) => setTimeout(() => resolve('one at a time'), 1500).unref());
+    const r = await Promise.race([proto.freeAccount.call(t.m, 'claude', null), timeout]);
+    assert.notEqual(r, 'one at a time', 'the readings were asked one after the other');
+    assert.equal((r as any).id, a.id);
+  } finally {
+    for (const x of [a, b]) removeAccount(db, x.id, true);
+  }
+});
+
+/** accountToStart on a stand-in with its real helpers: `reads` are what each account's usage says (and its last reading). */
+function startManager(reads: Map<string | undefined, any>, agent: 'claude' | 'grok' = 'claude', refuses: (id: string | undefined, family: string) => boolean = () => false) {
+  const asked: (string | undefined)[] = [];
+  /** [account, how old a reading may be] of every read asked for. */
+  const ages: [string | undefined, number | undefined][] = [];
+  const m: any = {
+    db,
+    lives: new Map(),
+    startingAs: new Map<string, number>(),
+    subscriptionRefusals: new Map(),
+    lastUsageOf: (_agent: string, id: string | undefined) => reads.get(id) ?? null,
+    usageOf: async (_agent: string, id: string | undefined, fresh?: number) => (asked.push(id), ages.push([id, fresh]), reads.get(id)),
+    controlFor: (_agent: string, id: string | undefined) => ({ refuses: (family: string) => refuses(id, family) }),
+    acpAccountAgentOf: () => null,
+  };
+  for (const n of ['refusesModel', 'freeAccount', 'backFirst', 'firstSignedIn', 'startsAs', 'busyOn', 'usageSoon']) m[n] = proto[n].bind(m);
+  const start = (picked?: string, family: string | null = null) => proto.accountToStart.call(m, agent, picked, family) as Promise<string | undefined>;
+  return { m, asked, ages, start };
+}
+
+signedOutTest('accountToStart: nothing picked is the least used signed-in account, whichever it is', async () => {
+  const a = addAccount(db, 'claude', 'Work');
+  const b = addAccount(db, 'claude', 'Personal');
+  try {
+    const reads = new Map<string | undefined, any>([[undefined, planReading(60)], [a.id, planReading(40)], [b.id, planReading(20)]]);
+    const t = startManager(reads);
+    assert.equal(await t.start(), b.id);
+    reads.set(b.id, signedOutReading());
+    assert.equal(await t.start(), a.id, 'the least used one that is signed in');
+    reads.set(a.id, planReading(100));
+    assert.equal(await t.start(), undefined, 'the own account when the others are at a limit or signed out');
+    reads.set(undefined, planReading(5));
+    reads.set(b.id, planReading(30));
+    reads.set(a.id, planReading(35));
+    assert.equal(await t.start(), undefined, 'the program\'s own is one account among them, the least used here');
+  } finally {
+    for (const x of [a, b]) removeAccount(db, x.id, true);
+  }
+});
+
+signedOutTest('accountToStart: the account picked is kept while it can take the session', async () => {
+  const a = addAccount(db, 'claude', 'Work');
+  try {
+    const reads = new Map<string | undefined, any>([[undefined, planReading(70)], [a.id, planReading(10)]]);
+    const t = startManager(reads);
+    assert.equal(await t.start(OWN_ACCOUNT), undefined, '"own" is the program\'s own, kept though the other is less used');
+    assert.deepEqual(t.asked, [undefined], 'only its usage was read');
+    assert.equal(await t.start(a.id), a.id);
+    // Not known how it stands (the reading failed): it is the one picked.
+    reads.delete(a.id);
+    assert.equal(await t.start(a.id), a.id);
+    reads.delete(undefined);
+    assert.equal(await t.start(OWN_ACCOUNT), undefined);
+  } finally {
+    removeAccount(db, a.id, true);
+  }
+});
+
+signedOutTest('accountToStart: a picked account at a limit, signed out, or whose plan refuses the model gives way to another', async () => {
+  const a = addAccount(db, 'claude', 'Work');
+  const b = addAccount(db, 'claude', 'Personal');
+  try {
+    const reads = new Map<string | undefined, any>([[undefined, planReading(30)], [a.id, planReading(100)], [b.id, planReading(10)]]);
+    const t = startManager(reads, 'claude', (id, family) => family === 'fable' && id === b.id);
+    assert.equal(await t.start(a.id), b.id, 'at its limit: the least used of the others');
+    assert.equal(await t.start(OWN_ACCOUNT), undefined, 'the own account is fine');
+    // A limit of another model alone does not hold a Sonnet session back.
+    reads.set(a.id, claudeUsageOf([['weekly_all', 40], ['weekly_fable', 100, 'fable']], fableOnly()));
+    assert.equal(await t.start(a.id, 'sonnet'), a.id);
+    assert.equal(await t.start(a.id, 'fable'), undefined, 'but holds a Fable session: the others, b turns Fable away');
+    // Signed out (its program said so).
+    reads.set(a.id, planReading(5));
+    noteSignIn('claude', a.id, false);
+    assert.equal(await t.start(a.id), b.id, 'signed out: another');
+    noteSignIn('claude', a.id, true);
+    // Its plan turned the model away.
+    assert.equal(await t.start(b.id, 'fable'), a.id, 'b refuses Fable: the least used that does not');
+    assert.equal(await t.start(b.id, 'sonnet'), b.id);
+  } finally {
+    for (const x of [a, b]) removeAccount(db, x.id, true);
+  }
+});
+
+signedOutTest('accountToStart: the account chosen is read again, at most a minute old, and gives way when that says signed out or used up', async () => {
+  const a = addAccount(db, 'claude', 'Work');
+  const b = addAccount(db, 'claude', 'Personal');
+  try {
+    // What the accounts said some minutes ago (what the start asks for first), and what a reading now says.
+    const old = new Map<string | undefined, any>([[undefined, planReading(60)], [a.id, planReading(10)], [b.id, planReading(30)]]);
+    const now = new Map<string | undefined, any>([[undefined, planReading(60)], [a.id, planReading(10)], [b.id, planReading(30)]]);
+    const t = startManager(old);
+    t.m.usageOf = async (agent: string, id: string | undefined, fresh?: number) => {
+      t.ages.push([id, fresh]);
+      // A reading made now is the last one from then on (the control keeps it).
+      if ((fresh ?? 0) <= 60_000) old.set(id, now.get(id));
+      const u = old.get(id);
+      if (u) noteSignIn(agent as 'claude', id, !u.signedOut);
+      return u;
+    };
+    assert.equal(await t.start(), a.id, 'least used');
+    assert.ok(t.ages.some(([id, fresh]) => id === a.id && fresh === 60_000), 'the one chosen was asked for a reading no more than a minute old');
+    assert.ok(t.ages.some(([id, fresh]) => id === b.id && fresh === 10 * 60_000), 'the others as old as ten minutes');
+    // It was signed out since: the next least used.
+    now.set(a.id, signedOutReading());
+    assert.equal(await t.start(), b.id, 'a reading now says signed out');
+    // (Signed in again, and read so: a signed-out account is read again when its reading is old.)
+    now.set(a.id, planReading(10));
+    old.set(a.id, planReading(10));
+    noteSignIn('claude', a.id, true);
+    // Used up since (a session of its own just used the last of it): the next.
+    now.set(a.id, planReading(100));
+    assert.equal(await t.start(), b.id);
+    // The account picked is read again too, and kept while it still takes the session.
+    now.set(a.id, planReading(40));
+    old.set(a.id, planReading(40));
+    t.ages.length = 0;
+    assert.equal(await t.start(a.id), a.id);
+    assert.deepEqual(t.ages, [[a.id, 60_000]]);
+    now.set(a.id, signedOutReading());
+    assert.equal(await t.start(a.id), b.id, 'signed out since it was last read: another');
+    // Every one found signed out or used up only when read again: none taken, so the one back first, else not signed out.
+    now.set(a.id, signedOutReading());
+    now.set(b.id, signedOutReading());
+    now.set(undefined, signedOutReading());
+    assert.equal(await t.start(), undefined, 'all signed out: the account the agent ran as last, here none: the own');
+  } finally {
+    for (const x of [a, b]) removeAccount(db, x.id, true);
+  }
+});
+
+signedOutTest('accountToStart: a picked account whose usage reads signed out (Grok Build says no more) gives way to another', async () => {
+  const a = addAccount(db, 'grok', 'Work');
+  try {
+    const reads = new Map<string | undefined, any>([[undefined, grokUsage(false, 10)], [a.id, signedOutReading('grok')]]);
+    const t = startManager(reads, 'grok');
+    // Only its reading says it: Grok Build's control gives no sign-in event to noteSignIn.
+    assert.equal(isSignedOut('grok', a.id), false);
+    assert.equal(await t.start(a.id), undefined, 'a signed-out reading is no account to start on');
+    assert.equal(await t.start(), undefined, 'and on Automatic it is passed over');
+  } finally {
+    removeAccount(db, a.id, true);
+  }
+});
+
+signedOutTest('accountToStart: when none has usage left, the account whose limit lifts first; when all are signed out, the one the agent ran as last', async () => {
+  const a = addAccount(db, 'claude', 'Work');
+  const b = addAccount(db, 'claude', 'Personal');
+  try {
+    const limited = (hours: number) => ({ agent: 'claude', ok: true, fetchedAt: Date.now(), windows: [{ id: 'w', label: 'Weekly', usedPercent: 100, resetsAt: Date.now() + hours * HOUR }], limited: { label: 'Weekly', resetsAt: Date.now() + hours * HOUR } });
+    const reads = new Map<string | undefined, any>([[undefined, limited(50)], [a.id, limited(9)], [b.id, limited(3)]]);
+    const t = startManager(reads);
+    assert.equal(await t.start(), b.id, 'back first');
+    assert.equal(await t.start(a.id), b.id, 'the account picked is at its limit too: the one back first, not the picked');
+    // None says when: the picked one stays; with none picked, the first not signed out.
+    for (const id of [undefined, a.id, b.id]) reads.set(id, { ...limited(1), windows: [], limited: { label: 'Weekly', resetsAt: null } });
+    assert.equal(await t.start(a.id), a.id);
+    assert.equal(await t.start(), undefined);
+    // All signed out: with none picked the one its sessions ran as last; the one picked if it is not.
+    for (const id of [undefined, a.id, b.id]) reads.set(id, signedOutReading());
+    db.prepare('delete from app_sessions where key like ?').run('claude:lastacct%');
+    const put = (key: string, account: string | null, at: number) => db.prepare('insert into app_sessions (key, agent, account, created_at, updated_at) values (?, ?, ?, ?, ?)').run(key, 'claude', account, at, at);
+    put('claude:lastacct-1', a.id, 1000);
+    put('claude:lastacct-2', b.id, 2000);
+    const was = db.prepare("select key, updated_at from app_sessions where agent = 'claude' and key not like 'claude:lastacct%' and updated_at >= 2000").all() as { key: string }[];
+    assert.deepEqual(was, [], 'no other session of the scratch data is newer');
+    assert.equal(await t.start(), b.id, 'the account the last session ran as');
+    put('claude:lastacct-3', null, 3000);
+    assert.equal(await t.start(), undefined, 'the own account, if that was the last');
+    put('claude:lastacct-4', 'gone-account', 4000);
+    assert.equal(await t.start(), undefined, 'an account that is gone is not one to sign in to: the own');
+    db.prepare('delete from app_sessions where key like ?').run('claude:lastacct%');
+  } finally {
+    db.prepare('delete from app_sessions where key like ?').run('claude:lastacct%');
+    for (const x of [a, b]) removeAccount(db, x.id, true);
+  }
+});
+
+signedOutTest('accountToStart: one account only reads nothing; one removed is refused', async () => {
+  const reads = new Map<string | undefined, any>([[undefined, planReading(10)]]);
+  const t = startManager(reads);
+  // No account was added for Codex: one account, so its usage is not read at all.
+  const one = (picked?: string) => proto.accountToStart.call(t.m, 'codex', picked, null) as Promise<string | undefined>;
+  assert.equal(await one(), undefined);
+  assert.equal(await one(OWN_ACCOUNT), undefined);
+  assert.deepEqual(t.asked, []);
+  assert.equal(t.m.startingAs.size, 0, 'and no start is noted');
+  const a = addAccount(db, 'claude', 'Work');
+  try {
+    assert.equal(await t.start(a.id), a.id);
+    // The account of another program is not one of this one's.
+    await assert.rejects(proto.accountToStart.call(t.m, 'codex', a.id, null), (e: unknown) => e instanceof HttpError && e.status === 400);
+  } finally {
+    removeAccount(db, a.id, true);
+  }
+  await assert.rejects(t.start(a.id), (e: unknown) => e instanceof HttpError && e.status === 404 && /removed/.test(e.message));
+  await assert.rejects(one('never-was'), (e: unknown) => e instanceof HttpError && e.status === 404);
+});
+
+signedOutTest('accountToStart with Switch accounts off: the one picked even at its limit, else the first signed in (the own first)', async () => {
+  const a = addAccount(db, 'claude', 'Work');
+  const b = addAccount(db, 'claude', 'Personal');
+  const undo = kvTemp('auto_switch', '0');
+  try {
+    const reads = new Map<string | undefined, any>([[undefined, planReading(90)], [a.id, planReading(100)], [b.id, planReading(0)]]);
+    const t = startManager(reads);
+    assert.equal(await t.start(a.id), a.id, 'at its limit, and kept');
+    assert.equal(await t.start(OWN_ACCOUNT), undefined);
+    assert.deepEqual(t.asked, [], 'nothing is read for one picked');
+    assert.equal(await t.start(), undefined, 'none picked: the own account first, whatever it has used');
+    reads.set(undefined, signedOutReading());
+    assert.equal(await t.start(), a.id, 'the first one that is signed in');
+    assert.ok(t.asked.length >= 3, 'every account was read, to know');
+    reads.set(a.id, signedOutReading());
+    noteSignIn('claude', undefined, false);
+    assert.equal(await t.start(), b.id);
+    assert.equal(t.m.startingAs.size, 0, 'no usage-based pick is noted');
+  } finally {
+    undo();
+    for (const x of [a, b]) removeAccount(db, x.id, true);
+  }
+});
+
+signedOutTest('accountToStart: a reading that never answers does not hold the start longer than the wait', async () => {
+  const a = addAccount(db, 'claude', 'Work');
+  const realTimeout = globalThis.setTimeout;
+  // The wait is six seconds: shortened here (a timer of other lengths is left as it is).
+  globalThis.setTimeout = ((fn: () => void, ms?: number, ...rest: unknown[]) => realTimeout(fn, ms === 6000 ? 40 : ms, ...rest)) as typeof setTimeout;
+  try {
+    const reads = new Map<string | undefined, any>([[undefined, planReading(30)]]);
+    const t = startManager(reads);
+    t.m.usageOf = async (_agent: string, id: string | undefined) => (id === a.id ? new Promise(() => {}) : reads.get(id));
+    const began = Date.now();
+    assert.equal(await t.start(a.id), a.id, 'picked: no reading, it stays');
+    assert.equal(await t.start(), undefined, 'automatic: the one that answered, as the other has nothing known');
+    assert.ok(Date.now() - began < 2000, `took ${Date.now() - began} ms`);
+    // The last reading counts when there is one.
+    reads.set(a.id, planReading(100));
+    assert.equal(await t.start(a.id), undefined, 'the reading from before says it is at its limit');
+  } finally {
+    globalThis.setTimeout = realTimeout;
+    removeAccount(db, a.id, true);
+  }
+});
+
+signedOutTest('accountToStart: two starts one after the other on Automatic with equally used accounts go to different accounts', async () => {
+  const a = addAccount(db, 'claude', 'Work');
+  try {
+    const reads = new Map<string | undefined, any>([[undefined, planReading(20)], [a.id, planReading(20)]]);
+    const t = startManager(reads);
+    const first = await t.start();
+    const second = await t.start();
+    assert.notEqual(first, second);
+    assert.deepEqual([first, second], [undefined, a.id]);
+    assert.equal(t.m.startingAs.get('claude:'), 1);
+    assert.equal(t.m.startingAs.get(`claude:${a.id}`), 1);
+    // A third: back to the first, whichever has fewer.
+    assert.equal(await t.start(), undefined, 'one each, so the first listed');
+  } finally {
+    removeAccount(db, a.id, true);
+  }
+});
+
+signedOutTest('accountToStart: two starts at the same moment on Automatic go to different accounts', async () => {
+  const a = addAccount(db, 'claude', 'Work');
+  try {
+    const reads = new Map<string | undefined, any>([[undefined, planReading(20)], [a.id, planReading(20)]]);
+    const t = startManager(reads);
+    const [first, second] = await Promise.all([t.start(), t.start()]);
+    assert.notEqual(first, second, 'both went to the same account');
+  } finally {
+    removeAccount(db, a.id, true);
+  }
+});
+
+// ---- switchBeforeSend and a session's account being signed out ----------------------------------------------------
+
+signedOutTest('switchBeforeSend with two accounts and no reading yet reads the session\'s account first, and moves it when that says signed out', async () => {
+  const a = addAccount(db, 'claude', 'Work');
+  try {
+    const t = manager({ free: { id: 'b' } });
+    t.setFrom(a.id);
+    const reads = new Map<string | undefined, any>([[a.id, signedOutReading()]]);
+    const asked: unknown[][] = [];
+    t.m.lastUsageOf = (_agent: string, id: string | undefined) => reads.get(id) ?? null;
+    // Its program tells the sign-in as it is read (the control's 'signin').
+    t.m.usageOf = async (agent: string, id: string | undefined, fresh?: number) => {
+      asked.push([id, fresh]);
+      const u = reads.get(id);
+      if (u) noteSignIn(agent as 'claude', id, !u.signedOut);
+      return u;
+    };
+    t.m.switchBeforeSend = proto.switchBeforeSend.bind(t.m);
+    t.m.leaveSignedOut = proto.leaveSignedOut.bind(t.m);
+    t.m.beforeResume = async () => assert.fail('a sign-out is not a limit');
+    t.m.lastUsageOf = (_agent: string, id: string | undefined) => (asked.length ? reads.get(id) ?? null : null);
+    assert.equal(isSignedOut('claude', a.id), false, 'nothing known of it yet');
+    await t.m.switchBeforeSend(KEY);
+    assert.equal(asked.length, 1, 'its account was read');
+    assert.equal(asked[0][0], a.id);
+    assert.deepEqual(t.calls.carryOver, [[KEY, a.id, 'b', 'signedout']]);
+    assert.equal(t.m.moveNotes.get(KEY), `Account ${a.id} is signed out, so this session now runs on Account b.`);
+    // Signed in, the reading moves nothing.
+    resetSignIn();
+    const fine = manager({ free: { id: 'b' } });
+    fine.setFrom(a.id);
+    fine.m.lastUsageOf = () => null;
+    fine.m.usageOf = async (agent: string, id: string | undefined) => (noteSignIn(agent as 'claude', id, true), planReading(10));
+    fine.m.switchBeforeSend = proto.switchBeforeSend.bind(fine.m);
+    fine.m.leaveSignedOut = proto.leaveSignedOut.bind(fine.m);
+    await fine.m.switchBeforeSend(KEY);
+    assert.equal(fine.calls.carryOver.length, 0);
+  } finally {
+    removeAccount(db, a.id, true);
+  }
+});
+
+signedOutTest('switchBeforeSend reads an account marked signed out again, as it may have been signed in since; with one account it reads nothing', async () => {
+  const a = addAccount(db, 'claude', 'Work');
+  try {
+    const t = manager({ free: { id: 'b' } });
+    t.setFrom(a.id);
+    markSignedOut('claude', a.id);
+    const asked: unknown[][] = [];
+    t.m.lastUsageOf = () => null;
+    t.m.usageOf = async (agent: string, id: string | undefined, fresh?: number) => (asked.push([id, fresh]), markSignedIn(agent as 'claude', id), planReading(10));
+    t.m.switchBeforeSend = proto.switchBeforeSend.bind(t.m);
+    t.m.leaveSignedOut = proto.leaveSignedOut.bind(t.m);
+    await t.m.switchBeforeSend(KEY);
+    assert.deepEqual(asked, [[a.id, 15_000]], 'read again at most 15 seconds old');
+    assert.equal(t.calls.carryOver.length, 0, 'it was signed in: nothing moves');
+  } finally {
+    removeAccount(db, a.id, true);
+  }
+  // With one account only (the program's own) there is no other to move to: nothing is read.
+  resetSignIn();
+  const one = manager({ free: { id: 'b' } });
+  one.m.switchBeforeSend = proto.switchBeforeSend.bind(one.m);
+  one.m.leaveSignedOut = proto.leaveSignedOut.bind(one.m);
+  one.setFrom(undefined);
+  await one.m.switchBeforeSend(KEY);
+  assert.deepEqual(one.calls.usageOf, [], 'no reading');
+  assert.equal(one.calls.carryOver.length, 0);
+});
+
+signedOutTest('beforeResume and continueAfterLimit of a session whose account is signed out carry it over for that reason, and say so', async () => {
+  const reading = signedOutReading();
+  const t = manager({ usage: reading, free: { id: 'b' } });
+  assert.equal(await t.beforeResume(KEY), false);
+  assert.deepEqual(t.calls.carryOver, [[KEY, 'a', 'b', 'signedout']]);
+  const note = t.takeMoveNote(KEY, 'carry on');
+  assert.equal(note, 'Account a is signed out, so this session now runs on Account b, which has usage left.');
+  assert.ok(!/usage limit/.test(note));
+  // By itself (the app continues it after a limit): the same.
+  const u = manager({ usage: reading, free: { id: 'b' } });
+  assert.equal(await u.continueAfterLimit(KEY), 'send');
+  assert.deepEqual(u.calls.carryOver, [[KEY, 'a', 'b', 'signedout']]);
+  assert.match(u.takeMoveNote(KEY, 'carry on'), /is signed out, so this session now runs on Account b/);
+  // Marked signed out by its program, with no reading (it failed): no reading counts as used up, and the mark says why.
+  markSignedOut('claude', 'a');
+  const v = manager({ usage: undefined, free: { id: 'b' } });
+  await v.beforeResume(KEY);
+  assert.deepEqual(v.calls.carryOver, [[KEY, 'a', 'b', 'signedout']]);
+  // A limit is a limit: its note says so.
+  resetSignIn();
+  const w = manager({ usage: okLimited, free: { id: 'b' } });
+  await w.beforeResume(KEY);
+  assert.deepEqual(w.calls.carryOver, [[KEY, 'a', 'b', 'limit']]);
+  assert.match(w.takeMoveNote(KEY, 'carry on'), /reached its usage limit/);
+});
+
+// ---- accountsInOrder, accountName, heardSignIn, pickedAccount, modelsOf --------------------------------------------
+
+signedOutTest('accountsInOrder: signed in with usage, then at a limit, then signed out, each in the order added', async () => {
+  const a = addAccount(db, 'claude', 'Work');
+  const b = addAccount(db, 'claude', 'Personal');
+  const c = addAccount(db, 'claude', 'Spare');
+  try {
+    const future = Date.now() + HOUR;
+    const reads = new Map<string | undefined, any>([
+      [undefined, { ...planReading(10), limited: null }],
+      [a.id, { ...planReading(100), limited: { label: 'Weekly', resetsAt: future } }],
+      [b.id, planReading(20)],
+      [c.id, planReading(30)],
+    ]);
+    const m: any = { db, lastUsageOf: (_agent: string, id: string | undefined) => reads.get(id) ?? null };
+    const order = () => proto.accountsInOrder.call(m, 'claude') as (string | undefined)[];
+    assert.deepEqual(order(), [undefined, b.id, c.id, a.id], 'the one at a limit after those with usage left');
+    noteSignIn('claude', undefined, false);
+    assert.deepEqual(order(), [b.id, c.id, a.id, undefined], 'the own account, signed out, last');
+    markSignedOut('claude', b.id);
+    assert.deepEqual(order(), [c.id, a.id, undefined, b.id], 'signed out ones keep the order they were added in');
+    // A limit whose time has passed, or that has no time, as the usage says.
+    reads.set(a.id, { ...planReading(100), limited: { label: 'Weekly', resetsAt: Date.now() - 1000 } });
+    assert.deepEqual(order(), [a.id, c.id, undefined, b.id], 'a limit that has lifted is none');
+    reads.set(a.id, { ...planReading(100), limited: { label: 'Weekly', resetsAt: null } });
+    assert.deepEqual(order(), [c.id, a.id, undefined, b.id], 'a limit with no time still holds');
+    reads.set(c.id, { ...planReading(100), limited: { label: 'Weekly', resetsAt: future } });
+    assert.deepEqual(order(), [a.id, c.id, undefined, b.id], 'both at a limit: the order added');
+    // Switch accounts off: only the first, whatever it is.
+    const undo = kvTemp('auto_switch', '0');
+    try {
+      assert.deepEqual(order(), [a.id], 'the first of that order (the own account is signed out here)');
+      noteSignIn('claude', undefined, true);
+      assert.deepEqual(order(), [undefined], 'the own account, when it is signed in');
+    } finally {
+      undo();
+    }
+    assert.equal(proto.accountsInOrder.call({ ...m, lastUsageOf: () => null }, 'codex').length, 1, 'a program with no account added: its own');
+  } finally {
+    for (const x of [a, b, c]) removeAccount(db, x.id, true);
+  }
+});
+
+signedOutTest('accountName: an added one by its name, the own by its email, else the email kept, else the program\'s own account', () => {
+  const a = addAccount(db, 'claude', 'Work');
+  const undo = kvTemp('own_email:claude', undefined);
+  try {
+    let last: unknown = null;
+    const m: any = { db, controlFor: (agent: string) => ({ lastUsage: agent === 'claude' ? last : null }) };
+    const name = (agent: 'claude' | 'codex', account?: string) => proto.accountName.call(m, agent, account) as string;
+    assert.equal(name('claude', a.id), 'Work');
+    assert.equal(name('claude', 'removed'), 'another account');
+    assert.equal(name('claude'), "Claude Code's own account");
+    assert.equal(name('codex'), "Codex's own account");
+    last = { account: { email: 'me@example.com' } };
+    assert.equal(name('claude'), 'me@example.com');
+    last = signedOutReading();
+    kvSet(db, 'own_email:claude', 'kept@example.com');
+    assert.equal(name('claude'), 'kept@example.com', 'with no email in the reading, the one kept');
+    last = { account: { email: 'now@example.com' } };
+    assert.equal(name('claude'), 'now@example.com', 'the reading\'s is newer');
+    assert.equal(name('codex'), "Codex's own account", 'the email kept is Claude Code\'s');
+  } finally {
+    undo();
+    removeAccount(db, a.id, true);
+  }
+});
+
+signedOutTest('heardSignIn tells whether an account is signed in, and keeps the email of the own account only', () => {
+  const a = addAccount(db, 'claude', 'Work');
+  const undoC = kvTemp('own_email:claude', undefined);
+  const undoX = kvTemp('own_email:codex', undefined);
+  try {
+    const m: any = { db };
+    const heard = (agent: 'claude' | 'codex', account: string | undefined, ok: boolean, email?: string) => proto.heardSignIn.call(m, agent, account, ok, email);
+    heard('claude', undefined, true, 'me@example.com');
+    assert.equal(kvGet(db, 'own_email:claude'), 'me@example.com');
+    heard('claude', a.id, true, 'work@example.com');
+    assert.equal(kvGet(db, 'own_email:claude'), 'me@example.com', 'an added account\'s email is not the own account\'s');
+    assert.equal(kvGet(db, `own_email:${a.id}`), undefined);
+    heard('claude', undefined, false);
+    assert.equal(kvGet(db, 'own_email:claude'), 'me@example.com', 'signed out: the email stays, to name the account by');
+    assert.equal(isSignedOut('claude', undefined), true);
+    heard('claude', undefined, true);
+    assert.equal(kvGet(db, 'own_email:claude'), 'me@example.com', 'signed in with no email in the answer: not forgotten');
+    assert.equal(isSignedOut('claude', undefined), false);
+    heard('claude', undefined, true, 'other@example.com');
+    assert.equal(kvGet(db, 'own_email:claude'), 'other@example.com', 'another sign-in, another email');
+    heard('codex', undefined, true, 'x@example.com');
+    assert.equal(kvGet(db, 'own_email:codex'), 'x@example.com');
+    assert.equal(kvGet(db, 'own_email:claude'), 'other@example.com');
+    heard('claude', a.id, false);
+    assert.equal(isSignedOut('claude', a.id), true);
+    assert.equal(isSignedOut('claude', undefined), false);
+  } finally {
+    undoC();
+    undoX();
+    removeAccount(db, a.id, true);
+  }
+});
+
+signedOutTest('pickedAccount: what a session was picked ("own" or an account of its program); nothing for Automatic or an account that is gone', () => {
+  const a = addAccount(db, 'claude', 'Work');
+  const x = addAccount(db, 'codex', 'Codex work');
+  const K = 'claude:00000000-0000-0000-0000-0000000000a1';
+  const C = 'codex:00000000-0000-0000-0000-0000000000a2';
+  try {
+    const m: any = { db, acpAccountAgentOf: () => null };
+    m.accountAgentOf = proto.accountAgentOf.bind(m);
+    const picked = (key: string) => proto.pickedAccount.call(m, key) as string | undefined;
+    assert.equal(picked(K), undefined, 'none: Automatic');
+    setSessionExtra(db, K, { account: OWN_ACCOUNT });
+    assert.equal(picked(K), OWN_ACCOUNT);
+    setSessionExtra(db, K, { account: a.id });
+    assert.equal(picked(K), a.id);
+    setSessionExtra(db, K, { account: x.id });
+    assert.equal(picked(K), undefined, 'an account of another program is not one of its');
+    setSessionExtra(db, C, { account: x.id });
+    assert.equal(picked(C), x.id);
+    setSessionExtra(db, C, { account: OWN_ACCOUNT });
+    assert.equal(picked(C), OWN_ACCOUNT);
+    setSessionExtra(db, K, { account: a.id });
+    removeAccount(db, a.id, true);
+    assert.equal(picked(K), undefined, 'removed');
+    setSessionExtra(db, K, { account: '' });
+    assert.equal(picked(K), undefined);
+    setSessionExtra(db, K, { account: 17 });
+    assert.equal(picked(K), undefined, 'not an id');
+  } finally {
+    for (const key of [K, C]) db.prepare('delete from app_sessions where key = ?').run(key);
+    for (const y of [a, x]) if (accountById(db, y.id)) removeAccount(db, y.id, true);
+  }
+});
+
+signedOutTest('modelsOf: the models of the signed-in accounts together, in order, once each; a signed-out own account\'s short list only when none is signed in', async () => {
+  const a = addAccount(db, 'claude', 'Work');
+  const b = addAccount(db, 'claude', 'Personal');
+  try {
+    const opt = (value: string) => ({ value, label: value.toUpperCase() }) as any;
+    const lists = new Map<string | undefined, any[] | Error>([
+      [undefined, [opt('sonnet-5'), opt('opus-5')]],
+      [a.id, [opt('opus-5'), opt('fable-5')]],
+      [b.id, [opt('haiku-5')]],
+    ]);
+    const asked: (string | undefined)[] = [];
+    const m: any = {
+      db,
+      controlFor: (_agent: string, id: string | undefined) => ({
+        models: async () => {
+          asked.push(id);
+          const l = lists.get(id)!;
+          if (l instanceof Error) throw l;
+          return l;
+        },
+      }),
+    };
+    const models = async () => ((await proto.modelsOf.call(m, 'claude')) as { value: string }[]).map((x) => x.value);
+    assert.deepEqual(await models(), ['sonnet-5', 'opus-5', 'fable-5', 'haiku-5'], 'in order, without opus twice');
+    // One signed out is not asked, and what it offers is left out.
+    asked.length = 0;
+    markSignedOut('claude', a.id);
+    assert.deepEqual(await models(), ['sonnet-5', 'opus-5', 'haiku-5']);
+    assert.ok(!asked.includes(a.id));
+    markSignedIn('claude', a.id);
+    // An account that fails to list leaves the others' models.
+    lists.set(b.id, new Error('it did not start'));
+    assert.deepEqual(await models(), ['sonnet-5', 'opus-5', 'fable-5']);
+    lists.set(b.id, [opt('haiku-5')]);
+    // The own account signed out lists a few without versions: left out while another is signed in...
+    lists.set(undefined, [opt('sonnet'), opt('opus')]);
+    noteSignIn('claude', undefined, false);
+    asked.length = 0;
+    assert.deepEqual(await models(), ['opus-5', 'fable-5', 'haiku-5']);
+    assert.ok(asked.includes(undefined), 'it is still asked, as it may be signed in by now');
+    // ...and told by asking: its own answer says it is signed out.
+    noteSignIn('claude', undefined, true);
+    (m as any).controlFor = (_agent: string, id: string | undefined) => ({
+      models: async () => (id === undefined ? (noteSignIn('claude', undefined, false), [opt('sonnet'), opt('opus')]) : lists.get(id)),
+    });
+    assert.deepEqual(await models(), ['opus-5', 'fable-5', 'haiku-5'], 'asking may have told that it is signed out');
+    // ...used when none is signed in.
+    markSignedOut('claude', a.id);
+    markSignedOut('claude', b.id);
+    assert.deepEqual(await models(), ['sonnet', 'opus']);
+    // None answers at all.
+    lists.set(undefined, []);
+    (m as any).controlFor = () => ({ models: async () => [] });
+    assert.deepEqual(await models(), []);
   } finally {
     for (const x of [a, b]) removeAccount(db, x.id, true);
   }

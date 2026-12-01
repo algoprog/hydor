@@ -50,7 +50,7 @@ const ORG_ID = /^[0-9a-f-]{36}$/;
 /** The older program: one reset a week, offered at the limit. */
 const WEEKLY = 'juniper_tide';
 
-// An added account's folder (CLAUDE_CONFIG_DIR of its CLI), or the default account's.
+// An added account's folder (CLAUDE_CONFIG_DIR of its CLI), or the program's own.
 const configDir = (dir?: string) => dir ?? process.env.CLAUDE_CONFIG_DIR ?? path.join(os.homedir(), '.claude');
 
 function readJson(file: string): Json | null {

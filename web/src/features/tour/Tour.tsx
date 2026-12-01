@@ -289,6 +289,14 @@ const TILES: { id: Use; title: string; sub: string; icon: ReactNode }[] = [
   { id: 'agents', title: 'Other agents', sub: 'I already use Gemini CLI, OpenCode, Goose or the like', icon: <Blocks size={18} /> },
 ];
 
+/** How each program is signed in: by its own account, else by the first of the added ones that is (they are all equal). */
+const readAccounts = () =>
+  api<Accounts & { extra?: { agent: AccountAgent; status: AccountStatus }[] }>('/api/accounts').then(({ extra, ...own }): Accounts => {
+    const out: Accounts = { ...own };
+    for (const x of extra ?? []) if (x.status.loggedIn && !out[x.agent]?.loggedIn) out[x.agent] = x.status;
+    return out;
+  });
+
 /** The choice the tour adapts to; what is set up already starts ticked. */
 function UsesPicker() {
   const uses = useTour((s) => s.uses);
@@ -296,7 +304,7 @@ function UsesPicker() {
   const [models, setModels] = useState<ModelsState | null>(null);
   useEffect(() => {
     let alive = true;
-    Promise.allSettled([api<Accounts>('/api/accounts'), api<ModelsState>('/api/models')]).then(([a, m]) => {
+    Promise.allSettled([readAccounts(), api<ModelsState>('/api/models')]).then(([a, m]) => {
       if (!alive) return;
       const accounts = a.status === 'fulfilled' ? a.value : null;
       const st = m.status === 'fulfilled' ? m.value : null;
@@ -371,9 +379,7 @@ function AccountsSetup() {
   const [acc, setAcc] = useState<Accounts | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
   useEffect(() => {
-    api<Accounts>('/api/accounts')
-      .then(setAcc)
-      .catch(toastError);
+    readAccounts().then(setAcc).catch(toastError);
     api<{ clients: ClientInfo[] }>('/api/clients').then(
       (r) => setMissing(r.clients.filter((c) => c.source === 'missing').map((c) => c.id)),
       () => {},

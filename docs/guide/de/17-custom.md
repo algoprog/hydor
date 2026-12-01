@@ -217,7 +217,7 @@ Custom speichert jede Unterhaltung auf der Festplatte, sodass sie auch nach eine
 ## Was Custom kostet
 
 - Modelle über OpenRouter: OpenRouter meldet, was jeder Aufruf gekostet hat, und die Ausgaben der Sitzung beruhen darauf. Claude-Modelle werden dort gebeten, die Unterhaltung in ihrem Cache zu halten, wie es die anderen von selbst tun, sodass jeder Schritt sie für etwa ein Zehntel des Preises wieder einliest. Die Werkzeuge, die Custom angeboten werden, ändern sich höchstens einmal pro Sitzung (die Werkzeuge für Befehle, die im Hintergrund laufen, bleiben, sobald einer gelaufen ist), damit dieser Cache erhalten bleibt.
-- Modelle deines Claude-, ChatGPT- oder Grok-Abos (unter **Deine Abos**): Es zählt die Nutzung deines Abos, nicht Geld pro Token, daher zeigt eine Sitzung für diese Schritte 0 $ an. Ein Konto, das sein Nutzungslimit erreicht hat oder abgemeldet ist, übergibt den Schritt an dein nächstes Konto dieses Programms (wenn **Bei erreichtem Limit das Konto wechseln** aktiviert ist).
+- Modelle deines Claude-, ChatGPT- oder Grok-Abos (unter **Deine Abos**): Es zählt die Nutzung deines Abos, nicht Geld pro Token, daher zeigt eine Sitzung für diese Schritte 0 $ an. Deine angemeldeten Konten dieses Programms mit verbleibender Nutzung werden zuerst gefragt; eines, das sein Limit erreicht oder sich als abgemeldet herausstellt, übergibt den Schritt an das nächste (wenn **Bei erreichtem Limit das Konto wechseln** aktiviert ist).
 - Modelle auf diesem Computer (Ollama, vLLM): nichts.
 - Andere Endpunkte: Die Tokens werden wie bei den anderen Agenten berechnet (siehe [Nutzung, Limits und Kosten](/guide/usage)).
 

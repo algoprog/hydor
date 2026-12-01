@@ -8,6 +8,7 @@ import { agentKey, lastAgent, startSettings } from '../../lib/start';
 import { toastError, useApp } from '../../lib/store';
 import { agentName } from '../../components/AgentIcon';
 import { modelLabel, useCatalog } from '../../components/AgentPickers';
+import { rememberedAccount } from '../accounts/accounts';
 
 /** The model and account an agent runs with, as the start page last had them (as Help's questions do). */
 export function useRunFor(agent: Agent, acp: string | null) {
@@ -17,7 +18,7 @@ export function useRunFor(agent: Agent, acp: string | null) {
   const p = cat?.prefs ?? {};
   const model = (r.model !== undefined ? r.model : p.model) ?? (agent === 'codex' ? (cat?.models.find((x) => x.isDefault)?.value ?? null) : null);
   const account = (r.account !== undefined ? r.account : p.account) ?? '';
-  const acct = boot?.accounts.some((a) => a.id === account && a.agent === agent) ? account : undefined;
+  const acct = rememberedAccount(boot?.accounts, agent, account);
   const acpName = agent === 'acp' ? boot?.acpAgents.find((a) => a.id === acp)?.name : undefined;
   return { agent, acp, model, account: acct, label: `${agentName(agent, acpName)} · ${modelLabel(cat, model)}` };
 }
@@ -41,7 +42,7 @@ export const lastWho = (): Who => {
 export async function startDo(tab: string, prompt: string, who: Who = lastWho(), run?: { model: string | null; account?: string }, more?: Record<string, unknown>): Promise<string | null> {
   const { agent, acp } = whoOf(who);
   const r = startSettings().runs?.[agentKey(agent, acp)] ?? {};
-  const account = run ? run.account : useApp.getState().boot?.accounts.some((a) => a.id === r.account && a.agent === agent) ? r.account : undefined;
+  const account = run ? run.account : rememberedAccount(useApp.getState().boot?.accounts, agent, r.account);
   try {
     const made = await post<{ key: string }>('/api/sessions', {
       ...more,

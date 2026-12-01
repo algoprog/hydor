@@ -196,6 +196,76 @@ test('prompts: raised, joined by sessions, hidden by Not now, dropped with their
   off();
 });
 
+// ---- what a program says of its sign-in (noteSignIn) ---------------------------------------------------
+
+test('noteSignIn false: signed out with no expiry, and passed over until the program says otherwise', () => {
+  signin.resetSignIn();
+  signin.noteSignIn('claude', 'a1', false);
+  assert.equal(signin.isSignedOut('claude', 'a1'), true);
+  assert.equal(signin.isSignedOut('claude', undefined), false, 'another account is not');
+  assert.equal(signin.isSignedOut('codex', 'a1'), false, 'nor another program');
+  later(signin.SIGNED_OUT_MS * 100);
+  assert.equal(signin.isSignedOut('claude', 'a1'), true, 'no mark that runs out');
+  back();
+  signin.noteSignIn('claude', 'a1', true);
+  assert.equal(signin.isSignedOut('claude', 'a1'), false);
+});
+
+test('noteSignIn true after false clears the mark and the prompt, and the stopped sessions are heard', () => {
+  signin.resetSignIn();
+  const heard: [string, string | undefined, string[]][] = [];
+  const off = signin.onSignedIn((agent, account, sessions) => heard.push([agent, account, sessions]));
+  signin.needSignIn({ agent: 'claude', account: 'a1', session: 'claude:s1' });
+  signin.noteSignIn('claude', 'a1', false);
+  assert.equal(signin.signInNeeds().length, 1);
+  signin.noteSignIn('claude', 'a1', true);
+  assert.deepEqual(signin.signInNeeds(), [], 'the prompt goes');
+  assert.equal(signin.isSignedOut('claude', 'a1'), false, 'and the mark');
+  assert.deepEqual(heard, [['claude', 'a1', ['claude:s1']]]);
+  signin.noteSignIn('claude', 'a1', true);
+  assert.equal(heard.length, 1, 'said again, it is not announced again');
+  off();
+});
+
+test('noteSignIn true with no false before does not clear the mark of a refusal', () => {
+  signin.resetSignIn();
+  const heard: unknown[] = [];
+  const off = signin.onSignedIn((...a) => heard.push(a));
+  signin.markSignedOut('claude', 'a1', 'Failed to authenticate. API Error: 401');
+  signin.noteSignIn('claude', 'a1', true);
+  assert.equal(signin.isSignedOut('claude', 'a1'), true, 'a revoked sign-in still looks signed in on this computer');
+  signin.noteSignIn('claude', 'a1', true);
+  assert.equal(signin.isSignedOut('claude', 'a1'), true);
+  assert.deepEqual(heard, []);
+  // Only a sign-in that is made (markSignedIn) does.
+  signin.markSignedIn('claude', 'a1');
+  assert.equal(signin.isSignedOut('claude', 'a1'), false);
+  assert.equal(heard.length, 1);
+  off();
+});
+
+test('markSignedIn after noteSignIn false makes the account signed in again', () => {
+  signin.resetSignIn();
+  signin.noteSignIn('codex', undefined, false);
+  assert.equal(signin.isSignedOut('codex', undefined), true);
+  signin.markSignedIn('codex', undefined);
+  assert.equal(signin.isSignedOut('codex', undefined), false, 'a sign-in made here');
+  // And the program saying it is signed in afterwards announces nothing more.
+  const heard: unknown[] = [];
+  const off = signin.onSignedIn((...a) => heard.push(a));
+  signin.noteSignIn('codex', undefined, true);
+  assert.deepEqual(heard, []);
+  off();
+});
+
+test('a signed-out reading with a mark of a refusal too: the mark stays after the program says it is signed in', () => {
+  signin.resetSignIn();
+  signin.noteSignIn('claude', undefined, false);
+  signin.markSignedOut('claude', undefined, 'Not logged in');
+  signin.noteSignIn('claude', undefined, true);
+  assert.equal(signin.isSignedOut('claude', undefined), false, 'its program said it was signed out, then signed in: that is a sign-in');
+});
+
 // ---- helper calls through the programs ---------------------------------------------------------------
 
 test('background work done another way: its prompts go, a session\'s stays', () => {
@@ -388,6 +458,40 @@ test('Automatic: nothing could do it, so the user is asked to sign in, and the e
   pools([{ env: env('main', 'limit') }], [{ env: env('main', 'limit') }]);
   await assert.rejects(helper(db, ask), /Could not reach a model\. Claude Code: You've hit your weekly limit.*Codex: .*Settings → Models → Helper model can use another model\.$/s);
   assert.deepEqual(signin.signInNeeds(), []);
+});
+
+test('the sentence for the program\'s own account with no email does not call it "main"', async () => {
+  signin.resetSignIn();
+  customModels();
+  const was = names['claude:'];
+  names['claude:'] = "Claude Code's own account";
+  try {
+    pools([{ env: env('own', 'out') }], [{ env: env('own', 'limit') }]);
+    await assert.rejects(helper(db, ask), (e: Error) => {
+      assert.ok(e instanceof HttpError && e.status === 502);
+      assert.equal(e.message, 'Claude Code is signed out, and no other account or Custom model could do this: sign in again (Settings → Agents → Accounts).');
+      return true;
+    });
+    assert.equal(signin.signInNeeds()[0]?.name, "Claude Code's own account");
+    // With an email the account is named by it, and an added one by its name.
+    signin.resetSignIn();
+    names['claude:'] = 'me@example.com';
+    await assert.rejects(helper(db, ask), (e: Error) => {
+      assert.equal(e.message, 'Your Claude Code account “me@example.com” is signed out, and no other account or Custom model could do this: sign in again (Settings → Agents → Accounts).');
+      return true;
+    });
+    // Two accounts: the own one is listed by the program's name alone.
+    signin.resetSignIn();
+    names['claude:'] = "Claude Code's own account";
+    pools([{ env: env('own', 'out') }, { account: 'a1', env: env('a1', 'out') }], [{ env: env('own', 'limit') }]);
+    await assert.rejects(helper(db, ask), (e: Error) => {
+      assert.equal(e.message, '2 accounts are signed out (Claude Code, Claude Code “Work”), and no other account or Custom model could do this: sign in again (Settings → Agents → Accounts).');
+      return true;
+    });
+  } finally {
+    names['claude:'] = was;
+    signin.resetSignIn();
+  }
 });
 
 test('a program never signed in here is asked for as a first sign-in, one that was as signing in again', () => {

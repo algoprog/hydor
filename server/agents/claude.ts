@@ -42,6 +42,8 @@ export interface ClaudeOpts {
   pageServer?: string;
   /** What the app's capabilities add: instructions, MCP servers (server/features). */
   add?: GivenAdditions;
+  /** On an added account: the user's own MCP servers, as Claude Code's settings have them (accounts.ts ownMcpServers). */
+  ownMcp?: Record<string, unknown>;
   /** The run this process is: its files of MCP servers and instructions are its own (mcpRunFiles). */
   runId?: string;
 }
@@ -257,7 +259,7 @@ export function claudeSpec(o: ClaudeOpts, env: Record<string, string>): RunSpec 
   // need no approval here: those that need the user's say ask in the conversation themselves.
   // Their tools may take minutes (a video model at work, a form waiting for the user): over HTTP, Claude Code
   // gives up on a call after 60 seconds unless the server's entry says how long to wait, as Codex's does.
-  const servers: Record<string, unknown> = {};
+  const servers: Record<string, unknown> = o.add?.strictMcp ? {} : { ...o.ownMcp };
   for (const [name, d] of Object.entries(o.add?.mcpServers ?? {})) servers[name] = { ...(d.type === 'http' ? { type: 'http', url: d.url, ...(d.headers ? { headers: d.headers } : {}) } : { type: 'stdio', command: d.command, args: d.args ?? [], env: d.env ?? {} }), timeout: TOOL_TIMEOUT_MS };
   if (o.pageServer) servers[PAGE_SERVER] = { type: 'http', url: o.pageServer, timeout: TOOL_TIMEOUT_MS };
   // In a file only this user can read, not on the command line: its addresses carry the run's token.

@@ -1,6 +1,6 @@
 // Claude Code deletes its conversations after 30 days unless its settings say otherwise
 // (cleanupPeriodDays). The app tells it to keep them, in every Claude Code config that does not say
-// how long (the default one and each added account's), so old sessions stay listed and openable; the app
+// how long (Claude Code's own and each added account's), so old sessions stay listed and openable; the app
 // also keeps its own link to each (indexer/kept.ts). Deleting old sessions is the app's own setting
 // (server/keep).
 import fs from 'node:fs';

@@ -45,7 +45,7 @@ export interface PlanDeps {
   accounts: (provider: SubscriptionProvider) => PlanAccount[];
   /** Codex's sign-in for an account, from its app-server: a ChatGPT token (refreshed first when asked), or how it signs in instead. */
   codexToken: (account: string | undefined, refresh: boolean) => Promise<{ token: string | null; method: string | null }>;
-  /** The models each program lists (the default account's). */
+  /** The models each program lists (its signed-in accounts'). */
   claudeModels: () => Promise<ModelOption[]>;
   codexModels: () => Promise<ModelOption[]>;
   /**

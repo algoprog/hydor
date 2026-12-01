@@ -17,7 +17,7 @@ import type { SearchHit } from '../../shared/types.ts';
 
 interface Opts {
   dbPath: string;
-  /** History folders: the default account's, then any others' (they can change while running). */
+  /** History folders: the programs' own, then the added accounts' (they can change while running). */
   claudeProjectsDirs: string[];
   codexHomes: string[];
   /** Transcripts the app writes for ACP agents' sessions. */

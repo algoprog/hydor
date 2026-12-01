@@ -109,7 +109,7 @@
 [设置 → 账户](/settings?s=accounts)：链接你的 Claude、ChatGPT、Grok 和 Google AI（Gemini）订阅。详见[智能体、账户和模型](/guide/agents-models)。
 
 - [**账户**](/settings?s=accounts&find=Accounts)：你的会话所使用的 Claude、ChatGPT、Grok 和 Google AI 套餐，以及你添加的更多账户。
-- [**达到限额时切换账户**](/settings?s=accounts&find=Switch%20accounts%20at%20a%20limit)：用量耗尽的会话会换另一个账户继续。
+- [**达到限额时切换账户**](/settings?s=accounts&find=Switch%20accounts%20at%20a%20limit)：新会话会从剩余用量最多的账户开始；如果某个账户用完用量或已退出登录，会话会改用另一个账户继续。
 - [**达到限额时使用 API 额度**](/settings?s=accounts&find=Use%20API%20credit%20at%20a%20limit)：所有 Claude Code 账户都达到上限时，会话继续运行，费用记在一个 Anthropic API 密钥上。
 - [**智能体程序**](/settings?s=accounts&find=Agent%20programs)：已安装哪些智能体程序（包括 Grok Build），以及安装其他程序。
 - [**自动更新**](/settings?s=accounts&find=Update%20automatically)：让 Claude Code、Codex 和其他智能体程序保持最新版本。

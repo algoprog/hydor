@@ -14,17 +14,17 @@ A [página Uso](/usage) tem três abas:
 - **Atividade** (`/stats`): linhas alteradas, tokens e sessões ao longo do tempo.
 - **Arena** (`/arena`): quais modelos se saem melhor nas suas próprias tarefas.
 
-O app lê o seu uso quando você abre a página e a cada cinco minutos enquanto o app está aberto; na aba Limites, **Atualizar** lê de novo agora. Enquanto isso, cada cartão também mostra o que as sessões dessa conta receberam por último do provedor, então um limite que uma sessão acabou de atingir aparece no cartão na hora. O uso do Grok Build é lido do agente dele com alguns minutos de intervalo, e **Atualizar** também o lê na hora.
+O app lê o seu uso quando você abre a página e a cada cinco minutos enquanto o app está aberto; na aba Limites, **Atualizar** lê de novo agora. Enquanto isso, cada cartão também mostra o que as sessões dessa conta receberam por último do provedor, então um limite que uma sessão acabou de atingir aparece no cartão na hora. O uso do Grok Build é lido do agente dele com alguns minutos de intervalo, e **Atualizar** também o lê na hora. Com duas ou mais contas de um agente, o app também as lê ao iniciar, e quando uma sessão começa ou recebe uma mensagem e os números estão desatualizados.
 
 ## Ler os limites de um plano
 
-A aba **Limites** tem um cartão para o Claude Code, um para o Codex, um para o Grok Build e um para o Antigravity CLI (depois que estiverem configurados: com login em Contas, ou adicionados em [Configurações → Agentes → Mais agentes](/settings?s=agents)), e um para cada conta que você adicionou em [Configurações → Agentes → Contas](/settings?s=accounts). Em telas largas, ficam dois por linha; no celular, um embaixo do outro.
+A aba **Limites** tem um cartão para o Claude Code, um para o Codex, um para o Grok Build e um para o Antigravity CLI (depois que estiverem configurados: com login em Contas, ou adicionados em [Configurações → Agentes → Mais agentes](/settings?s=agents)), e um para cada conta que você adicionou em [Configurações → Agentes → Contas](/settings?s=accounts). A conta própria de um programa não tem cartão enquanto está desconectada e o programa tem uma conta adicionada: as sessões usam essa. Em telas largas, ficam dois por linha; no celular, um embaixo do outro.
 
 Cada cartão mostra o e-mail e o plano da conta, há quanto tempo os números foram lidos e uma linha por limite (um período de tempo com um teto de uso):
 
 - Claude Code: **Current session (5 h)**, **Weekly · all models** e limites semanais para um só modelo, como **Weekly · Sonnet only**.
 - Codex: **5-hour window**, **Semanal** ou janelas de outras durações. Quando o Codex tem vários limites, cada linha começa com o nome do limite.
-- Grok Build: quanto do uso do plano o período já consumiu, **Semanal** em geral (ou **Mensal** ou **Diário**, conforme o período do seu plano), com a data de renovação. Os números são do próprio Grok. O cartão também informa o plano (SuperGrok Heavy, por exemplo). O login próprio do Grok tem seu cartão, e cada conta Grok que você adicionou tem o dela.
+- Grok Build: quanto do uso do plano o período já consumiu, **Semanal** em geral (ou **Mensal** ou **Diário**, conforme o período do seu plano), com a data de renovação. Os números são do próprio Grok. O cartão também informa o plano (SuperGrok Heavy, por exemplo). A conta própria do Grok Build tem seu cartão, e cada conta Grok que você adicionou tem o dela.
 - Antigravity CLI: sem linhas. Depois de configurado, o cartão **Antigravity CLI** mostra o e-mail e o plano e diz "Antigravity CLI shows how much of your plan is left with /usage in its own terminal." O app não lê a cota dele: só inicia o Antigravity CLI em sessões que você começa e como subagente que você pede. Os planos Google AI Pro e Ultra são renovados a cada cinco horas até um limite semanal; Free e Plus têm um limite semanal.
 
 Cada linha mostra a porcentagem usada, uma barra, a porcentagem restante e quando ocorre a renovação ("resets in 2 h 15 min"; passe o mouse para ver o horário exato). Um sinal de aviso aparece a partir de 90%.
@@ -40,16 +40,16 @@ Dependendo do plano, o cartão também mostra:
 
 Quando algo está errado, o cartão avisa:
 
-- "Not signed in" com **Entrar em Configurações** (para o Grok Build: "Sign in to see Grok's plan usage.");
+- “Você não entrou.” com **Entrar em Configurações**, quando a conta está desconectada;
 - "No usage limits reported for this plan";
 - um erro com **Verifique o login em Configurações**;
 - "Showing the last known numbers: …" quando a última leitura falhou.
 
 ## O que acontece ao atingir um limite
 
-Quando o uso de um plano se esgota, a vez do agente é interrompida. No Grok Build, isso significa o limite do plano esgotado sem créditos pré-pagos nem Pague conforme o uso restantes (o aviso diz "Limite semanal", ou "Limite de gastos" quando é esse teto que acabou); um limite de taxa curto (uma rajada de requisições) não conta e passa sozinho. Um aviso diz de quem é o limite atingido, qual é e quando ele é renovado: "You've hit the Claude Code usage limit" (ou Codex, Grok Build ou Antigravity CLI) com uma conta desse agente, "All your Claude Code accounts have hit their usage limit" quando você tem várias e nenhuma tem mais uso disponível, ou a conta pelo nome ("Work has hit its usage limit") quando outra ainda tem. Ele aparece:
+Quando o uso de um plano se esgota, a vez do agente é interrompida. No Grok Build, isso significa o limite do plano esgotado sem créditos pré-pagos nem Pague conforme o uso restantes (o aviso diz "Limite semanal", ou "Limite de gastos" quando é esse teto que acabou); um limite de taxa curto (uma rajada de requisições) não conta e passa sozinho. Um aviso diz de quem é o limite atingido, qual é e quando ele é renovado: "You've hit the Claude Code usage limit" (ou Codex, Grok Build ou Antigravity CLI) com uma conta conectada desse agente, "All your Claude Code accounts have hit their usage limit" quando você tem várias e nenhuma tem mais uso disponível, ou a conta pelo nome ou e-mail ("Work atingiu o limite de uso") quando outra ainda tem. Contas desconectadas não contam. Ele aparece:
 
-- na página inicial, acima da caixa de mensagem, para o agente (e a conta) que você escolheu;
+- na página inicial, acima da caixa de mensagem, para o agente (e a conta) que você escolheu; em **Automático**, só quando todas as contas conectadas estão no limite, e sobre a que volta primeiro;
 - em uma sessão, acima da caixa de mensagem;
 - no cartão desse plano na página Uso.
 

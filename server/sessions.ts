@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { isAppNotice } from '../shared/app-notice.ts';
-import type { AccountAgent, Agent, AgentCatalog, AgentUsage, BackgroundTask, ExternalState, LiveOverlay, LiveState, NotifyEvent, PullRequestInfo, QueuedMessage, SessionPrefs, SessionSummary, TimelineItem, WorktreeInfo } from '../shared/types.ts';
+import type { AccountAgent, Agent, AgentCatalog, AgentUsage, BackgroundTask, ExternalState, LiveOverlay, LiveState, ModelOption, NotifyEvent, PullRequestInfo, QueuedMessage, SessionPrefs, SessionSummary, TimelineItem, WorktreeInfo } from '../shared/types.ts';
 import { ClaudeLive, CLAUDE_MODES, claudeSpec, mcpRunFiles, precompactCopy, removeMcpRunFiles } from './agents/claude.ts';
 import { acpControl } from './agents/acp-accounts.ts';
 import { startRefusal } from './agents/programs.ts';
@@ -20,7 +20,7 @@ import type { DB } from './db.ts';
 import { kvGet, kvSet } from './db.ts';
 import { answersText, dropForm, recordStandingAnswer, standingForm, standingForms } from './openForms.ts';
 import { formContent } from '../shared/forms.ts';
-import { ACCOUNT_AGENT_NAMES, acpAccountAgent, accountAgentOf, isAcpAccountAgent } from '../shared/account-agents.ts';
+import { acpAccountAgent, accountAgentOf, isAcpAccountAgent, OWN_ACCOUNT, ownAccountName } from '../shared/account-agents.ts';
 import { agentBaseEnv } from './env.ts';
 import { ExternalWatcher } from './external.ts';
 import { keptOfTranscript, type Indexer } from './indexer/index.ts';
@@ -41,7 +41,7 @@ import { addNote, dropNotes } from './notes.ts';
 import { parseExtra, sessionExtra, setSessionExtra } from './sessionExtra.ts';
 import type { SessionExtra } from '../shared/features.ts';
 import { approvalKind, quickAnswer, type InboxItem } from '../shared/inbox.ts';
-import { accountById, accountEnv, accountOfPath, accountPool, apiCreditOn, apiKeyOf, autoSwitchOn, claudeTranscriptOf, clearWay, grokSessionMove, historyMoves, moveAcross, shareTrust } from './accounts.ts';
+import { accountById, accountEnv, accountOfPath, accountPool, apiCreditOn, apiKeyOf, autoSwitchOn, claudeTranscriptOf, clearWay, grokSessionMove, historyMoves, moveAcross, ownMcpServers, shareTrust } from './accounts.ts';
 import { deletePath } from './files.ts';
 import { AcpLive, acpAgent, acpAgents, acpSessionOf, acpTranscriptPath, ACP_DIR, CONSOLE_ID, findCommand } from './agents/acp.ts';
 import { acpEnvFor, ensureClaude, ensureCommand } from './clients.ts';
@@ -51,7 +51,7 @@ import { goalStartSettings } from './goals/validate.ts';
 import { goalHoldsNotices, goalInfo, hasGoal } from './goals/store.ts';
 import type { GoalAction, GoalState } from '../shared/goals.ts';
 import { titleFor } from './titles.ts';
-import { dropSignInSession, isSignedOut, markSignedOut, needSignIn, onSignedIn } from './signin.ts';
+import { dropSignInSession, isSignedOut, markSignedOut, needSignIn, noteSignIn, onSignedIn } from './signin.ts';
 import { isConfidential } from '../shared/confidential.ts';
 import { browserHandoffFinish, browserHandoffStart } from './browser/browsing.ts';
 import { carriedBrowserOnly, checkBrowserOnlyHandoff } from './browser/handoff.ts';
@@ -238,7 +238,7 @@ export interface CreateOpts {
   remember?: boolean;
   /** Work in a new worktree of the folder's repository, on a branch of its own. */
   worktree?: boolean;
-  /** Run as an added account of the agent (Settings → Accounts); the CLI's own when missing. */
+  /** The account picked for it: an added one's id, or OWN_ACCOUNT for the program's own. Missing: Automatic, one that is signed in and has usage left (accountToStart). */
   account?: string;
   /** For agent 'acp': which agent of Settings → More agents. */
   acpAgent?: string;
@@ -268,7 +268,7 @@ interface Live {
   cwd: string;
   adapter: LiveAdapter;
   runner: Runner;
-  /** An added account the agent runs as (Settings → Accounts); none for the CLI's own. */
+  /** An added account the agent runs as (Settings → Accounts); none for the program's own. */
   account?: string;
   /** For an ACP agent: which one (Custom's id is "console"). */
   acpAgent?: string;
@@ -325,6 +325,13 @@ const ARRIVAL_MS = 90_000;
 const LANDING_ROOM = 0.5;
 /** How long sessions moved onto an account by themselves keep it for themselves after the last came, once none of them works. */
 const LANDING_MS = 3 * 60_000;
+/** How old the accounts' usage may be when a session starts, and that of the one chosen for it, and how long a start waits for a newer reading. */
+const START_READING_MS = 10 * 60_000;
+const CHOSEN_READING_MS = 60_000;
+const START_WAIT_MS = 6_000;
+/** How long a session that was picked an account for counts as starting there (its process counts by then), and the points of usage a session at work counts for when the least used account is picked. */
+const STARTING_MS = 15_000;
+const BUSY_POINTS = 3;
 /** How long a subscription the provider just refused is passed over when a session automatically changes accounts. */
 const SUBSCRIPTION_REFUSAL_MS = 15 * 60_000;
 /** What a session that waits out a usage limit is told by its notice: an account with room it does not move to, kept for the sessions moved there lately. */
@@ -484,6 +491,9 @@ export class SessionManager extends EventEmitter {
     setInterval(() => this.reapIdle(), 5 * 60_000).unref();
     // An account signed in again: the sessions its sign-out stopped go on.
     onSignedIn((agent, account, keys) => void this.continueAfterSignIn(agent, account, keys));
+    // What each program says of its own account's sign-in, whenever it is read (the added ones': controlFor).
+    claude?.on?.('signin', (ok: boolean, email?: string) => this.heardSignIn('claude', undefined, ok, email));
+    codex?.on?.('signin', (ok: boolean, email?: string) => this.heardSignIn('codex', undefined, ok, email));
     // A session waiting for its project's memory to be built starts when the most important part is read, or the job ends.
     wikiJobEvents.on('essentials', (space: string | null) => void this.buildReached(space, 'essentials'));
     wikiJobEvents.on('end', (space: string | null, state: string) => void this.buildReached(space, state));
@@ -1538,6 +1548,8 @@ export class SessionManager extends EventEmitter {
       if (adapter.agent === 'acp' && this.acpAccountAgentOf(key) === 'antigravity') return antigravityControl(this.db).noteSignedOut();
       if (this.lives.get(key)?.apiCredit || (adapter.agent !== 'claude' && adapter.agent !== 'codex')) return;
       markSignedOut(adapter.agent, this.lives.get(key)?.account, adapter.state.error);
+      // Read now what its program says of it: one that is signed out here stays passed over until it is signed in again.
+      void this.usageOf(adapter.agent, this.lives.get(key)?.account, 0).catch(() => {});
       if (!this.userStopped.has(key)) this.signedOutHits.add(key);
     });
     adapter.on('subscriptionrefused', () => this.afterSubscriptionRefusal(l));
@@ -1702,7 +1714,9 @@ export class SessionManager extends EventEmitter {
       }
       const o = { cwd, sessionId, resume: !!opts.resume, forkFrom: opts.forkFrom, forkAt: opts.forkAt, model: opts.model, effort: opts.effort, mode: opts.mode, pageServer: pageServerUrl(runId), add, runId };
       const meta: RunMeta = { runId, agent, key: `claude:${sessionId}`, createdAt: Date.now(), cwd, opts: { ...o, account, apiCredit: !!credit || undefined } };
-      const runner = await Runner.start(meta, claudeSpec(o, env));
+      // The user's own MCP servers, which an added account's folder does not have (not kept with the run: they may hold keys).
+      const ownMcp = acct.CLAUDE_CONFIG_DIR ? ownMcpServers(acct.CLAUDE_CONFIG_DIR, cwd) : undefined;
+      const runner = await Runner.start(meta, claudeSpec({ ...o, ownMcp }, env));
       const adapter = new ClaudeLive(runner, o);
       await runner.connect();
       const l: Live = { key: meta.key!, agent, cwd, adapter, runner, account, firstNotes: add.notes.join('\n\n') || undefined, apiCredit: !!credit || undefined };
@@ -1880,9 +1894,15 @@ export class SessionManager extends EventEmitter {
     // page always sends the model the catalog marks as default: so does this, when the catalog knows one. Only for the
     // start: what is remembered as the default for the next session stays what was picked, here nothing.
     const pickedModel = o.model;
+    // Whose accounts it runs on: among the ACP agents only Grok Build and Antigravity CLI have any.
+    const acctAgent = accountAgentOf(o.agent, o.agent === 'acp' ? acpAgent(this.db, o.acpAgent) : null);
+    if (acctAgent === 'antigravity' && !o.person && !o.subagent) throw new HttpError(400, ANTIGRAVITY_NOT_BY_ITSELF);
+    const account = acctAgent ? await this.accountToStart(acctAgent, o.account, acctAgent === 'claude' ? claudeFamily(o.model) : null) : undefined;
+    // One picked is the one its Hydor subagents run on too (pickedAccount).
+    if (acctAgent && o.account) o = { ...o, extra: { ...o.extra, account: o.account } };
     if (o.agent === 'codex' && !o.model && !wantAuto) {
       const models = await Promise.resolve()
-        .then(() => this.controlFor('codex', o.account).models())
+        .then(() => this.controlFor('codex', account).models())
         .catch(() => []);
       const dflt = models.find((m) => m.isDefault)?.value;
       if (dflt) o = { ...o, model: dflt };
@@ -1920,24 +1940,6 @@ export class SessionManager extends EventEmitter {
     // Told to the agent when it starts, so it knows of the wiki that is about to be built (cleared once its message goes).
     if (ask) o = { ...o, extra: { ...o.extra, memoryBuild: true } };
     const mode = o.mode || (o.agent === 'claude' ? 'default' : o.agent === 'codex' ? 'auto' : undefined);
-    let account = o.account || undefined;
-    // Among the ACP agents only Grok Build and Antigravity CLI have accounts.
-    if (o.agent === 'acp' && !acpAccountAgent(acpAgent(this.db, o.acpAgent))) account = undefined;
-    // The account picked is at its usage limit: with Switch accounts at a limit on, one with usage left starts it.
-    const acctAgent = accountAgentOf(o.agent, o.agent === 'acp' ? acpAgent(this.db, o.acpAgent) : null);
-    if (acctAgent === 'antigravity' && !o.person && !o.subagent) throw new HttpError(400, ANTIGRAVITY_NOT_BY_ITSELF);
-    if (acctAgent && autoSwitchOn(this.db)) {
-      // Only a limit that holds back the session's model counts (not one of another model alone), and a plan that turned
-      // that model away.
-      const family = acctAgent === 'claude' ? claudeFamily(o.model) : null;
-      const lim = this.lastUsageOf(acctAgent, account)?.limited;
-      if ((lim?.resetsAt && lim.resetsAt > Date.now() && limitHolds(lim.model, family)) || this.refusesModel(acctAgent, account, family)) {
-        // None has usage left: the one whose limit lifts first, so the session waits there, its notice saying when it
-        // continues (not the farther reset of the account picked).
-        const to = (await this.freeAccount(acctAgent, account, family)) ?? this.backFirst(acctAgent, family);
-        if (to) account = to.id;
-      }
-    }
     const l = await this.spawn(o.agent, cwd, { model: o.model || undefined, effort: o.effort || undefined, mode, account, acpAgent: o.acpAgent, extra: o.extra, prompt: (splitHandoff(o.prompt ?? '')?.request ?? o.prompt)?.slice(0, 2000) });
     const now = Date.now();
     this.db
@@ -2173,12 +2175,17 @@ export class SessionManager extends EventEmitter {
     if (!o.prompt.trim() && !o.images?.length && !o.files?.length) throw new HttpError(400, 'Say what the fork should do');
     if (this.external.get(key) && !this.lives.has(key)) throw new HttpError(409, 'This session is open in another app; fork it there, or close it there first');
     const prefs = from.prefs ?? {};
+    // It starts where its history is. An account that is signed out or used up would turn its message away: the session it
+    // comes from moves first, as it would before its own next message (not with work in the background, which that ends).
+    if (!this.stillAtWork(from)) await this.switchBeforeSend(key).catch(() => {});
     const cfg = { model: prefs.model ?? undefined, effort: prefs.effort ?? undefined, mode: prefs.mode ?? undefined, account: this.accountOf(key) };
     // A fork of a confidential session stays confidential, on a model on this computer; a browser-only one stays
     // browser-only (without the tab it was given: its browser starts fresh).
     const secret = carriedExtra(this.db, key);
     if (secret) cfg.model = localModel(featureDeps(), cfg.model ?? from.model).id;
-    const extra = carried(this.db, key);
+    const kept = carried(this.db, key);
+    const picked = this.pickedAccount(key);
+    const extra = kept || picked ? { ...kept, ...(picked ? { account: picked } : {}) } : undefined;
     let l: Live;
     if (from.agent === 'claude') {
       if (o.at && !/^[0-9a-f-]{36}$/i.test(o.at)) throw new HttpError(400, 'Bad message id');
@@ -2221,6 +2228,20 @@ export class SessionManager extends EventEmitter {
     if (live) return live.account;
     const r = this.db.prepare('select account from app_sessions where key = ?').get(key) as { account: string | null } | undefined;
     return r?.account ?? accountOfPath(this.db, this.transcriptFor(key)) ?? undefined;
+  }
+
+  /** The account a person picked for a session (an added one's id, or OWN_ACCOUNT); undefined on Automatic, or when it is gone. */
+  pickedAccount(key: string): string | undefined {
+    const id = sessionExtra(this.db, key).account;
+    if (typeof id !== 'string' || !id) return undefined;
+    const agent = this.accountAgentOf(key);
+    return agent && accountPool(this.db, agent).includes(id === OWN_ACCOUNT ? undefined : id) ? id : undefined;
+  }
+
+  /** A person picked another account for a session (the Account chip): it moves there, and its Hydor subagents follow. */
+  async pickAccount(key: string, id: string) {
+    await this.moveToAccount(key, id === OWN_ACCOUNT ? undefined : id);
+    setSessionExtra(this.db, key, { account: id });
   }
 
   /**
@@ -2319,25 +2340,151 @@ export class SessionManager extends EventEmitter {
   }
 
   /**
-   * Another signed-in account of the agent with usage left for a session on that model family, the least used first; null
-   * when there is none. One found signed out lately is passed over, and one whose plan turned that model away. A limit of
-   * another model alone does not count, unless `anyLimit` (for subagents whose model is not known).
+   * A signed-in account of the agent with usage left for a session on that model family (other than `except`; null: any),
+   * the least used first; null when there is none. One that is signed out is passed over, and one whose plan turned that
+   * model away. A limit of another model alone does not count, unless `anyLimit` (for subagents whose model is not known).
+   * For a session that starts (`starts`) the readings are those of usageSoon, and it counts on the account found at once
+   * (startsAs), before another start looks.
    */
-  private async freeAccount(agent: AccountAgent, except: string | undefined, family: string | null = null, anyLimit = false, byItself = false, subscriptionOnly = false): Promise<{ id: string | undefined; used: number } | null> {
-    let best: { id: string | undefined; used: number } | null = null;
+  private async freeAccount(
+    agent: AccountAgent,
+    except: string | undefined | null,
+    family: string | null = null,
+    anyLimit = false,
+    byItself = false,
+    subscriptionOnly = false,
+    starts = false,
+  ): Promise<{ id: string | undefined; used: number } | null> {
     const counts = anyLimit ? null : family;
-    for (const id of accountPool(this.db, agent)) {
-      if (id === except || isSignedOut(agent, id) || (family && this.refusesModel(agent, id, family))) continue;
-      if (agent === 'claude' && Date.now() - (this.subscriptionRefusals?.get(id) ?? -Infinity) < SUBSCRIPTION_REFUSAL_MS) continue;
-      const u = await this.usageOf(agent, id);
-      if (SessionManager.usedUp(u, counts)) continue;
+    const pool = accountPool(this.db, agent).filter(
+      (id) =>
+        (except === null || id !== except) &&
+        !(family && this.refusesModel(agent, id, family)) &&
+        !(agent === 'claude' && Date.now() - (this.subscriptionRefusals?.get(id) ?? -Infinity) < SUBSCRIPTION_REFUSAL_MS),
+    );
+    // Read side by side: a reading may start its program, and one after the other they would hold up the message.
+    const read = await Promise.all(pool.map(async (id) => ({ id, u: await (starts ? this.usageSoon(agent, id) : this.usageOf(agent, id)) })));
+    let best: { id: string | undefined; used: number; rank: number[] } | null = null;
+    for (const { id, u } of read) {
+      // What its program just said of its sign-in counts too.
+      if (isSignedOut(agent, id) || SessionManager.usedUp(u, counts)) continue;
       if (subscriptionOnly && !u?.windows.some((w) => w.usedPercent != null && limitHolds(w.model, counts))) continue;
       // A session moving by itself passes over an account kept for the sessions moved there lately (keptFor).
       if (byItself && this.keptFor(agent, id, u, counts) !== null) continue;
       const used = SessionManager.usedFor(u, counts);
-      if (!best || used < best.used) best = { id, used };
+      const rank = [SessionManager.planRank(u), used + BUSY_POINTS * this.busyOn(agent, id)];
+      if (!best || rank[0] < best.rank[0] || (rank[0] === best.rank[0] && rank[1] < best.rank[1])) best = { id, used, rank };
     }
-    return best;
+    if (best && starts) this.startsAs(agent, best.id);
+    return best && { id: best.id, used: best.used };
+  }
+
+  /**
+   * Which kinds of account take a session first: one whose plan says how much of it is used, then a free plan (small, and
+   * without some models), then one with no plan limits at all, as an API billed by use is.
+   */
+  private static planRank(u: AgentUsage | null | undefined): number {
+    if (!u?.windows.some((w) => w.usedPercent != null)) return 2;
+    return /free/i.test(u.account?.plan ?? '') ? 1 : 0;
+  }
+
+  /** How many sessions are at work, or just starting, as an account: those started together are spread over the accounts with room. */
+  private busyOn(agent: AccountAgent, id: string | undefined): number {
+    let n = this.startingAs?.get(`${agent}:${id ?? ''}`) ?? 0;
+    const its = (key: string) => (isAcpAccountAgent(agent) ? this.acpAccountAgentOf(key) === agent : key.startsWith(`${agent}:`));
+    for (const [key, l] of this.lives ?? []) if (l.account === id && ['working', 'starting', 'waiting'].includes(l.adapter.state.status) && its(key)) n++;
+    return n;
+  }
+
+  /** Sessions an account was just picked for, by agent and account (busyOn). */
+  private startingAs = new Map<string, number>();
+
+  /** An account was picked for a session that starts now: it counts there until its process does by itself. */
+  private startsAs(agent: AccountAgent, id: string | undefined) {
+    const k = `${agent}:${id ?? ''}`;
+    this.startingAs.set(k, (this.startingAs.get(k) ?? 0) + 1);
+    setTimeout(() => {
+      const n = (this.startingAs.get(k) ?? 1) - 1;
+      if (n > 0) this.startingAs.set(k, n);
+      else this.startingAs.delete(k);
+    }, STARTING_MS).unref?.();
+  }
+
+  /**
+   * The account a new session runs as (undefined: the program's own). With none picked, Automatic: one that is signed in
+   * and has usage left for its model, the least used first, whichever it is. One picked is kept while it can take the
+   * session: signed out, at a limit that holds its model back or on a plan that turned the model away, it gives way to
+   * one that can. When none can, the one whose limit lifts first, so the session waits there, its notice saying when it
+   * continues. With Switch accounts at a limit off the app picks none by how used it is: the one picked, else the first
+   * signed in.
+   */
+  async accountToStart(agent: AccountAgent, picked: string | undefined, family: string | null): Promise<string | undefined> {
+    const own = picked === OWN_ACCOUNT;
+    const want = own ? undefined : picked || undefined;
+    // One that was removed is refused, as before.
+    accountEnv(this.db, agent, want);
+    const pool = accountPool(this.db, agent);
+    if (pool.length < 2) return want;
+    if (!autoSwitchOn(this.db)) {
+      if (picked) return want;
+      await Promise.all(pool.map((id) => this.usageSoon(agent, id)));
+      return this.firstSignedIn(agent);
+    }
+    // Whether an account takes the session as it stands now: a reading some minutes old knows nothing of a sign-out since.
+    // One that cannot be read keeps the benefit of the doubt.
+    const takes = async (id: string | undefined) => {
+      const u = await this.usageSoon(agent, id, CHOSEN_READING_MS);
+      return !isSignedOut(agent, id) && !u?.signedOut && !this.refusesModel(agent, id, family) && !(u?.ok && SessionManager.usedUp(u, family));
+    };
+    if (picked && (await takes(want))) return want;
+    let account: string | undefined;
+    let chosen = false;
+    for (let n = pool.length; n && !chosen; n--) {
+      const to = await this.freeAccount(agent, picked ? want : null, family, false, false, false, true);
+      if (!to) break;
+      account = to.id;
+      chosen = await takes(to.id);
+    }
+    if (chosen) return account;
+    const back = this.backFirst(agent, family);
+    return back ? back.id : picked && !isSignedOut(agent, want) ? want : this.firstSignedIn(agent);
+  }
+
+  /**
+   * An account's usage for a start: as last read when that is young enough (`fresh` ms; one that was signed out is read
+   * again sooner, as it may have been signed in since), else read now, waited for a few seconds at most.
+   */
+  private usageSoon(agent: AccountAgent, id: string | undefined, fresh = START_READING_MS): Promise<AgentUsage | undefined> {
+    const read = this.usageOf(agent, id, isSignedOut(agent, id) ? Math.min(fresh, CHOSEN_READING_MS) : fresh);
+    let timer: NodeJS.Timeout;
+    const late = new Promise<AgentUsage | undefined>((resolve) => (timer = setTimeout(() => resolve(this.lastUsageOf(agent, id) ?? undefined), START_WAIT_MS)));
+    return Promise.race([read, late]).finally(() => clearTimeout(timer));
+  }
+
+  /** The first of the agent's accounts that is not known to be signed out; when all are, the one its sessions ran as last (the one to sign in to). */
+  private firstSignedIn(agent: AccountAgent): string | undefined {
+    const pool = accountPool(this.db, agent);
+    const inNow = pool.filter((id) => !isSignedOut(agent, id) && !this.lastUsageOf(agent, id)?.signedOut);
+    if (inNow.length) return inNow[0];
+    if (isAcpAccountAgent(agent)) return undefined;
+    const last = this.db.prepare('select account from app_sessions where agent = ? order by updated_at desc limit 1').get(agent) as { account: string | null } | undefined;
+    return pool.includes(last?.account ?? undefined) ? (last?.account ?? undefined) : undefined;
+  }
+
+  /**
+   * The agent's accounts in the order the app's own quick questions and Custom's plan models ask them: those signed in with
+   * usage left, then those at a limit, then those signed out, each in the order they were added (a steady order: a
+   * conversation that changed accounts between its steps would be read afresh by each). With Switch accounts at a limit
+   * off, only the first.
+   */
+  accountsInOrder(agent: 'claude' | 'codex' | 'grok'): (string | undefined)[] {
+    const at = (id: string | undefined) => {
+      if (isSignedOut(agent, id)) return 2;
+      const lim = this.lastUsageOf(agent, id)?.limited;
+      return lim && (lim.resetsAt == null || lim.resetsAt > Date.now()) ? 1 : 0;
+    };
+    const pool = accountPool(this.db, agent).map((id) => ({ id, at: at(id) })).sort((a, b) => a.at - b.at).map((a) => a.id);
+    return autoSwitchOn(this.db) ? pool : pool.slice(0, 1);
   }
 
   /** How used an account is for a session on that model family: its fullest window that holds the family back. */
@@ -2466,12 +2613,18 @@ export class SessionManager extends EventEmitter {
     return best && { id: best.id };
   }
 
-  /** An account as people know it: an added one's name, the CLI's own by its email. */
+  /** An account as people know it: an added one's name, the program's own by its email (the last one seen, while it is signed out). */
   accountName(agent: AccountAgent, account: string | undefined): string {
     if (account) return accountById(this.db, account)?.name ?? 'another account';
     // An ACP agent's usage may have no email (Grok Build's): its sign-in check kept it.
-    const email = isAcpAccountAgent(agent) ? (acpControl(this.db, agent).email ?? acpControl(this.db, agent).lastUsage?.account?.email) : this.controlFor(agent).lastUsage?.account?.email;
-    return email ? `${email}` : `your main ${ACCOUNT_AGENT_NAMES[agent].split(' ')[0]} account`;
+    const email = isAcpAccountAgent(agent) ? (acpControl(this.db, agent).email ?? acpControl(this.db, agent).lastUsage?.account?.email) : (this.controlFor(agent).lastUsage?.account?.email ?? kvGet(this.db, `own_email:${agent}`));
+    return email ? `${email}` : ownAccountName(agent);
+  }
+
+  /** What an account's program said of its sign-in: whether it is signed in, and the program's own account's email (its name, also once it is signed out). */
+  private heardSignIn(agent: 'claude' | 'codex', account: string | undefined, signedIn: boolean, email?: string) {
+    noteSignIn(agent, account, signedIn);
+    if (!account && signedIn && email && kvGet(this.db, `own_email:${agent}`) !== email) kvSet(this.db, `own_email:${agent}`, email);
   }
 
   /**
@@ -2631,8 +2784,8 @@ export class SessionManager extends EventEmitter {
   }
 
   /**
-   * Before a message goes to a session whose account its usage says is at the limit, with Switch accounts on:
-   * another account with usage left takes it first, so the message is not turned away.
+   * Before a message goes to a session whose account is signed out, or whose usage says it is at the limit, with Switch
+   * accounts on: another account with usage left takes it first, so the message is not turned away.
    */
   private async switchBeforeSend(key: string) {
     const agent = this.accountAgentOf(key);
@@ -2640,6 +2793,9 @@ export class SessionManager extends EventEmitter {
     const st = this.lives.get(key)?.adapter.state.status;
     if (st === 'working' || st === 'waiting' || st === 'starting') return;
     const from = this.accountOf(key);
+    // How its account stands now, when another could take the session: not known since the app started, or read long ago.
+    // One that was signed out is read again first, as it may have been signed in since.
+    if (accountPool(this.db, agent).length > 1) await (isSignedOut(agent, from) ? this.usageOf(agent, from, 15_000) : this.usageSoon(agent, from));
     const out = isSignedOut(agent, from);
     // At a limit that holds back the session's model, or on a plan that turned that model away.
     const family = this.familyOf(key);
@@ -2655,9 +2811,9 @@ export class SessionManager extends EventEmitter {
   }
 
   /**
-   * Before a message goes to a session whose account was found signed out lately, with Switch accounts on: another
-   * signed-in account with usage left takes it first, so the message is not turned away. With none, the message goes
-   * to its own account (a sign-in made outside the app may be noticed then).
+   * Before a message goes to a session whose account is signed out, with Switch accounts on: another signed-in account
+   * with usage left takes it first, so the message is not turned away. With none, the message goes to its own account
+   * (a sign-in made outside the app may be noticed then).
    */
   private async leaveSignedOut(key: string, agent: AccountAgent, from: string | undefined) {
     const to = await this.freeAccount(agent, from, this.familyOf(key));
@@ -2695,17 +2851,20 @@ export class SessionManager extends EventEmitter {
     const refused = this.refusesModel(agent, from, family) ? family : null;
     const own = await this.usageOf(agent, from, 60_000);
     if (!refused && !SessionManager.usedUp(own, family)) return 'send';
+    const out = !refused && (own?.signedOut || isSignedOut(agent, from));
     const move = async (): Promise<{ value: 'goal' | 'send' | null; arrived?: Promise<void> }> => {
       const to = await this.freeAccount(agent, from, family, false, byItself);
       if (!to) return { value: null };
       const stopped = this.subagentsToContinue(key);
-      const goes = await this.carryOver(key, from, to.id, refused ? 'model' : 'limit');
+      const goes = await this.carryOver(key, from, to.id, refused ? 'model' : out ? 'signedout' : 'limit');
       // Its next message says so: the agent may be waiting for the old account's reset, for itself or its subagents.
       this.moveNotes.set(
         key,
         refused
           ? `${this.accountName(agent, from)}'s plan does not include ${familyName(refused)}, so this session now runs on ${this.accountName(agent, to.id)}, which has usage left.${subagentsLine(stopped)}`
-          : `${this.accountName(agent, from)} reached its usage limit, so this session now runs on ${this.accountName(agent, to.id)}, which has usage left.${subagentsLine(stopped)}`,
+          : out
+            ? `${this.accountName(agent, from)} is signed out, so this session now runs on ${this.accountName(agent, to.id)}, which has usage left.${subagentsLine(stopped)}`
+            : `${this.accountName(agent, from)} reached its usage limit, so this session now runs on ${this.accountName(agent, to.id)}, which has usage left.${subagentsLine(stopped)}`,
       );
       return { value: goes ? 'goal' : 'send', arrived: byItself ? this.landed(agent, to, key) : undefined };
     };
@@ -2735,8 +2894,7 @@ export class SessionManager extends EventEmitter {
    */
   private async creditKey(account: string | undefined, family: string | null = null): Promise<string | null> {
     if (!apiCreditOn(this.db)) return null;
-    const pool = autoSwitchOn(this.db) ? accountPool(this.db, 'claude') : [undefined];
-    const keys = [account, ...pool.filter((id) => id !== account)].map((id) => apiKeyOf(this.db, id));
+    const keys = [account, ...accountPool(this.db, 'claude').filter((id) => id !== account)].map((id) => apiKeyOf(this.db, id));
     if (!keys.some(Boolean)) return null;
     // For the model it runs: a limit of another model alone leaves the plan, and a plan that turned that model away does not.
     const own = await this.usageOf('claude', account);
@@ -2929,8 +3087,9 @@ export class SessionManager extends EventEmitter {
     if (!c) {
       const env = accountEnv(this.db, agent, account);
       c = agent === 'claude' ? new ClaudeControl(env) : new CodexControl(env);
-      // Sign-in progress reaches the browser as the default accounts' does, with the account it is for (server/signin.ts).
+      // Sign-in progress reaches the browser as the programs' own accounts' does, with the account it is for (server/signin.ts).
       c.on('flow', (f) => this.emit('flow', f, account));
+      c.on('signin', (ok: boolean) => this.heardSignIn(agent, account, ok));
       this.extraControls.set(account, c);
     }
     return c;
@@ -3282,7 +3441,7 @@ export class SessionManager extends EventEmitter {
       model: r.model ?? undefined,
       effort: r.effort ?? undefined,
       mode: r.mode ?? undefined,
-      account: r.account ?? undefined,
+      account: this.pickedAccount(key),
       acpAgent: r.acp_agent ?? undefined,
       title: r.title ?? undefined,
       extra,
@@ -4171,6 +4330,24 @@ export class SessionManager extends EventEmitter {
     return undefined;
   }
 
+  /**
+   * The models a program offers: those of its signed-in accounts together, as one's plan may have a model another's has
+   * not, in the order the first of them lists them. One that is signed out lists a few without their versions, and only
+   * counts while no other is signed in.
+   */
+  async modelsOf(agent: 'claude' | 'codex'): Promise<ModelOption[]> {
+    const lists = await Promise.all(
+      accountPool(this.db, agent)
+        .filter((id) => !isSignedOut(agent, id) || id === undefined)
+        .map(async (id) => ({ id, models: await Promise.resolve().then(() => this.controlFor(agent, id).models()).catch((): ModelOption[] => []) })),
+    );
+    // Asking may have told that an account is signed out.
+    const signedIn = lists.filter((l) => !isSignedOut(agent, l.id) && l.models.length);
+    const out = new Map<string, ModelOption>();
+    for (const m of (signedIn.length ? signedIn : lists).flatMap((l) => l.models)) if (!out.has(m.value)) out.set(m.value, m);
+    return [...out.values()];
+  }
+
   /** What each ACP agent offered when it last opened a session: its modes and models. */
   private acpOffers = new Map<string, Pick<AgentCatalog, 'models' | 'modes'>>();
 
@@ -4190,16 +4367,17 @@ export class SessionManager extends EventEmitter {
       return { models: o?.models ?? [], modes: o?.modes ?? [], defaultMode: '' };
     }
     if (agent === 'claude') {
-      const models = await this.claude.models().catch(() => []);
+      const models = await this.modelsOf('claude');
       // The tiers nobody changed follow what each program offers.
       noteModels(this.db, 'claude', models);
       // No models: Claude Code did not start (asking for its commands would only start it again), and the menu says why.
-      const why = models.length ? null : this.claude.modelsError;
+      const ctl = this.controlFor('claude', this.firstSignedIn('claude'));
+      const why = models.length ? null : ctl.modelsError;
       if (why) return { models, modes: CLAUDE_MODES, defaultMode: this.defaults('claude').mode ?? 'default', commands: [], modelsError: why };
-      const commands = await this.claude.commands().catch(() => []);
+      const commands = await ctl.commands().catch(() => []);
       return { models, modes: CLAUDE_MODES, defaultMode: this.defaults('claude').mode ?? 'default', commands };
     }
-    const models = await this.codex.models().catch(() => []);
+    const models = await this.modelsOf('codex');
     noteModels(this.db, 'codex', models);
     const sandbox = await this.codexSandbox();
     return {

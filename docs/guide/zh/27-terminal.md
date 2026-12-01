@@ -242,9 +242,9 @@ hydor files export "Q3 report" --to pdf -o q3.pdf
 | 命令 | 作用 |
 | --- | --- |
 | `hydor models` 和 `hydor tiers` | 各程序提供的模型，以及每个[档位](/guide/agents-models#tiers-a-model-for-each-kind-of-job)对应哪个模型（`hydor tiers set claude best opus --effort high`、`hydor tiers reset`；`hydor tiers team off` 和 `hydor tiers hard off` 会关闭**主智能体带领子智能体**和**难题用最高档位**，用 `on` 可重新打开）。 |
-| `hydor usage` | 各个套餐的用量和限额，以及何时重置。 |
+| `hydor usage` | 每个账户的用量和限额，以及何时重置。 |
 | `hydor agents` | [你的智能体](/guide/agents)：`list`、`show`、`new`、`edit`、`results`、`export`、`install` 和 `remove`（内置的智能体可以复制，但不能修改）。智能体的结果送到哪里，由 `new` 和 `edit` 上的 `--results-to` 决定，每个去处写一次：`library`（同一网页，更新内容）、`library:new`、`sheet`（写入它专属电子表格的一行）、`sheet:<spreadsheet>#<tab>`、`email:<addresses>`、`notify`、`file:<path>`、`webhook:<url>`，或 `none`。它的输出字段在它自己的网页上设置（`hydor open agents`）；`results` 会列出它交回的内容，每个结果一行。`export` 会把智能体保存为 `.hydor-agent` 文件（用 `-o` 指定文件名），并说明哪些内容被省略；`install <file>` 会说明文件带来什么、需要什么，然后询问你，并把它安装在同名的现有智能体旁边，除非加上 `--replace`（`--schedules` 会添加它建议的定时安排，处于暂停状态）。参见[把智能体作为文件分享](/guide/agents#share-an-agent-as-a-file)。 |
-| `hydor accounts` | Claude Code 和 Codex 的登录账户：`list`、`show`（查看一个账户：谁已登录以及套餐、新会话是否使用它启动、它的用量和限额、是否保存了 API 密钥（绝不显示密钥本身），以及会话在达到限额时是否切换账户）、`add <program> <name>`（添加另一个账户，并立即登录）、`sign-in`、`sign-out`、`remove` 和 `use`（设定新会话使用的账户）。用于 API 额度的 API 密钥，以及达到用量限额时的切换开关，都属于设置（`accounts.*`）。 |
+| `hydor accounts` | Claude Code、Codex 和 Grok Build（以及 Antigravity CLI 的那个账户）的账户，包括程序自带的和你添加的，一律平等：`list`、`show`（查看一个账户：谁已登录以及套餐、新会话是否使用它启动、它的用量和限额、是否保存了 API 密钥（绝不显示密钥本身），以及会话在达到限额时是否切换账户）、`add <program> <name>`（添加另一个账户，并立即登录）、`sign-in`、`sign-out`、`remove` 和 `use`（`use <account>` 选定新会话使用的账户，`use claude` 选定 Claude Code 自带的账户，`use automatic [program]` 让 Hydor 重新选择，选用剩余用量最多的账户；你在终端中启动的会话会沿用这个选择）。用于 API 额度的 API 密钥，以及达到用量限额时的切换开关，都属于设置（`accounts.*`）。 |
 
 ```bash
 hydor agents new Bookkeeper --tools read,edit --tier standard
@@ -254,6 +254,7 @@ hydor agents install bookkeeper.hydor-agent --schedules
 hydor tiers set claude best opus --effort high
 hydor accounts add claude Work
 hydor accounts use work
+hydor accounts use automatic
 ```
 
 ### 智能体知道和使用的内容

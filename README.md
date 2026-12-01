@@ -52,8 +52,9 @@ Six reasons to move your work here:
    Hydor's own agent takes any model: one in the cloud, or a local model that runs on your own computer with Ollama,
    vLLM or llama.cpp, with the same memory, tools and subagents as the rest.
 2. **[A usage limit doesn't stop the work.](docs/guide/16-agents-models.md#use-all-your-accounts-switch-at-a-limit)**
-   Sign in more than one Claude, ChatGPT or Grok account, a work and a personal one say. When one hits its limit, the
-   session moves to another by itself, with its history, and carries on.
+   Sign in more than one Claude, ChatGPT or Grok account, a work and a personal one say. Each session starts on the one
+   with the most usage left, and when one hits its limit, the session moves to another by itself, with its history, and
+   carries on.
 3. **[One memory for all of them.](docs/guide/06-memory.md)** Tell one agent once and every agent knows, on every
    model. Read, edit or undo any note, and bring in what ChatGPT and Claude already know about you.
 4. **[Answers you can use.](docs/guide/10-apps.md)** Charts, maps, tables and UIs instead of walls of text, 45
@@ -285,14 +286,16 @@ On a Mac, the app puts the command on your PATH by itself.
   never by itself, within Google's terms ([Antigravity CLI](docs/guide/16-agents-models.md#antigravity-cli)).
 - **Several accounts of each**: sign in to Claude Code, Codex and Grok Build with your subscriptions, and add more than
   one account of each, a work and a personal one say
-  ([accounts](docs/guide/16-agents-models.md#sign-claude-code-codex-and-grok-build-in)). When one hits its limit, the
-  session moves to another that has usage left, with its history, and a new session starts on one that has. When every
-  account is used up, a session can continue by itself once a limit resets, or, for Claude Code, on an API key of
-  yours if you turn that on ([switch at a limit](docs/guide/16-agents-models.md#use-all-your-accounts-switch-at-a-limit)).
+  ([accounts](docs/guide/16-agents-models.md#sign-claude-code-codex-and-grok-build-in)). Each session starts on
+  the one with the most usage left (**Automatic**), or on the one you pick. When one hits its limit, the session moves to
+  another that has usage left, with its history. When every account is used up, a session can continue by itself once a
+  limit resets, or, for Claude Code, on an API key of yours if you turn that on
+  ([switch at a limit](docs/guide/16-agents-models.md#use-all-your-accounts-switch-at-a-limit)).
 - When Claude Code stops with a **subscription billing error**, account switching can continue your last request
   on another signed-in Claude subscription with usage left ([switch at a limit](docs/guide/16-agents-models.md#use-all-your-accounts-switch-at-a-limit)).
-- **A signed-out account is passed over** the same way, and you're asked to sign in again only when nothing else can
-  do the work ([signed out](docs/guide/16-agents-models.md#when-an-account-is-signed-out)).
+- **A signed-out account is passed over** the same way, before a message is turned away, and you're asked to sign in
+  again only when nothing else can do the work
+  ([signed out](docs/guide/16-agents-models.md#when-an-account-is-signed-out)).
 
 **Memory that learns, with your OK**
 

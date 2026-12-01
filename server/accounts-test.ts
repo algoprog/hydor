@@ -10,10 +10,11 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { accountById, accountEnv, accountPool, addAccount, claudeTranscriptOf, clearWay, grokHome, grokHomeOf, grokSessionMove, historyMoves, moveAcross, removeAccount, shareTrust } from './accounts.ts';
+import { accountById, accountEnv, accountPool, addAccount, claudeTranscriptOf, clearWay, grokHome, grokHomeOf, grokSessionMove, historyMoves, moveAcross, ownMcpServers, removeAccount, shareTrust } from './accounts.ts';
 import { HttpError } from './auth.ts';
 import { config } from './config.ts';
 import { openDb } from './db.ts';
+import { OWN_ACCOUNT } from '../shared/account-agents.ts';
 
 if (!config.dataDir.startsWith('/tmp/') || !config.claudeProjectsDir.startsWith('/tmp/')) {
   console.error('Run with DATA_DIR=/tmp/… and CLAUDE_CONFIG_DIR=/tmp/… so nothing touches real data.');
@@ -330,6 +331,74 @@ removeAccount(db, work.id, true);
 
   removeAccount(db, from.id, true);
   removeAccount(db, to.id, true);
+}
+
+// accountEnv: the program's own account (undefined, or "own") needs no environment; an account that is gone is refused.
+{
+  assert.deepEqual(accountEnv(db, 'claude', undefined), {});
+  assert.deepEqual(accountEnv(db, 'claude', OWN_ACCOUNT), {}, '"own" is the program\'s own sign-in');
+  assert.deepEqual(accountEnv(db, 'codex', OWN_ACCOUNT), {});
+  assert.deepEqual(accountEnv(db, 'grok', OWN_ACCOUNT), {});
+  const a = addAccount(db, 'claude', 'Work');
+  assert.ok(accountEnv(db, 'claude', a.id).CLAUDE_CONFIG_DIR, 'an added one points at its folder');
+  assert.throws(() => accountEnv(db, 'codex', a.id), (e) => e instanceof HttpError && e.status === 400, 'an account of another program');
+  removeAccount(db, a.id, true);
+  assert.throws(() => accountEnv(db, 'claude', a.id), (e) => e instanceof HttpError && e.status === 404, 'removed');
+  assert.deepEqual(accountPool(db, 'claude'), [undefined], 'the program\'s own is the only one left');
+  console.log('accountEnv for the own account passed');
+}
+
+// ownMcpServers: the MCP servers of Claude Code's own settings (user-wide and for the folder) that an added account's sessions get from the app.
+{
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'hydor-ownmcp-test-'));
+  const acct = path.join(scratch, 'acct');
+  const own = path.join(scratch, 'own.json');
+  fs.mkdirSync(acct, { recursive: true });
+  const folder = path.join(scratch, 'my project');
+  const stdio = (command: string) => ({ type: 'stdio', command, args: [], env: {} });
+  const http = (url: string) => ({ type: 'http', url });
+  const writeOwn = (v: unknown) => fs.writeFileSync(own, typeof v === 'string' ? v : JSON.stringify(v));
+  const writeAcct = (v: unknown) => fs.writeFileSync(path.join(acct, '.claude.json'), JSON.stringify(v));
+  const got = () => ownMcpServers(acct, folder, own);
+
+  writeOwn({
+    mcpServers: { files: stdio('files-mcp'), docs: http('https://docs.example/mcp'), both: stdio('user-wide') },
+    projects: {
+      [folder]: { mcpServers: { local: stdio('local-mcp'), both: stdio('for-the-folder') }, disabledMcpServers: ['docs'] },
+      [path.join(scratch, 'other')]: { mcpServers: { elsewhere: stdio('x') }, disabledMcpServers: ['files'] },
+    },
+  });
+  assert.deepEqual(got(), { files: stdio('files-mcp'), local: stdio('local-mcp'), both: stdio('for-the-folder') }, 'user-wide and the folder\'s, the folder\'s first on a clash, without those switched off for it');
+  assert.ok(!('elsewhere' in got()), 'another folder\'s servers are not');
+
+  // Names the account has itself (user-wide, or for the folder) stay its own.
+  writeAcct({ mcpServers: { files: stdio('its-own-files') } });
+  assert.deepEqual(Object.keys(got()).sort(), ['both', 'local']);
+  writeAcct({ projects: { [folder]: { mcpServers: { local: stdio('its-local') } } } });
+  assert.deepEqual(Object.keys(got()).sort(), ['both', 'files']);
+  fs.rmSync(path.join(acct, '.claude.json'));
+
+  // Something that is not a server entry is passed over; Windows keys with backslashes find the folder.
+  writeOwn({ mcpServers: { broken: null, text: 'oops', fine: http('https://x.example/mcp') } });
+  assert.deepEqual(got(), { fine: http('https://x.example/mcp') });
+  writeOwn({ projects: { [folder.replace(/\//g, '\\')]: { mcpServers: { win: stdio('w') } } } });
+  assert.deepEqual(Object.keys(got()), ['win']);
+
+  // No file, a broken one, or one that is not an object: none.
+  fs.rmSync(own);
+  assert.deepEqual(got(), {}, 'no file');
+  writeOwn('{ not json');
+  assert.deepEqual(got(), {}, 'a broken file');
+  writeOwn('null');
+  assert.deepEqual(got(), {});
+  writeOwn('[1, 2]');
+  assert.deepEqual(got(), {}, 'an array is no settings');
+  writeOwn({ mcpServers: { a: stdio('a') } });
+  fs.writeFileSync(path.join(acct, '.claude.json'), '{ broken');
+  assert.deepEqual(Object.keys(got()), ['a'], 'the account\'s own file broken: nothing it has to leave out');
+  assert.deepEqual(ownMcpServers(path.join(scratch, 'no-such-folder'), folder, own), { a: stdio('a') });
+  fs.rmSync(scratch, { recursive: true, force: true });
+  console.log('ownMcpServers passed');
 }
 
 db.close();

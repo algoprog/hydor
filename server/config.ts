@@ -73,7 +73,7 @@ export const config = {
 };
 
 /**
- * Where agents keep their history: the default account's folders, then those of accounts added in
+ * Where agents keep their history: the programs' own folders, then those of accounts added in
  * Settings → Accounts (server/accounts.ts keeps the lists current).
  */
 export const agentRoots = {

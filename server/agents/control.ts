@@ -93,6 +93,12 @@ export const limitHolds = (scope: string | null | undefined, family: string | nu
 /** How long an account that turned a model away for its plan is passed over for that model, unless its plan or extra usage changes first. */
 const REFUSED_MS = 24 * 60 * 60_000;
 
+/** What a reading of an account that is not signed in says (AgentUsage.signedOut). */
+const NOT_SIGNED_IN = 'Not signed in';
+
+/** Whether Codex's answer about its account says it is not signed in (a model provider of its own may need no sign-in). */
+const codexSignedOut = (r: Json | null | undefined): boolean => !!r && !r.account && r.requiresOpenaiAuth !== false;
+
 export interface ResetOutcome {
   outcome: string;
   message: string;
@@ -109,7 +115,7 @@ const CODEX_OUTCOMES: Record<string, ResetOutcome> = {
 
 /** A long-lived `codex app-server` for account and catalog calls (not tied to a thread). */
 export class CodexControl extends EventEmitter {
-  /** `extraEnv` points it at an added account (CODEX_HOME); none for the default one. */
+  /** `extraEnv` points it at an added account (CODEX_HOME); none for the program's own. */
   constructor(private extraEnv: Record<string, string> = {}) {
     super();
   }
@@ -180,6 +186,8 @@ export class CodexControl extends EventEmitter {
           this.emit('flow', f);
         }
       }
+      // What was read while it was signed out no longer holds.
+      if (p.success && this.lastUsage?.signedOut) this.lastUsage = null;
       this.emit('account');
     } else if (method === 'account/rateLimits/updated') {
       this.emit('ratelimit', p.rateLimits);
@@ -209,6 +217,7 @@ export class CodexControl extends EventEmitter {
     try {
       const r = await this.call('account/read', {});
       const a = r?.account;
+      this.emit('signin', !codexSignedOut(r), a?.email ?? undefined);
       // A model provider of its own that asks for no OpenAI sign-in (config.toml) works with none.
       if (!a) return { agent: 'codex', loggedIn: false, detail: r?.requiresOpenaiAuth ? 'Not signed in' : undefined, ...(r?.requiresOpenaiAuth === false ? { noSignInNeeded: true } : {}) };
       return { agent: 'codex', loggedIn: true, email: a.email ?? undefined, plan: a.planType ?? a.type, method: a.type === 'chatgpt' ? 'ChatGPT' : a.type };
@@ -225,6 +234,10 @@ export class CodexControl extends EventEmitter {
         this.call('account/rateLimits/read', null).catch(() => null),
         this.call('account/usage/read', null).catch(() => null),
       ]);
+      const out = codexSignedOut(acct);
+      this.emit('signin', !out, acct?.account?.email ?? undefined);
+      // Its usage has no limits then, which must not read as none used. Its email stays, to name the account by.
+      if (out) return (this.lastUsage = { agent: 'codex', ok: false, signedOut: true, error: NOT_SIGNED_IN, fetchedAt, ...(this.lastUsage?.account ? { account: this.lastUsage.account } : {}), windows: [] });
       const u: AgentUsage = {
         agent: 'codex',
         ok: true,
@@ -304,6 +317,7 @@ export class CodexControl extends EventEmitter {
 
   async logout() {
     await this.call('account/logout', {});
+    this.emit('signin', false);
     this.emit('account');
   }
 
@@ -364,9 +378,9 @@ export function applyCodexLimits(u: AgentUsage, limits: Json | null) {
   }
 }
 
-/** Merges a live `account/rateLimits/updated` snapshot into the last usage report. */
+/** Merges a live `account/rateLimits/updated` snapshot into the last usage report; null when there is none to merge into (none read yet, or signed out then). */
 export function mergeCodexSnapshot(u: AgentUsage | null, snap: Json): AgentUsage | null {
-  if (!u) return null;
+  if (!u || u.signedOut) return null;
   const next: AgentUsage = { ...u, fetchedAt: Date.now() };
   const byId: Json = {};
   for (const w of u.windows) byId[w.id] = w;
@@ -382,7 +396,7 @@ export function mergeCodexSnapshot(u: AgentUsage | null, snap: Json): AgentUsage
 // ---- Claude --------------------------------------------------------------
 
 export class ClaudeControl extends EventEmitter {
-  /** `extraEnv` points it at an added account (CLAUDE_CONFIG_DIR); none for the default one. */
+  /** `extraEnv` points it at an added account (CLAUDE_CONFIG_DIR); none for the program's own. */
   constructor(private extraEnv: Record<string, string> = {}) {
     super();
   }
@@ -479,7 +493,7 @@ export class ClaudeControl extends EventEmitter {
     if (!this.initCache || Date.now() - this.initCache.at > 60 * 60_000) {
       const { init, usage } = await this.probe();
       if (init) this.initCache = { at: Date.now(), init };
-      if (usage) this.usageCache = this.report(usage);
+      if (usage) this.keep(this.report(usage));
     }
     return claudeModels(this.initCache?.init);
   }
@@ -497,8 +511,24 @@ export class ClaudeControl extends EventEmitter {
       const a = claudeOauthAccount(this.extraEnv.CLAUDE_CONFIG_DIR);
       u.account = { ...u.account, email: a?.emailAddress ?? prev?.account?.email, org: u.account?.org ?? a?.organizationName ?? prev?.account?.org };
     }
-    u.resetCredits = prev?.resetCredits;
+    // Not signed in: nothing of the sign-in before it holds (its email stays, to name the account by).
+    if (!u.signedOut) u.resetCredits = prev?.resetCredits;
     return u;
+  }
+
+  /** The reading stands from now on; whoever follows the accounts' sign-ins hears what it says of this one's. */
+  private keep(u: AgentUsage): AgentUsage {
+    this.usageCache = u;
+    this.emit('signin', !u.signedOut, u.signedOut ? undefined : u.account?.email);
+    return u;
+  }
+
+  /**
+   * Whether a live session's usage and what the program said of the account earlier disagree on there being a plan: it was
+   * signed in or out since, so the program is asked again.
+   */
+  private signInChanged(raw: Json): boolean {
+    return !!this.initCache && !!raw.subscription_type !== !!this.initCache.init.account?.subscriptionType;
   }
 
   /** Usage from a live session (cheaper) or a probe. */
@@ -508,16 +538,21 @@ export class ClaudeControl extends EventEmitter {
       let raw = fromLive ? await fromLive().catch(() => null) : null;
       // Live usage carries an internal plan id (for example "max"); initialize supplies
       // its display name. Load it even when a running session can give us fresh usage.
-      if (!raw || !this.initCache || Date.now() - this.initCache.at > 60 * 60_000) {
+      const changed = !!raw && this.signInChanged(raw);
+      if (!raw || !this.initCache || Date.now() - this.initCache.at > 60 * 60_000 || changed) {
         const { init, usage } = await this.probe();
         if (init) this.initCache = { at: Date.now(), init };
-        raw ??= usage;
+        raw = changed ? (usage ?? raw) : (raw ?? usage);
       }
       if (!raw && this.probeError) throw new Error(`Claude Code did not start: ${this.probeError}`);
       if (!raw) throw new Error('Claude Code did not report usage (signed out?)');
       const prev = this.usageCache;
       const dir = this.extraEnv.CLAUDE_CONFIG_DIR;
       const u = this.report(raw);
+      if (u.signedOut) {
+        this.limitHold = null;
+        return this.keep(u);
+      }
       // Until the first read since the app started, the ones kept from before.
       u.resetCredits ??= keptResets(dir);
       if (Date.now() >= this.resetsNext) {
@@ -542,8 +577,7 @@ export class ClaudeControl extends EventEmitter {
       // At a limit by the last read of the resets, until that limit resets (or the next read is due).
       if (this.limitHold && this.limitHold.until <= Date.now()) this.limitHold = null;
       if (this.limitHold && !u.limited) u.limited = this.limitHold.limited;
-      this.usageCache = u;
-      return u;
+      return this.keep(u);
     } catch (e) {
       return { agent: 'claude', ok: false, error: (e as Error).message, fetchedAt, windows: this.usageCache?.windows ?? [] };
     }
@@ -581,7 +615,8 @@ export class ClaudeControl extends EventEmitter {
   /** Applies a live `rate_limit_event` to the cached report. */
   applyRateLimit(info: Json): AgentUsage | null {
     const u = this.usageCache;
-    if (!u || !info) return null;
+    // Nothing read yet, or it was signed out when it was: read again (the caller does).
+    if (!u || u.signedOut || !info) return null;
     // A model the plan does not include ("Fable 5.2 requires usage credits"): no limit of the account, whose other models
     // still run. The session manager passes the account over for that model (noteRefused).
     if (info.status === 'rejected' && info.errorCode === 'credits_required') return u;
@@ -624,6 +659,7 @@ export class ClaudeControl extends EventEmitter {
     const { out } = await execJson(config.claudeBin, ['auth', 'status'], this.env());
     try {
       const j = JSON.parse(out);
+      this.emit('signin', !!j.loggedIn, j.email ?? undefined);
       return {
         agent: 'claude',
         loggedIn: !!j.loggedIn,
@@ -712,6 +748,7 @@ export class ClaudeControl extends EventEmitter {
     this.initCache = null;
     this.usageCache = null;
     this.refused.clear();
+    this.emit('signin', false);
     this.emit('account');
   }
 }
@@ -733,7 +770,20 @@ const RATE_LIMIT_LABELS: Record<string, string> = {
   seven_day_sonnet: 'Weekly · Sonnet',
 };
 
+/**
+ * Whether Claude Code says it is not signed in (its usage then has no limits at all, which must not read as none used): no
+ * claude.ai or Console sign-in, no token or API key in its place, and not another provider's (Bedrock…), as its first
+ * answer names them.
+ */
+export function claudeSignedOut(raw: Json, init: Json | null): boolean {
+  const a = init?.account;
+  if (!a || raw.subscription_type || raw.rate_limits_available) return false;
+  const none = (v: unknown) => !v || v === 'none';
+  return a.tokenSource === 'none' && none(a.apiKeySource) && none(a.email) && (!a.apiProvider || a.apiProvider === 'firstParty');
+}
+
 export function claudeUsage(raw: Json, init: Json | null): AgentUsage {
+  const out = claudeSignedOut(raw, init);
   const rl: Json = raw.rate_limits ?? {};
   const windows: UsageWindow[] = [];
   if (Array.isArray(rl.limits) && rl.limits.length) {
@@ -765,7 +815,8 @@ export function claudeUsage(raw: Json, init: Json | null): AgentUsage {
   const acct = init?.account ?? {};
   return {
     agent: 'claude',
-    ok: true,
+    ok: !out,
+    ...(out ? { signedOut: true, error: NOT_SIGNED_IN } : {}),
     fetchedAt: Date.now(),
     account: { email: acct.email, plan: acct.subscriptionType ?? raw.subscription_type ?? undefined, org: acct.organization },
     windows,

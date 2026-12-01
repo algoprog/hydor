@@ -38,9 +38,6 @@ export function useSignInAction(need: SignInNeed) {
 
 const program = (n: SignInNeed) => ACCOUNT_AGENT_NAMES[n.agent];
 
-/** The account's name to start a line with: the app's own "your main Claude account" (no email known yet) capitalised. */
-const lead = (name: string) => (name.startsWith('your ') ? `Y${name.slice(1)}` : name);
-
 /** Why it is asked: background work no other account could do, and the sessions it stopped. */
 function Why({ need }: { need: SignInNeed }) {
   const byKey = useSessions((s) => s.byKey);
@@ -92,7 +89,7 @@ function Card({ need }: { need: SignInNeed }) {
             <div className="text-[13.5px] leading-snug font-medium">{need.first ? `Sign in to ${program(need)}` : `Sign in to ${program(need)} again`}</div>
             <div className="mt-0.5 flex gap-1 text-[12.5px] leading-snug text-fg-2">
               <span translate="no" className="min-w-0 truncate font-medium text-fg">
-                {lead(need.name)}
+                {need.name}
               </span>
               <span className="shrink-0">is signed out.</span>
             </div>
@@ -154,7 +151,7 @@ export function SignInBanner({ need, className }: { need: SignInNeed; className?
       <KeyRound size={15} className="shrink-0 text-warn" />
       <span className="min-w-[min(100%,15rem)] flex-1 leading-snug">
         <span className="block font-medium">
-          <span translate="no">{lead(need.name)}</span> is signed out
+          <span translate="no">{need.name}</span> is signed out
         </span>
         <span className="block text-[12.5px] text-fg-2">{need.first ? 'This session continues once you sign in.' : 'This session continues once you sign in again.'}</span>
       </span>

@@ -58,7 +58,7 @@ const firstTests: [string, () => void][] = [
     'firstBack gives the account whose usage comes back first, and when',
     () => {
       const pool = [
-        { name: 'Main', u: usage(limit(NOW + 5 * DAY)) },
+        { name: 'Own', u: usage(limit(NOW + 5 * DAY)) },
         { name: 'Work', u: usage(limit(NOW + 3 * HOUR)) },
         { name: 'Work 3', u: usage(limit(null)) },
       ];
@@ -79,7 +79,7 @@ const firstTests: [string, () => void][] = [
   [
     'firstBack is null when no account says when its usage comes back',
     () => {
-      assert.equal(firstBack([{ name: 'Main', u: usage(limit(null)) }, { name: 'Work', u: null }], NOW), null);
+      assert.equal(firstBack([{ name: 'Own', u: usage(limit(null)) }, { name: 'Work', u: null }], NOW), null);
       assert.equal(firstBack([], NOW), null);
     },
   ],

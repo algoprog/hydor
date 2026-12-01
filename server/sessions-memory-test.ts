@@ -18,6 +18,7 @@ import path from 'node:path';
 import { kvGet, openDb } from './db.ts';
 import { config } from './config.ts';
 import { SessionManager } from './sessions.ts';
+import { addAccount } from './accounts.ts';
 import { createSpace } from './spaces/index.ts';
 import { buildApi, SNOOZE_MS, askedNot, loadGates, saveGates } from './wiki/ask.ts';
 import type { BuildOffer } from './wiki/areas/build.ts';
@@ -878,8 +879,9 @@ test('an agent that cannot be started again says so on the card (not a build fai
 
 test('Start in a new session: the same settings, the first message with its picture, the queue moved after it, the old one archived, the new key returned', async () => {
   const h = await asking('Fix the checkout tests', { live: false });
-  db.prepare('update app_sessions set model = ?, effort = ?, mode = ?, account = ?, title = ?, agent = ? where key = ?').run('gpt-x', 'high', 'auto', 'acct1', 'Checkout', 'codex', h.key);
-  setSessionExtra(db, h.key, { space: space.id, capUsd: 3 });
+  const acct = addAccount(db, 'claude', 'Work');
+  db.prepare('update app_sessions set model = ?, effort = ?, mode = ?, account = ?, title = ?, agent = ? where key = ?').run('gpt-x', 'high', 'auto', acct.id, 'Checkout', 'codex', h.key);
+  setSessionExtra(db, h.key, { space: space.id, capUsd: 3, account: acct.id });
   h.m.start = async () => {
     throw new Error('no rollout found for thread id abc');
   };
@@ -900,7 +902,7 @@ test('Start in a new session: the same settings, the first message with its pict
   assert.equal(o.prompt, 'Fix the checkout tests', 'the held first message');
   assert.equal(o.images.length, 1, 'with its picture');
   assert.equal(o.images[0].mediaType, 'image/png');
-  assert.equal([o.model, o.effort, o.mode, o.account, o.title].join(), 'gpt-x,high,auto,acct1,Checkout');
+  assert.equal([o.model, o.effort, o.mode, o.account, o.title].join(), `gpt-x,high,auto,${acct.id},Checkout`, 'the account picked for it too');
   assert.equal(o.extra.space, space.id);
   assert.equal(o.extra.capUsd, 3);
   assert.equal(o.extra.memoryBuild, undefined, 'not told of a wiki to come');

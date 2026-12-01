@@ -14,17 +14,17 @@ La [page Utilisation](/usage) comporte trois onglets :
 - **Activité** (`/stats`) : lignes modifiées, jetons et sessions au fil du temps.
 - **Arène** (`/arena`) : quels modèles l’emportent sur vos propres tâches.
 
-L’app lit votre utilisation à l’ouverture de la page, puis toutes les cinq minutes tant que l’app est ouverte ; dans l’onglet Limites, **Actualiser** la relit tout de suite. Entre-temps, chaque carte montre aussi ce que les sessions de ce compte ont reçu en dernier du fournisseur, si bien qu’une limite qu’une session vient d’atteindre apparaît tout de suite sur sa carte. L’utilisation de Grok Build est lue auprès de son agent à quelques minutes d’intervalle, et **Actualiser** la lit aussi immédiatement.
+L’app lit votre utilisation à l’ouverture de la page, puis toutes les cinq minutes tant que l’app est ouverte ; dans l’onglet Limites, **Actualiser** la relit tout de suite. Entre-temps, chaque carte montre aussi ce que les sessions de ce compte ont reçu en dernier du fournisseur, si bien qu’une limite qu’une session vient d’atteindre apparaît tout de suite sur sa carte. L’utilisation de Grok Build est lue auprès de son agent à quelques minutes d’intervalle, et **Actualiser** la lit aussi immédiatement. Avec deux comptes ou plus pour un agent, l’app les lit aussi à son démarrage, et quand une session démarre ou reçoit un message alors que les chiffres sont anciens.
 
 ## Lire les limites d’un forfait
 
-L’onglet **Limites** comporte une carte pour Claude Code, une pour Codex, une pour Grok Build et une pour Antigravity CLI (une fois configurés : connectés sous Comptes, ou ajoutés dans [Paramètres → Agents → Plus d’agents](/settings?s=agents)), ainsi qu’une carte pour chaque compte ajouté dans [Paramètres → Agents → Comptes](/settings?s=accounts). Sur un grand écran, elles s’affichent deux par ligne ; sur un téléphone, les unes sous les autres.
+L’onglet **Limites** comporte une carte pour Claude Code, une pour Codex, une pour Grok Build et une pour Antigravity CLI (une fois configurés : connectés sous Comptes, ou ajoutés dans [Paramètres → Agents → Plus d’agents](/settings?s=agents)), ainsi qu’une carte pour chaque compte ajouté dans [Paramètres → Agents → Comptes](/settings?s=accounts). Le compte propre d’un programme n’a pas de carte tant qu’il est déconnecté et que le programme a un compte ajouté : les sessions utilisent ce dernier. Sur un grand écran, elles s’affichent deux par ligne ; sur un téléphone, les unes sous les autres.
 
 Chaque carte montre l’e-mail et le forfait du compte, il y a combien de temps les chiffres ont été lus, et une ligne par limite (une fenêtre de temps avec un plafond d’utilisation) :
 
 - Claude Code : **Session en cours (5 h)**, **Hebdomadaire · tous les modèles**, et des limites hebdomadaires propres à un modèle, comme **Hebdomadaire · Sonnet uniquement**.
 - Codex : **Fenêtre de 5 heures**, **Hebdomadaire**, ou des fenêtres d’autres durées. Quand Codex a plusieurs limites, chaque ligne commence par le nom de la limite.
-- Grok Build : la part de l’utilisation du forfait consommée sur la période, **Hebdomadaire** en règle générale (ou **Mensuel** ou **Quotidien**, selon la période de votre forfait), avec la date de réinitialisation. Les chiffres sont ceux de Grok. La carte indique aussi le forfait (SuperGrok Heavy, par exemple). La connexion propre à Grok a sa carte, et chaque compte Grok ajouté a la sienne.
+- Grok Build : la part de l’utilisation du forfait consommée sur la période, **Hebdomadaire** en règle générale (ou **Mensuel** ou **Quotidien**, selon la période de votre forfait), avec la date de réinitialisation. Les chiffres sont ceux de Grok. La carte indique aussi le forfait (SuperGrok Heavy, par exemple). Le compte propre à Grok Build a sa carte, et chaque compte Grok ajouté a la sienne.
 - Antigravity CLI : aucune ligne. Une fois configuré, sa carte **Antigravity CLI** affiche l’e-mail et le forfait, et indique « Antigravity CLI shows how much of your plan is left with /usage in its own terminal. » (Antigravity CLI indique ce qu’il reste de votre forfait avec /usage dans son propre terminal.) L’app ne lit pas son quota : elle ne démarre Antigravity CLI que dans les sessions que vous lancez et comme sous-agent que vous demandez. Ses forfaits Google AI Pro et Ultra se renouvellent toutes les cinq heures jusqu’à une limite hebdomadaire ; Free et Plus ont une limite hebdomadaire.
 
 Chaque ligne indique le pourcentage utilisé, une barre, le pourcentage restant, et le moment de la réinitialisation (« se réinitialise dans 2 h 15 min » ; survolez pour l’heure exacte). Un signe d’avertissement apparaît à partir de 90 %.
@@ -40,16 +40,16 @@ Selon le forfait, la carte affiche aussi :
 
 Quand quelque chose ne va pas, la carte le dit :
 
-- « Non connecté » avec **Se connecter dans les Paramètres** (pour Grok Build : « Connectez-vous pour voir l’utilisation du forfait Grok. ») ;
+- « Non connecté. » avec **Se connecter dans les Paramètres**, quand le compte est déconnecté ;
 - « Aucune limite d’utilisation signalée pour ce forfait » ;
 - une erreur avec **Vérifiez la connexion dans les Paramètres** ;
 - « Derniers chiffres connus : … » quand la dernière lecture a échoué.
 
 ## Que se passe-t-il quand vous atteignez une limite
 
-Quand l’utilisation d’un forfait est épuisée, le tour de l’agent s’arrête. Pour Grok Build, cela désigne la limite de son forfait atteinte sans qu’il reste ni crédits prépayés ni paiement à l’usage (l’avis indique « Limite hebdomadaire », ou « Plafond de dépenses » quand c’est ce plafond qui est épuisé) ; une courte limite de débit (une rafale de requêtes) n’en est pas une et passe toute seule. Un avis indique de qui est la limite atteinte, de quelle limite il s’agit et quand elle se réinitialise : « Vous avez atteint la limite d’utilisation de Claude Code » (ou de Codex, Grok Build ou Antigravity CLI) quand l’agent n’a qu’un compte, « Tous vos comptes Claude Code ont atteint leur limite d’utilisation » quand vous en avez plusieurs et qu’aucun n’a plus d’utilisation disponible, ou le compte par son nom (« Travail a atteint sa limite d’utilisation ») quand un autre en a encore. Il s’affiche :
+Quand l’utilisation d’un forfait est épuisée, le tour de l’agent s’arrête. Pour Grok Build, cela désigne la limite de son forfait atteinte sans qu’il reste ni crédits prépayés ni paiement à l’usage (l’avis indique « Limite hebdomadaire », ou « Plafond de dépenses » quand c’est ce plafond qui est épuisé) ; une courte limite de débit (une rafale de requêtes) n’en est pas une et passe toute seule. Un avis indique de qui est la limite atteinte, de quelle limite il s’agit et quand elle se réinitialise : « Vous avez atteint la limite d’utilisation de Claude Code » (ou de Codex, Grok Build ou Antigravity CLI) avec un seul compte connecté de cet agent, « Tous vos comptes Claude Code ont atteint leur limite d’utilisation » quand vous en avez plusieurs et qu’aucun n’a plus d’utilisation disponible, ou le compte par son nom ou son e-mail (« Travail a atteint sa limite d’utilisation ») quand un autre en a encore. Les comptes déconnectés ne comptent pas. Il s’affiche :
 
-- sur la page de démarrage, au-dessus de la zone de message, pour l’agent (et le compte) que vous avez choisis ;
+- sur la page de démarrage, au-dessus de la zone de message, pour l’agent (et le compte) que vous avez choisis ; avec **Automatique**, seulement quand tous les comptes connectés ont atteint leur limite, et au sujet de celui qui reviendra en premier ;
 - dans une session, au-dessus de la zone de message ;
 - sur la carte de ce forfait, dans la page Utilisation.
 

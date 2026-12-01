@@ -9,6 +9,7 @@ import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import type { AccountStatus, AgentUsage, LoginFlow, ModelOption, UsageWindow } from '../../shared/types.ts';
 import { accountEnv } from '../accounts.ts';
+import { noteSignIn } from '../signin.ts';
 import { ensureCommand } from '../clients.ts';
 import { config, paths } from '../config.ts';
 import type { DB } from '../db.ts';
@@ -164,12 +165,12 @@ export function grokUsage(raw: Json): AgentUsage {
 }
 
 /** What Grok's agent said to `_x.ai/billing`: the usage, or why there is none (`keep`: the last numbers still stand). */
-export function grokBilling(a: GrokAnswer | undefined): { usage: AgentUsage } | { error: string; keep: boolean } {
+export function grokBilling(a: GrokAnswer | undefined): { usage: AgentUsage } | { error: string; keep: boolean; signedOut?: boolean } {
   const e = a?.error;
   if (!e) return { usage: grokUsage(a?.result ?? {}) };
   // The reason is text in `data` when the agent has one ("Billing service error: HTTP 403"); "Internal error" alone hides it.
   const detail = typeof e.data === 'string' && e.data ? e.data : e.message;
-  if (e.code === -32000 || /authentication|sign.?in|log.?in|HTTP 401/i.test(`${e.message} ${detail}`)) return { error: "Sign in to see Grok's plan usage.", keep: false };
+  if (e.code === -32000 || /authentication|sign.?in|log.?in|HTTP 401/i.test(`${e.message} ${detail}`)) return { error: "Sign in to see Grok's plan usage.", keep: false, signedOut: true };
   if (e.code === -32601) return { error: 'This version of Grok Build does not report plan usage. Update it in Settings → Agents.', keep: false };
   return { error: `Grok Build could not read the plan usage: ${detail}`, keep: true };
 }
@@ -252,7 +253,7 @@ export async function grokAsk(extraEnv: Record<string, string>, calls: { method:
 
 /** Account calls for one Grok Build account: its sign-in status, signing in with a device code, and signing out. */
 export class GrokControl extends EventEmitter {
-  /** `extraEnv` points it at an added account (GROK_HOME); none for the default one. */
+  /** `extraEnv` points it at an added account (GROK_HOME); none for the program's own. */
   constructor(private extraEnv: Record<string, string> = {}) {
     super();
   }
@@ -277,15 +278,21 @@ export class GrokControl extends EventEmitter {
 
   private async readUsage(): Promise<AgentUsage> {
     const fetchedAt = Date.now();
-    const fail = (error: string, keep = false): AgentUsage => {
-      const u: AgentUsage = keep && this.lastGood ? { ...this.lastGood, ok: false, error, fetchedAt } : { agent: 'grok', ok: false, error, fetchedAt, windows: [] };
+    const fail = (error: string, keep = false, signedOut = false): AgentUsage => {
+      const u: AgentUsage = keep && this.lastGood ? { ...this.lastGood, ok: false, error, fetchedAt } : { agent: 'grok', ok: false, ...(signedOut ? { signedOut } : {}), error, fetchedAt, windows: [] };
       if (!keep) this.lastGood = null;
       return (this.lastUsage = u);
     };
     try {
       const a = (await grokAsk(this.extraEnv, [{ method: '_x.ai/billing', params: {} }])).results[0];
       const b = grokBilling(a);
-      if ('error' in b) return fail(b.error, b.keep);
+      if ('error' in b) {
+        // With an xAI API key there is no plan to read, and no sign-in is missing.
+        const out = !!b.signedOut && !grokEnv(this.extraEnv).XAI_API_KEY;
+        if (out) this.emit('signin', false);
+        return fail(b.error, b.keep, out);
+      }
+      this.emit('signin', true);
       // The billing does not say who is signed in: the quick sign-in check gives the email for the card, once.
       if (this.email === undefined) await this.account().catch(() => undefined);
       const account = { ...b.usage.account, ...(this.email && !b.usage.account?.email ? { email: this.email } : {}) };
@@ -329,6 +336,7 @@ export class GrokControl extends EventEmitter {
       execProgram(bin, ['models'], { env, cwd: paths.probe, timeout: 20_000, maxBuffer: 4 << 20 }, (err, stdout, stderr) => resolve({ out: `${stdout}\n${stderr}`, err: err ?? undefined }));
     });
     const s = grokSignedIn(r.out);
+    if (s) this.emit('signin', s.loggedIn);
     if (s?.loggedIn) {
       // An xAI API key (XAI_API_KEY) is billed by use, not a plan.
       const key = /\bapi key\b/i.test(s.detail ?? '');
@@ -448,11 +456,12 @@ export class GrokControl extends EventEmitter {
     }
     this.modelsKept = this.who = this.email = undefined;
     this.lastUsage = this.lastGood = null;
+    this.emit('signin', false);
     this.emit('account');
   }
 }
 
-/** Every Grok sign-in's progress (the default account's and the added ones'), for the page. */
+/** Every Grok sign-in's progress (the program's own account's and the added ones'), for the page. */
 export const grokFlows = new EventEmitter();
 
 const controls = new Map<string, GrokControl>();
@@ -465,6 +474,8 @@ export function grokControl(db: DB, account?: string | null): GrokControl {
     c = new GrokControl(key ? accountEnv(db, 'grok', key) : {});
     // With the account it is for (none: the program's own sign-in), so a finished sign-in clears just that one (server/signin.ts).
     c.on('flow', (f: LoginFlow) => grokFlows.emit('flow', f, key || undefined));
+    // What its program says of its sign-in, whenever it is read: a signed-out account is passed over (server/signin.ts).
+    c.on('signin', (ok: boolean) => noteSignIn('grok', key || undefined, ok));
     controls.set(key, c);
   }
   return c;

@@ -465,7 +465,8 @@ async function startChild(
       title,
       remember: false,
       subagent: true,
-      account: target.agent === ctx.agent && target.agent !== 'acp' ? d.sessions.accountOf(ctx.key) : undefined,
+      // On Automatic, as a session of its own: the account with the most usage left. One picked for its lead is its own too.
+      account: target.agent === ctx.agent && target.acpAgent === ctx.acpAgent ? d.sessions.pickedAccount(ctx.key) : undefined,
       extra: { parent: ctx.key, ...(capUsd != null ? { capUsd } : {}), ...(named ? assistantExtra(named) : {}), ...(stepRec ? { stepUp: stepRec } : {}) },
     });
   } finally {

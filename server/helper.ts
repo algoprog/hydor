@@ -309,13 +309,13 @@ function signedOutSentence(accounts: { agent: 'claude' | 'codex'; account?: stri
     return { program: ACCOUNT_AGENT_NAMES[a.agent], label: a.account || label.includes('@') ? label : undefined };
   };
   if (accounts.length > 1) {
-    const list = accounts.map((a) => name(a)).map((n) => (n.label ? `${n.program} “${n.label}”` : `${n.program} (main)`));
+    const list = accounts.map((a) => name(a)).map((n) => (n.label ? `${n.program} “${n.label}”` : n.program));
     return `${accounts.length} accounts are signed out (${list.join(', ')}), and no other account or Custom model could do this: sign in again (Settings → Agents → Accounts).`;
   }
   const n = name(accounts[0]);
   return n.label
     ? `Your ${n.program} account “${n.label}” is signed out, and no other account or Custom model could do this: sign in again (Settings → Agents → Accounts).`
-    : `Your main ${n.program} account is signed out, and no other account or Custom model could do this: sign in again (Settings → Agents → Accounts).`;
+    : `${n.program} is signed out, and no other account or Custom model could do this: sign in again (Settings → Agents → Accounts).`;
 }
 
 /** The helper's answer as text. */

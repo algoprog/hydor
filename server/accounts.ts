@@ -1,15 +1,17 @@
-// More than one account per agent: a work and a personal Claude plan, say. The default account is
-// the CLI's own (~/.claude, ~/.codex); each added one lives in a folder of its own under the app's data
+// More than one account per agent: a work and a personal Claude plan, say. One is the program's own sign-in (~/.claude,
+// ~/.codex), which its terminal uses too; each added one lives in a folder of its own under the app's data
 // (CLAUDE_CONFIG_DIR / CODEX_HOME / GROK_HOME), with its own sign-in and history. Settings, instructions, skills
-// and plugins are linked in from the default account, so only the sign-in differs. Antigravity CLI has its own sign-in
-// only: Google does not support several accounts on one computer or switching between them, so none are added for it.
+// and plugins are linked in from the program's own folder, so only the sign-in differs, and no account comes before
+// another: a session runs on one that is signed in and has usage left (sessions.ts accountToStart). Antigravity CLI has
+// its own sign-in only: Google does not support several accounts on one computer or switching between them, so none are
+// added for it.
 import crypto from 'node:crypto';
 import { linkPath } from './platform.ts';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { AccountAgent, Agent, AgentAccount } from '../shared/types.ts';
-import { ACCOUNT_AGENT_NAMES, takesAddedAccounts } from '../shared/account-agents.ts';
+import { ACCOUNT_AGENT_NAMES, OWN_ACCOUNT, takesAddedAccounts } from '../shared/account-agents.ts';
 import { HttpError } from './auth.ts';
 import { agentRoots, config } from './config.ts';
 import { agentBaseEnv } from './env.ts';
@@ -28,7 +30,7 @@ interface Stored {
 const ROOT = path.join(config.dataDir, 'accounts');
 const CLAUDE_HOME = path.dirname(config.claudeProjectsDir);
 
-// What an added account shares with the default one (linked, so changes apply to both).
+// What an added account shares with the program's own folder (linked, so changes apply to both).
 /**
  * Grok Build's own folder: GROK_HOME, else ~/.grok, as grok gets them (the app's own GROK_HOME, which the agents get too, else
  * the agents' environment). It holds the sign-in, the settings, the sessions and the logs.
@@ -103,11 +105,11 @@ export function accountById(db: DB, id: string | null | undefined): Stored | nul
   return id ? (stored(db).find((a) => a.id === id) ?? null) : null;
 }
 
-/** The environment that points an agent's CLI at an account (nothing for the default one). */
+/** The environment that points an agent's CLI at an account (nothing for the program's own). */
 export function accountEnv(db: DB, agent: AccountAgent, id: string | null | undefined): Record<string, string> {
   const a = accountById(db, id);
   if (!a) {
-    if (id) throw new HttpError(404, 'That account was removed');
+    if (id && id !== OWN_ACCOUNT) throw new HttpError(404, 'That account was removed');
     return {};
   }
   if (a.agent !== agent) throw new HttpError(400, `That is a ${ACCOUNT_AGENT_NAMES[a.agent]} account`);
@@ -117,16 +119,16 @@ export function accountEnv(db: DB, agent: AccountAgent, id: string | null | unde
   throw new HttpError(400, `${ACCOUNT_AGENT_NAMES[a.agent]} has its own sign-in only`);
 }
 
-/** The default Claude Code account's own settings: ~/.claude.json, or .claude.json in CLAUDE_CONFIG_DIR. */
-const defaultClaudeJson = () => (process.env.CLAUDE_CONFIG_DIR ? path.join(process.env.CLAUDE_CONFIG_DIR, '.claude.json') : path.join(os.homedir(), '.claude.json'));
+/** Claude Code's own settings: ~/.claude.json, or .claude.json in CLAUDE_CONFIG_DIR. */
+const ownClaudeJson = () => (process.env.CLAUDE_CONFIG_DIR ? path.join(process.env.CLAUDE_CONFIG_DIR, '.claude.json') : path.join(os.homedir(), '.claude.json'));
 
 /**
  * Claude Code leaves out a folder's own permission rules (its .claude/settings.json) until the folder is trusted,
  * and each account keeps its own list of trusted folders. Before a session starts in `cwd` as an added account,
- * a folder trusted with the default account (`cwd` or one it is in) is trusted with this one too, as the person
- * already said. Nothing changes for a folder the default account does not trust, or an account not signed in.
+ * a folder trusted with the program's own (`cwd` or one it is in) is trusted with this one too, as the person
+ * already said. Nothing changes for a folder that is not trusted there, or an account not signed in.
  */
-export function shareTrust(accountDir: string, cwd: string, from = defaultClaudeJson()) {
+export function shareTrust(accountDir: string, cwd: string, from = ownClaudeJson()) {
   const read = (f: string): Record<string, any> | null => {
     try {
       return JSON.parse(fs.readFileSync(f, 'utf8'));
@@ -154,6 +156,29 @@ export function shareTrust(accountDir: string, cwd: string, from = defaultClaude
   const tmp = `${own}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(cfg, null, 2), { mode: 0o600 });
   fs.renameSync(tmp, own);
+}
+
+/**
+ * The MCP servers you added to Claude Code for all your work and for this folder (`claude mcp add`, Settings → MCP servers),
+ * by name, as Claude Code keeps them in its own settings, which an added account does not read: its sessions get them from
+ * the app, so they have the same tools whichever account runs them. Not those switched off for the folder, nor any the
+ * account has by the same name.
+ */
+export function ownMcpServers(accountDir: string, cwd: string, from = ownClaudeJson()): Record<string, unknown> {
+  const read = (f: string): Record<string, any> => {
+    try {
+      return JSON.parse(fs.readFileSync(f, 'utf8')) ?? {};
+    } catch {
+      return {};
+    }
+  };
+  // A folder's own settings, by its key (Windows keys may use / or \).
+  const here = (cfg: Record<string, any>) => Object.entries(cfg.projects ?? {}).find(([k]) => k.replace(/\\/g, '/') === path.resolve(cwd).replace(/\\/g, '/'))?.[1] as Record<string, any> | undefined;
+  const servers = (cfg: Record<string, any>): Record<string, unknown> => ({ ...cfg.mcpServers, ...here(cfg)?.mcpServers });
+  const own = read(from);
+  const off = new Set<string>(here(own)?.disabledMcpServers ?? []);
+  const has = servers(read(path.join(accountDir, '.claude.json')));
+  return Object.fromEntries(Object.entries(servers(own)).filter(([n, d]) => d && typeof d === 'object' && !off.has(n) && !(n in has)));
 }
 
 /** The added account whose folder holds a transcript, by its path. */
@@ -216,7 +241,6 @@ export function grokSessionMove(db: DB, grokSessionId: string, from: string | un
   return [src, dst];
 }
 
-/** Every account an agent can run as: the CLI's own (undefined), then the added ones. */
 /** Switch accounts at a limit: on until you turn it off. */
 export function autoSwitchOn(db: DB): boolean {
   return kvGet(db, 'auto_switch') !== '0';
@@ -229,7 +253,7 @@ export function apiCreditOn(db: DB): boolean {
 
 /**
  * The vault key that holds a Claude account's Anthropic API key, the API credit its sessions bill to when
- * every account is at its limit (undefined: the CLI's own account).
+ * every account is at its limit (undefined: the program's own account).
  */
 export const apiKeyName = (id: string | undefined) => (id ? `CLAUDE_API_KEY_${id.replace(/[^A-Za-z0-9]/g, '_').toUpperCase()}` : 'CLAUDE_API_KEY');
 
@@ -255,6 +279,7 @@ export function setApiKey(db: DB, id: string | undefined, key: string | null, la
   saveSecret(db, { name: apiKeyName(id), value: key, domains: ['api.anthropic.com'], note: `API credit for the Claude Code account ${label}, used when every account is at its usage limit` });
 }
 
+/** Every account an agent can run as: the program's own (undefined), then the added ones. The order ranks nothing. */
 export function accountPool(db: DB, agent: AccountAgent): (string | undefined)[] {
   return [undefined, ...stored(db).filter((a) => a.agent === agent).map((a) => a.id)];
 }

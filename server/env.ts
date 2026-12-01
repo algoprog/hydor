@@ -160,7 +160,7 @@ function finish(read: Record<string, string>): Record<string, string> {
   }
   // Set in the app's own settings (~/.config/hydor.env) rather than your shell's.
   if (!env.CLAUDE_CODE_TMPDIR && process.env.CLAUDE_CODE_TMPDIR) env.CLAUDE_CODE_TMPDIR = process.env.CLAUDE_CODE_TMPDIR;
-  // Grok Build's home, likewise (its default account's sign-in and sessions: server/accounts.ts grokHome).
+  // Grok Build's home, likewise (its own sign-in and sessions: server/accounts.ts grokHome).
   if (!env.GROK_HOME && process.env.GROK_HOME) env.GROK_HOME = process.env.GROK_HOME;
   ownFolders(env, { home: config.home, loginHome: user.homedir, claudeDir: process.env.CLAUDE_CONFIG_DIR, codexHome: process.env.CODEX_HOME });
   claudeTemp(env);

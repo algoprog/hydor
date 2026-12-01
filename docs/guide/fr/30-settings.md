@@ -109,7 +109,7 @@ Inutile de savoir où se trouve une option : tapez ce que vous voulez dans le c
 [Paramètres → Comptes](/settings?s=accounts) : liez vos abonnements Claude, ChatGPT, Grok et Google AI (Gemini). Pour en savoir plus : [Agents, comptes et modèles](/guide/agents-models).
 
 - [**Comptes**](/settings?s=accounts&find=Accounts) : Les forfaits Claude, ChatGPT, Grok et Google AI que vos sessions utilisent, et les comptes supplémentaires que vous ajoutez.
-- [**Changer de compte à une limite**](/settings?s=accounts&find=Switch%20accounts%20at%20a%20limit) : Une session qui n’a plus d’utilisation disponible continue avec un autre compte.
+- [**Changer de compte à une limite**](/settings?s=accounts&find=Switch%20accounts%20at%20a%20limit) : Les nouvelles sessions démarrent sur le compte qui a le plus d’utilisation restante ; une session dont le compte n’a plus d’utilisation ou est déconnecté continue sur un autre compte.
 - [**Utiliser le crédit d’API à une limite**](/settings?s=accounts&find=Use%20API%20credit%20at%20a%20limit) : Quand tous les comptes Claude Code ont atteint leur limite, les sessions continuent, facturées sur une clé d’API Anthropic.
 - [**Programmes d’agents**](/settings?s=accounts&find=Agent%20programs) : Quels programmes d’agents, dont Grok Build, sont installés, et installation des autres.
 - [**Mettre à jour automatiquement**](/settings?s=accounts&find=Update%20automatically) : Garde Claude Code, Codex et les autres programmes d’agents à leur version la plus récente.

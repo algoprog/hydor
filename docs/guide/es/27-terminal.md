@@ -242,9 +242,9 @@ hydor files export "Q3 report" --to pdf -o q3.pdf
 | Comando | Qué hace |
 | --- | --- |
 | `hydor models` y `hydor tiers` | Los modelos que ofrece cada programa, y qué modelo significa cada [nivel](/guide/agents-models#tiers-a-model-for-each-kind-of-job) (`hydor tiers set claude best opus --effort high`, `hydor tiers reset`; `hydor tiers team off` y `hydor tiers hard off` desactivan **Liderar con subagentes** y **Máximo para problemas difíciles**, y `on` los vuelve a activar). |
-| `hydor usage` | El uso y los límites de cada plan, y cuándo se restablecen. |
+| `hydor usage` | El uso y los límites de cada cuenta, y cuándo se restablecen. |
 | `hydor agents` | [Tus agentes](/guide/agents): `list`, `show`, `new`, `edit`, `results`, `export`, `install` y `remove` (los integrados se pueden copiar, no cambiar). Adónde van los resultados de un agente es `--results-to` en `new` y `edit`, una vez por cada lugar: `library` (la misma página, actualizada), `library:new`, `sheet` (una fila en una hoja de cálculo propia), `sheet:<spreadsheet>#<tab>`, `email:<addresses>`, `notify`, `file:<path>`, `webhook:<url>`, o `none`. Sus campos de salida se definen en su página (`hydor open agents`); `results` lista lo que devolvió, una fila por cada resultado. `export` guarda uno como archivo `.hydor-agent` (`-o` para darle nombre) y dice qué se dejó fuera; `install <file>` dice qué trae y qué necesita un archivo, luego pregunta, y lo instala junto al tuyo del mismo nombre salvo que uses `--replace` (`--schedules` agrega las programaciones que sugiere, en pausa). Consulta [Compartir un agente como archivo](/guide/agents#share-an-agent-as-a-file). |
-| `hydor accounts` | Los inicios de sesión de Claude Code y Codex: `list`, `show` (una cuenta: quién ha iniciado sesión y el plan, si las sesiones nuevas empiezan con ella, su uso y sus límites, si hay una clave de API guardada (nunca la clave), y si una sesión cambia al llegar a un límite), `add <program> <name>` (otra cuenta, con sesión iniciada de inmediato), `sign-in`, `sign-out`, `remove` y `use` (la cuenta con la que empiezan las sesiones nuevas). La clave de API para el crédito de API y los cambios al llegar a un límite de uso son opciones de configuración (`accounts.*`). |
+| `hydor accounts` | Las cuentas de Claude Code, Codex y Grok Build (y la de Antigravity CLI), la propia del programa y las que añadiste, todas por igual: `list`, `show` (una cuenta: quién ha iniciado sesión y el plan, si las sesiones nuevas empiezan con ella, su uso y sus límites, si hay una clave de API guardada (nunca la clave), y si una sesión cambia al llegar a un límite), `add <program> <name>` (otra cuenta, con sesión iniciada de inmediato), `sign-in`, `sign-out`, `remove` y `use` (`use <account>` elige la cuenta con la que empiezan las sesiones nuevas, `use claude` elige la propia de Claude Code, y `use automatic [program]` deja que Hydor elija de nuevo, la que tenga más uso disponible; las sesiones que empiezas en la terminal siguen esa elección). La clave de API para el crédito de API y los cambios al llegar a un límite de uso son opciones de configuración (`accounts.*`). |
 
 ```bash
 hydor agents new Bookkeeper --tools read,edit --tier standard
@@ -254,6 +254,7 @@ hydor agents install bookkeeper.hydor-agent --schedules
 hydor tiers set claude best opus --effort high
 hydor accounts add claude Work
 hydor accounts use work
+hydor accounts use automatic
 ```
 
 ### Lo que los agentes saben y usan

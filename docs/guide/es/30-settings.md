@@ -109,7 +109,7 @@ No hace falta saber dónde está una opción: escribe lo que buscas en el cuadro
 [Configuración → Cuentas](/settings?s=accounts): vincula tus suscripciones de Claude, ChatGPT, Grok y Google AI (Gemini). Más en [Agentes, cuentas y modelos](/guide/agents-models).
 
 - [**Cuentas**](/settings?s=accounts&find=Accounts): Los planes de Claude, ChatGPT, Grok y Google AI que usan tus sesiones, y más cuentas que añadas.
-- [**Cambiar de cuenta en un límite**](/settings?s=accounts&find=Switch%20accounts%20at%20a%20limit): Una sesión que se queda sin uso continúa con otra cuenta.
+- [**Cambiar de cuenta en un límite**](/settings?s=accounts&find=Switch%20accounts%20at%20a%20limit): Las sesiones nuevas empiezan en la cuenta con más uso disponible, y una sesión cuya cuenta se queda sin uso o cierra sesión continúa con otra.
 - [**Usar crédito de API en un límite**](/settings?s=accounts&find=Use%20API%20credit%20at%20a%20limit): Cuando todas las cuentas de Claude Code llegan a su límite, las sesiones siguen con cargo a una clave de API de Anthropic.
 - [**Programas de agentes**](/settings?s=accounts&find=Agent%20programs): Qué programas de agentes están instalados, entre ellos Grok Build, e instalación de los demás.
 - [**Actualizar automáticamente**](/settings?s=accounts&find=Update%20automatically): Mantiene Claude Code, Codex y los demás programas de agentes en su versión más reciente.

@@ -36,6 +36,8 @@ import { isConfidential } from '@shared/confidential';
 import { useSessionShow, type SessionShow } from './show';
 import { LOCALE } from '../../i18n/locale';
 import { startedIn } from '../../lib/origin';
+import { OWN_ACCOUNT, accountAgentOf } from '@shared/account-agents';
+import { useAccounts } from '../accounts/useAccounts';
 import { endingLabel, sessionEnd, type SessionEnd } from './ending';
 
 /**
@@ -92,8 +94,11 @@ function Header({ s, detailsOpen, onDetails, onFork, conversation }: { s: Sessio
   const cat = useCatalog(s.agent);
   const mobile = useIsMobile();
   const [menu, setMenu] = useState(false);
-  // The added account it runs as (Settings → Accounts), by name.
-  const accountName = useApp((x) => (s.account ? x.boot?.accounts?.find((a) => a.id === s.account)?.name : undefined));
+  // The account it runs as (Settings → Accounts), by name, once its program has more than one.
+  const acpDef = useApp((x) => (s.agent === 'acp' ? x.boot?.acpAgents?.find((a) => a.id === s.acpAgent) : undefined));
+  const accountAgent = accountAgentOf(s.agent, acpDef);
+  const accountList = useAccounts(accountAgent, { keepOwn: !s.account });
+  const accountName = accountList.length > 1 ? accountList.find((a) => a.id === (s.account ?? OWN_ACCOUNT))?.name : undefined;
   const [prOpen, setPrOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [title, setTitle] = useState(s.title);
@@ -190,7 +195,7 @@ function Header({ s, detailsOpen, onDetails, onFork, conversation }: { s: Sessio
             )}
             {s.pr && <PrBadge pr={s.pr} onClick={() => setPrOpen(true)} />}
             {!mobile && model && <span className="shrink-0">· {modelLabel(cat, model)}</span>}
-            {accountName && <span className="flex shrink-0 items-center gap-1">· <UserRound size={12} /> <span translate="no">{accountName}</span></span>}
+            {accountName && <span className="flex min-w-0 items-center gap-1 whitespace-nowrap">· <UserRound size={12} className="shrink-0" /> <span translate="no" className="truncate">{accountName}</span></span>}
             {s.apiCredit && (
               <span className="shrink-0" title="Billed to the account's Anthropic API key: every Claude account is at its usage limit">
                 <Badge tone="warn">API credit</Badge>

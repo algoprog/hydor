@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { keychainService, resetReads } from './claudeResets.ts';
 import type { AgentUsage } from '../../shared/types.ts';
-import { ClaudeControl, claudeFamily, claudeUsage, CodexControl, limitHolds, newerUsage, pastItsReset } from './control.ts';
+import { ClaudeControl, claudeFamily, claudeSignedOut, claudeUsage, CodexControl, limitHolds, mergeCodexSnapshot, newerUsage, pastItsReset } from './control.ts';
 
 const raw = { subscription_type: 'max', rate_limits: { five_hour: { utilization: 21 } } };
 const init = { account: { email: 'work@example.com', subscriptionType: 'Claude Ultra' } };
@@ -419,4 +419,202 @@ try {
   assert.equal(newerUsage(null, undefined), null, 'both missing gives null');
   assert.equal(newerUsage(undefined, null), null);
   console.log('Newer usage reading passed');
+}
+
+// A signed-out Claude Code has no limits at all, which must not read as none used (sessions were sent there).
+{
+  const outRaw = { subscription_type: null, rate_limits_available: false, rate_limits: null };
+  const outInit = { account: { tokenSource: 'none', apiProvider: 'firstParty' } };
+  assert.equal(claudeSignedOut(outRaw, outInit), true);
+  assert.equal(claudeSignedOut(outRaw, null), false);
+  const out = claudeUsage(outRaw, outInit);
+  assert.equal(out.ok, false, 'no sign-in is not a reading of 0 % used');
+  assert.equal(out.signedOut, true);
+  assert.equal(out.error, 'Not signed in');
+  assert.deepEqual(out.windows, []);
+  assert.ok(!out.limited, 'no limit either');
+  for (const [why, account] of [
+    ['an API key', { ...outInit.account, apiKeySource: 'ANTHROPIC_API_KEY' }],
+    ['a token in the environment', { ...outInit.account, tokenSource: 'CLAUDE_CODE_OAUTH_TOKEN' }],
+    ['another provider (Bedrock)', { ...outInit.account, apiProvider: 'bedrock' }],
+    ['an email', { ...outInit.account, email: 'me@example.com' }],
+  ] as const) {
+    const u = claudeUsage(outRaw, { account });
+    assert.equal(u.ok, true, `signed in with ${why}`);
+    assert.ok(!u.signedOut, why);
+  }
+  const live = claudeUsage({ ...outRaw, subscription_type: 'max' }, outInit);
+  assert.equal(live.ok, true, 'a plan in the live usage outranks the older initialize that said none');
+  assert.ok(!live.signedOut);
+  assert.equal(claudeUsage({ ...outRaw, rate_limits_available: true }, outInit).ok, true, 'rate limits available means a plan');
+  assert.equal(claudeUsage(outRaw, null).ok, true, 'without the initialize answer nothing says signed out');
+  assert.equal(claudeUsage(outRaw, { account: { ...outInit.account, apiKeySource: 'none' } }).signedOut, true, 'an API key source of "none" is no key');
+  console.log('Claude Code signed out, from its usage and initialize passed');
+}
+
+// ClaudeControl: what its readings say of the sign-in, and what follows.
+{
+  const dirs: string[] = [];
+  const scratch = () => (dirs.push(fs.mkdtempSync(path.join(os.tmpdir(), 'hydor-usage-signin-'))), dirs[dirs.length - 1]);
+  const saved = globalThis.fetch;
+  // No network: the limit resets are not read (their next read is never due).
+  globalThis.fetch = (async () => {
+    throw new Error('no network in this test');
+  }) as typeof fetch;
+  const outInit = { account: { tokenSource: 'none', apiProvider: 'firstParty' } };
+  const outUsage = { subscription_type: null, rate_limits_available: false, rate_limits: null };
+  const inInit = { account: { email: 'me@example.com', subscriptionType: 'Claude Max', tokenSource: 'claude.ai' } };
+  const inUsage = { subscription_type: 'max', rate_limits: { five_hour: { utilization: 30 } } };
+  try {
+    const make = (init: object | null, usage: object | null) => {
+      const k = new ClaudeControl({ CLAUDE_CONFIG_DIR: scratch() });
+      const c = k as any;
+      c.resetsNext = Infinity;
+      const state = { init, usage, probes: 0 };
+      c.probe = async () => (state.probes++, { init: state.init, usage: state.usage });
+      const heard: [boolean, string | undefined][] = [];
+      k.on('signin', (ok: boolean, email?: string) => heard.push([ok, email]));
+      return { k, c, state, heard };
+    };
+
+    // A signed-out reading is kept, tells the sign-in is gone, and then signed in it tells it is back, with the email.
+    let t = make(outInit, outUsage);
+    let u = await t.k.usage();
+    assert.equal(u.signedOut, true);
+    assert.equal(t.k.lastUsage?.signedOut, true, 'kept as the last reading');
+    assert.deepEqual(t.heard, [[false, undefined]], 'signed out is heard');
+    t.state.init = inInit;
+    t.state.usage = inUsage;
+    t.c.initCache.at = 0; // old metadata is read again
+    u = await t.k.usage();
+    assert.equal(u.ok, true);
+    assert.equal(u.account?.email, 'me@example.com');
+    assert.deepEqual(t.heard, [[false, undefined], [true, 'me@example.com']], 'signed in again is heard, with the email');
+
+    // A rate-limit event of an account read as signed out has nothing to apply to: the caller reads again.
+    t = make(outInit, outUsage);
+    await t.k.usage();
+    assert.equal(t.k.applyRateLimit({ status: 'rejected', rateLimitType: 'seven_day', resetsAt: Math.floor(Date.now() / 1000) + 3600 }), null);
+    assert.equal(t.k.lastUsage?.signedOut, true, 'and the reading is left as it was');
+    // Signed in, the same event is applied.
+    t = make(inInit, inUsage);
+    await t.k.usage();
+    assert.ok(t.k.applyRateLimit({ status: 'rejected', rateLimitType: 'seven_day', resetsAt: Math.floor(Date.now() / 1000) + 3600 })?.limited);
+
+    // A live reading that says a plan while what was read of the account said none (it was signed in since): read again.
+    t = make(outInit, outUsage);
+    await t.k.usage();
+    assert.equal(t.state.probes, 1);
+    t.state.init = inInit;
+    t.state.usage = inUsage;
+    u = await t.k.usage(async () => inUsage);
+    assert.equal(t.state.probes, 2, 'a live plan against an account read as having none probes again');
+    assert.equal(u.ok, true);
+    assert.equal(u.account?.plan, 'Claude Max', 'and takes the plan from the new answer');
+    await t.k.usage(async () => inUsage);
+    assert.equal(t.state.probes, 2, 'not again once they agree');
+
+    // The other way round: signed out since (the live reading has no plan, the cached answer had one).
+    t = make(inInit, inUsage);
+    await t.k.usage();
+    assert.equal(t.state.probes, 1);
+    t.state.init = outInit;
+    t.state.usage = outUsage;
+    u = await t.k.usage(async () => outUsage);
+    assert.equal(t.state.probes, 2, 'a live reading with no plan against an account read as signed in probes again');
+    assert.equal(u.signedOut, true);
+    assert.deepEqual(t.heard.at(-1), [false, undefined]);
+
+    // The email of the sign-in before stays on the signed-out reading, to name the account by; its resets and limit do not.
+    t = make(inInit, inUsage);
+    await t.k.usage();
+    t.c.usageCache.resetCredits = { available: 1, items: [{ id: 'r', title: 't', left: 1 }] };
+    t.c.limitHold = { limited: { label: 'Usage limit', resetsAt: Date.now() + 3600_000 }, until: Date.now() + 3600_000 };
+    t.state.init = outInit;
+    t.state.usage = outUsage;
+    t.c.initCache.at = 0;
+    u = await t.k.usage();
+    assert.equal(u.signedOut, true);
+    assert.equal(u.account?.email, 'me@example.com', 'its email stays');
+    assert.ok(!u.resetCredits, 'what the sign-in before had does not');
+    assert.ok(!u.limited, 'nor a limit held for it');
+    assert.equal(t.c.limitHold, null);
+
+    // models() reads the sign-in too (its probe's usage is a reading).
+    t = make(outInit, outUsage);
+    await t.k.models();
+    assert.equal(t.k.lastUsage?.signedOut, true, 'a probe for the models notes the sign-out as well');
+    assert.deepEqual(t.heard, [[false, undefined]]);
+
+    console.log('Claude Code control: sign-in from its readings passed');
+  } finally {
+    globalThis.fetch = saved;
+    for (const d of dirs) fs.rmSync(d, { recursive: true, force: true });
+  }
+}
+
+// CodexControl: no account is a signed-out reading, unless its model provider needs no sign-in.
+{
+  const answer: { account: { email?: string; planType?: string; type?: string } | null; requiresOpenaiAuth?: boolean } = { account: null, requiresOpenaiAuth: true };
+  const limits = { rateLimits: { limitId: 'codex', primary: { usedPercent: 40, windowDurationMins: 300, resetsAt: 1_900_000_000 } } };
+  const fake = () => {
+    const codex = new CodexControl();
+    (codex as any).call = async (method: string) => {
+      if (method === 'account/read') return answer;
+      if (method === 'account/rateLimits/read') return limits;
+      return null;
+    };
+    const heard: [boolean, string | undefined][] = [];
+    codex.on('signin', (ok: boolean, email?: string) => heard.push([ok, email]));
+    return { codex, heard };
+  };
+
+  let { codex, heard } = fake();
+  answer.account = null;
+  answer.requiresOpenaiAuth = true;
+  let u = await codex.usage();
+  assert.equal(u.ok, false);
+  assert.equal(u.signedOut, true);
+  assert.equal(u.error, 'Not signed in');
+  assert.deepEqual(u.windows, [], 'no limits read as none used');
+  assert.equal(codex.lastUsage?.signedOut, true, 'kept as the last reading');
+  assert.deepEqual(heard, [[false, undefined]]);
+
+  ({ codex, heard } = fake());
+  answer.requiresOpenaiAuth = false;
+  u = await codex.usage();
+  assert.equal(u.ok, true, 'a model provider of its own that asks for no sign-in works with none');
+  assert.ok(!u.signedOut);
+  assert.deepEqual(heard, [[true, undefined]]);
+
+  ({ codex, heard } = fake());
+  answer.account = { email: 'me@example.com', planType: 'plus', type: 'chatgpt' };
+  answer.requiresOpenaiAuth = true;
+  u = await codex.usage();
+  assert.equal(u.ok, true);
+  assert.equal(u.account?.email, 'me@example.com');
+  assert.deepEqual(heard, [[true, 'me@example.com']]);
+
+  // account() says the same, signed in and out; its email stays on the signed-out reading.
+  ({ codex, heard } = fake());
+  assert.equal((await codex.account()).loggedIn, true);
+  assert.deepEqual(heard, [[true, 'me@example.com']]);
+  await codex.usage();
+  answer.account = null;
+  assert.equal((await codex.account()).loggedIn, false);
+  assert.deepEqual(heard.at(-1), [false, undefined]);
+  u = await codex.usage();
+  assert.equal(u.signedOut, true);
+  assert.equal(u.account?.email, 'me@example.com', 'the email of the sign-in before names the account');
+  assert.equal(codex.lastUsage?.signedOut, true);
+
+  // Signed in from Codex's own sign-in flow: what was read while signed out is dropped.
+  (codex as any).onNotification('account/login/completed', { success: true });
+  assert.equal(codex.lastUsage, null);
+  // A live rate-limit snapshot has nothing to merge into while signed out (null), as before any reading.
+  const snap = { limitId: 'codex', primary: { usedPercent: 50, windowDurationMins: 300, resetsAt: 1_900_000_000 } };
+  assert.equal(mergeCodexSnapshot({ agent: 'codex', ok: false, signedOut: true, error: 'Not signed in', fetchedAt: 1, windows: [] }, snap), null);
+  assert.equal(mergeCodexSnapshot(null, snap), null);
+  assert.ok(mergeCodexSnapshot({ agent: 'codex', ok: true, fetchedAt: 1, windows: [] }, snap), 'a signed-in reading takes it');
+  console.log('Codex signed out, from its account passed');
 }

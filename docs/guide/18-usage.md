@@ -14,17 +14,17 @@ The [Usage page](/usage) has three tabs:
 - **Activity** (`/stats`): lines changed, tokens and sessions over time.
 - **Arena** (`/arena`): which models win on your own tasks.
 
-The app reads your usage when you open the page, and every five minutes while the app is open; on the Limits tab, **Refresh** reads it again now. In between, each card also shows what that account's sessions last heard from the provider, so a limit a session has just hit shows on its card at once. Grok Build's usage is read from its agent a few minutes apart, and **Refresh** reads it at once too.
+The app reads your usage when you open the page, and every five minutes while the app is open; on the Limits tab, **Refresh** reads it again now. In between, each card also shows what that account's sessions last heard from the provider, so a limit a session has just hit shows on its card at once. Grok Build's usage is read from its agent a few minutes apart, and **Refresh** reads it at once too. With two or more accounts of an agent, the app also reads them when it starts, and when a session starts or gets a message and the numbers are old.
 
 ## Read a plan's limits
 
-The **Limits** tab has a card for Claude Code, one for Codex, one for Grok Build and one for Antigravity CLI (once they are set up: signed in to under Accounts, or added in [Settings → Agents → More agents](/settings?s=agents)), and one for each account you added in [Settings → Agents → Accounts](/settings?s=accounts). On a wide screen they sit two to a row; on a phone, one under the other.
+The **Limits** tab has a card for Claude Code, one for Codex, one for Grok Build and one for Antigravity CLI (once they are set up: signed in to under Accounts, or added in [Settings → Agents → More agents](/settings?s=agents)), and one for each account you added in [Settings → Agents → Accounts](/settings?s=accounts). A program's own account has no card while it is signed out and the program has an added account: sessions use that one. On a wide screen they sit two to a row; on a phone, one under the other.
 
 Each card shows the account's email and plan, how long ago the numbers were read, and one row per limit (a window of time with a cap on use):
 
 - Claude Code: **Current session (5 h)**, **Weekly · all models**, and weekly limits for one model, such as **Weekly · Sonnet only**.
 - Codex: **5-hour window**, **Weekly**, or windows of other lengths. When Codex has several limits, each row starts with the limit's name.
-- Grok Build: how much of the plan's usage the period has used, **Weekly** as a rule (or **Monthly** or **Daily**, as your plan's period is), with when it resets. The numbers are Grok's own. The card also names the plan (SuperGrok Heavy, say). Grok's own sign-in has its card, and each Grok account you added has one.
+- Grok Build: how much of the plan's usage the period has used, **Weekly** as a rule (or **Monthly** or **Daily**, as your plan's period is), with when it resets. The numbers are Grok's own. The card also names the plan (SuperGrok Heavy, say). Grok Build's own account has its card, and each Grok account you added has one.
 - Antigravity CLI: no rows. Once it is set up, its **Antigravity CLI** card shows the email and plan, and says "Antigravity CLI shows how much of your plan is left with /usage in its own terminal." The app does not read its quota: it starts Antigravity CLI only in sessions you start and as a subagent you ask for. Its Google AI Pro and Ultra plans refresh every five hours up to a weekly limit; Free and Plus have a weekly limit.
 
 Each row gives the percentage used, a bar, the percentage left, and when it resets ("resets in 2 h 15 min"; hover for the exact time). A warning sign appears at 90% or more.
@@ -40,16 +40,16 @@ Depending on the plan, the card also shows:
 
 When something is wrong, the card says so:
 
-- "Not signed in" with **Sign in in Settings** (for Grok Build: "Sign in to see Grok's plan usage.");
+- "Not signed in." with **Sign in in Settings**, when the account is signed out;
 - "No usage limits reported for this plan";
 - an error with **Check the sign-in in Settings**;
 - "Showing the last known numbers: …" when the latest read failed.
 
 ## What happens when you hit a limit
 
-When a plan's usage runs out, the agent's turn stops. For Grok Build that means its plan's limit used up with neither prepaid credits nor pay as you go left (the notice says "Weekly limit", or "Spending cap" when that cap is what ran out); a short rate limit (a burst of requests) is not one, and passes by itself. A notice says whose limit it hit, which limit it is and when it resets: "You've hit the Claude Code usage limit" (or Codex, Grok Build or Antigravity CLI) with one account of that agent, "All your Claude Code accounts have hit their usage limit" when you have several and none has usage left, or the account by its name ("Work has hit its usage limit") when another still has some. It shows:
+When a plan's usage runs out, the agent's turn stops. For Grok Build that means its plan's limit used up with neither prepaid credits nor pay as you go left (the notice says "Weekly limit", or "Spending cap" when that cap is what ran out); a short rate limit (a burst of requests) is not one, and passes by itself. A notice says whose limit it hit, which limit it is and when it resets: "You've hit the Claude Code usage limit" (or Codex, Grok Build or Antigravity CLI) with one signed-in account of that agent, "All your Claude Code accounts have hit their usage limit" when you have several and none has usage left, or the account by its name or email ("Work has hit its usage limit") when another still has some. Accounts that are signed out don't count. It shows:
 
-- on the start page, above the message box, for the agent (and account) you picked;
+- on the start page, above the message box, for the agent (and account) you picked; on **Automatic**, only when every signed-in account is at its limit, and about the one that comes back first;
 - in a session, above the message box;
 - on that plan's card on the Usage page.
 

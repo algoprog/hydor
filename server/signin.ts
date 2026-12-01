@@ -7,6 +7,7 @@
 // or they choose Not now. A sign-in (the prompt's own button, Settings → Agents → Accounts, or the program's own login
 // in a terminal, noticed at the next call that gets through) clears it, and the sessions it stopped continue.
 import type { AccountAgent, ServerEvent, SignInNeed } from '../shared/types.ts';
+import { ownAccountName } from '../shared/account-agents.ts';
 
 /** How long a signed-out account is passed over before it is tried again (a sign-in made outside the app shows then). */
 export const SIGNED_OUT_MS = 15 * 60_000;
@@ -33,13 +34,15 @@ const keyOf = (agent: AccountAgent, account?: string | null) => `${agent}:${acco
 
 /** Signed-out marks: when each was found, and what the program said. */
 const out = new Map<string, { at: number; detail?: string }>();
+/** What each account's program said last of its sign-in, when asked without a model's turn (its status, its usage). */
+const said = new Map<string, boolean>();
 /** The prompts, by account. */
 const needs = new Map<string, SignInNeed>();
 type SignedIn = (agent: AccountAgent, account: string | undefined, sessions: string[]) => void;
 const listeners = new Set<SignedIn>();
 
 let send: (e: ServerEvent) => void = () => {};
-let nameOf: (agent: AccountAgent, account: string | undefined) => string = (agent, account) => (account ? 'an added account' : `your main ${agent} account`);
+let nameOf: (agent: AccountAgent, account: string | undefined) => string = (agent, account) => (account ? 'an added account' : ownAccountName(agent));
 let signedInBefore: (agent: AccountAgent) => boolean = () => true;
 
 /** The server's broadcast, how accounts are named, and which programs were ever signed in here (index.ts). */
@@ -56,8 +59,22 @@ export function markSignedOut(agent: AccountAgent, account: string | undefined, 
   out.set(keyOf(agent, account), { at: Date.now(), ...(detail ? { detail: detail.slice(0, 300) } : {}) });
 }
 
-/** Whether the account was found signed out lately (SIGNED_OUT_MS): helper calls pass over it. */
+/**
+ * An account's program said whether it is signed in (its status, or its usage reading). One that says it is not is passed
+ * over until it says otherwise. One that says it is, after saying it was not, was signed in outside the app: its mark and
+ * its prompt go, as after a sign-in here. (A revoked sign-in still looks signed in on this computer, so a reading alone
+ * does not take away the mark of a refusal.)
+ */
+export function noteSignIn(agent: AccountAgent, account: string | undefined, signedIn: boolean) {
+  const k = keyOf(agent, account);
+  const was = said.get(k);
+  said.set(k, signedIn);
+  if (signedIn && was === false) markSignedIn(agent, account);
+}
+
+/** Whether the account is signed out: its program said so when last asked, or turned it away lately (SIGNED_OUT_MS). Nothing is started on it. */
 export function isSignedOut(agent: AccountAgent, account: string | undefined): boolean {
+  if (said.get(keyOf(agent, account)) === false) return true;
   const o = out.get(keyOf(agent, account));
   if (!o) return false;
   if (Date.now() - o.at < SIGNED_OUT_MS) return true;
@@ -85,6 +102,7 @@ function split(k: string): [AccountAgent, string | undefined] {
  */
 export function markSignedIn(agent: AccountAgent, account: string | undefined) {
   const k = keyOf(agent, account);
+  if (said.get(k) === false) said.set(k, true);
   const had = out.delete(k);
   const need = needs.get(k);
   if (need) {
@@ -172,6 +190,7 @@ export function signInNeeds(): SignInNeed[] {
 /** For tests: forgets every mark and prompt. */
 export function resetSignIn() {
   out.clear();
+  said.clear();
   needs.clear();
   listeners.clear();
 }

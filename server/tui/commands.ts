@@ -8,7 +8,7 @@ import path from 'node:path';
 import type { Assistant } from '../../shared/assistants.ts';
 import type { SessionNote } from '../../shared/features.ts';
 import { TIER_PROGRAMS } from '../../shared/tiers.ts';
-import type { AgentCatalog, AgentUsage, LiveOverlay, LiveState, SessionSummary, TimelinePage } from '../../shared/types.ts';
+import type { AgentAccount, AgentCatalog, AgentUsage, LiveOverlay, LiveState, SessionSummary, TimelinePage } from '../../shared/types.ts';
 import { UsageError, type Opts } from './args.ts';
 import { ApiError, enc, health, localBase, type Conn } from './client.ts';
 import { modelLabel, tierName, type Look } from './lines.ts';
@@ -326,14 +326,16 @@ function inTime(at?: number | null): string {
 }
 
 /** Why a turn ended with no reply: the agent's error, or its plan at its usage limit, in a sentence. */
-export async function whyNoReply(conn: Conn, view: { live: LiveState | null; items: TimelineItemLike[] }, agent: string): Promise<string> {
+export async function whyNoReply(conn: Conn, view: { live: LiveState | null; items: TimelineItemLike[]; summary?: SessionSummary | null }, agent: string): Promise<string> {
   if (view.live?.error) return `The agent stopped: ${view.live.error}`;
   const err = [...view.items].reverse().find((i) => i.kind === 'system' && (i as { level?: string }).level === 'error') as { text?: string } | undefined;
   if (err?.text) return err.text;
   if (agent === 'claude' || agent === 'codex') {
     try {
-      const u = await conn.api<{ claude?: AgentUsage; codex?: AgentUsage }>('GET', '/api/usage', undefined, { timeoutMs: 20_000 });
-      const a = agent === 'claude' ? u.claude : u.codex;
+      const u = await conn.api<{ claude?: AgentUsage; codex?: AgentUsage; accounts?: Record<string, AgentUsage> }>('GET', '/api/usage', undefined, { timeoutMs: 20_000 });
+      // The account the session ran as: an added one, else the program's own.
+      const on = view.summary?.account;
+      const a = on ? u.accounts?.[on] : agent === 'claude' ? u.claude : u.codex;
       if (a?.limited) return `${agent === 'claude' ? 'Claude Code' : 'Codex'} is at its usage limit (${a.limited.label})${a.limited.resetsAt ? `: it lifts ${inTime(a.limited.resetsAt)}` : ''}`;
     } catch {}
   }
@@ -345,6 +347,7 @@ type TimelineItemLike = { kind: string };
 /** One plan's usage as indented lines: its limit when used up, each window with a bar, extra usage. */
 export function planLines(a: AgentUsage, look: Look): string[] {
   const { p } = look;
+  if (a.signedOut) return [p.dim('  Not signed in')];
   if (!a.ok) return [p.dim(`  ${a.error ?? 'Not signed in, or nothing to show'}`)];
   const out: string[] = [];
   if (a.limited) out.push(`  ${p.red(`At its limit (${a.limited.label})`)}${a.limited.resetsAt ? p.dim(`, lifts ${inTime(a.limited.resetsAt)}`) : ''}`);
@@ -354,24 +357,43 @@ export function planLines(a: AgentUsage, look: Look): string[] {
   return out;
 }
 
-/** Plan usage as lines: each program's windows with a bar, its limit when used up. */
-export function usageLines(u: { claude?: AgentUsage; codex?: AgentUsage }, look: Look): string[] {
+/** Plan usage as lines: each program's own account and its added accounts, each with its windows and a bar, its limit when used up. */
+export function usageLines(
+  u: { claude?: AgentUsage; codex?: AgentUsage; grok?: AgentUsage; accounts?: Record<string, AgentUsage> },
+  look: Look,
+  // The added accounts (GET /api/bootstrap → accounts): their usage is in u.accounts by id.
+  added: AgentAccount[] = [],
+): string[] {
   const { p } = look;
   const out: string[] = [];
-  for (const [name, a] of [['Claude Code', u.claude], ['Codex', u.codex]] as const) {
-    if (!a) continue;
+  const block = (heading: string, a: AgentUsage) => {
     if (out.length) out.push('');
     const who = [a.account?.plan, a.account?.email].filter(Boolean).join(' · ');
-    out.push(`${p.bold(name)}${who ? p.dim(`  ${who}`) : ''}`);
+    out.push(`${p.bold(heading)}${who ? p.dim(`  ${who}`) : ''}`);
     out.push(...planLines(a, look));
+  };
+  for (const [agent, name, own] of [['claude', 'Claude Code', u.claude], ['codex', 'Codex', u.codex], ['grok', 'Grok Build', u.grok]] as const) {
+    const mine = added.filter((x) => x.agent === agent);
+    // A signed-out own sign-in is left out when the program has added accounts: they are what it runs on.
+    if (own && !(own.signedOut && mine.length)) block(name, own);
+    for (const x of mine) block(`${name} · ${x.name}`, u.accounts?.[x.id] ?? { agent, ok: false, fetchedAt: 0, windows: [], error: 'Not signed in, or nothing to show' });
   }
   return out.length ? out : ['No usage to show.'];
 }
 
+/** Every account's usage, and the added accounts it names. */
+export async function readUsage(conn: Conn): Promise<{ usage: Parameters<typeof usageLines>[0]; added: AgentAccount[] }> {
+  const [usage, boot] = await Promise.all([
+    conn.api<Parameters<typeof usageLines>[0]>('GET', '/api/usage', undefined, { timeoutMs: 60_000 }),
+    conn.api<{ accounts?: AgentAccount[] }>('GET', '/api/bootstrap').catch((): { accounts?: AgentAccount[] } => ({})),
+  ]);
+  return { usage, added: boot.accounts ?? [] };
+}
+
 async function usage(conn: Conn, o: Opts, look: Look) {
-  const u = await conn.api<{ claude?: AgentUsage; codex?: AgentUsage; accounts?: Record<string, AgentUsage> }>('GET', '/api/usage', undefined, { timeoutMs: 60_000 });
+  const { usage: u, added } = await readUsage(conn);
   if (o.json) return json(u);
-  say(usageLines(u, look));
+  say(usageLines(u, look, added));
 }
 
 // ---- the server ----------------------------------------------------------------------------------------------

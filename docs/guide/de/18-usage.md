@@ -14,17 +14,17 @@ Die [Seite „Nutzung“](/usage) hat drei Tabs:
 - **Aktivität** (`/stats`): geänderte Zeilen, Token und Sitzungen im Lauf der Zeit.
 - **Arena** (`/arena`): welche Modelle bei deinen eigenen Aufgaben gewinnen.
 
-Die App liest deine Nutzung, wenn du die Seite öffnest, und alle fünf Minuten, solange die App geöffnet ist; im Tab **Grenzen** liest **Aktualisieren** sie sofort erneut. Dazwischen zeigt jede Karte außerdem, was die Sitzungen dieses Kontos zuletzt vom Anbieter erfahren haben, sodass ein Limit, das eine Sitzung gerade erreicht hat, sofort auf ihrer Karte erscheint. Die Nutzung von Grok Build wird in Abständen von einigen Minuten von seinem Agenten gelesen, und **Aktualisieren** liest sie ebenfalls sofort.
+Die App liest deine Nutzung, wenn du die Seite öffnest, und alle fünf Minuten, solange die App geöffnet ist; im Tab Grenzen liest **Aktualisieren** sie sofort erneut. Dazwischen zeigt jede Karte außerdem, was die Sitzungen dieses Kontos zuletzt vom Anbieter erfahren haben, sodass ein Limit, das eine Sitzung gerade erreicht hat, sofort auf ihrer Karte erscheint. Die Nutzung von Grok Build wird in Abständen von einigen Minuten von seinem Agenten gelesen, und **Aktualisieren** liest sie ebenfalls sofort. Bei zwei oder mehr Konten eines Agenten liest die App sie außerdem beim Start sowie dann, wenn eine Sitzung startet oder eine Nachricht erhält und die Zahlen veraltet sind.
 
 ## Die Limits eines Tarifs lesen
 
-Der Tab **Grenzen** hat eine Karte für Claude Code, eine für Codex, eine für Grok Build und eine für Antigravity CLI (sobald sie eingerichtet sind: unter Konten angemeldet oder in [Einstellungen → Agents → Weitere Agenten](/settings?s=agents) hinzugefügt) sowie eine für jedes Konto, das du in [Einstellungen → Agents → Konten](/settings?s=accounts) hinzugefügt hast. Auf einem breiten Bildschirm stehen sie zu zweit in einer Zeile; auf einem Smartphone untereinander.
+Der Tab **Grenzen** hat eine Karte für Claude Code, eine für Codex, eine für Grok Build und eine für Antigravity CLI (sobald sie eingerichtet sind: unter Konten angemeldet oder in [Einstellungen → Agents → Weitere Agenten](/settings?s=agents) hinzugefügt) sowie eine für jedes Konto, das du in [Einstellungen → Agents → Konten](/settings?s=accounts) hinzugefügt hast. Das eigene Konto eines Programms hat keine Karte, solange es abgemeldet ist und das Programm ein hinzugefügtes Konto hat: Sitzungen verwenden dieses. Auf einem breiten Bildschirm stehen sie zu zweit in einer Zeile; auf einem Smartphone untereinander.
 
 Jede Karte zeigt die E-Mail-Adresse und den Tarif des Kontos, wie lange es her ist, dass die Zahlen gelesen wurden, und eine Zeile pro Limit (ein Zeitfenster mit einer Obergrenze für die Nutzung):
 
 - Claude Code: **Current session (5 h)**, **Weekly · all models** und wöchentliche Limits für ein Modell, etwa **Weekly · Sonnet only**.
 - Codex: **5-hour window**, **Weekly** oder Zeitfenster anderer Länge. Hat Codex mehrere Limits, beginnt jede Zeile mit dem Namen des Limits.
-- Grok Build: wie viel von der Nutzung des Tarifs der Zeitraum verbraucht hat, in der Regel **Wöchentlich** (oder **Monatlich** oder **Täglich**, je nach Zeitraum deines Tarifs), mit dem Zeitpunkt des Zurücksetzens. Die Zahlen stammen von Grok selbst. Die Karte nennt auch den Tarif (zum Beispiel SuperGrok Heavy). Die eigene Anmeldung von Grok hat ihre Karte, und jedes Grok-Konto, das du hinzugefügt hast, hat eine.
+- Grok Build: wie viel von der Nutzung des Tarifs der Zeitraum verbraucht hat, in der Regel **Wöchentlich** (oder **Monatlich** oder **Täglich**, je nach Zeitraum deines Tarifs), mit dem Zeitpunkt des Zurücksetzens. Die Zahlen stammen von Grok selbst. Die Karte nennt auch den Tarif (zum Beispiel SuperGrok Heavy). Das eigene Konto von Grok Build hat seine Karte, und jedes Grok-Konto, das du hinzugefügt hast, hat eine.
 - Antigravity CLI: keine Zeilen. Sobald es eingerichtet ist, zeigt seine Karte **Antigravity CLI** die E-Mail-Adresse und den Tarif und sagt: „Antigravity CLI zeigt mit /usage in seinem eigenen Terminal, wie viel von deinem Tarif noch übrig ist.“ Die App liest sein Kontingent nicht: Sie startet Antigravity CLI nur in Sitzungen, die du startest, und als Subagent, den du anforderst. Seine Tarife Google AI Pro und Ultra werden alle fünf Stunden bis zu einem Wochenlimit aufgefrischt; Free und Plus haben ein Wochenlimit.
 
 Jede Zeile zeigt den verbrauchten Prozentsatz, einen Balken, den Prozentsatz, der übrig ist, und wann zurückgesetzt wird („wird in 2 h 15 min zurückgesetzt“; fahre mit der Maus darüber für die genaue Zeit). Ab 90 % erscheint ein Warnzeichen.
@@ -40,16 +40,16 @@ Je nach Tarif zeigt die Karte außerdem:
 
 Wenn etwas nicht stimmt, sagt die Karte es:
 
-- „Nicht angemeldet“ mit **In den Einstellungen anmelden** (bei Grok Build: „Melde dich an, um die Tarifnutzung von Grok zu sehen.“);
+- „Nicht angemeldet.“ mit **In den Einstellungen anmelden**, wenn das Konto abgemeldet ist;
 - „Für diesen Tarif werden keine Nutzungslimits gemeldet“;
 - ein Fehler mit **Anmeldung in den Einstellungen prüfen**;
 - „Zuletzt bekannte Zahlen werden angezeigt: …“, wenn das letzte Lesen fehlgeschlagen ist.
 
 ## Was passiert, wenn du ein Limit erreichst
 
-Wenn die Nutzung eines Tarifs aufgebraucht ist, stoppt der Zug des Agenten. Bei Grok Build bedeutet das, dass das Limit seines Tarifs aufgebraucht ist und weder vorausbezahlte Credits noch Nach-Verbrauch-Bezahlung übrig sind (der Hinweis sagt „Wochenlimit“ oder „Ausgabenlimit“, wenn diese Obergrenze aufgebraucht ist); ein kurzes Ratenlimit (eine Welle von Anfragen) zählt nicht dazu und geht von selbst vorbei. Ein Hinweis sagt, wessen Limit erreicht wurde, welches Limit es ist und wann es zurückgesetzt wird: „Du hast das Nutzungslimit von Claude Code erreicht“ (oder Codex, Grok Build oder Antigravity CLI) bei einem Konto dieses Agenten, „Alle deine Claude-Code-Konten haben ihr Nutzungslimit erreicht“, wenn du mehrere hast und keines mehr Nutzung übrig hat, oder das Konto mit seinem Namen („Work hat sein Nutzungslimit erreicht“), wenn ein anderes noch welche hat. Er wird angezeigt:
+Wenn die Nutzung eines Tarifs aufgebraucht ist, stoppt der Zug des Agenten. Bei Grok Build bedeutet das, dass das Limit seines Tarifs aufgebraucht ist und weder vorausbezahlte Credits noch Nach-Verbrauch-Bezahlung übrig sind (der Hinweis sagt „Wochenlimit“ oder „Ausgabenlimit“, wenn diese Obergrenze aufgebraucht ist); ein kurzes Ratenlimit (eine Welle von Anfragen) zählt nicht dazu und geht von selbst vorbei. Ein Hinweis sagt, wessen Limit erreicht wurde, welches Limit es ist und wann es zurückgesetzt wird: „Du hast das Nutzungslimit von Claude Code erreicht“ (oder Codex, Grok Build oder Antigravity CLI) bei einem angemeldeten Konto dieses Agenten, „Alle deine Claude-Code-Konten haben ihr Nutzungslimit erreicht“, wenn du mehrere hast und keines mehr Nutzung übrig hat, oder das Konto mit seinem Namen oder seiner E-Mail-Adresse („Work hat sein Nutzungslimit erreicht“), wenn ein anderes noch welche hat. Abgemeldete Konten zählen nicht. Er wird angezeigt:
 
-- auf der Startseite, über dem Nachrichtenfeld, für den Agenten (und das Konto), den du gewählt hast;
+- auf der Startseite, über dem Nachrichtenfeld, für den Agenten (und das Konto), den du gewählt hast; bei **Automatisch** nur, wenn jedes angemeldete Konto sein Limit erreicht hat, und zwar für das Konto, das als Erstes wieder verfügbar ist;
 - in einer Sitzung, über dem Nachrichtenfeld;
 - auf der Karte dieses Tarifs auf der Seite „Nutzung“.
 

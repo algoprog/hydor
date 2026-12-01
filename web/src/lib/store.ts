@@ -30,6 +30,7 @@ import { useMachines } from './machines';
 import { handleNotify } from './notify';
 import { useNotes } from './notes';
 import { emitFeatureEvent } from './featureEvents';
+import { OWN_ACCOUNT } from '@shared/account-agents';
 import { useSignIn } from '../features/accounts/signin';
 
 // ---- toasts --------------------------------------------------------------------
@@ -127,7 +128,7 @@ export interface Bootstrap {
   themes: AppTheme[];
   /** How far this copy is behind its git upstream (checked daily), and updating; missing when that cannot be told. */
   update?: UpdateState;
-  /** Accounts added beside the agents' own sign-ins (Settings → Accounts). */
+  /** Accounts added beside the agents' own accounts (Settings → Accounts). */
   accounts: AgentAccount[];
   /** Agents that speak ACP, set up in Settings → More agents. */
   acpAgents: AcpAgentDef[];
@@ -438,13 +439,10 @@ export const useAppSettings = create<{
   set: (p) => set(p),
 }));
 
-/** Used up: not readable, at a limit, or a window full (as the server judges it before switching). */
-export const usedUp = (u: AgentUsage | null | undefined) => !u?.ok || !!u.limited || u.windows.some((w) => (w.usedPercent ?? 0) >= 100);
-
-/** The usage of the account a session runs as (an added one, or the agent's own sign-in). */
+/** The usage of the account a session runs as (an added one's id, or OWN_ACCOUNT, or none, for the program's own). */
 export function usageOf(agent: AccountAgent, account?: string): AgentUsage | null {
   const u = useUsage.getState();
-  return account ? (u.accounts[account] ?? null) : u[agent];
+  return account && account !== OWN_ACCOUNT ? (u.accounts[account] ?? null) : u[agent];
 }
 
 export const useLogins = create<{ flows: Record<string, LoginFlow>; put: (f: LoginFlow) => void }>((set) => ({

@@ -109,7 +109,7 @@
 [設定 → アカウント](/settings?s=accounts)：Claude、ChatGPT、Grok、Google AI（Gemini）のサブスクリプションを連携します。詳しくは[エージェント、アカウント、モデル](/guide/agents-models)。
 
 - [**アカウント**](/settings?s=accounts&find=Accounts)：セッションで使うClaude、ChatGPT、Grok、Google AIのプランと、追加したアカウント。
-- [**上限時にアカウントを切り替え**](/settings?s=accounts&find=Switch%20accounts%20at%20a%20limit)：使用量を使い切ったセッションは、別のアカウントで続行します。
+- [**上限時にアカウントを切り替え**](/settings?s=accounts&find=Switch%20accounts%20at%20a%20limit)：新しいセッションは使用量の残りが最も多いアカウントで始まります。使用量が上限に達したアカウントやサインアウトしたアカウントのセッションは、別のアカウントで続行されます。
 - [**上限時にAPIクレジットを使う**](/settings?s=accounts&find=Use%20API%20credit%20at%20a%20limit)：すべてのClaude Codeアカウントが上限に達したとき、セッションはAnthropic APIキーの課金で続行されます。
 - [**エージェントプログラム**](/settings?s=accounts&find=Agent%20programs)：Grok Buildを含め、どのエージェントプログラムがインストールされているか。他のプログラムのインストール。
 - [**自動で更新**](/settings?s=accounts&find=Update%20automatically)：Claude Code、Codex、その他のエージェントプログラムを常に最新バージョンに保ちます。

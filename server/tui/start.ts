@@ -6,7 +6,8 @@
 import path from 'node:path';
 import { agentMode, assistantExtra, type Assistant, type AssistantMode } from '../../shared/assistants.ts';
 import { agentToOpen, type ProgramStatus } from '../../shared/programs.ts';
-import type { AcpAgentDef, Agent, AgentCatalog, StartSettings } from '../../shared/types.ts';
+import { accountAgentOf, OWN_ACCOUNT } from '../../shared/account-agents.ts';
+import type { AcpAgentDef, Agent, AgentAccount, AgentCatalog, StartSettings } from '../../shared/types.ts';
 import { programOf, UsageError, type Opts } from './args.ts';
 import { type Conn } from './client.ts';
 
@@ -18,6 +19,8 @@ export interface Boot {
   acpAgents?: AcpAgentDef[];
   /** Whether Claude Code and Codex are signed in there (missing on older servers). */
   programs?: ProgramStatus;
+  /** The accounts added beside the programs' own. */
+  accounts?: AgentAccount[];
 }
 
 /** What a new session starts with. */
@@ -33,6 +36,8 @@ export interface Plan {
   capUsd?: number;
   memory: boolean;
   title?: string;
+  /** The account the program's new sessions start with, as the start page picked it ('own', an added id); none is Automatic. */
+  account?: string;
 }
 
 /** The tiers as the server keeps them, and the team settings when it has them (newer servers). */
@@ -115,6 +120,10 @@ export async function planStart(conn: Conn, o: Opts, boot: Boot, tiers: TiersSta
   if (!model && tiers?.team?.on && !assistant?.tier) model = 'auto';
   if (model === 'auto' && !tiers?.team) model = undefined;
   const mode = o.mode ? modeFor(o.mode, prog.agent, prog.acpAgent) : assistant?.mode ? agentMode(assistant.mode, prog.agent, prog.acpAgent) : (run.mode ?? undefined);
+  // The account the start page picked for the program, while it is there. Antigravity CLI has its own sign-in only.
+  const whose = accountAgentOf(prog.agent, boot.acpAgents?.find((a) => a.id === prog.acpAgent));
+  const kept = whose === 'antigravity' ? undefined : run.account;
+  const account = kept === OWN_ACCOUNT || boot.accounts?.some((a) => a.id === kept && a.agent === whose) ? kept : undefined;
   return {
     ...prog,
     model,
@@ -127,6 +136,7 @@ export async function planStart(conn: Conn, o: Opts, boot: Boot, tiers: TiersSta
     capUsd: o.cap ?? start.capUsd,
     memory: o.noMemory ? false : start.memory !== false,
     title: o.title,
+    account,
   };
 }
 
@@ -147,6 +157,7 @@ export function startBody(plan: Plan, prompt: string, startId: string) {
     ...(plan.mode ? { mode: plan.mode } : {}),
     ...(plan.worktree ? { worktree: true } : {}),
     ...(plan.title ? { title: plan.title } : {}),
+    ...(plan.account ? { account: plan.account } : {}),
     ...(Object.keys(extra).length ? { extra } : {}),
     startId,
   };

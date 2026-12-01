@@ -18,10 +18,10 @@ import type { AppField } from '../../shared/apps.ts';
 import { childLabel } from '../../shared/children.ts';
 import type { BrowserView } from '../../shared/browser.ts';
 import { firstUsableProgram } from '../../shared/programs.ts';
-import type { AgentCatalog, AgentUsage, ApprovalRequest, Question, ServerEvent, SessionSummary, TimelineItem } from '../../shared/types.ts';
+import type { AgentCatalog, ApprovalRequest, Question, ServerEvent, SessionSummary, TimelineItem } from '../../shared/types.ts';
 import type { Opts } from './args.ts';
 import { enc, spentOf, type Conn } from './client.ts';
-import { conversationLines, openBrowser, resolveKey, sessionLines, shortKey, statusWord, tierLines, usageLines, whyNoReply } from './commands.ts';
+import { conversationLines, openBrowser, readUsage, resolveKey, sessionLines, shortKey, statusWord, tierLines, usageLines, whyNoReply } from './commands.ts';
 import { commandItems, contextOf, filterKeep, historyItems, listsFolder, menuRows, rank, windowTop, type Context, type Item, type Ranked } from './complete.ts';
 import { ghostOf, ghostWord, KeyReader, layout, LineEditor, type Key } from './editor.ts';
 import { approvalBody, approvalKeys, approvalLines, approvalNeedsApp, askBody, browserCard, browserCardId, browserCardLines, browserChoiceLine, browserKeys, choiceLine, dialogBody, INDENT, isDeny, itemLines, LOGO, logo, modelLabel, runningLine, shimmer, stepLines, textLines, tierName, type Look } from './lines.ts';
@@ -1137,8 +1137,8 @@ export class Chat {
         case 'tiers':
           return this.say(...(await tierLines(this.conn, this.look, this.tiers ? await this.conn.api<TiersState>('GET', '/api/models/tiers') : undefined)));
         case 'usage': {
-          const u = await this.conn.api<{ claude?: AgentUsage; codex?: AgentUsage }>('GET', '/api/usage');
-          return this.say(...usageLines(u, this.look));
+          const { usage, added } = await readUsage(this.conn);
+          return this.say(...usageLines(usage, this.look, added));
         }
         case 'cost': {
           if (!view) return this.say(p.dim('Nothing spent yet: no session.'));

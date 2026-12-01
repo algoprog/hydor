@@ -10,6 +10,7 @@ import { useApp } from '../../lib/store';
 import { agentName } from '../../components/AgentIcon';
 import { modelLabel, useCatalog } from '../../components/AgentPickers';
 import type { Agent } from '@shared/types';
+import { rememberedAccount } from '../accounts/accounts';
 
 interface AskState {
   /** The panel shows. */
@@ -53,7 +54,7 @@ export function useAskRun(): AskRun {
   // As the start page does: Codex's default must be named, or it takes a model a ChatGPT sign-in may not allow.
   const model = (r.model !== undefined ? r.model : p.model) ?? (agent === 'codex' ? (cat?.models.find((x) => x.isDefault)?.value ?? null) : null);
   const account = (r.account !== undefined ? r.account : p.account) ?? '';
-  const acct = boot?.accounts.some((a) => a.id === account && a.agent === agent) ? account : undefined;
+  const acct = rememberedAccount(boot?.accounts, agent, account);
   const acpName = agent === 'acp' ? boot?.acpAgents.find((a) => a.id === acp)?.name : undefined;
   return { agent, acp, model, account: acct, label: `${agentName(agent, acpName)} · ${modelLabel(cat, model)}` };
 }

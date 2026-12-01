@@ -14,17 +14,17 @@ Claude Code、Codex 和 Grok Build 都按带有用量限制的套餐运行，Ant
 - **活动**（`/stats`）：随时间变化的修改行数、token 和会话。
 - **竞技场**（`/arena`）：哪些模型在你自己的任务上表现最好。
 
-应用会在你打开页面时读取用量，并在应用打开期间每五分钟读取一次；在**限制**标签页上，点击**刷新**会立即再读取一次。在此期间，每张卡片还会显示该账户的会话最近从服务商那里收到的信息，因此某个会话刚刚触及的限制会立即显示在它的卡片上。Grok Build 的用量是每隔几分钟从它的智能体读取的，点击**刷新**也会立即读取。
+应用会在你打开页面时读取用量，并在应用打开期间每五分钟读取一次；在“限制”标签页上，点击**刷新**会立即再读取一次。在此期间，每张卡片还会显示该账户的会话最近从服务商那里收到的信息，因此某个会话刚刚触及的限制会立即显示在它的卡片上。Grok Build 的用量是每隔几分钟从它的智能体读取的，点击**刷新**也会立即读取。如果某个智能体有两个或更多账户，应用还会在启动时读取它们，并在会话启动或收到消息而数据已过时的时候读取。
 
 ## 查看套餐的限制
 
-**限制**标签页为 Claude Code、Codex、Grok Build 各有一张卡片，Antigravity CLI 也有一张（在设置完成之后：在“账户”下登录，或在[设置 → 智能体 → 更多智能体](/settings?s=agents)中添加），你在[设置 → 智能体 → 账户](/settings?s=accounts)中添加的每个账户也各有一张。在宽屏上每行放两张；在手机上则一张接一张地竖排。
+**限制**标签页为 Claude Code、Codex、Grok Build 各有一张卡片，Antigravity CLI 也有一张（在设置完成之后：在“账户”下登录，或在[设置 → 智能体 → 更多智能体](/settings?s=agents)中添加），你在[设置 → 智能体 → 账户](/settings?s=accounts)中添加的每个账户也各有一张。当程序自带的账户已退出登录，而该程序有已添加的账户时，自带账户没有卡片：会话会使用已添加的那个账户。在宽屏上每行放两张；在手机上则一张接一张地竖排。
 
 每张卡片显示账户的邮箱和套餐、数字是多久前读取的，以及每项限制一行（一段时间窗口加上用量上限）：
 
 - Claude Code：**Current session (5 h)**、**Weekly · all models**，以及针对某一个模型的每周限制，例如 **Weekly · Sonnet only**。
 - Codex：**5-hour window**、**每周**，或其他时长的窗口。当 Codex 有多项限制时，每一行都以该限制的名称开头。
-- Grok Build：该周期已用掉套餐用量的多少，通常是**每周**（也可能是**按月**或**每日**，取决于你的套餐周期），并显示何时重置。这些数字来自 Grok 自己。卡片还会注明套餐名称（例如 SuperGrok Heavy）。Grok 自己的登录有一张卡片，你添加的每个 Grok 账户也各有一张。
+- Grok Build：该周期已用掉套餐用量的多少，通常是**每周**（也可能是**按月**或**每日**，取决于你的套餐周期），并显示何时重置。这些数字来自 Grok 自己。卡片还会注明套餐名称（例如 SuperGrok Heavy）。Grok Build 自己的账户有一张卡片，你添加的每个 Grok 账户也各有一张。
 - Antigravity CLI：没有任何行。设置完成后，它的 **Antigravity CLI** 卡片会显示邮箱和套餐，并说明“Antigravity CLI shows how much of your plan is left with /usage in its own terminal.”应用不会读取它的额度：它只会在你发起的会话中，以及你要求的子智能体中启动 Antigravity CLI。它的 Google AI Pro 和 Ultra 套餐每五小时刷新一次，直至达到每周上限；Free 和 Plus 套餐只有每周上限。
 
 每一行会给出已用百分比、一条进度条、剩余百分比，以及何时重置（“resets in 2 h 15 min”；悬停可看到确切时间）。达到 90% 或以上时会出现警告标志。
@@ -40,16 +40,16 @@ Claude Code、Codex 和 Grok Build 都按带有用量限制的套餐运行，Ant
 
 出现问题时，卡片会告诉你：
 
-- “Not signed in”，并附有**在设置中登录**（对于 Grok Build：“Sign in to see Grok's plan usage.”）；
+- “未登录。”，并附有**在设置中登录**，适用于账户已退出登录时；
 - “No usage limits reported for this plan”；
 - 一条错误，附有**请在设置中检查登录**；
 - 当最近一次读取失败时，显示“Showing the last known numbers: …”。
 
 ## 达到限制时会发生什么
 
-当套餐的用量用完时，智能体的当前轮次会停止。对于 Grok Build，这指的是其套餐的上限已用完，且预付额度和按用量付费都已没有剩余（通知会显示“Weekly limit”，如果用完的是花费上限，则显示“Spending cap”）；短暂的速率限制（一阵密集的请求）不算，它会自行过去。系统会弹出通知，说明是谁的限制被触发、是哪一项限制以及何时重置：“You've hit the Claude Code usage limit”（或 Codex、Grok Build、Antigravity CLI），即该智能体只有一个账户时；“All your Claude Code accounts have hit their usage limit”，即你有多个账户而且都没有剩余用量时；或者以账户名称显示（“Work has hit its usage limit”），即另一个账户仍有剩余时。通知会出现在：
+当套餐的用量用完时，智能体的当前轮次会停止。对于 Grok Build，这指的是其套餐的上限已用完，且预付额度和按用量付费都已没有剩余（通知会显示“Weekly limit”，如果用完的是花费上限，则显示“Spending cap”）；短暂的速率限制（一阵密集的请求）不算，它会自行过去。系统会弹出通知，说明是谁的限制被触发、是哪一项限制以及何时重置：“You've hit the Claude Code usage limit”（或 Codex、Grok Build、Antigravity CLI），即该智能体只有一个已登录的账户时；“All your Claude Code accounts have hit their usage limit”，即你有多个账户而且都没有剩余用量时；或者以账户名称或邮箱显示（“Work 已达到使用限额”），即另一个账户仍有剩余时。已退出登录的账户不计算在内。通知会出现在：
 
-- 起始页上，消息框的上方，针对你选择的智能体（和账户）；
+- 起始页上，消息框的上方，针对你选择的智能体（和账户）；选择**自动**时，只有在每个已登录账户都达到上限时才会显示，并且针对最先恢复的那个账户；
 - 会话中，消息框的上方；
 - 用量页面上该套餐的卡片中。
 

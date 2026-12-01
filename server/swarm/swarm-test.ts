@@ -101,7 +101,7 @@ class Sessions extends EventEmitter {
     this.stoppedAll.push(key);
     return { turn: false, tasks: 0, children: 0 };
   }
-  accountOf() {
+  pickedAccount() {
     return undefined;
   }
 }

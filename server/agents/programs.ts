@@ -1,6 +1,6 @@
 // Whether Claude Code and Codex are signed in here, so that nothing offers, picks or starts one that is not: the start
 // page and its default, Settings → Models → Tiers, Hydor subagents, the app's own session starts. The answer is the
-// programs' own account() (agents/control.ts), of the main sign-in and the added accounts, kept a minute and read again
+// programs' own account() (agents/control.ts), of the program's own sign-in and the added accounts, kept a minute and read again
 // when a sign-in or sign-out happens through Hydor. A check that cannot be made (a program too slow to answer) keeps the
 // last answer; with none, a program signed in here before counts as signed in and one never seen signed in does not.
 import { firstUsableProgram, isProgram, notSetUpMessage, PROGRAM_IDS, type Program, type ProgramStatus } from '../../shared/programs.ts';
@@ -76,9 +76,9 @@ function keep(next: ProgramStatus) {
 async function readOne(p: Program): Promise<AccountStatus[]> {
   const ask = (account: string | undefined) =>
     deps!.account(p, account).catch((e): AccountStatus => ({ agent: p, loggedIn: false, error: (e as Error).message || 'no answer' }));
-  const [main, ...added] = deps!.accounts(p);
+  const [own, ...added] = deps!.accounts(p);
   // The added accounts only when the program's own sign-in does not settle it.
-  const first = await ask(main);
+  const first = await ask(own);
   if (first.loggedIn || first.noSignInNeeded) return [first];
   return [first, ...(await Promise.all(added.map(ask)))];
 }

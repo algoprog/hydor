@@ -516,7 +516,7 @@ export interface SessionSummary {
    * sessions that moved there just before (by name, and how many), so they have room to work.
    */
   limitKept?: { name: string; sessions: number };
-  /** The added account it runs as (Settings → Accounts); missing for the CLI's own sign-in. */
+  /** The added account it runs as (Settings → Accounts); missing for the program's own. */
   account?: string;
   /** Running on its account's API credit (an Anthropic API key) because every Claude account is at its usage limit. */
   apiCredit?: boolean;
@@ -718,7 +718,7 @@ export interface SessionPrefs {
   model?: string;
   effort?: string;
   mode?: string;
-  /** The added account new sessions run as ('' or missing: the CLI's own sign-in). */
+  /** The account picked for new sessions: an added one's id, or OWN_ACCOUNT ('' or missing: Automatic). */
   account?: string;
 }
 
@@ -727,7 +727,7 @@ export interface StartRun {
   model?: string | null;
   effort?: string | null;
   mode?: string | null;
-  /** An added account ('' for the CLI's own sign-in). */
+  /** The account picked: an added one's id, or OWN_ACCOUNT for the program's own ('': Automatic). */
   account?: string;
 }
 
@@ -863,6 +863,8 @@ export interface AgentUsage {
   agent: AccountAgent;
   ok: boolean;
   error?: string;
+  /** The account is not signed in (`ok` is false then): there is no usage to read, and no session runs on it. */
+  signedOut?: boolean;
   fetchedAt: number;
   account?: { email?: string; plan?: string; org?: string };
   windows: UsageWindow[];

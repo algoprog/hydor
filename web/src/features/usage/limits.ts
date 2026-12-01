@@ -2,6 +2,9 @@
 // account of an agent is at its limit and Switch accounts at a limit carries sessions on with the first one back.
 import type { AgentUsage } from '@shared/types';
 
+/** Used up: not readable, at a limit, or a window full (as the server judges it before switching). */
+export const usedUp = (u: AgentUsage | null | undefined) => !u?.ok || !!u.limited || u.windows.some((w) => (w.usedPercent ?? 0) >= 100);
+
 /** When an account's usage comes back, as it last said: once the last of its used-up limits resets; null when not known. */
 export function backAt(u: AgentUsage | null | undefined): number | null {
   if (!u?.ok) return null;

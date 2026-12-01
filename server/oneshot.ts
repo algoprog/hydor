@@ -38,7 +38,7 @@ export interface OneShotAccount {
   env: Env;
 }
 
-/** The accounts to try for each program, the default one first (index.ts sets it). */
+/** The accounts to try for each program, those that can answer first (index.ts sets it). */
 let accountsOf: (agent: 'claude' | 'codex') => OneShotAccount[] = () => [{ env: {} }];
 export const setOneShotAccounts = (f: (agent: 'claude' | 'codex') => OneShotAccount[]) => (accountsOf = f);
 

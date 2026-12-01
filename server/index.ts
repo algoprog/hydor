@@ -57,7 +57,7 @@ import { accountById, accountEnv, accountPool, addAccount, addedAccounts, apiCre
 import { grokFlows } from './agents/grok.ts';
 import { antigravityFlows } from './agents/antigravity.ts';
 import { acpControl, dropAcpControls, type AcpAccountAgent, type AcpAccountControl } from './agents/acp-accounts.ts';
-import { ACCOUNT_AGENT_NAMES, isAcpAccountAgent } from '../shared/account-agents.ts';
+import { ACCOUNT_AGENT_NAMES, isAcpAccountAgent, OWN_ACCOUNT } from '../shared/account-agents.ts';
 import { ACP_PRESETS, acpAgents, CONSOLE_ID, findCommand, removeAcpAgent, saveAcpAgent } from './agents/acp.ts';
 import { acpSetUp, acpStatus, setUpAcp } from './agents/acp-setup.ts';
 import { agyInstall, agyInstalled } from './agents/antigravity.ts';
@@ -845,16 +845,16 @@ app.post('/api/sessions/:key/config', async (req) => {
   await sessions.configure(K(req), { model: b.model, effort: b.effort, mode: b.mode });
   return { ok: true };
 });
-// The account a Claude Code, Codex or Grok Build session runs as ('' or none: the CLI's own sign-in): its history moves there,
-// and its agent starts there with the next message. Antigravity CLI has its own sign-in only.
+// The account a Claude Code, Codex or Grok Build session runs as (an added one's id, or "own" for the program's own sign-in): its
+// history moves there, and its agent starts there with the next message. Antigravity CLI has its own sign-in only.
 app.post('/api/sessions/:key/account', async (req) => {
-  const id = String((req.body as { account?: unknown } | undefined)?.account ?? '');
+  const id = String((req.body as { account?: unknown } | undefined)?.account || OWN_ACCOUNT);
   const key = K(req);
   const acct = sessions.acpAccountAgentOf(key);
   const agent = key.startsWith('codex:') ? 'codex' : key.startsWith('claude:') ? 'claude' : acct === 'grok' ? 'grok' : null;
   if (!agent) throw new HttpError(400, 'Only a Claude Code, Codex or Grok Build session runs as an account');
-  if (id && accountById(db, id)?.agent !== agent) throw new HttpError(404, `No such ${ACCOUNT_AGENT_NAMES[agent]} account`);
-  await sessions.moveToAccount(key, id || undefined);
+  if (id !== OWN_ACCOUNT && accountById(db, id)?.agent !== agent) throw new HttpError(404, `No such ${ACCOUNT_AGENT_NAMES[agent]} account`);
+  await sessions.pickAccount(key, id);
   return { ok: true };
 });
 app.post('/api/sessions/:key/rename', async (req) => {
@@ -940,21 +940,14 @@ app.post('/api/clients/:id/install', async (req) => {
 const models = new ModelManager((state) => broadcast({ t: 'models', state }));
 setHelperModels(models);
 // One-off questions to Claude or Codex (and a Grok plan's model steps) go to the next signed-in account when one is at its limit, as sessions do (unless switching is off).
-// An account known to be at a limit now is asked last, so a question does not first wait for its refusal.
-const atLimit = (agent: 'claude' | 'codex' | 'grok', id: string | undefined) => {
-  const lim = (agent === 'grok' ? acpControl(db, 'grok', id) : sessions.controlFor(agent, id)).lastUsage?.limited;
-  return !!lim && (lim.resetsAt == null || lim.resetsAt > Date.now());
-};
 // Accounts found signed out and the prompts to sign in again (server/signin.ts) reach every page, and are named as people know them.
 initSignIn({ broadcast, nameOf: (agent, account) => sessions.accountName(agent, account), signedInBefore: (agent) => !isProgram(agent) || signedInBefore(agent) });
 // Whether Claude Code and Codex are signed in here (server/agents/programs.ts): read now, so the first page and the first
 // session's tools know.
 initPrograms({ db, accounts: (p) => accountPool(db, p), account: (p, id) => sessions.controlFor(p, id).account(), changed: (programs) => broadcast({ t: 'programs', programs }) });
 void programStatus().catch(() => {});
-const accountsToAsk = (agent: 'claude' | 'codex' | 'grok') => {
-  const pool = autoSwitchOn(db) ? accountPool(db, agent) : [undefined];
-  return [...pool.filter((id) => !atLimit(agent, id)), ...pool.filter((id) => atLimit(agent, id))].map((id) => ({ ...(id ? { account: id } : {}), env: accountEnv(db, agent, id) }));
-};
+// Those signed in with usage left first: a question does not first wait for another's refusal.
+const accountsToAsk = (agent: 'claude' | 'codex' | 'grok') => sessions.accountsInOrder(agent).map((id) => ({ ...(id ? { account: id } : {}), env: accountEnv(db, agent, id) }));
 setOneShotAccounts(accountsToAsk);
 /**
  * Grok Build's side of your Grok plan's models: not set up here (no agent of it in Settings → More agents, no added account)
@@ -984,8 +977,8 @@ const forgetGrokPlan = () => {
 initPlans({
   accounts: accountsToAsk,
   codexToken: (account, refresh) => sessions.controlFor('codex', account).authToken(refresh),
-  claudeModels: () => sessions.controlFor('claude').models(),
-  codexModels: () => sessions.controlFor('codex').models(),
+  claudeModels: () => sessions.modelsOf('claude'),
+  codexModels: () => sessions.modelsOf('codex'),
   grok: () => {
     if (!grokPlan || Date.now() - grokPlan.at > 5 * 60_000) {
       const mine = { at: Date.now(), read: readGrokPlan() };
@@ -1226,7 +1219,7 @@ setInterval(() => {
 
 const acctOf = (req: FastifyRequest) => {
   const a = (req.query as Record<string, string>).account || (req.body as any)?.account;
-  return typeof a === 'string' && a ? a : undefined;
+  return typeof a === 'string' && a && a !== OWN_ACCOUNT ? a : undefined;
 };
 
 /** Uses a limit reset (a Codex reset credit or a Claude reset grant), then reports the fresh usage. */
@@ -1255,29 +1248,31 @@ app.get('/api/accounts', async () => {
     Promise.all((['grok', 'antigravity'] as const).map(async (a) => [a, await acpStatus(db, a)] as const)),
     Promise.all(added.map(async (a) => ({ ...a, status: await accountStatus(a.agent, a.id) }))),
   ]);
-  // Which Claude accounts have an API key for API credit ("main": the CLI's own sign-in).
-  const apiKeys: Record<string, boolean> = { main: hasApiKey(db, undefined) };
+  // Which Claude accounts have an API key for API credit (OWN_ACCOUNT: Claude Code's own sign-in).
+  const apiKeys: Record<string, boolean> = { [OWN_ACCOUNT]: hasApiKey(db, undefined) };
   for (const a of extra) if (a.agent === 'claude') apiKeys[a.id] = hasApiKey(db, a.id);
   notePrograms({ claude: [c, ...extra.filter((a) => a.agent === 'claude').map((a) => a.status)], codex: [x, ...extra.filter((a) => a.agent === 'codex').map((a) => a.status)] });
   return { claude: c, codex: x, ...Object.fromEntries(acp), extra, apiKeys };
 });
 
 /** A Claude account's Anthropic API key, the API credit its sessions use when every account is at its limit (Settings → Accounts). */
+// Claude Code's own sign-in was named "main" in these addresses until it became one account among the others.
+const isOwnKey = (id: string) => id === OWN_ACCOUNT || id === 'main';
 app.put('/api/accounts/claude/api-keys/:account', async (req) => {
   const id = (req.params as { account: string }).account;
-  const acct = id === 'main' ? undefined : accountById(db, id);
-  if (id !== 'main' && acct?.agent !== 'claude') throw new HttpError(404, 'No such Claude Code account');
+  const acct = isOwnKey(id) ? undefined : accountById(db, id);
+  if (!isOwnKey(id) && acct?.agent !== 'claude') throw new HttpError(404, 'No such Claude Code account');
   const key = String((req.body as { key?: string })?.key ?? '').trim();
   if (!/^sk-ant-[A-Za-z0-9_-]{20,}$/.test(key)) throw new HttpError(400, 'That is not an Anthropic API key (they start with sk-ant-)');
   const r = await fetch('https://api.anthropic.com/v1/models?limit=1', { headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' }, signal: AbortSignal.timeout(15_000) }).catch(() => null);
   if (r && (r.status === 401 || r.status === 403)) throw new HttpError(400, 'Anthropic refused that key');
-  setApiKey(db, acct?.id, key, acct?.name ?? 'your main sign-in');
+  setApiKey(db, acct?.id, key, acct?.name ?? sessions.accountName('claude', undefined));
   broadcastAccounts();
   return { ok: true, checked: !!r?.ok };
 });
 app.delete('/api/accounts/claude/api-keys/:account', async (req) => {
   const id = (req.params as { account: string }).account;
-  setApiKey(db, id === 'main' ? undefined : id, null, '');
+  setApiKey(db, isOwnKey(id) ? undefined : id, null, '');
   broadcastAccounts();
   return { ok: true };
 });
@@ -2525,6 +2520,8 @@ setInterval(sweep, 6 * 3600_000).unref();
 await app.listen({ host: config.host, port: config.port });
 startFeatures();
 console.log(`[hydor] listening on http://${config.host}:${config.port}`);
+// How the accounts stand, for the first session that starts: read once where a program has several to pick from.
+if ((['claude', 'codex', 'grok'] as const).some((a) => accountPool(db, a).length > 1)) setTimeout(() => void readUsage().catch(() => {}), 3000).unref();
 // The Mac app opens its window now, on the setup page the first time.
 tellDesktop({ type: 'ready', url: `http://127.0.0.1:${config.port}`, setupToken: auth.setupToken() ?? undefined });
 machines.start();

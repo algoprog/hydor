@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, ArrowRightLeft, Clock3, RotateCcw } from 'lucide-react';
 import type { AccountAgent, AgentUsage, LimitReset, LimitResetResult } from '@shared/types';
-import { ACCOUNT_AGENT_NAMES } from '@shared/account-agents';
+import { ACCOUNT_AGENT_NAMES, OWN_ACCOUNT } from '@shared/account-agents';
 import { del, enc, post, put } from '../../lib/api';
 import { pct, untilText } from '../../lib/format';
-import { toast, toastError, useApp, useAppSettings, usedUp, useUsage } from '../../lib/store';
+import { toast, toastError, useAppSettings, useUsage } from '../../lib/store';
 import { Button, cx, useConfirm } from '../../components/ui';
 import { LOCALE } from '../../i18n/locale';
+import { limitScope } from '../accounts/accounts';
+import { useAccounts } from '../accounts/useAccounts';
 import { firstBack } from './limits';
 
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
@@ -16,9 +18,11 @@ export function usableResets(u: AgentUsage | null | undefined): LimitReset[] {
   return (u?.resetCredits?.items ?? []).filter((r) => r.usableNow);
 }
 
-/** Asks first, then spends one limit reset (of the agent's own sign-in, or an added account) and shows how it went. */
+/** Asks first, then spends one limit reset of an account (OWN_ACCOUNT for the program's own, else an added account's id) and shows how it went. */
 export function useLimitReset(agent: AccountAgent, account?: string) {
-  const u = useUsage((s): AgentUsage | null => (account ? (s.accounts[account] ?? null) : s[agent]));
+  // Only an added account is told to the server: no account there is the program's own.
+  const added = account && account !== OWN_ACCOUNT ? account : undefined;
+  const u = useUsage((s): AgentUsage | null => (added ? (s.accounts[added] ?? null) : s[agent]));
   const [confirm, confirmNode] = useConfirm();
   const [busy, setBusy] = useState(false);
 
@@ -47,8 +51,8 @@ export function useLimitReset(agent: AccountAgent, account?: string) {
     if (!ok) return;
     setBusy(true);
     try {
-      const r = await post<LimitResetResult>(`/api/usage/${enc(agent)}/reset`, { id: pick.id, account });
-      useUsage.getState().set(account ? { accounts: { [account]: r.usage } } : { [agent]: r.usage });
+      const r = await post<LimitResetResult>(`/api/usage/${enc(agent)}/reset`, { id: pick.id, account: added });
+      useUsage.getState().set(added ? { accounts: { [added]: r.usage } } : { [agent]: r.usage });
       toast(r.message, r.ok ? 'ok' : 'info');
     } catch (e) {
       toastError(e);
@@ -59,38 +63,14 @@ export function useLimitReset(agent: AccountAgent, account?: string) {
   return { use, busy, node: confirmNode };
 }
 
-/** Another signed-in account of the agent (its own sign-in or an added one) with usage left; null when none. */
-function useSpareAccount(agent: AccountAgent, account: string | undefined): { id: string | undefined; name: string } | null {
-  const added = useApp((s) => s.boot?.accounts);
-  const usage = useUsage();
-  const pool: { id: string | undefined; name: string }[] = [{ id: undefined, name: usage[agent]?.account?.email ?? `your main ${ACCOUNT_AGENT_NAMES[agent]} account` }, ...(added ?? []).filter((a) => a.agent === agent).map((a) => ({ id: a.id, name: a.name }))];
-  return pool.find((a) => a.id !== account && !usedUp(a.id ? usage.accounts[a.id] : usage[agent])) ?? null;
-}
-
 /**
- * With Switch accounts at a limit on and every account of the agent at its limit: the one whose limit resets first, and
- * when, since sessions carry on there then (null with one account, with the switch off, or while one has usage left).
+ * Whose usage limit it is, in words: the program's when you have one signed-in account of it; when you have several, all of
+ * them (none has usage left), or the one at its limit by name while another still has usage left (`spare`).
  */
-function useFirstBack(agent: AccountAgent, spare: unknown, autoSwitch: boolean | null): { name: string; at: number } | null {
-  const added = useApp((s) => s.boot?.accounts);
-  const usage = useUsage();
-  const others = (added ?? []).filter((a) => a.agent === agent);
-  if (spare || !autoSwitch || !others.length) return null;
-  return firstBack([{ name: usage[agent]?.account?.email ?? `your main ${ACCOUNT_AGENT_NAMES[agent]} account`, u: usage[agent] }, ...others.map((a) => ({ name: a.name, u: usage.accounts[a.id] }))]);
-}
-
-/**
- * Whose usage limit it is, in words: the agent's when you have one account of it; when you have several, all of
- * them, or the one at its limit by name while another still has usage left (`spare`).
- */
-function useLimitTitle(agent: AccountAgent, account: string | undefined, spare: { id: string | undefined } | null): string {
-  const added = useApp((s) => s.boot?.accounts);
-  const email = useUsage((s) => s[agent]?.account?.email);
-  const others = (added ?? []).filter((a) => a.agent === agent);
-  if (!others.length) return `You've hit the ${ACCOUNT_AGENT_NAMES[agent]} usage limit`;
+function limitTitle(agent: AccountAgent, target: { name: string } | null, signedIn: number, spare: unknown): string {
+  if (signedIn < 2) return `You've hit the ${ACCOUNT_AGENT_NAMES[agent]} usage limit`;
   if (!spare) return `All your ${ACCOUNT_AGENT_NAMES[agent]} accounts have hit their usage limit`;
-  const name = account ? others.find((a) => a.id === account)?.name : email;
-  return name ? `${name} has hit its usage limit` : `Your main ${ACCOUNT_AGENT_NAMES[agent]} account has hit its usage limit`;
+  return `${target?.name ?? ACCOUNT_AGENT_NAMES[agent]} has hit its usage limit`;
 }
 
 /** Renders again every `ms` while `on`, so "in 1 h 31 min" keeps counting down. */
@@ -117,20 +97,23 @@ export function LimitBanner({
   alone,
 }: {
   agent: AccountAgent;
-  account?: string;
+  /** The account it is about: OWN_ACCOUNT for the program's own, or an added account's id; '' is Automatic (the start page), where there is a notice only when every account is at its limit. */
+  account: string;
   className?: string;
   /** `kept`: an account with usage left it waits rather than move to, kept for the sessions that moved there just before. */
   session?: { key: string; resumeAt?: number; busy?: boolean; kept?: { name: string; sessions: number } };
   /** About this account alone, as a Usage page card is: its own reset, never another account's that comes first. */
   alone?: boolean;
 }) {
-  const u = useUsage((s): AgentUsage | null => (account ? (s.accounts[account] ?? null) : s[agent]));
-  const reset = useLimitReset(agent, account);
-  const spare = useSpareAccount(agent, account);
-  const title = useLimitTitle(agent, account, spare);
+  const accounts = useAccounts(agent, { keepOwn: true });
+  const { target, spare, signedIn } = limitScope(accounts, account);
+  const u = target?.u ?? null;
+  const reset = useLimitReset(agent, target?.id);
+  const title = limitTitle(agent, target, signedIn.length, spare);
   const autoSwitch = useAppSettings((s) => s.autoSwitch);
   const autoResume = useAppSettings((s) => s.autoResume);
-  const first = useFirstBack(agent, spare || alone, autoSwitch);
+  // Every account is at its limit and the switch is on: the one that comes back first, where sessions carry on (not on a Usage card, which is about one account).
+  const first = !alone && !spare && autoSwitch && signedIn.length > 1 ? firstBack(signedIn.map((a) => ({ name: a.name, u: a.u }))) : null;
   // Antigravity CLI's sessions never continue by themselves (Hydor starts no turns of its own on your Google AI plan).
   const byHand = agent === 'antigravity';
   useEffect(() => void useAppSettings.getState().load(), []);
@@ -289,7 +272,7 @@ export function LimitBanner({
 }
 
 /** The resets an account holds, each usable from here. */
-export function ResetList({ u, account }: { u: AgentUsage; account?: string }) {
+export function ResetList({ u, account }: { u: AgentUsage; account: string }) {
   const reset = useLimitReset(u.agent, account);
   const rc = u.resetCredits;
   if (!rc) return null;

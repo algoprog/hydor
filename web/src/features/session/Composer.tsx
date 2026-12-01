@@ -5,7 +5,7 @@ import { childReplyOf } from '@shared/children';
 import { isConfidential } from '@shared/confidential';
 import { goalMessageOf } from '@shared/goals';
 import { experimentNoticeOf } from '@shared/experiments';
-import { accountAgentOf } from '@shared/account-agents';
+import { OWN_ACCOUNT, accountAgentOf } from '@shared/account-agents';
 import { enc, lostOnTheWay, post } from '../../lib/api';
 import { warmMemory } from '../../lib/starting';
 import { chatContext } from '../suggest/chat';
@@ -505,7 +505,7 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
       <div className="mx-auto max-w-[800px]">
         <BlockedApproval sessionKey={key} agent={s.agent} running={running} mode={mode} />
         {signInNeed && <SignInBanner need={signInNeed} className="mb-2" />}
-        {limitAgent && <LimitBanner agent={limitAgent} account={s.account} className="mb-2" session={{ key, resumeAt: s.resumeAt, busy: working, kept: s.limitKept }} />}
+        {limitAgent && <LimitBanner agent={limitAgent} account={s.account ?? OWN_ACCOUNT} className="mb-2" session={{ key, resumeAt: s.resumeAt, busy: working, kept: s.limitKept }} />}
         {/* Its key is its own: the tray below is keyed by the session too, and two siblings with one key leave a stale copy of the
             first behind at every render (React finds only one of them again), which stacked goal bars above the message box. */}
         <GoalDock key={`goal:${s.key}`} s={s} className="mb-2" />

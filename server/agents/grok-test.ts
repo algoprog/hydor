@@ -179,9 +179,9 @@ const none = grokUsage({});
 assert.deepEqual([none.ok, none.windows, none.credits, none.extra, none.limited, none.account], [true, [], undefined, undefined, undefined, undefined]);
 
 // What the agent answers signed out, and the other errors. A string in `data` is the reason; "Internal error" alone is not.
-assert.deepEqual(grokBilling({ error: { code: -32000, message: 'Authentication required', data: 'Authentication required to fetch billing data' } }), { error: "Sign in to see Grok's plan usage.", keep: false });
-assert.deepEqual(grokBilling({ error: { code: -32000, message: 'Internal error', data: 'Authentication required to fetch billing data' } }), { error: "Sign in to see Grok's plan usage.", keep: false });
-assert.deepEqual(grokBilling({ error: { code: -32603, message: 'Internal error', data: 'Billing service error: HTTP 401' } }), { error: "Sign in to see Grok's plan usage.", keep: false }, 'HTTP 401 is signed out');
+assert.deepEqual(grokBilling({ error: { code: -32000, message: 'Authentication required', data: 'Authentication required to fetch billing data' } }), { error: "Sign in to see Grok's plan usage.", keep: false, signedOut: true });
+assert.deepEqual(grokBilling({ error: { code: -32000, message: 'Internal error', data: 'Authentication required to fetch billing data' } }), { error: "Sign in to see Grok's plan usage.", keep: false, signedOut: true });
+assert.deepEqual(grokBilling({ error: { code: -32603, message: 'Internal error', data: 'Billing service error: HTTP 401' } }), { error: "Sign in to see Grok's plan usage.", keep: false, signedOut: true }, 'HTTP 401 is signed out');
 assert.deepEqual(grokBilling({ error: { code: -32601, message: 'Method not found' } }), { error: 'This version of Grok Build does not report plan usage. Update it in Settings → Agents.', keep: false });
 assert.deepEqual(grokBilling({ error: { code: -32603, message: 'Internal error' } }), { error: 'Grok Build could not read the plan usage: Internal error', keep: true });
 assert.deepEqual(grokBilling({ error: { code: -32603, message: 'Internal error', data: 'Billing service error: HTTP 403' } }), { error: 'Grok Build could not read the plan usage: Billing service error: HTTP 403', keep: true });

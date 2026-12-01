@@ -14,6 +14,7 @@ import { useCatalog } from '../../components/AgentPickers';
 import { useTierMap } from '../assistants/agentsState';
 import { taskFolderFor } from '../assistants/start';
 import { assistantIn, useAssistantsState } from '../assistants/state';
+import { rememberedAccount } from '../accounts/accounts';
 
 /** The built-in agent that makes apps (server/assistants/builtins.ts). */
 export const APP_BUILDER = 'app-builder';
@@ -42,7 +43,7 @@ export function useStartBuilder(): (prompt: string, extra?: SessionExtra, how?: 
     // Permissions as picked last for this program, when it still offers them.
     const mode = run.mode && (!cat || cat.modes.some((m) => m.value === run.mode)) ? run.mode : (cat?.defaultMode ?? undefined);
     const account = (run.account !== undefined ? run.account : prefs.account) ?? '';
-    const acct = boot?.accounts.some((a) => a.id === account && a.agent === agent) ? account : undefined;
+    const acct = rememberedAccount(boot?.accounts, agent, account);
     const acpName = agent === 'acp' ? boot?.acpAgents.find((a) => a.id === acp)?.name : undefined;
     // The app made first, once: a start that is tried again works in the same folder.
     let made: { id: string; folder: string } | null = null;

@@ -167,8 +167,10 @@ class Sessions extends EventEmitter {
     const f = this.all.get(key);
     if (f && pick.model) f.model = pick.model;
   }
-  accountOf() {
-    return undefined;
+  /** The account picked for each session (an added one's id, or "own"); none: Automatic. */
+  picked = new Map<string, string>();
+  pickedAccount(key: string) {
+    return this.picked.get(key);
   }
 }
 
@@ -343,6 +345,47 @@ test('a Hydor subagent on another program than the session’s own is refused un
     /runs on Claude Code, the program the user picked for it[\s\S]*Codex works only when the user asks for it by name/,
   );
   assert.equal(sessions.created.length, before, 'nothing created');
+});
+
+test('a subagent runs as the account picked for its lead when it runs on the lead\'s program, and on Automatic when the lead is', async () => {
+  sessions.add('claude:acct', { agent: 'claude', live: 'working', mode: 'acceptEdits', title: 'Accounts', items: [user('Write the docs')] });
+  sessions.add('codex:acct', { agent: 'codex', live: 'working', mode: 'full', title: 'Accounts Codex', items: [user('Plan the tests')] });
+  const run = async (lead: string, args: Record<string, unknown>) => {
+    await call(lead, 'start_child_session', { brief: 'Write the unit tests.', ...args });
+    const o = sessions.created.at(-1)!;
+    // Done at once, so that the number of subagents at work stays low.
+    const f = sessions.all.get(`${o.agent}:child${sessions.created.length}`);
+    if (f) f.live = undefined;
+    return o;
+  };
+  try {
+    // Automatic: no account is passed, so the child picks the one with the most usage left, as a session of its own.
+    assert.equal((await run('claude:acct', { tier: 'standard' })).account, undefined, 'the lead is on Automatic');
+    // An added account picked for the lead, and "own" for the program's own sign-in.
+    sessions.picked.set('claude:acct', 'acct-work');
+    const child = await run('claude:acct', { tier: 'standard' });
+    assert.equal(child.agent, 'claude');
+    assert.equal(child.account, 'acct-work');
+    sessions.picked.set('claude:acct', 'own');
+    assert.equal((await run('claude:acct', { tier: 'standard' })).account, 'own');
+    // The same for a Codex lead and a Codex child.
+    sessions.picked.set('codex:acct', 'acct-codex');
+    const codexChild = await run('codex:acct', { agent: 'codex', brief: 'Count the tests.' });
+    assert.equal(codexChild.agent, 'codex');
+    assert.equal(codexChild.account, 'acct-codex');
+    // Another program than the lead's: its account is of no use there, so none is passed (the person named Codex).
+    noteAsked(db, 'claude:acct', 'let Codex write the tests');
+    const other = await run('claude:acct', { agent: 'codex' });
+    assert.equal(other.agent, 'codex');
+    assert.equal(other.account, undefined, 'a Codex child of a Claude Code lead has no account of the lead\'s');
+    // And one of Custom's models (an ACP agent) takes no account at all.
+    noteAsked(db, 'codex:acct', 'try qwen for this');
+    const custom = await run('codex:acct', { model: 'qwen3-coder' });
+    assert.equal(custom.agent, 'acp');
+    assert.equal(custom.account, undefined);
+  } finally {
+    sessions.picked.clear();
+  }
 });
 
 test('a Claude Code session’s subagent with a tier and no program runs on Claude Code', async () => {

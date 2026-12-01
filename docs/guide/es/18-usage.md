@@ -14,17 +14,17 @@ La [página Uso](/usage) tiene tres pestañas:
 - **Actividad** (`/stats`): líneas modificadas, tokens y sesiones a lo largo del tiempo.
 - **Arena** (`/arena`): qué modelos ganan en tus propias tareas.
 
-La app lee tu uso cuando abres la página, y cada cinco minutos mientras la app está abierta; en la pestaña **Límites**, **Actualizar** lo vuelve a leer ahora mismo. Mientras tanto, cada tarjeta muestra también lo último que las sesiones de esa cuenta recibieron del proveedor, así que un límite que una sesión acaba de alcanzar aparece en su tarjeta de inmediato. El uso de Grok Build se lee de su agente con unos minutos de diferencia, y **Actualizar** también lo lee al instante.
+La app lee tu uso cuando abres la página, y cada cinco minutos mientras la app está abierta; en la pestaña Límites, **Actualizar** lo vuelve a leer ahora mismo. Mientras tanto, cada tarjeta muestra también lo último que las sesiones de esa cuenta recibieron del proveedor, así que un límite que una sesión acaba de alcanzar aparece en su tarjeta de inmediato. El uso de Grok Build se lee de su agente con unos minutos de diferencia, y **Actualizar** también lo lee al instante. Con dos o más cuentas de un agente, la app también las lee al arrancar, y cuando una sesión empieza o recibe un mensaje y las cifras están desactualizadas.
 
 ## Leer los límites de un plan
 
-La pestaña **Límites** tiene una tarjeta para Claude Code, una para Codex, una para Grok Build y una para Antigravity CLI (una vez configurados: con la sesión iniciada en Cuentas, o añadidos en [Configuración → Agentes → Más agentes](/settings?s=agents)), y una por cada cuenta que añadiste en [Configuración → Agentes → Cuentas](/settings?s=accounts). En una pantalla ancha se colocan de dos en dos por fila; en un teléfono, una debajo de otra.
+La pestaña **Límites** tiene una tarjeta para Claude Code, una para Codex, una para Grok Build y una para Antigravity CLI (una vez configurados: con la sesión iniciada en Cuentas, o añadidos en [Configuración → Agentes → Más agentes](/settings?s=agents)), y una por cada cuenta que añadiste en [Configuración → Agentes → Cuentas](/settings?s=accounts). La cuenta propia de un programa no tiene tarjeta mientras tiene la sesión cerrada y el programa tiene una cuenta añadida: las sesiones usan esa. En una pantalla ancha se colocan de dos en dos por fila; en un teléfono, una debajo de otra.
 
 Cada tarjeta muestra el correo y el plan de la cuenta, hace cuánto se leyeron los números y una fila por límite (una ventana de tiempo con un tope de uso):
 
 - Claude Code: **Sesión actual (5 h)**, **Semanal · todos los modelos** y límites semanales para un solo modelo, como **Semanal · solo Sonnet**.
 - Codex: **Ventana de 5 horas**, **Semanal** o ventanas de otras duraciones. Cuando Codex tiene varios límites, cada fila empieza con el nombre del límite.
-- Grok Build: cuánto del uso del plan ha consumido el periodo, **Semanal** por lo general (o **Mensual** o **Diario**, según el periodo de tu plan), con cuándo se restablece. Las cifras son las propias de Grok. La tarjeta también indica el plan (SuperGrok Heavy, por ejemplo). El inicio de sesión propio de Grok tiene su tarjeta, y cada cuenta de Grok que añadiste tiene una.
+- Grok Build: cuánto del uso del plan ha consumido el periodo, **Semanal** por lo general (o **Mensual** o **Diario**, según el periodo de tu plan), con cuándo se restablece. Las cifras son las propias de Grok. La tarjeta también indica el plan (SuperGrok Heavy, por ejemplo). La cuenta propia de Grok Build tiene su tarjeta, y cada cuenta de Grok que añadiste tiene una.
 - Antigravity CLI: sin filas. Una vez configurado, su tarjeta **Antigravity CLI** muestra el correo y el plan, y dice: «Antigravity CLI muestra cuánto te queda de tu plan con /usage en su propia terminal». La app no lee su cuota: solo inicia Antigravity CLI en las sesiones que empiezas tú y como subagente cuando lo pides. Sus planes Google AI Pro y Ultra se actualizan cada cinco horas hasta un límite semanal; Free y Plus tienen un límite semanal.
 
 Cada fila indica el porcentaje usado, una barra, el porcentaje restante y cuándo se restablece («se restablece en 2 h 15 min»; pasa el cursor por encima para ver la hora exacta). Aparece una señal de advertencia al llegar al 90 % o más.
@@ -40,16 +40,16 @@ Según el plan, la tarjeta también muestra:
 
 Cuando algo falla, la tarjeta lo indica:
 
-- «Sin sesión iniciada» con **Inicia sesión en Configuración** (para Grok Build: «Inicia sesión para ver el uso del plan de Grok»);
+- «Sesión no iniciada.» con **Inicia sesión en Configuración**, cuando la cuenta tiene la sesión cerrada;
 - «No se informan límites de uso para este plan»;
 - un error con **Revisa el inicio de sesión en Configuración**;
 - «Se muestran los últimos números conocidos: …» cuando la última lectura falló.
 
 ## Qué pasa cuando llegas a un límite
 
-Cuando se agota el uso de un plan, el turno del agente se detiene. En Grok Build eso significa que se agotó el límite de su plan sin que queden créditos prepagados ni pago por uso (el aviso dice «Límite semanal», o «Límite de gasto» cuando lo que se agotó es ese tope); un límite de frecuencia breve (una ráfaga de solicitudes) no cuenta y pasa por sí solo. Un aviso indica de quién es el límite que se alcanzó, qué límite es y cuándo se restablece: «Has alcanzado el límite de uso de Claude Code» (o de Codex, Grok Build o Antigravity CLI) si hay una sola cuenta de ese agente, «Todas tus cuentas de Claude Code han alcanzado su límite de uso» cuando tienes varias y ninguna tiene uso disponible, o la cuenta por su nombre («Work ha alcanzado su límite de uso») cuando otra aún tiene. Se muestra:
+Cuando se agota el uso de un plan, el turno del agente se detiene. En Grok Build eso significa que se agotó el límite de su plan sin que queden créditos prepagados ni pago por uso (el aviso dice «Límite semanal», o «Límite de gasto» cuando lo que se agotó es ese tope); un límite de frecuencia breve (una ráfaga de solicitudes) no cuenta y pasa por sí solo. Un aviso indica de quién es el límite que se alcanzó, qué límite es y cuándo se restablece: «Has alcanzado el límite de uso de Claude Code» (o de Codex, Grok Build o Antigravity CLI) si hay una sola cuenta con la sesión iniciada de ese agente, «Todas tus cuentas de Claude Code han alcanzado su límite de uso» cuando tienes varias y ninguna tiene uso disponible, o la cuenta por su nombre o correo electrónico («Work ha alcanzado su límite de uso») cuando otra aún tiene. Las cuentas con la sesión cerrada no cuentan. Se muestra:
 
-- en la página de inicio, sobre el cuadro de mensaje, para el agente (y la cuenta) que elegiste;
+- en la página de inicio, sobre el cuadro de mensaje, para el agente (y la cuenta) que elegiste; en **Automático**, solo cuando todas las cuentas con la sesión iniciada están en su límite, y sobre la que vuelve primero;
 - en una sesión, sobre el cuadro de mensaje;
 - en la tarjeta de ese plan en la página Uso.
 

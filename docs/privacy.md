@@ -49,10 +49,10 @@ These need nothing from you and are on from the first start, except where noted.
 | `naget.com` | While Naget Search is on (it is by default): when the server starts if the list is older than a day, then once a day. | A request for Naget Search's list of categories. No search words and no key of yours are in it. |
 | `raw.githubusercontent.com` | The first time after a start that the app works out what usage would cost, then at most once a day. | A request for a public price table (LiteLLM's). Nothing of yours. |
 | `pypi.org`, `files.pythonhosted.org`, `huggingface.co` | Once, a minute after the first start, to set up search by meaning (about 350 MB with its Python packages). | The names of three Python packages, and the model's files at a fixed version. The model then runs on your computer: your notes and searches never go anywhere. |
-| `api.anthropic.com` | While the app is open and reads your Claude plan's usage, and while a session waits for a limit to lift. Only when Claude Code is signed in with a claude.ai account. | The sign-in token Claude Code already keeps, to read your plan's limits and any limit resets you hold. Nothing from your conversations. |
+| `api.anthropic.com` | While the app is open and reads your Claude plan's usage, and while a session waits for a limit to lift. With more than one account of an agent, also when the app starts, and when a session starts or gets a message, so that it runs on an account with usage left. Only for the Claude Code accounts signed in with claude.ai. | The sign-in token Claude Code already keeps for that account, to read your plan's limits and any limit resets you hold. Nothing from your conversations. |
 
 **Small jobs by the helper model.** By default the helper model is Automatic: Claude Haiku through Claude Code
-(or Codex if Claude is not signed in), with your own sign-in; with neither signed in, one of your Custom models,
+(or Codex if Claude is not signed in), on one of your accounts that is signed in; with neither signed in, one of your Custom models,
 and neither program is started. It names new sessions from your first message, and,
 with memory on (it is on by default), writes memory notes, tidies them and learns from your conversations; it
 also checks steps in Auto mode, drafts agents, reads pages for one question and, before a Naget Search, reads the
@@ -140,7 +140,7 @@ or put your own SearXNG first.
 - **Helper model.** Pick a model on your computer under Settings → Agents → Models → Helper model. Then titles,
   memory notes, Auto mode's checks and the rest stay on your computer. Turn **Memory** off in Settings →
   Capabilities → Memory to send no conversation to it for notes.
-- **Claude plan usage.** Nothing is sent while Claude Code is not signed in with a claude.ai account.
+- **Claude plan usage.** Nothing is sent while no Claude Code account is signed in with claude.ai.
 - **Model lists and prices from OpenRouter.** Do not add a key, pin no models and open no OpenRouter pickers.
 - **Everything under "Only when you turn something on".** Leave it off, or take it away where you added it:
   remove the key, the bot, the machine or the connected app; use **Off** or the browser's own switch for

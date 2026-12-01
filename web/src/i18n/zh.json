@@ -31144,5 +31144,21 @@
   "login sign in claude code codex grok build xai supergrok antigravity agy google gemini ai pro ultra subscription email plan second account work personal add link connect advanced x premium grok plan": "login sign in 登录 claude code codex grok build xai supergrok antigravity agy google gemini ai pro ultra subscription 订阅 email 邮箱 plan 套餐 second account 第二个账户 work 工作 personal 个人 add 添加 link 链接 connect 连接 advanced 高级 x premium grok plan",
   "subscription plan claude chatgpt codex claude code sign in login account use plan usage no api key models custom grok xai supergrok grok build": "subscription 订阅 plan 套餐 claude chatgpt codex claude code sign in login 登录 account 账户 use plan 使用套餐 usage 用量 no api key 无需 API 密钥 models 模型 custom grok xai supergrok grok build",
   "xAI · Grok plan or API key": "xAI · Grok 套餐或 API 密钥",
-  "{0} (through Grok Build): {1}": "{0}（通过 Grok Build）：{1}"
+  "{0} (through Grok Build): {1}": "{0}（通过 Grok Build）：{1}",
+  "At its limit": "已达上限",
+  "At its limit · resets {0}": "已达上限 · {0}重置",
+  "New sessions start on whichever account has the most usage left. When a session’s account runs out of usage or is signed out, the session moves to another of that agent’s accounts with usage left and carries on.": "新会话会使用剩余用量最多的账户启动。当某个会话的账户用尽用量或已退出登录时，该会话会切换到同一智能体下另一个仍有剩余用量的账户，并继续运行。",
+  "No plan limits": "无套餐限制",
+  "Not signed in, and not needed: sessions use your other accounts": "未登录，且无需登录：会话会使用你的其他账户",
+  "The Claude Code, Codex, Grok Build and Antigravity CLI sign-ins your sessions use. Add another subscription, a work and a personal one say: each session starts on one with usage left, or on the one you pick.": "会话所使用的 Claude Code、Codex、Grok Build 和 Antigravity CLI 登录账户。你可以再添加一个订阅，比如工作订阅和个人订阅：每个会话都会在仍有剩余用量的账户上启动，或使用你选择的账户。",
+  "The previous Claude account could not use its subscription. Continue the last request from this conversation.": "之前的 Claude 账户无法使用其订阅。请从这段对话中继续上一个请求。",
+  "Whichever has the most usage left": "剩余用量最多的账户",
+  "{0} is signed out, and no other account or Custom model could do this: sign in again (Settings → Agents → Accounts).": "{0} 已退出登录，且没有其他账户或 Custom 模型可以完成此操作：请重新登录（设置 → 智能体 → 账户）。",
+  "{0} is signed out, so this session now runs on {1}, which has usage left.{2}": "{0} 已退出登录，因此此会话现在改用仍有剩余用量的 {1} 运行。{2}",
+  "{0} used": "已用 {0}",
+  "{0}'s own account": "{0} 自己的账户",
+  "Its sessions move to another account with your next message (with Switch accounts at a limit on), or wait until it signs in again.": "它的会话会在你发送下一条消息时转到另一个账户（需开启“达到上限时切换账户”），或等它重新登录后再继续。",
+  "New sessions start on the account with the most usage left, and one that runs out of usage or is signed out carries on with another": "新会话会从剩余用量最多的账户开始；如果某个账户用完用量或已退出登录，会话会改用另一个账户继续",
+  "auto automatic switch rotate use all accounts usage limit signed out continue other account": "auto automatic switch rotate use all accounts usage limit signed out continue other account 自动 切换 轮换 所有账户 用量 上限 退出登录 继续 其他账户",
+  "Each row is an agent’s sign-in, which its sessions use: Claude Code (Claude), Codex (ChatGPT), Grok Build (Grok) and Antigravity CLI (Google AI). Signing in to one adds it to the agents you can start a session with. You can add another subscription, a work and a personal one say: each session starts on one with usage left, or on the one you pick.": "每一行都是一个智能体的登录方式，它的会话会使用这些登录信息：Claude Code（Claude）、Codex（ChatGPT）、Grok Build（Grok）和 Antigravity CLI（Google AI）。登录其中一个后，它就会加入你可以用来开始会话的智能体中。你还可以添加另一个订阅，比如工作账户和个人账户各一个：每个会话会在还有用量的订阅上开始，或者在你选择的订阅上开始。"
 }

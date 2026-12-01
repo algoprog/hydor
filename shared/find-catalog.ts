@@ -158,7 +158,7 @@ export const OPTIONS: [string, string, string, string, string?][] = [
   ['machines', 'Access from other machines', 'access token remote', 'Tokens other machines use to reach this one'],
   // Agents › Accounts
   ['accounts', 'Accounts', 'login sign in claude code codex grok build xai supergrok antigravity agy google gemini ai pro ultra subscription email plan second account work personal add link connect advanced x premium grok plan', 'The Claude, ChatGPT, Grok and Google AI plans your sessions use, and more accounts you add'],
-  ['accounts', 'Switch accounts at a limit', 'auto switch rotate use all accounts usage limit continue other account', 'A session that runs out of usage carries on with another account'],
+  ['accounts', 'Switch accounts at a limit', 'auto automatic switch rotate use all accounts usage limit signed out continue other account', 'New sessions start on the account with the most usage left, and one that runs out of usage or is signed out carries on with another'],
   ['accounts', 'Use API credit at a limit', 'api credit key anthropic billing console usage limit every claude account carry on pay', 'When every Claude Code account is at its limit, sessions carry on billed to an Anthropic API key'],
   ['accounts', 'Agent programs', 'install claude code codex gemini opencode qwen auggie grok xai pi version', 'Which agent programs, Grok Build among them, are installed, and installing the others'],
   ['accounts', 'Update automatically', 'update upgrade newest latest version claude code codex gemini opencode grok agent programs daily', 'Keeps Claude Code, Codex and the other agent programs at their newest version', 'Update agent programs automatically'],

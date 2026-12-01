@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ExternalLink, KeyRound, LogIn, LogOut, Pencil, Plus, SquareTerminal, Trash2 } from 'lucide-react';
 import type { AccountAgent, AccountStatus, AgentAccount, ClientInfo, ClientUpdateItem, ClientUpdates, LoginFlow, ProgramInstall } from '@shared/types';
-import { ACCOUNT_AGENT_NAMES, takesAddedAccounts } from '@shared/account-agents';
+import { ACCOUNT_AGENT_NAMES, OWN_ACCOUNT, takesAddedAccounts } from '@shared/account-agents';
 import { api, del, patch, post, put } from '../../lib/api';
 import { ago } from '../../lib/format';
 import { toast, toastError, useAppSettings, useLogins } from '../../lib/store';
@@ -257,6 +257,7 @@ function AccountRow({
   actions = [],
   apiKey,
   note,
+  spare,
 }: {
   agent: AccountAgent;
   a: AccountStatus | null;
@@ -266,6 +267,8 @@ function AccountRow({
   apiKey?: boolean;
   /** A quiet line under the row. */
   note?: string;
+  /** The program's own sign-in, signed out while another account of it is signed in: not needed, so not an error. */
+  spare?: boolean;
 }) {
   const q = account ? `?account=${encodeURIComponent(account.id)}` : '';
   const [login, setLogin] = useState(false);
@@ -292,7 +295,7 @@ function AccountRow({
     if (
       !(await confirm({
         title: `Sign out of ${agentName(agent)}${account ? ` (${account.name})` : ''}?`,
-        body: account ? 'Sessions that run as this account stop working until it signs in again.' : 'This signs the CLI out on the server, for every terminal and editor that uses it.',
+        body: account ? 'Its sessions move to another account with your next message (with Switch accounts at a limit on), or wait until it signs in again.' : 'This signs the CLI out on the server, for every terminal and editor that uses it.',
         confirm: 'Sign out',
         danger: true,
       }))
@@ -325,6 +328,8 @@ function AccountRow({
               {a.plan ? ` · ${a.plan}` : ''}
               {a.method ? ` · ${a.method}` : ''}
             </span>
+          ) : spare ? (
+            <span className="text-fg-3">Not signed in, and not needed: sessions use your other accounts</span>
           ) : plain ? (
             <span>{planHint}</span>
           ) : (
@@ -333,7 +338,7 @@ function AccountRow({
         }
         control={
           <>
-            <Button size="sm" variant={a.loggedIn || a.notSetUp ? 'secondary' : 'primary'} icon={<LogIn size={13} />} onClick={() => setLogin(true)}>
+            <Button size="sm" variant={a.loggedIn || a.notSetUp || spare ? 'secondary' : 'primary'} icon={<LogIn size={13} />} onClick={() => setLogin(true)}>
               {a.loggedIn ? 'Switch account' : 'Sign in'}
             </Button>
             {hasMenu && (
@@ -390,7 +395,7 @@ function AutoSwitchSetting() {
     <Row
       label="Switch accounts at a limit"
       hint="The session moves to another account with usage left"
-      info="When a session’s account runs out of usage, the session moves to another of that agent’s accounts with usage left and carries on. New sessions skip an account at its limit."
+      info="New sessions start on whichever account has the most usage left. When a session’s account runs out of usage or is signed out, the session moves to another of that agent’s accounts with usage left and carries on."
       control={
         on === null ? (
           <Throbber className="text-fg-3" />
@@ -526,7 +531,7 @@ export function AccountSettings() {
     await del(`/api/agent-accounts/${a.id}${wipe ? '?wipe=1' : ''}`).catch(toastError);
     load();
   };
-  /** A Claude Code account’s API key actions (its API credit): `id` is "main" for the CLI’s own sign-in. */
+  /** A Claude Code account’s API key actions (its API credit): `id` is "own" for the program’s own sign-in. */
   const keyActions = (id: string, name: string): RowAction[] => [
     { label: accounts?.apiKeys?.[id] ? 'Change API key…' : 'Add API key…', icon: <KeyRound size={14} />, run: () => setKeyFor({ id, name }) },
     ...(accounts?.apiKeys?.[id]
@@ -542,46 +547,56 @@ export function AccountSettings() {
         ]
       : []),
   ];
-  // Each agent’s own sign-in, then the accounts added for it.
-  const rows = (agent: AccountAgent, main: AccountStatus | undefined) => [
+  // All of a program's accounts are equal: the ones signed in first (its own sign-in, then the added ones in their order), then the ones that are not.
+  const rows = (agent: AccountAgent, own: AccountStatus | undefined) => {
+    const added = (accounts?.extra ?? []).filter((x) => x.agent === agent);
+    const list: { signedIn: boolean; node: ReactNode }[] = [];
     // Grok Build's and Antigravity CLI's own rows are always there, set up or not: a server of an older version does not send
     // them, and then there is no row for them.
-    (main || (agent !== 'grok' && agent !== 'antigravity')) && (
-      <AccountRow
-        key={agent}
-        agent={agent}
-        note={agent === 'antigravity' && main && !main.notSetUp ? 'Google allows Antigravity CLI in other apps’ sessions and as a subagent. Hydor keeps it to sessions you start and subagents you ask for, on one sign-in: nothing runs in the background.' : undefined}
-        a={main ?? null}
-        onChange={load}
-        apiKey={agent === 'claude' && !!accounts?.apiKeys?.main}
-        actions={agent === 'claude' ? keyActions('main', 'Claude Code') : []}
-      />
-    ),
-    ...(accounts?.extra ?? [])
-      .filter((x) => x.agent === agent)
-      .map((x) => (
-        <AccountRow
-          key={x.id}
-          agent={x.agent}
-          a={x.status}
-          account={x}
-          onChange={load}
-          apiKey={x.agent === 'claude' && !!accounts?.apiKeys?.[x.id]}
-          actions={[
-            { label: 'Rename', icon: <Pencil size={14} />, run: () => rename(x) },
-            ...(x.agent === 'claude' ? keyActions(x.id, x.name) : []),
-            { label: 'Remove', icon: <Trash2 size={14} />, danger: true, run: () => remove(x) },
-          ]}
-        />
-      )),
-  ];
+    if (own || (agent !== 'grok' && agent !== 'antigravity'))
+      list.push({
+        signedIn: !!own?.loggedIn,
+        node: (
+          <AccountRow
+            key={agent}
+            agent={agent}
+            note={agent === 'antigravity' && own && !own.notSetUp ? 'Google allows Antigravity CLI in other apps’ sessions and as a subagent. Hydor keeps it to sessions you start and subagents you ask for, on one sign-in: nothing runs in the background.' : undefined}
+            a={own ?? null}
+            onChange={load}
+            spare={!!own && !own.loggedIn && added.some((x) => x.status.loggedIn)}
+            apiKey={agent === 'claude' && !!accounts?.apiKeys?.[OWN_ACCOUNT]}
+            actions={agent === 'claude' ? keyActions(OWN_ACCOUNT, 'Claude Code') : []}
+          />
+        ),
+      });
+    for (const x of added)
+      list.push({
+        signedIn: x.status.loggedIn,
+        node: (
+          <AccountRow
+            key={x.id}
+            agent={x.agent}
+            a={x.status}
+            account={x}
+            onChange={load}
+            apiKey={x.agent === 'claude' && !!accounts?.apiKeys?.[x.id]}
+            actions={[
+              { label: 'Rename', icon: <Pencil size={14} />, run: () => rename(x) },
+              ...(x.agent === 'claude' ? keyActions(x.id, x.name) : []),
+              { label: 'Remove', icon: <Trash2 size={14} />, danger: true, run: () => remove(x) },
+            ]}
+          />
+        ),
+      });
+    return [...list.filter((e) => e.signedIn), ...list.filter((e) => !e.signedIn)].map((e) => e.node);
+  };
   const switchable = !!accounts?.extra.length;
   const limits = switchable || !!accounts?.claude.loggedIn || !!accounts?.extra.some((x) => x.agent === 'claude');
   return (
     <Stack>
       <Group
         title="Accounts"
-        info="Each row is an agent’s sign-in, which its sessions use: Claude Code (Claude), Codex (ChatGPT), Grok Build (Grok) and Antigravity CLI (Google AI). Signing in to one adds it to the agents you can start a session with. You can add another subscription, a work and a personal one say, and pick one when you start a session."
+        info="Each row is an agent’s sign-in, which its sessions use: Claude Code (Claude), Codex (ChatGPT), Grok Build (Grok) and Antigravity CLI (Google AI). Signing in to one adds it to the agents you can start a session with. You can add another subscription, a work and a personal one say: each session starts on one with usage left, or on the one you pick."
         actions={
           <Button size="sm" variant="secondary" icon={<Plus size={14} />} onClick={() => setAdding(true)}>
             Add an account

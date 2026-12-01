@@ -168,36 +168,54 @@ Everything Hydor does, by area. [Back to the README](../README.md).
   yourself) and never continues by itself after a limit. Its models are never lent to Custom or the helper. Its Usage card
   shows the email and plan and points to /usage in its own terminal: the app never reads its quota. For unattended work, a
   Gemini API key with Gemini CLI is the way.
-- Several accounts per agent: sign in more than one Claude Code, Codex or Grok Build account and pick one per session
-  (Grok accounts each keep their own sign-in and Grok history, and share the CLI's config, rules, skills, plugins and
-  MCP sign-ins; a Grok session's Account chip moves it to another from the next message, its history with it); each
-  shows its own usage and limits (Grok Build's too: its plan, the week's use in percent with its reset, prepaid credits and pay as you go in dollars, and the account's
-  email, all Grok's own numbers; no limit resets or API credit for Grok yet), and an added Claude account trusts the folders the main
-  sign-in trusts. With **Switch accounts at a limit** (on by default), the app uses them all: a session whose
-  account runs out of usage (for Grok, its week used up with no prepaid credits or pay as you go left, not a short rate limit) moves, with its history, to another account with usage left and carries on (a Claude Code
-  session's subagents that the limit stopped go on there too, and a Hydor subagent's lead hears that it carries on
-  rather than an error). Usage counts for the model the session runs: a limit of one model alone (a weekly Fable
-  limit) holds back only sessions on that model, and an account whose plan doesn't include the model ("requires usage
-  credits", as Fable on a Pro plan) is passed over for it. Sessions moving by themselves go one at a time, each once the
-  one before shows its cost in the new account's usage, and an account takes no more of them once those moved there
-  have used half the room it had (the others wait for the next account back, their notice saying why; your own
-  messages and new sessions are never held back). When every account is at its limit, a new session starts on
-  the one that resets first and the limit notice names it; just after a reset the account's usage is read again
-  before sessions are sent anywhere, and the Usage page shows what each account's sessions last heard from the
-  provider, so it never shows usage left on an account they were just turned away from. The app's own quick
-  questions (the helper model, apps' model steps) go to the next signed-in account too.
-  A Claude subscription billing error marks the turn as failed. With **Switch accounts at a limit** on, the session
-  can move to another signed-in Claude subscription with confirmed usage left for the model and continue your last
-  request. If it cannot switch, the original billing error stays visible in the session.
-  An account that has been signed out (its sign-in ended or was revoked) is worked around the same way: a session
-  whose turn it turned away moves to another signed-in account with usage left and carries on (with the setting off,
-  or none left, it stops with a banner and a **Sign in** button, and continues by itself once you are signed in
-  again); the helper model's background jobs pass it over for 15 minutes, then the next signed-in account, then
-  Codex, then one of your Custom models (the one Custom's Quick tier names, then Standard, else the cheapest you added; not your Claude and ChatGPT plans' models, which go through the same two programs, but a linked Grok plan's, which go through Grok Build) answer; and
-  only when nothing could do the work does a card on every page ask you to sign in again (just "sign in" for a
-  Claude Code or Codex never signed in here).
-  With **Use API credit at a limit** (off by default), Claude Code sessions carry on billed to an Anthropic API key saved for an
-  account when every account is at its limit, and go back to the plan once it has usage again.
+- Several accounts per agent: the program's own (the one the program in a terminal is signed in to) and the Claude
+  Code, Codex or Grok Build accounts you add in Settings → Accounts, all equal. The start page's Options →
+  **Account**, shown with two or more to pick from, opens on **Automatic** ("Whichever has the most usage left"): each
+  session starts on a signed-in account with usage left for its model, the least used first. Sessions at work count a
+  little, so sessions started together are spread over the accounts; accounts on a plan come first, then free plans,
+  then accounts with no plan limits (billed by use); one that is signed out, or whose plan turned the model away, is
+  never used. Each account has a line under its name ("49% used", "At its limit · resets in 2 days", "No plan limits",
+  "Not signed in"), and one you pick starts that agent's new sessions (remembered, the same in every place) while it
+  can take them. Hydor subagents and scheduled tasks are on Automatic too; the Hydor subagents of a session
+  you picked an account for run on that one. A session's header shows its account once the agent has two
+  or more, and its Account chip moves it to another from the next message. The model menu offers the models of all the
+  signed-in accounts together. Grok accounts each keep their own sign-in and Grok history, and share Grok Build's
+  config, rules, skills, plugins and MCP sign-ins (a session's history moves with it); each account shows its own
+  usage and limits (Grok Build's too: its plan, the week's use in percent with its reset, prepaid credits and pay as
+  you go in dollars, and the account's email, all Grok's own numbers; no limit resets or API credit for Grok yet). An added Claude account trusts the folders Claude Code's own account
+  trusts, and its sessions get the MCP servers you added to Claude Code (one you sign in to in the browser needs that
+  sign-in for each account). With **Switch accounts at a limit** (on by default), the app uses them all: a session
+  whose account runs out of usage (for Grok, its week used up with no prepaid credits or pay as you go left, not a
+  short rate limit) moves, with its history, to another account with usage left and carries on (a Claude Code session's subagents
+  that the limit stopped go on there too, and a Hydor subagent's lead hears that it carries on rather than an error).
+  A message to a session whose account is used up or signed out moves the session first, so it is not turned away, and
+  so does a fork. With the switch off there is no Automatic: a session starts on the account you picked, else on the
+  first one signed in, and stays there. Usage counts for the model the session runs: a limit of one model alone (a
+  weekly Fable limit) holds back only sessions on that model, and an account whose plan doesn't include the model
+  ("requires usage credits", as Fable on a Pro plan) is passed over for it. Sessions moving by themselves go one at a
+  time, each once the one before shows its cost in the new account's usage, and an account takes no more of them once
+  those moved there have used half the room it had (the others wait for the next account back, their notice saying
+  why; your own messages and new sessions are never held back). When every signed-in account is at its limit, a new
+  session starts on the one that resets first, and only then does the start page show its limit notice on Automatic,
+  about that account; just after a reset the account's usage is read again before sessions are sent anywhere, and the
+  Usage page shows what each account's sessions last heard from the provider, so it never shows usage left on an
+  account they were just turned away from. The app's own quick questions (the helper model, apps' model steps) ask the
+  signed-in accounts with usage left first. A Claude subscription billing error marks the turn as failed. With
+  **Switch accounts at a limit** on, the session can move to another signed-in Claude subscription with confirmed
+  usage left for the model and continue your last request. If it cannot switch, the original billing error stays
+  visible in the session. Whether an account is signed out (its sign-in ended or was revoked) is read from the program
+  itself, its status and usage, before a message is turned away. It is passed over until it is signed in again, here
+  or in a terminal (noticed within a few minutes while the app is open); one refused for a revoked sign-in is passed
+  over for 15 minutes. Its sessions move to another signed-in account with usage left and carry on (with the setting
+  off, or none left, a session stops with a banner and a **Sign in** button, and continues by itself once you are
+  signed in again); the helper model's background jobs go to the next signed-in account, then Codex, then one of your
+  Custom models (the one Custom's Quick tier names, then Standard, else the cheapest you added; not your Claude and
+  ChatGPT plans' models, which go through the same two programs, but a linked Grok plan's, which go through Grok Build); and only when nothing could do the work does a card on every page
+  ask you to sign in again (just "sign in" for a Claude Code or Codex never signed in here). Settings → Accounts lists
+  the signed-in accounts first, and the Usage page leaves out a program's own account while it is signed out and you
+  have added another. With **Use API credit at a limit** (off by default), Claude Code sessions carry on billed to an
+  Anthropic API key saved for an account when every account is at its limit, and go back to the plan once it has usage
+  again.
 
 ## Help with anything
 
@@ -2038,7 +2056,7 @@ long conversation to stay within the model's context. In Auto mode routine steps
 about risky ones, and commands can run in a sandbox that lets them change files only in the folder and the temporary folders (bubblewrap on Linux, Seatbelt on a Mac; on Windows, low integrity, with the folder marked once and a temporary folder of their own). Forks and
 "Edit from here" (with the files put back) work for it as they do for Claude Code and Codex, and goals work for it as for every agent.
 
-- **Your plans' models, and any others**: Custom's Model menu groups models under **Your subscriptions**, **On this computer** and **In the cloud**, each row with what it comes through (Claude Code, Codex, Grok Build, OpenRouter, Ollama, vLLM, an endpoint's name). With nothing to set up, a signed-in Claude Code offers Claude Opus, Fable, Sonnet and Haiku (always the newest of each), Codex signed in with ChatGPT offers the models the plan lists, and Grok Build signed in to a Grok plan offers the models Grok lists (a program found signed out drops its models; Codex on an API key and Grok Build on an xAI API key lend none; Grok Build not linked yet says so, with an Accounts button). They use the plan's usage, not an API key or money per token (a session shows $0 for those steps), and each account of the program is tried in turn, so one at its limit or signed out hands the step to the next (with **Switch accounts at a limit** on). The Effort menu offers each the efforts its program lists; the program's own is used while Default is picked. Claude's models answer through Claude Code itself, one step at a time, as Anthropic lets only its own programs use a plan's sign-in: Custom's tools are described in its instructions and Claude writes its calls as text, each step reusing the last one's cache. Claude Code cannot end a reply at its calls, so Custom ends it there and stops the program: what Claude writes after its calls (results it imagined, more calls on top of them) is never run, shown or kept. A step cut short by an update of the app is asked again once the app is back. Codex's are asked directly on the ChatGPT plan, with Custom's tools as real tools. Grok's answer through Grok Build, one step at a time, as Claude's do (Custom's tools described in its instructions, the reply ended where its calls end; Grok Build also makes a small call for a title with each step, on the plan), without pictures (the helper describes them for it). Google AI plans are never lent: Google's terms forbid its program as a model behind another agent. A confidential session never uses them. They can be picked wherever Custom's models can: the start page, a session's model menu, Custom's tiers, the helper model, an agent's or app's model. Settings → Agents → Models shows them in **Your subscriptions**, after **Tiers**.
+- **Your plans' models, and any others**: Custom's Model menu groups models under **Your subscriptions**, **On this computer** and **In the cloud**, each row with what it comes through (Claude Code, Codex, Grok Build, OpenRouter, Ollama, vLLM, an endpoint's name). With nothing to set up, a signed-in Claude Code offers Claude Opus, Fable, Sonnet and Haiku (always the newest of each), Codex signed in with ChatGPT offers the models the plan lists, and Grok Build signed in to a Grok plan offers the models Grok lists (a program with no signed-in account drops its models, and the menu offers those of all the signed-in Claude Code and Codex accounts together; Codex on an API key and Grok Build on an xAI API key lend none; Grok Build not linked yet says so, with an Accounts button). They use the plan's usage, not an API key or money per token (a session shows $0 for those steps), and the signed-in accounts of the program with usage left are asked first, so one at its limit or signed out hands the step to the next (with **Switch accounts at a limit** on). The Effort menu offers each the efforts its program lists; the program's own is used while Default is picked. Claude's models answer through Claude Code itself, one step at a time, as Anthropic lets only its own programs use a plan's sign-in: Custom's tools are described in its instructions and Claude writes its calls as text, each step reusing the last one's cache. Claude Code cannot end a reply at its calls, so Custom ends it there and stops the program: what Claude writes after its calls (results it imagined, more calls on top of them) is never run, shown or kept. A step cut short by an update of the app is asked again once the app is back. Codex's are asked directly on the ChatGPT plan, with Custom's tools as real tools. Grok's answer through Grok Build, one step at a time, as Claude's do (Custom's tools described in its instructions, the reply ended where its calls end; Grok Build also makes a small call for a title with each step, on the plan), without pictures (the helper describes them for it). Google AI plans are never lent: Google's terms forbid its program as a model behind another agent. A confidential session never uses them. They can be picked wherever Custom's models can: the start page, a session's model menu, Custom's tiers, the helper model, an agent's or app's model. Settings → Agents → Models shows them in **Your subscriptions**, after **Tiers**.
 - **A helper for anything**: research, writing, documents and everyday tasks, with an engineer's habits in a code
   project (it runs the project's checks before it says it is done). It reads PDFs, Office files and images
   (described by the helper model for a model that does not see), and web pages as clean Markdown.
@@ -2422,7 +2440,7 @@ programs shows each program's version and what is out, with Check now, Update no
   day with counts, five at once gathered under "+N", each day's cost, filters by kind, and a list of them all with
   the last result, the next run, a pause switch, a delete button (not for a board card's refresh, which is stopped on its board) and a link to where each is changed; a right-click on a calendar entry or a list row opens a menu to edit, pause or turn it on, or delete it, and a tapped entry's card has the same buttons; on a phone, a day at a time. An agent's page, built-in agents' too, lists its schedules with a pause switch and a delete button each, and a saved task's form has Delete.
   Sessions stopped by a usage limit can continue by themselves when it resets (quietly, with a line saying
-  whose limit it hit, all your accounts of that agent or one by name, which one and when, while Resume after
+  whose limit it hit, all your signed-in accounts of that agent or one by name, which one and when, while Resume after
   usage limits is on); one you stopped yourself never does. One continued as soon as usage was back that stops at
   the limit again tries again 15 minutes later, and says so.
 - Usage: how much of each plan's limits (Claude Code, Codex and Grok Build, each account; Antigravity CLI's card points to its own /usage) you have used and when they reset, what the same work would cost

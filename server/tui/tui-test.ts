@@ -19,13 +19,14 @@ import type { BrowserAsk, BrowserNote, BrowserView } from '../../shared/browser.
 import type { ChildNote } from '../../shared/children.ts';
 import type { SessionNote } from '../../shared/features.ts';
 import type { ApprovalRequest, LiveOverlay, LiveState, SessionSummary, TimelineItem, ToolInfo, ToolItem } from '../../shared/types.ts';
-import { parseArgv, UsageError } from './args.ts';
+import { parseArgv, UsageError, type Opts } from './args.ts';
 import type { Conn } from './client.ts';
 import { KeyReader, layout, LineEditor } from './editor.ts';
 import { approvalBody, approvalKeys, askBody, browserCard, browserCardLines, browserChoiceLine, browserKeys, browserNoteLines, childReplyLines, dialogBody, foldedLine, itemLines, modelLabel, noteLines, stepLines, turnLines, type Look } from './lines.ts';
 import { chunksOf, finishedLength, renderMarkdown } from './markdown.ts';
 import { historyLines, lastReply, Printer, SessionView } from './session.ts';
-import { modeFor } from './start.ts';
+import { modeFor, planStart, startBody, type Boot } from './start.ts';
+import { usageLines } from './commands.ts';
 import { makePaint, strWidth, stripAnsi, truncate, wrap } from './term.ts';
 
 const DATA = process.env.DATA_DIR ?? '';
@@ -1595,6 +1596,69 @@ test('the chat with stdout not a terminal: no colour and no region, each line ty
 });
 
 // ---- run ---------------------------------------------------------------------------------------------------------------
+
+test('usage: every account under its program, a signed-out own sign-in left out where the program has added ones, Grok Build with its added accounts', () => {
+  const u = {
+    claude: { agent: 'claude' as const, ok: false, signedOut: true, fetchedAt: 1, windows: [] },
+    codex: { agent: 'codex' as const, ok: true, fetchedAt: 1, account: { email: 'me@x.example', plan: 'Plus' }, windows: [{ id: 'w', label: 'Weekly', usedPercent: 20 }] },
+    accounts: {
+      acc1: { agent: 'claude' as const, ok: true, fetchedAt: 1, account: { email: 'me@home.example', plan: 'Max' }, windows: [{ id: 'five', label: '5-hour', usedPercent: 10 }] },
+      acc4: { agent: 'grok' as const, ok: false, signedOut: true, fetchedAt: 1, windows: [] },
+    },
+  };
+  const added = [
+    { id: 'acc1', agent: 'claude' as const, name: 'Personal' },
+    { id: 'acc4', agent: 'grok' as const, name: 'Work' },
+  ];
+  const text = usageLines(u, look(100), added).join('\n');
+  assert.doesNotMatch(text, /^Claude Code(  |$)/m, 'its own sign-in is left out: the program has an added account');
+  assert.match(text, /^Claude Code · Personal  Max · me@home\.example$/m);
+  assert.match(text, /^ +5-hour +█+░* 10%/m);
+  assert.match(text, /^Codex  Plus · me@x\.example$/m);
+  assert.match(text, /^ +Weekly +█+░* 20%/m);
+  assert.match(text, /^Grok Build · Work$\n^  Not signed in$/m);
+  assert.doesNotMatch(text, /^Grok Build(  |$)/m, 'no Grok Build of its own: it is not signed in and has an account');
+  // Without added accounts, a signed-out own sign-in is still shown, as Not signed in.
+  assert.equal(usageLines({ claude: u.claude }, look(100), []).join('\n'), 'Claude Code\n  Not signed in');
+  assert.deepEqual(usageLines({}, look(100), []), ['No usage to show.']);
+});
+
+test('start: the account the start page picked for a program goes with the session; Automatic sends none; Antigravity CLI never', async () => {
+  const boot = {
+    version: '0',
+    home: '/home/u',
+    defaultCwd: '/home/u',
+    start: { agent: 'claude', runs: { claude: { account: 'acc1' }, codex: { account: '' }, 'acp:antigravity': { account: 'own' }, 'acp:grok': { account: 'acc4' } } },
+    acpAgents: [
+      { id: 'antigravity', name: 'Antigravity CLI', command: 'agy' },
+      { id: 'grok', name: 'Grok Build', command: 'grok' },
+    ] as unknown as Boot['acpAgents'],
+    accounts: [
+      { id: 'acc1', agent: 'claude' as const, name: 'Personal' },
+      { id: 'acc4', agent: 'grok' as const, name: 'Work' },
+    ],
+  } satisfies Boot;
+  const conn = {} as Conn;
+  const opts = (agent?: string) => ({ ...parseArgv([]), agent }) as unknown as Opts;
+  const start = async (agent?: string, b: Boot = boot) => {
+    const plan = await planStart(conn, opts(agent), b, null);
+    return { plan, body: startBody(plan, 'hi', 'sid') as Record<string, unknown> };
+  };
+  // The start page's pick: an added account's id, or 'own' for the program's own sign-in, goes in the body.
+  assert.deepEqual((await start('claude')).body.account, 'acc1');
+  // Automatic (''): nothing is sent, so the server picks an account with usage left.
+  const codex = await start('codex');
+  assert.equal(codex.plan.account, undefined);
+  assert.ok(!('account' in codex.body));
+  // Grok Build is an ACP agent: its pick applies too.
+  assert.equal((await start('grok')).body.account, 'acc4');
+  // One that was removed since: Automatic again.
+  assert.equal((await start('claude', { ...boot, accounts: [] })).plan.account, undefined);
+  // Antigravity CLI has its own sign-in only: its pick is not sent.
+  const agy = await start('antigravity');
+  assert.equal(agy.plan.account, undefined);
+  assert.ok(!('account' in agy.body));
+});
 
 for (const [name, fn] of tests) {
   try {

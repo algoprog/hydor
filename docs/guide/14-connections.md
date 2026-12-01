@@ -382,7 +382,7 @@ No model is used. It can take up to a minute or two. For Claude Code, it runs in
 
 A server at an address that signs in with OAuth needs signing in once.
 
-For **Claude Code** and **Codex**, click **Sign in** (shown when a check says it needs a sign-in), or open the server's **⋯** menu and pick **Sign in (OAuth) in a terminal**. A terminal opens in the app, running the program's own sign-in for that server: follow its steps there.
+For **Claude Code** and **Codex**, click **Sign in** (shown when a check says it needs a sign-in), or open the server's **⋯** menu and pick **Sign in (OAuth) in a terminal**. A terminal opens in the app, running the program's own sign-in for that server: follow its steps there. With more than one Claude Code account, sessions on an account you added get the servers you added to Claude Code too (for all folders and for the session's folder), but a server you sign in to in the browser needs that sign-in for each account.
 
 For **Custom** (HTTP servers, its own and those it reads from the programs), click **Sign in**, then **Sign in** in the dialog: you sign in on the service's own page, in a small window (a phone stays in its tab), the way [connected accounts](#services-you-sign-in-to-in-the-browser) do. Most servers let Hydor register by itself; when one doesn't, the dialog asks for a client ID you make in the service's developer settings, and shows the callback address to give it. The tokens are kept encrypted in the vault, sent only to that server, and renewed by themselves, so Custom never sees them. **Sign in again** appears only when renewing fails. **Sign out**, in the **⋯** menu, forgets the sign-in.
 

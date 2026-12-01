@@ -217,7 +217,7 @@ Custom conserve chaque conversation sur le disque, elle continue donc après le 
 ## Ce que coûte Custom
 
 - Modèles via OpenRouter : OpenRouter indique ce que chaque appel a coûté, et les dépenses de la session s’appuient sur ce montant. On demande aux modèles Claude d’y garder la conversation dans leur cache, comme les autres le font d’eux-mêmes, de sorte que chaque étape la relit pour environ un dixième du prix ; et les outils proposés à Custom ne changent qu’une fois au plus au cours d’une session (les outils pour les commandes exécutées en arrière-plan restent dès qu’une commande a été lancée), afin que ce cache soit conservé.
-- Modèles de votre forfait Claude, ChatGPT ou Grok (sous **Vos abonnements**) : c’est l’utilisation de votre forfait, et non de l’argent par jeton, donc une session affiche 0 $ pour ces étapes. Un compte qui a atteint sa limite d’utilisation ou qui est déconnecté confie l’étape à votre compte suivant du même programme (avec **Changer de compte à une limite** activé).
+- Modèles de votre forfait Claude, ChatGPT ou Grok (sous **Vos abonnements**) : c’est l’utilisation de votre forfait, et non de l’argent par jeton, donc une session affiche 0 $ pour ces étapes. Vos comptes connectés de ce programme qui ont encore de l’utilisation sont interrogés en premier ; celui qui atteint sa limite ou qui se révèle déconnecté confie l’étape au suivant (avec **Changer de compte à une limite** activé).
 - Modèles sur cet ordinateur (Ollama, vLLM) : rien.
 - Autres points d’accès : les jetons sont facturés comme ceux des autres agents (voir [Utilisation, limites et coûts](/guide/usage)).
 

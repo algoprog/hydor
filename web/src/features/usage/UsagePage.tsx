@@ -4,7 +4,7 @@ import type { AccountAgent, AgentAccount, AgentUsage, UsageWindow } from '@share
 import { ago, compact, pct, untilText } from '../../lib/format';
 import { go } from '../../lib/nav';
 import { useApp, useUsage } from '../../lib/store';
-import { ACCOUNT_AGENT_NAMES, isAcpAccountAgent } from '@shared/account-agents';
+import { ACCOUNT_AGENT_NAMES, OWN_ACCOUNT, isAcpAccountAgent } from '@shared/account-agents';
 import { AgentIcon } from '../../components/AgentIcon';
 import { Columns, Meter, severityColor } from '../../components/charts';
 import { Button, cx, Throbber, Tabs } from '../../components/ui';
@@ -62,6 +62,14 @@ function Card({ u, agent, account }: { u: AgentUsage | null; agent: AccountAgent
         <div className="flex justify-center py-6 text-fg-3">
           <Throbber />
         </div>
+      ) : u.signedOut ? (
+        // Signed out is not an error: there is nothing to read, and the way to sign in is in Settings.
+        <div className="py-3 text-[12.5px] text-fg-3">
+          Not signed in.{' '}
+          <button className="text-accent hover:underline" onClick={() => go('/settings?s=accounts')}>
+            Sign in in Settings
+          </button>
+        </div>
       ) : !u.ok && !u.windows.length ? (
         <div className="rounded-lg border border-err/30 bg-err/5 px-3 py-2.5 text-[12.5px]">
           <div className="text-err">{u.error ?? 'Usage is unavailable'}</div>
@@ -71,7 +79,7 @@ function Card({ u, agent, account }: { u: AgentUsage | null; agent: AccountAgent
         </div>
       ) : (
         <>
-          <LimitBanner agent={agent} account={account?.id} className="mb-2" alone />
+          <LimitBanner agent={agent} account={account?.id ?? OWN_ACCOUNT} className="mb-2" alone />
           <div className="divide-y divide-line">
             {u.windows.map((w) => (
               <WindowRow key={w.id} w={w} />
@@ -114,7 +122,7 @@ function Card({ u, agent, account }: { u: AgentUsage | null; agent: AccountAgent
               <div className="mt-0.5 text-[17px] font-semibold">{u.credits.unlimited ? 'Unlimited' : u.credits.balance ? (grok ? dollars(Number(u.credits.balance)) : compact(Number(u.credits.balance), 1)) : '0'}</div>
             </div>
           )}
-          <ResetList u={u} account={account?.id} />
+          <ResetList u={u} account={account?.id ?? OWN_ACCOUNT} />
           {u.breakdown && u.breakdown.some((b) => b.percent > 0) && (
             <div className="mt-4">
               <div className="mb-1.5 text-[11.5px] font-medium tracking-wide text-fg-3 uppercase">This week by surface</div>
@@ -156,6 +164,15 @@ export function UsagePage({ tab }: { tab: 'limits' | 'activity' | 'arena' }) {
   useEffect(() => {
     refresh().catch(() => {});
   }, [refresh]);
+  // Each program's accounts together: its own, then the added ones. Grok Build's and Antigravity CLI's own once they are set up.
+  const programs: [AccountAgent, AgentUsage | null, boolean][] = [
+    ['claude', claude, true],
+    ['codex', codex, true],
+    ['grok', grok, !!grok],
+    ['antigravity', antigravity, !!antigravity],
+  ];
+  // A program's own account, signed out, has no card while the program has an added account: the sessions use that one.
+  const own = (u: AgentUsage | null, agent: AccountAgent) => !(u?.signedOut && added.some((a) => a.agent === agent));
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* A tool of its own in the sidebar again since 0.82.0 (a tab of System from 0.37.0); Limits, Activity and the Arena are its own. */}
@@ -186,13 +203,10 @@ export function UsagePage({ tab }: { tab: 'limits' | 'activity' | 'arena' }) {
         {tab === 'limits' ? (
           <div className="mx-auto max-w-[1040px] px-3 py-4 sm:px-6 sm:py-6">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <Card u={claude} agent="claude" />
-              <Card u={codex} agent="codex" />
-              {grok && <Card u={grok} agent="grok" />}
-              {antigravity && <Card u={antigravity} agent="antigravity" />}
-              {added.map((a) => (
-                <Card key={a.id} u={usageByAccount[a.id] ?? null} agent={a.agent} account={a} />
-              ))}
+              {programs.flatMap(([agent, u, shown]) => [
+                shown && own(u, agent) && <Card key={agent} u={u} agent={agent} />,
+                ...added.filter((a) => a.agent === agent).map((a) => <Card key={a.id} u={usageByAccount[a.id] ?? null} agent={agent} account={a} />),
+              ])}
             </div>
           </div>
         ) : tab === 'arena' ? (

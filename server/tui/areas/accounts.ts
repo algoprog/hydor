@@ -1,12 +1,13 @@
 // `hydor accounts`: Settings → Accounts, the Claude Code, Codex, Grok Build and Antigravity CLI sign-ins every session uses.
 // List them (and which one new sessions start with), add another account and sign it in (not for Antigravity CLI: Google does
 // not support switching between accounts, so it has its own sign-in only), sign in or out, remove an added account, and say
-// which account new sessions use. A sign-in is the page's: a link to open in your browser (printed, and opened with --browser),
+// which account new sessions start on, or let Hydor pick one with usage left (automatic). A sign-in is the page's: a link to
+// open in your browser (printed, and opened with --browser),
 // then a code or a redirect address pasted back here (Antigravity CLI: the code Google's page shows), or a one-time code to
 // enter there; this command follows the flow until it ends. Never run it against a real account you do not mean to sign in or
 // out of.
 import type { AccountAgent, AccountStatus, AgentUsage, LoginFlow, ServerEvent } from '../../../shared/types.ts';
-import { ACCOUNT_AGENT_NAMES, ACP_ACCOUNT_IDS, isAcpAccountAgent, takesAddedAccounts } from '../../../shared/account-agents.ts';
+import { ACCOUNT_AGENT_NAMES, ACP_ACCOUNT_IDS, isAcpAccountAgent, OWN_ACCOUNT, takesAddedAccounts } from '../../../shared/account-agents.ts';
 import { enc } from '../client.ts';
 import { Cancelled, fields, mark, pickOne, str, table, UsageError, type Area, type Ctx } from './kit.ts';
 
@@ -19,18 +20,23 @@ type Program = AccountAgent;
 /** What the start page keeps a program's picks under (Grok Build and Antigravity CLI are ACP agents there). */
 const runKey = (a: Program) => (isAcpAccountAgent(a) ? `acp:${ACP_ACCOUNT_IDS[a]}` : a);
 
-/** One sign-in: the program's own (main), or one that was added. */
+/** One sign-in: the program's own, or one that was added. */
 interface Entry {
   /** What names it: `claude` or `codex` for the program's own, else the added account's id. */
   ref: string;
   agent: Program;
-  main: boolean;
+  own: boolean;
   name: string;
   status: AccountStatus;
   apiKey: boolean;
   /** New sessions start with it. */
   used: boolean;
+  /** Some account is picked for its program's new sessions (none picked: Automatic, each starts on one with usage left). */
+  picked: boolean;
 }
+
+/** The words that pick Automatic for `use`: Hydor picks an account with usage left again. */
+const AUTOMATIC = ['automatic', 'auto'];
 
 /** How often a flow is looked at when no event came (the tests make it short). */
 export const wait = { ms: 20_000 };
@@ -38,28 +44,35 @@ export const wait = { ms: 20_000 };
 async function entries(ctx: Ctx): Promise<Entry[]> {
   const [r, boot] = await Promise.all([ctx.conn.api<any>('GET', '/api/accounts'), ctx.conn.api<any>('GET', '/api/bootstrap').catch(() => ({}))]);
   const runs = boot?.start?.runs ?? {};
-  const usedBy = (agent: Program) => String(runs?.[runKey(agent)]?.account ?? '');
+  // The account a program's new sessions start with as the start page keeps it: '' is Automatic, OWN_ACCOUNT the own sign-in.
+  const kept = (agent: Program) => String(runs?.[runKey(agent)]?.account ?? '');
+  const extra: any[] = r.extra ?? [];
+  // A pick counts only while it is there: an added account since removed means nothing is picked (Automatic).
+  const picked = (agent: Program) => kept(agent) === OWN_ACCOUNT || extra.some((x) => x.agent === agent && x.id === kept(agent));
   // Grok Build and Antigravity CLI are always in the API's answer (one not set up yet says so); a server of an older version sends none.
   const programs: Program[] = ['claude', 'codex', ...(r.grok ? (['grok'] as const) : []), ...(r.antigravity ? (['antigravity'] as const) : [])];
-  const mains: Entry[] = programs.map((a) => ({
+  const owns: Entry[] = programs.map((a) => ({
     ref: a,
     agent: a,
-    main: true,
+    own: true,
     name: PROGRAM[a],
     status: r[a],
-    apiKey: !!r.apiKeys?.main && a === 'claude',
-    used: usedBy(a) === '',
+    apiKey: !!r.apiKeys?.own && a === 'claude',
+    // Antigravity CLI has this account only.
+    used: kept(a) === OWN_ACCOUNT || a === 'antigravity',
+    picked: picked(a),
   }));
-  const added: Entry[] = (r.extra ?? []).map((x: any): Entry => ({
+  const added: Entry[] = extra.map((x: any): Entry => ({
     ref: x.id,
     agent: x.agent,
-    main: false,
+    own: false,
     name: x.name,
     status: x.status,
     apiKey: !!r.apiKeys?.[x.id],
-    used: usedBy(x.agent) === x.id,
+    used: kept(x.agent) === x.id,
+    picked: picked(x.agent),
   }));
-  return [...mains, ...added];
+  return [...owns, ...added];
 }
 
 /** The account named: `claude`, `codex`, an added account’s id or name (`claude:work` when two programs have one by a name), or picked. */
@@ -69,12 +82,12 @@ async function findAccount(ctx: Ctx, given: string | undefined, list?: Entry[]):
     if (!ctx.interactive) throw new UsageError(`Say which account: ${ctx.usage} (${ACCOUNT_HINT})`);
     const v = await ctx.pick(
       'Which account?',
-      all.map((e) => ({ label: e.main ? e.name : `${e.name} · ${PROGRAM[e.agent]}`, hint: e.status.loggedIn ? (e.status.email ?? 'signed in') : 'not signed in', value: e.ref })),
+      all.map((e) => ({ label: e.own ? e.name : `${e.name} · ${PROGRAM[e.agent]}`, hint: e.status.loggedIn ? (e.status.email ?? 'signed in') : 'not signed in', value: e.ref })),
     );
     if (!v) throw new Cancelled();
     return all.find((e) => e.ref === v)!;
   }
-  return pickOne(all, given, { id: (e) => e.ref, names: (e) => [e.main ? e.name : e.name, e.main ? undefined : `${e.agent}:${e.name}`, e.status.email], what: 'account', hint: ACCOUNT_HINT });
+  return pickOne(all, given, { id: (e) => e.ref, names: (e) => [e.name, e.own ? undefined : `${e.agent}:${e.name}`, e.status.email], what: 'account', hint: ACCOUNT_HINT });
 }
 
 const programOf = (word: string): Program => {
@@ -99,7 +112,7 @@ const state = (s: AccountStatus) => (s.notSetUp ? 'not linked yet' : s.loggedIn 
 export async function signIn(ctx: Ctx, e: Entry, method?: string): Promise<LoginFlow> {
   // Antigravity CLI's program is Google's to install, and people do: the command is the one to run, here as in Settings.
   if (e.agent === 'antigravity' && e.status.install) throw new UsageError(`Antigravity CLI is not installed. Google asks that you install it yourself, on the computer Hydor runs on:\n  ${e.status.install.command}\nThen run this again.`);
-  const q = e.main ? '' : `?account=${enc(e.ref)}`;
+  const q = e.own ? '' : `?account=${enc(e.ref)}`;
   const events = ctx.conn.events();
   const buffered: LoginFlow[] = [];
   let cur: LoginFlow | null = null;
@@ -127,7 +140,7 @@ export async function signIn(ctx: Ctx, e: Entry, method?: string): Promise<Login
       const f: LoginFlow = cur!;
       if (f.installing) say('installing', ['Installing Grok Build first: this takes a minute or two.']);
       if (f.url) {
-        say(`url ${f.url}`, ['', `1. Open this link and sign in${e.main ? '' : ` to “${e.name}”`}:`, `   ${f.url}`]);
+        say(`url ${f.url}`, ['', `1. Open this link and sign in${e.own ? '' : ` to “${e.name}”`}:`, `   ${f.url}`]);
         if (ctx.o.browser && !said.has('browser')) {
           said.add('browser');
           (await import('../commands.ts')).openBrowser(f.url);
@@ -170,17 +183,25 @@ export async function signIn(ctx: Ctx, e: Entry, method?: string): Promise<Login
   }
 }
 
+/** `use automatic [program]`: nothing picked, so new sessions start on whichever account has the most usage left (one program, or all listed). */
+async function automatic(ctx: Ctx, word?: string) {
+  const programs: Program[] = word ? [programOf(word)] : [...new Set((await entries(ctx)).map((e) => e.agent))];
+  const r = await ctx.conn.api('PUT', '/api/start', { runs: Object.fromEntries(programs.map((a) => [runKey(a), { account: '' }])) });
+  if (ctx.o.json) return ctx.json(r);
+  ctx.out(`New ${word ? `${PROGRAM[programs[0]]} ` : ''}sessions start on whichever account has the most usage left.`);
+}
+
 export const accounts: Area = {
   name: 'accounts',
   aliases: ['account'],
   summary: 'The agents’ sign-ins and added accounts',
-  help: 'The sign-ins sessions run as: each program’s own (claude, codex, grok, antigravity) and the accounts you added (a work and a personal one; Antigravity CLI has its own sign-in only, since Google does not support switching between accounts). Grok Build and Antigravity CLI are listed before they are linked: signing in sets them up. Name one by its id, its name, or claude:name when two programs have one by the same name. New sessions start with one of them (accounts use). The API key for API credit and the switches at a usage limit are hydor settings (accounts.*).',
+  help: 'The sign-ins sessions run as: each program’s own (claude, codex, grok, antigravity) and the accounts you added (a work and a personal one; Antigravity CLI has its own sign-in only, since Google does not support switching between accounts). Grok Build and Antigravity CLI are listed before they are linked: signing in sets them up. Name one by its id, its name, or claude:name when two programs have one by the same name. New sessions start on an account with usage left, or on the one you pick (accounts use). The API key for API credit and the switches at a usage limit are hydor settings (accounts.*).',
   group: 'models',
   verbs: [
     {
       name: 'list',
       args: [],
-      summary: 'The sign-ins, and the one new sessions use',
+      summary: 'The sign-ins, and the one picked, if any',
       examples: ['hydor accounts', 'hydor accounts --json'],
       async run(ctx) {
         if (ctx.o.json) return ctx.json(await ctx.conn.api('GET', '/api/accounts'));
@@ -192,7 +213,7 @@ export const accounts: Area = {
             list.map((e) => [
               e.used ? mark(p, 'on') : mark(p, 'off'),
               p.bold(e.name),
-              p.dim(e.main ? 'its own sign-in' : e.ref),
+              p.dim(e.own ? 'its own sign-in' : e.ref),
               PROGRAM[e.agent],
               e.status.loggedIn ? p.green(state(e.status)) : e.status.notSetUp ? p.dim(state(e.status)) : p.yellow(state(e.status)),
               p.dim(e.apiKey ? 'API key saved' : ''),
@@ -200,7 +221,7 @@ export const accounts: Area = {
             { head: ['', 'ACCOUNT', 'ID', 'PROGRAM', 'STATE', ''], grow: 1, fixed: [2], drop: [5, 2] },
           ),
         );
-        ctx.out(p.dim('● new sessions start with it (hydor accounts use <account> changes that).'));
+        ctx.out(p.dim('● picked for new sessions. Where none is, each starts on an account with usage left (hydor accounts use <account> picks one, hydor accounts use automatic lets Hydor pick again).'));
       },
     },
     {
@@ -216,22 +237,30 @@ export const accounts: Area = {
           ctx.conn.api<{ claude?: AgentUsage; codex?: AgentUsage; grok?: AgentUsage; antigravity?: AgentUsage; accounts?: Record<string, AgentUsage> }>('GET', '/api/usage', undefined, { timeoutMs: 30_000 }).catch(() => undefined),
           ctx.conn.api<{ autoSwitch?: boolean; apiCredit?: boolean }>('GET', '/api/app-settings').catch(() => undefined),
         ]);
-        const plan = e.main ? usage?.[e.agent] : usage?.accounts?.[e.ref];
-        if (ctx.o.json) return ctx.json({ id: e.ref, agent: e.agent, name: e.name, main: e.main, status: e.status, newSessions: e.used, apiKey: e.apiKey, usage: plan, autoSwitch: app?.autoSwitch, apiCredit: app?.apiCredit });
+        const plan = e.own ? usage?.[e.agent] : usage?.accounts?.[e.ref];
+        if (ctx.o.json) return ctx.json({ id: e.ref, agent: e.agent, name: e.name, own: e.own, status: e.status, newSessions: e.used, apiKey: e.apiKey, usage: plan, autoSwitch: app?.autoSwitch, apiCredit: app?.apiCredit });
         const { p } = ctx.look;
         const on = (b: boolean | undefined, yes: string, no: string) => (b === undefined ? undefined : b ? yes : no);
+        // Nothing picked: each session starts on one with usage left.
+        const hint = e.own ? e.ref : e.name.includes(' ') ? e.ref : e.name;
+        const newSessions =
+          e.used
+            ? `${mark(p, 'on')} start with it`
+            : e.picked
+              ? `do not start with it (hydor accounts use ${hint})`
+              : `start on an account with usage left, this one or another (hydor accounts use ${hint} picks this one)`;
         ctx.out([
-          p.bold(e.main ? e.name : `${e.name} · ${PROGRAM[e.agent]}`),
+          p.bold(e.own ? e.name : `${e.name} · ${PROGRAM[e.agent]}`),
           ...fields(ctx, [
             ['Id', e.ref],
             ['Program', PROGRAM[e.agent]],
-            ['Sign-in', e.main ? 'the program’s own' : 'an account you added'],
+            ['Sign-in', e.own ? 'the program’s own' : 'an account you added'],
             ['State', e.status.loggedIn ? p.green('signed in') : e.status.notSetUp ? p.dim('not linked yet') : p.yellow(e.status.error ?? 'not signed in')],
             ['Who', e.status.email],
             ['Plan', e.status.plan],
             ['Signed in with', e.status.method],
             ['About', e.status.detail],
-            ['New sessions', e.used ? `${mark(p, 'on')} start with it` : `do not start with it (hydor accounts use ${e.main ? e.ref : e.name.includes(' ') ? e.ref : e.name})`],
+            ['New sessions', newSessions],
             ['API key', e.agent === 'claude' ? (e.apiKey ? 'saved (API credit for when every account is at its limit)' : 'none') : `not used by ${PROGRAM[e.agent]}`],
             ['At a limit', e.agent === 'antigravity' ? 'stays on its own sign-in and does not continue by itself' : on(app?.autoSwitch, 'carries on with another account that has usage left', 'stays with this account')],
             ['API credit', e.agent === 'claude' ? on(app?.apiCredit, e.apiKey ? 'on: carries on billed to its API key when every account is at its limit' : 'on, but this account has no API key', 'off') : undefined],
@@ -264,7 +293,7 @@ export const accounts: Area = {
           return ctx.out([`Added “${made.name}” (${made.id}) for ${PROGRAM[agent]}.`, `It is not signed in yet: hydor accounts sign-in ${made.id}`]);
         }
         if (!ctx.o.json) ctx.out(`Added “${made.name}” (${made.id}) for ${PROGRAM[agent]}.`);
-        const e: Entry = { ref: made.id, agent, main: false, name: made.name, status: { agent, loggedIn: false }, apiKey: false, used: false };
+        const e: Entry = { ref: made.id, agent, own: false, name: made.name, status: { agent, loggedIn: false }, apiKey: false, used: false, picked: false };
         const f = await signIn(ctx, e, str(v, 'method'));
         if (ctx.o.json) return ctx.json({ account: made, flow: f });
         ctx.out(`“${made.name}” is signed in.`);
@@ -296,9 +325,9 @@ export const accounts: Area = {
       examples: ['hydor accounts sign-out work'],
       async run(ctx, [given]) {
         const e = await findAccount(ctx, given);
-        if (!(await ctx.confirm(`Sign out of ${e.main ? e.name : `${PROGRAM[e.agent]} (${e.name})`}?${e.main ? ' This signs the program out for every terminal and editor that uses it.' : ''}`)))
+        if (!(await ctx.confirm(`Sign out of ${e.own ? e.name : `${PROGRAM[e.agent]} (${e.name})`}?${e.own ? ' This signs the program out for every terminal and editor that uses it.' : ''}`)))
           return ctx.out('Not signed out.');
-        const r = await ctx.conn.api('POST', `/api/accounts/${e.agent}/logout${e.main ? '' : `?account=${enc(e.ref)}`}`);
+        const r = await ctx.conn.api('POST', `/api/accounts/${e.agent}/logout${e.own ? '' : `?account=${enc(e.ref)}`}`);
         if (ctx.o.json) return ctx.json(r);
         ctx.out(`Signed out of ${e.name}.`);
       },
@@ -313,12 +342,12 @@ export const accounts: Area = {
       examples: ['hydor accounts remove work', 'hydor accounts remove work --wipe -y'],
       async run(ctx, [given], v) {
         const e = await findAccount(ctx, given);
-        if (e.main) throw new UsageError(`${e.name}’s own sign-in cannot be removed: hydor accounts sign-out ${e.ref} signs it out`);
+        if (e.own) throw new UsageError(`${e.name}’s own sign-in cannot be removed: hydor accounts sign-out ${e.ref} signs it out`);
         const wipe = !!v.wipe;
         if (!(await ctx.confirm(`Remove “${e.name}” (${PROGRAM[e.agent]})?${wipe ? ' Its sign-in and its sessions’ history are deleted for good.' : ' Its sessions leave the list.'}`)))
           return ctx.out('Not removed.');
         const r = await ctx.conn.api('DELETE', `/api/agent-accounts/${enc(e.ref)}${wipe ? '?wipe=1' : ''}`);
-        // New sessions were to start with it: back to the program's own sign-in.
+        // New sessions were to start with it: back to Automatic, an account with usage left.
         if (e.used) await ctx.conn.api('PUT', '/api/start', { runs: { [runKey(e.agent)]: { account: '' } } }).catch(() => {});
         if (ctx.o.json) return ctx.json(r);
         ctx.out(`Removed “${e.name}”.`);
@@ -327,16 +356,18 @@ export const accounts: Area = {
     {
       name: 'use',
       aliases: ['switch'],
-      args: [account],
-      summary: 'Start new sessions with this account',
-      help: 'What the start page opens with next time, for that program, on every device. Sessions already running keep theirs. Name claude, codex, grok or antigravity to go back to the program’s own sign-in.',
-      examples: ['hydor accounts use work', 'hydor accounts use claude'],
-      async run(ctx, [given]) {
+      args: [account, { name: 'program', kind: 'text', optional: true }],
+      summary: 'Start new sessions with it, or let Hydor pick',
+      help: 'What the start page opens with next time, for that program, on every device. Sessions already running keep theirs. automatic lets Hydor pick again: whichever account has the most usage left (add a program to change only that one).',
+      examples: ['hydor accounts use work', 'hydor accounts use claude', 'hydor accounts use automatic'],
+      async run(ctx, [given, program]) {
+        if (given && AUTOMATIC.includes(given.toLowerCase())) return automatic(ctx, program);
+        if (program !== undefined) throw new UsageError(`Only automatic takes a program after it: ${ctx.usage}`);
         const e = await findAccount(ctx, given);
         if (e.status.loggedIn === false && !(await ctx.confirm(`“${e.name}” is not signed in. Use it anyway?`))) return ctx.out('Left as it was.');
-        const r = await ctx.conn.api('PUT', '/api/start', { runs: { [runKey(e.agent)]: { account: e.main ? '' : e.ref } } });
+        const r = await ctx.conn.api('PUT', '/api/start', { runs: { [runKey(e.agent)]: { account: e.own ? OWN_ACCOUNT : e.ref } } });
         if (ctx.o.json) return ctx.json(r);
-        ctx.out(`New ${PROGRAM[e.agent]} sessions start with ${e.main ? 'its own sign-in' : `“${e.name}”`}.`);
+        ctx.out(`New ${PROGRAM[e.agent]} sessions start with ${e.own ? 'its own sign-in' : `“${e.name}”`}.`);
       },
     },
   ],

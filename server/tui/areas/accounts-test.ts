@@ -1,7 +1,7 @@
 // Checks for `hydor accounts` against a fake connection (test-kit.ts): list shows each program's own sign-in and the added
 // accounts and which one new sessions use; add makes an account and signs it in; sign-in follows the page's flow (a link, then a
 // pasted code or address for Claude Code and Codex's browser sign-in, or a one-time code noticed on the event socket for Codex's
-// device sign-in; Antigravity CLI's: a link, then the code Google's page shows, pasted back) and cancels it when it is given up; sign-out and remove ask first; use sets what new sessions start with.
+// device sign-in; Antigravity CLI's: a link, then the code Google's page shows, pasted back) and cancels it when it is given up; sign-out and remove ask first; use sets what new sessions start with (or automatic: whichever account has the most usage left).
 // Build and run:
 //   OUTDIR=dist/dev node scripts/build-server.mjs server/tui/areas/accounts-test.ts && DATA_DIR=/tmp/hydor-test-accounts node dist/dev/accounts-test.js
 import assert from 'node:assert/strict';
@@ -30,8 +30,9 @@ const accountsAnswer = {
     { id: 'acc1', agent: 'claude', name: 'Personal', status: { agent: 'claude', loggedIn: true, email: 'me@home.example' } },
     { id: 'acc2', agent: 'codex', name: 'Personal', status: { agent: 'codex', loggedIn: false } },
   ],
-  apiKeys: { main: true, acc1: false },
+  apiKeys: { own: true, acc1: false },
 };
+// Claude Code picks Personal; Codex has no pick (Automatic: each new session starts on an account with usage left).
 const routes = { 'GET /api/accounts': accountsAnswer, 'GET /api/bootstrap': { start: { runs: { claude: { account: 'acc1' }, codex: { account: '' } } } } };
 
 /** An event socket that the test feeds (`push`) with what the server would send. */
@@ -46,10 +47,19 @@ test('list shows the sign-ins and which one new sessions start with', async () =
   const { conn } = fakeConn(routes);
   const t = await run(conn, ['accounts']);
   assert.match(t.out, /·\s+Claude Code\s+its own sign-in\s+Claude Code\s+me@work\.example · Max · claudeai\s+API key saved/);
-  assert.match(t.out, /●\s+Codex\s+its own sign-in\s+Codex\s+Not signed in/);
+  assert.match(t.out, /·\s+Codex\s+its own sign-in\s+Codex\s+Not signed in/, 'Automatic: nothing marked');
   assert.match(t.out, /●\s+Personal\s+acc1\s+Claude Code\s+me@home\.example/);
   assert.match(t.out, /·\s+Personal\s+acc2\s+Codex\s+not signed in/);
+  assert.match(t.out, /● picked for new sessions\. Where none is, each starts on an account with usage left \(hydor accounts use <account> picks one, hydor accounts use automatic lets Hydor pick again\)\./);
   assert.deepEqual((await run(conn, ['accounts', 'list', '--json'])).json, [accountsAnswer]);
+});
+
+test('list with nothing picked: no account is marked, each program starts on one with usage left', async () => {
+  const { conn } = fakeConn({ ...routes, 'GET /api/bootstrap': { start: { runs: { claude: { account: '' }, codex: { account: '' } } } } });
+  const t = await run(conn, ['accounts']);
+  assert.doesNotMatch(t.out, /^●  /m, 'no row is marked (the footer’s ● is text)');
+  assert.match(t.out, /·\s+Claude Code\s+its own sign-in\s+Claude Code/);
+  assert.match(t.out, /·\s+Personal\s+acc1\s+Claude Code/);
 });
 
 const usage = {
@@ -84,8 +94,9 @@ test('show: the program, who is signed in, whether new sessions use it, usage, t
   assert.match(a.out, /^New sessions +● start with it$/m);
   assert.match(a.out, /^API key +none$/m);
   assert.match(a.out, /At its limit \(Week\), lifts in 2 days/);
-  // Codex has no API key; the usage that cannot be read says so.
+  // Codex has no API key; the usage that cannot be read says so. Nothing picked for it: Automatic.
   const c = await run(conn, ['accounts', 'info', 'codex']);
+  assert.match(c.out, /^New sessions +start on an account with usage left, this one or another \(hydor accounts use codex picks this one\)$/m);
   assert.match(c.out, /^State +Not signed in$/m);
   assert.match(c.out, /^API key +not used by Codex$/m);
   assert.doesNotMatch(c.out, /^API credit/m);
@@ -101,6 +112,21 @@ test('show: the program, who is signed in, whether new sessions use it, usage, t
   assert.equal(j.usage.windows.length, 2);
   assert.equal(j.autoSwitch, true);
   assert.equal(j.newSessions, false);
+  assert.equal(j.own, true);
+});
+
+test('show: the three texts of New sessions: picked here, another one picked, nothing picked', async () => {
+  const { conn } = fakeConn({ ...routes });
+  assert.match((await run(conn, ['accounts', 'show', 'acc1'])).out, /^New sessions +● start with it$/m);
+  assert.match((await run(conn, ['accounts', 'show', 'claude'])).out, /^New sessions +do not start with it \(hydor accounts use claude\)$/m);
+  // Codex has its own sign-in picked, so the added Codex account is not the one: do not start with it.
+  const other = fakeConn({ ...routes, 'GET /api/bootstrap': { start: { runs: { claude: { account: 'acc1' }, codex: { account: 'own' } } } } }).conn;
+  assert.match((await run(other, ['accounts', 'show', 'acc2'])).out, /^New sessions +do not start with it \(hydor accounts use Personal\)$/m);
+  assert.match((await run(other, ['accounts', 'show', 'codex'])).out, /^New sessions +● start with it$/m);
+  // Nothing picked for the program: each starts on one with usage left, this one or another.
+  const none = fakeConn({ ...routes, 'GET /api/bootstrap': { start: { runs: {} } } }).conn;
+  assert.match((await run(none, ['accounts', 'show', 'acc2'])).out, /^New sessions +start on an account with usage left, this one or another \(hydor accounts use Personal picks this one\)$/m);
+  assert.match((await run(none, ['accounts', 'show', 'codex'])).out, /^New sessions +start on an account with usage left, this one or another \(hydor accounts use codex picks this one\)$/m);
 });
 
 test('show: with the usage and the settings out of reach it still says what it knows', async () => {
@@ -244,7 +270,7 @@ test('Antigravity CLI: listed once the API sends it, one sign-in only (add is re
   assert.ok(!calls.some((c) => c.method === 'DELETE'), 'a finished sign-in is not cancelled');
   // Its picks are kept under acp:antigravity; signing out is the program's own.
   await run(conn, ['accounts', 'use', 'antigravity', '-y']);
-  assert.deepEqual(calls.filter((c) => c.method === 'PUT').at(-1)!.body, { runs: { 'acp:antigravity': { account: '' } } });
+  assert.deepEqual(calls.filter((c) => c.method === 'PUT').at(-1)!.body, { runs: { 'acp:antigravity': { account: 'own' } } });
   assert.equal((await run(conn, ['accounts', 'sign-out', 'antigravity', '-y'])).out, 'Signed out of Antigravity CLI.\n');
   await assert.rejects(run(conn, ['accounts', 'remove', 'antigravity', '-y']), (e) => e instanceof UsageError && /own sign-in cannot be removed/.test((e as Error).message));
 });
@@ -345,15 +371,24 @@ test('sign-out and remove ask first; the program’s own sign-in is not removed'
       ['DELETE', '/api/agent-accounts/acc1'],
       ['PUT', '/api/start'],
     ],
-    'it was the one new sessions used: back to its own',
+    'it was the one new sessions used: back to Automatic',
   );
+  assert.deepEqual(calls.at(-1)!.body, { runs: { claude: { account: '' } } });
   await assert.rejects(run(conn, ['accounts', 'remove', 'personal', '-y']), (e) => e instanceof UsageError && /fits 2 accounts/.test((e as Error).message));
 });
 
-test('use sets the account new sessions start with', async () => {
+test('use sets the account new sessions start with: the own sign-in is sent as own; automatic (or auto) with a program, or for all listed', async () => {
   const { conn, calls } = fakeConn({ ...routes, 'PUT /api/start': { ok: true } });
   assert.equal((await run(conn, ['accounts', 'use', 'claude'])).out, 'New Claude Code sessions start with its own sign-in.\n');
-  assert.deepEqual(calls.at(-1), { method: 'PUT', path: '/api/start', body: { runs: { claude: { account: '' } } } });
+  assert.deepEqual(calls.at(-1), { method: 'PUT', path: '/api/start', body: { runs: { claude: { account: 'own' } } } });
+  assert.equal((await run(conn, ['accounts', 'use', 'automatic'])).out, 'New sessions start on whichever account has the most usage left.\n');
+  assert.deepEqual(calls.at(-1)!.body, { runs: { claude: { account: '' }, codex: { account: '' } } });
+  assert.equal((await run(conn, ['accounts', 'use', 'auto', 'codex'])).out, 'New Codex sessions start on whichever account has the most usage left.\n');
+  assert.deepEqual(calls.at(-1)!.body, { runs: { codex: { account: '' } } });
+  assert.equal((await run(conn, ['accounts', 'use', 'automatic', 'Claude-Code'])).out, 'New Claude Code sessions start on whichever account has the most usage left.\n');
+  assert.deepEqual(calls.at(-1)!.body, { runs: { claude: { account: '' } } });
+  await assert.rejects(run(conn, ['accounts', 'use', 'claude', 'codex']), (e) => e instanceof UsageError && /Only automatic takes a program after it/.test((e as Error).message));
+  await assert.rejects(run(conn, ['accounts', 'use', 'automatic', 'gemini']), (e) => e instanceof UsageError && /claude, codex, grok or antigravity/.test((e as Error).message));
   assert.equal((await run(conn, ['accounts', 'switch', 'claude:personal'])).out, 'New Claude Code sessions start with “Personal”.\n');
   assert.deepEqual(calls.at(-1)?.body, { runs: { claude: { account: 'acc1' } } });
   const out = await run(conn, ['accounts', 'use', 'codex:personal'], { interactive: true, confirm: false });

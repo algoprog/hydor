@@ -46,3 +46,13 @@ export const ACP_ACCOUNT_IDS: Record<'grok' | 'antigravity', string> = { grok: G
 
 /** The programs' names, as the app shows them. */
 export const ACCOUNT_AGENT_NAMES: Record<AccountAgent, string> = { claude: 'Claude Code', codex: 'Codex', grok: 'Grok Build', antigravity: 'Antigravity CLI' };
+
+/**
+ * The account a session is started on when one is picked (the start page, the API): an added account's id, or this for the
+ * program's own sign-in, the one its terminal uses too. Nothing picked is Automatic: a signed-in account with usage left,
+ * whichever it is. No account comes before another.
+ */
+export const OWN_ACCOUNT = 'own';
+
+/** The name of the program's own account while its email is not known. */
+export const ownAccountName = (agent: AccountAgent): string => `${ACCOUNT_AGENT_NAMES[agent]}'s own account`;

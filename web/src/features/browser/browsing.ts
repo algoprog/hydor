@@ -30,6 +30,7 @@ import { activeBase } from '../../lib/theme';
 import { toast, toastError, useApp, useToasts } from '../../lib/store';
 import { desktopBrowser, nativePages, type TabStateChange } from './PageView';
 import { useBrowser } from './store';
+import { rememberedAccount } from '../accounts/accounts';
 
 export const KEY = BROWSING_KEY;
 
@@ -770,7 +771,7 @@ export const showHighlight = (id: string) =>
 export async function askAgent(prompt: string): Promise<boolean> {
   const { agent, acp } = lastAgent();
   const r = startSettings().runs?.[agentKey(agent, acp)] ?? {};
-  const account = useApp.getState().boot?.accounts.some((a) => a.id === r.account && a.agent === agent) ? r.account : undefined;
+  const account = rememberedAccount(useApp.getState().boot?.accounts, agent, r.account);
   try {
     const made = await post<{ key: string }>('/api/sessions', { agent, acpAgent: agent === 'acp' ? acp : undefined, prompt, model: r.model ?? undefined, account });
     openSession(made.key);
