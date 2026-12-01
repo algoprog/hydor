@@ -3,6 +3,18 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.127.3 · 1 December 2026
+
+Cutting a clip in the video editor works however often you cut, and the sound editor's spectrogram fills its clip on sharp screens.
+
+- **Cuts in the video editor**: cutting a clip that had been cut or trimmed before, plays at another speed or backwards, or is a
+  picture left each half as long as the whole, so a video grew with every cut (36 seconds became 64, then 92). Each half now has
+  its own part, with its own share of the volume line and of what is silenced.
+- **The viewer after a cut** could go black until you moved the playhead, when you changed the zoom or showed the grid, say. It
+  keeps its picture now, and so do overlays and the crop view.
+- **The spectrogram in the sound editor** was drawn too small, in the corner of its clip and over the clip's name, on screens with
+  more pixels (a Mac's Retina screen, or Windows at 150%). It fills its clip there now, and is as sharp as the screen.
+
 ## 0.127.2 · 1 December 2026
 
 A Codex session that has finished says so, and Codex's own subagents are off again in the sessions Hydor runs.
