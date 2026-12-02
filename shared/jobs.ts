@@ -139,6 +139,14 @@ export interface JobEntry {
   lastLine?: string;
   /** It ended, but how is not known: an adopted process (`job adopt`) that is gone, whose exit code no one saw. */
   exitUnknown?: boolean;
+  /**
+   * Hydor found it running on its own: its session's agent left it running (setsid, nohup, a trailing &, also through
+   * run_with_secrets) instead of starting it with `job`. Found and adopted jobs can be moved between Running and
+   * Servers (POST /api/jobs/:id/server): under Servers it no longer keeps its session Working.
+   */
+  found?: true;
+  /** The page can move it between Running and Servers (a registered job that runs: found, adopted or `job run`). */
+  movable?: true;
   /** Why it ended as it did, when known ("Waited for Build index, which failed", "Exit code 1"). */
   reason?: string;
   output?: JobOutput;
@@ -174,6 +182,12 @@ export interface JobsList {
  *  empty list clears what a person or agent set (the helper model may then tag it again). Returns `{ job: JobEntry }`. */
 export interface JobTagsSet {
   tags: string[];
+}
+
+/** POST /api/jobs/:id/server: a running registered job goes under Servers (`true`: it runs on its own, and no longer
+ *  keeps its session Working) or back among the jobs that run (`false`). Returns `{ ok: true }`. */
+export interface JobServerSet {
+  server: boolean;
 }
 
 /** GET /api/jobs?project=<id>: only that project's jobs (a group's: those of the projects it brings together too). */
