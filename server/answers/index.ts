@@ -1,14 +1,19 @@
 // Answer UIs (shared/answer-ui): an agent shows part of its reply as a card, a table, a chart, a map, a gallery or a small
 // tool, by writing a ```ui <name> block of JSON that the pages draw in place (web/src/components/answer); an answer with
 // several parts may hold several, and a session as many as its answers need. Every agent hears how when it starts
-// (server/formatting); this gives it find_ui, which finds the few UIs that fit what its answer shows, or each of its parts
-// (search.ts: by words and by meaning), and says the data each takes, with an example, so it can fill them in. Cards whose
-// data was written another way are told to the agent with the next message (slips.ts).
+// (server/formatting): what a UI is for and the kinds there are, not their names. This gives it find_ui, which finds the
+// UIs that fit what its answer shows, or each of its parts (search.ts: by words and by meaning): the best few a line each,
+// and the data and an example of the best, so it can fill them in and sees what else fits. With each message the app
+// names the few UIs its words find (suggest.ts). Cards whose data was written another way are told to the agent with the
+// next message (slips.ts).
 import { ANSWER_UI_GROUPS, ANSWER_UIS, answerUi, type AnswerUiSpec } from '../../shared/answer-ui/index.ts';
 import type { Feature, RunTool } from '../features/types.ts';
 import { dataRoutes } from './data.ts';
 import { findUis, UI_K, UI_MAX } from './search.ts';
 import { checkCards, takeCardNote } from './slips.ts';
+import { suggestsFor, suggestUis } from './suggest.ts';
+import { CONSOLE_ID } from '../agents/acp.ts';
+import { sessionExtra } from '../sessionExtra.ts';
 
 /** How agents write any UI: said once at the top of what find_ui returns. */
 export const HOW_TO_WRITE = [
@@ -34,9 +39,19 @@ export const REF_HOW = [
 /** The rules for reading from a source, when any of these UIs can. */
 const refHow = (specs: AnswerUiSpec[]) => (specs.some((s) => s.ref) ? [REF_HOW] : []);
 
-/** How many parts of one answer find_ui looks for at once, and how many UIs it gives for each unless k says. */
+/** How many parts of one answer find_ui looks for at once. */
 export const MAX_QUERIES = 6;
-const PART_K = 3;
+/**
+ * What find_ui gives for what an answer shows: the best UI_K for a lone query and fewer for each of several parts (UI_MAX
+ * lines in all), a line each, with the data and an example of only the best (FULL for a lone query, one for each part,
+ * SPECS in all with the ones named), so an agent sees what else fits without the whole of each in its context; another
+ * one's data is a find_ui by name away. In real sessions agents used the ones described in full.
+ */
+const FULL = 2;
+const SPECS = 6;
+/** The most UIs given by name at once. */
+const NAMED_MAX = 12;
+const lineOf = (s: AnswerUiSpec) => `${s.id}: ${s.title}. ${s.use}`;
 
 /** A UI as find_ui gives it: its name and title, what it is for, its data's type and an example of it. */
 export function describeUi(s: AnswerUiSpec, example = true): string {
@@ -65,9 +80,9 @@ export function findUiTool(): RunTool {
     name: 'find_ui',
     annotations: { readOnlyHint: true },
     description: [
-      `Finds the app's answer UIs that fit what your answer shows, among ${ANSWER_UIS.length} (cards, comparison tables, charts, maps, recipes, forecasts, itineraries, timelines, quizzes, calculators, galleries, product grids, code and more), each with the data it takes and an example, so you can show your answer in one: a \`\`\`ui <name> block of JSON in your reply, drawn in place in the app's look.`,
-      `Give query: what the answer shows, in a few words with a synonym or two ("compare three laptops by price and battery", "weather forecast for the week", "places to eat on a map"). It searches by words and by meaning; you get the best ${UI_K} (k for more or fewer).`,
-      `For an answer with several parts that each want a UI of their own, give queries instead, one for each part (["day-by-day trip itinerary", "weather forecast", "packing list"], up to ${MAX_QUERIES}): you get the best ${PART_K} for each. Give names to get the UIs you already know you want by name (["comparison", "follow-ups"]), with or without queries for the other parts.`,
+      `Finds the app's answer UIs that fit what your answer shows, among ${ANSWER_UIS.length} (cards, comparison tables, charts, maps, recipes, forecasts, itineraries, timelines, quizzes, calculators, galleries, product grids, code and more), with the data the best take and an example, so you can show your answer in one: a \`\`\`ui <name> block of JSON in your reply, drawn in place in the app's look.`,
+      `Give query: what the answer shows, in a few words with a synonym or two ("compare three laptops by price and battery", "weather forecast for the week", "places to eat on a map"). It searches by words and by meaning; you get the best ${UI_K}, a line each, the first ${FULL} with the data each takes and an example (k for more or fewer); get another one's data by its name.`,
+      `For an answer with several parts that each want a UI of their own, give queries instead, one for each part (["day-by-day trip itinerary", "weather forecast", "packing list"], up to ${MAX_QUERIES}): you get the best few for each, a line each, the best of each with its data and an example. Give names to get the UIs you already know you want by name (["comparison", "follow-ups"]), with or without queries for the other parts.`,
       'Call it in any turn of the conversation, as often as answers need: a part of an answer that is something to look at, compare, choose from, follow, try or practise reads better in a UI than in prose. Plain conversation, short answers and code changes stay text.',
     ].join(' '),
     inputSchema: {
@@ -75,7 +90,7 @@ export function findUiTool(): RunTool {
       properties: {
         query: { type: 'string', description: 'What the answer shows, in a few words.' },
         queries: { type: 'array', items: { type: 'string' }, description: `The parts of one answer that each want a UI, a few words each (up to ${MAX_QUERIES}).` },
-        k: { type: 'number', description: `How many to get (1 to ${UI_MAX}; ${UI_K} for a query, ${PART_K} for each of queries, unless set).` },
+        k: { type: 'number', description: `How many to get for each (1 to ${UI_MAX}; ${UI_K} for a query, a share of ${UI_MAX} for each of queries, unless set).` },
         names: { type: 'array', items: { type: 'string' }, description: 'UIs to get by name (the ones you know you want), alone or beside query or queries.' },
       },
     },
@@ -83,7 +98,7 @@ export function findUiTool(): RunTool {
       // One name or one part may come as text.
       const listed = (v: unknown): unknown[] => (Array.isArray(v) ? v : typeof v === 'string' && v.trim() ? [v] : []);
       const names = listed(args.names).map(String).filter((n) => n.trim());
-      const named = [...new Map(names.map((n) => answerUi(n)).filter((s): s is AnswerUiSpec => !!s).map((s) => [s.id, s])).values()].slice(0, UI_MAX);
+      const named = [...new Map(names.map((n) => answerUi(n)).filter((s): s is AnswerUiSpec => !!s).map((s) => [s.id, s])).values()].slice(0, NAMED_MAX);
       const unknown = names.filter((n) => !answerUi(n));
       const multi = listed(args.queries).length > 0;
       const parts = [...new Set([...listed(args.queries), ...listed(args.query)].map((q) => String(q ?? '').trim()).filter(Boolean))].slice(0, MAX_QUERIES);
@@ -91,34 +106,45 @@ export function findUiTool(): RunTool {
         if (!named.length) return { text: `No answer UI is called ${unknown.map((n) => `“${n}”`).join(', ')}. The UIs:\n${allUiNames()}`, isError: true };
         return [HOW_TO_WRITE, unknown.length ? `(No UI is called ${unknown.map((n) => `“${n}”`).join(', ')}.)` : '', ...named.map((s) => describeUi(s)), ...refHow(named)].filter(Boolean).join('\n\n');
       }
-      // The UIs named come first, each with its example; what the queries find comes after them, each UI described once.
-      const taken = new Set(named.map((s) => s.id));
-      const room = UI_MAX - named.length;
-      const first = [unknown.length ? `(No UI is called ${unknown.map((n) => `“${n}”`).join(', ')}.)` : '', ...named.map((s) => describeUi(s))].filter(Boolean);
-      const namedHead = named.length ? `The UIs you named (${named.map((s) => s.id).join(', ')}), then the` : 'The';
-      // Several parts of one answer: the best few for each, each UI described once.
-      if (parts.length > 1 || (parts.length === 1 && multi)) {
-        const kp = Math.max(1, Math.min(UI_MAX, Math.round(Number(args.k)) || PART_K));
-        const each = await Promise.all(parts.map(async (q) => ({ q, found: (await findUis(ctx.deps.db, q, kp)).found })));
-        // Each part's best first, then each part's second…: at most UI_MAX, each once; an example only for a part's best.
-        const order: { spec: AnswerUiSpec; best: boolean }[] = [];
-        for (let r = 0; r < kp; r++) for (const e of each) if (e.found[r] && !taken.has(e.found[r].spec.id) && !order.some((o) => o.spec.id === e.found[r].spec.id)) order.push({ spec: e.found[r].spec, best: r === 0 });
-        const shown = order.slice(0, room);
-        if (!shown.length && !named.length) return `No answer UI matched any of ${parts.map((q) => `“${q}”`).join(', ')}: answer in text, or call find_ui with other words, or by name. The UIs, by group:\n${allUiNames()}`;
-        const lines = each.map((e) => `- “${e.q}”: ${e.found.length ? e.found.map((f) => f.spec.id).join(', ') : 'none fits: text'}`);
-        const head = `${namedHead} answer UIs for each part of your answer, best first (each described once below; an example for each part's best, names gives the others' examples). Use the one that fits each part best, or text where none does.\n${lines.join('\n')}`;
-        return [head, HOW_TO_WRITE, ...first, ...shown.map((o) => describeUi(o.spec, o.best)), ...refHow([...named, ...shown.map((o) => o.spec)])].join('\n\n');
-      }
-      const query = parts[0] ?? '';
-      if (!query) return { text: 'Give query (what your answer shows, in a few words), queries (one for each part) or names.', isError: true };
-      const k = Math.max(1, Math.min(UI_MAX, Math.round(Number(args.k)) || UI_K));
-      const found = (await findUis(ctx.deps.db, query, Math.min(UI_MAX, k + named.length))).found.filter((f) => !taken.has(f.spec.id)).slice(0, Math.min(k, room));
-      if (!found.length && !named.length) return `No answer UI matched “${query}”: answer in text, or call find_ui with other words, or by name. The UIs, by group:\n${allUiNames()}`;
-      const head = `${namedHead} answer UIs that fit “${query}”, best first (${found.length} of ${ANSWER_UIS.length}). Use the one that fits best, or none if none does; find_ui again with other words finds others.`;
-      return [head, HOW_TO_WRITE, ...first, ...found.map((f) => describeUi(f.spec)), ...refHow([...named, ...found.map((f) => f.spec)])].join('\n\n');
+      if (!parts.length) return { text: 'Give query (what your answer shows, in a few words), queries (one for each part) or names.', isError: true };
+      return fits(ctx.deps.db, named, unknown, parts, multi, Math.round(Number(args.k)) || 0);
     },
   };
 }
+
+/**
+ * What the queries find, after the UIs named: each part's best few a line each, best first, and the best of each
+ * described in full (FULL of a lone query's), each UI once.
+ */
+async function fits(db: Parameters<typeof findUis>[0], named: AnswerUiSpec[], unknown: string[], parts: string[], multi: boolean, k: number): Promise<string> {
+  const several = parts.length > 1 || multi;
+  const per = k ? Math.max(1, Math.min(UI_MAX, k)) : several ? Math.max(3, Math.min(UI_K, Math.floor(UI_MAX / parts.length))) : UI_K;
+  const full = several ? 1 : FULL;
+  const taken = new Set(named.map((s) => s.id));
+  const each = await Promise.all(parts.map(async (q) => ({ q, found: (await findUis(db, q, Math.min(UI_MAX, per + named.length))).found.filter((f) => !taken.has(f.spec.id)).slice(0, per) })));
+  if (!each.some((e) => e.found.length) && !named.length) {
+    const asked = parts.length > 1 ? `any of ${parts.map((q) => `“${q}”`).join(', ')}` : `“${parts[0]}”`;
+    return `No answer UI matched ${asked}: answer in text, or call find_ui with other words, or by name. The UIs, by group:\n${allUiNames()}`;
+  }
+  const described: AnswerUiSpec[] = [];
+  for (let r = 0; r < full; r++)
+    for (const e of each) {
+      const s = e.found[r]?.spec;
+      if (s && !described.some((d) => d.id === s.id) && described.length + named.length < SPECS) described.push(s);
+    }
+  const below = new Set(described.map((s) => s.id));
+  const list = (e: (typeof each)[number]) => (e.found.length ? e.found.map((f, i) => `${i + 1}. ${lineOf(f.spec)}${below.has(f.spec.id) ? ' (described in full below: ready to use)' : ''}`).join('\n') : 'None fits: text.');
+  const namedHead = named.length ? `The UIs you named (${named.map((s) => s.id).join(', ')}) are described below. ` : '';
+  const head = several
+    ? `${namedHead}The answer UIs that fit each part of your answer, best first. The best of each part is described in full below (its data and an example), ready to use without asking again; only for another one listed, call find_ui with its name for its data. Use the one that fits each part best, or text where none does.`
+    : `${namedHead}The answer UIs that fit “${parts[0]}”, best first (${each[0].found.length} of ${ANSWER_UIS.length}); those marked are described in full below (their data and an example), ready to use without asking again. Only for another one listed, call find_ui with its name for its data. Use the one that fits best, or none if none does; find_ui with other words finds others.`;
+  const lists = several ? each.map((e) => `“${e.q}”:\n${list(e)}`) : [list(each[0])];
+  const notes = unknown.length ? [`(No UI is called ${unknown.map((n) => `“${n}”`).join(', ')}.)`] : [];
+  return [head, ...lists, HOW_TO_WRITE, ...notes, ...named.map((s) => describeUi(s)), ...described.map((s) => describeUi(s)), ...refHow([...named, ...described])].join('\n\n');
+}
+
+/** Custom, Hydor's own agent, which hears what goes with a message with its turn (turnNotes). */
+const isCustom = (s: { agent?: string; acpAgent?: string } | null | undefined) => s?.agent === 'acp' && s.acpAgent === CONSOLE_ID;
 
 export const answers: Feature = {
   id: 'answers',
@@ -128,4 +154,12 @@ export const answers: Feature = {
   // The cards of the turn's replies that did not hold what their UI takes, with the next message.
   turnEnd: checkCards,
   beforeMessage: (key) => takeCardNote(key),
+  // The few UIs a message's words find, with it (suggest.ts): Claude Code, Codex and the other agents' programs here,
+  // Custom with its turn, unless its model is a small one, told nothing of UIs.
+  aboutMessage(text, key, d) {
+    const s = d.sessions.summary(key);
+    if (!s || isCustom(s) || !suggestsFor(sessionExtra(d.db, key))) return null;
+    return suggestUis(d.db, text);
+  },
+  turnNotes: (s, d) => (s.lean || !suggestsFor(s.extra) ? null : suggestUis(d.db, s.query)),
 };

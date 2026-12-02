@@ -98,6 +98,7 @@ No topo:
 - **Diário**, **Semanal**, **Mensal** ou **Anual**: o período que os números contam, e uma barra por dia, semana, mês ou ano nos gráficos. A página lembra a sua escolha.
 - **Todos**, ou um agente: **Claude**, **Codex**, **Custom** e qualquer outro agente que tenha feito algo aqui (Gemini CLI, OpenCode…).
 - O chip de um modelo, quando você escolheu um só em **Por modelo** abaixo: a página passa a contar só esse modelo. Clique no chip (no **✕** dele) para ver todos os modelos de novo.
+- O chip de um projeto, quando você mostra um só projeto (com **Mostrar apenas este projeto** em **Por projeto** mais abaixo, ou **Ver em Atividade** na página de um projeto): a página passa a contar apenas as sessões desse projeto. Clique no chip (no **✕**) para ver todos os projetos de novo.
 - **Gráficos** ou **Tabela**.
 
 A linha ao lado deles informa o intervalo que os gráficos e a tabela cobrem (os últimos 30 dias, as últimas 26 semanas, os últimos 12 meses ou desde o início do seu histórico, ou todos os anos) e o seu fuso horário. Dias, semanas e meses seguem o seu fuso horário, e a semana começa na segunda-feira.
@@ -117,7 +118,7 @@ A pequena seta em um bloco compara com o período anterior, até o mesmo ponto: 
 Mais abaixo, nas duas visualizações, o período até agora de novo, como os blocos o contam:
 
 - **Por agente**: cada agente pelo nome (Claude Code, Codex, Custom, Gemini CLI e os outros que fizeram algo), com sessões, prompts, linhas, entrada e saída.
-- **Principais projetos**: as pastas com mais linhas alteradas.
+- **Por projeto**: as sessões, linhas, entrada, saída e custo da API de cada projeto, do mais caro ao mais barato, e **Fora de um projeto** por último, para as sessões que não estão em nenhum. Uma sessão conta para o projeto em que está, e um subagente conta para o projeto do seu líder. Clique em um projeto para ver os modelos dele logo abaixo, cada um com suas sessões, entrada, saída e custo da API; **Mostrar apenas este projeto** embaixo deles faz a página inteira contar só esse projeto (**Mostrar apenas estas sessões** para as sessões sem projeto). Com mais de doze projetos, **Mostrar tudo** lista o restante.
 - **Por modelo**: sessões, prompts, entrada, entrada em cache, saída e custo da API de cada modelo, tanto os do Custom (OpenRouter, Ollama, vLLM…) quanto os do Claude e do Codex, e os do Grok Build e do Antigravity CLI, que informam o que cada turno usou ao terminar. Clique em um modelo para ver a página inteira só com ele. Um modelo sem preço conhecido mostra **definir um preço**. Passe o mouse sobre um modelo para ver o preço por milhão de tokens e de onde ele vem ("your price" ou "public price table").
 
 No celular, os blocos ficam dois por linha, e algumas colunas da tabela são omitidas.
@@ -126,7 +127,7 @@ A página inicial resume o dia em uma linha sob a caixa de mensagem quando os ag
 
 ## Como os custos são estimados
 
-Os planos do Claude e do ChatGPT têm preço fixo, então o app mostra quanto o mesmo trabalho custaria nos preços da API (preços de pagamento por uso). Isso mostra o quanto você aproveita de um plano e quanto custaria um modelo pela API. A mesma estimativa aparece na linha de cada rodada concluída em uma sessão ("≈ $0.12", com suas partes em **Tempo e custo**) e na linha **Hoje** da página inicial; em um plano, os dois avisam isso quando você aponta o cursor para eles.
+Os planos do Claude e do ChatGPT têm preço fixo, então o app mostra quanto o mesmo trabalho custaria nos preços da API (preços de pagamento por uso). Isso mostra o quanto você aproveita de um plano e quanto custaria um modelo pela API. A mesma estimativa aparece na linha de cada rodada concluída em uma sessão ("≈ $0.12", com suas partes em **Tempo e custo**) e na linha **Hoje** da página inicial; em um plano, os dois avisam isso quando você aponta o cursor para eles. Ela também aparece em cada projeto: no cartão dele na página Projetos, para as últimas quatro semanas, e no cartão **Uso** da Visão geral dele (veja [Visão geral](/guide/projects#overview)).
 
 - Os preços vêm de uma tabela pública de preços (a do LiteLLM), que o app busca no máximo uma vez por dia e guarda para quando estiver off-line.
 - Os preços que você mesmo definir têm prioridade sobre os da tabela.
@@ -181,6 +182,7 @@ Não há um botão para limpar a Atividade. Excluir uma sessão você mesmo (o m
 - "Ative a retomada de sessões depois dos limites de uso."
 - "Continue minha sessão 'Refatorar autenticação' quando o limite do Codex for renovado."
 - "Quanto o trabalho do mês passado teria custado nos preços da API, por modelo?"
+- “Quanto cada um dos meus projetos custou nos preços da API neste mês, e com quais modelos?”
 - "Como esta semana se compara com a semana passada até agora?"
 - "Por que a linha Hoje da minha página inicial mostra $3,10 se estou em um plano?"
 - "Conte meus modelos do Ollama como gratuitos nas estimativas de custo."

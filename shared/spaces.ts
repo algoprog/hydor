@@ -76,6 +76,12 @@ export interface SpaceActivity {
   prompts: number;
   /** Messages per day, oldest first, one for each of `days`. */
   byDay: number[];
+  /** Its sessions' tokens in those days: input not served from the cache, input from the cache, and output. */
+  tokensIn: number;
+  tokensCached: number;
+  tokensOut: number;
+  /** What those tokens would cost at API prices, in dollars (the models with a known price only). */
+  cost: number;
 }
 
 /** The projects' work, day by day (GET /api/projects/activity). */

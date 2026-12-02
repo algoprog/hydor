@@ -31,6 +31,7 @@ import { deleteSpace, SpaceMenu } from './ProjectMenu';
 import { activityText, PersonMark, useShares } from './ShareDialog';
 import { openShareDialog } from './ShareHost';
 import { cameLine, SyncBadge } from './SyncMark';
+import { ProjectUsage } from './ProjectUsage';
 import { RecentFiles } from './RecentFiles';
 import { SpaceFiles } from './SpaceFiles';
 import { SpaceSkillsTab } from './SpaceSkills';
@@ -240,6 +241,15 @@ function OverviewTab({ s, view, keys, memory, onTab }: { s: Space; view?: SpaceV
         />
       </div>
       <aside className="min-w-0 space-y-5">
+        <ProjectUsage
+          s={s}
+          sessions={view?.sessions ?? sessions.length}
+          card={(action, body) => (
+            <Card title="Usage" action={action}>
+              {body}
+            </Card>
+          )}
+        />
         <SharedWith s={s} />
         <Card title="Every session here">
           <div className="divide-y divide-line border-t border-line">
