@@ -27,6 +27,8 @@ import { anchorPending } from './anchors.ts';
 import { checkDrift, recheckDrift, setDriftState } from './drift.ts';
 import { learn, type Ask } from './learn.ts';
 import { promoteNotes } from './promote.ts';
+import { removeTriggers } from './triggers.ts';
+import { backfillTriggers } from './triggers-backfill.ts';
 import { refileNotes } from './refile.ts';
 import { by, batches as batchesOf, change, day, numbers, textOk } from './tidy-parts.ts';
 import { anyWords, wordHits } from './search.ts';
@@ -434,6 +436,7 @@ export function tidy(db: DB, ask: Ask, o: number | { now?: number; learn?: boole
         ['moving notes to their projects', () => refileNotes(db, ask, now)],
         ['moving notes into the wiki', () => promoteNotes(db, ask, now, { digestAsk })],
         ['comparing notes with AGENTS.md', () => agentsmdStep(db, ask, now)],
+        ['giving rules their triggers', () => backfillTriggers(db, ask, now)],
       ];
       for (const [what, run] of steps) {
         try {
@@ -475,7 +478,8 @@ export function undoTidy(db: DB, index: number): TidyReport {
   if (c.undone) return r;
   const cur = getEntry(db, c.entry);
   const who = { source: 'user' as const, why: 'Undone from the tidy-up' };
-  if (c.action === 'added') {
+  if (c.triggers) removeTriggers(db, c.entry, c.triggers);
+  else if (c.action === 'added') {
     if (cur) deleteEntry(db, c.entry, who);
   } else if (c.action === 'updated') {
     if (!cur) throw new Error('That entry is gone');

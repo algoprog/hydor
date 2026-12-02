@@ -138,6 +138,8 @@ export interface MemoryChange {
   text?: string;
   /** For "moved" (from About you to a project): the topics' links taken away (parent, child), to put back when undone. */
   links?: [number, number][];
+  /** For an "updated" that only gave a rule triggers (the tidy-up): the `when` items added, taken away again when undone. */
+  triggers?: string[];
   why?: string;
   /** The conversation it was learned from, or that showed it wrong or true (the tidy-up). */
   session?: string;
