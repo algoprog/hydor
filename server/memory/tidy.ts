@@ -29,7 +29,6 @@ import { learn, type Ask } from './learn.ts';
 import { promoteNotes } from './promote.ts';
 import { refileNotes } from './refile.ts';
 import { by, batches as batchesOf, change, day, mergedBasis, numbers, textOk } from './tidy-parts.ts';
-import { foldNotes } from './fold.ts';
 import { archiveEvents, dissolveTopics, giveAreas, typeNotes } from './lean.ts';
 import { anyWords, wordHits } from './search.ts';
 import { addEntry, childrenOf, deleteEntry, entries, getEntry, MAX_SUMMARY, MAX_TEXT, memorySchema, moveEntry, moveLinks, placeKey, restoreEntry, restoreLinks, setBasis, setExpiry, setLinks, setTitles, setType, updateEntry, type Place } from './store.ts';
@@ -426,10 +425,9 @@ export function tidy(db: DB, ask: Ask, o: number | { now?: number; learn?: boole
         ['moving notes to their projects', () => refileNotes(db, ask, now)],
         ['moving notes into the wiki', () => promoteNotes(db, ask, now, { digestAsk })],
         ['comparing notes with AGENTS.md', () => agentsmdStep(db, ask, now)],
-        // The leaner store: what each note is, events out of the way, repeated lessons folded into runbooks, small topics gone.
+        // The leaner store: what each note is, events out of the way, small topics gone.
         ['typing notes', () => typeNotes(db, ask, now)],
         ['archiving old events', async () => archiveEvents(db, now)],
-        ['folding notes into runbooks', () => foldNotes(db, ask, now)],
         ['dissolving small topics', async () => dissolveTopics(db, now)],
       ];
       for (const [what, run] of steps) {

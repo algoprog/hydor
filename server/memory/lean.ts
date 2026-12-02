@@ -5,7 +5,6 @@
 // - dissolveTopics: a topic that sums up fewer than three active notes is deleted (its notes are in the index again);
 // - giveAreas: each note gets the area it is about, with no helper: the wiki area whose hub reads most like it, else the
 //   first folders of the files it names. It is the index's grouping when the index overflows (inject.ts).
-// The fold into runbooks is fold.ts.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';

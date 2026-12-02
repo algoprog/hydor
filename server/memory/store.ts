@@ -15,8 +15,6 @@ import { sessionExtra } from '../sessionExtra.ts';
 /** The longest a note may be; topics and profiles, which sum several up, get more. */
 export const MAX_TEXT = 500;
 export const MAX_SUMMARY = 800;
-/** The longest a runbook note the tidy-up folds several into may be (`remember` stays at MAX_TEXT). */
-export const FOLD_TEXT = 1000;
 /** An event note ends this many days after it is saved unless it has an end date; then it is archived (not deleted). */
 export const EVENT_DAYS = 14;
 export const EVENT_MS = EVENT_DAYS * 86400_000;
@@ -388,7 +386,7 @@ export function cleanProfile(t: string, max = PROFILE_CHARS): string {
 const maxFor = (kind: MemoryKind) => (kind === 'note' ? MAX_TEXT : MAX_SUMMARY);
 
 /** An entry's text as stored: the user's profile keeps its lines, everything else is one paragraph. */
-const clean = (e: { scope: MemoryScope; kind: MemoryKind }, text: string, max?: number) => (isUserProfile(e) ? cleanProfile(text) : cleanText(text, max ?? maxFor(e.kind)));
+const clean = (e: { scope: MemoryScope; kind: MemoryKind }, text: string) => (isUserProfile(e) ? cleanProfile(text) : cleanText(text, maxFor(e.kind)));
 
 /** Told of every change to the entries, with the place when it is one (vectors.ts keeps a copy per place). */
 type Listener = (db: DB, place?: Place) => void;
@@ -424,13 +422,13 @@ const cleanTitle = (t: unknown) => (typeof t === 'string' && t.trim() ? cleanTex
 
 export function addEntry(
   db: DB,
-  e: { scope: MemoryScope; scopeKey: string; text: string; kind?: MemoryKind; expiresAt?: number; basis?: MemoryBasis; title?: string; finding?: FindingData; type?: MemoryType; area?: string; maxText?: number },
+  e: { scope: MemoryScope; scopeKey: string; text: string; kind?: MemoryKind; expiresAt?: number; basis?: MemoryBasis; title?: string; finding?: FindingData; type?: MemoryType; area?: string },
   by: ChangeBy,
 ): MemoryEntry {
   memorySchema(db);
   const at = by.at ?? Date.now();
   const kind = e.kind ?? (e.finding ? 'finding' : 'note');
-  const text = clean({ scope: e.scope, kind }, e.finding ? findingText(e.finding) : e.text, e.maxText);
+  const text = clean({ scope: e.scope, kind }, e.finding ? findingText(e.finding) : e.text);
   const scopeKey = e.scope === 'global' ? '' : e.scopeKey;
   const id = db.transaction(() => {
     const r = db
@@ -455,8 +453,7 @@ export function updateEntry(db: DB, id: number, text: string, by: ChangeBy, o: {
   // A finding's text is written from its data: only updateFinding changes it, so the two never differ.
   if (cur.kind === 'finding') throw new Error(`#${id} is a finding: its text is written from its verdict and words`);
   const at = by.at ?? Date.now();
-  // A folded runbook (longer than a note may be written) keeps its room when it is corrected.
-  const next = clean(cur, text, cur.kind === 'note' && cur.text.length > MAX_TEXT ? FOLD_TEXT : undefined);
+  const next = clean(cur, text);
   if (next === cur.text) {
     if (o.basis && o.basis !== cur.basis) setBasis(db, id, o.basis, by);
     return { before: cur.text, entry: getEntry(db, id)! };
@@ -572,7 +569,7 @@ export function restoreEntry(db: DB, id: number, by: ChangeBy, text?: string): b
   const cur = getEntry(db, id);
   if (!cur || cur.status === 'active') return false;
   const at = by.at ?? Date.now();
-  const next = text != null && cur.kind !== 'finding' ? clean(cur, text, cur.kind === 'note' && cur.text.length > MAX_TEXT ? FOLD_TEXT : undefined) : cur.text;
+  const next = text != null && cur.kind !== 'finding' ? clean(cur, text) : cur.text;
   db.transaction(() => {
     db.prepare("update memory_entries set status = 'active', text = ?, updated_at = ?, expires_at = case when expires_at <= ? then null else expires_at end where id = ?").run(next, at, at, id);
     log(db, id, 'restored', null, next, by, at);

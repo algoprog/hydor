@@ -23,7 +23,7 @@ import { findSessions } from './session-search.ts';
 import { projectOfSession, scopeFor, targetsFor } from './across.ts';
 import { exactNames, findNotes } from './search.ts';
 import { secretIn, steeringIn } from './secrets.ts';
-import { addEntry, basisOf, cleanText, deleteEntry, entries, EVENT_DAYS, EVENT_MS, FOLD_TEXT, MAX_TEXT, markHit, memoryOn, placesOf, reachableEntry, repoRoot, restoreEntry, sameText, sessionMemoryOn, setExpiry, setType, updateEntry, visibleEntry, type Place } from './store.ts';
+import { addEntry, basisOf, cleanText, deleteEntry, entries, EVENT_DAYS, EVENT_MS, markHit, memoryOn, placesOf, reachableEntry, repoRoot, restoreEntry, sameText, sessionMemoryOn, setExpiry, setType, updateEntry, visibleEntry, type Place } from './store.ts';
 import { endOfDay } from './tidy.ts';
 import { nearest, setVectors } from './vectors.ts';
 import { USER_PROFILE } from './about-user.ts';
@@ -34,12 +34,12 @@ const WHERE: Record<MemoryScope, string> = { global: 'about the user', repo: 'th
 /** A new note this alike (by meaning) to one kept is taken as the same (mDenseOn, note against note: the same in other
  * words measured 0.89 to 0.98, an update 0.82 to 0.91; below this the tidy-up still merges near-copies). */
 const SAME = 0.95;
-/** A new note this alike (by meaning) to a note or finding kept in its place is not saved until its writer says it is another fact. */
+/** A new note this alike (by meaning) to a note or finding kept in its place is saved, and those it is alike to are shown with it. */
 export const NEAR = 0.8;
 /** How many of the nearest are shown. */
 export const NEAR_SHOWN = 3;
 /** How much of each is shown. */
-const NEAR_CHARS = 200;
+const NEAR_CHARS = 120;
 
 /** The active notes and findings of a place nearest a new note's vector, at least `near` alike (the nearest first, at most `k`). */
 export function nearNotes(db: DB, place: Place, v: ArrayLike<number>, o: { near?: number; k?: number } = {}): MemoryEntry[] {
@@ -53,12 +53,12 @@ export function nearNotes(db: DB, place: Place, v: ArrayLike<number>, o: { near?
   return out;
 }
 
-/** What remember answers instead of saving a note that has near neighbours: them, and how to go on. */
-function nearAnswer(list: MemoryEntry[]): string {
+/** What remember adds to its answer when the note it saved has near neighbours: them, and how to keep one. */
+function nearAnswer(list: MemoryEntry[], saved: number): string {
   return [
-    'Not saved: memory already keeps a note or finding here that says nearly the same:',
+    'Memory also keeps notes here that say nearly the same:',
     ...list.map((e) => `#${e.id}${e.kind === 'finding' ? ' (a finding)' : ''}: ${e.text.length > NEAR_CHARS ? `${e.text.slice(0, NEAR_CHARS - 1).trimEnd()}…` : e.text}`),
-    `If yours corrects or adds to one, call remember again with replaces: <its number> and one merged note of at most ${MAX_TEXT} characters (a finding is changed with finding_record). If it is another fact, call remember again with distinct: true.`,
+    `If yours repeats or corrects one of these, keep one: call remember with replaces: <that number> and the merged text, then forget #${saved}.`,
   ].join('\n');
 }
 
@@ -140,7 +140,7 @@ const REMEMBER: RunTool = {
     'One fact per note, in a short sentence that stands on its own: say what it is about and name things by their names (the project, tool, person or place), so that a later search in other words finds it. A rule may say how you know it holds.',
     'Use it when the user asks you to remember something, or you learn something that will matter later. Say how you know it with "basis". Give "until" (YYYY-MM-DD) for what is true only until a date (a trip, a deadline).',
     'Give a "type" for every new note: preference or rule (how the user wants things done), decision (what was chosen, and why), pitfall (what goes wrong, and how to avoid it), fact (how things are), or event (what happened once: a release, a merge, a fix landed; git and the changelog hold it already). An event note is kept 14 days unless it has an "until", then archived; if the event taught something that holds later, save that lesson as a rule or pitfall.',
-    'If memory already keeps a note or finding here that says nearly the same, nothing is saved: you get those notes back. Call again with "replaces" and one merged note, or with "distinct" true when yours is another fact.',
+    'The note is saved at once. If memory already keeps notes here that say nearly the same, the answer lists up to three: if yours repeats or corrects one, call again with "replaces" and the merged text, then forget the new one.',
     'To correct or update a note, give its number as "replaces" rather than saving another. Never save passwords, keys or other secrets.',
   ].join(' '),
   inputSchema: {
@@ -156,7 +156,6 @@ const REMEMBER: RunTool = {
       until: { type: 'string', description: 'When it stops being true, as YYYY-MM-DD (or a date and time); after that agents no longer get it.' },
       replaces: { type: 'number', description: 'The number of a note this one corrects or updates: that note gets this text.' },
       type: { type: 'string', enum: MEMORY_TYPES, description: 'What the note is: preference, rule, decision, pitfall, fact (the default) or event (kept 14 days unless "until" is given).' },
-      distinct: { type: 'boolean', description: 'Save it although memory has a note or finding that says nearly the same: true only when yours is another fact, after remember showed you what was near.' },
     },
     required: ['text'],
   },
@@ -181,11 +180,9 @@ const REMEMBER: RunTool = {
       if (!old) throw new Error(`No note #${a.replaces} here to replace. recall lists the notes this session can see.`);
       if (isUserProfile(old)) throw new Error(`#${id} is the user's profile: change it with update_user_profile.`);
       if (old.kind === 'finding') throw new Error(`#${id} is a finding: record the later result with finding_record and replaces: ${id}.`);
-      // An archived note that is corrected is wanted again; a folded runbook keeps its room (FOLD_TEXT).
+      // An archived note that is corrected is wanted again.
       if (old.status === 'archived') restoreEntry(db, id, { ...by, why: 'Corrected' });
-      const body = old.kind === 'note' && old.text.length > MAX_TEXT ? cleanText(String(a.text ?? ''), FOLD_TEXT) : text;
-      if (body !== text && secretIn(body)) throw new Error('That note seems to hold a secret. Secrets are never saved to memory; leave it out.');
-      updateEntry(db, id, body, { ...by, why: 'Corrected' }, { basis });
+      updateEntry(db, id, text, { ...by, why: 'Corrected' }, { basis });
       if (type) setType(db, id, type);
       if (until) setExpiry(db, id, until, by);
       // Correcting a note is looking it up: it weighs in ranking.
@@ -205,9 +202,8 @@ const REMEMBER: RunTool = {
     const kept = near && visibleEntry(db, near.id, places);
     if (kept?.kind === 'finding') return `Already kept in other words as finding #${kept.id}: “${kept.text}”. A later result goes in with finding_record and replaces: ${kept.id}.`;
     if (kept) return `Already remembered in other words as #${kept.id}: “${kept.text}”. If this one corrects or adds to it, call remember again with replaces: ${kept.id}.`;
-    // Notes of the place that say nearly the same: shown, and nothing saved, unless this is said to be another fact.
-    const close = v && a.distinct !== true ? nearNotes(db, place, v) : [];
-    if (close.length) return nearAnswer(close);
+    // Notes of the place that say nearly the same: the note is saved, and they are shown with the answer.
+    const close = v ? nearNotes(db, place, v) : [];
     // What happened once is kept for two weeks (a session's notes go with the session).
     const noteType = type ?? 'fact';
     const ends = until ?? (noteType === 'event' && scope !== 'session' ? Date.now() + EVENT_MS : undefined);
@@ -216,7 +212,7 @@ const REMEMBER: RunTool = {
     changed(ctx);
     const done = `Remembered as #${e.id} (${WHERE[scope]}${ends ? `, until ${day(ends)}` : ''}${basis === 'inferred' ? ', not checked yet' : ''}).${
       noteType === 'event' && !until && ends ? ` An event note is kept ${EVENT_DAYS} days, then archived: if it taught something that holds later, save that lesson as a rule or pitfall.` : ''
-    }`;
+    }${close.length ? `\n${nearAnswer(close, e.id)}` : ''}`;
     // A note about the user that names a project is likely about that project instead.
     const named = scope === 'global' ? projectNamed(db, text) : null;
     if (!named) return done;

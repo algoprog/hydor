@@ -299,7 +299,7 @@ export function memoryRoutes(d: Deps) {
     return { ok: true };
   });
 
-  /** Brings back a deleted entry, or an archived one (an event note or a folded one: it is given to agents again). */
+  /** Brings back a deleted entry, or an archived one (an event note: it is given to agents again). */
   app.post('/api/memory/entries/:id/restore', async (req) => {
     const id = idOf((req.params as { id: string }).id);
     if (!restoreEntry(db, id, byUser())) throw new HttpError(404, 'That entry is not deleted or archived');
