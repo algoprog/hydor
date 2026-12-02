@@ -10,6 +10,9 @@ import { playgroundDoc, type PlayLang } from '../playground-doc';
 import { cx } from '../../ui';
 import { arr, Ask, Btn, Card, Chip, compact, Copy, fmtDate, fmtNum, Head, hostOf, isObj, LinkOut, Md, NameLink, num, Section, Seg, str, textOf, TONE, TONE_FILL, useAsk, useAui, useKept, useNow, words, yes, type AnswerUiView, type Data, type Tone } from '../kit';
 import { CopyMark } from '../../CopyMark';
+import { Changelog } from './code-changelog';
+import { Password } from './code-password';
+import { Schema } from './code-schema';
 
 // ---- shared pieces ---------------------------------------------------------------------------------------------------
 
@@ -2651,4 +2654,7 @@ export const CODE_UIS: Record<string, AnswerUiView> = {
   playground: Playground,
   walkthrough: Walkthrough,
   trace: Trace,
+  password: Password,
+  changelog: Changelog,
+  schema: Schema,
 };

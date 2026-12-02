@@ -8,6 +8,8 @@ import { useWidth } from '../charts';
 import { dotsAndCorners, placeLabels, quadrantOf, wrapName } from '../quadrant-layout';
 import { arr, Btn, Card, Chip, fmtNum, Head, isObj, LinkOut, Md, Meter, NameLink, num, Pic, Ring, Section, Seg, SentNote, seriesColor, Stars, str, textOf, TONE, TONE_FILL, toneOf, useAsk, useKept, usePicsOk, withUnit, words, yes, type AnswerUiView, type Composed, type Data, type Tone } from '../kit';
 import { localPoint } from '../../../lib/convZoom';
+import { ArgumentMap } from './compare-argument';
+import { FormUi } from './compare-form';
 
 /** A colour mixed into the panel's (or another): a tinted background or border that reads in both themes. */
 const mix = (color: string, pct: number, base = 'var(--panel)') => `color-mix(in srgb, ${color} ${pct}%, ${base})`;
@@ -1890,4 +1892,6 @@ export const COMPARE_UIS: Record<string, AnswerUiView> = {
   'decision-tree': DecisionTree,
   picker: Picker,
   venn: Venn,
+  form: FormUi,
+  'argument-map': ArgumentMap,
 };

@@ -831,4 +831,180 @@ Line = { time?: string, level?: "debug" | "info" | "warn" | "error" | "fatal", m
       autorun: true,
     },
   },
+  {
+    id: 'password',
+    title: 'Password generator',
+    group: 'code',
+    use: 'Makes new passwords in the browser, never taken from your data, to your options: length, character sets, symbols a site refuses, or a pronounceable style; shows strength, copies.',
+    keywords: 'password generator random strong secure passphrase pronounceable wifi login credentials entropy crack create',
+    shape: `{
+  title?: string
+  note?: md                     // the site's rules, or advice; never a password
+  style?: "random" | "pronounceable"   // pronounceable: built from syllables, easier to type and read out
+  length?: number               // 20 unless set
+  lower?: boolean               // a–z, on unless false
+  upper?: boolean               // A–Z
+  digits?: boolean              // 0–9
+  symbols?: boolean | string    // false for none, or only these ("!@#-_")
+  forbid?: string               // characters the site refuses ("<>&\\"")
+  avoidAmbiguous?: boolean      // leave out look-alikes (O 0 l 1 I)
+  minLength?: number            // the site's limits
+  maxLength?: number
+  count?: number                // how many to offer, 1 to 8
+}`,
+    example: {
+      title: 'A password for your new bank account',
+      note: 'The bank asks for 12 to 32 characters and refuses spaces, quotes and `<` `>`.',
+      length: 20,
+      symbols: true,
+      forbid: '<>"\'',
+      avoidAmbiguous: true,
+      minLength: 12,
+      maxLength: 32,
+      count: 3,
+    },
+  },
+  {
+    id: 'changelog',
+    title: 'Changelog',
+    group: 'code',
+    use: 'Release notes by version: dates, a summary and changes tagged new, improved, fixed, breaking or security, with links; filter by tag and search. What changed in software or a product.',
+    keywords: 'changelog release notes versions releases what’s new updates upgrade fixes breaking changes security history',
+    shape: `{
+  title?: string
+  url?: url                     // the project or its releases page
+  note?: md
+  versions: {
+    version: string
+    date?: date
+    title?: string
+    summary?: md
+    url?: url                   // this release's notes
+    changes?: {
+      type?: "new" | "improved" | "fixed" | "breaking" | "security"
+      text: md
+      area?: string             // the part it touches: "API", "iOS"
+      ref?: string              // what its link says: "#1234", a CVE's number
+      url?: url
+    }[]
+  }[]                           // newest first
+}`,
+    example: {
+      title: 'React 19',
+      url: 'https://react.dev/versions',
+      versions: [
+        {
+          version: '19.3.0', date: '2026-09-09', title: 'View Transitions and Fragment Refs', url: 'https://react.dev/blog/2026/09/09/react-19-3',
+          summary: 'Two APIs that were experimental are now stable.',
+          changes: [
+            { type: 'new', text: '`<ViewTransition>` animates elements as they enter, leave, move or resize.', area: 'react', url: 'https://react.dev/reference/react/ViewTransition' },
+            { type: 'new', text: 'Support for Trusted Types.', area: 'react-dom' },
+            { type: 'improved', text: 'Transitions render independently, so a slow one no longer holds up unrelated ones.', area: 'react', ref: '#37290', url: 'https://github.com/react/react/pull/37290' },
+            { type: 'fixed', text: '`useDeferredValue` no longer gets stuck on an old value.', area: 'react', ref: '#36134', url: 'https://github.com/react/react/pull/36134' },
+            { type: 'fixed', text: 'A `<ViewTransition>` crash in Mobile Safari.', area: 'react-dom', ref: '#35337', url: 'https://github.com/react/react/pull/35337' },
+          ],
+        },
+        {
+          version: '19.2.1', date: '2025-12-03', url: 'https://github.com/react/react/releases/tag/v19.2.1',
+          summary: 'A security release: upgrade at once if you use React Server Components.',
+          changes: [{ type: 'security', text: 'Fixes a critical remote code execution flaw in React Server Components, rated CVSS 10.0.', ref: 'CVE-2025-55182', url: 'https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components' }],
+        },
+        {
+          version: '19.2.0', date: '2025-10-01', url: 'https://react.dev/blog/2025/10/01/react-19-2',
+          changes: [
+            { type: 'new', text: '`<Activity />` hides part of the app while keeping its state.' },
+            { type: 'new', text: '`useEffectEvent` reads the latest values in an Effect without re-running it.' },
+            { type: 'new', text: 'Performance Tracks in Chrome DevTools profiles.' },
+            { type: 'improved', text: 'Server rendering reveals Suspense boundaries in batches.' },
+          ],
+        },
+        {
+          version: '19.0.0', date: '2024-12-05', title: 'React 19', url: 'https://react.dev/blog/2024/12/05/react-19',
+          changes: [
+            { type: 'new', text: 'Actions, with `useActionState` and `useOptimistic`.' },
+            { type: 'new', text: 'The `use` API reads a promise or context during render.' },
+            { type: 'improved', text: '`ref` is a plain prop of function components: no `forwardRef` needed.' },
+            { type: 'breaking', text: '`ReactDOM.render` and `ReactDOM.hydrate` are removed: use `createRoot` and `hydrateRoot`.', url: 'https://react.dev/blog/2024/04/25/react-19-upgrade-guide' },
+            { type: 'breaking', text: 'String refs are removed, as are `propTypes` and `defaultProps` on function components.', url: 'https://react.dev/blog/2024/04/25/react-19-upgrade-guide' },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    id: 'schema',
+    title: 'Database schema',
+    group: 'code',
+    use: 'Database tables with columns, keys, defaults, foreign keys and indexes: relations listed and drawn, search, and Copy as SQL giving CREATE TABLE statements for Postgres, MySQL or SQLite.',
+    keywords: 'database schema sql erd entity relationship diagram data model columns foreign key postgres mysql sqlite ddl',
+    shape: `{
+  title?: string
+  note?: md
+  dialect?: "postgres" | "mysql" | "sqlite"    // the SQL shown first (postgres unless set)
+  tables: {
+    name: string
+    note?: string
+    columns: Column[]
+    indexes?: { columns: string[], unique?: boolean, name?: string }[]
+  }[]
+}
+Column = {
+  name: string
+  type: string                  // "bigserial", "uuid", "text", "varchar(120)", "timestamptz"…
+  pk?: boolean                  // the primary key (on several columns: one key of them all)
+  nullable?: boolean            // may be NULL; NOT NULL unless true
+  unique?: boolean
+  default?: string | number | boolean    // as SQL ("now()"); a plain word is quoted
+  fk?: string                   // "table.column" it points to
+  onDelete?: "cascade" | "set null" | "restrict"
+  note?: string
+}`,
+    example: {
+      title: 'A small library’s loans',
+      dialect: 'postgres',
+      tables: [
+        {
+          name: 'members', note: 'Everyone with a library card',
+          columns: [
+            { name: 'id', type: 'bigserial', pk: true },
+            { name: 'email', type: 'text', unique: true },
+            { name: 'full_name', type: 'text' },
+            { name: 'joined_at', type: 'timestamptz', default: 'now()' },
+          ],
+        },
+        {
+          name: 'books',
+          columns: [
+            { name: 'id', type: 'bigserial', pk: true },
+            { name: 'isbn', type: 'varchar(13)', unique: true, nullable: true },
+            { name: 'title', type: 'text' },
+            { name: 'author', type: 'text' },
+            { name: 'year', type: 'integer', nullable: true },
+          ],
+          indexes: [{ columns: ['author', 'title'] }],
+        },
+        {
+          name: 'copies', note: 'Each physical copy on the shelves',
+          columns: [
+            { name: 'id', type: 'bigserial', pk: true },
+            { name: 'book_id', type: 'bigint', fk: 'books.id', onDelete: 'cascade' },
+            { name: 'shelf', type: 'varchar(20)' },
+            { name: 'condition', type: 'text', default: 'good' },
+          ],
+        },
+        {
+          name: 'loans',
+          columns: [
+            { name: 'id', type: 'bigserial', pk: true },
+            { name: 'copy_id', type: 'bigint', fk: 'copies.id', onDelete: 'restrict' },
+            { name: 'member_id', type: 'bigint', fk: 'members.id', onDelete: 'cascade' },
+            { name: 'loaned_on', type: 'date', default: 'current_date' },
+            { name: 'due_on', type: 'date' },
+            { name: 'returned_on', type: 'date', nullable: true, note: 'Empty while the book is out' },
+          ],
+          indexes: [{ columns: ['member_id'] }, { columns: ['copy_id', 'returned_on'] }],
+        },
+      ],
+    },
+  },
 ];

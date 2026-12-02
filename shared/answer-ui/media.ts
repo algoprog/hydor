@@ -421,4 +421,36 @@ export const MEDIA: AnswerUiSpec[] = [
       ],
     },
   },
+  {
+    id: 'exposure',
+    title: 'Exposure calculator',
+    group: 'media',
+    use: 'A photo exposure calculator: aperture, shutter and ISO stepped in stops, the exposure value, equivalent settings, an ND filter’s shutter, and the longest shutter for sharp stars.',
+    keywords: 'photography camera settings aperture shutter speed iso f-stop long exposure nd filter astrophotography star trails 500 npf',
+    shape: `{
+  title?: string
+  scene?: string                // what the suggested settings are for
+  aperture?: number             // the f-number you suggest (2.8)
+  shutter?: string | number     // "1/250", "20s" or seconds
+  iso?: number
+  nd?: number                   // an ND filter in stops, picked at the start (6 for ND64)
+  focal?: number                // the lens in mm: shows the longest shutter for sharp stars
+  sensor?: "full-frame" | "aps-c" | "aps-c-canon" | "micro-four-thirds" | "1-inch" | "medium-format"
+  megapixels?: number           // for the NPF rule (24 unless given)
+  declination?: number          // of the stars aimed at, in degrees (0: the celestial equator, where they move fastest)
+  stars?: boolean               // show the star-trail limits (on when focal is given)
+  tip?: md
+}`,
+    example: {
+      title: 'Milky Way over a mountain lake',
+      scene: 'A moonless night, away from town lights',
+      aperture: 2.8,
+      shutter: '20s',
+      iso: 3200,
+      focal: 20,
+      sensor: 'full-frame',
+      megapixels: 24,
+      tip: 'Focus on a bright star with the lens in manual, then take a test shot and zoom in on the corners.',
+    },
+  },
 ];

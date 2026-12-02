@@ -500,4 +500,108 @@ export const COMPARE: AnswerUiSpec[] = [
       note: 'MIND was put together from the other two, for the brain, at Rush University in 2015.',
     },
   },
+  {
+    id: 'form',
+    title: 'Form to fill in',
+    group: 'compare',
+    use: 'Several questions the user answers in place before you help: text, numbers with units, one or many choices, yes or no, scales, dates, ranking. Send my answers replies in one message.',
+    keywords: 'form questionnaire clarifying details intake survey preferences requirements need to know from you',
+    shape: `{
+  title?: string
+  intro?: md                    // why you ask, in a line
+  questions: {
+    question: string
+    type?: "text" | "long" | "number" | "choice" | "multi" | "yesno" | "scale" | "date" | "rank"   // text unless said; choice when it has options
+    required?: boolean          // marked, and needed before sending
+    hint?: md
+    options?: (string | { label: string, note?: string })[]   // choice, multi, rank (rank: first as you would put them)
+    other?: boolean             // choice, multi: with a box for another answer
+    unit?: string               // number: "km", "€", "people"
+    min?: number                // number; scale: 1 unless given (0 for a 0–10 scale)
+    max?: number                // number; scale: 5 unless given
+    ends?: string[]             // scale: what the lowest and the highest mean
+    placeholder?: string        // text, long, number
+    value?: string | number | boolean | string[]   // a suggested answer, filled in for them
+  }[]                           // 2 to 12
+}`,
+    example: {
+      title: 'A few things before I plan your running schedule',
+      intro: 'Your answers set the weekly distance, the long run and the rest days.',
+      questions: [
+        { question: 'Which race are you training for?', type: 'choice', required: true, options: ['5 km', '10 km', 'Half marathon', 'Marathon'], other: true },
+        { question: 'When is it?', type: 'date', required: true },
+        { question: 'How far do you run in a normal week now?', type: 'number', required: true, unit: 'km', min: 0, max: 300, placeholder: '20' },
+        { question: 'Which days can you run?', type: 'multi', options: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], value: ['Tuesday', 'Thursday', 'Saturday'] },
+        { question: 'How hard did your last long run feel?', type: 'scale', min: 1, max: 5, ends: ['Easy', 'All I had'] },
+        { question: 'Do you have any injury I should plan around?', type: 'yesno' },
+        { question: 'Put what matters most first', type: 'rank', options: ['Finishing comfortably', 'A faster time', 'Staying injury free', 'Short weekday sessions'] },
+        { question: 'Anything else?', type: 'long', placeholder: 'Past races, a time you hope for, holidays on the way…' },
+      ],
+    },
+  },
+  {
+    id: 'argument-map',
+    title: 'Argument map',
+    group: 'compare',
+    use: 'A claim with reasons for and against it, each with its own supporting or opposing points: strength marked, sources linked, branches that fold, and a verdict. For debates and evidence.',
+    keywords: 'argument debate claim reasons for against objections counterarguments rebuttal evidence logic reasoning thesis',
+    shape: `{
+  claim: md
+  context?: md                   // a line on what is meant
+  reasons: Reason[]              // for and against the claim
+  verdict?: md                   // where it comes out, in a line
+  leaning?: "for" | "against" | "mixed"
+}
+Reason = {
+  text: md
+  side: "for" | "against"        // for or against what it hangs under
+  strength?: number              // 1 weak, 2 fair, 3 strong
+  detail?: md                    // shown under it
+  sources?: { title: string, url?: url }[]
+  points?: Reason[]              // what supports or opposes this reason; two or three levels in all
+}`,
+    example: {
+      claim: 'Cities should make public transport free to ride',
+      context: 'Abolishing fares on buses, trams and metro for everyone, paid for from public budgets.',
+      reasons: [
+        {
+          side: 'for', strength: 2, text: 'More people ride',
+          sources: [{ title: 'Cats, Susilo & Reimal: Tallinn (TU Delft)', url: 'https://repository.tudelft.nl/record/uuid:771e9e18-f8e3-44fb-9fbc-0d09e7bd41ec' }],
+          detail: 'Public transport use in Tallinn rose **14%** within about a year of dropping fares.',
+          points: [
+            { side: 'for', strength: 2, text: 'In Kansas City, 17% of surveyed riders started taking the bus because it became free, and almost 40% of earlier riders rode more.', sources: [{ title: 'University of Kansas study', url: 'https://news.ku.edu/news/article/study-finds-kansas-city-fare-free-bus-policy-attracted-new-riders-increased-overall-use' }] },
+            { side: 'against', strength: 2, text: 'Tallinn’s rise was well below earlier studies, as service was already good and fares low.', sources: [{ title: 'Cats, Susilo & Reimal', url: 'https://repository.tudelft.nl/record/uuid:771e9e18-f8e3-44fb-9fbc-0d09e7bd41ec' }] },
+          ],
+        },
+        {
+          side: 'for', strength: 3, text: 'It helps people who have the fewest ways to get around',
+          detail: 'The Tallinn study found evidence that low-income residents became more mobile.',
+          points: [
+            { side: 'for', strength: 2, text: 'Kansas City’s new riders without a car made about five more trips a week than new riders who had one.', sources: [{ title: 'University of Kansas study', url: 'https://news.ku.edu/news/article/study-finds-kansas-city-fare-free-bus-policy-attracted-new-riders-increased-overall-use' }] },
+          ],
+        },
+        {
+          side: 'against', strength: 3, text: 'It hardly gets people out of their cars',
+          detail: 'New riders tend to be people who would have walked, cycled or stayed home.',
+          sources: [{ title: 'The Conversation: what researchers found', url: 'https://theconversation.com/would-you-ditch-your-car-if-public-transport-was-free-heres-what-researchers-have-found-133001' }],
+          points: [
+            {
+              side: 'for', strength: 2, text: 'Three years on in Tallinn, the car’s share of trips had slipped only from 31% to 28%, and walking from 12% to 7%.',
+              sources: [{ title: 'The Conversation', url: 'https://theconversation.com/would-you-ditch-your-car-if-public-transport-was-free-heres-what-researchers-have-found-133001' }],
+            },
+            { side: 'against', strength: 1, text: 'With dearer parking, congestion charges or fuel taxes beside it, free fares can lower car use more.' },
+          ],
+        },
+        {
+          side: 'against', strength: 2, text: 'The money would do more as better service',
+          points: [
+            { side: 'for', strength: 2, text: 'How well free fares work depends on service that is already clean and reliable.' },
+            { side: 'against', strength: 1, text: 'Where fares cover only a small part of the costs, little income is given up.' },
+          ],
+        },
+      ],
+      verdict: '**Worth weighing as a social policy**; on its own it is a weak answer to traffic.',
+      leaning: 'mixed',
+    },
+  },
 ];
