@@ -10,12 +10,13 @@
 //   characters per message      the text of what was delivered
 // Items without a judgment are left out of the precision counts and never count as a 2: the coverage line says how many
 // there are, and a result with a gap is not to be trusted (pool.js writes the tasks for them).
-//   node metrics.js --variants V0,V1,V2 [--sets test] [--name report] [--by message|session] [--boot 10000] [--judgments file]
+//   node metrics.js --variants V0,V1,V2 [--sets test] [--name report] [--by message|session] [--boot 10000] [--judgments file] [--messages sample.json]
+// --messages: only the messages of a pool.js sample (--budget), read from its file.
 //   node metrics.js --selftest      V0 against itself and against a thinned copy of itself, on synthetic judgments
 import fs from 'node:fs';
 import path from 'node:path';
 import { OUT, rng, type Item } from './common.ts';
-import { groupOf, indexMessages, loadJudgments, loadRun, tidOf, type RunRow } from './judgments.ts';
+import { groupOf, indexMessages, judgeKey, loadJudgments, loadRun, tidOf, type RunRow } from './judgments.ts';
 import { loadSessions } from './world.ts';
 
 const arg = (n: string, d?: string) => {
@@ -32,7 +33,8 @@ let variants = (arg('variants', selftest ? 'V0' : 'V0') as string).split(',');
 const sessions = loadSessions(sets);
 const idx = indexMessages(sessions);
 const runs = new Map<string, RunRow[]>();
-for (const v of variants) runs.set(v, loadRun(v).filter((r) => sets.includes(r.set)));
+const only = arg('messages') ? new Set((JSON.parse(fs.readFileSync(arg('messages') as string, 'utf8')).mids as string[]) ?? []) : null;
+for (const v of variants) runs.set(v, loadRun(v).filter((r) => sets.includes(r.set) && (!only || only.has(r.mid))));
 
 let judgments = loadJudgments(arg('judgments'));
 let synthetic = false;
@@ -63,6 +65,7 @@ const KINDS: Kind[] = [
   { id: 'later', title: 'Notes at later typed messages (option clicks included)', type: 'note', groups: ['later'] },
   { id: 'resume', title: 'Notes at resumes ("Continue where you left off")', type: 'note', groups: ['resume'] },
   { id: 'injected', title: 'Notes at injected messages (subagent replies, notices…)', type: 'note', groups: ['injected'] },
+  { id: 'pointers', title: 'Pointers (`#id · title` lines, judged by the full text of the note they point to; reported apart from full notes)', type: 'pointer', groups: ['first', 'later', 'resume', 'injected'] },
   { id: 'wiki', title: 'Wiki lines (every message)', type: 'wiki', groups: ['first', 'later', 'resume', 'injected'] },
   { id: 'skills', title: 'Skill hints (first messages)', type: 'skill', groups: ['first'] },
 ];
@@ -98,14 +101,14 @@ function unitsFor(kind: Kind): { units: Unit[]; coverage: { items: number; judge
     if (!rowOf.get(baseName)!.has(mid)) continue;
     const pool = new Map<string, number | undefined>();
     for (const v of variants)
-      for (const it of rowOf.get(v)!.get(mid)?.items ?? []) if (it.type === kind.type) pool.set(it.key, judgments.get(tidOf(mid, it.key))?.score);
+      for (const it of rowOf.get(v)!.get(mid)?.items ?? []) if (it.type === kind.type) pool.set(it.key, judgments.get(tidOf(mid, judgeKey(it)))?.score);
     const pool2 = [...pool.values()].filter((s) => s === 2).length;
     const u: Unit = { mid, session: mid.split(':')[0], pool2, per: {} };
     for (const v of variants) {
       const mine = (rowOf.get(v)!.get(mid)?.items ?? []).filter((it) => it.type === kind.type);
       const c: Cnt = { n: mine.length, nJ: 0, c2: 0, c1: 0, c0: 0, got2: 0, chars: mine.reduce((s, it) => s + it.text.length + 3, 0) };
       for (const it of mine) {
-        const s = judgments.get(tidOf(mid, it.key))?.score;
+        const s = judgments.get(tidOf(mid, judgeKey(it)))?.score;
         if (v === baseName) (items++, s != null && judged++);
         if (s == null) continue;
         c.nJ++;

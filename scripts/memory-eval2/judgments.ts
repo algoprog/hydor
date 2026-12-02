@@ -4,9 +4,11 @@
 // and item, never shown to a judge).
 import fs from 'node:fs';
 import path from 'node:path';
-import { OUT, sha, type Delivery, type Msg, type SessionRec } from './common.ts';
+import { OUT, sha, type Delivery, type Item, type Msg, type SessionRec } from './common.ts';
 
 export const tidOf = (mid: string, key: string) => `t_${sha(`${mid}|${key}`)}`;
+/** The key a delivered item is judged under: a pointer (`p:<id>`) as the note it points to (`n:<id>`), judged by its full text; the rest by their own key. */
+export const judgeKey = (it: Pick<Item, 'type' | 'key' | 'id'>) => (it.type === 'pointer' ? `n:${it.id}` : it.key);
 export const JUDG_DIR = path.join(OUT, 'judgments');
 export const JUDG_FILE = path.join(JUDG_DIR, 'judgments.jsonl');
 
@@ -17,10 +19,23 @@ export interface Judgment {
   by: string;
 }
 
+/**
+ * Every mark given so far: judgments.jsonl, and the judges' own output files (OUT/judgments/out-*.jsonl, lines {tid, score}), which
+ * count as marks too (a later file wins). `by` says where a mark came from.
+ */
 export function loadJudgments(file = JUDG_FILE): Map<string, Judgment> {
   const out = new Map<string, Judgment>();
-  if (!fs.existsSync(file)) return out;
-  for (const l of fs.readFileSync(file, 'utf8').split('\n')) if (l.trim()) out.set((JSON.parse(l) as Judgment).tid, JSON.parse(l));
+  const read = (f: string, by?: string) => {
+    if (!fs.existsSync(f)) return;
+    for (const l of fs.readFileSync(f, 'utf8').split('\n')) {
+      if (!l.trim()) continue;
+      const j = JSON.parse(l) as Judgment;
+      if (typeof j.tid === 'string' && (j.score === 0 || j.score === 1 || j.score === 2)) out.set(j.tid, { ...j, by: j.by ?? by ?? 'judge' });
+    }
+  };
+  read(file);
+  const dir = path.dirname(file);
+  if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir).filter((f) => /^out-.*\.jsonl$/.test(f)).sort()) read(path.join(dir, f), f);
   return out;
 }
 

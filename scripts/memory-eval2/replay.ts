@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import Database from 'better-sqlite3';
+import { kvSet } from '../../server/db.ts';
 import { memory } from '../../server/memory/index.ts';
 import * as search from '../../server/memory/search.ts';
 import { embed, stopMeaning, requestVector } from '../../server/memory/embed.ts';
@@ -26,13 +27,13 @@ const arg = (name: string, d?: string) => {
 const label = arg('label');
 if (!label) throw new Error('--label NAME is needed');
 const sets = (arg('sets', 'dev,test') as string).split(',');
-const tuning = JSON.parse(arg('tuning', '{}') as string) as Record<string, number>;
+const tuning = JSON.parse(arg('tuning', '{}') as string) as Record<string, unknown>;
 const only = arg('only')?.split(',');
 const dir = path.join(OUT, 'runs', label);
 fs.mkdirSync(dir, { recursive: true });
 
 // ---- the tuning ---------------------------------------------------------------------------------------------------
-const tun = (search as any).memoryTuning as Record<string, number> | undefined;
+const tun = (search as any).memoryTuning as Record<string, unknown> | undefined;
 if (Object.keys(tuning).length) {
   if (!tun) throw new Error('this checkout has no memoryTuning in server/memory/search.ts: it cannot be tuned (the baseline takes no --tuning)');
   for (const k of Object.keys(tuning)) if (!(k in tun)) throw new Error(`unknown tuning key ${k}; this checkout has ${Object.keys(tun).join(', ')}`);
@@ -44,7 +45,10 @@ const byId = new Map(notes.map((n) => [n.id, n]));
 let sessions = loadSessions(sets);
 if (only) sessions = sessions.filter((s) => only.includes(s.label));
 const db = scratchDb(path.join(dir, 'run.db'));
-const store = new Store(db, notes);
+// A replay measures what is delivered. The candidate also looks at what is typed to learn rules from it (capture.ts, with the
+// helper): that is E1's, so it is off here, which also keeps a replay from calling the helper.
+kvSet(db, 'memory.learn.enabled', '0');
+const store = new Store(db, notes, { keys: !!tun?.keys });
 const fake = new Map<string, FakeSession>();
 const d = fakeDeps(db, fake);
 
@@ -73,7 +77,13 @@ for (const { s, m } of todo) {
   try {
     if (m.via === 'spawn') {
       const resume = m.origin !== 'first';
-      const add = await at(m.ts, () => memory.spawn!({ agent: 'claude', key: s.key, cwd: s.cwd, runId: `run-${s.label}-${m.i}`, resume, extra: {}, prompt: text } as any, d));
+      // A Hydor subagent (set 'child', extract-children.ts): started with its lead as parent, and the notes the lead had been given
+      // before it began are what that session's given list holds (the candidate's package reads them; V0 ignores both).
+      if (s.lead) {
+        const put = db.prepare('insert or ignore into memory_given (key, ref, at, used) values (?, ?, ?, 0)');
+        for (const g of s.leadGiven ?? []) if (g.ts < m.ts && byId.has(g.id)) put.run(s.lead, `n:${g.id}`, g.ts);
+      }
+      const add = await at(m.ts, () => memory.spawn!({ agent: 'claude', key: s.key, cwd: s.cwd, runId: `run-${s.label}-${m.i}`, resume, extra: s.lead ? { parent: s.lead } : {}, prompt: text } as any, d));
       raw = (add as any)?.notes?.[0] ?? '';
       stableChars = ((add as any)?.instructions?.[0] ?? '').length;
       items = parseItems(raw, byId);

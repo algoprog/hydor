@@ -17,6 +17,9 @@ mkdir -p "$CK/scripts/memory-eval2" "$CK/dist/dev" "$OUT/runs/$LABEL"
   if [[ -f $CK/server/memory/triggers.ts ]]; then echo "import * as triggers_ from '../../server/memory/triggers.ts';"; echo 'export const triggers: any = triggers_;'; else echo 'export const triggers: any = null;'; fi
   if [[ -f $CK/server/memory/lean.ts ]]; then echo "import * as lean_ from '../../server/memory/lean.ts';"; echo 'export const lean: any = lean_;'; else echo 'export const lean: any = null;'; fi
   if [[ -f $CK/server/memory/triggers-backfill.ts ]]; then echo "import * as tb_ from '../../server/memory/triggers-backfill.ts';"; echo 'export const triggersBackfill: any = tb_;'; else echo 'export const triggersBackfill: any = null;'; fi
+  if [[ -f $CK/server/memory/capture.ts ]]; then echo "import * as capture_ from '../../server/memory/capture.ts';"; echo 'export const capture: any = capture_;'; else echo 'export const capture: any = null;'; fi
+  if [[ -f $CK/server/memory/keys.ts ]]; then echo "import * as keys_ from '../../server/memory/keys.ts';"; echo 'export const keys: any = keys_;'; else echo 'export const keys: any = null;'; fi
+  if [[ -f $CK/server/memory/prior.ts ]]; then echo "import * as prior_ from '../../server/memory/prior.ts';"; echo 'export const prior: any = prior_;'; else echo 'export const prior: any = null;'; fi
 } > "$CK/scripts/memory-eval2/optional.ts"
 export CUDA_VISIBLE_DEVICES=
 export MEMORY_EVAL2_OUT=$OUT

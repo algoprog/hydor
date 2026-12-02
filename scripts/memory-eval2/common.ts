@@ -65,7 +65,7 @@ export function shuffle<T>(xs: T[], rand: () => number): T[] {
 // ---- what the extraction writes -------------------------------------------------------------------------------
 
 /** dev and test are the two judged sets; extra holds the other sessions the user's repeats happened in (their commands only). */
-export type SetName = 'dev' | 'test' | 'extra';
+export type SetName = 'dev' | 'test' | 'extra' | 'child';
 
 /** How a message came into the session. */
 export type Origin =
@@ -165,6 +165,9 @@ export interface SessionRec {
   forgets: { ts: number; id: string; input: Record<string, unknown> }[];
   /** Counts of the tool calls not kept in `cmds` (Read, Edit, Write, Grep…). */
   other: Record<string, number>;
+  /** For a Hydor subagent (set 'child'): the session that started it, and the notes that session had been given before this one began. */
+  lead?: string;
+  leadGiven?: { ts: number; id: number }[];
 }
 
 export interface NoteVersion {
@@ -206,7 +209,7 @@ export const aliveAt = (n: NoteRec, ts: number) => n.created <= ts && (n.deleted
 
 /** One delivered item, as the replay records it. */
 export interface Item {
-  /** 'n:<id>' for a note, 'p:<id>' for a pointer (a one-line `#id · title` to a note that nearly bore on it), 'w:<path>' for a wiki line, 's:<name>' for a skill hint. */
+  /** 'n:<id>' for a note, 'p:<id>' for a pointer to one (a line `#id · title`), 'w:<path>' for a wiki line, 's:<name>' for a skill hint. */
   key: string;
   type: 'note' | 'pointer' | 'wiki' | 'skill';
   /** The text as the agent reads it (a note's line without its trailing [#id] mark). */

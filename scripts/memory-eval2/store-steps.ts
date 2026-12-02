@@ -38,8 +38,11 @@ const STEPS: Record<string, (db: any, ask: any, now: number) => Promise<unknown>
   backfill: async (db, ask, now) => {
     if (!tb?.backfillTriggers) return MISSING;
     const all: unknown[] = [];
+    // What the helper proposed for each note and what was kept or dropped (and why): OUT/runs/<label>/backfill-proposals.jsonl.
+    const onProposal = (e: any, kept: any[], dropped: any[]) =>
+      fs.appendFileSync(path.join(dir, 'backfill-proposals.jsonl'), JSON.stringify({ id: e.id, scope: e.scope, kept: kept.map((k) => `${k.kind === 'end' ? 'end:' : k.kind === 'tool' ? 'tool:' : ''}${k.pattern}${k.here ? ' @project' : ''}`), dropped }) + '\n');
     for (let r = 0; r < 12; r++) {
-      const got = await tb.backfillTriggers(db, ask, now);
+      const got = await tb.backfillTriggers(db, ask, now, { onProposal });
       all.push(...got);
       if (!got.length && !tb.backfillCandidates(db, now).length) break;
     }
@@ -97,13 +100,29 @@ try {
 const wanted = (arg('steps', 'types,events,topics,areas,backfill') as string).split(',');
 const status: Record<string, string> = {};
 let ask: any = null;
+/** Every helper call, counted: the cost of the run (the helper is a signed-in Claude Code or Codex one-shot, which reports no price). */
+const calls: { ms: number; promptChars: number; systemChars: number; answerChars: number; ok: boolean }[] = [];
+const counted = (inner: any) => async (q: any) => {
+  const t0 = Date.now();
+  const rec = { ms: 0, promptChars: String(q.prompt ?? '').length, systemChars: String(q.system ?? '').length, answerChars: 0, ok: false };
+  calls.push(rec);
+  try {
+    const r = await inner(q);
+    rec.answerChars = JSON.stringify(r ?? '').length;
+    rec.ok = true;
+    return r;
+  } finally {
+    rec.ms = Date.now() - t0;
+  }
+};
+fs.rmSync(path.join(dir, 'backfill-proposals.jsonl'), { force: true });
 for (const step of wanted) {
   if (!STEPS[step]) {
     status[step] = 'unknown step';
     continue;
   }
   try {
-    ask ??= helperAsk(db);
+    ask ??= counted(helperAsk(db));
     const t0 = Date.now();
     const r = await STEPS[step](db, ask, now);
     status[step] = r === MISSING ? 'waiting (this build has no such step)' : `ran in ${Math.round((Date.now() - t0) / 1000)} s${Array.isArray(r) ? `, ${r.length} changes` : typeof r === 'number' ? `, ${r} notes` : ''}`;
@@ -121,7 +140,8 @@ try {
   const pairs = audit.filter((a) => mine.has(a.id)).map((a) => [norm(a.type), mine.get(a.id)!]);
   if (pairs.length) k = { value: kappa(pairs.map((p) => p[0]), pairs.map((p) => p[1])), n: pairs.length, agree: pairs.filter((p) => p[0] === p[1]).length / pairs.length };
 } catch {}
-writeJson(path.join(dir, 'meta.json'), { label, out: outDb, before, after, steps: status, kappa: k, when: new Date().toISOString() });
-console.log(JSON.stringify({ label, before, after, steps: status, kappa: k }, null, 1));
+const helper = { calls: calls.length, failed: calls.filter((c) => !c.ok).length, promptChars: calls.reduce((n, c) => n + c.promptChars + c.systemChars, 0), answerChars: calls.reduce((n, c) => n + c.answerChars, 0), seconds: Math.round(calls.reduce((n, c) => n + c.ms, 0) / 1000) };
+writeJson(path.join(dir, 'meta.json'), { label, out: outDb, before, after, steps: status, kappa: k, helper, when: new Date().toISOString() });
+console.log(JSON.stringify({ label, before, after, steps: status, kappa: k, helper }, null, 1));
 db.close();
 process.exit(0);

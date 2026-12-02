@@ -1,0 +1,11 @@
+{
+  "_about": "Tunings of the candidate build for E0 and E4 (run with run-e4.sh). C0 is every new key at its off value: E0 compares it with V0. C is the shipped defaults (pointers, keys and childPackage on). The others change one key of C (\"from\" names the entry they start from).",
+  "C0": { "pointers": false, "pointerMax": 0, "gate": "zmin", "alphaGlobal": 0.6, "keys": false, "prior": "boost", "unusedOffset": 0, "explore": 0, "childPackage": false },
+  "C": {},
+  "bh": { "from": "C", "gate": "bh", "fdrQ": 0.1 },
+  "glob": { "from": "C", "alphaGlobal": 0.3 },
+  "actr": { "from": "C", "prior": "actr" },
+  "unused": { "from": "C", "unusedOffset": 0.5 },
+  "nokeys": { "from": "C", "keys": false },
+  "noptr": { "from": "C", "pointers": false }
+}

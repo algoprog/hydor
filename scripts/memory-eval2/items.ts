@@ -1,10 +1,11 @@
-// Reads what memory delivered (the text of a request block or a "newly relevant" addition) into items: notes, pointers
-// (`#id · title` lines: a note that nearly bore on the request, `p:<id>`), wiki lines and skill hints, each with a key that is the same in every variant, so deliveries can be pooled and compared.
+// Reads what memory delivered (the text of a request block or a "newly relevant" addition) into items: notes, wiki lines
+// and skill hints, each with a key that is the same in every variant, so deliveries can be pooled and compared.
 import type { Item, NoteRec } from './common.ts';
 
 const WIKI_HEAD = 'From this project’s wiki (wiki_read opens one):';
-const POINTER_HEAD = 'Also possibly related (recall #id for the full note):';
 const SKILL_HEAD = 'Skills that fit this task, found by its first message';
+const POINTER_HEAD = 'Also possibly related (recall #id for the full note):';
+const POINTER_LINE = /^#(\d+) · (.*)$/;
 const NOTE_ID = /\s*\[#(\d+)(?:,[^\]]*)?\]\s*$/;
 
 /** The wiki article's path in a line "- title — summary (area · wiki/…md)". */
@@ -16,6 +17,17 @@ export function parseItems(text: string, byId: Map<number, NoteRec>): Item[] {
   let part: 'notes' | 'wiki' | 'skills' | 'pointers' = 'notes';
   for (const raw of text.split('\n')) {
     const line = raw.trimEnd();
+    if (line.startsWith(POINTER_HEAD)) {
+      part = 'pointers';
+      continue;
+    }
+    if (part === 'pointers') {
+      const pm = POINTER_LINE.exec(line);
+      if (pm) {
+        out.push({ key: `p:${pm[1]}`, type: 'pointer', id: Number(pm[1]), text: line, scope: byId.get(Number(pm[1]))?.scope });
+        continue;
+      }
+    }
     if (line.startsWith(WIKI_HEAD)) {
       part = 'wiki';
       continue;
@@ -23,17 +35,6 @@ export function parseItems(text: string, byId: Map<number, NoteRec>): Item[] {
     if (line.startsWith(SKILL_HEAD)) {
       part = 'skills';
       continue;
-    }
-    if (line.startsWith(POINTER_HEAD)) {
-      part = 'pointers';
-      continue;
-    }
-    if (part === 'pointers') {
-      const m = /^#(\d+) · (.*)$/.exec(line);
-      if (m) {
-        out.push({ key: `p:${m[1]}`, type: 'pointer', text: m[2], id: Number(m[1]), scope: byId.get(Number(m[1]))?.scope });
-        continue;
-      }
     }
     if (!line.startsWith('- ')) {
       // A blank line, a place's title or a heading: back to notes unless it is the start of a wiki or skills part.

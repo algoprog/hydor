@@ -4,3 +4,6 @@
 export const triggers: any = null;
 export const lean: any = null;
 export const triggersBackfill: any = null;
+export const capture: any = null;
+export const keys: any = null;
+export const prior: any = null;
