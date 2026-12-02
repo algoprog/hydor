@@ -1598,7 +1598,7 @@ test('Claude Code: memory’s hook after reads and edits, in one --settings with
   assert.ok(!one.args.join(' ').includes(memoryHookToken(run)));
   const both = claudeSpec(base, { HYDOR_MEMORY_HOOKS: '1', HYDOR_WIKI_AUTO_HOOKS: '1', CLAUDE_CONFIG_DIR: cfg });
   assert.equal(both.args.filter((a) => a === '--settings').length, 1, 'one --settings');
-  assert.deepEqual(Object.keys(settingsOf(both.args).hooks).sort(), ['PostCompact', 'PostToolUse', 'PreCompact']);
+  assert.deepEqual(Object.keys(settingsOf(both.args).hooks).sort(), ['PostCompact', 'PostToolUse', 'PreCompact', 'PreToolUse']);
   assert.equal(settingsOf(claudeSpec(base, { CLAUDE_CONFIG_DIR: cfg }).args), null, 'memory off: no hook');
   fs.writeFileSync(path.join(cfg, 'settings.json'), JSON.stringify({ disableAllHooks: true }));
   assert.equal(settingsOf(claudeSpec(base, { HYDOR_MEMORY_HOOKS: '1', CLAUDE_CONFIG_DIR: cfg }).args), null, 'hooks turned off: none');

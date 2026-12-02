@@ -27,6 +27,8 @@ import { anchorPending } from './anchors.ts';
 import { checkDrift, recheckDrift, setDriftState } from './drift.ts';
 import { learn, type Ask } from './learn.ts';
 import { promoteNotes } from './promote.ts';
+import { removeTriggers } from './triggers.ts';
+import { backfillTriggers } from './triggers-backfill.ts';
 import { refileNotes } from './refile.ts';
 import { by, batches as batchesOf, change, day, mergedBasis, numbers, textOk } from './tidy-parts.ts';
 import { foldNotes } from './fold.ts';
@@ -431,6 +433,8 @@ export function tidy(db: DB, ask: Ask, o: number | { now?: number; learn?: boole
         ['archiving old events', async () => archiveEvents(db, now)],
         ['folding notes into runbooks', () => foldNotes(db, ask, now)],
         ['dissolving small topics', async () => dissolveTopics(db, now)],
+        // Rules and pitfalls learn the commands they are about, after typing and folding have said which notes those are.
+        ['giving rules their triggers', () => backfillTriggers(db, ask, now)],
       ];
       for (const [what, run] of steps) {
         try {
@@ -478,7 +482,8 @@ export function undoTidy(db: DB, index: number): TidyReport {
   if (c.undone) return r;
   const cur = getEntry(db, c.entry);
   const who = { source: 'user' as const, why: 'Undone from the tidy-up' };
-  if (c.action === 'added') {
+  if (c.triggers) removeTriggers(db, c.entry, c.triggers);
+  else if (c.action === 'added') {
     if (cur) deleteEntry(db, c.entry, who);
   } else if (c.action === 'updated') {
     if (!cur) throw new Error('That entry is gone');

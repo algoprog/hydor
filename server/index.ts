@@ -105,6 +105,7 @@ import { appWords } from './language/index.ts';
 import { noteEvents, notesOf } from './notes.ts';
 import { sessionExtra, setSessionExtra } from './sessionExtra.ts';
 import { memoryTouchRoutes, windowOf } from './memory/deliver.ts';
+import { triggerRoutes } from './memory/triggers.ts';
 import { exportRoutes } from './session-export.ts';
 import { isConfidential } from '../shared/confidential.ts';
 import { makeOf } from '../shared/content-asks.ts';
@@ -2365,6 +2366,8 @@ app.get('/agent/run/:token/context', async (req, reply) => {
 
 // Custom's tools and Claude Code's hook: the notes about the files they read or change (server/memory/deliver.ts).
 memoryTouchRoutes(app, { db, sessions });
+// And before a command or tool call: the rules that name it (server/memory/triggers.ts).
+triggerRoutes(app, { db, sessions });
 mcpRoutes(app, db, sessions, (key) => `${publicBase()}/s/${encodeURIComponent(key)}`);
 
 // ---- machines -----------------------------------------------------------------------------------

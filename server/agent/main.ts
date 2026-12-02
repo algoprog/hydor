@@ -515,6 +515,30 @@ async function memoryTouch(s: Session, p: Prepared, w: number, lean: boolean): P
   return out.length ? `\n${out.join('\n\n')}` : '';
 }
 
+/**
+ * Memory's rules about a command or tool about to run (server/memory/triggers.ts): the notes whose triggers fire on it, to
+ * add to what it returns, or for a rule the user said as never or always, a refusal of the call once (`deny`, the rule its
+ * reason). Only shell commands and MCP tools are asked about; a tiny window and a run with no app asks nothing.
+ */
+async function memoryAct(s: Session, p: Prepared, w: number, lean: boolean): Promise<{ text: string; deny: boolean }> {
+  const none = { text: '', deny: false };
+  if (!RUNTIME || PUBLIC_RUN || !p.tool || !p.args || p.error || w < TINY_WINDOW) return none;
+  const shell = p.tool.name === 'bash';
+  if (!shell && !p.tool.name.startsWith('mcp__')) return none;
+  try {
+    const r = await fetch(`${RUNTIME}/memory-act`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ tool: p.tool.name, command: shell ? String(p.args.command ?? '').slice(0, 20_000) : undefined, cwd: s.cwd, window: w, lean }),
+      signal: AbortSignal.timeout(2000),
+    });
+    const d: any = r.ok ? await r.json() : {};
+    return typeof d.text === 'string' && d.text.trim() ? { text: d.text.trim(), deny: d.deny === true } : none;
+  } catch {
+    return none;
+  }
+}
+
 /** The kinds of tools the session's assistant allows (server/assistants), or null for every tool. */
 async function assistantTools(): Promise<string[] | null> {
   if (!RUNTIME) return null;
@@ -763,9 +787,12 @@ async function turn(s: Session, blocks: any[]): Promise<string> {
       if (prepared[i].tool?.readOnly) while (j < prepared.length && prepared[j].tool?.readOnly) j++;
       await Promise.all(
         prepared.slice(i, j).map(async (p, k) => {
-          const r = await execute(s, p, guard, { ...ctxBase, catalog });
-          // Memory's notes about the file it read or changed, not given yet, with what the tool returned.
+          // Memory's rules about the command or tool: one that the user said as never or always stops the call, once.
+          const act = await memoryAct(s, p, w, small);
+          const r = await execute(s, act.deny ? { ...p, error: act.text } : p, guard, { ...ctxBase, catalog });
+          // Memory's notes about the file it read or changed, and its rules about what it ran, not given yet, with what the tool returned.
           if (r.ok) r.output += await memoryTouch(s, p, w, small);
+          if (!act.deny && act.text) r.output += `\n${act.text}`;
           results[i + k] = { id: p.c.id, name: p.tool?.name ?? p.c.name, ...r };
         }),
       );

@@ -24,6 +24,7 @@ import { noteChanges } from './extract.ts';
 import { addTouched, askRef, blockIds, blocksOf, clearGiven, dropGiven, givenRefs, idsOf, moveGiven, noteBlock, noteEpoch, noteRef, recordGiven, runRef, seeCompactions, seeUses, takeTouched, touchedFiles } from './given.ts';
 import { memoryBlock, memoryParts } from './inject.ts';
 import { memoryRoutes } from './routes.ts';
+import { actsOf, addActs, takeActs } from './triggers.ts';
 import { cursorOf, expireDue, keepBlock, keptBlock, learnOn, markGiven, memoryOn, sessionMemoryOn, setCursor, sweep, tidyOn, words } from './store.ts';
 import { helperAsk, tidy, tidyDue, titlesFor, untitled } from './tidy.ts';
 import { messageQuery, lastTypedMessage, threadText } from './thread.ts';
@@ -134,6 +135,8 @@ async function readTurns(d: Deps, key: string) {
     seeCompactions(db, key, items, from);
     const s = d.sessions.summary(key);
     if (s && !isCustom(s) && s.cwd) addTouched(key, touchedFiles(items, s.cwd, from));
+    // And the commands it ran, for the rules that name them (triggers.ts): they come with the next message.
+    if (s && !isCustom(s) && s.cwd) addActs(key, actsOf(items, s.cwd, from));
   } catch (e) {
     console.warn(`[memory] ${key}: what was used: ${(e as Error)?.message ?? e}`);
   }
@@ -228,9 +231,9 @@ export const memory: Feature = {
     if (started) dropGiven(d.db, key, [askRef(text)]);
     const space = wikiDeliverySpace(d.db, { key, cwd: s.cwd, extra });
     // What was typed in it and the conversation around it; nothing typed (a subagent's reply, a continuation) only has the
-    // notes of the files touched, and under three words only an exact name finds a note.
+    // notes of the files touched and the commands run, and under three words only an exact name finds a note.
     const asked = await messageQuery(d.db, d, key, text);
-    return messageAdditions(d.db, { key, cwd: s.cwd, query: asked.typed, vector: asked.vector, cls: 'full', wiki: space ? { space } : null, touched: takeTouched(key), search: !started && !!asked.typed });
+    return messageAdditions(d.db, { key, cwd: s.cwd, query: asked.typed, vector: asked.vector, cls: 'full', wiki: space ? { space } : null, touched: takeTouched(key), commands: takeActs(key), search: !started && !!asked.typed });
   },
   event(e, d) {
     // A session removed: what it was given goes with it.
@@ -239,6 +242,7 @@ export const memory: Feature = {
         if (!d.sessions.summary(key)) {
           clearGiven(d.db, key);
           takeTouched(key);
+          takeActs(key);
         }
   },
   turnEnd(t, d) {

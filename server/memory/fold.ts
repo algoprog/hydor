@@ -9,6 +9,7 @@ import type { MemoryChange, MemoryEntry } from '../../shared/memory.ts';
 import type { DB } from '../db.ts';
 import type { Ask } from './learn.ts';
 import { addEntry, addLinks, archiveEntry, entries, FOLD_TEXT, type Place } from './store.ts';
+import { moveTriggers } from './triggers.ts';
 import { batches, by, change, mergedBasis, shownNote, textOk } from './tidy-parts.ts';
 import { dot, vectorsOf } from './vectors.ts';
 
@@ -117,6 +118,8 @@ export function applyFolds(db: DB, raw: unknown, groups: MemoryEntry[][], now: n
     const e = addEntry(db, { scope: first.scope, scopeKey: first.scopeKey, text, type, basis, maxText: FOLD_TEXT }, { ...by(`Folds ${g.length} notes into one`), at: now });
     addLinks(db, e.id, g.map((x) => x.id));
     out.push(change(e, { action: 'added', after: e.text, why: `Folds ${g.length} notes into one` }));
+    // The runbook fires where its sources did (the sources keep theirs: undoing the fold brings them back whole).
+    for (const s of g) moveTriggers(db, s.id, e.id, { keep: true });
     for (const s of g) if (archiveEntry(db, s.id, { ...by(`Folded into #${e.id}`), at: now })) out.push(change(s, { action: 'archived', before: s.text, why: `Folded into #${e.id}` }));
   }
   return out;
