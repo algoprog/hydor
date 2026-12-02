@@ -212,9 +212,10 @@ const MEMORY_HOOK_TOOLS = 'Read|Edit|MultiEdit|Write|NotebookEdit';
  * Memory's hook before Claude Code runs a command or calls an MCP tool (server/memory/triggers.ts): it sends the tool's
  * name, the command (Bash) and the folder, and prints the app's answer: the rule notes whose triggers fire on it, added to
  * what the tool returns, or for a rule the user said as never or always, a refusal of the call, once. Its bearer is the
- * same as the file hook's, inherited at runtime. Gives up after 4 s: the call then goes on as it was.
+ * same as the file hook's, inherited at runtime. Gives up after 4 s: the call then goes on as it was. It uses the http module,
+ * not fetch: Node's fetch takes about 30 ms to load, on every command.
  */
-const MEMORY_ACT_SCRIPT = `let b='';process.stdin.setEncoding('utf8');process.stdin.on('data',x=>{if(b.length<1048576)b+=x});process.stdin.on('end',async()=>{try{const v=JSON.parse(b);const n=typeof v.tool_name==='string'?v.tool_name:'';if(!n)return;const i=v.tool_input||{};const r=await fetch(process.argv[1],{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+process.env.HYDOR_MEMORY_HOOK_TOKEN},body:JSON.stringify({session_id:v.session_id,tool_name:n,command:n==='Bash'&&typeof i.command==='string'?i.command.slice(0,20000):undefined,cwd:typeof v.cwd==='string'?v.cwd:undefined}),signal:AbortSignal.timeout(4000)});if(r.ok)process.stdout.write(await r.text())}catch{}});`;
+const MEMORY_ACT_SCRIPT = `let b='';process.stdin.setEncoding('utf8');process.stdin.on('data',x=>{if(b.length<1048576)b+=x});process.stdin.on('end',()=>{try{const v=JSON.parse(b);const n=typeof v.tool_name==='string'?v.tool_name:'';if(!n)return;const i=v.tool_input||{};const u=new URL(process.argv[1]);const d=JSON.stringify({session_id:v.session_id,tool_name:n,command:n==='Bash'&&typeof i.command==='string'?i.command.slice(0,20000):undefined,cwd:typeof v.cwd==='string'?v.cwd:undefined});setTimeout(()=>process.exit(0),4500).unref();const q=require('http').request({host:u.hostname,port:u.port,path:u.pathname,method:'POST',timeout:4000,headers:{'content-type':'application/json','content-length':Buffer.byteLength(d),authorization:'Bearer '+process.env.HYDOR_MEMORY_HOOK_TOKEN}},r=>{let o='';r.setEncoding('utf8');r.on('data',x=>o+=x);r.on('end',()=>{if(r.statusCode===200)process.stdout.write(o)})});q.on('error',()=>{});q.on('timeout',()=>q.destroy());q.end(d)}catch{}});`;
 /** The calls whose rules memory hears of: shell commands and the MCP tools. */
 const MEMORY_ACT_TOOLS = 'Bash|mcp__.+';
 
