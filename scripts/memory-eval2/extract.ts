@@ -147,8 +147,11 @@ interface Ent {
   title: string | null;
   basis: string | null;
   source: string;
+  hits: number;
+  uses: number;
+  hit_at: number | null;
 }
-const ents = db.prepare('select id, scope, scope_key, kind, text, status, created_at, updated_at, expires_at, title, basis, source from memory_entries').all() as Ent[];
+const ents = db.prepare('select id, scope, scope_key, kind, text, status, created_at, updated_at, expires_at, title, basis, source, hits, uses, hit_at from memory_entries').all() as Ent[];
 const hist = db.prepare('select entry, at, action, before, after from memory_history order by at, id').all() as { entry: number; at: number; action: string; before: string | null; after: string | null }[];
 const histOf = new Map<number, typeof hist>();
 for (const h of hist) (histOf.get(h.entry) ?? histOf.set(h.entry, []).get(h.entry)!).push(h);
@@ -163,7 +166,7 @@ const notes: NoteRec[] = ents.map((r) => {
   for (const u of ups) if (u.after !== versions[versions.length - 1].text) versions.push({ at: u.at, text: u.after! });
   if (versions[versions.length - 1].text !== r.text) versions.push({ at: r.updated_at, text: r.text });
   const gone = r.status === 'deleted' ? ([...hs].reverse().find((h) => h.action === 'deleted')?.at ?? r.updated_at) : null;
-  return { id: r.id, scope: r.scope, scopeKey: r.scope_key, kind: r.kind, created: r.created_at, deleted: gone, expires: r.expires_at, title: r.title, basis: r.basis, source: r.source, versions, children: kids.get(r.id) ?? [] };
+  return { id: r.id, scope: r.scope, scopeKey: r.scope_key, kind: r.kind, created: r.created_at, deleted: gone, expires: r.expires_at, title: r.title, basis: r.basis, source: r.source, hits: r.hits, uses: r.uses, hitAt: r.hit_at, versions, children: kids.get(r.id) ?? [] };
 });
 writeJson(path.join(OUT, 'notes.json'), notes);
 

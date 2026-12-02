@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { DB } from '../../server/db.ts';
 import { memorySchema } from '../../server/memory/store.ts';
-import { BYTES, quantize, VECTOR_MODEL } from '../../server/memory/vectors.ts';
+import { BYTES, dropVectorCache, quantize, VECTOR_MODEL } from '../../server/memory/vectors.ts';
 import { DB_BASE, OUT, assertCopy, readJson, readJsonl, sha, type NoteRec, type SessionRec } from './common.ts';
 
 const f32 = (b64: string) => new Float32Array(Buffer.from(b64, 'base64').buffer.slice(0));
@@ -65,6 +65,12 @@ export class Store {
   private linked = new Set<string>();
   private linksOf = new Map<number, [number, number][]>();
   now = 0;
+  /**
+   * What the use counters read: 'accrue' spreads each note's final hits and uses evenly over its life up to now (the app's
+   * counters of a past moment are not kept; the order of notes in a search leans on them), 'zero' leaves them at zero.
+   */
+  counts: 'accrue' | 'zero' = (process.env.MEMORY_EVAL2_COUNTS as 'accrue' | 'zero') || 'accrue';
+  private end = 0;
   constructor(
     readonly db: DB,
     readonly notes: NoteRec[],
@@ -78,6 +84,7 @@ export class Store {
         for (const id of [n.id, c]) (this.linksOf.get(id) ?? this.linksOf.set(id, []).get(id)!).push([n.id, c]);
       }
     }
+    this.end = Math.max(...notes.map((n) => Math.max(n.created, n.hitAt ?? 0, ...n.versions.map((v) => v.at))), 0);
     this.events.sort((a, b) => a.at - b.at || a.order - b.order || a.note.id - b.note.id);
     const f = path.join(OUT, 'vec-docs.json');
     if (!fs.existsSync(f)) throw new Error('no vec-docs.json: run embed-notes first');
@@ -95,6 +102,7 @@ export class Store {
   /** The store as it stood just before `ts`. */
   advance(ts: number) {
     const db = this.db;
+    const before = this.ptr;
     db.transaction(() => {
       while (this.ptr < this.events.length && this.events[this.ptr].at < ts) {
         const e = this.events[this.ptr++];
@@ -118,7 +126,20 @@ export class Store {
         } else db.prepare("update memory_entries set status = 'deleted', updated_at = ? where id = ?").run(e.at, n.id);
       }
     })();
+    // The app keeps each place's vectors in memory (vectors.ts block) and forgets them when it changes a note itself: it
+    // cannot know of changes made straight in the tables.
+    if (this.ptr !== before) dropVectorCache(db);
     this.now = ts;
+    if (this.counts === 'accrue') {
+      const upd = db.prepare('update memory_entries set hits = ?, uses = ?, hit_at = ? where id = ?');
+      db.transaction(() => {
+        for (const n of this.notes) {
+          if (!this.made.has(n.id) || (!n.hits && !n.uses)) continue;
+          const share = Math.min(1, Math.max(0, (ts - n.created) / Math.max(1, this.end - n.created)));
+          upd.run(Math.floor((n.hits ?? 0) * share), Math.floor((n.uses ?? 0) * share), n.hitAt && n.hitAt <= ts ? n.hitAt : null, n.id);
+        }
+      })();
+    }
   }
 }
 

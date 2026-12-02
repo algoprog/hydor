@@ -177,6 +177,10 @@ export interface NoteRec {
   title: string | null;
   basis: string | null;
   source: string;
+  /** Counters at the time the copy was made (hits: looked up with recall, uses: cited); the replay spreads them over the note's life. */
+  hits?: number;
+  uses?: number;
+  hitAt?: number | null;
   /** Texts over time, oldest first. */
   versions: NoteVersion[];
   children: number[];
