@@ -282,9 +282,26 @@ Two evaluations, each in a scripts folder, measure how notes are picked. Neither
 
 The settings in `memoryTuning` were chosen on the dev set; the test set is the evidence. Results:
 
-<!-- numbers -->
+The test set: 40 sessions not used for tuning (934 messages, 537 of them injected), the old and the new code replayed on the same copy, every item either of them delivered judged blind by language-model judges (four of them agreed at a weighted kappa of 0.85 to 0.95 on 30 shared items). Old → new, with the difference and its 95% interval where it says something:
 
-Caveats: one installation and one user; the store, the wiki and the skills a replay reads are those of now, not of each message; the judges' scores are the evidence, and an item without a score never counts as helpful. `scripts/memory-eval2/README.md` has the commands and every table.
+| Where | Items a message | Unrelated a message | Share judged clearly helpful | Helpful items of the pool found |
+|---|---|---|---|---|
+| First messages | 3.10 → 1.77 | 1.55 → 0.70 (−0.85 [−1.25, −0.47]) | 0.15 → 0.20 | 0.95 → 0.74 (−0.21 [−0.50, +0.08]) |
+| Later typed messages | 0.57 → 0.35 | 0.27 → 0.14 (−0.14 [−0.21, −0.07]) | 0.24 → 0.32 | 0.79 → 0.65 (−0.14 [−0.33, +0.06]) |
+| Resumes | 1.76 → 0.10 | 1.38 → 0.03 (−1.34 [−2.21, −0.62]) | 0.08 → 0.67 | 4 → 2 of 4 |
+| Injected (subagent replies, notices) | 0.37 → 0.29 | 0.14 → 0.12 | 0.15 → 0.16 | 0.88 → 0.74 (−0.15 [−0.38, +0.07]) |
+| Wiki lines (every message) | 0.29 → 0.16 | 0.13 → 0.05 (−0.07 [−0.10, −0.05]) | 0.26 → 0.36 | 0.87 → 0.65 (−0.22 [−0.36, −0.08]) |
+| Skill hints (first messages) | 1.95 → 0.28 | 1.52 → 0.15 (−1.38 [−1.75, −1.00]) | 0.06 → 0.09 | 5 → 1 of 5 |
+
+In all, the unasked notes, wiki lines and skill hints of a session fell by about two fifths in characters, the unrelated ones by more than half, and the clearly helpful ones by about a fifth: what was lost is mostly wiki lines (the only loss beyond noise) and the few skill hints that helped.
+
+- **Rules before a command** (`when`): replayed over every command of the test sessions with the triggers the tidy-up proposed on a copy, 505 notes were given, about 8 firings and 4,800 characters a session; judged, 241 helped at that moment, 172 were related and 92 came at the wrong moment. Only 3 of 82 procedural `recall` calls came after a firing of the same note (agents look procedures up while planning), and none of the user's repeated requests in the audit could have been prevented by one: they were things not done (commit, ship, an ETA in time from now), which no command triggers.
+- **`recall`**: showing only the notes that stand out (the rest by title) cut its answer from 11,314 to 2,868 characters a call, but agents went on to cite notes from every rank of the 25, so it would have shown in full 24% of the notes they used afterwards instead of 93%. It still shows 25 in full.
+- **`remember`**: refusing a save near another note (0.80) would have stopped 33% of new notes, and of 60 such saves judged, 11 were real duplicates or updates, 41 another fact on the same topic and 8 unrelated; it saves at once and lists the near notes instead.
+- **Types**: the helper's types agree with one rater's labels at a kappa of 0.64; no rule, pitfall or preference was typed as an event.
+- **Not kept**: folding groups of rule and pitfall notes into one runbook (1 group of 33 accepted on a copy of the real memory, also when asked for cases of one lesson rather than one procedure); a hubness correction (CSLS-style, by how alike a note is to the user's past messages in general: no gain on the dev set); searching a program's note that a background task ended (as many helpful notes found there as before, but about three unrelated items for each helpful one, at over half of all messages).
+
+Caveats: one installation and one user; the store, the wiki and the skills a replay reads are those of now, not of each message; the judges' scores are the evidence, and an item without a score never counts as helpful. `scripts/memory-eval2/README.md` has the commands.
 
 ### The November 2026 evaluation
 
