@@ -125,7 +125,7 @@ many there are and flags a gap. The self-test gives exactly 0 [0, 0] for V0 agai
 
 ```bash
 node dist/dev/store-steps.js --label S1                                # first the leaner store: its output has the triggers
-scripts/memory-eval2/run-replay.sh <candidate> C1 ... with REPLAY_SCRIPT=actions --db /tmp/memory-eval2/store-after.db --sets dev,test,extra
+REPLAY_SCRIPT=actions scripts/memory-eval2/run-replay.sh <candidate> C1 --db /tmp/memory-eval2/store-after.db --sets dev,test,extra
 node dist/dev/actions-report.js --label C1 --tasks --sets test        # firing notes as judge tasks
 node dist/dev/actions-report.js --label C1 --sets test                # firings and characters per session, judged precision, coverage, violations
 ```
@@ -144,7 +144,7 @@ machinery is tested with the base build's file-touch route (`--route /agent/clau
 
 ```bash
 node dist/dev/saves.js --part vectors [--near 0.75,0.8,0.85]     # needs no new code: prompt rate and duplicate catch rate from vectors
-scripts/memory-eval2/run-replay.sh <build> V0-saves  with REPLAY_SCRIPT=saves  --part tool   # the build's own remember tool on each call
+REPLAY_SCRIPT=saves scripts/memory-eval2/run-replay.sh <build> V0-saves --part tool   # the build's own remember tool on each call
 ```
 
 Part `vectors` replays each of the 593 historical new-note calls against the notes of that moment and reports the share the
@@ -161,9 +161,9 @@ writes the folds as judge tasks (0 or 1: every actionable fact kept?), `--report
 what the agents' look-ups would still find:
 
 ```bash
-node dist/dev/recall.js --label V0-recall --mode time                 # historical queries, store of each moment: answer size, cited notes in full
-node dist/dev/recall.js --label S1-recall --mode now --db /tmp/memory-eval2/store-after.db    # the tidied store: folded notes count through their fold
-node dist/dev/recall.js --report V0-recall,V2-recall                  # paired comparison (calls resampled by session)
+REPLAY_SCRIPT=recall scripts/memory-eval2/run-replay.sh <build> V0-recall --mode time   # historical queries, store of each moment: answer size, cited notes in full
+REPLAY_SCRIPT=recall scripts/memory-eval2/run-replay.sh <build> S1-recall --mode now --db /tmp/memory-eval2/store-after.db   # the tidied store: folded notes count through their fold
+node dist/dev/recall.js --report V0-recall,V2-recall                  # paired comparison (calls resampled by session; build recall.ts first)
 ```
 
 ## Where each script stands
