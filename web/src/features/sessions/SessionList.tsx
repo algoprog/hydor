@@ -278,6 +278,15 @@ function useRowAgent(s: SessionSummary): Assistant | undefined {
   });
 }
 
+/**
+ * A row that says what its session is doing (a turn running, work in the background, waiting for you, stopping) says
+ * it on a line of its own under the title, wherever the row is: beside the title it took the title's room.
+ */
+const saysDoing = (s: SessionSummary) => {
+  const a = activityOf(s);
+  return !!a && (isBusy(a) || inBackground(a) || a.status === 'waiting' || a.status === 'stopping');
+};
+
 /** A row's agent, at the start of its second line: its mark and its name ("Researcher · web-agent · 2h"). */
 function AgentTag({ a }: { a: Assistant }) {
   return (
@@ -331,8 +340,8 @@ function SelectBox({ s, picked, show, touch }: { s: SessionSummary; picked: bool
 /**
  * What a row shows; also the floating copy while it is dragged. Two lines: the title, then the agent it started as
  * (unless the usual one: useRowAgent), and what it is doing, or the folder and when it was last active. In a space's
- * or a folder's group, which names the folder, one line: the title, then the time, or what it is doing; a session
- * that names its agent keeps a second line there for it.
+ * or a folder's group, which names the folder, one line: the title, then the time; a session that is doing something
+ * (saysDoing) or names its agent keeps the second line there, so what it is doing always shows under its title.
  */
 const RowBody = memo(function RowBody({
   s,
@@ -360,7 +369,7 @@ const RowBody = memo(function RowBody({
   const a = activityOf(s);
   const running = !!a;
   const agent = useRowAgent(s);
-  const oneLine = place && !agent;
+  const oneLine = place && !agent && !saysDoing(s);
   const picked = useSelection((x) => !!selectable && x.keys.includes(s.key));
   const picking = useSelection((x) => !!selectable && x.keys.length > 0);
   // A turn finished since the session was last looked at.
@@ -444,31 +453,27 @@ const RowBody = memo(function RowBody({
   );
 
   if (oneLine) {
-    // A turn running or waiting says so; ready, or stopped, the time (its dot says it is ready).
-    const doing = a && (isBusy(a) || inBackground(a) || a.status === 'waiting' || a.status === 'stopping');
+    // Ready, or stopped: the time (its dot says it is ready). Working, waiting or stopping took the second line (saysDoing).
     return (
       <span className={cx(row, 'items-center py-2')}>
         {icon}
         <span className={cx('flex min-w-0 flex-1 items-center gap-1.5', fade)}>
           {title}
           {marks}
-          {!renaming &&
-            (doing ? (
-              <ActivityText s={s} className="ml-1 max-w-[55%] shrink-0 text-[12px]" />
-            ) : (
-              <span className="ml-1 flex shrink-0 items-center gap-1 text-[12px] text-fg-3">
-                {/* A worktree's branch says which copy of the folder. */}
-                {s.worktree && (
-                  <>
-                    <span className="max-w-[90px] truncate" translate="no">
-                      {s.worktree.branch}
-                    </span>
-                    <span aria-hidden>·</span>
-                  </>
-                )}
-                <span>{timeAgo(s.updatedAt)}</span>
-              </span>
-            ))}
+          {!renaming && (
+            <span className="ml-1 flex shrink-0 items-center gap-1 text-[12px] text-fg-3">
+              {/* A worktree's branch says which copy of the folder. */}
+              {s.worktree && (
+                <>
+                  <span className="max-w-[90px] truncate" translate="no">
+                    {s.worktree.branch}
+                  </span>
+                  <span aria-hidden>·</span>
+                </>
+              )}
+              <span>{timeAgo(s.updatedAt)}</span>
+            </span>
+          )}
         </span>
         {more}
       </span>
@@ -536,8 +541,8 @@ interface DragBits {
 }
 
 function RowShell({ s, active, home, renaming, onRename, onMenu, onMore, menuOpen, touch, eager, place, inPinned, flip, drag }: RowProps & { drag: DragBits }) {
-  // One line in a project's or a folder's group, unless it names its agent (RowBody).
-  const oneLine = place && !useRowAgent(s);
+  // One line in a project's or a folder's group, unless it says what it is doing or names its agent (RowBody).
+  const oneLine = place && !useRowAgent(s) && !saysDoing(s);
   const picked = useSelection((x) => x.keys.includes(s.key));
   return (
     <div
