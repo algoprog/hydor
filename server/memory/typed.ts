@@ -38,11 +38,6 @@ const INJECTED_REQUEST = new RegExp(INJECTED_PARTS.filter((x) => x !== FROM_PARE
 const FROM_PARENT = /^Message from the session that started you:?[ \t]*(?:\r?\n|$)/;
 /** The head of a subagent's (or an agent inbox's) reply: `[Reply from the Hydor subagent "…" (…)]`. */
 const REPLY_HEAD = /^\[Reply from [^\n]*?\][ \t]*(?:\r?\n)?/;
-/** A program's note that a background task ended (Claude Code), with its summary and the agent's result when it has one. */
-const TASK_NOTE = /^<task-notification>/;
-const TASK_SUMMARY = /<summary>([\s\S]*?)<\/summary>/;
-const TASK_RESULT = /<result>([\s\S]*?)<\/result>/;
-const TASK_RESULT_CHARS = 1500;
 /** The title in a reply's head: `[Reply from the Hydor subagent "Title" (…)]`, straight or curly quotes. */
 const REPLY_TITLE = /^\[Reply from [^"“\n]*["“]([^"”\n]{1,200})["”]/;
 /** The app's lines about a reply, not the reply: "(It wrote no reply…)", "(It is at work again…)", "Its reply is long (…)…". */
@@ -83,11 +78,8 @@ export const CONTINUE_MAX = 300;
  * coordination note, an account-switch notice, a "Continue where you left off." or a note of the app. (cleanUser, for
  * learning from what the person typed, also leaves out the lead's messages.)
  */
-/** Whether a message is a subagent's (or an agent inbox's) reply to its lead, or its program's note that a task ended. */
-export const isReply = (text: string): boolean => {
-  const t = stripped(text);
-  return REPLY_HEAD.test(t) || TASK_NOTE.test(t);
-};
+/** Whether a message is a subagent's (or an agent inbox's) reply to its lead. */
+export const isReply = (text: string): boolean => REPLY_HEAD.test(stripped(text));
 
 export function requestText(text: string): string {
   let t = stripped(text);
@@ -95,18 +87,15 @@ export function requestText(text: string): string {
   // A subagent's reply says what was done, which is what the lead acts on next (commit it, ship it): measured on past
   // sessions (December 2026), notes given at such replies helped more often than notes given at a first message. Its head
   // line and the app's own lines around it ("It wrote no reply", "Its reply is long…") are not part of it.
-  else if (TASK_NOTE.test(t)) {
-    // The program's note that a background command or agent ended says what ended ("Background command "Wait for the
-    // desktop build check" completed"), the moment its next steps (a release, a commit) matter; measured on past sessions.
-    const summary = TASK_SUMMARY.exec(t)?.[1]?.trim() ?? '';
-    const result = TASK_RESULT.exec(t)?.[1]?.trim().slice(0, TASK_RESULT_CHARS) ?? '';
-    t = [summary, result].filter(Boolean).join('\n');
-  } else if (REPLY_HEAD.test(t)) {
+  else if (REPLY_HEAD.test(t)) {
     // Its title says in a few words what the work was ("Translations, third pass"): it stays, the rest of the head goes.
     const title = REPLY_TITLE.exec(t)?.[1]?.trim() ?? '';
     const body = t.replace(REPLY_HEAD, '').replace(REPLY_NOISE, '').trim();
     t = body ? [title, body].filter(Boolean).join('\n') : '';
   }
+  // Not searched (INJECTED_REQUEST), among others: a program's note that a background task ended. On past sessions it
+  // found the procedures that came next (commit, release steps) but brought about three unrelated items for each that
+  // helped, at over half of all messages; the rules for those steps come with the commands themselves (triggers.ts).
   if (!t || INJECTED_REQUEST.test(t) || isAppNotice(t)) return '';
   if (t.length < CONTINUE_MAX && CONTINUE_END.test(t)) return '';
   return t;

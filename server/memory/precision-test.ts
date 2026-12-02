@@ -135,15 +135,10 @@ test('unasked delivery needs a cosine of startFloor besides standing out; a look
 
 // ---- what a message is searched with ------------------------------------------------------------------
 
-test('what is searched: what was typed, a lead’s brief, a subagent’s reply and a finished task by what they say; not a continuation or an empty notice', () => {
+test('what is searched: what was typed, a lead’s brief and a subagent’s reply by what they say; not a finished task’s note, a continuation or an empty notice', () => {
   assert.equal(requestText('Fix the build please'), 'Fix the build please');
   assert.equal(requestText('[Reply from the Hydor subagent “x”] it is done'), 'x\nit is done', 'a subagent’s reply: its title and what it says');
-  assert.equal(
-    requestText('<task-notification>\n<task-id>b1</task-id>\n<status>completed</status>\n<summary>Background command "Run the whole test suite" completed (exit code 0)</summary>\n</task-notification>'),
-    'Background command "Run the whole test suite" completed (exit code 0)',
-    'a task that ended: what ended',
-  );
-  assert.equal(requestText('<task-notification>\n<summary>Agent "Fix the build" finished</summary>\n<note>A task-notification fires…</note>\n<result>All tests pass.</result>\n</task-notification>'), 'Agent "Fix the build" finished\nAll tests pass.');
+  assert.equal(requestText('<task-notification>\n<summary>Agent "Fix the build" finished</summary>\n<result>All tests pass.</result>\n</task-notification>'), '', 'a task that ended: not searched');
   assert.equal(requestText('[Reply from the Hydor subagent “x” (claude:1, Claude Code · sonnet)]\n(It wrote no reply. child_sessions shows how it stands.)'), '', 'a reply with nothing in it');
   assert.equal(requestText('[Reply from the Hydor subagent “Fix the build” (claude:1, Claude Code · sonnet)]\nIts reply is long (9 characters), so here is a summary.\nAll tests pass.'), 'Fix the build\nAll tests pass.');
   assert.equal(requestText('<task-notification>done</task-notification>'), '');
