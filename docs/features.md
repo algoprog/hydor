@@ -542,8 +542,8 @@ agents that speak ACP and take MCP servers.
   room, and only what agents looked up weighs in ranking. Later messages are searched with their conversation (the message
   60%, the session's title, first message and the message before 40%) and add only what newly bears on them (a stricter bar, at
   most three notes and one wiki line, usually nothing; under three words only an exact name finds a note); what is searched is
-  what asks something: typed messages and option clicks, a lead's brief to its subagent, a subagent's reply, and a program's
-  note that a background command or agent finished, not "Continue where you left off", account-switch notices, coordination notes
+  what asks something: typed messages and option clicks, a lead's brief to its subagent and a subagent's reply, not a program's
+  note that a background task finished, "Continue where you left off", account-switch notices, coordination notes
   or the app's notices. Opening a file adds the notes about it and its folders, once for each
   folder; a rare exact name in a request (a file name, a flag, a version) finds the few notes that hold it. Skill hints must stand out
   by meaning too (shared words alone no longer suggest a skill while search by meaning is on). Custom with a model
