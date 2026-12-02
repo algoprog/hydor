@@ -115,9 +115,14 @@ export function acceptWhen(e: MemoryEntry, proposed: unknown, commands: string[]
 
 /**
  * Proposes triggers for notes that have none and adds those that pass (`commands`: how a project's recent commands are read,
- * for tests). Each note it changes is a change of the tidy-up, `triggers` the `when` items added (undoTidy takes them away).
+ * for tests; `onProposal`: what was kept and dropped for each note the helper gave patterns for). Each note it changes is a change of the tidy-up, `triggers` the `when` items added (undoTidy takes them away).
  */
-export async function backfillTriggers(db: DB, ask: Ask, now: number, o: { commands?: (root: string | null) => string[] } = {}): Promise<MemoryChange[]> {
+export async function backfillTriggers(
+  db: DB,
+  ask: Ask,
+  now: number,
+  o: { commands?: (root: string | null) => string[]; onProposal?: (e: MemoryEntry, kept: Trigger[], dropped: { when: string; why: string }[]) => void } = {},
+): Promise<MemoryChange[]> {
   const cands = backfillCandidates(db, now);
   if (!cands.length) return [];
   const seen = asked(db);
@@ -143,7 +148,8 @@ export async function backfillTriggers(db: DB, ask: Ask, now: number, o: { comma
       for (const n of Array.isArray(raw?.notes) ? raw.notes : []) {
         const e = byId.get(numbers([n?.id])[0]);
         if (!e) continue;
-        const { kept } = acceptWhen(e, n.when, commandsOf(e));
+        const { kept, dropped } = acceptWhen(e, n.when, commandsOf(e));
+        o.onProposal?.(e, kept, dropped);
         const checked = checkWhen(kept.map(whenText), { project: e.scope === 'repo' });
         if ('error' in checked || !checked.triggers.length) continue;
         const added = addTriggers(db, e.id, checked.triggers, { source: 'auto' });
