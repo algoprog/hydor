@@ -795,4 +795,37 @@ Node = { name: string, note?: md, icon?: string, children?: Node[] }   // icon: 
       ],
     },
   },
+  {
+    id: 'crossword',
+    title: 'Crossword',
+    group: 'learn',
+    use: 'A crossword puzzle from words and clues, laid out for you: typed in place with arrow keys or taps, a clue bar, checking a word or the grid, revealing letters or words, progress kept.',
+    keywords: 'crossword puzzle word game clues across down grid letters fun vocabulary practice solve',
+    shape: `{
+  title?: string
+  words: {
+    word: string                // the answer; spaces and hyphens are left out of the grid
+    clue: md
+    row?: number                // its first letter, from 0: give row, col and dir for every word, or none (laid out for you)
+    col?: number
+    dir?: "across" | "down"
+  }[]                           // 4 to 30; words that share letters interlock best
+  note?: md
+}`,
+    example: {
+      title: 'Night sky crossword',
+      words: [
+        { word: 'Andromeda', clue: 'The nearest big galaxy to ours' },
+        { word: 'Nebula', clue: 'A cloud of gas and dust where stars form' },
+        { word: 'Comet', clue: 'An icy visitor that grows a tail near the Sun' },
+        { word: 'Orion', clue: 'The hunter with three stars in a row for a belt' },
+        { word: 'Saturn', clue: 'The planet best known for its rings' },
+        { word: 'Eclipse', clue: 'When one body hides another, or its light' },
+        { word: 'Meteor', clue: 'A “shooting star”' },
+        { word: 'Polaris', clue: 'The star that marks north' },
+        { word: 'Lunar', clue: 'Of the Moon' },
+        { word: 'Mars', clue: 'The red planet' },
+      ],
+    },
+  },
 ];

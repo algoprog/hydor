@@ -32,6 +32,7 @@ import { tr } from '../../../i18n/runtime';
 import { mu } from '../../../lib/machine';
 import { cx } from '../../ui';
 import { arr, Btn, Card, Chip, Copy, download, fmtDate, fmtNum, fmtTime, Head, hostOf, isObj, Md, NameLink, num, obj, parseDate, Pic, Seg, Stars, str, textOf, useAui, useKept, usePicOk, usePicsOk, Video, WithPic, words, youTubeId, type AnswerUiView, type Data } from '../kit';
+import { Exposure } from './media-exposure';
 
 // ---- small parts these views share ------------------------------------------------------------------------------------
 
@@ -2197,4 +2198,5 @@ export const MEDIA_UIS: Record<string, AnswerUiView> = {
   'before-after': BeforeAfter,
   chords: Chords,
   fonts: Fonts,
+  exposure: Exposure,
 };

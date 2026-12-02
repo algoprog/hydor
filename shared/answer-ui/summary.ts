@@ -369,4 +369,35 @@ Fact = { label: string, value: md, note?: string }   // note: a short line under
       ],
     },
   },
+  {
+    id: 'reveal',
+    title: 'Tap to reveal',
+    group: 'summary',
+    use: 'Items whose answer stays hidden until tapped: riddles, punchlines, spoilers or answers to check yourself, with optional hints; reveal one or all, counting those seen.',
+    keywords: 'reveal hidden answer riddle riddles joke jokes punchline spoiler secret hints guess brain teaser trivia',
+    shape: `{
+  title?: string
+  intro?: md
+  items: {
+    prompt: md                  // the riddle, set-up or question
+    answer: md                  // hidden until tapped
+    hints?: md[]                // shown one at a time, before the answer
+    label?: string              // a short line above it: "Warm-up", "Season 2 ending"
+    note?: md                   // shown with the answer
+    image?: image               // shown with the prompt
+  }[]
+  button?: string               // the reveal button's words ("Show the punchline")
+}`,
+    example: {
+      title: 'Riddles for the car ride',
+      intro: 'Say your guess out loud before you tap.',
+      items: [
+        { label: 'Warm-up', prompt: 'What has hands but cannot clap?', answer: '**A clock.**', hints: ['You look at it many times a day.'] },
+        { prompt: 'The more you take, the more you leave behind. What are they?', answer: '**Footsteps.**', hints: ['You make them when you move.', 'Think of a beach.'] },
+        { prompt: 'What gets wetter the more it dries?', answer: '**A towel.**' },
+        { label: 'Harder', prompt: 'I speak without a mouth and hear without ears. I have no body, but I come alive with wind. What am I?', answer: '**An echo.**', hints: ['Try shouting in a valley.'], note: 'The riddle Gollum might have liked; a similar one is in *The Hobbit*’s game of riddles.' },
+        { label: 'Logic', prompt: 'A farmer has 17 sheep and all but 9 run away. How many are left?', answer: '**9.**', note: '“All but 9” means 9 stayed.' },
+      ],
+    },
+  },
 ];

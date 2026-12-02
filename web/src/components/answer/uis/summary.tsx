@@ -5,6 +5,7 @@ import { AlertTriangle, Check, CheckCircle2, ChevronDown, CircleHelp, CircleX, C
 import { tr } from '../../../i18n/runtime';
 import { cx } from '../../ui';
 import { arr, Card, Chip, fmtDate, Head, hostOf, isObj, KeyValues, LinkOut, Md, NameLink, num, Pic, Section, SpeakBtn, str, textOf, TONE, TONE_FILL, toneOf, useAsk, useKept, words, type AnswerUiView, type Data, type Tone } from '../kit';
+import { Reveal } from './summary-reveal';
 
 /** A colour mixed into the panel's (or another): a tinted background or border that reads in both themes. */
 const mix = (color: string, pct: number, base = 'var(--panel)') => `color-mix(in srgb, ${color} ${pct}%, ${base})`;
@@ -796,4 +797,5 @@ export const SUMMARY_UIS: Record<string, AnswerUiView> = {
   cards: Cards,
   'fact-check': FactCheck,
   'follow-ups': FollowUps,
+  reveal: Reveal,
 };
