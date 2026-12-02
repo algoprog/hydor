@@ -29685,5 +29685,12 @@
   "Show {0} sessions": "{0}件のセッションを表示",
   "No sessions match": "一致するセッションはありません",
   "One session matches": "1件のセッションが一致します",
-  "{0} sessions match": "{0}件のセッションが一致します"
+  "{0} sessions match": "{0}件のセッションが一致します",
+  "Archived {0}: agents do not get it unasked, recall still finds it.": "{0}をアーカイブしました：エージェントには自動で渡されませんが、想起では見つけられます。",
+  "Classified": "機密",
+  "Pitfall": "落とし穴",
+  "Preference": "好み",
+  "That entry is not deleted or archived": "このエントリは削除もアーカイブもされていません",
+  "{0} archived": "{0}をアーカイブしました",
+  "{0} classified": "{0}を機密に設定しました"
 }

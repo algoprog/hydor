@@ -18,7 +18,7 @@
 // 3. Notes and topics with no title get one: a few words for the index agents start with (inject.ts).
 // Every change goes in the history, by "the helper", and Settings lists the last tidy-up's changes, each of
 // which can be undone. Sessions' own notes are left alone: they are few and go with their session.
-import type { MemoryBasis, MemoryChange, MemoryEntry, MemoryKind, TidyReport } from '../../shared/memory.ts';
+import { memoryType, type MemoryChange, type MemoryEntry, type MemoryKind, type TidyReport } from '../../shared/memory.ts';
 import { kvGet, kvSet, type DB } from '../db.ts';
 import { helperJson } from '../helper.ts';
 import type { DigestAsk } from '../wiki/digest/plan.ts';
@@ -28,12 +28,15 @@ import { checkDrift, recheckDrift, setDriftState } from './drift.ts';
 import { learn, type Ask } from './learn.ts';
 import { promoteNotes } from './promote.ts';
 import { refileNotes } from './refile.ts';
-import { by, batches as batchesOf, change, day, numbers, textOk } from './tidy-parts.ts';
+import { by, batches as batchesOf, change, day, mergedBasis, numbers, textOk } from './tidy-parts.ts';
+import { foldNotes } from './fold.ts';
+import { archiveEvents, dissolveTopics, giveAreas, typeNotes } from './lean.ts';
 import { anyWords, wordHits } from './search.ts';
-import { addEntry, childrenOf, deleteEntry, entries, getEntry, MAX_SUMMARY, MAX_TEXT, memorySchema, moveEntry, moveLinks, placeKey, restoreEntry, restoreLinks, setBasis, setExpiry, setLinks, setTitles, updateEntry, type Place } from './store.ts';
+import { addEntry, childrenOf, deleteEntry, entries, getEntry, MAX_SUMMARY, MAX_TEXT, memorySchema, moveEntry, moveLinks, placeKey, restoreEntry, restoreLinks, setBasis, setExpiry, setLinks, setTitles, setType, updateEntry, type Place } from './store.ts';
 import { dot, nearest, vectorsOf } from './vectors.ts';
 
 export type { Ask };
+export { mergedBasis };
 
 /** The helper model of Settings → Models, for the tidy-up. */
 export const helperAsk =
@@ -64,17 +67,6 @@ const placeName = (p: Place) => (p.scope === 'global' ? 'about the user' : `abou
 function shown(e: MemoryEntry): string {
   const when = `added ${day(e.createdAt)}${e.updatedAt !== e.createdAt ? `, changed ${day(e.updatedAt)}` : ''}${e.uses ? `, needed ${e.uses} times` : ''}${e.basis === 'inferred' ? ', unchecked' : ''}${e.expiresAt ? `, true until ${day(e.expiresAt)}` : ''}`;
   return `[${e.id}] (${when}) ${e.text.replace(/<(\/?)(notes)\b/gi, '‹$1$2')}`;
-}
-
-/**
- * How a merged note is known: unchecked when any part was, else what they all share, else checked when each was
- * said or checked; none when some had none.
- */
-export function mergedBasis(list: MemoryEntry[]): MemoryBasis | undefined {
-  const all = list.map((e) => e.basis);
-  if (all.includes('inferred')) return 'inferred';
-  if (all.every((b) => b === all[0])) return all[0];
-  return all.every((b) => b === 'user' || b === 'checked') ? 'checked' : undefined;
 }
 
 /** The end of the day a YYYY-MM-DD date names (local time), when it is from today to five years on. */
@@ -434,6 +426,11 @@ export function tidy(db: DB, ask: Ask, o: number | { now?: number; learn?: boole
         ['moving notes to their projects', () => refileNotes(db, ask, now)],
         ['moving notes into the wiki', () => promoteNotes(db, ask, now, { digestAsk })],
         ['comparing notes with AGENTS.md', () => agentsmdStep(db, ask, now)],
+        // The leaner store: what each note is, events out of the way, repeated lessons folded into runbooks, small topics gone.
+        ['typing notes', () => typeNotes(db, ask, now)],
+        ['archiving old events', async () => archiveEvents(db, now)],
+        ['folding notes into runbooks', () => foldNotes(db, ask, now)],
+        ['dissolving small topics', async () => dissolveTopics(db, now)],
       ];
       for (const [what, run] of steps) {
         try {
@@ -451,7 +448,13 @@ export function tidy(db: DB, ask: Ask, o: number | { now?: number; learn?: boole
         const c = await profileFor(db, p, ask, now);
         if (c) report.changes.push(c);
       }
-      // Titles for the index agents start with (not changes to undo: they say only what a note is about).
+      // Areas for the index's overflow line, and titles for the index agents start with (not changes to undo: they say only what a note is about).
+      try {
+        await giveAreas(db, now);
+      } catch (e) {
+        const msg = `giving notes an area: ${(e as Error).message?.slice(0, 200) || 'failed'}`;
+        report.upkeepError = report.upkeepError ? `${report.upkeepError}; ${msg}` : msg;
+      }
       await titlesFor(db, ask, now);
       kvSet(db, 'memory.tidy.since', String(changed.length >= MAX_CHECK ? changed[changed.length - 1].updatedAt - 1 : now));
     } catch (e) {
@@ -489,6 +492,10 @@ export function undoTidy(db: DB, index: number): TidyReport {
       // Checked against the code: its drift, and the commit its anchors were taken at, come back.
       if (c.commitBefore !== undefined) setDriftState(db, c.entry, c.driftBefore ?? null, c.commitBefore);
     }
+  } else if (c.action === 'archived') {
+    if (cur) restoreEntry(db, c.entry, who);
+  } else if (c.action === 'typed') {
+    if (cur) setType(db, c.entry, memoryType(c.before) ?? null);
   } else if (c.action === 'moved') {
     if (cur) {
       moveEntry(db, c.entry, { scope: 'global', scopeKey: '' }, who, { from: c.after ?? '', to: c.before ?? 'About you' });

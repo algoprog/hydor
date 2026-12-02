@@ -29685,5 +29685,12 @@
   "Show {0} sessions": "Mostrar {0} sessões",
   "No sessions match": "Nenhuma sessão corresponde",
   "One session matches": "Uma sessão corresponde",
-  "{0} sessions match": "{0} sessões correspondem"
+  "{0} sessions match": "{0} sessões correspondem",
+  "Archived {0}: agents do not get it unasked, recall still finds it.": "{0} arquivado: os agentes não o recebem sem pedir, mas a busca ainda o encontra.",
+  "Classified": "Classificado",
+  "Pitfall": "Armadilha",
+  "Preference": "Preferência",
+  "That entry is not deleted or archived": "Essa entrada não foi excluída nem arquivada",
+  "{0} archived": "Arquivadas: {0}",
+  "{0} classified": "Classificadas: {0}"
 }

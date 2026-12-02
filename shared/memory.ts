@@ -48,6 +48,18 @@ export type MemorySource = 'auto' | 'agent' | 'user';
 export type MemoryBasis = 'user' | 'checked' | 'inferred';
 export const MEMORY_BASES: MemoryBasis[] = ['user', 'checked', 'inferred'];
 
+/**
+ * What a note is: a preference or a rule (how the user wants things done), a decision (what was chosen and why), a pitfall
+ * (what goes wrong), a fact (how things are), or an event (what happened once: the changelog and git hold it, so it is
+ * archived after 14 days). Old notes have none until the tidy-up types them.
+ */
+export type MemoryType = 'preference' | 'rule' | 'decision' | 'pitfall' | 'fact' | 'event';
+export const MEMORY_TYPES: MemoryType[] = ['preference', 'rule', 'decision', 'pitfall', 'fact', 'event'];
+export const memoryType = (v: unknown): MemoryType | undefined => (MEMORY_TYPES.includes(v as MemoryType) ? (v as MemoryType) : undefined);
+
+/** An entry's life: agents get active ones; a deleted one stays 30 days; an archived one is kept for good, found by recall and restorable. */
+export type MemoryStatus = 'active' | 'archived' | 'deleted';
+
 export interface MemoryEntry {
   id: number;
   scope: MemoryScope;
@@ -59,7 +71,11 @@ export interface MemoryEntry {
   title?: string;
   /** How it is known (none: from before this was kept). */
   basis?: MemoryBasis;
-  status: 'active' | 'deleted';
+  /** What kind of note it is (none: not typed yet). */
+  type?: MemoryType;
+  /** The part of the project or the user's life it is about: a wiki area's name, or the first folders it names (the tidy-up gives it). */
+  area?: string;
+  status: MemoryStatus;
   createdAt: number;
   updatedAt: number;
   /** When it stops being true: from then on agents no longer get it, and it is deleted. */
@@ -105,7 +121,7 @@ export interface MemoryHistoryRow {
   id: number;
   entry: number;
   at: number;
-  action: 'added' | 'updated' | 'deleted' | 'restored' | 'expiry' | 'basis' | 'moved';
+  action: 'added' | 'updated' | 'deleted' | 'restored' | 'expiry' | 'basis' | 'moved' | 'archived';
   before?: string;
   after?: string;
   why?: string;
@@ -120,7 +136,7 @@ export interface MemoryHistoryRow {
  */
 export interface MemoryChange {
   entry: number;
-  action: 'added' | 'updated' | 'deleted' | 'expiry' | 'checked' | 'moved';
+  action: 'added' | 'updated' | 'deleted' | 'expiry' | 'checked' | 'moved' | 'archived' | 'typed';
   scope: MemoryScope;
   scopeKey: string;
   kind?: MemoryKind;
@@ -134,7 +150,7 @@ export interface MemoryChange {
   /** For "checked" against the code: the drift and the commit it had, to put back when undone. */
   driftBefore?: MemoryDrift;
   commitBefore?: string;
-  /** For "moved": the note's text (before and after hold the place names). */
+  /** For "moved" and "typed": the note's text (for "moved" before and after hold the place names, for "typed" the type before, empty for none, and after). */
   text?: string;
   /** For "moved" (from About you to a project): the topics' links taken away (parent, child), to put back when undone. */
   links?: [number, number][];
@@ -246,6 +262,8 @@ export function changeSummary(changes: MemoryChange[]): string {
     n('expiry') && `${n('expiry')} given an end date`,
     n('checked') && `${n('checked')} checked`,
     n('moved') && `${n('moved')} moved`,
+    n('archived') && `${n('archived')} archived`,
+    n('typed') && `${n('typed')} classified`,
   ].filter(Boolean);
   return parts.length ? parts.join(', ') : 'undone';
 }

@@ -27,7 +27,7 @@ import { WikiJobProgress } from '../../wiki/WikiJobProgress';
 import { useBuildOffer, useWikiJob } from '../../wiki/wikiJob';
 import { SpaceMark } from '../parts';
 import { useSpaces } from '../state';
-import { docRow, FINDING_SUBS, groupOf, NOTE_SUBS, noteRow, notAFailure, ownBases, searchRows, sortRows, useDocs, useMemorySearch, wikiRows, type DocRef, type Row, type Sub } from './data';
+import { ARCHIVED, archivedMatching, docRow, FINDING_SUBS, groupOf, NOTE_SUBS, noteRow, notAFailure, ownBases, searchRows, sortRows, useDocs, useMemorySearch, wikiRows, type DocRef, type Row, type Sub } from './data';
 import { AddFolder, AddMenu, MoreMenu, UpdatesDialog, useFilePicker } from './Menus';
 import { DocReader, MemoryIntro, NoteReader, WikiPane } from './Readers';
 import { FailedStrip, OfferStrip, WikiErrorStrip } from './Strips';
@@ -85,6 +85,9 @@ export function ProjectMemory({ s, memory, part, onPart, onTab, view, open }: { 
   const { docs, reload: reloadDocs } = useDocs(bases);
   const notesList = useEntryList({ scope: 'repo', key: memory.key ?? '' }, { enabled: !!memory.key });
   const notes = useMemo(() => notesList.list?.filter((e) => !(isUserProfile(e) && e.status === 'active')) ?? null, [notesList.list]);
+  // Archived notes (event notes after two weeks, notes folded into a runbook): only under Notes → Archived, never among All.
+  const archivedList = useEntryList({ scope: 'repo', key: memory.key ?? '', status: 'archived' }, { enabled: !!memory.key });
+  const archivedRows = useMemo(() => archivedList.list?.map((e) => noteRow(e)) ?? [], [archivedList.list]);
   const wiki = memory.wiki;
   const wikiOn = !!wiki && wiki.on !== false && wiki.status !== 'off';
   const articles = wikiOn ? (wiki?.articles ?? []) : [];
@@ -135,12 +138,14 @@ export function ProjectMemory({ s, memory, part, onPart, onTab, view, open }: { 
   const noteSubs = NOTE_SUBS.filter((x) => notes?.some((e) => x.test(e, now)));
   const wikiSubs = [...(wiki?.areas ?? []).map((a) => ({ id: a.id, label: a.name, count: a.articles.length, user: true })), ...(wiki?.sources?.length ? [{ id: 'sources', label: tr('Sources'), count: wiki.sources.length, user: false }] : []), ...(wiki?.plans?.length ? [{ id: 'plans', label: tr('Plans'), count: wiki.plans.length, user: false }] : [])];
   const findingSubs = FINDING_SUBS.map((x) => ({ id: x.id as string, label: x.label(), count: notes?.filter(x.test).length ?? 0 })).filter((x) => x.count);
-  const subs: { id: string; label: string; count?: number; user?: boolean }[] = part === 'notes' ? noteSubs.map((x) => ({ id: x.id, label: x.label() })) : part === 'wiki' && wikiOn ? wikiSubs : part === 'findings' ? findingSubs : [];
+  const archivedSub = archivedRows.length ? [{ id: ARCHIVED, label: tr('Archived'), count: archivedRows.length }] : [];
+  const subs: { id: string; label: string; count?: number; user?: boolean }[] = part === 'notes' ? [...noteSubs.map((x) => ({ id: x.id, label: x.label() })), ...archivedSub] : part === 'wiki' && wikiOn ? wikiSubs : part === 'findings' ? findingSubs : [];
   const activeSub = subs.some((x) => x.id === sub) ? sub : null;
 
   const found = useMemo(() => (searching && result ? searchRows(result) : null), [searching, result]);
   const rows = useMemo<Row[]>(() => {
     const pick = (r: Row) => part === 'all' || groupOf(r.kind) === part;
+    if (part === 'notes' && activeSub === ARCHIVED) return sortRows(archivedMatching(archivedRows, q.trim()), sort);
     if (found) return found.filter(pick);
     let list: Row[] = [];
     if (part === 'all' || part === 'notes') {
@@ -154,7 +159,7 @@ export function ProjectMemory({ s, memory, part, onPart, onTab, view, open }: { 
     if (part === 'all' || part === 'documents') list = list.concat(docRows ?? []);
     return sortRows(list, sort);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [found, part, noteRows, wiki, docRows, activeSub, sort]);
+  }, [found, part, noteRows, archivedRows, q, wiki, docRows, activeSub, sort]);
 
   const counts = {
     notes: found ? found.filter((r) => groupOf(r.kind) === 'notes').length : noteRows?.filter((r) => groupOf(r.kind) === 'notes').length,
@@ -230,7 +235,7 @@ export function ProjectMemory({ s, memory, part, onPart, onTab, view, open }: { 
     const next = rows[i + 1] ?? rows[i - 1];
     select(wide && next ? next.key : null);
   };
-  const noteOf = (id: number): MemoryListEntry | null => notes?.find((e) => e.id === id) ?? result?.notes.find((e) => e.id === id) ?? (hint?.id === id ? hint : null);
+  const noteOf = (id: number): MemoryListEntry | null => notes?.find((e) => e.id === id) ?? archivedList.list?.find((e) => e.id === id) ?? result?.notes.find((e) => e.id === id) ?? (hint?.id === id ? hint : null);
   const docOf = (key: string): DocRef | null => {
     const [, base, id] = /^d:([^:]+):(\d+)$/.exec(key) ?? [];
     if (!base) return null;
@@ -243,9 +248,9 @@ export function ProjectMemory({ s, memory, part, onPart, onTab, view, open }: { 
   // What was open and is gone (a note deleted elsewhere, a document removed) closes.
   useEffect(() => {
     if (!sel) return;
-    if (sel.startsWith('n:') && notes && !noteOf(Number(sel.slice(2)))) setSel(null);
+    if (sel.startsWith('n:') && notes && archivedList.list && !noteOf(Number(sel.slice(2)))) setSel(null);
     if (sel.startsWith('d:') && docs && !docOf(sel)) setSel(null);
-  }, [sel, notes, docs]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sel, notes, archivedList.list, docs]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const reader = (() => {
     if (!sel) return null;
@@ -259,7 +264,7 @@ export function ProjectMemory({ s, memory, part, onPart, onTab, view, open }: { 
           wide={wide}
           onClose={close}
           onGone={() => gone(sel)}
-          onChanged={() => notesList.load()}
+          onChanged={() => (notesList.load(), archivedList.load())}
           onOpenNote={(c) => {
             setHint(c);
             select(`n:${c.id}`);

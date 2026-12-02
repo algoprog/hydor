@@ -30317,5 +30317,12 @@
   "Show {0} sessions": "{0} Sitzungen anzeigen",
   "No sessions match": "Keine Sitzung passt",
   "One session matches": "Eine Sitzung passt",
-  "{0} sessions match": "{0} Sitzungen passen"
+  "{0} sessions match": "{0} Sitzungen passen",
+  "Archived {0}: agents do not get it unasked, recall still finds it.": "{0} archiviert: Agenten bekommen es nicht ungefragt, die Suche findet es weiterhin.",
+  "Classified": "Klassifiziert",
+  "Pitfall": "Stolperfalle",
+  "Preference": "Präferenz",
+  "That entry is not deleted or archived": "Dieser Eintrag ist weder gelöscht noch archiviert",
+  "{0} archived": "{0} archiviert",
+  "{0} classified": "{0} klassifiziert"
 }

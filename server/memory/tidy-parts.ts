@@ -1,6 +1,6 @@
 // What the steps of the tidy-up share (tidy.ts and the steps in drift, refile, promote and agentsmd): how a change is
 // worded for the report, how the helper's text and ids are checked, and how a long list goes to it in questions.
-import type { MemoryChange, MemoryEntry } from '../../shared/memory.ts';
+import type { MemoryBasis, MemoryChange, MemoryEntry } from '../../shared/memory.ts';
 import { secretIn, steeringIn } from './secrets.ts';
 import { cleanText } from './store.ts';
 
@@ -18,6 +18,24 @@ export const change = (e: MemoryEntry, c: Omit<MemoryChange, 'entry' | 'scope' |
   source: 'auto',
   ...c,
 });
+
+
+/**
+ * How a merged note is known: unchecked when any part was, else what they all share, else checked when each was
+ * said or checked; none when some had none.
+ */
+export function mergedBasis(list: MemoryEntry[]): MemoryBasis | undefined {
+  const all = list.map((e) => e.basis);
+  if (all.includes('inferred')) return 'inferred';
+  if (all.every((b) => b === all[0])) return all[0];
+  return all.every((b) => b === 'user' || b === 'checked') ? 'checked' : undefined;
+}
+
+/** A note as the helper reads it: its id, dates and text, with no way to close the `notes` tag. */
+export function shownNote(e: MemoryEntry): string {
+  const when = `added ${day(e.createdAt)}${e.updatedAt !== e.createdAt ? `, changed ${day(e.updatedAt)}` : ''}${e.uses ? `, needed ${e.uses} times` : ''}${e.expiresAt ? `, true until ${day(e.expiresAt)}` : ''}`;
+  return `[${e.id}] (${when}) ${shut(e.text)}`;
+}
 
 /** A list of ids from the helper's answer, each once. */
 export const numbers = (v: unknown): number[] => [...new Set((Array.isArray(v) ? v : []).map((x) => Number(x)).filter((n) => Number.isInteger(n) && n > 0))];

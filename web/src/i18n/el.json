@@ -31524,5 +31524,12 @@
   "Show {0} sessions": "Εμφάνιση {0} συνεδριών",
   "No sessions match": "Δεν ταιριάζει καμία συνεδρία",
   "One session matches": "Ταιριάζει μία συνεδρία",
-  "{0} sessions match": "{0} συνεδρίες ταιριάζουν"
+  "{0} sessions match": "{0} συνεδρίες ταιριάζουν",
+  "Archived {0}: agents do not get it unasked, recall still finds it.": "Αρχειοθετήθηκε: {0}. Οι πράκτορες δεν το λαμβάνουν αυτόματα, αλλά η ανάκληση το βρίσκει ακόμη.",
+  "Classified": "Εμπιστευτικό",
+  "Pitfall": "Παγίδα",
+  "Preference": "Προτίμηση",
+  "That entry is not deleted or archived": "Αυτή η καταχώριση δεν έχει διαγραφεί ούτε αρχειοθετηθεί",
+  "{0} archived": "{0} αρχειοθετήθηκαν",
+  "{0} classified": "{0} ταξινομήθηκαν ως εμπιστευτικά"
 }

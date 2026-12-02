@@ -29684,5 +29684,12 @@
   "Show {0} sessions": "Afficher {0} sessions",
   "No sessions match": "Aucune session ne correspond",
   "One session matches": "Une session correspond",
-  "{0} sessions match": "{0} sessions correspondent"
+  "{0} sessions match": "{0} sessions correspondent",
+  "Archived {0}: agents do not get it unasked, recall still finds it.": "Archivé : {0}. Les agents ne le reçoivent pas sans l’avoir demandé, mais la recherche le retrouve toujours.",
+  "Classified": "Classifié",
+  "Pitfall": "Piège",
+  "Preference": "Préférence",
+  "That entry is not deleted or archived": "Cette entrée n’est ni supprimée ni archivée",
+  "{0} archived": "Archivé : {0}",
+  "{0} classified": "Classifié : {0}"
 }

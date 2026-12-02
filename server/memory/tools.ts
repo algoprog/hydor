@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { isUserProfile, MEMORY_BASES, type MemoryBasis, type MemoryEntry, type MemoryScope } from '../../shared/memory.ts';
+import { isUserProfile, MEMORY_BASES, MEMORY_TYPES, memoryType, type MemoryBasis, type MemoryEntry, type MemoryScope } from '../../shared/memory.ts';
 import type { Space } from '../../shared/spaces.ts';
 import { confidentialRun } from '../confidential/index.ts';
 import type { RunCtx, RunTool } from '../features/types.ts';
@@ -23,7 +23,7 @@ import { findSessions } from './session-search.ts';
 import { projectOfSession, scopeFor, targetsFor } from './across.ts';
 import { exactNames, findNotes } from './search.ts';
 import { secretIn, steeringIn } from './secrets.ts';
-import { addEntry, basisOf, cleanText, deleteEntry, entries, markHit, memoryOn, placesOf, repoRoot, sameText, sessionMemoryOn, setExpiry, updateEntry, visibleEntry, type Place } from './store.ts';
+import { addEntry, basisOf, cleanText, deleteEntry, entries, EVENT_DAYS, EVENT_MS, FOLD_TEXT, MAX_TEXT, markHit, memoryOn, placesOf, reachableEntry, repoRoot, restoreEntry, sameText, sessionMemoryOn, setExpiry, setType, updateEntry, visibleEntry, type Place } from './store.ts';
 import { endOfDay } from './tidy.ts';
 import { nearest, setVectors } from './vectors.ts';
 import { USER_PROFILE } from './about-user.ts';
@@ -34,6 +34,33 @@ const WHERE: Record<MemoryScope, string> = { global: 'about the user', repo: 'th
 /** A new note this alike (by meaning) to one kept is taken as the same (mDenseOn, note against note: the same in other
  * words measured 0.89 to 0.98, an update 0.82 to 0.91; below this the tidy-up still merges near-copies). */
 const SAME = 0.95;
+/** A new note this alike (by meaning) to a note or finding kept in its place is not saved until its writer says it is another fact. */
+export const NEAR = 0.8;
+/** How many of the nearest are shown. */
+export const NEAR_SHOWN = 3;
+/** How much of each is shown. */
+const NEAR_CHARS = 200;
+
+/** The active notes and findings of a place nearest a new note's vector, at least `near` alike (the nearest first, at most `k`). */
+export function nearNotes(db: DB, place: Place, v: ArrayLike<number>, o: { near?: number; k?: number } = {}): MemoryEntry[] {
+  const k = o.k ?? NEAR_SHOWN;
+  const out: MemoryEntry[] = [];
+  for (const h of nearest(db, [place], v, { k: k + 6, min: o.near ?? NEAR })) {
+    const e = visibleEntry(db, h.id, [place]);
+    if (e && (e.kind === 'note' || e.kind === 'finding')) out.push(e);
+    if (out.length >= k) break;
+  }
+  return out;
+}
+
+/** What remember answers instead of saving a note that has near neighbours: them, and how to go on. */
+function nearAnswer(list: MemoryEntry[]): string {
+  return [
+    'Not saved: memory already keeps a note or finding here that says nearly the same:',
+    ...list.map((e) => `#${e.id}${e.kind === 'finding' ? ' (a finding)' : ''}: ${e.text.length > NEAR_CHARS ? `${e.text.slice(0, NEAR_CHARS - 1).trimEnd()}…` : e.text}`),
+    `If yours corrects or adds to one, call remember again with replaces: <its number> and one merged note of at most ${MAX_TEXT} characters (a finding is changed with finding_record). If it is another fact, call remember again with distinct: true.`,
+  ].join('\n');
+}
 
 /** "3 days ago", for an agent. */
 function age(ts: number, now = Date.now()): string {
@@ -112,6 +139,8 @@ const REMEMBER: RunTool = {
     '"repo": what this project’s files and history do not say: decisions and why, pitfalls, conventions, commands and ways of working that proved right (not where code is or what it does: the files say that, and it changes); "session": where this task stands.',
     'One fact per note, in a short sentence that stands on its own: say what it is about and name things by their names (the project, tool, person or place), so that a later search in other words finds it. A rule may say how you know it holds.',
     'Use it when the user asks you to remember something, or you learn something that will matter later. Say how you know it with "basis". Give "until" (YYYY-MM-DD) for what is true only until a date (a trip, a deadline).',
+    'Give a "type" for every new note: preference or rule (how the user wants things done), decision (what was chosen, and why), pitfall (what goes wrong, and how to avoid it), fact (how things are), or event (what happened once: a release, a merge, a fix landed; git and the changelog hold it already). An event note is kept 14 days unless it has an "until", then archived; if the event taught something that holds later, save that lesson as a rule or pitfall.',
+    'If memory already keeps a note or finding here that says nearly the same, nothing is saved: you get those notes back. Call again with "replaces" and one merged note, or with "distinct" true when yours is another fact.',
     'To correct or update a note, give its number as "replaces" rather than saving another. Never save passwords, keys or other secrets.',
   ].join(' '),
   inputSchema: {
@@ -126,6 +155,8 @@ const REMEMBER: RunTool = {
       },
       until: { type: 'string', description: 'When it stops being true, as YYYY-MM-DD (or a date and time); after that agents no longer get it.' },
       replaces: { type: 'number', description: 'The number of a note this one corrects or updates: that note gets this text.' },
+      type: { type: 'string', enum: MEMORY_TYPES, description: 'What the note is: preference, rule, decision, pitfall, fact (the default) or event (kept 14 days unless "until" is given).' },
+      distinct: { type: 'boolean', description: 'Save it although memory has a note or finding that says nearly the same: true only when yours is another fact, after remember showed you what was near.' },
     },
     required: ['text'],
   },
@@ -139,16 +170,23 @@ const REMEMBER: RunTool = {
     const until = untilOf(a.until);
     if (until === null) throw new Error('"until" should be a date from today to five years on, as YYYY-MM-DD.');
     const basis = basisOf(a.basis);
+    if (a.type != null && a.type !== '' && !memoryType(a.type)) throw new Error(`type should be one of ${MEMORY_TYPES.join(', ')}.`);
+    const type = memoryType(a.type);
     const db = ctx.deps.db;
     const places = placesOf({ cwd: ctx.cwd, key: ctx.key });
     const by = { source: 'agent' as const, session: ctx.key };
     if (a.replaces != null) {
       const id = Number(String(a.replaces).replace(/^#/, ''));
-      const old = visibleEntry(db, id, places);
+      const old = reachableEntry(db, id, places);
       if (!old) throw new Error(`No note #${a.replaces} here to replace. recall lists the notes this session can see.`);
       if (isUserProfile(old)) throw new Error(`#${id} is the user's profile: change it with update_user_profile.`);
       if (old.kind === 'finding') throw new Error(`#${id} is a finding: record the later result with finding_record and replaces: ${id}.`);
-      updateEntry(db, id, text, { ...by, why: 'Corrected' }, { basis });
+      // An archived note that is corrected is wanted again; a folded runbook keeps its room (FOLD_TEXT).
+      if (old.status === 'archived') restoreEntry(db, id, { ...by, why: 'Corrected' });
+      const body = old.kind === 'note' && old.text.length > MAX_TEXT ? cleanText(String(a.text ?? ''), FOLD_TEXT) : text;
+      if (body !== text && secretIn(body)) throw new Error('That note seems to hold a secret. Secrets are never saved to memory; leave it out.');
+      updateEntry(db, id, body, { ...by, why: 'Corrected' }, { basis });
+      if (type) setType(db, id, type);
       if (until) setExpiry(db, id, until, by);
       // Correcting a note is looking it up: it weighs in ranking.
       markHit(db, [id]);
@@ -167,10 +205,18 @@ const REMEMBER: RunTool = {
     const kept = near && visibleEntry(db, near.id, places);
     if (kept?.kind === 'finding') return `Already kept in other words as finding #${kept.id}: “${kept.text}”. A later result goes in with finding_record and replaces: ${kept.id}.`;
     if (kept) return `Already remembered in other words as #${kept.id}: “${kept.text}”. If this one corrects or adds to it, call remember again with replaces: ${kept.id}.`;
-    const e = addEntry(db, { scope, scopeKey: place.scopeKey, text, expiresAt: until, basis }, by);
+    // Notes of the place that say nearly the same: shown, and nothing saved, unless this is said to be another fact.
+    const close = v && a.distinct !== true ? nearNotes(db, place, v) : [];
+    if (close.length) return nearAnswer(close);
+    // What happened once is kept for two weeks (a session's notes go with the session).
+    const noteType = type ?? 'fact';
+    const ends = until ?? (noteType === 'event' && scope !== 'session' ? Date.now() + EVENT_MS : undefined);
+    const e = addEntry(db, { scope, scopeKey: place.scopeKey, text, expiresAt: ends, basis, type: noteType }, by);
     if (v) setVectors(db, [{ id: e.id, vector: v }]);
     changed(ctx);
-    const done = `Remembered as #${e.id} (${WHERE[scope]}${until ? `, until ${day(until)}` : ''}${basis === 'inferred' ? ', not checked yet' : ''}).`;
+    const done = `Remembered as #${e.id} (${WHERE[scope]}${ends ? `, until ${day(ends)}` : ''}${basis === 'inferred' ? ', not checked yet' : ''}).${
+      noteType === 'event' && !until && ends ? ` An event note is kept ${EVENT_DAYS} days, then archived: if it taught something that holds later, save that lesson as a rule or pitfall.` : ''
+    }`;
     // A note about the user that names a project is likely about that project instead.
     const named = scope === 'global' ? projectNamed(db, text) : null;
     if (!named) return done;
@@ -192,7 +238,7 @@ const FORGET: RunTool = {
   async run(a, ctx) {
     on(ctx);
     const id = Number(String(a.id ?? '').replace(/^#/, ''));
-    const e = visibleEntry(ctx.deps.db, id, placesOf({ cwd: ctx.cwd, key: ctx.key }));
+    const e = reachableEntry(ctx.deps.db, id, placesOf({ cwd: ctx.cwd, key: ctx.key }));
     if (!e) throw new Error(`No note #${a.id} here. recall lists the notes this session can see.`);
     if (isUserProfile(e)) throw new Error(`#${id} is the user's profile: only the user clears it, in Settings → Memory. To change it, use update_user_profile.`);
     deleteEntry(ctx.deps.db, id, { source: 'agent', session: ctx.key, why: typeof a.why === 'string' && a.why.trim() ? a.why.trim().slice(0, 200) : undefined });
