@@ -1,5 +1,5 @@
-// Binds Claude Code's file-touch hook to one running Hydor run, without giving it the run's MCP token (as the wiki's
-// hooks do: server/wiki/session/hook-auth.ts). Signed for its purpose alone: it opens the memory-touch route, nothing else.
+// Binds Claude Code's file-touch and action hooks to one running Hydor run, without giving it the run's MCP token (as the wiki's
+// hooks do: server/wiki/session/hook-auth.ts). Signed for its purpose alone: it opens the memory-touch and memory-act routes, nothing else.
 import crypto from 'node:crypto';
 import { signWithKey } from '../links.ts';
 
