@@ -18,6 +18,7 @@ import { embed, stopMeaning } from '../../server/memory/embed.ts';
 import { memoryTools } from '../../server/memory/tools.ts';
 import { DB_BASE, OUT, readJsonl, writeJson, type RecallCall } from './common.ts';
 import { paired, table, type Unit } from './stats.ts';
+import { hub, triggers } from './optional.ts';
 import { at, fakeDeps, loadNotes, scratchDb, Store, type FakeSession } from './world.ts';
 
 const arg = (n: string, d?: string) => {
@@ -99,6 +100,9 @@ if (mode === 'now') {
   fs.copyFileSync(src, file);
   db = new Database(file) as any;
   db.pragma('journal_mode = MEMORY');
+  // What the candidate's own code makes when the app opens its database.
+  triggers?.triggersSchema?.(db);
+  hub?.hubSchema?.(db);
 } else {
   db = scratchDb(file);
   store = new Store(db, loadNotes());

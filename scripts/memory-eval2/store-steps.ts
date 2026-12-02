@@ -7,18 +7,15 @@
 //   node store-steps.js --label S1 [--steps types,events,fold,topics,areas,backfill] [--out /tmp/memory-eval2/store-after.db]
 //   node store-steps.js --label S1 --tasks      writes OUT/judgments/fold-tasks-S1.jsonl from the run's folds
 //   node store-steps.js --label S1 --report     the numbers, with the fold judgments read
-// WAITING FOR B AND C: the step functions do not exist in the base build. STEPS lists where each is looked for and under which
-// names, called as fn(db, ask, now) and expected to return its changes (or nothing); change a line when the real name or
-// signature differs. A step not found is reported as waiting, and the others still run.
+// Needs the candidate build (lean.ts, fold.ts, triggers-backfill.ts): on the base build every step is reported as waiting.
 import fs from 'node:fs';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 import { helperAsk } from '../../server/memory/tidy.ts';
-import * as tidy from '../../server/memory/tidy.ts';
-import * as tidyParts from '../../server/memory/tidy-parts.ts';
-import { DB_BASE, OUT, REPO, readJsonl, writeJson, writeJsonl } from './common.ts';
+import { backfill } from '../../server/memory/embed.ts';
+import { DB_COPY, OUT, REPO, readJsonl, writeJson, writeJsonl } from './common.ts';
 import { JUDG_DIR, loadJudgments, tidOf } from './judgments.ts';
-import { fold, triggers } from './optional.ts';
+import { fold, lean, triggersBackfill as tb } from './optional.ts';
 
 const arg = (n: string, d?: string) => {
   const i = process.argv.indexOf(`--${n}`);
@@ -30,15 +27,57 @@ const dir = path.join(OUT, 'runs', label);
 fs.mkdirSync(dir, { recursive: true });
 const outDb = arg('out', path.join(OUT, 'store-after.db')) as string;
 
-/** Where each step is looked for: modules (the first that has one of the names), as in the plan's B3 and C4. */
-const STEPS: Record<string, { modules: any[]; names: string[] }> = {
-  types: { modules: [tidyParts, tidy, fold], names: ['typeNotes', 'typesStep', 'classifyTypes', 'typeStep'] },
-  events: { modules: [tidyParts, tidy, fold], names: ['archiveEvents', 'eventsStep', 'archiveOldEvents', 'eventStep'] },
-  fold: { modules: [fold, tidyParts, tidy], names: ['foldStep', 'foldNotes', 'foldRunbooks', 'foldPlaces'] },
-  topics: { modules: [tidyParts, tidy, fold], names: ['dissolveTopics', 'dissolveSmallTopics', 'topicsStep'] },
-  areas: { modules: [tidyParts, tidy, fold], names: ['areasStep', 'assignAreas', 'fillAreas', 'areaStep'] },
-  backfill: { modules: [triggers, tidyParts, tidy], names: ['backfillTriggers', 'backfillStep', 'backfill'] },
+/**
+ * The steps, as the candidate has them (server/memory/lean.ts, fold.ts, triggers-backfill.ts), each run on its own in the
+ * order of a tidy-up. Each is one call, except what a tidy-up spreads over its days: typing goes through every untyped
+ * note (asks 12 of 60) and the trigger backfill through every candidate (rounds of one tidy-up's worth, at most 12), since
+ * the questions that follow need them; folding is one tidy-up's worth (5 groups). A step whose module is missing is reported as waiting.
+ */
+const STEPS: Record<string, (db: any, ask: any, now: number) => Promise<unknown> | unknown> = {
+  types: (db, ask, now) => (lean?.typeNotes ? lean.typeNotes(db, ask, now, { asks: 12 }) : MISSING),
+  events: (db, _a, now) => (lean?.archiveEvents ? lean.archiveEvents(db, now) : MISSING),
+  fold: async (db, ask, now) => {
+    if (!fold?.foldNotes) return MISSING;
+    const places = [{ scope: 'global', scopeKey: '' }, ...(db.prepare("select distinct scope_key as k from memory_entries where scope = 'repo' and status = 'active'").all() as { k: string }[]).map((r) => ({ scope: 'repo', scopeKey: r.k }))];
+    console.log(`fold: ${fold.foldGroups(db, places, now).length} candidate groups`);
+    // What the helper answered and why each fold was or was not taken (written to the run's fold-raw.json).
+    const groups = fold.foldGroups(db, places, now).slice(0, FOLD_GROUPS_RUN);
+    const raws: unknown[] = [];
+    const spy = async (q: unknown) => {
+      const r = await (ask as any)(q);
+      raws.push(r);
+      return r;
+    };
+    const out = await fold.foldNotes(db, spy, now, { groups: FOLD_GROUPS_RUN });
+    const why = raws.flatMap((r: any) => (Array.isArray(r?.folds) ? r.folds : [])).map((f: any) => {
+      const g = groups[Number(f?.group) - 1];
+      if (!g) return { group: f?.group, why: 'no such group' };
+      if (f.one !== true) return { group: f.group, size: g.length, why: 'the helper said they are not one procedure' };
+      const text = String(f.text ?? '');
+      const miss = fold.missingFrom(g.map((e: any) => e.text), text);
+      const sourceChars = g.reduce((n: number, e: any) => n + e.text.length, 0);
+      return { group: f.group, size: g.length, why: !text ? 'no text' : text.length >= sourceChars ? `not shorter than its sources (${text.length} vs ${sourceChars})` : text.length > 800 ? `over 800 characters (${text.length})` : miss.length ? `missing ${miss.length} commands, paths or numbers: ${miss.slice(0, 4).join(' | ')}` : 'taken' };
+    });
+    fs.writeFileSync(path.join(dir, 'fold-raw.json'), JSON.stringify({ groups: groups.map((g: any) => g.map((e: any) => e.id)), why, raws }, null, 1));
+    console.log('fold decisions:', JSON.stringify(why.map((w: any) => w.why)));
+    return out;
+  },
+  topics: (db, _a, now) => (lean?.dissolveTopics ? lean.dissolveTopics(db, now) : MISSING),
+  areas: (db, _a, now) => (lean?.giveAreas ? lean.giveAreas(db, now) : MISSING),
+  backfill: async (db, ask, now) => {
+    if (!tb?.backfillTriggers) return MISSING;
+    const all: unknown[] = [];
+    for (let r = 0; r < 12; r++) {
+      const got = await tb.backfillTriggers(db, ask, now);
+      all.push(...got);
+      if (!got.length && !tb.backfillCandidates(db, now).length) break;
+    }
+    return all;
+  },
 };
+const MISSING = Symbol('missing');
+/** Groups folding looks at: one tidy-up's worth is 5 (fold.ts FOLD_GROUPS); --fold-groups 33 looks at every candidate group. */
+const FOLD_GROUPS_RUN = Number(arg('fold-groups', '5'));
 
 const active = (db: any) => (db.prepare("select count(*) as n from memory_entries where status = 'active' and kind = 'note'").get() as { n: number }).n;
 const count = (db: any, sql: string) => {
@@ -92,37 +131,42 @@ if (process.argv.includes('--tasks') || process.argv.includes('--report')) {
   process.exit(0);
 }
 
-fs.copyFileSync(DB_BASE, outDb);
+// The whole copy, not base.db: the trigger backfill reads the sessions' commands (chunk_text).
+fs.copyFileSync(arg('from', DB_COPY) as string, outDb);
 const db = new Database(outDb) as any;
 db.pragma('journal_mode = MEMORY');
 const now = Date.now();
 const before = { active: active(db), topics: count(db, "select count(*) as n from memory_entries where kind = 'topic' and status = 'active'") };
+// Notes need their vectors first (the fold and the areas read them).
+try {
+  await backfill(db);
+} catch (e) {
+  console.warn(`vectors: ${(e as Error).message}`);
+}
 const wanted = (arg('steps', 'types,events,fold,topics,areas,backfill') as string).split(',');
 const status: Record<string, string> = {};
 let ask: any = null;
 for (const step of wanted) {
-  const spec = STEPS[step];
-  let fn: ((...a: any[]) => any) | null = null;
-  for (const m of spec.modules) for (const n of spec.names) if (!fn && typeof m?.[n] === 'function') fn = m[n];
-  if (!fn) {
-    status[step] = 'waiting (no function named ' + spec.names.join(' / ') + ')';
+  if (!STEPS[step]) {
+    status[step] = 'unknown step';
     continue;
   }
   try {
     ask ??= helperAsk(db);
-    const r = await fn(db, ask, now);
-    status[step] = `ran${Array.isArray(r) ? `, ${r.length} changes` : ''}`;
+    const t0 = Date.now();
+    const r = await STEPS[step](db, ask, now);
+    status[step] = r === MISSING ? 'waiting (this build has no such step)' : `ran in ${Math.round((Date.now() - t0) / 1000)} s${Array.isArray(r) ? `, ${r.length} changes` : typeof r === 'number' ? `, ${r} notes` : ''}`;
   } catch (e) {
     status[step] = `failed: ${(e as Error).message.slice(0, 160)}`;
   }
 }
-const after = { active: active(db), archived: count(db, "select count(*) as n from memory_entries where status = 'archived'"), triggers: count(db, 'select count(*) as n from memory_triggers') };
+const after = { active: active(db), archived: count(db, "select count(*) as n from memory_entries where status = 'archived'"), triggers: count(db, 'select count(*) as n from memory_triggers'), typed: count(db, 'select count(*) as n from memory_entries where type is not null') };
 // Type agreement with the audit.
 let k: { value: number; n: number; agree: number } | null = null;
 try {
   const mine = new Map((db.prepare("select id, type from memory_entries where type is not null and kind = 'note'").all() as { id: number; type: string }[]).map((r) => [r.id, r.type]));
   const audit = readJsonl<{ id: number; type: string }>(path.join(REPO, 'research/memory-audit/data/store-notes.jsonl'));
-  const norm = (t: string) => (t === 'evt' ? 'event' : t === 'result' ? 'fact' : t);
+  const norm = (t: string) => ({ evt: 'event', dec: 'decision', pit: 'pitfall', pref: 'preference', res: 'fact', result: 'fact' } as Record<string, string>)[t] ?? t;
   const pairs = audit.filter((a) => mine.has(a.id)).map((a) => [norm(a.type), mine.get(a.id)!]);
   if (pairs.length) k = { value: kappa(pairs.map((p) => p[0]), pairs.map((p) => p[1])), n: pairs.length, agree: pairs.filter((p) => p[0] === p[1]).length / pairs.length };
 } catch {}

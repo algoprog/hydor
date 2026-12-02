@@ -180,7 +180,7 @@ for (const { s, r } of calls) {
     db.exec('rollback to replay');
     db.exec('release replay');
   }
-  const kind = error ? 'error' : /^Remembered as #/.test(answer) ? 'saved' : /^Updated #/.test(answer) ? 'updated' : /^Already remembered|^Already kept/.test(answer) ? 'already' : /distinct|replaces/i.test(answer) ? 'prompted' : 'other';
+  const kind = error ? 'error' : /^Remembered as #/.test(answer) ? 'saved' : /^Updated #/.test(answer) ? 'updated' : /^Already remembered|^Already kept/.test(answer) ? 'already' : /^Not saved|distinct: true/i.test(answer) ? 'prompted' : 'other';
   out.push({ id: r.id, label: s.label, ts: r.ts, replaces: r.input.replaces ?? null, kind, shown: [...answer.matchAll(/#(\d+)/g)].map((m) => Number(m[1])), answer: answer.slice(0, 1200), historical: r.result.slice(0, 200) });
   if (++n % 100 === 0) console.log(`${n}/${calls.length}`);
 }

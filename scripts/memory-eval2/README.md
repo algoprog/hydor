@@ -166,13 +166,33 @@ REPLAY_SCRIPT=recall scripts/memory-eval2/run-replay.sh <build> S1-recall --mode
 node dist/dev/recall.js --report V0-recall,V2-recall                  # paired comparison (calls resampled by session; build recall.ts first)
 ```
 
+## The candidate (`/tmp/hydor-mem-int`, commit 4bf46937f), as run on 2 December
+
+The scripts are written against the candidate's real interfaces: `memoryTuning`, the thread query (`messageQuery` through
+`aboutMessage` and `spawn`; the stand-in `Deps` gives the session's title and typed messages so far), `refreshHubness` (called before
+each message when `hubWeight` > 0; its reference set is the latest 1,000 chunks of the user's messages **now**, which includes
+messages later than the one replayed), `recallSearch` through the `recall` tool, `typeNotes`, `archiveEvents`, `dissolveTopics`,
+`giveAreas`, `foldNotes` and `backfillTriggers` through `store-steps.ts`, and `/agent/claude/memory-act` through `actions.ts`.
+`optional.ts` is written by `run-replay.sh` for each checkout, so the same files bundle against the base build too.
+
+- Retrieval on dev: V1, V2, V3 and the 12 grid settings (`runs/V1` … `runs/g-*`, all with 237 messages and no errors). Test has
+  not been run: it waits for the settings chosen on dev.
+- Judge tasks for dev: `judgments/dev-all-01..04.jsonl`, 410 tasks (the union over V0–V3 and the grids, minus the 223 items the audit
+  judged). Test tasks are made with `pool.js --variants V0,<chosen> --sets test` once the settings are chosen.
+- Store (`store-steps.js --label S2`, then `--label S3 --steps fold --fold-groups 40 --from …`): the output database is
+  `/tmp/memory-eval2/store-after.db`. Typing ran through every note (563 typed; kappa 0.64 against the audit's labels over 548 notes, 72% agree),
+  4 event notes archived, 5 topics dissolved, areas for 577 notes, 128 notes given 161 trigger patterns by the backfill (12 rounds at most,
+  to exhaust the candidates). Folding looked at all 33 candidate groups: the helper said "not one procedure" for 30, and 3 folds were
+  refused (two over 800 characters by 3 and 33, one missing 30 facts). No fold was made, so there are no fold judge tasks.
+- Actions (`actions.js --label C1 --sets dev,test,extra`): 25,116 commands and tool calls in 114 sessions, 860 firings, no hard denial
+  (triggers from the backfill are `auto`, and only `user` basis notes can be hard). `action-tasks-01.jsonl` holds the 505 firing notes of the test sessions to judge.
+- Save-time and `recall`: `runs/C-saves`, `runs/C-recall`, `runs/C-now-before`, `runs/C-now-after`.
+
 ## Where each script stands
 
 | step | state |
 |---|---|
 | data, replay, V0, pooling, judgment import, metrics, self-test | done and run |
-| `recall` size and cited-in-full, `saves --part vectors` and `--part tool` on V0 | done and run |
-| V1 to V3 and the grids | scripts ready; wait for A (`memoryTuning`, the new bar, the thread query) |
-| `recall` after A5 (12 in full, titles, `#id`), `saves` after B2 | scripts ready (the parser reads the plan's format); wait for A and B |
-| `store-steps`, folds, types, `recall --mode now` on the tidied store | ready with guessed step names; wait for B and C |
-| `actions` and its report | ready, tested on the file-touch route; wait for C's route |
+| V1 to V3 and the grids on dev | run; judging pending |
+| the same on test | not run (waits for the settings) |
+| `recall`, `saves` (vectors and tool), `store-steps`, `actions` on the candidate | run; the numbers that need judges (firings, folds) wait for them |
