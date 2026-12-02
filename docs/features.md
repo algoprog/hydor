@@ -2212,10 +2212,13 @@ programs shows each program's version and what is out, with Check now, Update no
   to switch between, a reference in APA, MLA, Chicago, IEEE, Harvard and BibTeX) and code (code in tabs, commands, API endpoints, errors explained, test results, a JSON explorer, a regular
   expression tester, shortcuts, repositories, a log viewer, cron schedules with their next runs, a code playground that runs JavaScript, Python and web pages in place, code walkthroughs
   whose steps light up the lines they explain, and a program's run stepped through line by line with its variables, call
-  stack and output, after a prediction of what it prints). Agents find the ones that fit with `find_ui`: the names of the ones they already know together with a few words on what
-  the other parts of the answer show, in one lookup, searched by words (BM25) and by meaning (the shipped vectors of each UI), fused by rank, the best five
-  with the data each takes and an example, or the best three for each part of an answer at once (`queries`), since one
-  answer may hold a UI for each of its parts and a session as many as its answers need. What you tick or answer in one
+  stack and output, after a prediction of what it prints). Agents are told what a UI is for and the kinds there are, not a list of their names, and find the ones that
+  fit with `find_ui`: a few words on what each part of the answer shows (and the names of any they already know), in one lookup, searched by words (BM25) and by meaning
+  (the shipped vectors of each UI), fused by rank. It gives the best eight for a lone query and fewer for each of several parts (`queries`), a line each, with the data
+  and an example of only the best (the first two, or the first of each part), so an agent sees what else fits without the whole of each; another one's data is a lookup
+  by name away. With each of your messages the app also names the three UIs its words find, so an agent hears of the one that fits without having to think of searching
+  (in real sessions, agents told this picked the specific card, a loan calculator for a mortgage or a budget for a month's spending, more often than agents given a
+  list of names, and added none to short answers). One answer may hold a UI for each of its parts, and a session as many as its answers need. What you tick or answer in one
   is kept on that device; a button that says Send (your pick, a quiz score, practice results, where a wheel stopped)
   sends it at once as your next message and shows Sent, leaving what you are writing in the box (into the box instead
   when the session cannot take a message just then); an entry without a picture, or whose picture cannot load, shows without one (no empty box); a card whose data an agent
