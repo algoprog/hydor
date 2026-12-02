@@ -29709,5 +29709,7 @@
   "Found running on its own: its session’s agent left it running": "Se encontró funcionando por su cuenta: el agente de su sesión lo dejó en ejecución",
   "It runs on its own: it stays listed and no longer keeps its session working": "Funciona por su cuenta: sigue en la lista y ya no mantiene activa su sesión",
   "Move to Running": "Mover a En ejecución",
-  "Move to Servers": "Mover a Servidores"
+  "Move to Servers": "Mover a Servidores",
+  "Only a job that runs can be moved": "Solo se puede mover un trabajo que se esté ejecutando",
+  "Under Servers or not? server: true or false": "¿A Servidores o no? server: true o false"
 }

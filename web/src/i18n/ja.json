@@ -29710,5 +29710,7 @@
   "Found running on its own: its session’s agent left it running": "単独で実行中のところを検出しました：このセッションのエージェントが実行したままにしていました",
   "It runs on its own: it stays listed and no longer keeps its session working": "単独で実行されます：一覧には残りますが、セッションの作業は止まりません",
   "Move to Running": "「実行中」に移動",
-  "Move to Servers": "「サーバー」に移動"
+  "Move to Servers": "「サーバー」に移動",
+  "Only a job that runs can be moved": "移動できるのは実行中のジョブだけです",
+  "Under Servers or not? server: true or false": "「サーバー」に移動しますか？ server: true または false"
 }

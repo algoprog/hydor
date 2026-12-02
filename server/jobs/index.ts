@@ -83,8 +83,16 @@ export function createJobs(o: JobsOptions = {}): Jobs {
   let counts: JobCounts = { running: 0, queued: 0 };
   /** By session: its jobs and runs of Experiments that wait or run, beside its own background tasks (SessionSummary.jobs). */
   let bySession = new Map<string, number>();
-  /** The session of each run of an agent, as it became known: a new Codex thread's processes carry only their run. */
+  /**
+   * The session of each run of an agent, as it became known: a new Codex thread's processes carry only their run. A run's
+   * work is found within a look or two of its end, so the newest few thousand runs are plenty.
+   */
   const runKeys = new Map<string, string>();
+  const knowRun = (run: string, key: string) => {
+    runKeys.delete(run);
+    runKeys.set(run, key);
+    if (runKeys.size > 2000) runKeys.delete(runKeys.keys().next().value!);
+  };
   let timer: NodeJS.Timeout | null = null;
   let poking: NodeJS.Timeout | null = null;
   let started = false;
@@ -149,7 +157,7 @@ export function createJobs(o: JobsOptions = {}): Jobs {
     if (p.session && d.sessions.summary(p.session)) return p.session;
     if (!p.run) return undefined;
     const key = runKeys.get(p.run) ?? d.sessions.liveByRun(p.run)?.key;
-    if (key) runKeys.set(p.run, key);
+    if (key && !runKeys.has(p.run)) knowRun(p.run, key);
     return key;
   }
 
@@ -657,7 +665,7 @@ export function createJobs(o: JobsOptions = {}): Jobs {
       agentRoutes();
     },
     spawn(s) {
-      if (s.key) runKeys.set(s.runId, s.key);
+      if (s.key) knowRun(s.runId, s.key);
       const env = jobsCommandEnv(s.runId, s.extra);
       return env && { env: { ...env, ...marksEnv(s.key, s.runId) } };
     },
