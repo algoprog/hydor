@@ -9,7 +9,7 @@ import type { Deps } from '../features/types.ts';
 import { requestVector } from './embed.ts';
 import { memoryTuning } from './search.ts';
 import { words } from './store.ts';
-import { requestText } from './typed.ts';
+import { isReply, requestText } from './typed.ts';
 
 /** How much of each part of the thread is embedded. */
 export const THREAD_TITLE_CHARS = 200;
@@ -111,7 +111,8 @@ export async function messageQuery(db: DB, d: Pick<Deps, 'sessions'>, key: strin
   if (words(typed).length < MIN_MEANING_WORDS) return { typed, vector: null };
   const own = await requestVector(db, typed);
   if (!own) return { typed, vector: null };
-  const w = memoryTuning.ctxWeight;
+  // A subagent's reply is searched by what it says (replyCtxWeight 1): the lead's thread mixed in made it find less.
+  const w = isReply(text) ? memoryTuning.replyCtxWeight : memoryTuning.ctxWeight;
   if (w >= 1) return { typed, vector: own };
   const thread = await threadText(d, key, { typed, previous });
   if (!thread) return { typed, vector: own };

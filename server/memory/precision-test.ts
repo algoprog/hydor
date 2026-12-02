@@ -14,7 +14,7 @@ import type { Deps, RunCtx } from '../features/types.ts';
 import { backfill, setEmbedderForTests } from './embed.ts';
 import { HUB_MAX_AGE_MS, hubOffsets, refreshHubness } from './hub.ts';
 import { memory as memoryFeature } from './index.ts';
-import { RECALL_BEST, RECALL_FULL, RECALL_TITLES } from './recall.ts';
+import { RECALL_FULL } from './recall.ts';
 import { findNotes, memoryTuning, normalQuantile, zMin } from './search.ts';
 import * as store from './store.ts';
 import { forgetTyped, messageQuery, mixVectors } from './thread.ts';
@@ -168,9 +168,17 @@ test('hubness: made for notes from the user’s past messages, off at weight 0, 
 
 // ---- what a message is searched with ------------------------------------------------------------------
 
-test('what nobody typed is not searched by: a subagent’s reply, a task notification, a continuation; a clicked choice is typed', () => {
+test('what is searched: what was typed, a lead’s brief, a subagent’s reply and a finished task by what they say; not a continuation or an empty notice', () => {
   assert.equal(requestText('Fix the build please'), 'Fix the build please');
-  assert.equal(requestText('[Reply from the Hydor subagent “x”] it is done'), '');
+  assert.equal(requestText('[Reply from the Hydor subagent “x”] it is done'), 'x\nit is done', 'a subagent’s reply: its title and what it says');
+  assert.equal(
+    requestText('<task-notification>\n<task-id>b1</task-id>\n<status>completed</status>\n<summary>Background command "Run the whole test suite" completed (exit code 0)</summary>\n</task-notification>'),
+    'Background command "Run the whole test suite" completed (exit code 0)',
+    'a task that ended: what ended',
+  );
+  assert.equal(requestText('<task-notification>\n<summary>Agent "Fix the build" finished</summary>\n<note>A task-notification fires…</note>\n<result>All tests pass.</result>\n</task-notification>'), 'Agent "Fix the build" finished\nAll tests pass.');
+  assert.equal(requestText('[Reply from the Hydor subagent “x” (claude:1, Claude Code · sonnet)]\n(It wrote no reply. child_sessions shows how it stands.)'), '', 'a reply with nothing in it');
+  assert.equal(requestText('[Reply from the Hydor subagent “Fix the build” (claude:1, Claude Code · sonnet)]\nIts reply is long (9 characters), so here is a summary.\nAll tests pass.'), 'Fix the build\nAll tests pass.');
   assert.equal(requestText('<task-notification>done</task-notification>'), '');
   assert.equal(requestText('Continue where you left off.'), '');
   assert.equal(requestText('Switched to the account a@b.c after its limit. Continue where you left off.'), '');
@@ -230,8 +238,9 @@ test('with a message: only what was typed finds notes; the conversation lifts a 
   const about = (text: string, k = key) => memoryFeature.aboutMessage!(text, k, d);
   const before = embedded;
   assert.ok(!(await about('Continue where you left off.', 'claude:a1')), 'a continuation: nothing');
-  assert.ok(!(await about('[Reply from the Hydor subagent “x”] stripe webhooks retry for three days, all done', 'claude:a2')), 'a subagent’s reply: nothing');
-  assert.equal(embedded, before, 'neither was embedded');
+  assert.equal(embedded, before, 'it was not embedded');
+  const reply = await about('[Reply from the Hydor subagent “x”] stripe webhooks retry for three days, all done', 'claude:a2');
+  assert.ok(reply?.includes(`[#${retry.id}]`), `a subagent’s reply is searched by what it says: ${reply}`);
   const later = await about('and what about after that fails please', 'claude:a3');
   assert.ok(later?.includes(`[#${retry.id}]`), `the conversation lifts it: ${later}`);
   memoryTuning.ctxWeight = 1;
@@ -247,7 +256,7 @@ test('with a message: only what was typed finds notes; the conversation lifts a 
 
 // ---- recall --------------------------------------------------------------------------------------------
 
-test('recall: the notes that bear on the query in full, the rest by title, a number gives one, archived ones as titles last', async () => {
+test('recall: the best notes in full, a number gives one, archived ones as titles last', async () => {
   useFakeEmbedder();
   fillers(400);
   const many = Array.from({ length: 15 }, (_, i) => add(`Stripe webhooks retry rule${i} variant${i}.`));
@@ -255,16 +264,13 @@ test('recall: the notes that bear on the query in full, the rest by title, a num
   const out = await recall('stripe webhooks retry');
   const lines = out.split('\n');
   const full = lines.filter((l) => /^#\d+ · /.test(l));
-  assert.equal(full.length, RECALL_FULL, out);
-  const at = lines.findIndex((l) => l.startsWith('Less likely, by title (recall #id for one in full):'));
-  assert.ok(at > 0);
-  const titles = lines.slice(at + 1).filter((l) => /^#\d+ /.test(l));
-  assert.equal(titles.length, 3, 'the 3 more that bear on it');
-  assert.ok(titles.length <= RECALL_TITLES && !titles.some((l) => l.includes(' · ')));
-  // Only those in full that bear on it count as looked up.
+  assert.ok(full.length <= RECALL_FULL, out);
   const shown = full.map((l) => Number(/^#(\d+)/.exec(l)![1]));
-  assert.ok(shown.every((id) => store.getEntry(db, id)!.hits === 1));
-  assert.ok(many.filter((e) => !shown.includes(e.id)).every((e) => store.getEntry(db, e.id)!.hits === 0), 'titles are not look-ups');
+  assert.ok(many.every((e) => shown.includes(e.id)), 'every note that bears on it is in full');
+  assert.ok(!out.includes('Less likely'), 'no titles-only part');
+  // Only those that bear on it count as looked up.
+  assert.ok(many.every((e) => store.getEntry(db, e.id)!.hits === 1));
+  assert.ok(shown.filter((id) => !many.some((e) => e.id === id)).every((id) => store.getEntry(db, id)!.hits === 0), 'the others shown are not look-ups');
   // By number: one in full.
   const one = await recall(`#${many[14].id}`);
   assert.ok(one.includes(`#${many[14].id} · `) && !one.includes('Less likely'));
@@ -281,15 +287,15 @@ test('recall: the notes that bear on the query in full, the rest by title, a num
   assert.ok(!(await recall('catalogue studio photos')).includes('Archived:'), 'only when it bears on the query');
 });
 
-test('recall: when none bears on the query the best few in full and the rest by title', async () => {
+test('recall: when none bears on the query, what it found is still shown in full', async () => {
   useFakeEmbedder();
   fillers(30);
-  for (let i = 0; i < 8; i++) add(`zebra ${Array.from({ length: 11 }, (_, j) => `n${i}x${j}`).join(' ')}`);
+  const zebras = Array.from({ length: 8 }, (_, i) => add(`zebra ${Array.from({ length: 11 }, (_, j) => `n${i}x${j}`).join(' ')}`));
   await backfill(db);
   // One word in twelve shared: found by its word, too far in meaning to bear on the query.
   const out = (await recall(`zebra ${Array.from({ length: 11 }, (_, j) => `q${j}`).join(' ')}`)).split('\n');
-  assert.equal(out.filter((l) => /^#\d+ · /.test(l)).length, RECALL_BEST, out.join('\n'));
-  assert.equal(out.filter((l) => /^#\d+ [^·]/.test(l)).length, 5, 'the rest by title');
+  assert.ok(zebras.every((z) => out.some((l) => l.startsWith(`#${z.id} · `))), out.join('\n'));
+  assert.ok(zebras.every((z) => store.getEntry(db, z.id)!.hits === 0), 'not looked up: none bears on the query');
   assert.equal(await recall('quokka'), 'No notes match.');
 });
 

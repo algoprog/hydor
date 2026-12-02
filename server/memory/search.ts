@@ -24,7 +24,7 @@ import { BYTES, nearest, queryTable, scale, scoreAt, VECTOR_MODEL, type ScanStat
  *   0 is off.
  * - alphaWiki, wikiFloor: the same two for an article of the project's wiki; alphaSkill: the same bar for a skill.
  */
-export const memoryTuning = { alphaStart: 0.6, alphaTurn: 0.08, startFloor: 0.25, ctxWeight: 0.6, hubWeight: 0, alphaWiki: 0.3, wikiFloor: 0.3, alphaSkill: 0.3 };
+export const memoryTuning = { alphaStart: 0.6, alphaTurn: 0.4, startFloor: 0.25, ctxWeight: 0.6, hubWeight: 0, alphaWiki: 0.3, wikiFloor: 0.3, alphaSkill: 0.3, skillWordsAlone: false, replyCtxWeight: 1 };
 
 /** The lowest stand-out bar, however few notes there are. */
 export const Z_LOWEST = 2.0;

@@ -121,8 +121,11 @@ export async function matchSkills<T extends SkillDoc>(db: DB, list: T[], message
     fused.set(h.at, f);
   });
   const top = byWords[0]?.score ?? 0;
+  // By meaning, a skill must stand out from the others; by words, it must also be alike enough in meaning unless
+  // memoryTuning.skillWordsAlone (two shared words alone, such as "store" and "retrieve", offered a database skill).
+  const stands = (f: SkillMatch<T> & { adjusted?: number }) => f.meaning != null && f.meaning >= SKILL_SIM && (stats.n < Z_NOTES || bears(f.adjusted ?? f.meaning, stats, memoryTuning.alphaSkill).relevant);
   const counts = (f: SkillMatch<T> & { matched: number; adjusted?: number }) =>
-    (f.meaning != null && f.meaning >= SKILL_SIM && f.meaning >= best - SIM_NEAR && (stats.n < Z_NOTES || bears(f.adjusted ?? f.meaning, stats, memoryTuning.alphaSkill).relevant)) || (f.words != null && f.matched >= 2 && f.words >= WORDS_MIN && f.words >= WORDS_NEAR * top);
+    (stands(f) && f.meaning! >= best - SIM_NEAR) || (f.words != null && f.matched >= 2 && f.words >= WORDS_MIN && f.words >= WORDS_NEAR * top && (memoryTuning.skillWordsAlone || !vec || stands(f)));
   return [...fused.values()]
     .filter(counts)
     .sort((a, b) => b.score - a.score)

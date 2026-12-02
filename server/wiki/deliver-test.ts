@@ -149,8 +149,8 @@ test('wiki lines by meaning: an article’s best passage must stand out among al
       const turn = (await memoryFeature.turnNotes!({ key: 'acp:brief', cwd: folder2, extra: { space: space2.id }, window: 200_000, lean: false, query: `Message from the session that started you:\n\n${brief}` }, d)) ?? '';
       assert.ok(turn.includes(`[#${retry.id}]`), `the note: ${turn}`);
       assert.ok(turn.includes('wiki/payments.md'), `the wiki’s start lines: ${turn}`);
-      // What its subagent reports back asks nothing: nothing is searched.
-      assert.ok(!(await memoryFeature.turnNotes!({ key: 'acp:reply', cwd: folder2, extra: { space: space2.id }, window: 200_000, lean: false, query: `[Reply from the Hydor subagent "x"] ${brief}` }, d)));
+      // A subagent's reply that says nothing (only the app's line about it) asks nothing: nothing is searched.
+      assert.ok(!(await memoryFeature.turnNotes!({ key: 'acp:reply', cwd: folder2, extra: { space: space2.id }, window: 200_000, lean: false, query: `[Reply from the Hydor subagent "x"]\n(It wrote no reply. child_sessions shows how it stands.)` }, d)));
     } finally {
       setEmbedderForTests(null);
     }
