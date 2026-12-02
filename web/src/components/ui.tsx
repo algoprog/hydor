@@ -223,6 +223,19 @@ function useKeyboardRoom(active: boolean): { bottom: number; height: number } | 
   return room;
 }
 
+/**
+ * Under a sheet that stands at the bottom of a phone's screen: a strip of the sheet's colour across the screen's bottom
+ * edge, 4px of it on screen (the same colour as the sheet's foot, so it does not show) and 8px below. Safari on iPhone
+ * (26 on) tints the area round its toolbar from the fixed element at the bottom edge, and reads that element's own colour
+ * only when it is over 10px tall and nearly as wide as the screen: else it took a colour from inside the sheet as it rose
+ * (the filter menu's blue Show button, full width) and kept it while the sheet was open. With the strip the toolbar takes
+ * the sheet's colour, and the page's again when the sheet goes, with the strip. It takes taps (its 4px are below anything
+ * to tap), so a hit test that passes over what ignores the pointer finds it all the same.
+ */
+function ToolbarTint({ className }: { className?: string }) {
+  return <div aria-hidden className={cx('fixed inset-x-0 -bottom-2 h-3 bg-elevated', className)} />;
+}
+
 /** A floating panel anchored to `anchor`; flips above when there is no room below (`slide`: moves up to fit whole). */
 export function Popover({
   anchor,
@@ -319,6 +332,7 @@ export function Popover({
           </div>
           <div className={cx('min-h-0 flex-1 overflow-y-auto overscroll-contain px-2', kb ? 'pb-2' : 'pb-[max(12px,var(--safe-bottom))]', className)}>{children}</div>
         </div>
+        <ToolbarTint />
       </div>,
       document.body,
     );
@@ -609,6 +623,8 @@ export function Dialog({
         {!bare && <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3">{children}</div>}
         {!bare && footer && <div className="flex items-center justify-end gap-2 px-5 pt-2 pb-[max(16px,var(--safe-bottom))]">{footer}</div>}
       </div>
+      {/* On a phone the dialog is a sheet at the bottom of the screen: Safari's toolbar takes its colour. */}
+      <ToolbarTint className="sm:hidden" />
     </div>,
     document.body,
   );
