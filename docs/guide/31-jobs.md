@@ -11,7 +11,7 @@ Click **Jobs** on the rail, or go to [Jobs](/jobs). On a phone it is among the t
 A job is any of these:
 
 - a background task of one of your sessions: a command, a monitor (a watch on a log or a program) or a subagent of the agent's own program, such as Claude Code's. Sessions you run outside Hydor, in VS Code or a terminal, show theirs too;
-- work an agent started as a job (see [How agents put work here](#how-agents-put-work-here));
+- work an agent started as a job, or left running on its own (see [How agents put work here](#how-agents-put-work-here));
 - a run of [Experiments](/guide/experiments) that is running or waiting in its queue;
 - a Hydor subagent, a session that another session started for part of its job, while it works (see [Subagents](/guide/sessions#subagents)).
 
@@ -31,7 +31,7 @@ When nothing runs or waits, you read "Nothing runs in the background now."
 
 Each job is one row. Its icon says what kind it is (point at it to read **Command**, **Monitor**, **Claude Code subagent**, **Hydor subagent**, **Experiment run** or **Job**), and the dot on the icon its state. Beside the name are any further tags; point at the name to see its command. Under it are how it stands, the session that started it and its [project](#see-one-projects-jobs), each a link, and the last thing it printed.
 
-Click a row to open [the job's panel](#a-jobs-panel-and-stop). Its **⋯** menu has **Details and output**, **Open session** (**Open run** for a run of Experiments), **Edit tags…** and **Stop**.
+Click a row to open [the job's panel](#a-jobs-panel-and-stop). Its **⋯** menu has **Details and output**, **Open session** (**Open run** for a run of Experiments), **Edit tags…**, **Move to Servers** (or **Move to Running**, see [Servers](#servers)) for a job that runs, and **Stop**.
 
 ## Running
 
@@ -64,6 +64,10 @@ When the jobs ahead of it have estimates, it also says when it should start, suc
 
 Some commands never finish by themselves: a development server, a web or API server, a notebook or a model server that a session left running in the background. Jobs tells them apart by their command and lists them under **Servers**, with how long each has run and no time left. They run until you stop them, with **Stop** as on any other command. They are not counted among the jobs that run, and the **Timeline** view leaves them out. Once one ends it goes to **Finished**.
 
+Work an agent [left running on its own](#how-agents-put-work-here) goes here too when its command looks like a server or a worker: a development server, `http.server`, a command with `--port`, or one with the word serve, server, worker or daemon in it. Such a job does not keep its session working: the session can finish while the server runs on.
+
+You can move a job between **At work** and **Servers** yourself. For a job that runs (one Hydor found, one an agent added with `job adopt`, or one started with `job`), choose **Move to Servers** in its **⋯** menu or in its panel, and it stays listed here but no longer keeps its session working. **Move to Running** puts one back among the jobs that run, and it counts again. Nothing asks first, since you can undo it with one click.
+
 ## Finished
 
 **Finished** keeps what ended in the last 7 days, newest first, under a heading for each day: **Today**, **Yesterday**, then the date. You see the ten latest, and **Show all** brings the rest. Each says how it ended, when, and how long it took:
@@ -72,7 +76,7 @@ Some commands never finish by themselves: a development server, a web or API ser
 - **Failed**, with its exit code when there is one (the number a program ends with; anything but 0 means something went wrong);
 - **Stopped**: you or an agent stopped it;
 - **Never started**, and the reason, such as a job it waited for having failed;
-- **Ended**: work that was already running when it was added to Jobs has ended, and nobody saw whether it went well.
+- **Ended**: work that was already running when it was added to Jobs, or that Hydor found running on its own, has ended, and nobody saw whether it went well.
 
 When something failed, switch from **All** to **Failed** to see only those. **Remove from this list**, in a row's **⋯** menu, takes one out, and **Clear** takes them all out after asking, including those a tag, the project menu or the filter hides. This only tidies the list: your sessions and runs of Experiments stay.
 
@@ -143,7 +147,9 @@ The panel opens over the right side of the page (the whole screen on a phone). A
 
 **Output** shows the end of what the job has printed, refreshed every few seconds while it runs; the newest lines stay in view unless you scroll up. For a subagent it lists its steps. Some jobs, such as Hydor subagents and Codex's background tasks, have no output here: use **Open session**.
 
-**Stop** asks first, then ends the job: a job or a command stops, an Experiments run is stopped as on its own page, and a Hydor subagent's session is stopped. What the job has done so far stays. Work that runs in a session outside Hydor, and Codex's background tasks, can't be stopped from here, so they have no **Stop**.
+A job that runs also has **Move to Servers** there (**Move to Running** when it is under **Servers**; see [Servers](#servers)). For work Hydor found running on its own, the panel says "Found running on its own: its session’s agent left it running".
+
+**Stop** asks first, then ends the job: a job or a command stops, an Experiments run is stopped as on its own page, and a Hydor subagent's session is stopped. Stop on work that was found running on its own ends its whole group of processes when it leads one (as work started with `setsid` does), and otherwise that one process; if it has not ended after 10 seconds it is ended by force. What the job has done so far stays. Work that runs in a session outside Hydor, and Codex's background tasks, can't be stopped from here, so they have no **Stop**.
 
 ## How agents put work here
 
@@ -157,7 +163,9 @@ Say what you want in plain words, and the agent does the rest:
 - **What kind of work it is**: "tag the crawl as data-collection". Agents can also list the tags in use and the broad ones not used yet, and change any job's tags afterwards;
 - **Work already running**: "show the training you started earlier in Jobs". The agent adds it without restarting it (`job adopt`); this is not available on Windows. When it ends, it says **Ended**, as nobody can tell how it went.
 
-While a job that a session started still waits or runs (one it ran with `job`, or a run of Experiments it started), that session is not finished: its dot keeps breathing blue and its status reads "Working · 1 in background", also after its agent has stopped, and its **Finished** notice comes only once the job ends. The Stop button by its message box leaves these jobs running: stop them here.
+Work an agent leaves running on its own needs nothing from you or the agent, because Hydor finds it. Every process an agent starts is marked as its session's. When one outlives the agent's command and leaves its tree of processes (started with `setsid`, `nohup` or a trailing `&`, also in commands that use your saved keys), Hydor adds the top-most one to Jobs as a job of that session. It is named by its command, with its folder and, when it writes to an ordinary file, its output. Agents are told this, so they know such work shows here by itself. When it ends, it says **Ended**, as nobody can tell how it went, and one that ends within a minute of being found leaves no row in **Finished**. This works on Linux and macOS. It does not find work started on another computer (over ssh or on a cluster), in a container or as a systemd service, work started before this was added, or helper programs that stay behind by design, such as gpg-agent, ssh-agent and the connection masters of git and ssh. A server or a worker found this way goes under [Servers](#servers).
+
+While a job that a session started still waits or runs (one it ran with `job`, work it left running on its own, or a run of Experiments it started), that session is not finished: its dot keeps breathing blue and its status reads "Working · 1 in background", also after its agent has stopped, and its **Finished** notice comes only once the job ends. Servers under **Servers** do not keep it working. A Hydor subagent whose job runs counts as a running subagent for its lead. The Stop button by its message box leaves these jobs running: stop them here.
 
 If the app can't be reached when an agent starts a job, the command runs anyway; it just does not show here.
 
@@ -172,3 +180,4 @@ If the app can't be reached when an agent starts a job, the command runs anyway;
 - "What is still running, and when will it be done?"
 - "Stop the download and run the tests as a job instead."
 - "Why did the last build fail? Check its job's output."
+- "Which of my sessions left something running?"

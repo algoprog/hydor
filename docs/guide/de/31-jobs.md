@@ -11,7 +11,7 @@ Klicke in der Leiste auf **Jobs** oder öffne [Jobs](/jobs). Auf dem Smartphone 
 Ein Job ist eines der folgenden:
 
 - eine Hintergrundaufgabe einer deiner Sitzungen: ein Befehl, ein Monitor (eine Überwachung eines Logs oder eines Programms) oder ein Subagent des Programms des Agenten selbst, etwa von Claude Code. Sitzungen, die du außerhalb von Hydor ausführst, in VS Code oder in einem Terminal, zeigen ihre Jobs ebenfalls an;
-- Arbeit, die ein Agent als Job gestartet hat (siehe [Wie Agenten Arbeit hierher bringen](#how-agents-put-work-here));
+- Arbeit, die ein Agent als Job gestartet oder von selbst weiterlaufen lassen hat (siehe [Wie Agenten Arbeit hierher bringen](#how-agents-put-work-here));
 - ein Durchlauf aus [Experimente](/guide/experiments), der läuft oder in seiner Warteschlange wartet;
 - ein Hydor-Subagent, eine Sitzung, die eine andere Sitzung für einen Teil ihrer Aufgabe gestartet hat, solange er arbeitet (siehe [Subagents](/guide/sessions#subagents)).
 
@@ -31,7 +31,7 @@ Unter **In Arbeit** stehen die Jobs, die laufen, und die, die warten, jeweils in
 
 Jeder Job ist eine Zeile. Sein Symbol zeigt, um welche Art es sich handelt (zeige darauf, um **Befehl**, **Überwachen**, **Claude Code subagent**, **Hydor-Subagent**, **Experiment-Durchlauf** oder **Job** zu lesen), und der Punkt auf dem Symbol zeigt den Zustand. Neben dem Namen stehen weitere Tags; zeige auf den Namen, um den Befehl zu sehen. Darunter stehen der Stand, die Sitzung, die ihn gestartet hat, und sein [Projekt](#see-one-projects-jobs), jeweils als Link, und das Letzte, was er ausgegeben hat.
 
-Klicke auf eine Zeile, um [das Fenster des Jobs](#a-jobs-panel-and-stop) zu öffnen. Sein Menü **⋯** enthält **Details und Ausgabe**, **Sitzung öffnen** (**Lauf öffnen** bei einem Durchlauf aus Experimente), **Tags bearbeiten …** und **Stoppen**.
+Klicke auf eine Zeile, um [das Fenster des Jobs](#a-jobs-panel-and-stop) zu öffnen. Sein Menü **⋯** enthält **Details und Ausgabe**, **Sitzung öffnen** (**Lauf öffnen** bei einem Durchlauf aus Experimente), **Tags bearbeiten …**, bei einem laufenden Job **Zu „Server“ verschieben** (oder **Zu „Läuft“ verschieben**, siehe [Server](#servers)) und **Stoppen**.
 
 ## Läuft
 
@@ -64,6 +64,10 @@ Haben die Jobs davor Schätzungen, steht dort auch, wann er starten sollte, etwa
 
 Manche Befehle enden nie von selbst: ein Entwicklungsserver, ein Web- oder API-Server, ein Notebook oder ein Modellserver, den eine Sitzung im Hintergrund laufen gelassen hat. Jobs erkennt sie an ihrem Befehl und listet sie unter **Server** auf, mit der Laufzeit jedes Servers und ohne verbleibende Zeit. Sie laufen, bis du sie stoppst, mit **Stoppen** wie bei jedem anderen Befehl. Sie zählen nicht zu den laufenden Jobs, und die Ansicht **Zeitleiste** lässt sie aus. Sobald einer endet, kommt er unter **Abgeschlossen**.
 
+Arbeit, die ein Agent [von selbst weiterlaufen ließ](#how-agents-put-work-here), steht ebenfalls hier, wenn ihr Befehl nach einem Server oder einem Worker aussieht: ein Entwicklungsserver, `http.server`, ein Befehl mit `--port` oder einer, in dem das Wort serve, server, worker oder daemon vorkommt. Ein solcher Job hält seine Sitzung nicht mehr beschäftigt: Die Sitzung kann abgeschlossen werden, während der Server weiterläuft.
+
+Du kannst einen Job selbst zwischen **In Arbeit** und **Server** verschieben. Bei einem Job, der läuft (einer, den Hydor gefunden hat, einer, den ein Agent mit `job adopt` hinzugefügt hat, oder einer, der mit `job` gestartet wurde), wählst du **Zu „Server“ verschieben** in seinem Menü **⋯** oder in seinem Fenster: Er bleibt hier aufgelistet, hält seine Sitzung aber nicht mehr beschäftigt. **Zu „Läuft“ verschieben** stellt ihn wieder zu den laufenden Jobs zurück, und er zählt wieder mit. Es fragt nichts vorher, denn du kannst es mit einem Klick rückgängig machen.
+
 ## Abgeschlossen
 
 Unter **Abgeschlossen** steht, was in den letzten 7 Tagen geendet hat, das Neueste zuerst, unter einer Überschrift für jeden Tag: **Heute**, **Gestern**, dann das Datum. Du siehst die zehn neuesten, und **Alle anzeigen** bringt den Rest. Jeder Eintrag sagt, wie er geendet hat, wann und wie lange er gedauert hat:
@@ -72,7 +76,7 @@ Unter **Abgeschlossen** steht, was in den letzten 7 Tagen geendet hat, das Neues
 - **Fehlgeschlagen**, mit seinem Exit-Code, wenn es einen gibt (die Zahl, mit der ein Programm endet; alles außer 0 bedeutet, dass etwas schiefgegangen ist);
 - **Angehalten**: Du oder ein Agent habt ihn gestoppt;
 - **Nie gestartet** und der Grund, etwa dass ein Job, auf den er wartete, fehlgeschlagen ist;
-- **Beendet**: Arbeit, die schon lief, als sie zu Jobs hinzugefügt wurde, ist beendet, und niemand hat gesehen, ob es gut ging.
+- **Beendet**: Arbeit, die schon lief, als sie zu Jobs hinzugefügt wurde, oder die Hydor von selbst laufend gefunden hat, ist beendet, und niemand hat gesehen, ob es gut ging.
 
 Wenn etwas fehlgeschlagen ist, wechsle von **Alle** zu **Fehlgeschlagen**, um nur diese zu sehen. **Aus dieser Liste entfernen** im Menü **⋯** einer Zeile nimmt einen Eintrag heraus, und **Leeren** nimmt nach einer Rückfrage alle heraus, auch die, die ein Tag, das Projektmenü oder der Filter ausblendet. Das räumt nur die Liste auf: Deine Sitzungen und Durchläufe aus Experimente bleiben erhalten.
 
@@ -143,7 +147,9 @@ Das Panel öffnet sich über der rechten Seite der Seite (auf einem Smartphone �
 
 **Ausgabe** zeigt das Ende dessen, was der Job ausgegeben hat. Solange er läuft, wird die Ansicht alle paar Sekunden aktualisiert; die neuesten Zeilen bleiben sichtbar, sofern du nicht nach oben scrollst. Bei einem Subagent werden seine Schritte aufgelistet. Manche Jobs, etwa Hydor-Subagents und die Hintergrundaufgaben von Codex, haben hier keine Ausgabe: Nutze **Sitzung öffnen**.
 
-**Stoppen** fragt zuerst nach und beendet dann den Job: Ein Job oder ein Befehl wird angehalten, ein Lauf von Experimente wird so gestoppt wie auf seiner eigenen Seite, und die Sitzung eines Hydor-Subagents wird gestoppt. Was der Job bis dahin erledigt hat, bleibt erhalten. Arbeit, die in einer Sitzung außerhalb von Hydor läuft, und die Hintergrundaufgaben von Codex können von hier aus nicht gestoppt werden, deshalb haben sie kein **Stoppen**.
+Ein Job, der läuft, hat dort auch **Zu „Server“ verschieben** (**Zu „Läuft“ verschieben**, wenn er unter **Server** steht; siehe [Server](#servers)). Bei Arbeit, die Hydor von selbst laufend gefunden hat, steht im Fenster: „Läuft von selbst weiter: Der Agent seiner Sitzung hat es laufen lassen“.
+
+**Stoppen** fragt zuerst nach und beendet dann den Job: Ein Job oder ein Befehl wird angehalten, ein Lauf von Experimente wird so gestoppt wie auf seiner eigenen Seite, und die Sitzung eines Hydor-Subagents wird gestoppt. **Stoppen** beendet bei Arbeit, die von selbst laufend gefunden wurde, die ganze Prozessgruppe, wenn sie eine anführt (wie bei Arbeit, die mit `setsid` gestartet wurde), sonst nur den einen Prozess; läuft er nach 10 Sekunden noch, wird er erzwungen beendet. Was der Job bis dahin erledigt hat, bleibt erhalten. Arbeit, die in einer Sitzung außerhalb von Hydor läuft, und die Hintergrundaufgaben von Codex können von hier aus nicht gestoppt werden, deshalb haben sie kein **Stoppen**.
 
 ## Wie Agenten Arbeit hierher bringen
 
@@ -157,7 +163,9 @@ Sag einfach in eigenen Worten, was du willst, den Rest erledigt der Agent:
 - **Welche Art von Arbeit es ist**: „Markiere den Crawl mit dem Tag data-collection“. Agenten können auch die verwendeten Tags und die noch nicht verwendeten allgemeinen Tags auflisten und die Tags jedes Jobs nachträglich ändern;
 - **Bereits laufende Arbeit**: „Zeige das Training, das du vorhin gestartet hast, unter Jobs“. Der Agent fügt es hinzu, ohne es neu zu starten (`job adopt`); das ist unter Windows nicht verfügbar. Wenn es endet, steht dort **Beendet**, weil niemand sagen kann, wie es verlaufen ist.
 
-Solange ein Job, den eine Sitzung gestartet hat, noch wartet oder läuft (einer, den sie mit `job` ausgeführt hat, oder ein Lauf von Experimente, den sie gestartet hat), ist diese Sitzung nicht abgeschlossen: Ihr Punkt pulsiert weiter blau und ihr Status lautet „Arbeitet · 1 im Hintergrund“, auch nachdem ihr Agent angehalten hat, und ihre Meldung **Abgeschlossen** kommt erst, wenn der Job endet. Die Stopp-Schaltfläche neben ihrem Nachrichtenfeld lässt diese Jobs weiterlaufen: Stoppe sie hier.
+Arbeit, die ein Agent von selbst weiterlaufen lässt, braucht nichts von dir und nichts vom Agenten, denn Hydor findet sie. Jeder Prozess, den ein Agent startet, wird als der seiner Sitzung markiert. Überlebt einer den Befehl des Agenten und löst sich aus dessen Prozessbaum (gestartet mit `setsid`, `nohup` oder einem abschließenden `&`, auch in Befehlen, die deine gespeicherten Schlüssel verwenden), fügt Hydor den obersten davon als Job dieser Sitzung zu Jobs hinzu. Er trägt den Namen seines Befehls, mit seinem Ordner und, wenn er in eine gewöhnliche Datei schreibt, mit seiner Ausgabe. Agenten wird das gesagt, sie wissen also, dass solche Arbeit von selbst hier erscheint. Wenn er endet, steht dort **Beendet**, weil niemand sagen kann, wie es verlaufen ist; einer, der innerhalb einer Minute nach dem Finden endet, hinterlässt keine Zeile unter **Abgeschlossen**. Das funktioniert unter Linux und macOS. Nicht gefunden wird Arbeit, die auf einem anderen Computer gestartet wurde (über ssh oder auf einem Cluster), in einem Container oder als systemd-Dienst, Arbeit, die vor dieser Funktion gestartet wurde, und Hilfsprogramme, die absichtlich im Hintergrund bleiben, etwa gpg-agent, ssh-agent und die Verbindungs-Master von git und ssh. Ein Server oder Worker, der so gefunden wird, kommt unter [Server](#servers).
+
+Solange ein Job, den eine Sitzung gestartet hat, noch wartet oder läuft (einer, den sie mit `job` ausgeführt hat, Arbeit, die sie von selbst weiterlaufen ließ, oder ein Lauf von Experimente, den sie gestartet hat), ist diese Sitzung nicht abgeschlossen: Ihr Punkt pulsiert weiter blau und ihr Status lautet „Arbeitet · 1 im Hintergrund“, auch nachdem ihr Agent angehalten hat, und ihre Meldung **Abgeschlossen** kommt erst, wenn der Job endet. Server unter **Server** halten sie nicht beschäftigt. Ein Hydor-Subagent, dessen Job läuft, zählt für seinen Lead als laufender Subagent. Die Stopp-Schaltfläche neben ihrem Nachrichtenfeld lässt diese Jobs weiterlaufen: Stoppe sie hier.
 
 Wenn die App nicht erreichbar ist, während ein Agent einen Job startet, wird der Befehl trotzdem ausgeführt; er erscheint dann nur nicht hier.
 
@@ -172,3 +180,4 @@ Wenn die App nicht erreichbar ist, während ein Agent einen Job startet, wird de
 - „Was läuft noch, und wann ist es fertig?“
 - „Stoppe den Download und führe stattdessen die Tests als Job aus.“
 - „Warum ist der letzte Build fehlgeschlagen? Sieh dir die Ausgabe seines Jobs an.“
+- „Welche meiner Sitzungen hat etwas laufen lassen?“

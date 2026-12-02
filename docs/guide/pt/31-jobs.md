@@ -11,7 +11,7 @@ Clique em **Jobs** na barra de ícones ou vá para [Jobs](/jobs). No celular, el
 Um job é qualquer um destes:
 
 - uma tarefa em segundo plano de uma das suas sessões: um comando, um monitor (uma vigilância sobre um log ou um programa) ou um subagente do próprio programa do agente, como o do Claude Code. Sessões que você executa fora do Hydor, no VS Code ou em um terminal, também mostram as suas;
-- trabalho que um agente começou como job (veja [Como os agentes colocam trabalho aqui](#how-agents-put-work-here));
+- trabalho que um agente começou como job ou deixou rodando por conta própria (veja [Como os agentes colocam trabalho aqui](#how-agents-put-work-here));
 - uma execução de [Experimentos](/guide/experiments) que está em andamento ou esperando na fila;
 - um subagente do Hydor, uma sessão que outra sessão iniciou para parte do seu trabalho, enquanto ele trabalha (veja [Subagentes](/guide/sessions#subagents)).
 
@@ -31,7 +31,7 @@ Quando nada está em execução nem esperando, você lê “Nada está em execu�
 
 Cada job é uma linha. O ícone diz de que tipo ele é (passe o mouse sobre ele para ler **Comando**, **Monitor**, **Subagente do Claude Code**, **Subagente do Hydor**, **Execução de experimento** ou **Vaga**), e o ponto no ícone indica o estado. Ao lado do nome ficam as outras etiquetas, se houver; passe o mouse sobre o nome para ver o comando. Abaixo dele aparecem a situação, a sessão que o iniciou e seu [projeto](#see-one-projects-jobs), cada um como link, e a última coisa que ele imprimiu.
 
-Clique em uma linha para abrir [o painel do job](#a-jobs-panel-and-stop). O menu **⋯** dela tem **Detalhes e saída**, **Abrir sessão** (**Abrir execução** para uma execução de Experimentos), **Editar etiquetas…** e **Parar**.
+Clique em uma linha para abrir [o painel do job](#a-jobs-panel-and-stop). O menu **⋯** dela tem **Detalhes e saída**, **Abrir sessão** (**Abrir execução** para uma execução de Experimentos), **Editar etiquetas…**, **Mover para Servidores** (ou **Mover para Em execução**, veja [Servidores](#servers)) em um job em execução, e **Parar**.
 
 ## Executando
 
@@ -64,6 +64,10 @@ Quando os jobs à frente têm estimativas, também aparece quando ele deve come�
 
 Alguns comandos nunca terminam sozinhos: um servidor de desenvolvimento, um servidor web ou de API, um notebook ou um servidor de modelo que uma sessão deixou rodando em segundo plano. A página Jobs os reconhece pelo comando e os lista em **Servidores**, com há quanto tempo cada um está em execução e sem tempo restante. Eles rodam até você pará-los, com **Parar** como em qualquer outro comando. Não entram na contagem dos jobs em execução, e a visualização **Linha do tempo** os deixa de fora. Quando um termina, vai para **Concluídas**.
 
+O trabalho que um agente [deixou rodando por conta própria](#how-agents-put-work-here) também vem para cá quando o comando dele parece o de um servidor ou de um worker: um servidor de desenvolvimento, `http.server`, um comando com `--port` ou um que tenha a palavra serve, server, worker ou daemon. Um job assim não mantém a sessão dele trabalhando: a sessão pode terminar enquanto o servidor continua rodando.
+
+Você mesmo pode mover um job entre **Em andamento** e **Servidores**. Em um job que está em execução (um que o Hydor encontrou, um que um agente adicionou com `job adopt` ou um iniciado com `job`), escolha **Mover para Servidores** no menu **⋯** dele ou no painel dele: ele continua na lista, mas deixa de manter a sessão dele trabalhando. **Mover para Em execução** o coloca de volta entre os jobs em execução, e ele volta a contar. Nada pergunta antes, porque você pode desfazer com um clique.
+
 ## Concluídas
 
 **Concluídas** guarda o que terminou nos últimos 7 dias, do mais recente para o mais antigo, sob um título para cada dia: **Hoje**, **Ontem** e depois a data. Você vê os dez mais recentes, e **Mostrar tudo** traz o restante. Cada um diz como terminou, quando e quanto tempo levou:
@@ -72,7 +76,7 @@ Alguns comandos nunca terminam sozinhos: um servidor de desenvolvimento, um serv
 - **Falhou**, com o código de saída quando há um (o número com que um programa termina; qualquer um diferente de 0 indica que algo deu errado);
 - **Interrompida**: você ou um agente a interrompeu;
 - **Nunca começou**, e o motivo, como um job pelo qual ele esperava ter falhado;
-- **Terminou**: um trabalho que já estava em execução quando foi adicionado à página Jobs terminou, e ninguém viu se deu certo.
+- **Terminou**: um trabalho que já estava em execução quando foi adicionado à página Jobs, ou que o Hydor encontrou rodando por conta própria, terminou, e ninguém viu se deu certo.
 
 Quando algo falhou, mude de **Todos** para **Falhou** para ver apenas esses. **Remover desta lista**, no menu **⋯** de uma linha, tira um item, e **Limpar** tira todos depois de perguntar, inclusive os que uma etiqueta, o menu de projetos ou o filtro escondem. Isso apenas organiza a lista: suas sessões e execuções de Experimentos permanecem.
 
@@ -143,7 +147,9 @@ O painel abre sobre o lado direito da página (a tela inteira no celular). No to
 
 **Saída** mostra o final do que o trabalho imprimiu, atualizado a cada poucos segundos enquanto ele é executado; as linhas mais recentes ficam à vista, a menos que você role para cima. Para um subagente, lista os passos dele. Alguns trabalhos, como os subagentes do Hydor e as tarefas em segundo plano do Codex, não têm saída aqui: use **Abrir sessão**.
 
-**Parar** pergunta antes e depois encerra o trabalho: um trabalho ou um comando é interrompido, uma execução de Experimentos é parada como na própria página dela, e a sessão de um subagente do Hydor é interrompida. O que o trabalho já fez continua lá. O trabalho que roda em uma sessão fora do Hydor e as tarefas em segundo plano do Codex não podem ser paradas por aqui, por isso não têm **Parar**.
+Um job em execução também tem ali **Mover para Servidores** (**Mover para Em execução** quando está em **Servidores**; veja [Servidores](#servers)). Para o trabalho que o Hydor encontrou rodando por conta própria, o painel diz: “Encontrado em execução por conta própria: o agente da sessão o deixou em execução”.
+
+**Parar** pergunta antes e depois encerra o trabalho: um trabalho ou um comando é interrompido, uma execução de Experimentos é parada como na própria página dela, e a sessão de um subagente do Hydor é interrompida. **Parar** em um trabalho encontrado rodando por conta própria encerra todo o grupo de processos dele quando ele o lidera (como o trabalho iniciado com `setsid`) e, se não, só esse processo; se não tiver terminado depois de 10 segundos, é encerrado à força. O que o trabalho já fez continua lá. O trabalho que roda em uma sessão fora do Hydor e as tarefas em segundo plano do Codex não podem ser paradas por aqui, por isso não têm **Parar**.
 
 ## Como os agentes colocam trabalho aqui
 
@@ -157,7 +163,9 @@ Diga o que você quer em palavras simples, e o agente faz o resto:
 - **Que tipo de trabalho é**: "marque a coleta como coleta-de-dados". Os agentes também podem listar as etiquetas em uso e as mais amplas ainda não usadas, e mudar as etiquetas de qualquer trabalho depois;
 - **Trabalho que já está em execução**: "mostre em Trabalhos o treinamento que você iniciou antes". O agente o adiciona sem reiniciá-lo (`job adopt`); isso não está disponível no Windows. Quando ele acaba, aparece como **Terminou**, já que ninguém consegue saber como foi.
 
-Enquanto um trabalho iniciado por uma sessão ainda espera ou é executado (um que ela executou com `job`, ou uma execução de Experimentos que ela iniciou), essa sessão não está concluída: o ponto dela continua pulsando em azul e o status mostra "Working · 1 in background", mesmo depois de o agente ter parado, e o aviso de **Concluídas** só chega quando o trabalho termina. O botão Parar ao lado da caixa de mensagem deixa esses trabalhos em execução: pare-os aqui.
+O trabalho que um agente deixa rodando por conta própria não precisa de nada de você nem do agente, porque o Hydor o encontra. Cada processo que um agente inicia é marcado como o da sessão dele. Quando um deles sobrevive ao comando do agente e sai da árvore de processos dele (iniciado com `setsid`, `nohup` ou um `&` no fim, também em comandos que usam as suas chaves salvas), o Hydor adiciona o mais alto deles à página Jobs como um job dessa sessão. Ele leva o nome do comando, com a pasta e, quando escreve em um arquivo comum, a saída. Os agentes são informados disso, então sabem que esse trabalho aparece aqui sozinho. Quando termina, diz **Terminou**, porque ninguém sabe como foi, e um que termina no primeiro minuto depois de ser encontrado não deixa nenhuma linha em **Concluídas**. Isso funciona no Linux e no macOS. Não são encontrados o trabalho iniciado em outro computador (por ssh ou em um cluster), em um contêiner ou como serviço do systemd, o trabalho iniciado antes de isso existir, nem os programas auxiliares que ficam de propósito, como gpg-agent, ssh-agent e os mestres de conexão do git e do ssh. Um servidor ou um worker encontrado assim vai para [Servidores](#servers).
+
+Enquanto um trabalho iniciado por uma sessão ainda espera ou é executado (um que ela executou com `job`, um trabalho que ela deixou rodando por conta própria, ou uma execução de Experimentos que ela iniciou), essa sessão não está concluída: o ponto dela continua pulsando em azul e o status mostra "Working · 1 in background", mesmo depois de o agente ter parado, e o aviso de **Concluídas** só chega quando o trabalho termina. Os servidores em **Servidores** não a mantêm trabalhando. Um subagente do Hydor cujo job está em execução conta como subagente em execução para a sessão principal dele. O botão Parar ao lado da caixa de mensagem deixa esses trabalhos em execução: pare-os aqui.
 
 Se o app não puder ser alcançado quando um agente inicia um trabalho, o comando é executado mesmo assim; ele só não aparece aqui.
 
@@ -172,3 +180,4 @@ Se o app não puder ser alcançado quando um agente inicia um trabalho, o comand
 - "O que ainda está em execução e quando vai terminar?"
 - "Pare o download e execute os testes como um trabalho."
 - "Por que a última build falhou? Veja a saída do trabalho dela."
+- "Qual das minhas sessões deixou algo rodando?"

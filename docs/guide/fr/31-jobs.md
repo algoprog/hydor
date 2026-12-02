@@ -11,7 +11,7 @@ Cliquez sur **Jobs** dans la barre d’icônes, ou allez sur [Jobs](/jobs). Sur 
 Un traitement peut être l’un de ces éléments :
 
 - une tâche en arrière-plan de l’une de vos sessions : une commande, un moniteur (une surveillance d’un journal ou d’un programme) ou un sous-agent du programme propre à l’agent, comme celui de Claude Code. Les sessions que vous exécutez en dehors de Hydor, dans VS Code ou un terminal, montrent aussi les leurs ;
-- un travail qu’un agent a lancé comme traitement (voir [Comment les agents placent du travail ici](#how-agents-put-work-here)) ;
+- un travail qu’un agent a lancé comme traitement ou laissé tourner de lui-même (voir [Comment les agents placent du travail ici](#how-agents-put-work-here)) ;
 - une exécution d’[Expériences](/guide/experiments) en cours ou en attente dans sa file ;
 - un sous-agent Hydor, c’est-à-dire une session qu’une autre session a démarrée pour une partie de sa tâche, pendant qu’il travaille (voir [Sous-agents](/guide/sessions#subagents)).
 
@@ -31,7 +31,7 @@ Quand rien ne tourne ni n’attend, vous lisez « Rien ne tourne en arrière-pla
 
 Chaque traitement occupe une ligne. Son icône indique de quel type il s’agit (survolez-la pour lire **Commande**, **Moniteur**, **Sous-agent Claude Code**, **Sous-agent Hydor**, **Exécution d’expérience** ou **Poste**), et le point sur l’icône indique son état. À côté du nom figurent d’éventuelles autres étiquettes ; survolez le nom pour voir sa commande. Dessous apparaissent où il en est, la session qui l’a démarré et son [projet](#see-one-projects-jobs), chacun sous forme de lien, ainsi que la dernière chose qu’il a affichée.
 
-Cliquez sur une ligne pour ouvrir [le panneau du traitement](#a-jobs-panel-and-stop). Son menu **⋯** propose **Détails et sortie**, **Ouvrir la session** (**Ouvrir l’exécution** pour une exécution d’Expériences), **Modifier les étiquettes…** et **Arrêter**.
+Cliquez sur une ligne pour ouvrir [le panneau du traitement](#a-jobs-panel-and-stop). Son menu **⋯** propose **Détails et sortie**, **Ouvrir la session** (**Ouvrir l’exécution** pour une exécution d’Expériences), **Modifier les étiquettes…**, **Déplacer vers Serveurs** (ou **Déplacer vers En cours d’exécution**, voir [Serveurs](#servers)) pour un traitement en cours, et **Arrêter**.
 
 ## En cours d’exécution
 
@@ -64,6 +64,10 @@ Quand les traitements qui la précèdent ont des estimations, la ligne indique a
 
 Certaines commandes ne se terminent jamais d’elles-mêmes : un serveur de développement, un serveur web ou d’API, un notebook ou un serveur de modèle qu’une session a laissé tourner en arrière-plan. Jobs les distingue grâce à leur commande et les liste sous **Serveurs**, avec la durée d’exécution de chacun et sans temps restant. Ils tournent jusqu’à ce que vous les arrêtiez, avec **Arrêter** comme pour toute autre commande. Ils ne sont pas comptés parmi les traitements en cours, et la vue **Chronologie** les laisse de côté. Quand l’un d’eux s’achève, il passe sous **Terminées**.
 
+Le travail qu’un agent a [laissé tourner de lui-même](#how-agents-put-work-here) arrive aussi ici quand sa commande ressemble à celle d’un serveur ou d’un worker : un serveur de développement, `http.server`, une commande avec `--port`, ou une commande où figure le mot serve, server, worker ou daemon. Un tel job ne maintient pas sa session en activité : la session peut se terminer pendant que le serveur continue de tourner.
+
+Vous pouvez aussi déplacer vous-même un job entre **En activité** et **Serveurs**. Pour un job en cours (un job trouvé par Hydor, un job qu’un agent a ajouté avec `job adopt`, ou un job lancé avec `job`), choisissez **Déplacer vers Serveurs** dans son menu **⋯** ou dans son panneau : il reste dans la liste, mais ne maintient plus sa session en activité. **Déplacer vers En cours d’exécution** le remet parmi les jobs en cours, et il compte de nouveau. Rien ne demande confirmation avant, puisque vous pouvez l’annuler d’un clic.
+
 ## Terminées
 
 **Terminées** conserve ce qui s’est achevé au cours des 7 derniers jours, le plus récent d’abord, sous un titre par jour : **Aujourd’hui**, **Hier**, puis la date. Vous voyez les dix derniers, et **Tout afficher** apporte le reste. Chacun indique comment il s’est achevé, quand, et combien de temps il a duré :
@@ -72,7 +76,7 @@ Certaines commandes ne se terminent jamais d’elles-mêmes : un serveur de dév
 - **Échec**, avec son code de sortie quand il y en a un (le nombre par lequel un programme se termine ; tout sauf 0 signifie que quelque chose s’est mal passé) ;
 - **Arrêtées** : vous ou un agent l’avez arrêté ;
 - **Jamais démarré**, et la raison, par exemple un traitement qu’il attendait et qui a échoué ;
-- **Terminée** : un travail qui tournait déjà quand il a été ajouté à Jobs s’est achevé, et personne n’a vu s’il s’était bien passé.
+- **Terminée** : un travail qui tournait déjà quand il a été ajouté à Jobs, ou que Hydor a trouvé en train de tourner de lui-même, s’est achevé, et personne n’a vu s’il s’était bien passé.
 
 Quand quelque chose a échoué, passez de **Tout** à **Échec** pour ne voir que ces cas. **Retirer de cette liste**, dans le menu **⋯** d’une ligne, en retire un, et **Effacer** les retire tous après confirmation, y compris ceux que masque une étiquette, le menu des projets ou le filtre. Cela ne fait que ranger la liste : vos sessions et les exécutions d’Expériences restent.
 
@@ -143,7 +147,9 @@ Le panneau s’ouvre sur le côté droit de la page (sur tout l’écran d’un 
 
 **Sortie** affiche la fin de ce que le job a écrit, actualisée toutes les quelques secondes pendant son exécution ; les lignes les plus récentes restent visibles, sauf si vous faites défiler vers le haut. Pour un sous-agent, elle liste ses étapes. Certains jobs, comme les sous-agents Hydor et les tâches en arrière-plan de Codex, n’ont pas de sortie ici : utilisez **Ouvrir la session**.
 
-**Arrêter** demande d’abord confirmation, puis met fin au job : un job ou une commande s’arrête, une exécution d’Expériences est arrêtée comme sur sa propre page, et la session d’un sous-agent Hydor est arrêtée. Ce que le job a déjà fait est conservé. Le travail exécuté dans une session en dehors de Hydor, ainsi que les tâches en arrière-plan de Codex, ne peut pas être arrêté d’ici : il n’y a donc pas de bouton **Arrêter**.
+Un job en cours y a aussi **Déplacer vers Serveurs** (**Déplacer vers En cours d’exécution** quand il est sous **Serveurs** ; voir [Serveurs](#servers)). Pour un travail que Hydor a trouvé en train de tourner de lui-même, le panneau indique : « Trouvé en cours d’exécution de lui-même : l’agent de sa session l’a laissé tourner ».
+
+**Arrêter** demande d’abord confirmation, puis met fin au job : un job ou une commande s’arrête, une exécution d’Expériences est arrêtée comme sur sa propre page, et la session d’un sous-agent Hydor est arrêtée. **Arrêter** sur un travail trouvé en train de tourner de lui-même met fin à tout son groupe de processus quand il en est le chef (comme pour un travail lancé avec `setsid`), sinon à ce seul processus ; s’il n’est pas terminé au bout de 10 secondes, il est arrêté de force. Ce que le job a déjà fait est conservé. Le travail exécuté dans une session en dehors de Hydor, ainsi que les tâches en arrière-plan de Codex, ne peut pas être arrêté d’ici : il n’y a donc pas de bouton **Arrêter**.
 
 ## Comment les agents placent du travail ici
 
@@ -157,7 +163,9 @@ Dites ce que vous voulez avec vos propres mots, et l’agent s’occupe du reste
 - **Le type de travail** : « étiquette le crawl comme data-collection ». Les agents peuvent aussi lister les étiquettes utilisées et les étiquettes générales pas encore utilisées, puis modifier ensuite celles de n’importe quel job ;
 - **Un travail déjà en cours** : « affiche dans Jobs l’entraînement que tu as lancé tout à l’heure ». L’agent l’ajoute sans le relancer (`job adopt`) ; cela n’est pas disponible sous Windows. Quand il se termine, il est indiqué comme **Terminée**, puisque personne ne peut savoir comment il s’est déroulé.
 
-Tant qu’un job lancé par une session attend ou s’exécute (un job qu’elle a lancé avec `job`, ou une exécution d’Expériences qu’elle a démarrée), cette session n’est pas terminée : son point continue de « respirer » en bleu et son statut indique « En cours · 1 en arrière-plan », même après l’arrêt de son agent, et sa notification **Terminées** n’arrive qu’une fois le job terminé. Le bouton Arrêter près de sa zone de message laisse ces jobs en cours : arrêtez-les ici.
+Le travail qu’un agent laisse tourner de lui-même ne demande rien ni à vous ni à l’agent, car Hydor le trouve. Chaque processus qu’un agent lance est marqué comme celui de sa session. Quand l’un d’eux survit à la commande de l’agent et quitte son arbre de processus (lancé avec `setsid`, `nohup` ou un `&` final, y compris dans les commandes qui utilisent vos clés enregistrées), Hydor ajoute le plus haut d’entre eux à Jobs comme un job de cette session. Il porte le nom de sa commande, avec son dossier et, quand il écrit dans un fichier ordinaire, sa sortie. On l’explique aux agents, qui savent donc qu’un tel travail apparaît ici tout seul. Quand il s’achève, il indique **Terminée**, puisque personne ne peut savoir comment cela s’est passé, et un job qui s’achève dans la minute qui suit sa découverte ne laisse aucune ligne sous **Terminées**. Cela fonctionne sous Linux et macOS. Ne sont pas trouvés : le travail lancé sur un autre ordinateur (par ssh ou sur un cluster), dans un conteneur ou comme service systemd, le travail lancé avant l’ajout de cette fonction, ni les programmes auxiliaires qui restent volontairement, comme gpg-agent, ssh-agent et les connexions maîtres de git et de ssh. Un serveur ou un worker trouvé ainsi va sous [Serveurs](#servers).
+
+Tant qu’un job lancé par une session attend ou s’exécute (un job qu’elle a lancé avec `job`, un travail qu’elle a laissé tourner de lui-même, ou une exécution d’Expériences qu’elle a démarrée), cette session n’est pas terminée : son point continue de « respirer » en bleu et son statut indique « En cours · 1 en arrière-plan », même après l’arrêt de son agent, et sa notification **Terminées** n’arrive qu’une fois le job terminé. Les serveurs sous **Serveurs** ne la maintiennent pas en activité. Un sous-agent Hydor dont un job tourne compte comme sous-agent en cours pour son parent. Le bouton Arrêter près de sa zone de message laisse ces jobs en cours : arrêtez-les ici.
 
 Si l’app est injoignable quand un agent lance un job, la commande s’exécute quand même ; elle n’apparaît simplement pas ici.
 
@@ -172,3 +180,4 @@ Si l’app est injoignable quand un agent lance un job, la commande s’exécute
 - « Qu’est-ce qui tourne encore, et quand sera-ce terminé ? »
 - « Arrête le téléchargement et lance plutôt les tests comme un job. »
 - « Pourquoi la dernière construction a-t-elle échoué ? Regarde la sortie de son job. »
+- « Laquelle de mes sessions a laissé quelque chose tourner ? »

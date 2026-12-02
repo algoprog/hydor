@@ -292,7 +292,7 @@ agents that speak ACP and take MCP servers.
 - **Commands in every agent's shell** (`leancheck`, which says whether a Lean file's proofs hold, is a fifth: For researchers, below): `waitfor` (wait for a long job in one call: a program, a file, a line in a
   log, a web address, a Slurm job, a systemd unit (Linux only) or a command, stopping at the first crash line, with the end of the log
   shown), `job` (long work that shows in Jobs with its progress and time left, tagged with the kind of work it is, after other jobs or in a queue, and
-  `job adopt` for work already running), `edits` (several exact search-and-replace edits across files in one atomic call, printing the changed lines)
+  `job adopt` for work already running; work an agent leaves running on its own is found without it, below), `edits` (several exact search-and-replace edits across files in one atomic call, printing the changed lines)
   and `sym` (a definition with its whole body and exact line range, its references, or a file's declarations, in
   TypeScript, JavaScript, Python and Rust). Claude Code, Codex, Custom and the other agents find them on their PATH and
   are told what they do, in the desktop apps for Mac, Windows and Linux, in Docker and in a copy run from the
@@ -2285,8 +2285,8 @@ programs shows each program's version and what is out, with Check now, Update no
 - Every file a turn changed, with its diff, and the commits it made, each opening to its message and diff. Screenshots you attach show in the conversation and open full size.
 - **Jobs** (**Jobs** on the rail, `/jobs`, with a count of what runs; [guide](guide/31-jobs.md)): the long work running
   in the background, all in one place and organized by tags: sessions' background commands, monitors and subagents
-  (those of sessions in VS Code or a terminal too), jobs run with the `job` command, runs of Experiments and Hydor
-  subagents. Four tiles say what runs, what is queued, when it should all be done and how many finished today (with
+  (those of sessions in VS Code or a terminal too), jobs run with the `job` command, work an agent left running on its own
+  (found by Hydor, below), runs of Experiments and Hydor subagents. Four tiles say what runs, what is queued, when it should all be done and how many finished today (with
   those that failed); a chip for each tag, a project menu and a **Filter jobs** field narrow the whole page, and the
   picked tag and project are in its address (`/jobs?tag=…`, `/jobs?untagged=1`, `/jobs?project=<id>` or `none`, together).
   The project menu (**All projects**) lists the projects that have jobs, each with how many run or wait, and **No
@@ -2296,23 +2296,35 @@ programs shows each program's version and what is out, with Check now, Update no
   page counts too (`GET /api/jobs?project=<id>`). **At work** groups what runs and waits by tag, in cards that fold, each
   with its counts, its session when all of its work comes from one, and when it should be done. A row is compact; a
   click opens the job's panel (details, its command with a copy button, the end of its output), and its ⋯ menu has
-  **Details and output**, **Open session** or **Open run**, **Edit tags…**, and **Stop** or **Remove from this list**.
+  **Details and output**, **Open session** or **Open run**, **Edit tags…**, **Move to Servers** or **Move to Running**
+  (for a job that runs), and **Stop** or **Remove from this list**.
   Each running one shows how long it has run, its progress and last line of output, and the time left, from what the
   job prints, how fast its progress moves, the agent's estimate or how long the same command took before ("over its
   estimate" once past it). Servers a session left running (a dev or API server, a notebook, a model server) are listed
-  apart under **Servers**, with no time left and outside the count. Queued ones say what they wait for (other jobs,
+  apart under **Servers**, with no time left and outside the count; work an agent left running on its own goes there too
+  when its command looks like a server or a worker (`http.server`, `--port`, the words serve, server, worker, daemon),
+  and any job that runs can be moved between **At work** and **Servers** with **Move to Servers** and **Move to Running**
+  (`POST /api/jobs/:id/server`): under **Servers** it stays listed but no longer keeps its session working. Queued ones say what they wait for (other jobs,
   their turn in a queue that runs one at a time, a free GPU) and when they should start. **Finished** keeps the last 7
   days under a heading for each day (Done, Failed with the exit code, Stopped, Never started, Ended when nobody saw
   how), with **All** or **Failed** and **Clear**. A **Timeline** view draws them along the clock with their
-  dependencies, narrowed the same way, and **Stop** ends a job after asking.
+  dependencies, narrowed the same way, and **Stop** ends a job after asking (work found running on its own ends with its
+  whole process group when it leads one, else the one process).
   Tags name the broad kind of work (experiments, data-collection, builds…), each piece of work tagged on its own. Agents
   tag each job (`job run --tag`), reusing the tags in use (`job tags` lists them, then the broad ones not used yet;
   `job tag` changes the tags of any work): up to 3, in lower case with hyphens, the first the one it is grouped under.
   A run of Experiments is always tagged experiments; other work with no tag gets one the helper model picks for it
   (never for work of a confidential session). Agents run long work with `job run` (`--after` another job, `--queue`,
   `--eta`), as you ask in plain words, and `job adopt` shows work that is already running without restarting it (not
-  on Windows). A session whose jobs or runs still wait or run shows as working ("Working · 1 in background"), not
-  Ready, also after its agent has stopped, and its Finished notice waits for them.
+  on Windows). Work an agent leaves running on its own (started with `setsid`, `nohup` or a trailing `&`, also through the
+  keys tool) needs no command: Hydor marks every process an agent starts and adopts the top-most one that outlives the
+  agent's command and leaves its process tree, as a job of that session, named by its command with its folder and its
+  output when it writes to an ordinary file (Linux and macOS; not work on another computer, in a container or as a
+  systemd service, not started before this, and not helper daemons such as gpg-agent, ssh-agent or git's and ssh's
+  connection masters). It ends as Ended, and one that ends within a minute of being found leaves no row in Finished.
+  A session whose jobs, found work or runs still wait or run shows as working ("Working · 1 in background"), not
+  Ready, also after its agent has stopped, and its Finished notice waits for them (servers under Servers do not count; a
+  Hydor subagent whose job runs counts as a running subagent for its lead).
 - Approve or deny commands and edits, approve plans, and answer the agent's questions from cards in the page.
 - A message you send shows in the conversation at once, with the agent at work under it (or in the queue, when
   it waits there), before the agent has it, and the box is free for the next; one that does not go through comes

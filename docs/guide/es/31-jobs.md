@@ -11,7 +11,7 @@ Haz clic en **Jobs** en la barra de iconos, o ve a [Jobs](/jobs). En un teléfon
 Un trabajo es cualquiera de estos:
 
 - una tarea en segundo plano de una de tus sesiones: un comando, un monitor (una vigilancia sobre un registro o un programa) o un subagente del programa propio del agente, como el de Claude Code. Las sesiones que ejecutas fuera de Hydor, en VS Code o en una terminal, también muestran las suyas;
-- trabajo que un agente inició como un trabajo (consulta [Cómo ponen los agentes el trabajo aquí](#how-agents-put-work-here));
+- trabajo que un agente inició como un trabajo o dejó ejecutándose por su cuenta (consulta [Cómo ponen los agentes el trabajo aquí](#how-agents-put-work-here));
 - una ejecución de [Experimentos](/guide/experiments) que está en marcha o esperando en su cola;
 - un subagente de Hydor, una sesión que otra sesión inició para una parte de su trabajo, mientras trabaja (consulta [Subagentes](/guide/sessions#subagents)).
 
@@ -31,7 +31,7 @@ Cuando nada se ejecuta ni espera, lees “Nada se ejecuta ahora en segundo plano
 
 Cada trabajo es una fila. Su icono indica de qué tipo es (apunta a él para leer **Comando**, **Monitor**, **Subagente de Claude Code**, **Subagente de Hydor**, **Ejecución de experimento** o **Empleo**), y el punto del icono indica su estado. Junto al nombre aparecen las demás etiquetas; apunta al nombre para ver su comando. Debajo están cómo va, la sesión que lo inició y su [proyecto](#see-one-projects-jobs), cada uno un enlace, y lo último que imprimió.
 
-Haz clic en una fila para abrir [el panel del trabajo](#a-jobs-panel-and-stop). Su menú **⋯** tiene **Detalles y salida**, **Abrir sesión** (**Abrir ejecución** para una ejecución de Experimentos), **Editar etiquetas…** y **Detener**.
+Haz clic en una fila para abrir [el panel del trabajo](#a-jobs-panel-and-stop). Su menú **⋯** tiene **Detalles y salida**, **Abrir sesión** (**Abrir ejecución** para una ejecución de Experimentos), **Editar etiquetas…**, **Mover a Servidores** (o **Mover a En ejecución**, consulta [Servidores](#servers)) en un trabajo que se ejecuta, y **Detener**.
 
 ## En ejecución
 
@@ -64,6 +64,10 @@ Cuando los trabajos que van delante tienen estimaciones, también indica cuándo
 
 Algunos comandos nunca terminan por sí solos: un servidor de desarrollo, un servidor web o de API, un cuaderno o un servidor de modelos que una sesión dejó ejecutándose en segundo plano. Jobs los distingue por su comando y los lista bajo **Servidores**, con cuánto tiempo lleva cada uno en ejecución y sin tiempo restante. Se ejecutan hasta que los detienes, con **Detener** como en cualquier otro comando. No se cuentan entre los trabajos que se ejecutan, y la vista **Cronología** los omite. Cuando uno termina pasa a **Terminadas**.
 
+El trabajo que un agente [dejó ejecutándose por su cuenta](#how-agents-put-work-here) también aparece aquí cuando su comando parece un servidor o un worker: un servidor de desarrollo, `http.server`, un comando con `--port` o uno que lleva la palabra serve, server, worker o daemon. Un trabajo así no mantiene su sesión trabajando: la sesión puede terminar mientras el servidor sigue en marcha.
+
+Tú mismo puedes mover un trabajo entre **En marcha** y **Servidores**. En un trabajo que se ejecuta (uno que Hydor encontró, uno que un agente añadió con `job adopt` o uno iniciado con `job`), elige **Mover a Servidores** en su menú **⋯** o en su panel: sigue en la lista, pero ya no mantiene su sesión trabajando. **Mover a En ejecución** lo devuelve a los trabajos que se ejecutan, y vuelve a contar. No se pregunta antes, porque puedes deshacerlo con un clic.
+
 ## Terminadas
 
 **Terminadas** conserva lo que terminó en los últimos 7 días, lo más reciente primero, bajo un encabezado por cada día: **Hoy**, **Ayer** y luego la fecha. Ves los diez últimos, y **Mostrar todo** trae el resto. Cada uno indica cómo terminó, cuándo y cuánto tardó:
@@ -72,7 +76,7 @@ Algunos comandos nunca terminan por sí solos: un servidor de desarrollo, un ser
 - **Fallido**, con su código de salida cuando lo hay (el número con el que termina un programa; cualquier valor distinto de 0 significa que algo salió mal);
 - **Detenidas**: tú o un agente lo detuvieron;
 - **No llegó a empezar**, y el motivo, como que un trabajo al que esperaba falló;
-- **Terminó**: el trabajo que ya estaba en ejecución cuando se añadió a Jobs ha terminado, y nadie vio si salió bien.
+- **Terminó**: el trabajo que ya estaba en ejecución cuando se añadió a Jobs, o que Hydor encontró ejecutándose por su cuenta, ha terminado, y nadie vio si salió bien.
 
 Cuando algo falló, cambia de **Todos** a **Fallido** para ver solo esos. **Quitar de esta lista**, en el menú **⋯** de una fila, saca uno, y **Borrar** los saca todos tras preguntar, incluso los que oculta una etiqueta, el menú de proyectos o el filtro. Esto solo ordena la lista: tus sesiones y ejecuciones de Experimentos se conservan.
 
@@ -143,7 +147,9 @@ El panel se abre sobre el lado derecho de la página (en un teléfono ocupa toda
 
 **Salida** muestra el final de lo que el trabajo ha impreso, y se actualiza cada pocos segundos mientras se ejecuta; las líneas más recientes se mantienen a la vista, salvo que te desplaces hacia arriba. En un subagente muestra sus pasos. Algunos trabajos, como los subagentes de Hydor y las tareas en segundo plano de Codex, no tienen salida aquí: usa **Abrir sesión**.
 
-**Detener** pregunta primero y luego termina el trabajo: un trabajo o un comando se detiene, una ejecución de Experimentos se detiene como en su propia página, y la sesión de un subagente de Hydor se detiene. Lo que el trabajo ha hecho hasta ese momento se conserva. El trabajo que se ejecuta en una sesión fuera de Hydor y las tareas en segundo plano de Codex no se pueden detener desde aquí, así que no tienen **Detener**.
+Un trabajo que se ejecuta también tiene ahí **Mover a Servidores** (**Mover a En ejecución** cuando está en **Servidores**; consulta [Servidores](#servers)). Para el trabajo que Hydor encontró ejecutándose por su cuenta, el panel dice: “Se encontró funcionando por su cuenta: el agente de su sesión lo dejó en ejecución”.
+
+**Detener** pregunta primero y luego termina el trabajo: un trabajo o un comando se detiene, una ejecución de Experimentos se detiene como en su propia página, y la sesión de un subagente de Hydor se detiene. **Detener** en un trabajo encontrado ejecutándose por su cuenta termina todo su grupo de procesos cuando lo encabeza (como el trabajo iniciado con `setsid`) y, si no, solo ese proceso; si a los 10 segundos no ha terminado, se termina a la fuerza. Lo que el trabajo ha hecho hasta ese momento se conserva. El trabajo que se ejecuta en una sesión fuera de Hydor y las tareas en segundo plano de Codex no se pueden detener desde aquí, así que no tienen **Detener**.
 
 ## Cómo ponen los agentes el trabajo aquí
 
@@ -157,7 +163,9 @@ Di lo que quieres con tus propias palabras, y el agente se encarga del resto:
 - **Qué tipo de trabajo es**: “etiqueta el rastreo como data-collection”. Los agentes también pueden listar las etiquetas en uso y las generales que aún no se usan, y cambiar después las etiquetas de cualquier trabajo;
 - **Trabajo que ya se está ejecutando**: “muestra en Trabajos el entrenamiento que iniciaste antes”. El agente lo añade sin reiniciarlo (`job adopt`); esto no está disponible en Windows. Cuando termina, dice **Terminó**, porque nadie puede saber cómo le fue.
 
-Mientras un trabajo que inició una sesión sigue esperando o ejecutándose (uno que ejecutó con `job`, o una ejecución de Experimentos que inició), esa sesión no ha terminado: su punto sigue “respirando” en azul y su estado dice “Working · 1 in background”, también después de que su agente se haya detenido, y su aviso de **Terminadas** llega solo cuando el trabajo termina. El botón Detener junto a su cuadro de mensaje deja estos trabajos en ejecución: deténlos aquí.
+El trabajo que un agente deja ejecutándose por su cuenta no necesita nada de ti ni del agente, porque Hydor lo encuentra. Cada proceso que inicia un agente se marca como de su sesión. Cuando uno sobrevive al comando del agente y sale de su árbol de procesos (iniciado con `setsid`, `nohup` o un `&` al final, también en comandos que usan tus claves guardadas), Hydor añade el más alto de ellos a Jobs como un trabajo de esa sesión. Lleva el nombre de su comando, con su carpeta y, cuando escribe en un archivo normal, su salida. A los agentes se les dice esto, así que saben que ese trabajo aparece aquí por sí solo. Cuando termina, dice **Terminó**, porque nadie puede saber cómo fue, y uno que termina en el primer minuto tras ser encontrado no deja ninguna fila en **Terminadas**. Esto funciona en Linux y macOS. No se encuentra el trabajo iniciado en otro ordenador (por ssh o en un clúster), en un contenedor o como servicio de systemd, el trabajo iniciado antes de que existiera esto, ni los programas auxiliares que se quedan a propósito, como gpg-agent, ssh-agent y los maestros de conexión de git y ssh. Un servidor o un worker encontrado así va a [Servidores](#servers).
+
+Mientras un trabajo que inició una sesión sigue esperando o ejecutándose (uno que ejecutó con `job`, trabajo que dejó ejecutándose por su cuenta, o una ejecución de Experimentos que inició), esa sesión no ha terminado: su punto sigue “respirando” en azul y su estado dice “Working · 1 in background”, también después de que su agente se haya detenido, y su aviso de **Terminadas** llega solo cuando el trabajo termina. Los servidores que están en **Servidores** no la mantienen trabajando. Un subagente de Hydor cuyo trabajo se ejecuta cuenta como subagente en ejecución para su sesión principal. El botón Detener junto a su cuadro de mensaje deja estos trabajos en ejecución: deténlos aquí.
 
 Si no se puede acceder a la app cuando un agente inicia un trabajo, el comando se ejecuta de todos modos; simplemente no aparece aquí.
 
@@ -172,3 +180,4 @@ Si no se puede acceder a la app cuando un agente inicia un trabajo, el comando s
 - “¿Qué sigue ejecutándose y cuándo terminará?”
 - “Detén la descarga y ejecuta las pruebas como un trabajo.”
 - “¿Por qué falló la última compilación? Revisa la salida de su trabajo.”
+- “¿Cuál de mis sesiones dejó algo ejecutándose?”
