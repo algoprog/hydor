@@ -2320,8 +2320,8 @@ programs shows each program's version and what is out, with Check now, Update no
   keys tool) needs no command: Hydor marks every process an agent starts and adopts the top-most one that outlives the
   agent's command and leaves its process tree, as a job of that session, named by its command with its folder and its
   output when it writes to an ordinary file (Linux and macOS; not work on another computer, in a container or as a
-  systemd service, not started before this, and not helper daemons such as gpg-agent, ssh-agent or git's and ssh's
-  connection masters). It ends as Ended, and one that ends within a minute of being found leaves no row in Finished.
+  systemd service, not started before this, and not helper daemons such as gpg-agent, ssh-agent, git's own background
+  upkeep or ssh's shared connections). It ends as Ended, and one that ends within a minute of being found leaves no row in Finished.
   A session whose jobs, found work or runs still wait or run shows as working ("Working · 1 in background"), not
   Ready, also after its agent has stopped, and its Finished notice waits for them (servers under Servers do not count; a
   Hydor subagent whose job runs counts as a running subagent for its lead).
