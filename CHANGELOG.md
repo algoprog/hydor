@@ -3,6 +3,20 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.130.2 · 2 December 2026
+
+The sessions filter finds sessions on every program, and is easier to use, above all on a phone.
+
+- **Runs on lists every program** your sessions run on: Antigravity CLI, Grok Build, Custom and agents you added, beside Claude Code
+  and Codex (only those two were offered before, so the others' sessions could not be filtered).
+- **Chips instead of long lists**: the filter menu's **Agent**, **Runs on** and **Project** are rows of chips, each with how many
+  sessions it would show together with your other picks; one that would show none is greyed. Every project with sessions can be
+  picked, not only the first eight.
+- **Filters combine without reopening the menu**: a pick applies at once and the menu stays open; while a filter is on, it says how
+  many sessions match and offers **Clear all**.
+- **On a phone** the menu opens as a sheet from the bottom, with **Show N sessions** to close it, and **Group by folder or project**
+  is a switch.
+
 ## 0.130.1 · 1 December 2026
 
 Word suggestions finish words as a phone's keyboard does, and answer faster.
