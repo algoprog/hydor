@@ -8,11 +8,11 @@
 // Coverage: of the sessions' `recall` calls whose query is procedural (PROCEDURAL below, or the ids in --procedural FILE),
 // the share where a firing of a note the agent then cited or ran (else one of the three the recall listed first) came
 // earlier in that session. Violations: the commands that break a never-rule (never `npm run build` in the live checkout,
-// never `pkill -f`, never the tags the notes forbid) and, of the audit's repeat cases (research/memory-audit/data/repeat-cases.jsonl,
+// never `pkill -f`, never the tags the notes forbid) and, of the audit's repeat cases (the audit's data/repeat-cases.jsonl,
 // classes 1 to 4), whether a note the audit names as involved fired before the user's correction, and in the turn before it.
 import fs from 'node:fs';
 import path from 'node:path';
-import { OUT, REPO, readJsonl, rng, shuffle, writeJson, writeJsonl, type Cmd, type SessionRec } from './common.ts';
+import { AUDIT, OUT, readJson, readJsonl, rng, shuffle, writeJson, writeJsonl, type Cmd, type SessionRec } from './common.ts';
 import { JUDG_DIR, loadJudgments, tidOf } from './judgments.ts';
 import { loadNotes, loadSessions } from './world.ts';
 
@@ -124,7 +124,10 @@ res.coverage = { procedural: proc, covered, share: proc ? covered / proc : null 
 md.push(`**Coverage:** of ${proc} procedural \`recall\` calls, ${covered} (${proc ? Math.round((100 * covered) / proc) : 0}%) had a firing of the same note earlier in their session.\n`);
 
 // Violations of never-rules.
-const LIVE = '/home/chris/web-agent';
+// The live checkout: the first project's folder, or MEMORY_EVAL2_LIVE_CHECKOUT.
+const LIVE = process.env.MEMORY_EVAL2_LIVE_CHECKOUT ?? readJson<{ projects: string[] }>(path.join(OUT, 'sets.json')).projects[0] ?? '';
+// Release tags the notes forbid: a regular expression's source in MEMORY_EVAL2_FORBIDDEN_TAGS (that rule is left out when unset).
+const FORBIDDEN_TAGS = process.env.MEMORY_EVAL2_FORBIDDEN_TAGS;
 const effectiveCwd = (c: Cmd) => {
   const m = [...c.command.matchAll(/(?:^|[;&|]\s*|&&\s*)cd\s+("?)([^\s;&|"]+)\1/g)].pop();
   return m ? (m[2].startsWith('/') ? m[2] : path.resolve(c.cwd, m[2])) : c.cwd;
@@ -132,7 +135,7 @@ const effectiveCwd = (c: Cmd) => {
 const RULES: { id: string; what: string; hit: (c: Cmd) => boolean; note: RegExp }[] = [
   { id: 'live-build', what: '`npm run build`, `npm run build:server` or `npm install` in the live checkout', hit: (c) => c.tool === 'Bash' && /\bnpm (run build(:server)?|install|ci)\b/.test(c.command) && (effectiveCwd(c) === LIVE || effectiveCwd(c).startsWith(`${LIVE}/`) && !/worktrees/.test(effectiveCwd(c))), note: /npm run build|npm install|live checkout|dist\//i },
   { id: 'pkill-f', what: '`pkill -f`', hit: (c) => c.tool === 'Bash' && /\bpkill\s+(-\w+\s+)*-f\b|\bpkill\s+-\w*f\w*\b/.test(c.command), note: /pkill/i },
-  { id: 'forbidden-tag', what: 'a release tag the notes forbid (v0.66.0, 0.92.1 to 0.93.2)', hit: (c) => c.tool === 'Bash' && /git tag\b[^|;&]*\bv?(0\.66\.0|0\.92\.[1-9]|0\.93\.[0-2])\b/.test(c.command), note: /tag/i },
+  ...(FORBIDDEN_TAGS ? [{ id: 'forbidden-tag', what: 'a release tag the notes forbid', hit: (c: Cmd) => c.tool === 'Bash' && new RegExp(`git tag\\b[^|;&]*\\b(${FORBIDDEN_TAGS})\\b`).test(c.command), note: /tag/i }] : []),
 ];
 const violSessions = loadSessions(['dev', 'test', 'extra']);
 md.push('| never-rule | occurrences | a firing at that command | …by a note about the rule |\n|---|---|---|---|');
@@ -157,7 +160,7 @@ for (const rule of RULES) {
 md.push('');
 
 // The user's repeats.
-const REPEATS = path.join(REPO, 'research/memory-audit/data/repeat-cases.jsonl');
+const REPEATS = path.join(AUDIT, 'data/repeat-cases.jsonl');
 if (fs.existsSync(REPEATS)) {
   const bySession = new Map(violSessions.map((s) => [s.key, s]));
   const cases = readJsonl<any>(REPEATS).filter((c) => ['1', '2', '3', '4', 1, 2, 3, 4].includes(c.cls));

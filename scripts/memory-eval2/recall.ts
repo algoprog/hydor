@@ -4,10 +4,9 @@
 // named by title (lines "#id title" under "Less likely, by title…", and "Archived:"). Each call knows the notes the agent cited
 // afterwards (named "#id" in what it said, or a memory tool call) and the notes whose backticked spans it ran in a command.
 //   --mode time   the store as it stood at each call (store rebuilt step by step, as in the retrieval replay): the effect
-//                 of the recall tool's own change (workstream A5), V0 against the candidate.
+//                 of the recall tool's own change, V0 against the candidate.
 //   --mode now    the store of a database as it is, given by --db (default base.db: the untouched copy; the leaner store's
-//                 output, store-steps.js, for the effect of folds and archiving): a note folded into a runbook counts as
-//                 shown when the runbook is.
+//                 output, store-steps.js, for the effect of its tidy-up steps).
 //   node recall.js --label V0 --mode time [--sets all|dev,test]
 //   node recall.js --label V0-now --mode now [--db /tmp/memory-eval2/store-after.db]
 //   node recall.js --report V0,V1 [--name recall]        the paired comparison (call-level bootstrap, clustered by session)
@@ -18,7 +17,7 @@ import { embed, stopMeaning } from '../../server/memory/embed.ts';
 import { memoryTools } from '../../server/memory/tools.ts';
 import { DB_BASE, OUT, readJsonl, writeJson, type RecallCall } from './common.ts';
 import { paired, table, type Unit } from './stats.ts';
-import { hub, triggers } from './optional.ts';
+import { triggers } from './optional.ts';
 import { at, fakeDeps, loadNotes, scratchDb, Store, type FakeSession } from './world.ts';
 
 const arg = (n: string, d?: string) => {
@@ -102,19 +101,9 @@ if (mode === 'now') {
   db.pragma('journal_mode = MEMORY');
   // What the candidate's own code makes when the app opens its database.
   triggers?.triggersSchema?.(db);
-  hub?.hubSchema?.(db);
 } else {
   db = scratchDb(file);
   store = new Store(db, loadNotes());
-}
-const fold = new Map<number, number>();
-if (mode === 'now') {
-  try {
-    for (const r of db.prepare("select entry, why from memory_history where action = 'deleted' or action = 'archived' or why like 'Folded into #%'").all() as { entry: number; why: string | null }[]) {
-      const m = /^Folded into #(\d+)/.exec(r.why ?? '');
-      if (m) fold.set(r.entry, Number(m[1]));
-    }
-  } catch {}
 }
 const fake = new Map<string, FakeSession>();
 const d = fakeDeps(db, fake);
@@ -145,7 +134,7 @@ for (const { s, r } of calls) {
   const cited = [...new Set([...r.cited, ...r.used])];
   const inFull = new Set(full);
   const shown = new Set([...full, ...titles]);
-  const via = (id: number, set: Set<number>) => set.has(id) || (fold.has(id) && set.has(fold.get(id)!));
+  const via = (id: number, set: Set<number>) => set.has(id);
   out.push({ id: r.id, label: s.label, ts: r.ts, query: r.query, chars: text.length, full, titles, cited, citedFull: cited.filter((id) => via(id, inFull)).length, citedAny: cited.filter((id) => via(id, shown)).length, historicalChars: r.result.length });
   if (++n % 100 === 0) console.log(`${n}/${calls.length}`);
 }

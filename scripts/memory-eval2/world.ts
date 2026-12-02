@@ -8,7 +8,7 @@ import path from 'node:path';
 import type { DB } from '../../server/db.ts';
 import { memorySchema } from '../../server/memory/store.ts';
 import { BYTES, dropVectorCache, quantize, VECTOR_MODEL } from '../../server/memory/vectors.ts';
-import { hub, triggers } from './optional.ts';
+import { triggers } from './optional.ts';
 import { DB_BASE, OUT, assertCopy, readJson, readJsonl, sha, type NoteRec, type SessionRec } from './common.ts';
 
 const f32 = (b64: string) => new Float32Array(Buffer.from(b64, 'base64').buffer.slice(0));
@@ -29,7 +29,6 @@ export function scratchDb(file: string): DB {
   memorySchema(db);
   // Tables the candidate's own code makes at start (the app calls these when it opens its database).
   triggers?.triggersSchema?.(db);
-  hub?.hubSchema?.(db);
   return db;
 }
 
@@ -80,7 +79,7 @@ export class Store {
     readonly notes: NoteRec[],
   ) {
     for (const t of ['memory_entries', 'memory_history', 'memory_links', 'memory_vectors', 'memory_given', 'memory_blocks', 'memory_anchors', 'memory_cursor']) db.prepare(`delete from ${t}`).run();
-    for (const t of ['memory_triggers', 'memory_hub', 'memory_hub_text']) if (db.prepare("select 1 from sqlite_master where name = ?").get(t)) db.prepare(`delete from ${t}`).run();
+    for (const t of ['memory_triggers']) if (db.prepare("select 1 from sqlite_master where name = ?").get(t)) db.prepare(`delete from ${t}`).run();
     for (const n of notes) {
       this.events.push({ at: n.created, order: 0, note: n, kind: 'create', v: 0 });
       n.versions.forEach((v, i) => i > 0 && this.events.push({ at: v.at, order: 1, note: n, kind: 'text', v: i }));

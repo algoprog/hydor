@@ -1,13 +1,13 @@
-// Step 4a, rules at the moment of action (workstream C). Replays every command and tool call of the sessions in order
+// Step 4a, rules at the moment of action. Replays every command and tool call of the sessions in order
 // through the build's own hook route, as Claude Code's PreToolUse hook would post it, and records what memory answered:
 //   POST /agent/claude/memory-act   { session_id, tool_name, command | tool, cwd }   with the run's hook bearer
 // The answer is `hookSpecificOutput.additionalContext` ("From memory, about this command: …", at most 2 notes and 800
 // characters) or `permissionDecision: "deny"` with the note as the reason (a hard rule, once). The store is the one of
-// --db: the leaner store's output (store-steps.js: notes typed, folded, and their triggers backfilled), as it is now,
+// --db: the leaner store's output (store-steps.js: notes typed, events archived, triggers backfilled), as it is now,
 // because the question is what the rules would have said to those commands. What each session was given already (the notes
 // of its start and later messages as the transcript shows them) is in memory_given first, so nothing fires twice.
 //   node actions.js --label C1 --db /tmp/memory-eval2/store-after.db [--sets test] [--route /agent/claude/memory-act]
-// Waits for workstream C: the route and the table do not exist in the base build. Where the interface differs (the route's
+// Needs the candidate build: the route and the table do not exist in the base build. Where the interface differs (the route's
 // name or payload, the way routes are registered), change ROUTES and payloadFor below; nothing else depends on it.
 import Fastify from 'fastify';
 import Database from 'better-sqlite3';
@@ -81,7 +81,7 @@ await app.ready();
 const probe = await app.inject({ method: 'POST', url: route, headers: { authorization: `Bearer ${memoryHookToken('000000000000')}` }, payload: {} });
 if (probe.statusCode === 404) {
   writeJson(path.join(dir, 'meta.json'), { label, routeFound: false, route, registrars });
-  console.error(`STUB: no route ${route} in this build (registrars tried: ${registrars.join(', ') || 'none'}). Waiting for workstream C; see the header of actions.ts.`);
+  console.error(`STUB: no route ${route} in this build (registrars tried: ${registrars.join(', ') || 'none'}). The candidate has it; see the header of actions.ts.`);
   stopMeaning();
   process.exit(2);
 }

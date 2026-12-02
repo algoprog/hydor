@@ -1,12 +1,12 @@
 // Step 3b: puts judgments into the store (OUT/judgments/judgments.jsonl), one per task id.
 //   node import-judgments.js --audit [file]        the audit's hand judgments of the dev sessions
-//                                                   (research/memory-audit/data/delivery-judgments.jsonl), matched to
+//                                                   (the audit's data/delivery-judgments.jsonl), matched to
 //                                                   messages by session and message number, to items by note id or wiki line
 //   node import-judgments.js <file.jsonl> --by NAME judgments from a judge: lines {"tid": "...", "score": 0|1|2}
 // A task judged twice keeps the first judgment unless --replace is given. Prints what it took and what it could not match.
 import fs from 'node:fs';
 import path from 'node:path';
-import { REPO, writeJsonl } from './common.ts';
+import { AUDIT, writeJsonl } from './common.ts';
 import { JUDG_DIR, JUDG_FILE, loadJudgments, tidOf, type Judgment } from './judgments.ts';
 import { wikiPathOf } from './items.ts';
 import { loadSessions } from './world.ts';
@@ -28,7 +28,7 @@ let skipped = 0;
 let dup = 0;
 
 if (process.argv.includes('--audit')) {
-  const file = process.argv[process.argv.indexOf('--audit') + 1]?.endsWith('.jsonl') ? process.argv[process.argv.indexOf('--audit') + 1] : path.join(REPO, 'research/memory-audit/data/delivery-judgments.jsonl');
+  const file = process.argv[process.argv.indexOf('--audit') + 1]?.endsWith('.jsonl') ? process.argv[process.argv.indexOf('--audit') + 1] : path.join(AUDIT, 'data/delivery-judgments.jsonl');
   const sessions = new Map(loadSessions(['dev']).map((s) => [s.key, s]));
   const norm = (t: string) => t.replace(/\s+/g, ' ').replace(/^- /, '').trim().toLowerCase();
   const reasons: Record<string, number> = {};

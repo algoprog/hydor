@@ -15,9 +15,8 @@ import * as search from '../../server/memory/search.ts';
 import { embed, stopMeaning, requestVector } from '../../server/memory/embed.ts';
 import { matchSkills } from '../../server/skillpack/match.ts';
 import { visibleSkills } from '../../server/skillpack/library.ts';
-import { OUT, REPO, writeJson, type Delivery, type Item, type Msg, type SessionRec } from './common.ts';
+import { OUT, writeJson, type Delivery, type Item, type Msg, type SessionRec } from './common.ts';
 import { parseItems } from './items.ts';
-import { hub } from './optional.ts';
 import { at, fakeDeps, loadNotes, loadSessions, scratchDb, Store, type FakeSession } from './world.ts';
 
 const arg = (name: string, d?: string) => {
@@ -65,14 +64,6 @@ let errors = 0;
 for (const { s, m } of todo) {
   const sess = fake.get(s.key) ?? fake.set(s.key, { key: s.key, cwd: s.cwd, title: s.title, items: [] }).get(s.key)!;
   store.advance(m.ts);
-  // The hubness correction's per-note value is kept by the ten-minute upkeep in the app; here before each message, at its time.
-  if ((tun?.hubWeight ?? 0) > 0 && hub?.refreshHubness) {
-    try {
-      hub.refreshHubness(db, { now: m.ts, limit: 1000 });
-    } catch (e) {
-      console.warn(`hubness: ${(e as Error).message}`);
-    }
-  }
   const id = `${s.label}:${m.i}`;
   let items: Item[] = [];
   let raw = '';

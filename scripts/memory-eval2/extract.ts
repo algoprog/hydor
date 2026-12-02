@@ -2,22 +2,23 @@
 //   sets.json       the dev and test sets (session keys), how they were drawn
 //   sessions.jsonl  one SessionRec per session: typed and injected messages with origin and thread, commands, memory calls
 //   notes.json      every note, topic, finding and profile with its texts over time (the store at any moment: notesAt)
-// Reads the copy and the transcripts only. Dev: the 40 sessions of the audit (research/memory-audit/data/delivery-sample.json).
-// Test: 40 other top-level sessions made 2026-11-04 to 2026-12-01 with two or more typed messages: 25 in web-agent,
-// 10 in search-agent, 5 elsewhere, drawn with a fixed seed.
+// Reads the copy and the transcripts only. Dev: the 40 sessions of the audit (the audit's data/delivery-sample.json).
+// Test: 40 other top-level sessions made in a window (MEMORY_EVAL2_FROM and MEMORY_EVAL2_TO, ISO dates) with two or more typed messages: 25 in the first project,
+// 10 in the second, 5 elsewhere, drawn with a fixed seed. The projects are the folders of MEMORY_EVAL2_PROJECTS (comma-separated),
+// else the two repo places with the most notes; the files call them "project 1", "project 2" and "other".
 import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 import { repoRoot } from '../../server/memory/store.ts';
-import { assertCopy, DB_COPY, OUT, REPO, rng, shuffle, writeJson, writeJsonl, type NoteRec, type SessionRec, type SetName } from './common.ts';
+import { assertCopy, AUDIT, DB_COPY, OUT, projectName, rng, shuffle, writeJson, writeJsonl, type NoteRec, type SessionRec, type SetName } from './common.ts';
 import { readTranscript } from './transcript.ts';
 
 assertCopy(DB_COPY);
 const SEED = 20261202;
-const FROM = Date.parse('2026-11-04T00:00:00Z');
-const TO = Date.parse('2026-12-02T00:00:00Z');
-const DEV_FILE = process.env.MEMORY_EVAL2_DEV ?? path.join(REPO, 'research/memory-audit/data/delivery-sample.json');
-const WANT = { 'web-agent': 25, 'search-agent': 10, other: 5 };
+const FROM = Date.parse(process.env.MEMORY_EVAL2_FROM ?? '2026-11-04T00:00:00Z');
+const TO = Date.parse(process.env.MEMORY_EVAL2_TO ?? '2026-12-02T00:00:00Z');
+const DEV_FILE = process.env.MEMORY_EVAL2_DEV ?? path.join(AUDIT, 'data/delivery-sample.json');
+const WANT: Record<string, number> = { 'project 1': 25, 'project 2': 10, other: 5 };
 
 const db = new Database(DB_COPY, { readonly: true });
 
@@ -64,7 +65,10 @@ try {
 } catch {}
 
 const topLevel = (r: Row) => !r.parent_key && !r.hidden && !notTyped.has(r.key) && !['subagent', 'exec'].includes(r.source ?? '') && !!r.cwd;
-const projectOf = (cwd: string) => (cwd === '/home/chris/web-agent' || cwd.startsWith('/home/chris/web-agent/') ? 'web-agent' : cwd === '/home/chris/search-agent' || cwd.startsWith('/home/chris/search-agent/') ? 'search-agent' : 'other');
+const FOLDERS = process.env.MEMORY_EVAL2_PROJECTS
+  ? process.env.MEMORY_EVAL2_PROJECTS.split(',').map((f) => f.trim()).filter(Boolean)
+  : (db.prepare("select scope_key as k from memory_entries where scope = 'repo' group by scope_key order by count(*) desc limit 2").all() as { k: string }[]).map((r) => r.k);
+const projectOf = (cwd: string) => projectName(FOLDERS, cwd);
 
 const dev: { key: string }[] = JSON.parse(fs.readFileSync(DEV_FILE, 'utf8'));
 const devKeys = new Set(dev.map((d) => d.key));
@@ -105,7 +109,7 @@ if (devSessions.length !== dev.length) console.warn(`dev: ${dev.length - devSess
 const all = [...devSessions, ...test].sort((a, b) => a.created - b.created);
 // The sessions the audit's repeat cases happened in that are in neither set: kept for their commands (the action-time
 // replay's violations), never used for retrieval.
-const REPEATS = process.env.MEMORY_EVAL2_REPEATS ?? path.join(REPO, 'research/memory-audit/data/repeat-cases.jsonl');
+const REPEATS = process.env.MEMORY_EVAL2_REPEATS ?? path.join(AUDIT, 'data/repeat-cases.jsonl');
 const extras: SessionRec[] = [];
 if (fs.existsSync(REPEATS)) {
   const have = new Set(all.map((s) => s.key));
@@ -130,7 +134,7 @@ for (const s of extras) {
   labels.add(s.label);
 }
 writeJsonl(path.join(OUT, 'sessions.jsonl'), [...all, ...extras]);
-writeJson(path.join(OUT, 'sets.json'), { seed: SEED, from: FROM, to: TO, want: WANT, dev: devSessions.map((s) => s.key), test: test.map((s) => s.key), qualified: qualified.length });
+writeJson(path.join(OUT, 'sets.json'), { projects: FOLDERS, seed: SEED, from: FROM, to: TO, want: WANT, dev: devSessions.map((s) => s.key), test: test.map((s) => s.key), qualified: qualified.length });
 
 // ---- notes ------------------------------------------------------------------------------------------------
 
@@ -177,7 +181,7 @@ const origins = (set: SetName) => {
   let msgs = 0;
   const ss = all.filter((s) => s.set === set);
   for (const s of ss) for (const m of s.msgs) (c[m.origin] = (c[m.origin] ?? 0) + 1), msgs++;
-  return { sessions: ss.length, messages: msgs, byOrigin: c, commands: ss.reduce((n, s) => n + s.cmds.length, 0), remembers: ss.reduce((n, s) => n + s.remembers.length, 0), recalls: ss.reduce((n, s) => n + s.recalls.length, 0), byProject: Object.fromEntries(['web-agent', 'search-agent', 'other'].map((p) => [p, ss.filter((s) => s.project === p).length])) };
+  return { sessions: ss.length, messages: msgs, byOrigin: c, commands: ss.reduce((n, s) => n + s.cmds.length, 0), remembers: ss.reduce((n, s) => n + s.remembers.length, 0), recalls: ss.reduce((n, s) => n + s.recalls.length, 0), byProject: Object.fromEntries(['project 1', 'project 2', 'other'].map((p) => [p, ss.filter((s) => s.project === p).length])) };
 };
 const summary = { dev: origins('dev'), test: origins('test'), notes: notes.length };
 console.log(JSON.stringify(summary, null, 1));

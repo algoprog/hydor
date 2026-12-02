@@ -31,10 +31,4 @@ A task holds the command or tool call (`command`, with its working folder) and a
 does, but it would not change it. **0**: unrelated. A `hard` note stops the command once: judge as for the others, by whether the
 note applies to this command.
 
-## Folds (`fold-tasks-NN.jsonl`)
-
-A task holds a note that replaces several (`fold`) and the notes it replaces (`sources`). **1**: the fold keeps every actionable
-fact of its sources: each distinct case, command, path, number and reason. **0**: at least one is lost or changed, or the fold says
-something the sources do not.
-
 Do not use anything outside the task. Do not score by length or style.

@@ -6,14 +6,15 @@ import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 import { repoRoot } from '../../server/memory/store.ts';
-import { assertCopy, DB_COPY, OUT, readJson, writeJsonl } from './common.ts';
+import { assertCopy, DB_COPY, OUT, projectName, readJson, writeJsonl } from './common.ts';
 import { readTranscript } from './transcript.ts';
 
 assertCopy(DB_COPY);
 const db = new Database(DB_COPY, { readonly: true });
-const sets = readJson<{ dev: string[]; test: string[] }>(path.join(OUT, 'sets.json'));
+const sets = readJson<{ projects: string[]; dev: string[]; test: string[] }>(path.join(OUT, 'sets.json'));
 const set = new Map<string, string>([...sets.dev.map((k) => [k, 'dev'] as const), ...sets.test.map((k) => [k, 'test'] as const)]);
-const FROM = Date.parse('2026-10-31T00:00:00Z');
+// From when memory began (MEMORY_EVAL2_CALLS_FROM, an ISO date).
+const FROM = Date.parse(process.env.MEMORY_EVAL2_CALLS_FROM ?? '2026-10-31T00:00:00Z');
 const rows = db.prepare("select key, path, cwd, created_at from sessions where agent = 'claude' and parent_key is null and cwd is not null and created_at >= ?").all(FROM) as { key: string; path: string; cwd: string; created_at: number }[];
 const out: unknown[] = [];
 let calls = { remembers: 0, recalls: 0, forgets: 0 };
@@ -24,7 +25,7 @@ for (const r of rows) {
   calls.remembers += t.remembers.length;
   calls.recalls += t.recalls.length;
   calls.forgets += t.forgets.length;
-  const project = r.cwd.startsWith('/home/chris/web-agent') ? 'web-agent' : r.cwd.startsWith('/home/chris/search-agent') ? 'search-agent' : 'other';
+  const project = projectName(sets.projects, r.cwd);
   out.push({ label: r.key.replace(/^claude:/, '').slice(0, 8), key: r.key, project, cwd: r.cwd, repo: repoRoot(r.cwd) ?? r.cwd, created: r.created_at, set: set.get(r.key) ?? null, remembers: t.remembers, recalls: t.recalls, forgets: t.forgets, msgTimes: t.msgs.map((m) => m.ts) });
 }
 writeJsonl(path.join(OUT, 'calls-all.jsonl'), out);

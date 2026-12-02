@@ -3,13 +3,13 @@
 //   --part vectors   Needs no new code: for each call that adds a note (no `replaces`), the notes and findings of the same
 //                    place alive then are ranked by cosine to the new text (the model's document vectors, as the tool embeds
 //                    it); a call is "caught" when one is at 0.95 or more (the tool says "Already remembered"), "prompted" when
-//                    the nearest is from NEAR up to 0.95 (the consolidation of workstream B would save nothing and show up to 3),
+//                    the nearest is from NEAR up to 0.95 (the candidate's consolidation would save nothing and show up to 3),
 //                    else "saved". Prompt rate at each NEAR, and the duplicate catch rate: for the groups of
-//                    research/memory-audit/store.md (section 4), the share of later members whose earlier member would
+//                    the audit's store.md (section 4), the share of later members whose earlier member would
 //                    have been among the 3 shown when the later one was made.
 //   --part tool      Runs the build's own `remember` tool on each call, on the store as it stood, inside a savepoint that is
 //                    rolled back, and records its answer: with the base build "Remembered as", "Already remembered in other
-//                    words as", "Updated"; with workstream B's, whatever it says when it asks to merge (classified by the
+//                    words as", "Updated"; with the candidate's, whatever it says when it asks to merge (classified by the
 //                    words "distinct" / "replaces" in an answer that saved nothing). Reads the checkout it was bundled against.
 //   node saves.js --part vectors [--near 0.75,0.8,0.85] [--sets all|dev,test]
 //   node saves.js --part tool --label V0 [--sets all|dev,test]
@@ -19,7 +19,7 @@ import Database from 'better-sqlite3';
 import { embed, meaningReady, stopMeaning } from '../../server/memory/embed.ts';
 import { memoryTools } from '../../server/memory/tools.ts';
 import { BYTES, quantize } from '../../server/memory/vectors.ts';
-import { aliveAt, OUT, readJson, readJsonl, REPO, sha, versionAt, writeJson, type NoteRec, type RememberCall } from './common.ts';
+import { aliveAt, AUDIT, OUT, readJson, readJsonl, sha, versionAt, writeJson, type NoteRec, type RememberCall } from './common.ts';
 import { at, fakeDeps, loadNotes, scratchDb, Store, type FakeSession } from './world.ts';
 
 const arg = (n: string, d?: string) => {
@@ -111,7 +111,7 @@ if (part === 'vectors') {
     res.byNear[near] = { prompted, ofAdds: open.length, rate: open.length ? prompted / open.length : null };
   }
   // Duplicate groups of the store audit.
-  const md = fs.readFileSync(path.join(REPO, 'research/memory-audit/store.md'), 'utf8');
+  const md = fs.readFileSync(path.join(AUDIT, 'store.md'), 'utf8');
   const sec = md.slice(md.indexOf('## 4.'), md.indexOf('## 5.'));
   const groups = [...sec.slice(0, sec.indexOf('Cross-group')).matchAll(/\{([\d,]+)\}/g)].map((m) => m[1].split(',').map(Number));
   const byId = new Map(notes.map((n) => [n.id, n]));

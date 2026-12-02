@@ -9,7 +9,14 @@ export const OUT = process.env.MEMORY_EVAL2_OUT ?? '/tmp/memory-eval2';
 export const DB_COPY = process.env.MEMORY_EVAL2_DB ?? path.join(OUT, 'copy.db');
 /** The copy without its big tables: what a replay copies and writes to (make-base.sh). */
 export const DB_BASE = process.env.MEMORY_EVAL2_BASE ?? path.join(OUT, 'base.db');
-export const REPO = process.env.MEMORY_EVAL2_REPO ?? '/home/chris/web-agent';
+/** Where the audit's data lives (research/memory-audit: delivery-sample.json, delivery-judgments.jsonl, repeat-cases.jsonl, store-notes.jsonl, store.md); not part of the repository. */
+export const AUDIT = process.env.MEMORY_EVAL2_AUDIT ?? path.join(process.cwd(), 'research/memory-audit');
+
+/** The name a session's project goes by in the files: the folders given or found (extract.ts) are "project 1", "project 2"; everything else "other". */
+export const projectName = (folders: string[], cwd: string) => {
+  const i = folders.findIndex((f) => cwd === f || cwd.startsWith(`${f}/`));
+  return i >= 0 ? `project ${i + 1}` : 'other';
+};
 
 /** Refuses the live data folder: this evaluation only ever reads and writes copies. */
 export function assertCopy(file: string) {
