@@ -290,7 +290,7 @@ const RECALL: RunTool = {
   name: 'recall',
   annotations: { readOnlyHint: true },
   description:
-    'Search the memory notes this session can see (about the user, this project, this session), by words and by meaning, the notes a topic sums up and the project’s findings included. The notes that bear on the query come in full (at most 12), the others only by title (recall with a note’s number, "#123", gives that one in full, an archived one too); archived notes that bear on it come last, as titles. An empty query lists the latest.',
+    'Search the memory notes this session can see (about the user, this project, this session), by words and by meaning, the notes a topic sums up and the project’s findings included. The best 25 come in full, each with the commands it is tied to; archived notes that bear on the query come last, as titles (recall with a note’s number, "#123", gives that one in full, an archived one too). An empty query lists the latest.',
   inputSchema: {
     type: 'object',
     properties: {

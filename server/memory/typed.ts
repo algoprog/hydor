@@ -71,16 +71,17 @@ export function cleanUser(text: string): string {
 export const CONTINUE_END = /Continue where you left off\.?\s*$/;
 export const CONTINUE_MAX = 300;
 
-/**
- * What to search memory by for a message of a session ('' for nothing to search by). A message from the session that
- * started this one (its brief, a lead's later message) is a request to work on: kept, without its first line. A choice the
- * person clicked ("I’ll go with: …") is kept. Not searched: a subagent's reply to its lead, a task notification, a
- * coordination note, an account-switch notice, a "Continue where you left off." or a note of the app. (cleanUser, for
- * learning from what the person typed, also leaves out the lead's messages.)
- */
 /** Whether a message is a subagent's (or an agent inbox's) reply to its lead. */
 export const isReply = (text: string): boolean => REPLY_HEAD.test(stripped(text));
 
+/**
+ * What to search memory by for a message of a session ('' for nothing to search by). A message from the session that
+ * started this one (its brief, a lead's later message) is a request to work on: kept, without its first line. A choice the
+ * person clicked ("I’ll go with: …") is kept, and so is a subagent's reply to its lead, by its title and what it says.
+ * Not searched: a program's note that a background task ended, a coordination note, an account-switch notice, a
+ * "Continue where you left off." or a note of the app. (cleanUser, for learning from what the person typed, also leaves
+ * out the lead's messages.)
+ */
 export function requestText(text: string): string {
   let t = stripped(text);
   if (FROM_PARENT.test(t)) t = t.replace(FROM_PARENT, '').trim();

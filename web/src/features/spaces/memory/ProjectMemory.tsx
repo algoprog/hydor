@@ -85,7 +85,7 @@ export function ProjectMemory({ s, memory, part, onPart, onTab, view, open }: { 
   const { docs, reload: reloadDocs } = useDocs(bases);
   const notesList = useEntryList({ scope: 'repo', key: memory.key ?? '' }, { enabled: !!memory.key });
   const notes = useMemo(() => notesList.list?.filter((e) => !(isUserProfile(e) && e.status === 'active')) ?? null, [notesList.list]);
-  // Archived notes (event notes after two weeks, notes folded into a runbook): only under Notes → Archived, never among All.
+  // Archived notes (event notes after two weeks): only under Notes → Archived, never among All.
   const archivedList = useEntryList({ scope: 'repo', key: memory.key ?? '', status: 'archived' }, { enabled: !!memory.key });
   const archivedRows = useMemo(() => archivedList.list?.map((e) => noteRow(e)) ?? [], [archivedList.list]);
   const wiki = memory.wiki;
@@ -347,6 +347,7 @@ export function ProjectMemory({ s, memory, part, onPart, onTab, view, open }: { 
   return (
     <div
       ref={scroller}
+      data-i18n="memory"
       className={cx('relative flex h-full min-h-0 flex-col gap-2.5', !wide && 'overflow-y-auto overscroll-y-contain px-3 pt-4 pb-3 *:shrink-0')}
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes('Files')) return;

@@ -162,7 +162,7 @@ export function useNoteView({ entry, stale, onClose, onChanged, inPlace, onOpenN
           )}
         </>
       )}
-      <dl className="mt-4 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-2.5 border-t border-line pt-4 text-[13px] leading-snug">
+      <dl data-i18n="memory" className="mt-4 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-2.5 border-t border-line pt-4 text-[13px] leading-snug">
         {!inPlace && <Fact name="Where">{where}</Fact>}
         {finding ? (
           <Fact name="Recorded">
@@ -287,6 +287,7 @@ export function NoteDialog({ entry, stale, onClose, onChanged }: { entry: Memory
         onClose={onClose}
         title={v.kind}
         width={560}
+        part="memory"
         footer={
           <>
             {v.actions}

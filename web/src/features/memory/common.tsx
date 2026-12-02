@@ -8,7 +8,7 @@ import { ago } from '../../lib/format';
 import { go, sessionPath } from '../../lib/nav';
 import { toastError } from '../../lib/store';
 import { LOCALE } from '../../i18n/locale';
-import { tr } from '../../i18n/runtime';
+import { tr, trIn } from '../../i18n/runtime';
 import { SOURCE, useMemory } from './state';
 
 type HistoryRow = MemoryHistoryRow & { sessionTitle?: string };
@@ -21,14 +21,14 @@ export const BASIS_HINT: Record<MemoryBasis, string> = {
   checked: 'An agent saw it hold (a test, a command, a file), or the tidy-up found a conversation that shows it',
   inferred: 'An agent’s conclusion no one has confirmed yet: agents are told so, and the tidy-up checks these first',
 };
-/** What a note is, in the reader's words. */
+/** What a note is, in the reader's words ("Event" is a gathering in some languages: the dictionaries' memory:: entries say it as it means here). */
 export const TYPE_NAME: Record<MemoryType, () => string> = {
-  preference: () => tr('Preference'),
-  rule: () => tr('Rule'),
-  decision: () => tr('Decision'),
-  pitfall: () => tr('Pitfall'),
-  fact: () => tr('Fact'),
-  event: () => tr('Event'),
+  preference: () => trIn('memory', 'Preference'),
+  rule: () => trIn('memory', 'Rule'),
+  decision: () => trIn('memory', 'Decision'),
+  pitfall: () => trIn('memory', 'Pitfall'),
+  fact: () => trIn('memory', 'Fact'),
+  event: () => trIn('memory', 'Event'),
 };
 /** What the server calls a session no longer listed. */
 export const GONE = 'A session that is gone';

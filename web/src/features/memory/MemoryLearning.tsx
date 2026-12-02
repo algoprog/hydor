@@ -11,7 +11,7 @@ import { go, sessionPath } from '../../lib/nav';
 import { toast, toastError } from '../../lib/store';
 import { Group, Row } from '../settings/kit';
 import { tr } from '../../i18n/runtime';
-import { dayOf, movedPlace, reloadState, when } from './common';
+import { dayOf, movedPlace, reloadState, TYPE_NAME, when } from './common';
 import { ChangeBadge } from './parts';
 import { placeName, useMemory, useMemoryState } from './state';
 
@@ -61,7 +61,7 @@ function TidyChange({ c, onUndo }: { c: MemoryChange; onUndo: () => void }) {
         {c.action === 'typed' && (
           <>
             {c.text && <div className="text-fg">{c.text}</div>}
-            <div className="text-[12px] text-fg-3">{c.after}</div>
+            <div className="text-[12px] text-fg-3">{(c.after && TYPE_NAME[c.after as keyof typeof TYPE_NAME]?.()) || c.after}</div>
           </>
         )}
         {c.action === 'archived' && c.before && <div className="text-fg">{c.before}</div>}
