@@ -50,6 +50,9 @@ import {
   type Tone,
 } from '../kit';
 import { localPoint, zoomOf } from '../../../lib/convZoom';
+import { AbTest, ConfusionMatrix, Likert } from './data-experiments';
+import { Estimate, Scale } from './data-magnitudes';
+import { Themes } from './data-themes';
 
 /** A chart's source line: "Source: NOAA" with its link. */
 export function SourceLine({ source }: { source: unknown }) {
@@ -2944,4 +2947,10 @@ export const DATA_UIS: Record<string, AnswerUiView> = {
   treemap: Treemap,
   activity: Activity,
   'map-values': MapValues,
+  'confusion-matrix': ConfusionMatrix,
+  'ab-test': AbTest,
+  likert: Likert,
+  estimate: Estimate,
+  scale: Scale,
+  themes: Themes,
 };

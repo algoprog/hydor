@@ -1,4 +1,4 @@
-// The answer UIs for science and the sky (the night sky, unit conversion, formulas): their views, by name (shared/answer-ui/science.ts has what each takes).
+// The answer UIs for science and the sky (the night sky, unit conversion, formulas, graphs, probabilities, daylight): their views, by name (shared/answer-ui/science.ts has what each takes).
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { ArrowLeftRight, RotateCcw, Scan, Telescope } from 'lucide-react';
 import { LOCALE } from '../../../i18n/locale';
@@ -8,6 +8,8 @@ import { arr, Card, Chip, Copy, fmtDate, fmtMinutes, fmtNum, fmtTime, Head, isOb
 import { niceTicks } from '../charts';
 import { calcFormula, HoverTip, niceStep, NumBox, parseFormula, SliderRow, useBoxWidth } from './data';
 import { localPoint } from '../../../lib/convZoom';
+import { Daylight } from './daylight';
+import { ProbabilityTree } from './probability';
 
 // ---- the night sky ----------------------------------------------------------------------------------------------------
 
@@ -943,4 +945,6 @@ export const SCIENCE_UIS: Record<string, AnswerUiView> = {
   'unit-converter': UnitConverter,
   formula: Formula,
   graph: Graph,
+  'probability-tree': ProbabilityTree,
+  daylight: Daylight,
 };

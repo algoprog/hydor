@@ -1,4 +1,5 @@
-// Answer UIs for numbers: charts, tables, figures, gauges, breakdowns, calculators, results.
+// Answer UIs for numbers: charts, tables, figures, gauges, breakdowns, calculators, results, experiments, surveys,
+// estimates, magnitudes and feedback.
 import type { AnswerUiSpec } from './types.ts';
 
 export const DATA: AnswerUiSpec[] = [
@@ -702,6 +703,239 @@ Values or bins draw a histogram, groups draw box plots; give both to show both.`
         { name: 'Salt Lake City', lat: 40.7608, lng: -111.891, value: 7 },
       ],
       note: '**44%** of the 412 orders went to five West Coast cities; New York is the largest market outside it.',
+    },
+  },
+  {
+    id: 'confusion-matrix',
+    title: 'Confusion matrix',
+    group: 'data',
+    use: 'A classifier’s true classes against its predictions: counts or row percentages in shaded cells, with precision, recall, F1, support and accuracy computed.',
+    keywords: 'confusion matrix classification classifier evaluation precision recall f1 accuracy false positives negatives misclassified errors per class model',
+    shape: `{
+  title?: string
+  classes: string[]            // the class names, 2 to 20, in the matrix's order
+  matrix: number[][]           // counts: a row for each TRUE class, a column for each PREDICTED class, both in classes' order
+  show?: "counts" | "percent"  // how the cells start (percent: of each true class's row)
+  note?: md
+}
+Give raw counts only: precision, recall, F1, support, accuracy and the macro and weighted averages are computed.`,
+    example: {
+      title: 'Support-ticket router on the held-out test set',
+      classes: ['Billing', 'Bug', 'How-to', 'Account'],
+      matrix: [
+        [182, 4, 9, 5],
+        [3, 241, 31, 5],
+        [8, 22, 296, 14],
+        [11, 2, 6, 61],
+      ],
+      note: 'Most mistakes are **bugs filed as how-to questions** and the reverse: the two read alike until the user says something broke. *Account* is the smallest class and the weakest.',
+    },
+  },
+  {
+    id: 'ab-test',
+    title: 'A/B test',
+    group: 'data',
+    use: 'An experiment’s variants by visitors and conversions: rates, lift over the control with its interval, p-value (two-proportion z-test) and a verdict, computed.',
+    keywords: 'ab test split experiment variant control conversion rate lift uplift statistical significance p-value z-test confidence interval winner',
+    shape: `{
+  title?: string
+  metric?: string              // what counts as a conversion ("Started a trial")
+  unit?: string                // who is counted, plural ("visitors", "emails", "users")
+  variants: {
+    name: string
+    visitors: number           // how many saw it
+    conversions: number        // how many of them did it
+    control?: boolean          // the one the others are measured against (the first unless one is marked)
+    note?: string              // what is different in it
+    url?: url
+  }[]                          // 2 to 8
+  confidence?: number          // 90, 95 (unless set) or 99; the reader can switch
+  note?: md
+}
+Give raw counts only: rates, lift, intervals, p-values and the verdict are computed (with several variants the p-value threshold is divided by their number).`,
+    example: {
+      title: 'Pricing page: which headline starts more trials?',
+      metric: 'Started a trial',
+      unit: 'visitors',
+      variants: [
+        { name: 'Current headline', visitors: 8420, conversions: 396, control: true, note: '“Plans for teams of every size”' },
+        { name: 'Price first', visitors: 8377, conversions: 489, note: '“From \\$8 a seat, free for 14 days”' },
+        { name: 'Outcome first', visitors: 8455, conversions: 421, note: '“Ship your next release a week sooner”' },
+      ],
+      note: 'Ran 3–23 November on new visitors only, split evenly. Check that trials from **Price first** convert to paid at the same rate before rolling it out.',
+    },
+  },
+  {
+    id: 'likert',
+    title: 'Survey scale results',
+    group: 'data',
+    use: 'Survey questions answered on an agree–disagree or other 3–7 point scale, as diverging stacked bars around neutral, with n, mean and % agreeing; sortable.',
+    keywords: 'likert survey questionnaire poll responses strongly agree disagree satisfaction rating scale diverging bars sentiment pulse employee engagement',
+    shape: `{
+  title?: string
+  scale: string[]              // the answers from most negative to most positive, 3 to 7: "Strongly disagree" … "Strongly agree"
+  questions: {
+    text: string
+    counts: number[]           // how many gave each answer, in the scale's order
+    group?: string             // a heading shared by questions
+  }[]
+  agree_label?: string         // what the upper half is called ("agree" unless set: "satisfied", "likely")
+  unit?: string                // "%" if counts are percentages of each question (no counts to show then)
+  note?: md
+}
+Give the counts: n, shares, the mean (1 = the scale's first answer) and the % in the upper half are computed.`,
+    example: {
+      title: 'Team pulse survey, November 2026',
+      scale: ['Strongly disagree', 'Disagree', 'Neutral', 'Agree', 'Strongly agree'],
+      questions: [
+        { text: 'I know what is expected of me this quarter', counts: [1, 3, 6, 24, 14], group: 'Clarity' },
+        { text: 'Priorities stay stable long enough to finish work', counts: [7, 17, 11, 11, 2], group: 'Clarity' },
+        { text: 'I can focus without being interrupted', counts: [9, 14, 9, 13, 3], group: 'How we work' },
+        { text: 'Code review is timely and useful', counts: [2, 5, 8, 23, 10], group: 'How we work' },
+        { text: 'My manager helps me grow', counts: [2, 4, 12, 18, 12], group: 'Growth' },
+        { text: 'I would recommend this team to a friend', counts: [1, 2, 9, 19, 17], group: 'Growth' },
+      ],
+      note: '48 of 52 people answered. **Shifting priorities** is the one question where more disagree than agree, as in August.',
+    },
+  },
+  {
+    id: 'estimate',
+    title: 'Estimate',
+    group: 'data',
+    use: 'A Fermi or back-of-envelope estimate: sourced factors combined step by step, each low, likely or high to pick, and the result’s range on a log scale.',
+    keywords: 'fermi estimate back of the envelope rough market sizing tam sam som order of magnitude assumptions range guesstimate how many napkin math',
+    shape: `{
+  title?: string
+  question?: md
+  factors: {
+    label: string
+    op?: "×" | "÷" | "+" | "−" // how it joins the running result (× unless set; the first starts it)
+    value: number              // the likely value
+    low?: number               // a low and a high that would not surprise you (both left out: taken as certain)
+    high?: number
+    unit?: string              // "%" is divided by 100 in the sum: 12 means 12%
+    prefix?: string            // "$"
+    source?: string            // where it comes from, or why you assume it
+    url?: url                  // the source's page
+    gives?: string             // names the running result after this step: "Households", "TAM", "SAM"
+  }[]                          // applied strictly in order
+  result: { label: string, unit?: string, prefix?: string }
+  checks?: { label: string, value: number, url?: url }[]   // known figures or another method, marked on the scale
+  note?: md
+}
+The results, the range and what moves it most are computed: give the factors, not the products.`,
+    example: {
+      title: 'How many piano tuners work in Chicago?',
+      question: 'The classic Fermi problem: no list of tuners, only things we can guess within a factor of two or so.',
+      factors: [
+        { label: 'People in Chicago', value: 2750000, low: 2700000, high: 2800000, source: '2020 census: 2.75 million', url: 'https://en.wikipedia.org/wiki/Chicago' },
+        { label: 'People per household', op: '÷', value: 2.4, low: 2.2, high: 2.6, source: 'Assumed, typical of a large US city', gives: 'Households' },
+        { label: 'Households with a piano', value: 5, low: 2, high: 10, unit: '%', source: 'Assumed: one home in twenty', gives: 'Pianos at home' },
+        { label: 'Schools, churches and venues add', value: 1.2, low: 1.1, high: 1.4, source: 'Assumed' },
+        { label: 'Tunings per piano a year', value: 0.7, low: 0.4, high: 1, source: 'Many are tuned less than yearly', gives: 'Tunings a year' },
+        { label: 'Tunings one tuner does a year', op: '÷', value: 900, low: 700, high: 1100, source: 'About 4 a day, 5 days a week, 45 weeks' },
+      ],
+      result: { label: 'Full-time piano tuners', unit: 'tuners' },
+      note: 'Read it as **dozens, not thousands**. The share of homes with a piano is the guess worth checking first.',
+    },
+  },
+  {
+    id: 'scale',
+    title: 'Scale of magnitudes',
+    group: 'data',
+    use: 'Things placed on one logarithmic axis by a value (sizes, distances, money, populations, durations), with pictures and notes; tap one to see how many times others are.',
+    keywords: 'logarithmic log scale orders of magnitude size comparison how big small far relative powers of ten distances populations durations ladder',
+    shape: `{
+  title?: string
+  quantity?: string            // what is measured ("Diameter", "Net worth")
+  unit?: string                // of every value; "m", "g", "s", "W", "J", "B", "Hz" are written with fitting prefixes (µm, km, days)
+  prefix?: string              // "$", "€"
+  items: {
+    name: string
+    value: number              // above 0, all in unit (metres, not mixed): the axis is logarithmic
+    label?: string             // the value as you want it written ("about 100 nm")
+    note?: string              // a line about it
+    image?: image
+    url?: url
+    highlight?: boolean        // the one the question is about
+  }[]                          // 3 to 30
+  note?: md
+}`,
+    example: {
+      title: 'From a virus to the Sun',
+      quantity: 'Size across',
+      unit: 'm',
+      items: [
+        { name: 'SARS-CoV-2 particle', value: 1e-7, note: 'Far below what a light microscope resolves', image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/Novel_Coronavirus_SARS-CoV-2.jpg/330px-Novel_Coronavirus_SARS-CoV-2.jpg', url: 'https://en.wikipedia.org/wiki/SARS-CoV-2' },
+        { name: 'Red blood cell', value: 7.8e-6, image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/Blausen_0761_RedBloodCells.png/330px-Blausen_0761_RedBloodCells.png', url: 'https://en.wikipedia.org/wiki/Red_blood_cell' },
+        { name: 'Honey bee', value: 0.012, note: 'A worker', image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Apis_mellifera_Western_honey_bee.jpg/330px-Apis_mellifera_Western_honey_bee.jpg', url: 'https://en.wikipedia.org/wiki/Western_honey_bee' },
+        { name: 'Blue whale', value: 25, note: 'The largest animal', image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Anim1754_-_Flickr_-_NOAA_Photo_Library.jpg/330px-Anim1754_-_Flickr_-_NOAA_Photo_Library.jpg', url: 'https://en.wikipedia.org/wiki/Blue_whale' },
+        { name: 'Mount Everest', value: 8849, note: 'Height above sea level', image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Mt._Everest_from_Gokyo_Ri_November_5%2C_2012.jpg/330px-Mt._Everest_from_Gokyo_Ri_November_5%2C_2012.jpg', url: 'https://en.wikipedia.org/wiki/Mount_Everest' },
+        { name: 'The Moon', value: 3474800, image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/FullMoon2010.jpg/330px-FullMoon2010.jpg', url: 'https://en.wikipedia.org/wiki/Moon' },
+        { name: 'Earth', value: 12742000, image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Meteosat-12-fci-march-equinox-2025-noon.jpg/330px-Meteosat-12-fci-march-equinox-2025-noon.jpg', url: 'https://en.wikipedia.org/wiki/Earth', highlight: true },
+        { name: 'Jupiter', value: 139820000, image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/Jupiter_OPAL_2024.png/330px-Jupiter_OPAL_2024.png', url: 'https://en.wikipedia.org/wiki/Jupiter' },
+        { name: 'The Sun', value: 1391400000, note: '109 Earths side by side', image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/The_Sun_in_white_light.jpg/330px-The_Sun_in_white_light.jpg', url: 'https://en.wikipedia.org/wiki/Sun' },
+      ],
+      note: 'Each step up the axis is **ten times** longer than the one below.',
+    },
+  },
+  {
+    id: 'themes',
+    title: 'Feedback themes',
+    group: 'data',
+    use: 'What people said, grouped into themes: how many mentioned each, its sentiment, a summary and quotes, filtered by sentiment (reviews, surveys, interviews, tickets).',
+    keywords: 'themes feedback analysis qualitative reviews survey comments interviews support tickets sentiment quotes voice of customer complaints praise',
+    shape: `{
+  title?: string
+  total?: number               // how many reviews, answers or tickets were read: each theme's share is of this
+  unit?: string                // what they are, plural ("reviews", "interviews", "tickets")
+  themes: {
+    name: string
+    count: number              // how many mentioned it (one may mention several themes)
+    sentiment?: "positive" | "negative" | "mixed" | "neutral"
+    positive?: number          // if you counted them: its mentions split, drawn in the bar (sentiment then follows)
+    negative?: number
+    neutral?: number
+    summary?: md               // what they say, in a sentence or two
+    quotes?: (string | { text: string, who?: string, url?: url })[]   // their own words, a few
+    action?: md                // what to do about it
+  }[]
+  note?: md
+  source?: { name: string, url?: url }
+}`,
+    example: {
+      title: 'What 214 reviews of the app’s autumn release say',
+      total: 214,
+      unit: 'reviews',
+      themes: [
+        {
+          name: 'Faster sync', count: 86, positive: 77, negative: 4, neutral: 5,
+          summary: 'The rewrite of sync is the most praised change: notes appear on a second device in seconds.',
+          quotes: [{ text: 'I stopped emailing things to myself. It is just there.', who: 'iPhone, 5 stars' }, { text: 'Sync used to take a coffee break. Not any more.', who: 'Windows, 5 stars' }],
+        },
+        {
+          name: 'The new toolbar', count: 63, positive: 17, negative: 38, neutral: 8,
+          summary: 'People who format a lot miss one-tap bold and lists, which moved behind a menu.',
+          quotes: [{ text: 'Two taps for bold, every single time.', who: 'Android, 2 stars' }, { text: 'Cleaner, but let me pin what I use.', who: 'iPad, 3 stars' }, { text: 'Took a day, now I prefer it.', who: 'Mac, 4 stars' }],
+          action: 'Let people **pin** buttons to the toolbar.',
+        },
+        {
+          name: 'Search misses handwriting', count: 31, positive: 2, negative: 27, neutral: 2,
+          summary: 'Search finds typed notes but not handwritten ones, or not in languages other than English.',
+          quotes: [{ text: 'My Greek lecture notes are invisible to search.', who: 'iPad, 2 stars' }],
+        },
+        {
+          name: 'Price of the family plan', count: 24, positive: 8, negative: 9, neutral: 7,
+          summary: 'Split between “fair for six people” and “too much for two”.',
+          quotes: ['A two-person plan would get my money today.'],
+        },
+        {
+          name: 'Requests for a web clipper', count: 19, sentiment: 'neutral',
+          summary: 'Asked for by people moving from another app.',
+          quotes: [{ text: 'The one thing I still keep the old app for.', who: 'Mac, 4 stars' }],
+        },
+      ],
+      note: 'Themes cover 178 of the 214 reviews; the rest only rate the app.',
     },
   },
 ];
