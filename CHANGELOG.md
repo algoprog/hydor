@@ -3,6 +3,27 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.132.0 · 2 December 2026
+
+Memory gives agents fewer, better-chosen notes, and rules come just before the command they are about.
+
+- **Fewer unrelated notes**: what an agent is given without asking must stand out more as your notes grow, so a project with
+  hundreds of notes no longer hands each session a pile of loosely related ones. On 40 past sessions held out for the test,
+  unrelated notes at a session's start fell by about half, and at a resumed session almost to none. Wiki lines and skill hints
+  are held to the same test, and area overview pages are no longer given as wiki lines.
+- **Follow-ups in context**: a later message is searched together with its conversation (its title, first and previous
+  message), so "and what about after that fails?" finds what "that" is. A subagent's reply is searched by what it says, and
+  "Continue where you left off" no longer brings a fresh set of notes.
+- **Rules at the moment of action**: a rule or pitfall can say which commands it is about (`git commit`, `npm run build`…),
+  and an agent gets it just before it runs one. A rule you stated as never or always stops the first matching command in a
+  session once, with the rule as the reason. The nightly tidy-up gives existing rules their commands.
+- **Note types and an archive**: a note is a preference, rule, decision, pitfall, fact or event, and an event note is
+  archived after two weeks. Archived notes are kept and `recall` still finds them. They show under **Notes → Archived** in a
+  project's **Memory** tab, with **Restore**. `recall #123` gives one note in full.
+- **Tidier memory**: saving a note lists the ones that read nearly the same, with how to merge them. The tidy-up gives notes
+  their type and area and dissolves topics with fewer than three notes, and the list of notes every agent starts with groups
+  the rest by area.
+
 ## 0.131.0 · 2 December 2026
 
 Agents find the answer card that fits each question among all of them, and Usage shows what each project costs.
