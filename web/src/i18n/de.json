@@ -30317,5 +30317,16 @@
   "Show {0} sessions": "{0} Sitzungen anzeigen",
   "No sessions match": "Keine Sitzung passt",
   "One session matches": "Eine Sitzung passt",
-  "{0} sessions match": "{0} Sitzungen passen"
+  "{0} sessions match": "{0} Sitzungen passen",
+  "+{0} more models": "+{0} weitere Modelle",
+  "30 days": "30 Tage",
+  "API cost (est.) of the last 4 weeks: what its {0} tokens would cost at API prices": "API-Kosten (geschätzt) der letzten 4 Wochen: was die {0} Tokens zu API-Preisen kosten würden",
+  "Click a project for its models": "Klicke auf ein Projekt, um seine Modelle zu sehen",
+  "Its usage could not be read just now": "Die Nutzung konnte gerade nicht gelesen werden",
+  "No tokens used in the last 30 days": "In den letzten 30 Tagen wurden keine Tokens verwendet",
+  "No tokens used yet": "Noch keine Tokens verwendet",
+  "See it in Activity": "In der Aktivität ansehen",
+  "Show every project": "Alle Projekte anzeigen",
+  "Show these sessions alone": "Nur diese Sitzungen anzeigen",
+  "Show this project alone": "Nur dieses Projekt anzeigen"
 }

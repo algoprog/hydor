@@ -8,6 +8,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { openDb } from './db.ts';
+import { setPriceOverrides } from './prices.ts';
+import { setSessionExtra } from './sessionExtra.ts';
+import { allSpaces } from './spaces/index.ts';
 import { computeStats, periodKey } from './stats.ts';
 
 if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
@@ -157,6 +160,86 @@ test('period keys', () => {
   assert.equal(periodKey('month', '2026-13'), null);
   assert.equal(periodKey('day', 'yesterday'), null);
   assert.equal(periodKey('day', '2026-11'), null);
+});
+
+test('byProject: a session and its subagent in one project, unknown and no project last, models with costs', () => {
+  db.exec('delete from activity; delete from app_sessions; delete from sessions; delete from spaces;');
+  allSpaces(db); // creates the spaces table
+  db.prepare('insert into spaces (id, data, created_at) values (?, ?, ?)').run('spa', JSON.stringify({ id: 'spa', name: 'Alpha' }), 1);
+  db.prepare('insert into spaces (id, data, created_at) values (?, ?, ?)').run('spb', JSON.stringify({ id: 'spb', name: 'Beta' }), 2);
+  setPriceOverrides(db, { 'claude-opus-5-5': { input: 10, output: 50, cacheRead: 1 } });
+  const session = (key: string, model: string, space?: string) => {
+    db.prepare('insert into sessions (key, agent, id, path, cwd, model, updated_at) values (?, ?, ?, ?, ?, ?, ?)').run(key, key.split(':')[0], key, '/x', '/home/u/p', model, NOW);
+    db.prepare('insert into app_sessions (key, agent, created_at, updated_at) values (?, ?, 1, 1)').run(key, key.split(':')[0]);
+    if (space) setSessionExtra(db, key, { space });
+  };
+  session('claude:pa', 'claude-opus-5-5', 'spa');
+  // A subagent: no record of its own; its lead names the project.
+  db.prepare('insert into sessions (key, agent, id, path, cwd, model, updated_at) values (?, ?, ?, ?, ?, ?, ?)').run('claude:pa-sub', 'claude', 'pa-sub', '/x', '/home/u/p', 'claude-opus-5-5', NOW);
+  session('codex:pb', 'acme-unpriced-1', 'spb');
+  session('claude:gone', 'claude-opus-5-5', 'spgone');
+  session('claude:none', 'claude-opus-5-5');
+  const act = (key: string, root: string, h: number, prompts: number, tin: number, tcached: number, tout: number) =>
+    db.prepare('insert into activity (key, root, agent, hour, prompts, tokens_in, tokens_cached, tokens_out) values (?, ?, ?, ?, ?, ?, ?, ?)').run(key, root, key.split(':')[0], h, prompts, tin, tcached, tout);
+  act('claude:pa', 'claude:pa', at(2026, 11, 18, 10), 2, 1_000_000, 0, 100_000); // 10 + 5
+  act('claude:pa-sub', 'claude:pa', at(2026, 11, 18, 11), 1, 0, 0, 100_000); // 5
+  act('codex:pb', 'codex:pb', at(2026, 11, 18, 12), 3, 500, 0, 1000); // no price
+  act('claude:gone', 'claude:gone', at(2026, 11, 17, 9), 4, 2_000_000, 1_000_000, 0); // 20 + 1
+  act('claude:none', 'claude:none', at(2026, 11, 17, 10), 5, 0, 0, 200_000); // 10
+
+  const s = computeStats(db, { granularity: 'day', tz: 'UTC', now: NOW });
+  assert.deepEqual(s.byProject.map((p) => p.id), ['spa', 'spb', null], 'the null entry is last even when its cost is higher');
+  const [a, b, none] = s.byProject;
+  assert.equal(a.name, 'Alpha');
+  assert.equal(a.sessions, 1, 'a subagent counts its lead as one session');
+  assert.equal(a.prompts, 3);
+  assert.equal(a.tokensIn, 1_000_000);
+  assert.equal(a.tokensOut, 200_000);
+  assert.ok(Math.abs(a.cost! - 20) < 1e-9);
+  assert.equal(a.models.length, 1);
+  assert.equal(a.models[0].model, 'claude-opus-5-5');
+  assert.equal(a.models[0].sessions, 1);
+  assert.equal(a.models[0].prompts, 3);
+  assert.ok(Math.abs(a.models[0].cost! - 20) < 1e-9);
+  assert.equal(b.name, 'Beta');
+  assert.equal(b.sessions, 1);
+  assert.equal(b.cost ?? 0, 0);
+  assert.deepEqual(b.models.map((m) => [m.model, m.cost, m.sessions]), [['acme-unpriced-1', null, 1]]);
+  assert.equal(none.id, null);
+  assert.equal('name' in none, false, 'the sessions in no project have no name');
+  assert.equal(none.sessions, 2, 'a session of an unknown project is in no project');
+  assert.equal(none.prompts, 9);
+  assert.ok(Math.abs(none.cost! - 31) < 1e-9);
+  assert.deepEqual(none.models.map((m) => [m.model, m.sessions, m.prompts]), [['claude-opus-5-5', 2, 9]]);
+  assert.equal(s.totals.sessions, 4, 'the lead and its subagent are one session');
+  assert.equal(s.project, undefined);
+});
+
+test('the project filter: one project alone, "none" for the sessions in no project, and it is echoed', () => {
+  const q = { granularity: 'day' as const, tz: 'UTC', now: NOW };
+  const alpha = computeStats(db, { ...q, project: ' spa ' });
+  assert.equal(alpha.project, 'spa');
+  assert.equal(alpha.totals.prompts, 3);
+  assert.equal(alpha.totals.tokensIn, 1_000_000);
+  assert.deepEqual(alpha.byModel.map((m) => [m.model, m.prompts]), [['claude-opus-5-5', 3]]);
+  assert.deepEqual(alpha.byProject.map((p) => p.id), ['spa']);
+  assert.equal(alpha.totals.sessions, 1);
+
+  const none = computeStats(db, { ...q, project: 'none' });
+  assert.equal(none.project, 'none');
+  assert.equal(none.totals.prompts, 9);
+  assert.deepEqual(none.byModel.map((m) => m.model), ['claude-opus-5-5']);
+  assert.deepEqual(none.byProject.map((p) => p.id), [null]);
+
+  const beta = computeStats(db, { ...q, project: 'spb', model: 'acme-unpriced-1' });
+  assert.equal(beta.totals.prompts, 3);
+  assert.equal(beta.model, 'acme-unpriced-1');
+  assert.equal(computeStats(db, { ...q, project: 'spb', model: 'claude-opus-5-5' }).totals.prompts, 0, 'the filters combine');
+
+  assert.equal(computeStats(db, { ...q, project: 'spgone' }).totals.prompts, 0, 'an unknown project has no sessions');
+  assert.equal(computeStats(db, { ...q, project: '   ' }).project, undefined, 'blank means every project');
+  assert.equal(computeStats(db, { ...q, project: '   ' }).totals.prompts, 15);
+  setPriceOverrides(db, {});
 });
 
 for (const [name, fn] of tests) {

@@ -4,7 +4,9 @@
 // for the one that holds now (today, this week…), compared with the period before up to the same point.
 import { ACP_PRESETS, acpAgents, CONSOLE_ID } from './agents/acp.ts';
 import { rateFor } from './prices.ts';
-import type { Agent, ModelUsage, StatsBucket, StatsGranularity, StatsResponse, StatsTotals } from '../shared/types.ts';
+import { sessionFacts } from './sessionFacts.ts';
+import { allSpaces } from './spaces/index.ts';
+import type { Agent, ModelUsage, ProjectUsage, StatsBucket, StatsGranularity, StatsResponse, StatsTotals } from '../shared/types.ts';
 import type { DB } from './db.ts';
 
 interface Row {
@@ -179,7 +181,7 @@ function agentName(db: DB, id: string): string {
  * same point while the period is still running (Monday to Wednesday 15:00 of last week, on a Wednesday at 15:00).
  * `now` is for tests.
  */
-export function computeStats(db: DB, q: { granularity: StatsGranularity; tz?: string; agent?: string; model?: string; count?: number; period?: string; now?: number }): StatsResponse {
+export function computeStats(db: DB, q: { granularity: StatsGranularity; tz?: string; agent?: string; model?: string; project?: string; count?: number; period?: string; now?: number }): StatsResponse {
   const g = q.granularity;
   let tz = q.tz || 'UTC';
   let fmt: Intl.DateTimeFormat;
@@ -193,6 +195,8 @@ export function computeStats(db: DB, q: { granularity: StatsGranularity; tz?: st
   const agent = q.agent === 'claude' || q.agent === 'codex' || q.agent === 'acp' || /^acp:[\w.-]{1,64}$/.test(q.agent ?? '') ? q.agent! : 'all';
   const kind = agent.startsWith('acp') ? 'acp' : agent;
   const onlyModel = q.model?.trim() || undefined;
+  // One project's sessions: its id, or "none" for the sessions in no project.
+  const onlyProject = q.project?.trim() || undefined;
   const n = Math.max(1, Math.min(q.count ?? DEFAULT_COUNT[g], 400));
   const now = q.now ?? Date.now();
   const [ty, tm, td, th] = localDate(fmt, now);
@@ -226,16 +230,16 @@ export function computeStats(db: DB, q: { granularity: StatsGranularity; tz?: st
   // Two days of slack either side of the local-midnight boundary.
   const fromHour = Math.floor((from - 2 * 86400_000) / 3_600_000);
 
-  // Folders and models of the sessions, and of those whose transcript is gone (deleted, or cleaned up as inactive).
-  const cwdOf = new Map<string, string>();
-  const modelOf = new Map<string, string>();
-  for (const table of ['retired', 'sessions']) {
-    for (const r of db.prepare(`select key, cwd, model from ${table}`).all() as { key: string; cwd: string | null; model: string | null }[]) {
-      if (r.cwd) cwdOf.set(r.key, r.cwd);
-      // Each session's model prices its tokens (a session that changed models is priced at its latest one).
-      if (r.model) modelOf.set(r.key, r.model);
-    }
-  }
+  const { cwdOf, modelOf } = sessionFacts(db);
+  // Which project each session belongs to: its own record's, else its lead's (a subagent's); an unknown project counts as none.
+  const knownProjects = new Map(allSpaces(db).map((s) => [s.id, s.name] as const));
+  const spaceOf = new Map<string, string>();
+  for (const r of db.prepare("select key, json_extract(extra, '$.space') as space from app_sessions where json_extract(extra, '$.space') is not null").all() as { key: string; space: string }[])
+    spaceOf.set(r.key, r.space);
+  const projectOf = (r: Row): string | null => {
+    const id = spaceOf.get(r.key) ?? spaceOf.get(r.root) ?? null;
+    return id && knownProjects.has(id) ? id : null;
+  };
   // Which ACP agent each ACP session ran (Custom, Gemini CLI…).
   const acpOf = new Map<string, string>();
   for (const r of db.prepare("select key, acp_agent from retired where acp_agent is not null union all select key, acp_agent from app_sessions where key like 'acp:%' and acp_agent is not null").all() as { key: string; acp_agent: string }[])
@@ -244,7 +248,12 @@ export function computeStats(db: DB, q: { granularity: StatsGranularity; tz?: st
 
   const rows = (
     db.prepare(`select * from activity where hour >= ?${kind === 'all' ? '' : ' and agent = ?'}`).all(...(kind === 'all' ? [fromHour] : [fromHour, kind])) as Row[]
-  ).filter((r) => (!agent.startsWith('acp:') || agentOfRow(r) === agent) && (!onlyModel || (modelOf.get(r.key) ?? '(unknown)') === onlyModel));
+  ).filter(
+    (r) =>
+      (!agent.startsWith('acp:') || agentOfRow(r) === agent) &&
+      (!onlyModel || (modelOf.get(r.key) ?? '(unknown)') === onlyModel) &&
+      (!onlyProject || projectOf(r) === (onlyProject === 'none' ? null : onlyProject)),
+  );
   const rates = new Map<string, ReturnType<typeof rateFor>>();
   const rate = (m: string) => {
     if (!rates.has(m)) rates.set(m, rateFor(db, m));
@@ -252,6 +261,8 @@ export function computeStats(db: DB, q: { granularity: StatsGranularity; tz?: st
   };
   const byModel = new Map<string, ModelUsage & { roots: Set<string> }>();
   const byAgentId = new Map<string, StatsTotals & { roots: Set<string> }>();
+  // Each project's totals and models (null: the sessions in no project).
+  const byProject = new Map<string | null, StatsTotals & { roots: Set<string>; models: Map<string, ModelUsage & { roots: Set<string> }> }>();
 
   const buckets = new Map<string, StatsBucket & { roots: Set<string> }>();
   for (const k of keys) buckets.set(k, { key: k, label: labelFor(g, k), start: keyStart(g, k), ...emptyTotals(), roots: new Set() });
@@ -321,6 +332,19 @@ export function computeStats(db: DB, q: { granularity: StatsGranularity; tz?: st
       mu.tokensCached += r.tokens_cached;
       mu.tokensOut += r.tokens_out;
       if (mu.cost !== null) mu.cost += cost;
+      const pid = projectOf(r);
+      let pj = byProject.get(pid);
+      if (!pj) byProject.set(pid, (pj = { ...emptyTotals(), roots: new Set(), models: new Map() }));
+      add(pj, r, cost);
+      pj.roots.add(r.root);
+      let pm = pj.models.get(model);
+      if (!pm) pj.models.set(model, (pm = { model, sessions: 0, prompts: 0, tokensIn: 0, tokensCached: 0, tokensOut: 0, cost: rt ? 0 : null, price: rt, roots: new Set() }));
+      pm.roots.add(r.root);
+      pm.prompts! += r.prompts;
+      pm.tokensIn += r.tokens_in;
+      pm.tokensCached += r.tokens_cached;
+      pm.tokensOut += r.tokens_out;
+      if (pm.cost !== null) pm.cost += cost;
     } else if (before) {
       add(previous, r, cost);
       prevRoots.add(r.root);
@@ -338,6 +362,7 @@ export function computeStats(db: DB, q: { granularity: StatsGranularity; tz?: st
     tz,
     agent,
     model: onlyModel,
+    project: onlyProject,
     firstAt: first.h != null ? first.h * 3_600_000 : undefined,
     firstByAgent,
     period: pKey ? { key: pKey, label: labelFor(g, pKey), start: keyStart(g, pKey), current: running } : undefined,
@@ -359,5 +384,22 @@ export function computeStats(db: DB, q: { granularity: StatsGranularity; tz?: st
       .map(({ roots, ...m }) => ({ ...m, sessions: roots.size }))
       .filter((m) => m.tokensIn + m.tokensCached + m.tokensOut > 0 || (m.prompts ?? 0) > 0)
       .sort((a, b) => (b.cost ?? -1) - (a.cost ?? -1) || b.tokensOut - a.tokensOut),
+    byProject: [...byProject.entries()]
+      .map(([id, { roots, models, ...t }]): ProjectUsage => ({
+        ...t,
+        id,
+        ...(id === null ? {} : { name: knownProjects.get(id) }),
+        sessions: roots.size,
+        models: [...models.values()]
+          .map(({ roots, ...m }) => ({ ...m, sessions: roots.size }))
+          .filter((m) => m.tokensIn + m.tokensCached + m.tokensOut > 0 || (m.prompts ?? 0) > 0)
+          .sort((a, b) => (b.cost ?? -1) - (a.cost ?? -1) || b.tokensOut - a.tokensOut),
+      }))
+      .filter((p) => p.tokensIn + p.tokensCached + p.tokensOut > 0 || (p.prompts ?? 0) > 0)
+      .sort((a, b) => {
+        if (a.id === null || b.id === null) return a.id === null ? 1 : -1;
+        const tok = (p: ProjectUsage) => p.tokensIn + p.tokensCached + p.tokensOut;
+        return (b.cost ?? 0) - (a.cost ?? 0) || tok(b) - tok(a);
+      }),
   };
 }

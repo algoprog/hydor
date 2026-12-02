@@ -7,13 +7,13 @@
 // (kept on this device), are above them.
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { ArrowUpDown, Boxes, ChevronDown, Folder, Layers, Plus, Search, SquarePen, X } from 'lucide-react';
-import type { SpacesActivity, SpaceView, FoundIn } from '@shared/spaces';
+import type { SpaceActivity, SpacesActivity, SpaceView, FoundIn } from '@shared/spaces';
 import { isGroup, spaceColor } from '@shared/spaces';
 import { AgentIcon } from '../../components/AgentIcon';
 import { Button, cx, MenuItem, Popover, Throbber } from '../../components/ui';
 import { api } from '../../lib/api';
 import { activityOf, isWorking } from '../../lib/activity';
-import { basename, tildify, timeAgo } from '../../lib/format';
+import { basename, compact, tildify, timeAgo, usd } from '../../lib/format';
 import { openProject } from '../../lib/nav';
 import { useApp, useSessions } from '../../lib/store';
 import { LOCALE } from '../../i18n/locale';
@@ -113,8 +113,8 @@ function useDoing(): Map<string, Doing> {
   }, [line]);
 }
 
-/** A project's work over the last four weeks (messages a day, oldest first), by project id. */
-function useWeeks(spaces: SpaceView[] | null): Map<string, number[]> | null {
+/** A project's work over the last four weeks (messages a day, oldest first, tokens and API cost), by project id. */
+function useWeeks(spaces: SpaceView[] | null): Map<string, SpaceActivity> | null {
   const [act, setAct] = useState<SpacesActivity | null>(null);
   const count = spaces?.length ?? 0;
   useEffect(() => {
@@ -129,7 +129,7 @@ function useWeeks(spaces: SpaceView[] | null): Map<string, number[]> | null {
       alive = false;
     };
   }, [count]);
-  return useMemo(() => (act ? new Map(act.projects.map((p) => [p.id, p.byDay])) : null), [act]);
+  return useMemo(() => (act ? new Map(act.projects.map((p) => [p.id, p])) : null), [act]);
 }
 
 /** The last four weeks as small bars in the project's colour, a bar for each day (none when it did nothing in them). */
@@ -187,7 +187,7 @@ function foundChip(found: FoundIn[]) {
  * was last at work and how its sessions are doing. A click (or Enter) opens its details; on hover or focus (always, on a
  * touch screen) New session and its menu show over the band. Files dropped on it go into its folder.
  */
-function ProjectCard({ s, spaces, doing, weeks }: { s: SpaceView; spaces: SpaceView[]; doing?: Doing; weeks?: number[] }) {
+function ProjectCard({ s, spaces, doing, weeks }: { s: SpaceView; spaces: SpaceView[]; doing?: Doing; weeks?: SpaceActivity }) {
   const home = useApp((x) => x.boot?.home);
   const c = spaceColor(s);
   const group = isGroup(s);
@@ -300,7 +300,15 @@ function ProjectCard({ s, spaces, doing, weeks }: { s: SpaceView; spaces: SpaceV
         <div className="min-h-3 flex-1" />
         <div className="flex items-center gap-2 border-t border-line pt-3">
           <span className="min-w-0 flex-1 truncate text-[12px] text-fg-3">{s.lastAt ? (timeAgo(s.lastAt) === 'just now' ? 'Last at work just now' : tr(`Last at work ${timeAgo(s.lastAt)} ago`)) : 'No sessions yet'}</span>
-          <Weeks days={weeks} color={c} />
+          {!!weeks && weeks.cost >= 0.01 && (
+            <span
+              className="tnum shrink-0 text-[12px] text-fg-3"
+              title={tr(`API cost (est.) of the last 4 weeks: what its ${compact(weeks.tokensIn + weeks.tokensCached + weeks.tokensOut)} tokens would cost at API prices`)}
+            >
+              {usd(weeks.cost)}
+            </span>
+          )}
+          <Weeks days={weeks?.byDay} color={c} />
         </div>
       </div>
     </div>

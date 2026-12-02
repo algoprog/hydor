@@ -14,6 +14,7 @@ import { openDb } from '../db.ts';
 import { registerFeatures, spawnAdditions } from '../features/registry.ts';
 import type { Deps } from '../features/types.ts';
 import { guidelines } from '../guidelines/index.ts';
+import { setPriceOverrides } from '../prices.ts';
 import { setSessionExtra } from '../sessionExtra.ts';
 import { history } from '../skillpack/history.ts';
 import { skillpack } from '../skillpack/index.ts';
@@ -528,6 +529,28 @@ test('what the projects did lately: messages a day and sessions at work, the bus
   );
   deleteSpace(db, b.id);
   assert.deepEqual(spacesActivity(db, {}).projects, []);
+});
+
+test("a project's tokens, and what they cost at API prices (its models' prices; an unknown model costs nothing)", () => {
+  const c = createSpace(db, { name: 'Priced' });
+  for (const key of ['claude:tok-a', 'claude:tok-b']) {
+    db.prepare('insert into app_sessions (key, agent, created_at, updated_at) values (?, ?, 1, 1)').run(key, 'claude');
+    setSessionExtra(db, key, { space: c.id });
+  }
+  db.prepare("insert into sessions (key, agent, id, path, cwd, model, updated_at) values ('claude:tok-a', 'claude', 'tok-a', '/x', '/x', 'claude-tok-model', 1)").run();
+  setPriceOverrides(db, { 'claude-tok-model': { input: 2, output: 10, cacheRead: 0.5 } });
+  const hour = Math.floor(Date.now() / 3_600_000);
+  db.prepare("insert into activity (key, root, agent, hour, prompts, tokens_in, tokens_cached, tokens_out) values ('claude:tok-a', 'claude:tok-a', 'claude', ?, 2, 1000000, 2000000, 500000)").run(hour);
+  db.prepare("insert into activity (key, root, agent, hour, prompts, tokens_in, tokens_cached, tokens_out) values ('claude:tok-b', 'claude:tok-b', 'claude', ?, 1, 0, 0, 1000)").run(hour);
+  const got = spacesActivity(db, { tz: 'UTC' }).projects.find((p) => p.id === c.id)!;
+  assert.equal(got.prompts, 3);
+  assert.equal(got.tokensIn, 1_000_000);
+  assert.equal(got.tokensCached, 2_000_000);
+  assert.equal(got.tokensOut, 501_000);
+  // 1M input at $2, 2M cached at $0.5, 500k output at $10 per million: $2 + $1 + $5.
+  assert.ok(Math.abs(got.cost - 8) < 1e-9, `cost ${got.cost}`);
+  setPriceOverrides(db, {});
+  deleteSpace(db, c.id);
 });
 
 test('a project says how many people it is shared with: links that work, none when none', () => {

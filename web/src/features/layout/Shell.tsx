@@ -120,7 +120,7 @@ function Page() {
   if (loc === '/inbox') return <InboxPage />;
   if (loc === '/preview') return <PreviewPage />;
   if (loc === '/git') return <GitPage selected={new URLSearchParams(search).get('path')} />;
-  if (loc === '/usage' || loc === '/stats' || loc === '/arena') return <UsagePage tab={loc === '/stats' ? 'activity' : loc === '/arena' ? 'arena' : 'limits'} />;
+  if (loc === '/usage' || loc === '/stats' || loc === '/arena') return <UsagePage tab={loc === '/stats' ? 'activity' : loc === '/arena' ? 'arena' : 'limits'} project={new URLSearchParams(search).get('project')} />;
   if (loc === '/system') return <SystemOverview />;
   if (loc === '/system/monitor') return <MonitorPage />;
   if (loc === '/settings') {

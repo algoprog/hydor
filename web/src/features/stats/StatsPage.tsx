@@ -1,16 +1,20 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowDown, ArrowUp, BarChart3, CircleDollarSign, FileDiff, FolderGit2, Gauge, MessageSquare, Minus, Plus, SquareTerminal, Table2, TextCursorInput, Users, X } from 'lucide-react';
-import type { StatsGranularity, StatsResponse, StatsTotals } from '@shared/types';
+import { ArrowDown, ArrowUp, BarChart3, ChevronRight, CircleDollarSign, FileDiff, Gauge, MessageSquare, Minus, Plus, SquareTerminal, Table2, TextCursorInput, Users, X } from 'lucide-react';
+import type { SpaceView } from '@shared/spaces';
+import type { ProjectUsage, StatsGranularity, StatsResponse, StatsTotals } from '@shared/types';
 import { api } from '../../lib/api';
 import { useCountUp } from '../../lib/motion';
-import { AT_API_PRICES, compact, tildify, usd } from '../../lib/format';
+import { AT_API_PRICES, compact, usd } from '../../lib/format';
 import { go } from '../../lib/nav';
-import { toastError, useApp } from '../../lib/store';
+import { toastError } from '../../lib/store';
 import { AgentIcon } from '../../components/AgentIcon';
 import { Count } from '../../components/Count';
 import { Columns, DivergingColumns, Legend, StackedColumns } from '../../components/charts';
 import { cx, Throbber, Segmented, useIsMobile } from '../../components/ui';
 import { LOCALE } from '../../i18n/locale';
+import { tr } from '../../i18n/runtime';
+import { SpaceMark } from '../spaces/parts';
+import { useSpaces } from '../spaces/state';
 import { ModelPricesDialog } from './ModelPrices';
 
 const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
@@ -120,8 +124,8 @@ function totalsRow(t: StatsTotals) {
 const COLS = ['Sessions', 'Prompts', 'Commands', 'File edits', 'Lines +', 'Lines −', 'Input', 'Cached input', 'Output', 'Tok/s'];
 
 /** Daily to yearly activity: filters, totals, charts and tables. Scrolls with its page. */
-export function StatsBody() {
-  const home = useApp((s) => s.boot?.home);
+export function StatsBody({ project: projectProp = null }: { project?: string | null }) {
+  const spaces = useSpaces();
   const [g, setG] = useState<StatsGranularity>(() => {
     try {
       return (localStorage.getItem('wa.stats.g') as StatsGranularity) || 'day';
@@ -132,6 +136,12 @@ export function StatsBody() {
   // All agents or one: claude, codex, or an ACP agent by id ("acp:console" is Custom); all models or one.
   const [agent, setAgent] = useState<string>('all');
   const [model, setModel] = useState<string | null>(null);
+  // All projects or one ("none": the sessions in no project), from the address (?project=) and the table's links.
+  const [project, setProject] = useState<string | null>(projectProp);
+  useEffect(() => setProject(projectProp), [projectProp]);
+  // The projects whose models show under them in By project (the one shown alone is open).
+  const [open, setOpen] = useState<Set<string>>(() => new Set());
+  const [allProjects, setAllProjects] = useState(false);
   // The agents that have activity, from the last look at all of them (the filter offers those).
   const [agents, setAgents] = useState<{ id: string; name: string }[]>([]);
   const [view, setView] = useState<'chart' | 'table'>('chart');
@@ -146,14 +156,14 @@ export function StatsBody() {
     } catch {}
     setLoading(true);
     // The tiles and the tables count the period that holds now; the charts, the window.
-    api<StatsResponse>(`/api/stats?granularity=${g}&period=current&agent=${encodeURIComponent(agent)}&tz=${encodeURIComponent(TZ)}${model ? `&model=${encodeURIComponent(model)}` : ''}`)
+    api<StatsResponse>(`/api/stats?granularity=${g}&period=current&agent=${encodeURIComponent(agent)}&tz=${encodeURIComponent(TZ)}${model ? `&model=${encodeURIComponent(model)}` : ''}${project ? `&project=${encodeURIComponent(project)}` : ''}`)
       .then((r) => {
         setData(r);
-        if (agent === 'all' && !model) setAgents((r.windowAgents ?? r.agents).map(({ id, name }) => ({ id, name })));
+        if (agent === 'all' && !model && !project) setAgents((r.windowAgents ?? r.agents).map(({ id, name }) => ({ id, name })));
       })
       .catch(toastError)
       .finally(() => setLoading(false));
-  }, [g, agent, model, rev]);
+  }, [g, agent, model, project, rev]);
 
   const sz = useIsMobile() ? 'sm' : 'md';
   const t = data?.totals;
@@ -164,6 +174,11 @@ export function StatsBody() {
   const w = data?.window ?? t;
   // While another granularity loads, the period shown is still the old one's.
   const shownG = data?.granularity ?? g;
+  // The projects with work (the sessions in no project last), the first twelve and the one with no project, until all are asked for.
+  const byProject = data?.byProject ?? [];
+  const projects = byProject.filter((x) => x.id != null);
+  const none = byProject.find((x) => x.id == null);
+  const shownProjects = [...(allProjects ? projects : projects.slice(0, PROJECTS_SHOWN)), ...(none ? [none] : [])];
 
   return (
     <div>
@@ -205,6 +220,7 @@ export function StatsBody() {
               <X size={13} className="shrink-0" />
             </button>
           )}
+          {project && <ProjectChip id={project} name={data?.byProject?.find((x) => (x.id ?? 'none') === project)?.name} spaces={spaces} onClear={() => { setProject(null); go('/stats', true); }} />}
           <Segmented
             size={sz}
             value={view}
@@ -411,42 +427,61 @@ export function StatsBody() {
                 </div>
               </Card>
               <Card
-                title="Top projects"
+                title="By project"
                 sub={
                   <>
                     <span>{NOW[shownG]}</span>
                     <span aria-hidden> · </span>
-                    <span>by lines changed</span>
+                    <span>Click a project for its models</span>
                   </>
                 }
               >
                 <div className="overflow-x-auto">
-                <table className="tnum w-full table-fixed text-[12.5px] sm:table-auto">
-                  <thead>
-                    <tr className="text-left text-[11px] text-fg-3">
-                      <th className="py-1.5 pr-3 font-medium">Folder</th>
-                      <th className="w-[68px] py-1.5 pr-3 text-right font-medium sm:w-auto">Sessions</th>
-                      <th className="w-[104px] py-1.5 pr-3 text-right font-medium sm:w-auto">Lines</th>
-                      <th className="hidden py-1.5 text-right font-medium sm:table-cell">Output</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.projects.slice(0, 8).map((pr) => (
-                      <tr key={pr.cwd} className="border-t border-line">
-                        <td className="truncate py-1.5 pr-3 font-mono text-[12px] sm:max-w-[260px]" title={pr.cwd}>
-                          <FolderGit2 size={12} className="mr-1.5 inline text-fg-3" />
-                          {tildify(pr.cwd, home)}
-                        </td>
-                        <td className="py-1.5 pr-3 text-right">{num(pr.sessions)}</td>
-                        <td className="py-1.5 pr-3 text-right whitespace-nowrap">
-                          <span className="text-add">+{compact(pr.linesAdded)}</span> <span className="text-del">−{compact(pr.linesRemoved)}</span>
-                        </td>
-                        <td className="hidden py-1.5 text-right sm:table-cell">{compact(pr.tokensOut)}</td>
+                  <table className="tnum w-full table-fixed text-[12.5px] sm:table-auto">
+                    <thead>
+                      <tr className="text-left text-[11px] text-fg-3">
+                        <th className="py-1.5 pr-3 font-medium">Project</th>
+                        <th className="w-[64px] py-1.5 pr-3 text-right font-medium sm:w-auto">Sessions</th>
+                        <th className="hidden py-1.5 pr-3 text-right font-medium sm:table-cell">Lines</th>
+                        <th className="hidden py-1.5 pr-3 text-right font-medium sm:table-cell">Input</th>
+                        <th className="w-[64px] py-1.5 pr-3 text-right font-medium sm:w-auto">Output</th>
+                        <th className="w-[84px] py-1.5 text-right font-medium sm:w-auto">API cost</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {shownProjects.map((pr) => {
+                        const key = pr.id ?? 'none';
+                        const isOpen = project === key || open.has(key);
+                        return (
+                          <ProjectRows
+                            key={key}
+                            pr={pr}
+                            open={isOpen}
+                            alone={project === key}
+                            spaces={spaces}
+                            onToggle={() =>
+                              setOpen((o) => {
+                                const n = new Set(o);
+                                if (n.has(key)) n.delete(key);
+                                else n.add(key);
+                                return n;
+                              })
+                            }
+                            onAlone={() => {
+                              setProject(key);
+                              go(`/stats?project=${encodeURIComponent(key)}`, true);
+                            }}
+                          />
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
+                {projects.length > PROJECTS_SHOWN && (
+                  <button onClick={() => setAllProjects((x) => !x)} className="mt-2 text-[12px] text-accent hover:underline">
+                    {allProjects ? 'Show fewer' : tr(`Show all ${projects.length}`)}
+                  </button>
+                )}
               </Card>
               <Card
                 className="lg:col-span-2"
@@ -511,6 +546,104 @@ export function StatsBody() {
         )}
       </div>
     </div>
+  );
+}
+
+/** How many projects By project lists before "Show all". */
+const PROJECTS_SHOWN = 12;
+
+/** The chip for the one project shown, as the model's: its mark and name, and the way back to every project. */
+function ProjectChip({ id, name, spaces, onClear }: { id: string; name?: string; spaces: SpaceView[] | null; onClear: () => void }) {
+  const space = id === 'none' ? undefined : spaces?.find((x) => x.id === id);
+  const shown = space?.name ?? name ?? id;
+  return (
+    <button onClick={onClear} title="Show every project" className="inline-flex h-8 max-w-[260px] items-center gap-1.5 rounded-lg bg-accent-soft px-2.5 text-[12.5px] text-accent">
+      {id === 'none' ? (
+        <span className="truncate">Not in a project</span>
+      ) : (
+        <>
+          <SpaceMark s={space ?? { name: shown, color: 'blue' }} size={14} />
+          <span translate="no" className="truncate">
+            {shown}
+          </span>
+        </>
+      )}
+      <X size={13} className="shrink-0" />
+    </button>
+  );
+}
+
+/** A project's row in By project, and under it, while it is open, its models and the way to show it alone. */
+function ProjectRows({ pr, open, alone, spaces, onToggle, onAlone }: { pr: ProjectUsage; open: boolean; alone: boolean; spaces: SpaceView[] | null; onToggle: () => void; onAlone: () => void }) {
+  const none = pr.id == null;
+  const space = none ? undefined : spaces?.find((x) => x.id === pr.id);
+  const name = space?.name ?? pr.name ?? pr.id ?? '';
+  const priced = pr.models.some((m) => m.cost != null);
+  const input = pr.tokensIn + pr.tokensCached;
+  const inputTitle = tr(`${compact(pr.tokensIn)} fresh · ${compact(pr.tokensCached)} cached`);
+  return (
+    <>
+      <tr className="border-t border-line">
+        <td className="py-1.5 pr-3">
+          <button onClick={onToggle} aria-expanded={open} className="flex w-full min-w-0 items-center gap-1.5 text-left hover:text-accent">
+            <ChevronRight size={12} className={cx('shrink-0 text-fg-3 transition-transform', open && 'rotate-90')} />
+            {none ? (
+              <span className="truncate text-fg-3">Not in a project</span>
+            ) : (
+              <>
+                <SpaceMark s={space ?? { name, color: 'blue' }} size={16} />
+                <span translate="no" className="truncate">
+                  {name}
+                </span>
+              </>
+            )}
+          </button>
+        </td>
+        <td className="py-1.5 pr-3 text-right">{num(pr.sessions)}</td>
+        <td className="hidden py-1.5 pr-3 text-right whitespace-nowrap sm:table-cell">
+          <span className="text-add">+{compact(pr.linesAdded)}</span> <span className="text-del">−{compact(pr.linesRemoved)}</span>
+        </td>
+        <td className="hidden py-1.5 pr-3 text-right sm:table-cell" title={inputTitle}>
+          {compact(input)}
+        </td>
+        <td className="py-1.5 pr-3 text-right">{compact(pr.tokensOut)}</td>
+        <td className="py-1.5 text-right">{priced ? dollars(pr.cost ?? 0) : <span className="text-fg-3">—</span>}</td>
+      </tr>
+      {open && (
+        <>
+          {pr.models.map((m) => (
+            <tr key={m.model}>
+              <td className="truncate py-1 pr-3 pl-[18px] font-mono text-[12px] text-fg-2" title={m.price ? `$${m.price.input}/M in · $${m.price.output}/M out (${m.price.source === 'custom' ? 'your price' : 'public price table'})` : 'No price known'}>
+                {m.model}
+              </td>
+              <td className="py-1 pr-3 text-right text-fg-2">{num(m.sessions ?? 0)}</td>
+              <td className="hidden sm:table-cell" />
+              <td className="hidden py-1 pr-3 text-right text-fg-2 sm:table-cell" title={tr(`${compact(m.tokensIn)} fresh · ${compact(m.tokensCached)} cached`)}>
+                {compact(m.tokensIn + m.tokensCached)}
+              </td>
+              <td className="py-1 pr-3 text-right text-fg-2">{compact(m.tokensOut)}</td>
+              <td className="py-1 text-right text-fg-2">{m.cost != null ? dollars(m.cost) : <span className="text-fg-3">—</span>}</td>
+            </tr>
+          ))}
+          {/* Not while it is shown alone: the chip at the top is the way back. In the table's own cells, not one spanning
+              them: a span of six where a phone shows four made two more columns there. */}
+          {!alone && (
+            <tr>
+              <td className="py-1 pr-3 pl-[18px] text-[12px] whitespace-nowrap">
+                <button onClick={onAlone} className="text-accent hover:underline">
+                  {none ? 'Show these sessions alone' : 'Show this project alone'}
+                </button>
+              </td>
+              <td />
+              <td className="hidden sm:table-cell" />
+              <td className="hidden sm:table-cell" />
+              <td />
+              <td />
+            </tr>
+          )}
+        </>
+      )}
+    </>
   );
 }
 

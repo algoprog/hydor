@@ -1760,7 +1760,7 @@ app.get('/api/stats', async (req, reply) => {
   if (q.period && q.period !== 'current' && !periodKey(g, q.period))
     return reply.code(400).send({ error: 'The period is "current" or one that fits the granularity: a day (2026-11-18), any day of a week, a month (2026-11) or a year (2026).' });
   if (db.prepare("select 1 from sessions where model like 'openrouter/%' limit 1").get()) await refreshOpenRouterPrices();
-  return computeStats(db, { granularity: g, tz: q.tz, agent: q.agent, model: q.model, count: q.count ? Number(q.count) : undefined, period: q.period || undefined });
+  return computeStats(db, { granularity: g, tz: q.tz, agent: q.agent, model: q.model, project: q.project, count: q.count ? Number(q.count) : undefined, period: q.period || undefined });
 });
 
 // ---- pull requests --------------------------------------------------------------------------
