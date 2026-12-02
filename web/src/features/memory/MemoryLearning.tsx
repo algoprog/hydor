@@ -58,8 +58,15 @@ function TidyChange({ c, onUndo }: { c: MemoryChange; onUndo: () => void }) {
             <div className="text-[12px] text-fg-3">{tr(`Moved from ${movedPlace(c.before)} to ${movedPlace(c.after)}`)}</div>
           </>
         )}
-        {c.action !== 'moved' && c.before && c.action !== 'expiry' && <div className="text-fg-3 line-through decoration-fg-3/60">{c.before}</div>}
-        {c.action !== 'moved' && c.after && <div className="text-fg">{c.after}</div>}
+        {c.action === 'typed' && (
+          <>
+            {c.text && <div className="text-fg">{c.text}</div>}
+            <div className="text-[12px] text-fg-3">{c.after}</div>
+          </>
+        )}
+        {c.action === 'archived' && c.before && <div className="text-fg">{c.before}</div>}
+        {c.action !== 'moved' && c.action !== 'typed' && c.action !== 'archived' && c.before && c.action !== 'expiry' && <div className="text-fg-3 line-through decoration-fg-3/60">{c.before}</div>}
+        {c.action !== 'moved' && c.action !== 'typed' && c.action !== 'archived' && c.after && <div className="text-fg">{c.after}</div>}
         {c.action === 'expiry' && c.expiresAt && <div className="text-[12px] text-fg-3">Until {dayOf(c.expiresAt)}</div>}
       </div>
     </div>

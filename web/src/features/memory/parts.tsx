@@ -98,5 +98,7 @@ export function ChangeBadge({ c }: { c: MemoryChange }) {
   if (c.action === 'expiry') return <Badge tone="info">{c.expiresAt ? 'Ends' : 'No end date'}</Badge>;
   if (c.action === 'checked') return <Badge tone="ok">Checked</Badge>;
   if (c.action === 'moved') return <Badge tone="info">Moved</Badge>;
+  if (c.action === 'archived') return <Badge tone="info">Archived</Badge>;
+  if (c.action === 'typed') return <Badge tone="info">Typed</Badge>;
   return <Badge tone="warn">Removed</Badge>;
 }

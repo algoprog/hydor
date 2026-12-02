@@ -8,13 +8,20 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { findingOf, findingText, type FindingData } from '../../shared/findings.ts';
-import { MEMORY_BASES, PROFILE_WORDS_DEFAULT, PROFILE_WORDS_MAX, PROFILE_WORDS_MIN, TOP_K_DEFAULT, TOP_K_MAX, isSummary, isUserProfile, type MemoryBasis, type MemoryDrift, type MemoryEntry, type MemoryHistoryRow, type MemoryKind, type MemoryScope, type MemorySource } from '../../shared/memory.ts';
+import { MEMORY_BASES, PROFILE_WORDS_DEFAULT, PROFILE_WORDS_MAX, PROFILE_WORDS_MIN, TOP_K_DEFAULT, TOP_K_MAX, isSummary, isUserProfile, memoryType, type MemoryBasis, type MemoryDrift, type MemoryEntry, type MemoryHistoryRow, type MemoryKind, type MemoryScope, type MemorySource, type MemoryStatus, type MemoryType } from '../../shared/memory.ts';
 import { kvGet, kvSet, type DB } from '../db.ts';
 import { sessionExtra } from '../sessionExtra.ts';
 
 /** The longest a note may be; topics and profiles, which sum several up, get more. */
 export const MAX_TEXT = 500;
 export const MAX_SUMMARY = 800;
+/** The longest a runbook note the tidy-up folds several into may be (`remember` stays at MAX_TEXT). */
+export const FOLD_TEXT = 800;
+/** An event note ends this many days after it is saved unless it has an end date; then it is archived (not deleted). */
+export const EVENT_DAYS = 14;
+export const EVENT_MS = EVENT_DAYS * 86400_000;
+/** Why an event is archived. */
+export const EVENT_WHY = `An event older than ${EVENT_DAYS} days`;
 /** A note no agent has needed for this long is suggested for removal. */
 export const STALE_DAYS = 120;
 
@@ -66,6 +73,9 @@ export function memorySchema(db: DB) {
   if (!cols.has('given_at')) db.exec('alter table memory_entries add column given_at integer');
   // A finding's own data (JSON: shared/findings.ts); its text is written from it.
   if (!cols.has('finding')) db.exec('alter table memory_entries add column finding text');
+  // What a note is (preference, rule, decision, pitfall, fact, event: null until typed) and the area it is about (tidy.ts).
+  if (!cols.has('type')) db.exec('alter table memory_entries add column type text');
+  if (!cols.has('area')) db.exec('alter table memory_entries add column area text');
   db.exec(`
     drop index if exists memory_entries_scope;
     -- A place's entries, the latest changed first, without sorting all of them.
@@ -265,7 +275,9 @@ interface Row {
   scope_key: string;
   kind: MemoryKind;
   text: string;
-  status: 'active' | 'deleted';
+  status: MemoryStatus;
+  type: string | null;
+  area: string | null;
   created_at: number;
   updated_at: number;
   expires_at: number | null;
@@ -322,6 +334,8 @@ const toEntry = (r: Row): MemoryEntry => ({
   text: r.text,
   title: r.title ?? undefined,
   basis: basisOf(r.basis),
+  type: memoryType(r.type),
+  area: r.area || undefined,
   status: r.status,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
@@ -374,7 +388,7 @@ export function cleanProfile(t: string, max = PROFILE_CHARS): string {
 const maxFor = (kind: MemoryKind) => (kind === 'note' ? MAX_TEXT : MAX_SUMMARY);
 
 /** An entry's text as stored: the user's profile keeps its lines, everything else is one paragraph. */
-const clean = (e: { scope: MemoryScope; kind: MemoryKind }, text: string) => (isUserProfile(e) ? cleanProfile(text) : cleanText(text, maxFor(e.kind)));
+const clean = (e: { scope: MemoryScope; kind: MemoryKind }, text: string, max?: number) => (isUserProfile(e) ? cleanProfile(text) : cleanText(text, max ?? maxFor(e.kind)));
 
 /** Told of every change to the entries, with the place when it is one (vectors.ts keeps a copy per place). */
 type Listener = (db: DB, place?: Place) => void;
@@ -404,22 +418,24 @@ export function getEntry(db: DB, id: number): MemoryEntry | null {
 
 /** The longest a title may be: a few words. */
 export const MAX_TITLE = 60;
+/** The longest an area's name may be. */
+export const MAX_AREA = 60;
 const cleanTitle = (t: unknown) => (typeof t === 'string' && t.trim() ? cleanText(t, MAX_TITLE).replace(/[.。]$/, '') : null);
 
 export function addEntry(
   db: DB,
-  e: { scope: MemoryScope; scopeKey: string; text: string; kind?: MemoryKind; expiresAt?: number; basis?: MemoryBasis; title?: string; finding?: FindingData },
+  e: { scope: MemoryScope; scopeKey: string; text: string; kind?: MemoryKind; expiresAt?: number; basis?: MemoryBasis; title?: string; finding?: FindingData; type?: MemoryType; area?: string; maxText?: number },
   by: ChangeBy,
 ): MemoryEntry {
   memorySchema(db);
   const at = by.at ?? Date.now();
   const kind = e.kind ?? (e.finding ? 'finding' : 'note');
-  const text = clean({ scope: e.scope, kind }, e.finding ? findingText(e.finding) : e.text);
+  const text = clean({ scope: e.scope, kind }, e.finding ? findingText(e.finding) : e.text, e.maxText);
   const scopeKey = e.scope === 'global' ? '' : e.scopeKey;
   const id = db.transaction(() => {
     const r = db
-      .prepare('insert into memory_entries (scope, scope_key, kind, text, title, basis, status, created_at, updated_at, expires_at, session, turn, source, finding) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(e.scope, scopeKey, kind, text, cleanTitle(e.title), basisOf(e.basis) ?? null, 'active', at, at, e.expiresAt ?? null, by.session ?? null, by.turn ?? null, by.source, e.finding ? JSON.stringify(e.finding) : null);
+      .prepare('insert into memory_entries (scope, scope_key, kind, text, title, basis, status, created_at, updated_at, expires_at, session, turn, source, finding, type, area) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(e.scope, scopeKey, kind, text, cleanTitle(e.title), basisOf(e.basis) ?? null, 'active', at, at, e.expiresAt ?? null, by.session ?? null, by.turn ?? null, by.source, e.finding ? JSON.stringify(e.finding) : null, memoryType(e.type) ?? null, e.area ? cleanText(e.area, MAX_AREA) : null);
     const id = Number(r.lastInsertRowid);
     log(db, id, 'added', null, text, by, at);
     return id;
@@ -439,7 +455,8 @@ export function updateEntry(db: DB, id: number, text: string, by: ChangeBy, o: {
   // A finding's text is written from its data: only updateFinding changes it, so the two never differ.
   if (cur.kind === 'finding') throw new Error(`#${id} is a finding: its text is written from its verdict and words`);
   const at = by.at ?? Date.now();
-  const next = clean(cur, text);
+  // A folded runbook (longer than a note may be written) keeps its room when it is corrected.
+  const next = clean(cur, text, cur.kind === 'note' && cur.text.length > MAX_TEXT ? FOLD_TEXT : undefined);
   if (next === cur.text) {
     if (o.basis && o.basis !== cur.basis) setBasis(db, id, o.basis, by);
     return { before: cur.text, entry: getEntry(db, id)! };
@@ -519,12 +536,43 @@ export function deleteEntry(db: DB, id: number, by: ChangeBy): boolean {
   return true;
 }
 
-/** Brings a deleted entry back (with new text, when given). One whose end date passed comes back without it. */
+/**
+ * Archives an active entry: kept for good (the sweep never erases it), not given to agents unasked, not in the index, not
+ * summed up by a topic or merged by the tidy-up; recall finds it and `restoreEntry` brings it back. False when it is not active.
+ */
+export function archiveEntry(db: DB, id: number, by: ChangeBy): boolean {
+  const cur = getEntry(db, id);
+  if (!cur || cur.status !== 'active') return false;
+  const at = by.at ?? Date.now();
+  db.transaction(() => {
+    db.prepare("update memory_entries set status = 'archived', updated_at = ? where id = ?").run(at, id);
+    log(db, id, 'archived', cur.text, null, by, at);
+  })();
+  changed(db, cur);
+  return true;
+}
+
+/** Says what a note is (none: not typed); false when nothing changed. Not a change of its text: it keeps its date and is not in the history. */
+export function setType(db: DB, id: number, type: MemoryType | null): boolean {
+  const cur = getEntry(db, id);
+  if (!cur || (cur.type ?? null) === type) return false;
+  db.prepare('update memory_entries set type = ? where id = ?').run(type, id);
+  return true;
+}
+
+/** Areas for notes (the tidy-up's): the part of the project or of the user's life each is about; none takes it away. Not in the history. */
+export function setAreas(db: DB, rows: { id: number; area: string | null }[]) {
+  memorySchema(db);
+  const put = db.prepare('update memory_entries set area = ? where id = ?');
+  db.transaction(() => rows.forEach((r) => put.run(r.area ? cleanText(r.area, MAX_AREA) : null, r.id)))();
+}
+
+/** Brings a deleted or archived entry back (with new text, when given). One whose end date passed comes back without it. */
 export function restoreEntry(db: DB, id: number, by: ChangeBy, text?: string): boolean {
   const cur = getEntry(db, id);
   if (!cur || cur.status === 'active') return false;
   const at = by.at ?? Date.now();
-  const next = text != null && cur.kind !== 'finding' ? clean(cur, text) : cur.text;
+  const next = text != null && cur.kind !== 'finding' ? clean(cur, text, cur.kind === 'note' && cur.text.length > MAX_TEXT ? FOLD_TEXT : undefined) : cur.text;
   db.transaction(() => {
     db.prepare("update memory_entries set status = 'active', text = ?, updated_at = ?, expires_at = case when expires_at <= ? then null else expires_at end where id = ?").run(next, at, at, id);
     log(db, id, 'restored', null, next, by, at);
@@ -642,7 +690,7 @@ export function clearAll(db: DB): number {
  */
 export function entries(
   db: DB,
-  o: { scope?: MemoryScope; scopeKey?: string; status?: 'active' | 'deleted' | 'all'; ids?: number[]; kinds?: MemoryKind[]; live?: number; limit?: number } = {},
+  o: { scope?: MemoryScope; scopeKey?: string; status?: MemoryStatus | 'all'; ids?: number[]; kinds?: MemoryKind[]; live?: number; limit?: number } = {},
 ): MemoryEntry[] {
   memorySchema(db);
   const where: string[] = [];
@@ -664,6 +712,12 @@ export function entries(
 export function visibleEntry(db: DB, id: number, places: Place[], now = Date.now()): MemoryEntry | null {
   const e = getEntry(db, id);
   return e && e.status === 'active' && (!e.expiresAt || e.expiresAt > now) && inPlaces(e, places) ? e : null;
+}
+
+/** A note in one of the places that a session may look at or forget: visibleEntry's, or an archived one (kept, not given unasked). */
+export function reachableEntry(db: DB, id: number, places: Place[], now = Date.now()): MemoryEntry | null {
+  const e = getEntry(db, id);
+  return e && e.status === 'archived' && inPlaces(e, places) ? e : visibleEntry(db, id, places, now);
 }
 
 /** An active entry of the place with this very text (in any case). */
@@ -766,11 +820,17 @@ export function words(text: string): string[] {
 
 // ---- tidying ----------------------------------------------------------------------------------
 
-/** Deletes the entries whose end date has passed (they can be restored for a while, like any deleted one). */
+/**
+ * Deletes the entries whose end date has passed (they can be restored for a while, like any deleted one). An event note is
+ * archived instead: what happened once is kept, out of the way, and can be looked up and restored.
+ */
 export function expireDue(db: DB, now = Date.now()): number {
   memorySchema(db);
-  const due = db.prepare("select id from memory_entries where status = 'active' and expires_at is not null and expires_at <= ?").all(now) as { id: number }[];
-  for (const { id } of due) deleteEntry(db, id, { source: 'auto', why: 'Its end date passed', at: now });
+  const due = db.prepare("select id, type, kind, scope from memory_entries where status = 'active' and expires_at is not null and expires_at <= ?").all(now) as { id: number; type: string | null; kind: string; scope: string }[];
+  for (const { id, type, kind, scope } of due) {
+    if (type === 'event' && kind === 'note' && scope !== 'session') archiveEntry(db, id, { source: 'auto', why: EVENT_WHY, at: now });
+    else deleteEntry(db, id, { source: 'auto', why: 'Its end date passed', at: now });
+  }
   return due.length;
 }
 

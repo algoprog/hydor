@@ -22,7 +22,6 @@ import type { DB } from '../db.ts';
 import type { WikiLine } from '../wiki/deliver.ts';
 import { BLOCK_SHARE, entryLine, inView, LEAN_INDEX_CHARS, LEAN_K, lineCost, originsOf, pick, placeText, TINY_K, WIKI_HEAD, type MemClass, type Origin, type PlaceLines } from './deliver.ts';
 import { requestVector } from './embed.ts';
-import { anchorsOf } from './given.ts';
 import { findNotes } from './search.ts';
 import { childrenOf, entries, markGiven, placeKey, placesOf, titleOf, topK, words, type Place } from './store.ts';
 
@@ -106,16 +105,14 @@ export function areaOf(p: string): string {
   return dirs.length ? dirs.slice(0, 2).join('/') : parts[0];
 }
 
-/** What did not fit in an index: "and 54 more", or by the area each is about (its first anchor) when anchors say. */
-function moreLine(db: DB, left: MemoryEntry[]): string {
-  const anchors = anchorsOf(
-    db,
-    left.map((e) => e.id),
-  );
+/**
+ * What did not fit in an index: "and 54 more", or by the area each is about (its `area`: a wiki area's name, or the first folders of
+ * the files it names, given by the tidy-up) with the rest as "other" when areas say.
+ */
+function moreLine(left: MemoryEntry[]): string {
   const count = new Map<string, number>();
   for (const e of left) {
-    const first = anchors.get(e.id)?.[0];
-    const a = first ? areaOf(first) : 'other';
+    const a = e.area ?? 'other';
     count.set(a, (count.get(a) ?? 0) + 1);
   }
   if (count.size === 1 && count.has('other')) return `and ${left.length} more`;
@@ -147,12 +144,12 @@ function indexOf(db: DB, p: Place, now: number, skip: (e: MemoryEntry) => boolea
   }
   if (!left.length) return items.map((i) => i.text);
   // What did not fit is summed up within the same room: the last titles make way for that line when they must.
-  let more = moreLine(db, left);
+  let more = moreLine(left);
   while (items.length && all - room + more.length > all) {
     const last = items.pop()!;
     room += last.text.length + 3;
     left = [last.e, ...left];
-    more = moreLine(db, left);
+    more = moreLine(left);
   }
   return [...items.map((i) => i.text), more];
 }

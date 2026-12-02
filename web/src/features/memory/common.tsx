@@ -13,7 +13,7 @@ import { SOURCE, useMemory } from './state';
 
 type HistoryRow = MemoryHistoryRow & { sessionTitle?: string };
 
-const ACTION: Record<MemoryHistoryRow['action'], string> = { added: 'Added', updated: 'Changed', deleted: 'Deleted', restored: 'Restored', expiry: 'End date', basis: 'How it is known', moved: 'Moved' };
+const ACTION: Record<MemoryHistoryRow['action'], string> = { added: 'Added', updated: 'Changed', deleted: 'Deleted', restored: 'Restored', expiry: 'End date', basis: 'How it is known', moved: 'Moved', archived: 'Archived' };
 /** How a note is known, in a note's facts and its history. */
 export const BASIS: Record<MemoryBasis, string> = { user: 'you said so', checked: 'checked', inferred: 'not checked yet' };
 export const BASIS_HINT: Record<MemoryBasis, string> = {

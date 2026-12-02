@@ -1409,7 +1409,7 @@ test('one picking routine: a topic with one note found gives way to it, with two
   store.clearAll(db);
 });
 
-test('the index: the most used first, and what does not fit summed up by the area of the project it is about', async () => {
+test('the index: the most used first, and what does not fit summed up by the area each note has', async () => {
   const now = Date.now();
   const notes = Array.from({ length: 90 }, (_, i) => add(R, `Project fact number ${i}: ${'conventions about where things are and why they are there. '.repeat(3)}`, { at: now - 100_000 + i }));
   store.markUsed(db, [notes[3].id, notes[3].id]);
@@ -1417,15 +1417,21 @@ test('the index: the most used first, and what does not fit summed up by the are
   const plain = await memoryParts(db, { cwd: repo, session: false, now });
   const index = plain.stable.split('\n').find((l) => l.startsWith('Also kept here'))!;
   assert.ok(index.indexOf(`[#${notes[3].id}]`) < index.indexOf(`[#${notes[7].id}]`) && index.indexOf(`[#${notes[7].id}]`) < index.indexOf(`[#${notes[89].id}]`), 'the most used first, then the latest');
-  assert.match(index, / · and \d+ more$/, 'without anchors: how many more');
-  for (const n of notes.slice(0, 60).filter((x) => x.id % 5)) anchor(n.id, n.id % 3 ? 'server/memory/store.ts' : n.id % 2 ? 'web/src/App.tsx' : 'AGENTS.md');
+  assert.match(index, / · and \d+ more$/, 'without areas: how many more');
+  store.setAreas(
+    db,
+    notes
+      .slice(0, 60)
+      .filter((x) => x.id % 5)
+      .map((n) => ({ id: n.id, area: n.id % 3 ? 'Sessions and their processes' : n.id % 2 ? 'web/src' : 'AGENTS.md' })),
+  );
   const areas = (await memoryParts(db, { cwd: repo, session: false, now })).stable.split('\n').find((l) => l.startsWith('Also kept here'))!;
   const more = / · and by area: (.+)$/.exec(areas)?.[1];
   assert.ok(more, areas.slice(-300));
-  assert.match(more!, /^server\/memory \(\d+\)/, 'the biggest area first');
+  assert.match(more!, /^Sessions and their processes \(\d+\)/, 'the biggest area first');
   assert.match(more!, /web\/src \(\d+\)/);
   assert.match(more!, /AGENTS\.md \(\d+\)/, 'a file at the root by its name');
-  assert.match(more!, / · other \(\d+\)$/, 'what has no anchor, last');
+  assert.match(more!, / · other \(\d+\)$/, 'what has no area, last');
   // Every entry is in the index, by its title or counted in its area.
   const listed = (l: string) => (l.match(/\[(?:topic )?#\d+/g) ?? []).length;
   const counted = [...more!.matchAll(/\((\d+)\)/g)].reduce((n, m) => n + Number(m[1]), 0);
@@ -1433,7 +1439,6 @@ test('the index: the most used first, and what does not fit summed up by the are
   assert.ok(areas.length <= INDEX_CHARS + 'Also kept here (recall finds them): '.length, 'the line in the same room');
   assert.equal(areaOf('server/memory/'), 'server/memory');
   assert.equal(areaOf('server/index.ts'), 'server');
-  db.prepare('delete from memory_anchors').run();
   store.clearAll(db);
 });
 
