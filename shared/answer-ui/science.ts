@@ -1,4 +1,4 @@
-// Answer UIs for science and the sky: the night sky, unit conversion, formulas.
+// Answer UIs for science and the sky: the night sky, unit conversion, formulas, graphs, probabilities, daylight.
 import type { AnswerUiSpec } from './types.ts';
 
 export const SCIENCE: AnswerUiSpec[] = [
@@ -138,6 +138,75 @@ Write * for every product (2*x, a*sin(b*x)); a curve has gaps where it is undefi
         { x: 49, y: 205.5 }, { x: 56, y: 228.3 }, { x: 63, y: 247.1 }, { x: 70, y: 250.5 }, { x: 77, y: 253.8 }, { x: 84, y: 254.5, label: 'Week 12' },
       ],
       note: 'Measured weekly by Reed and Holland in 1919. Move the sliders until the curve runs through the dots: about **K = 261 cm**, **r = 0.088** a day and **m = 34 days** fit best. The exponential keeps the early pace and leaves the chart by day 42; the logistic slows as the plant nears its final height.',
+    },
+  },
+  {
+    id: 'probability-tree',
+    title: 'Probability tree',
+    group: 'science',
+    use: 'A diagnostic test’s odds (P(condition | positive)) as natural frequencies and icons, with sliders; or a probability tree with each path’s joint probability.',
+    keywords: 'probability tree bayes theorem conditional test positive false sensitivity specificity prevalence base rate screening diagnosis odds ppv chance',
+    shape: `{
+  title?: string
+  test?: {                     // a test, alarm or filter: give this, or tree
+    condition: string          // what is looked for, as it reads after "has": "breast cancer", "the flu"
+    name?: string              // the test: "Mammogram"
+    population?: string        // who is tested: "women of 50 with no symptoms"
+    prevalence: number         // 0 to 1: how common the condition is among them
+    sensitivity: number        // 0 to 1: P(positive | condition)
+    specificity: number        // 0 to 1: P(negative | no condition)
+    source?: { name: string, url?: url }
+  }
+  tree?: Branch[]              // a general tree: the first branches
+  note?: md
+}
+Branch = { label: string, p?: number, children?: Branch[], note?: string, highlight?: boolean }   // p: 0 to 1, given the branch it grows from (one sibling may leave it out: the rest)
+Only give the inputs: predictive values, counts and joint probabilities are computed. Leaves with the same label are added up as one outcome, with how likely each first branch is given it.`,
+    example: {
+      title: 'A positive screening mammogram: what does it mean?',
+      test: {
+        condition: 'breast cancer',
+        name: 'Mammogram',
+        population: 'women of 50 with no symptoms',
+        prevalence: 0.01,
+        sensitivity: 0.9,
+        specificity: 0.91,
+        source: { name: 'Why positives mislead: the base rate fallacy', url: 'https://en.wikipedia.org/wiki/Base_rate_fallacy' },
+      },
+      note: 'A positive result is a reason for a **second look**, not a diagnosis: most positives are false alarms because so few of those screened have the disease.',
+    },
+  },
+  {
+    id: 'daylight',
+    title: 'Sun and daylight',
+    group: 'science',
+    use: 'Sunrise, sunset, golden and blue hours, twilights, solar noon, day length and the sun’s bearing for a place on one or more dates, computed, with a now marker.',
+    keywords: 'sunrise sunset golden hour blue hour twilight dawn dusk daylight day length sun position azimuth solar noon photography photographer shoot',
+    shape: `{
+  title?: string
+  place: string
+  url?: url                    // the place's page
+  lat: number
+  lng: number                  // east positive
+  timezone: string             // IANA: "Europe/Athens", "America/New_York"
+  date?: date                  // today there unless set
+  days?: number                // how many days from date (1 unless set, at most 31)
+  dates?: date[]               // or just these days
+  plans?: { date?: date, time: time, label: string }[]   // your own moments, marked on the day (without date: the first)
+  note?: md                    // where to stand, what to expect
+}
+Do not give any sun times: they are all computed from the place and date.`,
+    example: {
+      title: 'Shooting the temple at Cape Sounion',
+      place: 'Temple of Poseidon, Sounion',
+      url: 'https://en.wikipedia.org/wiki/Temple_of_Poseidon,_Sounion',
+      lat: 37.6502,
+      lng: 24.02455,
+      timezone: 'Europe/Athens',
+      date: '2026-12-05',
+      days: 3,
+      plans: [{ time: '15:45', label: 'Arrive and scout' }, { time: '16:20', label: 'Drone up' }],
+      note: 'In early December the sun sets **south of west**, over the sea. Check drone rules for archaeological sites before flying.',
     },
   },
 ];
