@@ -17,7 +17,7 @@ import { q } from '../experiments/capture.ts';
 import { runsOfClusterJob } from '../experiments/records.ts';
 import type { Deps } from '../features/types.ts';
 import { WIN } from '../platform.ts';
-import { plain, readTail, taskOutputPath } from '../tasklog.ts';
+import { plain, taskOutputPath } from '../tasklog.ts';
 import { baseId, callWindow, hostKey, hostSaid, parseVia, printedIds, readCommand, SLACK_MS, taskCount, validHost, type CommandRead } from './sbatch.ts';
 import { end, newId, said, save } from './schedule.ts';
 import { activeRegistered, getRegistered, isEnded, jobKey, slurmRegistered, type Registered } from './store.ts';
@@ -50,7 +50,11 @@ const MISSING_STALE = 10;
 const OLD_MS = 24 * 3600_000;
 /** A background task that ran longer than this says too little of which jobs of the queue are its own. */
 const OWN_QUEUE_MS = 3600_000;
+/** The most of a background task's output read at once, and how far before what was new each read starts, for a line cut in two. */
 const TASK_BYTES = 1 << 20;
+const TASK_OVERLAP = 256;
+/** The most bare numbers of one background task that are looked up. */
+const TASK_IDS = 200;
 const LOG_BYTES = 64 << 10;
 const LOG_AGAIN_MS = 10_000;
 const MAX_HANDLED = 20_000;
@@ -335,6 +339,8 @@ export interface Call {
   cwd: string;
   read: CommandRead;
   output: string;
+  /** The ids to look for, when they are not all of those the output prints. */
+  ids?: { said: string[]; bare: string[] };
   window: { from: number; to: number };
   /** Ask the queue when it submits and prints no id. */
   askQueue: boolean;
@@ -348,9 +354,33 @@ interface Task {
   start: number;
   since: number;
   seen: boolean;
+  /** The size of its output when last read. */
   size: number;
-  /** An id was printed while it ran. */
-  printed: boolean;
+  /** The ids it printed that were looked into: never asked about again. */
+  asked: Set<string>;
+  /** Bare numbers (--parsable) waiting to be looked up, and when some last were. */
+  held: Set<string>;
+  askedAt: number;
+  /** It printed that sbatch failed. */
+  failed: boolean;
+}
+
+/** What a file got between two of its sizes, from the start of a line a little before the earlier one: TASK_BYTES at most. */
+function readAdded(file: string, from: number, to: number): string {
+  // A file now shorter was written anew: all of it is new.
+  const start = Math.max(0, from > to ? 0 : from - TASK_OVERLAP, to - TASK_BYTES);
+  // One byte more, so a read that begins right at a line's start keeps that line.
+  const at = Math.max(0, start - 1);
+  const fd = fs.openSync(file, 'r');
+  try {
+    const buf = Buffer.alloc(to - at);
+    const text = buf.toString('utf8', 0, fs.readSync(fd, buf, 0, buf.length, at));
+    if (!at) return text;
+    const nl = text.indexOf('\n');
+    return nl < 0 ? '' : text.slice(nl + 1);
+  } finally {
+    fs.closeSync(fd);
+  }
 }
 
 export class SlurmJobs {
@@ -491,7 +521,7 @@ export class SlurmJobs {
     if (reaches) this.reached(key, read.sshHosts);
     const cwd = t.cwd ?? this.d().sessions.summary(key)?.cwd ?? '';
     if (task) {
-      this.tasks.set(`${key}\n${task}`, { key, taskId: task, command, cwd, start: window.from + SLACK_MS, since: now, seen: false, size: 0, printed: false });
+      this.tasks.set(`${key}\n${task}`, { key, taskId: task, command, cwd, start: window.from + SLACK_MS, since: now, seen: false, size: 0, asked: new Set(), held: new Set(), askedAt: 0, failed: false });
       return;
     }
     if (may) this.look({ key, command, cwd, read, output, window, askQueue: !partial });
@@ -505,7 +535,7 @@ export class SlurmJobs {
   /** Looks into a call, keeping its session working meanwhile; tried again later when its host could not be reached. */
   look(call: Call, attempt = 0) {
     const submits = call.read.submissions.length > 0;
-    const { said: told, bare } = printedIds(call.output, call.read.submissions.some((s) => s.parsable));
+    const { said: told, bare } = call.ids ?? printedIds(call.output, call.read.submissions.some((s) => s.parsable));
     if (!told.length && !bare.length && !(submits && call.askQueue)) return;
     const first = attempt === 0;
     if (first) {
@@ -675,7 +705,7 @@ export class SlurmJobs {
 
   // ---- background tasks --------------------------------------------------------------------------------------------
 
-  /** Reads the output of Claude Code's background commands as it grows, and once more when each ends. */
+  /** Reads what Claude Code's background commands add to their output, and once more when each ends. */
   private checkTasks(now: number) {
     if (!this.tasks.size) return;
     const work = new Map(this.d().sessions.backgroundWork().map((w) => [w.key, w]));
@@ -689,23 +719,36 @@ export class SlurmJobs {
       if (over || now - t.since > OLD_MS) this.tasks.delete(at);
       const session = this.d().sessions.summary(t.key);
       const file = session ? taskOutputPath(session.id, t.taskId) : null;
+      const due = () => t.held.size > 0 && now - t.askedAt >= this.pollMs;
       let output = '';
       try {
         if (!file) continue;
         const size = fs.statSync(file).size;
-        if (!over && size === t.size) continue;
+        if (!over && size === t.size && !due()) continue;
+        output = plain(readAdded(file, t.size, size));
+        // A line still being written waits for its end.
+        if (!over) output = output.slice(0, output.lastIndexOf('\n') + 1);
         t.size = size;
-        output = plain(readTail(file, TASK_BYTES).text);
       } catch {
         continue;
       }
       const read = readCommand(t.command);
-      if (!t.command.includes('sbatch') && !output.includes('Submitted batch job')) continue;
-      const ids = printedIds(output, read.submissions.some((s) => s.parsable));
-      if (!over && !ids.said.length && !ids.bare.length) continue;
+      if (!t.command.includes('sbatch') && !output.includes('Submitted batch job') && !t.held.size) continue;
+      t.failed ||= output.includes('sbatch: error: Batch job submission failed');
+      const printed = printedIds(output, read.submissions.some((s) => s.parsable));
+      const said = printed.said.filter((id) => !t.asked.has(id));
+      for (const id of printed.bare) if (!t.asked.has(id) && t.asked.size + t.held.size < TASK_IDS) t.held.add(id);
+      for (const id of said) t.held.delete(id);
+      // A bare number may be any line of a log the task goes on to follow: while it runs, they are looked up no more
+      // often than a host is polled, unless there is a call to make anyway.
+      const bare = over || said.length || due() ? [...t.held] : [];
+      if (!over && !said.length && !bare.length) continue;
       const until = ended?.endedAt ?? now;
-      this.look({ key: t.key, command: t.command, cwd: t.cwd, read, output, window: { from: t.start - SLACK_MS, to: until + SLACK_MS }, askQueue: over && !t.printed && until - t.start <= OWN_QUEUE_MS });
-      t.printed ||= ids.said.length + ids.bare.length > 0;
+      const askQueue = over && !t.asked.size && until - t.start <= OWN_QUEUE_MS && !(t.failed && read.submissions.length === 1);
+      this.look({ key: t.key, command: t.command, cwd: t.cwd, read, output, ids: { said, bare }, window: { from: t.start - SLACK_MS, to: until + SLACK_MS }, askQueue });
+      for (const id of [...said, ...bare]) t.asked.add(id);
+      if (bare.length) t.askedAt = now;
+      for (const id of bare) t.held.delete(id);
     }
   }
 

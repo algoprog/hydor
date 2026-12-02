@@ -689,6 +689,73 @@ test('a Claude Code background task’s output is read as it grows and when it e
   }
 });
 
+test('a background task that goes on to follow a log has its host asked about each id once', async () => {
+  clear();
+  hpc.write((s) => void (s.jobs = []));
+  const key = session();
+  const root = path.join(os.tmpdir(), `claude-${os.userInfo().uid}`, `slurm-test-${process.pid}`);
+  const dir = path.join(root, key.split(':')[1], 'tasks');
+  fs.mkdirSync(dir, { recursive: true });
+  try {
+    const running = ['bg3', 'bg4'].map((id) => ({ id, description: 'train', kind: 'command' as const, status: 'running' as const }));
+    const w: BackgroundWork = { key, external: false, status: 'idle', running, ended: [] };
+    work.set(key, w);
+    const file = path.join(dir, 'bg3.output');
+    fs.writeFileSync(file, '');
+    hpc.add({ id: '1420' });
+    hpc.add({ id: '1421' });
+    await saw(key, call('ssh hpc "sbatch a.sh; tail -f train.log"', 'Command running in background with ID: bg3', { background: true, taskId: 'bg3' }));
+    let now = Date.now();
+    /** One look at the tasks' output, five seconds after the last (without the poll of followed jobs). */
+    const round = async (add: string, to = file) => {
+      fs.appendFileSync(to, add);
+      slurm['checkTasks']((now += 5000));
+      await slurm.settle();
+    };
+    const from = calls.length;
+    const asked = () => calls.slice(from).map((c) => ['1420', '1421', '14'].filter((id) => new RegExp(`\\b${id}\\b`).test(c.script)));
+    // A line still being written is not read as an id.
+    await round('Submitted batch job 14');
+    assert.deepEqual(asked(), []);
+    await round('20\n');
+    assert.deepEqual(asked(), [['1420']]);
+    for (let i = 0; i < 6; i++) await round(`step ${i} loss 0.5\n`);
+    // Enough that what was read before is far behind, then a line cut in two across reads.
+    await round('x'.repeat(3 << 20) + '\n');
+    await round('Submitted batch ');
+    await round('job 1421\n');
+    for (let i = 0; i < 6; i++) await round(`step ${i} loss 0.4\n`);
+    assert.deepEqual(asked(), [['1420'], ['1421']]);
+    assert.deepEqual(mine(key).map((j) => j.slurm!.id).sort(), ['1420', '1421']);
+
+    // With --parsable any line that is a number could be an id: those are looked up once a poll at most.
+    const other = path.join(dir, 'bg4.output');
+    fs.writeFileSync(other, '');
+    hpc.add({ id: '1430' });
+    await saw(key, call('ssh hpc "sbatch --parsable b.sh; tail -f steps.log"', 'Command running in background with ID: bg4', { background: true, taskId: 'bg4' }));
+    const before = calls.length;
+    /** The calls to the cluster since: a number no host knows is asked of Experiments' clusters too. */
+    const there = () => calls.slice(before).filter((c) => c.host === 'hpc').length;
+    await round('1430\n', other);
+    assert.equal(there(), 1);
+    assert.ok(mine(key).some((j) => j.slurm!.id === '1430'));
+    for (let i = 1; i <= 24; i++) await round(`${i * 100}\n`, other);
+    assert.equal(there(), 3, 'two minutes of numbers: two more calls');
+    // And the same numbers again are never asked about.
+    for (let i = 1; i <= 24; i++) await round(`${i * 100}\n`, other);
+    const after = calls.length;
+    for (let i = 1; i <= 24; i++) await round(`${i * 100}\n`, other);
+    assert.equal(calls.length, after);
+    w.running = [];
+    w.ended = running.map((x) => ({ ...x, status: 'completed' as const, endedAt: now }));
+    await round('');
+    assert.equal(calls.length, after, 'nothing more at its end');
+  } finally {
+    work.delete(key);
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('job slurm: follows ids given, after finding each on its host', async () => {
   clear();
   hpc.write((s) => void (s.jobs = []));
