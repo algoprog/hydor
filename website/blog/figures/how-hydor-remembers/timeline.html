@@ -5,8 +5,9 @@
 <div class="hr-tl-n"><i>2</i><span>A message</span></div>
 <div class="hr-tl-n"><i>3</i><span>A file opened</span></div>
 <div class="hr-tl-n"><i>4</i><span>A command</span></div>
-<div class="hr-tl-n"><i>5</i><span>Condensed</span></div>
-<div class="hr-tl-n"><i>6</i><span>Resumed</span></div>
+<div class="hr-tl-n"><i>5</i><span>Turn ends</span></div>
+<div class="hr-tl-n"><i>6</i><span>Condensed</span></div>
+<div class="hr-tl-n"><i>7</i><span>Resumed</span></div>
 <div class="hr-tl-head" data-n="1"></div>
 </div>
 <div class="fig-controls" role="group" aria-label="Moment in a session">
@@ -14,8 +15,9 @@
 <button type="button" class="fig-btn" data-step="1" aria-pressed="false">With a message</button>
 <button type="button" class="fig-btn" data-step="2" aria-pressed="false">A file is opened</button>
 <button type="button" class="fig-btn" data-step="3" aria-pressed="false">Before a command</button>
-<button type="button" class="fig-btn" data-step="4" aria-pressed="false">After condensing</button>
-<button type="button" class="fig-btn" data-step="5" aria-pressed="false">Resuming</button>
+<button type="button" class="fig-btn" data-step="4" aria-pressed="false">As the turn ends</button>
+<button type="button" class="fig-btn" data-step="5" aria-pressed="false">After condensing</button>
+<button type="button" class="fig-btn" data-step="6" aria-pressed="false">Resuming</button>
 </div>
 <div class="hr-tl-panel" aria-live="polite">
 <div class="hr-tl-step" data-step="0">
@@ -56,13 +58,22 @@
 </div>
 </div>
 <div class="hr-tl-step" data-step="4" hidden>
+<p class="hr-tl-lead">Some rules are about what an agent leaves undone, which no command announces. They come as its turn ends, and only when the obligation is really open.</p>
+<div class="hr-tl-cards">
+<div class="hr-card"><b>The rule, with what is open</b><p>Under "From memory, before you finish", with what is left, such as "3 files you changed are not committed: a, b, c". If the work is not finished, the agent says so in one line and stops.</p><span class="hr-lim">up to 3 notes, 1,200 characters, once a turn</span></div>
+<div class="hr-card"><b>Checked, not guessed</b><p>The git status of the files it changed, its final reply, the commands it ran. When all is well, nothing is said.</p><span class="hr-lim amber">answers within 4.5 seconds</span></div>
+<div class="hr-card"><b>How it arrives</b><p>Claude Code: held back from stopping once, through a Stop hook. Custom: told before its turn ends, and goes on. Codex and ACP agents: a message right after the turn, shown as Memory · Before you finish.</p></div>
+<div class="hr-card"><b>Not while work runs</b><p>Not while a background task, a job or a subagent runs, while it waits for your answer, after a turn you stopped, in a subagent, in a confidential session or with memory off.</p></div>
+</div>
+</div>
+<div class="hr-tl-step" data-step="5" hidden>
 <p class="hr-tl-lead">When a long conversation is condensed, an agent can lose what it was given. Hydor forgets that it gave it, so what bears on your next message can be given again.</p>
 <div class="hr-tl-cards">
 <div class="hr-card"><b>Custom reads memory again</b><p>A new block for your latest message, with the checkpoint Hydor kept of the session so far.</p><span class="hr-lim">checkpoint: 8% of the window, at most 16,000 characters</span></div>
 <div class="hr-card"><b>The checkpoint</b><p>A short summary kept in the shared wiki folder, one for each session, written over each time.</p></div>
 </div>
 </div>
-<div class="hr-tl-step" data-step="5" hidden>
+<div class="hr-tl-step" data-step="6" hidden>
 <p class="hr-tl-lead">A session you resume still has in its conversation what it was given, so it is not given it again.</p>
 <div class="hr-tl-cards">
 <div class="hr-card"><b>Searched by its conversation</b><p>Not by "Continue where you left off": its title, its first and its last message.</p></div>
@@ -72,5 +83,5 @@
 </div>
 </div>
 </div>
-<figcaption>A session's memory timeline. The playhead walks the six moments by itself; press a button to stop it and read one. The limits are the app's defaults.</figcaption>
+<figcaption>A session's memory timeline. The playhead walks the seven moments by itself; press a button to stop it and read one. The limits are the app's defaults.</figcaption>
 </figure>

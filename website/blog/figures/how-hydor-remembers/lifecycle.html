@@ -5,6 +5,7 @@
 <div class="hr-lc-flow">
 <button type="button" class="hr-lc-n" data-id="saved">Saved</button><s aria-hidden="true">→</s>
 <button type="button" class="hr-lc-n" data-id="typed">Typed</button><s aria-hidden="true">→</s>
+<button type="button" class="hr-lc-n" data-id="keys">Given keys</button><s aria-hidden="true">→</s>
 <button type="button" class="hr-lc-n" data-id="area">Placed in an area</button><s aria-hidden="true">→</s>
 <button type="button" class="hr-lc-n" data-id="anchored">Anchored to its files</button><s aria-hidden="true">→</s>
 <button type="button" class="hr-lc-n" data-id="given">Given</button><s aria-hidden="true">→</s>
@@ -24,6 +25,7 @@
 <button type="button" class="hr-lc-n" data-id="merged">Merged into a topic</button><span class="alt">or</span>
 <button type="button" class="hr-lc-n" data-id="moved">Moved to its project</button><span class="alt">or</span>
 <button type="button" class="hr-lc-n" data-id="pointer">Replaced by a pointer into the wiki</button><span class="alt">or</span>
+<button type="button" class="hr-lc-n" data-id="replaced">Replaced by a later note</button><span class="alt">or</span>
 <button type="button" class="hr-lc-n" data-id="dissolved">Its topic is dissolved</button><span class="alt">or</span>
 <button type="button" class="hr-lc-n warn" data-id="expired">Expires</button><span class="alt">or</span>
 <button type="button" class="hr-lc-n warn" data-id="archived">Archived</button>
@@ -34,8 +36,14 @@
 <button type="button" class="hr-lc-n" data-id="fires">Fires before a command</button><s aria-hidden="true">→</s>
 <button type="button" class="hr-lc-n warn" data-id="hard">Refuses it, if hard</button>
 </div></div>
+<div class="hr-lc-row"><i>A rule about finishing</i>
+<div class="hr-lc-flow">
+<button type="button" class="hr-lc-n" data-id="enditem">Given an end item</button><s aria-hidden="true">→</s>
+<button type="button" class="hr-lc-n" data-id="endcheck">Checked as a turn ends</button><s aria-hidden="true">→</s>
+<button type="button" class="hr-lc-n warn" data-id="comes">Comes back, if left undone</button>
+</div></div>
 <p class="hr-lc-cap" aria-live="polite"></p>
 </div>
 </div>
-<figcaption>A highlight walks a note's life: written, typed, placed, tied to its files, given, used; checked again when the code moves on; over time, merged, moved, turned into a wiki pointer, expired or archived; and, for a rule, given the commands it is for. Press any step to stop and read it. Every change is in the note's history and can be undone.</figcaption>
+<figcaption>A highlight walks a note's life: written, typed, given keys, placed, tied to its files, given, used; checked again when the code moves on; over time, merged, moved, turned into a wiki pointer, replaced by a later note, expired or archived; for a rule, given the commands it is for; and, for a rule about finishing, checked as a turn ends. Press any step to stop and read it. Every change is in the note's history and can be undone.</figcaption>
 </figure>

@@ -68,7 +68,7 @@
       press(btns, btns[i]);
       steps.forEach((s, k) => (s.hidden = k !== i));
       nodes.forEach((n, k) => n.classList.toggle('is-on', k === i));
-      head.style.left = ((i + 0.5) / 6) * 100 + '%';
+      head.style.left = ((i + 0.5) / steps.length) * 100 + '%';
       head.dataset.n = String(i + 1);
     };
     btns.forEach((b, i) =>
@@ -108,7 +108,7 @@
       for (;;) {
         await fig.wait(i === 0 ? 5200 : 5600);
         if (touched) return;
-        i = (i + 1) % 6;
+        i = (i + 1) % steps.length;
         show(i);
       }
     })();
@@ -596,8 +596,9 @@
   /* ---------- lifecycle: a note's life ---------- */
   HydorBlog.figure('how-hydor-remembers-lifecycle', (el, fig) => {
     const CAP = {
-      saved: ['Saved.', 'An agent, you or the helper writes one fact, in one place: about you, a project or a session. Text that looks like a secret is refused.'],
+      saved: ['Saved.', 'An agent, you or the helper writes one fact, in one place: about you, a project or a session. Text that looks like a secret is refused, and so is a note of more than 500 characters. “You said so” needs your words: the agent quotes a message you typed, or the note is saved as its own conclusion.'],
       typed: ['Typed.', 'A preference, rule, decision, pitfall, fact or event. An agent says it when it saves the note, and the tidy-up types the ones with none, by asking the helper. Undo puts the type back.'],
+      keys: ['Given keys.', 'Up to three short texts in the words a situation would come in, such as “now release it”. The agent that saves the note can give them, and the tidy-up writes them for up to 60 notes a day. They only say how the note is found, never what it says, and no agent is shown them.'],
       area: ['Placed in an area.', 'The tidy-up gives the note the part of the project it is about: the wiki area whose overview is closest in meaning, else the first two folders of the first file it names. The index counts what does not fit by area.'],
       anchored: ['Anchored to its files.', 'A project note that names files is tied to them in the project’s Git repository, with the commit it was written against.'],
       given: ['Given.', 'At the start, with a message, or when a file in its area is opened, but only when it bears on what the agent is doing.'],
@@ -611,14 +612,18 @@
       merged: ['Merged into a topic.', 'Notes that say the same become one. In a place with many notes, related ones are summed up in a topic: agents get the topic and can still look up the notes.'],
       moved: ['Moved to its project.', 'A note about you that names a project goes to that project’s memory, as “About the project, not about you”. Undo moves it back.'],
       pointer: ['Replaced by a pointer into the wiki.', 'A long note that reads as history (a version, a date, several paths) is written into the wiki, and becomes a one-line pointer to the article that holds it.'],
+      replaced: ['Replaced by a later note.', 'When two notes name the same thing, the helper labels the pair. A duplicate archives the weaker, only if the note kept holds what it said. A later note that supersedes archives the older, with the date it stopped being true. Otherwise both stay. Undo brings it back.'],
       dissolved: ['Its topic is dissolved.', 'A topic that sums up fewer than three notes is deleted, and its notes are in the index again.'],
       archived: ['Archived.', 'An event note, something that happened once such as a release or a merge, ends after 14 days and is archived, not deleted. Agents are not given it unasked, recall still finds it, and Notes → Archived shows it with Restore.'],
       trigger: ['Given a trigger.', 'For a rule or pitfall with none, the helper proposes the command words it applies to, such as git commit. A pattern that would fire on more than 5% of the project’s last 500 commands is dropped. Only you can make a rule hard.'],
       fires: ['Fires before a command.', 'Just before a matching command or tool call, the agent is given the rule, at most two notes and 800 characters, once in a session. Plain matching, no model.'],
       hard: ['Refuses it, if hard.', 'A rule you stated as never or always refuses the first matching command in a session, with its text as the reason. Run again, it goes through.'],
+      enditem: ['Given an end item.', 'A rule about finishing work says so in its triggers: end:uncommitted, end:eta, or end:after … unless …. The tidy-up can propose them. A rule with only an end item cannot be hard.'],
+      endcheck: ['Checked as a turn ends.', 'Hydor checks from what the agent did: files it changed that git status still shows, a clock time in a reply about the future, an act with nothing after it that settles it. When all is well, nothing is said.'],
+      comes: ['Comes back, if left undone.', 'The note returns with what is open, at most 3 notes and 1,200 characters, once a turn. If the work is not finished, the agent says so in one line and stops.'],
       expired: ['Expires.', 'A note true only until a date stops being given after it, and moves to Deleted notes, where you can restore it for 30 days.'],
     };
-    const WALK = [['saved'], ['typed'], ['area'], ['anchored'], ['given'], ['used'], ['changed'], ['flagged'], ['rechecked'], ['kept', 'fixed', 'deleted'], ['merged'], ['moved'], ['pointer'], ['dissolved'], ['expired'], ['archived'], ['trigger'], ['fires'], ['hard']];
+    const WALK = [['saved'], ['typed'], ['keys'], ['area'], ['anchored'], ['given'], ['used'], ['changed'], ['flagged'], ['rechecked'], ['kept', 'fixed', 'deleted'], ['merged'], ['moved'], ['pointer'], ['replaced'], ['dissolved'], ['expired'], ['archived'], ['trigger'], ['fires'], ['hard'], ['enditem'], ['endcheck'], ['comes']];
     const nodes = {};
     $$('.hr-lc-n', el).forEach((n) => (nodes[n.dataset.id] = n));
     const cap = $('.hr-lc-cap', el);
