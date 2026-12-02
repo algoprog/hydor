@@ -1,7 +1,7 @@
 // What the pieces of Settings → Memory share: the words for how a note is known and what happened to it, dates,
 // a note's history, what a topic sums up, its end date, and loading lists of notes.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { MemoryBasis, MemoryHistoryRow, MemoryListEntry } from '@shared/memory';
+import type { MemoryBasis, MemoryHistoryRow, MemoryListEntry, MemoryType } from '@shared/memory';
 import { Button, cx, inputCls, Throbber } from '../../components/ui';
 import { api, patch } from '../../lib/api';
 import { ago } from '../../lib/format';
@@ -20,6 +20,15 @@ export const BASIS_HINT: Record<MemoryBasis, string> = {
   user: 'You said this to an agent, or wrote it here',
   checked: 'An agent saw it hold (a test, a command, a file), or the tidy-up found a conversation that shows it',
   inferred: 'An agent’s conclusion no one has confirmed yet: agents are told so, and the tidy-up checks these first',
+};
+/** What a note is, in the reader's words. */
+export const TYPE_NAME: Record<MemoryType, () => string> = {
+  preference: () => tr('Preference'),
+  rule: () => tr('Rule'),
+  decision: () => tr('Decision'),
+  pitfall: () => tr('Pitfall'),
+  fact: () => tr('Fact'),
+  event: () => tr('Event'),
 };
 /** What the server calls a session no longer listed. */
 export const GONE = 'A session that is gone';

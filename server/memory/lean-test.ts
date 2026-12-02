@@ -8,8 +8,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { MemoryChange, MemoryEntry } from '../../shared/memory.ts';
+import Fastify from 'fastify';
 import { openDb } from '../db.ts';
-import type { RunCtx } from '../features/types.ts';
+import type { Deps, RunCtx } from '../features/types.ts';
+import { memoryRoutes } from './routes.ts';
 import { backfill, setEmbedderForTests } from './embed.ts';
 import { applyFolds, foldGroups, foldNotes, FOLD_TEXT, missingFrom, mustKeep } from './fold.ts';
 import { areaOf } from './inject.ts';
@@ -188,6 +190,34 @@ test('remember and forget reach an archived note by its number: a correction bri
   store.archiveEntry(db, e.id, { source: 'auto' });
   assert.match(await forgetTool(ctx, { id: e.id }), /^Forgot #/);
   assert.equal(store.getEntry(db, e.id)!.status, 'deleted');
+});
+
+// ---- the routes ------------------------------------------------------------------------------------------
+
+test('the routes: archived notes are listed (and searched) apart from the active ones, and restored; deleting one works', async () => {
+  const app = Fastify();
+  app.setErrorHandler((error, _req, reply) => reply.code((error as { status?: number }).status ?? 500).send({ error: (error as Error).message }));
+  memoryRoutes({ app, db, broadcast() {}, sessions: { summary: () => null } } as unknown as Deps);
+  await app.ready();
+  const live = add(R, 'The shop uses Stripe for payments.', { type: 'fact' });
+  const old = add(R, 'The shop 1.0 release went out with Stripe.', { type: 'event' });
+  const other = add(R, 'The shop 1.1 release went out.', { type: 'event' });
+  store.archiveEntry(db, old.id, { source: 'auto' });
+  store.archiveEntry(db, other.id, { source: 'auto' });
+  const get = async (q: string) => ((await app.inject({ method: 'GET', url: `/api/memory/entries?scope=repo&key=${encodeURIComponent(repo)}${q}` })).json().entries as MemoryEntry[]).map((e) => e.id);
+  assert.deepEqual(await get(''), [live.id]);
+  assert.deepEqual((await get('&status=archived')).sort(), [old.id, other.id].sort());
+  assert.deepEqual(await get('&status=archived&q=stripe'), [old.id], 'a search of the archive');
+  assert.deepEqual(await get('&q=release'), [], 'the active search leaves them out');
+  const entry = (await app.inject({ method: 'GET', url: `/api/memory/entries?ids=${old.id}` })).json().entries[0] as MemoryEntry;
+  assert.deepEqual([entry.status, entry.type], ['archived', 'event']);
+  const r = await app.inject({ method: 'POST', url: `/api/memory/entries/${old.id}/restore` });
+  assert.equal(r.statusCode, 200, r.body);
+  assert.deepEqual([store.getEntry(db, old.id)!.status, store.history(db, old.id)[0].action], ['active', 'restored']);
+  assert.equal((await app.inject({ method: 'POST', url: `/api/memory/entries/${old.id}/restore` })).statusCode, 404, 'not archived any more');
+  assert.equal((await app.inject({ method: 'DELETE', url: `/api/memory/entries/${other.id}` })).statusCode, 200);
+  assert.equal(store.getEntry(db, other.id)!.status, 'deleted');
+  await app.close();
 });
 
 // ---- the tidy-up's steps ---------------------------------------------------------------------------------

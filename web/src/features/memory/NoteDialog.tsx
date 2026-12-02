@@ -11,7 +11,7 @@ import { api, del, patch, post } from '../../lib/api';
 import { ago, tildify } from '../../lib/format';
 import { go } from '../../lib/nav';
 import { toast, toastError, useApp } from '../../lib/store';
-import { BASIS, BASIS_HINT, Children, dayOf, EndDate, GONE, HistoryList, notesCount, SessionLink, when } from './common';
+import { BASIS, BASIS_HINT, Children, dayOf, EndDate, GONE, HistoryList, notesCount, SessionLink, TYPE_NAME, when } from './common';
 import { FindingView } from './Finding';
 import { EntryEditor } from './parts';
 import { folderName, SOURCE, useMemory } from './state';
@@ -79,6 +79,7 @@ export function useNoteView({ entry, stale, onClose, onChanged, inPlace, onOpenN
   if (!e) return { e: null, kind: 'Note', body: null, actions: null, confirmNode };
 
   const deleted = e.status === 'deleted';
+  const archived = e.status === 'archived';
   const kind = e.kind === 'finding' ? 'Finding' : e.kind === 'topic' ? 'Topic' : isUserProfile(e) || e.kind === 'profile' ? 'Profile' : 'Note';
   const finding = e.kind === 'finding' ? e.finding : undefined;
   const summary = e.kind === 'topic' || e.kind === 'profile';
@@ -119,7 +120,7 @@ export function useNoteView({ entry, stale, onClose, onChanged, inPlace, onOpenN
       <Button size="sm" variant="ghost" onClick={() => void (deleted ? erase() : remove())} className={cx('mr-auto !text-err', !inPlace && '-ml-3')}>
         {deleted ? 'Erase for good' : finding ? 'Forget' : 'Delete'}
       </Button>
-      {deleted && (
+      {(deleted || archived) && (
         <Button size="sm" variant="secondary" icon={<ArchiveRestore size={14} />} onClick={() => done(post(`/api/memory/entries/${e.id}/restore`).then(() => toast('Restored')))}>
           Restore
         </Button>
@@ -195,6 +196,13 @@ export function useNoteView({ entry, stale, onClose, onChanged, inPlace, onOpenN
                 <SessionLink k={e.session} title={e.sessionTitle} />
               </>
             )}
+          </Fact>
+        )}
+        {archived && <Fact name="Archived">{tr(`Archived ${ago(e.updatedAt)}: agents do not get it unasked, recall still finds it.`)}</Fact>}
+        {e.type && !deleted && <Fact name="Type"><span className="first-letter:uppercase">{TYPE_NAME[e.type]()}</span></Fact>}
+        {e.area && !deleted && (
+          <Fact name="Area">
+            <span translate="no">{e.area}</span>
           </Fact>
         )}
         {e.basis && !deleted && (

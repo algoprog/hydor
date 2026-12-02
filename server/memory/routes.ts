@@ -215,11 +215,11 @@ export function memoryRoutes(d: Deps) {
     return { started };
   });
 
-  /** Entries: all of them, a search, one place, one kind, deleted ones, the ones no agent needed for long (`stale=1`), or some by id. */
+  /** Entries: all of them, a search, one place, one kind, deleted or archived ones (`status`), the ones no agent needed for long (`stale=1`), or some by id. */
   app.get('/api/memory/entries', async (req) => {
     const q = req.query as { q?: string; scope?: string; key?: string; status?: string; ids?: string; kind?: string; stale?: string };
     const scope = SCOPES.includes(q.scope as MemoryScope) ? (q.scope as MemoryScope) : undefined;
-    const status = q.status === 'deleted' || q.status === 'all' ? q.status : 'active';
+    const status = q.status === 'deleted' || q.status === 'archived' || q.status === 'all' ? q.status : 'active';
     const kinds = q.kind === 'note' || q.kind === 'topic' || q.kind === 'profile' || q.kind === 'finding' ? [q.kind as MemoryKind] : undefined;
     const ids = q.ids
       ? q.ids
@@ -299,9 +299,10 @@ export function memoryRoutes(d: Deps) {
     return { ok: true };
   });
 
+  /** Brings back a deleted entry, or an archived one (an event note or a folded one: it is given to agents again). */
   app.post('/api/memory/entries/:id/restore', async (req) => {
     const id = idOf((req.params as { id: string }).id);
-    if (!restoreEntry(db, id, byUser())) throw new HttpError(404, 'That entry is not deleted');
+    if (!restoreEntry(db, id, byUser())) throw new HttpError(404, 'That entry is not deleted or archived');
     oneProfile(id);
     edited();
     return { entry: labelled(d, [getEntry(db, id)!])[0] };

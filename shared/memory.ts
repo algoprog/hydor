@@ -263,7 +263,7 @@ export function changeSummary(changes: MemoryChange[]): string {
     n('checked') && `${n('checked')} checked`,
     n('moved') && `${n('moved')} moved`,
     n('archived') && `${n('archived')} archived`,
-    n('typed') && `${n('typed')} typed`,
+    n('typed') && `${n('typed')} classified`,
   ].filter(Boolean);
   return parts.length ? parts.join(', ') : 'undone';
 }

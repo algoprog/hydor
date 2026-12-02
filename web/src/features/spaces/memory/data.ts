@@ -11,7 +11,7 @@ import { api, enc } from '../../../lib/api';
 import { ago, bytes } from '../../../lib/format';
 import { toastError } from '../../../lib/store';
 import { tr } from '../../../i18n/runtime';
-import { BASIS, shortDay } from '../../memory/common';
+import { BASIS, shortDay, TYPE_NAME } from '../../memory/common';
 import { verdictLabel } from '../../memory/Finding';
 
 /** The kinds the chips narrow the list to (the same words as the address's `?part=`). */
@@ -76,6 +76,7 @@ export function noteRow(e: MemoryListEntry, found?: boolean): Row {
   if (excerpt) meta = e.text;
   else if (kind === 'profile') meta = tr('Every agent here reads it first');
   else if (kind === 'topic') meta = join([tr('Topic'), tr(e.covers === 1 ? 'sums up 1 note' : `sums up ${e.covers ?? 0} notes`), ago(e.updatedAt)]);
+  else if (e.status === 'archived') meta = join([tr('Archived'), e.type && TYPE_NAME[e.type](), ago(e.updatedAt)]);
   else meta = join([tr('Note'), e.basis && tr(BASIS[e.basis]), e.uses > 0 && (e.uses === 1 ? tr('used once') : tr(`used ${e.uses} times`)), !!e.expiresAt && tr(`ends ${shortDay(e.expiresAt)}`), ago(e.updatedAt)]);
   return { id: `n:${e.id}`, key: `n:${e.id}`, kind, title, meta, at: e.updatedAt, pin: kind === 'profile', excerpt, note: e };
 }
@@ -128,6 +129,15 @@ export function sortRows(rows: Row[], by: 'new' | 'az'): Row[] {
   const out = [...rows];
   out.sort((a, b) => Number(!!b.pin) - Number(!!a.pin) || (by === 'az' ? a.title.localeCompare(b.title) : b.at - a.at || a.title.localeCompare(b.title)));
   return out;
+}
+
+/** The second-row choice under Notes that shows the archived notes (they are in no other list, and not among All). */
+export const ARCHIVED = 'archived';
+
+/** The archived notes whose text has every word of a search typed in the box (plain matching, as the archive is small and not searched by meaning). */
+export function archivedMatching(rows: Row[], q: string): Row[] {
+  const ws = q.toLowerCase().split(/\s+/).filter(Boolean);
+  return ws.length ? rows.filter((r) => ws.every((w) => `${r.title} ${r.note?.text ?? ''}`.toLowerCase().includes(w))) : rows;
 }
 
 /** Notes that end within this many days are "Ends soon". */

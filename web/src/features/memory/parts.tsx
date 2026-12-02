@@ -99,6 +99,6 @@ export function ChangeBadge({ c }: { c: MemoryChange }) {
   if (c.action === 'checked') return <Badge tone="ok">Checked</Badge>;
   if (c.action === 'moved') return <Badge tone="info">Moved</Badge>;
   if (c.action === 'archived') return <Badge tone="info">Archived</Badge>;
-  if (c.action === 'typed') return <Badge tone="info">Typed</Badge>;
+  if (c.action === 'typed') return <Badge tone="info">Classified</Badge>;
   return <Badge tone="warn">Removed</Badge>;
 }

@@ -66,6 +66,7 @@ export function NoteReader({ entry, wide, onClose, onGone, onChanged, onOpenNote
           {e.finding && <VerdictPill verdict={e.finding.verdict} />}
           {e.basis && !profile && e.status === 'active' && <Pill tone={e.basis === 'inferred' ? 'warn' : 'ok'}><span className="first-letter:uppercase">{BASIS[e.basis]}</span></Pill>}
           {e.expiresAt && e.status === 'active' && <Pill>{tr(`Ends ${shortDay(e.expiresAt)}`)}</Pill>}
+          {e.status === 'archived' && <Pill>Archived</Pill>}
         </>
       }
     >
