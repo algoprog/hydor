@@ -14,9 +14,10 @@
 // is one of those, and otherwise shows in its folder instead of its project's group, its folder on disk's or its day (a
 // folder on disk then counts one less towards its two). A folder of a project that is gone is ignored, a session whose
 // folder is not in its own project goes as if it had none, and with grouping off all folders are ignored.
-// An active session (not pinned, not snoozed) is in Active and also in the place it would be in if it were not active:
-// its folder you made, else its project's group, else its folder on disk's (counting towards its two, as before). Never
-// in a day's group: there Active is its only place. A pinned or snoozed session is in that group alone.
+// An active session (not snoozed) is in Active and also in the place it would be in if it were not active: Pinned for a
+// pinned one; else its folder you made, else its project's group, else its folder on disk's (counting towards its two,
+// as before). Never in a day's group: there Active is its only place. A snoozed session is in Snoozed alone, and a
+// pinned one that is not active in Pinned alone.
 import { isChatgptProjectFolder, type FolderOrigin, type SessionFolder } from '@shared/sidebar';
 import type { SpaceView } from '@shared/spaces';
 import type { SessionSummary } from '@shared/types';
@@ -223,8 +224,9 @@ export function groupSessions(
     if (s.snoozedUntil && s.snoozedUntil > t) put(s, 'snoozed', 'snoozed', 'Snoozed');
     else if (active) {
       put(s, 'active', 'active', 'Active');
-      // An active one that is not pinned stays in its place too.
-      if (!s.pinned) inPlace();
+      // An active one stays in its place too: Pinned, for a pinned one.
+      if (s.pinned) put(s, 'pinned', 'pinned', 'Pinned');
+      else inPlace();
     } else if (s.pinned) put(s, 'pinned', 'pinned', 'Pinned');
     else if (!inPlace()) {
       const day = dayGroup(s.updatedAt, o.now);
