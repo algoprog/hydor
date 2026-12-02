@@ -4,7 +4,7 @@ import { Bath, BedDouble, Check, ChevronLeft, ChevronRight, ExternalLink, MapPin
 import { tr } from '../../../i18n/runtime';
 import { cx } from '../../ui';
 import { niceTicks, useWidth } from '../charts';
-import { arr, Card, Chip, fmtDate, fmtMoney, fmtNum, Head, hostOf, isObj, KeyValues, LinkOut, MapBox, mapPoints, Md, NameLink, num, parseDate, Pic, Section, Seg, seriesColor, Stars, str, textOf, useAui, useKept, usePicOk, WithPic, words, type AnswerUiView, type Data, type Tone } from '../kit';
+import { arr, Card, Chip, fmtDate, fmtMoney, fmtNum, Head, hostOf, isObj, KeyValues, LinkOut, MapBox, mapPoints, Md, NameLink, num, offUnlessTouch, parseDate, Pic, Section, Seg, seriesColor, Stars, str, textOf, useAui, useKept, usePicOk, WithPic, words, type AnswerUiView, type Data, type Tone } from '../kit';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -98,7 +98,7 @@ function Product({ data, done }: { data: Data; done: boolean }) {
           {words(data.badges).length > 0 && (
             <div className="mt-2.5 flex flex-wrap gap-1.5">
               {words(data.badges).map((b, i) => (
-                <Chip key={i} tone={i === 0 ? 'accent' : 'neutral'}>
+                <Chip className="whitespace-normal!" key={i} tone={i === 0 ? 'accent' : 'neutral'}>
                   {b}
                 </Chip>
               ))}
@@ -106,7 +106,7 @@ function Product({ data, done }: { data: Data; done: boolean }) {
           )}
           {str(data.summary ?? data.description) && <Md text={data.summary ?? data.description} className="mt-3 text-[14px] text-fg-2" />}
           {str(data.url) && (
-            <LinkOut url={data.url} className="mt-3 text-[13px]">
+            <LinkOut url={data.url} className="mt-3 min-h-6 text-[13px]">
               {hostOf(data.url) || tr('Open')}
             </LinkOut>
           )}
@@ -177,11 +177,12 @@ function ProductTile({ it }: { it: Data }) {
       <div className="flex min-w-0 flex-1 flex-col gap-1 p-3">
         {!hasPic && (str(it.tag) || off !== null) && (
           <div className="flex flex-wrap gap-1">
-            {str(it.tag) && <Chip tone="accent">{str(it.tag)}</Chip>}
+            {str(it.tag) && <Chip tone="accent" className="whitespace-normal!">{str(it.tag)}</Chip>}
             {off !== null && <Chip tone="good">−{off}%</Chip>}
           </div>
         )}
-        <span className="line-clamp-2 text-[13.5px] leading-snug font-semibold">
+        {/* The name is what the tile is about: it wraps in full (two columns leave a phone's tile narrow). */}
+        <span className="text-[13.5px] leading-snug font-semibold [overflow-wrap:anywhere]">
           <NameLink url={url}>{name}</NameLink>
         </span>
         {num(it.rating) !== null && <Stars value={it.rating} size={11} count={it.reviews} />}
@@ -191,7 +192,7 @@ function ProductTile({ it }: { it: Data }) {
             {str(it.price) && <span className="text-[16px] font-semibold tabular-nums">{priceText(it.price, currency)}</span>}
             {str(it.was) && <s className="text-[12px] text-fg-3 tabular-nums">{priceText(it.was, currency)}</s>}
           </div>
-          {str(it.store) && <div className="truncate text-[11.5px] text-fg-3">{str(it.store)}</div>}
+          {str(it.store) && <div className="text-[11.5px] leading-snug text-fg-3 [overflow-wrap:anywhere]">{str(it.store)}</div>}
         </div>
       </div>
     </div>
@@ -395,7 +396,8 @@ function PriceChart({ points, end, money }: { points: PricePoint[]; end: number;
               <circle cx={hx} cy={sy(points[at].price)} r={4} fill={seriesColor(0)} stroke="var(--panel)" strokeWidth={2} />
             </g>
           )}
-          <rect x={axisW} y={padT} width={plotW} height={plotH} fill="transparent" onPointerMove={onMove} onPointerLeave={() => setHover(null)} />
+          {/* A tap shows the price at that day too, and stays until the next tap (a finger's leaving is ignored). */}
+          <rect x={axisW} y={padT} width={plotW} height={plotH} fill="transparent" onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={offUnlessTouch(() => setHover(null))} />
         </svg>
       )}
       {hover !== null && at >= 0 && (
@@ -488,9 +490,12 @@ function PriceHistory({ data }: { data: Data }) {
             {stores.map((s, i) => {
               const best = storeLow !== null && s.price === storeLow;
               return (
+                // The price and its link stay together on the right; the store's name and its chip wrap on the left.
                 <div key={i} className={cx('flex min-w-0 items-center gap-3 px-3 py-2', i > 0 && 'border-t border-line/70', best && 'bg-ok/[0.06]')}>
-                  <span className="min-w-0 flex-1 truncate font-medium text-fg">{s.store}</span>
-                  {best && <Chip tone="good">{tr('Lowest price')}</Chip>}
+                  <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span className="min-w-0 font-medium text-fg [overflow-wrap:anywhere]">{s.store}</span>
+                    {best && <Chip tone="good">{tr('Lowest price')}</Chip>}
+                  </span>
                   <span className="shrink-0 font-semibold tabular-nums">{s.price !== null ? money(s.price) : str(s.raw)}</span>
                   {/^https?:\/\//i.test(s.url) ? (
                     <a href={s.url} target="_blank" rel="noopener noreferrer" title={tr('Go to the store')} aria-label={`${tr('Go to the store')}: ${s.store}`} className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-fg-3 transition-colors hover:bg-bg-2 hover:text-accent">
@@ -600,7 +605,7 @@ function ListingCard({ it, pin, done }: { it: Data; pin: number | null; done: bo
         {tags.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1">
             {tags.slice(0, 5).map((t, i) => (
-              <Chip key={i}>{t}</Chip>
+              <Chip className="whitespace-normal!" key={i}>{t}</Chip>
             ))}
             {tags.length > 5 && <Chip>{`+${tags.length - 5}`}</Chip>}
           </div>

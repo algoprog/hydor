@@ -14,7 +14,8 @@ Much of Hydor can grow without touching its core, and those are the best first c
 - **A plugin**: a folder in `plugins/` in the Agent Plugins 1.0 format (skills, tool servers, what they need).
 - **An app template** (`server/apps/templates*.ts`): a small tool for one job, with a form, steps and a view.
 - **An answer UI** (`shared/answer-ui/`, drawn by `web/src/components/answer/`): a card, chart or table agents fill in
-  as they answer.
+  as they answer. Most replies are read on a phone: `scripts/answer-ui-phone` draws a UI at a phone's width and says
+  what does not fit there (its README has the rules a card follows).
 - **A translation**: the app is in English, German, Spanish, French, Brazilian Portuguese, Greek, Japanese and Chinese (`web/src/i18n/`; the guide is in all of them too: `docs/guide/<lang>/`);
   a new language, or better words in one, is welcome.
 - **The guide** (`docs/guide/`): what it says wrong or leaves out.

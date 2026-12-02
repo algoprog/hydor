@@ -82,7 +82,7 @@ function Band({ day, zone, now, plans, at, thin }: { day: SunDay; zone: string; 
       {!thin &&
         plans?.map((p, i) => (
           // A moment close after the one before sits under the band, so neither hides the other.
-          <span key={i} title={`${clockAt(p.at, zone)} ${p.label}`} className={cx('absolute grid h-4 w-4 -translate-x-1/2 place-items-center rounded-full border-2 border-panel bg-accent text-[9px] font-bold text-accent-fg', low[i] ? '-bottom-1.5' : '-top-1.5')} style={{ left: x(p.at) }}>
+          <span key={i} title={`${clockAt(p.at, zone)} ${p.label}`} className={cx('absolute grid h-[18px] w-[18px] -translate-x-1/2 place-items-center rounded-full border-2 border-panel bg-accent text-[10px] font-bold text-accent-fg', low[i] ? '-bottom-1.5' : '-top-1.5')} style={{ left: x(p.at) }}>
             {i + 1}
           </span>
         ))}
@@ -223,7 +223,7 @@ function Compass({ rise, set }: { rise: number | null; set: number | null }) {
     );
   };
   return (
-    <svg width={104} height={104} viewBox="0 0 100 100" className="shrink-0" role="img" aria-label={`${tr('Sunrise')} ${rise === null ? '—' : bearing(rise)}, ${tr('Sunset')} ${set === null ? '—' : bearing(set)}`}>
+    <svg width={112} height={112} viewBox="0 0 100 100" className="shrink-0" role="img" aria-label={`${tr('Sunrise')} ${rise === null ? '—' : bearing(rise)}, ${tr('Sunset')} ${set === null ? '—' : bearing(set)}`}>
       <circle cx={c} cy={c} r={38} fill="var(--bg-1)" stroke="var(--line-2)" />
       {Array.from({ length: 8 }, (_, i) => {
         const [x1, y1] = point(i * 45, 38);
@@ -233,7 +233,7 @@ function Compass({ rise, set }: { rise: number | null; set: number | null }) {
       {(['N', 'E', 'S', 'W'] as const).map((l, i) => {
         const [x, y] = point(i * 90, 45);
         return (
-          <text key={l} x={x} y={y} dy="0.35em" textAnchor="middle" className="fill-fg-3 text-[9px] font-semibold">
+          <text key={l} x={x} y={y} dy="0.35em" textAnchor="middle" className="fill-fg-3 text-[9.5px] font-semibold">
             {l}
           </text>
         );
@@ -295,7 +295,7 @@ function Detail({ day, prev, zone, now, lat, lng, plans, place }: { day: SunDay;
             const sun = sunPosition(p.at, lat, lng);
             return (
               <li key={i} className="flex items-start gap-2 text-[13px]">
-                <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-accent text-[9px] font-bold text-accent-fg">{i + 1}</span>
+                <span className="mt-0.5 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full bg-accent text-[10px] font-bold text-accent-fg">{i + 1}</span>
                 <span className="shrink-0 font-semibold tabular-nums">{clockAt(p.at, zone)}</span>
                 <span className="min-w-0 flex-1">
                   <span translate="no">{p.label}</span>
@@ -314,7 +314,9 @@ function Detail({ day, prev, zone, now, lat, lng, plans, place }: { day: SunDay;
       </div>
       <div className="mt-2 flex items-start justify-between gap-3 text-[11.5px] leading-snug text-fg-3">
         <span>{tr('Computed here with NOAA’s solar equations for a flat horizon: hills and buildings change what you see. Golden hour: the sun from −4° to 6°; blue hour: from −6° to −4°.')}</span>
-        <Copy text={text} label={tr('Copy the times')} />
+        <span className="shrink-0">
+          <Copy text={text} label={tr('Copy the times')} />
+        </span>
       </div>
     </>
   );

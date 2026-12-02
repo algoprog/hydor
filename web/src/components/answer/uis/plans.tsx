@@ -1,5 +1,5 @@
 // The answer UIs for time and plans (timelines, agendas, calendars, roadmaps, steps, checklists, countdowns, boards, status, go or no-go): their views, by name (shared/answer-ui/plans.ts has what each takes).
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { CalendarDays, CalendarPlus, Check, CircleAlert, CircleCheck, CircleX, Clock, Hourglass, Lightbulb, MapPin, PackageCheck, PartyPopper, Pause, Play, RotateCcw, SkipForward, TriangleAlert, Truck, Users, Volume2, VolumeX, Wrench, X } from 'lucide-react';
 import { LOCALE } from '../../../i18n/locale';
@@ -8,7 +8,7 @@ import { toast } from '../../../lib/store';
 import { CodeBlock } from '../../Markdown';
 import { cx } from '../../ui';
 import { useWidth } from '../charts';
-import { arr, Btn, Card, Chip, Copy, download, fmtDate, fmtMinutes, fmtNum, fmtTime, Head, hostOf, isObj, LinkOut, Md, Meter, NameLink, num, parseDate, Pic, Ring, Seg, seriesColor, str, textOf, TONE, TONE_FILL, toneOf, useAui, useKept, useNow, WithPic, words, yes, type AnswerUiView, type Data, type Tone } from '../kit';
+import { arr, Btn, Card, Chip, Copy, download, fmtDate, fmtMinutes, fmtNum, fmtTime, Head, hostOf, isObj, LinkOut, Md, Meter, NameLink, num, offUnlessTouch, parseDate, Pic, Ring, Seg, seriesColor, str, textOf, TONE, TONE_FILL, toneOf, useAui, useKept, useNow, WithPic, words, yes, type AnswerUiView, type Data, type Tone } from '../kit';
 import { localPoint } from '../../../lib/convZoom';
 import { PLANS_EXTRA_UIS } from './plans-extra';
 import { PLANS_WHEN_UIS } from './plans-when';
@@ -126,7 +126,7 @@ function Timeline({ data }: { data: Data }) {
                   <span className="leading-snug font-semibold">
                     <NameLink url={e.url}>{title}</NameLink>
                   </span>
-                  {str(e.tag) && <Chip tone={tone ?? 'neutral'}>{str(e.tag)}</Chip>}
+                  {str(e.tag) && <Chip className="whitespace-normal!" tone={tone ?? 'neutral'}>{str(e.tag)}</Chip>}
                 </div>
                 {(str(e.text) || pic) && (
                   <WithPic src={pic ? e.image : ''} keep={!!str(e.text)} className="mt-1 flex items-start gap-3">
@@ -222,7 +222,7 @@ function Agenda({ data, done }: { data: Data; done: boolean }) {
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="leading-snug font-semibold">{textOf(x.it, 'title', 'name')}</span>
                     {live && <Chip tone="accent">{tr('Now')}</Chip>}
-                    {str(x.it.tag) && <Chip tone={tone ?? 'neutral'}>{str(x.it.tag)}</Chip>}
+                    {str(x.it.tag) && <Chip className="whitespace-normal!" tone={tone ?? 'neutral'}>{str(x.it.tag)}</Chip>}
                   </div>
                   {(str(x.it.place) || str(x.it.who) || long) && (
                     <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[12.5px] text-fg-3">
@@ -732,7 +732,7 @@ function Kanban({ data }: { data: Data }) {
             <section key={ci} className="flex w-[228px] shrink-0 flex-col rounded-xl bg-bg-1 p-2">
               <header className="flex items-center gap-2 px-1.5 pt-0.5 pb-2">
                 <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: TONE_FILL[c.tone ?? 'neutral'] }} />
-                <span className="min-w-0 truncate text-[12.5px] font-semibold">{c.name}</span>
+                <span className="min-w-0 text-[12.5px] leading-snug font-semibold">{c.name}</span>
                 <span className="ml-auto text-[12px] text-fg-3 tabular-nums">{c.cards.length}</span>
               </header>
               <div className="space-y-2">
@@ -742,7 +742,7 @@ function Kanban({ data }: { data: Data }) {
                   return (
                     <article key={i} className="rounded-lg border border-line bg-panel p-2.5">
                       {str(k.tag) && (
-                        <Chip tone={toneOf(k.tag)} className="mb-1.5">
+                        <Chip tone={toneOf(k.tag)} className="whitespace-normal! mb-1.5">
                           {str(k.tag)}
                         </Chip>
                       )}
@@ -810,17 +810,18 @@ function Status({ data }: { data: Data }) {
           {items.map((it, i) => {
             const t = toneOf(it.status);
             return (
-              <li key={i} className="flex items-start gap-3 border-t border-line/70 py-2.5 first:border-t-0">
+              // The status goes under the name when the row is too narrow for both (a name must never be squeezed to a few letters).
+              <li key={i} className="flex flex-wrap items-start gap-x-3 gap-y-1 border-t border-line/70 py-2.5 first:border-t-0">
                 <span className="mt-[7px] h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TONE_FILL[t] }} />
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 grow basis-40">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <span className="font-medium">{textOf(it, 'name', 'title')}</span>
+                    <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{textOf(it, 'name', 'title')}</span>
                     {str(it.value) && <span className="text-[13px] font-medium text-fg-2 tabular-nums">{str(it.value)}</span>}
                   </div>
                   {str(it.detail) && <Md text={it.detail} className="mt-0.5 text-[12.5px] text-fg-3" />}
                 </div>
-                <div className="flex shrink-0 flex-col items-end gap-1 pt-px">
-                  {str(it.status) && <Chip tone={t}>{capital(str(it.status))}</Chip>}
+                <div className="ml-auto flex max-w-full min-w-0 shrink-0 flex-col items-end gap-1 pt-px">
+                  {str(it.status) && <Chip className="whitespace-normal!" tone={t}>{capital(str(it.status))}</Chip>}
                   {str(it.updated) && <span className="text-[11px] text-fg-3">{str(it.updated)}</span>}
                 </div>
               </li>
@@ -1214,10 +1215,11 @@ function Week({ data, done }: { data: Data; done: boolean }) {
             {totals.length > 1 && (
               <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-line pt-2.5 text-[12px] text-fg-2">
                 {totals.map((t) => (
-                  <span key={t.key} className="inline-flex items-center gap-1.5">
+                  <span key={t.key} className="inline-flex max-w-full items-center gap-1.5">
                     <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: t.color }} />
-                    {t.title}
-                    <span className="text-fg-3 tabular-nums">{fmtMinutes(t.min)}</span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{t.title}</span>
+                    {/* The hours stay in one piece beside a long title. */}
+                    <span className="shrink-0 whitespace-nowrap text-fg-3 tabular-nums">{fmtMinutes(t.min)}</span>
                   </span>
                 ))}
               </div>
@@ -1253,9 +1255,11 @@ interface GanttTask {
   owner: string;
   color: string;
   y: number;
+  /** The row's height: as tall as its name, which wraps, in the column on the left. */
+  h: number;
 }
 
-/** The rows over the bars (months over weeks or days, years over months), each section of tasks, the line under them. */
+/** The rows over the bars (months over weeks or days, years over months), each section of tasks (at least), the line under them. */
 const G_AXIS = 42;
 const G_GROUP = 28;
 const G_ROW = 34;
@@ -1283,6 +1287,21 @@ function Gantt({ data, done }: { data: Data; done: boolean }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const scroller = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<{ i: number; x: number } | null>(null);
+  const narrow = width > 0 && width < 480;
+  // Names wrap in the column on the left, so a row is as tall as its name there: each row's height is read from it, and
+  // the bars beside it are laid out by those heights.
+  const named = useRef(new Map<string, HTMLDivElement>());
+  const [heights, setHeights] = useState<Record<string, number>>({});
+  useLayoutEffect(() => {
+    const next: Record<string, number> = {};
+    named.current.forEach((el, k) => (next[k] = el.offsetHeight));
+    const keys = Object.keys(next);
+    if (keys.length !== Object.keys(heights).length || keys.some((k) => heights[k] !== next[k])) setHeights(next);
+  });
+  const measure = (k: string) => (el: HTMLDivElement | null) => {
+    if (el) named.current.set(k, el);
+    else named.current.delete(k);
+  };
   const groups: string[] = [];
   const tasks: GanttTask[] = [];
   arr(data.tasks ?? data.items).forEach((t, i) => {
@@ -1310,19 +1329,22 @@ function Gantt({ data, done }: { data: Data; done: boolean }) {
       owner: str(t.owner ?? t.who),
       color: '',
       y: 0,
+      h: G_ROW,
     });
   });
   const sections = groups.map((name, k) => ({ name, color: k < 8 ? seriesColor(k) : 'var(--fg-3)', tasks: tasks.filter((t) => t.group === name) }));
   let yAt = G_AXIS;
   const rows = sections.map((sec) => {
     const gy = sec.name ? yAt : null;
-    if (sec.name) yAt += G_GROUP;
+    const gh = Math.max(G_GROUP, heights[`g:${sec.name}`] ?? 0);
+    if (sec.name) yAt += gh;
     for (const t of sec.tasks) {
       t.color = sec.color;
       t.y = yAt;
-      yAt += G_ROW;
+      t.h = Math.max(G_ROW, heights[`t:${t.i}`] ?? 0);
+      yAt += t.h;
     }
-    return { ...sec, gy };
+    return { ...sec, gy, gh };
   });
   const lo = tasks.length ? Math.min(...tasks.map((t) => t.s)) : 0;
   const hi = tasks.length ? Math.max(...tasks.map((t) => t.e)) : 0;
@@ -1330,9 +1352,9 @@ function Gantt({ data, done }: { data: Data; done: boolean }) {
   const d0 = lo - pad;
   const d1 = hi + 1 + pad;
   const days = d1 - d0;
-  const nameW = Math.max(112, Math.min(220, Math.round(width * 0.34)));
+  const nameW = narrow ? Math.max(120, Math.round(width * 0.4)) : Math.max(112, Math.min(220, Math.round(width * 0.34)));
   // Room after a milestone at the very end, for its date.
-  const tail = tasks.some((t) => t.milestone && t.s >= hi - pad) ? 48 : 0;
+  const tail = tasks.some((t) => t.milestone && t.s >= hi - pad) ? 58 : 0;
   const ppd = Math.max(days <= 400 ? 2.6 : 0.3, (Math.max(100, width - nameW - tail) - 2) / days);
   const chartW = Math.max(1, Math.floor(days * ppd) + tail);
   const sx = (n: number) => (n - d0) * ppd;
@@ -1385,7 +1407,7 @@ function Gantt({ data, done }: { data: Data; done: boolean }) {
   const byId = (key: string) => tasks.find((t) => t.id === key) ?? tasks.find((t) => t.name.trim().toLowerCase() === key);
   const startX = (t: GanttTask) => (t.milestone ? sx(t.s + 0.5) - 7 : sx(t.s));
   const endX = (t: GanttTask) => (t.milestone ? sx(t.s + 0.5) + 7 : sx(t.e + 1));
-  const mid = (t: GanttTask) => t.y + G_ROW / 2;
+  const mid = (t: GanttTask) => t.y + t.h / 2;
   // Scrolled to today the first time, when the chart is wider than its box.
   const scrolled = useRef(false);
   useEffect(() => {
@@ -1397,6 +1419,13 @@ function Gantt({ data, done }: { data: Data; done: boolean }) {
   const point = (i: number) => (e: React.PointerEvent) => {
     setHover({ i, x: ref.current ? localPoint(e, ref.current).x : 0 });
   };
+  // A phone has no hover: a tap on a row shows its dates (and a second tap hides them).
+  const tap = (i: number) => (e: React.PointerEvent) => {
+    if (e.pointerType === 'mouse') return;
+    const x = ref.current ? localPoint(e, ref.current).x : 0;
+    setHover((h) => (h?.i === i ? null : { i, x }));
+  };
+  const leave = offUnlessTouch(() => setHover(null));
   const shown = hover ? tasks.find((t) => t.i === hover.i) : undefined;
   const after = shown ? shown.depends.map((d) => byId(d)?.name).filter(Boolean) : [];
   return (
@@ -1406,33 +1435,37 @@ function Gantt({ data, done }: { data: Data; done: boolean }) {
         {tasks.length > 0 && width > 0 && (
           <div ref={scroller} className="overflow-x-auto overscroll-x-contain">
             <div className="flex" style={{ width: nameW + chartW }}>
-              <div className="sticky left-0 z-[2] shrink-0 border-r border-line bg-panel" style={{ width: nameW }} onPointerLeave={() => setHover(null)}>
+              <div className="sticky left-0 z-[2] shrink-0 border-r border-line bg-panel" style={{ width: nameW }} onPointerLeave={leave}>
                 <div className="border-b border-line" style={{ height: G_AXIS }} />
                 {rows.map((sec) => (
                   <Fragment key={sec.name}>
                     {sec.name && (
-                      <div className="flex items-end gap-1.5 px-4 pb-1 @lg:px-5" style={{ height: G_GROUP }}>
-                        <span className="mb-[2px] h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: sec.color }} />
-                        <span className="aui-h4 truncate">{sec.name}</span>
+                      // The heading sits at the bottom, over its tasks; a long one wraps, its colour beside its first line.
+                      <div ref={measure(`g:${sec.name}`)} className="flex flex-col justify-end px-3 pt-1.5 pb-1 @lg:px-5" style={{ minHeight: G_GROUP }}>
+                        <div className="flex items-start gap-1.5">
+                          <span className="mt-[3px] h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: sec.color }} />
+                          <span className="aui-h4 min-w-0 leading-4 [overflow-wrap:anywhere]">{sec.name}</span>
+                        </div>
                       </div>
                     )}
                     {sec.tasks.map((t) => {
                       const meta = [t.owner, t.progress !== null ? `${fmtNum(t.progress, { maximumFractionDigits: 0 })}%` : ''].filter(Boolean).join(' · ');
                       return (
-                        <div key={t.i} className={cx('flex flex-col justify-center px-4 leading-tight @lg:px-5', hover?.i === t.i && 'bg-bg-2')} style={{ height: G_ROW }} title={t.name} onPointerMove={point(t.i)}>
-                          <span className={cx('truncate text-[12.5px]', t.milestone ? 'font-semibold text-fg' : 'font-medium text-fg')}>{t.name}</span>
-                          {meta && <span className="truncate text-[11px] text-fg-3 tabular-nums">{meta}</span>}
+                        // Whole pixels for each line, so the heights read here add up to where the rows are.
+                        <div key={t.i} ref={measure(`t:${t.i}`)} className={cx('flex flex-col justify-center px-3 py-0.5 @lg:px-5', hover?.i === t.i && 'bg-bg-2')} style={{ minHeight: G_ROW }} onPointerMove={point(t.i)} onPointerDown={tap(t.i)}>
+                          <span className={cx('text-[12.5px] leading-4 [overflow-wrap:anywhere]', t.milestone ? 'font-semibold text-fg' : 'font-medium text-fg')}>{t.name}</span>
+                          {meta && <span className="text-[11px] leading-[14px] text-fg-3 tabular-nums [overflow-wrap:anywhere]">{meta}</span>}
                         </div>
                       );
                     })}
                   </Fragment>
                 ))}
               </div>
-              <svg width={chartW} height={total} className="block shrink-0" role="img" aria-label={str(data.title) || tr('Gantt chart')} onPointerLeave={() => setHover(null)}>
+              <svg width={chartW} height={total} className="block shrink-0" role="img" aria-label={str(data.title) || tr('Gantt chart')} onPointerLeave={leave}>
                 {weekends.map((n) => (
                   <rect key={n} x={sx(n)} y={G_AXIS} width={ppd} height={total - G_AXIS} fill="var(--bg-1)" />
                 ))}
-                {shown && <rect x={0} y={shown.y} width={chartW} height={G_ROW} fill="var(--bg-2)" />}
+                {shown && <rect x={0} y={shown.y} width={chartW} height={shown.h} fill="var(--bg-2)" />}
                 {lines.map((l, k) => (
                   <line key={k} x1={l.x} x2={l.x} y1={l.strong ? 4 : G_AXIS - 18} y2={total - (todayX !== null ? G_FOOT : 0)} stroke={l.strong ? 'var(--viz-axis)' : 'var(--viz-grid)'} shapeRendering="crispEdges" />
                 ))}
@@ -1449,7 +1482,7 @@ function Gantt({ data, done }: { data: Data; done: boolean }) {
                 <line x1={0} x2={chartW} y1={G_AXIS - 0.5} y2={G_AXIS - 0.5} stroke="var(--line)" />
                 {/* Each group's span, thin under its heading. */}
                 {rows.map((sec) =>
-                  sec.gy !== null && sec.tasks.length ? <rect key={sec.name} x={sx(Math.min(...sec.tasks.map((t) => t.s)))} y={sec.gy + G_GROUP - 9} width={Math.max(2, sx(Math.max(...sec.tasks.map((t) => t.e)) + 1) - sx(Math.min(...sec.tasks.map((t) => t.s))))} height={4} rx={2} fill={sec.color} opacity={0.45} /> : null,
+                  sec.gy !== null && sec.tasks.length ? <rect key={sec.name} x={sx(Math.min(...sec.tasks.map((t) => t.s)))} y={sec.gy + sec.gh - 9} width={Math.max(2, sx(Math.max(...sec.tasks.map((t) => t.e)) + 1) - sx(Math.min(...sec.tasks.map((t) => t.s))))} height={4} rx={2} fill={sec.color} opacity={0.45} /> : null,
                 )}
                 {/* What waits for what: from the end of one to the start of the next. */}
                 {tasks.flatMap((t) =>
@@ -1467,7 +1500,7 @@ function Gantt({ data, done }: { data: Data; done: boolean }) {
                         ? `M${tip},${y1 + 7}V${y2}H${x2 - 1}`
                         : x2 - x1 >= 14
                           ? `M${x1},${y1}H${x1 + 6}V${y2}H${x2 - 1}`
-                          : `M${x1},${y1}H${x1 + 6}V${y2 - Math.sign(y2 - y1 || 1) * (G_ROW / 2)}H${x2 - 8}V${y2}H${x2 - 1}`;
+                          : `M${x1},${y1}H${x1 + 6}V${y2 - Math.sign(y2 - y1 || 1) * (t.h / 2)}H${x2 - 8}V${y2}H${x2 - 1}`;
                     return (
                       <g key={`${t.i}:${k}`} opacity={hover && hover.i !== t.i && hover.i !== from.i ? 0.25 : 0.7}>
                         <path d={d} fill="none" stroke="var(--fg-3)" strokeWidth={1.25} strokeLinejoin="round" />
@@ -1477,13 +1510,13 @@ function Gantt({ data, done }: { data: Data; done: boolean }) {
                   }),
                 )}
                 {tasks.map((t) => {
-                  const yb = t.y + (G_ROW - G_BAR) / 2;
+                  const yb = t.y + (t.h - G_BAR) / 2;
                   if (t.milestone) {
                     const cx0 = sx(t.s + 0.5);
                     const cy0 = mid(t);
                     const label = fmtDate(dayAt(t.s), 'short');
                     // Its date beside it: on its right, or on its left where the chart ends.
-                    const right = cx0 + 12 + label.length * 6.4 <= chartW;
+                    const right = cx0 + 12 + label.length * 7 <= chartW;
                     return (
                       <g key={t.i}>
                         <rect x={cx0 - 5.5} y={cy0 - 5.5} width={11} height={11} rx={1.5} transform={`rotate(45 ${cx0} ${cy0})`} fill={t.color} stroke="var(--panel)" strokeWidth={1.5} />
@@ -1518,14 +1551,14 @@ function Gantt({ data, done }: { data: Data; done: boolean }) {
                   </g>
                 )}
                 {tasks.map((t) => (
-                  <rect key={t.i} x={0} y={t.y} width={chartW} height={G_ROW} fill="transparent" onPointerMove={point(t.i)} />
+                  <rect key={t.i} x={0} y={t.y} width={chartW} height={t.h} fill="transparent" onPointerMove={point(t.i)} onPointerDown={tap(t.i)} />
                 ))}
               </svg>
             </div>
           </div>
         )}
         {shown && hover && (
-          <div className="pointer-events-none absolute z-10 w-max max-w-[260px] rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-[12px] leading-snug shadow-pop" style={{ left: Math.min(Math.max(4, hover.x + 14), Math.max(4, width - 264)), top: shown.y + G_ROW + 2 + (str(data.title) ? 0 : 8) }}>
+          <div className="pointer-events-none absolute z-10 w-max max-w-[260px] rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-[12px] leading-snug shadow-pop" style={{ left: Math.min(Math.max(4, hover.x + 14), Math.max(4, width - 264)), top: shown.y + shown.h + 2 + (str(data.title) ? 0 : 8) }}>
             <div className="font-semibold text-fg">{shown.name}</div>
             <div className="text-fg-2 tabular-nums">
               {shown.milestone
@@ -1893,7 +1926,7 @@ function Tracking({ data }: { data: Data }) {
         sub={str(data.title ?? data.item ?? data.name) && !/^https?:\/\//i.test(url) ? carrier : ''}
         aside={
           /^https?:\/\//i.test(url) ? (
-            <LinkOut url={url} className="text-[12.5px]">
+            <LinkOut url={url} className="min-h-6 text-[12.5px]">
               {carrier || hostOf(url)}
             </LinkOut>
           ) : undefined
@@ -1912,8 +1945,11 @@ function Tracking({ data }: { data: Data }) {
       )}
       {number && (
         <div className="mt-3 flex min-w-0 items-center gap-2 rounded-lg bg-bg-1 py-1 pr-1 pl-3">
-          <span className="shrink-0 text-[12px] text-fg-3">{tr('Tracking number')}</span>
-          <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-fg">{number}</span>
+          {/* A long number goes under its label instead of being squeezed beside it; the copy button stays on the right. */}
+          <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+            <span className="shrink-0 text-[12px] text-fg-3">{tr('Tracking number')}</span>
+            <span className={cx('min-w-0 grow font-mono text-[13px] text-fg [overflow-wrap:anywhere]', number.length > 20 ? 'basis-full' : 'basis-36')}>{number}</span>
+          </div>
           <Copy text={number} />
         </div>
       )}

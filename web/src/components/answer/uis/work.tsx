@@ -234,7 +234,7 @@ function Party({ label, p }: { label: string; p: Data }) {
       {name && <div className="font-semibold text-fg">{name}</div>}
       <Lines text={p.address} className="text-[13px] leading-snug text-fg-2" />
       {email && (
-        <a href={`mailto:${email}`} className="block truncate text-[13px] text-accent hover:underline">
+        <a href={`mailto:${email}`} className="block py-0.5 text-[13px] text-accent [overflow-wrap:anywhere] hover:underline">
           {email}
         </a>
       )}
@@ -754,7 +754,7 @@ function ActionItems({ data, done }: { data: Data; done: boolean }) {
               <div className="mb-1 flex items-center gap-2">
                 {mode === 'owner' &&
                   (g.owner ? <Avatar name={g.owner} className="h-6 w-6 text-[10px]" /> : <CircleDashed size={18} className="shrink-0 text-fg-3" aria-hidden />)}
-                <h4 className={cx('min-w-0 flex-1 truncate', mode === 'owner' ? 'text-[13.5px] font-semibold text-fg' : cx('aui-h4', g.key === 'past' && g.items.some((x) => !isDone(x)) && '!text-err'))}>{g.name}</h4>
+                <h4 className={cx('min-w-0 flex-1 [overflow-wrap:anywhere]', mode === 'owner' ? 'text-[13.5px] font-semibold text-fg' : cx('aui-h4', g.key === 'past' && g.items.some((x) => !isDone(x)) && '!text-err'))}>{g.name}</h4>
                 <span className="text-[11.5px] text-fg-3 tabular-nums">{`${g.items.filter(isDone).length}/${g.items.length}`}</span>
               </div>
             )}
@@ -989,8 +989,9 @@ function Qr({ data, done }: { data: Data; done: boolean }) {
                 <dl className="m-0">
                   {rows.map((r, i) => (
                     <div key={i} className={cx('flex min-w-0 border-b border-line/70 py-1.5 text-[13.5px] last:border-b-0', r.value.length > 32 ? 'flex-col gap-0.5' : 'items-baseline justify-between gap-4')}>
-                      <dt className="shrink-0 text-fg-3">{r.label}</dt>
-                      <dd className={cx('m-0 min-w-0 font-medium break-words text-fg', r.value.length > 32 ? 'text-left' : 'text-right', r.mono && 'font-mono text-[13px]')}>
+                      {/* As in KeyValues: a long label wraps within 60% of the row and the value keeps at least 40%; a long value goes under its label. */}
+                      <dt className={cx('text-fg-3', r.value.length > 32 ? 'min-w-0' : 'max-w-[60%] shrink-0')}>{r.label}</dt>
+                      <dd className={cx('m-0 min-w-0 font-medium break-words text-fg', r.value.length > 32 ? 'text-left' : 'grow basis-[40%] text-right', r.mono && 'font-mono text-[13px]')}>
                         {r.href ? (
                           <a href={r.href} target={/^https?:/i.test(r.href) ? '_blank' : undefined} rel="noopener noreferrer" className="break-all text-accent hover:underline">
                             {r.value}
@@ -1124,8 +1125,9 @@ function JobCard({ j, done }: { j: Job; done: boolean }) {
       <div className="flex min-w-0 items-start gap-3 @md:gap-3.5">
         <Logo src={j.logo} name={j.company || j.title} />
         <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
+          {/* When it was posted goes under the title on a narrow phone, so the title keeps the width. */}
+          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-0.5">
+            <div className="min-w-0 grow basis-36 [overflow-wrap:anywhere]">
               <NameLink url={link} className="text-[15px] leading-snug font-semibold">
                 {j.title}
               </NameLink>
@@ -1148,7 +1150,7 @@ function JobCard({ j, done }: { j: Job; done: boolean }) {
         {(W || j.type || j.salary) && (
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {W && (
-              <Chip>
+              <Chip className="whitespace-normal!">
                 <W.Icon size={12} />
                 {W.label()}
               </Chip>

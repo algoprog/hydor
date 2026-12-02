@@ -117,7 +117,7 @@ function RiskMatrix({ data }: { data: Data; done: boolean }) {
                   const level = levelOf(lv * im, scale);
                   return (
                     <div key={im} className="relative flex min-h-[46px] flex-wrap content-center items-center justify-center gap-1 rounded-md p-1 @md:min-h-[56px]" style={{ background: LEVEL[level].bg }}>
-                      <span aria-hidden className="absolute right-1 bottom-0.5 text-[9.5px] leading-none text-fg-3/70 tabular-nums">
+                      <span aria-hidden className="absolute right-1 bottom-0.5 text-[10px] leading-none text-fg-3/70 tabular-nums">
                         {lv * im}
                       </span>
                       {here.map((r) => (
@@ -177,7 +177,7 @@ function RiskMatrix({ data }: { data: Data; done: boolean }) {
                           {`${r.score} · ${LEVEL[level].label()}`}
                         </Chip>
                       )}
-                      {r.status && <Chip>{(STATUS_LABEL[r.status] ?? (() => r.status))()}</Chip>}
+                      {r.status && <Chip className="whitespace-normal!">{(STATUS_LABEL[r.status] ?? (() => r.status))()}</Chip>}
                     </div>
                     {(r.owner || r.score !== null) && (
                       <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-[12px] text-fg-3">
@@ -303,7 +303,7 @@ function Raci({ data }: { data: Data; done: boolean }) {
                       className={cx('flex w-full min-w-[4.25rem] flex-col items-center gap-1 rounded-lg px-1 py-1 transition-colors', who === p ? 'text-fg' : 'text-fg-2 hover:bg-bg-2')}
                     >
                       <Avatar name={p} className="h-7 w-7 text-[10px]" />
-                      <span className="max-w-[5.5rem] truncate text-[12px] font-medium">{p}</span>
+                      <span className="max-w-[5.5rem] text-[12px] leading-tight font-medium [overflow-wrap:anywhere]">{p}</span>
                     </button>
                   </th>
                 ))}
@@ -489,7 +489,7 @@ function Okrs({ data }: { data: Data; done: boolean }) {
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                   {o.owner && (
                     <span className="inline-flex items-center gap-1.5 text-[12px] text-fg-3">
-                      <Avatar name={o.owner} className="h-5 w-5 text-[9px]" />
+                      <Avatar name={o.owner} className="h-6 w-6 text-[10px]" />
                       {o.owner}
                     </span>
                   )}

@@ -136,7 +136,7 @@ export function Password({ data, done }: { data: Data; done: boolean }) {
         </div>
         <label className="flex min-w-0 items-center gap-3 text-[13px]">
           <span className="shrink-0 text-fg-3">{tr('Length')}</span>
-          <input type="range" min={asked.minLength} max={asked.maxLength} step={1} value={o.length} disabled={!done} onChange={(e) => change({ length: Number(e.target.value) })} aria-label={tr('Length')} className="h-4 min-w-0 flex-1 cursor-pointer accent-[var(--accent)] disabled:cursor-default" />
+          <input type="range" min={asked.minLength} max={asked.maxLength} step={1} value={o.length} disabled={!done} onChange={(e) => change({ length: Number(e.target.value) })} aria-label={tr('Length')} className="h-6 min-w-0 flex-1 cursor-pointer accent-[var(--accent)] disabled:cursor-default" />
           <span className="w-8 shrink-0 text-right font-semibold tabular-nums">{o.length}</span>
         </label>
         <div className="flex flex-wrap gap-1.5">

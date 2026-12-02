@@ -21,6 +21,10 @@ and the failed tests' messages, and exit code 1. `-- --base main` takes what cha
 `-- --plan` says what would run and why, `-- pages server/pages/x.ts` names tests or files. `npm test` and
 `npm run typecheck` stay for full runs.
 
+An answer UI you add or change (`shared/answer-ui/`, `web/src/components/answer/`) must read well on a phone: check it with
+`node scripts/answer-ui-phone/check.mjs --only <name> --shots` at `--w 364` and `--w 334` and look at the pictures (the
+README there has the rules a card follows).
+
 Each test is a script beside the code it checks (`*-test.ts`, `tests.ts`), run with a scratch `DATA_DIR`
 (docs/development.md). Nothing here may use a GPU: keep `CUDA_VISIBLE_DEVICES` empty. A scratch copy of the app gets
 its own `HOME`, `CLAUDE_CONFIG_DIR` and `CODEX_HOME` under `/tmp` as well, and never a copy of the app's sessions: one

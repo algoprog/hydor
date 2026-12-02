@@ -47,7 +47,7 @@ function Persona({ data }: { data: Data; done: boolean }) {
           {tags.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {tags.map((t, k) => (
-                <Chip key={k}>{t}</Chip>
+                <Chip className="whitespace-normal!" key={k}>{t}</Chip>
               ))}
             </div>
           )}
@@ -65,9 +65,10 @@ function Persona({ data }: { data: Data; done: boolean }) {
               <Section title={tr('About')}>
                 <dl className="m-0">
                   {details.map((d, k) => (
+                    // As in KeyValues: a long label wraps within 60% of the row and the value keeps at least 40%.
                     <div key={k} className="flex items-baseline justify-between gap-3 border-b border-line/70 py-1.5 text-[13px] last:border-b-0">
-                      <dt className="shrink-0 text-fg-3">{d.label}</dt>
-                      <dd className="m-0 min-w-0 text-right font-medium text-fg">{d.value}</dd>
+                      <dt className="max-w-[60%] shrink-0 text-fg-3">{d.label}</dt>
+                      <dd className="m-0 min-w-0 grow basis-[40%] text-right font-medium text-fg">{d.value}</dd>
                     </div>
                   ))}
                 </dl>
@@ -188,7 +189,7 @@ function Inbox({ data, done }: { data: Data; done: boolean }) {
       type="button"
       onClick={() => setLabel(value)}
       aria-pressed={label === value}
-      className={cx('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12.5px] font-medium whitespace-nowrap transition-colors', label === value ? 'border-accent bg-accent-soft text-fg' : 'border-line text-fg-2 hover:border-line-2 hover:bg-bg-1')}
+      className={cx('inline-flex min-h-6 shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12.5px] font-medium whitespace-nowrap transition-colors', label === value ? 'border-accent bg-accent-soft text-fg' : 'border-line text-fg-2 hover:border-line-2 hover:bg-bg-1')}
     >
       {text}
       <span className="text-[11.5px] text-fg-3 tabular-nums">{n}</span>
@@ -214,8 +215,8 @@ function Inbox({ data, done }: { data: Data; done: boolean }) {
                 <Avatar name={m.from || '?'} className="h-9 w-9 text-[12px]" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-2">
-                    {m.unread && !isDone && <span aria-label={tr('Unread')} className="h-2 w-2 shrink-0 self-center rounded-full bg-accent" />}
-                    <span className={cx('min-w-0 flex-1 truncate text-[13px]', m.unread ? 'font-semibold text-fg' : 'text-fg-2')}>{m.from}</span>
+                    {m.unread && !isDone && <span aria-label={tr('Unread')} className="mt-[6px] h-2 w-2 shrink-0 self-start rounded-full bg-accent" />}
+                    <span className={cx('min-w-0 flex-1 text-[13px] [overflow-wrap:anywhere]', m.unread ? 'font-semibold text-fg' : 'text-fg-2')}>{m.from}</span>
                     {m.time && <span className="shrink-0 text-[12px] text-fg-3 tabular-nums">{m.time}</span>}
                   </div>
                   <div className={cx('text-[13.5px] leading-snug', m.unread ? 'font-semibold text-fg' : 'font-medium text-fg', isDone && 'line-through decoration-line-2')}>
@@ -224,7 +225,7 @@ function Inbox({ data, done }: { data: Data; done: boolean }) {
                   {m.snippet && <Md text={m.snippet} inline className="mt-0.5 line-clamp-2 text-[12.5px] leading-snug text-fg-3" />}
                   {(m.label || m.priority === 'high') && (
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                      {m.label && <Chip tone={tone}>{capital(m.label)}</Chip>}
+                      {m.label && <Chip className="whitespace-normal!" tone={tone}>{capital(m.label)}</Chip>}
                       {m.priority === 'high' && <Chip tone="bad">{tr('High priority')}</Chip>}
                       {m.priority === 'medium' && <span className="text-[11.5px] text-fg-3">{tr('Medium priority')}</span>}
                     </div>

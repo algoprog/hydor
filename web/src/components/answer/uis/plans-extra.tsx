@@ -256,9 +256,12 @@ function RunSheet({ data, done }: { data: Data; done: boolean }) {
             </div>
             {status && <div className="text-[12.5px] text-fg-2">{status}</div>}
           </div>
-          <label className="flex items-center gap-2 text-[13px]">
-            <Flag size={14} className="shrink-0 text-accent" />
-            <span className="font-medium">{label}</span>
+          {/* A long label keeps the line to itself and the time goes under it, instead of squeezing it beside the time. */}
+          <label className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
+            <span className={cx('flex min-w-0 items-center gap-2', label.length > 22 ? 'basis-full' : 'grow basis-24')}>
+              <Flag size={14} className="shrink-0 text-accent" />
+              <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{label}</span>
+            </span>
             <input
               type="time"
               value={`${pad2(Math.floor((minute ?? 0) / 60))}:${pad2((minute ?? 0) % 60)}`}
@@ -298,7 +301,8 @@ function RunSheet({ data, done }: { data: Data; done: boolean }) {
             const day = dayText(at(sp.start));
             return (
               <li key={i} className={cx('-mx-2 rounded-lg px-2 py-2 transition-colors', running && 'bg-accent-soft')}>
-                <div className="flex items-start gap-3">
+                {/* The whole step is the checkbox's label: a tap anywhere on it ticks it (the box alone is small for a finger). */}
+                <label className={cx('flex items-start gap-3', done && 'cursor-pointer')}>
                   <input type="checkbox" checked={on} disabled={!done} onChange={() => setTicks((t) => ({ ...t, [i]: !on }))} aria-label={s.title} className="mt-[3px] h-4 w-4 shrink-0 accent-[var(--accent)]" />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
@@ -330,7 +334,7 @@ function RunSheet({ data, done }: { data: Data; done: boolean }) {
                       {live && nowMin !== null && nowMin >= lo && nowMin <= hi && <span className="absolute inset-y-[-3px] w-[2px] -translate-x-1/2 rounded-full bg-accent" style={{ left: `${((nowMin - lo) / range) * 100}%` }} />}
                     </div>
                   </div>
-                </div>
+                </label>
               </li>
             );
           })}
@@ -338,8 +342,8 @@ function RunSheet({ data, done }: { data: Data; done: boolean }) {
       {targetMs !== null && steps.length > 0 && (
         <div className="mt-2 flex items-center gap-3 border-t border-line/70 pt-2">
           <Flag size={14} className="shrink-0 text-accent" />
-          <span className="font-semibold">{label}</span>
-          <span className="ml-auto text-[13px] font-semibold tabular-nums">{clockText(targetMs)}</span>
+          <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">{label}</span>
+          <span className="ml-auto text-[13px] font-semibold whitespace-nowrap tabular-nums">{clockText(targetMs)}</span>
         </div>
       )}
     </Card>
@@ -405,7 +409,9 @@ function Habits({ data, done }: { data: Data; done: boolean }) {
   const inRange = today >= from && today <= to;
   const doneToday = inRange ? sets.filter((s) => s.has(today)).length : 0;
   const wide = days.length > 7;
-  const cell = wide ? 26 : 30;
+  // A week's seven days fit beside the names on a 360 px phone (100 + 7 × 28 px) without scrolling; a month scrolls.
+  const cell = wide ? 26 : 28;
+  const nameMin = wide ? 112 : 100;
   const label = month ? fmtDate(noon(from), 'monthYear') : `${fmtDate(noon(from), 'short')} – ${fmtDate(noon(to), 'short')}`;
   return (
     <Card>
@@ -434,13 +440,13 @@ function Habits({ data, done }: { data: Data; done: boolean }) {
       </div>
       {habits.length > 0 && (
         <div className="-mx-1 overflow-x-auto px-1 pb-1">
-          <div className="grid items-center gap-y-1" style={{ gridTemplateColumns: `minmax(112px,1.5fr) repeat(${days.length}, minmax(${cell}px,1fr))`, minWidth: wide ? 112 + days.length * (cell + 2) : undefined }}>
+          <div className="grid items-center gap-y-1" style={{ gridTemplateColumns: `minmax(${nameMin}px,1.5fr) repeat(${days.length}, minmax(${cell}px,1fr))`, minWidth: wide ? nameMin + days.length * (cell + 2) : undefined }}>
             <div className="sticky left-0 z-[1] bg-panel" />
             {days.map((n) => (
               <div key={n} className={cx('pb-1 text-center leading-tight', n === today ? 'text-accent' : 'text-fg-3')}>
                 {!wide && <div className="text-[11px] font-medium">{fmtDate(noon(n), 'weekday')}</div>}
                 <div className={cx('text-[12px] tabular-nums', n === today && 'font-bold')}>{fmtDate(noon(n), 'day')}</div>
-                {wide && <div className="text-[9.5px] opacity-70">{fmtDate(noon(n), 'weekday').slice(0, 1)}</div>}
+                {wide && <div className="text-[10px] opacity-70">{fmtDate(noon(n), 'weekday').slice(0, 1)}</div>}
               </div>
             ))}
             {habits.map((h, hi) => {
@@ -453,7 +459,7 @@ function Habits({ data, done }: { data: Data; done: boolean }) {
               return (
                 <div key={hi} className="contents">
                   <div className="sticky left-0 z-[1] min-w-0 bg-panel py-1 pr-2">
-                    <div className="line-clamp-2 text-[13.5px] leading-snug font-semibold break-words" title={h.name}>
+                    <div className="text-[13.5px] leading-snug font-semibold [overflow-wrap:anywhere]">
                       {h.name}
                     </div>
                     <div className="flex flex-wrap items-center gap-x-2 text-[11.5px] text-fg-3 tabular-nums">

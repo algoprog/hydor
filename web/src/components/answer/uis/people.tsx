@@ -4,7 +4,7 @@ import { ArrowLeftRight, Clock, Download, ExternalLink, Globe, Mail, MapPin, Pho
 import { tr } from '../../../i18n/runtime';
 import { cx } from '../../ui';
 import { Legend, useWidth } from '../charts';
-import { arr, Avatar, Btn, Card, Chip, Copy, download, fmtDate, fmtNum, fmtTime, Head, hostOf, initials, isObj, KeyValues, LinkOut, Md, NameLink, num, parseDate, Pic, Section, seriesColor, str, textOf, TONE, TONE_FILL, toneOf, usePicOk, withUnit, words, type AnswerUiView, type Data, type Tone } from '../kit';
+import { arr, Avatar, Btn, Card, Chip, Copy, download, fmtDate, fmtNum, fmtTime, Head, hostOf, initials, isObj, KeyValues, LinkOut, Md, NameLink, num, offUnlessTouch, parseDate, Pic, Section, seriesColor, str, textOf, TONE, TONE_FILL, toneOf, usePicOk, withUnit, words, type AnswerUiView, type Data, type Tone } from '../kit';
 
 // ---- shared pieces ---------------------------------------------------------------------------------------------------
 
@@ -837,7 +837,7 @@ function ContactRow({ icon, href, external, children }: { icon: ReactNode; href?
     </>
   );
   return href ? (
-    <a href={href} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined} className="flex min-w-0 items-start gap-2 rounded-md text-fg-2 transition-colors hover:text-accent">
+    <a href={href} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined} className="-my-0.5 flex min-h-6 min-w-0 items-start gap-2 rounded-md py-0.5 text-fg-2 transition-colors hover:text-accent">
       {body}
     </a>
   ) : (
@@ -982,7 +982,9 @@ function MatchBox({ m, width, traced, seeded, done, onFocus }: { m: BMatch; widt
           <div
             key={k}
             onPointerEnter={(e) => done && e.pointerType === 'mouse' && s.name && onFocus(s.name)}
-            onPointerLeave={() => onFocus(null)}
+            onPointerLeave={offUnlessTouch(() => onFocus(null))}
+            // A finger has no hover: a tap traces the team's way, a second tap on it lets go.
+            onPointerDown={(e) => done && e.pointerType === 'touch' && s.name && onFocus(traced === s.name ? null : s.name)}
             className={cx('flex items-center gap-1.5 px-2 text-[12.5px]', k === 'a' && 'border-b border-line/70', traced && s.name === traced && 'bg-accent-soft')}
             style={{ height: SIDE_H }}
           >
@@ -1100,7 +1102,8 @@ function Bracket({ data, done }: { data: Data; done: boolean }) {
                 className={cx('absolute flex flex-col items-center rounded-xl border px-2 py-2.5 text-center', champ.name === traced ? 'border-accent/50 bg-accent-soft' : 'border-line bg-bg-1')}
                 style={{ left: xOf(R - 1) + colW + GAP, top: mid(R - 1, 0) - 44, width: CHAMP }}
                 onPointerEnter={(e) => done && e.pointerType === 'mouse' && setFocus(champ.name)}
-                onPointerLeave={() => setFocus(null)}
+                onPointerLeave={offUnlessTouch(() => setFocus(null))}
+                onPointerDown={(e) => done && e.pointerType === 'touch' && setFocus(focus === champ.name ? null : champ.name)}
               >
                 <Trophy size={20} className="text-[#e8a317]" />
                 <div className="mt-1 text-[10.5px] font-semibold tracking-wide text-fg-3 uppercase">{tr('Champion')}</div>

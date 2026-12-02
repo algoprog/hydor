@@ -7,7 +7,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { tr } from '../../i18n/runtime';
 import { cx } from '../ui';
-import { compact, fmtNum, seriesColor, str } from './kit';
+import { compact, fmtNum, offUnlessTouch, seriesColor, str } from './kit';
 import { localPoint } from '../../lib/convZoom';
 
 /**
@@ -88,20 +88,36 @@ export function Legend({ names, line, className }: { names: string[]; line?: boo
 }
 
 /** The tooltip: what it is about, then each value (strong) with its series' key and name. */
+/**
+ * Where a value box beside a point at `x` starts: to its right when it fits there, else to its left, and always inside the
+ * chart's `width` (on a phone a box placed by a guess at its width ran past the card). Measured after each draw.
+ */
+export function useTipLeft(ref: React.RefObject<HTMLElement | null>, x: number, width: number): number {
+  const [w, setW] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el && el.offsetWidth !== w) setW(el.offsetWidth);
+  });
+  if (!w) return Math.max(4, Math.min(x + 12, width - 124));
+  if (x + 12 + w <= width - 4) return x + 12;
+  return Math.max(4, Math.min(x - 12 - w, width - w - 4));
+}
+
 function Tip({ x, y, width, title, rows }: { x: number; y: number; width: number; title: string; rows: { color: string; name: string; value: string }[] }) {
-  const left = Math.min(Math.max(8, x + 12), Math.max(8, width - 180));
+  const ref = useRef<HTMLDivElement>(null);
+  const left = useTipLeft(ref, x, width);
   return (
-    <div className="pointer-events-none absolute z-10 min-w-[120px] rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-[12px] shadow-pop" style={{ left, top: Math.max(0, y) }}>
+    <div ref={ref} className="pointer-events-none absolute z-10 max-w-[min(280px,calc(100%-8px))] min-w-[120px] rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-[12px] shadow-pop" style={{ left, top: Math.max(0, y) }}>
       {title && (
-        <div className="mb-0.5 text-[11.5px] text-fg-3" translate="no">
+        <div className="mb-0.5 text-[11.5px] break-words text-fg-3" translate="no">
           {title}
         </div>
       )}
       {rows.map((r, i) => (
-        <div key={i} className="flex items-center gap-2 whitespace-nowrap">
-          <span className="inline-block h-[2px] w-3 shrink-0 rounded-full" style={{ background: r.color }} />
-          <span className="font-semibold text-fg tabular-nums">{r.value}</span>
-          <span className="truncate text-fg-3" translate="no">
+        <div key={i} className="flex items-baseline gap-2">
+          <span className="inline-block h-[2px] w-3 shrink-0 self-center rounded-full" style={{ background: r.color }} />
+          <span className="font-semibold whitespace-nowrap text-fg tabular-nums">{r.value}</span>
+          <span className="min-w-0 break-words text-fg-3" translate="no">
             {r.name}
           </span>
         </div>
@@ -190,13 +206,21 @@ export function XYChart({
 
   // ---- horizontal bars: one row a label ----------------------------------------------------------------------------
   if (kind === 'hbar') {
-    const rowH = series.length > 1 ? 14 * series.length + 12 : 30;
-    const labelW = Math.min(Math.max(...labels.map((l) => l.length)) * 6.6 + 10, Math.max(80, width * 0.38));
+    const barRow = series.length > 1 ? 14 * series.length + 12 : 30;
+    const cut = (l: string) => (l.length > 40 ? `${l.slice(0, 39)}…` : l);
+    const wantW = Math.max(...labels.map((l) => cut(l).length)) * 6.6 + 10;
+    // Labels that do not fit in the left part (a narrow card, a phone) would run past the card's edge: each then goes
+    // above its bars, which take the whole width.
+    const above = wantW > Math.max(80, width * 0.38);
+    const labelW = above ? 0 : wantW;
+    const labelH = above ? 18 : 0;
+    const rowH = above ? labelH + barRow - 8 : barRow;
     const valueW = 64;
     const plotW = Math.max(10, width - labelW - valueW);
     const H = rowH * n + 4;
     const sx = (v: number) => labelW + ((v - Math.min(0, y0)) / (y1 - Math.min(0, y0) || 1)) * plotW;
-    const thick = series.length > 1 ? Math.min(12, (rowH - 10) / series.length - 2) : Math.min(18, rowH - 10);
+    const thick = series.length > 1 ? Math.min(12, (barRow - 10) / series.length - 2) : Math.min(18, barRow - 10);
+    const barMid = (yRow: number) => yRow + labelH + (rowH - labelH) / 2;
     return (
       <div ref={ref} className={cx('relative', className)}>
         <Legend names={series.map((s) => s.name)} />
@@ -205,21 +229,27 @@ export function XYChart({
             {labels.map((l, i) => {
               const yRow = i * rowH;
               return (
-                <g key={i} onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)}>
+                <g key={i} onPointerEnter={() => setHover(i)} onPointerLeave={offUnlessTouch(() => setHover(null))}>
                   <rect x={0} y={yRow} width={width} height={rowH} fill={hover === i ? 'var(--bg-2)' : 'transparent'} rx={6} />
-                  <text x={labelW - 8} y={yRow + rowH / 2} dy="0.35em" textAnchor="end" className="fill-fg-2 text-[12px]">
-                    {l.length > 40 ? `${l.slice(0, 39)}…` : l}
-                  </text>
+                  {above ? (
+                    <text x={2} y={yRow + 13} className="fill-fg-2 text-[12px]">
+                      {cut(l)}
+                    </text>
+                  ) : (
+                    <text x={labelW - 8} y={yRow + rowH / 2} dy="0.35em" textAnchor="end" className="fill-fg-2 text-[12px]">
+                      {cut(l)}
+                    </text>
+                  )}
                   {series.map((s, k) => {
                     const v = s.values[i];
                     if (typeof v !== 'number' || !Number.isFinite(v)) return null;
-                    const yb = yRow + (rowH - (thick + 2) * series.length + 2) / 2 + k * (thick + 2);
+                    const yb = barMid(yRow) - ((thick + 2) * series.length - 2) / 2 + k * (thick + 2);
                     const xs = sx(Math.min(0, v));
                     const w = Math.abs(sx(v) - sx(0));
                     return <path key={k} d={hbarPath(xs, yb, Math.max(w, 1), thick)} fill={seriesColor(k)} />;
                   })}
                   {series.length === 1 && typeof series[0].values[i] === 'number' && (
-                    <text x={sx(Math.max(0, series[0].values[i] as number)) + 6} y={yRow + rowH / 2} dy="0.35em" className="fill-fg-2 text-[11.5px] tabular-nums">
+                    <text x={sx(Math.max(0, series[0].values[i] as number)) + 6} y={barMid(yRow)} dy="0.35em" className="fill-fg-2 text-[11.5px] tabular-nums">
                       {valueText(series[0].values[i], unit, prefix)}
                     </text>
                   )}
@@ -403,7 +433,7 @@ export function XYChart({
               {xLabel}
             </text>
           )}
-          <rect x={axisW} y={padT} width={plotW} height={plotH} fill="transparent" onPointerMove={onMove} onPointerLeave={() => setHover(null)} />
+          <rect x={axisW} y={padT} width={plotW} height={plotH} fill="transparent" onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={offUnlessTouch(() => setHover(null))} />
         </svg>
       )}
       {hover !== null && <Tip x={px(hover)} y={padT} width={width} title={labels[hover]} rows={hoverRows} />}
@@ -488,7 +518,7 @@ export function ScatterChart({ series, height = 260, unit, prefix, xLabel, yLabe
               {xLabel}
             </text>
           )}
-          <rect x={axisW} y={10} width={plotW} height={plotH} fill="transparent" onPointerMove={onMove} onPointerLeave={() => setHover(null)} />
+          <rect x={axisW} y={10} width={plotW} height={plotH} fill="transparent" onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={offUnlessTouch(() => setHover(null))} />
         </svg>
       )}
       {hp && hover && (
@@ -535,27 +565,47 @@ export function PieChart({ labels, values, donut, unit, prefix, size = 180, cent
     return ri > 0 ? `M${p(a0, ro)}A${ro},${ro} 0 ${large} 1 ${p(a1, ro)}L${p(a1, ri)}A${ri},${ri} 0 ${large} 0 ${p(a0, ri)}Z` : `M${r},${r}L${p(a0, ro)}A${ro},${ro} 0 ${large} 1 ${p(a1, ro)}Z`;
   };
   const shown = hover !== null ? arcs[hover] : null;
+  // In the donut's hole: a unit of more than a few letters goes under the number, and the text keeps inside the hole.
+  const unitApart = !!unit && unit.length > 4 && !/^[%°′″]/.test(unit);
+  const big = (v: number) => (unitApart ? `${prefix ?? ''}${fmtNum(v, { maximumFractionDigits: 2 })}` : valueText(v, unit, prefix));
+  const bigSize = (t: string, px: number) => ({ fontSize: t.length > 10 ? px - 4 : t.length > 7 ? px - 2 : px });
+  const hole = Math.max(48, inner * 2 - 14);
   return (
-    <div className={cx('flex flex-wrap items-center gap-x-6 gap-y-3', className)}>
+    // The legend sits beside the pie when its names have room there, else under it, with the pie centred above it.
+    <div className={cx('flex flex-wrap items-center justify-center gap-x-6 gap-y-3', className)}>
       <div className="relative shrink-0" style={{ width: size, height: size }}>
         <svg width={size} height={size} role="img" aria-label={parts.map((p) => p.name).join(', ')}>
           {arcs.map((a, i) => (
-            <path key={i} d={arc(a.a0, a.a1, hover === i ? r : r - 3, inner)} fill={seriesColor(i)} stroke="var(--panel)" strokeWidth={2} onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)} className="transition-[d] duration-150" />
+            <path key={i} d={arc(a.a0, a.a1, hover === i ? r : r - 3, inner)} fill={seriesColor(i)} stroke="var(--panel)" strokeWidth={2} onPointerEnter={() => setHover(i)} onPointerLeave={offUnlessTouch(() => setHover(null))} className="transition-[d] duration-150" />
           ))}
         </svg>
         {donut && (
           <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
             {shown ? (
-              <div className="px-3 leading-tight">
-                <div className="text-[16px] font-semibold tabular-nums">{valueText(shown.value, unit, prefix)}</div>
-                <div className="mt-0.5 line-clamp-2 text-[11px] text-fg-3" translate="no">
+              <div className="leading-tight" style={{ maxWidth: hole }}>
+                <div className="font-semibold tabular-nums" style={bigSize(big(shown.value), 16)}>
+                  {big(shown.value)}
+                </div>
+                {unitApart && (
+                  <div className="text-[11px] break-words text-fg-2" translate="no">
+                    {unit}
+                  </div>
+                )}
+                <div className="mt-0.5 line-clamp-2 text-[11px] break-words text-fg-3" translate="no">
                   {shown.name}
                 </div>
               </div>
             ) : (
               (center ?? (
-                <div className="leading-tight">
-                  <div className="text-[17px] font-semibold tabular-nums">{valueText(total, unit, prefix)}</div>
+                <div className="leading-tight" style={{ maxWidth: hole }}>
+                  <div className="font-semibold tabular-nums" style={bigSize(big(total), 17)}>
+                    {big(total)}
+                  </div>
+                  {unitApart && (
+                    <div className="text-[11px] break-words text-fg-2" translate="no">
+                      {unit}
+                    </div>
+                  )}
                   <div className="mt-0.5 text-[11px] text-fg-3">{tr('Total')}</div>
                 </div>
               ))
@@ -563,15 +613,21 @@ export function PieChart({ labels, values, donut, unit, prefix, size = 180, cent
           </div>
         )}
       </div>
-      <ul className="m-0 min-w-[160px] flex-1 list-none space-y-1 p-0">
+      <ul className="m-0 min-w-0 grow basis-60 list-none space-y-1 p-0">
         {arcs.map((a, i) => (
-          <li key={i} onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)} className={cx('flex items-center gap-2 rounded-md px-1.5 py-0.5 text-[13px]', hover === i && 'bg-bg-2')}>
-            <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: seriesColor(i) }} />
-            <span className="min-w-0 flex-1 truncate text-fg-2" translate="no">
-              {a.name}
+          // A long name wraps (a legend is how a phone, without hover, reads which part is which).
+          <li key={i} onPointerEnter={() => setHover(i)} onPointerLeave={offUnlessTouch(() => setHover(null))} className={cx('flex items-start gap-2 rounded-md px-1.5 py-0.5 text-[13px]', hover === i && 'bg-bg-2')}>
+            <span className="mt-[5px] inline-block h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: seriesColor(i) }} />
+            {/* A long value (a long unit) goes under its name instead of squeezing it. */}
+            <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+              <span className="min-w-0 grow basis-24 leading-snug break-words text-fg-2" translate="no">
+                {a.name}
+              </span>
+              <span className="ml-auto flex shrink-0 items-baseline gap-2">
+                <span className="font-medium tabular-nums">{valueText(a.value, unit, prefix)}</span>
+                <span className="w-11 text-right text-[12px] text-fg-3 tabular-nums">{fmtNum((a.value / total) * 100, { maximumFractionDigits: a.value / total < 0.1 ? 1 : 0 })}%</span>
+              </span>
             </span>
-            <span className="font-medium tabular-nums">{valueText(a.value, unit, prefix)}</span>
-            <span className="w-11 text-right text-[12px] text-fg-3 tabular-nums">{fmtNum((a.value / total) * 100, { maximumFractionDigits: a.value / total < 0.1 ? 1 : 0 })}%</span>
           </li>
         ))}
       </ul>
@@ -606,7 +662,7 @@ export function RadarChart({ axes, series, max, size = 260, unit, className }: {
             const [x, y] = at(i, top);
             const [lx, ly] = at(i, top * 1.16);
             return (
-              <g key={i} onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)}>
+              <g key={i} onPointerEnter={() => setHover(i)} onPointerLeave={offUnlessTouch(() => setHover(null))}>
                 <line x1={cx0} y1={cy0} x2={x} y2={y} stroke={hover === i ? 'var(--line-2)' : 'var(--viz-grid)'} />
                 <text x={lx} y={ly} dy="0.35em" textAnchor={Math.abs(lx - cx0) < 4 ? 'middle' : lx > cx0 ? 'start' : 'end'} className="fill-fg-2 text-[11px]">
                   {a.length > 16 ? `${a.slice(0, 15)}…` : a}

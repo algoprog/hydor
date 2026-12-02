@@ -332,7 +332,7 @@ function Faq({ data, done }: { data: Data; done: boolean }) {
           className="mb-0 px-4 pt-3.5 pb-2.5 @lg:px-5"
           aside={
             done && items.length >= 4 ? (
-              <button type="button" onClick={() => setOpen(allOpen ? {} : Object.fromEntries(items.map((_, i) => [i, true])))} className="text-[12.5px] font-medium text-fg-3 transition-colors hover:text-fg">
+              <button type="button" onClick={() => setOpen(allOpen ? {} : Object.fromEntries(items.map((_, i) => [i, true])))} className="inline-flex min-h-6 items-center text-[12.5px] font-medium text-fg-3 transition-colors hover:text-fg">
                 {allOpen ? tr('Close all') : tr('Open all')}
               </button>
             ) : undefined
@@ -480,10 +480,13 @@ function QuoteView({ data }: { data: Data }) {
                 {str(data.role) && <div className="text-fg-3">{str(data.role)}</div>}
                 {(where.length > 0 || url) && (
                   <div className="text-fg-3">
-                    {url ? (
-                      <LinkOut url={url} className="text-[13px]">
-                        {source || undefined}
-                      </LinkOut>
+                    {url && source ? (
+                      // A source's title wraps like the words around it (a long one would run past the card on one line).
+                      <NameLink url={url} className="text-fg-2">
+                        {source}
+                      </NameLink>
+                    ) : url ? (
+                      <LinkOut url={url} className="text-[13px]" />
                     ) : (
                       source
                     )}
@@ -658,7 +661,7 @@ function ClaimView({ c, tone }: { c: Data; tone: Tone }) {
       {(verdict || conf in CONFIDENCE) && (
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
           {verdict && (
-            <Chip tone={tone} className="px-2.5 py-1 text-[12.5px]">
+            <Chip tone={tone} className="px-2.5 py-1 text-left text-[12.5px] whitespace-normal!">
               <Icon size={13} strokeWidth={2.5} className="shrink-0" aria-hidden />
               {verdict}
             </Chip>
@@ -669,7 +672,7 @@ function ClaimView({ c, tone }: { c: Data; tone: Tone }) {
       {str(why) && <Md text={why} className="mt-2 text-[13.5px] text-fg-2" />}
       {evidence.length > 0 && (
         <div className="mt-2">
-          <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-fg-3 transition-colors hover:text-fg">
+          <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="inline-flex min-h-6 items-center gap-1 text-[12.5px] font-medium text-fg-3 transition-colors hover:text-fg">
             <ChevronDown size={14} className={cx('transition-transform', open && 'rotate-180')} />
             {tr('Evidence ({0})').replace('{0}', String(evidence.length))}
           </button>
@@ -721,7 +724,7 @@ function FactCheck({ data }: { data: Data }) {
                 onClick={() => setOnly(on ? '' : tkey(t))}
                 className={cx('inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] leading-[1.35] font-medium transition-opacity', TONE[t.tone], on && 'ring-1 ring-current', picked && !on && 'opacity-60 hover:opacity-100')}
               >
-                <span className="truncate">{t.label}</span>
+                <span className="min-w-0 text-left break-words">{t.label}</span>
                 <span className="tabular-nums opacity-80">{t.n}</span>
               </button>
             );

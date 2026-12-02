@@ -5,7 +5,7 @@ import { LOCALE } from '../../../i18n/locale';
 import { tr, trIn } from '../../../i18n/runtime';
 import { cx } from '../../ui';
 import { niceTicks, XYChart } from '../charts';
-import { arr, Btn, Card, Chip, Copy, fmtDate, fmtMoney, fmtNum, Head, isObj, KeyValues, Md, Meter, NameLink, num, parseDate, Section, Seg, seriesColor, str, textOf, useAsk, useKept, yes, type AnswerUiView, type Data } from '../kit';
+import { arr, Btn, Card, Chip, Copy, fmtDate, fmtMoney, fmtNum, Head, isObj, KeyValues, Md, Meter, NameLink, num, offUnlessTouch, parseDate, Section, Seg, seriesColor, str, textOf, useAsk, useKept, yes, type AnswerUiView, type Data } from '../kit';
 import { currencySign, HoverTip, niceStep, shareText, SliderRow, useBoxWidth } from './data';
 
 /** Money as the app's language writes it; whole amounts without cents. */
@@ -146,7 +146,8 @@ function PriceChart({ points, currency, height = 210 }: { points: { d: Date; clo
               <circle cx={sx(hp.d.getTime())} cy={sy(hp.close)} r={4} fill={seriesColor(0)} stroke="var(--panel)" strokeWidth={2} />
             </g>
           )}
-          <rect x={axisW} y={padT} width={plotW} height={plotH} fill="transparent" onPointerMove={onMove} onPointerLeave={() => setHover(null)} />
+          {/* A tap shows the point there too, and stays until the next tap (a finger's leaving is ignored). */}
+          <rect x={axisW} y={padT} width={plotW} height={plotH} fill="transparent" onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={offUnlessTouch(() => setHover(null))} />
         </svg>
       )}
       {hp && <HoverTip x={sx(hp.d.getTime())} y={Math.max(0, sy(hp.close) - 56)} width={width} title={fmtDate(hp.d, 'medium')} rows={[{ value: money(hp.close, currency) }]} />}
@@ -188,7 +189,7 @@ function Stock({ data, done }: { data: Data; done: boolean }) {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="aui-h3 text-[18px]">{str(data.symbol)}</h3>
-            {str(data.exchange) && <Chip>{str(data.exchange)}</Chip>}
+            {str(data.exchange) && <Chip className="whitespace-normal!">{str(data.exchange)}</Chip>}
           </div>
           {str(data.name) && <div className="text-[13px] text-fg-3">{str(data.name)}</div>}
         </div>
@@ -344,7 +345,7 @@ function Loan({ data, done }: { data: Data; done: boolean }) {
       )}
       {a.years.length > 0 && (
         <div className="mt-3">
-          <button type="button" onClick={() => setTable((t) => !t)} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-fg-3 transition-colors hover:text-fg">
+          <button type="button" onClick={() => setTable((t) => !t)} className="inline-flex min-h-6 items-center gap-1 text-[12.5px] font-medium text-fg-3 transition-colors hover:text-fg">
             {table ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
             {table ? tr('Hide the yearly table') : tr('Year by year')}
           </button>
@@ -586,7 +587,7 @@ function Pricing({ data, done }: { data: Data; done: boolean }) {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[15px] font-semibold">{textOf(p, 'name')}</span>
-                  {str(p.badge) && <Chip tone="accent">{str(p.badge)}</Chip>}
+                  {str(p.badge) && <Chip className="whitespace-normal!" tone="accent">{str(p.badge)}</Chip>}
                 </div>
                 {str(p.description) && <Md text={p.description} className="mt-0.5 text-[12.5px] text-fg-3" />}
                 <div className="mt-3 flex items-baseline gap-1.5">
@@ -668,7 +669,7 @@ function SplitBill({ data, done }: { data: Data; done: boolean }) {
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-bg-3 text-[13px] font-semibold text-fg-2">{s.name.slice(0, 1).toUpperCase()}</span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="truncate font-medium">{s.name}</span>
+                  <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{s.name}</span>
                   <span className="shrink-0 text-[17px] font-semibold tabular-nums">{money(s.total, cur)}</span>
                 </div>
                 {payer && people.includes(payer) && (
@@ -794,7 +795,7 @@ function Portfolio({ data, done }: { data: Data; done: boolean }) {
         type="button"
         disabled={!done}
         onClick={() => setSort(on ? { key, down: !s.down } : { key, down: key !== 'name' })}
-        className={cx('inline-flex items-center gap-1 font-medium transition-colors enabled:hover:text-fg', right && 'flex-row-reverse', on && sort && 'text-fg')}
+        className={cx('inline-flex min-h-6 items-center gap-1 font-medium transition-colors enabled:hover:text-fg', right && 'flex-row-reverse', on && sort && 'text-fg')}
       >
         {label}
         {on && sort && (s.down ? <ArrowDown size={12} /> : <ArrowUp size={12} />)}
@@ -836,16 +837,17 @@ function Portfolio({ data, done }: { data: Data; done: boolean }) {
             ) : undefined
           }
         >
-          <div className="flex h-6 w-full gap-[2px] overflow-hidden rounded-md" role="img" aria-label={parts.map((p) => p.name).join(', ')} onPointerLeave={() => setLit(null)}>
+          {/* A tap on a part (or its row below) lights it until the next tap: a finger's leaving does not put it out. */}
+          <div className="flex h-6 w-full gap-[2px] overflow-hidden rounded-md" role="img" aria-label={parts.map((p) => p.name).join(', ')} onPointerLeave={offUnlessTouch(() => setLit(null))}>
             {parts.map((p, i) => (
               <div key={`${i}:${p.name}`} onPointerEnter={() => setLit(i)} title={`${p.name}: ${shareText(p.value / whole)}`} className="h-full min-w-[3px] transition-opacity" style={{ flex: `${p.value} 1 0%`, background: p.color, opacity: lit === null || lit === i ? 1 : 0.45 }} />
             ))}
           </div>
-          <ul className="m-0 mt-2.5 grid list-none gap-x-6 p-0 @md:grid-cols-2" onPointerLeave={() => setLit(null)}>
+          <ul className="m-0 mt-2.5 grid list-none gap-x-6 p-0 @md:grid-cols-2" onPointerLeave={offUnlessTouch(() => setLit(null))}>
             {parts.map((p, i) => (
               <li key={`${i}:${p.name}`} onPointerEnter={() => setLit(i)} className={cx('flex min-w-0 items-center gap-2 rounded-md px-1.5 py-1 text-[13px]', lit === i && 'bg-bg-2')}>
                 <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: p.color }} />
-                <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{p.name}</span>
                 <span className="shrink-0 text-[12px] text-fg-3 tabular-nums">{money(p.value, cur, true)}</span>
                 <span className="w-12 shrink-0 text-right font-medium tabular-nums">{shareText(p.value / whole)}</span>
               </li>

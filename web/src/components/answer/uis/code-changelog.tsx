@@ -76,7 +76,7 @@ export function Changelog({ data, done }: { data: Data; done: boolean }) {
     })
     .filter((x) => x.keep);
   const found = shown.reduce((n, x) => n + x.changes.length, 0);
-  const tagBtn = (on: boolean) => cx('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors', on ? 'border-accent bg-accent-soft text-accent' : 'border-line text-fg-2 hover:bg-bg-2');
+  const tagBtn = (on: boolean) => cx('inline-flex min-h-6 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors', on ? 'border-accent bg-accent-soft text-accent' : 'border-line text-fg-2 hover:bg-bg-2');
   return (
     <Card>
       <Head title={data.title} url={data.url} sub={data.note} />

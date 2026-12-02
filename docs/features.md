@@ -2199,7 +2199,11 @@ programs shows each program's version and what is out, with Check now, Update no
   than a few lines (conversation, short answers and code changes stay text), to fill their pictures, to play a video
   where watching helps more, and to link whatever they name that you may want to open (a place, a product, a paper, a
   page) to its own page, in their words and in the cards: a linked name is underlined with a small ↗, so it reads as a
-  link on a phone too, a place's address opens in Google Maps and a table can make a column of names into links. They
+  link on a phone too, a place's address opens in Google Maps and a table can make a column of names into links. On a
+  phone each card fits the narrow screen: names and labels wrap instead of being cut short, a table that is mostly text
+  shows each row as a block (Sort by orders them), a wide table of numbers scrolls sideways with its first column in
+  view, and a tap shows what pointing shows on a computer (`scripts/answer-ui-phone` checks every card at a phone's
+  width). They
   cover summaries and notes (key points, callouts, fact sheets, definitions, glossaries, FAQs, tabs, columns, quotes,
   cards, fact checks that weigh each claim's evidence with a tally of verdicts that filters them, follow-up buttons at
   the end of an answer that send the next question when tapped, answers hidden until you tap them: riddles, spoilers, answers to check yourself), comparing and deciding (comparison tables with the best values marked, pros and cons, a decision matrix whose

@@ -170,9 +170,9 @@ function Variants({ data, done }: { data: Data; done: boolean }) {
           const over = limit !== null && n > limit;
           const chosen = picked === i;
           return (
-            <li key={i} className={cx('flex gap-3 rounded-xl border px-3 py-2.5 transition-colors', chosen ? 'border-accent bg-accent-soft' : 'border-line')}>
+            <li key={i} className={cx('flex flex-wrap gap-x-3 gap-y-2 rounded-xl border px-3 py-2.5 transition-colors', chosen ? 'border-accent bg-accent-soft' : 'border-line')}>
               <span className={cx('mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md text-[12px] font-semibold', chosen ? 'bg-accent text-accent-fg' : 'bg-bg-2 text-fg-3')}>{chosen ? <Check size={13} strokeWidth={3} /> : i + 1}</span>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 grow basis-40">
                 <div className="text-[14.5px] leading-snug font-medium text-fg">{text}</div>
                 {str(it.note) && <Md text={it.note} className="mt-0.5 text-[12.5px] text-fg-3" />}
                 <div className="mt-1.5 flex flex-wrap items-center gap-2">
@@ -181,7 +181,7 @@ function Variants({ data, done }: { data: Data; done: boolean }) {
                 </div>
               </div>
               {done && (
-                <div className="flex shrink-0 items-start gap-1">
+                <div className="ml-auto flex shrink-0 items-start gap-1">
                   <span className="mt-1">
                     <Copy text={text} />
                   </span>
@@ -330,7 +330,7 @@ function Folded({ text, lead }: { text: string; lead?: ReactNode }) {
         <PostText text={text} className="inline" />
       </div>
       {long && !open && (
-        <button type="button" onClick={() => setOpen(true)} className="text-[13px] font-medium text-fg-3 hover:text-fg">
+        <button type="button" onClick={() => setOpen(true)} className="min-h-6 text-[13px] font-medium text-fg-3 hover:text-fg">
           {tr('…more')}
         </button>
       )}
@@ -417,9 +417,10 @@ function SocialPost({ data, done }: { data: Data; done: boolean }) {
                   {!last && <span className="mt-1 w-0.5 flex-1 rounded-full bg-line-2" aria-hidden />}
                 </div>
                 <div className={cx('min-w-0 flex-1', last ? 'pb-3' : 'pb-4')}>
-                  <div className="flex min-w-0 items-baseline gap-1.5 text-[13.5px]">
-                    <span className="truncate font-semibold">{name}</span>
-                    {handle && <span className="truncate text-fg-3">{handle}</span>}
+                  <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-[13.5px]">
+                    {/* A name and a handle wrap on a narrow card, as they are never cut short. */}
+                    <span className="min-w-0 font-semibold break-words">{name}</span>
+                    {handle && <span className="min-w-0 break-all text-fg-3">{handle}</span>}
                     <span className="shrink-0 text-fg-3">· {tr('now')}</span>
                   </div>
                   {post.text && <PostText text={post.text} className="mt-0.5 text-[14px] leading-[1.45]" />}
@@ -435,7 +436,7 @@ function SocialPost({ data, done }: { data: Data; done: boolean }) {
                 <>
                   <div className="flex items-center gap-2.5 px-3 py-2.5">
                     <Avatar name={name} image={a.avatar} className="h-8 w-8 text-[11px]" />
-                    <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold">{igName}</span>
+                    <span className="min-w-0 flex-1 text-[13.5px] font-semibold break-words">{igName}</span>
                     <Ellipsis size={16} className="text-fg-3" aria-hidden />
                   </div>
                   {post.image ? (
@@ -466,8 +467,8 @@ function SocialPost({ data, done }: { data: Data; done: boolean }) {
                     <div className="flex items-start gap-2.5">
                       <Avatar name={name} image={a.avatar} className={cx(p === PLATFORMS.linkedin ? 'h-12 w-12 text-[15px]' : 'h-10 w-10 text-[13px]')} />
                       <div className="min-w-0">
-                        <div className="truncate text-[14px] font-semibold">{name}</div>
-                        {p === PLATFORMS.linkedin && (str(a.headline) || handle) && <div className="truncate text-[12px] text-fg-3">{str(a.headline) || handle}</div>}
+                        <div className="text-[14px] font-semibold break-words">{name}</div>
+                        {p === PLATFORMS.linkedin && (str(a.headline) || handle) && <div className="text-[12px] break-words text-fg-3">{str(a.headline) || handle}</div>}
                         <div className="flex items-center gap-1 text-[12px] text-fg-3">
                           {tr('now')} · <Globe size={11} aria-hidden />
                         </div>
@@ -1113,12 +1114,12 @@ function AnnotatedText({ data, done }: { data: Data; done: boolean }) {
                     aria-pressed={on}
                     onClick={() => setFilter(k)}
                     className={cx(
-                      'inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] leading-none font-medium transition-colors',
+                      'inline-flex min-h-6 max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] leading-none font-medium transition-colors',
                       on ? (k ? cx(TONE[v.tone], 'border-current') : 'border-transparent bg-fg text-bg') : 'border-line text-fg-2 hover:bg-bg-2',
                     )}
                   >
                     {k && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: TONE_FILL[v.tone] }} aria-hidden />}
-                    <span className="truncate">{v.label}</span>
+                    <span className="min-w-0 break-words">{v.label}</span>
                     <span className="tabular-nums opacity-70">{v.count}</span>
                   </button>
                 );
@@ -1183,7 +1184,7 @@ function AnnotatedText({ data, done }: { data: Data; done: boolean }) {
                   e.stopPropagation();
                   pick(n.n, true);
                 }}
-                className={cx('mt-px grid h-5 min-w-5 shrink-0 place-items-center rounded-full px-1 text-[11px] font-bold tabular-nums', n.start >= 0 ? MARKER[n.tone] : 'bg-bg-2 text-fg-3', focusRing)}
+                className={cx('-my-0.5 grid h-6 min-w-6 shrink-0 place-items-center rounded-full px-1 text-[11px] font-bold tabular-nums', n.start >= 0 ? MARKER[n.tone] : 'bg-bg-2 text-fg-3', focusRing)}
               >
                 {n.n}
               </button>

@@ -104,8 +104,9 @@ function Diagram({ tables, relations, picked, pick }: { tables: Table[]; relatio
   const w = width + pad * 2;
   const h = height + 4;
   return (
+    // Never drawn smaller than it is made: the labels stay 10 px and more, and a narrow card scrolls the diagram sideways.
     <div className="overflow-x-auto rounded-xl border border-line bg-bg-1 p-2">
-      <svg viewBox={`${-pad} -2 ${w} ${h}`} className="mx-auto block h-auto" style={{ width: '100%', maxWidth: w, minWidth: Math.round(w * 0.78) }} role="img" aria-label={tr('How the tables relate')}>
+      <svg viewBox={`${-pad} -2 ${w} ${h}`} className="mx-auto block h-auto" style={{ width: '100%', maxWidth: w, minWidth: w }} role="img" aria-label={tr('How the tables relate')}>
         <defs>
           {[false, true].map((on) => (
             <marker key={String(on)} id={`${id}${on ? 'on' : 'off'}`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
@@ -143,7 +144,7 @@ function Diagram({ tables, relations, picked, pick }: { tables: Table[]; relatio
                     <text x={b.x + 10} y={y} fill={c.pk ? 'var(--fg)' : 'var(--fg-2)'} fontWeight={c.pk ? 600 : 400}>
                       {name}
                     </text>
-                    <text x={b.x + BOX_W - 8} y={y} textAnchor="end" fontSize={10} fill={c.pk ? 'var(--warn)' : c.fk ? 'var(--accent)' : 'var(--fg-3)'}>
+                    <text x={b.x + BOX_W - 8} y={y} textAnchor="end" fontSize={10.5} fill={c.pk ? 'var(--warn)' : c.fk ? 'var(--accent)' : 'var(--fg-3)'}>
                       {c.pk ? 'PK' : c.fk ? 'FK' : cut(c.type, Math.max(4, 22 - name.length))}
                     </text>
                   </g>
@@ -193,7 +194,7 @@ function TableView({ t, needle, on, pick, setRef }: { t: Table; needle: string; 
                   {c.pk ? <KeyRound size={11} className="absolute top-[4px] left-0 text-warn" aria-label={tr('Primary key')} /> : c.fk ? <Link2 size={11} className="absolute top-[4px] left-0 text-accent" aria-label={tr('Foreign key')} /> : null}
                   {c.name}
                 </span>
-                <span className="min-w-0 text-right font-mono text-[12px] break-all text-fg-3">{c.type}</span>
+                <span className="max-w-[55%] shrink-0 text-right font-mono text-[12px] break-words text-fg-3 [overflow-wrap:anywhere]">{c.type}</span>
               </div>
               {(c.pk || c.unique || c.nullable || c.def !== null || c.fk || c.note) && (
                 <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-1 pl-[17px]">
@@ -202,7 +203,7 @@ function TableView({ t, needle, on, pick, setRef }: { t: Table; needle: string; 
                   {c.nullable && <Flag title={tr('May be empty')}>NULL</Flag>}
                   {c.def !== null && <span className="min-w-0 font-mono text-[11.5px] break-all text-fg-3">= {String(c.def)}</span>}
                   {c.fk && (
-                    <button type="button" onClick={() => pick(c.fk!.table)} className="inline-flex min-w-0 items-center gap-1 rounded bg-accent-soft px-1.5 font-mono text-[11.5px] leading-[1.6] break-all text-accent hover:underline" title={fill(tr('Go to {0}'), c.fk.table)}>
+                    <button type="button" onClick={() => pick(c.fk!.table)} className="inline-flex min-h-6 min-w-0 items-center gap-1 rounded bg-accent-soft px-1.5 font-mono text-[11.5px] leading-[1.6] break-all text-accent hover:underline" title={fill(tr('Go to {0}'), c.fk.table)}>
                       <ArrowRight size={11} className="shrink-0" />
                       {c.fk.table}.{c.fk.column}
                     </button>
@@ -314,11 +315,11 @@ export function Schema({ data, done }: { data: Data; done: boolean }) {
           <ul className="m-0 list-none space-y-1 p-0">
             {listed.map((r, i) => (
               <li key={i} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px]">
-                <button type="button" onClick={() => pick(r.from)} className="min-w-0 font-mono break-all hover:text-accent">
+                <button type="button" onClick={() => pick(r.from)} className="min-h-6 min-w-0 font-mono break-all hover:text-accent">
                   {r.from}.{r.column}
                 </button>
                 <ArrowRight size={12} className="shrink-0 text-fg-3" aria-label={tr('points to')} />
-                <button type="button" onClick={() => pick(r.to)} className="min-w-0 font-mono break-all hover:text-accent">
+                <button type="button" onClick={() => pick(r.to)} className="min-h-6 min-w-0 font-mono break-all hover:text-accent">
                   {r.to}.{r.target}
                 </button>
                 <span className="text-[12px] text-fg-3">

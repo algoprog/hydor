@@ -68,7 +68,7 @@ function CauseList({ causes, color }: { causes: Cause[]; color: string }) {
 function BoneHead({ name, color }: { name: string; color: string }) {
   return (
     <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12.5px] font-semibold text-fg" style={{ borderColor: color, background: `color-mix(in srgb, ${color} 14%, transparent)` }}>
-      <span className="truncate">{name}</span>
+      <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
     </div>
   );
 }
@@ -164,10 +164,12 @@ function Fishbone({ data }: { data: Data; done: boolean }) {
           <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
             {roots.map((r, k) => (
               <li key={k}>
-                <Chip tone="accent" className="!max-w-none !whitespace-normal">
-                  <Crosshair size={11} className="shrink-0" />
-                  <span className="text-fg-3">{r.cat}:</span>
-                  <span className="text-fg">{plainLine(r.text)}</span>
+                {/* The category and the cause read as one sentence that wraps, not two columns squeezed side by side. */}
+                <Chip tone="accent" className="!max-w-none !items-start !whitespace-normal">
+                  <Crosshair size={11} className="mt-[3px] shrink-0" />
+                  <span className="min-w-0">
+                    <span className="text-fg-3">{r.cat}:</span> <span className="text-fg">{plainLine(r.text)}</span>
+                  </span>
                 </Chip>
               </li>
             ))}
@@ -358,8 +360,8 @@ function JourneyMap({ data }: { data: Data; done: boolean }) {
         )}
         {low && high && low.i !== high.i && (
           <div className="mt-2.5 flex flex-wrap gap-1.5">
-            <Chip tone="bad">{`${tr('Lowest point')}: ${low.name}`}</Chip>
-            <Chip tone="good">{`${tr('Best moment')}: ${high.name}`}</Chip>
+            <Chip className="whitespace-normal!" tone="bad">{`${tr('Lowest point')}: ${low.name}`}</Chip>
+            <Chip className="whitespace-normal!" tone="good">{`${tr('Best moment')}: ${high.name}`}</Chip>
           </div>
         )}
       </div>
@@ -382,7 +384,7 @@ function JourneyMap({ data }: { data: Data; done: boolean }) {
               row('touch', tr('Touchpoints'), Route, (s) => (
                 <div className="flex flex-wrap gap-1">
                   {s.touchpoints.map((t, k) => (
-                    <Chip key={k} className="!max-w-full">
+                    <Chip key={k} className="!max-w-full whitespace-normal!">
                       {t}
                     </Chip>
                   ))}

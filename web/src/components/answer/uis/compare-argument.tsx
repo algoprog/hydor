@@ -95,13 +95,15 @@ function ReasonView({ r, level, isOpen, toggle }: { r: Reason; level: number; is
                 <Strength n={r.strength} side={r.side} />
                 {r.sources.map((x, i) => (
                   <span key={i} className="min-w-0 text-[12px] text-fg-3">
-                    <NameLink url={x.url}>{x.title || hostOf(x.url)}</NameLink>
+                    <NameLink url={x.url}>
+                      {x.title || hostOf(x.url)}
+                    </NameLink>
                   </span>
                 ))}
               </div>
             )}
             {r.points.length > 0 && (
-              <button type="button" aria-expanded={open} onClick={() => toggle(r, level)} className="mt-1.5 inline-flex items-center gap-1.5 text-[12px] font-medium text-fg-3 transition-colors hover:text-fg">
+              <button type="button" aria-expanded={open} onClick={() => toggle(r, level)} className="mt-1 inline-flex min-h-6 items-center gap-1.5 text-[12px] font-medium text-fg-3 transition-colors hover:text-fg">
                 <ChevronRight size={13} className={cx('transition-transform', open && 'rotate-90')} />
                 {r.points.length === 1 ? tr('1 point') : fill(tr('{0} points'), r.points.length)}
                 <span className="inline-flex gap-1.5 tabular-nums" aria-hidden>
@@ -172,7 +174,7 @@ export function ArgumentMap({ data, done }: { data: Data; done: boolean }) {
                   disabled={!s.list.length || !sides.every((x) => x.list.length)}
                   aria-pressed={only === s.side}
                   onClick={() => setOnly((o) => (o === s.side ? '' : s.side))}
-                  className={cx('rounded-md px-1.5 py-0.5 font-medium transition-colors enabled:hover:bg-bg-2 disabled:cursor-default', SIDE[s.side].text, only === s.side && 'bg-bg-3')}
+                  className={cx('min-h-6 rounded-md px-1.5 py-0.5 font-medium transition-colors enabled:hover:bg-bg-2 disabled:cursor-default', SIDE[s.side].text, only === s.side && 'bg-bg-3')}
                 >
                   {s.list.length === 1 ? fill(s.side === 'for' ? tr('1 reason for') : tr('1 reason against')) : fill(s.side === 'for' ? tr('{0} reasons for') : tr('{0} reasons against'), s.list.length)}
                 </button>

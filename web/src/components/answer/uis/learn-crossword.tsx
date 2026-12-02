@@ -224,7 +224,7 @@ export function Crossword({ data, done }: { data: Data; done: boolean }) {
                     focus();
                   }}
                   aria-current={n === wordAt || undefined}
-                  className={cx('flex w-full gap-2 rounded-md px-1.5 py-1 text-left text-[13px] leading-snug transition-colors', n === wordAt ? 'bg-accent-soft text-fg' : 'hover:bg-bg-2', full && n !== wordAt && 'text-fg-3')}
+                  className={cx('flex min-h-7 w-full gap-2 rounded-md px-1.5 py-1 text-left text-[13px] leading-snug transition-colors', n === wordAt ? 'bg-accent-soft text-fg' : 'hover:bg-bg-2', full && n !== wordAt && 'text-fg-3')}
                 >
                   <span className="w-5 shrink-0 text-right font-semibold tabular-nums">{w.num}</span>
                   <span className="min-w-0">
@@ -245,7 +245,7 @@ export function Crossword({ data, done }: { data: Data; done: boolean }) {
       {head}
       <div className="mb-3 flex min-w-0 items-center gap-1.5 rounded-xl bg-bg-1 p-1.5">
         <Btn icon={<ChevronLeft size={15} />} title={tr('Previous clue')} onClick={() => (goWord(wordAt - 1), focus())} />
-        <button type="button" onClick={() => (turn(), focus())} className="min-w-0 flex-1 px-1 text-center text-[13.5px] leading-snug" aria-live="polite">
+        <button type="button" onClick={() => (turn(), focus())} className="min-h-8 min-w-0 flex-1 px-1 py-1 text-center text-[13.5px] leading-snug" aria-live="polite">
           <span className="mr-1.5 font-semibold whitespace-nowrap text-accent">
             {word.num} {dirName(word.dir)}
           </span>
@@ -281,7 +281,7 @@ export function Crossword({ data, done }: { data: Data; done: boolean }) {
                   }}
                 >
                   {number !== undefined && (
-                    <span className="absolute top-[6%] left-[8%] font-medium text-fg-3 tabular-nums" style={{ fontSize: `max(7px, calc(100cqw / ${cols} * 0.25))` }}>
+                    <span className="absolute top-[6%] left-[8%] font-medium text-fg-3 tabular-nums" style={{ fontSize: `max(9px, calc(100cqw / ${cols} * 0.25))` }}>
                       {number}
                     </span>
                   )}

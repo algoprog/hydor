@@ -43,7 +43,7 @@ function MiniCopy({ text, title, icon: Icon = CopyIcon }: { text: string | (() =
         setOk(true);
         setTimeout(() => setOk(false), 1200);
       }}
-      className="inline-grid h-5 w-5 place-items-center rounded text-fg-3 transition-colors hover:bg-bg-3 hover:text-fg"
+      className="inline-grid h-6 w-6 place-items-center rounded text-fg-3 transition-colors hover:bg-bg-3 hover:text-fg"
     >
       <CopyMark done={ok} size={12} icon={Icon} />
     </button>
@@ -475,7 +475,7 @@ function ErrorUi({ data, done }: { data: Data; done: boolean }) {
       {(docs.length > 0 || (done && error)) && (
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-3 text-[13px]">
           {docs.map((d, i) => (
-            <LinkOut key={i} url={d.url}>
+            <LinkOut key={i} url={d.url} className="min-h-6">
               {str(d.label) || hostOf(d.url)}
             </LinkOut>
           ))}
@@ -570,8 +570,9 @@ function Tests({ data, done }: { data: Data; done: boolean }) {
               ];
               const f = counts[1][0];
               return (
-                <div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(56px,140px)_minmax(72px,auto)] items-center gap-3 text-[13px]">
-                  <span className="truncate font-mono text-[12.5px]">{str(s.name)}</span>
+                <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-[13px] @sm:grid-cols-[minmax(0,1fr)_minmax(56px,140px)_minmax(72px,auto)] @sm:gap-y-0">
+                  {/* A suite's name wraps (a path is long); on a narrow card it takes the first line, the bar and the counts the next. */}
+                  <span className="col-span-2 min-w-0 font-mono text-[12.5px] break-all @sm:col-span-1">{str(s.name)}</span>
                   <span className="flex h-1.5 gap-[2px] overflow-hidden rounded-full bg-bg-3" aria-hidden>
                     {counts
                       .filter(([n]) => n > 0)
@@ -635,10 +636,11 @@ function JRow({ k, v, path, depth, last, ctx }: { k: string | number | null; v: 
   const toggle = () => ctx.flip(path, !on);
   return (
     <>
-      <div className="group/j flex min-w-0 items-start rounded-md hover:bg-bg-2/70" style={{ paddingLeft: pad }}>
+      {/* tabIndex -1: a tap on a row focuses it, which shows its copy buttons (a phone has no hover). */}
+      <div tabIndex={-1} className="group/j flex min-w-0 items-start rounded-md outline-none hover:bg-bg-2/70" style={{ paddingLeft: pad }}>
         <span className="flex h-[1.7em] w-4 shrink-0 items-center">
           {branch && entries.length > 0 && (
-            <button type="button" onClick={toggle} aria-expanded={on} aria-label={on ? tr('Close') : tr('Open')} className="grid h-4 w-4 place-items-center rounded text-fg-3 hover:text-fg">
+            <button type="button" onClick={toggle} aria-expanded={on} aria-label={on ? tr('Close') : tr('Open')} className="-m-1 grid h-6 w-6 place-items-center rounded text-fg-3 hover:text-fg">
               <ChevronRight size={12} className={cx('transition-transform', on && 'rotate-90')} />
             </button>
           )}
@@ -658,7 +660,7 @@ function JRow({ k, v, path, depth, last, ctx }: { k: string | number | null; v: 
           ) : on || !entries.length ? (
             <span className="text-fg-3">{entries.length ? l : `${l}${r}${comma}`}</span>
           ) : (
-            <button type="button" onClick={toggle} className="text-left">
+            <button type="button" onClick={toggle} className="-my-0.5 min-h-6 text-left">
               <span className="text-fg-3">
                 {l}…{r}
                 {comma}
@@ -667,8 +669,9 @@ function JRow({ k, v, path, depth, last, ctx }: { k: string | number | null; v: 
             </button>
           )}
         </span>
+        {/* Buttons 24 px tall that leave the row as tall as its text: the margin takes the extra back. */}
         {ctx.done && (
-          <span className="invisible flex shrink-0 gap-0.5 pr-1 group-focus-within/j:visible group-hover/j:visible">
+          <span className="invisible -my-0.5 flex shrink-0 gap-0.5 pr-1 group-focus-within/j:visible group-hover/j:visible @max-sm:hidden @max-sm:group-focus-within/j:flex">
             <MiniCopy text={() => valueText(v)} title={tr('Copy the value')} />
             {path && <MiniCopy text={path} title={tr('Copy its path: {0}').replace('{0}', path)} icon={Route} />}
           </span>
@@ -680,7 +683,7 @@ function JRow({ k, v, path, depth, last, ctx }: { k: string | number | null; v: 
             <JRow key={String(ck)} k={ck} v={cv} path={pathTo(path, ck)} depth={depth + 1} last={i === entries.length - 1} ctx={ctx} />
           ))}
           {entries.length > shown.length && (
-            <button type="button" onClick={() => setMore(true)} className="block py-0.5 font-sans text-[12px] text-fg-3 hover:text-fg" style={{ paddingLeft: pad + 32 }}>
+            <button type="button" onClick={() => setMore(true)} className="block min-h-6 py-1 font-sans text-[12px] text-fg-3 hover:text-fg" style={{ paddingLeft: pad + 32 }}>
               ⋯ {tr('Show {0} more').replace('{0}', fmtNum(entries.length - shown.length))}
             </button>
           )}
@@ -1095,9 +1098,12 @@ function Shortcuts({ data }: { data: Data }) {
         {shown.map((g, gi) => (
           <Section key={gi} title={g.name || undefined} className="mb-4 break-inside-avoid last:mb-0">
             {g.keys.map((k, i) => (
-              <div key={i} className="flex min-w-0 items-center justify-between gap-3 border-b border-line/60 py-1.5 last:border-b-0">
-                <span className="min-w-0 text-[13.5px]">{k.action}</span>
-                <Keys combo={(mac && k.mac) || k.keys} mac={mac} />
+              <div key={i} className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line/60 py-1.5 last:border-b-0">
+                {/* A long action keeps a line to itself, with the keys under it, rather than being squeezed beside them. */}
+                <span className="min-w-0 grow basis-40 text-[13.5px]">{k.action}</span>
+                <span className="ml-auto">
+                  <Keys combo={(mac && k.mac) || k.keys} mac={mac} />
+                </span>
               </div>
             ))}
           </Section>
@@ -1701,10 +1707,11 @@ function Logs({ data, done }: { data: Data; done: boolean }) {
         <div className="max-h-[460px] overflow-auto rounded-lg border border-line bg-code-bg py-1 font-mono text-[12px] leading-[1.6]">
           <div className={cx(!wrap && 'w-max min-w-full')}>
             {shown.map((e, k) => (
-              <div key={k} className={cx('flex gap-2.5 border-l-2 py-px pr-3 pl-2', e.level ? LEVEL_ROW[e.level] : 'border-transparent')}>
+              <div key={k} className={cx('flex gap-x-2.5 border-l-2 py-px pr-3 pl-2', wrap && 'flex-wrap @sm:flex-nowrap', e.level ? LEVEL_ROW[e.level] : 'border-transparent')}>
                 {anyTime && <span className="shrink-0 whitespace-pre text-fg-3 tabular-nums">{timeShown(e.time) || ' '}</span>}
                 {anyLevel && <span className={cx('w-[42px] shrink-0 text-[10.5px] leading-[19px] font-bold', e.level ? LEVEL_TEXT[e.level] : '')}>{e.level ? (e.level === 'warn' ? 'WARN' : e.level.toUpperCase()) : ''}</span>}
-                <span className={cx('min-w-0 flex-1 text-fg', wrap ? 'break-words whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre')}>
+                {/* Wrapped on a narrow card the message goes under the time and level, not squeezed beside them. */}
+                <span className={cx('min-w-0 flex-1 text-fg', wrap ? 'basis-full break-words whitespace-pre-wrap [overflow-wrap:anywhere] @sm:basis-0' : 'whitespace-pre')}>
                   {e.source && <span className="text-fg-3">[{marked(e.source)}] </span>}
                   {marked(e.message)}
                 </span>
@@ -1892,7 +1899,7 @@ function CronUi({ data, done }: { data: Data; done: boolean }) {
             <div className="text-[13px] text-fg-3">{tr('It does not run in the next eight years.')}</div>
           )}
           {done && runs.length >= count + extra && count + extra < 50 && (
-            <button type="button" onClick={() => setExtra((x) => Math.min(50 - count, x + 5))} className="mt-1.5 text-[12.5px] font-medium text-fg-3 transition-colors hover:text-fg">
+            <button type="button" onClick={() => setExtra((x) => Math.min(50 - count, x + 5))} className="mt-1 min-h-6 text-[12.5px] font-medium text-fg-3 transition-colors hover:text-fg">
               {tr('Show 5 more')}
             </button>
           )}

@@ -46,7 +46,7 @@ function Quote({ q, color }: { q: Theme['quotes'][number]; color: string }) {
         “{q.text}”
       </span>
       {(q.who || q.url) && (
-        <span className="ml-1.5 text-[11.5px] whitespace-nowrap text-fg-3" translate="no">
+        <span className="ml-1.5 text-[11.5px] text-fg-3" translate="no">
           <NameLink url={q.url}>{q.who || undefined}</NameLink>
         </span>
       )}
@@ -103,7 +103,7 @@ function ThemeBlock({ t, most, total }: { t: Theme; most: number; total: number 
             <Quote key={i} q={q} color={color} />
           ))}
           {t.quotes.length > 1 && (
-            <button type="button" aria-expanded={all} onClick={() => setAll((a) => !a)} className="inline-flex items-center gap-1 self-start text-[12px] font-medium text-fg-3 transition-colors hover:text-fg">
+            <button type="button" aria-expanded={all} onClick={() => setAll((a) => !a)} className="inline-flex min-h-6 items-center gap-1 self-start text-[12px] font-medium text-fg-3 transition-colors hover:text-fg">
               <ChevronDown size={13} className={cx('transition-transform', all && 'rotate-180')} />
               {all ? tr('Fewer quotes') : t.quotes.length === 2 ? tr('One more quote') : fill(tr('{0} more quotes'), fmtNum(t.quotes.length - 1))}
             </button>

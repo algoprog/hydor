@@ -174,17 +174,17 @@ function Availability({ data, done }: { data: Data; done: boolean }) {
                   >
                     {rank >= 0 && <span className={cx('absolute -top-1 -right-1 grid h-4 w-4 place-items-center rounded-full text-[10px] font-bold', on ? 'bg-panel text-accent' : 'bg-accent text-accent-fg')}>{rank + 1}</span>}
                     <span className="text-[12px] font-semibold tabular-nums">{tp.t}</span>
-                    {tp.p && <span className="mt-0.5 text-[9.5px] opacity-75">{tp.p}</span>}
+                    {tp.p && <span className="mt-0.5 text-[10px] opacity-75">{tp.p}</span>}
                   </button>
                 );
               })}
               {people.map((p, pi) => (
                 <div key={pi} className="contents">
                   <div className="sticky left-0 z-[1] min-w-0 bg-panel py-0.5 pr-2">
-                    <div className="truncate text-[13px] leading-tight font-semibold" title={p.name}>
+                    <div className="text-[13px] leading-tight font-semibold [overflow-wrap:anywhere]" title={p.name}>
                       {p.name}
                     </div>
-                    <div className="truncate text-[11px] leading-tight text-fg-3">{zoneName(p.zone, at)}</div>
+                    <div className="text-[11px] leading-tight text-fg-3 [overflow-wrap:anywhere]">{zoneName(p.zone, at)}</div>
                   </div>
                   {slots.map((s, i) => {
                     const st = status[pi][i];
@@ -258,7 +258,7 @@ function Availability({ data, done }: { data: Data; done: boolean }) {
                 {people.map((p, pi) => (
                   <li key={pi} className="flex items-center gap-2.5 text-[13px]">
                     <span className={cx('grid h-5 w-5 shrink-0 place-items-center rounded-full', ICON[status[pi][picked]])}>{status[pi][picked] === 'free' ? <Check size={11} strokeWidth={3} /> : status[pi][picked] === 'maybe' ? <span className="text-[11px] font-bold">?</span> : <Minus size={10} />}</span>
-                    <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
+                    <span className="min-w-0 flex-1 font-medium [overflow-wrap:anywhere]">{p.name}</span>
                     <span className={cx('shrink-0 tabular-nums', odd[pi][picked] ? 'text-warn' : 'text-fg-2')}>{inZone(slots[picked].start, p.zone, 'long')}</span>
                   </li>
                 ))}
@@ -321,7 +321,7 @@ function DateField({ label, value, onChange, today, n }: { label: string; value:
     <div className="min-w-0">
       <div className="mb-1 flex items-center justify-between gap-2">
         <span className="text-[12px] font-medium text-fg-3">{label}</span>
-        <button type="button" onClick={() => onChange(keyOfNum(today))} className="text-[12px] font-medium text-accent hover:underline">
+        <button type="button" onClick={() => onChange(keyOfNum(today))} className="-my-1 py-1 text-[12px] font-medium text-accent hover:underline">
           {tr('Today')}
         </button>
       </div>
@@ -450,7 +450,7 @@ function DateCalculator({ data }: { data: Data }) {
               const counted = showAll(h) && !off.has(weekdayOf(h.n));
               return (
                 <span key={i} className={cx('inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px]', counted ? 'border-accent/40 bg-accent-soft text-fg' : 'border-line text-fg-3')} title={off.has(weekdayOf(h.n)) ? tr('On a day off') : undefined}>
-                  <span className="truncate">{h.name || fmtDate(noon(h.n), 'dayMonth')}</span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{h.name || fmtDate(noon(h.n), 'dayMonth')}</span>
                   {h.name && <span className="shrink-0 tabular-nums opacity-75">{fmtDate(noon(h.n), 'dayMonth')}</span>}
                 </span>
               );

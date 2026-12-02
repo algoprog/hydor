@@ -6,7 +6,7 @@ import { toast } from '../../../lib/store';
 import { cx } from '../../ui';
 import { PieChart } from '../charts';
 import { FOOD_EXTRA_UIS } from './food-extra';
-import { arr, Btn, Card, Chip, Copy, fmtDate, fmtNum, Head, isObj, LinkOut, Md, Meter, num, Pic, Section, Seg, str, textOf, useAui, useKept, Video, withUnit, words, yes, type AnswerUiView, type Data } from '../kit';
+import { arr, Btn, Card, Chip, Copy, fmtDate, fmtNum, Head, isObj, Md, Meter, NameLink, num, Pic, Section, Seg, str, textOf, useAui, useKept, Video, withUnit, words, yes, type AnswerUiView, type Data } from '../kit';
 
 /** Fractions a recipe writes as glyphs. */
 const FRACTIONS: [number, string][] = [
@@ -58,11 +58,11 @@ function StepTimer({ minutes, label }: { minutes: number; label: string }) {
     <span className={cx('mt-1.5 inline-flex items-center gap-1 rounded-full border py-0.5 pr-1 pl-2 text-[12px] font-medium tabular-nums', !left ? 'border-ok/40 bg-ok/10 text-ok' : running ? 'border-accent/40 bg-accent-soft text-accent' : 'border-line text-fg-2')}>
       <Timer size={12} />
       {fresh ? `${fmtNum(minutes)} min` : `${mm}:${ss}`}
-      <button type="button" onClick={() => (left ? setRunning((r) => !r) : (setLeft(total), setRunning(true)))} className="grid h-5 w-5 place-items-center rounded-full hover:bg-bg-3" aria-label={running ? tr('Pause') : tr('Start the timer')}>
+      <button type="button" onClick={() => (left ? setRunning((r) => !r) : (setLeft(total), setRunning(true)))} className="grid h-6 w-6 place-items-center rounded-full hover:bg-bg-3" aria-label={running ? tr('Pause') : tr('Start the timer')}>
         {running ? <Pause size={11} fill="currentColor" /> : <Play size={11} fill="currentColor" />}
       </button>
       {!fresh && (
-        <button type="button" onClick={() => (setRunning(false), setLeft(total))} className="grid h-5 w-5 place-items-center rounded-full hover:bg-bg-3" aria-label={tr('Start over')}>
+        <button type="button" onClick={() => (setRunning(false), setLeft(total))} className="grid h-6 w-6 place-items-center rounded-full hover:bg-bg-3" aria-label={tr('Start over')}>
           <RotateCcw size={11} />
         </button>
       )}
@@ -123,7 +123,7 @@ function Recipe({ data, done }: { data: Data; done: boolean }) {
           ))}
           {str(data.difficulty) && <Chip>{({ easy: tr('Easy'), medium: tr('Medium'), hard: tr('Hard') } as Record<string, string>)[str(data.difficulty).toLowerCase()] ?? str(data.difficulty)}</Chip>}
           {words(data.tags).map((t, i) => (
-            <Chip key={i}>{t}</Chip>
+            <Chip className="whitespace-normal!" key={i}>{t}</Chip>
           ))}
         </div>
         <div className="mt-4 grid gap-6 @xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
@@ -234,13 +234,10 @@ function Recipe({ data, done }: { data: Data; done: boolean }) {
         {isObj(data.source) && str(data.source.name) && (
           <div className="mt-4 text-[12px] text-fg-3">
             {tr('Source')}:{' '}
-            {str(data.source.url) ? (
-              <LinkOut url={data.source.url} className="text-[12px]">
-                {str(data.source.name)}
-              </LinkOut>
-            ) : (
-              str(data.source.name)
-            )}
+            {/* The source's name wraps as text does (a long one was cut short in one line). */}
+            <NameLink url={data.source.url} className="[overflow-wrap:anywhere]">
+              {str(data.source.name)}
+            </NameLink>
           </div>
         )}
       </div>
@@ -420,8 +417,9 @@ function MealPlan({ data, done }: { data: Data; done: boolean }) {
                 {totals[at] !== null && <div className="mb-1 text-[12px] text-fg-3 tabular-nums">{`${today.day} · ${fmtNum(totals[at])} kcal`}</div>}
                 <ul className="m-0 list-none p-0">
                   {today.meals.map((m, i) => (
-                    <li key={i} className="flex gap-3 border-t border-line/70 py-2.5">
-                      {mealOf(m) && <div className="aui-h4 w-[84px] shrink-0 pt-0.5">{mealOf(m)}</div>}
+                    // The meal's name sits above its dishes on a phone (a side column of 84 px squeezed long names), beside them from @md.
+                    <li key={i} className="flex flex-col gap-1 border-t border-line/70 py-2.5 @md:flex-row @md:gap-3">
+                      {mealOf(m) && <div className="aui-h4 pt-0.5 [overflow-wrap:anywhere] @md:w-[84px] @md:shrink-0">{mealOf(m)}</div>}
                       <MealCell m={m} />
                     </li>
                   ))}
@@ -549,7 +547,7 @@ function Workout({ data, done }: { data: Data; done: boolean }) {
                 {m.text}
               </span>
             ) : (
-              <Chip key={i}>{m.text}</Chip>
+              <Chip className="whitespace-normal!" key={i}>{m.text}</Chip>
             ),
           )}
         </div>

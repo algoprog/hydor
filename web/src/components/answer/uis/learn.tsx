@@ -181,7 +181,7 @@ function Quiz({ data, done }: { data: Data; done: boolean }) {
           {score}/{total}
         </span>
       </Ring>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 grow basis-40">
         <div className="font-semibold">{score === total ? tr('All right. Well done!') : tr('{0} of {1} right').replace('{0}', String(score)).replace('{1}', String(total))}</div>
         <div className="text-[12.5px] text-fg-3">{tr('Send your score to talk through what you missed.')}</div>
       </div>
@@ -224,9 +224,12 @@ function Quiz({ data, done }: { data: Data; done: boolean }) {
           <QuestionCard q={qs[cur]} index={cur} total={total} picked={picked[cur] ?? []} checked={!!checked[cur]} onPick={(o) => pick(cur, o)} onCheck={() => setChecked((c) => ({ ...c, [cur]: true }))} live={!done} />
           <div className="mt-4 flex items-center justify-between gap-2">
             <Btn icon={<ChevronLeft size={14} />} disabled={cur === 0} onClick={() => setAt(cur - 1)} title={tr('Previous')} />
-            <div className="flex gap-1">
+            <div className="flex min-w-0 flex-wrap justify-center">
               {qs.map((_, i) => (
-                <button key={i} type="button" onClick={() => setAt(i)} aria-label={tr('Question {0}').replace('{0}', String(i + 1))} className={cx('h-1.5 rounded-full transition-all', i === cur ? 'w-5 bg-accent' : checked[i] ? 'w-1.5 bg-fg-3' : 'w-1.5 bg-bg-3')} />
+                // The dot is small, the button around it is 24 px high for a finger.
+                <button key={i} type="button" onClick={() => setAt(i)} aria-label={tr('Question {0}').replace('{0}', String(i + 1))} className="grid h-6 min-w-6 place-items-center">
+                  <span className={cx('block h-1.5 rounded-full transition-all', i === cur ? 'w-5 bg-accent' : checked[i] ? 'w-1.5 bg-fg-3' : 'w-1.5 bg-bg-3')} />
+                </button>
               ))}
             </div>
             {cur < total - 1 ? (
@@ -441,7 +444,7 @@ function Flashcards({ data, done }: { data: Data; done: boolean }) {
               (hint ? (
                 <Md text={card.hint} className="mt-3 text-[13px] text-fg-3" />
               ) : (
-                <button type="button" onClick={(e) => (e.stopPropagation(), setHint(true))} className="mt-3 inline-flex items-center gap-1 text-[12.5px] font-medium text-fg-3 transition-colors hover:text-fg">
+                <button type="button" onClick={(e) => (e.stopPropagation(), setHint(true))} className="mt-2 inline-flex min-h-6 items-center gap-1 text-[12.5px] font-medium text-fg-3 transition-colors hover:text-fg">
                   <Lightbulb size={13} />
                   {tr('Show a hint')}
                 </button>
@@ -469,7 +472,7 @@ function Flashcards({ data, done }: { data: Data; done: boolean }) {
           </div>
           {done && n > 1 && (
             <div className="mt-2.5 flex items-center justify-between gap-3 text-[12px] text-fg-3">
-              <button type="button" onClick={shuffle} className="inline-flex items-center gap-1 transition-colors hover:text-fg">
+              <button type="button" onClick={shuffle} className="inline-flex min-h-6 items-center gap-1 transition-colors hover:text-fg">
                 <Shuffle size={12} />
                 {tr('Shuffle')}
               </button>
@@ -1045,7 +1048,7 @@ function TreeRow({ node, path, depth, number, kind, isOpen, toggle, done }: { no
     <li role="treeitem" aria-expanded={hasKids ? open : undefined} aria-selected={false}>
       <div className="flex min-w-0 items-start gap-1.5 rounded-md py-[3px] pr-2 hover:bg-bg-1" style={{ paddingLeft: depth * 18 + 2 }}>
         {hasKids ? (
-          <button type="button" disabled={!done} onClick={() => toggle(path, depth)} aria-label={open ? tr('Fold') : tr('Unfold')} className="mt-[3px] grid h-4 w-4 shrink-0 place-items-center rounded text-fg-3 transition-colors hover:text-fg">
+          <button type="button" disabled={!done} onClick={() => toggle(path, depth)} aria-label={open ? tr('Fold') : tr('Unfold')} className="mt-[-1px] -mx-1 -mb-1 grid h-6 w-6 shrink-0 place-items-center rounded text-fg-3 transition-colors hover:text-fg">
             <ChevronRight size={13} className={cx('transition-transform', open && 'rotate-90')} />
           </button>
         ) : (
@@ -1581,7 +1584,7 @@ function FillBlanks({ data, done }: { data: Data; done: boolean }) {
             </div>
           ))}
           {done && !isChecked && hintCount < hints.length && (
-            <button type="button" onClick={() => setHintsOpen(hintCount + 1)} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-fg-3 transition-colors hover:text-fg">
+            <button type="button" onClick={() => setHintsOpen(hintCount + 1)} className="inline-flex min-h-6 items-center gap-1 text-[12.5px] font-medium text-fg-3 transition-colors hover:text-fg">
               <Lightbulb size={13} />
               {hintCount ? tr('Another hint') : tr('Show a hint')}
             </button>
@@ -2083,9 +2086,11 @@ function Conjugation({ data, done }: { data: Data; done: boolean }) {
           {forms.map((f, r) => {
             const m = markOf(r);
             const hidden = practice && !m;
+            // On a narrow card a long person or form goes on two lines (the person above its form) rather than squeezed side by side.
+            const stack = f.person.length > 18 || f.form.length > 22;
             return (
-              <div key={r} className="flex min-h-[44px] min-w-0 items-center gap-3 border-b border-line/70 py-1.5">
-                <span lang={code || undefined} className="w-[40%] shrink-0 text-[13px] leading-snug text-fg-3">
+              <div key={r} className={cx('flex min-h-[44px] min-w-0 items-center gap-x-3 border-b border-line/70 py-1.5', stack && '@max-sm:flex-wrap @max-sm:gap-y-0.5')}>
+                <span lang={code || undefined} className={cx('w-[40%] shrink-0 text-[13px] leading-snug text-fg-3', stack && '@max-sm:w-full')}>
                   {f.person}
                 </span>
                 <span className="flex min-w-0 flex-1 items-center gap-1.5">
@@ -2500,9 +2505,9 @@ function Rubric({ data, done }: { data: Data; done: boolean }) {
                     className={cx('flex min-w-0 flex-col rounded-lg border px-2.5 py-2 text-left transition-colors', on ? 'border-accent bg-accent-soft' : 'border-line', done && !on && 'hover:border-line-2 hover:bg-bg-1')}
                   >
                     <span className="flex items-baseline justify-between gap-2">
-                      <span className={cx('inline-flex min-w-0 items-center gap-1 text-[12.5px] font-semibold', on ? 'text-accent' : 'text-fg')}>
+                      <span className={cx('inline-flex min-w-0 items-center gap-1 text-[12.5px] font-semibold break-words', on ? 'text-accent' : 'text-fg')}>
                         {on && <Check size={12} strokeWidth={3} className="shrink-0 self-center" />}
-                        <span className="truncate">{l.label}</span>
+                        <span className="break-words">{l.label}</span>
                       </span>
                       <span className="shrink-0 text-[12px] text-fg-3 tabular-nums">{pts(l.points)}</span>
                     </span>
@@ -2539,7 +2544,7 @@ function Rubric({ data, done }: { data: Data; done: boolean }) {
               {done && anyPicked && (
                 <>
                   {' '}
-                  <button type="button" onClick={() => setPicks(Object.fromEntries(criteria.map((_, i) => [i, null])))} className="inline-flex items-center gap-1 font-medium text-fg-2 underline-offset-2 transition-colors hover:text-fg hover:underline">
+                  <button type="button" onClick={() => setPicks(Object.fromEntries(criteria.map((_, i) => [i, null])))} className="inline-flex min-h-6 items-center gap-1 font-medium text-fg-2 underline-offset-2 transition-colors hover:text-fg hover:underline">
                     <Eraser size={11} />
                     {tr('Clear the levels')}
                   </button>
@@ -2659,11 +2664,11 @@ function ChessBoard({ pos, flipped, marked, arrows, label }: { pos: ChessPos; fl
         const bottomLight = ((flipped ? 0 : 7) + file) % 2 === 0;
         const leftLight = (8 - rank + (flipped ? 7 : 0)) % 2 === 0;
         return (
-          <g key={`c${c}`} fontSize={9} fontWeight={650} style={{ fontFamily: 'var(--font-sans)' }}>
+          <g key={`c${c}`} fontSize={13} fontWeight={650} style={{ fontFamily: 'var(--font-sans)' }}>
             <text x={c * SQ + SQ - 3} y={SQ * 8 - 3.5} textAnchor="end" {...fillOf(!bottomLight)}>
               {String.fromCharCode(97 + file)}
             </text>
-            <text x={3} y={c * SQ + 10.5} {...fillOf(!leftLight)}>
+            <text x={3} y={c * SQ + 13.5} {...fillOf(!leftLight)}>
               {rank}
             </text>
           </g>
@@ -2723,7 +2728,7 @@ function ChessPlayer({ name, white, toMove }: { name: string; white: boolean; to
   return (
     <div className="flex min-w-0 items-center gap-2 py-1.5 text-[13px]">
       <span className={cx('h-3 w-3 shrink-0 rounded-sm border border-line-2', white ? 'bg-[#fbfaf6]' : 'bg-[#22201c]')} aria-hidden />
-      <span className="min-w-0 truncate font-medium">{name}</span>
+      <span className="min-w-0 font-medium break-words">{name}</span>
       {toMove && <span className="shrink-0 text-[11.5px] text-fg-3">{tr('to move')}</span>}
     </div>
   );
@@ -2844,7 +2849,7 @@ function Chess({ data, done }: { data: Data; done: boolean }) {
                         disabled={!done || (guess && k > at)}
                         onClick={() => go(k)}
                         className={cx(
-                          'rounded-md px-1.5 py-0.5 font-mono text-[12.5px] transition-colors hover:bg-bg-2',
+                          'min-h-6 rounded-md px-1.5 py-0.5 font-mono text-[12.5px] transition-colors hover:bg-bg-2',
                           k === at ? 'bg-accent text-accent-fg hover:bg-accent' : guess && results[k] ? (results[k]!.right ? 'text-ok' : 'text-err') : 'text-fg-2 hover:text-fg',
                         )}
                       >
@@ -3284,15 +3289,11 @@ function Practice({ data, done }: { data: Data; done: boolean }) {
           {card(cur)}
           <div className="mt-4 flex items-center justify-between gap-2">
             <Btn icon={<ChevronLeft size={14} />} disabled={cur === 0} onClick={() => setAt(cur - 1)} title={tr('Previous')} />
-            <div className="flex min-w-0 flex-wrap justify-center gap-1">
+            <div className="flex min-w-0 flex-wrap justify-center">
               {ps.map((_, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => setAt(i)}
-                  aria-label={fill(tr('Problem {0}'), i + 1)}
-                  className={cx('h-1.5 rounded-full transition-all', i === cur ? 'w-5 bg-accent' : isRight(i) ? 'w-1.5 bg-ok' : tries(i) > 0 ? 'w-1.5 bg-fg-3' : 'w-1.5 bg-bg-3')}
-                />
+                <button key={i} type="button" onClick={() => setAt(i)} aria-label={fill(tr('Problem {0}'), i + 1)} className="grid h-6 min-w-6 place-items-center">
+                  <span className={cx('block h-1.5 rounded-full transition-all', i === cur ? 'w-5 bg-accent' : isRight(i) ? 'w-1.5 bg-ok' : tries(i) > 0 ? 'w-1.5 bg-fg-3' : 'w-1.5 bg-bg-3')} />
+                </button>
               ))}
             </div>
             <Btn primary={isRight(cur) || res[cur] === 'sent'} disabled={cur >= total - 1} onClick={() => setAt(cur + 1)}>
@@ -3494,7 +3495,8 @@ function Network({ data, done }: { data: Data; done: boolean }) {
     return nodes.map((n, i) => (5 + (n.size ?? 1 + Math.min(3, (degree[i] / top) * 3)) * 2.4) * shrink);
   }, [nodes, degree]);
 
-  const W = width > 0 ? Math.max(280, Math.round(width / 20) * 20) : 0;
+  // Never wider than the box, so the labels are drawn at their size or larger, never shrunk.
+  const W = width > 0 ? Math.max(280, Math.floor(width / 20) * 20) : 0;
   const H = Math.round(Math.min(420, Math.max(320, W * 0.62)));
   const key = JSON.stringify([nodes.map((n) => n.id), links.map((l) => [l.from, l.to, l.weight]), radii.map((r) => Math.round(r)), W]);
   const base = useMemo(
@@ -3531,7 +3533,8 @@ function Network({ data, done }: { data: Data; done: boolean }) {
   }, [focus, gAt, group, nodes, links]);
   const dimmed = focus >= 0 || gAt >= 0;
   const hueOf = (i: number) => (groups.length ? netHue(nodes[i].group ? groups.indexOf(nodes[i].group) : -1) : seriesColor(0));
-  const allLabels = links.length <= 12;
+  // On a narrow card the links' labels would sit on each other and on the nodes' names: they show for the node picked.
+  const allLabels = links.length <= 12 && W >= 440;
 
   const svgPoint = (e: ReactPointerEvent) => {
     const r = svgRef.current?.getBoundingClientRect();
@@ -3649,9 +3652,15 @@ function Network({ data, done }: { data: Data; done: boolean }) {
                 <g>
                   {nodes.map((n, i) => {
                     const { x, y } = pos[i];
-                    const left = x > W * 0.6;
                     const on = lit.has(i);
                     const chosen = i === focus;
+                    // The label goes to the side with room for it, cut to the room there is, so it never leaves the card.
+                    const roomR = W - x - radii[i] - 5 - 4;
+                    const roomL = x - radii[i] - 5 - 4;
+                    const most = W < 420 ? 16 : 22;
+                    const want = Math.min(most, n.label.length) * 6.4;
+                    const left = x > W * 0.6 ? roomL >= want || roomL >= roomR : roomR < want && roomL > roomR;
+                    const chars = Math.max(6, Math.min(most, Math.floor((left ? roomL : roomR) / 6.4)));
                     return (
                       <g
                         key={n.id}
@@ -3662,7 +3671,7 @@ function Network({ data, done }: { data: Data; done: boolean }) {
                         aria-pressed={i === selAt}
                         aria-label={n.group ? `${n.label} (${n.group})` : n.label}
                         style={{ cursor: 'grab', touchAction: 'none', outline: 'none' }}
-                        className="[&:focus-visible>circle]:stroke-accent"
+                        className="[&:focus-visible>circle:nth-of-type(2)]:stroke-accent"
                         onPointerDown={(e) => down(e, i)}
                         onPointerMove={move}
                         onPointerUp={up}
@@ -3676,9 +3685,11 @@ function Network({ data, done }: { data: Data; done: boolean }) {
                         }}
                       >
                         <title>{n.label}</title>
+                        {/* A finger needs more than a small dot to hit. */}
+                        <circle r={Math.max(radii[i], 14)} fill="transparent" />
                         <circle r={radii[i]} fill={hueOf(i)} stroke={chosen ? 'var(--fg)' : 'var(--panel)'} strokeWidth={chosen ? 2.5 : 2} />
                         <text x={left ? -(radii[i] + 5) : radii[i] + 5} dy="0.35em" textAnchor={left ? 'end' : 'start'} className={cx('text-[11.5px]', chosen ? 'fill-fg font-semibold' : 'fill-fg-2')} stroke="var(--bg-1)" strokeWidth={3} strokeLinejoin="round" paintOrder="stroke" pointerEvents="none">
-                          {cut(n.label, 22)}
+                          {cut(n.label, chars)}
                         </text>
                       </g>
                     );
@@ -3698,7 +3709,7 @@ function Network({ data, done }: { data: Data; done: boolean }) {
                   className={cx('inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] transition-colors', group === g ? 'border-accent bg-accent-soft text-fg' : 'border-line text-fg-2 hover:bg-bg-2')}
                 >
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: netHue(gi) }} />
-                  <span className="truncate">{g}</span>
+                  <span className="min-w-0 break-words text-left">{g}</span>
                 </button>
               ))}
             </div>

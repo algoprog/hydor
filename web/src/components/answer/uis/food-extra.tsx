@@ -135,7 +135,7 @@ function TrainingPlan({ data, done }: { data: Data; done: boolean }) {
                 <div className="mb-2 flex flex-wrap items-center gap-x-2.5 gap-y-1">
                   <h4 className="aui-h4">{tr('Week {0}').replace('{0}', String(wi + 1))}</h4>
                   {isNow && <Chip tone="accent">{tr('This week')}</Chip>}
-                  {w.label && <Chip>{w.label}</Chip>}
+                  {w.label && <Chip className="whitespace-normal!">{w.label}</Chip>}
                   {range(wi) && <span className="text-[12px] text-fg-3">{range(wi)}</span>}
                   <span className="ml-auto flex items-baseline gap-2 text-[12.5px] text-fg-2 tabular-nums">
                     {changeChip(wi)}

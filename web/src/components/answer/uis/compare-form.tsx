@@ -245,7 +245,8 @@ export function FormUi({ data, done }: { data: Data; done: boolean }) {
       const steps = scaleOf(q);
       return (
         <div className="max-w-md">
-          <div role="radiogroup" {...labelled} className="grid gap-1" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+          {/* A long scale closes up on a phone, so each step stays wide enough to tap. */}
+          <div role="radiogroup" {...labelled} className={cx('grid gap-1', steps.length > 8 && '@max-sm:gap-0.5')} style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
             {steps.map((n) => (
               <button
                 key={n}
@@ -296,7 +297,7 @@ export function FormUi({ data, done }: { data: Data; done: boolean }) {
             })}
           </ol>
           {done && !isOrdered(i) && (
-            <button type="button" onClick={() => keepOrder(i, list)} className="mt-1.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-accent hover:underline">
+            <button type="button" onClick={() => keepOrder(i, list)} className="mt-1 inline-flex min-h-6 items-center gap-1 text-[12.5px] font-medium text-accent hover:underline">
               <Check size={13} />
               {tr('This order is right')}
             </button>

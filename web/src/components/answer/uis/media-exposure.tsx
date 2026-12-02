@@ -172,7 +172,7 @@ export function Exposure({ data, done }: { data: Data; done: boolean }) {
           </div>
           <div className="mt-1 text-[11.5px] text-fg-3">{tr('at ISO 100')}</div>
         </div>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 grow basis-40">
           <div className="text-[13.5px] font-medium">{lightOf(ev)}</div>
           <div className="text-[12px] text-fg-3">{tr('The light these settings suit')}</div>
         </div>

@@ -5,7 +5,7 @@ import { LOCALE } from '../../../i18n/locale';
 import { tr } from '../../../i18n/runtime';
 import { cx } from '../../ui';
 import { binValues, quantile, type Bin } from '@shared/answer-ui/bins';
-import { ChartTable, niceTicks, PieChart, RadarChart, ScatterChart, Sparkline, useWidth, XYChart, type ScatterPoint, type XYKind } from '../charts';
+import { ChartTable, niceTicks, PieChart, RadarChart, ScatterChart, Sparkline, useTipLeft, useWidth, XYChart, type ScatterPoint, type XYKind } from '../charts';
 import {
   arr,
   Card,
@@ -29,10 +29,11 @@ import {
   NameLink,
   num,
   obj,
+  offUnlessTouch,
   parseDate,
+  pct,
   Pic,
   PlotBox,
-  pct,
   Seg,
   seriesColor,
   Stars,
@@ -187,7 +188,12 @@ function TableCell({ c, v, max, href }: { c: Col; v: unknown; max: number; href?
     case 'image':
       return <CellPic v={v} />;
     case 'tag':
-      return <Chip tone={toneOf(v)}>{str(v)}</Chip>;
+      // A tag in a cell wraps instead of forcing its column wider than its share.
+      return (
+        <Chip tone={toneOf(v)} className="!overflow-visible !rounded-xl !whitespace-normal break-words">
+          {str(v)}
+        </Chip>
+      );
     case 'rating':
       return <Stars value={v} />;
     case 'bar': {
@@ -209,6 +215,34 @@ function TableCell({ c, v, max, href }: { c: Col; v: unknown; max: number; href?
       );
     default:
       return webLink(href) ? <NameLink url={href}>{cellText(c, v)}</NameLink> : <>{cellText(c, v)}</>;
+  }
+}
+
+/** Under this width (a phone) a table that does not fit turns into stacked rows or scrolls with its first column kept. */
+const TABLE_NARROW = 520;
+
+/** About how wide a column wants to be, in px: 7 px a character and the cell's padding. */
+function colWant(c: Col, rows: Data[]): number {
+  let longest = 0;
+  for (const r of rows) longest = Math.max(longest, cellText(c, r[c.key]).length);
+  const head = (c.label.length + 2) * 7 + 24;
+  switch (c.type) {
+    case 'link':
+      return Math.max(130, head);
+    case 'image':
+      return Math.max(64, head);
+    case 'bar':
+      return Math.max(150, head);
+    case 'rating':
+      return Math.max(100, head);
+    case 'tag':
+      return Math.max(Math.min(160, longest * 7 + 16 + 24), head);
+    case 'number':
+    case 'money':
+    case 'percent':
+      return Math.max(longest * 7 + 24, head);
+    default:
+      return Math.max(Math.min(longest, 18) * 7 + 24, head);
   }
 }
 
@@ -244,12 +278,53 @@ function DataTable({ data, done }: { data: Data; done: boolean }) {
     return list;
   }, [rows, cols, q, sort, done]);
   const totals = arr(data.totals).map(str);
+  // On a phone: a table whose columns do not fit shows its rows stacked (mostly text) or scrolls with its first column kept.
+  const [boxRef, boxW] = useWidth<HTMLDivElement>();
+  const { stacked, sideways } = useMemo(() => {
+    if (boxW <= 0 || boxW >= TABLE_NARROW) return { stacked: false, sideways: false };
+    if (cols.reduce((m, c) => m + colWant(c, rows), 0) <= boxW) return { stacked: false, sideways: false };
+    const words = cols.slice(1).filter((c) => !NUMERIC.has(c.type) && c.type !== 'image');
+    const long = words.some((c) => rows.some((r) => cellText(c, r[c.key]).length > 24));
+    const text = words.length >= 2 || long;
+    return { stacked: text, sideways: !text };
+  }, [boxW, cols, rows]);
+  // The stacked row's parts: a picture beside the heading, the heading (the first column that is not a picture), the rest.
+  const picCol = cols.find((c) => c.type === 'image');
+  const headCol = cols.find((c) => c.type !== 'image') ?? cols[0];
+  const detailCols = cols.filter((c) => c !== picCol && c !== headCol);
   const csv = () => [cols.map((c) => c.label), ...shown.map((r) => cols.map((c) => (c.type === 'number' || c.type === 'money' || c.type === 'percent' ? str(r[c.key]) : cellText(c, r[c.key]))))].map((line) => line.map((v) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)).join(',')).join('\n');
   const page = all ? shown : shown.slice(0, PAGE);
   return (
     <Card pad={false} className="overflow-hidden">
-      <div className="flex flex-wrap items-center gap-2 px-4 pt-3.5 pb-2 @lg:px-5">
-        <div className="min-w-0 flex-1">{str(data.title) && <h3 className="aui-h3">{str(data.title)}</h3>}</div>
+      <div ref={boxRef} className="flex flex-wrap items-center gap-2 px-4 pt-3.5 pb-2 @lg:px-5">
+        <div className="min-w-0 grow basis-56">{str(data.title) && <h3 className="aui-h3">{str(data.title)}</h3>}</div>
+        {stacked && (
+          // Stacked rows have no column heads to sort by, so a small select and an order button stand in for them.
+          <span className="flex items-center gap-1 text-[12.5px] text-fg-3">
+            <select
+              value={sort?.key ?? ''}
+              disabled={!done}
+              aria-label={tr('Sort by')}
+              onChange={(e) => {
+                const c = cols.find((x) => x.key === e.target.value);
+                setSort(c ? { key: c.key, down: NUMERIC.has(c.type) } : null);
+              }}
+              className="h-7 max-w-[11rem] rounded-md border border-line bg-bg-1 px-1.5 text-[12.5px] text-fg outline-none focus:border-accent"
+            >
+              <option value="">{tr('Sort by')}</option>
+              {cols.map((c) => (
+                <option key={c.key} value={c.key}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+            {sort && (
+              <button type="button" onClick={() => setSort({ key: sort.key, down: !sort.down })} aria-label={tr('Sort by')} title={sort.down ? '↓' : '↑'} className="grid h-7 w-7 place-items-center rounded-md hover:bg-bg-2 hover:text-fg">
+                {sort.down ? <ArrowDown size={13} /> : <ArrowUp size={13} />}
+              </button>
+            )}
+          </span>
+        )}
         {rows.length > 8 && (
           <label className="relative">
             <Search size={13} className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-fg-3" />
@@ -265,49 +340,100 @@ function DataTable({ data, done }: { data: Data; done: boolean }) {
           </span>
         )}
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-[13px]">
-          <thead>
-            <tr className="border-y border-line bg-bg-1">
-              {cols.map((c) => {
-                const on = sort?.key === c.key;
-                const right = NUMERIC.has(c.type) && c.type !== 'bar' && c.type !== 'rating';
-                return (
-                  <th key={c.key} className={cx('px-3 py-1.5 font-medium whitespace-nowrap text-fg-3 first:pl-4 last:pr-4 @lg:first:pl-5 @lg:last:pr-5', right ? 'text-right' : 'text-left')} aria-sort={on ? (sort!.down ? 'descending' : 'ascending') : undefined}>
-                    <button type="button" onClick={() => setSort(on ? { key: c.key, down: !sort!.down } : { key: c.key, down: NUMERIC.has(c.type) })} className={cx('inline-flex items-center gap-1 hover:text-fg', on && 'text-fg')}>
-                      {c.label}
-                      {on && (sort!.down ? <ArrowDown size={12} /> : <ArrowUp size={12} />)}
-                    </button>
-                  </th>
-                );
-              })}
-            </tr>
-          </thead>
-          <tbody>
-            {page.map((r, i) => (
-              <tr key={i} className="border-b border-line/60 last:border-b-0 hover:bg-bg-1/60">
-                {cols.map((c) => (
-                  <td key={c.key} className={cx('px-3 py-1.5 align-middle first:pl-4 last:pr-4 @lg:first:pl-5 @lg:last:pr-5', NUMERIC.has(c.type) && c.type !== 'bar' && c.type !== 'rating' && 'text-right whitespace-nowrap tabular-nums')}>
-                    <TableCell c={c} v={r[c.key]} max={maxOf[c.key] ?? 0} href={c.link ? r[c.link] : undefined} />
-                  </td>
-                ))}
-              </tr>
-            ))}
-            {totals.length > 0 && done && (
-              <tr className="border-t-2 border-line bg-bg-1 font-semibold">
+      {stacked ? (
+        <ul className="m-0 list-none border-t border-line p-0">
+          {page.map((r, i) => {
+            const empty = (c: Col) => r[c.key] === null || r[c.key] === undefined || r[c.key] === '';
+            const parts = detailCols.filter((c) => !empty(c));
+            return (
+              <li key={i} className="border-b border-line/60 px-4 py-2.5 last:border-b-0 @lg:px-5">
+                <div className="flex items-center gap-3">
+                  {picCol && !empty(picCol) && (
+                    <div className="shrink-0">
+                      <CellPic v={r[picCol.key]} />
+                    </div>
+                  )}
+                  <div className="min-w-0 grow text-[13.5px] leading-snug font-medium break-words">
+                    <TableCell c={headCol} v={r[headCol.key]} max={maxOf[headCol.key] ?? 0} href={headCol.link ? r[headCol.link] : undefined} />
+                  </div>
+                </div>
+                {parts.length > 0 && (
+                  <dl className="m-0 mt-1.5 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 text-[13px]">
+                    {parts.map((c) => (
+                      <Fragment key={c.key}>
+                        <dt className="text-fg-3">{c.label}</dt>
+                        <dd className={cx('m-0 min-w-0 break-words text-fg', NUMERIC.has(c.type) && 'tabular-nums')}>
+                          <TableCell c={c} v={r[c.key]} max={maxOf[c.key] ?? 0} href={c.link ? r[c.link] : undefined} />
+                        </dd>
+                      </Fragment>
+                    ))}
+                  </dl>
+                )}
+              </li>
+            );
+          })}
+          {totals.length > 0 && done && (
+            <li className="border-t-2 border-line bg-bg-1 px-4 py-2.5 @lg:px-5">
+              <div className="text-[13.5px] font-semibold">{tr('Total')}</div>
+              <dl className="m-0 mt-1.5 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 text-[13px]">
+                {cols
+                  .filter((c) => totals.includes(c.key))
+                  .map((c) => (
+                    <Fragment key={c.key}>
+                      <dt className="text-fg-3">{c.label}</dt>
+                      <dd className="m-0 min-w-0 font-semibold tabular-nums">{cellText({ ...c, type: c.type === 'bar' ? 'number' : c.type }, shown.reduce((m, r) => m + (num(r[c.key]) ?? 0), 0))}</dd>
+                    </Fragment>
+                  ))}
+              </dl>
+            </li>
+          )}
+        </ul>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-[13px]">
+            <thead>
+              <tr className="border-y border-line bg-bg-1">
                 {cols.map((c, ci) => {
-                  const sum = totals.includes(c.key) ? shown.reduce((m, r) => m + (num(r[c.key]) ?? 0), 0) : null;
+                  const on = sort?.key === c.key;
+                  const right = NUMERIC.has(c.type) && c.type !== 'bar' && c.type !== 'rating';
                   return (
-                    <td key={c.key} className={cx('px-3 py-1.5 first:pl-4 last:pr-4 @lg:first:pl-5 @lg:last:pr-5', sum !== null && 'text-right tabular-nums')}>
-                      {sum !== null ? cellText({ ...c, type: c.type === 'bar' ? 'number' : c.type }, sum) : ci === 0 ? tr('Total') : ''}
-                    </td>
+                    <th key={c.key} className={cx('px-3 py-1 font-medium whitespace-nowrap text-fg-3 first:pl-4 last:pr-4 @lg:first:pl-5 @lg:last:pr-5', right ? 'text-right' : 'text-left', sideways && ci === 0 && 'sticky left-0 z-[1] bg-bg-1')} aria-sort={on ? (sort!.down ? 'descending' : 'ascending') : undefined}>
+                      <button type="button" onClick={() => setSort(on ? { key: c.key, down: !sort!.down } : { key: c.key, down: NUMERIC.has(c.type) })} className={cx('inline-flex min-h-6 min-w-6 items-center gap-1 hover:text-fg', on && 'text-fg')}>
+                        {c.label}
+                        {on && (sort!.down ? <ArrowDown size={12} /> : <ArrowUp size={12} />)}
+                      </button>
+                    </th>
                   );
                 })}
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {page.map((r, i) => (
+                <tr key={i} className="border-b border-line/60 last:border-b-0 hover:bg-bg-1/60">
+                  {cols.map((c, ci) => (
+                    // Scrolling sideways: the first column stays in view and text columns keep room to read.
+                    <td key={c.key} className={cx('px-3 py-1.5 align-middle first:pl-4 last:pr-4 @lg:first:pl-5 @lg:last:pr-5', NUMERIC.has(c.type) && c.type !== 'bar' && c.type !== 'rating' && 'text-right whitespace-nowrap tabular-nums', sideways && (c.type === 'text' || c.type === 'md') && 'min-w-[8rem]', sideways && (c.type === 'tag' || c.type === 'date') && 'min-w-[8rem]', sideways && ci === 0 && 'sticky left-0 z-[1] bg-panel')}>
+                      <TableCell c={c} v={r[c.key]} max={maxOf[c.key] ?? 0} href={c.link ? r[c.link] : undefined} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+              {totals.length > 0 && done && (
+                <tr className="border-t-2 border-line bg-bg-1 font-semibold">
+                  {cols.map((c, ci) => {
+                    const sum = totals.includes(c.key) ? shown.reduce((m, r) => m + (num(r[c.key]) ?? 0), 0) : null;
+                    return (
+                      <td key={c.key} className={cx('px-3 py-1.5 first:pl-4 last:pr-4 @lg:first:pl-5 @lg:last:pr-5', sum !== null && 'text-right tabular-nums', sideways && ci === 0 && 'sticky left-0 z-[1] bg-bg-1')}>
+                        {sum !== null ? cellText({ ...c, type: c.type === 'bar' ? 'number' : c.type }, sum) : ci === 0 ? tr('Total') : ''}
+                      </td>
+                    );
+                  })}
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
       {(shown.length > PAGE && !all) || str(data.note) || q ? (
         <div className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-[12.5px] text-fg-3 @lg:px-5">
           {shown.length > PAGE && !all && (
@@ -316,7 +442,7 @@ function DataTable({ data, done }: { data: Data; done: boolean }) {
             </button>
           )}
           {q && <span>{tr('{0} of {1} rows').replace('{0}', fmtNum(shown.length)).replace('{1}', fmtNum(rows.length))}</span>}
-          {str(data.note) && <Md text={data.note} inline className="min-w-0 flex-1 text-fg-2" />}
+          {str(data.note) && <Md text={data.note} inline className="min-w-0 grow basis-64 text-fg-2" />}
         </div>
       ) : null}
     </Card>
@@ -365,15 +491,16 @@ export const useBoxWidth = useWidth;
 
 /** A tooltip over a drawing: what it is about, then each value (strong) with its swatch and name. */
 export function HoverTip({ x, y, width, title, rows }: { x: number; y: number; width: number; title?: string; rows: { color?: string; name?: string; value: string }[] }) {
-  const left = Math.min(Math.max(4, x + 12), Math.max(4, width - 200));
+  const ref = useRef<HTMLDivElement>(null);
+  const left = useTipLeft(ref, x, width);
   return (
-    <div className="pointer-events-none absolute z-10 max-w-[260px] min-w-[110px] rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-[12px] shadow-pop" style={{ left, top: Math.max(0, y) }}>
-      {title && <div className="mb-0.5 truncate text-[11.5px] text-fg-3">{title}</div>}
+    <div ref={ref} className="pointer-events-none absolute z-10 max-w-[min(260px,calc(100%-8px))] min-w-[110px] rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-[12px] shadow-pop" style={{ left, top: Math.max(0, y) }}>
+      {title && <div className="mb-0.5 text-[11.5px] break-words text-fg-3">{title}</div>}
       {rows.map((r, i) => (
-        <div key={i} className="flex items-center gap-2 whitespace-nowrap">
+        <div key={i} className="flex items-baseline gap-2">
           {r.color && <span className="inline-block h-2 w-2 shrink-0 rounded-[2px]" style={{ background: r.color }} />}
-          <span className="font-semibold text-fg tabular-nums">{r.value}</span>
-          {r.name && <span className="truncate text-fg-3">{r.name}</span>}
+          <span className="font-semibold whitespace-nowrap text-fg tabular-nums">{r.value}</span>
+          {r.name && <span className="min-w-0 break-words text-fg-3">{r.name}</span>}
         </div>
       ))}
     </div>
@@ -420,7 +547,7 @@ export function SliderRow({ label, value, min, max, step, onChange, disabled, te
           <span className="shrink-0 font-semibold tabular-nums">{text}</span>
         )}
       </div>
-      <input type="range" min={min} max={max} step={step} value={Math.min(max, Math.max(min, value))} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))} aria-label={label} className="mt-0.5 block h-4 w-full cursor-pointer accent-[var(--accent)] disabled:cursor-default disabled:opacity-60" />
+      <input type="range" min={min} max={max} step={step} value={Math.min(max, Math.max(min, value))} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))} aria-label={label} className="-mb-1 block h-6 w-full cursor-pointer accent-[var(--accent)] disabled:cursor-default disabled:opacity-60" />
     </div>
   );
 }
@@ -441,7 +568,7 @@ function StatTile({ s }: { s: Data }) {
   const change = s.change !== undefined && s.change !== null && str(s.change) !== '';
   return (
     <div className="flex min-w-0 flex-col rounded-xl bg-bg-1 px-3.5 py-3">
-      <div className="truncate text-[12.5px] text-fg-3">{textOf(s, 'label', 'name', 'title')}</div>
+      <div className="text-[12.5px] leading-snug break-words text-fg-3">{textOf(s, 'label', 'name', 'title')}</div>
       <div className="mt-0.5 flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
         <div className="min-w-0 text-[22px] leading-tight font-semibold tracking-tight tabular-nums">
           {n !== null ? (
@@ -523,7 +650,7 @@ function Heatmap({ data }: { data: Data }) {
     <Card>
       <Head title={data.title} />
       {nR > 0 && nC > 0 && (
-        <div ref={ref} className="relative" onPointerLeave={() => setHover(null)}>
+        <div ref={ref} className="relative" onPointerLeave={offUnlessTouch(() => setHover(null))}>
           {width > 0 && (
             <div className="grid gap-[2px]" style={{ gridTemplateColumns: `${labelW}px repeat(${nC}, minmax(0, 1fr))` }}>
               {Array.from({ length: nR }, (_, r) => (
@@ -608,11 +735,13 @@ function Gauge({ data }: { data: Data }) {
   };
   const gap = 2 / R / Math.PI;
   const band = at >= 0 ? bands[at] : null;
+  // A long band name wraps inside the dial (between the two end numbers), so the dial gets room for a second line.
+  const lift = band?.label && band.label.length > 14 ? 20 : 0;
   return (
     <Card>
       <Head title={data.label ?? data.title} sub={data.sub} />
       <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
-        <div className="relative shrink-0" style={{ width: W, height: cy0 + 22 }} role="meter" aria-valuenow={value ?? undefined} aria-valuemin={min} aria-valuemax={max} aria-label={str(data.label)}>
+        <div className="relative shrink-0" style={{ width: W, height: cy0 + 22 + lift }} role="meter" aria-valuenow={value ?? undefined} aria-valuemin={min} aria-valuemax={max} aria-label={str(data.label)}>
           <svg width={W} height={cy0 + 22} aria-hidden>
             {(!bands.length || bands[bands.length - 1].to < max) && <path d={arcPath(bands.length ? f(bands[bands.length - 1].to) + gap : 0, 1)} fill="none" stroke="var(--bg-3)" strokeWidth={stroke} />}
             {bands.map((b, i) => {
@@ -647,7 +776,9 @@ function Gauge({ data }: { data: Data }) {
           </div>
           {band?.label && (
             <div className="absolute inset-x-0 flex justify-center" style={{ top: cy0 - 6 }}>
-              <Chip tone={band.tone}>{band.label}</Chip>
+              <Chip tone={band.tone} className="!max-w-[9.5rem] !overflow-visible !rounded-xl !whitespace-normal text-center break-words">
+                {band.label}
+              </Chip>
             </div>
           )}
         </div>
@@ -744,12 +875,12 @@ function Breakdown({ data }: { data: Data }) {
         <>
           <div className="flex h-8 w-full gap-[2px] overflow-hidden rounded-lg" role="img" aria-label={parts.map((p) => p.name).join(', ')}>
             {parts.map((p, i) => (
-              <div key={i} onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)} className="h-full min-w-[3px] transition-opacity" style={{ flex: `${p.value} 1 0%`, background: swatch(i), opacity: hover === null || hover === i ? 1 : 0.45 }} />
+              <div key={i} onPointerEnter={() => setHover(i)} onPointerLeave={offUnlessTouch(() => setHover(null))} className="h-full min-w-[3px] transition-opacity" style={{ flex: `${p.value} 1 0%`, background: swatch(i), opacity: hover === null || hover === i ? 1 : 0.45 }} />
             ))}
           </div>
           <ul className="m-0 mt-3 list-none space-y-0.5 p-0">
             {parts.map((p, i) => (
-              <li key={i} onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)} className={cx('flex items-start gap-2.5 rounded-md px-1.5 py-1 text-[13.5px]', hover === i && 'bg-bg-2')}>
+              <li key={i} onPointerEnter={() => setHover(i)} onPointerLeave={offUnlessTouch(() => setHover(null))} className={cx('flex items-start gap-2.5 rounded-md px-1.5 py-1 text-[13.5px]', hover === i && 'bg-bg-2')}>
                 <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: swatch(i) }} />
                 <div className="min-w-0 flex-1">
                   <div>{p.name}</div>
@@ -1132,7 +1263,7 @@ function Calculator({ data, done }: { data: Data; done: boolean }) {
               <div className={cx('grid gap-2', big.length > 1 && 'grid-cols-2')}>
                 {big.map(({ o, v }, i) => (
                   <div key={i} className="min-w-0 rounded-xl bg-bg-1 px-3.5 py-3">
-                    <div className="truncate text-[12.5px] text-fg-3">{o.label}</div>
+                    <div className="text-[12.5px] leading-snug break-words text-fg-3">{o.label}</div>
                     <div className={cx('mt-0.5 text-[24px] leading-tight font-semibold tracking-tight tabular-nums', v === null && 'text-fg-3')}>{outText(o, v)}</div>
                   </div>
                 ))}
@@ -1313,80 +1444,153 @@ function Results({ data, done }: { data: Data; done: boolean }) {
   };
   const list = sorted ?? rows;
   let lastGroup = '';
+  // A few methods by more metrics than a table of that width holds turn sideways, a metric a row and a method a column, so that
+  // every number shows without scrolling the table.
+  const [boxRef, boxW] = useWidth<HTMLDivElement>();
+  const needW = 150 + metrics.length * 96;
+  const turned = boxW > 0 && rows.length > 0 && rows.length <= 3 && metrics.length > rows.length && needW > boxW;
+  // The baseline's name in the switch is cut short, so that the switch fits beside or under the title.
+  const [before, after = ''] = tr('Against {0}').split('{0}');
   return (
     <Card pad={false} className="overflow-hidden">
-      <div className="flex flex-wrap items-center gap-2 px-4 pt-4 pb-2.5 @lg:px-5">
-        <div className="min-w-0 flex-1">{str(data.title) && <h3 className="aui-h3">{str(data.title)}</h3>}</div>
-        {base && done && (
-          <Seg
-            size="sm"
-            options={[
-              { value: 'values', label: tr('Values') },
-              { value: 'diff', label: tr('Against {0}').replace('{0}', base.name) },
-            ]}
-            value={mode}
-            onChange={setMode}
-          />
+      <div ref={boxRef} className="flex flex-wrap items-center gap-2 px-4 pt-4 pb-2.5 @lg:px-5">
+        {/* The title keeps a line's width of its own: the switch goes under it rather than squeezing it. */}
+        <div className="min-w-0 grow basis-64">{str(data.title) && <h3 className="aui-h3">{str(data.title)}</h3>}</div>
+        {done && rows.length > 0 && (
+          <div className="flex max-w-full min-w-0 items-center gap-2">
+            {base && done && (
+              <Seg
+                size="sm"
+                options={[
+                  { value: 'values', label: tr('Values') },
+                  {
+                    value: 'diff',
+                    label: (
+                      <span title={tr('Against {0}').replace('{0}', base.name)}>
+                        {before}
+                        <span className="inline-block max-w-[10rem] truncate align-bottom @lg:max-w-[16rem]">{base.name}</span>
+                        {after}
+                      </span>
+                    ),
+                  },
+                ]}
+                value={mode}
+                onChange={setMode}
+              />
+            )}
+            <Copy text={latex} label={tr('Copy as LaTeX')} />
+          </div>
         )}
-        {done && rows.length > 0 && <Copy text={latex} label={tr('Copy as LaTeX')} />}
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-[13px]">
-          <thead>
-            <tr className="border-y border-line bg-bg-1">
-              <th className="sticky left-0 z-[1] bg-bg-1 px-4 py-1.5 text-left font-medium text-fg-3 @lg:px-5" />
-              {metrics.map((m, j) => {
-                const on = sort?.j === j;
-                return (
-                  <th key={j} className="px-3 py-1.5 text-right font-medium whitespace-nowrap text-fg-3 last:pr-4 @lg:last:pr-5" aria-sort={on ? ((hb[j] ? !sort.flip : sort.flip) ? 'descending' : 'ascending') : undefined}>
-                    <button type="button" onClick={() => clickSort(j)} title={hb[j] ? tr('Higher is better') : tr('Lower is better')} className={cx('inline-flex items-center gap-1 hover:text-fg', on && 'text-fg')}>
-                      {on && ((hb[j] ? !sort.flip : sort.flip) ? <ArrowDownWideNarrow size={13} /> : <ArrowUpNarrowWide size={13} />)}
-                      {m}
-                      <span className="font-normal opacity-70">{hb[j] ? '↑' : '↓'}</span>
-                    </button>
+      {turned ? (
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-[13px]">
+            <thead>
+              <tr className="border-y border-line bg-bg-1">
+                <th className="px-4 py-1.5" />
+                {rows.map((r) => (
+                  <th key={r.i} scope="col" className="px-3 py-1.5 text-right align-bottom font-normal last:pr-4">
+                    {r.group && <span className="block text-[10.5px] font-semibold tracking-wide text-fg-3 uppercase">{r.group}</span>}
+                    <span className="font-medium text-fg">{r.name}</span>
+                    {r.baseline && (
+                      <span className="block">
+                        <Chip className="!text-[10.5px]">{tr('Baseline')}</Chip>
+                      </span>
+                    )}
                   </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {metrics.map((m, j) => (
+                <tr key={j} className="border-b border-line/60">
+                  <th scope="row" className="w-[42%] px-4 py-1.5 text-left align-top font-normal text-fg-2">
+                    {m}
+                    {' '}
+                    <span className="text-fg-3 opacity-70" title={hb[j] ? tr('Higher is better') : tr('Lower is better')}>
+                      {hb[j] ? '↑' : '↓'}
+                    </span>
+                  </th>
+                  {rows.map((r) => (
+                    <td key={r.i} className="px-3 py-1.5 text-right align-top whitespace-nowrap tabular-nums last:pr-4">
+                      {cell(r, j)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-[13px]">
+            <thead>
+              <tr className="border-y border-line bg-bg-1">
+                <th className="sticky left-0 z-[1] bg-bg-1 px-4 py-1.5 text-left font-medium text-fg-3 @lg:px-5" />
+                {metrics.map((m, j) => {
+                  const on = sort?.j === j;
+                  return (
+                    <th key={j} className="px-3 py-1.5 text-right align-bottom font-medium text-fg-3 last:pr-4 @lg:last:pr-5" aria-sort={on ? ((hb[j] ? !sort.flip : sort.flip) ? 'descending' : 'ascending') : undefined}>
+                      <button type="button" onClick={() => clickSort(j)} title={hb[j] ? tr('Higher is better') : tr('Lower is better')} className={cx('inline-flex min-h-6 max-w-[9rem] min-w-[6.5rem] items-end justify-end gap-1 text-right hover:text-fg', on && 'text-fg')}>
+                        {on && ((hb[j] ? !sort.flip : sort.flip) ? <ArrowDownWideNarrow size={13} /> : <ArrowUpNarrowWide size={13} />)}
+                        {m}
+                        <span className="font-normal opacity-70">{hb[j] ? '↑' : '↓'}</span>
+                      </button>
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((r) => {
+                const head = !sorted && r.group && r.group !== lastGroup;
+                if (!sorted && r.group) lastGroup = r.group;
+                return (
+                  <Fragment key={r.i}>
+                    {head && (
+                      <tr>
+                        <td colSpan={metrics.length + 1} className="px-4 pt-3 pb-1 text-[11.5px] font-semibold tracking-wide text-fg-3 uppercase @lg:px-5">
+                          {r.group}
+                        </td>
+                      </tr>
+                    )}
+                    <tr className="border-b border-line/60 hover:bg-bg-1/60">
+                      <th scope="row" className="sticky left-0 z-[1] min-w-[8rem] bg-panel px-4 py-1.5 text-left align-top font-normal @lg:min-w-[9.5rem] @lg:px-5">
+                        <span className="font-medium text-fg">{r.name}</span>
+                        {r.baseline && <Chip className="ml-1.5 align-[1px] !text-[10.5px]">{tr('Baseline')}</Chip>}
+                        {(r.note || (sorted && r.group)) && <span className="block text-[11.5px] text-fg-3">{[sorted ? r.group : '', r.note].filter(Boolean).join(' · ')}</span>}
+                      </th>
+                      {metrics.map((_, j) => (
+                        <td key={j} className="px-3 py-1.5 text-right align-top whitespace-nowrap tabular-nums last:pr-4 @lg:last:pr-5">
+                          {cell(r, j)}
+                        </td>
+                      ))}
+                    </tr>
+                  </Fragment>
                 );
               })}
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((r) => {
-              const head = !sorted && r.group && r.group !== lastGroup;
-              if (!sorted && r.group) lastGroup = r.group;
-              return (
-                <Fragment key={r.i}>
-                  {head && (
-                    <tr>
-                      <td colSpan={metrics.length + 1} className="px-4 pt-3 pb-1 text-[11.5px] font-semibold tracking-wide text-fg-3 uppercase @lg:px-5">
-                        {r.group}
-                      </td>
-                    </tr>
-                  )}
-                  <tr className="border-b border-line/60 hover:bg-bg-1/60">
-                    <th scope="row" className="sticky left-0 z-[1] min-w-[9.5rem] bg-panel px-4 py-1.5 text-left align-top font-normal @lg:px-5">
-                      <span className="font-medium text-fg">{r.name}</span>
-                      {r.baseline && <Chip className="ml-1.5 align-[1px] !text-[10.5px]">{tr('Baseline')}</Chip>}
-                      {(r.note || (sorted && r.group)) && <span className="block text-[11.5px] text-fg-3">{[sorted ? r.group : '', r.note].filter(Boolean).join(' · ')}</span>}
-                    </th>
-                    {metrics.map((_, j) => (
-                      <td key={j} className="px-3 py-1.5 text-right align-top whitespace-nowrap tabular-nums last:pr-4 @lg:last:pr-5">
-                        {cell(r, j)}
-                      </td>
-                    ))}
-                  </tr>
-                </Fragment>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+            </tbody>
+          </table>
+        </div>
+      )}
+      {turned && rows.some((r) => r.note) && (
+        <div className="space-y-0.5 px-4 pt-2.5 text-[12px] text-fg-3">
+          {rows
+            .filter((r) => r.note)
+            .map((r) => (
+              <div key={r.i}>
+                <span className="font-medium text-fg-2">{r.name}:</span> {r.note}
+              </div>
+            ))}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-[12px] text-fg-3 @lg:px-5">
         {rows.length > 2 && (
           <span className="shrink-0">
             <b className="font-semibold text-fg-2">{tr('Best in bold')}</b> · <span className="underline decoration-1 underline-offset-[3px]">{tr('second underlined')}</span>
           </span>
         )}
-        {str(data.note) && <Md text={data.note} inline className="min-w-0 flex-1 text-fg-2" />}
+        {str(data.note) && <Md text={data.note} inline className="min-w-0 grow basis-64 text-fg-2" />}
       </div>
     </Card>
   );
@@ -1531,7 +1735,7 @@ function Sankey({ data }: { data: Data }) {
       <Head title={data.title} />
       <div ref={ref} className="relative">
         {width > 0 && links.length > 0 && (
-          <svg width={width} height={H} className="block overflow-visible" role="img" aria-label={nodes.map((n) => n.name).join(', ')} onPointerLeave={() => setHover(null)}>
+          <svg width={width} height={H} className="block overflow-visible" role="img" aria-label={nodes.map((n) => n.name).join(', ')} onPointerLeave={offUnlessTouch(() => setHover(null))}>
             {links.map((k, i) => {
               const x0 = xOf(k.from.layer) + nodeW;
               const x1 = xOf(k.to.layer);
@@ -1547,11 +1751,12 @@ function Sankey({ data }: { data: Data }) {
                   strokeWidth={k.w}
                   strokeOpacity={lit(k) ? (hover ? 0.55 : 0.32) : 0.1}
                   onPointerMove={(e) => setHover({ link: k, ...at(e) })}
+                  onPointerDown={(e) => setHover({ link: k, ...at(e) })}
                 />
               );
             })}
             {nodes.map((n, i) => (
-              <rect key={i} x={xOf(n.layer)} y={n.y} width={nodeW} height={n.h} rx={2} fill={n.color ?? 'var(--fg-3)'} onPointerMove={(e) => setHover({ node: n, ...at(e) })} />
+              <rect key={i} x={xOf(n.layer)} y={n.y} width={nodeW} height={n.h} rx={2} fill={n.color ?? 'var(--fg-3)'} onPointerMove={(e) => setHover({ node: n, ...at(e) })} onPointerDown={(e) => setHover({ node: n, ...at(e) })} />
             ))}
             {nodes.map((n, i) => {
               const right = xOf(n.layer) < width / 2;
@@ -1813,7 +2018,7 @@ function Histogram({ bins, stats, marks, unit }: { bins: Bin[]; stats: Summary |
   const gap = plotW / bins.length >= 6 ? 1 : 0;
   const hb = hover !== null ? bins[hover] : null;
   return (
-    <div ref={ref} className="relative" onPointerLeave={() => setHover(null)}>
+    <div ref={ref} className="relative" onPointerLeave={offUnlessTouch(() => setHover(null))}>
       {width > 0 && (
         <svg width={width} height={H} className="block overflow-visible" role="img" aria-label={tr('Histogram')}>
           {yTicks.map((t, i) => (
@@ -1951,7 +2156,7 @@ function BoxPlots({ groups, marks, unit }: { groups: BoxGroup[]; marks: RefMark[
   const g = hover !== null ? groups[hover] : null;
   return (
     <div>
-      <div ref={ref} className="relative" onPointerLeave={() => setHover(null)}>
+      <div ref={ref} className="relative" onPointerLeave={offUnlessTouch(() => setHover(null))}>
         {width > 0 && (
           <svg width={width} height={H} className="block overflow-visible" role="img" aria-label={groups.map((x) => x.name).join(', ')}>
             {ticks.map((t, i) => (
@@ -2249,7 +2454,7 @@ function Waterfall({ data, done }: { data: Data; done: boolean }) {
     const barW = Math.min(24, band * 0.6);
     const cxOf = (i: number) => axisW + band * i + band / 2;
     chart = (
-      <svg width={width} height={H} className="block overflow-visible" role="img" aria-label={bars.map((b) => b.label).join(', ')} onPointerLeave={() => setHover(null)}>
+      <svg width={width} height={H} className="block overflow-visible" role="img" aria-label={bars.map((b) => b.label).join(', ')} onPointerLeave={offUnlessTouch(() => setHover(null))}>
         {ticks.map((t, i) => (
           <g key={i}>
             <line x1={axisW} x2={axisW + plotW} y1={sy(t)} y2={sy(t)} stroke={t === 0 ? 'var(--viz-axis)' : 'var(--viz-grid)'} strokeWidth={1} shapeRendering="crispEdges" />
@@ -2314,7 +2519,7 @@ function Waterfall({ data, done }: { data: Data; done: boolean }) {
       }
     });
     chart = (
-      <svg width={width} height={H} className="block overflow-visible" role="img" aria-label={bars.map((b) => b.label).join(', ')} onPointerLeave={() => setHover(null)}>
+      <svg width={width} height={H} className="block overflow-visible" role="img" aria-label={bars.map((b) => b.label).join(', ')} onPointerLeave={offUnlessTouch(() => setHover(null))}>
         {ticks.map((t, i) => (
           <g key={i}>
             <line x1={sx(t)} x2={sx(t)} y1={0} y2={n * rowH} stroke={t === 0 ? 'var(--viz-axis)' : 'var(--viz-grid)'} strokeWidth={1} shapeRendering="crispEdges" />
@@ -2534,6 +2739,7 @@ function Treemap({ data, done }: { data: Data; done: boolean }) {
       <g
         key={key}
         onPointerMove={(e) => setHover({ key, ...point(e) })}
+        onPointerDown={(e) => setHover({ key, ...point(e) })}
         onClick={can ? () => go(opens) : undefined}
         onKeyDown={can ? keyed(opens) : undefined}
         role={can ? 'button' : undefined}
@@ -2577,6 +2783,7 @@ function Treemap({ data, done }: { data: Data; done: boolean }) {
           <rect x={t.x + 1} y={t.y + 1} width={t.w - 2} height={t.h - 2} rx={4} fill={wash(it.color, hover?.key === `i${i}` ? 26 : 16)} />
           <g
             onPointerMove={(e) => setHover({ key: `i${i}`, ...point(e) })}
+            onPointerDown={(e) => setHover({ key: `i${i}`, ...point(e) })}
             onClick={done ? () => go(it.name) : undefined}
             onKeyDown={done ? keyed(it.name) : undefined}
             role={done ? 'button' : undefined}
@@ -2627,7 +2834,7 @@ function Treemap({ data, done }: { data: Data; done: boolean }) {
       <div
         ref={ref}
         className="relative"
-        onPointerLeave={() => setHover(null)}
+        onPointerLeave={offUnlessTouch(() => setHover(null))}
         onKeyDown={(e) => {
           if (e.key === 'Escape' && group) go(null);
         }}
@@ -2659,13 +2866,13 @@ function Treemap({ data, done }: { data: Data; done: boolean }) {
             .map((r, i) => {
               const body = (
                 <>
-                  <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: r.color }} />
+                  <span className="mt-1 h-2.5 w-2.5 shrink-0 self-start rounded-[3px]" style={{ background: r.color }} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate">{r.name}</span>
-                    {r.note && <span className="block truncate text-[11.5px] text-fg-3">{r.note}</span>}
+                    <span className="block break-words">{r.name}</span>
+                    {r.note && <span className="block text-[11.5px] break-words text-fg-3">{r.note}</span>}
                   </span>
-                  <span className="shrink-0 font-medium tabular-nums">{v(r.value)}</span>
-                  <span className="w-11 shrink-0 text-right text-[12px] text-fg-3 tabular-nums">{whole ? shareText(r.value / whole) : ''}</span>
+                  <span className="shrink-0 self-start font-medium tabular-nums">{v(r.value)}</span>
+                  <span className="w-11 shrink-0 self-start text-right text-[12px] text-fg-3 tabular-nums">{whole ? shareText(r.value / whole) : ''}</span>
                 </>
               );
               return (
@@ -2824,10 +3031,10 @@ function Activity({ data }: { data: Data }) {
           {best && <Figure label={tr('Best day')} value={amount(best.v)} sub={fmtDate(best.d, 'dayMonth')} />}
         </div>
       )}
-      <div ref={box} className={cx('relative', ok && 'mt-4')} onPointerLeave={() => setHover(null)}>
+      <div ref={box} className={cx('relative', ok && 'mt-4')} onPointerLeave={offUnlessTouch(() => setHover(null))}>
         {ok && width > 0 && (
           <div ref={scroller} className="overflow-x-auto">
-            <svg width={svgW} height={topH + 7 * pitch} className="block" role="img" aria-label={str(data.title) || tr('Activity')} onPointerMove={onMove}>
+            <svg width={svgW} height={topH + 7 * pitch} className="block" role="img" aria-label={str(data.title) || tr('Activity')} onPointerMove={onMove} onPointerDown={onMove}>
               {months.map((m, k) => (
                 <text key={k} x={m.x} y={11} className="fill-fg-3 text-[11px]">
                   {m.text}
@@ -2912,11 +3119,11 @@ function MapValues({ data }: { data: Data }) {
                   <span className={cx('w-5 shrink-0 text-right text-[12.5px] font-semibold tabular-nums', i === 0 ? 'text-accent' : 'text-fg-3')}>{i + 1}</span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2 text-[13px]">
-                      <span className="truncate font-medium">{r.name}</span>
+                      <span className="min-w-0 font-medium break-words">{r.name}</span>
                       <span className="shrink-0 font-semibold tabular-nums">{r.value !== null ? numText(r.value, unit, prefix) : '—'}</span>
                     </div>
                     {r.value !== null && max > 0 && <Meter value={Math.abs(r.value)} max={max} thin color="var(--accent)" className="mt-1" />}
-                    {r.note && <div className="mt-0.5 truncate text-[11.5px] text-fg-3">{r.note}</div>}
+                    {r.note && <div className="mt-0.5 text-[11.5px] break-words text-fg-3">{r.note}</div>}
                   </div>
                 </div>
               )}

@@ -91,7 +91,7 @@ function Slider({ label, value, text, onChange, at, from, disabled }: { label: R
         <span className="min-w-0 text-fg-2">{label}</span>
         <span className="shrink-0 font-semibold tabular-nums">{text}</span>
       </div>
-      <input type="range" min={0} max={1000} step={1} value={Math.round(Math.max(0, Math.min(1, at(value))) * 1000)} disabled={disabled} onChange={(e) => onChange(from(Number(e.target.value) / 1000))} aria-label={typeof label === 'string' ? label : undefined} aria-valuetext={text} className="mt-0.5 block h-4 w-full cursor-pointer accent-[var(--accent)] disabled:cursor-default disabled:opacity-60" />
+      <input type="range" min={0} max={1000} step={1} value={Math.round(Math.max(0, Math.min(1, at(value))) * 1000)} disabled={disabled} onChange={(e) => onChange(from(Number(e.target.value) / 1000))} aria-label={typeof label === 'string' ? label : undefined} aria-valuetext={text} className="mt-0.5 block h-6 w-full cursor-pointer accent-[var(--accent)] disabled:cursor-default disabled:opacity-60" />
     </div>
   );
 }

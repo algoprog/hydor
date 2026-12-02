@@ -4,7 +4,7 @@ import { ArrowLeftRight, RotateCcw, Scan, Telescope } from 'lucide-react';
 import { LOCALE } from '../../../i18n/locale';
 import { tr } from '../../../i18n/runtime';
 import { cx } from '../../ui';
-import { arr, Card, Chip, Copy, fmtDate, fmtMinutes, fmtNum, fmtTime, Head, isObj, Md, num, obj, Section, seriesColor, str, textOf, useKept, yes, type AnswerUiView, type Data } from '../kit';
+import { arr, Card, Chip, Copy, fmtDate, fmtMinutes, fmtNum, fmtTime, Head, isObj, Md, num, obj, offUnlessTouch, Section, seriesColor, str, textOf, useKept, yes, type AnswerUiView, type Data } from '../kit';
 import { niceTicks } from '../charts';
 import { calcFormula, HoverTip, niceStep, NumBox, parseFormula, SliderRow, useBoxWidth } from './data';
 import { localPoint } from '../../../lib/convZoom';
@@ -835,14 +835,15 @@ function Graph({ data, done }: { data: Data; done: boolean }) {
       {fns.length > 0 && (
         <ul className="m-0 mb-2 list-none space-y-0.5 p-0 text-[12.5px]">
           {fns.map((fn, i) => (
-            <li key={i} className="flex min-w-0 items-center gap-2">
-              <span className="inline-block h-[2px] w-3.5 shrink-0 rounded-full" style={{ background: seriesColor(i) }} />
-              {fn.label && <span className="shrink-0 text-fg-2">{fn.label}</span>}
-              <span className="min-w-0 truncate text-fg-3" title={fn.text}>
-                y = {prettyFormula(fn.text)}
+            <li key={i} className="flex min-w-0 items-start gap-2">
+              <span className="mt-[0.6em] inline-block h-[2px] w-3.5 shrink-0 rounded-full" style={{ background: seriesColor(i) }} />
+              {/* The name and the formula wrap together, so a long one never runs past the card. */}
+              <span className="min-w-0 flex-1 break-words">
+                {fn.label && <span className="mr-2 text-fg-2">{fn.label}</span>}
+                <span className="text-fg-3">y = {prettyFormula(fn.text)}</span>
+                {done && !fn.ex && <span className="ml-2 text-[12px] text-err">{tr('could not be read')}</span>}
+                {done && fn.ex && unknown[i].length > 0 && <span className="ml-2 text-[12px] text-err">{tr('no value for {0}').replace('{0}', unknown[i].join(', '))}</span>}
               </span>
-              {done && !fn.ex && <span className="shrink-0 text-[12px] text-err">{tr('could not be read')}</span>}
-              {done && fn.ex && unknown[i].length > 0 && <span className="shrink-0 text-[12px] text-err">{tr('no value for {0}').replace('{0}', unknown[i].join(', '))}</span>}
             </li>
           ))}
         </ul>
@@ -889,7 +890,12 @@ function Graph({ data, done }: { data: Data; done: boolean }) {
                   <circle cx={sx(p.x)} cy={sy(p.y)} r={near === p ? 5 : 4} fill="var(--fg)" stroke="var(--panel)" strokeWidth={2} />
                   {p.label && points.length <= 16 && (
                     <text x={sx(p.x) + (sx(p.x) > axisW + plotW - 80 ? -8 : 8)} y={sy(p.y) - 8} textAnchor={sx(p.x) > axisW + plotW - 80 ? 'end' : 'start'} className="fill-fg-2 text-[11px]" style={{ paintOrder: 'stroke', stroke: 'var(--panel)', strokeWidth: 3, strokeLinejoin: 'round' }}>
-                      {p.label}
+                      {/* Cut to the room it has (about 6 px a letter) so a long label never runs past the card; the hover tip has it whole. */}
+                      {(() => {
+                        const room = sx(p.x) > axisW + plotW - 80 ? sx(p.x) - axisW - 8 : axisW + plotW + 4 - sx(p.x) - 8;
+                        const n = Math.max(6, Math.floor(room / 6));
+                        return p.label.length > n ? `${p.label.slice(0, n - 1)}…` : p.label;
+                      })()}
                     </text>
                   )}
                 </g>
@@ -909,7 +915,11 @@ function Graph({ data, done }: { data: Data; done: boolean }) {
               onPointerMove={(e) => {
                 setHover(axisW + Math.max(0, Math.min(plotW, localPoint(e, e.currentTarget).x)));
               }}
-              onPointerLeave={() => setHover(null)}
+              // A tap shows the values at that point and they stay until the next tap (a finger has no hover).
+              onPointerDown={(e) => {
+                setHover(axisW + Math.max(0, Math.min(plotW, localPoint(e, e.currentTarget).x)));
+              }}
+              onPointerLeave={offUnlessTouch(() => setHover(null))}
             />
           </svg>
         )}

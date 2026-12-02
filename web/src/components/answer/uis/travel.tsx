@@ -50,7 +50,7 @@ import { LOCALE } from '../../../i18n/locale';
 import { tr } from '../../../i18n/runtime';
 import { cx } from '../../ui';
 import { niceTicks, useWidth } from '../charts';
-import { arr, Card, Chip, compact, fmtDate, fmtMinutes, fmtMoney, fmtNum, fmtTime, Head, isObj, LinkOut, MapBox, mapPoints, mapsLink, Md, NameLink, num, obj, parseDate, Pic, Section, Seg, seriesColor, Stars, str, textOf, TONE, toneOf, useAui, useKept, useNow, usePicOk, usePicsOk, WithPic, yes, type AnswerUiView, type Data, type MapPoint, type Tone } from '../kit';
+import { arr, Card, Chip, compact, fmtDate, fmtMinutes, fmtMoney, fmtNum, fmtTime, Head, isObj, LinkOut, MapBox, mapPoints, mapsLink, Md, NameLink, num, obj, offUnlessTouch, parseDate, Pic, Section, Seg, seriesColor, Stars, str, textOf, TONE, toneOf, useAui, useKept, useNow, usePicOk, usePicsOk, WithPic, yes, type AnswerUiView, type Data, type MapPoint, type Tone } from '../kit';
 import { HoverTip } from './data';
 
 // ---- places on a map --------------------------------------------------------------------------------------------------
@@ -84,7 +84,8 @@ function Places({ data }: { data: Data }) {
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 items-baseline gap-2">
                   {num_ !== null && <NoPicNumber src={p.image} n={num_} />}
-                  <span className="line-clamp-2 font-semibold">
+                  {/* The name wraps whole: it is what the row is about (two lines cut it short on a phone). */}
+                  <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">
                     <NameLink url={p.url}>{str(p.name)}</NameLink>
                   </span>
                 </div>
@@ -251,7 +252,7 @@ function Weather({ data }: { data: Data }) {
               <div key={i} className="grid grid-cols-[minmax(64px,auto)_24px_minmax(0,1fr)_auto] items-center gap-x-3 py-1.5 text-[13px] @lg:grid-cols-[96px_24px_minmax(0,1fr)_44px_minmax(110px,180px)]">
                 <span className="font-medium">{dayName(d.date)}</span>
                 <WIcon icon={d.icon} words={d.condition} size={18} />
-                <span className="truncate text-fg-3">{str(d.condition)}</span>
+                <span className="min-w-0 text-fg-3">{str(d.condition)}</span>
                 <span className={cx('hidden text-right text-[12px] tabular-nums @lg:block', rain && rain >= 30 ? 'text-info' : 'text-fg-3')}>{rain !== null && rain > 0 ? `${fmtNum(rain)}%` : ''}</span>
                 <span className="col-span-4 flex items-center gap-2 tabular-nums @lg:col-span-1">
                   <span className="w-8 text-right text-fg-3">{deg(lo)}</span>
@@ -267,7 +268,7 @@ function Weather({ data }: { data: Data }) {
       )}
       {(str(data.note) || str(obj(data.source).name)) && (
         <div className="mt-2 text-[12px] text-fg-3">
-          {str(data.note) && <Md text={data.note} inline />} {str(obj(data.source).name) && <Chip className="ml-1">{`${str(obj(data.source).name)} · ${unit}`}</Chip>}
+          {str(data.note) && <Md text={data.note} inline />} {str(obj(data.source).name) && <Chip className="whitespace-normal! ml-1">{`${str(obj(data.source).name)} · ${unit}`}</Chip>}
         </div>
       )}
     </Card>
@@ -461,11 +462,12 @@ function Place({ data }: { data: Data }) {
                         const now = coversToday(h.day, today);
                         return (
                           <div key={i} className={cx('flex items-baseline justify-between gap-3', now ? 'font-semibold text-fg' : 'text-fg-2')}>
-                            <span className="flex items-center gap-1.5">
+                            {/* Today's dot follows the day's last word; short hours ("9:00–17:00") stay in one piece. */}
+                            <span className="min-w-0 [overflow-wrap:anywhere]">
                               {h.day}
-                              {now && <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent" title={tr('Today')} />}
+                              {now && <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-accent align-middle" title={tr('Today')} />}
                             </span>
-                            <span className="text-right tabular-nums">{h.hours}</span>
+                            <span className={cx('text-right tabular-nums', h.hours.length <= 16 && 'shrink-0 whitespace-nowrap')}>{h.hours}</span>
                           </div>
                         );
                       })}
@@ -475,7 +477,7 @@ function Place({ data }: { data: Data }) {
                 {phone && (
                   <div className={row}>
                     <Phone size={14} className={icon} />
-                    <a href={`tel:${phone.replace(/[^\d+]/g, '')}`} className="text-fg-2 tabular-nums hover:text-accent">
+                    <a href={`tel:${phone.replace(/[^\d+]/g, '')}`} className="-my-0.5 py-0.5 text-fg-2 tabular-nums hover:text-accent">
                       {phone}
                     </a>
                   </div>
@@ -483,7 +485,7 @@ function Place({ data }: { data: Data }) {
                 {site && (
                   <div className={row}>
                     <Globe size={14} className={icon} />
-                    <LinkOut url={site} className="min-w-0" />
+                    <LinkOut url={site} className="min-h-6 min-w-0" />
                   </div>
                 )}
                 {points.length > 0 && <MapBox points={points} numbered={false} height={170} />}
@@ -588,7 +590,7 @@ function Itinerary({ data, done }: { data: Data; done: boolean }) {
               <div className="relative flex shrink-0 flex-col items-center">
                 <span className="relative z-[1] grid h-8 w-8 place-items-center rounded-full bg-bg-2 text-fg-2" title={kind.label()}>
                   <Icon size={15} />
-                  {n !== null && showPins && <span className="absolute -top-1.5 -left-1.5 grid h-[18px] w-[18px] place-items-center rounded-full border-2 border-panel bg-accent text-[9.5px] font-semibold text-accent-fg">{n}</span>}
+                  {n !== null && showPins && <span className="absolute -top-1.5 -left-1.5 grid h-[18px] w-[18px] place-items-center rounded-full border-2 border-panel bg-accent text-[10px] font-semibold text-accent-fg">{n}</span>}
                 </span>
                 {i < items.length - 1 && <span className="absolute top-8 -bottom-4 w-px bg-line" aria-hidden />}
               </div>
@@ -717,29 +719,32 @@ function Directions({ data }: { data: Data }) {
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
           <Icon size={18} />
         </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-1.5 leading-snug font-semibold">
-            <span>{from}</span>
-            {from && to && <ArrowRight size={14} className="shrink-0 text-fg-3" />}
-            <span>{to}</span>
-          </div>
-          {(str(data.duration) || facts.length > 0) && (
-            <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-[13px] text-fg-3">
-              {str(data.duration) && <span className="text-[20px] font-semibold text-fg tabular-nums">{str(data.duration)}</span>}
-              {facts.map((f, i) => (
-                <span key={i} className="tabular-nums">
-                  {i > 0 || str(data.duration) ? '· ' : ''}
-                  {f}
-                </span>
-              ))}
+        {/* The link to Google Maps goes under the route when both do not fit side by side (on a phone). */}
+        <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-3 gap-y-1">
+          <div className="min-w-0 grow basis-48">
+            <div className="flex flex-wrap items-center gap-x-1.5 leading-snug font-semibold [overflow-wrap:anywhere]">
+              <span className="min-w-0">{from}</span>
+              {from && to && <ArrowRight size={14} className="shrink-0 text-fg-3" />}
+              <span className="min-w-0">{to}</span>
             </div>
+            {(str(data.duration) || facts.length > 0) && (
+              <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-[13px] text-fg-3">
+                {str(data.duration) && <span className="text-[20px] font-semibold text-fg tabular-nums">{str(data.duration)}</span>}
+                {facts.map((f, i) => (
+                  <span key={i} className="tabular-nums">
+                    {i > 0 || str(data.duration) ? '· ' : ''}
+                    {f}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+          {maps && (
+            <LinkOut url={maps} className="mt-0.5 min-h-6 shrink-0 text-[12.5px]">
+              Google Maps
+            </LinkOut>
           )}
         </div>
-        {maps && (
-          <LinkOut url={maps} className="mt-0.5 shrink-0 text-[12.5px]">
-            Google Maps
-          </LinkOut>
-        )}
       </div>
       {path.length > 1 && !offline && <MapBox points={path} route ends numbered={false} height={260} className="rounded-none border-y border-line" />}
       {steps.length > 0 && (
@@ -752,15 +757,18 @@ function Directions({ data }: { data: Data }) {
                 <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-bg-2 text-fg-2">
                   <Turn size={14} />
                 </span>
-                <div className="min-w-0 flex-1 pt-1 text-[13.5px]">
-                  <Md text={text} inline />
-                </div>
-                {(str(s.distance) || str(s.duration)) && (
-                  <div className="shrink-0 pt-0.5 text-right text-[12px] leading-tight text-fg-3 tabular-nums">
-                    {str(s.distance) && <div className="font-medium text-fg-2">{str(s.distance)}</div>}
-                    {str(s.duration) && <div>{str(s.duration)}</div>}
+                {/* The distance and time sit on the right; when they are too long to leave the instruction room, they go under it. */}
+                <div className="flex min-w-0 flex-1 flex-wrap justify-between gap-x-3 gap-y-0.5">
+                  <div className="min-w-0 grow basis-40 pt-1 text-[13.5px] [overflow-wrap:anywhere]">
+                    <Md text={text} inline />
                   </div>
-                )}
+                  {(str(s.distance) || str(s.duration)) && (
+                    <div className="ml-auto max-w-full min-w-0 pt-0.5 text-right text-[12px] leading-tight text-fg-3 tabular-nums [overflow-wrap:anywhere]">
+                      {str(s.distance) && <div className="font-medium text-fg-2">{str(s.distance)}</div>}
+                      {str(s.duration) && <div>{str(s.duration)}</div>}
+                    </div>
+                  )}
+                </div>
               </li>
             );
           })}
@@ -771,12 +779,12 @@ function Directions({ data }: { data: Data }) {
           <h4 className="aui-h4 mb-1.5">{tr('Other ways')}</h4>
           <ul className="m-0 list-none space-y-2 p-0">
             {alts.map((a, i) => (
-              <li key={i} className="flex items-start justify-between gap-3 text-[13px]">
-                <div className="min-w-0">
+              <li key={i} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-0.5 text-[13px]">
+                <div className="min-w-0 grow basis-48 [overflow-wrap:anywhere]">
                   <div className="font-medium">{textOf(a, 'name', 'mode', 'title')}</div>
                   {str(a.note) && <Md text={a.note} className="text-[12.5px] text-fg-3" />}
                 </div>
-                <div className="shrink-0 text-right leading-tight tabular-nums">
+                <div className="ml-auto max-w-full min-w-0 text-right leading-tight tabular-nums [overflow-wrap:anywhere]">
                   <div className="font-semibold">{str(a.duration)}</div>
                   {str(a.distance) && <div className="text-[12px] text-fg-3">{str(a.distance)}</div>}
                 </div>
@@ -974,7 +982,7 @@ function StayCard({ s, pin, cur }: { s: Data; pin: number | null; cur: string })
         {amenities.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1">
             {amenities.slice(0, 4).map((a, k) => (
-              <Chip key={k}>{a}</Chip>
+              <Chip className="whitespace-normal!" key={k}>{a}</Chip>
             ))}
             {amenities.length > 4 && <Chip>{`+${amenities.length - 4}`}</Chip>}
           </div>
@@ -1161,10 +1169,11 @@ function WorldClock({ data, done }: { data: Data; done: boolean }) {
         return (
           <div key={i} className={cx(grid, 'gap-y-1.5 border-t border-line/70 py-2')}>
             <div className="min-w-0">
-              <div className="truncate leading-snug font-medium">{z.city || z.tz}</div>
-              {z.note && <div className="truncate text-[12px] text-fg-3">{z.note}</div>}
+              <div className="leading-snug font-medium [overflow-wrap:anywhere]">{z.city || z.tz}</div>
+              {z.note && <div className="text-[12px] text-fg-3 [overflow-wrap:anywhere]">{z.note}</div>}
             </div>
-            <div className="relative order-last col-span-2 h-5 overflow-hidden rounded-md bg-bg-2 @lg:order-none @lg:col-span-1" onPointerMove={track} onPointerLeave={() => setHover(null)}>
+            {/* A tap on a day's bar shows every city's time then, and keeps it until the next tap. */}
+            <div className="relative order-last col-span-2 h-5 overflow-hidden rounded-md bg-bg-2 @lg:order-none @lg:col-span-1" onPointerMove={track} onPointerDown={track} onPointerLeave={offUnlessTouch(() => setHover(null))}>
               {b?.map(([a, c], k) => <span key={k} className="absolute inset-y-0" style={{ left: at(a), width: at(c - a), background: 'var(--viz-1)', opacity: 0.35 }} />)}
               {b &&
                 runs.map(([a, c], k) => (b.some(([x, y]) => (a + c) / 2 >= x && (a + c) / 2 < y) ? <span key={`r${k}`} className="absolute inset-y-0" style={{ left: at(a), width: at(c - a), background: 'var(--viz-1)' }} /> : null))}
@@ -1269,7 +1278,7 @@ function Currency({ data, done }: { data: Data; done: boolean }) {
             <span className="font-semibold text-accent">{right}</span>
             <span className="truncate">{currencyName(right)}</span>
           </div>
-          <div className="mt-0.5 truncate text-[26px] leading-tight font-semibold tabular-nums">{right ? currencyText(result, right) : '—'}</div>
+          <div className="mt-0.5 text-[26px] leading-tight font-semibold tabular-nums [overflow-wrap:anywhere]">{right ? currencyText(result, right) : '—'}</div>
         </div>
       </div>
       {(r !== null || str(data.as_of)) && (
@@ -1334,13 +1343,14 @@ function inkOn(hex: string): string {
 }
 
 /** A line's badge: its kind's icon and its name, in its own colour when it has one. */
-function LineBadge({ line, mode, color }: { line: string; mode: string; color: string }) {
+function LineBadge({ line, mode, color, className }: { line: string; mode: string; color: string; className?: string }) {
   const Icon = TRANSIT[mode];
   if (!line && !Icon) return <span />;
   return (
-    <span className={cx('inline-flex h-6 items-center gap-1 justify-self-start rounded-md px-1.5 text-[12px] font-bold whitespace-nowrap', !color && 'bg-bg-2 text-fg')} style={color ? { background: color, color: inkOn(color) } : undefined}>
+    // A long line name wraps inside its badge (at most 7 rem wide in its own column) rather than pushing the destination out of the card.
+    <span className={cx('inline-flex min-h-6 max-w-full items-center gap-1 justify-self-start rounded-md px-1.5 py-0.5 text-[12px] leading-tight font-bold [overflow-wrap:anywhere]', !color && 'bg-bg-2 text-fg', className)} style={color ? { background: color, color: inkOn(color) } : undefined}>
       {Icon && <Icon size={13} className="shrink-0" />}
-      {line}
+      <span className="min-w-0">{line}</span>
     </span>
   );
 }
@@ -1389,7 +1399,9 @@ function Departures({ data, done }: { data: Data; done: boolean }) {
         )}
       </div>
       {rows.length > 0 && (
-        <ol className="m-0 grid list-none grid-cols-[auto_auto_minmax(0,1fr)_auto] gap-x-3 border-t border-line px-4 pb-1 @md:grid-cols-[auto_auto_minmax(0,1fr)_auto_auto] @lg:px-5">
+        // On a phone the line's badge goes in front of the destination instead of a column of its own, which leaves the
+        // destination room to read (a column beside it squeezed long names into a few letters a line).
+        <ol className="m-0 grid list-none grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 border-t border-line px-4 pb-1 @md:grid-cols-[auto_auto_minmax(0,1fr)_auto_auto] @lg:px-5">
           <li className="col-span-full hidden grid-cols-subgrid items-end pt-2.5 pb-1.5 @md:grid" aria-hidden>
             <span className={head}>{tr('Departure')}</span>
             <span className={head}>{tr('Line')}</span>
@@ -1403,15 +1415,21 @@ function Departures({ data, done }: { data: Data; done: boolean }) {
             return (
               <li key={r.i} className={cx('col-span-full grid grid-cols-subgrid items-center border-line/70 py-2.5', k ? 'border-t' : '@md:border-t', gone && 'opacity-50')}>
                 <div className="leading-tight tabular-nums">
-                  <div className={cx('text-[14px] font-semibold', r.cancelled && 'text-fg-3 line-through')}>{fmtTime(r.d.time ?? r.d.departure)}</div>
+                  <div className={cx('text-[14px] font-semibold whitespace-nowrap', r.cancelled && 'text-fg-3 line-through')}>{fmtTime(r.d.time ?? r.d.departure)}</div>
                   {!r.cancelled && r.delay > 0 && <div className="text-[11.5px] font-semibold text-warn">{`+${r.delay}`}</div>}
                   {!r.cancelled && !r.delay && r.late && <div className="text-[11.5px] font-semibold text-warn">{tr('Late')}</div>}
                 </div>
-                <LineBadge line={r.line} mode={r.mode} color={r.color} />
+                <div className="hidden @md:block">
+                  <LineBadge line={r.line} mode={r.mode} color={r.color} className="@md:max-w-[7rem]" />
+                </div>
                 <div className="min-w-0">
-                  <div className={cx('truncate font-semibold', r.cancelled && 'text-fg-3 line-through')}>{str(r.d.destination ?? r.d.to ?? r.d.direction)}</div>
+                  {/* The destination is the key fact: it wraps (a long one is not cut short). */}
+                  <div className={cx('leading-snug font-semibold [overflow-wrap:anywhere]', r.cancelled && 'text-fg-3 line-through')}>
+                    {(r.line || TRANSIT[r.mode]) && <LineBadge line={r.line} mode={r.mode} color={r.color} className="mr-1.5 @md:hidden" />}
+                    {str(r.d.destination ?? r.d.to ?? r.d.direction)}
+                  </div>
                   {(via || r.platform) && (
-                    <div className="truncate text-[12px] text-fg-3">
+                    <div className="text-[12px] leading-snug text-fg-3 [overflow-wrap:anywhere]">
                       {r.platform && <span className="@md:hidden">{`${tr('Platform {0}').replace('{0}', r.platform)}${via ? ' · ' : ''}`}</span>}
                       {via && tr('via {0}').replace('{0}', via)}
                     </div>
@@ -1515,6 +1533,15 @@ function ProfileChart({ pts, marks, unit, feet }: { pts: ElePoint[]; marks: { d:
   };
   const hv = hover === null ? null : h(eleAt(hover));
   const grade = hover === null ? null : gradeAt(hover);
+  // The waypoint under the pointer or a tap names itself in the tip, so one left out above the chart can still be read.
+  const nearMark =
+    hover === null
+      ? undefined
+      : named
+          .map((m) => ({ m, gap: Math.abs(sx(m.d) - sx(hover)) }))
+          .filter((x) => x.gap <= 12)
+          .sort((a, b) => a.gap - b.gap)[0]?.m;
+  const leave = offUnlessTouch(() => setHover(null));
   return (
     <div ref={ref} className="relative">
       {width > 0 && (
@@ -1554,7 +1581,7 @@ function ProfileChart({ pts, marks, unit, feet }: { pts: ElePoint[]; marks: { d:
               <circle cx={sx(hover)} cy={sy(hv)} r={4} fill={seriesColor(0)} stroke="var(--panel)" strokeWidth={2} />
             </g>
           )}
-          <rect x={axisW} y={padT} width={plotW} height={plotH} fill="transparent" onPointerMove={onMove} onPointerLeave={() => setHover(null)} />
+          <rect x={axisW} y={padT} width={plotW} height={plotH} fill="transparent" onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={leave} />
         </svg>
       )}
       {hover !== null && hv !== null && (
@@ -1562,7 +1589,7 @@ function ProfileChart({ pts, marks, unit, feet }: { pts: ElePoint[]; marks: { d:
           x={sx(hover)}
           y={Math.max(0, sy(hv) - 62)}
           width={width}
-          title={`${fmtNum(hover, { maximumFractionDigits: 2 })} ${unit}`}
+          title={`${nearMark ? `${nearMark.label} · ` : ''}${fmtNum(hover, { maximumFractionDigits: 2 })} ${unit}`}
           rows={[
             { color: seriesColor(0), value: `${fmtNum(Math.round(hv))} ${hu}`, name: tr('Elevation') },
             ...(grade !== null ? [{ value: `${grade > 0.0005 ? '+' : grade < -0.0005 ? '−' : ''}${fmtNum(Math.abs(grade * 100), { maximumFractionDigits: 0 })}%`, name: tr('Grade') }] : []),

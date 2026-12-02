@@ -31,7 +31,7 @@ import { LOCALE } from '../../../i18n/locale';
 import { tr } from '../../../i18n/runtime';
 import { mu } from '../../../lib/machine';
 import { cx } from '../../ui';
-import { arr, Btn, Card, Chip, Copy, download, fmtDate, fmtNum, fmtTime, Head, hostOf, isObj, Md, NameLink, num, obj, parseDate, Pic, Seg, Stars, str, textOf, useAui, useKept, usePicOk, usePicsOk, Video, WithPic, words, youTubeId, type AnswerUiView, type Data } from '../kit';
+import { arr, Btn, Card, Chip, Copy, download, fmtDate, fmtNum, fmtTime, Head, hostOf, isObj, Md, NameLink, num, obj, offUnlessTouch, parseDate, Pic, Seg, Stars, str, textOf, useAui, useKept, usePicOk, usePicsOk, Video, WithPic, words, youTubeId, type AnswerUiView, type Data } from '../kit';
 import { Exposure } from './media-exposure';
 
 // ---- small parts these views share ------------------------------------------------------------------------------------
@@ -154,7 +154,7 @@ function Credit({ shot }: { shot: Shot }) {
   return (
     <span className="mt-0.5 block text-[11px] text-fg-3">
       {isWeb(shot.page) ? (
-        <a href={shot.page} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-fg hover:underline">
+        <a href={shot.page} target="_blank" rel="noopener noreferrer" className="-my-1 inline-flex min-h-6 items-center gap-1 hover:text-fg hover:underline">
           {shot.credit || hostOf(shot.page)}
           <ExternalLink size={10} className="shrink-0 opacity-70" />
         </a>
@@ -364,7 +364,7 @@ function Videos({ data, done }: { data: Data; done: boolean }) {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className={cx('line-clamp-2 text-[13px] leading-snug font-medium', i === cur && 'text-accent')}>{str(x.title) || hostOf(u)}</span>
-                      {str(x.channel ?? x.author) && <span className="block truncate text-[12px] text-fg-3">{str(x.channel ?? x.author)}</span>}
+                      {str(x.channel ?? x.author) && <span className="line-clamp-2 text-[12px] text-fg-3">{str(x.channel ?? x.author)}</span>}
                       {!thumbOk[i] && len && <span className="block text-[11.5px] text-fg-3 tabular-nums">{len}</span>}
                     </span>
                   </button>
@@ -440,10 +440,10 @@ function AudioPlayer({ data, done }: { data: Data; done: boolean }) {
           const on = cur === i;
           const name = t.title || t.src.split(/[\\/]/).pop() || t.src;
           return (
-            <li key={i} className={cx('flex items-center gap-3 rounded-xl px-2 py-2 transition-colors', on ? 'bg-bg-1' : 'hover:bg-bg-1/70')}>
-              {t.image && <Pic src={t.image} alt="" zoom={false} className="h-12 w-12 shrink-0 rounded-lg" />}
+            <li key={i} className={cx('flex items-center gap-2.5 rounded-xl px-2 py-2 transition-colors @md:gap-3', on ? 'bg-bg-1' : 'hover:bg-bg-1/70')}>
+              {t.image && <Pic src={t.image} alt="" zoom={false} className="h-10 w-10 shrink-0 rounded-lg @md:h-12 @md:w-12" />}
               {!coverOk[i] && (
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-bg-2 text-fg-3">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-bg-2 text-fg-3 @md:h-12 @md:w-12">
                   <Music size={18} />
                 </span>
               )}
@@ -463,8 +463,10 @@ function AudioPlayer({ data, done }: { data: Data; done: boolean }) {
                   />
                 )}
                 {failed[i] && <div className="text-[12px] text-err">{tr('This file could not be played.')}</div>}
+                {/* On a narrow card the length goes under the names, so they keep the width beside the player's button. */}
+                {(on && length > 0 ? true : t.duration) && <div className="text-[12px] text-fg-3 tabular-nums @md:hidden">{on && length > 0 ? `${clock(time)} / ${clock(length)}` : t.duration}</div>}
               </div>
-              <span className="shrink-0 text-[12px] text-fg-3 tabular-nums">{on && length > 0 ? `${clock(time)} / ${clock(length)}` : t.duration}</span>
+              <span className="hidden shrink-0 text-[12px] text-fg-3 tabular-nums @md:inline">{on && length > 0 ? `${clock(time)} / ${clock(length)}` : t.duration}</span>
               {local && t.src ? (
                 <button type="button" disabled={!done} onClick={() => play(i)} aria-label={on && playing ? tr('Pause') : tr('Play')} title={on && playing ? tr('Pause') : tr('Play')} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent text-accent-fg transition-opacity hover:opacity-90 disabled:opacity-50">
                   {on && playing ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" className="ml-0.5" />}
@@ -620,7 +622,7 @@ function MediaItem({ it, kind, done }: { it: Data; kind: string; done: boolean }
           {genres.length > 0 && (
             <div className="mt-1.5 flex flex-wrap gap-1">
               {genres.map((g, i) => (
-                <Chip key={i}>{g}</Chip>
+                <Chip key={i} className="whitespace-normal!">{g}</Chip>
               ))}
             </div>
           )}
@@ -647,13 +649,13 @@ function MediaItem({ it, kind, done }: { it: Data; kind: string; done: boolean }
                 ))}
               {where.map((w, i) =>
                 isWeb(w.url) ? (
-                  <a key={i} href={w.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-bg-2 px-2 text-[12px] font-medium text-fg transition-colors hover:bg-bg-3">
+                  <a key={i} href={w.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-lg bg-bg-2 px-2 py-1 text-[12px] font-medium text-fg transition-colors hover:bg-bg-3">
                     <K.icon size={12} className="text-fg-3" />
                     {w.name}
                     <ExternalLink size={10} className="opacity-60" />
                   </a>
                 ) : (
-                  <span key={i} className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-bg-2 px-2 text-[12px] font-medium text-fg-2">
+                  <span key={i} className="inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-lg bg-bg-2 px-2 py-1 text-[12px] font-medium text-fg-2">
                     <K.icon size={12} className="text-fg-3" />
                     {w.name}
                   </span>
@@ -905,13 +907,13 @@ function Events({ data, done }: { data: Data; done: boolean }) {
                 {(e.price || e.tags.length > 0 || over || (done && d)) && (
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
                     {e.price && (
-                      <Chip tone={/^(free|gratis)\b/i.test(e.price) ? 'good' : 'neutral'}>
+                      <Chip tone={/^(free|gratis)\b/i.test(e.price) ? 'good' : 'neutral'} className="whitespace-normal!">
                         <Ticket size={11} className="shrink-0" />
                         {e.price}
                       </Chip>
                     )}
                     {e.tags.map((t, k) => (
-                      <Chip key={k}>{t}</Chip>
+                      <Chip key={k} className="whitespace-normal!">{t}</Chip>
                     ))}
                     {over && <Chip>{tr('Over')}</Chip>}
                     {done && d && !over && (
@@ -1040,7 +1042,7 @@ function Palette({ data, done }: { data: Data; done: boolean }) {
                     {c.role && <span className="text-[12px] text-fg-3">{c.role}</span>}
                   </div>
                   <div className="mt-0.5 flex flex-wrap gap-x-3 font-mono text-[11.5px] text-fg-2">
-                    <button type="button" onClick={() => copy(c.hex)} className="inline-flex items-center gap-1 font-medium text-fg hover:text-accent">
+                    <button type="button" onClick={() => copy(c.hex)} className="inline-flex min-h-6 items-center gap-1 font-medium text-fg hover:text-accent">
                       {c.hex}
                       {copied === c.hex && <Check size={12} strokeWidth={2.5} className="text-ok" />}
                     </button>
@@ -1100,7 +1102,7 @@ function StoryMeta({ s }: { s: Story }) {
       {source && <span className="font-semibold text-fg-2">{source}</span>}
       {source && s.date && <span aria-hidden>·</span>}
       {s.date && <time dateTime={s.date}>{storyDate(s.date)}</time>}
-      {s.tag && <Chip className="ml-0.5">{s.tag}</Chip>}
+      {s.tag && <Chip className="ml-0.5 whitespace-normal!">{s.tag}</Chip>}
     </div>
   );
 }
@@ -1255,7 +1257,7 @@ function AnnotatedImage({ data, done }: { data: Data; done: boolean }) {
                   aria-label={`${i + 1}. ${s.label}`}
                   aria-expanded={tip === i}
                   onPointerEnter={(e) => e.pointerType === 'mouse' && setOver(i)}
-                  onPointerLeave={() => setOver(null)}
+                  onPointerLeave={offUnlessTouch(() => setOver(null))}
                   onClick={() => pin(i)}
                   className={cx(
                     'absolute grid h-6 w-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-accent text-[11.5px] leading-none font-bold text-accent-fg tabular-nums shadow-[0_1px_5px_rgba(0,0,0,0.5)] ring-2 ring-white transition-[scale,opacity] duration-150 outline-none focus-visible:ring-4',
@@ -1291,7 +1293,7 @@ function AnnotatedImage({ data, done }: { data: Data; done: boolean }) {
             <li
               key={i}
               onPointerEnter={(e) => e.pointerType === 'mouse' && setListed(i)}
-              onPointerLeave={() => setListed(null)}
+              onPointerLeave={offUnlessTouch(() => setListed(null))}
               onClick={() => hasPic && placed(s) && pin(i)}
               className={cx('flex min-w-0 gap-2.5 rounded-lg px-2 py-1.5 text-[13px] transition-colors', lit === i && 'bg-accent-soft', done && hasPic && placed(s) && 'cursor-pointer')}
             >
@@ -1598,16 +1600,16 @@ function FretChart({ frets, fingers, barre }: { frets: (number | null)[]; finger
   // The nut shows when the chord sits in the first five frets; else the box starts at its lowest fret, named beside it.
   const base = hi <= 5 ? 1 : lo;
   const rows = Math.min(7, Math.max(4, hi - base + 1));
-  const gap = n <= 4 ? 17 : 14;
-  const fy = 17;
+  const gap = n <= 4 ? 18 : 15;
+  const fy = 18;
   // Room on the left for the fret the box starts at, when it does not start at the nut.
-  const left = base === 1 ? 11 : 26;
-  const top = 17;
+  const left = base === 1 ? 12 : 28;
+  const top = 18;
   const W = left + gap * (n - 1) + 9;
   const H = top + fy * rows + 5;
   const x = (i: number) => left + gap * i;
   const y = (f: number) => top + (f - base + 0.5) * fy;
-  const r = 5.6;
+  const r = 6.5;
   const shown = (f: number) => f >= base && f < base + rows;
   const onBarre = (i: number, f: number | null) => !!barre && f === barre.fret && i + 1 >= barre.from && i + 1 <= barre.to;
   const barreFinger = barre ? (fingers[barre.from - 1] ?? 1) : null;
@@ -1616,7 +1618,7 @@ function FretChart({ frets, fingers, barre }: { frets: (number | null)[]; finger
       {base === 1 ? (
         <rect x={left - 1} y={top - 3.5} width={gap * (n - 1) + 2} height={4} rx={1} fill="var(--fg)" />
       ) : (
-        <text x={left - 7} y={y(base)} dy="0.35em" textAnchor="end" className="fill-fg-2 text-[9.5px] font-medium">
+        <text x={left - 7} y={y(base)} dy="0.35em" textAnchor="end" className="fill-fg-2 text-[10.5px] font-medium">
           {tr('{0}fr').replace('{0}', String(base))}
         </text>
       )}
@@ -1637,7 +1639,7 @@ function FretChart({ frets, fingers, barre }: { frets: (number | null)[]; finger
         <g>
           <rect x={x(barre.from - 1) - r} y={y(barre.fret) - r} width={x(barre.to - 1) - x(barre.from - 1) + 2 * r} height={2 * r} rx={r} fill="var(--fg)" />
           {barreFinger !== null && (
-            <text x={(x(barre.from - 1) + x(barre.to - 1)) / 2} y={y(barre.fret)} dy="0.35em" textAnchor="middle" fill="var(--panel)" className="text-[8.5px] font-bold">
+            <text x={(x(barre.from - 1) + x(barre.to - 1)) / 2} y={y(barre.fret)} dy="0.35em" textAnchor="middle" fill="var(--panel)" className="text-[10px] font-bold">
               {barreFinger}
             </text>
           )}
@@ -1648,7 +1650,7 @@ function FretChart({ frets, fingers, barre }: { frets: (number | null)[]; finger
           <g key={i}>
             <circle cx={x(i)} cy={y(f)} r={r} fill="var(--fg)" />
             {fingers[i] ? (
-              <text x={x(i)} y={y(f)} dy="0.35em" textAnchor="middle" fill="var(--panel)" className="text-[8.5px] font-bold">
+              <text x={x(i)} y={y(f)} dy="0.35em" textAnchor="middle" fill="var(--panel)" className="text-[10px] font-bold">
                 {fingers[i]}
               </text>
             ) : null}
@@ -1951,7 +1953,7 @@ function Chords({ data, done }: { data: Data; done: boolean }) {
               {s.label && <div className="mb-1 shrink-0 pt-1 text-[12px] font-semibold text-fg-3 @md:mb-0 @md:w-16">{s.label}</div>}
               <div className="grid min-w-0 flex-1 grid-cols-2 gap-1 @sm:grid-cols-4">
                 {s.bars.map((bar, bi) => (
-                  <div key={bi} className={cx('flex min-w-0 items-center gap-3 rounded-md px-2.5 py-1 transition-colors', now?.bar === `${si}:${bi}` ? 'bg-accent-soft' : 'bg-bg-1')}>
+                  <div key={bi} className={cx('flex min-w-0 items-center gap-1.5 rounded-md px-2 py-1 transition-colors', now?.bar === `${si}:${bi}` ? 'bg-accent-soft' : 'bg-bg-1')}>
                     {bar.map((c, ci) =>
                       playable ? (
                         <button
@@ -1959,8 +1961,8 @@ function Chords({ data, done }: { data: Data; done: boolean }) {
                           type="button"
                           onClick={() => playOne(c)}
                           onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(c)}
-                          onPointerLeave={() => setHover(null)}
-                          className={cx('rounded text-[14px] font-semibold transition-colors hover:text-accent', now?.bar === `${si}:${bi}` && now.chord === c && 'text-accent')}
+                          onPointerLeave={offUnlessTouch(() => setHover(null))}
+                          className={cx('-my-1 inline-flex min-h-6 min-w-6 items-center justify-center rounded px-1 text-[14px] font-semibold transition-colors hover:text-accent', now?.bar === `${si}:${bi}` && now.chord === c && 'text-accent')}
                         >
                           {c}
                         </button>

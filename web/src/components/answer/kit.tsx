@@ -492,9 +492,10 @@ export function KeyValues({ rows, className, cols = 1 }: { rows: { label: unknow
   return (
     <dl className={cx('grid gap-x-6', cols === 2 ? '@md:grid-cols-2' : '', className)}>
       {list.map((r, i) => (
+        // A long label wraps within 60% of the row and the value keeps at least 40%, so neither is squeezed to a sliver.
         <div key={i} className="flex min-w-0 items-baseline justify-between gap-4 border-b border-line/70 py-1.5 text-[13.5px] last:border-b-0">
-          <dt className="shrink-0 text-fg-3">{str(r.label)}</dt>
-          <dd className="m-0 min-w-0 text-right font-medium text-fg">
+          <dt className="max-w-[60%] shrink-0 text-fg-3">{str(r.label)}</dt>
+          <dd className="m-0 min-w-0 grow basis-[40%] text-right font-medium text-fg">
             <Md text={r.value} inline />
             {str(r.note) && <span className="block text-[12px] font-normal text-fg-3">{str(r.note)}</span>}
           </dd>
@@ -528,21 +529,34 @@ export function Card({ children, className, pad = true }: { children: ReactNode;
 export function Head({ title, sub, kicker, aside, className, url }: { title?: unknown; sub?: unknown; kicker?: unknown; aside?: ReactNode; className?: string; url?: unknown }) {
   if (!str(title) && !str(sub) && !str(kicker) && !aside) return null;
   return (
-    <div className={cx('mb-3 flex min-w-0 items-start justify-between gap-3', className)}>
-      <div className="min-w-0">
+    // The title keeps room of its own (14rem): what sits on its right goes under it, to the right, when both do not fit.
+    <div className={cx('mb-3 flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-2', className)}>
+      <div className="min-w-0 grow basis-56">
         {str(kicker) && <div className="mb-0.5 text-[11.5px] font-semibold tracking-wide text-accent uppercase">{str(kicker)}</div>}
         {str(title) && <h3 className="aui-h3">{url ? <NameLink url={url}>{str(title)}</NameLink> : str(title)}</h3>}
         {str(sub) && <Md text={sub} className="mt-0.5 text-[13px] text-fg-3" inline />}
       </div>
-      {aside && <div className="shrink-0">{aside}</div>}
+      {aside && <div className="ml-auto max-w-full shrink-0">{aside}</div>}
     </div>
   );
+}
+
+/**
+ * For a part that shows more while a pointer rests on it (a chart's values, a lit row): a mouse leaving hides it again, a
+ * finger leaving does not. A tap enters and leaves at once and a phone has no hover, so what a tap showed stays until the
+ * next tap. Use as onPointerLeave={offUnlessTouch(() => setHover(null))}.
+ */
+export function offUnlessTouch(hide: () => void) {
+  return (e: { pointerType?: string }) => {
+    if (e.pointerType !== 'touch') hide();
+  };
 }
 
 /** Choices side by side, one picked: a segmented control. */
 export function Seg<T extends string | number>({ options, value, onChange, className, size = 'md' }: { options: { value: T; label: ReactNode }[]; value: T; onChange: (v: T) => void; className?: string; size?: 'sm' | 'md' }) {
   return (
-    <div role="tablist" className={cx('inline-flex max-w-full overflow-x-auto rounded-lg bg-bg-2 p-0.5', className)}>
+    // Options that do not fit on one line go on the next (on a phone a sideways scroll would hide them).
+    <div role="tablist" className={cx('inline-flex max-w-full flex-wrap overflow-x-auto rounded-lg bg-bg-2 p-0.5', className)}>
       {options.map((o) => (
         <button
           key={String(o.value)}
@@ -552,7 +566,8 @@ export function Seg<T extends string | number>({ options, value, onChange, class
           onClick={() => onChange(o.value)}
           className={cx(
             'shrink-0 rounded-md font-medium whitespace-nowrap transition-colors',
-            size === 'sm' ? 'px-2 py-0.5 text-[12px]' : 'px-2.5 py-1 text-[12.5px]',
+            // 24px at least, the size a finger can hit (WCAG 2.5.8).
+            size === 'sm' ? 'min-h-6 px-2 py-0.5 text-[12px]' : 'px-2.5 py-1 text-[12.5px]',
             o.value === value ? 'bg-panel text-fg shadow-sm' : 'text-fg-3 hover:text-fg',
           )}
         >
@@ -635,7 +650,7 @@ export function LinkOut({ url, children, className, icon = true }: { url: unknow
     host = new URL(u).hostname.replace(/^www\./, '');
   } catch {}
   return (
-    <a href={u} target="_blank" rel="noopener noreferrer" className={cx('inline-flex min-w-0 items-center gap-1 text-accent hover:underline', className)}>
+    <a href={u} target="_blank" rel="noopener noreferrer" className={cx('inline-flex max-w-full min-w-0 items-center gap-1 text-accent hover:underline', className)}>
       <span className="truncate">{children ?? host}</span>
       {icon && <ExternalLink size={12} className="shrink-0 opacity-70" />}
     </a>
@@ -658,8 +673,10 @@ export function NameLink({ url, children, className }: { url: unknown; children?
   const u = webLink(url);
   if (!u) return children === undefined || children === null || children === '' ? null : <span className={className}>{children}</span>;
   const text = children === undefined || children === null || children === '' ? hostOf(u) || u : children;
-  // A name in words: its last word goes with the ↗, so the ↗ never wraps onto a line of its own.
-  const words = typeof text === 'string' ? /^([\s\S]*?)(\S+)\s*$/.exec(text) : null;
+  // A name in words: its last word goes with the ↗, so the ↗ never wraps onto a line of its own. A long last word (a model's
+  // or a file's name) breaks like the rest, only its last letters kept with the ↗, so it never runs past the card.
+  const m = typeof text === 'string' ? /^([\s\S]*?)(\S+)\s*$/.exec(text) : null;
+  const words = m && m[2].length > 14 ? [m[0], m[1] + m[2].slice(0, -4), m[2].slice(-4)] : m;
   const icon = <ExternalLink aria-hidden className="ml-[0.25em] inline h-[0.8em] w-[0.8em] shrink-0 align-[-0.04em] text-accent opacity-80" />;
   return (
     <a
@@ -669,7 +686,9 @@ export function NameLink({ url, children, className }: { url: unknown; children?
       title={hostOf(u) || undefined}
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
-      className={cx('underline decoration-line-2 decoration-1 underline-offset-[3px] transition-colors hover:text-accent hover:decoration-accent focus-visible:text-accent', className)}
+      // A taller place to tap (24 px and more on a phone) that moves nothing: padding does not move a link in a line of text,
+      // and the margin takes it back where the link stands alone (in a row of flex items).
+      className={cx('-my-1 py-1 underline decoration-line-2 decoration-1 underline-offset-[3px] transition-colors hover:text-accent hover:decoration-accent focus-visible:text-accent', className)}
     >
       {words ? (
         <>
@@ -723,7 +742,7 @@ export function More<T>({ items, n = 6, render, className, more }: { items: T[];
     <>
       <div className={className}>{shown.map(render)}</div>
       {shown.length < items.length && (
-        <button type="button" onClick={() => setAll(true)} className="mt-2 inline-flex items-center gap-1 text-[12.5px] font-medium text-fg-3 transition-colors hover:text-fg">
+        <button type="button" onClick={() => setAll(true)} className="mt-1.5 inline-flex min-h-6 items-center gap-1 text-[12.5px] font-medium text-fg-3 transition-colors hover:text-fg">
           <ChevronDown size={14} />
           {more ?? tr('Show all {0}').replace('{0}', String(items.length))}
         </button>
