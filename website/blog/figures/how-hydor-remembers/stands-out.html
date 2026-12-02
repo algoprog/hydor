@@ -7,19 +7,28 @@
 </div>
 <div class="fig-controls" role="group" aria-label="How a note is picked">
 <button type="button" class="fig-btn" data-mode="fixed" aria-pressed="true">A fixed cut at 0.30</button>
-<button type="button" class="fig-btn" data-mode="z" aria-pressed="false">Stands out: z ≥ 2.3</button>
+<button type="button" class="fig-btn" data-mode="z" aria-pressed="false">Stands out: z ≥ 2.47</button>
 </div>
 </div>
 <div class="hr-so-chart" role="img" aria-label="A histogram of dots: how alike each of 88 example notes is to the request, from 0 to 0.8. For a short question the dots cluster around 0.20, for a long brief around 0.44."></div>
 <div class="hr-so-key"><span><i style="--c: var(--w1)"></i>Bears on the request</span><span><i style="--c: #7d8799"></i>Does not</span><span class="hr-so-keyring"><i class="ring"></i>Best 5%, left out of the mean and spread</span></div>
 <p class="hr-so-read" aria-live="polite"></p>
+<div class="hr-so-n">
+<div class="fig-controls" role="group" aria-label="How many notes there are">
+<button type="button" class="fig-btn" data-n="0" aria-pressed="false">60 notes</button>
+<button type="button" class="fig-btn" data-n="1" aria-pressed="false">150</button>
+<button type="button" class="fig-btn" data-n="2" aria-pressed="true">500</button>
+<button type="button" class="fig-btn" data-n="3" aria-pressed="false">1,000</button>
 </div>
-<div class="stats" role="group" aria-label="What the replay of 782 messages found">
-<div class="stat"><b data-count-to="1.7">1.7</b><span>notes for a first message, not 1.0</span></div>
-<div class="stat"><b data-count-to="22" data-suffix="%">22%</b><span>get nothing, not 39%</span></div>
-<div class="stat"><b data-count-to="43" data-suffix="%">43%</b><span>of the helpful notes found, not 24%</span></div>
-<div class="stat"><b data-count-to="42" data-suffix="%">42%</b><span>of those given help, not 36%</span></div>
+<p class="hr-so-nread" aria-live="polite"></p>
 </div>
-<p class="hr-so-evalnote">Bar 2.3 against the earlier 2.6, over 782 messages of 242 sessions, 42 judged by hand.</p>
-<figcaption>The 88 dots are an illustration, made to match the two means in the app's own measurement (0.20 for a short question, 0.44 for a long brief); the real similarities differ. The mean, the spread, the bar of 2.3 and the cut of 0.30 are the app's. The four numbers are measured.</figcaption>
+</div>
+<div class="stats" role="group" aria-label="What the December replay found for first messages">
+<div class="stat"><b data-count-to="1.77">1.77</b><span>notes for a first message, not 3.10</span></div>
+<div class="stat"><b data-count-to="0.70">0.70</b><span>of them unrelated, not 1.55</span></div>
+<div class="stat"><b data-count-to="20" data-suffix="%">20%</b><span>judged clearly helpful, not 15%</span></div>
+<div class="stat"><b data-count-to="74" data-suffix="%">74%</b><span>of the helpful notes found, not 95%</span></div>
+</div>
+<p class="hr-so-evalnote">December's test: 40 sessions, 934 messages, the old code against the new, judged blind. It is every change together (the bar, the floor and the conversation), not the bar alone.</p>
+<figcaption>The 88 dots are an illustration, made to match the two means in the app's own measurement (0.20 for a short question, 0.44 for a long brief); the real similarities differ. The bar is the app's own, z ≥ Φ⁻¹(1 − α / n), with α 0.6 and 88 notes; the chance passes under a fixed 2.3 assume a bell-shaped spread. The four numbers are measured.</figcaption>
 </figure>

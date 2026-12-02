@@ -79,8 +79,8 @@
 }
 
 /* ---------- timeline ---------- */
-[data-fig^="how-hydor-remembers-"] .hr-tl-track { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); margin: 6px 0 4px; padding-top: 4px; }
-[data-fig^="how-hydor-remembers-"] .hr-tl-track::before { content: ''; position: absolute; left: 10%; right: 10%; top: 17px; height: 2px; background: var(--line-2); border-radius: 1px; }
+[data-fig^="how-hydor-remembers-"] .hr-tl-track { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); margin: 6px 0 4px; padding-top: 4px; }
+[data-fig^="how-hydor-remembers-"] .hr-tl-track::before { content: ''; position: absolute; left: 8.33%; right: 8.33%; top: 17px; height: 2px; background: var(--line-2); border-radius: 1px; }
 [data-fig^="how-hydor-remembers-"] .hr-tl-n { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
 [data-fig^="how-hydor-remembers-"] .hr-tl-n i {
   position: relative; z-index: 1; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
@@ -168,6 +168,10 @@
 [data-fig^="how-hydor-remembers-"] .hr-so-band { fill: rgb(138 168 255 / 0.1); transition: opacity 0.5s var(--ease); }
 [data-fig^="how-hydor-remembers-"] .hr-so-read { margin: 10px 0 0; min-height: 3.2em; font-size: 13.5px; line-height: 1.55; color: var(--fg-2); }
 [data-fig^="how-hydor-remembers-"] .hr-so-read b { color: var(--fg); font-weight: 600; }
+[data-fig^="how-hydor-remembers-"] .hr-so-n { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+[data-fig^="how-hydor-remembers-"] .hr-so-n .fig-controls { margin: 0; }
+[data-fig^="how-hydor-remembers-"] .hr-so-nread { margin: 8px 0 0; min-height: 3.2em; font-size: 13.5px; line-height: 1.55; color: var(--fg-2); }
+[data-fig^="how-hydor-remembers-"] .hr-so-nread b { color: var(--fg); font-weight: 600; }
 [data-fig^="how-hydor-remembers-"] .hr-so-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 12px; color: var(--fg-3); }
 [data-fig^="how-hydor-remembers-"] .hr-so-key span { display: inline-flex; align-items: center; gap: 6px; }
 [data-fig^="how-hydor-remembers-"] .hr-so-key i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); display: inline-block; }
