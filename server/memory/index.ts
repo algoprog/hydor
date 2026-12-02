@@ -28,8 +28,6 @@ import { cursorOf, expireDue, keepBlock, keptBlock, learnOn, markGiven, memoryOn
 import { helperAsk, tidy, tidyDue, titlesFor, untitled } from './tidy.ts';
 import { messageQuery, lastTypedMessage, threadText } from './thread.ts';
 import { memoryTools } from './tools.ts';
-import { refreshHubness } from './hub.ts';
-import { memoryTuning } from './search.ts';
 import { requestText } from './typed.ts';
 import { startTranscriptVectors } from './transcripts.ts';
 import { startAnchors } from './upkeep.ts';
@@ -277,12 +275,6 @@ export const memory: Feature = {
         if (expireDue(d.db)) changed(d);
       } catch (e) {
         console.warn(`[memory] expiry: ${(e as Error).message}`);
-      }
-      // The hubness correction (off while hubWeight is 0) keeps each note's hubness up to date.
-      try {
-        if (memoryTuning.hubWeight > 0) refreshHubness(d.db);
-      } catch (e) {
-        console.warn(`[memory] hubness: ${(e as Error).message}`);
       }
       const now = Date.now();
       if (memoryOn(d.db) && tidyOn(d.db) && tidyDue(d.db, now))

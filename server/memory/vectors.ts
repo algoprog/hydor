@@ -176,32 +176,28 @@ function block(db: DB, p: Place): Block | null {
 
 export interface VectorHit {
   id: number;
-  /** Cosine similarity with the query (of the stored, quantized vector), less the note's hubness offset when `adjust` was given. */
+  /** Cosine similarity with the query (of the stored, quantized vector). */
   score: number;
-  /** The cosine itself, when `adjust` made the score another number. */
-  cosine?: number;
 }
 
 /** Keeps the k best of what it is offered. */
 class Best {
   ids: number[] = [];
   scores: number[] = [];
-  raws: number[] = [];
   constructor(private k: number) {}
   get floor() {
     return this.ids.length < this.k ? -Infinity : this.scores[this.scores.length - 1];
   }
-  offer(id: number, s: number, raw = s) {
+  offer(id: number, s: number) {
     if (s <= this.floor) return;
     let i = this.scores.length;
     while (i > 0 && this.scores[i - 1] < s) i--;
     this.scores.splice(i, 0, s);
     this.ids.splice(i, 0, id);
-    this.raws.splice(i, 0, raw);
-    if (this.ids.length > this.k) this.ids.pop(), this.scores.pop(), this.raws.pop();
+    if (this.ids.length > this.k) this.ids.pop(), this.scores.pop();
   }
   hits(): VectorHit[] {
-    return this.ids.map((id, i) => ({ id, score: this.scores[i], ...(this.raws[i] !== this.scores[i] ? { cosine: this.raws[i] } : {}) }));
+    return this.ids.map((id, i) => ({ id, score: this.scores[i] }));
   }
 }
 
@@ -238,20 +234,18 @@ export function bulkStats(scores: number[]): ScanStats {
 
 /**
  * The notes nearest a query vector in these places (or all), best first, at least `min` alike. `stats`, given, is
- * filled with how alike the query is to the bulk of them (search.ts judges what stands out by it). `adjust` gives a
- * note's hubness offset (hub.ts), taken off its score before it is ranked and counted in `stats`; `min` is on the cosine.
+ * filled with how alike the query is to the bulk of them (search.ts judges what stands out by it).
  */
-export function nearest(db: DB, places: Place[] | 'all', q: ArrayLike<number>, o: { k: number; min?: number; now?: number; skip?: Set<number>; stats?: ScanStats; adjust?: ((id: number) => number) | null }): VectorHit[] {
+export function nearest(db: DB, places: Place[] | 'all', q: ArrayLike<number>, o: { k: number; min?: number; now?: number; skip?: Set<number>; stats?: ScanStats }): VectorHit[] {
   memorySchema(db);
   const now = o.now ?? Date.now();
   const t = queryTable(q);
   const best = new Best(o.k);
   const min = o.min ?? -Infinity;
   const all: number[] = [];
-  const seen = (id: number, raw: number) => {
-    const s = o.adjust ? raw - o.adjust(id) : raw;
+  const seen = (id: number, s: number) => {
     if (o.stats) all.push(s);
-    if (raw >= min) best.offer(id, s, raw);
+    if (s >= min) best.offer(id, s);
   };
   for (const p of places === 'all' ? vectorPlaces(db) : places) {
     const b = block(db, p);

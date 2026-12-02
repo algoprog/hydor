@@ -10,7 +10,6 @@ import type { MemoryEntry, MemoryKind } from '../../shared/memory.ts';
 import type { DB } from '../db.ts';
 import { queryVector } from './embed.ts';
 import { entries, memorySchema, placeSql, words, type Place } from './store.ts';
-import { hubOffsets } from './hub.ts';
 import { BYTES, nearest, queryTable, scale, scoreAt, VECTOR_MODEL, type ScanStats } from './vectors.ts';
 
 /**
@@ -20,11 +19,9 @@ import { BYTES, nearest, queryTable, scale, scoreAt, VECTOR_MODEL, type ScanStat
  *   `recall`, and for a later message.
  * - startFloor: the lowest cosine of a note given without asking (start, later messages, Custom's block).
  * - ctxWeight: the share of the message in the vector a later message is searched by (the rest is its conversation).
- * - hubWeight: how much of a note's hubness (its mean cosine to the user's past messages) is taken off its similarity;
- *   0 is off.
  * - alphaWiki, wikiFloor: the same two for an article of the project's wiki; alphaSkill: the same bar for a skill.
  */
-export const memoryTuning = { alphaStart: 0.6, alphaTurn: 0.08, startFloor: 0.25, ctxWeight: 0.6, hubWeight: 0, alphaWiki: 0.3, wikiFloor: 0.3, alphaSkill: 0.3 };
+export const memoryTuning = { alphaStart: 0.6, alphaTurn: 0.08, startFloor: 0.25, ctxWeight: 0.6, alphaWiki: 0.3, wikiFloor: 0.3, alphaSkill: 0.3 };
 
 /** The lowest stand-out bar, however few notes there are. */
 export const Z_LOWEST = 2.0;
@@ -242,7 +239,7 @@ export interface Found {
   /** Found by its words (the rank in that list), by its meaning (the similarity), or both. */
   wordRank?: number;
   meaning?: number;
-  /** How far its similarity stands above the request's mean to all notes, in standard deviations (hubness corrected when memoryTuning.hubWeight is on). */
+  /** How far its similarity stands above the request's mean to all notes, in standard deviations. */
   z?: number;
   /** Bears on the query: it stands out in meaning, or is among the best by words when meaning is not at hand, or it
    * holds a rare exact name the query writes. */
@@ -290,16 +287,15 @@ export async function findNotes(
   const byWords = fts ? wordHits(db, o.places, fts, { limit: pool, now, kinds: o.kinds }) : [];
   const vec = o.vector !== undefined ? o.vector : o.query.trim() ? await queryVector(db, o.query, { wait: o.wait }) : null;
   const stats: ScanStats = { n: 0, mean: 0, sd: 0 };
-  const byMeaning = vec ? nearest(db, o.places, vec, { k: pool, min: FLOOR, now, stats, adjust: hubOffsets(db, o.places, memoryTuning.hubWeight) }) : [];
+  const byMeaning = vec ? nearest(db, o.places, vec, { k: pool, min: FLOOR, now, stats }) : [];
   if (o.stats) Object.assign(o.stats, stats);
   const byName = exactHits(db, o.places, o.query, { now, kinds: o.kinds });
-  const fused = new Map<number, { rrf: number; wordRank?: number; meaning?: number; adjusted?: number; exact?: boolean }>();
+  const fused = new Map<number, { rrf: number; wordRank?: number; meaning?: number; exact?: boolean }>();
   byWords.forEach((id, i) => fused.set(id, { rrf: W_WORDS / (RRF_K + i + 1), wordRank: i }));
   byMeaning.forEach((h, i) => {
     const f = fused.get(h.id) ?? { rrf: 0 };
     f.rrf += W_MEANING / (RRF_K + i + 1);
-    f.meaning = h.cosine ?? h.score;
-    f.adjusted = h.score;
+    f.meaning = h.score;
     fused.set(h.id, f);
   });
   byName.forEach((id, i) => {
@@ -312,7 +308,7 @@ export async function findNotes(
   const found: Found[] = [];
   for (const e of entries(db, { ids: [...fused.keys()], live: now, kinds: o.kinds, limit: fused.size })) {
     const f = fused.get(e.id)!;
-    const b = f.meaning != null ? bears(f.adjusted ?? f.meaning, stats, o.alpha) : { relevant: !vec && (f.wordRank ?? 99) < 5 };
+    const b = f.meaning != null ? bears(f.meaning, stats, o.alpha) : { relevant: !vec && (f.wordRank ?? 99) < 5 };
     // What is given without asking also needs a cosine of its own: how many notes there are decides the bar, not this.
     if (o.unasked && b.relevant && f.meaning != null && f.meaning < memoryTuning.startFloor && !f.exact) b.relevant = false;
     found.push({ entry: e, score: f.rrf * boost(e, now), wordRank: f.wordRank, meaning: f.meaning, z: b.z, relevant: b.relevant || !!f.exact, ...(f.exact ? { exact: true } : {}) });
