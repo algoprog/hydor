@@ -12,6 +12,7 @@ A job is any of these:
 
 - a background task of one of your sessions: a command, a monitor (a watch on a log or a program) or a subagent of the agent's own program, such as Claude Code's. Sessions you run outside Hydor, in VS Code or a terminal, show theirs too;
 - work an agent started as a job, or left running on its own (see [How agents put work here](#how-agents-put-work-here));
+- a [SLURM job](#slurm-jobs) an agent submitted, on this computer or on a cluster it reaches over ssh;
 - a run of [Experiments](/guide/experiments) that is running or waiting in its queue;
 - a Hydor subagent, a session that another session started for part of its job, while it works (see [Subagents](/guide/sessions#subagents)).
 
@@ -54,7 +55,8 @@ A queued job has not started yet. Its row says why:
 
 - **Waits for** and the names of other jobs: it starts once they have all finished well. Click a name to find its row. The jobs that others wait for say **Then:** and who comes next;
 - **Next in queue** and the queue's name, or its place, such as "3rd in queue gpu": a queue runs one job at a time, in the order they came, across all your sessions. The first in line may still be waiting for another job, and the ones behind it wait too;
-- **Waiting for a free GPU** or **Waiting for a free slot**: an Experiments run waits for room (see [How the queue chooses](/guide/experiments#how-the-queue-chooses)).
+- **Waiting for a free GPU** or **Waiting for a free slot**: an Experiments run waits for room (see [How the queue chooses](/guide/experiments#how-the-queue-chooses));
+- a [SLURM job](#slurm-jobs) says why its cluster holds it back, such as "In the cluster’s queue: other jobs come first (Priority)".
 
 When the jobs ahead of it have estimates, it also says when it should start, such as "starts in about 40 min".
 
@@ -66,7 +68,7 @@ Some commands never finish by themselves: a development server, a web or API ser
 
 Work an agent [left running on its own](#how-agents-put-work-here) goes here too when its command looks like a server or a worker: a development server, `http.server`, a command with `--port`, or one with the word serve, server, worker or daemon in it. Such a job does not keep its session working: the session can finish while the server runs on.
 
-You can move a job between **At work** and **Servers** yourself. For a job that runs (one Hydor found, one an agent added with `job adopt`, or one started with `job`), choose **Move to Servers** in its **⋯** menu or in its panel, and it stays listed here but no longer keeps its session working. **Move to Running** puts one back among the jobs that run, and it counts again. Nothing asks first, since you can undo it with one click.
+You can move a job between **At work** and **Servers** yourself. For a job that runs (one Hydor found, one an agent added with `job adopt`, one started with `job`, or a SLURM job), choose **Move to Servers** in its **⋯** menu or in its panel, and it stays listed here but no longer keeps its session working. **Move to Running** puts one back among the jobs that run, and it counts again. Nothing asks first, since you can undo it with one click.
 
 ## Finished
 
@@ -145,11 +147,11 @@ A job over its estimate turns amber. Point at a bar to read its state and times,
 
 The panel opens over the right side of the page (the whole screen on a phone). At the top are the job's name, its state, its tags, **Open session** (or **Open run**) and **Stop**. Below is what is known of it, such as its session, project and folder, when it started, how long it has left and why that estimate, what it waits for and how it ended. Then comes its command, with a button that copies it.
 
-**Output** shows the end of what the job has printed, refreshed every few seconds while it runs; the newest lines stay in view unless you scroll up. For a subagent it lists its steps. Some jobs, such as Hydor subagents and Codex's background tasks, have no output here: use **Open session**.
+**Output** shows the end of what the job has printed, refreshed every few seconds while it runs; the newest lines stay in view unless you scroll up. For a subagent it lists its steps. For a [SLURM job](#slurm-jobs) it is the end of its output file, read from its cluster. Some jobs, such as Hydor subagents, Codex's background tasks and SLURM array jobs, have no output here: use **Open session**.
 
 A job that runs also has **Move to Servers** there (**Move to Running** when it is under **Servers**; see [Servers](#servers)). For work Hydor found running on its own, the panel says "Found running on its own: its session’s agent left it running".
 
-**Stop** asks first, then ends the job: a job or a command stops, an Experiments run is stopped as on its own page, and a Hydor subagent's session is stopped. Stop on work that was found running on its own ends its whole group of processes when it leads one (as work started with `setsid` does), and otherwise that one process; if it has not ended after 10 seconds it is ended by force. What the job has done so far stays. Work that runs in a session outside Hydor, and Codex's background tasks, can't be stopped from here, so they have no **Stop**.
+**Stop** asks first, then ends the job: a job or a command stops, a SLURM job is cancelled on its cluster, an Experiments run is stopped as on its own page, and a Hydor subagent's session is stopped. Stop on work that was found running on its own ends its whole group of processes when it leads one (as work started with `setsid` does), and otherwise that one process; if it has not ended after 10 seconds it is ended by force. What the job has done so far stays. Work that runs in a session outside Hydor, and Codex's background tasks, can't be stopped from here, so they have no **Stop**.
 
 ## How agents put work here
 
@@ -163,11 +165,26 @@ Say what you want in plain words, and the agent does the rest:
 - **What kind of work it is**: "tag the crawl as data-collection". Agents can also list the tags in use and the broad ones not used yet, and change any job's tags afterwards;
 - **Work already running**: "show the training you started earlier in Jobs". The agent adds it without restarting it (`job adopt`); this is not available on Windows. When it ends, it says **Ended**, as nobody can tell how it went.
 
-Work an agent leaves running on its own needs nothing from you or the agent, because Hydor finds it. Every process an agent starts is marked as its session's. When one outlives the agent's command and leaves its tree of processes (started with `setsid`, `nohup` or a trailing `&`, also in commands that use your saved keys), Hydor adds the top-most one to Jobs as a job of that session. It is named by its command, with its folder and, when it writes to an ordinary file, its output. Agents are told this, so they know such work shows here by itself. When it ends, it says **Ended**, as nobody can tell how it went, and one that ends within a minute of being found leaves no row in **Finished**. This works on Linux and macOS. It does not find work started on another computer (over ssh or on a cluster), in a container or as a systemd service, work started before this was added, or helper programs that stay behind by design, such as gpg-agent, ssh-agent, git's own background upkeep and ssh's shared connections. A server or a worker found this way goes under [Servers](#servers).
+Work an agent leaves running on its own needs nothing from you or the agent, because Hydor finds it. Every process an agent starts is marked as its session's. When one outlives the agent's command and leaves its tree of processes (started with `setsid`, `nohup` or a trailing `&`, also in commands that use your saved keys), Hydor adds the top-most one to Jobs as a job of that session. It is named by its command, with its folder and, when it writes to an ordinary file, its output. Agents are told this, so they know such work shows here by itself. When it ends, it says **Ended**, as nobody can tell how it went, and one that ends within a minute of being found leaves no row in **Finished**. This works on Linux and macOS. It does not find work started on another computer over ssh (SLURM jobs are found another way, below), in a container or as a systemd service, work started before this was added, or helper programs that stay behind by design, such as gpg-agent, ssh-agent, git's own background upkeep and ssh's shared connections. A server or a worker found this way goes under [Servers](#servers).
 
-While a job that a session started still waits or runs (one it ran with `job`, work it left running on its own, or a run of Experiments it started), that session is not finished: its dot keeps breathing blue and its status reads "Working · 1 in background", also after its agent has stopped, and its **Finished** notice comes only once the job ends. Servers under **Servers** do not keep it working. A Hydor subagent whose job runs counts as a running subagent for its lead. The Stop button by its message box leaves these jobs running: stop them here.
+While a job that a session started still waits or runs (one it ran with `job`, work it left running on its own, a SLURM job it submitted, or a run of Experiments it started), that session is not finished: its dot keeps breathing blue and its status reads "Working · 1 in background", also after its agent has stopped, and its **Finished** notice comes only once the job ends. Servers under **Servers** do not keep it working. A Hydor subagent whose job runs counts as a running subagent for its lead. The Stop button by its message box leaves these jobs running: stop them here.
 
 If the app can't be reached when an agent starts a job, the command runs anyway; it just does not show here.
+
+### SLURM jobs
+
+SLURM is the program many computer clusters use to line up work, and `sbatch` is the command that sends a job to it. When an agent submits a job with `sbatch`, on this computer or on a cluster it reaches over ssh, Hydor finds it in what the agent ran and follows it as a job of that session. You and the agent need to do nothing.
+
+- It takes the job's number from what the command printed, and checks it on the cluster. When the command printed no number, it takes your jobs that reached that cluster's queue while the command ran, so a job you sent there yourself in those same minutes would be listed too. A dry run (`sbatch --test-only`), or a command that only reads a file whose name ends in `.sbatch`, is no job.
+- It is listed under the name SLURM has for it. Its row, and **Where** in its panel, say its number and cluster, such as "SLURM 4815162 on hpc". While it waits it says why, and when SLURM expects to start it, if SLURM says. A job has a time left only when the agent gave an estimate.
+- Hydor asks the cluster about once a minute, over ssh with this computer's own keys and `~/.ssh/config`, and never asks for a password. So the cluster must be one that ssh reaches from this computer without typing anything. Of the options in the agent's ssh command, only the port and the user name are kept.
+- It ends as **Done**, **Failed** or **Stopped**, with why, such as the cluster's time limit or too little memory. When the cluster no longer says how it went, it ends as **Ended**.
+- When the cluster can't be reached, the job stays as it was last seen, and its row and panel say so and why ("Cannot reach hpc to check it:"). Hydor tries again, up to five minutes apart, and gives up after 3 days: the job then says **Ended**.
+- An array job (`--array`) is one job: it runs while any of its tasks does, and fails when any of them does, saying how many.
+- **Stop** cancels it on the cluster, as `scancel` does.
+- The runs that [Experiments](/guide/experiments) sends to a cluster are followed there, and are not listed twice.
+
+Some jobs are sent out of Hydor's sight, for example by a script that prints no numbers after it has returned, or from your own terminal. An agent adds those with `job slurm` and their numbers, once it has checked they are on the cluster: say "add cluster job 4815162 on hpc to Jobs".
 
 ## Ask an agent
 
@@ -176,6 +193,8 @@ If the app can't be reached when an agent starts a job, the command runs anyway;
 - "Show me only the experiments that are running."
 - "What is running in my Thesis project?"
 - "Show the training you started earlier in Jobs."
+- "Submit the training to the cluster and tell me when it is done."
+- "Add cluster jobs 4815162 and 4815163 on hpc to Jobs."
 - "Run these three sweeps one at a time in a queue."
 - "What is still running, and when will it be done?"
 - "Stop the download and run the tests as a job instead."

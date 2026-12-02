@@ -2,6 +2,8 @@
 // - a background task of a session (a command, a monitor, a Claude Code subagent), seen in its live state;
 // - a job an agent ran through the `job` shell command, which gives it a name, an estimate of how long it takes, the
 //   jobs it waits for (dependencies) and a queue it waits its turn in (one at a time per queue name);
+// - a SLURM job an agent submitted with sbatch, here or over ssh (seen in its shell commands, or given with
+//   `job slurm`), followed on its cluster (server/jobs/slurm.ts);
 // - a run of Experiments, queued or running;
 // - a Hydor subagent (a session another session started) while it works.
 // The server (server/jobs) gathers them, reads how far each has got from its output (shared/job-progress.ts), estimates
@@ -154,11 +156,24 @@ export interface JobEntry {
   href?: string;
   /** The page can stop it. */
   stoppable?: boolean;
+  /** A job in a SLURM queue that Hydor follows: where, and its id there. Its Stop cancels it (scancel). */
+  slurm?: JobSlurm;
   /** What it is part of ("intent-data"), the first the one it is grouped under; none when neither it nor its session has any. */
   tags?: string[];
   /** Who tagged it: agent (`job run --tag`, `job tag`), person (on the page), helper (the helper model), kind (a run of
    *  Experiments, always experiments). */
   tagsFrom?: 'agent' | 'person' | 'helper' | 'kind';
+}
+
+export interface JobSlurm {
+  /** The ssh destination it is asked on ("hpc", "me@login.example.edu"); '' this computer. */
+  host: string;
+  /** SLURM's id of it; of an array, the array's. */
+  id: string;
+  /** An array job: one entry for all its tasks. */
+  array?: true;
+  /** The host could not be reached at the last look: why. The job's state is as it was last seen. */
+  unreachable?: string;
 }
 
 export interface JobsList {
@@ -255,6 +270,30 @@ export interface JobRegistered {
   tags?: string[];
   /** When it was given no tags, or one no job had before: the tags in use, the one used last first, then the broad tags
    *  not used yet (up to 12), so the command can say them and the agent reuse one (`job tag ID TAG` changes them). */
+  tagsInUse?: string[];
+}
+
+/** POST /agent/jobs/slurm (`job slurm`): follow SLURM jobs submitted out of the app's sight. Each is looked up on its host first. */
+export interface JobSlurmAdd {
+  /** SLURM's ids ("123"; "123_4" means its array). */
+  ids: string[];
+  /** The host as an ssh prefix, as `waitfor --slurm --via` takes it ("ssh login.example.org"), or as a destination; neither: this computer. */
+  via?: string;
+  host?: string;
+  /** What to call them (default: SLURM's own job name). */
+  name?: string;
+  tags?: string[];
+  /** The agent's estimate of how long each runs once started (ms). */
+  etaMs?: number;
+  cwd?: string;
+  /** As for JobRegister: only with the app's own sign-in. */
+  session?: string;
+}
+
+export interface JobSlurmAdded {
+  /** In the order asked: the job each is, and whether it was followed already. */
+  jobs: { id: string; slurm: string; host: string; name: string; state: JobState; already?: true }[];
+  tags?: string[];
   tagsInUse?: string[];
 }
 

@@ -700,6 +700,17 @@ for (const s of [
   'No NVIDIA GPUs found; tmux is not there, so runs go in the background (nohup)',
 ])
   add(s, 'server/experiments/clusters.ts');
+// How a followed SLURM job ended, or why Hydor gave up on it (server/jobs/slurm.ts).
+for (const s of [
+  'It left the queue, and the cluster’s accounting does not say how it ended',
+  'Hydor could not reach {0} to check it for 3 days',
+  'Hydor could not reach SLURM on this computer for 3 days',
+  '{0} of {1} tasks failed',
+  'The cluster stopped it for memory: give it more memory, or use a smaller batch',
+  'In the cluster’s queue',
+  'Stopped while it waited',
+])
+  add(s, 'server/jobs/slurm.ts');
 // Why a run on a cluster or a plain SSH machine waits or ended, and why a run was stopped (queue.ts); then the refusals
 // that choose between two sentences there (`carryOn ? … : …`), which the scan of server errors does not see.
 for (const s of [

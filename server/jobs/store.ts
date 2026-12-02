@@ -16,7 +16,28 @@ const HISTORY_RUNS = 5;
 
 export const isEnded = (state: JobState) => JOB_ENDED.includes(state);
 
-/** A job run with the `job` command, or a process that was running already (`job adopt`, or found: detached.ts). */
+/** A job on a SLURM cluster, followed there (slurm.ts): no process of this computer's. */
+export interface SlurmFollowed {
+  /** The ssh destination it is asked on; '' this computer. */
+  host: string;
+  /** SLURM's own id of it; of an array, the array's. */
+  id: string;
+  array?: boolean;
+  /** Where its output goes there (StdOut, as scontrol first said); '' when it did not say. */
+  out?: string;
+  /** When it was submitted, by the cluster's clock. */
+  submitted?: number;
+  /** Why it waits, in words, and about when the cluster expects to start it. */
+  why?: string;
+  starts?: number;
+  /** Why the last look could not reach its host, and since when none has. */
+  unreachable?: string;
+  lostSince?: number;
+  /** Looks in a row that found it neither in the queue nor ended. */
+  missing?: number;
+}
+
+/** A job run with the `job` command, a process that was running already (`job adopt`, or found: detached.ts), or a SLURM job followed on its cluster (slurm.ts). */
 export interface Registered {
   /** j-xxxxxxxx; its entry's id is "job:" and this. */
   id: string;
@@ -71,6 +92,8 @@ export interface Registered {
   /** What its output said last, kept when it ended. */
   progress?: JobEntry['progress'];
   lastLine?: string;
+  /** A SLURM job: its `pid` is 0 and its `log` ''. */
+  slurm?: SlurmFollowed;
 }
 
 export const jobKey = (id: string) => `job:${id}`;
@@ -132,7 +155,12 @@ function recentRegistered(db: DB, since: number): Registered[] {
 
 /** A session's `job run` jobs, ended ones too: its `job run` tasks are told apart by them. */
 export function sessionRegistered(db: DB, session: string, since: number): Registered[] {
-  return recentRegistered(db, since).filter((j) => j.session === session && !j.adopted);
+  return recentRegistered(db, since).filter((j) => j.session === session && !j.adopted && !j.slurm);
+}
+
+/** Every SLURM job kept, at work or ended: so none is taken twice. */
+export function slurmRegistered(db: DB): Registered[] {
+  return (db.prepare(`select * from bg_jobs where mine = 1 and instr(data, '"slurm":') > 0`).all() as Row[]).map(registered).filter((j) => j.slurm);
 }
 
 /** Adopted processes that are a session task's own, whichever session adopted them. */
@@ -298,7 +326,7 @@ export function prune(db: DB, now: number): number {
     if (waited.has(r.id)) continue;
     // Only a log of the app's own making: an adopted job's is the user's file.
     const job = r.mine ? registered(r) : null;
-    if (job && !job.adopted) fs.rmSync(job.log, { force: true });
+    if (job && !job.adopted && job.log) fs.rmSync(job.log, { force: true });
     drop.run(r.id);
     n++;
   }

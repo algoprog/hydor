@@ -1,13 +1,13 @@
 // The Jobs section (/jobs): long work that sessions run in the background, all in one place (shared/jobs.ts). This
 // capability gathers it, follows its progress, estimates the time left, keeps what ended for a week, decides when a job
 // run with the `job` command may start, serves the page (/api/jobs) and the command (/agent/jobs), sorts the work by its
-// tags, gives every session's shell the command's address and token and the marks of its agent, and takes in as jobs the
-// work an agent left running on its own (detached.ts).
+// tags, gives every session's shell the command's address and token and the marks of its agent, takes in as jobs the
+// work an agent left running on its own (detached.ts), and has the SLURM jobs agents submit followed (slurm.ts).
 import fs from 'node:fs';
 import path from 'node:path';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { commandSig } from '../../shared/job-progress.ts';
-import { JOB_ENDED, normalTags, type JobCounts, type JobEntry, type JobGo, type JobLog, type JobRegister, type JobRegistered, type JobReport, type JobServerSet, type JobsList, type JobsQuery, type JobTagsSet } from '../../shared/jobs.ts';
+import { JOB_ENDED, normalTags, type JobCounts, type JobEntry, type JobGo, type JobLog, type JobRegister, type JobRegistered, type JobReport, type JobServerSet, type JobSlurmAdd, type JobSlurmAdded, type JobsList, type JobsQuery, type JobTagsSet } from '../../shared/jobs.ts';
 import { AuthManager, HttpError } from '../auth.ts';
 import { ancestorsOf } from '../children/family.ts';
 import { paths } from '../config.ts';
@@ -17,6 +17,7 @@ import { runView } from '../experiments/api.ts';
 import { stopRun } from '../experiments/queue.ts';
 import { awayIds, getRun, runFolder } from '../experiments/records.ts';
 import type { Deps, Feature } from '../features/types.ts';
+import type { TimelineItem } from '../../shared/types.ts';
 import { allSpaces } from '../spaces/index.ts';
 import { plain, readTail, readTaskLog, taskOutputPath } from '../tasklog.ts';
 import { jobsRunOf, signedIn } from './auth.ts';
@@ -26,6 +27,7 @@ import { cut, Gatherer, sessionHref, sessionInfo, type Observed, type Seen } fro
 import { doneAt, folderProjects, onlyProjects, projectIds, withProject } from './projects.ts';
 import { adopt, adoptFound, checkRunners, logOfJob, pendingDeps, register, report, save, schedule, stopRegistered, waitingWords } from './schedule.ts';
 import { activeRegistered, countTags, endedRows, entryId, forgetItemTags, forgetSeen, getRegistered, getSeen, hideEnded, historyMs, isEnded, itemTags, jobKey, jobsSchema, prune, saveSeen, setItemTags, tagKnown, tagsInUse, withTags, type Registered } from './store.ts';
+import { SlurmJobs, type SlurmOptions } from './slurm.ts';
 import { confidentialSession, HelperTags, helperTagger, type TagWork } from './tags.ts';
 import { estimateRunning, Watcher } from './watch.ts';
 
@@ -48,6 +50,8 @@ export interface JobsOptions {
   killMs?: number;
   /** Picks tags for work that has none (default: the helper model). */
   tagWork?: TagWork;
+  /** Following SLURM jobs (slurm.ts). */
+  slurm?: SlurmOptions;
 }
 
 export interface Jobs extends Feature {
@@ -55,6 +59,8 @@ export interface Jobs extends Feature {
   tick(now?: number): Observed;
   list(ended?: number, now?: number): JobsList;
   stop(): void;
+  /** The SLURM jobs followed (the tests'). */
+  slurm(): SlurmJobs;
 }
 
 /** Who a request to /agent/jobs is: a session's run (`live` while its agent process is there), or someone signed in. */
@@ -73,6 +79,7 @@ export function createJobs(o: JobsOptions = {}): Jobs {
   let d: Deps;
   let gather: Gatherer;
   let helperTags: HelperTags;
+  let slurm: SlurmJobs;
   const watcher = new Watcher();
   /** What was at work at the last look, to notice what ended without saying so. */
   let before = new Map<string, Seen>();
@@ -141,7 +148,7 @@ export function createJobs(o: JobsOptions = {}): Jobs {
         }
       } else watcher.read(s.entry.id, s.file, now);
     }
-    for (const j of jobs) if (j.state === 'running') watcher.read(jobKey(j.id), logOfJob(j), now, j.progressPattern, j.progressTotal);
+    for (const j of jobs) if (j.state === 'running' && !j.slurm) watcher.read(jobKey(j.id), logOfJob(j), now, j.progressPattern, j.progressTotal);
     const keep = new Set([...seen.running.flatMap((s) => [s.entry.id, `${s.entry.id}:log`]), ...jobs.map((j) => jobKey(j.id))]);
     watcher.keepOnly(keep);
   }
@@ -171,7 +178,7 @@ export function createJobs(o: JobsOptions = {}): Jobs {
       if (!procs) return;
       // The app itself and each live agent's runner: what is under them is the agent's own.
       const anchors = new Set([process.pid, ...(d.sessions.liveRuns?.() ?? []).map((r) => r.pid)]);
-      const skip = new Set(activeRegistered(d.db).flatMap((j) => (j.commandPid ? [j.pid, j.commandPid] : [j.pid])));
+      const skip = new Set(activeRegistered(d.db).flatMap((j) => (j.slurm ? [] : j.commandPid ? [j.pid, j.commandPid] : [j.pid])));
       for (const p of detachedRoots(procs, anchors, skip, paths.runs + path.sep)) {
         const session = sessionOf(p);
         const job = session ? adoptFound(d.db, p, workOf(procs, p), { session, runId: p.run }, now) : null;
@@ -225,6 +232,8 @@ export function createJobs(o: JobsOptions = {}): Jobs {
     }
     for (const id of [...checkRunners(d.db, now), ...schedule(d.db, now)]) wake(id);
     sweepDetached(now);
+    // Asks clusters over ssh as their turn comes: nothing here waits for them.
+    if (started) slurm.tick(now);
     const seen = gather.observe(now);
     for (const s of seen.ended) record(s, now);
     const at = new Map([...seen.running, ...seen.queued].map((s) => [s.entry.id, s]));
@@ -261,6 +270,17 @@ export function createJobs(o: JobsOptions = {}): Jobs {
     );
     timer.unref();
   }
+
+  /** SLURM jobs came, changed or ended: looked at now, and the pages read the list again. */
+  function slurmChanged() {
+    safeTick();
+    d.broadcast({ t: 'jobs', ...counts });
+  }
+
+  const onItems = (key: string, items: TimelineItem[], _total?: number, _reset?: boolean, initial?: boolean) => {
+    // What a transcript held when it was first read is old history.
+    if (!initial) slurm.observe(key, items);
+  };
 
   /** Something changed: looked at in a moment. */
   function poke() {
@@ -305,9 +325,10 @@ export function createJobs(o: JobsOptions = {}): Jobs {
       progress: read?.progress ?? j.progress,
       lastLine: masked(read?.lastLine ?? j.lastLine),
       reason: j.reason,
-      output: j.log ? { kind: 'job' } : undefined,
+      output: j.log || j.slurm?.out ? { kind: 'job' } : undefined,
       href: j.session ? sessionHref(j.session) : undefined,
       stoppable: active && !j.stopAsked && !j.foreign ? true : undefined,
+      slurm: j.slurm && { host: j.slurm.host, id: j.slurm.id, ...(j.slurm.array ? { array: true as const } : {}), ...(active && j.slurm.unreachable ? { unreachable: j.slurm.unreachable } : {}) },
     };
   }
 
@@ -331,7 +352,8 @@ export function createJobs(o: JobsOptions = {}): Jobs {
       .filter((j) => j.state === 'running')
       .map((j) => {
         const id = jobKey(j.id);
-        const history = historyMs(d.db, commandSig(j.command), j.cwd);
+        // What the command that sent a SLURM job took before says nothing of the job.
+        const history = j.slurm ? undefined : historyMs(d.db, commandSig(j.command), j.cwd);
         // A server has no end to wait for.
         const estimate = j.server ? undefined : estimateRunning({ reading: watcher.get(id), samples: watcher.samples(id), startedAt: j.startedAt, etaMs: j.etaMs, historyMs: history, now });
         ends.set(id, estimate?.endsAt);
@@ -342,6 +364,16 @@ export function createJobs(o: JobsOptions = {}): Jobs {
       .filter((j) => j.state === 'queued')
       .map((j) => {
         const id = jobKey(j.id);
+        // A SLURM job waits in its cluster's queue, which says why and sometimes when it expects to start it.
+        if (j.slurm) {
+          const entry: JobEntry = { ...registeredEntry(j, sessions), waitingFor: j.slurm.why ?? 'In the cluster’s queue' };
+          if (j.slurm.starts && j.slurm.starts > now) {
+            entry.startsAt = j.slurm.starts;
+            if (j.etaMs) entry.estimate = { endsAt: entry.startsAt + j.etaMs, source: 'agent', confidence: 'low' };
+          }
+          ends.set(id, entry.estimate?.endsAt);
+          return entry;
+        }
         const entry: JobEntry = { ...registeredEntry(j, sessions), waitingFor: waitingWords(d.db, j) };
         const blockers = pendingDeps(d.db, j).map((x) => jobKey(x.id));
         if (j.queue) {
@@ -441,7 +473,10 @@ export function createJobs(o: JobsOptions = {}): Jobs {
     const e = mustFind(id);
     if (JOB_ENDED.includes(e.state)) throw new HttpError(409, 'It has already ended');
     const job = getRegistered(d.db, e.id);
-    if (job) {
+    if (job?.slurm) {
+      await slurm.stop(job);
+      d.broadcast({ t: 'jobs', ...counts });
+    } else if (job) {
       stopRegistered(d.db, job, Date.now(), killMs);
       wake(e.id);
     } else if (e.kind === 'experiment') await stopRun(d, e.id.slice('run:'.length));
@@ -484,6 +519,8 @@ export function createJobs(o: JobsOptions = {}): Jobs {
     const out = e.output;
     if (out?.kind === 'job') {
       const j = getRegistered(d.db, e.id);
+      const there = j?.slurm ? await slurm.log(j) : null;
+      if (there) return there;
       const file = j ? logOfJob(j) : undefined;
       if (file && fs.existsSync(file)) return logOf(file);
     } else if (out?.kind === 'task') {
@@ -505,14 +542,17 @@ export function createJobs(o: JobsOptions = {}): Jobs {
 
   // ---- the `job` command ---------------------------------------------------------------------------------------------------
 
+  /** The app's own sign-in may say whose work it is (a person, or an agent adopting another session's); a run is its own. */
+  function named(session: unknown, who: Caller): Caller {
+    const key = typeof session === 'string' ? session.trim() : '';
+    if (!key || who.runId) return who;
+    if (!d.sessions.summary(key)) throw new HttpError(400, `There is no session ${key}`);
+    return { ...who, session: key };
+  }
+
   function registerJob(b: Partial<JobRegister>, who: Caller): JobRegistered {
     const now = Date.now();
-    // The app's own sign-in may say whose work it is (a person, or an agent adopting another session's); a run is its own.
-    const named = typeof b.session === 'string' ? b.session.trim() : '';
-    if (named && !who.runId) {
-      if (!d.sessions.summary(named)) throw new HttpError(400, `There is no session ${named}`);
-      who = { ...who, session: named };
-    }
+    who = named(b.session, who);
     const job = b.adoptPid === undefined ? register(d.db, b, who, now) : adopt(d.db, b, who, now);
     // Whether one of its tags is new is asked before they are counted.
     const given = normalTags(b.tags);
@@ -532,6 +572,21 @@ export function createJobs(o: JobsOptions = {}): Jobs {
     safeTick();
     const waitingFor = after.state === 'queued' ? waitingWords(d.db, after) : after.reason;
     return { id: job.id, log: job.log, start: after.state === 'running', ...(after.state === 'running' ? {} : { waitingFor }), ...tagged };
+  }
+
+  /** `job slurm`: follows jobs that were submitted out of the app's sight. */
+  async function addSlurm(b: Partial<JobSlurmAdd>, who: Caller): Promise<JobSlurmAdded> {
+    who = named(b.session, who);
+    // Whether one of its tags is new is asked before they are counted.
+    const newTag = normalTags(b.tags).some((t) => !tagKnown(d.db, t));
+    const { added, tags } = await slurm.add(b, who);
+    count(who.session, tags, Date.now());
+    const others = () =>
+      tagsInUse(d.db, NAMED_TAGS + tags.length)
+        .map((t) => t.name)
+        .filter((t) => !tags.includes(t))
+        .slice(0, NAMED_TAGS);
+    return { jobs: added, ...(tags.length ? { tags } : {}), ...(!tags.length || newTag ? { tagsInUse: others() } : {}) };
   }
 
   function goNow(id: string): JobGo | null {
@@ -590,6 +645,7 @@ export function createJobs(o: JobsOptions = {}): Jobs {
     };
     const { app } = d;
     app.post('/agent/jobs', { bodyLimit: 64 * 1024 }, async (req) => registerJob((req.body ?? {}) as Partial<JobRegister>, who(req)));
+    app.post('/agent/jobs/slurm', { bodyLimit: 16 * 1024 }, async (req) => addSlurm((req.body ?? {}) as Partial<JobSlurmAdd>, who(req)));
     app.get('/agent/jobs', async (req) => {
       who(req);
       return list(limitOf(req), Date.now(), projectOf(req));
@@ -639,8 +695,10 @@ export function createJobs(o: JobsOptions = {}): Jobs {
       jobsSchema(d.db);
       gather = new Gatherer(d);
       helperTags = new HelperTags(d, o.tagWork ?? helperTagger(d.db), () => d.broadcast({ t: 'jobs', ...counts }));
-      d.sessions.jobsAtWork = (key) => bySession.get(key) ?? 0;
-      d.sessions.jobSessions = () => [...bySession.keys()];
+      slurm = new SlurmJobs(() => d, o.slurm ?? {}, slurmChanged, relist);
+      // A command that submits is at work while it is looked into, before it has become a job.
+      d.sessions.jobsAtWork = (key) => (bySession.get(key) ?? 0) + slurm.looking(key);
+      d.sessions.jobSessions = () => [...new Set([...bySession.keys(), ...slurm.lookingSessions()])];
       d.sessions.sweepDetached = () => sweepDetached(Date.now(), true);
       const idOf = (req: FastifyRequest) => (req.params as { id: string }).id;
       d.app.get('/api/jobs', async (req) => list(limitOf(req), Date.now(), projectOf(req)));
@@ -674,11 +732,14 @@ export function createJobs(o: JobsOptions = {}): Jobs {
     },
     start() {
       started = true;
+      d.sessions.on?.('items', onItems);
       safeTick();
       next();
     },
     stop() {
       started = false;
+      d?.sessions.off?.('items', onItems);
+      slurm?.close();
       if (timer) clearTimeout(timer);
       if (poking) clearTimeout(poking);
       timer = poking = null;
@@ -686,6 +747,7 @@ export function createJobs(o: JobsOptions = {}): Jobs {
     },
     tick,
     list,
+    slurm: () => slurm,
   };
 }
 

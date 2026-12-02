@@ -215,7 +215,8 @@ test('the text names every tool when all pass, and is built from the five parts'
   assert.deepEqual(all.split('\n').slice(1).map((l) => l.split(':')[0]), ['- waitfor', '- job', '- edits', '- sym NAME...', '- leancheck FILE.lean']);
   assert.match(all, /- waitfor: .*`--log FILE --match` sees only lines written after it starts, unless `--from-start`\./);
   assert.match(all, /- job: .*\[--tag WORD\].*the broad kind of work it is \(experiments, data-collection, data-processing, development, builds, tests, deployment, analysis, maintenance\), reusing a tag from `job tags`; never a project or topic name/);
-  assert.ok(all.length < 2700, `${all.length} characters`);
+  assert.match(all, /- job: .*SLURM jobs you submit with sbatch, also over ssh, are followed there by themselves.*`job slurm ID\.\.\./);
+  assert.ok(all.length < 2900, `${all.length} characters`);
 });
 
 test('all tools failed: nothing is returned', async () => {

@@ -80,6 +80,15 @@ job adopt --pid 2583522 --name 'Retrieve Google results' --log data/google.log \
   --progress 'google: (\d+) written' --total 200000 --session claude:1222de21-…
 ```
 
+SLURM jobs an agent submits with `sbatch`, here or through ssh, need nothing: Hydor reads the ids the command prints
+(or asks that host's queue what it took in meanwhile) and follows each as a job of the session, until SLURM says how it
+ended; `job stop` runs `scancel`. `job slurm ID...` is for the rest, such as jobs a script submitted without saying so,
+with `--via` as `waitfor --slurm` takes it (or `--host`; neither: this computer), `--name`, `--tag` and `--eta`:
+
+```bash
+job slurm 4815162 4815163 --via 'ssh login.example.org' --tag experiments
+```
+
 ```bash
 job run --name 'Build the search index' --eta 2h -- python build_index.py --shards 8
 job run --name 'Evaluate it' --after 'Build the search index' --queue gpu -- 'make eval && make report'

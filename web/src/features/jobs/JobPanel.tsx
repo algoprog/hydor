@@ -11,7 +11,7 @@ import { Button, cx, IconButton, Sheet, Throbber } from '../../components/ui';
 import { fullDate, JobDot, JobIcon, JobLinks, linkCls, MOVE_HINT, openJob, openWords, toneState, useKindLabel } from './JobRow';
 import { TagPills } from './TagPill';
 import { projectOf } from './tags';
-import { allDoneWords, endedReason, progressText, percent, queuePlace, runClock, startsIn, stateWords, timeLeft, tookTime, waitingWords } from './words';
+import { allDoneWords, endedReason, progressText, percent, queuePlace, runClock, slurmWords, startsIn, stateWords, timeLeft, tookTime, unreachableWords, waitingWords } from './words';
 
 /** One of the details: its label and what it is; `wide` takes the whole row. */
 function Detail({ label, wide, children }: { label: string; wide?: boolean; children: ReactNode }) {
@@ -37,6 +37,7 @@ function Details({ job, now, waits, then, onShow }: { job: JobEntry; now: number
   const queue = queuePlace(job) ?? job.queue;
   const waiting = queued ? waitingWords(job, waits.length) : null;
   const reason = endedReason(job);
+  const slurm = slurmWords(job);
   return (
     <dl className="grid gap-x-6 gap-y-1.5 text-[12.5px] sm:grid-cols-2">
       {session && (
@@ -51,6 +52,11 @@ function Details({ job, now, waits, then, onShow }: { job: JobEntry; now: number
           <button type="button" translate="no" onClick={() => openProject(project.id)} className={cx(linkCls, 'block max-w-full')}>
             {project.name}
           </button>
+        </Detail>
+      )}
+      {slurm && (
+        <Detail label="Where" wide>
+          <span>{slurm}</span>
         </Detail>
       )}
       {job.cwd && (
@@ -243,6 +249,7 @@ export function JobPanel({
   const tags = job.tags ?? [];
   const live = job.state === 'running' || job.state === 'queued';
   const started = job.state !== 'queued' && job.state !== 'cancelled';
+  const away = unreachableWords(job);
   return (
     <Sheet open onClose={onClose} label="Job details" width={640}>
       <div data-i18n="jobs" className="flex min-h-0 flex-1 flex-col">
@@ -303,6 +310,11 @@ export function JobPanel({
         </div>
         <div className={cx('min-h-0 overflow-y-auto px-4 py-3', started ? 'max-h-[55%] shrink-0' : 'shrink')}>
           {job.found && <p className="mb-2.5 text-[12.5px] text-fg-3">Found running on its own: its session’s agent left it running</p>}
+          {away && (
+            <p className="mb-2.5 text-[12.5px] break-words text-warn">
+              <span>{away.what}</span> <span>{away.why}</span>
+            </p>
+          )}
           <Details job={job} now={now} waits={waits} then={then} onShow={onShow} />
           {job.command && (
             <div className="relative mt-3 rounded-lg border border-line bg-[var(--code-bg)]">

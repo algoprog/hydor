@@ -85,7 +85,9 @@ The architecture, what keeps sessions alive, and how the app is secured. [Back t
   lookups in one command, and check on a long job at intervals that fit how long it should take.
 - **Jobs gathers the background work.** It reads sessions' background tasks, `job` jobs, runs of Experiments and Hydor
   subagents (`server/jobs/`), reads each one's progress from the end of its output (`shared/job-progress.ts`) and keeps
-  what ended for a week. The `job` command registers its work with the app, with an address and a token every session's
+  what ended for a week. The SLURM jobs that agents submit with `sbatch` are read out of their sessions' tool calls
+  (`server/jobs/sbatch.ts`) and followed on their clusters, over ssh with one call per host a minute
+  (`server/jobs/slurm.ts`). The `job` command registers its work with the app, with an address and a token every session's
   environment holds, waits while the jobs it depends on and its queue say so, then runs the command itself; without the
   app it just runs it.
   The work is sorted by tags, each piece of work tagged on its own, with the broad kind of work it is (experiments,

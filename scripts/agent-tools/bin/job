@@ -13,6 +13,7 @@ const HELP = `job - run long work that Hydor shows in its Jobs section with its 
 Usage:
   job run [options] -- COMMAND [ARGS...]     run COMMAND as a job; ends with its exit code
   job adopt --pid PID [options]              show work that already runs as a job, without restarting it
+  job slurm ID... [options]                  follow SLURM jobs as jobs: those Hydor did not see being submitted
   job list [--all]                           the jobs running and queued (--all: and the last ended ones)
   job status ID [--json]                     one job
   job wait ID... [--timeout DUR]             block until the jobs end
@@ -41,6 +42,15 @@ It prints "job <id> adopted: <name>" and returns at once (--after and --queue ar
 the process is gone, with its exit code unknown (for --after that counts as done). job stop sends that one process
 SIGTERM, then SIGKILL after 10 s.
 
+SLURM jobs that you submit with sbatch, here or through ssh, are followed by themselves (Hydor reads the ids your
+command prints, or asks that host's queue what it took in meanwhile). job slurm is for the rest: those a script or
+another tool submitted without saying so, or that were submitted before. Each id is looked up on its host first; it
+prints "job <id> follows SLURM <ID> on <host>: <name> (<state>)". The job ends as SLURM says; job stop runs scancel.
+Options of slurm:
+  --via 'ssh [OPTS] HOST'  where they are, as waitfor --slurm takes it (of ssh's options only -p and -l are kept)
+  --host HOST              the same as a destination (me@login.example.org); neither: this computer
+  --name TEXT, --tag TAG, --eta DUR, --session KEY as above (default name: SLURM's own job name)
+
 COMMAND is run as given; a single argument with spaces or shell syntax ('make && make test') is run with sh -c.
 Its output comes out as it is, and is also kept for the Jobs section. Run job as a background command.
 If Hydor cannot be reached or does not accept the session's sign-in, the command runs anyway (it is just not shown).
@@ -50,6 +60,7 @@ Exit: run: the command's own (128+signal if killed), 2 not accepted (e.g. no suc
       127/126 cannot run it. wait: 0 all done, 1 any failed, stopped or cancelled, 124 timeout.
       adopt: 0 adopted, 2 refused or no such process, 1 Hydor not reachable or sign-in not accepted.
       list, tags, status, stop, tag: 0, 2 refused, 3 Hydor not reachable. 64 usage.
+      slurm: 0 followed, 1 sign-in not accepted, 2 refused (no such SLURM job), 3 Hydor or the host not reachable.
 
 Examples:
   job run --name 'Build the search index' --eta 2h -- python build_index.py --shards 8
@@ -57,6 +68,7 @@ Examples:
   job run --name 'Crawl the archive' --tag data-collection -- python crawl.py
   job run --name 'Evaluate' --after 'Build the search index' --queue gpu -- 'make eval && make report'
   job adopt --pid 4312 --name 'Crawl the archive' --log crawl.log
+  job slurm 4815162 4815163 --via 'ssh login.example.org' --tag experiments
   job list
   job tag j-1a2b data-processing
   job wait j-1a2b --timeout 1h
@@ -103,8 +115,8 @@ function parseDur(v, flag, plain = 's') {
 }
 
 // ---------- arguments ----------
-const VALUE_OPTS = { run: ['name', 'tag', 'eta', 'after', 'queue', 'progress', 'total', 'session'], adopt: ['pid', 'name', 'tag', 'log', 'eta', 'progress', 'total', 'session'], list: [], status: [], wait: ['timeout'], stop: [], tags: [], tag: [] };
-const BOOL_OPTS = { run: [], adopt: [], list: ['all'], status: ['json'], wait: [], stop: [], tags: ['json'], tag: [] };
+const VALUE_OPTS = { run: ['name', 'tag', 'eta', 'after', 'queue', 'progress', 'total', 'session'], adopt: ['pid', 'name', 'tag', 'log', 'eta', 'progress', 'total', 'session'], slurm: ['via', 'host', 'name', 'tag', 'eta', 'session'], list: [], status: [], wait: ['timeout'], stop: [], tags: [], tag: [] };
+const BOOL_OPTS = { run: [], adopt: [], slurm: [], list: ['all'], status: ['json'], wait: [], stop: [], tags: ['json'], tag: [] };
 /** The tags in one value: split by commas, no empty ones (the app says how each is kept). */
 const tagsIn = (v) => v.split(',').map((t) => t.trim()).filter(Boolean);
 
@@ -164,6 +176,11 @@ function parseArgs(argv) {
   } else if (sub === 'list' || sub === 'adopt' || sub === 'tags') {
     if (o.ids.length) throw new UsageError(`unexpected argument '${o.ids[0]}'`);
     if (sub === 'adopt' && !o.pid) throw new UsageError('job adopt needs --pid');
+  } else if (sub === 'slurm') {
+    if (!o.ids.length) throw new UsageError('job slurm needs a SLURM job id');
+    const bad = o.ids.find((id) => !/^\d+([_+][\w[\]%,:-]*)?$/.test(id));
+    if (bad !== undefined) throw new UsageError(`'${bad}' is not a SLURM job id`);
+    if (o.via !== undefined && o.host !== undefined) throw new UsageError('give --via or --host, not both');
   } else if (sub === 'tag') {
     if (!o.ids.length) throw new UsageError('job tag needs a job id');
     o.tags = o.ids.splice(1).flatMap(tagsIn);
@@ -510,6 +527,31 @@ async function cmdAdopt(o) {
   return 0;
 }
 
+// ---------- slurm ----------
+const whereOf = (host) => (host ? oneLine(host).replace(/^ssh:\/\//, '') : 'this computer');
+
+// Nothing runs here instead, so an app that cannot be reached is a failure.
+async function cmdSlurm(o) {
+  const fail = (code, why) => { note(`job: ${why}`); return code; };
+  const app = appEnv();
+  if (!app) return fail(3, 'HYDOR_JOBS_URL and HYDOR_JOBS_TOKEN are not set: this needs a session Hydor started');
+  let r;
+  try {
+    // The app looks each one up on its host first, over ssh.
+    r = await call(app, 'POST', '/slurm', { ids: o.ids, via: o.via, host: o.host, name: o.name, etaMs: o.etaMs, cwd: process.cwd(), session: o.session, tags: o.tags.length ? o.tags : undefined }, { timeout: 75_000 });
+  } catch (e) {
+    return fail(3, `Hydor is not reachable: ${errMsg(e)}`);
+  }
+  if (r.status === 401 || r.status === 403) return fail(1, "Hydor did not accept this session's sign-in");
+  if (!okStatus(r.status) || !Array.isArray(r.data?.jobs)) return fail(r.status >= 400 && r.status < 500 ? 2 : 3, errorWords(r));
+  for (const j of r.data.jobs) {
+    const what = `SLURM ${oneLine(j.slurm)} on ${whereOf(j.host)}`;
+    out(j.already ? `job ${oneLine(j.id)} follows ${what} already: ${oneLine(j.name)} (${oneLine(j.state)})` : `job ${oneLine(j.id)} follows ${what}: ${oneLine(j.name)} (${oneLine(j.state)})`);
+  }
+  if (r.data.jobs.length) noteTags({ id: r.data.jobs[0].id, tags: r.data.tags, tagsInUse: r.data.tagsInUse });
+  return 0;
+}
+
 // ---------- list, status, wait, stop, tags ----------
 /** A request of these commands: its data, or the process's end with why not. */
 async function ask(method, tail, body) {
@@ -543,7 +585,9 @@ const left = (j, now) => {
   return parts.join('');
 };
 const note2 = (j) => {
-  if (j.state === 'queued') return j.waitingFor ? `waits for ${j.waitingFor}` : '';
+  if (j.slurm?.unreachable) return `cannot reach ${whereOf(j.slurm.host)}`;
+  // A SLURM job says why it waits in the cluster's own queue.
+  if (j.state === 'queued') return j.waitingFor ? (j.slurm ? j.waitingFor : `waits for ${j.waitingFor}`) : '';
   if (ENDED.has(j.state)) return j.reason ?? (j.exitCode ? `exit code ${j.exitCode}` : '');
   return j.progress?.text ?? (typeof j.progress?.fraction === 'number' ? `${Math.floor(j.progress.fraction * 100)}%` : '');
 };
@@ -579,6 +623,8 @@ async function cmdStatus(o) {
   const lines = [`${oneLine(j.id)}  ${stateWord(j)}  ${oneLine(j.name)}`];
   const add = (label, v) => { if (v !== undefined && v !== null && v !== '') lines.push(`  ${`${label}:`.padEnd(11)}${oneLine(v)}`); };
   add('tags', tagList(j));
+  add('slurm', j.slurm && `job ${j.slurm.id}${j.slurm.array ? ' (array)' : ''} on ${whereOf(j.slurm.host)}`);
+  add('trouble', j.slurm?.unreachable && `cannot reach it to check: ${j.slurm.unreachable}`);
   add('command', j.command && cut(j.command, 200));
   add('folder', j.cwd);
   add('session', j.session && `${j.session.title}${j.session.project ? ` (project ${j.session.project.name})` : ''}`);
@@ -685,7 +731,7 @@ async function main() {
     return 64;
   }
   if (o.help) { process.stdout.write(HELP); return 0; }
-  return { run: cmdRun, adopt: cmdAdopt, list: cmdList, status: cmdStatus, wait: cmdWait, stop: cmdStop, tags: cmdTags, tag: cmdTag }[o.sub](o);
+  return { run: cmdRun, adopt: cmdAdopt, slurm: cmdSlurm, list: cmdList, status: cmdStatus, wait: cmdWait, stop: cmdStop, tags: cmdTags, tag: cmdTag }[o.sub](o);
 }
 
 main().then(exit, (e) => {

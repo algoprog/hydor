@@ -12,6 +12,7 @@ Un traitement peut être l’un de ces éléments :
 
 - une tâche en arrière-plan de l’une de vos sessions : une commande, un moniteur (une surveillance d’un journal ou d’un programme) ou un sous-agent du programme propre à l’agent, comme celui de Claude Code. Les sessions que vous exécutez en dehors de Hydor, dans VS Code ou un terminal, montrent aussi les leurs ;
 - un travail qu’un agent a lancé comme traitement ou laissé tourner de lui-même (voir [Comment les agents placent du travail ici](#how-agents-put-work-here)) ;
+- un [job SLURM](#slurm-jobs) qu’un agent a soumis, sur cet ordinateur ou sur un cluster qu’il atteint par ssh ;
 - une exécution d’[Expériences](/guide/experiments) en cours ou en attente dans sa file ;
 - un sous-agent Hydor, c’est-à-dire une session qu’une autre session a démarrée pour une partie de sa tâche, pendant qu’il travaille (voir [Sous-agents](/guide/sessions#subagents)).
 
@@ -54,7 +55,8 @@ Un traitement en file d’attente n’a pas encore démarré. Sa ligne dit pourq
 
 - **Attend** et les noms d’autres traitements : il démarre quand tous ceux-ci se sont bien terminés. Cliquez sur un nom pour trouver sa ligne. Les traitements que d’autres attendent affichent **Ensuite :** et qui vient après ;
 - **Suivant dans la file** et le nom de la file, ou sa place, par exemple « 3e dans la file gpu » : une file exécute un traitement à la fois, dans l’ordre d’arrivée, pour l’ensemble de vos sessions. Le premier de la file peut encore attendre un autre traitement, et ceux qui le suivent attendent aussi ;
-- **En attente d’un GPU libre** ou **En attente d’un emplacement libre** : une exécution d’Expériences attend de la place (voir [Comment la file choisit](/guide/experiments#how-the-queue-chooses)).
+- **En attente d’un GPU libre** ou **En attente d’un emplacement libre** : une exécution d’Expériences attend de la place (voir [Comment la file choisit](/guide/experiments#how-the-queue-chooses)) ;
+- un [job SLURM](#slurm-jobs) dit pourquoi son cluster le retient, par exemple « Dans la file d’attente du cluster : d’autres jobs passent avant (Priority) ».
 
 Quand les traitements qui la précèdent ont des estimations, la ligne indique aussi quand il devrait démarrer, par exemple « démarre dans environ 40 min ».
 
@@ -66,7 +68,7 @@ Certaines commandes ne se terminent jamais d’elles-mêmes : un serveur de dév
 
 Le travail qu’un agent a [laissé tourner de lui-même](#how-agents-put-work-here) arrive aussi ici quand sa commande ressemble à celle d’un serveur ou d’un worker : un serveur de développement, `http.server`, une commande avec `--port`, ou une commande où figure le mot serve, server, worker ou daemon. Un tel job ne maintient pas sa session en activité : la session peut se terminer pendant que le serveur continue de tourner.
 
-Vous pouvez aussi déplacer vous-même un job entre **En activité** et **Serveurs**. Pour un job en cours (un job trouvé par Hydor, un job qu’un agent a ajouté avec `job adopt`, ou un job lancé avec `job`), choisissez **Déplacer vers Serveurs** dans son menu **⋯** ou dans son panneau : il reste dans la liste, mais ne maintient plus sa session en activité. **Déplacer vers En cours d’exécution** le remet parmi les jobs en cours, et il compte de nouveau. Rien ne demande confirmation avant, puisque vous pouvez l’annuler d’un clic.
+Vous pouvez aussi déplacer vous-même un job entre **En activité** et **Serveurs**. Pour un job en cours (un job trouvé par Hydor, un job qu’un agent a ajouté avec `job adopt`, un job lancé avec `job`, ou un job SLURM), choisissez **Déplacer vers Serveurs** dans son menu **⋯** ou dans son panneau : il reste dans la liste, mais ne maintient plus sa session en activité. **Déplacer vers En cours d’exécution** le remet parmi les jobs en cours, et il compte de nouveau. Rien ne demande confirmation avant, puisque vous pouvez l’annuler d’un clic.
 
 ## Terminées
 
@@ -145,11 +147,11 @@ Un traitement qui dépasse son estimation devient ambre. Survolez une barre pour
 
 Le panneau s’ouvre sur le côté droit de la page (sur tout l’écran d’un téléphone). En haut se trouvent le nom du job, son état, ses étiquettes, **Ouvrir la session** (ou **Ouvrir l’exécution**) et **Arrêter**. Dessous figure ce que l’on sait du job, par exemple sa session, son projet et son dossier, son heure de démarrage, le temps qu’il lui reste et la raison de cette estimation, ce qu’il attend et comment il s’est terminé. Vient ensuite sa commande, avec un bouton qui la copie.
 
-**Sortie** affiche la fin de ce que le job a écrit, actualisée toutes les quelques secondes pendant son exécution ; les lignes les plus récentes restent visibles, sauf si vous faites défiler vers le haut. Pour un sous-agent, elle liste ses étapes. Certains jobs, comme les sous-agents Hydor et les tâches en arrière-plan de Codex, n’ont pas de sortie ici : utilisez **Ouvrir la session**.
+**Sortie** affiche la fin de ce que le job a écrit, actualisée toutes les quelques secondes pendant son exécution ; les lignes les plus récentes restent visibles, sauf si vous faites défiler vers le haut. Pour un sous-agent, elle liste ses étapes. Pour un [job SLURM](#slurm-jobs), c’est la fin de son fichier de sortie, lue sur son cluster. Certains jobs, comme les sous-agents Hydor, les tâches en arrière-plan de Codex et les jobs SLURM en tableau, n’ont pas de sortie ici : utilisez **Ouvrir la session**.
 
 Un job en cours y a aussi **Déplacer vers Serveurs** (**Déplacer vers En cours d’exécution** quand il est sous **Serveurs** ; voir [Serveurs](#servers)). Pour un travail que Hydor a trouvé en train de tourner de lui-même, le panneau indique : « Trouvé en cours d’exécution de lui-même : l’agent de sa session l’a laissé tourner ».
 
-**Arrêter** demande d’abord confirmation, puis met fin au job : un job ou une commande s’arrête, une exécution d’Expériences est arrêtée comme sur sa propre page, et la session d’un sous-agent Hydor est arrêtée. **Arrêter** sur un travail trouvé en train de tourner de lui-même met fin à tout son groupe de processus quand il en est le chef (comme pour un travail lancé avec `setsid`), sinon à ce seul processus ; s’il n’est pas terminé au bout de 10 secondes, il est arrêté de force. Ce que le job a déjà fait est conservé. Le travail exécuté dans une session en dehors de Hydor, ainsi que les tâches en arrière-plan de Codex, ne peut pas être arrêté d’ici : il n’y a donc pas de bouton **Arrêter**.
+**Arrêter** demande d’abord confirmation, puis met fin au job : un job ou une commande s’arrête, un job SLURM est annulé sur son cluster, une exécution d’Expériences est arrêtée comme sur sa propre page, et la session d’un sous-agent Hydor est arrêtée. **Arrêter** sur un travail trouvé en train de tourner de lui-même met fin à tout son groupe de processus quand il en est le chef (comme pour un travail lancé avec `setsid`), sinon à ce seul processus ; s’il n’est pas terminé au bout de 10 secondes, il est arrêté de force. Ce que le job a déjà fait est conservé. Le travail exécuté dans une session en dehors de Hydor, ainsi que les tâches en arrière-plan de Codex, ne peut pas être arrêté d’ici : il n’y a donc pas de bouton **Arrêter**.
 
 ## Comment les agents placent du travail ici
 
@@ -163,11 +165,26 @@ Dites ce que vous voulez avec vos propres mots, et l’agent s’occupe du reste
 - **Le type de travail** : « étiquette le crawl comme data-collection ». Les agents peuvent aussi lister les étiquettes utilisées et les étiquettes générales pas encore utilisées, puis modifier ensuite celles de n’importe quel job ;
 - **Un travail déjà en cours** : « affiche dans Jobs l’entraînement que tu as lancé tout à l’heure ». L’agent l’ajoute sans le relancer (`job adopt`) ; cela n’est pas disponible sous Windows. Quand il se termine, il est indiqué comme **Terminée**, puisque personne ne peut savoir comment il s’est déroulé.
 
-Le travail qu’un agent laisse tourner de lui-même ne demande rien ni à vous ni à l’agent, car Hydor le trouve. Chaque processus qu’un agent lance est marqué comme celui de sa session. Quand l’un d’eux survit à la commande de l’agent et quitte son arbre de processus (lancé avec `setsid`, `nohup` ou un `&` final, y compris dans les commandes qui utilisent vos clés enregistrées), Hydor ajoute le plus haut d’entre eux à Jobs comme un job de cette session. Il porte le nom de sa commande, avec son dossier et, quand il écrit dans un fichier ordinaire, sa sortie. On l’explique aux agents, qui savent donc qu’un tel travail apparaît ici tout seul. Quand il s’achève, il indique **Terminée**, puisque personne ne peut savoir comment cela s’est passé, et un job qui s’achève dans la minute qui suit sa découverte ne laisse aucune ligne sous **Terminées**. Cela fonctionne sous Linux et macOS. Ne sont pas trouvés : le travail lancé sur un autre ordinateur (par ssh ou sur un cluster), dans un conteneur ou comme service systemd, le travail lancé avant l’ajout de cette fonction, ni les programmes auxiliaires qui restent volontairement, comme gpg-agent, ssh-agent, l’entretien de git en arrière-plan et les connexions partagées de ssh. Un serveur ou un worker trouvé ainsi va sous [Serveurs](#servers).
+Le travail qu’un agent laisse tourner de lui-même ne demande rien ni à vous ni à l’agent, car Hydor le trouve. Chaque processus qu’un agent lance est marqué comme celui de sa session. Quand l’un d’eux survit à la commande de l’agent et quitte son arbre de processus (lancé avec `setsid`, `nohup` ou un `&` final, y compris dans les commandes qui utilisent vos clés enregistrées), Hydor ajoute le plus haut d’entre eux à Jobs comme un job de cette session. Il porte le nom de sa commande, avec son dossier et, quand il écrit dans un fichier ordinaire, sa sortie. On l’explique aux agents, qui savent donc qu’un tel travail apparaît ici tout seul. Quand il s’achève, il indique **Terminée**, puisque personne ne peut savoir comment cela s’est passé, et un job qui s’achève dans la minute qui suit sa découverte ne laisse aucune ligne sous **Terminées**. Cela fonctionne sous Linux et macOS. Ne sont pas trouvés : le travail lancé sur un autre ordinateur par ssh (les jobs SLURM sont trouvés autrement, voir plus bas), dans un conteneur ou comme service systemd, le travail lancé avant l’ajout de cette fonction, ni les programmes auxiliaires qui restent volontairement, comme gpg-agent, ssh-agent, l’entretien de git en arrière-plan et les connexions partagées de ssh. Un serveur ou un worker trouvé ainsi va sous [Serveurs](#servers).
 
-Tant qu’un job lancé par une session attend ou s’exécute (un job qu’elle a lancé avec `job`, un travail qu’elle a laissé tourner de lui-même, ou une exécution d’Expériences qu’elle a démarrée), cette session n’est pas terminée : son point continue de « respirer » en bleu et son statut indique « En cours · 1 en arrière-plan », même après l’arrêt de son agent, et sa notification **Terminées** n’arrive qu’une fois le job terminé. Les serveurs sous **Serveurs** ne la maintiennent pas en activité. Un sous-agent Hydor dont un job tourne compte comme sous-agent en cours pour son parent. Le bouton Arrêter près de sa zone de message laisse ces jobs en cours : arrêtez-les ici.
+Tant qu’un job lancé par une session attend ou s’exécute (un job qu’elle a lancé avec `job`, un travail qu’elle a laissé tourner de lui-même, un job SLURM qu’elle a soumis, ou une exécution d’Expériences qu’elle a démarrée), cette session n’est pas terminée : son point continue de « respirer » en bleu et son statut indique « En cours · 1 en arrière-plan », même après l’arrêt de son agent, et sa notification **Terminées** n’arrive qu’une fois le job terminé. Les serveurs sous **Serveurs** ne la maintiennent pas en activité. Un sous-agent Hydor dont un job tourne compte comme sous-agent en cours pour son parent. Le bouton Arrêter près de sa zone de message laisse ces jobs en cours : arrêtez-les ici.
 
 Si l’app est injoignable quand un agent lance un job, la commande s’exécute quand même ; elle n’apparaît simplement pas ici.
+
+### Jobs SLURM
+
+SLURM est le programme qu’utilisent beaucoup de clusters de calcul pour mettre le travail en file, et `sbatch` est la commande qui lui envoie un job. Quand un agent soumet un job avec `sbatch`, sur cet ordinateur ou sur un cluster qu’il atteint par ssh, Hydor le trouve dans ce que l’agent a exécuté et le suit comme un job de cette session. Ni vous ni l’agent n’avez rien à faire.
+
+- Il prend le numéro du job dans ce que la commande a affiché et le vérifie sur le cluster. Quand la commande n’a affiché aucun numéro, il prend vos jobs arrivés dans la file de ce cluster pendant que la commande tournait : un job que vous y auriez envoyé vous-même dans les mêmes minutes serait donc listé aussi. Un essai à blanc (`sbatch --test-only`), ou une commande qui lit seulement un fichier dont le nom finit par `.sbatch`, n’est pas un job.
+- Il figure sous le nom que SLURM lui donne. Sa ligne, et **Où** dans son panneau, donnent son numéro et son cluster, par exemple « SLURM 4815162 sur hpc ». Tant qu’il attend, il dit pourquoi, et quand SLURM prévoit de le démarrer, si SLURM le dit. Un job n’a un temps restant que si l’agent a donné une estimation.
+- Hydor interroge le cluster environ une fois par minute, par ssh avec les clés et le `~/.ssh/config` de cet ordinateur, et ne demande jamais de mot de passe. Le cluster doit donc être joignable par ssh depuis cet ordinateur sans rien taper. Des options de la commande ssh de l’agent, seuls le port et le nom d’utilisateur sont conservés.
+- Il se termine par **Terminé**, **Échec** ou **Arrêtées**, avec la raison, par exemple la limite de temps du cluster ou un manque de mémoire. Quand le cluster ne dit plus comment cela s’est passé, il se termine en **Terminée**.
+- Quand le cluster est injoignable, le job reste tel qu’il a été vu en dernier, et sa ligne et son panneau le disent, avec la raison (« Impossible de joindre hpc pour la vérifier : »). Hydor réessaie, à cinq minutes d’intervalle au plus, et abandonne au bout de 3 jours : le job affiche alors **Terminée**.
+- Un job en tableau (`--array`) compte pour un seul job : il tourne tant que l’une de ses tâches tourne, et échoue dès que l’une d’elles échoue, en disant combien.
+- **Arrêter** l’annule sur le cluster, comme le fait `scancel`.
+- Les exécutions qu’[Expériences](/guide/experiments) envoie sur un cluster y sont suivies et ne sont pas listées deux fois.
+
+Certains jobs sont envoyés hors de la vue d’Hydor, par exemple par un script qui n’affiche aucun numéro une fois qu’il a rendu la main, ou depuis votre propre terminal. Un agent les ajoute avec `job slurm` et leurs numéros, après avoir vérifié qu’ils sont sur le cluster : dites « ajoute le job 4815162 du cluster hpc dans Jobs ».
 
 ## Demander à un agent
 
@@ -176,6 +193,8 @@ Si l’app est injoignable quand un agent lance un job, la commande s’exécute
 - « Montre-moi uniquement les expériences en cours d’exécution. »
 - « Qu’est-ce qui tourne dans mon projet Thèse ? »
 - « Affiche dans Jobs l’entraînement que tu as lancé tout à l’heure. »
+- « Envoie l’entraînement sur le cluster et dis-moi quand il est fini. »
+- « Ajoute dans Jobs les jobs 4815162 et 4815163 du cluster hpc. »
 - « Lance ces trois balayages un à la fois dans une file d’attente. »
 - « Qu’est-ce qui tourne encore, et quand sera-ce terminé ? »
 - « Arrête le téléchargement et lance plutôt les tests comme un job. »

@@ -90,7 +90,7 @@ function terminateOne(pid: number, start: string | undefined, graceMs: number) {
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
 /** A command or a name as kept and shown: one started with keys (run_with_secrets) may carry their values in its words. */
-const said = (v: unknown, max: number) => redact(typeof v === 'string' ? v.trim() : '').slice(0, max);
+export const said = (v: unknown, max: number) => redact(typeof v === 'string' ? v.trim() : '').slice(0, max);
 
 /** The job another waits for: an id, or the newest job with that name. */
 function dependency(db: DB, ref: string): string {
@@ -110,18 +110,20 @@ function cleanPattern(v: unknown): string | undefined {
   return p;
 }
 
-function newId(db: DB): string {
+export function newId(db: DB): string {
   for (;;) {
     const id = `j-${crypto.randomBytes(3).toString('hex')}`;
     if (!getRegistered(db, jobKey(id))) return id;
   }
 }
 
-/** A job whose end nobody saw says nothing about how long its command takes. */
-export const save = (db: DB, j: Registered) => saveRegistered(db, j, j.exitUnknown ? '' : commandSig(j.command));
+/** A job whose end nobody saw says nothing about how long its command takes; nor does the command that sent a SLURM job. */
+export const save = (db: DB, j: Registered) => saveRegistered(db, j, j.exitUnknown || j.slurm ? '' : commandSig(j.command));
 
 /** The file a job's output is read from now, if any: its own log, or an adopted job's file while it may be read. */
 export function logOfJob(j: Registered): string | undefined {
+  // A SLURM job's output is on its cluster (slurm.ts).
+  if (j.slurm) return undefined;
   if (!j.adopted) return j.log;
   const may = j.log === j.taskOutput ? stillTaskOutput : mayReadLog;
   return j.log && may(j.log) ? j.log : undefined;
@@ -137,7 +139,7 @@ const tagsOf = (v: unknown) => {
 
 /** The job at work that a process already belongs to: adopted before, or one of `job run`'s. */
 function jobOfProcess(db: DB, pid: number): Registered | undefined {
-  return activeRegistered(db).find((j) => (j.pid === pid && processAlive(pid, j.pidStart)) || (j.commandPid === pid && j.state === 'running'));
+  return activeRegistered(db).find((j) => !j.slurm && ((j.pid === pid && processAlive(pid, j.pidStart)) || (j.commandPid === pid && j.state === 'running')));
 }
 
 /** `job adopt`: a process that runs already, shown as a running job from when it started. */
@@ -338,7 +340,8 @@ export function schedule(db: DB, now: number): string[] {
   const taken = new Set(active.filter((j) => j.state === 'running' && j.queue).map((j) => j.queue!));
   const changed: string[] = [];
   for (const j of active) {
-    if (j.state !== 'queued') continue;
+    // A SLURM job waits in its cluster's queue: only the cluster starts it.
+    if (j.state !== 'queued' || j.slurm) continue;
     const deps = j.after.map((a) => getRegistered(db, a));
     const bad = deps.find((d) => d && isEnded(d.state) && d.state !== 'done');
     if (bad) {
@@ -362,6 +365,7 @@ export function schedule(db: DB, now: number): string[] {
 /** What the `job` command says of its job: its command started, or ended. */
 export function report(db: DB, j: Registered, r: JobReport, now: number, graceMs: number) {
   if (j.adopted) throw new HttpError(400, 'An adopted job ends when its process does');
+  if (j.slurm) throw new HttpError(400, 'A SLURM job ends when its cluster says so');
   if (r.state === 'running') {
     if (!safePid(r.pid)) throw new HttpError(400, 'Which process runs it?');
     // Started although it was cancelled or stopped meanwhile: it ends.
@@ -391,6 +395,8 @@ export function report(db: DB, j: Registered, r: JobReport, now: number, graceMs
  * that of a found process which leads one; an adopted job's process alone.
  */
 export function stopRegistered(db: DB, j: Registered, now: number, graceMs: number) {
+  // No process of this computer's: it is cancelled in its cluster's queue (slurm.ts).
+  if (j.slurm) throw new HttpError(409, 'It cannot be stopped from here');
   if (j.foreign) throw new HttpError(409, 'It runs as another user: it cannot be stopped from here');
   j.stopAsked = now;
   if (j.adopted) {
@@ -412,7 +418,7 @@ export function stopRegistered(db: DB, j: Registered, now: number, graceMs: numb
 export function checkRunners(db: DB, now: number): string[] {
   const gone: string[] = [];
   for (const j of activeRegistered(db)) {
-    if (processAlive(j.pid, j.pidStart)) continue;
+    if (j.slurm || processAlive(j.pid, j.pidStart)) continue;
     if (j.stopAsked) end(db, j, 'stopped', now, { reason: 'Stopped' });
     else if (j.found && now - j.queuedAt < FLEETING_MS) deleteRegistered(db, jobKey(j.id));
     else if (j.adopted) {

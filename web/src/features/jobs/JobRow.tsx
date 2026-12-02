@@ -1,5 +1,5 @@
 // One job as a row of the Jobs page, compact: its kind's icon with a dot for its state, its name and tags, how long it
-// has run (or what it waits for, or how it ended) with its session and project, the last line of its output, and on the
+// has run (or what it waits for, or how it ended) with where a SLURM job runs, its session and project, the last line of its output, and on the
 // right (below, on a phone) its progress and time left, or when it should start. The whole row opens its panel; ⋯ has
 // what else can be done with it.
 import { useRef, useState, type ReactNode } from 'react';
@@ -14,7 +14,7 @@ import { useSessions } from '../../lib/store';
 import { LOCALE } from '../../i18n/locale';
 import { TagPills } from './TagPill';
 import { projectOf } from './tags';
-import { endedReason, endedWords, kindLabel, percent, progressText, queuePlace, runClock, startsIn, timeLeft, tookTime, waitingWords, type TimeLeft } from './words';
+import { endedReason, endedWords, kindLabel, percent, progressText, queuePlace, runClock, slurmWords, startsIn, timeLeft, tookTime, unreachableWords, waitingWords, type TimeLeft } from './words';
 
 const ICONS: Record<JobKind, LucideIcon> = { command: SquareTerminal, monitor: Activity, subagent: Bot, 'hydor-subagent': Bot, experiment: FlaskConical, job: Hourglass, server: Server, task: SquareTerminal };
 
@@ -318,6 +318,8 @@ export function JobRow({
   const tags = (job.tags ?? []).slice(grouped ? 1 : 0);
   const { session } = job;
   const nameId = `job-name-${job.id}`;
+  const slurm = slurmWords(job);
+  const away = unreachableWords(job);
   return (
     <div
       id={`job-${job.id}`}
@@ -355,8 +357,13 @@ export function JobRow({
           </div>
           <Facts
             how={standing(job, now, waits, actions.onShow)}
-            where={sessionShown ? [] : sessionLinks(session, projectShown ? null : projectOf(job))}
+            where={[slurm && <span className="min-w-0 break-words">{slurm}</span>, ...(sessionShown ? [] : sessionLinks(session, projectShown ? null : projectOf(job)))]}
           />
+          {away && (
+            <div title={away.why} className="mt-0.5 line-clamp-2 text-[12px] leading-[18px] break-words text-warn">
+              <span>{away.what}</span> <span>{away.why}</span>
+            </div>
+          )}
           {job.lastLine && (!ended || job.state === 'failed') && (
             <div translate="no" title={job.lastLine} className="mt-0.5 truncate font-mono text-[11.5px] leading-[18px] text-fg-3">
               {job.lastLine}

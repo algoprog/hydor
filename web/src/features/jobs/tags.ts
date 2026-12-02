@@ -58,7 +58,7 @@ export function matches(job: JobEntry, filter: JobFilter): boolean {
   if (!filter.tag && filter.untagged && firstTag(job) !== null) return false;
   const q = filter.query?.trim().toLocaleLowerCase();
   if (!q) return true;
-  return [job.name, job.command, job.session?.title, projectOf(job)?.name, ...(job.tags ?? [])].some((s) => s?.toLocaleLowerCase().includes(q));
+  return [job.name, job.command, job.slurm?.id, job.slurm?.host, job.session?.title, projectOf(job)?.name, ...(job.tags ?? [])].some((s) => s?.toLocaleLowerCase().includes(q));
 }
 
 /** Subagents never say how long they take: the end of everything is told without them (as server/jobs does). */

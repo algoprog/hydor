@@ -292,7 +292,7 @@ agents that speak ACP and take MCP servers.
 - **Commands in every agent's shell** (`leancheck`, which says whether a Lean file's proofs hold, is a fifth: For researchers, below): `waitfor` (wait for a long job in one call: a program, a file, a line in a
   log, a web address, a Slurm job, a systemd unit (Linux only) or a command, stopping at the first crash line, with the end of the log
   shown), `job` (long work that shows in Jobs with its progress and time left, tagged with the kind of work it is, after other jobs or in a queue, and
-  `job adopt` for work already running; work an agent leaves running on its own is found without it, below), `edits` (several exact search-and-replace edits across files in one atomic call, printing the changed lines)
+  `job adopt` for work already running and `job slurm` for SLURM jobs sent out of sight; work an agent leaves running on its own, and the SLURM jobs it submits, are found without it, below), `edits` (several exact search-and-replace edits across files in one atomic call, printing the changed lines)
   and `sym` (a definition with its whole body and exact line range, its references, or a file's declarations, in
   TypeScript, JavaScript, Python and Rust). Claude Code, Codex, Custom and the other agents find them on their PATH and
   are told what they do, in the desktop apps for Mac, Windows and Linux, in Docker and in a copy run from the
@@ -2286,7 +2286,7 @@ programs shows each program's version and what is out, with Check now, Update no
 - **Jobs** (**Jobs** on the rail, `/jobs`, with a count of what runs; [guide](guide/31-jobs.md)): the long work running
   in the background, all in one place and organized by tags: sessions' background commands, monitors and subagents
   (those of sessions in VS Code or a terminal too), jobs run with the `job` command, work an agent left running on its own
-  (found by Hydor, below), runs of Experiments and Hydor subagents. Four tiles say what runs, what is queued, when it should all be done and how many finished today (with
+  (found by Hydor, below), SLURM jobs agents submit (below), runs of Experiments and Hydor subagents. Four tiles say what runs, what is queued, when it should all be done and how many finished today (with
   those that failed); a chip for each tag, a project menu and a **Filter jobs** field narrow the whole page, and the
   picked tag and project are in its address (`/jobs?tag=…`, `/jobs?untagged=1`, `/jobs?project=<id>` or `none`, together).
   The project menu (**All projects**) lists the projects that have jobs, each with how many run or wait, and **No
@@ -2319,10 +2319,17 @@ programs shows each program's version and what is out, with Check now, Update no
   on Windows). Work an agent leaves running on its own (started with `setsid`, `nohup` or a trailing `&`, also through the
   keys tool) needs no command: Hydor marks every process an agent starts and adopts the top-most one that outlives the
   agent's command and leaves its process tree, as a job of that session, named by its command with its folder and its
-  output when it writes to an ordinary file (Linux and macOS; not work on another computer, in a container or as a
+  output when it writes to an ordinary file (Linux and macOS; not work on another computer over ssh, in a container or as a
   systemd service, not started before this, and not helper daemons such as gpg-agent, ssh-agent, git's own background
   upkeep or ssh's shared connections). It ends as Ended, and one that ends within a minute of being found leaves no row in Finished.
-  A session whose jobs, found work or runs still wait or run shows as working ("Working · 1 in background"), not
+  **SLURM jobs** that an agent submits with `sbatch`, on this computer or on a cluster over ssh, are found in the
+  commands it ran (by the ids they print, confirmed on the cluster, or else from your queue there for the minutes the
+  command ran) and followed as jobs of its session: waiting with SLURM's reason in words, running, done, failed or
+  stopped with why, an array as one job. Each says where it runs ("SLURM 4815162 on hpc"), its panel shows the end
+  of its output file, and **Stop** cancels it with `scancel`. Hydor asks each cluster about once a minute with this
+  computer's ssh keys; one that can't be reached keeps its jobs as last seen, for up to 3 days. `job slurm ID...`
+  (`--via 'ssh host'`) adds those sent out of sight, and runs of Experiments are not listed twice.
+  A session whose jobs, found work, SLURM jobs or runs still wait or run shows as working ("Working · 1 in background"), not
   Ready, also after its agent has stopped, and its Finished notice waits for them (servers under Servers do not count; a
   Hydor subagent whose job runs counts as a running subagent for its lead).
 - Approve or deny commands and edits, approve plans, and answer the agent's questions from cards in the page.

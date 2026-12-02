@@ -12,6 +12,7 @@ Ein Job ist eines der folgenden:
 
 - eine Hintergrundaufgabe einer deiner Sitzungen: ein Befehl, ein Monitor (eine Überwachung eines Logs oder eines Programms) oder ein Subagent des Programms des Agenten selbst, etwa von Claude Code. Sitzungen, die du außerhalb von Hydor ausführst, in VS Code oder in einem Terminal, zeigen ihre Jobs ebenfalls an;
 - Arbeit, die ein Agent als Job gestartet oder von selbst weiterlaufen lassen hat (siehe [Wie Agenten Arbeit hierher bringen](#how-agents-put-work-here));
+- ein [SLURM-Job](#slurm-jobs), den ein Agent abgeschickt hat, auf diesem Computer oder auf einem Cluster, den er über ssh erreicht;
 - ein Durchlauf aus [Experimente](/guide/experiments), der läuft oder in seiner Warteschlange wartet;
 - ein Hydor-Subagent, eine Sitzung, die eine andere Sitzung für einen Teil ihrer Aufgabe gestartet hat, solange er arbeitet (siehe [Subagents](/guide/sessions#subagents)).
 
@@ -54,7 +55,8 @@ Ein Job in der Warteschlange ist noch nicht gestartet. Seine Zeile sagt, warum:
 
 - **Wartet auf** und die Namen anderer Jobs: Er startet, sobald alle gut beendet wurden. Klicke auf einen Namen, um dessen Zeile zu finden. Die Jobs, auf die andere warten, zeigen **Danach:** und wer als Nächstes kommt;
 - **Als Nächstes in der Warteschlange** und der Name der Warteschlange oder ihr Platz, etwa „3. in der Warteschlange gpu“: Eine Warteschlange führt jeweils einen Job aus, in der Reihenfolge ihres Eintreffens, über alle deine Sitzungen hinweg. Der Erste in der Reihe wartet unter Umständen noch auf einen anderen Job, und die dahinter warten ebenfalls;
-- **Wartet auf eine freie GPU** oder **Wartet auf einen freien Platz**: Ein Durchlauf aus Experimente wartet auf Platz (siehe [Wie die Warteschlange auswählt](/guide/experiments#how-the-queue-chooses)).
+- **Wartet auf eine freie GPU** oder **Wartet auf einen freien Platz**: Ein Durchlauf aus Experimente wartet auf Platz (siehe [Wie die Warteschlange auswählt](/guide/experiments#how-the-queue-chooses));
+- ein [SLURM-Job](#slurm-jobs) sagt, warum sein Cluster ihn zurückhält, etwa „In der Warteschlange des Clusters: Andere Jobs kommen zuerst (Priority)“.
 
 Haben die Jobs davor Schätzungen, steht dort auch, wann er starten sollte, etwa „startet in etwa 40 Min.“.
 
@@ -66,7 +68,7 @@ Manche Befehle enden nie von selbst: ein Entwicklungsserver, ein Web- oder API-S
 
 Arbeit, die ein Agent [von selbst weiterlaufen ließ](#how-agents-put-work-here), steht ebenfalls hier, wenn ihr Befehl nach einem Server oder einem Worker aussieht: ein Entwicklungsserver, `http.server`, ein Befehl mit `--port` oder einer, in dem das Wort serve, server, worker oder daemon vorkommt. Ein solcher Job hält seine Sitzung nicht mehr beschäftigt: Die Sitzung kann abgeschlossen werden, während der Server weiterläuft.
 
-Du kannst einen Job selbst zwischen **In Arbeit** und **Server** verschieben. Bei einem Job, der läuft (einer, den Hydor gefunden hat, einer, den ein Agent mit `job adopt` hinzugefügt hat, oder einer, der mit `job` gestartet wurde), wählst du **Zu „Server“ verschieben** in seinem Menü **⋯** oder in seinem Fenster: Er bleibt hier aufgelistet, hält seine Sitzung aber nicht mehr beschäftigt. **Zu „Läuft“ verschieben** stellt ihn wieder zu den laufenden Jobs zurück, und er zählt wieder mit. Es fragt nichts vorher, denn du kannst es mit einem Klick rückgängig machen.
+Du kannst einen Job selbst zwischen **In Arbeit** und **Server** verschieben. Bei einem Job, der läuft (einer, den Hydor gefunden hat, einer, den ein Agent mit `job adopt` hinzugefügt hat, einer, der mit `job` gestartet wurde, oder ein SLURM-Job), wählst du **Zu „Server“ verschieben** in seinem Menü **⋯** oder in seinem Fenster: Er bleibt hier aufgelistet, hält seine Sitzung aber nicht mehr beschäftigt. **Zu „Läuft“ verschieben** stellt ihn wieder zu den laufenden Jobs zurück, und er zählt wieder mit. Es fragt nichts vorher, denn du kannst es mit einem Klick rückgängig machen.
 
 ## Abgeschlossen
 
@@ -145,11 +147,11 @@ Ein Job über seiner Schätzung wird bernsteinfarben. Zeige auf einen Balken, um
 
 Das Panel öffnet sich über der rechten Seite der Seite (auf einem Smartphone über dem ganzen Bildschirm). Oben stehen der Name des Jobs, sein Zustand, seine Tags, **Sitzung öffnen** (oder **Lauf öffnen**) und **Stoppen**. Darunter steht, was über den Job bekannt ist, etwa seine Sitzung, sein Projekt und sein Ordner, wann er gestartet ist, wie viel Zeit ihm noch bleibt und warum diese Schätzung gilt, worauf er wartet und wie er beendet wurde. Danach folgt sein Befehl, mit einer Schaltfläche, die ihn kopiert.
 
-**Ausgabe** zeigt das Ende dessen, was der Job ausgegeben hat. Solange er läuft, wird die Ansicht alle paar Sekunden aktualisiert; die neuesten Zeilen bleiben sichtbar, sofern du nicht nach oben scrollst. Bei einem Subagent werden seine Schritte aufgelistet. Manche Jobs, etwa Hydor-Subagents und die Hintergrundaufgaben von Codex, haben hier keine Ausgabe: Nutze **Sitzung öffnen**.
+**Ausgabe** zeigt das Ende dessen, was der Job ausgegeben hat. Solange er läuft, wird die Ansicht alle paar Sekunden aktualisiert; die neuesten Zeilen bleiben sichtbar, sofern du nicht nach oben scrollst. Bei einem Subagent werden seine Schritte aufgelistet. Bei einem [SLURM-Job](#slurm-jobs) ist es das Ende seiner Ausgabedatei, von seinem Cluster gelesen. Manche Jobs, etwa Hydor-Subagents, die Hintergrundaufgaben von Codex und SLURM-Array-Jobs, haben hier keine Ausgabe: Nutze **Sitzung öffnen**.
 
 Ein Job, der läuft, hat dort auch **Zu „Server“ verschieben** (**Zu „Läuft“ verschieben**, wenn er unter **Server** steht; siehe [Server](#servers)). Bei Arbeit, die Hydor von selbst laufend gefunden hat, steht im Fenster: „Läuft von selbst weiter: Der Agent seiner Sitzung hat es laufen lassen“.
 
-**Stoppen** fragt zuerst nach und beendet dann den Job: Ein Job oder ein Befehl wird angehalten, ein Lauf von Experimente wird so gestoppt wie auf seiner eigenen Seite, und die Sitzung eines Hydor-Subagents wird gestoppt. **Stoppen** beendet bei Arbeit, die von selbst laufend gefunden wurde, die ganze Prozessgruppe, wenn sie eine anführt (wie bei Arbeit, die mit `setsid` gestartet wurde), sonst nur den einen Prozess; läuft er nach 10 Sekunden noch, wird er erzwungen beendet. Was der Job bis dahin erledigt hat, bleibt erhalten. Arbeit, die in einer Sitzung außerhalb von Hydor läuft, und die Hintergrundaufgaben von Codex können von hier aus nicht gestoppt werden, deshalb haben sie kein **Stoppen**.
+**Stoppen** fragt zuerst nach und beendet dann den Job: Ein Job oder ein Befehl wird angehalten, ein SLURM-Job wird auf seinem Cluster abgebrochen, ein Lauf von Experimente wird so gestoppt wie auf seiner eigenen Seite, und die Sitzung eines Hydor-Subagents wird gestoppt. **Stoppen** beendet bei Arbeit, die von selbst laufend gefunden wurde, die ganze Prozessgruppe, wenn sie eine anführt (wie bei Arbeit, die mit `setsid` gestartet wurde), sonst nur den einen Prozess; läuft er nach 10 Sekunden noch, wird er erzwungen beendet. Was der Job bis dahin erledigt hat, bleibt erhalten. Arbeit, die in einer Sitzung außerhalb von Hydor läuft, und die Hintergrundaufgaben von Codex können von hier aus nicht gestoppt werden, deshalb haben sie kein **Stoppen**.
 
 ## Wie Agenten Arbeit hierher bringen
 
@@ -163,11 +165,26 @@ Sag einfach in eigenen Worten, was du willst, den Rest erledigt der Agent:
 - **Welche Art von Arbeit es ist**: „Markiere den Crawl mit dem Tag data-collection“. Agenten können auch die verwendeten Tags und die noch nicht verwendeten allgemeinen Tags auflisten und die Tags jedes Jobs nachträglich ändern;
 - **Bereits laufende Arbeit**: „Zeige das Training, das du vorhin gestartet hast, unter Jobs“. Der Agent fügt es hinzu, ohne es neu zu starten (`job adopt`); das ist unter Windows nicht verfügbar. Wenn es endet, steht dort **Beendet**, weil niemand sagen kann, wie es verlaufen ist.
 
-Arbeit, die ein Agent von selbst weiterlaufen lässt, braucht nichts von dir und nichts vom Agenten, denn Hydor findet sie. Jeder Prozess, den ein Agent startet, wird als der seiner Sitzung markiert. Überlebt einer den Befehl des Agenten und löst sich aus dessen Prozessbaum (gestartet mit `setsid`, `nohup` oder einem abschließenden `&`, auch in Befehlen, die deine gespeicherten Schlüssel verwenden), fügt Hydor den obersten davon als Job dieser Sitzung zu Jobs hinzu. Er trägt den Namen seines Befehls, mit seinem Ordner und, wenn er in eine gewöhnliche Datei schreibt, mit seiner Ausgabe. Agenten wird das gesagt, sie wissen also, dass solche Arbeit von selbst hier erscheint. Wenn er endet, steht dort **Beendet**, weil niemand sagen kann, wie es verlaufen ist; einer, der innerhalb einer Minute nach dem Finden endet, hinterlässt keine Zeile unter **Abgeschlossen**. Das funktioniert unter Linux und macOS. Nicht gefunden wird Arbeit, die auf einem anderen Computer gestartet wurde (über ssh oder auf einem Cluster), in einem Container oder als systemd-Dienst, Arbeit, die vor dieser Funktion gestartet wurde, und Hilfsprogramme, die absichtlich im Hintergrund bleiben, etwa gpg-agent, ssh-agent, die eigene Hintergrundpflege von git und die gemeinsam genutzten Verbindungen von ssh. Ein Server oder Worker, der so gefunden wird, kommt unter [Server](#servers).
+Arbeit, die ein Agent von selbst weiterlaufen lässt, braucht nichts von dir und nichts vom Agenten, denn Hydor findet sie. Jeder Prozess, den ein Agent startet, wird als der seiner Sitzung markiert. Überlebt einer den Befehl des Agenten und löst sich aus dessen Prozessbaum (gestartet mit `setsid`, `nohup` oder einem abschließenden `&`, auch in Befehlen, die deine gespeicherten Schlüssel verwenden), fügt Hydor den obersten davon als Job dieser Sitzung zu Jobs hinzu. Er trägt den Namen seines Befehls, mit seinem Ordner und, wenn er in eine gewöhnliche Datei schreibt, mit seiner Ausgabe. Agenten wird das gesagt, sie wissen also, dass solche Arbeit von selbst hier erscheint. Wenn er endet, steht dort **Beendet**, weil niemand sagen kann, wie es verlaufen ist; einer, der innerhalb einer Minute nach dem Finden endet, hinterlässt keine Zeile unter **Abgeschlossen**. Das funktioniert unter Linux und macOS. Nicht gefunden wird Arbeit, die über ssh auf einem anderen Computer gestartet wurde (SLURM-Jobs werden anders gefunden, siehe unten), in einem Container oder als systemd-Dienst, Arbeit, die vor dieser Funktion gestartet wurde, und Hilfsprogramme, die absichtlich im Hintergrund bleiben, etwa gpg-agent, ssh-agent, die eigene Hintergrundpflege von git und die gemeinsam genutzten Verbindungen von ssh. Ein Server oder Worker, der so gefunden wird, kommt unter [Server](#servers).
 
-Solange ein Job, den eine Sitzung gestartet hat, noch wartet oder läuft (einer, den sie mit `job` ausgeführt hat, Arbeit, die sie von selbst weiterlaufen ließ, oder ein Lauf von Experimente, den sie gestartet hat), ist diese Sitzung nicht abgeschlossen: Ihr Punkt pulsiert weiter blau und ihr Status lautet „Arbeitet · 1 im Hintergrund“, auch nachdem ihr Agent angehalten hat, und ihre Meldung **Abgeschlossen** kommt erst, wenn der Job endet. Server unter **Server** halten sie nicht beschäftigt. Ein Hydor-Subagent, dessen Job läuft, zählt für seinen Lead als laufender Subagent. Die Stopp-Schaltfläche neben ihrem Nachrichtenfeld lässt diese Jobs weiterlaufen: Stoppe sie hier.
+Solange ein Job, den eine Sitzung gestartet hat, noch wartet oder läuft (einer, den sie mit `job` ausgeführt hat, Arbeit, die sie von selbst weiterlaufen ließ, ein SLURM-Job, den sie abgeschickt hat, oder ein Lauf von Experimente, den sie gestartet hat), ist diese Sitzung nicht abgeschlossen: Ihr Punkt pulsiert weiter blau und ihr Status lautet „Arbeitet · 1 im Hintergrund“, auch nachdem ihr Agent angehalten hat, und ihre Meldung **Abgeschlossen** kommt erst, wenn der Job endet. Server unter **Server** halten sie nicht beschäftigt. Ein Hydor-Subagent, dessen Job läuft, zählt für seinen Lead als laufender Subagent. Die Stopp-Schaltfläche neben ihrem Nachrichtenfeld lässt diese Jobs weiterlaufen: Stoppe sie hier.
 
 Wenn die App nicht erreichbar ist, während ein Agent einen Job startet, wird der Befehl trotzdem ausgeführt; er erscheint dann nur nicht hier.
+
+### SLURM-Jobs
+
+SLURM ist das Programm, mit dem viele Rechencluster die Arbeit einreihen, und `sbatch` ist der Befehl, der einen Job dorthin schickt. Schickt ein Agent mit `sbatch` einen Job ab, auf diesem Computer oder auf einem Cluster, den er über ssh erreicht, findet Hydor ihn in dem, was der Agent ausgeführt hat, und verfolgt ihn als Job dieser Sitzung. Du und der Agent müssen nichts tun.
+
+- Hydor nimmt die Nummer des Jobs aus dem, was der Befehl ausgegeben hat, und prüft sie auf dem Cluster. Hat der Befehl keine Nummer ausgegeben, nimmt es deine Jobs, die während der Laufzeit des Befehls in die Warteschlange dieses Clusters gekommen sind; ein Job, den du in denselben Minuten selbst dorthin geschickt hast, würde also auch aufgelistet. Ein Probelauf (`sbatch --test-only`) oder ein Befehl, der nur eine Datei liest, deren Name auf `.sbatch` endet, ist kein Job.
+- Er steht unter dem Namen, den SLURM für ihn hat. Seine Zeile und **Wo** in seinem Fenster nennen seine Nummer und den Cluster, etwa „SLURM 4815162 auf hpc“. Während er wartet, steht dort, warum, und wann SLURM ihn zu starten erwartet, wenn SLURM das sagt. Eine verbleibende Zeit hat ein Job nur, wenn der Agent eine Schätzung angegeben hat.
+- Hydor fragt den Cluster etwa einmal pro Minute, über ssh mit den Schlüsseln und der `~/.ssh/config` dieses Computers, und fragt nie nach einem Passwort. Der Cluster muss also von diesem Computer aus über ssh erreichbar sein, ohne dass etwas einzutippen ist. Von den Optionen im ssh-Befehl des Agenten bleiben nur der Port und der Benutzername erhalten.
+- Er endet als **Fertig**, **Fehlgeschlagen** oder **Angehalten**, mit dem Grund, etwa dem Zeitlimit des Clusters oder zu wenig Speicher. Sagt der Cluster nicht mehr, wie es verlaufen ist, endet er als **Beendet**.
+- Ist der Cluster nicht erreichbar, bleibt der Job so, wie er zuletzt gesehen wurde, und seine Zeile und sein Fenster sagen das und warum („hpc ist zum Prüfen nicht erreichbar:“). Hydor versucht es erneut, in Abständen von höchstens fünf Minuten, und gibt nach 3 Tagen auf: Der Job zeigt dann **Beendet**.
+- Ein Array-Job (`--array`) ist ein einziger Job: Er läuft, solange eine seiner Aufgaben läuft, und schlägt fehl, wenn eine davon fehlschlägt, mit der Angabe, wie viele.
+- **Stoppen** bricht ihn auf dem Cluster ab, so wie `scancel`.
+- Die Läufe, die [Experimente](/guide/experiments) an einen Cluster schickt, werden dort verfolgt und nicht zweimal aufgelistet.
+
+Manche Jobs werden außerhalb von Hydors Sicht abgeschickt, zum Beispiel von einem Skript, das keine Nummern ausgibt, nachdem es schon zurückgekehrt ist, oder aus deinem eigenen Terminal. Ein Agent fügt sie mit `job slurm` und ihren Nummern hinzu, nachdem er geprüft hat, dass sie auf dem Cluster sind: Sag „Füge den Cluster-Job 4815162 auf hpc zu Jobs hinzu“.
 
 ## Einen Agenten fragen
 
@@ -176,6 +193,8 @@ Wenn die App nicht erreichbar ist, während ein Agent einen Job startet, wird de
 - „Zeig mir nur die Experimente, die gerade laufen.“
 - „Was läuft gerade in meinem Projekt Thesis?“
 - „Zeige das Training, das du vorhin gestartet hast, unter Jobs.“
+- „Schicke das Training an den Cluster und sag mir, wenn es fertig ist.“
+- „Füge die Cluster-Jobs 4815162 und 4815163 auf hpc zu Jobs hinzu.“
 - „Führe diese drei Sweeps einer nach dem anderen in einer Warteschlange aus.“
 - „Was läuft noch, und wann ist es fertig?“
 - „Stoppe den Download und führe stattdessen die Tests als Job aus.“

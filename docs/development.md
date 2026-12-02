@@ -36,7 +36,7 @@ OUTDIR=dist/dev node scripts/build-server.mjs server/guide/guide-test.ts && DATA
 ```
 
 `scripts/agent-tools/` holds five small command-line tools for coding agents: `waitfor` (wait for a job in one call),
-`job` (run long work that the Jobs section shows, after other jobs or in a queue: `server/jobs/` is its other half),
+`job` (run long work that the Jobs section shows, after other jobs or in a queue, or add a SLURM job to it: `server/jobs/` is its other half),
 `edits` (several exact search-and-replace edits in one call), `sym` (a definition with its whole body, found by a
 parser) and `leancheck` (whether a Lean file's proofs hold: `lib/lean/` is also what the server's Lean tools run,
 `server/lean/`). They are built into the app: every agent session it starts (Claude Code, Codex, Custom and the other ACP agents)

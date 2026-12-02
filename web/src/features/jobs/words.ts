@@ -155,6 +155,23 @@ export function endedReason(job: JobEntry): string | null {
   return r;
 }
 
+/** Where a job in a SLURM queue runs: "SLURM 4815200 on hpc", "SLURM 4815200 here"; an array job's says it is one. */
+export function slurmWords(job: JobEntry): string | null {
+  const s = job.slurm;
+  if (!s) return null;
+  const host = s.host.replace(/^ssh:\/\//, '');
+  if (s.array) return host ? `SLURM array ${s.id} on ${host}` : `SLURM array ${s.id} here`;
+  return host ? `SLURM ${s.id} on ${host}` : `SLURM ${s.id} here`;
+}
+
+/** A SLURM job whose cluster could not be asked at the last look: that it cannot be, and why, each a sentence. */
+export function unreachableWords(job: JobEntry): { what: string; why: string } | null {
+  const s = job.slurm;
+  if (!s?.unreachable) return null;
+  const host = s.host.replace(/^ssh:\/\//, '');
+  return { what: host ? `Cannot reach ${host} to check it:` : 'Cannot reach SLURM on this computer to check it:', why: s.unreachable };
+}
+
 /** A job's state in a word or two, for its pill. */
 export const stateWords = (job: JobEntry): string => (job.state === 'running' ? 'Running' : job.state === 'queued' ? 'Queued' : endedWords(job));
 

@@ -12,6 +12,7 @@ Un trabajo es cualquiera de estos:
 
 - una tarea en segundo plano de una de tus sesiones: un comando, un monitor (una vigilancia sobre un registro o un programa) o un subagente del programa propio del agente, como el de Claude Code. Las sesiones que ejecutas fuera de Hydor, en VS Code o en una terminal, también muestran las suyas;
 - trabajo que un agente inició como un trabajo o dejó ejecutándose por su cuenta (consulta [Cómo ponen los agentes el trabajo aquí](#how-agents-put-work-here));
+- un [trabajo de SLURM](#slurm-jobs) que un agente envió, en esta computadora o en un clúster al que llega por ssh;
 - una ejecución de [Experimentos](/guide/experiments) que está en marcha o esperando en su cola;
 - un subagente de Hydor, una sesión que otra sesión inició para una parte de su trabajo, mientras trabaja (consulta [Subagentes](/guide/sessions#subagents)).
 
@@ -54,7 +55,8 @@ Un trabajo en cola aún no ha empezado. Su fila indica por qué:
 
 - **Espera a** y los nombres de otros trabajos: empieza cuando todos ellos hayan terminado bien. Haz clic en un nombre para encontrar su fila. Los trabajos que otros esperan dicen **Después:** y quién sigue;
 - **Siguiente en la cola** y el nombre de la cola, o su lugar, como “3.º en la cola gpu”: una cola ejecuta un trabajo a la vez, en el orden en que llegaron, entre todas tus sesiones. El primero de la fila aún puede estar esperando a otro trabajo, y los que van detrás también esperan;
-- **Esperando una GPU libre** o **Esperando un espacio libre**: una ejecución de Experimentos espera a que haya sitio (consulta [Cómo elige la cola](/guide/experiments#how-the-queue-chooses)).
+- **Esperando una GPU libre** o **Esperando un espacio libre**: una ejecución de Experimentos espera a que haya sitio (consulta [Cómo elige la cola](/guide/experiments#how-the-queue-chooses));
+- un [trabajo de SLURM](#slurm-jobs) dice por qué su clúster lo retiene, como “En la cola del clúster: hay otros trabajos antes (Priority)”.
 
 Cuando los trabajos que van delante tienen estimaciones, también indica cuándo debería empezar, como “empieza en unos 40 min”.
 
@@ -66,7 +68,7 @@ Algunos comandos nunca terminan por sí solos: un servidor de desarrollo, un ser
 
 El trabajo que un agente [dejó ejecutándose por su cuenta](#how-agents-put-work-here) también aparece aquí cuando su comando parece un servidor o un worker: un servidor de desarrollo, `http.server`, un comando con `--port` o uno que lleva la palabra serve, server, worker o daemon. Un trabajo así no mantiene su sesión trabajando: la sesión puede terminar mientras el servidor sigue en marcha.
 
-Tú mismo puedes mover un trabajo entre **En marcha** y **Servidores**. En un trabajo que se ejecuta (uno que Hydor encontró, uno que un agente añadió con `job adopt` o uno iniciado con `job`), elige **Mover a Servidores** en su menú **⋯** o en su panel: sigue en la lista, pero ya no mantiene su sesión trabajando. **Mover a En ejecución** lo devuelve a los trabajos que se ejecutan, y vuelve a contar. No se pregunta antes, porque puedes deshacerlo con un clic.
+Tú mismo puedes mover un trabajo entre **En marcha** y **Servidores**. En un trabajo que se ejecuta (uno que Hydor encontró, uno que un agente añadió con `job adopt`, uno iniciado con `job` o un trabajo de SLURM), elige **Mover a Servidores** en su menú **⋯** o en su panel: sigue en la lista, pero ya no mantiene su sesión trabajando. **Mover a En ejecución** lo devuelve a los trabajos que se ejecutan, y vuelve a contar. No se pregunta antes, porque puedes deshacerlo con un clic.
 
 ## Terminadas
 
@@ -145,11 +147,11 @@ Un trabajo que supera su estimación se vuelve ámbar. Apunta a una barra para l
 
 El panel se abre sobre el lado derecho de la página (en un teléfono ocupa toda la pantalla). Arriba están el nombre del trabajo, su estado, sus etiquetas, **Abrir sesión** (o **Abrir ejecución**) y **Detener**. Debajo está lo que se sabe de él, como su sesión, su proyecto y su carpeta, cuándo empezó, cuánto tiempo le queda y por qué se calcula así, qué está esperando y cómo terminó. Después viene su comando, con un botón que lo copia.
 
-**Salida** muestra el final de lo que el trabajo ha impreso, y se actualiza cada pocos segundos mientras se ejecuta; las líneas más recientes se mantienen a la vista, salvo que te desplaces hacia arriba. En un subagente muestra sus pasos. Algunos trabajos, como los subagentes de Hydor y las tareas en segundo plano de Codex, no tienen salida aquí: usa **Abrir sesión**.
+**Salida** muestra el final de lo que el trabajo ha impreso, y se actualiza cada pocos segundos mientras se ejecuta; las líneas más recientes se mantienen a la vista, salvo que te desplaces hacia arriba. En un subagente muestra sus pasos. En un [trabajo de SLURM](#slurm-jobs) es el final de su archivo de salida, leído desde su clúster. Algunos trabajos, como los subagentes de Hydor, las tareas en segundo plano de Codex y los trabajos en array de SLURM, no tienen salida aquí: usa **Abrir sesión**.
 
 Un trabajo que se ejecuta también tiene ahí **Mover a Servidores** (**Mover a En ejecución** cuando está en **Servidores**; consulta [Servidores](#servers)). Para el trabajo que Hydor encontró ejecutándose por su cuenta, el panel dice: “Se encontró funcionando por su cuenta: el agente de su sesión lo dejó en ejecución”.
 
-**Detener** pregunta primero y luego termina el trabajo: un trabajo o un comando se detiene, una ejecución de Experimentos se detiene como en su propia página, y la sesión de un subagente de Hydor se detiene. **Detener** en un trabajo encontrado ejecutándose por su cuenta termina todo su grupo de procesos cuando lo encabeza (como el trabajo iniciado con `setsid`) y, si no, solo ese proceso; si a los 10 segundos no ha terminado, se termina a la fuerza. Lo que el trabajo ha hecho hasta ese momento se conserva. El trabajo que se ejecuta en una sesión fuera de Hydor y las tareas en segundo plano de Codex no se pueden detener desde aquí, así que no tienen **Detener**.
+**Detener** pregunta primero y luego termina el trabajo: un trabajo o un comando se detiene, un trabajo de SLURM se cancela en su clúster, una ejecución de Experimentos se detiene como en su propia página, y la sesión de un subagente de Hydor se detiene. **Detener** en un trabajo encontrado ejecutándose por su cuenta termina todo su grupo de procesos cuando lo encabeza (como el trabajo iniciado con `setsid`) y, si no, solo ese proceso; si a los 10 segundos no ha terminado, se termina a la fuerza. Lo que el trabajo ha hecho hasta ese momento se conserva. El trabajo que se ejecuta en una sesión fuera de Hydor y las tareas en segundo plano de Codex no se pueden detener desde aquí, así que no tienen **Detener**.
 
 ## Cómo ponen los agentes el trabajo aquí
 
@@ -163,11 +165,26 @@ Di lo que quieres con tus propias palabras, y el agente se encarga del resto:
 - **Qué tipo de trabajo es**: “etiqueta el rastreo como data-collection”. Los agentes también pueden listar las etiquetas en uso y las generales que aún no se usan, y cambiar después las etiquetas de cualquier trabajo;
 - **Trabajo que ya se está ejecutando**: “muestra en Trabajos el entrenamiento que iniciaste antes”. El agente lo añade sin reiniciarlo (`job adopt`); esto no está disponible en Windows. Cuando termina, dice **Terminó**, porque nadie puede saber cómo le fue.
 
-El trabajo que un agente deja ejecutándose por su cuenta no necesita nada de ti ni del agente, porque Hydor lo encuentra. Cada proceso que inicia un agente se marca como de su sesión. Cuando uno sobrevive al comando del agente y sale de su árbol de procesos (iniciado con `setsid`, `nohup` o un `&` al final, también en comandos que usan tus claves guardadas), Hydor añade el más alto de ellos a Jobs como un trabajo de esa sesión. Lleva el nombre de su comando, con su carpeta y, cuando escribe en un archivo normal, su salida. A los agentes se les dice esto, así que saben que ese trabajo aparece aquí por sí solo. Cuando termina, dice **Terminó**, porque nadie puede saber cómo fue, y uno que termina en el primer minuto tras ser encontrado no deja ninguna fila en **Terminadas**. Esto funciona en Linux y macOS. No se encuentra el trabajo iniciado en otro ordenador (por ssh o en un clúster), en un contenedor o como servicio de systemd, el trabajo iniciado antes de que existiera esto, ni los programas auxiliares que se quedan a propósito, como gpg-agent, ssh-agent, el mantenimiento propio de git en segundo plano y las conexiones compartidas de ssh. Un servidor o un worker encontrado así va a [Servidores](#servers).
+El trabajo que un agente deja ejecutándose por su cuenta no necesita nada de ti ni del agente, porque Hydor lo encuentra. Cada proceso que inicia un agente se marca como de su sesión. Cuando uno sobrevive al comando del agente y sale de su árbol de procesos (iniciado con `setsid`, `nohup` o un `&` al final, también en comandos que usan tus claves guardadas), Hydor añade el más alto de ellos a Jobs como un trabajo de esa sesión. Lleva el nombre de su comando, con su carpeta y, cuando escribe en un archivo normal, su salida. A los agentes se les dice esto, así que saben que ese trabajo aparece aquí por sí solo. Cuando termina, dice **Terminó**, porque nadie puede saber cómo fue, y uno que termina en el primer minuto tras ser encontrado no deja ninguna fila en **Terminadas**. Esto funciona en Linux y macOS. No se encuentra el trabajo iniciado en otro ordenador por ssh (los trabajos de SLURM se encuentran de otra manera, más abajo), en un contenedor o como servicio de systemd, el trabajo iniciado antes de que existiera esto, ni los programas auxiliares que se quedan a propósito, como gpg-agent, ssh-agent, el mantenimiento propio de git en segundo plano y las conexiones compartidas de ssh. Un servidor o un worker encontrado así va a [Servidores](#servers).
 
-Mientras un trabajo que inició una sesión sigue esperando o ejecutándose (uno que ejecutó con `job`, trabajo que dejó ejecutándose por su cuenta, o una ejecución de Experimentos que inició), esa sesión no ha terminado: su punto sigue “respirando” en azul y su estado dice “Working · 1 in background”, también después de que su agente se haya detenido, y su aviso de **Terminadas** llega solo cuando el trabajo termina. Los servidores que están en **Servidores** no la mantienen trabajando. Un subagente de Hydor cuyo trabajo se ejecuta cuenta como subagente en ejecución para su sesión principal. El botón Detener junto a su cuadro de mensaje deja estos trabajos en ejecución: deténlos aquí.
+Mientras un trabajo que inició una sesión sigue esperando o ejecutándose (uno que ejecutó con `job`, trabajo que dejó ejecutándose por su cuenta, un trabajo de SLURM que envió, o una ejecución de Experimentos que inició), esa sesión no ha terminado: su punto sigue “respirando” en azul y su estado dice “Working · 1 in background”, también después de que su agente se haya detenido, y su aviso de **Terminadas** llega solo cuando el trabajo termina. Los servidores que están en **Servidores** no la mantienen trabajando. Un subagente de Hydor cuyo trabajo se ejecuta cuenta como subagente en ejecución para su sesión principal. El botón Detener junto a su cuadro de mensaje deja estos trabajos en ejecución: deténlos aquí.
 
 Si no se puede acceder a la app cuando un agente inicia un trabajo, el comando se ejecuta de todos modos; simplemente no aparece aquí.
+
+### Trabajos de SLURM
+
+SLURM es el programa que muchos clústeres usan para poner el trabajo en cola, y `sbatch` es el comando que le envía un trabajo. Cuando un agente envía un trabajo con `sbatch`, en esta computadora o en un clúster al que llega por ssh, Hydor lo encuentra en lo que el agente ejecutó y le hace seguimiento como un trabajo de esa sesión. Ni tú ni el agente tienen que hacer nada.
+
+- Toma el número del trabajo de lo que el comando imprimió y lo comprueba en el clúster. Cuando el comando no imprimió ningún número, toma tus trabajos que llegaron a la cola de ese clúster mientras se ejecutaba el comando, así que un trabajo que tú enviaras allí en esos mismos minutos también aparecería. Una prueba en seco (`sbatch --test-only`), o un comando que solo lee un archivo cuyo nombre termina en `.sbatch`, no es un trabajo.
+- Aparece con el nombre que SLURM tiene para él. Su fila, y **Dónde** en su panel, dicen su número y su clúster, como “SLURM 4815162 en hpc”. Mientras espera dice por qué, y cuándo espera SLURM empezarlo, si SLURM lo dice. Un trabajo tiene tiempo restante solo cuando el agente dio una estimación.
+- Hydor pregunta al clúster más o menos una vez por minuto, por ssh con las claves y el `~/.ssh/config` de esta computadora, y nunca pide una contraseña. Así que el clúster debe ser uno al que ssh llegue desde esta computadora sin escribir nada. De las opciones del comando ssh del agente solo se conservan el puerto y el nombre de usuario.
+- Termina como **Hecho**, **Fallido** o **Detenidas**, con el motivo, como el límite de tiempo del clúster o la falta de memoria. Cuando el clúster ya no dice cómo fue, termina como **Terminó**.
+- Cuando no se puede conectar con el clúster, el trabajo queda como se vio por última vez, y su fila y su panel lo dicen y por qué (“No se puede conectar con hpc para comprobarlo:”). Hydor vuelve a intentarlo, con hasta cinco minutos entre intentos, y se rinde a los 3 días: el trabajo dice entonces **Terminó**.
+- Un trabajo en array (`--array`) es un solo trabajo: se ejecuta mientras lo haga alguna de sus tareas, y falla cuando falla cualquiera de ellas, diciendo cuántas.
+- **Detener** lo cancela en el clúster, como hace `scancel`.
+- Las ejecuciones que [Experimentos](/guide/experiments) envía a un clúster se siguen allí y no aparecen dos veces.
+
+Algunos trabajos se envían fuera de la vista de Hydor, por ejemplo con un script que no imprime ningún número una vez que ha terminado, o desde tu propia terminal. Un agente los añade con `job slurm` y sus números, después de comprobar que están en el clúster: di “añade a Trabajos el trabajo 4815162 del clúster hpc”.
 
 ## Pregunta a un agente
 
@@ -176,6 +193,8 @@ Si no se puede acceder a la app cuando un agente inicia un trabajo, el comando s
 - “Muéstrame solo los experimentos que se están ejecutando.”
 - “¿Qué se está ejecutando en mi proyecto Tesis?”
 - “Muestra en Trabajos el entrenamiento que iniciaste antes.”
+- “Envía el entrenamiento al clúster y avísame cuando termine.”
+- “Añade a Trabajos los trabajos 4815162 y 4815163 del clúster hpc.”
 - “Ejecuta estos tres barridos uno a la vez en una cola.”
 - “¿Qué sigue ejecutándose y cuándo terminará?”
 - “Detén la descarga y ejecuta las pruebas como un trabajo.”

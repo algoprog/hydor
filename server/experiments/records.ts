@@ -338,6 +338,12 @@ export function withAttempts(db: DB, runs: RunRecord[]): RunRecord[] {
   });
 }
 
+/** The runs whose job on a cluster has this id there (SLURM's). */
+export function runsOfClusterJob(db: DB, job: string): RunRecord[] {
+  tables(db);
+  return (db.prepare(`select id from exp_runs where instr(info, '"clusterJob":') > 0 and json_extract(info, '$.clusterJob') = ?`).all(job) as { id: string }[]).map((r) => getRun(db, r.id)).filter((r): r is RunRecord => !!r);
+}
+
 /** The experiments archived, by name, and when: those no run was added to since. */
 export function archivedGroups(db: DB): Map<string, number> {
   tables(db);

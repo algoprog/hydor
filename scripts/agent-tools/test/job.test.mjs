@@ -53,6 +53,7 @@ async function app(routes = {}) {
       const url = new URL(req.url, 'http://x');
       const parts = url.pathname.replace(/^\/agent\/jobs\/?/, '').split('/').filter(Boolean);
       const route = !parts.length ? (req.method === 'POST' ? 'register' : 'list')
+        : parts[0] === 'slurm' && req.method === 'POST' ? 'slurm'
         : parts[1] === 'go' ? 'go' : parts[1] === 'stop' ? 'stop' : parts[1] === 'tags' ? 'tag' : req.method === 'POST' ? 'report' : 'job';
       const r = { route, method: req.method, id: parts[0] && decodeURIComponent(parts[0]), query: url.search, auth: req.headers.authorization, body: text ? JSON.parse(text) : undefined };
       seen.push(r);
@@ -498,6 +499,34 @@ test('stop: asks the app; its refusal is said', async () => {
   assert.equal(r.stdout, 'asked to stop job:j-1\n');
   assert.equal(a.seen[0].method, 'POST');
   assert.equal(a.seen[0].id, 'job:j-1');
+});
+
+// ---------------------------------------------------------------- slurm
+test('slurm: asks the app to follow the ids, with where they are, and says the jobs it made', async () => {
+  const made = { jobs: [{ id: 'j-aa', slurm: '4815162', host: 'hpc', name: 'train', state: 'queued' }, { id: 'j-bb', slurm: '12', host: 'hpc', name: 'eval', state: 'running', already: true }] };
+  const a = await app({ slurm: [200, { ...made, tags: ['experiments'] }] });
+  const r = await run(['slurm', '4815162', '12_3', '--via', 'ssh -p 22 hpc', '--name', 'Round 6', '--tag', 'experiments', '--eta', '2h'], { env: a.env });
+  assert.equal(r.code, 0, r.stderr);
+  assert.equal(r.stdout, 'job j-aa follows SLURM 4815162 on hpc: train (queued)\njob j-bb follows SLURM 12 on hpc already: eval (running)\n');
+  assert.equal(a.seen[0].route, 'slurm');
+  assert.deepEqual(a.seen[0].body, { ids: ['4815162', '12_3'], via: 'ssh -p 22 hpc', name: 'Round 6', etaMs: 7200000, cwd: fs.realpathSync(TMP), tags: ['experiments'] });
+  const here = await app({ slurm: [200, { jobs: [{ id: 'j-cc', slurm: '7', host: '', name: 'x', state: 'queued' }], tagsInUse: ['tests'] }] });
+  const local = await run(['slurm', '7'], { env: here.env });
+  assert.equal(local.stdout, 'job j-cc follows SLURM 7 on this computer: x (queued)\n');
+  assert.match(local.stderr, /no --tag given; tags in use: tests/);
+});
+
+test('slurm: a job the host does not know is said, a host that does not answer too; usage is checked', async () => {
+  const no = await app({ slurm: [400, { error: 'There is no SLURM job 9 on hpc' }] });
+  const r = await run(['slurm', '9', '--host', 'hpc'], { env: no.env });
+  assert.equal(r.code, 2);
+  assert.equal(r.stderr, 'job: There is no SLURM job 9 on hpc\n');
+  const away = await run(['slurm', '9'], { env: (await app({ slurm: [502, { error: 'Cannot reach hpc to check it: timed out' }] })).env });
+  assert.equal(away.code, 3);
+  const none = await run(['slurm', '9']);
+  assert.equal(none.code, 3);
+  assert.match(none.stderr, /HYDOR_JOBS_URL and HYDOR_JOBS_TOKEN are not set/);
+  for (const args of [['slurm'], ['slurm', 'abc'], ['slurm', '9', '--via', 'ssh a', '--host', 'b'], ['slurm', '9', '--queue', 'q']]) assert.equal((await run(args, { env: no.env })).code, 64, args.join(' '));
 });
 
 // ---------------------------------------------------------------- tags
