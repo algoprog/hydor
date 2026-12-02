@@ -3,7 +3,7 @@
 // right (below, on a phone) its progress and time left, or when it should start. The whole row opens its panel; ⋯ has
 // what else can be done with it.
 import { useRef, useState, type ReactNode } from 'react';
-import { Activity, Bot, CircleStop, FlaskConical, Hourglass, MoreHorizontal, PanelRight, Server, SquareArrowOutUpRight, SquareTerminal, Tag, X, type LucideIcon } from 'lucide-react';
+import { Activity, Bot, ArrowDownToLine, ArrowUpFromLine, CircleStop, FlaskConical, Hourglass, MoreHorizontal, PanelRight, Server, SquareArrowOutUpRight, SquareTerminal, Tag, X, type LucideIcon } from 'lucide-react';
 import type { JobEntry, JobKind } from '@shared/jobs';
 import { agentName } from '../../components/AgentIcon';
 import { Meter } from '../../components/charts';
@@ -217,11 +217,16 @@ function Ahead({ job, now }: { job: JobEntry; now: number }) {
   );
 }
 
+/** What Move to Servers does, as its hint. */
+export const MOVE_HINT = 'It runs on its own: it stays listed and no longer keeps its session working';
+
 export interface RowActions {
   onShow: (id: string) => void;
   onDetails: (job: JobEntry) => void;
   onTags: (job: JobEntry) => void;
   onStop: (job: JobEntry) => void;
+  /** Move a running job under Servers (`server`) or back to Running. */
+  onMove: (job: JobEntry, server: boolean) => void;
   onRemove: (job: JobEntry) => void;
 }
 
@@ -251,6 +256,15 @@ function RowMenu({ job, actions }: { job: JobEntry; actions: RowActions }) {
         <MenuItem icon={<Tag size={15} />} onClick={pick(() => actions.onTags(job))}>
           Edit tags…
         </MenuItem>
+        {job.movable && (
+          <MenuItem
+            icon={job.kind === 'server' ? <ArrowUpFromLine size={15} /> : <ArrowDownToLine size={15} />}
+            title={job.kind === 'server' ? undefined : MOVE_HINT}
+            onClick={pick(() => actions.onMove(job, job.kind !== 'server'))}
+          >
+            {job.kind === 'server' ? 'Move to Running' : 'Move to Servers'}
+          </MenuItem>
+        )}
         {!ended && job.stoppable && (
           <>
             <MenuSep />

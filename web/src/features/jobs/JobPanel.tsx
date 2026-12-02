@@ -2,13 +2,13 @@
 // ways to its session and to stop it, what is known of it, its command, and the end of its output, read again every
 // three seconds while it runs. The newest lines stay in view unless you scroll up.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Pencil, Square, SquareArrowOutUpRight, X } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, Pencil, Square, SquareArrowOutUpRight, X } from 'lucide-react';
 import type { JobEntry, JobLog } from '@shared/jobs';
 import { api, enc } from '../../lib/api';
 import { openProject, openSession } from '../../lib/nav';
 import { CopyButton } from '../../components/Markdown';
 import { Button, cx, IconButton, Sheet, Throbber } from '../../components/ui';
-import { fullDate, JobDot, JobIcon, JobLinks, linkCls, openJob, openWords, toneState, useKindLabel } from './JobRow';
+import { fullDate, JobDot, JobIcon, JobLinks, linkCls, MOVE_HINT, openJob, openWords, toneState, useKindLabel } from './JobRow';
 import { TagPills } from './TagPill';
 import { projectOf } from './tags';
 import { allDoneWords, endedReason, progressText, percent, queuePlace, runClock, startsIn, stateWords, timeLeft, tookTime, waitingWords } from './words';
@@ -219,6 +219,7 @@ export function JobPanel({
   onShow,
   onTags,
   onStop,
+  onMove,
   onClose,
 }: {
   job: JobEntry;
@@ -231,6 +232,8 @@ export function JobPanel({
   onShow: (id: string) => void;
   onTags: () => void;
   onStop: () => void;
+  /** Move it under Servers (`true`) or back to Running. */
+  onMove: (server: boolean) => void;
   onClose: () => void;
 }) {
   const kind = useKindLabel(job);
@@ -273,10 +276,21 @@ export function JobPanel({
                 </IconButton>
               </div>
               <span className="flex-1" />
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {link && (
                   <Button size="sm" variant="subtle" icon={<SquareArrowOutUpRight size={13} />} onClick={link}>
                     {openWords(job)}
+                  </Button>
+                )}
+                {job.movable && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    title={job.kind === 'server' ? undefined : MOVE_HINT}
+                    icon={job.kind === 'server' ? <ArrowUpFromLine size={13} /> : <ArrowDownToLine size={13} />}
+                    onClick={() => onMove(job.kind !== 'server')}
+                  >
+                    {job.kind === 'server' ? 'Move to Running' : 'Move to Servers'}
                   </Button>
                 )}
                 {live && job.stoppable && (
@@ -288,6 +302,7 @@ export function JobPanel({
           </div>
         </div>
         <div className={cx('min-h-0 overflow-y-auto px-4 py-3', started ? 'max-h-[55%] shrink-0' : 'shrink')}>
+          {job.found && <p className="mb-2.5 text-[12.5px] text-fg-3">Found running on its own: its session’s agent left it running</p>}
           <Details job={job} now={now} waits={waits} then={then} onShow={onShow} />
           {job.command && (
             <div className="relative mt-3 rounded-lg border border-line bg-[var(--code-bg)]">

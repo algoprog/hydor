@@ -31545,5 +31545,9 @@
   "Preference": "Προτίμηση",
   "That entry is not deleted or archived": "Αυτή η καταχώριση δεν έχει διαγραφεί ούτε αρχειοθετηθεί",
   "{0} archived": "{0} αρχειοθετήθηκαν",
-  "{0} classified": "{0} ταξινομήθηκαν ως εμπιστευτικά"
+  "{0} classified": "{0} ταξινομήθηκαν ως εμπιστευτικά",
+  "Found running on its own: its session’s agent left it running": "Βρέθηκε να εκτελείται από μόνο του: ο πράκτορας της συνεδρίας του το άφησε σε εκτέλεση",
+  "It runs on its own: it stays listed and no longer keeps its session working": "Εκτελείται από μόνο του: παραμένει στη λίστα και δεν κρατά πλέον ενεργή τη συνεδρία του",
+  "Move to Running": "Μετακίνηση στις Εκτελούμενες",
+  "Move to Servers": "Μετακίνηση στους Διακομιστές"
 }

@@ -366,6 +366,7 @@ export function MenuItem({
   disabled,
   submenu,
   wrap,
+  title,
 }: {
   icon?: ReactNode;
   children: ReactNode;
@@ -378,11 +379,14 @@ export function MenuItem({
   submenu?: boolean;
   /** Allow longer labels to wrap on narrow screens. */
   wrap?: boolean;
+  /** A hint on hover. */
+  title?: string;
 }) {
   return (
     <button
       disabled={disabled}
       onClick={onClick}
+      title={title}
       className={cx(
         'flex w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] transition-colors disabled:opacity-40',
         wrap ? 'min-h-8.5 py-1.5' : 'h-8.5',

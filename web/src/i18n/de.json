@@ -30338,5 +30338,9 @@
   "Preference": "Präferenz",
   "That entry is not deleted or archived": "Dieser Eintrag ist weder gelöscht noch archiviert",
   "{0} archived": "{0} archiviert",
-  "{0} classified": "{0} klassifiziert"
+  "{0} classified": "{0} klassifiziert",
+  "Found running on its own: its session’s agent left it running": "Läuft von selbst weiter: Der Agent seiner Sitzung hat es laufen lassen",
+  "It runs on its own: it stays listed and no longer keeps its session working": "Es läuft von selbst: Es bleibt in der Liste und hält seine Sitzung nicht mehr beschäftigt",
+  "Move to Running": "Zu „Läuft“ verschieben",
+  "Move to Servers": "Zu „Server“ verschieben"
 }

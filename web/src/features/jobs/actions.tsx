@@ -1,7 +1,7 @@
 // What a list of job rows can do, wherever it is (the Jobs page, a project's Overview): open a job's panel, change its
-// tags, stop it (after asking), take an ended one out of the list; and what that opens over the page.
+// tags, stop it (after asking), move it between Running and Servers, take an ended one out of the list; and what that opens over the page.
 import { useMemo, useState, type ReactNode } from 'react';
-import type { JobEntry, JobsList } from '@shared/jobs';
+import type { JobEntry, JobServerSet, JobsList } from '@shared/jobs';
 import { del, enc, post } from '../../lib/api';
 import { toastError } from '../../lib/store';
 import { useConfirm } from '../../components/ui';
@@ -64,6 +64,11 @@ export function useJobActions(list: JobsList | null, now: number, o: { onShow?: 
     await reload();
   };
 
+  const move = async (job: JobEntry, server: boolean) => {
+    await post(`/api/jobs/${enc(job.id)}/server`, { server } satisfies JobServerSet).catch(toastError);
+    await reload();
+  };
+
   const remove = async (job: JobEntry) => {
     await del(`/api/jobs/${enc(job.id)}`).catch(toastError);
     await reload();
@@ -76,7 +81,7 @@ export function useJobActions(list: JobsList | null, now: number, o: { onShow?: 
       const job = byId.get(id);
       if (job) setShown(job);
     });
-  const actions: RowActions = { onShow: show, onDetails: setShown, onTags: setTagging, onStop: (j) => void stop(j), onRemove: (j) => void remove(j) };
+  const actions: RowActions = { onShow: show, onDetails: setShown, onTags: setTagging, onStop: (j) => void stop(j), onMove: (j, server) => void move(j, server), onRemove: (j) => void remove(j) };
 
   const overlays = (
     <>
@@ -90,6 +95,7 @@ export function useJobActions(list: JobsList | null, now: number, o: { onShow?: 
           onShow={show}
           onTags={() => setTagging(showing)}
           onStop={() => void stop(showing)}
+          onMove={(server) => void move(showing, server)}
           onClose={() => setShown(null)}
         />
       )}

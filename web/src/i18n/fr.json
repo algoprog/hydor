@@ -29705,5 +29705,9 @@
   "Preference": "Préférence",
   "That entry is not deleted or archived": "Cette entrée n’est ni supprimée ni archivée",
   "{0} archived": "Archivé : {0}",
-  "{0} classified": "Classifié : {0}"
+  "{0} classified": "Classifié : {0}",
+  "Found running on its own: its session’s agent left it running": "Trouvé en cours d’exécution de lui-même : l’agent de sa session l’a laissé tourner",
+  "It runs on its own: it stays listed and no longer keeps its session working": "Il s’exécute de lui-même : il reste dans la liste et ne maintient plus sa session active",
+  "Move to Running": "Déplacer vers En cours d’exécution",
+  "Move to Servers": "Déplacer vers Serveurs"
 }

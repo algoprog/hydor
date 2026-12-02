@@ -31542,5 +31542,9 @@
   "Preference": "偏好",
   "That entry is not deleted or archived": "该条目未被删除或归档",
   "{0} archived": "{0} 已归档",
-  "{0} classified": "{0} 已分类"
+  "{0} classified": "{0} 已分类",
+  "Found running on its own: its session’s agent left it running": "发现它在独立运行：其所属会话的智能体让它继续运行",
+  "It runs on its own: it stays listed and no longer keeps its session working": "它独立运行：仍会保留在列表中，不再让所属会话保持工作状态",
+  "Move to Running": "移到“运行中”",
+  "Move to Servers": "移到“服务器”"
 }
