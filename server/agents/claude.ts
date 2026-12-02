@@ -208,6 +208,16 @@ const MEMORY_HOOK_SCRIPT = `let b='';process.stdin.setEncoding('utf8');process.s
 /** The tools whose files memory hears of. */
 const MEMORY_HOOK_TOOLS = 'Read|Edit|MultiEdit|Write|NotebookEdit';
 
+/**
+ * Memory's hook before Claude Code runs a command or calls an MCP tool (server/memory/triggers.ts): it sends the tool's
+ * name, the command (Bash) and the folder, and prints the app's answer: the rule notes whose triggers fire on it, added to
+ * what the tool returns, or for a rule the user said as never or always, a refusal of the call, once. Its bearer is the
+ * same as the file hook's, inherited at runtime. Gives up after 4 s: the call then goes on as it was.
+ */
+const MEMORY_ACT_SCRIPT = `let b='';process.stdin.setEncoding('utf8');process.stdin.on('data',x=>{if(b.length<1048576)b+=x});process.stdin.on('end',async()=>{try{const v=JSON.parse(b);const n=typeof v.tool_name==='string'?v.tool_name:'';if(!n)return;const i=v.tool_input||{};const r=await fetch(process.argv[1],{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+process.env.HYDOR_MEMORY_HOOK_TOKEN},body:JSON.stringify({session_id:v.session_id,tool_name:n,command:n==='Bash'&&typeof i.command==='string'?i.command.slice(0,20000):undefined,cwd:typeof v.cwd==='string'?v.cwd:undefined}),signal:AbortSignal.timeout(4000)});if(r.ok)process.stdout.write(await r.text())}catch{}});`;
+/** The calls whose rules memory hears of: shell commands and the MCP tools. */
+const MEMORY_ACT_TOOLS = 'Bash|mcp__.+';
+
 // A synchronous command hook sends only bounded fields; its bearer is inherited at runtime, never written in settings.
 const WIKI_HOOK_SCRIPT = `let b='';process.stdin.setEncoding('utf8');process.stdin.on('data',x=>{if(b.length<1048576)b+=x});process.stdin.on('end',async()=>{try{const v=JSON.parse(b);if(v.trigger!=='auto'||!['PreCompact','PostCompact'].includes(v.hook_event_name))return;const body={session_id:v.session_id,hook_event_name:v.hook_event_name,trigger:v.trigger,...(typeof v.compact_summary==='string'?{compact_summary:v.compact_summary.slice(0,12000)}:{})};await fetch(process.argv[1],{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+process.env.HYDOR_WIKI_HOOK_TOKEN},body:JSON.stringify(body),signal:AbortSignal.timeout(18000)})}catch{}});`;
 
@@ -240,11 +250,15 @@ export function claudeSpec(o: ClaudeOpts, env: Record<string, string>): RunSpec 
     hooks.PreCompact = [{ matcher: 'auto', hooks: [hook] }];
     hooks.PostCompact = [{ matcher: 'auto', hooks: [hook] }];
   }
-  // Memory's notes about the files Claude Code reads and changes, as it does (memory on for the session: index.ts).
+  // Memory's notes about the files Claude Code reads and changes, as it does, and its rules about the commands and tools it
+  // is about to use (memory on for the session: index.ts).
   if (env.HYDOR_MEMORY_HOOKS === '1' && runId && !claudeHooksOff(o, env)) {
     env = { ...env, HYDOR_MEMORY_HOOK_TOKEN: memoryHookToken(runId) };
     const hook = { type: 'command', command: process.execPath, args: ['-e', MEMORY_HOOK_SCRIPT, `http://127.0.0.1:${config.port}/agent/claude/memory-touch`], timeout: 6 };
     hooks.PostToolUse = [{ matcher: MEMORY_HOOK_TOOLS, hooks: [hook] }];
+    // And the rules about the command or tool it is about to use (memory_triggers).
+    const act = { type: 'command', command: process.execPath, args: ['-e', MEMORY_ACT_SCRIPT, `http://127.0.0.1:${config.port}/agent/claude/memory-act`], timeout: 5 };
+    hooks.PreToolUse = [{ matcher: MEMORY_ACT_TOOLS, hooks: [act] }];
   }
   const extra = settingsOf(o.add?.args ?? []);
   const settings: Record<string, unknown> = { ...extra.settings };
