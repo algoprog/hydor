@@ -20,7 +20,7 @@ import * as store from './store.ts';
 import { forgetTyped, messageQuery, mixVectors } from './thread.ts';
 import { memoryTools } from './tools.ts';
 import { transcriptSchema } from './transcripts.ts';
-import { typedText } from './typed.ts';
+import { cleanUser, requestText } from './typed.ts';
 import * as vec from './vectors.ts';
 
 if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
@@ -169,15 +169,21 @@ test('hubness: made for notes from the user’s past messages, off at weight 0, 
 // ---- what a message is searched with ------------------------------------------------------------------
 
 test('what nobody typed is not searched by: a subagent’s reply, a task notification, a continuation; a clicked choice is typed', () => {
-  assert.equal(typedText('Fix the build please'), 'Fix the build please');
-  assert.equal(typedText('[Reply from the Hydor subagent “x”] it is done'), '');
-  assert.equal(typedText('<task-notification>done</task-notification>'), '');
-  assert.equal(typedText('Continue where you left off.'), '');
-  assert.equal(typedText('Switched to the account a@b.c after its limit. Continue where you left off.'), '');
+  assert.equal(requestText('Fix the build please'), 'Fix the build please');
+  assert.equal(requestText('[Reply from the Hydor subagent “x”] it is done'), '');
+  assert.equal(requestText('<task-notification>done</task-notification>'), '');
+  assert.equal(requestText('Continue where you left off.'), '');
+  assert.equal(requestText('Switched to the account a@b.c after its limit. Continue where you left off.'), '');
   const long = `${'Please review the payment retries and the refund flow in detail. '.repeat(6)}Continue where you left off.`;
-  assert.ok(long.length > 300 && typedText(long) === long.trim(), 'a long message that ends so was typed');
-  assert.equal(typedText('I’ll go with: the second design'), 'I’ll go with: the second design');
-  assert.equal(typedText('<system-reminder>notes</system-reminder>how do refunds work'), 'how do refunds work');
+  assert.ok(long.length > 300 && requestText(long) === long.trim(), 'a long message that ends so was typed');
+  assert.equal(requestText('I’ll go with: the second design'), 'I’ll go with: the second design');
+  assert.equal(requestText('<system-reminder>notes</system-reminder>how do refunds work'), 'how do refunds work');
+  // A message from the session that started this one is a request to work on (only learning from typing leaves it out).
+  assert.equal(requestText('Message from the session that started you:\n\nNow items 5 and 6 of the retry work.'), 'Now items 5 and 6 of the retry work.');
+  assert.equal(cleanUser('Message from the session that started you:\n\nNow items 5 and 6.'), '');
+  assert.equal(requestText('[Coordination note] the others are done'), '');
+  assert.equal(requestText('[The Hydor subagent "x" stopped]'), '');
+  assert.equal(requestText('Message from the session that started you:\n'), '');
 });
 
 test('a later message is searched with its conversation: its vector is mixed with the title, the first message and the one before', async () => {

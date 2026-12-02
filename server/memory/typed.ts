@@ -5,8 +5,7 @@ import { isAppNotice } from '../../shared/app-notice.ts';
 import { ownWords } from './learn.ts';
 
 // What the app, other sessions and the programs put into a user's turn (never typed).
-const INJECTED = new RegExp(
-  [
+const INJECTED_PARTS = [
     String.raw`^\[Reply from the (?:Hydor subagent|child session)`,
     String.raw`^\[The (?:Hydor subagent|child session)`,
     String.raw`^\[Swarm board`,
@@ -31,16 +30,20 @@ const INJECTED = new RegExp(
     String.raw`^<environment_context`,
     String.raw`^<user_action`,
     String.raw`^<turn_aborted`,
-  ].join('|'),
-);
+];
+const INJECTED = new RegExp(INJECTED_PARTS.join('|'));
+// A message from the session that started this one (a lead's to its subagent) is a request to work on, not an injection.
+const FROM_PARENT_LINE = String.raw`^Message from the session that started you`;
+const INJECTED_REQUEST = new RegExp(INJECTED_PARTS.filter((x) => x !== FROM_PARENT_LINE).join('|'));
+const FROM_PARENT = /^Message from the session that started you:?[ \t]*(?:\r?\n|$)/;
 const WRAP = new RegExp(String.raw`<(system-reminder|ide_selection|ide_opened_file|ide_diagnostics|user-prompt-submit-hook|local-command-caveat|command-message|command-name|command-args|local-command-stdout)>[\s\S]*?</\1>`, 'g');
 const EXTERNAL = /<(external_[a-z_]+)>[\s\S]*?<\/\1>/g;
 const PASTED = /<pasted_content\b[^>]*>[\s\S]*?(?:<\/pasted_content[^>]*>|$)/g;
 const IDE = /^# (?:Context from my IDE setup|Files mentioned by the user|Files pasted by the user):[\s\S]*?\n## My request(?: for Codex)?:[ \t]*\n/;
 const IDE_ONLY = /^# (?:Context from my IDE setup|Files mentioned by the user|Files pasted by the user):/;
 
-/** The typed part of an indexed user message ('' when nothing typed is left). */
-export function cleanUser(text: string): string {
+/** A message without the app's wrappers, pasted text and attached files; '' for the IDE's list of files alone. */
+function stripped(text: string): string {
   let t = ownWords(text.trim())
     .replace(PASTED, '')
     .replace(WRAP, '')
@@ -49,8 +52,13 @@ export function cleanUser(text: string): string {
   const m = IDE.exec(t);
   if (m) t = t.slice(m[0].length).trim();
   else if (IDE_ONLY.test(t)) return '';
-  if (INJECTED.test(t)) return '';
   return t;
+}
+
+/** The typed part of an indexed user message ('' when nothing typed is left). For learning from what the person wrote. */
+export function cleanUser(text: string): string {
+  const t = stripped(text);
+  return INJECTED.test(t) ? '' : t;
 }
 
 /** A message that ends with this and is shorter than CONTINUE_MAX characters is the app's, not the person's (an account switch's notice). */
@@ -58,13 +66,16 @@ export const CONTINUE_END = /Continue where you left off\.?\s*$/;
 export const CONTINUE_MAX = 300;
 
 /**
- * What the person typed in a message of a session, for memory to search by: nothing ('') for a subagent's reply, a task
- * notification, an account-switch notice, a "Continue where you left off." or a note of the app. A choice they clicked
- * ("I’ll go with: …") is typed.
+ * What to search memory by for a message of a session ('' for nothing to search by). A message from the session that
+ * started this one (its brief, a lead's later message) is a request to work on: kept, without its first line. A choice the
+ * person clicked ("I’ll go with: …") is kept. Not searched: a subagent's reply to its lead, a task notification, a
+ * coordination note, an account-switch notice, a "Continue where you left off." or a note of the app. (cleanUser, for
+ * learning from what the person typed, also leaves out the lead's messages.)
  */
-export function typedText(text: string): string {
-  const t = cleanUser(text);
-  if (!t || isAppNotice(t)) return '';
+export function requestText(text: string): string {
+  let t = stripped(text);
+  if (FROM_PARENT.test(t)) t = t.replace(FROM_PARENT, '').trim();
+  if (!t || INJECTED_REQUEST.test(t) || isAppNotice(t)) return '';
   if (t.length < CONTINUE_MAX && CONTINUE_END.test(t)) return '';
   return t;
 }

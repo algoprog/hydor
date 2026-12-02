@@ -11,8 +11,11 @@ import type { Deps, SpawnAdditions } from '../features/types.ts';
 import { progress } from '../knowledge/indexer.ts';
 import { docsOf } from '../knowledge/store.ts';
 import { checkpointChars } from '../memory/deliver.ts';
+import { setEmbedderForTests } from '../memory/embed.ts';
+import { memory as memoryFeature } from '../memory/index.ts';
 import { memoryTuning } from '../memory/search.ts';
 import * as vec from '../memory/vectors.ts';
+import * as memoryStore from '../memory/store.ts';
 import { words } from '../memory/store.ts';
 import { createSpace } from '../spaces/index.ts';
 import { activePlans, frontMatter, openItems, wikiDeliverySpace, wikiLines } from './deliver.ts';
@@ -132,6 +135,24 @@ test('wiki lines by meaning: an article’s best passage must stand out among al
       assert.deepEqual(await wikiLines(db, { space: space2.id, query: ask, limit: 3, vector: fake(ask) }), [], 'below the floor: none');
     } finally {
       memoryTuning.wikiFloor = floor;
+    }
+    // Custom's first turn with a brief from its lead: searched like any request, for notes and the start's wiki lines.
+    fs.mkdirSync(path.join(folder2, '.git'), { recursive: true });
+    for (let i = 0; i < 30; i++) memoryStore.addEntry(db, { scope: 'repo', scopeKey: folder2, text: `Filler note ${i}: pages${i} list products${i} by season${i} with photos${i} in the studio${i}.` }, { source: 'user' });
+    const retry = memoryStore.addEntry(db, { scope: 'repo', scopeKey: folder2, text: 'Stripe webhooks retry for three days, then give up.' }, { source: 'user' });
+    const rows = db.prepare("select id, text from memory_entries where scope = 'repo' and scope_key = ?").all(folder2) as { id: number; text: string }[];
+    vec.setVectors(db, rows.map((r) => ({ id: r.id, vector: fake(r.text) })));
+    setEmbedderForTests(async (texts) => texts.map(fake));
+    try {
+      const d = { db, broadcast() {}, sessions: { summary: () => null, timeline: async () => ({ parser: { items: [] }, readMore: async () => {} }), runOf: () => undefined } } as unknown as Deps;
+      const brief = 'how long do stripe webhooks retry for three days';
+      const turn = (await memoryFeature.turnNotes!({ key: 'acp:brief', cwd: folder2, extra: { space: space2.id }, window: 200_000, lean: false, query: `Message from the session that started you:\n\n${brief}` }, d)) ?? '';
+      assert.ok(turn.includes(`[#${retry.id}]`), `the note: ${turn}`);
+      assert.ok(turn.includes('wiki/payments.md'), `the wiki’s start lines: ${turn}`);
+      // What its subagent reports back asks nothing: nothing is searched.
+      assert.ok(!(await memoryFeature.turnNotes!({ key: 'acp:reply', cwd: folder2, extra: { space: space2.id }, window: 200_000, lean: false, query: `[Reply from the Hydor subagent "x"] ${brief}` }, d)));
+    } finally {
+      setEmbedderForTests(null);
     }
     const other = 'what is the weather like in lisbon this weekend';
     assert.deepEqual(await wikiLines(db, { space: space2.id, query: other, limit: 3, vector: fake(other) }), [], 'nothing stands out: none');
