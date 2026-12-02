@@ -283,4 +283,389 @@ export const WORK: AnswerUiSpec[] = [
       ],
     },
   },
+  {
+    id: 'risk-matrix',
+    title: 'Risk matrix',
+    group: 'work',
+    use: 'Risks placed on a likelihood × impact grid, shaded from low to high, with each one’s score, owner, mitigation and status in a list sorted by score; tap a risk to light it in both.',
+    keywords: 'risk matrix heat map risk register likelihood impact probability severity score assessment mitigation owner project risks 5x5 3x3',
+    shape: `{
+  title?: string
+  subject?: string             // what the risks are of: "Mobile app launch, 12 January"
+  scale?: number               // 3 (low, medium, high) or 5; 5 unless set
+  risks: {
+    name: string
+    likelihood: number         // 1 (rare) up to the scale (almost certain)
+    impact: number             // 1 (minor) up to the scale (severe)
+    owner?: string
+    mitigation?: md            // what is done or planned about it
+    status?: "open" | "mitigating" | "accepted" | "closed"
+  }[]                          // numbered in this order on the grid
+}`,
+    example: {
+      title: 'Launch risks',
+      subject: 'Mobile app launch · 12 January',
+      scale: 5,
+      risks: [
+        { name: 'Payment provider is down on launch day', likelihood: 2, impact: 5, owner: 'Dana', mitigation: 'A second provider is set up; we rehearse the switch on 5 January.', status: 'mitigating' },
+        { name: 'The App Store rejects the first build', likelihood: 3, impact: 4, owner: 'Sam', mitigation: 'Submit three weeks early and check Apple’s review guidelines line by line.', status: 'mitigating' },
+        { name: 'Old accounts fail to migrate', likelihood: 4, impact: 4, owner: 'Priya', mitigation: 'Two full dry runs on a copy of the database; roll back if more than 1% fail.', status: 'open' },
+        { name: 'The lead engineer leaves before launch', likelihood: 2, impact: 4, owner: 'Marcus', mitigation: 'Pair the second engineer on the sync code and write down how it works.', status: 'open' },
+        { name: 'Server costs pass the budget', likelihood: 4, impact: 2, owner: 'Dana', mitigation: 'Cap autoscaling at 12 machines and review the bill weekly.', status: 'open' },
+        { name: 'Few users allow notifications', likelihood: 5, impact: 2, owner: 'Jen', mitigation: 'Ask after the first finished task, not on the first screen.', status: 'mitigating' },
+        { name: 'The penetration test finds a serious hole', likelihood: 2, impact: 5, owner: 'Sam', mitigation: 'Book the test for mid-December, leaving four weeks to fix what it finds.', status: 'open' },
+        { name: 'Marketing images arrive late', likelihood: 3, impact: 2, owner: 'Jen', mitigation: 'Launch with the old images and swap them in as they come.', status: 'accepted' },
+        { name: 'A typo in the store listing', likelihood: 2, impact: 1, owner: 'Jen', status: 'accepted' },
+      ],
+    },
+  },
+  {
+    id: 'fishbone',
+    title: 'Fishbone diagram',
+    group: 'work',
+    use: 'A cause-and-effect (Ishikawa) diagram: the problem at the head, causes grouped on bones by category, likely root causes marked; a list by category on narrow screens.',
+    keywords: 'fishbone ishikawa cause effect diagram root cause analysis 5 whys 6m people process tools materials environment measurement problem',
+    shape: `{
+  title?: string
+  problem: string              // the effect at the head: "Support replies take three days"
+  categories: {
+    name: string               // "People", "Process", "Tools", "Materials", "Environment", "Measurement", or your own
+    causes: {
+      cause: md
+      root?: boolean           // a likely root cause
+      sub?: md[]               // what lies behind it
+    }[]
+  }[]                          // 3 to 8 categories
+}`,
+    example: {
+      title: 'Why do support replies take three days?',
+      problem: 'Customers wait about three days for a first reply',
+      categories: [
+        {
+          name: 'People',
+          causes: [
+            { cause: 'Two agents cover nights and weekends', sub: ['One is on leave until January'] },
+            { cause: 'New hires take two months to work alone', root: true },
+          ],
+        },
+        {
+          name: 'Process',
+          causes: [
+            { cause: 'Every refund needs a manager’s approval', root: true, sub: ['Approvals wait in a shared inbox', 'No cover when the manager is away'] },
+            { cause: 'Tickets are sorted by hand each morning' },
+          ],
+        },
+        {
+          name: 'Tools',
+          causes: [
+            { cause: 'The helpdesk does not route by language' },
+            { cause: 'Order data lives in a second system', sub: ['Agents copy details across by hand'] },
+          ],
+        },
+        {
+          name: 'Knowledge',
+          causes: [
+            { cause: 'Help articles are out of date since the new pricing' },
+            { cause: 'Answers to common questions are not saved as templates' },
+          ],
+        },
+        {
+          name: 'Environment',
+          causes: [
+            { cause: 'Volume doubles in the week after each release', root: true },
+            { cause: 'A product launch in a new country brought new languages' },
+          ],
+        },
+        {
+          name: 'Measurement',
+          causes: [
+            { cause: 'Only the time to close is tracked, not the time to first reply' },
+            { cause: 'No alert when a ticket waits more than a day' },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    id: 'canvas',
+    title: 'Business model canvas',
+    group: 'work',
+    use: 'A business model canvas (the nine blocks in their classic layout) or a lean canvas, each block a few points; it stacks into one column on phones.',
+    keywords: 'business model canvas lean canvas startup value proposition customer segments revenue streams cost structure key partners channels problem solution unfair advantage',
+    shape: `{
+  title?: string
+  kind?: "business" | "lean"   // "business" unless set
+  // Business model canvas: each block is a few short points
+  key_partners?: md[]
+  key_activities?: md[]
+  key_resources?: md[]
+  value_propositions?: md[]
+  customer_relationships?: md[]
+  // Lean canvas takes these four in place of the five above
+  problem?: md[]
+  solution?: md[]
+  key_metrics?: md[]
+  unique_value_proposition?: md[]
+  unfair_advantage?: md[]
+  // Both
+  channels?: md[]
+  customer_segments?: md[]
+  cost_structure?: md[]
+  revenue_streams?: md[]
+}`,
+    example: {
+      title: 'Rootwell: a local vegetable box',
+      kind: 'business',
+      key_partners: ['Eleven farms within 60 km', 'Two cargo-bike couriers', 'A compostable packaging maker'],
+      key_activities: ['Weekly buying and packing', 'Route planning for deliveries', 'Recipe cards and newsletters'],
+      key_resources: ['A cold store of 40 m²', 'Contracts with the farms', 'The customer list and delivery routes'],
+      value_propositions: ['Vegetables picked within 48 hours of delivery', 'No plastic: the boxes are collected and reused', 'Recipes that use up the whole box', 'Pause, skip or swap any week'],
+      customer_relationships: ['A named farmer on every box', 'Swap and skip in two taps', 'A monthly farm visit for subscribers'],
+      channels: ['Instagram and local food markets', 'Referral credit for friends', 'Workplace canteens and gyms'],
+      customer_segments: ['City households of 2 to 4 who cook on weekdays', 'Offices that order fruit boxes', 'Small restaurants wanting a weekly set'],
+      cost_structure: ['Produce, about 55% of revenue', 'Couriers and cold store', 'Packaging and washing the boxes', 'Two part-time packers'],
+      revenue_streams: ['Weekly or fortnightly subscriptions, €24 to €38 a box', 'Add-ons: eggs, bread, flowers', 'Office and restaurant orders'],
+    },
+  },
+  {
+    id: 'persona',
+    title: 'User persona',
+    group: 'work',
+    use: 'A fictional user persona for product, UX or marketing work: name, photo, role, quote, goals, frustrations, behaviours, needs and scales between two ends.',
+    keywords: 'persona user persona customer profile archetype ux research audience target user goals frustrations pain points behaviours needs buyer persona',
+    shape: `{
+  name: string
+  image?: image                // a photo or portrait; initials are drawn without one
+  role?: string                // "Freelance photographer"
+  details?: { label: string, value: string }[]   // Age, Location, Income, Devices, Tools…
+  quote?: md                   // in their own words
+  bio?: md                     // a short story
+  goals?: md[]
+  frustrations?: md[]
+  behaviours?: md[]
+  needs?: md[]
+  scales?: { label: string, low: string, high: string, value: number, max?: number }[]   // where they sit between two ends: value 0 (low end) to max (100 unless set)
+  tags?: string[]              // brands, tools or channels they use
+}`,
+    example: {
+      name: 'Daniel Okafor',
+      role: 'Freelance photographer',
+      details: [
+        { label: 'Age', value: '29' },
+        { label: 'Lives in', value: 'Manchester, UK' },
+        { label: 'Income', value: '£2,000 to £4,500 a month, uneven' },
+        { label: 'Devices', value: 'iPhone, MacBook Air' },
+        { label: 'Works with', value: 'Wedding couples, small brands' },
+      ],
+      quote: 'I make good money in June and nothing in February. I just want to know what I can spend today.',
+      bio: 'Daniel left a studio job two years ago to work for himself. He sends invoices from his phone on the train home and keeps tax money in the same account as everything else.',
+      goals: ['Know how much is safely his to spend each week', 'Set aside tax without thinking about it', 'Stop chasing late invoices by hand'],
+      frustrations: ['Bank apps assume a monthly salary', 'He once paid his tax bill from savings meant for a lens', 'Spreadsheets break down after a busy month'],
+      behaviours: ['Checks his balance several times a day', 'Photographs receipts and forgets them in his camera roll', 'Asks other freelancers in a group chat before trying any app'],
+      needs: ['Automatic tax pots', 'An income forecast for the next three months', 'Receipts matched to bank payments'],
+      scales: [
+        { label: 'Comfort with technology', low: 'Cautious', high: 'Early adopter', value: 78 },
+        { label: 'Planning style', low: 'Spontaneous', high: 'Planner', value: 35 },
+        { label: 'Attitude to risk', low: 'Safe side', high: 'Risk taker', value: 55 },
+        { label: 'Willingness to pay for tools', low: 'Free only', high: 'Pays for value', value: 62 },
+      ],
+      tags: ['Instagram', 'Monzo', 'Lightroom', 'WhatsApp'],
+    },
+  },
+  {
+    id: 'okrs',
+    title: 'OKRs',
+    group: 'work',
+    use: 'Objectives with key results: each result’s progress is worked out from its start, current and target values, with confidence, owners, a period and overall progress.',
+    keywords: 'okrs objectives key results goals quarterly progress confidence on track at risk off track targets kpi team company goal setting',
+    shape: `{
+  title?: string
+  period?: string              // "Q1 2027"
+  objectives: {
+    objective: string
+    owner?: string
+    confidence?: "on track" | "at risk" | "off track"   // left out: the weakest of its key results
+    results: {
+      result: string           // the key result: "Raise activation to 60%"
+      start?: number           // where it began: 0 unless set
+      current: number
+      target: number           // may be below the start, when less is better (response time)
+      unit?: string            // "%", "min", "$", "customers"
+      owner?: string
+      confidence?: "on track" | "at risk" | "off track"
+    }[]
+  }[]
+}`,
+    example: {
+      title: 'Product team OKRs',
+      period: 'Q1 2027',
+      objectives: [
+        {
+          objective: 'Make the first week effortless',
+          owner: 'Priya',
+          results: [
+            { result: 'Raise week-one activation', start: 41, current: 52, target: 60, unit: '%', confidence: 'on track' },
+            { result: 'Cut the time to a first finished project', start: 14, current: 8, target: 5, unit: 'min', confidence: 'on track' },
+            { result: 'Lift new users’ NPS', start: 22, current: 31, target: 40, confidence: 'at risk', owner: 'Jen' },
+          ],
+        },
+        {
+          objective: 'Grow revenue from teams',
+          owner: 'Marcus',
+          results: [
+            { result: 'Paying team workspaces', start: 120, current: 168, target: 300, unit: 'teams', confidence: 'at risk' },
+            { result: 'Monthly recurring revenue', start: 48000, current: 61500, target: 80000, unit: '$', confidence: 'on track' },
+            { result: 'Teams that invite five or more people', start: 18, current: 21, target: 40, unit: '%', confidence: 'off track', owner: 'Tom' },
+          ],
+        },
+        {
+          objective: 'Keep the product fast and reliable',
+          owner: 'Sam',
+          results: [
+            { result: 'Uptime over the quarter', start: 99.5, current: 99.93, target: 99.95, unit: '%', confidence: 'on track' },
+            { result: 'Slowest 5% of page loads', start: 900, current: 640, target: 400, unit: 'ms', confidence: 'at risk' },
+            { result: 'Incidents that reach customers', start: 6, current: 3, target: 1, confidence: 'on track' },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    id: 'raci',
+    title: 'RACI matrix',
+    group: 'work',
+    use: 'Who is Responsible, Accountable, Consulted and Informed for each task, as coloured chips with a legend; tap a person to see what they hold, and tasks without exactly one Accountable are flagged.',
+    keywords: 'raci matrix responsibility assignment roles accountable responsible consulted informed ownership who does what stakeholders project roles raci chart',
+    shape: `{
+  title?: string
+  people: string[]             // the columns: names or roles
+  tasks: {
+    task: string
+    roles?: Record<string, string>   // person → "R", "A", "C" or "I" ("A/R" when both)
+    r?: string[]               // or the people for each letter
+    a?: string[]
+    c?: string[]
+    i?: string[]
+  }[]
+}`,
+    example: {
+      title: 'Website relaunch',
+      people: ['Priya', 'Marcus', 'Jen', 'Tom', 'Legal', 'CEO'],
+      tasks: [
+        { task: 'Agree the scope and budget', roles: { Priya: 'R', Marcus: 'C', Jen: 'C', Tom: 'I', CEO: 'A' } },
+        { task: 'Design the new pages', roles: { Priya: 'A', Marcus: 'C', Jen: 'R', Tom: 'C', CEO: 'I' } },
+        { task: 'Build and test the site', roles: { Priya: 'A', Marcus: 'R', Jen: 'C', Tom: 'I' } },
+        { task: 'Write the page copy', roles: { Priya: 'A', Jen: 'C', Tom: 'R', Legal: 'C' } },
+        { task: 'Approve legal text and cookie notice', roles: { Priya: 'I', Tom: 'C', Legal: 'A/R' } },
+        { task: 'Redirect the old addresses', roles: { Marcus: 'R', Tom: 'C', Jen: 'I' } },
+        { task: 'Sign off the launch', roles: { Priya: 'A/R', Marcus: 'C', Legal: 'C', CEO: 'A' } },
+        { task: 'Tell customers and support', roles: { Priya: 'A', Tom: 'R', Marcus: 'I', CEO: 'I' } },
+      ],
+    },
+  },
+  {
+    id: 'journey-map',
+    title: 'Customer journey map',
+    group: 'work',
+    use: 'A customer journey: stages as columns with actions, touchpoints, thoughts, an emotion curve, pain points and opportunities; it scrolls sideways on phones.',
+    keywords: 'customer journey map user journey experience map stages touchpoints emotions pain points opportunities service blueprint onboarding funnel cx ux',
+    shape: `{
+  title?: string
+  persona?: string             // who travels it: "Anna, a busy parent"
+  scenario?: string            // what they are trying to do
+  stages: {
+    name: string               // "Discover", "Sign up", "First order"…
+    actions?: md[]             // what they do
+    touchpoints?: string[]     // where they meet the company: "Website", "Email", "Courier"
+    thoughts?: md[]            // what they think or feel, in their words
+    emotion?: number           // 1 (frustrated) to 5 (delighted)
+    pains?: md[]
+    opportunities?: md[]
+  }[]
+}`,
+    example: {
+      title: 'Ordering groceries online for the first time',
+      persona: 'Anna, a busy parent of two',
+      scenario: 'Get a week’s shopping delivered without going to the shop',
+      stages: [
+        {
+          name: 'Discover',
+          actions: ['Sees a friend’s post about free delivery', 'Searches for reviews'],
+          touchpoints: ['Instagram', 'Google', 'Review sites'],
+          thoughts: ['“Is it really cheaper than the shop?”'],
+          emotion: 4,
+          opportunities: ['Show the first-order discount in search results'],
+        },
+        {
+          name: 'Sign up',
+          actions: ['Opens the app', 'Enters her address and card'],
+          touchpoints: ['App store', 'App'],
+          thoughts: ['“Why do you need my card before I see prices?”'],
+          emotion: 2,
+          pains: ['Card required before browsing', 'Postcode check fails on flats'],
+          opportunities: ['Let people browse before they sign up', 'Accept flat numbers in the address'],
+        },
+        {
+          name: 'Order',
+          actions: ['Rebuilds her usual list', 'Picks a Saturday morning slot'],
+          touchpoints: ['App', 'Email receipt'],
+          thoughts: ['“It remembered my last basket. Nice.”'],
+          emotion: 4,
+          pains: ['Morning slots fill days ahead'],
+          opportunities: ['Offer to repeat last week’s order in one tap'],
+        },
+        {
+          name: 'Delivery',
+          actions: ['Waits at home', 'Checks the items against the receipt'],
+          touchpoints: ['SMS', 'Courier', 'Bags at the door'],
+          thoughts: ['“Two items are missing, and the milk is warm.”'],
+          emotion: 1,
+          pains: ['A four-hour window', 'Missing items found only after the courier left', 'Milk not kept cold'],
+          opportunities: ['A live map and a 30-minute window', 'Report a missing item with one photo'],
+        },
+        {
+          name: 'After',
+          actions: ['Reports the missing items', 'Gets a refund and a voucher'],
+          touchpoints: ['App', 'Support chat', 'Email'],
+          thoughts: ['“Fixed in minutes. I’ll try once more.”'],
+          emotion: 3,
+          opportunities: ['Ask for a rating once the refund is paid', 'Invite her to share the discount with a friend'],
+        },
+      ],
+    },
+  },
+  {
+    id: 'inbox',
+    title: 'Inbox triage',
+    group: 'work',
+    use: 'Emails or chat messages sorted for you: sender, subject, time, snippet, a label and priority and a suggested action; filter by label, mark done, and “Draft a reply” opens a request in your message box.',
+    keywords: 'inbox triage emails messages unread urgent reply fyi newsletter priority prioritize sort suggested action unread emails slack chat digest mailbox',
+    shape: `{
+  title?: string
+  messages: {
+    from: string               // the sender's name
+    subject: string
+    time?: datetime            // when it arrived (or words: "Monday")
+    snippet?: md               // a line or two of what it says
+    label?: string             // "urgent", "reply", "fyi", "newsletter", "meeting", "later"…
+    priority?: "high" | "medium" | "low"
+    action?: string            // the suggested next step: "Confirm the 14th by Friday"
+    unread?: boolean
+    url?: url                  // the message itself, when there is a link to it
+  }[]                          // in the order to read them
+}`,
+    example: {
+      title: 'Inbox, Wednesday morning',
+      messages: [
+        { from: 'Elena Rossi', subject: 'Contract needs your signature by noon', time: '2026-12-02T07:52', snippet: 'Hi, the supplier agreement is ready. They will only hold the price until **12:00 today**, so I need your signature before then.', label: 'urgent', priority: 'high', action: 'Sign the agreement before noon', unread: true },
+        { from: 'Tomás Herrera', subject: 'Can we move Thursday’s review?', time: '2026-12-02T08:14', snippet: 'Something came up with the Lisbon trip. Could we do Friday at 10 instead? Same room.', label: 'reply', priority: 'high', action: 'Say yes to Friday at 10:00 and update the invite', unread: true },
+        { from: 'Billing · Northwind Cloud', subject: 'Your November invoice is ready', time: '2026-12-02T06:30', snippet: 'Your invoice for €612.40 is attached. It will be charged to the card ending 4417 on 5 December.', label: 'fyi', priority: 'medium', action: 'Forward to accounting', unread: true },
+        { from: 'Mei Lin', subject: 'Feedback on the onboarding mockups', time: '2026-12-01T17:40', snippet: 'I went through all twelve screens. Mostly good; the third step asks for the same details twice, and I left comments in the file.', label: 'reply', priority: 'medium', action: 'Reply with which comments you will take' },
+        { from: 'Jonas Weber', subject: 'Lunch next week?', time: '2026-12-01T12:05', snippet: 'I am in town on Tuesday and Wednesday. Free for lunch either day?', label: 'reply', priority: 'low', action: 'Offer Wednesday at 12:30' },
+        { from: 'Product Hunt Weekly', subject: 'The 10 launches everyone is talking about', time: '2026-12-02T05:00', snippet: 'This week: an AI notebook for lawyers, a pocket-sized synthesizer and more.', label: 'newsletter', priority: 'low', action: 'Skip' },
+        { from: 'Calendar', subject: 'Invitation: Q1 planning, Monday 14:00', time: '2026-12-01T15:22', snippet: 'Anika Sorensen invited you. 2 hours, Room 3 and video call.', label: 'meeting', priority: 'medium', action: 'Accept if Monday afternoon is free' },
+        { from: 'Library', subject: 'Two books are due on Friday', time: '2026-11-30T09:10', snippet: 'Renew them online, or return them to any branch.', label: 'later', priority: 'low', action: 'Renew online this week' },
+      ],
+    },
+  },
 ];

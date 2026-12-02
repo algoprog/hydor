@@ -38,6 +38,9 @@ import { CodeBlock } from '../../Markdown';
 import { cx } from '../../ui';
 import { arr, Ask, Avatar, Btn, Card, Chip, Copy, download, fmtDate, fmtMoney, fmtNum, Head, hostOf, initials, isObj, Md, Meter, NameLink, num, obj, Pic, Section, Seg, str, textOf, TONE, useKept, usePicOk, words, yes, type AnswerUiView, type Data, type Tone } from '../kit';
 import { CopyMark } from '../../CopyMark';
+import { WORK_DIAGRAM_UIS } from './work-diagrams';
+import { WORK_PEOPLE_UIS } from './work-people';
+import { WORK_RISK_UIS } from './work-risk';
 
 // ---- shared by the views below ----------------------------------------------------------------------------------------
 
@@ -1299,4 +1302,7 @@ export const WORK_UIS: Record<string, AnswerUiView> = {
   'action-items': ActionItems,
   qr: Qr,
   jobs: Jobs,
+  ...WORK_RISK_UIS,
+  ...WORK_DIAGRAM_UIS,
+  ...WORK_PEOPLE_UIS,
 };
