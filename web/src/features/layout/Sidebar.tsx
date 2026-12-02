@@ -4,15 +4,14 @@ import { useLocation } from 'wouter';
 import { closestCenter, DndContext, DragOverlay, MouseSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { FolderPlus, Folders, Inbox, ListFilter, Plus, RotateCcw, SquarePen, WifiOff, X } from 'lucide-react';
+import { Inbox, ListFilter, RotateCcw, SquarePen, WifiOff, X } from 'lucide-react';
 import { usualOrder, type SidebarTool } from '@shared/sidebar';
 import type { Assistant } from '@shared/assistants';
 import { AreaTouchSensor, MOUSE_DRAG, TOUCH_DRAG, touchDragArea } from '../../lib/dragTouch';
 import { go } from '../../lib/nav';
 import { useApp, useSessions, useUI } from '../../lib/store';
-import { AgentIcon } from '../../components/AgentIcon';
 import { Wordmark } from '../../components/Logo';
-import { cx, IconButton, MenuItem, MenuLabel, MenuSep, Popover, Segmented, useMediaQuery } from '../../components/ui';
+import { cx, IconButton, MenuItem, Popover, SheetsOnPhone, useMediaQuery } from '../../components/ui';
 import { NewSpaceDialog, SpaceMark } from '../spaces/parts';
 import { openProject } from '../spaces/ProjectDialog';
 import { useSpaces } from '../spaces/state';
@@ -20,7 +19,10 @@ import { useAssistantsState } from '../assistants/state';
 import { AssistantIcon } from '../assistants/icons';
 import { assistantTranslate } from '../assistants/language';
 import { SessionList } from '../sessions/SessionList';
-import { NewFolderHost, openNewFolder } from '../sessions/FolderDialog';
+import { programName, programOf } from '../sessions/programs';
+import { ProgramIcon } from '../sessions/ProgramIcon';
+import { FilterMenu } from './FilterMenu';
+import { NewFolderHost } from '../sessions/FolderDialog';
 import { SelectionBar, SelectionHost } from '../sessions/SelectionBar';
 import { useSelection } from '../sessions/selection';
 import { openPalette } from '../palette/CommandPalette';
@@ -155,42 +157,6 @@ function ToolGrid({ nav, close }: { nav: (path: string) => void; close: () => vo
   );
 }
 
-/**
- * The filter menu's agents: those the list has sessions of, the most used first (eight at most, and the one picked),
- * each with how many. Counted only while the menu is open; nothing at all while no session was started as an agent.
- */
-function AgentChoices({ picked, onPick }: { picked: string | null; onPick: (id: string | null) => void }) {
-  const st = useAssistantsState();
-  const byKey = useSessions((s) => s.byKey);
-  const counts = useMemo(() => {
-    const n = new Map<string, number>();
-    for (const s of Object.values(byKey)) {
-      const id = s.extra?.assistant;
-      if (typeof id === 'string' && !s.archived && !s.subagentOf) n.set(id, (n.get(id) ?? 0) + 1);
-    }
-    return n;
-  }, [byKey]);
-  const all = st?.assistants ?? [];
-  const shown = all.filter((a) => counts.has(a.id)).sort((a, b) => counts.get(b.id)! - counts.get(a.id)! || a.name.localeCompare(b.name)).slice(0, 8);
-  const cur = picked ? all.find((a) => a.id === picked) : undefined;
-  if (cur && !shown.includes(cur)) shown.push(cur);
-  if (!shown.length) return null;
-  return (
-    <>
-      <MenuLabel>Agent</MenuLabel>
-      <MenuItem checked={!picked} onClick={() => onPick(null)}>
-        All agents
-      </MenuItem>
-      {shown.map((a) => (
-        <MenuItem key={a.id} icon={<AssistantIcon icon={a.icon} size={14} plain />} hint={<span className="tnum">{counts.get(a.id) ?? 0}</span>} checked={picked === a.id} onClick={() => onPick(a.id)}>
-          <span translate={assistantTranslate(a)}>{a.name}</span>
-        </MenuItem>
-      ))}
-      <MenuSep />
-    </>
-  );
-}
-
 /** A filter that is on, under New session: what it shows, and its × to show everything again. */
 function FilterChip({ icon, label, clear, translate }: { icon: ReactNode; label: string; clear: () => void; translate?: 'no' }) {
   return (
@@ -209,6 +175,9 @@ function FilterChip({ icon, label, clear, translate }: { icon: ReactNode; label:
 /** The filters that are on, as chips: the list's narrowing shows, and goes with a click. Nothing while none is on. */
 function FilterChips({ agent }: { agent?: Assistant }) {
   const program = useUI((s) => s.agentFilter);
+  const defs = useApp((s) => s.boot?.acpAgents);
+  // The name a session of an agent no longer in Settings carries.
+  const seen = useSessions((s) => (program.startsWith('acp:') ? Object.values(s.byKey).find((x) => x.agent === 'acp' && programOf(x) === program)?.acpName : undefined));
   const spaceFilter = useUI((s) => s.spaceFilter);
   const space = useSpaces()?.find((sp) => sp.id === spaceFilter);
   if (!agent && program === 'all' && !space) return null;
@@ -216,7 +185,7 @@ function FilterChips({ agent }: { agent?: Assistant }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {agent && <FilterChip icon={<AssistantIcon icon={agent.icon} size={12} plain />} label={agent.name} translate={assistantTranslate(agent)} clear={() => set({ assistantFilter: null })} />}
-      {program !== 'all' && <FilterChip icon={<AgentIcon agent={program} size={12} />} label={program === 'claude' ? 'Claude Code' : 'Codex'} clear={() => set({ agentFilter: 'all' })} />}
+      {program !== 'all' && <FilterChip icon={<ProgramIcon program={program} name={programName(program, defs, seen)} size={12} />} label={programName(program, defs, seen)} translate={program.startsWith('acp:') ? 'no' : undefined} clear={() => set({ agentFilter: 'all' })} />}
       {space && <FilterChip icon={<SpaceMark s={space} size={12} />} label={space.name} translate="no" clear={() => set({ spaceFilter: null })} />}
     </div>
   );
@@ -276,50 +245,11 @@ export const Sidebar = memo(function Sidebar({ mobile }: { mobile?: boolean }) {
       <IconButton ref={filterRef} label="Filter and group sessions" active={filtered} onClick={() => setFilterOpen((o) => !o)}>
         <ListFilter size={16} className={cx(filtered && 'text-accent')} />
       </IconButton>
-      <Popover anchor={filterRef} open={filterOpen} onClose={() => setFilterOpen(false)} align="end" width={284}>
-        {/* The agent each session started as (General, Researcher, yours), then the program it runs on, then the project. */}
-        <AgentChoices picked={agentFilter} onPick={(id) => (useUI.getState().set({ assistantFilter: id }), setFilterOpen(false))} />
-        <MenuLabel>Runs on</MenuLabel>
-        <div className="px-1.5 pb-1">
-          <Segmented
-            size="sm"
-            value={filter}
-            onChange={(v) => (useUI.getState().set({ agentFilter: v }), setFilterOpen(false))}
-            options={[
-              { value: 'all', label: 'Any' },
-              { value: 'claude', label: 'Claude Code', icon: <AgentIcon agent="claude" size={13} /> },
-              { value: 'codex', label: 'Codex', icon: <AgentIcon agent="codex" size={13} /> },
-            ]}
-          />
-        </div>
-        {!!spaces?.length && (
-          <>
-            <MenuSep />
-            <MenuLabel>Project</MenuLabel>
-            <MenuItem checked={!spaceFilter} onClick={() => (useUI.getState().set({ spaceFilter: null }), setFilterOpen(false))}>
-              Every project
-            </MenuItem>
-            {spaces.slice(0, 8).map((sp) => (
-              <MenuItem key={sp.id} icon={<SpaceMark s={sp} size={14} />} checked={spaceFilter === sp.id} onClick={() => (useUI.getState().set({ spaceFilter: sp.id }), setFilterOpen(false))}>
-                {sp.name}
-              </MenuItem>
-            ))}
-          </>
-        )}
-        <MenuSep />
-        <MenuItem icon={<Plus size={14} />} onClick={() => (setFilterOpen(false), setMaking(true))}>
-          New project…
-        </MenuItem>
-        {/* Folders show while the list is grouped. */}
-        {byFolder && (
-          <MenuItem icon={<FolderPlus size={14} />} onClick={() => (setFilterOpen(false), openNewFolder())}>
-            New folder…
-          </MenuItem>
-        )}
-        <MenuItem icon={<Folders size={14} />} checked={byFolder} onClick={() => (useUI.getState().set({ groupByFolder: !byFolder }), setFilterOpen(false))}>
-          Group by folder or project
-        </MenuItem>
-      </Popover>
+      <SheetsOnPhone.Provider value>
+        <Popover anchor={filterRef} open={filterOpen} onClose={() => setFilterOpen(false)} align="end" width={320} title="Filter sessions">
+          <FilterMenu onClose={() => setFilterOpen(false)} onNewProject={() => setMaking(true)} />
+        </Popover>
+      </SheetsOnPhone.Provider>
       <NewSpaceDialog
         open={making}
         onClose={() => setMaking(false)}

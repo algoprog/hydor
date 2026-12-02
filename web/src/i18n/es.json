@@ -29678,5 +29678,11 @@
   "{0} sessions selected": "{0} sesiones seleccionadas",
   "{0} subagent sessions under them are deleted too.": "También se eliminan las {0} sesiones de subagentes que dependen de ellas.",
   "{0} were left as they are: {1}": "{0} se dejaron como están: {1}",
-  "{0}, and {1} were left as they are:": "{0}, y {1} se dejaron como están:"
+  "{0}, and {1} were left as they are:": "{0}, y {1} se dejaron como están:",
+  "Filter sessions": "Filtrar sesiones",
+  "Show one session": "Mostrar una sesión",
+  "Show {0} sessions": "Mostrar {0} sesiones",
+  "No sessions match": "Ninguna sesión coincide",
+  "One session matches": "Una sesión coincide",
+  "{0} sessions match": "{0} sesiones coinciden"
 }

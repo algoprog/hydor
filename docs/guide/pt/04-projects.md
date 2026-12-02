@@ -346,9 +346,9 @@ A barra lateral dá a cada projeto um grupo próprio, com o nome e a marca do pr
 Para listar apenas as sessões de um projeto:
 
 1. No alto da barra lateral, clique no botão de filtro (**Filtrar e agrupar sessões**).
-2. Em **Projeto**, o menu lista **Todos os projetos** e até oito dos seus projetos (acima dele ficam **Agente** e **Executa em**; **Novo projeto…** e **Agrupar por pasta ou projeto** ficam abaixo). Escolha um projeto.
+2. Em **Projeto**, o menu tem uma etiqueta para cada um dos seus projetos que têm sessões, com quantas (acima dele ficam **Agente** e **Executa em**; **Agrupar por pasta ou projeto** e **Novo projeto…** ficam abaixo). Escolha um projeto.
 
-A lista de sessões passa a mostrar apenas as sessões desse projeto, por dia; o botão de filtro fica colorido enquanto um filtro está ativo, e um chip com o nome do projeto aparece sob **Nova sessão**: clique no × dele para ver todas as sessões de novo. Você também pode escolher **Todos os projetos**. Os outros filtros funcionam ao mesmo tempo: escolha um agente em **Agente** (ou um programa em **Executa em**) para mostrar apenas as sessões dele no projeto. Se o projeto for excluído, a lista volta a mostrar todas as sessões.
+A lista de sessões passa a mostrar apenas as sessões desse projeto, por dia; o botão de filtro fica colorido enquanto um filtro está ativo, e um chip com o nome do projeto aparece sob **Nova sessão**: clique no × dele para ver todas as sessões de novo. Você também pode escolher **Todos** em **Projeto**, ou **Limpar tudo** no alto do menu. Os outros filtros funcionam ao mesmo tempo: escolha um agente em **Agente** (ou um programa em **Executa em**) para mostrar apenas as sessões dele no projeto. Se o projeto for excluído, a lista volta a mostrar todas as sessões.
 
 Nos detalhes do projeto, **Mais** (⋯) → **Só as sessões dele na barra lateral** faz o mesmo, com uma marca de seleção enquanto está ativo; escolha de novo para ver todas as sessões.
 

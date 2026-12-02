@@ -31518,5 +31518,11 @@
   "{0} sessions selected": "Επιλέχθηκαν {0} συνεδρίες",
   "{0} subagent sessions under them are deleted too.": "Διαγράφονται επίσης {0} συνεδρίες υποπρακτόρων που ανήκουν σε αυτές.",
   "{0} were left as they are: {1}": "{0} παρέμειναν όπως ήταν: {1}",
-  "{0}, and {1} were left as they are:": "{0} και {1} παρέμειναν όπως ήταν:"
+  "{0}, and {1} were left as they are:": "{0} και {1} παρέμειναν όπως ήταν:",
+  "Filter sessions": "Φιλτράρισμα συνεδριών",
+  "Show one session": "Εμφάνιση μίας συνεδρίας",
+  "Show {0} sessions": "Εμφάνιση {0} συνεδριών",
+  "No sessions match": "Δεν ταιριάζει καμία συνεδρία",
+  "One session matches": "Ταιριάζει μία συνεδρία",
+  "{0} sessions match": "{0} συνεδρίες ταιριάζουν"
 }

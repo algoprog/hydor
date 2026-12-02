@@ -346,9 +346,9 @@ Die Seitenleiste gibt jedem Projekt eine eigene Gruppe mit Namen und Zeichen sow
 So zeigst du nur die Sitzungen eines Projekts an:
 
 1. Klicke oben in der Seitenleiste auf die Filter-Schaltfläche (**Sitzungen filtern und gruppieren**).
-2. Unter **Projekt** listet das Menü **Jedes Projekt** und bis zu acht deiner Projekte auf (darüber stehen **Agent** und **Ausführungsumgebung**; **Neues Projekt …** und **Nach Ordner oder Projekt gruppieren** stehen darunter). Wähle ein Projekt aus.
+2. Unter **Projekt** hat das Menü für jedes deiner Projekte mit Sitzungen einen Chip, mit der Anzahl der Sitzungen (darüber stehen **Agent** und **Ausführungsumgebung**; **Nach Ordner oder Projekt gruppieren** und **Neues Projekt …** stehen darunter). Wähle ein Projekt aus.
 
-Die Sitzungsliste zeigt dann nur die Sitzungen dieses Projekts, nach Tagen geordnet. Die Filter-Schaltfläche ist farbig, solange ein Filter aktiv ist, und unter **Neue Sitzung** erscheint ein Chip mit dem Namen des Projekts: Klicke auf sein ×, um wieder alle Sitzungen zu sehen. Du kannst auch **Jedes Projekt** wählen. Die anderen Filter wirken gleichzeitig: Wähle unter **Agent** einen Agenten (oder unter **Ausführungsumgebung** ein Programm), um nur dessen Sitzungen im Projekt anzuzeigen. Wird das Projekt gelöscht, zeigt die Liste wieder alle Sitzungen.
+Die Sitzungsliste zeigt dann nur die Sitzungen dieses Projekts, nach Tagen geordnet. Die Filter-Schaltfläche ist farbig, solange ein Filter aktiv ist, und unter **Neue Sitzung** erscheint ein Chip mit dem Namen des Projekts: Klicke auf sein ×, um wieder alle Sitzungen zu sehen. Du kannst unter **Projekt** auch **Alle** wählen oder oben im Menü **Alles löschen**. Die anderen Filter wirken gleichzeitig: Wähle unter **Agent** einen Agenten (oder unter **Ausführungsumgebung** ein Programm), um nur dessen Sitzungen im Projekt anzuzeigen. Wird das Projekt gelöscht, zeigt die Liste wieder alle Sitzungen.
 
 In den Details des Projekts bewirkt **Mehr** (⋯) → **Nur Projektsitzungen in der Seitenleiste** dasselbe, mit einem Häkchen, solange die Option aktiv ist. Wähle sie erneut, um wieder alle Sitzungen zu sehen.
 

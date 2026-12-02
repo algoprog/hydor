@@ -530,8 +530,8 @@ interface UIState {
   explorerRoot: string | null;
   showHidden: boolean;
   tabs: OpenTab[];
-  /** The program the sidebar lists the sessions of (Runs on: Claude Code or Codex); all of them with 'all'. */
-  agentFilter: 'all' | 'claude' | 'codex';
+  /** The program the sidebar lists the sessions of (Runs on): 'claude', 'codex' or `acp:<agent id>` (Custom, Antigravity CLI, Grok Build…); all of them with 'all'. */
+  agentFilter: 'all' | 'claude' | 'codex' | `acp:${string}`;
   /** The agent (General, Researcher…, by its id) the sidebar lists the sessions of; all when null. */
   assistantFilter: string | null;
   /** The space the sidebar lists the sessions of; all when null. */

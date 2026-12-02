@@ -29679,5 +29679,11 @@
   "{0} sessions selected": "{0}件のセッションを選択中",
   "{0} subagent sessions under them are deleted too.": "配下のサブエージェントのセッション{0}件も一緒に削除されます。",
   "{0} were left as they are: {1}": "{0}件は変更されませんでした：{1}",
-  "{0}, and {1} were left as they are:": "{0}と{1}は変更されませんでした："
+  "{0}, and {1} were left as they are:": "{0}と{1}は変更されませんでした：",
+  "Filter sessions": "セッションをフィルタ",
+  "Show one session": "1件のセッションを表示",
+  "Show {0} sessions": "{0}件のセッションを表示",
+  "No sessions match": "一致するセッションはありません",
+  "One session matches": "1件のセッションが一致します",
+  "{0} sessions match": "{0}件のセッションが一致します"
 }

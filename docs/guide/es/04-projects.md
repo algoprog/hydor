@@ -346,9 +346,9 @@ La barra lateral da a cada proyecto un grupo propio, con su nombre y su marca, c
 Para mostrar solo las sesiones de un proyecto:
 
 1. En la parte superior de la barra lateral, haz clic en el botón de filtro (**Filtrar y agrupar sesiones**).
-2. En **Proyecto**, el menú muestra **Todos los proyectos** y hasta ocho de tus proyectos (encima están **Agente** y **Se ejecuta en**; **Nuevo proyecto…** y **Agrupar por carpeta o proyecto** están debajo). Elige un proyecto.
+2. En **Proyecto**, el menú tiene una etiqueta por cada uno de tus proyectos que tiene sesiones, con cuántas (encima están **Agente** y **Se ejecuta en**; **Agrupar por carpeta o proyecto** y **Nuevo proyecto…** están debajo). Elige un proyecto.
 
-La lista de sesiones muestra entonces solo las sesiones de ese proyecto, por día, el botón de filtro se colorea mientras hay un filtro activo, y bajo **Nueva sesión** aparece una etiqueta con el nombre del proyecto: haz clic en su × para volver a ver todas las sesiones. También puedes elegir **Todos los proyectos**. Los otros filtros funcionan al mismo tiempo: elige un agente en **Agente** (o un programa en **Se ejecuta en**) para mostrar solo sus sesiones en el proyecto. Si el proyecto se elimina, la lista vuelve a mostrar todas las sesiones.
+La lista de sesiones muestra entonces solo las sesiones de ese proyecto, por día, el botón de filtro se colorea mientras hay un filtro activo, y bajo **Nueva sesión** aparece una etiqueta con el nombre del proyecto: haz clic en su × para volver a ver todas las sesiones. También puedes elegir **Todos** en **Proyecto**, o **Borrar todo** en la parte superior del menú. Los otros filtros funcionan al mismo tiempo: elige un agente en **Agente** (o un programa en **Se ejecuta en**) para mostrar solo sus sesiones en el proyecto. Si el proyecto se elimina, la lista vuelve a mostrar todas las sesiones.
 
 En los detalles del proyecto, **Más** (⋯) → **Solo sus sesiones en la barra lateral** hace lo mismo, con una marca de verificación mientras está activado; vuelve a elegirlo para ver todas las sesiones.
 

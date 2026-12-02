@@ -346,9 +346,9 @@ La barre latérale donne à chaque projet un groupe à part, sous son nom et son
 Pour n’afficher que les sessions d’un seul projet :
 
 1. En haut de la barre latérale, cliquez sur le bouton de filtre (**Filtrer et regrouper les sessions**).
-2. Sous **Projet**, le menu propose **Tous les projets** et jusqu’à huit de vos projets (au-dessus se trouvent **Agent** et **Fonctionne avec** ; **Nouveau projet…** et **Regrouper par dossier ou par projet** sont en dessous). Choisissez un projet.
+2. Sous **Projet**, le menu comporte une pastille pour chacun de vos projets qui ont des sessions, avec leur nombre (au-dessus se trouvent **Agent** et **Fonctionne avec** ; **Regrouper par dossier ou par projet** et **Nouveau projet…** sont en dessous). Choisissez un projet.
 
-La liste des sessions n’affiche alors que les sessions de ce projet, par jour. Le bouton de filtre est coloré tant qu’un filtre est actif, et une pastille portant le nom du projet apparaît sous **Nouvelle session** : cliquez sur son × pour revoir toutes les sessions. Vous pouvez aussi choisir **Tous les projets**. Les autres filtres fonctionnent en même temps : choisissez un agent sous **Agent** (ou un programme sous **Fonctionne avec**) pour n’afficher que ses sessions dans le projet. Si le projet est supprimé, la liste affiche de nouveau toutes les sessions.
+La liste des sessions n’affiche alors que les sessions de ce projet, par jour. Le bouton de filtre est coloré tant qu’un filtre est actif, et une pastille portant le nom du projet apparaît sous **Nouvelle session** : cliquez sur son × pour revoir toutes les sessions. Vous pouvez aussi choisir **Tout** sous **Projet**, ou **Tout effacer** en haut du menu. Les autres filtres fonctionnent en même temps : choisissez un agent sous **Agent** (ou un programme sous **Fonctionne avec**) pour n’afficher que ses sessions dans le projet. Si le projet est supprimé, la liste affiche de nouveau toutes les sessions.
 
 Dans les détails du projet, **Plus** (⋯) → **Seulement ses sessions dans la barre latérale** produit le même effet, avec une coche tant que l’option est activée ; choisissez-la de nouveau pour revoir toutes les sessions.
 

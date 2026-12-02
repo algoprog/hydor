@@ -43,6 +43,7 @@ import { deleteSessionFolder, moveToFolder, renameSessionFolder, startInFolder, 
 import { moveToProject } from './projects';
 import { FIND_PAST } from '../spaces/SpacePick';
 import { openNewFolder } from './FolderDialog';
+import { programOf } from './programs';
 import { deleteSession, setFlags, settle, subagentSessionCount } from '../../lib/flags';
 import { SnoozeItems } from './SnoozeMenu';
 import { rowClicked, selectRow, setRows, toggleRow, useSelection } from './selection';
@@ -1222,7 +1223,7 @@ export function SessionList({ query }: { query: string }) {
 
   // Child sessions sit under their parent (folded), when it is listed too, and so do a program's own subagents (they
   // are never listed on their own).
-  const shown = (s: SessionSummary) => (filter === 'all' || s.agent === filter) && (!agentFilter || s.extra?.assistant === agentFilter) && (!spaceFilter || s.extra?.space === spaceFilter);
+  const shown = (s: SessionSummary) => (filter === 'all' || programOf(s) === filter) && (!agentFilter || s.extra?.assistant === agentFilter) && (!spaceFilter || s.extra?.space === spaceFilter);
   const nest = useMemo(() => nestChildren(byKey, (s) => !s.archived && shown(s)), [byKey, filter, agentFilter, spaceFilter]);
   // Spaces and the folders you picked have groups of their own; how you fold them is kept for this machine.
   const byFolder = useUI((s) => s.groupByFolder);
