@@ -299,10 +299,10 @@ const group = () => [
   add(R, `${SHIP}. The health route is /api/health and answers 200.`, { type: 'rule', basis: 'user' }),
 ];
 
-test('fold: what a fold must keep (backticked spans, paths, numbers) and what it refuses', () => {
-  assert.deepEqual(mustKeep('Run `npm run build` in /tmp/x, see server/memory/store.ts, and/or read/write 3 files, v0.62.0, 2,400 chars, 5%, 2026-11-19.').sort(), ['/tmp/x', '0.62.0', '2,400', '2026-11-19', '3', '5%', 'npm run build', 'server/memory/store.ts'].sort());
-  assert.deepEqual(missingFrom(['Run `npm run build` in /tmp/x for 3 files.'], 'Build with `npm run build` in /tmp/x, 3 files.'), []);
-  assert.deepEqual(missingFrom(['Run `npm run build` in /tmp/x for 3 files.'], 'Build with `npm run build` in /tmp/x.'), ['3']);
+test('fold: what a fold must keep (backticked spans and paths, not bare numbers) and what it refuses', () => {
+  assert.deepEqual(mustKeep('Run `npm run build` in /tmp/x, see server/memory/store.ts, and/or read/write 3 files, v0.62.0, 2,400 chars, 5%, 2026-11-19.').sort(), ['/tmp/x', 'npm run build', 'server/memory/store.ts'].sort());
+  assert.deepEqual(missingFrom(['Run `npm run build` in /tmp/x for 3 files in 2026-11-19.'], 'Build with `npm run build` in /tmp/x, some files, once.'), []);
+  assert.deepEqual(missingFrom(['Run `npm run build` in /tmp/x for 3 files.'], 'Build with `npm run build` in /tmp.'), ['/tmp/x']);
   assert.deepEqual(missingFrom(['Use rsync, see docs/ship.md.'], 'Use rsync.'), ['docs/ship.md']);
 });
 
@@ -324,17 +324,20 @@ test('fold: a group of alike rule and pitfall notes becomes one runbook, its sou
     return { folds: [{ group: 1, one, type, text }] };
   };
   // Refused: a command or a number lost, not one procedure, a wrong type, too long.
-  assert.equal((await foldNotes(db, reply(good.replace('3 files at a time, ', ''), 'rule'), now)).length, 0, 'a number is missing');
+  assert.equal((await foldNotes(db, reply(good.replace('/tmp/build', 'a temporary folder'), 'rule'), now)).length, 0, 'a path is missing');
   assert.equal((await foldNotes(db, reply(good.replace('`npm run build`', 'the build'), 'rule'), now)).length, 0, 'a command is missing');
   assert.equal((await foldNotes(db, reply(good, 'rule', false), now)).length, 0, 'not one procedure');
   assert.equal((await foldNotes(db, reply(good, 'fact'), now)).length, 0, 'a wrong type');
   assert.equal((await foldNotes(db, reply(good + ' x'.repeat(FOLD_TEXT), 'rule'), now)).length, 0, 'too long');
   assert.equal(store.entries(db, { scope: 'repo' }).length, 6, 'nothing changed');
-  const changes = await foldNotes(db, reply(good, 'rule'), now);
+  // Numbers may be summarised: the same without "3 files at a time" and "10 seconds" is a fold.
+  const seen: [string | null, string][] = [];
+  const changes = await foldNotes(db, reply(good.replace('3 files at a time, ', '').replace('wait 10 seconds, ', ''), 'rule'), now, { onGroup: (_g, f, why) => seen.push([why, (f as { text?: string })?.text ?? '']) });
+  assert.deepEqual(seen.map((x) => x[0]), [null], 'the step reports each group');
   assert.equal(changes.length, 5);
   assert.equal(changes[0].action, 'added');
   const fold = store.getEntry(db, changes[0].entry)!;
-  assert.deepEqual([fold.type, fold.source, fold.basis, fold.status, fold.text], ['rule', 'auto', 'checked', 'active', good]);
+  assert.deepEqual([fold.type, fold.source, fold.basis, fold.status], ['rule', 'auto', 'checked', 'active']);
   assert.deepEqual(store.childrenOf(db, fold.id).sort(), g.map((e) => e.id).sort(), 'linked to its sources');
   for (const s of g) {
     const x = store.getEntry(db, s.id)!;
@@ -346,7 +349,7 @@ test('fold: a group of alike rule and pitfall notes becomes one runbook, its sou
   const big = store.addEntry(db, { ...R, text: 'x'.repeat(700), maxText: FOLD_TEXT }, { source: 'auto' });
   assert.equal(big.text.length, 700, 'a runbook may be longer than a note');
   assert.equal(store.updateEntry(db, big.id, 'y'.repeat(790), { source: 'user' })!.entry.text.length, 790, 'and keeps its room when corrected');
-  assert.equal(store.updateEntry(db, big.id, 'z'.repeat(900), { source: 'user' })!.entry.text.length, FOLD_TEXT);
+  assert.equal(store.updateEntry(db, big.id, 'z'.repeat(1200), { source: 'user' })!.entry.text.length, FOLD_TEXT);
   assert.equal(store.addEntry(db, { ...R, text: 'w'.repeat(900) }, { source: 'user' }).text.length, 500, 'a note is still 500');
   // Undo: the runbook goes, the sources come back.
   const undone = [changes[0], ...changes.slice(1)];
@@ -359,7 +362,7 @@ test('fold: a group of alike rule and pitfall notes becomes one runbook, its sou
 test('fold: at most 5 groups a tidy-up; a basis is as unsure as its least sure source', async () => {
   useFakeEmbedder();
   const now = Date.now();
-  for (let k = 0; k < 7; k++) for (let i = 0; i < 3; i++) add(R, `Topic${k}word alpha${k} beta${k} gamma${k} delta${k} epsilon${k} zeta${k} eta${k} theta${k} unique${k}${i}`, { type: 'rule', basis: k === 0 ? 'inferred' : 'checked' });
+  for (let k = 0; k < 7; k++) for (let i = 0; i < 3; i++) add(R, `Topic${k}word /tmp/dir${k}/file${i}.txt alpha${k} beta${k} gamma${k} delta${k} epsilon${k} zeta${k} eta${k} theta${k} unique${k}${i}`, { type: 'rule', basis: k === 0 ? 'inferred' : 'checked' });
   await backfill(db);
   const seen: number[] = [];
   const ask: Ask = async ({ prompt }) => {
@@ -369,7 +372,7 @@ test('fold: at most 5 groups a tidy-up; a basis is as unsure as its least sure s
   };
   const out = await foldNotes(db, ask, now);
   assert.equal(seen.reduce((a, b) => a + b, 0), 5, 'five groups asked about');
-  assert.ok(out.length === 0, 'refused: no numbers or commands kept (the sources have numbers)');
+  assert.ok(out.length === 0, 'refused: the paths of the sources are not kept');
   // The same groups with answers that keep what the sources say are folded; a group with an unchecked source is unchecked.
   const keep: Ask = async ({ prompt }) => {
     const ids = [...prompt.matchAll(/^Group (\d+)/gm)];
@@ -377,7 +380,7 @@ test('fold: at most 5 groups a tidy-up; a basis is as unsure as its least sure s
       folds: ids.map((m, i) => {
         const texts = prompt.split(/^Group \d+/m).slice(1)[i];
         const k = /Topic(\d)word/.exec(texts)![1];
-        const nums = [...new Set(texts.match(/\d+/g) ?? [])].filter((x) => !/^\d\d?$/.test(x) || true);
+        const nums = [...new Set(texts.match(/\/tmp\/\S+?\.txt/g) ?? [])];
         return { group: i + 1, one: true, type: 'rule', text: `Runbook for ${k}: ${nums.join(' ')}.` };
       }),
     };

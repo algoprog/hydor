@@ -16,7 +16,7 @@ import { sessionExtra } from '../sessionExtra.ts';
 export const MAX_TEXT = 500;
 export const MAX_SUMMARY = 800;
 /** The longest a runbook note the tidy-up folds several into may be (`remember` stays at MAX_TEXT). */
-export const FOLD_TEXT = 800;
+export const FOLD_TEXT = 1000;
 /** An event note ends this many days after it is saved unless it has an end date; then it is archived (not deleted). */
 export const EVENT_DAYS = 14;
 export const EVENT_MS = EVENT_DAYS * 86400_000;
