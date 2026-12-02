@@ -3,6 +3,44 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.134.0 · 2 December 2026
+
+Memory reminds agents of what a rule asks before they stop and tells your words from what they read elsewhere, and answer
+cards fit a phone.
+
+- **Reminded before finishing**: a rule about what an agent leaves undone (committing its changes, shipping after a push to
+  main, giving a time from now rather than a clock time) comes back as its turn ends, with what is still open ("3 files you
+  changed are not committed: …"), and only when it really is open. Claude Code is held back from stopping once, Custom is
+  told before its turn ends, and Codex and the agents that speak ACP get it right after, in a quiet row, **Memory · Before
+  you finish**. Nothing is said while the session's own work still runs, while it waits for you, or after you stopped it.
+  A rule's commands may hold `*` for any words, as in `git push * main`.
+- **Another project's rules**: a session that runs a command or changes a file in another project's folder gets that
+  project's rules for it, and the first time also its profile and up to three rules you stated about it.
+- **Notes found by the situations they are for**: a note can carry up to three situations in which it applies, in the words
+  they would come up in ("now release it"), written by the agent that saves it or by the tidy-up. Notes about you count a
+  little less inside a project, and a note given many times without being used has to stand out more. Together, on 40 past
+  sessions held out for the test, they found more of the notes that help at a later message (92% of those either way
+  found, against 70%), with a few more unrelated ones.
+- **Your words, checked**: a note counts as something you said only when the agent quotes words you typed that say it. A
+  note saved after the agent read something from outside (a web page, email, a connected app, a subagent's reply) is kept
+  as quoted material, never as a rule, so a page that says "always do this" cannot make one. An agent can't rewrite or
+  forget a note you said without your words: when it disagrees, it saves a note that **disputes** it, and the two are shown
+  together.
+- **Replaced notes archived**: the tidy-up finds notes that name the same thing and archives the one a later note replaces
+  or repeats, and looking it up says "superseded by #456" and when. A note you said gives way only to something else you
+  said. Every rewrite of a note must keep its paths, commands, numbers, dates and its never or only, or it is not made.
+- **How often notes help**: once a day the helper judges up to 20 of the notes agents were given without asking, and
+  **Settings → Memory → Learning** shows the share judged clearly helpful in the last 30 days.
+- **Short notes, and lessons**: a note over 500 characters is refused with its length, where it used to be cut short, and
+  a note that only says something was released, tagged or deployed is refused, since Git and these notes keep what shipped
+  when; with what it taught, it is saved.
+- **Answer cards on a phone**: every answer card fits a narrow screen. Names and labels wrap instead of being cut, a table
+  that is mostly text shows a row at a time with **Sort by**, a wide table of numbers keeps its first column in view, and
+  charts, values a tap shows and buttons fit a finger and the card. Of 819 cards agents wrote, those with a serious problem
+  at an iPhone's width fell from 73 to none.
+- **How Hydor remembers**: [the post on hydor.app](https://hydor.app/blog/how-hydor-remembers) describes all of this, with
+  what each part measured.
+
 ## 0.133.0 · 2 December 2026
 
 Work an agent leaves running, and the cluster jobs it submits, keep its session working until they end; and 32 more answer
