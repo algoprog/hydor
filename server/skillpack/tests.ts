@@ -36,6 +36,7 @@ import { matchTriggers, triggerPattern } from './triggers.ts';
 import { hashOf, setShippedForTests, shippedVectors } from '../find/index.ts';
 import { skillItemText } from '../find/sources.ts';
 import { codebookForTests, DIM, quantize, setCodebookForTests } from '../memory/vectors.ts';
+import { memoryTuning } from '../memory/search.ts';
 import { matchSkills, SKILL_SIM } from './match.ts';
 
 let passed = 0;
@@ -620,6 +621,52 @@ await test('by meaning, only the closest skill and only when alike enough; by wo
     assert.deepEqual(await matchSkills(db, withKeys(['harbour charts']), lamps, { vector: null }), [], 'not by the old keywords');
     const relit = await matchSkills(db, withKeys(['lighthouse lamps']), lamps, { vector: null });
     assert.deepEqual(relit.map((f) => f.skill.name), ['tide-tables'], 'by the new keywords');
+  } finally {
+    setShippedForTests(was);
+    setCodebookForTests(levels);
+  }
+});
+
+await test('by meaning a skill also has to stand out among the usable skills; hubness taken off when it is on', async () => {
+  let seed = 11;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648), seed / 2147483648 - 0.5);
+  const unit = (v: number[]) => {
+    const n = Math.hypot(...v);
+    return Float32Array.from(v, (x) => x / n);
+  };
+  const dir = () => unit(Array.from({ length: DIM }, rnd));
+  const q = dir();
+  const mixed = (cos: number) => {
+    const d = dir();
+    return unit(Array.from(q, (x, i) => cos * x + Math.sqrt(1 - cos * cos) * d[i]));
+  };
+  const make = (target: number, others: number | number[]) => {
+    const list = Array.from({ length: 14 }, (_, i) => ({ name: `zq-skill-${i}`, description: `Use for odd job number ${i}.`, triggers: [] as string[] }));
+    const vecs = new Map(list.map((x, i) => [hashOf(skillItemText(x.name, x.description)), quantize(i === 0 ? mixed(target) : mixed(Array.isArray(others) ? others[i - 1] : others))] as const));
+    return { list, vecs };
+  };
+  const levels = codebookForTests();
+  setCodebookForTests(new Float32Array(DIM * 16).map((_, i) => -0.12 + ((i % 16) * 0.24) / 15));
+  const was = shippedVectors();
+  const ask = 'please handle the quarterly thing today';
+  try {
+    // The closest skill is only the best of a spread-out crowd: it does not stand out (SKILL_SIM alone would take it).
+    const crowded = make(0.58, Array.from({ length: 13 }, (_, i) => 0.25 + 0.025 * i));
+    setShippedForTests(crowded.vecs);
+    const none = await matchSkills(db, crowded.list, ask, { vector: q });
+    assert.deepEqual(none.map((f) => f.skill.name), [], JSON.stringify(none.map((f) => [f.skill.name, f.meaning])));
+    // The same skill among skills far from the message does stand out.
+    const lone = make(0.5, 0.02);
+    setShippedForTests(lone.vecs);
+    assert.deepEqual((await matchSkills(db, lone.list, ask, { vector: q })).map((f) => f.skill.name), ['zq-skill-0']);
+    // A stricter alpha asks for more: at a tiny one nothing stands out enough.
+    const was2 = memoryTuning.alphaSkill;
+    memoryTuning.alphaSkill = 1e-12;
+    try {
+      assert.deepEqual(await matchSkills(db, lone.list, ask, { vector: q }), []);
+    } finally {
+      memoryTuning.alphaSkill = was2;
+    }
   } finally {
     setShippedForTests(was);
     setCodebookForTests(levels);

@@ -11,6 +11,9 @@ import type { Deps, SpawnAdditions } from '../features/types.ts';
 import { progress } from '../knowledge/indexer.ts';
 import { docsOf } from '../knowledge/store.ts';
 import { checkpointChars } from '../memory/deliver.ts';
+import { memoryTuning } from '../memory/search.ts';
+import * as vec from '../memory/vectors.ts';
+import { words } from '../memory/store.ts';
 import { createSpace } from '../spaces/index.ts';
 import { activePlans, frontMatter, openItems, wikiDeliverySpace, wikiLines } from './deliver.ts';
 import { ensureWikiKnowledge } from './knowledge/index.ts';
@@ -78,6 +81,63 @@ test('wiki lines: the articles that stand out for a request, one line each, neve
   // A first line stands in for a summary.
   const cat = await wikiLines(db, { space: space.id, query: 'catalogue pages products season photos', limit: 3, vector: null });
   assert.equal(cat[0]?.text, '- Catalogue — The catalogue pages list products by season, with photos from the studio. (wiki/catalogue.md)');
+});
+
+test('wiki lines by meaning: an article’s best passage must stand out among all passages and reach the floor; area hubs are never given', async () => {
+  // Made-up vectors: each word a fixed random direction, a passage the sum of its words'.
+  const dirs = new Map<string, Float32Array>();
+  const direction = (c: string) => {
+    let v = dirs.get(c);
+    if (v) return v;
+    let sd = 7;
+    for (const ch of c) sd = (sd * 31 + ch.charCodeAt(0)) >>> 0;
+    const rnd = () => ((sd = (Math.imul(sd, 1103515245) + 12345) >>> 0), sd / 2 ** 32 - 0.5);
+    v = Float32Array.from({ length: vec.DIM }, () => rnd() + rnd() + rnd());
+    dirs.set(c, v);
+    return v;
+  };
+  const fake = (text: string) => {
+    const v = new Float32Array(vec.DIM);
+    for (const w of words(text)) {
+      const d = direction(w);
+      for (let i = 0; i < vec.DIM; i++) v[i] += d[i];
+    }
+    const n = Math.hypot(...v) || 1;
+    return v.map((x) => x / n);
+  };
+  const levels = vec.codebookForTests();
+  vec.setCodebookForTests(new Float32Array(vec.DIM * 16).map((_, i) => -0.12 + ((i % 16) * 0.24) / 15));
+  try {
+    const folder2 = path.join(temp, 'shop2');
+    const root2 = path.join(folder2, 'knowledge', 'wiki');
+    fs.mkdirSync(path.join(root2, 'wiki', 'areas'), { recursive: true });
+    fs.writeFileSync(path.join(folder2, 'AGENTS.md'), '# Shop two\n\n- Wiki: `knowledge/wiki`\n');
+    const space2 = createSpace(db, { name: 'Shop two', folder: folder2 });
+    const put = (rel: string, text: string) => fs.writeFileSync(path.join(root2, rel), text);
+    put('wiki/payments.md', '---\ntitle: Stripe payments\n---\n\nStripe webhooks retry for three days.\n');
+    put('wiki/areas/payments.md', '---\ntitle: Payments area\nkind: hub\narea: payments\n---\n\nStripe webhooks retry for three days.\n');
+    put('wiki/hub-note.md', '---\ntitle: Payments hub\nkind: hub\n---\n\nStripe webhooks retry for three days.\n');
+    for (let i = 0; i < 16; i++) put(`wiki/topic${i}.md`, `---\ntitle: Topic ${i}\n---\n\nCatalogue pages${i} list products${i} by season${i} with photos${i}.\n`);
+    const binding = ensureWikiKnowledge(db, { root: root2, space: space2.id });
+    for (let i = 0; i < 300 && (docsOf(db, binding.base).length < 19 || progress.size); i++) await new Promise((r) => setTimeout(r, 20));
+    const chunks = db.prepare('select c.id as id, c.text as text from kb_chunks c join kb_docs d on d.id = c.doc where d.base = ?').all(binding.base) as { id: number; text: string }[];
+    const putVec = db.prepare('insert or replace into kb_vectors (chunk, model, code) values (?, ?, ?)');
+    for (const c of chunks) putVec.run(c.id, vec.VECTOR_MODEL, Buffer.from(vec.quantize(fake(c.text))));
+    const ask = 'how long do stripe webhooks retry for three days';
+    const lines = await wikiLines(db, { space: space2.id, query: ask, limit: 3, vector: fake(ask) });
+    assert.deepEqual(lines.map((l) => l.path), ['wiki/payments.md'], JSON.stringify(lines));
+    const floor = memoryTuning.wikiFloor;
+    memoryTuning.wikiFloor = 0.99;
+    try {
+      assert.deepEqual(await wikiLines(db, { space: space2.id, query: ask, limit: 3, vector: fake(ask) }), [], 'below the floor: none');
+    } finally {
+      memoryTuning.wikiFloor = floor;
+    }
+    const other = 'what is the weather like in lisbon this weekend';
+    assert.deepEqual(await wikiLines(db, { space: space2.id, query: other, limit: 3, vector: fake(other) }), [], 'nothing stands out: none');
+  } finally {
+    vec.setCodebookForTests(levels);
+  }
 });
 
 test('active plans: those in progress, latest changed first, with their open items', () => {

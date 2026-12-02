@@ -27,7 +27,11 @@ import { memoryBlock, memoryParts } from './inject.ts';
 import { memoryRoutes } from './routes.ts';
 import { cursorOf, expireDue, keepBlock, keptBlock, learnOn, markGiven, memoryOn, sessionMemoryOn, setCursor, sweep, tidyOn, words } from './store.ts';
 import { helperAsk, tidy, tidyDue, titlesFor, untitled } from './tidy.ts';
+import { messageQuery, lastTypedMessage, threadText } from './thread.ts';
 import { memoryTools } from './tools.ts';
+import { refreshHubness } from './hub.ts';
+import { memoryTuning } from './search.ts';
+import { typedText } from './typed.ts';
 import { startTranscriptVectors } from './transcripts.ts';
 import { startAnchors } from './upkeep.ts';
 
@@ -78,23 +82,23 @@ function startOf(items: TimelineItem[], after?: string): number {
   return 0;
 }
 
+/** What a resumed session with nothing typed is searched by: its title, its first typed message and the last. */
+async function resumeQuery(d: Deps, key?: string): Promise<string | undefined> {
+  if (!key) return undefined;
+  const t = await threadText(d, key, { previous: (await lastAsk(d, key)) ?? '' });
+  return t.trim() || undefined;
+}
+
 /** Wait after a turn ends, so turns in quick succession are read together. */
 const SETTLE_MS = 1500;
 const timers = new Map<string, NodeJS.Timeout>();
 
-/** The latest thing the user asked in a session, to put the notes that bear on it first. */
-async function lastAsk(d: Deps, key?: string): Promise<string | undefined> {
-  if (!key) return undefined;
-  try {
-    const items = (await d.sessions.timeline(key)).parser.items;
-    for (let i = items.length - 1; i >= 0; i--) {
-      const it = items[i];
-      // A notice from the app asks nothing: what the session is about is in what was asked before it.
-      if (it.kind === 'user' && !it.meta && it.text.trim() && !isAppNotice(it.text)) return it.text.slice(0, 2000);
-    }
-  } catch {}
-  return undefined;
-}
+/**
+ * The latest thing the user typed in a session, to put the notes that bear on it first. What nobody typed (a notice from
+ * the app, a subagent's reply, "Continue where you left off") asks nothing: what the session is about is in what was
+ * typed before it.
+ */
+const lastAsk = (d: Deps, key?: string) => lastTypedMessage(d, key);
 
 const changed = (d: Deps) => d.broadcast({ t: 'feature', id: 'memory', data: { changed: true } });
 /** When a try at titles last came back with none, and when one last ran. */
@@ -161,7 +165,10 @@ export const memory: Feature = {
     // within the hour), so the provider's cache of them holds from one session to the next; what bears on the request,
     // this session's own notes when it goes on, and the wiki's articles that stand out for it come with the first
     // message, once.
-    const query = s.prompt?.trim() || (s.resume ? await lastAsk(d, s.key) : undefined);
+    // A session that resumes with a continuation (or nothing typed) is searched by its conversation: its title, its first
+    // typed message and its last.
+    const typedPrompt = s.prompt?.trim() && (!s.resume || typedText(s.prompt)) ? s.prompt.trim() : '';
+    const query = typedPrompt || (s.resume ? await resumeQuery(d, s.key) : undefined);
     const space = wikiDeliverySpace(d.db, { key: s.key, cwd: s.cwd, extra: s.extra });
     const wiki =
       space && query && words(query).length >= 2
@@ -192,7 +199,7 @@ export const memory: Feature = {
     // The same block until the conversation is condensed (`epoch`), so the instructions stay as the provider cached them.
     // Made for the message that starts the turn (Custom sends it), else the latest one the user wrote.
     const block = await blockFor(d, s.key, flavor, epoch, async () =>
-      (await memoryBlock(d.db, { cwd: s.cwd, key: s.key, session: true, query: (s.query && !isAppNotice(s.query) && s.query.trim()) || (await lastAsk(d, s.key)), readOnly: reads, cls, window: s.window })).text,
+      (await memoryBlock(d.db, { cwd: s.cwd, key: s.key, session: true, query: typedText(s.query ?? '') || (await lastAsk(d, s.key)) || (s.query && !isAppNotice(s.query) ? s.query.trim() : undefined), readOnly: reads, cls, window: s.window })).text,
     );
     return block.text;
   },
@@ -204,13 +211,15 @@ export const memory: Feature = {
     // The wiki's articles for the request once a conversation (again once it was condensed), then one now and then.
     const start = !givenRefs(d.db, s.key).has('s:wiki');
     const space = reads ? null : wikiDeliverySpace(d.db, { key: s.key, cwd: s.cwd, extra: s.extra });
-    const text = await messageAdditions(d.db, { key: s.key, cwd: s.cwd, query: s.query, cls, wiki: space ? { space } : null, wikiStart: start, mark: !reads });
-    if (space && start && words(s.query).length >= 3) recordGiven(d.db, s.key, ['s:wiki']);
+    // What was typed, and the conversation around it (thread.ts); nothing typed (a subagent's reply, a continuation) asks nothing.
+    const asked = await messageQuery(d.db, d, s.key, s.query);
+    const text = await messageAdditions(d.db, { key: s.key, cwd: s.cwd, query: asked.typed, vector: asked.vector, search: !!asked.typed, cls, wiki: space ? { space } : null, wikiStart: start, mark: !reads });
+    if (space && start && words(asked.typed).length >= 3) recordGiven(d.db, s.key, ['s:wiki']);
     return text;
   },
   async aboutMessage(text, key, d) {
     // Claude Code, Codex and ACP agents: what newly bears on the message (Custom hears it with its turn: turnNotes).
-    if (!sessionMemoryOn(d.db, key) || text.trimStart().startsWith('/') || words(text).length < 3) return null;
+    if (!sessionMemoryOn(d.db, key) || text.trimStart().startsWith('/')) return null;
     const extra = sessionExtra(d.db, key);
     const s = d.sessions.summary(key);
     if (extra.confidential === true || !s || isCustom(s)) return null;
@@ -219,7 +228,10 @@ export const memory: Feature = {
     const started = givenRefs(d.db, key).has(askRef(text));
     if (started) dropGiven(d.db, key, [askRef(text)]);
     const space = wikiDeliverySpace(d.db, { key, cwd: s.cwd, extra });
-    return messageAdditions(d.db, { key, cwd: s.cwd, query: text, cls: 'full', wiki: space ? { space } : null, touched: takeTouched(key), search: !started });
+    // What was typed in it and the conversation around it; nothing typed (a subagent's reply, a continuation) only has the
+    // notes of the files touched, and under three words only an exact name finds a note.
+    const asked = await messageQuery(d.db, d, key, text);
+    return messageAdditions(d.db, { key, cwd: s.cwd, query: asked.typed, vector: asked.vector, cls: 'full', wiki: space ? { space } : null, touched: takeTouched(key), search: !started && !!asked.typed });
   },
   event(e, d) {
     // A session removed: what it was given goes with it.
@@ -266,6 +278,12 @@ export const memory: Feature = {
         if (expireDue(d.db)) changed(d);
       } catch (e) {
         console.warn(`[memory] expiry: ${(e as Error).message}`);
+      }
+      // The hubness correction (off while hubWeight is 0) keeps each note's hubness up to date.
+      try {
+        if (memoryTuning.hubWeight > 0) refreshHubness(d.db);
+      } catch (e) {
+        console.warn(`[memory] hubness: ${(e as Error).message}`);
       }
       const now = Date.now();
       if (memoryOn(d.db) && tidyOn(d.db) && tidyDue(d.db, now))

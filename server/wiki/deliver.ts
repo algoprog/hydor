@@ -8,18 +8,16 @@ import path from 'node:path';
 import { isConfidential } from '../../shared/confidential.ts';
 import type { SessionExtra } from '../../shared/features.ts';
 import type { DB } from '../db.ts';
-import { chunkVectors } from '../knowledge/indexer.ts';
 import { searchKnowledge } from '../knowledge/search.ts';
+import { bears, memoryTuning } from '../memory/search.ts';
 import { words } from '../memory/store.ts';
-import { queryTable, scale, scoreAt } from '../memory/vectors.ts';
+import { BYTES, bulkStats, queryTable, scale, scoreAt, VECTOR_MODEL } from '../memory/vectors.ts';
 import { activeWikiDocument } from './core.ts';
 import { areaNameOf, areaNames } from './areas/registry.ts';
 import { wikiKnowledgeSchema } from './knowledge/bindings.ts';
 import { claimsToBePlan, PLANS_AREA } from './plans/area.ts';
 import { wikiMemoryOn, wikiRoot, wikiSpaceOfSession } from './roots.ts';
 
-/** The meaning similarity an article's best passage needs to come with a request (mDenseOn, question against passage). */
-export const WIKI_MIN = 0.35;
 /** The longest summary shown for an article. */
 const SUMMARY_CHARS = 120;
 /** Most of an article read for its front matter and first line. */
@@ -96,7 +94,7 @@ function firstLine(body: string): string {
  * What one article says of itself: title, summary (front matter, else its first line), the files that changed since (it
  * may be out of date) and the areas it is in (a hub: its own).
  */
-export function articleInfo(file: string, rel: string, fallback: string): { title: string; summary: string; stale: string[]; areas: string[] } | null {
+export function articleInfo(file: string, rel: string, fallback: string): { title: string; summary: string; stale: string[]; areas: string[]; hub: boolean } | null {
   let text: string;
   try {
     const st = fs.lstatSync(file);
@@ -118,31 +116,55 @@ export function articleInfo(file: string, rel: string, fallback: string): { titl
   const summary = cut((one(fields.summary) || firstLine(body)).replace(/\s+/g, ' ').trim(), SUMMARY_CHARS);
   const stale = (Array.isArray(fields.stale) ? fields.stale : one(fields.stale).split(',')).map((x) => x.trim()).filter(Boolean);
   const areas = fields.kind === 'hub' && typeof fields.area === 'string' ? [fields.area] : (Array.isArray(fields.areas) ? fields.areas : one(fields.areas).split(',')).map((x) => x.trim()).filter(Boolean);
-  return { title, summary, stale, areas };
+  return { title, summary, stale, areas, hub: one(fields.kind).trim().toLowerCase() === 'hub' || isAreaPath(rel) };
 }
+
+/** An area's own pages (wiki/areas/…): hubs, which are looked up for an area, never given as lines. */
+export const isAreaPath = (rel: string) => /^wiki\/areas\//i.test(rel);
 
 /** What a line says of one article: title, summary (front matter, else its first line), and whether it may be out of date. */
 function articleLine(file: string, rel: string, fallback: string, names: Map<string, string> | null): { line: string; said: string } | null {
   const a = articleInfo(file, rel, fallback);
-  if (!a) return null;
+  if (!a || a.hub) return null;
   const { title, summary, stale } = a;
   const changed = stale.length ? ` [may be out of date: ${stale.slice(0, 2).join(', ')}${stale.length > 2 ? ` and ${stale.length - 2} more` : ''} changed]` : '';
   const area = areaNameOf(names, a.areas);
   return { line: `- ${title}${summary ? ` — ${summary}` : ''} (${area ? `${area} · ` : ''}${rel})${changed}`, said: `${title} ${summary}` };
 }
 
-/** The best meaning similarity of each of these passages (by chunk id) to the request. */
-function similarities(db: DB, vector: Float32Array, chunks: Set<number>): Map<number, number> {
-  const out = new Map<number, number>();
+/** An article of the wiki that lines are made of: under wiki/, not index.md or log.md, not in a hidden folder (never raw/ or output/). */
+function articlePath(rel: string): boolean {
+  const name = path.posix.basename(rel).toLowerCase();
+  return rel.startsWith('wiki/') && rel.toLowerCase().endsWith('.md') && name !== 'index.md' && name !== 'log.md' && !rel.split('/').some((p) => p.startsWith('.'));
+}
+
+/**
+ * How alike a request is to every passage of the wiki's articles: the mean and spread of the bulk of them (as for notes,
+ * vectors.ts bulkStats) and each article's best passage. One scan of the base's vectors.
+ */
+function scanWiki(db: DB, b: { base: string; root: string }, vector: Float32Array): { stats: ReturnType<typeof bulkStats>; best: Map<string, number> } {
   const t = queryTable(vector);
-  for (const [id, code] of chunkVectors(db, chunks)) out.set(id, scoreAt(t, code, 0) * scale(code, 0));
-  return out;
+  const all: number[] = [];
+  const best = new Map<string, number>();
+  const rows = db
+    .prepare('select d.path as path, v.code as code from kb_vectors v join kb_chunks c on c.id = v.chunk join kb_docs d on d.id = c.doc where d.base = ? and v.model = ? and length(v.code) = ?')
+    .iterate(b.base, VECTOR_MODEL, BYTES) as Iterable<{ path: string; code: Buffer }>;
+  for (const r of rows) {
+    const rel = path.relative(b.root, r.path).split(path.sep).join('/');
+    if (!articlePath(rel)) continue;
+    const s = scoreAt(t, r.code, 0) * scale(r.code, 0);
+    all.push(s);
+    if (s > (best.get(rel) ?? -Infinity)) best.set(rel, s);
+  }
+  return { stats: bulkStats(all), best };
 }
 
 /**
  * The project's wiki articles that stand out for a request, best first, at most `limit`, leaving out those in
- * `exclude` (refs `w:<path>` given already). By meaning, an article's best passage must reach WIKI_MIN; by words alone
- * (search by meaning off or not up), two or more of the request's words must be in its title or summary.
+ * `exclude` (refs `w:<path>` given already). By meaning, an article's best passage must stand out from the bulk of the
+ * request's similarities to every passage of the wiki's articles (memoryTuning.alphaWiki, as for notes) and reach a
+ * cosine of memoryTuning.wikiFloor; by words alone (search by meaning off or not up), two or more of the request's
+ * words must be in its title or summary. Area hubs (kind: hub, or under wiki/areas/) are never given.
  */
 export async function wikiLines(db: DB, o: { space: string | null; query: string; limit: number; exclude?: Set<string>; vector?: Float32Array | null }): Promise<WikiLine[]> {
   if (o.limit <= 0 || !o.space || !o.query.trim() || !wikiMemoryOn(db, o.space)) return [];
@@ -156,27 +178,27 @@ export async function wikiLines(db: DB, o: { space: string | null; query: string
     return [];
   }
   // Passages by article, in the order of their best.
-  const articles = new Map<string, { file: string; title: string; chunks: number[] }>();
+  const articles = new Map<string, { file: string; title: string }>();
   for (const h of hits) {
     const rel = path.relative(b.root, h.path).split(path.sep).join('/');
-    const name = path.posix.basename(rel).toLowerCase();
-    if (!rel.startsWith('wiki/') || !rel.toLowerCase().endsWith('.md') || name === 'index.md' || name === 'log.md' || rel.split('/').some((p) => p.startsWith('.'))) continue;
+    if (!articlePath(rel) || isAreaPath(rel)) continue;
     if (o.exclude?.has(`w:${rel}`)) continue;
-    const a = articles.get(rel) ?? { file: h.path, title: h.title, chunks: [] };
-    a.chunks.push(Number(h.ref.replace(/^kb:/, '')));
-    articles.set(rel, a);
+    if (!articles.has(rel)) articles.set(rel, { file: h.path, title: h.title });
   }
   if (!articles.size) return [];
-  const sims = vector ? similarities(db, vector, new Set([...articles.values()].flatMap((a) => a.chunks))) : null;
+  const scan = vector ? scanWiki(db, b, vector) : null;
   const asked = new Set(words(o.query).filter((w) => w.length >= 4));
   const names = areaNames(b.root);
   const out: WikiLine[] = [];
   for (const [rel, a] of articles) {
     if (out.length >= o.limit) break;
-    if (sims && Math.max(...a.chunks.map((c) => sims.get(c) ?? 0)) < WIKI_MIN) continue;
+    if (scan) {
+      const sim = scan.best.get(rel);
+      if (sim == null || sim < memoryTuning.wikiFloor || !bears(sim, scan.stats, memoryTuning.alphaWiki).relevant) continue;
+    }
     const l = articleLine(a.file, rel, a.title, names);
     if (!l) continue;
-    if (!sims && words(l.said).filter((w) => asked.has(w)).length < 2) continue;
+    if (!scan && words(l.said).filter((w) => asked.has(w)).length < 2) continue;
     out.push({ path: rel, text: l.line });
   }
   return out;

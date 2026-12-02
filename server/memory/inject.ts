@@ -228,7 +228,7 @@ export async function memoryBlock(
   // findings (what the project tried before).
   const found =
     o.query && words(o.query).length >= 2
-      ? (await findNotes(db, { places: lasting, query: o.query, limit: k * 3, kinds: ['note', 'topic', 'finding'], now, vector: await requestVector(db, o.query) })).filter((f) => f.relevant).map((f) => f.entry)
+      ? (await findNotes(db, { places: lasting, query: o.query, limit: k * 3, kinds: ['note', 'topic', 'finding'], now, vector: await requestVector(db, o.query), unasked: true })).filter((f) => f.relevant).map((f) => f.entry)
       : [];
   // 3. A small place whole, what bears on the request first.
   const small = lasting.filter((p) => {
@@ -368,7 +368,7 @@ export async function memoryParts(
   }
   const found =
     o.query && words(o.query).length >= 2
-      ? (await findNotes(db, { places: lasting, query: o.query, limit: k * 3, kinds: ['note', 'topic', 'finding'], now, vector: await requestVector(db, o.query) })).filter((f) => f.relevant).map((f) => f.entry)
+      ? (await findNotes(db, { places: lasting, query: o.query, limit: k * 3, kinds: ['note', 'topic', 'finding'], now, vector: await requestVector(db, o.query), unasked: true })).filter((f) => f.relevant).map((f) => f.entry)
       : [];
   const picked = pick(db, found, inView(db, [], [...given, ...exclude, ...taken]));
   learn(picked);

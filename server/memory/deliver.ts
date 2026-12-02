@@ -1,5 +1,5 @@
 // Memory given while a session works, beside what its agent starts with (inject.ts): with a message, the notes newly
-// relevant to it, held to a stricter bar than at the start (Z_TURN), and at most a wiki article's line; on touching a
+// relevant to it, held to a stricter bar than at the start (memoryTuning.alphaTurn), and at most a wiki article's line; on touching a
 // file, the notes of its project anchored to that file or its area. Usually nothing: only what stands out and was
 // not given to the session before (given.ts), within small budgets, smaller still for Custom with a model of a small
 // context (memClass). One picking routine everywhere: a topic stands for its notes only when two or more of them bear
@@ -16,7 +16,7 @@ import { wikiLines, type WikiLine } from '../wiki/deliver.ts';
 import { requestVector } from './embed.ts';
 import { checkoutOf, givenRefs, hasAnchors, idsOf, noteRef, recordGiven } from './given.ts';
 import { memoryHookRunOf } from './hook-auth.ts';
-import { findNotes, MIN_SIMILARITY, type Found } from './search.ts';
+import { findNotes, memoryTuning, MIN_SIMILARITY, type Found } from './search.ts';
 import { childrenOf, entries, markGiven, memoryOn, memorySchema, parentsOf, placesOf, repoRoot, sessionMemoryOn, topK, words } from './store.ts';
 
 // ---- what fits: by the size of the model's context ------------------------------------------------------------------
@@ -175,13 +175,13 @@ function linesFor(db: DB, list: MemoryEntry[], o: { head: string; room: number; 
 // ---- with a message ---------------------------------------------------------------------------------------------------
 
 /**
- * How far above the bulk of the request's similarities to all notes a note must stand to come with a message: higher
- * than at the start (search.ts Z_MIN), since a message adds to what the session has already. With too few notes to
- * judge, a similarity of MIN_SIMILARITY_TURN; by words alone, only notes holding a rare exact name it writes.
+ * What a note needs to come with a message: to stand out from the bulk of the request's similarities to all notes at a
+ * stricter bar than the start's (search.ts zMin with memoryTuning.alphaTurn: 3.0 at 60 notes; findNotes is asked with
+ * it) and a cosine of memoryTuning.startFloor; with too few notes to judge, a similarity of MIN_SIMILARITY_TURN; an
+ * exact name always passes.
  */
-export const Z_TURN = 3.0;
 export const MIN_SIMILARITY_TURN = MIN_SIMILARITY + 0.1;
-export const turnBar = (f: Found) => !!f.exact || (f.z != null ? f.z >= Z_TURN : f.meaning != null && f.meaning >= MIN_SIMILARITY_TURN);
+export const turnBar = (f: Found) => f.relevant && (!!f.exact || f.z != null || (f.meaning != null && f.meaning >= MIN_SIMILARITY_TURN));
 
 export const MESSAGE_HEAD = 'From memory, newly relevant to this message:';
 export const WIKI_HEAD = 'From this project’s wiki (wiki_read opens one):';
@@ -204,8 +204,10 @@ export async function messageAdditions(
     exclude?: Iterable<number>;
     now?: number;
     mark?: boolean;
-    /** False: the message is the one the session started with, whose notes came with the start: only the touched files' notes. */
+    /** False: the message is the one the session started with, or nothing was typed: only the touched files' notes. */
     search?: boolean;
+    /** The message's vector for meaning (thread.ts mixes the conversation in); undefined: made from `query`; null: none. */
+    vector?: Float32Array | null;
   },
 ): Promise<string> {
   const now = o.now ?? Date.now();
@@ -218,11 +220,13 @@ export async function messageAdditions(
   const ids: number[] = [];
   let items = budget.message.items;
   let room = budget.message.chars;
-  const asks = o.search !== false && words(o.query).length >= 3;
-  const vector = asks ? await requestVector(db, o.query) : null;
+  // Under three words there is nothing to search by meaning, and only an exact name in them finds a note.
+  const asks = o.search !== false && o.query.trim() !== '';
+  const longEnough = words(o.query).length >= 3;
+  const vector = asks && longEnough ? (o.vector !== undefined ? o.vector : await requestVector(db, o.query)) : null;
   if (asks && items > 0) {
     const places = placesOf({ cwd: o.cwd }).filter((p) => p.scope !== 'session');
-    const found = (await findNotes(db, { places, query: o.query, limit: Math.max(15, topK(db)), kinds: ['note', 'topic', 'finding'], now, vector })).filter((f) => f.relevant && turnBar(f));
+    const found = (await findNotes(db, { places, query: o.query, limit: Math.max(15, topK(db)), kinds: ['note', 'topic', 'finding'], now, vector, alpha: memoryTuning.alphaTurn, unasked: true })).filter(turnBar);
     const picked = pick(
       db,
       found.map((f) => f.entry),
@@ -238,7 +242,7 @@ export async function messageAdditions(
   }
   // A wiki article's line: one that stands out, or on Custom's first turn the start's few.
   const wikiMax = o.wikiStart ? budget.wiki : Math.min(1, items);
-  if (asks && o.wiki && wikiMax > 0) {
+  if (asks && longEnough && o.wiki && wikiMax > 0) {
     const exclude = new Set([...refs].filter((r) => r.startsWith('w:')));
     const lines = await wikiLines(db, { space: o.wiki.space, query: o.query, limit: wikiMax, exclude, vector });
     const fit: WikiLine[] = [];
