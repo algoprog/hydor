@@ -534,19 +534,37 @@ agents that speak ACP and take MCP servers.
   top-k by hybrid search, by words (BM25) and by meaning (on unless you turn it off; it sets itself up once), with
   LightOn's mDenseOn model on your own computer (in 8 bits through ONNX Runtime on the CPU: a 340 MB download, about
   1 GB of memory and a second or two to start, only while needed), each counting only when it stands out from the rest
-  for that request; a place with few notes
-  whole; an index of the rest by title, to look up (what agents used most first, the rest counted by area of the project);
-  and a few lines naming the wiki articles that bear on the request, and the project's plans in progress. Nothing fills the
-  room, and only what agents looked up weighs in ranking. Later messages add only what newly bears on them (a stricter bar, at
-  most three notes and one wiki line, usually nothing), and opening a file adds the notes about it and its folders, once for each
-  folder; a rare exact name in a request (a file name, a flag, a version) finds the few notes that hold it. Custom with a model
+  for that request (a bar that rises with the number of notes, about 2.3 standard deviations at 60 notes and 3.0 at 500, and
+  a similarity of at least 0.25 for a note given without asking); a place with few notes
+  whole; an index of the rest by title, to look up (what agents used most first, the rest counted by area, the wiki's where it has them);
+  and a few lines naming the wiki articles that bear on the request (an article must stand out from the wiki's text too; an
+  area's overview page is never named), and the project's plans in progress. Nothing fills the
+  room, and only what agents looked up weighs in ranking. Later messages are searched with their conversation (the message
+  60%, the session's title, first message and the message before 40%) and add only what newly bears on them (a stricter bar, at
+  most three notes and one wiki line, usually nothing; under three words only an exact name finds a note); what is searched is
+  what asks something: typed messages and option clicks, a lead's brief to its subagent, a subagent's reply, and a program's
+  note that a background command or agent finished, not "Continue where you left off", account-switch notices, coordination notes
+  or the app's notices. Opening a file adds the notes about it and its folders, once for each
+  folder; a rare exact name in a request (a file name, a flag, a version) finds the few notes that hold it. Skill hints must stand out
+  by meaning too (shared words alone no longer suggest a skill while search by meaning is on). Custom with a model
   of a small context gets less: memory is sized to its window. Each note counts how often agents were given it and how often they
-  used it (looked it up, cited it or worked with its file); notes the helper kept from documents come last, as quoted material. Claude Code and Codex get the notes for the request with the first message, their instructions the same
+  used it (looked it up, cited it or worked with its file); notes the helper kept from documents come last, as quoted material.
+  Each note has a type (preference, rule, decision, pitfall, fact or event; `remember` takes it): an event is kept 14 days, then
+  archived, not deleted, so it is out of the way, not given unasked, restorable (Memory tab → Notes → Archived, **Restore**) and
+  found by `recall`. `remember` saves at once and lists up to three notes that read nearly the same (0.80), with how to merge them;
+  `recall` shows 25 notes in full, `recall #123` gives one in full (an archived one too), archived notes that bear on the query
+  come last by title, and each note's line shows its triggers (`· when: …`). **Rules at the moment of action**: a rule or pitfall
+  can carry `when` (up to four patterns: a command's words in order, `tool:<name>`, an optional `@project`), and the note comes to an
+  agent just before it runs a matching command or tool (Claude Code through a hook before the call, Custom before each call;
+  Codex and ACP agents with their next message); `hard` (only for a never or always rule you stated, with basis you said so)
+  refuses the first matching command of a session once, with the note as the reason. Claude Code and Codex get the notes for the request with the first message, their instructions the same
   for every session of a project until its notes change, so the provider's cache of them holds from one session to
   the next; Custom keeps its block until it condenses, asks Claude models on OpenRouter to cache the conversation, and
   changes its tools at most once in a session, so its provider's cache holds. The model starts as you begin a
   message, and a session never waits for it. About once a day the helper
-  model tidies memory up: it merges notes that say the same thing, titles them, and when there are more than fit,
+  model tidies memory up: it merges notes that say the same thing, titles them, gives them a type, an area (the wiki's, no model)
+  and, for rules, the commands they are about (a pattern that would fire on over 5% of the project's recent commands is dropped),
+  archives event notes older than 14 days, deletes topics that sum up fewer than three notes, and when there are more than fit,
   sums related ones up in topics and, for a project, a short profile (the standing rules agents need first); it checks the notes
   that name files that changed in the project's repository against the code, moves notes saved about you that are about one project
   to it, writes long design-history notes into the project's wiki, and compares notes with the project's AGENTS.md, removing what it
@@ -668,7 +686,7 @@ agents that speak ACP and take MCP servers.
   page filtered to the project; a group's has its projects' jobs), then
   its sessions (with what each is doing), its newest files (up to six tiles, with All files to open the Files tab) and
   what every session in it gets (its folder, guidelines, memory as a line of notes, articles and documents, skills and
-  assistant), who it is shared with, and a group's projects too; its Memory tab is one list of its notes, its wiki's articles and sources and its documents, newest first (the project's profile pinned at the top), with a search over all three at once (`GET /api/projects/:id/memory/search`: words, and meaning when search by meaning is on; it looks only in that project, and a note search inside a project now covers only that project's notes, which it could miss before), Add (a note, files, a folder kept up to date), a ⋯ menu (the wiki's jobs and Wiki updates…, Ask an agent to check the wiki, add a source or adopt a plan, Read the documents again, Open the wiki's folder, Memory settings, Deleted notes), chips All, Notes, Wiki and Documents with their counts (Notes: You said so, Not checked yet, Topics, Ends soon; Wiki: its areas, Sources, Plans; Documents: the folders it reads), and a pane that opens a note, a topic, an article or a document in place (`?part=notes`, `?part=wiki`, `?part=documents`; the old Knowledge and LLM Wiki addresses open it); on a phone the whole tab scrolls, its rows of chips are one line each that scrolls sideways (fading at an edge with more), titles take two lines, and an opened item goes back to the list where it was; files dropped anywhere on it join the project's documents; its Settings tab sets its name,
+  assistant), who it is shared with, and a group's projects too; its Memory tab is one list of its notes, its wiki's articles and sources and its documents, newest first (the project's profile pinned at the top), with a search over all three at once (`GET /api/projects/:id/memory/search`: words, and meaning when search by meaning is on; it looks only in that project, and a note search inside a project now covers only that project's notes, which it could miss before), Add (a note, files, a folder kept up to date), a ⋯ menu (the wiki's jobs and Wiki updates…, Ask an agent to check the wiki, add a source or adopt a plan, Read the documents again, Open the wiki's folder, Memory settings, Deleted notes), chips All, Notes, Wiki and Documents with their counts (Notes: You said so, Not checked yet, Topics, Ends soon, Archived (with Restore); a note's pane also shows its Type and Area; Wiki: its areas, Sources, Plans; Documents: the folders it reads), and a pane that opens a note, a topic, an article or a document in place (`?part=notes`, `?part=wiki`, `?part=documents`; the old Knowledge and LLM Wiki addresses open it); on a phone the whole tab scrolls, its rows of chips are one line each that scrolls sideways (fading at an edge with more), titles take two lines, and an opened item goes back to the list where it was; files dropped anywhere on it join the project's documents; its Settings tab sets its name,
   colour, guidelines, the assistant its sessions start as (one tap among them), its Wiki memory switch, the most documents its wiki reads, whether its sessions also search the shared knowledge and whether other projects can search it (each saved at once) and its group, saved from a bar
   that shows once something changed.
   Its Research tab is one morning brief, read in one call (`GET /api/projects/:id/research`, which agents read for "what needs me in this project?"):
