@@ -17,6 +17,7 @@ import { requestVector } from './embed.ts';
 import { checkoutOf, givenRefs, hasAnchors, idsOf, noteRef, recordGiven } from './given.ts';
 import { memoryHookRunOf } from './hook-auth.ts';
 import { findNotes, MIN_SIMILARITY, type Found } from './search.ts';
+import { actNotes, type Act } from './triggers.ts';
 import { childrenOf, entries, markGiven, memoryOn, memorySchema, parentsOf, placesOf, repoRoot, sessionMemoryOn, topK, words } from './store.ts';
 
 // ---- what fits: by the size of the model's context ------------------------------------------------------------------
@@ -201,6 +202,8 @@ export async function messageAdditions(
     wiki?: { space: string | null } | null;
     wikiStart?: boolean;
     touched?: string[];
+    /** The commands and tool calls since the last message, for the rules that name them (triggers.ts): Codex and ACP agents. */
+    commands?: Act[];
     exclude?: Iterable<number>;
     now?: number;
     mark?: boolean;
@@ -259,6 +262,11 @@ export async function messageAdditions(
     if (area.text) parts.push(area.text);
     given.push(...area.refs);
     ids.push(...area.ids);
+  }
+  // The rules of the commands it ran since, not given yet (its own budget, the file touch's).
+  if (o.commands?.length && budget.touch.notes > 0) {
+    const act = actNotes(db, { key: o.key, project: o.cwd ? repoRoot(o.cwd) : null, acts: o.commands, notes: budget.touch.notes, chars: budget.touch.chars, now, mark: o.mark });
+    if (act.text) parts.push(act.text);
   }
   recordGiven(db, o.key, [...given, ...ids.map(noteRef)], now);
   // A confidential session reads memory and leaves nothing in it, not even a count.
