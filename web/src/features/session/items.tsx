@@ -32,6 +32,7 @@ import { RUN_WHY, splitRunMessage, type RunMessage } from '@shared/automations';
 import { childRepliesOf } from '@shared/children';
 import { goalMessageOf } from '@shared/goals';
 import { experimentNoticeOf } from '@shared/experiments';
+import { memoryEndNoticeOf } from '@shared/app-notice';
 import type { FileChange, HandoffInfo, Question, TimelineItem, ToolInfo, ToolItem } from '@shared/types';
 import { api, enc, post } from '../../lib/api';
 import { confirmResume, takeoverDialog } from '../../lib/activity';
@@ -57,6 +58,7 @@ import { TriggerIcon } from '../automations/parts';
 import { ChildReplyRow } from '../children/ChildReply';
 import { GoalMessage } from '../goal/GoalMessage';
 import { ExperimentNotice } from '../experiments/Notice';
+import { MemoryEndNotice } from '../memory/EndNotice';
 import { tr } from '../../i18n/runtime';
 import { useTextareaSuggest } from '../suggest/useTextareaSuggest';
 
@@ -862,7 +864,7 @@ export const UserBubble = memo(function UserBubble({ item, arrive, sent }: { ite
   const parsed = useMemo(() => {
     const { text, files } = splitAttachedFiles(item.text);
     const ide = splitIdeContext(text);
-    return { text: ide ? ide.request : text, files, context: ide?.context, run: splitRunMessage(item.text), child: childRepliesOf(item.text), goal: goalMessageOf(item.text), notice: experimentNoticeOf(item.text) };
+    return { text: ide ? ide.request : text, files, context: ide?.context, run: splitRunMessage(item.text), child: childRepliesOf(item.text), goal: goalMessageOf(item.text), notice: experimentNoticeOf(item.text), endNotice: memoryEndNoticeOf(item.text) };
   }, [item.text]);
   // A long message shows its first lines, the rest a click away; it folds again after.
   const long = useRunsPast(body, FOLD_PAST, parsed.text);
@@ -877,6 +879,7 @@ export const UserBubble = memo(function UserBubble({ item, arrive, sent }: { ite
   if (parsed.run) return <RunMessageRow item={item} run={parsed.run} />;
   if (parsed.goal) return <GoalMessage ts={item.ts} message={parsed.goal} />;
   if (parsed.notice) return <ExperimentNotice ts={item.ts} body={parsed.notice.body} wrong={parsed.notice.wrong} />;
+  if (parsed.endNotice) return <MemoryEndNotice ts={item.ts} body={parsed.endNotice.body} />;
   if (parsed.child) return <>{parsed.child.map((r, i) => <ChildReplyRow key={`${i}:${r.key}:${r.ended}`} ts={item.ts} reply={r} />)}</>;
   if (item.meta === 'slash') {
     return (

@@ -105,6 +105,7 @@ import { appWords } from './language/index.ts';
 import { noteEvents, notesOf } from './notes.ts';
 import { sessionExtra, setSessionExtra } from './sessionExtra.ts';
 import { memoryTouchRoutes, windowOf } from './memory/deliver.ts';
+import { endRoutes } from './memory/end.ts';
 import { triggerRoutes } from './memory/triggers.ts';
 import { exportRoutes } from './session-export.ts';
 import { isConfidential } from '../shared/confidential.ts';
@@ -2368,6 +2369,8 @@ app.get('/agent/run/:token/context', async (req, reply) => {
 memoryTouchRoutes(app, { db, sessions });
 // And before a command or tool call: the rules that name it (server/memory/triggers.ts).
 triggerRoutes(app, { db, sessions });
+// And when a turn is about to end: what a rule asks before it is done (server/memory/end.ts).
+endRoutes(app, { db, sessions });
 mcpRoutes(app, db, sessions, (key) => `${publicBase()}/s/${encodeURIComponent(key)}`);
 
 // ---- machines -----------------------------------------------------------------------------------

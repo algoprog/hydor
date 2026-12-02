@@ -1,0 +1,345 @@
+{
+ "find0": [
+  {
+   "id": 61,
+   "relevant": true,
+   "z": 4.58713,
+   "meaning": 0.52705,
+   "wordRank": 4,
+   "exact": false
+  },
+  {
+   "id": 57,
+   "relevant": true,
+   "z": 4.55073,
+   "meaning": 0.52315,
+   "wordRank": 0,
+   "exact": false
+  },
+  {
+   "id": 59,
+   "relevant": true,
+   "z": 4.53167,
+   "meaning": 0.52111,
+   "wordRank": 2,
+   "exact": false
+  },
+  {
+   "id": 60,
+   "relevant": true,
+   "z": 4.40639,
+   "meaning": 0.50769,
+   "wordRank": 3,
+   "exact": false
+  },
+  {
+   "id": 58,
+   "relevant": true,
+   "z": 4.30443,
+   "meaning": 0.49677,
+   "wordRank": 1,
+   "exact": false
+  },
+  {
+   "id": 51,
+   "relevant": true,
+   "z": 3.78989,
+   "meaning": 0.44167,
+   "wordRank": 5,
+   "exact": false
+  },
+  {
+   "id": 55,
+   "relevant": false,
+   "z": null,
+   "meaning": null,
+   "wordRank": 6,
+   "exact": false
+  }
+ ],
+ "stats0": {
+  "n": 62,
+  "mean": 0.03578,
+  "sd": 0.1071
+ },
+ "start0": {
+  "stable": "\nAbout the user:\n- The user writes in British English. [#65]\n- The user reviews diffs in the terminal before anything is committed. [#64]\n- The user prefers short answers without a summary at the end. [#63]\n\nThis project (<dir>/shop):\nAlso kept here (recall finds them): Partial refunds are issued per line item, never… [#62] · Stripe webhooks retry variant4: the fifth attempt waits… [#61] · Stripe webhooks retry variant3: the fourth attempt waits… [#60] · Stripe webhooks retry variant2: the third attempt waits… [#59] · Stripe webhooks retry variant1: the second attempt waits… [#58] · Stripe webhooks retry variant0: the first attempt waits… [#57] · The checkout page probably caches the cart for… [#56] · The v2 payment release shipped last Tuesday after… [#55] · Releases go out from the main branch: run… [#54] · Payments are configured in server/pay.ts only; never edit… [#53] · Refunds are issued from the admin page and… [#52] · Webhook retries [#51] · Filler note 49: the catalogue pages list products49… [#50] · Filler note 48: the catalogue pages list products48… [#49] · Filler note 47: the catalogue pages list products47… [#48] · Filler note 46: the catalogue pages list products46… [#47] · Filler note 45: the catalogue pages list products45… [#46] · Filler note 44: the catalogue pages list products44… [#45] · Filler note 43: the catalogue pages list products43… [#44] · Filler note 42: the catalogue pages list products42… [#43] · Filler note 41: the catalogue pages list products41… [#42] · Filler note 40: the catalogue pages list products40… [#41] · Filler note 39: the catalogue pages list products39… [#40] · Filler note 38: the catalogue pages list products38… [#39] · Filler note 37: the catalogue pages list products37… [#38] · Filler note 36: the catalogue pages list products36… [#37] · Filler note 35: the catalogue pages list products35… [#36] · Filler note 34: the catalogue pages list products34… [#35] · Filler note 33: the catalogue pages list products33… [#34] · Filler note 32: the catalogue pages list products32… [#33] · Filler note 31: the catalogue pages list products31… [#32] · Filler note 30: the catalogue pages list products30… [#31] · Filler note 29: the catalogue pages list products29… [#30] · Filler note 28: the catalogue pages list products28… [#29] · Filler note 27: the catalogue pages list products27… [#28] · Filler note 26: the catalogue pages list products26… [#27] · Filler note 25: the catalogue pages list products25… [#26] · Filler note 24: the catalogue pages list products24… [#25] · Filler note 23: the catalogue pages list products23… [#24] · and 23 more",
+  "request": "From memory (see Memory from earlier sessions in your instructions), the notes that bear most on this:\n\nThis project (<dir>/shop):\n- Stripe webhooks retry variant4: the fifth attempt waits longer and the failure is logged under code4. [#61]\n- Stripe webhooks retry variant0: the first attempt waits longer and the failure is logged under code0. [#57]\n- Stripe webhooks retry variant2: the third attempt waits longer and the failure is logged under code2. [#59]\n- Stripe webhooks retry variant3: the fourth attempt waits longer and the failure is logged under code3. [#60]\n- Stripe webhooks retry variant1: the second attempt waits longer and the failure is logged under code1. [#58]",
+  "stableIds": [
+   65,
+   64,
+   63
+  ],
+  "requestIds": [
+   61,
+   57,
+   59,
+   60,
+   58
+  ]
+ },
+ "later0": "From memory, newly relevant to this message:\n- Stripe webhooks retry variant4: the fifth attempt waits longer and the failure is logged under code4. [#61]\n- Stripe webhooks retry variant0: the first attempt waits longer and the failure is logged under code0. [#57]\n- Stripe webhooks retry variant2: the third attempt waits longer and the failure is logged under code2. [#59]",
+ "again0": "From memory, newly relevant to this message:\n- Stripe webhooks retry variant3: the fourth attempt waits longer and the failure is logged under code3. [#60]\n- Stripe webhooks retry variant1: the second attempt waits longer and the failure is logged under code1. [#58]\n- Stripe webhooks retry for three days with growing gaps between attempts. [#51]",
+ "block0": {
+  "text": "\nAbout the user:\n- The user writes in British English. [#65]\n- The user reviews diffs in the terminal before anything is committed. [#64]\n- The user prefers short answers without a summary at the end. [#63]\n\nThis project (<dir>/shop):\n- Stripe webhooks retry variant4: the fifth attempt waits longer and the failure is logged under code4. [#61]\n- Stripe webhooks retry variant0: the first attempt waits longer and the failure is logged under code0. [#57]\n- Stripe webhooks retry variant2: the third attempt waits longer and the failure is logged under code2. [#59]\n- Stripe webhooks retry variant3: the fourth attempt waits longer and the failure is logged under code3. [#60]\n- Stripe webhooks retry variant1: the second attempt waits longer and the failure is logged under code1. [#58]\nAlso kept here (recall finds them): Partial refunds are issued per line item, never… [#62] · The checkout page probably caches the cart for… [#56] · The v2 payment release shipped last Tuesday after… [#55] · Releases go out from the main branch: run… [#54] · Payments are configured in server/pay.ts only; never edit… [#53] · Refunds are issued from the admin page and… [#52] · Webhook retries [#51] · Filler note 49: the catalogue pages list products49… [#50] · Filler note 48: the catalogue pages list products48… [#49] · Filler note 47: the catalogue pages list products47… [#48] · Filler note 46: the catalogue pages list products46… [#47] · Filler note 45: the catalogue pages list products45… [#46] · Filler note 44: the catalogue pages list products44… [#45] · Filler note 43: the catalogue pages list products43… [#44] · Filler note 42: the catalogue pages list products42… [#43] · Filler note 41: the catalogue pages list products41… [#42] · Filler note 40: the catalogue pages list products40… [#41] · Filler note 39: the catalogue pages list products39… [#40] · Filler note 38: the catalogue pages list products38… [#39] · Filler note 37: the catalogue pages list products37… [#38] · Filler note 36: the catalogue pages list products36… [#37] · Filler note 35: the catalogue pages list products35… [#36] · Filler note 34: the catalogue pages list products34… [#35] · Filler note 33: the catalogue pages list products33… [#34] · Filler note 32: the catalogue pages list products32… [#33] · Filler note 31: the catalogue pages list products31… [#32] · Filler note 30: the catalogue pages list products30… [#31] · Filler note 29: the catalogue pages list products29… [#30] · Filler note 28: the catalogue pages list products28… [#29] · Filler note 27: the catalogue pages list products27… [#28] · Filler note 26: the catalogue pages list products26… [#27] · Filler note 25: the catalogue pages list products25… [#26] · Filler note 24: the catalogue pages list products24… [#25] · Filler note 23: the catalogue pages list products23… [#24] · Filler note 22: the catalogue pages list products22… [#23] · Filler note 21: the catalogue pages list products21… [#22] · Filler note 20: the catalogue pages list products20… [#21] · Filler note 19: the catalogue pages list products19… [#20] · Filler note 18: the catalogue pages list products18… [#19] · Filler note 17: the catalogue pages list products17… [#18] · and 17 more",
+  "ids": [
+   65,
+   64,
+   63,
+   61,
+   57,
+   59,
+   60,
+   58
+  ]
+ },
+ "lean0": "From memory, newly relevant to this message:\n- Stripe webhooks retry variant4: the fifth attempt waits longer and the failure is logged under code4. [#61]",
+ "find1": [
+  {
+   "id": 52,
+   "relevant": true,
+   "z": 17.53401,
+   "meaning": 0.57178,
+   "wordRank": 0,
+   "exact": false
+  },
+  {
+   "id": 62,
+   "relevant": true,
+   "z": 12.18208,
+   "meaning": 0.39516,
+   "wordRank": 1,
+   "exact": false
+  }
+ ],
+ "stats1": {
+  "n": 62,
+  "mean": -0.00689,
+  "sd": 0.033
+ },
+ "start1": {
+  "stable": "\nAbout the user:\n- The user writes in British English. [#65]\n- The user reviews diffs in the terminal before anything is committed. [#64]\n- The user prefers short answers without a summary at the end. [#63]\n\nThis project (<dir>/shop):\nAlso kept here (recall finds them): Partial refunds are issued per line item, never… [#62] · Stripe webhooks retry variant4: the fifth attempt waits… [#61] · Stripe webhooks retry variant3: the fourth attempt waits… [#60] · Stripe webhooks retry variant2: the third attempt waits… [#59] · Stripe webhooks retry variant1: the second attempt waits… [#58] · Stripe webhooks retry variant0: the first attempt waits… [#57] · The checkout page probably caches the cart for… [#56] · The v2 payment release shipped last Tuesday after… [#55] · Releases go out from the main branch: run… [#54] · Payments are configured in server/pay.ts only; never edit… [#53] · Refunds are issued from the admin page and… [#52] · Webhook retries [#51] · Filler note 49: the catalogue pages list products49… [#50] · Filler note 48: the catalogue pages list products48… [#49] · Filler note 47: the catalogue pages list products47… [#48] · Filler note 46: the catalogue pages list products46… [#47] · Filler note 45: the catalogue pages list products45… [#46] · Filler note 44: the catalogue pages list products44… [#45] · Filler note 43: the catalogue pages list products43… [#44] · Filler note 42: the catalogue pages list products42… [#43] · Filler note 41: the catalogue pages list products41… [#42] · Filler note 40: the catalogue pages list products40… [#41] · Filler note 39: the catalogue pages list products39… [#40] · Filler note 38: the catalogue pages list products38… [#39] · Filler note 37: the catalogue pages list products37… [#38] · Filler note 36: the catalogue pages list products36… [#37] · Filler note 35: the catalogue pages list products35… [#36] · Filler note 34: the catalogue pages list products34… [#35] · Filler note 33: the catalogue pages list products33… [#34] · Filler note 32: the catalogue pages list products32… [#33] · Filler note 31: the catalogue pages list products31… [#32] · Filler note 30: the catalogue pages list products30… [#31] · Filler note 29: the catalogue pages list products29… [#30] · Filler note 28: the catalogue pages list products28… [#29] · Filler note 27: the catalogue pages list products27… [#28] · Filler note 26: the catalogue pages list products26… [#27] · Filler note 25: the catalogue pages list products25… [#26] · Filler note 24: the catalogue pages list products24… [#25] · Filler note 23: the catalogue pages list products23… [#24] · and 23 more",
+  "request": "From memory (see Memory from earlier sessions in your instructions), the notes that bear most on this:\n\nThis project (<dir>/shop):\n- Refunds are issued from the admin page and take five working days to reach the customer. [#52]\n- Partial refunds are issued per line item, never for the whole order at once. [#62]",
+  "stableIds": [
+   65,
+   64,
+   63
+  ],
+  "requestIds": [
+   52,
+   62
+  ]
+ },
+ "later1": "From memory, newly relevant to this message:\n- Refunds are issued from the admin page and take five working days to reach the customer. [#52]\n- Partial refunds are issued per line item, never for the whole order at once. [#62]",
+ "again1": "",
+ "block1": {
+  "text": "\nAbout the user:\n- The user writes in British English. [#65]\n- The user reviews diffs in the terminal before anything is committed. [#64]\n- The user prefers short answers without a summary at the end. [#63]\n\nThis project (<dir>/shop):\n- Refunds are issued from the admin page and take five working days to reach the customer. [#52]\n- Partial refunds are issued per line item, never for the whole order at once. [#62]\nAlso kept here (recall finds them): Stripe webhooks retry variant4: the fifth attempt waits… [#61] · Stripe webhooks retry variant3: the fourth attempt waits… [#60] · Stripe webhooks retry variant2: the third attempt waits… [#59] · Stripe webhooks retry variant1: the second attempt waits… [#58] · Stripe webhooks retry variant0: the first attempt waits… [#57] · The checkout page probably caches the cart for… [#56] · The v2 payment release shipped last Tuesday after… [#55] · Releases go out from the main branch: run… [#54] · Payments are configured in server/pay.ts only; never edit… [#53] · Webhook retries [#51] · Filler note 49: the catalogue pages list products49… [#50] · Filler note 48: the catalogue pages list products48… [#49] · Filler note 47: the catalogue pages list products47… [#48] · Filler note 46: the catalogue pages list products46… [#47] · Filler note 45: the catalogue pages list products45… [#46] · Filler note 44: the catalogue pages list products44… [#45] · Filler note 43: the catalogue pages list products43… [#44] · Filler note 42: the catalogue pages list products42… [#43] · Filler note 41: the catalogue pages list products41… [#42] · Filler note 40: the catalogue pages list products40… [#41] · Filler note 39: the catalogue pages list products39… [#40] · Filler note 38: the catalogue pages list products38… [#39] · Filler note 37: the catalogue pages list products37… [#38] · Filler note 36: the catalogue pages list products36… [#37] · Filler note 35: the catalogue pages list products35… [#36] · Filler note 34: the catalogue pages list products34… [#35] · Filler note 33: the catalogue pages list products33… [#34] · Filler note 32: the catalogue pages list products32… [#33] · Filler note 31: the catalogue pages list products31… [#32] · Filler note 30: the catalogue pages list products30… [#31] · Filler note 29: the catalogue pages list products29… [#30] · Filler note 28: the catalogue pages list products28… [#29] · Filler note 27: the catalogue pages list products27… [#28] · Filler note 26: the catalogue pages list products26… [#27] · Filler note 25: the catalogue pages list products25… [#26] · Filler note 24: the catalogue pages list products24… [#25] · Filler note 23: the catalogue pages list products23… [#24] · Filler note 22: the catalogue pages list products22… [#23] · Filler note 21: the catalogue pages list products21… [#22] · and 21 more",
+  "ids": [
+   65,
+   64,
+   63,
+   52,
+   62
+  ]
+ },
+ "lean1": "From memory, newly relevant to this message:\n- Refunds are issued from the admin page and take five working days to reach the customer. [#52]",
+ "find2": [
+  {
+   "id": 53,
+   "relevant": true,
+   "z": 18.34439,
+   "meaning": 0.46675,
+   "wordRank": 0,
+   "exact": true
+  },
+  {
+   "id": 55,
+   "relevant": false,
+   "z": null,
+   "meaning": null,
+   "wordRank": 1,
+   "exact": false
+  }
+ ],
+ "stats2": {
+  "n": 62,
+  "mean": -0.00761,
+  "sd": 0.02586
+ },
+ "start2": {
+  "stable": "\nAbout the user:\n- The user writes in British English. [#65]\n- The user reviews diffs in the terminal before anything is committed. [#64]\n- The user prefers short answers without a summary at the end. [#63]\n\nThis project (<dir>/shop):\nAlso kept here (recall finds them): Partial refunds are issued per line item, never… [#62] · Stripe webhooks retry variant4: the fifth attempt waits… [#61] · Stripe webhooks retry variant3: the fourth attempt waits… [#60] · Stripe webhooks retry variant2: the third attempt waits… [#59] · Stripe webhooks retry variant1: the second attempt waits… [#58] · Stripe webhooks retry variant0: the first attempt waits… [#57] · The checkout page probably caches the cart for… [#56] · The v2 payment release shipped last Tuesday after… [#55] · Releases go out from the main branch: run… [#54] · Payments are configured in server/pay.ts only; never edit… [#53] · Refunds are issued from the admin page and… [#52] · Webhook retries [#51] · Filler note 49: the catalogue pages list products49… [#50] · Filler note 48: the catalogue pages list products48… [#49] · Filler note 47: the catalogue pages list products47… [#48] · Filler note 46: the catalogue pages list products46… [#47] · Filler note 45: the catalogue pages list products45… [#46] · Filler note 44: the catalogue pages list products44… [#45] · Filler note 43: the catalogue pages list products43… [#44] · Filler note 42: the catalogue pages list products42… [#43] · Filler note 41: the catalogue pages list products41… [#42] · Filler note 40: the catalogue pages list products40… [#41] · Filler note 39: the catalogue pages list products39… [#40] · Filler note 38: the catalogue pages list products38… [#39] · Filler note 37: the catalogue pages list products37… [#38] · Filler note 36: the catalogue pages list products36… [#37] · Filler note 35: the catalogue pages list products35… [#36] · Filler note 34: the catalogue pages list products34… [#35] · Filler note 33: the catalogue pages list products33… [#34] · Filler note 32: the catalogue pages list products32… [#33] · Filler note 31: the catalogue pages list products31… [#32] · Filler note 30: the catalogue pages list products30… [#31] · Filler note 29: the catalogue pages list products29… [#30] · Filler note 28: the catalogue pages list products28… [#29] · Filler note 27: the catalogue pages list products27… [#28] · Filler note 26: the catalogue pages list products26… [#27] · Filler note 25: the catalogue pages list products25… [#26] · Filler note 24: the catalogue pages list products24… [#25] · Filler note 23: the catalogue pages list products23… [#24] · and 23 more",
+  "request": "From memory (see Memory from earlier sessions in your instructions), the notes that bear most on this:\n\nThis project (<dir>/shop):\n- Payments are configured in server/pay.ts only; never edit the generated client. [#53]",
+  "stableIds": [
+   65,
+   64,
+   63
+  ],
+  "requestIds": [
+   53
+  ]
+ },
+ "later2": "From memory, newly relevant to this message:\n- Payments are configured in server/pay.ts only; never edit the generated client. [#53]",
+ "again2": "",
+ "block2": {
+  "text": "\nAbout the user:\n- The user writes in British English. [#65]\n- The user reviews diffs in the terminal before anything is committed. [#64]\n- The user prefers short answers without a summary at the end. [#63]\n\nThis project (<dir>/shop):\n- Payments are configured in server/pay.ts only; never edit the generated client. [#53]\nAlso kept here (recall finds them): Partial refunds are issued per line item, never… [#62] · Stripe webhooks retry variant4: the fifth attempt waits… [#61] · Stripe webhooks retry variant3: the fourth attempt waits… [#60] · Stripe webhooks retry variant2: the third attempt waits… [#59] · Stripe webhooks retry variant1: the second attempt waits… [#58] · Stripe webhooks retry variant0: the first attempt waits… [#57] · The checkout page probably caches the cart for… [#56] · The v2 payment release shipped last Tuesday after… [#55] · Releases go out from the main branch: run… [#54] · Refunds are issued from the admin page and… [#52] · Webhook retries [#51] · Filler note 49: the catalogue pages list products49… [#50] · Filler note 48: the catalogue pages list products48… [#49] · Filler note 47: the catalogue pages list products47… [#48] · Filler note 46: the catalogue pages list products46… [#47] · Filler note 45: the catalogue pages list products45… [#46] · Filler note 44: the catalogue pages list products44… [#45] · Filler note 43: the catalogue pages list products43… [#44] · Filler note 42: the catalogue pages list products42… [#43] · Filler note 41: the catalogue pages list products41… [#42] · Filler note 40: the catalogue pages list products40… [#41] · Filler note 39: the catalogue pages list products39… [#40] · Filler note 38: the catalogue pages list products38… [#39] · Filler note 37: the catalogue pages list products37… [#38] · Filler note 36: the catalogue pages list products36… [#37] · Filler note 35: the catalogue pages list products35… [#36] · Filler note 34: the catalogue pages list products34… [#35] · Filler note 33: the catalogue pages list products33… [#34] · Filler note 32: the catalogue pages list products32… [#33] · Filler note 31: the catalogue pages list products31… [#32] · Filler note 30: the catalogue pages list products30… [#31] · Filler note 29: the catalogue pages list products29… [#30] · Filler note 28: the catalogue pages list products28… [#29] · Filler note 27: the catalogue pages list products27… [#28] · Filler note 26: the catalogue pages list products26… [#27] · Filler note 25: the catalogue pages list products25… [#26] · Filler note 24: the catalogue pages list products24… [#25] · Filler note 23: the catalogue pages list products23… [#24] · Filler note 22: the catalogue pages list products22… [#23] · and 22 more",
+  "ids": [
+   65,
+   64,
+   63,
+   53
+  ]
+ },
+ "lean2": "From memory, newly relevant to this message:\n- Payments are configured in server/pay.ts only; never edit the generated client. [#53]",
+ "find3": [
+  {
+   "id": 62,
+   "relevant": false,
+   "z": null,
+   "meaning": null,
+   "wordRank": 0,
+   "exact": false
+  },
+  {
+   "id": 52,
+   "relevant": false,
+   "z": null,
+   "meaning": null,
+   "wordRank": 1,
+   "exact": false
+  }
+ ],
+ "stats3": {
+  "n": 62,
+  "mean": -0.01727,
+  "sd": 0.03001
+ },
+ "start3": {
+  "stable": "\nAbout the user:\n- The user writes in British English. [#65]\n- The user reviews diffs in the terminal before anything is committed. [#64]\n- The user prefers short answers without a summary at the end. [#63]\n\nThis project (<dir>/shop):\nAlso kept here (recall finds them): Partial refunds are issued per line item, never… [#62] · Stripe webhooks retry variant4: the fifth attempt waits… [#61] · Stripe webhooks retry variant3: the fourth attempt waits… [#60] · Stripe webhooks retry variant2: the third attempt waits… [#59] · Stripe webhooks retry variant1: the second attempt waits… [#58] · Stripe webhooks retry variant0: the first attempt waits… [#57] · The checkout page probably caches the cart for… [#56] · The v2 payment release shipped last Tuesday after… [#55] · Releases go out from the main branch: run… [#54] · Payments are configured in server/pay.ts only; never edit… [#53] · Refunds are issued from the admin page and… [#52] · Webhook retries [#51] · Filler note 49: the catalogue pages list products49… [#50] · Filler note 48: the catalogue pages list products48… [#49] · Filler note 47: the catalogue pages list products47… [#48] · Filler note 46: the catalogue pages list products46… [#47] · Filler note 45: the catalogue pages list products45… [#46] · Filler note 44: the catalogue pages list products44… [#45] · Filler note 43: the catalogue pages list products43… [#44] · Filler note 42: the catalogue pages list products42… [#43] · Filler note 41: the catalogue pages list products41… [#42] · Filler note 40: the catalogue pages list products40… [#41] · Filler note 39: the catalogue pages list products39… [#40] · Filler note 38: the catalogue pages list products38… [#39] · Filler note 37: the catalogue pages list products37… [#38] · Filler note 36: the catalogue pages list products36… [#37] · Filler note 35: the catalogue pages list products35… [#36] · Filler note 34: the catalogue pages list products34… [#35] · Filler note 33: the catalogue pages list products33… [#34] · Filler note 32: the catalogue pages list products32… [#33] · Filler note 31: the catalogue pages list products31… [#32] · Filler note 30: the catalogue pages list products30… [#31] · Filler note 29: the catalogue pages list products29… [#30] · Filler note 28: the catalogue pages list products28… [#29] · Filler note 27: the catalogue pages list products27… [#28] · Filler note 26: the catalogue pages list products26… [#27] · Filler note 25: the catalogue pages list products25… [#26] · Filler note 24: the catalogue pages list products24… [#25] · Filler note 23: the catalogue pages list products23… [#24] · and 23 more",
+  "request": "",
+  "stableIds": [
+   65,
+   64,
+   63
+  ],
+  "requestIds": []
+ },
+ "later3": "",
+ "again3": "",
+ "block3": {
+  "text": "\nAbout the user:\n- The user writes in British English. [#65]\n- The user reviews diffs in the terminal before anything is committed. [#64]\n- The user prefers short answers without a summary at the end. [#63]\n\nThis project (<dir>/shop):\nAlso kept here (recall finds them): Partial refunds are issued per line item, never… [#62] · Stripe webhooks retry variant4: the fifth attempt waits… [#61] · Stripe webhooks retry variant3: the fourth attempt waits… [#60] · Stripe webhooks retry variant2: the third attempt waits… [#59] · Stripe webhooks retry variant1: the second attempt waits… [#58] · Stripe webhooks retry variant0: the first attempt waits… [#57] · The checkout page probably caches the cart for… [#56] · The v2 payment release shipped last Tuesday after… [#55] · Releases go out from the main branch: run… [#54] · Payments are configured in server/pay.ts only; never edit… [#53] · Refunds are issued from the admin page and… [#52] · Webhook retries [#51] · Filler note 49: the catalogue pages list products49… [#50] · Filler note 48: the catalogue pages list products48… [#49] · Filler note 47: the catalogue pages list products47… [#48] · Filler note 46: the catalogue pages list products46… [#47] · Filler note 45: the catalogue pages list products45… [#46] · Filler note 44: the catalogue pages list products44… [#45] · Filler note 43: the catalogue pages list products43… [#44] · Filler note 42: the catalogue pages list products42… [#43] · Filler note 41: the catalogue pages list products41… [#42] · Filler note 40: the catalogue pages list products40… [#41] · Filler note 39: the catalogue pages list products39… [#40] · Filler note 38: the catalogue pages list products38… [#39] · Filler note 37: the catalogue pages list products37… [#38] · Filler note 36: the catalogue pages list products36… [#37] · Filler note 35: the catalogue pages list products35… [#36] · Filler note 34: the catalogue pages list products34… [#35] · Filler note 33: the catalogue pages list products33… [#34] · Filler note 32: the catalogue pages list products32… [#33] · Filler note 31: the catalogue pages list products31… [#32] · Filler note 30: the catalogue pages list products30… [#31] · Filler note 29: the catalogue pages list products29… [#30] · Filler note 28: the catalogue pages list products28… [#29] · Filler note 27: the catalogue pages list products27… [#28] · Filler note 26: the catalogue pages list products26… [#27] · Filler note 25: the catalogue pages list products25… [#26] · Filler note 24: the catalogue pages list products24… [#25] · Filler note 23: the catalogue pages list products23… [#24] · and 23 more",
+  "ids": [
+   65,
+   64,
+   63
+  ]
+ },
+ "lean3": "",
+ "find4": [],
+ "stats4": {
+  "n": 62,
+  "mean": -0.02168,
+  "sd": 0.02537
+ },
+ "start4": {
+  "stable": "\nAbout the user:\n- The user writes in British English. [#65]\n- The user reviews diffs in the terminal before anything is committed. [#64]\n- The user prefers short answers without a summary at the end. [#63]\n\nThis project (<dir>/shop):\nAlso kept here (recall finds them): Partial refunds are issued per line item, never… [#62] · Stripe webhooks retry variant4: the fifth attempt waits… [#61] · Stripe webhooks retry variant3: the fourth attempt waits… [#60] · Stripe webhooks retry variant2: the third attempt waits… [#59] · Stripe webhooks retry variant1: the second attempt waits… [#58] · Stripe webhooks retry variant0: the first attempt waits… [#57] · The checkout page probably caches the cart for… [#56] · The v2 payment release shipped last Tuesday after… [#55] · Releases go out from the main branch: run… [#54] · Payments are configured in server/pay.ts only; never edit… [#53] · Refunds are issued from the admin page and… [#52] · Webhook retries [#51] · Filler note 49: the catalogue pages list products49… [#50] · Filler note 48: the catalogue pages list products48… [#49] · Filler note 47: the catalogue pages list products47… [#48] · Filler note 46: the catalogue pages list products46… [#47] · Filler note 45: the catalogue pages list products45… [#46] · Filler note 44: the catalogue pages list products44… [#45] · Filler note 43: the catalogue pages list products43… [#44] · Filler note 42: the catalogue pages list products42… [#43] · Filler note 41: the catalogue pages list products41… [#42] · Filler note 40: the catalogue pages list products40… [#41] · Filler note 39: the catalogue pages list products39… [#40] · Filler note 38: the catalogue pages list products38… [#39] · Filler note 37: the catalogue pages list products37… [#38] · Filler note 36: the catalogue pages list products36… [#37] · Filler note 35: the catalogue pages list products35… [#36] · Filler note 34: the catalogue pages list products34… [#35] · Filler note 33: the catalogue pages list products33… [#34] · Filler note 32: the catalogue pages list products32… [#33] · Filler note 31: the catalogue pages list products31… [#32] · Filler note 30: the catalogue pages list products30… [#31] · Filler note 29: the catalogue pages list products29… [#30] · Filler note 28: the catalogue pages list products28… [#29] · Filler note 27: the catalogue pages list products27… [#28] · Filler note 26: the catalogue pages list products26… [#27] · Filler note 25: the catalogue pages list products25… [#26] · Filler note 24: the catalogue pages list products24… [#25] · Filler note 23: the catalogue pages list products23… [#24] · and 23 more",
+  "request": "",
+  "stableIds": [
+   65,
+   64,
+   63
+  ],
+  "requestIds": []
+ },
+ "later4": "",
+ "again4": "",
+ "block4": {
+  "text": "\nAbout the user:\n- The user writes in British English. [#65]\n- The user reviews diffs in the terminal before anything is committed. [#64]\n- The user prefers short answers without a summary at the end. [#63]\n\nThis project (<dir>/shop):\nAlso kept here (recall finds them): Partial refunds are issued per line item, never… [#62] · Stripe webhooks retry variant4: the fifth attempt waits… [#61] · Stripe webhooks retry variant3: the fourth attempt waits… [#60] · Stripe webhooks retry variant2: the third attempt waits… [#59] · Stripe webhooks retry variant1: the second attempt waits… [#58] · Stripe webhooks retry variant0: the first attempt waits… [#57] · The checkout page probably caches the cart for… [#56] · The v2 payment release shipped last Tuesday after… [#55] · Releases go out from the main branch: run… [#54] · Payments are configured in server/pay.ts only; never edit… [#53] · Refunds are issued from the admin page and… [#52] · Webhook retries [#51] · Filler note 49: the catalogue pages list products49… [#50] · Filler note 48: the catalogue pages list products48… [#49] · Filler note 47: the catalogue pages list products47… [#48] · Filler note 46: the catalogue pages list products46… [#47] · Filler note 45: the catalogue pages list products45… [#46] · Filler note 44: the catalogue pages list products44… [#45] · Filler note 43: the catalogue pages list products43… [#44] · Filler note 42: the catalogue pages list products42… [#43] · Filler note 41: the catalogue pages list products41… [#42] · Filler note 40: the catalogue pages list products40… [#41] · Filler note 39: the catalogue pages list products39… [#40] · Filler note 38: the catalogue pages list products38… [#39] · Filler note 37: the catalogue pages list products37… [#38] · Filler note 36: the catalogue pages list products36… [#37] · Filler note 35: the catalogue pages list products35… [#36] · Filler note 34: the catalogue pages list products34… [#35] · Filler note 33: the catalogue pages list products33… [#34] · Filler note 32: the catalogue pages list products32… [#33] · Filler note 31: the catalogue pages list products31… [#32] · Filler note 30: the catalogue pages list products30… [#31] · Filler note 29: the catalogue pages list products29… [#30] · Filler note 28: the catalogue pages list products28… [#29] · Filler note 27: the catalogue pages list products27… [#28] · Filler note 26: the catalogue pages list products26… [#27] · Filler note 25: the catalogue pages list products25… [#26] · Filler note 24: the catalogue pages list products24… [#25] · Filler note 23: the catalogue pages list products23… [#24] · and 23 more",
+  "ids": [
+   65,
+   64,
+   63
+  ]
+ },
+ "lean4": "",
+ "given": [
+  "claude:later0 n:51",
+  "claude:later0 n:57",
+  "claude:later0 n:58",
+  "claude:later0 n:59",
+  "claude:later0 n:60",
+  "claude:later0 n:61",
+  "claude:later1 n:52",
+  "claude:later1 n:62",
+  "claude:later2 n:53",
+  "claude:lean0 n:61",
+  "claude:lean1 n:52",
+  "claude:lean2 n:53"
+ ],
+ "counts": [
+  "1:0/0/0",
+  "2:0/0/0",
+  "3:0/0/0",
+  "4:0/0/0",
+  "5:0/0/0",
+  "6:0/0/0",
+  "7:0/0/0",
+  "8:0/0/0",
+  "9:0/0/0",
+  "10:0/0/0",
+  "11:0/0/0",
+  "12:0/0/0",
+  "13:0/0/0",
+  "14:0/0/0",
+  "15:0/0/0",
+  "16:0/0/0",
+  "17:0/0/0",
+  "18:0/0/0",
+  "19:0/0/0",
+  "20:0/0/0",
+  "21:0/0/0",
+  "22:0/0/0",
+  "23:0/0/0",
+  "24:0/0/0",
+  "25:0/0/0",
+  "26:0/0/0",
+  "27:0/0/0",
+  "28:0/0/0",
+  "29:0/0/0",
+  "30:0/0/0",
+  "31:0/0/0",
+  "32:0/0/0",
+  "33:0/0/0",
+  "34:0/0/0",
+  "35:0/0/0",
+  "36:0/0/0",
+  "37:0/0/0",
+  "38:0/0/0",
+  "39:0/0/0",
+  "40:0/0/0",
+  "41:0/0/0",
+  "42:0/0/0",
+  "43:0/0/0",
+  "44:0/0/0",
+  "45:0/0/0",
+  "46:0/0/0",
+  "47:0/0/0",
+  "48:0/0/0",
+  "49:0/0/0",
+  "50:0/0/0",
+  "51:1/0/0",
+  "52:3/0/0",
+  "53:3/0/0",
+  "54:0/0/0",
+  "55:0/0/0",
+  "56:0/0/0",
+  "57:2/0/0",
+  "58:2/0/0",
+  "59:2/0/0",
+  "60:2/0/0",
+  "61:3/0/0",
+  "62:2/0/0",
+  "63:5/0/0",
+  "64:5/0/0",
+  "65:5/0/0"
+ ]
+}

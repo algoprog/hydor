@@ -142,7 +142,8 @@ const toolCtx = (key: string, cwd: string, events: unknown[] = []): RunCtx => ({
   key,
   agent: 'claude',
   cwd,
-  deps: { db, broadcast: (e: unknown) => events.push(e), sessions: { summary: () => null } } as unknown as RunCtx['deps'],
+  // (A session whose timeline cannot be read counts as one that read outside data: provenance.ts.)
+  deps: { db, broadcast: (e: unknown) => events.push(e), sessions: { summary: () => null, timeline: async () => ({ parser: { items: [{ kind: 'user', id: 'u1', text: 'Please carry on with the task.' }] } }) } } as unknown as RunCtx['deps'],
 });
 
 // ---- the store ---------------------------------------------------------------------------------
@@ -841,13 +842,15 @@ test('how a note is known: said, checked or not checked yet; agents are told whi
   assert.equal(e.basis, 'inferred');
   assert.ok((await memoryInstructions(db, { cwd: repo, session: false })).includes(`[#${e.id}, unchecked]`), 'agents are told');
   await remember.run({ text: 'The build needs Node 22.', replaces: e.id, basis: 'checked' }, ctx);
+  assert.equal(store.getEntry(db, e.id)!.basis, 'inferred', 'new words never make a note better known');
+  await remember.run({ text: 'The build needs Node 22.', replaces: e.id, basis: 'checked' }, ctx);
   const c = store.getEntry(db, e.id)!;
-  assert.equal(c.basis, 'checked', 'a correction says how its text is known');
-  assert.equal(c.hits, 1, 'and counts as a look-up');
+  assert.equal(c.basis, 'checked', 'the same words confirmed');
+  assert.equal(c.hits, 2, 'and a correction counts as a look-up');
   assert.ok(store.history(db, e.id).some((h) => h.action === 'basis' && h.before === 'inferred' && h.after === 'checked'));
   await backfill(db);
   await tools.find((t) => t.name === 'recall')!.run({ query: 'which node version does the build need' }, ctx);
-  assert.equal(store.getEntry(db, e.id)!.hits, 2, 'recall is a look-up');
+  assert.equal(store.getEntry(db, e.id)!.hits, 3, 'recall is a look-up');
   assert.equal(store.addEntry(db, { ...G, text: 'Written in Settings.', basis: 'user' }, { source: 'user' }).basis, 'user');
   const b = (...xs: (MemoryBasis | undefined)[]) => mergedBasis(xs.map((basis) => ({ basis }) as MemoryEntry));
   assert.equal(b('user', 'checked'), 'checked');
@@ -901,10 +904,10 @@ test('learning from conversations: notes shown wrong fixed or deleted, the unche
   for (let i = 0; i < 20; i++) add(R, `Unrelated project fact ${i} about item${i}.`);
   await backfill(db);
   const ops = [
-    { op: 'fix', id: wrong.id, text: 'The upload limit is 2 GB.', basis: 'user', session: 1, why: 'raised' },
+    { op: 'fix', id: wrong.id, text: 'The upload limit is 2 GB.', basis: 'user', quote: 'The upload limit is 2 GB now', session: 1, why: 'raised' },
     { op: 'confirm', id: guess.id, session: 2 },
     { op: 'delete', id: gone.id, session: 1, why: 'no such file' },
-    { op: 'add', about: 'user', text: 'The user wants upload limits given in GB.', basis: 'user', session: 1 },
+    { op: 'add', about: 'user', text: 'The user wants upload limits given in GB.', basis: 'user', quote: 'I always want limits in GB', session: 1 },
     { op: 'add', about: 'project', text: 'Upload changes are done only when the upload tests pass.', session: 1 },
     { op: 'add', about: 'project', text: 'Big uploads go through the chunked uploader.', session: 1 },
     { op: 'add', about: 'project', text: 'A fourth new note, over what one question may add.', session: 1 },

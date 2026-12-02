@@ -1,6 +1,6 @@
 // Memory's routes for the pages: the switches (memory, search by meaning, how many notes agents
 // start with, the tidy-up by itself and learning from conversations), the user's profile, every entry with its history, searches, edits and end dates, notes no agent
-// needed for long, what a topic sums up, the tidy-up (run now, undo one of its changes), undoing a change from the
+// needed for long, what a topic sums up, the judged sample, the tidy-up (run now, undo one of its changes), undoing a change from the
 // note under a reply, export and clearing all, and bringing in what other assistants know.
 import path from 'node:path';
 import type { MemoryBasis, MemoryChange, MemoryEntry, MemoryKind, MemoryListEntry, MemoryNoteData, MemoryScope, MemoryState } from '../../shared/memory.ts';
@@ -9,6 +9,7 @@ import { HttpError } from '../auth.ts';
 import type { Deps } from '../features/types.ts';
 import { getNote, updateNote } from '../notes.ts';
 import { meaningState, setMeaning, warmMeaning } from './embed.ts';
+import { clearQuality, qualityReport } from './quality.ts';
 import { fitProfile, helperText, profileFit, saveProfile, userProfile } from './profile.ts';
 import { agentsSuggestions, applySuggestion, conventionsFile, dismissSuggestion } from './agentsmd.ts';
 import { bringinRoutes } from './bringin/index.ts';
@@ -394,9 +395,13 @@ export function memoryRoutes(d: Deps) {
   app.delete('/api/memory', async (req) => {
     if ((req.body as { confirm?: unknown } | undefined)?.confirm !== 'all') throw new HttpError(400, 'Clearing all memory needs a confirmation');
     const n = clearAll(db);
+    clearQuality(db);
     changed();
     return { cleared: n };
   });
+
+  /** How often notes given without asking were judged clearly helpful lately. */
+  app.get('/api/memory/quality', async () => qualityReport(db));
 
   /** Sentences the tidy-up suggests for a project's AGENTS.md (newest first), each with the note it came from and the file it would go to. */
   app.get('/api/memory/agents-suggestions', async () => ({

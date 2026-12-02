@@ -11,7 +11,7 @@ import { fitWords, profile, PROFILE_WORDS_LEAN, PROFILE_WORDS_TINY, saveProfile,
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hydor-profile-fit-'));
 try {
   const db = openDb(path.join(tmp, 'p.db'));
-  const deps = { db, broadcast() {} } as unknown as RunCtx['deps'];
+  const deps = { db, broadcast() {}, sessions: { summary: () => null, timeline: async () => ({ parser: { items: [{ kind: 'user', id: 'u1', text: 'Please carry on with the task.' }] } }) } } as unknown as RunCtx['deps'];
 
   // fitWords: whole when it fits, else cut at a line's end; a first line longer than the limit is cut by words.
   assert.deepEqual(fitWords('One two.\nThree four.', 10), { text: 'One two.\nThree four.', cut: false });

@@ -77,6 +77,30 @@ export function blockIds(text: string): number[] {
   return [...new Set(out)];
 }
 
+// ---- pointers (pointers.ts) -----------------------------------------------------------------------------------------
+
+/** Ahead of the one-line pointers to notes that nearly bore on a request. */
+export const POINTER_HEAD = 'Also possibly related (recall #id for the full note):';
+/** A pointer as a session's given refs hold it: the note was pointed to, not given (a plan's `p:<path>` has no number). */
+export const pointerRef = (id: number) => `p:${id}`;
+/** The pointers among refs. */
+export const pointerIdsOf = (refs: Iterable<string>): number[] => [...refs].flatMap((r) => (/^p:\d+$/.test(r) ? [Number(r.slice(2))] : []));
+
+/** The pointers a block of text holds: the lines `#id · title` under POINTER_HEAD. */
+export function pointerIdsIn(text: string): number[] {
+  const out: number[] = [];
+  let on = false;
+  for (const l of text.split('\n')) {
+    if (l.startsWith(POINTER_HEAD)) on = true;
+    else if (on) {
+      const m = /^#(\d+) · /.exec(l);
+      if (m) out.push(Number(m[1]));
+      else on = false;
+    }
+  }
+  return out;
+}
+
 /** The memory blocks a session's agent was given (store.ts keepBlock), by flavor. */
 function blockRows(db: DB, key: string): { flavor: string; text: string }[] {
   memorySchema(db);
@@ -92,7 +116,7 @@ export function noteBlock(db: DB, key: string, text: string, before: { text: str
   const now = new Set(blockIds(text));
   const gone = before.flatMap((b) => blockIds(b.text)).filter((id) => !now.has(id));
   dropGiven(db, key, gone.map(noteRef));
-  recordGiven(db, key, [...now].map(noteRef));
+  recordGiven(db, key, [...[...now].map(noteRef), ...pointerIdsIn(text).map(pointerRef)]);
 }
 
 /** The blocks a session has before one is kept (for noteBlock). */
@@ -112,7 +136,7 @@ export function noteEpoch(db: DB, key: string, epoch: number): boolean {
 }
 
 /** A compaction in Claude Code's or Codex's timeline. */
-const isCompaction = (it: TimelineItem) => it.kind === 'system' && /^(Conversation compacted|Context compacted)\b/.test(it.text);
+export const isCompaction = (it: TimelineItem) => it.kind === 'system' && /^(Conversation compacted|Context compacted)\b/.test(it.text);
 
 /**
  * Claude Code or Codex condensed the conversation (a compaction in its timeline since `from` not seen before): what it

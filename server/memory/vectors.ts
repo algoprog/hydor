@@ -19,6 +19,8 @@ const K = 1 << BITS;
 export const VECTOR_MODEL = `${MODEL}@${CODEBOOK.version}`;
 /** Bytes a note. */
 export const BYTES = (DIM * BITS) / 8;
+// The keys' scan reads rows eight bytes at a time.
+if (BYTES % 8 !== 0) throw new Error('memory codebook: a vector must be a whole number of eight bytes');
 
 const levels = new Float32Array(Uint8Array.from(Buffer.from(CODEBOOK.levels, 'base64')).buffer);
 if (levels.length !== DIM * K) throw new Error('memory codebook: wrong size');
@@ -98,6 +100,76 @@ export function scoreAt(t: Float32Array, codes: Uint8Array, off: number): number
   return s;
 }
 
+/**
+ * How the notes' keys are scanned (nearest, with keys). A note's score is the best of its vector and its keys' (all scored
+ * exactly), and how alike the request is to the notes is that of those per-note bests. Scoring every key costs as much
+ * again for each key a note has, so a place with more than `exactRows` key vectors is scanned in two stages instead:
+ * - every key on its first `prefixShare` of the dimensions (scaled up), the best `shortlist`·k of those rescored in full,
+ *   so a key can only be missed when its note's own score and the partial score of the key both leave it out;
+ * - the bulk statistics from `sample` notes spread evenly through the place, scored in full with all their keys (the
+ *   number of notes counted is still all of them).
+ */
+export const keyScanTuning = { exactRows: 4000, prefixShare: 1 / 12, shortlist: 6, sample: 150 };
+
+/**
+ * The score of the first `bytes` bytes (a multiple of 8) of a row, eight at a time: the keys' scan, which reads a lot of
+ * rows (scoreAt's sum, added in another order).
+ */
+function scorePrefix(t: Float32Array, codes: Uint8Array, off: number, bytes: number): number {
+  let s0 = 0;
+  let s1 = 0;
+  let s2 = 0;
+  let s3 = 0;
+  let s4 = 0;
+  let s5 = 0;
+  let s6 = 0;
+  let s7 = 0;
+  for (let j = 0, base = 0; j < bytes; j += 8, base += 2048) {
+    const o = off + j;
+    s0 += t[base + codes[o]];
+    s1 += t[base + 256 + codes[o + 1]];
+    s2 += t[base + 512 + codes[o + 2]];
+    s3 += t[base + 768 + codes[o + 3]];
+    s4 += t[base + 1024 + codes[o + 4]];
+    s5 += t[base + 1280 + codes[o + 5]];
+    s6 += t[base + 1536 + codes[o + 6]];
+    s7 += t[base + 1792 + codes[o + 7]];
+  }
+  return s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7;
+}
+
+/** A row's whole score (scoreAt, eight bytes at a time). */
+const scoreAt8 = (t: Float32Array, codes: Uint8Array, off: number) => scorePrefix(t, codes, off, BYTES);
+
+/** The k-th largest of these (1 is the largest), by quickselect on a copy; −∞ when there are fewer. */
+function kthLargest(values: Float32Array, k: number): number {
+  if (k > values.length) return -Infinity;
+  const a = values.slice();
+  let lo = 0;
+  let hi = a.length - 1;
+  const at = a.length - k;
+  while (lo < hi) {
+    const pivot = a[(lo + hi) >> 1];
+    let i = lo;
+    let j = hi;
+    while (i <= j) {
+      while (a[i] < pivot) i++;
+      while (a[j] > pivot) j--;
+      if (i <= j) {
+        const x = a[i];
+        a[i] = a[j];
+        a[j] = x;
+        i++;
+        j--;
+      }
+    }
+    if (at <= j) hi = j;
+    else if (at >= i) lo = i;
+    else break;
+  }
+  return a[at];
+}
+
 // ---- each place's vectors -----------------------------------------------------------------------
 
 interface Block {
@@ -108,6 +180,14 @@ interface Block {
   /** End dates (0: none), to leave out what expired since it was read. */
   expires: Float64Array;
   n: number;
+  /** The notes' keys (keys.ts): each one's vector and score factor, and the row of the note it belongs to. */
+  keyCodes: Uint8Array;
+  keyScales: Float64Array;
+  keyOwner: Int32Array;
+  nk: number;
+  /** For each note, the row of its first key (−1: none) and how many it has: a note's keys are rows one after another. */
+  keyFirst: Int32Array;
+  keyCount: Uint8Array;
   /** Its place in the memory all search indexes share (ram.ts). */
   kept: Kept;
 }
@@ -131,6 +211,23 @@ onEntriesChanged(forget);
 
 const blockSql = `select e.id as id, coalesce(e.expires_at, 0) as expires, v.code as code from memory_vectors v join memory_entries e on e.id = v.entry
   where e.scope = ? and e.scope_key = ? and e.status = 'active' and v.model = ?`;
+/** A place's key vectors (keys.ts: the note's situations of use, embedded as documents like the notes). */
+const keyBlockSql = `select k.entry as id, v.code as code from memory_key_vectors v join memory_keys k on k.id = v.key join memory_entries e on e.id = k.entry
+  where e.scope = ? and e.scope_key = ? and e.status = 'active' and v.model = ? order by k.entry, k.id`;
+
+const keyTable = new WeakMap<DB, number>();
+/** keys.ts made the tables: search looks for them from now on. */
+export const keyTablesMade = (db: DB) => void keyTable.set(db, Infinity);
+
+/** Whether the keys' tables exist here (keys.ts makes them): looked at again each half minute until they do. */
+export function hasKeyTables(db: DB): boolean {
+  const at = keyTable.get(db);
+  if (at === Infinity) return true;
+  if (at && Date.now() - at < 30_000) return false;
+  const yes = !!db.prepare("select 1 from sqlite_master where type = 'table' and name = 'memory_key_vectors'").get();
+  keyTable.set(db, yes ? Infinity : Date.now());
+  return yes;
+}
 
 /** A place's vectors from memory, read when needed; null when they do not fit the budget now (they are then read as scanned). */
 function block(db: DB, p: Place): Block | null {
@@ -152,19 +249,36 @@ function block(db: DB, p: Place): Block | null {
   }
   let b: Block;
   // Room first, before anything is allocated; the least recently used places make way.
-  const kept = keep(n * (BYTES + 4 + 8 + 8), () => {
+  const withKeys = hasKeyTables(db);
+  const nk = withKeys ? (db.prepare(`select count(*) as n from (${keyBlockSql})`).get(p.scope, p.scopeKey, VECTOR_MODEL) as { n: number }).n : 0;
+  const kept = keep(n * (BYTES + 4 + 8 + 8) + nk * (BYTES + 4 + 8), () => {
     if (m.get(k) === b) m.delete(k);
   });
   if (!kept) return null;
-  b = { ids: new Int32Array(n), codes: new Uint8Array(n * BYTES), scales: new Float64Array(n), expires: new Float64Array(n), n: 0, kept };
+  b = { ids: new Int32Array(n), codes: new Uint8Array(n * BYTES), scales: new Float64Array(n), expires: new Float64Array(n), n: 0, keyCodes: new Uint8Array(nk * BYTES), keyScales: new Float64Array(nk), keyOwner: new Int32Array(nk), nk: 0, keyFirst: new Int32Array(nk ? n : 0).fill(-1), keyCount: new Uint8Array(nk ? n : 0), kept };
   try {
+    const row = new Map<number, number>();
     for (const r of db.prepare(blockSql).iterate(p.scope, p.scopeKey, VECTOR_MODEL) as Iterable<{ id: number; expires: number; code: Buffer }>) {
       if (b.n >= n || r.code.length !== BYTES) continue;
       b.ids[b.n] = r.id;
       b.expires[b.n] = r.expires;
       b.codes.set(r.code, b.n * BYTES);
       b.scales[b.n] = scale(b.codes, b.n * BYTES);
+      row.set(r.id, b.n);
       b.n++;
+    }
+    // The keys of these notes (those of a note with no vector of its own have no row to belong to).
+    if (nk) {
+      for (const r of db.prepare(keyBlockSql).iterate(p.scope, p.scopeKey, VECTOR_MODEL) as Iterable<{ id: number; code: Buffer }>) {
+        const owner = row.get(r.id);
+        if (b.nk >= nk || owner === undefined || r.code.length !== BYTES) continue;
+        b.keyCodes.set(r.code, b.nk * BYTES);
+        b.keyScales[b.nk] = scale(b.keyCodes, b.nk * BYTES);
+        b.keyOwner[b.nk] = owner;
+        if (b.keyFirst[owner] < 0) b.keyFirst[owner] = b.nk;
+        if (b.keyCount[owner] < 255) b.keyCount[owner]++;
+        b.nk++;
+      }
     }
   } catch (e) {
     release(kept);
@@ -176,28 +290,32 @@ function block(db: DB, p: Place): Block | null {
 
 export interface VectorHit {
   id: number;
-  /** Cosine similarity with the query (of the stored, quantized vector). */
+  /** Cosine similarity with the query (of the stored, quantized vector; with keys, the best of the note's and its keys'). */
   score: number;
+  /** Its score is one of its keys' (nearest with `keys`). */
+  byKey?: boolean;
 }
 
 /** Keeps the k best of what it is offered. */
 class Best {
   ids: number[] = [];
   scores: number[] = [];
+  keyed: boolean[] = [];
   constructor(private k: number) {}
   get floor() {
     return this.ids.length < this.k ? -Infinity : this.scores[this.scores.length - 1];
   }
-  offer(id: number, s: number) {
+  offer(id: number, s: number, byKey = false) {
     if (s <= this.floor) return;
     let i = this.scores.length;
     while (i > 0 && this.scores[i - 1] < s) i--;
     this.scores.splice(i, 0, s);
     this.ids.splice(i, 0, id);
-    if (this.ids.length > this.k) this.ids.pop(), this.scores.pop();
+    this.keyed.splice(i, 0, byKey);
+    if (this.ids.length > this.k) this.ids.pop(), this.scores.pop(), this.keyed.pop();
   }
   hits(): VectorHit[] {
-    return this.ids.map((id, i) => ({ id, score: this.scores[i] }));
+    return this.ids.map((id, i) => ({ id, score: this.scores[i], ...(this.keyed[i] ? { byKey: true } : {}) }));
   }
 }
 
@@ -236,20 +354,70 @@ export function bulkStats(scores: number[]): ScanStats {
  * The notes nearest a query vector in these places (or all), best first, at least `min` alike. `stats`, given, is
  * filled with how alike the query is to the bulk of them (search.ts judges what stands out by it).
  */
-export function nearest(db: DB, places: Place[] | 'all', q: ArrayLike<number>, o: { k: number; min?: number; now?: number; skip?: Set<number>; stats?: ScanStats }): VectorHit[] {
+export function nearest(db: DB, places: Place[] | 'all', q: ArrayLike<number>, o: { k: number; min?: number; now?: number; skip?: Set<number>; stats?: ScanStats; keys?: boolean }): VectorHit[] {
   memorySchema(db);
   const now = o.now ?? Date.now();
   const t = queryTable(q);
   const best = new Best(o.k);
   const min = o.min ?? -Infinity;
   const all: number[] = [];
-  const seen = (id: number, s: number) => {
+  // How many notes were scanned: more than `all` holds when the bulk is estimated from a sample (keyScanTuning).
+  let total = 0;
+  let sampled = false;
+  const seen = (id: number, s: number, byKey = false) => {
     if (o.stats) all.push(s);
-    if (s >= min) best.offer(id, s);
+    total++;
+    if (s >= min) best.offer(id, s, byKey);
   };
+  // With keys a note's score is the best of its own vector and its keys' (and the bulk is that of those bests).
+  const withKeys = !!o.keys && hasKeyTables(db);
   for (const p of places === 'all' ? vectorPlaces(db) : places) {
     const b = block(db, p);
     if (b) {
+      if (withKeys && b.nk) {
+        const score = new Float64Array(b.n);
+        const viaKey = new Uint8Array(b.n);
+        for (let i = 0; i < b.n; i++) score[i] = (b.expires[i] && b.expires[i] <= now) || o.skip?.has(b.ids[i]) ? NaN : scoreAt(t, b.codes, i * BYTES) * b.scales[i];
+        const exactKey = (j: number) => scoreAt8(t, b.keyCodes, j * BYTES) * b.keyScales[j];
+        const raise = (j: number, s: number) => {
+          const i = b.keyOwner[j];
+          if (s > score[i]) {
+            score[i] = s;
+            viaKey[i] = 1;
+          }
+        };
+        if (b.nk <= keyScanTuning.exactRows) {
+          for (let j = 0; j < b.nk; j++) if (score[b.keyOwner[j]] === score[b.keyOwner[j]]) raise(j, exactKey(j));
+          for (let i = 0; i < b.n; i++) if (score[i] === score[i]) seen(b.ids[i], score[i], viaKey[i] === 1);
+          continue;
+        }
+        // Two stages (keyScanTuning): every key on a prefix of its dimensions, the best rescored in full…
+        const bytes = Math.max(8, Math.floor((BYTES * keyScanTuning.prefixShare) / 8) * 8);
+        const gain = BYTES / bytes;
+        const want = Math.max(16, o.k * keyScanTuning.shortlist);
+        const approx = new Float32Array(b.nk);
+        for (let j = 0; j < b.nk; j++) approx[j] = scorePrefix(t, b.keyCodes, j * BYTES, bytes) * gain * b.keyScales[j];
+        const cut = kthLargest(approx, want);
+        // (A key of a note that is not scanned — expired, or left out — is raised in vain: its note has no score to raise.)
+        for (let j = 0; j < b.nk; j++) if (approx[j] >= cut && score[b.keyOwner[j]] === score[b.keyOwner[j]]) raise(j, exactKey(j));
+        // …and the bulk from a sample of notes, scored in full with all their keys.
+        if (o.stats) {
+          const step = Math.max(1, Math.ceil(b.n / keyScanTuning.sample));
+          for (let i = 0; i < b.n; i += step) {
+            if (score[i] !== score[i]) continue;
+            let m = score[i];
+            for (let j = b.keyFirst[i]; j >= 0 && j < b.keyFirst[i] + b.keyCount[i]; j++) m = Math.max(m, exactKey(j));
+            all.push(m);
+          }
+        }
+        for (let i = 0; i < b.n; i++) {
+          if (score[i] !== score[i]) continue;
+          total++;
+          if (score[i] >= min) best.offer(b.ids[i], score[i], viaKey[i] === 1);
+        }
+        sampled = true;
+        continue;
+      }
       for (let i = 0; i < b.n; i++) {
         if ((b.expires[i] && b.expires[i] <= now) || o.skip?.has(b.ids[i])) continue;
         seen(b.ids[i], scoreAt(t, b.codes, i * BYTES) * b.scales[i]);
@@ -257,12 +425,24 @@ export function nearest(db: DB, places: Place[] | 'all', q: ArrayLike<number>, o
       continue;
     }
     // Too big to keep: read it as it is scanned.
+    const top = new Map<number, { s: number; key: boolean }>();
     for (const r of db.prepare(blockSql).iterate(p.scope, p.scopeKey, VECTOR_MODEL) as Iterable<{ id: number; expires: number; code: Buffer }>) {
       if ((r.expires && r.expires <= now) || o.skip?.has(r.id) || r.code.length !== BYTES) continue;
-      seen(r.id, scoreAt(t, r.code, 0) * scale(r.code, 0));
+      const s = scoreAt(t, r.code, 0) * scale(r.code, 0);
+      if (withKeys) top.set(r.id, { s, key: false });
+      else seen(r.id, s);
+    }
+    if (withKeys) {
+      for (const r of db.prepare(keyBlockSql).iterate(p.scope, p.scopeKey, VECTOR_MODEL) as Iterable<{ id: number; code: Buffer }>) {
+        const have = top.get(r.id);
+        if (!have || r.code.length !== BYTES) continue;
+        const s = scoreAt(t, r.code, 0) * scale(r.code, 0);
+        if (s > have.s) (have.s = s), (have.key = true);
+      }
+      for (const [id, v] of top) seen(id, v.s, v.key);
     }
   }
-  if (o.stats) Object.assign(o.stats, bulkStats(all));
+  if (o.stats) Object.assign(o.stats, sampled ? { ...bulkStats(all), n: total } : bulkStats(all));
   return best.hits();
 }
 
@@ -326,6 +506,40 @@ export const dot = (a: ArrayLike<number>, b: ArrayLike<number>) => {
   for (let i = 0; i < DIM; i++) s += a[i] * b[i];
   return s;
 };
+
+// ---- vectors of the notes' keys (keys.ts) --------------------------------------------------------
+
+/** Saves keys' vectors (made from their text as it is now), and tells search the place's notes changed. */
+export function setKeyVectors(db: DB, rows: { key: number; vector: ArrayLike<number> }[]) {
+  if (!rows.length) return;
+  memorySchema(db);
+  const put = db.prepare('insert into memory_key_vectors (key, model, code) values (?, ?, ?) on conflict(key) do update set model = excluded.model, code = excluded.code');
+  const where = db.prepare('select e.scope as scope, e.scope_key as scopeKey from memory_keys k join memory_entries e on e.id = k.entry where k.id = ?');
+  const places = new Map<string, Place>();
+  db.transaction(() => {
+    for (const r of rows) {
+      const p = where.get(r.key) as Place | undefined;
+      if (!p) continue;
+      put.run(r.key, VECTOR_MODEL, Buffer.from(quantize(r.vector)));
+      places.set(placeKey(p), p);
+    }
+  })();
+  for (const p of places.values()) forget(db, p);
+}
+
+/** Keys of active notes without a vector of this model and codebook, the latest first. */
+export function missingKeyVectors(db: DB, limit: number): { key: number; text: string }[] {
+  if (!hasKeyTables(db)) return [];
+  return db
+    .prepare(
+      `select k.id as key, k.text as text from memory_keys k join memory_entries e on e.id = k.entry left join memory_key_vectors v on v.key = k.id
+       where e.status = 'active' and (v.key is null or v.model != ?) order by k.id desc limit ?`,
+    )
+    .all(VECTOR_MODEL, limit) as { key: number; text: string }[];
+}
+
+/** Search drops what it kept of a place (its notes' or keys' vectors changed). */
+export const dropPlace = (db: DB, place: Place) => forget(db, place);
 
 /** For tests: forget every place kept in memory. */
 export const dropVectorCache = (db: DB) => forget(db);

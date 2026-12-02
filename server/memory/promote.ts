@@ -16,6 +16,7 @@ import { updatesOf } from '../wiki/digest/store.ts';
 import { wikiMemoryOn, wikiRoot } from '../wiki/roots.ts';
 import type { Ask } from './learn.ts';
 import { PATH } from './anchors.ts';
+import { isExposed } from './provenance.ts';
 import { deleteEntry, entries, getEntry, repoRoot, titleOf, updateEntry } from './store.ts';
 import { by, change, day, numbers, shut, textOk } from './tidy-parts.ts';
 
@@ -43,7 +44,7 @@ export function readsAsHistory(text: string): boolean {
 /** A project's notes that may go into its wiki, the longest first. */
 export function promotable(db: DB, root: string, now: number): MemoryEntry[] {
   return entries(db, { scope: 'repo', scopeKey: root, kinds: ['note'], live: now, limit: 2000 })
-    .filter((e) => e.text.length >= PROMOTE_MIN_CHARS && now - e.updatedAt >= PROMOTE_MIN_AGE && e.source !== 'user' && e.basis !== 'user' && readsAsHistory(e.text))
+    .filter((e) => e.text.length >= PROMOTE_MIN_CHARS && now - e.updatedAt >= PROMOTE_MIN_AGE && e.source !== 'user' && e.basis !== 'user' && !isExposed(db, e.id) && readsAsHistory(e.text))
     .sort((a, b) => b.text.length - a.text.length)
     .slice(0, PROMOTE_MAX);
 }

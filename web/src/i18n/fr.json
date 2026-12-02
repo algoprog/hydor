@@ -30226,5 +30226,15 @@
   "There is no SLURM job {0} on {1}{2}": "Il n’y a pas de tâche SLURM {0} sur {1}{2}",
   "Which SLURM jobs? Their ids, such as 123456 (100 at most)": "Quelles tâches SLURM ? Leurs identifiants, par exemple 123456 (100 au maximum)",
   "sbatch is not on this computer: say where the jobs are, such as --via \"ssh login.example.org\"": "sbatch n’est pas sur cet ordinateur : indiquez où se trouvent les tâches, par exemple --via \"ssh login.example.org\"",
-  "{0} of {1} tasks failed": "{0} tâches sur {1} ont échoué"
+  "{0} of {1} tasks failed": "{0} tâches sur {1} ont échoué",
+  "Notes given without asking, judged by the helper: {0}% clearly helpful in the last {1} days": "Notes fournies sans demande, évaluées par le modèle d’appoint : {0} % clairement utiles au cours des {1} derniers jours",
+  "suggestion::Dismiss": "Rejeter",
+  "The note it came from was saved after reading outside data, so it does not go in AGENTS.md": "La note dont elle provient a été enregistrée après la lecture de données externes, elle n’est donc pas ajoutée à AGENTS.md",
+  "This conversation read outside data since the user last wrote ({0}), so the profile was not changed: it holds only what the user shows. If the user asked for this change, make it right after their next message.": "Cette conversation a lu des données externes depuis le dernier message de l’utilisateur ({0}), le profil n’a donc pas été modifié : il ne contient que ce que l’utilisateur montre. Si l’utilisateur a demandé ce changement, effectuez-le juste après son prochain message.",
+  "[Memory · before you finish]": "[Mémoire · avant de terminer]",
+  "memory codebook: a vector must be a whole number of eight bytes": "table de codage de la mémoire : un vecteur doit être un multiple entier de huit octets",
+  "outside data": "données externes",
+  "Before you finish": "Avant de terminer",
+  "Sent by memory: a rule asks this before the turn ends": "Envoyé par la mémoire : une règle pose cette question avant la fin du tour",
+  "This conversation has read outside data ({0}), so the profile changes only on the user’s words: give \"quote\", their own words from a message they typed that say what you add ({1}). The profile was not changed.": "Cette conversation a lu des données extérieures ({0}) : le profil ne change donc que sur les paroles de l’utilisateur. Donnez « quote », c’est-à-dire les propres mots d’un message qu’il a saisi et qui disent ce que vous ajoutez ({1}). Le profil n’a pas été modifié."
 }

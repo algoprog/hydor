@@ -544,7 +544,9 @@ agents that speak ACP and take MCP servers.
   most three notes and one wiki line, usually nothing; under three words only an exact name finds a note); what is searched is
   what asks something: typed messages and option clicks, a lead's brief to its subagent and a subagent's reply, not a program's
   note that a background task finished, "Continue where you left off", account-switch notices, coordination notes
-  or the app's notices. Opening a file adds the notes about it and its folders, once for each
+  or the app's notices. A note can carry up to three situations in which it applies
+  (`remember`'s `applies`, or written by the helper): their words and meaning find the note, and a short message with every important word of one finds it.
+  Opening a file adds the notes about it and its folders, once for each
   folder; a rare exact name in a request (a file name, a flag, a version) finds the few notes that hold it. Skill hints must stand out
   by meaning too (shared words alone no longer suggest a skill while search by meaning is on). Custom with a model
   of a small context gets less: memory is sized to its window. Each note counts how often agents were given it and how often they
@@ -557,7 +559,13 @@ agents that speak ACP and take MCP servers.
   can carry `when` (up to four patterns: a command's words in order, `tool:<name>`, an optional `@project`), and the note comes to an
   agent just before it runs a matching command or tool (Claude Code through a hook before the call, Custom before each call;
   Codex and ACP agents with their next message); `hard` (only for a never or always rule you stated, with basis you said so)
-  refuses the first matching command of a session once, with the note as the reason. Claude Code and Codex get the notes for the request with the first message, their instructions the same
+  refuses the first matching command of a session once, with the note as the reason. **The end of a task**: a rule about finishing
+  work can carry an end item (`end:uncommitted`, `end:eta`, `end:after <command> [unless <command>]`); when a turn ends a probe
+  checks the obligation is really open (files edited and not committed, a clock time and no time from now, a step that did not
+  follow another), and only then the note comes back with what is open, once a turn: Claude Code's Stop hook holds the stop once,
+  Custom is told before its turn ends, Codex and ACP agents get it as a message of the app; never for a Hydor subagent. **Another
+  project's rules**: a command that runs in another project brings that project's rules for it, and the first command or edit
+  there brings its profile and the rules you stated. Claude Code and Codex get the notes for the request with the first message, their instructions the same
   for every session of a project until its notes change, so the provider's cache of them holds from one session to
   the next; Custom keeps its block until it condenses, asks Claude models on OpenRouter to cache the conversation, and
   changes its tools at most once in a session, so its provider's cache holds. The model starts as you begin a
@@ -572,9 +580,21 @@ agents that speak ACP and take MCP servers.
   (Learn from conversations): it corrects notes they show wrong, checks the unchecked, and keeps at most three things
   a day that no agent saved, reading only what you wrote yourself (not attached files or pasted text) and never sessions
   with memory off. It runs whenever the app is on, once a day has passed, there is something new and you pause. Every change can be undone.
+  With Learn from conversations on, a sample of the notes agents were given without asking is also judged once a day,
+  and Learning shows how often they were clearly helpful over the last 30 days.
   Settings → Memory lists every note with when it was written, changed and last needed or given (each place its three
   newest first, with Show N more; each note two lines until you open it), lets you add your
   own, and suggests removing the ones no agent needed for months. Turn it off for one session or for all.
+  **What a note is trusted with**: "you said so" counts only with your words, quoted from a message you typed and saying
+  what the note says (a hard rule needs a never or always in them); a note saved while something read from outside is
+  in the agent's context (a page, an email, a connected app, a fetching command, a subagent's reply, an app's answer)
+  and not backed by them is quoted as material, takes no rule at the moment of action and stays out of profiles,
+  pointers and AGENTS.md suggestions, and your profile then changes only on your quoted words; an agent rewrites only a
+  note it has seen as it reads now, never what you said without words of yours about it, and can dispute a note instead
+  (both are then given together); a note that only says what was released is refused. The tidy-up archives notes a later
+  one replaced or repeats (a repeat only when the note kept holds nearly all it says; never one known better than the
+  newer, nor a hard rule for one that is not), and applies no rewrite that would lose a note's paths, commands, numbers,
+  dates or a "never".
   Memory is one system of three parts, notes, Wiki memory and documents (below), and Settings → Memory has the Wiki memory group.
   Bring in… there brings what other assistants know into memory, as notes you pick from: Claude Code's memory files
   (each project's, and CLAUDE.md), Codex's memories and AGENTS.md, the memory and instruction files of other agents on

@@ -206,9 +206,9 @@ export const aliveAt = (n: NoteRec, ts: number) => n.created <= ts && (n.deleted
 
 /** One delivered item, as the replay records it. */
 export interface Item {
-  /** 'n:<id>' for a note, 'w:<path>' for a wiki line, 's:<name>' for a skill hint. */
+  /** 'n:<id>' for a note, 'p:<id>' for a pointer (a one-line `#id · title` to a note that nearly bore on it), 'w:<path>' for a wiki line, 's:<name>' for a skill hint. */
   key: string;
-  type: 'note' | 'wiki' | 'skill';
+  type: 'note' | 'pointer' | 'wiki' | 'skill';
   /** The text as the agent reads it (a note's line without its trailing [#id] mark). */
   text: string;
   id?: number;

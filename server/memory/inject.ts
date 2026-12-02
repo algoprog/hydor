@@ -20,10 +20,13 @@
 import { isSummary, type MemoryEntry } from '../../shared/memory.ts';
 import type { DB } from '../db.ts';
 import type { WikiLine } from '../wiki/deliver.ts';
-import { BLOCK_SHARE, entryLine, inView, LEAN_INDEX_CHARS, LEAN_K, lineCost, originsOf, pick, placeText, TINY_K, WIKI_HEAD, type MemClass, type Origin, type PlaceLines } from './deliver.ts';
+import { disputedBy } from './authority.ts';
+import { BLOCK_SHARE, entryBlock, inView, LEAN_INDEX_CHARS, LEAN_K, lineCost, originsOf, OUTSIDE_LABEL, pick, placeText, TINY_K, WIKI_HEAD, type MemClass, type Origin, type PlaceLines } from './deliver.ts';
 import { requestVector } from './embed.ts';
-import { findNotes } from './search.ts';
-import { childrenOf, entries, markGiven, placeKey, placesOf, titleOf, topK, words, type Place } from './store.ts';
+import { choosePointers } from './pointers.ts';
+import { exposedIds } from './provenance.ts';
+import { findNotes, type Found } from './search.ts';
+import { childrenOf, entries, markGiven, placeKey, placesOf, titleOf, topK, visibleEntry, words, type Place } from './store.ts';
 
 /** Fewest characters of notes an agent may get; a larger k gets PER_NOTE more for each note. The index has its own room. */
 export const MEMORY_BUDGET = 5000;
@@ -72,8 +75,25 @@ const LEAN_READ_ONLY_HEAD = [
   'Notes Hydor kept from this user’s past sessions: background that may be out of date; what the user says now comes first. recall finds more; memory_search looks through notes, wiki, documents and past conversations at once, here or in other projects. This session is confidential: nothing from it is saved to memory.',
 ].join('\n');
 
-/** An index entry: its title, and a topic's size. */
-const indexItem = (e: MemoryEntry) => `${titleOf(e)} [${e.kind === 'topic' ? `topic #${e.id}, ${e.covers ?? 0} notes` : `#${e.id}`}]`;
+/** An index entry: its title, and a topic's size; one saved after reading outside data quoted (its title is its words). */
+const indexItem = (e: MemoryEntry, outside = false) => (outside ? `“${titleOf(e)}” [#${e.id}, ${OUTSIDE_LABEL}]` : `${titleOf(e)} [${e.kind === 'topic' ? `topic #${e.id}, ${e.covers ?? 0} notes` : `#${e.id}`}]`);
+
+/**
+ * An entry with its disputes right after it, when it fits `fits`; else the entry alone, its disputes named on its line.
+ * `seen`: the notes in view, so a dispute given already is only named.
+ */
+function placed(db: DB, e: MemoryEntry, origin: Origin | undefined, seen: (id: number) => boolean, fits: (text: string) => boolean): { text: string; ids: number[] } | null {
+  const whole = entryBlock(db, e, { origin, seen, room: Infinity });
+  if (whole && fits(whole.text)) return whole;
+  const alone = entryBlock(db, e, { origin, seen: () => true, room: Infinity });
+  return alone && fits(alone.text) ? alone : null;
+}
+
+/** The note a note disputes, when that one is there to be given before it. */
+function disputedEntry(db: DB, e: MemoryEntry, now: number): MemoryEntry | null {
+  const target = e.kind === 'note' ? disputedBy(db, [e.id]).get(e.id) : undefined;
+  return target ? visibleEntry(db, target, [e], now) : null;
+}
 
 /** How much text a place's active notes take, and whether it has topics. */
 function placeSize(db: DB, p: Place, now: number): { chars: number; topics: boolean } {
@@ -133,8 +153,12 @@ function indexOf(db: DB, p: Place, now: number, skip: (e: MemoryEntry) => boolea
   const items: { e: MemoryEntry; text: string }[] = [];
   let left: MemoryEntry[] = [];
   const all = room;
+  const outside = exposedIds(
+    db,
+    notes.map((e) => e.id),
+  );
   for (const e of rest) {
-    const item = indexItem(e);
+    const item = indexItem(e, outside.has(e.id));
     if (item.length + 3 > room) {
       left.push(e);
       continue;
@@ -179,7 +203,7 @@ export async function memoryInstructions(
 export async function memoryBlock(
   db: DB,
   o: { cwd?: string; key?: string; session: boolean; query?: string; k?: number; budget?: number; now?: number; readOnly?: boolean; cls?: MemClass; window?: number },
-): Promise<{ text: string; ids: number[] }> {
+): Promise<{ text: string; ids: number[]; pointerIds?: number[] }> {
   const cls = o.cls ?? 'full';
   const head = cls === 'full' ? (o.readOnly ? READ_ONLY_HEAD : HEAD) : o.readOnly ? LEAN_READ_ONLY_HEAD : LEAN_HEAD;
   const now = o.now ?? Date.now();
@@ -194,16 +218,22 @@ export async function memoryBlock(
   const covered = new Set<number>();
   const origins = new Map<number, Origin>();
   /** Gives an entry, under its place, when it fits and is not given or summed up already. */
-  const take = (e: MemoryEntry): boolean => {
+  const take = (e: MemoryEntry, before = new Set<number>()): boolean => {
     const g = byPlace.get(placeKey(e));
     if (!g || taken.has(e.id) || covered.has(e.id)) return false;
+    // A dispute comes after the note it disputes, so that one first (a cycle kept before they were refused ends where it began).
+    const target = disputedEntry(db, e, now);
+    before.add(e.id);
+    if (target && !taken.has(target.id) && !before.has(target.id)) {
+      learn([target]);
+      if (take(target, before) && taken.has(e.id)) return true;
+    }
     const origin = e.kind === 'note' ? origins.get(e.id) : undefined;
-    const l = entryLine(e, origin);
-    const cost = lineCost(g, l, !!origin);
-    if (cost > left) return false;
-    (origin ? g.quoted : g.own).push(l);
-    left -= cost;
-    taken.add(e.id);
+    const b = placed(db, e, origin, (id) => taken.has(id), (t) => lineCost(g, t, !!origin) <= left);
+    if (!b) return false;
+    left -= lineCost(g, b.text, !!origin);
+    (origin ? g.quoted : g.own).push(b.text);
+    for (const id of b.ids) taken.add(id);
     if (isSummary(e)) for (const c of childrenOf(db, e.id)) covered.add(c);
     return true;
   };
@@ -226,10 +256,9 @@ export async function memoryBlock(
   }
   // What bears on the request, in every place (not for one of a word or two: "thanks", "go on"): notes, topics and
   // findings (what the project tried before).
-  const found =
-    o.query && words(o.query).length >= 2
-      ? (await findNotes(db, { places: lasting, query: o.query, limit: k * 3, kinds: ['note', 'topic', 'finding'], now, vector: await requestVector(db, o.query), unasked: true })).filter((f) => f.relevant).map((f) => f.entry)
-      : [];
+  const all: Found[] =
+    o.query && words(o.query).length >= 2 ? await findNotes(db, { places: lasting, query: o.query, limit: k * 3, kinds: ['note', 'topic', 'finding'], now, vector: await requestVector(db, o.query), unasked: true }) : [];
+  const found = all.filter((f) => f.relevant).map((f) => f.entry);
   // 3. A small place whole, what bears on the request first.
   const small = lasting.filter((p) => {
     const s = placeSize(db, p, now);
@@ -252,6 +281,16 @@ export async function memoryBlock(
     if (n >= k) break;
     if (!isSmall(e) && take(e)) n++;
   }
+  // The middle tier: what bore on the request and did not fit, and what was just under the bar, a line each (pointers.ts).
+  const point = choosePointers(db, {
+    key: o.key,
+    passed: picked.filter((e) => !isSmall(e) && !taken.has(e.id)),
+    near: all.filter((f) => f.near),
+    skip: new Set([...taken, ...covered]),
+    room: Math.max(0, left),
+    max: cls === 'tiny' ? 0 : cls === 'lean' ? 1 : undefined,
+    now,
+  });
   // 5. An index of the rest of each bigger place; none in a tiny block (its head says recall finds more).
   if (fit.index != null)
     for (const p of lasting) {
@@ -265,7 +304,8 @@ export async function memoryBlock(
     if (!g.index.length) return lines;
     return [...(lines.length ? lines : ['', g.title]), `Also kept here (recall finds them): ${g.index.join(' · ')}`];
   });
-  return { text: body.length ? `${head}\n${body.join('\n')}` : head, ids: [...taken] };
+  if (point.ids.length) body.push('', ...point.lines);
+  return { text: body.length ? `${head}\n${body.join('\n')}` : head, ids: [...taken], pointerIds: point.ids };
 }
 
 /**
@@ -281,8 +321,8 @@ export async function memoryBlock(
  */
 export async function memoryParts(
   db: DB,
-  o: { cwd?: string; key?: string; session: boolean; query?: string; k?: number; now?: number; exclude?: Iterable<number>; wiki?: WikiLine[] },
-): Promise<{ stable: string; request: string; stableIds: number[]; requestIds: number[]; wikiRefs: string[] }> {
+  o: { cwd?: string; key?: string; session: boolean; query?: string; k?: number; now?: number; exclude?: Iterable<number>; wiki?: WikiLine[]; package?: { found: Found[]; notes: number; chars: number } },
+): Promise<{ stable: string; request: string; stableIds: number[]; requestIds: number[]; pointerIds: number[]; wikiRefs: string[] }> {
   const now = o.now ?? Date.now();
   const k = o.k ?? topK(db);
   const places = placesOf({ cwd: o.cwd, key: o.session ? o.key : undefined });
@@ -308,16 +348,22 @@ export async function memoryParts(
   const stableGroups = lasting.map((p) => ({ place: p, title: titleFor(p), own: [] as string[], quoted: [] as string[], index: [] as string[] }));
   const stableOf = new Map(stableGroups.map((g) => [placeKey(g.place), g]));
   let left = MEMORY_BUDGET - SPLIT_HEAD.length;
-  const give = (e: MemoryEntry) => {
+  const give = (e: MemoryEntry, before = new Set<number>()) => {
     const g = stableOf.get(placeKey(e));
     if (!g || given.has(e.id) || covered.has(e.id)) return;
+    const target = disputedEntry(db, e, now);
+    before.add(e.id);
+    if (target && !given.has(target.id) && !before.has(target.id)) {
+      learn([target]);
+      give(target, before);
+      if (given.has(e.id)) return;
+    }
     const origin = e.kind === 'note' ? origins.get(e.id) : undefined;
-    const l = entryLine(e, origin);
-    const cost = lineCost(g, l, !!origin);
-    if (cost > left) return;
-    (origin ? g.quoted : g.own).push(l);
-    left -= cost;
-    given.add(e.id);
+    const b = placed(db, e, origin, (id) => given.has(id), (t) => lineCost(g, t, !!origin) <= left);
+    if (!b) return;
+    left -= lineCost(g, b.text, !!origin);
+    (origin ? g.quoted : g.own).push(b.text);
+    for (const id of b.ids) given.add(id);
     if (isSummary(e)) for (const c of childrenOf(db, e.id)) covered.add(c);
   };
   for (const p of lasting) if (p.scope === 'repo') for (const e of entries(db, { ...at(p), kinds: ['profile'], limit: 1 })) give(e);
@@ -338,19 +384,24 @@ export async function memoryParts(
   // ---- the part for the request: this session's own notes, then what bears on the request outside the places given whole
   const groups = places.map((p): PlaceLines & { place: Place } => ({ place: p, title: titleFor(p), own: [], quoted: [] }));
   const byPlace = new Map(groups.map((g) => [placeKey(g.place), g]));
-  let room = Math.max(MEMORY_BUDGET, k * PER_NOTE) - REQUEST_HEAD.length;
+  let room = Math.min(Math.max(MEMORY_BUDGET, k * PER_NOTE), o.package?.chars ?? Infinity) - REQUEST_HEAD.length;
   const taken = new Set<number>();
   const exclude = new Set(o.exclude ?? []);
-  const take = (e: MemoryEntry): boolean => {
+  const take = (e: MemoryEntry, before = new Set<number>()): boolean => {
     const g = byPlace.get(placeKey(e));
     if (!g || taken.has(e.id) || given.has(e.id) || covered.has(e.id) || exclude.has(e.id)) return false;
+    const target = disputedEntry(db, e, now);
+    before.add(e.id);
+    if (target && !taken.has(target.id) && !before.has(target.id)) {
+      learn([target]);
+      if (take(target, before) && taken.has(e.id)) return true;
+    }
     const origin = e.kind === 'note' ? origins.get(e.id) : undefined;
-    const l = entryLine(e, origin);
-    const cost = lineCost(g, l, !!origin);
-    if (cost > room) return false;
-    (origin ? g.quoted : g.own).push(l);
-    room -= cost;
-    taken.add(e.id);
+    const b = placed(db, e, origin, (id) => taken.has(id) || given.has(id) || exclude.has(id), (t) => lineCost(g, t, !!origin) <= room);
+    if (!b) return false;
+    room -= lineCost(g, b.text, !!origin);
+    (origin ? g.quoted : g.own).push(b.text);
+    for (const id of b.ids) taken.add(id);
     return true;
   };
   // The wiki's lines first in what is left at the end, so the notes do not crowd them out.
@@ -366,25 +417,40 @@ export async function memoryParts(
     for (const e of list) take(e);
     room += keep;
   }
-  const found =
-    o.query && words(o.query).length >= 2
-      ? (await findNotes(db, { places: lasting, query: o.query, limit: k * 3, kinds: ['note', 'topic', 'finding'], now, vector: await requestVector(db, o.query), unasked: true })).filter((f) => f.relevant).map((f) => f.entry)
+  // A Hydor subagent's package (child.ts) is what was searched by its brief in parts: it stands where the request's search would.
+  const all: Found[] = o.package
+    ? o.package.found
+    : o.query && words(o.query).length >= 2
+      ? await findNotes(db, { places: lasting, query: o.query, limit: k * 3, kinds: ['note', 'topic', 'finding'], now, vector: await requestVector(db, o.query), unasked: true })
       : [];
+  const found = all.filter((f) => f.relevant).map((f) => f.entry);
   const picked = pick(db, found, inView(db, [], [...given, ...exclude, ...taken]));
   learn(picked);
   let n = 0;
+  const most = o.package ? Math.min(k, o.package.notes) : k;
   for (const e of picked) {
-    if (n >= k) break;
+    if (n >= most) break;
     // A small place is in the instructions whole, its notes that is: its findings come here, with the request.
     if ((!isSmall(e) || e.kind === 'finding') && take(e)) n++;
   }
+  // The middle tier: what bore on the request and did not fit, and what was just under the bar, a line each (pointers.ts).
+  const point = choosePointers(db, {
+    key: o.key,
+    passed: picked.filter((e) => (!isSmall(e) || e.kind === 'finding') && !taken.has(e.id)),
+    near: all.filter((f) => f.near),
+    skip: new Set([...given, ...exclude, ...taken, ...covered]),
+    room,
+    now,
+  });
   const body = groups.flatMap((g) => placeText(g));
+  if (point.ids.length) body.push('', ...point.lines);
   if (wiki.length) body.push('', WIKI_HEAD, ...wiki.map((l) => l.text));
   return {
     stable,
     request: body.length ? `${REQUEST_HEAD}\n${body.join('\n')}` : '',
     stableIds: [...given],
     requestIds: [...taken],
+    pointerIds: point.ids,
     wikiRefs: wiki.map((l) => `w:${l.path}`),
   };
 }

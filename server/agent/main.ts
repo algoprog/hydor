@@ -507,7 +507,7 @@ async function memoryTouch(s: Session, p: Prepared, w: number, lean: boolean): P
   const out: string[] = [];
   for (const f of [...new Set(files)].slice(0, 3)) {
     try {
-      const r = await fetch(`${RUNTIME}/memory-touch?path=${encodeURIComponent(path.resolve(s.cwd, f))}&window=${w}${lean ? '&lean=1' : ''}`, { signal: AbortSignal.timeout(2000) });
+      const r = await fetch(`${RUNTIME}/memory-touch?path=${encodeURIComponent(path.resolve(s.cwd, f))}&window=${w}${lean ? '&lean=1' : ''}${p.tool.name === 'read_file' ? '' : '&edit=1'}`, { signal: AbortSignal.timeout(2000) });
       const d: any = r.ok ? await r.json() : {};
       if (typeof d.text === 'string' && d.text.trim()) out.push(d.text.trim());
     } catch {}
@@ -536,6 +536,27 @@ async function memoryAct(s: Session, p: Prepared, w: number, lean: boolean): Pro
     return typeof d.text === 'string' && d.text.trim() ? { text: d.text.trim(), deny: d.deny === true } : none;
   } catch {
     return none;
+  }
+}
+
+/**
+ * Memory's check at the end of a turn (server/memory/end.ts): what a rule asks before the work is done, when its probe says
+ * it is still open (files edited and not committed, a time given as a clock time, a step that should have followed another).
+ * The reminder to go on with, or '' (most turns). The app answers within a few seconds or the turn ends as it was.
+ */
+async function memoryEnd(reply: string, w: number, lean: boolean): Promise<string> {
+  if (!RUNTIME || PUBLIC_RUN || w < TINY_WINDOW) return '';
+  try {
+    const r = await fetch(`${RUNTIME}/memory-end`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ reply: reply.slice(-20_000), window: w, lean }),
+      signal: AbortSignal.timeout(6000),
+    });
+    const d: any = r.ok ? await r.json() : {};
+    return typeof d.text === 'string' ? d.text.trim() : '';
+  } catch {
+    return '';
   }
 }
 
@@ -625,6 +646,8 @@ async function turn(s: Session, blocks: any[]): Promise<string> {
   let lengthStops = 0;
   let misfires = 0;
   let nudged = false;
+  // Memory's end-of-turn check is made once a turn.
+  let endAsked = false;
   let overflowed = false;
   let cuts = 0;
   let budget: number | undefined;
@@ -771,6 +794,15 @@ async function turn(s: Session, blocks: any[]): Promise<string> {
       if (more) {
         s.messages.push({ role: 'user', note: true, content: more });
         continue;
+      }
+      // What a rule of memory asks before the work is done, once: when something is still open the model goes on.
+      if (!endAsked) {
+        endAsked = true;
+        const open = await memoryEnd(stripMarkup(reply.text), w, small);
+        if (open) {
+          s.messages.push({ role: 'user', note: true, content: open });
+          continue;
+        }
       }
       return 'end_turn';
     }

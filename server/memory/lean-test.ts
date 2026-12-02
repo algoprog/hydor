@@ -69,7 +69,7 @@ function fake(text: string): Float32Array {
 }
 const useFakeEmbedder = () => setEmbedderForTests(async (texts) => texts.map(fake));
 
-const toolCtx = (key: string, cwd: string): RunCtx => ({ runId: 'r', key, agent: 'claude', cwd, deps: { db, broadcast() {}, sessions: { summary: () => null } } as unknown as RunCtx['deps'] });
+const toolCtx = (key: string, cwd: string): RunCtx => ({ runId: 'r', key, agent: 'claude', cwd, deps: { db, broadcast() {}, sessions: { summary: () => null, timeline: async () => ({ parser: { items: [{ kind: 'user', id: 'u1', text: 'Please carry on with the task.' }] } }) } } as unknown as RunCtx['deps'] });
 const remember = (ctx: RunCtx, a: Record<string, unknown>) => memoryTools(ctx).find((t) => t.name === 'remember')!.run(a, ctx).then(String);
 const forgetTool = (ctx: RunCtx, a: Record<string, unknown>) => memoryTools(ctx).find((t) => t.name === 'forget')!.run(a, ctx).then(String);
 
@@ -132,7 +132,7 @@ test('remember: a type for the note (fact by default), an event note ends in 14 
   assert.match(a, /^Remembered as #\d+ \(this project\)\.$/);
   assert.equal(store.entries(db, { scope: 'repo' })[0].type, 'fact', 'missing means fact');
   const before = Date.now();
-  const e = await remember(ctx, { text: 'The shop 2.1 release went out today.', scope: 'repo', type: 'event' });
+  const e = await remember(ctx, { text: 'The shop 2.1 release went out today, so the old checkout is gone.', scope: 'repo', type: 'event' });
   const id = Number(/#(\d+)/.exec(e)![1]);
   const got = store.getEntry(db, id)!;
   assert.equal(got.type, 'event');
@@ -197,6 +197,7 @@ test('remember and forget reach an archived note by its number: a correction bri
   const ctx = toolCtx('claude:lean-arch', repo);
   const e = add(R, 'The shop 1.9 release went out.', { type: 'event' });
   store.archiveEntry(db, e.id, { source: 'auto' });
+  await memoryTools(ctx).find((t) => t.name === 'recall')!.run({ query: `#${e.id}` }, ctx);
   assert.match(await remember(ctx, { text: 'The shop 1.9 release went out and its migration is done.', replaces: e.id }), /^Updated #/);
   assert.equal(store.getEntry(db, e.id)!.status, 'active', 'wanted again');
   store.archiveEntry(db, e.id, { source: 'auto' });

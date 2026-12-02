@@ -66,11 +66,11 @@ scripts into the checkout, bundles `replay.ts`, and runs it. For every message o
 - a `spawn` message goes to `memory.spawn()` (the notes that bear on it, the wiki lines) and, for a first message, to `matchSkills`
   with the agent's own and the library's skills (the hints); every other message goes to `memory.aboutMessage()`, with a stand-in
   for the app's `Deps` that gives the session's title and typed messages so far (`fakeDeps`);
-- what came back is parsed into items (`n:<id>`, `w:<path>`, `s:<name>`) and written with its characters to
+- what came back is parsed into items (`n:<id>`, `p:<id>` for a pointer line `#id · title`, `w:<path>`, `s:<name>`; pointers are listed and counted but not judged as notes) and written with its characters to
   `runs/<label>/deliveries.jsonl`, the settings and timings to `meta.json`.
 
 The tuning goes to `memoryTuning` in `server/memory/search.ts`; the baseline has none, so it takes no `--tuning`, and an unknown key
-fails the run.
+fails the run. Retrieval and delivery added keys to it: `pointers`, `pointerBand`, `pointerMax`, `gate` and `fdrQ`, `alphaGlobal`, `unusedOffset`, `prior` (`boost` or `actr`), `keys` and `keyMinSim`, `explore` and `childPackage`: a candidate that has them is replayed with e.g. `--tuning '{"pointers":false,"keys":false,"childPackage":false}'` for what it delivered before them (docs/memory-internals.md, “Retrieval and delivery”).
 
 **How close the replay is to what happened.** Compare V0 with the notes the transcripts show were delivered (`hist` in `sessions.jsonl`) and a replayed `recall` with the entries the transcript shows it returned: they agree closely where the code has not changed since, and less for older messages. A replay that disagrees with history on recent messages has a bug (an early version missed the app's in-memory vector blocks, which the replay's store must drop whenever it changes a note: `world.ts`).
 

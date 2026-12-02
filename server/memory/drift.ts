@@ -3,11 +3,14 @@
 // commits and flags the notes whose files changed: one `git diff --name-only` for each commit the unflagged notes
 // were anchored at. In the tidy-up the helper then reads each flagged note with what changed in its files, and says
 // whether it still holds (keep: it is marked checked against the code), needs its text brought up to date (fix) or is
-// no longer true (delete). Every such change is in the tidy-up's report and can be undone.
-import type { MemoryChange, MemoryDrift, MemoryEntry } from '../../shared/memory.ts';
+// no longer true (delete). Every such change is in the tidy-up's report and can be undone. A fix is not known better
+// than the note was, and one that loses what the note says that must be kept is not applied (preserve.ts).
+import type { KeptRewrite, MemoryChange, MemoryDrift, MemoryEntry } from '../../shared/memory.ts';
 import { kvGet, kvSet, type DB } from '../db.ts';
 import { anchorEntry, git, gitHead, touches } from './anchors.ts';
+import { rewriteBasis } from './authority.ts';
 import type { Ask } from './learn.ts';
+import { preserves } from './preserve.ts';
 import { redactSecrets } from './secrets.ts';
 import { deleteEntry, getEntry, MAX_SUMMARY, MAX_TEXT, memorySchema, setBasis, updateEntry } from './store.ts';
 import { batches, by, change, day, SECRETISH, shut, textOk } from './tidy-parts.ts';
@@ -120,7 +123,7 @@ async function diffOf(root: string, d: MemoryDrift, head: string): Promise<strin
  * The tidy-up's step for notes whose files changed: up to DRIFT_MAX of them, the oldest flag first, each with its diff, the
  * helper deciding keep, fix or delete. Returns the changes.
  */
-export async function recheckDrift(db: DB, ask: Ask, now: number): Promise<MemoryChange[]> {
+export async function recheckDrift(db: DB, ask: Ask, now: number, kept?: KeptRewrite[]): Promise<MemoryChange[]> {
   const out: MemoryChange[] = [];
   const items: Item[] = [];
   const heads = new Map<string, string | null>();
@@ -150,7 +153,7 @@ export async function recheckDrift(db: DB, ask: Ask, now: number): Promise<Memor
       '</notes>',
       'Answer with the JSON object only.',
     ].join('\n');
-    out.push(...(await applyDrift(db, await ask({ system: DRIFT_SYSTEM, prompt }), part, heads, now)));
+    out.push(...(await applyDrift(db, await ask({ system: DRIFT_SYSTEM, prompt }), part, heads, now, kept)));
   }
   return out;
 }
@@ -168,7 +171,7 @@ function keep(db: DB, e: MemoryEntry, head: string, now: number, d: MemoryDrift)
 }
 
 /** Does what the helper said about the notes it was shown, checking it first; returns the changes. */
-export async function applyDrift(db: DB, raw: unknown, items: Item[], heads: Map<string, string | null>, now: number): Promise<MemoryChange[]> {
+export async function applyDrift(db: DB, raw: unknown, items: Item[], heads: Map<string, string | null>, now: number, kept?: KeptRewrite[]): Promise<MemoryChange[]> {
   const out: MemoryChange[] = [];
   const known = new Map(items.map((i) => [i.e.id, i.e]));
   const done = new Set<number>();
@@ -188,11 +191,16 @@ export async function applyDrift(db: DB, raw: unknown, items: Item[], heads: Map
       const text = textOk(op.text, cur.kind === 'note' ? MAX_TEXT : MAX_SUMMARY);
       if (!text || text === cur.text) continue;
       done.add(e.id);
+      const lost = preserves([cur.text], text, { replaced: true });
+      if (!lost.ok) {
+        kept?.push({ entry: cur.id, step: 'drift', missing: lost.missing });
+        continue;
+      }
       const why = `Brought up to date: ${filesOf(d)} changed${said ? ` (${said})` : ''}`;
-      const r = updateEntry(db, e.id, text, { ...by(why), at: now }, { basis: 'checked' });
+      const r = updateEntry(db, e.id, text, { ...by(why), at: now }, { basis: rewriteBasis(cur.basis, 'checked', false) });
       if (!r) continue;
       await anchorEntry(db, e.id, now);
-      out.push(change(cur, { action: 'updated', before: r.before, after: r.entry.text, why }));
+      out.push(change(cur, { action: 'updated', before: r.before, after: r.entry.text, basisBefore: cur.basis ?? null, why }));
     } else if (op.op === 'delete') {
       done.add(e.id);
       const why = `No longer true: ${filesOf(d)} changed${said ? ` (${said})` : ''}`;

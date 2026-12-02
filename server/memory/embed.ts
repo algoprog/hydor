@@ -21,7 +21,7 @@ import { kvGet, kvSet, type DB } from '../db.ts';
 import { which } from '../documents/tools.ts';
 import { availableMemory } from '../models/machine.ts';
 import { onEntriesChanged } from './store.ts';
-import { DIM, MODEL, missingVectors, setVectors, vectorCounts } from './vectors.ts';
+import { DIM, MODEL, missingKeyVectors, missingVectors, setKeyVectors, setVectors, vectorCounts } from './vectors.ts';
 
 export type Kind = 'query' | 'document';
 
@@ -484,7 +484,25 @@ export async function backfill(db: DB): Promise<number> {
   try {
     for (;;) {
       const batch = missingVectors(db, 64);
-      if (!batch.length) break;
+      if (!batch.length) {
+        // The notes' keys (keys.ts) are embedded as documents too, once the notes have theirs.
+        const keys = missingKeyVectors(db, 64);
+        if (!keys.length) break;
+        const kv = await embed(db, keys.map((k) => k.text), 'document', { wait: true, timeoutMs: 180_000 });
+        if (!kv || kv.length !== keys.length) {
+          clearTimeout(retryTimer);
+          retryTimer = setTimeout(() => scheduleBackfill(db, 0), 10 * 60_000);
+          retryTimer.unref?.();
+          break;
+        }
+        setKeyVectors(
+          db,
+          keys.map((k, i) => ({ key: k.key, vector: kv[i] })),
+        );
+        done += keys.length;
+        await new Promise((r) => setImmediate(r));
+        continue;
+      }
       const vecs = await embed(db, batch.map((b) => b.text), 'document', { wait: true, timeoutMs: 180_000 });
       if (!vecs || vecs.length !== batch.length) {
         // Not now (memory, a failure): try again in a while.

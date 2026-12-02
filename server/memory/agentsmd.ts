@@ -9,12 +9,16 @@
 //   holds anything private (operations, hosts, accounts, paths outside the project), anything about the user, or a
 //   secret, and never names or quotes the user; one that does is dropped.
 // Adding one appends it as a bullet under "## Learned conventions" at the end of AGENTS.md (CLAUDE.md in a project that
-// has no AGENTS.md) and removes the note.
+// has no AGENTS.md) and removes the note. A note saved after reading outside data (provenance.ts), or disputing
+// another, is never looked at; a cut note keeps what it says that the files do not (preserve.ts).
 import fs from 'node:fs';
 import path from 'node:path';
-import type { AgentsSuggestion, MemoryChange, MemoryEntry } from '../../shared/memory.ts';
+import type { AgentsSuggestion, KeptRewrite, MemoryChange, MemoryEntry } from '../../shared/memory.ts';
 import { kvGet, kvSet, type DB } from '../db.ts';
+import { summable } from './authority.ts';
 import type { Ask } from './learn.ts';
+import { preserves } from './preserve.ts';
+import { isExposed } from './provenance.ts';
 import { secretIn } from './secrets.ts';
 import { deleteEntry, entries, getEntry, MAX_TEXT, updateEntry, words, type ChangeBy } from './store.ts';
 import { batches, by, change, numbers, shut, textOk } from './tidy-parts.ts';
@@ -160,7 +164,7 @@ Answer with this JSON object and nothing else:
  * The tidy-up's step: notes the project's instruction files already say go, notes they say in part are cut, and general
  * conventions they lack become suggestions. Returns the changes (suggestions are kept apart: agentsSuggestions).
  */
-export async function agentsmdStep(db: DB, ask: Ask, now: number): Promise<MemoryChange[]> {
+export async function agentsmdStep(db: DB, ask: Ask, now: number, keptBack?: KeptRewrite[]): Promise<MemoryChange[]> {
   const out: MemoryChange[] = [];
   const seen = asked(db);
   let room = MAX_SUGGESTIONS;
@@ -173,7 +177,7 @@ export async function agentsmdStep(db: DB, ask: Ask, now: number): Promise<Memor
     const files = instructionFiles(root);
     const paras = paragraphs(files.text);
     if (!paras.length) continue;
-    const notes = entries(db, { scope: 'repo', scopeKey: root, kinds: ['note'], live: now, limit: 2000 }).filter((e) => seen[e.id] !== e.updatedAt);
+    const notes = summable(db, entries(db, { scope: 'repo', scopeKey: root, kinds: ['note'], live: now, limit: 2000 })).filter((e) => seen[e.id] !== e.updatedAt);
     const near = overlaps(notes, paras);
     const cands = notes.filter((e) => near.has(e.id)).slice(0, looked);
     looked -= cands.length;
@@ -195,7 +199,7 @@ export async function agentsmdStep(db: DB, ask: Ask, now: number): Promise<Memor
         'Answer with the JSON object only.',
       ].join('\n');
       const raw = await ask({ system: AGENTS_SYSTEM, prompt });
-      const r = applyAgents(db, raw, part, root, files.text, now, room, target);
+      const r = applyAgents(db, raw, part, root, files.text, now, room, target, keptBack);
       // A note whose suggestion had no room this time is asked about again next time.
       for (const e of part) if (!r.deferred.includes(e.id)) seen[e.id] = e.updatedAt;
       room -= r.suggested;
@@ -217,6 +221,7 @@ export function applyAgents(
   now: number,
   room: number,
   target: string = 'AGENTS.md',
+  keptBack?: KeptRewrite[],
 ): { changes: MemoryChange[]; suggested: number; deferred: number[] } {
   const changes: MemoryChange[] = [];
   const known = new Map(list.map((e) => [e.id, e]));
@@ -237,12 +242,18 @@ export function applyAgents(
       const text = textOk(n.text, MAX_TEXT);
       if (!text || text.length >= cur.text.length || text === cur.text) continue;
       done.add(e.id);
+      const lost = preserves([cur.text], text, { elsewhere: filesText });
+      if (!lost.ok) {
+        keptBack?.push({ entry: cur.id, step: 'agentsmd', missing: lost.missing });
+        continue;
+      }
       const why = `Shortened: the rest is in ${target}`;
       const r = updateEntry(db, e.id, text, { ...by(why), at: now });
       if (r) changes.push(change(cur, { action: 'updated', before: r.before, after: r.entry.text, why }));
     } else if (n.op === 'suggest' && suggested >= room) {
       deferred.push(e.id);
     } else if (n.op === 'suggest') {
+      if (isExposed(db, e.id)) continue;
       const text = textOk(n.text, 250);
       if (!text || privateIn(text) || filesText.toLowerCase().includes(text.toLowerCase().replace(/\.$/, ''))) continue;
       if (kept.some((s) => s.repo === root && (s.entry === e.id || s.text.toLowerCase() === text.toLowerCase()))) continue;
@@ -284,6 +295,8 @@ export function applySuggestion(db: DB, id: number, by_: ChangeBy = { source: 'u
   if (!s) throw new Error('No such suggestion');
   if (s.status !== 'pending') throw new Error(s.status === 'applied' ? 'It was added already' : 'It was dismissed');
   if (privateIn(s.text)) throw new Error('That sentence may not go in AGENTS.md');
+  // Its note was since rewritten from outside data.
+  if (isExposed(db, s.entry)) throw new Error('The note it came from was saved after reading outside data, so it does not go in AGENTS.md');
   const name = conventionsFile(s.repo);
   if (!name) throw new Error('The project has no AGENTS.md or CLAUDE.md to add it to');
   const file = path.join(s.repo, name);

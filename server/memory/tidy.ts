@@ -6,19 +6,26 @@
 //    meaning, else by words). Near-copies are merged into one, the newer winning where they disagree, and a
 //    merge must come out shorter than what it joins; a note a newer one shows wrong is deleted; a note true
 //    only until a date it names gets that end date.
-// 1b. Then four more steps, each of which may fail without stopping the rest: project notes whose files changed in
+// 1b. Then more steps, each of which may fail without stopping the rest: project notes whose files changed in
 //    the code since are read again with the change (drift.ts: still true, fixed or deleted); notes about the user that
-//    are about one project move to it (refile.ts); long design-history notes go into the project's wiki, leaving a
-//    pointer (promote.ts); and notes that AGENTS.md says already are removed or cut, with general conventions
-//    suggested for it (agentsmd.ts).
+//    are about one project move to it (refile.ts); of the pairs of notes that name the same thing, the ones a later
+//    note replaced or repeats in full are archived (supersede.ts); long design-history notes go into the
+//    project's wiki, leaving a pointer (promote.ts); and notes that AGENTS.md says already are removed or cut, with
+//    general conventions suggested for it (agentsmd.ts).
+// A rewrite the helper wrote that would lose something a note says that must be kept (preserve.ts) is not applied, and
+// is counted in the report. Notes saved after reading outside data (provenance.ts), and notes disputing another, are
+// summed up into no topic or profile.
 // 2. A place whose notes no longer fit what agents get gets topics, each summing up a group of related notes
 //    (agents get the topic, and recall still finds the notes), and a project a short profile agents always get
 //    first. A topic or profile is written again when what it sums up changed. The user's own profile is left
 //    alone: agents and the user keep it (profile.ts).
+// 2b. Notes with no key get up to three "when it applies" keys (keys.ts), the ones alike their note kept.
 // 3. Notes and topics with no title get one: a few words for the index agents start with (inject.ts).
+// With Learn from conversations on, a sample of the notes given without asking in the last day is also judged
+// (quality.ts); it changes no note.
 // Every change goes in the history, by "the helper", and Settings lists the last tidy-up's changes, each of
 // which can be undone. Sessions' own notes are left alone: they are few and go with their session.
-import { memoryType, type MemoryChange, type MemoryEntry, type MemoryKind, type TidyReport } from '../../shared/memory.ts';
+import { memoryType, type KeptRewrite, type MemoryChange, type MemoryEntry, type MemoryKind, type TidyReport } from '../../shared/memory.ts';
 import { kvGet, kvSet, type DB } from '../db.ts';
 import { helperJson } from '../helper.ts';
 import type { DigestAsk } from '../wiki/digest/plan.ts';
@@ -26,13 +33,19 @@ import { agentsmdStep } from './agentsmd.ts';
 import { anchorPending } from './anchors.ts';
 import { checkDrift, recheckDrift, setDriftState } from './drift.ts';
 import { learn, type Ask } from './learn.ts';
+import { anyDispute, summable } from './authority.ts';
+import { preserves } from './preserve.ts';
+import { exposedIds } from './provenance.ts';
+import { dropSuperseded, supersedeStep } from './supersede.ts';
 import { promoteNotes } from './promote.ts';
+import { judgeSample } from './quality.ts';
 import { removeTriggers } from './triggers.ts';
 import { backfillTriggers } from './triggers-backfill.ts';
 import { refileNotes } from './refile.ts';
 import { by, batches as batchesOf, change, day, mergedBasis, numbers, textOk } from './tidy-parts.ts';
 import { archiveEvents, dissolveTopics, giveAreas, typeNotes } from './lean.ts';
-import { anyWords, wordHits } from './search.ts';
+import { keysStep } from './keys.ts';
+import { anyWords, memoryTuning, wordHits } from './search.ts';
 import { addEntry, childrenOf, deleteEntry, entries, getEntry, MAX_SUMMARY, MAX_TEXT, memorySchema, moveEntry, moveLinks, placeKey, restoreEntry, restoreLinks, setBasis, setExpiry, setLinks, setTitles, setType, updateEntry, type Place } from './store.ts';
 import { dot, nearest, vectorsOf } from './vectors.ts';
 
@@ -127,8 +140,8 @@ export function nearGroups(db: DB, changed: MemoryEntry[], now: number): MemoryE
 /** Questions of at most BATCH groups and BATCH_CHARS characters. */
 const batches = <T>(items: T[], size: (t: T) => number): T[][] => batchesOf(items, size, BATCH, BATCH_CHARS);
 
-/** Does what the helper said to a batch of groups, checking it first; returns the changes. */
-export function applyTidy(db: DB, raw: unknown, groups: MemoryEntry[][], now: number): MemoryChange[] {
+/** Does what the helper said to a batch of groups, checking it first; returns the changes. A merge that loses what must be kept goes in `kept`. */
+export function applyTidy(db: DB, raw: unknown, groups: MemoryEntry[][], now: number, kept?: KeptRewrite[]): MemoryChange[] {
   const out: MemoryChange[] = [];
   const known = new Map<number, MemoryEntry>();
   const groupOf = new Map<number, number>();
@@ -143,10 +156,26 @@ export function applyTidy(db: DB, raw: unknown, groups: MemoryEntry[][], now: nu
       if (list.length < 2 || new Set(list.map((e) => groupOf.get(e.id))).size > 1 || new Set(list.map(placeKey)).size > 1) continue;
       const text = textOk(op.text, MAX_TEXT);
       if (!text || text.length >= list.reduce((n, e) => n + e.text.length, 0)) continue;
+      // A note saved after reading outside data would lose its quoting in one that was not; a dispute would blend into what it disputes.
+      const outside = exposedIds(db, list.map((e) => e.id)).size;
+      if ((outside && outside < list.length) || anyDispute(db, list.map((e) => e.id))) continue;
       // The note kept is the one most needed, else the oldest: its number stays.
       const keep = [...list].sort((a, b) => b.uses - a.uses || a.createdAt - b.createdAt)[0];
-      const r = updateEntry(db, keep.id, text, { ...by(op.why ?? 'merged'), at: now }, { basis: mergedBasis(list) });
-      if (r) out.push(change(keep, { action: 'updated', before: r.before, after: r.entry.text, why: op.why ?? 'Merged' }));
+      const lost = preserves(
+        list.map((e) => e.text),
+        text,
+      );
+      if (!lost.ok) {
+        for (const e of list) touched.add(e.id);
+        kept?.push({ entry: keep.id, step: 'tidy', missing: lost.missing });
+        continue;
+      }
+      const basis = mergedBasis(list);
+      const basisBefore = keep.basis ?? null;
+      const r = updateEntry(db, keep.id, text, { ...by(op.why ?? 'merged'), at: now }, { basis });
+      // Some part did not say how it is known: the whole does not either.
+      if (r && !basis && keep.basis) setBasis(db, keep.id, null, { ...by('merged'), at: now });
+      if (r) out.push(change(keep, { action: 'updated', before: r.before, after: r.entry.text, basisBefore, why: op.why ?? 'Merged' }));
       for (const e of list) {
         touched.add(e.id);
         if (e.id === keep.id) continue;
@@ -158,6 +187,8 @@ export function applyTidy(db: DB, raw: unknown, groups: MemoryEntry[][], now: nu
       if (!e || touched.has(e.id) || getEntry(db, e.id)?.status !== 'active') continue;
       // Only for something the group shows: a group of one cannot show a note wrong.
       if (groups[groupOf.get(e.id)!].length < 2) continue;
+      // What the user said goes only when something newer they said is beside it.
+      if (e.basis === 'user' && !groups[groupOf.get(e.id)!].some((x) => x.id !== e.id && x.basis === 'user' && x.updatedAt > e.updatedAt)) continue;
       touched.add(e.id);
       if (deleteEntry(db, e.id, { ...by(op.why ?? 'No longer true'), at: now })) out.push(change(e, { action: 'deleted', before: e.text, why: op.why ?? 'No longer true' }));
     } else if (op?.op === 'expire') {
@@ -258,8 +289,8 @@ async function topicsFor(db: DB, p: Place, ask: Ask, now: number): Promise<Memor
   const stale = entries(db, { scope: p.scope, scopeKey: p.scopeKey, kinds: ['topic'], live: now, limit: 200 }).filter((t) =>
     entries(db, { ids: childrenOf(db, t.id), status: 'all', limit: TOPIC_MAX * 2 }).some((c) => c.updatedAt > t.updatedAt),
   );
-  const groups: { topic?: MemoryEntry; notes: MemoryEntry[] }[] = stale.map((t) => ({ topic: t, notes: entries(db, { ids: childrenOf(db, t.id), live: now, kinds: ['note'] }) }));
-  for (const g of topicGroups(db, uncovered(db, p, now, 600), now)) groups.push({ notes: g });
+  const groups: { topic?: MemoryEntry; notes: MemoryEntry[] }[] = stale.map((t) => ({ topic: t, notes: summable(db, entries(db, { ids: childrenOf(db, t.id), live: now, kinds: ['note'] })) }));
+  for (const g of topicGroups(db, summable(db, uncovered(db, p, now, 600)), now)) groups.push({ notes: g });
   for (const part of batches(groups.slice(0, 30), (g) => g.notes.reduce((n, e) => n + e.text.length + 60, 0))) {
     const prompt = [
       `Notes ${placeName(p)}, in groups:`,
@@ -291,8 +322,8 @@ async function profileFor(db: DB, p: Place, ask: Ask, now: number): Promise<Memo
   const latest = entries(db, { scope: p.scope, scopeKey: p.scopeKey, kinds: ['note', 'topic'], live: now, limit: 1 })[0];
   // Written again only when something in the place changed since.
   if (cur && (!latest || latest.updatedAt <= cur.updatedAt)) return null;
-  const topics = entries(db, { scope: p.scope, scopeKey: p.scopeKey, kinds: ['topic'], live: now, limit: 30 });
-  const notes = uncovered(db, p, now, 40);
+  const topics = summable(db, entries(db, { scope: p.scope, scopeKey: p.scopeKey, kinds: ['topic'], live: now, limit: 30 }));
+  const notes = summable(db, uncovered(db, p, now, 40));
   const prompt = [
     `The profile ${placeName(p)}${cur ? `, as it is now: ${cur.text.replace(/<(\/?)(notes)\b/gi, '‹$1$2')}` : ' (there is none yet)'}.`,
     '<notes>',
@@ -385,6 +416,10 @@ export function tidy(db: DB, ask: Ask, o: number | { now?: number; learn?: boole
     const prev = lastTidy(db);
     const earlier = prev?.changes.length ? { changes: prev.changes, changesAt: prev.changesAt ?? prev.at } : null;
     const report: TidyReport = { at: now, running: true, changes: [], checked: 0 };
+    const kept: KeptRewrite[] = [];
+    const keep = () => {
+      if (kept.length) report.kept = kept.slice(0, 100);
+    };
     save(db, { ...report, ...earlier });
     try {
       if (learning) {
@@ -392,6 +427,7 @@ export function tidy(db: DB, ask: Ask, o: number | { now?: number; learn?: boole
           const l = await learn(db, ask, now);
           report.changes.push(...l.changes);
           report.sessions = l.sessions;
+          kept.push(...l.kept);
         } catch (e) {
           report.learnError = (e as Error).message?.slice(0, 300) || 'Learning from conversations failed';
         }
@@ -412,7 +448,7 @@ export function tidy(db: DB, ask: Ask, o: number | { now?: number; learn?: boole
           '</notes>',
           'Answer with the JSON object only.',
         ].join('\n');
-        report.changes.push(...applyTidy(db, await ask({ system: TIDY_SYSTEM, prompt }), part, now));
+        report.changes.push(...applyTidy(db, await ask({ system: TIDY_SYSTEM, prompt }), part, now, kept));
       }
       // Notes against the code, notes about the user that are about a project, notes into the wiki, notes AGENTS.md says.
       const steps: [string, () => Promise<MemoryChange[]>][] = [
@@ -421,18 +457,32 @@ export function tidy(db: DB, ask: Ask, o: number | { now?: number; learn?: boole
           async () => {
             await anchorPending(db, now);
             await checkDrift(db, now);
-            return recheckDrift(db, ask, now);
+            return recheckDrift(db, ask, now, kept);
           },
         ],
         ['moving notes to their projects', () => refileNotes(db, ask, now)],
+        [
+          'looking for notes a later one replaced',
+          async () => {
+            const r = await supersedeStep(db, ask, now);
+            if (r.pairs) report.supersede = { pairs: r.pairs, held: r.held };
+            kept.push(...r.kept);
+            return r.changes;
+          },
+        ],
         ['moving notes into the wiki', () => promoteNotes(db, ask, now, { digestAsk })],
-        ['comparing notes with AGENTS.md', () => agentsmdStep(db, ask, now)],
+        ['comparing notes with AGENTS.md', () => agentsmdStep(db, ask, now, kept)],
         // The leaner store: what each note is, events out of the way, small topics gone.
         ['typing notes', () => typeNotes(db, ask, now)],
         ['archiving old events', async () => archiveEvents(db, now)],
         ['dissolving small topics', async () => dissolveTopics(db, now)],
         // Rules and pitfalls learn the commands they are about, after typing and folding have said which notes those are.
         ['giving rules their triggers', () => backfillTriggers(db, ask, now)],
+        // How often what is given without asking helps (a sample, judged): scores only, nothing to undo.
+        ['judging notes given without asking', async () => (learning && (await judgeSample(db, ask, now)), [])],
+        // Notes without a key get up to three "when it applies" keys, so a request worded as a situation finds them (keys.ts). Keys
+        // only say how a note is found, not what it says: there is no change to undo.
+        ['writing keys for notes', async () => (memoryTuning.keys ? (await keysStep(db, ask, now, { minSim: memoryTuning.keyMinSim }), []) : [])],
       ];
       for (const [what, run] of steps) {
         try {
@@ -463,6 +513,7 @@ export function tidy(db: DB, ask: Ask, o: number | { now?: number; learn?: boole
       report.error = (e as Error).message?.slice(0, 300) || 'The tidy-up failed';
     }
     report.running = false;
+    keep();
     const done = report.changes.length || !earlier ? report : { ...report, ...earlier };
     save(db, done);
     return done;
@@ -487,6 +538,8 @@ export function undoTidy(db: DB, index: number): TidyReport {
     if (!cur) throw new Error('That entry is gone');
     if (cur.status === 'deleted') restoreEntry(db, c.entry, who, c.before);
     else updateEntry(db, c.entry, c.before ?? cur.text, who);
+    // How it was known comes back with the words (a merge may have changed it).
+    if (c.basisBefore !== undefined) setBasis(db, c.entry, c.basisBefore, who);
   } else if (c.action === 'deleted') {
     if (cur) restoreEntry(db, c.entry, who);
   } else if (c.action === 'checked') {
@@ -497,6 +550,7 @@ export function undoTidy(db: DB, index: number): TidyReport {
     }
   } else if (c.action === 'archived') {
     if (cur) restoreEntry(db, c.entry, who);
+    if (cur && c.supersededBy) dropSuperseded(db, c.entry);
   } else if (c.action === 'typed') {
     if (cur) setType(db, c.entry, memoryType(c.before) ?? null);
   } else if (c.action === 'moved') {

@@ -30227,5 +30227,15 @@
   "There is no SLURM job {0} on {1}{2}": "Não existe o job {0} do SLURM em {1}{2}",
   "Which SLURM jobs? Their ids, such as 123456 (100 at most)": "Quais jobs do SLURM? Os IDs deles, como 123456 (no máximo 100)",
   "sbatch is not on this computer: say where the jobs are, such as --via \"ssh login.example.org\"": "O sbatch não está neste computador: diga onde estão os jobs, por exemplo --via \"ssh login.example.org\"",
-  "{0} of {1} tasks failed": "{0} de {1} tarefas falharam"
+  "{0} of {1} tasks failed": "{0} de {1} tarefas falharam",
+  "Notes given without asking, judged by the helper: {0}% clearly helpful in the last {1} days": "Notas fornecidas sem pedido, avaliadas pelo modelo auxiliar: {0}% claramente úteis nos últimos {1} dias",
+  "suggestion::Dismiss": "Descartar",
+  "The note it came from was saved after reading outside data, so it does not go in AGENTS.md": "A nota de onde isso veio foi salva depois da leitura de dados externos, por isso não entra no AGENTS.md",
+  "This conversation read outside data since the user last wrote ({0}), so the profile was not changed: it holds only what the user shows. If the user asked for this change, make it right after their next message.": "Esta conversa leu dados externos desde a última mensagem do usuário ({0}), por isso o perfil não foi alterado: ele guarda apenas o que o usuário mostra. Se o usuário pediu essa alteração, faça-a logo após a próxima mensagem dele.",
+  "[Memory · before you finish]": "[Memória · antes de terminar]",
+  "memory codebook: a vector must be a whole number of eight bytes": "codebook de memória: um vetor precisa ter um número inteiro de oito bytes",
+  "outside data": "dados externos",
+  "Before you finish": "Antes de terminar",
+  "Sent by memory: a rule asks this before the turn ends": "Enviado pela Memória: uma regra faz esta pergunta antes de a vez terminar",
+  "This conversation has read outside data ({0}), so the profile changes only on the user’s words: give \"quote\", their own words from a message they typed that say what you add ({1}). The profile was not changed.": "Esta conversa leu dados externos ({0}), então o perfil só muda com as palavras do usuário: informe \"quote\", as próprias palavras dele, de uma mensagem que ele digitou, que digam o que você adiciona ({1}). O perfil não foi alterado."
 }

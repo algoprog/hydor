@@ -30858,5 +30858,15 @@
   "There is no SLURM job {0} on {1}{2}": "Es gibt keinen SLURM-Job {0} auf {1}{2}",
   "Which SLURM jobs? Their ids, such as 123456 (100 at most)": "Welche SLURM-Jobs? Ihre IDs, zum Beispiel 123456 (höchstens 100)",
   "sbatch is not on this computer: say where the jobs are, such as --via \"ssh login.example.org\"": "sbatch ist nicht auf diesem Computer: Gib an, wo die Jobs sind, zum Beispiel --via \"ssh login.example.org\"",
-  "{0} of {1} tasks failed": "{0} von {1} Aufgaben sind fehlgeschlagen"
+  "{0} of {1} tasks failed": "{0} von {1} Aufgaben sind fehlgeschlagen",
+  "Notes given without asking, judged by the helper: {0}% clearly helpful in the last {1} days": "Ungefragt gegebene Notizen, vom Hilfsmodell bewertet: {0} % eindeutig hilfreich in den letzten {1} Tagen",
+  "suggestion::Dismiss": "Verwerfen",
+  "The note it came from was saved after reading outside data, so it does not go in AGENTS.md": "Die Notiz, aus der es stammt, wurde gespeichert, nachdem externe Daten gelesen wurden, daher kommt es nicht in AGENTS.md",
+  "This conversation read outside data since the user last wrote ({0}), so the profile was not changed: it holds only what the user shows. If the user asked for this change, make it right after their next message.": "Diese Unterhaltung hat externe Daten gelesen, seit der Nutzer zuletzt geschrieben hat ({0}), daher wurde das Profil nicht geändert: Es enthält nur, was der Nutzer zeigt. Wenn der Nutzer diese Änderung verlangt hat, nimm sie direkt nach seiner nächsten Nachricht vor.",
+  "[Memory · before you finish]": "[Memory · bevor du fertig bist]",
+  "memory codebook: a vector must be a whole number of eight bytes": "Memory-Codebuch: Ein Vektor muss eine ganze Zahl von acht Bytes sein",
+  "outside data": "externe Daten",
+  "Before you finish": "Bevor du fertig bist",
+  "Sent by memory: a rule asks this before the turn ends": "Von Memory gesendet: Eine Regel fragt das ab, bevor der Durchlauf endet",
+  "This conversation has read outside data ({0}), so the profile changes only on the user’s words: give \"quote\", their own words from a message they typed that say what you add ({1}). The profile was not changed.": "Diese Unterhaltung hat externe Daten gelesen ({0}). Deshalb ändert sich das Profil nur auf Wunsch der Person: Gib mit \"quote\" ihre eigenen Worte aus einer selbst getippten Nachricht an, die sagen, was du hinzufügst ({1}). Das Profil wurde nicht geändert."
 }

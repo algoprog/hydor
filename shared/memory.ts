@@ -145,8 +145,8 @@ export interface MemoryChange {
   /** For "expiry": the end date set (none: taken away), and the one before. */
   expiresAt?: number;
   expiredBefore?: number;
-  /** For "checked": how it was known before. */
-  basisBefore?: MemoryBasis;
+  /** For "checked", and an "updated" that may have changed it: how it was known before (null: it did not say). */
+  basisBefore?: MemoryBasis | null;
   /** For "checked" against the code: the drift and the commit it had, to put back when undone. */
   driftBefore?: MemoryDrift;
   commitBefore?: string;
@@ -159,6 +159,8 @@ export interface MemoryChange {
   why?: string;
   /** The conversation it was learned from, or that showed it wrong or true (the tidy-up). */
   session?: string;
+  /** For "archived" because a later note replaced it: that note. */
+  supersededBy?: number;
   source: MemorySource;
   /** Undone since. */
   undone?: boolean;
@@ -209,6 +211,18 @@ export interface TidyReport {
   /** A step after the near-copies (checking against the code, moving notes, notes into the wiki, AGENTS.md) that stopped, and why. */
   upkeepError?: string;
   error?: string;
+  /** Rewrites the helper wrote that were not applied: each would have lost something the note says that must be kept. */
+  kept?: KeptRewrite[];
+  /** The pairs of notes asked about for one replacing the other, and those left because the older is known better. */
+  supersede?: { pairs: number; held: number };
+}
+
+/** A helper's rewrite of a note that was not applied, and what it would have lost. */
+export interface KeptRewrite {
+  entry: number;
+  /** The step that wrote it: tidy, learn, drift, supersede, agentsmd. */
+  step: string;
+  missing: string[];
 }
 
 export interface MemoryState {
@@ -280,4 +294,17 @@ export interface AgentsSuggestion {
   text: string;
   at: number;
   status: 'pending' | 'applied' | 'dismissed';
+}
+
+/** The helper's judgement of notes given without asking: counts over the last `days`, by day too. */
+export interface MemoryQuality {
+  days: number;
+  judged: number;
+  /** Judged clearly helpful (2), related but not needed (1) and unrelated (0). */
+  helpful: number;
+  related: number;
+  unrelated: number;
+  /** helpful / judged, or null with nothing judged. */
+  share: number | null;
+  byDay: { day: string; judged: number; helpful: number }[];
 }

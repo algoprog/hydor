@@ -9,9 +9,11 @@
 // something new, the helper model tidies memory up and, unless that is turned off, learns from the conversations
 // since (tidy.ts); notes past their end date go within minutes. Settings → Memory turns it off for all sessions, a session's menu for one. Claude Code's and Codex's
 // own memories stay off in the sessions the app runs: these notes are the one memory every agent shares.
+// A sample of what memory gave is judged each day (quality.ts).
 // While a session works, what newly bears on a message comes with it, and what is about the files its agent touches
 // comes as it touches them (Claude Code's hook, Custom's tools) or with the next message (deliver.ts); nothing twice
 // (given.ts). When a turn ends, what the agent used of what it was given counts as used.
+import { MEMORY_END_HEAD, memoryEndNoticeOf } from '../../shared/app-notice.ts';
 import { joinedNews } from '../../shared/children.ts';
 import type { Agent, TimelineItem } from '../../shared/types.ts';
 import { CONSOLE_ID } from '../agents/acp.ts';
@@ -19,11 +21,16 @@ import type { Deps, Feature, SpawnAdditions } from '../features/types.ts';
 import { sessionExtra } from '../sessionExtra.ts';
 import { wikiDeliverySpace, wikiLines } from '../wiki/deliver.ts';
 import { ADD_BUDGET, memClass, messageAdditions } from './deliver.ts';
+import { atWork, endCheck, endChecked, endsInterrupted, endTuning, hasEndItems, raise, taskEndedIn } from './end.ts';
 import { kick, requestVector, warmMeaning, watchNotes } from './embed.ts';
 import { noteChanges } from './extract.ts';
-import { addTouched, askRef, blockIds, blocksOf, clearGiven, dropGiven, givenRefs, idsOf, moveGiven, noteBlock, noteEpoch, noteRef, recordGiven, runRef, seeCompactions, seeUses, takeTouched, touchedFiles } from './given.ts';
+import { addTouched, askRef, blockIds, blocksOf, clearGiven, dropGiven, givenRefs, idsOf, moveGiven, noteBlock, noteEpoch, noteRef, pointerRef, recordGiven, runRef, seeCompactions, seeUses, takeTouched, touchedFiles } from './given.ts';
+import { childPackage, childTuning } from './child.ts';
 import { memoryBlock, memoryParts } from './inject.ts';
+import { memoryTuning } from './search.ts';
 import { memoryRoutes } from './routes.ts';
+import { sweepExplore } from './explore.ts';
+import { sweepQuality } from './quality.ts';
 import { actsOf, addActs, takeActs } from './triggers.ts';
 import { cursorOf, expireDue, keepBlock, keptBlock, learnOn, markGiven, memoryOn, sessionMemoryOn, setCursor, sweep, tidyOn, words } from './store.ts';
 import { helperAsk, tidy, tidyDue, titlesFor, untitled } from './tidy.ts';
@@ -141,6 +148,36 @@ async function readTurns(d: Deps, key: string) {
   if (noteChanges(db, { key, items }).changes.length) changed(d);
 }
 
+/**
+ * A turn of Codex or an ACP agent (not Claude Code, whose Stop hook does this, nor Custom, which asks before its turn
+ * ends) ended: when a rule's end probe holds, the agent is sent the reminder as a notice of the app (shared/app-notice.ts),
+ * so it goes on with one more turn. Never at the end of a turn that such a notice started, so the agent is asked once and
+ * the turn after it ends in peace.
+ */
+export async function endNotice(d: Deps, t: { key: string; agent: Agent }): Promise<'sent' | undefined> {
+  const s = d.sessions.summary(t.key);
+  if (!s || s.agent === 'claude' || isCustom(s) || !s.cwd || !endTuning.on || !endChecked(d.db, t.key) || !hasEndItems(d.db)) return undefined;
+  // Only a session that is up and idle: a new turn already began (it ends on its own), or the session was stopped.
+  if (s.live?.status !== 'idle') return undefined;
+  // A turn the user stopped is not one that came to its end.
+  if (d.sessions.stoppedByUser?.(t.key)) return undefined;
+  const tl = await d.sessions.timeline(t.key);
+  await tl.readMore();
+  const items = tl.parser.items;
+  if (endsInterrupted(items)) return undefined;
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    if (it.kind !== 'user') continue;
+    if (memoryEndNoticeOf(it.text)) return undefined;
+    break;
+  }
+  const r = await endCheck(d.db, { key: t.key, cwd: s.cwd, items, cls: 'full', atWork: atWork(d.sessions, t.key), taskEnded: taskEndedIn(d.sessions, t.key) });
+  if (!r) return undefined;
+  await d.sessions.send(t.key, `${MEMORY_END_HEAD}\n${r.text}`);
+  raise(t.key, r);
+  return 'sent';
+}
+
 export const memory: Feature = {
   id: 'memory',
   routes: memoryRoutes,
@@ -176,14 +213,27 @@ export const memory: Feature = {
         : [];
     // A session that goes on within the hour keeps the instructions it had: what they give stays out of the message too.
     const kept = s.key ? keptBlock(d.db, s.key, 'stable', 0) : null;
-    const parts = await memoryParts(d.db, { cwd: s.cwd, key: s.key, session: s.resume, query, exclude: [...idsOf(refs), ...(kept ? blockIds(kept) : [])], wiki });
+    // A Hydor subagent starts with a package searched by its brief in parts and the lead's rules (child.ts), not by the whole brief.
+    const lead = typeof s.extra.parent === 'string' ? s.extra.parent : undefined;
+    const pack = memoryTuning.childPackage && lead && !s.resume && typedPrompt ? await childPackage(d.db, { cwd: s.cwd, lead, brief: typedPrompt }) : null;
+    const parts = await memoryParts(d.db, {
+      cwd: s.cwd,
+      key: s.key,
+      session: s.resume,
+      query,
+      exclude: [...idsOf(refs), ...(kept ? blockIds(kept) : [])],
+      wiki,
+      ...(pack ? { package: { found: pack.found, notes: childTuning.notes, chars: childTuning.chars } } : {}),
+    });
     const stable = await blockFor(d, s.key, 'stable', 0, async () => parts.stable);
     if (!s.key) recordGiven(d.db, holder, parts.stableIds.map(noteRef));
     // The message it starts with had its notes now: the message's own search is not made again for it (aboutMessage).
-    recordGiven(d.db, holder, [...parts.requestIds.map(noteRef), ...parts.wikiRefs, ...(s.prompt?.trim() ? [askRef(s.prompt)] : [])]);
+    recordGiven(d.db, holder, [...parts.requestIds.map(noteRef), ...parts.pointerIds.map(pointerRef), ...parts.wikiRefs, ...(s.prompt?.trim() ? [askRef(s.prompt)] : [])]);
     markGiven(d.db, [...(stable.made ? parts.stableIds : []), ...parts.requestIds]);
     // Claude Code hears of the notes about the files it touches as it touches them (claude.ts adds the hook).
-    const hook: Record<string, string> = s.agent === 'claude' && s.extra.confidential !== true ? { HYDOR_MEMORY_HOOKS: '1' } : {};
+    // And, unless the session is a Hydor subagent's, its Stop hook for what a rule asks before a turn is done (end.ts).
+    const hook: Record<string, string> =
+      s.agent === 'claude' && s.extra.confidential !== true ? { HYDOR_MEMORY_HOOKS: '1', ...(endTuning.on && !s.extra.parent ? { HYDOR_MEMORY_END_HOOK: '1' } : {}) } : {};
     return { ...own, env: { ...own.env, ...hook }, instructions: [stable.text], ...(parts.request ? { notes: [parts.request] } : {}) };
   },
   async context(s, d) {
@@ -248,6 +298,8 @@ export const memory: Feature = {
     // marked as read, so turning it back on does not reach back into them.
     if (t.external || t.status !== 'idle') return;
     schedule(d, t.key);
+    // Codex and ACP agents have no hook that holds a turn open: what a rule asks before it is done comes as a message.
+    void endNotice(d, t).catch((e) => console.warn(`[memory] ${t.key}: end of a turn: ${(e as Error)?.message ?? e}`));
   },
   start(d) {
     watchNotes(d.db);
@@ -270,6 +322,8 @@ export const memory: Feature = {
     const daily = () => {
       try {
         sweep(d.db);
+        sweepQuality(d.db);
+        sweepExplore(d.db);
       } catch (e) {
         console.warn(`[memory] sweep: ${(e as Error).message}`);
       }

@@ -303,6 +303,9 @@ On a Mac, the app puts the command on your PATH by itself.
   project) and your documents, in one memory: a project's Memory tab lists all three together, with one search over them.
   Agents can look through all your projects, and a project can keep itself to itself.
 - A project's existing history (files, notes, conversations, commits, documents) can build its wiki in minutes, with progress and Stop.
+- A kept rule comes back when it applies: before the command it is about, or as a turn ends with what it asks left
+  undone (changes not committed, no time given). A note counts as yours only with your own words, and what an agent
+  read on a page or in an email never becomes a rule.
 - About once a day, what each project's conversations settled goes into its wiki, and after a hard task an agent can
   propose its method as a skill. Read, edit and delete all of it ([memory](docs/guide/06-memory.md),
   [wiki memory](docs/guide/28-wiki-memory.md), [how memory works](docs/memory.md)).

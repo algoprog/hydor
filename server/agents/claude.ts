@@ -219,6 +219,14 @@ const MEMORY_ACT_SCRIPT = `let b='';process.stdin.setEncoding('utf8');process.st
 /** The calls whose rules memory hears of: shell commands and the MCP tools. */
 const MEMORY_ACT_TOOLS = 'Bash|mcp__.+';
 
+/**
+ * Memory's hook when Claude Code is about to stop (server/memory/end.ts): it sends the stop's own fields (`stop_hook_active`,
+ * the last thing the agent said, the folder) and prints the app's answer: nothing, or a refusal to stop once with the rules
+ * the turn left open (`{"decision":"block","reason":…}`). The same bearer as the other memory hooks, inherited at runtime.
+ * It answers within 5 s (the hook's limit is 8): a stop is never held up longer, and goes on as it was if the app does not answer.
+ */
+const MEMORY_END_SCRIPT = `let b='';process.stdin.setEncoding('utf8');process.stdin.on('data',x=>{if(b.length<1048576)b+=x});process.stdin.on('end',()=>{try{const v=JSON.parse(b);if(v.stop_hook_active===true)return;const u=new URL(process.argv[1]);const d=JSON.stringify({session_id:v.session_id,stop_hook_active:false,cwd:typeof v.cwd==='string'?v.cwd:undefined,last_assistant_message:typeof v.last_assistant_message==='string'?v.last_assistant_message.slice(-20000):undefined});setTimeout(()=>process.exit(0),5000).unref();const q=require('http').request({host:u.hostname,port:u.port,path:u.pathname,method:'POST',timeout:5000,headers:{'content-type':'application/json','content-length':Buffer.byteLength(d),authorization:'Bearer '+process.env.HYDOR_MEMORY_HOOK_TOKEN}},r=>{let o='';r.setEncoding('utf8');r.on('data',x=>o+=x);r.on('end',()=>{if(r.statusCode===200)process.stdout.write(o)})});q.on('error',()=>{});q.on('timeout',()=>q.destroy());q.end(d)}catch{}});`;
+
 // A synchronous command hook sends only bounded fields; its bearer is inherited at runtime, never written in settings.
 const WIKI_HOOK_SCRIPT = `let b='';process.stdin.setEncoding('utf8');process.stdin.on('data',x=>{if(b.length<1048576)b+=x});process.stdin.on('end',async()=>{try{const v=JSON.parse(b);if(v.trigger!=='auto'||!['PreCompact','PostCompact'].includes(v.hook_event_name))return;const body={session_id:v.session_id,hook_event_name:v.hook_event_name,trigger:v.trigger,...(typeof v.compact_summary==='string'?{compact_summary:v.compact_summary.slice(0,12000)}:{})};await fetch(process.argv[1],{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+process.env.HYDOR_WIKI_HOOK_TOKEN},body:JSON.stringify(body),signal:AbortSignal.timeout(18000)})}catch{}});`;
 
@@ -260,6 +268,11 @@ export function claudeSpec(o: ClaudeOpts, env: Record<string, string>): RunSpec 
     // And the rules about the command or tool it is about to use (memory_triggers).
     const act = { type: 'command', command: process.execPath, args: ['-e', MEMORY_ACT_SCRIPT, `http://127.0.0.1:${config.port}/agent/claude/memory-act`], timeout: 5 };
     hooks.PreToolUse = [{ matcher: MEMORY_ACT_TOOLS, hooks: [act] }];
+    // And what a rule asks before the turn is done (end items): checked when it is about to stop, never for a Hydor subagent (index.ts).
+    if (env.HYDOR_MEMORY_END_HOOK === '1') {
+      const end = { type: 'command', command: process.execPath, args: ['-e', MEMORY_END_SCRIPT, `http://127.0.0.1:${config.port}/agent/claude/memory-end`], timeout: 8 };
+      hooks.Stop = [{ hooks: [end] }];
+    }
   }
   const extra = settingsOf(o.add?.args ?? []);
   const settings: Record<string, unknown> = { ...extra.settings };

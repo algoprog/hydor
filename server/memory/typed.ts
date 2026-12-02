@@ -1,7 +1,9 @@
 // What a person typed in a message: the app's notes, files they attached, pasted text, and what other sessions and the
 // programs put into a turn (a subagent's reply, a task notification, "Continue where you left off") are not it. Shared
-// by what learns from the person's words (suggest/texts.ts) and by memory's search for a message (index.ts).
+// by what learns from the person's words (suggest/texts.ts), by memory's search for a message (index.ts) and by the
+// judged sample (quality.ts).
 import { isAppNotice } from '../../shared/app-notice.ts';
+import { splitRunMessage } from '../../shared/automations.ts';
 import { ownWords } from './learn.ts';
 
 // What the app, other sessions and the programs put into a user's turn (never typed).
@@ -65,6 +67,16 @@ function stripped(text: string): string {
 export function cleanUser(text: string): string {
   const t = stripped(text);
   return INJECTED.test(t) ? '' : t;
+}
+
+/** An option the user clicked on a card of an agent's reply: the agent's words, not typed ones. */
+const PICKED = /^(?:I[’']ll go with:|Me quedo con:|Je choisis :|Vou com:|Ich entscheide mich für:|Διαλέγω:|こちらにします：|我选：)/;
+
+/** What the user typed in a message ('' for the app's notices, runs of tasks, replies of other agents, clicks and commands). */
+export function typedWords(text: string): string {
+  if (isAppNotice(text) || splitRunMessage(text) || !requestText(text)) return '';
+  const t = cleanUser(text);
+  return !t || t.startsWith('/') || PICKED.test(t) ? '' : t;
 }
 
 /** A message that ends with this and is shorter than CONTINUE_MAX characters is the app's, not the person's (an account switch's notice). */

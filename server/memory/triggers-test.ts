@@ -231,7 +231,8 @@ test('triggers: kept for a note, replaced, listed; the notes that fire are the p
   assert.deepEqual(ids([{ command: 'npm run build', cwd: wt }]), [], '@project in a worktree');
   assert.deepEqual(ids([{ command: 'git tag -a v1', cwd: repo }]), [mine.id], 'the user’s own');
   assert.deepEqual(ids([{ command: 'git tag -a v1', cwd: other }], null), [mine.id], 'in no project: the user’s own still');
-  assert.deepEqual(ids([{ command: 'git commit', cwd: repo }], null), [], 'a project’s rules need the project');
+  assert.deepEqual(ids([{ command: 'git commit', cwd: tmp }], null), [], 'a project’s rules need the project');
+  assert.deepEqual(ids([{ command: 'git commit', cwd: repo }], null), [pitfall.id, expired.id].sort((a, b) => a - b), 'a command that runs in a project’s folder brings that project’s rules, from a session of none');
   assert.deepEqual(ids([{ tool: 'mcp__hydor__ui_screenshot', cwd: repo }]), [pitfall.id]);
   const both = order([{ command: 'git commit && npm run build', cwd: repo }]);
   assert.equal(both.length, 3);
@@ -494,7 +495,10 @@ test('the commands a turn ran are kept for the next message, and its rule notes 
 
 // ---- remember -----------------------------------------------------------------------------------------------------------
 
-const ctxOf = (key: string, cwd: string): RunCtx => ({ runId: 'r', key, agent: 'claude', cwd, deps: { db, broadcast: () => {}, sessions: { summary: () => null } } as unknown as RunCtx['deps'] });
+/** What the user typed in every session here: what a "user" rule quotes. */
+const SAID = 'Never use pkill -f. Always tag releases with an annotated tag. Release notes come from the CHANGELOG. Never run gh release create before the tag.';
+const timeline = async () => ({ parser: { items: [{ kind: 'user', id: 'u1', text: SAID }] } });
+const ctxOf = (key: string, cwd: string): RunCtx => ({ runId: 'r', key, agent: 'claude', cwd, deps: { db, broadcast: () => {}, sessions: { summary: () => null, timeline } } as unknown as RunCtx['deps'] });
 const tools = (key: string, cwd: string) => {
   const ctx = ctxOf(key, cwd);
   const by = (name: string) => memoryTools(ctx).find((t) => t.name === name)!;
@@ -519,32 +523,33 @@ test('remember: when and hard are checked before anything is saved, kept on repl
   await reject({ text: 'Never do x3 now.', scope: 'global', when: ['npm run build @project'] }, /@project is for notes about a project/);
   await reject({ text: 'Never do x4 now.', scope: 'session', when: ['wrangle deploy'] }, /session note takes no "when"/);
   await reject({ text: 'Never do x5 now.', scope: 'repo', basis: 'checked', hard: true, when: ['pkill -f'] }, /basis "user"/);
-  await reject({ text: 'Never do x6 now.', scope: 'repo', basis: 'user', hard: true }, /needs "when"/);
+  await reject({ text: 'Never use pkill on x6.', scope: 'repo', basis: 'user', quote: 'Never use pkill -f', hard: true }, /needs "when"/);
   await reject({ text: 'Never do x7 now.', scope: 'repo', when: ['tool:two words'] }, /tool name|tool pattern/);
   assert.equal(store.entries(db, {}).length, before, 'nothing saved');
   // Hard, from the user's word.
-  const hard = await remember({ text: 'Never use pkill -f: stop a process by its PID.', scope: 'repo', basis: 'user', hard: true, when: ['pkill -f'] });
+  const hard = await remember({ text: 'Never use pkill -f: stop a process by its PID.', scope: 'repo', basis: 'user', quote: 'Never use pkill -f', hard: true, when: ['pkill -f'] });
   assert.match(hard, /the first such call in each session is refused once with this note as the reason\.$/);
   const hid = idIn(hard);
   assert.ok(triggersOf(db, [hid]).get(hid)![0].hard);
   assert.match(await recall({ query: 'pkill by PID' }), /when: pkill -f \(hard\)/);
   // The user's own note: patterns, no @project.
-  const mine = await remember({ text: 'Always tag releases with an annotated tag.', scope: 'global', basis: 'user', when: ['git tag'] });
+  const mine = await remember({ text: 'Always tag releases with an annotated tag.', scope: 'global', basis: 'user', quote: 'Always tag releases', when: ['git tag'] });
   assert.ok(triggersOf(db, [idIn(mine)]).get(idIn(mine))!.length === 1);
   // replaces keeps the patterns; new ones replace; [] takes them away; hard alone changes the flag.
   await remember({ text: 'Run gh release create only after the tag is pushed and the build is green.', replaces: id });
   assert.deepEqual(triggersOf(db, [id]).get(id)!.map(whenText), ['gh release create', 'git push --tags'], 'kept');
   assert.match(await remember({ text: 'Run gh release create only after the tag is pushed and CI is green.', replaces: id, when: ['gh release create @project'] }), /^Updated #\d+ \(this project\)\. It comes to an agent about to run: gh release create @project\.$/);
   assert.deepEqual(triggersOf(db, [id]).get(id)!.map(whenText), ['gh release create @project'], 'replaced');
-  await reject({ text: 'Make it hard without the word.', replaces: id, hard: true }, /basis "user"/);
-  await remember({ text: 'Never run gh release create before the tag is pushed.', replaces: id, basis: 'user', hard: true });
+  await reject({ text: 'Make it hard without the word.', replaces: id, basis: 'checked', hard: true }, /basis "user"/);
+  const word = { basis: 'user', quote: 'Never run gh release create before the tag' };
+  await remember({ text: 'Never run gh release create before the tag is pushed.', replaces: id, ...word, hard: true });
   assert.ok(triggersOf(db, [id]).get(id)![0].hard, 'hard alone: the patterns it has');
-  await remember({ text: 'Never run gh release create before the tag is pushed (soft now).', replaces: id, hard: false });
+  await remember({ text: 'Never run gh release create before the tag is pushed (soft now).', replaces: id, ...word, hard: false });
   assert.ok(!triggersOf(db, [id]).get(id)![0].hard);
-  await remember({ text: 'Release notes come from the CHANGELOG.', replaces: id, when: [] });
+  await remember({ text: 'Release notes come from the CHANGELOG.', replaces: id, ...word, when: [] });
   assert.equal(triggersOf(db, [id]).size, 0, '[] takes them away');
   // The same words again: the kept note takes the patterns when it has none.
-  assert.match(await remember({ text: 'Release notes come from the CHANGELOG.', scope: 'repo', when: ['changelog-tool run'] }), /^Already remembered as #\d+\. It comes to an agent about to run: changelog-tool run\.$/);
+  assert.match(await remember({ text: 'Release notes come from the CHANGELOG.', scope: 'repo', ...word, when: ['changelog-tool run'] }), /^Already remembered as #\d+\. It comes to an agent about to run: changelog-tool run\.$/);
   assert.equal(triggersOf(db, [id]).get(id)!.length, 1);
   // A rule that fires: the note reaches an agent about to run the command.
   assert.equal(actNow(db, { key: 'claude:rem2', project: repo, act: { command: 'pkill -f node', cwd: repo }, cls: 'full' }).kind, 'deny');

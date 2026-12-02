@@ -1,8 +1,9 @@
 // Settings → Memory → Learning: learning from conversations and the tidy-up, by itself about once a day: when it
-// last ran, what it changed (each change undoable), and running it now.
+// last ran, what it changed (each change undoable), and running it now; and how often notes given without asking were
+// judged helpful.
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { MessageSquare, Sparkles, Undo2 } from 'lucide-react';
-import type { AgentsSuggestion, MemoryChange, MemoryState } from '@shared/memory';
+import type { AgentsSuggestion, MemoryChange, MemoryQuality, MemoryState } from '@shared/memory';
 import { changeSummary } from '@shared/memory';
 import { Badge, Button, cx, Dialog, IconButton, Switch, Throbber } from '../../components/ui';
 import { api, post, put } from '../../lib/api';
@@ -110,11 +111,24 @@ function SuggestionRow({ s, onDone }: { s: Suggestion; onDone: () => void }) {
           Add
         </Button>
         <Button size="sm" variant="ghost" onClick={() => void act('dismiss')}>
-          Dismiss
+          <span data-i18n="suggestion">Dismiss</span>
         </Button>
       </div>
     </div>
   );
+}
+
+/** How often notes given without asking were judged clearly helpful, over the last days; nothing before one was judged. */
+function QualityLine() {
+  const version = useMemory((s) => s.version);
+  const [q, setQ] = useState<MemoryQuality | null>(null);
+  useEffect(() => {
+    api<MemoryQuality>('/api/memory/quality')
+      .then(setQ)
+      .catch(() => {});
+  }, [version]);
+  if (!q || q.share == null) return null;
+  return <div className="px-4 py-3 text-[12.5px] leading-snug text-fg-3">{`Notes given without asking, judged by the helper: ${Math.round(q.share * 100)}% clearly helpful in the last ${q.days} days`}</div>;
 }
 
 /** How the latest tidy-up went, in one short line. */
@@ -159,6 +173,19 @@ export function LearningGroup() {
     return () => clearInterval(t);
   }, [r?.running]);
   const off = !!st && !st.enabled;
+  // Why a part of the last tidy-up stopped, a line each; with none, the row has nothing under it.
+  const stopped = [
+    r?.learnError && r.learnError !== r.error && !r.running && (
+      <div key="learn" className="text-[12.5px] leading-snug text-warn">
+        Learning from conversations stopped: {r.learnError}
+      </div>
+    ),
+    r?.upkeepError && !r.running && (
+      <div key="upkeep" className="text-[12.5px] leading-snug text-warn">
+        Some upkeep steps stopped: {r.upkeepError}
+      </div>
+    ),
+  ].filter(Boolean);
   const now = () =>
     post('/api/memory/tidy')
       .then(() => (toast('Tidying up: this takes a minute or two'), reloadState()))
@@ -203,9 +230,9 @@ export function LearningGroup() {
               </>
             }
           >
-            {r?.learnError && r.learnError !== r.error && !r.running && <div className="text-[12.5px] leading-snug text-warn">Learning from conversations stopped: {r.learnError}</div>}
-            {r?.upkeepError && !r.running && <div className="text-[12.5px] leading-snug text-warn">Some upkeep steps stopped: {r.upkeepError}</div>}
+            {stopped.length > 0 ? stopped : null}
           </Row>
+          <QualityLine />
         </>
       )}
       <Dialog open={open && !!r} onClose={() => setOpen(false)} title="What the last tidy-up changed" width={560}>

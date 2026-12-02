@@ -2,7 +2,8 @@
 // run build @project") or a tool's name ("tool:ui_screenshot"). When an agent is about to run a command or call a tool
 // that one of those names, the note comes with it: Claude Code's PreToolUse hook adds it to the call (or refuses the
 // call once, for a rule the user said as never or always), Custom asks before each shell or tool call, Codex and ACP
-// agents get the notes of the commands a turn ran with the next message. SQL and string matching only, no model, so a
+// agents get the notes of the commands a turn ran with the next message. The `end:` items are checked when a turn ends
+// (end.ts), not before a call. SQL and string matching only, no model, so a
 // command is answered in a few milliseconds; the helper is asked only in the tidy-up (triggers-backfill.ts).
 //
 // The grammar of a `when` item (`parseWhen`):
@@ -12,6 +13,11 @@
 //   "tool:ui_screenshot"  a tool whose name is that, or ends in __ui_screenshot.
 //   "… @project"          only when the command's working folder (the hook's cwd, moved by each `cd` before the segment)
 //                         is inside the note's own project folder, not in a worktree or another folder.
+//   "end:uncommitted"     when a turn ends: files the turn edited, in a git repository, are still not committed.
+//   "end:eta"             when a turn ends: the final reply names a clock time and no time from now.
+//   "end:after <act> [unless <act>]"   when a turn ends: an <act> ran in the turn and no `unless` act ran after it. An act is
+//                         command words as above ("git push * main": a `*` stands for any words), "tool:<name>" or
+//                         "edit:<glob>" (a file the turn edited). The probes are in end.ts; a bare "end" is refused.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -22,9 +28,11 @@ import type { DB } from '../db.ts';
 import { runOf } from '../mcp.ts';
 import { sessionExtra } from '../sessionExtra.ts';
 import type { SessionManager } from '../sessions.ts';
-import { ADD_BUDGET, memClass, type MemClass } from './deliver.ts';
+import { ADD_BUDGET, disputeLines, memClass, type MemClass } from './deliver.ts';
 import { givenRefs, noteRef, recordGiven } from './given.ts';
 import { memoryHookRunOf } from './hook-auth.ts';
+import { actProjects, openProjects, projectIntros } from './other.ts';
+import { isExposed } from './provenance.ts';
 import { entries, markGiven, memorySchema, parentsOf, repoRoot, sessionMemoryOn } from './store.ts';
 
 // ---- what can be tuned ------------------------------------------------------------------------------------------------
@@ -54,21 +62,89 @@ export const actTuning = { hardAfterGiven: true };
 // ---- the grammar ------------------------------------------------------------------------------------------------------
 
 export interface Trigger {
-  kind: 'cmd' | 'tool';
-  /** The command's words joined by single spaces, or the tool's name. */
+  kind: 'cmd' | 'tool' | 'end';
+  /** The command's words joined by single spaces, or the tool's name; for an end item its form without `end:` ("uncommitted", "eta", "after git push * main unless tool:x"). */
   pattern: string;
   /** "@project": only in the note's own project folder. */
   here: boolean;
 }
 
 /** A `when` item as agents write it. */
-export const whenText = (t: Trigger) => `${t.kind === 'tool' ? 'tool:' : ''}${t.pattern}${t.here ? ' @project' : ''}`;
+export const whenText = (t: Trigger) => `${t.kind === 'tool' ? 'tool:' : t.kind === 'end' ? 'end:' : ''}${t.pattern}${t.here ? ' @project' : ''}`;
+
+/** The end forms a note may name (`end:` and one of these). */
+export const END_FORMS = ['uncommitted', 'eta', 'after <act> [unless <act>]'];
+
+/** One act of an `after`/`unless` item: command words, a tool's name, or a glob of files edited. */
+export interface EndAct {
+  kind: 'cmd' | 'tool' | 'edit';
+  pattern: string;
+}
+
+/** What an end item says to check when a turn ends. */
+export type EndForm = { form: 'uncommitted' } | { form: 'eta' } | { form: 'after'; act: EndAct; unless?: EndAct };
+
+export const endActText = (a: EndAct) => `${a.kind === 'tool' ? 'tool:' : a.kind === 'edit' ? 'edit:' : ''}${a.pattern}`;
+
+/** Most runs of `*` and `?` in a glob of an end item (end.ts matches in linear time; this keeps globs readable). */
+export const MAX_GLOB_WILDCARDS = 8;
+
+/** A glob of edited files: `docs/**`, `*.md`, `server/memory/*-test.ts`. */
+const GLOB = /^[A-Za-z0-9_./*?@+-]{1,120}$/;
+
+/** One act of an end item, or why it is not one. */
+function parseAct(text: string, raw: string): { act: EndAct } | { error: string } {
+  const t = text.trim();
+  if (!t) return { error: `“${raw}”: an act is missing: give a command’s words, tool:<name> or edit:<glob>.` };
+  if (/^edit:/i.test(t)) {
+    const glob = t.slice(5).trim();
+    if (!GLOB.test(glob) || /^[*/.?]+$/.test(glob)) return { error: `“${raw}”: an edit act is edit: and a glob of file paths (letters, digits, / . _ - * ?), such as edit:docs/** or edit:*.md; not every file.` };
+    if ((glob.match(/[*?]+/g) ?? []).length > MAX_GLOB_WILDCARDS) return { error: `“${raw}”: at most ${MAX_GLOB_WILDCARDS} wildcards (* or ?) in a glob.` };
+    return { act: { kind: 'edit', pattern: glob } };
+  }
+  if (/^end\b/i.test(t) || / @project$/i.test(t)) return { error: `“${raw}”: an act is plain command words, tool:<name> or edit:<glob>; put @project at the end of the whole item.` };
+  const r = parseWhen(t);
+  if ('error' in r) return { error: r.error };
+  return { act: { kind: r.trigger.kind === 'tool' ? 'tool' : 'cmd', pattern: r.trigger.pattern } };
+}
+
+/** The form an end item's pattern stands for (the stored text), or null when it is none. */
+export function endFormOf(pattern: string): EndForm | null {
+  if (pattern === 'uncommitted' || pattern === 'eta') return { form: pattern };
+  const m = /^after (.+?)(?: unless (.+))?$/.exec(pattern);
+  if (!m) return null;
+  const a = parseAct(m[1], pattern);
+  const u = m[2] ? parseAct(m[2], pattern) : null;
+  if ('error' in a || (u && 'error' in u)) return null;
+  return { form: 'after', act: a.act, ...(u && 'act' in u ? { unless: u.act } : {}) };
+}
+
+/** `end:<rest>`, `rest` as written (no @project): the trigger, or why not. */
+function parseEnd(rest: string, here: boolean, raw: string): { trigger: Trigger } | { error: string } {
+  const r = rest.trim().replace(/\s+/g, ' ');
+  const shown = raw.trim();
+  if (!r) return { error: `“${shown}”: a bare “end” says nothing. Name what to check when the turn ends: end:uncommitted, end:eta or end:after <command> [unless <command>].` };
+  if (/^(uncommitted|eta)$/i.test(r)) return { trigger: { kind: 'end', pattern: r.toLowerCase(), here } };
+  if (/^after\b/i.test(r)) {
+    const body = r.slice(5).trim();
+    // An `unless` with nothing before or after it names no act.
+    if (/^unless\b/i.test(body) || /(?:^| )unless$/i.test(body)) return { error: `“${shown}”: “unless” needs an act on each side: end:after git push * main unless systemctl restart.` };
+    const parts = body.split(/ unless /i);
+    if (parts.length > 2) return { error: `“${shown}”: only one “unless” an item.` };
+    const a = parseAct(parts[0], shown);
+    if ('error' in a) return a;
+    const u = parts.length === 2 ? parseAct(parts[1], shown) : null;
+    if (u && 'error' in u) return u;
+    return { trigger: { kind: 'end', pattern: `after ${endActText(a.act)}${u && 'act' in u ? ` unless ${endActText(u.act)}` : ''}`, here } };
+  }
+  return { error: `“${shown}”: when a turn ends one can check ${END_FORMS.map((f) => `end:${f}`).join(', ')}. ("after" needs a command, a tool or an edit: end:after git push * main unless tool:ui_screenshot.)` };
+}
 
 /**
  * One `when` item as a trigger, or why it is not one. `project`: the note is a project's (only those may say @project).
  */
 export function parseWhen(raw: unknown, o: { project?: boolean } = {}): { trigger: Trigger } | { error: string } {
-  if (typeof raw !== 'string') return { error: 'A "when" item is a string, such as "git commit" or "tool:ui_screenshot".' };
+  if (typeof raw !== 'string') return { error: 'A "when" item is a string, such as "git commit", "tool:ui_screenshot" or "end:uncommitted".' };
   let s = raw.trim().replace(/\s+/g, ' ');
   if (!s) return { error: 'A "when" item is empty.' };
   if (s.length > MAX_PATTERN + 10) return { error: `“${s.slice(0, 40)}…” is too long for a pattern.` };
@@ -80,6 +156,7 @@ export function parseWhen(raw: unknown, o: { project?: boolean } = {}): { trigge
     if (!o.project) return { error: `“${raw.trim()}”: @project is for notes about a project (scope "repo").` };
   }
   if (s.length > MAX_PATTERN) return { error: `“${s.slice(0, 40)}…” is too long for a pattern.` };
+  if (/^end(?::|$)/i.test(s)) return parseEnd(s.slice(4), here, raw);
   if (/^tool:/i.test(s)) {
     const name = s.slice(5).trim();
     if (!/^[A-Za-z][A-Za-z0-9_-]{1,63}$/.test(name)) return { error: `“${raw.trim()}”: a tool pattern is tool: and the tool's name (letters, digits, _ and -), such as tool:ui_screenshot.` };
@@ -91,8 +168,11 @@ export function parseWhen(raw: unknown, o: { project?: boolean } = {}): { trigge
   const words = s.split(' ');
   if (words.length > MAX_PATTERN_WORDS) return { error: `“${raw.trim()}”: at most ${MAX_PATTERN_WORDS} words.` };
   if (words.some((w) => w.length > MAX_WORD)) return { error: `“${raw.trim()}”: a word is too long.` };
-  if (words.length === 1 && (COMMON_ALONE.has(words[0]) || words[0].length < 3))
-    return { error: `“${raw.trim()}”: “${words[0]}” alone fires on too many commands. Add the words that make the case (“${COMMON_ALONE.has(words[0]) ? `${words[0]} commit` : `${words[0]} …`}”).` };
+  // A `*` stands for any words between the others: the words that are left must say something.
+  const real = words.filter((w) => w !== '*');
+  if (!real.length) return { error: `“${raw.trim()}”: a pattern needs the command's words, not only *.` };
+  if (real.length === 1 && (COMMON_ALONE.has(real[0]) || real[0].length < 3))
+    return { error: `“${raw.trim()}”: “${real[0]}” alone fires on too many commands. Add the words that make the case (“${COMMON_ALONE.has(real[0]) ? `${real[0]} commit` : `${real[0]} …`}”).` };
   return { trigger: { kind: 'cmd', pattern: words.join(' '), here } };
 }
 
@@ -335,13 +415,21 @@ export interface Act {
 /** A tool's name is the pattern, or ends in __ and the pattern (mcp__server__tool). */
 export const toolMatches = (pattern: string, tool: string) => tool === pattern || tool.endsWith(`__${pattern}`);
 
-/** Whether a trigger fires on a call. `root`: the note's project folder (for @project). */
-export function fires(t: Trigger, act: Act, root: string | null, home = os.homedir()): boolean {
+/**
+ * Whether a trigger fires on a call. `root`: the note's project folder (for @project). `within`: the note is another
+ * project's than the session's: it fires only on a command that runs in that project's folder (a `cd` or `git -C` there).
+ */
+export function fires(t: Trigger, act: Act, root: string | null, home = os.homedir(), within = false): boolean {
+  // An end item is checked when a turn ends (end.ts), never before a call.
+  if (t.kind === 'end') return false;
+  if (within && (t.kind === 'tool' || !root)) return false;
   if (t.kind === 'tool') return !!act.tool && toolMatches(t.pattern, act.tool) && (!t.here || (!!root && inProject(act.cwd ?? null, root)));
   if (!act.command) return false;
-  const pattern = t.pattern.split(' ');
+  // A `*` stands for any words: the words in order skip them anyway.
+  const pattern = t.pattern.split(' ').filter((w) => w !== '*');
   for (const seg of segmentsWithFolders(act.command, act.cwd ?? null, home)) {
     if (!wordsMatch(pattern, seg.words)) continue;
+    if (within && !(seg.cwd && repoRoot(seg.cwd) === root)) continue;
     if (!t.here || (root && inProject(seg.cwd, root))) return true;
   }
   return false;
@@ -381,13 +469,15 @@ export function setTriggers(db: DB, entry: number, list: Trigger[], o: { hard?: 
   const put = db.prepare('insert or replace into memory_triggers (entry, kind, pattern, here, hard, source) values (?, ?, ?, ?, ?, ?)');
   db.transaction(() => {
     db.prepare('delete from memory_triggers where entry = ?').run(entry);
-    for (const t of list.slice(0, MAX_TRIGGERS)) put.run(entry, t.kind, t.pattern, t.here ? 1 : 0, o.hard ? 1 : 0, o.source ?? 'agent');
+    // Hard stops a call: an end item has none to stop.
+    for (const t of list.slice(0, MAX_TRIGGERS)) put.run(entry, t.kind, t.pattern, t.here ? 1 : 0, o.hard && t.kind !== 'end' ? 1 : 0, o.source ?? 'agent');
   })();
 }
 
-/** Adds triggers to a note's own (the tidy-up's), up to MAX_TRIGGERS in all; those it added. */
+/** Adds triggers to a note's own (the tidy-up's), up to MAX_TRIGGERS in all; those it added. None to an exposed note. */
 export function addTriggers(db: DB, entry: number, list: Trigger[], o: { source: 'agent' | 'auto' }): Trigger[] {
   triggersSchema(db);
+  if (isExposed(db, entry)) return [];
   const have = triggersOf(db, [entry]).get(entry) ?? [];
   const put = db.prepare('insert or ignore into memory_triggers (entry, kind, pattern, here, hard, source) values (?, ?, ?, ?, 0, ?)');
   const added: Trigger[] = [];
@@ -420,7 +510,7 @@ export function triggersOf(db: DB, ids: number[]): Map<number, StoredTrigger[]> 
   const out = new Map<number, StoredTrigger[]>();
   for (let i = 0; i < ids.length; i += 500) {
     const part = ids.slice(i, i + 500);
-    const rows = db.prepare(`select entry, kind, pattern, here, hard, source from memory_triggers where entry in (${part.map(() => '?').join(',')}) order by rowid`).all(...part) as { entry: number; kind: 'cmd' | 'tool'; pattern: string; here: number; hard: number; source: 'agent' | 'auto' }[];
+    const rows = db.prepare(`select entry, kind, pattern, here, hard, source from memory_triggers where entry in (${part.map(() => '?').join(',')}) order by rowid`).all(...part) as { entry: number; kind: 'cmd' | 'tool' | 'end'; pattern: string; here: number; hard: number; source: 'agent' | 'auto' }[];
     for (const r of rows) out.set(r.entry, [...(out.get(r.entry) ?? []), { entry: r.entry, kind: r.kind, pattern: r.pattern, here: !!r.here, hard: !!r.hard, source: r.source }]);
   }
   return out;
@@ -449,20 +539,24 @@ export interface Fired {
 
 /**
  * The notes whose triggers fire on these calls: the active notes of the project (`project`, the session's) and the
- * user's own, hard ones first, then those whose pattern says most, then the most used.
+ * user's own, and those of another project a command runs in (a `cd` or `git -C` into it), hard ones first, then those
+ * whose pattern says most, then the most used. Only `cmd` and `tool` items fire here; `end` items are end.ts's.
  */
 export function firings(db: DB, o: { project: string | null; acts: Act[]; now?: number }): Fired[] {
   triggersSchema(db);
   const now = o.now ?? Date.now();
   if (!o.acts.length) return [];
+  // Another project's rules, unless it keeps its memory to itself (across.ts).
+  const others = openProjects(db, [...new Set(o.acts.flatMap((a) => actProjects(a, o.project)))].slice(0, 4));
+  const projects = [o.project ?? '\u0000', ...others];
   const rows = db
     .prepare(
       `select t.entry as entry, t.kind as kind, t.pattern as pattern, t.here as here, t.hard as hard, e.scope as scope, e.scope_key as scope_key
        from memory_triggers t join memory_entries e on e.id = t.entry
-       where e.status = 'active' and e.kind = 'note' and (e.expires_at is null or e.expires_at > ?)
-         and (e.scope = 'global' or (e.scope = 'repo' and e.scope_key = ?))`,
+       where e.status = 'active' and e.kind = 'note' and t.kind in ('cmd', 'tool') and (e.expires_at is null or e.expires_at > ?)
+         and (e.scope = 'global' or (e.scope = 'repo' and e.scope_key in (${projects.map(() => '?').join(',')})))`,
     )
-    .all(now, o.project ?? '\u0000') as { entry: number; kind: 'cmd' | 'tool'; pattern: string; here: number; hard: number; scope: string; scope_key: string }[];
+    .all(now, ...projects) as { entry: number; kind: 'cmd' | 'tool'; pattern: string; here: number; hard: number; scope: string; scope_key: string }[];
   if (!rows.length) return [];
   const best = new Map<number, { hard: boolean; words: number }>();
   for (const r of rows) {
@@ -470,8 +564,10 @@ export function firings(db: DB, o: { project: string | null; acts: Act[]; now?: 
     // @project belongs to a project's note: a user's own has no folder, so it never fires.
     const root = r.scope === 'repo' ? r.scope_key : null;
     if (t.here && !root) continue;
-    if (!o.acts.some((a) => fires(t, a, root))) continue;
-    const words = t.kind === 'tool' ? 1 : t.pattern.split(' ').length;
+    // Another project's note applies to what runs in that project's folder.
+    const within = !!root && root !== o.project;
+    if (!o.acts.some((a) => fires(t, a, root, os.homedir(), within))) continue;
+    const words = t.kind === 'tool' ? 1 : t.pattern.split(' ').filter((w) => w !== '*').length;
     const was = best.get(r.entry);
     best.set(r.entry, { hard: !!r.hard || !!was?.hard, words: Math.max(words, was?.words ?? 0) });
   }
@@ -483,7 +579,7 @@ export function firings(db: DB, o: { project: string | null; acts: Act[]; now?: 
 }
 
 /** A rule as a line: its text and number, cut to fit `room` (not under 120 characters of text), or null. */
-function line(e: MemoryEntry, room: number): string | null {
+export function line(e: MemoryEntry, room: number): string | null {
   const t = e.text.replace(/\s+/g, ' ');
   const tail = ` [#${e.id}${e.basis === 'inferred' ? ', unchecked' : ''}]`;
   const full = `- ${t}${tail}`;
@@ -508,6 +604,18 @@ export type ActAnswer = { kind: 'none' } | { kind: 'context'; text: string; ids:
  * actTuning.hardAfterGiven false, not given yet) refuses the call once, its text the reason. Records what it gives.
  */
 export function actNow(db: DB, o: { key: string; project: string | null; act: Act; cls?: MemClass; now?: number; mark?: boolean }): ActAnswer {
+  const r = rulesNow(db, o);
+  if (!ADD_BUDGET[o.cls ?? 'full'].touch.notes || !o.act.command) return r;
+  // A command that runs in another project (a `cd` or `git -C` there): that project's profile and the rules the user
+  // stated come once to this session (other.ts), after the rules of the command.
+  const intro = projectIntros(db, { key: o.key, projects: actProjects(o.act, o.project), now: o.now, mark: o.mark });
+  if (!intro) return r;
+  if (r.kind === 'none') return { kind: 'context', text: intro.text, ids: intro.ids };
+  const tail = r.kind === 'deny' && r.text.endsWith(`\n${DENY_TAIL}`) ? `\n${DENY_TAIL}` : '';
+  return { kind: r.kind, text: `${tail ? r.text.slice(0, -tail.length) : r.text}\n\n${intro.text}${tail}`, ids: [...r.ids, ...intro.ids] };
+}
+
+function rulesNow(db: DB, o: { key: string; project: string | null; act: Act; cls?: MemClass; now?: number; mark?: boolean }): ActAnswer {
   const now = o.now ?? Date.now();
   const budget = ADD_BUDGET[o.cls ?? 'full'].touch;
   if (!budget.notes || (!o.act.command && !o.act.tool)) return { kind: 'none' };
@@ -527,10 +635,12 @@ export function actNow(db: DB, o: { key: string; project: string | null; act: Ac
     if (ids.length >= budget.notes) break;
     const l = line(f.entry, room);
     if (!l) continue;
-    lines.push(l);
-    ids.push(f.entry.id);
+    // What disputes the rule comes right after it.
+    const d = disputeLines(db, f.entry.id, { seen: (id) => ids.includes(id) || inViewAlready(db, refs, id), room: room - l.length - 1 });
+    lines.push(`${l}${d.mark}`, ...d.lines);
+    ids.push(f.entry.id, ...d.ids);
     if (stops(f)) stopped.push(f.entry.id);
-    room -= l.length + 1;
+    room -= [l + d.mark, ...d.lines].join('\n').length + 1;
   }
   if (!ids.length) return { kind: 'none' };
   // Given now: not again to this session (a refused call's retry goes through).
@@ -552,14 +662,17 @@ export function actNotes(db: DB, o: { key: string; project: string | null; acts:
   const lines: string[] = [];
   const ids: number[] = [];
   let room = o.chars - ACT_HEAD_LATER.length - 1;
+  let count = 0;
   for (const f of fired) {
-    if (ids.length >= o.notes) break;
-    if (inViewAlready(db, refs, f.entry.id)) continue;
+    if (count >= o.notes) break;
+    if (ids.includes(f.entry.id) || inViewAlready(db, refs, f.entry.id)) continue;
     const l = line(f.entry, room);
     if (!l) continue;
-    lines.push(l);
-    ids.push(f.entry.id);
-    room -= l.length + 1;
+    const d = disputeLines(db, f.entry.id, { seen: (id) => ids.includes(id) || inViewAlready(db, refs, id), room: room - l.length - 1 });
+    lines.push(`${l}${d.mark}`, ...d.lines);
+    ids.push(f.entry.id, ...d.ids);
+    room -= [l + d.mark, ...d.lines].join('\n').length + 1;
+    count++;
   }
   if (!ids.length) return { text: '', refs: [], ids: [] };
   const given = ids.map(noteRef);

@@ -1219,7 +1219,7 @@ export class SessionManager extends EventEmitter {
    * started are at work (in a turn, or with background tasks of their own), or jobs it started wait or run (s.jobs). It is
    * woken as each of its own ends: not finished yet.
    */
-  private stillAtWork(s: SessionSummary): boolean {
+  stillAtWork(s: SessionSummary): boolean {
     // Asked of Jobs too: work found just now may be later than the summary.
     if (s.jobs || this.jobsAtWork?.(s.key)) return true;
     const l = s.live && s.live.status !== 'exited' ? s.live : null;
@@ -2826,6 +2826,11 @@ export class SessionManager extends EventEmitter {
   private limitHits = new Set<string>();
   /** Sessions you stopped yourself, until your next message: they never continue by themselves after a limit. */
   private userStopped = new Set<string>();
+
+  /** Whether you stopped this session's turn yourself (until your next message). */
+  stoppedByUser(key: string): boolean {
+    return this.userStopped.has(key);
+  }
 
   /**
    * Continues the session a minute after its limit lifts; when its usage did not say when, it is read first. Says how
