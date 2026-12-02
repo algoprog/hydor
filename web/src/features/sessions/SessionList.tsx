@@ -136,8 +136,8 @@ const PIN_ZONE = 'zone:pin';
 /** A project's heading, as a place to drop a session: "proj:<project id>". */
 const PROJ = 'proj:';
 /**
- * The row of an active session in its folder or project (it shows there too, beside its row in Active) has this in front
- * of its key for dragging, so no id is in the list twice; Active's row keeps the key.
+ * The second row of an active session, in Pinned or in its folder or project (it shows there too, beside its row in
+ * Active), has this in front of its key for dragging, so no id is in the list twice; Active's row keeps the key.
  */
 const DUP = 'dup:';
 const keyOf = (id: string) => (id.startsWith(DUP) ? id.slice(DUP.length) : id);
@@ -223,9 +223,9 @@ interface RowProps {
   place?: boolean;
   /** In the Pinned group, which says so: no pin mark. */
   inPinned?: boolean;
-  /** The row of an active session in its place (it has one in Active too): its own id to drag by. */
+  /** The row of an active session in Pinned or in its place (it has one in Active too): its own id to drag by. */
   dup?: boolean;
-  /** What the list glides the row by when it is not the session's key (the Active row of a session that shows in its place too). */
+  /** What the list glides the row by when it is not the session's key (the Active row of a session that shows in Pinned or its place too). */
   flip?: string;
 }
 
@@ -586,10 +586,15 @@ function RowShell({ s, active, home, renaming, onRename, onMenu, onMore, menuOpe
 }
 
 const SortableRow = memo(function SortableRow(p: RowProps) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: p.s.key, disabled: p.renaming });
+  const id = p.dup ? DUP + p.s.key : p.s.key;
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id, disabled: p.renaming });
+  // Renaming is of this row alone (Pinned's row of an active session has Active's beside it).
+  const rename = p.onRename;
+  const onRename = useCallback((k: string | null) => rename(k === null ? null : id), [rename, id]);
   return (
     <RowShell
       {...p}
+      onRename={onRename}
       drag={{ ref: setNodeRef, style: { transform: CSS.Transform.toString(transform), transition }, attrs: { ...attributes, ...(listeners as HTMLAttributes<HTMLDivElement>) }, lifted: isDragging }}
     />
   );
@@ -1263,12 +1268,14 @@ export function SessionList({ query }: { query: string }) {
     const snz = out.find((g) => g.kind === 'snoozed');
     if (snz) snz.items.sort((a, b) => (a.snoozedUntil ?? 0) - (b.snoozedUntil ?? 0));
     const act = out.find((g) => g.kind === 'active');
-    pruneActive(new Set(act?.items.map((s) => s.key) ?? []));
+    const inActive = new Set(act?.items.map((s) => s.key) ?? []);
+    pruneActive(inActive);
     if (act) act.items = byManualOrder(act.items, sortActive);
     const pin = out.find((g) => g.kind === 'pinned');
     if (pin) pin.items = byManualOrder(pin.items, (l) => l);
-    // A session still starting cannot be dragged: it is in no group's order.
-    for (const g of out) g.keys = g.items.filter((s) => !isStartingKey(s.key)).map((s) => s.key);
+    // The ids its rows drag by: a session still starting cannot be dragged, so it is in no group's order, and Pinned's
+    // row of an active session has an id of its own (DUP).
+    for (const g of out) g.keys = g.items.filter((s) => !isStartingKey(s.key)).map((s) => (g.kind === 'pinned' && inActive.has(s.key) ? DUP + s.key : s.key));
     return out;
   }, [standIns, byKey, order, filter, agentFilter, spaceFilter, nest, byFolder, spaces, unpicked, places, groupTime, folderNames, origins, folders]);
 
@@ -1284,21 +1291,23 @@ export function SessionList({ query }: { query: string }) {
     return () => clearTimeout(timer);
   }, [groups]);
 
-  // An active session shows in Active and in its place too (groups.ts): the sessions with two rows.
+  // An active session shows in Active and in Pinned or its place too (groups.ts): the sessions with two rows.
   const dupKeys = useMemo(() => {
     const out = new Set<string>();
     const act = groups.find((g) => g.kind === 'active');
     if (!act) return out;
     const keys = new Set(act.items.map((s) => s.key));
-    for (const g of groups) if (g.kind === 'box' || isPlace(g)) for (const s of groupItems(g)) if (keys.has(s.key)) out.add(s.key);
+    for (const g of groups) if (g.kind === 'pinned' || g.kind === 'box' || isPlace(g)) for (const s of groupItems(g)) if (keys.has(s.key)) out.add(s.key);
     return out;
   }, [groups]);
-  // The group of each row by its id for dragging: a session's key, but `dup:<key>` for its row in its place while it is active too.
+  // The group of each row by its id for dragging: a session's key, but `dup:<key>` for its row in Pinned or its place
+  // while it is in Active too.
   const groupOf = useMemo(() => {
     const m = new Map<string, 'active' | 'pinned' | 'dated'>();
-    for (const g of groups) for (const s of groupItems(g)) m.set(g.kind === 'active' || g.kind === 'pinned' || !dupKeys.has(s.key) ? s.key : DUP + s.key, g.kind === 'active' || g.kind === 'pinned' ? g.kind : 'dated');
+    for (const g of groups) for (const s of groupItems(g)) m.set(g.kind === 'active' || !dupKeys.has(s.key) ? s.key : DUP + s.key, g.kind === 'active' || g.kind === 'pinned' ? g.kind : 'dated');
     return m;
   }, [groups, dupKeys]);
+  /** The ids Active's or Pinned's rows drag by, top to bottom. */
   const keysOf = (kind: 'active' | 'pinned') => groups.find((g) => g.kind === kind)?.keys ?? [];
   /** Folds a group or opens it; the 200 changed last are kept. */
   const fold = (g: SessionGroup) => {
@@ -1387,10 +1396,10 @@ export function SessionList({ query }: { query: string }) {
     }
     const to = over.id === PIN_ZONE ? 'pinned' : groupOf.get(String(over.id));
     if (from && from === to && from !== 'dated') {
-      const keys = keysOf(from);
-      const a = keys.indexOf(key);
-      const b = keys.indexOf(String(over.id));
-      if (a >= 0 && b >= 0 && a !== b) saveOrder(arrayMove(keys, a, b));
+      const ids = keysOf(from);
+      const a = ids.indexOf(id);
+      const b = ids.indexOf(String(over.id));
+      if (a >= 0 && b >= 0 && a !== b) saveOrder(arrayMove(ids, a, b).map(keyOf));
     } else if (from === 'dated' && to === 'pinned') {
       const keys = keysOf('pinned');
       let at = 0;
@@ -1399,7 +1408,7 @@ export function SessionList({ query }: { query: string }) {
         const r = active.rect.current.translated;
         if (r && r.top + r.height / 2 > over.rect.top + over.rect.height / 2) at += 1;
       }
-      saveOrder([...keys.slice(0, at), key, ...keys.slice(at)], key);
+      saveOrder([...keys.slice(0, at), key, ...keys.slice(at)].map(keyOf), key);
     }
   };
 
@@ -1506,9 +1515,10 @@ export function SessionList({ query }: { query: string }) {
   let drawn = 0;
   const rowsOf = (list: SessionSummary[], o: { place: boolean; inPinned?: boolean; sortable?: boolean; inActive?: boolean }) =>
     list.map((s) => {
-      // An active session that shows in its place too has two rows: the place's has an id of its own to drag and rename
-      // by, and Active's glides by one of its own (a row appears in Active, rather than gliding away from its place).
-      const dup = o.place && dupKeys.has(s.key);
+      // An active session that shows in Pinned or its place too has two rows: that one has an id of its own to drag and
+      // rename by, and Active's glides by one of its own (a row appears in Active, rather than gliding away from Pinned or
+      // its place).
+      const dup = (o.place || !!o.inPinned) && dupKeys.has(s.key);
       const p: RowProps = {
         s,
         active: s.key === activeKey,

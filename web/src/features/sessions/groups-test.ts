@@ -191,10 +191,10 @@ test('recent starts, turns, completions and external activity count; seen sessio
   assert.equal(gs.find((g) => g.kind === 'active')?.items.length, recent.length);
 });
 
-test('recent pinned sessions return to Pinned after five minutes; snoozed ones stay snoozed', () => {
+test('recent pinned sessions are in Active and Pinned, and in Pinned alone after five minutes; snoozed ones stay snoozed', () => {
   const pinned = ses(HOME, 1000, { pinned: true });
   const snoozed = ses(HOME, 1000, { snoozedUntil: now.getTime() + H });
-  assert.deepEqual(group([pinned, snoozed]).map((g) => g.kind), ['active', 'snoozed']);
+  assert.deepEqual(group([pinned, snoozed]).map((g) => g.kind), ['active', 'pinned', 'snoozed']);
   assert.deepEqual(groupSessions([pinned, snoozed], { now: new Date(now.getTime() + ACTIVE_MS), byFolder: false, spaces: [], unpicked }).map((g) => g.kind), ['pinned', 'snoozed']);
 });
 
@@ -509,14 +509,20 @@ test('an active session counts for its folder on disk as before: it needs one mo
   assert.deepEqual(shape(one), ['Active: Session 1']);
 });
 
-test('an active session that is pinned stays in Active alone (Pinned is for the rest), a snoozed one in Snoozed alone, and one with no place in Active alone', () => {
+test('an active session that is pinned is in Active and Pinned (not its project or folder), a snoozed one in Snoozed alone, and one with no place in Active alone', () => {
   n = 0;
   const shop = space('shop', 'Shop');
   const gs = group(
-    [inBox(undefined, 1000, undefined, 'shop', { pinned: true }), inBox(undefined, 2000, undefined, 'shop', { snoozedUntil: now.getTime() + H }), ses(undefined, 3000)],
-    { spaces: [shop] },
+    [
+      inBox(undefined, 1000, undefined, 'shop', { pinned: true }),
+      inBox(undefined, 2000, undefined, 'shop', { snoozedUntil: now.getTime() + H }),
+      ses(undefined, 3000),
+      inBox(undefined, 4000, 'sfa', undefined, { pinned: true }),
+      ses(HOME, H, { pinned: true }),
+    ],
+    { spaces: [shop], folders: [box('sfa', 'Top')] },
   );
-  assert.deepEqual(shape(gs), ['Active: Session 1, Session 3', 'Snoozed: Session 2']);
+  assert.deepEqual(shape(gs), ['Active: Session 1, Session 3, Session 4', 'Pinned: Session 1, Session 4, Session 5', 'Top: ', 'Snoozed: Session 2']);
 });
 
 test('with grouping off, an active session is in Active alone', () => {
