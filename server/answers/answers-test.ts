@@ -19,8 +19,11 @@ import { setEmbedderForTests } from '../memory/embed.ts';
 import * as store from '../memory/store.ts';
 import * as vec from '../memory/vectors.ts';
 import { REF_UIS, refProblems, resolveRef, tableOf, type Cell } from '../../shared/answer-ui/data-ref.ts';
-import { allUiNames, describeUi, findUiTool, REF_HOW } from './index.ts';
-import { dropUiIndex, findUis, uisByWords } from './search.ts';
+import { CONSOLE_ID } from '../agents/acp.ts';
+import { setSessionExtra } from '../sessionExtra.ts';
+import { allUiNames, answers, describeUi, findUiTool, HOW_TO_WRITE, REF_HOW } from './index.ts';
+import { dropUiIndex, findUis, uisByWords, UI_K, UI_MAX } from './search.ts';
+import { SUGGEST_K, suggestsFor, suggestUis } from './suggest.ts';
 
 if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
   console.error('Run with DATA_DIR=/tmp/… so nothing touches real data.');
@@ -240,43 +243,104 @@ test('the tool: the UIs that fit with their data and an example, by name too, an
   assert.ok(!describeUi(ANSWER_UIS[0], false).includes('Example:'));
 });
 
-test('several parts of one answer: the UIs that fit each, each described once, an example for each part’s best', async () => {
+/** The numbered lines `N. id: Title. use` of find_ui's answer, and the UIs it describes in full. */
+const listed = (text: string) => [...text.matchAll(/^(\d+)\. ([a-z][a-z0-9-]*): /gm)].map((m) => ({ n: Number(m[1]), id: m[2] }));
+const described = (text: string) => [...text.matchAll(/^## ([a-z][a-z0-9-]*): /gm)].map((m) => m[1]);
+const textOf = (r: string | { text: string }) => (typeof r === 'string' ? r : r.text);
+
+test('several parts of one answer: each part’s best few a line each, the best of each described once', async () => {
   const tool = findUiTool();
-  const r = await tool.run({ queries: ['day by day trip plan', 'weather forecast for the week', 'packing checklist', 'weather forecast for the week'] }, ctx);
-  const text = typeof r === 'string' ? r : r.text;
-  assert.match(text, /^The answer UIs for each part of your answer/);
-  assert.match(text, /- “day by day trip plan”: [a-z-]+/);
-  assert.match(text, /- “packing checklist”: [a-z-]+/);
-  assert.equal((text.match(/- “weather forecast for the week”/g) ?? []).length, 1, 'a part asked twice is looked for once');
-  assert.match(text, /## weather: /);
+  const text = textOf(await tool.run({ queries: ['day by day trip plan', 'weather forecast for the week', 'packing checklist', 'weather forecast for the week'] }, ctx));
+  assert.match(text, /^The answer UIs that fit each part of your answer, best first/);
+  assert.match(text, /described in full below/);
+  for (const q of ['day by day trip plan', 'weather forecast for the week', 'packing checklist']) assert.match(text, new RegExp(`^“${q}”:\\n1\\. [a-z-]+: `, 'm'), `${q}: its own list`);
+  assert.equal((text.match(/^“weather forecast for the week”:$/gm) ?? []).length, 1, 'a part asked twice is looked for once');
+  assert.match(text, /^\d+\. weather: Weather[^\n]*\(described in full below: ready to use\)$/m, 'the best is marked');
+  assert.match(text, /^## weather: /m);
   assert.match(text, /```ui weather\n\{/, 'the best for a part comes with an example');
-  const ids = [...text.matchAll(/^## ([a-z-]+):/gm)].map((m) => m[1]);
+  const ids = described(text);
   assert.equal(new Set(ids).size, ids.length, 'each UI described once');
-  assert.ok(ids.length <= 12, 'at most twelve');
-  assert.ok((text.match(/^Example:$/gm) ?? []).length <= 3, 'examples only for each part’s best');
+  assert.ok(ids.length >= 3 && ids.length <= 6, `the best of each part, at most six (${ids.length})`);
+  assert.equal((text.match(/\(described in full below: ready to use\)/g) ?? []).length, ids.length, 'only those described are marked');
+  assert.ok((text.match(/^Example:$/gm) ?? []).length <= ids.length, 'one example each');
+  assert.ok(text.indexOf(HOW_TO_WRITE) > text.lastIndexOf('1. '), 'the lists first, then how to write one');
+  assert.ok(text.indexOf(HOW_TO_WRITE) < text.indexOf('## '), 'and then the UIs described');
   assert.match(text, /several blocks/, 'and says an answer may hold several');
   assert.match(text, /every answer in the conversation/, 'in any turn');
-  const one = await tool.run({ queries: ['weather forecast'] }, ctx);
-  assert.match(typeof one === 'string' ? one : one.text, /^The answer UIs for each part/, 'one part given as queries');
+  const one = textOf(await tool.run({ queries: ['weather forecast'] }, ctx));
+  assert.match(one, /^The answer UIs that fit each part/, 'one part given as queries');
+  assert.match(one, /^“weather forecast”:$/m);
 });
 
-test('names beside queries: the UIs named first with their examples, then what the queries find, none twice', async () => {
+test('the default sizes: a lone query lists eight and describes two; several parts share twenty and describe one each; k limits each', async () => {
+  assert.equal(UI_K, 8);
+  assert.equal(UI_MAX, 20);
   const tool = findUiTool();
-  const r = await tool.run({ names: ['comparison', 'no-such-ui'], queries: ['weather forecast for the week', 'compare products side by side'] }, ctx);
-  const text = typeof r === 'string' ? r : r.text;
-  assert.match(text, /^The UIs you named \(comparison\), then the answer UIs for each part of your answer/);
+  const lone = textOf(await tool.run({ query: 'compare products side by side by price' }, ctx));
+  assert.match(lone, /^The answer UIs that fit “compare products side by side by price”, best first \(8 of /);
+  const lines = listed(lone);
+  assert.deepEqual(lines.map((l) => l.n), [1, 2, 3, 4, 5, 6, 7, 8], 'eight numbered lines');
+  assert.equal(lines[0].id, 'comparison');
+  assert.equal(described(lone).length, 2, 'two described in full');
+  assert.deepEqual(described(lone), lines.slice(0, 2).map((l) => l.id), 'the first two');
+  assert.equal((lone.match(/\(described in full below: ready to use\)/g) ?? []).length, 2, 'and marked');
+  assert.ok(!/^## /m.test(lone.slice(0, lone.indexOf(HOW_TO_WRITE))), 'the descriptions come after the lists');
+  // k sets the number of lines; the first two are still described.
+  const three = textOf(await tool.run({ query: 'compare products side by side by price', k: 3 }, ctx));
+  assert.equal(listed(three).length, 3);
+  assert.equal(described(three).length, 2);
+  assert.equal(listed(textOf(await tool.run({ query: 'compare products side by side by price', k: 1 }, ctx))).length, 1);
+  assert.equal(described(textOf(await tool.run({ query: 'compare products side by side by price', k: 1 }, ctx))).length, 1);
+  assert.equal(listed(textOf(await tool.run({ query: 'compare products side by side by price', k: 99 }, ctx))).length, UI_MAX, 'at most UI_MAX');
+  // Several parts: floor(20 / parts) each, at least 3 and at most 8, the best of each described.
+  const share = async (qs: string[], k?: number) => {
+    const t = textOf(await tool.run({ queries: qs, ...(k ? { k } : {}) }, ctx));
+    const per = qs.map((q, i) => {
+      const from = t.indexOf(`“${q}”:\n`);
+      assert.ok(from >= 0, `${q}: listed`);
+      const next = qs.slice(i + 1).map((n) => t.indexOf(`“${n}”:\n`)).find((x) => x > from);
+      return listed(t.slice(from, next ?? t.indexOf(HOW_TO_WRITE))).length;
+    });
+    return { t, per };
+  };
+  const two = await share(['compare products side by side by price', 'places to eat on a map']);
+  assert.deepEqual(two.per, [8, 8], 'two parts: eight each');
+  const three3 = await share(['compare products side by side by price', 'places to eat on a map', 'day by day trip itinerary']);
+  assert.deepEqual(three3.per, [6, 6, 6], 'three parts: six each');
+  assert.equal(described(three3.t).length, 3, 'one described for each part');
+  const six = await share(['compare products by price', 'places to eat on a map', 'day by day trip itinerary', 'weather forecast', 'quiz questions', 'recipe with steps']);
+  assert.ok(six.per.every((n) => n <= 3) && six.per.filter((n) => n === 3).length >= 4, `six parts: three each at most (${six.per.join(', ')})`);
+  assert.ok(described(six.t).length <= 6, 'at most six described');
+  const limited = await share(['compare products side by side by price', 'places to eat on a map'], 2);
+  assert.deepEqual(limited.per, [2, 2], 'k limits each part');
+  assert.equal(described(limited.t).length, 2);
+});
+
+test('names beside queries: the UIs named first and described, then what the queries find, none twice', async () => {
+  const tool = findUiTool();
+  const text = textOf(await tool.run({ names: ['comparison', 'no-such-ui'], queries: ['weather forecast for the week', 'compare products side by side'] }, ctx));
+  assert.match(text, /^The UIs you named \(comparison\) are described below\. The answer UIs that fit each part of your answer/);
   assert.match(text, /No UI is called “no-such-ui”/);
   assert.match(text, /```ui comparison\n\{/, 'a named UI comes with its example');
-  assert.match(text, /## weather: /, 'and the queries’ finds');
-  const ids = [...text.matchAll(/^## ([a-z-]+):/gm)].map((m) => m[1]);
+  assert.match(text, /^“weather forecast for the week”:\n/m);
+  assert.match(text, /^## weather: /m, 'and the queries’ finds');
+  const ids = described(text);
   assert.equal(ids[0], 'comparison', 'the named first');
   assert.equal(new Set(ids).size, ids.length, 'each UI described once');
-  const single = await tool.run({ names: ['recipe'], query: 'weather forecast' }, ctx);
-  const t2 = typeof single === 'string' ? single : single.text;
-  assert.match(t2, /^The UIs you named \(recipe\), then the answer UIs that fit “weather forecast”/);
-  assert.match(t2, /## recipe: [\s\S]*## weather: /);
-  const onlyBad = await tool.run({ names: ['no-such-ui'], query: 'weather forecast' }, ctx);
-  assert.match(typeof onlyBad === 'string' ? onlyBad : onlyBad.text, /## weather: /, 'an unknown name beside a query still finds what the query asks');
+  assert.ok(ids.length <= 6, 'six at most, the named counted');
+  assert.ok(!listed(text).some((l) => l.id === 'comparison'), 'a UI named is not listed again');
+  // Named UIs count toward the six described.
+  const many = textOf(await tool.run({ names: ['comparison', 'recipe', 'weather', 'quiz', 'table'], queries: ['day by day trip itinerary', 'places to eat on a map', 'packing checklist'] }, ctx));
+  assert.deepEqual(described(many).slice(0, 5), ['comparison', 'recipe', 'weather', 'quiz', 'table'], 'the named first, in order');
+  assert.ok(described(many).length <= 6, `at most six described with those named (${described(many).length})`);
+  assert.equal(new Set(described(many)).size, described(many).length);
+  const single = textOf(await tool.run({ names: ['recipe'], query: 'weather forecast' }, ctx));
+  assert.match(single, /^The UIs you named \(recipe\) are described below\. The answer UIs that fit “weather forecast”/);
+  assert.match(single, /## recipe: [\s\S]*## weather: /);
+  const onlyBad = textOf(await tool.run({ names: ['no-such-ui'], query: 'weather forecast' }, ctx));
+  assert.match(onlyBad, /## weather: /, 'an unknown name beside a query still finds what the query asks');
+  const names = Array.from({ length: 14 }, (_, i) => ANSWER_UIS[i].id);
+  assert.equal(described(textOf(await tool.run({ names }, ctx))).length, 12, 'at most twelve by name');
 });
 
 /** A source with the headings each UI's reference example names, to draw it from. */
@@ -321,7 +385,13 @@ test('the UIs that read from a spreadsheet or a file say how, with an example th
   assert.ok(!(typeof plain === 'string' ? plain : plain.text).includes(REF_HOW), 'and not when none can');
   assert.match(REF_HOW, /more than a few dozen rows/, 'they say when to use one');
   assert.match(REF_HOW, /50 MB/);
-  assert.match(FORMATTING, /saved spreadsheet or a data file/, 'every agent hears of them');
+  assert.match(FORMATTING, /numbers and charts \(also from a spreadsheet or data file\)/, 'every agent hears that a card can read one');
+  // Agents hear of them from find_ui, once, when a UI it describes in full can read a source (not from the rules).
+  const asked = textOf(await tool.run({ query: 'line chart of temperatures over the year' }, ctx));
+  assert.equal(asked.split(REF_HOW).length, 2, 'a search that describes a chart says how, once');
+  assert.ok(asked.indexOf(REF_HOW) > asked.lastIndexOf('\n## '), 'after the UIs described');
+  const noRef = textOf(await tool.run({ query: 'recipe with ingredients and steps', k: 1 }, ctx));
+  assert.ok(!noRef.includes(REF_HOW), 'and not when none described can');
 });
 
 test('every agent hears of answer UIs when it starts', () => {
@@ -331,17 +401,93 @@ test('every agent hears of answer UIs when it starts', () => {
   assert.match(FORMATTING, /one answer may hold several/, 'and that an answer may hold several');
   assert.match(FORMATTING, /every answer you give, the first and every later one/, 'in every turn of the conversation, not only the first');
   assert.match(findUiTool().description, /any turn of the conversation/);
-  // The UIs it names by situation are real ones, so an agent can ask find_ui for them by name.
-  // Its names: the words joined by dashes, and each item of a list that is one word (what is in brackets is prose).
-  const lists = [...FORMATTING.matchAll(/^ {2}- [^:]+: (.+)$/gm)].map((m) => m[1].replace(/\([^)]*\)/g, ''));
-  assert.ok(lists.length >= 8, 'by kind of answer');
-  const named = new Set<string>();
-  for (const l of lists) {
-    for (const t of l.match(/\b[a-z]+(?:-[a-z]+)+\b/g) ?? []) named.add(t);
-    for (const p of l.split(/[,;]/).flatMap((p) => (p.split(':').pop() ?? '').split(/ or /))) if (/^[a-z]+$/.test(p.trim())) named.add(p.trim());
-  }
-  assert.ok(named.size >= 40, `it names UIs for each kind of answer (${named.size})`);
-  for (const n of named) assert.ok(ANSWER_UIS.some((s) => s.id === n), `${n}: the formatting rules name a UI that is in the catalog`);
+  assert.match(FORMATTING, /Call find_ui first, in one quick call, with queries: a few words for each part of the answer that wants a UI/, 'told to search with queries');
+  // Not a list of names by situation: one line of the kinds there are, and the follow-ups line, together short.
+  const lines = FORMATTING.split('\n').filter((l) => l.startsWith('  - '));
+  const kinds = lines.filter((l) => l.startsWith('  - The kinds there are:'));
+  const followUps = lines.filter((l) => l.startsWith('  - next steps the user may well want: follow-ups at the end'));
+  assert.equal(kinds.length, 1, 'one line of the kinds of UI');
+  assert.equal(followUps.length, 1, 'and the follow-ups line');
+  assert.equal(lines.length, 2, 'no other line names UIs by situation');
+  const words = (kinds[0] + ' ' + followUps[0]).split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+  assert.ok(words < 100, `the two lines together are under 100 words (${words})`);
+  const named = [...followUps[0].matchAll(/\b[a-z]+(?:-[a-z]+)+\b/g)].map((m) => m[0]);
+  assert.ok(named.includes('follow-ups') && answerUi('follow-ups'), 'the follow-ups line names a real UI');
+  for (const n of named) assert.ok(ANSWER_UIS.some((s) => s.id === n), `${n}: a UI that is in the catalog`);
+  assert.doesNotMatch(FORMATTING_LEAN, /find_ui/, 'a small model is told nothing of them');
+  assert.doesNotMatch(FORMATTING_LEAN, /```ui/);
+});
+
+test('suggestUis: the few UIs a message’s words find, and nothing for a short message, a command or none', async () => {
+  setEmbedderForTests(null);
+  dropUiIndex();
+  assert.equal(await suggestUis(db, 'ok thanks'), null, 'fewer than four words');
+  assert.equal(await suggestUis(db, 'ok thanks a lot'), null, 'words that find no UI');
+  assert.equal(await suggestUis(db, '/compact'), null, 'a command');
+  assert.equal(await suggestUis(db, '/compact the conversation so far please'), null, 'a command with words');
+  assert.equal(await suggestUis(db, ''), null);
+  assert.equal(await suggestUis(db, '   '), null);
+  const note = await suggestUis(db, 'compare three e-readers side by side by price and weight');
+  assert.ok(note, 'a note');
+  assert.match(note, /^Answer UIs that may fit parts of the answer to this message, found by its words: /);
+  const named = [...note.matchAll(/([a-z][a-z0-9-]*) \(([^)]+)\)/g)].filter((m) => answerUi(m[1]));
+  assert.ok(named.length >= 1 && named.length <= SUGGEST_K && SUGGEST_K === 3, `at most three (${named.length})`);
+  for (const m of named) assert.equal(m[2], answerUi(m[1])!.title, `${m[1]}: with its title`);
+  assert.equal(named[0][1], 'comparison', 'the best first');
+  assert.match(note, /find_ui/, 'and says to look one up');
+});
+
+test('suggestsFor: not an app’s own run, a subagent, a research or a swarm', () => {
+  assert.equal(suggestsFor({}), true);
+  assert.equal(suggestsFor({ app: { id: 'trip-planner' } } as never), true, 'an app named, not run');
+  assert.equal(suggestsFor({ app: { id: 'trip-planner', run: 'r1' } } as never), false, 'an app’s own run');
+  assert.equal(suggestsFor({ app: { run: 3 } } as never), true, 'a run that is not a text is not one');
+  assert.equal(suggestsFor({ parent: 'claude:p' } as never), false, 'a subagent');
+  assert.equal(suggestsFor({ research: { id: 'x' } } as never), false, 'a research');
+  assert.equal(suggestsFor({ swarm: { id: 'x' } } as never), false, 'a swarm');
+});
+
+test('the answers feature: aboutMessage and turnNotes skip Custom, small models and work no person reads', async () => {
+  setEmbedderForTests(null);
+  dropUiIndex();
+  const msg = 'compare three e-readers side by side by price and weight';
+  const rows: Record<string, { agent: string; acpAgent?: string } | undefined> = {
+    'claude:plain': { agent: 'claude' },
+    'claude:sub': { agent: 'claude' },
+    'claude:app': { agent: 'claude' },
+    'claude:research': { agent: 'claude' },
+    'claude:swarm': { agent: 'claude' },
+    'acp:custom': { agent: 'acp', acpAgent: CONSOLE_ID },
+    'acp:other': { agent: 'acp', acpAgent: 'grok' },
+  };
+  setSessionExtra(db, 'claude:sub', { parent: 'claude:plain' });
+  setSessionExtra(db, 'claude:app', { app: { id: 'a', run: 'r1' } });
+  setSessionExtra(db, 'claude:research', { research: { id: 'x' } });
+  setSessionExtra(db, 'claude:swarm', { swarm: { id: 'x' } });
+  const d = { db, sessions: { summary: (key: string) => rows[key] } } as never as Parameters<NonNullable<typeof answers.aboutMessage>>[2];
+  const about = (key: string, text = msg) => answers.aboutMessage!(text, key, d);
+  const note = await about('claude:plain');
+  assert.ok(typeof note === 'string' && /found by its words: comparison/.test(note), 'a plain session hears of UIs with its message');
+  assert.equal(await about('acp:other'), note, 'another agent’s program too');
+  assert.equal(await about('acp:custom'), null, 'Custom hears with its turn instead');
+  assert.equal(await about('claude:sub'), null, 'a subagent');
+  assert.equal(await about('claude:app'), null, 'an app’s run');
+  assert.equal(await about('claude:research'), null, 'a research');
+  assert.equal(await about('claude:swarm'), null, 'a swarm');
+  assert.equal(await about('claude:gone'), null, 'a session that is not known');
+  assert.equal(await about('claude:plain', 'ok thanks'), null, 'a short message');
+  assert.equal(await about('claude:plain', '/compact'), null, 'a command');
+  // turnNotes: Custom's turn.
+  const turn = (extra: object, query = msg, lean?: boolean) => answers.turnNotes!({ key: 'acp:custom', cwd: tmp, extra, query, lean } as never, d);
+  const t = await turn({});
+  assert.ok(typeof t === 'string' && /found by its words: comparison/.test(t), 'Custom’s turn names UIs');
+  assert.equal(await turn({}, msg, true), null, 'not with a small model (lean)');
+  assert.equal(await turn({ parent: 'claude:p' }), null, 'a subagent');
+  assert.equal(await turn({ app: { run: 'r1' } }), null, 'an app’s run');
+  assert.equal(await turn({ research: {} }), null, 'a research');
+  assert.equal(await turn({ swarm: {} }), null, 'a swarm');
+  assert.equal(await turn({}, 'ok thanks'), null, 'a short message');
+  assert.equal(await turn({}, ''), null, 'no message');
 });
 
 test('what an answer names links to its page: every agent hears so, and the UIs that name things take its address', async () => {

@@ -1041,6 +1041,19 @@ export interface ModelUsage {
   price: (ModelPrice & { source: 'custom' | 'table' }) | null;
 }
 
+/**
+ * One project's work over what the totals cover (GET /api/stats byProject): its counts, tokens and estimated API cost,
+ * with each model's part. A session counts for the project its own record names, else its lead's (a subagent's).
+ */
+export interface ProjectUsage extends StatsTotals {
+  /** The project's id; null for the sessions in no project (and in a project deleted since). */
+  id: string | null;
+  /** The project's name; none for the sessions in no project. */
+  name?: string;
+  /** Each model its sessions used, as byModel has them: the costliest first. */
+  models: ModelUsage[];
+}
+
 export interface StatsBucket extends StatsTotals {
   key: string;
   label: string;
@@ -1058,6 +1071,8 @@ export interface StatsResponse {
   agent: string;
   /** The one model shown, when the page asked for one. */
   model?: string;
+  /** The one project shown, when the page asked for one: its id, or "none" for the sessions in no project. */
+  project?: string;
   /**
    * The one period the totals, `previous` and the breakdowns cover, when one was asked for (the page asks for the
    * current one: today, this week, this month, this year). `current`: it holds now, so it is counted so far.
@@ -1077,6 +1092,8 @@ export interface StatsResponse {
   windowAgents?: { id: string; name: string }[];
   projects: (StatsTotals & { cwd: string })[];
   byModel: ModelUsage[];
+  /** Each project with work in what the totals cover, with its models: the costliest first, the sessions in no project last. */
+  byProject: ProjectUsage[];
 }
 
 // ---- system monitor ----

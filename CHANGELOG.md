@@ -3,6 +3,23 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.131.0 · 2 December 2026
+
+Agents find the answer card that fits each question among all of them, and Usage shows what each project costs.
+
+- **Cards that fit the question**: agents no longer pick answer cards from a fixed list of about sixty. They are told the kinds
+  there are and search all 150 for each part of an answer, and with each of your messages the app names the few that may fit.
+  A mortgage question now gets the loan calculator, a month's spending a budget, a regular expression its tester, where agents
+  used to settle for a plain chart or table. In real sessions this picked the best card more often, kept short answers, poems and
+  code changes plain, and the instructions every agent starts with are shorter and stay that size however many cards are added.
+- **Usage by project**: **Usage → Activity**'s top projects card is now **By project**: each project's sessions, lines, tokens
+  and what they would cost at API prices, the costliest first. Click one to see its models, or **Show this project alone** to
+  filter the whole page to it. The **Projects** page's cards show their last four weeks' API cost, and a project's **Overview**
+  has a **Usage** card with its cost over the last 30 days or all time and its top models.
+- **Statuses under the title**: in the sidebar's **Projects** and **Folders**, a session that is working, needs you or is
+  stopping says so on a line under its title, as in **Active**, instead of squeezing beside it.
+- **iPhone**: Safari's toolbar no longer turns blue while the sessions filter is open.
+
 ## 0.130.2 · 2 December 2026
 
 The sessions filter finds sessions on every program, and is easier to use, above all on a phone.

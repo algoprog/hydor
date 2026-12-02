@@ -98,6 +98,7 @@ At the top:
 - **Daily**, **Weekly**, **Monthly** or **Yearly**: the period the numbers count, and one bar per day, week, month or year in the charts. The page remembers your pick.
 - **All**, or one agent: **Claude**, **Codex**, **Custom**, and any other agent that has done something here (Gemini CLI, OpenCode…).
 - A model's chip, when you picked one model in **By model** below: the page then counts that model alone. Click the chip (its **✕**) to see every model again.
+- A project's chip, when you show one project alone (with **Show this project alone** in **By project** below, or **See it in Activity** on a project's page): the page then counts that project's sessions alone. Click the chip (its **✕**) to see every project again.
 - **Charts** or **Table**.
 
 The line beside them names the range the charts and the table cover (the last 30 days, the last 26 weeks, the last 12 months or since your history starts, or every year) and your time zone. Days, weeks and months follow your time zone, and a week starts on Monday.
@@ -117,7 +118,7 @@ The small arrow on a tile compares with the period before, up to the same point:
 Below, in both views, the period so far again, as the tiles count it:
 
 - **By agent**: each agent by name (Claude Code, Codex, Custom, Gemini CLI and the others that did something), with sessions, prompts, lines, input and output.
-- **Top projects**: the folders with the most lines changed.
+- **By project**: each project's sessions, lines, input, output and API cost, the costliest first, and **Not in a project** last, for the sessions in none. A session counts for the project it is in, and a subagent for its lead's. Click a project to see its models under it, each with its sessions, input, output and API cost; **Show this project alone** under them makes the whole page count that project alone (**Show these sessions alone** for the sessions in no project). With more than twelve projects, **Show all** lists the rest.
 - **By model**: each model's sessions, prompts, input, cached input, output and API cost, Custom's models (OpenRouter, Ollama, vLLM…) as much as Claude's and Codex's, and those of Grok Build and Antigravity CLI, which say what each turn used as it ends. Click a model to see the whole page for it alone. A model without a known price shows **set a price** instead. Hover over a model for its price per million tokens and where it comes from ("your price" or "public price table").
 
 On a phone the tiles sit two to a row, and some table columns are left out.
@@ -126,7 +127,7 @@ The start page sums up today in a line under the message box once the agents did
 
 ## How costs are estimated
 
-Claude and ChatGPT plans are flat-rate, so the app shows what the same work would cost at API prices (pay-per-use prices). This tells you how much use you get from a plan, and what a model through the API would cost. The same estimate shows on each finished turn's line in a session ("≈ $0.12", with its parts under **Time and cost**) and in the start page's **Today** line; on a plan, both say so when you point at them.
+Claude and ChatGPT plans are flat-rate, so the app shows what the same work would cost at API prices (pay-per-use prices). This tells you how much use you get from a plan, and what a model through the API would cost. The same estimate shows on each finished turn's line in a session ("≈ $0.12", with its parts under **Time and cost**) and in the start page's **Today** line; on a plan, both say so when you point at them. It shows for each project too: on its card on the Projects page, for its last four weeks, and in the **Usage** card of its Overview (see [Overview](/guide/projects#overview)).
 
 - The prices come from a public price table (LiteLLM's), which the app fetches at most once a day and keeps for when it is offline.
 - Prices you set yourself win over the table.
@@ -181,6 +182,7 @@ There is no button to clear Activity. Deleting a session yourself (its menu → 
 - "Turn on resuming sessions after usage limits."
 - "Continue my session 'Refactor auth' when the Codex limit resets."
 - "What would last month's work have cost at API prices, by model?"
+- "What did each of my projects cost at API prices this month, and with which models?"
 - "How does this week compare with last week so far?"
 - "Why does the Today line on my start page show $3.10 when I am on a plan?"
 - "Count my Ollama models as free in the cost estimates."

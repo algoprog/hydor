@@ -161,7 +161,7 @@ function Card({ u, agent, account, reading }: { u: AgentUsage | null; agent: Acc
 
 const SUBS = { limits: 'How much of each plan is left, and when it resets', activity: 'Lines changed, tokens and sessions over time', arena: 'Which models win on your own tasks' };
 
-export function UsagePage({ tab }: { tab: 'limits' | 'activity' | 'arena' }) {
+export function UsagePage({ tab, project = null }: { tab: 'limits' | 'activity' | 'arena'; project?: string | null }) {
   const { claude, codex, grok, antigravity, accounts: usageByAccount, loading, reading, refresh, readAntigravity } = useUsage();
   const added = useApp((s) => s.boot?.accounts) ?? [];
   useEffect(() => {
@@ -224,7 +224,7 @@ export function UsagePage({ tab }: { tab: 'limits' | 'activity' | 'arena' }) {
         ) : tab === 'arena' ? (
           <ArenaBoard />
         ) : (
-          <StatsBody />
+          <StatsBody project={project} />
         )}
       </div>
     </div>

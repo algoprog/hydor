@@ -98,6 +98,7 @@ En haut :
 - **Quotidien**, **Hebdomadaire**, **Mensuel** ou **Annuel** : la période que les chiffres comptent, et une barre par jour, semaine, mois ou année dans les graphiques. La page retient votre choix.
 - **Tout**, ou un seul agent : **Claude**, **Codex**, **Custom**, et tout autre agent qui a fait quelque chose ici (Gemini CLI, OpenCode…).
 - La pastille d’un modèle, quand vous avez choisi un modèle dans **Par modèle** plus bas : la page ne compte alors que ce modèle. Cliquez sur la pastille (son **✕**) pour revoir tous les modèles.
+- Une pastille de projet, quand vous affichez un seul projet (avec **Afficher uniquement ce projet** dans **Par projet** plus bas, ou **Voir dans Activité** sur la page d’un projet) : la page ne compte alors que les sessions de ce projet. Cliquez sur la pastille (son **✕**) pour revoir tous les projets.
 - **Graphiques** ou **Tableau**.
 
 La ligne à côté indique la plage couverte par les graphiques et le tableau (les 30 derniers jours, les 26 dernières semaines, les 12 derniers mois ou depuis le début de votre historique, ou toutes les années) et votre fuseau horaire. Les jours, semaines et mois suivent votre fuseau horaire, et une semaine commence le lundi.
@@ -117,7 +118,7 @@ La petite flèche sur une tuile compare avec la période précédente, jusqu’a
 Plus bas, dans les deux vues, la période en cours à nouveau, telle que les tuiles la comptent :
 
 - **Par agent** : chaque agent par son nom (Claude Code, Codex, Custom, Gemini CLI et les autres qui ont fait quelque chose), avec sessions, requêtes, lignes, entrée et sortie.
-- **Principaux projets** : les dossiers où le plus de lignes ont été modifiées.
+- **Par projet** : les sessions, lignes, entrée, sortie et coût API de chaque projet, le plus coûteux d’abord, et **Hors projet** en dernier, pour les sessions qui ne sont dans aucun projet. Une session compte pour le projet dans lequel elle se trouve, et un sous-agent pour celui de son agent principal. Cliquez sur un projet pour voir ses modèles en dessous, chacun avec ses sessions, son entrée, sa sortie et son coût API ; **Afficher uniquement ce projet** sous ces modèles fait compter toute la page pour ce seul projet (**Afficher uniquement ces sessions** pour les sessions sans projet). Au-delà de douze projets, **Tout afficher** liste les autres.
 - **Par modèle** : pour chaque modèle, sessions, requêtes, entrée, entrée en cache, sortie et coût API, les modèles de Custom (OpenRouter, Ollama, vLLM…) autant que ceux de Claude et de Codex, et ceux de Grok Build et d’Antigravity CLI, qui indiquent ce que chaque tour a utilisé à sa fin. Cliquez sur un modèle pour voir toute la page pour lui seul. Un modèle sans prix connu affiche **définir un prix** à la place. Survolez un modèle pour voir son prix par million de jetons et son origine (« votre prix » ou « table des prix publics »).
 
 Sur un téléphone, les tuiles s’affichent deux par ligne, et certaines colonnes du tableau sont omises.
@@ -126,7 +127,7 @@ La page de démarrage résume la journée en une ligne sous la zone de message d
 
 ## Comment les coûts sont estimés
 
-Les forfaits Claude et ChatGPT sont à prix fixe : l’app affiche donc ce que le même travail coûterait aux tarifs de l’API (des tarifs à l’usage). Cela vous indique l’usage que vous tirez d’un forfait, et ce que coûterait un modèle utilisé via l’API. La même estimation apparaît sur la ligne de chaque tour terminé d’une session (« ≈ 0,12 $ », avec le détail sous **Durée et coût**) et dans la ligne **Aujourd’hui** de la page de démarrage ; avec un forfait, les deux l’indiquent quand vous les survolez.
+Les forfaits Claude et ChatGPT sont à prix fixe : l’app affiche donc ce que le même travail coûterait aux tarifs de l’API (des tarifs à l’usage). Cela vous indique l’usage que vous tirez d’un forfait, et ce que coûterait un modèle utilisé via l’API. La même estimation apparaît sur la ligne de chaque tour terminé d’une session (« ≈ 0,12 $ », avec le détail sous **Durée et coût**) et dans la ligne **Aujourd’hui** de la page de démarrage ; avec un forfait, les deux l’indiquent quand vous les survolez. Elle apparaît aussi pour chaque projet : sur sa carte dans la page Projets, pour ses quatre dernières semaines, et dans la carte **Utilisation** de sa Vue d’ensemble (voir [Vue d’ensemble](/guide/projects#overview)).
 
 - Les prix proviennent d’une table de prix publique (celle de LiteLLM), que l’app récupère au plus une fois par jour et conserve pour les moments hors connexion.
 - Les prix que vous définissez vous-même l’emportent sur la table.
@@ -181,6 +182,7 @@ Il n’existe aucun bouton pour effacer Activité. Supprimer vous-même une sess
 - « Active la reprise des sessions après les limites d’utilisation. »
 - « Reprends ma session “Refonte de l’authentification” quand la limite de Codex se réinitialise. »
 - « Combien aurait coûté le travail du mois dernier aux tarifs de l’API, par modèle ? »
+- « Combien chacun de mes projets a-t-il coûté aux tarifs de l’API ce mois-ci, et avec quels modèles ? »
 - « Comment cette semaine se compare-t-elle à la semaine dernière jusqu’ici ? »
 - « Pourquoi la ligne Aujourd’hui de ma page de démarrage affiche-t-elle 3,10 $ alors que j’ai un forfait ? »
 - « Compte mes modèles Ollama comme gratuits dans les estimations de coût. »

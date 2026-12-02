@@ -15,9 +15,12 @@ import { answerUiText } from '../find/sources.ts';
 import { meaningOn, queryVector } from '../memory/embed.ts';
 import { queryTable, scale, scoreAt } from '../memory/vectors.ts';
 
-/** How many UIs an agent gets by default, and at most. */
-export const UI_K = 5;
-export const UI_MAX = 12;
+/**
+ * How many UIs a search gives by default, and at most. Eight: on 300 queries written as agents write them, the right UI
+ * came first about three times in four and among the first eight nearly always, a few more past that.
+ */
+export const UI_K = 8;
+export const UI_MAX = 20;
 /** Reciprocal rank fusion's constant; the agent writes keywords, and the UIs are described with care, so both lists weigh the same. */
 const RRF_K = 60;
 const W_WORDS = 1;

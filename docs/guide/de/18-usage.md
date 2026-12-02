@@ -98,6 +98,7 @@ Oben:
 - **Täglich**, **Wöchentlich**, **Monatlich** oder **Jährlich**: der Zeitraum, den die Zahlen zählen, und ein Balken pro Tag, Woche, Monat oder Jahr in den Diagrammen. Die Seite merkt sich deine Wahl.
 - **Alle** oder ein Agent: **Claude**, **Codex**, **Custom** und jeder andere Agent, der hier etwas getan hat (Gemini CLI, OpenCode …).
 - Der Chip eines Modells, wenn du unten unter **Nach Modell** ein Modell gewählt hast: Die Seite zählt dann dieses Modell allein. Klicke auf den Chip (sein **✕**), um wieder alle Modelle zu sehen.
+- Der Chip eines Projekts, wenn du ein Projekt allein anzeigst (mit **Nur dieses Projekt anzeigen** unten in **Nach Projekt** oder **In der Aktivität ansehen** auf der Seite eines Projekts): Die Seite zählt dann nur die Sitzungen dieses Projekts. Klicke auf den Chip (sein **✕**), um wieder alle Projekte zu sehen.
 - **Diagramme** oder **Tabelle**.
 
 Die Zeile daneben nennt den Bereich, den die Diagramme und die Tabelle abdecken (die letzten 30 Tage, die letzten 26 Wochen, die letzten 12 Monate oder seit Beginn deines Verlaufs, oder jedes Jahr), und deine Zeitzone. Tage, Wochen und Monate folgen deiner Zeitzone, und eine Woche beginnt am Montag.
@@ -117,7 +118,7 @@ Der kleine Pfeil auf einer Kachel vergleicht mit dem Zeitraum davor, bis zum gle
 Weiter unten, in beiden Ansichten, noch einmal der bisherige Zeitraum, so wie ihn die Kacheln zählen:
 
 - **Nach Agent**: jeder Agent mit Namen (Claude Code, Codex, Custom, Gemini CLI und die anderen, die etwas getan haben), mit Sitzungen, Prompts, Zeilen, Eingabe und Ausgabe.
-- **Top-Projekte**: die Ordner mit den meisten geänderten Zeilen.
+- **Nach Projekt**: Sitzungen, Zeilen, Eingabe, Ausgabe und API-Kosten jedes Projekts, die teuersten zuerst, und zuletzt **Nicht in einem Projekt** für die Sitzungen ohne Projekt. Eine Sitzung zählt für das Projekt, in dem sie ist, und ein Subagent für das seines Leiters. Klicke auf ein Projekt, um darunter seine Modelle zu sehen, jeweils mit Sitzungen, Eingabe, Ausgabe und API-Kosten; mit **Nur dieses Projekt anzeigen** darunter zählt die ganze Seite nur dieses Projekt (**Nur diese Sitzungen anzeigen** für die Sitzungen ohne Projekt). Bei mehr als zwölf Projekten listet **Alle anzeigen** den Rest auf.
 - **Nach Modell**: Sitzungen, Prompts, Eingabe, Eingabe aus dem Cache, Ausgabe und API-Kosten jedes Modells, bei den Modellen von Custom (OpenRouter, Ollama, vLLM …) ebenso wie bei denen von Claude und Codex sowie bei denen von Grok Build und Antigravity CLI, die am Ende jeder Runde melden, was sie verbraucht hat. Klicke auf ein Modell, um die ganze Seite nur für dieses zu sehen. Bei einem Modell ohne bekannten Preis steht stattdessen **einen Preis festlegen**. Fahre mit der Maus über ein Modell für seinen Preis pro Million Token und woher er stammt („dein Preis“ oder „öffentliche Preistabelle“).
 
 Auf einem Smartphone stehen die Kacheln zu zweit in einer Zeile, und einige Tabellenspalten entfallen.
@@ -126,7 +127,7 @@ Die Startseite fasst den heutigen Tag in einer Zeile unter dem Nachrichtenfeld z
 
 ## Wie Kosten geschätzt werden
 
-Claude- und ChatGPT-Tarife sind Pauschaltarife. Deshalb zeigt die App, was dieselbe Arbeit zu API-Preisen (Preisen bei Abrechnung nach Nutzung) kosten würde. So siehst du, wie viel du aus einem Tarif herausholst und was ein Modell über die API kosten würde. Dieselbe Schätzung erscheint in der Zeile jeder abgeschlossenen Runde einer Sitzung („≈ $0,12“, mit den Einzelposten unter **Zeit und Kosten**) und in der Zeile **Heute** auf der Startseite; bei einem Tarif weisen beide darauf hin, wenn du mit der Maus darauf zeigst.
+Claude- und ChatGPT-Tarife sind Pauschaltarife. Deshalb zeigt die App, was dieselbe Arbeit zu API-Preisen (Preisen bei Abrechnung nach Nutzung) kosten würde. So siehst du, wie viel du aus einem Tarif herausholst und was ein Modell über die API kosten würde. Dieselbe Schätzung erscheint in der Zeile jeder abgeschlossenen Runde einer Sitzung („≈ $0,12“, mit den Einzelposten unter **Zeit und Kosten**) und in der Zeile **Heute** auf der Startseite; bei einem Tarif weisen beide darauf hin, wenn du mit der Maus darauf zeigst. Sie steht auch bei jedem Projekt: auf seiner Karte auf der Projekte-Seite, für die letzten vier Wochen, und in der Karte **Nutzung** seiner Übersicht (siehe [Übersicht](/guide/projects#overview)).
 
 - Die Preise stammen aus einer öffentlichen Preistabelle (der von LiteLLM), die die App höchstens einmal am Tag abruft und für den Offline-Fall speichert.
 - Preise, die du selbst festlegst, haben Vorrang vor der Tabelle.
@@ -181,6 +182,7 @@ Es gibt keine Schaltfläche, um die Aktivität zu leeren. Wenn du eine Sitzung s
 - „Schalte das Fortsetzen von Sitzungen nach Nutzungslimits ein.“
 - „Setze meine Sitzung ‚Auth überarbeiten‘ fort, wenn das Codex-Limit zurückgesetzt wird.“
 - „Was hätte die Arbeit des letzten Monats zu API-Preisen gekostet, aufgeschlüsselt nach Modell?“
+- „Was hat jedes meiner Projekte diesen Monat zu API-Preisen gekostet, und mit welchen Modellen?“
 - „Wie schneidet diese Woche bisher im Vergleich zur letzten ab?“
 - „Warum zeigt die Zeile Heute auf meiner Startseite 3,10 $ an, obwohl ich einen Tarif habe?“
 - „Zähle meine Ollama-Modelle in den Kostenschätzungen als kostenlos.“
