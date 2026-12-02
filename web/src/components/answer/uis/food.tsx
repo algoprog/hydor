@@ -5,6 +5,7 @@ import { tr } from '../../../i18n/runtime';
 import { toast } from '../../../lib/store';
 import { cx } from '../../ui';
 import { PieChart } from '../charts';
+import { FOOD_EXTRA_UIS } from './food-extra';
 import { arr, Btn, Card, Chip, Copy, fmtDate, fmtNum, Head, isObj, LinkOut, Md, Meter, num, Pic, Section, Seg, str, textOf, useAui, useKept, Video, withUnit, words, yes, type AnswerUiView, type Data } from '../kit';
 
 /** Fractions a recipe writes as glyphs. */
@@ -657,4 +658,5 @@ export const FOOD_UIS: Record<string, AnswerUiView> = {
   nutrition: Nutrition,
   'meal-plan': MealPlan,
   workout: Workout,
+  ...FOOD_EXTRA_UIS,
 };

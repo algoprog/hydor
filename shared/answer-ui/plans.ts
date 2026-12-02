@@ -436,4 +436,171 @@ Item = md | { text: md, note?: string, done?: boolean }   // done: ticked to beg
       ],
     },
   },
+  {
+    id: 'proposal',
+    title: 'Plan to approve',
+    group: 'plans',
+    use: 'A plan the agent proposes for the user to approve before acting: steps to tick on or off, each with time, cost and risk, totals of what is ticked, a comment box, and Go ahead sends the choice.',
+    keywords: 'proposal plan approval approve confirm before acting steps opt in out permission go ahead options cost effort risk estimate scope sign-off',
+    shape: `{
+  title?: string
+  summary?: md
+  currency?: string            // "EUR" or "$": what the costs are in
+  steps: {
+    title: string
+    text?: md
+    time?: number | string     // minutes, or "45 min", "2 h": the ticked steps are added up
+    cost?: number              // in the currency
+    risk?: "low" | "medium" | "high"
+    note?: md                  // a caveat, or what it touches
+    required?: boolean         // cannot be left out
+    on?: boolean               // ticked to begin with (true unless set)
+  }[]
+}`,
+    example: {
+      title: 'Move the blog to a new host',
+      summary: 'Nothing is changed until you say go. Untick what you want left out, add a comment, and I will do the rest in this order.',
+      currency: 'USD',
+      steps: [
+        { title: 'Back up the site and its database', text: 'A full copy to a folder here, so everything below can be undone.', time: '15 min', risk: 'low', required: true },
+        { title: 'Create the new server and install the blog', text: 'A small VPS with the same PHP and database versions.', time: '1 h', cost: 6, risk: 'low', note: 'Billed monthly from the day it is created.' },
+        { title: 'Import the posts, images and comments', time: '45 min', risk: 'medium', note: 'Comment authors’ emails are copied too; they are not shown on the site.' },
+        { title: 'Set up redirects from the old addresses', text: 'So links and search results keep working.', time: '30 min', risk: 'medium' },
+        { title: 'Switch the domain to the new server', text: 'The site may be unreachable for some visitors for up to an hour.', time: '20 min', risk: 'high', note: 'Done on a weekday evening, after your last post of the day.' },
+        { title: 'Cancel the old hosting plan', time: '10 min', risk: 'high', on: false, note: 'Not undoable: I would wait a month before this one.' },
+      ],
+    },
+  },
+  {
+    id: 'run-sheet',
+    title: 'Run sheet',
+    group: 'plans',
+    use: 'Steps worked back from a target time (dinner at 18:00, a flight, a launch): a clock time for each, overlaps, a now line and ticks; change the target time and every step moves with it.',
+    keywords: 'run sheet run of show schedule backwards back-timing plan target time dinner flight launch event day-of cooking timing what time to start deadline',
+    shape: `{
+  title?: string
+  target: time | datetime      // when it must be ready or begin: "18:00" (today, unless date is set) or "2026-12-12T18:00"
+  label?: string               // what the target is: "Dinner is served"
+  date?: date                  // the day, for a target that is a time alone
+  steps: {
+    title: string
+    before?: number | string   // how long before the target it starts: 90, "1 h 30 min" (negative: after it)
+    duration?: number | string // how long it takes; without it, the step lasts until the next one starts
+    note?: md
+    who?: string
+    place?: string
+    tone?: tone
+  }[]                          // in order: a step without before ends when the next one starts, and starts duration earlier
+}`,
+    example: {
+      title: 'Sunday roast for eight',
+      target: '18:00',
+      label: 'Dinner is served',
+      steps: [
+        { title: 'Take the lamb out of the fridge', before: 150, duration: 30, note: 'Salt it now; it cooks more evenly from room temperature.' },
+        { title: 'Peel and cut the potatoes', before: 135, duration: 25, who: 'Dana' },
+        { title: 'Roast the lamb', before: 120, duration: 90, note: 'Oven at 180 °C; 63 °C in the middle for pink.', tone: 'accent' },
+        { title: 'Potatoes into the oven', before: 75, duration: 60 },
+        { title: 'Make the gravy', before: 40, duration: 25, note: 'Use the pan juices once the lamb comes out.' },
+        { title: 'Rest the lamb under foil', before: 30, duration: 30, tone: 'warn' },
+        { title: 'Set the table', duration: 15, who: 'Leo' },
+        { title: 'Carve and plate', before: 15 },
+        { title: 'Wash up', before: -45, duration: 30 },
+      ],
+    },
+  },
+  {
+    id: 'habits',
+    title: 'Habit tracker',
+    group: 'plans',
+    use: 'A habit tracker: habits by the days of a week or month to tick (kept on this device), with streaks, completion rates, today marked and each habit’s target, daily or so many days a week.',
+    keywords: 'habit tracker habits streak daily routine weekly goal check in tick days consistency exercise water meditation reading chain',
+    shape: `{
+  title?: string
+  period?: "week" | "month"    // the grid's span: week unless set
+  start?: date                 // any day in the week or month to show: the current one unless set
+  habits: {
+    name: string
+    target?: "daily" | number  // "daily" unless set, or days a week: 3, "4/week"
+    done?: date[]              // days already ticked, also from before the days shown (they count for streaks)
+    tone?: tone                // its colour
+  }[]
+}`,
+    example: {
+      title: 'Habits this week',
+      period: 'week',
+      start: '2026-11-30',
+      habits: [
+        { name: 'Drink 2 L of water', target: 'daily', done: ['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-28', '2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02'] },
+        { name: 'Read 20 pages', target: 'daily', done: ['2026-11-24', '2026-11-25', '2026-11-27', '2026-11-29', '2026-11-30', '2026-12-01'] },
+        { name: 'Run', target: 3, done: ['2026-11-17', '2026-11-19', '2026-11-21', '2026-11-24', '2026-11-26', '2026-11-28', '2026-11-30', '2026-12-02'] },
+        { name: 'Meditate', target: 5, done: ['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-30', '2026-12-01'] },
+        { name: 'No screens after 22:00', target: 'daily', done: ['2026-11-29', '2026-11-30'] },
+      ],
+    },
+  },
+  {
+    id: 'availability',
+    title: 'Find a time',
+    group: 'plans',
+    use: 'Finding a time that suits several people: people by time slots as free, busy or maybe, each in their own time zone; slots where everyone is free are highlighted and ranked, and a tap picks one to send.',
+    keywords: 'availability scheduling poll find a time meeting when2meet doodle free busy time zones slots common time attendees who can make it best time',
+    shape: `{
+  title?: string
+  timezone?: string            // the zone the times below are written in ("Europe/Athens"); the viewer's own unless set
+  minutes?: number             // how long each slot is: 60 unless a slot has an end
+  slots: (datetime | { start: datetime, end?: datetime })[]   // "2026-12-08T17:00"
+  people: {
+    name: string
+    timezone?: string          // where they are ("America/New_York"): their own times show for the slot picked
+    free?: datetime[]          // the slots they can do; a slot in neither free nor maybe counts as busy
+    maybe?: datetime[]         // the slots they could do if needed
+  }[]
+}`,
+    example: {
+      title: 'Project sync: which time works?',
+      timezone: 'Europe/Athens',
+      minutes: 60,
+      slots: ['2026-12-08T16:00', '2026-12-08T17:00', '2026-12-08T18:00', '2026-12-08T19:00', '2026-12-09T16:00', '2026-12-09T17:00', '2026-12-09T18:00', '2026-12-09T19:00'],
+      people: [
+        { name: 'Maya Chen', timezone: 'America/New_York', free: ['2026-12-08T17:00', '2026-12-08T18:00', '2026-12-08T19:00', '2026-12-09T16:00', '2026-12-09T17:00'], maybe: ['2026-12-08T16:00'] },
+        { name: 'Leo Park', timezone: 'Europe/Athens', free: ['2026-12-08T16:00', '2026-12-08T17:00', '2026-12-08T18:00', '2026-12-09T16:00', '2026-12-09T17:00', '2026-12-09T18:00', '2026-12-09T19:00'] },
+        { name: 'Priya Nair', timezone: 'Asia/Kolkata', free: ['2026-12-08T16:00', '2026-12-08T17:00', '2026-12-08T18:00', '2026-12-09T17:00', '2026-12-09T18:00'], maybe: ['2026-12-08T19:00'] },
+        { name: 'Sam Rivera', timezone: 'America/Los_Angeles', free: ['2026-12-08T17:00', '2026-12-08T18:00', '2026-12-08T19:00', '2026-12-09T17:00', '2026-12-09T19:00'], maybe: ['2026-12-08T16:00', '2026-12-09T18:00'] },
+      ],
+    },
+  },
+  {
+    id: 'date-calculator',
+    title: 'Date calculator',
+    group: 'plans',
+    use: 'Days between two dates (with weeks, months and working days, minus holidays), and a date plus or minus days, weeks, months or working days, with its weekday; the dates and amounts can be changed.',
+    keywords: 'date calculator days between dates how many days until add days weeks months working days business days weekday deadline duration holidays age difference',
+    shape: `{
+  title?: string
+  mode?: "between" | "add"     // which side opens first: between unless set (add when only start is given)
+  from?: date                  // between: the first date
+  to?: date                    // between: the second date
+  start?: date                 // add: the date to begin from
+  amount?: number              // add: how many (negative to subtract)
+  unit?: "days" | "weeks" | "months" | "years" | "working days"
+  holidays?: (date | { date: date, name?: string })[]   // days that are not working days, besides the weekend
+  weekend?: string[]           // the days off each week: ["sat", "sun"] unless set
+}`,
+    example: {
+      title: 'From the contract to the handover',
+      mode: 'between',
+      from: '2026-12-02',
+      to: '2027-03-15',
+      start: '2026-12-02',
+      amount: 60,
+      unit: 'working days',
+      holidays: [
+        { date: '2026-12-25', name: 'Christmas Day' },
+        { date: '2027-01-01', name: 'New Year’s Day' },
+        { date: '2027-01-18', name: 'Martin Luther King Jr. Day' },
+        { date: '2027-02-15', name: 'Presidents’ Day' },
+      ],
+    },
+  },
 ];

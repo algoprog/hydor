@@ -10,6 +10,8 @@ import { cx } from '../../ui';
 import { useWidth } from '../charts';
 import { arr, Btn, Card, Chip, Copy, download, fmtDate, fmtMinutes, fmtNum, fmtTime, Head, hostOf, isObj, LinkOut, Md, Meter, NameLink, num, parseDate, Pic, Ring, Seg, seriesColor, str, textOf, TONE, TONE_FILL, toneOf, useAui, useKept, useNow, WithPic, words, yes, type AnswerUiView, type Data, type Tone } from '../kit';
 import { localPoint } from '../../../lib/convZoom';
+import { PLANS_EXTRA_UIS } from './plans-extra';
+import { PLANS_WHEN_UIS } from './plans-when';
 
 // ---- shared by the views below ----------------------------------------------------------------------------------------
 
@@ -1965,4 +1967,6 @@ export const PLANS_UIS: Record<string, AnswerUiView> = {
   gantt: Gantt,
   timers: Timers,
   tracking: Tracking,
+  ...PLANS_EXTRA_UIS,
+  ...PLANS_WHEN_UIS,
 };
