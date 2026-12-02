@@ -432,22 +432,6 @@ export function withTriggers(db: DB): Set<number> {
   return new Set((db.prepare('select distinct entry from memory_triggers').all() as { entry: number }[]).map((r) => r.entry));
 }
 
-/**
- * Moves a note's triggers to another (a merge), keeping those it has. `keep` copies them instead (a fold: its sources are
- * archived, which never fire, and keep their own so that undoing the fold gives them back as they were).
- */
-export function moveTriggers(db: DB, from: number, to: number, o: { keep?: boolean } = {}) {
-  triggersSchema(db);
-  const rows = triggersOf(db, [from]).get(from) ?? [];
-  const have = new Set((triggersOf(db, [to]).get(to) ?? []).map(whenText));
-  const put = db.prepare('insert or ignore into memory_triggers (entry, kind, pattern, here, hard, source) values (?, ?, ?, ?, ?, ?)');
-  let n = have.size;
-  db.transaction(() => {
-    for (const t of rows) if (!have.has(whenText(t)) && n++ < MAX_TRIGGERS) put.run(to, t.kind, t.pattern, t.here ? 1 : 0, t.hard ? 1 : 0, t.source);
-    if (!o.keep) db.prepare('delete from memory_triggers where entry = ?').run(from);
-  })();
-}
-
 /** How a note's triggers read to agents: ` · when: git commit, tool:ui_screenshot` (empty with none). */
 export function whenLine(list: StoredTrigger[] | undefined): string {
   if (!list?.length) return '';
