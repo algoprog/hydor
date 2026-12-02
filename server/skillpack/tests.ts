@@ -627,7 +627,7 @@ await test('by meaning, only the closest skill and only when alike enough; by wo
   }
 });
 
-await test('by meaning a skill also has to stand out among the usable skills; hubness taken off when it is on', async () => {
+await test('by meaning a skill also has to stand out among the usable skills', async () => {
   let seed = 11;
   const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648), seed / 2147483648 - 0.5);
   const unit = (v: number[]) => {

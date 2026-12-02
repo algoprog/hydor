@@ -6,10 +6,9 @@
 // fused by rank. Only clear matches count (below), so most requests get none.
 import type { DB } from '../db.ts';
 import { Bm25, terms } from '../find/bm25.ts';
-import { hashOf, vectorOfText } from '../find/index.ts';
+import { vectorOfText } from '../find/index.ts';
 import { skillItemText } from '../find/sources.ts';
 import { queryVector } from '../memory/embed.ts';
-import { textHubness } from '../memory/hub.ts';
 import { bears, memoryTuning, Z_NOTES } from '../memory/search.ts';
 import { bulkStats, queryTable, scale, scoreAt } from '../memory/vectors.ts';
 
@@ -27,8 +26,7 @@ const W_MEANING = 1;
  * request's words, a BM25 score of 9 or more and at least half the best one's. Together they named the right skill for 19
  * of 24 requests (words alone 17), a wrong one for 2, and none for any of the 4 that no skill fits.
  * Meaning also has to stand out among the usable skills, as notes do (search.ts zMin with memoryTuning.alphaSkill, the
- * skills' similarities as the bulk; with fewer than 12 skills only SKILL_SIM decides); with memoryTuning.hubWeight on,
- * a skill's similarity loses its hubness first (memory/hub.ts).
+ * skills' similarities as the bulk; with fewer than 12 skills only SKILL_SIM decides).
  */
 export const SKILL_SIM = 0.4;
 const SIM_NEAR = 0.01;
@@ -91,46 +89,37 @@ export async function matchSkills<T extends SkillDoc>(db: DB, list: T[], message
   const byWords = indexOf(list).searchTerms(terms(text).filter((t) => !FILLER.has(t)));
   const vec = o.vector !== undefined ? o.vector : await queryVector(db, text).catch(() => null);
   // Each skill's similarity, by the vector the search box keeps for it (none for a project's own, or one not made yet).
-  const sims: { at: number; score: number; adjusted: number }[] = [];
+  const sims: { at: number; score: number }[] = [];
   if (vec) {
     const t = queryTable(vec);
-    const hub = memoryTuning.hubWeight;
-    const rs: (number | null)[] = [];
     list.forEach((s, at) => {
-      const text = skillItemText(s.name, s.description);
-      const code = vectorOfText(db, text);
-      if (!code) return;
-      sims.push({ at, score: scoreAt(t, code, 0) * scale(code, 0), adjusted: 0 });
-      rs.push(hub > 0 ? textHubness(db, hashOf(text), code) : null);
+      const code = vectorOfText(db, skillItemText(s.name, s.description));
+      if (code) sims.push({ at, score: scoreAt(t, code, 0) * scale(code, 0) });
     });
-    const known = rs.filter((r): r is number => r != null);
-    const mean = known.length ? known.reduce((a, b) => a + b, 0) / known.length : 0;
-    sims.forEach((x, i) => (x.adjusted = x.score - (rs[i] == null ? 0 : hub * (rs[i]! - mean))));
     sims.sort((a, b) => b.score - a.score);
   }
   // How alike the message is to the usable skills, the bulk of them, for the stand-out test.
-  const stats = bulkStats(sims.map((x) => x.adjusted));
+  const stats = bulkStats(sims.map((x) => x.score));
   const best = sims[0]?.score ?? 1;
-  const fused = new Map<number, SkillMatch<T> & { matched: number; adjusted?: number }>();
+  const fused = new Map<number, SkillMatch<T> & { matched: number }>();
   byWords.slice(0, 50).forEach((h, i) => fused.set(h.item, { skill: list[h.item], score: W_WORDS / (RRF_K + i + 1), wordRank: i, words: h.score, matched: h.matched }));
   sims.slice(0, 50).forEach((h, i) => {
     const f = fused.get(h.at) ?? { skill: list[h.at], score: 0, matched: 0 };
     f.score += W_MEANING / (RRF_K + i + 1);
     f.meaning = h.score;
-    f.adjusted = h.adjusted;
     fused.set(h.at, f);
   });
   const top = byWords[0]?.score ?? 0;
   // By meaning, a skill must stand out from the others; by words, it must also be alike enough in meaning unless
   // memoryTuning.skillWordsAlone (two shared words alone, such as "store" and "retrieve", offered a database skill).
-  const stands = (f: SkillMatch<T> & { adjusted?: number }) => f.meaning != null && f.meaning >= SKILL_SIM && (stats.n < Z_NOTES || bears(f.adjusted ?? f.meaning, stats, memoryTuning.alphaSkill).relevant);
-  const counts = (f: SkillMatch<T> & { matched: number; adjusted?: number }) =>
+  const stands = (f: SkillMatch<T>) => f.meaning != null && f.meaning >= SKILL_SIM && (stats.n < Z_NOTES || bears(f.meaning, stats, memoryTuning.alphaSkill).relevant);
+  const counts = (f: SkillMatch<T> & { matched: number }) =>
     (stands(f) && f.meaning! >= best - SIM_NEAR) || (f.words != null && f.matched >= 2 && f.words >= WORDS_MIN && f.words >= WORDS_NEAR * top && (memoryTuning.skillWordsAlone || !vec || stands(f)));
   return [...fused.values()]
     .filter(counts)
     .sort((a, b) => b.score - a.score)
     .slice(0, k)
-    .map(({ matched: _, adjusted: __, ...f }) => f);
+    .map(({ matched: _, ...f }) => f);
 }
 
 /** For tests: forget the index built. */

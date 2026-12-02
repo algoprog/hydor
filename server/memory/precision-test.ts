@@ -1,5 +1,5 @@
 // Checks for what memory gives without asking and what recall shows: the stand-out bar that scales with the number of
-// notes (zMin), the cosine floor of unasked delivery, the hubness correction, what a message is searched with (only what
+// notes (zMin), the cosine floor of unasked delivery, what a message is searched with (only what
 // was typed, with the conversation around it) and recall's full part, titles, archived notes and numbers. Build and run
 // with a scratch data folder:
 //   OUTDIR=dist/dev node scripts/build-server.mjs server/memory/precision-test.ts
@@ -12,14 +12,12 @@ import type { TimelineItem } from '../../shared/types.ts';
 import { openDb } from '../db.ts';
 import type { Deps, RunCtx } from '../features/types.ts';
 import { backfill, setEmbedderForTests } from './embed.ts';
-import { HUB_MAX_AGE_MS, hubOffsets, refreshHubness } from './hub.ts';
 import { memory as memoryFeature } from './index.ts';
 import { RECALL_FULL } from './recall.ts';
 import { findNotes, memoryTuning, normalQuantile, zMin } from './search.ts';
 import * as store from './store.ts';
 import { forgetTyped, messageQuery, mixVectors } from './thread.ts';
 import { memoryTools } from './tools.ts';
-import { transcriptSchema } from './transcripts.ts';
 import { cleanUser, requestText } from './typed.ts';
 import * as vec from './vectors.ts';
 
@@ -133,37 +131,6 @@ test('unasked delivery needs a cosine of startFloor besides standing out; a look
   // A stricter alpha asks for more.
   const strict = await findNotes(db, { places: [R], query, now: Date.now(), alpha: 1e-12 });
   assert.ok(!strict.find((f) => f.entry.id === note.id)!.relevant);
-});
-
-// ---- hubness ----------------------------------------------------------------------------------------------
-
-test('hubness: made for notes from the user’s past messages, off at weight 0, taken off the similarity at weight above 0', async () => {
-  useFakeEmbedder();
-  fillers(20);
-  const hubby = add('common deploy words everywhere');
-  const lone = add('zebra yak giraffe okapi');
-  await backfill(db);
-  transcriptSchema(db);
-  const put = db.prepare('insert into session_vectors (chunk, key, hash, model, code) values (?, ?, ?, ?, ?)');
-  for (let i = 0; i < 30; i++) put.run(i + 1, `claude:s${i}`, `h${i}`, vec.VECTOR_MODEL, Buffer.from(vec.quantize(fake(`common deploy words message${i}`))));
-  assert.equal(hubOffsets(db, [R], 0), null, 'off at weight 0');
-  const now = Date.now();
-  assert.ok(refreshHubness(db, { now }) >= 2);
-  assert.equal(refreshHubness(db, { now: now + 1000 }), 0, 'not again within a day');
-  assert.ok(refreshHubness(db, { now: now + HUB_MAX_AGE_MS + 1000 }) >= 2, 'a day old: made again');
-  const off = hubOffsets(db, [R], 0.5)!;
-  assert.ok(off(hubby.id) > 0.05 && off(lone.id) < off(hubby.id), `hubby ${off(hubby.id)}, lone ${off(lone.id)}`);
-  const query = 'common deploy words yak';
-  const plain = (await findNotes(db, { places: [R], query, now })).find((f) => f.entry.id === hubby.id)!;
-  memoryTuning.hubWeight = 0.5;
-  try {
-    const fixed = (await findNotes(db, { places: [R], query, now })).find((f) => f.entry.id === hubby.id)!;
-    assert.equal(fixed.meaning, plain.meaning, 'the cosine itself is the same');
-    assert.ok(fixed.z! < plain.z!, `z ${fixed.z} below ${plain.z}`);
-  } finally {
-    memoryTuning.hubWeight = 0;
-  }
-  db.prepare('delete from session_vectors').run();
 });
 
 // ---- what a message is searched with ------------------------------------------------------------------
