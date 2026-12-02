@@ -652,7 +652,10 @@ export class SessionManager extends EventEmitter {
    * turns whose background tasks still run counts: it is not finished.
    */
   private runningHelpers(): Map<string, Set<string>> {
-    return runningChildren(this.db, [...this.lives].map(([k, l]) => [k, workStatus(l.adapter.state)]));
+    const live = [...this.lives].map(([k, l]): [string, string] => [k, workStatus(l.adapter.state)]);
+    // So is one whose jobs wait or run, as one with background tasks is.
+    const jobs = (this.jobSessions?.() ?? []).map((k): [string, string] => [k, 'working']);
+    return runningChildren(this.db, [...live, ...jobs]);
   }
 
   private rowToSummary(r: Row, helpers: Map<string, Set<string>> = this.runningHelpers()): SessionSummary {
@@ -1009,6 +1012,8 @@ export class SessionManager extends EventEmitter {
       return;
     }
     if (!long && held === undefined) return;
+    // Work the turn left running on its own is looked for now, so it holds the notice.
+    this.sweepDetached?.();
     if (this.stillAtWork(s)) {
       this.heldDone.set(s.key, held ?? now);
       return;
@@ -1215,7 +1220,8 @@ export class SessionManager extends EventEmitter {
    * woken as each of its own ends: not finished yet.
    */
   private stillAtWork(s: SessionSummary): boolean {
-    if (s.jobs) return true;
+    // Asked of Jobs too: work found just now may be later than the summary.
+    if (s.jobs || this.jobsAtWork?.(s.key)) return true;
     const l = s.live && s.live.status !== 'exited' ? s.live : null;
     const tasks = l ? (l.status === 'error' ? [] : l.backgroundTasks) : s.external?.backgroundTasks;
     if ((tasks ?? []).some((t) => t.status === 'running')) return true;
@@ -4053,6 +4059,10 @@ export class SessionManager extends EventEmitter {
   resumeLookup?: (key: string) => number | undefined;
   /** Set by Jobs (server/jobs): how many jobs a session started wait or run beside its own background tasks (SessionSummary.jobs). */
   jobsAtWork?: (key: string) => number;
+  /** Set by Jobs: the sessions with such jobs, each at work for the session that started it (runningHelpers). */
+  jobSessions?: () => string[];
+  /** Set by Jobs: looks now for work agents left running on its own, taking it in as their sessions' jobs. */
+  sweepDetached?: () => void;
   /** Set by the scheduler: continue this session at `at` (a usage limit stopped it). */
   onLimited?: (key: string, at: number) => void;
 

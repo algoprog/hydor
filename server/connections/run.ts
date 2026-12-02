@@ -3,7 +3,7 @@
 // the user is asked first unless the session has full access (Plan mode refuses), and what the command
 // prints comes back with the values masked, so the agent never sees them.
 import { spawn } from 'node:child_process';
-import { bashCommand, killTree } from '../platform.ts';
+import { bashCommand, killTree, pathKey } from '../platform.ts';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -12,6 +12,9 @@ import type { ApprovalRequest } from '../../shared/types.ts';
 import { agentBaseEnv } from '../env.ts';
 import type { RunCtx, ToolOutput } from '../features/types.ts';
 import { modeOf } from '../guide/api.ts';
+import { jobsCommandEnv, marksEnv } from '../jobs/env.ts';
+import { sessionExtra } from '../sessionExtra.ts';
+import { offeredShellTools, pathWith, shelltools } from '../shelltools/index.ts';
 import { maskUsed, readSecret, redact, secretView, touchSecret } from './vault.ts';
 
 /** How long the card waits for the user (under Codex's ten minutes for a tool call). */
@@ -74,7 +77,7 @@ export async function runWithSecrets(a: RunArgs, ctx: RunCtx): Promise<ToolOutpu
 
   const cwd = ctx.cwd && fs.existsSync(ctx.cwd) ? ctx.cwd : os.homedir();
   const timeout = Math.min(Math.max(Number(a.timeout) || 120, 1), 600);
-  const r = await run(command, cwd, { ...agentBaseEnv(), ...Object.fromEntries(keys.map((k) => [k.name, k.value])) }, timeout * 1000, ctx.signal);
+  const r = await run(command, cwd, commandEnv(ctx, keys), timeout * 1000, ctx.signal);
   for (const k of keys) touchSecret(db, k.name);
   // Masked before it is cut, so no value is left in half at a cut.
   let text = maskUsed(redact(r.out), keys);
@@ -89,6 +92,25 @@ export async function runWithSecrets(a: RunArgs, ctx: RunCtx): Promise<ToolOutpu
   const lines = [`${end}  ·  ${secs} s  ·  with ${names.join(', ')}`, '', text.trimEnd() || '(no output)'];
   if (r.truncated) lines.push('(The output was longer than 2 MB; the rest was not read.)');
   return { text: lines.join('\n'), isError: !!r.error || r.timedOut || r.code !== 0 };
+}
+
+/**
+ * What the command runs with: your login shell's variables and the keys, then the app's own, which no key replaces: the
+ * session's marks (what it leaves running is found as its work), the `job` command's address, and the app's shell
+ * commands on the PATH.
+ */
+function commandEnv(ctx: RunCtx, keys: { name: string; value: string }[]): Record<string, string> {
+  const env: Record<string, string> = {
+    ...agentBaseEnv(),
+    ...Object.fromEntries(keys.map((k) => [k.name, k.value])),
+    ...marksEnv(ctx.key, ctx.runId),
+    ...jobsCommandEnv(ctx.runId, sessionExtra(ctx.deps.db, ctx.key)),
+  };
+  if (offeredShellTools().length) {
+    const at = pathKey(env);
+    env[at] = pathWith(shelltools.dir(), env[at]);
+  }
+  return env;
 }
 
 /** The card: the command, the keys it gets, and what it is for. Null when the user allowed it, else why not. */

@@ -16,7 +16,7 @@ const HISTORY_RUNS = 5;
 
 export const isEnded = (state: JobState) => JOB_ENDED.includes(state);
 
-/** A job run with the `job` command. */
+/** A job run with the `job` command, or a process that was running already (`job adopt`, or found: detached.ts). */
 export interface Registered {
   /** j-xxxxxxxx; its entry's id is "job:" and this. */
   id: string;
@@ -62,6 +62,12 @@ export interface Registered {
   foreign?: boolean;
   /** An adopted process that is gone: how it ended, nobody saw. */
   exitUnknown?: boolean;
+  /** Adopted by the app itself: an agent left it running on its own (detached.ts). */
+  found?: boolean;
+  /** A found one that leads its own process group, which is stopped with it. */
+  leads?: boolean;
+  /** It serves until it is stopped (found to look so, or moved there on the page): listed under Servers, and its session does not wait for it. */
+  server?: boolean;
   /** What its output said last, kept when it ended. */
   progress?: JobEntry['progress'];
   lastLine?: string;
@@ -106,6 +112,12 @@ export function saveRegistered(db: DB, j: Registered, sig: string) {
 export function getRegistered(db: DB, key: string): Registered | null {
   const r = db.prepare('select * from bg_jobs where id = ? and mine = 1').get(key) as Row | undefined;
   return r ? registered(r) : null;
+}
+
+/** Takes a registered job out altogether, with the tags kept for it. */
+export function deleteRegistered(db: DB, key: string) {
+  db.prepare('delete from bg_jobs where id = ? and mine = 1').run(key);
+  forgetItemTags(db, key);
 }
 
 /** The registered jobs still queued or running, in the order they were registered. */

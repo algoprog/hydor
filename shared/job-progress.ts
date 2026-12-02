@@ -326,6 +326,12 @@ export function looksLikeServer(command?: string, description?: string): boolean
   return SERVER_WORDS.test(description ?? '');
 }
 
+/** Whether the words of a command found left running say it serves others ("python -m backend.worker", "bash serve.sh"):
+ *  with looksLikeServer, what keeps it from counting as work its session waits for. */
+export function looksLikeService(command: string): boolean {
+  return /\b(?:serve|server|worker|daemon)\b/i.test(command);
+}
+
 /** What a command is, for "the same job ran before": its words without the wrappers that do not change what runs
  *  (variables set before it, nohup, nice, ionice, time, stdbuf, timeout, exec), without a trailing `&`, redirections or
  *  a `| tee`, with the spaces collapsed. Cut to 300 characters. */

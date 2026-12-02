@@ -1,13 +1,17 @@
 // The Jobs section (/jobs): long work that sessions run in the background, all in one place (shared/jobs.ts). This
 // capability gathers it, follows its progress, estimates the time left, keeps what ended for a week, decides when a job
 // run with the `job` command may start, serves the page (/api/jobs) and the command (/agent/jobs), sorts the work by its
-// tags, and gives every session's shell the command's address and token.
+// tags, gives every session's shell the command's address and token and the marks of its agent, and takes in as jobs the
+// work an agent left running on its own (detached.ts).
 import fs from 'node:fs';
+import path from 'node:path';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { commandSig } from '../../shared/job-progress.ts';
-import { JOB_ENDED, JOBS_ENV, normalTags, type JobCounts, type JobEntry, type JobGo, type JobLog, type JobRegister, type JobRegistered, type JobReport, type JobsList, type JobsQuery, type JobTagsSet } from '../../shared/jobs.ts';
+import { JOB_ENDED, normalTags, type JobCounts, type JobEntry, type JobGo, type JobLog, type JobRegister, type JobRegistered, type JobReport, type JobServerSet, type JobsList, type JobsQuery, type JobTagsSet } from '../../shared/jobs.ts';
 import { AuthManager, HttpError } from '../auth.ts';
-import { config } from '../config.ts';
+import { ancestorsOf } from '../children/family.ts';
+import { paths } from '../config.ts';
+import { redact } from '../connections/vault.ts';
 import { files } from '../experiments/local.ts';
 import { runView } from '../experiments/api.ts';
 import { stopRun } from '../experiments/queue.ts';
@@ -15,10 +19,12 @@ import { awayIds, getRun, runFolder } from '../experiments/records.ts';
 import type { Deps, Feature } from '../features/types.ts';
 import { allSpaces } from '../spaces/index.ts';
 import { plain, readTail, readTaskLog, taskOutputPath } from '../tasklog.ts';
-import { jobsRunOf, jobsToken, signedIn } from './auth.ts';
+import { jobsRunOf, signedIn } from './auth.ts';
+import { detachedRoots, listProcesses, workOf, type Proc } from './detached.ts';
+import { jobsCommandEnv, marksEnv } from './env.ts';
 import { cut, Gatherer, sessionHref, sessionInfo, type Observed, type Seen } from './gather.ts';
 import { doneAt, folderProjects, onlyProjects, projectIds, withProject } from './projects.ts';
-import { adopt, checkRunners, logOfJob, pendingDeps, register, report, save, schedule, stopRegistered, waitingWords } from './schedule.ts';
+import { adopt, adoptFound, checkRunners, logOfJob, pendingDeps, register, report, save, schedule, stopRegistered, waitingWords } from './schedule.ts';
 import { activeRegistered, countTags, endedRows, entryId, forgetItemTags, forgetSeen, getRegistered, getSeen, hideEnded, historyMs, isEnded, itemTags, jobKey, jobsSchema, prune, saveSeen, setItemTags, tagKnown, tagsInUse, withTags, type Registered } from './store.ts';
 import { confidentialSession, HelperTags, helperTagger, type TagWork } from './tags.ts';
 import { estimateRunning, Watcher } from './watch.ts';
@@ -77,6 +83,8 @@ export function createJobs(o: JobsOptions = {}): Jobs {
   let counts: JobCounts = { running: 0, queued: 0 };
   /** By session: its jobs and runs of Experiments that wait or run, beside its own background tasks (SessionSummary.jobs). */
   let bySession = new Map<string, number>();
+  /** The session of each run of an agent, as it became known: a new Codex thread's processes carry only their run. */
+  const runKeys = new Map<string, string>();
   let timer: NodeJS.Timeout | null = null;
   let poking: NodeJS.Timeout | null = null;
   let started = false;
@@ -130,24 +138,67 @@ export function createJobs(o: JobsOptions = {}): Jobs {
     watcher.keepOnly(keep);
   }
 
+  /** A session whose count changed is listed again, and so are those above it, which count it among their helpers. */
+  function relist(key: string) {
+    d.sessions.queueSummary(key);
+    for (const k of ancestorsOf(d.db, key)) d.sessions.queueSummary(k);
+  }
+
+  /** The session a found process is the work of: the one it names, else the one its run was of. */
+  function sessionOf(p: Proc): string | undefined {
+    if (p.session && d.sessions.summary(p.session)) return p.session;
+    if (!p.run) return undefined;
+    const key = runKeys.get(p.run) ?? d.sessions.liveByRun(p.run)?.key;
+    if (key) runKeys.set(p.run, key);
+    return key;
+  }
+
+  /**
+   * Takes in the work agents left running on its own (detached.ts) as jobs of their sessions. One that is not a server
+   * counts for its session at once. `force`: from a fresh look at the processes.
+   */
+  function sweepDetached(now: number, force = false) {
+    try {
+      const procs = listProcesses(force);
+      if (!procs) return;
+      // The app itself and each live agent's runner: what is under them is the agent's own.
+      const anchors = new Set([process.pid, ...(d.sessions.liveRuns?.() ?? []).map((r) => r.pid)]);
+      const skip = new Set(activeRegistered(d.db).flatMap((j) => (j.commandPid ? [j.pid, j.commandPid] : [j.pid])));
+      for (const p of detachedRoots(procs, anchors, skip, paths.runs + path.sep)) {
+        const session = sessionOf(p);
+        const job = session ? adoptFound(d.db, p, workOf(procs, p), { session, runId: p.run }, now) : null;
+        if (!session || !job) continue;
+        if (!job.server) {
+          bySession.set(session, (bySession.get(session) ?? 0) + 1);
+          relist(session);
+        }
+        // Asked for between two looks: the next one tells the pages.
+        if (force) poke();
+      }
+    } catch (e) {
+      console.error(`[jobs] looking for work left running: ${(e as Error).message}`);
+    }
+  }
+
   /**
    * What each session still has at work here that its own summary does not count: its registered jobs queued or running
-   * and the runs of Experiments it started that wait or run, less its own background tasks that run one of those jobs
-   * (seen.hidden: those count among its background tasks already). A session whose count changed is listed again, and
-   * so shows Working, or its held "Finished" notice goes out, as its work ends.
+   * (but servers, which run until they are stopped) and the runs of Experiments it started that wait or run, less its
+   * own background tasks that run one of those jobs (seen.hidden: those count among its background tasks already). A
+   * session whose count changed is listed again, and so shows Working, or its held "Finished" notice goes out, as its
+   * work ends.
    */
   function perSession(seen: Observed, jobs: Registered[]) {
     const next = new Map<string, number>();
     const add = (key: string | undefined, n: number) => {
       if (key) next.set(key, (next.get(key) ?? 0) + n);
     };
-    for (const j of jobs) add(j.session, 1);
+    for (const j of jobs) if (!j.server) add(j.session, 1);
     for (const s of [...seen.running, ...seen.queued]) if (s.entry.kind === 'experiment') add(s.entry.session?.key, 1);
     for (const w of seen.work) for (const t of w.running) if (seen.hidden.has(`task:${w.key}:${t.id}`) && next.has(w.key)) add(w.key, -1);
     for (const [k, n] of next) if (n <= 0) next.delete(k);
     const was = bySession;
     bySession = next;
-    for (const k of new Set([...was.keys(), ...next.keys()])) if (was.get(k) !== next.get(k)) d.sessions.queueSummary(k);
+    for (const k of new Set([...was.keys(), ...next.keys()])) if (was.get(k) !== next.get(k)) relist(k);
   }
 
   function tell(now: JobCounts) {
@@ -165,6 +216,7 @@ export function createJobs(o: JobsOptions = {}): Jobs {
       prune(d.db, now);
     }
     for (const id of [...checkRunners(d.db, now), ...schedule(d.db, now)]) wake(id);
+    sweepDetached(now);
     const seen = gather.observe(now);
     for (const s of seen.ended) record(s, now);
     const at = new Map([...seen.running, ...seen.queued].map((s) => [s.entry.id, s]));
@@ -178,7 +230,7 @@ export function createJobs(o: JobsOptions = {}): Jobs {
     perSession(seen, jobs);
     // Servers run until stopped: they are not counted with the jobs that run.
     const work = seen.running.filter((s) => s.entry.kind !== 'server').length;
-    tell({ running: work + jobs.filter((j) => j.state === 'running').length, queued: seen.queued.length + jobs.filter((j) => j.state === 'queued').length });
+    tell({ running: work + jobs.filter((j) => j.state === 'running' && !j.server).length, queued: seen.queued.length + jobs.filter((j) => j.state === 'queued').length });
     return seen;
   }
 
@@ -214,6 +266,9 @@ export function createJobs(o: JobsOptions = {}): Jobs {
 
   // ---- entries -----------------------------------------------------------------------------------------------------------
 
+  /** What a job's output said, with any saved key it printed masked: a command run with keys may write them. */
+  const masked = (s: string | undefined) => (s ? redact(s) : s);
+
   function registeredEntry(j: Registered, sessions: Map<string, JobEntry['session']>): JobEntry {
     if (j.session && !sessions.has(j.session)) sessions.set(j.session, sessionInfo(d, j.session));
     const id = jobKey(j.id);
@@ -221,8 +276,10 @@ export function createJobs(o: JobsOptions = {}): Jobs {
     const read = active ? watcher.get(id) : undefined;
     return {
       id,
-      kind: 'job',
+      kind: j.server ? 'server' : 'job',
       state: j.state,
+      found: j.found || undefined,
+      movable: j.state === 'running' || undefined,
       name: j.name,
       command: cut(j.command, 500),
       cwd: j.cwd || undefined,
@@ -238,7 +295,7 @@ export function createJobs(o: JobsOptions = {}): Jobs {
       tags: j.tags,
       tagsFrom: j.tags ? (j.tagsBy ?? 'agent') : undefined,
       progress: read?.progress ?? j.progress,
-      lastLine: read?.lastLine ?? j.lastLine,
+      lastLine: masked(read?.lastLine ?? j.lastLine),
       reason: j.reason,
       output: j.log ? { kind: 'job' } : undefined,
       href: j.session ? sessionHref(j.session) : undefined,
@@ -267,7 +324,8 @@ export function createJobs(o: JobsOptions = {}): Jobs {
       .map((j) => {
         const id = jobKey(j.id);
         const history = historyMs(d.db, commandSig(j.command), j.cwd);
-        const estimate = estimateRunning({ reading: watcher.get(id), samples: watcher.samples(id), startedAt: j.startedAt, etaMs: j.etaMs, historyMs: history, now });
+        // A server has no end to wait for.
+        const estimate = j.server ? undefined : estimateRunning({ reading: watcher.get(id), samples: watcher.samples(id), startedAt: j.startedAt, etaMs: j.etaMs, historyMs: history, now });
         ends.set(id, estimate?.endsAt);
         if (j.queue) ahead.set(j.queue, id);
         return { ...registeredEntry(j, sessions), estimate };
@@ -391,6 +449,16 @@ export function createJobs(o: JobsOptions = {}): Jobs {
     safeTick();
   }
 
+  /** Puts a running registered job under Servers, where its session does not wait for it, or back. */
+  function moveJob(id: string, b: Partial<JobServerSet> | null | undefined) {
+    if (typeof b?.server !== 'boolean') throw new HttpError(400, 'Under Servers or not? server: true or false');
+    const j = getRegistered(d.db, mustFind(id).id);
+    if (!j || j.state !== 'running') throw new HttpError(409, 'Only a job that runs can be moved');
+    j.server = b.server || undefined;
+    save(d.db, j);
+    safeTick();
+  }
+
   function clearOne(id: string) {
     const e = mustFind(id);
     if (!JOB_ENDED.includes(e.state)) throw new HttpError(409, 'It has not ended yet');
@@ -399,7 +467,7 @@ export function createJobs(o: JobsOptions = {}): Jobs {
 
   const logOf = (file: string): JobLog => {
     const t = readTail(file, LOG_BYTES);
-    return { text: plain(t.text), size: t.size, truncated: t.truncated, updatedAt: fs.statSync(file).mtimeMs };
+    return { text: redact(plain(t.text)), size: t.size, truncated: t.truncated, updatedAt: fs.statSync(file).mtimeMs };
   };
 
   /** The end of a job's output as plain text; an agent's task gives its steps, one a line. */
@@ -564,6 +632,8 @@ export function createJobs(o: JobsOptions = {}): Jobs {
       gather = new Gatherer(d);
       helperTags = new HelperTags(d, o.tagWork ?? helperTagger(d.db), () => d.broadcast({ t: 'jobs', ...counts }));
       d.sessions.jobsAtWork = (key) => bySession.get(key) ?? 0;
+      d.sessions.jobSessions = () => [...bySession.keys()];
+      d.sessions.sweepDetached = () => sweepDetached(Date.now(), true);
       const idOf = (req: FastifyRequest) => (req.params as { id: string }).id;
       d.app.get('/api/jobs', async (req) => list(limitOf(req), Date.now(), projectOf(req)));
       d.app.get('/api/jobs/:id/log', async (req) => log(idOf(req)));
@@ -572,6 +642,10 @@ export function createJobs(o: JobsOptions = {}): Jobs {
         return { ok: true };
       });
       d.app.put('/api/jobs/:id/tags', { bodyLimit: 16 * 1024 }, async (req) => setTags(idOf(req), req.body as Partial<JobTagsSet>, 'person'));
+      d.app.post('/api/jobs/:id/server', { bodyLimit: 1024 }, async (req) => {
+        moveJob(idOf(req), req.body as Partial<JobServerSet>);
+        return { ok: true };
+      });
       d.app.delete('/api/jobs/ended', async () => {
         hideEnded(d.db);
         return { ok: true };
@@ -583,10 +657,9 @@ export function createJobs(o: JobsOptions = {}): Jobs {
       agentRoutes();
     },
     spawn(s) {
-      // A public app's run takes input from anyone, and a browser-only session has no shell: neither gets the command's key.
-      const extra = s.extra as { app?: { public?: boolean }; browserOnly?: boolean } | undefined;
-      if (extra?.app?.public || extra?.browserOnly) return undefined;
-      return { env: { [JOBS_ENV.url]: `http://127.0.0.1:${config.port}/agent/jobs`, [JOBS_ENV.token]: jobsToken(s.runId) } };
+      if (s.key) runKeys.set(s.runId, s.key);
+      const env = jobsCommandEnv(s.runId, s.extra);
+      return env && { env: { ...env, ...marksEnv(s.key, s.runId) } };
     },
     event(e) {
       if (e.t === 'sessions' || (e.t === 'feature' && e.id === 'experiments')) poke();

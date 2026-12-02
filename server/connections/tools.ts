@@ -311,6 +311,7 @@ const RUN_WITH_SECRETS: RunTool = {
     'Run a shell command on this computer with keys from the vault in its environment, each as $NAME: for programs that need a password or token (git, psql, curl, a script).',
     'Only keys the user allowed in commands (list_connections says which; request_secret with commands: true asks for that).',
     'It runs with bash in the session’s folder. The user is asked first unless the session has full access, and what it prints comes back with the values masked: you never see them.',
+    'It is stopped at its time limit (at most 600 s): for longer work that needs a key, start it on its own from it, as `setsid nohup job run --name \'…\' -- cmd > log 2>&1 &` (the job command works inside it).',
     'Use your own shell for commands that need no key.',
   ].join(' '),
   inputSchema: {

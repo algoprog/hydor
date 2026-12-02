@@ -4,7 +4,8 @@
 // ignores it); adopting a process that already runs; how long the same command took before; and what else the section gathers: sessions' background tasks
 // (the `job run` ones told apart), Hydor subagents and runs of Experiments, the counts the pages are sent, clearing the
 // Finished list, a week's keeping, and what a session's environment gets. And the tags: a job's own, the ones in use,
-// a session's (a person's, its jobs', the helper model's pick, made here by a stand-in).
+// a session's (a person's, its jobs', the helper model's pick, made here by a stand-in). And the work left running on its
+// own (detached.ts), with real processes on Linux: taken in, counted, moved, forgotten, stopped; run_with_secrets' marks.
 //   OUTDIR=dist/dev node scripts/build-server.mjs server/jobs/jobs-test.ts
 //   DATA_DIR=/tmp/hydor-test-jobs CUDA_VISIBLE_DEVICES= node dist/dev/jobs-test.js
 import assert from 'node:assert/strict';
@@ -13,25 +14,30 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import Fastify from 'fastify';
+import { looksLikeService } from '../../shared/job-progress.ts';
 import { BROAD_TAGS, normalTag, normalTags, type JobEntry, type JobRegistered, type JobsList } from '../../shared/jobs.ts';
 import type { Space } from '../../shared/spaces.ts';
 import type { BackgroundTask, ServerEvent } from '../../shared/types.ts';
 import { HttpError } from '../auth.ts';
 import { APP_ROOT } from '../config.ts';
+import { runWithSecrets } from '../connections/run.ts';
+import { saveSecret, useMaskDb, vaultTables } from '../connections/vault.ts';
 import { openDb } from '../db.ts';
 import { insertRun, markRun, updateRun } from '../experiments/records.ts';
-import type { Deps, SpawnInfo } from '../features/types.ts';
+import type { Deps, RunCtx, SpawnInfo } from '../features/types.ts';
 import { INTERNAL_HEADER, internalHeaders } from '../internal.ts';
 import { createAccessToken } from '../machines.ts';
-import type { BackgroundWork } from '../sessions.ts';
+import { SessionManager, type BackgroundWork } from '../sessions.ts';
+import { offeredShellTools, shelltools } from '../shelltools/index.ts';
 import { createSpace } from '../spaces/index.ts';
 import { startFromPs } from './adopt.ts';
 import { jobsRunOf, jobsToken } from './auth.ts';
+import { detachedRoots, parsePs, workOf, type Proc } from './detached.ts';
 import { isJobTask, kindOf, runsJob } from './gather.ts';
 import { createJobs } from './index.ts';
 import { folderProjects } from './projects.ts';
 import { processAlive } from './schedule.ts';
-import { historyMs, ITEM_TAG_KEEP_MS, KEEP_MS, prune, saveRegistered, setHelperTag, setItemTags, TAG_KEEP_MS, tagsInUse, type Registered } from './store.ts';
+import { getRegistered, historyMs, ITEM_TAG_KEEP_MS, KEEP_MS, prune, saveRegistered, setHelperTag, setItemTags, TAG_KEEP_MS, tagsInUse, type Registered } from './store.ts';
 import { tagPrompt, type TagQuestion, type TagWork } from './tags.ts';
 import { estimateRunning } from './watch.ts';
 
@@ -41,6 +47,8 @@ if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
 }
 process.env.CUDA_VISIBLE_DEVICES = '';
 delete process.env.HYDOR_JOBS_TAGGER;
+// Run by an agent of the app, this test and what it starts would carry that agent's marks.
+for (const name of ['HYDOR_SESSION', 'HYDOR_SESSION_RUN', 'HYDOR_RUN']) delete process.env[name];
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hydor-jobs-test-'));
 const db = openDb(path.join(tmp, 'test.db'));
@@ -83,10 +91,15 @@ const runs = new Map<string, string>();
 const titles = new Map<string, { title: string; extra?: Record<string, unknown> }>();
 const commands = new Map<string, string>();
 const stopped: string[] = [];
+/** The live runners (liveRuns): what is under them is an agent's own. */
+let liveRunners: { key: string; pid: number }[] = [];
 /** Sessions listed again (queueSummary), as each one's count of jobs at work changed. */
 const relisted: string[] = [];
 const sessions = {
   jobsAtWork: undefined as undefined | ((key: string) => number),
+  jobSessions: undefined as undefined | (() => string[]),
+  sweepDetached: undefined as undefined | (() => void),
+  liveRuns: () => liveRunners,
   queueSummary: (key: string) => void relisted.push(key),
   backgroundWork: () => [...work.values()],
   summary(key: string) {
@@ -643,6 +656,8 @@ test('a session’s environment has the command’s address and token', async ()
   const env = (await jobs.spawn!(s, deps))!.env!;
   assert.match(env.HYDOR_JOBS_URL, /^http:\/\/127\.0\.0\.1:\d+\/agent\/jobs$/);
   assert.equal(jobsRunOf(env.HYDOR_JOBS_TOKEN), RUN);
+  assert.deepEqual([env.HYDOR_SESSION, env.HYDOR_SESSION_RUN], [undefined, RUN], 'a new Codex thread has no key yet');
+  assert.equal((await jobs.spawn!({ ...s, key: KEY }, deps))!.env!.HYDOR_SESSION, KEY);
   assert.equal(await jobs.spawn!({ ...s, extra: { browserOnly: true } as any }, deps), undefined);
   assert.equal(await jobs.spawn!({ ...s, extra: { app: { public: true } } as any }, deps), undefined);
 });
@@ -1076,6 +1091,366 @@ test('work with no tags is put to the helper model, each piece by itself: one ca
   jobs.tick();
 });
 
+// ---- work left running on its own ------------------------------------------------------------------------------------------
+
+test('which words say a command found left running serves others', () => {
+  for (const c of ['python -m backend.worker', 'bash models/serve.sh', 'node /x/dist/server/index.js', 'python3 -m http.server 4419', 'celery -A app worker', 'syncd --daemon'])
+    assert.equal(looksLikeService(c), true, c);
+  for (const c of ['python attr_extract.py --workers 4', 'bash run_after_paper.sh', 'python eval_server_logs.py', 'bash data/attributes/run/papers_full.sh', 'python train.py'])
+    assert.equal(looksLikeService(c), false, c);
+});
+
+const listedProc = (pid: number, ppid: number, cmd: string, o: Partial<Proc> = {}): [number, Proc] => [pid, { pid, ppid, pgid: pid, start: '1', comm: path.basename(cmd.split(' ')[0]!), cmd, ...o }];
+
+test('which processes are work left running: the top of a marked tree outside the agents’ own', () => {
+  const m = { session: 'claude:x', run: 'r1' };
+  const procs = new Map<number, Proc>([
+    listedProc(10, 1, 'node server.js'),
+    listedProc(20, 10, 'node /app/runner.js /data/runs/r1'),
+    listedProc(21, 20, 'claude', m),
+    listedProc(30, 1, 'bash train.sh', m),
+    listedProc(31, 30, 'python train.py', m),
+    listedProc(40, 1, 'python sweep.py', { ...m, experiment: true }),
+    listedProc(50, 1, 'node /app/bin/job run --name x -- make', m),
+    listedProc(60, 1, 'gpg-agent --daemon', m),
+    listedProc(61, 1, 'ssh: /home/x/.ssh/cm-host [mux]', { ...m, comm: 'ssh' }),
+    // A runner left by another start of the app, and what is under it: the agent's own tree.
+    listedProc(70, 1, 'node /app/runner.js /data/runs/old'),
+    listedProc(71, 70, 'claude', m),
+    // Under a job that is one already, and a job's own process.
+    listedProc(80, 1, 'node job-runner'),
+    listedProc(81, 80, 'make', m),
+    listedProc(90, 1, 'python crawl.py', m),
+    // Marked with the run alone, and with nothing; under a parent that is gone from the list.
+    listedProc(95, 1, 'python a.py', { run: 'r2' }),
+    listedProc(96, 1, 'python b.py'),
+    listedProc(97, 4242, 'python c.py', m),
+  ]);
+  const found = detachedRoots(procs, new Set([10]), new Set([80, 90]), '/data/runs/').map((p) => p.pid);
+  assert.deepEqual(found, [30, 95, 97]);
+  assert.deepEqual(detachedRoots(procs, new Set([10, 4242]), new Set([80, 90, 30]), '/data/runs/').map((p) => p.pid), [95]);
+});
+
+test('a tool’s shell left waiting: the command under it is the work, or the words the agent gave the tool', () => {
+  const m = { session: 'claude:x', run: 'r1' };
+  const wrap = (words: string) => `/bin/bash -c source /home/x/.claude/shell-snapshots/snapshot-bash-1-a.sh 2>/dev/null || true && eval '${words}' < /dev/null && pwd -P >| /tmp/claude-1-cwd`;
+  const procs = new Map<number, Proc>([
+    // `cd x && setsid nohup python … &`: the command took a group of its own.
+    listedProc(100, 1, wrap('cd /x && setsid nohup python bench.py > log &\njob list'), { ...m, comm: 'bash' }),
+    listedProc(101, 100, 'python bench.py', m),
+    // `cd x && nohup python … &`: it stayed in the shell's group, which is stopped whole.
+    listedProc(200, 1, wrap('cd /srv/server && nohup python train.py &'), { ...m, comm: 'bash' }),
+    listedProc(201, 200, 'python train.py', { ...m, pgid: 200 }),
+    // A loop in the background has no one command under it.
+    listedProc(300, 1, wrap(`while true; do date; sleep 5; done & echo '"'"'ok'"'"'`), { ...m, comm: 'bash' }),
+    // A `job run` started so registers itself.
+    listedProc(400, 1, wrap('cd /x && setsid nohup job run --name y -- make &'), { ...m, comm: 'bash' }),
+    listedProc(401, 400, 'node /app/bin/job run --name y -- make', m),
+  ]);
+  const found = detachedRoots(procs, new Set(), new Set(), '/data/runs/');
+  assert.deepEqual(found.map((p) => p.pid), [101, 200, 300]);
+  assert.deepEqual(found.map((p) => [workOf(procs, p).at.pid, workOf(procs, p).command]), [
+    [101, 'python bench.py'],
+    [201, 'python train.py'],
+    [300, "while true; do date; sleep 5; done & echo 'ok'"],
+  ]);
+  assert.deepEqual(detachedRoots(procs, new Set(), new Set([101, 200, 300]), '/data/runs/'), [], 'taken in once');
+});
+
+test('what ps prints on macOS: each process, its marks, and its command without its variables', () => {
+  const rows = parsePs(
+    [
+      '    1     0     1 Mon Nov 30 08:00:00 2026     /sbin/launchd',
+      '  501     1   501 Wed Dec  2 10:11:12 2026     /usr/local/bin/python3 train.py --epochs 3 HOME=/Users/x HYDOR_SESSION=claude:abc HYDOR_SESSION_RUN=0011aabb PATH=/usr/bin:/bin',
+      '  502   501   501 Wed Dec  2 10:11:13 2026     sleep 5 HYDOR_RUN=k3j4h5 HYDOR_SESSION=acp:y',
+      '  503     1   503 Wed Dec  2 10:11:14 2026     /bin/zsh -l NOT_HYDOR_SESSION=claude:no HYDOR_RUNNER_CHECK_MS=100',
+      'ps: nonsense',
+      '',
+    ].join('\n'),
+  );
+  assert.deepEqual(
+    rows.map((r) => r.proc),
+    [
+      { pid: 1, ppid: 0, pgid: 1, start: 'Mon Nov 30 08:00:00 2026', comm: 'launchd', cmd: '/sbin/launchd' },
+      { pid: 501, ppid: 1, pgid: 501, start: 'Wed Dec 2 10:11:12 2026', comm: 'python3', cmd: '/usr/local/bin/python3 train.py --epochs 3', session: 'claude:abc', run: '0011aabb' },
+      { pid: 502, ppid: 501, pgid: 501, start: 'Wed Dec 2 10:11:13 2026', comm: 'sleep', cmd: 'sleep 5', session: 'acp:y', experiment: true },
+      { pid: 503, ppid: 1, pgid: 503, start: 'Wed Dec 2 10:11:14 2026', comm: 'zsh', cmd: '/bin/zsh -l' },
+    ],
+  );
+  assert.match(rows[1]!.rest, /--epochs 3 HOME=/);
+});
+
+const LEFT = 'claude:left';
+const LEFT_RUN = '1111aaaa2222';
+/** The processes these tests leave running, each leading a group of its own: killed at the end. */
+const leftPids: number[] = [];
+const commandOf = (pid: number) => {
+  try {
+    return fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').split('\0').filter(Boolean).join(' ');
+  } catch {
+    return '';
+  }
+};
+const childrenOf = (pid: number) => fs.readFileSync(`/proc/${pid}/task/${pid}/children`, 'utf8').trim().split(/\s+/).filter(Boolean).map(Number);
+const gone = (...pids: number[]) => until(() => pids.every((p) => !processAlive(p)), 'its end');
+
+/** A process left running on its own, as an agent's `setsid … &` leaves one: the shell that started it is gone at once. */
+async function leftRunning(argv: string[], marks: Record<string, string> = { HYDOR_SESSION: LEFT, HYDOR_SESSION_RUN: LEFT_RUN }, log = '/dev/null'): Promise<number> {
+  const env = { PATH: process.env.PATH!, ...marks };
+  const sh = spawn('sh', ['-c', 'log="$1"; shift; setsid "$@" > "$log" 2>&1 < /dev/null & echo $!', 'sh', log, ...argv], { cwd: tmp, env, stdio: ['ignore', 'pipe', 'ignore'] });
+  let out = '';
+  sh.stdout!.on('data', (b) => (out += b));
+  await new Promise((resolve) => sh.on('close', resolve));
+  const pid = Number(out.trim());
+  assert.ok(pid > 1, `started ${argv.join(' ')}`);
+  leftPids.push(pid);
+  await until(() => commandOf(pid) === argv.join(' '), `${argv.join(' ')} to start`);
+  return pid;
+}
+const script = (name: string, text: string) => {
+  const file = path.join(tmp, name);
+  fs.writeFileSync(file, text);
+  return file;
+};
+const foundJob = async (pid: number) => {
+  const l = await listed();
+  return [...l.running, ...l.servers].find((e) => e.found && getRegistered(db, e.id)!.pid === pid);
+};
+const atWork = (key = LEFT) => sessions.jobsAtWork!(key);
+/** Real processes, read from /proc: Linux. */
+const leftTest = (name: string, fn: () => Promise<void>) => {
+  if (process.platform !== 'linux') return;
+  test(name, async () => {
+    session(LEFT, 'Left running');
+    await fn();
+  });
+};
+
+leftTest('a process left running on its own is a job of its session, which is at work; stopping it ends its group', async () => {
+  jobs.tick();
+  assert.equal(atWork(), 0);
+  relisted.length = 0;
+  const train = script('train.sh', 'echo "step 1/4"\nsleep 60\ntrue\n');
+  const log = path.join(tmp, 'train.log');
+  const spawned = Date.now();
+  const pid = await leftRunning(['sh', train], undefined, log);
+  await until(() => fs.readFileSync(log, 'utf8').includes('step') && childrenOf(pid).length === 1, 'its work');
+  jobs.tick();
+  assert.equal(atWork(), 1);
+  assert.ok(relisted.includes(LEFT), 'its list entry says so');
+  const e = (await foundJob(pid))!;
+  assert.deepEqual(
+    [e.kind, e.state, e.found, e.movable, e.stoppable, e.session?.key, e.name, e.command, e.cwd, e.lastLine, e.progress?.fraction, e.queuedAt],
+    ['job', 'running', true, true, true, LEFT, `sh ${train}`, `sh ${train}`, fs.realpathSync(tmp), 'step 1/4', 0.25, undefined],
+  );
+  assert.ok(Math.abs(e.startedAt! - spawned) < 2000, `started ${e.startedAt! - spawned} ms from when it did`);
+  const kept = getRegistered(db, e.id)!;
+  assert.deepEqual([kept.adopted, kept.found, kept.leads, kept.server, kept.runId, kept.log], [true, true, true, false, LEFT_RUN, fs.realpathSync(log)]);
+  // Its child is part of it, not a job of its own, and it is taken in once.
+  const [child] = childrenOf(pid);
+  jobs.tick();
+  assert.equal((await listed()).running.filter((x) => x.session?.key === LEFT).length, 1);
+  assert.equal((await call('POST', `/api/jobs/${e.id}/stop`)).status, 200);
+  await gone(pid, child!);
+  jobs.tick();
+  assert.equal(atWork(), 0);
+  assert.equal((await entry(e.id)).state, 'stopped', 'one that was asked to stop is kept, however soon it went');
+});
+
+leftTest('not taken in: what is under a live runner, a run of Experiments, an unknown session; a run’s mark finds its session', async () => {
+  // A stand-in for a runner that is not under this process, with an agent's marked command under it.
+  const runner = await leftRunning(['sh', script('stand-in.sh', `HYDOR_SESSION=${LEFT} sleep 61 &\nwait\n`)], {});
+  await until(() => childrenOf(runner).length === 1 && commandOf(childrenOf(runner)[0]!) === 'sleep 61', 'the command under it');
+  const inside = childrenOf(runner)[0]!;
+  liveRunners = [{ key: LEFT, pid: runner }];
+  const run = await leftRunning(['sleep', '62'], { HYDOR_SESSION: LEFT, HYDOR_SESSION_RUN: LEFT_RUN, HYDOR_RUN: 'r12345' });
+  const stranger = await leftRunning(['sleep', '63'], { HYDOR_SESSION: 'claude:nobody', HYDOR_SESSION_RUN: '999999999999' });
+  jobs.tick();
+  assert.deepEqual([await foundJob(inside), await foundJob(run), await foundJob(stranger), await foundJob(runner)], [undefined, undefined, undefined, undefined]);
+  assert.equal(atWork(), 0);
+  // Without its runner among the live ones, the same command is work on its own.
+  liveRunners = [];
+  jobs.tick();
+  const e = (await foundJob(inside))!;
+  assert.equal(e.session?.key, LEFT);
+  assert.equal(getRegistered(db, e.id)!.leads, false, 'it does not lead its group');
+  process.kill(inside, 'SIGKILL');
+  // A new Codex thread's processes carry only their run: of a live one, or of one told when it started.
+  runs.set('3333bbbb4444', LEFT);
+  await jobs.spawn!({ agent: 'codex', key: LEFT, cwd: tmp, runId: '5555cccc6666', resume: false, extra: {} } as SpawnInfo, deps);
+  const live = await leftRunning(['sleep', '64'], { HYDOR_SESSION_RUN: '3333bbbb4444' });
+  const ended = await leftRunning(['sleep', '65'], { HYDOR_SESSION_RUN: '5555cccc6666' });
+  jobs.tick();
+  assert.deepEqual([(await foundJob(live))?.session?.key, (await foundJob(ended))?.session?.key], [LEFT, LEFT]);
+  assert.equal(atWork(), 2);
+  runs.delete('3333bbbb4444');
+  for (const p of [live, ended]) process.kill(p, 'SIGKILL');
+  await gone(inside, live, ended);
+  jobs.tick();
+  assert.equal(atWork(), 0);
+});
+
+leftTest('one that looks like a server is listed with them and not waited for; a running job moves between the two', async () => {
+  const counted = () => (told.filter((x) => x.t === 'jobs').at(-1) as { running: number } | undefined)?.running ?? 0;
+  jobs.tick();
+  const before = [(await listed()).running.length, counted()];
+  const pid = await leftRunning(['sh', script('serve.sh', 'sleep 60\ntrue\n')]);
+  jobs.tick();
+  let l = await listed();
+  const id = (await foundJob(pid))!.id;
+  const e = l.servers.find((x) => x.id === id)!;
+  assert.deepEqual([e.kind, e.found, e.movable, e.estimate], ['server', true, true, undefined]);
+  assert.deepEqual([atWork(), l.running.length, counted()], [0, ...before]);
+  relisted.length = 0;
+  const moved = await call('POST', `/api/jobs/${encodeURIComponent(id)}/server`, { server: false });
+  assert.deepEqual([moved.status, moved.body], [200, { ok: true }]);
+  assert.deepEqual([atWork(), counted(), relisted.includes(LEFT)], [1, before[1]! + 1, true]);
+  l = await listed();
+  assert.deepEqual([l.running.find((x) => x.id === id)?.kind, l.servers.some((x) => x.id === id)], ['job', false]);
+  assert.equal((await call('POST', `/api/jobs/${id}/server`, { server: true })).status, 200);
+  assert.deepEqual([atWork(), counted()], [0, before[1]]);
+  assert.ok((await listed()).servers.some((x) => x.id === id));
+  assert.equal((await call('POST', `/api/jobs/${id}/server`, {})).status, 400);
+  assert.equal((await call('POST', '/api/jobs/job:j-000000/server', { server: true })).status, 404);
+  assert.equal((await call('POST', `/api/jobs/${id}/stop`)).status, 200);
+  await gone(pid);
+  jobs.tick();
+  const over = await call('POST', `/api/jobs/${id}/server`, { server: false });
+  assert.deepEqual([over.status, over.body], [409, { error: 'Only a job that runs can be moved' }]);
+  // A `job run` job moves too; one that waits does not.
+  const job = await register('Preview the docs');
+  const waiting = await register('after the docs', { after: [job.id] });
+  assert.deepEqual([(await entry(job.id)).movable, (await entry(waiting.id)).movable], [true, undefined]);
+  assert.equal((await call('POST', `/api/jobs/${waiting.id}/server`, { server: true })).status, 409);
+  const mine = jobs.list().running.length;
+  assert.equal((await call('POST', `/api/jobs/${job.id}/server`, { server: true })).status, 200);
+  assert.deepEqual([jobs.list().running.length, (await entry(job.id)).kind], [mine - 1, 'server']);
+  await finish(job.id);
+  await finish(waiting.id);
+});
+
+leftTest('one gone within a minute of being found leaves no row; one that lasted longer ends as an adopted job does', async () => {
+  const short = await leftRunning(['sleep', '1']);
+  jobs.tick();
+  const id = (await foundJob(short))!.id;
+  assert.equal(atWork(), 1);
+  await gone(short);
+  jobs.tick();
+  assert.equal(atWork(), 0);
+  assert.equal(getRegistered(db, id), null);
+  const l = await listed();
+  assert.ok(![...l.running, ...l.servers, ...l.queued, ...l.ended].some((e) => e.id === id));
+  const long = await leftRunning(['sleep', '66']);
+  jobs.tick();
+  const kept = (await foundJob(long))!.id;
+  process.kill(long, 'SIGKILL');
+  await gone(long);
+  jobs.tick(Date.now() + 61_000);
+  const done = await entry(kept);
+  assert.deepEqual([done.state, done.exitUnknown, done.found], ['done', true, true]);
+});
+
+leftTest('`job adopt` of one that was found makes it the agent’s job, as it describes it', async () => {
+  const pid = await leftRunning(['sh', script('serve-rows.sh', 'sleep 60\ntrue\n')]);
+  jobs.tick();
+  const was = (await foundJob(pid))!;
+  assert.equal(was.kind, 'server');
+  const log = path.join(tmp, 'rows.log');
+  fs.writeFileSync(log, 'row 2/8\n');
+  const r = await adoptIt(pid, { name: 'Fill the table', logFile: log, tags: ['data-processing'] });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(`job:${r.body.id}`, was.id, 'the same job');
+  const e = (await listed()).running.find((x) => x.id === was.id)!;
+  assert.deepEqual([e.name, e.kind, e.found, e.tags, e.lastLine, e.session?.key], ['Fill the table', 'job', undefined, ['data-processing'], 'row 2/8', KEY]);
+  process.kill(-pid, 'SIGKILL');
+  await gone(pid);
+  jobs.tick();
+  assert.equal((await entry(was.id)).state, 'done', 'kept, however soon it went');
+});
+
+/** The session manager's own parts, run on the little they read of it. */
+const real = SessionManager.prototype as any;
+function manager() {
+  const m: any = Object.create(real);
+  const notices: unknown[] = [];
+  Object.assign(m, { db, lives: new Map(), heldDone: new Map(), jobsAtWork: sessions.jobsAtWork, jobSessions: sessions.jobSessions, sweepDetached: sessions.sweepDetached, notify: (n: unknown) => notices.push(n), lastReply: () => 'Started it.' });
+  return { m, notices };
+}
+
+leftTest('a “Finished” notice is held when work left running is found at the turn’s end', async () => {
+  jobs.tick();
+  const { m, notices } = manager();
+  const pid = await leftRunning(['sleep', '67']);
+  // The summary from before the look knows nothing of it.
+  const s = { key: LEFT, title: 'Left running', agent: 'claude', live: { status: 'idle', backgroundTasks: [] } };
+  real.finishedNotice.call(m, s, 'idle', true, Date.now());
+  assert.equal(atWork(), 1, 'found at once');
+  assert.ok(m.heldDone.has(LEFT));
+  await sleep(1700);
+  assert.equal(notices.length, 0);
+  process.kill(pid, 'SIGKILL');
+  await gone(pid);
+  jobs.tick();
+  real.finishedNotice.call(m, s, 'idle', false, Date.now());
+  await until(() => notices.length === 1, 'the notice');
+});
+
+leftTest('a lead counts a Hydor subagent whose only work is a job left running', async () => {
+  const child = 'claude:left-child';
+  session(child, 'Helper', { parent: LEFT });
+  jobs.tick();
+  const { m } = manager();
+  assert.equal(real.runningHelpers.call(m).get(LEFT), undefined);
+  relisted.length = 0;
+  const pid = await leftRunning(['sleep', '68'], { HYDOR_SESSION: child });
+  jobs.tick();
+  assert.deepEqual([...real.runningHelpers.call(m).get(LEFT)], [child]);
+  assert.ok(relisted.includes(child) && relisted.includes(LEFT), 'the lead is listed again too');
+  // A server of its own does not keep the lead waiting.
+  const id = (await foundJob(pid))!.id;
+  relisted.length = 0;
+  await call('POST', `/api/jobs/${id}/server`, { server: true });
+  assert.equal(real.runningHelpers.call(m).get(LEFT), undefined);
+  assert.ok(relisted.includes(LEFT));
+  process.kill(pid, 'SIGKILL');
+  await gone(pid);
+  jobs.tick();
+  work.delete(child);
+});
+
+leftTest('run_with_secrets: its command carries the marks and the `job` command, and what it leaves running is found, keys masked', async () => {
+  vaultTables(db);
+  useMaskDb(db);
+  const value = 'tok-very-secret-0123456789';
+  saveSecret(db, { name: 'LEFT_KEY', value, commands: true });
+  // A key by one of the app's own names does not replace them.
+  saveSecret(db, { name: 'HYDOR_SESSION', value: 'claude:another-one', commands: true });
+  shelltools.start!(deps);
+  await shelltools.ready();
+  assert.ok(offeredShellTools().includes('job'));
+  const ctx = { runId: LEFT_RUN, key: LEFT, agent: 'claude', cwd: tmp, deps: { ...deps, sessions: { adapterByRun: () => ({ state: { mode: 'bypassPermissions' } }) } } } as unknown as RunCtx;
+  const r = await runWithSecrets({ command: 'echo "$HYDOR_SESSION|$HYDOR_SESSION_RUN|$HYDOR_JOBS_URL|$HYDOR_JOBS_TOKEN|$(command -v job)"', secrets: ['LEFT_KEY', 'HYDOR_SESSION'] }, ctx);
+  assert.equal(r.isError, false, r.text);
+  const [key, run, url, token, job] = r.text.trim().split('\n').at(-1)!.split('|');
+  assert.deepEqual([key, run, jobsRunOf(token!), job], [LEFT, LEFT_RUN, LEFT_RUN, path.join(shelltools.dir(), 'job')]);
+  assert.match(url!, /^http:\/\/127\.0\.0\.1:\d+\/agent\/jobs$/);
+  // Left running from it, with the key in its words.
+  const task = script('with-key.sh', 'echo "key is $1"\nsleep 60\ntrue\n');
+  const left = await runWithSecrets({ command: `setsid nohup sh ${task} "$LEFT_KEY" > with-key.log 2>&1 &\necho "pid $!"`, secrets: ['LEFT_KEY'] }, ctx);
+  const pid = Number(/pid (\d+)/.exec(left.text)![1]);
+  leftPids.push(pid);
+  await until(() => commandOf(pid).startsWith('sh ') && fs.readFileSync(path.join(tmp, 'with-key.log'), 'utf8').includes('key is'), 'its start');
+  jobs.tick();
+  const e = (await foundJob(pid))!;
+  assert.deepEqual([e.session?.key, e.command, e.lastLine], [LEFT, `sh ${task} [secret LEFT_KEY]`, 'key is [secret LEFT_KEY]']);
+  const kept = getRegistered(db, e.id)!;
+  assert.ok(!JSON.stringify([await listed(), (await call('GET', `/api/jobs/${e.id}/log`)).body, kept.command, kept.name]).includes(value));
+  process.kill(-pid, 'SIGKILL');
+  await gone(pid);
+  jobs.tick();
+  useMaskDb(openDb(path.join(tmp, 'no-keys.db')));
+});
+
 // ---- run ------------------------------------------------------------------------------------------------------------------
 
 let failed = 0;
@@ -1092,6 +1467,13 @@ try {
 } finally {
   jobs.stop();
   await Promise.all(children.map(kill));
+  for (const pid of leftPids) {
+    try {
+      process.kill(-pid, 'SIGKILL');
+    } catch {
+      // Gone already.
+    }
+  }
   await http.close();
   fs.rmSync(taskFiles, { recursive: true, force: true });
   fs.rmSync(tmp, { recursive: true, force: true });

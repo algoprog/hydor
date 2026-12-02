@@ -1,19 +1,25 @@
 // The life of a job run with the `job` command: registered, waiting for the jobs it depends on and its turn in its
-// queue, started, ended; stopped when asked; and given up on when its `job` process is gone.
+// queue, started, ended; stopped when asked; and given up on when its `job` process is gone. Also of a process that was
+// running already: adopted by `job adopt`, or found left running on its own (detached.ts).
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { commandSig, lastLine, readProgress } from '../../shared/job-progress.ts';
+import { commandSig, lastLine, looksLikeServer, looksLikeService, readProgress } from '../../shared/job-progress.ts';
 import { normalTags, type JobRegister, type JobReport, type JobState } from '../../shared/jobs.ts';
 import { HttpError } from '../auth.ts';
 import { config } from '../config.ts';
+import { redact } from '../connections/vault.ts';
 import type { DB } from '../db.ts';
 import { WIN } from '../platform.ts';
 import { readTail } from '../tasklog.ts';
 import { isForeign, mayReadLog, startFromProc, startFromPs, stillTaskOutput, taskOutputOf } from './adopt.ts';
-import { activeRegistered, entryId, getRegistered, isEnded, jobKey, newestNamed, saveRegistered, type Registered } from './store.ts';
+import type { Proc } from './detached.ts';
+import { activeRegistered, deleteRegistered, entryId, getRegistered, isEnded, jobKey, newestNamed, saveRegistered, type Registered } from './store.ts';
 
 export const logFile = (id: string) => path.join(config.dataDir, 'jobs', `${id}.log`);
+
+/** A found process gone this soon after it was found was never work to speak of: it leaves no row. */
+export const FLEETING_MS = 60_000;
 
 // ---- processes ----------------------------------------------------------------------------------------------------------
 
@@ -83,6 +89,9 @@ function terminateOne(pid: number, start: string | undefined, graceMs: number) {
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
+/** A command or a name as kept and shown: one started with keys (run_with_secrets) may carry their values in its words. */
+const said = (v: unknown, max: number) => redact(typeof v === 'string' ? v.trim() : '').slice(0, max);
+
 /** The job another waits for: an id, or the newest job with that name. */
 function dependency(db: DB, ref: string): string {
   const found = getRegistered(db, entryId(ref)) ?? newestNamed(db, ref);
@@ -138,38 +147,69 @@ export function adopt(db: DB, b: Partial<JobRegister>, who: { session?: string; 
   if (!safePid(pid)) throw new HttpError(400, 'Which process should be adopted?');
   if (!processAlive(pid)) throw new HttpError(400, `There is no running process with pid ${pid}`);
   const had = jobOfProcess(db, pid);
-  if (had) {
+  // One that was found left running is the agent's to describe: what it says of it now is what it is.
+  if (had && !had.found) {
     // Adopted again with tags: those are its tags now.
     const tags = tagsOf(b.tags);
     if (tags) save(db, Object.assign(had, { tags, tagsBy: 'agent' as const }));
     return had;
   }
-  const command = text(b.command, 20_000) || `process ${pid}`;
+  const command = said(b.command, 20_000);
   const logFileGiven = text(b.logFile, 4000);
   // A file not written yet is read once it is there; one that is there must be one that may be read.
   if (logFileGiven && (!path.isAbsolute(logFileGiven) || (fs.existsSync(logFileGiven) && !mayReadLog(logFileGiven)))) throw new HttpError(400, `${logFileGiven} cannot be read as a log`);
-  const stat = procStat(pid);
-  const taskOutput = taskOutputOf(pid);
-  const job: Registered = {
-    id: newId(db),
-    state: 'running',
-    name: text(b.name, 200) || command.slice(0, 80),
-    command,
-    cwd: text(b.cwd, 4000),
-    pid,
-    pidStart: stat?.start,
-    // Without --log, a process that writes into a session task's output is read there: that task is no longer shown.
-    log: logFileGiven || taskOutput || '',
+  const given = {
     etaMs: etaOf(b.etaMs),
-    after: [],
     progressPattern: cleanPattern(b.progress),
     progressTotal: etaOf(b.total),
     tags: tagsOf(b.tags),
-    tagsBy: tagsOf(b.tags) ? 'agent' : undefined,
-    session: who.session,
-    runId: who.runId,
+    tagsBy: tagsOf(b.tags) ? ('agent' as const) : undefined,
+  };
+  if (had) {
+    // From now on an adopted job like any other: it counts for its session, and is kept when it ends.
+    Object.assign(had, Object.fromEntries(Object.entries(given).filter(([, v]) => v !== undefined)), {
+      name: said(b.name, 200) || had.name,
+      command: command || had.command,
+      log: logFileGiven || had.log,
+      session: who.session ?? had.session,
+      runId: who.runId ?? had.runId,
+      found: undefined,
+      leads: undefined,
+      server: undefined,
+    });
+    save(db, had);
+    return had;
+  }
+  const taskOutput = taskOutputOf(pid);
+  return running(
+    db,
+    pid,
+    {
+      name: said(b.name, 200) || command.slice(0, 80) || `process ${pid}`,
+      command: command || `process ${pid}`,
+      cwd: text(b.cwd, 4000),
+      // Without --log, a process that writes into a session task's output is read there: that task is no longer shown.
+      log: logFileGiven || taskOutput || '',
+      taskOutput,
+      ...given,
+      session: who.session,
+      runId: who.runId,
+    },
+    now,
+  );
+}
+
+/** A process that runs already, taken in as a running job from when it started. */
+function running(db: DB, pid: number, o: Pick<Registered, 'name' | 'command' | 'cwd' | 'log'> & Partial<Registered>, now: number): Registered {
+  const stat = procStat(pid);
+  const job: Registered = {
+    ...o,
+    id: newId(db),
+    state: 'running',
+    pid,
+    pidStart: stat?.start,
+    after: [],
     adopted: true,
-    taskOutput,
     foreign: isForeign(pid) || undefined,
     queuedAt: now,
     startedAt: Math.min(now, startFromProc(stat?.start) ?? startFromPs(pid) ?? now),
@@ -178,10 +218,50 @@ export function adopt(db: DB, b: Partial<JobRegister>, who: { session?: string; 
   return job;
 }
 
+const linkOf = (file: string): string | undefined => {
+  try {
+    return fs.readlinkSync(file);
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * A process an agent left running on its own (detached.ts), taken in as a job of its session: named by what it is doing
+ * (`work`), read from the file that writes to (Linux), and a server when those words say it serves. Null when it is a
+ * job already or gone meanwhile.
+ */
+export function adoptFound(db: DB, p: Proc, work: { at: Proc; command: string }, who: { session: string; runId?: string }, now: number): Registered | null {
+  if (!safePid(p.pid) || jobOfProcess(db, p.pid) || !processAlive(p.pid, p.start)) return null;
+  const command = redact(work.command).trim();
+  const [program = '', ...args] = command.split(' ');
+  const name = [path.basename(program) || program, ...args].join(' ').replace(/\s+/g, ' ').trim();
+  const at = work.at.pid;
+  const output = [1, 2].map((fd) => linkOf(`/proc/${at}/fd/${fd}`)).find((f) => f && mayReadLog(f));
+  const taskOutput = taskOutputOf(at);
+  return running(
+    db,
+    p.pid,
+    {
+      name: name.length > 200 ? `${name.slice(0, 199)}…` : name,
+      command: command.slice(0, 20_000),
+      cwd: linkOf(`/proc/${at}/cwd`) ?? '',
+      log: output ?? taskOutput ?? '',
+      taskOutput,
+      session: who.session,
+      runId: who.runId,
+      found: true,
+      leads: p.pgid === p.pid,
+      server: looksLikeServer(command) || looksLikeService(command),
+    },
+    now,
+  );
+}
+
 /** Takes a job in, queued; `schedule` then says whether it starts. */
 export function register(db: DB, b: Partial<JobRegister>, who: { session?: string; runId?: string }, now: number): Registered {
-  const command = text(b.command, 20_000);
-  const name = text(b.name, 200) || command.slice(0, 80);
+  const command = said(b.command, 20_000);
+  const name = said(b.name, 200) || command.slice(0, 80);
   const cwd = text(b.cwd, 4000);
   if (!command || !cwd) throw new HttpError(400, 'A job needs a command and the folder it runs in');
   if (!safePid(b.pid)) throw new HttpError(400, 'A job needs the process id of its job command');
@@ -307,14 +387,15 @@ export function report(db: DB, j: Registered, r: JobReport, now: number, graceMs
 }
 
 /**
- * Stops a registered job: one that waits is cancelled at once; a running command's process group is asked to end, an
- * adopted job's process alone.
+ * Stops a registered job: one that waits is cancelled at once; a running command's process group is asked to end, as is
+ * that of a found process which leads one; an adopted job's process alone.
  */
 export function stopRegistered(db: DB, j: Registered, now: number, graceMs: number) {
   if (j.foreign) throw new HttpError(409, 'It runs as another user: it cannot be stopped from here');
   j.stopAsked = now;
   if (j.adopted) {
     save(db, j);
+    if (j.found && j.leads && processAlive(j.pid, j.pidStart)) return terminate(j.pid, graceMs);
     return terminateOne(j.pid, j.pidStart, graceMs);
   }
   if (j.state === 'queued') return end(db, j, 'cancelled', now, { reason: 'Stopped while it waited' });
@@ -324,12 +405,16 @@ export function stopRegistered(db: DB, j: Registered, now: number, graceMs: numb
   if (!processAlive(j.pid, j.pidStart)) end(db, j, 'stopped', now, { reason: 'Stopped' });
 }
 
-/** Ends the jobs whose `job` process is gone without having said how they ended, and the adopted ones whose process is. */
+/**
+ * Ends the jobs whose `job` process is gone without having said how they ended, and the adopted ones whose process is.
+ * A found one gone soon after it was found is forgotten, unless someone asked it to stop.
+ */
 export function checkRunners(db: DB, now: number): string[] {
   const gone: string[] = [];
   for (const j of activeRegistered(db)) {
     if (processAlive(j.pid, j.pidStart)) continue;
     if (j.stopAsked) end(db, j, 'stopped', now, { reason: 'Stopped' });
+    else if (j.found && now - j.queuedAt < FLEETING_MS) deleteRegistered(db, jobKey(j.id));
     else if (j.adopted) {
       // Gone, and nobody was its parent: it counts as done, for what waits for it, and says that how is not known.
       j.exitUnknown = true;
