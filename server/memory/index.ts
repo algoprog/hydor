@@ -12,7 +12,6 @@
 // While a session works, what newly bears on a message comes with it, and what is about the files its agent touches
 // comes as it touches them (Claude Code's hook, Custom's tools) or with the next message (deliver.ts); nothing twice
 // (given.ts). When a turn ends, what the agent used of what it was given counts as used.
-import { isAppNotice } from '../../shared/app-notice.ts';
 import { joinedNews } from '../../shared/children.ts';
 import type { Agent, TimelineItem } from '../../shared/types.ts';
 import { CONSOLE_ID } from '../agents/acp.ts';
@@ -31,7 +30,7 @@ import { messageQuery, lastTypedMessage, threadText } from './thread.ts';
 import { memoryTools } from './tools.ts';
 import { refreshHubness } from './hub.ts';
 import { memoryTuning } from './search.ts';
-import { typedText } from './typed.ts';
+import { requestText } from './typed.ts';
 import { startTranscriptVectors } from './transcripts.ts';
 import { startAnchors } from './upkeep.ts';
 
@@ -165,9 +164,9 @@ export const memory: Feature = {
     // within the hour), so the provider's cache of them holds from one session to the next; what bears on the request,
     // this session's own notes when it goes on, and the wiki's articles that stand out for it come with the first
     // message, once.
-    // A session that resumes with a continuation (or nothing typed) is searched by its conversation: its title, its first
-    // typed message and its last.
-    const typedPrompt = s.prompt?.trim() && (!s.resume || typedText(s.prompt)) ? s.prompt.trim() : '';
+    // A session that resumes with a continuation (or nothing to search by) is searched by its conversation: its title, its
+    // first request and its last.
+    const typedPrompt = s.prompt ? requestText(s.prompt) : '';
     const query = typedPrompt || (s.resume ? await resumeQuery(d, s.key) : undefined);
     const space = wikiDeliverySpace(d.db, { key: s.key, cwd: s.cwd, extra: s.extra });
     const wiki =
@@ -199,7 +198,7 @@ export const memory: Feature = {
     // The same block until the conversation is condensed (`epoch`), so the instructions stay as the provider cached them.
     // Made for the message that starts the turn (Custom sends it), else the latest one the user wrote.
     const block = await blockFor(d, s.key, flavor, epoch, async () =>
-      (await memoryBlock(d.db, { cwd: s.cwd, key: s.key, session: true, query: typedText(s.query ?? '') || (await lastAsk(d, s.key)) || (s.query && !isAppNotice(s.query) ? s.query.trim() : undefined), readOnly: reads, cls, window: s.window })).text,
+      (await memoryBlock(d.db, { cwd: s.cwd, key: s.key, session: true, query: requestText(s.query ?? '') || (await lastAsk(d, s.key)), readOnly: reads, cls, window: s.window })).text,
     );
     return block.text;
   },

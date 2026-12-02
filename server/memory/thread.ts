@@ -1,14 +1,15 @@
 // What a later message is searched with: the message itself and the conversation around it. A reply like "and the
-// second one?" says little alone, so the meaning vector of a typed message is
-// normalize(ctxWeight · v_message + (1 − ctxWeight) · v_thread), where the thread is the session's title, its first typed
-// message and the typed message before this one. Words and exact names come from the message alone. A message nobody
-// typed (typed.ts) is not searched at all.
+// second one?" says little alone, so the meaning vector of a request is
+// normalize(ctxWeight · v_message + (1 − ctxWeight) · v_thread), where the thread is the session's title, its first
+// request and the request before this one (a message from the session's lead counts as one). Words and exact names come
+// from the message alone. A message that asks nothing (typed.ts requestText: a subagent's reply, a notification, a
+// continuation) is not searched at all.
 import type { DB } from '../db.ts';
 import type { Deps } from '../features/types.ts';
 import { requestVector } from './embed.ts';
 import { memoryTuning } from './search.ts';
 import { words } from './store.ts';
-import { typedText } from './typed.ts';
+import { requestText } from './typed.ts';
 
 /** How much of each part of the thread is embedded. */
 export const THREAD_TITLE_CHARS = 200;
@@ -41,7 +42,7 @@ export async function typedMessages(d: Pick<Deps, 'sessions'>, key?: string): Pr
     const items = (await d.sessions.timeline(key)).parser.items;
     const out: string[] = [];
     for (const it of items) if (it.kind === 'user' && !it.meta && it.text.trim()) {
-      const t = typedText(it.text);
+      const t = requestText(it.text);
       if (t) out.push(t);
     }
     return out;
@@ -103,7 +104,7 @@ export interface MessageQuery {
  * Records the message as the session's latest typed one, so the next message's thread has it as "previous".
  */
 export async function messageQuery(db: DB, d: Pick<Deps, 'sessions'>, key: string | undefined, text: string): Promise<MessageQuery> {
-  const typed = typedText(text);
+  const typed = requestText(text);
   if (!typed) return { typed: '', vector: null };
   const previous = key ? lastTyped.get(key) : undefined;
   if (key) noteTyped(key, typed);
