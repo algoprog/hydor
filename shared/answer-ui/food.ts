@@ -171,4 +171,144 @@ Ingredient = { item: string, amount?: number, unit?: string, note?: string }   /
       cooldown: 'Five minutes of easy stretches, 30 seconds each: hamstrings, quads, chest and hips.',
     },
   },
+  {
+    id: 'training-plan',
+    title: 'Training plan',
+    group: 'food',
+    use: 'A program over weeks (running, strength, a study or rehab plan): weeks by days with each session’s kind, amount and intensity, the weekly load drawn, sessions ticked off and kept, and the current week marked.',
+    keywords: 'training plan program marathon 10k running schedule couch to 5k strength progression mileage weeks periodization taper rehab study plan block',
+    shape: `{
+  title?: string
+  start?: date                 // the Monday of week 1: the week we are in is marked
+  unit?: string                // what amount counts, summed as each week's load: "km", "min", "pages"
+  weeks: {
+    label?: string             // "Base", "Build", "Taper"
+    note?: md
+    sessions: {
+      day: number | string     // 0 or "Mon" for Monday, to 6 or "Sun"
+      title: string            // "Easy run", "Long run", "Rest"
+      kind?: string            // "easy", "tempo", "intervals", "long", "strength", "rest", "race"
+      amount?: number          // in the unit; left out for a session that adds no load
+      intensity?: "easy" | "moderate" | "hard"
+      note?: md
+    }[]
+  }[]
+}`,
+    example: {
+      title: '10K in six weeks',
+      start: '2026-11-30',
+      unit: 'km',
+      weeks: [
+        { label: 'Base', sessions: [
+          { day: 0, title: 'Rest', kind: 'rest' },
+          { day: 1, title: 'Easy run', kind: 'easy', amount: 6, intensity: 'easy', note: 'Conversation pace: you could say a sentence without a gasp.' },
+          { day: 2, title: 'Strength: legs and core', kind: 'strength', note: 'Squats, lunges, planks: 3 rounds of 10.' },
+          { day: 3, title: 'Tempo run', kind: 'tempo', amount: 6, intensity: 'moderate', note: '1 km easy, 4 km comfortably hard, 1 km easy.' },
+          { day: 5, title: 'Long run', kind: 'long', amount: 10, intensity: 'easy' },
+        ] },
+        { sessions: [
+          { day: 1, title: 'Easy run', kind: 'easy', amount: 7, intensity: 'easy' },
+          { day: 2, title: 'Strength: legs and core', kind: 'strength' },
+          { day: 3, title: 'Tempo run', kind: 'tempo', amount: 7, intensity: 'moderate' },
+          { day: 5, title: 'Long run', kind: 'long', amount: 11, intensity: 'easy' },
+        ] },
+        { label: 'Build', sessions: [
+          { day: 1, title: 'Easy run', kind: 'easy', amount: 8, intensity: 'easy' },
+          { day: 2, title: 'Strength: legs and core', kind: 'strength' },
+          { day: 3, title: '6 × 800 m', kind: 'intervals', amount: 8, intensity: 'hard', note: '400 m jog between; aim for the same time on every one.' },
+          { day: 5, title: 'Long run', kind: 'long', amount: 12, intensity: 'easy' },
+        ] },
+        { label: 'Recovery', note: 'A lighter week: the fitness is built while you rest.', sessions: [
+          { day: 1, title: 'Easy run', kind: 'easy', amount: 6, intensity: 'easy' },
+          { day: 3, title: 'Easy run', kind: 'easy', amount: 5, intensity: 'easy' },
+          { day: 5, title: 'Long run', kind: 'long', amount: 9, intensity: 'easy' },
+        ] },
+        { label: 'Peak', sessions: [
+          { day: 1, title: 'Easy run', kind: 'easy', amount: 8, intensity: 'easy' },
+          { day: 2, title: 'Strength: legs and core', kind: 'strength' },
+          { day: 3, title: '5 × 1 km', kind: 'intervals', amount: 9, intensity: 'hard', note: '2 minutes of jogging between.' },
+          { day: 5, title: 'Long run', kind: 'long', amount: 14, intensity: 'easy' },
+        ] },
+        { label: 'Taper and race', sessions: [
+          { day: 1, title: 'Easy run', kind: 'easy', amount: 6, intensity: 'easy' },
+          { day: 3, title: 'Easy run with strides', kind: 'easy', amount: 4, intensity: 'easy', note: 'Four 20-second pick-ups at the end.' },
+          { day: 5, title: 'Shakeout jog', kind: 'easy', amount: 3, intensity: 'easy' },
+          { day: 6, title: '10K race', kind: 'race', amount: 10, intensity: 'hard' },
+        ] },
+      ],
+    },
+  },
+  {
+    id: 'macros',
+    title: 'Macros and calories',
+    group: 'food',
+    use: 'A day’s food log against targets: calories, protein, carbs, fat and fibre as a ring and bars, meals with their items and amounts, and the totals and what is left, all added up in the card.',
+    keywords: 'macros calories tracker food log diary daily intake protein carbs fat fibre targets remaining budget meals eaten today calorie counting goals',
+    shape: `{
+  title?: string
+  date?: date
+  targets?: { calories?: number, protein?: number, carbs?: number, fat?: number, fiber?: number }   // calories in kcal, the rest in grams
+  meals: {
+    name: string               // "Breakfast"
+    time?: time
+    items: {
+      name: string
+      amount?: string          // "150 g", "2 eggs"
+      calories?: number        // worked out from the macros (4 a gram of protein and carbs, 9 of fat) when left out
+      protein?: number         // grams
+      carbs?: number
+      fat?: number
+      fiber?: number
+    }[]
+  }[]
+}`,
+    example: {
+      title: 'What I ate on Tuesday',
+      date: '2026-12-01',
+      targets: { calories: 2100, protein: 140, carbs: 230, fat: 70, fiber: 30 },
+      meals: [
+        { name: 'Breakfast', time: '07:45', items: [
+          { name: 'Greek yogurt, 2%', amount: '200 g', calories: 130, protein: 20, carbs: 8, fat: 0.5 },
+          { name: 'Rolled oats', amount: '50 g', calories: 190, protein: 6.5, carbs: 33, fat: 3.5, fiber: 5 },
+          { name: 'Blueberries', amount: '80 g', calories: 46, protein: 0.6, carbs: 11.5, fat: 0.3, fiber: 2 },
+          { name: 'Coffee with milk', amount: '1 cup', calories: 30, protein: 1.5, carbs: 2.4, fat: 1.6 },
+        ] },
+        { name: 'Lunch', time: '13:00', items: [
+          { name: 'Chicken breast, grilled', amount: '150 g', calories: 248, protein: 46, carbs: 0, fat: 5.4 },
+          { name: 'Brown rice, cooked', amount: '180 g', calories: 200, protein: 4.2, carbs: 42, fat: 1.6, fiber: 2.7 },
+          { name: 'Broccoli', amount: '100 g', calories: 35, protein: 2.4, carbs: 7, fat: 0.4, fiber: 3.3 },
+          { name: 'Olive oil', amount: '1 tbsp', calories: 119, protein: 0, carbs: 0, fat: 13.5 },
+        ] },
+        { name: 'Snack', time: '16:30', items: [
+          { name: 'Apple', amount: '1 medium', calories: 95, protein: 0.5, carbs: 25, fat: 0.3, fiber: 4.4 },
+          { name: 'Almonds', amount: '30 g', calories: 174, protein: 6.4, carbs: 6.5, fat: 15, fiber: 3.7 },
+        ] },
+        { name: 'Dinner', time: '20:00', items: [
+          { name: 'Salmon fillet, baked', amount: '150 g', calories: 312, protein: 30, carbs: 0, fat: 20 },
+          { name: 'Roast potatoes', amount: '200 g', calories: 170, protein: 4, carbs: 37, fat: 0.3, fiber: 4 },
+          { name: 'Green salad with dressing', amount: '1 bowl', calories: 90, protein: 1.5, carbs: 6, fat: 7, fiber: 2.5 },
+        ] },
+      ],
+    },
+  },
+  {
+    id: 'breathing',
+    title: 'Breathing pacer',
+    group: 'food',
+    use: 'A guided breathing pacer: a circle that swells and settles through the phases (box 4-4-4-4, 4-7-8, coherent breathing or your own), with the phase, its countdown, rounds and total time; start and pause.',
+    keywords: 'breathing exercise breathwork pacer box breathing 4-7-8 coherent breathing calm relax anxiety meditation inhale exhale hold guided stress sleep',
+    shape: `{
+  title?: string
+  pattern?: "box" | "4-7-8" | "coherent"   // the one it opens on: box unless phases are given
+  phases?: { label?: string, seconds: number, kind?: "in" | "hold" | "out" }[]   // your own pattern, in order: kind says if the circle grows, stays or shrinks
+  rounds?: number              // how many times through: 6 unless set
+  note?: md
+}`,
+    example: {
+      title: 'Calm down in two minutes',
+      pattern: 'box',
+      rounds: 8,
+      note: 'Sit upright with your shoulders loose and breathe through your nose. Follow the circle: it grows as you breathe in, stays while you hold, and shrinks as you breathe out.',
+    },
+  },
 ];
