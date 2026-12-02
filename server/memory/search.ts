@@ -10,7 +10,47 @@ import type { MemoryEntry, MemoryKind } from '../../shared/memory.ts';
 import type { DB } from '../db.ts';
 import { queryVector } from './embed.ts';
 import { entries, memorySchema, placeSql, words, type Place } from './store.ts';
-import { nearest, type ScanStats } from './vectors.ts';
+import { hubOffsets } from './hub.ts';
+import { BYTES, nearest, queryTable, scale, scoreAt, VECTOR_MODEL, type ScanStats } from './vectors.ts';
+
+/**
+ * Every number that decides what is found or given without asking, read at call time (never copied into a constant), so
+ * the evaluation can vary them.
+ * - alphaStart, alphaTurn: how many notes may stand out by chance (zMin) at a session's start, in Custom's block and for
+ *   `recall`, and for a later message.
+ * - startFloor: the lowest cosine of a note given without asking (start, later messages, Custom's block).
+ * - ctxWeight: the share of the message in the vector a later message is searched by (the rest is its conversation).
+ * - hubWeight: how much of a note's hubness (its mean cosine to the user's past messages) is taken off its similarity;
+ *   0 is off.
+ * - alphaWiki, wikiFloor: the same two for an article of the project's wiki; alphaSkill: the same bar for a skill.
+ */
+export const memoryTuning = { alphaStart: 0.6, alphaTurn: 0.08, startFloor: 0.25, ctxWeight: 0.6, hubWeight: 0, alphaWiki: 0.3, wikiFloor: 0.3, alphaSkill: 0.3 };
+
+/** The lowest stand-out bar, however few notes there are. */
+export const Z_LOWEST = 2.0;
+
+/** The standard normal's quantile (Acklam's rational approximation, relative error 1e-9). */
+export function normalQuantile(p: number): number {
+  if (!(p > 0)) return -Infinity;
+  if (!(p < 1)) return Infinity;
+  const a = [-3.969683028665376e1, 2.209460984245205e2, -2.759285104469687e2, 1.38357751867269e2, -3.066479806614716e1, 2.506628277459239];
+  const b = [-5.447609879822406e1, 1.615858368580409e2, -1.556989798598866e2, 6.680131188771972e1, -1.328068155288572e1];
+  const c = [-7.784894002430293e-3, -3.223964580411365e-1, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+  const d = [7.784695709041462e-3, 3.224671290700398e-1, 2.445134137142996, 3.754408661907416];
+  const tail = (q: number) => (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+  if (p < 0.02425) return tail(Math.sqrt(-2 * Math.log(p)));
+  if (p > 1 - 0.02425) return -tail(Math.sqrt(-2 * Math.log(1 - p)));
+  const q = p - 0.5;
+  const r = q * q;
+  return ((((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q) / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+}
+
+/**
+ * Standard deviations above the bulk that a note among `n` must stand to bear on a request: the bar at which `alpha`
+ * notes are expected to pass by chance, Φ⁻¹(1 − alpha / n), at least Z_LOWEST. Chance passes then stay the same however
+ * many notes there are (a fixed bar let them grow with n).
+ */
+export const zMin = (n: number, alpha: number) => Math.max(Z_LOWEST, normalQuantile(1 - alpha / Math.max(1, n)));
 
 /** Reciprocal rank fusion's constant: a list's first gets 1/61, its tenth 1/70. */
 const RRF_K = 60;
@@ -38,9 +78,12 @@ const FLOOR = 0.15;
  * 2026-11-17): 2.3 gives 1.7 notes a first message instead of 1.0, nothing at all for 22% of them instead of 39%,
  * and finds 43% of the judged-helpful notes instead of 24% at no loss of precision (42% against 36%); at 2.0 the
  * notes it adds help about as often as chance.
+ * That fixed bar is now zMin(n, memoryTuning.alphaStart): 2.33 at 60 notes (as 2.3 was), 3.04 at 500. Z_MIN is the old
+ * value, for the evaluation's replays.
  */
 export const Z_MIN = 2.3;
-const Z_NOTES = 12;
+/** Fewest notes of the places for the stand-out test; below it MIN_SIMILARITY decides. */
+export const Z_NOTES = 12;
 /** At most this much is added for being recent (changed or looked up within months) and for being looked up often. */
 const FRESH = 0.3;
 const OFTEN = 0.2;
@@ -146,13 +189,60 @@ export function wordHits(db: DB, places: Place[] | 'all', fts: string, o: { limi
   }
 }
 
+/** Entries that are archived (kept, but not delivered): the ones in these places that a query bears on, best first. */
+export async function findArchived(
+  db: DB,
+  o: { places: Place[] | 'all'; query: string; stats: ScanStats; vector?: Float32Array | null; limit?: number; now?: number },
+): Promise<Found[]> {
+  memorySchema(db);
+  const now = o.now ?? Date.now();
+  const where = placeSql(o.places);
+  const hits = new Map<number, { rank?: number; meaning?: number }>();
+  const fts = anyWords(o.query);
+  if (fts) {
+    try {
+      const rows = db
+        .prepare(
+          `select e.id as id from memory_fts join memory_entries e on e.id = memory_fts.rowid
+           where memory_fts match ? and e.status = 'archived' and ${where.sql} order by bm25(memory_fts) limit 50`,
+        )
+        .all(fts, ...where.args) as { id: number }[];
+      rows.forEach((r, i) => hits.set(r.id, { rank: i }));
+    } catch {
+      // A query FTS cannot read: by meaning alone.
+    }
+  }
+  if (o.vector) {
+    const t = queryTable(o.vector);
+    const rows = db
+      .prepare(`select e.id as id, v.code as code from memory_vectors v join memory_entries e on e.id = v.entry where e.status = 'archived' and v.model = ? and ${where.sql}`)
+      .all(VECTOR_MODEL, ...where.args) as { id: number; code: Buffer }[];
+    for (const r of rows) {
+      if (r.code.length !== BYTES) continue;
+      const sim = scoreAt(t, r.code, 0) * scale(r.code, 0);
+      if (sim < FLOOR) continue;
+      hits.set(r.id, { ...(hits.get(r.id) ?? {}), meaning: sim });
+    }
+  }
+  if (!hits.size) return [];
+  const out: Found[] = [];
+  for (const e of entries(db, { ids: [...hits.keys()], status: 'all', live: now, limit: hits.size })) {
+    if ((e.status as string) !== 'archived') continue;
+    const h = hits.get(e.id)!;
+    // The bar is the active notes' (their bulk is how alike the query is to what is kept); by words alone, the best five.
+    const b = h.meaning != null ? bears(h.meaning, o.stats) : { relevant: !o.vector && (h.rank ?? 99) < 5 };
+    out.push({ entry: e, score: h.meaning ?? 0, wordRank: h.rank, meaning: h.meaning, z: b.z, relevant: b.relevant });
+  }
+  return out.sort((a, b) => b.score - a.score).slice(0, o.limit ?? 20);
+}
+
 export interface Found {
   entry: MemoryEntry;
   score: number;
   /** Found by its words (the rank in that list), by its meaning (the similarity), or both. */
   wordRank?: number;
   meaning?: number;
-  /** How far its similarity stands above the request's mean to all notes, in standard deviations. */
+  /** How far its similarity stands above the request's mean to all notes, in standard deviations (hubness corrected when memoryTuning.hubWeight is on). */
   z?: number;
   /** Bears on the query: it stands out in meaning, or is among the best by words when meaning is not at hand, or it
    * holds a rare exact name the query writes. */
@@ -172,21 +262,26 @@ export function boost(e: MemoryEntry, now: number): number {
   return 1 + FRESH * fresh + OFTEN * often;
 }
 
-/** Whether a similarity bears on the request, given how alike the request is to every note. */
-export function bears(sim: number, stats: ScanStats): { relevant: boolean; z?: number } {
+/**
+ * Whether a similarity bears on the request, given how alike the request is to every note: its z-score against the bulk
+ * must reach zMin(stats.n, alpha) (alpha: memoryTuning.alphaStart unless given).
+ */
+export function bears(sim: number, stats: ScanStats, alpha = memoryTuning.alphaStart): { relevant: boolean; z?: number } {
   if (stats.n < Z_NOTES || stats.sd <= 1e-6) return { relevant: sim >= MIN_SIMILARITY };
   const z = (sim - stats.mean) / stats.sd;
-  return { relevant: z >= Z_MIN, z };
+  return { relevant: z >= zMin(stats.n, alpha), z };
 }
 
 /**
  * Notes about a query in the places (or all), best first. Meaning is used when its worker answers now
  * (with `wait`, it is started for this); `vector` gives the query's vector instead. `mode` "all" asks
- * for every word (a search box); otherwise any word counts and ranking sorts them out.
+ * for every word (a search box); otherwise any word counts and ranking sorts them out. `alpha` is the stand-out bar's
+ * (memoryTuning.alphaStart); `unasked` is for what is given without asking: a note then also needs a cosine of at least
+ * memoryTuning.startFloor (an exact name still passes). `stats`, given, is filled with how alike the query is to the notes.
  */
 export async function findNotes(
   db: DB,
-  o: { places: Place[] | 'all'; query: string; limit?: number; kinds?: MemoryKind[]; now?: number; mode?: 'any' | 'all'; wait?: boolean; vector?: Float32Array | null },
+  o: { places: Place[] | 'all'; query: string; limit?: number; kinds?: MemoryKind[]; now?: number; mode?: 'any' | 'all'; wait?: boolean; vector?: Float32Array | null; alpha?: number; unasked?: boolean; stats?: ScanStats },
 ): Promise<Found[]> {
   const now = o.now ?? Date.now();
   const limit = o.limit ?? 20;
@@ -195,14 +290,16 @@ export async function findNotes(
   const byWords = fts ? wordHits(db, o.places, fts, { limit: pool, now, kinds: o.kinds }) : [];
   const vec = o.vector !== undefined ? o.vector : o.query.trim() ? await queryVector(db, o.query, { wait: o.wait }) : null;
   const stats: ScanStats = { n: 0, mean: 0, sd: 0 };
-  const byMeaning = vec ? nearest(db, o.places, vec, { k: pool, min: FLOOR, now, stats }) : [];
+  const byMeaning = vec ? nearest(db, o.places, vec, { k: pool, min: FLOOR, now, stats, adjust: hubOffsets(db, o.places, memoryTuning.hubWeight) }) : [];
+  if (o.stats) Object.assign(o.stats, stats);
   const byName = exactHits(db, o.places, o.query, { now, kinds: o.kinds });
-  const fused = new Map<number, { rrf: number; wordRank?: number; meaning?: number; exact?: boolean }>();
+  const fused = new Map<number, { rrf: number; wordRank?: number; meaning?: number; adjusted?: number; exact?: boolean }>();
   byWords.forEach((id, i) => fused.set(id, { rrf: W_WORDS / (RRF_K + i + 1), wordRank: i }));
   byMeaning.forEach((h, i) => {
     const f = fused.get(h.id) ?? { rrf: 0 };
     f.rrf += W_MEANING / (RRF_K + i + 1);
-    f.meaning = h.score;
+    f.meaning = h.cosine ?? h.score;
+    f.adjusted = h.score;
     fused.set(h.id, f);
   });
   byName.forEach((id, i) => {
@@ -215,7 +312,9 @@ export async function findNotes(
   const found: Found[] = [];
   for (const e of entries(db, { ids: [...fused.keys()], live: now, kinds: o.kinds, limit: fused.size })) {
     const f = fused.get(e.id)!;
-    const b = f.meaning != null ? bears(f.meaning, stats) : { relevant: !vec && (f.wordRank ?? 99) < 5 };
+    const b = f.meaning != null ? bears(f.adjusted ?? f.meaning, stats, o.alpha) : { relevant: !vec && (f.wordRank ?? 99) < 5 };
+    // What is given without asking also needs a cosine of its own: how many notes there are decides the bar, not this.
+    if (o.unasked && b.relevant && f.meaning != null && f.meaning < memoryTuning.startFloor && !f.exact) b.relevant = false;
     found.push({ entry: e, score: f.rrf * boost(e, now), wordRank: f.wordRank, meaning: f.meaning, z: b.z, relevant: b.relevant || !!f.exact, ...(f.exact ? { exact: true } : {}) });
   }
   return found.sort((a, b) => b.score - a.score || b.entry.updatedAt - a.entry.updatedAt).slice(0, limit);
