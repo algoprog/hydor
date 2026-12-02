@@ -3,6 +3,32 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.133.0 · 2 December 2026
+
+Work an agent leaves running, and the cluster jobs it submits, keep its session working until they end; and 32 more answer
+cards.
+
+- **Work left running is found**: when an agent leaves a program running after its command has ended (started with
+  `setsid`, `nohup` or a trailing `&`, also in commands that use your saved keys), Hydor finds it and lists it in **Jobs**
+  as that session's work. The session then shows as working until it ends, where it used to say Ready. Something that looks
+  like a server or a worker goes under **Servers** and doesn't keep the session working. Processes started before this
+  version are not found.
+- **Move to Servers and Move to Running**: a running job's **⋯** menu and its panel can move it under **Servers**, where it
+  no longer keeps its session working, and back, with no question first.
+- **Cluster jobs are followed**: the SLURM jobs an agent submits with `sbatch`, on this computer or on a cluster it reaches
+  over ssh, are listed in **Jobs** as its session's work. Each says where it runs ("SLURM 4815162 on hpc"), why the
+  cluster holds it back while it waits, and how it ended. Its panel shows the end of its output file, and **Stop** cancels
+  it on the cluster. Hydor asks each cluster about once a minute with this computer's ssh keys, and says so when one can't
+  be reached. Agents add jobs that were sent out of its sight with `job slurm`.
+- **32 more answer cards**, 182 in all: a risk matrix, a fishbone diagram, a business model and lean canvas, a user persona,
+  OKRs, a RACI matrix, a customer journey map, inbox triage, a plan to approve, a run sheet, a habit tracker, find a time,
+  a date calculator, a training plan, macros and calories, a breathing pacer, a confusion matrix, an A/B test, survey
+  scale results, an estimate, a scale of magnitudes, feedback themes, a probability tree, sun and daylight, a form to fill
+  in, an argument map, tap to reveal, a crossword, an exposure calculator, a password generator, a changelog and a
+  database schema.
+- **Pinned sessions stay pinned while active**: a pinned session that is working, needs you or has just finished shows in
+  **Active** and in **Pinned**, where it used to leave Pinned until it was quiet again.
+
 ## 0.132.0 · 2 December 2026
 
 Memory gives agents fewer, better-chosen notes, and rules come just before the command they are about.
