@@ -158,8 +158,11 @@ export function askScript(ids: string[], me: boolean): string {
   return lines.join('\n');
 }
 
+/** Why an SSH call failed, for a sentence that already says the host could not be reached. */
+const sshTrouble = (r: SshResult) => sshWhy(r).replace(/^Could not reach it: /, '');
+
 function readAnswer(r: SshResult, ids: string[], me: boolean): Answer {
-  if (r.code !== 0) return { ok: false, why: sshWhy(r) };
+  if (r.code !== 0) return { ok: false, why: sshTrouble(r) };
   const parts = sections(r.out);
   const part = (name: string) => parts.find((p) => p.name === name);
   const zone = part('z')?.text;
@@ -209,7 +212,7 @@ interface Looked {
 }
 
 function readLook(r: SshResult): Looked | { why: string } {
-  if (r.code !== 0) return { why: sshWhy(r) };
+  if (r.code !== 0) return { why: sshTrouble(r) };
   const parts = sections(r.out);
   const sq = parts.find((p) => p.name === 'q');
   if (!sq) return { why: lastLineOf(r.err || r.out) || 'It gave no answer' };
@@ -795,7 +798,7 @@ export class SlurmJobs {
   async stop(j: Registered): Promise<void> {
     const { host, id } = j.slurm!;
     const r = await this.run(host, `command -v scancel >/dev/null 2>&1 || { echo 'scancel is not on the PATH there' >&2; exit 3; }\nscancel ${id} 2>&1`);
-    if (r.code !== 0) throw new HttpError(502, `Cannot cancel it on ${whereSaid(host)}: ${lastLineOf(r.out) || sshWhy(r)}`);
+    if (r.code !== 0) throw new HttpError(502, `Cannot cancel it on ${whereSaid(host)}: ${lastLineOf(r.out) || sshTrouble(r)}`);
     const now = getRegistered(this.db, jobKey(j.id));
     if (now && !isEnded(now.state)) {
       now.stopAsked = Date.now();
@@ -813,7 +816,7 @@ export class SlurmJobs {
     const file = q(out);
     const r = await this.run(host, `[ -r ${file} ] || exit 4\nprintf '%s %s\\n' "$(wc -c < ${file} | tr -d ' ')" "$(date -r ${file} +%s 2>/dev/null || echo 0)"\ntail -c ${LOG_BYTES} ${file}`);
     if (r.code === 4) return null;
-    if (r.code !== 0) throw new HttpError(502, `Cannot reach ${whereSaid(host)} to read its output: ${sshWhy(r)}`);
+    if (r.code !== 0) throw new HttpError(502, `Cannot reach ${whereSaid(host)} to read its output: ${sshTrouble(r)}`);
     const nl = r.out.indexOf('\n');
     const [size, mtime] = r.out.slice(0, nl).split(' ').map(Number);
     const truncated = size > LOG_BYTES;

@@ -39,7 +39,7 @@ const est = (left: number, source: 'progress' | 'output' | 'agent' | 'history' =
   assert.equal(W.slurmWords(at({ host: 'ssh://me@login.edu:2222', id: '8', array: true })), 'SLURM array 8 on me@login.edu:2222');
   assert.equal(W.slurmWords(at({ host: '', id: '8', array: true })), 'SLURM array 8 here');
   assert.equal(W.unreachableWords(at({ host: 'hpc', id: '1' })), null);
-  assert.deepEqual(W.unreachableWords(at({ host: 'hpc', id: '1', unreachable: 'Could not reach it: timed out' })), { what: 'Cannot reach hpc to check it:', why: 'Could not reach it: timed out' });
+  assert.deepEqual(W.unreachableWords(at({ host: 'hpc', id: '1', unreachable: 'ssh: timed out' })), { what: 'Cannot reach hpc to check it:', why: 'ssh: timed out' });
   assert.equal(W.unreachableWords(at({ host: '', id: '1', unreachable: 'x' }))!.what, 'Cannot reach SLURM on this computer to check it:');
   assert.equal(W.waitingWords(job({ state: 'queued', waitingFor: 'In the cluster’s queue: other jobs come first (Priority)' }), 0), 'In the cluster’s queue: other jobs come first (Priority)');
 }

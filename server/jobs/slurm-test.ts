@@ -566,7 +566,7 @@ test('a host that cannot be reached keeps its jobs as they were, is tried less a
   hpc.down(true);
   await poll();
   const j = () => mine(key)[0];
-  assert.deepEqual([j().state, j().slurm!.unreachable], ['running', 'Could not reach it: ssh: connect to host hpc port 22: Connection timed out']);
+  assert.deepEqual([j().state, j().slurm!.unreachable], ['running', 'ssh: connect to host hpc port 22: Connection timed out']);
   assert.equal(entry(j().id).slurm!.unreachable, j().slurm!.unreachable);
   assert.equal(count(key), 1);
   // 60 s, then twice as long each time, 5 minutes at most.
@@ -631,7 +631,7 @@ test('Stop runs scancel on the host, and the next look says it is cancelled', as
   hpc.down(true);
   const failed = await http.inject({ method: 'POST', url: `/api/jobs/job:${of('1300').id}/stop` });
   assert.equal(failed.statusCode, 502);
-  assert.match(failed.json().error, /^Cannot cancel it on hpc: Could not reach it/);
+  assert.match(failed.json().error, /^Cannot cancel it on hpc: ssh: connect to host hpc/);
   hpc.down(false);
   for (const id of ['1300', '1301']) assert.equal((await http.inject({ method: 'POST', url: `/api/jobs/job:${of(id).id}/stop` })).statusCode, 200);
   assert.deepEqual(hpc.read().cancelled, ['1300', '1301']);
