@@ -11,6 +11,10 @@ import { cx } from '../../ui';
 import { arr, Ask, Btn, Card, Chip, compact, Copy, fmtDate, fmtNum, Head, hostOf, isObj, LinkOut, Md, NameLink, num, Section, Seg, str, textOf, TONE, TONE_FILL, useAsk, useAui, useKept, useNow, words, yes, type AnswerUiView, type Data, type Tone } from '../kit';
 import { CopyMark } from '../../CopyMark';
 import { Changelog } from './code-changelog';
+import { GitGraph } from './code-git-graph';
+import { Timestamp } from './code-timestamp';
+import { Dependencies } from './code-dependencies';
+import { PullRequests } from './code-pull-requests';
 import { Password } from './code-password';
 import { Schema } from './code-schema';
 
@@ -2664,4 +2668,8 @@ export const CODE_UIS: Record<string, AnswerUiView> = {
   password: Password,
   changelog: Changelog,
   schema: Schema,
+  'git-graph': GitGraph,
+  timestamp: Timestamp,
+  dependencies: Dependencies,
+  'pull-requests': PullRequests,
 };
