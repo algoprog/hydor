@@ -10,7 +10,11 @@ import { cx } from '../../ui';
 import { useWidth } from '../charts';
 import { arr, Btn, Card, Chip, Copy, download, fmtDate, fmtMinutes, fmtNum, fmtTime, Head, hostOf, isObj, LinkOut, Md, Meter, NameLink, num, offUnlessTouch, parseDate, Pic, Ring, Seg, seriesColor, str, textOf, TONE, TONE_FILL, toneOf, useAui, useKept, useNow, WithPic, words, yes, type AnswerUiView, type Data, type Tone } from '../kit';
 import { localPoint } from '../../../lib/convZoom';
+import { PLANS_CONTENT_UIS } from './plans-content';
 import { PLANS_EXTRA_UIS } from './plans-extra';
+import { PLANS_MAINTENANCE_UIS } from './plans-maintenance';
+import { PLANS_ROTA_UIS } from './plans-rota';
+import { PLANS_SEASONS_UIS } from './plans-seasons';
 import { PLANS_WHEN_UIS } from './plans-when';
 
 // ---- shared by the views below ----------------------------------------------------------------------------------------
@@ -2005,4 +2009,8 @@ export const PLANS_UIS: Record<string, AnswerUiView> = {
   tracking: Tracking,
   ...PLANS_EXTRA_UIS,
   ...PLANS_WHEN_UIS,
+  ...PLANS_CONTENT_UIS,
+  ...PLANS_SEASONS_UIS,
+  ...PLANS_ROTA_UIS,
+  ...PLANS_MAINTENANCE_UIS,
 };

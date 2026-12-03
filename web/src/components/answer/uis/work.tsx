@@ -40,6 +40,7 @@ import { arr, Ask, Avatar, Btn, Card, Chip, Copy, download, fmtDate, fmtMoney, f
 import { CopyMark } from '../../CopyMark';
 import { WORK_DIAGRAM_UIS } from './work-diagrams';
 import { WORK_PEOPLE_UIS } from './work-people';
+import { WORK_PRIORITIES_UIS } from './work-priorities';
 import { WORK_RISK_UIS } from './work-risk';
 
 // ---- shared by the views below ----------------------------------------------------------------------------------------
@@ -1307,4 +1308,5 @@ export const WORK_UIS: Record<string, AnswerUiView> = {
   ...WORK_RISK_UIS,
   ...WORK_DIAGRAM_UIS,
   ...WORK_PEOPLE_UIS,
+  ...WORK_PRIORITIES_UIS,
 };

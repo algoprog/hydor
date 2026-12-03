@@ -9,7 +9,11 @@ import { dotsAndCorners, placeLabels, quadrantOf, wrapName } from '../quadrant-l
 import { arr, Btn, Card, Chip, fmtNum, Head, isObj, LinkOut, Md, Meter, NameLink, num, offUnlessTouch, Pic, Ring, Section, Seg, SentNote, seriesColor, Stars, str, textOf, TONE, TONE_FILL, toneOf, useAsk, useKept, usePicsOk, webLink, withUnit, words, yes, type AnswerUiView, type Composed, type Data, type Tone } from '../kit';
 import { localPoint } from '../../../lib/convZoom';
 import { ArgumentMap } from './compare-argument';
+import { COMPARE_BRAINSTORM_UIS } from './compare-brainstorm';
+import { COMPARE_DUEL_UIS } from './compare-duel';
 import { FormUi } from './compare-form';
+import { COMPARE_SPECTRUM_UIS } from './compare-spectrum';
+import { COMPARE_TIERS_UIS } from './compare-tiers';
 
 /** A colour mixed into the panel's (or another): a tinted background or border that reads in both themes. */
 const mix = (color: string, pct: number, base = 'var(--panel)') => `color-mix(in srgb, ${color} ${pct}%, ${base})`;
@@ -2247,4 +2251,8 @@ export const COMPARE_UIS: Record<string, AnswerUiView> = {
   venn: Venn,
   form: FormUi,
   'argument-map': ArgumentMap,
+  ...COMPARE_TIERS_UIS,
+  ...COMPARE_DUEL_UIS,
+  ...COMPARE_SPECTRUM_UIS,
+  ...COMPARE_BRAINSTORM_UIS,
 };

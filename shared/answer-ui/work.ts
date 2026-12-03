@@ -668,4 +668,43 @@ export const WORK: AnswerUiSpec[] = [
       ],
     },
   },
+  {
+    id: 'priorities',
+    title: 'Priorities',
+    group: 'work',
+    use: 'Ideas, features or fixes scored by impact against effort (or ICE, RICE), sorted by the score worked out, each with a verdict (do now, next, later, drop), reason and evidence; a 2×2 view. The user changes numbers and the order follows.',
+    keywords: 'priorities prioritise impact effort quick wins big bets score RICE ICE triage verdict keep or drop backlog features ideas improvements',
+    shape: `{
+  title?: string
+  method?: "impact-effort" | "ice" | "rice"   // impact-effort unless set: score = impact ÷ effort. ice: impact × confidence × ease. rice: reach × impact × confidence ÷ effort
+  scale?: number                // the top of impact, effort and ease: 10 unless the numbers say otherwise (5 or 100)
+  items: {
+    name: string
+    impact: number              // how much it helps; higher is better
+    effort?: number             // how much work it is (not for ice); higher is more work
+    reach?: number              // rice: people affected in a period
+    confidence?: number         // rice and ice: how sure you are, 0-100 (80 means 80%)
+    ease?: number               // ice: how easy it is, on the scale
+    verdict?: "do now" | "next" | "later" | "drop"   // your call; worked out from the quadrant when left out
+    reason?: md                 // why
+    evidence?: md | string[]    // what backs the numbers: a count, a quote, a link
+    url?: url
+  }[]
+  note?: md
+}`,
+    example: {
+      title: 'Onboarding improvements for a notes app',
+      method: 'impact-effort',
+      items: [
+        { name: 'Skip the email confirmation step', impact: 9, effort: 3, verdict: 'do now', reason: 'Confirmation is where signups leak, and an email can be confirmed later, after the first note.', evidence: '38% of signups never open the confirmation email' },
+        { name: 'Onboarding checklist', impact: 8, effort: 4, verdict: 'do now', reason: 'People who create three notes in the first day are twice as likely to come back.', evidence: 'Retention by notes created, last 90 days' },
+        { name: 'Template gallery', impact: 6, effort: 4, verdict: 'do now', reason: 'A blank page is the second most common reason for leaving in the first session.', evidence: 'Session recordings: 14 of 40 stopped at a blank note' },
+        { name: 'Import from Evernote', impact: 7, effort: 8, verdict: 'next', reason: 'Valuable for switchers, but the file format is awkward and it needs its own tests.', evidence: 'Asked for in 22 support tickets' },
+        { name: 'Offline mode', impact: 8, effort: 9, verdict: 'next', reason: 'Often requested and it would set the app apart, but it touches sync, search and storage.', evidence: 'Top request in the last two surveys' },
+        { name: 'Dark theme', impact: 3, effort: 3, verdict: 'later', reason: 'Nice to have; asked for, but nobody leaves over it.' },
+        { name: 'Emoji reactions', impact: 2, effort: 4, verdict: 'later', reason: 'Only matters once notes are shared a lot.' },
+        { name: 'Rewrite the editor from scratch', impact: 3, effort: 9, verdict: 'drop', reason: 'Months of work for little the user would see; fix the three known bugs instead.' },
+      ],
+    },
+  },
 ];

@@ -603,4 +603,150 @@ Item = md | { text: md, note?: string, done?: boolean }   // done: ticked to beg
       ],
     },
   },
+  {
+    id: 'content-calendar',
+    title: 'Content calendar',
+    group: 'plans',
+    use: 'Posts planned across days and platforms, each with its date and time (also in the reader’s zone), text with a copy button and its length against the limit, media to attach. Filter by platform, tick as posted; a week grid when wide.',
+    keywords: 'content calendar posting schedule dates times order social media posts X LinkedIn Bluesky newsletter launch week media files to attach',
+    shape: `{
+  title?: string
+  timezone?: string             // IANA zone the times are in ("Europe/Athens"); each post may have its own; the reader's zone when left out
+  posts: {
+    date: date                  // the day, in that zone
+    time?: time                 // "09:00"; leave out for "any time that day"
+    platform: string            // X, LinkedIn, Instagram, Threads, Bluesky, Mastodon, Reddit, Hacker News, YouTube, TikTok, Facebook, newsletter, blog… (limits are known for these)
+    status?: "idea" | "draft" | "scheduled" | "posted"
+    title?: string              // what the post is, in a few words
+    text?: string               // the post as it will be pasted: gets a copy button and its length against the platform's limit
+    media?: string[]            // files to attach ("launch-demo.mp4"), or { name, url? }
+    link?: url                  // the link in the post
+    note?: md
+    timezone?: string
+  }[]
+}`,
+    example: {
+      title: 'Launch week for Meridian, an open-source note app',
+      timezone: 'Europe/Athens',
+      posts: [
+        { date: '2026-12-08', time: '10:00', platform: 'Hacker News', status: 'scheduled', title: 'Show HN: Meridian, notes that live in plain Markdown files', text: 'Show HN: Meridian – open-source notes in plain Markdown files', note: 'Post it yourself at 10:00 Athens (03:00 in New York) and stay on the thread for the first two hours.' },
+        { date: '2026-12-08', time: '10:05', platform: 'X', status: 'scheduled', text: 'Meridian is out: an open-source note app where every note is a plain Markdown file you own.\n\nSync with any folder, search in a blink, no account needed.\n\nSource and downloads in the thread ↓', media: ['launch-demo.mp4', 'cover-1600x900.png'] },
+        { date: '2026-12-08', time: '11:30', platform: 'LinkedIn', status: 'draft', title: 'The story behind it', text: 'Two years ago I lost three years of notes when a note app shut down.\n\nSo I built Meridian: every note is a plain Markdown file in a folder you choose, and the app is only a fast, friendly way of working with them.\n\nToday it is open source. If you have ever worried about where your notes would go, I would love your feedback.', media: ['founder-photo.jpg'] },
+        { date: '2026-12-09', time: '09:00', platform: 'Bluesky', status: 'draft', text: 'Meridian, a note app that keeps your notes as plain Markdown files in a folder you own, is now open source. Feedback very welcome.', media: ['cover-1600x900.png'] },
+        { date: '2026-12-10', time: '08:00', platform: 'newsletter', status: 'draft', title: 'Issue 12: why we chose plain files', text: 'Subject: Why Meridian keeps your notes as plain files\n\nThis week: the three decisions behind the format, what we gave up for it, and how to move your notes in from other apps.' },
+        { date: '2026-12-11', time: '17:00', platform: 'YouTube', status: 'idea', title: 'Five-minute tour', text: 'Meridian in five minutes: notes, search, sync and plugins', media: ['tour-final.mp4', 'thumbnail.png'], note: 'Record once the first bug fixes ship.' },
+        { date: '2026-12-12', platform: 'blog', status: 'idea', title: 'Release notes for 1.0', note: 'Write on Friday, after the week’s feedback.' },
+      ],
+    },
+  },
+  {
+    id: 'seasons',
+    title: 'Seasons by month',
+    group: 'plans',
+    use: 'Things by the 12 months as coloured bands of phases: in season and peak, sow, plant and harvest, best and avoid, open and closed, bloom. The current month is marked; filter by group, tap a row for its note. Not dated events (calendar).',
+    keywords: 'seasons by month in season produce planting calendar best time to visit sow harvest bloom peak avoid open closed phases',
+    shape: `{
+  title?: string
+  hemisphere?: "north" | "south" | string     // a note on which hemisphere the months are for
+  phases?: (string | { name: string, tone?: tone })[]   // the legend, in order ("In season", "Peak"); any a row uses is added. Colours follow the name (peak, best, in season, sow, avoid, closed…) unless a tone is given
+  rows: {
+    name: string
+    group?: string              // "Fruit", "Vegetables": the user can filter by it
+    bands: { phase: string, from: string | number, to: string | number }[]   // months as "Jun" or 6; from Nov to Feb goes round the year's end; a later band wins where two overlap
+    note?: md                   // shown on a tap
+    image?: image
+  }[]
+  note?: md
+}`,
+    example: {
+      title: 'Fruit and vegetables in season in the UK',
+      hemisphere: 'north',
+      phases: ['In season', 'Peak'],
+      rows: [
+        { name: 'Asparagus', group: 'Vegetables', bands: [{ phase: 'In season', from: 'Apr', to: 'Jun' }, { phase: 'Peak', from: 'May', to: 'May' }], note: 'A short season, so buy it as it arrives: the spears lose sweetness within days of cutting.' },
+        { name: 'Strawberries', group: 'Fruit', bands: [{ phase: 'In season', from: 'Jun', to: 'Sep' }, { phase: 'Peak', from: 'Jun', to: 'Jul' }], note: 'British strawberries are at their best from late June, around Wimbledon.' },
+        { name: 'Tomatoes', group: 'Vegetables', bands: [{ phase: 'In season', from: 'Jul', to: 'Oct' }, { phase: 'Peak', from: 'Aug', to: 'Sep' }], note: 'Outdoor tomatoes ripen late summer; greenhouse ones come earlier and later.' },
+        { name: 'Blackberries', group: 'Fruit', bands: [{ phase: 'In season', from: 'Aug', to: 'Oct' }, { phase: 'Peak', from: 'Sep', to: 'Sep' }], note: 'Wild ones from hedgerows; the best are picked in September.' },
+        { name: 'Apples', group: 'Fruit', bands: [{ phase: 'In season', from: 'Sep', to: 'Dec' }, { phase: 'Peak', from: 'Oct', to: 'Nov' }], note: 'Stored apples keep well into spring, but they are freshest in autumn.' },
+        { name: 'Pumpkin and squash', group: 'Vegetables', bands: [{ phase: 'In season', from: 'Oct', to: 'Dec' }, { phase: 'Peak', from: 'Oct', to: 'Oct' }] },
+        { name: 'Brussels sprouts', group: 'Vegetables', bands: [{ phase: 'In season', from: 'Oct', to: 'Mar' }, { phase: 'Peak', from: 'Dec', to: 'Jan' }], note: 'Sweeter after the first frosts.' },
+        { name: 'Forced rhubarb', group: 'Vegetables', bands: [{ phase: 'In season', from: 'Jan', to: 'Mar' }, { phase: 'Peak', from: 'Feb', to: 'Feb' }], note: 'Grown in the dark in Yorkshire sheds, which makes the stalks pink and tender.' },
+      ],
+    },
+  },
+  {
+    id: 'rota',
+    title: 'Shift rota',
+    group: 'plans',
+    use: 'People by the days of a week, each cell a shift, off or leave; hours per person and day, cover against the people needed with gaps flagged, one person’s shifts, copy as text. Also a chore chart. Not one person’s timetable (week).',
+    keywords: 'shift rota roster schedule staff rota work shifts hours per person cover gaps chore chart who works when on call leave',
+    shape: `{
+  title?: string
+  days?: string[]               // the columns: "Mon"… or dates ("2026-12-07"); the week from Monday unless given, or start: date
+  start?: date                  // the first column's date, when days are not given
+  shifts?: { name: string, start?: time, end?: time, break?: number, needed?: number, color?: tone }[]   // "Early" 06:00-14:00; end before start is overnight; break in minutes; needed: people each day on this shift. No times: a chore chart
+  needed?: number               // people needed each day in all
+  people: {
+    name: string
+    role?: string
+    days: (string | { shift?: string, start?: time, end?: time, note?: string })[]   // for each column: a shift's name, "off", "leave"/"holiday"/"sick", or "09:00-17:00"
+  }[]
+  note?: string
+}`,
+    example: {
+      title: 'Café rota, week of 7 December',
+      days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+      shifts: [
+        { name: 'Open', start: '07:00', end: '15:00', break: 30, needed: 2 },
+        { name: 'Close', start: '15:00', end: '23:00', break: 30, needed: 2 },
+      ],
+      people: [
+        { name: 'Dana', role: 'Manager', days: ['Open', 'Open', 'off', 'Open', 'Open', 'off', 'off'] },
+        { name: 'Marcus', role: 'Barista', days: ['Open', 'off', 'Open', 'Open', 'Open', 'Open', 'off'] },
+        { name: 'Priya', role: 'Barista', days: ['Close', 'Close', 'Close', 'off', 'Close', 'Close', 'off'] },
+        { name: 'Tom', role: 'Kitchen', days: ['Close', 'Close', 'off', 'Close', 'Close', 'Close', 'Open'] },
+        { name: 'Elena', role: 'Barista', days: ['off', 'Open', 'Open', 'leave', 'leave', 'leave', 'leave'] },
+        { name: 'Sam', role: 'Weekend', days: ['off', 'off', 'Close', 'Close', 'off', 'Open', 'Close'] },
+      ],
+      note: 'Sunday is short of people: ask Dana or Marcus to swap.',
+    },
+  },
+  {
+    id: 'maintenance',
+    title: 'Maintenance schedule',
+    group: 'plans',
+    use: 'Jobs to do every so often by time and/or use (km, hours): next due date or reading worked out from when each was last done, overdue, due soon or fine, most urgent first. "Done today" resets a job; a calendar file of the dates.',
+    keywords: 'maintenance schedule service interval car oil change every 10000 km every 12 months boiler filter vaccines due overdue servicing',
+    shape: `{
+  title?: string
+  subject?: string              // "Honda Jazz 2019", "the boiler"
+  as_of?: date                  // the day the readings are from; today unless set
+  readings?: Record<string, number>   // the current reading of each unit used below: { "km": 71950 }; the user can change it
+  tasks: {
+    name: string
+    every_months?: number       // by the calendar: 12 for a year (or every_years, every_weeks, every_days)
+    every_use?: number          // and/or by use: 10000
+    unit?: string               // what every_use counts: "km", "hours", "uses"
+    last_done?: date            // leave out when unknown: it shows as no record until marked done
+    last_use?: number           // the reading (in unit) when it was last done
+    note?: md
+    url?: url
+  }[]
+  note?: md
+}`,
+    example: {
+      title: 'Service schedule',
+      subject: 'Honda Jazz 2019',
+      as_of: '2026-12-03',
+      readings: { km: 71950 },
+      tasks: [
+        { name: 'Engine oil and filter', every_months: 12, every_use: 10000, unit: 'km', last_done: '2026-01-20', last_use: 62500, note: 'Use 0W-20 fully synthetic.' },
+        { name: 'Brake fluid', every_months: 24, last_done: '2024-10-02', note: 'Absorbs water over time, which lowers its boiling point. Do it by the calendar, not by distance.' },
+        { name: 'Cabin air filter', every_months: 12, last_done: '2025-12-15' },
+        { name: 'Tyre rotation', every_use: 10000, unit: 'km', last_done: '2026-04-02', last_use: 66000 },
+        { name: 'Annual inspection', every_months: 12, last_done: '2026-05-20' },
+        { name: 'Spark plugs', every_use: 100000, unit: 'km', note: 'No record of the last change: check the service book.' },
+      ],
+    },
+  },
 ];

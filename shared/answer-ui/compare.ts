@@ -604,4 +604,143 @@ Reason = {
       leaning: 'mixed',
     },
   },
+  {
+    id: 'tier-list',
+    title: 'Tier list',
+    group: 'compare',
+    use: 'Items sorted into tiers (S to D, or your own labels and colours), each with its reason on a tap. The user moves items between tiers (tap, then a tier; drag on a computer) and sends their own tier list back. Not a numbered order (ranking).',
+    keywords: 'tier list tiers S A B C D rank grade sort bucket must should could drag my own',
+    shape: `{
+  title?: string
+  tiers?: (string | { label: string, color?: tone | string })[]   // best first; S, A, B, C, D unless given. color: a tone word or a #hex colour
+  items: {
+    name: string
+    tier: string                // one of the tier labels; leave it out (or use a label that is not a tier) to put the item in "Not sorted" for the user to place
+    note?: md                   // why it is there: shown on a tap
+    image?: image
+    url?: url
+  }[]
+  note?: md
+}`,
+    example: {
+      title: 'Houseplants for a first-time owner',
+      items: [
+        { name: 'Snake plant', tier: 'S', note: 'Survives low light, missed waterings and a cold windowsill. Water it once a month and forget it.' },
+        { name: 'Pothos', tier: 'S', note: 'Grows in almost any light and droops loudly when thirsty, so you always know when to water.' },
+        { name: 'ZZ plant', tier: 'A', note: 'Stores water in its roots and shrugs off neglect. Slow to grow, and toxic to pets.' },
+        { name: 'Spider plant', tier: 'A', note: 'Easy and safe for cats and dogs; brown tips mean the tap water has too much fluoride.' },
+        { name: 'Monstera', tier: 'B', note: 'Forgiving, but wants bright indirect light and space to spread.' },
+        { name: 'Peace lily', tier: 'B', note: 'Tells you when it is thirsty, but sulks in dry air and is toxic to pets.' },
+        { name: 'Fiddle-leaf fig', tier: 'C', note: 'Drops leaves if it is moved, overwatered or left in a draught. Rewarding, not easy.' },
+        { name: 'Orchid', tier: 'C', note: 'Reflowering needs the right light and a cool night; most people keep it only for the first bloom.' },
+        { name: 'Calathea', tier: 'D', note: 'Wants humid air, soft water and steady light. Its leaves crisp the moment any of them slips.' },
+        { name: 'Maidenhair fern', tier: 'D', note: 'Dries out in a day and never recovers well. For experienced owners with a humid bathroom.' },
+      ],
+      note: 'Ranked by how much neglect each one forgives in a normal flat.',
+    },
+  },
+  {
+    id: 'this-or-that',
+    title: 'This or that',
+    group: 'compare',
+    use: 'Finds the user’s favourite among 3 to 16 options by asking them to pick one of two at a time, in few picks, with progress and undo; their ranking at the end can be sent back. For names, designs, logos, holiday spots.',
+    keywords: 'this or that pick favourite duel head to head tournament choose between two names logos prefer',
+    shape: `{
+  title?: string                // "Pick a name for the roastery"
+  options: (string | {
+    name: string
+    note?: md                   // a line under the name
+    image?: image
+    url?: url                   // its own page: its name links to it in the ranking
+  })[]                          // 3 to 16
+  note?: md
+}`,
+    example: {
+      title: 'A name for the roastery',
+      options: [
+        { name: 'Ember & Bean', note: 'Warm and a little old-fashioned; says roasting' },
+        { name: 'Northlight Coffee', note: 'Calm, Nordic, easy to say on the phone' },
+        { name: 'Slow Pour', note: 'Says what you do at the counter, not what you sell' },
+        { name: 'Third Crack', note: 'Coffee-nerd joke about the roast; strangers will not get it' },
+        { name: 'Small Hours', note: 'Late nights and early mornings; works for a bar later' },
+        { name: 'Harbour Roast', note: 'Local and plain; the shop is by the harbour' },
+      ],
+    },
+  },
+  {
+    id: 'spectrum',
+    title: 'Spectrum',
+    group: 'compare',
+    use: 'Things placed along a line between two named ends (mild ↔ hot, formal ↔ casual), or on several such lines, one per aspect. A tap lights a thing on every line with its note. Not log magnitudes (scale) or two axes (quadrant).',
+    keywords: 'spectrum continuum between two ends slider along a line mild hot formal casual budget luxury aspects',
+    shape: `{
+  title?: string
+  low?: string                  // one line: the word at its left end ("Mild")
+  high?: string                 // ... and at its right end ("Fiery")
+  min?: number                  // the values at the two ends: 0 and 100 unless set
+  max?: number
+  axes?: { name?: string, low: string, high: string, min?: number, max?: number }[]   // several lines, one for each aspect (instead of low and high)
+  items: {
+    name: string                // a few words
+    value?: number              // its place on the one line
+    values?: number[]           // its place on each of the axes, in their order (leave a place empty with null)
+    note?: md                   // shown on a tap
+    image?: image
+    url?: url
+  }[]
+  note?: md
+}`,
+    example: {
+      title: 'Seven curries, by heat and richness',
+      axes: [
+        { name: 'Heat', low: 'Mild', high: 'Fiery' },
+        { name: 'Richness', low: 'Light', high: 'Creamy' },
+      ],
+      items: [
+        { name: 'Korma', values: [8, 92], note: 'Cream, ground almonds and almost no chilli: the gentlest of the lot.' },
+        { name: 'Tikka masala', values: [28, 82], note: 'Tomato and cream, with a little warmth from the spices.' },
+        { name: 'Dal', values: [15, 38], note: 'Lentils with turmeric and cumin; light, and comforting.' },
+        { name: 'Saag', values: [22, 55], note: 'Spinach and a little cream, with gentle heat.' },
+        { name: 'Jalfrezi', values: [62, 30], note: 'Fresh green chillies and peppers in a thick, dry sauce.' },
+        { name: 'Madras', values: [68, 45], note: 'A red, tangy sauce with a steady burn.' },
+        { name: 'Vindaloo', values: [94, 40], note: 'Vinegar, garlic and a lot of chilli. Order a lassi.' },
+      ],
+    },
+  },
+  {
+    id: 'brainstorm',
+    title: 'Brainstorm board',
+    group: 'compare',
+    use: 'Ideas as sticky notes in colour-coded clusters, each with a title, short note and tags. The user stars ideas (kept), filters a cluster and sends the starred ones back to develop. Not alternatives to one text (variants).',
+    keywords: 'brainstorm board ideas sticky notes clusters themes feature ideas tags star shortlist affinity',
+    shape: `{
+  title?: string
+  topic?: string
+  clusters?: (string | { name: string, ideas?: Idea[] })[]   // the themes, in order; their notes get the cluster's colour
+  ideas?: Idea[]                                             // each names its cluster, or sits in a cluster above
+  note?: md
+}
+Idea = {
+  title: string                 // a few words
+  note?: md                     // one or two lines: what it is and why
+  tags?: string[]
+  cluster?: string              // one of the clusters (or a new one)
+  url?: url
+}`,
+    example: {
+      title: 'Ideas for a habit-tracking app',
+      topic: 'What would keep people coming back after the first month?',
+      clusters: ['Motivation', 'Social', 'Insight'],
+      ideas: [
+        { title: 'Streak savers', note: 'One free "freeze" a month, so a sick day does not erase 40 days.', tags: ['retention', 'small'], cluster: 'Motivation' },
+        { title: 'Tiny first step', note: 'Offer a two-minute version of every habit for the days that go badly.', tags: ['onboarding'], cluster: 'Motivation' },
+        { title: 'Weekly reflection', note: 'A Sunday prompt: what helped, what got in the way, what to change.', tags: ['habit loop'], cluster: 'Motivation' },
+        { title: 'Accountability partner', note: 'Pair two people who see only each other’s streaks, not the details.', tags: ['social', 'privacy'], cluster: 'Social' },
+        { title: 'Shared challenges', note: 'A group runs one habit for 30 days with a simple leaderboard of days kept.', tags: ['community'], cluster: 'Social' },
+        { title: 'Best days of the week', note: 'Show which weekdays a habit usually fails, then suggest a better time.', tags: ['analytics'], cluster: 'Insight' },
+        { title: 'Mood next to habits', note: 'A one-tap mood check, charted against the habits done that day.', tags: ['analytics', 'wellbeing'], cluster: 'Insight' },
+        { title: 'Year in review', note: 'A shareable summary of the longest streaks and the habits that stuck.', tags: ['shareable'], cluster: 'Insight' },
+      ],
+    },
+  },
 ];
