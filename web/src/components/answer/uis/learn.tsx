@@ -66,6 +66,10 @@ import { cx } from '../../ui';
 import { arr, Avatar, Btn, Card, Chip, Copy, fmtNum, Head, hostOf, isObj, Md, NameLink, num, Pic, Ring, Section, Seg, SentNote, seriesColor, SpeakBtn, str, textOf, useAsk, useKept, usePicOk, words, yes, type AnswerUiView, type Composed, type Data } from '../kit';
 import { useWidth } from '../charts';
 import { Crossword } from './learn-crossword';
+import { Cycle } from './learn-cycle';
+import { Layers } from './learn-layers';
+import { Pronunciation } from './learn-pronounce';
+import { TruthTable } from './learn-truth';
 
 const LETTERS = 'ABCDEFGH';
 
@@ -3778,4 +3782,8 @@ export const LEARN_UIS: Record<string, AnswerUiView> = {
   practice: Practice,
   network: Network,
   crossword: Crossword,
+  cycle: Cycle,
+  layers: Layers,
+  'truth-table': TruthTable,
+  pronunciation: Pronunciation,
 };
