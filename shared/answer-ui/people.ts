@@ -592,4 +592,206 @@ Side = { name: string, seed?: number, score?: string, logo?: image }   // score:
       ],
     },
   },
+  {
+    id: 'family-tree',
+    title: 'Family tree',
+    group: 'people',
+    use: 'People across generations with parents, partners and children, drawn top-down (a list on phones); a tap shows details and lights up ancestors and descendants. For families, dynasties and myths; an org chart gives each only one parent.',
+    keywords: 'family tree genealogy ancestry ancestors descendants parents children spouse generations dynasty royal mythology characters',
+    shape: `{
+  title?: string
+  note?: md
+  focus?: string               // someone lit up at first (their id or name)
+  people: {
+    id?: string                // what others name them by (their name unless set)
+    name: string
+    born?: string | number     // a year, or as you write it: "c. 63 BC"
+    died?: string | number
+    role?: string              // "Physicist", "God of the sea"
+    parents?: string[]         // ids or names, one or two
+    partners?: string[]        // ids or names (two with a child together are joined anyway)
+    image?: image
+    note?: md
+    url?: url
+  }[]
+}`,
+    example: {
+      title: 'The Curies: a family of Nobel prizes',
+      note: 'Five Nobel prizes in three generations, counting Marie’s two.',
+      people: [
+        { id: 'eugene', name: 'Eugène Curie', born: 1827, died: 1910, role: 'Doctor' },
+        { id: 'sophie', name: 'Sophie-Claire Depouilly', born: 1832, died: 1897, partners: ['eugene'] },
+        { id: 'wladyslaw', name: 'Władysław Skłodowski', born: 1832, died: 1902, role: 'Physics teacher' },
+        { id: 'bronislawa', name: 'Bronisława Skłodowska', born: 1835, died: 1878, role: 'Headmistress', partners: ['wladyslaw'] },
+        { id: 'jacques', name: 'Jacques Curie', born: 1855, died: 1941, role: 'Physicist', parents: ['eugene', 'sophie'], note: 'Discovered **piezoelectricity** with his brother Pierre in 1880.' },
+        { id: 'pierre', name: 'Pierre Curie', born: 1859, died: 1906, role: 'Physicist', parents: ['eugene', 'sophie'], image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Pierre_Curie_by_Dujardin_c1906.jpg/330px-Pierre_Curie_by_Dujardin_c1906.jpg', note: 'Nobel Prize in Physics, 1903.', url: 'https://en.wikipedia.org/wiki/Pierre_Curie' },
+        { id: 'marie', name: 'Marie Skłodowska-Curie', born: 1867, died: 1934, role: 'Physicist and chemist', parents: ['wladyslaw', 'bronislawa'], partners: ['pierre'], image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Marie_Curie_c._1920s.jpg/330px-Marie_Curie_c._1920s.jpg', note: 'Nobel Prizes in **Physics (1903)** and **Chemistry (1911)**.', url: 'https://en.wikipedia.org/wiki/Marie_Curie' },
+        { id: 'dluska', name: 'Bronisława Dłuska', born: 1865, died: 1939, role: 'Doctor', parents: ['wladyslaw', 'bronislawa'], note: 'Marie’s sister, who helped her come to study in Paris.' },
+        { id: 'irene', name: 'Irène Joliot-Curie', born: 1897, died: 1956, role: 'Chemist', parents: ['pierre', 'marie'], image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/95/Ir%C3%A8ne_Joliot-Curie_working_in_1925_%28cropped%29.jpg/330px-Ir%C3%A8ne_Joliot-Curie_working_in_1925_%28cropped%29.jpg', note: 'Nobel Prize in Chemistry, 1935, with Frédéric.', url: 'https://en.wikipedia.org/wiki/Ir%C3%A8ne_Joliot-Curie' },
+        { id: 'frederic', name: 'Frédéric Joliot-Curie', born: 1900, died: 1958, role: 'Physicist', partners: ['irene'], image: 'https://upload.wikimedia.org/wikipedia/commons/9/93/Joliot-Curie_Harcourt_1948_3.jpg', note: 'Nobel Prize in Chemistry, 1935, with Irène.' },
+        { id: 'eve', name: 'Ève Curie', born: 1904, died: 2007, role: 'Writer', parents: ['pierre', 'marie'], image: 'https://upload.wikimedia.org/wikipedia/commons/7/7c/%C3%88ve_Curie_1937.jpg', note: 'Wrote her mother’s life, *Madame Curie* (1937).' },
+        { id: 'labouisse', name: 'Henry Labouisse', born: 1904, died: 1987, role: 'Diplomat', partners: ['eve'], note: 'Accepted the 1965 Nobel Peace Prize for UNICEF, which he led.' },
+        { id: 'helene', name: 'Hélène Langevin-Joliot', born: 1927, role: 'Nuclear physicist', parents: ['irene', 'frederic'] },
+        { id: 'pierrejoliot', name: 'Pierre Joliot', born: 1932, died: 2026, role: 'Biologist', parents: ['irene', 'frederic'], note: 'Studied how plants capture light in photosynthesis.' },
+      ],
+    },
+  },
+  {
+    id: 'lineup',
+    title: 'Lineup',
+    group: 'people',
+    use: 'A team’s starters on the pitch or court by formation (football, basketball, rugby, hockey, volleyball), two teams facing, captain, substitutes and coach; a tap on a player shows a note. Who plays where, not the score (match).',
+    keywords: 'lineup starting eleven five xi formation 4-3-3 pitch court squad positions football soccer basketball volleyball rotation tactics',
+    shape: `{
+  title?: string
+  sport?: "football" | "basketball" | "rugby" | "hockey" | "field-hockey" | "volleyball"   // football unless set
+  note?: md
+  home: Team                   // the only team, or the one at the bottom
+  away?: Team                  // facing it from the top
+}
+Team = {
+  name?: string
+  formation?: string           // "4-3-3", "4-2-3-1", "3-5-2": the lines from the back, the keeper left out
+  color?: string               // shirt colour, hex
+  players: Player[]            // the starters: keeper first, then line by line from the back
+  subs?: Player[]
+  coach?: string
+}
+Player = {
+  name: string
+  number?: number | string
+  position?: string            // "GK", "LB", "RW", "PG", volleyball zone "1"–"6": sides and places follow it
+  captain?: boolean
+  note?: md                    // shown on a tap
+  image?: image
+  x?: number                   // 0–100 left to right, and y 0 (own goal) to 100, instead of the formation
+  y?: number
+}`,
+    example: {
+      title: 'World Cup final, Lusail, 18 December 2022',
+      sport: 'football',
+      home: {
+        name: 'Argentina',
+        formation: '4-3-3',
+        color: '#75AADB',
+        coach: 'Lionel Scaloni',
+        players: [
+          { name: 'Emiliano Martínez', number: 23, position: 'GK', note: 'Saved Coman’s penalty in the shoot-out.' },
+          { name: 'Nahuel Molina', number: 26, position: 'RB' },
+          { name: 'Cristian Romero', number: 13, position: 'RCB' },
+          { name: 'Nicolás Otamendi', number: 19, position: 'LCB' },
+          { name: 'Nicolás Tagliafico', number: 3, position: 'LB' },
+          { name: 'Rodrigo De Paul', number: 7, position: 'RCM' },
+          { name: 'Enzo Fernández', number: 24, position: 'CM', note: 'Named the tournament’s best young player.' },
+          { name: 'Alexis Mac Allister', number: 20, position: 'LCM' },
+          { name: 'Lionel Messi', number: 10, position: 'RW', captain: true, note: 'Two goals, a penalty in the shoot-out, and the Golden Ball.' },
+          { name: 'Julián Álvarez', number: 9, position: 'ST' },
+          { name: 'Ángel Di María', number: 11, position: 'LW', note: 'Won the first penalty and scored the second goal.' },
+        ],
+        subs: [
+          { name: 'Marcos Acuña', number: 8 },
+          { name: 'Gonzalo Montiel', number: 4, note: 'Scored the winning penalty.' },
+          { name: 'Leandro Paredes', number: 5 },
+          { name: 'Germán Pezzella', number: 6 },
+          { name: 'Paulo Dybala', number: 21 },
+          { name: 'Lautaro Martínez', number: 22 },
+        ],
+      },
+      away: {
+        name: 'France',
+        formation: '4-2-3-1',
+        color: '#1F2A63',
+        coach: 'Didier Deschamps',
+        players: [
+          { name: 'Hugo Lloris', number: 1, position: 'GK', captain: true },
+          { name: 'Jules Koundé', number: 5, position: 'RB' },
+          { name: 'Raphaël Varane', number: 4, position: 'RCB' },
+          { name: 'Dayot Upamecano', number: 18, position: 'LCB' },
+          { name: 'Theo Hernández', number: 22, position: 'LB' },
+          { name: 'Aurélien Tchouaméni', number: 8, position: 'RDM' },
+          { name: 'Adrien Rabiot', number: 14, position: 'LDM' },
+          { name: 'Ousmane Dembélé', number: 11, position: 'RW' },
+          { name: 'Antoine Griezmann', number: 7, position: 'CAM' },
+          { name: 'Kylian Mbappé', number: 10, position: 'LW', note: 'A hat-trick in a final, and the Golden Boot.' },
+          { name: 'Olivier Giroud', number: 9, position: 'ST' },
+        ],
+        subs: [
+          { name: 'Randal Kolo Muani', number: 12 },
+          { name: 'Marcus Thuram', number: 26 },
+          { name: 'Kingsley Coman', number: 20 },
+          { name: 'Eduardo Camavinga', number: 25 },
+          { name: 'Youssouf Fofana', number: 13 },
+          { name: 'Ibrahima Konaté', number: 24 },
+          { name: 'Axel Disasi', number: 3 },
+        ],
+      },
+    },
+  },
+  {
+    id: 'scoreboard',
+    title: 'Scoreboard',
+    group: 'people',
+    use: 'Keeps score of a game, quiz, cards or golf: points by round added with + and − or typed, totals, leader and gaps, a target that names the winner, lowest-wins, undo. For a game being played, not a league table (standings).',
+    keywords: 'scoreboard score keeper keeping points tally game night pub quiz trivia cards board game golf darts rounds winner',
+    shape: `{
+  title?: string
+  rules?: md                   // how points work
+  players: { name: string, scores?: number[] }[]   // players or teams; scores so far, a number a round
+  rounds?: number | string[]   // how many, or their names: ["History", "Music"], ["Hole 1"]
+  target?: number              // reaching it ends the game
+  lowest?: boolean             // the lowest total wins (golf, hearts)
+  unit?: string                // "points", "strokes"
+  steps?: number[]             // buttons that add more than 1: [1, 5, 10]
+}`,
+    example: {
+      title: 'Thursday pub quiz',
+      rules: 'One point a right answer; each team may **double** one round, chosen before it starts.',
+      rounds: ['History', 'Science', 'Music', 'Geography', 'Picture round'],
+      unit: 'points',
+      steps: [1, 5],
+      players: [
+        { name: 'Quizzard of Oz', scores: [7, 9, 5] },
+        { name: 'The Know-It-Ales', scores: [8, 6, 9] },
+        { name: 'Les Quizérables', scores: [6, 10, 6] },
+        { name: 'Agatha Quiztie', scores: [9, 7, 4] },
+      ],
+    },
+  },
+  {
+    id: 'teams',
+    title: 'Team maker',
+    group: 'people',
+    use: 'Splits names into random teams by number or size, balanced by skill, keeping some together or apart; mark who is away, reshuffle, copy or send the teams. For dividing a group, not drawing one name (random picker).',
+    keywords: 'team maker random teams generator split names into groups divide balanced skill shuffle sides class students workshop',
+    shape: `{
+  title?: string
+  people: { name: string, skill?: number }[]   // skill: any scale, higher is better
+  teams?: number               // how many teams (2)
+  size?: number                // or how many a team
+  names?: string[]             // the teams' names
+  together?: string[][]        // names kept on one team: [["Ana", "Ben"]]
+  apart?: string[][]           // names put on different teams
+  note?: md
+}`,
+    example: {
+      title: 'Sunday five-a-side',
+      people: [
+        { name: 'Nikos', skill: 5 },
+        { name: 'Elena', skill: 4 },
+        { name: 'Sam', skill: 3 },
+        { name: 'Priya', skill: 4 },
+        { name: 'Marco', skill: 2 },
+        { name: 'Aiko', skill: 5 },
+        { name: 'Jonas', skill: 3 },
+        { name: 'Leila', skill: 2 },
+        { name: 'Tom', skill: 1 },
+        { name: 'Sofia', skill: 3 },
+      ],
+      teams: 2,
+      names: ['Bibs', 'Shirts'],
+      apart: [['Nikos', 'Aiko']],
+      together: [['Marco', 'Leila']],
+      note: 'Nikos and Aiko are the two who can play in goal.',
+    },
+  },
 ];
