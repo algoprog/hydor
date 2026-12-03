@@ -136,7 +136,7 @@ A file deleted or moved since shows as **No longer there**. If an agent names a 
 
 ### Documents it made or changed, and file names in its reply
 
-Under an agent's reply, the documents it made or changed in that turn show as cards every time, whether or not it handed them over: PDF, Word, Excel, PowerPoint and OpenDocument files, CSV and TSV tables, LaTeX, Jupyter notebooks, EPUB and Markdown. They are the ones its edits wrote, and the ones its commands made in the session's folder while the turn ran (those the turn names, or that lie beside a file it changed: other sessions working in the same folder don't add theirs).
+Under an agent's reply, the documents it made or changed in that turn show as cards every time, whether or not it handed them over: PDF, Word, Excel, PowerPoint and OpenDocument files, CSV and TSV tables, LaTeX, Jupyter notebooks, EPUB and Markdown. They are the ones its edits wrote, and the ones its commands made in the session's folder while the turn ran: those its commands or its reply name, those a command or a subagent says it wrote, and those that changed in a folder a command names while that command ran. Other sessions working in the same folder don't add theirs, even when the turn lists or reads them.
 
 - Each card says **New** or **Updated**, with its kind and size, and has **Open**, a download button and **⋯**, as the cards above.
 - Finished documents (a PDF, a Word file…) come before their sources (LaTeX, Markdown, tables). The first four show; **Show N more documents** shows the rest and **Show fewer** folds them again.

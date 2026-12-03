@@ -1,15 +1,16 @@
 // The documents a turn made or changed (a report, a paper, a PDF, a Word, Excel or PowerPoint file, LaTeX, a notebook, a
 // Markdown write-up), as cards under its reply: every time, whether or not the agent handed them over with present_files.
 // They come from what its tools changed, and from the documents the server found changed in the session's folder while the
-// turn ran (GET /api/fs/made) that the turn plausibly made.
+// turn ran (GET /api/fs/made) that the turn plausibly made (turnMade.ts: other sessions may write in the same folder).
 import { useEffect, useState } from 'react';
 import { isMadeDoc } from '@shared/documents';
 import type { FileChange, TimelineItem, TurnItem } from '@shared/types';
 import { api } from '../../lib/api';
-import { basename, dirname } from '../../lib/format';
+import { dirname } from '../../lib/format';
 import { Card, cardsGrid, FileCard, presentedPaths, useFileStats } from '../documents/FileCards';
 import { resolveIn } from '../documents/fileTypes';
 import { nagetTool } from '../registry';
+import { madeByTurn, writeLines, type MadeClues } from './turnMade';
 
 /** A document the server found changed within a span of time. */
 export interface MadeFile {
@@ -44,6 +45,8 @@ export const SLACK = 5000;
 export const OFFER_MS = 20_000;
 /** At most this much of a tool call's input, and of its output, is searched for the names of files. */
 const INPUT_CHARS = 20_000;
+/** The app's tools that hand a helper session its brief. */
+const BRIEFS = new Set(['start_child_session', 'message_child']);
 const NONE: MadeFile[] = [];
 
 /** When the turn started. */
@@ -66,21 +69,31 @@ function compute(t: TurnLike, finished: boolean, cwd: string | undefined, home: 
   const changes = new Map<string, { created: boolean; deleted: boolean }>();
   const dirs = new Set<string>();
   const handed: string[] = [];
-  const said: string[] = [];
-  const inputs: string[] = [];
+  const named: string[] = [];
+  const wrote: string[] = [];
+  const calls: MadeClues['calls'] = [];
   for (const it of items) {
-    if (it.kind === 'assistant') said.push(it.text);
+    if (it.kind === 'assistant') named.push(it.text);
     if (it.kind !== 'tool') continue;
     if (it.tool.status === 'error' || it.tool.status === 'declined' || it.tool.status === 'interrupted') continue;
     if (nagetTool(it.tool.name) === 'present_files') handed.push(...presentedPaths(it, cwd, home));
     if (finished) {
-      // The history keeps little of a call's input (a command or a path as its title, no input), so its title, subtitle, label and output count too.
+      // The history keeps little of a call's input (a command or a path as its title, no input), so its title, subtitle
+      // and label count too. A call that only reads or looks, and a brief handed to a helper (what to read as much as what
+      // to write), name files they did not make; an output counts only where it says it wrote something (a listing names
+      // what is there, another session's files too), a helper's reply included.
       const t = it.tool;
-      let json = '';
-      try {
-        json = t.input == null ? '' : (JSON.stringify(t.input) ?? '').slice(0, INPUT_CHARS);
-      } catch {}
-      inputs.push([t.title, t.subtitle, t.label, (t.output ?? '').slice(0, INPUT_CHARS), json].filter(Boolean).join('\n'));
+      if (t.output) wrote.push(writeLines(t.output.slice(0, INPUT_CHARS)));
+      const brief = t.category === 'task' || t.category === 'message' || BRIEFS.has(nagetTool(t.name) ?? '');
+      if (t.category !== 'read' && t.category !== 'search' && !brief) {
+        let json = '';
+        try {
+          json = t.input == null ? '' : (JSON.stringify(t.input) ?? '').slice(0, INPUT_CHARS);
+        } catch {}
+        const text = [t.title, t.subtitle, t.label, json].filter(Boolean).join('\n');
+        named.push(text);
+        if (it.ts != null) calls.push({ from: it.ts, to: it.ts + (t.durationMs ?? 0), text: text.toLowerCase() });
+      }
     }
     for (const f of (it.tool.files ?? []) as FileChange[]) {
       const p = resolveIn(f.op === 'move' && f.movePath ? f.movePath : f.path, cwd, home);
@@ -98,17 +111,11 @@ function compute(t: TurnLike, finished: boolean, cwd: string | undefined, home: 
   const start = startOf(t);
   const end = t.end?.ts;
   if (start != null && end != null && made.length) {
-    const haystack = [...inputs, ...said].join('\n').toLowerCase();
-    const named = (p: string) => {
-      const name = basename(p).toLowerCase();
-      if (haystack.includes(name)) return true;
-      const bare = name.replace(/\.[^.]*$/, '');
-      return bare.length >= 3 && haystack.includes(bare);
-    };
+    const clues: MadeClues = { named: named.join('\n').toLowerCase(), wrote: wrote.join('\n').toLowerCase(), dirs, calls, cwd };
     for (const f of made) {
       if (docs.has(f.path) || f.mtime < start || f.mtime > end + SLACK) continue;
-      // Other sessions may write in the same folder at the same time: only what this turn names, or lies beside what it changed, is its.
-      if (!named(f.path) && !dirs.has(dirname(f.path))) continue;
+      // Other sessions may write in the same folder at the same time: only what this turn shows it made is its.
+      if (!madeByTurn(f.path, f.mtime, clues, SLACK)) continue;
       docs.set(f.path, { path: f.path, note: f.born != null && f.born >= start ? 'New' : 'Updated' });
     }
   }

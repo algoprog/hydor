@@ -136,7 +136,7 @@ Um arquivo excluído ou movido depois aparece como **Não está mais lá**. Se u
 
 ### Documentos que ele criou ou alterou, e nomes de arquivos na resposta
 
-Abaixo da resposta de um agente, os documentos que ele criou ou alterou naquele turno aparecem como cartões sempre, quer ele os tenha entregado ou não: arquivos PDF, Word, Excel, PowerPoint e OpenDocument, tabelas CSV e TSV, LaTeX, notebooks Jupyter, EPUB e Markdown. São os que as edições dele gravaram e os que os comandos dele criaram na pasta da sessão enquanto o turno rodava (os que o turno cita, ou que estão ao lado de um arquivo que ele alterou: outras sessões trabalhando na mesma pasta não adicionam os delas).
+Abaixo da resposta de um agente, os documentos que ele criou ou alterou naquele turno aparecem como cartões sempre, quer ele os tenha entregado ou não: arquivos PDF, Word, Excel, PowerPoint e OpenDocument, tabelas CSV e TSV, LaTeX, notebooks Jupyter, EPUB e Markdown. São os que as edições dele gravaram e os que os comandos dele criaram na pasta da sessão enquanto o turno rodava: os que os comandos ou a resposta dele citam, os que um comando ou um subagente diz ter gravado e os que mudaram em uma pasta que um comando cita enquanto esse comando rodava. Outras sessões trabalhando na mesma pasta não adicionam os delas, mesmo quando o turno os lista ou lê.
 
 - Cada cartão diz **Nova** ou **Atualizado**, com o tipo e o tamanho, e tem **Abrir**, um botão de download e **⋯**, como os cartões acima.
 - Os documentos finalizados (um PDF, um arquivo do Word…) vêm antes das fontes deles (LaTeX, Markdown, tabelas). Os quatro primeiros aparecem; **Mostrar N documentos a mais** mostra o restante e **Mostrar menos** os recolhe de novo.

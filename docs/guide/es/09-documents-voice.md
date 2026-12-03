@@ -136,7 +136,7 @@ Un archivo eliminado o movido desde entonces aparece como **Ya no está**. Si un
 
 ### Documentos que creó o cambió, y nombres de archivo en su respuesta
 
-Debajo de la respuesta de un agente, los documentos que creó o cambió en ese turno aparecen siempre como tarjetas, los haya entregado o no: archivos PDF, Word, Excel, PowerPoint y OpenDocument, tablas CSV y TSV, LaTeX, cuadernos de Jupyter, EPUB y Markdown. Son los que escribieron sus ediciones y los que crearon sus comandos en la carpeta de la sesión mientras duraba el turno (los que el turno nombra, o que están junto a un archivo que cambió: los de otras sesiones que trabajan en la misma carpeta no se añaden).
+Debajo de la respuesta de un agente, los documentos que creó o cambió en ese turno aparecen siempre como tarjetas, los haya entregado o no: archivos PDF, Word, Excel, PowerPoint y OpenDocument, tablas CSV y TSV, LaTeX, cuadernos de Jupyter, EPUB y Markdown. Son los que escribieron sus ediciones y los que crearon sus comandos en la carpeta de la sesión mientras duraba el turno: los que nombran sus comandos o su respuesta, los que un comando o un subagente dice haber escrito y los que cambiaron en una carpeta que nombra un comando mientras ese comando se ejecutaba. Los de otras sesiones que trabajan en la misma carpeta no se añaden, aunque el turno los liste o los lea.
 
 - Cada tarjeta dice **Nueva** o **Actualizada**, con su tipo y tamaño, y tiene **Abrir**, un botón de descarga y **⋯**, igual que las tarjetas anteriores.
 - Los documentos terminados (un PDF, un archivo de Word…) van antes que sus fuentes (LaTeX, Markdown, tablas). Se muestran los cuatro primeros; **Mostrar N documentos más** muestra el resto y **Mostrar menos** los vuelve a plegar.
