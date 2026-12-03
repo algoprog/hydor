@@ -32,7 +32,11 @@ import { tr } from '../../../i18n/runtime';
 import { mu } from '../../../lib/machine';
 import { cx } from '../../ui';
 import { arr, Btn, Card, Chip, Copy, download, fmtDate, fmtNum, fmtTime, Head, hostOf, isObj, Md, NameLink, num, obj, offUnlessTouch, parseDate, Pic, Seg, Stars, str, textOf, useAui, useKept, usePicOk, usePicsOk, Video, WithPic, words, youTubeId, type AnswerUiView, type Data } from '../kit';
+import { Contrast } from './media-contrast';
+import { Episodes } from './media-episodes';
 import { Exposure } from './media-exposure';
+import { Storyboard } from './media-storyboard';
+import { Transcript } from './media-transcript';
 
 // ---- small parts these views share ------------------------------------------------------------------------------------
 
@@ -2201,4 +2205,8 @@ export const MEDIA_UIS: Record<string, AnswerUiView> = {
   chords: Chords,
   fonts: Fonts,
   exposure: Exposure,
+  storyboard: Storyboard,
+  episodes: Episodes,
+  transcript: Transcript,
+  contrast: Contrast,
 };

@@ -5,6 +5,10 @@ import { tr } from '../../../i18n/runtime';
 import { cx } from '../../ui';
 import { Legend, useWidth } from '../charts';
 import { arr, Avatar, Btn, Card, Chip, Copy, download, fmtDate, fmtNum, fmtTime, Head, hostOf, initials, isObj, KeyValues, LinkOut, Md, NameLink, num, offUnlessTouch, parseDate, Pic, Section, seriesColor, str, textOf, TONE, TONE_FILL, toneOf, usePicOk, withUnit, words, type AnswerUiView, type Data, type Tone } from '../kit';
+import { FamilyTree } from './people-family';
+import { Lineup } from './people-lineup';
+import { Scoreboard } from './people-scoreboard';
+import { Teams } from './people-teams';
 
 // ---- shared pieces ---------------------------------------------------------------------------------------------------
 
@@ -1141,4 +1145,8 @@ export const PEOPLE_UIS: Record<string, AnswerUiView> = {
   fixtures: Fixtures,
   contact: Contacts,
   bracket: Bracket,
+  'family-tree': FamilyTree,
+  lineup: Lineup,
+  scoreboard: Scoreboard,
+  teams: Teams,
 };

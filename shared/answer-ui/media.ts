@@ -453,4 +453,208 @@ export const MEDIA: AnswerUiSpec[] = [
       tip: 'Focus on a bright star with the lens in manual, then take a test shot and zoom in on the corners.',
     },
   },
+  {
+    id: 'storyboard',
+    title: 'Storyboard',
+    group: 'media',
+    use: 'A video’s shot list by beats: each shot a frame with its type, length, action, voice-over, sound and on-screen text, the running time against a target; strip or list view, copy. For planning a video, ad or comic, not playing one.',
+    keywords: 'storyboard shot list video script beats timeline scenes narration duration advert explainer launch film trailer comic panels camera',
+    shape: `{
+  title?: string
+  note?: md                    // the idea, the audience
+  target?: string | number     // the length aimed at: "60s", "1:30" or seconds
+  aspect?: "16:9" | "9:16" | "1:1" | "4:5" | "2.39:1"   // the frames' shape (16:9)
+  sections?: { title: string, note?: md, shots: Shot[] }[]   // beats or scenes, in order
+  shots?: Shot[]               // instead of sections
+}
+Shot = {
+  shot?: string                // "wide", "medium", "close-up", "over-the-shoulder", "screen recording", "drone", "POV", "title card"…
+  duration?: string | number   // "4s", "0:04" or seconds
+  visual: md                   // what is seen
+  voiceover?: string           // narration
+  lines?: { who: string, text: string }[]   // spoken in the shot
+  sound?: string               // music and effects
+  text?: string                // on-screen text
+  note?: md                    // camera move, direction
+  image?: image                // a frame; without one, the shot type is drawn
+}`,
+    example: {
+      title: 'Launch film: Sprout, a plant care app',
+      note: 'Thirty seconds for the landing page: one problem, one tap, one living plant.',
+      target: '30s',
+      aspect: '16:9',
+      sections: [
+        {
+          title: 'The problem',
+          shots: [
+            { shot: 'wide', duration: '4s', visual: 'A bright flat at noon. On the windowsill, one very sorry fern.', voiceover: 'Some of us were not born with green thumbs.', sound: 'Soft piano, birds outside' },
+            { shot: 'close-up', duration: '2.5s', visual: 'A brown leaf drops onto the sill.', sound: 'The piano stops on the beat' },
+            { shot: 'medium', duration: '3.5s', visual: 'Nadia, holding a watering can, looks from the fern to her phone.', lines: [{ who: 'Nadia', text: 'Did I water you too much, or not at all?' }] },
+          ],
+        },
+        {
+          title: 'The product',
+          shots: [
+            { shot: 'over-the-shoulder', duration: '3s', visual: 'She points the camera at the fern; a ring closes around it.', voiceover: 'Point Sprout at any plant.', sound: 'A bright chime' },
+            { shot: 'screen recording', duration: '6s', visual: 'The app names the fern and shows its plan: water on **Tuesday**, move away from the radiator.', voiceover: 'It knows the plant, and what yours needs this week.', text: 'Boston fern · water Tuesday', note: 'Zoom slowly on the reminder.' },
+            { shot: 'insert', duration: '3s', visual: 'A notification on the lock screen, the watering can beside it.', text: 'Your fern is thirsty', sound: 'Phone buzz' },
+          ],
+        },
+        {
+          title: 'The payoff',
+          shots: [
+            { shot: 'wide', duration: '4s', visual: 'Weeks later: the same sill, crowded with plants, the fern lush in the middle.', voiceover: 'Look after them, and they look after the room.', sound: 'The piano returns, fuller' },
+            { shot: 'title card', duration: '4s', visual: 'The logo grows out of a seed.', text: 'Sprout · Keep it alive', voiceover: 'Sprout. Keep it alive.' },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    id: 'episodes',
+    title: 'Episode guide',
+    group: 'media',
+    use: 'One TV, anime or podcast series’ episodes: a ratings heatmap by season with the best marked and season averages, synopses on a tap, must-watch or skippable tags, kept watched ticks, where to watch. Not for recommending titles.',
+    keywords: 'episode guide seasons tv series show anime podcast ratings best filler skip skippable must watch tracker air dates binge',
+    shape: `{
+  title: string
+  kind?: "series" | "anime" | "podcast"
+  about?: md
+  poster?: image
+  url?: url                    // the show's page
+  watch?: { name: string, url: url }[]   // where to watch or listen
+  scale?: number               // ratings are out of this (10)
+  source?: string              // whose ratings: "IMDb", "TVmaze"
+  seasons?: { season?: number | string, title?: string, note?: md, episodes: Episode[] }[]
+  episodes?: Episode[]         // instead of seasons, for just one
+}
+Episode = {
+  episode?: number | string    // its number in the season (its place unless set)
+  title: string
+  date?: date                  // first aired
+  rating?: number
+  synopsis?: md                // shown on a tap; no spoilers unless asked
+  tag?: string                 // "must-watch", "skippable" (filler) or a word of your own
+  minutes?: number | string
+  url?: url
+}`,
+    example: {
+      title: 'Severance',
+      kind: 'series',
+      about: 'Office workers whose memories of work and home have been surgically split begin to ask what they do all day.',
+      poster: 'https://static.tvmaze.com/uploads/images/medium_portrait/548/1371406.jpg',
+      url: 'https://www.tvmaze.com/shows/44933/severance',
+      watch: [{ name: 'Apple TV', url: 'https://tv.apple.com/show/severance/umc.cmc.1srk2goyh2q2zdxcx605w8vtx' }],
+      scale: 10,
+      source: 'TVmaze',
+      seasons: [
+        {
+          season: 1,
+          episodes: [
+            { episode: 1, title: 'Good News About Hell', date: '2022-02-18', rating: 7.2, minutes: 57, synopsis: 'Mark is promoted to lead a team whose memories are surgically divided between work and home.', url: 'https://www.tvmaze.com/episodes/2238231/severance-1x01-good-news-about-hell' },
+            { episode: 2, title: 'Half Loop', date: '2022-02-18', rating: 7, minutes: 53, synopsis: 'The team trains the new hire, Helly. Mark takes a day off to meet a mysterious former colleague.' },
+            { episode: 3, title: 'In Perpetuity', date: '2022-02-25', rating: 7.2, minutes: 56, synopsis: 'A field trip through the company’s history, while Helly keeps rebelling.' },
+            { episode: 4, title: 'The You You Are', date: '2022-03-04', rating: 7.4, minutes: 46, synopsis: 'An intriguing book turns up at work, and Helly pushes for a meeting with her Outie.' },
+            { episode: 5, title: 'The Grim Barbarity of Optics and Design', date: '2022-03-11', rating: 7.3, minutes: 43, synopsis: 'The team wanders further than it should and finds a department nobody told them about.' },
+            { episode: 6, title: 'Hide and Seek', date: '2022-03-18', rating: 7.3, minutes: 40, synopsis: 'The team angers Cobel by making allies.' },
+            { episode: 7, title: 'Defiant Jazz', date: '2022-03-25', rating: 7.7, minutes: 49, synopsis: 'New security measures, and a dance break like no other.', tag: 'must-watch' },
+            { episode: 8, title: 'What’s for Dinner?', date: '2022-04-01', rating: 8, minutes: 46, synopsis: 'A plan comes together as Mark and Devon go to a party.' },
+            { episode: 9, title: 'The We We Are', date: '2022-04-08', rating: 8.5, minutes: 40, synopsis: 'The season finale: troubling revelations, at full speed.', tag: 'must-watch', url: 'https://www.tvmaze.com/episodes/2302265/severance-1x09-the-we-we-are' },
+          ],
+        },
+        {
+          season: 2,
+          episodes: [
+            { episode: 1, title: 'Hello, Ms. Cobel', date: '2025-01-17', rating: 8, minutes: 48, synopsis: 'Mark returns to work under different circumstances.' },
+            { episode: 2, title: 'Goodbye, Mrs. Selvig', date: '2025-01-24', rating: 7.8, minutes: 46, synopsis: 'The week seen from outside: Lumon deals with the fallout.' },
+            { episode: 3, title: 'Who Is Alive?', date: '2025-01-31', rating: 7.7, minutes: 53, synopsis: 'The team searches for answers.' },
+            { episode: 4, title: 'Woe’s Hollow', date: '2025-02-07', rating: 7.5, minutes: 50, synopsis: 'A group activity, far from the office.' },
+            { episode: 5, title: 'Trojan’s Horse', date: '2025-02-14', rating: 7.5, minutes: 46, synopsis: 'Tensions rise after the team suffers a loss.' },
+            { episode: 6, title: 'Attila', date: '2025-02-21', rating: 7.6, minutes: 48, synopsis: 'Bonds are tested as Mark carries on down his path.' },
+            { episode: 7, title: 'Chikhai Bardo', date: '2025-02-28', rating: 7.7, minutes: 50, synopsis: 'An old romance meets a present threat.', tag: 'must-watch' },
+            { episode: 8, title: 'Sweet Vitriol', date: '2025-03-07', rating: 7, minutes: 37, synopsis: 'A short detour away from the main story.', tag: 'skippable' },
+            { episode: 9, title: 'The After Hours', date: '2025-03-14', rating: 7.8, minutes: 44, synopsis: 'Mark and Devon team up with an ally; Helly digs further.' },
+            { episode: 10, title: 'Cold Harbor', date: '2025-03-21', rating: 8.2, minutes: 75, synopsis: 'The season finale: an all-or-nothing play and a last stand.', tag: 'must-watch', url: 'https://www.tvmaze.com/episodes/2939710/severance-2x10-cold-harbor' },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    id: 'transcript',
+    title: 'Transcript',
+    group: 'media',
+    use: 'What was said in a recording, by speaker and time: times that play it from there, chapters, search, highlights, copies as text, SRT or VTT. For meetings, interviews, podcasts and lectures, not language practice (dialogue).',
+    keywords: 'transcript transcription recording meeting interview podcast lecture who said what speakers timestamps subtitles srt vtt quotes',
+    shape: `{
+  title?: string
+  date?: date
+  url?: url                    // the recording: YouTube or Vimeo, an audio or video file on this computer (a path), or a media file on the web
+  speakers?: { name: string, role?: string }[]
+  chapters?: { time: string | number, title: string }[]
+  lines: {
+    time?: string | number     // when it starts: "1:23", "00:01:23.500" or seconds
+    end?: string | number
+    speaker?: string
+    text: string               // what was said, word for word
+    highlight?: boolean | string   // true: mark the whole line; words from it: mark those
+    note?: string              // why it is marked
+  }[]
+}`,
+    example: {
+      title: 'Booking page: the launch check-in',
+      date: '2026-11-24',
+      speakers: [
+        { name: 'Maya', role: 'Product' },
+        { name: 'Tom', role: 'Engineering' },
+        { name: 'Priya', role: 'Support' },
+      ],
+      chapters: [
+        { time: '0:00', title: 'Where we are' },
+        { time: '1:04', title: 'The payment bug' },
+        { time: '2:31', title: 'Date and next steps' },
+      ],
+      lines: [
+        { time: '0:00', speaker: 'Maya', text: 'Okay, we have fifteen minutes. The question is whether the new booking page goes out on Thursday.' },
+        { time: '0:12', speaker: 'Tom', text: 'Almost everything is merged. Calendar sync passed on every browser we test, including the old iPad.' },
+        { time: '0:31', speaker: 'Priya', text: 'Support has the help article ready. Two things people will ask: can they still book by phone, and where did the gift cards go.' },
+        { time: '0:52', speaker: 'Maya', text: 'Phone stays. Gift cards moved into the account menu, so let’s say that in the article’s first line.' },
+        { time: '1:04', speaker: 'Tom', text: 'There is one real problem. If a card is declined and you try a second one, the booking can be created twice.' },
+        { time: '1:23', speaker: 'Maya', text: 'How often does that happen?' },
+        { time: '1:27', speaker: 'Tom', text: 'About one in forty payments gets declined, and most people do retry. So it would be several double bookings a day.', highlight: 'several double bookings a day', note: 'The reason the date depends on the fix' },
+        { time: '1:48', speaker: 'Priya', text: 'We cannot ship that. Refunding a double booking takes us twenty minutes each, and the customer is already annoyed.' },
+        { time: '2:07', speaker: 'Tom', text: 'The fix is to reuse the booking until a payment succeeds. I can have it in review tomorrow morning, with a test.' },
+        { time: '2:31', speaker: 'Maya', text: 'Then we ship Thursday only if that is merged by Wednesday noon. Otherwise Monday, and I will tell sales.', highlight: true, note: 'Decision' },
+        { time: '2:52', speaker: 'Priya', text: 'I’ll test the retry on a phone with a card that always declines.' },
+        { time: '3:05', speaker: 'Maya', text: 'Perfect. Wednesday noon we look again.' },
+      ],
+    },
+  },
+  {
+    id: 'contrast',
+    title: 'Contrast checker',
+    group: 'media',
+    use: 'Checks text on background colours against WCAG: ratio, AA and AAA pass or fail, a live preview, the nearest lighter or darker colour that passes; pairs typed or picked. For testing pairs, not showing swatches (colour palette).',
+    keywords: 'contrast checker wcag accessibility accessible a11y color colour ratio aa aaa readable legible low fix foreground hex',
+    shape: `{
+  title?: string
+  pairs: {
+    name?: string              // where it is used: "Button label"
+    text: string               // "#6b7280", "rgb(…)", "hsl(…)" or "oklch(…)"
+    background: string
+    sample?: string            // words for the preview
+  }[]
+  note?: md
+}`,
+    example: {
+      title: 'Checkout page colours',
+      pairs: [
+        { name: 'Body text', text: '#1F2937', background: '#FFFFFF' },
+        { name: 'Hint under a field', text: '#9CA3AF', background: '#FFFFFF', sample: 'We only use your number about this order.' },
+        { name: 'Pay button', text: '#FFFFFF', background: '#F97316', sample: 'Pay €48.00' },
+        { name: 'Link on cream', text: '#2563EB', background: '#FDF6E3', sample: 'Read the returns policy' },
+      ],
+      note: 'The grey hint and the white on orange are the two to fix before launch.',
+    },
+  },
 ];
