@@ -3,6 +3,17 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.135.1 · 3 December 2026
+
+A session's document cards, and the document that opens beside its conversation, are its own again: other sessions
+working in the same folder no longer add theirs.
+
+- A document counts as a turn's when its commands or its reply name it as a file (in the folder they give with it, or
+  near the turn's work when only its name is given), when a command or a subagent says it wrote it, or when it changed
+  in a folder a command names while that command ran.
+- A word that is also a file's name ("rows" and ROWS.md), a file a command only lists or reads, and the files named in
+  a subagent's brief no longer count, so a long turn in a busy project shows only what it made.
+
 ## 0.135.0 · 3 December 2026
 
 Fifty more answer cards: lists you rank and send back, cards you keep ticking off, and numbers the card works
