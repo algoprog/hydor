@@ -767,7 +767,10 @@ export function Video({ url, title, poster, start, className }: { url: unknown; 
   const embed = !offline ? videoEmbed(u) : null;
   const yt = embed ? youTubeId(u) : null;
   const still = usePicUrl(str(poster) || (yt ? `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` : ''));
+  // A still that cannot load leaves the dark frame and its play button, never a broken picture.
+  const [badStill, setBadStill] = useState(false);
   useEffect(() => setOn(false), [u]);
+  useEffect(() => setBadStill(false), [still]);
   if (!u) return null;
   if (embed) {
     const src = `${embed}${embed.includes('?') ? '&' : '?'}autoplay=1${start ? `&start=${Math.floor(start)}` : ''}`;
@@ -777,7 +780,7 @@ export function Video({ url, title, poster, start, className }: { url: unknown; 
           <iframe src={src} title={str(title) || tr('Video')} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" className="absolute inset-0 h-full w-full border-0" />
         ) : (
           <button type="button" onClick={() => setOn(true)} className="group/v absolute inset-0 grid h-full w-full place-items-center" aria-label={`${tr('Play')}${str(title) ? `: ${str(title)}` : ''}`}>
-            {still && <img src={still} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />}
+            {still && !badStill && <img src={still} alt="" loading="lazy" onError={() => setBadStill(true)} className="absolute inset-0 h-full w-full object-cover" />}
             <span className="relative grid h-12 w-12 place-items-center rounded-full bg-black/65 text-white shadow-lg transition-transform group-hover/v:scale-105">
               <Play size={20} fill="currentColor" className="ml-0.5" />
             </span>

@@ -82,10 +82,22 @@ export default function AnswersPage() {
       .sort((a, b) => b.m.score - a.m.score)
       .map((x) => x.s);
   }, [q, group]);
-  // A link to one (/answers#recipe) opens at it.
+  // A link to one (/answers#recipe) opens at it. Cards above it that draw late (charts, maps, pictures) would push it
+  // down, so it is brought back into place a few times while they settle, until you scroll yourself.
   useEffect(() => {
     const id = decodeURIComponent(location.hash.slice(1));
-    if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 80);
+    if (!id) return;
+    let moved = false;
+    const mine = () => {
+      moved = true;
+    };
+    const kinds = ['wheel', 'touchstart', 'keydown'] as const;
+    for (const k of kinds) window.addEventListener(k, mine, { passive: true });
+    const timers = [80, 400, 1000, 2000, 3500].map((ms) => setTimeout(() => !moved && document.getElementById(id)?.scrollIntoView({ block: 'start' }), ms));
+    return () => {
+      timers.forEach(clearTimeout);
+      for (const k of kinds) window.removeEventListener(k, mine);
+    };
   }, []);
   return (
     <div className="flex h-full min-h-0 flex-col">

@@ -195,7 +195,8 @@ function ContentCalendar({ data, done }: { data: Data; done: boolean }) {
   const nextAt = nextDue(shown.map((p) => ({ end: p.when.end, posted: isPosted(p) })), now);
   const next = nextAt >= 0 ? shown[nextAt].i : -1;
   const postedN = posts.filter(isPosted).length;
-  const wide = width >= 560;
+  // The week grid only when its seven columns leave a post's title room for a few words a line (about 90px each).
+  const wide = width >= 640;
   const view = mode || (wide ? 'week' : 'list');
   const dated = shown.filter((p) => p.when.day !== null);
   const days = [...new Set(dated.map((p) => p.when.day as number))].sort((a, b) => a - b);
@@ -248,7 +249,7 @@ function ContentCalendar({ data, done }: { data: Data; done: boolean }) {
                   const d = w + k;
                   const list = dated.filter((p) => p.when.day === d);
                   return (
-                    <div key={k} className={cx('flex min-h-24 min-w-0 flex-col gap-1 p-1.5', d === today ? 'bg-accent-soft' : 'bg-panel')}>
+                    <div key={k} className={cx('flex min-h-24 min-w-0 flex-col gap-1 p-1', d === today ? 'bg-accent-soft' : 'bg-panel')}>
                       <div className="flex items-baseline justify-between gap-1 text-[11px] text-fg-3">
                         <span>{wd}</span>
                         <span className={cx('tabular-nums', d === today && 'font-bold text-accent')}>{fmtDate(keyOfNum(d), 'day')}</span>
@@ -256,16 +257,15 @@ function ContentCalendar({ data, done }: { data: Data; done: boolean }) {
                       {list.map((p) => {
                         const Icon = STATUS_ICON[isPosted(p) ? 'posted' : p.status === 'posted' ? 'scheduled' : p.status];
                         return (
-                          <button key={p.i} type="button" aria-pressed={at === p.i} onClick={() => setAt(at === p.i ? null : p.i)} className={cx('flex min-w-0 flex-col gap-0.5 rounded-md border px-1.5 py-1 text-left transition-colors', at === p.i ? 'border-accent bg-accent-soft' : 'border-line bg-bg-1 hover:bg-bg-2', p.i === next && 'ring-1 ring-accent')}>
-                            <span className="flex items-center gap-1">
+                          <button key={p.i} type="button" aria-pressed={at === p.i} onClick={() => setAt(at === p.i ? null : p.i)} className={cx('flex min-w-0 flex-col gap-0.5 rounded-md border px-1 py-1 text-left transition-colors', at === p.i ? 'border-accent bg-accent-soft' : 'border-line bg-bg-1 hover:bg-bg-2', p.i === next && 'ring-1 ring-accent')}>
+                            <span className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
                               <Badge p={p.platform} hue={hue(p.platform)} small />
-                              <span className="shrink-0 text-[11px] whitespace-nowrap tabular-nums">{p.when.minute !== null ? clockText(p.when.minute) : ''}</span>
+                              <span className="text-[11px] whitespace-nowrap tabular-nums">{p.when.minute !== null ? clockText(p.when.minute) : ''}</span>
                             </span>
-                            <span className="flex items-start gap-1">
-                              <Icon size={11} className={cx('mt-px shrink-0', isPosted(p) ? 'text-ok' : 'text-fg-3')} aria-label={STATUS_LABEL[isPosted(p) ? 'posted' : p.status]()} />
-                              <span className="line-clamp-2 min-w-0 text-[11px] leading-tight break-words text-fg-2" translate="no">
-                                {p.title || p.text}
-                              </span>
+                            {/* The status starts the title's first line, so the title has the whole width of the column. */}
+                            <span className="line-clamp-3 min-w-0 text-[11px] leading-tight break-words text-fg-2">
+                              <Icon size={11} className={cx('mr-1 inline-block align-[-1px]', isPosted(p) ? 'text-ok' : 'text-fg-3')} aria-label={STATUS_LABEL[isPosted(p) ? 'posted' : p.status]()} />
+                              <span translate="no">{p.title || p.text}</span>
                             </span>
                           </button>
                         );
