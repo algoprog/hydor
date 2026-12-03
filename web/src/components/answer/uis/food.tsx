@@ -1,4 +1,4 @@
-// The answer UIs for food and fitness: their views, by name (shared/answer-ui/food.ts has what each takes).
+// The answer UIs for food, fitness and health: their views, by name (shared/answer-ui/food.ts has what each takes).
 import { useEffect, useRef, useState } from 'react';
 import { Check, Clock, Minus, Pause, Play, Plus, RotateCcw, SkipForward, Timer, X } from 'lucide-react';
 import { tr } from '../../../i18n/runtime';
@@ -6,6 +6,8 @@ import { toast } from '../../../lib/store';
 import { cx } from '../../ui';
 import { PieChart } from '../charts';
 import { FOOD_EXTRA_UIS } from './food-extra';
+import { FOOD_HEALTH_UIS } from './food-health';
+import { FOOD_SLEEP_PACE_UIS } from './food-sleep-pace';
 import { arr, Btn, Card, Chip, Copy, fmtDate, fmtNum, Head, isObj, Md, Meter, NameLink, num, Pic, Section, Seg, str, textOf, useAui, useKept, Video, withUnit, words, yes, type AnswerUiView, type Data } from '../kit';
 
 /** Fractions a recipe writes as glyphs. */
@@ -657,4 +659,6 @@ export const FOOD_UIS: Record<string, AnswerUiView> = {
   'meal-plan': MealPlan,
   workout: Workout,
   ...FOOD_EXTRA_UIS,
+  ...FOOD_HEALTH_UIS,
+  ...FOOD_SLEEP_PACE_UIS,
 };

@@ -5,6 +5,8 @@ import { tr } from '../../../i18n/runtime';
 import { cx } from '../../ui';
 import { niceTicks, useWidth } from '../charts';
 import { arr, Card, Chip, fmtDate, fmtMoney, fmtNum, Head, hostOf, isObj, KeyValues, LinkOut, MapBox, mapPoints, Md, NameLink, num, offUnlessTouch, parseDate, Pic, Section, Seg, seriesColor, Stars, str, textOf, useAui, useKept, usePicOk, WithPic, words, type AnswerUiView, type Data, type Tone } from '../kit';
+import { SHOPPING_LIST_UIS } from './shopping-list';
+import { SHOPPING_UNIT_PRICE_UIS } from './shopping-unit-price';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -676,4 +678,6 @@ export const SHOPPING_UIS: Record<string, AnswerUiView> = {
   specs: Specs,
   'price-history': PriceHistory,
   listings: Listings,
+  ...SHOPPING_LIST_UIS,
+  ...SHOPPING_UNIT_PRICE_UIS,
 };

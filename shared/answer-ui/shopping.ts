@@ -309,4 +309,71 @@ export const SHOPPING: AnswerUiSpec[] = [
       ],
     },
   },
+  {
+    id: 'shopping-list',
+    title: 'Shopping list',
+    group: 'shopping',
+    use: 'A grocery list by store section or by store, with quantities, prices, links and the recipe each line is for; ticks kept as you shop, totals of ticked and left, copy as text.',
+    keywords: 'shopping list grocery list groceries supermarket by store aisle section ingredients tick off prices total cost',
+    shape: `{
+  title?: string
+  currency?: string            // "EUR", "USD", or a symbol ("£")
+  groupBy?: "section" | "store"   // how the groups open: section unless every line has a store and none a section
+  items: Line[]
+  note?: md
+}
+Line = { name: string, qty?: number | string, unit?: string, section?: string, store?: string, price?: number, url?: url, note?: string, recipe?: string, got?: boolean }
+// price is for the whole line (3 kg of potatoes for 4.50: 4.50), qty and unit are what to buy ("2", "l"). A line may have both section and store: the reader can then switch the grouping.
+// recipe: the dish a line is for (a filter appears when there are several). got: already ticked.`,
+    example: {
+      title: 'Weekend shop',
+      currency: 'EUR',
+      items: [
+        { name: 'Tomatoes', qty: 6, section: 'Produce', store: 'Market', price: 3.2, recipe: 'Shakshuka' },
+        { name: 'Red peppers', qty: 3, section: 'Produce', store: 'Market', price: 2.5, recipe: 'Shakshuka' },
+        { name: 'Baby spinach', qty: 200, unit: 'g', section: 'Produce', store: 'Lidl', price: 1.79, note: 'The washed bag', recipe: 'Pasta bake' },
+        { name: 'Eggs', qty: 12, section: 'Dairy and eggs', store: 'Lidl', price: 3.29, note: 'Free range', recipe: 'Shakshuka', got: true },
+        { name: 'Feta', qty: 200, unit: 'g', section: 'Dairy and eggs', store: 'Lidl', price: 2.49, recipe: 'Shakshuka' },
+        { name: 'Whole milk', qty: 2, unit: 'l', section: 'Dairy and eggs', store: 'Lidl', price: 2.38 },
+        { name: 'Penne', qty: 500, unit: 'g', section: 'Pantry', store: 'Lidl', price: 1.15, recipe: 'Pasta bake' },
+        { name: 'Crushed tomatoes', qty: 2, unit: 'cans', section: 'Pantry', store: 'Lidl', price: 1.58, recipe: 'Pasta bake' },
+        { name: 'Olive oil', qty: 1, unit: 'l', section: 'Pantry', store: 'Pingo Doce', price: 7.99, url: 'https://www.pingodoce.pt', note: 'Extra virgin; the cheaper one is fine for frying' },
+        { name: 'Sourdough loaf', qty: 1, section: 'Bakery', store: 'Bakery on the corner', price: 3.4 },
+        { name: 'Dish soap', qty: 1, section: 'Household', store: 'Pingo Doce', price: 1.99 },
+      ],
+    },
+  },
+  {
+    id: 'unit-price',
+    title: 'Price per unit',
+    group: 'shopping',
+    use: 'The same product in different sizes, packs or stores turned into one price per kg, litre or item (any unit), cheapest marked, multipacks and deals included, with a box for the amount you need.',
+    keywords: 'unit price price per kg per litre per 100g cheapest size bulk multipack deal 3 for 2 compare sizes per ounce per sheet value',
+    shape: `{
+  title?: string
+  product?: string             // what is compared: "Olive oil"
+  currency?: string            // "EUR", "USD", or a symbol ("£")
+  offers: { name: string, store?: string, price: number, size: number | string, unit?: string, packs?: number, deal?: string, url?: url, note?: string }[]
+  need?: { amount: number, unit: string }   // opens the "how much do you need" box with this amount (the reader can change it)
+  note?: md
+}
+// price is for one pack as listed; size is its size ("500", with unit "g", or "500 g"), and a multipack "6 × 330 ml" (or size 330, unit "ml", packs 6).
+// Any unit: g kg oz lb, ml cl l fl oz gal, m cm ft, or things to count (count, sheets, loads, rolls). Sizes in different kinds of unit (a weight and a volume) cannot be compared and are shown apart.
+// deal: "3 for 2", "buy 2 get 1 free", "2 for 5", "20% off", "half price": the price per unit shows it taken in full.`,
+    example: {
+      title: 'Which olive oil is the best value?',
+      product: 'Extra virgin olive oil',
+      currency: 'EUR',
+      offers: [
+        { name: 'Store brand, small bottle', store: 'Lidl', price: 4.49, size: '500 ml' },
+        { name: 'Store brand, big bottle', store: 'Lidl', price: 7.99, size: '1 l' },
+        { name: 'Premium Portuguese', store: 'Pingo Doce', price: 9.49, size: '750 ml' },
+        { name: 'Premium Portuguese, 3 for 2', store: 'Pingo Doce', price: 9.49, size: '750 ml', deal: '3 for 2', note: 'Offer until the end of the month' },
+        { name: 'Tin for the pantry', store: 'Continente', price: 22.9, size: '3 l' },
+        { name: 'Two-bottle multipack', store: 'Continente', price: 14.5, size: '2 × 1 l' },
+        { name: 'US import in a bottle', store: 'Import shop', price: 12, size: 33.8, unit: 'fl oz' },
+      ],
+      need: { amount: 4, unit: 'l' },
+    },
+  },
 ];

@@ -52,6 +52,8 @@ import { cx } from '../../ui';
 import { niceTicks, useWidth } from '../charts';
 import { arr, Card, Chip, compact, fmtDate, fmtMinutes, fmtMoney, fmtNum, fmtTime, Head, isObj, LinkOut, MapBox, mapPoints, mapsLink, Md, NameLink, num, obj, offUnlessTouch, parseDate, Pic, Section, Seg, seriesColor, Stars, str, textOf, TONE, toneOf, useAui, useKept, useNow, usePicOk, usePicsOk, WithPic, yes, type AnswerUiView, type Data, type MapPoint, type Tone } from '../kit';
 import { HoverTip } from './data';
+import { TRAVEL_CLIMATE_UIS } from './travel-climate';
+import { TRAVEL_PACKING_UIS } from './travel-packing';
 
 // ---- places on a map --------------------------------------------------------------------------------------------------
 
@@ -1675,4 +1677,6 @@ export const TRAVEL_UIS: Record<string, AnswerUiView> = {
   currency: Currency,
   departures: Departures,
   elevation: Elevation,
+  ...TRAVEL_PACKING_UIS,
+  ...TRAVEL_CLIMATE_UIS,
 };
