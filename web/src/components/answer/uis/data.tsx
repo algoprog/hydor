@@ -54,6 +54,11 @@ import { localPoint, zoomOf } from '../../../lib/convZoom';
 import { AbTest, ConfusionMatrix, Likert } from './data-experiments';
 import { Estimate, Scale } from './data-magnitudes';
 import { Themes } from './data-themes';
+import { Effects } from './data-effects';
+import { Frontier } from './data-frontier';
+import { SampleSize } from './data-sample-size';
+import { IconArray } from './data-icon-array';
+import { RankedResults } from './data-ranked';
 
 /** A chart's source line: "Source: NOAA" with its link. */
 export function SourceLine({ source }: { source: unknown }) {
@@ -3160,4 +3165,9 @@ export const DATA_UIS: Record<string, AnswerUiView> = {
   estimate: Estimate,
   scale: Scale,
   themes: Themes,
+  effects: Effects,
+  frontier: Frontier,
+  'sample-size': SampleSize,
+  'icon-array': IconArray,
+  'ranked-results': RankedResults,
 };

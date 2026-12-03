@@ -938,4 +938,223 @@ The results, the range and what moves it most are computed: give the factors, no
       note: 'Themes cover 178 of the 214 reviews; the rest only rate the app.',
     },
   },
+  {
+    id: 'effects',
+    title: 'Effects with intervals',
+    group: 'data',
+    use: 'A forest plot: estimates with confidence intervals on one axis, such as numbers before and after a setting change, differences or study results, each with a worked-out verdict (better, worse, within noise).',
+    keywords: 'forest plot confidence interval before after numbers metrics setting change side by side effect size coefficients meta-analysis odds ratio error bars',
+    shape: `{
+  title?: string
+  measure?: string             // what the intervals are of ("Change in the metric", "Odds ratio of relapse")
+  unit?: string                // after values ("ms", "%", " points"); a row may have its own
+  better?: "higher" | "lower" | "neither"   // which way is better, for every row unless it says (neither: the verdict says higher or lower)
+  scale?: "linear" | "log"     // "log" for ratios (odds, risk, hazard): the line is at 1 and the axis logarithmic
+  level?: number               // the intervals' confidence in % (95 unless set); standard errors turn into intervals at this level
+  plot?: "estimate" | "percent"   // percent: each row's change as % of its before value (metrics in other units share one axis; the reader can switch when every row has before and after)
+  pool?: boolean               // add the fixed-effect pooled estimate of the rows (needs each row's interval or standard error)
+  rows: {
+    label: string
+    estimate?: number          // the difference, coefficient or ratio; left out: after − before, or the middle of the interval
+    low?: number               // the interval's ends
+    high?: number
+    se?: number                // or the standard error (of the log of a ratio on a log scale): the interval is worked out
+    before?: number            // with after: the change and % change are worked out
+    after?: number
+    better?: "higher" | "lower" | "neither"
+    weight?: number            // a study's weight (any scale): its square's size; with pool it is worked out
+    unit?: string
+    pooled?: boolean           // a summary row, drawn as a diamond
+    note?: string
+    url?: url
+  }[]
+  note?: md
+}
+Give estimates and intervals (or standard errors); verdicts, the % change, the tally and the pooled estimate are worked out.`,
+    example: {
+      title: 'Ranker v2 against v1: online metrics over two weeks',
+      measure: 'Change from v1, % of v1’s value',
+      plot: 'percent',
+      level: 95,
+      rows: [
+        { label: 'Click-through rate', unit: '%', before: 31.2, after: 32.4, low: 0.4, high: 2.0, better: 'higher' },
+        { label: 'Mean reciprocal rank', before: 0.412, after: 0.431, low: 0.009, high: 0.029, better: 'higher' },
+        { label: 'Zero-result queries', unit: '%', before: 4.1, after: 3.2, low: -1.3, high: -0.5, better: 'lower' },
+        { label: 'p95 latency', unit: ' ms', before: 182, after: 191, low: -3, high: 21, better: 'lower', note: 'Extra reranking step' },
+        { label: 'Session abandonment', unit: '%', before: 18, after: 17.2, low: -2.1, high: 0.5, better: 'lower' },
+        { label: 'Reformulations per session', before: 1.34, after: 1.41, low: 0.02, high: 0.12, better: 'lower' },
+      ],
+      note: 'Intervals are bootstrap 95% intervals over 412,000 sessions. Latency and abandonment moved, but not beyond what chance explains.',
+    },
+  },
+  {
+    id: 'frontier',
+    title: 'Trade-off frontier',
+    group: 'data',
+    use: 'Options as points on two measures (quality against cost, accuracy against latency, size against speed): the Pareto frontier is drawn as a step line, beaten options dimmed with who beats them on tap; log axes.',
+    keywords: 'pareto frontier trade-off quality versus length cost accuracy latency efficiency size speed dominated options line chart scatter',
+    shape: `{
+  title?: string
+  x: { label: string, better: "higher" | "lower", unit?: string, prefix?: string, log?: boolean }   // the horizontal measure, and which way is better
+  y: { label: string, better: "higher" | "lower", unit?: string, prefix?: string, log?: boolean }   // the vertical one
+  points: {
+    name: string
+    x: number
+    y: number
+    group?: string             // a colour each ("Dense", "Reranker")
+    note?: string              // shown when it is tapped
+    url?: url
+  }[]                          // up to 80
+  note?: md
+}
+Give each option's two values only: the frontier (options no other beats on both), who beats the others, the step line and the labels are worked out. A measure's "log" starts that axis logarithmic (the reader can switch it when all its values are above 0).`,
+    example: {
+      title: 'Retrieval and reranking: quality against latency',
+      x: { label: 'Latency per query', better: 'lower', unit: ' ms', log: true },
+      y: { label: 'nDCG@10', better: 'higher' },
+      points: [
+        { name: 'BM25', x: 4, y: 0.42, group: 'Lexical and sparse', note: 'No model at all: the baseline.' },
+        { name: 'SPLADE', x: 35, y: 0.52, group: 'Lexical and sparse' },
+        { name: 'Bi-encoder', x: 18, y: 0.51, group: 'Dense' },
+        { name: 'Hybrid BM25 + dense', x: 24, y: 0.55, group: 'Dense', note: 'Rank fusion of BM25 and the bi-encoder.' },
+        { name: 'ColBERT', x: 60, y: 0.57, group: 'Dense' },
+        { name: 'Cross-encoder base', x: 95, y: 0.58, group: 'Reranker' },
+        { name: 'Cross-encoder large', x: 310, y: 0.61, group: 'Reranker' },
+        { name: 'LLM listwise 7B', x: 740, y: 0.6, group: 'Reranker', note: 'Slower than the large cross-encoder and no better.' },
+        { name: 'LLM listwise 70B', x: 2900, y: 0.64, group: 'Reranker' },
+      ],
+      note: 'Latency on one A100 with the top 100 candidates reranked; nDCG@10 on a 50,000-query internal test set.',
+    },
+  },
+  {
+    id: 'sample-size',
+    title: 'Sample size and power',
+    group: 'data',
+    use: 'How many people an experiment or survey needs: two rates, two means or a margin of error. Every input (effect, power, α, population) changes the answer live, with n against effect size and the days it takes.',
+    keywords: 'sample size power calculation how many users participants respondents minimum detectable effect alpha margin of error duration days',
+    shape: `{
+  title?: string
+  mode?: "proportions" | "means" | "survey"   // two rates (A/B test), two means, or a survey's margin of error ("proportions" unless set); the reader can switch
+  baseline?: number            // proportions: the current rate in % (12 means 12%; below 1 it is read as a fraction)
+  effect?: number              // proportions: the smallest change to detect, in percentage points (2) or, with effect_type "relative", in % of the baseline (20)
+  effect_type?: "absolute" | "relative"
+  sd?: number                  // means: the standard deviation
+  difference?: number          // means: the smallest difference to detect
+  alpha?: number               // significance in % (5, the default; 0.05 is read the same)
+  power?: number               // in % (80, the default)
+  sides?: number               // 1 or 2: a one- or two-sided test (2 unless set)
+  ratio?: number               // the second group's size over the first's (1 unless set)
+  per_day?: number             // people arriving each day in total: the days the test takes are worked out
+  confidence?: number          // survey: 95 unless set
+  margin?: number              // survey: the margin of error in points (5 means ±5%)
+  proportion?: number          // survey: the share you expect, in % (50, the safest, unless set)
+  population?: number          // survey: the whole population, for the small-population correction
+  responses?: number           // survey: responses in hand, for their margin of error
+  unit?: string                // who is counted, plural ("visitors", "customers")
+  note?: md
+}
+Give the inputs only: group sizes, totals, days and the chart are worked out (normal approximation).`,
+    example: {
+      title: 'How long must the new checkout run?',
+      mode: 'proportions',
+      baseline: 10,
+      effect: 2,
+      effect_type: 'absolute',
+      alpha: 5,
+      power: 80,
+      sides: 2,
+      per_day: 600,
+      unit: 'visitors',
+      note: 'A 2-point lift on a 10% conversion rate is the smallest change that would pay for the rebuild; run it for whole weeks so each weekday is seen equally.',
+    },
+  },
+  {
+    id: 'icon-array',
+    title: 'Icon array',
+    group: 'data',
+    use: 'A share or risk as icons out of 100 or 1,000 (“3 in 100 get a headache”): categories in colours, or two groups side by side with the absolute and relative difference and number needed to treat.',
+    keywords: 'icon array pictograph risk communication people out of 100 odds chance natural frequencies nnt absolute relative risk side effects treatment',
+    shape: `{
+  title?: string
+  icon?: string                // a Lucide icon name for each person ("user" unless set; "baby", "heart", "car"…)
+  outcome?: string             // what is counted, as a verb phrase ("get a headache", "have a heart attack in ten years")
+  good?: boolean               // the outcome is a good one (recovering): more of it is the benefit (default: it is a bad one)
+  total?: number               // 100 or 1000: the icons shown (100, or 1000 when a value needs tenths); the reader can switch when both fit
+  // either categories of one group:
+  items?: { label: string, value: number, tone?: tone }[]   // value: % of people (3 means 3 in 100, 0.4 means 4 in 1,000)
+  rest?: string                // what the other icons are ("No headache"; "Everyone else" unless set)
+  // or two or three groups compared (the first is the baseline, such as no treatment):
+  groups?: { name: string, value: number }[]   // value: % of each group with the outcome (8 means 8 in 100)
+  note?: md
+}
+Give the percentages only: icon counts, the absolute and relative difference and the number needed to treat or harm are worked out.`,
+    example: {
+      title: 'Does a daily statin lower the chance of a heart attack?',
+      icon: 'user',
+      outcome: 'have a heart attack within 10 years',
+      groups: [
+        { name: 'No statin', value: 8 },
+        { name: 'Daily statin', value: 5 },
+      ],
+      note: 'Illustrative numbers for people aged 50–60 with raised cholesterol and no earlier heart disease. Your own risk depends on age, blood pressure and family history: ask your doctor.',
+    },
+  },
+  {
+    id: 'ranked-results',
+    title: 'Ranked results',
+    group: 'data',
+    use: 'Search, retrieval or recommendation results for a query in rank order with relevance grades: P@k, R@k, MRR, AP and nDCG@k worked out for a chosen k; rankers side by side with each item’s move marked.',
+    keywords: 'search results ranking retrieval rag recommendation relevance grades ndcg precision recall mrr average precision evaluation reranker compare rankings',
+    shape: `{
+  title?: string
+  query?: string
+  k?: number                   // the cutoff the metrics start at (10 unless set); the reader can pick 1, 3, 5, 10
+  total_relevant?: number      // how many relevant items exist in all, for recall and average precision
+  relevant_from?: number       // the grade from which a result counts as relevant for precision, recall, MRR and AP (1 unless set)
+  rankers: {                   // one ranker, or two to four to compare (the first is the baseline the moves are measured against)
+    name: string
+    total_relevant?: number
+    results: {
+      title: string
+      snippet?: string
+      url?: url
+      id?: string              // to match the same item across rankers (the url, else the title, unless set)
+      grade?: number           // relevance 0–3 (3 is best), or true / false for relevant or not; left out: not judged
+    }[]                        // in rank order, up to 50
+  }[]
+  note?: md
+}
+For one ranker you may give results: [...] in place of rankers. The metrics are worked out from the grades (nDCG with the gain 2^grade − 1 and a log₂ discount); results with no grade count as not relevant.`,
+    example: {
+      title: 'A BM25 baseline against a hybrid retriever, one query',
+      query: 'how do I resume a training run from a checkpoint in PyTorch',
+      k: 5,
+      total_relevant: 6,
+      rankers: [
+        {
+          name: 'BM25',
+          results: [
+            { id: 'a', title: 'torch.save: saving and loading models', snippet: 'Describes torch.save and torch.load for serialising tensors and modules.', grade: 2 },
+            { id: 'b', title: 'Distributed training with DDP: a launch checklist', snippet: 'How to launch multi-node runs with torchrun and set the rank and world size.', grade: 0 },
+            { id: 'c', title: 'Saving and loading a general checkpoint', snippet: 'Save the model, optimizer state and epoch together so that training can resume where it stopped.', grade: 3 },
+            { id: 'd', title: 'Training with PyTorch: the optimization loop', snippet: 'A loop over epochs with a loss function, an optimizer and a learning rate schedule.', grade: 1 },
+            { id: 'e', title: 'Profiling a training step', snippet: 'Use torch.profiler to find where the time of a step goes.', grade: 0 },
+            { id: 'f', title: 'Resuming with a learning rate scheduler', snippet: 'Restore the scheduler’s state_dict as well, or the learning rate restarts from its initial value.', grade: 3 },
+          ],
+        },
+        {
+          name: 'Hybrid (BM25 + dense)',
+          results: [
+            { id: 'c', title: 'Saving and loading a general checkpoint', snippet: 'Save the model, optimizer state and epoch together so that training can resume where it stopped.', grade: 3 },
+            { id: 'f', title: 'Resuming with a learning rate scheduler', snippet: 'Restore the scheduler’s state_dict as well, or the learning rate restarts from its initial value.', grade: 3 },
+            { id: 'a', title: 'torch.save: saving and loading models', snippet: 'Describes torch.save and torch.load for serialising tensors and modules.', grade: 2 },
+            { id: 'g', title: 'Warmstarting a model from another run’s weights', snippet: 'Load part of a checkpoint with strict=False to start from related weights.', grade: 2 },
+            { id: 'd', title: 'Training with PyTorch: the optimization loop', snippet: 'A loop over epochs with a loss function, an optimizer and a learning rate schedule.', grade: 1 },
+            { id: 'h', title: 'Checkpointing activations to save memory', snippet: 'torch.utils.checkpoint trades compute for memory: a different thing from saving a run.', grade: 0 },
+          ],
+        },
+      ],
+      note: 'Grades from one annotator: 3 answers the question, 2 helps, 1 is background, 0 is off topic.',
+    },
+  },
 ];

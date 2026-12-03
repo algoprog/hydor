@@ -1007,4 +1007,233 @@ Column = {
       ],
     },
   },
+  {
+    id: 'git-graph',
+    title: 'Git graph',
+    group: 'code',
+    use: 'Commits as dots on branch lanes with merges, branch and tag labels and HEAD; tap a commit for details. With steps, a command’s before and after (rebase, merge, reset, cherry-pick) with what changed.',
+    keywords: 'git graph history commits branches merge rebase cherry-pick reset squash log lanes head tag version control repository visualize',
+    shape: `{
+  title?: string
+  head?: string                // the branch HEAD is on ("main"), or a commit's hash for a detached HEAD
+  commits?: Commit[]           // newest first, up to 60; the lanes are worked out from the parents
+  steps?: { title?: string, command?: string, note?: md, head?: string, commits: Commit[] }[]   // instead of commits: the history before a command and after each one, each step's commits in full; what is new, moved or gone is marked
+  note?: md
+}
+Commit = {
+  id: string                   // the hash; its first seven characters are shown
+  parents?: string[]           // hashes of its parents (none for the first commit, two for a merge); left out on every commit: each one's parent is the next in the list
+  message: string
+  body?: string                // the rest of the message, shown when it is tapped
+  author?: string
+  date?: date
+  branches?: string[]          // the branches that end on it ("main", "feature/login")
+  tags?: string[]              // "v1.2.0"
+  head?: boolean
+}`,
+    example: {
+      title: 'Rebase a feature branch onto main, then fast-forward main',
+      head: 'feature',
+      steps: [
+        {
+          title: 'Before',
+          note: '`feature` forked from main two commits ago, and main has moved on.',
+          head: 'feature',
+          commits: [
+            { id: 'e91c4a2d07b3', parents: ['c40b9d71a5e2'], message: 'Bump dependencies', author: 'Maya Chen', date: '2026-11-24', branches: ['main'] },
+            { id: '7bd03f19c6a4', parents: ['3a5e8c0b2d91'], message: 'Retry failed uploads three times', author: 'Jonas Weber', date: '2026-11-23', branches: ['feature'] },
+            { id: 'c40b9d71a5e2', parents: ['8f21d6ea4c05'], message: 'Fix the timezone bug in weekly reports', author: 'Maya Chen', date: '2026-11-21' },
+            { id: '3a5e8c0b2d91', parents: ['8f21d6ea4c05'], message: 'Report upload errors with their status code', author: 'Jonas Weber', date: '2026-11-20' },
+            { id: '8f21d6ea4c05', parents: [], message: 'Add the uploader', author: 'Maya Chen', date: '2026-11-12', tags: ['v0.3.0'] },
+          ],
+        },
+        {
+          title: 'Rebase',
+          command: 'git rebase main',
+          note: 'Git replays your two commits on top of main. They get new hashes; the old ones are no longer on any branch.',
+          head: 'feature',
+          commits: [
+            { id: 'b6e01c8f93d7', parents: ['5d2f9a4e18b0'], message: 'Retry failed uploads three times', author: 'Jonas Weber', date: '2026-11-23', branches: ['feature'] },
+            { id: '5d2f9a4e18b0', parents: ['e91c4a2d07b3'], message: 'Report upload errors with their status code', author: 'Jonas Weber', date: '2026-11-20' },
+            { id: 'e91c4a2d07b3', parents: ['c40b9d71a5e2'], message: 'Bump dependencies', author: 'Maya Chen', date: '2026-11-24', branches: ['main'] },
+            { id: 'c40b9d71a5e2', parents: ['8f21d6ea4c05'], message: 'Fix the timezone bug in weekly reports', author: 'Maya Chen', date: '2026-11-21' },
+            { id: '8f21d6ea4c05', parents: [], message: 'Add the uploader', author: 'Maya Chen', date: '2026-11-12', tags: ['v0.3.0'] },
+          ],
+        },
+        {
+          title: 'Fast-forward',
+          command: 'git switch main && git merge --ff-only feature',
+          note: 'main only moves its label forward: no merge commit, a straight history.',
+          head: 'main',
+          commits: [
+            { id: 'b6e01c8f93d7', parents: ['5d2f9a4e18b0'], message: 'Retry failed uploads three times', author: 'Jonas Weber', date: '2026-11-23', branches: ['main', 'feature'] },
+            { id: '5d2f9a4e18b0', parents: ['e91c4a2d07b3'], message: 'Report upload errors with their status code', author: 'Jonas Weber', date: '2026-11-20' },
+            { id: 'e91c4a2d07b3', parents: ['c40b9d71a5e2'], message: 'Bump dependencies', author: 'Maya Chen', date: '2026-11-24' },
+            { id: 'c40b9d71a5e2', parents: ['8f21d6ea4c05'], message: 'Fix the timezone bug in weekly reports', author: 'Maya Chen', date: '2026-11-21' },
+            { id: '8f21d6ea4c05', parents: [], message: 'Add the uploader', author: 'Maya Chen', date: '2026-11-12', tags: ['v0.3.0'] },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    id: 'timestamp',
+    title: 'Timestamp converter',
+    group: 'code',
+    use: 'A Unix time (seconds to nanoseconds, told apart by size) or a date-time turned into ISO 8601, RFC 2822, other time zones, a live “3 days ago” and ISO week; several log timestamps in order with the gaps.',
+    keywords: 'timestamp unix epoch time converter date iso 8601 rfc 2822 time zone utc milliseconds nanoseconds log gap duration relative week number',
+    shape: `{
+  title?: string
+  value?: number | string      // a Unix time (1700000000, 1700000000123, microseconds, nanoseconds) or a date-time ("2026-11-24T10:00:00+02:00", "Tue, 14 Nov 2023 22:13:20 GMT"); with no zone, UTC. The reader can type another
+  zones?: string[]             // IANA time zones to show the moment in ("Europe/Athens", "America/New_York"), besides UTC and the reader's own
+  values?: { value: number | string, label?: string }[]   // several timestamps (from logs): listed in time order with the gaps between them; tapping one converts it
+  note?: md
+}
+Give the moments as written: the forms, zones, weekday, ISO week, relative time and gaps are worked out. The unit of a Unix time is told by its size.`,
+    example: {
+      title: 'When did the deploy start, fail and recover?',
+      value: 1795860000,
+      zones: ['Europe/Athens', 'America/New_York', 'Asia/Tokyo'],
+      values: [
+        { value: 1795860000, label: 'Deploy started' },
+        { value: 1795860187421, label: 'First 502 from the gateway' },
+        { value: '2026-11-28T10:12:41Z', label: 'Rollback finished' },
+        { value: 1795861423, label: 'Error rate back to normal' },
+      ],
+      note: 'The gateway log writes milliseconds, the deploy tool seconds, the rollback script ISO text: all read as the same clock.',
+    },
+  },
+  {
+    id: 'dependencies',
+    title: 'Dependencies',
+    group: 'code',
+    use: 'A project’s packages with the version in use and the latest: the jump (patch, minor, major, 0.x) worked out, licence, vulnerabilities with fixes, breaking changes, filters, and upgrade commands.',
+    keywords: 'dependencies packages outdated upgrade npm pip cargo go gem composer maven gradle vulnerabilities audit semver major minor patch licence update versions',
+    shape: `{
+  title?: string
+  manager?: "npm" | "pnpm" | "yarn" | "pip" | "uv" | "poetry" | "cargo" | "go" | "gem" | "composer" | "maven" | "gradle"   // gives each upgrade command; left out: none shown
+  packages: {
+    name: string               // "lodash", "org.slf4j:slf4j-api", "github.com/gin-gonic/gin"
+    current: string            // the version in use
+    latest: string
+    license?: string           // "MIT"
+    released?: date            // when the latest version came out
+    dev?: boolean              // a development dependency
+    deprecated?: boolean
+    url?: url
+    note?: string
+    vulnerabilities?: { id: string, severity: "critical" | "high" | "medium" | "low", title?: string, url?: url, fixed_in?: string }[]   // those that affect the current version
+    breaking?: { text: string, url?: url }[]    // breaking changes to read before upgrading
+  }[]
+  note?: md
+}
+Give versions as written: the size of the jump (patch, minor, major, or a 0.x minor that may break), the urgency order, which upgrades are safe and every command are worked out.`,
+    example: {
+      title: 'web-shop: dependency audit',
+      manager: 'npm',
+      packages: [
+        {
+          name: 'axios',
+          current: '0.27.2',
+          latest: '1.22.0',
+          license: 'MIT',
+          released: '2026-12-02',
+          vulnerabilities: [
+            { id: 'GHSA-hfxv-24rg-xrqf', severity: 'high', title: 'Regular expression denial of service via cookie name injection', url: 'https://github.com/advisories/GHSA-hfxv-24rg-xrqf', fixed_in: '0.32.0' },
+            { id: 'GHSA-9fr6-4gfg-395g', severity: 'medium', title: 'Prototype-pollution gadget in the default instance', url: 'https://github.com/advisories/GHSA-9fr6-4gfg-395g', fixed_in: '0.34.0' },
+          ],
+          breaking: [{ text: 'Release notes of 1.x', url: 'https://github.com/axios/axios/releases' }],
+        },
+        {
+          name: 'zod',
+          current: '3.23.8',
+          latest: '4.6.7',
+          license: 'MIT',
+          released: '2026-10-12',
+          vulnerabilities: [{ id: 'GHSA-mrhx-c7xc-m3w5', severity: 'high', title: 'Can exhaust memory while validating oversized constrained collections', url: 'https://github.com/advisories/GHSA-mrhx-c7xc-m3w5', fixed_in: '4.6.6' }],
+          breaking: [{ text: 'Zod 4 changelog', url: 'https://zod.dev/v4/changelog' }],
+        },
+        {
+          name: 'express',
+          current: '4.18.2',
+          latest: '5.3.0',
+          license: 'MIT',
+          released: '2026-10-09',
+          vulnerabilities: [
+            { id: 'GHSA-rv95-896h-c2vc', severity: 'medium', title: 'Open redirect in malformed URLs', url: 'https://github.com/advisories/GHSA-rv95-896h-c2vc', fixed_in: '4.19.2' },
+            { id: 'GHSA-qw6h-vgh9-j6wx', severity: 'low', title: 'XSS via response.redirect()', url: 'https://github.com/advisories/GHSA-qw6h-vgh9-j6wx', fixed_in: '4.20.0' },
+          ],
+          breaking: [{ text: 'Migrating to Express 5', url: 'https://expressjs.com/en/guide/migrating-5.html' }],
+        },
+        {
+          name: 'lodash',
+          current: '4.17.21',
+          latest: '4.18.1',
+          license: 'MIT',
+          released: '2026-04-01',
+          vulnerabilities: [
+            { id: 'GHSA-r5fr-rjxr-66jc', severity: 'high', title: 'Code injection via _.template imports key names', url: 'https://github.com/advisories/GHSA-r5fr-rjxr-66jc', fixed_in: '4.18.0' },
+            { id: 'GHSA-xxjr-mmjv-4gpg', severity: 'medium', title: 'Prototype pollution in _.unset, _.omit and _.pull', url: 'https://github.com/advisories/GHSA-xxjr-mmjv-4gpg', fixed_in: '4.17.23' },
+          ],
+        },
+        { name: 'react', current: '18.2.0', latest: '19.3.1', license: 'MIT', released: '2026-10-14', breaking: [{ text: 'React 19 upgrade guide', url: 'https://react.dev/blog/2024/04/25/react-19-upgrade-guide' }] },
+        { name: 'dayjs', current: '1.11.10', latest: '1.11.23', license: 'MIT', released: '2026-08-17' },
+        {
+          name: 'vite',
+          current: '5.4.0',
+          latest: '8.4.1',
+          license: 'MIT',
+          released: '2026-12-02',
+          dev: true,
+          vulnerabilities: [{ id: 'GHSA-93m4-6634-74q7', severity: 'medium', title: 'server.fs.deny bypass via backslash on Windows', url: 'https://github.com/advisories/GHSA-93m4-6634-74q7', fixed_in: '5.4.21' }],
+        },
+        { name: 'typescript', current: '5.6.3', latest: '7.0.2', license: 'Apache-2.0', released: '2026-07-08', dev: true },
+      ],
+      note: 'Checked against the GitHub advisory database. The safe upgrades keep each package inside its current major version.',
+    },
+  },
+  {
+    id: 'pull-requests',
+    title: 'Pull requests',
+    group: 'code',
+    use: 'Several pull or merge requests at a glance: status, checks (failed ones named), size, reviewers and age, with a worked-out verdict each (ready to merge, needs work, blocked, waiting) and its reason.',
+    keywords: 'pull requests merge requests pr overview review status checks ci size reviewers approved changes requested draft merged ready to merge blocked github gitlab',
+    shape: `{
+  title?: string
+  repo?: string                // "owner/name", shown under the title
+  required_approvals?: number  // approvals a request needs before it can merge (1 unless set)
+  pulls: {
+    title: string
+    number?: number
+    url?: url
+    author: string | { name: string, avatar?: image }   // a name, or a name with the address of a picture (https://github.com/<login>.png)
+    branch?: string            // the branch it comes from
+    base?: string              // the branch it merges into ("main")
+    status?: "draft" | "open" | "approved" | "changes requested" | "merged" | "closed"   // worked out from the reviews when left out
+    draft?: boolean
+    created: date              // when it was opened: its age is worked out
+    additions?: number         // lines added and removed, files changed: the size is worked out
+    deletions?: number
+    files?: number
+    checks?: { name: string, state: "passed" | "failed" | "running" | "skipped", url?: url }[] | { passed?: number, failed?: number, running?: number, skipped?: number, failing?: { name: string, url?: url }[] }   // each check, or counts with the failed ones named
+    reviewers?: { name: string, state: "approved" | "changes requested" | "commented" | "pending", avatar?: image }[]
+    labels?: string[]          // a label such as "do not merge" or "on hold" blocks it
+    conflicts?: boolean        // has merge conflicts
+    blocked_by?: string        // what it waits for ("needs #1204 first")
+  }[]
+  note?: md
+}
+Give the facts only: statuses, the verdict and its reasons, the size, the age and the order are worked out.`,
+    example: {
+      title: 'Open pull requests on vitejs/vite',
+      repo: 'vitejs/vite',
+      pulls: [
+        { title: 'refactor(asset): remove unnecessary variables', number: 24288, url: 'https://github.com/vitejs/vite/pull/24288', author: { name: 'btea', avatar: 'https://github.com/btea.png' }, base: 'main', created: '2026-12-02', additions: 1, deletions: 4, files: 1, checks: { passed: 13, skipped: 4 } },
+        { title: 'fix(deps): don’t drop chokidar change events when polling', number: 24283, url: 'https://github.com/vitejs/vite/pull/24283', author: { name: 'james-elicx', avatar: 'https://github.com/james-elicx.png' }, base: 'main', created: '2026-12-01', additions: 19, deletions: 7, files: 2, checks: { passed: 12, skipped: 2 } },
+        { title: 'docs(static-deploy): add AWS Amplify user guide link', number: 24298, url: 'https://github.com/vitejs/vite/pull/24298', author: { name: 'mdang', avatar: 'https://github.com/mdang.png' }, branch: 'docs/aws-amplify-gen3', base: 'main', created: '2026-12-02', additions: 4, deletions: 0, files: 1, checks: { passed: 7, skipped: 5 } },
+        { title: 'fix(server): drop stale transform cache when a file is deleted (fix #24258)', number: 24295, url: 'https://github.com/vitejs/vite/pull/24295', author: { name: 'm1rn', avatar: 'https://github.com/m1rn.png' }, base: 'main', created: '2026-12-02', additions: 92, deletions: 0, files: 2, checks: { passed: 12, failed: 1, skipped: 4, failing: [{ name: 'Build&Test: node-26, windows-latest', url: 'https://github.com/vitejs/vite/actions/runs/46958893934/job/143741103494' }] } },
+        { title: 'chore(optimizer): update outdated esbuild references in scan comments', number: 24292, url: 'https://github.com/vitejs/vite/pull/24292', author: { name: 'btea', avatar: 'https://github.com/btea.png' }, base: 'main', status: 'merged', created: '2026-12-02', additions: 9, deletions: 9, files: 1, checks: { passed: 13, skipped: 8 }, reviewers: [{ name: 'sapphi-red', state: 'approved' }], labels: ['p1-chore'] },
+      ],
+    },
+  },
 ];
