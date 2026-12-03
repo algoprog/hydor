@@ -3,6 +3,35 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.135.0 · 3 December 2026
+
+Fifty more answer cards: lists you rank and send back, cards you keep ticking off, and numbers the card works
+out itself.
+
+- **Rank and decide**: a tier list you rearrange, this or that (pick one of two until your favourite is found), a
+  spectrum, a brainstorm board whose ideas you star, and priorities placed by impact against effort that sort themselves
+  again as you change them. **Send my tier list**, **Send my ranking**, **Send my priorities** and **Develop these**
+  send the result to the agent.
+- **Cards you keep using**: a content calendar (a week on a computer, a list on a phone), what is in season by month, a
+  shift rota, a maintenance schedule with **Done today**, today's medicines, a packing list, a shopping list by store
+  section and a scoreboard kept round by round. What you tick or add stays on your device.
+- **Numbers worked out in the card**: a debt payoff (avalanche, snowball or minimums), subscriptions, a paycheck from
+  gross to net, a retirement plan, job offers side by side, a price per unit with multibuy offers, a running pace with
+  race times, sleep times by cycles, a sample size, a telescope's magnifications, a contrast ratio and a truth table.
+  The figures follow what you change, whatever the agent wrote.
+- **Learning and science**: a cycle, layers, pronunciation spoken by your device, the periodic table, a Punnett square,
+  and the moon's phases with its rise and set times.
+- **Data, code and research**: effects with their intervals, a trade-off frontier, an icon array, ranked search results
+  with nDCG, precision and recall, a git graph, a timestamp converter, outdated dependencies with their advisories, and
+  several pull requests with their status and verdicts.
+- **Media, people, health and writing**: a storyboard against running time, an episode guide with ratings by season, a
+  transcript with its speakers, a family tree, a team lineup, a random team maker, lab results against their reference
+  ranges, climate by month, texts to copy each with its own copy button, a fill-in template and a readability score.
+- **Found by the words agents use**: each card answers to the names agents reach for ("grocery list" finds the shopping
+  list, "debt snowball" the debt payoff), and every one is in the app's eight languages.
+- **Fixes**: a video whose still cannot load shows its dark frame and play button instead of a broken picture, and a
+  link to one card on the answers page keeps it in view while the cards above it finish drawing.
+
 ## 0.134.0 · 2 December 2026
 
 Memory reminds agents of what a rule asks before they stop and tells your words from what they read elsewhere, and answer
