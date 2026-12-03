@@ -6,21 +6,12 @@ import { tr } from '../../../i18n/runtime';
 import { cx } from '../../ui';
 import { arr, Ask, Avatar, Btn, Card, Chip, Copy, fmtNum, Head, isObj, Md, num, obj, Pic, Ring, Seg, SpeakBtn, str, textOf, TONE, TONE_FILL, toneOf, useAsk, useKept, words, type AnswerUiView, type Data, type Tone } from '../kit';
 import { CopyMark } from '../../CopyMark';
+import { DRAFTS_UIS } from './writing-drafts';
+import { READABILITY_UIS } from './writing-read';
+import { TEMPLATE_UIS } from './writing-template';
+import { chars, copyText, plainText } from './writing-text';
 
 // ---- shared pieces ---------------------------------------------------------------------------------------------------
-
-async function copyText(t: string) {
-  try {
-    await navigator.clipboard.writeText(t);
-  } catch {
-    const ta = document.createElement('textarea');
-    ta.value = t;
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand('copy');
-    ta.remove();
-  }
-}
 
 /** A copy button with its words on it. */
 function CopyBtn({ text, label }: { text: string | (() => string); label: string }) {
@@ -39,33 +30,7 @@ function CopyBtn({ text, label }: { text: string | (() => string); label: string
   );
 }
 
-/** Letters as people count them: an emoji or an accented letter is one. */
-function chars(s: string): number {
-  try {
-    return [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s)].length;
-  } catch {
-    return [...s].length;
-  }
-}
-
 // ---- an email ----------------------------------------------------------------------------------------------------------
-
-/** Markdown as plain text for a mail app: no stars or brackets, a link as its words and its address. */
-function plainText(md: string): string {
-  return md
-    .replace(/\r\n?/g, '\n')
-    .replace(/^```[^\n]*\n?/gm, '')
-    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/\[([^\]]+)\]\((\S+?)(?:\s+"[^"]*")?\)/g, (_, t: string, u: string) => (t === u || `mailto:${t}` === u ? t : `${t} (${u})`))
-    .replace(/(\*\*|__)(?=\S)([\s\S]*?\S)\1/g, '$2')
-    .replace(/(^|[^\w*])\*(?=\S)([^*\n]*?\S)\*(?!\w)/g, '$1$2')
-    .replace(/(^|[^\w])_(?=\S)([^_\n]*?\S)_(?!\w)/g, '$1$2')
-    .replace(/~~(.+?)~~/g, '$1')
-    .replace(/`([^`\n]+)`/g, '$1')
-    .replace(/^#{1,6}\s+/gm, '')
-    .replace(/^>\s?/gm, '')
-    .replace(/\\([\\`*_{}[\]()#+\-.!$>~|])/g, '$1');
-}
 
 /** One line break in an email is a line break (Markdown would join the lines): "Thanks,\nAlex". */
 const hardBreaks = (s: string) => s.replace(/([^\n])\n(?=[^\n])/g, '$1  \n');
@@ -1875,4 +1840,7 @@ export const WRITING_UIS: Record<string, AnswerUiView> = {
   diff: Diff,
   'annotated-text': AnnotatedText,
   citation: Citation,
+  ...DRAFTS_UIS,
+  ...TEMPLATE_UIS,
+  ...READABILITY_UIS,
 };

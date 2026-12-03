@@ -295,4 +295,189 @@ export const MONEY: AnswerUiSpec[] = [
       note: 'Stocks and stock funds are **71%** of it, above the 60% you aimed for: moving about $15,000 into bonds would bring it back.',
     },
   },
+  {
+    id: 'debt-payoff',
+    title: 'Debt payoff',
+    group: 'money',
+    use: 'Several debts paid off month by month: an extra-amount slider and a switch between avalanche, snowball and minimums only, with the debt-free date, interest saved, closing order and balances over time. Not one loan.',
+    keywords: 'debt payoff avalanche snowball credit cards debt free date minimum payments extra payment student loans',
+    shape: `{
+  title?: string
+  currency?: string            // "USD" unless set
+  debts: { name: string, balance: number, rate: number, minimum: number }[]   // rate: the yearly interest in % (22.9); minimum: the least paid each month
+  extra?: number               // paid on top of the minimums each month; the user can change it
+  strategy?: "avalanche" | "snowball" | "minimum"   // shown first; avalanche unless set
+  start?: string               // "YYYY-MM": the first payment's month (this month unless set)
+  note?: md
+}`,
+    example: {
+      title: 'Getting out of $30,000 of debt',
+      currency: 'USD',
+      start: '2027-01',
+      extra: 250,
+      strategy: 'avalanche',
+      debts: [
+        { name: 'Visa card', balance: 4850, rate: 22.9, minimum: 120 },
+        { name: 'Store card', balance: 1200, rate: 19.9, minimum: 40 },
+        { name: 'Car loan', balance: 9400, rate: 6.4, minimum: 285 },
+        { name: 'Student loan', balance: 14500, rate: 5.1, minimum: 160 },
+      ],
+      note: 'Avalanche is the cheapest; snowball clears the store card first and costs a little more. Keep paying the **total** each month: when a debt closes, its minimum moves to the next one.',
+    },
+  },
+  {
+    id: 'subscriptions',
+    title: 'Subscriptions',
+    group: 'money',
+    use: 'Recurring costs per month and year with a bar by category, the next renewals soonest first with days left, and ticks to mark ones to cancel with the yearly saving kept. Not a month’s income and spending.',
+    keywords: 'subscriptions recurring costs renewals streaming memberships cancel save audit renewal dates',
+    shape: `{
+  title?: string
+  currency?: string            // "USD" unless set
+  items: {
+    name: string
+    price: number              // each charge
+    period?: "weekly" | "biweekly" | "monthly" | "quarterly" | "semiannual" | "yearly"   // monthly unless set
+    date?: date                // the start or any renewal (past or next): the next ones are worked out from it
+    category?: string          // "Entertainment", "Software"
+    url?: url                  // where to manage or cancel it
+    cancel?: boolean           // true: suggested to cancel (ticked at first)
+    note?: md
+  }[]
+  note?: md
+}`,
+    example: {
+      title: 'What the subscriptions cost',
+      currency: 'USD',
+      items: [
+        { name: 'Netflix Standard', price: 17.99, period: 'monthly', date: '2025-03-14', category: 'Entertainment', url: 'https://www.netflix.com/account', cancel: true, note: 'Nobody has opened it since September.' },
+        { name: 'Spotify Family', price: 19.99, period: 'monthly', date: '2024-09-02', category: 'Entertainment', url: 'https://www.spotify.com/account/' },
+        { name: 'Amazon Prime', price: 139, period: 'yearly', date: '2025-02-20', category: 'Shopping', url: 'https://www.amazon.com/gp/primecentral' },
+        { name: 'New York Times Digital', price: 6, period: 'weekly', date: '2026-11-23', category: 'News', url: 'https://www.nytimes.com/subscription', cancel: true },
+        { name: 'Adobe Creative Cloud', price: 59.99, period: 'monthly', date: '2025-06-21', category: 'Software' },
+        { name: 'iCloud+ 2 TB', price: 9.99, period: 'monthly', date: '2023-11-08', category: 'Software' },
+        { name: 'Gym membership', price: 44, period: 'monthly', date: '2024-01-05', category: 'Health' },
+        { name: 'Renters insurance', price: 96, period: 'quarterly', date: '2026-01-15', category: 'Insurance' },
+      ],
+    },
+  },
+  {
+    id: 'paycheck',
+    title: 'Paycheck',
+    group: 'money',
+    use: 'Gross pay down to take-home: each deduction as an amount or percent, per year, month, two weeks, week, day or hour, with a gross-to-net bar, effective and marginal rate and what was assumed.',
+    keywords: 'paycheck salary gross to net take-home after tax deductions payslip hourly rate net pay',
+    shape: `{
+  title?: string
+  currency?: string            // "USD" unless set
+  gross: number                // pay before deductions, per year unless "per" is set
+  per?: "year" | "month" | "week" | "day" | "hour"   // what gross and the amounts below are per (year unless set)
+  deductions: { name: string, amount?: number, percent?: number, note?: string }[]   // amount (same unit as gross) or percent of gross: you work out the country's rules
+  employer?: { name: string, amount?: number, percent?: number }[]   // what the employer pays on top (its social security, pension match)
+  marginal_rate?: number       // % taken from the next unit earned (34.2)
+  hours_per_week?: number      // 40 unless set: for the day and hour figures
+  days_per_week?: number       // 5 unless set
+  weeks_per_year?: number      // 52 unless set
+  show?: "year" | "month" | "fortnight" | "week" | "day" | "hour"   // shown first (month unless set)
+  assumptions?: md             // country, year, filing status, what is left out
+}`,
+    example: {
+      title: 'A $96,000 salary in the United States',
+      currency: 'USD',
+      gross: 96000,
+      deductions: [
+        { name: 'Federal income tax', amount: 11467 },
+        { name: 'State income tax', amount: 4061, note: 'A flat 4.5%' },
+        { name: 'Social security', percent: 6.2 },
+        { name: 'Medicare', percent: 1.45 },
+        { name: 'Health insurance', amount: 2400, note: '$200 a month' },
+        { name: '401(k)', percent: 6, note: 'Pre-tax; not spent, but not in your account yet' },
+      ],
+      employer: [
+        { name: 'Employer 401(k) match', percent: 3 },
+        { name: 'Employer social security and Medicare', percent: 7.65 },
+      ],
+      marginal_rate: 34.2,
+      hours_per_week: 40,
+      show: 'month',
+      assumptions: 'Single filer, 2025 federal brackets and the $15,000 standard deduction, no other income; the 401(k) comes off before income tax. The state is one with a flat 4.5% rate. Extra pay is taxed at the marginal rate: 22% federal, 4.5% state and 7.65% social security and Medicare.',
+    },
+  },
+  {
+    id: 'retirement',
+    title: 'Retirement',
+    group: 'money',
+    use: 'The sum needed from spending and a withdrawal rate, the age it is reached at a real return, the portfolio growing then drawn down, the coast number and milestones, with sliders. Savings is growth only.',
+    keywords: 'retirement fire nest egg 4% rule withdrawal rate coast retire early drawdown years to retire',
+    shape: `{
+  title?: string
+  currency?: string            // "USD" unless set
+  age: number                  // now
+  savings: number              // saved now
+  saving: number               // added each year
+  spending: number             // yearly spending in retirement, in today's money
+  return?: number              // yearly return after inflation, % (5 unless set)
+  withdrawal_rate?: number     // % of the portfolio drawn a year (4 unless set)
+  retire_age?: number          // retiring at this age (a slider); else at the age the sum is reached
+  end_age?: number             // the age the money must last to (95 unless set)
+  other_income?: number        // a yearly pension or state pension in retirement, which lowers the sum needed
+  note?: md
+}`,
+    example: {
+      title: 'Retiring at 60 on $48,000 a year',
+      currency: 'USD',
+      age: 34,
+      savings: 85000,
+      saving: 18000,
+      spending: 48000,
+      return: 5,
+      withdrawal_rate: 4,
+      retire_age: 60,
+      end_age: 95,
+      note: 'The return is **after inflation**, so every figure is in today’s money. A 4% rate has held for 30 years in most past markets; for 35 years or more, 3.5% is safer.',
+    },
+  },
+  {
+    id: 'offers',
+    title: 'Job offers',
+    group: 'money',
+    use: 'Two to four job offers compared by total pay over four years: base, bonus, sign-on, vesting equity with a share-price slider, match, benefits and relocation, as stacked bars with the best marked.',
+    keywords: 'job offers total compensation salary equity rsu vesting sign-on bonus cost of living which job',
+    shape: `{
+  title?: string
+  currency?: string            // "USD" unless set
+  years?: number               // how many years to add up (4 unless set)
+  equity_growth?: number       // the share price's change over those years in % (0; the user can move it from -50 to 200)
+  offers: {
+    name: string               // "Northwind: Senior engineer"
+    base: number               // per year
+    bonus_pct?: number         // target bonus, % of base
+    sign_on?: number           // paid in year one
+    equity?: number            // a grant's value when granted, vesting over vest_years
+    vest_years?: number        // 4 unless set
+    cliff_months?: number      // 12 unless set: nothing vests before it
+    vest?: "monthly" | "quarterly" | "yearly"   // after the cliff; monthly unless set
+    rsu_per_year?: number      // stock paid each year (instead of a grant)
+    match_pct?: number         // retirement match, % of base
+    benefits?: number          // what benefits are worth a year
+    relocation?: number        // paid in year one
+    raise_pct?: number         // yearly raise on the base
+    city?: string
+    col?: number               // cost-of-living index (100 = the baseline; 120 costs 20% more)
+    note?: md
+  }[]
+  note?: md
+}`,
+    example: {
+      title: 'Three offers for a senior engineer',
+      currency: 'USD',
+      years: 4,
+      equity_growth: 0,
+      offers: [
+        { name: 'Northwind: Senior engineer', base: 168000, bonus_pct: 10, sign_on: 25000, equity: 240000, vest_years: 4, cliff_months: 12, match_pct: 4, benefits: 14000, raise_pct: 3, city: 'Seattle', col: 112, note: 'Public company: the grant is liquid when it vests.' },
+        { name: 'Brightpath: Staff engineer', base: 185000, equity: 400000, vest_years: 4, cliff_months: 12, benefits: 9000, raise_pct: 3, city: 'Austin', col: 100, note: 'A start-up: its equity may be worth far less (or more). Try the slider.' },
+        { name: 'Hallmark Bank: Lead engineer', base: 192000, bonus_pct: 20, sign_on: 40000, relocation: 15000, match_pct: 6, benefits: 18000, raise_pct: 3, city: 'New York', col: 135, note: 'All cash, but the dearest city.' },
+      ],
+    },
+  },
 ];

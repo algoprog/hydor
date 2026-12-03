@@ -229,4 +229,121 @@ Source = {
       language: 'en',
     },
   },
+  {
+    id: 'drafts',
+    title: 'Texts to copy',
+    group: 'writing',
+    use: 'Several separate texts, each for somewhere (replies to issues, messages, a forum post, announcements): destination link and platform, text as written, length against a limit, Copy and a Done tick, and Copy all.',
+    keywords: 'drafts texts to copy replies github issues messages forum post announcement copy button paste',
+    shape: `{
+  title?: string
+  kind?: string                // what they are: "Replies to post", "Announcements"
+  limit?: number               // the most characters each may have, unless an item sets its own
+  items: {
+    text: md                   // as it will be posted; Markdown is shown rendered and copied as plain text or as Markdown
+    title?: string             // "Reply to #412: the crash on start"
+    url?: url                  // where it goes: the issue, the thread, the submit page
+    where?: string             // the destination in words ("Issue #412 in acme/tidewater")
+    platform?: string          // "GitHub", "Reddit", "Hacker News", "LinkedIn": its icon is chosen from the url or this
+    limit?: number
+    note?: md                  // advice for this one, not part of the text ("Post it after the release")
+  }[]
+}`,
+    example: {
+      title: 'Announcing Tidewater 2.0',
+      kind: 'Posts to publish',
+      items: [
+        {
+          title: 'Show HN',
+          platform: 'Hacker News',
+          url: 'https://news.ycombinator.com/submit',
+          limit: 80,
+          text: 'Show HN: Tidewater 2.0, a backup tool that restores in one command',
+          note: 'Post on a weekday morning (US Eastern), and stay for the first hour of comments.',
+        },
+        {
+          title: 'r/selfhosted',
+          platform: 'Reddit',
+          url: 'https://www.reddit.com/r/selfhosted/submit',
+          text: 'I have been working on **Tidewater** for two years: encrypted, deduplicated backups to any S3 bucket or a plain folder, and one command to bring a whole machine back.\n\n2.0 adds:\n\n- a **web page** for browsing snapshots\n- restores that **resume** after a dropped connection\n- 4x faster first backups (a rewritten chunker)\n\nIt is MIT-licensed and a single binary. I would love to hear what breaks on your setup.',
+          note: 'Read the subreddit rules on self-promotion first: they ask for a flair.',
+        },
+        {
+          title: 'Reply to the 2.0 question',
+          platform: 'GitHub',
+          where: 'Issue #412 in acme/tidewater',
+          text: 'Thanks for the report. The crash on start comes from the old config file: 2.0 reads `repo.toml` instead of `config.json`.\n\nRunning `tidewater migrate` converts it in place and keeps a copy as `config.json.bak`. If it still fails after that, please paste the output of `tidewater doctor`.',
+        },
+        {
+          title: 'LinkedIn',
+          platform: 'LinkedIn',
+          url: 'https://www.linkedin.com/feed/',
+          limit: 3000,
+          text: 'After two years of evenings and weekends, Tidewater 2.0 is out.\n\nIt is the backup tool I wanted when my own laptop died: encrypted, small, and able to bring a machine back with one command.\n\nWhat I learned building it: restore speed matters more than backup speed, and nobody tests a restore until they need one.\n\nThe code is open source: link in the first comment.',
+        },
+      ],
+    },
+  },
+  {
+    id: 'template',
+    title: 'Fill-in template',
+    group: 'writing',
+    use: 'A text with {placeholders} filled in fields above it (text, long text, number, date or choice), previewed live with missing ones flagged, then copied, opened in mail or sent. For letters, requests and prompts.',
+    keywords: 'template placeholders form letter email message adapt prompt merge fields variables customise',
+    shape: `{
+  title?: string
+  kind?: string                // "Reference request"
+  template: string             // the text with {placeholders}: {name}, {company}; a {{double}} brace works too; a placeholder used twice is filled once
+  fields?: {
+    key: string                // the placeholder's name, as written between the braces ("company"); shown as its label unless one is given
+    label?: string
+    type?: "text" | "long" | "number" | "date" | "choice"   // text unless set
+    options?: string[]         // for a choice
+    value?: string             // the first value (a date as YYYY-MM-DD)
+    hint?: string              // shown in the empty box
+    optional?: boolean         // an empty one is left out instead of flagged
+  }[]                          // placeholders without a field here get a plain text field
+  to?: string                  // for an email: its address (the mail button opens a message with it)
+  subject?: string             // may have placeholders too
+}`,
+    example: {
+      title: 'Ask a former manager to be a reference',
+      kind: 'Email',
+      to: 'dana.okafor@example.com',
+      subject: 'Reference request: {your name}',
+      template: 'Dear {recipient},\n\nI hope you are well. I am applying for the {position} role at {company} and would be grateful if you would act as one of my references. We worked together at {previous company} from {start date} to {end date}, where I {achievement}.\n\nThe employer will contact you {how}, and they need to hear from you by {deadline}. I am happy to send my CV and the job description first, so that you know what they are looking for.\n\nThank you for considering it,\n{your name}',
+      fields: [
+        { key: 'recipient', label: 'Their first name', value: 'Dana' },
+        { key: 'your name', value: 'Sam Rivera' },
+        { key: 'position', label: 'The role', hint: 'Senior data analyst' },
+        { key: 'company', label: 'The new company', value: 'Brightwater Health' },
+        { key: 'previous company', value: 'Northfield Analytics' },
+        { key: 'start date', type: 'date', value: '2021-03-01' },
+        { key: 'end date', type: 'date', value: '2024-08-30' },
+        { key: 'achievement', type: 'long', hint: 'what you did that they will remember', value: 'built the forecasting dashboard the whole sales team used each week' },
+        { key: 'how', label: 'How they will contact them', type: 'choice', options: ['by email', 'by phone', 'through an online form'], value: 'by email' },
+        { key: 'deadline', type: 'date' },
+      ],
+    },
+  },
+  {
+    id: 'readability',
+    title: 'Readability',
+    group: 'writing',
+    use: 'A text’s readability worked out in the browser: Flesch ease, grade, Gunning fog and SMOG, reading time, long sentences, hard words and passive voice marked, paragraph grades, editable. English formulas.',
+    keywords: 'readability reading level flesch kincaid gunning fog smog plain language passive voice reading time',
+    shape: `{
+  title?: string
+  text: string                 // the text to score, as it is written (paragraphs by blank lines)
+  target_grade?: number        // the grade it should be at or under (8 for the general public)
+  language?: string            // "en" unless set: the formulas are English; for another language the card says the scores are rough
+  note?: md
+}`,
+    example: {
+      title: 'A notice to tenants, before and after plain-language edits',
+      target_grade: 8,
+      text: 'The tenant is hereby notified that the maintenance of the building’s heating infrastructure will be undertaken by the contractor on the dates specified below, and that access to individual apartments may be required in order that the necessary inspections can be performed in accordance with the relevant regulations.\n\nIf you are unable to be present on the day, a key can be left with the concierge. Your apartment will not be entered unless it is absolutely necessary.\n\nThe work will take about two days. You may notice that the hot water is turned off for a few hours each morning. We are sorry for the trouble this causes, and we thank you for your patience.',
+      note: 'The first paragraph is one sentence of 47 words and mostly passive. Splitting it and using plain verbs brings it from college level to about 8th grade.',
+    },
+  },
 ];
