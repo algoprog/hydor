@@ -9,6 +9,10 @@ import { niceTicks } from '../charts';
 import { calcFormula, HoverTip, niceStep, NumBox, parseFormula, SliderRow, useBoxWidth } from './data';
 import { localPoint } from '../../../lib/convZoom';
 import { Daylight } from './daylight';
+import { Moon } from './science-moon';
+import { PeriodicTable } from './science-periodic';
+import { Punnett } from './science-punnett';
+import { Telescope as TelescopeCalculator } from './science-telescope';
 import { ProbabilityTree } from './probability';
 
 // ---- the night sky ----------------------------------------------------------------------------------------------------
@@ -957,4 +961,8 @@ export const SCIENCE_UIS: Record<string, AnswerUiView> = {
   graph: Graph,
   'probability-tree': ProbabilityTree,
   daylight: Daylight,
+  'periodic-table': PeriodicTable,
+  punnett: Punnett,
+  moon: Moon,
+  telescope: TelescopeCalculator,
 };

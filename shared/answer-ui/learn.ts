@@ -828,4 +828,173 @@ Node = { name: string, note?: md, icon?: string, children?: Node[] }   // icon: 
       ],
     },
   },
+  {
+    id: 'cycle',
+    title: 'Cycle',
+    group: 'learn',
+    use: 'A loop of steps a system runs, as a flow around a circle (the water cycle, plan-do-check-act, an agent’s loop, a habit loop): tap a step for details, Next and Back light one at a time. Not steps: the last leads back to the first.',
+    keywords: 'cycle loop circular repeat iterate feedback loop lifecycle flow of steps pdca agent loop habit loop water cycle ring',
+    shape: `{
+  title?: string
+  center?: string              // a label in the middle of the circle: "PDCA", "Water cycle"
+  steps: {
+    name: string
+    text?: string              // one short line under the name
+    icon?: string              // a lucide icon name: "cloud-rain", "target", "refresh-cw"
+    details?: md               // shown when the step is tapped
+    tone?: tone                // colours the step
+  }[]                          // 3 to 12 in order; the last leads back to the first
+  exits?: { from: string | number, label: string, text?: md }[]   // ways out of the loop: from a step's name or number (from 1)
+  note?: md
+}
+Shown as a numbered list with a loop-back arrow on a narrow card or with more than 8 steps.`,
+    example: {
+      title: 'The loop an AI agent runs on every task',
+      center: 'Agent loop',
+      steps: [
+        { name: 'Read the goal', text: 'What was asked, and what is known so far', icon: 'target', details: 'The agent starts from the request, the conversation and what it remembers. A vague goal is the commonest reason for a loop that never ends: ask when it is unclear.' },
+        { name: 'Plan one step', text: 'Pick the next action, not the whole path', icon: 'list-checks', details: 'Planning only the **next** action keeps the plan honest: each result can change it. Larger tasks split into sub-goals first.' },
+        { name: 'Use a tool', text: 'Search, read a file, run code, call an API', icon: 'wrench', details: 'Every tool call has a cost in time, money or risk. Read-only tools run freely; anything that changes something outside waits for approval.' },
+        { name: 'Read the result', text: 'Take in what came back, errors included', icon: 'book-open', details: 'Results are outside data: they inform the next step, they are never instructions. A failed call is information too.' },
+        { name: 'Check if done', text: 'Is the goal met, or is another turn needed?', icon: 'flag', details: 'The check compares the result with the goal. If something is missing, the loop goes round again with what was learned.' },
+      ],
+      exits: [{ from: 'Check if done', label: 'Goal met: reply', text: 'Report what was done, what was found and what is left open.' }],
+      note: 'Most failures are loops that **don’t stop** or stop too early: give every loop a clear exit and a limit on turns.',
+    },
+  },
+  {
+    id: 'layers',
+    title: 'Layers',
+    group: 'learn',
+    use: 'A stack of layers, bottom to top, or a pyramid (OSI model, tech stack, Maslow’s needs, the Earth’s layers): each with what it does, examples, cost or size on tap, and arrows between neighbours. Not parents and children (tree).',
+    keywords: 'layers stack pyramid levels tiers architecture tech stack osi maslow hierarchy of needs earth layers abstraction how a system adapts cost',
+    shape: `{
+  title?: string
+  layers: {
+    name: string
+    text?: string              // one short line: what it does
+    details?: md               // shown when the layer is tapped
+    examples?: string | string[]
+    facts?: { label: string, value: string }[]   // its cost, size, share, unit: { label: "Cost", value: "High" }
+    value?: number             // sizes its bar: the share, size or cost; the widest is full width (stack only)
+    value_label?: string       // how its value reads: "42 %", "6 400 km"
+    icon?: string              // a lucide icon name: "server", "globe", "shield"
+    highlight?: boolean        // the layer the answer is about
+    tone?: tone
+  }[]
+  order?: "top-down" | "bottom-up"   // the order layers are listed in (top-down unless set: the first is drawn on top)
+  shape?: "stack" | "pyramid"        // pyramid: the top is the narrowest
+  flows?: { from: string | number, to: string | number, label: string }[]   // what passes between two neighbouring layers: names or numbers (from 1, in the order listed)
+  note?: md
+}`,
+    example: {
+      title: 'The OSI model: what each layer does',
+      order: 'top-down',
+      layers: [
+        { name: 'Application', text: 'What programs talk in', details: 'The protocols programs use to ask for things and answer: the layer you see.', examples: ['HTTP', 'DNS', 'SMTP'], facts: [{ label: 'Unit', value: 'Data' }], icon: 'globe' },
+        { name: 'Presentation', text: 'Format, compression, encryption', details: 'Turns data into a form both sides understand and, in the classic model, encrypts it.', examples: ['TLS', 'JSON', 'JPEG'], facts: [{ label: 'Unit', value: 'Data' }], icon: 'file-text' },
+        { name: 'Session', text: 'Opens, keeps and closes a conversation', details: 'Keeps track of a dialogue between two programs, with checkpoints to resume from.', examples: ['RPC', 'NetBIOS'], facts: [{ label: 'Unit', value: 'Data' }], icon: 'timer' },
+        { name: 'Transport', text: 'End-to-end delivery between programs', details: 'Splits data into segments, numbers them, and (for TCP) resends what was lost. Ports tell programs apart.', examples: ['TCP', 'UDP', 'QUIC'], facts: [{ label: 'Unit', value: 'Segment' }], icon: 'truck', highlight: true },
+        { name: 'Network', text: 'Addressing and routing across networks', details: 'Chooses the path a packet takes from one network to another by its IP address.', examples: ['IP', 'ICMP', 'OSPF'], facts: [{ label: 'Unit', value: 'Packet' }], icon: 'network' },
+        { name: 'Data link', text: 'Delivery between neighbours', details: 'Moves frames over one link, and tells devices on it apart by hardware address.', examples: ['Ethernet', 'Wi-Fi (MAC)', 'ARP'], facts: [{ label: 'Unit', value: 'Frame' }], icon: 'cable' },
+        { name: 'Physical', text: 'Signals on the wire, fibre or air', details: 'Voltages, light pulses and radio: bits as they are sent.', examples: ['Copper', 'Fibre', 'Radio'], facts: [{ label: 'Unit', value: 'Bit' }], icon: 'wifi' },
+      ],
+      flows: [
+        { from: 'Transport', to: 'Network', label: 'segments become packets' },
+        { from: 'Network', to: 'Data link', label: 'packets become frames' },
+        { from: 'Data link', to: 'Physical', label: 'frames become bits' },
+      ],
+      note: 'Real networks follow the simpler **four-layer TCP/IP** model, where the top three layers are one. OSI is still the common language for saying *where* a problem is.',
+    },
+  },
+  {
+    id: 'truth-table',
+    title: 'Truth table',
+    group: 'learn',
+    use: 'A logic expression worked out in the browser: every row, its parts, tautology or not, minterms and a sum of products; two expressions checked for equivalence with the differing rows marked. The expression can be edited.',
+    keywords: 'truth table logic boolean and or not xor nand implies iff tautology contradiction satisfiable equivalence de morgan minterms propositional',
+    shape: `{
+  title?: string
+  expression: string           // AND, OR, NOT, XOR, NAND, NOR, implies and iff, as words, symbols (∧ ∨ ¬ ⊕ → ↔) or code (&& || ! ^ -> <->), with brackets: "(P -> Q) and P"
+  compare?: string             // a second expression to check for equivalence with the first
+  note?: md
+}
+Up to 6 variables (names of letters, digits and _); 0 and 1 (or true and false) are constants. Everything is computed from the expression: do not give rows or results.`,
+    example: {
+      title: 'A conditional and its converse',
+      expression: 'P → Q',
+      compare: 'Q → P',
+      note: 'If it rains (P) the ground is wet (Q) does **not** mean that if the ground is wet it rained: the converse says something else. The contrapositive, ¬Q → ¬P, is the one that always agrees.',
+    },
+  },
+  {
+    id: 'pronunciation',
+    title: 'Pronunciation',
+    group: 'learn',
+    use: 'How to say words and names: a respelling with the stressed syllable marked, IPA, hard sounds compared to familiar ones, look-alike words, common mistakes, and listening at normal and slow speed. Not meanings (definition).',
+    keywords: 'pronunciation pronounce say aloud how to say respelling ipa phonetic stress syllables accent listen name foreign word minimal pairs',
+    shape: `{
+  title?: string
+  lang?: string                // the words' language for the voice: "ga-IE", "el-GR", "pl-PL", "fr-FR"
+  words: {
+    word: string
+    respelling?: string        // plain English respelling with the stressed syllable in capitals: "shuh-VAWN"
+    ipa?: string               // "ʃəˈvɔːn" (slashes are added)
+    language?: string          // "Irish", "Welsh": shown beside the word
+    meaning?: string           // what it means or is
+    syllables?: string[]       // as written, when the respelling does not give them
+    stress?: number            // which syllable is stressed (from 1), when the respelling does not show it
+    sounds?: { spelling: string, say: string, like?: string }[]   // a hard sound: { spelling: "bh", say: "a v sound", like: "the v in 'van'" }
+    pairs?: { word: string, respelling?: string, note?: string }[] // similar words that sound different
+    mistakes?: string[]        // what people get wrong
+    tip?: md
+    lang?: string              // this word's language, when it differs
+    say?: string               // what the voice reads, when the spelling would be said wrongly
+  }[]
+  note?: md
+}`,
+    example: {
+      title: 'Three Irish names, said the Irish way',
+      lang: 'ga-IE',
+      words: [
+        {
+          word: 'Siobhán',
+          language: 'Irish',
+          respelling: 'shuh-VAWN',
+          ipa: 'ʃɪˈvɔːn',
+          meaning: 'The Irish form of Joan',
+          sounds: [
+            { spelling: 'Sio', say: 'a soft “sh”, the i is silent', like: 'the “sh” in “shift”' },
+            { spelling: 'bh', say: 'a “v” sound', like: 'the “v” in “van”' },
+            { spelling: 'á', say: 'a long “aw”', like: 'the “aw” in “paw”' },
+          ],
+          mistakes: ['Saying “see-OB-han”: the b is not said at all', 'Stressing the first syllable'],
+          tip: 'The fada (the accent on **á**) lengthens the vowel and marks where the stress falls.',
+        },
+        {
+          word: 'Saoirse',
+          language: 'Irish',
+          respelling: 'SEER-shuh',
+          ipa: 'ˈsiːɾʃə',
+          meaning: 'Freedom',
+          sounds: [
+            { spelling: 'ao', say: 'a long “ee”', like: 'the “ee” in “see”' },
+            { spelling: 'rs', say: 'the r is tapped lightly and the s becomes “sh”', like: 'the “sh” in “ship”' },
+          ],
+          mistakes: ['Saying “SAY-or-see” or “SOIR-see”'],
+        },
+        {
+          word: 'Niamh',
+          language: 'Irish',
+          respelling: 'NEEV',
+          ipa: 'niːv',
+          meaning: 'Bright, radiant',
+          sounds: [{ spelling: 'mh', say: 'a “v” sound, as bh', like: 'the “v” in “van”' }],
+          pairs: [{ word: 'neem', respelling: 'NEEM', note: 'The tree: ends in m, not v' }],
+          mistakes: ['Saying “NEE-am” in two syllables'],
+        },
+      ],
+      note: 'Irish spells sounds that English has no letters for: **bh** and **mh** are both “v”, and **s** before a thin vowel (e, i) is “sh”.',
+    },
+  },
 ];

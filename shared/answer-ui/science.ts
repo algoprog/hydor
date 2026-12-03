@@ -209,4 +209,129 @@ Do not give any sun times: they are all computed from the place and date.`,
       note: 'In early December the sun sets **south of west**, over the sea. Check drone rules for archaeological sites before flying.',
     },
   },
+  {
+    id: 'periodic-table',
+    title: 'Periodic table',
+    group: 'science',
+    use: 'All 118 elements in their places, coloured by category or by a property with a scale, the elements the answer is about highlighted with notes; tap one for its card. The element data is built in.',
+    keywords: 'periodic table elements chemistry atomic number mass electronegativity melting boiling density metals noble gases halogens groups periods trends',
+    shape: `{
+  title?: string
+  highlight?: (string | number | { element: string | number, note?: md })[]   // the elements the answer is about: symbols ("Fe"), names ("iron") or atomic numbers (26), with a note each
+  color_by?: "category" | "mass" | "electronegativity" | "melting" | "boiling" | "density" | "year" | "state"   // category unless set
+  select?: string | number     // the element whose card is open
+  note?: md
+}
+Never give element data (mass, configuration, discoverer…): all of it is built in.`,
+    example: {
+      title: 'What is in a lithium-ion battery?',
+      color_by: 'category',
+      highlight: [
+        { element: 'Li', note: 'The lightest metal: its ions carry the charge between the electrodes.' },
+        { element: 'Co', note: 'In many cathodes (lithium cobalt oxide), for stable high energy.' },
+        { element: 'Ni', note: 'Raises capacity in NMC and NCA cathodes while using less cobalt.' },
+        { element: 'Mn', note: 'Cheap and safe: used in NMC cathodes and in manganese spinels.' },
+        { element: 'Fe', note: 'With phosphorus, the LFP cathode: long-lived, no cobalt or nickel.' },
+        { element: 'C', note: 'Graphite, the anode that holds lithium between its layers.' },
+        { element: 'P', note: 'In LFP cathodes, as phosphate.' },
+      ],
+      select: 'Li',
+      note: 'Lithium, cobalt and nickel are the metals that the supply of batteries depends on.',
+    },
+  },
+  {
+    id: 'punnett',
+    title: 'Punnett square',
+    group: 'science',
+    use: 'A genetic cross for one or two genes (Aa × Aa, AaBb × aabb), incomplete dominance, codominance or X-linked: the offspring square coloured by phenotype, with ratios and percentages computed; parents editable with buttons.',
+    keywords: 'punnett square genetics cross inheritance alleles dominant recessive genotype phenotype ratio mendel dihybrid x-linked carrier',
+    shape: `{
+  title?: string
+  cross: string                // the parents' genotypes: "Aa × Aa", "AaBb × aabb", "XᴬXᵃ × XᴬY" (or X^A X^a); capital letters are the dominant alleles
+  genes?: {                    // one per gene, in the order of the letters; for an X-linked cross, the one gene
+    letter: string             // "A"
+    trait?: string             // "Seed shape"
+    dominant?: string          // what the dominant allele shows: "Round"
+    recessive?: string         // "Wrinkled"
+    middle?: string            // what Aa shows when it is neither ("Pink", "Roan")
+    inheritance?: "complete" | "incomplete" | "codominant"   // complete dominance unless set
+  }[]
+  note?: md
+}
+Only the cross and the names of the traits: gametes, the square and the ratios are computed. For X-linked genes the mother (XX) and the father (XY) can come in either order.`,
+    example: {
+      title: 'Mendel’s dihybrid cross: round and yellow peas',
+      cross: 'AaBb × AaBb',
+      genes: [
+        { letter: 'A', trait: 'Seed shape', dominant: 'Round', recessive: 'Wrinkled' },
+        { letter: 'B', trait: 'Seed colour', dominant: 'Yellow', recessive: 'Green' },
+      ],
+      note: 'Two genes on different chromosomes are inherited independently, so the 16 squares give Mendel’s **9 : 3 : 3 : 1**. Try **AaBb × aabb**, a test cross, to see 1 : 1 : 1 : 1.',
+    },
+  },
+  {
+    id: 'moon',
+    title: 'Moon phases',
+    group: 'science',
+    use: 'The Moon over a month at a place: each day’s phase and illumination in a calendar, moonrise and moonset, the four phases’ times and the darkest nights marked, computed. For planning observing; one night is sky.',
+    keywords: 'moon phases lunar calendar full moon new moon moonrise moonset illumination dark nights astrophotography stargazing waxing waning month',
+    shape: `{
+  title?: string
+  place: string
+  url?: url                    // the place's page
+  lat: number
+  lng: number                  // east positive
+  timezone: string             // IANA: "Europe/Athens", "America/New_York"
+  month?: string               // "2026-12": the whole month
+  date?: date                  // or a first date...
+  days?: number                // ...and how many days from it (at most 62)
+  dates?: date[]               // or just these days
+  note?: md
+}
+Do not give phases, times or percentages: all are computed from the place and dates. Without month, date or dates it shows the current month there.`,
+    example: {
+      title: 'Dark nights for imaging in December',
+      place: 'Cherry Springs State Park, Pennsylvania',
+      url: 'https://en.wikipedia.org/wiki/Cherry_Springs_State_Park',
+      lat: 41.6628,
+      lng: -77.8225,
+      timezone: 'America/New_York',
+      month: '2026-12',
+      note: 'The Moon sets before dark around the **new moon on 9 December**: the nights marked dark are the ones to book for faint targets.',
+    },
+  },
+  {
+    id: 'telescope',
+    title: 'Telescope calculator',
+    group: 'science',
+    use: 'A telescope’s numbers, editable: per eyepiece (and Barlow) magnification, true field and exit pupil with warnings; limits and resolution; a camera’s field, ″/px and sampling for the seeing; fields against the Moon.',
+    keywords: 'telescope magnification eyepiece true field exit pupil barlow reducer focal ratio dawes limiting magnitude camera sensor image scale sampling seeing',
+    shape: `{
+  title?: string
+  name?: string                // the telescope: "Skymax 127 Maksutov-Cassegrain"
+  aperture: number             // mm
+  focal_length?: number        // mm: give this or focal_ratio
+  focal_ratio?: number         // 12 for f/12
+  eyepieces?: { name?: string, focal_length: number, field?: number }[]   // focal length in mm; apparent field in degrees (50 unless set)
+  barlow?: number              // a Barlow's or reducer's factor: 2, 0.63
+  camera?: { name?: string, sensor_width: number, sensor_height: number, pixel_size: number, factor?: number }   // sensor in mm, pixels in µm; factor: a reducer or Barlow in front of the camera (1 unless set)
+  seeing?: number              // arcseconds: 2 is good, 4 poor
+  note?: md
+}
+Only inputs: every figure is computed.`,
+    example: {
+      title: 'A 127 mm Maksutov-Cassegrain for planets and the Moon',
+      name: 'Sky-Watcher Skymax 127 (Maksutov-Cassegrain)',
+      aperture: 127,
+      focal_length: 1500,
+      eyepieces: [
+        { name: '25 mm Plössl', focal_length: 25, field: 50 },
+        { name: '10 mm Plössl', focal_length: 10, field: 50 },
+      ],
+      barlow: 2,
+      camera: { name: 'ZWO ASI294MC', sensor_width: 19.1, sensor_height: 13, pixel_size: 4.63 },
+      seeing: 3,
+      note: 'The 10 mm with the Barlow is **300×**: more than this aperture can show. 150× is the practical limit for most nights.',
+    },
+  },
 ];
