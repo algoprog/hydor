@@ -1,4 +1,4 @@
-// Answer UIs for food and fitness: recipes, nutrition labels, meal plans, workouts.
+// Answer UIs for food, fitness and health: recipes, nutrition labels, meal plans, workouts, lab results, medicines, sleep, pace.
 import type { AnswerUiSpec } from './types.ts';
 
 export const FOOD: AnswerUiSpec[] = [
@@ -309,6 +309,137 @@ Ingredient = { item: string, amount?: number, unit?: string, note?: string }   /
       pattern: 'box',
       rounds: 8,
       note: 'Sit upright with your shoulders loose and breathe through your nose. Follow the circle: it grows as you breathe in, stays while you hold, and shrinks as you breathe out.',
+    },
+  },
+  {
+    id: 'lab-results',
+    title: 'Lab results',
+    group: 'food',
+    use: 'Blood or other test results: each marker on its reference range (low, in range, high), out-of-range ones first with what they mean, earlier results as a trend, grouped by panel.',
+    keywords: 'lab results blood test bloodwork reference range cholesterol glucose hba1c thyroid tsh liver kidney cbc blood count vitamin d ferritin normal range checkup',
+    shape: `{
+  title?: string               // "Blood test, 12 November"
+  date?: date                  // when the sample was taken
+  panels?: { name: string, markers: Marker[] }[]   // blood count, lipids, liver, kidney, thyroid…
+  markers?: Marker[]           // or one list, each marker with its own panel
+  note?: md
+}
+Marker = { name: string, value: number, unit?: string, low?: number, high?: number, range?: string, criticalLow?: number, criticalHigh?: number, meaning?: md, moves?: md, earlier?: ({ date: date, value: number } | number)[], panel?: string }
+// The reference range is low and high, or written as range ("4.0–5.6", "< 5.2", "> 1.0"). Whether a value is low, in range or high is worked out from the range, so give the lab's own range, not a verdict.
+// criticalLow / criticalHigh are optional limits past which the bar turns urgent. meaning: what it is in plain words (and what the result suggests); moves: what raises or lowers it. earlier: oldest first.`,
+    example: {
+      title: 'Blood test, 12 November',
+      date: '2026-11-12',
+      panels: [
+        { name: 'Blood count', markers: [
+          { name: 'Hemoglobin', value: 12.9, unit: 'g/dL', low: 13.5, high: 17.5, meaning: 'The protein in red cells that carries oxygen. A little low can mean iron shortage, blood loss or simply a recent illness.', moves: 'Iron, B12 and folate intake, heavy periods or bleeding, altitude, hydration.', earlier: [{ date: '2025-11-10', value: 14.2 }, { date: '2026-05-08', value: 13.6 }] },
+          { name: 'White blood cells', value: 6.2, unit: '×10⁹/L', low: 4.5, high: 11, earlier: [5.8, 6.9] },
+          { name: 'Platelets', value: 245, unit: '×10⁹/L', low: 150, high: 450 },
+        ] },
+        { name: 'Lipids', markers: [
+          { name: 'Total cholesterol', value: 5.6, unit: 'mmol/L', range: '< 5.2', meaning: 'All the cholesterol in the blood, good and bad together.', moves: 'Saturated fat and fibre in the diet, weight, exercise, family history.', earlier: [{ date: '2025-11-10', value: 5.9 }, { date: '2026-05-08', value: 5.7 }] },
+          { name: 'LDL cholesterol', value: 3.6, unit: 'mmol/L', range: '< 3.4', meaning: 'The “bad” cholesterol that builds up in artery walls.', moves: 'Saturated fat, soluble fibre, exercise, statins.', earlier: [4.0, 3.8] },
+          { name: 'HDL cholesterol', value: 1.4, unit: 'mmol/L', range: '> 1.0', meaning: 'The “good” cholesterol that carries it away. Higher is better.' },
+          { name: 'Triglycerides', value: 1.1, unit: 'mmol/L', range: '< 1.7' },
+        ] },
+        { name: 'Thyroid', markers: [
+          { name: 'TSH', value: 5.1, unit: 'mIU/L', low: 0.4, high: 4.0, meaning: 'The signal your pituitary sends to the thyroid. A raised TSH with normal T4 is often an early sign of an underactive thyroid and is usually rechecked in 6 to 8 weeks.', moves: 'Illness, some medicines, biotin supplements, time of day.', earlier: [{ date: '2025-11-10', value: 3.2 }, { date: '2026-05-08', value: 4.1 }] },
+          { name: 'Free T4', value: 1.1, unit: 'ng/dL', low: 0.8, high: 1.8 },
+        ] },
+        { name: 'Metabolic', markers: [
+          { name: 'Fasting glucose', value: 5.4, unit: 'mmol/L', low: 3.9, high: 5.6 },
+          { name: 'HbA1c', value: 5.8, unit: '%', range: '< 5.7', meaning: 'Your average blood sugar over about three months. 5.7 to 6.4 % is the “prediabetes” range.', moves: 'Sugar and refined carbohydrates, weight, exercise, sleep.', earlier: [5.5, 5.6] },
+          { name: 'Potassium', value: 4.2, unit: 'mmol/L', low: 3.5, high: 5.1, criticalLow: 2.8, criticalHigh: 6.2 },
+          { name: 'Creatinine', value: 0.9, unit: 'mg/dL', low: 0.7, high: 1.3 },
+          { name: 'ALT', value: 28, unit: 'U/L', low: 7, high: 56 },
+        ] },
+      ],
+      note: 'Fasting for 12 hours before the sample was taken.',
+    },
+  },
+  {
+    id: 'medications',
+    title: 'Medication schedule',
+    group: 'food',
+    use: 'Medicines with doses and times: today\'s doses to tick off, the next dose against the clock, the week as a grid, with or without food, notes, and refill dates from the supply.',
+    keywords: 'medication medicine pills tablets doses schedule reminder prescription antibiotic supplements vitamins refill pharmacy course pill tracker',
+    shape: `{
+  title?: string
+  start?: date                 // the first day of courses with no start of their own: the day the card was first opened
+  medicines: Medicine[]
+  note?: md
+}
+Medicine = { name: string, dose?: string, times: string[], food?: "with" | "without" | "either", from?: date, to?: date, days?: number, weekdays?: string[], supply?: number, supplyOn?: date, perDose?: number, purpose?: string, note?: md }
+// times: "morning" | "noon" | "afternoon" | "evening" | "bedtime", or clock times ("08:00", "8 pm"): one entry for each dose of the day.
+// A course is from and to (or from and days, counting the first day; without from it starts the day the card was opened); leave all out for a medicine taken for good.
+// weekdays: only these days ("Mon", "Thu"), for a medicine not taken every day.
+// supply: how many tablets (or doses) are left, counted on supplyOn (today unless given); perDose: how many of them each dose uses (1 unless set). The refill date is worked out from them.
+// note: what not to mix it with, side effects to watch for.`,
+    example: {
+      title: 'My medicines',
+      medicines: [
+        { name: 'Amoxicillin', dose: '500 mg capsule', times: ['08:00', '14:00', '22:00'], food: 'with', days: 7, purpose: 'Chest infection', note: 'Finish the whole course even when you feel better. Do not take with alcohol.' },
+        { name: 'Levothyroxine', dose: '75 mcg tablet', times: ['07:00'], food: 'without', supply: 40, purpose: 'Thyroid', note: 'Take it with water, 30 to 60 minutes before breakfast and at least 4 hours apart from calcium or iron.' },
+        { name: 'Metformin', dose: '500 mg tablet', times: ['morning', 'evening'], food: 'with', supply: 56, purpose: 'Blood sugar' },
+        { name: 'Vitamin D', dose: '2,000 IU', times: ['noon'], food: 'with', weekdays: ['Mon', 'Wed', 'Fri'], supply: 30, purpose: 'Supplement' },
+        { name: 'Ibuprofen', dose: '200 mg', times: ['bedtime'], food: 'with', days: 3, note: 'Only if the pain is bad. Not together with other anti-inflammatory painkillers.' },
+      ],
+    },
+  },
+  {
+    id: 'sleep',
+    title: 'Sleep times',
+    group: 'food',
+    use: 'Bedtimes for a wake-up time, or wake-up times for going to sleep now or at a set time, in 90-minute sleep cycles with the hours each gives; the recommended ones marked.',
+    keywords: 'sleep cycles bedtime calculator wake up time alarm nap hours of sleep go to sleep now what time should i go to bed',
+    shape: `{
+  title?: string
+  mode?: "wake" | "now" | "at"   // wake: bedtimes for a wake-up time (the default); now: wake-up times for going to sleep now; at: for going to sleep at bed
+  wake?: time                    // the time to wake up at, "06:30"
+  bed?: time                     // the time you go to sleep, for mode "at"
+  cycleMinutes?: number          // the length of one sleep cycle: 90 unless set
+  fallAsleepMinutes?: number     // the time it takes you to fall asleep: 15 unless set
+  note?: md
+}`,
+    example: {
+      title: 'When should I sleep?',
+      mode: 'wake',
+      wake: '06:30',
+      cycleMinutes: 90,
+      fallAsleepMinutes: 15,
+      note: 'Waking at the end of a cycle, in light sleep, feels easier than being woken from deep sleep. The cycle length varies from person to person (80 to 110 minutes), so adjust it if you still wake groggy.',
+    },
+  },
+  {
+    id: 'pace',
+    title: 'Pace calculator',
+    group: 'food',
+    use: 'Any two of distance, time and pace give the third, for running (km or miles), cycling (speed) and swimming (per 100 m), with splits and predicted times for other race distances.',
+    keywords: 'pace calculator running pace speed splits race predictor 5k 10k half marathon marathon finish time minutes per km per mile riegel training paces',
+    shape: `{
+  title?: string
+  sport?: "run" | "bike" | "swim"    // run unless set
+  units?: "metric" | "imperial"      // km or miles; metres or yards for swimming (metric unless set)
+  distance?: number | string         // a number in that unit, or words: "10 km", "half marathon", "6.2 mi"
+  time?: string                      // "50:00", "1:45:30", "25 min"
+  pace?: string                      // per km or mile: "5:00"; per 100 m for swimming; the speed for cycling: "30"
+  training?: { label: string, pace: string, note?: string }[]   // paces to train at ("Easy", "5:50–6:20"), in the same unit as the card opens in
+  note?: md
+}
+// Give two of distance, time and pace: the third is worked out. Give all three and the pace is worked out from the other two.`,
+    example: {
+      title: 'Sub-50 10K',
+      sport: 'run',
+      units: 'metric',
+      distance: '10 km',
+      time: '49:30',
+      training: [
+        { label: 'Easy run', pace: '5:50–6:20', note: 'You can hold a conversation' },
+        { label: 'Tempo', pace: '4:55–5:05', note: 'Comfortably hard, 20 to 30 minutes' },
+        { label: 'Intervals', pace: '4:35–4:45', note: '1 km repeats with 2 minutes of jogging' },
+        { label: 'Long run', pace: '5:45–6:10' },
+      ],
+      note: 'Predictions assume you have trained for the longer distances too: the further the race, the more they flatter an untrained runner.',
     },
   },
 ];

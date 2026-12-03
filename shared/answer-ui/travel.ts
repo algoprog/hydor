@@ -482,4 +482,112 @@ Icon = "sun" | "partly" | "cloud" | "rain" | "showers" | "storm" | "snow" | "sle
       stats: { time: '4–5 h up' },
     },
   },
+  {
+    id: 'packing-list',
+    title: 'Packing list',
+    group: 'travel',
+    use: 'Things to pack in groups, with amounts that scale with the length of stay, items that rain, hiking or other plans switch off, weights against a luggage limit, ticks and copy as text. Not a plain checklist.',
+    keywords: 'packing list pack suitcase luggage carry-on what to bring what to pack clothes toiletries weight limit baggage',
+    shape: `{
+  title?: string
+  days?: number                // the length of the trip: the amounts follow it (7 unless set)
+  limit?: string | number      // the luggage limit: "23 kg", "50 lb", or a number of kilograms
+  options?: { id: string, label: string, on?: boolean }[]   // weather and activities that bring things in or leave them out: "Rain", "Hiking", "Beach"
+  groups: { name: string, items: (Item | string)[] }[]
+  note?: md
+}
+Item = { name: string, qty?: number, perDay?: number, max?: number, weight?: string | number, for?: string | string[], note?: string, packed?: boolean }
+// How many to pack: perDay (1 is one a day, 0.5 one for every two days) times the days, rounded up, plus qty (a spare); with no perDay, qty alone (1 unless set); max caps it.
+// weight is one item's: "250 g", "1.2 kg", "8 oz" (a bare number is grams); the total is worked out against limit.
+// for: the option ids (or labels) an item belongs to: it shows when any of them is on. Items without it always show.`,
+    example: {
+      title: 'Lisbon in March',
+      days: 5,
+      limit: '10 kg',
+      options: [{ id: 'rain', label: 'Rain', on: true }, { id: 'walking', label: 'Long walks', on: true }, { id: 'evening', label: 'Dinners out', on: false }],
+      groups: [
+        { name: 'Clothes', items: [
+          { name: 'T-shirts', perDay: 0.8, max: 6, weight: '150 g' },
+          { name: 'Underwear', perDay: 1, qty: 1, weight: '60 g' },
+          { name: 'Socks', perDay: 1, qty: 1, weight: '50 g' },
+          { name: 'Light sweater', qty: 2, weight: '400 g' },
+          { name: 'Jeans or trousers', perDay: 0.4, weight: '600 g' },
+          { name: 'Rain jacket', for: 'rain', weight: '350 g', note: 'Showers are common in March' },
+          { name: 'Comfortable walking shoes', for: ['walking'], weight: '900 g', note: 'The hills and cobbles are hard on thin soles' },
+          { name: 'Smart outfit', for: 'evening', weight: '700 g' },
+        ] },
+        { name: 'Toiletries', items: [
+          { name: 'Toothbrush and paste', weight: '80 g' },
+          { name: 'Sunscreen', weight: '100 g' },
+          { name: 'Shampoo (travel size)', weight: '100 g' },
+        ] },
+        { name: 'Documents and money', items: ['Passport or ID card', 'Travel insurance details', { name: 'Cards and some cash', note: 'Small shops still prefer cash' }] },
+        { name: 'Tech', items: [
+          { name: 'Phone charger', weight: '90 g' },
+          { name: 'Power bank', weight: '300 g' },
+          { name: 'Umbrella', for: 'rain', weight: '250 g' },
+        ] },
+        { name: 'Health', items: [{ name: 'Blister plasters', weight: '30 g', for: 'walking' }, { name: 'Regular medicines', note: 'In the original box, in your hand luggage' }] },
+      ],
+      note: 'Pack the heaviest things near the wheels and keep medicines, documents and a change of underwear in the bag that stays with you.',
+    },
+  },
+  {
+    id: 'climate',
+    title: 'Climate by month',
+    group: 'travel',
+    use: 'A place\'s typical climate by month: high and low temperatures as range bars, rainfall, sunshine, sea temperature, best months marked with why; °C/°F toggles, places on tabs. Not a forecast.',
+    keywords: 'climate average temperature best time to visit when to go rainfall rainy season sunshine sea temperature seasons crowds',
+    shape: `{
+  title?: string
+  places: Place[]              // one place, or several to switch between
+  units?: { temp?: "C" | "F", rain?: "mm" | "in" }   // the units the numbers are in (C and mm unless set); the reader can switch
+  source?: { name: string, url?: url }
+  note?: md
+}
+Place = { name: string, high: number[], low: number[], rain?: number[], rainDays?: number[], sun?: number[], sea?: number[], humidity?: number[], crowds?: ("low" | "medium" | "high")[], prices?: ("low" | "medium" | "high")[], best?: ({ months: string, why?: string } | string)[], note?: md }
+// Each list has twelve numbers, January first: high and low are average daily temperatures; rain is the month's total, rainDays the days with rain; sun is the average hours of sunshine a day; sea is the sea temperature; humidity is in %.
+// best: the months to go as words ("May–Jun", "Sep, Oct") with why ("warm, dry and before the summer crowds"). Leave it out and the best months are worked out from the numbers.`,
+    example: {
+      title: 'When to go',
+      units: { temp: 'C', rain: 'mm' },
+      places: [
+        {
+          name: 'Lisbon',
+          high: [15, 16, 18, 20, 23, 26, 28, 29, 27, 23, 18, 15],
+          low: [8, 9, 10, 12, 14, 16, 18, 18, 17, 15, 11, 9],
+          rain: [111, 76, 109, 54, 44, 16, 3, 4, 33, 62, 93, 103],
+          rainDays: [9, 8, 9, 8, 6, 3, 1, 1, 4, 8, 9, 10],
+          sun: [5, 6, 7, 9, 10, 11, 12, 11, 9, 7, 5, 4.7],
+          sea: [15, 14, 15, 16, 17, 18, 20, 21, 21, 20, 18, 16],
+          humidity: [77, 74, 70, 67, 64, 60, 56, 57, 62, 70, 76, 78],
+          crowds: ['low', 'low', 'medium', 'medium', 'high', 'high', 'high', 'high', 'high', 'medium', 'low', 'low'],
+          prices: ['low', 'low', 'medium', 'medium', 'high', 'high', 'high', 'high', 'high', 'medium', 'low', 'low'],
+          best: [{ months: 'Apr–May', why: 'Warm, bright and not yet crowded or expensive' }, { months: 'Sep–Oct', why: 'The sea is at its warmest and the summer crowds have gone' }],
+        },
+        {
+          name: 'Athens',
+          high: [13, 14, 17, 21, 26, 31, 34, 34, 29, 24, 19, 15],
+          low: [6, 6, 8, 11, 16, 20, 23, 23, 19, 15, 11, 8],
+          rain: [54, 40, 41, 26, 21, 8, 4, 6, 12, 45, 57, 68],
+          rainDays: [9, 8, 7, 5, 4, 2, 1, 1, 3, 6, 8, 10],
+          sun: [4.5, 5.5, 6.5, 8, 10, 12, 12, 11, 9, 6.5, 5, 4],
+          sea: [16, 15, 15, 16, 19, 23, 25, 26, 25, 22, 20, 17],
+          crowds: ['low', 'low', 'medium', 'high', 'high', 'high', 'high', 'high', 'high', 'medium', 'low', 'low'],
+          best: [{ months: 'Apr–May', why: 'Mild days for the ruins and wildflowers on the hills' }, { months: 'Oct', why: 'Warm sea and softer light' }],
+        },
+        {
+          name: 'Reykjavik',
+          high: [2, 3, 4, 6, 10, 12, 14, 13, 10, 7, 4, 2],
+          low: [-3, -2, -1, 1, 4, 7, 9, 8, 5, 2, -1, -3],
+          rain: [77, 72, 82, 58, 44, 50, 52, 62, 67, 86, 73, 79],
+          rainDays: [18, 17, 18, 16, 13, 12, 13, 14, 16, 18, 17, 19],
+          sun: [1.2, 2.9, 4.2, 5.2, 6.2, 6, 5.6, 5, 3.7, 2.5, 1.4, 0.5],
+          sea: [5, 4, 4, 5, 7, 9, 11, 11, 10, 8, 6, 5],
+          best: [{ months: 'Jun–Aug', why: 'The midnight sun and every road open' }, { months: 'Sep–Mar', why: 'The northern lights, if you can take the dark and cold' }],
+        },
+      ],
+      source: { name: 'Typical monthly averages, rounded' },
+    },
+  },
 ];
