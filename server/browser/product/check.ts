@@ -8,7 +8,7 @@ import type { SearchResult } from '../../search/types.ts';
 import { htmlMarkdown } from '../../web/fetch.ts';
 import { gatherData, productOfHtml } from '../../web/product-data.ts';
 import { cleanUrl, isAffiliateHop } from './clean-url.ts';
-import { idKey, matchOf, nearName, siteOf, speaksOf, type Match } from './match.ts';
+import { idKey, matchOf, nearName, sameShop, siteOf, speaksOf, type Match } from './match.ts';
 import { batches, keepPoints, pointsAnswer, pointsPrompt, type PointSource, type RawPoint } from './points.ts';
 import { queriesFor, shortName } from './queries.ts';
 import { matchingRecalls, recallsUrl } from './recalls.ts';
@@ -52,7 +52,7 @@ const EXCERPTS = 8;
 
 /** Sites that are no shops. */
 const NO_SHOP = /(^|\.)(reddit\.com|youtube\.com|youtu\.be|wikipedia\.org|facebook\.com|x\.com|twitter\.com|tiktok\.com|instagram\.com|pinterest\.[a-z.]+|quora\.com|stackexchange\.com|medium\.com|linkedin\.com)$/;
-/** Sites whose pages say nothing in their words to a server. */
+/** Sites whose pages say nothing in their words to a server, and whose posts are not quoted from the search either. */
 const NO_WORDS = /(^|\.)(youtube\.com|youtu\.be|tiktok\.com|instagram\.com|facebook\.com|pinterest\.[a-z.]+|x\.com|twitter\.com)$/;
 
 const hostOf = (url: string) => {
@@ -94,6 +94,8 @@ const why = (e: unknown) => ((e as Error)?.message ?? String(e)).slice(0, 300);
 export async function runCheck(input: CheckInput, env: CheckEnv, o: { now: number; signal: AbortSignal; onChange?: (c: ShopCheck) => void }): Promise<ShopCheck> {
   const p = input.product;
   const own = siteOf(p.url);
+  /** The page's own shop, which is neither another shop nor an independent voice. */
+  const theirs = (address: string) => sameShop(address, p.url);
   const { signal } = o;
   const check: ShopCheck = {
     key: p.key,
@@ -131,7 +133,7 @@ export async function runCheck(input: CheckInput, env: CheckEnv, o: { now: numbe
     const r = await env.search(text, { categories: cats, k, signal });
     if (r.credits !== undefined) check.used.credits = (check.used.credits ?? 0) + r.credits;
     // The page's own shop is not another shop, nor an independent voice.
-    return r.results.filter((x) => webPage(x.url) && siteOf(x.url) !== own);
+    return r.results.filter((x) => webPage(x.url) && !theirs(x.url));
   }
 
   /** Pages fetched once each, however many parts want them; each fetch counts against one of the two allowances. */
@@ -152,7 +154,7 @@ export async function runCheck(input: CheckInput, env: CheckEnv, o: { now: numbe
   /** A page that rates the item and sells nothing in its data counts as a reviewer. */
   function reviewer(host: string, product: Product | null, html: string) {
     const score = product?.rating?.value ?? reviewScores(gatherData(html).jsonld)[0];
-    if (score !== undefined && siteOf(host) !== own && !ratings.reviewers.some((r) => siteOf(r.host) === siteOf(host))) ratings.reviewers.push({ host, value: score });
+    if (score !== undefined && !theirs(host) && !ratings.reviewers.some((r) => siteOf(r.host) === siteOf(host))) ratings.reviewers.push({ host, value: score });
   }
 
   const titleMatch = (r: SearchResult) => matchOf(p, { name: '', title: r.title });
@@ -196,12 +198,12 @@ export async function runCheck(input: CheckInput, env: CheckEnv, o: { now: numbe
       const address = cleanUrl(r.url);
       const page = address ? await load(address, 'shop') : null;
       part('shops', { state: 'working', step: 'read', done: ++done, total: chosen.length });
-      if (!address || (page && (siteOf(page.url) === own || oneOff(page.url)))) return;
+      if (!address || (page && (theirs(page.url) || oneOff(page.url)))) return;
       /** The link shown: the search's own address, unless the page moved to another shop or the address was a redirect. */
       const link = (landed: boolean) => {
         const to = page ? cleanUrl(page.url) : null;
         const shown = to && (isAffiliateHop(address) || (landed && siteOf(to) !== siteOf(address))) ? to : address;
-        return isAffiliateHop(shown) || siteOf(shown) === own ? null : shown;
+        return isAffiliateHop(shown) || theirs(shown) ? null : shown;
       };
       const unread = (match: Match | null) => {
         const url = link(false);
@@ -263,7 +265,7 @@ export async function runCheck(input: CheckInput, env: CheckEnv, o: { now: numbe
       const url = cleanUrl(r.url);
       const page = url ? await load(url, 'read') : null;
       part('owners', { state: 'working', step: 'read', done: ++done, total: chosen.length });
-      if (!url || !page || siteOf(page.url) === own) return null;
+      if (!url || !page || theirs(page.url)) return null;
       const product = productOfHtml(page.html, page.url);
       const same = matchOf(p, { name: product?.name ?? '', brand: product?.brand, gtin: product?.gtin, mpn: product?.mpn, title: r.title });
       if (same && !product?.offers.length) reviewer(hostOf(url), product, page.html);
@@ -301,7 +303,7 @@ export async function runCheck(input: CheckInput, env: CheckEnv, o: { now: numbe
     ]);
     signal.throwIfAborted();
     const excerpts = faults.results
-      .filter((r) => r.snippet.length >= 40 && about(r))
+      .filter((r) => r.snippet.length >= 40 && about(r) && !NO_WORDS.test(hostOf(r.url)))
       .map((r) => ({ r, url: cleanUrl(r.url) }))
       .filter((x): x is { r: SearchResult; url: string } => !!x.url && !isAffiliateHop(x.url) && !owners.sources.some((s) => s.url === x.url))
       .slice(0, EXCERPTS)

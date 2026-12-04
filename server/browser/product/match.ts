@@ -8,6 +8,8 @@ export interface Identity {
   brand?: string;
   gtin?: string;
   mpn?: string;
+  /** The page's own address: a set or model number in it is the product's, though its name leaves it out. */
+  url?: string;
 }
 
 export type Match = 'same' | 'probably';
@@ -39,7 +41,9 @@ function wordsOf(s: string): string[] {
   for (const chunk of s.replace(/\+/g, ' plus ').split(/[^\p{L}\p{N}./_-]+/u)) {
     const c = chunk.replace(/^[./_-]+|[./_-]+$/g, '');
     if (!c) continue;
-    if (/\d/.test(c)) out.push(c.replace(/[./_-]+/g, ''));
+    // "WH1000XM5/B": what follows the bar after a model number is its colour.
+    const model = c.replace(/^(?=[^/]*\d)(?=[^/]*\p{L})([^/]{5,})\/\p{L}{1,3}$/u, '$1');
+    if (/\d/.test(c)) out.push(model.replace(/[./_-]+/g, ''));
     else out.push(...c.split(/[./_-]+/));
   }
   return out.filter(Boolean);
@@ -49,7 +53,7 @@ function wordsOf(s: string): string[] {
 const QUALIFIERS = new Set(['pro', 'plus', 'max', 'mini', 'lite', 'ultra', 'se', 'fe', 'air', 'neo', 'slim', 'ii', 'iii', 'iv']);
 
 const STOP = new Set(
-  'the and for with from new set pack of in on to a an or buy price online shop store sale offer best official original genuine edition model black white blue red green grey gray silver gold pink beige yellow purple orange brown color colour der die das und mit fur neu le la les et avec pour el los con para και με για'.split(' '),
+  'the and for with from new set pack of in on to a an or buy price online shop store sale offer best official original genuine edition model colors colours colour black white blue red green grey gray silver gold pink beige yellow purple orange brown color colour der die das und mit fur neu le la les et avec pour el los con para και με για'.split(' '),
 );
 
 /** A model written apart, closed up: "SM 7 dB" is sm7db and "SM 7 B" sm7b, not the 7 that both have. */
@@ -140,7 +144,10 @@ export function matchOf(ours: Identity, theirs: Identity & { title?: string }): 
   if (hasMpn) return 'probably';
   if (model.length) return model.every((w) => standsIn(w, words)) ? 'probably' : null;
   const rare = nameWords(ours.name, ours.brand);
-  return rare.length >= 2 && rare.every((w) => words.includes(w)) ? 'probably' : null;
+  if (rare.length < 2 || !rare.every((w) => words.includes(w))) return null;
+  // With words alone to go by, another set or part number makes it another item (an Eiffel Tower 21019 beside 10307's page).
+  const known = idKey(`${ours.name} ${ours.url ?? ''}`);
+  return words.some((w) => /^\d{4,6}$/.test(w) && !/^(19|20)\d\d$/.test(w) && !known.includes(w)) ? null : 'probably';
 }
 
 /** A host as a shop: its registrable domain ("www.shop.co.uk" and "m.shop.co.uk" are shop.co.uk). */
@@ -196,4 +203,21 @@ export function nearName(address: string, names: (string | undefined)[]): boolea
     const name = idKey(n);
     return name.length >= 6 && label.length >= 5 && oneLetterOff(label, name);
   });
+}
+
+/**
+ * Whether an address is the page's own shop's: its site, the same name under another country's ending (thomann.it beside
+ * thomann.de), or a help desk under its name (shop.zendesk.com). None of these is another shop or an independent voice.
+ */
+export function sameShop(address: string, pageUrl: string): boolean {
+  const own = siteOf(pageUrl);
+  const site = siteOf(address);
+  if (site === own) return true;
+  const name = own.split('.')[0];
+  if (name.length < 4) return false;
+  let host = address;
+  try {
+    host = new URL(address.includes('://') ? address : `https://${address}`).hostname;
+  } catch {}
+  return host.toLowerCase().split('.').slice(0, -1).includes(name);
 }
