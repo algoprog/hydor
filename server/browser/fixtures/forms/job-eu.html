@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Application form</title>
+<style>body{font-family:sans-serif;margin:24px;max-width:640px}label,.row{display:block;margin:10px 0}fieldset{margin:12px 0}input[type=text],input[type=email],input[type=tel],input[type=url],input[type=date],input[type=number],textarea,select{display:block;width:360px}</style></head>
+<body>
+<h1>Application</h1><form action="/send" method="post">
+<label for="name">Full name</label><input type="text" id="name" name="name" >
+<label for="mail">E-mail address</label><input type="email" id="mail" name="mail" >
+<label for="pyears">Years of experience with Python</label><input type="number" id="pyears" name="pyears" min="0" max="50">
+<fieldset><legend>Which of these languages do you speak?</legend><label><input type="checkbox" name="langs" value="0" > English</label><label><input type="checkbox" name="langs" value="1" > French</label><label><input type="checkbox" name="langs" value="2" > Greek</label><label><input type="checkbox" name="langs" value="3" > Estonian</label><label><input type="checkbox" name="langs" value="4" > German</label></fieldset>
+<fieldset><legend>Your level of English</legend><label><input type="radio" name="english" value="0" > Basic</label><label><input type="radio" name="english" value="1" > Intermediate</label><label><input type="radio" name="english" value="2" > Fluent</label><label><input type="radio" name="english" value="3" > Native</label></fieldset>
+<label for="k8s">Have you used Kubernetes at work or listed it among your skills?</label><select id="k8s" name="k8s" ><option value="">Select…</option><option>Yes</option><option>No</option></select>
+<label for="certs">Professional certifications</label><input type="text" id="certs" name="certs" >
+<label for="notice">Notice period</label><input type="text" id="notice" name="notice" >
+<label for="expect">Salary expectation (EUR, gross per year)</label><input type="number" id="expect" name="expect" >
+<label for="start">Earliest possible start date</label><input type="date" id="start" name="start" >
+<label><input type="checkbox" name="certify" required> I certify that the information given is true and complete</label>
+<p><button type="submit">Send application</button></p>
+</form>
+</body></html>

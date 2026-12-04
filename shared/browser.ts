@@ -5,6 +5,7 @@ import type { DefaultOffer } from './default-offer.ts';
 import type { PageHighlight } from './highlights.ts';
 import type { AgentPointer } from './pointer.ts';
 import type { SerpSettings } from './serp.ts';
+import type { TabForm } from './page-forms.ts';
 import type { SimplifyLevel, TabPaper, TabReading, TabTerms } from './reading.ts';
 
 /** One tab of a session's browser. */
@@ -44,6 +45,8 @@ export interface BrowserTab {
   terms?: TabTerms;
   /** Its page is a paper (server/browser/reading/paper.ts): the address bar shows the Paper chip. */
   paper?: TabPaper;
+  /** Its page has a long form (server/browser/forms-offer.ts): the address bar offers Fill this form. */
+  form?: TabForm;
 }
 
 /** A page's translation in your own browsing (server/browser/translate.ts). */

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Senior Data Engineer: application</title>
+<style>body{font-family:sans-serif;margin:24px;max-width:640px}label,.row{display:block;margin:10px 0}fieldset{margin:12px 0}input[type=text],input[type=email],input[type=tel],input[type=url],input[type=date],input[type=number],textarea,select{display:block;width:360px}</style></head>
+<body>
+<h1>Senior Data Engineer</h1><form action="/send" method="post">
+<label for="fullname">Name</label><input type="text" id="fullname" name="fullname" required>
+<label for="email">Email address</label><input type="email" id="email" name="email" required>
+<label for="curtitle">What is your current job title?</label><input type="text" id="curtitle" name="curtitle" >
+<label for="employer">Who is your current employer?</label><input type="text" id="employer" name="employer" >
+<label for="since">In which year did you join your current employer?</label><input type="number" id="since" name="since" >
+<label for="pipeline">Tell us about a data pipeline you built.</label><textarea id="pipeline" name="pipeline" rows="4" maxlength="1000" required></textarea>
+<label for="city">Which city do you live in?</label><input type="text" id="city" name="city" >
+<label for="github">GitHub profile</label><input type="url" id="github" name="github" >
+<label for="ref">Name of the person who referred you</label><input type="text" id="ref" name="ref" >
+<p><button type="submit">Submit</button></p>
+</form>
+</body></html>

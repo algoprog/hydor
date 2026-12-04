@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Candidate profile</title>
+<style>body{font-family:sans-serif;margin:24px;max-width:640px}label,.row{display:block;margin:10px 0}fieldset{margin:12px 0}input[type=text],input[type=email],input[type=tel],input[type=url],input[type=date],input[type=number],textarea,select{display:block;width:360px}</style></head>
+<body>
+<h1>Candidate profile</h1><form action="/send" method="post">
+<table><tr><td>Candidate name</td><td><input type="text" name="cname"></td></tr><tr><td>Candidate email</td><td><input type="email" name="cemail"></td></tr><tr><td>Candidate phone</td><td><input type="tel" name="cphone"></td></tr><tr><td>Personal website</td><td><input type="url" name="portfolio"></td></tr><tr><td>Most recent degree</td><td><input type="text" name="degree"></td></tr><tr><td>Your relationship to the referring employee</td><td><input type="text" name="relation"></td></tr><tr><td>Previous employer</td><td><input type="text" name="prev"></td></tr></table>
+<fieldset><legend>Technologies you have worked with</legend><label><input type="checkbox" name="tech" value="0" > Terraform</label><label><input type="checkbox" name="tech" value="1" > Haskell</label><label><input type="checkbox" name="tech" value="2" > Apache Spark</label><label><input type="checkbox" name="tech" value="3" > COBOL</label><label><input type="checkbox" name="tech" value="4" > Airflow</label></fieldset>
+<p><button type="submit">Next</button></p>
+</form>
+</body></html>

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Submit your application</title>
+<style>body{font-family:sans-serif;margin:24px;max-width:640px}label,.row{display:block;margin:10px 0}fieldset{margin:12px 0}input[type=text],input[type=email],input[type=tel],input[type=url],input[type=date],input[type=number],textarea,select{display:block;width:360px}</style></head>
+<body>
+<h2>Submit your application</h2><form action="/send" method="post">
+<label>Full name ✱ <input type="text" name="name" required></label>
+<label>Email ✱ <input type="email" name="email" required></label>
+<label>Phone <input type="tel" name="phone" ></label>
+<label>Current company <input type="text" name="org" ></label>
+<h4>Links</h4>
+<label>GitHub URL <input type="url" name="github" ></label>
+<label>Portfolio URL <input type="url" name="portfolio" ></label>
+<label>LinkedIn URL <input type="url" name="linkedin" ></label>
+<label>Current location <input type="text" name="location" ></label>
+<h4>Additional information</h4>
+<textarea name="comments" placeholder="Add a cover letter or anything else you want to share." rows="4"></textarea>
+<label>Desired salary <input type="text" name="salary" ></label>
+<label>Pronouns <input type="text" name="pronouns" ></label>
+<p><button type="submit">Submit application</button></p>
+</form>
+</body></html>

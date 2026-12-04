@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Invitation letter request</title>
+<style>body{font-family:sans-serif;margin:24px;max-width:640px}label,.row{display:block;margin:10px 0}fieldset{margin:12px 0}input[type=text],input[type=email],input[type=tel],input[type=url],input[type=date],input[type=number],textarea,select{display:block;width:360px}</style></head>
+<body>
+<h1>Request an invitation letter</h1><form action="/send" method="post">
+<div class="row"><input type="text" name="applicant" placeholder="Applicant’s full name" ></div>
+<div class="row"><input type="email" name="applicant_email" placeholder="Email" ></div>
+<div class="row"><input type="text" name="employer" placeholder="Employer (company name)" ></div>
+<div class="row"><input type="text" name="position" placeholder="Position held" ></div>
+<div class="row"><input type="number" name="since" placeholder="Year you started there" ></div>
+<div class="row"><input type="text" name="city" placeholder="City you live in" ></div>
+<div class="row"><input type="text" name="consulate" placeholder="Consulate where you will apply" ></div>
+<div class="row"><span id="stay-label">Date you arrive</span><input type="date" name="arrival" aria-labelledby="stay-label"></div>
+<div class="row"><input type="date" name="leaving" aria-label="Date you leave"></div>
+<p><button type="submit">Request letter</button></p>
+</form>
+</body></html>

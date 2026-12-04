@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Alumni survey</title>
+<style>body{font-family:sans-serif;margin:24px;max-width:640px}label,.row{display:block;margin:10px 0}fieldset{margin:12px 0}input[type=text],input[type=email],input[type=tel],input[type=url],input[type=date],input[type=number],textarea,select{display:block;width:360px}</style></head>
+<body>
+<h1>University of Tartu alumni survey</h1><form action="/send" method="post">
+<label for="name">Your name</label><input type="text" id="name" name="name" >
+<label for="degree">Which degrees did you receive from the university?</label><input type="text" id="degree" name="degree" >
+<label for="year">Year of your latest graduation</label><input type="number" id="year" name="year" >
+<label for="city">Which city do you live in now?</label><input type="text" id="city" name="city" >
+<label for="employer">Current employer</label><input type="text" id="employer" name="employer" >
+<label for="position">Current position</label><input type="text" id="position" name="position" >
+<label for="first_employer">First employer after graduating</label><input type="text" id="first_employer" name="first_employer" >
+<label for="income">Annual salary</label><input type="text" id="income" name="income" >
+<fieldset><legend>Would you recommend the university?</legend><label><input type="radio" name="recommend" value="0" > Yes</label><label><input type="radio" name="recommend" value="1" > No</label><label><input type="radio" name="recommend" value="2" > Not sure</label></fieldset>
+<label for="memory">A favourite memory from your studies</label><textarea id="memory" name="memory" rows="4" ></textarea>
+<p><button type="submit">Send answers</button></p>
+</form>
+</body></html>

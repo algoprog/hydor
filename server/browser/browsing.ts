@@ -34,6 +34,9 @@ import { ReadingModes, readingRoutes, type ReadingModeTab } from './reading/rout
 import { HardWords } from './reading/terms.ts';
 import { Papers } from './reading/paper.ts';
 import { paperRoutes } from './reading/paper-routes.ts';
+import { FormOffers } from './forms-offer.ts';
+import { formRoutes, Forms } from './forms-routes.ts';
+import { clearSiteMemory } from './site-memory.ts';
 import { READING_LIST } from '../papers/list.ts';
 import { PageTranslations, translateRoutes } from './translate.ts';
 import { highlightRoutes } from './highlights-routes.ts';
@@ -1272,6 +1275,10 @@ export function browsingRoutes(d: Deps) {
   // Clean search results, and the machinery of site tweaks (the counts tabs report, the switches).
   serpRoutes(d, hub, browsingPrefs, setBrowsingPrefs);
   imageToolRoutes(d);
+  // Fill this form from my documents: a long form gets the address bar's chip (forms-offer.ts), and the column fills it.
+  const forms = new Forms(db);
+  const offers = new FormOffers(db, () => browserOf(BROWSING_KEY)?.tabs ?? []);
+  formRoutes(d, forms, offers);
   // Product pages: the price they publish is recorded on your visits, for its history and alerts (watch/products.ts).
   const shops = new ProductVisits(db, () => browserOf(BROWSING_KEY)?.tabs ?? [], (url) => d.broadcast({ t: 'feature', id: 'watch', data: { product: url } }));
 
@@ -1292,6 +1299,8 @@ export function browsingRoutes(d: Deps) {
     const since = sinceOf(B(req).since);
     if (history !== true && cookies !== true && cache !== true) throw new HttpError(400, 'Pick what to clear: history, cookies or cache');
     const removed = history === true ? clearHistory(db, since) : 0;
+    // The switches kept for sites go with all of their data (site-memory.ts).
+    if (cookies === true && since === undefined) clearSiteMemory(db);
     // The list of what was downloaded goes with the history, for the same time (the files stay where they were saved).
     if (history === true) {
       clearDownloads(db, since);
@@ -1534,6 +1543,7 @@ export function browsingRoutes(d: Deps) {
     words.forget(new Set(view.tabs.map((t) => t.id)));
     papers.seen(view);
     shops.seen(view);
+    offers.seen(view);
     const b = browserOf(BROWSING_KEY);
     desk.prune((target) => !!b && !b.closed && b.tabs.some((t) => t.targetId === target));
   });

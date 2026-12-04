@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>New patient registration</title>
+<style>body{font-family:sans-serif;margin:24px;max-width:640px}label,.row{display:block;margin:10px 0}fieldset{margin:12px 0}input[type=text],input[type=email],input[type=tel],input[type=url],input[type=date],input[type=number],textarea,select{display:block;width:360px}</style></head>
+<body>
+<h1>New patient registration</h1><form action="/send" method="post">
+<label for="pname">Patient full name</label><input type="text" id="pname" name="pname" >
+<label for="dob">Date of birth</label><input type="date" id="dob" name="dob" >
+<label for="address">Street address</label><input type="text" id="address" name="address" >
+<label for="city">Town / City</label><input type="text" id="city" name="city" >
+<label for="postcode">Postcode</label><input type="text" id="postcode" name="postcode" >
+<label for="phone">Contact phone</label><input type="tel" id="phone" name="phone" >
+<label for="email">Email</label><input type="email" id="email" name="email" >
+<fieldset><legend>Emergency contact</legend><label for="ec_name">Name</label><input type="text" id="ec_name" name="ec_name" ><label for="ec_rel">Relationship to you</label><input type="text" id="ec_rel" name="ec_rel" ><label for="ec_phone">Phone</label><input type="tel" id="ec_phone" name="ec_phone" ></fieldset>
+<h3>Health</h3>
+<label for="blood">Blood type</label><select id="blood" name="blood" ><option value="">Select…</option><option>A+</option><option>A−</option><option>B+</option><option>B−</option><option>AB+</option><option>AB−</option><option>O+</option><option>O−</option><option>Unknown</option></select>
+<label for="allergies">Known allergies</label><input type="text" id="allergies" name="allergies" >
+<label for="meds">Current medication</label><input type="text" id="meds" name="meds" >
+<label for="gp">Name of your family doctor (GP)</label><input type="text" id="gp" name="gp" >
+<label for="insurance">Health insurance number</label><input type="text" id="insurance" name="insurance" >
+<label><input type="checkbox" name="consent" required> I consent to treatment and to my records being kept</label>
+<p><button type="submit">Register</button></p>
+</form>
+</body></html>
