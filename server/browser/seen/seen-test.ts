@@ -26,7 +26,7 @@ import type { Match } from '../local-match.ts';
 import { rememberableSeen } from '../rememberable.ts';
 import { seenSwitch, setSeenSwitch } from '../site-memory.ts';
 import { barsFor, decide, FEW, passes } from './decide.ts';
-import { seenMatches } from './match.ts';
+import { seenMatches, viewOf as columnRow } from './match.ts';
 import { isHomePage, isResultsPage, probeScript, type Probe } from './page.ts';
 import { seenRoutes } from './routes.ts';
 import { dropMutes, dropStats, MAX_STEPS, mute, muted, muteKey, pruneMute, record, stats, tuning, WEEK_MS, WINDOW } from './store.ts';
@@ -634,6 +634,19 @@ test('the settings: off at first, a level of three, and nothing else changes wit
   assert.throws(() => setBrowsingPrefs(db, { seenLevel: 'lots' }), /seenLevel/);
   assert.throws(() => setBrowsingPrefs(db, { seenBefore: 'yes' }), /true or false/);
   assert.equal(browsingPrefs(db).seenLevel, 'fewer', 'a refused change keeps nothing');
+});
+
+test('the column reads a saved page by its own title, and a place is named only when every match is from it', () => {
+  const saved = columnRow(m('docs', { title: 'milky-way.md', place: 'Papers', url: 'https://astro.example.net/milky-way', passage: '# Photographing the Milky Way\n\nSaved from https://astro.example.net/milky-way on 2026-12-03\n\nA star tracker turns the camera with the sky.' }));
+  assert.equal(saved.title, 'Photographing the Milky Way', 'not the name of the file it was kept in');
+  assert.equal(saved.passage, 'A star tracker turns the camera with the sky.', 'without its heading and the line that says where it came from');
+  assert.equal(saved.saved, true);
+  const plain = columnRow(m('docs', { title: 'cv.md', passage: '# CV\n\nPhD student in information retrieval.' }));
+  assert.deepEqual([plain.title, plain.passage], ['cv.md', 'PhD student in information retrieval.'], 'a document keeps its own title');
+  assert.equal(columnRow(m('notes', { title: '', passage: 'a note\nof two lines' })).passage, 'a note of two lines');
+  const two = decide([m('notes', { place: 'bakery', ref: 'a' }), m('notes', { place: 'Notes', ref: 'b' })]);
+  assert.equal(two.chip!.place, '', 'one note from a project and one about you: no place on the chip');
+  assert.equal(decide([m('notes', { place: 'bakery', ref: 'a' }), m('notes', { place: 'bakery', ref: 'b' })]).chip!.place, 'bakery');
 });
 
 test('the code asks the network for nothing and calls no model', () => {

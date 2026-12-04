@@ -36,14 +36,35 @@ export async function seenMatches(db: DB, q: SeenQuery): Promise<SeenFound> {
   return { found, ...decide(left, bars) };
 }
 
+/** "Saved from https://… on 2026-12-03": the line a saved page opens with, which the column says in its own words. */
+const SAVED_LINE = /^Saved from \S+ on \d{4}-\d{2}-\d{2}\s*$/;
+
+/**
+ * A document's passage as the column reads it: without the markdown heading it opens with (its words are the title) and without
+ * the line a saved page says where it came from, which would otherwise run into the sentence after it.
+ */
+function readable(passage: string): { heading?: string; text: string } {
+  let heading: string | undefined;
+  const kept: string[] = [];
+  for (const line of passage.split('\n')) {
+    const h = /^#{1,6}\s+(.+?)\s*#*\s*$/.exec(line);
+    if (h && heading === undefined && !kept.length) heading = h[1];
+    else if (!SAVED_LINE.test(line.trim())) kept.push(line);
+  }
+  return { heading, text: kept.join(' ').replace(/\s+/g, ' ').trim() };
+}
+
 /** A match as the column shows it. */
 export function viewOf(m: Match): SeenMatch {
   const source = m.source as SeenSource;
-  const passage = m.passage.replace(/\s+/g, ' ').trim();
+  const doc = source === 'docs' || source === 'wiki';
+  const read = doc ? readable(m.passage) : { heading: undefined, text: m.passage.replace(/\s+/g, ' ').trim() };
+  const passage = read.text || m.passage.replace(/\s+/g, ' ').trim();
   return {
     source,
     ref: m.ref,
-    title: m.title || passage.slice(0, 80),
+    // A saved page is named by its own title, not by the name of the file it was kept in.
+    title: (m.url && read.heading) || m.title || passage.slice(0, 80),
     place: m.place,
     passage: passage.length > SHOWN_CHARS ? `${passage.slice(0, SHOWN_CHARS).trimEnd()}…` : passage,
     ...(m.url ? { url: m.url, saved: true as const } : {}),
