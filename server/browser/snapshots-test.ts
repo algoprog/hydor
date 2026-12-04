@@ -63,7 +63,7 @@ test('together the pages never pass the ceiling: the last ones get what is left,
   assert.ok(sum <= ASK_TOTAL, `${sum} characters`);
   assert.ok(pages.slice(0, 3).every((p) => p.chars <= ASK_PER_TAB));
   assert.ok(pages.every((p) => p.cut), 'each was cut');
-  assert.ok(skipped.every((s) => s.why === 'too much text'));
+  assert.ok(skipped.every((s) => s.why === 'too-long'));
   assert.equal(pages.length + skipped.length, 8, 'every tab is a page or named');
   assert.deepEqual(pages.map((p) => p.id), pages.map((_, i) => `t${i}`), 'the first tabs keep their pages');
 });
@@ -79,7 +79,7 @@ test('private, closed, non-web and empty tabs are left out and named; the rest a
     src('ok2', 'more'),
   ]);
   assert.deepEqual(pages.map((p) => p.id), ['ok', 'ok2']);
-  assert.deepEqual(Object.fromEntries(skipped.map((s) => [s.id, s.why])), { priv: 'private', gone: 'closed', own: 'no page', blank: 'empty', broken: 'unreadable' });
+  assert.deepEqual(Object.fromEntries(skipped.map((s) => [s.id, s.why])), { priv: 'private', gone: 'closed', own: 'no-page', blank: 'empty', broken: 'unreadable' });
 });
 
 test('a private tab’s page is never read', async () => {
@@ -94,7 +94,7 @@ test('at most eight tabs; a tab given twice is copied once', async () => {
   const many = Array.from({ length: 10 }, (_, i) => src(`t${i}`, `page ${i}`));
   const { pages, skipped } = await gatherPages([...many, src('t0', 'again')]);
   assert.equal(pages.length, ASK_MAX_TABS);
-  assert.deepEqual(skipped.map((s) => [s.id, s.why]), [['t8', 'too many'], ['t9', 'too many'], ['t0', 'twice']]);
+  assert.deepEqual(skipped.map((s) => [s.id, s.why]), [['t8', 'too-many'], ['t9', 'too-many'], ['t0', 'twice']]);
 });
 
 test('no more than four pages are read at once', async () => {

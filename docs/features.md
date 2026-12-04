@@ -360,13 +360,13 @@ agents that speak ACP and take MCP servers.
   - **The tab column**: the sites on your bookmarks bar pinned as tiles (five to a row, two rows, a **…** tile for the
     rest; click, middle or Ctrl click for a new tab, right-click to edit), **Agents at work** (a row for each agent's
     open browser with a dot for working or waiting for you), a purple **Private** section while private tabs are open
-    (**Close private tabs**, **New private tab**), and your **Tabs** (icon, title, ⋯, ×, a speaker to mute,
+    (**Close private tabs**, **New private tab**), and your **Tabs** (icon, title, ⋯, ×, a speaker to mute, a moon on a sleeping tab,
     middle click to close, **New tab**), resized by its edge like every column; a title too long fades at its end and rolls to
     show the rest under the pointer; and **Read later**, a quiet section under the tabs, folded while nothing waits.
     **A tab's menu** (right-click, or its ⋯): close it, the others or the ones below;
-    duplicate, reload, copy its address or **Copy as Markdown link**, bookmark; add it to a group or take it out. **Tab groups**: a header with a colour
+    duplicate, reload, **Put to sleep** or **Wake up**, copy its address or **Copy as Markdown link**, bookmark, **Open in split view**, **Ask about these tabs** when several are picked; add it to a group or take it out. **Tab groups**: a header with a colour
     (one of seven), a name and the tab count, folded or opened by a click, its tabs under it (drag a tab on or off a group);
-    the header's menu renames, colours, opens a new tab in it, ungroups or closes it. Groups are kept with the tabs for the next
+    the header's menu renames, colours, opens a new tab in it, asks about its pages (**Ask about this group**), ungroups or closes it. Groups are kept with the tabs for the next
     start. **Group my tabs with AI** (the sparkles in the **Tabs** row) sends the titles and addresses of the
     tabs in no group (never a private tab), without what follows a ? or #, to the helper model, only when pressed, and makes the groups it answers
     with, with **Undo**.
@@ -376,6 +376,18 @@ agents that speak ACP and take MCP servers.
     **Hand a page to an agent**); an agent's conversation while you watch its tab; or **History**, **Downloads**,
     **Bookmarks**, **Import bookmarks and history**, **Highlights**, **Extensions**, **Site permissions**, **Settings**
     or **Keyboard shortcuts** (the keys the browser answers, by group), still open by `?panel=`. A sheet over the page in a narrow window.
+  - **Split view**: two of your tabs side by side with a divider you drag (or move with ← →; a double-click centres it),
+    opened from a tab's menu or by dragging a tab to the page's edge; the side you click into is the one the address bar,
+    find, zoom and the keys follow. **Watch beside this page** (Agents at work) shows an agent's tab next to yours. The
+    column beside opens over the pages where it does not fit next to them.
+  - **Sleeping tabs** (off at first): a tab out of sight for 30 minutes (or 1, 2 or 4 hours) is closed to save memory
+    and opens again where it was, with Back, scroll and typed text (the last two while the app stays open); with it on,
+    only the front tab loads at start. Never: the tab on screen, private and agents' tabs, sound, downloads, uploads,
+    calls, typed text not sent, a page that asks before leaving, sites with notifications, and sites you keep awake
+    (padlock → **Never put this site to sleep**).
+  - **Ask about several tabs**: Ctrl/⌘+click or Shift+click rows (or a group's menu), then one question about all of
+    them: a copy of each page as its own file, sent only when you ask (8 tabs, 50,000 characters each, 200,000 in all;
+    private tabs never).
   - **Save** keeps a reader copy of the page in a project's files as a Web page (the article as Mozilla's Readability finds it,
     with its pictures and videos, without the site's menus, ads and comments), whose Bookmarks, Read later, Downloads, History and
     Highlights panels list this browser's own. A ▾ beside it (Choose a project to save to) picks which project (or a folder inside one), or No project,
@@ -411,8 +423,8 @@ agents that speak ACP and take MCP servers.
     `scholar`, `arxiv` and `hf` at first; add your own, up to 50, with %s where your words go), search suggestions, **Ads** (**Block ads and
     trackers**, **Hide cookie banners**, **Filter lists** with **Update now**, **Lists for sites in other languages**,
     **Stricter blocking**, **Hide annoyances**, **Sites where ads are allowed**, **Statistics**), **Translation** (what to translate into, the offer, languages to always or never
-    translate, sites never translated), **Pages** (**Page zoom**, **Check spelling**, **Dark pages**, **Sites shown as they are**, **Let sites play sound by
-    themselves**) and **Clear browsing data** (history with the list of downloads, cookies and site data, cached files,
+    translate, sites never translated), **Pages** (**Page zoom**, **Check spelling**, **Dark pages**, **Sites shown as they are**, **Put unused tabs to sleep** (after how long, and the
+    sites never put to sleep), **Let sites play sound by themselves**) and **Clear browsing data** (history with the list of downloads, cookies and site data, cached files,
     with a time range for the history).
   - **An ad and tracker blocker**, on at first: it stops requests to ad and tracking servers, hides what they leave and
     boxes marked as sponsored (uBlock Origin's advanced rules too), runs uBlock Origin's page fixes in every frame

@@ -978,7 +978,7 @@ async function realBrowser() {
       const snaps = '/api/browser/browsing/tabs/snapshots';
       const r = await call('POST', snaps, { ids: [other.targetId, 'gone', blank.targetId, inbox.targetId] });
       assert.deepEqual(r.files.map((f: { id: string }) => f.id), [other.targetId, inbox.targetId], 'the order given');
-      assert.deepEqual(r.skipped, [{ id: 'gone', why: 'closed' }, { id: blank.targetId, why: 'no page' }]);
+      assert.deepEqual(r.skipped, [{ id: 'gone', why: 'closed' }, { id: blank.targetId, why: 'no-page' }]);
       assert.match(r.files[0].name, /^01-other\.md$/);
       assert.match(r.files[1].name, /^02-inbox\.md$/);
       assert.match(fs.readFileSync(r.files[0].path, 'utf8'), /^# Other[\s\S]*Another page\./);

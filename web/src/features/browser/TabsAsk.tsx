@@ -37,11 +37,11 @@ export function aboutWords(chars: number): number {
 const WHY: Record<string, string> = {
   private: 'Left out: it is private',
   closed: 'Left out: it is closed',
-  'no page': 'Left out: it shows no web page',
+  'no-page': 'Left out: it shows no web page',
   empty: 'Left out: it has no text yet',
   unreadable: 'Left out: its page could not be read',
-  'too many': 'Left out: 8 tabs at most',
-  'too much text': 'Left out: the other pages already take all a question can hold',
+  'too-many': 'Left out: 8 tabs at most',
+  'too-long': 'Left out: the other pages already take all a question can hold',
   twice: 'Left out: it was picked twice',
 };
 
@@ -160,7 +160,7 @@ export function TabsAskPanel({ view }: { view: BrowserView }) {
                 <span translate="no" className="min-w-0 flex-1 truncate text-[13px] text-fg-2">
                   {tabName(t)}
                 </span>
-                {counts && counts !== 'error' && counts.files.find((f) => f.id === t.id)?.cut && <span className="shrink-0 rounded-full bg-bg-3 px-1.5 py-px text-[11px] text-fg-3">Cut</span>}
+                {counts && counts !== 'error' && counts.files.find((f) => f.id === t.id)?.cut && <span className="shrink-0 rounded-full bg-bg-3 px-1.5 py-px text-[11px] text-fg-3">Shortened</span>}
                 <IconButton label="Leave it out" size="sm" onClick={() =>
                     useTabPick.setState((s) => {
                       const rest = s.ids.filter((x) => x !== t.id);

@@ -490,7 +490,7 @@ async function main() {
       const r = await call('/api/browser/browsing/tabs/snapshots', { ids: [b.targetId, blank.targetId, a.targetId] });
       assert.equal(r.status, 200, JSON.stringify(r.body));
       assert.deepEqual(r.body.files.map((f: { id: string }) => f.id), [b.targetId, a.targetId], 'the order given');
-      assert.deepEqual(r.body.skipped, [{ id: blank.targetId, why: 'no page' }]);
+      assert.deepEqual(r.body.skipped, [{ id: blank.targetId, why: 'no-page' }]);
       assert.equal(a.asleep, false, 'asking woke it');
       assert.match(fs.readFileSync(r.body.files[1].path, 'utf8'), /purple elephant/);
       assert.match(r.body.files[0].name, /^01-/);

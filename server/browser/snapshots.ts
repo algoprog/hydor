@@ -35,7 +35,7 @@ export interface AskPage {
   cut: boolean;
 }
 
-export type SkipWhy = 'private' | 'closed' | 'no page' | 'empty' | 'unreadable' | 'too many' | 'too much text' | 'twice';
+export type SkipWhy = 'private' | 'closed' | 'no-page' | 'empty' | 'unreadable' | 'too-many' | 'too-long' | 'twice';
 export interface Skipped {
   id: string;
   why: SkipWhy;
@@ -80,9 +80,9 @@ export async function gatherPages(sources: AskSource[], o: { perTab?: number; to
         : s.incognito
           ? 'private'
           : !/^(https?|file):/i.test(s.url)
-            ? 'no page'
+            ? 'no-page'
             : take.length >= ASK_MAX_TABS
-              ? 'too many'
+              ? 'too-many'
               : null;
     seen.add(s.id);
     if (why) skipped.push({ id: s.id, why });
@@ -102,7 +102,7 @@ export async function gatherPages(sources: AskSource[], o: { perTab?: number; to
     const text = read[i];
     if (text === null) return void skipped.push({ id: s.id, why: 'unreadable' });
     if (!text) return void skipped.push({ id: s.id, why: 'empty' });
-    if (left < ASK_LEAST) return void skipped.push({ id: s.id, why: 'too much text' });
+    if (left < ASK_LEAST) return void skipped.push({ id: s.id, why: 'too-long' });
     const c = cutText(text, Math.min(perTab, left));
     left -= c.text.length;
     pages.push({ id: s.id, title: s.title, url: s.url, text: c.cut ? `${c.text}\n\n${CUT_NOTE}` : c.text, chars: c.text.length, cut: c.cut });
