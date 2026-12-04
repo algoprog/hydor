@@ -40,7 +40,7 @@ import { fillFields, type FillItem } from './forms-fill.ts';
 import { marksScript, type PageMark } from './forms-marks.ts';
 import { FormOffers } from './forms-offer.ts';
 import { formHost, readForm, samePage, type FormTab, type ReadForm } from './forms.ts';
-import { fitValue, verifyAnswers, type Value, type Verdict } from './forms-verify.ts';
+import { answersForm, fitValue, verifyAnswers, type Value, type Verdict } from './forms-verify.ts';
 import { noteCount, notePlaces } from './local-match.ts';
 import { ownTabs, readingTab } from './reading/job.ts';
 import { forgetSiteMemory, formsOff, setFormsHere } from './site-memory.ts';
@@ -240,6 +240,7 @@ export class Forms {
           p.calls++;
           const ask = this.o.ask ?? ((q: HelperAsk) => helperJson<unknown>(this.db, q, 'answers to the form'));
           const reply = await ask({ ...p.plan.goes, maxTokens: 3000, timeoutMs: 90_000, task: 'filling a form' });
+          if (!answersForm(reply, asked)) throw new HttpError(502, 'The helper model did not answer with answers to the form');
           p.verdicts = verifyAnswers(reply, asked, p.facts);
         } else p.verdicts = new Map();
         // The person may have moved on while the model answered.

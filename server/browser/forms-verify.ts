@@ -184,6 +184,20 @@ interface Reply {
 
 const list = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => !!x && typeof x === 'object') : []);
 
+/** The question an entry of the reply is about, however the model wrote its id (q1, "[q1]", under "id"). */
+const idOf = (x: Record<string, unknown>) => String(x.q ?? x.id ?? '').replace(/[[\]\s]/g, '').toLowerCase();
+
+/**
+ * Whether a reply answers the form at all: it has a list of answers or of skipped questions, and its answers, when it
+ * gives any, are about questions that were asked. One that does not is a failed call, never "your things do not say".
+ */
+export function answersForm(reply: unknown, asked: Asked[]): boolean {
+  const r = (reply && typeof reply === 'object' ? reply : {}) as Reply;
+  if (!Array.isArray(r.answers) && !Array.isArray(r.skip)) return false;
+  const answers = list(r.answers);
+  return !answers.length || answers.some((x) => asked.some((a) => a.q.id === idOf(x)));
+}
+
 /**
  * Each question asked, judged by the model's reply: an answer to type (ok), one to show as Unverified, or the
  * question left to you. An answer to a question that was not asked is dropped.
@@ -194,7 +208,7 @@ export function verifyAnswers(reply: unknown, asked: Asked[], facts: Fact[]): Ma
   const answers = list(r.answers);
   const out = new Map<string, Verdict>();
   for (const a of asked) {
-    const given = answers.find((x) => x.q === a.q.id);
+    const given = answers.find((x) => idOf(x) === a.q.id);
     if (!given || given.value === null || given.value === undefined || given.value === '') {
       out.set(a.q.id, { state: 'needs', why: 'Your things do not say.' });
       continue;

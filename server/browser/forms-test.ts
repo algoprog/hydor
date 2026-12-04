@@ -18,7 +18,7 @@ import { FormOffers, type OfferTab } from './forms-offer.ts';
 import type { RawControl, RawRead } from './forms-page.ts';
 import { formModel, formRoutes, Forms } from './forms-routes.ts';
 import { expected, formPages, formTab, seedPerson } from './forms-for-tests.ts';
-import { verifyAnswers } from './forms-verify.ts';
+import { answersForm, verifyAnswers } from './forms-verify.ts';
 import { emptyFields, formKind, longForm, readForm, readRaw, type FormTab, type ReadForm } from './forms.ts';
 import { matchLocal, matchWords, notePlaces } from './local-match.ts';
 import { withPage } from './reading/page-for-tests.ts';
@@ -180,6 +180,16 @@ async function main() {
     const nothing = verifyAnswers({ answers: [], skip: [{ q: 'q1', why: 'The facts do not say.' }] }, [phone], facts).get('q1')!;
     assert.equal(nothing.state, 'needs');
     assert.equal(verifyAnswers('not JSON at all', [phone], facts).get('q1')!.state, 'needs');
+    const bracketed = verifyAnswers({ answers: [{ id: '[q1]', value: '+30 210 555 0147', from: 'profile', ref: 'P1', quote: '+30 210 555 0147' }] }, [phone], facts).get('q1')!;
+    assert.equal(bracketed.state, 'ok');
+  });
+
+  await check('a reply of another shape, or about other questions, is a failed call, never “your things do not say”', () => {
+    const phone = asked('q1', 'Phone', { kind: 'tel' });
+    assert.equal(answersForm({ answers: [], skip: [] }, [phone]), true);
+    assert.equal(answersForm({ skip: [{ q: 'q1' }] }, [phone]), true);
+    assert.equal(answersForm({ answers: [{ q: 'q1', value: 'x' }] }, [phone]), true);
+    for (const bad of [{}, null, 'words', { q1: '+30' }, { answers: 'none' }, { answers: [{ q: 'q99', value: 'x' }] }]) assert.equal(answersForm(bad, [phone]), false, JSON.stringify(bad));
   });
 
   await check('a choice must be one of the choices, a date a whole date within its range, a number within its range', () => {
