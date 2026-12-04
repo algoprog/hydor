@@ -25,6 +25,7 @@ import { isArticle, saveReaderPage } from '../pages/reader.ts';
 import { loadBookmarks } from './bookmarks.ts';
 import { checkProposal, cleanGroupName, isGroupColor, MAX_GROUPS } from './groups.ts';
 import { clearDownloads, listDownloads, removeDownload } from './downloads.ts';
+import { clearGrabs } from './grabs.ts';
 import { HighlightsLive } from './highlights-live.ts';
 import { ReaderViews, readerRoutes } from './reader-view.ts';
 import { PageTranslations, translateRoutes } from './translate.ts';
@@ -1188,8 +1189,9 @@ export function browsingRoutes(d: Deps) {
   app.post('/api/browser/browsing/history/clear', async (req) => {
     const since = sinceOf(B(req).since);
     const removed = clearHistory(db, since);
-    // The prices recorded on your visits are history too.
+    // The prices recorded on your visits are history too, as are the finished download jobs (the files stay).
     clearVisitPrices(db, since);
+    clearGrabs(db, since);
     tellDesktop({ type: 'browser-clear', profile: BROWSING_PROFILE, cookies: false, cache: false, history: true });
     return { removed };
   });
@@ -1203,6 +1205,7 @@ export function browsingRoutes(d: Deps) {
     // The list of what was downloaded goes with the history, for the same time (the files stay where they were saved).
     if (history === true) clearDownloads(db, since);
     if (history === true) clearVisitPrices(db, since);
+    if (history === true) clearGrabs(db, since);
     const told = cookies === true || cache === true || history === true ? tellDesktop({ type: 'browser-clear', profile: BROWSING_PROFILE, cookies: cookies === true, cache: cache === true, history: history === true, ...(since === undefined ? {} : { since }) }) : false;
     return { history: removed, desktop: told };
   });

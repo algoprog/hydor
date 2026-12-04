@@ -36,6 +36,8 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { createGrabDownloads, createProber, preview: grabPicture } = require('./grab.cjs');
+const { scanSource } = require('./grab-page.cjs');
 
 const MAC = process.platform === 'darwin';
 const BROWSING = 'browsing';
@@ -276,6 +278,9 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
   const sessions = new WeakMap();
   /** The web contents of watch checks (watchCheck) while they load: they download nothing. */
   const checking = new Set();
+  /** Download everything (grab.cjs): asking about files, and the jobs' downloads, made by your browsing's session. */
+  const prober = createProber();
+  const grabs = createGrabDownloads({ session: () => checkSession(), send: toServer, log });
   const extended = new WeakSet();
   let host = null;
   let ua = null;
@@ -406,6 +411,8 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     ses.on('will-download', (_e, item, wc) => {
       // A watch's check downloads nothing.
       if (wc && checking.has(wc.id)) return item.cancel();
+      // A job's download (Download everything) is the job's: one row in the Downloads panel, not one for each file.
+      if (grabs.claim(item, wc)) return;
       const ctx = own();
       const conn = ctx && ctx.conn;
       const rule = ctx && (ctx.download || conn.defaultCtx.download);
@@ -1232,6 +1239,36 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     }
   }
 
+  // ---- download everything: what a page links to or shows ------------------------------------------------------------
+
+  /** The files a tab's page links to or shows (grab-page.cjs), in a world of ours: { url, title, found }. */
+  const scanPage = (t, most, ms) => withTimeout(t.wc.executeJavaScriptInIsolatedWorld(1000, [{ code: scanSource(most) }]), ms, 'The list of files');
+
+  /** Whether the page has at least two files: what "Download everything…" needs. */
+  async function hasFiles(t) {
+    try {
+      return (await scanPage(t, 2, 800)).found.length >= 2;
+    } catch {
+      return false;
+    }
+  }
+
+  /** The tab of your own a grab asks about: never a private one, an agent's or a page drawn off screen. */
+  function grabTab(conn, p) {
+    const t = conn.targets.get(p.targetId);
+    if (conn.profile !== BROWSING || !t || t.gone || t.offscreen || t.agent || t.ctx.private || t.wc.isDestroyed()) throw new RpcError(-32602, 'No such tab of yours to list files from');
+    return t;
+  }
+
+  const requestOf = (ses) => (url, options) => ses.fetch(url, options);
+
+  /** A file asked about once more with your browsing's session, when its tab may be gone (a job's download failed). */
+  async function grabAsk(url, page) {
+    if (!web(url)) throw new Error('Only http and https addresses');
+    const ses = await checkSession();
+    return { result: await prober.recheck(requestOf(ses), String(url), String(page || '')) };
+  }
+
   /** The size of the picture a click is on (its own pixels), or null when the page does not say (a canvas, a background). */
   async function imageSizeAt(t, params) {
     try {
@@ -1362,6 +1399,8 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       if (!params.isEditable && !inFrame && (text || params.hydorPart)) items.push({ id: 'watch-part', label: 'Watch this part…', click: watch(text ? 'selection' : 'point') });
       items.push({ id: 'watch-page', label: 'Watch this page…', click: watch('page') });
     }
+    // Download everything…: on a page that links to or shows at least two files. Never in a private tab.
+    if (!isPrivate && web(page) && params.hydorFiles) items.push({ id: 'download-all', label: 'Download everything…', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'grab', target: slotOf(t) }) });
     items.push({ id: 'print', label: 'Print…', click: () => wc.print({ printBackground: true }) });
     items.push({ type: 'separator' });
     items.push({ id: 'inspect', label: 'Inspect', click: () => wc.inspectElement(params.x, params.y) });
@@ -1449,6 +1488,9 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     const hl = marksOn(here) && !params.isEditable ? await highlightAt(t, params) : '';
     if (t.gone || t.wc.isDestroyed()) return;
     if (hl) params = { ...params, hydorHighlight: hl };
+    // Whether the page has files to download in one go (never asked in a private tab).
+    if (!t.ctx.private && !t.offscreen && web(here) && (await hasFiles(t))) params = { ...params, hydorFiles: true };
+    if (t.gone || t.wc.isDestroyed()) return;
     // Whether the pointer is on words or a picture (Watch this part…).
     if (!t.ctx.private && web(here) && !params.isEditable && !String(params.selectionText || '').trim() && (!params.frame || params.frame === t.wc.mainFrame)) {
       const part = await partAt(t, params);
@@ -1850,6 +1892,18 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
         return {};
       case 'Hydor.tabFacts':
         return tabFacts(conn);
+      case 'Hydor.grabScan':
+        return scanPage(grabTab(conn, p), undefined, 15_000);
+      case 'Hydor.grabProbe': {
+        const t = grabTab(conn, p);
+        const items = (Array.isArray(p.items) ? p.items : []).filter((i) => i && /^https?:\/\//i.test(String(i.url))).slice(0, 50);
+        return { results: await prober.probe(requestOf(t.wc.session), items, String(p.page || '')) };
+      }
+      case 'Hydor.grabPreview': {
+        const t = grabTab(conn, p);
+        const url = String(p.url || '');
+        return { picture: /^https?:\/\//i.test(url) ? await grabPicture(requestOf(t.wc.session), url, String(p.page || '')) : null };
+      }
       case 'Hydor.sleepTarget':
         return sleepTarget(conn, p);
       case 'Hydor.forgetSleeper':
@@ -2052,6 +2106,10 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       void handle(conn, msg);
       return true;
     }
+    if (m.type === 'grab') {
+      grabs.message(m);
+      return true;
+    }
     if (m.type === 'browser-close') {
       const conn = conns.get(m.conn);
       if (conn) closeConn(conn, 'the server closed it');
@@ -2101,6 +2159,8 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
 
   /** The server is gone (or the app quits): every browser closes. */
   function closeAll(why) {
+    // The server is not there to follow them: downloads under way stop, keeping what can be resumed.
+    grabs.message({ op: 'reset' });
     for (const conn of [...conns.values()]) closeConn(conn, why);
     adStats?.flush();
   }
@@ -2840,6 +2900,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     ses.setPermissionRequestHandler((_wc, permission, callback) => callback(ALWAYS.has(permission)));
     ses.on('will-download', (_e, item, wc) => {
       if (wc && checking.has(wc.id)) item.cancel();
+      else grabs.claim(item, wc);
     });
     await ses.setProxy({ mode: 'direct' });
     return ses;
@@ -2932,6 +2993,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     closeAll,
     openTab,
     watchCheck,
+    grabAsk,
     registerIpc,
     /** What the app tells the extensions (a stand-in for tests, and for the window's page). */
     browsingSession,

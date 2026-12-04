@@ -8,6 +8,7 @@ import { bookmarkRoutes } from './bookmarks.ts';
 import { historyImportRoutes } from './history-import.ts';
 import { browsingRoutes } from './browsing.ts';
 import { extensionRoutes } from './extensions.ts';
+import { grabRoutes } from './grab-routes.ts';
 import { laterRoutes } from './later.ts';
 import { setUpWatches, startWatches, stopWatches, watchInbox } from './watch/index.ts';
 import { watchRoutes } from './watch/routes.ts';
@@ -47,6 +48,8 @@ export const browser: Feature = {
     browsingRoutes(d);
     laterRoutes(d);
     watchRoutes(d, setUpWatches(d));
+    // Download everything: a page's files, listed and downloaded as one job.
+    grabRoutes(d);
     overviewRoutes(d);
   },
   tools: (ctx) => (usable(ctx.deps.db) ? browserTools(ctx) : []),

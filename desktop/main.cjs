@@ -910,6 +910,7 @@ async function answer(m) {
     if (m.what === 'screenshot') return reply(await glow.capture(Number(m.max) || 1280, Number(m.quality) || 70));
     if (m.what === 'browser-launch') return reply(await browser.launch(m));
     if (m.what === 'watch-check') return reply(await browser.watchCheck(String(m.url)));
+    if (m.what === 'grab-ask') return reply(await browser.grabAsk(String(m.url), String(m.page || '')));
     if (!MAC) return toServer({ type: 'reply', id: m.id, ok: false, error: 'only the Mac app can do that' });
     if (m.what === 'permissions') return reply(permissions());
     if (m.what === 'request' && m.which === 'accessibility') {
