@@ -310,6 +310,8 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
 
   function park(t) {
     if (t.gone) return;
+    // The last time a view of this tab was in a window (sleeping tabs ask for it: see factsOf).
+    if (t.shownIn) t.shownAt = Date.now();
     bubbleOff(t);
     exitFullScreen(t);
     try {
@@ -431,7 +433,12 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     canAccessOpener: !!t.opener,
     ...(t.opener ? { openerId: t.opener.id } : {}),
     browserContextId: t.ctx.id || t.conn.defaultCtx.id,
+    // A tab woken up from sleep says which of your tabs it is (the id the app and the server know it by).
+    ...(t.slot ? { hydorSlot: t.slot } : {}),
   });
+
+  /** The id the app's page knows a tab by: its own, or, for a tab woken up from sleep, the one it had before (`slot`). */
+  const slotOf = (t) => t.slot || t.id;
 
   const changed = (t) => {
     if (t.gone || !t.ready || !t.conn.discover) return;
@@ -461,6 +468,11 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       bounds: { x: 0, y: 0, ...PAGE },
       shownIn: null,
       wanted: null,
+      /** For a tab woken up from sleep: the id it had before (the server's and the app's). */
+      slot: o.slot || '',
+      /** The last time a view of this tab was in a window, and the last time its sound changed (sleeping tabs read both). */
+      shownAt: Date.now(),
+      audibleAt: 0,
       ready: false,
       gone: false,
       children: new Set(),
@@ -591,7 +603,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     t.news = null;
     if (!news || t.gone || !t.id) return;
     t.newsAt = Date.now();
-    uiOf(t)?.send('hydor:browser-tab-state', { target: t.id, ...news });
+    uiOf(t)?.send('hydor:browser-tab-state', { target: slotOf(t), ...news });
   }
   /** Everything about a tab, for a window that has just got it. */
   const allState = (t) => ({ audible: t.wc.isCurrentlyAudible(), muted: t.wc.isAudioMuted(), zoom: zoomOf(t), blocked: t.blocked, fullscreen: !!t.fs });
@@ -685,10 +697,13 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     });
     // The page took the keys (you clicked into it): the window's page is told, so its address bar lets go of them as in any
     // browser. It cannot tell by itself: to it, that looks the same as the window going behind another one.
-    wc.on('focus', () => uiOf(t)?.send('hydor:browser-page-focus', { target: t.id }));
+    wc.on('focus', () => uiOf(t)?.send('hydor:browser-page-focus', { target: slotOf(t) }));
     // Ctrl and the wheel zoom as in Chrome.
     wc.on('zoom-changed', (_e, direction) => zoom(t, direction === 'in' ? 'in' : 'out'));
-    wc.on('audio-state-changed', (e) => tabState(t, { audible: !!e.audible }));
+    wc.on('audio-state-changed', (e) => {
+      t.audibleAt = Date.now();
+      tabState(t, { audible: !!e.audible });
+    });
     // Each page counts its own blocked ads and trackers, and has the zoom its site has.
     wc.on('did-start-navigation', (d) => {
       if (!d.isMainFrame || d.isSameDocument) return;
@@ -928,9 +943,22 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
   /** The biggest picture kept or asked about. */
   const PICTURE_MAX = 50 * 1024 * 1024;
   const PICTURE_MS = 60_000;
-  /** Where the pictures wait for the app to take them: kept ones go after a few minutes, those of a question after a week. */
+  /**
+   * Where the pictures wait for the app to take them: kept ones go after a few minutes, those of a question after a week,
+   * those of the image tools (server/browser/image-tools.ts reads the folder: its name and the two levels in it are its
+   * contract) ten minutes after the column beside the page last used them.
+   */
   const pictureDir = (what) => path.join(os.tmpdir(), `hydor-browser-${what}`);
-  const PICTURE_KEEP = { library: 10 * 60_000, ask: 7 * 24 * 3_600_000 };
+  const PICTURE_KEEP = { library: 10 * 60_000, ask: 7 * 24 * 3_600_000, tool: 10 * 60_000 };
+  /** The image tools of the right-click menu: their ids, and the words each has. */
+  const IMAGE_TOOLS = [
+    { id: 'image-copy-text', tool: 'text', label: 'Copy text in image' },
+    { id: 'image-translate', tool: 'translate', label: 'Translate text in image' },
+    { id: 'image-cutout', tool: 'cutout', label: 'Remove background' },
+    { id: 'image-upscale', tool: 'upscale', label: 'Make larger' },
+  ];
+  /** Pictures wider or taller than this are not made larger (the server says the same). */
+  const UPSCALE_MAX = 4096;
 
   /** Whether a picture can be read from this address: a web address, or a picture inside the page's own data or blobs. */
   const readable = (src) => /^(https?:|data:|blob:)/i.test(String(src || ''));
@@ -1023,6 +1051,19 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     return base || 'picture';
   }
 
+  /** An AVIF picture's bytes drawn as a PNG by the tab's own Chromium, in a world of ours (the page sees nothing of it). */
+  async function avifAsPng(t, bytes) {
+    const code = `(async () => { const b = Uint8Array.from(atob('${bytes.toString('base64')}'), (c) => c.charCodeAt(0)); const img = await createImageBitmap(new Blob([b], { type: 'image/avif' })); const c = new OffscreenCanvas(img.width, img.height); c.getContext('2d').drawImage(img, 0, 0); const png = await c.convertToBlob({ type: 'image/png' }); return await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(',')[1]); f.onerror = () => no(f.error); f.readAsDataURL(png); }); })()`;
+    try {
+      const out = await withTimeout(t.wc.executeJavaScriptInIsolatedWorld(1000, [{ code }]), PICTURE_MS, 'The picture');
+      const png = Buffer.from(String(out || ''), 'base64');
+      if (pictureKind(png) === 'png') return png;
+    } catch (e) {
+      log('an AVIF picture could not be drawn', String((e && e.message) || e));
+    }
+    throw new Error('That AVIF picture could not be read.');
+  }
+
   /** The picture of a right-click, read and written to a file of its own (PNG, JPEG, WebP, GIF or AVIF; a bitmap or icon becomes a PNG). */
   async function pictureFile(t, params, what) {
     const src = String(params.srcURL || '');
@@ -1036,6 +1077,11 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       kind = 'png';
     }
     if (!kind) throw new Error('Only a PNG, JPEG, WebP, GIF or AVIF picture can be kept (this one is another kind, or not a picture).');
+    // The image tools' local models take PNG, JPEG, WebP and GIF: an AVIF picture is drawn again as a PNG for them.
+    if (what === 'tool' && kind === 'avif') {
+      bytes = await avifAsPng(t, bytes);
+      kind = 'png';
+    }
     const dir = pictureDir(what);
     await fs.promises.mkdir(dir, { recursive: true, mode: 0o700 });
     const name = `${pictureName(src, t.wc.getTitle())}.${kind}`;
@@ -1169,6 +1215,20 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     }
   }
 
+  /** The size of the picture a click is on (its own pixels), or null when the page does not say (a canvas, a background). */
+  async function imageSizeAt(t, params) {
+    try {
+      const z = t.wc.getZoomFactor() || 1;
+      const x = Number(params.x) / z;
+      const y = Number(params.y) / z;
+      const code = `(() => { let e = document.elementFromPoint(${x}, ${y}); for (let i = 0; e && e.shadowRoot && i < 32; i++) { const d = e.shadowRoot.elementFromPoint(${x}, ${y}); if (!d || d === e) break; e = d; } return e && e.tagName === 'IMG' && e.naturalWidth ? [e.naturalWidth, e.naturalHeight] : null; })()`;
+      const r = await withTimeout(t.wc.executeJavaScriptInIsolatedWorld(1000, [{ code }]), 800, 'The picture');
+      return Array.isArray(r) && r[0] > 0 && r[1] > 0 ? { w: Number(r[0]), h: Number(r[1]) } : null;
+    } catch {
+      return null;
+    }
+  }
+
   /**
    * The items of the menu for a click in one of your tabs, as a template for Menu.buildFromTemplate: what the page offers
    * where you clicked (a link, an image, selected text, a field) and what any page has. Each has an id (the window's page
@@ -1212,6 +1272,14 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       if (readable(params.srcURL)) {
         items.push({ id: 'save-image-library', label: 'Save image', click: () => void sendPicture(t, params, 'library', { cmd: 'save-image' }) });
         if (!isPrivate) items.push({ id: 'ask-image', label: 'Ask about this image', click: () => void sendPicture(t, params, 'ask', { cmd: 'ask-image' }) });
+        // The image tools read the picture on this computer; what they read stays out of private tabs, as every Ask does.
+        if (!isPrivate) {
+          const size = params.hydorImage;
+          for (const it of IMAGE_TOOLS) {
+            if (it.tool === 'upscale' && size && (size.w > UPSCALE_MAX || size.h > UPSCALE_MAX)) continue;
+            items.push({ id: it.id, label: it.label, click: () => void sendPicture(t, params, 'tool', { cmd: 'image-tool', tool: it.tool }) });
+          }
+        }
       }
       items.push({ id: 'copy-image', label: 'Copy image', click: () => wc.copyImageAt(params.x, params.y) });
       items.push({ id: 'copy-image-address', label: 'Copy image address', click: () => copyText(params.srcURL) });
@@ -1249,7 +1317,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       items.push({ id: 'search', label: `Search ${eng.name} for “${words}”`, args: { engine: eng.name, text: words }, click: () => open(eng.template.replace('%s', encodeURIComponent(text))) });
       if (!isPrivate) items.push({ id: 'ask', label: `Ask an agent about “${words}”`, args: { text: words }, click: () => void askAbout(t, text, page) });
       if (!params.isEditable && marksOn(page)) items.push({ id: 'translate-selection', label: `Translate “${words}”`, args: { text: words }, click: () => void translateAbout(t, text, page) });
-      if (!params.isEditable && !inFrame && marksOn(page)) items.push({ id: 'highlight', label: 'Highlight', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'highlight', target: t.id, url: page, title: wc.getTitle() }) });
+      if (!params.isEditable && !inFrame && marksOn(page)) items.push({ id: 'highlight', label: 'Highlight', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'highlight', target: slotOf(t), url: page, title: wc.getTitle() }) });
       sep();
     }
     // Where a highlight of yours is (popupMenu looked): taking it away.
@@ -1263,7 +1331,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       items.push({ id: 'forward', label: 'Forward', enabled: nav.canGoForward(), click: () => nav.goForward() });
       items.push({ id: 'reload', label: 'Reload', click: () => wc.reload() });
       // On the page itself (not on a link, a picture or a video), the app translates it (or shows the original again).
-      if (plainPage(params) && marksOn(page)) items.push({ id: 'translate-page', label: 'Translate this page', args: { lang: String(eng.translateTo || engine.translateTo || '') }, click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'translate', target: t.id }) });
+      if (plainPage(params) && marksOn(page)) items.push({ id: 'translate-page', label: 'Translate this page', args: { lang: String(eng.translateTo || engine.translateTo || '') }, click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'translate', target: slotOf(t) }) });
       sep();
     }
     items.push({ id: 'bookmark', label: 'Bookmark this page', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'bookmark', url: page, title: wc.getTitle() }) });
@@ -1320,7 +1388,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     if (!openMenu || openMenu.id !== id || t.gone || t.wc.isDestroyed() || ui.isDestroyed()) return true;
     const b = t.view.getBounds();
     const z = ui.getZoomFactor() || 1;
-    ui.send('hydor:browser-menu', { target: t.id, menu: id, x: (b.x + (Number(params.x) || 0)) / z, y: (b.y + (Number(params.y) || 0)) / z, items: list, still });
+    ui.send('hydor:browser-menu', { target: slotOf(t), menu: id, x: (b.x + (Number(params.x) || 0)) / z, y: (b.y + (Number(params.y) || 0)) / z, items: list, still });
     ui.focus();
     return true;
   }
@@ -1355,6 +1423,12 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     const hl = marksOn(here) && !params.isEditable ? await highlightAt(t, params) : '';
     if (t.gone || t.wc.isDestroyed()) return;
     if (hl) params = { ...params, hydorHighlight: hl };
+    // A picture's size, for the one tool that has a limit (Make larger).
+    if (params.mediaType === 'image' && params.srcURL && !t.ctx.private) {
+      const size = await imageSizeAt(t, params);
+      if (t.gone || t.wc.isDestroyed()) return;
+      if (size) params = { ...params, hydorImage: size };
+    }
     const tpl = menuTemplate(t, params);
     // In the app's own look when the window's page draws it; the system's menu for a page that does not (an older one).
     if (await menuInPage(t, params, tpl).catch(() => false)) return;
@@ -1369,10 +1443,12 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
   }
 
   /** The debugger on, the target's id (its main frame's), Fetch if the guard has it on; then the server hears of it. */
-  async function announce(t) {
+  async function announce(t, begin) {
     const { conn } = t;
     t.dbg.attach('1.3');
     t.dbg.on('message', (_e, method, params, sessionId) => onPageEvent(t, method, params, sessionId));
+    // A tab waking up has no page yet and no frame to name until its first navigation starts: that starts here.
+    if (begin) begin();
     const tree = await withTimeout(t.dbg.sendCommand('Page.getFrameTree'), 10_000, 'The new tab');
     t.id = tree.frameTree.frame.id;
     if (t.gone) return;
@@ -1408,16 +1484,24 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     }
     // Your own browsing's tabs (and its private ones) are real pages; everything else, and an agent's tab there, is drawn off screen.
     const own = conn.profile === BROWSING && !p.hydorAgent && (ctx === conn.defaultCtx || ctx.private);
-    const t = makeTarget(conn, ctx, { offscreen: !own, agent: !own });
+    // A tab waking up from sleep (`hydorWake`: the id the app knows it by) comes back with its history, and keeps that id for the app.
+    const slot = p.hydorWake ? String(p.hydorWake) : '';
+    const sleeper = slot ? conn.sleepers.get(slot) : null;
+    if (slot && (!sleeper || !own)) throw new RpcError(-32602, 'That tab is not asleep');
+    const t = makeTarget(conn, ctx, { offscreen: !own, agent: !own, slot });
     try {
-      await loadBlank(t.wc);
-      await announce(t);
+      // A page that has loaded cannot have a history put back, and one that has not has no frame to announce until its first
+      // navigation starts: a tab waking up has its history restored as it is announced (the page is loading by the time the
+      // server has set it up; its Tab reads where the load is, tab.ts wake).
+      if (!sleeper) await loadBlank(t.wc);
+      await announce(t, sleeper ? () => restoreSleeper(t, sleeper) : undefined);
     } catch (e) {
       destroyTarget(t, false);
       throw e;
     }
+    if (sleeper) conn.sleepers.delete(slot);
     const url = String(p.url || '');
-    if (url && url !== 'about:blank') {
+    if (!sleeper && url && url !== 'about:blank') {
       // The server sets the tab up first, and resumes it; the page loads then (or after a while, should it never).
       const go = () => {
         if (t.resume !== go) return;
@@ -1428,6 +1512,97 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       setTimeout(go, 5000).unref?.();
     }
     return { targetId: t.id };
+  }
+
+  // ---- sleeping tabs --------------------------------------------------------------------------------------------------
+  // Electron cannot discard a page as Chrome does (a webContents has only close()), so a sleeping tab is a view that was
+  // closed: its history is kept here, in memory only, under the id the app knows it by, and a tab made with `hydorWake`
+  // takes it back (createTarget). The server decides who sleeps (server/browser/sleep.ts) from what factsOf says; the
+  // sizes of the renderers are logged before and after, so the saving is Hydor's own number.
+
+  /** A tab waking up: its history, with where it was scrolled and what was typed (as far as Chromium restores that), or its address alone when that will not. */
+  function restoreSleeper(t, sleeper) {
+    if (sleeper.muted) t.wc.setAudioMuted(true);
+    const url = String(sleeper.entries[sleeper.index]?.url || '');
+    Promise.resolve()
+      .then(() => t.wc.navigationHistory.restore({ entries: sleeper.entries, index: sleeper.index }))
+      .catch((e) => {
+        log('a sleeping tab came back without its history', String((e && e.message) || e));
+        if (!t.gone && url) t.wc.loadURL(url).catch(() => {});
+      });
+  }
+
+  /** What the server needs to know to decide whether one of your tabs may sleep. */
+  function factsOf(t, now) {
+    const wc = t.wc;
+    let origin = '';
+    try {
+      origin = new URL(wc.getURL()).origin;
+    } catch {}
+    const granted = (...names) => names.some((n) => t.ctx.granted.has(`${n}|${origin}`));
+    return {
+      targetId: t.id,
+      // In front now (or about to be: it wants a place), else when a view of it was last in the window.
+      shownAt: t.shownIn || t.wanted ? now : t.shownAt,
+      // How long ago its sound last played or changed (0 while it plays); null when it never did.
+      audibleAgo: wc.isCurrentlyAudible() ? 0 : t.audibleAt ? now - t.audibleAt : null,
+      capturing: wc.isBeingCaptured(),
+      loading: wc.isLoading(),
+      fullscreen: !!t.fs,
+      devtools: wc.isDevToolsOpened(),
+      // Camera, microphone or the screen was allowed for its site (a call), or notifications were.
+      call: granted('media', 'display-capture', 'mediaKeySystem'),
+      notifications: granted('notifications'),
+    };
+  }
+
+  /** The renderers' working set, in KB, as the app counts it. */
+  const rendererKb = () => {
+    try {
+      return app.getAppMetrics().filter((m) => m.type === 'Tab').reduce((n, m) => n + (m.memory?.workingSetSize || 0), 0);
+    } catch {
+      return 0;
+    }
+  };
+
+  /** `Hydor.tabFacts`: the facts of each of your own tabs (not private ones, not agents'). */
+  function tabFacts(conn) {
+    const now = Date.now();
+    const tabs = [];
+    for (const t of conn.targets.values()) if (!t.offscreen && !t.agent && !t.gone && t.ready && !t.ctx.private && !t.wc.isDestroyed()) tabs.push(factsOf(t, now));
+    return { now, tabs };
+  }
+
+  /**
+   * `Hydor.sleepTarget`: puts one of your tabs to sleep: its history is kept, its view closed. `entries` (with `index`) are what a
+   * tab that was never loaded has (the saved tabs at start, which come asleep). A tab in a window is refused.
+   */
+  async function sleepTarget(conn, p) {
+    const t = conn.targets.get(String(p.targetId));
+    if (!t || t.gone || t.offscreen || t.agent || t.ctx.private) throw new RpcError(-32602, 'No such tab of yours to put to sleep');
+    // (A tab made to be put to sleep at once, `entries`, has never shown a page: where the app's page laid it does not matter.)
+    if (!Array.isArray(p.entries) && (t.shownIn || t.wanted)) throw new RpcError(-32000, 'The tab is in front');
+    const slot = slotOf(t);
+    let entries;
+    let index;
+    if (Array.isArray(p.entries) && p.entries.length) {
+      entries = p.entries.slice(0, 200).map((e) => ({ url: String(e.url || ''), title: String(e.title || '') }));
+      index = Number.isInteger(p.index) && p.index >= 0 && p.index < entries.length ? p.index : entries.length - 1;
+    } else {
+      const nav = t.wc.navigationHistory;
+      // At most the last 50 pages of its history: more is not worth the memory.
+      const all = nav.getAllEntries();
+      const at = nav.getActiveIndex();
+      const from = Math.max(0, at - 49);
+      entries = all.slice(from, from + 100).map((e) => ({ url: e.url, title: e.title, ...(e.pageState ? { pageState: e.pageState } : {}) }));
+      index = at - from;
+    }
+    if (!entries.length || index < 0) throw new RpcError(-32000, 'The tab has no page to come back to');
+    const before = rendererKb();
+    conn.sleepers.set(slot, { entries, index, muted: !t.wc.isDestroyed() && t.wc.isAudioMuted() });
+    destroyTarget(t, false);
+    setTimeout(() => log('a tab went to sleep: renderers', Math.round(before / 1024), 'MB before,', Math.round(rendererKb() / 1024), 'MB after'), 3000).unref?.();
+    return { slept: true, entries: entries.length, before };
   }
 
   /** A page opened by another (window.open, target=_blank): a tab of the same partition, drawn like its opener. */
@@ -1641,6 +1816,13 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       }
       case 'Target.activateTarget':
         return {};
+      case 'Hydor.tabFacts':
+        return tabFacts(conn);
+      case 'Hydor.sleepTarget':
+        return sleepTarget(conn, p);
+      case 'Hydor.forgetSleeper':
+        conn.sleepers.delete(String(p.slot));
+        return {};
       case 'Target.getTargets':
         return { targetInfos: [...conn.targets.values()].filter((t) => t.ready).map((t) => ({ ...infoOf(t), attached: true })) };
       case 'Target.getTargetInfo': {
@@ -1792,6 +1974,8 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       defaultCtx: null,
       contexts: new Map(),
       targets: new Map(),
+      /** Tabs put to sleep, by the id the app knows them by: { entries, index, muted }, in memory only (see sleepTarget). */
+      sleepers: new Map(),
       sessions: new Map(),
       requests: new Map(),
       fetch: null,
@@ -1931,16 +2115,24 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
 
   // ---- what the app's own page asks (preload.cjs) -------------------------------------------------------------------
 
+  /** A tab by its id, or by the id it had before it was woken up from sleep (what the app's page still calls it). */
+  const byId = (conn, id) => {
+    id = String(id);
+    const t = conn.targets.get(id);
+    if (t) return t;
+    for (const x of conn.targets.values()) if (x.slot === id) return x;
+    return undefined;
+  };
   const ownTab = (id) => {
     for (const conn of conns.values()) {
-      const t = conn.targets.get(String(id));
+      const t = byId(conn, id);
       if (t && !t.offscreen && !t.gone) return t;
     }
     return null;
   };
   const anyTab = (id) => {
     for (const conn of conns.values()) {
-      const t = conn.targets.get(String(id));
+      const t = byId(conn, id);
       if (t && !t.gone) return t;
     }
     return null;
@@ -2022,6 +2214,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
   function place(t, win) {
     if (t.gone || win.isDestroyed()) return;
     try {
+      t.shownAt = Date.now();
       if (t.shownIn !== win) {
         const from = t.shownIn && !t.shownIn.isDestroyed() ? t.shownIn : host && !host.isDestroyed() ? host : null;
         from?.contentView.removeChildView(t.view);

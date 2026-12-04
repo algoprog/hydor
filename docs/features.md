@@ -360,13 +360,13 @@ agents that speak ACP and take MCP servers.
   - **The tab column**: the sites on your bookmarks bar pinned as tiles (five to a row, two rows, a **…** tile for the
     rest; click, middle or Ctrl click for a new tab, right-click to edit), **Agents at work** (a row for each agent's
     open browser with a dot for working or waiting for you), a purple **Private** section while private tabs are open
-    (**Close private tabs**, **New private tab**), and your **Tabs** (icon, title, ⋯, ×, a speaker to mute,
+    (**Close private tabs**, **New private tab**), and your **Tabs** (icon, title, ⋯, ×, a speaker to mute, a moon on a sleeping tab,
     middle click to close, **New tab**), resized by its edge like every column; a title too long fades at its end and rolls to
     show the rest under the pointer; and **Read later**, a quiet section under the tabs, folded while nothing waits.
     **A tab's menu** (right-click, or its ⋯): close it, the others or the ones below;
-    duplicate, reload, copy its address or **Copy as Markdown link**, bookmark; add it to a group or take it out. **Tab groups**: a header with a colour
+    duplicate, reload, **Put to sleep** or **Wake up**, copy its address or **Copy as Markdown link**, bookmark, **Open in split view**, **Ask about these tabs** when several are picked; add it to a group or take it out. **Tab groups**: a header with a colour
     (one of seven), a name and the tab count, folded or opened by a click, its tabs under it (drag a tab on or off a group);
-    the header's menu renames, colours, opens a new tab in it, ungroups or closes it. Groups are kept with the tabs for the next
+    the header's menu renames, colours, opens a new tab in it, asks about its pages (**Ask about this group**), ungroups or closes it. Groups are kept with the tabs for the next
     start. **Group my tabs with AI** (the sparkles in the **Tabs** row) sends the titles and addresses of the
     tabs in no group (never a private tab), without what follows a ? or #, to the helper model, only when pressed, and makes the groups it answers
     with, with **Undo**.
@@ -376,6 +376,18 @@ agents that speak ACP and take MCP servers.
     **Hand a page to an agent**); an agent's conversation while you watch its tab; or **History**, **Downloads**,
     **Bookmarks**, **Import bookmarks and history**, **Highlights**, **Extensions**, **Site permissions**, **Settings**
     or **Keyboard shortcuts** (the keys the browser answers, by group), still open by `?panel=`. A sheet over the page in a narrow window.
+  - **Split view**: two of your tabs side by side with a divider you drag (or move with ← →; a double-click centres it),
+    opened from a tab's menu or by dragging a tab to the page's edge; the side you click into is the one the address bar,
+    find, zoom and the keys follow. **Watch beside this page** (Agents at work) shows an agent's tab next to yours. The
+    column beside opens over the pages where it does not fit next to them.
+  - **Sleeping tabs** (off at first): a tab out of sight for 30 minutes (or 1, 2 or 4 hours) is closed to save memory
+    and opens again where it was, with Back, scroll and typed text (the last two while the app stays open); with it on,
+    only the front tab loads at start. Never: the tab on screen, private and agents' tabs, sound, downloads, uploads,
+    calls, typed text not sent, a page that asks before leaving, sites with notifications, and sites you keep awake
+    (padlock → **Never put this site to sleep**).
+  - **Ask about several tabs**: Ctrl/⌘+click or Shift+click rows (or a group's menu), then one question about all of
+    them: a copy of each page as its own file, sent only when you ask (8 tabs, 50,000 characters each, 200,000 in all;
+    private tabs never).
   - **Hydor as your default browser** (desktop app, Mac, Windows and Linux): links other apps hand to Hydor (a mail, a chat,
     `open https://…`, an .html file) come to the Hydor window as a new tab of the Browser page, with Hydor running, closed to the
     tray or not running; only http, https and local HTML files open, never as a private tab. The apps register as a browser
@@ -422,8 +434,8 @@ agents that speak ACP and take MCP servers.
     `scholar`, `arxiv` and `hf` at first; add your own, up to 50, with %s where your words go), search suggestions, **Ads** (**Block ads and
     trackers**, **Hide cookie banners**, **Filter lists** with **Update now**, **Lists for sites in other languages**,
     **Stricter blocking**, **Hide annoyances**, **Sites where ads are allowed**, **Statistics**), **Translation** (what to translate into, the offer, languages to always or never
-    translate, sites never translated), **Pages** (**Page zoom**, **Check spelling**, **Dark pages**, **Sites shown as they are**, **Let sites play sound by
-    themselves**) and **Clear browsing data** (history with the list of downloads, cookies and site data, cached files,
+    translate, sites never translated), **Pages** (**Page zoom**, **Check spelling**, **Dark pages**, **Sites shown as they are**, **Put unused tabs to sleep** (after how long, and the
+    sites never put to sleep), **Let sites play sound by themselves**) and **Clear browsing data** (history with the list of downloads, cookies and site data, cached files,
     with a time range for the history).
   - **An ad and tracker blocker**, on at first: it stops requests to ad and tracking servers, hides what they leave and
     boxes marked as sponsored (uBlock Origin's advanced rules too), runs uBlock Origin's page fixes in every frame
@@ -477,13 +489,21 @@ agents that speak ACP and take MCP servers.
     **Forget**, and **Cookies and site data** → **Delete** (asks first, signs you out of the site and reloads the page).
   - **A right-click menu** on pages, in the app's own look and language: Back, Forward, Reload; for a link, open it in a new tab or your default browser
     and copy it, or set it aside to read later; for a picture, open, save, copy it and its address, **Save image to a
-    project** (read with the tab's own sign-ins, up to 50 MB, with the page as its source; a note with **Open**) and **Ask
-    about this image** (opens Ask beside the page with the picture attached); for a link, also **Open link in private tab**;
+    project** (read with the tab's own sign-ins, up to 50 MB, with the page as its source; a note with **Open**), **Ask
+    about this image** (opens Ask beside the page with the picture attached) and the image tools (below); for a link, also **Open link in private tab**;
     for a video or a sound, play or pause, mute, loop, controls, picture in picture, open, save and copy its address; for
     selected text, Copy, Search with your engine, Ask an agent about it (opens Ask beside the page, quoting up to 4,000
     characters), **Translate “…”** and Highlight; on a highlight of
     yours, Remove highlight; on the page itself, also **Translate to** your language; in a field, spelling
     suggestions, Undo, Redo, Cut, Copy, Paste, Select all; Bookmark this page, Read this page later, Print… and Inspect.
+  - **Image tools on right-click**, on this computer: **Copy text in image**, **Translate text in image**, **Remove
+    background** and **Make larger** (not for pictures over 4,096 pixels a side), in a column beside the page. Text is read
+    by PaddleOCR's PP-OCR models (English, Chinese, Japanese and the Latin-script languages, plus Greek, Cyrillic,
+    Arabic and Korean, each downloaded when first needed), with the alphabet worked out or picked; screenshots read nearly
+    letter for letter, photos less well, and a weak reading offers **Read it with** a model that sees pictures (only then
+    is the picture sent). Translating sends the words alone to the helper model. A new picture can be copied, saved to a
+    project or downloaded. They run with the picture tools (set up from the column), take pictures up to 20 MB, never in a
+    private tab, and agents can't use them.
   - **Read later**: right-click a page or a link, or press **Add this page** at the top of the **Read later** panel, to set
     it aside. The list shows in the tab column and as its own **Read later** panel (⋯ → **Read later**, which says how many
     pages wait; `/browser?panel=later`); each page has **Mark as read** (it leaves the list; **Show read**

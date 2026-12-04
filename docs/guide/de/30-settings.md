@@ -232,7 +232,7 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 - [**Standardbrowser**](/settings?s=browser&find=Default%20browser): Ob Hydor der Standardbrowser deines Computers ist, damit Links aus deinen E-Mails und anderen Apps hier in einem Tab geöffnet werden, mit „Als Standard festlegen“ (Desktop-App).
 - [**Lesezeichen**](/settings?s=browser&find=Bookmarks): Deine eigenen, zusammen mit denen der anderen Browser auf diesem Computer.
 - [**Erweiterungen**](/settings?s=browser&find=Extensions): Chrome-Erweiterungen in der Desktop-App.
-- [**Browser-Einstellungen**](/settings?s=browser&find=Browser%20settings): Startseite, Suchmaschine, Suchkürzel, Seitenzoom, Rechtschreibprüfung, Übersetzung, dunkle Seiten, Werbeblocker mit seinen Filterlisten, Sprachen und Seiten, auf denen Werbung erlaubt ist, Verlauf und das Löschen gespeicherter Daten.
+- [**Browser-Einstellungen**](/settings?s=browser&find=Browser%20settings): Startseite, Suchmaschine, Suchkürzel, Seitenzoom, Rechtschreibprüfung, Übersetzung, dunkle Seiten, ungenutzte Tabs schlafen legen, Werbeblocker mit Filterlisten, Sprachen und Seiten mit erlaubter Werbung, Verlauf und Löschen der gespeicherten Daten.
 
 ### Computer Use
 

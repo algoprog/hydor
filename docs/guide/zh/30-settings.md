@@ -232,7 +232,7 @@
 - [**默认浏览器**](/settings?s=browser&find=Default%20browser)：Hydor 是否为你电脑的默认浏览器，这样来自邮件和其他应用的链接会在这里的标签页中打开，附带“设为默认”（桌面应用）。
 - [**书签**](/settings?s=browser&find=Bookmarks)：你自己的，加上这台电脑上其他浏览器的。
 - [**扩展程序**](/settings?s=browser&find=Extensions)：Chrome 扩展程序，在桌面应用中使用。
-- [**浏览器设置**](/settings?s=browser&find=Browser%20settings)：主页、搜索引擎、搜索快捷方式、页面缩放、拼写检查、翻译、深色网页、带过滤列表的广告拦截器、语言和允许显示广告的网站、历史记录，以及清除浏览器保留的数据。
+- [**浏览器设置**](/settings?s=browser&find=Browser%20settings)：主页、搜索引擎、搜索快捷方式、网页缩放、拼写检查、翻译、深色网页、让不用的标签页休眠、广告拦截器及其过滤列表、语言和允许广告的网站、历史记录以及清除浏览器保留的数据。
 
 ### 电脑操控
 

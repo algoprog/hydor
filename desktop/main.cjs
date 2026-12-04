@@ -370,6 +370,9 @@ function serverEnv(extra) {
     HYDOR_DESKTOP_APP: BUNDLE,
     HYDOR_DESKTOP_UPDATABLE: updatable() ? '1' : '0',
     HYDOR_DESKTOP_CACHE: CACHE,
+    // Where the browser leaves the pictures of the image tools (browser.cjs pictureDir('tool')): the server takes only
+    // files from there, whatever temporary folder its own environment names.
+    HYDOR_BROWSER_TOOL_DIR: path.join(os.tmpdir(), 'hydor-browser-tool'),
     // The app has a browser of its own the server may drive (browser.cjs); this is its Chromium's version.
     HYDOR_DESKTOP_BROWSER: process.versions.chrome,
   };

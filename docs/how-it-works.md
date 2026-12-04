@@ -60,6 +60,14 @@ The architecture, what keeps sessions alive, and how the app is secured. [Back t
   privacy lists blocked it, an ad otherwise), per tab and in statistics the app keeps in its data folder
   (`desktop/adblock-stats.cjs`; a private tab adds to the totals only), which the Browser page reads from the app. Electron's own
   request handlers go before an extension's, so with the blocker on an extension's request blocking may not run.
+- **Sleeping tabs, split view and asking about several tabs.** Electron cannot unload a page, so a sleeping tab is a view
+  destroyed while the app keeps its history entries (with their scroll and typed text) in memory, never on disk; the
+  server keeps the tab, with its id, and waking opens a new view that restores the entries (`desktop/browser.cjs`,
+  `server/browser/session.ts`). Which tabs may sleep is the server's rule, asked once a minute from what the app knows of
+  each tab (when it was last on screen, sound, capture, permissions) and what the page itself says (a question open,
+  `beforeunload`, typed text, an upload) (`server/browser/sleep.ts`). Split view is two of those native views side by side,
+  placed by the Browser page; an agent beside yours is its pictures in a box. A question about several tabs is a copy of
+  each page written as a file (`server/browser/snapshots.ts`) and one session that gets them, made only when it is asked.
 - **Your own browsing's private tabs, translation and reader view.** A private tab is a tab in a browser context of its
   own that the app keeps in memory (`desktop/browser.cjs`: a partition that is never saved) and disposes of when the last
   private tab closes, so its cookies, site data and cache go with it; the server never records its pages in the history,
