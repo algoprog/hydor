@@ -274,6 +274,8 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
   const byWc = new Map();
   /** The state of each session (partition) this module prepared: whose it is now, so handlers need installing once. */
   const sessions = new WeakMap();
+  /** The web contents of watch checks (watchCheck) while they load: they download nothing. */
+  const checking = new Set();
   const extended = new WeakSet();
   let host = null;
   let ua = null;
@@ -400,6 +402,8 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       toServer({ type: 'browser-permission', conn: ctx.conn.id, target: t.id, id, permission, origin, ...(details.mediaTypes ? { media: details.mediaTypes } : {}) });
     });
     ses.on('will-download', (_e, item, wc) => {
+      // A watch's check downloads nothing.
+      if (wc && checking.has(wc.id)) return item.cancel();
       const ctx = own();
       const conn = ctx && ctx.conn;
       const rule = ctx && (ctx.download || conn.defaultCtx.download);
@@ -2656,6 +2660,78 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     }
   }
 
+  // ---- a watch's check: a page of yours, loaded where nothing sees it ------------------------------------------------
+
+  /** Sessions with the handlers a check needs when no browser of the server's has set them up yet. */
+  const readied = new WeakSet();
+
+  /** Your own browsing's session, ready for a check: nothing is asked of you and nothing is saved. */
+  async function checkSession() {
+    const ses = session.fromPartition(`persist:hydor-${BROWSING}`);
+    if (extended.has(ses) || readied.has(ses)) return ses;
+    readied.add(ses);
+    ua ??= plainUserAgent();
+    ses.setUserAgent(ua);
+    // Replaced by the browser's own handlers once your browser starts (guardSession).
+    ses.setPermissionCheckHandler((_wc, permission) => ALWAYS.has(permission));
+    ses.setPermissionRequestHandler((_wc, permission, callback) => callback(ALWAYS.has(permission)));
+    ses.on('will-download', (_e, item, wc) => {
+      if (wc && checking.has(wc.id)) item.cancel();
+    });
+    await ses.setProxy({ mode: 'direct' });
+    return ses;
+  }
+
+  /**
+   * Loads a page with your own sign-ins for a watch (Tell me when…), in a view that is no tab: no history, nothing in the
+   * tab list, no downloads, pop-ups, dialogs or permission questions. Answers { url, status, html } and the view goes.
+   */
+  async function watchCheck(address) {
+    const web = (u) => /^https?:/i.test(String(u));
+    if (!web(address)) throw new Error('Only http and https addresses');
+    await checkSession();
+    const view = new WebContentsView({
+      webPreferences: { partition: `persist:hydor-${BROWSING}`, sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false, spellcheck: false, offscreen: true, disableDialogs: true },
+    });
+    const wc = view.webContents;
+    const id = wc.id;
+    checking.add(id);
+    try {
+      hostWindow().contentView.addChildView(view);
+      view.setBounds({ x: 0, y: 0, ...PAGE });
+      wc.setAudioMuted(true);
+      wc.setFrameRate(1);
+      wc.setWindowOpenHandler(() => ({ action: 'deny' }));
+      const keepToTheWeb = (e, url) => {
+        if (!web(e.url ?? url)) e.preventDefault();
+      };
+      wc.on('will-navigate', keepToTheWeb);
+      wc.on('will-redirect', keepToTheWeb);
+      let status = 0;
+      wc.on('did-navigate', (_e, _url, code) => (status = code));
+      let failed = '';
+      wc.on('did-fail-load', (_e, code, why, _url, main) => {
+        // -3: given up for another address, which the page then goes to.
+        if (main && code !== -3) failed = why || `error ${code}`;
+      });
+      // A page that never stops loading is read as it stands.
+      await withTimeout(wc.loadURL(address), 40_000, 'The page').catch(() => {});
+      // What scripts draw once the page has loaded.
+      await new Promise((r) => setTimeout(r, 1500));
+      if (failed && !status) throw new Error(`The page did not load: ${failed}`);
+      const html = await withTimeout(wc.executeJavaScriptInIsolatedWorld(1000, [{ code: 'document.documentElement ? document.documentElement.outerHTML.slice(0, 3000000) : ""' }]), 10_000, 'The page');
+      if (!status && !html) throw new Error('The page did not load');
+      return { url: wc.getURL() || address, status: status || 200, html };
+    } finally {
+      try {
+        hostWindow().contentView.removeChildView(view);
+      } catch {}
+      if (!wc.isDestroyed()) wc.close();
+      // Kept a moment: a download the page started as it closed is still its own.
+      setTimeout(() => checking.delete(id), 10_000).unref?.();
+    }
+  }
+
   let registered = false;
   function registerIpc() {
     if (registered) return;
@@ -2692,6 +2768,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     message,
     closeAll,
     openTab,
+    watchCheck,
     registerIpc,
     /** What the app tells the extensions (a stand-in for tests, and for the window's page). */
     browsingSession,

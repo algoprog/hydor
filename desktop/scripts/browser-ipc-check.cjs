@@ -142,6 +142,8 @@ document.onmousemove=()=>{};
   '/proc': '<!doctype html><title>proc</title><body style="margin:0"><div id="p1">Sponsored link</div><div id="p2">Normal text</div><script>setTimeout(() => { const d = document.createElement("div"); d.className = "hydor-gen"; d.id = "late"; d.textContent = "late ad"; document.body.append(d); }, 300)</script>',
   // $redirect rules: a script, an image and a fetch, each answered with a stand-in under a strict CSP that does not list the stand-ins' scheme.
   '/redir': `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="script-src 'nonce-r1' http://${REDIR_HOST}:__PORT__; img-src 'self' http://${REDIR_HOST}:__PORT__; connect-src 'self' http://${REDIR_HOST}:__PORT__"><title>redir</title><script nonce="r1" src="http://${REDIR_HOST}:__PORT__/ads.js"></script></head><body><img id="i" src="http://${REDIR_HOST}:__PORT__/pixel.gif"><script nonce="r1">window.__r = { script: String(window.__surrogate), img: -1, fetch: 'waiting' }; addEventListener('load', () => { window.__r.img = document.getElementById('i').naturalWidth; fetch('http://${REDIR_HOST}:__PORT__/noop.txt').then((r) => r.text()).then((t) => { window.__r.fetch = 'ok:' + t; }, (e) => { window.__r.fetch = 'err ' + e; }); });</script></body></html>`,
+  // What a watch's check loads: content a script draws, and what a page may try meanwhile (a download, a pop-up, a dialog).
+  '/watched': `<!doctype html><title>watched</title><body><div id="d"></div><script>alert('hello'); window.open('/popped', 'w'); const a = document.createElement('a'); a.href = '/attachment'; a.download = 'x.bin'; document.body.append(a); a.click(); setTimeout(() => { document.getElementById('d').textContent = 'drawn by a script ' + document.cookie; }, 300)</script>`,
   // A page with an ad: a request to a host that is on the test list. Blocked it fails; otherwise the proxy answers it.
   '/ads': `<!doctype html><title>ads</title><body style="margin:0"><p>a page</p><script>window.__ad='waiting';fetch('http://${AD_HOST}/px.js',{mode:'no-cors'}).then(()=>{window.__ad='loaded'},()=>{window.__ad='blocked'})</script>`,
 };
@@ -152,6 +154,10 @@ let lastReferer = '';
 const AVIF_B64 = 'AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADrbWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAOcGl0bQAAAAAAAQAAAB5pbG9jAAAAAEQAAAEAAQAAAAEAAAETAAAAKQAAAChpaW5mAAAAAAABAAAAGmluZmUCAAAAAAEAAGF2MDFDb2xvcgAAAABqaXBycAAAAEtpcGNvAAAAFGlzcGUAAAAAAAAACAAAAAgAAAAQcGl4aQAAAAADCAgIAAAADGF2MUOBAAwAAAAAE2NvbHJuY2x4AAEADQAGgAAAABdpcG1hAAAAAAAAAAEAAQQBAoMEAAAAMW1kYXQSAAoIGAi/aICGg0IyGxTHh4ZlAgggnlAAAABIWtlc1jFy+IszJZkPqA==';
 const CLIP = Buffer.from('GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQRChYECGFOAZwEAAAAAAAYIEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggGETbuMU6uEHFO7a1OsggXy7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjAuMTYuMTAwV0GNTGF2ZjYwLjE2LjEwMESJiECPgAAAAAAAFlSua0CmrgEAAAAAAAA414EBc8WI/sDXPObDWxecgQAitZyDdW5kiIEAhoVWX1ZQOIOBASPjg4QF9eEA4ImwgUC6gTCagQKuAQAAAAAAAFzXgQJzxYjb9MsGa/o/YZyBACK1nIN1bmSIgQCGhkFfT1BVU1aqg2MuoFa7hATEtACDgQLhkZ+BAbWIQM9AAAAAAABiZIEQY6KTT3B1c0hlYWQBATgBgD4AAAAAABJUw2dA1nNzoGPAgGfImkWjh0VOQ09ERVJEh41MYXZmNjAuMTYuMTAwc3PWY8CLY8WI/sDXPObDWxdnyKFFo4dFTkNPREVSRIeUTGF2YzYwLjMxLjEwMiBsaWJ2cHhnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjAxLjAwMDAwMDAwMABzc9djwItjxYjb9MsGa/o/YWfIokWjh0VOQ09ERVJEh5VMYXZjNjAuMzEuMTAyIGxpYm9wdXNnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjAxLjAwODAwMDAwMAAfQ7Z1Q4zngQCji4IAAIAIC+S5oLyEo8KBAACAkAMAnQEqQAAwAABHCIWFiIWEiAICAnWqA/gD+gIHO3nizzMeXgD+/W7z/+OZNzDE/45t//FhPA4oyP/xUQCjioIAFYAIB8azDsajioIAKYAIB8azDsajioIAPYAIB8azDsajioIAUYAIB8azDsajioIAZYAIB8azDsajloEAZADRAQABEBAAGAAYWC/0AAiMAACjioIAeYAIB8azDsajioIAjYAIB8azDsajioIAoYAIB8azDsajioIAtYAIB8azDsajioIAyYAIB8azDsajloEAyADRAQABEBAAGAAYWC/0AAiMAACjioIA3YAIB8azDsajioIA8YAIB8azDsajioIBBYAIB8azDsajioIBGYAIB8azDsajioIBLYAIB8azDsajloEBLADRAQABEBAAGAAYWC/0AAiMAACjioIBQYAIB8azDsajioIBVYAIB8azDsajioIBaYAIB8azDsajioIBfYAIB8azDsajioIBkYAIB8azDsajloEBkADRAQABEBAAGAAYWC/0AAiMAACjioIBpYAIB8azDsajioIBuYAIB8azDsajioIBzYAIB8azDsajioIB4YAIB8azDsajioIB9YAIB8azDsajloEB9ADRAQABEBAAGAAYWC/0AAiMAACjioICCYAIB8azDsajioICHYAIB8azDsajioICMYAIB8azDsajioICRYAIB8azDsajioICWYAIB8azDsajloECWADRAQABEBAAGAAYWC/0AAiMAACjioICbYAIB8azDsajioICgYAIB8azDsajioIClYAIB8azDsajioICqYAIB8azDsajioICvYAIB8azDsajlYECvACxAQABEBAUYABhYL/QACIwAKOKggLRgAgHxrMOxqOKggLlgAgHxrMOxqOKggL5gAgHxrMOxqOKggMNgAgHxrMOxqOKggMhgAgHxrMOxqOWgQMgANEBAAEQEAAYABhYL/QACIwAAKOKggM1gAgHxrMOxqOKggNJgAgHxrMOxqOKggNdgAgHxrMOxqOKggNxgAgHxrMOxqOKggOFgAgHxrMOxqOWgQOEANEBAAEQEAAYABhYL/QACIwAAKOKggOZgAgHxrMOxqOKggOtgAgHxrMOxqOKggPBgAgHxrMOxqOKggPVgAgHxrMOxqCToYqCA+kACAfGsw7GdaKEAM3+YBxTu2uRu4+zgQC3iveBAfGCAmDwgRA=', 'base64');
 const site = http.createServer((req, res) => {
+  if (req.url.split('?')[0] === '/attachment') {
+    res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-disposition': 'attachment; filename="x.bin"' });
+    return void res.end('bytes');
+  }
   if (req.url.split('?')[0] === '/clip.webm') {
     res.writeHead(200, { 'content-type': 'video/webm', 'content-length': CLIP.length });
     return void res.end(CLIP);
@@ -2075,6 +2081,30 @@ app.whenReady().then(async () => {
       } finally {
         screen.getCursorScreenPoint = real;
       }
+    });
+
+    await check('a watch’s check loads a page of yours where nothing sees it: your sign-ins, what scripts draw, no tab, no history, no download, no pop-up', async () => {
+      await session.fromPartition('persist:hydor-browsing').cookies.set({ url: appOrigin, name: 'member', value: '1' });
+      const tabs = browser.conns.get(CONN).targets.size;
+      const saved = path.join(os.tmpdir(), 'hydor-ipc-dl');
+      const files = () => (fs.existsSync(saved) ? fs.readdirSync(saved).length : 0);
+      const had = files();
+      const windows = BrowserWindow.getAllWindows().length;
+      const mark = toServerLog.length;
+      const r = await browser.watchCheck(`${appOrigin}/watched`);
+      assert.equal(r.status, 200);
+      assert.match(r.html, /drawn by a script [^<]*member=1/);
+      assert.match(r.url, /\/watched$/);
+      await sleep(800);
+      assert.equal(browser.conns.get(CONN).targets.size, tabs, 'no tab');
+      // History and the tab list are made from what the server hears: it hears nothing of the check.
+      const heard = toServerLog.slice(mark).filter((m) => /watched|attachment|popped|downloadWillBegin/.test(JSON.stringify(m)));
+      assert.deepEqual(heard, []);
+      assert.equal(files(), had, 'nothing downloaded');
+      assert.equal(BrowserWindow.getAllWindows().length, windows, 'no pop-up window');
+      assert.ok(!BrowserWindow.getAllWindows().some((w) => w.contentView.children.some((v) => v.webContents && /\/watched/.test(v.webContents.getURL()))), 'the view is gone');
+      assert.equal((await browser.watchCheck(`${appOrigin}/nothing-here`)).status, 404);
+      await assert.rejects(browser.watchCheck('file:///etc/passwd'), /http/);
     });
 
     await check('closing a tab, and the whole browser, takes the pages away', async () => {

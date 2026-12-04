@@ -8,6 +8,7 @@ import type { InboxItem } from '../../shared/inbox.ts';
 import type { Agent, ServerEvent } from '../../shared/types.ts';
 import type { DB } from '../db.ts';
 import type { ModelManager } from '../models/manager.ts';
+import type { Push } from '../push.ts';
 import type { Scheduler } from '../scheduler.ts';
 import type { SessionManager } from '../sessions.ts';
 
@@ -17,6 +18,8 @@ export interface Deps {
   sessions: SessionManager;
   scheduler: Scheduler;
   models: ModelManager;
+  /** Notes to the devices that asked for them. */
+  push?: Push;
   /** To every open page. */
   broadcast(e: ServerEvent): void;
   /** To the pages showing one session. */

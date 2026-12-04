@@ -1,11 +1,11 @@
 // The inbox: everything waiting on the user (approvals, questions, forms, a browser that needs them, a
 // key an agent asked for, a skill to review, a comment from someone a project is shared with, a call held in the
 // Outbox for your OK), across sessions,
-// scheduled tasks and template runs. Each machine lists its own (GET /api/inbox); the page asks the other machines too.
+// scheduled tasks and template runs, and watches of your own browsing that fired. Each machine lists its own (GET /api/inbox); the page asks the other machines too.
 import type { HeldCall } from './outbox.ts';
 import type { Agent, ApprovalOption, ApprovalRequest } from './types.ts';
 
-export type InboxKind = 'approval' | 'question' | 'form' | 'browser' | 'key' | 'skill' | 'elsewhere' | 'comment' | 'outbox';
+export type InboxKind = 'approval' | 'question' | 'form' | 'browser' | 'key' | 'skill' | 'elsewhere' | 'comment' | 'outbox' | 'watch';
 
 export interface InboxItem {
   /** Stable while it waits: "approval:<session>:<id>", "browser:<session>:<ask>"… */
@@ -26,6 +26,10 @@ export interface InboxItem {
   approval?: ApprovalRequest;
   /** A call held in the Outbox: a draft to change, then send or drop, right in the inbox. */
   outbox?: HeldCall;
+  /** Of your own browsing (a watch that fired): left out of what agents read of the inbox. */
+  yours?: boolean;
+  /** A fired watch's id, to dismiss it. */
+  watch?: string;
 }
 
 /** A push notification's buttons for an approval that is a plain yes or no. */
