@@ -13,6 +13,7 @@ import { openAdBlockStats, sinceLabel } from './AdBlock';
 import { SearchResultsGroup, SiteTweaksGroup } from './SearchResults';
 import { langLabel } from './languages';
 import { Panel } from './Panel';
+import { FormsGroup } from './Forms';
 import { Chips, PagesGroup, TranslationGroup } from './TranslationSettings';
 import { useBrowser } from './store';
 
@@ -353,6 +354,7 @@ export function BrowserSettingsPanel({ onClose, focusClear, focusTranslation, fo
               <TranslationGroup />
             </div>
             <PagesGroup />
+            <FormsGroup />
             <SiteTweaksGroup />
             <div ref={clear}>
               <Group title="Clear browsing data">

@@ -68,6 +68,7 @@ import { TabsAskPanel } from './TabsAsk';
 import { clearPick, useTabPick } from './tabPick';
 import { askAboutTab, BrowserAskPanel, canDoOn, doOnTab, forgetAsk, pickForAsk, useAskMode } from './BrowserAsk';
 import { PaperModePanel, usePaperUI } from './Paper';
+import { FormsPanel, pressForms, useFormsUI } from './Forms';
 import { toggleBookmark } from './BookmarkBar';
 import { BookmarksPanel } from './Bookmarks';
 import { keepPicture } from './pictures';
@@ -149,8 +150,8 @@ import { noteDefaultOffer, useDefaultBrowserState } from './defaultBrowser';
 import { TabMenu } from './TabStrip';
 import { hostOf, listenBrowser, loadBrowser, useBrowser } from './store';
 
-type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'watches' | 'extensions' | 'downloads' | 'grab' | 'permissions' | 'history' | 'highlights' | 'settings' | 'shortcuts' | 'paper';
-const isPanel = (v: unknown): v is PanelId => v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'watches' || v === 'extensions' || v === 'downloads' || v === 'grab' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'settings' || v === 'shortcuts' || v === 'paper';
+type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'watches' | 'extensions' | 'downloads' | 'grab' | 'permissions' | 'history' | 'highlights' | 'settings' | 'shortcuts' | 'paper' | 'forms';
+const isPanel = (v: unknown): v is PanelId => v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'watches' || v === 'extensions' || v === 'downloads' || v === 'grab' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'settings' || v === 'shortcuts' || v === 'paper' || v === 'forms';
 /** The watch a note led to, from the address (?watch=), which is then used up. */
 function takeMarked(p: URLSearchParams) {
   const id = p.get('watch');
@@ -591,6 +592,18 @@ function OwnBrowser() {
     setClearAt(false);
     openPanel(panel === 'paper' && was.page === paperPage ? null : 'paper');
   }, [paperPress]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Fill this form (the address bar's chip, or the right-click menu) opens its column beside the page.
+  const formsPress = useFormsUI((s) => s.at);
+  const formsBefore = useRef(formsPress);
+  useEffect(() => {
+    if (formsPress === formsBefore.current) return;
+    formsBefore.current = formsPress;
+    setClearAt(false);
+    setImageJob((prev) => (discardJob(prev), null));
+    setAskOpen(false);
+    useTabPick.setState({ open: false });
+    openPanel('forms');
+  }, [formsPress]); // eslint-disable-line react-hooks/exhaustive-deps
   // Ask about several tabs takes the column beside the page from a panel or the question about one page.
   const tabsAsk = useTabPick((s) => s.open);
   useEffect(() => {
@@ -794,6 +807,11 @@ function OwnBrowser() {
           setAskOpen(false);
           useTabPick.setState({ open: false });
           setPanel('grab');
+        } else if (c.cmd === 'fill-form') {
+          const t = st.current.view?.tabs.find((x) => x.id === c.target);
+          // Nothing of a private tab is read (the desktop app has no such item there either).
+          if (!t || t.private) return;
+          pressForms(t.id, { x: c.x, y: c.y });
         } else if (c.cmd === 'save-image') {
           void keepPicture(c, whereRef.current);
         } else if (c.cmd === 'ask-image') {
@@ -1046,6 +1064,8 @@ function OwnBrowser() {
         <ShortcutsPanel onClose={close} />
       ) : panel === 'paper' ? (
         <PaperModePanel tab={tab} onAsk={askPaper} onClose={close} />
+      ) : panel === 'forms' ? (
+        <FormsPanel tab={tab} onClose={close} />
       ) : (
         <BrowserSettingsPanel focusClear={clearAt} focusTranslation={translationAt} focusAds={adsAt} onClose={close} />
       );

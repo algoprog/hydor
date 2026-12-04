@@ -2,11 +2,12 @@
 // (the answers you gave it, each with a way to forget it), with the switches for dark pages and the site's cookies. Its
 // ads are the shield's (AdBlock.tsx), beside the padlock.
 import { useEffect, useState, type RefObject } from 'react';
-import { Cookie, Lock, LockOpen, Moon, MoonStar, Wand2 } from 'lucide-react';
+import { Cookie, Lock, LockOpen, Moon, MoonStar, TextCursorInput, Wand2 } from 'lucide-react';
 import type { BrowserTab } from '@shared/browser';
 import { api, enc } from '../../lib/api';
 import { Badge, Button, Popover, Switch, useConfirm } from '../../components/ui';
 import { deleteSiteData, desktopBrowser, forgetSitePermission, loadSitePermissions, permissionWords, savePrefs, useSitePermissions, usePrefs } from './browsing';
+import { useFormSite } from './Forms';
 import { MoreChips } from './PageChips';
 import { hostOf } from './store';
 
@@ -75,6 +76,8 @@ export function SiteInfo({ anchor, open, onClose, tab, compact }: { anchor: RefO
     const rest = (prefs.sleepNever ?? []).filter((h) => h !== host);
     void savePrefs({ sleepNever: on ? rest : [...rest, host] });
   };
+  // Fill this form's chip: a switch for the site, on a page with a long form or where you turned it off. Not in a private tab.
+  const forms = useFormSite(open && web && !tab.private ? tab : undefined);
   const deleteData = async () => {
     const site = siteOfHost(host);
     const ok = await confirm({ title: 'Delete cookies and site data', body: `Delete the cookies and site data of ${site}, its subdomains too? You’ll be signed out of it.`, confirm: 'Delete', danger: true });
@@ -125,6 +128,13 @@ export function SiteInfo({ anchor, open, onClose, tab, compact }: { anchor: RefO
             <MoonStar size={15} className="shrink-0 text-fg-3" />
             <span className="min-w-0 flex-1">Never put this site to sleep</span>
             <Switch on={!sleepsHere} label="Never put this site to sleep" onChange={(v) => setSleeps(!v)} />
+          </div>
+        )}
+        {forms.shown && (
+          <div data-i18n="forms" className="flex items-center gap-2.5 border-t border-line pt-2.5 text-[13px] text-fg-2">
+            <TextCursorInput size={15} className="shrink-0 text-fg-3" />
+            <span className="min-w-0 flex-1">Offer Fill this form on this site</span>
+            <Switch on={forms.on} label="Offer Fill this form on this site" onChange={forms.set} />
           </div>
         )}
         {web && !!desktopBrowser()?.clearSite && (

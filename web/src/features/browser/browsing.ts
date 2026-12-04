@@ -223,6 +223,8 @@ export async function deleteSiteData(id: string) {
     const r = await desktopBrowser()?.clearSite?.(id);
     if (!r?.cleared) return;
     toast(`Deleted the cookies and site data of ${r.site}`, 'ok');
+    // What the browser keeps for the site goes with its data.
+    if (r.site) void del(`/api/browser/browsing/forms/sites/${enc(r.site)}`).catch(() => {});
   } catch (e) {
     toastError(e);
   }

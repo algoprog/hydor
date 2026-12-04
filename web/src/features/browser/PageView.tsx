@@ -112,6 +112,7 @@ export type PageCommand =
   | { cmd: 'show-original'; target: string }
   | { cmd: 'translate-text'; text: string; url: string }
   | { cmd: 'grab'; target: string }
+  | { cmd: 'fill-form'; target: string; x: number; y: number }
   | { cmd: 'watch'; how: 'point' | 'selection' | 'page'; target: string; url: string; x: number; y: number }
   | { cmd: 'serp-site'; site: string; url: string; mode: 'never' | 'first' };
 
