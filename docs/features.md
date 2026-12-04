@@ -498,7 +498,21 @@ agents that speak ACP and take MCP servers.
     font (**Serif**, **Sans**), **Easy to read** (spaced letters and words, taller lines, a narrower column) and a **Reading
     ruler**, kept for every article, **Simpler words** for the article and **Explain hard words** (up to 25 terms get a
     dotted underline and a one-sentence explanation); also **Menu** → **Reader view**. Nothing leaves the tab unless you
-    press **Simpler words** or turn on **Explain hard words**.
+    press **Simpler words** or **Quiz me** or turn on **Explain hard words**.
+  - **Quiz me on this page**: right-click an article (or **Quiz me** under **Aa** in reader view) and a column opens beside
+    the page with up to 10 cards (a question and its answer, or a sentence with a gap) and 5 multiple-choice questions made
+    by the helper model, each with the passage it came from; an item whose quoted words are not in that passage is dropped,
+    and the column says how many. Untick, edit, see the passage with **From the page** or mark it on the page with **Show in
+    page**; **Add to deck** (the deck last used for the site, or a new one, in a project if you like); **Take the quiz**,
+    where a missed question has **Add as a card**. **Make cards** in the Highlights column and list does the same from your
+    highlights and notes. The article's text (or those words) goes to the helper model only when you press, never from a
+    private tab; the cards stay on this computer and agents are refused them.
+  - **Study** (`/study`, with no place in the rail; reached from the column, the search box and the reminder): decks with
+    their cards to rename, edit and delete, and review: **Show answer**, then **Again**, **Hard**, **Good** or **Easy**
+    (keys 1–4), scheduled by FSRS-6 (written into the app and held to its reference by a test), with **Open the page**
+    marking the passage. On a phone one card fills the screen. **Settings → Notifications → Study**: **Cards to review**
+    (a note once a day, at your hour, when at least 5 cards wait and none was reviewed that day; off at first) and **New
+    cards a day** (10).
   - **Paper mode**: a **Paper** chip on a page that is a paper (arXiv, ACL Anthology, OpenReview, bioRxiv, medRxiv, or a
     page whose tags give a paper's details), found on this computer. It opens beside the page: the record; **Save to a
     project** (the Reading list, with the PDF read with your sign-in on that site or from an open copy, and for the
@@ -948,7 +962,7 @@ agents that speak ACP and take MCP servers.
   ⋯ menu has panels for what your own browser keeps as lists: History, Downloads, Bookmarks, Read later (`/browser?panel=later`)
   and Highlights, besides Import (`/browser?panel=import`) (each with a search field, a row's Open, Delete,
   Mark as read, Show in folder and Remove from the list or history, Show read on Read later, History and Downloads by
-  day with Show older, and Highlights by page with Copy, a note and Ask an agent about these), for every project;
+  day with Show older, and Highlights by page with Copy, a note, Make cards and Ask an agent about these), for every project;
   agents are refused them. A picture kept from a page with Save image to a project (in the right-click menu) is a kept
   picture like any other (with the page it came from as its source).
 - **Kept things as files**: everything kept in a project (agents' saves in its sessions too) has its own file in the

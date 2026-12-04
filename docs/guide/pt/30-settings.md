@@ -43,6 +43,9 @@ Você não precisa saber onde fica uma opção: digite o que quer na caixa de bu
 - [**Notificar este dispositivo**](/settings?s=notifications&find=Notify%20this%20device): Um aviso quando uma sessão termina, falha ou precisa da sua resposta, mesmo com o app fechado.
 - [**Som**](/settings?s=notifications&find=Sound): Um toque curto a cada aviso enquanto o app está aberto.
 - [**Enviar um teste**](/settings?s=notifications&find=Send%20a%20test): Enviar um aviso para este dispositivo agora.
+- [**Cartões para revisar**](/settings?s=notifications&find=Cards%20to%20review): Um aviso por dia, na sua hora, quando houver pelo menos 5 cartões esperando na página Estudo.
+- [**Hora do lembrete**](/settings?s=notifications&find=Reminder%20hour): A hora do dia em que o lembrete de cartões pode chegar.
+- [**Novos cartões por dia**](/settings?s=notifications&find=New%20cards%20a%20day): O máximo de cartões novos que a página Estudo mostra a cada dia.
 
 ### Usar no celular
 

@@ -11,9 +11,10 @@ import type { NewCard, QuizCard, QuizQuestion, QuizResult, QuizState } from '@sh
 import { go } from '../../lib/nav';
 import { toast, toastError } from '../../lib/store';
 import { Button, cx, Throbber } from '../../components/ui';
+import { LOCALE } from '../../i18n/locale';
 import { tr } from '../../i18n/runtime';
 import { Select } from '../settings/kit';
-import { addCardsTo, cardsFromHighlights, newDeck, studyDecks, studySettings, type StudyDeck } from '../study/api';
+import { addCardsTo, cardsFromHighlights, newDeck, saveStudySettings, studyDecks, studySettings, type StudyDeck } from '../study/api';
 import { quizOf, showQuizItem, startQuiz, stopQuiz } from './browsing';
 import { Note, Panel } from './Panel';
 import { useSavePlace } from './SaveButton';
@@ -36,6 +37,7 @@ export const pressQuiz = (tab: Pick<BrowserTab, 'id' | 'url'>) => useQuizUI.setS
 export const pressMakeCards = (tab: Pick<BrowserTab, 'id' | 'url'> | undefined, h: { ids: string[]; label: string }) =>
   useQuizUI.setState((s) => ({ at: s.at + 1, page: tab ? pageOf(tab) : '', highlights: { ...h, count: h.ids.length } }));
 
+const hourName = (h: number) => new Date(2024, 0, 1, h).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' });
 const hostOf = (url: string) => {
   try {
     return new URL(url).hostname.replace(/^www\./, '');
@@ -191,6 +193,8 @@ function Quiz({ result, page, tabId, onAgain }: { result: QuizResult; page: { ur
   const [playing, setPlaying] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ added: number; skipped: number; deck: string } | null>(null);
+  // After the first deck there is, a line offers the reminder (off at first).
+  const [offer, setOffer] = useState<'ask' | 'on' | null>(null);
   const choice = useDeckChoice(page);
   const picked = rows.filter((r) => r.on);
   const setRow = (i: number, p: Partial<Row>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...p } : r)));
@@ -198,9 +202,11 @@ function Quiz({ result, page, tabId, onAgain }: { result: QuizResult; page: { ur
   const add = async () => {
     setBusy(true);
     try {
+      const first = !choice.decks?.length;
       const d = await choice.ensure();
       const r = await addCardsTo(d.id, picked.map(cardOf));
       setDone({ added: r.added, skipped: r.skipped, deck: d.title });
+      if (first && r.added) void studySettings().then((st) => !st.remind && setOffer('ask'), () => {});
     } catch (e) {
       toastError(e);
     } finally {
@@ -220,6 +226,10 @@ function Quiz({ result, page, tabId, onAgain }: { result: QuizResult; page: { ur
   const deckOptions = [...(choice.decks ?? []).map((d) => ({ value: d.id, label: <span translate="no">{d.title}</span> })), { value: 'new', label: <span>New deck</span> }];
   const projectOptions = [{ value: '', label: 'No project' }, ...(choice.where.spaces ?? []).map((s) => ({ value: s.id, label: <span translate="no">{s.name}</span> }))];
   const left = result.dropped.cards + result.dropped.questions;
+  const [hour, setHour] = useState(9);
+  useEffect(() => {
+    void studySettings().then((st) => setHour(st.hour), () => {});
+  }, []);
   return (
     <>
       <div className="px-4 pt-3 pb-2 text-[12.5px] leading-snug text-fg-3" role="status">
@@ -276,6 +286,20 @@ function Quiz({ result, page, tabId, onAgain }: { result: QuizResult; page: { ur
           </div>
         )}
       </div>
+      {offer && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 pb-3 text-[12.5px] text-fg-2" role="status">
+          {offer === 'on' ? (
+            <span>{tr('Reminders are on: a note a day at {0}.').replace('{0}', hourName(hour))}</span>
+          ) : (
+            <>
+              <span className="min-w-0">{tr('Remind me when cards are due: a note a day at {0}, with 5 cards or more.').replace('{0}', hourName(hour))}</span>
+              <Button size="sm" variant="secondary" onClick={() => void saveStudySettings({ remind: true }).then(() => setOffer('on'), toastError)}>
+                Remind me
+              </Button>
+            </>
+          )}
+        </div>
+      )}
       {result.questions.length > 0 && (
         <div className="border-t border-line px-4 py-3">
           {playing ? (

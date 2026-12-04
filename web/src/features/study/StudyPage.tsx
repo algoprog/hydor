@@ -418,7 +418,7 @@ export default function StudyPage() {
   const due = useMemo(() => (decks ?? []).reduce((n, d) => n + d.due + d.fresh, 0), [decks]);
   const deck = view.at === 'cards' ? decks?.find((d) => d.id === view.deck) : undefined;
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div data-i18n="study" className="flex h-full min-h-0 flex-col">
       <PageHeader
         title="Study"
         sub={decks ? (due ? tr('{0} cards to review').replace('{0}', String(due)) : decks.length ? 'Nothing to review right now' : undefined) : undefined}

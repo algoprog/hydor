@@ -43,6 +43,9 @@
 - [**この端末に通知**](/settings?s=notifications&find=Notify%20this%20device)：セッションの完了、失敗、回答待ちをお知らせします。アプリを閉じていても届きます。
 - [**音声**](/settings?s=notifications&find=Sound)：アプリを開いている間、通知のたびに短いチャイムを鳴らします。
 - [**テストを送信**](/settings?s=notifications&find=Send%20a%20test)：このデバイスに今すぐ通知を送信。
+- [**復習するカード**](/settings?s=notifications&find=Cards%20to%20review)：スタディページに5枚以上のカードがたまっているとき、指定した時刻に1日1回通知します。
+- [**リマインダーの時刻**](/settings?s=notifications&find=Reminder%20hour)：カードのリマインダーを届ける時刻。
+- [**1日の新しいカード**](/settings?s=notifications&find=New%20cards%20a%20day)：スタディページで1日に表示する新しいカードの上限。
 
 ### スマートフォンで使う
 

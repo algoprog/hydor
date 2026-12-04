@@ -43,6 +43,9 @@ No hace falta saber dónde está una opción: escribe lo que buscas en el cuadro
 - [**Notificar a este dispositivo**](/settings?s=notifications&find=Notify%20this%20device): Un aviso cuando una sesión termina, falla o necesita tu respuesta, incluso con la app cerrada.
 - [**Sonido**](/settings?s=notifications&find=Sound): Un breve sonido con cada aviso mientras la app está abierta.
 - [**Enviar una prueba**](/settings?s=notifications&find=Send%20a%20test): Enviar un aviso a este dispositivo ahora.
+- [**Tarjetas por repasar**](/settings?s=notifications&find=Cards%20to%20review): Un aviso al día, a tu hora, cuando haya al menos 5 tarjetas esperando en la página Estudio.
+- [**Hora del recordatorio**](/settings?s=notifications&find=Reminder%20hour): La hora del día a la que puede llegar el recordatorio de tarjetas.
+- [**Tarjetas nuevas al día**](/settings?s=notifications&find=New%20cards%20a%20day): El máximo de tarjetas nuevas que la página Estudio te muestra cada día.
 
 ### Usar en tu teléfono
 

@@ -43,6 +43,9 @@ Inutile de savoir où se trouve une option : tapez ce que vous voulez dans le c
 - [**Notifier cet appareil**](/settings?s=notifications&find=Notify%20this%20device) : Une notification quand une session se termine, échoue ou attend votre réponse, même app fermée.
 - [**Son**](/settings?s=notifications&find=Sound) : Un court signal sonore à chaque notification tant que l’app est ouverte.
 - [**Envoyer un test**](/settings?s=notifications&find=Send%20a%20test) : Envoyer un avis à cet appareil maintenant.
+- [**Cartes à réviser**](/settings?s=notifications&find=Cards%20to%20review) : Une notification par jour, à l’heure choisie, quand au moins 5 cartes attendent sur la page Étude.
+- [**Heure du rappel**](/settings?s=notifications&find=Reminder%20hour) : L’heure de la journée à laquelle le rappel des cartes peut arriver.
+- [**Nouvelles cartes par jour**](/settings?s=notifications&find=New%20cards%20a%20day) : Le nombre maximal de nouvelles cartes que la page Étude vous montre chaque jour.
 
 ### Utiliser sur votre téléphone
 

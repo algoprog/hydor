@@ -43,6 +43,9 @@ You don’t have to know where an option lives: type what you want in the search
 - [**Notify this device**](/settings?s=notifications&find=Notify%20this%20device): A notice when a session finishes, fails or needs your answer, even with the app closed.
 - [**Sound**](/settings?s=notifications&find=Sound): A short chime with each notice while the app is open.
 - [**Send a test**](/settings?s=notifications&find=Send%20a%20test): Send a notice to this device now.
+- [**Cards to review**](/settings?s=notifications&find=Cards%20to%20review): A notice once a day, at your hour, when at least 5 cards wait on the Study page.
+- [**Reminder hour**](/settings?s=notifications&find=Reminder%20hour): The hour of the day the card reminder may come.
+- [**New cards a day**](/settings?s=notifications&find=New%20cards%20a%20day): The most new cards the Study page shows you each day.
 
 ### Use on your phone
 

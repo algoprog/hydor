@@ -412,10 +412,10 @@ for (const f of ['brave', 'duckduckgo', 'naget', 'searxng', 'service'].map((x) =
   for (const s of literals(js)) add(s, f);
 }
 // What a machine says of a schedule that would move to it, of a folder seen from another machine, and of a skill, a plugin or a
-// connection kept in step with it: sentences the pages show as they come (tr in MoveDialog, SendDialog and ItemsDialog). The items'
+// connection kept in step with it, and the sentences of the card reminder (server/study/remind.ts): sentences the pages show as they come (tr in MoveDialog, SendDialog and ItemsDialog). The items'
 // words are written for the machine that takes ("Sign in to it there"); the hub says them of this one ("here") or of the other by
 // its name ("on NAS", server/items/hub.ts phrase): those readings too, their values numbered in the order they come.
-for (const f of ['server/automations/carry.ts', 'server/automations/move.ts', 'server/spaces/transfer/shared.ts', ...files(path.join(ROOT, 'server/items'), /\.ts$/).map((x) => path.relative(ROOT, x).split(path.sep).join('/'))]) {
+for (const f of ['server/automations/carry.ts', 'server/automations/move.ts', 'server/spaces/transfer/shared.ts', 'server/study/remind.ts', ...files(path.join(ROOT, 'server/items'), /\.ts$/).map((x) => path.relative(ROOT, x).split(path.sep).join('/'))]) {
   const abs = path.join(ROOT, f);
   if (!fs.existsSync(abs)) continue;
   const js = transformSync(fs.readFileSync(abs, 'utf8').replace(/^.*\bconsole\.\w+\(.*$/gm, ''), { loader: 'ts', legalComments: 'none' }).code;

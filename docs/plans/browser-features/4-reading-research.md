@@ -156,11 +156,14 @@ grade, elapsed_days, state)` in the app's database (the project is the project's
   questions over at most 12,000 characters (longer: up to three parts, one call each, the panel says which part). Each item names its
   passage and a quote; a quote not in the passage drops the item. `POST /api/study/decks/:id/cards` adds the ticked ones (address through
   `highlightKey`, quote with its 32-character context, a video's start time) and skips a front already in the deck.
-- Scheduling is FSRS on the server, so every device shares it: [`ts-fsrs`](https://github.com/open-spaced-repetition/ts-fsrs) 5.x pinned
-  (FSRS-6; `fsrs({request_retention: 0.9})`, `repeat` and `next`). ts-fsrs 6 supports FSRS-3 to FSRS-7 and defaults to FSRS-7 but [needs
-  Node 24 or later](https://github.com/open-spaced-repetition/ts-fsrs/blob/main/packages/fsrs/README.md), while Hydor's floor is 22.12
-  (`package.json`); it moves when the floor does. FSRS is [Ye et al. (KDD 2022)](https://doi.org/10.1145/3534678.3539081)'s model; the log
-  in `study_reviews` allows fitting parameters later.
+- Scheduling is FSRS on the server, so every device shares it. It is written in `server/study/fsrs.ts` without a dependency, as FSRS-6 with
+  ts-fsrs 5.x's `fsrs({request_retention: 0.9})` (the default parameters, learning steps 1m and 10m, relearning 10m, no fuzz, short-term
+  memory on), and held to ts-fsrs itself by `fsrs-test.ts`: `server/study/fsrs-fixture.json` (made by `scripts/study-fsrs/make-fixture.mjs`
+  with ts-fsrs 5.4.2 installed in a scratch folder) has 31 sequences of reviews, and every state, due time and the stability and difficulty
+  must match. No dependency was added because [ts-fsrs 6 needs Node 24 or
+  later](https://github.com/open-spaced-repetition/ts-fsrs/blob/main/packages/fsrs/README.md), while Hydor's floor is 22.12 (`package.json`),
+  and 5.x would be one more package to keep for about two hundred lines. FSRS is [Ye et al. (KDD 2022)](https://doi.org/10.1145/3534678.3539081)'s
+  model; the log in `study_reviews` allows fitting parameters later.
 - `GET /api/study/queue?deck&limit` (due first, then new ones up to the day's limit, 10 at first), `POST /api/study/cards/:id/review
   {grade}`, `POST /api/study/cards/:id/open` (the desktop browser shows the source and marks the passage for a moment; nothing is saved as
   a highlight).
