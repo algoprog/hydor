@@ -453,7 +453,7 @@ agents that speak ACP and take MCP servers.
     the history, the files staying where they are.
   - **Browser settings**: home page (**Use the current page**), search engine, **Search shortcuts** (`yt`, `wiki`, `gh`,
     `scholar`, `arxiv` and `hf` at first; add your own, up to 50, with %s where your words go), search suggestions, **Search results** (**Hide AI overviews**, **Hide sponsored results**, the lists **Never show these sites** and **Show these sites first** with **Import** and **Export**,
-    the two switches that leave those sites out of agents' web searches and the address bar's suggestions, each engine's layout with **Update now**), **Site tweaks** (**Run site tweaks**),
+    the two switches that leave those sites out of agents' web searches and the address bar's suggestions, each engine's layout with **Update now**), **Site tweaks** (**Run site tweaks**, and your own tweaks with their switches),
     **Ads** (**Block ads and
     trackers**, **Hide cookie banners**, **Filter lists** with **Update now**, **Lists for sites in other languages**,
     **Stricter blocking**, **Hide annoyances**, **Sites where ads are allowed**, **Statistics**), **Translation** (what to translate into, the offer, languages to always or never
@@ -485,6 +485,15 @@ agents that speak ACP and take MCP servers.
     were left out) and out of the address bar's suggestions (bookmarks and open tabs stay). It runs in your tabs, private ones too
     (nothing is recorded there, and the two menu items are absent), uses no model and sends nothing. It shares its machinery with other
     **site tweaks**: **Run site tweaks** turns them all off, and the padlock's **Tweaks on this site** switches them off for a site.
+  - **Change any site in words**: the padlock's **Change this site…** opens a column where you write what should change
+    ("hide the recommended videos", "bigger article text"). The helper model writes rules that only hide or restyle,
+    from a map of the page's structure of about 6 KB that never holds its text, a field's value or a query (**Show what
+    is sent**); the draft goes on this tab at once, a part that would hide more than 60% of the page is refused, and
+    **Keep** saves it for the site (**Undo** takes it off and keeps your words). **Pick what to hide** works with no
+    model: the part under the pointer is ringed, the arrows widen or narrow it, and the page never gets the click. Each
+    kept tweak has a switch and **Change the words**, **Write it again** and **Delete** in the padlock, which marks one
+    **Stopped matching** when its site has changed; Browser settings → **Site tweaks** lists all. Kept tweaks apply in
+    private tabs too, where nothing can be made; they run with no model, stay on the computer, and agents are refused.
   - **Private tabs** (Ctrl/⌘+Shift+N, **New private tab** in the ⋯ menu and the tab column, **Open link in private tab**,
     `/browser?private=1`): a purple **Private** section in the tab column and a **Private** chip in the address bar.
     Their sign-ins, cookies, site data and cache are kept apart, in memory, and forgotten when the last private tab

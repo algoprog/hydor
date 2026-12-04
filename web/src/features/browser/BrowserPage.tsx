@@ -73,6 +73,8 @@ import { AiChatsPanel, listenAiChats, showChat } from './AiChats';
 import { GivePanel, loadAiSites, openGive, useAiSites, useGiveUI } from './AiSites';
 import { PaperModePanel, usePaperUI } from './Paper';
 import { pressCheck, ShopCheckPanel, useCheckUI } from './ShopCheck';
+import { TweakPanel } from './TweakPanel';
+import { useTweakUI } from './tweaks';
 import { toggleBookmark } from './BookmarkBar';
 import { BookmarksPanel } from './Bookmarks';
 import { keepPicture } from './pictures';
@@ -156,9 +158,9 @@ import { noteDefaultOffer, useDefaultBrowserState } from './defaultBrowser';
 import { TabMenu } from './TabStrip';
 import { hostOf, listenBrowser, loadBrowser, useBrowser } from './store';
 
-type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'watches' | 'extensions' | 'downloads' | 'grab' | 'permissions' | 'history' | 'highlights' | 'passwords' | 'settings' | 'shortcuts' | 'paper' | 'check' | 'give' | 'chats';
+type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'watches' | 'extensions' | 'downloads' | 'grab' | 'permissions' | 'history' | 'highlights' | 'passwords' | 'settings' | 'shortcuts' | 'paper' | 'check' | 'tweak' | 'give' | 'chats';
 const isPanel = (v: unknown): v is PanelId =>
-  v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'watches' || v === 'extensions' || v === 'downloads' || v === 'grab' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'passwords' || v === 'settings' || v === 'shortcuts' || v === 'paper' || v === 'give' || v === 'chats';
+  v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'watches' || v === 'extensions' || v === 'downloads' || v === 'grab' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'passwords' || v === 'settings' || v === 'shortcuts' || v === 'paper' || v === 'check' || v === 'tweak' || v === 'give' || v === 'chats';
 /** The watch a note led to, from the address (?watch=), which is then used up. */
 function takeMarked(p: URLSearchParams) {
   const id = p.get('watch');
@@ -474,9 +476,9 @@ function OwnBrowser() {
   useEffect(() => {
     if (tab && !priv) void loadTabFields(tab.id);
   }, [tab?.id, priv]);
-  // Asking about a page is for tabs agents can get: not a private one (its column closes), nor is Download everything.
+  // Asking about a page is for tabs agents can get: not a private one (its column closes), nor is Download everything or Change this site.
   useEffect(() => {
-    if (priv) (setAskOpen(false), setImageJob((prev) => (discardJob(prev), null)), setPanel((p) => (p === 'grab' ? null : p)));
+    if (priv) (setAskOpen(false), setImageJob((prev) => (discardJob(prev), null)), setPanel((p) => (p === 'grab' || p === 'tweak' ? null : p)));
   }, [priv]);
   // The sheet's list goes with it: nothing more is asked of its files.
   useEffect(() => {
@@ -598,6 +600,15 @@ function OwnBrowser() {
     adStatsBefore.current = adStatsAsked;
     openPanel('adblock');
   }, [adStatsAsked]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The padlock's Change this site… (and Change the words, Write it again) opens its column.
+  const tweakPress = useTweakUI((s) => s.at);
+  const tweakBefore = useRef(tweakPress);
+  useEffect(() => {
+    if (tweakPress === tweakBefore.current) return;
+    tweakBefore.current = tweakPress;
+    setClearAt(false);
+    openPanel('tweak');
+  }, [tweakPress]); // eslint-disable-line react-hooks/exhaustive-deps
   // The address bar's Paper chip opens the Paper panel, and closes it when pressed again on the same page.
   const paperPress = usePaperUI((s) => s.at);
   const paperPage = usePaperUI((s) => s.page);
@@ -1115,6 +1126,8 @@ function OwnBrowser() {
         <PaperModePanel tab={tab} onAsk={askPaper} onClose={close} />
       ) : panel === 'check' ? (
         <ShopCheckPanel tab={tab} onClose={close} />
+      ) : panel === 'tweak' ? (
+        <TweakPanel tab={tab} onClose={close} />
       ) : (
         <BrowserSettingsPanel focusClear={clearAt} focusTranslation={translationAt} focusAds={adsAt} onClose={close} />
       );

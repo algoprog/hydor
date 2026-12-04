@@ -238,7 +238,7 @@
 - [**パスキー**](/settings?s=browser&find=Passkeys)：ここでパスキーに使えるもの：セキュリティキー、Windows Hello。Touch IDはオフです。
 - [**保管庫のキーをシステムのキーストアに保管**](/settings?s=browser&find=Keep%20the%20vault%E2%80%99s%20key%20in%20the%20system%E2%80%99s%20key%20store)：保管庫のキーがシステムのキーストアにあるか、データベースの隣のファイルにあるか。
 - [**復旧キー**](/settings?s=browser&find=Recovery%20key)：キーストアでキーが失われた場合に保管庫を開くためのファイル。
-- [**ブラウザの設定**](/settings?s=browser&find=Browser%20settings)：ホームページ、検索エンジン、検索ショートカット、検索結果（非表示または優先表示するサイト、AIによる概要、スポンサー結果）、ページのズーム、スペルチェック、翻訳、ダークページ、使っていないタブのスリープ、「論文」チップを出さないサイト、広告ブロッカー（フィルタリスト、言語、広告を許可するサイト）、AIチャットサイト（ChatGPT、Claude、Geminiの「チャットを残す」と「Hydorが知っていることを追加」）、履歴と保存データの消去。
+- [**ブラウザの設定**](/settings?s=browser&find=Browser%20settings)：Home page, search engine, search shortcuts, search results (sites to hide or show first, AI overviews, sponsored results), site tweaks (your changes to how sites look), page zoom, spell checking, translation, dark pages, putting unused tabs to sleep, the sites without the Paper chip, ad blocker with its filter lists, languages and sites where ads are allowed, the AI chat sites (Keep my chats and Add what Hydor knows on ChatGPT, Claude and Gemini), history and clearing what it kept。
 
 ### コンピューターの操作
 
