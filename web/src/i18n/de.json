@@ -33589,5 +33589,6 @@
   "This app doesn’t need the current one. Changing it signs out every browser": "Diese App braucht das aktuelle nicht. Wenn du es änderst, werden alle Browser abgemeldet",
   "Your phone signs in with a password, and there is none yet. This app needs none.": "Dein Handy meldet sich mit einem Passwort an, und es gibt noch keins. Diese App braucht keins.",
   "password reset new forgot security": "passwort zurücksetzen neu vergessen sicherheit password reset new forgot security",
-  "password set new browser phone web remote access": "passwort festlegen neu browser handy smartphone web fernzugriff password set new phone remote access"
+  "password set new browser phone web remote access": "passwort festlegen neu browser handy smartphone web fernzugriff password set new phone remote access",
+  "Remember what pages say here": "Hier merken, was Seiten sagen"
 }

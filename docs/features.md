@@ -418,8 +418,8 @@ agents that speak ACP and take MCP servers.
     words in bold and when you read it; the search box has **Pages you read** under **Browser** (it says so when the
     setting is off). Never kept: private tabs, a visible password, card or code field, local addresses, AI chat sites, a
     list that comes with the app (mail, banking and payments, health records, tax and government accounts, other people's
-    chat apps, password managers, sign-in pages) and the sites you add; the padlock's **Remember what this site's pages
-    say** is a switch for each site (it turns on a listed site, never a local or AI one). **Forget this page's text** in
+    chat apps, password managers, sign-in pages) and the sites you add; while it is on, the padlock's **Remember what pages
+    say here** is a switch for each site (it turns on a listed site; local and AI ones have none). **Forget this page's text** in
     the History row's ⋯ menu, **Forget all page text** and **Sites never remembered** in the settings; removing history,
     clearing it for a time range and its trimming take the text with them, leaving nothing of it in the database
     file. Agents search the pages with `reading_search` (kind `pages`), without asking: passages with title, address and

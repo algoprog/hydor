@@ -32960,5 +32960,6 @@
   "This app doesn’t need the current one. Changing it signs out every browser": "Cette app n’a pas besoin du mot de passe actuel. Le modifier déconnecte tous les navigateurs",
   "Your phone signs in with a password, and there is none yet. This app needs none.": "Votre téléphone se connecte avec un mot de passe, et il n’y en a pas encore. Cette app n’en a pas besoin.",
   "password reset new forgot security": "mot de passe réinitialiser réinitialisation nouveau oublié sécurité password reset new forgot security",
-  "password set new browser phone web remote access": "mot de passe définir nouveau navigateur téléphone web accès à distance password set new browser phone remote access"
+  "password set new browser phone web remote access": "mot de passe définir nouveau navigateur téléphone web accès à distance password set new browser phone remote access",
+  "Remember what pages say here": "Se souvenir ici de ce que disent les pages"
 }

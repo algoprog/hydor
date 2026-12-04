@@ -34792,5 +34792,6 @@
   "This app doesn’t need the current one. Changing it signs out every browser": "此应用无需输入当前密码。修改密码会让所有浏览器退出登录",
   "Your phone signs in with a password, and there is none yet. This app needs none.": "你的手机需要用密码登录，但目前还没有密码。此应用无需密码。",
   "password reset new forgot security": "密码 重置 新 忘记 安全 password reset new forgot security",
-  "password set new browser phone web remote access": "密码 设置 新 浏览器 手机 网页 远程访问 password set new browser phone web remote access"
+  "password set new browser phone web remote access": "密码 设置 新 浏览器 手机 网页 远程访问 password set new browser phone web remote access",
+  "Remember what pages say here": "在此网站记住网页内容"
 }

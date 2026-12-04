@@ -32961,5 +32961,6 @@
   "This app doesn’t need the current one. Changing it signs out every browser": "このアプリでは現在のパスワードは不要です。変更すると、すべてのブラウザがサインアウトされます",
   "Your phone signs in with a password, and there is none yet. This app needs none.": "スマートフォンはパスワードでサインインしますが、まだ設定されていません。このアプリでは不要です。",
   "password reset new forgot security": "パスワード リセット 再設定 新規 忘れた セキュリティ password reset new forgot security",
-  "password set new browser phone web remote access": "パスワード 設定 新規 ブラウザ スマホ 電話 ウェブ リモートアクセス password set new browser phone web remote access"
+  "password set new browser phone web remote access": "パスワード 設定 新規 ブラウザ スマホ 電話 ウェブ リモートアクセス password set new browser phone web remote access",
+  "Remember what pages say here": "このサイトでページの内容を記憶"
 }

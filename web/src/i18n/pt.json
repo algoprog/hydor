@@ -32961,5 +32961,6 @@
   "This app doesn’t need the current one. Changing it signs out every browser": "Este app não precisa da senha atual. Alterá-la desconecta todos os navegadores",
   "Your phone signs in with a password, and there is none yet. This app needs none.": "Seu celular entra com uma senha, e ainda não há nenhuma. Este app não precisa de senha.",
   "password reset new forgot security": "senha redefinir nova esqueci segurança password reset new forgot security",
-  "password set new browser phone web remote access": "senha definir nova navegador celular web acesso remoto password set new browser phone"
+  "password set new browser phone web remote access": "senha definir nova navegador celular web acesso remoto password set new browser phone",
+  "Remember what pages say here": "Lembrar aqui o que as páginas dizem"
 }

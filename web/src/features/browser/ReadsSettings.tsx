@@ -55,7 +55,11 @@ const groupName = (g: { id: string; name: string }) =>
 const count = (n: number) => n.toLocaleString(LOCALE);
 const size = (b: number) => (b >= 1 << 20 ? `${(b / (1 << 20)).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
-/** The padlock popover's row on a website: whether its pages are remembered, with the site's own switch. */
+/**
+ * The padlock popover's row on a website: the site's own switch, with a line when the list of sites never remembered holds it
+ * back. Like the popover's other rows, it shows only where it can be switched: not while the setting is off for every site, nor
+ * on local addresses and AI chat sites, which are never remembered.
+ */
 export function ReadsSiteRow({ tab }: { tab: BrowserTab }) {
   const [site, setSite] = useState<ReadsSite | null>(null);
   const status = useReads((s) => s.status);
@@ -69,30 +73,18 @@ export function ReadsSiteRow({ tab }: { tab: BrowserTab }) {
     return () => void (live = false);
   }, [tab.id, tab.url, tab.private, status]);
   useEffect(() => void loadReads(), []);
-  if (!site || site.state === 'private' || site.state === 'page') return null;
-  const never = site.state === 'never';
-  // Where the list holds the site back, the switch says it is on only when the person turned it on.
-  const on = site.remembered;
-  const label = 'Remember what this site’s pages say';
-  const note =
-    site.state === 'setting-off'
-      ? 'Off for every site: turn it on in Browser settings → Pages'
-      : never && (site.group === 'local' || site.group === 'ai')
-        ? site.group === 'local'
-          ? 'Pages on this computer and its network are never remembered'
-          : 'AI chat sites keep their chats apart: Keep my chats'
-        : never
-          ? 'This kind of site is never remembered unless you turn it on here'
-          : null;
-  const fixed = never && (site.group === 'local' || site.group === 'ai');
+  const never = site?.state === 'never';
+  if (!site || !(site.state === 'on' || site.state === 'site-off' || (never && site.group !== 'local' && site.group !== 'ai'))) return null;
+  const label = 'Remember what pages say here';
   return (
     <div className="space-y-1 border-t border-line pt-2.5">
       <div className="flex items-center gap-2.5 text-[13px] text-fg-2">
         <FileText size={15} className="shrink-0 text-fg-3" />
-        <span className="min-w-0 flex-1">{label}</span>
-        <Switch on={on} label={label} disabled={fixed || site.state === 'setting-off'} onChange={(v) => void setReadsSite(site.host, v)} />
+        <span className="min-w-0 flex-1 text-balance">{label}</span>
+        {/* Where the list holds the site back, the switch says it is on only when the person turned it on. */}
+        <Switch on={site.remembered} label={label} onChange={(v) => void setReadsSite(site.host, v)} />
       </div>
-      {note && <div className="pl-[25px] text-[12px] leading-snug text-fg-3">{note}</div>}
+      {never && <div className="pl-[25px] text-[12px] leading-snug text-fg-3">This kind of site is never remembered unless you turn it on here</div>}
     </div>
   );
 }

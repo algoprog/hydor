@@ -1,7 +1,7 @@
 // The per-site switches of what the browser remembers, adds and offers (the key-value store's `browser.site-memory`, by host
 // without www): a host's entry says what you changed there. The AI chat sites have two, Keep my chats and Add what Hydor
 // knows, both off until turned on; Fill this form has `forms`: false takes its chip off a site; and `read` says whether the
-// pages of a site are remembered (Remember what this site's pages say): off when false, and on over the never list when true,
+// pages of a site are remembered (the padlock’s Remember what pages say here): off when false, and on over the never list when true,
 // which is how a shipped site is overridden; You've seen this before has `seen`: false takes its chip off a site, true turns it
 // on where the never list would keep it off. A host's entry goes with its cookies and site data.
 import { kvGet, kvSet, type DB } from '../db.ts';
