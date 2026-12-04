@@ -28,7 +28,7 @@ export const openTranslationSettings = () => useTranslateUI.setState((s) => ({ a
 /** The languages to pick from: "<its own name> — <its name here>". */
 export const LANG_OPTIONS = TRANSLATE_LANGS.map((l) => ({ value: l.code, label: <span translate="no">{langChoice(l)}</span> }));
 
-/** The tab's translation (not its Simplify words, which the same field reports). */
+/** The tab's translation (not its Simpler words, which the same field reports). */
 const translationOf = (tab: BrowserTab | undefined) => (tab?.translation?.kind ? undefined : tab?.translation);
 
 /** Whether a tab's page is translated, or on its way to be. */

@@ -1,5 +1,5 @@
-// Simplify words and the reading aids, as the page shows them: the popover of levels (from the address bar's chip, or the
-// right-click menu's Simplify words), and the rows in reader view's Aa panel (the level, Easy to read, the ruler,
+// Simpler words and the reading aids, as the page shows them: the popover of levels (from the address bar's chip, or the
+// right-click menu's Simpler words), and the rows in reader view's Aa panel (the level, Easy to read, the ruler,
 // Explain hard words). The server rewrites the words (with the helper model) and reports the progress in the tab's
 // `translation`, which says `kind: 'simplify'`.
 import { Feather } from 'lucide-react';
@@ -15,7 +15,7 @@ export const isSimplified = (tab: BrowserTab | undefined) => tab?.translation?.k
 
 const choose = (tab: BrowserTab, v: 'off' | SimplifyLevel) => void (v === 'off' ? showOwnWords(tab.id) : simplifyTab(tab.id, v));
 
-/** What the model is doing with the tab's words, in a sentence (null when Simplify words is off). */
+/** What the model is doing with the tab's words, in a sentence (null when Simpler words is off). */
 function Status({ tab }: { tab: BrowserTab }) {
   const t = tab.translation;
   if (t?.kind !== 'simplify') return null;
@@ -33,12 +33,12 @@ function Status({ tab }: { tab: BrowserTab }) {
 export function SimplifyPopover({ anchor, open, onClose, tab }: { anchor: React.RefObject<HTMLElement | null>; open: boolean; onClose: () => void; tab: BrowserTab }) {
   const t = tab.translation?.kind === 'simplify' ? tab.translation : undefined;
   return (
-    <Popover anchor={anchor} open={open} onClose={onClose} align="end" width={340} title="Simplify words">
+    <Popover anchor={anchor} open={open} onClose={onClose} align="end" width={340} title="Simpler words">
       <div className="space-y-3 p-2.5" data-i18n="simplify">
         <div className="flex items-start gap-2.5">
           <Feather size={16} className="mt-0.5 shrink-0 text-fg-3" />
           <div className="min-w-0">
-            <div className="text-[14px] font-medium">Simplify words</div>
+            <div className="text-[14px] font-medium">Simpler words</div>
             <div className="text-[12.5px] leading-snug text-fg-3">The words change where they stand, in the page’s own language.</div>
           </div>
         </div>
@@ -66,7 +66,7 @@ export function ReaderAids({ tab, prefs, save }: { tab: BrowserTab; prefs: Reade
   return (
     <div className="space-y-3.5" data-i18n="simplify">
       <div className="space-y-1.5 border-t border-line pt-3">
-        <div className="text-[13px] text-fg-2">Simplify words</div>
+        <div className="text-[13px] text-fg-2">Simpler words</div>
         <Segmented<'off' | SimplifyLevel> size="sm" value={t?.level ?? 'off'} onChange={(v) => choose(tab, v)} options={[{ value: 'off', label: 'Off' }, ...SIMPLIFY_LEVELS.map((l) => ({ value: l, label: LEVEL_LABEL[l] }))]} />
         <Status tab={tab} />
       </div>
@@ -98,7 +98,7 @@ export function ReaderAids({ tab, prefs, save }: { tab: BrowserTab; prefs: Reade
             <span className="tnum min-w-0 break-words">{job.state === 'working' ? 'Looking for hard words…' : job.state === 'failed' ? job.error : terms.count ? `Words explained: ${terms.count}. Click one, or press Enter on it.` : 'No hard words found'}</span>
           </div>
         )}
-        <div className="text-[12px] leading-snug text-fg-3">{job?.model ? `The article’s text went to ${job.model} to find the hard words.` : 'Simplify words and Explain hard words send the article’s text to the helper model.'}</div>
+        <div className="text-[12px] leading-snug text-fg-3">{job?.model ? `The article’s text went to ${job.model} to find the hard words.` : 'Simpler words and Explain hard words send the article’s text to the helper model.'}</div>
       </div>
     </div>
   );

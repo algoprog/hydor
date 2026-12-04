@@ -33703,7 +33703,6 @@
   "watches watch tell me when page change monitor alert notify price drop alert back in stock restock sold out tickets appointments grade tracking price history check now pause delete your own browsing browser": "关注 监控 盯着 网页变化 提醒 通知 降价提醒 到货 补货 售罄 门票 预约 成绩 价格跟踪 价格历史 检查 现在 暂停 删除 自己的浏览 浏览器 watch alert price",
   "“{0}” is gone": "“{0}”不见了",
   "Watched part": "关注的部分",
-  "A browser of your own in the desktop app: tabs in a column, private tabs, split view, sleeping tabs, a smart address bar, page translation, reader view and its reading aids, Simplify words, Paper mode for papers, Ask about the page or several tabs, a right click on a picture to copy its text or remove its background, bookmarks, history, an ad blocker with a shield in the address bar, Chrome extensions and the agents at work": "桌面应用里属于你自己的浏览器：竖排标签页、无痕标签页、分屏视图、标签页休眠、智能地址栏、网页翻译、阅读视图及其阅读辅助、简化用词、用于论文的论文模式、就当前网页或多个标签页提问、右键点击图片即可复制其中的文字或去除背景、书签、历史记录、在地址栏中带盾牌图标的广告拦截器、Chrome 扩展程序，以及正在工作的智能体",
   "A level sends the text, in pieces, to the helper model (Settings → Models).": "选择某个级别后，文本会分段发送给辅助模型（设置 → 模型）。",
   "A simpler text may leave out detail: check what matters.": "简化后的文本可能会遗漏细节：重要内容请自行核对。",
   "About the paper “{0}” (attached).": "关于论文“{0}”（已附上）。",
@@ -33758,8 +33757,6 @@
   "Save PDF": "保存 PDF",
   "Saved to the Reading list": "已保存到阅读列表",
   "Simple": "简单",
-  "Simplify words": "简化用词",
-  "Simplify words and Explain hard words send the article’s text to the helper model.": "“简化用词”和“解释难词”会将文章文本发送给辅助模型。",
   "Sites without the Paper chip": "不显示“论文”标签的网站",
   "Still kept: 1 record": "仍保留着：1 条记录",
   "Still kept: {0} records": "仍保留着：{0} 条记录",
@@ -33794,7 +33791,6 @@
   "What do you want to know about this paper?": "关于这篇论文，你想了解什么？",
   "Words explained: {0}. Click one, or press Enter on it.": "已解释的词语：{0} 个。点击其中一个，或在其上按 Enter。",
   "You have these": "你已有这些",
-  "browser web tabs tab column pinned sites address bar search websites bookmarks extensions downloads find in page chrome sign in your own browsing history google home page ad blocker zoom print right click menu autocomplete save page save to project files save image ask about this image copy text in image translate text in image ocr remove background make larger picture image tools read later ask about this page do it on this page ask or do agent works in the page resize column keyboard shortcuts search shortcuts copy as markdown link agents at work private incognito translate reader view simplify words simpler words plain language easy to read reading ruler explain hard words paper mode paper chip cited by citation bibtex apa free copy save paper to project ask about this paper dark pages screenshot pdf shield blocked ads trackers youtube ads anti-adblock split view side by side two pages sleeping tabs put to sleep wake up ask about several tabs compare tabs ask about this group": "浏览器 网页 标签页 标签栏 固定网站 置顶网站 地址栏 搜索 网站 书签 扩展程序 插件 下载 页面内查找 chrome 登录 你自己的浏览 浏览历史 google 主页 缩放 广告拦截 打印 右键菜单 自动补全 保存网页 保存到项目文件 保存图片 就图片提问 复制图片中的文字 翻译图片文字 ocr 文字识别 去除背景 抠图 放大图片 图片工具 稍后阅读 就此网页提问 在此网页上操作 提问或操作 智能体在网页中工作 调整栏宽 键盘快捷键 搜索快捷键 复制为 markdown 链接 正在工作的智能体 无痕 隐私 翻译 阅读视图 简化用词 更简单的词 通俗语言 易读 阅读标尺 解释难词 论文模式 论文标签 paper 被引用 引用格式 bibtex apa 免费版本 复制 保存论文到项目 就这篇论文提问 网页深色模式 截图 pdf 盾牌 已拦截广告 跟踪器 youtube 广告 反广告拦截 分屏视图 并排 两个网页 标签页休眠 让标签页休眠 唤醒 就多个标签页提问 比较标签页 就这组标签页提问",
   "home page search engine google duckduckgo bing brave ecosia startpage custom suggestions search shortcuts site search keywords yt wiki github youtube wikipedia page zoom default zoom check spelling spell check underline misspelled ad blocker block ads trackers filter lists easylist easyprivacy ublock origin update now lists for sites in other languages add a language stricter blocking adguard hide annoyances pop-ups newsletter chat widgets sites where ads are allowed statistics cookie banners cookie notices consent clear browsing data cookies cache translate translation language always translate never translate dark pages dark mode night autoplay sound video play by themselves put unused tabs to sleep sleeping tabs put to sleep after sites never put to sleep memory saver discard tabs reader view sites without the paper chip never on this site paper mode": "主页 搜索引擎 google duckduckgo bing brave ecosia startpage 自定义 搜索建议 搜索快捷方式 站内搜索 关键词 yt wiki github youtube wikipedia 页面缩放 默认缩放 检查拼写 拼写检查 下划线 拼写错误 广告拦截 拦截广告 跟踪器 过滤列表 easylist easyprivacy ublock origin 立即更新 其他语言网站的列表 添加语言 更严格拦截 adguard 隐藏干扰元素 弹窗 订阅提示 聊天插件 允许广告的网站 统计 cookie 横幅 cookie 提示 同意 清除浏览数据 cookies 缓存 翻译 翻译语言 始终翻译 从不翻译 网页深色模式 深色模式 夜间 自动播放 声音 视频自动播放 让闲置标签页休眠 标签页休眠 多久后休眠 从不休眠的网站 省内存 丢弃标签页 阅读视图 不显示论文标签的网站 paper 此网站从不显示 论文模式",
   "level should be one of: {0}": "level 应为以下之一：{0}",
   "pdf: true, false or \"open\"": "pdf：true、false 或 \"open\"",
@@ -33807,5 +33803,9 @@
   "· the project’s agents can read it": "· 项目的智能体可以读取",
   "simplify::Plain": "简明",
   "simplify::Band": "色带",
-  "paper::Paper": "论文"
+  "paper::Paper": "论文",
+  "A browser of your own in the desktop app: tabs in a column, private tabs, split view, sleeping tabs, a smart address bar, page translation, reader view and its reading aids, Simpler words, Paper mode for papers, Ask about the page or several tabs, a right click on a picture to copy its text or remove its background, bookmarks, history, an ad blocker with a shield in the address bar, Chrome extensions and the agents at work": "桌面应用里你自己的浏览器：纵向排列的标签页、无痕标签页、分屏视图、休眠标签页、智能地址栏、网页翻译、阅读视图及其阅读辅助、更简单的用词、读论文用的论文模式、就当前网页或多个标签页提问、右键点击图片可复制其中的文字或移除背景、书签、历史记录、地址栏中带盾牌图标的广告拦截器、Chrome 扩展，以及正在工作的智能体",
+  "Simpler words": "更简单的用词",
+  "Simpler words and Explain hard words send the article’s text to the helper model.": "“更简单的用词”和“解释难词”会把文章的文字发送给辅助模型。",
+  "browser web tabs tab column pinned sites address bar search websites bookmarks extensions downloads find in page chrome sign in your own browsing history google home page ad blocker zoom print right click menu autocomplete save page save to project files save image ask about this image copy text in image translate text in image ocr remove background make larger picture image tools read later ask about this page do it on this page ask or do agent works in the page resize column keyboard shortcuts search shortcuts copy as markdown link agents at work private incognito translate reader view simpler words simplify text plain language easy to read reading ruler explain hard words paper mode paper chip cited by citation bibtex apa free copy save paper to project ask about this paper dark pages screenshot pdf shield blocked ads trackers youtube ads anti-adblock split view side by side two pages sleeping tabs put to sleep wake up ask about several tabs compare tabs ask about this group": "浏览器 网页 web 标签页 tab 纵向标签栏 固定网站 地址栏 搜索网站 书签 收藏夹 扩展 插件 extensions 下载 页内查找 chrome 登录 自己上网浏览 历史记录 google 主页 广告拦截 缩放 打印 右键菜单 自动补全 保存网页 保存到项目文件 保存图片 就这张图片提问 复制图片中的文字 翻译图片中的文字 图片文字识别 ocr 移除背景 抠图 放大图片 图片工具 稍后阅读 就当前网页提问 在这个网页上操作 提问或操作 智能体在网页中工作 调整栏宽 键盘快捷键 搜索快捷方式 复制为 markdown 链接 工作中的智能体 隐私 无痕 incognito 翻译 阅读视图 阅读模式 更简单的用词 简化文本 通俗语言 易读 阅读标尺 解释难词 论文模式 paper 论文标签 被引用 引用 bibtex apa 免费版本 保存论文到项目 就这篇论文提问 网页变深色 截图 pdf 盾牌 已拦截广告 跟踪器 youtube 广告 反广告拦截 分屏视图 并排 两个网页 休眠标签页 让标签页休眠 唤醒 就多个标签页提问 比较标签页 就这个分组提问"
 }

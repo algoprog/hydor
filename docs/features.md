@@ -353,7 +353,7 @@ agents that speak ACP and take MCP servers.
   addresses on your own network.
   - **A bar and three columns**: a bar across the top (back, forward, reload, home, the address box, **Save**, **Ask**, the buttons of
     the extensions you pinned, **Extensions** (the puzzle piece: every extension that is on, to use, pin or unpin), **Add to Hydor** on a Web Store page, and a ⋯ menu), a purple **Private** chip in a private tab, and
-    the translate and reader view buttons at the end of the address box when a page can use them, at most two chips about the page (**Simplify words** while it is on, **Paper** on a paper, a product’s price once it moved or you watch it; any more are listed in the padlock’s box, as the price is in a narrow window), under it the **tab column** (Ctrl/⌘+B folds
+    the translate and reader view buttons at the end of the address box when a page can use them, at most two chips about the page (**Simpler words** while it is on, **Paper** on a paper, a product’s price once it moved or you watch it; any more are listed in the padlock’s box, as the price is in a narrow window), under it the **tab column** (Ctrl/⌘+B folds
     it away), the page, and a **column beside the page** that shows only when something is in it. Nothing is laid over
     the page: it narrows to make room. Drag the column's left edge (or focus it and press ← →) to make it wider or
     narrower, at least 340 px and leaving the page 360 px; a double-click puts back its 400 px; kept on this device.
@@ -467,7 +467,7 @@ agents that speak ACP and take MCP servers.
     original** puts every word back. Also **Menu** → **Translate page…**, the right-click menu (**Translate to** your
     language, or **Translate “…”** for selected words, in a **Translation** box with **Copy**). The words go to the helper
     model (Claude Haiku online on Automatic; a model on this computer keeps them here).
-  - **Simplify words**: rewrites a page in simpler words in its own language, where it stands, at three levels
+  - **Simpler words**: rewrites a page in simpler words in its own language, where it stands, at three levels
     (**Plain**, **Simple**, about CEFR B1, and **Very simple**, about A2), from the right-click menu on an article page or
     reader view's **Aa**; a chip in the address bar shows the level, the progress and the model, with **Show original**.
     A rewritten part that loses a number, a name, quoted words, an address or a link's words, or comes back much shorter
@@ -475,9 +475,9 @@ agents that speak ACP and take MCP servers.
   - **Reader view**: a book button in the address bar on a page with an article shows it alone in a clean column (site,
     title, author, reading time, date), with **Aa** for text size, colours (**Auto**, **Dark**, **Light**, **Sepia**) and
     font (**Serif**, **Sans**), **Easy to read** (spaced letters and words, taller lines, a narrower column) and a **Reading
-    ruler**, kept for every article, **Simplify words** for the article and **Explain hard words** (up to 25 terms get a
+    ruler**, kept for every article, **Simpler words** for the article and **Explain hard words** (up to 25 terms get a
     dotted underline and a one-sentence explanation); also **Menu** → **Reader view**. Nothing leaves the tab unless you
-    press **Simplify words** or turn on **Explain hard words**.
+    press **Simpler words** or turn on **Explain hard words**.
   - **Paper mode**: a **Paper** chip on a page that is a paper (arXiv, ACL Anthology, OpenReview, bioRxiv, medRxiv, or a
     page whose tags give a paper's details), found on this computer. It opens beside the page: the record; **Save to a
     project** (the Reading list, with the PDF read with your sign-in on that site or from an open copy, and for the
@@ -509,7 +509,7 @@ agents that speak ACP and take MCP servers.
     for a video or a sound, play or pause, mute, loop, controls, picture in picture, open, save and copy its address; for
     selected text, Copy, Search with your engine, Ask an agent about it (opens Ask beside the page, quoting up to 4,000
     characters), **Translate “…”** and Highlight; on a highlight of
-    yours, Remove highlight; on the page itself, also **Translate to** your language and, on an article, **Simplify words**; in a field, spelling
+    yours, Remove highlight; on the page itself, also **Translate to** your language and, on an article, **Simpler words**; in a field, spelling
     suggestions, Undo, Redo, Cut, Copy, Paste, Select all; Bookmark this page, Read this page later, Watch this part…,
     Watch this page…, Print… and Inspect.
   - **Tell me when…**: right-click a page (**Watch this page…**) or a part of it (**Watch this part…**, on words, a

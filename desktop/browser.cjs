@@ -936,7 +936,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
 
   /**
    * What the page's menu offers of the reading features, as the server says (the app's own page asks it): whether the page
-   * has an article (Simplify words) and whether its words are not its own just now (Show original). Null for a private
+   * has an article (Simpler words) and whether its words are not its own just now (Show original). Null for a private
    * tab, which the server refuses too.
    */
   async function readReading(t) {
@@ -1371,7 +1371,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
         if (r && r.original) items.push({ id: 'show-original', label: 'Show original', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'show-original', target: slotOf(t) }) });
         else {
           items.push({ id: 'translate-page', label: 'Translate this page', args: { lang: String(eng.translateTo || engine.translateTo || '') }, click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'translate', target: slotOf(t) }) });
-          if (r && r.article) items.push({ id: 'simplify-page', label: 'Simplify words', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'simplify', target: slotOf(t) }) });
+          if (r && r.article) items.push({ id: 'simplify-page', label: 'Simpler words', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'simplify', target: slotOf(t) }) });
         }
       }
       sep();

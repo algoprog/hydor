@@ -1,4 +1,4 @@
-// The address bar's chips about the page in front (chips.ts says which two show): Simplify words and its level while it is
+// The address bar's chips about the page in front (chips.ts says which two show): Simpler words and its level while it is
 // on, Paper on a page that is a paper, and the price of a product you have seen change or watch (Prices.tsx). Simplify
 // words and the price open a popover of their own, under the chip, or under the padlock when the chip is listed there
 // instead; Paper opens the column beside the page (right-click it: Never on this site). On a narrow bar the price is only
@@ -33,7 +33,7 @@ export interface Chip {
   tone?: 'plain' | 'good';
 }
 
-/** Which chip's popover is open (the right-click menu's Simplify words opens one too). */
+/** Which chip's popover is open (the right-click menu's Simpler words opens one too). */
 export const useChipUI = create<{ open: ChipId | null }>(() => ({ open: null }));
 export const openChip = (id: ChipId | null) => useChipUI.setState({ open: id });
 
@@ -50,7 +50,7 @@ export function pageChips(tab: BrowserTab | undefined, never: string[] = [], pri
       icon: <Feather size={12} />,
       label: (
         <span data-i18n="simplify">
-          <span>Simplify words</span> · <span>{LEVEL_LABEL[t.level ?? 'plain']}</span>
+          <span>Simpler words</span> · <span>{LEVEL_LABEL[t.level ?? 'plain']}</span>
         </span>
       ),
       busy: t.state === 'translating',
