@@ -5,7 +5,7 @@ import type { KnowledgeHit } from '../../shared/knowledge.ts';
 import type { DB } from '../db.ts';
 import { queryVector } from '../memory/embed.ts';
 import { anyWords } from '../memory/search.ts';
-import { queryTable, scale, scoreAt } from '../memory/vectors.ts';
+import { bulkStats, queryTable, scale, scoreAt, type ScanStats } from '../memory/vectors.ts';
 import { scanVectors } from './indexer.ts';
 import { baseRows, knowledgeSchema } from './store.ts';
 import { wikiBaseVisible, wikiDocumentVisible } from '../wiki/knowledge/bindings.ts';
@@ -160,4 +160,56 @@ export async function searchKnowledge(db: DB, o: { query: string; bases?: string
   }
   // Exact text keeps reading order; the rest goes by rank.
   return { hits: mode === 'exact' ? hits.slice(0, limit) : hits.sort((a, b) => b.score - a.score).slice(0, limit), meaning };
+}
+
+/** A passage close in meaning to a vector, with how close (the cosine of the two vectors). */
+export interface AlikePassage {
+  ref: string;
+  base: string;
+  baseName: string;
+  docId: number;
+  path: string;
+  title: string;
+  part?: string;
+  /** The whole passage. */
+  text: string;
+  cosine: number;
+}
+
+/**
+ * The passages of these bases nearest a vector by meaning, one a document (its nearest), best first, at least `min` alike,
+ * and how alike the vector is to the bulk of all their passages (`stats`: what a match must stand out from). Meaning alone:
+ * no words, no model, no record that anything was read.
+ */
+export function alikeKnowledge(db: DB, vec: ArrayLike<number>, o: { bases: string[]; limit?: number; min?: number }): { hits: AlikePassage[]; stats: ScanStats } {
+  knowledgeSchema(db);
+  const names = new Map(baseRows(db).map((b) => [b.id, b.name]));
+  const bases = o.bases.filter((b) => names.has(b) && wikiBaseVisible(db, b));
+  const t = queryTable(vec);
+  const min = o.min ?? MIN_SIMILARITY;
+  const pool = Math.max(30, (o.limit ?? 5) * 6);
+  const scores: number[] = [];
+  const best: { id: number; score: number }[] = [];
+  for (const base of bases)
+    scanVectors(db, base, (id, codes, off) => {
+      const s = scoreAt(t, codes, off) * scale(codes, off);
+      scores.push(s);
+      if (s < min || (best.length >= pool && s <= best[best.length - 1].score)) return;
+      best.push({ id, score: s });
+      best.sort((x, y) => y.score - x.score);
+      if (best.length > pool) best.pop();
+    });
+  const stats = bulkStats(scores);
+  if (!best.length) return { hits: [], stats };
+  const rows = new Map((db.prepare(`${rowsSql} where c.id in (${best.map(() => '?').join(',')})`).all(...best.map((b) => b.id)) as Row[]).map((r) => [r.id, r]));
+  const out: AlikePassage[] = [];
+  const docs = new Set<number>();
+  for (const b of best) {
+    const r = rows.get(b.id);
+    if (!r || docs.has(r.doc) || !wikiDocumentVisible(db, r.base, r.path)) continue;
+    docs.add(r.doc);
+    out.push({ ref: `kb:${r.id}`, base: r.base, baseName: names.get(r.base) ?? r.base, docId: r.doc, path: r.path, title: r.title, ...(r.part ? { part: r.part } : {}), text: r.text, cosine: b.score });
+    if (out.length >= (o.limit ?? 5)) break;
+  }
+  return { hits: out, stats };
 }

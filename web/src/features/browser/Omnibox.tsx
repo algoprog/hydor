@@ -358,7 +358,7 @@ export function Omnibox({
       {tab && <AdBlockButton tab={tab} />}
       {tab && <TranslateButton tab={tab} />}
       {tab && <ReaderButtons tab={tab} />}
-      {tab && <PageChips tab={tab} lock={lock} compact={compact} />}
+      {tab && <PageChips tab={tab} lock={lock} compact={compact} editing={editing} />}
       <button
         aria-label={starred ? 'Remove the bookmark' : 'Bookmark this page'}
         title={starred ? 'Remove the bookmark' : 'Bookmark this page'}

@@ -3,12 +3,14 @@
 // over about it (a visible password or card field, an error page).
 //
 // Two shapes: an AI chat site (`rememberable`, for Keep my chats and Add what Hydor knows: the site's own switch) and any
-// page (`rememberablePage`, for Remember what pages say: the setting, the site's switch, the never list).
+// page (`rememberablePage`, for Remember what pages say: the setting, the site's switch, the never list), and the same question
+// for You've seen this before (`rememberableSeen`: its own setting and its own switch for a site, the same never list).
 import { adapterFor, type AiAdapter } from '../../shared/ai-sites.ts';
 import type { DB } from '../db.ts';
 import { hostOf, neverWhy } from './reads/never.ts';
 import { readsPrefs } from './reads/switch.ts';
-import { aiSwitches, readSwitch } from './site-memory.ts';
+import { seenPrefs } from './seen/switch.ts';
+import { aiSwitches, readSwitch, seenSwitch } from './site-memory.ts';
 
 export type RememberUse = 'ai-keep' | 'ai-give';
 
@@ -61,4 +63,25 @@ export function readVisible(db: DB, url: string, prefs = readsPrefs(db)): boolea
   if (mine === false) return false;
   const group = neverWhy(url, prefs.never);
   return !group || (mine === true && group !== 'local' && group !== 'ai');
+}
+
+/**
+ * May this page be looked at for You've seen this before: a website in a tab that is not private, with its setting on, a site that
+ * is not switched off or on the never list (its own switch on turns a listed site back on, except local addresses and the AI
+ * sites), and no visible password or card field. It shares the never list with Remember what pages say, and nothing else: its
+ * setting and its site switches are its own. `page` is what the page shows that its address does not say.
+ */
+export function rememberableSeen(db: DB, tab: { url: string; incognito: boolean }, page: PageFacts = {}): PageRemember {
+  if (tab.incognito) return { ok: false, why: 'private' };
+  if (!/^https?:\/\//i.test(tab.url)) return { ok: false, why: 'page' };
+  const host = hostOf(tab.url);
+  if (!host) return { ok: false, why: 'page' };
+  if (!seenPrefs(db).on) return { ok: false, why: 'off' };
+  const mine = seenSwitch(db, host);
+  if (mine === false) return { ok: false, why: 'site' };
+  const group = neverWhy(tab.url, readsPrefs(db).never);
+  if (group && !(mine === true && group !== 'local' && group !== 'ai')) return { ok: false, why: 'never', group };
+  if (page.sensitive) return { ok: false, why: 'sensitive' };
+  if (page.error) return { ok: false, why: 'error' };
+  return { ok: true, host };
 }

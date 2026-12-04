@@ -356,7 +356,8 @@ On a Mac, the app puts the command on your PATH by itself.
   copy or translate its text, remove its background or make it larger on your computer, **Download everything** on a page
   (filtered by type, size and picture size, as a job you can pause), **Fill this form** from your profile, notes and
   documents (each answer with its source, consent, identity numbers, salary and the like left to you, and never
-  submitted), bookmarks and history brought in from your other browsers, Chrome extensions, the default browser of your
+  submitted), **You've seen this before**, a chip in the address bar when the page is close to a note,
+  document or highlight of yours (found on your computer, off until you turn it on), bookmarks and history brought in from your other browsers, Chrome extensions, the default browser of your
   computer if you want it (links from your mail open in a new tab), and a page you can hand to an agent, to ask about or
   to work on in your sign-in, with a stop before it sends or deletes anything ([the browser](docs/guide/07-web.md)).
 - Answer UIs open full screen and save as pictures, tables and charts can read a kept spreadsheet or a data file

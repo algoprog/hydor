@@ -2,6 +2,7 @@
 // the agent does in it (one action at a time): read it as an outline, look at it, click, type, scroll.
 import type { BrowserDialog, TabTranslation } from '../../shared/browser.ts';
 import type { TabForm } from '../../shared/page-forms.ts';
+import type { TabSeen } from '../../shared/seen.ts';
 import type { TabPaper, TabReading, TabTerms } from '../../shared/reading.ts';
 import { CdpError, CdpSession } from './cdp.ts';
 import { captureJpeg, jpegWidth } from './jpeg.ts';
@@ -160,6 +161,8 @@ export class Tab {
   paper: TabPaper | undefined;
   /** Its page has a long form (forms-offer.ts): the address bar's Fill this form chip. */
   form: TabForm | undefined;
+  /** Its page is close to something of yours (seen/watch.ts): the address bar's You've seen this before chip. */
+  seen: TabSeen | undefined;
   private navTimer: NodeJS.Timeout | null = null;
   private inflight = new Map<string, number>();
   /** Requests that send something (an upload, a form posted from a script) and have not ended, by id: when each began. */
@@ -327,6 +330,7 @@ export class Tab {
     this.terms = undefined;
     this.paper = undefined;
     this.form = undefined;
+    this.seen = undefined;
     this.canGoBack = false;
     this.canGoForward = false;
     this.owner.changed();
