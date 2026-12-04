@@ -94,7 +94,7 @@ test('hydor help: every command and area is one line of at most 80 columns, its 
   // A row that wrapped would leave a line starting far in, under its summary.
   assert.ok(!top.some((l) => /^ {30,}\S/.test(l)), 'no summary wraps');
   assert.ok(top.length <= 60, `one screen: ${top.length} lines before the examples`);
-  for (const c of CMD_TABLE)
+  for (const c of CMD_TABLE.filter((x) => !x.unlisted))
     assert.ok(
       top.some((l) => l.startsWith(`  hydor ${c.bare ? '' : c.name}`.trimEnd()) && l.endsWith(c.desc)),
       `${c.name}: its row ends with its description`,

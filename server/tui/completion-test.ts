@@ -298,7 +298,7 @@ test('help: grouped, within 80 columns, plain when not on a terminal', () => {
   assert.match(plain, /hydor help <command>/);
   assert.match(plain, /hydor completion install/);
   assert.ok(plain.trimEnd().endsWith('Tab completion for bash, zsh and fish'));
-  for (const c of CMD_TABLE) assert.ok(plain.includes(`hydor ${c.bare ? '' : c.name}`), c.name);
+  for (const c of CMD_TABLE) assert.equal(plain.includes(`hydor ${c.bare ? '' : c.name}`), !c.unlisted, `${c.name}${c.unlisted ? ': left off the list' : ''}`);
   const coloured = helpText(makePaint(true))!;
   assert.ok(coloured.includes('\x1b['));
   assert.equal(stripAnsi(coloured), plain, 'colours change nothing else');
