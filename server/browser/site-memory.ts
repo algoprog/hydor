@@ -1,6 +1,7 @@
 // The per-site switches of what the browser remembers and adds (the key-value store's `browser.site-memory`): a host's entry
-// says what is on there. For now only the AI chat sites' two switches, Keep my chats and Add what Hydor knows; both off until
-// turned on. A host's entry goes with its cookies and site data.
+// says what is on there. The AI chat sites' two switches, Keep my chats and Add what Hydor knows (both off until turned on),
+// and `read`, whether the pages of a site are remembered (Remember what this site's pages say): off when false, and on over
+// the never list when true, which is how a shipped site is overridden. A host's entry goes with its cookies and site data.
 import { kvGet, kvSet, type DB } from '../db.ts';
 
 export interface AiSwitches {
@@ -10,6 +11,8 @@ export interface AiSwitches {
 
 export interface SiteMemory {
   ai?: Partial<AiSwitches>;
+  /** The site's pages are remembered (true: even when the never list has the site) or not (false). Left out: as the never list says. */
+  read?: boolean;
 }
 
 const KEY = 'browser.site-memory';
@@ -40,6 +43,46 @@ export function setAiSwitches(db: DB, host: string, patch: Partial<AiSwitches>):
   save(db, all);
   return next;
 }
+
+/** A site as these switches know it: its host in lower case, without www. */
+export const siteKey = (host: string) => host.trim().toLowerCase().replace(/^www\./, '');
+
+/**
+ * Whether the pages of the site are remembered, as the person set it: true or false, or nothing when they did not. The nearest
+ * entry up the host's own name counts (a site covers its subdomains), so a switch on `example.com` reaches `docs.example.com`.
+ */
+export function readSwitch(db: DB, host: string): boolean | undefined {
+  const all = allSiteMemory(db);
+  let h = siteKey(host);
+  while (h) {
+    const v = all[h]?.read;
+    if (typeof v === 'boolean') return v;
+    const i = h.indexOf('.');
+    if (i < 0) break;
+    h = h.slice(i + 1);
+  }
+  return undefined;
+}
+
+/** Sets the site's own switch (null: back to what the never list says). */
+export function setReadSwitch(db: DB, host: string, value: boolean | null) {
+  const h = siteKey(host);
+  if (!h) return;
+  const all = allSiteMemory(db);
+  const entry: SiteMemory = { ...all[h] };
+  if (value === null) delete entry.read;
+  else entry.read = value;
+  if (Object.keys(entry).length) all[h] = entry;
+  else delete all[h];
+  save(db, all);
+}
+
+/** The sites with a switch of their own for pages, for Browser settings. */
+export const readSwitches = (db: DB): { host: string; on: boolean }[] =>
+  Object.entries(allSiteMemory(db))
+    .filter(([, m]) => typeof m.read === 'boolean')
+    .map(([host, m]) => ({ host, on: m.read === true }))
+    .sort((a, b) => a.host.localeCompare(b.host));
 
 /** A host's entry goes with its site data: the host itself, and any entry under it. */
 export function dropSiteMemory(db: DB, host: string) {

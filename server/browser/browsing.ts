@@ -152,6 +152,8 @@ export const DEFAULT_PREFS: BrowsingPrefs = {
   sleepTabs: false,
   sleepAfter: 30,
   aiBlockChars: AI_BLOCK_DEFAULT,
+  rememberPages: false,
+  rememberNever: [],
   sleepNever: [],
   passwordsSave: true,
   passwordsSuggest: true,
@@ -314,6 +316,8 @@ export function browsingPrefs(db: DB): BrowsingPrefs {
     sleepTabs: typeof v.sleepTabs === 'boolean' ? v.sleepTabs : DEFAULT_PREFS.sleepTabs,
     sleepAfter: (SLEEP_AFTER_MINUTES as readonly unknown[]).includes(v.sleepAfter) ? (v.sleepAfter as number) : DEFAULT_PREFS.sleepAfter,
     aiBlockChars: blockChars(v.aiBlockChars) ?? DEFAULT_PREFS.aiBlockChars,
+    rememberPages: typeof v.rememberPages === 'boolean' ? v.rememberPages : DEFAULT_PREFS.rememberPages,
+    rememberNever: cleanSites(v.rememberNever),
     sleepNever: cleanSites(v.sleepNever),
     passwordsSave: typeof v.passwordsSave === 'boolean' ? v.passwordsSave : DEFAULT_PREFS.passwordsSave,
     passwordsSuggest: typeof v.passwordsSuggest === 'boolean' ? v.passwordsSuggest : DEFAULT_PREFS.passwordsSuggest,
@@ -347,7 +351,7 @@ export function setBrowsingPrefs(db: DB, patch: Record<string, unknown>): Browsi
     next.engine = patch.engine as SearchEngine;
   }
   if (next.engine === 'custom' && !next.customSearch) throw new HttpError(400, 'Give your own search page: a web address with %s where the words go');
-  for (const k of ['suggest', 'spellcheck', 'adblock', 'cookieBanners', 'translateOffer', 'darkPages', 'autoplay', 'importOffered', 'sleepTabs', 'passwordsSave', 'passwordsSuggest', 'siteTweaks'] as const) {
+  for (const k of ['suggest', 'spellcheck', 'adblock', 'cookieBanners', 'translateOffer', 'darkPages', 'autoplay', 'importOffered', 'sleepTabs', 'passwordsSave', 'passwordsSuggest', 'siteTweaks', 'rememberPages'] as const) {
     if (patch[k] === undefined) continue;
     if (typeof patch[k] !== 'boolean') throw new HttpError(400, `${k} should be true or false`);
     next[k] = patch[k] as boolean;
@@ -365,6 +369,7 @@ export function setBrowsingPrefs(db: DB, patch: Record<string, unknown>): Browsi
   if (patch.translateNeverSites !== undefined) next.translateNeverSites = cleanSites(patch.translateNeverSites);
   if (patch.darkExcept !== undefined) next.darkExcept = cleanSites(patch.darkExcept);
   if (patch.tweaksOffSites !== undefined) next.tweaksOffSites = cleanSites(patch.tweaksOffSites);
+  if (patch.rememberNever !== undefined) next.rememberNever = cleanSites(patch.rememberNever);
   if (patch.serp !== undefined) {
     const r = patch.serp as Record<string, unknown> | null;
     if (!r || typeof r !== 'object' || Array.isArray(r)) throw new HttpError(400, 'serp should be an object: { hideAi, hideSponsored, agents, suggest }');

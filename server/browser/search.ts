@@ -10,6 +10,7 @@ import type { DB } from '../db.ts';
 import { searchChats } from './ai-sites/store.ts';
 import { loadBookmarks } from './bookmarks.ts';
 import { downloadsByIds, listDownloads } from './downloads.ts';
+import { fuse } from './fuse.ts';
 import { historyByIds, searchHistory } from './history.ts';
 import { browsingAlike, type BrowsingKind } from './meaning.ts';
 
@@ -17,8 +18,6 @@ import { browsingAlike, type BrowsingKind } from './meaning.ts';
 const TOP = 8;
 /** Pages asked of meaning, in all, before each kind keeps its best. */
 const ALIKE = 60;
-const RRF_K = 8;
-const RRF_MEANING = 0.8;
 
 const words = (q: string) => q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
 const plain = (url: string) => url.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '');
@@ -32,15 +31,6 @@ function folderOf(nodes: Map<string, BookmarkNode>, b: BookmarkNode): string {
     at = nodes.get(at.parent);
   }
   return names.join(' › ');
-}
-
-/** The rank-fused order of ids: by words (given in order) and by meaning (given in order). */
-function fuse(byWords: string[], byMeaning: string[]): string[] {
-  const score = new Map<string, number>();
-  byWords.forEach((id, i) => score.set(id, (score.get(id) ?? 0) + 1 / (RRF_K + i)));
-  byMeaning.forEach((id, i) => score.set(id, (score.get(id) ?? 0) + RRF_MEANING / (RRF_K + i)));
-  const first = new Map([...byWords, ...byMeaning].map((id, i) => [id, i]));
-  return [...score.keys()].sort((a, b) => score.get(b)! - score.get(a)! || first.get(a)! - first.get(b)!);
 }
 
 export interface BrowsingFind {

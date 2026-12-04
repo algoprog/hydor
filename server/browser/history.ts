@@ -7,6 +7,7 @@ import type { BookmarkNode, BrowserView, BrowsingPrefs, HistoryEntry, HistoryImp
 import type { DB } from '../db.ts';
 import { warmMeaning } from '../memory/embed.ts';
 import { browsingAlike, dropVectors, sweepHistoryVectors } from './meaning.ts';
+import { dropReadsOfHistory, flushReadsLog, sweepReads } from './reads/store.ts';
 
 export const MAX_HISTORY = 20_000;
 const URL_MAX = 2000;
@@ -109,10 +110,14 @@ export function addVisit(db: DB, url: string, title: string, typed = false, now 
     if (n > MAX_HISTORY) {
       db.prepare('delete from browser_history where id in (select id from browser_history order by at asc, id asc limit ?)').run(n - MAX_HISTORY);
       sweepHistoryVectors(db);
+      sweepReads(db);
     }
     return { id: Number(r.lastInsertRowid), url: u, title: t, at: now, visits: 1, typed: typed ? 1 : 0 };
   });
-  return entry(go());
+  const made = entry(go());
+  // A trim inside the transaction left the write-ahead log for now: its words are not in it either.
+  flushReadsLog(db);
+  return made;
 }
 
 /** A page's title as it settles (not a new visit). */
@@ -155,7 +160,7 @@ export function mergeHistory(db: DB, pages: { url: string; title?: string; at: n
       if (t && when >= m.titleAt) (m.title = t), (m.titleAt = when);
     }
   }
-  return db.transaction((): HistoryImport => {
+  const done = db.transaction((): HistoryImport => {
     const last = (db.prepare('select coalesce(max(id), 0) as id from browser_history').get() as { id: number }).id;
     const find = db.prepare(`select ${COLS} from browser_history where url = ?`);
     const insert = db.prepare('insert into browser_history (url, title, hay, at, visits, typed) values (?, ?, ?, ?, ?, ?)');
@@ -184,11 +189,14 @@ export function mergeHistory(db: DB, pages: { url: string; title?: string; at: n
     if (n > MAX_HISTORY) {
       db.prepare('delete from browser_history where id in (select id from browser_history order by at asc, id asc limit ?)').run(n - MAX_HISTORY);
       sweepHistoryVectors(db);
+      sweepReads(db);
       // Only the pages that are still there count as added.
       added = (db.prepare('select count(*) as n from browser_history where id > ?').get(last) as { n: number }).n;
     }
     return { added, updated };
   })();
+  flushReadsLog(db);
+  return done;
 }
 
 /** `instr` tests for each word, to put after a `where`: all the words are in the title or the address. */
@@ -236,6 +244,8 @@ export function removeHistory(db: DB, id: number): boolean {
   table(db);
   const gone = db.prepare('delete from browser_history where id = ?').run(id).changes > 0;
   dropVectors(db, 'history', [String(id)]);
+  // The text of the page, its passages, words and vectors go with it.
+  dropReadsOfHistory(db, [id]);
   return gone;
 }
 
@@ -243,8 +253,9 @@ export function removeHistory(db: DB, id: number): boolean {
 export function clearHistory(db: DB, since?: number): number {
   table(db);
   const n = (since === undefined ? db.prepare('delete from browser_history').run() : db.prepare('delete from browser_history where at >= ?').run(since)).changes;
-  // No vector of a page that is cleared stays behind.
+  // No vector of a page that is cleared stays behind, nor the text of it.
   sweepHistoryVectors(db);
+  sweepReads(db);
   return n;
 }
 

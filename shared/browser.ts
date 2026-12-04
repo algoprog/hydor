@@ -644,6 +644,10 @@ export interface BrowsingPrefs {
   serp: SerpSettings;
   /** The most characters Add what Hydor knows may put into an AI site's message box (shared/ai-sites.ts). */
   aiBlockChars: number;
+  /** Remember what pages say: the words of pages you read are kept on this computer, so the address bar and the search box find a page by what it said (server/browser/reads/). Off at first. */
+  rememberPages: boolean;
+  /** Sites you added to the list of sites never remembered (hosts, without www.), beside the list that ships with the app. */
+  rememberNever: string[];
   /** Run site tweaks: the small changes kept for a site (Change this site…) apply to its pages. On at first. */
   siteTweaks: boolean;
   /** Sites whose tweaks are off (Tweaks on this site in the padlock's popover; a site covers its subdomains). */
