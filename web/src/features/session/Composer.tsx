@@ -15,8 +15,8 @@ import { useTextareaSuggest } from '../suggest/useTextareaSuggest';
 import { openSession } from '../../lib/nav';
 import { LOCALE } from '../../i18n/locale';
 import { stopOverridden, toast, toastError, useApp, useLive, useTimeline } from '../../lib/store';
-import { agentName } from '../../components/AgentIcon';
-import { EffortPicker, modelLabel, ModelPicker, ModePicker, nextMode, useCatalog } from '../../components/AgentPickers';
+import { AgentIcon, agentName } from '../../components/AgentIcon';
+import { EffortPicker, modelLabel, ModelPicker, ModePicker, nextMode, sameProgram, sessionPrograms, useCatalog, type ProgramTarget } from '../../components/AgentPickers';
 import { cx, MenuItem, Popover, SettingLayout, SheetsOnPhone, useConfirm } from '../../components/ui';
 import { activityOf, confirmResume, inBackground, takeoverDialog } from '../../lib/activity';
 import { attachmentPayload, canCaptureScreen, captureScreen, readAttachments, releaseAttachments, releaseSentPictures, sendingPictures, type Attachment } from '../../lib/attachments';
@@ -46,8 +46,8 @@ const HANDOFF_EVENT = 'wa:handoff';
 export function continueIn(key: string, agent: Agent, acp?: string) {
   window.dispatchEvent(new CustomEvent(HANDOFF_EVENT, { detail: { key, agent, acp } }));
 }
-/** Who a conversation moves to, by name: Custom is "Custom Agent" there. */
-export const handoffName = (agent: Agent) => (agent === 'acp' ? 'Custom Agent' : agentName(agent));
+/** Who a conversation moves to, by name (Claude Code, Codex, Custom, Antigravity CLI, Grok Build…). */
+export const handoffName = (agent: Agent, acpName?: string) => (agent === 'acp' ? acpName || 'Custom' : agentName(agent));
 
 /** What Enter does while the agent works: queue the message for after the turn, or steer the turn with it. */
 export type FollowUp = 'queue' | 'steer';
@@ -73,7 +73,21 @@ export const isTouch = () => typeof window !== 'undefined' && window.matchMedia(
  * The assistant and the model, with the effort and permissions when they are not the usual, as one chip; those
  * four and the context in its menu (a sheet from the bottom on a phone), so the box shows little at once.
  */
-function OptionsChip({ summary, title, warn, children }: { summary: string; title: string; warn?: boolean; children: ReactNode }) {
+function OptionsChip({
+  summary,
+  title,
+  warn,
+  accent,
+  icon,
+  children,
+}: {
+  summary: string;
+  title: string;
+  warn?: boolean;
+  accent?: boolean;
+  icon?: ReactNode;
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   return (
@@ -87,10 +101,11 @@ function OptionsChip({ summary, title, warn, children }: { summary: string; titl
         className={cx(
           'inline-flex h-8 min-w-0 items-center gap-1.5 rounded-full border border-line-2 px-3 text-[13px] text-fg-2 transition-colors hover:bg-bg-2 hover:text-fg',
           open && 'bg-bg-2 text-fg',
+          accent && !warn && 'border-accent/40 text-fg',
           warn && 'border-warn/40 text-warn hover:text-warn',
         )}
       >
-        <SlidersHorizontal size={13} className="shrink-0" />
+        {icon ?? <SlidersHorizontal size={13} className="shrink-0" />}
         <span className="truncate">{summary}</span>
         <ChevronDown size={12} className="shrink-0 opacity-60" />
       </button>
@@ -176,7 +191,9 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
   const live = lv?.live ?? s.live ?? null;
   const running = !!live && live.status !== 'exited';
   // Whose plan limit it could hit: Claude Code, Codex, Grok Build or Antigravity CLI (ACP agents); the other ACP agents have none.
-  const acpDef = useApp((x) => (s.agent === 'acp' ? x.boot?.acpAgents?.find((a) => a.id === s.acpAgent) : undefined));
+  const acpList = useApp((x) => x.boot?.acpAgents);
+  const programs = useApp((x) => x.boot?.programs);
+  const acpDef = s.agent === 'acp' ? acpList?.find((a) => a.id === s.acpAgent) : undefined;
   const limitAgent = accountAgentOf(s.agent, acpDef);
   // The account this session runs on is signed out: it continues once it is signed in again (whatever Not now said).
   const signInNeed = useSignIn((st) => st.needs.find((n) => n.sessions.includes(key)));
@@ -195,8 +212,12 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
   const background = !working && !ext && inBackground(activity);
   const [confirm, confirmNode] = useConfirm();
   const cat = useCatalog(s.agent, s.acpAgent);
-  // Confidential: only models on this computer (server/confidential).
+  // Confidential: only models on this computer (server/confidential). Browser-only: stays with its agent.
   const confidential = isConfidential(s.extra);
+  const browserOnly = s.extra?.browserOnly === true;
+  const canSwitch = !confidential && !browserOnly && !locked && !s.subagentOf;
+  const sessionProgram = { agent: s.agent, acp: s.acpAgent };
+  const switchPrograms = canSwitch ? sessionPrograms(programs, acpList, { agent: s.agent, acp: s.acpAgent, acpName: s.acpName ?? acpDef?.name }) : undefined;
   // What was written and attached here and not sent waits for you (lib/drafts.ts).
   const [text, setText] = useState(() => draftText(key));
   const [atts, setAtts] = useState<Attachment[]>(() => draftFiles(key));
@@ -254,14 +275,14 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
   useEffect(() => {
     const on = (e: Event) => {
       const d = (e as CustomEvent<{ key: string; agent: Agent; acp?: string }>).detail;
-      if (d?.key !== key || d.agent === s.agent) return;
+      if (d?.key !== key || sameProgram({ agent: d.agent, acp: d.acp }, { agent: s.agent, acp: s.acpAgent })) return;
       // Its default model to start with; the box's model menu lists its others.
       setMove({ agent: d.agent, acp: d.acp, model: null });
       ta.current?.focus();
     };
     window.addEventListener(HANDOFF_EVENT, on);
     return () => window.removeEventListener(HANDOFF_EVENT, on);
-  }, [key, s.agent]);
+  }, [key, s.agent, s.acpAgent]);
   // Up in an empty box walks back through this session's prompts; -1 is the draft.
   const [recall, setRecall] = useState(-1);
   const prompts = useTimeline((x) => x.byKey[key]?.items)
@@ -331,6 +352,21 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
     } catch (e) {
       toastError(e);
     }
+  };
+
+  /** Picks a model from the Model menu: stays in this session for its own program, or stages a handoff to another program. */
+  const pickModel = (target: ProgramTarget, picked: string | null) => {
+    if (sameProgram(target, sessionProgram)) {
+      const wasMove = !!move;
+      if (wasMove) setMove(null);
+      if (!wasMove || picked !== model) void configure({ model: picked });
+      return;
+    }
+    setMove((cur) =>
+      cur && sameProgram(cur, target)
+        ? { ...cur, model: picked }
+        : { agent: target.agent, acp: target.acp, model: picked, effort: null, mode: null },
+    );
   };
 
   const attach = async (files: FileList | File[]) => {
@@ -481,17 +517,21 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
   const touch = isTouch();
   const canSend = (!!(text.trim() || atts.length) || !!move) && !busy && !locked;
   // The options chip: the assistant and the model, then the effort and permissions when they are not the usual.
+  const moveAcpName = move?.agent === 'acp' ? (acpList?.find((a) => a.id === move.acp)?.name ?? move.acp) : undefined;
+  const moveTargetName = move ? handoffName(move.agent, moveAcpName) : null;
   const on = move ? { c: moveCat, model: move.model, effort: move.effort, mode: move.mode } : { c: cat, model, effort, mode };
   const assistantOn = !move && assistant ? assistant.name : null;
   const effortOn = on.effort ? on.effort[0].toUpperCase() + on.effort.slice(1) : null;
   const modeOn = on.c && on.mode && on.mode !== on.c.defaultMode ? (on.c.modes.find((m) => m.value === on.mode)?.label ?? null) : null;
   const modeNow = on.c?.modes.find((m) => m.value === (on.mode ?? on.c?.defaultMode))?.label;
-  const summary = [assistantOn, on.c ? modelLabel(on.c, on.model) : '…', effortOn, modeOn, s.goal?.app ? 'Goal mode' : null].filter(Boolean).join(' · ');
+  const modelShown = on.c ? (on.c.models.length || on.model ? modelLabel(on.c, on.model) : (moveTargetName ?? agentName(s.agent, s.acpName))) : '…';
+  const summary = [assistantOn, modelShown, effortOn, modeOn, s.goal?.app ? 'Goal mode' : null].filter(Boolean).join(' · ');
   // Running without asking: the chip turns amber, so it is not forgotten.
   const unguarded = !!on.mode && NEVER_ASKS.has(on.mode);
   const optionsTitle = [
     assistantOn && `Assistant: ${assistantOn}`,
-    `Model: ${on.c ? modelLabel(on.c, on.model) : '…'}`,
+    moveTargetName && `Continues in: ${moveTargetName}`,
+    `Model: ${modelShown}`,
     effortOn ? `Effort: ${effortOn}` : 'Effort: default',
     modeNow && `Permissions: ${modeNow} (Shift+Tab cycles)`,
   ]
@@ -518,7 +558,8 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
           <div className="anim-pop mb-2 flex items-center gap-2 rounded-xl border border-accent/30 bg-accent-soft px-3 py-2 text-[12.5px]">
             <ArrowRightLeft size={14} className="shrink-0 text-accent" />
             <span className="min-w-0 flex-1">
-              Your next message continues this conversation in <span className="font-medium">{handoffName(move.agent)}</span> ({modelLabel(moveCat, move.model)}): a new session in this
+              Your next message continues this conversation in <span className="font-medium">{moveTargetName}</span>
+              {moveCat?.models.length || move.model ? ` (${modelLabel(moveCat, move.model)})` : ''}: a new session in this
               folder that starts with the conversation so far.
             </span>
             <button onClick={() => setMove(null)} className="shrink-0 rounded-md p-1 text-fg-3 hover:bg-bg-2 hover:text-fg" aria-label="Stay here" title="Stay here">
@@ -635,7 +676,7 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
             }}
             placeholder={
               move
-                ? `Message for ${handoffName(move.agent)}, or just send to continue`
+                ? `Message for ${moveTargetName}, or just send to continue`
                 : locked
                 ? `Open in ${ext!.client} — continue there, or close it there to resume here`
                 : takeover
@@ -668,17 +709,42 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
                 disabled={locked}
               />
               {/* The assistant, model, effort and permissions: one chip, the four (and the context) in its menu. */}
-              <OptionsChip summary={summary} title={optionsTitle} warn={unguarded}>
+              <OptionsChip
+                summary={summary}
+                title={optionsTitle}
+                warn={unguarded}
+                accent={!!move}
+                icon={move ? <AgentIcon agent={move.agent} name={moveAcpName} size={13} className="shrink-0" /> : undefined}
+              >
                 {move ? (
                   <>
-                    <ModelPicker label="Model" agent={move.agent} acp={move.acp} value={move.model} onChange={(v) => setMove({ ...move, model: v })} />
+                    <ModelPicker
+                      label="Model"
+                      agent={move.agent}
+                      acp={move.acp}
+                      value={move.model}
+                      onChange={(v) => setMove({ ...move, model: v })}
+                      programs={switchPrograms}
+                      sessionProgram={sessionProgram}
+                      onSwitch={pickModel}
+                    />
                     <EffortPicker label="Effort" agent={move.agent} acp={move.acp} model={move.model} value={move.effort} onChange={(v) => setMove({ ...move, effort: v })} />
                     <ModePicker label="Permissions" agent={move.agent} acp={move.acp} value={move.mode} onChange={(v) => setMove({ ...move, mode: v })} />
                   </>
                 ) : (
                   <>
                     <SessionAssistantPicker s={s} label="Agent" onConfig={assistantSet} />
-                    <ModelPicker label="Model" agent={s.agent} acp={s.acpAgent} value={model} onChange={(v) => configure({ model: v })} localOnly={confidential} />
+                    <ModelPicker
+                      label="Model"
+                      agent={s.agent}
+                      acp={s.acpAgent}
+                      value={model}
+                      onChange={(v) => configure({ model: v })}
+                      localOnly={confidential}
+                      programs={switchPrograms}
+                      sessionProgram={sessionProgram}
+                      onSwitch={pickModel}
+                    />
                     <EffortPicker label="Effort" agent={s.agent} acp={s.acpAgent} model={model} value={effort} onChange={(v) => configure({ effort: v })} />
                     <ModePicker label="Permissions" agent={s.agent} acp={s.acpAgent} value={mode} onChange={(v) => configure({ mode: v })} />
                     <SessionAccount s={s} />

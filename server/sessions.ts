@@ -2309,24 +2309,31 @@ export class SessionManager extends EventEmitter {
   }
 
   /**
-   * Continues a Claude Code or Codex session's conversation on another agent (the other of the two, or
-   * Custom): a new session in the same folder whose first message carries the conversation so far, then
-   * `prompt`. The two sessions link to each other.
+   * Continues a session's conversation on another agent (Claude Code, Codex, Custom, Antigravity CLI,
+   * Grok Build, or any configured ACP agent): a new session in the same folder whose first message
+   * carries the conversation so far, then `prompt`. The two sessions link to each other.
    */
   async handoff(fromKey: string, o: Omit<CreateOpts, 'cwd' | 'title'>): Promise<string> {
     refuseSubagent(leadsOf(this), fromKey);
     checkHandoff(this.db, fromKey);
     checkBrowserOnlyHandoff(this.db, fromKey);
-    if (fromKey.startsWith('acp:') || (o.agent === 'acp' && o.acpAgent !== CONSOLE_ID)) throw new HttpError(400, 'Hand-offs go from Claude Code or Codex to the other one or to Custom');
+    if (o.agent === 'acp') acpAgent(this.db, o.acpAgent);
     const from = this.summary(fromKey);
     const cwd = this.sessionCwd(fromKey);
     if (!from || !cwd) throw new HttpError(404, 'Unknown session');
-    if (o.agent === from.agent) throw new HttpError(400, 'That is the same agent; pick its model instead');
+    const sameAgent = o.agent === from.agent && (o.agent !== 'acp' || (o.acpAgent ?? '') === (from.acpAgent ?? ''));
+    if (sameAgent) throw new HttpError(400, 'That is the same agent; pick its model instead');
     const tl = await this.timeline(fromKey);
     const model = this.lives.get(fromKey)?.adapter.state.model ?? from.prefs?.model ?? from.model;
     const context = buildHandoff(from, tl.parser.items, this.transcriptFor(fromKey), model ?? undefined);
     const prompt = context + (o.prompt?.trim() || 'Continue where the conversation left off.');
-    const key = await this.create({ ...o, cwd, prompt, title: from.title });
+    // Keep the conversation's project, sidebar folder, assistant, memory switch, spending cap, guidelines and connections.
+    const carried: Record<string, unknown> = {};
+    for (const k of ['space', 'folder', 'assistant', 'memory', 'capUsd', 'guidelines', 'connections'] as const) {
+      if (from.extra && from.extra[k] !== undefined) carried[k] = from.extra[k];
+    }
+    const extra: SessionExtra | undefined = Object.keys(carried).length || o.extra ? { ...carried, ...o.extra } : undefined;
+    const key = await this.create({ ...o, cwd, prompt, title: from.title, extra });
     this.db.prepare('update app_sessions set handoff_from = ? where key = ?').run(fromKey, key);
     this.db
       .prepare(`insert into app_sessions (key, agent, cwd, handoff_to, created_at, updated_at) values (?, ?, ?, ?, ?, ?) on conflict(key) do update set handoff_to = excluded.handoff_to`)

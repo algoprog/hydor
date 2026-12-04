@@ -16,7 +16,7 @@ An agent is the program that does the work in a session: it reads your message, 
 What each can do in the app:
 
 - Goals (the app keeps the agent working, round after round, until checks you agree hold; see [Goals](/guide/goals)): every agent, Claude Code, Codex, Custom and the other ACP agents. A `/goal` typed in a Claude Code or Codex chat is that program's own, simpler goal. Forks (a copy of the session from an earlier reply): Claude Code, Codex and Custom. Not the other ACP agents.
-- **Continue in…** (hand the conversation to another agent): from Claude Code or Codex, to the other one or to Custom.
+- **Continue in…** (hand the conversation to another agent): from any agent to any other (Claude Code, Codex, Custom, Antigravity CLI, Grok Build or another added agent), right from the session's **Model** picker or its menu (⋯).
 - Effort (how hard the model thinks): Claude Code, Codex, Grok Build and Antigravity CLI, and any other ACP agent whose models offer it.
 - More than one account and switching accounts at a limit: Claude Code, Codex and Grok Build. Plan usage limits shown on the Usage page: those three and Antigravity CLI, whose limits are read when you look (it has one sign-in only, and runs only in sessions you start and as a subagent: see [Antigravity CLI](#antigravity-cli)).
 - Tiers, **Automatic** and a main agent that leads subagents on cheaper tiers: Claude Code, Codex, Custom, Grok Build and Antigravity CLI (see [Tiers: a model for each kind of job](#tiers-a-model-for-each-kind-of-job)). A session of another ACP agent keeps its own model.
@@ -51,7 +51,7 @@ Pick another model and the session carries on with it:
 
 The session's **Effort** works the same way. Pick one and the running agent uses it from its next turn on. If the model you switch to does not take the effort you had, the picker shows that model's default, and the model runs with that.
 
-The model menu only lists the session's own agent's models, those of all its signed-in accounts together, since one plan may have a model another has not; a confidential session's, only those on this computer or your private network. To move a conversation to another agent, use the session's menu (⋯) → **Continue in Codex**, **Continue in Claude Code** or **Continue in Custom Agent** (from Claude Code and Codex sessions; the other of the two appears only when you are signed in to it, and Custom once it has a model). Your next message then starts a new session of that agent in the same folder, with the conversation so far. A stopped session picks up again on the model it last used, unless you pick another one before you send.
+The model menu starts on the session's own agent's models, those of all its signed-in accounts together, since one plan may have a model another has not; a confidential session's lists only those on this computer or your private network. In any other session (except a browser-only one), tabs at the top of the **Model** menu — and its **Search models** box — let you pick a model from another program too (**Claude Code**, **Codex**, **Custom**, **Antigravity CLI**, **Grok Build** or any other added agent), just like the session's menu (⋯) → **Continue in**. Picking a model from another program stages a hand-off: your next message starts a new session of that program in the same folder, with the conversation so far, while Claude Code and Codex appear only when you are signed in to them. A stopped session picks up again on the model it last used, unless you pick another one before you send.
 
 ## Effort for Grok Build
 

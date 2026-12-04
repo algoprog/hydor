@@ -318,11 +318,12 @@ function MovedOn({ s }: { s: SessionSummary }) {
   const next = useSessions((x) => (s.handoffTo ? x.byKey[s.handoffTo] : undefined));
   if (!s.handoffTo) return null;
   const agent = s.handoffTo.startsWith('codex:') ? 'codex' : s.handoffTo.startsWith('acp:') ? 'acp' : 'claude';
+  const acpName = next?.acpName;
   return (
     <div className="mx-3 mb-2 flex items-center gap-2 rounded-xl border border-line bg-bg-1 px-3 py-2 text-[12.5px] sm:mx-auto sm:w-[calc(100%-48px)] sm:max-w-[800px]">
-      <AgentIcon agent={agent} name="Custom" size={14} />
+      <AgentIcon agent={agent} name={acpName} size={14} />
       <span className="min-w-0 flex-1 truncate text-fg-2">
-        This conversation continued in {handoffName(agent)}
+        This conversation continued in {handoffName(agent, acpName)}
         {next?.title ? <span className="text-fg"> · {next.title}</span> : null}
       </span>
       <button onClick={() => go(sessionPath(s.handoffTo!))} className="shrink-0 text-accent hover:underline">

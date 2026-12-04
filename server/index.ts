@@ -551,15 +551,16 @@ app.post('/api/sessions/:key/seen', async (req) => {
   return { ok: true };
 });
 
-/** Carries the conversation to a new session on another agent: the other of Claude Code and Codex, or Custom (see server/handoff.ts). */
+/** Carries the conversation to a new session on another agent: Claude Code, Codex, Custom, Antigravity CLI, Grok Build, or any configured ACP agent (see server/handoff.ts). */
 app.post('/api/sessions/:key/handoff', async (req) => {
   const b = req.body as any;
   noteUserMessage();
-  const custom = b?.agent === 'acp' && b?.acpAgent === CONSOLE_ID;
-  if (b?.agent !== 'claude' && b?.agent !== 'codex' && !custom) throw new HttpError(400, 'Pick Claude Code, Codex or Custom');
-  const key = await sessions.handoff(K(req), {
+  const acpAgent = b?.agent === 'acp' && typeof b?.acpAgent === 'string' && b.acpAgent.trim() ? b.acpAgent.trim() : undefined;
+  if (b?.agent !== 'claude' && b?.agent !== 'codex' && !acpAgent) throw new HttpError(400, 'Pick Claude Code, Codex, Custom or another configured agent');
+  const fromKey = K(req);
+  const key = await sessions.handoff(fromKey, {
     agent: b.agent,
-    acpAgent: custom ? CONSOLE_ID : undefined,
+    acpAgent,
     account: typeof b.account === 'string' && b.account ? b.account : undefined,
     prompt: typeof b.text === 'string' ? b.text : undefined,
     images: Array.isArray(b.images) ? b.images : [],
@@ -567,7 +568,10 @@ app.post('/api/sessions/:key/handoff', async (req) => {
     model: b.model || undefined,
     effort: b.effort || undefined,
     mode: b.mode || undefined,
+    person: !isInternal(req),
   });
+  copyAsked(db, fromKey, key);
+  if (!isInternal(req)) noteAsked(db, key, b.text);
   return { key };
 });
 

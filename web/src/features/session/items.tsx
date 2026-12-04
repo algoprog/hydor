@@ -731,9 +731,9 @@ function HandoffCard({ h }: { h: HandoffInfo }) {
     <div className="tl-item">
       <div className="rounded-2xl border border-line bg-bg-1 px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px]">
-          <AgentIcon agent={h.agent} size={14} />
+          <AgentIcon agent={h.agent} name={h.acpName} size={14} />
           <span className="text-fg-2">
-            Continued from {agentName(h.agent)}
+            Continued from {agentName(h.agent, h.acpName)}
             {h.title && <span className="text-fg"> · {h.title}</span>}
           </span>
           <span className="flex-1" />

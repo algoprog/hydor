@@ -183,7 +183,7 @@ export function sessionMarkdown(head: ExportHead, items: TimelineItem[], o: Expo
     if (p && (p.text.trim() || p.images)) {
       const who = p.peer ? `Message from ${p.peer.name || 'another session'}` : 'You';
       out.push('---', '', `## ${who}${p.ts ? ` · ${when(p.ts, tz)}` : ''}`, '');
-      if (p.handoff) out.push(`*Carried over from a ${agentName(p.handoff.agent)} session${p.handoff.title ? ` (“${p.handoff.title}”)` : ''}*`, '');
+      if (p.handoff) out.push(`*Carried over from a ${agentName(p.handoff.agent, undefined, p.handoff.acpName)} session${p.handoff.title ? ` (“${p.handoff.title}”)` : ''}*`, '');
       if (p.text.trim()) out.push(p.text.trim(), '');
       const pics = o.pictures?.get(p.id);
       if (pics?.length) out.push(...pics.map((src, i) => `![Picture ${i + 1}](${src})`), '');

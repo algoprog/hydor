@@ -1,14 +1,15 @@
-// Moving a conversation to another agent (Claude Code ⇄ Codex): a new session on the other agent,
-// in the same folder, whose first message carries a budgeted selection of the conversation so far.
-// Selected messages keep their full text and order; the first request always comes along, then the
-// most recent ones that fit. The transcript stays on disk and the context says where, so the agent
-// can read whatever was left out.
+// Moving a conversation to another agent (Claude Code, Codex, Antigravity CLI, Grok Build, Custom, or any
+// other ACP agent): a new session on the other agent, in the same folder, whose first message carries a
+// budgeted selection of the conversation so far. Selected messages keep their full text and order; the
+// first request always comes along, then the most recent ones that fit. The transcript stays on disk and
+// the context says where, so the agent can read whatever was left out.
 import type { Agent, FileChange, HandoffInfo, SessionSummary, TimelineItem } from '../shared/types.ts';
 
 /** Characters of history carried over (about 15K tokens). */
 export const HANDOFF_BUDGET = 60_000;
 
-const AGENT_NAME: Record<Agent, string> = { claude: 'Claude Code', codex: 'Codex', acp: 'an ACP agent' };
+const fromName = (from: Pick<SessionSummary, 'agent' | 'acpName'>): string =>
+  from.agent === 'claude' ? 'Claude Code' : from.agent === 'codex' ? 'Codex' : from.acpName || 'an ACP agent';
 const BLOCK = /^<conversation-handoff((?:\s+[a-z]+="[^"]*")*)>\n([\s\S]*?)\n<\/conversation-handoff>\n*/;
 
 const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/\n/g, ' ');
@@ -66,13 +67,14 @@ export function buildHandoff(from: SessionSummary, items: TimelineItem[], transc
   });
   const files = [...changed];
   const intro = [
-    `This conversation started in ${AGENT_NAME[from.agent]}${model ? ` (${model})` : ''} and continues here, in the same folder. Its messages so far, oldest first:`,
+    `This conversation started in ${fromName(from)}${model ? ` (${model})` : ''} and continues here, in the same folder. Its messages so far, oldest first:`,
     omitted ? `${omitted} messages were left out to keep this short.${transcript ? ` The whole conversation is in ${transcript} (JSON lines) if you need them.` : ''}` : '',
   ]
     .filter(Boolean)
     .join(' ');
   const tail = files.length ? `\nFiles changed in that session: ${files.slice(0, 60).join(', ')}${files.length > 60 ? `, and ${files.length - 60} more` : ''}\n` : '';
-  const head = `<conversation-handoff from="${from.agent}" session="${attr(from.key)}" title="${attr(from.title)}" messages="${order.length}" omitted="${omitted}"${transcript ? ` transcript="${attr(transcript)}"` : ''}>`;
+  const nameAttr = from.agent === 'acp' && from.acpName ? ` name="${attr(from.acpName)}"` : '';
+  const head = `<conversation-handoff from="${from.agent}"${nameAttr} session="${attr(from.key)}" title="${attr(from.title)}" messages="${order.length}" omitted="${omitted}"${transcript ? ` transcript="${attr(transcript)}"` : ''}>`;
   return `${head}\n${intro}\n\n${parts.join('\n')}${tail}\n</conversation-handoff>\n\n`;
 }
 
@@ -85,7 +87,8 @@ export function splitHandoff(text: string): { handoff: HandoffInfo; request: str
   for (const [, k, v] of m[1].matchAll(/([a-z]+)="([^"]*)"/g)) a[k] = unattr(v);
   return {
     handoff: {
-      agent: a.from === 'codex' ? 'codex' : 'claude',
+      agent: a.from === 'codex' ? 'codex' : a.from === 'acp' ? 'acp' : 'claude',
+      ...(a.name ? { acpName: a.name } : {}),
       key: a.session || undefined,
       title: a.title || undefined,
       messages: Number(a.messages) || 0,

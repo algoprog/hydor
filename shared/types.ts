@@ -281,6 +281,8 @@ export type UserItem = BaseItem & {
 /** A conversation carried over from a session of another agent (see server/handoff.ts). */
 export interface HandoffInfo {
   agent: Agent;
+  /** The ACP agent's display name (Custom, Antigravity CLI, Grok Build…), when `agent` is 'acp'. */
+  acpName?: string;
   key?: string;
   title?: string;
   /** Messages carried over, and those left out to fit. */

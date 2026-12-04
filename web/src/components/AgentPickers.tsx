@@ -2,12 +2,15 @@ import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { Check, ChevronRight, Cpu, Gauge, ShieldCheck } from 'lucide-react';
 import { AUTO_MODEL, modelFamily as family, newerVersion as newer, tierLabel, tierProgram, TIERS, type Tier, type TierPick } from '@shared/tiers';
+import { sameProgram, sessionPrograms, type ProgramTarget } from '@shared/programs';
 import type { Agent, AgentCatalog, ModelOption, ModelSource, SessionPrefs } from '@shared/types';
 import { api } from '../lib/api';
 import { go } from '../lib/nav';
 import { useTierMap } from '../features/assistants/agentsState';
-import { agentName } from './AgentIcon';
+import { AgentIcon, agentName } from './AgentIcon';
 import { cx, MenuLabel, OptionRow, Picker } from './ui';
+
+export { sameProgram, sessionPrograms, type ProgramTarget };
 
 type Catalog = AgentCatalog & { prefs?: SessionPrefs };
 
@@ -127,6 +130,9 @@ function ModelMenu({
   acp,
   tier,
   onTier,
+  programs,
+  sessionProgram,
+  onSwitch,
 }: {
   agent: Agent;
   c: Catalog | undefined;
@@ -141,13 +147,182 @@ function ModelMenu({
   tier?: Tier | null;
   /** Offers the tiers first, for a program that has them. */
   onTier?: (t: Tier) => void;
+  /** Other programs to switch to from the same menu (inside a session). */
+  programs?: ProgramTarget[];
+  /** The session's own program, so switching away can say it continues in a new session. */
+  sessionProgram?: { agent: Agent; acp?: string };
+  /** Picks a model on a specific program (same program or another). */
+  onSwitch?: (target: ProgramTarget, value: string | null) => void;
 }) {
+  const multi = !localOnly && !!programs && programs.length > 1 && !!onSwitch;
+  const activeTarget: ProgramTarget =
+    programs?.find((p) => sameProgram(p, { agent, acp })) ?? { agent, acp, name: agentName(agent) };
+  const [view, setView] = useState<ProgramTarget>(activeTarget);
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
   const tierMap = useTierMap();
-  if (!c) return <div className="px-2.5 py-1.5 text-[12px] text-fg-3">Loading {agentName(agent)} models…</div>;
+  const byAgent = useCatalogs((s) => s.byAgent);
+
+  // Preload catalogs for all offered programs once when opened, so tab switches and cross-program search are instant.
+  useEffect(() => {
+    if (!multi) return;
+    for (const p of programs) loadCatalog(p.agent, false, p.acp);
+  }, [multi, programs]);
+
+  const viewing = multi ? view : activeTarget;
+  const viewingActive = sameProgram(viewing, activeTarget);
+  const viewCat = viewingActive ? (c ?? byAgent[catalogKey(viewing.agent, viewing.acp)]) : byAgent[catalogKey(viewing.agent, viewing.acp)];
+  const pick = (target: ProgramTarget, v: string | null) => {
+    if (onSwitch) onSwitch(target, v);
+    else onPick(v);
+  };
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+
+  // Cross-program search: match models across every offered program (including program names like "codex" or "antigravity").
+  if (multi && words.length > 0) {
+    const groups: { target: ProgramTarget; rows: ModelRow[] }[] = [];
+    for (const p of programs) {
+      const pc = sameProgram(p, activeTarget) ? (c ?? byAgent[catalogKey(p.agent, p.acp)]) : byAgent[catalogKey(p.agent, p.acp)];
+      const rows = pc
+        ? modelRows(pc, false, sameProgram(p, activeTarget) ? value : undefined).filter((r) =>
+            words.every((w) => `${r.label} ${r.value ?? ''} ${p.name}`.toLowerCase().includes(w)),
+          )
+        : [];
+      if (rows.length) {
+        groups.push({ target: p, rows });
+      } else if (
+        pc &&
+        !pc.models.length &&
+        !(p.agent === 'acp' && p.acp === 'console') &&
+        sessionProgram &&
+        !sameProgram(p, sessionProgram) &&
+        words.every((w) => p.name.toLowerCase().includes(w))
+      ) {
+        // An ACP agent that has not cached its models yet can still be picked by name with its default model.
+        groups.push({
+          target: p,
+          rows: [{ opt: { value: '', label: 'Default model', efforts: [] }, value: null, label: 'Default model', isDefault: true, older: false }],
+        });
+      }
+    }
+    const first = groups[0];
+    const isChosen = (p: ProgramTarget, r: ModelRow) => {
+      if (!sameProgram(p, activeTarget)) return false;
+      const pc = c ?? byAgent[catalogKey(p.agent, p.acp)];
+      const ch = findModel(pc, value);
+      const chM = ch?.value === 'default' ? findModel(pc, ch.resolved) : ch;
+      return r.opt === chM;
+    };
+    return (
+      <div className="py-0.5">
+        <input
+          autoFocus={!window.matchMedia('(pointer: coarse)').matches}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && first) pick(first.target, first.rows[0].value);
+          }}
+          placeholder="Search models"
+          className="mx-1 mb-1 h-8 w-[calc(100%-8px)] rounded-lg bg-bg-2 px-2.5 text-[13px] outline-none placeholder:text-fg-3"
+        />
+        {groups.length ? (
+          groups.map((g) => (
+            <div key={catalogKey(g.target.agent, g.target.acp)}>
+              <MenuLabel>
+                <span className="inline-flex items-center gap-1.5">
+                  <AgentIcon agent={g.target.agent} name={g.target.name} size={11} />
+                  <span>{g.target.name}</span>
+                </span>
+              </MenuLabel>
+              {g.rows.map((r) => {
+                const sel = isChosen(g.target, r);
+                return (
+                  <button
+                    key={`${catalogKey(g.target.agent, g.target.acp)}:${r.opt.value}`}
+                    type="button"
+                    title={r.hint}
+                    onClick={() => pick(g.target, r.value)}
+                    className={cx('flex h-8 w-full items-center gap-2 rounded-lg px-2.5 text-left text-[13px] transition-colors hover:bg-bg-2', sel && 'bg-bg-2')}
+                  >
+                    <span className="min-w-0 flex-1 truncate text-fg">{r.label}</span>
+                    {r.isDefault && <span className="shrink-0 text-[11px] text-fg-3">default</span>}
+                    {r.opt.via && (
+                      <span className="shrink-0 text-[11px] text-fg-3" translate="no">
+                        {r.opt.via}
+                      </span>
+                    )}
+                    {sel && <Check size={14} className="shrink-0" strokeWidth={2.5} />}
+                  </button>
+                );
+              })}
+            </div>
+          ))
+        ) : (
+          <div className="px-2.5 py-2 text-[12.5px] text-fg-3">No matching models</div>
+        )}
+      </div>
+    );
+  }
+
+  const header = multi ? (
+    <>
+      <input
+        autoFocus={!window.matchMedia('(pointer: coarse)').matches}
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Search models"
+        className="mx-1 mb-1.5 h-8 w-[calc(100%-8px)] rounded-lg bg-bg-2 px-2.5 text-[13px] outline-none placeholder:text-fg-3"
+      />
+      <div className="mx-1 mb-1.5 flex flex-wrap gap-1 border-b border-line pb-1.5" role="tablist" aria-label="Agent program">
+        {programs.map((p) => {
+          const tabActive = sameProgram(p, viewing);
+          const isSelectedProg = sameProgram(p, activeTarget);
+          return (
+            <button
+              key={catalogKey(p.agent, p.acp)}
+              type="button"
+              role="tab"
+              aria-selected={tabActive}
+              onClick={() => {
+                setView(p);
+                setOpen(false);
+                loadCatalog(p.agent, false, p.acp);
+              }}
+              className={cx(
+                'inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[12px] transition-colors',
+                tabActive ? 'bg-bg-2 font-medium text-fg ring-1 ring-line-2' : 'text-fg-2 hover:bg-bg-2/70 hover:text-fg',
+              )}
+            >
+              <AgentIcon agent={p.agent} name={p.name} size={13} />
+              <span>{p.name}</span>
+              {isSelectedProg && !tabActive && <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden />}
+            </button>
+          );
+        })}
+      </div>
+      {sessionProgram && !sameProgram(viewing, sessionProgram) && (
+        <div className="px-2.5 pb-1 text-[11.5px] leading-snug text-fg-3">
+          Continues in a new {viewing.name} session on your next message
+        </div>
+      )}
+      {sessionProgram && sameProgram(viewing, sessionProgram) && !sameProgram(activeTarget, sessionProgram) && (
+        <div className="px-2.5 pb-1 text-[11.5px] leading-snug text-fg-3">
+          Stay in this {viewing.name} session
+        </div>
+      )}
+    </>
+  ) : null;
+
+  if (!viewCat) {
+    return (
+      <div className="py-0.5">
+        {header}
+        <div className="px-2.5 py-1.5 text-[12px] text-fg-3">Loading {viewing.name} models…</div>
+      </div>
+    );
+  }
   // A confidential session: only models on this computer or your network.
-  const rows = modelRows(c, !!auto, value).filter((r) => !localOnly || r.opt.local);
+  const rows = modelRows(viewCat, !!auto && viewingActive, viewingActive ? value : undefined).filter((r) => !localOnly || r.opt.local);
   if (localOnly && !rows.length)
     return (
       <div className="px-2.5 py-2 text-[12.5px] leading-snug text-fg-3">
@@ -158,19 +333,49 @@ function ModelMenu({
         installs one.
       </div>
     );
-  if (!rows.length) return <NoModels agent={agent} why={c.modelsError} />;
+  if (!rows.length) {
+    const isCustom = viewing.agent === 'acp' && viewing.acp === 'console';
+    const otherProgram = multi && !!sessionProgram && !sameProgram(viewing, sessionProgram);
+    return (
+      <div className="py-0.5">
+        {header}
+        {isCustom ? (
+          <div className="px-2.5 py-2 text-[12.5px] leading-snug text-fg-3">
+            No models added for Custom yet.{' '}
+            <button type="button" className="font-medium text-accent hover:underline" onClick={() => (onClose?.(), go('/settings?s=models'))}>
+              Settings → Models
+            </button>{' '}
+            adds one.
+          </div>
+        ) : (
+          <>
+            {otherProgram && (
+              <button
+                type="button"
+                onClick={() => pick(viewing, null)}
+                className={cx('flex h-8 w-full items-center gap-2 rounded-lg px-2.5 text-left text-[13px] transition-colors hover:bg-bg-2', viewingActive && !value && 'bg-bg-2')}
+              >
+                <span className="min-w-0 flex-1 truncate text-fg">Default model</span>
+                {viewingActive && !value && <Check size={14} className="shrink-0" strokeWidth={2.5} />}
+              </button>
+            )}
+            <NoModels agent={viewing.agent} acp={viewing.acp} name={viewing.name} why={viewCat.modelsError} />
+          </>
+        )}
+      </div>
+    );
+  }
   // The chosen model, with "default" read as the model it stands for.
-  const isAuto = !!auto && value === AUTO_MODEL;
-  const byTier = !!onTier && !!tier && !!tierProgram(agent, acp);
-  const chosen = isAuto || byTier ? undefined : findModel(c, value);
-  const chosenModel = chosen?.value === 'default' ? findModel(c, chosen.resolved) : chosen;
-  const selected = (r: ModelRow) => r.opt === chosenModel;
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const isAuto = viewingActive && !!auto && value === AUTO_MODEL;
+  const byTier = viewingActive && !!onTier && !!tier && !!tierProgram(agent, acp);
+  const chosen = !viewingActive || isAuto || byTier ? undefined : findModel(viewCat, value);
+  const chosenModel = chosen?.value === 'default' ? findModel(viewCat, chosen.resolved) : chosen;
+  const selected = (r: ModelRow) => viewingActive && r.opt === chosenModel;
   const found = (r: ModelRow) => words.every((w) => `${r.label} ${r.value ?? ''}`.toLowerCase().includes(w));
   const shown = words.length ? rows.filter(found) : rows.filter((r) => !r.older || open || selected(r));
   const hidden = words.length ? 0 : rows.length - shown.length;
   // The tiers that name a model or an effort for this program: offered first, but not while searching (as Automatic).
-  const prog = onTier ? tierProgram(agent, acp) : null;
+  const prog = viewingActive && onTier ? tierProgram(agent, acp) : null;
   const tierRows = prog && !words.length ? TIERS.filter((t) => tierMap?.[prog]?.[t.id]?.model || tierMap?.[prog]?.[t.id]?.effort) : [];
   // Custom's rows carry their source: three sections, an empty one (or one with no match) left out.
   const sections: { title?: string; rows: ModelRow[] }[] = shown.some((r) => r.opt.source)
@@ -178,19 +383,20 @@ function ModelMenu({
     : [{ rows: shown }];
   return (
     <div className="py-0.5">
-      {rows.length > 8 && (
+      {header}
+      {!multi && rows.length > 8 && (
         <input
           autoFocus={!window.matchMedia('(pointer: coarse)').matches}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && sections[0]) onPick(sections[0].rows[0].value);
+            if (e.key === 'Enter' && sections[0]) pick(viewing, sections[0].rows[0].value);
           }}
           placeholder="Search models"
           className="mx-1 mb-1 h-8 w-[calc(100%-8px)] rounded-lg bg-bg-2 px-2.5 text-[13px] outline-none placeholder:text-fg-3"
         />
       )}
-      {auto && !words.length && (
+      {viewingActive && auto && !words.length && (
         <button
           type="button"
           onClick={() => onPick(AUTO_MODEL)}
@@ -213,7 +419,7 @@ function ModelMenu({
         >
           <span className="min-w-0 flex-1">
             <span className="block text-[13px] text-fg">{t.label}</span>
-            <span className="block truncate text-[11.5px] leading-snug text-fg-3">{tierMeans(c, tierMap?.[prog!]?.[t.id])}</span>
+            <span className="block truncate text-[11.5px] leading-snug text-fg-3">{tierMeans(viewCat, tierMap?.[prog!]?.[t.id])}</span>
           </span>
           {byTier && tier === t.id && <Check size={14} className="shrink-0" strokeWidth={2.5} />}
         </button>
@@ -227,7 +433,7 @@ function ModelMenu({
               key={r.opt.value}
               type="button"
               title={r.hint}
-              onClick={() => onPick(r.value)}
+              onClick={() => pick(viewing, r.value)}
               className={cx('flex h-8 w-full items-center gap-2 rounded-lg px-2.5 text-left text-[13px] transition-colors hover:bg-bg-2', selected(r) && 'bg-bg-2')}
             >
               <span className="min-w-0 flex-1 truncate text-fg">{r.label}</span>
@@ -253,21 +459,22 @@ function ModelMenu({
 }
 
 /** No models to pick: the agent did not start when asked (why, in its own words) or listed none; a click asks again. */
-function NoModels({ agent, why }: { agent: Agent; why?: string }) {
-  const busy = useCatalogs((s) => !!s.loading[catalogKey(agent)]);
+function NoModels({ agent, acp, name, why }: { agent: Agent; acp?: string; name?: string; why?: string }) {
+  const busy = useCatalogs((s) => !!s.loading[catalogKey(agent, acp)]);
+  const label = name || agentName(agent);
   return (
     <div className="px-2.5 py-2 text-[12.5px] leading-snug text-fg-3">
       {why ? (
         <>
-          <span>{agentName(agent)} did not start, so its models are not known yet:</span>{' '}
+          <span>{label} did not start, so its models are not known yet:</span>{' '}
           <span translate="no" className="break-words text-fg-2">
             {why}
           </span>
         </>
       ) : (
-        <span>{agentName(agent)} has not listed its models yet.</span>
+        <span>{label} has not listed its models yet.</span>
       )}{' '}
-      <button type="button" disabled={busy} className="font-medium text-accent hover:underline disabled:opacity-50" onClick={() => loadCatalog(agent, true)}>
+      <button type="button" disabled={busy} className="font-medium text-accent hover:underline disabled:opacity-50" onClick={() => loadCatalog(agent, true, acp)}>
         Try again
       </button>
     </div>
@@ -275,8 +482,8 @@ function NoModels({ agent, why }: { agent: Agent; why?: string }) {
 }
 
 /**
- * The model, from the agent's own list only: Claude Code's models for Claude Code, Codex's for Codex, the
- * Custom models for Custom. Rows are one line each; older versions of a model wait behind "older models".
+ * The model, from the agent's own list (or across offered programs when `programs` and `onSwitch` are given,
+ * inside a session). Rows are one line each; older versions of a model wait behind "older models".
  */
 export function ModelPicker({
   agent,
@@ -289,6 +496,9 @@ export function ModelPicker({
   auto,
   tier,
   onTier,
+  programs,
+  sessionProgram,
+  onSwitch,
 }: {
   agent: Agent;
   value?: string | null;
@@ -306,23 +516,65 @@ export function ModelPicker({
   tier?: Tier | null;
   /** Offers the tiers first (for a program that has them): picking one calls this, picking a model calls `onChange`. */
   onTier?: (t: Tier) => void;
+  /** Other programs to switch to from the same menu (inside a session). */
+  programs?: ProgramTarget[];
+  /** The session's own program, so switching away can say it continues in a new session. */
+  sessionProgram?: { agent: Agent; acp?: string };
+  /** Picks a model on a specific program (same program or another). */
+  onSwitch?: (target: ProgramTarget, value: string | null) => void;
 }) {
   const c = useCatalog(agent, acp);
   const tierPick = useTierPick(agent, acp, onTier ? tier : null);
-  if (agent === 'acp' && !c?.models.length) return null;
+  const multi = !localOnly && !!programs && programs.length > 1 && !!onSwitch;
+  if (agent === 'acp' && !c?.models.length && !multi) return null;
+  const activeTarget = programs?.find((p) => sameProgram(p, { agent, acp }));
+  const switched = !!sessionProgram && !sameProgram({ agent, acp }, sessionProgram);
   const byTier = !!onTier && !!tier && !!tierProgram(agent, acp);
   const isAuto = !byTier && !!auto && value === AUTO_MODEL;
   const def = !byTier && !value && label ? c?.models.find((m) => m.isDefault) : undefined;
   // Custom's model: what it comes through, with the name in the title.
   const via = !isAuto && !def && !byTier ? findModel(c, value)?.via : undefined;
+  const progLabel = activeTarget?.name ?? agentName(agent);
+  const textValue = byTier
+    ? tierLabel(tier!)
+    : isAuto
+      ? 'Automatic'
+      : c
+        ? c.models.length || value
+          ? def?.resolved
+            ? modelLabel(c, def.resolved)
+            : modelLabel(c, value)
+          : progLabel
+        : '…';
   return (
     <Picker
       icon={<Cpu size={label ? 14 : 13} className="shrink-0" />}
       label={label}
-      value={byTier ? tierLabel(tier!) : isAuto ? 'Automatic' : c ? (def?.resolved ? modelLabel(c, def.resolved) : modelLabel(c, value)) : '…'}
-      title={byTier ? `Model: ${tierLabel(tier!)}${tierPick ? ` · ${tierMeans(c, tierPick)}` : ''}` : isAuto ? `Model: ${auto}` : def ? `Model: ${agentName(agent)}'s default` : via ? `Model: ${modelLabel(c, value)} · ${via}` : 'Model'}
+      value={
+        switched ? (
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            <AgentIcon agent={agent} name={activeTarget?.name} size={13} className="shrink-0" />
+            <span className="truncate">{textValue}</span>
+          </span>
+        ) : (
+          textValue
+        )
+      }
+      title={
+        byTier
+          ? `Model: ${tierLabel(tier!)}${tierPick ? ` · ${tierMeans(c, tierPick)}` : ''}`
+          : isAuto
+            ? `Model: ${auto}`
+            : switched
+              ? `Model: ${progLabel} · ${textValue} (continues in a new session)`
+              : def
+                ? `Model: ${progLabel}'s default`
+                : via
+                  ? `Model: ${modelLabel(c, value)} · ${via}`
+                  : 'Model'
+      }
       disabled={disabled}
-      width={260}
+      width={multi ? 310 : 260}
     >
       {(close) => (
         <ModelMenu
@@ -333,11 +585,20 @@ export function ModelPicker({
           auto={auto}
           acp={acp}
           tier={tier}
+          programs={programs}
+          sessionProgram={sessionProgram}
           onClose={close}
           onPick={(v) => {
             onChange(v);
             close();
           }}
+          onSwitch={
+            onSwitch &&
+            ((target, v) => {
+              onSwitch(target, v);
+              close();
+            })
+          }
           onTier={
             onTier &&
             ((t) => {

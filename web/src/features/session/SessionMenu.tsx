@@ -3,17 +3,16 @@
 // each saying which part they go in. The conversation's Zoom has a row of its own (ZoomControls.tsx).
 import { useState, type ReactNode, type RefObject } from 'react';
 import { AlarmClock, Archive, ArrowRightLeft, CheckCheck, CircleEllipsis, Copy, FileDiff, FileDown, FileText, FolderCode, FolderOpen, GitBranch, GitFork, GitPullRequest, Link2, Pencil, Pin, Shrink, SlidersHorizontal, Square, SquareTerminal, Target, Trash2 } from 'lucide-react';
-import type { Agent, SessionSummary } from '@shared/types';
+import type { SessionSummary } from '@shared/types';
 import { isConfidential } from '@shared/confidential';
-import { programUsable } from '@shared/programs';
 import { enc, post } from '../../lib/api';
 import { activityOf, isBusy } from '../../lib/activity';
 import { deleteSession, setFlags, settle, subagentSessionCount } from '../../lib/flags';
 import { go } from '../../lib/nav';
 import { canReveal, reveal, revealLabel } from '../../lib/reveal';
 import { toast, toastError, useApp, useUI } from '../../lib/store';
-import { agentName } from '../../components/AgentIcon';
-import { useCatalog } from '../../components/AgentPickers';
+import { AgentIcon, agentName } from '../../components/AgentIcon';
+import { sameProgram, sessionPrograms, useCatalog } from '../../components/AgentPickers';
 import { MenuBack, MenuItem, MenuSep, Popover, useConfirm } from '../../components/ui';
 import { FeatureMenuItems } from '../registry';
 import { deleteDialog } from '../sessions/SessionList';
@@ -27,7 +26,7 @@ import { ShareDialog } from './ShareDialog';
 import { WorktreeDialog } from './WorktreeDialog';
 import { ZoomRow } from './ZoomControls';
 
-type Submenu = 'snooze' | 'export' | 'code' | 'settings' | 'more';
+type Submenu = 'snooze' | 'continue' | 'export' | 'code' | 'settings' | 'more';
 type Shown = 'worktree' | 'goal' | 'share';
 
 interface Actions {
@@ -70,15 +69,20 @@ function MenuBody({ s, anchor, close, show, confirm, onRename, onFork, onPullReq
   const working = running && isBusy(activityOf(s));
   // Custom (the app's own agent) forks like Claude Code and Codex; other ACP agents do not. Every agent can have a goal: the app's own loop drives it.
   const custom = s.agent === 'acp' && s.acpAgent === 'console';
-  // A confidential session stays on this computer: no read-only link, no pull request, no other agent.
+  // A confidential or browser-only session stays with its agent: no read-only link, no pull request, no other agent.
   const closed = isConfidential(s.extra);
-  // Claude Code and Codex hand the conversation to each other, and to Custom once it has a model (a Codex
-  // session open elsewhere is read-only here).
-  const handsOff = !closed && (s.agent === 'claude' || (s.agent === 'codex' && (running || !s.external)));
-  // The other program only when it is signed in here.
+  const browserOnly = s.extra?.browserOnly === true;
+  // Any non-confidential, non-browser-only session can hand off to another usable program (a Codex session open
+  // elsewhere is read-only here).
+  const handsOff = !closed && !browserOnly && !s.subagentOf && !(s.agent === 'codex' && !running && s.external);
   const programs = useApp((x) => x.boot?.programs);
-  const other: Agent = s.agent === 'claude' ? 'codex' : 'claude';
-  const targets: { agent: Agent; acp?: string }[] = handsOff ? [...(programUsable(programs, other) ? [{ agent: other }] : []), ...(customReady ? [{ agent: 'acp' as const, acp: 'console' }] : [])] : [];
+  const acpList = useApp((x) => x.boot?.acpAgents);
+  const currentProgram = { agent: s.agent, acp: s.acpAgent, acpName: s.acpName };
+  const targets = handsOff
+    ? sessionPrograms(programs, acpList, currentProgram).filter(
+        (p) => !sameProgram(p, currentProgram) && !(p.agent === 'acp' && p.acp === 'console' && !customReady),
+      )
+    : [];
   const resumeCmd = s.agent === 'claude' ? `cd ${s.cwd ?? '~'} && claude --resume ${s.id}` : `codex resume ${s.id}`;
 
   let items: ReactNode;
@@ -87,6 +91,17 @@ function MenuBody({ s, anchor, close, show, confirm, onRename, onFork, onPullReq
       <>
         <MenuBack onClick={back}>Snooze until later</MenuBack>
         <SnoozeItems s={s} heading={false} onDone={close} />
+      </>
+    );
+  else if (at.sub === 'continue')
+    items = (
+      <>
+        <MenuBack onClick={back}>Continue in</MenuBack>
+        {targets.map((t) => (
+          <MenuItem key={`${t.agent}:${t.acp ?? ''}`} icon={<AgentIcon agent={t.agent} name={t.name} size={15} />} onClick={() => (close(), continueIn(s.key, t.agent, t.acp))}>
+            {handoffName(t.agent, t.name)}
+          </MenuItem>
+        ))}
       </>
     );
   else if (at.sub === 'export')
@@ -220,11 +235,17 @@ function MenuBody({ s, anchor, close, show, confirm, onRename, onFork, onPullReq
             Fork
           </MenuItem>
         )}
-        {targets.map((t) => (
-          <MenuItem key={t.agent} icon={<ArrowRightLeft size={15} />} onClick={() => (close(), continueIn(s.key, t.agent, t.acp))}>
-            Continue in {handoffName(t.agent)}
+        {targets.length > 2 ? (
+          <MenuItem icon={<ArrowRightLeft size={15} />} submenu onClick={() => enter('continue')}>
+            Continue in
           </MenuItem>
-        ))}
+        ) : (
+          targets.map((t) => (
+            <MenuItem key={`${t.agent}:${t.acp ?? ''}`} icon={<ArrowRightLeft size={15} />} onClick={() => (close(), continueIn(s.key, t.agent, t.acp))}>
+              Continue in {handoffName(t.agent, t.name)}
+            </MenuItem>
+          ))
+        )}
         {canSetGoal(s) && (
           <MenuItem icon={<Target size={15} />} onClick={() => (close(), show('goal'))}>
             Set a goal
