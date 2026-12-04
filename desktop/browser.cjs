@@ -1036,6 +1036,19 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     return base || 'picture';
   }
 
+  /** An AVIF picture's bytes drawn as a PNG by the tab's own Chromium, in a world of ours (the page sees nothing of it). */
+  async function avifAsPng(t, bytes) {
+    const code = `(async () => { const b = Uint8Array.from(atob('${bytes.toString('base64')}'), (c) => c.charCodeAt(0)); const img = await createImageBitmap(new Blob([b], { type: 'image/avif' })); const c = new OffscreenCanvas(img.width, img.height); c.getContext('2d').drawImage(img, 0, 0); const png = await c.convertToBlob({ type: 'image/png' }); return await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(',')[1]); f.onerror = () => no(f.error); f.readAsDataURL(png); }); })()`;
+    try {
+      const out = await withTimeout(t.wc.executeJavaScriptInIsolatedWorld(1000, [{ code }]), PICTURE_MS, 'The picture');
+      const png = Buffer.from(String(out || ''), 'base64');
+      if (pictureKind(png) === 'png') return png;
+    } catch (e) {
+      log('an AVIF picture could not be drawn', String((e && e.message) || e));
+    }
+    throw new Error('That AVIF picture could not be read.');
+  }
+
   /** The picture of a right-click, read and written to a file of its own (PNG, JPEG, WebP, GIF or AVIF; a bitmap or icon becomes a PNG). */
   async function pictureFile(t, params, what) {
     const src = String(params.srcURL || '');
@@ -1049,6 +1062,11 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       kind = 'png';
     }
     if (!kind) throw new Error('Only a PNG, JPEG, WebP, GIF or AVIF picture can be kept (this one is another kind, or not a picture).');
+    // The image tools' local models take PNG, JPEG, WebP and GIF: an AVIF picture is drawn again as a PNG for them.
+    if (what === 'tool' && kind === 'avif') {
+      bytes = await avifAsPng(t, bytes);
+      kind = 'png';
+    }
     const dir = pictureDir(what);
     await fs.promises.mkdir(dir, { recursive: true, mode: 0o700 });
     const name = `${pictureName(src, t.wc.getTitle())}.${kind}`;

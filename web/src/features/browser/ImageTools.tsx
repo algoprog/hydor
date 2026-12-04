@@ -111,7 +111,8 @@ export function ImageToolsPanel({ job, onClose }: { job: ImageJob; onClose: () =
 
   const textual = job.tool === 'text' || job.tool === 'translate';
   const need = state && textual ? textNeed(state, lang) : 0;
-  const gate: 'loading' | 'setup' | 'cannot' | 'download' | 'ready' = !state ? 'loading' : !state.ready ? (state.canSetUp ? 'setup' : 'cannot') : need > 0 && !consent && asked === 'local' ? 'download' : 'ready';
+  // Read it with <model> needs none of the tools here.
+  const gate: 'loading' | 'setup' | 'cannot' | 'download' | 'ready' = !state ? 'loading' : textual && asked === 'model' ? 'ready' : !state.ready ? (state.canSetUp ? 'setup' : 'cannot') : need > 0 && !consent ? 'download' : 'ready';
 
   // Run when the tools are there (and again for another language or size).
   const key = `${job.n}|${lang}|${scale}|${asked}`;
@@ -187,6 +188,15 @@ export function ImageToolsPanel({ job, onClose }: { job: ImageJob; onClose: () =
       .finally(() => setSettingUp(false));
   };
   const code = isTranslateLang(to) ? to : 'en';
+  // The picture itself goes to a model that sees pictures: only on this press, and the line under it says so.
+  const withModel = state?.vision ? (
+    <div className="space-y-1.5">
+      <Button size="sm" variant="secondary" icon={<Eye size={14} />} onClick={() => setAsked('model')}>
+        {tr(`Read it with ${state.vision.model}`)}
+      </Button>
+      <Note>{tr(`Read it with ${state.vision.model} sends the picture itself to that model.`)}</Note>
+    </div>
+  ) : null;
   const step = state?.step && (busy || installing) ? state.step : '';
 
   return (
@@ -212,6 +222,7 @@ export function ImageToolsPanel({ job, onClose }: { job: ImageJob; onClose: () =
           </div>
         )}
         {gate === 'cannot' && <div className="rounded-lg bg-bg-2 p-3 text-[13px] leading-relaxed text-fg-2">{state?.why ?? 'The picture tools cannot be set up on this computer.'}</div>}
+        {textual && (gate === 'setup' || gate === 'cannot') && state && (state.vision ? withModel : <Note>Or add a model that sees pictures in Settings → Models, and it can read the text.</Note>)}
         {gate === 'download' && state && (
           <div className="space-y-2 rounded-lg bg-bg-2 p-3 text-[13px] leading-relaxed text-fg-2">
             <div>{tr(`Reading text downloads about ${need} MB once: ${state.text.model} and what runs it. After that it works with no connection, on this computer.`)}</div>
@@ -256,13 +267,8 @@ export function ImageToolsPanel({ job, onClose }: { job: ImageJob; onClose: () =
                   Translate
                 </Button>
               )}
-              {state?.vision && (text.low || !text.text) && asked === 'local' && (
-                <Button size="sm" variant="ghost" icon={<Eye size={14} />} title={tr(`Sends the picture to ${state.vision.model}`)} onClick={() => setAsked('model')}>
-                  {tr(`Read it with ${state.vision.model}`)}
-                </Button>
-              )}
             </div>
-            {state?.vision && (text.low || !text.text) && asked === 'local' && <Note>{tr(`Read it with ${state.vision.model} sends the picture itself to that model.`)}</Note>}
+            {(text.low || !text.text) && asked === 'local' && withModel}
           </>
         )}
         {textual && gate === 'ready' && (

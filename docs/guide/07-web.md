@@ -387,18 +387,35 @@ A right click in a page opens a menu with what applies where you clicked, in the
 
 - In a text field: spelling suggestions for a misspelt word, with **Add to dictionary**; then **Undo**, **Redo**, **Cut**, **Copy**, **Paste** and **Select all**.
 - On a link: **Open link in new tab**, **Open link in private tab** (see [Private tabs](/guide/web#private-tabs)), **Open link in your default browser**, **Copy link address** and **Read link later** (see [Read later](/guide/web#read-later)).
-- On a picture: **Open image in new tab**, **Save image as…** (into your Downloads folder), **Save image to** *the project Save uses* (just **Save image** while no project is picked), **Ask about this image**, **Copy image** and **Copy image address**.
+- On a picture: **Open image in new tab**, **Save image as…** (into your Downloads folder), **Save image to** *the project Save uses* (just **Save image** while no project is picked), **Ask about this image**, **Copy text in image**, **Translate text in image**, **Remove background** and **Make larger** (see [Image tools](/guide/web#image-tools); **Make larger** is left out for a picture over 4,096 pixels on a side), **Copy image** and **Copy image address**.
 - On a video: **Play** or **Pause**, **Mute** or **Unmute**, **Loop** and **Show controls** (ticked while they are on), **Picture in picture** (ticked while it shows), **Open video in new tab**, **Save video as…** (into your Downloads folder) and **Copy video address**. A sound has the same, as **Open audio in new tab**, **Save audio as…** and **Copy audio address**, without picture in picture. An item shows only when that video or sound can do it.
 - With text selected: **Copy**, **Search** with your search engine for it (it opens in a new tab) and **Ask an agent about** it, which opens **Ask** beside the page with the selected words (up to 4,000 characters of them) and the page's address ready to go with your question (see [Ask beside the page](/guide/web#ask-beside-the-page)), **Translate “…”**, which shows the words translated into your language in a box (see [Translate a page](/guide/web#translate-a-page)), and **Highlight**, which marks the words on the page and keeps them (see [Highlights](/guide/web#highlights)).
 - On a highlight of yours: **Remove highlight**.
 - On the page itself, away from a field or selected text: **Back**, **Forward** and **Reload**, and **Translate to German** (the language you translate into; **Show original** while the page is translated).
 - Always: **Bookmark this page**, **Read this page later** (on a web page), **Print…** and **Inspect**, which opens the page's developer tools.
 
-In a private tab the menu has no **Open link in private tab**, **Open link in new tab** and the other "in new tab" items open a private tab, and none of the **Ask** items (**Ask an agent about**, **Ask about this image**) are there, since agents never get a private tab.
+In a private tab the menu has no **Open link in private tab**, **Open link in new tab** and the other "in new tab" items open a private tab, and none of the **Ask** items (**Ask an agent about**, **Ask about this image**) are there, since agents never get a private tab. The [image tools](/guide/web#image-tools) are not there either.
 
 **Save image to** *a project* reads the picture with the tab's own sign-ins, so a picture behind a login works, and keeps it in the project (and folder) picked beside **Save** (in its **Files**, with the page as the place it came from), or with no project. A note says "Saved to Thesis’s files" (or "Picture saved"), with **Open** (or "That picture is saved already" when you kept it before). It keeps PNG, JPEG, WebP, GIF and AVIF pictures of up to 50 MB; a bitmap or an icon becomes a PNG, and other kinds, such as SVG, are refused. The picture needs an http, https, data or blob address. Agents can read what a project keeps, so keep a picture there only when you are fine with that. **Ask about this image** reads the picture the same way and opens **Ask** beside the page with it ready to go with your question, together with a copy of the page.
 
 An extension's own items are never shown (see [What may not work](/guide/web#what-may-not-work)).
+
+### Image tools
+
+Right-click a picture to copy the words in it, translate them, take its background out or make it larger, on the computer the app runs on. The column beside the page opens with the picture, a line saying what is happening, and then the result. The picture is read with the tab's own sign-ins, so a picture behind a login works. Pictures of up to 20 MB can be used.
+
+- **Copy text in image** reads the words and copies them. They show in reading order, with **Copy** and **Translate**. **Language of the text** is **Auto** at first, which works out the alphabet from the words and the page's language; if it gets it wrong, pick **Latin letters, Chinese, Japanese**, **Greek**, **Cyrillic**, **Arabic** or **Korean**.
+- **Translate text in image** reads the words the same way and puts the translation under them, into the language you translate pages into. **Translate into** tries another one, and **Copy translation** copies it. Only the words, never the picture, go to the [helper model](/guide/agents-models#choose-the-helper-model), and the line under the translation says which.
+- **Remove background** keeps the picture's subject on a see-through background.
+- **Make larger** makes the picture 2× or 4× larger, its detail drawn in sharply (**Make it**). Pictures over 4,096 pixels on a side are not offered it.
+
+Under a new picture are **Copy**, **Save to a project** (the project and folder picked beside **Save**, with the page as the place it came from; with no project picked, your files with none) and **Download**.
+
+**The first time**, the column asks before it downloads anything. These tools run with the [picture tools on this computer](/guide/library#the-picture-tools-on-this-computer): if they are not set up, it says "Setting up the picture tools downloads about 145 MB once" with **Set up**. Reading text then needs about 95 MB more, once (**Download and read**): the text reader and what runs it. Greek, Cyrillic and Arabic add about 8 MB each, and Korean about 14 MB, the first time each is needed. The background remover and the upscaler download their own models the first time too. After that, all four work with no connection, except translating.
+
+**How well text is read.** Screenshots and printed text in English and Greek come out nearly letter for letter; Japanese and Russian are very good, though **Auto** reads Cyrillic better on a page that says it is in that language, or with **Cyrillic** picked. Photos are harder: signs at an angle, hand lettering, tiny print and logos lead to mistakes, so check the words against the picture. Arabic and Korean have had less testing than the others. When a reading is weak or finds nothing, the column says so, and if you have a model that sees pictures it offers **Read it with** that model: this sends the picture itself to it, only when you press the button. The same offer shows while the picture tools are not set up.
+
+**What stays private.** Reading text, removing a background and making a picture larger happen on this computer, and no image model online is ever used for them. The picture waits in a temporary folder, which is cleared when you close the column or after ten minutes. Private tabs do not have these items, and agents can't use them.
 
 ### Private tabs
 
@@ -419,7 +436,7 @@ What a private tab keeps apart, and forgets:
 - What you ask for is still kept: **bookmarks**, **Read later**, **highlights**, and **Save** (to a project). These stay after the private tab is gone, and show the page, so ask for them only when you are fine with that.
 - **Translating** works in a private tab as in any tab, so the page's words go to the helper model (see [Translate a page](/guide/web#translate-a-page)); leave a private page untranslated if that matters.
 - A private tab can't be put in a group, and **Group my tabs with AI** never counts or sends it.
-- **Agents never get a private tab.** **Ask** is greyed out, the address bar's **Ask about this page** (or **Do it on this page**) row and the right-click menu's **Ask an agent about** and **Ask about this image** are not there, and the server refuses to copy its page for an agent (see [Hand a page to an agent](/guide/web#hand-a-page-to-an-agent)).
+- **Agents never get a private tab.** **Ask** is greyed out, the address bar's **Ask about this page** (or **Do it on this page**) row and the right-click menu's **Ask an agent about**, **Ask about this image** and [image tools](/guide/web#image-tools) are not there, and the server refuses to copy its page for an agent (see [Hand a page to an agent](/guide/web#hand-a-page-to-an-agent)).
 
 Closing the last normal tab while private tabs are open leaves just the private ones; otherwise your browser always keeps one tab open. Private tabs are about this computer's own record: the sites you visit, your internet provider and your network can still see where you go, and a site you sign in to knows who you are.
 
@@ -822,6 +839,8 @@ Stopping ends what the agent is doing and takes back every session's allowance: 
 - "What does a private tab keep, and what does it forget?" (sign-ins, cookies and site data are kept apart and forgotten when the last private tab closes; its pages are not in history; downloads, bookmarks and what you save still are kept)
 - "Translate this page into English, and always translate Japanese pages." (the translate button in the address bar; **Always translate** is in **Browser settings** → **Translation**; the page's words go to the helper model)
 - "How do I read an article without the clutter, in a bigger font?" (the book button in the address bar, then **Aa**)
+- "How do I copy the words out of a picture on a web page?" (right-click it → **Copy text in image**; it is read on this computer)
+- "Can you take the background out of a picture I see on a site?" (right-click it → **Remove background**, yours to do in your browser; an agent can do it for a file in its session)
 - "Show web pages dark, except one site." (**Menu** → **Dark pages**, then that site's padlock → **Dark pages on this site**)
 - "How do I save a whole web page as a picture or a PDF?" (**Menu** → **Screenshot or PDF** → **Screenshot of the whole page** or **Save as PDF…**; both go to Downloads)
 - "How do I sort my bookmarks into folders with AI, and what does it send?" (**Organize with AI** in the Bookmarks panel; the titles and addresses of your bookmarks, without what follows a ? or #, and your folders' names go to the helper model, only when you press **Organize**; **Undo** puts them back)
