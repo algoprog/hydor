@@ -28,6 +28,7 @@ import { HighlightsLive } from './highlights-live.ts';
 import { ReaderViews, readerRoutes } from './reader-view.ts';
 import { PageTranslations, translateRoutes } from './translate.ts';
 import { highlightRoutes } from './highlights-routes.ts';
+import { imageToolRoutes } from './image-tools.ts';
 import { clearHistory, HistoryRecorder, historyUrl, listHistory, removeHistory, suggest } from './history.ts';
 import { shownUrl } from './outline.ts';
 import { browserOf, downloadsFolder, ensureBrowser, handOver, onBrowserView, openBrowsers, outsideSessions, siteOfUrl, takeBack, takeClosedTab, viewOf, type SessionBrowser } from './session.ts';
@@ -1160,6 +1161,7 @@ export function browsingRoutes(d: Deps) {
   // Translation: a page in another language translated in place by the helper model, what is on screen first (translate.ts).
   const translations = new PageTranslations(db, () => browserOf(BROWSING_KEY)?.tabs ?? []);
   translateRoutes(d, translations);
+  imageToolRoutes(d);
 
   app.post('/api/browser/browsing/history/clear', async (req) => {
     const since = sinceOf(B(req).since);

@@ -284,3 +284,76 @@ export interface VideoJob {
   error?: string;
   startedAt: number;
 }
+
+// ---- the Browser's image tools (right-click on a picture: server/browser/image-tools.ts) -----------------------------
+
+/** The recognizers of the text reader: PP-OCRv6's own ("latin": English, Chinese, Japanese, Latin-script languages) and one for each other script. */
+export type ReadScript = 'latin' | 'el' | 'cyrillic' | 'ar' | 'ko';
+/** What the column's Language list offers: "auto" finds the script from the words. */
+export type ReadLang = 'auto' | ReadScript;
+
+/** GET /api/browser/browsing/image/state: what the four tools need now, for the column's set-up lines. */
+export interface ImageToolsState {
+  /** The picture tools (cut out, make larger, and the Python the text reader runs in) are set up. */
+  ready: boolean;
+  canSetUp: boolean;
+  why?: string;
+  /** About what setting them up downloads, in MB. */
+  setupMb: number;
+  installing: boolean;
+  /** What is going on now (a download, an install), for a progress line. */
+  step?: string;
+  error?: string;
+  text: {
+    /** OpenCV and pyclipper are installed. */
+    packages: boolean;
+    packagesMb: number;
+    /** The models downloaded: PP-OCRv6 small's finder, each recognizer. */
+    det: boolean;
+    rec: Record<ReadScript, boolean>;
+    /** About what the first reading downloads for each recognizer, in MB (the finder's included in "latin"). */
+    mb: Record<ReadScript, number>;
+    /** The text reader's name, as the person reads it. */
+    model: string;
+  };
+  /** The model that sees pictures (the helper, or the one Automatic would turn to), when there is one: "Read it with" offers it. */
+  vision: { model: string } | null;
+  /** The helper model that translation goes to. */
+  helper: string;
+}
+
+/** One line of text read from a picture. */
+export interface ImageTextLine {
+  text: string;
+  /** x, y, width and height in the picture's pixels. */
+  box: [number, number, number, number];
+  conf: number;
+}
+
+/** POST /api/browser/browsing/image/text { path, lang?, hints?, via? }: the words in a picture. */
+export interface ImageText {
+  /** The lines in reading order, one to a line. */
+  text: string;
+  lines: ImageTextLine[];
+  /** The model that read it ("PP-OCRv6 small"), and whether it ran on this computer or was a model asked to look at the picture. */
+  model: string;
+  via: 'local' | 'model';
+  lang: ReadLang;
+  scripts: ReadScript[];
+  ms: number;
+  w: number;
+  h: number;
+  /** How sure the text reader was, 0 to 1, and whether it was weak enough to say so. */
+  conf: number;
+  low: boolean;
+}
+
+/** POST /api/browser/browsing/image/cutout and /upscale: a PNG made beside the picture, in the folder the Browser made for it. */
+export interface ImageMade {
+  path: string;
+  w: number;
+  h: number;
+  model: string;
+  /** A word of caution (a cutout that looks poor). */
+  why?: string;
+}
