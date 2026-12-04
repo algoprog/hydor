@@ -627,7 +627,7 @@ A página **Navegador** faz suas perguntas em uma barra acima da página, e nunc
 
 ### Tornar o Hydor o seu navegador padrão
 
-Quando o Hydor é o seu navegador padrão, um link em que você clica em um e-mail, em um chat ou em qualquer outro app traz a janela do Hydor para a frente, com a página em uma nova aba da página **Navegador**. Ela nunca é uma aba privada, e só abrem de fora endereços da web (http e https) e seus próprios arquivos .html: outros tipos de link, como `javascript:` ou `data:`, são descartados. Funciona com o Hydor aberto, fechado na barra de menus ou na bandeja, e fora de execução (o link o inicia). Links nas páginas do próprio Hydor que apontam para fora do app abrem do mesmo jeito, então nada passa pelo sistema e volta.
+Quando o Hydor é o seu navegador padrão, um link em que você clica em um e-mail, em um chat ou em qualquer outro app traz a janela do Hydor para a frente, com a página em uma nova aba da página **Navegador**. Ela nunca é uma aba privada, e só abrem de fora endereços da web (http e https) e seus próprios arquivos .html: outros tipos de link, como `javascript:` ou `data:`, são descartados. Funciona com o Hydor aberto, fechado na barra de menus ou na bandeja, e fora de execução (o link o inicia). Links nas páginas do próprio Hydor que apontam para fora do app abrem do mesmo jeito, então nada passa pelo sistema e volta. Uma página aberta de um arquivo no seu computador não consegue usar o próprio código para ler seus outros arquivos, como no Chrome: as imagens, os estilos e os scripts que ela indica continuam sendo carregados.
 
 Há três lugares para torná-lo o padrão, todos no app para desktop neste computador:
 

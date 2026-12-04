@@ -627,7 +627,7 @@ The Browser page asks its questions in a bar above the page, and never two at on
 
 ### Make Hydor your default browser
 
-Once Hydor is your default browser, a link you click in a mail, a chat or any other app brings the Hydor window forward with the page in a new tab of the **Browser** page. It is never a private tab, and nothing but web addresses (http and https) and your own .html files opens from outside: other kinds of link, such as `javascript:` or `data:`, are dropped. It works with Hydor running, closed to the menu bar or tray, and not running (the link starts it). Links in Hydor's own pages that point outside the app open the same way, so nothing bounces through the system and back.
+Once Hydor is your default browser, a link you click in a mail, a chat or any other app brings the Hydor window forward with the page in a new tab of the **Browser** page. It is never a private tab, and nothing but web addresses (http and https) and your own .html files opens from outside: other kinds of link, such as `javascript:` or `data:`, are dropped. It works with Hydor running, closed to the menu bar or tray, and not running (the link starts it). Links in Hydor's own pages that point outside the app open the same way, so nothing bounces through the system and back. A page opened from a file on your computer cannot use its own code to read your other files, as in Chrome: the pictures, styles and scripts it names still load.
 
 There are three places to make it the default, all in the desktop app on this computer:
 
