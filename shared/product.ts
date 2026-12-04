@@ -3,7 +3,7 @@
 // One normaliser for the pages the server fetches (parse5 gathers) and the tabs of your browser (a page script gathers).
 // Everything here is the page's word: it may be stale or wrong, and is only ever data.
 import { highlightKey } from './highlights.ts';
-import { amountOf, currencyOf, usesComma } from './money.ts';
+import { amountOf, currencyOf } from './money.ts';
 
 /** A microdata or RDFa item, as gathered from a page. */
 export interface DataItem {
@@ -124,16 +124,16 @@ function currency(v: unknown): string | undefined {
 }
 
 /** A price: a number, or a string of plain digits with a dot; other forms by the currency's habits, marked uncertain. */
-export function priceValue(v: unknown, cur?: string): { price: number; uncertain?: boolean } | undefined {
+export function priceValue(v: unknown): { price: number; uncertain?: boolean } | undefined {
   const x = list(v)[0];
   if (typeof x === 'number') return Number.isFinite(x) && x > 0 ? { price: x } : undefined;
-  if (isNode(x)) return priceValue(x['@value'] ?? x.value, cur);
+  if (isNode(x)) return priceValue(x['@value'] ?? x.value);
   if (typeof x !== 'string') return undefined;
   const s = x.trim();
   if (/^\d+(?:\.\d+)?$/.test(s)) return Number(s) > 0 ? { price: Number(s) } : undefined;
   const digits = /\d(?:[\d.,  '’]*\d)?/.exec(s)?.[0];
   if (!digits || (s.match(/\d(?:[\d.,  '’]*\d)?/g)?.length ?? 0) > 1) return undefined;
-  const n = amountOf(digits, cur ? usesComma(cur) : false);
+  const n = amountOf(digits);
   return n !== null && n > 0 ? { price: n, uncertain: true } : undefined;
 }
 
@@ -168,14 +168,14 @@ function offerOf(o: Node, base: string, outer: Partial<ProductOffer> = {}): Prod
   const aggregate = typesOf(o).includes('AggregateOffer') || (o.price === undefined && o.lowPrice !== undefined);
   const spec = fromSpecification(o.priceSpecification);
   const cur = currency(o.priceCurrency) ?? currency(spec?.priceCurrency) ?? outer.currency;
-  let price = priceValue(o.price, cur);
+  let price = priceValue(o.price);
   let from = false;
   if (!price && aggregate) {
-    price = priceValue(o.lowPrice, cur);
-    const high = priceValue(o.highPrice, cur);
+    price = priceValue(o.lowPrice);
+    const high = priceValue(o.highPrice);
     from = !!price && (!high || high.price !== price.price) && Number(text(o.offerCount) ?? 2) !== 1;
   }
-  if (!price && spec) price = priceValue(spec.price ?? spec.minPrice, cur);
+  if (!price && spec) price = priceValue(spec.price ?? spec.minPrice);
   // A price written with its currency, no currency named beside it.
   const written = !cur && typeof o.price === 'string' ? /(€|£|\$|¥|₹|EUR|USD|GBP|CHF)/i.exec(o.price)?.[1] : undefined;
   const seller = text(o.seller ?? o.offeredBy, 120);

@@ -10,6 +10,7 @@ import { browsingRoutes } from './browsing.ts';
 import { extensionRoutes } from './extensions.ts';
 import { laterRoutes } from './later.ts';
 import { setUpWatches, startWatches, stopWatches, watchInbox } from './watch/index.ts';
+import { watchRoutes } from './watch/routes.ts';
 import { overviewRoutes } from './overview.ts';
 import { startBrowserVectors } from './meaning.ts';
 import { browserRoutes } from './routes.ts';
@@ -45,7 +46,7 @@ export const browser: Feature = {
     extensionRoutes(d);
     browsingRoutes(d);
     laterRoutes(d);
-    setUpWatches(d);
+    watchRoutes(d, setUpWatches(d));
     overviewRoutes(d);
   },
   tools: (ctx) => (usable(ctx.deps.db) ? browserTools(ctx) : []),

@@ -46,7 +46,8 @@ function money(op: '<' | '<=' | '>' | '>=', subject: string | undefined, before:
   const currency = currencyOf(norm(before ?? after ?? '')) ?? undefined;
   // A bare number is a price only when the words say so ("price below 300"); "below 10" alone is anything.
   if (!currency && subject !== 'price' && subject !== 'cost') return null;
-  const amount = amountOf(num, currency === 'EUR' || currency === undefined);
+  // As you type it: "€2,200" and "2.200 €" are two thousand two hundred.
+  const amount = amountOf(num);
   return amount === null ? null : { kind: 'price', op, amount, ...(currency ? { currency } : {}) };
 }
 

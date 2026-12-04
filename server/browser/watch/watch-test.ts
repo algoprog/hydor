@@ -152,6 +152,8 @@ const PHRASES: [string, WatchRule][] = [
   ['below 300 EUR', price('<', 300, 'EUR')],
   ['price under €300', price('<', 300, 'EUR')],
   ['the price drops below $1,299.99', price('<', 1299.99, 'USD')],
+  ['price under €2,200', price('<', 2200, 'EUR')],
+  ['below 0,329 €', price('<', 0.329, 'EUR')],
   ['less than £45', price('<', 45, 'GBP')],
   ['cheaper than 80 euros', price('<', 80, 'EUR')],
   ['at most €1.299', price('<=', 1299, 'EUR')],

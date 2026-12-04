@@ -83,6 +83,13 @@ export function changeLine(added?: string, removed?: string): string {
 /** A change a model did not judge, because today's calls are used up or it did not answer. */
 export const unjudgedLine = (line: string, why: 'cap' | 'failed'): string => (why === 'cap' ? `Changed (not judged: today’s model calls are used up). ${line}` : `Changed (not judged: the model did not answer). ${line}`);
 
+/** Under the form: why the watch is checked in the app, or what the server reads differently. */
+export const TRIAL_OWN_DIFFERS = 'Checked in this app, because the server reads something else there (a page drawn by scripts, a sign-in, or another country).';
+export const TRIAL_OWN_MISSING = 'Checked in this app, because the server does not find that part (a page drawn by scripts, or one behind a sign-in).';
+export const TRIAL_OWN_FAILED = 'Checked in this app, because the server cannot load the page.';
+export const TRIAL_FETCH_DIFFERS = 'The server reads something else there than you see. It watches what the server reads.';
+export const TRIAL_NOWHERE = 'The server could not read that part of the page.';
+
 /** Why the runner paused a watch. */
 export const LOST_REASON = 'The part could not be found any more';
 export const CHALLENGE_REASON = 'The site asks to check that a person is there. A watch can check it in the app, with your own sign-ins.';

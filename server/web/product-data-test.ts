@@ -79,10 +79,10 @@ test('a GTIN needs its check digit', () => {
 });
 
 test('a price that is not plain digits is read by the currency’s habits and marked', () => {
-  assert.deepEqual(priceValue('289.90', 'EUR'), { price: 289.9 });
-  assert.deepEqual(priceValue('1.299,00', 'EUR'), { price: 1299, uncertain: true });
-  assert.deepEqual(priceValue('1,299.00', 'USD'), { price: 1299, uncertain: true });
-  assert.deepEqual(priceValue('€ 12,50', 'EUR'), { price: 12.5, uncertain: true });
+  assert.deepEqual(priceValue('289.90'), { price: 289.9 });
+  assert.deepEqual(priceValue('1.299,00'), { price: 1299, uncertain: true });
+  assert.deepEqual(priceValue('1,299.00'), { price: 1299, uncertain: true });
+  assert.deepEqual(priceValue('€ 12,50'), { price: 12.5, uncertain: true });
   assert.equal(priceValue('0'), undefined);
   assert.equal(priceValue('from 10 to 20'), undefined);
   assert.equal(priceValue('call us'), undefined);

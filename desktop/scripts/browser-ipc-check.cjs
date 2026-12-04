@@ -730,7 +730,7 @@ app.whenReady().then(async () => {
       const base = { x: 20, y: 30, pageURL: `${appOrigin}/words`, linkURL: '', srcURL: '', mediaType: 'none', selectionText: '', isEditable: false, misspelledWord: '', dictionarySuggestions: [], editFlags: {} };
       const labels = (tpl) => tpl.filter((i) => i.type !== 'separator').map((i) => i.label);
       const link = labels(t && browser.menuTemplate(t, { ...base, linkURL: 'https://example.com/a?b=c' }));
-      assert.deepEqual(link, ['Open link in new tab', 'Open link in private tab', 'Open link in your default browser', 'Copy link address', 'Read link later', 'Back', 'Forward', 'Reload', 'Bookmark this page', 'Read this page later', 'Print…', 'Inspect']);
+      assert.deepEqual(link, ['Open link in new tab', 'Open link in private tab', 'Open link in your default browser', 'Copy link address', 'Read link later', 'Back', 'Forward', 'Reload', 'Bookmark this page', 'Read this page later', 'Watch this page…', 'Print…', 'Inspect']);
       // A link that is not a web address (javascript:, mailto:) has only its copy.
       assert.deepEqual(labels(browser.menuTemplate(t, { ...base, linkURL: 'mailto:a@b.c' })).slice(0, 2), ['Copy link address', 'Back']);
       const img = labels(browser.menuTemplate(t, { ...base, mediaType: 'image', srcURL: 'https://example.com/i.png' }));
@@ -744,11 +744,11 @@ app.whenReady().then(async () => {
       // Only an address the app can read is offered to keep or ask about (not a file: or chrome: picture).
       assert.ok(!labels(browser.menuTemplate(t, { ...base, mediaType: 'image', srcURL: 'file:///tmp/a.png' })).includes('Save image'));
       const sel = browser.menuTemplate(t, { ...base, selectionText: 'hello world' });
-      assert.deepEqual(labels(sel), ['Copy', 'Search Google for “hello world”', 'Ask an agent about “hello world”', 'Translate “hello world”', 'Highlight', 'Bookmark this page', 'Read this page later', 'Print…', 'Inspect']);
+      assert.deepEqual(labels(sel), ['Copy', 'Search Google for “hello world”', 'Ask an agent about “hello world”', 'Translate “hello world”', 'Highlight', 'Bookmark this page', 'Read this page later', 'Watch this part…', 'Watch this page…', 'Print…', 'Inspect']);
       const long = labels(browser.menuTemplate(t, { ...base, selectionText: 'x'.repeat(100) }))[1];
       assert.ok(long.length < 60 && long.includes('…'), long);
       const field = browser.menuTemplate(t, { ...base, isEditable: true, misspelledWord: 'helo', dictionarySuggestions: ['hello', 'help'], editFlags: { canUndo: true, canCut: true, canCopy: true, canPaste: true, canSelectAll: true } });
-      assert.deepEqual(labels(field), ['hello', 'help', 'Add to dictionary', 'Undo', 'Redo', 'Cut', 'Copy', 'Paste', 'Select all', 'Bookmark this page', 'Read this page later', 'Print…', 'Inspect']);
+      assert.deepEqual(labels(field), ['hello', 'help', 'Add to dictionary', 'Undo', 'Redo', 'Cut', 'Copy', 'Paste', 'Select all', 'Bookmark this page', 'Read this page later', 'Watch this page…', 'Print…', 'Inspect']);
       assert.equal(field.find((i) => i.label === 'Cut').enabled, true);
       assert.equal(field.find((i) => i.label === 'Redo').enabled, false);
       // Back and Forward say whether there is somewhere to go.
@@ -869,6 +869,29 @@ app.whenReady().then(async () => {
       }
     });
 
+    await check('Watch this part… and Watch this page…: on words and pictures, they tell the app what was clicked', async () => {
+      const t = ownT();
+      const base = { x: 20, y: 30, pageURL: `${appOrigin}/words`, linkURL: '', srcURL: '', mediaType: 'none', selectionText: '', isEditable: false, misspelledWord: '', dictionarySuggestions: [], editFlags: {} };
+      const watchIds = (p) => browser.menuTemplate(t, p).map((i) => i.id).filter((i) => /^watch-/.test(i || ''));
+      assert.deepEqual(watchIds(base), ['watch-page']);
+      assert.deepEqual(watchIds({ ...base, hydorPart: true }), ['watch-part', 'watch-page']);
+      assert.deepEqual(watchIds({ ...base, selectionText: 'x', frame: {} }), ['watch-page'], 'not words in a frame inside the page');
+      assert.deepEqual(watchIds({ ...base, pageURL: 'about:blank', selectionText: 'x' }), []);
+      const p = await t.wc.executeJavaScript('(() => { const b = document.querySelector("p").getBoundingClientRect(); return { x: Math.round(b.left + 10), y: Math.round(b.top + b.height / 2) }; })()', true);
+      assert.equal(await browser.partAt(t, p), true, 'on words');
+      assert.equal(await browser.partAt(t, { x: 600, y: 500 }), false, 'on nothing');
+      const cmd = async (params, item) => {
+        const n = await page('__cmds.length');
+        browser.menuTemplate(t, params).find((i) => i.id === item).click();
+        await until(async () => (await page('__cmds.length')) === n + 1, 2000, 'the watch command');
+        return (await page('__cmds')).at(-1);
+      };
+      const url = `${appOrigin}/words`;
+      assert.deepEqual(await cmd({ ...base, hydorPart: true }, 'watch-part'), { cmd: 'watch', how: 'point', target: t.id, url, x: 20, y: 30 });
+      assert.equal((await cmd({ ...base, selectionText: 'alpha' }, 'watch-part')).how, 'selection');
+      assert.equal((await cmd(base, 'watch-page')).how, 'page');
+    });
+
     await check('the right-click menu finds a highlight of yours under the click, in a world of its own', async () => {
       const t = ownT();
       await goTo(own, `${appOrigin}/marked`);
@@ -907,7 +930,7 @@ app.whenReady().then(async () => {
       await until(async () => (await page('__menus.length')) === 1, 5000, 'the menu at the page');
       const m = (await page('__menus'))[0];
       assert.equal(m.target, t.id);
-      assert.deepEqual(m.items.map((i) => i.id || '-'), ['copy', 'search', 'ask', 'translate-selection', 'highlight', '-', 'bookmark', 'read-later', 'print', '-', 'inspect']);
+      assert.deepEqual(m.items.map((i) => i.id || '-'), ['copy', 'search', 'ask', 'translate-selection', 'highlight', '-', 'bookmark', 'read-later', 'watch-part', 'watch-page', 'print', '-', 'inspect']);
       assert.deepEqual(m.items.find((i) => i.id === 'search'), { id: 'search', label: 'Search Google for “alpha beta”', enabled: true, args: { engine: 'Google', text: 'alpha beta' } });
       assert.ok(Math.abs(m.x - (100 + mx)) <= 1 && Math.abs(m.y - (80 + r.y)) <= 1, `the point: ${m.x}, ${m.y}`);
       assert.match(m.still, /^data:image\/jpeg;base64,/);
@@ -1655,6 +1678,7 @@ app.whenReady().then(async () => {
       // Nothing of the image tools in a private tab: what they read must stay out of anything an agent or a model could be handed.
       for (const none of ['image-copy-text', 'image-translate', 'image-cutout', 'image-upscale']) assert.ok(!rich.includes(none), `${none} is not in a private tab`);
       for (const keep of ['save-image-library', 'highlight', 'translate-selection', 'bookmark', 'read-later', 'search']) assert.ok(rich.includes(keep), `${keep} stays`);
+      for (const none of ['watch-part', 'watch-page']) assert.ok(!rich.includes(none), `a private tab is never watched (${none})`);
       let mark = events.length;
       link.find((i) => i.id === 'open-link').click();
       const att = await waitEvent('Target.attachedToTarget', (m) => events.indexOf(m) >= mark && m.params.targetInfo.browserContextId === browserContextId);
@@ -1665,7 +1689,7 @@ app.whenReady().then(async () => {
       await waitEvent('Target.attachedToTarget', (m) => events.indexOf(m) >= mark && m.params.targetInfo.browserContextId === browserContextId);
       // A normal tab's menu: Open link in private tab asks the app; Ask items stay.
       const normal = browser.menuTemplate(tabOf(own), { ...baseParams, linkURL: `${appOrigin}/popped` });
-      assert.equal(ids(normal).join(), 'open-link,open-link-private,open-link-external,copy-link,read-link-later,back,forward,reload,bookmark,read-later,print,inspect');
+      assert.equal(ids(normal).join(), 'open-link,open-link-private,open-link-external,copy-link,read-link-later,back,forward,reload,bookmark,read-later,watch-page,print,inspect');
       assert.ok(ids(browser.menuTemplate(tabOf(own), withAsk)).includes('ask-image'));
       for (const some of ['image-copy-text', 'image-translate', 'image-cutout', 'image-upscale']) assert.ok(ids(browser.menuTemplate(tabOf(own), withAsk)).includes(some), `${some} is in a normal tab`);
       const n = await page('__cmds.length');

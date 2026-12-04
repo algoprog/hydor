@@ -1204,6 +1204,19 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     }
   }
 
+  /** Whether a click is on words or a picture: what "Watch this part…" can take. */
+  async function partAt(t, params) {
+    try {
+      const z = t.wc.getZoomFactor() || 1;
+      const x = Number(params.x) / z;
+      const y = Number(params.y) / z;
+      const code = `(() => { const e = document.elementFromPoint(${x}, ${y}); if (!e || e === document.body || e === document.documentElement) return false; if (/^(IMG|PICTURE|VIDEO|SVG|CANVAS)$/i.test(e.tagName)) return true; for (const n of e.childNodes) if (n.nodeType === 3 && n.nodeValue.trim()) return true; return false; })()`;
+      return (await withTimeout(t.wc.executeJavaScriptInIsolatedWorld(1000, [{ code }]), 800, 'The part')) === true;
+    } catch {
+      return false;
+    }
+  }
+
   /** The size of the picture a click is on (its own pixels), or null when the page does not say (a canvas, a background). */
   async function imageSizeAt(t, params) {
     try {
@@ -1324,6 +1337,15 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     }
     items.push({ id: 'bookmark', label: 'Bookmark this page', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'bookmark', url: page, title: wc.getTitle() }) });
     if (web(page)) items.push({ id: 'read-later', label: 'Read this page later', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'later', url: page, title: wc.getTitle() }) });
+    // Tell me when…: a part of the page (the words selected, or where you clicked), or all of it. Never in a private tab.
+    if (!isPrivate && web(page)) {
+      const watch = (how) => () => {
+        const z = wc.getZoomFactor() || 1;
+        uiOf(t)?.send('hydor:browser-command', { cmd: 'watch', how, target: t.id, url: page, x: (Number(params.x) || 0) / z, y: (Number(params.y) || 0) / z });
+      };
+      if (!params.isEditable && !inFrame && (text || params.hydorPart)) items.push({ id: 'watch-part', label: 'Watch this part…', click: watch(text ? 'selection' : 'point') });
+      items.push({ id: 'watch-page', label: 'Watch this page…', click: watch('page') });
+    }
     items.push({ id: 'print', label: 'Print…', click: () => wc.print({ printBackground: true }) });
     items.push({ type: 'separator' });
     items.push({ id: 'inspect', label: 'Inspect', click: () => wc.inspectElement(params.x, params.y) });
@@ -1411,6 +1433,12 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     const hl = marksOn(here) && !params.isEditable ? await highlightAt(t, params) : '';
     if (t.gone || t.wc.isDestroyed()) return;
     if (hl) params = { ...params, hydorHighlight: hl };
+    // Whether the pointer is on words or a picture (Watch this part…).
+    if (!t.ctx.private && web(here) && !params.isEditable && !String(params.selectionText || '').trim() && (!params.frame || params.frame === t.wc.mainFrame)) {
+      const part = await partAt(t, params);
+      if (t.gone || t.wc.isDestroyed()) return;
+      if (part) params = { ...params, hydorPart: true };
+    }
     // A picture's size, for the one tool that has a limit (Make larger).
     if (params.mediaType === 'image' && params.srcURL && !t.ctx.private) {
       const size = await imageSizeAt(t, params);
@@ -2781,6 +2809,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     },
     menuTemplate,
     highlightAt,
+    partAt,
     shortcut,
     siteOfHost,
     adblock,

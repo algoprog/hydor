@@ -48,8 +48,8 @@ export function currencyOf(mark: string): string | undefined {
 
 /**
  * The value of a number as written. With both dots and commas the last is the decimal mark; with one kind only, three digits
- * after the last one make it a thousands mark ("1.299"), else the decimal mark ("12,5"). `comma`: the currency's locale writes
- * decimals with a comma (so "1,299" is not thousands there).
+ * after the last one make it a thousands mark ("1.299", "2,200"), else the decimal mark ("12,5", "0,329"). `comma`: the text is
+ * written with decimals after a comma, so "1,799" there is not thousands (a price by the litre).
  */
 export function amountOf(text: string, comma?: boolean): number | null {
   const t = text.replace(/[   '’]/g, '');
@@ -62,7 +62,7 @@ export function amountOf(text: string, comma?: boolean): number | null {
     const mark = dot >= 0 ? '.' : ',';
     const parts = t.split(mark);
     const tail = parts[parts.length - 1];
-    if (parts.length === 2 && tail.length !== 3) decimal = mark;
+    if (parts.length === 2 && (tail.length !== 3 || parts[0] === '0')) decimal = mark;
     else if (parts.length === 2 && comma === true && mark === ',') decimal = ',';
   }
   const whole = decimal ? t.slice(0, t.lastIndexOf(decimal)) : t;
@@ -92,7 +92,8 @@ export function findPrices(text: string): FoundPrice[] {
     const currency = currencyOf(m[1] ?? m[4] ?? '');
     const num = m[2] ?? m[3];
     if (!currency || num === undefined) continue;
-    const value = amountOf(num, usesComma(currency));
+    // "1,799 €" is a European price with three decimals; "€2,399" is two thousand, as English writes it in euros too.
+    const value = amountOf(num, usesComma(currency) && m[4] !== undefined);
     if (value === null) continue;
     const at = m.index ?? 0;
     out.push({ value, currency, at, raw: m[0].trim(), old: BEFORE_OLD.test(text.slice(Math.max(0, at - 24), at)) });
@@ -101,7 +102,7 @@ export function findPrices(text: string): FoundPrice[] {
 }
 
 /** Whether a currency's own countries usually write decimals with a comma. */
-export const usesComma = (currency: string): boolean => ['EUR', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'HUF', 'RON', 'BGN', 'BRL', 'TRY', 'RUB'].includes(currency);
+const usesComma = (currency: string): boolean => ['EUR', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'HUF', 'RON', 'BGN', 'BRL', 'TRY', 'RUB'].includes(currency);
 
 /** A price as the app shows it: "€289", "€1,299.50", "SEK 1,299". */
 export function formatMoney(value: number, currency?: string): string {
