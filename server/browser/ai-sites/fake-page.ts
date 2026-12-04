@@ -90,7 +90,7 @@ class FakeDocument {
 function selectors(sel: string): Complex[] {
   return sel.split(',').map((s) => {
     const p = parseSelector(s);
-    if (!p) throw new Error(`The tests cannot read the selector ${s}`);
+    if (!p) throw new Error(s); // a selector the subset does not have
     return p;
   });
 }

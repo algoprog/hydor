@@ -111,7 +111,7 @@ export const WAYS: Record<string, Way> = {
   'browser.default-browser': { only: 'The computer’s default browser is the person’s to choose: the system asks them (a Mac’s dialog, Windows’ Default apps page, xdg-settings on Linux), so Make default is a button in the desktop app: Settings → Browser → Your own browsing → Default browser.' },
   'browser.bookmarks': { only: OWN_BROWSING },
   'browser.extensions': { only: OWN_BROWSING },
-  'browser.browser-settings': { only: OWN_BROWSING },
+  'browser.browser-settings': { only: `${OWN_BROWSING} The AI chat sites’ switches (Keep my chats, Add what Hydor knows) are there too; the chats they keep you can search with your reading_search tool.` },
   'memory.wiki-folder': { how: 'GET /api/wiki/settings → hubPath; PUT /api/wiki/settings { hubPath } while the folder it has now is empty. Moving a wiki that has files the person reviews on the page.' },
   'memory.notes': { how: 'recall, remember and forget (your tools), or GET /api/memory/entries?q=, PATCH and DELETE /api/memory/entries/:id' },
   'memory.add-a-note': { how: 'remember (your tool), or POST /api/memory/entries { text, scope?, key? }' },

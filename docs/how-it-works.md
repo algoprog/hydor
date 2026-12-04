@@ -60,6 +60,15 @@ The architecture, what keeps sessions alive, and how the app is secured. [Back t
   privacy lists blocked it, an ad otherwise), per tab and in statistics the app keeps in its data folder
   (`desktop/adblock-stats.cjs`; a private tab adds to the totals only), which the Browser page reads from the app. Electron's own
   request handlers go before an extension's, so with the blocker on an extension's request blocking may not run.
+- **AI chat sites.** What Hydor knows of ChatGPT, Claude and Gemini is an adapter per site (`catalog/ai-sites/`, data
+  only: selectors in a small subset and address patterns; a newer copy from the repository replaces one when it passes
+  the same checks and names no other host). With **Keep my chats** on, `server/browser/ai-sites/keep.ts` reads the
+  conversation in front every 15 seconds in the tab's isolated world, never a private tab or a temporary chat, and keeps
+  what two reads two seconds apart agree on (`store.ts`): the messages, and their exchanges in chunks with a full-text
+  index that really deletes (`server/browser/secure-fts.ts`) and, with search by meaning on, vectors. The panel, the
+  search box and the agents' `reading_search` tool use the same search; the panel's routes are refused to agents. **Add
+  what Hydor knows** (`give.ts`) matches your notes and profile against the box's words on this computer and puts a
+  block into it, which you send yourself: no adapter can name a send button, and neither file makes a network request.
 - **Sleeping tabs, split view and asking about several tabs.** Electron cannot unload a page, so a sleeping tab is a view
   destroyed while the app keeps its history entries (with their scroll and typed text) in memory, never on disk; the
   server keeps the tab, with its id, and waking opens a new view that restores the entries (`desktop/browser.cjs`,

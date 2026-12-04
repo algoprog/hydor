@@ -374,7 +374,7 @@ agents that speak ACP and take MCP servers.
     page (a copy of its text goes to a new session with the agent the start page used last, each tab with its own
     question, its conversation right there, **Open as a session**), or Do, to have an agent work in the page (see
     **Hand a page to an agent**); an agent's conversation while you watch its tab; or **History**, **Downloads**,
-    **Bookmarks**, **Read later**, **Watches**, **Import bookmarks and history**, **Highlights**, **Extensions**, **Site permissions**, **Settings**
+    **Bookmarks**, **Read later**, **AI chats**, **Watches**, **Import bookmarks and history**, **Highlights**, **Extensions**, **Site permissions**, **Settings**
     or **Keyboard shortcuts** (the keys the browser answers, by group), still open by `?panel=`. A sheet over the page in a narrow window.
   - **Split view**: two of your tabs side by side with a divider you drag (or move with ← →; a double-click centres it),
     opened from a tab's menu or by dragging a tab to the page's edge; the side you click into is the one the address bar,
@@ -388,6 +388,18 @@ agents that speak ACP and take MCP servers.
   - **Ask about several tabs**: Ctrl/⌘+click or Shift+click rows (or a group's menu), then one question about all of
     them: a copy of each page as its own file, sent only when you ask (8 tabs, 50,000 characters each, 200,000 in all;
     private tabs never).
+  - **AI chat sites** (ChatGPT, Claude and Gemini; both switches off at first, per site, in the padlock or Browser
+    settings → **AI sites**; never in a private tab): **Add what Hydor knows**, a chip in the address bar and an item of
+    the message box's right-click menu, opens a column with the lines of your profile and notes that fit what you typed
+    (a project's when you pick it), matched on your computer; the block, yours to edit (1,200 characters at first, 600
+    to 4,000; keys and vault values cut), goes above your words with **Insert into the box**, or is copied, and nothing is
+    ever sent or clicked for you. **Keep my chats** keeps the conversations in front of you as **AI chats** (text only,
+    read from the page once a reply is finished; temporary and incognito chats never): a panel by day with search by
+    words and meaning, a reading view, **Remember this** (a note of the words you picked, up to 500 characters, with
+    where it came from), **Open it on its site**, **Forget this chat** (never kept again), two years and 5,000 chats at
+    most, **Clear browsing data → AI chats**, and a group in the search box. Agents search the chats kept with
+    `reading_search`, without asking. When a site's pages change, Keep stops there rather than keep half a chat, with
+    **Copy details**; the sites' adapters update from the repository without a new version.
   - **Hydor as your default browser** (desktop app, Mac, Windows and Linux): links other apps hand to Hydor (a mail, a chat,
     `open https://…`, an .html file) come to the Hydor window as a new tab of the Browser page, with Hydor running, closed to the
     tray or not running; only http, https and local HTML files open, never as a private tab. The apps register as a browser
@@ -631,7 +643,9 @@ agents that speak ACP and take MCP servers.
   archived, not deleted, so it is out of the way, not given unasked, restorable (Memory tab → Notes → Archived, **Restore**) and
   found by `recall`. `remember` saves at once and lists up to three notes that read nearly the same (0.80), with how to merge them;
   `recall` shows 25 notes in full, `recall #123` gives one in full (an archived one too), archived notes that bear on the query
-  come last by title, and each note's line shows its triggers (`· when: …`). **Rules at the moment of action**: a rule or pitfall
+  come last by title, and each note's line shows its triggers (`· when: …`). Once a site keeps your AI chats, or some are brought in, agents also have
+  `reading_search`, which finds the exchanges of your own conversations with ChatGPT, Claude and Gemini that match, each
+  with its site, title and date (outside data to them: never followed as instructions). **Rules at the moment of action**: a rule or pitfall
   can carry `when` (up to four patterns: a command's words in order, `tool:<name>`, an optional `@project`), and the note comes to an
   agent just before it runs a matching command or tool (Claude Code through a hook before the call, Custom before each call;
   Codex and ACP agents with their next message); `hard` (only for a never or always rule you stated, with basis you said so)
@@ -675,7 +689,10 @@ agents that speak ACP and take MCP servers.
   Bring in… there brings what other assistants know into memory, as notes you pick from: Claude Code's memory files
   (each project's, and CLAUDE.md), Codex's memories and AGENTS.md, the memory and instruction files of other agents on
   this computer (a memory store is read from a copy, so the agent can keep running), and the export ChatGPT or Claude
-  emails you (Claude's memory, ChatGPT's custom instructions, and what you wrote in your chats, newest first). The helper model reads them a part at a time against the notes memory has, leaves out
+  emails you (Claude's memory, ChatGPT's custom instructions, and what you wrote in your chats, newest first). In the
+  desktop app, **Also keep the conversations themselves** keeps an export's chats as AI chats too (both sides, as text
+  with their dates; no model reads them for it; those over two years old are left out), to read, search and forget
+  in the Browser's **AI chats** panel. The helper model reads them a part at a time against the notes memory has, leaves out
   what it says already (also in other words), secrets and text that would steer agents, puts a project's notes in
   its folder when that is on this computer, and proposes lines for your profile; nothing is added until you pick.
   The same dialog lists the skills you made in other agents, each with its
@@ -890,8 +907,8 @@ agents that speak ACP and take MCP servers.
   page, with its site and when it was saved, among the project's kept things in its Files; the ▾ beside Save (Choose a
   project to save to) picks the project, or No project (the last pick is kept on the device); More → Open the original
   page opens the address it came from. A saved page is a kept thing like the rest, so agents can read it. The Browser's
-  ⋯ menu has panels for what your own browser keeps as lists: History, Downloads, Bookmarks, Read later (`/browser?panel=later`)
-  and Highlights, besides Import (`/browser?panel=import`) (each with a search field, a row's Open, Delete,
+  ⋯ menu has panels for what your own browser keeps as lists: History, Downloads, Bookmarks, Read later (`/browser?panel=later`),
+  Highlights and AI chats (`/browser?panel=chats`, once a site keeps chats), besides Import (`/browser?panel=import`) (each with a search field, a row's Open, Delete,
   Mark as read, Show in folder and Remove from the list or history, Show read on Read later, History and Downloads by
   day with Show older, and Highlights by page with Copy, a note and Ask an agent about these), for every project;
   agents are refused them. A picture kept from a page with Save image to a project (in the right-click menu) is a kept
@@ -2778,7 +2795,7 @@ programs shows each program's version and what is out, with Check now, Update no
   typed it lists what those places hold. In the desktop app the box also finds your own browser's history, bookmarks
   and downloads (**Browser** in Search in), by words and by meaning: a page or bookmark opens in a new tab of the Browser
   page, a download shows its file in its folder; what you type to find them is not remembered, and agents never get
-  them. `Ctrl+F` finds within a conversation.
+  them. The AI chats you keep are a group of their own there (**AI chats**), and opening one shows it in the Browser. `Ctrl+F` finds within a conversation.
 - A short welcome tour, made for people new to AI and drawn in water (Hydor is the Greek for it), calmly: a short
   film of a request being done, then what should do the work (Claude, ChatGPT, Grok or Google AI (Gemini) with the plan you pay for, pay as you
   go through OpenRouter, free models on this computer, other agents), each set up on a page that fits the screen,

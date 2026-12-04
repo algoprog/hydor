@@ -232,7 +232,7 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 - [**Standardbrowser**](/settings?s=browser&find=Default%20browser): Ob Hydor der Standardbrowser deines Computers ist, damit Links aus deinen E-Mails und anderen Apps hier in einem Tab geöffnet werden, mit „Als Standard festlegen“ (Desktop-App).
 - [**Lesezeichen**](/settings?s=browser&find=Bookmarks): Deine eigenen, zusammen mit denen der anderen Browser auf diesem Computer.
 - [**Erweiterungen**](/settings?s=browser&find=Extensions): Chrome-Erweiterungen in der Desktop-App.
-- [**Browser-Einstellungen**](/settings?s=browser&find=Browser%20settings): Startseite, Suchmaschine, Suchkürzel, Suchergebnisse (auszublendende oder zuerst anzuzeigende Websites, KI-Übersichten, gesponserte Ergebnisse), Seitenzoom, Rechtschreibprüfung, Übersetzung, dunkle Seiten, ungenutzte Tabs schlafen legen, die Websites ohne den Paper-Chip, Werbeblocker mit seinen Filterlisten, Sprachen und Websites mit erlaubter Werbung, Verlauf und das Löschen gespeicherter Daten.
+- [**Browser-Einstellungen**](/settings?s=browser&find=Browser%20settings): Startseite, Suchmaschine, Suchkürzel, Suchergebnisse (Websites, die ausgeblendet oder zuerst angezeigt werden, KI-Übersichten, gesponserte Ergebnisse), Seitenzoom, Rechtschreibprüfung, Übersetzung, dunkle Seiten, ungenutzte Tabs schlafen legen, die Websites ohne Paper-Chip, Werbeblocker mit seinen Filterlisten, Sprachen und Websites, auf denen Werbung erlaubt ist, die KI-Seiten (Meine Unterhaltungen behalten und Hinzufügen, was Hydor weiß bei ChatGPT, Claude und Gemini), Verlauf und das Löschen gespeicherter Daten.
 
 ### Computer Use
 
