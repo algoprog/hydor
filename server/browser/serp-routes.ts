@@ -5,7 +5,7 @@ import type { FastifyRequest } from 'fastify';
 import path from 'node:path';
 import type { BrowsingPrefs } from '../../shared/browser.ts';
 import { normalizeSite, patternCoversSite, SERP_DEFAULTS, type SerpMode } from '../../shared/serp.ts';
-import type { TweakHealthReport } from '../../shared/tweaks.ts';
+import type { TweakHealthReport, TweakInfo } from '../../shared/tweaks.ts';
 import { HttpError } from '../auth.ts';
 import { config } from '../config.ts';
 import type { DB } from '../db.ts';
@@ -55,8 +55,18 @@ export class TweaksHub {
   }
 }
 
+/** What the shared list and counts need of the tweaks of your own (tweaks-routes.ts, Change this site…). */
+export interface YourTweaks {
+  /** Every one, on or off, with its name and words. */
+  list(): TweakInfo[];
+  /** The helper model that writes them. */
+  writer(): { model: string; again: string; local: boolean };
+  /** Throws (409) for a request that names a private tab. */
+  refuse(req: FastifyRequest): void;
+}
+
 /** `prefs` and `setPrefs` are browsing.ts's browsingPrefs and setBrowsingPrefs (passed, so the two files do not import each other). */
-export function serpRoutes(d: Deps, hub: TweaksHub, prefs: (db: DB) => BrowsingPrefs, setPrefs: (db: DB, patch: Record<string, unknown>) => BrowsingPrefs) {
+export function serpRoutes(d: Deps, hub: TweaksHub, prefs: (db: DB) => BrowsingPrefs, setPrefs: (db: DB, patch: Record<string, unknown>) => BrowsingPrefs, yours?: YourTweaks) {
   const { app, db } = d;
   const state = () => stateOf(db, hub.layouts, prefs(db).serp);
 
@@ -118,12 +128,18 @@ export function serpRoutes(d: Deps, hub: TweaksHub, prefs: (db: DB) => BrowsingP
 
   // ---- site tweaks: the shared machinery ----
 
-  /** The tweaks that are on, with the switches; for one site with `host` (the padlock's popover). Each has the rules that have stopped matching. */
+  /**
+   * Your own tweaks (on or off) and whatever else is running, with the switches; for one site with `host` (the padlock's popover). Each
+   * has the rules that have stopped matching.
+   */
   app.get('/api/browser/browsing/tweaks', async (req) => {
+    yours?.refuse(req);
     const asked = String((req.query as Record<string, unknown>).host ?? '').trim();
     const host = normalizeSite(asked.replace(/:\d+$/, ''));
     const p = prefs(db);
-    const all = activeTweaks().map((t) => ({ id: t.id, source: t.source, matches: t.matches, rules: t.rules.length, stale: staleRules(db, t.id) }));
+    const all: TweakInfo[] = (yours?.list() ?? []).slice();
+    const listed = new Set(all.map((t) => t.id));
+    for (const t of activeTweaks()) if (!listed.has(t.id)) all.push({ id: t.id, source: t.source, matches: t.matches, rules: t.rules.length, stale: staleRules(db, t.id) });
     // What clean search results does in an engine's results pages counts as that site's tweaks too: the padlock's switch turns it off there.
     const kinds = (sitesMap(db).size ? 1 : 0) + (p.serp.hideAi ? 1 : 0) + (p.serp.hideSponsored ? 1 : 0);
     if (kinds) for (const l of hub.layouts.list()) all.push({ id: `serp:${l.engine}`, source: 'serp', matches: l.pages.flatMap((g) => g.matches), rules: kinds, stale: layoutStale(db, l.engine) ? [0] : [] });
@@ -132,11 +148,13 @@ export function serpRoutes(d: Deps, hub: TweaksHub, prefs: (db: DB) => BrowsingP
       offSites: p.tweaksOffSites,
       ...(host ? { siteOn: !p.tweaksOffSites.some((s) => host === s || host.endsWith(`.${s}`)) } : {}),
       tweaks: asked ? all.filter((t) => !!host && t.matches.some((m) => patternCoversSite(m, host))) : all,
+      ...(yours ? { writer: yours.writer() } : {}),
     };
   });
 
   /** What tabs counted (numbers only), as the desktop app hands them on; the same as its message. */
   app.post('/api/browser/browsing/tweaks/health', async (req) => {
+    yours?.refuse(req);
     const reports = B(req).reports as TweakHealthReport[] | undefined;
     if (!Array.isArray(reports)) throw new HttpError(400, 'Send reports: a list of { id, rule, counts }');
     return { recorded: recordHealth(db, reports) };

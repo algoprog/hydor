@@ -2,18 +2,28 @@
 // index, desktop/tweaks.cjs): what a tab counted is kept as the last eight counts of each rule, numbers only, and a rule is stale after matching
 // on three visits and then on none of the last three; a layout is out of date after three empty pages; what makes tweaks plugs in with
 // registerTweakSource and a broken source leaves the others alone; the index the app takes carries them, and the app refuses a sheet that
-// could fetch or import, a selector that could close a rule, and a redirect to another site.
+// could fetch or import, a selector that could close a rule, and a redirect to another site. And your own tweaks (tweaks.ts, Change this
+// site…): the rules they may hold (css and hide only), the 15 forms of style sheet the check refuses, the patterns, the table and what the
+// index gets of it, and the routes: refused to agents, 409 for a private tab, and no row written for one.
 //   OUTDIR=dist/dev node scripts/build-server.mjs server/browser/tweaks-test.ts
 //   DATA_DIR=/tmp/hydor-test-tweaks node dist/dev/tweaks-test.js
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { SERP_DEFAULTS } from '../../shared/serp.ts';
-import { HEALTH_WINDOW, isStaleCounts, isStaleLayout, type CompiledTweak } from '../../shared/tweaks.ts';
+import Fastify from 'fastify';
+import type { BrowsingPrefs } from '../../shared/browser.ts';
+import { matchesAny, SERP_DEFAULTS } from '../../shared/serp.ts';
+import { HEALTH_WINDOW, isStaleCounts, isStaleLayout, type CompiledTweak, type TweakDraft } from '../../shared/tweaks.ts';
+import { HttpError } from '../auth.ts';
 import { openDb } from '../db.ts';
+import type { Deps } from '../features/types.ts';
+import { ruleFor } from '../guide/api.ts';
+import { serpRoutes, TweaksHub } from './serp-routes.ts';
 import { clearHealth, forgetHealth, healthOf, layoutStale, recordHealth, staleRules } from './tweaks-health.ts';
 import { activeTweaks, buildIndex, registerTweakSource } from './tweaks-index.ts';
+import { tweakRoutes } from './tweaks-routes.ts';
+import { addTweak, changeTweak, checkCss, compiledTweaks, compileRules, CSS_MAX, deleteTweak, listTweaks, patternOk, replaceTweak, selectorProblem, SELECTORS_MAX, siteMatch, table } from './tweaks.ts';
 
 if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
   console.error('Run with DATA_DIR=/tmp/… so nothing touches real data.');
@@ -187,6 +197,255 @@ async function main() {
     t.setIndex(msg({ offSites: ['youtube.com'] }));
     assert.equal(t.redirectFor('https://www.youtube.com/shorts/q1'), null, 'off for a site that is switched off');
     t.close();
+  });
+
+  // ---- your own tweaks ----
+
+  await check('rules: css and hide are kept and compiled for the app; redirect, click and anything else are refused; the app takes what is compiled', () => {
+    const c = compileRules([
+      { kind: 'hide', selectors: ['ytd-rich-shelf-renderer', '#secondary', 'section:has(a[href^="/shorts/"])', 'html'], what: '  the Shorts \n shelf ' },
+      { kind: 'css', css: '/* bigger */ main p, main li { font-size: 19px; line-height: 1.6 }\n@media (max-width: 600px) { .side::after { content: "x" } }', what: 'bigger text' },
+      { kind: 'redirect', from: 'https://a.example/shorts/:id', to: 'https://a.example/watch?v=:id' },
+      { kind: 'click', selector: '.accept' },
+      { kind: 'script', code: 'alert(1)' },
+      'text',
+      { kind: 'hide', selectors: [] },
+      { kind: 'css', css: '@import "x.css";' },
+    ]);
+    assert.deepEqual(c.rules.map((r) => r.kind), ['hide', 'css']);
+    assert.deepEqual(c.rules[0], { kind: 'hide', selectors: ['ytd-rich-shelf-renderer', '#secondary', 'section:has(a[href^="/shorts/"])'], what: 'the Shorts shelf' });
+    assert.equal(c.problems.length, 7, c.problems.join(' | '));
+    assert.ok(c.problems.some((p) => /redirect rule: this version only hides and restyles/.test(p)));
+    assert.ok(c.problems.some((p) => /click rule: this version only hides and restyles/.test(p)));
+    const sheet = (c.compiled[1] as { css: string }).css;
+    assert.match(sheet, /main p:not\(#_h\):not\(#_h\), main li:not\(#_h\):not\(#_h\) \{ font-size: 19px !important; line-height: 1\.6 !important; \}/);
+    assert.match(sheet, /@media \(max-width: 600px\) \{\n\.side:not\(#_h\):not\(#_h\)::after \{ content: "x" !important; \}\n\}/);
+    assert.ok(!sheet.includes('bigger */'), 'comments are gone');
+    // The desktop app looks again, and takes all of it.
+    assert.equal(desktop.cssOk(sheet), true);
+    for (const s of (c.compiled[0] as { selectors: string[] }).selectors) assert.equal(desktop.selectorOk(s), true, s);
+    assert.equal(desktop.compile({ type: 'browser-tweaks', on: true, offSites: [], serp: null, tweaks: [tweak('w', 'words', { rules: c.compiled })] }).tweakCount, 1);
+    assert.deepEqual(compileRules('x'), { rules: [], compiled: [], problems: [] });
+    // A tweak holds at most 200 selectors, and 20 KB of rules.
+    const many = compileRules([{ kind: 'hide', selectors: Array.from({ length: 150 }, (_, i) => `.a${i}`) }, { kind: 'hide', selectors: Array.from({ length: 60 }, (_, i) => `.b${i}`) }]);
+    assert.equal(many.rules.length, 1);
+    assert.match(many.problems[0], /200 selectors/);
+    const big = compileRules(Array.from({ length: 4 }, (_, i) => ({ kind: 'css', css: `.c${i} { font-family: "${'x'.repeat(8000)}" }` })));
+    assert.equal(big.rules.length, 2);
+    assert.ok(big.compiled.reduce((n, r) => n + Buffer.byteLength((r as { css: string }).css), 0) <= CSS_MAX);
+  });
+
+  await check('the style sheet check refuses its 15 forms, however they are spelt, and passes what only changes how a page looks', () => {
+    const refused: [string, string][] = [
+      ['@import', '@import "https://x.example/a.css";'],
+      ['@font-face', '@font-face { font-family: x; src: local(x) }'],
+      ['@namespace', '@namespace svg "http://www.w3.org/2000/svg";'],
+      ['url() to the web', '.a { background: url(https://x.example/p.png) }'],
+      ['url() of data that is no picture', '.a { background: url("data:text/html,x") }'],
+      ['image-set()', '.a { background-image: image-set("a.png" 1x) }'],
+      ['src()', '.a { background: src("a.png") }'],
+      ['cross-fade()', '.a { background: cross-fade("a.png", "b.png", 50%) }'],
+      ['expression()', '.a { width: expression(alert(1)) }'],
+      ['behavior', '.a { behavior: foo }'],
+      ['-moz-binding', '.a { -moz-binding: foo }'],
+      ['more than 20 KB', `.a { color: red }\n${'/* x */'.repeat(10)}.b { font-family: "${'x'.repeat(CSS_MAX)}" }`],
+      ['more than 200 selectors', `${Array.from({ length: SELECTORS_MAX + 1 }, (_, i) => `.s${i}`).join(', ')} { color: red }`],
+      ['html alone', 'html { display: none }'],
+      ['body alone', 'body { display: none }'],
+    ];
+    assert.equal(refused.length, 15);
+    for (const [name, css] of refused) assert.equal(checkCss(css).ok, false, name);
+    // Spelt another way: escapes, capitals, comments, inside @media, in a list, as :root or *.
+    for (const css of [
+      '.a { background: \\75rl(https://x.example/p.png) }',
+      '.a { background: u\\rl(//x.example/p.png) }',
+      '@\\69mport "x.css";',
+      '.a { background: URL ( "https://x.example/p.png" ) }',
+      '.a { background: url/**/(https://x.example/p.png) }',
+      '@media screen { @import "x.css"; }',
+      '@media screen { body { display: none } }',
+      '.a, body { display: none }',
+      ':root { display: none }',
+      '* { display: none }',
+      'html.dark { display: none }',
+      'body:not(.x) { display: none }',
+      ':is(body, .a) { display: none }',
+      ':not(.x) { display: none }',
+      'BODY { display: none }',
+      'b\\6f dy { display: none }',
+      '.a { color: red } </style><script>x</script>',
+      '.a { color: red; .b { color: blue } }',
+      '@charset "utf-8";',
+      '@page { margin: 0 }',
+      '.a { color: red',
+      '.a { content: "x }',
+      '/* never ends',
+      '',
+    ])
+      assert.equal(checkCss(css).ok, false, css);
+    for (const css of [
+      'body .promo { display: none }',
+      'body > main p { font-size: 18px }',
+      '.a * { color: inherit }',
+      'main :first-child { margin: 0 }',
+      '@media (max-width: 600px) { .a { display: none } }',
+      '@supports (display: grid) { .a { display: grid } }',
+      '@keyframes x { from { opacity: 0 } to { opacity: 1 } }',
+      '.a { scroll-behavior: smooth; overscroll-behavior: contain }',
+      '.a { background: url(data:image/png;base64,AAAA) }',
+      'time[datetime]::after { content: " (" attr(datetime) ")" }',
+      '#content a[href^="/x/"] { color: #06c }',
+    ])
+      assert.equal(checkCss(css).ok, true, `${css}: ${JSON.stringify(checkCss(css))}`);
+    for (const s of ['html', 'body', '*', ':root', 'div, p', 'a { x', '.a\\0 b', '<style', '', '@media']) assert.notEqual(selectorProblem(s), null, s);
+    for (const s of ['.a', 'body > .a', '#x ytd-thing[hidden] ~ div', 'li:has(> a[href^="/shorts/"])']) assert.equal(selectorProblem(s), null, s);
+  });
+
+  await check('patterns: a tweak made on a page is for its site and no other; only patterns of one site over http or https are kept', () => {
+    assert.equal(siteMatch('https://www.youtube.com/watch?v=1#t'), 'https://www.youtube.com/*');
+    assert.equal(siteMatch('http://127.0.0.1:8080/a'), 'http://127.0.0.1:8080/*');
+    for (const u of ['about:blank', 'file:///etc/passwd', 'chrome://settings', 'data:text/html,x', 'nonsense']) assert.equal(siteMatch(u), null, u);
+    const m = [siteMatch('https://www.youtube.com/')!];
+    assert.equal(matchesAny(m, 'https://www.youtube.com/feed/subscriptions?x=1#y'), true);
+    for (const u of ['https://youtube.com.evil.example/', 'https://evil.example/https://www.youtube.com/', 'http://www.youtube.com/', 'https://m.youtube.com/', 'https://wwwxyoutube.com/']) assert.equal(matchesAny(m, u), false, u);
+    for (const p of ['https://www.youtube.com/*', 'https://*.example.com/shorts/*', 'http://localhost:3000/*', 'https://example.com/']) assert.equal(patternOk(p), true, p);
+    for (const p of ['<all_urls>', '*://*/*', 'https://*/*', 'https://*.com/*', 'file:///*', 'https://example.com', 'https://exa*mple.com/*', 'ftp://example.com/*', 'https://a b.example/*', 5, '']) assert.equal(patternOk(p), false, String(p));
+  });
+
+  const draft = (o: Partial<TweakDraft> = {}) => ({ name: 'No promos', source: 'words' as const, words: 'hide the promos', matches: ['https://www.example.com/*'], rules: [{ kind: 'hide' as const, selectors: ['.promo'], what: 'the promos' }], ...o });
+
+  await check('the table: kept, listed, switched, written again (its counts start over), deleted; the index gets those that are on', () => {
+    const db = fresh();
+    const a = addTweak(db, draft(), 1000);
+    const b = addTweak(db, draft({ name: '', source: 'picker', words: '', rules: [{ kind: 'css', css: '.x { color: red }' }] }), 2000);
+    assert.deepEqual(listTweaks(db).map((t) => t.id), [b.id, a.id], 'the newest first');
+    assert.equal(b.name, 'Tweak');
+    assert.deepEqual(compiledTweaks(db).map((t) => [t.id, t.source, t.rules.length]), [[a.id, 'words', 1], [b.id, 'picker', 1]]);
+    assert.equal(changeTweak(db, a.id, { enabled: false }).enabled, false);
+    assert.deepEqual(compiledTweaks(db).map((t) => t.id), [b.id]);
+    assert.throws(() => changeTweak(db, a.id, { enabled: 'yes' }), /true or false/);
+    recordHealth(db, [{ id: a.id, rule: 0, counts: [1, 1, 1, 0, 0, 0] }]);
+    assert.deepEqual(staleRules(db, a.id), [0]);
+    const again = replaceTweak(db, a.id, draft({ rules: [{ kind: 'hide', selectors: ['.advert'] }] }));
+    assert.deepEqual([again.enabled, again.createdAt, again.rules.length], [false, 1000, 1]);
+    assert.deepEqual(staleRules(db, a.id), []);
+    // What is kept is checked whole: one bad rule and nothing is written.
+    for (const bad of [draft({ rules: [{ kind: 'hide', selectors: ['.a'] }, { kind: 'css', css: '@import "x";' }] }), draft({ rules: [] }), draft({ rules: [{ kind: 'redirect', from: 'a', to: 'b' }] }), draft({ matches: ['*://*/*'] }), draft({ matches: [] }), draft({ source: 'serp' as never })]) assert.throws(() => addTweak(db, bad), HttpError as never);
+    assert.equal(listTweaks(db).length, 2);
+    recordHealth(db, [{ id: a.id, rule: 0, counts: [1] }]);
+    assert.equal(deleteTweak(db, a.id), true);
+    assert.equal(deleteTweak(db, a.id), false);
+    assert.deepEqual(healthOf(db, a.id, 0), []);
+  });
+
+  /** Fastify with the routes as browsing.ts puts them together, over a stand-in for your tabs and for the model. */
+  async function server() {
+    const db = fresh();
+    table(db);
+    const sent: { tweaks: CompiledTweak[] }[] = [];
+    const asked: { strong: boolean; prompt: string }[] = [];
+    const prefs = { siteTweaks: true, tweaksOffSites: [], serp: { ...SERP_DEFAULTS } } as unknown as BrowsingPrefs;
+    const app = Fastify();
+    app.setErrorHandler((err: Error, _req, reply) => void reply.code(err instanceof HttpError ? err.status : 500).send({ error: err.message }));
+    const hub = new TweaksHub(db, () => prefs, (m) => (sent.push(m as never), true), { dir: fs.mkdtempSync(path.join(dir, 'layouts-')), shippedDir: path.join(dir, 'none') });
+    const deps = { app, db } as unknown as Deps;
+    const tabs: Record<string, { url: string; private: boolean }> = { mine: { url: 'https://www.example.com/news?q=1', private: false }, hidden: { url: 'https://www.example.com/news', private: true }, blank: { url: 'about:blank', private: false } };
+    const yours = tweakRoutes(deps, hub, { tab: (id) => tabs[id], ask: async (q) => (asked.push(q), JSON.stringify({ name: 'No promos', rules: [{ kind: 'hide', selectors: [asked.length === 1 ? '.nothing' : '.promo'], what: 'the promos' }] })), model: (strong) => (strong ? 'Stronger' : 'Quick') });
+    serpRoutes(deps, hub, () => prefs, (() => prefs) as never, yours);
+    const call = async (method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, payload?: object) => {
+      const r = await app.inject({ method, url, ...(payload ? { payload } : {}) });
+      return { status: r.statusCode, body: r.body ? JSON.parse(r.body) : {} };
+    };
+    return { db, app, call, sent, asked };
+  }
+  const T = '/api/browser/browsing/tweaks';
+  const map = { host: 'www.example.com', path: '/news', screen: [1200, 800], regions: [{ tag: 'div', cls: ['promo'], area: 10, kids: 1, depth: 0 }], links: [], headings: [], buttons: [] };
+
+  await check('routes: Make the change writes a draft, a second call only as the same press and never a third; Keep saves it and tells the app; off, again, deleted', async () => {
+    const s = await server();
+    const first = await s.call('POST', `${T}/write`, { tab: 'mine', url: 'https://www.example.com/news', words: 'hide the promos', map });
+    assert.equal(first.status, 200, JSON.stringify(first.body));
+    assert.deepEqual([first.body.calls, first.body.model, first.body.draft.matches, first.body.draft.source], [1, 'Quick', ['https://www.example.com/*'], 'words']);
+    assert.equal(listTweaks(s.db).length, 0, 'a draft is not kept');
+    assert.equal(s.sent.length, 0);
+    const second = await s.call('POST', `${T}/write`, { tab: 'mine', retry: first.body.press });
+    assert.deepEqual([second.body.calls, second.body.model, second.body.draft.rules[0].selectors], [2, 'Stronger', ['.promo']]);
+    assert.deepEqual(s.asked.map((q) => q.strong), [false, true]);
+    assert.ok(s.asked[1].prompt.includes('.nothing'), 'the second call is told what matched nothing');
+    assert.equal((await s.call('POST', `${T}/write`, { tab: 'mine', retry: first.body.press })).status, 400, 'two calls a press');
+    assert.equal((await s.call('POST', `${T}/write`, { tab: 'mine', retry: 'made-up' })).status, 400);
+    assert.equal(s.asked.length, 2);
+    // Mistakes are refused before the model is asked.
+    for (const [body, status] of [
+      [{ url: 'https://www.example.com/', words: 'x', map }, 400],
+      [{ tab: 'gone', words: 'x', map }, 404],
+      [{ tab: 'blank', words: 'x', map }, 409],
+      [{ tab: 'mine', url: 'https://other.example/', words: 'x', map }, 409],
+      [{ tab: 'mine', words: '', map }, 400],
+      [{ tab: 'mine', words: 'x'.repeat(601), map }, 400],
+      [{ tab: 'mine', words: 'x' }, 400],
+      [{ tab: 'mine', words: 'x', map: { ...map, host: 'other.example' } }, 409],
+    ] as const)
+      assert.equal((await s.call('POST', `${T}/write`, body)).status, status, JSON.stringify(body).slice(0, 80));
+    assert.equal(s.asked.length, 2);
+    assert.equal((await s.call('POST', T, { tab: 'mine', draft: { ...second.body.draft, matches: ['https://other.example/*'] } })).status, 409, 'kept only for the tab’s site');
+    const kept = await s.call('POST', T, { tab: 'mine', draft: second.body.draft });
+    assert.equal(kept.status, 200, JSON.stringify(kept.body));
+    const id = kept.body.tweak.id;
+    assert.deepEqual(s.sent.at(-1)!.tweaks.map((t) => t.id), [id]);
+    const list = await s.call('GET', `${T}?host=www.example.com`);
+    assert.deepEqual(list.body.tweaks, [{ id, source: 'words', matches: ['https://www.example.com/*'], rules: 1, stale: [], name: 'No promos', words: 'hide the promos', enabled: true }]);
+    assert.deepEqual(list.body.writer.model.length > 0, true);
+    await s.call('POST', `${T}/health`, { reports: [{ id, rule: 0, counts: [2, 2, 2, 0, 0, 0] }] });
+    assert.deepEqual((await s.call('GET', T)).body.tweaks[0].stale, [0], 'Stopped matching');
+    const off = await s.call('PATCH', `${T}/${id}`, { enabled: false });
+    assert.equal(off.body.tweak.enabled, false);
+    assert.deepEqual(s.sent.at(-1)!.tweaks, []);
+    assert.deepEqual((await s.call('GET', T)).body.tweaks.map((t: { id: string; enabled: boolean }) => [t.id, t.enabled]), [[id, false]], 'listed while off');
+    const rewrite = await s.call('POST', `${T}/${id}/rewrite`, { tab: 'mine', map });
+    assert.deepEqual([rewrite.body.draft.replace, rewrite.body.draft.words, rewrite.body.calls], [id, 'hide the promos', 1]);
+    assert.ok(s.asked.at(-1)!.prompt.includes('<<<previous'), 'it is told the rules as they were');
+    const replaced = await s.call('POST', T, { tab: 'mine', draft: rewrite.body.draft });
+    assert.equal(replaced.body.tweak.id, id);
+    assert.deepEqual((await s.call('GET', T)).body.tweaks[0].stale, []);
+    assert.equal((await s.call('GET', `${T}/${id}`)).body.tweak.rules[0].what, 'the promos');
+    // A picked part: a draft without a model.
+    const before = s.asked.length;
+    const picked = await s.call('POST', `${T}/draft`, { tab: 'mine', rules: [{ kind: 'hide', selectors: ['aside#related'], what: 'aside#related' }] });
+    assert.deepEqual([picked.body.draft.source, picked.body.draft.name, picked.body.draft.words], ['picker', 'Hide aside#related', '']);
+    assert.equal((await s.call('POST', `${T}/draft`, { tab: 'mine', rules: [{ kind: 'css', css: '.a { color: red }' }] })).status, 400);
+    assert.equal((await s.call('POST', `${T}/draft`, { tab: 'mine', rules: [{ kind: 'hide', selectors: ['body'] }] })).status, 400);
+    assert.equal(s.asked.length, before);
+    assert.deepEqual((await s.call('DELETE', `${T}/${id}`)).body, { removed: true });
+    assert.deepEqual((await s.call('GET', T)).body.tweaks, []);
+    assert.equal((await s.call('GET', `${T}/${id}`)).status, 404);
+    await s.app.close();
+  });
+
+  await check('a private tab: every route answers 409, no model is asked and no row is written', async () => {
+    const s = await server();
+    const d = { ...draft(), compiled: [] };
+    const routes: ['GET' | 'POST' | 'PATCH' | 'DELETE', string, object?][] = [
+      ['GET', `${T}?host=www.example.com&tab=hidden`],
+      ['POST', `${T}/health`, { tab: 'hidden', reports: [{ id: 'w1', rule: 0, counts: [3] }] }],
+      ['POST', `${T}/write`, { tab: 'hidden', words: 'hide the promos', map }],
+      ['POST', `${T}/write`, { tab: 'hidden', retry: 'x' }],
+      ['POST', `${T}/draft`, { tab: 'hidden', rules: d.rules }],
+      ['POST', T, { tab: 'hidden', draft: d }],
+      ['GET', `${T}/w1?tab=hidden`],
+      ['PATCH', `${T}/w1`, { tab: 'hidden', enabled: false }],
+      ['DELETE', `${T}/w1?tab=hidden`],
+      ['POST', `${T}/w1/rewrite`, { tab: 'hidden', map }],
+    ];
+    for (const [m, u, body] of routes) assert.equal((await s.call(m, u, body)).status, 409, `${m} ${u}`);
+    assert.equal(s.asked.length, 0);
+    assert.equal(s.sent.length, 0);
+    assert.equal((s.db.prepare('select count(*) as n from browser_tweaks').get() as { n: number }).n, 0);
+    healthOf(s.db, 'w1', 0);
+    assert.equal((s.db.prepare('select count(*) as n from browser_tweak_health').get() as { n: number }).n, 0);
+    await s.app.close();
+    // Agents are refused every one, from any tab.
+    for (const [m, u] of routes) assert.equal(ruleFor(m, u.split('?')[0]).level, 'refuse', `${m} ${u}`);
   });
 
   console.log(`\n${passed} passed, ${failed} failed`);

@@ -39,6 +39,7 @@ import { PageTranslations, translateRoutes } from './translate.ts';
 import { highlightRoutes } from './highlights-routes.ts';
 import { blockedMatcher } from './serp.ts';
 import { serpRoutes, TweaksHub } from './serp-routes.ts';
+import { tweakRoutes } from './tweaks-routes.ts';
 import { clearHealth, recordHealth } from './tweaks-health.ts';
 import { imageToolRoutes } from './image-tools.ts';
 import { clearVisitPrices } from './watch/prices.ts';
@@ -1273,8 +1274,9 @@ export function browsingRoutes(d: Deps) {
     changed: () => d.broadcast({ t: 'feature', id: 'apps', data: { data: { app: READING_LIST, collection: 'papers' } } }),
   });
   paperRoutes(d, papers);
-  // Clean search results, and the machinery of site tweaks (the counts tabs report, the switches).
-  serpRoutes(d, hub, browsingPrefs, setBrowsingPrefs);
+  // Change this site… and the picker (your own tweaks, a source of the index), then clean search results and the machinery of site
+  // tweaks (the list, the counts tabs report, the switches).
+  serpRoutes(d, hub, browsingPrefs, setBrowsingPrefs, tweakRoutes(d, hub));
   imageToolRoutes(d);
   // Product pages: the price they publish is recorded on your visits, for its history and alerts (watch/products.ts).
   const shops = new ProductVisits(db, () => browserOf(BROWSING_KEY)?.tabs ?? [], (url) => d.broadcast({ t: 'feature', id: 'watch', data: { product: url } }));

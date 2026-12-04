@@ -30,7 +30,7 @@ const MAX_TWEAKS = 500;
 const MAX_SITES = 5000;
 
 /** The forms a style sheet may not have: something that fetches, imports, or runs. Whatever the server checked, the frame gets none of these. */
-const REFUSED_CSS = /@import|@font-face|@namespace|@charset|expression\s*\(|behavior\s*:|-moz-binding|image-set\s*\(|cross-fade\s*\(|\bsrc\s*\(|url\s*\(\s*(?!["']?data:image\/)/i;
+const REFUSED_CSS = /@import|@font-face|@namespace|@charset|expression\s*\(|(?<![\w-])(?:-ms-)?behavior\s*:|-moz-binding|image-set\s*\(|cross-fade\s*\(|\bsrc\s*\(|url\s*\(\s*(?!["']?data:image\/)/i;
 const cssOk = (css) => typeof css === 'string' && css.length <= MAX_CSS && !REFUSED_CSS.test(css) && !/[<]\/?style/i.test(css);
 const selectorOk = (s) => typeof s === 'string' && s.length > 0 && s.length <= 400 && !/[{};<]|\/\*|\*\/|\\0/.test(s) && !/^\s*@/.test(s);
 
