@@ -3,6 +3,21 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.135.2 · 4 December 2026
+
+Word suggestions with a better small model, and learning that needs a third of the memory.
+
+- **A better small model** (grayling-49m, version 3, downloaded once, about 0.2 GB): on its own it makes about twice as much use of the
+  text before the cursor. Beside the language model, English and the other languages the language model handles alone are as before,
+  and 105 others gain a little. What it learned from your writing is learned again from the new model, by itself.
+- **Learning takes a third of the memory**: a run peaked at up to 6.8 GB and now stays near 2.3 GB, for the same learning. It starts only
+  with 3 GB of memory free (**Retrain now** asks for the same, and says why when there is not) and uses at most 8 threads.
+- **The language model is used as soon as it is ready**: when it came up before the small model had loaded, it sat unused for a while
+  after the engine started.
+- **No more waiting at Getting ready**: word suggestions no longer stay at Getting ready after the model is updated. The engine sets the
+  new model up by itself.
+- The engine is Grayling 0.1.11; the guide's **Word suggestions** part says what changed.
+
 ## 0.135.1 · 3 December 2026
 
 A session's document cards, and the document that opens beside its conversation, are its own again: other sessions
