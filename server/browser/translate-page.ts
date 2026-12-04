@@ -6,11 +6,16 @@
 // changes itself, and puts every word back as it was. translate.ts drives it:
 //   sample()        the page's language (its <html lang>) and some of its visible text, to find the language from
 //   start(to)       finds the segments and starts watching the screen and the page (a promise, once it knows what is on screen)
-//   take(chars, n)  the next segments to translate, [{ id, text }], marked as on their way
+//   take(chars, n)  the next segments to translate, [{ id, text, links? }], marked as on their way; links: the places of
+//                   the pieces with words that are in a link
 //   put(results)    writes translations ([{ id, text }]); how many were written
 //   fail(ids)       segments that could not be translated: one more try, then they are left as they are
 //   progress()      { done, total }
 //   restore()       the page's own words are back, nothing is watched
+// Simpler words (reading/) writes into a page with the same code: start(to, 'reader') takes only the reader view's
+// article, keep(ids) leaves segments in their own words for good, and the marks of highlights and hard words are made
+// through split(node, change) and quiet(change), so that cutting a written node in two is not read as new words and
+// restore() still gives every node back as it was.
 // A segment of one piece is its text; a segment of several has a mark before each piece, ⟦0⟧Click ⟦1⟧here⟦2⟧ to read more.
 // (a space where a piece had white space at its edge), and its translation has the same marks, in order.
 
@@ -116,6 +121,17 @@ const LIB = String.raw`(function () {
     }
   }
 
+  // The places of a segment's pieces that are in a link and have words: a rewrite that empties one would lose the link.
+  function linksOf(g) {
+    var out = [];
+    if (g.pieces.length < 2) return out;
+    for (var i = 0; i < g.pieces.length; i++) {
+      var p = g.pieces[i];
+      if (p.n && LETTER.test(p.core) && p.el.closest && p.el.closest('a[href]')) out.push(i);
+    }
+    return out;
+  }
+
   // The run so far becomes a segment, and then the attribute words seen while it was open (so that they come in the page's order).
   function flush(st) {
     var r = st.run;
@@ -206,7 +222,7 @@ const LIB = String.raw`(function () {
 
   function drain() {
     var r = globalThis.__hydorReader && globalThis.__hydorReader.root;
-    if (r && r.nodeType === 11) enqueue(r);
+    if (r && r.nodeType === 11 && !S.reader) enqueue(r);
     while (S.queue.length) scan(S.queue.shift());
   }
 
@@ -363,12 +379,12 @@ const LIB = String.raw`(function () {
       return { lang: document.documentElement.lang || '', text: out.join('\n').slice(0, LIM) };
     },
 
-    start: function (to) {
+    start: function (to, where) {
       if (S) api.restore();
       var s = (S = {
         to: to, gen: ++GEN, seq: 0, segs: new Map(), nodeSeg: new Map(), written: new Map(), originals: new Map(), attrs: [], attrSeen: new Map(),
         churn: new Map(), watch: new Map(), roots: new Set(), queue: [], dirty: new Set(), timer: 0, farChars: 0, pieces: 0,
-        cache: new Map(), blocks: new Map(), io: null, mo: null, ioSeen: false, onio: null,
+        cache: new Map(), blocks: new Map(), io: null, mo: null, ioSeen: false, onio: null, splits: [], reader: where === 'reader',
       });
       if (typeof IntersectionObserver === 'function') {
         s.io = new IntersectionObserver(function (entries) {
@@ -383,6 +399,11 @@ const LIB = String.raw`(function () {
       }
       s.mo = new MutationObserver(onMutations);
       var body = document.body;
+      if (s.reader) {
+        var r = globalThis.__hydorReader && globalThis.__hydorReader.root;
+        body = r && r.querySelector('.body');
+        if (!body) { S = null; return Promise.resolve(false); }
+      }
       if (body) { S.roots.add(body); S.queue.push(body); s.mo.observe(body, { childList: true, subtree: true, characterData: true }); }
       drain();
       // The screen is known once the observer has said what is near it (a page that is not shown never says: all of it is near).
@@ -420,7 +441,8 @@ const LIB = String.raw`(function () {
           var g = list[k], len = g.text.length;
           if (far && S.farChars >= FAR) return;
           if (out.length && (chars + len > maxChars || len > BIG)) { stop = true; return; }
-          out.push({ id: g.id, text: g.text });
+          var links = linksOf(g);
+          out.push(links.length ? { id: g.id, text: g.text, links: links } : { id: g.id, text: g.text });
           g.state = 1;
           chars += len;
           if (far) S.farChars += len;
@@ -459,6 +481,47 @@ const LIB = String.raw`(function () {
       return ids.length;
     },
 
+    // Segments that stay in their own words for good (too short to change, or the new words were refused).
+    keep: function (ids) {
+      if (!S) return 0;
+      for (var i = 0; i < ids.length; i++) {
+        var g = S.segs.get(ids[i]);
+        if (g && g.state < 2) { g.state = 3; unwatch(g); }
+      }
+      return ids.length;
+    },
+
+    // A mark is about to cut a text node (change() does it, and says which nodes it made and how to undo it). The words
+    // of a node already written, or kept, stay known as such in all its parts, and restore() joins them again.
+    split: function (node, change) {
+      if (!S) { change(); return; }
+      onMutations(S.mo.takeRecords());
+      var g = S.nodeSeg.get(node), whole = node.nodeValue;
+      var known = (g && g.state === 3) || S.written.get(node) === whole;
+      // Words still to be written are looked at again with the mark in them.
+      if (g && g.state < 2) { change(); return; }
+      var made = change();
+      S.mo.takeRecords();
+      if (!known) return;
+      S.written.set(node, node.nodeValue);
+      for (var i = 0; i < made.nodes.length; i++) S.written.set(made.nodes[i], made.nodes[i].nodeValue);
+      S.splits.push({ node: node, whole: whole, undo: made.undo });
+    },
+
+    // Marks are being taken away (change() does it): the nodes they cut are whole again, and nothing of it is new words.
+    quiet: function (change) {
+      if (!S) return change();
+      onMutations(S.mo.takeRecords());
+      var out = change();
+      S.mo.takeRecords();
+      S.splits = S.splits.filter(function (p) {
+        if (p.node.nodeValue !== p.whole) return true;
+        S.written.set(p.node, p.whole);
+        return false;
+      });
+      return out;
+    },
+
     progress: function () {
       if (!S) return { done: 0, total: 0 };
       var done = 0, total = 0, anyNear = false, capped = S.farChars >= FAR;
@@ -478,6 +541,12 @@ const LIB = String.raw`(function () {
       if (s.timer) clearTimeout(s.timer);
       if (s.mo) s.mo.disconnect();
       if (s.io) s.io.disconnect();
+      for (var k = s.splits.length - 1; k >= 0; k--) {
+        var p = s.splits[k];
+        if (s.written.get(p.node) !== p.node.nodeValue) continue;
+        p.undo();
+        if (p.node.nodeValue === p.whole) s.written.set(p.node, p.whole);
+      }
       s.originals.forEach(function (orig, node) {
         if (s.written.get(node) === node.nodeValue) { node.nodeValue = orig; n++; }
       });
@@ -500,8 +569,11 @@ export const installScript = (): string => LIB;
 /** The page's language as it says (`lang`) and some of its visible text, for finding its language. */
 export const sampleScript = (): string => `${LIB};\nglobalThis.__hydorTr.sample()`;
 
-/** Finds the page's segments and starts watching it, for a translation into `to`; settles when what is on screen is known. */
-export const startScript = (to: string): string => `${LIB};\nglobalThis.__hydorTr.start(${json(to)})`;
+/**
+ * Finds the page's segments and starts watching it, for a translation into `to` (or `reader`: of the reader view's article
+ * alone, false when it does not show); settles when what is on screen is known.
+ */
+export const startScript = (to: string, where: 'page' | 'reader' = 'page'): string => `${LIB};\nglobalThis.__hydorTr.start(${json(to)}${where === 'reader' ? ",'reader'" : ''})`;
 
 // The calls below answer null when the page code is not there: the page became another document.
 
@@ -513,6 +585,9 @@ export const putScript = (results: { id: string; text: string }[]): string => `g
 
 /** Segments that could not be translated. */
 export const failScript = (ids: string[]): string => `globalThis.__hydorTr?.fail(${json(ids)}) ?? null`;
+
+/** Segments that stay in their own words for good. */
+export const keepScript = (ids: string[]): string => `globalThis.__hydorTr?.keep(${json(ids)}) ?? null`;
 
 /** How many segments are translated, and found so far: `{ done, total }`. */
 export const progressScript = (): string => `globalThis.__hydorTr?.progress() ?? null`;

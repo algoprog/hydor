@@ -846,6 +846,16 @@ test('ready-made apps: installed from the start; one uninstalled leaves your app
   assert.equal((await call('POST', '/api/apps/tpl:no-such/install')).status, 404);
 });
 
+test('a ready-made app’s records are yours to read when it is uninstalled; changing them needs it installed', async () => {
+  const base = '/api/apps/tpl:reading-list/data';
+  assert.equal((await call('POST', `${base}/papers`, { record: { title: 'A paper kept before' } })).status, 200);
+  assert.equal((await call('POST', '/api/apps/tpl:reading-list/uninstall')).status, 200);
+  assert.equal((await call('GET', base)).body.collections.find((c: any) => c.name === 'papers').count, 1);
+  assert.equal((await call('GET', `${base}/papers`)).body.records[0].title, 'A paper kept before');
+  assert.equal((await call('POST', `${base}/papers`, { record: { title: 'Another' } })).status, 409);
+  assert.equal((await call('POST', '/api/apps/tpl:reading-list/install')).status, 200);
+});
+
 test('agents in sessions: every installed app made for it, yours first; the switch turns one off and on; blocks and apps for their own page stay out', async () => {
   const mine = store.saveApp(db, { recipe: recipe({ name: 'Packing list', cwd: undefined }) });
   const page = store.saveApp(db, { recipe: recipe({ name: 'Dashboard', sessions: false }) });

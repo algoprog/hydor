@@ -2190,6 +2190,25 @@ app.whenReady().then(async () => {
       assert.equal(long.text.length, 5000);
     });
 
+    await check('reading items: Simpler words on a page with an article, Show original while its words are not its own, nothing of them when the server says nothing (a private tab); they ask the app', async () => {
+      const t = ownT();
+      const eng = { name: 'Google', template: 'https://www.google.com/search?q=%s', translateTo: 'de' };
+      const at = (hydorReading, more = {}) => browser.menuTemplate(t, { ...baseParams, ...(hydorReading ? { hydorReading } : {}), ...more }, eng);
+      assert.ok(!ids(at(null)).includes('simplify-page') && ids(at(null)).includes('translate-page'));
+      assert.ok(!ids(at({ article: false, original: false })).includes('simplify-page'), 'no article');
+      const article = at({ article: true, original: false });
+      assert.deepEqual(ids(article).slice(0, 5), ['back', 'forward', 'reload', 'translate-page', 'simplify-page']);
+      assert.equal(article.find((i) => i.id === 'simplify-page').label, 'Simpler words');
+      assert.ok(!ids(at({ article: true, original: false }, { selectionText: 'x' })).includes('simplify-page'), 'not on words picked');
+      const changed = at({ article: true, original: true });
+      assert.ok(ids(changed).includes('show-original') && !ids(changed).includes('translate-page') && !ids(changed).includes('simplify-page'));
+      const n = await page('__cmds.length');
+      article.find((i) => i.id === 'simplify-page').click();
+      changed.find((i) => i.id === 'show-original').click();
+      await until(async () => (await page('__cmds.length')) === n + 2, 3000, 'the reading commands');
+      assert.deepEqual((await page('__cmds')).slice(-2), [{ cmd: 'simplify', target: t.id }, { cmd: 'show-original', target: t.id }]);
+    });
+
     await check('the link bubble: shown over the bottom left corner of the page with the address, to the right while the mouse is there, in front of the page, and gone when the address is empty or the page is taken away', async () => {
       await goTo(own, `${appOrigin}/video`);
       const id = JSON.stringify(own.targetId);

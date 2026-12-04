@@ -54,7 +54,7 @@ const check = async (name: string, fn: () => Promise<void> | void) => {
 };
 const refused = (status: number, re: RegExp) => (e: unknown) => e instanceof HttpError && e.status === status && re.test(e.message);
 /** The settings that came with private tabs and the new browser settings, as they are before you change any (the app in English). */
-const NEWER = { shortcuts: SEARCH_SHORTCUTS, zoom: 1, spellcheck: true, cookieBanners: true, adLists: [], translateTo: 'en', translateOffer: true, translateAlways: [], translateNever: [], translateNeverSites: [], darkPages: false, darkExcept: [], autoplay: false, importOffered: false, defaultOffer: DEFAULT_OFFER, sleepTabs: false, sleepAfter: 30, sleepNever: [], reader: READER_DEFAULTS };
+const NEWER = { shortcuts: SEARCH_SHORTCUTS, zoom: 1, spellcheck: true, cookieBanners: true, adLists: [], translateTo: 'en', translateOffer: true, translateAlways: [], translateNever: [], translateNeverSites: [], darkPages: false, darkExcept: [], autoplay: false, importOffered: false, defaultOffer: DEFAULT_OFFER, sleepTabs: false, sleepAfter: 30, sleepNever: [], reader: READER_DEFAULTS, paperNeverSites: [] };
 
 async function main() {
   // ---- the address bar ----
@@ -212,12 +212,12 @@ async function main() {
   });
   await check('prefs: reader view’s look is changed in parts, each checked', () => {
     const { db, store } = mem();
-    assert.deepEqual(browsingPrefs(db).reader, { size: 19, theme: 'auto', font: 'serif' });
-    assert.deepEqual(setBrowsingPrefs(db, { reader: { size: 21 } }).reader, { size: 21, theme: 'auto', font: 'serif' }, 'the rest is kept');
-    assert.deepEqual(setBrowsingPrefs(db, { reader: { theme: 'sepia' } }).reader, { size: 21, theme: 'sepia', font: 'serif' });
-    assert.deepEqual(setBrowsingPrefs(db, { reader: { font: 'sans', size: 14 } }).reader, { size: 14, theme: 'sepia', font: 'sans' });
-    assert.deepEqual(setBrowsingPrefs(db, { reader: { size: 28, theme: 'dark', font: 'serif' } }).reader, { size: 28, theme: 'dark', font: 'serif' });
-    assert.deepEqual(setBrowsingPrefs(db, { reader: {} }).reader, { size: 28, theme: 'dark', font: 'serif' }, 'nothing given, nothing changed');
+    assert.deepEqual(browsingPrefs(db).reader, { size: 19, theme: 'auto', font: 'serif', easy: false, ruler: 'off' });
+    assert.deepEqual(setBrowsingPrefs(db, { reader: { size: 21 } }).reader, { size: 21, theme: 'auto', font: 'serif', easy: false, ruler: 'off' }, 'the rest is kept');
+    assert.deepEqual(setBrowsingPrefs(db, { reader: { theme: 'sepia' } }).reader, { size: 21, theme: 'sepia', font: 'serif', easy: false, ruler: 'off' });
+    assert.deepEqual(setBrowsingPrefs(db, { reader: { font: 'sans', size: 14 } }).reader, { size: 14, theme: 'sepia', font: 'sans', easy: false, ruler: 'off' });
+    assert.deepEqual(setBrowsingPrefs(db, { reader: { size: 28, theme: 'dark', font: 'serif' } }).reader, { size: 28, theme: 'dark', font: 'serif', easy: false, ruler: 'off' });
+    assert.deepEqual(setBrowsingPrefs(db, { reader: {} }).reader, { size: 28, theme: 'dark', font: 'serif', easy: false, ruler: 'off' }, 'nothing given, nothing changed');
     for (const size of [13, 29, 20.5, '20', null, NaN, 0]) assert.throws(() => setBrowsingPrefs(db, { reader: { size } }), refused(400, /text size/), String(size));
     for (const theme of ['night', 'AUTO', '', 3]) assert.throws(() => setBrowsingPrefs(db, { reader: { theme } }), refused(400, /theme/), String(theme));
     for (const font of ['mono', 7, null]) assert.throws(() => setBrowsingPrefs(db, { reader: { font } }), refused(400, /font/), String(font));
@@ -225,7 +225,7 @@ async function main() {
     assert.throws(() => setBrowsingPrefs(db, { reader: { size: 20, theme: 'bad' } }), refused(400, /theme/));
     assert.equal(browsingPrefs(db).reader.size, 28, 'a bad change keeps none of its parts');
     store.set('browser.browsing.prefs', JSON.stringify({ reader: { size: 99, theme: 'sepia', font: 'mono' } }));
-    assert.deepEqual(browsingPrefs(db).reader, { size: 19, theme: 'sepia', font: 'serif' }, 'what is kept is checked part by part');
+    assert.deepEqual(browsingPrefs(db).reader, { size: 19, theme: 'sepia', font: 'serif', easy: false, ruler: 'off' }, 'what is kept is checked part by part');
     store.set('browser.browsing.prefs', JSON.stringify({ reader: 'x' }));
     assert.deepEqual(browsingPrefs(db).reader, READER_DEFAULTS);
     assert.notEqual(browsingPrefs(db).reader, READER_DEFAULTS, 'a copy: the defaults are never changed');

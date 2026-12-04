@@ -353,7 +353,7 @@ agents that speak ACP and take MCP servers.
   addresses on your own network.
   - **A bar and three columns**: a bar across the top (back, forward, reload, home, the address box, **Save**, **Ask**, the buttons of
     the extensions you pinned, **Extensions** (the puzzle piece: every extension that is on, to use, pin or unpin), **Add to Hydor** on a Web Store page, and a ⋯ menu), a purple **Private** chip in a private tab, and
-    the translate and reader view buttons at the end of the address box when a page can use them, under it the **tab column** (Ctrl/⌘+B folds
+    the translate and reader view buttons at the end of the address box when a page can use them, at most two chips about the page (**Simpler words** while it is on, **Paper** on a paper, a product’s price once it moved or you watch it; any more are listed in the padlock’s box, as the price is in a narrow window), under it the **tab column** (Ctrl/⌘+B folds
     it away), the page, and a **column beside the page** that shows only when something is in it. Nothing is laid over
     the page: it narrows to make room. Drag the column's left edge (or focus it and press ← →) to make it wider or
     narrower, at least 340 px and leaving the page 360 px; a double-click puts back its 400 px; kept on this device.
@@ -435,7 +435,7 @@ agents that speak ACP and take MCP servers.
     trackers**, **Hide cookie banners**, **Filter lists** with **Update now**, **Lists for sites in other languages**,
     **Stricter blocking**, **Hide annoyances**, **Sites where ads are allowed**, **Statistics**), **Translation** (what to translate into, the offer, languages to always or never
     translate, sites never translated), **Pages** (**Page zoom**, **Check spelling**, **Dark pages**, **Sites shown as they are**, **Put unused tabs to sleep** (after how long, and the
-    sites never put to sleep), **Let sites play sound by themselves**) and **Clear browsing data** (history with the list of downloads, cookies and site data, cached files,
+    sites never put to sleep), **Sites without the Paper chip**, **Let sites play sound by themselves**) and **Clear browsing data** (history with the list of downloads, cookies and site data, cached files,
     with a time range for the history).
   - **An ad and tracker blocker**, on at first: it stops requests to ad and tracking servers, hides what they leave and
     boxes marked as sponsored (uBlock Origin's advanced rules too), runs uBlock Origin's page fixes in every frame
@@ -467,9 +467,24 @@ agents that speak ACP and take MCP servers.
     original** puts every word back. Also **Menu** → **Translate page…**, the right-click menu (**Translate to** your
     language, or **Translate “…”** for selected words, in a **Translation** box with **Copy**). The words go to the helper
     model (Claude Haiku online on Automatic; a model on this computer keeps them here).
+  - **Simpler words**: rewrites a page in simpler words in its own language, where it stands, at three levels
+    (**Plain**, **Simple**, about CEFR B1, and **Very simple**, about A2), from the right-click menu on an article page or
+    reader view's **Aa**; a chip in the address bar shows the level, the progress and the model, with **Show original**.
+    A rewritten part that loses a number, a name, quoted words, an address or a link's words, or comes back much shorter
+    or longer, keeps its own words. The words go to the helper model, only when you pick a level; never in a private tab.
   - **Reader view**: a book button in the address bar on a page with an article shows it alone in a clean column (site,
     title, author, reading time, date), with **Aa** for text size, colours (**Auto**, **Dark**, **Light**, **Sepia**) and
-    font (**Serif**, **Sans**), kept for every article; also **Menu** → **Reader view**. Nothing leaves the tab.
+    font (**Serif**, **Sans**), **Easy to read** (spaced letters and words, taller lines, a narrower column) and a **Reading
+    ruler**, kept for every article, **Simpler words** for the article and **Explain hard words** (up to 25 terms get a
+    dotted underline and a one-sentence explanation); also **Menu** → **Reader view**. Nothing leaves the tab unless you
+    press **Simpler words** or turn on **Explain hard words**.
+  - **Paper mode**: a **Paper** chip on a page that is a paper (arXiv, ACL Anthology, OpenReview, bioRxiv, medRxiv, or a
+    page whose tags give a paper's details), found on this computer. It opens beside the page: the record; **Save to a
+    project** (the Reading list, with the PDF read with your sign-in on that site or from an open copy, and for the
+    project's agents if you like); a **Free copy**; **Cited by** from OpenAlex (most cited or newest, each to open or
+    save); **You have these** (close titles in your Reading list); **Copy citation** (BibTeX, APA); **Ask about this
+    paper** (the paper attached as a file, nothing sent until you ask); **Never on this site**. Only the paper's arXiv id,
+    DOI or title is sent, and only when you press the chip; never in a private tab.
   - **Dark pages**: **Menu** → **Dark pages** (or the setting) shows pages with no dark look of their own dark, and uses a
     site's own dark look; the padlock's **Dark pages on this site** shows one site as it is.
   - **Screenshots and PDFs**: **Menu** → **Screenshot or PDF** → **Screenshot of what you see**, **Screenshot of the whole
@@ -494,7 +509,7 @@ agents that speak ACP and take MCP servers.
     for a video or a sound, play or pause, mute, loop, controls, picture in picture, open, save and copy its address; for
     selected text, Copy, Search with your engine, Ask an agent about it (opens Ask beside the page, quoting up to 4,000
     characters), **Translate “…”** and Highlight; on a highlight of
-    yours, Remove highlight; on the page itself, also **Translate to** your language; in a field, spelling
+    yours, Remove highlight; on the page itself, also **Translate to** your language and, on an article, **Simpler words**; in a field, spelling
     suggestions, Undo, Redo, Cut, Copy, Paste, Select all; Bookmark this page, Read this page later, Watch this part…,
     Watch this page…, Print… and Inspect.
   - **Tell me when…**: right-click a page (**Watch this page…**) or a part of it (**Watch this part…**, on words, a
@@ -509,8 +524,8 @@ agents that speak ACP and take MCP servers.
     learned; a watch pauses after repeated failures or when its part is gone. At most 100, 20 a site; never a private
     tab. Yours alone: not in scheduled tasks, and agents are refused them.
   - **Price history and alerts**: the price and stock a shop publishes for search engines (JSON-LD, microdata, RDFa) are
-    recorded when you visit (never in a private tab), and a chip in the address bar shows how a price moved, or what you
-    watch, only once there is something to say. Its popover draws the prices you saw (the same product at two shops
+    recorded when you visit (never in a private tab), and one of the page's chips in the address bar shows how a price
+    moved, or what you watch, only once there is something to say. Its popover draws the prices you saw (the same product at two shops
     shares one history), the lowest and highest, **Tell me when the price is below** (5 % under today's filled in),
     **Tell me when it's back in stock** and **Forget this product**. The alerts are watches. Clearing history clears
     your visits' prices.
@@ -1308,7 +1323,7 @@ agents that speak ACP and take MCP servers.
   says which and where to change it. The agents that build apps pick
   the lowest tier that does the job well, and so do the ready-made apps with an agent step (Best for Deep research
   report, Reproduce a paper and Research sprint, Standard for most, Quick for Document Q&A's look; no step names a tier,
-  so what you pick on the page reaches all of an app's agents). Ready-made apps come installed; Uninstall puts one aside, and Install brings it back after a card
+  so what you pick on the page reaches all of an app's agents). Ready-made apps come installed; Uninstall puts one aside (what it kept stays, to read and download), and Install brings it back after a card
   that says in plain words what it asks, gives and does. A session is told of the few apps pinned or run most with
   what they do (the pinned ones first) and of the others by name (up to 40 in all), and a message one app clearly does tells the agent which, with its
   form (a clear lead by words, so "best upcoming games for switch 2" runs the Game finder); past 40, agents find the
@@ -1945,7 +1960,7 @@ agents that speak ACP and take MCP servers.
   venues, author name and compute) and from your last answers, and write what only you read in your language; Hydor
   itself keeps their calls to arXiv, OpenAlex and Semantic Scholar apart and asks again when one is busy.
 - **Read and organise papers**: a **Reading list** by project, kept in step with Zotero both ways (add by DOI, arXiv id,
-  link or title; import and export .bib; status, tags, notes and a page per paper); a **Literature matrix** that reads up
+  link or title, or from a paper's page with the Browser's **Paper** chip; import and export .bib; status, tags, notes and a page per paper); a **Literature matrix** that reads up
   to 30 papers into a kept spreadsheet, each cell citing its page; **Reproduce a paper** (finds the code, builds a clean
   environment, sends long runs to Experiments, and compares each number with the paper's). A paper is found however
   it is given (DOI, arXiv id, link, title, PDF, .tex, a LaTeX project or a kept document), from open copies only.

@@ -1,6 +1,7 @@
 // One tab of a session's browser: its page target over CDP, what it is loading, its dialogs, and what
 // the agent does in it (one action at a time): read it as an outline, look at it, click, type, scroll.
 import type { BrowserDialog, TabTranslation } from '../../shared/browser.ts';
+import type { TabPaper, TabReading, TabTerms } from '../../shared/reading.ts';
 import { CdpError, CdpSession } from './cdp.ts';
 import { captureJpeg, jpegWidth } from './jpeg.ts';
 import { keyEvents, parseKey } from './keys.ts';
@@ -111,6 +112,12 @@ export class Tab {
   translation: TabTranslation | undefined;
   readerable = false;
   readerOn = false;
+  /** Its reading job and progress (reading/job.ts): one at a time, ended when the page navigates. */
+  reading: TabReading | undefined;
+  /** Explain hard words, on in its reader view (reading/terms.ts). */
+  terms: TabTerms | undefined;
+  /** Its page is a paper (reading/paper.ts): the address bar's Paper chip. */
+  paper: TabPaper | undefined;
   private navTimer: NodeJS.Timeout | null = null;
   private inflight = new Map<string, number>();
   /** Requests that send something (an upload, a form posted from a script) and have not ended, by id: when each began. */
@@ -274,6 +281,9 @@ export class Tab {
     this.translation = undefined;
     this.readerable = false;
     this.readerOn = false;
+    this.reading = undefined;
+    this.terms = undefined;
+    this.paper = undefined;
     this.canGoBack = false;
     this.canGoForward = false;
     this.owner.changed();
@@ -425,6 +435,8 @@ export class Tab {
     this.translation = undefined;
     this.readerable = false;
     this.readerOn = false;
+    this.reading = undefined;
+    this.terms = undefined;
   }
 
   private loaded() {
@@ -650,6 +662,37 @@ export class Tab {
   /** The page's article as Mozilla's Readability finds it (its HTML, title, byline…), or null when it finds none. */
   reader(): Promise<ReaderRaw | null> {
     return this.evaluate<ReaderRaw | null>(readerScript());
+  }
+
+  /**
+   * The bytes at an address, read as this page would read them, with its cookies, so a file behind your sign-in is there
+   * (Chromium's Network.loadNetworkResource, which CORS does not apply to: say only addresses you mean it to read). Null
+   * when the site does not give it; throws over `max` bytes.
+   */
+  async fetchBytes(url: string, max: number): Promise<Buffer | null> {
+    if (!/^https?:/i.test(url)) return null;
+    const r = await this.s.send('Network.loadNetworkResource', { frameId: this.liveId, url, options: { disableCache: false, includeCredentials: true } }, 120_000);
+    const res = r?.resource;
+    const stream = res?.stream as string | undefined;
+    if (!stream) return null;
+    const parts: Buffer[] = [];
+    let size = 0;
+    try {
+      if (!res.success || (res.httpStatusCode && res.httpStatusCode >= 400)) return null;
+      const end = Date.now() + 180_000;
+      for (;;) {
+        const c = await this.s.send('IO.read', { handle: stream, size: 1 << 20 }, 60_000);
+        const b = Buffer.from(c.data ?? '', c.base64Encoded ? 'base64' : 'utf8');
+        size += b.length;
+        if (size > max) throw new Error('The file is too large');
+        parts.push(b);
+        if (c.eof) break;
+        if (Date.now() > end) throw new Error('The file took too long to load');
+      }
+    } finally {
+      void this.s.send('IO.close', { handle: stream }).catch(() => {});
+    }
+    return Buffer.concat(parts);
   }
 
   /** The page's readable text: headings, paragraphs, lists, tables, and where links go. */
