@@ -943,6 +943,7 @@ async function answer(m) {
     }
     if (m.what === 'screenshot') return reply(await glow.capture(Number(m.max) || 1280, Number(m.quality) || 70));
     if (m.what === 'browser-launch') return reply(await browser.launch(m));
+    if (m.what === 'watch-check') return reply(await browser.watchCheck(String(m.url)));
     // The vault's key (vault-key.cjs): sealed and unsealed with the system's key store, over this channel only.
     if (m.what === 'vault-store') return reply(await vaultKey.store());
     if (m.what === 'vault-seal') return reply({ blob: await vaultKey.seal(String(m.text || '')) });

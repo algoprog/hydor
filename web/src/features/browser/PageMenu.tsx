@@ -43,6 +43,7 @@ import {
   Video,
   Volume2,
   VolumeX,
+  BellRing,
 } from 'lucide-react';
 import { BROWSING_KEY } from '@shared/browser';
 import { ContextMenu, type MenuEntry } from '../pages/common/menus';
@@ -81,6 +82,8 @@ const KNOWN: Record<string, [ReactNode, string]> = {
   reload: [<RotateCw size={14} />, 'Reload'],
   bookmark: [<Star size={14} />, 'Bookmark this page'],
   'read-later': [<Clock size={14} />, 'Read this page later'],
+  'watch-part': [<BellRing size={14} />, 'Watch this part…'],
+  'watch-page': [<BellRing size={14} />, 'Watch this page…'],
   print: [<Printer size={14} />, 'Print…'],
   inspect: [<Code size={14} />, 'Inspect'],
   'no-suggestions': [<SpellCheck size={14} />, 'No suggestions'],

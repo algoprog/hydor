@@ -10,6 +10,8 @@ import { browsingRoutes } from './browsing.ts';
 import { extensionRoutes } from './extensions.ts';
 import { laterRoutes } from './later.ts';
 import { passwordRoutes } from './logins.ts';
+import { setUpWatches, startWatches, stopWatches, watchInbox } from './watch/index.ts';
+import { watchRoutes } from './watch/routes.ts';
 import { overviewRoutes } from './overview.ts';
 import { startBrowserVectors } from './meaning.ts';
 import { browserRoutes } from './routes.ts';
@@ -45,15 +47,18 @@ export const browser: Feature = {
     extensionRoutes(d);
     browsingRoutes(d);
     laterRoutes(d);
+    watchRoutes(d, setUpWatches(d));
     overviewRoutes(d);
     // Your saved sign-ins (Passwords): their values only over the desktop app's own channel.
     passwordRoutes(d);
   },
   tools: (ctx) => (usable(ctx.deps.db) ? browserTools(ctx) : []),
   spawn: (_s, d) => (usable(d.db) ? { guides: [{ tools: ['browser_open', 'browser_act', 'browser_read', 'browser_tabs', 'browser_upload', 'browser_ask_user'], text: BROWSER_INSTRUCTIONS }] } : undefined),
-  // A session's browser waiting on the user: to log in, before paying, or to open a local address.
-  inbox: (d) =>
-    openBrowsers()
+  // A session's browser waiting on the user (to log in, before paying, or to open a local address), and the watches of
+  // your own browsing that fired (yours alone: agents are not shown them).
+  inbox: (d) => [
+    ...watchInbox(d.db),
+    ...openBrowsers()
       .filter((b) => !b.ownBrowser)
       .flatMap((b) => {
         const s = d.sessions.summary(b.key);
@@ -76,8 +81,11 @@ export const browser: Feature = {
           path: `/s/${encodeURIComponent(b.key)}`,
         }));
       }),
+  ],
   start(d) {
     setBrowserDeps(d);
+    // Your watches (Tell me when…) check pages on their schedule while the server runs.
+    startWatches(d);
     // Your history, bookmarks and downloads get their vectors in the background, once search by meaning is on.
     startBrowserVectors(d.db);
     reapStale();
@@ -98,4 +106,5 @@ export const browser: Feature = {
       }
     });
   },
+  stop: () => stopWatches(),
 };

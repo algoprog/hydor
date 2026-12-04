@@ -48,6 +48,7 @@ import {
   WifiOff,
   X,
   ZoomIn,
+  BellRing,
 } from 'lucide-react';
 import { tr } from '../../i18n/runtime';
 import { enc, patch, post } from '../../lib/api';
@@ -119,6 +120,8 @@ import { FindBar } from './FindBar';
 import { HighlightsPanel } from './Highlights';
 import { HistoryPanel } from './History';
 import { LaterPanel } from './Later';
+import { WatchesPage, WatchesPanel } from './Watches';
+import { endForm, loadWatches, startWatch, useWatches } from './watches';
 import { Omnibox } from './Omnibox';
 import { KeyRow } from './Dock';
 import type { LiveViewApi } from './LiveView';
@@ -145,9 +148,15 @@ import { noteDefaultOffer, useDefaultBrowserState } from './defaultBrowser';
 import { TabMenu } from './TabStrip';
 import { hostOf, listenBrowser, loadBrowser, useBrowser } from './store';
 
-type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'extensions' | 'downloads' | 'permissions' | 'history' | 'highlights' | 'passwords' | 'settings' | 'shortcuts';
+type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'watches' | 'extensions' | 'downloads' | 'permissions' | 'history' | 'highlights' | 'passwords' | 'settings' | 'shortcuts';
 const isPanel = (v: unknown): v is PanelId =>
-  v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'extensions' || v === 'downloads' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'passwords' || v === 'settings' || v === 'shortcuts';
+  v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'watches' || v === 'extensions' || v === 'downloads' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'passwords' || v === 'settings' || v === 'shortcuts';
+/** The watch a note led to, from the address (?watch=), which is then used up. */
+function takeMarked(p: URLSearchParams) {
+  const id = p.get('watch');
+  if (id) useWatches.setState({ marked: id, draft: null, editing: null });
+  p.delete('watch');
+}
 
 /** A site asks for something (camera, location…): Don’t allow or Allow, in a row above the page. */
 function PermissionBar({ view }: { view: BrowserView }) {
@@ -243,9 +252,12 @@ function NotHere() {
       <SidebarCorner />
       <Empty icon={<Globe size={20} />} title="Your own browser is part of the desktop app">
         Browse the web with tabs, bookmarks, extensions and history in Hydor’s desktop app. The agents’ browsers still work everywhere: you can watch them in their sessions.
-        <div className="mt-4 flex justify-center">
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
           <Button size="sm" variant="primary" onClick={() => go('/guide/web#your-own-browser')}>
             Read how it works
+          </Button>
+          <Button size="sm" variant="secondary" icon={<BellRing size={14} />} onClick={() => go('/browser?panel=watches')}>
+            Watches
           </Button>
         </div>
       </Empty>
@@ -253,8 +265,23 @@ function NotHere() {
   );
 }
 
+/** Where your own browser is not, your watches still are: a note on your phone opens them here. */
+function Elsewhere() {
+  const search = useSearch();
+  const [watches, setWatches] = useState(false);
+  useEffect(() => {
+    const p = new URLSearchParams(search);
+    if (p.get('panel') !== 'watches') return;
+    setWatches(true);
+    p.delete('panel');
+    takeMarked(p);
+    go(`/browser${p.size ? `?${p}` : ''}`, true);
+  }, [search]);
+  return watches ? <WatchesPage /> : <NotHere />;
+}
+
 export function BrowserPage() {
-  return ownBrowserHere() ? <OwnBrowser /> : <NotHere />;
+  return ownBrowserHere() ? <OwnBrowser /> : <Elsewhere />;
 }
 
 /**
@@ -377,6 +404,7 @@ function OwnBrowser() {
     // The address's ?panel= is used up: the same one asked again (from the search box, say) opens it again.
     const p = new URLSearchParams(window.location.search);
     p.delete('panel');
+    takeMarked(p);
     go(`/browser${p.size ? `?${p}` : ''}`, true);
   }, [panelParam]);
 
@@ -437,8 +465,10 @@ function OwnBrowser() {
   const pageMarks = usePageHighlights(tab?.url);
   // How many pages wait on your Read later list (its item in the menu says it; the tab column loads the list, or the menu when it opens).
   const laterWaiting = useLater((s) => s.items.filter((n) => n.readAt === undefined).length);
+  const watchCount = useWatches((s) => s.active);
   useEffect(() => {
     if (menu && !useLater.getState().loaded) void loadLater();
+    if (menu) void loadWatches();
   }, [menu]);
 
   // Without a native page, the picture is laid out for the room it has here (as the page does when a phone drives).
@@ -723,6 +753,14 @@ function OwnBrowser() {
           if (!useBookmarks.getState().nodes.some((n) => n.url === c.url)) void addBookmark({ title: c.title || c.url, url: c.url, parent: 'bar' });
         } else if (c.cmd === 'later') {
           void addLater(c.url, c.title || c.url);
+        } else if (c.cmd === 'watch') {
+          const t = activeTab(st.current.view);
+          // A private tab is never watched (the desktop app has no such items there either).
+          if (!t || t.private) return;
+          startWatch(c);
+          setImageJob((prev) => (discardJob(prev), null));
+          setAskOpen(false);
+          setPanel('watches');
         } else if (c.cmd === 'save-image') {
           void keepPicture(c, whereRef.current);
         } else if (c.cmd === 'ask-image') {
@@ -888,6 +926,9 @@ function OwnBrowser() {
       <MenuItem icon={<Highlighter size={14} />} checked={panel === 'highlights'} hint={pageMarks?.length ? String(pageMarks.length) : undefined} onClick={() => (setMenu(false), togglePanel('highlights'))}>
         Highlights
       </MenuItem>
+      <MenuItem icon={<BellRing size={14} />} checked={panel === 'watches'} hint={watchCount ? String(watchCount) : undefined} onClick={() => (setMenu(false), endForm(), togglePanel('watches'))}>
+        Watches
+      </MenuItem>
       <MenuSep />
       {/* The browser itself. Import bookmarks and history is in the Bookmarks and History panels (and at /browser?panel=import). */}
       {passwordsHere() && (
@@ -951,6 +992,8 @@ function OwnBrowser() {
         <BookmarksPanel onClose={close} />
       ) : panel === 'later' ? (
         <LaterPanel tab={tab} onClose={close} />
+      ) : panel === 'watches' ? (
+        <WatchesPanel tab={tab} onClose={close} />
       ) : panel === 'extensions' ? (
         <ExtensionsPanel onClose={close} />
       ) : panel === 'downloads' ? (

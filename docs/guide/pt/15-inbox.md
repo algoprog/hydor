@@ -28,6 +28,7 @@ Tudo pelo que um agente está esperando você, de todas as sessões desta máqui
 - **A pergunta de um app**: uma execução de um dos seus apps esperando em uma etapa **Perguntar a uma pessoa**.
 - **Um comentário de alguém com quem você compartilhou um projeto ou algo**: "Maria comentou em “Tese, capítulo 3”", com o que a pessoa escreveu, até você ou um agente responder ou o comentário ser resolvido. **Abrir** abre o documento, a imagem, o vídeo ou o som.
 - **Chamadas retidas na Caixa de saída**: um agente chamou uma ferramenta de uma conta conectada que você definiu como **Perguntar antes**, como uma que envia um e-mail. Elas vêm primeiro, em **Caixa de saída**.
+- **Um monitoramento da sua própria navegação que disparou**: uma página sobre a qual você pediu para [ser avisado](/guide/web#tell-me-when) mudou do jeito que você disse ("Price went from €329 to €289"). **Abrir** mostra o monitoramento; **Dispensar** retira a linha. Os agentes que leem a sua caixa de entrada não veem esses itens.
 
 Cada item mostra em qual sessão ele espera (com o ícone do agente) e há quanto tempo espera.
 
@@ -124,6 +125,8 @@ Uma sessão que trabalha em um objetivo envia um aviso para cada coisa que preci
 - “Objetivo parou no limite: …”, com o limite (“Executou suas 12 rodadas”, “Gastou US$ 10,00 de US$ 10,00”);
 - “Objetivo alcançado: …”, com o objetivo;
 - “O objetivo não foi definido: …”, quando uma sessão que você começou com **Objetivo** não pôde recebê-lo (um subagente do Hydor, modo Planejar, nenhuma mensagem para usar como objetivo).
+
+Um [monitoramento da sua própria navegação](/guide/web#tell-me-when) diz em uma frase o que mudou na página, abaixo do título da página; pressioná-lo abre os seus monitoramentos.
 
 A execução de uma tarefa agendada diz como foi, em uma linha escrita pelo agente. Uma execução sem novidades fica em silêncio, uma execução que falhou sempre avisa você, uma execução bloqueada aparece como “Bloqueada: …”, e uma tarefa pausada após falhas seguidas diz isso ([Tarefas agendadas](/guide/tasks)).
 
