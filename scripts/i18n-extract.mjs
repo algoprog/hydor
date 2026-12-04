@@ -342,6 +342,9 @@ const NO_WORDS = new Set([
   'shared/outbox-words.ts',
   // The notes added to a failed call for the agent alone, which the conversation leaves out.
   'shared/tool-notes.ts',
+  // What you type after "Tell me when" read as a rule, and what product pages publish: patterns and schema.org's words.
+  'shared/watch-rules.ts',
+  'shared/product.ts',
   // An answer card as text and Markdown, for the clipboard and a conversation's export (files, not the pages' words).
   'shared/answer-ui/text.ts',
   // A message on its way, its files listed as the server lists them (split off again before it shows).

@@ -337,7 +337,8 @@ On a Mac, the app puts the command on your PATH by itself.
   ([research](docs/guide/08-research.md)). In the desktop apps that browser runs inside the app, with nothing to install.
 - **A browser of your own** in the desktop app: tabs, an address bar that finds your tabs, bookmarks and history by
   what a page is about, an ad and tracker blocker that hides cookie banners, private tabs, pages translated into your
-  language, reader view, highlights that are still there when you come back, a right click on a picture to copy or
+  language, reader view, highlights that are still there when you come back, **Tell me when…** watches on any part of a
+  page with price and back-in-stock alerts on your phone, a right click on a picture to copy or
   translate its text, remove its background or make it larger on your computer, bookmarks and history brought in from
   your other browsers, Chrome extensions, and a page you can hand to an agent, to ask about or to work on in your
   sign-in, with a stop before it sends or deletes anything ([the browser](docs/guide/07-web.md)).

@@ -28,6 +28,7 @@ Tout ce pour quoi un agent attend votre réponse, de toutes les sessions de cett
 - **Une question d’app** : une exécution de l’une de vos apps en attente à une étape **Interroger une personne**.
 - **Un commentaire de quelqu’un avec qui vous avez partagé un projet ou un élément** : « Maria a commenté « Thèse, chapitre 3 » », avec ce qu’elle a écrit, jusqu’à ce que vous ou un agent répondiez, ou que le commentaire soit résolu. **Ouvrir** ouvre le document, l’image, la vidéo ou le son.
 - **Les appels retenus dans la Boîte d’envoi** : un agent a appelé l’outil d’un compte connecté que vous avez réglé sur Demander d’abord, par exemple un outil qui envoie un e-mail. Ils passent en premier, sous **Boîte d’envoi**.
+- **Une surveillance de votre propre navigation qui s’est déclenchée** : une page dont vous avez demandé à [avoir des nouvelles](/guide/web#tell-me-when) a changé comme vous l’aviez indiqué (« Le prix est passé de 329 € à 289 € »). **Ouvrir** affiche la surveillance ; **Ignorer** fait disparaître la ligne. Les agents qui lisent votre boîte de réception ne voient pas ces lignes.
 
 Chaque élément indique dans quelle session il attend (avec l’icône de l’agent) et depuis combien de temps.
 
@@ -124,6 +125,8 @@ Une session qui travaille sur un objectif envoie une seule notification pour cha
 - « Objectif arrêté à sa limite : … », avec la limite (« Il a utilisé ses 12 tours », « Il a dépensé 10,00 $ sur 10,00 $ ») ;
 - « Objectif atteint : … », avec l’objectif ;
 - « L’objectif n’a pas été défini : … », quand une session que vous avez démarrée avec **Objectif** n’a pas pu en avoir un (un sous-agent Hydor, le mode Planifier, aucun message à prendre comme objectif).
+
+Une [surveillance de votre propre navigation](/guide/web#tell-me-when) dit en une phrase ce qui a changé sur la page, sous le titre de la page ; appuyer dessus ouvre vos surveillances.
 
 L’exécution d’une tâche planifiée dit comment elle s’est passée, en une ligne écrite par l’agent. Une exécution sans rien de nouveau à signaler reste silencieuse, une exécution en échec vous le dit toujours, une exécution bloquée affiche « Bloquée : … », et une tâche mise en pause après plusieurs échecs de suite le dit aussi ([Tâches planifiées](/guide/tasks)).
 

@@ -28,6 +28,7 @@ Todo aquello por lo que un agente espera tu respuesta, de todas las sesiones de 
 - **Una pregunta de una app**: una ejecución de una de tus apps que espera en un paso **Preguntar a una persona**.
 - **Un comentario de alguien con quien compartiste un proyecto o algo**: "María comentó en “Tesis, capítulo 3”", con lo que escribió, hasta que tú o un agente respondan o se resuelva. **Abrir** abre el documento, la imagen, el video o el sonido.
 - **Llamadas en espera en la Bandeja de salida**: un agente llamó a una herramienta de una cuenta conectada que configuraste en Preguntar primero, como una que envía un correo. Aparecen primero, bajo **Bandeja de salida**.
+- **Una vigilancia de tu propia navegación que se activó**: una página sobre la que pediste [que te avisaran](/guide/web#tell-me-when) cambió de la forma que indicaste ("Price went from €329 to €289"). **Abrir** muestra la vigilancia; **Descartar** quita la línea. A los agentes que leen tu bandeja de entrada no se les muestran estas líneas.
 
 Cada elemento indica en qué sesión espera (con el icono del agente) y cuánto tiempo lleva esperando.
 
@@ -124,6 +125,8 @@ Una sesión que trabaja en un objetivo envía un aviso por cada cosa que te nece
 - “Objetivo detenido en su límite: …”, con el límite (“Ejecutó sus 12 rondas”, “Gastó 10,00 US$ de sus 10,00 US$”);
 - “Objetivo alcanzado: …”, con el objetivo;
 - “No se estableció el objetivo: …”, cuando una sesión que empezaste con **Objetivo** no pudo tenerlo (un subagente de Hydor, el modo Planificar, ningún mensaje que tomar como objetivo).
+
+Una [vigilancia de tu propia navegación](/guide/web#tell-me-when) dice en una frase qué cambió en la página, bajo el título de la página; al pulsarla se abren tus vigilancias.
 
 La ejecución de una tarea programada dice cómo salió, en una línea que escribió el agente. Una ejecución sin nada nuevo que contar no avisa, una ejecución fallida siempre te avisa, una ejecución bloqueada dice “Bloqueada: …”, y una tarea pausada tras varios fallos seguidos lo indica ([Tareas programadas](/guide/tasks)).
 

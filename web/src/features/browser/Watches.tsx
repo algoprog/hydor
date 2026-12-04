@@ -97,8 +97,8 @@ function ChoiceFields({ value, onChange }: { value: Choices; onChange: (v: Choic
         <div className="mt-1 text-[12px] text-fg-3">{readingOf(rule)}</div>
         {rule.kind === 'words' && <div className="mt-0.5 text-[12px] text-fg-3">When the part changes, the helper model reads its old and new text to judge this, at most 6 times a day.</div>}
       </Field>
-      <Field label="Check">
-        <select value={value.every} onChange={(e) => onChange({ ...value, every: Number(e.target.value) })} aria-label="Check" className={cx(inputCls, 'text-[13.5px]')}>
+      <Field label="How often">
+        <select value={value.every} onChange={(e) => onChange({ ...value, every: Number(e.target.value) })} aria-label="How often" className={cx(inputCls, 'text-[13.5px]')}>
           {!EVERY.some(([m]) => m === value.every) && <option value={value.every}>{`${value.every} min`}</option>}
           {EVERY.map(([m, label]) => (
             <option key={m} value={m}>
@@ -249,7 +249,7 @@ function useProductChoice(picked: Picked | null, condition: string, setCondition
   }
   const fields = product && choice && (
     <>
-      <Field label="Watch">
+      <Field label="Alert me about">
         <Segmented
           size="sm"
           value={what}
@@ -344,7 +344,7 @@ function NewWatch({ draft }: { draft: WatchDraft }) {
           Cancel
         </Button>
         <Button type="submit" size="sm" variant="primary" icon={<BellRing size={14} />} disabled={!ready || saving}>
-          Watch
+          Start watching
         </Button>
       </div>
     </form>

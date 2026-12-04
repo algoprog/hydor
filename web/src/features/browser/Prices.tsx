@@ -135,7 +135,7 @@ function Alerts({ p }: { p: ProductState }) {
             )}
             <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" aria-label="Tell me when the price is below" className={cx(inputCls, 'tnum h-8.5 min-w-0 flex-1 text-[13px]')} />
             <Button type="submit" size="sm" variant="primary" disabled={busy || limit === null || limit <= 0}>
-              Watch
+              Start watching
             </Button>
           </div>
         </form>
@@ -201,14 +201,14 @@ export function ProductChip({ tab }: { tab: BrowserTab }) {
           {p.low?.price !== undefined && p.high?.price !== undefined && (
             <div className="flex gap-4 text-[12px] text-fg-3">
               <span>
-                <span>Lowest</span>{' '}
+                <span>Lowest price</span>{' '}
                 <span translate="no" className="tnum font-medium text-fg">
                   {formatMoney(p.low.price, p.low.currency)}
                 </span>{' '}
                 <span translate="no">{day(p.low.at)}</span>
               </span>
               <span>
-                <span>Highest</span>{' '}
+                <span>Highest price</span>{' '}
                 <span translate="no" className="tnum font-medium text-fg">
                   {formatMoney(p.high.price, p.high.currency)}
                 </span>{' '}

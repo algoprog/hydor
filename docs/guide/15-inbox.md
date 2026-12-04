@@ -28,6 +28,7 @@ Everything an agent is waiting on you for, from every session on this machine, i
 - **An app's question**: a run of one of your apps waiting at an **Ask a person** step.
 - **A comment from someone you shared a project or a thing with**: "Maria commented on “Thesis, chapter 3”", with what they wrote, until you or an agent reply or it is resolved. **Open** opens the document, the picture, the video or the sound.
 - **Calls held in the Outbox**: an agent called a connected account's tool you set to Ask first, such as one that sends an email. They come first, under **Outbox**.
+- **A watch of your own browsing that fired**: a page you asked to [hear about](/guide/web#tell-me-when) changed the way you said ("Price went from €329 to €289"). **Open** shows the watch; **Dismiss** puts the line away. Agents who read your inbox are not shown these.
 
 Each item shows which session it waits in (with the agent's icon) and how long it has waited.
 
@@ -124,6 +125,8 @@ A session working on a goal sends one notice for each thing that needs you or en
 - "Goal stopped at its limit: …", with the limit ("It ran its 12 rounds", "It spent $10.00 of its $10.00");
 - "Goal reached: …", with the goal;
 - "The goal was not set: …", when a session you started with **Goal** could not have it (a Hydor subagent, Plan mode, no message to take as the goal).
+
+A [watch of your own browsing](/guide/web#tell-me-when) says in one sentence what changed on the page, under the page's title; pressing it opens your watches.
 
 A scheduled task's run says how it went, in a line the agent wrote. A run with nothing new to report stays quiet, a failed run always tells you, a blocked run reads "Blocked: …", and a task paused after failures in a row says so ([Scheduled tasks](/guide/tasks)).
 
