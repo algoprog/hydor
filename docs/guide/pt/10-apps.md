@@ -123,7 +123,7 @@ Cada edição faz cerca de vinte perguntas rápidas ao modelo auxiliar e busca n
 
 ### Instalar ou desinstalar um app pronto
 
-Um app pronto que você não usa pode sair: abra-o, depois **Mais** (⋯) → **Desinstalar**, e confirme. Ele sai de **Seus apps**, os agentes deixam de executá-lo nas suas sessões e ele fica esperando em **Apps prontos para instalar** na página Apps. As execuções dele permanecem.
+Um app pronto que você não usa pode sair: abra-o, depois **Mais** (⋯) → **Desinstalar**, e confirme. Ele sai de **Seus apps**, os agentes deixam de executá-lo nas suas sessões e ele fica esperando em **Apps prontos para instalar** na página Apps. As execuções dele permanecem, assim como o que ele guardou (os artigos da Lista de leitura, por exemplo): a página dele mostra **Ainda guardados** com a quantidade de registros, a lista deles e **Baixar CSV**.
 
 Para tê-lo de volta, clique no cartão dele ali. Um cartão mostra o que o app é antes de qualquer mudança: o que ele faz, **O que ele pergunta a você** (as perguntas opcionais marcadas), **O que você recebe**, **Como funciona** em palavras simples e **Os agentes podem usá-lo**, com um interruptor. **Instalar** o coloca de volta entre seus apps e o abre. A página dele diz "Você o desinstalou", também com **Instalar**.
 
