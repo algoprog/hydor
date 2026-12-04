@@ -43,7 +43,7 @@ import { addNote, dropNotes } from './notes.ts';
 import { parseExtra, sessionExtra, setSessionExtra } from './sessionExtra.ts';
 import type { SessionExtra } from '../shared/features.ts';
 import { approvalKind, quickAnswer, type InboxItem } from '../shared/inbox.ts';
-import { accountById, accountEnv, accountOfPath, accountPool, apiCreditOn, apiKeyOf, autoSwitchOn, claudeTranscriptOf, clearWay, grokSessionMove, historyMoves, moveAcross, ownMcpServers, shareTrust } from './accounts.ts';
+import { accountById, accountEnv, accountOfPath, accountPool, apiCreditOn, apiKeyOf, autoSwitchOn, claudeTranscriptOf, clearRefused, clearWay, grokSessionMove, historyMoves, moveAcross, noteRefused, ownMcpServers, shareTrust, subscriptionRefused } from './accounts.ts';
 import { deletePath } from './files.ts';
 import { AcpLive, acpAgent, acpAgents, acpSessionOf, acpTranscriptPath, ACP_DIR, CONSOLE_ID, findCommand } from './agents/acp.ts';
 import { DEFAULT_MODE, modeMenu, type AcpMode } from './agents/acp-modes.ts';
@@ -306,13 +306,13 @@ async function withNotes(key: string, text: string, said: string | null = text, 
  * What a session that moved to another account at a usage limit is told of its own subagents that stopped (at the limit,
  * or cut off by the move): Claude Code keeps each one's work, and a message to it continues it from there.
  */
-export function subagentsLine(names: string[]): string {
+export function subagentsLine(names: string[], at = 'at that limit'): string {
   if (!names.length) return '';
   const quoted = names.map((n) => `"${n}"`);
   const list = quoted.length > 1 ? `${quoted.slice(0, -1).join(', ')} and ${quoted[quoted.length - 1]}` : quoted[0];
   return names.length > 1
-    ? ` Your subagents ${list} stopped at that limit and can go on now: send each one a message (SendMessage) to continue it from where it stopped, or start it again if that fails.`
-    : ` Your subagent ${list} stopped at that limit and can go on now: send it a message (SendMessage) to continue it from where it stopped, or start it again if that fails.`;
+    ? ` Your subagents ${list} stopped ${at} and can go on now: send each one a message (SendMessage) to continue it from where it stopped, or start it again if that fails.`
+    : ` Your subagent ${list} stopped ${at} and can go on now: send it a message (SendMessage) to continue it from where it stopped, or start it again if that fails.`;
 }
 
 /** A model family as people know it ("Fable" for fable). */
@@ -321,9 +321,10 @@ const familyName = (family: string) => family.charAt(0).toUpperCase() + family.s
 /**
  * How a session whose turn its plan's usage limit stopped carries on (SessionManager.afterLimit): with another account
  * (`to`, by its name), on API credit, by itself once the limit lifts (`at`), or by other means (a message moved it
- * first, or a turn got through). A session its account's sign-out stopped moves the same way (`signedOut`).
+ * first, or a turn got through). A session its account's sign-out stopped moves the same way (`signedOut`), and so does one
+ * whose Claude subscription Claude Code refused (`subscriptionRefused`), which may also wait for an account to have room.
  */
-export type LimitAfter = { goes: 'account'; to: string; signedOut?: boolean; subscriptionRefused?: boolean } | { goes: 'credit' } | { goes: 'resume'; at: number } | { goes: 'on' };
+export type LimitAfter = { goes: 'account'; to: string; signedOut?: boolean; subscriptionRefused?: boolean } | { goes: 'credit'; subscriptionRefused?: boolean } | { goes: 'resume'; at: number; subscriptionRefused?: boolean } | { goes: 'on' };
 
 /** How long a session moving by itself onto another account waits at most for the one before it to show its cost there. */
 const ARRIVAL_MS = 90_000;
@@ -338,8 +339,11 @@ const START_WAIT_MS = 6_000;
 /** How long a session that was picked an account for counts as starting there (its process counts by then), and the points of usage a session at work counts for when the least used account is picked. */
 const STARTING_MS = 15_000;
 const BUSY_POINTS = 3;
-/** How long a subscription the provider just refused is passed over when a session automatically changes accounts. */
-const SUBSCRIPTION_REFUSAL_MS = 15 * 60_000;
+/**
+ * How long a session whose Claude subscription was refused waits before it looks again for an account, when it has none to
+ * move to and no account says when it has room (the scheduler brings that forward once one has).
+ */
+export const REFUSED_LOOK_MS = 60 * 60_000;
 /** What a session that waits out a usage limit is told by its notice: an account with room it does not move to, kept for the sessions moved there lately. */
 export type LimitKept = { name: string; sessions: number };
 
@@ -1202,7 +1206,6 @@ export class SessionManager extends EventEmitter {
     if (!this.userStopped.has(key)) needSignIn({ agent, account, session: key });
   }
 
-  private subscriptionRefusals?: Map<string | undefined, number>;
   private subscriptionEnds?: Map<string, number>;
   private subscriptionRecoveries?: Map<string, Promise<LimitAfter | null>>;
 
@@ -1211,21 +1214,44 @@ export class SessionManager extends EventEmitter {
     return (this.subscriptionEnds?.get(key) ?? -1) >= since;
   }
 
-  /** A subscription rejection has no reset time and signing in again may not fix it. Try another subscription. */
+  /**
+   * Whether Claude Code refused the subscription of this Claude account and nothing since shows it works again (accounts.ts
+   * subscriptionRefused, kept across restarts). Such an account is passed over wherever one is picked for a session or a
+   * session is kept on one, as one signed out is: its usage reads as room (no limits at all), so it drew every session that
+   * needed an account while the others were at their limits, and turned each away.
+   */
+  private refusedSubscription(agent: AccountAgent, id: string | undefined, u: AgentUsage | null | undefined = this.lastUsageOf(agent, id)): boolean {
+    return agent === 'claude' && subscriptionRefused(this.db, id, u);
+  }
+
+  /** Whether Claude Code refused the subscription of the account this session runs as, and nothing since shows it works again. */
+  refusedHere(key: string): boolean {
+    const agent = this.accountAgentOf(key);
+    return !!agent && this.refusedSubscription(agent, this.accountOf(key));
+  }
+
+  /**
+   * Claude Code refused the subscription the session runs as. That has no reset time and signing in again may not fix it:
+   * the account is passed over from now on (refusedSubscription), and the session tries another subscription, one whose
+   * usage shows room for its model. With none now it waits for one (waitForAccount) rather than stay stopped.
+   */
   private afterSubscriptionRefusal(l: Live) {
     const { key, account } = l;
     if (l.apiCredit || this.lives.get(key) !== l) return;
     const at = Date.now();
-    (this.subscriptionRefusals ??= new Map()).set(account, at);
+    noteRefused(this.db, account, at);
+    // Read now: how its usage looks while refused tells when it works again.
+    void this.usageOf('claude', account, 0).catch(() => {});
     (this.subscriptionEnds ??= new Map()).set(key, at);
     if (!autoSwitchOn(this.db) || this.switching.has(key)) return;
     const recoveries = (this.subscriptionRecoveries ??= new Map());
     this.switching.add(key);
     const current = () => this.lives.get(key) === l && l.adapter.state.status === 'error' && !this.userStopped.has(key) && !this.external.get(key);
-    const after = this.inTurn('claude', async (): Promise<{ value: LimitAfter | null; arrived?: Promise<void> }> => {
+    const after = this.inTurn('claude', async (): Promise<{ value: LimitAfter | 'none' | null; arrived?: Promise<void> }> => {
       if (!current()) return { value: null };
       const to = await this.freeAccount('claude', account, this.familyOf(key), false, true, true);
-      if (!to || !current() || !autoSwitchOn(this.db)) return { value: null };
+      if (!current() || !autoSwitchOn(this.db)) return { value: null };
+      if (!to) return { value: 'none' };
       await this.carryOver(key, account, to.id, 'subscription');
       if (this.userStopped.has(key) || !this.exists(key)) return { value: null };
       const arrived = this.landed('claude', to, key);
@@ -1240,15 +1266,40 @@ export class SessionManager extends EventEmitter {
         throw e;
       }
       return { value: { goes: 'account', to: this.accountName('claude', to.id), subscriptionRefused: true }, arrived };
-    }).catch((e: Error) => {
-      this.emit('toast', { level: 'error', text: `${this.summary(key)?.title ?? 'A session'}: could not switch accounts: ${e.message}` });
-      return null;
-    }).finally(() => {
-      recoveries.delete(key);
-      this.switching.delete(key);
-    });
+    })
+      .then((v) => (v === 'none' ? this.waitForAccount(key, l) : v))
+      .catch((e: Error) => {
+        this.emit('toast', { level: 'error', text: `${this.summary(key)?.title ?? 'A session'}: could not switch accounts: ${e.message}` });
+        return null;
+      })
+      .finally(() => {
+        recoveries.delete(key);
+        this.switching.delete(key);
+      });
     recoveries.set(key, after);
     this.limitAfter.set(key, { at, after });
+  }
+
+  /**
+   * A session whose Claude subscription was refused, with no other account to move to now: it waits for one rather than stay
+   * stopped (it once sat stopped for ten hours while another account's limit had long reset). On API credit when that is how
+   * it would run now (Use API credit at a limit), at once; else, with Resume after usage limits on, by itself a minute after
+   * the first account it can move to has room again (limitLiftsAt, never the refused one), or in an hour when none says. It
+   * then moves there (continueAfterLimit). Meanwhile it counts as stopped by its account (limitStopped), so a turn its
+   * program starts by itself and gets nowhere with does not end the wait. Null when it stays stopped.
+   */
+  private async waitForAccount(key: string, l: Live): Promise<LimitAfter | null> {
+    const stays = () => this.lives.get(key) !== l || this.userStopped.has(key) || !!this.external.get(key) || !this.onLimited;
+    if (stays()) return null;
+    const credit = !!(await this.creditKey(l.account, this.familyOf(key)));
+    if (stays() || (!credit && kvGet(this.db, 'auto_resume') !== '1')) return null;
+    l.adapter.limitStopped = true;
+    const now = Date.now();
+    const lifts = credit ? null : this.limitLiftsAt(key);
+    this.onLimited!(key, typeof lifts === 'number' ? Math.max(lifts + 60_000, now + 5_000) : now + (lifts === null ? 5_000 : REFUSED_LOOK_MS));
+    const next = this.resumeLookup?.(key);
+    if (!next) return null;
+    return credit ? { goes: 'credit', subscriptionRefused: true } : { goes: 'resume', at: next, subscriptionRefused: true };
   }
 
   /** How each session's turn stopped by its account carries on (`at`: when that turn ended). */
@@ -1687,9 +1738,12 @@ export class SessionManager extends EventEmitter {
       const a = this.arriving.get(key);
       if (a && ++a.reports >= 2) a.done();
     });
-    adapter.on('result', async (_result: unknown, replay?: boolean) => {
+    adapter.on('result', async (result: unknown, replay?: boolean) => {
       // Its turn is over: what it cost is in its account's usage (one moved by itself is no longer waited for).
       if (!replay) this.arriving.get(key)?.done();
+      // An answer from the model shows its account's Claude subscription works: one refused before is passed over no more.
+      const r = result as { is_error?: boolean; usage?: { output_tokens?: number } } | undefined;
+      if (!replay && adapter.agent === 'claude' && !this.lives.get(key)?.apiCredit && !r?.is_error && (r?.usage?.output_tokens ?? 0) > 0) clearRefused(this.db, this.lives.get(key)?.account);
       if (!replay && this.userStopped.has(key)) adapter.limitStopped = false;
       if (!adapter.limitStopped) {
         this.limitHits.delete(key);
@@ -2361,6 +2415,8 @@ export class SessionManager extends EventEmitter {
 
   /** A person picked another account for a session (the Account chip): it moves there, and its Hydor subagents follow. */
   async pickAccount(key: string, id: string) {
+    // Picked by you: one whose Claude subscription was refused is tried again (a refusal marks it again).
+    if (this.accountAgentOf(key) === 'claude') clearRefused(this.db, id === OWN_ACCOUNT ? undefined : id);
     await this.moveToAccount(key, id === OWN_ACCOUNT ? undefined : id);
     setSessionExtra(this.db, key, { account: id });
   }
@@ -2373,11 +2429,11 @@ export class SessionManager extends EventEmitter {
     const agent = this.accountAgentOf(key);
     if (!agent) return undefined;
     // For the session's model: a limit of another model alone does not hold it back, and an account whose plan turned
-    // that model away has no reset to wait for.
+    // that model away has no reset to wait for, nor has one whose subscription Claude Code refused (it reads as room).
     const family = this.familyOf(key);
     const mine = this.accountOf(key);
     const lifts = (account?: string) => {
-      if (this.refusesModel(agent, account, family)) return undefined;
+      if (this.refusesModel(agent, account, family) || this.refusedSubscription(agent, account)) return undefined;
       const u = this.lastUsageOf(agent, account);
       // Another account counts only as one the session could move to by itself: signed in, and not kept for the sessions
       // moved there lately (the session waits for the next account back meanwhile).
@@ -2467,8 +2523,9 @@ export class SessionManager extends EventEmitter {
 
   /**
    * A signed-in account of the agent with usage left for a session on that model family (other than `except`; null: any),
-   * the least used first; null when there is none. One that is signed out is passed over, and one whose plan turned that
-   * model away. A limit of another model alone does not count, unless `anyLimit` (for subagents whose model is not known).
+   * the least used first; null when there is none. One that is signed out is passed over, one whose plan turned that
+   * model away, and one whose subscription Claude Code refused. A limit of another model alone does not count, unless
+   * `anyLimit` (for subagents whose model is not known).
    * For a session that starts (`starts`) the readings are those of usageSoon, and it counts on the account found at once
    * (startsAs), before another start looks.
    */
@@ -2482,18 +2539,13 @@ export class SessionManager extends EventEmitter {
     starts = false,
   ): Promise<{ id: string | undefined; used: number } | null> {
     const counts = anyLimit ? null : family;
-    const pool = accountPool(this.db, agent).filter(
-      (id) =>
-        (except === null || id !== except) &&
-        !(family && this.refusesModel(agent, id, family)) &&
-        !(agent === 'claude' && Date.now() - (this.subscriptionRefusals?.get(id) ?? -Infinity) < SUBSCRIPTION_REFUSAL_MS),
-    );
+    const pool = accountPool(this.db, agent).filter((id) => (except === null || id !== except) && !(family && this.refusesModel(agent, id, family)));
     // Read side by side: a reading may start its program, and one after the other they would hold up the message.
     const read = await Promise.all(pool.map(async (id) => ({ id, u: await (starts ? this.usageSoon(agent, id) : this.usageOf(agent, id)) })));
     let best: { id: string | undefined; used: number; rank: number[] } | null = null;
     for (const { id, u } of read) {
-      // What its program just said of its sign-in counts too.
-      if (isSignedOut(agent, id) || SessionManager.usedUp(u, counts)) continue;
+      // What its program just said of its sign-in counts too, and a refused subscription (read now: it may work again).
+      if (isSignedOut(agent, id) || SessionManager.usedUp(u, counts) || (agent === 'claude' && subscriptionRefused(this.db, id, u))) continue;
       if (subscriptionOnly && !u?.windows.some((w) => w.usedPercent != null && limitHolds(w.model, counts))) continue;
       // A session moving by itself passes over an account kept for the sessions moved there lately (keptFor).
       if (byItself && this.keptFor(agent, id, u, counts) !== null) continue;
@@ -2539,10 +2591,10 @@ export class SessionManager extends EventEmitter {
   /**
    * The account a new session runs as (undefined: the program's own). With none picked, Automatic: one that is signed in
    * and has usage left for its model, the least used first, whichever it is. One picked is kept while it can take the
-   * session: signed out, at a limit that holds its model back or on a plan that turned the model away, it gives way to
-   * one that can. When none can, the one whose limit lifts first, so the session waits there, its notice saying when it
-   * continues. With Switch accounts at a limit off the app picks none by how used it is: the one picked, else the first
-   * signed in.
+   * session: signed out, at a limit that holds its model back, on a plan that turned the model away or with its Claude
+   * subscription refused, it gives way to one that can. When none can, the one whose limit lifts first, so the session
+   * waits there, its notice saying when it continues. With Switch accounts at a limit off the app picks none by how used
+   * it is: the one picked, else the first signed in.
    */
   async accountToStart(agent: AccountAgent, picked: string | undefined, family: string | null): Promise<string | undefined> {
     const own = picked === OWN_ACCOUNT;
@@ -2560,7 +2612,7 @@ export class SessionManager extends EventEmitter {
     // One that cannot be read keeps the benefit of the doubt.
     const takes = async (id: string | undefined) => {
       const u = await this.usageSoon(agent, id, CHOSEN_READING_MS);
-      return !isSignedOut(agent, id) && !u?.signedOut && !this.refusesModel(agent, id, family) && !(u?.ok && SessionManager.usedUp(u, family));
+      return !isSignedOut(agent, id) && !u?.signedOut && !this.refusesModel(agent, id, family) && !(u?.ok && SessionManager.usedUp(u, family)) && !this.refusedSubscription(agent, id, u);
     };
     if (picked && (await takes(want))) return want;
     let account: string | undefined;
@@ -2573,7 +2625,7 @@ export class SessionManager extends EventEmitter {
     }
     if (chosen) return account;
     const back = this.backFirst(agent, family);
-    return back ? back.id : picked && !isSignedOut(agent, want) ? want : this.firstSignedIn(agent);
+    return back ? back.id : picked && !isSignedOut(agent, want) && !this.refusedSubscription(agent, want) ? want : this.firstSignedIn(agent);
   }
 
   /**
@@ -2591,7 +2643,9 @@ export class SessionManager extends EventEmitter {
   private firstSignedIn(agent: AccountAgent): string | undefined {
     const pool = accountPool(this.db, agent);
     const inNow = pool.filter((id) => !isSignedOut(agent, id) && !this.lastUsageOf(agent, id)?.signedOut);
-    if (inNow.length) return inNow[0];
+    // One whose Claude subscription was refused only when it is the only one signed in.
+    const usable = inNow.filter((id) => !this.refusedSubscription(agent, id));
+    if (inNow.length) return (usable.length ? usable : inNow)[0];
     if (isAcpAccountAgent(agent)) return undefined;
     const last = this.db.prepare('select account from app_sessions where agent = ? order by updated_at desc limit 1').get(agent) as { account: string | null } | undefined;
     return pool.includes(last?.account ?? undefined) ? (last?.account ?? undefined) : undefined;
@@ -2599,13 +2653,13 @@ export class SessionManager extends EventEmitter {
 
   /**
    * The agent's accounts in the order the app's own quick questions and Custom's plan models ask them: those signed in with
-   * usage left, then those at a limit, then those signed out, each in the order they were added (a steady order: a
-   * conversation that changed accounts between its steps would be read afresh by each). With Switch accounts at a limit
-   * off, only the first.
+   * usage left, then those at a limit, then those signed out or whose Claude subscription was refused, each in the order
+   * they were added (a steady order: a conversation that changed accounts between its steps would be read afresh by each).
+   * With Switch accounts at a limit off, only the first.
    */
   accountsInOrder(agent: 'claude' | 'codex' | 'grok'): (string | undefined)[] {
     const at = (id: string | undefined) => {
-      if (isSignedOut(agent, id)) return 2;
+      if (isSignedOut(agent, id) || this.refusedSubscription(agent, id)) return 2;
       const lim = this.lastUsageOf(agent, id)?.limited;
       return lim && (lim.resetsAt == null || lim.resetsAt > Date.now()) ? 1 : 0;
     };
@@ -2716,7 +2770,7 @@ export class SessionManager extends EventEmitter {
     const mine = this.accountOf(key);
     const family = this.familyOf(key);
     for (const id of accountPool(this.db, agent)) {
-      if (id === mine || isSignedOut(agent, id) || (family && this.refusesModel(agent, id, family))) continue;
+      if (id === mine || isSignedOut(agent, id) || (family && this.refusesModel(agent, id, family)) || this.refusedSubscription(agent, id)) continue;
       const u = this.lastUsageOf(agent, id);
       if (SessionManager.usedUp(u, family)) continue;
       const n = this.keptFor(agent, id, u, family);
@@ -2732,7 +2786,7 @@ export class SessionManager extends EventEmitter {
   private backFirst(agent: AccountAgent, family: string | null): { id: string | undefined } | null {
     let best: { id: string | undefined; at: number } | null = null;
     for (const id of accountPool(this.db, agent)) {
-      if (isSignedOut(agent, id) || (family && this.refusesModel(agent, id, family))) continue;
+      if (isSignedOut(agent, id) || (family && this.refusesModel(agent, id, family)) || this.refusedSubscription(agent, id)) continue;
       const at = SessionManager.liftsAt(this.lastUsageOf(agent, id), family);
       if (typeof at === 'number' && (!best || at < best.at)) best = { id, at };
     }
@@ -2915,8 +2969,9 @@ export class SessionManager extends EventEmitter {
   }
 
   /**
-   * Before a message goes to a session whose account is signed out, or whose usage says it is at the limit, with Switch
-   * accounts on: another account with usage left takes it first, so the message is not turned away.
+   * Before a message goes to a session whose account is signed out, whose usage says it is at the limit, or whose Claude
+   * subscription was refused, with Switch accounts on: another account with usage left takes it first, so the message is
+   * not turned away.
    */
   private async switchBeforeSend(key: string) {
     const agent = this.accountAgentOf(key);
@@ -2928,10 +2983,10 @@ export class SessionManager extends EventEmitter {
     // One that was signed out is read again first, as it may have been signed in since.
     if (accountPool(this.db, agent).length > 1) await (isSignedOut(agent, from) ? this.usageOf(agent, from, 15_000) : this.usageSoon(agent, from));
     const out = isSignedOut(agent, from);
-    // At a limit that holds back the session's model, or on a plan that turned that model away.
+    // At a limit that holds back the session's model, on a plan that turned that model away, or on a refused subscription.
     const family = this.familyOf(key);
     const lim = this.lastUsageOf(agent, from)?.limited;
-    if (!out && !(lim && limitHolds(lim.model, family)) && !this.refusesModel(agent, from, family)) return;
+    if (!out && !(lim && limitHolds(lim.model, family)) && !this.refusesModel(agent, from, family) && !this.refusedSubscription(agent, from)) return;
     this.switching.add(key);
     try {
       if (out) await this.leaveSignedOut(key, agent, from);
@@ -2981,19 +3036,23 @@ export class SessionManager extends EventEmitter {
     const family = this.familyOf(key);
     const refused = this.refusesModel(agent, from, family) ? family : null;
     const own = await this.usageOf(agent, from, 60_000);
-    if (!refused && !SessionManager.usedUp(own, family)) return 'send';
-    const out = !refused && (own?.signedOut || isSignedOut(agent, from));
+    // Its Claude subscription refused: its usage reads as room it does not have.
+    const unpaid = !refused && this.refusedSubscription(agent, from, own);
+    if (!refused && !unpaid && !SessionManager.usedUp(own, family)) return 'send';
+    const out = !refused && !unpaid && (own?.signedOut || isSignedOut(agent, from));
     const move = async (): Promise<{ value: 'goal' | 'send' | null; arrived?: Promise<void> }> => {
       const to = await this.freeAccount(agent, from, family, false, byItself);
       if (!to) return { value: null };
       const stopped = this.subagentsToContinue(key);
-      const goes = await this.carryOver(key, from, to.id, refused ? 'model' : out ? 'signedout' : 'limit');
+      const goes = await this.carryOver(key, from, to.id, refused ? 'model' : unpaid ? 'subscription' : out ? 'signedout' : 'limit');
       // Its next message says so: the agent may be waiting for the old account's reset, for itself or its subagents.
       this.moveNotes.set(
         key,
         refused
           ? `${this.accountName(agent, from)}'s plan does not include ${familyName(refused)}, so this session now runs on ${this.accountName(agent, to.id)}, which has usage left.${subagentsLine(stopped)}`
-          : out
+          : unpaid
+            ? `Claude Code could not use ${this.accountName(agent, from)}'s subscription, so this session now runs on ${this.accountName(agent, to.id)}, which has usage left.${subagentsLine(stopped, 'with it')}`
+            : out
             ? `${this.accountName(agent, from)} is signed out, so this session now runs on ${this.accountName(agent, to.id)}, which has usage left.${subagentsLine(stopped)}`
             : `${this.accountName(agent, from)} reached its usage limit, so this session now runs on ${this.accountName(agent, to.id)}, which has usage left.${subagentsLine(stopped)}`,
       );
@@ -3003,8 +3062,9 @@ export class SessionManager extends EventEmitter {
     if (moved) return moved;
     if (agent === 'claude' && (await this.toCredit(key))) return 'send';
     // Nowhere to go while a reading that worked says its own account is still at the limit (or its plan turned the model
-    // away): continued by itself, its message would only be turned away, so it waits for the next account back. Yours goes.
-    return byItself && (refused || own?.ok) ? 'wait' : 'send';
+    // away, or its subscription was refused): continued by itself, its message would only be turned away, so it waits for
+    // the next account back. Yours goes.
+    return byItself && (refused || unpaid || own?.ok) ? 'wait' : 'send';
   }
 
   /** What a session that moved to another account before a message is told with that message. */
@@ -3029,7 +3089,7 @@ export class SessionManager extends EventEmitter {
     if (!keys.some(Boolean)) return null;
     // For the model it runs: a limit of another model alone leaves the plan, and a plan that turned that model away does not.
     const own = await this.usageOf('claude', account);
-    if (!own?.ok || (!SessionManager.usedUp(own, family) && !this.refusesModel('claude', account, family))) return null;
+    if (!own?.ok || (!SessionManager.usedUp(own, family) && !this.refusesModel('claude', account, family) && !this.refusedSubscription('claude', account, own))) return null;
     if (autoSwitchOn(this.db) && (await this.freeAccount('claude', account, family))) return null;
     return keys.find(Boolean) ?? null;
   }
@@ -3060,7 +3120,7 @@ export class SessionManager extends EventEmitter {
       const from = this.accountOf(key);
       const family = this.familyOf(key);
       const own = await this.usageOf('claude', from, 600_000);
-      if (own?.ok && !SessionManager.usedUp(own, family) && !this.refusesModel('claude', from, family)) {
+      if (own?.ok && !SessionManager.usedUp(own, family) && !this.refusesModel('claude', from, family) && !this.refusedSubscription('claude', from, own)) {
         if (this.lives.get(key) === l && l.adapter.state.status === 'idle') await this.stopAndWait(key);
         return;
       }

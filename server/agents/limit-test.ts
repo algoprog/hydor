@@ -88,6 +88,64 @@ const tests: [string, () => void][] = [
     },
   ],
   [
+    'a refused subscription stops the session as a limit does (limitStopped) but emits subscriptionrefused, not limithit',
+    () => {
+      const t = make();
+      assert.ok(!t.a.limitStopped);
+      t.line(subscriptionRefusal);
+      t.line(refusedResult);
+      assert.equal(t.a.limitStopped, true);
+      assert.equal(t.subscriptionRefusals(), 1);
+      assert.equal(t.hits(), 0, 'no limit hit');
+      assert.equal(t.a.state.status, 'error');
+      assert.ok(!t.a.signedOut);
+    },
+  ],
+  [
+    'a refused subscription replayed sets limitStopped and emits nothing',
+    () => {
+      const t = make();
+      t.line(subscriptionRefusal, true);
+      t.line(refusedResult, true);
+      assert.equal(t.a.limitStopped, true, 'after a restart the session still counts as stopped');
+      assert.equal(t.subscriptionRefusals(), 0);
+      assert.equal(t.hits(), 0);
+      assert.equal(t.outs(), 0);
+    },
+  ],
+  [
+    'a turn with output tokens after a refused subscription clears limitStopped; a quiet turn does not',
+    () => {
+      const t = make();
+      t.line(subscriptionRefusal);
+      t.line(refusedResult);
+      assert.equal(t.a.limitStopped, true);
+      // A turn the CLI starts itself that asks the model nothing keeps the session stopped.
+      t.line({ type: 'result', is_error: false, subtype: 'success', result: '', usage: { output_tokens: 0 } });
+      assert.equal(t.a.limitStopped, true);
+      assert.equal(t.hits(), 0);
+      t.line({ type: 'user', message: { role: 'user', content: 'Try again' } });
+      t.line({ type: 'result', subtype: 'success', is_error: false, result: 'Done', usage: { output_tokens: 120 } });
+      assert.equal(t.a.limitStopped, false);
+      assert.equal(t.a.state.status, 'idle');
+      assert.equal(t.hits(), 0);
+    },
+  ],
+  [
+    'a refusal that follows a usage limit hit keeps limithit for the limit alone',
+    () => {
+      const t = make();
+      t.line(limitError);
+      t.line(failed);
+      assert.equal(t.hits(), 2);
+      t.line(subscriptionRefusal);
+      t.line(refusedResult);
+      assert.equal(t.a.limitStopped, true);
+      assert.equal(t.hits(), 2, 'the refusal adds no limit hit');
+      assert.equal(t.subscriptionRefusals(), 1);
+    },
+  ],
+  [
     'an unrelated 403 does not trigger subscription recovery',
     () => {
       const t = make();

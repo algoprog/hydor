@@ -1587,6 +1587,31 @@ test('childRepliesOf: a subagent whose account was signed out, or its Claude sub
   assert.equal(isChildNews(refused), true);
 });
 
+test('a refused Claude subscription: the parent hears it carries on by itself on another account, or with API credit, and reads it back as a notice', () => {
+  const failed = { ...newsBase, turn: newsTurn({ status: 'failed', reply: 'Claude Code can’t use your Claude subscription' }), error: 'Claude Code can’t use your Claude subscription' };
+  const head = `[The Hydor subagent "${newsBase.title}" (${newsBase.key}, ${newsBase.label}) could not use its Claude subscription and carries on`;
+  const tail = `\n(Its reply comes when it finishes, so there is no need to start its work again. child_sessions shows how it stands; the user can open it at ${newsBase.link}.)`;
+  const now = Date.UTC(2026, 10, 17, 3, 0);
+  const at = Date.UTC(2026, 10, 17, 9, 1);
+  const resume = resultMessage({ ...failed, after: { goes: 'resume', at, subscriptionRefused: true } }, now);
+  assert.equal(resume.startsWith(`${head} by itself on another account with usage left, at 09:01 UTC on 17 November (in about 6 hours).]`), true, resume);
+  assert.equal(resume.endsWith(tail), true);
+  const credit = resultMessage({ ...failed, after: { goes: 'credit', subscriptionRefused: true } }, now);
+  assert.equal(credit.startsWith(`${head} with API credit, as no other account has usage left.]`), true, credit);
+  assert.equal(credit.endsWith(tail), true);
+  // The usage limit's own wording stays for a limit.
+  const limit = resultMessage({ ...failed, after: { goes: 'resume', at } }, now);
+  assert.match(limit, /reached a usage limit and carries on by itself when the limit lifts, at 09:01 UTC/);
+  assert.match(resultMessage({ ...failed, after: { goes: 'credit' } }), /reached a usage limit and carries on with API credit, as every account is at its limit\./);
+  // A subscriptionRefused of 'on' says nothing more than it carries on.
+  assert.match(resultMessage({ ...failed, after: { goes: 'on' } }), /reached a usage limit and carries on\.\]/);
+  // The parent's conversation reads both as "carries on" notices, with nothing it wrote.
+  assert.deepEqual(childRepliesOf(resume), [{ ...newsWho, ended: 'continues', why: 'by itself on another account with usage left, at 09:01 UTC on 17 November (in about 6 hours)', text: '' }]);
+  assert.deepEqual(childRepliesOf(credit), [{ ...newsWho, ended: 'continues', why: 'with API credit, as no other account has usage left', text: '' }]);
+  assert.equal(isChildNews(resume), true);
+  assert.equal(isChildNews(credit), true);
+});
+
 test('childRepliesOf: a person’s message, or anything that only looks like news, is none', () => {
   assert.equal(childRepliesOf('Please look at the logs too'), null);
   assert.equal(childRepliesOf('[Reply from me] hello'), null);

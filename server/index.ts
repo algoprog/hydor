@@ -54,7 +54,7 @@ import { MODES as CONSOLE_MODES } from './agent/prompt.ts';
 import { describeAsk, imageSize } from './agent/media.ts';
 import { createGuestLink, guestItem, guestLinks, openGuestLink, revokeGuestLink } from './guests.ts';
 import { checkUpdates, installUpdateNow, laterUpdate, noteUserMessage, setAutoUpdate, startUpdate, updateState, watchUpdates } from './updates.ts';
-import { accountById, accountEnv, accountPool, addAccount, addedAccounts, apiCreditOn, autoSwitchOn, hasApiKey, setApiKey, removeAccount as removeAgentAccount, renameAccount, syncRoots } from './accounts.ts';
+import { accountById, accountEnv, accountPool, addAccount, addedAccounts, apiCreditOn, autoSwitchOn, clearRefused, hasApiKey, setApiKey, removeAccount as removeAgentAccount, renameAccount, syncRoots } from './accounts.ts';
 import { grokFlows } from './agents/grok.ts';
 import { antigravityControl, antigravityFlows } from './agents/antigravity.ts';
 import { acpControl, dropAcpControls, type AcpAccountAgent, type AcpAccountControl } from './agents/acp-accounts.ts';
@@ -2035,6 +2035,8 @@ const onFlow = (f: LoginFlow, account?: string) => {
   // Signed in again: its prompt goes and the sessions its sign-out stopped continue. Only a finished sign-in proves it:
   // a sign-in the service revoked can still read as signed in on this computer, so the accounts list clears nothing.
   if (f.state === 'done') markSignedIn(f.agent, account, { byPerson: true });
+  // Signed in afresh: a Claude subscription Claude Code refused before is tried again (a refusal marks it again).
+  if (f.state === 'done' && f.agent === 'claude') clearRefused(db, account);
   if (f.state === 'done' && isProgram(f.agent)) programsChanged();
   // A sign-in to Grok Build or Antigravity CLI that was not set up yet sets it up: its agent joins Settings → More agents.
   if (f.state === 'done' && isAcpAccountAgent(f.agent)) {

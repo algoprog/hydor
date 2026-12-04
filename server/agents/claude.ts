@@ -902,8 +902,10 @@ export class ClaudeLive extends LiveAdapter {
     // A turn the CLI starts by itself (a background task's notice) while the plan is still used up can end
     // without asking the model anything: that does not show the limit lifted, so the session stays stopped on it.
     const kept = this.limitStopped === true && !m.is_error && !((m.usage?.output_tokens ?? 0) > 0);
-    this.limitStopped = kept || (!!m.is_error && (this.limitStopped === true || /hit your .*limit/i.test(String(m.result ?? ''))));
-    if (!replay && this.limitStopped && !kept) this.emit('limithit');
+    // A subscription Claude Code refused stops the session as its account's limit does (it waits for an account, after a
+    // restart too), but it is no limit hit: the session manager handles it on its own ('subscriptionrefused').
+    this.limitStopped = !!subscriptionError || kept || (!!m.is_error && (this.limitStopped === true || /hit your .*limit/i.test(String(m.result ?? ''))));
+    if (!replay && this.limitStopped && !kept && !subscriptionError) this.emit('limithit');
     // Signed out ("Not logged in · Please run /login") or a token the API turned away (401): not a limit, and another
     // account may do the work. Each result decides afresh, a quiet turn the CLI starts by itself included.
     this.signedOut = !subscriptionError && !!m.is_error && !/hit your .*limit/i.test(said) && (m.api_error_status === 401 || signedOutText('claude', said));

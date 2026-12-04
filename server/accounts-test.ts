@@ -10,11 +10,12 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { accountById, accountEnv, accountPool, addAccount, claudeTranscriptOf, clearWay, grokHome, grokHomeOf, grokSessionMove, historyMoves, moveAcross, ownMcpServers, removeAccount, shareTrust } from './accounts.ts';
+import { REFUSED_NO_PLAN_RETRY_MS, REFUSED_RETRY_MS, accountById, accountEnv, accountPool, addAccount, claudeTranscriptOf, clearRefused, clearWay, grokHome, grokHomeOf, grokSessionMove, historyMoves, moveAcross, noteRefused, ownMcpServers, removeAccount, shareTrust, subscriptionRefused } from './accounts.ts';
 import { HttpError } from './auth.ts';
 import { config } from './config.ts';
-import { openDb } from './db.ts';
+import { kvGet, openDb } from './db.ts';
 import { OWN_ACCOUNT } from '../shared/account-agents.ts';
+import type { AgentUsage } from '../shared/types.ts';
 
 if (!config.dataDir.startsWith('/tmp/') || !config.claudeProjectsDir.startsWith('/tmp/')) {
   console.error('Run with DATA_DIR=/tmp/… and CLAUDE_CONFIG_DIR=/tmp/… so nothing touches real data.');
@@ -399,6 +400,97 @@ removeAccount(db, work.id, true);
   assert.deepEqual(ownMcpServers(path.join(scratch, 'no-such-folder'), folder, own), { a: stdio('a') });
   fs.rmSync(scratch, { recursive: true, force: true });
   console.log('ownMcpServers passed');
+}
+
+// subscriptionRefused: a Claude subscription Claude Code refused reads as room (no windows), so it is told apart by what its usage shows
+// after the refusal: the first reading says how it looks while refused, a later one with the plan's windows says it is back.
+{
+  const H = 3600_000;
+  const T = 1_000_000_000_000;
+  const win = { label: 'Session', usedPercent: 10 } as AgentUsage['windows'][number];
+  const read = (at: number, windows: AgentUsage['windows'], ok = true): AgentUsage => ({ agent: 'claude', ok, fetchedAt: at, windows });
+  const record = () => JSON.parse(kvGet(db, 'claude_refused') ?? '{}');
+  const reset = () => db.prepare("delete from kv where k = 'claude_refused'").run();
+  reset();
+  const acct = addAccount(db, 'claude', 'Refused');
+  try {
+    assert.equal(subscriptionRefused(db, acct.id, read(T + 1, [win]), T + 2), false, 'no record: not refused');
+    assert.equal(subscriptionRefused(db, acct.id, null, T), false);
+    assert.deepEqual(record(), {}, 'nothing is written without a record');
+
+    // Missing, older than the refusal, or not ok: refused, and nothing is learned from it.
+    noteRefused(db, acct.id, T);
+    assert.equal(subscriptionRefused(db, acct.id, null, T + 1), true, 'no reading yet');
+    assert.equal(subscriptionRefused(db, acct.id, undefined, T + 1), true);
+    assert.equal(subscriptionRefused(db, acct.id, read(T - 5, []), T + 1), true, 'a reading from before the refusal');
+    assert.equal(subscriptionRefused(db, acct.id, read(T, []), T + 1), true, 'a reading at the moment of the refusal is not after it');
+    assert.equal(subscriptionRefused(db, acct.id, read(T + 5, [], false), T + 10), true, 'a reading that failed');
+    assert.equal(record()[acct.id].windows, undefined, 'none of those said how it looks while refused');
+
+    // The first later reading shows no windows, a following one shows the plan's: back, and the record is gone.
+    assert.equal(subscriptionRefused(db, acct.id, read(T + 10, []), T + 20), true);
+    assert.equal(record()[acct.id].windows, false);
+    assert.equal(subscriptionRefused(db, acct.id, read(T + 30, [{ label: 'Session' } as AgentUsage['windows'][number]]), T + 40), true, 'a window with no percent shows nothing');
+    assert.equal(subscriptionRefused(db, acct.id, read(T + 50, [win]), T + 60), false, 'the plan\'s windows are back');
+    assert.ok(!(acct.id in record()), 'its record is gone');
+    assert.equal(subscriptionRefused(db, acct.id, read(T + 70, []), T + 80), false, 'and it stays cleared');
+
+    // The first later reading shows windows: still refused until 6 h, whatever later readings show.
+    noteRefused(db, acct.id, T);
+    assert.equal(subscriptionRefused(db, acct.id, read(T + 10, [win]), T + 20), true);
+    assert.equal(record()[acct.id].windows, true);
+    assert.equal(subscriptionRefused(db, acct.id, read(T + 30, [win]), T + 40), true, 'windows again: nothing new');
+    assert.equal(subscriptionRefused(db, acct.id, read(T + 30, []), T + REFUSED_RETRY_MS - 1), true, 'just under 6 h');
+    assert.equal(subscriptionRefused(db, acct.id, read(T + 30, [win]), T + REFUSED_RETRY_MS), false, 'cleared at 6 h');
+    assert.ok(!(acct.id in record()));
+
+    // The first later reading shows none: still refused at 23 h, cleared at 24 h (not at 6 h).
+    noteRefused(db, acct.id, T);
+    assert.equal(subscriptionRefused(db, acct.id, read(T + 10, []), T + 20), true);
+    assert.equal(subscriptionRefused(db, acct.id, read(T + 30, []), T + REFUSED_RETRY_MS), true, 'no windows: 6 h is not enough');
+    assert.equal(subscriptionRefused(db, acct.id, null, T + 23 * H), true, 'still refused at 23 h');
+    assert.equal(REFUSED_NO_PLAN_RETRY_MS, 24 * H);
+    assert.equal(subscriptionRefused(db, acct.id, null, T + 24 * H), false, 'cleared at 24 h');
+    assert.ok(!(acct.id in record()));
+
+    // No reading at all: cleared at 6 h.
+    noteRefused(db, acct.id, T);
+    assert.equal(subscriptionRefused(db, acct.id, null, T + 6 * H - 1), true);
+    assert.equal(subscriptionRefused(db, acct.id, null, T + 6 * H), false);
+    assert.ok(!(acct.id in record()));
+
+    // The program's own account (undefined) is kept apart from added ones, under ''.
+    noteRefused(db, undefined, T);
+    assert.ok('' in record());
+    assert.equal(subscriptionRefused(db, undefined, null, T + 1), true);
+    assert.equal(subscriptionRefused(db, acct.id, null, T + 1), false, 'an added account is not the own one');
+    assert.equal(subscriptionRefused(db, undefined, read(T + 5, []), T + 6), true);
+    assert.equal(subscriptionRefused(db, undefined, read(T + 7, [win]), T + 8), false);
+    assert.ok(!('' in record()));
+
+    // clearRefused: the record goes, and the other accounts' stay; clearing what is not there changes nothing.
+    noteRefused(db, acct.id, T);
+    noteRefused(db, undefined, T);
+    clearRefused(db, acct.id);
+    assert.equal(subscriptionRefused(db, acct.id, null, T + 1), false);
+    assert.equal(subscriptionRefused(db, undefined, null, T + 1), true, 'the own account\'s record stays');
+    clearRefused(db, acct.id);
+    clearRefused(db, undefined);
+    assert.deepEqual(record(), {});
+
+    // Removing the account clears its record (and only its own).
+    noteRefused(db, acct.id, T);
+    noteRefused(db, undefined, T);
+    removeAccount(db, acct.id, true);
+    assert.ok(!(acct.id in record()), 'removeAccount clears its record');
+    assert.ok('' in record(), 'not the own account\'s');
+    clearRefused(db, undefined);
+  } finally {
+    clearRefused(db, acct.id);
+    clearRefused(db, undefined);
+    if (accountById(db, acct.id)) removeAccount(db, acct.id, true);
+  }
+  console.log('subscriptionRefused passed');
 }
 
 db.close();

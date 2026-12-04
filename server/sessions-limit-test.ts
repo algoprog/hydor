@@ -14,11 +14,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { accountById, addAccount, removeAccount } from './accounts.ts';
+import { accountById, addAccount, clearRefused, noteRefused, removeAccount, subscriptionRefused } from './accounts.ts';
 import { config } from './config.ts';
 import { HttpError } from './auth.ts';
 import { kvGet, kvSet, openDb } from './db.ts';
-import { SessionManager, subagentsLine } from './sessions.ts';
+import { REFUSED_LOOK_MS, SessionManager, subagentsLine } from './sessions.ts';
 import { isSignedOut, markSignedIn, markSignedOut, markVerified, needSignIn, needVerify, noteSignIn, onSignedIn, onVerified, resetSignIn, signInNeeds } from './signin.ts';
 import { OWN_ACCOUNT } from '../shared/account-agents.ts';
 import { antigravityControl } from './agents/antigravity.ts';
@@ -71,7 +71,6 @@ function manager(opts: { adapter?: ReturnType<typeof fakeAdapter>; free?: { id: 
     limitEnds: new Map(),
     signedOutHits: new Set<string>(),
     signedOutEnds: new Map<string, number>(),
-    subscriptionRefusals: new Map<string | undefined, number>(),
     subscriptionEnds: new Map<string, number>(),
     subscriptionRecoveries: new Map(),
     switching: new Set<string>(),
@@ -118,6 +117,7 @@ function manager(opts: { adapter?: ReturnType<typeof fakeAdapter>; free?: { id: 
       calls.sent.push(a);
     },
     toCredit: async () => false,
+    creditKey: async () => null,
     resumeAfterLimit: async () => {},
     row: () => undefined,
     summary: () => null,
@@ -126,6 +126,7 @@ function manager(opts: { adapter?: ReturnType<typeof fakeAdapter>; free?: { id: 
   m.accountAgentOf = proto.accountAgentOf.bind(m);
   m.familyOf = proto.familyOf.bind(m);
   m.refusesModel = proto.refusesModel.bind(m);
+  m.refusedSubscription = proto.refusedSubscription.bind(m);
   m.acpAccountAgentOf = proto.acpAccountAgentOf.bind(m);
   m.lastUsageOf = proto.lastUsageOf.bind(m);
   m.afterTurn = proto.afterTurn.bind(m);
@@ -134,6 +135,7 @@ function manager(opts: { adapter?: ReturnType<typeof fakeAdapter>; free?: { id: 
   m.afterLimit = proto.afterLimit.bind(m);
   m.afterSignOut = proto.afterSignOut.bind(m);
   m.afterSubscriptionRefusal = proto.afterSubscriptionRefusal.bind(m);
+  m.waitForAccount = proto.waitForAccount.bind(m);
   m.stoppedBySubscription = proto.stoppedBySubscription.bind(m);
   m.switchAtLimit = proto.switchAtLimit.bind(m);
   m.switchForSubagents = proto.switchForSubagents.bind(m);
@@ -928,7 +930,7 @@ signedOutTest('a Claude subscription refusal stays failed when account switching
   }
 });
 
-signedOutTest('a Claude subscription refusal with no eligible account leaves the failed turn for the user', async () => {
+signedOutTest('a Claude subscription refusal with no eligible account and Resume after usage limits off leaves the failed turn for the user', async () => {
   const t = manager({ free: null });
   t.m.toCredit = async () => assert.fail('should not switch to API credit');
   t.m.resumeAfterLimit = async () => assert.fail('should not wait for a usage reset');
@@ -1351,10 +1353,9 @@ signedOutTest('subscription recovery skips recently refused Claude accounts and 
     const asked: (string | undefined)[] = [];
     t.m.controlFor = () => ({ refuses: () => false });
     t.m.usageOf = async (_agent: string, id: string) => (asked.push(id), usage.get(id));
-    t.m.subscriptionRefusals.set(refused.id, Date.now());
+    noteRefused(db, refused.id);
     const select = () => proto.freeAccount.call(t.m, 'claude', undefined, 'sonnet', false, true, true);
     assert.deepEqual(await select(), { id: eligible.id, used: 25 });
-    assert.ok(!asked.includes(refused.id));
     usage.set(eligible.id, claudeUsageOf([['weekly_fable', 0, 'fable']]));
     assert.equal(await select(), null);
   } finally {
@@ -1368,6 +1369,7 @@ signedOutTest('freeAccount for a Sonnet session takes an account whose only full
     const usage = claudeUsageOf([['weekly_all', 40], ['weekly_fable', 100, 'fable']], fableOnly());
     const m: any = { db, busyOn: () => 0, usageOf: async (_agent: string, id: string | undefined) => (id === a.id ? usage : undefined), controlFor: () => ({ refuses: () => false }) };
     m.refusesModel = proto.refusesModel.bind(m);
+    m.refusedSubscription = proto.refusedSubscription.bind(m);
     const free = (family: string | null) => proto.freeAccount.call(m, 'claude', undefined, family) as Promise<{ id: string | undefined } | null>;
     assert.equal((await free('sonnet'))?.id, a.id, 'a limit of Fable alone leaves Sonnet its usage');
     assert.equal(await free('fable'), null, 'it holds a Fable session back');
@@ -1398,6 +1400,7 @@ signedOutTest('freeAccount passes over an account whose plan turned the family a
       controlFor: (_agent: string, id: string | undefined) => refusing((f) => f === 'fable' && id === a.id),
     };
     m.refusesModel = proto.refusesModel.bind(m);
+    m.refusedSubscription = proto.refusedSubscription.bind(m);
     const free = (family: string | null) => proto.freeAccount.call(m, 'claude', undefined, family) as Promise<{ id: string | undefined } | null>;
     assert.equal((await free('sonnet'))?.id, a.id, 'Work takes a Sonnet session: the least used');
     assert.equal((await free(null))?.id, a.id);
@@ -1421,6 +1424,7 @@ signedOutTest('freeAccount picks the least used by the windows that hold the mod
     ]);
     const m: any = { db, busyOn: () => 0, usageOf: async (_agent: string, id: string | undefined) => reads.get(id), controlFor: () => ({ refuses: () => false }) };
     m.refusesModel = proto.refusesModel.bind(m);
+    m.refusedSubscription = proto.refusedSubscription.bind(m);
     const free = (family: string | null, anyLimit = false) => proto.freeAccount.call(m, 'claude', undefined, family, anyLimit) as Promise<{ id: string | undefined } | null>;
     assert.equal((await free('sonnet'))?.id, b.id, 'for Sonnet the Fable window counts for nothing: 50 beats 90');
     assert.equal((await free('fable'))?.id, a.id, 'for Fable both count: 90 beats 99');
@@ -1502,6 +1506,7 @@ signedOutTest('limitLiftsAt leaves out an account that turned the model away, an
       controlFor: (_agent: string, id: string | undefined) => refusing((f) => refused && f === 'fable' && id === a.id),
     };
     m.refusesModel = proto.refusesModel.bind(m);
+    m.refusedSubscription = proto.refusedSubscription.bind(m);
     m.landingOn = proto.landingOn.bind(m);
     m.keptFor = proto.keptFor.bind(m);
     const lifts = () => proto.limitLiftsAt.call(m, KEY) as number | null | undefined;
@@ -1589,6 +1594,7 @@ signedOutTest('backFirst names the account whose limit lifts first, passing over
       lastUsageOf: (_agent: string, id: string | undefined) => readings.get(id),
       refusesModel: (_agent: string, id: string | undefined, family: string) => refuses(id, family),
     };
+    m.refusedSubscription = proto.refusedSubscription.bind(m);
     const backFirst = (family: string | null) => proto.backFirst.call(m, 'claude', family);
     assert.deepEqual(backFirst(null), { id: a.id }, 'the added Work account lifts in 3 h, first of the three');
     markSignedOut('claude', a.id);
@@ -1912,6 +1918,7 @@ function freeManager(reads: Map<string | undefined, any>, lives: [string, string
   };
   m.busyOn = proto.busyOn.bind(m);
   m.refusesModel = proto.refusesModel.bind(m);
+  m.refusedSubscription = proto.refusedSubscription.bind(m);
   m.acpAccountAgentOf = () => null;
   const free = (except: string | undefined | null, family: string | null = null) => proto.freeAccount.call(m, 'claude', except, family) as Promise<{ id: string | undefined; used: number } | null>;
   return { m, asked, free };
@@ -2045,13 +2052,12 @@ function startManager(reads: Map<string | undefined, any>, agent: 'claude' | 'gr
     db,
     lives: new Map(),
     startingAs: new Map<string, number>(),
-    subscriptionRefusals: new Map(),
     lastUsageOf: (_agent: string, id: string | undefined) => reads.get(id) ?? null,
     usageOf: async (_agent: string, id: string | undefined, fresh?: number) => (asked.push(id), ages.push([id, fresh]), reads.get(id)),
     controlFor: (_agent: string, id: string | undefined) => ({ refuses: (family: string) => refuses(id, family) }),
     acpAccountAgentOf: () => null,
   };
-  for (const n of ['refusesModel', 'freeAccount', 'backFirst', 'firstSignedIn', 'startsAs', 'busyOn', 'usageSoon']) m[n] = proto[n].bind(m);
+  for (const n of ['refusesModel', 'refusedSubscription', 'freeAccount', 'backFirst', 'firstSignedIn', 'startsAs', 'busyOn', 'usageSoon']) m[n] = proto[n].bind(m);
   const start = (picked?: string, family: string | null = null) => proto.accountToStart.call(m, agent, picked, family) as Promise<string | undefined>;
   return { m, asked, ages, start };
 }
@@ -2421,6 +2427,7 @@ signedOutTest('accountsInOrder: signed in with usage, then at a limit, then sign
       [c.id, planReading(30)],
     ]);
     const m: any = { db, lastUsageOf: (_agent: string, id: string | undefined) => reads.get(id) ?? null };
+    m.refusedSubscription = proto.refusedSubscription.bind(m);
     const order = () => proto.accountsInOrder.call(m, 'claude') as (string | undefined)[];
     assert.deepEqual(order(), [undefined, b.id, c.id, a.id], 'the one at a limit after those with usage left');
     noteSignIn('claude', undefined, false);
@@ -2755,8 +2762,390 @@ test('Google’s account check turning a turn away asks you to verify, with the 
   assert.deepEqual(signInNeeds(), []);
 });
 
+// ---- a refused Claude subscription: passed over, and a refused session always continues ------------------------------------
+// Claude Code turned the account's subscription away (its usage reads as room: no windows, no limit). The account is kept in the
+// database (claude_refused) and passed over wherever an account is picked; a session with no other account to go to waits for one.
+
+/** The reading of an account whose subscription is refused: ok, no windows, no limit (read after `at`, so it counts as the first one). */
+const refusedReading = (fetchedAt = Date.now()) => ({ agent: 'claude', ok: true, fetchedAt, windows: [] as unknown[], limited: null });
+const refusedAgo = (ms = 1000) => Date.now() - ms;
+
+/** A session whose subscription was just refused, with no account to move to; `onLimited` and the credit and limit time are stood in for. */
+function refusedWithNowhere(opts: { lifts?: number | null | undefined; credit?: boolean } = {}) {
+  const t = manager({ free: null });
+  const scheduled: [string, number][] = [];
+  t.m.limitLiftsAt = () => opts.lifts;
+  t.m.creditKey = async () => (opts.credit ? 'sk-test' : null);
+  t.m.onLimited = (key: string, at: number) => scheduled.push([key, at]);
+  t.m.resumeLookup = (key: string) => scheduled.find((s) => s[0] === key)?.[1];
+  return { ...t, scheduled };
+}
+
+/** Nothing moved, nothing sent, nobody told: the session only waits. */
+function onlyWaits(t: ReturnType<typeof refusedWithNowhere>) {
+  assert.deepEqual(t.calls.carryOver, []);
+  assert.deepEqual(t.calls.sent, []);
+  assert.deepEqual(t.calls.delivered, []);
+  assert.deepEqual(t.calls.toasts, []);
+  assert.equal(t.adapter.limitStopped, true, 'it counts as stopped by its account');
+}
+
+signedOutTest('a refused subscription with no other account waits for the first limit that lifts, a minute after it, and says when', async () => {
+  const undo = kvTemp('auto_resume', '1');
+  try {
+    const T = Date.now() + 3 * HOUR;
+    const t = refusedWithNowhere({ lifts: T });
+    assert.deepEqual(await subscriptionRefusedTurn(t), { goes: 'resume', at: T + 60_000, subscriptionRefused: true });
+    assert.deepEqual(t.scheduled, [[KEY, T + 60_000]], 'scheduled once, at the time it says');
+    onlyWaits(t);
+    assert.deepEqual(t.calls.usageOf, [['claude', 'a', 0]], 'its usage was read, to learn how it looks while refused');
+    assert.equal(subscriptionRefused(db, 'a', null), true, 'the refusal is in the database');
+    assert.deepEqual(JSON.parse(kvGet(db, 'claude_refused')!).a.at > 0, true);
+    assert.equal(t.m.switching.has(KEY), false);
+  } finally {
+    undo();
+  }
+});
+
+signedOutTest('a refused subscription waits at least five seconds when the limit lifted already, or no account is at one', async () => {
+  const undo = kvTemp('auto_resume', '1');
+  try {
+    for (const lifts of [Date.now() - 2 * HOUR, null]) {
+      const t = refusedWithNowhere({ lifts });
+      const before = Date.now();
+      const after = await subscriptionRefusedTurn(t) as { goes: string; at: number; subscriptionRefused: boolean };
+      const now = Date.now();
+      assert.equal(after.goes, 'resume');
+      assert.equal(after.subscriptionRefused, true);
+      assert.equal(t.scheduled.length, 1, `one resume for ${lifts}`);
+      assert.equal(after.at, t.scheduled[0][1]);
+      assert.ok(after.at >= before + 5_000 && after.at <= now + 5_000, `${lifts}: about now + 5 s (${after.at - before} ms)`);
+      onlyWaits(t);
+    }
+  } finally {
+    undo();
+  }
+});
+
+signedOutTest('a refused subscription waits a minute after a limit that lifts within the minute', async () => {
+  const undo = kvTemp('auto_resume', '1');
+  try {
+    const T = Date.now() + 1000;
+    const t = refusedWithNowhere({ lifts: T });
+    assert.deepEqual(await subscriptionRefusedTurn(t), { goes: 'resume', at: T + 60_000, subscriptionRefused: true });
+    assert.deepEqual(t.scheduled, [[KEY, T + 60_000]]);
+  } finally {
+    undo();
+  }
+});
+
+signedOutTest('a refused subscription looks again in an hour when no account says when it has room', async () => {
+  const undo = kvTemp('auto_resume', '1');
+  try {
+    assert.equal(REFUSED_LOOK_MS, 60 * 60_000);
+    const t = refusedWithNowhere({ lifts: undefined });
+    const before = Date.now();
+    const after = await subscriptionRefusedTurn(t) as { goes: string; at: number; subscriptionRefused: boolean };
+    const now = Date.now();
+    assert.equal(after.goes, 'resume');
+    assert.equal(after.subscriptionRefused, true);
+    assert.ok(after.at >= before + REFUSED_LOOK_MS && after.at <= now + REFUSED_LOOK_MS, `about now + 60 min (${after.at - before} ms)`);
+    assert.deepEqual(t.scheduled, [[KEY, after.at]]);
+    onlyWaits(t);
+  } finally {
+    undo();
+  }
+});
+
+signedOutTest('a refused subscription says nothing carries on when no resume could be scheduled', async () => {
+  const undo = kvTemp('auto_resume', '1');
+  try {
+    const t = refusedWithNowhere({ lifts: undefined });
+    t.m.resumeLookup = () => undefined;
+    assert.equal(await subscriptionRefusedTurn(t), null);
+    assert.equal(t.scheduled.length, 1);
+  } finally {
+    undo();
+  }
+});
+
+signedOutTest('a refused subscription with API credit to use goes on with it in five seconds, also with Resume after usage limits off', async () => {
+  for (const resume of ['1', '0', undefined]) {
+    const undo = kvTemp('auto_resume', resume);
+    try {
+      const t = refusedWithNowhere({ lifts: Date.now() + 5 * HOUR, credit: true });
+      const before = Date.now();
+      assert.deepEqual(await subscriptionRefusedTurn(t), { goes: 'credit', subscriptionRefused: true });
+      assert.equal(t.scheduled.length, 1, `auto_resume ${resume}`);
+      assert.ok(t.scheduled[0][1] >= before + 5_000 && t.scheduled[0][1] <= Date.now() + 5_000, 'about now + 5 s, not the limit\'s time');
+      onlyWaits(t);
+    } finally {
+      undo();
+    }
+  }
+});
+
+signedOutTest('a refused subscription with no credit and Resume after usage limits off schedules nothing', async () => {
+  for (const resume of ['0', undefined]) {
+    const undo = kvTemp('auto_resume', resume);
+    try {
+      const t = refusedWithNowhere({ lifts: Date.now() + HOUR });
+      assert.equal(await subscriptionRefusedTurn(t), null);
+      assert.deepEqual(t.scheduled, []);
+      assert.notEqual(t.adapter.limitStopped, true);
+      assert.equal(subscriptionRefused(db, 'a', null), true, 'still refused');
+    } finally {
+      undo();
+    }
+  }
+});
+
+signedOutTest('a refused subscription waits for nothing when the session stopped while the account check ran', async () => {
+  const undo = kvTemp('auto_resume', '1');
+  try {
+    // 1. Stopped while freeAccount looks.
+    let t = refusedWithNowhere({ lifts: Date.now() + HOUR });
+    let proceed!: () => void;
+    const eligible = new Promise<null>((resolve) => (proceed = () => resolve(null)));
+    let checked!: () => void;
+    const checking = new Promise<void>((resolve) => (checked = resolve));
+    t.m.freeAccount = () => (checked(), eligible);
+    let after = subscriptionRefusedTurn(t);
+    await checking;
+    t.m.userStopped.add(KEY);
+    proceed();
+    assert.equal(await after, null);
+    assert.deepEqual(t.scheduled, [], 'onLimited was never called');
+    assert.notEqual(t.adapter.limitStopped, true);
+    // 2. Stopped while the API credit is looked for.
+    t = refusedWithNowhere({ lifts: Date.now() + HOUR });
+    let release!: (k: string) => void;
+    const key = new Promise<string>((resolve) => (release = resolve));
+    let asked!: () => void;
+    const asking = new Promise<void>((resolve) => (asked = resolve));
+    t.m.creditKey = () => (asked(), key);
+    after = subscriptionRefusedTurn(t);
+    await asking;
+    t.m.userStopped.add(KEY);
+    release('sk-test');
+    assert.equal(await after, null);
+    assert.deepEqual(t.scheduled, []);
+    assert.notEqual(t.adapter.limitStopped, true);
+    // 3. A session that runs elsewhere (outside the app).
+    t = refusedWithNowhere({ lifts: Date.now() + HOUR });
+    t.m.external = { get: () => ({}) };
+    assert.equal(await subscriptionRefusedTurn(t), null);
+    assert.deepEqual(t.scheduled, []);
+    // 4. No way to schedule (the scheduler is not there).
+    t = refusedWithNowhere({ lifts: Date.now() + HOUR });
+    t.m.onLimited = undefined;
+    assert.equal(await subscriptionRefusedTurn(t), null);
+    assert.notEqual(t.adapter.limitStopped, true);
+  } finally {
+    undo();
+  }
+});
+
+signedOutTest('freeAccount passes over a refused account that reads as room, an hour after the refusal too, and picks it again once it shows a window', async () => {
+  const a = addAccount(db, 'claude', 'Refused');
+  const b = addAccount(db, 'claude', 'Other');
+  try {
+    const reads = new Map<string | undefined, any>([[undefined, planReading(70)], [a.id, planReading(5)], [b.id, planReading(40)]]);
+    const t = freeManager(reads);
+    assert.equal((await t.free(null))?.id, a.id, 'not refused: the least used');
+    // Refused a minute ago, and its reading (the first after) shows room.
+    noteRefused(db, a.id, refusedAgo());
+    assert.equal((await t.free(null))?.id, b.id, 'refused: passed over though it is the least used');
+    // The old rule forgot it after 15 minutes: an hour on it is still refused.
+    noteRefused(db, a.id, refusedAgo(HOUR));
+    assert.equal((await t.free(null))?.id, b.id, 'an hour after the refusal');
+    assert.equal((await t.free(undefined))?.id, b.id);
+    // Its usage, read while refused, had no windows: it is back once a later reading shows one.
+    noteRefused(db, a.id, refusedAgo());
+    reads.set(a.id, refusedReading());
+    assert.equal((await t.free(null))?.id, b.id, 'no windows while refused');
+    assert.equal(subscriptionRefused(db, a.id, null), true);
+    reads.set(a.id, { ...planReading(5), fetchedAt: Date.now() + 1 });
+    assert.equal((await t.free(null))?.id, a.id, 'a window after: the plan is back');
+    assert.equal(JSON.parse(kvGet(db, 'claude_refused') ?? '{}')[a.id], undefined, 'its record is gone');
+    // A refused account with no windows ever (no usage reading shows any) is tried again after a day.
+    // (The others are used up, so it is the only candidate: with no plan limits it ranks after the rest.)
+    reads.set(undefined, planReading(100));
+    reads.set(b.id, planReading(100));
+    reads.set(a.id, refusedReading());
+    noteRefused(db, a.id, refusedAgo(23 * HOUR));
+    assert.equal(await t.free(null), null, 'still refused at 23 h with no windows');
+    noteRefused(db, a.id, refusedAgo(25 * HOUR));
+    assert.equal((await t.free(null))?.id, a.id, 'a day on, tried again');
+  } finally {
+    clearRefused(db, a.id);
+    for (const x of [a, b]) removeAccount(db, x.id, true);
+  }
+});
+
+signedOutTest('switchBeforeSend moves a session whose own account was refused before the message, and says so with the message', async () => {
+  const a = addAccount(db, 'claude', 'Refused');
+  const undo = kvTemp('auto_switch', '1');
+  try {
+    const t = manager({ free: { id: 'b' }, usage: refusedReading() });
+    t.setFrom(a.id);
+    t.adapter.tasks.set('t1', agentTask('Research'));
+    t.m.lastUsageOf = () => refusedReading();
+    t.m.switchBeforeSend = proto.switchBeforeSend.bind(t.m);
+    t.m.beforeResume = proto.beforeResume.bind(t.m);
+    t.m.leaveSignedOut = async () => assert.fail('a refusal is not a sign-out');
+    // Not refused: a reading of room moves nothing.
+    await t.m.switchBeforeSend(KEY);
+    assert.deepEqual(t.calls.carryOver, [], 'nothing known of a refusal: it goes on');
+    // Refused: it moves first.
+    noteRefused(db, a.id, refusedAgo());
+    await t.m.switchBeforeSend(KEY);
+    assert.deepEqual(t.calls.carryOver, [[KEY, a.id, 'b', 'subscription']]);
+    assert.equal(
+      t.takeMoveNote(KEY, 'carry on'),
+      `Claude Code could not use Account ${a.id}'s subscription, so this session now runs on Account b, which has usage left.${subagentsLine(['Research'], 'with it')}`,
+    );
+    assert.match(subagentsLine(['Research'], 'with it'), /^ Your subagent "Research" stopped with it and can go on now: /);
+    assert.equal(t.m.switching.has(KEY), false);
+    t.m.arriving.get(KEY)?.done();
+  } finally {
+    undo();
+    clearRefused(db, a.id);
+    removeAccount(db, a.id, true);
+  }
+});
+
+signedOutTest('continueAfterLimit of a session on a refused subscription moves it, or waits when no account can take it', async () => {
+  noteRefused(db, 'a', refusedAgo());
+  const t = manager({ usage: refusedReading(), free: { id: 'b' } });
+  assert.equal(await t.continueAfterLimit(KEY), 'send');
+  assert.deepEqual(t.calls.carryOver, [[KEY, 'a', 'b', 'subscription']]);
+  assert.match(t.takeMoveNote(KEY, 'carry on'), /^Claude Code could not use Account a's subscription, so this session now runs on Account b, which has usage left\./);
+  t.m.arriving.get(KEY)?.done();
+  // None can take it, its reading says ok: wait (its message would only be turned away).
+  const none = manager({ usage: refusedReading(), free: null });
+  assert.equal(await none.continueAfterLimit(KEY), 'wait');
+  assert.deepEqual(none.calls.carryOver, []);
+  assert.equal(none.takeMoveNote(KEY, 'carry on'), '');
+  // Yours goes (beforeResume): it is the person's own message.
+  assert.equal(await none.beforeResume(KEY), false);
+  // Not refused, with room: it goes as it is.
+  clearRefused(db, 'a');
+  const fine = manager({ usage: refusedReading(), free: null });
+  assert.equal(await fine.continueAfterLimit(KEY), 'send');
+});
+
+signedOutTest('limitLiftsAt does not count the room a refused account reads', async () => {
+  const a = addAccount(db, 'claude', 'Refused');
+  try {
+    const T = Date.now() + 4 * HOUR;
+    const t = manager();
+    t.m.accountOf = () => undefined;
+    t.m.familyOf = () => null;
+    const reads = new Map<string | undefined, unknown>([[undefined, atLimit(T)], [a.id, usageAt(10)]]);
+    t.m.lastUsageOf = (_agent: string, id: string | undefined) => reads.get(id);
+    const lifts = () => t.m.limitLiftsAt(KEY) as number | null | undefined;
+    assert.equal(lifts(), null, 'where the other account has room, the session can go on now');
+    noteRefused(db, a.id, refusedAgo());
+    assert.equal(lifts(), T, 'the refused account\'s room is none: the own limit\'s end');
+    // The own account refused too, with no limit anywhere: nothing says when.
+    reads.set(undefined, refusedReading());
+    noteRefused(db, undefined, refusedAgo());
+    assert.equal(lifts(), undefined);
+    // And the refused one has no windows and others have: it is no room either.
+    clearRefused(db, undefined);
+    assert.equal(lifts(), null, 'the own account has room');
+  } finally {
+    clearRefused(db, a.id);
+    clearRefused(db, undefined);
+    removeAccount(db, a.id, true);
+  }
+});
+
+signedOutTest('accountToStart never picks a refused account on Automatic, and a picked one gives way to one with room', async () => {
+  const a = addAccount(db, 'claude', 'Refused');
+  const b = addAccount(db, 'claude', 'Other');
+  try {
+    const reads = new Map<string | undefined, any>([[undefined, planReading(60)], [a.id, planReading(5)], [b.id, planReading(40)]]);
+    const t = startManager(reads);
+    assert.equal(await t.start(), a.id, 'not refused: the least used');
+    noteRefused(db, a.id, refusedAgo());
+    assert.equal(await t.start(), b.id, 'refused: not picked though it is the least used');
+    assert.equal(await t.start(a.id), b.id, 'picked, refused: it gives way to the least used with room');
+    assert.equal(await t.start(b.id), b.id, 'another picked one is kept');
+    // Refused an hour ago: still passed over.
+    noteRefused(db, a.id, refusedAgo(HOUR));
+    assert.equal(await t.start(a.id), b.id);
+    assert.equal(await t.start(), b.id);
+    // Its first reading after the refusal had no windows, a later one has: it is picked again.
+    noteRefused(db, a.id, refusedAgo());
+    reads.set(a.id, refusedReading());
+    assert.equal(await t.start(a.id), b.id);
+    reads.set(a.id, { ...planReading(5), fetchedAt: Date.now() + 1 });
+    assert.equal(await t.start(a.id), a.id, 'the plan is back');
+  } finally {
+    clearRefused(db, a.id);
+    for (const x of [a, b]) removeAccount(db, x.id, true);
+  }
+});
+
+signedOutTest('accountToStart uses a refused account only when no other is signed in or at a limit', async () => {
+  const a = addAccount(db, 'claude', 'Refused');
+  try {
+    const reads = new Map<string | undefined, any>([[undefined, planReading(100)], [a.id, planReading(5)]]);
+    const t = startManager(reads);
+    noteRefused(db, a.id, refusedAgo());
+    // The own account is at its limit and the other refused: nobody has room; the one whose limit lifts first, else one signed in, not the refused one.
+    assert.equal(await t.start(), undefined, 'not the refused one while the other is signed in');
+    // With Switch accounts off nothing is picked by use: the first signed in that is not refused.
+    const undo = kvTemp('auto_switch', '0');
+    try {
+      noteRefused(db, undefined, refusedAgo());
+      clearRefused(db, a.id);
+      assert.equal(await t.start(), a.id, 'the own account is refused: the next signed in');
+      noteRefused(db, a.id, refusedAgo());
+      assert.equal(await t.start(), undefined, 'all refused: the first one signed in');
+    } finally {
+      undo();
+    }
+  } finally {
+    clearRefused(db, a.id);
+    clearRefused(db, undefined);
+    removeAccount(db, a.id, true);
+  }
+});
+
+signedOutTest('accountsInOrder puts a refused account after those with usage and at a limit, with the signed-out ones', async () => {
+  const a = addAccount(db, 'claude', 'Refused');
+  const b = addAccount(db, 'claude', 'Personal');
+  const c = addAccount(db, 'claude', 'Spare');
+  try {
+    const reads = new Map<string | undefined, any>([[undefined, planReading(10)], [a.id, planReading(1)], [b.id, planReading(20)], [c.id, planReading(30)]]);
+    const m: any = { db, lastUsageOf: (_agent: string, id: string | undefined) => reads.get(id) ?? null };
+    m.refusedSubscription = proto.refusedSubscription.bind(m);
+    const order = () => proto.accountsInOrder.call(m, 'claude') as (string | undefined)[];
+    assert.deepEqual(order(), [undefined, a.id, b.id, c.id]);
+    noteRefused(db, a.id, refusedAgo());
+    assert.deepEqual(order(), [undefined, b.id, c.id, a.id], 'refused: last, though the least used');
+    markSignedOut('claude', b.id);
+    assert.deepEqual(order(), [undefined, c.id, a.id, b.id], 'with the signed-out one, in the order added');
+    reads.set(c.id, { ...planReading(100), limited: { label: 'Weekly', resetsAt: Date.now() + HOUR } });
+    assert.deepEqual(order(), [undefined, c.id, a.id, b.id], 'one at a limit comes before them');
+    clearRefused(db, a.id);
+    assert.deepEqual(order(), [undefined, a.id, c.id, b.id], 'not refused any more');
+    // Only claude accounts are refused ones: another program's account of that id is not.
+    noteRefused(db, a.id, refusedAgo());
+    assert.deepEqual((proto.accountsInOrder.call({ ...m, lastUsageOf: () => null }, 'codex') as unknown[]).length, 1);
+  } finally {
+    clearRefused(db, a.id);
+    for (const x of [a, b, c]) removeAccount(db, x.id, true);
+  }
+});
+
 for (const [name, fn] of tests) {
   try {
+    // No refused subscription left over from another test (they are kept in the database).
+    kvSet(db, 'claude_refused', '{}');
     await fn();
     passed++;
     console.log(`ok   ${name}`);

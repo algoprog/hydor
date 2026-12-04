@@ -10,7 +10,7 @@ import { linkPath } from './platform.ts';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { AccountAgent, Agent, AgentAccount } from '../shared/types.ts';
+import type { AccountAgent, Agent, AgentAccount, AgentUsage } from '../shared/types.ts';
 import { ACCOUNT_AGENT_NAMES, OWN_ACCOUNT, takesAddedAccounts } from '../shared/account-agents.ts';
 import { HttpError } from './auth.ts';
 import { agentRoots, config } from './config.ts';
@@ -279,6 +279,72 @@ export function setApiKey(db: DB, id: string | undefined, key: string | null, la
   saveSecret(db, { name: apiKeyName(id), value: key, domains: ['api.anthropic.com'], note: `API credit for the Claude Code account ${label}, used when every account is at its usage limit` });
 }
 
+// ---- Claude subscriptions Claude Code refused ---------------------------------------------------------------------------
+// "Claude Code can't use your Claude subscription, usually because a payment is past due": the account is signed in, and its
+// usage reads as room (Claude Code reports no limits for it, so it has none of its plan's windows), yet every request on it
+// is turned away. It is kept here, not in memory alone, so a restart does not send sessions back to it.
+
+/** How long a refused subscription is passed over when nothing shows it works again: its usage, read while refused, showed its plan's windows (or none was read yet). */
+export const REFUSED_RETRY_MS = 6 * 3600_000;
+/** The same, when its usage read while refused had none of its plan's windows and still has none: a day, then it is tried once more. */
+export const REFUSED_NO_PLAN_RETRY_MS = 24 * 3600_000;
+const REFUSED_KEY = 'claude_refused';
+/** When the subscription was refused, and whether the first reading of its usage after that showed its plan's windows. */
+type Refusal = { at: number; windows?: boolean };
+
+function refusals(db: DB): Record<string, Refusal> {
+  try {
+    const v = JSON.parse(kvGet(db, REFUSED_KEY) ?? '{}');
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  } catch {
+    return {};
+  }
+}
+
+const saveRefusals = (db: DB, all: Record<string, Refusal>) => kvSet(db, REFUSED_KEY, JSON.stringify(all));
+
+/** Claude Code refused the subscription of a Claude account (undefined: the program's own) at `at`. */
+export function noteRefused(db: DB, account: string | undefined, at = Date.now()) {
+  const all = refusals(db);
+  all[account ?? ''] = { at };
+  saveRefusals(db, all);
+}
+
+/** The account's subscription works again (a turn on it got an answer, it was signed in again, or you picked it): no longer passed over. */
+export function clearRefused(db: DB, account: string | undefined) {
+  const all = refusals(db);
+  if (!((account ?? '') in all)) return;
+  delete all[account ?? ''];
+  saveRefusals(db, all);
+}
+
+/**
+ * Whether Claude Code refused the account's subscription and nothing since shows it works again, given its usage as last
+ * read. The reading alone never tells: a refused subscription's reads as room. The first reading after the refusal says how
+ * it looks while refused; when that had none of the plan's windows and a later one has them, the plan is back (paid or
+ * renewed). Else it is tried again after REFUSED_RETRY_MS, or REFUSED_NO_PLAN_RETRY_MS while it still shows no windows.
+ */
+export function subscriptionRefused(db: DB, account: string | undefined, usage: AgentUsage | null | undefined, now = Date.now()): boolean {
+  const all = refusals(db);
+  const k = account ?? '';
+  const r = all[k];
+  if (!r) return false;
+  let back = false;
+  if (usage?.ok && usage.fetchedAt > r.at) {
+    const shows = usage.windows.some((w) => w.usedPercent != null);
+    if (r.windows === undefined) {
+      r.windows = shows;
+      saveRefusals(db, all);
+    } else back = !r.windows && shows;
+  }
+  back ||= now - r.at >= (r.windows === false ? REFUSED_NO_PLAN_RETRY_MS : REFUSED_RETRY_MS);
+  if (back) {
+    delete all[k];
+    saveRefusals(db, all);
+  }
+  return !back;
+}
+
 /** Every account an agent can run as: the program's own (undefined), then the added ones. The order ranks nothing. */
 export function accountPool(db: DB, agent: AccountAgent): (string | undefined)[] {
   return [undefined, ...stored(db).filter((a) => a.agent === agent).map((a) => a.id)];
@@ -376,6 +442,7 @@ export function removeAccount(db: DB, id: string, wipe: boolean) {
   try {
     deleteSecret(db, apiKeyName(id));
   } catch {}
+  clearRefused(db, id);
   const a = accountById(db, id);
   if (!a) return;
   save(

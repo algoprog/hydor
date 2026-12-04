@@ -600,7 +600,8 @@ export function resultMessage(o: { key: string; title: string; label: string; li
   const who = `Hydor subagent "${o.title}" (${o.key}, ${o.label})`;
   if (o.after) {
     const account = o.after.goes === 'account' ? o.after : null;
-    const why = account?.subscriptionRefused ? 'could not use its Claude subscription' : account?.signedOut ? 'found its account signed out' : 'reached a usage limit';
+    const refused = o.after.goes !== 'on' && !!o.after.subscriptionRefused;
+    const why = refused ? 'could not use its Claude subscription' : account?.signedOut ? 'found its account signed out' : 'reached a usage limit';
     return `[The ${who} ${why} and carries on${goesOn(o.after, now)}.]\n(Its reply comes when it finishes, so there is no need to start its work again. child_sessions shows how it stands; the user can open it at ${o.link}.)`;
   }
   const reply = o.turn.reply.trim();
@@ -623,8 +624,8 @@ export function resultMessage(o: { key: string; title: string; label: string; li
 /** How a child that reached a usage limit carries on, to follow "carries on". */
 function goesOn(a: LimitAfter, now: number): string {
   if (a.goes === 'account') return a.signedOut ? ` with ${a.to}, another account` : ` with ${a.to}, an account with usage left`;
-  if (a.goes === 'credit') return ' with API credit, as every account is at its limit';
-  if (a.goes === 'resume') return ` by itself when the limit lifts, ${liftsAt(a.at, now)}`;
+  if (a.goes === 'credit') return a.subscriptionRefused ? ' with API credit, as no other account has usage left' : ' with API credit, as every account is at its limit';
+  if (a.goes === 'resume') return a.subscriptionRefused ? ` by itself on another account with usage left, ${liftsAt(a.at, now)}` : ` by itself when the limit lifts, ${liftsAt(a.at, now)}`;
   return '';
 }
 

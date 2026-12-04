@@ -296,6 +296,8 @@ On a Mac, the app puts the command on your PATH by itself.
   ([switch at a limit](docs/guide/16-agents-models.md#use-all-your-accounts-switch-at-a-limit)).
 - When Claude Code stops with a **subscription billing error**, account switching can continue your last request
   on another signed-in Claude subscription with usage left ([switch at a limit](docs/guide/16-agents-models.md#use-all-your-accounts-switch-at-a-limit)).
+  The refused account is passed over until it works again, and a session with nowhere to go continues by itself on the
+  first account back.
 - **A signed-out account is passed over** the same way, before a message is turned away, and you're asked to sign in
   again only when nothing else can do the work
   ([signed out](docs/guide/16-agents-models.md#when-an-account-is-signed-out)).

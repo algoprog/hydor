@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { openDb } from './db.ts';
 import { Scheduler } from './scheduler.ts';
+import { REFUSED_LOOK_MS } from './sessions.ts';
 
 if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
   console.error('Run with DATA_DIR=/tmp/… so nothing touches real data.');
@@ -40,6 +41,8 @@ let lifts: number | null | undefined = null;
 // continue answers (continueAfterLimit: 'goal', 'send' or 'wait').
 let kept: { name: string; sessions: number } | undefined;
 let next: 'goal' | 'send' | 'wait' = 'send';
+// Whether Claude Code refused the subscription the session runs on (SessionManager.refusedHere).
+let refused = false;
 const delivered: string[] = [];
 const queued: string[] = [];
 const adapter = { limitStopped: true };
@@ -50,6 +53,7 @@ const sessions = {
   queueSummary: (key: string) => void queued.push(key),
   limitLiftsAt: () => lifts,
   limitKept: () => kept,
+  refusedHere: () => refused,
   continueAfterLimit: async () => next,
   beforeResume: async () => false,
   deliverOrQueue: async (_key: string, text: string) => void delivered.push(text),
@@ -160,6 +164,63 @@ test('a due continue that waits, with the limit time unknown, sends its message 
   await runDue('wait');
   assert.equal(delivered.length, 1, 'delivered once');
   assert.equal(scheduler.resumeFor(KEY), undefined, 'no resume left');
+});
+
+test('a due continue that waits on a refused subscription, with the limit time unknown, is set again for an hour later and delivers nothing', async () => {
+  refused = true;
+  earlyResumes().delete(KEY);
+  try {
+    assert.equal(REFUSED_LOOK_MS, HOUR);
+    const now = Date.now();
+    lifts = undefined;
+    await runDue('wait');
+    assert.deepEqual(delivered, [], 'the message is not sent to be turned away again');
+    near(nextAt(), now + HOUR, 'an hour later');
+    assert.equal(scheduler.resumeFor(KEY)?.prompt, 'Continue where you left off.', 'it carries the same message');
+    assert.equal(earlyResumes().has(KEY), false, 'not held like an early continue');
+    // Still unknown at the next look, still refused: an hour more, again nothing delivered.
+    scheduler.cancelResume(KEY);
+    await runDue('wait');
+    assert.deepEqual(delivered, []);
+    near(nextAt(), Date.now() + HOUR, 'an hour later again');
+    // Its account has room to move to: the next sync brings the look forward (the limit's end, or now).
+    lifts = null;
+    scheduler.syncResumes();
+    near(nextAt(), Date.now() + 5_000, 'brought forward once an account has room');
+  } finally {
+    refused = false;
+    lifts = null;
+    scheduler.cancelResume(KEY);
+    earlyResumes().delete(KEY);
+  }
+});
+
+test('a due continue that waits with the limit time unknown and the subscription not refused still delivers its message', async () => {
+  refused = false;
+  lifts = undefined;
+  await runDue('wait');
+  assert.equal(delivered.length, 1, 'delivered once');
+  assert.equal(scheduler.resumeFor(KEY), undefined, 'no resume left');
+});
+
+test('a refused subscription does not hold back a due continue that sends, or one whose limit time is known', async () => {
+  refused = true;
+  try {
+    lifts = undefined;
+    await runDue('send');
+    assert.equal(delivered.length, 1, 'send: delivered');
+    assert.equal(scheduler.resumeFor(KEY), undefined);
+    const now = Date.now();
+    lifts = now + 2 * HOUR;
+    await runDue('wait');
+    assert.deepEqual(delivered, []);
+    near(nextAt(), lifts + MINUTE, 'a minute after the limit lifts, as before');
+  } finally {
+    refused = false;
+    lifts = null;
+    scheduler.cancelResume(KEY);
+    earlyResumes().delete(KEY);
+  }
 });
 
 test('a due continue that sends delivers its message once and leaves no resume', async () => {

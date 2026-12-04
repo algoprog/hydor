@@ -18,7 +18,7 @@ import { HttpError } from './auth.ts';
 import type { DB } from './db.ts';
 import type { TurnInfo } from './features/types.ts';
 import { spentSoFar } from './budget/spend.ts';
-import type { SessionManager } from './sessions.ts';
+import { REFUSED_LOOK_MS, type SessionManager } from './sessions.ts';
 import { localNow, userTimezone } from './userPrefs.ts';
 import { AUTO_MODEL, nextTier, tierRank, type Tier } from '../shared/tiers.ts';
 import { findAssistant } from './assistants/store.ts';
@@ -688,8 +688,13 @@ export class Scheduler extends EventEmitter {
    */
   private waitOn(key: string, text: string) {
     const lifts = this.sessions.limitLiftsAt(key);
-    if (lifts === undefined) return void this.sessions.deliverOrQueue(key, text).catch(() => {});
     const now = Date.now();
+    if (lifts === undefined) {
+      // On a Claude subscription that was refused, its message would only be turned away again: it looks again later, and
+      // syncResumes brings that forward once an account has room.
+      if (this.sessions.refusedHere?.(key)) return this.resumeAt(key, now + REFUSED_LOOK_MS, text);
+      return void this.sessions.deliverOrQueue(key, text).catch(() => {});
+    }
     // Room it may not use yet: held like an early continue the limit turned away, so syncResumes does not send it straight back.
     if (lifts === null) this.earlyResumes.set(key, now);
     this.resumeAt(key, lifts === null ? now + EARLY_HOLD_MS : Math.max(lifts + 60_000, now + 60_000), text);
