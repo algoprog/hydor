@@ -16,7 +16,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { cleanDomains, SECRET_NAME, type SecretField, type SecretRequestView, type SecretView } from '../../shared/connections.ts';
-import type { VaultStore } from '../../shared/passwords.ts';
+import { storeName, type VaultStore } from '../../shared/passwords.ts';
 import { HttpError } from '../auth.ts';
 import { config } from '../config.ts';
 import type { DB } from '../db.ts';
@@ -31,14 +31,8 @@ let ring: Key[] | null = null;
 
 export type { VaultStore };
 
-/** How the key store is named in what people read. */
-export function storeName(s: VaultStore | undefined): string {
-  if (s === 'keychain') return 'the macOS Keychain';
-  if (s === 'dpapi') return 'Windows’ key store (DPAPI)';
-  if (s === 'gnome_libsecret') return 'your GNOME keyring';
-  if (s === 'kwallet' || s === 'kwallet5' || s === 'kwallet6') return 'KWallet';
-  return 'the system’s key store';
-}
+/** How the key store is named in what people read (the page names it the same way). */
+export { storeName };
 
 /**
  * Why the vault cannot open: the desktop app has not answered yet (`opening`), the server runs without the app whose key

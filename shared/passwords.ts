@@ -6,6 +6,15 @@
 /** The kinds of key store the desktop app can seal the vault's key with (Electron's names on Linux), or none. */
 export type VaultStore = 'keychain' | 'dpapi' | 'gnome_libsecret' | 'kwallet' | 'kwallet5' | 'kwallet6' | 'basic_text' | 'unknown' | 'none';
 
+/** How a key store is named in what people read (the server's locked lines and the page say the same). */
+export function storeName(s: VaultStore | undefined): string {
+  if (s === 'keychain') return 'the macOS Keychain';
+  if (s === 'dpapi') return 'Windows’ key store (DPAPI)';
+  if (s === 'gnome_libsecret') return 'your GNOME keyring';
+  if (s === 'kwallet' || s === 'kwallet5' || s === 'kwallet6') return 'KWallet';
+  return 'the system’s key store';
+}
+
 /** Where the vault's key is (server/connections/vault-key.ts), for the Passwords panel's footer and its settings. */
 export interface VaultKeyState {
   /** In the system's key store, in vault.key, locked, or waiting for the store's answer. */

@@ -27,6 +27,7 @@ import {
   Home,
   Import,
   Keyboard,
+  KeyRound,
   Languages,
   MessageSquare,
   Minus,
@@ -137,13 +138,16 @@ import { tourOpen, useTourOpen } from '../tour/Tour';
 import { DESKTOP_APP } from '../tour/setup';
 import { shouldOfferDefault } from '@shared/default-offer';
 import { BarQueue } from './BarQueue';
+import { offersRecovery, PasswordBar, PasswordsPanel, RecoveryBar } from './Passwords';
+import { loadTabFields, passwordsHere, usePasswords, usePasswordsLive } from './passwords';
 import { DefaultBrowserBar, neverAskDefault } from './DefaultBrowserBar';
 import { noteDefaultOffer, useDefaultBrowserState } from './defaultBrowser';
 import { TabMenu } from './TabStrip';
 import { hostOf, listenBrowser, loadBrowser, useBrowser } from './store';
 
-type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'extensions' | 'downloads' | 'permissions' | 'history' | 'highlights' | 'settings' | 'shortcuts';
-const isPanel = (v: unknown): v is PanelId => v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'extensions' || v === 'downloads' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'settings' || v === 'shortcuts';
+type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'extensions' | 'downloads' | 'permissions' | 'history' | 'highlights' | 'passwords' | 'settings' | 'shortcuts';
+const isPanel = (v: unknown): v is PanelId =>
+  v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'extensions' || v === 'downloads' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'passwords' || v === 'settings' || v === 'shortcuts';
 
 /** A site asks for something (camera, location…): Don’t allow or Allow, in a row above the page. */
 function PermissionBar({ view }: { view: BrowserView }) {
@@ -414,6 +418,13 @@ function OwnBrowser() {
   const canAskPage = askMode === 'do' ? !!tab && canDoOn(tab.url) : canAsk;
   const prefsNow = usePrefs((s) => s.prefs);
   const priv = !!tab?.private;
+  // Saved passwords (desktop app, this computer): the list, each tab's sign-in fields and the bar's questions, while the page is open.
+  usePasswordsLive(passwordsHere());
+  const pwPending = usePasswords((s) => (tab && !priv ? s.pending.find((p) => p.target === tab.id) : undefined));
+  const pwVault = usePasswords((s) => s.vault);
+  useEffect(() => {
+    if (tab && !priv) void loadTabFields(tab.id);
+  }, [tab?.id, priv]);
   // Asking about a page is for tabs agents can get: not a private one (its column closes).
   useEffect(() => {
     if (priv) (setAskOpen(false), setImageJob((prev) => (discardJob(prev), null)));
@@ -879,6 +890,11 @@ function OwnBrowser() {
       </MenuItem>
       <MenuSep />
       {/* The browser itself. Import bookmarks and history is in the Bookmarks and History panels (and at /browser?panel=import). */}
+      {passwordsHere() && (
+        <MenuItem icon={<KeyRound size={14} />} checked={panel === 'passwords'} onClick={() => (setMenu(false), togglePanel('passwords'))}>
+          Passwords
+        </MenuItem>
+      )}
       <MenuItem icon={<Puzzle size={14} />} checked={panel === 'extensions'} onClick={() => (setMenu(false), togglePanel('extensions'))}>
         Extensions
       </MenuItem>
@@ -947,6 +963,8 @@ function OwnBrowser() {
         <HistoryPanel tab={tab?.id} onClose={close} onClear={() => (setClearAt(true), openPanel('settings'))} />
       ) : panel === 'shortcuts' ? (
         <ShortcutsPanel onClose={close} />
+      ) : panel === 'passwords' ? (
+        <PasswordsPanel onClose={close} />
       ) : (
         <BrowserSettingsPanel focusClear={clearAt} focusTranslation={translationAt} focusAds={adsAt} onClose={close} />
       );
@@ -1060,6 +1078,8 @@ function OwnBrowser() {
               paused={!!watching || tourIsOpen}
               bars={[
                 { id: 'permission', node: view.permission ? <PermissionBar view={view} /> : null },
+                { id: 'password', node: pwPending ? <PasswordBar key={pwPending.id} p={pwPending} /> : null },
+                { id: 'recovery', node: offersRecovery(pwVault) ? <RecoveryBar v={pwVault!} /> : null },
                 {
                   id: 'default-browser',
                   node:
