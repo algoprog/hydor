@@ -38,6 +38,12 @@ export interface CommandDef {
   bare?: boolean;
   /** Run on the host by server/cli.ts, not through the terminal's code. */
   maintenance?: boolean;
+  /**
+   * Left off `hydor help`'s list, which stays one screen: a rare command the app names itself wherever it is needed
+   * (`hydor vault recover`, in the locked vault's message, the recovery key's file and the guide). `hydor help <name>`
+   * and Tab completion still know it.
+   */
+  unlisted?: boolean;
 }
 
 const SESSION_OPTIONS = ['agent', 'model', 'effort', 'mode', 'as', 'cwd', 'worktree', 'cap', 'no-memory', 'title', 'yes'];
@@ -205,6 +211,7 @@ export const CMD_TABLE: CommandDef[] = [
     group: 'maintenance',
     args: '<recover>',
     maintenance: true,
+    unlisted: true,
     desc: 'Open the vault with your recovery key',
     help: 'recover opens a vault whose key the Hydor desktop app kept in the system’s key store, here, without the app: on a server the data folder was moved to, or after the key store was reset. It asks for the recovery key you saved (Settings → Browser → Passwords → Save a recovery key…), hidden as you paste it, or reads it piped in; checks that this vault’s values were sealed with it; writes it to vault.key in the data folder and moves the sealed file aside (never deleting it). Then start or restart Hydor.',
     examples: ['hydor vault recover', 'hydor vault recover < "Hydor recovery key.txt"'],
@@ -615,7 +622,7 @@ function generalHelp(p: Paint): string[] {
   const out = ['Usage: hydor [command] [options]'];
   const groups = GROUPS.map((g) => {
     const rows: [string, string][] = [];
-    for (const c of CMD_TABLE.filter((x) => x.group === g.id)) {
+    for (const c of CMD_TABLE.filter((x) => x.group === g.id && !x.unlisted)) {
       rows.push([rowLeft(c, p), c.desc]);
       if (c.bare) rows.push([`hydor ${p.accent('-c')}`, 'Carry on this folder’s latest session']);
     }
