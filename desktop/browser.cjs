@@ -36,6 +36,8 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { createGrabDownloads, createProber, preview: grabPicture } = require('./grab.cjs');
+const { scanSource } = require('./grab-page.cjs');
 
 const MAC = process.platform === 'darwin';
 const BROWSING = 'browsing';
@@ -269,7 +271,7 @@ const modifiersOf = (mods) => {
  * @param {{ attach: (ses: Electron.Session) => void } | null} [o.passwords]   desktop/passwords.cjs: its frame preload goes on your
  *        browsing profile's persistent session only (never a private context's); `passwordTabs` below tells it which tab is whose
  */
-function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adblock: adblockOptions = null, passwords = null, openLink = (url) => shell.openExternal(url), isDefault = () => false }) {
+function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adblock: adblockOptions = null, tweaks: tweaksOptions = null, passwords = null, openLink = (url) => shell.openExternal(url), isDefault = () => false }) {
   /** One virtual browser for each connection of the server. */
   const conns = new Map();
   /** Every target by its webContents id, to find who asks for a permission or starts a download. */
@@ -278,6 +280,9 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
   const sessions = new WeakMap();
   /** The web contents of watch checks (watchCheck) while they load: they download nothing. */
   const checking = new Set();
+  /** Download everything (grab.cjs): asking about files, and the jobs' downloads, made by your browsing's session. */
+  const prober = createProber();
+  const grabs = createGrabDownloads({ session: () => checkSession(), send: toServer, log });
   const extended = new WeakSet();
   let host = null;
   let ua = null;
@@ -295,6 +300,26 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       adStats = require('./adblock-stats.cjs').createStats({ file: path.join(adblockOptions.dir, 'stats.json'), log });
     } catch (e) {
       log('the ad blocker did not start', String((e && e.message) || e));
+    }
+  }
+
+  /** Site tweaks and clean search results (tweaks.cjs): the index that answers the frame preload, and what the frames count. */
+  let tweaks = null;
+  if (tweaksOptions) {
+    try {
+      tweaks = require('./tweaks.cjs').createTweaks({
+        log,
+        ...tweaksOptions,
+        // Your own tabs only: an agent's tab in your browsing shares the partition and must get nothing (the same test `forExtensions` makes, but for private tabs too).
+        tabOf: (wc) => {
+          const t = byWc.get(wc.id);
+          return t && !t.gone && !t.offscreen && !t.agent && t.conn.profile === BROWSING ? { private: !!t.ctx.private } : null;
+        },
+        onCount: (wc, m) => serpCount(wc, m),
+        onReport: (reports) => toServer({ type: 'browser-tweak-health', reports }),
+      });
+    } catch (e) {
+      log('site tweaks did not start', String((e && e.message) || e));
     }
   }
 
@@ -358,6 +383,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       guardSession(ses);
       if (ownSession(ctx)) {
         if (adblock) adblock.attach(ses);
+        if (tweaks) tweaks.attach(ses);
         ses.setSpellCheckerEnabled(settings.spellcheck);
       }
       // Saved passwords: your browsing profile's own session only. A private tab's session runs nothing of them.
@@ -410,6 +436,8 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     ses.on('will-download', (_e, item, wc) => {
       // A watch's check downloads nothing.
       if (wc && checking.has(wc.id)) return item.cancel();
+      // A job's download (Download everything) is the job's: one row in the Downloads panel, not one for each file.
+      if (grabs.claim(item, wc)) return;
       const ctx = own();
       const conn = ctx && ctx.conn;
       const rule = ctx && (ctx.download || conn.defaultCtx.download);
@@ -499,6 +527,10 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       blockedAds: 0,
       blockedTrackers: 0,
       blockedHosts: new Map(),
+      /** How many results of a search page the lists hid, whether they are shown dimmed now, and whether the page is a results page of a layout. */
+      serpHidden: 0,
+      serpRevealed: false,
+      serpOn: false,
       fs: null,
       finding: null,
       /** Whether this tab shows pages dark now (what was last sent to its page), and the bubble that has its link's address. */
@@ -614,7 +646,30 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     uiOf(t)?.send('hydor:browser-tab-state', { target: slotOf(t), ...news });
   }
   /** Everything about a tab, for a window that has just got it. */
-  const allState = (t) => ({ audible: t.wc.isCurrentlyAudible(), muted: t.wc.isAudioMuted(), zoom: zoomOf(t), blocked: t.blocked, fullscreen: !!t.fs });
+  const allState = (t) => ({ audible: t.wc.isCurrentlyAudible(), muted: t.wc.isAudioMuted(), zoom: zoomOf(t), blocked: t.blocked, fullscreen: !!t.fs, serpHidden: t.serpHidden, serpRevealed: t.serpRevealed });
+
+  /** A results page says how many results it hid (and, with `active`, that it is one or no longer is): the chip in the address bar shows it. */
+  function serpCount(wc, m) {
+    const t = byWc.get(wc.id);
+    if (!t || t.gone || t.offscreen) return;
+    if (m.active !== undefined) {
+      t.serpOn = m.active;
+      if (!m.active) t.serpRevealed = false;
+    }
+    t.serpHidden = m.hidden;
+    tabState(t, { serpHidden: t.serpHidden, serpRevealed: t.serpRevealed });
+  }
+
+  /** The chip in the address bar shows the hidden results dimmed, in place, until the page is left (or hides them again). */
+  function serpReveal(e, target, on) {
+    if (!fromOwnPage(e) || !tweaks) return false;
+    const t = ownTab(target);
+    if (!t || !t.serpOn) return false;
+    t.serpRevealed = !!on;
+    tweaks.reveal(t.wc, !!on);
+    tabState(t, { serpRevealed: t.serpRevealed });
+    return true;
+  }
 
   /**
    * The ad blocker blocked a request of this page (`what`: { kind: 'ad' | 'tracker', host, type }): the tab counts it since its last
@@ -719,11 +774,48 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       t.blockedAds = 0;
       t.blockedTrackers = 0;
       t.blockedHosts = new Map();
-      tabState(t, { blocked: 0 });
+      t.serpHidden = 0;
+      t.serpRevealed = false;
+      t.serpOn = false;
+      tabState(t, { blocked: 0, serpHidden: 0, serpRevealed: false });
       bubbleOff(t);
       // Dark or not by the site it goes to (and again once it is there: a redirect may have taken it to another).
       void applyDark(t, d.url);
     });
+    // Site tweaks: a redirect rule sends the page to its other address (before it loads, after a server's redirect, and when the address
+    // changes without loading), and a results page that changed its address without loading is looked at again.
+    if (tweaks) {
+      const redirected = (url) => {
+        try {
+          const to = tweaks.redirectFor(url);
+          if (to && !wc.isDestroyed()) {
+            wc.loadURL(to).catch(() => {});
+            return true;
+          }
+        } catch {}
+        return false;
+      };
+      wc.on('will-navigate', (e, url) => {
+        if (redirected(url)) e.preventDefault();
+      });
+      wc.on('did-redirect-navigation', (_e, url, _inPlace, isMainFrame) => {
+        if (isMainFrame) redirected(url);
+      });
+      // An address typed or opened by the app (no link was followed): it starts here, and a redirect rule sends it on at once.
+      // (Not from inside the event: a load started there is overtaken by the one that is starting.) Only if no other has started since.
+      let lastStart = '';
+      wc.on('did-start-navigation', (d) => {
+        if (!d.isMainFrame || d.isSameDocument) return;
+        const url = (lastStart = d.url);
+        setTimeout(() => {
+          if (lastStart === url && !wc.isDestroyed()) redirected(url);
+        }, 0);
+      });
+      wc.on('did-navigate-in-page', (_e, url, isMainFrame) => {
+        if (!isMainFrame) return;
+        if (!redirected(url)) tweaks.again(wc);
+      });
+    }
     wc.on('did-navigate', () => {
       // A site you did not zoom has the default zoom.
       if (!zoomedByYou.has(zoomSite(t)) && Math.abs(t.wc.getZoomFactor() - settings.zoom) > 0.001) t.wc.setZoomFactor(settings.zoom);
@@ -1253,6 +1345,36 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     }
   }
 
+  // ---- download everything: what a page links to or shows ------------------------------------------------------------
+
+  /** The files a tab's page links to or shows (grab-page.cjs), in a world of ours: { url, title, found }. */
+  const scanPage = (t, most, ms) => withTimeout(t.wc.executeJavaScriptInIsolatedWorld(1000, [{ code: scanSource(most) }]), ms, 'The list of files');
+
+  /** Whether the page has at least two files: what "Download everything…" needs. */
+  async function hasFiles(t) {
+    try {
+      return (await scanPage(t, 2, 800)).found.length >= 2;
+    } catch {
+      return false;
+    }
+  }
+
+  /** The tab of your own a grab asks about: never a private one, an agent's or a page drawn off screen. */
+  function grabTab(conn, p) {
+    const t = conn.targets.get(p.targetId);
+    if (conn.profile !== BROWSING || !t || t.gone || t.offscreen || t.agent || t.ctx.private || t.wc.isDestroyed()) throw new RpcError(-32602, 'No such tab of yours to list files from');
+    return t;
+  }
+
+  const requestOf = (ses) => (url, options) => ses.fetch(url, options);
+
+  /** A file asked about once more with your browsing's session, when its tab may be gone (a job's download failed). */
+  async function grabAsk(url, page) {
+    if (!web(url)) throw new Error('Only http and https addresses');
+    const ses = await checkSession();
+    return { result: await prober.recheck(requestOf(ses), String(url), String(page || '')) };
+  }
+
   /** The size of the picture a click is on (its own pixels), or null when the page does not say (a canvas, a background). */
   async function imageSizeAt(t, params) {
     try {
@@ -1358,6 +1480,13 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       if (!params.isEditable && !inFrame && marksOn(page)) items.push({ id: 'highlight', label: 'Highlight', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'highlight', target: slotOf(t), url: page, title: wc.getTitle() }) });
       sep();
     }
+    // On a result of a search engine's page (popupMenu asked the page): its site is never shown, or shown first.
+    if (params.hydorSerp && !isPrivate) {
+      const { site, url } = params.hydorSerp;
+      items.push({ id: 'serp-never', label: 'Never show this site', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'serp-site', site, url, mode: 'never' }) });
+      items.push({ id: 'serp-first', label: 'Show this site first', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'serp-site', site, url, mode: 'first' }) });
+      sep();
+    }
     // Where a highlight of yours is (popupMenu looked): taking it away.
     if (params.hydorHighlight && marksOn(page)) {
       items.push({ id: 'remove-highlight', label: 'Remove highlight', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'unhighlight', id: params.hydorHighlight, url: page }) });
@@ -1391,6 +1520,8 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       if (!params.isEditable && !inFrame && (text || params.hydorPart)) items.push({ id: 'watch-part', label: 'Watch this part…', click: watch(text ? 'selection' : 'point') });
       items.push({ id: 'watch-page', label: 'Watch this page…', click: watch('page') });
     }
+    // Download everything…: on a page that links to or shows at least two files. Never in a private tab.
+    if (!isPrivate && web(page) && params.hydorFiles) items.push({ id: 'download-all', label: 'Download everything…', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'grab', target: slotOf(t) }) });
     items.push({ id: 'print', label: 'Print…', click: () => wc.print({ printBackground: true }) });
     items.push({ type: 'separator' });
     items.push({ id: 'inspect', label: 'Inspect', click: () => wc.inspectElement(params.x, params.y) });
@@ -1481,6 +1612,16 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     const hl = marksOn(here) && !params.isEditable ? await highlightAt(t, params) : '';
     if (t.gone || t.wc.isDestroyed()) return;
     if (hl) params = { ...params, hydorHighlight: hl };
+    // Whether the page has files to download in one go (never asked in a private tab).
+    if (!t.ctx.private && !t.offscreen && web(here) && (await hasFiles(t))) params = { ...params, hydorFiles: true };
+    if (t.gone || t.wc.isDestroyed()) return;
+    // On a search engine's results page (a layout matched it): the result the click is on, and its real address. Not in a private tab: adding a site records it.
+    if (tweaks && t.serpOn && !t.ctx.private && !params.isEditable && !t.gone) {
+      const z = t.wc.getZoomFactor() || 1;
+      const r = await tweaks.at(t.wc, Number(params.x) / z, Number(params.y) / z);
+      if (t.gone || t.wc.isDestroyed()) return;
+      if (r && r.site) params = { ...params, hydorSerp: r };
+    }
     // Whether the pointer is on words or a picture (Watch this part…).
     if (!t.ctx.private && web(here) && !params.isEditable && !String(params.selectionText || '').trim() && (!params.frame || params.frame === t.wc.mainFrame)) {
       const part = await partAt(t, params);
@@ -1763,6 +1904,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
   function forgetSession(ctx) {
     const { ses } = ctx;
     if (ctx.private && adblock) adblock.detach(ses);
+    if (ctx.private && tweaks) tweaks.detach(ses);
     ses.clearStorageData().catch(() => {});
     ses.clearCache().catch(() => {});
     ses.clearAuthCache().catch(() => {});
@@ -1882,6 +2024,18 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
         return {};
       case 'Hydor.tabFacts':
         return tabFacts(conn);
+      case 'Hydor.grabScan':
+        return scanPage(grabTab(conn, p), undefined, 15_000);
+      case 'Hydor.grabProbe': {
+        const t = grabTab(conn, p);
+        const items = (Array.isArray(p.items) ? p.items : []).filter((i) => i && /^https?:\/\//i.test(String(i.url))).slice(0, 50);
+        return { results: await prober.probe(requestOf(t.wc.session), items, String(p.page || '')) };
+      }
+      case 'Hydor.grabPreview': {
+        const t = grabTab(conn, p);
+        const url = String(p.url || '');
+        return { picture: /^https?:\/\//i.test(url) ? await grabPicture(requestOf(t.wc.session), url, String(p.page || '')) : null };
+      }
       case 'Hydor.sleepTarget':
         return sleepTarget(conn, p);
       case 'Hydor.forgetSleeper':
@@ -2084,6 +2238,10 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       void handle(conn, msg);
       return true;
     }
+    if (m.type === 'grab') {
+      grabs.message(m);
+      return true;
+    }
     if (m.type === 'browser-close') {
       const conn = conns.get(m.conn);
       if (conn) closeConn(conn, 'the server closed it');
@@ -2092,6 +2250,14 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     if (m.type === 'browser-extensions') {
       if (!ext) return true;
       for (const conn of conns.values()) if (conn.profile === m.profile && conn.defaultCtx.persistent) void syncExtensions(conn.defaultCtx.ses, Array.isArray(m.extensions) ? m.extensions : []);
+      return true;
+    }
+    if (m.type === 'browser-tweaks') {
+      if (tweaks) {
+        tweaks.setIndex(m);
+        // The pages open now run it again: a results page shows the new lists at once.
+        for (const conn of conns.values()) for (const t of conn.targets.values()) if (!t.offscreen && !t.gone && !t.agent && !t.wc.isDestroyed()) tweaks.again(t.wc);
+      }
       return true;
     }
     if (m.type === 'browser-prefs') {
@@ -2133,6 +2299,8 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
 
   /** The server is gone (or the app quits): every browser closes. */
   function closeAll(why) {
+    // The server is not there to follow them: downloads under way stop, keeping what can be resumed.
+    grabs.message({ op: 'reset' });
     for (const conn of [...conns.values()]) closeConn(conn, why);
     adStats?.flush();
   }
@@ -2874,6 +3042,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     ses.setPermissionRequestHandler((_wc, permission, callback) => callback(ALWAYS.has(permission)));
     ses.on('will-download', (_e, item, wc) => {
       if (wc && checking.has(wc.id)) item.cancel();
+      else grabs.claim(item, wc);
     });
     await ses.setProxy({ mode: 'direct' });
     return ses;
@@ -2955,6 +3124,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     ipcMain.handle('hydor:browser-adblock-stats', (e) => adblockStats(e));
     ipcMain.handle('hydor:browser-adblock-reset', (e) => adblockReset(e));
     ipcMain.handle('hydor:browser-adblock-update', (e) => adblockUpdate(e));
+    ipcMain.handle('hydor:browser-serp-reveal', (e, a) => serpReveal(e, a && a.target, !!(a && a.on)));
     ipcMain.on('hydor:browser-frame-ack', (e, target) => frameTaken(e, target));
     ipcMain.on('hydor:browser-menus', (e, on) => menusFrom(e, !!on));
     ipcMain.handle('hydor:browser-menu-pick', (e, a) => menuPick(e, a && a.target, a && a.menu, a && a.item));
@@ -2966,6 +3136,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     closeAll,
     openTab,
     watchCheck,
+    grabAsk,
     registerIpc,
     /** What the app tells the extensions (a stand-in for tests, and for the window's page). */
     browsingSession,
@@ -2978,7 +3149,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       byTarget: (target) => passwordTab(ownTab(target)),
     },
     // For desktop/scripts/browser-ipc-check.cjs, which calls what the page's messages call.
-    handlers: { show, hide, still, watch, input, edit, focus, showFile, find, zoom: zoomTab, print, mute, openExternal, menuPick, capture, savePdf, clearSite, adblockPage, adblockStats, adblockReset, adblockUpdate },
+    handlers: { show, hide, still, watch, input, edit, focus, showFile, find, zoom: zoomTab, print, mute, openExternal, menuPick, capture, savePdf, clearSite, adblockPage, adblockStats, adblockReset, adblockUpdate, serpReveal },
     /** The link bubble of a window, for the checks: { view, shown, text, side, bounds }, or null. */
     bubble: (win) => {
       const b = bubbles.get(win);
@@ -2990,6 +3161,8 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     shortcut,
     siteOfHost,
     adblock,
+    /** Site tweaks and clean search results (for checks). */
+    tweaks,
     /** The ad blocker's statistics (for checks). */
     adStats,
     conns,

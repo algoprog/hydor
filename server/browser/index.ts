@@ -8,6 +8,7 @@ import { bookmarkRoutes } from './bookmarks.ts';
 import { historyImportRoutes } from './history-import.ts';
 import { browsingRoutes } from './browsing.ts';
 import { extensionRoutes } from './extensions.ts';
+import { grabRoutes } from './grab-routes.ts';
 import { laterRoutes } from './later.ts';
 import { passwordRoutes } from './logins.ts';
 import { setUpWatches, startWatches, stopWatches, watchInbox } from './watch/index.ts';
@@ -48,6 +49,8 @@ export const browser: Feature = {
     browsingRoutes(d);
     laterRoutes(d);
     watchRoutes(d, setUpWatches(d));
+    // Download everything: a page's files, listed and downloaded as one job.
+    grabRoutes(d);
     overviewRoutes(d);
     // Your saved sign-ins (Passwords): their values only over the desktop app's own channel.
     passwordRoutes(d);

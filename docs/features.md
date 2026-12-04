@@ -374,8 +374,8 @@ agents that speak ACP and take MCP servers.
     page (a copy of its text goes to a new session with the agent the start page used last, each tab with its own
     question, its conversation right there, **Open as a session**), or Do, to have an agent work in the page (see
     **Hand a page to an agent**); an agent's conversation while you watch its tab; or **History**, **Downloads**,
-    **Bookmarks**, **Read later**, **Watches**, **Import bookmarks and history**, **Highlights**, **Extensions**, **Site permissions**, **Settings**
-    or **Keyboard shortcuts** (the keys the browser answers, by group), still open by `?panel=`. A sheet over the page in a narrow window.
+    **Bookmarks**, **Read later**, **Watches**, **Import bookmarks and history**, **Highlights**, **Extensions**, **Site permissions**, **Settings**,
+    **Keyboard shortcuts** (the keys the browser answers, by group) or **Download everything**, still open by `?panel=`. A sheet over the page in a narrow window.
   - **Split view**: two of your tabs side by side with a divider you drag (or move with ← →; a double-click centres it),
     opened from a tab's menu or by dragging a tab to the page's edge; the side you click into is the one the address bar,
     find, zoom and the keys follow. **Watch beside this page** (Agents at work) shows an agent's tab next to yours. The
@@ -431,7 +431,9 @@ agents that speak ACP and take MCP servers.
     browser downloads is kept in a list too (name, where it was saved, where it came from; the last 5,000), cleared with
     the history, the files staying where they are.
   - **Browser settings**: home page (**Use the current page**), search engine, **Search shortcuts** (`yt`, `wiki`, `gh`,
-    `scholar`, `arxiv` and `hf` at first; add your own, up to 50, with %s where your words go), search suggestions, **Ads** (**Block ads and
+    `scholar`, `arxiv` and `hf` at first; add your own, up to 50, with %s where your words go), search suggestions, **Search results** (**Hide AI overviews**, **Hide sponsored results**, the lists **Never show these sites** and **Show these sites first** with **Import** and **Export**,
+    the two switches that leave those sites out of agents' web searches and the address bar's suggestions, each engine's layout with **Update now**), **Site tweaks** (**Run site tweaks**),
+    **Ads** (**Block ads and
     trackers**, **Hide cookie banners**, **Filter lists** with **Update now**, **Lists for sites in other languages**,
     **Stricter blocking**, **Hide annoyances**, **Sites where ads are allowed**, **Statistics**), **Translation** (what to translate into, the offer, languages to always or never
     translate, sites never translated), **Pages** (**Page zoom**, **Check spelling**, **Dark pages**, **Sites shown as they are**, **Put unused tabs to sleep** (after how long, and the
@@ -452,12 +454,22 @@ agents that speak ACP and take MCP servers.
     hosts or sites, and clearing history forgets the sites. An extension's own request blocking may not run while it is
     on. **Hide cookie banners** (on at first, with the blocker on) adds EasyList's cookie notice list: it hides a notice
     and does not answer it, and allowing ads on a site shows its notice again.
+  - **Clean search results**: on a results page of Google, Bing, DuckDuckGo, Brave, Ecosia and Startpage, right-click a result for
+    **Never show this site** or **Show this site first** (a note with **Undo**); the sites you never show are hidden before the
+    page is first drawn, a chip in the address bar says **3 hidden** and shows them dimmed in place when pressed, and sites you trust move
+    up when the results share one list. **Hide AI overviews** (searches from the address bar go to Google's Web filter, other
+    engines' AI boxes are hidden) and **Hide sponsored results** work from a small layout file for each engine, which ships with the app
+    and is fetched again now and then (**May be out of date**, **Update now**). The lists import a uBlacklist list as it is and export as text, up
+    to 5,000 sites. Two switches, off at first, also leave the blocked sites out of agents' web searches (agents are told only how many results
+    were left out) and out of the address bar's suggestions (bookmarks and open tabs stay). It runs in your tabs, private ones too
+    (nothing is recorded there, and the two menu items are absent), uses no model and sends nothing. It shares its machinery with other
+    **site tweaks**: **Run site tweaks** turns them all off, and the padlock's **Tweaks on this site** switches them off for a site.
   - **Private tabs** (Ctrl/⌘+Shift+N, **New private tab** in the ⋯ menu and the tab column, **Open link in private tab**,
     `/browser?private=1`): a purple **Private** section in the tab column and a **Private** chip in the address bar.
     Their sign-ins, cookies, site data and cache are kept apart, in memory, and forgotten when the last private tab
     closes or the app quits; their pages are not kept in history, in **Recently closed** or among the tabs that open
-    again at the next start; their downloads are saved but not listed in the Downloads panel; extensions do not run
-    in them; a site's permission answers are asked again and forgotten; bookmarks, Read later, highlights and Save
+    again at the next start; their downloads are saved but not listed in the Downloads panel; **Download everything** is not offered; extensions
+    do not run in them; a site's permission answers are asked again and forgotten; bookmarks, Read later, highlights and Save
     still keep what you ask for. They can't be grouped, and agents never get them: no **Ask**
     or Ask items in the right-click menu, and the server refuses a copy of their page.
   - **Translate a page**: a button in the address bar when a page is in another language than the one you translate
@@ -511,7 +523,19 @@ agents that speak ACP and take MCP servers.
     characters), **Translate “…”** and Highlight; on a highlight of
     yours, Remove highlight; on the page itself, also **Translate to** your language and, on an article, **Simpler words**; in a field, spelling
     suggestions, Undo, Redo, Cut, Copy, Paste, Select all; Bookmark this page, Read this page later, Watch this part…,
-    Watch this page…, Print… and Inspect.
+    Watch this page…, Download everything…, Print… and Inspect.
+  - **Download everything**: right-click a page with two files or more (**Download everything…**), or **Download from
+    this page…** at the top of **Downloads**: a sheet beside the page lists what the page holds now (linked files,
+    pictures with the largest version offered, lazy-loaded ones, videos, sounds, embedded PDFs), each with its type,
+    size, picture dimensions and a preview, asking the sites for at most 64 KB of a file. Filters, remembered for each
+    site: types by kind and ending, **Minimum** and **Maximum** size, picture width and height, words in the name,
+    **This site only**, **Include unknown sizes** (with how many). Every file has a tick (program files start
+    unticked); they go to the Downloads folder or a project's folder as one job through the browser's own downloads,
+    three at a time and two from one site, honouring Retry-After, with a row in Downloads ("37 of 148 · 210 MB",
+    **Pause**, **Resume**, **Stop**, **Show in folder**). Over 5 GB asks first. A job survives a restart as Paused and
+    resumes where it stopped when the site allows. Nothing is saved twice (by address, by content, and against earlier
+    jobs in the folder). Never in a private tab; links to other pages are not followed; nothing is opened; agents are
+    refused it.
   - **Tell me when…**: right-click a page (**Watch this page…**) or a part of it (**Watch this part…**, on words, a
     picture or a selection; **Wider** and **Narrower**) and write what you want to hear about: "price under €300",
     "back in stock", words that appear or go, "January slots open", or nothing for any change. Prices, stock and words

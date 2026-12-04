@@ -1,0 +1,33 @@
+{
+  "$schema": "./schema.json",
+  "engine": "brave",
+  "name": "Brave",
+  "version": 1,
+  "pages": [
+    {
+      "name": "Web",
+      "matches": [
+        "https://search.brave.com/search?*",
+        "https://safe.search.brave.com/search?*"
+      ],
+      "results": [
+        {
+          "root": ".snippet[data-type=\"web\"]",
+          "url": [
+            "a[href^=\"http\"]"
+          ],
+          "title": ".title"
+        }
+      ],
+      "ai": [
+        "#chatllm-container",
+        "[data-type=\"summarizer\"]",
+        "[data-type=\"llm\"]"
+      ],
+      "sponsored": [
+        ".snippet[data-type=\"ad\"]",
+        "[data-type=\"ad\"]"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "google": "https://www.google.com/search?q=example",
+  "bing": "https://www.bing.com/search?q=example",
+  "duckduckgo": "https://duckduckgo.com/?q=example&ia=web",
+  "duckduckgo-html": "https://html.duckduckgo.com/html/?q=example",
+  "brave": "https://search.brave.com/search?q=example",
+  "ecosia": "https://www.ecosia.org/search?q=example",
+  "startpage": "https://www.startpage.com/do/search?q=example"
+}

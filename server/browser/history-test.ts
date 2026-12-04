@@ -180,6 +180,19 @@ async function main() {
     assert.equal(byUrl.get('https://docs.example/faq')?.kind, 'history');
   });
 
+  await check('suggestions: sites left out (Never show, with the switch on) are not offered from history, also when found by meaning, while bookmarks and open tabs of them stay; with no list nothing changes', async () => {
+    const db = fresh();
+    addVisit(db, 'https://spam.example/post', 'Spam post about pasta', false, NOW - DAY);
+    addVisit(db, 'https://blog.spam.example/other', 'Spam blog about pasta', false, NOW - DAY);
+    addVisit(db, 'https://good.example/pasta', 'Good pasta', false, NOW - DAY);
+    const left = (u: string) => new URL(u).hostname === 'spam.example' || new URL(u).hostname.endsWith('.spam.example');
+    assert.deepEqual(urls(await suggest(db, input('pasta', { leaveOut: left }))), ['history:https://good.example/pasta']);
+    const kept = await suggest(db, input('pasta', { leaveOut: left, bookmarks: [bookmark('Spam bookmark pasta', 'https://spam.example/saved')], tabs: [{ id: 't1', url: 'https://spam.example/open', title: 'Spam tab pasta' }] }));
+    assert.deepEqual(urls(kept).sort(), ['bookmark:https://spam.example/saved', 'history:https://good.example/pasta', 'tab:https://spam.example/open'], 'what you saved or have open stays');
+    assert.equal(urls(await suggest(db, input('pasta'))).length, 3, 'with no list, all three');
+    assert.equal(urls(await suggest(db, input('pasta', { leaveOut: () => false }))).length, 3);
+  });
+
   await check('suggestions: a big history does not hide your bookmarks: at least two that hold the words, in place of its last pages', async () => {
     const db = fresh();
     for (let i = 0; i < 12; i++) for (let k = 0; k < 30; k++) addVisit(db, `https://docs.python.org/3/library/m${i}.html`, `Python module ${i}`, false, NOW - DAY);
@@ -505,6 +518,8 @@ async function main() {
     assert.deepEqual(urls(only), ['history:https://travel.example/lisbon-guide']);
     assert.equal((only.items[0] as { meaning?: boolean }).meaning, true);
     assert.equal(only.inline, undefined);
+    // A page found only by its meaning is history too: a site left out is not offered that way either.
+    assert.deepEqual(urls(await suggest(db, input('vacation', { leaveOut: (u) => new URL(u).hostname === 'travel.example' }))), [], 'left out, also when found by meaning');
     // An address, or a scheme, or a short word: the model is not asked.
     const before = embedded.length;
     await suggest(db, input('travel.example'));

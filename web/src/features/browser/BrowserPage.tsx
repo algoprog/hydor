@@ -72,6 +72,7 @@ import { PaperModePanel, usePaperUI } from './Paper';
 import { toggleBookmark } from './BookmarkBar';
 import { BookmarksPanel } from './Bookmarks';
 import { keepPicture } from './pictures';
+import { serpSiteCommand } from './SearchResults';
 import { folderStill, SaveButton, useSavePlace } from './SaveButton';
 import {
   activeTab,
@@ -122,6 +123,8 @@ import { HistoryPanel } from './History';
 import { LaterPanel } from './Later';
 import { WatchesPage, WatchesPanel } from './Watches';
 import { endForm, loadWatches, startWatch, useWatches } from './watches';
+import { GrabJobs, GrabPanel } from './Grabs';
+import { closeList, listFilesOf, loadJobs, useGrabs } from './grabs';
 import { Omnibox } from './Omnibox';
 import { KeyRow } from './Dock';
 import type { LiveViewApi } from './LiveView';
@@ -149,9 +152,9 @@ import { noteDefaultOffer, useDefaultBrowserState } from './defaultBrowser';
 import { TabMenu } from './TabStrip';
 import { hostOf, listenBrowser, loadBrowser, useBrowser } from './store';
 
-type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'watches' | 'extensions' | 'downloads' | 'permissions' | 'history' | 'highlights' | 'passwords' | 'settings' | 'shortcuts' | 'paper';
+type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'watches' | 'extensions' | 'downloads' | 'grab' | 'permissions' | 'history' | 'highlights' | 'passwords' | 'settings' | 'shortcuts' | 'paper';
 const isPanel = (v: unknown): v is PanelId =>
-  v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'watches' || v === 'extensions' || v === 'downloads' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'passwords' || v === 'settings' || v === 'shortcuts' || v === 'paper';
+  v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'watches' || v === 'extensions' || v === 'downloads' || v === 'grab' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'passwords' || v === 'settings' || v === 'shortcuts' || v === 'paper';
 /** The watch a note led to, from the address (?watch=), which is then used up. */
 function takeMarked(p: URLSearchParams) {
   const id = p.get('watch');
@@ -210,12 +213,22 @@ function ImportBar({ names, onNo, onImport }: { names: string[]; onNo: () => voi
   );
 }
 
-/** Files the browser saved lately. */
-function DownloadsPanel({ onClose }: { onClose: () => void }) {
+/** Files the browser saved lately, after the jobs of Download everything. */
+function DownloadsPanel({ tab, onClose, onGrab }: { tab: BrowserTab | undefined; onClose: () => void; onGrab: (tab: string) => void }) {
   const downloads = useBrowser((s) => s.views[KEY]?.downloads) ?? [];
+  const jobs = useGrabs((s) => s.jobs);
+  useEffect(() => void loadJobs(), []);
   return (
     <Panel title="Downloads" onClose={onClose}>
-      {!downloads.length && <div className="px-4 py-3 text-[12.5px] leading-relaxed text-fg-3">Nothing downloaded yet. Files you save from a page go to your Downloads folder.</div>}
+      {/* Never in a private tab, which downloads nothing in one go. */}
+      {tab && !tab.private && isWebPage(tab.url) && (
+        <button type="button" onClick={() => onGrab(tab.id)} className="flex w-full items-center gap-3 border-b border-line px-4 py-3 text-left text-[13.5px] hover:bg-bg-2">
+          <Download size={16} className="shrink-0 text-accent" />
+          <span>Download from this page…</span>
+        </button>
+      )}
+      <GrabJobs jobs={jobs} />
+      {!downloads.length && !jobs.length && <div className="px-4 py-3 text-[12.5px] leading-relaxed text-fg-3">Nothing downloaded yet. Files you save from a page go to your Downloads folder.</div>}
       {downloads.map((d) => (
         <button key={`${d.path}${d.at}`} disabled={!d.done || d.failed} title={d.done && !d.failed && canReveal() ? revealLabel() : undefined} onClick={() => showDownload(d.path)} className="flex w-full items-center gap-3 border-b border-line px-4 py-3 text-left enabled:hover:bg-bg-2">
           <FileDown size={16} className="shrink-0 text-fg-3" />
@@ -454,10 +467,14 @@ function OwnBrowser() {
   useEffect(() => {
     if (tab && !priv) void loadTabFields(tab.id);
   }, [tab?.id, priv]);
-  // Asking about a page is for tabs agents can get: not a private one (its column closes).
+  // Asking about a page is for tabs agents can get: not a private one (its column closes), nor is Download everything.
   useEffect(() => {
-    if (priv) (setAskOpen(false), setImageJob((prev) => (discardJob(prev), null)));
+    if (priv) (setAskOpen(false), setImageJob((prev) => (discardJob(prev), null)), setPanel((p) => (p === 'grab' ? null : p)));
   }, [priv]);
+  // The sheet's list goes with it: nothing more is asked of its files.
+  useEffect(() => {
+    if (panel !== 'grab') closeList();
+  }, [panel]);
   const rewritten = isRewritten(tab);
   const canReader = !!tab && canHand && !!(tab.readerable || tab.reader);
   const capture = desktopBrowser()?.capture;
@@ -779,6 +796,15 @@ function OwnBrowser() {
           setImageJob((prev) => (discardJob(prev), null));
           setAskOpen(false);
           setPanel('watches');
+        } else if (c.cmd === 'grab') {
+          const t = st.current.view?.tabs.find((x) => x.id === c.target);
+          // A private tab downloads nothing in one go (the desktop app has no such item there either).
+          if (!t || t.private) return;
+          void listFilesOf(t.id);
+          setImageJob((prev) => (discardJob(prev), null));
+          setAskOpen(false);
+          useTabPick.setState({ open: false });
+          setPanel('grab');
         } else if (c.cmd === 'save-image') {
           void keepPicture(c, whereRef.current);
         } else if (c.cmd === 'ask-image') {
@@ -815,6 +841,8 @@ function OwnBrowser() {
           openChip('simplify');
         } else if (c.cmd === 'translate-text') {
           openTranslateText(c.text, c.url);
+        } else if (c.cmd === 'serp-site') {
+          void serpSiteCommand(c.site, c.mode);
         }
       }),
     [],
@@ -1021,7 +1049,9 @@ function OwnBrowser() {
       ) : panel === 'extensions' ? (
         <ExtensionsPanel onClose={close} />
       ) : panel === 'downloads' ? (
-        <DownloadsPanel onClose={close} />
+        <DownloadsPanel tab={tab} onClose={close} onGrab={(id) => (void listFilesOf(id), openPanel('grab'))} />
+      ) : panel === 'grab' ? (
+        <GrabPanel tab={tab} onClose={close} onStarted={() => openPanel('downloads')} />
       ) : panel === 'permissions' ? (
         <PermissionsPanel onClose={close} />
       ) : panel === 'highlights' ? (

@@ -485,6 +485,8 @@ export interface SuggestInput {
   tabs: { id: string; url: string; title: string }[];
   bookmarks: BookmarkNode[];
   prefs: Pick<BrowsingPrefs, 'engine' | 'suggest'>;
+  /** An address of a site you chose to leave out of the address bar's suggestions (Never show, with that switch on): its history pages are not offered. Bookmarks and open tabs stay. */
+  leaveOut?: (url: string) => boolean;
   fetch?: Fetch;
   signal?: AbortSignal;
   now?: number;
@@ -587,7 +589,7 @@ export async function suggest(db: DB, o: SuggestInput): Promise<SuggestResult> {
   for (const r of rows) byUrl.set(r.url, r);
 
   const cands: Cand[] = [];
-  for (const r of rows) cands.push({ kind: 'history', url: r.url, title: r.title || undefined, score: score(r.url, r.title, 0) });
+  for (const r of rows) if (!o.leaveOut?.(r.url)) cands.push({ kind: 'history', url: r.url, title: r.title || undefined, score: score(r.url, r.title, 0) });
   let marks = 0;
   for (const b of o.bookmarks) {
     if (!b.url || !historyUrl(b.url) || marks >= 300) continue;
@@ -619,6 +621,8 @@ export async function suggest(db: DB, o: SuggestInput): Promise<SuggestResult> {
   // The model is not waited for beyond a moment, or the engine's own wait.
   const alike = await within(alikeP, began, MEANING_WAIT_MS, []);
   if (alike.length) ranked = fuse(db, ranked, alike, o.bookmarks, score);
+  // A page found by meaning is history too.
+  if (o.leaveOut) ranked = ranked.filter((c) => c.kind !== 'history' || !o.leaveOut!(c.url));
 
   const items: Suggestion[] = [];
   const room = MAX_SUGGESTIONS - searches.length;

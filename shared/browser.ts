@@ -4,6 +4,7 @@
 import type { DefaultOffer } from './default-offer.ts';
 import type { PageHighlight } from './highlights.ts';
 import type { AgentPointer } from './pointer.ts';
+import type { SerpSettings } from './serp.ts';
 import type { SimplifyLevel, TabPaper, TabReading, TabTerms } from './reading.ts';
 
 /** One tab of a session's browser. */
@@ -639,6 +640,12 @@ export interface BrowsingPrefs {
   importOffered: boolean;
   /** When the Browser page offers to make Hydor the default browser (shared/default-offer.ts); the page records it, it is not a setting. */
   defaultOffer: DefaultOffer;
+  /** Clean search results: hide AI overviews and sponsored results, and leave blocked sites out of agents' searches and the address bar's suggestions (shared/serp.ts). */
+  serp: SerpSettings;
+  /** Run site tweaks: the small changes kept for a site (Change this site…) apply to its pages. On at first. */
+  siteTweaks: boolean;
+  /** Sites whose tweaks are off (Tweaks on this site in the padlock's popover; a site covers its subdomains). */
+  tweaksOffSites: string[];
 }
 
 // ---- the ad blocker: its filter lists, and what it counts --------------------------------------------------------

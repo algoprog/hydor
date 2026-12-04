@@ -238,7 +238,7 @@ No hace falta saber dónde está una opción: escribe lo que buscas en el cuadro
 - [**Llaves de acceso**](/settings?s=browser&find=Passkeys): Qué pueden usar las passkeys aquí: llaves de seguridad, Windows Hello; Touch ID está desactivado.
 - [**Guardar la clave de la bóveda en el almacén de claves del sistema**](/settings?s=browser&find=Keep%20the%20vault%E2%80%99s%20key%20in%20the%20system%E2%80%99s%20key%20store): Si la clave de la bóveda está en el almacén de claves del sistema o en un archivo junto a la base de datos.
 - [**Clave de recuperación**](/settings?s=browser&find=Recovery%20key): Un archivo que abre tu bóveda si el almacén de claves pierde su clave.
-- [**Configuración del navegador**](/settings?s=browser&find=Browser%20settings): Página de inicio, buscador, atajos de búsqueda, zoom de página, corrector ortográfico, traducción, páginas oscuras, suspensión de pestañas sin usar, los sitios sin la etiqueta Artículo, bloqueador de anuncios con sus listas de filtros, idiomas y sitios donde se permiten anuncios, historial y borrado de lo que guardó.
+- [**Configuración del navegador**](/settings?s=browser&find=Browser%20settings): Página de inicio, buscador, atajos de búsqueda, resultados de búsqueda (sitios que ocultar o mostrar primero, resúmenes de IA, resultados patrocinados), zoom de página, revisión ortográfica, traducción, páginas oscuras, suspensión de pestañas sin usar, sitios sin la etiqueta Artículo, bloqueador de anuncios con sus listas de filtros, idiomas y sitios donde se permiten anuncios, historial y borrado de lo que guardó.
 
 ### Uso de la computadora
 

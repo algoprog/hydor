@@ -6,6 +6,7 @@ import { useRef, type ReactNode } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  ArrowUpToLine,
   BookPlus,
   ClipboardPaste,
   Clock,
@@ -15,6 +16,7 @@ import {
   Eraser,
   Feather,
   ExternalLink,
+  EyeOff,
   Highlighter,
   Image,
   ImageMinus,
@@ -87,6 +89,7 @@ const KNOWN: Record<string, [ReactNode, string]> = {
   'read-later': [<Clock size={14} />, 'Read this page later'],
   'watch-part': [<BellRing size={14} />, 'Watch this part…'],
   'watch-page': [<BellRing size={14} />, 'Watch this page…'],
+  'download-all': [<Download size={14} />, 'Download everything…'],
   print: [<Printer size={14} />, 'Print…'],
   inspect: [<Code size={14} />, 'Inspect'],
   'no-suggestions': [<SpellCheck size={14} />, 'No suggestions'],
@@ -104,6 +107,8 @@ const KNOWN: Record<string, [ReactNode, string]> = {
   'save-audio': [<Download size={14} />, 'Save audio as…'],
   'copy-video-address': [<Link size={14} />, 'Copy video address'],
   'copy-audio-address': [<Link size={14} />, 'Copy audio address'],
+  'serp-never': [<EyeOff size={14} />, 'Never show this site'],
+  'serp-first': [<ArrowUpToLine size={14} />, 'Show this site first'],
 };
 
 /** An item as the app's menus have it: its icon, its words in the app's language, and what a press does. */

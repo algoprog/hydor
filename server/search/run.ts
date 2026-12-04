@@ -30,6 +30,8 @@ export interface SearchOutcome {
   failed: Attempt[];
   /** The query as the provider searched it, when it read filters from its words. */
   searched?: SearchQuery;
+  /** How many results were left out because their sites are on the person's own list (the agent is told the number, never the sites). */
+  leftOut?: number;
 }
 
 /** Why a provider did not answer, without its name in front ("needs a key for now…"). */
@@ -64,8 +66,11 @@ export class Searcher {
   private cache = new Map<string, { at: number; out: SearchOutcome }>();
 
   private reader?: (q: SearchQuery, signal?: AbortSignal) => Promise<SearchQuery | null>;
+  /** The sites the person chose to leave out of agents' searches, when they chose to (null: none): a result of one is dropped after the provider answered. */
+  private leaveOut?: () => ((url: string) => boolean) | null;
 
-  constructor(o: { fetch?: typeof fetch; credits?: (c: NagetCredits) => void; now?: () => number; read?: (q: SearchQuery, signal?: AbortSignal) => Promise<SearchQuery | null> } = {}) {
+  constructor(o: { fetch?: typeof fetch; credits?: (c: NagetCredits) => void; now?: () => number; read?: (q: SearchQuery, signal?: AbortSignal) => Promise<SearchQuery | null>; leaveOut?: () => ((url: string) => boolean) | null } = {}) {
+    this.leaveOut = o.leaveOut;
     this.fetch = o.fetch ?? fetch;
     this.reader = o.read;
     this.onCredits = o.credits;
@@ -105,6 +110,22 @@ export class Searcher {
 
   /** `read`: let a provider that reads filters from the query's words (Naget Search) do so; the agent's web_search asks for it. */
   async search(q: SearchQuery, list: Configured[], o: { prefer?: string; signal?: AbortSignal; read?: boolean } = {}): Promise<SearchOutcome> {
+    const drop = this.leaveOut?.() ?? null;
+    if (!drop) return this.run(q, list, o);
+    // The list is not put in the query (`-site:` terms): five hundred sites do not fit one, and the provider would learn the list. The provider is asked for
+    // a few more results, and the ones from those sites are dropped after it answers.
+    const out = await this.run({ ...q, k: Math.min(100, q.k * 2 + 5) }, list, o);
+    const kept: SearchResult[] = [];
+    let leftOut = 0;
+    for (const r of out.results) {
+      if (kept.length >= q.k) break;
+      if (drop(r.url)) leftOut++;
+      else kept.push(r);
+    }
+    return { ...out, results: kept, ...(leftOut ? { leftOut } : {}) };
+  }
+
+  private async run(q: SearchQuery, list: Configured[], o: { prefer?: string; signal?: AbortSignal; read?: boolean }): Promise<SearchOutcome> {
     const order = this.order(list, o.prefer);
     const key = JSON.stringify([q, order.map((c) => c.provider.id), !!o.read]);
     const reader = this.reader;

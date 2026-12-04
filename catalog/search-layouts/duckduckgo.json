@@ -1,0 +1,65 @@
+{
+  "$schema": "./schema.json",
+  "engine": "duckduckgo",
+  "name": "DuckDuckGo",
+  "version": 1,
+  "pages": [
+    {
+      "name": "Web",
+      "matches": [
+        "https://duckduckgo.com/?*",
+        "https://safe.duckduckgo.com/?*",
+        "https://start.duckduckgo.com/?*",
+        "https://noai.duckduckgo.com/?*"
+      ],
+      "results": [
+        {
+          "root": "[data-testid=\"web-vertical\"] li:has(> article:not([data-testid=\"ad\"])), li[data-layout=\"organic\"]",
+          "url": [
+            "h2 > a",
+            "a[data-testid=\"result-title-a\"]"
+          ],
+          "unwrap": {
+            "match": "^(https?:)?//([^/]*\\.)?duckduckgo\\.com/l/",
+            "param": "uddg"
+          },
+          "title": "h2"
+        }
+      ],
+      "ai": [
+        "[data-testid=\"assist\"]",
+        "[data-testid=\"duckai\"]",
+        "[data-testid=\"aichat\"]"
+      ],
+      "sponsored": [
+        "li:has(> article[data-testid=\"ad\"])",
+        "article[data-testid=\"ad\"]",
+        "[data-testid=\"ad\"]"
+      ]
+    },
+    {
+      "name": "HTML",
+      "matches": [
+        "https://html.duckduckgo.com/html/",
+        "https://html.duckduckgo.com/html/?*"
+      ],
+      "results": [
+        {
+          "root": ".result:not(.result--ad)",
+          "url": [
+            ".result__a"
+          ],
+          "unwrap": {
+            "match": "^(https?:)?//([^/]*\\.)?duckduckgo\\.com/l/",
+            "param": "uddg"
+          },
+          "title": ".result__a"
+        }
+      ],
+      "ai": [],
+      "sponsored": [
+        ".result--ad"
+      ]
+    }
+  ]
+}

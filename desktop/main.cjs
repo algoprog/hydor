@@ -794,11 +794,13 @@ ipcMain.handle('hydor:default-browser-make', async (e) => {
 // The ad blocker (adblock.cjs) is a package of the server's (its folder is known once the server is, hence a function) and keeps
 // its lists in the app's data folder; it starts with your own browsing's browser.
 const adblock = { dir: path.join(app.getPath('userData'), 'adblock'), modulePath: () => path.join(serverDir(), 'node_modules', '@ghostery', 'adblocker-electron') };
+// Site tweaks and clean search results (tweaks.cjs) keep their frame preload in the app's data folder.
+const tweaks = { dir: path.join(app.getPath('userData'), 'tweaks') };
 // Saved passwords for your own browsing (passwords.cjs): the values go between the server and here over the private channel,
 // and to this computer's own page through the bridge, never through a route.
 const passwords = createPasswords({ log: browserLog, askServer, fromOwnPage: fromThisMachine, tabs: { byWc: (wc) => browser.passwordTabs.byWc(wc), byTarget: (t) => browser.passwordTabs.byTarget(t) } });
 passwords.registerIpc();
-browser = createBrowser({ log: browserLog, toServer, mainWindow: () => win, fromOwnPage: fromThisMachine, ext: extensions, adblock, passwords, openLink, isDefault: () => defaultBrowser.isDefault() });
+browser = createBrowser({ log: browserLog, toServer, mainWindow: () => win, fromOwnPage: fromThisMachine, ext: extensions, adblock, tweaks, passwords, openLink, isDefault: () => defaultBrowser.isDefault() });
 browser.registerIpc();
 // "Show in Finder / File Explorer / folder": a file or folder of this computer, selected in the system's file manager.
 createReveal({ fromOwnPage: fromThisMachine }).registerIpc();
@@ -948,6 +950,7 @@ async function answer(m) {
     if (m.what === 'vault-store') return reply(await vaultKey.store());
     if (m.what === 'vault-seal') return reply({ blob: await vaultKey.seal(String(m.text || '')) });
     if (m.what === 'vault-unseal') return reply(await vaultKey.unseal(String(m.blob || '')));
+    if (m.what === 'grab-ask') return reply(await browser.grabAsk(String(m.url), String(m.page || '')));
     if (!MAC) return toServer({ type: 'reply', id: m.id, ok: false, error: 'only the Mac app can do that' });
     if (m.what === 'permissions') return reply(permissions());
     if (m.what === 'request' && m.which === 'accessibility') {

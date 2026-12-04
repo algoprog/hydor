@@ -245,6 +245,8 @@ if (own) {
       adblockReset: () => ipcRenderer.invoke('hydor:browser-adblock-reset'),
       /** Fetches the filter lists now and makes the blocker again (it can take a while): false when that failed. */
       adblockUpdate: () => ipcRenderer.invoke('hydor:browser-adblock-update'),
+      /** Shows what a search page's lists hid, dimmed in place, or hides it again (the chip in the address bar): whether it was done. */
+      serpReveal: (target, on) => ipcRenderer.invoke('hydor:browser-serp-reveal', { target: String(target), on: !!on }),
       /** Shows a downloaded file in the system's file manager (a file in your home folder). */
       showFile: (path) => ipcRenderer.invoke('hydor:browser-show-file', String(path)),
     },
