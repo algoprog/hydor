@@ -279,6 +279,15 @@ app.whenReady().then(async () => {
       await goTo(own, `${TWEAK}/tw`);
       assert.equal(await evalIn(own, 'window.__sheet'), 'block');
       tell();
+      // The same two switches on an open results page: what was hidden shows at once, and is hidden again when switched back on.
+      await goTo(own, `${SERP}/serp`);
+      for (const off of [{ on: false }, { offSites: [new URL(SERP).hostname] }]) {
+        await until(async () => (await shows(own, ['#r2']))[0] === 'none', 3000, 'hidden while on');
+        tell(off);
+        await until(async () => (await shows(own, ['#r2']))[0] !== 'none' && !tweakT(own).serpOn, 3000, `shown with ${JSON.stringify(off)}`);
+        assert.equal(await evalIn(own, 'getComputedStyle(document.querySelector(".ad-box")).display'), 'block', 'and the ad as sent');
+        tell();
+      }
     });
 
     await check('a redirect rule sends an address that is opened, followed or pushed to its other address on the same site, and not for a site switched off', async () => {

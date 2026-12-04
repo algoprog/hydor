@@ -438,6 +438,13 @@ document.documentElement.setAttribute('data-out',JSON.stringify(out));</script>`
     assert.equal(sent.length, 4, 'told after each change, not after a change that did nothing');
     assert.equal((await call('GET', `${base}/layouts`)).body.layouts.length, 6);
     assert.equal((await call('GET', '/api/browser/browsing/tweaks?host=www.example.com')).body.on, true);
+    // The padlock's switch: clean search results counts as a tweak of the engines' sites, and of no other.
+    const ids = async (host: string) => (await call('GET', `/api/browser/browsing/tweaks?host=${encodeURIComponent(host)}`)).body.tweaks.map((t: { id: string }) => t.id);
+    assert.deepEqual(await ids('google.com'), ['serp:google']);
+    assert.deepEqual(await ids('www.bing.com'), ['serp:bing']);
+    assert.deepEqual(await ids('html.duckduckgo.com'), ['serp:duckduckgo']);
+    for (const other of ['example.com', 'news.google.com', 'localhost:3000']) assert.deepEqual(await ids(other), [], other);
+    assert.equal((await call('GET', '/api/browser/browsing/tweaks')).body.tweaks.length, 6);
     assert.equal((await call('POST', '/api/browser/browsing/tweaks/health', { reports: 'x' })).status, 400);
     await app.close();
     for (const [m, u] of [['GET', base], ['PUT', base], ['POST', `${base}/sites`], ['DELETE', `${base}/sites/a.example`], ['GET', `${base}/export?mode=never`], ['GET', `${base}/layouts`], ['POST', `${base}/layouts/update`], ['GET', '/api/browser/browsing/tweaks'], ['POST', '/api/browser/browsing/tweaks/health']] as const)

@@ -31682,5 +31682,6 @@
   "{0}: a list of at most {1} selectors": "{0}：セレクタは最大{1}個までのリストにしてください",
   "{0}: not an object": "{0}：オブジェクトではありません",
   "{0}: unknown field {1}": "{0}：不明なフィールド{1}",
-  "{0}[{1}]: not a safe selector": "{0}[{1}]：安全なセレクタではありません"
+  "{0}[{1}]: not a safe selector": "{0}[{1}]：安全なセレクタではありません",
+  "Hidden in the results pages of Google, Bing, DuckDuckGo, Brave, Ecosia and Startpage. Right-click a result to add its site; a private tab uses the list too and never adds to it.": "Google、Bing、DuckDuckGo、Brave、Ecosia、Startpageの検索結果ページで非表示になります。検索結果を右クリックすると、そのサイトを追加できます。プライベートタブでもこのリストは適用されますが、プライベートタブからリストに追加されることはありません。"
 }

@@ -11718,7 +11718,7 @@
 "Hidden at this size":"web/src/features/pages/studio/Inspector.tsx",
 "Hidden by":"web/src/features/mediaedit/picture/panels.tsx",
 "Hidden files too":"web/src/features/files/SearchView.tsx",
-"Hidden in results pages of the search engines above. Right-click a result to add its site; a private tab uses the list too and never adds to it.":"web/src/features/browser/SearchResults.tsx",
+"Hidden in the results pages of Google, Bing, DuckDuckGo, Brave, Ecosia and Startpage. Right-click a result to add its site; a private tab uses the list too and never adds to it.":"web/src/features/browser/SearchResults.tsx",
 "Hidden network":"web/src/components/answer/uis/work.tsx",
 "Hide":"web/src/components/answer/uis/summary-reveal.tsx",
 "Hide {0} columns":"web/src/features/pages/sheets/SheetEditor.tsx",

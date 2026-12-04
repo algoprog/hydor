@@ -36,6 +36,8 @@ export function SiteInfo({ anchor, open, onClose, tab }: { anchor: RefObject<HTM
     if (open) void loadSitePermissions();
   }, [open]);
   const host = hostOf(tab.url);
+  // The site as tweaks name it: no port.
+  const tweakSite = host.replace(/:\d+$/, '');
   const conn = connectionOf(tab.url);
   const mine = (list ?? []).filter((p) => hostOf(p.origin) === host);
   const [confirm, confirmNode] = useConfirm();
@@ -52,17 +54,18 @@ export function SiteInfo({ anchor, open, onClose, tab }: { anchor: RefObject<HTM
   useEffect(() => {
     if (!open || !/^https?:/i.test(tab.url)) return;
     let live = true;
-    api<{ tweaks: unknown[] }>(`/api/browser/browsing/tweaks?host=${enc(host)}`).then(
+    api<{ tweaks: unknown[] }>(`/api/browser/browsing/tweaks?host=${enc(tweakSite)}`).then(
       (r) => live && setTweaks(r.tweaks.length),
       () => live && setTweaks(0),
     );
     return () => void (live = false);
-  }, [open, host, tab.url]);
-  const tweaksHere = !(prefs?.tweaksOffSites ?? []).some((h) => host === h || host.endsWith(`.${h}`));
+  }, [open, tweakSite, tab.url]);
+  const tweaksHere = !(prefs?.tweaksOffSites ?? []).some((h) => tweakSite === h || tweakSite.endsWith(`.${h}`));
   const setTweaksHere = (on: boolean) => {
     if (!prefs) return;
-    const rest = (prefs.tweaksOffSites ?? []).filter((h) => h !== host);
-    void savePrefs({ tweaksOffSites: on ? rest : [...rest, host] });
+    // Switching on again also takes away a parent site that switched it off.
+    const rest = (prefs.tweaksOffSites ?? []).filter((h) => !(tweakSite === h || tweakSite.endsWith(`.${h}`)));
+    void savePrefs({ tweaksOffSites: on ? rest : [...rest, tweakSite] });
   };
   const deleteData = async () => {
     const site = siteOfHost(host);

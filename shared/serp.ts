@@ -80,6 +80,17 @@ export function matchesAny(patterns: string[], url: string): boolean {
   return patterns.some((p) => patternRegex(p)?.test(u));
 }
 
+/** Whether a pattern is for pages of a site, as the padlock asks (by site alone: no scheme, path, port or "www."). */
+export function patternCoversSite(pattern: string, site: string): boolean {
+  const m = /^(?:\*|https?|wss?):\/\/([^/?#]*)/.exec(String(pattern).trim());
+  if (!m) return false;
+  const host = m[1].toLowerCase().replace(/:\d+$/, '').replace(/^www\./, '');
+  if (host === '*') return true;
+  if (host.startsWith('*.')) return site === host.slice(2) || site.endsWith(host.slice(1));
+  if (host.endsWith('.*')) return site.startsWith(host.slice(0, -1));
+  return site === host;
+}
+
 // ---- sites ------------------------------------------------------------------------------------------------------
 
 /** A site as the lists keep it: its host in lower case, without a leading "www." or a trailing dot. Empty when it is not a site. */

@@ -31681,5 +31681,6 @@
   "{0}: a list of at most {1} selectors": "{0}: una lista de {1} selectores como máximo",
   "{0}: not an object": "{0}: no es un objeto",
   "{0}: unknown field {1}": "{0}: campo desconocido {1}",
-  "{0}[{1}]: not a safe selector": "{0}[{1}]: no es un selector seguro"
+  "{0}[{1}]: not a safe selector": "{0}[{1}]: no es un selector seguro",
+  "Hidden in the results pages of Google, Bing, DuckDuckGo, Brave, Ecosia and Startpage. Right-click a result to add its site; a private tab uses the list too and never adds to it.": "Ocultos en las páginas de resultados de Google, Bing, DuckDuckGo, Brave, Ecosia y Startpage. Haz clic derecho en un resultado para añadir su sitio; una pestaña privada también usa la lista y nunca le añade nada."
 }

@@ -277,7 +277,7 @@ function createTweaks({ log, dir, tabOf, onCount, onReport, now = Date.now }) {
       }
     }
     let serp = null;
-    if (index.serp && !frame.parent) {
+    if (index.on && index.serp && !frame.parent && !siteOff(host)) {
       const lookup = index.serp;
       for (const page of lookup.pages.get(host)) {
         if (!core.matchesAny(page.regexes, url) || (page.excludeRe && page.excludeRe.test(url))) continue;

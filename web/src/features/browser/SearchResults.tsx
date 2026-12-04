@@ -89,7 +89,9 @@ export function SerpChip({ tab }: { tab: BrowserTab }) {
       className={cx('mx-0.5 flex h-6 shrink-0 items-center gap-1 rounded-full bg-bg-3 px-2 text-[11.5px] text-fg-2 hover:text-fg', revealed && 'text-fg ring-1 ring-line-2 ring-inset')}
     >
       <EyeOff size={12} />
-      <span className="tnum leading-none">{hidden.toLocaleString(LOCALE)} hidden</span>
+      {/* A narrow window keeps the room for the address: the number alone. */}
+      <span className="tnum leading-none sm:hidden">{hidden.toLocaleString(LOCALE)}</span>
+      <span className="tnum leading-none max-sm:hidden">{hidden.toLocaleString(LOCALE)} hidden</span>
     </button>
   );
 }
@@ -140,7 +142,7 @@ function SiteList({ mode, title, hint, none, sites, max }: { mode: SerpMode; tit
             spellCheck={false}
             aria-label={`Add a site to ${title}`}
             translate="no"
-            className={cx(inputCls, 'min-w-0 flex-1 sm:max-w-64')}
+            className={cx(inputCls, 'min-w-0 sm:max-w-64 sm:flex-1')}
           />
           <Button size="sm" variant="secondary" icon={<Plus size={14} />} disabled={!draft.trim() || sites.length >= max} onClick={() => void add()}>
             Add
@@ -162,7 +164,7 @@ function SiteList({ mode, title, hint, none, sites, max }: { mode: SerpMode; tit
               spellCheck={false}
               aria-label={`Sites to add to ${title}, one on each line`}
               translate="no"
-              className={cx(inputCls, 'w-full font-mono text-[12.5px]')}
+              className={cx(inputCls, 'h-auto resize-y py-2 font-mono text-[12.5px]')}
             />
             <div className="flex flex-wrap items-center gap-2">
               <Button size="sm" disabled={!text.trim()} onClick={() => void importText(text)}>
@@ -251,7 +253,7 @@ export function SearchResultsGroup() {
         control={sw('hideAi', 'Hide AI overviews')}
       />
       <Row label="Hide sponsored results" hint="Hides the ads at the top of results pages, whatever the ad blocker is set to" control={sw('hideSponsored', 'Hide sponsored results')} />
-      <SiteList mode="never" title="Never show these sites" hint="Hidden in results pages of the search engines above. Right-click a result to add its site; a private tab uses the list too and never adds to it." none="No sites yet" sites={state.never} max={state.max} />
+      <SiteList mode="never" title="Never show these sites" hint="Hidden in the results pages of Google, Bing, DuckDuckGo, Brave, Ecosia and Startpage. Right-click a result to add its site; a private tab uses the list too and never adds to it." none="No sites yet" sites={state.never} max={state.max} />
       <SiteList mode="first" title="Show these sites first" hint="Moved to the top of the results, in the order they came" none="No sites yet" sites={state.first} max={state.max} />
       <Row label="Leave blocked sites out of agents’ web searches" hint="Agents see fewer results and are told only how many were left out, never which sites" control={sw('agents', 'Leave blocked sites out of agents’ web searches')} />
       <Row label="Leave blocked sites out of the address bar’s suggestions" hint="Pages of those sites are not suggested from your history; bookmarks and open tabs still are" control={sw('suggest', 'Leave blocked sites out of the address bar’s suggestions')} />

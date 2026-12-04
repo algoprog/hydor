@@ -33514,5 +33514,6 @@
   "{0}: a list of at most {1} selectors": "{0}：最多 {1} 个选择器的列表",
   "{0}: not an object": "{0}：不是对象",
   "{0}: unknown field {1}": "{0}：未知字段 {1}",
-  "{0}[{1}]: not a safe selector": "{0}[{1}]：不是安全的选择器"
+  "{0}[{1}]: not a safe selector": "{0}[{1}]：不是安全的选择器",
+  "Hidden in the results pages of Google, Bing, DuckDuckGo, Brave, Ecosia and Startpage. Right-click a result to add its site; a private tab uses the list too and never adds to it.": "在 Google、Bing、DuckDuckGo、Brave、Ecosia 和 Startpage 的结果页面中隐藏。右键点击某条结果即可添加它所在的网站；无痕标签页也会使用这份列表，但不会向其中添加内容。"
 }

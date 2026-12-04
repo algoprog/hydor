@@ -4,7 +4,7 @@
 import type { FastifyRequest } from 'fastify';
 import path from 'node:path';
 import type { BrowsingPrefs } from '../../shared/browser.ts';
-import { matchesAny, normalizeSite, SERP_DEFAULTS, type SerpMode } from '../../shared/serp.ts';
+import { normalizeSite, patternCoversSite, SERP_DEFAULTS, type SerpMode } from '../../shared/serp.ts';
 import type { TweakHealthReport } from '../../shared/tweaks.ts';
 import { HttpError } from '../auth.ts';
 import { config } from '../config.ts';
@@ -120,15 +120,18 @@ export function serpRoutes(d: Deps, hub: TweaksHub, prefs: (db: DB) => BrowsingP
 
   /** The tweaks that are on, with the switches; for one site with `host` (the padlock's popover). Each has the rules that have stopped matching. */
   app.get('/api/browser/browsing/tweaks', async (req) => {
-    const host = normalizeSite(String((req.query as Record<string, unknown>).host ?? ''));
+    const asked = String((req.query as Record<string, unknown>).host ?? '').trim();
+    const host = normalizeSite(asked.replace(/:\d+$/, ''));
     const p = prefs(db);
-    const all = activeTweaks();
-    const here = host ? all.filter((t) => matchesAny(t.matches, `https://${host}/`)) : all;
+    const all = activeTweaks().map((t) => ({ id: t.id, source: t.source, matches: t.matches, rules: t.rules.length, stale: staleRules(db, t.id) }));
+    // What clean search results does in an engine's results pages counts as that site's tweaks too: the padlock's switch turns it off there.
+    const kinds = (sitesMap(db).size ? 1 : 0) + (p.serp.hideAi ? 1 : 0) + (p.serp.hideSponsored ? 1 : 0);
+    if (kinds) for (const l of hub.layouts.list()) all.push({ id: `serp:${l.engine}`, source: 'serp', matches: l.pages.flatMap((g) => g.matches), rules: kinds, stale: layoutStale(db, l.engine) ? [0] : [] });
     return {
       on: p.siteTweaks,
       offSites: p.tweaksOffSites,
       ...(host ? { siteOn: !p.tweaksOffSites.some((s) => host === s || host.endsWith(`.${s}`)) } : {}),
-      tweaks: here.map((t) => ({ id: t.id, source: t.source, matches: t.matches, rules: t.rules.length, stale: staleRules(db, t.id) })),
+      tweaks: asked ? all.filter((t) => !!host && t.matches.some((m) => patternCoversSite(m, host))) : all,
     };
   });
 

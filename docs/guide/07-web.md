@@ -578,7 +578,7 @@ On a results page of Google, Bing, DuckDuckGo, Brave, Ecosia or Startpage, your 
 The padlock at the start of the address bar shows whether the connection to the site is secure ("Not secure", with an open padlock, for an http page). Click it to see the site, whether its connection is secure, and what you allowed or blocked for it (each with **Forget**, so it asks again). The ads and trackers blocked on the page are in the shield at the right of the address bar (see [Block ads and trackers](/guide/web#block-ads-and-trackers)). On a web page it also has:
 
 - **Dark pages on this site**, a switch that shows while [dark pages](/guide/web#dark-pages) is on: turn it off to show this site as it is.
-- **Tweaks on this site**, a switch that shows while **Run site tweaks** is on and the site has changes of its own: turn it off to show the site as it sends it.
+- **Tweaks on this site**, a switch that shows while **Run site tweaks** is on and the site has changes of its own (a search engine’s site has them while [clean search results](/guide/web#clean-search-results) hides or moves something there): turn it off to show the site as it sends it.
 - **Cookies and site data**, with **Delete**. It asks first ("Delete the cookies and site data of example.com? You’ll be signed out of it."); pressing **Delete** removes the cookies and stored site data of that site, its subdomains too (for `mail.example.com`, those of example.com), from this tab's own sign-ins (a private tab's are its own), and loads the page again. A note says what was deleted. Cached files stay: **Clear browsing data** in the browser's settings clears those, and everything of every site.
 
 ### Downloads
