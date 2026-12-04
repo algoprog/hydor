@@ -19,10 +19,10 @@ import type { FastifyReply } from 'fastify';
 import type { ImageMade, ImageText, ImageToolsState, ReadScript } from '../../shared/images.ts';
 import { HttpError } from '../auth.ts';
 import type { Deps } from '../features/types.ts';
-import { helper, helperName, helperSees, seeingModel } from '../helper.ts';
+import { helper, helperName, helperSees, seeingModel, type HelperAsk } from '../helper.ts';
 import { cutoutPicture, keptBytes, MAX_IN, type Here } from '../images/cutout.ts';
 import { OCR_PACKAGES_MB, localState, ocrInstallingNow, ocrModelsState, ocrPackagesReady, pictureHere, textHere, toolStep } from '../images/local.ts';
-import { readText, type OcrHere } from '../images/ocr.ts';
+import { langOf, readText, type OcrHere } from '../images/ocr.ts';
 import { DEFAULT_TIER, OCR_MODELS, ocrModels, SCRIPTS, recOf } from '../images/ocr-models.ts';
 import { dimensions } from '../images/openrouter.ts';
 import { upscalePicture } from '../images/upscale.ts';
@@ -33,10 +33,22 @@ export const toolDir = () => process.env.HYDOR_BROWSER_TOOL_DIR || path.join(os.
 /** How long a picture stays after it was last used. */
 const keepMs = () => Math.max(50, Number(process.env.HYDOR_BROWSER_TOOL_KEEP_MS) || 10 * 60_000);
 
-/** What the tools are lent: the picture tools of this computer, and the text reader. */
+/** A model that sees pictures, for Read it with <model>: its name (null when there is none) and what it writes for a question. */
+export interface Seer {
+  name(db: Deps['db']): string | null;
+  ask(db: Deps['db'], q: HelperAsk): Promise<string>;
+}
+
+const helperSeer: Seer = {
+  name: (db) => (helperSees(db) ? (seeingModel(db)?.label ?? helperName(db)) : null),
+  ask: helper,
+};
+
+/** What the tools are lent: the picture tools of this computer, the text reader, and (for tests) the model that sees. */
 export interface ImageTools {
   here: Here;
   text: OcrHere;
+  seer?: Seer;
 }
 
 const MIME: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif' };
@@ -93,8 +105,7 @@ function sizes(): Record<ReadScript, number> {
 export async function imageToolsState(d: Deps, tools: ImageTools): Promise<ImageToolsState> {
   const l = localState();
   const m = ocrModelsState();
-  const model = seeingModel(d.db);
-  const sees = helperSees(d.db);
+  const seer = (tools.seer ?? helperSeer).name(d.db);
   return {
     ready: tools.here.ready(),
     canSetUp: tools.here.canSetUp(),
@@ -111,7 +122,7 @@ export async function imageToolsState(d: Deps, tools: ImageTools): Promise<Image
       mb: sizes(),
       model: OCR_MODELS.tiers[DEFAULT_TIER].label,
     },
-    vision: sees ? { model: model?.label ?? helperName(d.db) } : null,
+    vision: seer ? { model: seer } : null,
     helper: helperName(d.db),
   };
 }
@@ -119,11 +130,12 @@ export async function imageToolsState(d: Deps, tools: ImageTools): Promise<Image
 const NOT_SET_UP = 'The picture tools on this computer are not set up: set them up first (Set up in this column).';
 
 /** The picture sent to a model that sees images, which writes out its text (only after its own press). */
-async function readWithModel(d: Deps, img: Buffer, signal: AbortSignal | undefined): Promise<ImageText> {
-  if (!helperSees(d.db)) throw new HttpError(400, 'No model here sees pictures: add one that does in Settings → Models.');
+async function readWithModel(d: Deps, seer: Seer, img: Buffer, signal: AbortSignal | undefined): Promise<ImageText> {
+  const model = seer.name(d.db);
+  if (!model) throw new HttpError(400, 'No model here sees pictures: add one that does in Settings → Models.');
   const t0 = Date.now();
   const mime = pictureType(img) ?? 'image/png';
-  const answer = await helper(d.db, {
+  const answer = await seer.ask(d.db, {
     system: 'You copy out the text in pictures. Reply with only the text, as it is written, in reading order, one line of the picture to a line of your reply. No comments, no quotes, no translation. If the picture has no text, reply with nothing.',
     prompt: 'The text in this picture:',
     images: [{ data: img.toString('base64'), mimeType: mime }],
@@ -133,7 +145,6 @@ async function readWithModel(d: Deps, img: Buffer, signal: AbortSignal | undefin
   });
   const text = answer.trim();
   const size = dimensions(img);
-  const model = seeingModel(d.db)?.label ?? helperName(d.db);
   return { text, lines: text ? text.split('\n').map((t) => ({ text: t, box: [0, 0, 0, 0] as [number, number, number, number], conf: 1 })) : [], model, via: 'model', lang: 'auto', scripts: [], ms: Date.now() - t0, w: size?.w ?? 0, h: size?.h ?? 0, conf: 1, low: false };
 }
 
@@ -167,8 +178,13 @@ export function imageToolRoutes(d: Deps, tools: ImageTools = { here: pictureHere
     const b = B(req);
     const { img } = read(b.path);
     const signal = whileAsked(reply);
-    if (b.via === 'model') return readWithModel(d, img, signal);
+    if (b.via === 'model') return readWithModel(d, tools.seer ?? helperSeer, img, signal);
     if (!tools.here.ready()) throw new HttpError(400, NOT_SET_UP);
+    try {
+      langOf(b.lang);
+    } catch (e) {
+      throw new HttpError(400, (e as Error).message);
+    }
     const a = await readText(img, { lang: b.lang, hints: b.hints, signal }, tools.text);
     return { ...a, via: 'local' } satisfies ImageText;
   });

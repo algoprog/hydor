@@ -928,9 +928,22 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
   /** The biggest picture kept or asked about. */
   const PICTURE_MAX = 50 * 1024 * 1024;
   const PICTURE_MS = 60_000;
-  /** Where the pictures wait for the app to take them: kept ones go after a few minutes, those of a question after a week. */
+  /**
+   * Where the pictures wait for the app to take them: kept ones go after a few minutes, those of a question after a week,
+   * those of the image tools (server/browser/image-tools.ts reads the folder: its name and the two levels in it are its
+   * contract) ten minutes after the column beside the page last used them.
+   */
   const pictureDir = (what) => path.join(os.tmpdir(), `hydor-browser-${what}`);
-  const PICTURE_KEEP = { library: 10 * 60_000, ask: 7 * 24 * 3_600_000 };
+  const PICTURE_KEEP = { library: 10 * 60_000, ask: 7 * 24 * 3_600_000, tool: 10 * 60_000 };
+  /** The image tools of the right-click menu: their ids, and the words each has. */
+  const IMAGE_TOOLS = [
+    { id: 'image-copy-text', tool: 'text', label: 'Copy text in image' },
+    { id: 'image-translate', tool: 'translate', label: 'Translate text in image' },
+    { id: 'image-cutout', tool: 'cutout', label: 'Remove background' },
+    { id: 'image-upscale', tool: 'upscale', label: 'Make larger' },
+  ];
+  /** Pictures wider or taller than this are not made larger (the server says the same). */
+  const UPSCALE_MAX = 4096;
 
   /** Whether a picture can be read from this address: a web address, or a picture inside the page's own data or blobs. */
   const readable = (src) => /^(https?:|data:|blob:)/i.test(String(src || ''));
@@ -1169,6 +1182,20 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     }
   }
 
+  /** The size of the picture a click is on (its own pixels), or null when the page does not say (a canvas, a background). */
+  async function imageSizeAt(t, params) {
+    try {
+      const z = t.wc.getZoomFactor() || 1;
+      const x = Number(params.x) / z;
+      const y = Number(params.y) / z;
+      const code = `(() => { let e = document.elementFromPoint(${x}, ${y}); for (let i = 0; e && e.shadowRoot && i < 32; i++) { const d = e.shadowRoot.elementFromPoint(${x}, ${y}); if (!d || d === e) break; e = d; } return e && e.tagName === 'IMG' && e.naturalWidth ? [e.naturalWidth, e.naturalHeight] : null; })()`;
+      const r = await withTimeout(t.wc.executeJavaScriptInIsolatedWorld(1000, [{ code }]), 800, 'The picture');
+      return Array.isArray(r) && r[0] > 0 && r[1] > 0 ? { w: Number(r[0]), h: Number(r[1]) } : null;
+    } catch {
+      return null;
+    }
+  }
+
   /**
    * The items of the menu for a click in one of your tabs, as a template for Menu.buildFromTemplate: what the page offers
    * where you clicked (a link, an image, selected text, a field) and what any page has. Each has an id (the window's page
@@ -1211,6 +1238,14 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       if (readable(params.srcURL)) {
         items.push({ id: 'save-image-library', label: 'Save image', click: () => void sendPicture(t, params, 'library', { cmd: 'save-image' }) });
         if (!isPrivate) items.push({ id: 'ask-image', label: 'Ask about this image', click: () => void sendPicture(t, params, 'ask', { cmd: 'ask-image' }) });
+        // The image tools read the picture on this computer; what they read stays out of private tabs, as every Ask does.
+        if (!isPrivate) {
+          const size = params.hydorImage;
+          for (const it of IMAGE_TOOLS) {
+            if (it.tool === 'upscale' && size && (size.w > UPSCALE_MAX || size.h > UPSCALE_MAX)) continue;
+            items.push({ id: it.id, label: it.label, click: () => void sendPicture(t, params, 'tool', { cmd: 'image-tool', tool: it.tool }) });
+          }
+        }
       }
       items.push({ id: 'copy-image', label: 'Copy image', click: () => wc.copyImageAt(params.x, params.y) });
       items.push({ id: 'copy-image-address', label: 'Copy image address', click: () => copyText(params.srcURL) });
@@ -1354,6 +1389,12 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     const hl = marksOn(here) && !params.isEditable ? await highlightAt(t, params) : '';
     if (t.gone || t.wc.isDestroyed()) return;
     if (hl) params = { ...params, hydorHighlight: hl };
+    // A picture's size, for the one tool that has a limit (Make larger).
+    if (params.mediaType === 'image' && params.srcURL && !t.ctx.private) {
+      const size = await imageSizeAt(t, params);
+      if (t.gone || t.wc.isDestroyed()) return;
+      if (size) params = { ...params, hydorImage: size };
+    }
     const tpl = menuTemplate(t, params);
     // In the app's own look when the window's page draws it; the system's menu for a page that does not (an older one).
     if (await menuInPage(t, params, tpl).catch(() => false)) return;

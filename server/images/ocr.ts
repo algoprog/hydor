@@ -43,6 +43,9 @@ export interface OcrHere {
   read(img: Buffer, o: { script: Script; tier: Tier; boxes?: number[][][]; signal?: AbortSignal }): Promise<OcrRaw>;
 }
 
+/** Lines of at least this many characters, side by side, are columns of prose, whatever their pitch; shorter ones that line up are a table's cells. */
+const LONG_LINE = 24;
+
 /** Under this a reading is said to be weak. */
 export const LOW = 0.7;
 /** A line surer than this, with words in it, is taken as read right. */
@@ -139,7 +142,9 @@ function inColumns(band: TextLine[], width: number, h: number): TextLine[] {
   const rows = byRows(band);
   let aligned = 0;
   for (let i = 0; i < rows.length - 1; i++) if (sameRow(rows[i], rows[i + 1]) && column(rows[i]) !== column(rows[i + 1])) aligned++;
-  if (aligned >= Math.max(2, band.length * 0.25)) return rows;
+  // Short cells that line up are a table; long lines that happen to share a line pitch (two columns of prose) are not.
+  const long = median(band.map((l) => l.text.trim().length)) >= LONG_LINE;
+  if (aligned >= Math.max(2, band.length * 0.25) && !long) return rows;
   return groups.flatMap((g) => byRows(g));
 }
 

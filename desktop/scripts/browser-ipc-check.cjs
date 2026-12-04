@@ -154,6 +154,12 @@ const site = http.createServer((req, res) => {
     res.writeHead(200, { 'content-type': 'video/webm', 'content-length': CLIP.length });
     return void res.end(CLIP);
   }
+  // A picture only the signed-in get (the tab's own cookie), as the sites that guard their pictures do.
+  if (req.url.split('?')[0] === '/members-only.png') {
+    if (!/(^|; )member=1/.test(String(req.headers.cookie || ''))) return void (res.writeHead(403), res.end('no'));
+    res.writeHead(200, { 'content-type': 'image/png' });
+    return void res.end(Buffer.from(PNG_B64, 'base64'));
+  }
   if (req.url.split('?')[0] === '/photo-of-cat.png') {
     lastReferer = String(req.headers.referer || '');
     res.writeHead(200, { 'content-type': 'image/png' });
@@ -720,7 +726,13 @@ app.whenReady().then(async () => {
       // A link that is not a web address (javascript:, mailto:) has only its copy.
       assert.deepEqual(labels(browser.menuTemplate(t, { ...base, linkURL: 'mailto:a@b.c' })).slice(0, 2), ['Copy link address', 'Back']);
       const img = labels(browser.menuTemplate(t, { ...base, mediaType: 'image', srcURL: 'https://example.com/i.png' }));
-      assert.deepEqual(img.slice(0, 6), ['Open image in new tab', 'Save image as…', 'Save image', 'Ask about this image', 'Copy image', 'Copy image address']);
+      assert.deepEqual(img.slice(0, 9), ['Open image in new tab', 'Save image as…', 'Save image', 'Ask about this image', 'Copy text in image', 'Translate text in image', 'Remove background', 'Make larger', 'Copy image']);
+      // Make larger is left out for a picture over 4,096 pixels on a side (the page says its size), the others stay.
+      const huge = labels(browser.menuTemplate(t, { ...base, mediaType: 'image', srcURL: 'https://example.com/i.png', hydorImage: { w: 5000, h: 3000 } }));
+      assert.ok(!huge.includes('Make larger') && huge.includes('Remove background') && huge.includes('Copy text in image'), JSON.stringify(huge));
+      assert.ok(labels(browser.menuTemplate(t, { ...base, mediaType: 'image', srcURL: 'https://example.com/i.png', hydorImage: { w: 4096, h: 4096 } })).includes('Make larger'));
+      // The same four for an address the app cannot read: none.
+      assert.ok(!labels(browser.menuTemplate(t, { ...base, mediaType: 'image', srcURL: 'file:///tmp/a.png' })).includes('Copy text in image'));
       // Only an address the app can read is offered to keep or ask about (not a file: or chrome: picture).
       assert.ok(!labels(browser.menuTemplate(t, { ...base, mediaType: 'image', srcURL: 'file:///tmp/a.png' })).includes('Save image'));
       const sel = browser.menuTemplate(t, { ...base, selectionText: 'hello world' });
@@ -796,6 +808,26 @@ app.whenReady().then(async () => {
       // A picture inside the page's own address (data:) reads too; a page that is no picture is told so.
       const inline = browser.menuTemplate(t, { ...base, mediaType: 'image', srcURL: `data:image/png;base64,${PNG_B64}` });
       assert.equal((await next(() => inline.find((i) => i.label === 'Save image').click())).cmd, 'save-image');
+      // The image tools: the picture is read with the tab's own session into a folder of its own that the server's routes take
+      // (a file two levels inside hydor-browser-tool), and the app is told which tool. A picture the site guards by a cookie is
+      // refused until the tab has the cookie: it is the tab's session that reads, not a bare request.
+      const guarded = browser.menuTemplate(t, { ...base, mediaType: 'image', srcURL: `${appOrigin}/members-only.png` });
+      const refused = await next(() => guarded.find((i) => i.label === 'Copy text in image').click());
+      assert.equal(refused.cmd, 'picture-failed');
+      assert.match(refused.message, /403/);
+      await t.wc.session.cookies.set({ url: appOrigin, name: 'member', value: '1' });
+      for (const [label, tool] of [['Copy text in image', 'text'], ['Translate text in image', 'translate'], ['Remove background', 'cutout'], ['Make larger', 'upscale']]) {
+        const c = await next(() => guarded.find((i) => i.label === label).click());
+        assert.equal(c.cmd, 'image-tool');
+        assert.equal(c.tool, tool);
+        assert.equal(c.name, 'members-only.png');
+        const rel = path.relative(path.join(os.tmpdir(), 'hydor-browser-tool'), c.path).split(path.sep);
+        assert.equal(rel.length, 2, `a file two levels inside the tools' folder: ${c.path}`);
+        assert.ok(fs.statSync(c.path).mode % 0o1000 === 0o600 && (fs.statSync(path.dirname(c.path)).mode % 0o1000) === 0o700, 'for the owner only');
+        assert.deepEqual([...fs.readFileSync(c.path).subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
+        assert.equal(c.url, `${appOrigin}/words`);
+      }
+      await t.wc.session.cookies.remove(appOrigin, 'member');
       const html = browser.menuTemplate(t, { ...base, mediaType: 'image', srcURL: `${appOrigin}/words` });
       const failed = await next(() => html.find((i) => i.label === 'Save image').click());
       assert.equal(failed.cmd, 'picture-failed');
@@ -1604,6 +1636,8 @@ app.whenReady().then(async () => {
       const withAsk = { ...baseParams, selectionText: 'hello', mediaType: 'image', srcURL: `${appOrigin}/photo-of-cat.png` };
       const rich = ids(browser.menuTemplate(shown, withAsk));
       assert.ok(!rich.includes('ask') && !rich.includes('ask-image'), JSON.stringify(rich));
+      // Nothing of the image tools in a private tab: what they read must stay out of anything an agent or a model could be handed.
+      for (const none of ['image-copy-text', 'image-translate', 'image-cutout', 'image-upscale']) assert.ok(!rich.includes(none), `${none} is not in a private tab`);
       for (const keep of ['save-image-library', 'highlight', 'translate-selection', 'bookmark', 'read-later', 'search']) assert.ok(rich.includes(keep), `${keep} stays`);
       let mark = events.length;
       link.find((i) => i.id === 'open-link').click();
@@ -1617,6 +1651,7 @@ app.whenReady().then(async () => {
       const normal = browser.menuTemplate(tabOf(own), { ...baseParams, linkURL: `${appOrigin}/popped` });
       assert.equal(ids(normal).join(), 'open-link,open-link-private,open-link-external,copy-link,read-link-later,back,forward,reload,bookmark,read-later,print,inspect');
       assert.ok(ids(browser.menuTemplate(tabOf(own), withAsk)).includes('ask-image'));
+      for (const some of ['image-copy-text', 'image-translate', 'image-cutout', 'image-upscale']) assert.ok(ids(browser.menuTemplate(tabOf(own), withAsk)).includes(some), `${some} is in a normal tab`);
       const n = await page('__cmds.length');
       normal.find((i) => i.id === 'open-link-private').click();
       await until(async () => (await page('__cmds.length')) === n + 1, 2000, 'the open-private command');
