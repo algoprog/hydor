@@ -14,7 +14,8 @@
 //     asks nothing;
 //   - fill: the key chip's state follows the page's fields; filling sets the username and password with input and change
 //     events, never submits, and leaves an iframe of another site empty; the bridge refuses a page that is not this
-//     computer's own; a sign-in of another site is not filled here;
+//     computer's own; a sign-in of another site, or of this computer on another port, is not filled here, and the preload
+//     takes a fill only for its page's own host and port (location.host);
 //   - a strong password in a sign-up form's two fields, within its minlength, maxlength and pattern;
 //   - Copy puts the password on the clipboard and takes it off again; Import… hands the server the picked file and moves
 //     it to the trash after; the passkey state; and the vault key's sealer in Electron (dev never seals, a stand-in store
@@ -34,6 +35,12 @@ app.commandLine.appendSwitch('disable-gpu');
 app.disableHardwareAcceleration();
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** A sign-in's site as the server keys it (shared/passwords.ts siteOf): the host with its port. */
+const siteOf = (url) => {
+  const u = new URL(url);
+  const h = u.hostname.toLowerCase().replace(/\.$/, '');
+  return u.port ? `${h}:${u.port}` : h;
+};
 let ok = 0;
 let failed = 0;
 const check = async (name, fn) => {
@@ -93,6 +100,8 @@ app.whenReady().then(async () => {
   // The app's own pages are on 127.0.0.1; the test site's are on localhost (this computer: http is allowed there).
   const appOrigin = `http://127.0.0.1:${sitePort}`;
   const siteUrl = (p) => `http://localhost:${sitePort}${p}`;
+  // The test site's site, as the server keys a sign-in on this computer: its host with its port.
+  const HERE = `localhost:${sitePort}`;
 
   // ---- the server's side: its answers over the private channel, kept here ----
   const saved = new Map();
@@ -102,22 +111,22 @@ app.whenReady().then(async () => {
   const find = (host, username) => [...saved.values()].find((l) => l.host === host && l.username === username);
   const answers = {
     'pw-check': (m) => {
-      const host = new URL(m.url).hostname;
+      const host = siteOf(m.url);
       if (never.has(host)) return { kind: 'never', host };
       const l = find(host, m.username);
       if (!l) return { kind: 'save', host };
       return { kind: l.password === m.password ? 'same' : 'update', id: l.id, host };
     },
     'pw-save': (m) => {
-      const l = m.id ? saved.get(m.id) : find(new URL(m.url).hostname, m.username);
+      const l = m.id ? saved.get(m.id) : find(siteOf(m.url), m.username);
       if (l) {
         if (m.password) l.password = m.password;
         return { login: { id: l.id, host: l.host, username: l.username } };
       }
       const id = `lg_${nextId++}`;
       const u = new URL(m.url);
-      saved.set(id, { id, host: u.hostname, origin: u.origin, username: m.username, password: m.password });
-      return { login: { id, host: u.hostname, username: m.username } };
+      saved.set(id, { id, host: siteOf(m.url), origin: u.origin, username: m.username, password: m.password });
+      return { login: { id, host: siteOf(m.url), username: m.username } };
     },
     'pw-never': (m) => (never.add(m.host), {}),
     'pw-get': (m) => {
@@ -258,14 +267,14 @@ app.whenReady().then(async () => {
     await check('save: the next page has no password field, so the bar asks with the site and username, never the password; Show and Save', async () => {
       tab = await openTab(siteUrl('/login'));
       const chip = await until(() => page(`__tabs.filter((x)=>x.target===${JSON.stringify(tab.targetId)}).pop()`), 5000, 'the chip’s state');
-      assert.deepEqual([chip.host, chip.password, chip.signup], ['localhost', true, false]);
+      assert.deepEqual([chip.host, chip.password, chip.signup], [HERE, true, false]);
       await signIn(tab, 'alice@mail.com', 'pw-one-1');
       const p = await until(async () => (await pendingNow()).find((x) => x.username === 'alice@mail.com'), 6000, 'the bar’s question');
-      assert.deepEqual([p.host, p.kind, p.target], ['localhost', 'save', tab.targetId]);
+      assert.deepEqual([p.host, p.kind, p.target], [HERE, 'save', tab.targetId]);
       assert.ok(!JSON.stringify(await page('__pending')).includes('pw-one-1'), 'no password in what the page heard');
       assert.equal(await page(`hydorDesktop.passwords.pendingShow(${JSON.stringify(p.id)})`), 'pw-one-1');
       await page(`hydorDesktop.passwords.pendingSave(${JSON.stringify(p.id)})`);
-      assert.equal(find('localhost', 'alice@mail.com').password, 'pw-one-1');
+      assert.equal(find(HERE, 'alice@mail.com').password, 'pw-one-1');
       await until(() => page(`__gone.some((g)=>g.id===${JSON.stringify(p.id)})`), 3000, 'the question going');
       // The chip on the next page: no password field.
       const after = await until(async () => {
@@ -289,7 +298,7 @@ app.whenReady().then(async () => {
       await signIn(tab, 'alice@mail.com', 'pw-two-2');
       const p = await until(async () => (await pendingNow()).find((x) => x.username === 'alice@mail.com' && x.kind === 'update'), 6000, 'Update password?');
       await page(`hydorDesktop.passwords.pendingSave(${JSON.stringify(p.id)})`);
-      assert.equal(find('localhost', 'alice@mail.com').password, 'pw-two-2');
+      assert.equal(find(HERE, 'alice@mail.com').password, 'pw-two-2');
       assert.equal([...saved.values()].filter((l) => l.username === 'alice@mail.com').length, 1);
     });
 
@@ -298,13 +307,13 @@ app.whenReady().then(async () => {
       await signIn(tab, 'carol', 'pw-carol');
       const p = await until(async () => (await pendingNow()).find((x) => x.username === 'carol'), 6000, 'the question');
       await page(`hydorDesktop.passwords.pendingNever(${JSON.stringify(p.id)})`);
-      assert.ok(never.has('localhost'));
+      assert.ok(never.has(HERE));
       const n = (await pendingNow()).length;
       await go(tab, siteUrl('/login'));
       await signIn(tab, 'dave', 'pw-dave');
       await sleep(3500);
       assert.equal((await pendingNow()).length, n);
-      never.delete('localhost');
+      never.delete(HERE);
     });
 
     await check('a page that signs in with fetch and takes its form away asks too; a two-step sign-in names its username', async () => {
@@ -320,7 +329,7 @@ app.whenReady().then(async () => {
     });
 
     await check('fill: the username and password are set with input and change, nothing is submitted, another site’s frame stays empty', async () => {
-      const id = find('localhost', 'alice@mail.com').id;
+      const id = find(HERE, 'alice@mail.com').id;
       await go(tab, siteUrl('/login'));
       await until(() => page(`(__tabs.filter((x)=>x.target===${JSON.stringify(tab.targetId)}).pop()||{}).password===true`), 5000, 'the chip');
       const posts = submits.length;
@@ -352,10 +361,32 @@ app.whenReady().then(async () => {
       assert.equal(await evalIn(tab.sid, 'document.getElementById("p").value'), '');
     });
 
+    await check('a sign-in of this computer on another port is not filled here, and the preload takes a fill only for its own host and port', async () => {
+      const id = find(HERE, 'alice@mail.com').id;
+      const otherPort = `lg_${nextId++}`;
+      saved.set(otherPort, { id: otherPort, host: `localhost:${sitePort + 1}`, origin: `http://localhost:${sitePort + 1}`, username: 'alice@mail.com', password: 'another-app' });
+      await go(tab, siteUrl('/login'));
+      await until(() => page(`(__tabs.filter((x)=>x.target===${JSON.stringify(tab.targetId)}).pop()||{}).password===true`), 5000, 'the chip');
+      await assert.rejects(page(`hydorDesktop.passwords.fill(${JSON.stringify(tab.targetId)}, ${JSON.stringify(otherPort)})`), /not this page/);
+      // The preload itself: a fill named for the host without its port, or for another port, is not this page's.
+      const wc = browser.conns.get(CONN).targets.get(tab.targetId).wc;
+      wc.mainFrame.send('hydor:pw-fill', { host: 'localhost', username: 'u1', password: 'no-port' });
+      wc.mainFrame.send('hydor:pw-fill', { host: `localhost:${sitePort + 1}`, username: 'u2', password: 'other-port' });
+      await sleep(600);
+      assert.equal(await evalIn(tab.sid, 'document.getElementById("p").value'), '');
+      wc.mainFrame.send('hydor:pw-fill', { host: HERE, username: 'u3', password: 'this-port' });
+      await until(() => evalIn(tab.sid, 'document.getElementById("p").value === "this-port"'), 3000, 'the fill for this host and port');
+      // And the chip's own sign-in still fills.
+      await go(tab, siteUrl('/login'));
+      await until(() => page(`(__tabs.filter((x)=>x.target===${JSON.stringify(tab.targetId)}).pop()||{}).password===true`), 5000, 'the chip again');
+      assert.equal((await page(`hydorDesktop.passwords.fill(${JSON.stringify(tab.targetId)}, ${JSON.stringify(id)})`)).filled, 1);
+      saved.delete(otherPort);
+    });
+
     await check('the bridge refuses a page that is not this computer’s own', async () => {
       const stranger = new BrowserWindow({ show: false, webPreferences: { contextIsolation: true, sandbox: true, preload: process.env.HYDOR_PRELOAD } });
       await stranger.loadURL(`http://localhost:${sitePort}/app`);
-      const id = find('localhost', 'alice@mail.com').id;
+      const id = find(HERE, 'alice@mail.com').id;
       const r = await stranger.webContents.executeJavaScript(`hydorDesktop.passwords.reveal(${JSON.stringify(id)}).then(()=>'given',(e)=>String(e.message))`, true);
       assert.match(r, /Only Hydor’s own page/);
       const r2 = await stranger.webContents.executeJavaScript(`hydorDesktop.passwords.pending().then(()=>'given',(e)=>String(e.message))`, true);
@@ -385,7 +416,7 @@ app.whenReady().then(async () => {
     });
 
     await check('Copy puts the password on the clipboard and takes it off; Import… hands the server the file and trashes it after; passkeys', async () => {
-      const id = find('localhost', 'alice@mail.com').id;
+      const id = find(HERE, 'alice@mail.com').id;
       await page(`hydorDesktop.passwords.copy(${JSON.stringify(id)})`);
       assert.equal(await clipboard.readText(), 'pw-two-2');
       await until(async () => (await clipboard.readText()) === '', 3000, 'the clipboard cleared');

@@ -4,7 +4,7 @@
 // usernames, notes) is theirs and is not translated.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Bot, Copy, Eye, EyeOff, FileKey, Fingerprint, KeyRound, Lock, Pencil, Plus, Save, Search, ShieldAlert, ShieldCheck, Sparkles, Trash2, Upload, X } from 'lucide-react';
-import { storeName, type ImportCounts, type LoginView, type PendingSignin, type VaultKeyState } from '@shared/passwords';
+import { siteOf, storeName, type ImportCounts, type LoginView, type PendingSignin, type VaultKeyState } from '@shared/passwords';
 import type { BrowserTab } from '@shared/browser';
 import { Badge, Button, cx, Dialog, IconButton, inputCls, Popover, Switch, Throbber, useConfirm } from '../../components/ui';
 import { LOCALE } from '../../i18n/locale';
@@ -42,7 +42,6 @@ import {
   vaultNewKey,
   vaultSwitch,
 } from './passwords';
-import { hostOf } from './store';
 
 const day = (ms: number) => new Date(ms).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -566,7 +565,8 @@ export function KeyChip({ tab }: { tab: BrowserTab }) {
   const fields = usePasswords((s) => s.tabs[tab.id]);
   const list = usePasswords((s) => s.list);
   const suggestOn = usePrefs((s) => s.prefs?.passwordsSuggest ?? true);
-  const host = hostOf(tab.url);
+  // The site with its port, as the app reports the tab's fields (not the store's hostOf, which drops www.).
+  const host = siteOf(tab.url);
   const logins = loginsFor(list, host);
   if (!passwordsHere() || !fields || fields.host !== host || !fields.password) return null;
   const canSuggest = fields.signup && suggestOn;

@@ -53,9 +53,12 @@ function fillable(url) {
     return false;
   }
 }
+/** A page's site: its host with its port (shared/passwords.ts siteOf), so two apps on this computer on different ports never share a sign-in. */
 const hostOf = (url) => {
   try {
-    return new URL(url).hostname.toLowerCase().replace(/\.$/, '');
+    const u = new URL(url);
+    const h = u.hostname.toLowerCase().replace(/\.$/, '');
+    return h && u.port ? `${h}:${u.port}` : h;
   } catch {
     return '';
   }

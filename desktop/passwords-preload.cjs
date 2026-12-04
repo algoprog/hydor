@@ -164,7 +164,8 @@
     el.dispatchEvent(new Event('change', { bubbles: true }));
   }
   ipcRenderer.on('hydor:pw-fill', (_e, m) => {
-    if (!on || !m || m.host !== location.hostname.toLowerCase()) return;
+    // The site with its port (location.host), as the app named it: a sign-in of another port on this computer is not this page's.
+    if (!on || !m || m.host !== String(location.host).toLowerCase().replace(/\.(?=:\d+$|$)/, '')) return;
     const all = passwordFields();
     if (!all.length) return;
     if (m.signup) {

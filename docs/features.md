@@ -557,8 +557,8 @@ agents that speak ACP and take MCP servers.
   no password field; a two-page sign-in counts as one), a bar above the page asks **Save the password for … on …?** with
   the site and username only (**Show** for the password, **Never for this site**, **Not now**), or **Update the password
   for …?** when it changed; a failed sign-in asks nothing, and a private tab or an agent's tab never. A key in the address
-  bar, on a page with a password field, fills a saved sign-in of that exact site (https or this computer, and frames of
-  that site only; the page's own button sends it), or **Suggests a strong password** on a sign-up form (20 characters,
+  bar, on a page with a password field, fills a saved sign-in of that exact site (https or this computer, where the port
+  counts too, and frames of that site only; the page's own button sends it), or **Suggests a strong password** on a sign-up form (20 characters,
   within the field's own rules). The **Passwords** panel (`/browser?panel=passwords`): search, show and copy on a press
   (a copied password leaves the clipboard after 30 seconds), edit, add, delete, **Check for breaches** (Have I Been Pwned's
   range API: five characters of each SHA-1 go out, with padding), **Import…** from Chrome, Edge, Firefox, Safari,

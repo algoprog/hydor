@@ -12,7 +12,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { FastifyRequest } from 'fastify';
-import { LOGIN_LIMITS, type ImportCounts, type LoginView, type PasswordsList } from '../../shared/passwords.ts';
+import { LOGIN_LIMITS, siteOf, type ImportCounts, type LoginView, type PasswordsList } from '../../shared/passwords.ts';
 import { HttpError } from '../auth.ts';
 import { dismissRecoveryOffer, retryVaultKey, vaultKeyState } from '../connections/vault-key.ts';
 import { addSealed, deleteSecret, saveSecret, seal, secretView, unseal, VaultLocked } from '../connections/vault.ts';
@@ -57,7 +57,7 @@ interface Row {
 
 const LOCAL = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|::1)$/;
 
-/** Where a sign-in belongs: https://host[:port], or http on this computer; null for anything else (a file, an app's address). */
+/** Where a sign-in belongs: https://host[:port], or http on this computer, and its site (host and port); null for anything else (a file, an app's address). */
 export function originOf(raw: string): { origin: string; host: string } | null {
   let s = String(raw ?? '').trim();
   if (!s) return null;
@@ -70,7 +70,8 @@ export function originOf(raw: string): { origin: string; host: string } | null {
     return null;
   }
   if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
-  const host = u.hostname.toLowerCase().replace(/\.$/, '');
+  // The site with its port (siteOf): two apps on this computer on different ports never share a sign-in.
+  const host = siteOf(u.href);
   if (!host) return null;
   return { origin: `${u.protocol}//${u.host.toLowerCase()}`, host };
 }

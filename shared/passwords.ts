@@ -46,7 +46,7 @@ export interface VaultKeyState {
 /** A saved sign-in as pages see it: never its password. */
 export interface LoginView {
   id: string;
-  /** The site it is for (exact host: it fills nowhere else). */
+  /** The site it is for: its host, with the port when not its scheme's own (siteOf); it fills nowhere else. */
   host: string;
   /** Where it was saved (https://host[:port]). */
   origin: string;
@@ -120,4 +120,20 @@ export interface PasskeyState {
 }
 
 /** The longest password, username and note kept. */
+/**
+ * A sign-in's site: the address's host with its port, as `URL.host` (and a page's `location.host`) gives it, so two apps
+ * on this computer on different ports never share a sign-in; a site on its scheme's own port (https on 443) is its host
+ * name alone. '' for an address that is not http or https.
+ */
+export function siteOf(url: string): string {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
+    const h = u.hostname.toLowerCase().replace(/\.$/, '');
+    return h && u.port ? `${h}:${u.port}` : h;
+  } catch {
+    return '';
+  }
+}
+
 export const LOGIN_LIMITS = { password: 4096, username: 500, note: 2000 } as const;

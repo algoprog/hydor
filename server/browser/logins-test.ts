@@ -1,6 +1,6 @@
 // Script tests for your saved sign-ins (logins.ts): sealed in their table, each value bound to its row and column; what
 // the bar asks once a sign-in goes through (save, update, the same, never for this site, the setting off, a page that is
-// not https); Agents may use it (the two vault keys made with the switch, changed with the password, deleted with the switch
+// not https); a sign-in on this computer kept by its host and port; Agents may use it (the two vault keys made with the switch, changed with the password, deleted with the switch
 // or the sign-in, for the site's host only, and nothing at all while it is off, as browser_act's typeSecret checks them);
 // the routes (no password in any answer, an import only by the token the app was given, the breach check with a stand-in
 // server, the vault's state and Try again); a locked vault (usernames hidden, not an error); and that agents are refused
@@ -90,8 +90,34 @@ await check('what the bar asks: save, update, the same, never for this site, the
   assert.equal(fillable('https://a.example'), true);
   assert.equal(fillable('http://127.0.0.1:8817'), true);
   assert.equal(fillable('http://a.example'), false);
-  assert.deepEqual(originOf('Shop.Example:8443/x'), { origin: 'https://shop.example:8443', host: 'shop.example' });
+  assert.deepEqual(originOf('Shop.Example:8443/x'), { origin: 'https://shop.example:8443', host: 'shop.example:8443' });
   assert.equal(originOf('android://abc@com.app/'), null);
+});
+
+await check('a sign-in on this computer belongs to its host and port: two local apps never share one; https on its own port is its host', () => {
+  assert.deepEqual(originOf('http://localhost:3000/login'), { origin: 'http://localhost:3000', host: 'localhost:3000' });
+  assert.deepEqual(originOf('http://127.0.0.1:8080/'), { origin: 'http://127.0.0.1:8080', host: '127.0.0.1:8080' });
+  assert.deepEqual(originOf('http://[::1]:5173/'), { origin: 'http://[::1]:5173', host: '[::1]:5173' });
+  assert.equal(originOf('http://localhost/')!.host, 'localhost', 'http on port 80 is the host alone');
+  assert.equal(originOf('https://shop.example:443/a')!.host, 'shop.example', 'https on 443: nothing changes');
+  const a = saveLogin(db, { url: 'http://localhost:3000/login', username: 'dev', password: 'three-thousand' });
+  assert.equal(a.host, 'localhost:3000');
+  // The same username on another port: a new sign-in to save, not the first one's (not "the same", not "update").
+  assert.deepEqual(checkSignin(db, { url: 'http://localhost:4000/login', username: 'dev', password: 'three-thousand' }), { kind: 'save', host: 'localhost:4000' });
+  assert.equal(checkSignin(db, { url: 'http://localhost:3000/', username: 'dev', password: 'three-thousand' }).kind, 'same');
+  const b = saveLogin(db, { url: 'http://localhost:4000/login', username: 'dev', password: 'four-thousand' });
+  assert.notEqual(a.id, b.id);
+  assert.deepEqual(listLogins(db, 'localhost:3000').map((l) => l.id), [a.id]);
+  assert.deepEqual(listLogins(db, 'localhost:4000').map((l) => l.id), [b.id]);
+  assert.equal(listLogins(db, 'localhost').length, 0, 'nothing for the host without its port');
+  assert.equal(readLogin(db, a.id).password, 'three-thousand');
+  // Never for this site is for that port only.
+  addNever(db, 'localhost:4000');
+  assert.equal(checkSignin(db, { url: 'http://localhost:4000/', username: 'new', password: 'p' }).kind, 'never');
+  assert.equal(checkSignin(db, { url: 'http://localhost:3000/', username: 'new', password: 'p' }).kind, 'save');
+  removeNever(db, 'localhost:4000');
+  deleteLogin(db, a.id);
+  deleteLogin(db, b.id);
 });
 
 await check('Agents may use it: two keys for its host only, changed with the password, gone with the switch or the sign-in; nothing while off', () => {
