@@ -4,6 +4,7 @@
 //   node dist/server/cli.js set-password        prompts; resets the web password, signs everyone out, lifts sign-in pauses
 //   node dist/server/cli.js setup-token         prints the one-time token for first setup
 //   node dist/server/cli.js access-token [name] prints a new token for another Hydor to use this machine
+//   node dist/server/cli.js vault recover       puts the vault's key back from a recovery key (the desktop app had sealed it)
 //   node dist/server/cli.js service install     runs the app as a systemd user service (no root needed)
 //   node dist/server/cli.js service uninstall | status | logs
 //   node dist/server/cli.js update              pulls the latest code, builds it and restarts the service
@@ -108,6 +109,23 @@ if (cmd === 'set-password') {
   const { db } = await auth();
   const { createAccessToken } = await import('./machines.ts');
   console.log(createAccessToken(db, process.argv.slice(3).join(' ') || 'Another machine').token);
+} else if (cmd === 'vault') {
+  // A vault the desktop app sealed with the system's key store, opened here without the app (server/connections/vault-key.ts).
+  if (sub !== 'recover') {
+    console.error('Usage: hydor vault recover (it asks for your recovery key)');
+    process.exit(2);
+  }
+  const { db } = await auth();
+  const { recoverToFile } = await import('./connections/vault-key.ts');
+  let text = '';
+  if (process.stdin.isTTY) text = await ask('Recovery key (hydor-vault-1-…): ');
+  else for await (const chunk of process.stdin) text += String(chunk);
+  try {
+    console.log(recoverToFile(text, db));
+  } catch (e) {
+    console.error((e as Error).message);
+    process.exit(1);
+  }
 } else if (cmd === 'service' && sub === 'install') {
   if (process.env.HYDOR_APP_BUNDLE || process.env.HYDOR_APP_OPEN) {
     console.error('The Hydor app already runs the server (and keeps it running): there is nothing to install.');

@@ -232,7 +232,13 @@ Você não precisa saber onde fica uma opção: digite o que quer na caixa de bu
 - [**Navegador padrão**](/settings?s=browser&find=Default%20browser): Se o Hydor é o navegador padrão do seu computador, para que links do seu e-mail e de outros apps abram em uma aba aqui, com Tornar padrão (app para computador).
 - [**Favoritos**](/settings?s=browser&find=Bookmarks): Os seus, junto com os dos outros navegadores deste computador.
 - [**Extensões**](/settings?s=browser&find=Extensions): Extensões do Chrome, no app para computador.
-- [**Configurações do navegador**](/settings?s=browser&find=Browser%20settings): Home page, search engine, search shortcuts, search results (sites to hide or show first, AI overviews, sponsored results), page zoom, spell checking, translation, dark pages, putting unused tabs to sleep, the sites without the Paper chip or the Fill this form chip, ad blocker with its filter lists, languages and sites where ads are allowed, history and clearing what it kept.
+- [**Senhas**](/settings?s=browser&find=Passwords): Logins salvos para sua própria navegação, guardados no cofre: pesquise, mostre, copie, edite, importe e verifique se vazaram.
+- [**Oferecer para salvar senhas**](/settings?s=browser&find=Offer%20to%20save%20passwords): Uma barra acima da página pergunta depois que você entra em um site.
+- [**Oferecer uma senha forte**](/settings?s=browser&find=Offer%20a%20strong%20password): Em um formulário de cadastro, o chip Senhas na barra de endereço sugere uma.
+- [**Chaves de acesso**](/settings?s=browser&find=Passkeys): O que as chaves de acesso podem usar aqui: chaves de segurança, Windows Hello; o Touch ID está desativado.
+- [**Guardar a chave do cofre no repositório de chaves do sistema**](/settings?s=browser&find=Keep%20the%20vault%E2%80%99s%20key%20in%20the%20system%E2%80%99s%20key%20store): Se a chave do cofre está no armazenamento de chaves do sistema ou em um arquivo ao lado do banco de dados.
+- [**Chave de recuperação**](/settings?s=browser&find=Recovery%20key): Um arquivo que abre seu cofre se o armazenamento de chaves perder a chave dele.
+- [**Configurações do navegador**](/settings?s=browser&find=Browser%20settings): Página inicial, mecanismo de busca, atalhos de busca, resultados de busca (sites para ocultar ou mostrar primeiro, visões gerais de IA, resultados patrocinados), zoom da página, verificação ortográfica, tradução, páginas escuras, suspensão de abas sem uso, os sites sem o chip Artigo ou o chip Preencher este formulário, bloqueador de anúncios com suas listas de filtros, idiomas e sites onde anúncios são permitidos, histórico e limpeza do que ficou guardado.
 
 ### Uso do computador
 

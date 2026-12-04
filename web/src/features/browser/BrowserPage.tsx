@@ -27,6 +27,7 @@ import {
   Home,
   Import,
   Keyboard,
+  KeyRound,
   Languages,
   MessageSquare,
   Minus,
@@ -69,6 +70,7 @@ import { clearPick, useTabPick } from './tabPick';
 import { askAboutTab, BrowserAskPanel, canDoOn, doOnTab, forgetAsk, pickForAsk, useAskMode } from './BrowserAsk';
 import { PaperModePanel, usePaperUI } from './Paper';
 import { FormsPanel, pressForms, useFormsUI } from './Forms';
+import { pressCheck, ShopCheckPanel, useCheckUI } from './ShopCheck';
 import { toggleBookmark } from './BookmarkBar';
 import { BookmarksPanel } from './Bookmarks';
 import { keepPicture } from './pictures';
@@ -145,13 +147,16 @@ import { tourOpen, useTourOpen } from '../tour/Tour';
 import { DESKTOP_APP } from '../tour/setup';
 import { shouldOfferDefault } from '@shared/default-offer';
 import { BarQueue } from './BarQueue';
+import { offersRecovery, PasswordBar, PasswordsPanel, RecoveryBar } from './Passwords';
+import { loadTabFields, passwordsHere, usePasswords, usePasswordsLive } from './passwords';
 import { DefaultBrowserBar, neverAskDefault } from './DefaultBrowserBar';
 import { noteDefaultOffer, useDefaultBrowserState } from './defaultBrowser';
 import { TabMenu } from './TabStrip';
 import { hostOf, listenBrowser, loadBrowser, useBrowser } from './store';
 
-type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'watches' | 'extensions' | 'downloads' | 'grab' | 'permissions' | 'history' | 'highlights' | 'settings' | 'shortcuts' | 'paper' | 'forms';
-const isPanel = (v: unknown): v is PanelId => v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'watches' || v === 'extensions' || v === 'downloads' || v === 'grab' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'settings' || v === 'shortcuts' || v === 'paper' || v === 'forms';
+type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'watches' | 'extensions' | 'downloads' | 'grab' | 'permissions' | 'history' | 'highlights' | 'passwords' | 'settings' | 'shortcuts' | 'paper' | 'check' | 'forms';
+const isPanel = (v: unknown): v is PanelId =>
+  v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'watches' || v === 'extensions' || v === 'downloads' || v === 'grab' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'passwords' || v === 'settings' || v === 'shortcuts' || v === 'paper' || v === 'forms';
 /** The watch a note led to, from the address (?watch=), which is then used up. */
 function takeMarked(p: URLSearchParams) {
   const id = p.get('watch');
@@ -457,6 +462,13 @@ function OwnBrowser() {
   const canAskPage = askMode === 'do' ? !!tab && canDoOn(tab.url) : canAsk;
   const prefsNow = usePrefs((s) => s.prefs);
   const priv = !!tab?.private;
+  // Saved passwords (desktop app, this computer): the list, each tab's sign-in fields and the bar's questions, while the page is open.
+  usePasswordsLive(passwordsHere());
+  const pwPending = usePasswords((s) => (tab && !priv ? s.pending.find((p) => p.target === tab.id) : undefined));
+  const pwVault = usePasswords((s) => s.vault);
+  useEffect(() => {
+    if (tab && !priv) void loadTabFields(tab.id);
+  }, [tab?.id, priv]);
   // Asking about a page is for tabs agents can get: not a private one (its column closes), nor is Download everything.
   useEffect(() => {
     if (priv) (setAskOpen(false), setImageJob((prev) => (discardJob(prev), null)), setPanel((p) => (p === 'grab' ? null : p)));
@@ -604,6 +616,16 @@ function OwnBrowser() {
     useTabPick.setState({ open: false });
     openPanel('forms');
   }, [formsPress]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Check this product (the price chip's popover, the page's right-click menu) opens its column.
+  const checkPress = useCheckUI((s) => s.at);
+  const checkBefore = useRef(checkPress);
+  useEffect(() => {
+    if (checkPress === checkBefore.current) return;
+    checkBefore.current = checkPress;
+    setClearAt(false);
+    setImageJob((prev) => (discardJob(prev), null));
+    openPanel('check');
+  }, [checkPress]); // eslint-disable-line react-hooks/exhaustive-deps
   // Ask about several tabs takes the column beside the page from a panel or the question about one page.
   const tabsAsk = useTabPick((s) => s.open);
   useEffect(() => {
@@ -798,6 +820,10 @@ function OwnBrowser() {
           setImageJob((prev) => (discardJob(prev), null));
           setAskOpen(false);
           setPanel('watches');
+        } else if (c.cmd === 'check-product') {
+          const t = st.current.view?.tabs.find((x) => x.id === c.target);
+          // Nothing of a private tab is read or sent (the desktop app has no such item there either).
+          if (t && !t.private) pressCheck(t.id);
         } else if (c.cmd === 'grab') {
           const t = st.current.view?.tabs.find((x) => x.id === c.target);
           // A private tab downloads nothing in one go (the desktop app has no such item there either).
@@ -990,6 +1016,11 @@ function OwnBrowser() {
       </MenuItem>
       <MenuSep />
       {/* The browser itself. Import bookmarks and history is in the Bookmarks and History panels (and at /browser?panel=import). */}
+      {passwordsHere() && (
+        <MenuItem icon={<KeyRound size={14} />} checked={panel === 'passwords'} onClick={() => (setMenu(false), togglePanel('passwords'))}>
+          Passwords
+        </MenuItem>
+      )}
       <MenuItem icon={<Puzzle size={14} />} checked={panel === 'extensions'} onClick={() => (setMenu(false), togglePanel('extensions'))}>
         Extensions
       </MenuItem>
@@ -1062,10 +1093,14 @@ function OwnBrowser() {
         <HistoryPanel tab={tab?.id} onClose={close} onClear={() => (setClearAt(true), openPanel('settings'))} />
       ) : panel === 'shortcuts' ? (
         <ShortcutsPanel onClose={close} />
+      ) : panel === 'passwords' ? (
+        <PasswordsPanel onClose={close} />
       ) : panel === 'paper' ? (
         <PaperModePanel tab={tab} onAsk={askPaper} onClose={close} />
       ) : panel === 'forms' ? (
         <FormsPanel tab={tab} onClose={close} />
+      ) : panel === 'check' ? (
+        <ShopCheckPanel tab={tab} onClose={close} />
       ) : (
         <BrowserSettingsPanel focusClear={clearAt} focusTranslation={translationAt} focusAds={adsAt} onClose={close} />
       );
@@ -1179,6 +1214,8 @@ function OwnBrowser() {
               paused={!!watching || tourIsOpen}
               bars={[
                 { id: 'permission', node: view.permission ? <PermissionBar view={view} /> : null },
+                { id: 'password', node: pwPending ? <PasswordBar key={pwPending.id} p={pwPending} /> : null },
+                { id: 'recovery', node: offersRecovery(pwVault) ? <RecoveryBar v={pwVault!} /> : null },
                 {
                   id: 'default-browser',
                   node:

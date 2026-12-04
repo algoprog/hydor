@@ -1,25 +1,27 @@
 // The address bar's chips about the page in front (chips.ts says which two show): Simpler words and its level while it is
-// on, "N hidden" on a search results page with results hidden (SearchResults.tsx), Paper on a page that is a paper, Fill
-// this form on a page with a long form (Forms.tsx), and the price of a product you have seen change or watch (Prices.tsx).
-// Simplify words and the price open a popover of their own, under the chip, or under the padlock when the chip is listed
-// there instead; Paper and Fill this form open the column beside the page (right-click Paper: Never on this site);
-// "N hidden" shows the hidden results, and hides them again. On a narrow bar the price is only listed under the padlock.
-// A private tab has only "N hidden".
+// on, Passwords on a page with a sign-in or sign-up form (Passwords.tsx: the site's saved sign-ins to fill, or a strong
+// password), "N hidden" on a search results page with results hidden (SearchResults.tsx), Paper on a page that is a paper,
+// Fill this form on a page with a long form (Forms.tsx), and the price of a product you have seen change, watch or found
+// cheaper elsewhere (Prices.tsx). Simplify words, Passwords and the price open a popover of their own, under the chip, or
+// under the padlock when the chip is listed there instead; Paper and Fill this form open the column beside the page
+// (right-click Paper: Never on this site); "N hidden" shows the hidden results, and hides them again. On a narrow bar the
+// price is only listed under the padlock. A private tab has only "N hidden".
 import { createRef, useEffect, useMemo, useState, type ReactNode, type RefObject } from 'react';
 import { create } from 'zustand';
-import { ChevronRight, EyeOff, Feather, GraduationCap, TextCursorInput } from 'lucide-react';
+import { ChevronRight, EyeOff, Feather, GraduationCap, KeyRound, TextCursorInput } from 'lucide-react';
 import type { BrowserTab } from '@shared/browser';
 import { cx, MenuItem, Popover } from '../../components/ui';
 import { usePrefs } from './browsing';
 import { arbitrate, neverOn, type ChipRank } from './chips';
 import { pressForms } from './Forms';
 import { neverPaperHere, paperHost, pressPaper } from './Paper';
+import { KeyPopover, useKeyChip } from './Passwords';
 import { productChip, ProductPopover, useProduct } from './Prices';
 import { toggleSerpReveal, useSerpHidden } from './SearchResults';
 import { LOCALE } from '../../i18n/locale';
 import { LEVEL_LABEL, SimplifyPopover } from './Simplify';
 
-export type ChipId = 'simplify' | 'serp' | 'paper' | 'form' | 'price';
+export type ChipId = 'simplify' | 'key' | 'serp' | 'paper' | 'form' | 'price';
 
 export interface Chip {
   id: ChipId;
@@ -49,8 +51,11 @@ export const useChipUI = create<{ open: ChipId | null }>(() => ({ open: null }))
 export const openChip = (id: ChipId | null) => useChipUI.setState({ open: id });
 
 
-/** The chips the page in front offers; a private tab only what records nothing ("N hidden"). */
-export function pageChips(tab: BrowserTab | undefined, never: string[] = [], price: ReturnType<typeof productChip> = null, serp: ReturnType<typeof useSerpHidden> = null): Chip[] {
+/**
+ * The chips the page in front offers; a private tab only what records nothing ("N hidden"). `key`: the page has a sign-in
+ * to fill or a password to suggest (useKeyChip).
+ */
+export function pageChips(tab: BrowserTab | undefined, never: string[] = [], price: ReturnType<typeof productChip> = null, serp: ReturnType<typeof useSerpHidden> = null, key = false): Chip[] {
   if (!tab) return [];
   const hidden: Chip[] = serp
     ? [{ id: 'serp', rank: 'page', icon: <EyeOff size={12} />, label: <span className="tnum">{serp.hidden.toLocaleString(LOCALE)} hidden</span>, listLabel: <span>{serp.action}</span>, short: serp.hidden.toLocaleString(LOCALE), name: serp.action, pressed: serp.revealed, tone: 'plain' }]
@@ -71,6 +76,8 @@ export function pageChips(tab: BrowserTab | undefined, never: string[] = [], pri
       busy: t.state === 'translating',
       failed: t.state === 'failed',
     });
+  // A sign-in form first among the kinds of page: it is what the person is about to do there.
+  if (key) out.push({ id: 'key', rank: 'page', icon: <KeyRound size={12} />, label: <span>Passwords</span>, name: 'Passwords for this site' });
   out.push(...hidden);
   if (tab.paper && !neverOn(paperHost(tab.url), never)) out.push({ id: 'paper', rank: 'page', icon: <GraduationCap size={12} />, label: <span data-i18n="paper">Paper</span> });
   if (tab.form) out.push({ id: 'form', rank: 'page', icon: <TextCursorInput size={12} />, label: <span data-i18n="forms">Fill this form</span> });
@@ -82,8 +89,9 @@ export function pageChips(tab: BrowserTab | undefined, never: string[] = [], pri
 function usePageChips(tab: BrowserTab, compact?: boolean) {
   const never = usePrefs((s) => s.prefs?.paperNeverSites);
   const product = useProduct(tab);
+  const key = useKeyChip(tab);
   const serp = useSerpHidden(tab);
-  const all = pageChips(tab, never ?? [], productChip(product.state), serp);
+  const all = pageChips(tab, never ?? [], productChip(product.state), serp, !!key);
   // A narrow bar has no room for a price.
   const { shown, rest } = arbitrate(all.filter((c) => !(compact && c.id === 'price')));
   return { shown, rest: [...rest, ...all.filter((c) => compact && c.id === 'price')], product };
@@ -104,10 +112,11 @@ function press(tab: BrowserTab, id: ChipId, open: boolean) {
 export function PageChips({ tab, lock, compact }: { tab: BrowserTab; lock: RefObject<HTMLButtonElement | null>; compact?: boolean }) {
   const open = useChipUI((s) => s.open);
   const { shown, product } = usePageChips(tab, compact);
-  const refs = useMemo(() => ({ simplify: createRef<HTMLButtonElement>(), serp: createRef<HTMLButtonElement>(), paper: createRef<HTMLButtonElement>(), form: createRef<HTMLButtonElement>(), price: createRef<HTMLButtonElement>() }), []);
-  // The price popover is about one page: it closes when the tab or its address changes.
+  const refs = useMemo(() => ({ simplify: createRef<HTMLButtonElement>(), key: createRef<HTMLButtonElement>(), serp: createRef<HTMLButtonElement>(), paper: createRef<HTMLButtonElement>(), form: createRef<HTMLButtonElement>(), price: createRef<HTMLButtonElement>() }), []);
+  // The price and Passwords popovers are about one page: they close when the tab or its address changes.
   useEffect(() => {
-    if (useChipUI.getState().open === 'price') openChip(null);
+    const o = useChipUI.getState().open;
+    if (o === 'price' || o === 'key') openChip(null);
   }, [tab.id, tab.url]);
   const anchor = (id: ChipId): RefObject<HTMLElement | null> => (shown.some((c) => c.id === id) ? refs[id] : lock);
   const close = () => openChip(null);
@@ -152,7 +161,8 @@ export function PageChips({ tab, lock, compact }: { tab: BrowserTab; lock: RefOb
         </button>
       ))}
       {!tab.private && <SimplifyPopover anchor={anchor('simplify')} open={open === 'simplify'} onClose={close} tab={tab} />}
-      {!tab.private && product.state?.chip && <ProductPopover anchor={anchor('price')} open={open === 'price'} onClose={close} p={product.state} forget={product.forget} />}
+      <KeyPopover tab={tab} anchor={anchor('key')} open={open === 'key'} onClose={close} />
+      {!tab.private && product.state?.chip && <ProductPopover anchor={anchor('price')} open={open === 'price'} onClose={close} p={product.state} forget={product.forget} target={tab.id} />}
       {!!tab.paper && (
         <Popover anchor={anchor('paper')} open={menu} onClose={() => setMenu(false)} align="end" width={240}>
           <div data-i18n="paper">

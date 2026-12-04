@@ -3,13 +3,16 @@
 // quits with its exit code. Then a second run (desktop/scripts/browser-ipc-check.cjs) checks what the check cannot, the
 // app's window: an agent's tab watched and used through the messages the window's page sends, and your own tab shown.
 // A third run (desktop/scripts/extensions-check.cjs) checks Chrome extensions in your own browser: small extensions of its
-// own get the tab you see, new tabs, downloads, a side panel and a popup when their buttons are pressed.
-// A fourth run (desktop/scripts/tweaks-check.cjs) checks site tweaks and clean search results in real tabs: what a frame's preload hides
+// own get the tab you see, new tabs, downloads, a side panel and a popup when their buttons are pressed. A fourth
+// (desktop/scripts/passwords-ipc-check.cjs) checks saved passwords in your own tabs: save, update, never, filling, a strong
+// password, and that a private tab has none of it.
+// A fifth run (desktop/scripts/tweaks-check.cjs) checks site tweaks and clean search results in real tabs: what a frame's preload hides
 // before the page's first script, for your own tab, an agent's and a private one, the redirects, the counts and the right-click menu's items.
-// A fifth (desktop/scripts/grab-check.cjs) checks Download everything: a page's files listed and asked about, and downloads that
+// A sixth (desktop/scripts/grab-check.cjs) checks Download everything: a page's files listed and asked about, and downloads that
 // pause, resume and outlive the app being killed or quit.
-//   node desktop/scripts/browser-selftest.mjs [--no-ipc] [--only-ipc] [--only-ext] [--only-tweaks] [--only-grab]
-// --no-ipc leaves out the window check only; --only-ipc, --only-ext, --only-tweaks and --only-grab run just that one.
+//   node desktop/scripts/browser-selftest.mjs [--no-ipc] [--only-ipc] [--only-ext] [--only-pw] [--only-tweaks] [--only-grab]
+// --no-ipc leaves out the window checks only (passwords' too); --only-ipc, --only-ext, --only-pw, --only-tweaks and --only-grab run
+// just that one.
 // Needs `electron` in desktop/node_modules (npm ci there) and, without a display, xvfb-run (Linux). It builds the
 // check into dist/dev, so run it in a checkout.
 import { spawn, spawnSync } from 'node:child_process';
@@ -76,7 +79,7 @@ function run(argv, env, ms) {
 
 let failed = false;
 
-const only = args.includes('--only-ipc') || args.includes('--only-ext') || args.includes('--only-tweaks') || args.includes('--only-grab');
+const only = args.includes('--only-ipc') || args.includes('--only-ext') || args.includes('--only-pw') || args.includes('--only-tweaks') || args.includes('--only-grab');
 
 if (!only) {
   console.log('Building the browser check...');
@@ -98,7 +101,7 @@ if (!only) {
   }
 }
 
-if (!args.includes('--no-ipc') && !args.includes('--only-ext') && !args.includes('--only-tweaks') && !args.includes('--only-grab')) {
+if (!args.includes('--no-ipc') && !args.includes('--only-ext') && !args.includes('--only-pw') && !args.includes('--only-tweaks') && !args.includes('--only-grab')) {
   console.log('\nRunning the window check in the desktop app...');
   const env = { ...envFor('ipc'), HYDOR_PRELOAD: path.join(desktop, 'preload.cjs') };
   fs.mkdirSync(env.DATA_DIR, { recursive: true });
@@ -110,7 +113,19 @@ if (!args.includes('--no-ipc') && !args.includes('--only-ext') && !args.includes
   }
 }
 
-if (!args.includes('--only-ipc') && !args.includes('--only-ext') && !args.includes('--only-grab')) {
+if (!args.includes('--no-ipc') && !args.includes('--only-ext') && !args.includes('--only-ipc') && !args.includes('--only-tweaks') && !args.includes('--only-grab')) {
+  console.log('\nRunning the passwords check in the desktop app...');
+  const env = { ...envFor('pw'), HYDOR_PRELOAD: path.join(desktop, 'preload.cjs') };
+  fs.mkdirSync(env.DATA_DIR, { recursive: true });
+  const r = await run([path.join(desktop, 'scripts/passwords-ipc-check.cjs'), `--user-data-dir=${path.join(tmp, 'user-pw')}`, ...flags], env, 3 * 60_000);
+  process.stdout.write(r.out);
+  if (r.code !== 0) {
+    failed = true;
+    console.log(`\nThe passwords check failed (exit ${r.code}).`);
+  }
+}
+
+if (!args.includes('--only-ipc') && !args.includes('--only-ext') && !args.includes('--only-pw') && !args.includes('--only-grab')) {
   console.log('\nRunning the site tweaks check in the desktop app...');
   const env = { ...envFor('tweaks'), HYDOR_PRELOAD: path.join(desktop, 'preload.cjs') };
   fs.mkdirSync(env.DATA_DIR, { recursive: true });
@@ -122,7 +137,7 @@ if (!args.includes('--only-ipc') && !args.includes('--only-ext') && !args.includ
   }
 }
 
-if (!args.includes('--only-ipc') && !args.includes('--only-tweaks') && !args.includes('--only-grab')) {
+if (!args.includes('--only-ipc') && !args.includes('--only-pw') && !args.includes('--only-tweaks') && !args.includes('--only-grab')) {
   console.log('\nRunning the extensions check in the desktop app...');
   const env = { ...envFor('ext'), HYDOR_PRELOAD: path.join(desktop, 'preload.cjs') };
   fs.mkdirSync(env.DATA_DIR, { recursive: true });
@@ -134,7 +149,7 @@ if (!args.includes('--only-ipc') && !args.includes('--only-tweaks') && !args.inc
   }
 }
 
-if (!args.includes('--only-ipc') && !args.includes('--only-ext') && !args.includes('--only-tweaks')) {
+if (!args.includes('--only-ipc') && !args.includes('--only-ext') && !args.includes('--only-pw') && !args.includes('--only-tweaks')) {
   console.log('\nRunning the Download everything check in the desktop app...');
   const env = { ...envFor('grab'), HYDOR_PRELOAD: path.join(desktop, 'preload.cjs') };
   fs.mkdirSync(env.DATA_DIR, { recursive: true });

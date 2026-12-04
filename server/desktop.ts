@@ -127,7 +127,16 @@ export type DesktopAsk =
    * on connection `conn` (messages of type 'cdp'), every connection of its pages through the server's proxy on `proxy`,
    * with these extensions loaded (unpacked folders). Answers { product, userAgent } once it is ready.
    */
-  | { what: 'browser-launch'; conn: string; profile: string; proxy: number; extensions: { id: string; path: string }[] };
+  | { what: 'browser-launch'; conn: string; profile: string; proxy: number; extensions: { id: string; path: string }[] }
+  /**
+   * The vault's key (server/connections/vault-key.ts): which key store the app can seal with (`{ store, real }`: real for
+   * the macOS Keychain, Windows' DPAPI and a Secret Service keyring, not basic_text), sealing text with it (`{ blob }`,
+   * base64), and unsealing a blob (`{ text, again }`: again when the store would seal it anew). The key goes over this
+   * channel only, never in an argument, the environment or a file.
+   */
+  | { what: 'vault-store' }
+  | { what: 'vault-seal'; text: string }
+  | { what: 'vault-unseal'; blob: string };
 
 /** Messages to the desktop app. */
 export type ToDesktop =
@@ -195,7 +204,9 @@ export type ToDesktop =
       serp: { layouts: SerpLayout[]; never: string[]; first: string[]; hideAi: boolean; hideSponsored: boolean } | null;
     }
   /** Clear a profile's browsing data (Clear browsing data…): its cookies and site data, and cached files, from `since` (ms) on, or all of it. */
-  | { type: 'browser-clear'; profile: string; cookies: boolean; cache: boolean; history?: boolean; since?: number };
+  | { type: 'browser-clear'; profile: string; cookies: boolean; cache: boolean; history?: boolean; since?: number }
+  /** The answer to the app's question (`app-ask`). */
+  | { type: 'app-answer'; id: string; ok: boolean; error?: string; answer?: Record<string, unknown> };
 
 /**
  * Messages from the app: Restart to Update (its menu, the notification), Stop (its menu, Esc, ⌘⇧Esc), quit (Windows),
@@ -218,7 +229,12 @@ export type FromDesktop =
   /** What your tabs counted for site tweaks and search layouts: numbers only, from tabs that are not private (server/browser/tweaks-health.ts). */
   | { type: 'browser-tweak-health'; reports: TweakHealthReport[] }
   /** A page of your own browsing asks for a permission (camera, microphone, location…): the app waits for `browser-permission-answer`. */
-  | { type: 'browser-permission'; conn: string; target: string; id: string; permission: string; origin: string; media?: string[] };
+  | { type: 'browser-permission'; conn: string; target: string; id: string; permission: string; origin: string; media?: string[] }
+  /**
+   * The app asks the server (answered with `app-answer`): what this computer's own page asked it through the window's
+   * bridge, which carries values no route gives (a saved password to fill, show or copy; the vault's recovery key).
+   */
+  | { type: 'app-ask'; id: string; what: string; [k: string]: unknown };
 
 export function tellDesktop(m: ToDesktop): boolean {
   if (!desktop || !process.send || !process.connected) return false;
@@ -288,4 +304,38 @@ export function askDesktop<T extends Record<string, unknown>>(q: DesktopAsk, tim
       reject(new Error('the desktop app did not answer'));
     }
   });
+}
+
+/** What answers each of the app's questions (`app-ask`), by its `what`. */
+const answerers = new Map<string, (m: Record<string, unknown>) => Promise<Record<string, unknown>> | Record<string, unknown>>();
+let asking = false;
+
+/**
+ * Answers one kind of question from the desktop app (nothing elsewhere): `fn` returns the answer's fields, or throws to
+ * refuse (its message goes back). Only the app asks, over its own channel; no route reaches these.
+ */
+export function answerDesktop(what: string, fn: (m: Record<string, unknown>) => Promise<Record<string, unknown>> | Record<string, unknown>) {
+  answerers.set(what, fn);
+  if (asking || !desktop) return;
+  asking = true;
+  onDesktop('app-ask', (raw) => {
+    const m = raw as Extract<FromDesktop, { type: 'app-ask' }>;
+    const id = String(m.id ?? '');
+    const f = answerers.get(String(m.what));
+    // The answer's own fields go in `answer`, so one named `id` (a sign-in's, a recovery key's) keeps its value.
+    if (!f) return void tellDesktop({ type: 'app-answer', id, ok: false, error: `nothing answers ${String(m.what)}` });
+    Promise.resolve()
+      .then(() => f(m))
+      .then(
+        (r) => tellDesktop({ type: 'app-answer', id, ok: true, answer: r ?? {} }),
+        (e) => tellDesktop({ type: 'app-answer', id, ok: false, error: (e as Error)?.message ?? String(e) }),
+      );
+  });
+}
+
+/** For the tests: asks what the app would ask, as the app would (no channel needed). */
+export async function askAsDesktop(what: string, m: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+  const f = answerers.get(what);
+  if (!f) throw new Error(`nothing answers ${what}`);
+  return f(m);
 }

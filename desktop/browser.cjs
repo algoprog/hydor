@@ -268,8 +268,10 @@ const modifiersOf = (mods) => {
  * @param {object | null} [o.ext]                   desktop/extensions.cjs's createExtensions(), when there is one
  * @param {{ dir: string, modulePath: () => string, engine?: object } | null} [o.adblock]   where the ad blocker keeps its lists and
  *        finds its package (desktop/adblock.cjs); without it, or where the package does not load, there is no blocker
+ * @param {{ attach: (ses: Electron.Session) => void } | null} [o.passwords]   desktop/passwords.cjs: its frame preload goes on your
+ *        browsing profile's persistent session only (never a private context's); `passwordTabs` below tells it which tab is whose
  */
-function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adblock: adblockOptions = null, tweaks: tweaksOptions = null, openLink = (url) => shell.openExternal(url), isDefault = () => false }) {
+function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adblock: adblockOptions = null, tweaks: tweaksOptions = null, passwords = null, openLink = (url) => shell.openExternal(url), isDefault = () => false }) {
   /** One virtual browser for each connection of the server. */
   const conns = new Map();
   /** Every target by its webContents id, to find who asks for a permission or starts a download. */
@@ -384,6 +386,8 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
         if (tweaks) tweaks.attach(ses);
         ses.setSpellCheckerEnabled(settings.spellcheck);
       }
+      // Saved passwords: your browsing profile's own session only. A private tab's session runs nothing of them.
+      if (passwords && ctx.persistent && !ctx.private && ctx.conn.profile === BROWSING) passwords.attach(ses);
       if (ctx.persistent && ext) {
         try {
           ext.prepare(ses);
@@ -1043,6 +1047,22 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     }
   }
 
+  /**
+   * Whether the page is a product's (Check this product), as the server reads it from the tab. Never for a private tab,
+   * which the server refuses too.
+   */
+  async function readIsProduct(t) {
+    const win = mainWindow();
+    if (!win || win.isDestroyed() || t.ctx.private) return false;
+    try {
+      const ask = `fetch(${JSON.stringify(`/api/browser/browsing/products/page?target=${encodeURIComponent(slotOf(t))}`)}, { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)`;
+      const r = await withTimeout(win.webContents.executeJavaScript(ask), 600, 'The page');
+      return !!(r && typeof r === 'object' && r.product);
+    } catch {
+      return false;
+    }
+  }
+
   const web = (u) => /^https?:\/\//i.test(String(u || ''));
   /** A click on the page itself: not on a link, a picture, a video or audio, words or a field. */
   const plainPage = (params) => !params.linkURL && !params.isEditable && !String(params.selectionText || '').trim() && !(params.mediaType && params.mediaType !== 'none');
@@ -1528,6 +1548,8 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       };
       if (!params.isEditable && !inFrame && (text || params.hydorPart)) items.push({ id: 'watch-part', label: 'Watch this part…', click: watch(text ? 'selection' : 'point') });
       items.push({ id: 'watch-page', label: 'Watch this page…', click: watch('page') });
+      // A product's page: the same item elsewhere, what owners say, recalls and what its reviews' numbers show.
+      if (params.hydorProduct) items.push({ id: 'check-product', label: 'Check this product', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'check-product', target: slotOf(t), url: page }) });
     }
     // Download everything…: on a page that links to or shows at least two files. Never in a private tab.
     if (!isPrivate && web(page) && params.hydorFiles) items.push({ id: 'download-all', label: 'Download everything…', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'grab', target: slotOf(t) }) });
@@ -1625,8 +1647,12 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     // a click on the page itself (the language "Translate this page" goes to).
     const onPage = plainPage(params) && marksOn(params.pageURL || t.wc.getURL());
     if (String(params.selectionText || '').trim() || onPage) await readEngine();
-    const reading = onPage ? await readReading(t) : null;
+    // Both at once: the menu waits for neither longer than for the other.
+    const at = params.pageURL || t.wc.getURL();
+    const mayBeProduct = !t.ctx.private && web(at) && !params.isEditable && !String(params.selectionText || '').trim();
+    const [reading, product] = await Promise.all([onPage ? readReading(t) : null, mayBeProduct ? readIsProduct(t) : false]);
     if (reading) params = { ...params, hydorReading: reading };
+    if (product) params = { ...params, hydorProduct: true };
     // Whether the click is on one of your highlights (a page of a site or a file, not in a field).
     const here = params.pageURL || t.wc.getURL();
     const hl = marksOn(here) && !params.isEditable ? await highlightAt(t, params) : '';
@@ -2400,6 +2426,8 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     return t && t.offscreen ? t : null;
   };
 
+  const passwordTab = (t) => (t && !t.gone && t.id && !t.wc.isDestroyed() ? { target: slotOf(t), own: t.conn.profile === BROWSING && !t.agent && !t.offscreen && !t.ctx.private, wc: t.wc, ui: uiOf(t) } : null);
+
   /** Windows whose hiding or showing moves the pages laid over them. */
   const watched = new WeakSet();
   function watchWindow(win) {
@@ -3164,6 +3192,14 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     registerIpc,
     /** What the app tells the extensions (a stand-in for tests, and for the window's page). */
     browsingSession,
+    /**
+     * Your tabs for desktop/passwords.cjs: the id the window's page knows a tab by, whether it is one of your own tabs in your
+     * browsing profile (shown on screen, not an agent's, not private), its page, and the window's page that shows it.
+     */
+    passwordTabs: {
+      byWc: (wc) => passwordTab(wc ? byWc.get(wc.id) : null),
+      byTarget: (target) => passwordTab(ownTab(target)),
+    },
     // For desktop/scripts/browser-ipc-check.cjs, which calls what the page's messages call.
     handlers: { show, hide, still, watch, input, edit, focus, showFile, find, zoom: zoomTab, print, mute, openExternal, menuPick, capture, savePdf, clearSite, adblockPage, adblockStats, adblockReset, adblockUpdate, serpReveal },
     /** The link bubble of a window, for the checks: { view, shown, text, side, bounds }, or null. */

@@ -240,6 +240,8 @@ export interface AcpOpts {
   model?: string;
   /** The reasoning effort to set, when the agent takes one (Grok Build). */
   effort?: string;
+  /** The added account it runs as (its environment is set for it); none for the program's own sign-in. */
+  account?: string;
   /** This app's MCP address for the session (show_html), for agents that take HTTP MCP servers. */
   pageServer?: string;
   /** What the app's capabilities add: instructions, MCP servers (server/features). */
@@ -306,6 +308,24 @@ export function antigravityLimit(turn: { error?: string; data?: unknown; text?: 
   const ms = left ? durationMs(left[1]) : null;
   const label = /credits balance/i.test(said) ? 'AI credits' : /\bweek/i.test(said) ? 'Weekly limit' : /five[- ]hour|5[- ]hour/i.test(said) ? 'Five-hour limit' : 'Usage limit';
   return { label, resetsAt: ms != null ? now + ms : null };
+}
+
+/**
+ * Whether Google wants the account verified before Antigravity CLI works again. Over ACP its sessions still open, and each
+ * prompt ends as if answered, with nothing but "⚠ Verification Required" as the reply (agy 1.5.23): no error, no link
+ * (Google's page is in the error of `agy -p /usage`, agyVerifyUrl). An error that says so counts too.
+ */
+export function agyVerifyNeeded(turn: { text?: string; error?: string; tools?: number }): boolean {
+  if (turn.error && /verify your account|verification required/i.test(turn.error)) return true;
+  const text = (turn.text ?? '').replace(/[⚠️]/g, '').trim();
+  return !turn.tools && /^verification required\.?$/i.test(text);
+}
+
+/** Whether a Grok Build or Antigravity CLI turn's error is about its sign-in: its words (Grok Build's in `data` too), or ACP's "authentication required" code. */
+function signInRefused(agent: 'grok' | 'antigravity', error: string, why?: { code?: number; data?: unknown }): boolean {
+  if (why?.code === -32000 && agent === 'grok') return true;
+  const detail = agent === 'grok' && typeof why?.data === 'string' ? why.data : '';
+  return signedOutText(agent, `${error} ${detail} ${why?.code === -32000 ? 'authentication required' : ''}`);
 }
 
 /** What a turn used: tokens (fresh, out, read from cache), and dollars when its agent says. */
@@ -445,14 +465,19 @@ export class AcpLive extends LiveAdapter {
       d.type === 'http' ? (http ? [{ type: 'http', name, url: d.url, headers: pairs(d.headers) }] : [bridged(name, d.url, d.headers)]) : [{ name, command: d.command, args: d.args ?? [], env: pairs(d.env) }],
     );
     if (this.o.pageServer) mcpServers.push(http ? { type: 'http', name: PAGE_SERVER, url: this.o.pageServer, headers: [] } : bridged(PAGE_SERVER, this.o.pageServer));
-    const unsigned = (e: unknown) => /auth/i.test((e as Error).message) || (e as { code?: number }).code === -32000;
+    // Google's account check is no sign-out (its words hold a link with "/auth/" in it): the account is signed in.
+    const unsigned = (e: unknown) => !/verify your account|verification required|eligib/i.test((e as Error).message) && (/auth/i.test((e as Error).message) || (e as { code?: number }).code === -32000);
     const auth = (e: unknown) => {
       if (!unsigned(e)) throw e;
       // Grok Build and Antigravity CLI sign in here, in Settings → Agents → Accounts; other agents in their own CLI (in a
-      // terminal), once.
+      // terminal), once. Not a 401: the page takes that for its own sign-in to Hydor having ended. `signIn` says which
+      // account to sign in to, and the page offers it (the start page then starts the session).
       const acct = acpAccountAgent(this.o.def);
-      if (acct) throw new HttpError(401, `${this.o.def.name} is not signed in: sign in with your ${acct === 'grok' ? 'Grok' : 'Google'} account in Settings → Agents → Accounts, then try again.`);
-      throw new HttpError(401, `${this.o.def.name} is not signed in. Run ${SIGN_IN[this.o.def.id] ?? this.o.def.command} once in a terminal and sign in there, then try again.`);
+      if (acct)
+        throw new HttpError(409, `${this.o.def.name} is not signed in: sign in with your ${acct === 'grok' ? 'Grok' : 'Google'} account in Settings → Agents → Accounts, then try again.`, {
+          signIn: { agent: acct, ...(this.o.account ? { account: this.o.account } : {}) },
+        });
+      throw new HttpError(409, `${this.o.def.name} is not signed in. Run ${SIGN_IN[this.o.def.id] ?? this.o.def.command} once in a terminal and sign in there, then try again.`);
     };
     // An agent that wants a sign-in named first (Grok Build) is asked to use one it offers that needs nobody at a browser, once.
     let asked = false;
@@ -937,6 +962,7 @@ export class AcpLive extends LiveAdapter {
     this.record({ t: 'prompt', id, text, images: images.length || undefined, rpc: this.rpc.nextId() });
     this.prompting = true;
     this.limitStopped = false;
+    this.signedOut = false;
     this.verdicts.clear();
     this.turn = { text: '', tools: 0 };
     this.state.status = 'working';
@@ -1009,7 +1035,11 @@ export class AcpLive extends LiveAdapter {
     if (hit) {
       this.limitStopped = true;
       this.emit('limithit', hit);
-    } else if (acct === 'antigravity' && r.error && signedOutText('antigravity', `${r.error} ${why?.code === -32000 ? 'authentication required' : ''}`)) {
+    } else if (acct === 'antigravity' && agyVerifyNeeded(turn)) {
+      // Google wants the account verified: nothing was done, and the next message would be turned away too.
+      this.signedOut = true;
+      this.emit('verifyneeded');
+    } else if (acct && r.error && signInRefused(acct, r.error, why)) {
       // Its sign-in ended mid-session ("Authentication expired. Please log back in."): the account shows signed out.
       this.signedOut = true;
       this.emit('signedout');

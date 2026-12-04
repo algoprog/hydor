@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { busyWords } from '../../shared/browser.ts';
 import { domainAllowed, secretName } from '../../shared/connections.ts';
+import { VaultLocked } from '../connections/vault.ts';
 import type { PointerAct, StepMark, Way } from '../../shared/pointer.ts';
 import type { ToolOutput } from '../features/types.ts';
 import { refusal, hostPort, isPrivate, type Policy } from './guard.ts';
@@ -513,7 +514,7 @@ async function typeSecret(b: SessionBrowser, t: Tab, s: ActStep, ref: ElRef, wha
   try {
     k = ctx.secret?.(name) ?? null;
   } catch (e) {
-    return { line: `Could not read ${name} from the vault: ${(e as Error).message}.`, failed: true };
+    return { line: e instanceof VaultLocked ? e.message : `Could not read ${name} from the vault: ${(e as Error).message}.`, failed: true };
   }
   if (!k) return { line: `There is no key named ${name} in the vault: ask the user for it with request_secret.`, failed: true };
   if (!k.domains.length) return { line: `${name} has no hosts it may be typed on yet: the user adds them in Apps → Connected apps → Keys.`, failed: true };

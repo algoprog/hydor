@@ -138,7 +138,7 @@ Antigravity CLI 是 Google 为你的 Google AI 套餐提供的智能体，同一
 
 登录之后，按钮会变为 **切换账户**：它会为另一个账户启动同样的登录流程（对 Grok Build 来说是一个新的验证码）。**退出登录** 在该行的 **⋯** 菜单中：确认之后，它会在这台电脑上让该程序退出登录，所有使用它的终端和编辑器都会受影响。
 
-如果你在 Grok Build 未登录时启动 Grok Build 会话，会话会停止，并提示“Grok Build is not signed in: sign in with your Grok account in Settings → Agents → Accounts, then try again.”请在那里登录，然后重新发送你的消息。放在智能体环境中的 `XAI_API_KEY` 里的 xAI API 密钥，也可以代替订阅用于 Grok Build。
+如果你在 Grok Build 未登录时启动 Grok Build 会话，新会话的页面会显示“Grok Build 尚未登录。登录后，会话就会开始。”并打开登录窗口；完成登录后，会话就会开始。当 Grok Build 在会话中途登出时，消息框上方的横幅会请你登录，登录后会话会继续（见[账户登出时](#when-an-account-is-signed-out)）。放在智能体环境中的 `XAI_API_KEY` 里的 xAI API 密钥，也可以代替订阅用于 Grok Build。
 
 欢迎导览（从侧栏上的 **帮助** 进入）会询问你想使用哪些智能体和模型（其中有 Claude、ChatGPT、Grok 和 Google AI（Gemini）），并在一个步骤中带你完成这些登录。
 
@@ -204,14 +204,16 @@ Hydor 子智能体也采用自动，由其自身启动的工作（例如定时�
 
 Claude Code、Codex 或 Grok Build 的账户可能会被登出：它的登录已结束或被撤销，程序会提示 "Not logged in · Please run /login" 或 "401 Unauthorized"。Hydor 会从程序本身（它的状态和用量）读取这一信息，因此在消息被拒绝之前就已经知道。已登出的账户会被跳过，直到它在这里或在终端中重新登录（应用打开时会在几分钟内察觉）。被撤销的登录在程序看来仍可能是已登录状态：当它被拒绝时，该账户会被跳过 15 分钟，之后再重试。应用会尽可能自行解决，只有在别无他法时，才会请你重新登录。（对于你从未在这里登录过的 Claude Code 或 Codex，它会请你登录，而不说“重新”，并且 Hydor 不会启动它的会话或它的 Hydor 子智能体，而是说明原因。）
 
-Antigravity CLI 没有其他账户可以切换。如果你在它登出时新建会话，会话会停止，并提示 "Antigravity CLI is not signed in: sign in with your Google account in Settings → Agents → Accounts, then try again."，同时那里的对应行会显示它已登出。请在那里登录，然后重新发送你的消息。
+**Grok Build 和 Antigravity CLI 会话。** 当其中某个会话在一轮请求中途因为登录问题被拒绝时，会话会停止，消息框上方的横幅会写着 "<账户> 已退出登录"，并带有一个 **登录** 按钮；你登录后，它会自行继续。Antigravity CLI 会话只有在你本人完成登录时（在提示的登录窗口或设置中）才会这样做；如果 Hydor 只是发现账户已登录，提示会消失，会话中会写着 "Antigravity CLI 已恢复使用。发送一条消息即可继续。"，因为 Hydor 不会向 Antigravity CLI 发送任何你没有发送的消息。Antigravity CLI 没有其他账户可以切换，账户列表中它的那一行会显示已登出；如果 **达到限额时切换账户** 已开启，Grok Build 会话也可以随你的下一条消息转移到另一个已登录的账户。如果你在账户登出时新建会话，新会话的页面会显示 "Antigravity CLI 尚未登录。登录后，会话就会开始。"（或 Grok Build），并打开同一个登录窗口；完成登录后，会话就会开始。如果你改为关闭登录窗口，你的消息会留在起始页的输入框里。
 
-- **你的会话.** 当某个会话的账户已登出，并且 [达到限额时切换账户](/settings?s=accounts&find=Switch%20accounts%20at%20a%20limit) 已开启（默认开启）时，该会话会连同全部历史记录，转移到同一智能体的另一个仍有用量的已登录账户。你发送的消息或分叉会先移动会话，这样它就不会被拒绝；如果某一轮请求已被拒绝，会话会转移并在那里继续运行。屏幕底部会出现一条简短的提示："<session>: <account> is signed out, so it continues on <other account>"，同时智能体会收到这样的告知："… is signed out, so this session now runs on …. Continue where you left off."
+- **你的会话.** 当某个会话的账户已登出，并且 [达到限额时切换账户](/settings?s=accounts&find=Switch%20accounts%20at%20a%20limit) 已开启（默认开启）时，该会话会连同全部历史记录，转移到同一智能体的另一个仍有用量的已登录账户。你发送的消息或分叉会先移动会话，这样它就不会被拒绝；如果 Claude Code 或 Codex 的某一轮请求已被拒绝，会话会转移并在那里继续运行。屏幕底部会出现一条简短的提示："<session>: <account> is signed out, so it continues on <other account>"，同时智能体会收到这样的告知："… is signed out, so this session now runs on …. Continue where you left off."
 - **会话无法转移时。** 如果 **达到限额时切换账户** 已关闭，或者该智能体没有其他账户还有用量，会话就会停止。消息框上方会出现一条横幅，写着 "<account> is signed out" 和 "This session continues once you sign in again."，并带有一个 **登录** 按钮。你重新登录后（无论是在这里还是在终端中），会话会自行继续，智能体会收到这样的告知："Signed in again. Continue where you left off."。
 - **后台工作。** 在 [辅助模型](/settings?s=models&find=Helper%20model) 设为 **自动** 时，它负责的小任务（会话标题、记忆备注、精简[你的个人资料](/guide/memory#your-profile)、应用的快速模型步骤、提交信息、拉取请求描述等）会跳过已登出的账户。会先询问 Claude Code 的已登录账户，仍有用量的排在已达限额的之前，然后以同样的方式询问 Codex 的账户。你没有登录的程序根本不会启动。当 Claude Code 和 Codex 都无法回答（已登出、已达限额或未安装）时，会由你的某个 **Custom** 模型来完成：即 Custom 的 **快速** 档位在 [设置 → 智能体 → 模型 → 档位](/settings?s=models&find=Tiers) 中指定的那个模型（其次是 **标准**，遇到少见的较大任务则依次是 **最佳**、**最大值**），否则就用你添加的最便宜的模型（本机上的模型视为免费）。已链接的 Grok 套餐的模型也算在内，因为它们通过 Grok Build 回答，那是不同于这两者的另一个程序，所以只链接了 Grok 套餐时，这项工作就在它上面运行。最多尝试两个。它的花费和其他 Custom 模型的用量一样计算。
-- **登录提示。** 只有在没有任何方式能完成工作、且有账户已登出时，每个页面的右下角（手机上则在消息框上方）才会显示一张卡片。标题是 "Sign in to Claude Code again"（或 Codex、Grok Build；如果你从未在这里登录过它，则是 "Sign in to Claude Code"），下面是 "<account> is signed out."（账户的名称或邮箱，或 "Claude Code 自己的账户"），然后说明原因："Background work needs it (shortening your profile), and no other account or Custom model could do it."，如果是它停止的会话，则是 "… continues once you sign in."。**登录** 会打开与 [设置 → 智能体 → 账户](/settings?s=accounts) 相同的登录对话框。**暂不** 会把这张卡片隐藏一小时；如果有会话因此而停止，卡片会再次显示，而该会话中的横幅会一直保留。同时最多显示两张卡片，多出的部分会显示为 "+N more"，点击后会跳转到 设置 → 智能体 → 账户。账户重新登录后，卡片就会消失，无论是通过卡片、设置还是在终端中登录（应用打开时会在几分钟内察觉）。当后台工作通过其他方式重新得以完成（其他账户或某个 Custom 模型作答）时，卡片也会消失。当 Claude Code 和 Codex 都已登出时，只会询问最先作答的 Claude Code。
+- **登录提示。** 只有在没有任何方式能完成工作、且有账户已登出时，每个页面的右下角（手机上则在消息框上方）才会显示一张卡片。标题是 "Sign in to Claude Code again"（或 Codex、Grok Build、Antigravity CLI；如果你从未在这里登录过它，则是 "Sign in to Claude Code"），下面是 "<account> is signed out."（账户的名称或邮箱，或 "Claude Code 自己的账户"），然后说明原因："Background work needs it (shortening your profile), and no other account or Custom model could do it."，如果是它停止的会话，则是 "… continues once you sign in."。**登录** 会打开与 [设置 → 智能体 → 账户](/settings?s=accounts) 相同的登录对话框。**暂不** 会把这张卡片隐藏一小时；如果有会话因此而停止，卡片会再次显示，而该会话中的横幅会一直保留。当被它停止的会话正显示在屏幕上时，改由消息框上方的横幅提出，卡片不会挡住它。同时最多显示两张卡片，多出的部分会显示为 "+N more"，点击后会跳转到 设置 → 智能体 → 账户。账户重新登录后，卡片就会消失，无论是通过卡片、设置还是在终端中登录（应用打开时会在几分钟内察觉）。在终端中进行的 Antigravity CLI 登录不会被这样察觉：请使用卡片上的 **登录**。当后台工作通过其他方式重新得以完成（其他账户或某个 Custom 模型作答）时，卡片也会消失。当 Claude Code 和 Codex 都已登出时，只会询问最先作答的 Claude Code。
 
 你的个人资料也会显示这一点：如果精简它时因账户已登出而失败，下方的原因会这样说明（"Your Claude Code account “Work” is signed out, and no other account or Custom model could do this: sign in again (Settings → Agents → Accounts)."，对于程序自己的账户且邮箱未知的情况，则是 "Claude Code is signed out, and no other account or Custom model could do this: …"），并且会出现这张卡片。
+
+**当 Google 要求你验证账户时。** Google 可能要求先完成验证，Antigravity CLI 才能恢复使用。它的会话仍然可以打开，但发出消息只会收到 "Verification Required"。这时 Hydor 会用 Antigravity CLI 读取一次你的套餐用量（Google 的页面就来自这里），并在会话中向你提出：消息框上方的横幅写着 "Google 要求你先验证此账户，Antigravity CLI 才能恢复使用。" 和 "完成验证后，此会话会继续。"，并带有打开 Google 页面的 **验证账户**，以及 **重新检查**。在其他页面上，卡片内容相同，另外还有 **暂不**。验证账户后，点击提示上的 **重新检查**：当 Antigravity CLI 恢复使用时，提示会消失，会话立即继续，智能体会收到这样的告知："Account verified. Continue where you left off." 在其他地方进行的检查（打开[用量页面](/usage)、点击该页的 **刷新** 或其卡片上的 **重新检查**）只会清除提示，会话中会写着 "Antigravity CLI 已恢复使用。发送一条消息即可继续。" 在 Google 仍然要求时，会出现提示 "Google 仍要求你验证此账户"。重新登录（例如换一个账户）也会清除提示，会话会继续。
 
 ## 所有账户都达到限额时使用 API 额度
 
@@ -281,7 +283,7 @@ irm https://antigravity.google/cli/install.ps1 | iex
 2. 点击 **1. 打开此链接**：这是 Google 的登录页面。使用你的 Google 账户登录，需为个人账户，且订阅了 Google AI Pro、Ultra、Plus 或 Antigravity 的免费套餐。随后页面会显示一个代码。
 3. 把代码粘贴到 **2. 粘贴页面上的代码**（或者粘贴你跳转到的页面的完整地址），然后点击 **完成登录**。
 
-之后该行会显示邮箱，在打开过一次会话后还会显示套餐（例如 Google AI Pro）。该行 **⋯** 菜单中的 **退出登录** 会在这台电脑上退出 Antigravity CLI，所有使用它的程序都会受影响。在终端应用中，`hydor accounts sign-in antigravity` 可以完成同样的登录。如果在未登录时启动会话，会话会停止并提示：“Antigravity CLI is not signed in: sign in with your Google account in Settings → Agents → Accounts, then try again.”
+之后该行会显示邮箱，在打开过一次会话后还会显示套餐（例如 Google AI Pro）。该行 **⋯** 菜单中的 **退出登录** 会在这台电脑上退出 Antigravity CLI，所有使用它的程序都会受影响。在终端应用中，`hydor accounts sign-in antigravity` 可以完成同样的登录。如果在未登录时启动会话，新会话的页面会提供登录，并在你完成后开始会话；如果在会话中途登出，会话里会请你登录。Google 也可能要求你先验证账户，该程序才能恢复使用（见[账户登出时](#when-an-account-is-signed-out)）。
 
 **模型和思考强度。** 在开始页面和会话中，**模型** 列出 Antigravity CLI 自己的模型（Gemini 4 系列模型、Claude 模型，以及你的套餐提供的其他模型），**思考强度**（在开始页面的 **选项** 中）列出你所选模型的思考级别，例如 low、medium、high 和 xhigh。Google 的 Orchestrators（一个负责规划的模型，搭配负责干活的 Hydrogen）不出现在菜单里：由[档位](#tiers-a-model-for-each-kind-of-job)用你可以查看、打开和停止的子智能体来完成这件事。正在使用 Orchestrator 的会话会保留它。**权限** 有 **询问**、**接受编辑**、**自动**、**计划** 和 **绕过**，与 Claude Code 的相同：在 **绕过** 中它从不询问（参见[各权限模式的含义](/guide/sessions#what-each-permissions-mode-means)）。它的批准卡片与其他 ACP 智能体的工作方式相同，应用自己的工具（搜索、页面、子智能体）则像在 Claude Code 和 Codex 中一样，无需询问即可运行。Antigravity CLI 只会向它的模型展示一长串工具中的一部分，因此 Hydor 会直接给它主要的工具（包括子智能体、网络搜索、浏览器和电脑操控），再加一个 `call_tool`，通过它可以使用其他所有工具。
 

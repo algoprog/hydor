@@ -1078,6 +1078,11 @@ app.whenReady().then(async () => {
       assert.deepEqual(await cmd({ ...base, hydorPart: true }, 'watch-part'), { cmd: 'watch', how: 'point', target: t.id, url, x: 20, y: 30 });
       assert.equal((await cmd({ ...base, selectionText: 'alpha' }, 'watch-part')).how, 'selection');
       assert.equal((await cmd(base, 'watch-page')).how, 'page');
+      // Check this product: only on a page the server read a product on.
+      const checks = (p) => browser.menuTemplate(t, p).map((i) => i.id).filter((i) => i === 'check-product');
+      assert.deepEqual(checks(base), []);
+      assert.deepEqual(checks({ ...base, hydorProduct: true, pageURL: 'about:blank' }), []);
+      assert.deepEqual(await cmd({ ...base, hydorProduct: true }, 'check-product'), { cmd: 'check-product', target: t.id, url });
     });
 
     await check('Fill this form: in the menu on a form or one of its fields, never on a search or sign-in form or in a private tab; it tells the app where you clicked', async () => {
@@ -1891,6 +1896,7 @@ app.whenReady().then(async () => {
       for (const keep of ['save-image-library', 'highlight', 'translate-selection', 'bookmark', 'read-later', 'search']) assert.ok(rich.includes(keep), `${keep} stays`);
       for (const none of ['watch-part', 'watch-page']) assert.ok(!rich.includes(none), `a private tab is never watched (${none})`);
       assert.ok(!ids(browser.menuTemplate(shown, { ...baseParams, isEditable: true, hydorForm: true })).includes('fill-form'), 'a private tab’s form is never read');
+      assert.ok(!ids(browser.menuTemplate(shown, { ...baseParams, hydorProduct: true })).includes('check-product'), 'a private tab has no Check this product');
       let mark = events.length;
       link.find((i) => i.id === 'open-link').click();
       const att = await waitEvent('Target.attachedToTarget', (m) => events.indexOf(m) >= mark && m.params.targetInfo.browserContextId === browserContextId);

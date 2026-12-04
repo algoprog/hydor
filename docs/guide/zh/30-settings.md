@@ -232,7 +232,13 @@
 - [**默认浏览器**](/settings?s=browser&find=Default%20browser)：Hydor 是否为你电脑的默认浏览器，这样来自邮件和其他应用的链接会在这里的标签页中打开，附带“设为默认”（桌面应用）。
 - [**书签**](/settings?s=browser&find=Bookmarks)：你自己的，加上这台电脑上其他浏览器的。
 - [**扩展程序**](/settings?s=browser&find=Extensions)：Chrome 扩展程序，在桌面应用中使用。
-- [**浏览器设置**](/settings?s=browser&find=Browser%20settings)：Home page, search engine, search shortcuts, search results (sites to hide or show first, AI overviews, sponsored results), page zoom, spell checking, translation, dark pages, putting unused tabs to sleep, the sites without the Paper chip or the Fill this form chip, ad blocker with its filter lists, languages and sites where ads are allowed, history and clearing what it kept。
+- [**密码**](/settings?s=browser&find=Passwords)：供你自己浏览时使用的已保存登录信息，存放在保险库中：搜索、显示、复制、编辑、导入，以及检查是否泄露。
+- [**提示保存密码**](/settings?s=browser&find=Offer%20to%20save%20passwords)：你在网站上登录后，页面上方的提示栏会询问你。
+- [**推荐强密码**](/settings?s=browser&find=Offer%20a%20strong%20password)：在注册表单上，地址栏里的“密码”按钮会为你推荐一个密码。
+- [**通行密钥**](/settings?s=browser&find=Passkeys)：通行密钥在这里可以使用：安全密钥、Windows Hello；Touch ID 已关闭。
+- [**将保险库的密钥保存在系统的密钥存储中**](/settings?s=browser&find=Keep%20the%20vault%E2%80%99s%20key%20in%20the%20system%E2%80%99s%20key%20store)：保险库的密钥是存放在系统密钥库中，还是存放在数据库旁边的文件里。
+- [**恢复密钥**](/settings?s=browser&find=Recovery%20key)：密钥库丢失密钥时，用来打开你的保险库的文件。
+- [**浏览器设置**](/settings?s=browser&find=Browser%20settings)：主页、搜索引擎、搜索快捷方式、搜索结果（要隐藏或优先显示的网站、AI 概览、赞助结果）、网页缩放、拼写检查、翻译、深色网页、让闲置标签页休眠、不显示“论文”标签或“填写此表单”标签的网站、广告拦截器及其过滤列表、语言和允许广告的网站、历史记录以及清除浏览器保存的内容。
 
 ### 电脑操控
 

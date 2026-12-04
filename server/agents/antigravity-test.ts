@@ -14,6 +14,7 @@ import type { AgentUsage, LoginFlow } from '../../shared/types.ts';
 import { config, ensureDirs } from '../config.ts';
 import { openDb } from '../db.ts';
 import { agentBaseEnv } from '../env.ts';
+import { needVerify, onVerified, resetSignIn, signInNeeds } from '../signin.ts';
 import {
   agyCommand,
   agyGroup,
@@ -637,6 +638,64 @@ const savedReading = () => {
   fresh.noteSignedOut();
   assert.equal((await fresh.usage()).verifyUrl, undefined);
   setUsage(ROOM());
+}
+
+// A prompt to verify the account, from a session the check turned away: a reading that finds Google's page brings its link up
+// to date, one that works clears it and its sessions are heard, and one that finds it signed out asks for the sign-in instead.
+{
+  resetSignIn();
+  const heard: string[][] = [];
+  onVerified((agent, account, sessions) => heard.push([agent, String(account), ...sessions]));
+  setUsage(ROOM());
+  await ctl.readUsage();
+  assert.deepEqual([signInNeeds(), heard], [[], []], 'nothing asked, nothing to clear');
+  needVerify({ agent: 'antigravity', session: 'acp:s1', url: 'https://accounts.google.com/old' });
+  setUsage('', { err: 'boom', code: 1 });
+  await ctl.readUsage();
+  assert.equal(signInNeeds()[0].verify, 'https://accounts.google.com/old', 'another failure changes nothing');
+  setUsage(INELIGIBLE_LINE, { code: 1 });
+  await ctl.readUsage();
+  assert.deepEqual([signInNeeds()[0].verify, signInNeeds()[0].sessions], [VERIFY_LINK, ['acp:s1']], 'the newest link');
+  assert.deepEqual(heard, []);
+  setUsage(ROOM());
+  await ctl.readUsage();
+  assert.deepEqual(signInNeeds(), []);
+  assert.deepEqual(heard, [['antigravity', 'undefined', 'acp:s1']]);
+  needVerify({ agent: 'antigravity', session: 'acp:s2', url: VERIFY_LINK });
+  const other = new AntigravityControl(openDb(path.join(tmp, 'verify-out.db')));
+  setUsage('', { err: 'Error: Please sign in to view usage.', code: 1 });
+  await other.readUsage();
+  assert.deepEqual([signInNeeds()[0].verify, signInNeeds()[0].sessions], [undefined, ['acp:s2']]);
+  resetSignIn();
+  setUsage(ROOM());
+}
+
+// Whose reading cleared it: only one asked for on the prompt (Check again, `continue`) is the person's own doing, also when
+// the click joins a reading already under way; one that fails counts for nothing afterwards.
+{
+  resetSignIn();
+  const who: boolean[] = [];
+  onVerified((_agent, _account, _sessions, byPerson) => who.push(byPerson));
+  const ask = () => needVerify({ agent: 'antigravity', session: 'acp:s1', url: VERIFY_LINK });
+  setUsage(ROOM());
+  ask();
+  await ctl.readUsage();
+  ask();
+  await ctl.readUsage({ continue: true });
+  ask();
+  const under = ctl.readUsage();
+  assert.equal(ctl.readUsage({ continue: true }), under, 'one reading serves both');
+  await under;
+  assert.deepEqual(who, [false, true, true]);
+  for (const fails of [() => setUsage(INELIGIBLE_LINE, { code: 1 }), () => setUsage('', { err: 'boom', code: 1 })]) {
+    ask();
+    fails();
+    await ctl.readUsage({ continue: true });
+    setUsage(ROOM());
+    await ctl.readUsage();
+  }
+  assert.deepEqual(who, [false, true, true, false, false]);
+  resetSignIn();
 }
 
 // An old version (before 1.1.10) answers /usage with the model: never sent it.

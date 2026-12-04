@@ -5,7 +5,9 @@
 // page to show inside the app, the page a click on one opens, whether the system shows them, a test one, and the
 // system's settings where you allow them (web/src/lib/notify.ts); and `reveal`, a file or folder shown in the system's file
 // manager (desktop/reveal.cjs, web/src/lib/reveal.ts); `onOpenLink`, the pages other apps ask Hydor to open once it is
-// the default browser, and `defaultBrowser` (state, make) for the Default browser row and offer (desktop/links.cjs).
+// the default browser, and `defaultBrowser` (state, make) for the Default browser row and offer (desktop/links.cjs);
+// `passwords` and `vault` (desktop/passwords.cjs): the only way a saved password's value reaches a page, this computer's own,
+// on a press (Show, Copy, filling a tab, Save from the bar, Add or edit), and the vault key's switch and recovery key.
 // Only the app's own pages, from the server on this computer (its loopback address), get it: a page of another machine
 // the window shows (the Machines feature, /m/<id>/…, which this server forwards) is told apart by the page itself, and
 // uploads as a browser does. The page runs isolated from this script (contextIsolation, sandbox): it sees these functions.
@@ -112,6 +114,50 @@ if (own) {
       /** Asks the system to make Hydor the default browser: { ok, how, state, error? }; Windows opens its Default apps page (nothing can choose for you there). */
       make: () => ipcRenderer.invoke('hydor:default-browser-make'),
     },
+    passwords: {
+      /** A tab's sign-in fields for its key chip: { target, host, password, signup }; null when it is not one of your own tabs. */
+      tab: (target) => ipcRenderer.invoke('hydor:passwords-tab', String(target)),
+      /** A tab's sign-in fields as they change. */
+      onTab: (fn) => listen('hydor:pw-tab', fn),
+      /** The bar's questions waiting ({ id, target, host, username, kind: 'save' | 'update' }), and as they come and go. */
+      pending: () => ipcRenderer.invoke('hydor:passwords-pending'),
+      onPending: (fn) => listen('hydor:pw-pending', fn),
+      onPendingGone: (fn) => listen('hydor:pw-pending-gone', fn),
+      /** A waiting question's password, on Show. */
+      pendingShow: (id) => ipcRenderer.invoke('hydor:passwords-pendingShow', String(id)),
+      /** Save (with the username or password as you changed them), Never for this site, Not now. */
+      pendingSave: (id, username, password) => ipcRenderer.invoke('hydor:passwords-pendingSave', { id: String(id), ...(typeof username === 'string' ? { username } : {}), ...(typeof password === 'string' ? { password } : {}) }),
+      pendingNever: (id) => ipcRenderer.invoke('hydor:passwords-pendingNever', String(id)),
+      pendingDismiss: (id) => ipcRenderer.invoke('hydor:passwords-pendingDismiss', String(id)),
+      /** Fills a saved sign-in into one of your tabs (its frames of that site only; nothing is submitted): { filled }. */
+      fill: (target, id) => ipcRenderer.invoke('hydor:passwords-fill', { target: String(target), id: String(id) }),
+      /** A strong password in the tab's new-password field (and its "again" field): { filled }. */
+      suggest: (target) => ipcRenderer.invoke('hydor:passwords-suggest', String(target)),
+      /** A saved password, on Show. */
+      reveal: (id) => ipcRenderer.invoke('hydor:passwords-reveal', String(id)),
+      /** Copies a saved password (or its username) to the clipboard, cleared 30 seconds later. */
+      copy: (id, what) => ipcRenderer.invoke('hydor:passwords-copy', { id: String(id), what: what === 'username' ? 'username' : 'password' }),
+      /** Adds a sign-in or changes one (by id): { login }. */
+      save: (fields) => ipcRenderer.invoke('hydor:passwords-save', fields && typeof fields === 'object' ? { ...fields } : {}),
+      /** Import…: the system's file picker; { token, name } for the import routes, or null. */
+      importPick: () => ipcRenderer.invoke('hydor:passwords-importPick'),
+      /** Moves the imported file to the trash. */
+      importTrash: (token) => ipcRenderer.invoke('hydor:passwords-importTrash', String(token)),
+      /** What passkeys can do here: { platform, securityKeys, platformAuth, synced }. */
+      passkeys: () => ipcRenderer.invoke('hydor:passwords-passkeys'),
+    },
+    vault: {
+      /** Where the vault's key is (the state the Passwords panel's footer shows). */
+      state: () => ipcRenderer.invoke('hydor:passwords-vaultState'),
+      /** Keep the vault's key in the system's key store (on), or in vault.key (off). */
+      setSwitch: (on) => ipcRenderer.invoke('hydor:passwords-vaultSwitch', !!on),
+      /** Start with a new key (a locked vault whose key is lost): what was sealed with the old one cannot be read. */
+      newKey: () => ipcRenderer.invoke('hydor:passwords-vaultNewKey'),
+      /** Saves a recovery key to a file you choose: { path }, or null. */
+      saveRecoveryKey: () => ipcRenderer.invoke('hydor:passwords-vaultRecoverySave'),
+      /** Opens a locked vault with a recovery key (the text, or a file you choose when none is given). */
+      useRecoveryKey: (text) => ipcRenderer.invoke('hydor:passwords-vaultRecover', typeof text === 'string' ? text : ''),
+    },
     browser: {
       /** Your own tab's page over this place of the window (CSS pixels of this page); false when it is not one of the app's own tabs. */
       show: (target, rect) => ipcRenderer.invoke('hydor:browser-show', { target: String(target), rect: rectOf(rect) }),
@@ -168,7 +214,7 @@ if (own) {
       openExternal: (url) => ipcRenderer.invoke('hydor:browser-open-external', String(url)),
       /** A tab's news as it changes ({ target, audible?, muted?, zoom?, blocked?, fullscreen? }); everything of a tab comes when it is shown. */
       onTabState: (fn) => listen('hydor:browser-tab-state', fn),
-      /** What the right-click menu asks of the app: { cmd: 'ask', text, url } (ask an agent about the selection), { cmd: 'bookmark', url, title }, { cmd: 'later', url, title } (read later), { cmd: 'save-image' | 'ask-image', path, name, url, title } (a picture read into a file of this computer: keep it in a project, or ask about it), { cmd: 'image-tool', tool: 'text' | 'translate' | 'cutout' | 'upscale', path, name, url, title } (a picture read into a file of this computer for the image tools: copy its text, translate it, remove its background, make it larger; never from a private tab), { cmd: 'picture-failed', message }, { cmd: 'highlight', target, url, title } (mark the selection in that tab), { cmd: 'unhighlight', id, url }, { cmd: 'open-private', url } (open that link in a private tab), { cmd: 'translate', target } (translate that tab's page, or show its original), { cmd: 'translate-text', text, url } (translate the selected words), { cmd: 'fill-form', target, x, y } (fill the form clicked on from your things; x, y in the page's own pixels). */
+      /** What the right-click menu asks of the app: { cmd: 'ask', text, url } (ask an agent about the selection), { cmd: 'bookmark', url, title }, { cmd: 'later', url, title } (read later), { cmd: 'save-image' | 'ask-image', path, name, url, title } (a picture read into a file of this computer: keep it in a project, or ask about it), { cmd: 'image-tool', tool: 'text' | 'translate' | 'cutout' | 'upscale', path, name, url, title } (a picture read into a file of this computer for the image tools: copy its text, translate it, remove its background, make it larger; never from a private tab), { cmd: 'picture-failed', message }, { cmd: 'highlight', target, url, title } (mark the selection in that tab), { cmd: 'unhighlight', id, url }, { cmd: 'open-private', url } (open that link in a private tab), { cmd: 'translate', target } (translate that tab's page, or show its original), { cmd: 'translate-text', text, url } (translate the selected words), { cmd: 'check-product', target, url } (the honest shopping check of that tab's product page; never from a private tab), { cmd: 'fill-form', target, x, y } (fill the form clicked on from your things; x, y in the page's own pixels). */
       onCommand: (fn) => listen('hydor:browser-command', fn),
       /**
        * The right-click menu of one of your tabs, for this page to draw in the app's own look: { target, menu, x, y (the

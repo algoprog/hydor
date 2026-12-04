@@ -45,7 +45,11 @@ export interface PricePoint {
   source: 'visit' | 'watch';
 }
 
-export type PriceChip = { kind: 'watching'; watch: Watch } | { kind: 'price'; price: number; currency?: string; change: number };
+export type PriceChip =
+  | { kind: 'watching'; watch: Watch }
+  | { kind: 'price'; price: number; currency?: string; change: number }
+  /** A check of the last week found the same item cheaper at another shop. */
+  | { kind: 'elsewhere'; price: number; currency: string; host: string };
 
 export interface ProductState extends PageProduct {
   /** The page's address, as the product is watched at. */

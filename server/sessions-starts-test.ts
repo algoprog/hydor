@@ -202,7 +202,7 @@ test('what is held for the person says what Antigravity CLI does get, and how to
   const adapter = Object.create(AcpLive.prototype);
   adapter.note = (t: string) => notes.push(t);
   adapter.state = { status: 'idle' };
-  const m: any = { ...manager(), acpAccountAgentOf: () => 'antigravity', holdForPerson: proto.holdForPerson, send: async () => assert.fail('never sent') };
+  const m: any = { ...manager(), acpAccountAgentOf: () => 'antigravity', holdForPerson: proto.holdForPerson, noteInSession: proto.noteInSession, send: async () => assert.fail('never sent') };
   m.lives.set('acp:n', { adapter });
   await proto.deliverOrQueue.call(m, 'acp:n', 'Run the tests again.');
   assert.equal(

@@ -143,7 +143,7 @@ Six reasons to move your work here:
     <td width="50%" valign="top">
       <img src="docs/media/readme-browser.webp" alt="The desktop app's own browser: tabs grouped in a column, and a review article open" />
       <p><b><a href="docs/guide/07-web.md#your-own-browser">A browser of its own</a></b><br />
-      In the desktop apps: tabs, split view, an ad blocker, clean search results (hide the sites you never want to see, trusted ones first), translation and reader view, a picture's text copied or its background removed on your computer, and agents that work in it while you watch.</p>
+      In the desktop apps: tabs, split view, saved passwords, an ad blocker, clean search results (hide the sites you never want to see, trusted ones first), translation and reader view, a picture's text copied or its background removed on your computer, and agents that work in it while you watch.</p>
     </td>
   </tr>
 </table>
@@ -312,8 +312,8 @@ On a Mac, the app puts the command on your PATH by itself.
 
 **Private and in your control**
 
-- **Confidential** sessions use only models on your own computer, agents use keys from a vault without seeing them,
-  and there is no telemetry: there are no analytics libraries in the code ([privacy](docs/privacy.md)).
+- **Confidential** sessions use only models on your own computer, agents use keys from a vault without seeing them
+  (in the desktop app its key is kept in the system's key store), and there is no telemetry: there are no analytics libraries in the code ([privacy](docs/privacy.md)).
 - Approvals for risky steps, Auto mode that checks them, a command sandbox, or Full access. A connected account's
   tools that send, post, delete or pay can be set to **Ask first**: each call waits in your Outbox, as a draft you can
   change, until you send it.
@@ -340,13 +340,14 @@ On a Mac, the app puts the command on your PATH by itself.
   language or said in simpler words, reader view with reading aids, a paper’s page saved to your project with its PDF
   and what cites it, two pages side by side, tabs that sleep to save memory, one question about several tabs,
   highlights that are still there when you come back, **Tell me when…** watches on any part of a page with price and
-  back-in-stock alerts on your phone, a right click on a picture to copy or translate its text, remove its background
-  or make it larger on your computer, **Download everything** on a page (filtered by type, size and picture size, as a
-  job you can pause), **Fill this form** from your profile, notes and documents (each answer with its source, consent,
-  identity numbers, salary and the like left to you, and never submitted), bookmarks and history brought in from your other browsers, Chrome extensions, the default browser
-  of your computer if you want it (links from your mail open in a new tab), and a page you can hand to an agent, to ask
-  about or to work on in your sign-in, with a stop before it sends or deletes anything
-  ([the browser](docs/guide/07-web.md)).
+  back-in-stock alerts on your phone, **Check this product** (the same item at other shops, what owners say with quoted
+  lines, recalls and what the reviews’ numbers show, with no score and no affiliate links), a right click on a picture to
+  copy or translate its text, remove its background or make it larger on your computer, **Download everything** on a page
+  (filtered by type, size and picture size, as a job you can pause), **Fill this form** from your profile, notes and
+  documents (each answer with its source, consent, identity numbers, salary and the like left to you, and never
+  submitted), bookmarks and history brought in from your other browsers, Chrome extensions, the default browser of your
+  computer if you want it (links from your mail open in a new tab), and a page you can hand to an agent, to ask about or
+  to work on in your sign-in, with a stop before it sends or deletes anything ([the browser](docs/guide/07-web.md)).
 - Answer UIs open full screen and save as pictures, tables and charts can read a kept spreadsheet or a data file
   and stay current, and a conversation exports as Markdown or a document.
 - **Boards** keep the cards you pin from replies together, each brought up to date by an agent on a schedule if you
