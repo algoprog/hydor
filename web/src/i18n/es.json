@@ -32294,5 +32294,15 @@
   "{0} ticked": "{0} marcados",
   "· asking the sizes of {0} more": "· consultando el tamaño de {0} más",
   "· {0} of unknown size": "· {0} de tamaño desconocido",
-  "Archive file": "Archivo comprimido"
+  "Archive file": "Archivo comprimido",
+  "{0} asks you to verify this account before it works again.": "{0} te pide que verifiques esta cuenta antes de volver a funcionar.",
+  "{0} is not signed in. Sign in, and the session starts.": "{0} no tiene la sesión iniciada. Inicia sesión y la sesión empezará.",
+  "{0} sessions continue once you have.": "{0} sesiones continuarán cuando lo hayas hecho.",
+  "{0}: could not continue after the account was verified: {1}": "{0}: no se pudo continuar después de verificar la cuenta: {1}",
+  "A session continues once you have.": "Una sesión continuará cuando lo hayas hecho.",
+  "Account verified. Continue where you left off.": "Cuenta verificada. Continúa donde lo dejaste.",
+  "and {0} more continue once you have.": "y {0} más continuarán cuando lo hayas hecho.",
+  "continues once you have.": "continuará cuando lo hayas hecho.",
+  "Google still asks you to verify this account": "Google sigue pidiéndote que verifiques esta cuenta",
+  "This session continues once you have.": "Esta sesión continúa cuando lo hayas hecho."
 }

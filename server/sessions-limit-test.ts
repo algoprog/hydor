@@ -21,6 +21,7 @@ import { kvGet, kvSet, openDb } from './db.ts';
 import { SessionManager, subagentsLine } from './sessions.ts';
 import { isSignedOut, markSignedIn, markSignedOut, needSignIn, noteSignIn, onSignedIn, resetSignIn, signInNeeds } from './signin.ts';
 import { OWN_ACCOUNT } from '../shared/account-agents.ts';
+import { antigravityControl } from './agents/antigravity.ts';
 import { setSessionExtra } from './sessionExtra.ts';
 
 if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
@@ -2546,6 +2547,101 @@ signedOutTest('modelsOf: the models of the signed-in accounts together, in order
   } finally {
     for (const x of [a, b]) removeAccount(db, x.id, true);
   }
+});
+
+// ---- Grok Build's and Antigravity CLI's accounts, signed out or to be verified -----------------------
+
+const ACP_KEY = 'acp:00000000-0000-0000-0000-000000000003';
+
+/** A manager whose ACP session (of Grok Build or Antigravity CLI) is the one in `lives`, with the real handling of its account. */
+function accountManager(agent: 'grok' | 'antigravity') {
+  const t = manager();
+  t.m.lives.set(ACP_KEY, { adapter: { ...t.adapter, agent: 'acp' } });
+  t.m.acpAccountAgentOf = (key: string) => (key === ACP_KEY ? agent : null);
+  t.m.accountAgentOf = proto.accountAgentOf.bind(t.m);
+  t.m.accountOf = () => undefined;
+  t.m.stopAndWait = async () => {};
+  const delivered: unknown[][] = [];
+  t.m.deliverOrQueue = async (...a: unknown[]) => void delivered.push(a);
+  return {
+    ...t,
+    delivered,
+    signedOut: () => proto.acpSignedOut.call(t.m, ACP_KEY, agent, 'Authentication required'),
+    askToVerify: () => proto.askToVerify.call(t.m, ACP_KEY) as Promise<void>,
+    goOn: (keys: string[], how?: 'verified') => proto.continueAfterSignIn.call(t.m, agent, undefined, keys, how) as Promise<void>,
+  };
+}
+
+/** Antigravity CLI's control with a made-up reading in place of the program's (which is never started here). */
+function reading(u: Record<string, unknown>, meanwhile?: () => void) {
+  const ctl = antigravityControl(db);
+  let reads = 0;
+  ctl.readUsage = async () => (reads++, meanwhile?.(), { agent: 'antigravity', ok: true, fetchedAt: Date.now(), windows: [], ...u }) as any;
+  return () => reads;
+}
+
+test('an ACP session signed out mid-turn asks you to sign in, for this session; not one you stopped', () => {
+  for (const agent of ['grok', 'antigravity'] as const) {
+    resetSignIn();
+    const t = accountManager(agent);
+    t.signedOut();
+    assert.deepEqual(
+      signInNeeds().map((n) => [n.agent, n.sessions, n.background]),
+      [[agent, [ACP_KEY], false]],
+    );
+    assert.ok(t.m.signedOutEnds.has(ACP_KEY), 'the turn is no failure of the work');
+    resetSignIn();
+    const u = accountManager(agent);
+    u.m.userStopped.add(ACP_KEY);
+    u.signedOut();
+    assert.deepEqual(signInNeeds(), []);
+    if (agent === 'grok') assert.equal(isSignedOut('grok', undefined), true, 'passed over all the same');
+  }
+  resetSignIn();
+});
+
+test('signed in or verified, an ACP session starts afresh and is told to continue, as your own doing', async () => {
+  const t = accountManager('antigravity');
+  await t.goOn([ACP_KEY]);
+  await t.goOn([ACP_KEY], 'verified');
+  assert.deepEqual(t.delivered, [
+    [ACP_KEY, 'Signed in again. Continue where you left off.', { person: true }],
+    [ACP_KEY, 'Account verified. Continue where you left off.', { person: true }],
+  ]);
+});
+
+test('Google’s account check turning a turn away asks you to verify, with the link of one reading', async () => {
+  resetSignIn();
+  const link = 'https://accounts.google.com/signin/continue?x=1';
+  const t = accountManager('antigravity');
+  const reads = reading({ verifyUrl: link });
+  await t.askToVerify();
+  assert.deepEqual(
+    signInNeeds().map((n) => [n.agent, n.verify, n.sessions]),
+    [['antigravity', link, [ACP_KEY]]],
+  );
+  // With the prompt up, another turn turned away reads nothing more.
+  await t.askToVerify();
+  assert.equal(reads(), 1);
+  resetSignIn();
+  // A reading with no link gives Google's own page about it.
+  reading({});
+  await t.askToVerify();
+  assert.equal(signInNeeds()[0].verify, 'https://support.google.com/accounts?p=al_alert');
+  resetSignIn();
+  // Signed out altogether: the sign-in is asked for.
+  reading({ ok: false, signedOut: true });
+  await t.askToVerify();
+  assert.deepEqual([signInNeeds()[0].verify, signInNeeds()[0].sessions], [undefined, [ACP_KEY]]);
+  resetSignIn();
+  // Stopped or sent on while it was read: nothing is asked.
+  reading({ verifyUrl: link }, () => t.m.userStopped.add(ACP_KEY));
+  await t.askToVerify();
+  assert.deepEqual(signInNeeds(), []);
+  t.m.userStopped.clear();
+  reading({ verifyUrl: link }, () => t.m.verifyHits.delete(ACP_KEY));
+  await t.askToVerify();
+  assert.deepEqual(signInNeeds(), []);
 });
 
 for (const [name, fn] of tests) {

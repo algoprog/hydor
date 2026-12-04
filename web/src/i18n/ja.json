@@ -32295,5 +32295,15 @@
   "{0} ticked": "選択中：{0}件",
   "· asking the sizes of {0} more": "・残り{0}件のサイズを確認中",
   "· {0} of unknown size": "・サイズ不明：{0}",
-  "Archive file": "アーカイブファイル"
+  "Archive file": "アーカイブファイル",
+  "{0} asks you to verify this account before it works again.": "{0} を再び使うには、このアカウントを確認するよう求められています。",
+  "{0} is not signed in. Sign in, and the session starts.": "{0} はサインインしていません。サインインすると、セッションが始まります。",
+  "{0} sessions continue once you have.": "確認が済むと、{0}件のセッションが再開されます。",
+  "{0}: could not continue after the account was verified: {1}": "{0}：アカウントの確認後に続行できませんでした：{1}",
+  "A session continues once you have.": "確認が済むと、セッションが再開されます。",
+  "Account verified. Continue where you left off.": "アカウントを確認しました。中断したところから続けてください。",
+  "and {0} more continue once you have.": "他{0}件は、確認が済むと再開されます。",
+  "continues once you have.": "確認が済むと再開されます。",
+  "Google still asks you to verify this account": "Google は引き続き、このアカウントの確認を求めています",
+  "This session continues once you have.": "確認が済むと、このセッションは続行されます。"
 }

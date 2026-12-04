@@ -34127,5 +34127,15 @@
   "{0} ticked": "已勾选 {0} 个",
   "· asking the sizes of {0} more": "· 正在查询另外 {0} 个的大小",
   "· {0} of unknown size": "· {0} 个大小未知",
-  "Archive file": "压缩文件"
+  "Archive file": "压缩文件",
+  "{0} asks you to verify this account before it works again.": "{0} 要求你先验证此账户，才能恢复使用。",
+  "{0} is not signed in. Sign in, and the session starts.": "{0} 尚未登录。登录后，会话就会开始。",
+  "{0} sessions continue once you have.": "完成验证后，{0} 个会话会继续。",
+  "{0}: could not continue after the account was verified: {1}": "{0}：验证账户后无法继续：{1}",
+  "A session continues once you have.": "完成验证后，有一个会话会继续。",
+  "Account verified. Continue where you left off.": "账户已验证。请从中断的地方继续。",
+  "and {0} more continue once you have.": "以及另外 {0} 个会话，会在你完成验证后继续。",
+  "continues once you have.": "会在你完成验证后继续。",
+  "Google still asks you to verify this account": "Google 仍要求你验证此账户",
+  "This session continues once you have.": "完成验证后，此会话会继续。"
 }

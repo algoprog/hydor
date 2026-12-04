@@ -54,7 +54,7 @@ import { goalStartSettings } from './goals/validate.ts';
 import { goalHoldsNotices, goalInfo, hasGoal } from './goals/store.ts';
 import type { GoalAction, GoalState } from '../shared/goals.ts';
 import { titleFor } from './titles.ts';
-import { dropSignInSession, isSignedOut, markSignedOut, needSignIn, noteSignIn, onSignedIn } from './signin.ts';
+import { dropSignInSession, isSignedOut, markSignedOut, needSignIn, needVerify, noteSignIn, onSignedIn, onVerified, verifyNeed } from './signin.ts';
 import { isConfidential } from '../shared/confidential.ts';
 import { browserHandoffFinish, browserHandoffStart } from './browser/browsing.ts';
 import { carriedBrowserOnly, checkBrowserOnlyHandoff } from './browser/handoff.ts';
@@ -524,8 +524,10 @@ export class SessionManager extends EventEmitter {
       if (removed.length) this.emit('sessions', [], removed);
     });
     setInterval(() => this.reapIdle(), 5 * 60_000).unref();
-    // An account signed in again: the sessions its sign-out stopped go on.
+    // An account signed in again: the sessions its sign-out stopped go on. So do those its maker's account check
+    // stopped, once the account works again.
     onSignedIn((agent, account, keys) => void this.continueAfterSignIn(agent, account, keys));
+    onVerified((agent, account, keys) => void this.continueAfterSignIn(agent, account, keys, 'verified'));
     // What each program says of its own account's sign-in, whenever it is read (the added ones': controlFor).
     claude?.on?.('signin', (ok: boolean, email?: string) => this.heardSignIn('claude', undefined, ok, email));
     codex?.on?.('signin', (ok: boolean, email?: string) => this.heardSignIn('codex', undefined, ok, email));
@@ -1135,21 +1137,64 @@ export class SessionManager extends EventEmitter {
   }
 
   /**
-   * An account is signed in again: each session its sign-out stopped, still there, still run as that account and not at
-   * work, starts afresh (its agent process stops, so the next start reads the new sign-in) and is told to continue.
+   * An account is signed in again (or, `how`, verified): each session that stopped, still there, still run as that account
+   * and not at work, starts afresh (its agent process stops, so the next start reads the new sign-in) and is told to
+   * continue. That goes out as the person's own doing (they fixed the account), so also to Antigravity CLI.
    */
-  private async continueAfterSignIn(agent: AccountAgent, account: string | undefined, keys: string[]) {
+  private async continueAfterSignIn(agent: AccountAgent, account: string | undefined, keys: string[], how: 'signin' | 'verified' = 'signin') {
     for (const key of keys) {
       try {
         if (!this.exists(key) || this.accountAgentOf(key) !== agent || (this.accountOf(key) ?? '') !== (account ?? '') || this.external.get(key)) continue;
         const st = this.lives.get(key)?.adapter.state.status;
         if (st === 'working' || st === 'waiting' || st === 'starting') continue;
         await this.stopAndWait(key);
-        await this.deliverOrQueue(key, 'Signed in again. Continue where you left off.');
+        await this.deliverOrQueue(key, how === 'verified' ? 'Account verified. Continue where you left off.' : 'Signed in again. Continue where you left off.', { person: true });
       } catch (e) {
-        this.emit('toast', { level: 'error', text: `${this.summary(key)?.title ?? 'A session'}: could not continue after signing in: ${(e as Error).message}` });
+        const title = this.summary(key)?.title ?? 'A session';
+        const why = (e as Error).message;
+        this.emit('toast', { level: 'error', text: how === 'verified' ? `${title}: could not continue after the account was verified: ${why}` : `${title}: could not continue after signing in: ${why}` });
       }
     }
+  }
+
+  /** Antigravity CLI sessions whose turn Google's account check turned away, while the prompt for them is being made. */
+  private verifyHits?: Set<string>;
+
+  /**
+   * Google wants Antigravity CLI's account verified, and turned a session's turn away for it: the user is asked to verify
+   * it (Google's page, from the program's own usage reading), and the session continues once it works again. With a
+   * prompt up already its link is used: the program is not asked again for each session.
+   */
+  private async askToVerify(key: string) {
+    const account = this.lives.get(key)?.account;
+    (this.verifyHits ??= new Set()).add(key);
+    const asked = verifyNeed('antigravity', account)?.verify;
+    const usage = asked ? null : await antigravityControl(this.db).readUsage().catch(() => null);
+    if (usage) this.emit('usage', { antigravity: usage });
+    // Meanwhile you stopped it or sent it on, or it is gone.
+    if (!this.verifyHits.delete(key) || this.userStopped.has(key) || !this.exists(key)) return;
+    // The reading found it signed out altogether: it is the sign-in that is asked for.
+    if (usage?.signedOut) return needSignIn({ agent: 'antigravity', account, session: key });
+    // With no link in the reading, Google's own "Learn more" one from its answer.
+    needVerify({ agent: 'antigravity', account, session: key, url: asked ?? usage?.verifyUrl ?? 'https://support.google.com/accounts?p=al_alert' });
+  }
+
+  /**
+   * An ACP agent's account (Grok Build's, Antigravity CLI's) was signed out in the middle of a session: it shows signed
+   * out, and the user is asked to sign in again; the session continues once they have (continueAfterSignIn). Not for a turn
+   * you stopped yourself.
+   */
+  private acpSignedOut(key: string, agent: 'grok' | 'antigravity', error: string | undefined) {
+    const account = this.lives.get(key)?.account;
+    if (agent === 'antigravity') antigravityControl(this.db).noteSignedOut();
+    else {
+      markSignedOut(agent, account, error);
+      // Read now what its program says of it, for its card and the accounts to pass over.
+      void this.usageOf(agent, account, 0).catch(() => {});
+    }
+    // A turn the sign-out stopped is no failure of the work (stoppedAtLimit).
+    this.signedOutEnds.set(key, Date.now());
+    if (!this.userStopped.has(key)) needSignIn({ agent, account, session: key });
   }
 
   private subscriptionRefusals?: Map<string | undefined, number>;
@@ -1599,13 +1644,17 @@ export class SessionManager extends EventEmitter {
     // over the session moves to another one or the user is asked to sign in again (afterSignOut). A session on API
     // credit runs on a key, not the account's sign-in: its refusal says nothing of the account.
     adapter.on('signedout', () => {
-      // Antigravity CLI's sign-in ended: its account shows signed out until you sign in again (its session waits for you).
-      if (adapter.agent === 'acp' && this.acpAccountAgentOf(key) === 'antigravity') return antigravityControl(this.db).noteSignedOut();
+      const acp = adapter.agent === 'acp' ? this.acpAccountAgentOf(key) : null;
+      if (acp) return this.acpSignedOut(key, acp, adapter.state.error);
       if (this.lives.get(key)?.apiCredit || (adapter.agent !== 'claude' && adapter.agent !== 'codex')) return;
       markSignedOut(adapter.agent, this.lives.get(key)?.account, adapter.state.error);
       // Read now what its program says of it: one that is signed out here stays passed over until it is signed in again.
       void this.usageOf(adapter.agent, this.lives.get(key)?.account, 0).catch(() => {});
       if (!this.userStopped.has(key)) this.signedOutHits.add(key);
+    });
+    adapter.on('verifyneeded', () => {
+      if (adapter.agent !== 'acp' || this.acpAccountAgentOf(key) !== 'antigravity' || this.userStopped.has(key)) return;
+      void this.askToVerify(key).catch((e: Error) => console.warn(`[antigravity] verification prompt: ${e.message}`));
     });
     adapter.on('subscriptionrefused', () => this.afterSubscriptionRefusal(l));
     // A tool call's input as the model writes it: Pages draws a page while it is being written.
@@ -1864,8 +1913,13 @@ export class SessionManager extends EventEmitter {
     } catch (e) {
       const tail = lastWords(runner.stderrTail());
       adapter.stop();
-      // Antigravity CLI is not signed in: its account shows so (Settings → Agents → Accounts signs it in).
-      if (e instanceof HttpError && e.status === 401 && acct === 'antigravity') antigravityControl(this.db).noteSignedOut();
+      if (e instanceof HttpError && e.extra?.signIn && acct) {
+        // Antigravity CLI is not signed in: its account shows so (Settings → Agents → Accounts signs it in).
+        if (acct === 'antigravity') antigravityControl(this.db).noteSignedOut();
+        // A session that was there already says so in its message box, and continues once signed in. (A new one is not
+        // made: the page that started it offers the sign-in, and starts it again.)
+        if (opts.resume) needSignIn({ agent: acct, account, session: `acp:${id}` });
+      }
       if (e instanceof HttpError) throw e;
       throw new HttpError(500, `${def.name} did not start: ${(e as Error).message}${tail ? ` (${tail})` : ''}`);
     }
@@ -4133,6 +4187,7 @@ export class SessionManager extends EventEmitter {
     if (subscriptionOnly && this.userStopped.has(key)) return;
     this.limitHits.delete(key);
     this.signedOutHits.delete(key);
+    this.verifyHits?.delete(key);
     this.userStopped.delete(key);
     l.adapter.limitStopped = false;
     l.adapter.signedOut = false;

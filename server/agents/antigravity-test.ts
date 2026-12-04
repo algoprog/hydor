@@ -14,6 +14,7 @@ import type { AgentUsage, LoginFlow } from '../../shared/types.ts';
 import { config, ensureDirs } from '../config.ts';
 import { openDb } from '../db.ts';
 import { agentBaseEnv } from '../env.ts';
+import { needVerify, onVerified, resetSignIn, signInNeeds } from '../signin.ts';
 import {
   agyCommand,
   agyGroup,
@@ -636,6 +637,36 @@ const savedReading = () => {
   // Signed out (and in again): the page went with the sign-in.
   fresh.noteSignedOut();
   assert.equal((await fresh.usage()).verifyUrl, undefined);
+  setUsage(ROOM());
+}
+
+// A prompt to verify the account, from a session the check turned away: a reading that finds Google's page brings its link up
+// to date, one that works clears it and its sessions are heard, and one that finds it signed out asks for the sign-in instead.
+{
+  resetSignIn();
+  const heard: string[][] = [];
+  onVerified((agent, account, sessions) => heard.push([agent, String(account), ...sessions]));
+  setUsage(ROOM());
+  await ctl.readUsage();
+  assert.deepEqual([signInNeeds(), heard], [[], []], 'nothing asked, nothing to clear');
+  needVerify({ agent: 'antigravity', session: 'acp:s1', url: 'https://accounts.google.com/old' });
+  setUsage('', { err: 'boom', code: 1 });
+  await ctl.readUsage();
+  assert.equal(signInNeeds()[0].verify, 'https://accounts.google.com/old', 'another failure changes nothing');
+  setUsage(INELIGIBLE_LINE, { code: 1 });
+  await ctl.readUsage();
+  assert.deepEqual([signInNeeds()[0].verify, signInNeeds()[0].sessions], [VERIFY_LINK, ['acp:s1']], 'the newest link');
+  assert.deepEqual(heard, []);
+  setUsage(ROOM());
+  await ctl.readUsage();
+  assert.deepEqual(signInNeeds(), []);
+  assert.deepEqual(heard, [['antigravity', 'undefined', 'acp:s1']]);
+  needVerify({ agent: 'antigravity', session: 'acp:s2', url: VERIFY_LINK });
+  const other = new AntigravityControl(openDb(path.join(tmp, 'verify-out.db')));
+  setUsage('', { err: 'Error: Please sign in to view usage.', code: 1 });
+  await other.readUsage();
+  assert.deepEqual([signInNeeds()[0].verify, signInNeeds()[0].sessions], [undefined, ['acp:s2']]);
+  resetSignIn();
   setUsage(ROOM());
 }
 

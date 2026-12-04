@@ -96,7 +96,7 @@ import { arenaOf } from '../shared/arena.ts';
 import { startMatch } from './arena/index.ts';
 import { helper, helperOptions, helperSees, setHelperModel, setHelperModels } from './helper.ts';
 import { setOneShotAccounts } from './oneshot.ts';
-import { dismissSignIn, initSignIn, markSignedIn, signInNeeds } from './signin.ts';
+import { dismissSignIn, initSignIn, markSignedIn, signInNeeds, verifyNeed } from './signin.ts';
 import { initPrograms, notePrograms, programsChanged, programsSoon, programStatus, signedInBefore } from './agents/programs.ts';
 import { isProgram } from '../shared/programs.ts';
 import { limitsOf, limitSupport, oomKills, SessionMeter, setLimits, wrapRunner } from './resources.ts';
@@ -1340,7 +1340,8 @@ app.post('/api/accounts/sign-in/:agent/check', async (req) => {
   const account = acctOf(req);
   if (account && accountById(db, account)?.agent !== agent) throw new HttpError(404, `No such ${ACCOUNT_AGENT_NAMES[agent]} account`);
   const signedIn = !!(await accountStatus(agent, account)).loggedIn;
-  if (signedIn) markSignedIn(agent, account);
+  // An account that is to be verified is signed in already: that clears nothing (a finished sign-in does, onFlow).
+  if (signedIn && !verifyNeed(agent, account)) markSignedIn(agent, account);
   if (isProgram(agent)) programsChanged();
   return { signedIn, needs: signInNeeds() };
 });

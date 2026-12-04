@@ -9,7 +9,8 @@
 // runs a person's question needs: `agy models` says whether it is signed in and which models there are, `agy -p "/usage"` and
 // `/credits` what is left of the plan (read-only commands of its headless mode: no turn, no quota), `agy acp --login` signs in (a
 // link to open, then the code Google's page shows pasted back here), and its ACP `logout` method signs out. What is left of the
-// plan is read when a person looks (the Usage page opens, its Refresh, `hydor usage`, a finished sign-in) and never on a clock:
+// plan is read when a person looks (the Usage page opens, its Refresh, `hydor usage`, a finished sign-in), and once when Google's
+// account check turns a session of theirs away (its page to verify the account on is in that reading), and never on a clock:
 // Google's staff call the command fine on a press of Refresh and ask apps not to poll it (github.com/google-antigravity/antigravity-cli/issues/2053). Google asks apps not to bundle, change or pass on the program, and that
 // people install it with its own installer: the app comes without it, and a person's Sign in runs that installer, as it is and
 // in the background, when `agy` is not here (installAgy). Nothing else does.
@@ -23,6 +24,7 @@ import { config, paths } from '../config.ts';
 import { kvGet, kvSet, type DB } from '../db.ts';
 import { agentBaseEnv } from '../env.ts';
 import { execProgram, launch, WIN } from '../platform.ts';
+import { markVerified, needSignIn, needVerify, verifyNeed } from '../signin.ts';
 import { findCommand } from './acp.ts';
 import { limitHolds } from './control.ts';
 
@@ -545,10 +547,16 @@ export class AntigravityControl extends EventEmitter {
     if (gen !== this.gen) return this.usage();
     if (u.signedOut) {
       this.signedOut();
+      // Sessions that waited for it to be verified wait for a sign-in now.
+      for (const session of verifyNeed('antigravity', undefined)?.sessions ?? []) needSignIn({ agent: 'antigravity', session });
       return this.usage();
     }
     // Google's account check stopped it: the card says so in plain words, with Google's page to verify the account on.
-    if (u.verify) return fail(VERIFY, u.verify);
+    // A prompt that asks for it already gets this link, the newest.
+    if (u.verify) {
+      if (verifyNeed('antigravity', undefined)) needVerify({ agent: 'antigravity', url: u.verify });
+      return fail(VERIFY, u.verify);
+    }
     if (!u.data) return fail(`Antigravity CLI could not say how much of the plan is left: ${u.error}`);
     const c = await ask('credits');
     if (gen !== this.gen) return this.usage();
@@ -560,6 +568,8 @@ export class AntigravityControl extends EventEmitter {
     if (this.limit && !this.plan.windows.some((w) => (w.usedPercent ?? 0) >= 100 && limitHolds(w.model, this.limit!.model))) this.limit = undefined;
     const usage = await this.usage();
     this.emit('usage', usage);
+    // The account works: sessions Google's account check stopped continue.
+    markVerified('antigravity', undefined);
     return usage;
   }
 

@@ -34130,5 +34130,15 @@
   "{0} ticked": "{0} επιλεγμένα",
   "· asking the sizes of {0} more": "· ζητείται το μέγεθος για ακόμη {0}",
   "· {0} of unknown size": "· {0} άγνωστου μεγέθους",
-  "Archive file": "Αρχείο συμπίεσης"
+  "Archive file": "Αρχείο συμπίεσης",
+  "{0} asks you to verify this account before it works again.": "Το {0} σας ζητά να επαληθεύσετε αυτόν τον λογαριασμό για να λειτουργήσει ξανά.",
+  "{0} is not signed in. Sign in, and the session starts.": "Το {0} δεν είναι συνδεδεμένο. Συνδεθείτε και η συνεδρία θα ξεκινήσει.",
+  "{0} sessions continue once you have.": "Οι {0} συνεδρίες συνεχίζονται μόλις το κάνετε.",
+  "{0}: could not continue after the account was verified: {1}": "{0}: δεν ήταν δυνατή η συνέχιση μετά την επαλήθευση του λογαριασμού: {1}",
+  "A session continues once you have.": "Μια συνεδρία συνεχίζεται μόλις το κάνετε.",
+  "Account verified. Continue where you left off.": "Ο λογαριασμός επαληθεύτηκε. Συνεχίστε από εκεί που σταματήσατε.",
+  "and {0} more continue once you have.": "και {0} ακόμη συνεχίζονται μόλις το κάνετε.",
+  "continues once you have.": "συνεχίζεται μόλις το κάνετε.",
+  "Google still asks you to verify this account": "Η Google εξακολουθεί να σας ζητά να επαληθεύσετε αυτόν τον λογαριασμό",
+  "This session continues once you have.": "Αυτή η συνεδρία θα συνεχιστεί μόλις το κάνετε."
 }

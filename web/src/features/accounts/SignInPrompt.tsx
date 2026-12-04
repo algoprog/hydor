@@ -1,13 +1,17 @@
 // The app needs a Claude Code, Codex, Grok Build or Antigravity CLI account that is signed out, and nothing else could do the work: a card
 // asks to sign in (again, unless that program was never signed in here) (SignInPrompt, above the toasts on every page; Not now hides it for an hour), and a session it
-// stopped says so in its message box (SignInBanner), whatever Not now said. Both open the same sign-in (LoginDialog).
+// stopped says so in its message box (SignInBanner), whatever Not now said; while that box is on screen the card stays away,
+// so it never covers it. Both open the same sign-in (LoginDialog). When the
+// maker asks for the account to be verified instead (Google's account check: need.verify), both link to its page, with Check
+// again. A session that did not start for its account's sign-in offers the same dialog (SignInToStart).
 import { useCallback, useEffect, useState } from 'react';
-import { KeyRound, LogIn } from 'lucide-react';
-import type { SignInNeed } from '@shared/types';
+import { AlertTriangle, ExternalLink, KeyRound, LogIn } from 'lucide-react';
+import type { AccountAgent, SignInNeed } from '@shared/types';
 import { ACCOUNT_AGENT_NAMES } from '@shared/account-agents';
 import { del, post } from '../../lib/api';
 import { go } from '../../lib/nav';
-import { toastError, useApp, useSessions } from '../../lib/store';
+import { toast, toastError, useApp, useSessions, useUsage } from '../../lib/store';
+import { RefreshIcon } from '../../components/RefreshIcon';
 import { Button, cx } from '../../components/ui';
 import { LoginDialog } from '../settings/AccountSettings';
 import { needId, needQuery, useSignIn } from './signin';
@@ -38,6 +42,37 @@ export function useSignInAction(need: SignInNeed) {
 
 const program = (n: SignInNeed) => ACCOUNT_AGENT_NAMES[n.agent];
 
+/** What a maker's account check asks (the Usage page's card says Google's the same way). */
+function VerifyText({ need }: { need: SignInNeed }) {
+  if (need.agent === 'antigravity') return <>Google asks you to verify this account before Antigravity CLI works again.</>;
+  return <>{`${program(need)} asks you to verify this account before it works again.`}</>;
+}
+
+/** The maker's page to verify the account on, and Check again (Antigravity CLI's usage reading, which also says whether it works now). */
+function VerifyActions({ need }: { need: SignInNeed }) {
+  const reading = useUsage((s) => s.reading);
+  const read = useUsage((s) => s.readAntigravity);
+  // A reading that works clears the prompt and continues the sessions it stopped.
+  const again = () =>
+    read(true).then(() => {
+      const u = useUsage.getState().antigravity;
+      if (u?.verifyUrl) toast('Google still asks you to verify this account');
+      else if (u?.error) toastError(new Error(u.error));
+    }, toastError);
+  return (
+    <>
+      <a href={need.verify} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-fg px-3 text-[13px] font-medium text-bg hover:opacity-90">
+        <ExternalLink size={13} /> Verify your account
+      </a>
+      {need.agent === 'antigravity' && (
+        <Button size="sm" variant="ghost" icon={<RefreshIcon size={14} busy={reading} />} onClick={again} disabled={reading}>
+          Check again
+        </Button>
+      )}
+    </>
+  );
+}
+
 /** Why it is asked: background work no other account could do, and the sessions it stopped. */
 function Why({ need }: { need: SignInNeed }) {
   const byKey = useSessions((s) => s.byKey);
@@ -57,8 +92,14 @@ function Why({ need }: { need: SignInNeed }) {
               <span translate="no" className="min-w-0 truncate font-medium text-fg">
                 {first}
               </span>
-              <span className="shrink-0">{more > 0 ? `and ${more} more continue once you sign in.` : 'continues once you sign in.'}</span>
+              {need.verify ? (
+                <span className="shrink-0">{more > 0 ? `and ${more} more continue once you have.` : 'continues once you have.'}</span>
+              ) : (
+                <span className="shrink-0">{more > 0 ? `and ${more} more continue once you sign in.` : 'continues once you sign in.'}</span>
+              )}
             </>
+          ) : need.verify ? (
+            <span>{need.sessions.length > 1 ? `${need.sessions.length} sessions continue once you have.` : 'A session continues once you have.'}</span>
           ) : (
             <span>{need.sessions.length > 1 ? `${need.sessions.length} sessions continue once you sign in.` : 'A session continues once you sign in.'}</span>
           )}
@@ -84,20 +125,24 @@ function Card({ need }: { need: SignInNeed }) {
     <div role="alert" className="anim-pop pointer-events-auto w-[min(92vw,360px)] rounded-2xl border border-warn/35 bg-elevated text-fg shadow-lg">
       <div className="rounded-2xl bg-warn/8 px-3.5 py-3 text-[13px]">
         <div className="flex gap-2.5">
-          <KeyRound size={15} className="mt-[3px] shrink-0 text-warn" />
+          {need.verify ? <AlertTriangle size={15} className="mt-[3px] shrink-0 text-warn" /> : <KeyRound size={15} className="mt-[3px] shrink-0 text-warn" />}
           <div className="min-w-0 flex-1">
-            <div className="text-[13.5px] leading-snug font-medium">{need.first ? `Sign in to ${program(need)}` : `Sign in to ${program(need)} again`}</div>
+            <div className="text-[13.5px] leading-snug font-medium">{need.verify ? <VerifyText need={need} /> : need.first ? `Sign in to ${program(need)}` : `Sign in to ${program(need)} again`}</div>
             <div className="mt-0.5 flex gap-1 text-[12.5px] leading-snug text-fg-2">
               <span translate="no" className="min-w-0 truncate font-medium text-fg">
                 {need.name}
               </span>
-              <span className="shrink-0">is signed out.</span>
+              {!need.verify && <span className="shrink-0">is signed out.</span>}
             </div>
             <Why need={need} />
-            <div className="mt-2.5 flex items-center gap-2">
-              <Button size="sm" variant="primary" icon={<LogIn size={14} />} onClick={start}>
-                Sign in
-              </Button>
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              {need.verify ? (
+                <VerifyActions need={need} />
+              ) : (
+                <Button size="sm" variant="primary" icon={<LogIn size={14} />} onClick={start}>
+                  Sign in
+                </Button>
+              )}
               <Button size="sm" variant="ghost" onClick={notNow}>
                 Not now
               </Button>
@@ -118,6 +163,7 @@ const MAX_CARDS = 2;
  */
 export function SignInPrompt() {
   const needs = useSignIn((s) => s.needs);
+  const asking = useSignIn((s) => s.asking);
   // Not now hides a card until its hour is up: it comes back by itself then.
   const [now, setNow] = useState(() => Date.now());
   const next = needs.reduce((m, n) => (n.hiddenUntil && n.hiddenUntil > now ? Math.min(m, n.hiddenUntil) : m), Infinity);
@@ -126,7 +172,7 @@ export function SignInPrompt() {
     const t = setTimeout(() => setNow(Date.now()), Math.min(next - Date.now() + 500, 2 ** 31 - 1));
     return () => clearTimeout(t);
   }, [next]);
-  const shown = needs.filter((n) => !n.hiddenUntil || n.hiddenUntil <= now).sort((a, b) => b.at - a.at);
+  const shown = needs.filter((n) => (!n.hiddenUntil || n.hiddenUntil <= now) && !asking[needId(n)]).sort((a, b) => b.at - a.at);
   if (!shown.length) return null;
   const rest = shown.length - MAX_CARDS;
   return (
@@ -143,8 +189,31 @@ export function SignInPrompt() {
   );
 }
 
-/** In a session's message box: the account it runs on is signed out, and the session continues once it is signed in again. */
+/** In a session's message box: the account it runs on is signed out (or is to be verified), and the session continues once that is done. */
 export function SignInBanner({ need, className }: { need: SignInNeed; className?: string }) {
+  const id = needId(need);
+  useEffect(() => useSignIn.getState().ask(id), [id]);
+  return need.verify ? <VerifyBanner need={need} className={className} /> : <SignedOutBanner need={need} className={className} />;
+}
+
+function VerifyBanner({ need, className }: { need: SignInNeed; className?: string }) {
+  return (
+    <div className={cx('anim-expand flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl border border-warn/30 bg-warn/8 px-4 py-2.5 text-[13.5px]', className)} role="status">
+      <AlertTriangle size={15} className="shrink-0 text-warn" />
+      <span className="min-w-[min(100%,15rem)] flex-1 leading-snug">
+        <span className="block font-medium">
+          <VerifyText need={need} />
+        </span>
+        <span className="block text-[12.5px] text-fg-2">This session continues once you have.</span>
+      </span>
+      <span className="flex flex-wrap items-center gap-2">
+        <VerifyActions need={need} />
+      </span>
+    </div>
+  );
+}
+
+function SignedOutBanner({ need, className }: { need: SignInNeed; className?: string }) {
   const { start, node } = useSignInAction(need);
   return (
     <div className={cx('anim-expand flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl border border-warn/30 bg-warn/8 px-4 py-2.5 text-[13.5px]', className)} role="status">
@@ -160,5 +229,31 @@ export function SignInBanner({ need, className }: { need: SignInNeed; className?
       </Button>
       {node}
     </div>
+  );
+}
+
+/**
+ * On the page of a session that did not start because its agent's account is signed out (StartingSession): the sign-in,
+ * opened by itself the first time (`ask`), and the start again once it is finished.
+ */
+export function SignInToStart({ agent, account: id, ask, onAsked, onDone }: { agent: AccountAgent; account?: string; ask: boolean; onAsked: () => void; onDone: () => void }) {
+  const account = useApp((s) => (id ? s.boot?.accounts.find((a) => a.id === id) : undefined));
+  const [open, setOpen] = useState(false);
+  const onClose = useCallback(() => setOpen(false), []);
+  useEffect(() => {
+    if (!ask) return;
+    onAsked();
+    setOpen(true);
+  }, [ask, onAsked]);
+  // An added account that is gone (removed meanwhile) has nothing to sign in to.
+  if (id && !account) return null;
+  const line = `${ACCOUNT_AGENT_NAMES[agent]} is not signed in. Sign in, and the session starts.`;
+  return (
+    <>
+      <Button size="sm" variant="primary" icon={<LogIn size={14} />} onClick={() => setOpen(true)}>
+        Sign in
+      </Button>
+      <LoginDialog agent={agent} account={account} note={line} open={open} onClose={onClose} onDone={onDone} />
+    </>
   );
 }

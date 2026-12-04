@@ -147,8 +147,9 @@ Everything Hydor does, by area. [Back to the README](../README.md).
 - Grok Build, xAI's coding agent, is one press of Sign in under Settings → Accounts, where it is listed from the start with Antigravity CLI (a finished sign-in adds the agent to those you can start a session with; one already signed in from a terminal is only linked; Add an account always offers Grok Build, and Link a subscription at the bottom of the start page's Runs on menu leads there), or one click in More agents (the app installs it from npm when first needed, or uses
   yours, also xAI's own installer's `~/.grok/bin`) and runs over ACP with the app's tools, approval cards and Grok's
   models. Sign in with a Grok subscription under Settings → Accounts: a link and a one-time code to confirm on any
-  device, no pasting; an `XAI_API_KEY` works instead. A linked Grok plan also lends its models to Custom and the helper model (see Custom). A session started while signed out stops and says where to sign
-  in. A session whose ACP agent can no longer reopen it starts afresh, with a note, instead of failing. Its models take
+  device, no pasting; an `XAI_API_KEY` works instead. A linked Grok plan also lends its models to Custom and the helper model (see Custom). A session started while signed out offers the sign-in on its page and starts once it is done (the terminal app
+  and other starts say where to sign in), and one signed out in the middle of a turn shows a banner with a **Sign
+  in** button and continues by itself once signed in. A session whose ACP agent can no longer reopen it starts afresh, with a note, instead of failing. Its models take
   a reasoning effort (xhigh, high, medium or low as each model takes them; Grok 4.5 has no xhigh), offered on the start
   page as soon as Grok Build is added, changed in a running session and taken by app runs; a model that does not take
   the effort you had shows its own default. Any ACP agent whose models offer efforts gets the same picker. Its sessions have Ask, Accept edits and Bypass
@@ -172,7 +173,12 @@ Everything Hydor does, by area. [Back to the README](../README.md).
   still shows), shown before any session and cycled with Shift+Tab, and its subagents get the session's mode. The app's own tools run in it without asking, as in Claude Code
   and Codex (Grok Build too); its model is shown only part of a long list of tools, so it gets the main ones (subagents, web search,
   the browser and computer use among them) and one that calls all the others. Its models are never lent to Custom or the helper. Its Usage card shows the email, the plan and a
-  meter for each limit, read when you look. For unattended work, a Gemini API key with Gemini CLI is the way.
+  meter for each limit, read when you look. Signed out, a session of it offers the sign-in (on its page when it
+  cannot start, in its message box when a turn is turned away) and continues once you are signed in. When Google asks
+  for the account to be verified (every message then gets only "Verification Required"), the session and a card on
+  every page say so, with **Verify your account** (Google's page) and **Check again**, and the session continues by
+  itself once Antigravity CLI works again (the app reads the usage once for that page when a turn is turned away).
+  For unattended work, a Gemini API key with Gemini CLI is the way.
 - Several accounts per agent: the program's own (the one the program in a terminal is signed in to) and the Claude
   Code, Codex or Grok Build accounts you add in Settings → Accounts, all equal. The start page's Options →
   **Account**, shown with two or more to pick from, opens on **Automatic** ("Whichever has the most usage left"): each
@@ -216,7 +222,8 @@ Everything Hydor does, by area. [Back to the README](../README.md).
   signed in again); the helper model's background jobs go to the next signed-in account, then Codex, then one of your
   Custom models (the one Custom's Quick tier names, then Standard, else the cheapest you added; not your Claude and
   ChatGPT plans' models, which go through the same two programs, but a linked Grok plan's, which go through Grok Build); and only when nothing could do the work does a card on every page
-  ask you to sign in again (just "sign in" for a Claude Code or Codex never signed in here). Settings → Accounts lists
+  ask you to sign in again (just "sign in" for a Claude Code or Codex never signed in here); while a session it stopped is on
+  screen, that session's banner asks instead, so the card never covers it. Settings → Accounts lists
   the signed-in accounts first, and the Usage page leaves out a program's own account while it is signed out and you
   have added another. With **Use API credit at a limit** (off by default), Claude Code sessions carry on billed to an
   Anthropic API key saved for an account when every account is at its limit, and go back to the plan once it has usage

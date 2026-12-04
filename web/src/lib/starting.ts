@@ -4,10 +4,11 @@
 // conversation and your message in it, so it never shows half-loaded. Should it not start, the stand-in says why,
 // and your message (with what went with it) waits in the start page's box again. An answer lost on the way (a phone
 // that slept, a network that changed) is not taken for a start that failed: the page asks the server what came of
-// the start and sends it again only if it never arrived, since the server makes one session per start.
+// the start and sends it again only if it never arrived, since the server makes one session per start. One that did not
+// start because its agent's account is signed out offers the sign-in, and starts again once it is done.
 import { create } from 'zustand';
-import type { Agent, LiveOverlay, LiveState, SessionSummary } from '@shared/types';
-import { api, enc, lostOnTheWay, post } from './api';
+import type { AccountAgent, Agent, LiveOverlay, LiveState, SessionSummary } from '@shared/types';
+import { api, ApiError, enc, lostOnTheWay, post } from './api';
 import { sendingPictures, type Attachment } from './attachments';
 import { keepStartDraft, startDraft, type StartDraft } from './drafts';
 import { machineBase, viaLink } from './machine';
@@ -55,6 +56,11 @@ export interface Starting {
    * server cannot say (`unsure`: an older version, on another machine).
    */
   lost?: 'retry' | 'unsure';
+  /**
+   * It did not start because this account of its agent is signed out: signing in starts it (retryStart). `ask`: the
+   * sign-in opens by itself (once: not again for a start that was refused after signing in).
+   */
+  signIn?: { agent: AccountAgent; account?: string; ask: boolean };
 }
 
 /** What the stand-in shows of the session to be. */
@@ -70,7 +76,7 @@ export const isStartingKey = (key: string) => key.startsWith('new-');
 /** Whether this page shows `path` now (the session's stand-in, not another page moved to meanwhile). */
 const showing = (path: string) => location.pathname === machineBase + path;
 
-/** Try again, for each start the server could not be reached for. */
+/** Try again, for each start the server could not be reached for, or refused for its agent's sign-in. */
 const again = new Map<string, () => void>();
 
 /**
@@ -86,6 +92,7 @@ export function startSession(s: StartShown, body: () => Promise<Record<string, u
   const here = sessionPath(id);
   go(here);
   const start: Start = { id, body, sent: false };
+  let signedIn = false;
   const run = async () => {
     let key: string;
     try {
@@ -95,12 +102,21 @@ export function startSession(s: StartShown, body: () => Promise<Record<string, u
       const why = lost === 'retry' ? RETRY : lost === 'unsure' ? UNSURE : (e as Error)?.message || 'The session did not start';
       // The box gets it back, unless something new was written there meanwhile.
       if (showing(here) || !startDraft()) keepStartDraft(draft);
+      const refused = e instanceof ApiError ? (e.data?.signIn as { agent: AccountAgent; account?: string } | undefined) : undefined;
       if (lost === 'retry')
         again.set(id, () => {
           change(id, { error: undefined, lost: undefined, reconnecting: true });
           void run();
         });
-      change(id, { error: why, lost, reconnecting: false });
+      else if (refused)
+        again.set(id, () => {
+          signedIn = true;
+          // The server answered: the start was refused, so it is simply sent again, with what was made for it.
+          start.sent = false;
+          change(id, { error: undefined, signIn: undefined });
+          void run();
+        });
+      change(id, { error: why, lost, reconnecting: false, signIn: refused ? { ...refused, ask: !signedIn } : undefined });
       if (!showing(here)) toast(lost === 'retry' ? 'The app could not be reached: check the connection, then try again.' : lost ? why : `The session did not start: ${why}`, 'error');
       return;
     }
@@ -127,11 +143,20 @@ export function startSession(s: StartShown, body: () => Promise<Record<string, u
   void run();
 }
 
-/** Try again, for a start the server could not be reached for: it asks what came of it, and sends it only if it never arrived. */
+/**
+ * Try again, for a start the server could not be reached for: it asks what came of it, and sends it only if it never
+ * arrived. Also for one refused for its agent's sign-in, once you have signed in.
+ */
 export function retryStart(id: string) {
   const fn = again.get(id);
   again.delete(id);
   fn?.();
+}
+
+/** The sign-in a start asked for has opened: it does not open by itself again. */
+export function askedSignIn(id: string) {
+  const signIn = useStarting.getState().byId[id]?.signIn;
+  if (signIn?.ask) change(id, { signIn: { ...signIn, ask: false } });
 }
 
 /** The stand-in is done with: a session that did not start, once you go back to the start page. */

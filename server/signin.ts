@@ -6,6 +6,9 @@
 // sign in again: a prompt on every page, and a banner in a session it stopped, until the account is signed in again
 // or they choose Not now. A sign-in (the prompt's own button, Settings → Agents → Accounts, or the program's own login
 // in a terminal, noticed at the next call that gets through) clears it, and the sessions it stopped continue.
+// A maker may also ask for a signed-in account to be verified (Google's account check, on Antigravity CLI): the same
+// prompt then links to the maker's page (needVerify), and the sessions it stopped continue once a reading says the
+// account works again (markVerified).
 import type { AccountAgent, ServerEvent, SignInNeed } from '../shared/types.ts';
 import { ownAccountName } from '../shared/account-agents.ts';
 
@@ -40,6 +43,7 @@ const said = new Map<string, boolean>();
 const needs = new Map<string, SignInNeed>();
 type SignedIn = (agent: AccountAgent, account: string | undefined, sessions: string[]) => void;
 const listeners = new Set<SignedIn>();
+const verified = new Set<SignedIn>();
 
 let send: (e: ServerEvent) => void = () => {};
 let nameOf: (agent: AccountAgent, account: string | undefined) => string = (agent, account) => (account ? 'an added account' : ownAccountName(agent));
@@ -84,7 +88,8 @@ export function isSignedOut(agent: AccountAgent, account: string | undefined): b
 
 /** Every account marked signed out lately, or that a prompt asks to sign in to. */
 export function signedOutAccounts(): { agent: AccountAgent; account: string | undefined }[] {
-  const keys = new Set([...[...out.keys()].filter((k) => isSignedOut(...split(k))), ...needs.keys()]);
+  // (A prompt to verify an account is not one to sign in to it: that account is signed in.)
+  const keys = new Set([...[...out.keys()].filter((k) => isSignedOut(...split(k))), ...[...needs].filter(([, n]) => !n.verify).map(([k]) => k)]);
   return [...keys].map((k) => {
     const [agent, account] = split(k);
     return { agent, account };
@@ -97,8 +102,9 @@ function split(k: string): [AccountAgent, string | undefined] {
 }
 
 /**
- * The account is signed in again (a call on it got through, or its status says so): its mark and its prompt go, and
- * the listeners hear which sessions it had stopped. Nothing happens for an account that was neither.
+ * The account is signed in again (a call on it got through, or its status says so): its mark and its prompt go (a
+ * prompt to verify it too: a new sign-in may be another account), and the listeners hear which sessions it had stopped.
+ * Nothing happens for an account that was neither.
  */
 export function markSignedIn(agent: AccountAgent, account: string | undefined) {
   const k = keyOf(agent, account);
@@ -142,6 +148,56 @@ export function needSignIn(n: { agent: AccountAgent; account?: string; session?:
     ...(signedInBefore(n.agent) ? {} : { first: true }),
   });
   tell();
+}
+
+/**
+ * The maker asks for the account, signed in, to be verified at `url` before its program works again: a prompt like the one
+ * to sign in, with that page on it. `session`: a session it stopped (it continues once the account is verified). A prompt
+ * to sign in to the same account wins over it: the session then waits for the sign-in. Without a session it only brings a
+ * prompt's link up to date, or raises one for background work.
+ */
+export function needVerify(n: { agent: AccountAgent; account?: string; session?: string; url: string }) {
+  const k = keyOf(n.agent, n.account);
+  const was = needs.get(k);
+  const sessions = [...new Set([...(was?.sessions ?? []), ...(n.session ? [n.session] : [])])];
+  const hiddenUntil = n.session ? undefined : was?.hiddenUntil;
+  if (was && !was.verify) needs.set(k, { ...was, sessions, hiddenUntil, ...(n.session ? { at: Date.now() } : {}) });
+  else
+    needs.set(k, {
+      agent: n.agent,
+      ...(n.account ? { account: n.account } : {}),
+      name: nameOf(n.agent, n.account),
+      background: was ? was.background : !n.session,
+      sessions,
+      at: was && !n.session ? was.at : Date.now(),
+      ...(hiddenUntil && hiddenUntil > Date.now() ? { hiddenUntil } : {}),
+      verify: n.url,
+    });
+  tell();
+}
+
+/** The prompt to verify an account, when there is one. */
+export function verifyNeed(agent: AccountAgent, account: string | undefined): SignInNeed | undefined {
+  const n = needs.get(keyOf(agent, account));
+  return n?.verify ? n : undefined;
+}
+
+/**
+ * The account works again after the maker asked for it to be verified: that prompt goes, and the listeners of onVerified
+ * hear which sessions it had stopped. Nothing happens without one (a prompt to sign in stays).
+ */
+export function markVerified(agent: AccountAgent, account: string | undefined) {
+  const need = verifyNeed(agent, account);
+  if (!need) return;
+  needs.delete(keyOf(agent, account));
+  tell();
+  for (const f of verified) f(agent, account, need.sessions);
+}
+
+/** Hears each account verified, with the sessions the check stopped (sessions.ts continues them). */
+export function onVerified(f: SignedIn): () => void {
+  verified.add(f);
+  return () => verified.delete(f);
 }
 
 /** A session no longer waits on its account's sign-in (it moved to another account, was deleted, or you sent it on). */
@@ -193,6 +249,7 @@ export function resetSignIn() {
   said.clear();
   needs.clear();
   listeners.clear();
+  verified.clear();
 }
 
 /** The account as people know it (an added one's name, the program's own by its email when known), as the prompt names it. */
