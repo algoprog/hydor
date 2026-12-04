@@ -52,10 +52,29 @@ const STOP = new Set(
   'the and for with from new set pack of in on to a an or buy price online shop store sale offer best official original genuine edition model black white blue red green grey gray silver gold pink beige yellow purple orange brown color colour der die das und mit fur neu le la les et avec pour el los con para και με για'.split(' '),
 );
 
+/** A model written apart, closed up: "SM 7 dB" is sm7db and "SM 7 B" sm7b, not the 7 that both have. */
+function closeUp(words: string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < words.length; i++) {
+    let w = words[i];
+    const series = out.at(-1);
+    if (/^\d{1,3}$/.test(w) && series && /^[a-z]{1,3}$/.test(series) && !STOP.has(series) && !QUALIFIERS.has(series)) {
+      w = out.pop()! + w;
+      const after = words[i + 1];
+      if (after && /^[a-z]{1,2}$/.test(after) && !STOP.has(after) && !QUALIFIERS.has(after)) {
+        w += after;
+        i++;
+      }
+    }
+    out.push(w);
+  }
+  return out;
+}
+
 /** The words of a name that tell its model: those with a digit in them (not a year, not a size). */
 export function modelWords(name: string, brand?: string): string[] {
   const b = new Set(wordsOf(lower(brand ?? '')));
-  const all = wordsOf(sizesOf(name).rest);
+  const all = closeUp(wordsOf(sizesOf(name).rest));
   return [...new Set(all.filter((w) => /\d/.test(w) && !b.has(w) && !/^(19\d\d|20[0-4]\d)$/.test(w)))];
 }
 
@@ -100,7 +119,7 @@ export function matchOf(ours: Identity, theirs: Identity & { title?: string }): 
   if (!name) return null;
   const text = `${name} ${theirs.mpn ?? ''}`;
   const { sizes, rest } = sizesOf(text);
-  const words = wordsOf(rest);
+  const words = closeUp(wordsOf(rest));
   if (brand) {
     const all = idKey(`${theirs.brand ?? ''} ${name}`);
     if (!sameBrand && !all.includes(brand)) return null;
@@ -111,7 +130,7 @@ export function matchOf(ours: Identity, theirs: Identity & { title?: string }): 
     const there = sizes.get(unit);
     if (there && ![...values].some((v) => there.has(v))) return null;
   }
-  const mine = wordsOf(sizesOf(ours.name).rest);
+  const mine = closeUp(wordsOf(sizesOf(ours.name).rest));
   const qualifiers = (w: string[]) => [...new Set(w.filter((x) => QUALIFIERS.has(x)))].sort().join(' ');
   if (qualifiers(mine) !== qualifiers(words)) return null;
   const hasMpn = mpn.length >= 4 && /\d/.test(mpn) && (idKey(theirs.mpn) === mpn || words.some((w) => idKey(w) === mpn));
@@ -144,7 +163,7 @@ export function siteOf(address: string): string {
  */
 export function speaksOf(ours: Identity, text: string): boolean {
   const key = idKey(text);
-  const words = new Set(wordsOf(lower(text)));
+  const words = new Set(closeUp(wordsOf(lower(text))));
   const gtin = ours.gtin?.replace(/^0+/, '') ?? '';
   if (gtin.length >= 8 && key.includes(gtin)) return true;
   const mpn = idKey(ours.mpn);
@@ -155,4 +174,26 @@ export function speaksOf(ours: Identity, text: string): boolean {
   const brand = idKey(ours.brand);
   if (brand) return key.includes(brand) && (!telling.length || telling.some((w) => words.has(w)));
   return telling.length >= 2 && telling.every((w) => words.has(w));
+}
+
+/** One letter added, left out, changed or swapped with its neighbour. */
+function oneLetterOff(a: string, b: string): boolean {
+  if (a === b || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (a.length > b.length) return a.slice(i + 1) === b.slice(i);
+  if (a.length < b.length) return b.slice(i + 1) === a.slice(i);
+  return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+}
+
+/**
+ * Whether a site's name is the maker's or the page's own shop's with one letter off ("aeeropress" beside "aeropress").
+ * Such a site is not listed or read; nothing is said of it.
+ */
+export function nearName(address: string, names: (string | undefined)[]): boolean {
+  const label = idKey(siteOf(address).split('.')[0]);
+  return names.some((n) => {
+    const name = idKey(n);
+    return name.length >= 6 && label.length >= 5 && oneLetterOff(label, name);
+  });
 }

@@ -8,7 +8,7 @@ import type { SearchResult } from '../../search/types.ts';
 import { htmlMarkdown } from '../../web/fetch.ts';
 import { gatherData, productOfHtml } from '../../web/product-data.ts';
 import { cleanUrl, isAffiliateHop } from './clean-url.ts';
-import { idKey, matchOf, siteOf, speaksOf, type Match } from './match.ts';
+import { idKey, matchOf, nearName, siteOf, speaksOf, type Match } from './match.ts';
 import { batches, keepPoints, pointsAnswer, pointsPrompt, type PointSource, type RawPoint } from './points.ts';
 import { queriesFor, shortName } from './queries.ts';
 import { matchingRecalls, recallsUrl } from './recalls.ts';
@@ -156,6 +156,8 @@ export async function runCheck(input: CheckInput, env: CheckEnv, o: { now: numbe
   }
 
   const titleMatch = (r: SearchResult) => matchOf(p, { name: '', title: r.title });
+  /** A site named like the maker or the page's own shop but one letter off. */
+  const oneOff = (url: string) => nearName(url, [p.brand, own.split('.')[0]]);
 
   // ---- the same item elsewhere --------------------------------------------------------------------------------
 
@@ -164,7 +166,7 @@ export async function runCheck(input: CheckInput, env: CheckEnv, o: { now: numbe
 
   async function shops() {
     const plausible = (r: SearchResult) => (!!p.gtin && `${r.title} ${r.snippet}`.includes(p.gtin)) || !!titleMatch(r);
-    const usable = (list: SearchResult[]) => list.filter((r) => !NO_SHOP.test(hostOf(r.url)));
+    const usable = (list: SearchResult[]) => list.filter((r) => !NO_SHOP.test(hostOf(r.url)) && !oneOff(r.url));
     let found = usable(await search(queries.shops[0], 'commerce', 10));
     if (new Set(found.filter(plausible).map((r) => siteOf(r.url))).size < 3 && queries.shops[1] !== queries.shops[0]) {
       found = [...found, ...usable(await search(queries.shops[1], 'commerce', 10).catch(() => []))];
@@ -194,7 +196,7 @@ export async function runCheck(input: CheckInput, env: CheckEnv, o: { now: numbe
       const address = cleanUrl(r.url);
       const page = address ? await load(address, 'shop') : null;
       part('shops', { state: 'working', step: 'read', done: ++done, total: chosen.length });
-      if (!address || (page && siteOf(page.url) === own)) return;
+      if (!address || (page && (siteOf(page.url) === own || oneOff(page.url)))) return;
       /** The link shown: the search's own address, unless the page moved to another shop or the address was a redirect. */
       const link = (landed: boolean) => {
         const to = page ? cleanUrl(page.url) : null;
@@ -249,7 +251,7 @@ export async function runCheck(input: CheckInput, env: CheckEnv, o: { now: numbe
     // Discussions and reviews by turns.
     for (let i = 0; i < 8 && chosen.length < CHECK_LIMITS.readPages; i++)
       for (const r of [lists[0][i], lists[1][i]]) {
-        if (!r || chosen.length >= CHECK_LIMITS.readPages || NO_WORDS.test(hostOf(r.url)) || chosen.some((c) => c.url === r.url) || !about(r)) continue;
+        if (!r || chosen.length >= CHECK_LIMITS.readPages || NO_WORDS.test(hostOf(r.url)) || chosen.some((c) => c.url === r.url) || !about(r) || oneOff(r.url)) continue;
         const site = siteOf(r.url);
         if (taken.has(site) || (sites.get(site) ?? 0) >= 2) continue;
         sites.set(site, (sites.get(site) ?? 0) + 1);

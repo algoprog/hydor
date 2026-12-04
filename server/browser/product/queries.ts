@@ -52,7 +52,8 @@ export function modelQuery(p: CheckedProduct): string {
   // The words as the name writes them, with the model numbers: "Sony WH-1000XM5", "Kettle K200".
   const short = shortName(p);
   const words = short.split(/\s+/);
-  const upTo = Math.max(...words.map((w, i) => (model.some((m) => letters(w).includes(m)) ? i : -1)));
+  // Where each model word ends, written as one word or apart ("SM 7 B").
+  const upTo = Math.max(-1, ...model.map((m) => words.findIndex((_, i) => letters(words.slice(0, i + 1).join('')).includes(m))));
   const lead = upTo >= 0 ? words.slice(0, upTo + 1).join(' ') : `${short} ${model.join(' ')}`;
   return letters(lead).includes(letters(brand)) ? lead : `${brand} ${lead}`;
 }
