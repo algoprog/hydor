@@ -32,6 +32,10 @@ import { ReaderViews, readerRoutes } from './reader-view.ts';
 import { ReadingJobs } from './reading/job.ts';
 import { ReadingModes, readingRoutes, type ReadingModeTab } from './reading/routes.ts';
 import { HardWords } from './reading/terms.ts';
+import { ClaimChecks, type ClaimsTab } from './reading/claims.ts';
+import { claimsEnv } from './reading/claims-env.ts';
+import { claimsRoutes } from './reading/claims-routes.ts';
+import { clearClaimChecks } from './reading/claims-store.ts';
 import { Papers } from './reading/paper.ts';
 import { paperRoutes } from './reading/paper-routes.ts';
 import { READING_LIST } from '../papers/list.ts';
@@ -1266,7 +1270,15 @@ export function browsingRoutes(d: Deps) {
   const jobs = new ReadingJobs(db);
   const words = new HardWords(jobs);
   const modes = new ReadingModes(translations, readers, words);
-  readerRoutes(d, readers, (tab, on, change) => modes.readerView(tab as ReadingModeTab, on, change));
+  // Check this page's claims: the article's claims searched on other sites, underlined in the page and in reader view (reading/claims.ts).
+  const claimsSearch = claimsEnv(db);
+  const claims = new ClaimChecks(db, jobs, claimsSearch, { changed: (check) => d.broadcast({ t: 'feature', id: 'claims', data: { check } }) });
+  readerRoutes(d, readers, async (tab, on, change) => {
+    await modes.readerView(tab as ReadingModeTab, on, change);
+    // The underlines of a check are put in reader view's article too, and stay in the page.
+    await claims.readerChanged(tab as unknown as ClaimsTab);
+  });
+  claimsRoutes(d, claims, jobs, claimsSearch);
   translateRoutes(d, translations, (tab: ReadingModeTab, change) => modes.changingWords(tab, change));
   readingRoutes(d, modes);
   // Paper mode: a page that is a paper gets the Paper chip; its panel looks it up and keeps it (reading/paper.ts).
@@ -1290,6 +1302,8 @@ export function browsingRoutes(d: Deps) {
     // jobs (the files stay).
     clearVisitPrices(db, since);
     clearShopChecks(db, since);
+    clearClaimChecks(db, since);
+    claims.forget();
     clearGrabs(db, since);
     tellDesktop({ type: 'browser-clear', profile: BROWSING_PROFILE, cookies: false, cache: false, history: true });
     return { removed };
@@ -1306,6 +1320,8 @@ export function browsingRoutes(d: Deps) {
       clearDownloads(db, since);
       clearVisitPrices(db, since);
       clearShopChecks(db, since);
+      clearClaimChecks(db, since);
+      claims.forget();
       clearGrabs(db, since);
       // So do what tabs counted on sites with tweaks: it says when you visited them.
       clearHealth(db, since ?? 0);
