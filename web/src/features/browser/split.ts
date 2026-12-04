@@ -29,9 +29,18 @@ export interface Split {
 /** The room split view has: the page area's width and the window's, both in CSS px (0 while not measured yet: no objection). */
 export function splitRoom(areaWidth: number, windowWidth: number): { ok: boolean; why?: string } {
   if (windowWidth > 0 && windowWidth < MIN_WINDOW) return { ok: false, why: 'Split view needs a wider window' };
-  if (areaWidth > 0 && areaWidth < 2 * MIN_PANE + DIVIDER) return { ok: false, why: 'Split view needs more room: close the column beside the page or widen the window' };
+  if (areaWidth > 0 && areaWidth < 2 * MIN_PANE + DIVIDER) return { ok: false, why: 'Split view needs more room: widen the window' };
   return { ok: true };
 }
+
+/** Both pages at their narrowest, with the strip between them. */
+export const SPLIT_MIN = 2 * MIN_PANE + DIVIDER;
+
+/**
+ * Where the column beside the page goes while split view is on: beside the pages when `room` (the width the pages and the
+ * column share) holds both pages and a column of at least `column` px, else over them as a sheet. Not measured yet: beside.
+ */
+export const columnPlace = (room: number, column: number): 'beside' | 'sheet' => (room > 0 && room - SPLIT_MIN < column ? 'sheet' : 'beside');
 
 /** The ratio kept inside what leaves both panes at least MIN_PANE wide (half and half where the area has no room for that). */
 export function clampRatio(ratio: number, areaWidth: number): number {
@@ -95,14 +104,18 @@ export function splitAfterActive(s: Split | null, active: string | undefined): S
 
 interface SplitStore {
   split: Split | null;
-  /** The page area's width now (the Browser page measures it), for what the tab menu may offer. */
+  /** The page area's width now (the Browser page measures it): what the divider's ratio is a share of. */
   areaWidth: number;
+  /** The width the page area and the column beside it share (the whole window but the rail and the tab column): split view's room. */
+  room: number;
+  /** The conversation of the agent beside is open as a sheet over the pages (only where there is no room for it beside them). */
+  talk: boolean;
   /** A tab is being dragged from the tab column: the drop zones show. */
   dragging: boolean;
 }
 
-export const useSplit = create<SplitStore>(() => ({ split: null, areaWidth: 0, dragging: false }));
+export const useSplit = create<SplitStore>(() => ({ split: null, areaWidth: 0, room: 0, talk: false, dragging: false }));
 
-export const setSplit = (split: Split | null) => useSplit.setState({ split });
-export const closeSplit = () => useSplit.setState({ split: null });
+export const setSplit = (split: Split | null) => useSplit.setState({ split, talk: false });
+export const closeSplit = () => useSplit.setState({ split: null, talk: false });
 export const setRatio = (ratio: number) => useSplit.setState((s) => (s.split ? { split: { ...s.split, ratio: clampRatio(ratio, s.areaWidth) } } : s));

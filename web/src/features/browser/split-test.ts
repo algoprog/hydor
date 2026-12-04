@@ -2,7 +2,7 @@
 // closes it. Build and run:
 //   OUTDIR=dist/dev node scripts/build-server.mjs web/src/features/browser/split-test.ts && node dist/dev/split-test.js
 import assert from 'node:assert/strict';
-import { clampRatio, DIVIDER, dragRatio, keyRatio, MIN_PANE, openAgentSplit, openSplit, paneWidths, sideOf, splitAfterActive, splitAfterTabs, splitRoom, splitTabs } from './split';
+import { clampRatio, columnPlace, DIVIDER, dragRatio, keyRatio, MIN_PANE, openAgentSplit, openSplit, paneWidths, sideOf, SPLIT_MIN, splitAfterActive, splitAfterTabs, splitRoom, splitTabs } from './split';
 
 let passed = 0;
 const tests: [string, () => void][] = [];
@@ -25,6 +25,15 @@ test('the ratio is clamped so that both panes stay at least 360 px, and is half 
   assert.deepEqual([l, r, l + r + DIVIDER], [MIN_PANE, room - MIN_PANE, 1200]);
   assert.equal(clampRatio(0.9, 700), 0.5, 'no room: half and half');
   assert.equal(clampRatio(NaN, 1200), 0.5);
+});
+
+test('the column beside goes beside the pages when both pages and it fit, else over them as a sheet', () => {
+  assert.equal(columnPlace(SPLIT_MIN + 340, 340), 'beside');
+  assert.equal(columnPlace(SPLIT_MIN + 339, 340), 'sheet');
+  // A 1280 px window with the rail and a 280 px tab column leaves 944: split view, with the column over it.
+  assert.equal(splitRoom(1280 - 56 - 280, 1280).ok, true);
+  assert.equal(columnPlace(1280 - 56 - 280, 340), 'sheet');
+  assert.equal(columnPlace(0, 340), 'beside', 'not measured yet');
 });
 
 test('a resize keeps 50/50 within one pixel', () => {

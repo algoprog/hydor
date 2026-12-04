@@ -28,6 +28,7 @@ import {
   Import,
   Keyboard,
   Languages,
+  MessageSquare,
   Minus,
   Moon,
   PanelLeftClose,
@@ -127,8 +128,8 @@ import { PermissionsPanel } from './Permissions';
 import { PageView } from './PageView';
 import { SleepingPage } from './SleepingPage';
 import { SplitDropZones, SplitPages, useSplitSync } from './SplitView';
-import { useSplit } from './split';
-import { RightColumn } from './RightColumn';
+import { closeSplit, columnPlace, SPLIT_MIN, useSplit } from './split';
+import { COLUMN_MIN, RightColumn } from './RightColumn';
 import { isTranslated, openTranslatePopover, openTranslateText, togglePageTranslation, TranslatePopover, TranslateTextDialog, useTranslateUI } from './Translate';
 import { TabColumn } from './TabColumn';
 import { tourOpen } from '../tour/Tour';
@@ -321,6 +322,8 @@ function OwnBrowser() {
   const address = useRef<HTMLInputElement>(null);
   const live = useRef<LiveViewApi>(null);
   const area = useRef<HTMLDivElement>(null);
+  /** The page area and the column beside it: the width split view shares with it. */
+  const shared = useRef<HTMLDivElement>(null);
   useAgentsRefresh();
 
   // Starts your browser (with the tabs it had), opening an address from the page's own (?url=) in a new tab.
@@ -380,7 +383,11 @@ function OwnBrowser() {
   // Split view: two pages in the page area, or your page beside an agent's (watched with its conversation in the column beside).
   const split = useSplit((s) => s.split);
   const besideAgent = split && 'agent' in split.right ? split.right.agent : null;
-  useSplitSync(view, area);
+  useSplitSync(view, area, shared);
+  // While split view is on and two pages and the column don't fit side by side, the column opens over the pages.
+  const splitSpace = useSplit((s) => s.room);
+  const talk = useSplit((s) => s.talk);
+  const overSplit = !mobile && !watching && !!split && columnPlace(splitSpace, COLUMN_MIN) === 'sheet';
   // The tab's zoom as the desktop app reports it (100 % until it says otherwise), for the menu's Zoom row.
   const zoom = useTabState((s) => (tab ? s.byTab[tab.id]?.zoom : undefined));
   // Zooms the tab in, out or back to 100 %, and keeps the factor the app answers with.
@@ -501,6 +508,16 @@ function OwnBrowser() {
     setPanel(null);
     setAskOpen(false);
   }, [tabsAsk]);
+  // Split view just opened and the column that was there does not fit beside it: it closes rather than cover the two pages.
+  const hadSplit = useRef(!!split);
+  useEffect(() => {
+    const opened = !!split && !hadSplit.current;
+    hadSplit.current = !!split;
+    if (!opened || mobile || columnPlace(useSplit.getState().room, COLUMN_MIN) !== 'sheet') return;
+    openPanel(null);
+    setAskOpen(false);
+    clearPick();
+  }, [!!split]); // eslint-disable-line react-hooks/exhaustive-deps
   const openAsk = () => {
     if (tab?.private) return;
     useTabPick.setState({ open: false });
@@ -888,10 +905,18 @@ function OwnBrowser() {
         <BrowserSettingsPanel focusClear={clearAt} focusTranslation={translationAt} focusAds={adsAt} onClose={close} />
       );
   } else if (!watching && tabsAsk) right = <TabsAskPanel view={view} />;
-  else if (!watching && !askOpen && besideAgent && !mobile) right = <AgentConversation k={besideAgent} onBack={() => useSplit.setState({ split: null })} />;
+  else if (!watching && !askOpen && besideAgent && !mobile && (!overSplit || talk))
+    // Beside the pages the conversation comes with split view, and its Back leaves it; over them it is opened from the bar.
+    right = <AgentConversation k={besideAgent} onBack={overSplit ? () => useSplit.setState({ talk: false }) : closeSplit} />;
   else if (!watching && askOpen && tab && !priv) right = <BrowserAskPanel tab={tab} onClose={() => setAskOpen(false)} onStarted={started} onWatch={watch} />;
   // On a phone every one of them is a sheet over the page (the panels bring their own).
   const rightIsPanel = !watching && !!panel;
+  const closeRight = () => {
+    if (panel) openPanel(null);
+    else if (tabsAsk) clearPick();
+    else if (askOpen) setAskOpen(false);
+    else useSplit.setState({ talk: false });
+  };
 
   return (
     <div data-i18n="browser" className="flex h-full min-h-0 flex-col bg-bg">
@@ -936,6 +961,11 @@ function OwnBrowser() {
             ) : (
               <>
                 {!mobile && besideAgent && <AgentBar k={besideAgent} />}
+                {besideAgent && overSplit && (
+                  <IconButton label="Show the agent’s conversation" active={talk} onClick={() => (openPanel(null), useSplit.setState({ talk: true }))}>
+                    <MessageSquare size={16} />
+                  </IconButton>
+                )}
                 {!mobile && (
                   <SaveButton where={where} disabled={!canAsk} saving={saving} onSave={() => void save()} />
                 )}
@@ -977,48 +1007,58 @@ function OwnBrowser() {
 
       <div className="flex min-h-0 flex-1">
         {!mobile && sideOpen && <TabColumn view={view} watching={watching} onWatch={watch} onLeave={leave} />}
-        <div className="flex min-w-0 flex-1 flex-col">
-          {!watching && <PermissionBar view={view} />}
-          {!watching && offer && (
-            <ImportBar
-              names={offer}
-              onNo={() => setOffer(null)}
-              onImport={() => (setOffer(null), openPanel('import'))}
-            />
-          )}
-          {find && !watching && <FindBar onClose={closeFind} focusTick={findTick} tab={tab?.id} native={native} />}
-          {watching ? (
-            <AgentBody k={watching} onBack={leave} />
+        <div ref={shared} className="flex min-w-0 flex-1">
+          <div className="flex min-w-0 flex-1 flex-col">
+            {!watching && <PermissionBar view={view} />}
+            {!watching && offer && (
+              <ImportBar
+                names={offer}
+                onNo={() => setOffer(null)}
+                onImport={() => (setOffer(null), openPanel('import'))}
+              />
+            )}
+            {find && !watching && <FindBar onClose={closeFind} focusTick={findTick} tab={tab?.id} native={native} />}
+            {watching ? (
+              <AgentBody k={watching} onBack={leave} />
+            ) : (
+              <>
+                <div ref={area} className="relative min-h-0 flex-1 bg-bg-1">
+                  {split ? (
+                    <SplitPages view={view} split={split} area={area} />
+                  ) : (
+                    <div className="absolute inset-0">
+                      {tab?.asleep ? <SleepingPage tab={tab} /> : <PageView ref={live} k={KEY} view={view} driving={view.driver === 'user'} plain fit="fill" className="h-full w-full" />}
+                    </div>
+                  )}
+                  <SplitDropZones view={view} area={area} />
+                  <AgentDialog k={KEY} view={view} />
+                </div>
+                {mobile && !native && <KeyRow live={live} />}
+              </>
+            )}
+          </div>
+          {mobile ? (
+            right &&
+            (rightIsPanel ? (
+              right
+            ) : (
+              <Sheet open onClose={() => (tabsAsk ? clearPick() : setAskOpen(false))} label="Ask" width={400}>
+                {right}
+              </Sheet>
+            ))
           ) : (
+            // Slides open and shut (Motion: Full), as wide as you drag it; the page beside it follows. Where two pages and the
+            // column do not fit side by side, it opens over them instead.
             <>
-              <div ref={area} className="relative min-h-0 flex-1 bg-bg-1">
-                {split ? (
-                  <SplitPages view={view} split={split} area={area} />
-                ) : (
-                  <div className="absolute inset-0">
-                    {tab?.asleep ? <SleepingPage tab={tab} /> : <PageView ref={live} k={KEY} view={view} driving={view.driver === 'user'} plain fit="fill" className="h-full w-full" />}
-                  </div>
-                )}
-                <SplitDropZones view={view} area={area} />
-                <AgentDialog k={KEY} view={view} />
-              </div>
-              {mobile && !native && <KeyRow live={live} />}
+              <RightColumn pageMin={split && !watching ? SPLIT_MIN : undefined}>{overSplit ? null : right}</RightColumn>
+              {overSplit && right && (
+                <Sheet open onClose={closeRight} label="Ask" width={400}>
+                  {right}
+                </Sheet>
+              )}
             </>
           )}
         </div>
-        {mobile ? (
-          right &&
-          (rightIsPanel ? (
-            right
-          ) : (
-            <Sheet open onClose={() => (tabsAsk ? clearPick() : setAskOpen(false))} label="Ask" width={400}>
-              {right}
-            </Sheet>
-          ))
-        ) : (
-          // Slides open and shut (Motion: Full), as wide as you drag it; the page beside it follows.
-          <RightColumn>{right}</RightColumn>
-        )}
       </div>
 
       <Popover anchor={menuRef} open={menu} onClose={() => setMenu(false)} align="end" width={290}>

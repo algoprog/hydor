@@ -30,32 +30,35 @@ const HEADER = 28;
  * runs out (the window or the column beside the page narrowed) or on a phone-sized window; the side you click into becomes the
  * active tab (the desktop app tells which page took the keys); and the page area's width is measured for the tab menu.
  */
-export function useSplitSync(view: BrowserView | undefined, area: RefObject<HTMLElement | null>) {
+export function useSplitSync(view: BrowserView | undefined, area: RefObject<HTMLElement | null>, shared: RefObject<HTMLElement | null>) {
   const mobile = useIsMobile();
   const split = useSplit((s) => s.split);
   const active = activeTab(view)?.id;
   const ids = view?.tabs.map((t) => t.id).join('|') ?? '';
   useEffect(() => {
     const el = area.current;
-    if (!el) return;
-    const measure = () => useSplit.setState({ areaWidth: Math.floor(el.clientWidth) });
+    const both = shared.current;
+    if (!el || !both) return;
+    const measure = () => useSplit.setState({ areaWidth: Math.floor(el.clientWidth), room: Math.floor(both.clientWidth) });
     const ro = new ResizeObserver(measure);
     ro.observe(el);
+    ro.observe(both);
     measure();
     return () => ro.disconnect();
-  }, [area, view?.open]);
+  }, [area, shared, view?.open, !!split]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!split) return;
     const open = new Set(ids ? ids.split('|') : []);
     let next = splitAfterTabs(split, open);
     next = splitAfterActive(next, active);
-    if (next && (mobile || !splitRoom(useSplit.getState().areaWidth, window.innerWidth).ok)) next = null;
-    if (next !== split) setSplit(next);
+    if (next && (mobile || !splitRoom(useSplit.getState().room, window.innerWidth).ok)) next = null;
+    // The same pages with another side in use: the sheet over them stays as it was.
+    if (next !== split) next ? useSplit.setState({ split: next }) : closeSplit();
   }, [split, ids, active, mobile]);
-  const areaWidth = useSplit((s) => s.areaWidth);
+  const room = useSplit((s) => s.room);
   useEffect(() => {
-    if (split && areaWidth > 0 && !splitRoom(areaWidth, window.innerWidth).ok) closeSplit();
-  }, [split, areaWidth]);
+    if (split && room > 0 && !splitRoom(room, window.innerWidth).ok) closeSplit();
+  }, [split, room]);
   // A page took the keys (you clicked into it): that side is the one you are using.
   useEffect(() => {
     if (!split) return;
@@ -83,11 +86,11 @@ export function openSplitWith(view: BrowserView | undefined, other: string): boo
   const mine = activeTab(view);
   const then = view?.tabs.find((t) => t.id === other);
   if (!mine || !then || mine.id === then.id) return false;
-  const { areaWidth } = useSplit.getState();
-  if (!splitRoom(areaWidth, window.innerWidth).ok) return false;
+  const { room } = useSplit.getState();
+  if (!splitRoom(room, window.innerWidth).ok) return false;
   const s = openSplit(mine.id, then.id);
   if (!s) return false;
-  setSplit({ ...s, ratio: clampRatio(0.5, areaWidth) });
+  setSplit(s);
   if (then.asleep) void wakeTab(then.id);
   return true;
 }
@@ -226,10 +229,10 @@ export function SplitPages({ view, split, area }: { view: BrowserView; split: Sp
 export function SplitDropZones({ view, area }: { view: BrowserView | undefined; area: RefObject<HTMLElement | null> }) {
   const dragging = useSplit((s) => s.dragging);
   const open = useSplit((s) => !!s.split);
-  const areaWidth = useSplit((s) => s.areaWidth);
+  const room = useSplit((s) => s.room);
   const [over, setOver] = useState<'left' | 'right' | null>(null);
   const el = area.current;
-  if (!dragging || open || !el || !splitRoom(areaWidth, window.innerWidth).ok) return null;
+  if (!dragging || open || !el || !splitRoom(room, window.innerWidth).ok) return null;
   const r = el.getBoundingClientRect();
   const zone = (side: 'left' | 'right') => (
     <div
@@ -245,7 +248,7 @@ export function SplitDropZones({ view, area }: { view: BrowserView | undefined; 
         if (!id || !mine || id === mine.id) return;
         // The one dropped goes where it was dropped; yours stays on the other side.
         if (side === 'right') openSplitWith(view, id);
-        else if (openSplitWith(view, id)) setSplit({ ...openSplit(id, mine.id)!, side: 'right', ratio: clampRatio(0.5, areaWidth) });
+        else if (openSplitWith(view, id)) setSplit({ ...openSplit(id, mine.id)!, side: 'right' });
       }}
       className={cx('absolute top-0 bottom-0 flex items-center justify-center rounded-lg border-2 border-dashed text-[13px] font-medium transition-colors', over === side ? 'border-accent bg-accent/20 text-accent' : 'border-line-2 bg-bg-1/80 text-fg-2')}
       style={{ [side]: 8, width: Math.max(0, r.width / 2 - 12) }}

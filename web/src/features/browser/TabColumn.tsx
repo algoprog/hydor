@@ -329,7 +329,7 @@ export function TabColumn({ view, watching, onWatch, onLeave }: { view: BrowserV
   const [privateOpen, setPrivateOpen] = useState(true);
   const groups = view.groups ?? [];
   const split = useSplit((s) => s.split);
-  const areaWidth = useSplit((s) => s.areaWidth);
+  const splitSpace = useSplit((s) => s.room);
   // The private tabs come first, in a section of their own (they are in no group); then each group with its tabs, then the tabs in no group: the order they are shown in.
   const privateTabs = view.tabs.filter((t) => t.private);
   const ordered = [...privateTabs, ...inTabOrder(view.tabs.filter((t) => !t.private), groups).flatMap((x) => x.tabs)];
@@ -370,7 +370,7 @@ export function TabColumn({ view, watching, onWatch, onLeave }: { view: BrowserV
   }
 
   // Split view needs room (two pages of at least 360 px); the menu says so when there is none.
-  const room = splitRoom(areaWidth, window.innerWidth);
+  const room = splitRoom(splitSpace, window.innerWidth);
   const mineNow = view.tabs.find((x) => x.active);
   const menuItems = (): MenuEntry[] => {
     if (!menu) return [];
