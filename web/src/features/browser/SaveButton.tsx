@@ -3,7 +3,7 @@
 // (the copy stays unplaced, and the search box finds it). What is picked is marked and kept on this device: Save uses it
 // until another is picked. A project that has gone since is as good as none, and a folder that has gone as good as the
 // top of its project's.
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { BookmarkPlus, ChevronDown, Layers } from 'lucide-react';
 import type { SpaceView } from '@shared/spaces';
 import { tr } from '../../i18n/runtime';
@@ -24,9 +24,9 @@ const KEY = 'wa.browserSavePlace';
 const NONE: SavePlace = { space: null };
 
 /** The project (and folder) picked last on this device. */
-export function readSavePlace(): SavePlace {
+export function readSavePlace(key = KEY): SavePlace {
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<SavePlace> | null;
+    const v = JSON.parse(localStorage.getItem(key) ?? 'null') as Partial<SavePlace> | null;
     const space = typeof v?.space === 'string' && v.space ? v.space : null;
     return space && typeof v?.dir === 'string' && v.dir ? { space, dir: v.dir } : { space };
   } catch {
@@ -34,9 +34,9 @@ export function readSavePlace(): SavePlace {
   }
 }
 
-function keepSavePlace(p: SavePlace) {
+function keepSavePlace(p: SavePlace, key: string) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(p));
+    localStorage.setItem(key, JSON.stringify(p));
   } catch {}
 }
 
@@ -53,13 +53,13 @@ export function placeName(p: SavePlace, spaces: SpaceView[] | null): string | nu
   return p.space ? ((spaces ?? []).find((x) => x.id === p.space)?.name ?? null) : null;
 }
 
-/** Everything Save needs of the place: where it is now, what its project and folder are called, and the two ways it is picked (the menu and Save's own). */
-export function useSavePlace() {
+/** Everything Save needs of the place: where it is now, what its project and folder are called, and the two ways it is picked (the menu and Save's own). `key`: where this device keeps the pick (Download everything keeps its own). */
+export function useSavePlace(key = KEY) {
   const spaces = useSpaces();
-  const [picked, setPicked] = useState(readSavePlace);
+  const [picked, setPicked] = useState(() => readSavePlace(key));
   const place = useMemo(() => placeNow(picked, spaces), [picked, spaces]);
   const pick = (p: SavePlace) => {
-    keepSavePlace(p);
+    keepSavePlace(p, key);
     setPicked(p);
   };
   return { place, name: placeName(place, spaces), folder: place.dir ? basename(place.dir) : null, pick, spaces };
@@ -75,17 +75,17 @@ export async function folderStill({ place, pick }: ReturnType<typeof useSavePlac
   return undefined;
 }
 
-/** The menu's choices: No project and each project, or a project's folders in their place. */
-function PlaceChoices({ where, onChoose }: { where: ReturnType<typeof useSavePlace>; onChoose: (p: SavePlace) => void }) {
+/** The menu's choices: No project (or what `none` names) and each project, or a project's folders in their place. */
+export function PlaceChoices({ where, onChoose, label = 'Save to', none }: { where: ReturnType<typeof useSavePlace>; onChoose: (p: SavePlace) => void; label?: string; none?: { name: string; icon: ReactNode } }) {
   const { place, folder, spaces } = where;
   const [into, setInto] = useState<SpaceView | null>(null);
   const folders = useSubfolders((spaces ?? []).map((s) => s.folder));
   if (into) return <FolderStep project={into} onBack={() => setInto(null)} onPick={(dir) => onChoose({ space: into.id, dir })} />;
   return (
     <>
-      <MenuLabel>Save to</MenuLabel>
-      <MenuItem icon={<Layers size={14} />} checked={place.space === null} onClick={() => onChoose(NONE)}>
-        No project
+      <MenuLabel>{label}</MenuLabel>
+      <MenuItem icon={none?.icon ?? <Layers size={14} />} checked={place.space === null} onClick={() => onChoose(NONE)}>
+        {none?.name ?? 'No project'}
       </MenuItem>
       {(spaces ?? []).map((s) => (
         <ProjectRow key={s.id} folders={folders(s.folder)} onFolders={() => setInto(s)}>

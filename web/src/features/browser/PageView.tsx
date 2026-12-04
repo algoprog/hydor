@@ -104,6 +104,7 @@ export type PageCommand =
   | { cmd: 'open-private'; url: string }
   | { cmd: 'translate'; target: string }
   | { cmd: 'translate-text'; text: string; url: string }
+  | { cmd: 'grab'; target: string }
   | { cmd: 'watch'; how: 'point' | 'selection' | 'page'; target: string; url: string; x: number; y: number };
 
 /** An item of a page's right-click menu: what the desktop app offers where you clicked (its id names it), or a line. */

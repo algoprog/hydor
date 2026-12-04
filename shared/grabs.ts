@@ -111,6 +111,25 @@ export const NO_FILTERS: GrabFilters = { off: [], words: '', siteOnly: false, un
 const NUMBERS = ['minSize', 'maxSize', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight'] as const;
 export type GrabBound = (typeof NUMBERS)[number];
 
+/** A size as you type it in a filter, in bytes: "500 KB", "2.5 MB", "1 GB", "800 B", or a bare number of megabytes; a comma reads as a point. Null: not a size. */
+export function parseSize(text: string): number | null {
+  const m = /^\s*(\d+(?:[.,]\d+)?|[.,]\d+)\s*([kmgt]?)i?(b?)\s*$/i.exec(text);
+  if (!m) return null;
+  const unit = m[2] ? 'kmgt'.indexOf(m[2].toLowerCase()) + 1 : m[3] ? 0 : 2;
+  return Math.floor(Number(m[1].replace(',', '.')) * 1024 ** unit);
+}
+
+/** A bound in bytes as a filter's box shows it: in the largest unit that says it exactly enough. */
+export function sizeText(bytes: number | undefined): string {
+  if (bytes === undefined) return '';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let i = 0;
+  while (i < units.length - 1 && bytes >= 1024 ** (i + 1)) i++;
+  const v = bytes / 1024 ** i;
+  const text = `${Math.round(v * 100) / 100}`;
+  return parseSize(`${text} ${units[i]}`) === bytes ? `${text} ${units[i]}` : `${bytes} B`;
+}
+
 /** Filters as sent or kept, checked: anything else is left out. */
 export function cleanFilters(v: unknown): GrabFilters {
   const f = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;

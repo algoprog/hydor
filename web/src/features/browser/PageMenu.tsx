@@ -84,6 +84,7 @@ const KNOWN: Record<string, [ReactNode, string]> = {
   'read-later': [<Clock size={14} />, 'Read this page later'],
   'watch-part': [<BellRing size={14} />, 'Watch this part…'],
   'watch-page': [<BellRing size={14} />, 'Watch this page…'],
+  'download-all': [<Download size={14} />, 'Download everything…'],
   print: [<Printer size={14} />, 'Print…'],
   inspect: [<Code size={14} />, 'Inspect'],
   'no-suggestions': [<SpellCheck size={14} />, 'No suggestions'],

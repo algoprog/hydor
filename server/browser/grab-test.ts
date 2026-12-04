@@ -15,7 +15,7 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import Fastify from 'fastify';
-import { chosen, cleanFilters, filterGrab, GRAB_BIG, GRAB_EXTS, NO_FILTERS, ticked, type GrabFile, type GrabFilters, type GrabJob, type GrabProbe, type GrabScan } from '../../shared/grabs.ts';
+import { chosen, cleanFilters, filterGrab, GRAB_BIG, GRAB_EXTS, NO_FILTERS, parseSize, sizeText, ticked, type GrabFile, type GrabFilters, type GrabJob, type GrabProbe, type GrabScan } from '../../shared/grabs.ts';
 import type { ServerEvent } from '../../shared/types.ts';
 import { HttpError } from '../auth.ts';
 import { openDb } from '../db.ts';
@@ -498,6 +498,12 @@ async function filters() {
     assert.equal(c.unknown, 2);
     yours.set(6, true).set(0, false);
     assert.deepEqual(chosen(files.slice(0, 1).concat(files[6]), yours), { files: [files[6]], bytes: 5_000_000, unknown: 0 });
+  });
+  await check('a size as typed: units, a bare number of megabytes, a comma; and back again', () => {
+    assert.deepEqual(['500 KB', '2.5mb', '1 GB', '800 B', '3', '0,5', '.25 MiB', '2k'].map(parseSize), [512_000, 2_621_440, 1_073_741_824, 800, 3_145_728, 524_288, 262_144, 2048]);
+    assert.deepEqual(['', 'big', '-1', '1.2.3', '5 XB'].map(parseSize), [null, null, null, null, null]);
+    for (const n of [0, 800, 1024, 512_000, 2_621_440, 1_234_567, 5 * 1024 ** 3]) assert.equal(parseSize(sizeText(n)), n, sizeText(n));
+    assert.equal(sizeText(2_621_440), '2.5 MB');
   });
   await check('filters as sent are checked', () => {
     assert.deepEqual(cleanFilters({ off: ['pdf', '.csv', 7, 'x y', 'pdf'], minSize: 10.7, maxSize: -1, minWidth: 'a', words: 3, siteOnly: 'yes', unknown: true }), { off: ['pdf', '.csv'], words: '', siteOnly: false, unknown: true, minSize: 10 });
