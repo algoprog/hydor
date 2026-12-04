@@ -1,0 +1,544 @@
+[
+ {
+  "id": "b01",
+  "expected": "backed",
+  "kind": "event",
+  "claim": "NASA's Artemis I uncrewed mission to the Moon launched on 16 November 2022.",
+  "queries": [
+   "Artemis I launch 16 November 2022",
+   "Artemis I launch date NASA"
+  ]
+ },
+ {
+  "id": "b02",
+  "expected": "backed",
+  "kind": "date",
+  "claim": "Greece adopted the euro as its currency on 1 January 2001.",
+  "queries": [
+   "Greece joined the eurozone 2001",
+   "Greece euro adoption date"
+  ]
+ },
+ {
+  "id": "b03",
+  "expected": "backed",
+  "kind": "figure",
+  "claim": "Mount Everest is 8,848.86 metres tall, according to the 2020 China–Nepal survey.",
+  "queries": [
+   "Mount Everest height 8848.86 metres 2020 survey"
+  ]
+ },
+ {
+  "id": "b04",
+  "expected": "backed",
+  "kind": "event",
+  "claim": "The World Health Organization declared COVID-19 a pandemic on 11 March 2020.",
+  "queries": [
+   "WHO declares COVID-19 pandemic 11 March 2020"
+  ]
+ },
+ {
+  "id": "b05",
+  "expected": "backed",
+  "kind": "date",
+  "claim": "Voyager 1 was launched on 5 September 1977.",
+  "queries": [
+   "Voyager 1 launch date 5 September 1977"
+  ]
+ },
+ {
+  "id": "b06",
+  "expected": "backed",
+  "kind": "figure",
+  "claim": "The Burj Khalifa in Dubai is 828 metres tall.",
+  "queries": [
+   "Burj Khalifa height 828 metres"
+  ]
+ },
+ {
+  "id": "b07",
+  "expected": "backed",
+  "kind": "event",
+  "claim": "Argentina won the 2022 FIFA World Cup, beating France on penalties in the final.",
+  "queries": [
+   "Argentina beat France penalties 2022 World Cup final"
+  ]
+ },
+ {
+  "id": "b08",
+  "expected": "backed",
+  "kind": "date",
+  "claim": "The Berlin Wall fell on 9 November 1989.",
+  "queries": [
+   "fall of the Berlin Wall 9 November 1989"
+  ]
+ },
+ {
+  "id": "b09",
+  "expected": "backed",
+  "kind": "science",
+  "claim": "The James Webb Space Telescope was launched on 25 December 2021.",
+  "queries": [
+   "James Webb Space Telescope launch 25 December 2021"
+  ]
+ },
+ {
+  "id": "b10",
+  "expected": "backed",
+  "kind": "event",
+  "claim": "The Notre-Dame de Paris cathedral was badly damaged by a fire on 15 April 2019.",
+  "queries": [
+   "Notre-Dame fire 15 April 2019"
+  ]
+ },
+ {
+  "id": "b11",
+  "expected": "backed",
+  "kind": "figure",
+  "claim": "The Panama Canal is about 82 kilometres long.",
+  "queries": [
+   "Panama Canal length kilometres"
+  ]
+ },
+ {
+  "id": "b12",
+  "expected": "backed",
+  "kind": "event",
+  "claim": "Paris hosted the 2024 Summer Olympics.",
+  "queries": [
+   "Paris 2024 Summer Olympics host city"
+  ]
+ },
+ {
+  "id": "b13",
+  "expected": "backed",
+  "kind": "date",
+  "claim": "The Chernobyl nuclear disaster happened on 26 April 1986.",
+  "queries": [
+   "Chernobyl disaster 26 April 1986"
+  ]
+ },
+ {
+  "id": "b14",
+  "expected": "backed",
+  "kind": "science",
+  "claim": "The discovery of the Higgs boson at CERN's Large Hadron Collider was announced on 4 July 2012.",
+  "queries": [
+   "Higgs boson discovery announced 4 July 2012 CERN"
+  ]
+ },
+ {
+  "id": "b15",
+  "expected": "backed",
+  "kind": "figure",
+  "claim": "The Great Pyramid of Giza was originally about 146 metres tall.",
+  "queries": [
+   "Great Pyramid of Giza original height metres"
+  ]
+ },
+ {
+  "id": "b16",
+  "expected": "backed",
+  "kind": "science",
+  "claim": "The first image of a black hole, in the galaxy M87, was published by the Event Horizon Telescope collaboration in April 2019.",
+  "queries": [
+   "first image of a black hole M87 Event Horizon Telescope April 2019"
+  ]
+ },
+ {
+  "id": "b17",
+  "expected": "backed",
+  "kind": "date",
+  "claim": "The Treaty of Rome, which created the European Economic Community, was signed in 1957.",
+  "queries": [
+   "Treaty of Rome signed 1957 European Economic Community"
+  ]
+ },
+ {
+  "id": "b18",
+  "expected": "backed",
+  "kind": "figure",
+  "claim": "Lake Baikal in Siberia is about 1,642 metres deep, the deepest lake in the world.",
+  "queries": [
+   "Lake Baikal maximum depth 1642 metres deepest lake"
+  ]
+ },
+ {
+  "id": "b19",
+  "expected": "backed",
+  "kind": "event",
+  "claim": "The United Kingdom left the European Union on 31 January 2020.",
+  "queries": [
+   "UK leaves European Union 31 January 2020 Brexit"
+  ]
+ },
+ {
+  "id": "b20",
+  "expected": "backed",
+  "kind": "event",
+  "claim": "The container ship Ever Given blocked the Suez Canal for about six days in March 2021.",
+  "queries": [
+   "Ever Given Suez Canal blocked six days March 2021"
+  ]
+ },
+ {
+  "id": "b21",
+  "expected": "backed",
+  "kind": "date",
+  "claim": "Penicillin was discovered by Alexander Fleming in 1928.",
+  "queries": [
+   "Alexander Fleming discovered penicillin 1928"
+  ]
+ },
+ {
+  "id": "b22",
+  "expected": "backed",
+  "kind": "medical",
+  "claim": "The World Health Organization declared smallpox eradicated in 1980.",
+  "queries": [
+   "WHO declared smallpox eradicated 1980"
+  ]
+ },
+ {
+  "id": "b23",
+  "expected": "backed",
+  "kind": "event",
+  "claim": "The first modern Olympic Games were held in Athens in 1896.",
+  "queries": [
+   "first modern Olympic Games Athens 1896"
+  ]
+ },
+ {
+  "id": "b24",
+  "expected": "backed",
+  "kind": "figure",
+  "claim": "The Large Hadron Collider's main ring is 27 kilometres in circumference.",
+  "queries": [
+   "Large Hadron Collider circumference 27 kilometres"
+  ]
+ },
+ {
+  "id": "b25",
+  "expected": "backed",
+  "kind": "event",
+  "claim": "Apollo 11 landed the first humans on the Moon on 20 July 1969.",
+  "queries": [
+   "Apollo 11 Moon landing 20 July 1969"
+  ]
+ },
+ {
+  "id": "b26",
+  "expected": "backed",
+  "kind": "medical",
+  "claim": "Margaret Keenan received the first COVID-19 vaccine given in the United Kingdom on 8 December 2020.",
+  "queries": [
+   "Margaret Keenan first COVID-19 vaccine UK 8 December 2020"
+  ]
+ },
+ {
+  "id": "b27",
+  "expected": "backed",
+  "kind": "event",
+  "claim": "Queen Elizabeth II died at Balmoral on 8 September 2022.",
+  "queries": [
+   "Queen Elizabeth II died Balmoral 8 September 2022"
+  ]
+ },
+ {
+  "id": "b28",
+  "expected": "backed",
+  "kind": "figure",
+  "claim": "Russia is the largest country in the world by area, at about 17 million square kilometres.",
+  "queries": [
+   "largest country in the world by area Russia 17 million square kilometres"
+  ]
+ },
+ {
+  "id": "b29",
+  "expected": "backed",
+  "kind": "date",
+  "claim": "The Eiffel Tower was completed in 1889.",
+  "queries": [
+   "Eiffel Tower completed 1889"
+  ]
+ },
+ {
+  "id": "b30",
+  "expected": "backed",
+  "kind": "event",
+  "claim": "NASA's Perseverance rover landed in Jezero Crater on 18 February 2021.",
+  "queries": [
+   "Perseverance rover landing Jezero Crater 18 February 2021"
+  ]
+ },
+ {
+  "id": "c01",
+  "expected": "contested",
+  "kind": "science",
+  "claim": "Humans use only 10 percent of their brains.",
+  "queries": [
+   "humans use only 10 percent of their brains myth"
+  ]
+ },
+ {
+  "id": "c02",
+  "expected": "contested",
+  "kind": "event",
+  "claim": "The Great Wall of China is visible from space with the naked eye.",
+  "queries": [
+   "Great Wall of China visible from space naked eye"
+  ]
+ },
+ {
+  "id": "c03",
+  "expected": "contested",
+  "kind": "medical",
+  "claim": "Vaccines cause autism.",
+  "queries": [
+   "do vaccines cause autism evidence"
+  ]
+ },
+ {
+  "id": "c04",
+  "expected": "contested",
+  "kind": "date",
+  "claim": "Napoleon Bonaparte was unusually short for a man of his time.",
+  "queries": [
+   "Napoleon short height myth"
+  ]
+ },
+ {
+  "id": "c05",
+  "expected": "contested",
+  "kind": "science",
+  "claim": "Lightning never strikes the same place twice.",
+  "queries": [
+   "lightning never strikes the same place twice myth"
+  ]
+ },
+ {
+  "id": "c06",
+  "expected": "contested",
+  "kind": "medical",
+  "claim": "Sugar makes children hyperactive.",
+  "queries": [
+   "sugar makes children hyperactive evidence"
+  ]
+ },
+ {
+  "id": "c07",
+  "expected": "contested",
+  "kind": "science",
+  "claim": "Goldfish have a memory of only three seconds.",
+  "queries": [
+   "goldfish three second memory myth"
+  ]
+ },
+ {
+  "id": "c08",
+  "expected": "contested",
+  "kind": "event",
+  "claim": "Vikings wore horned helmets in battle.",
+  "queries": [
+   "Vikings horned helmets in battle myth"
+  ]
+ },
+ {
+  "id": "c09",
+  "expected": "contested",
+  "kind": "science",
+  "claim": "Bats are blind.",
+  "queries": [
+   "are bats blind myth"
+  ]
+ },
+ {
+  "id": "c10",
+  "expected": "contested",
+  "kind": "medical",
+  "claim": "Cracking your knuckles causes arthritis.",
+  "queries": [
+   "cracking knuckles causes arthritis"
+  ]
+ },
+ {
+  "id": "c11",
+  "expected": "contested",
+  "kind": "science",
+  "claim": "Different parts of the tongue taste different flavours: sweet at the tip and bitter at the back.",
+  "queries": [
+   "tongue map taste zones myth"
+  ]
+ },
+ {
+  "id": "c12",
+  "expected": "contested",
+  "kind": "medical",
+  "claim": "Shaving makes hair grow back thicker and darker.",
+  "queries": [
+   "shaving makes hair grow back thicker myth"
+  ]
+ },
+ {
+  "id": "c13",
+  "expected": "contested",
+  "kind": "science",
+  "claim": "A penny dropped from the top of the Empire State Building can kill a person.",
+  "queries": [
+   "penny dropped from Empire State Building kill myth"
+  ]
+ },
+ {
+  "id": "c14",
+  "expected": "contested",
+  "kind": "event",
+  "claim": "Albert Einstein failed mathematics at school.",
+  "queries": [
+   "Einstein failed mathematics at school myth"
+  ]
+ },
+ {
+  "id": "c15",
+  "expected": "contested",
+  "kind": "science",
+  "claim": "Humans swallow eight spiders a year while they sleep.",
+  "queries": [
+   "swallow eight spiders a year while sleeping myth"
+  ]
+ },
+ {
+  "id": "u01",
+  "expected": "unverifiable",
+  "kind": "event",
+  "claim": "Ottilie Brandvold, a baker in the Norwegian village of Hovdeslid, won the village's pie contest on 12 June 2021 with a rhubarb and cardamom pie.",
+  "queries": [
+   "Ottilie Brandvold Hovdeslid pie contest 2021"
+  ]
+ },
+ {
+  "id": "u02",
+  "expected": "unverifiable",
+  "kind": "event",
+  "claim": "The Lindenfeld town council voted 5 to 2 on 3 March 2023 to rename Mill Street after the town's first mayor, Edmund Varga.",
+  "queries": [
+   "Lindenfeld council rename Mill Street Edmund Varga"
+  ]
+ },
+ {
+  "id": "u03",
+  "expected": "unverifiable",
+  "kind": "figure",
+  "claim": "Dr Marguerite Oyelaran of the Kestrel Valley Clinic reported that 37 percent of her patients stopped using the Veridian app within two weeks in 2022.",
+  "queries": [
+   "Marguerite Oyelaran Kestrel Valley Clinic Veridian app"
+  ]
+ },
+ {
+  "id": "u04",
+  "expected": "unverifiable",
+  "kind": "event",
+  "claim": "The Thornbury Ferry Company ordered a second ferry named the Saltmarsh Wren for delivery in spring 2025.",
+  "queries": [
+   "Thornbury Ferry Company Saltmarsh Wren ferry order"
+  ]
+ },
+ {
+  "id": "u05",
+  "expected": "unverifiable",
+  "kind": "figure",
+  "claim": "A 2021 survey by the Alderbrook Research Group found that 61 percent of Alderbrook residents prefer tea to coffee.",
+  "queries": [
+   "Alderbrook Research Group survey tea coffee residents"
+  ]
+ },
+ {
+  "id": "u06",
+  "expected": "unverifiable",
+  "kind": "event",
+  "claim": "Tobias Hartwell ate fourteen sandwiches at the Alderley Fair on 3 June 2019.",
+  "queries": [
+   "Tobias Hartwell fourteen sandwiches Alderley Fair"
+  ]
+ },
+ {
+  "id": "u07",
+  "expected": "unverifiable",
+  "kind": "figure",
+  "claim": "The Pennywhistle Valley Railway carried 48,212 passengers during its 2022 summer season.",
+  "queries": [
+   "Pennywhistle Valley Railway passengers 2022 summer season"
+  ]
+ },
+ {
+  "id": "u08",
+  "expected": "unverifiable",
+  "kind": "quote",
+  "claim": "Councillor Imogen Strand said at the 7 October 2022 meeting in Wexcombe that the new swimming pool would open in March 2024.",
+  "queries": [
+   "Imogen Strand Wexcombe swimming pool open March 2024"
+  ]
+ },
+ {
+  "id": "u09",
+  "expected": "unverifiable",
+  "kind": "science",
+  "claim": "The Corvane Institute's 2020 study of 212 beekeepers in Lower Moravia found that hive losses fell by 9 percent after switching to the Halden feeding method.",
+  "queries": [
+   "Corvane Institute beekeepers Lower Moravia Halden feeding method"
+  ]
+ },
+ {
+  "id": "u10",
+  "expected": "unverifiable",
+  "kind": "figure",
+  "claim": "The Wrenfield Library's 1998 flood destroyed exactly 1,206 books from its local history collection.",
+  "queries": [
+   "Wrenfield Library 1998 flood local history books destroyed"
+  ]
+ },
+ {
+  "id": "u11",
+  "expected": "unverifiable",
+  "kind": "figure",
+  "claim": "Captain Anselm Ruiz of the Port Sablet lifeboat crew has rescued 31 people since 2015.",
+  "queries": [
+   "Anselm Ruiz Port Sablet lifeboat rescued"
+  ]
+ },
+ {
+  "id": "u12",
+  "expected": "unverifiable",
+  "kind": "event",
+  "claim": "The village of Quillmere in northern Sweden installed its first public charging station for electric bikes in August 2023.",
+  "queries": [
+   "Quillmere Sweden charging station electric bikes August 2023"
+  ]
+ },
+ {
+  "id": "u13",
+  "expected": "unverifiable",
+  "kind": "figure",
+  "claim": "A Hollin Marsh Nature Trust count recorded 17 breeding pairs of marsh harriers in 2021.",
+  "queries": [
+   "Hollin Marsh Nature Trust marsh harriers breeding pairs 2021"
+  ]
+ },
+ {
+  "id": "u14",
+  "expected": "unverifiable",
+  "kind": "figure",
+  "claim": "The Brindlecombe Cheese Festival's 2018 edition was attended by 5,400 people and featured 23 cheesemakers.",
+  "queries": [
+   "Brindlecombe Cheese Festival 2018 attendance cheesemakers"
+  ]
+ },
+ {
+  "id": "u15",
+  "expected": "unverifiable",
+  "kind": "science",
+  "claim": "Professor Ludmila Faerber's 2019 lecture at the Vossberg Institute argued that medieval bell-founding in Saxony declined after 1340.",
+  "queries": [
+   "Ludmila Faerber Vossberg Institute medieval bell-founding Saxony"
+  ]
+ }
+]
