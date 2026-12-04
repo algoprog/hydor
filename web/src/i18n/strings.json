@@ -1725,6 +1725,8 @@
 "{0} say something different, while other sites say the same.":"web/src/features/browser/Claims.tsx",
 "{0} say something different.":"web/src/features/browser/Claims.tsx",
 "{0} Say what “done” looks like, for example “npm test passes and the upload page handles 2 GB files”.":"web/src/features/session/GoalBar.tsx",
+"{0} says something different, while other sites say the same.":"web/src/features/browser/Claims.tsx",
+"{0} says something different.":"web/src/features/browser/Claims.tsx",
 "{0} schedules":"web/src/features/assistants/AgentsPage.tsx",
 "{0} scores":"web/src/features/research/words.ts",
 "{0} screens":"web/src/features/shots/Review.tsx",

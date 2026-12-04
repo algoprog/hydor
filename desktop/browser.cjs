@@ -1424,8 +1424,16 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       const z = t.wc.getZoomFactor() || 1;
       const x = Number(params.x) / z;
       const y = Number(params.y) / z;
-      const code = `(() => { const sel = 'mark[data-hydor-mark^="claim-"]'; let e = document.elementFromPoint(${x}, ${y}); for (let i = 0; e && e.shadowRoot && i < 32; i++) { const d = e.shadowRoot.elementFromPoint(${x}, ${y}); if (!d || d === e) break; e = d; } let m = e && e.closest && e.closest(sel); if (!m) { const r = globalThis.__hydorReader; if (r && r.root && r.host && r.host.isConnected) { const d = r.root.elementFromPoint(${x}, ${y}); m = d && d.closest && d.closest(sel); } } return m ? String(m.getAttribute('data-hydor-id')) : ''; })()`;
-      const id = await withTimeout(t.wc.executeJavaScriptInIsolatedWorld(1000, [{ code }]), 1000, 'The claim');
+      const sel = 'mark[data-hydor-mark^="claim-"]';
+      const code = `(() => { let e = document.elementFromPoint(${x}, ${y}); for (let i = 0; e && e.shadowRoot && i < 32; i++) { const d = e.shadowRoot.elementFromPoint(${x}, ${y}); if (!d || d === e) break; e = d; } const m = e && e.closest && e.closest('${sel}'); return m ? String(m.getAttribute('data-hydor-id')) : ''; })()`;
+      let id = await withTimeout(t.wc.executeJavaScriptInIsolatedWorld(1000, [{ code }]), 1000, 'The claim');
+      // Reader view's article is a closed shadow root that the server's own world ("naget") holds as __hydorReader: that world
+      // is reached through the page's debugger, by the id the server was given for it.
+      if (!/^c\d{1,2}$/.test(id) && t.nagetWorld) {
+        const inReader = `(() => { const r = globalThis.__hydorReader; if (!r || !r.root || !r.host || !r.host.isConnected) return ''; const d = r.root.elementFromPoint(${x}, ${y}); const m = d && d.closest && d.closest('${sel}'); return m ? String(m.getAttribute('data-hydor-id')) : ''; })()`;
+        const r = await withTimeout(t.dbg.sendCommand('Runtime.evaluate', { contextId: t.nagetWorld, expression: inReader, returnByValue: true }), 1000, 'The claim');
+        id = String(r?.result?.value ?? '');
+      }
       return /^c\d{1,2}$/.test(id) ? id : '';
     } catch {
       return '';
@@ -2314,6 +2322,12 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       const key = pauseKey(t, child || '', p.requestId);
       const r = conn.requests.get(key);
       if (r) (clearTimeout(r.timer), conn.requests.delete(key));
+    }
+    if (!child && method === 'Page.createIsolatedWorld' && p.worldName === 'naget') {
+      // The server's world: claimAt reads reader view's article through it.
+      const r = await t.dbg.sendCommand(method, p, child);
+      t.nagetWorld = r && r.executionContextId;
+      return r;
     }
     return t.dbg.sendCommand(method, p, child);
   }

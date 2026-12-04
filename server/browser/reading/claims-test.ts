@@ -397,7 +397,9 @@ async function main() {
     assert.equal(r1.searches.length, searchesBefore);
     assert.ok(r1.tab.scripts.some((s) => s.includes('claim-supported')), 'its underlines are put back');
     assert.ok(keptClaims(db, first.page, first.hash, Date.now()), 'kept in browser_claim_checks');
+    const scriptsBefore = r1.tab.scripts.length;
     await r1.checks.start(r1.tab, true);
+    assert.ok(r1.tab.scripts.slice(scriptsBefore).some((x) => x.includes('clear') || x.includes('remove')), 'the earlier underlines go while a new check runs');
     await until('again', () => r1.asked.length > before);
     await until('finished', () => !r1.checks.get(r1.tab.url)?.running);
   });

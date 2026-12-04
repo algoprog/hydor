@@ -32941,5 +32941,7 @@
   "{0} say something different.": "{0} dizem algo diferente.",
   "{0} search credits": "{0} créditos de busca",
   "{0} {1} found, none with words to quote.": "{0} {1} encontrada(s), nenhuma com palavras para citar.",
-  "{0}’s allowance ran out, so the check stopped. Not checked: {1}": "A cota de {0} acabou, então a verificação parou. Não verificadas: {1}"
+  "{0}’s allowance ran out, so the check stopped. Not checked: {1}": "A cota de {0} acabou, então a verificação parou. Não verificadas: {1}",
+  "{0} says something different, while other sites say the same.": "{0} diz algo diferente, enquanto outros sites dizem o mesmo.",
+  "{0} says something different.": "{0} diz algo diferente."
 }

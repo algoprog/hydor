@@ -34772,5 +34772,7 @@
   "{0} say something different.": "{0} 的说法不同。",
   "{0} search credits": "{0} 个搜索额度",
   "{0} {1} found, none with words to quote.": "找到 {0} 条{1}，但都没有可引用的原话。",
-  "{0}’s allowance ran out, so the check stopped. Not checked: {1}": "{0} 的额度已用完，检查已停止。未检查：{1}"
+  "{0}’s allowance ran out, so the check stopped. Not checked: {1}": "{0} 的额度已用完，检查已停止。未检查：{1}",
+  "{0} says something different, while other sites say the same.": "{0} 的说法不同，而其他网站的说法一致。",
+  "{0} says something different.": "{0} 的说法不同。"
 }

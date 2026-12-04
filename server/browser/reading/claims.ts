@@ -402,6 +402,8 @@ export class ClaimChecks {
     };
     const started = this.now();
     this.keep(check);
+    // The underlines of an earlier check go while a new one runs.
+    await tab.evaluate(clearScript(MARK_KINDS)).catch(() => {});
     const { result } = this.jobs.start(tab, 'claims', (ctx) => this.run(tab, ctx, check, article));
     result.then(
       () => {

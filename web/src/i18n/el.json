@@ -34775,5 +34775,7 @@
   "{0} say something different.": "{0} λένε κάτι διαφορετικό.",
   "{0} search credits": "{0} πιστώσεις αναζήτησης",
   "{0} {1} found, none with words to quote.": "{0} {1} βρέθηκαν, κανένας με λόγια προς παράθεση.",
-  "{0}’s allowance ran out, so the check stopped. Not checked: {1}": "Το όριο χρήσης του/της {0} εξαντλήθηκε και ο έλεγχος σταμάτησε. Δεν ελέγχθηκαν: {1}"
+  "{0}’s allowance ran out, so the check stopped. Not checked: {1}": "Το όριο χρήσης του/της {0} εξαντλήθηκε και ο έλεγχος σταμάτησε. Δεν ελέγχθηκαν: {1}",
+  "{0} says something different, while other sites say the same.": "Το {0} λέει κάτι διαφορετικό, ενώ άλλοι ιστότοποι λένε το ίδιο.",
+  "{0} says something different.": "Το {0} λέει κάτι διαφορετικό."
 }

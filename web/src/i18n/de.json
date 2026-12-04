@@ -33569,5 +33569,7 @@
   "{0} say something different.": "{0} sagen etwas anderes.",
   "{0} search credits": "{0} Suchguthaben",
   "{0} {1} found, none with words to quote.": "{0} {1} gefunden, keine mit zitierbaren Worten.",
-  "{0}’s allowance ran out, so the check stopped. Not checked: {1}": "Das Kontingent von {0} ist aufgebraucht, daher wurde die Prüfung gestoppt. Nicht geprüft: {1}"
+  "{0}’s allowance ran out, so the check stopped. Not checked: {1}": "Das Kontingent von {0} ist aufgebraucht, daher wurde die Prüfung gestoppt. Nicht geprüft: {1}",
+  "{0} says something different, while other sites say the same.": "{0} sagt etwas anderes, während andere Seiten dasselbe sagen.",
+  "{0} says something different.": "{0} sagt etwas anderes."
 }

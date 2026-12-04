@@ -138,9 +138,9 @@ function whyWords(c: CheckedClaim): string {
     case 'supported':
       return `Two sites say the same, in their own words: ${siteList(w.sites)}.`;
     case 'disputed':
-      return `${siteList(w.sites)} say something different.`;
+      return w.sites.length === 1 ? `${siteList(w.sites)} says something different.` : `${siteList(w.sites)} say something different.`;
     case 'disputed-and-supported':
-      return `${siteList(w.sites)} say something different, while other sites say the same.`;
+      return w.sites.length === 1 ? `${siteList(w.sites)} says something different, while other sites say the same.` : `${siteList(w.sites)} say something different, while other sites say the same.`;
     case 'one-site':
       return `Only one site says the same (${siteList(w.sites)}); two are needed.`;
     case 'few-results':
