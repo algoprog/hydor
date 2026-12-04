@@ -302,7 +302,7 @@ function Start({ tab, onStarted }: { tab: BrowserTab; onStarted: (key: string) =
             }
           }}
           rows={4}
-          placeholder={doing ? (can ? 'For example: fill in the form with my details' : 'Open a page on a website to have it done there') : can ? 'For example: what is this page about?' : 'Open a web page to ask about it'}
+          placeholder={doing ? (can ? 'For example: fill in the form with my details' : 'Open a page on a website to have it done there') : paper ? 'For example: how was it evaluated?' : can ? 'For example: what is this page about?' : 'Open a web page to ask about it'}
           aria-label={doing ? 'What the agent should do on this page' : 'Your question about this page'}
           className="block w-full resize-none bg-transparent px-3.5 pt-3 text-[14px] leading-relaxed outline-none placeholder:text-fg-3"
         />

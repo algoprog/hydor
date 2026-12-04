@@ -128,7 +128,7 @@ h1.title, .body h1, .body h2, .body h3, .body h4, .body h5, .body h6 { line-heig
 `;
 
 function base(c: (typeof PALETTE)[Look], size: number, font: string, look: Look): string {
-  const dim = look === 'dark' ? 'rgba(0, 0, 0, 0.62)' : 'rgba(40, 30, 10, 0.2)';
+  const dim = look === 'dark' ? 'rgba(0, 0, 0, 0.5)' : 'rgba(40, 30, 10, 0.2)';
   return `
 :host { color-scheme: ${c.scheme}; }
 *, *::before, *::after { box-sizing: border-box; }
