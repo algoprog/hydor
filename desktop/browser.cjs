@@ -771,6 +771,16 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       wc.on('did-redirect-navigation', (_e, url, _inPlace, isMainFrame) => {
         if (isMainFrame) redirected(url);
       });
+      // An address typed or opened by the app (no link was followed): it starts here, and a redirect rule sends it on at once.
+      // (Not from inside the event: a load started there is overtaken by the one that is starting.) Only if no other has started since.
+      let lastStart = '';
+      wc.on('did-start-navigation', (d) => {
+        if (!d.isMainFrame || d.isSameDocument) return;
+        const url = (lastStart = d.url);
+        setTimeout(() => {
+          if (lastStart === url && !wc.isDestroyed()) redirected(url);
+        }, 0);
+      });
       wc.on('did-navigate-in-page', (_e, url, isMainFrame) => {
         if (!isMainFrame) return;
         if (!redirected(url)) tweaks.again(wc);

@@ -134,7 +134,20 @@
     return null;
   }
 
-  const api = { patternRegex, matchesAny, normalizeSite, siteOfAddress, modeFor, unwrapAddress, pageFor, first, addressOf };
+  /**
+   * A rule for a selector, strong enough to win over the page's own rules for the same elements: the sheets are the page's own cascade (an
+   * author origin, because Electron cannot take a user-origin sheet out again), so the selector gets the weight of two ids and the
+   * declaration is `!important`. Only an inline `!important` of the page's own beats it.
+   */
+  function rule(sel, decl) {
+    const boost = ':root:not(#_h):not(#_h)';
+    const body = decl || 'display: none !important';
+    // A list of selectors goes in :is(), which drops the ones a browser does not know and keeps the rest; a pseudo-element cannot go in it.
+    const target = sel.indexOf('::') >= 0 ? sel : ':is(' + sel + ')';
+    return boost + ' ' + target + ' { ' + body + '; }\n';
+  }
+
+  const api = { patternRegex, matchesAny, normalizeSite, siteOfAddress, modeFor, unwrapAddress, pageFor, first, addressOf, rule };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.__serpCore = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

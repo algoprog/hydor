@@ -4,8 +4,10 @@
 // app's window: an agent's tab watched and used through the messages the window's page sends, and your own tab shown.
 // A third run (desktop/scripts/extensions-check.cjs) checks Chrome extensions in your own browser: small extensions of its
 // own get the tab you see, new tabs, downloads, a side panel and a popup when their buttons are pressed.
-//   node desktop/scripts/browser-selftest.mjs [--no-ipc] [--only-ipc] [--only-ext]
-// --no-ipc leaves out the window check only; --only-ipc and --only-ext run just that one.
+// A fourth run (desktop/scripts/tweaks-check.cjs) checks site tweaks and clean search results in real tabs: what a frame's preload hides
+// before the page's first script, for your own tab, an agent's and a private one, the redirects, the counts and the right-click menu's items.
+//   node desktop/scripts/browser-selftest.mjs [--no-ipc] [--only-ipc] [--only-ext] [--only-tweaks]
+// --no-ipc leaves out the window check only; --only-ipc, --only-ext and --only-tweaks run just that one.
 // Needs `electron` in desktop/node_modules (npm ci there) and, without a display, xvfb-run (Linux). It builds the
 // check into dist/dev, so run it in a checkout.
 import { spawn, spawnSync } from 'node:child_process';
@@ -72,7 +74,7 @@ function run(argv, env, ms) {
 
 let failed = false;
 
-const only = args.includes('--only-ipc') || args.includes('--only-ext');
+const only = args.includes('--only-ipc') || args.includes('--only-ext') || args.includes('--only-tweaks');
 
 if (!only) {
   console.log('Building the browser check...');
@@ -94,7 +96,7 @@ if (!only) {
   }
 }
 
-if (!args.includes('--no-ipc') && !args.includes('--only-ext')) {
+if (!args.includes('--no-ipc') && !args.includes('--only-ext') && !args.includes('--only-tweaks')) {
   console.log('\nRunning the window check in the desktop app...');
   const env = { ...envFor('ipc'), HYDOR_PRELOAD: path.join(desktop, 'preload.cjs') };
   fs.mkdirSync(env.DATA_DIR, { recursive: true });
@@ -106,7 +108,19 @@ if (!args.includes('--no-ipc') && !args.includes('--only-ext')) {
   }
 }
 
-if (!args.includes('--only-ipc')) {
+if (!args.includes('--only-ipc') && !args.includes('--only-ext')) {
+  console.log('\nRunning the site tweaks check in the desktop app...');
+  const env = { ...envFor('tweaks'), HYDOR_PRELOAD: path.join(desktop, 'preload.cjs') };
+  fs.mkdirSync(env.DATA_DIR, { recursive: true });
+  const r = await run([path.join(desktop, 'scripts/tweaks-check.cjs'), `--user-data-dir=${path.join(tmp, 'user-tweaks')}`, ...flags], env, 4 * 60_000);
+  process.stdout.write(r.out);
+  if (r.code !== 0) {
+    failed = true;
+    console.log(`\nThe site tweaks check failed (exit ${r.code}).`);
+  }
+}
+
+if (!args.includes('--only-ipc') && !args.includes('--only-tweaks')) {
   console.log('\nRunning the extensions check in the desktop app...');
   const env = { ...envFor('ext'), HYDOR_PRELOAD: path.join(desktop, 'preload.cjs') };
   fs.mkdirSync(env.DATA_DIR, { recursive: true });

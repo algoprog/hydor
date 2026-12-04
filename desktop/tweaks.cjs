@@ -46,7 +46,8 @@ const hostOf = (url) => {
 function bucketOf(pattern) {
   const m = /^(?:\*|https?|wss?):\/\/([^/?#]*)/.exec(String(pattern));
   if (!m) return null;
-  const host = m[1].toLowerCase();
+  // A port in a pattern is checked by the pattern (patternRegex); the bucket is by name.
+  const host = m[1].toLowerCase().replace(/:\d+$/, '');
   if (host === '*' || host.endsWith('.*')) return { any: true };
   if (host.startsWith('*.')) return { suffix: host.slice(2) };
   return { exact: host };
@@ -109,7 +110,7 @@ function compile(msg) {
       else if (r.kind === 'hide' && Array.isArray(r.selectors)) {
         const sels = r.selectors.filter(selectorOk).slice(0, 200);
         // One rule for each selector: one a page's browser does not take must not stop the others.
-        for (const s of sels) css += `${s} { display: none !important; }\n`;
+        for (const s of sels) css += core.rule(s);
         if (sels.length) counted.push({ id: t.id, i, selectors: sels });
       } else if (r.kind === 'redirect' && r.from && r.to) out.redirects.push({ id: t.id, regexes, from: String(r.from), to: String(r.to) });
     });
@@ -283,7 +284,7 @@ function createTweaks({ log, dir, tabOf, onCount, onReport, now = Date.now }) {
         serp = { engine: page.engine, rules: page.rules, never: lookup.never, first: lookup.first };
         // What the layout hides whole goes in with the first answer: the sheet is in before the first paint.
         const hide = [...(lookup.hideAi ? page.ai : []), ...(lookup.hideSponsored ? page.sponsored : [])];
-        for (const s of hide) css += `${s} { display: none !important; }\n`;
+        for (const s of hide) css += core.rule(s);
         break;
       }
     }

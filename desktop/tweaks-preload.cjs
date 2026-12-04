@@ -7,8 +7,10 @@
 //      the hide rules of Hide AI overviews and Hide sponsored results, on a search engine's results page), the selectors whose
 //      matches are counted, and, on a results page, the layout and the person's two lists. `{ off: true }` when there is nothing
 //      to do here: an agent's tab, a site with no tweak, a page that is not a results page. Most frames end here.
-//   2. `webFrame.insertCSS(…, { cssOrigin: 'user' })` puts the sheet in at document start (the page's Content-Security-Policy does
-//      not apply to it). A style sheet cannot run code or fetch anything: the app refuses one that could.
+//   2. `webFrame.insertCSS(…)` puts the sheet in at document start (the page's Content-Security-Policy does not apply to it). It is an
+//      author-origin sheet, with selectors made strong enough to win over the page's own (serp-core.cjs `rule`): Electron cannot take a
+//      user-origin sheet out again, and a tweak that stops applying (the page went to another address, or the person switched it off)
+//      has to be taken out. A style sheet cannot run code or fetch anything: the app refuses one that could.
 //   3. On a results page (main frame only) a MutationObserver reads each result as it is added, takes its real address (the one
 //      the layout's `url` sources and `unwrap` find, not the engine's redirect), and marks it for the sheet: `data-hydor-serp`
 //      is `hidden` (a site of Never show), `first` (a site of Show first) or `pending` (hidden until its link has been parsed,
@@ -36,14 +38,14 @@
   const insert = (text) => {
     if (!text) return;
     try {
-      const k = webFrame.insertCSS(text, { cssOrigin: 'user' });
+      const k = webFrame.insertCSS(text);
       if (k) keys.push(k);
     } catch {}
   };
   const insertOne = (text) => {
     if (!text) return null;
     try {
-      return webFrame.insertCSS(text, { cssOrigin: 'user' }) || null;
+      return webFrame.insertCSS(text) || null;
     } catch {
       return null;
     }
@@ -86,7 +88,7 @@
     let observer = null;
     const own = location.hostname.toLowerCase();
 
-    const hideSheet = '[data-hydor-serp="hidden"], [data-hydor-serp="pending"] { display: none !important; }';
+    const hideSheet = core.rule('[data-hydor-serp="hidden"], [data-hydor-serp="pending"]');
     hiddenKey = insertOne(hideSheet);
 
     const ruleOf = (el) => {
@@ -214,8 +216,8 @@
         removeSheet(hiddenKey);
         hiddenKey = null;
         // Still hidden while pending; only what the lists hide shows, dimmed.
-        hiddenKey = insertOne('[data-hydor-serp="pending"] { display: none !important; }');
-        dimKey = insertOne('[data-hydor-serp="hidden"] { opacity: 0.4 !important; }');
+        hiddenKey = insertOne(core.rule('[data-hydor-serp="pending"]'));
+        dimKey = insertOne(core.rule('[data-hydor-serp="hidden"]', 'opacity: 0.4 !important'));
       } else {
         removeSheet(hiddenKey);
         removeSheet(dimKey);
