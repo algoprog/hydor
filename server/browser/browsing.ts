@@ -1299,8 +1299,8 @@ export function browsingRoutes(d: Deps) {
     const since = sinceOf(B(req).since);
     if (history !== true && cookies !== true && cache !== true) throw new HttpError(400, 'Pick what to clear: history, cookies or cache');
     const removed = history === true ? clearHistory(db, since) : 0;
-    // The switches kept for sites go with all of their data (site-memory.ts).
-    if (cookies === true && since === undefined) clearSiteMemory(db);
+    // The switches kept for sites go with their site data (site-memory.ts), which the app clears for all time.
+    if (cookies === true) clearSiteMemory(db);
     // The list of what was downloaded goes with the history, for the same time (the files stay where they were saved).
     if (history === true) {
       clearDownloads(db, since);
