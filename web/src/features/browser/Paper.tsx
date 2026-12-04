@@ -11,6 +11,7 @@ import { go } from '../../lib/nav';
 import { toast, toastError } from '../../lib/store';
 import { Button, cx, Segmented, Switch, Throbber } from '../../components/ui';
 import { LOCALE } from '../../i18n/locale';
+import { tr } from '../../i18n/runtime';
 import { Select } from '../settings/kit';
 import { citedBy, lookUpPaper, newTab, paperOf, savePaper, savePrefs, usePrefs } from './browsing';
 import { Note, Panel } from './Panel';
@@ -79,7 +80,7 @@ function Record({ p }: { p: PaperPanel }) {
           <span translate="no">{names.join(', ')}</span>
           {names.length < r.authors.length && (
             <button type="button" className="ml-1 text-accent hover:underline" onClick={() => setAll(true)}>
-              and {r.authors.length - names.length} more
+              {tr(`and ${r.authors.length - names.length} more`)}
             </button>
           )}
         </div>
@@ -102,7 +103,7 @@ function Record({ p }: { p: PaperPanel }) {
         <div>
           <button type="button" aria-expanded={more} onClick={() => setMore((m) => !m)} className="flex items-center gap-1 text-[12.5px] text-fg-2 hover:text-fg">
             {more ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-            Abstract
+            <span>Abstract</span>
           </button>
           {more && (
             <p translate="no" className="mt-1 text-[12.5px] leading-relaxed text-fg-2">
@@ -409,9 +410,7 @@ function Body({ tab, onAsk }: { tab: BrowserTab; onAsk: (tab: BrowserTab, title:
       {p.same && (
         <div className="mx-4 mb-2 rounded-lg bg-accent-soft px-3 py-2 text-[12.5px] text-accent">
           {p.same.project ? (
-            <>
-              Already in <span translate="no">{p.same.project}</span>
-            </>
+            <span translate="no">{tr(`Already in ${p.same.project}`)}</span>
           ) : (
             'Already in your Reading list'
           )}

@@ -1,5 +1,6 @@
 // A tab of your own browsing for the reading features' tests: a page of a small local server in a real headless Chromium,
 // with what the server side asks of a tab (evaluate in the page, its reader copy). Not a test itself.
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -104,7 +105,7 @@ export async function withPage(name: string, pages: Record<string, TestPage>, ru
         await send('Page.navigate', { url });
         for (let i = 0; ; i++) {
           if (await evaluate<boolean>(`location.href === ${JSON.stringify(url)} && document.readyState === 'complete'`).catch(() => false)) break;
-          if (i > 200) throw new Error('the page did not load');
+          assert.ok(i <= 200, 'the page did not load');
           await new Promise((r) => setTimeout(r, 25));
         }
         Object.assign(tab, { url, title: await evaluate<string>('document.title'), loadedAt: tab.loadedAt + 1, lang: undefined, translation: undefined, readerOn: false, reading: undefined, terms: undefined, paper: undefined });
