@@ -44,6 +44,7 @@ Claude Code、Codex、Grok Build、Antigravity CLI（Google AIプラン）は、
 - 「No usage limits reported for this plan」。
 - エラーと**設定でサインインを確認してください**。
 - 最新の読み取りに失敗したときは「Showing the last known numbers: …」。
+- Antigravity CLI では「Antigravity CLI を再び使うには、このアカウントを確認するよう Google から求められています。」と、確認のための Google のページを開く**アカウントを確認**、確認後にプランを読み直す**もう一度チェック**。
 
 ## 上限に達したときの動作
 

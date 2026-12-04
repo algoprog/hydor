@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AlertTriangle, Coins, TrendingUp } from 'lucide-react';
+import { AlertTriangle, Coins, ExternalLink, TrendingUp } from 'lucide-react';
 import type { AccountAgent, AgentAccount, AgentUsage, UsageWindow } from '@shared/types';
 import { ago, compact, pct, untilText } from '../../lib/format';
 import { go } from '../../lib/nav';
@@ -31,6 +31,28 @@ function WindowRow({ w }: { w: UsageWindow }) {
       <div className="mt-1 flex justify-between gap-3 text-[11.5px] text-fg-3">
         <span>{left == null ? '' : <Count value={left} format={(n) => `${pct(n)} left`} />}</span>
         <span title={w.resetsAt ? new Date(w.resetsAt).toLocaleString(LOCALE) : ''}>{w.resetsAt ? `resets ${untilText(w.resetsAt)}` : ''}</span>
+      </div>
+    </div>
+  );
+}
+
+/** Google wants the account verified before Antigravity CLI works again: its page, then the plan read again here. */
+function VerifyAccount({ url, className }: { url: string; className?: string }) {
+  const reading = useUsage((s) => s.reading);
+  const read = useUsage((s) => s.readAntigravity);
+  return (
+    <div className={cx('rounded-lg border border-warn/30 bg-warn/5 px-3 py-2.5 text-[12.5px]', className)}>
+      <div className="flex items-start gap-2 text-warn">
+        <AlertTriangle size={13} className="mt-0.5 shrink-0" />
+        <span className="min-w-0">Google asks you to verify this account before Antigravity CLI works again.</span>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-fg px-3 text-[13px] font-medium text-bg hover:opacity-90">
+          <ExternalLink size={13} /> Verify your account
+        </a>
+        <Button size="sm" variant="ghost" icon={<RefreshIcon size={14} busy={reading} />} onClick={() => read(true).catch(() => {})} disabled={reading}>
+          Check again
+        </Button>
       </div>
     </div>
   );
@@ -73,7 +95,7 @@ function Card({ u, agent, account, reading }: { u: AgentUsage | null; agent: Acc
         </div>
       ) : !u.ok && !u.windows.length ? (
         <div className="rounded-lg border border-err/30 bg-err/5 px-3 py-2.5 text-[12.5px]">
-          <div className="text-err">{u.error ?? 'Usage is unavailable'}</div>
+          <div className="text-err [overflow-wrap:anywhere]">{u.error ?? 'Usage is unavailable'}</div>
           <button className="mt-1 text-accent hover:underline" onClick={() => go(acp ? '/settings?s=accounts' : '/settings')}>
             Check the sign-in in Settings
           </button>
@@ -81,6 +103,7 @@ function Card({ u, agent, account, reading }: { u: AgentUsage | null; agent: Acc
       ) : (
         <>
           <LimitBanner agent={agent} account={account?.id ?? OWN_ACCOUNT} className="mb-2" alone />
+          {u.verifyUrl && <VerifyAccount url={u.verifyUrl} className="mb-2" />}
           <div className="divide-y divide-line">
             {u.windows.map((w) => (
               <WindowRow key={w.id} w={w} />
@@ -88,8 +111,8 @@ function Card({ u, agent, account, reading }: { u: AgentUsage | null; agent: Acc
             {!u.windows.length &&
               (reading ? (
                 <div className="py-3 text-[12.5px] text-fg-3">Reading how much of the plan is left…</div>
-              ) : u.account || acp ? (
-                <div className="py-3 text-[12.5px] text-fg-3">{u.note ?? (grok && (u.credits || u.extra) ? 'No weekly limit reported for this plan.' : 'No usage limits reported for this plan.')}</div>
+              ) : u.verifyUrl ? null : u.account || acp ? (
+                <div className="py-3 text-[12.5px] text-fg-3 [overflow-wrap:anywhere]">{u.note ?? (grok && (u.credits || u.extra) ? 'No weekly limit reported for this plan.' : 'No usage limits reported for this plan.')}</div>
               ) : (
                 <div className="py-3 text-[12.5px] text-fg-3">
                   Not signed in.{' '}
@@ -152,7 +175,7 @@ function Card({ u, agent, account, reading }: { u: AgentUsage | null; agent: Acc
               />
             </div>
           )}
-          {u.error && (!u.ok || u.windows.length > 0) && <div className="mt-2 text-[11.5px] text-warn">Showing the last known numbers: {u.error}</div>}
+          {u.error && !u.verifyUrl && (!u.ok || u.windows.length > 0) && <div className="mt-2 text-[11.5px] text-warn [overflow-wrap:anywhere]">Showing the last known numbers: {u.error}</div>}
         </>
       )}
     </section>

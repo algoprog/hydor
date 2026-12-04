@@ -369,6 +369,7 @@ export function planLines(a: AgentUsage, look: Look): string[] {
   out.push(...columns(rows));
   if (a.credits && a.agent === 'antigravity') out.push(p.dim(`  AI credits: ${a.credits.balance ?? 0}`));
   if (a.error) out.push(p.dim(`  Last known numbers: ${a.error}`));
+  if (a.verifyUrl) out.push(`  Verify your account: ${a.verifyUrl}`);
   if (a.extra?.enabled && a.extra.used != null) out.push(p.dim(`  Extra usage: ${a.extra.used}${a.extra.monthlyLimit ? ` of ${a.extra.monthlyLimit}` : ''} ${a.extra.currency ?? ''}`.trimEnd()));
   return out;
 }

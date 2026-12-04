@@ -31599,5 +31599,7 @@
   "{0}: coach": "{0} : entraîneur",
   "{0}: substitutes": "{0} : remplaçants",
   "{0}px past the card": "{0} px au-delà de la carte",
-  "{0}× its width": "{0} × sa largeur"
+  "{0}× its width": "{0} × sa largeur",
+  "Google asks you to verify this account before Antigravity CLI works again.": "Google vous demande de vérifier ce compte avant de pouvoir utiliser à nouveau Antigravity CLI.",
+  "Verify your account": "Vérifier votre compte"
 }

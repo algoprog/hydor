@@ -876,6 +876,8 @@ export interface AgentUsage {
   windows: UsageWindow[];
   /** A plain line for when there are no windows to draw (Grok Build: "Usage limits are managed by your team."). */
   note?: string;
+  /** The maker's page for verifying the account, which the program waits for before it works again (Antigravity CLI: Google's account check). */
+  verifyUrl?: string;
   credits?: { balance?: string; unlimited?: boolean; hasCredits?: boolean } | null;
   /** Limit resets the account holds: Codex reset credits, Claude reset grants. */
   resetCredits?: { available: number; items: LimitReset[]; nextAvailableAt?: number; cooldownUntil?: number } | null;
