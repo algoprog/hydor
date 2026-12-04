@@ -1873,6 +1873,7 @@ app.whenReady().then(async () => {
       for (const keep of ['save-image-library', 'highlight', 'translate-selection', 'bookmark', 'read-later', 'search']) assert.ok(rich.includes(keep), `${keep} stays`);
       for (const none of ['watch-part', 'watch-page']) assert.ok(!rich.includes(none), `a private tab is never watched (${none})`);
       assert.ok(!ids(browser.menuTemplate(shown, { ...baseParams, hydorProduct: true })).includes('check-product'), 'a private tab has no Check this product');
+      assert.ok(!ids(browser.menuTemplate(shown, { ...baseParams, hydorReading: { article: true, original: false }, hydorClaim: 'c1' })).some((i) => i === 'check-claims' || i === 'show-claim'), 'a private tab has no Check claims');
       let mark = events.length;
       link.find((i) => i.id === 'open-link').click();
       const att = await waitEvent('Target.attachedToTarget', (m) => events.indexOf(m) >= mark && m.params.targetInfo.browserContextId === browserContextId);
@@ -2213,6 +2214,26 @@ app.whenReady().then(async () => {
       changed.find((i) => i.id === 'show-original').click();
       await until(async () => (await page('__cmds.length')) === n + 2, 3000, 'the reading commands');
       assert.deepEqual((await page('__cmds')).slice(-2), [{ cmd: 'simplify', target: t.id }, { cmd: 'show-original', target: t.id }]);
+    });
+
+    await check('Check claims: an item after Simpler words on a page with an article, Show this check on an underlined claim; neither in a private tab or on picked words; both ask the app', async () => {
+      const t = ownT();
+      const eng = { name: 'Google', template: 'https://www.google.com/search?q=%s', translateTo: 'de' };
+      const at = (hydorReading, more = {}, tab = t) => browser.menuTemplate(tab, { ...baseParams, ...(hydorReading ? { hydorReading } : {}), ...more }, eng);
+      const article = at({ article: true, original: false });
+      assert.deepEqual(ids(article).slice(3, 6), ['translate-page', 'simplify-page', 'check-claims']);
+      assert.equal(article.find((i) => i.id === 'check-claims').label, 'Check claims');
+      assert.ok(!ids(at({ article: false, original: false })).includes('check-claims'), 'no article');
+      assert.ok(!ids(at({ article: true, original: false }, { selectionText: 'x' })).includes('check-claims'), 'not on words picked');
+      assert.ok(!ids(at({ article: true, original: true })).includes('check-claims'), 'not while the words are another’s');
+      const marked = at(null, { hydorClaim: 'c2' });
+      assert.equal(marked.find((i) => i.id === 'show-claim').label, 'Show this check');
+      assert.ok(!ids(at(null)).includes('show-claim'));
+      const n = await page('__cmds.length');
+      article.find((i) => i.id === 'check-claims').click();
+      marked.find((i) => i.id === 'show-claim').click();
+      await until(async () => (await page('__cmds.length')) === n + 2, 3000, 'the claims commands');
+      assert.deepEqual((await page('__cmds')).slice(-2), [{ cmd: 'check-claims', target: t.id }, { cmd: 'show-claim', target: t.id, id: 'c2' }]);
     });
 
     await check('the link bubble: shown over the bottom left corner of the page with the address, to the right while the mouse is there, in front of the page, and gone when the address is empty or the page is taken away', async () => {

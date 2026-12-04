@@ -70,6 +70,7 @@ import { clearPick, useTabPick } from './tabPick';
 import { askAboutTab, BrowserAskPanel, canDoOn, doOnTab, forgetAsk, pickForAsk, useAskMode } from './BrowserAsk';
 import { PaperModePanel, usePaperUI } from './Paper';
 import { pressCheck, ShopCheckPanel, useCheckUI } from './ShopCheck';
+import { ClaimsPanel, pressClaims, showClaim, useClaimsUI } from './Claims';
 import { TweakPanel } from './TweakPanel';
 import { useTweakUI } from './tweaks';
 import { toggleBookmark } from './BookmarkBar';
@@ -155,9 +156,9 @@ import { noteDefaultOffer, useDefaultBrowserState } from './defaultBrowser';
 import { TabMenu } from './TabStrip';
 import { hostOf, listenBrowser, loadBrowser, useBrowser } from './store';
 
-type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'watches' | 'extensions' | 'downloads' | 'grab' | 'permissions' | 'history' | 'highlights' | 'passwords' | 'settings' | 'shortcuts' | 'paper' | 'check' | 'tweak';
+type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'watches' | 'extensions' | 'downloads' | 'grab' | 'permissions' | 'history' | 'highlights' | 'passwords' | 'settings' | 'shortcuts' | 'paper' | 'check' | 'claims' | 'tweak';
 const isPanel = (v: unknown): v is PanelId =>
-  v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'watches' || v === 'extensions' || v === 'downloads' || v === 'grab' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'passwords' || v === 'settings' || v === 'shortcuts' || v === 'paper' || v === 'check' || v === 'tweak';
+  v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'watches' || v === 'extensions' || v === 'downloads' || v === 'grab' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'passwords' || v === 'settings' || v === 'shortcuts' || v === 'paper' || v === 'check' || v === 'claims' || v === 'tweak';
 /** The watch a note led to, from the address (?watch=), which is then used up. */
 function takeMarked(p: URLSearchParams) {
   const id = p.get('watch');
@@ -614,6 +615,16 @@ function OwnBrowser() {
     setClearAt(false);
     openPanel(panel === 'paper' && was.page === paperPage ? null : 'paper');
   }, [paperPress]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Check claims (the page's right-click menu, reader view's Aa panel) and Show this check on an underline open its column.
+  const claimsPress = useClaimsUI((s) => s.at);
+  const claimsBefore = useRef(claimsPress);
+  useEffect(() => {
+    if (claimsPress === claimsBefore.current) return;
+    claimsBefore.current = claimsPress;
+    setClearAt(false);
+    setImageJob((prev) => (discardJob(prev), null));
+    openPanel('claims');
+  }, [claimsPress]); // eslint-disable-line react-hooks/exhaustive-deps
   // Check this product (the price chip's popover, the page's right-click menu) opens its column.
   const checkPress = useCheckUI((s) => s.at);
   const checkBefore = useRef(checkPress);
@@ -822,6 +833,13 @@ function OwnBrowser() {
           const t = st.current.view?.tabs.find((x) => x.id === c.target);
           // Nothing of a private tab is read or sent (the desktop app has no such item there either).
           if (t && !t.private) pressCheck(t.id);
+        } else if (c.cmd === 'check-claims') {
+          const t = st.current.view?.tabs.find((x) => x.id === c.target);
+          // Nothing of a private tab is read or sent (the desktop app has no such item there either).
+          if (t && !t.private) void pressClaims(t.id);
+        } else if (c.cmd === 'show-claim') {
+          const t = st.current.view?.tabs.find((x) => x.id === c.target);
+          if (t && !t.private) showClaim(t.id, c.id);
         } else if (c.cmd === 'grab') {
           const t = st.current.view?.tabs.find((x) => x.id === c.target);
           // A private tab downloads nothing in one go (the desktop app has no such item there either).
@@ -1092,6 +1110,8 @@ function OwnBrowser() {
         <PaperModePanel tab={tab} onAsk={askPaper} onClose={close} />
       ) : panel === 'check' ? (
         <ShopCheckPanel tab={tab} onClose={close} />
+      ) : panel === 'claims' ? (
+        <ClaimsPanel tab={tab} onClose={close} />
       ) : panel === 'tweak' ? (
         <TweakPanel tab={tab} onClose={close} />
       ) : (

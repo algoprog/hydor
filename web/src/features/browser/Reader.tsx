@@ -6,6 +6,7 @@ import { BookOpenText, Minus, Plus, Type } from 'lucide-react';
 import { READER_DEFAULTS, type BrowserTab, type ReaderPrefs } from '@shared/browser';
 import { cx, IconButton, Popover, Segmented } from '../../components/ui';
 import { savePrefs, setReader, usePrefs } from './browsing';
+import { ReaderClaims } from './Claims';
 import { ReaderAids } from './Simplify';
 
 const MIN_SIZE = 14;
@@ -94,6 +95,7 @@ export function ReaderButtons({ tab }: { tab: BrowserTab }) {
                 />
               </div>
               {!tab.private && <ReaderAids tab={tab} prefs={r} save={saveReader} />}
+              {!tab.private && <ReaderClaims tab={tab} />}
             </div>
           </Popover>
         </>

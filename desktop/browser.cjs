@@ -1406,6 +1406,23 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     }
   }
 
+  /**
+   * Whether the click is on an underlined claim (Check claims): its id (c1, c2…), in the page or in reader view's article
+   * (a closed shadow root, which our world holds as __hydorReader).
+   */
+  async function claimAt(t, params) {
+    try {
+      const z = t.wc.getZoomFactor() || 1;
+      const x = Number(params.x) / z;
+      const y = Number(params.y) / z;
+      const code = `(() => { const sel = 'mark[data-hydor-mark^="claim-"]'; let e = document.elementFromPoint(${x}, ${y}); for (let i = 0; e && e.shadowRoot && i < 32; i++) { const d = e.shadowRoot.elementFromPoint(${x}, ${y}); if (!d || d === e) break; e = d; } let m = e && e.closest && e.closest(sel); if (!m) { const r = globalThis.__hydorReader; if (r && r.root && r.host && r.host.isConnected) { const d = r.root.elementFromPoint(${x}, ${y}); m = d && d.closest && d.closest(sel); } } return m ? String(m.getAttribute('data-hydor-id')) : ''; })()`;
+      const id = await withTimeout(t.wc.executeJavaScriptInIsolatedWorld(1000, [{ code }]), 1000, 'The claim');
+      return /^c\d{1,2}$/.test(id) ? id : '';
+    } catch {
+      return '';
+    }
+  }
+
   /** Whether a click is on words or a picture: what "Watch this part…" can take. */
   async function partAt(t, params) {
     try {
@@ -1566,6 +1583,11 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       items.push({ id: 'remove-highlight', label: 'Remove highlight', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'unhighlight', id: params.hydorHighlight, url: page }) });
       sep();
     }
+    // Where a claim of Check claims is underlined (popupMenu looked): its check in the column.
+    if (params.hydorClaim && marksOn(page) && !isPrivate) {
+      items.push({ id: 'show-claim', label: 'Show this check', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'show-claim', target: slotOf(t), id: params.hydorClaim }) });
+      sep();
+    }
     if (!params.isEditable && !text) {
       const nav = wc.navigationHistory;
       items.push({ id: 'back', label: 'Back', enabled: nav.canGoBack(), click: () => nav.goBack() });
@@ -1579,6 +1601,8 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
         else {
           items.push({ id: 'translate-page', label: 'Translate this page', args: { lang: String(eng.translateTo || engine.translateTo || '') }, click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'translate', target: slotOf(t) }) });
           if (r && r.article) items.push({ id: 'simplify-page', label: 'Simpler words', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'simplify', target: slotOf(t) }) });
+          // Searches the article's claims on other sites (only where the server finds an article; never in a private tab).
+          if (r && r.article && !isPrivate) items.push({ id: 'check-claims', label: 'Check claims', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'check-claims', target: slotOf(t) }) });
         }
       }
       sep();
@@ -1692,6 +1716,10 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     const hl = marksOn(here) && !params.isEditable ? await highlightAt(t, params) : '';
     if (t.gone || t.wc.isDestroyed()) return;
     if (hl) params = { ...params, hydorHighlight: hl };
+    // Whether it is on an underlined claim (never in a private tab: nothing is checked there).
+    const claim = !t.ctx.private && marksOn(here) && !params.isEditable ? await claimAt(t, params) : '';
+    if (t.gone || t.wc.isDestroyed()) return;
+    if (claim) params = { ...params, hydorClaim: claim };
     // Whether the page has files to download in one go (never asked in a private tab).
     if (!t.ctx.private && !t.offscreen && web(here) && (await hasFiles(t))) params = { ...params, hydorFiles: true };
     if (t.gone || t.wc.isDestroyed()) return;
