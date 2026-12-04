@@ -31,6 +31,7 @@ import {
   useRecoveryKey,
   vaultKeyState,
   type Sealer,
+  vaultKeyAnswers,
 } from './vault-key.ts';
 import { keyFile, keyId, readSecret, saveSecret, sealedFile, vaultTables, VaultLocked } from './vault.ts';
 
@@ -64,7 +65,11 @@ if (process.env.VAULT_KEY_CHILD) {
     out.status = (e as VaultLocked).status;
   }
   process.stdout.write(`${JSON.stringify(out)}\n`);
-  process.exit(0);
+  // The app's own questions (what its page asks through the window's bridge): answered until the app stops this server.
+  if (!process.env.VAULT_KEY_APP_ASK) process.exit(0);
+  vaultKeyAnswers();
+  // Nothing of the tests below runs here: the channel keeps this server up until the app stops it.
+  await new Promise(() => {});
 }
 
 let failed = 0;
@@ -421,18 +426,32 @@ await check('a server without the app on a sealed folder: locked with the fix in
 // ---- the real channel: this file forked as the desktop app's server ---------------------------------------------------
 
 /** Runs this file as a server the app started (with the channel, answered by `sealer`), or one without it. */
-function child(o: { db: string; save?: string; sealer?: Sealer & { store(): Promise<unknown> }; channel: boolean }): Promise<{ out: Record<string, unknown>; asked: string[]; sent: string[] }> {
-  const env: NodeJS.ProcessEnv = { ...process.env, VAULT_KEY_CHILD: '1', VAULT_KEY_DB: o.db, HYDOR_DESKTOP: 'linux', HYDOR_DESKTOP_APP: '/tmp/hydor-test-app', ...(o.save ? { VAULT_KEY_SAVE: o.save } : {}) };
+function child(o: { db: string; save?: string; sealer?: Sealer & { store(): Promise<unknown> }; channel: boolean; appAsks?: { what: string; [k: string]: unknown }[] }): Promise<{ out: Record<string, unknown>; asked: string[]; sent: string[]; answers: Record<string, unknown>[] }> {
+  const env: NodeJS.ProcessEnv = { ...process.env, VAULT_KEY_CHILD: '1', VAULT_KEY_DB: o.db, HYDOR_DESKTOP: 'linux', HYDOR_DESKTOP_APP: '/tmp/hydor-test-app', ...(o.save ? { VAULT_KEY_SAVE: o.save } : {}), ...(o.appAsks ? { VAULT_KEY_APP_ASK: '1' } : {}) };
   const script = process.argv[1];
   const asked: string[] = [];
   const sent: string[] = [];
+  const answers: Record<string, unknown>[] = [];
   return new Promise((resolve, reject) => {
     const c = o.channel ? fork(script, [], { env, stdio: ['ignore', 'pipe', 'pipe', 'ipc'] }) : spawn(process.execPath, [script], { env, stdio: ['ignore', 'pipe', 'pipe'] });
     let text = '';
     let errText = '';
-    c.stdout!.on('data', (d) => (text += d));
+    // The app asks its questions once the server is up (its first line), one at a time, then stops it.
+    const appAsk = (i: number) => {
+      if (!o.appAsks || i >= o.appAsks.length) return void c.kill();
+      c.send!({ ...o.appAsks[i], type: 'app-ask', id: `q${i}` });
+    };
+    c.stdout!.on('data', (d) => {
+      const first = !text.includes('\n');
+      text += d;
+      if (first && text.includes('\n') && o.appAsks) appAsk(0);
+    });
     c.stderr!.on('data', (d) => (errText += d));
     c.on('message', async (m: { type: string; id: string; what: string; text?: string; blob?: string }) => {
+      if (m?.type === 'app-answer') {
+        answers.push(m as unknown as Record<string, unknown>);
+        return appAsk(answers.length);
+      }
       if (m?.type !== 'ask') return;
       asked.push(m.what);
       const s = o.sealer!;
@@ -443,7 +462,7 @@ function child(o: { db: string; save?: string; sealer?: Sealer & { store(): Prom
     });
     c.on('exit', () => {
       try {
-        resolve({ out: JSON.parse(text.trim().split('\n').pop()!), asked, sent });
+        resolve({ out: JSON.parse(text.trim().split('\n').pop()!), asked, sent, answers });
       } catch {
         reject(new Error(`the child said: ${text}${errText}`));
       }
@@ -474,6 +493,22 @@ await check('the real channel: the desktop server asks the app at its start, and
   assert.match(String(third.out.error), /runs without the app\. Open the Hydor app/);
   assert.ok(!fs.existsSync(keyFile()));
   assert.ok(fs.existsSync(path.join(dir, HEADLESS_FILE)), 'it said it used the folder without the app');
+});
+
+await check('the real channel, the other way: the app asks the server (its page’s Save a recovery key), and an answer’s own id comes back whole', async () => {
+  fresh();
+  const db = path.join(dir, 'app-ask.db');
+  const s = store('gnome_libsecret', 'app-ask');
+  const r = await child({ db, save: 'v', sealer: s.sealer, channel: true, appAsks: [{ what: 'vault-state' }, { what: 'vault-recovery-key' }, { what: 'nothing-answers-this' }] });
+  assert.equal(r.answers.length, 3, JSON.stringify(r.answers));
+  const [state, key, none] = r.answers as { type: string; id: string; ok: boolean; error?: string; answer?: Record<string, unknown> }[];
+  assert.deepEqual([state.type, state.id, state.ok], ['app-answer', 'q0', true]);
+  assert.equal((state.answer!.state as { mode: string }).mode, 'sealed');
+  assert.equal(key.id, 'q1');
+  assert.match(String(key.answer!.id), /^[0-9a-f]{8}$/, 'the recovery key’s own id');
+  assert.match(String(key.answer!.text), new RegExp(`hydor-vault-1-${key.answer!.id}-`));
+  assert.deepEqual([none.id, none.ok], ['q2', false]);
+  assert.match(String(none.error), /nothing answers/);
 });
 
 resetVaultKeyForTests();

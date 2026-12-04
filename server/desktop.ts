@@ -154,7 +154,7 @@ export type ToDesktop =
   /** Clear a profile's browsing data (Clear browsing data…): its cookies and site data, and cached files, from `since` (ms) on, or all of it. */
   | { type: 'browser-clear'; profile: string; cookies: boolean; cache: boolean; history?: boolean; since?: number }
   /** The answer to the app's question (`app-ask`). */
-  | { type: 'app-answer'; id: string; ok: boolean; error?: string; [k: string]: unknown };
+  | { type: 'app-answer'; id: string; ok: boolean; error?: string; answer?: Record<string, unknown> };
 
 /**
  * Messages from the app: Restart to Update (its menu, the notification), Stop (its menu, Esc, ⌘⇧Esc), quit (Windows),
@@ -266,13 +266,13 @@ export function answerDesktop(what: string, fn: (m: Record<string, unknown>) => 
     const m = raw as Extract<FromDesktop, { type: 'app-ask' }>;
     const id = String(m.id ?? '');
     const f = answerers.get(String(m.what));
-    const reply = (r: Record<string, unknown>) => tellDesktop({ ...r, type: 'app-answer', id, ok: r.ok !== false } as ToDesktop);
-    if (!f) return void reply({ ok: false, error: `nothing answers ${String(m.what)}` });
+    // The answer's own fields go in `answer`, so one named `id` (a sign-in's, a recovery key's) keeps its value.
+    if (!f) return void tellDesktop({ type: 'app-answer', id, ok: false, error: `nothing answers ${String(m.what)}` });
     Promise.resolve()
       .then(() => f(m))
       .then(
-        (r) => reply({ ...r, ok: true }),
-        (e) => reply({ ok: false, error: (e as Error)?.message ?? String(e) }),
+        (r) => tellDesktop({ type: 'app-answer', id, ok: true, answer: r ?? {} }),
+        (e) => tellDesktop({ type: 'app-answer', id, ok: false, error: (e as Error)?.message ?? String(e) }),
       );
   });
 }

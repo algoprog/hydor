@@ -52,6 +52,7 @@ const { createBrowser } = require('./browser.cjs');
 const { createDefaultBrowser, linkOf, linksFromArgv } = require('./links.cjs');
 const { createReveal } = require('./reveal.cjs');
 const { vaultKeyFor } = require('./vault-key.cjs');
+const { createPasswords } = require('./passwords.cjs');
 const { spawn, execFile, execFileSync } = require('node:child_process');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -541,7 +542,7 @@ function onMessage(m) {
     serverAsks.delete(m.id);
     clearTimeout(w.timer);
     if (m.ok === false) w.reject(new Error(String(m.error || 'the server could not do it')));
-    else w.resolve(m);
+    else w.resolve(m.answer && typeof m.answer === 'object' ? m.answer : {});
   } else {
     // The app's own browser: the server's CDP, and its answers to permission questions (browser.cjs).
     browser.message(m);
@@ -793,7 +794,11 @@ ipcMain.handle('hydor:default-browser-make', async (e) => {
 // The ad blocker (adblock.cjs) is a package of the server's (its folder is known once the server is, hence a function) and keeps
 // its lists in the app's data folder; it starts with your own browsing's browser.
 const adblock = { dir: path.join(app.getPath('userData'), 'adblock'), modulePath: () => path.join(serverDir(), 'node_modules', '@ghostery', 'adblocker-electron') };
-browser = createBrowser({ log: browserLog, toServer, mainWindow: () => win, fromOwnPage: fromThisMachine, ext: extensions, adblock, openLink, isDefault: () => defaultBrowser.isDefault() });
+// Saved passwords for your own browsing (passwords.cjs): the values go between the server and here over the private channel,
+// and to this computer's own page through the bridge, never through a route.
+const passwords = createPasswords({ log: browserLog, askServer, fromOwnPage: fromThisMachine, tabs: { byWc: (wc) => browser.passwordTabs.byWc(wc), byTarget: (t) => browser.passwordTabs.byTarget(t) } });
+passwords.registerIpc();
+browser = createBrowser({ log: browserLog, toServer, mainWindow: () => win, fromOwnPage: fromThisMachine, ext: extensions, adblock, passwords, openLink, isDefault: () => defaultBrowser.isDefault() });
 browser.registerIpc();
 // "Show in Finder / File Explorer / folder": a file or folder of this computer, selected in the system's file manager.
 createReveal({ fromOwnPage: fromThisMachine }).registerIpc();

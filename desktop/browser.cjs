@@ -266,8 +266,10 @@ const modifiersOf = (mods) => {
  * @param {object | null} [o.ext]                   desktop/extensions.cjs's createExtensions(), when there is one
  * @param {{ dir: string, modulePath: () => string, engine?: object } | null} [o.adblock]   where the ad blocker keeps its lists and
  *        finds its package (desktop/adblock.cjs); without it, or where the package does not load, there is no blocker
+ * @param {{ attach: (ses: Electron.Session) => void } | null} [o.passwords]   desktop/passwords.cjs: its frame preload goes on your
+ *        browsing profile's persistent session only (never a private context's); `passwordTabs` below tells it which tab is whose
  */
-function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adblock: adblockOptions = null, openLink = (url) => shell.openExternal(url), isDefault = () => false }) {
+function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adblock: adblockOptions = null, passwords = null, openLink = (url) => shell.openExternal(url), isDefault = () => false }) {
   /** One virtual browser for each connection of the server. */
   const conns = new Map();
   /** Every target by its webContents id, to find who asks for a permission or starts a download. */
@@ -356,6 +358,8 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
         if (adblock) adblock.attach(ses);
         ses.setSpellCheckerEnabled(settings.spellcheck);
       }
+      // Saved passwords: your browsing profile's own session only. A private tab's session runs nothing of them.
+      if (passwords && ctx.persistent && !ctx.private && ctx.conn.profile === BROWSING) passwords.attach(ses);
       if (ctx.persistent && ext) {
         try {
           ext.prepare(ses);
@@ -2142,6 +2146,8 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     return t && t.offscreen ? t : null;
   };
 
+  const passwordTab = (t) => (t && !t.gone && t.id && !t.wc.isDestroyed() ? { target: slotOf(t), own: t.conn.profile === BROWSING && !t.agent && !t.offscreen && !t.ctx.private, wc: t.wc, ui: uiOf(t) } : null);
+
   /** Windows whose hiding or showing moves the pages laid over them. */
   const watched = new WeakSet();
   function watchWindow(win) {
@@ -2830,6 +2836,14 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     registerIpc,
     /** What the app tells the extensions (a stand-in for tests, and for the window's page). */
     browsingSession,
+    /**
+     * Your tabs for desktop/passwords.cjs: the id the window's page knows a tab by, whether it is one of your own tabs in your
+     * browsing profile (shown on screen, not an agent's, not private), its page, and the window's page that shows it.
+     */
+    passwordTabs: {
+      byWc: (wc) => passwordTab(wc ? byWc.get(wc.id) : null),
+      byTarget: (target) => passwordTab(ownTab(target)),
+    },
     // For desktop/scripts/browser-ipc-check.cjs, which calls what the page's messages call.
     handlers: { show, hide, still, watch, input, edit, focus, showFile, find, zoom: zoomTab, print, mute, openExternal, menuPick, capture, savePdf, clearSite, adblockPage, adblockStats, adblockReset, adblockUpdate },
     /** The link bubble of a window, for the checks: { view, shown, text, side, bounds }, or null. */

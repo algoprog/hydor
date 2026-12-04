@@ -3,9 +3,11 @@
 // quits with its exit code. Then a second run (desktop/scripts/browser-ipc-check.cjs) checks what the check cannot, the
 // app's window: an agent's tab watched and used through the messages the window's page sends, and your own tab shown.
 // A third run (desktop/scripts/extensions-check.cjs) checks Chrome extensions in your own browser: small extensions of its
-// own get the tab you see, new tabs, downloads, a side panel and a popup when their buttons are pressed.
-//   node desktop/scripts/browser-selftest.mjs [--no-ipc] [--only-ipc] [--only-ext]
-// --no-ipc leaves out the window check only; --only-ipc and --only-ext run just that one.
+// own get the tab you see, new tabs, downloads, a side panel and a popup when their buttons are pressed. A fourth
+// (desktop/scripts/passwords-ipc-check.cjs) checks saved passwords in your own tabs: save, update, never, filling, a strong
+// password, and that a private tab has none of it.
+//   node desktop/scripts/browser-selftest.mjs [--no-ipc] [--only-ipc] [--only-ext] [--only-pw]
+// --no-ipc leaves out the window checks only (passwords' too); --only-ipc, --only-ext and --only-pw run just that one.
 // Needs `electron` in desktop/node_modules (npm ci there) and, without a display, xvfb-run (Linux). It builds the
 // check into dist/dev, so run it in a checkout.
 import { spawn, spawnSync } from 'node:child_process';
@@ -72,7 +74,7 @@ function run(argv, env, ms) {
 
 let failed = false;
 
-const only = args.includes('--only-ipc') || args.includes('--only-ext');
+const only = args.includes('--only-ipc') || args.includes('--only-ext') || args.includes('--only-pw');
 
 if (!only) {
   console.log('Building the browser check...');
@@ -94,7 +96,7 @@ if (!only) {
   }
 }
 
-if (!args.includes('--no-ipc') && !args.includes('--only-ext')) {
+if (!args.includes('--no-ipc') && !args.includes('--only-ext') && !args.includes('--only-pw')) {
   console.log('\nRunning the window check in the desktop app...');
   const env = { ...envFor('ipc'), HYDOR_PRELOAD: path.join(desktop, 'preload.cjs') };
   fs.mkdirSync(env.DATA_DIR, { recursive: true });
@@ -106,7 +108,19 @@ if (!args.includes('--no-ipc') && !args.includes('--only-ext')) {
   }
 }
 
-if (!args.includes('--only-ipc')) {
+if (!args.includes('--no-ipc') && !args.includes('--only-ext') && !args.includes('--only-ipc')) {
+  console.log('\nRunning the passwords check in the desktop app...');
+  const env = { ...envFor('pw'), HYDOR_PRELOAD: path.join(desktop, 'preload.cjs') };
+  fs.mkdirSync(env.DATA_DIR, { recursive: true });
+  const r = await run([path.join(desktop, 'scripts/passwords-ipc-check.cjs'), `--user-data-dir=${path.join(tmp, 'user-pw')}`, ...flags], env, 3 * 60_000);
+  process.stdout.write(r.out);
+  if (r.code !== 0) {
+    failed = true;
+    console.log(`\nThe passwords check failed (exit ${r.code}).`);
+  }
+}
+
+if (!args.includes('--only-ipc') && !args.includes('--only-pw')) {
   console.log('\nRunning the extensions check in the desktop app...');
   const env = { ...envFor('ext'), HYDOR_PRELOAD: path.join(desktop, 'preload.cjs') };
   fs.mkdirSync(env.DATA_DIR, { recursive: true });
