@@ -3,6 +3,22 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.137.0 · 4 December 2026
+
+The desktop app no longer asks for a password: it signs itself in, and a password is only for opening Hydor in a
+browser or on your phone.
+
+- **No password in the desktop app**: the Mac, Windows and Linux apps sign their own window in, so a new install opens
+  straight on the welcome tour, and wrong passwords never lock the app out. An app that was stuck on the sign-in page
+  opens signed in after this update, with all its sessions, settings and data.
+- **A password only for browsers and phones**: choose one in Settings → Password when you want to open Hydor in a
+  browser or on your phone. Use on your phone reminds you while there is none, and a browser that reaches the app before
+  then is told to choose one in the app first.
+- **Change it without the current one**: in the desktop app, Settings → Password changes the password without asking for
+  the current one, so a forgotten password is fixed there in a moment. It signs out every browser and lifts any pause
+  after wrong passwords. In a browser, changing it still needs the current password.
+- **Fixed**: the app could fail to start while it restored sessions that were waiting for a usage limit to lift.
+
 ## 0.136.0 · 4 December 2026
 
 Twenty new things in the desktop app's Browser: make it your default browser, keep your passwords, put two tabs side by
