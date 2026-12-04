@@ -339,7 +339,7 @@ export function Omnibox({
       />
       {atRest && (
         <div translate="no" aria-hidden className="pointer-events-none absolute inset-0 flex items-center overflow-hidden px-2 text-[13.5px] whitespace-nowrap">
-          <span className="shrink-0 text-fg">{shown.site}</span>
+          <span className="max-w-full shrink-0 truncate text-fg">{shown.site}</span>
           <span className="min-w-0 truncate text-fg-3">{shown.rest}</span>
         </div>
       )}

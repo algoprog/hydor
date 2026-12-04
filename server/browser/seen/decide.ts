@@ -62,6 +62,7 @@ export function decide(matches: readonly Match[], bars: Bars = barsFor()): Verdi
   const also = [...bySource.keys()].filter((s) => s !== best!.source);
   return {
     shown,
-    chip: { count: mine.length, source: best.source, place: mine[0].place, ...(mine.every(isSavedPage) ? { saved: true as const } : {}), ...(also.length ? { also } : {}) },
+    chip: { count: mine.length, source: best.source, // A place is named only when every match is from it: "2 notes · Project X" must not hide a note from elsewhere.
+    place: mine.every((m) => m.place === mine[0].place) ? mine[0].place : '', ...(mine.every(isSavedPage) ? { saved: true as const } : {}), ...(also.length ? { also } : {}) },
   };
 }

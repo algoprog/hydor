@@ -110,12 +110,20 @@ function open(m: SeenMatch) {
 
 const WHERE: Record<SeenSource, string> = { notes: 'Note', docs: 'Document', wiki: 'Wiki', highlights: 'Highlight' };
 
+/** A note with no title of its own is named by its first words: they are the passage, which shows below, so the title is left out. */
+const titleIsPassage = (m: SeenMatch) => {
+  const t = m.title.replace(/(…|\.\.\.)$/, '').trim();
+  return !t || m.passage.trim().startsWith(t);
+};
+
 function MatchRow({ m, onOpen, onNot }: { m: SeenMatch; onOpen: () => void; onNot: () => void }) {
   return (
     <li className="space-y-1 border-b border-line px-4 py-3">
-      <div className="flex min-w-0 items-baseline gap-1.5">
-        <span translate="no" className="min-w-0 truncate text-[13.5px] font-medium">{m.title}</span>
-      </div>
+      {!titleIsPassage(m) && (
+        <div className="flex min-w-0 items-baseline gap-1.5">
+          <span translate="no" className="min-w-0 truncate text-[13.5px] font-medium">{m.title}</span>
+        </div>
+      )}
       <div className="flex min-w-0 items-center gap-1 text-[12px] text-fg-3">
         <span>{m.saved ? 'Saved page' : WHERE[m.source]}</span>
         {m.place && m.place !== 'Notes' && m.place !== 'Highlights' && (
@@ -157,10 +165,12 @@ export function SeenPanel({ tab, onClose }: { tab: BrowserTab | undefined; onClo
     }
   }, [id]);
 
+  // The column is about the page in front: it reads again when the tab goes to another page.
+  const url = tab?.url ?? '';
   useEffect(() => {
     setRes(null);
     if (id) void load();
-  }, [press.at, id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [press.at, id, url]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const opened = (m: SeenMatch) => {
     void post(`${BASE}/opened`, { tab: id, source: m.source }).catch(() => {});
