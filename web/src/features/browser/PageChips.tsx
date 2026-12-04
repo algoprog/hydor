@@ -1,5 +1,5 @@
 // The address bar's chips about the page in front (chips.ts says which two show): Simpler words and its level while it is
-// on, Paper on a page that is a paper, and the price of a product you have seen change or watch (Prices.tsx). Simplify
+// on, Paper on a page that is a paper, and the price of a product you have seen change, watch or found cheaper elsewhere (Prices.tsx). Simplify
 // words and the price open a popover of their own, under the chip, or under the padlock when the chip is listed there
 // instead; Paper opens the column beside the page (right-click it: Never on this site). On a narrow bar the price is only
 // listed under the padlock.
@@ -122,7 +122,7 @@ export function PageChips({ tab, lock, compact }: { tab: BrowserTab; lock: RefOb
         </button>
       ))}
       {!tab.private && <SimplifyPopover anchor={anchor('simplify')} open={open === 'simplify'} onClose={close} tab={tab} />}
-      {!tab.private && product.state?.chip && <ProductPopover anchor={anchor('price')} open={open === 'price'} onClose={close} p={product.state} forget={product.forget} />}
+      {!tab.private && product.state?.chip && <ProductPopover anchor={anchor('price')} open={open === 'price'} onClose={close} p={product.state} forget={product.forget} target={tab.id} />}
       {!!tab.paper && (
         <Popover anchor={anchor('paper')} open={menu} onClose={() => setMenu(false)} align="end" width={240}>
           <div data-i18n="paper">

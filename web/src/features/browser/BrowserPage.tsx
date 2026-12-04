@@ -68,6 +68,7 @@ import { TabsAskPanel } from './TabsAsk';
 import { clearPick, useTabPick } from './tabPick';
 import { askAboutTab, BrowserAskPanel, canDoOn, doOnTab, forgetAsk, pickForAsk, useAskMode } from './BrowserAsk';
 import { PaperModePanel, usePaperUI } from './Paper';
+import { pressCheck, ShopCheckPanel, useCheckUI } from './ShopCheck';
 import { toggleBookmark } from './BookmarkBar';
 import { BookmarksPanel } from './Bookmarks';
 import { keepPicture } from './pictures';
@@ -146,7 +147,7 @@ import { noteDefaultOffer, useDefaultBrowserState } from './defaultBrowser';
 import { TabMenu } from './TabStrip';
 import { hostOf, listenBrowser, loadBrowser, useBrowser } from './store';
 
-type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'watches' | 'extensions' | 'downloads' | 'permissions' | 'history' | 'highlights' | 'settings' | 'shortcuts' | 'paper';
+type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'watches' | 'extensions' | 'downloads' | 'permissions' | 'history' | 'highlights' | 'settings' | 'shortcuts' | 'paper' | 'check';
 const isPanel = (v: unknown): v is PanelId => v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'watches' || v === 'extensions' || v === 'downloads' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'settings' || v === 'shortcuts' || v === 'paper';
 /** The watch a note led to, from the address (?watch=), which is then used up. */
 function takeMarked(p: URLSearchParams) {
@@ -574,6 +575,16 @@ function OwnBrowser() {
     setClearAt(false);
     openPanel(panel === 'paper' && was.page === paperPage ? null : 'paper');
   }, [paperPress]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Check this product (the price chip's popover, the page's right-click menu) opens its column.
+  const checkPress = useCheckUI((s) => s.at);
+  const checkBefore = useRef(checkPress);
+  useEffect(() => {
+    if (checkPress === checkBefore.current) return;
+    checkBefore.current = checkPress;
+    setClearAt(false);
+    setImageJob((prev) => (discardJob(prev), null));
+    openPanel('check');
+  }, [checkPress]); // eslint-disable-line react-hooks/exhaustive-deps
   // Ask about several tabs takes the column beside the page from a panel or the question about one page.
   const tabsAsk = useTabPick((s) => s.open);
   useEffect(() => {
@@ -768,6 +779,10 @@ function OwnBrowser() {
           setImageJob((prev) => (discardJob(prev), null));
           setAskOpen(false);
           setPanel('watches');
+        } else if (c.cmd === 'check-product') {
+          const t = st.current.view?.tabs.find((x) => x.id === c.target);
+          // Nothing of a private tab is read or sent (the desktop app has no such item there either).
+          if (t && !t.private) pressCheck(t.id);
         } else if (c.cmd === 'save-image') {
           void keepPicture(c, whereRef.current);
         } else if (c.cmd === 'ask-image') {
@@ -1016,6 +1031,8 @@ function OwnBrowser() {
         <ShortcutsPanel onClose={close} />
       ) : panel === 'paper' ? (
         <PaperModePanel tab={tab} onAsk={askPaper} onClose={close} />
+      ) : panel === 'check' ? (
+        <ShopCheckPanel tab={tab} onClose={close} />
       ) : (
         <BrowserSettingsPanel focusClear={clearAt} focusTranslation={translationAt} focusAds={adsAt} onClose={close} />
       );

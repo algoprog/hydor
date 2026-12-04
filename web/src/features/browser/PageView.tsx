@@ -106,6 +106,7 @@ export type PageCommand =
   | { cmd: 'simplify'; target: string }
   | { cmd: 'show-original'; target: string }
   | { cmd: 'translate-text'; text: string; url: string }
+  | { cmd: 'check-product'; target: string; url: string }
   | { cmd: 'watch'; how: 'point' | 'selection' | 'page'; target: string; url: string; x: number; y: number };
 
 /** An item of a page's right-click menu: what the desktop app offers where you clicked (its id names it), or a line. */

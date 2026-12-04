@@ -25,7 +25,8 @@ export const HIGHLIGHT_NOTE_MAX = 2000;
 /** How many characters of text round a highlight are kept on each side. */
 export const HIGHLIGHT_CONTEXT = 32;
 
-const TRACKING = /^(utm_.*|fbclid|gclid|dclid|gbraid|wbraid|msclkid|yclid|twclid|ttclid|igshid|mc_cid|mc_eid|_ga|_gl|mkt_tok|vero_id|ref_src|ref_url|spm|oly_enc_id|oly_anon_id|__s|_hsenc|_hsmi|hsa_.*)$/i;
+/** Parameters that only follow people about (no part of which page it is); the shopping check cuts them from links too. */
+export const TRACKING = /^(utm_.*|fbclid|gclid|dclid|gbraid|wbraid|msclkid|yclid|twclid|ttclid|igshid|mc_cid|mc_eid|_ga|_gl|mkt_tok|vero_id|ref_src|ref_url|spm|oly_enc_id|oly_anon_id|__s|_hsenc|_hsmi|hsa_.*)$/i;
 
 /**
  * The page an address is: no scheme (http and https are one page), no www., no #fragment, no tracking parameters, the

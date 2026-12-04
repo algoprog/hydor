@@ -89,7 +89,7 @@ export function gatherData(html: string): ProductData {
 }
 
 /** The product a page's HTML publishes, if any. */
-export const productOfHtml = (html: string, url: string): Product | null => readProduct(gatherData(html), url);
+export const productOfHtml = (html: string, url: string, o: { reviews?: number } = {}): Product | null => readProduct(gatherData(html), url, o);
 
 /**
  * Run in a tab of your browser, in a world of its own: the page's JSON-LD blocks, and the HTML of the parts marked up
@@ -114,9 +114,9 @@ export const TAB_SCRIPT = `(() => {
 })()`;
 
 /** The product from what TAB_SCRIPT answered. */
-export function productOfTab(answer: unknown, url: string): Product | null {
+export function productOfTab(answer: unknown, url: string, o: { reviews?: number } = {}): Product | null {
   const a = (answer ?? {}) as { jsonld?: unknown; html?: unknown };
   const jsonld = (Array.isArray(a.jsonld) ? a.jsonld : []).filter((s): s is string => typeof s === 'string').slice(0, BLOCKS_MAX);
   const items = typeof a.html === 'string' && a.html ? gatherData(a.html).items : [];
-  return readProduct({ jsonld, items }, url);
+  return readProduct({ jsonld, items }, url, o);
 }

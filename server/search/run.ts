@@ -30,6 +30,8 @@ export interface SearchOutcome {
   failed: Attempt[];
   /** The query as the provider searched it, when it read filters from its words. */
   searched?: SearchQuery;
+  /** What this search took of the provider's allowance, when it says; absent when answered from memory. */
+  charged?: number;
 }
 
 /** Why a provider did not answer, without its name in front ("needs a key for now…"). */
@@ -98,9 +100,9 @@ export class Searcher {
   }
 
   /** One provider, as set up, without falling back (Settings' Test button, and each step below). */
-  async ask(c: Configured, q: SearchQuery, signal?: AbortSignal, read?: (q: SearchQuery) => Promise<SearchQuery | null>): Promise<{ results: SearchResult[]; ignored: string[]; searched?: SearchQuery }> {
+  async ask(c: Configured, q: SearchQuery, signal?: AbortSignal, read?: (q: SearchQuery) => Promise<SearchQuery | null>): Promise<{ results: SearchResult[]; ignored: string[]; searched?: SearchQuery; charged?: number }> {
     const a = await c.provider.search(q, { key: c.key, url: c.url, signal: signal ?? new AbortController().signal, fetch: this.fetch, credits: this.onCredits, read });
-    return { results: a.results.slice(0, q.k), ignored: a.ignored ?? [], searched: a.searched };
+    return { results: a.results.slice(0, q.k), ignored: a.ignored ?? [], searched: a.searched, ...(a.charged !== undefined ? { charged: a.charged } : {}) };
   }
 
   /** `read`: let a provider that reads filters from the query's words (Naget Search) do so; the agent's web_search asks for it. */
@@ -110,7 +112,8 @@ export class Searcher {
     const reader = this.reader;
     const read = o.read && reader ? (x: SearchQuery) => reader(x, o.signal) : undefined;
     const hit = this.cache.get(key);
-    if (hit && this.now() - hit.at < CACHE_MS) return hit.out;
+    // Answered from memory, a search takes nothing.
+    if (hit && this.now() - hit.at < CACHE_MS) return { ...hit.out, charged: undefined };
     const failed: Attempt[] = [];
     for (const c of order) {
       const p = c.provider;
@@ -128,7 +131,7 @@ export class Searcher {
         const a = await this.ask(c, q, o.signal, read);
         this.resting.delete(p.id);
         this.lastError.delete(p.id);
-        const out: SearchOutcome = { provider: p, results: a.results, ignored: a.ignored, failed, searched: a.searched };
+        const out: SearchOutcome = { provider: p, results: a.results, ignored: a.ignored, failed, searched: a.searched, charged: a.charged };
         this.cache.set(key, { at: this.now(), out });
         if (this.cache.size > 50) this.cache.delete(this.cache.keys().next().value!);
         return out;

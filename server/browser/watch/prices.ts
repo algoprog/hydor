@@ -4,6 +4,7 @@
 // a watch's points go with the watch.
 import type { PageProduct, PricePoint } from '../../../shared/prices.ts';
 import type { DB } from '../../db.ts';
+import { forgetCheck } from '../product/store.ts';
 
 export const VISIT_GAP = 6 * 3_600_000;
 export const THIN_AFTER = 90 * 86_400_000;
@@ -79,8 +80,9 @@ export function trimProducts(db: DB, max = MAX_PRODUCTS) {
 }
 
 export function forgetProduct(db: DB, key: string): boolean {
+  const checked = forgetCheck(db, key);
   const pages = db.prepare('delete from browser_product_pages where key = ?').run(key).changes;
-  return db.prepare('delete from browser_prices where key = ?').run(key).changes + pages > 0;
+  return db.prepare('delete from browser_prices where key = ?').run(key).changes + pages > 0 || checked;
 }
 
 /** Cleared with your history: your visits (all, or those since a time) and the pages seen then. Watches' points stay. */

@@ -10,8 +10,9 @@ import { browsingRoutes } from './browsing.ts';
 import { extensionRoutes } from './extensions.ts';
 import { laterRoutes } from './later.ts';
 import { setUpWatches, startWatches, stopWatches, watchInbox } from './watch/index.ts';
-import { watchRoutes } from './watch/routes.ts';
+import { onProductForgotten, watchRoutes } from './watch/routes.ts';
 import { overviewRoutes } from './overview.ts';
+import { shopCheckRoutes } from './product/routes.ts';
 import { startBrowserVectors } from './meaning.ts';
 import { browserRoutes } from './routes.ts';
 import { closeBrowser, killAll, openBrowsers, reapStale, setBrowserDeps, sweepIdle } from './session.ts';
@@ -47,6 +48,9 @@ export const browser: Feature = {
     browsingRoutes(d);
     laterRoutes(d);
     watchRoutes(d, setUpWatches(d));
+    // The honest shopping check of a product page (product/).
+    const checks = shopCheckRoutes(d);
+    onProductForgotten((key) => checks.forget(key));
     overviewRoutes(d);
   },
   tools: (ctx) => (usable(ctx.deps.db) ? browserTools(ctx) : []),
