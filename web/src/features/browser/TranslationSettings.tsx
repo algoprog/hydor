@@ -9,6 +9,7 @@ import { Group, Row, Select } from '../settings/kit';
 import { savePrefs, usePrefs, zoomPercent } from './browsing';
 import { langChoice, langLabel } from './languages';
 import { LANG_OPTIONS } from './Translate';
+import { ReadsRows } from './ReadsSettings';
 
 /** A list of small chips, each with a × that takes it away. `none`: what shows while the list is empty. */
 export function Chips({ items, label, onRemove, none }: { items: { id: string; text: string }[]; label: (text: string) => string; onRemove: (id: string) => void; none?: ReactNode }) {
@@ -140,6 +141,7 @@ export function PagesGroup() {
       <Row label="Sites without the Paper chip" hint="Paper mode is never offered on these sites. Add one from the chip’s right-click menu.">
         <Chips items={noPaper.map((h) => ({ id: h, text: h }))} label={(t) => `Offer Paper mode on ${t} again`} onRemove={(h) => void savePrefs({ paperNeverSites: noPaper.filter((x) => x !== h) })} none="No sites" />
       </Row>
+      <ReadsRows />
       <Row
         label="Let sites play sound by themselves"
         hint="Off: a page’s sound waits until you click or type in it; videos without sound still play. It applies to tabs opened after you change it."

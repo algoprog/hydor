@@ -235,10 +235,11 @@ You don’t have to know where an option lives: type what you want in the search
 - [**Passwords**](/settings?s=browser&find=Passwords): Saved sign-ins for your own browsing, kept in the vault: search, show, copy, edit, import and check them for breaches.
 - [**Offer to save passwords**](/settings?s=browser&find=Offer%20to%20save%20passwords): A bar above the page asks once you sign in on a site.
 - [**Offer a strong password**](/settings?s=browser&find=Offer%20a%20strong%20password): On a sign-up form, the Passwords chip in the address bar suggests one.
+- [**Remember what pages say**](/settings?s=browser&find=Remember%20what%20pages%20say): Keep the words of the pages you read on this computer (off at first), so the address bar and the search box find a page by what it said; mail, banking, health and the like are never kept, and a site’s padlock has its own switch.
 - [**Passkeys**](/settings?s=browser&find=Passkeys): What passkeys can use here: security keys, Windows Hello; Touch ID is off.
 - [**Keep the vault’s key in the system’s key store**](/settings?s=browser&find=Keep%20the%20vault%E2%80%99s%20key%20in%20the%20system%E2%80%99s%20key%20store): Whether the vault’s key is in the system’s key store or in a file next to the database.
 - [**Recovery key**](/settings?s=browser&find=Recovery%20key): A file that opens your vault if the key store loses its key.
-- [**Browser settings**](/settings?s=browser&find=Browser%20settings): Home page, search engine, search shortcuts, search results (sites to hide or show first, AI overviews, sponsored results), site tweaks (your changes to how sites look), page zoom, spell checking, translation, dark pages, putting unused tabs to sleep, the sites without the Paper chip, ad blocker with its filter lists, languages and sites where ads are allowed, the AI chat sites (Keep my chats and Add what Hydor knows on ChatGPT, Claude and Gemini), history and clearing what it kept.
+- [**Browser settings**](/settings?s=browser&find=Browser%20settings): Home page, search engine, search shortcuts, search results (sites to hide or show first, AI overviews, sponsored results), site tweaks (your changes to how sites look), page zoom, spell checking, translation, dark pages, putting unused tabs to sleep, the sites without the Paper chip, ad blocker with its filter lists, languages and sites where ads are allowed, the AI chat sites (Keep my chats and Add what Hydor knows on ChatGPT, Claude and Gemini), history and clearing what it kept, Remember what pages say.
 
 ### Computer use
 

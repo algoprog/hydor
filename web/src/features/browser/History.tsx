@@ -7,7 +7,9 @@ import { LOCALE } from '../../i18n/locale';
 import { api, post } from '../../lib/api';
 import { canOpenFullDiskAccess } from '../../lib/notify';
 import { toast, toastError } from '../../lib/store';
-import { Button, cx, IconButton, inputCls, Throbber } from '../../components/ui';
+import { Button, cx, IconButton, inputCls, MenuItem, Throbber } from '../../components/ui';
+import { MoreMenu } from '../settings/kit';
+import { forgetPageText } from './ReadsSettings';
 import { OpenSettings, REOPEN_NOTE } from './ImportBrowsers';
 import { deleteHistory, goTo, KEY, loadHistory, reopenClosed } from './browsing';
 import { Note, Panel } from './Panel';
@@ -83,6 +85,10 @@ export function HistoryPanel({ onClose, onClear, tab }: { onClose: () => void; o
   const remove = async (id: number) => {
     if (await deleteHistory(id)) setEntries((e) => e?.filter((x) => x.id !== id) ?? null);
   };
+  // Forget this page's text: the row stays, with nothing kept of what the page said.
+  const forgetText = async (e: HistoryEntry) => {
+    if (await forgetPageText(e.url)) setEntries((all) => all?.map((x) => (x.id === e.id ? { id: x.id, url: x.url, title: x.title, at: x.at, visits: x.visits, typed: x.typed } : x)) ?? null);
+  };
   const open = (url: string, inNew: boolean) => void goTo(url, inNew || !tab ? { newTab: true } : { tab });
 
   const days = useMemo(() => {
@@ -156,6 +162,18 @@ export function HistoryPanel({ onClose, onClear, tab }: { onClose: () => void; o
                       )}
                     </span>
                   </button>
+                  {e.kept && (
+                    <MoreMenu label="More" width={230}>
+                      {(close) => (
+                        <>
+                          <MenuItem onClick={() => (close(), void forgetText(e))}>Forget this page’s text</MenuItem>
+                          <MenuItem danger onClick={() => (close(), void remove(e.id))}>
+                            Remove from history
+                          </MenuItem>
+                        </>
+                      )}
+                    </MoreMenu>
+                  )}
                   <IconButton label="Remove from history" size="sm" onClick={() => void remove(e.id)} className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100">
                     <X size={14} />
                   </IconButton>

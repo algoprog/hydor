@@ -1326,7 +1326,7 @@ export function browsingRoutes(d: Deps) {
   // Product pages: the price they publish is recorded on your visits, for its history and alerts (watch/products.ts).
   const shops = new ProductVisits(db, () => browserOf(BROWSING_KEY)?.tabs ?? [], (url) => d.broadcast({ t: 'feature', id: 'watch', data: { product: url } }));
 
-  readsRoutes(d, { changed: () => d.broadcast({ t: 'feature', id: 'reads', data: {} }) });
+  readsRoutes(d, { changed: () => d.broadcast({ t: 'feature', id: 'reads', data: {} }), cleared: () => pageReader.cleared() });
 
   app.post('/api/browser/browsing/history/clear', async (req) => {
     const since = sinceOf(B(req).since);

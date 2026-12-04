@@ -161,6 +161,7 @@ await test('the routes: state, the site’s switch, results, a page’s text, Fo
     ['GET', '/api/browser/browsing/reads/site'],
     ['PUT', '/api/browser/browsing/reads/site'],
     ['GET', '/api/browser/browsing/reads/1'],
+    ['DELETE', '/api/browser/browsing/reads'],
     ['DELETE', '/api/browser/browsing/reads/1'],
     ['POST', '/api/browser/browsing/reads/forget'],
   ])
@@ -202,6 +203,19 @@ await test('the routes: state, the site’s switch, results, a page’s text, Fo
   const f = (await call<{ had: boolean; pages: number }>('POST', '/api/browser/browsing/reads/forget', { url: 'https://docs.example.com/rust' })).body;
   assert.deepEqual([f.had, f.pages], [true, 0]);
   assert.equal((await call('POST', '/api/browser/browsing/reads/forget', {})).status, 400);
+  await app.close();
+});
+
+await test('Forget all the page text: every page’s text goes, the history stays, the reader starts over', async () => {
+  const db = fresh();
+  seed(db);
+  const app = Fastify();
+  let cleared = 0;
+  readsRoutes({ app, db, broadcast: () => {} } as unknown as Deps, { changed: () => {}, cleared: () => cleared++ });
+  const r = await app.inject({ method: 'DELETE', url: '/api/browser/browsing/reads' });
+  const body = r.json() as { removed: number; pages: number; passages: number };
+  assert.deepEqual([r.statusCode, body.removed, body.pages, body.passages, cleared], [200, 2, 0, 0, 1]);
+  assert.equal((db.prepare('select count(*) as n from browser_history').get() as { n: number }).n, 2, 'the history stays');
   await app.close();
 });
 

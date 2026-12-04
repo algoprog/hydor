@@ -20,6 +20,9 @@ import { addBookmark } from '../browser/bookmarks.ts';
 import { addDownload } from '../browser/downloads.ts';
 import { addVisit } from '../browser/history.ts';
 import { fillBrowserVectors } from '../browser/meaning.ts';
+import { saveRead } from '../browser/reads/store.ts';
+import { PREFS_KEY } from '../browser/reads/switch.ts';
+import { setReadSwitch } from '../browser/site-memory.ts';
 import { APP_ROOT } from '../config.ts';
 import { internalHeaders } from '../internal.ts';
 import { kvSet, openDb } from '../db.ts';
@@ -378,6 +381,43 @@ test('your browsing: found by words and by meaning, only when asked for, only wh
   assert.equal((await get('/api/find?q=pasta&browsing=1', true)).browsing, undefined);
   assert.ok(!JSON.stringify(await get('/api/find?q=pasta&browsing=1', true)).includes('recipes.example'), 'and none of it is anywhere in the answer');
   await app.close();
+});
+
+test('pages you read: found by what they said in the search box only when Remember what pages say is on and the site allows it, and never for an agent', async () => {
+  const now = Date.now();
+  const url = 'https://harbour.example/wall';
+  addVisit(db, url, 'Old harbour', false, now - 3 * 86_400_000);
+  saveRead(db, { url, title: 'Old harbour', text: `${'The page goes on for a while with ordinary sentences. '.repeat(12)}The wall was rebuilt in 1894 with granite from the quarry at Lindos. ${'More ordinary sentences follow here. '.repeat(12)}`, why: 'dwell' }, now - 3 * 86_400_000);
+  const reads = (on: boolean) => kvSet(db, PREFS_KEY, JSON.stringify({ rememberPages: on, rememberNever: [] }));
+  const pagesOf = async (q: string) => ((await findAll(d, q, [], { browsing: true })).browsing ?? []).filter((b) => b.kind === 'page');
+  reads(false);
+  const off = await findAll(d, 'granite quarry Lindos', [], { browsing: true });
+  assert.equal(off.readsOn, false, 'the box says it is off');
+  assert.equal((off.browsing ?? []).filter((b) => b.kind === 'page').length, 0, 'nothing of it is found while it is off');
+  reads(true);
+  const on = await findAll(d, 'granite quarry Lindos', [], { browsing: true });
+  assert.equal(on.readsOn, true);
+  const found = (on.browsing ?? []).filter((b) => b.kind === 'page');
+  assert.equal(found.length, 1);
+  assert.equal(found[0].url, url);
+  assert.equal(found[0].title, 'Old harbour');
+  assert.match(found[0].line ?? '', /granite from the quarry at Lindos/);
+  assert.ok(found[0].at < now - 2 * 86_400_000, 'the day it was read');
+  assert.equal((await findAll(d, 'granite quarry Lindos', ['sessions'], { browsing: true })).browsing, undefined, 'only where the Browser place is looked in');
+  setReadSwitch(db, 'harbour.example', false);
+  assert.equal((await pagesOf('granite quarry Lindos')).length, 0, 'a site switched off is not found');
+  setReadSwitch(db, 'harbour.example', null);
+  assert.equal((await pagesOf('granite quarry Lindos')).length, 1);
+  const app = Fastify();
+  find.routes!({ app, db, sessions: d.sessions, scheduler: d.scheduler, broadcast: () => {} } as unknown as Parameters<NonNullable<typeof find.routes>>[0]);
+  const get = async (u: string, internal: boolean) => (await app.inject({ method: 'GET', url: u, headers: internal ? internalHeaders() : {} })).json() as { browsing?: unknown[]; readsOn?: boolean };
+  assert.equal(((await get('/api/find?q=granite+quarry+Lindos&browsing=1&in=browsing', false)).browsing ?? []).length >= 1, true, 'a person at the box gets it');
+  const agent = await get('/api/find?q=granite+quarry+Lindos&browsing=1&in=browsing', true);
+  assert.equal(agent.browsing, undefined, 'an agent’s call never does');
+  assert.equal(agent.readsOn, undefined);
+  assert.ok(!JSON.stringify(agent).includes('Lindos'), 'and none of what the page said is in the answer');
+  await app.close();
+  reads(false);
 });
 
 test('places: each address as the search box lists it', () => {

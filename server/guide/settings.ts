@@ -112,6 +112,7 @@ export const WAYS: Record<string, Way> = {
   'browser.bookmarks': { only: OWN_BROWSING },
   'browser.extensions': { only: OWN_BROWSING },
   'browser.browser-settings': { only: `${OWN_BROWSING} The AI chat sites’ switches (Keep my chats, Add what Hydor knows) are there too; the chats they keep you can search with your reading_search tool.` },
+  'browser.remember-what-pages-say': { only: `${OWN_BROWSING} Once the person turns Remember what pages say on, the words of the pages they read are kept on their computer, and you can search them with your reading_search tool (kind pages); mail, banking, health and the like, private tabs and sites they switched off are never kept.` },
   'browser.passwords': { only: 'Saved passwords are the person’s alone: agents are refused every route of them and never see a password, a username or the list. The person opens the Passwords panel on the desktop app’s Browser page (/browser?panel=passwords). An agent may type a saved sign-in only once the person turned on Agents may use it for it, by its vault keys’ names (LOGIN_<SITE>_USERNAME, LOGIN_<SITE>_PASSWORD).' },
   'browser.offer-to-save-passwords': { only: OWN_BROWSING },
   'browser.offer-a-strong-password': { only: OWN_BROWSING },

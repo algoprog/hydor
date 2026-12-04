@@ -63,7 +63,7 @@ export const CONFIDENTIAL_TOOLS = new Set([
   'knowledge_read',
   'knowledge_list',
   'recall',
-  // The AI chats the person kept, read on this computer.
+  // The AI chats and the pages the person kept, read on this computer.
   'reading_search',
   'findings',
   'search_sessions',

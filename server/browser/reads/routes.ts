@@ -12,7 +12,7 @@ import { browserOf } from '../session.ts';
 import { readSwitch, readSwitches, setReadSwitch } from '../site-memory.ts';
 import { hostOf, neverWhy, shippedNever } from './never.ts';
 import { searchReads } from './search.ts';
-import { forgetRead, forgetReadOfUrl, readById, readsStatus, readText } from './store.ts';
+import { clearReads, forgetRead, forgetReadOfUrl, readById, readsStatus, readText } from './store.ts';
 import { readsPrefs } from './switch.ts';
 
 export function readsState(db: DB): ReadsStatus {
@@ -39,6 +39,8 @@ export function siteState(db: DB, url: string, priv = false): ReadsSite {
 export interface ReadsRoutesDeps {
   /** Something was kept or forgotten: the pages ask again. */
   changed: () => void;
+  /** All the page text was forgotten: the reader starts over (a page just read may be read again). */
+  cleared?: () => void;
 }
 
 export function readsRoutes(d: Deps, o: ReadsRoutesDeps) {
@@ -75,6 +77,14 @@ export function readsRoutes(d: Deps, o: ReadsRoutesDeps) {
     const q = String((req.query as { q?: string }).q ?? '').slice(0, 300);
     const limit = Math.min(50, Math.max(1, Math.round(Number((req.query as { limit?: string }).limit) || 20)));
     return { pages: (await searchReads(db, q, { limit })).map((f) => ({ id: f.id, url: f.url, title: f.title, readAt: f.readAt, line: f.line })) };
+  });
+
+  /** Forget all the page text: every passage, index row and vector goes, and the list of pages you asked to forget. The history stays. */
+  app.delete('/api/browser/browsing/reads', async () => {
+    const removed = clearReads(db);
+    o.cleared?.();
+    o.changed();
+    return { ok: true, removed, ...readsState(db) };
   });
 
   /** A page's text as it was kept. */

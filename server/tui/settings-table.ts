@@ -550,10 +550,11 @@ row('browser', 'Extensions', 'page', { note: 'Chrome extensions are added and sw
 row('browser', 'Passwords', 'page', { note: 'Saved passwords are seen, copied, imported and checked for breaches on the Browser page’s Passwords panel, in the desktop app.' });
 row('browser', 'Offer to save passwords', 'page', { note: 'Set in the desktop app’s Settings → Browser → Passwords.' });
 row('browser', 'Offer a strong password', 'page', { note: 'Set in the desktop app’s Settings → Browser → Passwords.' });
+row('browser', 'Remember what pages say', 'page', { note: 'Set on the Browser page, in Settings → Pages (and per site in a site’s padlock); the pages it keeps you and your agents can search with the reading_search tool.' });
 row('browser', 'Passkeys', 'page', { note: 'It says what passkeys can use on this computer; there is nothing to set.' });
 row('browser', 'Keep the vault’s key in the system’s key store', 'page', { note: 'Turned on or off in the desktop app’s Settings → Browser → Passwords, which asks first.' });
 row('browser', 'Recovery key', 'page', { note: 'Saved from the desktop app’s Settings → Browser → Passwords, to a file you choose; hydor vault recover uses it.' });
-row('browser', 'Browser settings', 'page', { note: 'The Browser page’s home page, search engine, search results, ad blocker, sleeping tabs, the sites without the Paper chip, the AI chat sites’ switches and clearing of what it kept are set on the page.' });
+row('browser', 'Browser settings', 'page', { note: 'The Browser page’s home page, search engine, search results, ad blocker, sleeping tabs, the sites without the Paper chip, the AI chat sites’ switches, Remember what pages say and clearing of what it kept are set on the page.' });
 row('browser', 'Sites', 'list', {
   items: 'allow:<site> (only these) and block:<site> (never these), such as allow:example.com',
   check: (v) => {
