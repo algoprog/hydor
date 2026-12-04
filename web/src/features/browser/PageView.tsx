@@ -112,6 +112,8 @@ export type PageCommand =
   | { cmd: 'simplify'; target: string }
   | { cmd: 'show-original'; target: string }
   | { cmd: 'translate-text'; text: string; url: string }
+  | { cmd: 'check-product'; target: string; url: string }
+  | { cmd: 'grab'; target: string }
   | { cmd: 'watch'; how: 'point' | 'selection' | 'page'; target: string; url: string; x: number; y: number }
   | { cmd: 'serp-site'; site: string; url: string; mode: 'never' | 'first' };
 

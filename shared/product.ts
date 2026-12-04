@@ -222,23 +222,30 @@ function offersOf(v: unknown, base: string, outer: Partial<ProductOffer> = {}, d
 
 function ratingOf(v: unknown): Product['rating'] {
   const r = list(v).find(isNode) as Node | undefined;
+  const value = outOfFive(r);
+  if (!r || value === undefined) return undefined;
+  const count = Number(String(text(r.ratingCount) ?? text(r.reviewCount) ?? '').replace(/[^\d]/g, ''));
+  return { value, ...(count > 0 ? { count } : {}) };
+}
+
+/** Stars out of 5, from a rating on the scale it names (5 unless it says another). */
+export function outOfFive(v: unknown): number | undefined {
+  const r = list(v).find(isNode) as Node | undefined;
   if (!r) return undefined;
   let value = Number(String(text(r.ratingValue) ?? '').replace(',', '.'));
   const best = Number(String(text(r.bestRating) ?? '5').replace(',', '.'));
   if (!Number.isFinite(value) || value <= 0 || !Number.isFinite(best) || best <= 0) return undefined;
   if (best !== 5) value = (value * 5) / best;
-  if (value > 5) return undefined;
-  const count = Number(String(text(r.ratingCount) ?? text(r.reviewCount) ?? '').replace(/[^\d]/g, ''));
-  return { value: Math.round(value * 100) / 100, ...(count > 0 ? { count } : {}) };
+  return value > 5 ? undefined : Math.round(value * 100) / 100;
 }
 
-function reviewsOf(v: unknown): ProductReview[] {
+function reviewsOf(v: unknown, max: number): ProductReview[] {
   return list(v)
     .filter(isNode)
-    .slice(0, REVIEWS_MAX)
+    .slice(0, max)
     .map((r) => {
       const author = text(r.author, 120);
-      const rating = Number(String(text((list(r.reviewRating)[0] as Node | undefined)?.ratingValue) ?? '').replace(',', '.'));
+      const rating = outOfFive(r.reviewRating) ?? 0;
       const body = text(r.reviewBody ?? r.description, 1000);
       const date = text(r.datePublished, 30);
       return { ...(author ? { author } : {}), ...(rating > 0 ? { rating } : {}), ...(body ? { text: body } : {}), ...(date ? { date } : {}) };
@@ -330,7 +337,7 @@ const addressOf = (n: Node, page: string): (string | undefined)[] => [
 
 const matchesPage = (n: Node, page: string) => addressOf(n, page).some((a) => sameAddress(a, page));
 
-function build(n: Node, page: string): Product | null {
+function build(n: Node, page: string, reviewsMax = REVIEWS_MAX): Product | null {
   const variants = list(n.hasVariant).filter(isNode);
   // The variant the address is for; else the group, with every variant's offers.
   const here = variants.find((v) => matchesPage(v, page));
@@ -351,7 +358,7 @@ function build(n: Node, page: string): Product | null {
   // An offer's GTIN is the product's when all its offers agree.
   const offered = [...new Set(list(base.offers).filter(isNode).map(gtinFrom).filter(Boolean))];
   const gtin = gtinFrom(base) ?? (offered.length === 1 ? offered[0] : undefined);
-  const product: Product = { name, reviews: reviewsOf(base.review ?? base.reviews ?? n.review), offers: offers.slice(0, OFFERS_MAX) };
+  const product: Product = { name, reviews: reviewsOf(base.review ?? base.reviews ?? n.review, reviewsMax), offers: offers.slice(0, OFFERS_MAX) };
   const brand = text(pick('brand') ?? pick('manufacturer'), 120);
   const mpn = text(base.mpn, 80);
   const sku = text(base.sku, 80) ?? (offers.length === 1 ? offers[0].sku : undefined);
@@ -368,8 +375,8 @@ function build(n: Node, page: string): Product | null {
   return product;
 }
 
-/** The product a page is about, from what it publishes; null when it publishes none, or lists many. */
-export function readProduct(data: ProductData, pageUrl: string): Product | null {
+/** The product a page is about, from what it publishes; null when it publishes none, or lists many. `reviews`: how many of its listed reviews to read (20; the shopping check counts more). */
+export function readProduct(data: ProductData, pageUrl: string, { reviews }: { reviews?: number } = {}): Product | null {
   const linked = productsIn(data.jsonld.map(parseBlock));
   const marked = productsIn(data.items.map((i) => fromItem(i)));
   // One product in the JSON-LD is the page's, whatever cards of other things the markup holds; the markup still fills gaps.
@@ -382,12 +389,12 @@ export function readProduct(data: ProductData, pageUrl: string): Product | null 
   // A page of many things, none of them at its own address: a listing, not a product's page.
   else if (new Set(found.map((n) => text(n.name))).size > 3) return null;
   const best = [...found].sort((a, b) => priced(b) - priced(a) || Number(b.hasVariant !== undefined) - Number(a.hasVariant !== undefined))[0];
-  const product = build(best, pageUrl);
+  const product = build(best, pageUrl, reviews);
   if (!product) return null;
   // The same product said twice (microdata beside JSON-LD, an offer apart): what one lacks the other may have.
   for (const other of found) {
     if (other === best) continue;
-    const o = build(other, pageUrl);
+    const o = build(other, pageUrl, reviews);
     if (!o || (o.name !== product.name && !(product.gtin && o.gtin === product.gtin))) continue;
     if (!product.offers.some((x) => x.price !== undefined)) product.offers = o.offers;
     product.brand ??= o.brand;

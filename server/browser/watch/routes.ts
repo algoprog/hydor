@@ -122,6 +122,10 @@ export function pickedPart(a: PickAnswer): { locator: WatchLocator; text: string
   return { locator: partLocator(doc, el), text };
 }
 
+/** Who else keeps something of a product (the shopping check), to hear when it is forgotten. */
+const forgotten = new Set<(key: string) => void>();
+export const onProductForgotten = (fn: (key: string) => void) => void forgotten.add(fn);
+
 export function watchRoutes(d: Deps, runner: Runner, env: WatchRouteEnv = realEnv) {
   const { app, db } = d;
   const changed = (id: string) => d.broadcast({ t: 'feature', id: 'watch', data: { changed: id } });
@@ -192,8 +196,11 @@ export function watchRoutes(d: Deps, runner: Runner, env: WatchRouteEnv = realEn
     return { product: productState(db, url) };
   });
 
-  /** Forgets a product's prices and pages. Its watches stay: delete those from the list. */
-  app.delete('/api/browser/browsing/products/:key', async (req) => ({ removed: forgetProduct(db, P(req).key) }));
+  /** Forgets a product's prices, pages and shopping check. Its watches stay: delete those from the list. */
+  app.delete('/api/browser/browsing/products/:key', async (req) => {
+    for (const fn of forgotten) fn(P(req).key);
+    return { removed: forgetProduct(db, P(req).key) };
+  });
 
   /** One trial check of a new watch (or of a new part for one): what it reads and where it will be checked. Saves nothing. */
   app.post('/api/browser/browsing/watches/try', async (req) => {

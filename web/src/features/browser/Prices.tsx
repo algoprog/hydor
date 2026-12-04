@@ -1,19 +1,24 @@
 // The price chip at the end of the address box (one of the page chips: PageChips.tsx), on a product page whose price you
-// have seen at two different amounts, or that you watch: "€289 ↓ €40" or "Watching · below €300". Its popover has the prices recorded on your visits and your
-// watches' checks as a line, the lowest and highest, and the two alerts (the price below an amount, back in stock), which
-// are ordinary watches. The history is yours alone: what you saw, never "the price history of this product".
+// have seen at two different amounts, that you watch, or that a check found cheaper elsewhere: "€289 ↓ €40",
+// "Watching · below €300" or "€260 elsewhere". Its popover has the prices recorded on your visits and your watches'
+// checks as a line, the lowest and highest, the two alerts (the price below an amount, back in stock), which are ordinary
+// watches, and Check this product (ShopCheck.tsx). The history is yours alone: what you saw, never "the price history of
+// this product".
 import { useEffect, useState, type ReactNode, type RefObject } from 'react';
-import { BellRing, Tag, TrendingDown, TrendingUp } from 'lucide-react';
+import { BellRing, ShieldCheck, Tag, TrendingDown, TrendingUp } from 'lucide-react';
 import type { BrowserTab } from '@shared/browser';
 import { amountOf, formatMoney } from '@shared/money';
 import { fiveUnder, type PricePoint, type ProductChoice, type ProductState } from '@shared/prices';
 import type { WatchLocator, WatchMode } from '@shared/watch';
 import { conditionLine } from '@shared/watch-words';
+import type { CheckAnswer } from '@shared/shop-check';
+import { sendsWords } from '@shared/shop-words';
 import { LOCALE } from '../../i18n/locale';
 import { api, del, enc } from '../../lib/api';
 import { onFeatureEvent } from '../../lib/featureEvents';
 import { go } from '../../lib/nav';
 import { Button, cx, inputCls, Popover, Throbber } from '../../components/ui';
+import { agoWords, askBefore, pressCheck } from './ShopCheck';
 import { createWatch, tryWatch } from './watches';
 
 const day = (at: number) => new Date(at).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
@@ -175,6 +180,17 @@ export function productChip(p: ProductState | null): { icon: ReactNode; inBar: b
       ),
       drop: false,
     };
+  if (chip.kind === 'elsewhere')
+    return {
+      icon: <Tag size={12} />,
+      inBar: false,
+      label: (
+        <span data-i18n="browser">
+          <span>{`${formatMoney(chip.price, chip.currency)} elsewhere`}</span>
+        </span>
+      ),
+      drop: true,
+    };
   return {
     icon: <Tag size={12} />,
     // In the bar the arrow between the price and its change says enough.
@@ -190,7 +206,35 @@ export function productChip(p: ProductState | null): { icon: ReactNode; inBar: b
   };
 }
 
-export function ProductPopover({ anchor, open, onClose, p, forget }: { anchor: RefObject<HTMLElement | null>; open: boolean; onClose: () => void; p: ProductState; forget: () => void }) {
+/** Check this product: the honest shopping check, in the column beside the page, with what a press sends where. */
+function Check({ p, target, onClose }: { p: ProductState; target: string; onClose: () => void }) {
+  const [before, setBefore] = useState<CheckAnswer | null>(null);
+  useEffect(() => {
+    let live = true;
+    askBefore(p.url).then(
+      (r) => live && setBefore(r),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [p.url]);
+  return (
+    <div className="space-y-1.5 border-t border-line pt-2.5">
+      {p.chip?.kind === 'elsewhere' && <div className="text-[12.5px] text-fg-2">{`The last check found the same item for ${formatMoney(p.chip.price, p.chip.currency)} at ${p.chip.host}.`}</div>}
+      <Button size="sm" variant="secondary" className="w-full" icon={<ShieldCheck size={14} />} onClick={() => (onClose(), pressCheck(target))}>
+        Check this product
+      </Button>
+      {before && (
+        <div className="space-y-0.5 text-[11.5px] leading-snug text-fg-3">
+          {before.check ? <div>{before.check.running ? 'A check is under way.' : `Checked ${agoWords(before.check.at)}: it is shown again without new searches.`}</div> : sendsWords(before.sends).map((l) => <div key={l}>{l}</div>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function ProductPopover({ anchor, open, onClose, p, forget, target }: { anchor: RefObject<HTMLElement | null>; open: boolean; onClose: () => void; p: ProductState; forget: () => void; target: string }) {
   const currency = p.choices[p.main]?.currency ?? p.points.at(-1)?.currency;
   return (
     <Popover anchor={anchor} open={open} onClose={onClose} align="end" width={340}>
@@ -225,6 +269,7 @@ export function ProductPopover({ anchor, open, onClose, p, forget }: { anchor: R
           </button>
         ))}
         <Alerts key={p.key} p={p} />
+        <Check p={p} target={target} onClose={onClose} />
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-line pt-2 text-[11.5px] text-fg-3">
           <span>{p.visits && p.since ? (p.visits === 1 ? `Recorded by you: 1 visit since ${day(p.since)}` : `Recorded by you: ${p.visits} visits since ${day(p.since)}`) : 'Recorded by your watches'}</span>
           <button type="button" className="ml-auto shrink-0 hover:text-fg" onClick={() => (onClose(), void forget())}>

@@ -232,6 +232,12 @@ Inutile de savoir où se trouve une option : tapez ce que vous voulez dans le c
 - [**Navigateur par défaut**](/settings?s=browser&find=Default%20browser) : Indique si Hydor est le navigateur par défaut de votre ordinateur, pour que les liens de votre messagerie et d’autres apps s’ouvrent dans un onglet ici, avec Définir par défaut (app de bureau).
 - [**Favoris**](/settings?s=browser&find=Bookmarks) : Les vôtres, avec ceux des autres navigateurs de cet ordinateur.
 - [**Extensions**](/settings?s=browser&find=Extensions) : Extensions Chrome, dans l’app de bureau.
+- [**Mots de passe**](/settings?s=browser&find=Passwords) : Identifiants enregistrés pour votre propre navigation, conservés dans le coffre : les rechercher, les afficher, les copier, les modifier, les importer et vérifier s’ils ont fuité.
+- [**Proposer d’enregistrer les mots de passe**](/settings?s=browser&find=Offer%20to%20save%20passwords) : Une barre au-dessus de la page vous le propose quand vous vous connectez à un site.
+- [**Proposer un mot de passe robuste**](/settings?s=browser&find=Offer%20a%20strong%20password) : Sur un formulaire d’inscription, la pastille Mots de passe de la barre d’adresse en propose un.
+- [**Clés d’accès**](/settings?s=browser&find=Passkeys) : Ce que les clés d’accès peuvent utiliser ici : clés de sécurité, Windows Hello ; Touch ID est désactivé.
+- [**Conserver la clé du coffre dans le magasin de clés du système**](/settings?s=browser&find=Keep%20the%20vault%E2%80%99s%20key%20in%20the%20system%E2%80%99s%20key%20store) : Indique si la clé du coffre se trouve dans le trousseau de clés du système ou dans un fichier à côté de la base de données.
+- [**Clé de récupération**](/settings?s=browser&find=Recovery%20key) : Un fichier qui ouvre votre coffre si le trousseau de clés perd sa clé.
 - [**Paramètres du navigateur**](/settings?s=browser&find=Browser%20settings) : Page d’accueil, moteur de recherche, raccourcis de recherche, résultats de recherche (sites à masquer ou à afficher en premier, aperçus IA, résultats sponsorisés), zoom de page, vérification orthographique, traduction, pages sombres, mise en veille des onglets inutilisés, sites sans la pastille Article, bloqueur de publicités avec ses listes de filtres, langues et sites où les publicités sont autorisées, sites de conversation avec une IA (Conserver mes conversations et Ajouter ce que sait Hydor sur ChatGPT, Claude et Gemini), historique et effacement de ce qu’il a conservé.
 
 ### Utilisation de l’ordinateur

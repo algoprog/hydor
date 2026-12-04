@@ -26,6 +26,7 @@ import { isArticle, saveReaderPage } from '../pages/reader.ts';
 import { loadBookmarks } from './bookmarks.ts';
 import { checkProposal, cleanGroupName, isGroupColor, MAX_GROUPS } from './groups.ts';
 import { clearDownloads, listDownloads, removeDownload } from './downloads.ts';
+import { clearGrabs } from './grabs.ts';
 import { HighlightsLive } from './highlights-live.ts';
 import { ReaderViews, readerRoutes } from './reader-view.ts';
 import { ReadingJobs } from './reading/job.ts';
@@ -40,6 +41,7 @@ import { blockedMatcher } from './serp.ts';
 import { serpRoutes, TweaksHub } from './serp-routes.ts';
 import { clearHealth, recordHealth } from './tweaks-health.ts';
 import { imageToolRoutes } from './image-tools.ts';
+import { clearShopChecks } from './product/store.ts';
 import { clearVisitPrices } from './watch/prices.ts';
 import { ProductVisits } from './watch/products.ts';
 import { clearHistory, HistoryRecorder, historyUrl, listHistory, removeHistory, suggest } from './history.ts';
@@ -150,6 +152,8 @@ export const DEFAULT_PREFS: BrowsingPrefs = {
   sleepAfter: 30,
   aiBlockChars: AI_BLOCK_DEFAULT,
   sleepNever: [],
+  passwordsSave: true,
+  passwordsSuggest: true,
   reader: READER_DEFAULTS,
   paperNeverSites: [],
   serp: SERP_DEFAULTS,
@@ -310,6 +314,8 @@ export function browsingPrefs(db: DB): BrowsingPrefs {
     sleepAfter: (SLEEP_AFTER_MINUTES as readonly unknown[]).includes(v.sleepAfter) ? (v.sleepAfter as number) : DEFAULT_PREFS.sleepAfter,
     aiBlockChars: blockChars(v.aiBlockChars) ?? DEFAULT_PREFS.aiBlockChars,
     sleepNever: cleanSites(v.sleepNever),
+    passwordsSave: typeof v.passwordsSave === 'boolean' ? v.passwordsSave : DEFAULT_PREFS.passwordsSave,
+    passwordsSuggest: typeof v.passwordsSuggest === 'boolean' ? v.passwordsSuggest : DEFAULT_PREFS.passwordsSuggest,
     paperNeverSites: cleanSites(v.paperNeverSites),
     reader: keptReader(v.reader),
     serp: keptSerp(v.serp),
@@ -340,7 +346,7 @@ export function setBrowsingPrefs(db: DB, patch: Record<string, unknown>): Browsi
     next.engine = patch.engine as SearchEngine;
   }
   if (next.engine === 'custom' && !next.customSearch) throw new HttpError(400, 'Give your own search page: a web address with %s where the words go');
-  for (const k of ['suggest', 'spellcheck', 'adblock', 'cookieBanners', 'translateOffer', 'darkPages', 'autoplay', 'importOffered', 'sleepTabs', 'siteTweaks'] as const) {
+  for (const k of ['suggest', 'spellcheck', 'adblock', 'cookieBanners', 'translateOffer', 'darkPages', 'autoplay', 'importOffered', 'sleepTabs', 'passwordsSave', 'passwordsSuggest', 'siteTweaks'] as const) {
     if (patch[k] === undefined) continue;
     if (typeof patch[k] !== 'boolean') throw new HttpError(400, `${k} should be true or false`);
     next[k] = patch[k] as boolean;
@@ -1294,8 +1300,11 @@ export function browsingRoutes(d: Deps) {
     const since = sinceOf(B(req).since);
     const removed = clearHistory(db, since);
     clearHealth(db, since ?? 0);
-    // The prices recorded on your visits are history too.
+    // The prices recorded on your visits are history too, as are the products you had checked and the finished download
+    // jobs (the files stay).
     clearVisitPrices(db, since);
+    clearShopChecks(db, since);
+    clearGrabs(db, since);
     tellDesktop({ type: 'browser-clear', profile: BROWSING_PROFILE, cookies: false, cache: false, history: true });
     return { removed };
   });
@@ -1311,6 +1320,8 @@ export function browsingRoutes(d: Deps) {
     if (history === true) {
       clearDownloads(db, since);
       clearVisitPrices(db, since);
+      clearShopChecks(db, since);
+      clearGrabs(db, since);
       // So do what tabs counted on sites with tweaks: it says when you visited them.
       clearHealth(db, since ?? 0);
     }

@@ -503,6 +503,95 @@ test('a program never signed in here is asked for as a first sign-in, one that w
   signin.resetSignIn();
 });
 
+// ---- an account to verify ----------------------------------------------------------------------------
+
+test('a prompt to verify: raised by a session, its link brought up to date, cleared once verified; a sign-in prompt wins', () => {
+  signin.resetSignIn();
+  events.length = 0;
+  signin.initSignIn({ broadcast: (e) => events.push(e), nameOf: () => 'an account' });
+  const verified: [string, string | undefined, string[]][] = [];
+  const signedIn: string[][] = [];
+  signin.onVerified((agent, account, sessions) => verified.push([agent, account, sessions]));
+  signin.onSignedIn((_agent, _account, sessions) => signedIn.push(sessions));
+  const link = 'https://accounts.google.com/signin/continue?x=1';
+  signin.needVerify({ agent: 'antigravity', session: 'acp:s1', url: link });
+  let [need] = signin.signInNeeds();
+  assert.deepEqual([need.agent, need.verify, need.background, need.sessions], ['antigravity', link, false, ['acp:s1']]);
+  assert.equal((events[events.length - 1] as Extract<ServerEvent, { t: 'signin' }>).needs[0].verify, link, 'every page is told');
+  assert.equal(signin.isSignedOut('antigravity', undefined), false, 'the account is signed in');
+  assert.deepEqual(signin.signedOutAccounts(), []);
+  assert.equal(signin.verifyNeed('antigravity', undefined)?.verify, link);
+
+  // Not now hides it; a newer link alone leaves it hidden; a session it stops shows it again.
+  signin.dismissSignIn('antigravity', undefined);
+  signin.needVerify({ agent: 'antigravity', url: `${link}&n=2` });
+  [need] = signin.signInNeeds();
+  assert.ok((need.hiddenUntil ?? 0) > Date.now());
+  assert.deepEqual([need.verify, need.background, need.sessions], [`${link}&n=2`, false, ['acp:s1']]);
+  signin.needVerify({ agent: 'antigravity', session: 'acp:s2', url: `${link}&n=3` });
+  assert.equal(signin.signInNeeds()[0].hiddenUntil, undefined);
+
+  // Verified: the prompt goes, and the sessions are heard, once.
+  signin.markVerified('antigravity', undefined);
+  signin.markVerified('antigravity', undefined);
+  assert.deepEqual(signin.signInNeeds(), []);
+  assert.deepEqual(verified, [['antigravity', undefined, ['acp:s1', 'acp:s2']]]);
+  assert.equal(signedIn.length, 0, 'no sign-in happened');
+
+  // A prompt to sign in wins: asked for later it takes the verify prompt's place, and one to verify only adds its session.
+  signin.needVerify({ agent: 'antigravity', session: 'acp:s1', url: link });
+  signin.needSignIn({ agent: 'antigravity', session: 'acp:s2' });
+  [need] = signin.signInNeeds();
+  assert.deepEqual([need.verify, need.sessions], [undefined, ['acp:s1', 'acp:s2']]);
+  signin.needVerify({ agent: 'antigravity', session: 'acp:s3', url: link });
+  [need] = signin.signInNeeds();
+  assert.deepEqual([signin.signInNeeds().length, need.verify, need.sessions], [1, undefined, ['acp:s1', 'acp:s2', 'acp:s3']]);
+  signin.markVerified('antigravity', undefined);
+  assert.equal(signin.signInNeeds().length, 1, 'a reading that works clears no sign-in prompt');
+  assert.equal(verified.length, 1);
+  signin.resetSignIn();
+
+  // A new sign-in clears a prompt to verify (it may be another account), and its sessions go on.
+  signin.onSignedIn((_agent, _account, sessions) => signedIn.push(sessions));
+  signin.needVerify({ agent: 'antigravity', session: 'acp:s4', url: link });
+  signin.markSignedIn('antigravity', undefined);
+  assert.deepEqual(signin.signInNeeds(), []);
+  assert.deepEqual(signedIn, [['acp:s4']]);
+  // The session sent on no longer waits.
+  signin.needVerify({ agent: 'antigravity', session: 'acp:s5', url: link });
+  signin.dropSignInSession('acp:s5');
+  assert.deepEqual(signin.signInNeeds(), []);
+  signin.resetSignIn();
+});
+
+test('the listeners hear whether the person’s own action fixed the account, or Hydor only noticed', () => {
+  signin.resetSignIn();
+  const heard: [string, boolean][] = [];
+  signin.onVerified((_agent, _account, _sessions, byPerson) => heard.push(['verified', byPerson]));
+  signin.onSignedIn((_agent, _account, _sessions, byPerson) => heard.push(['signed in', byPerson]));
+  const ask = () => signin.needVerify({ agent: 'antigravity', session: 'acp:s1', url: 'https://accounts.google.com/x' });
+  ask();
+  signin.markVerified('antigravity', undefined);
+  ask();
+  signin.markVerified('antigravity', undefined, { byPerson: true });
+  const out = () => signin.needSignIn({ agent: 'antigravity', session: 'acp:s1' });
+  out();
+  signin.markSignedIn('antigravity', undefined);
+  out();
+  signin.markSignedIn('antigravity', undefined, { byPerson: true });
+  out();
+  signin.noteSignIn('antigravity', undefined, false);
+  signin.noteSignIn('antigravity', undefined, true);
+  assert.deepEqual(heard, [
+    ['verified', false],
+    ['verified', true],
+    ['signed in', false],
+    ['signed in', true],
+    ['signed in', false],
+  ]);
+  signin.resetSignIn();
+});
+
 // ---- run ---------------------------------------------------------------------------------------------
 
 for (const [name, fn] of tests) {

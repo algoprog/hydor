@@ -9,6 +9,7 @@ import type { PageProduct, PickedProduct, PriceChip, PricePoint, ProductChoice, 
 import type { Watch } from '../../../shared/watch.ts';
 import type { DB } from '../../db.ts';
 import { productOfTab, TAB_SCRIPT } from '../../web/product-data.ts';
+import { cheaperElsewhere, type Elsewhere } from '../product/store.ts';
 import { addPoint, createPriceTables, pointsOf, productAtPage, savePage } from './prices.ts';
 import { offerReading } from './read.ts';
 import { createWatchTables, hostOfWatch, listWatches } from './store.ts';
@@ -65,19 +66,19 @@ export function seeProduct(db: DB, url: string, p: Product, now: number): boolea
 
 const productWatches = (db: DB, key: string): Watch[] => listWatches(db).map((s) => s.watch).filter((w) => w.locator.kind === 'product' && w.locator.key === key);
 
-/** The chip: a watch at work, else two different prices recorded (what it is now, and how it moved). */
-export function chipOf(points: PricePoint[], watches: Watch[], now: { price?: number; currency?: string }): PriceChip | null {
+/** The chip: a watch at work, else two different prices recorded (what it is now, and how it moved), else the same item cheaper elsewhere. */
+export function chipOf(points: PricePoint[], watches: Watch[], now: { price?: number; currency?: string }, elsewhere: Elsewhere | null = null): PriceChip | null {
   const active = watches.find((w) => w.state === 'watching' || w.state === 'waiting');
   if (active) return { kind: 'watching', watch: active };
   const priced = points.filter((x) => x.price !== undefined && (!now.currency || x.currency === now.currency));
   const price = now.price ?? priced.at(-1)?.price;
-  if (price === undefined) return null;
-  const before = [...priced].reverse().find((x) => x.price !== price);
-  return before ? { kind: 'price', price, ...(now.currency ? { currency: now.currency } : {}), change: Math.round((price - before.price!) * 100) / 100 } : null;
+  const before = price === undefined ? undefined : [...priced].reverse().find((x) => x.price !== price);
+  if (before) return { kind: 'price', price: price!, ...(now.currency ? { currency: now.currency } : {}), change: Math.round((price! - before.price!) * 100) / 100 };
+  return elsewhere ? { kind: 'elsewhere', ...elsewhere } : null;
 }
 
 /** What is known of the product at an address; null when none is. */
-export function productState(db: DB, url: string): ProductState | null {
+export function productState(db: DB, url: string, now = Date.now()): ProductState | null {
   createWatchTables(db);
   const page = highlightKey(url);
   if (!page) return null;
@@ -106,7 +107,7 @@ export function productState(db: DB, url: string): ProductState | null {
     visits: visits.length,
     ...(visits[0] ? { since: visits[0].at } : {}),
     watches,
-    chip: chipOf(points, watches, current),
+    chip: chipOf(points, watches, current, cheaperElsewhere(db, product.key, current.price, current.currency, now)),
   };
 }
 

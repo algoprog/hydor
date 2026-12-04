@@ -9,7 +9,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { AcpAgentDef } from '../../shared/types.ts';
-import { AcpLive, antigravityLimit, durationMs, selectOption, thoughtOption, turnUse } from './acp.ts';
+import { HttpError } from '../auth.ts';
+import { AcpLive, agyVerifyNeeded, antigravityLimit, durationMs, selectOption, thoughtOption, turnUse } from './acp.ts';
 
 type Json = Record<string, any>;
 
@@ -46,6 +47,23 @@ assert.equal(durationMs('soon'), null);
     antigravityLimit({ text: '⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 1h.' }, now),
     { label: 'Usage limit', resetsAt: now + 3_600_000 },
   );
+}
+
+// Google's account check, as a turn says it: only those words, with no tool work; or an error that says so.
+{
+  for (const text of ['\n\u26a0 Verification Required\n', '\u26a0\ufe0f Verification Required', 'Verification required.', 'VERIFICATION REQUIRED'])
+    assert.equal(agyVerifyNeeded({ text, tools: 0 }), true, JSON.stringify(text));
+  assert.equal(agyVerifyNeeded({ error: 'Eligibility check failed: Your current account is not eligible for Antigravity. Verify your account to continue.' }), true);
+  assert.equal(agyVerifyNeeded({ error: 'PERMISSION_DENIED: verification required', tools: 3 }), true);
+  for (const turn of [
+    { text: 'Verification Required: the form needs a code before it can be sent.', tools: 0 },
+    { text: 'The page says\n\u26a0 Verification Required', tools: 0 },
+    { text: '\n\u26a0 Verification Required\n', tools: 1 },
+    { text: '', tools: 0 },
+    {},
+    { error: 'Internal error', text: 'ok' },
+  ])
+    assert.equal(agyVerifyNeeded(turn), false, JSON.stringify(turn));
 }
 
 // The config options: the model, the thinking level, and no mode.
@@ -133,6 +151,7 @@ async function turn(id: string, step: Step, def = agyDef, fake: Fake = {}) {
   const events: string[] = [];
   live.on('limithit', (hit: unknown) => events.push('limithit'));
   live.on('signedout', () => events.push('signedout'));
+  live.on('verifyneeded', () => events.push('verifyneeded'));
   live.on('result', () => events.push('result'));
   const calledOut: Json[] = [];
   live.on('call', (c: Json) => calledOut.push(c));
@@ -213,6 +232,51 @@ async function turn(id: string, step: Step, def = agyDef, fake: Fake = {}) {
   assert.deepEqual(events, ['signedout', 'result']);
   assert.equal(live.signedOut, true);
   live.stop();
+}
+
+// Google's account check: the turn ends as if answered, with nothing but those words. Said before its result.
+{
+  const { live, events } = await turn('v', { text: '\n\u26a0 Verification Required\n' });
+  assert.deepEqual(events, ['verifyneeded', 'result']);
+  assert.equal(live.signedOut, true, 'a reply would only be turned away too');
+  live.stop();
+  // As an error it is no sign-out, whatever its code and its link say.
+  const e = await turn('v2', { error: { code: -32000, message: 'Verify your account to continue: https://accounts.google.com/signin/continue?plt=/auth/x' } });
+  assert.deepEqual(e.events, ['verifyneeded', 'result']);
+  e.live.stop();
+  // With tool work, or from another agent, those words are an ordinary reply.
+  const tool = await turn('v3', { tool: true, text: '\u26a0 Verification Required' });
+  assert.deepEqual(tool.events, ['result']);
+  assert.equal(tool.live.signedOut, false);
+  tool.live.stop();
+  const other = await turn('v4', { text: '\u26a0 Verification Required' }, geminiDef);
+  assert.deepEqual(other.events, ['result']);
+  other.live.stop();
+}
+
+// A session that cannot be opened for its sign-in says which account to sign in to, and is no 401 (the page would take that
+// for its own sign-in to Hydor); Google's account check is not called a sign-out.
+{
+  const refusing = (error: Json) => {
+    const runner = fakeRunner(() => ({ text: 'ok' }));
+    const write = runner.writeLine;
+    runner.writeLine = (m: Json) =>
+      m.method === 'session/new' ? setImmediate(() => runner.emit('line', JSON.stringify({ jsonrpc: '2.0', id: m.id, error }), false)) : write(m);
+    return new AcpLive(runner, { cwd: dir, id: `r${Math.random().toString(36).slice(2)}`, def: agyDef, transcript: path.join(dir, 'refused.jsonl') });
+  };
+  await assert.rejects(refusing({ code: -32000, message: 'Authentication required' }).boot(false), (e: unknown) => {
+    assert.ok(e instanceof HttpError);
+    assert.equal(e.status, 409);
+    assert.deepEqual(e.extra, { signIn: { agent: 'antigravity' } });
+    assert.match(e.message, /^Antigravity CLI is not signed in/);
+    return true;
+  });
+  for (const message of [
+    'Verify your account to continue: https://accounts.google.com/signin/continue?plt=/auth/x',
+    'Eligibility check failed for this account (auth)',
+    'Verification required (authentication)',
+  ])
+    await assert.rejects(refusing({ code: -32603, message }).boot(false), (e: unknown) => !(e instanceof HttpError) && (e as Error).message === message);
 }
 
 // The same quota error from another agent is no limit of its plan.

@@ -628,6 +628,10 @@ export interface BrowsingPrefs {
   sleepAfter: number;
   /** Sites whose tabs never sleep (hosts, without www.). */
   sleepNever: string[];
+  /** Offer to save a password you sign in with, in a bar above the page (Save password?). On at first. */
+  passwordsSave: boolean;
+  /** On a sign-up form, the key chip offers a strong password. On at first. */
+  passwordsSuggest: boolean;
   /** How reader view shows articles. */
   reader: ReaderPrefs;
   /** Sites never looked at for a paper: no Paper chip there (hosts, without www.). */

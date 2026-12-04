@@ -36,7 +36,7 @@ import { askTools, authHeaders, connection, localCommand, onFor, remoteUrl, setS
 import { viaBuiltin } from '../mail/mcp.ts';
 import { answerApp, askForm, withForms } from './forms.ts';
 import { isRequest, postHttp, SseLink, Unauthorized, type Rpc } from './upstream.ts';
-import { redact } from './vault.ts';
+import { redact, VaultLocked } from './vault.ts';
 
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
@@ -56,7 +56,14 @@ function launchSpec(d: Deps, token: string, app: string): { status: number; body
   const c = connection(d.db, app);
   if (!c || c.entry.server.transport !== 'stdio') return { status: 404, body: { error: 'That service is not connected here' } };
   if (!onFor(c, sessionExtra(d.db, live.key))) return { status: 403, body: { error: `${c.entry.name} is turned off for this session` } };
-  const lc = localCommand(d.db, c);
+  let lc: ReturnType<typeof localCommand>;
+  try {
+    lc = localCommand(d.db, c);
+  } catch (e) {
+    // A locked vault: the agent hears why and what to do, in one line (the bridge says it as the app's error).
+    if (e instanceof VaultLocked) return { status: 423, body: { error: e.message } };
+    throw e;
+  }
   const f = toolFilter(c);
   // `ask`: the tools on Ask first now, marked so in its list; `hold`: those whose calls are refused should the gate
   // (which decides each call) be out of reach, with every tool that acts outside during a test that sends nothing.

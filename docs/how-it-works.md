@@ -85,6 +85,21 @@ The architecture, what keeps sessions alive, and how the app is secured. [Back t
   in pieces (what is on screen first) to the helper model and writes the translations back into the same text, watching
   the page for words that come later. Reader view finds the article with Mozilla's Readability in the tab and shows it in a
   closed shadow root over the page (`server/browser/reader-view.ts`); nothing leaves the tab.
+- **Saved passwords and the vault's key.** The vault (keys, connected accounts' sign-ins, saved passwords, signatures)
+  is AES-256-GCM, each value bound to its row and column so it cannot be moved to another (`server/connections/vault.ts`;
+  saved sign-ins in `server/browser/logins.ts`). In the desktop app its key is sealed with Electron's safeStorage (the
+  macOS Keychain, Windows' DPAPI, a Secret Service keyring; never its plain-text fallback) and handed to each server the
+  app starts over their message channel, never in an argument, the environment or a file (`desktop/vault-key.cjs`,
+  `server/connections/vault-key.ts`). Moving it there seals the key file, reads the sealed file back and unseals it, and
+  deletes vault.key only when the bytes match; then the vault is given a new key once, so a copy of the old file opens
+  nothing current. A server without the app writes `server-without-app.json` in the data folder, which keeps the app from
+  doing that by itself for 30 days. When the store will not give the key back the vault is locked: nothing makes a new
+  key, and each use says why. Your own tabs' sign-ins are seen by a preload the app registers on your browsing profile's
+  session only (`desktop/passwords-preload.cjs`, in the page's isolated world; private and agents' sessions have none):
+  it reports password fields and a submitted form to the app's main process (`desktop/passwords.cjs`), which asks the
+  server over the same channel whether to offer **Save password?**, and fills only frames of the saved site. Passwords
+  move only between the app and its server, and between the app and this computer's own page through the window's
+  bridge; no HTTP route carries one.
 - **One memory, three parts.** Memory notes (short facts, in the app's database) are what every agent starts with;
   Wiki memory is linked Markdown articles with their sources, kept in plain files in a folder of yours (a shared
   wiki, and one folder for each project, by default inside it); documents are the files in knowledge bases, indexed

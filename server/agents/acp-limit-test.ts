@@ -1,4 +1,5 @@
-// Script test for how a Grok Build turn stopped by the plan's usage limit is told apart (AcpLive 'limithit', limitStopped), against a
+// Script test for how a Grok Build turn stopped by the plan's usage limit is told apart (AcpLive 'limithit', limitStopped), or by a
+// sign-in that ended ('signedout'), against a
 // fake agent behind a fake runner: the error's data, the turn's own final text, a short throttle, and ordinary replies. Build and run:
 //   OUTDIR=dist/dev node scripts/build-server.mjs server/agents/acp-limit-test.ts && DATA_DIR=/tmp/hydor-test-acp-limit node dist/dev/acp-limit-test.js
 import assert from 'node:assert/strict';
@@ -79,6 +80,7 @@ async function turn(id: string, step: Step, def = grokDef) {
   await live.boot(false);
   const events: string[] = [];
   live.on('limithit', () => events.push('limithit'));
+  live.on('signedout', () => events.push('signedout'));
   live.on('result', () => events.push('result'));
   await live.sendMessage('go', []);
   for (let i = 0; i < 100 && !events.includes('result'); i++) await new Promise((r) => setTimeout(r, 10));
@@ -141,6 +143,41 @@ async function turn(id: string, step: Step, def = grokDef) {
   await live.sendMessage('two', []);
   await done;
   assert.equal(live.limitStopped, false);
+}
+
+// A sign-in that ended mid-session: said before the result, in its words, in the error's data, or by ACP's code for it.
+for (const [id, error] of [
+  ['out1', { code: -32603, message: 'You are not authenticated. Run grok login.' }],
+  ['out2', { code: -32603, message: 'Internal error', data: 'Model request failed: HTTP 401 Unauthorized' }],
+  ['out3', { code: -32000, message: 'Authentication required' }],
+] as const) {
+  const { live, events } = await turn(id, { error });
+  assert.deepEqual(events, ['signedout', 'result'], id);
+  assert.equal(live.signedOut, true, id);
+  assert.equal(live.limitStopped, false, id);
+}
+// Not a sign-out: another error, a reply that talks of one, another agent's refusal.
+{
+  const a = await turn('in1', { error: { code: -32603, message: 'Internal error', data: 'HTTP 403' } });
+  assert.deepEqual(a.events, ['result']);
+  assert.equal(a.live.signedOut, false);
+  assert.deepEqual((await turn('in2', { text: 'The API answers 401 Unauthorized when you are not signed in.' })).events, ['result']);
+  assert.deepEqual((await turn('in3', { error: { code: -32000, message: 'Authentication required' } }, otherDef)).events, ['result']);
+}
+// The next turn that gets through is signed in again.
+{
+  let n = 0;
+  const live = new AcpLive(
+    fakeRunner(() => (++n === 1 ? { error: { code: -32000, message: 'Authentication required' } } : { text: 'All done.' })),
+    { cwd: dir, id: 'again', def: grokDef, transcript: path.join(dir, 'again.jsonl') },
+  );
+  await live.boot(false);
+  for (const signedOut of [true, false]) {
+    const done = new Promise<void>((r) => live.once('result', () => r()));
+    await live.sendMessage('go', []);
+    await done;
+    assert.equal(live.signedOut, signedOut);
+  }
 }
 
 fs.rmSync(dir, { recursive: true, force: true });

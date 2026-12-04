@@ -207,8 +207,24 @@ check instead of the server and `HYDOR_BROWSER_ENGINE=desktop`, and exits with i
 (`desktop/scripts/browser-ipc-check.cjs`) checks what the first cannot see, the window's side: an agent's tab watched and
 typed into through the messages the app's page sends, your own tab shown in the window, and what "Show in Finder / File Explorer / folder"
 (`desktop/reveal.cjs`) shows and refuses. It needs Electron in
-`desktop/node_modules` (`cd desktop && npm ci`); `--no-ipc`, `--only-ipc`, `--only-ext` and `--only-tweaks` pick runs. It skips what
-Electron cannot do, saying so.
+`desktop/node_modules` (`cd desktop && npm ci`); `--no-ipc`, `--only-ipc`, `--only-ext`, `--only-tweaks`, `--only-grab` and
+`--only-pw` pick runs. `--only-pw` (`desktop/scripts/passwords-ipc-check.cjs`) checks saved passwords on the desktop side: the preloads each
+session has (the password preload on your browsing profile's session only), the bar's questions after a sign-in that went
+through and none after one that failed, filling (that site's frames only, never submitted), a strong password within a
+field's rules, the clipboard's clearing, the import file's token and trash, and the window's bridge refusing a page that
+is not this computer's own. It skips what Electron cannot do, saying so.
+
+The vault's key goes into the system's key store only in a packed app. Developing (`npm start` in `desktop/`), nothing is
+sealed unless `HYDOR_DESKTOP_VAULT_STORE` says how, so your own data folder is never sealed by a try: `real` uses this
+computer's store, and `fake:<backend>:<file>` a stand-in store whose secret is that file (delete it and the store refuses,
+as a reset keychain would). `server/connections/vault-key-test.ts` and `server/browser/logins-test.ts` cover the server's
+side. With the real store, `desktop/scripts/vault-store-check.mjs <the packed app's program>` (which CI runs on each packed
+app) lets a server without the app keep a secret and a signature's picture under `vault.key`, then starts the packed app on
+that data folder twice: with a store (the Keychain, in a keychain of the check's own; DPAPI; a GNOME keyring) the key must
+be sealed, `vault.key` gone, the key replaced and what it sealed sealed again with the new one; on Linux without a keyring
+it must stay in `vault.key`; either way the picture opens through its route, before and after the restart. On Linux,
+`dbus-run-session -- node desktop/scripts/vault-store-check.mjs <program> --keyring` does it with a GNOME keyring of its own
+(`gnome-keyring` and `libsecret-tools`), and says so when none can be started there.
 
 ```bash
 node desktop/scripts/browser-selftest.mjs
@@ -282,6 +298,7 @@ desktop/scripts/stage.sh             # the server with its production packages, 
 cd desktop && npm ci && scripts/dist.sh   # desktop/dist/: the .dmg and .zip, the installer, or the AppImage and .deb
 node scripts/smoke.mjs dist/mac-arm64/Hydor.app   # its server starts (dist/mac/, dist/win-unpacked, dist/linux-unpacked)
 node scripts/launch-test.mjs dist/linux-unpacked/hydor   # it opens without its window, starts its server, and shows the app when opened again
+node scripts/vault-store-check.mjs dist/linux-unpacked/hydor   # the vault's key with the system's key store, before and after a restart
 npm start                            # or: the app around this repository's own build, to work on main.cjs
 ```
 

@@ -266,6 +266,25 @@ Cliquez sur la corbeille (**Supprimer**) et confirmez. Les agents ne peuvent plu
 - Modifier, pour un seul appel, l’en-tête ou le paramètre de requête dans lequel la clé est placée.
 - Voir les noms, les hôtes et les notes des clés. Jamais leurs valeurs : les réponses, les pages et ce que impriment les commandes reviennent avec la clé masquée.
 
+Un mot de passe enregistré pour lequel **Les agents peuvent l’utiliser** est activé dans le panneau **Mots de passe** du navigateur apparaît ici sous la forme de deux clés, comme `LOGIN_SHOP_EXAMPLE_USERNAME` et `LOGIN_SHOP_EXAMPLE_PASSWORD`, pour ce site uniquement (voir [Mots de passe et clés d’accès](/guide/web#passwords-and-passkeys)). Désactiver cette option à cet endroit les supprime.
+
+### Où la clé du coffre est conservée
+
+Tout ce que contient le coffre (clés, identifiants des comptes connectés, mots de passe enregistrés, signatures) est chiffré avec la clé du coffre. Dans l’app de bureau, cette clé est conservée dans le magasin de clés du système : le trousseau de macOS, la protection que Windows applique à votre compte, ou un trousseau GNOME ou KDE sous Linux. L’app la transmet à son serveur sur cet ordinateur par un canal privé, jamais dans un fichier : une copie du dossier de données (une sauvegarde, un disque volé) n’ouvre donc rien sans votre compte sur cet ordinateur.
+
+- **Le déplacement vers le magasin.** La première fois que l’app de bureau démarre avec un magasin de clés, elle scelle le fichier de la clé (vault.key) dans le magasin, la relit et la vérifie, et seulement ensuite supprime le fichier ; puis elle donne au coffre une nouvelle clé, qui n’a jamais été sur le disque. Un serveur démarré sans l’app de bureau (sur un serveur, ou avec `hydor` dans un terminal) conserve la clé dans vault.key, comme auparavant.
+- **Pas automatiquement quand un serveur sans l’app utilise ce dossier de données.** Un tel serveur laisse une note dans le dossier de données ; pendant les 30 jours qui suivent, l’app laisse la clé dans son fichier, car ce serveur ne pourrait plus ouvrir le coffre. Le panneau **Mots de passe** et les paramètres le signalent en une ligne, et vous pouvez toujours déplacer la clé à la main.
+- **L’interrupteur** : [Paramètres → Navigateur → Mots de passe](/settings?s=browser&find=Passwords) → **Conserver la clé du coffre dans le magasin de clés du système**. Désactivez-le pour remettre la clé dans vault.key (où les autres programmes exécutés sous votre identité peuvent la lire), activez-le pour la déplacer dans le magasin ; si un serveur sans l’app a utilisé le dossier récemment, la question précise d’abord qu’un tel serveur n’aurait alors plus accès au coffre.
+- **Une clé de récupération.** Une fois la clé dans le magasin, une barre au-dessus de la page Navigateur propose **Enregistrer une clé de récupération…** : un petit fichier texte, enregistré à l’endroit de votre choix (un autre disque, un gestionnaire de mots de passe ; pas le dossier de données). **Pas maintenant** écarte la proposition ; elle reste disponible sous la liste du panneau **Mots de passe** et dans les paramètres (**Clé de récupération** → **Enregistrer…**). Quand le coffre reçoit une nouvelle clé, l’ancienne clé de récupération ne l’ouvre plus, et la proposition réapparaît.
+
+**Quand le coffre est verrouillé.** Si le magasin de clés ne rend pas la clé (un trousseau qui reste verrouillé, un nouvel ordinateur, un serveur démarré sans l’app après le déplacement de la clé), Hydor ne crée jamais de nouvelle clé de lui-même : le coffre reste verrouillé, et tout ce qui l’utilise explique pourquoi en une ligne, avec la solution : ce que répondent l’appel d’un agent qui utilise une clé, une commande qui utilise une clé, la saisie d’un identifiant dans le navigateur et les comptes connectés, ainsi que le panneau **Mots de passe**. Ensuite :
+
+- Déverrouillez le trousseau et appuyez sur **Réessayer** (dans le panneau **Mots de passe** ou les paramètres) ;
+- appuyez sur **Utiliser une clé de récupération…** et choisissez le fichier que vous avez enregistré ;
+- ouvrez l’app de bureau, ou désactivez-y l’interrupteur, pour un serveur démarré sans elle ;
+- sur un ordinateur sans l’app, arrêtez Hydor et exécutez `hydor vault recover` dans un terminal avec la clé de récupération (la commande la demande, ou lit le fichier : `hydor vault recover < "Hydor recovery key.txt"`), puis redémarrez Hydor ;
+- en dernier recours, **Repartir avec une nouvelle clé** : le coffre s’ouvre à nouveau, mais ce qu’il conservait avec l’ancienne clé ne peut plus être lu (clés des agents, identifiants, mots de passe enregistrés, signatures ; le fichier scellé est mis de côté, pas supprimé).
+
 ## Quand un agent demande une clé
 
 Les agents ont pour consigne de ne jamais vous demander de saisir un mot de passe, un jeton ou une clé dans la conversation. Quand une tâche a besoin d’une clé qui n’est pas enregistrée, l’agent affiche à la place une carte dans la conversation : **L’agent demande une clé**, avec le nom de la clé et la raison pour laquelle il en a besoin (souvent, où l’obtenir).
@@ -434,3 +453,5 @@ Les agents peuvent faire tout cela pour vous, avec votre accord sur une carte. I
 - « Connecte-toi à mon compte Voltaro et télécharge les factures de cette année dans ce dossier. » (La première fois, il demande la connexion sur une carte.)
 - « Envoie cette branche vers GitHub avec le jeton du coffre. »
 - « Demande-moi les clés dont ma boutique a besoin, toutes sur une carte, et dis-moi comment obtenir chacune. »
+- « Mon coffre indique qu’il est verrouillé. Que puis-je faire ? » (l’agent vous lit la ligne et les solutions ; c’est à vous d’appuyer sur les boutons, dans **Paramètres → Navigateur → Mots de passe**)
+- « Utilise mon identifiant enregistré pour le site de la bibliothèque afin de renouveler mes prêts. » (seulement une fois que vous avez activé **Les agents peuvent l’utiliser** pour cet identifiant dans le panneau **Mots de passe**)
