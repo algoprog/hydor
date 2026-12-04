@@ -11,6 +11,7 @@ import type { FastifyRequest } from 'fastify';
 import { adListsToUse, BROWSING_KEY, BROWSING_PROFILE, defaultAdLists, GROUP_COLORS, isOptionalAdList, isTranslateLang, matchShortcut, PAGE_ZOOMS, READER_DEFAULTS, SEARCH_ENGINES, SEARCH_SHORTCUTS, SLEEP_AFTER_MINUTES, type BrowserGroup, type BrowserPermissionAsk, type BrowserTab, type BrowserView, type BrowsingPrefs, type ReaderPrefs, type SearchEngine, type SearchShortcut } from '../../shared/browser.ts';
 import { isConfidential } from '../../shared/confidential.ts';
 import { DEFAULT_OFFER, keptDefaultOffer, noteNever, noteShown, noteUse } from '../../shared/default-offer.ts';
+import { SEEN_LEVELS, type SeenLevel } from '../../shared/seen.ts';
 import { SERP_DEFAULTS, type SerpSettings } from '../../shared/serp.ts';
 import { CONSOLE_ID } from '../agents/acp.ts';
 import { HttpError } from '../auth.ts';
@@ -35,6 +36,9 @@ import { HardWords } from './reading/terms.ts';
 import { Papers } from './reading/paper.ts';
 import { paperRoutes } from './reading/paper-routes.ts';
 import { FormOffers } from './forms-offer.ts';
+import { SeenWatch, type WatchTab } from './seen/watch.ts';
+import { forgetSeen, seenRoutes } from './seen/routes.ts';
+import { dropStats } from './seen/store.ts';
 import { formRoutes, Forms } from './forms-routes.ts';
 import { READING_LIST } from '../papers/list.ts';
 import { PageTranslations, translateRoutes } from './translate.ts';
@@ -154,6 +158,8 @@ export const DEFAULT_PREFS: BrowsingPrefs = {
   sleepTabs: false,
   sleepAfter: 30,
   aiBlockChars: AI_BLOCK_DEFAULT,
+  seenBefore: false,
+  seenLevel: 'default',
   sleepNever: [],
   passwordsSave: true,
   passwordsSuggest: true,
@@ -316,6 +322,8 @@ export function browsingPrefs(db: DB): BrowsingPrefs {
     sleepTabs: typeof v.sleepTabs === 'boolean' ? v.sleepTabs : DEFAULT_PREFS.sleepTabs,
     sleepAfter: (SLEEP_AFTER_MINUTES as readonly unknown[]).includes(v.sleepAfter) ? (v.sleepAfter as number) : DEFAULT_PREFS.sleepAfter,
     aiBlockChars: blockChars(v.aiBlockChars) ?? DEFAULT_PREFS.aiBlockChars,
+    seenBefore: typeof v.seenBefore === 'boolean' ? v.seenBefore : DEFAULT_PREFS.seenBefore,
+    seenLevel: (SEEN_LEVELS as readonly unknown[]).includes(v.seenLevel) ? (v.seenLevel as SeenLevel) : DEFAULT_PREFS.seenLevel,
     sleepNever: cleanSites(v.sleepNever),
     passwordsSave: typeof v.passwordsSave === 'boolean' ? v.passwordsSave : DEFAULT_PREFS.passwordsSave,
     passwordsSuggest: typeof v.passwordsSuggest === 'boolean' ? v.passwordsSuggest : DEFAULT_PREFS.passwordsSuggest,
@@ -349,7 +357,7 @@ export function setBrowsingPrefs(db: DB, patch: Record<string, unknown>): Browsi
     next.engine = patch.engine as SearchEngine;
   }
   if (next.engine === 'custom' && !next.customSearch) throw new HttpError(400, 'Give your own search page: a web address with %s where the words go');
-  for (const k of ['suggest', 'spellcheck', 'adblock', 'cookieBanners', 'translateOffer', 'darkPages', 'autoplay', 'importOffered', 'sleepTabs', 'passwordsSave', 'passwordsSuggest', 'siteTweaks'] as const) {
+  for (const k of ['suggest', 'spellcheck', 'adblock', 'cookieBanners', 'translateOffer', 'darkPages', 'autoplay', 'importOffered', 'sleepTabs', 'passwordsSave', 'passwordsSuggest', 'siteTweaks', 'seenBefore'] as const) {
     if (patch[k] === undefined) continue;
     if (typeof patch[k] !== 'boolean') throw new HttpError(400, `${k} should be true or false`);
     next[k] = patch[k] as boolean;
@@ -384,6 +392,10 @@ export function setBrowsingPrefs(db: DB, patch: Record<string, unknown>): Browsi
     const n = blockChars(patch.aiBlockChars);
     if (n === undefined) throw new HttpError(400, `aiBlockChars should be a whole number from ${AI_BLOCK_MIN} to ${AI_BLOCK_MAX}`);
     next.aiBlockChars = n;
+  }
+  if (patch.seenLevel !== undefined) {
+    if (!(SEEN_LEVELS as readonly unknown[]).includes(patch.seenLevel)) throw new HttpError(400, `seenLevel should be one of: ${SEEN_LEVELS.join(', ')}`);
+    next.seenLevel = patch.seenLevel as SeenLevel;
   }
   if (patch.sleepAfter !== undefined) {
     if (!(SLEEP_AFTER_MINUTES as readonly unknown[]).includes(patch.sleepAfter)) throw new HttpError(400, `sleepAfter should be a number of minutes: ${SLEEP_AFTER_MINUTES.join(', ')}`);
@@ -881,11 +893,13 @@ export function browsingRoutes(d: Deps) {
   };
   /** The pages with a long form, which get the Fill this form chip (forms-offer.ts). */
   const offers = new FormOffers(db, () => browserOf(BROWSING_KEY)?.tabs ?? []);
+  /** The pages close to something of yours, which get the You've seen this before chip (seen/watch.ts). */
+  const seenWatch = new SeenWatch(db, () => (browserOf(BROWSING_KEY)?.tabs ?? []) as unknown as WatchTab[]);
   /** The AI chat sites: their switches, Add what Hydor knows and the chats kept (server/browser/ai-sites/). */
   const aiSites = aiSiteRoutes(d, {
     blockMax: () => browsingPrefs(db).aiBlockChars,
     // A switch changed, or a site's data was deleted and its switches with it, Fill this form's too.
-    changed: () => (tellPrefs(), void offers.recheck()),
+    changed: () => (tellPrefs(), void offers.recheck(), seenWatch.recheck()),
   });
   /** Site tweaks and clean search results: the index the desktop app's frames ask (server/browser/tweaks-index.ts) and the search layouts. */
   const hub = new TweaksHub(db, () => browsingPrefs(db));
@@ -1218,6 +1232,8 @@ export function browsingRoutes(d: Deps) {
     if (B(req).reader !== undefined) void readers.restyle();
     // A site taken off Paper mode's list, or put on it: the chips follow at once.
     if (B(req).paperNeverSites !== undefined) void papers.recheck();
+    // You've seen this before turned on or off, or its level changed: chips are looked for again, or go.
+    if (B(req).seenBefore !== undefined || B(req).seenLevel !== undefined) seenWatch.recheck();
     return prefs;
   });
 
@@ -1305,12 +1321,17 @@ export function browsingRoutes(d: Deps) {
   imageToolRoutes(d);
   // Fill this form from my documents: a long form gets the address bar's chip (forms-offer.ts), and the column fills it.
   formRoutes(d, new Forms(db), offers);
+  // You've seen this before: a page close to your notes, documents, wiki or highlights gets a chip; the column lists what matched (seen/).
+  seenRoutes(d, seenWatch);
   // Product pages: the price they publish is recorded on your visits, for its history and alerts (watch/products.ts).
   const shops = new ProductVisits(db, () => browserOf(BROWSING_KEY)?.tabs ?? [], (url) => d.broadcast({ t: 'feature', id: 'watch', data: { product: url } }));
 
   app.post('/api/browser/browsing/history/clear', async (req) => {
     const since = sinceOf(B(req).since);
     const removed = clearHistory(db, since);
+    // The pairs marked Not useful and the counts say when and where you browsed: they go with the history.
+    forgetSeen(db, { since });
+    dropStats(db, since);
     clearHealth(db, since ?? 0);
     // The prices recorded on your visits are history too, as are the products you had checked and the finished download
     // jobs (the files stay).
@@ -1328,6 +1349,7 @@ export function browsingRoutes(d: Deps) {
     if (history !== true && cookies !== true && cache !== true && chats !== true) throw new HttpError(400, 'Pick what to clear: history, cookies, cache or AI chats');
     const cleared = chats === true ? aiSites.clear(since) : 0;
     const removed = history === true ? clearHistory(db, since) : 0;
+    if (history === true) (forgetSeen(db, { since }), dropStats(db, since));
     // The list of what was downloaded goes with the history, for the same time (the files stay where they were saved).
     if (history === true) {
       clearDownloads(db, since);
@@ -1341,8 +1363,10 @@ export function browsingRoutes(d: Deps) {
     // are cleared for all time).
     if (cookies === true) {
       clearSiteMemory(db);
+      forgetSeen(db);
       tellPrefs();
       void offers.recheck();
+      seenWatch.recheck();
     }
     const told = cookies === true || cache === true || history === true ? tellDesktop({ type: 'browser-clear', profile: BROWSING_PROFILE, cookies: cookies === true, cache: cache === true, history: history === true, ...(since === undefined ? {} : { since }) }) : false;
     return { history: removed, desktop: told, ...(chats === true ? { chats: cleared } : {}) };
@@ -1579,6 +1603,7 @@ export function browsingRoutes(d: Deps) {
     papers.seen(view);
     shops.seen(view);
     offers.seen(view);
+    seenWatch.seen(view);
     const b = browserOf(BROWSING_KEY);
     desk.prune((target) => !!b && !b.closed && b.tabs.some((t) => t.targetId === target));
   });

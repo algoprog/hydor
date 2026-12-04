@@ -1,7 +1,8 @@
 // The per-site switches of what the browser remembers, adds and offers (the key-value store's `browser.site-memory`, by host
 // without www): a host's entry says what you changed there. The AI chat sites have two, Keep my chats and Add what Hydor
-// knows, both off until turned on; Fill this form has `forms`: false takes its chip off a site. A host's entry goes with its
-// cookies and site data.
+// knows, both off until turned on; Fill this form has `forms`: false takes its chip off a site; You've seen this before has
+// `seen`: false takes its chip off a site, true turns it on where the never list would keep it off. A host's entry goes with
+// its cookies and site data.
 import { kvGet, kvSet, type DB } from '../db.ts';
 
 export interface AiSwitches {
@@ -12,6 +13,8 @@ export interface AiSwitches {
 export interface SiteMemory {
   ai?: Partial<AiSwitches>;
   forms?: false;
+  /** You've seen this before on this site: off (false), or on over the never list (true). Left out: as the never list says. */
+  seen?: boolean;
 }
 
 const KEY = 'browser.site-memory';
@@ -55,6 +58,46 @@ export function setFormsHere(db: DB, host: string, on: boolean) {
   else delete all[host];
   save(db, all);
 }
+
+/** A site as these switches know it: its host in lower case, without www. */
+export const siteKey = (host: string) => host.trim().toLowerCase().replace(/^www\./, '');
+
+/**
+ * Whether You've seen this before is on at a site, as the person set it: true or false, or nothing when they did not. The
+ * nearest entry up the host's own name counts (a site covers its subdomains).
+ */
+export function seenSwitch(db: DB, host: string): boolean | undefined {
+  const all = allSiteMemory(db);
+  let h = siteKey(host);
+  while (h) {
+    const v = all[h]?.seen;
+    if (typeof v === 'boolean') return v;
+    const i = h.indexOf('.');
+    if (i < 0) break;
+    h = h.slice(i + 1);
+  }
+  return undefined;
+}
+
+/** Sets the site's own switch for You've seen this before (null: back to what the never list says). */
+export function setSeenSwitch(db: DB, host: string, value: boolean | null) {
+  const h = siteKey(host);
+  if (!h) return;
+  const all = allSiteMemory(db);
+  const entry: SiteMemory = { ...all[h] };
+  if (value === null) delete entry.seen;
+  else entry.seen = value;
+  if (Object.keys(entry).length) all[h] = entry;
+  else delete all[h];
+  save(db, all);
+}
+
+/** The sites with a switch of their own for You've seen this before, for Browser settings. */
+export const seenSwitches = (db: DB): { host: string; on: boolean }[] =>
+  Object.entries(allSiteMemory(db))
+    .filter(([, m]) => typeof m.seen === 'boolean')
+    .map(([host, m]) => ({ host, on: m.seen === true }))
+    .sort((a, b) => a.host.localeCompare(b.host));
 
 /** A host's entry goes with its site data: the host itself, and any entry under it. */
 export function dropSiteMemory(db: DB, host: string) {

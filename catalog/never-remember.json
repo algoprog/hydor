@@ -1,0 +1,190 @@
+{
+  "version": 1,
+  "about": "Sites whose pages are never remembered (what Remember what pages say keeps): mail, banking, health, tax, other people's chat apps, password managers and account pages. Hosts cover their subdomains; a path pattern covers one part of a site. The person can add sites in Browser settings, and turn a site here back on with its own switch. Local and intranet addresses, and the AI chat sites, are never remembered by rule and are not listed.",
+  "groups": [
+    {
+      "id": "mail",
+      "name": "Mail",
+      "hosts": [
+        "mail.google.com",
+        "outlook.live.com",
+        "outlook.office.com",
+        "outlook.office365.com",
+        "mail.yahoo.com",
+        "mail.aol.com",
+        "mail.proton.me",
+        "protonmail.com",
+        "app.fastmail.com",
+        "mail.zoho.com",
+        "hey.com",
+        "mail.tutanota.com",
+        "app.tuta.com",
+        "webmail.gmx.com",
+        "mail.gmx.com",
+        "mail.ru"
+      ],
+      "paths": [
+        {
+          "host": "icloud.com",
+          "path": "^/mail"
+        }
+      ]
+    },
+    {
+      "id": "banking",
+      "name": "Banking and payments",
+      "hosts": [
+        "paypal.com",
+        "venmo.com",
+        "chase.com",
+        "bankofamerica.com",
+        "wellsfargo.com",
+        "citi.com",
+        "capitalone.com",
+        "americanexpress.com",
+        "usbank.com",
+        "discover.com",
+        "ally.com",
+        "hsbc.com",
+        "barclays.co.uk",
+        "lloydsbank.com",
+        "natwest.com",
+        "santander.com",
+        "ing.com",
+        "revolut.com",
+        "wise.com",
+        "monzo.com",
+        "n26.com",
+        "nbg.gr",
+        "piraeusbank.gr",
+        "eurobank.gr",
+        "alpha.gr",
+        "dashboard.stripe.com",
+        "coinbase.com",
+        "binance.com",
+        "schwab.com",
+        "fidelity.com",
+        "vanguard.com",
+        "robinhood.com",
+        "etrade.com",
+        "interactivebrokers.com"
+      ]
+    },
+    {
+      "id": "health",
+      "name": "Health records",
+      "hosts": [
+        "mychart.com",
+        "followmyhealth.com",
+        "myhealth.va.gov",
+        "kp.org",
+        "zocdoc.com",
+        "teladoc.com",
+        "doxy.me",
+        "23andme.com",
+        "patientportal.com"
+      ]
+    },
+    {
+      "id": "tax",
+      "name": "Tax and government accounts",
+      "hosts": [
+        "irs.gov",
+        "turbotax.intuit.com",
+        "hrblock.com",
+        "taxact.com",
+        "taxslayer.com",
+        "hmrc.gov.uk",
+        "gsis.gr",
+        "taxisnet.gr",
+        "mygov.gr",
+        "ato.gov.au",
+        "cra-arc.gc.ca"
+      ],
+      "paths": [
+        {
+          "host": "gov.uk",
+          "path": "^/personal-tax-account"
+        }
+      ]
+    },
+    {
+      "id": "chat",
+      "name": "Other people's chat apps",
+      "hosts": [
+        "web.whatsapp.com",
+        "web.telegram.org",
+        "messages.google.com",
+        "messenger.com",
+        "app.slack.com",
+        "teams.microsoft.com",
+        "teams.live.com",
+        "web.skype.com",
+        "chat.google.com",
+        "app.element.io",
+        "web.signal.org",
+        "voice.google.com"
+      ],
+      "paths": [
+        {
+          "host": "discord.com",
+          "path": "^/channels/"
+        },
+        {
+          "host": "facebook.com",
+          "path": "^/messages"
+        },
+        {
+          "host": "instagram.com",
+          "path": "^/direct"
+        },
+        {
+          "host": "linkedin.com",
+          "path": "^/messaging"
+        },
+        {
+          "host": "x.com",
+          "path": "^/messages"
+        },
+        {
+          "host": "twitter.com",
+          "path": "^/messages"
+        }
+      ]
+    },
+    {
+      "id": "passwords",
+      "name": "Password managers",
+      "hosts": [
+        "1password.com",
+        "my.1password.com",
+        "vault.bitwarden.com",
+        "bitwarden.com",
+        "lastpass.com",
+        "dashlane.com",
+        "keepersecurity.com",
+        "nordpass.com",
+        "pass.proton.me",
+        "passwords.google.com",
+        "enpass.io",
+        "roboform.com"
+      ]
+    },
+    {
+      "id": "accounts",
+      "name": "Account and sign-in pages",
+      "hosts": [
+        "accounts.google.com",
+        "myaccount.google.com",
+        "login.microsoftonline.com",
+        "login.live.com",
+        "account.microsoft.com",
+        "appleid.apple.com",
+        "account.apple.com",
+        "idmsa.apple.com",
+        "account.proton.me",
+        "login.salesforce.com"
+      ]
+    }
+  ]
+}

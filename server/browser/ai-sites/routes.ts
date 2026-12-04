@@ -14,6 +14,7 @@ import { addEntry, memoryOn } from '../../memory/store.ts';
 import { noteProjects } from '../local-match.ts';
 import { browserOf } from '../session.ts';
 import type { Tab } from '../tab.ts';
+import { dropMutes } from '../seen/store.ts';
 import { aiSwitches, dropSiteMemory, setAiSwitches } from '../site-memory.ts';
 import { AiAdapters } from './adapters.ts';
 import { giveInsert, givePreview, type GiveDeps } from './give.ts';
@@ -164,6 +165,8 @@ export function aiSiteRoutes(d: Deps, o: AiSiteRoutesDeps) {
     const host = B(req).host;
     if (typeof host !== 'string' || !host.trim()) throw new HttpError(400, 'host should be a site');
     dropSiteMemory(db, host);
+    // What was marked Not useful there (You've seen this before) is site data too.
+    dropMutes(db, { site: host });
     o.changed();
     return status();
   });

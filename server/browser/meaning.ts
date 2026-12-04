@@ -2,8 +2,8 @@
 // download gets a vector from memory's embedding model (the one on your computer, when search by meaning is on), made
 // in the background a batch at a time, the newest history first. What is embedded is only what you would read in a
 // list: a page's title and its address without scheme or query string, a bookmark's title, address and folder, a
-// download's file name and the site it came from; and each exchange of the AI chats kept (ai-sites/store.ts). These
-// vectors are private to this file's table (`browser_vectors`): they are never put in the vectors the app finds its own
+// download's file name and the site it came from; each highlight (its page's title, the words and the note: You've seen this
+// before finds them); and each exchange of the AI chats kept (ai-sites/store.ts). These vectors are private to this file's table (`browser_vectors`): they are never put in the vectors the app finds its own
 // things by (find_vectors), and of them agents reach only the AI chats', through reading_search. A vector goes when what
 // it is of goes (a page removed or cleared from the history, a bookmark deleted, a download cleared, a chat forgotten),
 // and a changed title is embedded again.
@@ -11,14 +11,15 @@ import crypto from 'node:crypto';
 import type { BookmarkNode } from '../../shared/browser.ts';
 import type { DB } from '../db.ts';
 import { embed, meaningOn, meaningReady, requestVector } from '../memory/embed.ts';
-import { BYTES, quantize, queryTable, scale, scoreAt, VECTOR_MODEL } from '../memory/vectors.ts';
+import { BYTES, bulkStats, quantize, queryTable, scale, scoreAt, VECTOR_MODEL, type ScanStats } from '../memory/vectors.ts';
 import { chatChunkText, missingChatChunks } from './ai-sites/chunks.ts';
 import { loadBookmarks } from './bookmarks.ts';
 import { downloadsTable } from './downloads.ts';
+import { table as highlightsTable } from './highlights.ts';
 import { table as historyTable } from './history.ts';
 
-export type BrowsingKind = 'history' | 'bookmark' | 'download' | 'chat';
-export const BROWSING_KINDS: BrowsingKind[] = ['history', 'bookmark', 'download', 'chat'];
+export type BrowsingKind = 'history' | 'bookmark' | 'download' | 'chat' | 'highlight';
+export const BROWSING_KINDS: BrowsingKind[] = ['history', 'bookmark', 'download', 'chat', 'highlight'];
 
 /** Characters of an item that are embedded. */
 const TEXT_MAX = 300;
@@ -51,6 +52,8 @@ const joinLines = (...parts: string[]) => parts.filter(Boolean).join('\n').repla
 export const historyText = (title: string, url: string) => joinLines(title, plainAddress(url));
 export const bookmarkText = (title: string, url: string, folder?: string) => joinLines(title, plainAddress(url), folder ?? '');
 export const downloadText = (name: string, url: string) => joinLines(name, hostOf(url));
+/** A highlight: the words you marked, your note and the page's title (not its address: that says nothing of what it is about). */
+export const highlightText = (h: { title: string; text: string; note: string }) => joinLines(h.text, h.note, h.title);
 
 // ---- the table, and its codes in memory -------------------------------------------------------------------------
 
@@ -125,6 +128,14 @@ export function sweepHistoryVectors(db: DB) {
   dropVectors(db, 'history', gone);
 }
 
+/** After highlights went (taken away, cleared): no vector stays of one that is not there. */
+export function sweepHighlightVectors(db: DB) {
+  table(db);
+  highlightsTable(db);
+  const gone = (db.prepare("select ref from browser_vectors where kind = 'highlight' and ref not in (select id from browser_highlights)").all() as { ref: string }[]).map((r) => r.ref);
+  dropVectors(db, 'highlight', gone);
+}
+
 /** After downloads went (cleared, trimmed). */
 export function sweepDownloadVectors(db: DB) {
   table(db);
@@ -191,6 +202,13 @@ function missing(db: DB, limit: number): Item[] {
       .all(VECTOR_MODEL, limit - out.length) as { id: number; name: string; url: string }[];
     for (const r of dl) out.push({ kind: 'download', ref: String(r.id), text: downloadText(r.name, r.url) });
   }
+  if (out.length < limit) {
+    highlightsTable(db);
+    const hs = db
+      .prepare(`select h.id, h.title, h.text, h.note from browser_highlights h left join browser_vectors v on v.kind = 'highlight' and v.ref = h.id and v.model = ? where v.ref is null order by h.at desc limit ?`)
+      .all(VECTOR_MODEL, limit - out.length) as { id: string; title: string; text: string; note: string }[];
+    for (const r of hs) out.push({ kind: 'highlight', ref: r.id, text: highlightText(r) });
+  }
   if (out.length < limit) for (const c of missingChatChunks(db, VECTOR_MODEL, limit - out.length)) out.push({ kind: 'chat', ref: c.ref, text: c.text });
   return out;
 }
@@ -202,8 +220,14 @@ function stillThere(db: DB, items: Item[]): (it: Item) => boolean {
   const hist = db.prepare('select url, title from browser_history where id = ?');
   downloadsTable(db);
   const dl = db.prepare('select name, url from browser_downloads where id = ?');
+  highlightsTable(db);
+  const lights = db.prepare('select title, text, note from browser_highlights where id = ?');
   return (it) => {
     if (it.kind === 'chat') return chatChunkText(db, it.ref) === it.text;
+    if (it.kind === 'highlight') {
+      const r = lights.get(it.ref) as { title: string; text: string; note: string } | undefined;
+      return !!r && highlightText(r) === it.text;
+    }
     if (it.kind === 'bookmark') return marks?.get(it.ref)?.text === it.text;
     if (it.kind === 'history') {
       const r = hist.get(Number(it.ref)) as { url: string; title: string } | undefined;
@@ -219,7 +243,7 @@ export const waitingCount = (db: DB, max = BATCH) => missing(db, max).length;
 
 /** How many items of each kind have a vector. */
 export function browserVectorCounts(db: DB): Record<BrowsingKind, number> {
-  return { history: codes(db, 'history').size, bookmark: codes(db, 'bookmark').size, download: codes(db, 'download').size, chat: codes(db, 'chat').size };
+  return { history: codes(db, 'history').size, bookmark: codes(db, 'bookmark').size, download: codes(db, 'download').size, chat: codes(db, 'chat').size, highlight: codes(db, 'highlight').size };
 }
 
 /**
@@ -302,4 +326,21 @@ export async function browsingAlike(db: DB, q: string, kinds: BrowsingKind[], o:
       if (s >= min) out.push({ kind, ref, score: s });
     }
   return out.sort((a, b) => b.score - a.score).slice(0, o.limit ?? 20);
+}
+
+/**
+ * The items of one kind alike in meaning to a vector (the query's, made by the caller), best first, with how alike the vector is
+ * to the bulk of all that kind's items: what a match has to stand out from. Nothing is embedded here, nothing is asked of the model.
+ */
+export function alikeStats(db: DB, vec: ArrayLike<number>, kind: BrowsingKind, o: { limit?: number; min?: number } = {}): { hits: Alike[]; stats: ScanStats } {
+  const t = queryTable(vec);
+  const min = o.min ?? MIN_ALIKE;
+  const scores: number[] = [];
+  const hits: Alike[] = [];
+  for (const [ref, c] of codes(db, kind)) {
+    const s = scoreAt(t, c.code, 0) * c.k;
+    scores.push(s);
+    if (s >= min) hits.push({ kind, ref, score: s });
+  }
+  return { hits: hits.sort((a, b) => b.score - a.score).slice(0, o.limit ?? 10), stats: bulkStats(scores) };
 }
