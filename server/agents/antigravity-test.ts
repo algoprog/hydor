@@ -23,6 +23,7 @@ import {
   agyLoginPrompt,
   agyModels,
   agySignedIn,
+  agyVerifyUrl,
   agyWindows,
   AntigravityControl,
   antigravityControl,
@@ -193,6 +194,19 @@ assert.match(agyCommand(LINE('usage', null), 'usage').error!, TOO_OLD, 'a comman
 assert.match(agyCommand(LINE('usage', 'text'), 'usage').error!, TOO_OLD);
 // Not JSON at all: no answer ({}), for the caller to say what the program printed.
 for (const text of ['', 'something odd happened', '{broken', 'Error: Please sign in\n', '[1,2]']) assert.deepEqual(agyCommand(text, 'usage'), {}, JSON.stringify(text));
+
+// Google's account check (1.5.23 answers /usage so when Google wants the account verified): its page whole, from the answer's
+// error or from the line as printed (& written \u0026), or from plain text; only a page of Google's, and only with those words.
+const VERIFY_LINK = 'https://accounts.google.com/v3/signin/continue?plt=AKgnsbs_made-up-token&continue=https://developers.google.com/gemini-code-assist/auth/auth_success_gemini&sarp=1&scc=1&flowName=GlifWebSignIn&authuser';
+const INELIGIBLE = `Eligibility check failed: Your current account is not eligible for Antigravity. Verify your account to continue.\n\nAlternatively, try signing in with another personal Google account.\n\nPlease verify your account in your browser to continue:\n${VERIFY_LINK}`;
+const INELIGIBLE_LINE = JSON.stringify({ conversation_id: '', status: 'ERROR', error: INELIGIBLE }).replace(/&/g, '\\u0026');
+assert.equal(agyVerifyUrl(agyCommand(INELIGIBLE_LINE, 'usage').error!), VERIFY_LINK, 'from the answer');
+assert.equal(agyVerifyUrl(INELIGIBLE_LINE), VERIFY_LINK, 'from the line as printed');
+assert.equal(agyVerifyUrl(`\x1b[31m${INELIGIBLE.replace(/\n/g, '\r\n')}\x1b[0m\r\n`), VERIFY_LINK, 'colours and CRLF');
+assert.equal(agyVerifyUrl(`${INELIGIBLE}.`), VERIFY_LINK, 'a full stop after it is no part of it');
+assert.equal(agyVerifyUrl('Verify your account to continue: https://example.com/a and https://antigravity.google/verify?x=1'), 'https://antigravity.google/verify?x=1', 'another site of Google’s');
+for (const text of ['Please verify your account: https://example.com/verify', 'Please verify your account: https://accounts.google.com.example.com/x', 'Verify your account to continue.', `quota service unavailable, see ${VERIFY_LINK}`, ''])
+  assert.equal(agyVerifyUrl(text), undefined, text);
 
 // The models `agy models` lists: each once, with its thinking levels, as the session's options have them.
 const LISTED: [string, string][] = [
@@ -590,6 +604,38 @@ const savedReading = () => {
   assert.match(f.note!, /could not say how much of the plan is left: boom/);
   assert.equal(f.error, undefined);
   assert.equal(fresh.readAt, undefined);
+  setUsage(ROOM());
+}
+
+// Google's account check stops a reading: said in plain words with Google's page, the last numbers kept; another failure, a good
+// reading or a sign-out clear the page.
+{
+  const VERIFY = 'Google asks you to verify this account before Antigravity CLI works again.';
+  const good = (await ctl.usage()).windows;
+  setUsage(INELIGIBLE_LINE, { code: 1 });
+  const r = await ctl.readUsage();
+  assert.deepEqual([r.ok, r.error, r.verifyUrl, r.note], [true, VERIFY, VERIFY_LINK, undefined]);
+  assert.deepEqual(r.windows, good, 'the last numbers stay');
+  assert.equal((await ctl.usage()).verifyUrl, VERIFY_LINK, 'kept until the next reading');
+  setUsage('', { err: INELIGIBLE, code: 1 });
+  assert.equal((await ctl.readUsage()).verifyUrl, VERIFY_LINK, 'printed as plain text');
+  setUsage('', { err: 'boom', code: 1 });
+  const other = await ctl.readUsage();
+  assert.equal(other.verifyUrl, undefined, 'another failure');
+  assert.match(other.error!, /left: boom$/);
+  setUsage(INELIGIBLE_LINE, { code: 1 });
+  await ctl.readUsage();
+  setUsage(ROOM());
+  const ok = await ctl.readUsage();
+  assert.deepEqual([ok.error, ok.verifyUrl, ok.windows.length], [undefined, undefined, 4], 'a good reading');
+  // With nothing read before: the note says it, with the page.
+  const fresh = new AntigravityControl(openDb(path.join(tmp, 'fresh-verify.db')));
+  setUsage(INELIGIBLE_LINE, { code: 1 });
+  const f = await fresh.readUsage();
+  assert.deepEqual([f.note, f.verifyUrl, f.error, f.windows], [VERIFY, VERIFY_LINK, undefined, []]);
+  // Signed out (and in again): the page went with the sign-in.
+  fresh.noteSignedOut();
+  assert.equal((await fresh.usage()).verifyUrl, undefined);
   setUsage(ROOM());
 }
 

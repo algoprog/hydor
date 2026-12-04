@@ -43,7 +43,8 @@ Claude Code、Codex、Grok Build 和 Antigravity CLI（使用你的 Google AI �
 - “未登录。”，并附有**在设置中登录**，适用于账户已退出登录时；
 - “No usage limits reported for this plan”；
 - 一条错误，附有**请在设置中检查登录**；
-- 当最近一次读取失败时，显示“Showing the last known numbers: …”。
+- 当最近一次读取失败时，显示“Showing the last known numbers: …”；
+- 对于 Antigravity CLI，显示“Google 要求你先验证此账户，Antigravity CLI 才能恢复使用。”，并附有**验证账户**（打开 Google 的验证页面）和**重新检查**（验证后重新读取套餐用量）。
 
 ## 达到限制时会发生什么
 

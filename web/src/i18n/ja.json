@@ -31601,6 +31601,8 @@
   "{0}: substitutes": "{0}：控え",
   "{0}px past the card": "カードから{0}pxはみ出し",
   "{0}× its width": "幅の{0}倍",
+  "Google asks you to verify this account before Antigravity CLI works again.": "Antigravity CLI を再び使うには、このアカウントを確認するよう Google から求められています。",
+  "Verify your account": "アカウントを確認",
   "Copied the picture": "画像をコピーしました",
   "Copied the text": "テキストをコピーしました",
   "Copy text in image": "画像内のテキストをコピー",
