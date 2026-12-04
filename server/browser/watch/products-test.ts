@@ -16,7 +16,9 @@ import { parseCondition } from '../../../shared/watch-rules.ts';
 import type { WatchLocator } from '../../../shared/watch.ts';
 import { openDb } from '../../db.ts';
 import { ruleFor } from '../../guide/api.ts';
-import { gatherData, productOfHtml } from '../../web/product-data.ts';
+import { gatherData, productOfHtml, productOfTab, TAB_SCRIPT } from '../../web/product-data.ts';
+import { Cdp } from '../cdp.ts';
+import { findChromes, launchChrome } from '../chrome.ts';
 import { loadFetched } from './load.ts';
 import { addPoint, clearVisitPrices, createPriceTables, forgetProduct, MAX_POINTS, pointsOf, THIN_AFTER, trimProducts } from './prices.ts';
 import { pageProduct, pickedProduct, ProductVisits, productState, type ShopTab } from './products.ts';
@@ -316,6 +318,40 @@ test('the stock alert fires on out of stock to in stock', async () => {
   assert.equal(w.value, '€329 · In stock');
   await a.next(kettle(319, 'InStock'));
   assert.equal(a.fired.length, 1);
+});
+
+test('in a real Chromium, the tab’s script hands over what the reader needs', async () => {
+  const chrome = findChromes().find((c) => c.source !== 'desktop');
+  if (!chrome) return console.log('skip the tab script in a real Chromium: none found');
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hydor-products-chrome-'));
+  const { proc, wsUrl } = await launchChrome(chrome, { userDataDir, headless: true });
+  const cdp = await Cdp.connect(wsUrl);
+  try {
+    const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
+    await cdp.send('Page.enable', {}, sessionId);
+    const read = async (html: string) => {
+      await cdp.send('Page.navigate', { url: `data:text/html;charset=utf-8,${encodeURIComponent(html)}` }, sessionId);
+      await wait(500);
+      const r = await cdp.send('Runtime.evaluate', { expression: TAB_SCRIPT, returnByValue: true }, sessionId);
+      assert.equal(r.exceptionDetails, undefined);
+      return productOfTab(r.result.value, URL1);
+    };
+    // A block a script writes after the load counts: it is what the person's tab has.
+    const drawn = await read(`<body><script>const s = document.createElement('script'); s.type = 'application/ld+json'; s.textContent = ${JSON.stringify(JSON.stringify({ '@context': 'https://schema.org', '@type': 'Product', name: 'Drawn kettle', offers: offer(42) }))}; document.body.append(s);</script></body>`);
+    assert.equal(drawn?.name, 'Drawn kettle');
+    assert.equal(drawn?.offers[0].price, 42);
+    const marked = await read('<div itemscope itemtype="https://schema.org/Product"><h1 itemprop="name">Cup</h1><div itemprop="offers" itemscope itemtype="https://schema.org/Offer"><meta itemprop="priceCurrency" content="EUR"><span itemprop="price" content="7.5">€7,50</span></div></div>');
+    assert.equal(marked?.name, 'Cup');
+    assert.equal(marked?.offers[0].price, 7.5);
+    assert.equal(await read('<p>no product here</p>'), null);
+  } finally {
+    await cdp.send('Browser.close').catch(() => {});
+    cdp.close();
+    proc.kill();
+    await wait(300);
+    fs.rmSync(userDataDir, { recursive: true, force: true });
+  }
 });
 
 test('agents are refused the products routes', () => {
