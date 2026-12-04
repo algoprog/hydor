@@ -33435,5 +33435,22 @@
   "{0}: coach": "{0}: προπονητής",
   "{0}: substitutes": "{0}: αναπληρωματικοί",
   "{0}px past the card": "{0}px έξω από την κάρτα",
-  "{0}× its width": "{0}× το πλάτος του"
+  "Another browser is your default": "Προεπιλογή σας είναι άλλο πρόγραμμα περιήγησης",
+  "Default browser": "Προεπιλεγμένο πρόγραμμα περιήγησης",
+  "Don’t ask again": "Να μην ερωτηθώ ξανά",
+  "Hydor is your default browser": "Το Hydor είναι το προεπιλεγμένο πρόγραμμα περιήγησης",
+  "Install Hydor (the .deb) or run its AppImage to choose it": "Εγκαταστήστε το Hydor (το .deb) ή εκτελέστε το AppImage του για να το επιλέξετε",
+  "Links in your mail and other apps open in a tab here": "Οι σύνδεσμοι από το ταχυδρομείο σας και άλλες εφαρμογές ανοίγουν σε μια καρτέλα εδώ",
+  "Links in your mail and other apps would open in a new tab of Hydor’s browser, where agents can help with the page. You can change it any time in Settings → Capabilities → Browser.": "Οι σύνδεσμοι από το ταχυδρομείο σας και άλλες εφαρμογές θα ανοίγουν σε μια νέα καρτέλα του προγράμματος περιήγησης του Hydor, όπου οι πράκτορες μπορούν να βοηθήσουν με τη σελίδα. Μπορείτε να το αλλάξετε οποιαδήποτε στιγμή από τις Ρυθμίσεις → Δυνατότητες → Πρόγραμμα περιήγησης.",
+  "Make Hydor the default browser": "Ορισμός του Hydor ως προεπιλεγμένου προγράμματος περιήγησης",
+  "Make Hydor your default browser?": "Να οριστεί το Hydor ως προεπιλεγμένο πρόγραμμα περιήγησης;",
+  "Question about this page": "Ερώτηση για αυτήν τη σελίδα",
+  "Whether Hydor is your computer’s default browser, so links from your mail and other apps open in a tab here, with Make default (desktop app)": "Αν το Hydor είναι το προεπιλεγμένο πρόγραμμα περιήγησης του υπολογιστή σας, ώστε οι σύνδεσμοι από το ταχυδρομείο σας και άλλες εφαρμογές να ανοίγουν σε μια καρτέλα εδώ, με το κουμπί «Ορισμός ως προεπιλογής» (εφαρμογή για υπολογιστή)",
+  "Windows asks you to choose Hydor in its own Settings.": "Τα Windows σάς ζητούν να επιλέξετε το Hydor στις δικές τους Ρυθμίσεις.",
+  "Windows lets only you choose: Make default opens its Default apps page at Hydor.": "Τα Windows επιτρέπουν την επιλογή μόνο σε εσάς: το «Ορισμός ως προεπιλογής» ανοίγει τη σελίδα Προεπιλεγμένες εφαρμογές στο Hydor.",
+  "Windows’ Default apps page is open: choose Hydor there": "Η σελίδα «Προεπιλεγμένες εφαρμογές» των Windows είναι ανοιχτή: επιλέξτε εκεί το Hydor",
+  "Your Mac asks you to confirm.": "Το Mac σάς ζητά επιβεβαίωση.",
+  "action should be \"use\", \"shown\" or \"never\"": "το action πρέπει να είναι \"use\", \"shown\" ή \"never\"",
+  "defaultOffer is kept by the Browser page itself: POST /api/browser/browsing/default-offer { action }": "Το defaultOffer διατηρείται από την ίδια τη σελίδα του Προγράμματος περιήγησης: POST /api/browser/browsing/default-offer { action }",
+  "your own browsing default browser make hydor default links from other apps mail chat open in hydor chrome safari edge firefox set as default web browser xdg-settings default apps desktop app": "δική σας περιήγηση προεπιλεγμένο πρόγραμμα περιήγησης ορισμός hydor ως προεπιλογή σύνδεσμοι από άλλες εφαρμογές ταχυδρομείο mail συνομιλία chat ανοίγουν στο hydor chrome safari edge firefox ορισμός ως προεπιλεγμένου πρόγραμμα περιήγησης ιστού xdg-settings προεπιλεγμένες εφαρμογές εφαρμογή για υπολογιστή desktop app"
 }

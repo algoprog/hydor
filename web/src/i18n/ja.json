@@ -31600,5 +31600,22 @@
   "{0}: coach": "{0}：監督",
   "{0}: substitutes": "{0}：控え",
   "{0}px past the card": "カードから{0}pxはみ出し",
-  "{0}× its width": "幅の{0}倍"
+  "Another browser is your default": "別のブラウザが既定です",
+  "Default browser": "既定のブラウザ",
+  "Don’t ask again": "今後は確認しない",
+  "Hydor is your default browser": "Hydorが既定のブラウザです",
+  "Install Hydor (the .deb) or run its AppImage to choose it": "選ぶには、Hydor（.deb）をインストールするか、AppImageを実行してください",
+  "Links in your mail and other apps open in a tab here": "メールや他のアプリのリンクをここのタブで開きます",
+  "Links in your mail and other apps would open in a new tab of Hydor’s browser, where agents can help with the page. You can change it any time in Settings → Capabilities → Browser.": "メールや他のアプリのリンクが、Hydorのブラウザの新しいタブで開きます。エージェントがページについてサポートできます。設定 → 機能 → ブラウザからいつでも変更できます。",
+  "Make Hydor the default browser": "Hydorを既定のブラウザにする",
+  "Make Hydor your default browser?": "Hydorを既定のブラウザにしますか？",
+  "Question about this page": "このページについての質問",
+  "Whether Hydor is your computer’s default browser, so links from your mail and other apps open in a tab here, with Make default (desktop app)": "Hydorがコンピューターの既定のブラウザかどうか。メールや他のアプリのリンクをここのタブで開けます。「既定にする」（デスクトップアプリ）から設定できます",
+  "Windows asks you to choose Hydor in its own Settings.": "Windowsでは、Windows自体の設定でHydorを選ぶ必要があります。",
+  "Windows lets only you choose: Make default opens its Default apps page at Hydor.": "Windowsでは手動で選ぶ必要があります。「既定にする」を押すと、既定のアプリのページでHydorが選ばれた状態で開きます。",
+  "Windows’ Default apps page is open: choose Hydor there": "Windowsの既定のアプリのページが開いています。そこでHydorを選んでください",
+  "Your Mac asks you to confirm.": "Macで確認が求められます。",
+  "action should be \"use\", \"shown\" or \"never\"": "actionは「use」「shown」「never」のいずれかにしてください",
+  "defaultOffer is kept by the Browser page itself: POST /api/browser/browsing/default-offer { action }": "defaultOfferはブラウザページ自体が保持します：POST /api/browser/browsing/default-offer { action }",
+  "your own browsing default browser make hydor default links from other apps mail chat open in hydor chrome safari edge firefox set as default web browser xdg-settings default apps desktop app": "own browsing default browser make hydor default links from other apps mail chat open in hydor chrome safari edge firefox set as default web browser xdg-settings default apps desktop app 既定のブラウザ 既定にする デフォルト リンク 他のアプリ メール チャット 開く デスクトップアプリ 既定のアプリ"
 }

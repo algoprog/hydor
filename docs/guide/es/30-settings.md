@@ -229,6 +229,7 @@ No hace falta saber dónde está una opción: escribe lo que buscas en el cuadro
 - [**Sitios**](/settings?s=browser&find=Sites): Solo estos sitios, o nunca estos.
 - [**Perfiles**](/settings?s=browser&find=Profiles): Inicios de sesión separados para el navegador.
 - [**Preguntar antes de enviar en sitios con sesión iniciada**](/settings?s=browser&find=Ask%20before%20sending%20on%20signed-in%20sites): Antes de que un agente envíe, publique, elimine o transfiera algo en un sitio donde ha iniciado sesión.
+- [**Navegador predeterminado**](/settings?s=browser&find=Default%20browser): Si Hydor es el navegador predeterminado de tu computadora, para que los enlaces de tu correo y de otras apps se abran en una pestaña aquí, con Establecer como predeterminado (app de escritorio).
 - [**Marcadores**](/settings?s=browser&find=Bookmarks): Los tuyos, junto con los de los otros navegadores de esta computadora.
 - [**Extensiones**](/settings?s=browser&find=Extensions): Extensiones de Chrome, en la app de escritorio.
 - [**Configuración del navegador**](/settings?s=browser&find=Browser%20settings): Página de inicio, motor de búsqueda, atajos de búsqueda, zoom de página, revisión ortográfica, traducción, páginas oscuras, bloqueador de anuncios con sus listas de filtros, idiomas y sitios donde se permiten anuncios, historial y borrado de lo que guardó.

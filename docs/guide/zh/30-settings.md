@@ -229,6 +229,7 @@
 - [**网站**](/settings?s=browser&find=Sites)：仅限这些网站，或绝不访问这些网站。
 - [**个人资料**](/settings?s=browser&find=Profiles)：浏览器的独立登录。
 - [**在已登录的网站上发送前先询问**](/settings?s=browser&find=Ask%20before%20sending%20on%20signed-in%20sites)：在智能体于已登录的网站上发送、发布、删除或转账之前。
+- [**默认浏览器**](/settings?s=browser&find=Default%20browser)：Hydor 是否为你电脑的默认浏览器，这样来自邮件和其他应用的链接会在这里的标签页中打开，附带“设为默认”（桌面应用）。
 - [**书签**](/settings?s=browser&find=Bookmarks)：你自己的，加上这台电脑上其他浏览器的。
 - [**扩展程序**](/settings?s=browser&find=Extensions)：Chrome 扩展程序，在桌面应用中使用。
 - [**浏览器设置**](/settings?s=browser&find=Browser%20settings)：主页、搜索引擎、搜索快捷方式、页面缩放、拼写检查、翻译、深色网页、带过滤列表的广告拦截器、语言和允许显示广告的网站、历史记录，以及清除浏览器保留的数据。

@@ -31599,5 +31599,22 @@
   "{0}: coach": "{0} : entraîneur",
   "{0}: substitutes": "{0} : remplaçants",
   "{0}px past the card": "{0} px au-delà de la carte",
-  "{0}× its width": "{0} × sa largeur"
+  "Another browser is your default": "Un autre navigateur est votre navigateur par défaut",
+  "Default browser": "Navigateur par défaut",
+  "Don’t ask again": "Ne plus demander",
+  "Hydor is your default browser": "Hydor est votre navigateur par défaut",
+  "Install Hydor (the .deb) or run its AppImage to choose it": "Installez Hydor (le .deb) ou lancez son AppImage pour le choisir",
+  "Links in your mail and other apps open in a tab here": "Les liens de votre messagerie et d’autres apps s’ouvrent dans un onglet ici",
+  "Links in your mail and other apps would open in a new tab of Hydor’s browser, where agents can help with the page. You can change it any time in Settings → Capabilities → Browser.": "Les liens de votre messagerie et d’autres apps s’ouvriraient dans un nouvel onglet du navigateur de Hydor, où les agents peuvent vous aider avec la page. Vous pouvez le modifier à tout moment dans Paramètres → Capacités → Navigateur.",
+  "Make Hydor the default browser": "Faire de Hydor le navigateur par défaut",
+  "Make Hydor your default browser?": "Faire de Hydor votre navigateur par défaut ?",
+  "Question about this page": "Question sur cette page",
+  "Whether Hydor is your computer’s default browser, so links from your mail and other apps open in a tab here, with Make default (desktop app)": "Indique si Hydor est le navigateur par défaut de votre ordinateur, pour que les liens de votre messagerie et d’autres apps s’ouvrent dans un onglet ici, avec Définir par défaut (app de bureau)",
+  "Windows asks you to choose Hydor in its own Settings.": "Windows vous demande de choisir Hydor dans ses propres Paramètres.",
+  "Windows lets only you choose: Make default opens its Default apps page at Hydor.": "Windows ne laisse que vous faire ce choix : « Définir par défaut » ouvre sa page Apps par défaut sur Hydor.",
+  "Windows’ Default apps page is open: choose Hydor there": "La page Apps par défaut de Windows est ouverte : choisissez-y Hydor",
+  "Your Mac asks you to confirm.": "Votre Mac vous demande de confirmer.",
+  "action should be \"use\", \"shown\" or \"never\"": "action doit être \"use\", \"shown\" ou \"never\"",
+  "defaultOffer is kept by the Browser page itself: POST /api/browser/browsing/default-offer { action }": "defaultOffer est géré par la page Navigateur elle-même : POST /api/browser/browsing/default-offer { action }",
+  "your own browsing default browser make hydor default links from other apps mail chat open in hydor chrome safari edge firefox set as default web browser xdg-settings default apps desktop app": "votre propre navigation navigateur par défaut définir hydor par défaut liens d’autres apps messagerie mail chat ouvrir dans hydor chrome safari edge firefox navigateur web par défaut xdg-settings apps par défaut app de bureau desktop app"
 }

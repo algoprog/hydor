@@ -24,7 +24,7 @@ export function DefaultBrowserBar({ onNo, onNever }: { onNo: () => void; onNever
         </>
       }
     >
-      Make Hydor your default browser?
+      <span>Make Hydor your default browser?</span>
       {/* What pressing does, where it is not all one press (Windows opens its own page; the bar goes once Hydor is the default). */}
       {how === 'settings' && <span className="mt-0.5 block text-[12.5px] text-fg-3">Windows asks you to choose Hydor in its own Settings.</span>}
     </BarRow>

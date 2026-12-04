@@ -229,6 +229,7 @@ Inutile de savoir où se trouve une option : tapez ce que vous voulez dans le c
 - [**Sites**](/settings?s=browser&find=Sites) : Seulement ces sites, ou jamais ceux-là.
 - [**Profils**](/settings?s=browser&find=Profiles) : Connexions séparées pour le navigateur.
 - [**Demander avant d’envoyer sur les sites connectés**](/settings?s=browser&find=Ask%20before%20sending%20on%20signed-in%20sites) : Avant qu’un agent n’envoie, ne publie, ne supprime ou ne transfère quoi que ce soit sur un site où il est connecté.
+- [**Navigateur par défaut**](/settings?s=browser&find=Default%20browser) : Indique si Hydor est le navigateur par défaut de votre ordinateur, pour que les liens de votre messagerie et d’autres apps s’ouvrent dans un onglet ici, avec Définir par défaut (app de bureau).
 - [**Favoris**](/settings?s=browser&find=Bookmarks) : Les vôtres, avec ceux des autres navigateurs de cet ordinateur.
 - [**Extensions**](/settings?s=browser&find=Extensions) : Extensions Chrome, dans l’app de bureau.
 - [**Paramètres du navigateur**](/settings?s=browser&find=Browser%20settings) : Page d’accueil, moteur de recherche, raccourcis de recherche, zoom des pages, correction orthographique, traduction, pages sombres, bloqueur de publicités avec ses listes de filtres, langues et sites où les publicités sont autorisées, historique et effacement de ce qu’il a gardé.

@@ -33432,5 +33432,22 @@
   "{0}: coach": "{0}：教练",
   "{0}: substitutes": "{0}：替补",
   "{0}px past the card": "超出卡片 {0}px",
-  "{0}× its width": "其宽度的 {0} 倍"
+  "Another browser is your default": "默认浏览器是另一个浏览器",
+  "Default browser": "默认浏览器",
+  "Don’t ask again": "不再询问",
+  "Hydor is your default browser": "Hydor 是你的默认浏览器",
+  "Install Hydor (the .deb) or run its AppImage to choose it": "安装 Hydor（.deb 文件）或运行它的 AppImage 来选择",
+  "Links in your mail and other apps open in a tab here": "来自邮件和其他应用的链接会在这里的标签页中打开",
+  "Links in your mail and other apps would open in a new tab of Hydor’s browser, where agents can help with the page. You can change it any time in Settings → Capabilities → Browser.": "来自邮件和其他应用的链接会在 Hydor 浏览器的新标签页中打开，智能体可以在那里帮你处理网页。你可以随时在 设置 → 功能 → 浏览器 中更改。",
+  "Make Hydor the default browser": "将 Hydor 设为默认浏览器",
+  "Make Hydor your default browser?": "将 Hydor 设为你的默认浏览器？",
+  "Question about this page": "关于此网页的问题",
+  "Whether Hydor is your computer’s default browser, so links from your mail and other apps open in a tab here, with Make default (desktop app)": "Hydor 是否为你电脑的默认浏览器，这样来自邮件和其他应用的链接会在这里的标签页中打开，附带“设为默认”（桌面应用）",
+  "Windows asks you to choose Hydor in its own Settings.": "Windows 会让你在它自己的设置中选择 Hydor。",
+  "Windows lets only you choose: Make default opens its Default apps page at Hydor.": "Windows 只允许你自己选择：“设为默认”会打开its“默认应用”页面并定位到 Hydor。",
+  "Windows’ Default apps page is open: choose Hydor there": "Windows 的“默认应用”页面已打开：请在那里选择 Hydor",
+  "Your Mac asks you to confirm.": "你的 Mac 会请你确认。",
+  "action should be \"use\", \"shown\" or \"never\"": "action 应为 \"use\"、\"shown\" 或 \"never\"",
+  "defaultOffer is kept by the Browser page itself: POST /api/browser/browsing/default-offer { action }": "defaultOffer 由浏览器页面自行保存：POST /api/browser/browsing/default-offer { action }",
+  "your own browsing default browser make hydor default links from other apps mail chat open in hydor chrome safari edge firefox set as default web browser xdg-settings default apps desktop app": "你自己的浏览 默认浏览器 设为默认 hydor 默认 来自其他应用的链接 邮件 聊天 在 hydor 中打开 chrome safari edge firefox 设为默认网络浏览器 xdg-settings 默认应用 桌面应用 default browser"
 }
