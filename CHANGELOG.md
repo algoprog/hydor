@@ -3,6 +3,61 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.136.0 · 4 December 2026
+
+Twenty new things in the desktop app's Browser: make it your default browser, keep your passwords, put two tabs side by
+side, hear when a page changes, check a product before you buy, clean up search results, change any site in words, and
+learn from what you read.
+
+- **Your default browser**: **Make default** (Settings → Browser, and a bar that asks at most three times) makes Hydor the
+  browser that opens links and .html files from other apps, on Mac, Windows and Linux.
+- **Saved passwords and passkeys**: Hydor offers to save a sign-in once it goes through, fills it on that exact site from
+  the **Passwords** chip, suggests strong passwords, checks them for breaches, and imports them from Chrome, Edge, Firefox,
+  Safari, Bitwarden and 1Password. Passkeys work with security keys, and with Windows Hello on Windows. The vault's key can
+  live in the system's key store (the Mac's Keychain, Windows' DPAPI, a GNOME or KDE keyring), with a recovery key.
+- **Split view**: two of your tabs side by side, from a tab's menu or by dragging a tab to the edge of the page.
+- **Sleeping tabs** (off at first): a tab out of sight for 30 minutes or more closes to save memory and comes back where it
+  was.
+- **Ask about several tabs**: pick tabs, or a group, and ask one question about all of them.
+- **Tell me when…**: watch a page or a part of it ("price under €300", "back in stock", "January slots open") and hear on
+  your phone and computer when it happens.
+- **Price history and alerts**: the price a shop shows is remembered as you visit, a chip shows how it moved, and **Tell me
+  when the price is below** sets an alert.
+- **Honest shopping check**: the same item at other shops, what owners say, known faults and US recalls, each point with a
+  line quoted from its source, and no scores.
+- **Download everything**: a page's files in one list with filters (kind, size, picture dimensions, this site only),
+  downloaded as one job you can pause and resume.
+- **Image tools on right-click**: copy or translate the text in a picture, take its background out or make it larger, on
+  this computer.
+- **Clean search results**: never see the sites you choose on Google, Bing, DuckDuckGo, Brave, Ecosia and Startpage, put
+  sites you trust first, and hide AI overviews and sponsored results.
+- **Change any site in words**: write what should change on a site ("hide the recommended videos", "bigger text"), or pick a
+  part to hide; the change stays for the site, and it can only hide or restyle.
+- **Simpler words**: an article rewritten in simpler words in its own language, at three levels. Reader view also gains
+  **Easy to read**, a **Reading ruler** and **Explain hard words**.
+- **Paper mode**: on a paper's page, a **Paper** chip saves it to a project's Reading list with its PDF, finds a free copy
+  and who cites it, and copies its citation.
+- **Quiz me on this page**: cards and a five-question quiz from an article or a YouTube video's captions, reviewed on the
+  new **Study** page (on a computer or a phone) with spaced repetition, and a daily reminder if you like.
+- **Check this page's claims**: up to eight claims in an article are searched on other sites, and each shows the evidence
+  found, with a label (**Supported**, **Disputed** or **Not enough evidence**) set from quotes found in the sources, never
+  by the model; **Dig deeper** hands one to the Deep research report app.
+- **One memory for every AI site** (off at first, a switch per site): on ChatGPT, Claude and Gemini, **Add what Hydor
+  knows** puts the lines of your profile and notes that fit into the message box (nothing is sent for you), and **Keep my
+  chats** keeps your conversations on this computer to search.
+- **Fill this form from my documents**: a form's fields filled from your profile, notes and project documents, each answer
+  with its source. It never submits, and never answers consent, payment, salary or demographic questions.
+- **Remember what pages say** (off at first): the words of the pages you read are kept on this computer, so the address bar
+  and the search box find a page by what it said.
+- **You've seen this before** (off at first): a quiet chip in the address bar when a page is close to one of your notes,
+  project documents, wiki articles, saved pages or highlights, matched on this computer with no model.
+- **Agents search your reading**: once you keep AI chats or turn on Remember what pages say, agents can search them with a
+  new tool, without asking. The rest of what the Browser keeps stays yours.
+- **Antigravity CLI and Grok Build accounts**: a session whose account is signed out, or whose Antigravity CLI account
+  Google wants verified, says so in the session with **Sign in**, or **Verify your account** and **Check again**, and
+  carries on once you have done it. The Usage page's Antigravity CLI card says the same in plain words, and long errors wrap
+  on every card.
+
 ## 0.135.2 · 4 December 2026
 
 Word suggestions with a better small model, and learning that needs a third of the memory.
