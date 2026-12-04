@@ -174,10 +174,12 @@ Everything Hydor does, by area. [Back to the README](../README.md).
   and Codex (Grok Build too); its model is shown only part of a long list of tools, so it gets the main ones (subagents, web search,
   the browser and computer use among them) and one that calls all the others. Its models are never lent to Custom or the helper. Its Usage card shows the email, the plan and a
   meter for each limit, read when you look. Signed out, a session of it offers the sign-in (on its page when it
-  cannot start, in its message box when a turn is turned away) and continues once you are signed in. When Google asks
+  cannot start, in its message box when a turn is turned away) and continues once you have signed in. When Google asks
   for the account to be verified (every message then gets only "Verification Required"), the session and a card on
-  every page say so, with **Verify your account** (Google's page) and **Check again**, and the session continues by
-  itself once Antigravity CLI works again (the app reads the usage once for that page when a turn is turned away).
+  every page say so, with **Verify your account** (Google's page) and **Check again**, which continues the session at
+  once when Antigravity CLI works again (the app reads the usage once for that page when a turn is turned away). Hydor
+  sends it no message you did not send: when it only finds the account working (a check on the Usage page, a sign-in it
+  only notices), the prompt goes and the session says "Antigravity CLI works again. Send a message to continue."
   For unattended work, a Gemini API key with Gemini CLI is the way.
 - Several accounts per agent: the program's own (the one the program in a terminal is signed in to) and the Claude
   Code, Codex or Grok Build accounts you add in Settings → Accounts, all equal. The start page's Options →

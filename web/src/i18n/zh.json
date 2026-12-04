@@ -34137,5 +34137,6 @@
   "and {0} more continue once you have.": "以及另外 {0} 个会话，会在你完成验证后继续。",
   "continues once you have.": "会在你完成验证后继续。",
   "Google still asks you to verify this account": "Google 仍要求你验证此账户",
-  "This session continues once you have.": "完成验证后，此会话会继续。"
+  "This session continues once you have.": "完成验证后，此会话会继续。",
+  "Antigravity CLI works again. Send a message to continue.": "Antigravity CLI 已恢复使用。发送一条消息即可继续。"
 }

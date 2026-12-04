@@ -526,8 +526,8 @@ export class SessionManager extends EventEmitter {
     setInterval(() => this.reapIdle(), 5 * 60_000).unref();
     // An account signed in again: the sessions its sign-out stopped go on. So do those its maker's account check
     // stopped, once the account works again.
-    onSignedIn((agent, account, keys) => void this.continueAfterSignIn(agent, account, keys));
-    onVerified((agent, account, keys) => void this.continueAfterSignIn(agent, account, keys, 'verified'));
+    onSignedIn((agent, account, keys, byPerson) => void this.continueAfterSignIn(agent, account, keys, 'signin', byPerson));
+    onVerified((agent, account, keys, byPerson) => void this.continueAfterSignIn(agent, account, keys, 'verified', byPerson));
     // What each program says of its own account's sign-in, whenever it is read (the added ones': controlFor).
     claude?.on?.('signin', (ok: boolean, email?: string) => this.heardSignIn('claude', undefined, ok, email));
     codex?.on?.('signin', (ok: boolean, email?: string) => this.heardSignIn('codex', undefined, ok, email));
@@ -1139,16 +1139,21 @@ export class SessionManager extends EventEmitter {
   /**
    * An account is signed in again (or, `how`, verified): each session that stopped, still there, still run as that account
    * and not at work, starts afresh (its agent process stops, so the next start reads the new sign-in) and is told to
-   * continue. That goes out as the person's own doing (they fixed the account), so also to Antigravity CLI.
+   * continue. Antigravity CLI gets that message only when the person's own action fixed the account (`byPerson`); when
+   * Hydor only found it working, the session says so and waits for them (ANTIGRAVITY_NOT_BY_ITSELF).
    */
-  private async continueAfterSignIn(agent: AccountAgent, account: string | undefined, keys: string[], how: 'signin' | 'verified' = 'signin') {
+  private async continueAfterSignIn(agent: AccountAgent, account: string | undefined, keys: string[], how: 'signin' | 'verified', byPerson: boolean) {
     for (const key of keys) {
       try {
         if (!this.exists(key) || this.accountAgentOf(key) !== agent || (this.accountOf(key) ?? '') !== (account ?? '') || this.external.get(key)) continue;
         const st = this.lives.get(key)?.adapter.state.status;
         if (st === 'working' || st === 'waiting' || st === 'starting') continue;
         await this.stopAndWait(key);
-        await this.deliverOrQueue(key, how === 'verified' ? 'Account verified. Continue where you left off.' : 'Signed in again. Continue where you left off.', { person: true });
+        if (agent === 'antigravity' && !byPerson) {
+          this.noteInSession(key, 'Antigravity CLI works again. Send a message to continue.');
+          continue;
+        }
+        await this.deliverOrQueue(key, how === 'verified' ? 'Account verified. Continue where you left off.' : 'Signed in again. Continue where you left off.', { person: byPerson });
       } catch (e) {
         const title = this.summary(key)?.title ?? 'A session';
         const why = (e as Error).message;
@@ -4147,7 +4152,11 @@ export class SessionManager extends EventEmitter {
 
   /** A message the app would have sent an Antigravity CLI session by itself: a note in the session with it, never sent. */
   private holdForPerson(key: string, text: string) {
-    const note = `Not sent: Hydor starts no turns of its own on your Google AI plan, so Antigravity CLI gets only the messages you send and its subagents’ replies. To pass it on, send it yourself:\n\n${text}`;
+    this.noteInSession(key, `Not sent: Hydor starts no turns of its own on your Google AI plan, so Antigravity CLI gets only the messages you send and its subagents’ replies. To pass it on, send it yourself:\n\n${text}`);
+  }
+
+  /** A line of the app's own in an ACP session's conversation, shown to the person and never sent to its agent, whether its program runs or not. */
+  private noteInSession(key: string, note: string) {
     const l = this.lives.get(key);
     if (l?.adapter instanceof AcpLive) l.adapter.note(note);
     else fs.appendFileSync(acpTranscriptPath(key.slice(4)), JSON.stringify({ t: 'note', text: note, ts: Date.now() }) + '\n');

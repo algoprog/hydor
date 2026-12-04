@@ -564,6 +564,34 @@ test('a prompt to verify: raised by a session, its link brought up to date, clea
   signin.resetSignIn();
 });
 
+test('the listeners hear whether the person’s own action fixed the account, or Hydor only noticed', () => {
+  signin.resetSignIn();
+  const heard: [string, boolean][] = [];
+  signin.onVerified((_agent, _account, _sessions, byPerson) => heard.push(['verified', byPerson]));
+  signin.onSignedIn((_agent, _account, _sessions, byPerson) => heard.push(['signed in', byPerson]));
+  const ask = () => signin.needVerify({ agent: 'antigravity', session: 'acp:s1', url: 'https://accounts.google.com/x' });
+  ask();
+  signin.markVerified('antigravity', undefined);
+  ask();
+  signin.markVerified('antigravity', undefined, { byPerson: true });
+  const out = () => signin.needSignIn({ agent: 'antigravity', session: 'acp:s1' });
+  out();
+  signin.markSignedIn('antigravity', undefined);
+  out();
+  signin.markSignedIn('antigravity', undefined, { byPerson: true });
+  out();
+  signin.noteSignIn('antigravity', undefined, false);
+  signin.noteSignIn('antigravity', undefined, true);
+  assert.deepEqual(heard, [
+    ['verified', false],
+    ['verified', true],
+    ['signed in', false],
+    ['signed in', true],
+    ['signed in', false],
+  ]);
+  signin.resetSignIn();
+});
+
 // ---- run ---------------------------------------------------------------------------------------------
 
 for (const [name, fn] of tests) {

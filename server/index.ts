@@ -1224,13 +1224,16 @@ const acctOf = (req: FastifyRequest) => {
 
 /**
  * Antigravity CLI's plan usage, read because a person looks: the Usage page opens (a reading of the last two minutes stands) or
- * its Refresh is pressed (`now`). Google asks apps not to read it by themselves, so GET /api/usage only gives out the last one.
+ * its Refresh is pressed (`now`), or Check again on the prompt to verify the account (`continue`). Google asks apps not to read it
+ * by themselves, so GET /api/usage only gives out the last one.
  */
 app.post('/api/usage/antigravity/read', async (req) => {
   if (!acpSetUp(db, 'antigravity')) throw new HttpError(400, 'Antigravity CLI is not set up here: sign in to it in Settings → Agents → Accounts');
   const c = antigravityControl(db);
-  const now = (req.body as { now?: unknown } | undefined)?.now === true;
-  return { usage: now || c.readAt === undefined || Date.now() - c.readAt > 120_000 ? await c.readUsage() : await c.usage() };
+  const b = req.body as { now?: unknown; continue?: unknown } | undefined;
+  // Check again on the prompt to verify the account: the person's own call, so the sessions that waited continue.
+  const cont = b?.continue === true && !isInternal(req);
+  return { usage: b?.now === true || cont || c.readAt === undefined || Date.now() - c.readAt > 120_000 ? await c.readUsage({ continue: cont }) : await c.usage() };
 });
 
 /** Uses a limit reset (a Codex reset credit or a Claude reset grant), then reports the fresh usage. */
@@ -1341,7 +1344,8 @@ app.post('/api/accounts/sign-in/:agent/check', async (req) => {
   if (account && accountById(db, account)?.agent !== agent) throw new HttpError(404, `No such ${ACCOUNT_AGENT_NAMES[agent]} account`);
   const signedIn = !!(await accountStatus(agent, account)).loggedIn;
   // An account that is to be verified is signed in already: that clears nothing (a finished sign-in does, onFlow).
-  if (signedIn && !verifyNeed(agent, account)) markSignedIn(agent, account);
+  // The sign-in dialog calls this when the person has finished in it.
+  if (signedIn && !verifyNeed(agent, account)) markSignedIn(agent, account, { byPerson: !isInternal(req) });
   if (isProgram(agent)) programsChanged();
   return { signedIn, needs: signInNeeds() };
 });
@@ -2016,7 +2020,7 @@ const onFlow = (f: LoginFlow, account?: string) => {
   if (f.state === 'done' && scheduler.nextResume() !== undefined) setTimeout(() => readUsage().catch(() => {}), 1500);
   // Signed in again: its prompt goes and the sessions its sign-out stopped continue. Only a finished sign-in proves it:
   // a sign-in the service revoked can still read as signed in on this computer, so the accounts list clears nothing.
-  if (f.state === 'done') markSignedIn(f.agent, account);
+  if (f.state === 'done') markSignedIn(f.agent, account, { byPerson: true });
   if (f.state === 'done' && isProgram(f.agent)) programsChanged();
   // A sign-in to Grok Build or Antigravity CLI that was not set up yet sets it up: its agent joins Settings → More agents.
   if (f.state === 'done' && isAcpAccountAgent(f.agent)) {

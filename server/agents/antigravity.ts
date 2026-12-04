@@ -511,9 +511,21 @@ export class AntigravityControl extends EventEmitter {
     return this.planReading()?.at;
   }
 
-  /** Reads what is left of the plan with the program, because a person looks (see the top); one reading serves all who ask meanwhile. */
-  readUsage(): Promise<AgentUsage> {
-    return (this.readingPlan ??= this.readPlan().finally(() => (this.readingPlan = undefined)));
+  /** The person pressed Check again on the prompt to verify the account, and the reading under way answers it. */
+  private continueAsked = false;
+
+  /**
+   * Reads what is left of the plan with the program, because a person looks (see the top); one reading serves all who ask
+   * meanwhile. `continue`: the person's Check again on the prompt to verify the account: if the reading works, the
+   * sessions that waited continue as their doing (also when it joins a reading already under way).
+   */
+  readUsage(o: { continue?: boolean } = {}): Promise<AgentUsage> {
+    if (o.continue) this.continueAsked = true;
+    return (this.readingPlan ??= this.readPlan().finally(() => {
+      this.readingPlan = undefined;
+      // Whatever came of it: a Check again counts for the one reading.
+      this.continueAsked = false;
+    }));
   }
 
   private async readPlan(): Promise<AgentUsage> {
@@ -568,8 +580,8 @@ export class AntigravityControl extends EventEmitter {
     if (this.limit && !this.plan.windows.some((w) => (w.usedPercent ?? 0) >= 100 && limitHolds(w.model, this.limit!.model))) this.limit = undefined;
     const usage = await this.usage();
     this.emit('usage', usage);
-    // The account works: sessions Google's account check stopped continue.
-    markVerified('antigravity', undefined);
+    // The account works: sessions Google's account check stopped continue (by themselves only after Check again on the prompt).
+    markVerified('antigravity', undefined, { byPerson: this.continueAsked });
     return usage;
   }
 

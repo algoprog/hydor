@@ -670,6 +670,34 @@ const savedReading = () => {
   setUsage(ROOM());
 }
 
+// Whose reading cleared it: only one asked for on the prompt (Check again, `continue`) is the person's own doing, also when
+// the click joins a reading already under way; one that fails counts for nothing afterwards.
+{
+  resetSignIn();
+  const who: boolean[] = [];
+  onVerified((_agent, _account, _sessions, byPerson) => who.push(byPerson));
+  const ask = () => needVerify({ agent: 'antigravity', session: 'acp:s1', url: VERIFY_LINK });
+  setUsage(ROOM());
+  ask();
+  await ctl.readUsage();
+  ask();
+  await ctl.readUsage({ continue: true });
+  ask();
+  const under = ctl.readUsage();
+  assert.equal(ctl.readUsage({ continue: true }), under, 'one reading serves both');
+  await under;
+  assert.deepEqual(who, [false, true, true]);
+  for (const fails of [() => setUsage(INELIGIBLE_LINE, { code: 1 }), () => setUsage('', { err: 'boom', code: 1 })]) {
+    ask();
+    fails();
+    await ctl.readUsage({ continue: true });
+    setUsage(ROOM());
+    await ctl.readUsage();
+  }
+  assert.deepEqual(who, [false, true, true, false, false]);
+  resetSignIn();
+}
+
 // An old version (before 1.1.10) answers /usage with the model: never sent it.
 {
   const [u0, c0, v0] = [ran('-p /usage'), ran('-p /credits'), ran('--version')];

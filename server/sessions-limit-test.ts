@@ -19,9 +19,10 @@ import { config } from './config.ts';
 import { HttpError } from './auth.ts';
 import { kvGet, kvSet, openDb } from './db.ts';
 import { SessionManager, subagentsLine } from './sessions.ts';
-import { isSignedOut, markSignedIn, markSignedOut, needSignIn, noteSignIn, onSignedIn, resetSignIn, signInNeeds } from './signin.ts';
+import { isSignedOut, markSignedIn, markSignedOut, markVerified, needSignIn, needVerify, noteSignIn, onSignedIn, onVerified, resetSignIn, signInNeeds } from './signin.ts';
 import { OWN_ACCOUNT } from '../shared/account-agents.ts';
 import { antigravityControl } from './agents/antigravity.ts';
+import { acpTranscriptPath } from './agents/acp.ts';
 import { setSessionExtra } from './sessionExtra.ts';
 
 if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
@@ -1057,7 +1058,7 @@ signedOutTest('after a sign-in the session it stopped is stopped and told to con
   t.m.stopAndWait = async (k: string) => void stopped.push(k);
   t.m.continueAfterSignIn = proto.continueAfterSignIn.bind(t.m);
   // The constructor's own wiring.
-  const off = onSignedIn((agent, account, keys) => void t.m.continueAfterSignIn(agent, account, keys));
+  const off = onSignedIn((agent, account, keys, byPerson) => void t.m.continueAfterSignIn(agent, account, keys, 'signin', byPerson));
   try {
     const WORKING = 'claude:00000000-0000-0000-0000-000000000002';
     const OTHER = 'claude:00000000-0000-0000-0000-000000000003';
@@ -1080,7 +1081,7 @@ signedOutTest('after a sign-in the session it stopped is stopped and told to con
 signedOutTest('a sign-in nobody was waiting on continues nothing', async () => {
   const t = manager({ free: null });
   t.m.continueAfterSignIn = proto.continueAfterSignIn.bind(t.m);
-  const off = onSignedIn((agent, account, keys) => void t.m.continueAfterSignIn(agent, account, keys));
+  const off = onSignedIn((agent, account, keys, byPerson) => void t.m.continueAfterSignIn(agent, account, keys, 'signin', byPerson));
   try {
     markSignedOut('claude', 'a');
     markSignedIn('claude', 'a');
@@ -2568,7 +2569,7 @@ function accountManager(agent: 'grok' | 'antigravity') {
     delivered,
     signedOut: () => proto.acpSignedOut.call(t.m, ACP_KEY, agent, 'Authentication required'),
     askToVerify: () => proto.askToVerify.call(t.m, ACP_KEY) as Promise<void>,
-    goOn: (keys: string[], how?: 'verified') => proto.continueAfterSignIn.call(t.m, agent, undefined, keys, how) as Promise<void>,
+    goOn: (keys: string[], how: 'signin' | 'verified' = 'signin', byPerson = true) => proto.continueAfterSignIn.call(t.m, agent, undefined, keys, how, byPerson) as Promise<void>,
   };
 }
 
@@ -2608,6 +2609,53 @@ test('signed in or verified, an ACP session starts afresh and is told to continu
     [ACP_KEY, 'Signed in again. Continue where you left off.', { person: true }],
     [ACP_KEY, 'Account verified. Continue where you left off.', { person: true }],
   ]);
+});
+
+test('Antigravity CLI continues by itself only when you fixed the account; else its session says so and sends nothing', async () => {
+  const file = acpTranscriptPath(ACP_KEY.slice(4));
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const notes = () => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []).map((e) => [e.t, e.text]);
+  const verify = () => needVerify({ agent: 'antigravity', session: ACP_KEY, url: 'https://accounts.google.com/x' });
+  const signOut = (agent: 'antigravity' | 'grok') => needSignIn({ agent, session: ACP_KEY });
+  const run = async (agent: 'antigravity' | 'grok', fix: () => void) => {
+    resetSignIn();
+    fs.rmSync(file, { force: true });
+    const t = accountManager(agent);
+    const stopped: string[] = [];
+    // As the real one: the program is gone afterwards.
+    t.m.stopAndWait = async (key: string) => void (stopped.push(key), t.m.lives.delete(key));
+    t.m.noteInSession = proto.noteInSession.bind(t.m);
+    // The constructor's own wiring.
+    const offs = [
+      onSignedIn((a, account, keys, byPerson) => void proto.continueAfterSignIn.call(t.m, a, account, keys, 'signin', byPerson)),
+      onVerified((a, account, keys, byPerson) => void proto.continueAfterSignIn.call(t.m, a, account, keys, 'verified', byPerson)),
+    ];
+    try {
+      fix();
+      await sleep(30);
+    } finally {
+      for (const off of offs) off();
+    }
+    assert.deepEqual(stopped, [ACP_KEY], 'the next message starts it afresh');
+    return { sent: t.delivered, notes: notes() };
+  };
+  const waits = { sent: [], notes: [['note', 'Antigravity CLI works again. Send a message to continue.']] };
+  const goes = (text: string, person = true) => ({ sent: [[ACP_KEY, text, { person }]], notes: [] });
+  const VERIFIED = 'Account verified. Continue where you left off.';
+  const SIGNED_IN = 'Signed in again. Continue where you left off.';
+
+  // Check again on the prompt; a reading from anywhere else.
+  assert.deepEqual(await run('antigravity', () => (verify(), markVerified('antigravity', undefined, { byPerson: true }))), goes(VERIFIED));
+  assert.deepEqual(await run('antigravity', () => (verify(), markVerified('antigravity', undefined))), waits);
+  // A sign-in you finished; one Hydor only noticed.
+  assert.deepEqual(await run('antigravity', () => (signOut('antigravity'), markSignedIn('antigravity', undefined, { byPerson: true }))), goes(SIGNED_IN));
+  assert.deepEqual(await run('antigravity', () => (signOut('antigravity'), markSignedIn('antigravity', undefined))), waits);
+  assert.deepEqual(await run('antigravity', () => (signOut('antigravity'), noteSignIn('antigravity', undefined, false), noteSignIn('antigravity', undefined, true))), waits);
+  // Grok Build continues either way.
+  assert.deepEqual(await run('grok', () => (signOut('grok'), noteSignIn('grok', undefined, false), noteSignIn('grok', undefined, true))), goes(SIGNED_IN, false));
+  assert.deepEqual(await run('grok', () => (signOut('grok'), markSignedIn('grok', undefined, { byPerson: true }))), goes(SIGNED_IN));
+  fs.rmSync(file, { force: true });
+  resetSignIn();
 });
 
 test('Google’s account check turning a turn away asks you to verify, with the link of one reading', async () => {

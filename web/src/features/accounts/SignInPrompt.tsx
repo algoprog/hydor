@@ -52,9 +52,9 @@ function VerifyText({ need }: { need: SignInNeed }) {
 function VerifyActions({ need }: { need: SignInNeed }) {
   const reading = useUsage((s) => s.reading);
   const read = useUsage((s) => s.readAntigravity);
-  // A reading that works clears the prompt and continues the sessions it stopped.
+  // A reading that works clears the prompt and, asked for here, continues the sessions it stopped.
   const again = () =>
-    read(true).then(() => {
+    read(true, { continue: true }).then(() => {
       const u = useUsage.getState().antigravity;
       if (u?.verifyUrl) toast('Google still asks you to verify this account');
       else if (u?.error) toastError(new Error(u.error));

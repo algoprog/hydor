@@ -8,7 +8,8 @@
 // in a terminal, noticed at the next call that gets through) clears it, and the sessions it stopped continue.
 // A maker may also ask for a signed-in account to be verified (Google's account check, on Antigravity CLI): the same
 // prompt then links to the maker's page (needVerify), and the sessions it stopped continue once a reading says the
-// account works again (markVerified).
+// account works again (markVerified). Both say whether the person's own action fixed the account (byPerson): an
+// Antigravity CLI session continues by itself only then, and otherwise waits for their message.
 import type { AccountAgent, ServerEvent, SignInNeed } from '../shared/types.ts';
 import { ownAccountName } from '../shared/account-agents.ts';
 
@@ -41,7 +42,8 @@ const out = new Map<string, { at: number; detail?: string }>();
 const said = new Map<string, boolean>();
 /** The prompts, by account. */
 const needs = new Map<string, SignInNeed>();
-type SignedIn = (agent: AccountAgent, account: string | undefined, sessions: string[]) => void;
+/** `byPerson`: the person's own doing fixed the account (a sign-in they finished, Check again on the prompt); false when Hydor only noticed. */
+type SignedIn = (agent: AccountAgent, account: string | undefined, sessions: string[], byPerson: boolean) => void;
 const listeners = new Set<SignedIn>();
 const verified = new Set<SignedIn>();
 
@@ -104,9 +106,9 @@ function split(k: string): [AccountAgent, string | undefined] {
 /**
  * The account is signed in again (a call on it got through, or its status says so): its mark and its prompt go (a
  * prompt to verify it too: a new sign-in may be another account), and the listeners hear which sessions it had stopped.
- * Nothing happens for an account that was neither.
+ * Nothing happens for an account that was neither. `byPerson`: the person finished a sign-in (not only noticed).
  */
-export function markSignedIn(agent: AccountAgent, account: string | undefined) {
+export function markSignedIn(agent: AccountAgent, account: string | undefined, o: { byPerson?: boolean } = {}) {
   const k = keyOf(agent, account);
   if (said.get(k) === false) said.set(k, true);
   const had = out.delete(k);
@@ -115,7 +117,7 @@ export function markSignedIn(agent: AccountAgent, account: string | undefined) {
     needs.delete(k);
     tell();
   }
-  if (had || need) for (const f of listeners) f(agent, account, need?.sessions ?? []);
+  if (had || need) for (const f of listeners) f(agent, account, need?.sessions ?? [], !!o.byPerson);
 }
 
 /** Hears each account signed in again, with the sessions its sign-out stopped (sessions.ts continues them). */
@@ -184,14 +186,15 @@ export function verifyNeed(agent: AccountAgent, account: string | undefined): Si
 
 /**
  * The account works again after the maker asked for it to be verified: that prompt goes, and the listeners of onVerified
- * hear which sessions it had stopped. Nothing happens without one (a prompt to sign in stays).
+ * hear which sessions it had stopped. Nothing happens without one (a prompt to sign in stays). `byPerson`: the reading
+ * that says so is one the person asked for on the prompt (Check again).
  */
-export function markVerified(agent: AccountAgent, account: string | undefined) {
+export function markVerified(agent: AccountAgent, account: string | undefined, o: { byPerson?: boolean } = {}) {
   const need = verifyNeed(agent, account);
   if (!need) return;
   needs.delete(keyOf(agent, account));
   tell();
-  for (const f of verified) f(agent, account, need.sessions);
+  for (const f of verified) f(agent, account, need.sessions, !!o.byPerson);
 }
 
 /** Hears each account verified, with the sessions the check stopped (sessions.ts continues them). */

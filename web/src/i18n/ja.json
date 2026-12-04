@@ -32305,5 +32305,6 @@
   "and {0} more continue once you have.": "他{0}件は、確認が済むと再開されます。",
   "continues once you have.": "確認が済むと再開されます。",
   "Google still asks you to verify this account": "Google は引き続き、このアカウントの確認を求めています",
-  "This session continues once you have.": "確認が済むと、このセッションは続行されます。"
+  "This session continues once you have.": "確認が済むと、このセッションは続行されます。",
+  "Antigravity CLI works again. Send a message to continue.": "Antigravity CLI が再び使えるようになりました。続けるにはメッセージを送ってください。"
 }
