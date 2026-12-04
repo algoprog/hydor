@@ -46,6 +46,8 @@ const SIGN_IN_FIRST = 'Sign in to Antigravity CLI in Settings → Agents → Acc
 /** What the usage card says before the plan was ever read here. */
 const NOT_READ = 'Press Refresh to read how much of your plan is left.';
 const TOO_OLD = 'This version of Antigravity CLI does not say how much of the plan is left. Update it with agy update.';
+/** What the usage says while Google asks for the account to be verified (agyVerifyUrl); the card links to Google's page. */
+const VERIFY = 'Google asks you to verify this account before Antigravity CLI works again.';
 
 /** Where the sign-in is kept: who it is and the plan, as far as they are known (agy keeps the credentials itself). */
 const SAVED_KEY = 'antigravity_signin';
@@ -68,6 +70,29 @@ export function agyLoginPrompt(text: string): { url?: string; asks: boolean } {
   // Only a link that is complete (a line break or a space follows): output arrives in pieces, and half of it is no link.
   const url = /https:\/\/accounts\.google\.com\/[^\s"'<>]+(?=\s)/.exec(t)?.[0];
   return { url, asks: /paste the authorization code[^\n]*press enter/i.test(t) };
+}
+
+/**
+ * Google's page for verifying the account, when agy says Google wants it verified before the program works again (its account
+ * check: "Eligibility check failed: Your current account is not eligible for Antigravity. Verify your account to continue. …
+ * Please verify your account in your browser to continue:" and the link). Only a link to Google's own sites, which the usage
+ * card opens; accounts.google.com's first.
+ */
+export function agyVerifyUrl(text: string): string | undefined {
+  // Its JSON as printed writes & as \u0026 (and may write / as \/).
+  const t = clean(text).replace(/\\u0026/gi, '&').replace(/\\\//g, '/');
+  if (!/verify your account/i.test(t)) return undefined;
+  const google = (t.match(/https:\/\/[^\s"'<>\\]+/g) ?? [])
+    .map((u) => u.replace(/[.,;:!?)\]]+$/, ''))
+    .map((u) => {
+      try {
+        return new URL(u);
+      } catch {
+        return null;
+      }
+    })
+    .filter((u): u is URL => !!u && (u.hostname === 'google.com' || u.hostname.endsWith('.google.com') || u.hostname.endsWith('.google')));
+  return (google.find((u) => u.hostname === 'accounts.google.com') ?? google[0])?.href;
 }
 
 /** Who `agy acp --login` says it signed in as ("Logged in as <email>"), when it says. */
@@ -368,6 +393,8 @@ export class AntigravityControl extends EventEmitter {
   private plan?: PlanReading | null;
   /** Why the last reading failed. */
   private planError?: string;
+  /** Google's page for verifying the account, when that is why the last reading failed (agyVerifyUrl). */
+  private verifyUrl?: string;
   private readingPlan?: Promise<AgentUsage>;
   private modelsKept?: { at: number; models: ModelOption[] };
 
@@ -385,7 +412,7 @@ export class AntigravityControl extends EventEmitter {
   private forgetSaved() {
     this.db.prepare('delete from kv where k in (?, ?)').run(SAVED_KEY, PLAN_KEY);
     this.plan = null;
-    this.planError = undefined;
+    this.planError = this.verifyUrl = undefined;
     this.modelsKept = undefined;
   }
 
@@ -472,6 +499,7 @@ export class AntigravityControl extends EventEmitter {
       ...(Object.keys(account).length ? { account } : {}),
       ...(plan?.credits != null ? { credits: { balance: String(plan.credits), hasCredits: plan.credits > 0 } } : {}),
       ...(windows.length ? (this.planError ? { error: this.planError } : {}) : { note: this.planError ?? NOT_READ }),
+      ...(this.verifyUrl ? { verifyUrl: this.verifyUrl } : {}),
       limited,
     });
   }
@@ -490,8 +518,9 @@ export class AntigravityControl extends EventEmitter {
     const gen = this.gen;
     const env = { ...agentBaseEnv() };
     const bin = findCommand('agy', env);
-    const fail = (why: string) => {
+    const fail = (why: string, verify?: string) => {
       this.planError = why;
+      this.verifyUrl = verify;
       return this.usage();
     };
     if (!bin) return fail(NOT_INSTALLED);
@@ -504,7 +533,9 @@ export class AntigravityControl extends EventEmitter {
     const ask = async (command: string) => {
       const r = await run(['-p', `/${command}`, '--output-format', 'json']);
       const a = agyCommand(r.out, command);
-      return { ...a, error: a.error ?? (a.data ? undefined : lastLines(r.err) || lastLines(r.out) || 'no answer'), signedOut: !a.data && agySignedIn(`${r.out}\n${r.err}`, r.code || 1) === false };
+      // Google's link whole: from the answer's error (its JSON writes & as \u0026), else from what the program printed.
+      const verify = a.data ? undefined : (agyVerifyUrl(a.error ?? '') ?? agyVerifyUrl(r.err) ?? agyVerifyUrl(r.out));
+      return { ...a, error: a.error ?? (a.data ? undefined : lastLines(r.err) || lastLines(r.out) || 'no answer'), signedOut: !a.data && agySignedIn(`${r.out}\n${r.err}`, r.code || 1) === false, verify };
     };
     // Headless mode answers these commands itself since 1.1.10; an older one would have the model answer them.
     const version = /(\d+)\.(\d+)\.(\d+)/.exec((await run(['--version'])).out);
@@ -516,11 +547,13 @@ export class AntigravityControl extends EventEmitter {
       this.signedOut();
       return this.usage();
     }
+    // Google's account check stopped it: the card says so in plain words, with Google's page to verify the account on.
+    if (u.verify) return fail(VERIFY, u.verify);
     if (!u.data) return fail(`Antigravity CLI could not say how much of the plan is left: ${u.error}`);
     const c = await ask('credits');
     if (gen !== this.gen) return this.usage();
     const credits = c.data?.remaining_credits;
-    this.planError = undefined;
+    this.planError = this.verifyUrl = undefined;
     this.plan = { at: Date.now(), windows: agyWindows(u.data), ...(typeof credits === 'number' && Number.isFinite(credits) ? { credits } : {}) };
     kvSet(this.db, PLAN_KEY, JSON.stringify(this.plan));
     // A limit a session ran into is over when no window of those it counts against is used up any more.

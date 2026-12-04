@@ -43,7 +43,8 @@ When something is wrong, the card says so:
 - "Not signed in." with **Sign in in Settings**, when the account is signed out;
 - "No usage limits reported for this plan";
 - an error with **Check the sign-in in Settings**;
-- "Showing the last known numbers: …" when the latest read failed.
+- "Showing the last known numbers: …" when the latest read failed;
+- for Antigravity CLI, "Google asks you to verify this account before Antigravity CLI works again." with **Verify your account**, which opens Google's page to verify it, and **Check again**, which reads the plan again once you have.
 
 ## What happens when you hit a limit
 

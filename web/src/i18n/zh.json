@@ -33502,5 +33502,7 @@
   "{0} tabs": "{0} 个标签页",
   "{0} tabs were left out: they are private or have no text.": "有 {0} 个标签页未包含在内：它们是无痕标签页或没有文字。",
   "{0} tabs, about {1} words": "{0} 个标签页，约 {1} 字",
-  "Shortened": "已缩短"
+  "Shortened": "已缩短",
+  "Google asks you to verify this account before Antigravity CLI works again.": "Google 要求你先验证此账户，Antigravity CLI 才能恢复使用。",
+  "Verify your account": "验证账户"
 }

@@ -31670,5 +31670,7 @@
   "{0} tabs": "{0}件のタブ",
   "{0} tabs were left out: they are private or have no text.": "{0}件のタブは、プライベートであるかテキストがないため除外しました。",
   "{0} tabs, about {1} words": "{0}件のタブ、約{1}語",
-  "Shortened": "短縮表示"
+  "Shortened": "短縮表示",
+  "Google asks you to verify this account before Antigravity CLI works again.": "Antigravity CLI を再び使うには、このアカウントを確認するよう Google から求められています。",
+  "Verify your account": "アカウントを確認"
 }

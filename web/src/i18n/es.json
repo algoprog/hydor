@@ -31669,5 +31669,7 @@
   "{0} tabs": "{0} pestañas",
   "{0} tabs were left out: they are private or have no text.": "Pestañas que quedaron fuera por ser privadas o no tener texto: {0}.",
   "{0} tabs, about {1} words": "{0} pestañas, unas {1} palabras",
-  "Shortened": "Acortado"
+  "Shortened": "Acortado",
+  "Google asks you to verify this account before Antigravity CLI works again.": "Google te pide que verifiques esta cuenta antes de que Antigravity CLI vuelva a funcionar.",
+  "Verify your account": "Verifica tu cuenta"
 }

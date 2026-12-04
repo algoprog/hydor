@@ -33505,5 +33505,7 @@
   "{0} tabs": "{0} καρτέλες",
   "{0} tabs were left out: they are private or have no text.": "Καρτέλες που παραλείφθηκαν: {0}. Είναι ιδιωτικές ή δεν έχουν κείμενο.",
   "{0} tabs, about {1} words": "{0} καρτέλες, περίπου {1} λέξεις",
-  "Shortened": "Συντομευμένο"
+  "Shortened": "Συντομευμένο",
+  "Google asks you to verify this account before Antigravity CLI works again.": "Η Google σας ζητά να επαληθεύσετε αυτόν τον λογαριασμό για να λειτουργήσει ξανά το Antigravity CLI.",
+  "Verify your account": "Επαλήθευση λογαριασμού"
 }

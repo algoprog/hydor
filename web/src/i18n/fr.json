@@ -31669,5 +31669,7 @@
   "{0} tabs": "{0} onglets",
   "{0} tabs were left out: they are private or have no text.": "{0} onglets ont été laissés de côté : ils sont privés ou sans texte.",
   "{0} tabs, about {1} words": "{0} onglets, environ {1} mots",
-  "Shortened": "Abrégé"
+  "Shortened": "Abrégé",
+  "Google asks you to verify this account before Antigravity CLI works again.": "Google vous demande de vérifier ce compte avant de pouvoir utiliser à nouveau Antigravity CLI.",
+  "Verify your account": "Vérifier votre compte"
 }
