@@ -146,6 +146,8 @@ function webSearch(s: SearchService): RunTool {
         if (fb) notes.push(fb);
         if (provider && provider !== p.id && !out.failed.some((f) => f.id === provider)) notes.push(`${s.providers.find((x) => x.id === provider)?.name ?? provider} is off in Settings → Search.`);
         if (out.ignored.length) notes.push(`${p.name} could not keep to: ${out.ignored.join(', ')}.`);
+        // Only how many: the sites the person leaves out are theirs, and never named to an agent.
+        if (out.leftOut) notes.push(`${out.leftOut} result${out.leftOut === 1 ? '' : 's'} left out because of sites the user chose to leave out of searches.`);
         if (query.k > p.caps.maxK && out.results.length >= p.caps.maxK) notes.push(`${p.name} brings at most ${p.caps.maxK} results.`);
         return formatSearch({ query: query.text, provider: p.name, hits: out.results, filters: filtersText(searched), filtered: query.snippets === 'filtered' && p.caps.filteredSnippets, notes });
       } catch (e) {

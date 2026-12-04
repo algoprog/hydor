@@ -6,6 +6,8 @@ import { HttpError } from '../auth.ts';
 import { kvGet, kvSet } from '../db.ts';
 import type { Feature } from '../features/types.ts';
 import { helper, helperParallel } from '../helper.ts';
+import { browsingPrefs } from '../browser/browsing.ts';
+import { blockedMatcher } from '../browser/serp.ts';
 import { iconRoutes } from '../web/icons.ts';
 import { SearchService, type SettingsPatch } from './service.ts';
 import { INSTRUCTIONS, searchTools } from './tools.ts';
@@ -25,6 +27,8 @@ export const search: Feature = {
       // tokens; the room above that is for a helper that reasons first, which the reader's time limit still bounds.
       ask: (q) => helper(d.db, { system: q.system, prompt: q.prompt, timeoutMs: q.timeoutMs, signal: q.signal, maxTokens: 1000 }),
       parallel: () => helperParallel(d.db),
+      // Sites the person chose to leave out of agents' searches (Browser settings → Search results): read inside the server, after a provider answers.
+      leaveOut: () => (browsingPrefs(d.db).serp.agents ? blockedMatcher(d.db) : null),
     }));
     d.app.get('/api/search/settings', async () => s.view());
     d.app.put('/api/search/settings', async (req) => {

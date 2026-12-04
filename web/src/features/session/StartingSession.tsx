@@ -2,15 +2,18 @@
 // session's own page shows a turn under way (its header, your message, the agent at work, the message box), nothing
 // of its own in between, so it simply becomes the session once the server has started it. Should the session not
 // start, it says why, and the start page has your message back. Should the app not answer (a lost connection), it says
-// so, and Try again asks the app what came of the start: the session opens if it started, and starts only once.
-import { useEffect } from 'react';
+// so, and Try again asks the app what came of the start: the session opens if it started, and starts only once. An agent
+// whose account is signed out offers the sign-in, and the session starts once you have signed in.
+import { useCallback, useEffect } from 'react';
 import { ArrowLeft, ArrowUp, ChevronRight, FileText, RotateCw, TriangleAlert } from 'lucide-react';
+import { ACCOUNT_AGENT_NAMES } from '@shared/account-agents';
 import { AgentIcon } from '../../components/AgentIcon';
 import { Button, cx } from '../../components/ui';
 import { basename, clockTime, tildify } from '../../lib/format';
 import { go, sessionPath } from '../../lib/nav';
-import { forget, retryStart, useStarting } from '../../lib/starting';
+import { askedSignIn, forget, retryStart, useStarting } from '../../lib/starting';
 import { useApp } from '../../lib/store';
+import { SignInToStart } from '../accounts/SignInPrompt';
 import { NavButton } from '../layout/PageHeader';
 import { isTouch, workingPlaceholder } from './Composer';
 import { LiveHead } from './Timeline';
@@ -24,6 +27,8 @@ export function StartingSession({ id }: { id: string }) {
     if (!st) go('/', true);
     else if (st.ready && st.key) go(sessionPath(st.key), true);
   }, [st]);
+  const asked = useCallback(() => askedSignIn(id), [id]);
+  const signedIn = useCallback(() => retryStart(id), [id]);
   if (!st) return null;
   const failed = !!st.error;
   // The app could not be reached: whether the session started is not known here.
@@ -100,8 +105,11 @@ export function StartingSession({ id }: { id: string }) {
                     <TriangleAlert size={15} className="shrink-0 text-err" />
                     {lost ? 'The app could not be reached' : 'The session did not start'}
                   </div>
-                  <div className="mt-1 text-[13px] leading-relaxed break-words text-fg-2">{st.error}</div>
+                  <div className="mt-1 text-[13px] leading-relaxed break-words text-fg-2">
+                    {st.signIn ? `${ACCOUNT_AGENT_NAMES[st.signIn.agent]} is not signed in. Sign in, and the session starts.` : st.error}
+                  </div>
                   <div className="mt-3 flex flex-wrap gap-2">
+                    {st.signIn && <SignInToStart agent={st.signIn.agent} account={st.signIn.account} ask={st.signIn.ask} onAsked={asked} onDone={signedIn} />}
                     {st.lost === 'retry' && (
                       <Button size="sm" variant="secondary" icon={<RotateCw size={14} />} onClick={() => retryStart(id)}>
                         Try again

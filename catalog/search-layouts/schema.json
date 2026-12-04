@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "A search engine's layout: where the results are on its results page",
+  "description": "Each file in catalog/search-layouts/ tells the Browser how to find the results on one engine's page, so it can hide the ones from sites you never want, move trusted ones up, and hide the AI box and the sponsored results. Selectors and patterns only, never code.",
+  "type": "object",
+  "required": ["engine", "name", "version", "pages"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "engine": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,30}$", "description": "Lower-case id; the file is named after it." },
+    "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+    "version": { "type": "integer", "description": "Grows with each change; the copy with the higher number is used." },
+    "pages": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "required": ["matches", "results", "ai", "sponsored"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "maxLength": 60 },
+          "matches": { "type": "array", "maxItems": 400, "uniqueItems": true, "items": { "type": "string", "pattern": "^(\\*|https?)://(\\*|\\*\\.[^*/?#]+|[^*/?#]+(\\.\\*)?)(/.*)?$" }, "description": "Address patterns as extensions write them; * in the host is its first label or the whole host, elsewhere any text." },
+          "exclude": { "type": "string", "maxLength": 300, "description": "A regular expression: an address it matches is not this page." },
+          "results": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "required": ["root", "url"],
+              "additionalProperties": false,
+              "properties": {
+                "root": { "type": "string", "minLength": 1, "maxLength": 400, "description": "Selector of the element that is one result." },
+                "url": {
+                  "type": "array",
+                  "maxItems": 8,
+                  "items": {
+                    "oneOf": [
+                      { "type": "string", "minLength": 1, "maxLength": 400 },
+                      { "type": "object", "required": ["selector"], "additionalProperties": false, "properties": { "selector": { "type": "string", "minLength": 1, "maxLength": 400 }, "attribute": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9-]{0,30}$" }, "cite": { "type": "boolean" } } }
+                    ]
+                  },
+                  "description": "Where the result's address is, tried in order: a selector whose href is it, or an object with an attribute, or cite for the address printed under the result."
+                },
+                "unwrap": {
+                  "type": "object",
+                  "required": ["match", "param"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "match": { "type": "string", "maxLength": 200 },
+                    "param": { "oneOf": [{ "type": "string" }, { "type": "array", "maxItems": 4, "items": { "type": "string" } }] },
+                    "encoding": { "enum": ["plain", "base64url"] },
+                    "skip": { "type": "integer" }
+                  }
+                },
+                "title": { "type": "string", "maxLength": 400 }
+              }
+            }
+          },
+          "ai": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 400 }, "description": "Selectors of the AI overview." },
+          "sponsored": { "type": "array", "maxItems": 40, "items": { "type": "string", "minLength": 1, "maxLength": 400 }, "description": "Selectors of the sponsored results." }
+        }
+      },
+      "minItems": 1
+    }
+  }
+}

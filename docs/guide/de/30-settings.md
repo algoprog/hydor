@@ -232,7 +232,13 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 - [**Standardbrowser**](/settings?s=browser&find=Default%20browser): Ob Hydor der Standardbrowser deines Computers ist, damit Links aus deinen E-Mails und anderen Apps hier in einem Tab geöffnet werden, mit „Als Standard festlegen“ (Desktop-App).
 - [**Lesezeichen**](/settings?s=browser&find=Bookmarks): Deine eigenen, zusammen mit denen der anderen Browser auf diesem Computer.
 - [**Erweiterungen**](/settings?s=browser&find=Extensions): Chrome-Erweiterungen in der Desktop-App.
-- [**Browser-Einstellungen**](/settings?s=browser&find=Browser%20settings): Startseite, Suchmaschine, Suchkürzel, Seitenzoom, Rechtschreibprüfung, Übersetzung, dunkle Seiten, ungenutzte Tabs schlafen legen, die Seiten ohne Paper-Chip, Werbeblocker mit Filterlisten, Sprachen und Seiten mit erlaubter Werbung, Verlauf und das Löschen dessen, was er behalten hat.
+- [**Passwörter**](/settings?s=browser&find=Passwords): Gespeicherte Anmeldungen für dein eigenes Surfen, im Tresor aufbewahrt: suchen, anzeigen, kopieren, bearbeiten, importieren und auf Datenlecks prüfen.
+- [**Speichern von Passwörtern anbieten**](/settings?s=browser&find=Offer%20to%20save%20passwords): Eine Leiste über der Seite fragt nach, sobald du dich auf einer Website anmeldest.
+- [**Starkes Passwort anbieten**](/settings?s=browser&find=Offer%20a%20strong%20password): In einem Registrierungsformular schlägt der Passwörter-Chip in der Adressleiste eines vor.
+- [**Passkeys**](/settings?s=browser&find=Passkeys): Was Passkeys hier nutzen können: Sicherheitsschlüssel, Windows Hello; Touch ID ist aus.
+- [**Den Key des Tresors im Key-Speicher des Systems aufbewahren**](/settings?s=browser&find=Keep%20the%20vault%E2%80%99s%20key%20in%20the%20system%E2%80%99s%20key%20store): Ob der Key des Tresors im Key-Speicher des Systems oder in einer Datei neben der Datenbank liegt.
+- [**Wiederherstellungs-Key**](/settings?s=browser&find=Recovery%20key): Eine Datei, die deinen Tresor öffnet, falls der Key-Speicher seinen Key verliert.
+- [**Browser-Einstellungen**](/settings?s=browser&find=Browser%20settings): Startseite, Suchmaschine, Suchkürzel, Suchergebnisse (auszublendende oder zuerst anzuzeigende Websites, KI-Übersichten, gesponserte Ergebnisse), Seitenzoom, Rechtschreibprüfung, Übersetzung, dunkle Seiten, ungenutzte Tabs schlafen legen, die Websites ohne den Paper-Chip, Werbeblocker mit seinen Filterlisten, Sprachen und Websites mit erlaubter Werbung, Verlauf und das Löschen gespeicherter Daten.
 
 ### Computer Use
 

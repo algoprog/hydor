@@ -78,6 +78,8 @@ export interface DesktopBrowserBridge {
   adblockReset?(): Promise<boolean>;
   /** Fetches the filter lists again and builds the blocker from them; resolves when that is done, whether it worked (an older app does not have it). */
   adblockUpdate?(): Promise<boolean>;
+  /** Shows a results page's hidden results dimmed where they were (on), or hides them again; whether it was done (an older app does not have it). */
+  serpReveal?(target: string, on: boolean): Promise<boolean>;
 }
 
 /** What a tab's state said changed. */
@@ -87,6 +89,9 @@ export interface TabStateChange {
   muted?: boolean;
   zoom?: number;
   blocked?: number;
+  /** How many search results the page hides (clean search results), and whether they show dimmed for now. */
+  serpHidden?: number;
+  serpRevealed?: boolean;
   fullscreen?: boolean;
 }
 
@@ -107,7 +112,9 @@ export type PageCommand =
   | { cmd: 'show-original'; target: string }
   | { cmd: 'translate-text'; text: string; url: string }
   | { cmd: 'check-product'; target: string; url: string }
-  | { cmd: 'watch'; how: 'point' | 'selection' | 'page'; target: string; url: string; x: number; y: number };
+  | { cmd: 'grab'; target: string }
+  | { cmd: 'watch'; how: 'point' | 'selection' | 'page'; target: string; url: string; x: number; y: number }
+  | { cmd: 'serp-site'; site: string; url: string; mode: 'never' | 'first' };
 
 /** An item of a page's right-click menu: what the desktop app offers where you clicked (its id names it), or a line. */
 export type PageMenuItem = { type: 'separator' } | { id: string; label: string; enabled: boolean; checked?: boolean; args?: { engine?: string; text?: string; lang?: string } };

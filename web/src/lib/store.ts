@@ -400,8 +400,11 @@ export const useUsage = create<{
   /** Antigravity CLI's plan is being read. */
   reading: boolean;
   refresh: (force?: boolean) => Promise<void>;
-  /** Reads Antigravity CLI's plan usage, because you look at it: Google asks apps not to read it by themselves. `now`: also one read moments ago. */
-  readAntigravity: (now?: boolean) => Promise<void>;
+  /**
+   * Reads Antigravity CLI's plan usage, because you look at it: Google asks apps not to read it by themselves. `now`: also one
+   * read moments ago. `continue`: Check again on the prompt to verify the account: if it works, the sessions that waited continue.
+   */
+  readAntigravity: (now?: boolean, o?: { continue?: boolean }) => Promise<void>;
   set: (p: { claude?: AgentUsage; codex?: AgentUsage; grok?: AgentUsage; antigravity?: AgentUsage; accounts?: Record<string, AgentUsage> }) => void;
 }>((set) => ({
   claude: null,
@@ -411,10 +414,10 @@ export const useUsage = create<{
   accounts: {},
   loading: false,
   reading: false,
-  readAntigravity: async (now) => {
+  readAntigravity: async (now, o) => {
     set({ reading: true });
     try {
-      set({ antigravity: (await post<{ usage: AgentUsage }>('/api/usage/antigravity/read', { now: !!now })).usage });
+      set({ antigravity: (await post<{ usage: AgentUsage }>('/api/usage/antigravity/read', { now: !!now, ...(o?.continue ? { continue: true } : {}) })).usage });
     } finally {
       set({ reading: false });
     }

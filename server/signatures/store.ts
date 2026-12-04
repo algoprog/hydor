@@ -24,6 +24,8 @@ interface Row {
 }
 
 const aad = (id: string) => `signature:${id}`;
+// Known to the vault from the start, so a new key (the one sealed by the system's key store) seals these again too.
+addSealed({ table: 'signatures', id: 'id', col: 'image', aad });
 
 export function signatureTables(db: DB) {
   db.exec(`create table if not exists signatures (
@@ -31,7 +33,6 @@ export function signatureTables(db: DB) {
     created_at integer not null, updated_at integer not null, used_at integer, until integer
   );
   create unique index if not exists signatures_name on signatures (name collate nocase);`);
-  addSealed({ table: 'signatures', id: 'id', col: 'image', aad });
 }
 
 const view = (r: Row): SignatureView => ({

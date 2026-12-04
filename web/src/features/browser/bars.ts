@@ -13,11 +13,11 @@
 //      tour. They come back after.
 // The pure part is here so web/src/features/browser/bars-test.ts can check it; the component is BarQueue.tsx.
 
-/** The bars, by what each asks. */
-export type BarId = 'permission' | 'password' | 'default-browser' | 'import';
+/** The bars, by what each asks (`recovery`: save a recovery key, once the vault's key went into the system's key store). */
+export type BarId = 'permission' | 'password' | 'recovery' | 'default-browser' | 'import';
 
 /** The order of turns: the first that wants to show shows. */
-export const BAR_ORDER: readonly BarId[] = ['permission', 'password', 'default-browser', 'import'];
+export const BAR_ORDER: readonly BarId[] = ['permission', 'password', 'recovery', 'default-browser', 'import'];
 
 /** The bar that shows, from the ones that want to: the first in BAR_ORDER, and none while `paused`. */
 export function pickBar(wanting: readonly BarId[], paused: boolean): BarId | null {

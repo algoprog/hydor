@@ -93,3 +93,43 @@ The probe sends a remote server an MCP `initialize` and looks up its sign-in (wh
 one, where, and whether apps can register by themselves). For a local server it looks the package
 up on npm or PyPI. Nothing is installed or run. If you connected the app in Hydor and its Test
 listed the tools, say so in the pull request.
+
+# Adding or fixing a search engine's layout
+
+The Browser hides results from sites you never want, moves trusted ones up and hides the AI box and the
+sponsored results. For that it needs to know where the results are on each engine's page, which
+`catalog/search-layouts/<engine>.json` says. Engines change their pages often, so these files are fixed by
+pull request, shipped with the app, and fetched again by the app (a copy with a higher `version` wins). A file
+is selectors and patterns only, never code. `catalog/search-layouts/schema.json` describes every field.
+
+```json
+{
+  "$schema": "./schema.json",
+  "engine": "example",
+  "name": "Example",
+  "version": 1,
+  "pages": [
+    {
+      "name": "Web",
+      "matches": ["https://search.example.com/search?*"],
+      "results": [{ "root": "li.result", "url": ["h2 > a"] }],
+      "ai": ["#ai-overview"],
+      "sponsored": ["li.result.ad"]
+    }
+  ]
+}
+```
+
+- `matches`: the pages this applies to, as extensions write match patterns (`*` in the host is its first label or the
+  whole host; anywhere else it is any text). `exclude` is a regular expression for addresses that are not this page.
+- `results[].root` is the element that is one result. `url` lists where its address is, tried in order: a selector
+  whose link is the address, `{ "selector", "attribute" }` for another attribute, or `{ "selector", "cite": true }`
+  for the address printed under a result. `unwrap` says how a redirect link carries the real address (which
+  parameter, written plainly or in base64url).
+- `ai` and `sponsored` are selectors of what is hidden whole.
+- Bump `version` with every change. Add a saved or hand-made results page of the engine to
+  `server/browser/fixtures/serp/` that the new selectors find results, the AI box and the sponsored ones in.
+
+```sh
+node scripts/check-catalog.mjs     # the layouts too: patterns and regular expressions that compile, safe selectors
+```

@@ -29,7 +29,9 @@ same(order, ['permission', 'default-browser', 'import'], 'answered one by one, t
 same(pickBar(['permission', 'import'], true), null, 'none shows while paused (an agent’s tab is watched, the tour is open)');
 same(pickBar(['import'], true), null, 'paused, even the last one');
 same(pickBar(['import'], false), 'import', 'and it is there when the pause ends');
-same([...BAR_ORDER].sort(), ['default-browser', 'import', 'password', 'permission'], 'the order names every bar once');
+same(pickBar(['default-browser', 'recovery', 'import'], false), 'recovery', 'the recovery-key offer comes before the default-browser and import offers');
+same(pickBar(['recovery', 'password'], false), 'password', 'and after Save password?, one at a time');
+same([...BAR_ORDER].sort(), ['default-browser', 'import', 'password', 'permission', 'recovery'], 'the order names every bar once');
 same(new Set(BAR_ORDER).size, BAR_ORDER.length, 'and none twice');
 if (failed) {
   console.log(`\n${failed} failed`);

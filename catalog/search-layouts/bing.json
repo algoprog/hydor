@@ -1,0 +1,48 @@
+{
+  "$schema": "./schema.json",
+  "engine": "bing",
+  "name": "Bing",
+  "version": 1,
+  "pages": [
+    {
+      "name": "Web",
+      "matches": [
+        "https://www.bing.com/search?*",
+        "https://www2.bing.com/search?*",
+        "https://www4.bing.com/search?*",
+        "https://cn.bing.com/search?*"
+      ],
+      "results": [
+        {
+          "root": "#b_results > li.b_algo",
+          "url": [
+            "h2 > a",
+            ".b_algoheader > a",
+            {
+              "selector": ".b_attribution cite",
+              "cite": true
+            }
+          ],
+          "unwrap": {
+            "match": "^https?://[^/]*bing\\.com/ck/",
+            "param": "u",
+            "encoding": "base64url",
+            "skip": 2
+          },
+          "title": "h2"
+        }
+      ],
+      "ai": [
+        "#b_copilot_search",
+        "#b_sydConvCont",
+        "#b_context .b_ans.b_genserp"
+      ],
+      "sponsored": [
+        "#b_results > li.b_ad",
+        ".b_ad",
+        ".b_adBlock",
+        "#b_ads_magazine_container"
+      ]
+    }
+  ]
+}

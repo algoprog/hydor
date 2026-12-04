@@ -1,0 +1,32 @@
+{
+  "$schema": "./schema.json",
+  "engine": "ecosia",
+  "name": "Ecosia",
+  "version": 1,
+  "pages": [
+    {
+      "name": "Web",
+      "matches": [
+        "https://www.ecosia.org/search?*"
+      ],
+      "results": [
+        {
+          "root": ".result:not(.result--ad):not(.ad-result)",
+          "url": [
+            "a.result__link"
+          ],
+          "title": "h2"
+        }
+      ],
+      "ai": [
+        "[data-test-id=\"ai-overview\"]",
+        ".ai-overview"
+      ],
+      "sponsored": [
+        ".result--ad",
+        "[data-test-id=\"mainline-result-ad\"]",
+        ".ad-result"
+      ]
+    }
+  ]
+}

@@ -12,6 +12,8 @@
 import crypto from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
+import type { SerpLayout } from '../shared/serp.ts';
+import type { CompiledTweak, TweakHealthReport } from '../shared/tweaks.ts';
 import type { NotifyEvent } from '../shared/types.ts';
 import type { Show } from './computer/plan.ts';
 
@@ -78,6 +80,34 @@ export interface DesktopNotice {
   action: string;
 }
 
+/** What a part of a download needs to be taken up again after a restart: the server's ETag and Last-Modified, and where it came from. */
+export interface GrabResume {
+  etag: string;
+  lastModified: string;
+  urlChain: string[];
+  startTime?: number;
+  total: number;
+}
+
+/** News of one transfer of a job. */
+export interface GrabNews {
+  key: string;
+  /** `failed`: it cannot go on by itself; `interrupted`: it stopped and may be resumed (`gone`: its transfer is no longer there). */
+  state: 'progress' | 'paused' | 'done' | 'interrupted' | 'failed';
+  received?: number;
+  total?: number;
+  /** The name the system gives the file (the site's Content-Disposition, else its address). */
+  name?: string;
+  etag?: string;
+  lastModified?: string;
+  urlChain?: string[];
+  startTime?: number;
+  /** The site could not give the rest, so the file started over. */
+  restarted?: boolean;
+  gone?: boolean;
+  error?: string;
+}
+
 /** What the app is asked, and answers (askDesktop). */
 export type DesktopAsk =
   | { what: 'permissions' }
@@ -90,12 +120,23 @@ export type DesktopAsk =
   | { what: 'screenshot'; max: number; quality: number }
   /** A page loaded off screen in your own browser's profile, for a watch (Tell me when…): answers { url, status, html }. */
   | { what: 'watch-check'; url: string }
+  /** A file asked about with your browsing's session, after a job's download of it failed (Download everything): answers { result } (desktop/grab.cjs). */
+  | { what: 'grab-ask'; url: string; page: string }
   /**
    * A browser of the app's own for one profile ('' a fresh one, a profile's id, or 'browsing': yours), answering CDP
    * on connection `conn` (messages of type 'cdp'), every connection of its pages through the server's proxy on `proxy`,
    * with these extensions loaded (unpacked folders). Answers { product, userAgent } once it is ready.
    */
-  | { what: 'browser-launch'; conn: string; profile: string; proxy: number; extensions: { id: string; path: string }[] };
+  | { what: 'browser-launch'; conn: string; profile: string; proxy: number; extensions: { id: string; path: string }[] }
+  /**
+   * The vault's key (server/connections/vault-key.ts): which key store the app can seal with (`{ store, real }`: real for
+   * the macOS Keychain, Windows' DPAPI and a Secret Service keyring, not basic_text), sealing text with it (`{ blob }`,
+   * base64), and unsealing a blob (`{ text, again }`: again when the store would seal it anew). The key goes over this
+   * channel only, never in an argument, the environment or a file.
+   */
+  | { what: 'vault-store' }
+  | { what: 'vault-seal'; text: string }
+  | { what: 'vault-unseal'; blob: string };
 
 /** Messages to the desktop app. */
 export type ToDesktop =
@@ -136,6 +177,12 @@ export type ToDesktop =
   | ({ type: 'ask'; id: string } & DesktopAsk)
   /** A CDP message (JSON) for the app's browser on connection `conn` (desktop/browser.cjs). */
   | { type: 'cdp'; conn: string; data: string }
+  /**
+   * A download of a job (Download everything), followed with `grab-event` by its `key`: start it into `file`, resume it
+   * (`resume`: what a part on disk needs to be taken up again; `had`: some of it had arrived), pause it, cancel it (its
+   * part goes), or `reset`: what is under way stops, keeping what can be resumed.
+   */
+  | { type: 'grab'; op: 'start' | 'resume' | 'pause' | 'cancel' | 'reset'; key?: string; url?: string; file?: string; resume?: GrabResume; had?: boolean }
   /** That browser is no longer needed: its pages close. */
   | { type: 'browser-close'; conn: string }
   /** The extensions a profile's browser loads now (after one was added, removed, turned on or off). */
@@ -144,8 +191,22 @@ export type ToDesktop =
   | { type: 'browser-permission-answer'; conn: string; id: string; allow: boolean }
   /** The settings for your own browsing: the ad blocker (on or off, the sites where ads are allowed: hosts, and the filter lists to build it from: `adLists`, each with its id and urls), dark pages, autoplay, the default page zoom and spell checking. Sent at each change and once when that browser starts. */
   | { type: 'browser-prefs'; adblock: boolean; allowAds: string[]; cookieBanners: boolean; adLists: { id: string; urls: string[] }[]; darkPages: boolean; darkExcept: string[]; autoplay: boolean; zoom: number; spellcheck: boolean }
+  /**
+   * The index of site tweaks and clean search results (desktop/tweaks.cjs): the tweaks that are on, each compiled and checked, the switches
+   * (Run site tweaks; the sites whose tweaks are off) and, for search engines, their layouts with the person's two lists of sites. Sent at each
+   * change and once when your browser starts.
+   */
+  | {
+      type: 'browser-tweaks';
+      on: boolean;
+      offSites: string[];
+      tweaks: CompiledTweak[];
+      serp: { layouts: SerpLayout[]; never: string[]; first: string[]; hideAi: boolean; hideSponsored: boolean } | null;
+    }
   /** Clear a profile's browsing data (Clear browsing data…): its cookies and site data, and cached files, from `since` (ms) on, or all of it. */
-  | { type: 'browser-clear'; profile: string; cookies: boolean; cache: boolean; history?: boolean; since?: number };
+  | { type: 'browser-clear'; profile: string; cookies: boolean; cache: boolean; history?: boolean; since?: number }
+  /** The answer to the app's question (`app-ask`). */
+  | { type: 'app-answer'; id: string; ok: boolean; error?: string; answer?: Record<string, unknown> };
 
 /**
  * Messages from the app: Restart to Update (its menu, the notification), Stop (its menu, Esc, ⌘⇧Esc), quit (Windows),
@@ -160,11 +221,20 @@ export type FromDesktop =
   | { type: 'reply'; id: string; ok: boolean; error?: string; [k: string]: unknown }
   | { type: 'cdp'; conn: string; data: string }
   | { type: 'browser-gone'; conn: string; why?: string }
+  /** News of a job's download (desktop/grab.cjs). */
+  | ({ type: 'grab-event' } & GrabNews)
   | { type: 'browser-input'; conn: string; target: string; typed?: boolean }
   /** An extension opened a tab of your own browsing or asked to switch to one: it becomes the tab you see. */
   | { type: 'browser-front'; conn: string; target: string }
+  /** What your tabs counted for site tweaks and search layouts: numbers only, from tabs that are not private (server/browser/tweaks-health.ts). */
+  | { type: 'browser-tweak-health'; reports: TweakHealthReport[] }
   /** A page of your own browsing asks for a permission (camera, microphone, location…): the app waits for `browser-permission-answer`. */
-  | { type: 'browser-permission'; conn: string; target: string; id: string; permission: string; origin: string; media?: string[] };
+  | { type: 'browser-permission'; conn: string; target: string; id: string; permission: string; origin: string; media?: string[] }
+  /**
+   * The app asks the server (answered with `app-answer`): what this computer's own page asked it through the window's
+   * bridge, which carries values no route gives (a saved password to fill, show or copy; the vault's recovery key).
+   */
+  | { type: 'app-ask'; id: string; what: string; [k: string]: unknown };
 
 export function tellDesktop(m: ToDesktop): boolean {
   if (!desktop || !process.send || !process.connected) return false;
@@ -234,4 +304,38 @@ export function askDesktop<T extends Record<string, unknown>>(q: DesktopAsk, tim
       reject(new Error('the desktop app did not answer'));
     }
   });
+}
+
+/** What answers each of the app's questions (`app-ask`), by its `what`. */
+const answerers = new Map<string, (m: Record<string, unknown>) => Promise<Record<string, unknown>> | Record<string, unknown>>();
+let asking = false;
+
+/**
+ * Answers one kind of question from the desktop app (nothing elsewhere): `fn` returns the answer's fields, or throws to
+ * refuse (its message goes back). Only the app asks, over its own channel; no route reaches these.
+ */
+export function answerDesktop(what: string, fn: (m: Record<string, unknown>) => Promise<Record<string, unknown>> | Record<string, unknown>) {
+  answerers.set(what, fn);
+  if (asking || !desktop) return;
+  asking = true;
+  onDesktop('app-ask', (raw) => {
+    const m = raw as Extract<FromDesktop, { type: 'app-ask' }>;
+    const id = String(m.id ?? '');
+    const f = answerers.get(String(m.what));
+    // The answer's own fields go in `answer`, so one named `id` (a sign-in's, a recovery key's) keeps its value.
+    if (!f) return void tellDesktop({ type: 'app-answer', id, ok: false, error: `nothing answers ${String(m.what)}` });
+    Promise.resolve()
+      .then(() => f(m))
+      .then(
+        (r) => tellDesktop({ type: 'app-answer', id, ok: true, answer: r ?? {} }),
+        (e) => tellDesktop({ type: 'app-answer', id, ok: false, error: (e as Error)?.message ?? String(e) }),
+      );
+  });
+}
+
+/** For the tests: asks what the app would ask, as the app would (no channel needed). */
+export async function askAsDesktop(what: string, m: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+  const f = answerers.get(what);
+  if (!f) throw new Error(`nothing answers ${what}`);
+  return f(m);
 }

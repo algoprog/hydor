@@ -1,0 +1,32 @@
+{
+  "$schema": "./schema.json",
+  "engine": "startpage",
+  "name": "Startpage",
+  "version": 1,
+  "pages": [
+    {
+      "name": "Web",
+      "matches": [
+        "https://*.startpage.com/do/*",
+        "https://*.startpage.com/rvd/*",
+        "https://*.startpage.com/sp/*"
+      ],
+      "results": [
+        {
+          "root": ":is(.w-gl, .w-bg) > .result",
+          "url": [
+            ".result-link"
+          ],
+          "title": "h2"
+        }
+      ],
+      "ai": [],
+      "sponsored": [
+        "#gcsa-top",
+        "#gcsa-bottom",
+        ".w-gl--ads",
+        ".sp-ad"
+      ]
+    }
+  ]
+}

@@ -18,6 +18,13 @@ test('at most two show: a mode that is on, then the kind of page, then seen befo
   assert.deepEqual(ids(r.rest), ['serp', 'seen']);
 });
 
+test('the Passwords chip is a kind of page, first among them (PageChips gives key, paper, price): beside a mode, the rest under the padlock', () => {
+  const page = [chip('key', 'page'), chip('paper', 'page'), chip('price', 'page')];
+  assert.deepEqual(ids(arbitrate([chip('simplify', 'mode'), ...page]).shown), ['simplify', 'key']);
+  assert.deepEqual(ids(arbitrate([chip('simplify', 'mode'), ...page]).rest), ['paper', 'price']);
+  assert.deepEqual(ids(arbitrate(page).shown), ['key', 'paper']);
+});
+
 test('fewer than two: all show and nothing is left over; none: nothing', () => {
   assert.deepEqual(ids(arbitrate([chip('paper', 'page')]).shown), ['paper']);
   assert.deepEqual(arbitrate([chip('paper', 'page')]).rest, []);

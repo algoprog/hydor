@@ -10,6 +10,7 @@ import { Button, inputCls, OptionRow, Popover, Switch, Throbber } from '../../co
 import { Group, Row, Select, Stack } from '../settings/kit';
 import { activeTab, adblockCounts, clearBrowsingData, ENGINE_NAMES, isWebPage, KEY, loadAdblockStats, loadPrefs, savePrefs, updateAdblockLists, useAdblockStats, usePrefs } from './browsing';
 import { openAdBlockStats, sinceLabel } from './AdBlock';
+import { SearchResultsGroup, SiteTweaksGroup } from './SearchResults';
 import { langLabel } from './languages';
 import { Panel } from './Panel';
 import { Chips, PagesGroup, TranslationGroup } from './TranslationSettings';
@@ -335,6 +336,7 @@ export function BrowserSettingsPanel({ onClose, focusClear, focusTranslation, fo
               <Row label="Search suggestions" hint="What you type in the address bar goes to your search engine, as in any browser" control={<Switch on={prefs.suggest} label="Search suggestions" onChange={(v) => void savePrefs({ suggest: v })} />} />
               <ShortcutsRow shortcuts={prefs.shortcuts} />
             </Group>
+            <SearchResultsGroup />
             <div ref={ads}>
               <Group title="Ads">
                 <Row label="Block ads and trackers" hint="Extensions that block ads may not run while this is on" control={<Switch on={prefs.adblock} label="Block ads and trackers" onChange={(v) => void savePrefs({ adblock: v })} />} />
@@ -351,6 +353,7 @@ export function BrowserSettingsPanel({ onClose, focusClear, focusTranslation, fo
               <TranslationGroup />
             </div>
             <PagesGroup />
+            <SiteTweaksGroup />
             <div ref={clear}>
               <Group title="Clear browsing data">
                 <div className="space-y-0.5 p-4">
