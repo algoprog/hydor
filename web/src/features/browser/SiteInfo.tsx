@@ -2,7 +2,7 @@
 // (the answers you gave it, each with a way to forget it), with the switches for dark pages and the site's cookies. Its
 // ads are the shield's (AdBlock.tsx), beside the padlock.
 import { useEffect, type RefObject } from 'react';
-import { Cookie, Lock, LockOpen, Moon } from 'lucide-react';
+import { Cookie, Lock, LockOpen, Moon, MoonStar } from 'lucide-react';
 import type { BrowserTab } from '@shared/browser';
 import { Badge, Button, Popover, Switch, useConfirm } from '../../components/ui';
 import { deleteSiteData, desktopBrowser, forgetSitePermission, loadSitePermissions, permissionWords, savePrefs, useSitePermissions, usePrefs } from './browsing';
@@ -46,6 +46,13 @@ export function SiteInfo({ anchor, open, onClose, tab }: { anchor: RefObject<HTM
     const rest = (prefs.darkExcept ?? []).filter((h) => h !== host);
     void savePrefs({ darkExcept: on ? rest : [...rest, host] });
   };
+  // Put unused tabs to sleep is on: this site's tabs can be kept awake (a chat, a mail page, a dashboard).
+  const sleepsHere = !(prefs?.sleepNever ?? []).includes(host);
+  const setSleeps = (on: boolean) => {
+    if (!prefs) return;
+    const rest = (prefs.sleepNever ?? []).filter((h) => h !== host);
+    void savePrefs({ sleepNever: on ? rest : [...rest, host] });
+  };
   const deleteData = async () => {
     const site = siteOfHost(host);
     const ok = await confirm({ title: 'Delete cookies and site data', body: `Delete the cookies and site data of ${site}, its subdomains too? You’ll be signed out of it.`, confirm: 'Delete', danger: true });
@@ -81,6 +88,13 @@ export function SiteInfo({ anchor, open, onClose, tab }: { anchor: RefObject<HTM
             <Moon size={15} className="shrink-0 text-fg-3" />
             <span className="min-w-0 flex-1">Dark pages on this site</span>
             <Switch on={darkHere} label="Dark pages on this site" onChange={setDark} />
+          </div>
+        )}
+        {prefs?.sleepTabs && web && (
+          <div className="flex items-center gap-2.5 border-t border-line pt-2.5 text-[13px] text-fg-2">
+            <MoonStar size={15} className="shrink-0 text-fg-3" />
+            <span className="min-w-0 flex-1">Never put this site to sleep</span>
+            <Switch on={!sleepsHere} label="Never put this site to sleep" onChange={(v) => setSleeps(!v)} />
           </div>
         )}
         {web && !!desktopBrowser()?.clearSite && (

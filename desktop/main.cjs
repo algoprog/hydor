@@ -49,6 +49,7 @@ const { createNotices } = require('./notices.cjs');
 const { badgeBitmap } = require('./badge.cjs');
 const { createAwake } = require('./awake.cjs');
 const { createBrowser } = require('./browser.cjs');
+const { createDefaultBrowser, linkOf, linksFromArgv } = require('./links.cjs');
 const { createReveal } = require('./reveal.cjs');
 const { spawn, execFile, execFileSync } = require('node:child_process');
 const crypto = require('node:crypto');
@@ -683,10 +684,87 @@ const fromThisMachine = (e) => {
     return false;
   }
 };
+// ---- Hydor as the computer's default browser (links.cjs) ------------------------------------------------------------
+// For desktop/scripts/links-check.mjs (developing only, on Linux): the system's answer, yes or no, in place of xdg-settings'.
+const FAKE_DEFAULT = !PACKAGED && !MAC && !WIN && /^(yes|no)$/.test(process.env.HYDOR_DESKTOP_FAKE_DEFAULT || '') ? process.env.HYDOR_DESKTOP_FAKE_DEFAULT : null;
+const defaultBrowser = createDefaultBrowser({
+  app,
+  shell,
+  format: FORMAT,
+  bundle: BUNDLE,
+  icon: path.join(PACKAGED ? RES : path.join(__dirname, 'resources'), 'icon-256.png'),
+  ...(FAKE_DEFAULT ? { env: { format: 'deb', exec: (_cmd, _args, _opts, done) => done(null, `${FAKE_DEFAULT}\n`, '') } } : {}),
+});
+/** The last time the system was asked who the default browser is, for the menus that change with the answer. */
+let defaultWas = false;
+async function refreshDefault() {
+  await defaultBrowser.refresh();
+  if (defaultBrowser.isDefault() === defaultWas) return;
+  defaultWas = defaultBrowser.isDefault();
+  // Open in Browser (Hydor's own address) leaves the menus while the system would open it in Hydor again.
+  if (tray) rebuildTray();
+  appMenu();
+}
+/** Pages other apps asked Hydor to open (a command line, open-url, open-file), oldest first, until the page in the window says it listens. */
+const pendingLinks = linksFromArgv(process.argv.slice(1), process.cwd());
+/** The pages (their webContents) that listen for them: the app's own, on this computer. */
+const linkPages = new Set();
+function flushLinks() {
+  if (!pendingLinks.length || !win || win.isDestroyed() || win.webContents.isDestroyed() || !linkPages.has(win.webContents.id)) return;
+  for (const url of pendingLinks.splice(0)) win.webContents.send('hydor:open-link', url);
+}
+/** A page for a new tab of the Browser page: the window comes forward, and its page opens the tab. */
+function takeLink(url) {
+  pendingLinks.push(url);
+  // Before the app is ready the window waits (whenReady opens it, the page asks for what is pending).
+  if (!app.isReady()) return;
+  let at;
+  try {
+    // The window shows another machine's page (/m/<id>/…): its page does not listen here, so the app's own opens at the address.
+    if (win && !win.isDestroyed() && /^\/m\//.test(new URL(win.webContents.getURL()).pathname)) at = `/browser?url=${encodeURIComponent(pendingLinks.pop())}`;
+  } catch {}
+  go(at);
+  flushLinks();
+}
+/**
+ * A page the app sends outside (a link in its pages, one in your browser's menu): the computer's default browser, unless
+ * that is Hydor: then a tab here, and no round through the system (which would hand it back to this app).
+ */
+function openLink(url) {
+  if (defaultBrowser.isDefault() && /^https?:/i.test(String(url))) {
+    takeLink(String(url));
+    return Promise.resolve();
+  }
+  return shell.openExternal(String(url));
+}
+// macOS gives a link to a running app, or one that was started by it, as open-url (before ready too), and a file as open-file.
+app.on('open-url', (e, url) => {
+  e.preventDefault();
+  const link = linkOf(url);
+  if (link) takeLink(link);
+});
+app.on('open-file', (e, file) => {
+  e.preventDefault();
+  const link = linkOf(file);
+  if (link) takeLink(link);
+});
+ipcMain.on('hydor:links-ready', (e) => {
+  if (!fromThisMachine(e)) return;
+  linkPages.add(e.sender.id);
+  flushLinks();
+});
+ipcMain.handle('hydor:default-browser', (e) => (fromThisMachine(e) ? defaultBrowser.state() : null));
+ipcMain.handle('hydor:default-browser-make', async (e) => {
+  if (!fromThisMachine(e)) return null;
+  const r = await defaultBrowser.make();
+  void refreshDefault();
+  return r;
+});
+
 // The ad blocker (adblock.cjs) is a package of the server's (its folder is known once the server is, hence a function) and keeps
 // its lists in the app's data folder; it starts with your own browsing's browser.
 const adblock = { dir: path.join(app.getPath('userData'), 'adblock'), modulePath: () => path.join(serverDir(), 'node_modules', '@ghostery', 'adblocker-electron') };
-browser = createBrowser({ log: browserLog, toServer, mainWindow: () => win, fromOwnPage: fromThisMachine, ext: extensions, adblock });
+browser = createBrowser({ log: browserLog, toServer, mainWindow: () => win, fromOwnPage: fromThisMachine, ext: extensions, adblock, openLink, isDefault: () => defaultBrowser.isDefault() });
 browser.registerIpc();
 // "Show in Finder / File Explorer / folder": a file or folder of this computer, selected in the system's file manager.
 createReveal({ fromOwnPage: fromThisMachine }).registerIpc();
@@ -940,7 +1018,8 @@ function installPackage(m, hidden, fail) {
 /** Opens this app again (the new version, after an update), with its window as it is now. */
 function relaunch() {
   quitting = true;
-  const args = process.argv.slice(1).filter((a) => a !== '--hidden' && a !== '--updated');
+  // Not the pages other apps asked for: they are open already.
+  const args = process.argv.slice(1).filter((a) => a !== '--hidden' && a !== '--updated' && !linkOf(a));
   if (!win || !win.isVisible()) args.push('--hidden');
   app.relaunch(FORMAT === 'appimage' ? { execPath: BUNDLE, args } : { args });
   app.exit(0);
@@ -973,7 +1052,7 @@ function rollBack(why) {
     } catch (e) {
       console.error('[hydor] could not go back to the version before:', e);
     }
-    const args = process.argv.slice(1);
+    const args = process.argv.slice(1).filter((a) => !linkOf(a));
     app.relaunch(FORMAT === 'appimage' ? { execPath: BUNDLE, args } : { args });
     app.exit(0);
   });
@@ -1109,11 +1188,20 @@ function openWindow(at) {
     });
     win.on('closed', () => (win = null));
     // Back in front: the count of sessions with notices goes from the app's icon (notices.cjs).
-    win.on('focus', () => sessionNotices.inView());
+    win.on('focus', () => {
+      sessionNotices.inView();
+      // Back from the system's settings (Windows' Default apps, a Mac's dialog): the answer may have changed.
+      void refreshDefault();
+    });
+    // A page that loads again no longer listens for links until it says so (not on a navigation that starts and is refused:
+    // did-navigate is for one that happened, in the main frame, not within a page).
+    win.webContents.on('did-navigate', () => {
+      if (win) linkPages.delete(win.webContents.id);
+    });
     win.webContents.setWindowOpenHandler(({ url }) => {
       // With the window's preload, a page there leaves notices to the app as the window's does.
       if (sameOrigin(url)) return { action: 'allow', overrideBrowserWindowOptions: { width: 1100, height: 800, autoHideMenuBar: !MAC, webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'preload.cjs') } } };
-      if (/^(https?|mailto):/.test(url)) void shell.openExternal(url);
+      if (/^(https?|mailto):/.test(url)) void openLink(url);
       return { action: 'deny' };
     });
     win.webContents.on('will-navigate', (e, url) => {
@@ -1123,7 +1211,7 @@ function openWindow(at) {
       }
       if (url.startsWith('data:') || sameOrigin(url)) return;
       e.preventDefault();
-      if (/^https?:/.test(url)) void shell.openExternal(url);
+      if (/^https?:/.test(url)) void openLink(url);
     });
     // A page of the app that did not load (its server did not answer, as while it starts again): the logo rather than
     // an empty window, then that page once the server answers (onMessage). -3 is a load another one took over from.
@@ -1270,7 +1358,7 @@ function rebuildTray() {
     Menu.buildFromTemplate([
       ...agent,
       { label: 'Open Hydor', click: () => go() },
-      { label: 'Open in Browser', enabled: !!serverUrl, click: () => serverUrl && shell.openExternal(serverUrl) },
+      ...(defaultBrowser.isDefault() ? [] : [{ label: 'Open in Browser', enabled: !!serverUrl, click: () => serverUrl && shell.openExternal(serverUrl) }]),
       { type: 'separator' },
       { label: 'Settings…', enabled: !!serverUrl, click: () => go('/settings') },
       updateReady
@@ -1324,7 +1412,7 @@ function appMenu() {
     role: 'help',
     submenu: [
       { label: 'Hydor Guide', click: () => go('/guide') },
-      { label: 'Open in Browser', click: () => serverUrl && shell.openExternal(serverUrl) },
+      ...(defaultBrowser.isDefault() ? [] : [{ label: 'Open in Browser', click: () => serverUrl && shell.openExternal(serverUrl) }]),
       { label: 'Show the Server Log', click: () => shell.showItemInFolder(LOG) },
       ...(MAC ? [] : [{ type: 'separator' }, { role: 'about', label: 'About Hydor' }]),
     ],
@@ -1390,7 +1478,13 @@ function appMenu() {
 
 // ---- start and quit ---------------------------------------------------------------------------------------------
 
-app.on('second-instance', () => go());
+// A second start (the system opening a link or a file with Hydor while it runs, or Hydor started again) brings the window
+// forward; the pages in its command line open in new tabs.
+app.on('second-instance', (_e, argv, cwd) => {
+  const links = linksFromArgv((argv || []).slice(1), cwd);
+  if (!links.length) return go();
+  for (const l of links) takeLink(l);
+});
 app.on('activate', () => go());
 
 app.on('before-quit', (e) => {
@@ -1450,8 +1544,10 @@ app.whenReady().then(async () => {
   });
   readPending();
   stopStale();
-  if (!HIDDEN) openWindow();
+  // Started by a link (or a file) from another app: the window shows even when it was to stay closed.
+  if (!HIDDEN || pendingLinks.length) openWindow();
   else app.dock?.hide();
+  void refreshDefault();
   await start();
   // The hydor command, a moment later and in the background.
   setTimeout(linkCommand, 2000).unref?.();

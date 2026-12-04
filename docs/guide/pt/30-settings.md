@@ -229,9 +229,10 @@ Você não precisa saber onde fica uma opção: digite o que quer na caixa de bu
 - [**Sites**](/settings?s=browser&find=Sites): Somente estes sites, ou nunca estes.
 - [**Perfis**](/settings?s=browser&find=Profiles): Logins separados para o navegador.
 - [**Perguntar antes de enviar em sites com login**](/settings?s=browser&find=Ask%20before%20sending%20on%20signed-in%20sites): Antes de um agente enviar, publicar, excluir ou transferir algo em um site em que ele esteja conectado.
+- [**Navegador padrão**](/settings?s=browser&find=Default%20browser): Se o Hydor é o navegador padrão do seu computador, para que links do seu e-mail e de outros apps abram em uma aba aqui, com Tornar padrão (app para computador).
 - [**Favoritos**](/settings?s=browser&find=Bookmarks): Os seus, junto com os dos outros navegadores deste computador.
 - [**Extensões**](/settings?s=browser&find=Extensions): Extensões do Chrome, no app para computador.
-- [**Configurações do navegador**](/settings?s=browser&find=Browser%20settings): Página inicial, mecanismo de busca, atalhos de pesquisa, zoom da página, verificação ortográfica, tradução, páginas escuras, bloqueador de anúncios com suas listas de filtros, idiomas e sites onde anúncios são permitidos, histórico e limpeza do que ele guardou.
+- [**Configurações do navegador**](/settings?s=browser&find=Browser%20settings): Página inicial, mecanismo de pesquisa, atalhos de pesquisa, zoom da página, verificação ortográfica, tradução, páginas escuras, suspensão de abas sem uso, bloqueador de anúncios com suas listas de filtros, idiomas e sites onde anúncios são permitidos, histórico e limpeza do que ele guardou.
 
 ### Uso do computador
 

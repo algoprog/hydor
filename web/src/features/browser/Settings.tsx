@@ -13,6 +13,7 @@ import { Button, Dialog, inputCls, MenuItem, OptionRow, Picker, Switch, Throbber
 import { EmptyRow, Group, MoreMenu, Notice, Row, SectionActions, Stack } from '../settings/kit';
 import { LiveView, type LiveViewApi } from './LiveView';
 import { ownBrowserHere } from './browsing';
+import { makeDefaultBrowser, useDefaultBrowserState } from './defaultBrowser';
 import { browserCall, listenBrowser, loadBrowser, useBrowser } from './store';
 
 const lines = (v: string) =>
@@ -192,6 +193,7 @@ export function BrowserSettingsBody() {
       {/* Your own browser is part of the desktop app: its rows are there only. */}
       {ownBrowserHere() && (
         <Group title="Your own browsing" hint="The Browser page: pages you use yourself, which agents never get">
+          <DefaultBrowserRow />
           <Row icon={<Bookmark size={16} />} label="Bookmarks" hint="Yours, with those from the other browsers on this computer" onClick={() => go('/browser?panel=bookmarks')} />
           <Row icon={<Puzzle size={16} />} label="Extensions" hint="Chrome extensions, in the desktop app" onClick={() => go('/browser?panel=extensions')} />
           <Row icon={<SlidersHorizontal size={16} />} label="Browser settings" hint="Home page, search engine, translation, dark pages, ad blocker, history and clearing what it kept" onClick={() => go('/browser?panel=settings')} />
@@ -202,6 +204,46 @@ export function BrowserSettingsBody() {
       {confirmNode}
       {login && <ProfileLogin profile={login} onClose={() => setLogin(null)} />}
     </Stack>
+  );
+}
+
+/** Whether Hydor is the computer's default browser (the links of other apps open in it), with Make default. */
+function DefaultBrowserRow() {
+  const now = useDefaultBrowserState();
+  const [busy, setBusy] = useState(false);
+  const yes = now?.state === 'yes';
+  const hint = !now
+    ? 'Links in your mail and other apps open in a tab here'
+    : yes
+      ? 'Hydor is your default browser'
+      : !now.can
+        ? 'Install Hydor (the .deb) or run its AppImage to choose it'
+        : now.state === 'no'
+          ? 'Another browser is your default'
+          : 'Links in your mail and other apps open in a tab here';
+  return (
+    <Row
+      icon={<Globe size={16} />}
+      label="Default browser"
+      hint={hint}
+      info={now?.how === 'settings' ? 'Windows lets only you choose: Make default opens its Default apps page at Hydor.' : now?.how === 'dialog' ? 'Your Mac asks you to confirm.' : undefined}
+      control={
+        yes ? undefined : (
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={busy || !now?.can}
+            onClick={async () => {
+              setBusy(true);
+              await makeDefaultBrowser();
+              setBusy(false);
+            }}
+          >
+            Make default
+          </Button>
+        )
+      }
+    />
   );
 }
 

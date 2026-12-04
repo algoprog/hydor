@@ -544,9 +544,10 @@ row('browser', 'Ask before sending on signed-in sites', 'switch', {
   read: { endpoint: '/api/browser/settings', pick: (d) => d.settings?.confirmSignedIn !== false },
   write: put('/api/browser/settings', (v) => ({ confirmSignedIn: v })),
 });
+row('browser', 'Default browser', 'page', { note: 'Making Hydor the computer’s default browser is the system’s to confirm (a Mac’s dialog, Windows’ Default apps page, xdg-settings on Linux): the button is in the desktop app.' });
 row('browser', 'Bookmarks', 'page', { note: 'The Browser page’s bookmarks are kept, imported and exported on the page.' });
 row('browser', 'Extensions', 'page', { note: 'Chrome extensions are added and switched on the Browser page.' });
-row('browser', 'Browser settings', 'page', { note: 'The Browser page’s home page, search engine, ad blocker and clearing of what it kept are set on the page.' });
+row('browser', 'Browser settings', 'page', { note: 'The Browser page’s home page, search engine, ad blocker, sleeping tabs and clearing of what it kept are set on the page.' });
 row('browser', 'Sites', 'list', {
   items: 'allow:<site> (only these) and block:<site> (never these), such as allow:example.com',
   check: (v) => {

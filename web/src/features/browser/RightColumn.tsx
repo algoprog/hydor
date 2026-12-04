@@ -9,14 +9,16 @@ import { useUI } from '../../lib/store';
 import { RAIL_WIDTH } from '../layout/Rail';
 import { useNavWidth } from '../layout/SideColumn';
 
-const MIN = 340;
+/** The column's narrowest. */
+export const COLUMN_MIN = 340;
+const MIN = COLUMN_MIN;
 const USUAL = 400;
 const MAX = 960;
 /** What the page beside it keeps at least. */
 const PAGE_MIN = 360;
 
 /** The column's width, and how wide it may be in this window (beside the rail, the tab column when it shows, and the page). */
-function useColumnWidth() {
+function useColumnWidth(pageMin: number) {
   const stored = useUI((s) => s.browserColumnWidth);
   const sideOpen = useUI((s) => s.sideOpen);
   const { width: nav } = useNavWidth();
@@ -26,14 +28,15 @@ function useColumnWidth() {
     window.addEventListener('resize', resize);
     return () => window.removeEventListener('resize', resize);
   }, []);
-  const max = Math.max(MIN, Math.min(MAX, win - RAIL_WIDTH - (sideOpen ? nav : 0) - PAGE_MIN));
+  const max = Math.max(MIN, Math.min(MAX, win - RAIL_WIDTH - (sideOpen ? nav : 0) - pageMin));
   const width = Math.max(MIN, Math.min(max, Number.isFinite(stored) ? stored : USUAL));
   const set = (w: number) => useUI.getState().set({ browserColumnWidth: Math.round(Math.max(MIN, Math.min(max, w))) });
   return { width, max, set };
 }
 
-export function RightColumn({ children }: { children: ReactNode }) {
-  const { width, max, set } = useColumnWidth();
+/** `pageMin`: what the page area beside it keeps at least (more while it shows two pages). */
+export function RightColumn({ children, pageMin = PAGE_MIN }: { children: ReactNode; pageMin?: number }) {
+  const { width, max, set } = useColumnWidth(pageMin);
   // Where the column's right edge is, taken when a drag starts: the width is that minus where the pointer is.
   const edge = useRef(0);
   return (

@@ -148,6 +148,12 @@ export const duplicateTab = (id: string) => post<{ view: BrowserView }>(`/api/br
 /** Reloads one tab, not only the one in front. */
 export const reloadTab = (id: string) => post<{ view: BrowserView }>(`/api/browser/browsing/tabs/${enc(id)}/reload`).then((r) => void takeView(r.view), toastError);
 
+/** Puts one tab to sleep now (Browser settings → Pages → Put unused tabs to sleep does it by itself for tabs unseen for a while). The server says why not when it can't. */
+export const sleepTab = (id: string) => post<{ view: BrowserView }>(`/api/browser/browsing/tabs/${enc(id)}/sleep`).then((r) => void takeView(r.view), toastError);
+
+/** Wakes a sleeping tab without going to it. */
+export const wakeTab = (id: string) => post<{ view: BrowserView }>(`/api/browser/browsing/tabs/${enc(id)}/wake`).then((r) => void takeView(r.view), toastError);
+
 // ---- translation, reader view, screenshots and a site's data ------------------------------------------------------
 
 /** Starts translating a tab's page (into `to`, else the language set in the browser's settings); progress comes in the view's `translation`. */
@@ -599,7 +605,7 @@ function takePrefs(p: BrowsingPrefs) {
 }
 
 /** Changes some of them; false when the server refused (its words are shown). */
-export async function savePrefs(p: Partial<Omit<BrowsingPrefs, 'reader'>> & { reader?: Partial<ReaderPrefs> }): Promise<boolean> {
+export async function savePrefs(p: Partial<Omit<BrowsingPrefs, 'reader' | 'defaultOffer'>> & { reader?: Partial<ReaderPrefs> }): Promise<boolean> {
   try {
     takePrefs(await patch<BrowsingPrefs>('/api/browser/browsing/prefs', p));
     return true;

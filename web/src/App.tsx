@@ -10,6 +10,7 @@ import { useMachines } from './lib/machines';
 import { newerBuild, useApp, useSessions, useUI, useUsage, type Bootstrap } from './lib/store';
 import { applyTheme, setCustomThemes, useThemes } from './lib/theme';
 import { handleNotify, initNotifications } from './lib/notify';
+import { listenForLinks } from './features/browser/links';
 import { startDeviceReports } from './lib/device';
 import { startPresence } from './lib/presence';
 import { useSignIn } from './features/accounts/signin';
@@ -125,6 +126,8 @@ export function App() {
     });
     live.start();
     initNotifications();
+    // Links from other apps, once Hydor is the default browser: new tabs of the Browser page (desktop app).
+    listenForLinks();
     // The settings this browser keeps, for agents to read (lib/device.ts).
     startDeviceReports();
     // Your visits, for the start page's "While you were away".

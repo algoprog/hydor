@@ -1,6 +1,7 @@
 // The web browser agents drive (server/browser), as the pages see it: a session's browser and its live
 // view (with the agent's pointer in it), the user's input when they take over, the cards it adds to a
 // conversation, and Settings → Browser.
+import type { DefaultOffer } from './default-offer.ts';
 import type { PageHighlight } from './highlights.ts';
 import type { AgentPointer } from './pointer.ts';
 
@@ -19,6 +20,8 @@ export interface BrowserTab {
   canGoForward?: boolean;
   /** The group it is in (your own browsing's tabs), by its id in the view's `groups`. */
   group?: string;
+  /** Asleep (Browser settings → Pages → Put unused tabs to sleep): its page is closed to save memory, and opens again where it was when you go to it. */
+  asleep?: boolean;
   /**
    * A private tab of your own browsing: its sign-ins, cookies, site data and cache are kept apart, in memory, and forgotten
    * when the last private tab closes; its pages are not kept in the history, the list of closed tabs or the tabs reopened at
@@ -556,6 +559,9 @@ export function matchShortcut(shortcuts: SearchShortcut[], text: string): { shor
   return { shortcut, words, url: shortcut.url.split('%s').join(encodeURIComponent(words)) };
 }
 
+/** The choices of Put unused tabs to sleep → after, in minutes. */
+export const SLEEP_AFTER_MINUTES = [30, 60, 120, 240] as const;
+
 /** How big pages can be shown by default (1 is 100 %): the steps of the browser's own zoom. */
 export const PAGE_ZOOMS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
 
@@ -601,10 +607,18 @@ export interface BrowsingPrefs {
   darkExcept: string[];
   /** Pages may play sound by themselves, before you click or type in them. Off at first: sound waits until you use the page. */
   autoplay: boolean;
+  /** Put tabs you have not looked at for a while to sleep (their pages close to save memory and open again where they were). Off at first. */
+  sleepTabs: boolean;
+  /** How long a tab is unseen before it sleeps, in minutes (30, 60, 120 or 240). */
+  sleepAfter: number;
+  /** Sites whose tabs never sleep (hosts, without www.). */
+  sleepNever: string[];
   /** How reader view shows articles. */
   reader: ReaderPrefs;
   /** The Browser page has offered once to bring in the other browsers' bookmarks and history (in the desktop app; the welcome tour's page counts too). */
   importOffered: boolean;
+  /** When the Browser page offers to make Hydor the default browser (shared/default-offer.ts); the page records it, it is not a setting. */
+  defaultOffer: DefaultOffer;
 }
 
 // ---- the ad blocker: its filter lists, and what it counts --------------------------------------------------------

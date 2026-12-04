@@ -229,9 +229,10 @@
 - [**サイト**](/settings?s=browser&find=Sites)：これらのサイトのみ、またはこれらのサイトは常に除外。
 - [**プロファイル**](/settings?s=browser&find=Profiles)：ブラウザ用の別々のサインイン。
 - [**ログイン済みのサイトでの送信前に確認**](/settings?s=browser&find=Ask%20before%20sending%20on%20signed-in%20sites)：ログイン済みのサイトで、エージェントが送信、投稿、削除、送金を行う前。
+- [**既定のブラウザ**](/settings?s=browser&find=Default%20browser)：Hydorがコンピューターの既定のブラウザかどうか。メールや他のアプリのリンクをここのタブで開けます。「既定にする」（デスクトップアプリ）から設定できます。
 - [**ブックマーク**](/settings?s=browser&find=Bookmarks)：自分のものと、このコンピューターの他のブラウザのものを統合。
 - [**拡張機能**](/settings?s=browser&find=Extensions)：Chrome拡張機能（デスクトップアプリ）。
-- [**ブラウザの設定**](/settings?s=browser&find=Browser%20settings)：ホームページ、検索エンジン、検索ショートカット、ページのズーム、スペルチェック、翻訳、ダークページ、フィルタリスト・言語・広告を許可するサイトを含む広告ブロック、履歴と保存されたデータの消去。
+- [**ブラウザの設定**](/settings?s=browser&find=Browser%20settings)：ホームページ、検索エンジン、検索ショートカット、ページの拡大率、スペルチェック、翻訳、ダークページ、使っていないタブのスリープ、広告ブロッカー（フィルタリスト、言語、広告を許可するサイト）、履歴と保存されたデータの消去。
 
 ### コンピューターの操作
 

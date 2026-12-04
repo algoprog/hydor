@@ -128,6 +128,8 @@ document.onmousemove=()=>{};
   '/m/other/app': '<!doctype html><title>other machine</title><body>',
   '/own': '<!doctype html><title>own page</title><body style="margin:0;background:rgb(255,0,0)"><h1 style="color:#fff">mine</h1>',
   '/marked': '<!doctype html><title>marked</title><body style="margin:0"><p style="margin:0;padding:10px">plain <mark class="hydor-hl" data-hydor-hl="11111111-1111-1111-1111-111111111111" style="font-size:30px">marked words</mark> plain<p id="bad" style="margin:0;padding:10px"><mark data-hydor-hl="22222222-2222-2222-2222-222222222222">not ours</mark>',
+  // A page with room to scroll and a field: a tab put to sleep comes back where it was, and with what was typed.
+  '/sleepy': '<!doctype html><title>sleepy</title><body style="margin:0;height:4000px;background:#246"><input id="f" style="margin:10px;width:200px"><p>sleepy page</p>',
   '/words': '<!doctype html><title>words</title><body style="margin:0"><p>alpha beta alpha gamma alpha</p>',
   // A page with a one-second video (a tiny WebM), and a link at the bottom left.
   // Sound that tries to play by itself: its play() answers whether the page's policy allows it.
@@ -435,6 +437,192 @@ app.whenReady().then(async () => {
       // A zero place is the same as hide.
       await page(`hydorDesktop.browser.show(${JSON.stringify(own.targetId)}, {x:0,y:0,w:0,h:0})`);
       assert.ok(!win.contentView.children.includes(t.view));
+    });
+
+    // ---- sleeping tabs: a view closed, its history kept in memory, a new view with that history under the id the app knows ----
+    await check('what is on screen: a tab’s shownAt is now while it is in the window and when it left after that; sound, capture and permissions are in the facts', async () => {
+      const s = await openTab(`${appOrigin}/sleepy`);
+      const t = browser.conns.get(CONN).targets.get(s.targetId);
+      const id = JSON.stringify(s.targetId);
+      const before = Date.now();
+      assert.equal(await page(`hydorDesktop.browser.show(${id}, {x:50,y:60,w:400,h:300})`), true);
+      await sleep(250);
+      let facts = (await cdp('Hydor.tabFacts')).tabs.find((x) => x.targetId === s.targetId);
+      assert.ok(facts, 'a tab of yours is not in the facts');
+      assert.ok(facts.shownAt >= before, 'in the window: shown now');
+      assert.deepEqual([facts.audibleAgo, facts.capturing, facts.call, facts.notifications, facts.fullscreen], [null, false, false, false, false]);
+      const wasIn = Date.now();
+      await page(`hydorDesktop.browser.hide(${id})`);
+      await sleep(300);
+      facts = (await cdp('Hydor.tabFacts')).tabs.find((x) => x.targetId === s.targetId);
+      assert.ok(facts.shownAt >= wasIn - 5 && facts.shownAt <= Date.now() - 250, 'left the window: the time it left, not now');
+      // Agents' tabs and private tabs are not in them.
+      assert.ok(!(await cdp('Hydor.tabFacts')).tabs.some((x) => x.targetId === agent.targetId), 'an agent’s tab is in the facts');
+      // Two tabs shown at once (split view): both have the time.
+      const other = await openTab(`${appOrigin}/words`);
+      await page(`hydorDesktop.browser.show(${id}, {x:0,y:60,w:300,h:300})`);
+      await page(`hydorDesktop.browser.show(${JSON.stringify(other.targetId)}, {x:310,y:60,w:300,h:300})`);
+      await sleep(200);
+      const both = (await cdp('Hydor.tabFacts')).tabs;
+      const a = browser.conns.get(CONN).targets.get(other.targetId);
+      assert.ok(win.contentView.children.includes(t.view) && win.contentView.children.includes(a.view), 'two pages are not shown at once');
+      assert.deepEqual([t.view.getBounds().x, a.view.getBounds().x], [0, 310]);
+      assert.ok(Date.now() - both.find((x) => x.targetId === s.targetId).shownAt < 300 && Date.now() - both.find((x) => x.targetId === other.targetId).shownAt < 300, 'both are in front');
+      // Both draw (not a blank view): each one's own picture is its page's colour and the size of its place, and `still` gives each a picture.
+      await sleep(500);
+      const px = async (view) => {
+        const img = await view.webContents.capturePage();
+        const { width, height } = img.getSize();
+        const at = ((height >> 1) * width + (width >> 1)) * 4;
+        return { size: [width, height], rgb: Array.from(img.toBitmap().subarray(at, at + 3)).reverse() };
+      };
+      const l = await px(t.view);
+      const r = await px(a.view);
+      assert.deepEqual(l.size, [300, 300]);
+      assert.deepEqual(r.size, [300, 300]);
+      assert.deepEqual(l.rgb, [0x22, 0x44, 0x66], 'the left page is blank');
+      assert.deepEqual(r.rgb, [255, 255, 255], 'the right page is blank');
+      for (const tab of [s, other]) assert.match(await page(`hydorDesktop.browser.still(${JSON.stringify(tab.targetId)})`), /^data:image\/jpeg/);
+      // A press in one page makes it the one the keys go to: the window's page hears which, by the id it knows.
+      await page('window.__pageFocus.length = 0');
+      a.wc.emit('focus');
+      t.wc.emit('focus');
+      await sleep(200);
+      assert.deepEqual(await page('window.__pageFocus.map((p) => p.target)'), [other.targetId, s.targetId]);
+      // Resizing the window moves both at once (by their distance from its edges; the app's page then shows each one again where it wants it).
+      const [cw] = win.getContentSize();
+      await page(`hydorDesktop.browser.show(${JSON.stringify(s.targetId)}, {x:0,y:60,w:${cw / 2 - 3},h:300})`);
+      await page(`hydorDesktop.browser.show(${JSON.stringify(other.targetId)}, {x:${cw / 2 + 3},y:60,w:${cw / 2 - 3},h:300})`);
+      const widths = [t.view.getBounds().width, a.view.getBounds().width];
+      win.setContentSize(cw - 200, win.getContentSize()[1]);
+      await sleep(400);
+      assert.ok(t.view.getBounds().width !== widths[0] || a.view.getBounds().width !== widths[1], 'the pages did not follow the window');
+      win.setContentSize(cw, win.getContentSize()[1]);
+      await sleep(300);
+      await page(`hydorDesktop.browser.hide()`);
+      await cdp('Target.closeTarget', { targetId: other.targetId });
+      await cdp('Target.closeTarget', { targetId: s.targetId });
+    });
+
+    await check('a tab put to sleep is gone (its view and page), and one woken up has its history, scroll and typed text back, under the id the app knows it by', async () => {
+      const s = await openTab(`${appOrigin}/own`);
+      const slot = s.targetId;
+      await cdp('Page.navigate', { url: `${appOrigin}/sleepy` }, s.sid);
+      await until(async () => (await evalIn(s.sid, 'location.pathname')) === '/sleepy', 4000, 'the second page');
+      await evalIn(s.sid, `window.scrollTo(0, 700); document.getElementById('f').value = 'half a sentence'; true`);
+      // (Chromium keeps a page's scroll place and typed text in its history entry a moment after they change.)
+      await sleep(1500);
+      const t = browser.conns.get(CONN).targets.get(slot);
+      const id = JSON.stringify(slot);
+      // In the window (or wanted there): not put to sleep.
+      await page(`hydorDesktop.browser.show(${id}, {x:50,y:60,w:400,h:300})`);
+      await assert.rejects(cdp('Hydor.sleepTarget', { targetId: slot }), /in front/);
+      await page(`hydorDesktop.browser.hide(${id})`);
+      const mark = events.length;
+      const slept = await cdp('Hydor.sleepTarget', { targetId: slot });
+      assert.equal(slept.slept, true);
+      await until(() => t.gone && t.wc.isDestroyed(), 3000, 'the page to close');
+      assert.ok(!browser.conns.get(CONN).targets.has(slot), 'the target is still there');
+      assert.ok(events.slice(mark).some((m) => m.method === 'Target.targetDestroyed' && m.params.targetId === slot), 'the server was not told');
+      assert.ok(browser.conns.get(CONN).sleepers.has(slot));
+      assert.ok(!(await cdp('Hydor.tabFacts')).tabs.some((x) => x.targetId === slot), 'a sleeping tab is in the facts');
+      // The app still calls it by its id: nothing to show, nothing to do.
+      assert.equal(await page(`hydorDesktop.browser.show(${id}, {x:50,y:60,w:400,h:300})`), false);
+      // A tab that is not asleep cannot be woken.
+      await assert.rejects(cdp('Target.createTarget', { url: 'about:blank', hydorWake: 'nothing' }), /not asleep/);
+      // Wake it: a new target (another id), told to be the same tab, its stack back.
+      const m2 = events.length;
+      const woke = await cdp('Target.createTarget', { url: 'about:blank', hydorWake: slot });
+      assert.notEqual(woke.targetId, slot);
+      const attached = events.slice(m2).find((m) => m.method === 'Target.attachedToTarget' && m.params.targetInfo.targetId === woke.targetId);
+      assert.equal(attached.params.targetInfo.hydorSlot, slot, 'the server is not told which tab it is');
+      const sid = attached.params.sessionId;
+      await cdp('Page.enable', {}, sid);
+      await cdp('Runtime.runIfWaitingForDebugger', {}, sid);
+      // The page is loading while the server sets the tab up (its history is restored as the tab opens).
+      await until(async () => (await evalIn(sid, 'document.readyState')) === 'complete' && (await evalIn(sid, 'location.pathname')) === '/sleepy', 5000, 'the page to load');
+      const hist = await cdp('Page.getNavigationHistory', {}, sid);
+      // (The first entry is the blank page every tab starts with, as it was before the sleep.)
+      assert.deepEqual(hist.entries.map((e) => new URL(e.url).pathname), ['blank', '/own', '/sleepy'], 'Back and Forward are not what they were');
+      assert.equal(hist.currentIndex, 2);
+      assert.ok(!browser.conns.get(CONN).sleepers.has(slot), 'the history is kept after waking');
+      await until(async () => (await evalIn(sid, 'Math.round(scrollY)')) > 600, 3000, 'the scroll place');
+      assert.equal(await evalIn(sid, `document.getElementById('f').value`), 'half a sentence');
+      // The app's page shows it by the id it had.
+      assert.equal(await page(`hydorDesktop.browser.show(${id}, {x:50,y:60,w:400,h:300})`), true);
+      const w = browser.conns.get(CONN).targets.get(woke.targetId);
+      assert.ok(win.contentView.children.includes(w.view), 'the woken page is not in the window');
+      await sleep(150);
+      await page(`hydorDesktop.browser.hide(${id})`);
+      // What the app is told of a tab (here: where it focused) carries the id the app knows, not the new one.
+      await page('window.__pageFocus.length = 0');
+      w.wc.emit('focus');
+      assert.deepEqual(await page('window.__pageFocus'), [{ target: slot }]);
+      // Sleeping again keeps the same slot; forgetting it drops the history.
+      await cdp('Hydor.sleepTarget', { targetId: woke.targetId });
+      assert.ok(browser.conns.get(CONN).sleepers.has(slot), 'the second sleep is under another id');
+      await cdp('Hydor.forgetSleeper', { slot });
+      assert.ok(!browser.conns.get(CONN).sleepers.has(slot));
+    });
+
+    await check('a tab made to sleep at once (the saved tabs at start) has no page loaded and wakes at its address, and a private tab cannot sleep', async () => {
+      const s = await openTab('about:blank');
+      const slot = s.targetId;
+      await page(`hydorDesktop.browser.show(${JSON.stringify(slot)}, {x:50,y:60,w:400,h:300})`);
+      await cdp('Hydor.sleepTarget', { targetId: slot, entries: [{ url: `${appOrigin}/words`, title: 'Words' }], index: 0 });
+      assert.ok(browser.conns.get(CONN).sleepers.get(slot).entries[0].url.endsWith('/words'));
+      const m2 = events.length;
+      const woke = await cdp('Target.createTarget', { url: 'about:blank', hydorWake: slot });
+      const sid = events.slice(m2).find((m) => m.method === 'Target.attachedToTarget' && m.params.targetInfo.targetId === woke.targetId).params.sessionId;
+      await cdp('Page.enable', {}, sid);
+      await cdp('Runtime.runIfWaitingForDebugger', {}, sid);
+      await until(async () => (await evalIn(sid, 'document.readyState')) === 'complete' && (await evalIn(sid, 'document.title')) === 'words', 5000, 'the page to load');
+      await cdp('Target.closeTarget', { targetId: woke.targetId });
+      const { browserContextId } = await cdp('Target.createBrowserContext', { hydorPrivate: true });
+      const priv = await openTab(`${appOrigin}/words`, { browserContextId });
+      await assert.rejects(cdp('Hydor.sleepTarget', { targetId: priv.targetId }), /No such tab/);
+      assert.ok(!(await cdp('Hydor.tabFacts')).tabs.some((x) => x.targetId === priv.targetId), 'a private tab is in the facts');
+      await cdp('Target.disposeBrowserContext', { browserContextId });
+    });
+
+    await check('twenty tabs back from the saved list load one page between them, and five pages put to sleep are gone with their renderers', async () => {
+      // The pages that finished loading, as the app's own pages see it.
+      const loaded = [];
+      const watch = (_e, wc) => wc.on('did-finish-load', () => wc.getURL().includes('/words?n=') && loaded.push(wc.getURL()));
+      app.on('web-contents-created', watch);
+      const renderers = () => app.getAppMetrics().filter((m) => m.type === 'Tab').length;
+      const front = await openTab(`${appOrigin}/words?n=0`);
+      // As the server does with the setting on: every other tab is made blank and put to sleep with its saved address.
+      const asleep = [];
+      for (let n = 1; n < 20; n++) {
+        const s = await openTab('about:blank');
+        await cdp('Hydor.sleepTarget', { targetId: s.targetId, entries: [{ url: `${appOrigin}/words?n=${n}`, title: `Tab ${n}` }], index: 0 });
+        asleep.push(s.targetId);
+      }
+      await until(() => loaded.length >= 1, 4000, 'the front page to load');
+      await sleep(500);
+      assert.deepEqual(loaded.map((u) => new URL(u).search), ['?n=0'], 'a sleeping tab loaded its page');
+      const sleepers = browser.conns.get(CONN).sleepers;
+      assert.ok(asleep.every((slot) => sleepers.has(slot) && !browser.conns.get(CONN).targets.has(slot)));
+      // Five of them are looked at (woken), then left unseen and put to sleep again.
+      const awake = [];
+      for (const slot of asleep.slice(0, 5)) {
+        const m = events.length;
+        const woke = await cdp('Target.createTarget', { url: 'about:blank', hydorWake: slot });
+        const sid = events.slice(m).find((x) => x.method === 'Target.attachedToTarget' && x.params.targetInfo.targetId === woke.targetId).params.sessionId;
+        await cdp('Page.enable', {}, sid);
+        await cdp('Runtime.runIfWaitingForDebugger', {}, sid);
+        awake.push(woke.targetId);
+      }
+      await until(() => loaded.length >= 6, 8000, 'the five pages to load');
+      const pagesOf = awake.map((id) => browser.conns.get(CONN).targets.get(id));
+      const before = renderers();
+      for (const id of awake) assert.equal((await cdp('Hydor.sleepTarget', { targetId: id })).slept, true);
+      await until(() => pagesOf.every((t) => t.wc.isDestroyed()), 5000, 'the five pages to close');
+      await until(() => renderers() <= before - 5, 8000, `five renderers fewer than ${before} (now ${renderers()})`);
+      app.removeListener('web-contents-created', watch);
+      for (const slot of asleep) await cdp('Hydor.forgetSleeper', { slot });
+      await cdp('Target.closeTarget', { targetId: front.targetId });
     });
 
     await check('still: a JPEG picture of a shown own tab (the size of its place), null for an agent’s tab, a parked tab and a stranger’s page', async () => {
