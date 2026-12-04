@@ -132,6 +132,8 @@ export const DEFAULT_PREFS: BrowsingPrefs = {
   sleepTabs: false,
   sleepAfter: 30,
   sleepNever: [],
+  passwordsSave: true,
+  passwordsSuggest: true,
   reader: READER_DEFAULTS,
 };
 
@@ -275,6 +277,8 @@ export function browsingPrefs(db: DB): BrowsingPrefs {
     sleepTabs: typeof v.sleepTabs === 'boolean' ? v.sleepTabs : DEFAULT_PREFS.sleepTabs,
     sleepAfter: (SLEEP_AFTER_MINUTES as readonly unknown[]).includes(v.sleepAfter) ? (v.sleepAfter as number) : DEFAULT_PREFS.sleepAfter,
     sleepNever: cleanSites(v.sleepNever),
+    passwordsSave: typeof v.passwordsSave === 'boolean' ? v.passwordsSave : DEFAULT_PREFS.passwordsSave,
+    passwordsSuggest: typeof v.passwordsSuggest === 'boolean' ? v.passwordsSuggest : DEFAULT_PREFS.passwordsSuggest,
     reader: keptReader(v.reader),
   };
 }
@@ -301,7 +305,7 @@ export function setBrowsingPrefs(db: DB, patch: Record<string, unknown>): Browsi
     next.engine = patch.engine as SearchEngine;
   }
   if (next.engine === 'custom' && !next.customSearch) throw new HttpError(400, 'Give your own search page: a web address with %s where the words go');
-  for (const k of ['suggest', 'spellcheck', 'adblock', 'cookieBanners', 'translateOffer', 'darkPages', 'autoplay', 'importOffered', 'sleepTabs'] as const) {
+  for (const k of ['suggest', 'spellcheck', 'adblock', 'cookieBanners', 'translateOffer', 'darkPages', 'autoplay', 'importOffered', 'sleepTabs', 'passwordsSave', 'passwordsSuggest'] as const) {
     if (patch[k] === undefined) continue;
     if (typeof patch[k] !== 'boolean') throw new HttpError(400, `${k} should be true or false`);
     next[k] = patch[k] as boolean;

@@ -16,6 +16,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { cleanDomains, SECRET_NAME, type SecretField, type SecretRequestView, type SecretView } from '../../shared/connections.ts';
+import type { VaultStore } from '../../shared/passwords.ts';
 import { HttpError } from '../auth.ts';
 import { config } from '../config.ts';
 import type { DB } from '../db.ts';
@@ -28,8 +29,7 @@ interface Key {
 }
 let ring: Key[] | null = null;
 
-/** The kinds of key store the desktop app can seal with (Electron's names on Linux), or none. */
-export type VaultStore = 'keychain' | 'dpapi' | 'gnome_libsecret' | 'kwallet' | 'kwallet5' | 'kwallet6' | 'basic_text' | 'unknown' | 'none';
+export type { VaultStore };
 
 /** How the key store is named in what people read. */
 export function storeName(s: VaultStore | undefined): string {

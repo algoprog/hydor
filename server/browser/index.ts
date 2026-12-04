@@ -9,6 +9,7 @@ import { historyImportRoutes } from './history-import.ts';
 import { browsingRoutes } from './browsing.ts';
 import { extensionRoutes } from './extensions.ts';
 import { laterRoutes } from './later.ts';
+import { passwordRoutes } from './logins.ts';
 import { overviewRoutes } from './overview.ts';
 import { startBrowserVectors } from './meaning.ts';
 import { browserRoutes } from './routes.ts';
@@ -45,6 +46,8 @@ export const browser: Feature = {
     browsingRoutes(d);
     laterRoutes(d);
     overviewRoutes(d);
+    // Your saved sign-ins (Passwords): their values only over the desktop app's own channel.
+    passwordRoutes(d);
   },
   tools: (ctx) => (usable(ctx.deps.db) ? browserTools(ctx) : []),
   spawn: (_s, d) => (usable(d.db) ? { guides: [{ tools: ['browser_open', 'browser_act', 'browser_read', 'browser_tabs', 'browser_upload', 'browser_ask_user'], text: BROWSER_INSTRUCTIONS }] } : undefined),

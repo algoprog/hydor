@@ -19,6 +19,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { HttpError } from '../auth.ts';
 import { config } from '../config.ts';
+import type { VaultKeyState } from '../../shared/passwords.ts';
 import { kvGet, kvSet, type DB } from '../db.ts';
 import { answerDesktop, askDesktop, desktop } from '../desktop.ts';
 import { currentKeys, keyFile, keyId, keyInUse, lockedLine, readPlainKeys, resealAll, sealedFile, setLock, useRing, vaultLock, type VaultStore } from './vault.ts';
@@ -50,32 +51,7 @@ export const HEADLESS_DAYS = 30;
 const SWITCH = 'vault.seal';
 const OFFER = 'vault.recoveryOffer';
 
-export interface VaultKeyState {
-  /** In the system's key store, in vault.key, locked, or waiting for the store's answer. */
-  mode: 'sealed' | 'file' | 'locked' | 'opening';
-  /** The store that holds the key (sealed, locked), or the one the app has (file). */
-  store?: VaultStore;
-  /**
-   * Why the key is in a file: no desktop app (`no-app`), no key store the app can use (`no-store`), the switch is off
-   * (`off`), a server without the app used this folder lately (`headless`), or sealing failed (`failed`, see `error`).
-   */
-  why?: 'no-app' | 'no-store' | 'off' | 'headless' | 'failed';
-  /** When a server without the app last used this data folder (ms). */
-  headlessAt?: number;
-  /** Why sealing failed, or what the store said when it refused. */
-  error?: string;
-  /** In the desktop app with a real key store: the switch can seal the key. */
-  canSeal: boolean;
-  /** The switch: on, off, or deciding by itself (auto). */
-  switch: 'on' | 'off' | 'auto';
-  /** A recovery key saved for the current key, for an earlier one (the key was replaced since), or none. */
-  recovery: 'none' | 'current' | 'old';
-  recoveryAt?: number;
-  /** The offer to save one was put away. */
-  offerDismissed?: boolean;
-  /** A locked vault's line: the cause and the fix. */
-  message?: string;
-}
+export type { VaultKeyState };
 
 let sealer: Sealer | null = null;
 let info: { store: VaultStore; real: boolean } | null = null;
