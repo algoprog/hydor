@@ -12,7 +12,7 @@ import { asksForCard, createCard, FIELD_TYPES, parseCard, signInFields } from '.
 import { httpCall, RefusedRequest } from './http.ts';
 import { OPENROUTER_REQUEST } from './openrouter-key.ts';
 import { listNames, runWithSecrets } from './run.ts';
-import { addRequest, latestRequest, listSecrets, maskUsed, readSecret, redact, secretView, touchSecret } from './vault.ts';
+import { addRequest, latestRequest, listSecrets, maskUsed, readSecret, redact, secretView, touchSecret, vaultError } from './vault.ts';
 
 /** Set by index.ts: tells the pages showing a session that a request changed. */
 export let notifyRequest: (key: string) => void = () => {};
@@ -218,7 +218,12 @@ const HTTP_REQUEST: RunTool = {
     let auth;
     if (a.auth) {
       const name = secretName(String(a.auth));
-      const s = readSecret(db, name);
+      let s;
+      try {
+        s = readSecret(db, name);
+      } catch (e) {
+        return { text: vaultError(e), isError: true };
+      }
       if (!s) return { text: `There is no key named ${name} in the vault. Ask the user for it with request_secret.`, isError: true, failure: { kind: 'key', key: name } };
       used.push({ name, value: s.value });
       const header = a.auth_header ? String(a.auth_header) : a.auth_query ? undefined : s.view.header;
@@ -253,7 +258,12 @@ const HTTP_REQUEST: RunTool = {
     if (basic) [basic.username, basic.password].forEach((v) => scan(v === undefined ? undefined : String(v)));
     const bound: { name: string; value: string; domains: string[] }[] = [];
     for (const n of named) {
-      const s = readSecret(db, n);
+      let s;
+      try {
+        s = readSecret(db, n);
+      } catch (e) {
+        return { text: vaultError(e), isError: true };
+      }
       if (!s) return { text: `There is no key named ${n} in the vault. Ask the user for it with request_secret.`, isError: true, failure: { kind: 'key', key: n } };
       bound.push({ name: n, value: s.value, domains: s.view.domains });
       used.push({ name: n, value: s.value });

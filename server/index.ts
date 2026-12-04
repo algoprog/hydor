@@ -127,10 +127,15 @@ import { deleteSession, setSessionFlags } from './sidebar/bulk.ts';
 import { copyAsked, noteAsked } from './children/asked.ts';
 import { useMachines } from './experiments/remote.ts';
 import { BROWSING_KEY } from '../shared/browser.ts';
+import { desktopSealer, startVaultKey, vaultKeyAnswers } from './connections/vault-key.ts';
 
 ensureDirs();
 ensureProbeDir();
 const db = openDb();
+// The vault's key, before anything reads the vault: in the desktop app from the system's key store, else from its file
+// (server/connections/vault-key.ts). A prompt of the store's is waited for 20 s at most: the vault opens once it is answered.
+vaultKeyAnswers();
+await Promise.race([startVaultKey(db, desktopSealer()), new Promise((r) => setTimeout(r, 20_000).unref())]);
 const auth = new AuthManager(db);
 const indexer = new Indexer();
 const claude = new ClaudeControl();

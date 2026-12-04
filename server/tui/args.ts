@@ -201,6 +201,16 @@ export const CMD_TABLE: CommandDef[] = [
     examples: ['hydor access-token', 'hydor access-token "my laptop"'],
   },
   {
+    name: 'vault',
+    group: 'maintenance',
+    args: '<recover>',
+    maintenance: true,
+    desc: 'Open the vault with your recovery key',
+    help: 'recover opens a vault whose key the Hydor desktop app kept in the system’s key store, here, without the app: on a server the data folder was moved to, or after the key store was reset. It asks for the recovery key you saved (Settings → Browser → Passwords → Save a recovery key…), hidden as you paste it, or reads it piped in; checks that this vault’s values were sealed with it; writes it to vault.key in the data folder and moves the sealed file aside (never deleting it). Then start or restart Hydor.',
+    examples: ['hydor vault recover', 'hydor vault recover < "Hydor recovery key.txt"'],
+    subs: [['recover', 'Put the vault’s key back from your recovery key']],
+  },
+  {
     name: 'service',
     group: 'maintenance',
     args: '<install|uninstall|status|logs>',

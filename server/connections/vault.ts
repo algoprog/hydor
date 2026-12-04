@@ -1,8 +1,17 @@
-// The vault: keys the person saved (Apps → Connected apps → Keys, or a card an agent asked with) and the
-// apps' sign-ins, encrypted at rest with AES-256-GCM under a key file in the data folder (mode 0600).
-// Each sealed value names the key that sealed it, so the key can be replaced and everything sealed
-// again. Values only leave for the server's own use (a request, an app's sign-in); pages get masked
-// hints, agents get names. Whatever the app's tools return has known values masked.
+// The vault: keys the person saved (Apps → Connected apps → Keys, or a card an agent asked with), the apps' sign-ins and
+// the Browser's saved passwords, encrypted at rest with AES-256-GCM. Each sealed value names the key that sealed it, so
+// the key can be replaced and everything sealed again. Values only leave for the server's own use (a request, an app's
+// sign-in); pages get masked hints, agents get names. Whatever the app's tools return has known values masked.
+//
+// Where the key is (vault-key.ts decides, at start):
+//   - in a file, vault.key, beside the database (mode 0600): a server started without the desktop app, and the desktop app
+//     where the computer has no key store it can use (basic_text on Linux), where it is turned off, or where a server
+//     without the app used the data folder lately;
+//   - in the system's key store (the macOS Keychain, Windows' DPAPI, a Secret Service keyring on Linux): vault.key.sealed
+//     holds the keys sealed by the desktop app (Electron's safeStorage), which unseals them for the server over its private
+//     channel at each start. The key then lives only in the server's memory: `useRing`;
+//   - nowhere yet: the vault is locked (VaultLocked, 423) until the app gives the key back. It never makes a key then,
+//     never overwrites one and never loses a value: it says why and what to do, in one line.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,23 +28,91 @@ interface Key {
 }
 let ring: Key[] | null = null;
 
-const keyFile = () => path.join(config.dataDir, 'vault.key');
-const keyId = (k: Buffer) => crypto.createHash('sha256').update(k).digest('hex').slice(0, 8);
+/** The kinds of key store the desktop app can seal with (Electron's names on Linux), or none. */
+export type VaultStore = 'keychain' | 'dpapi' | 'gnome_libsecret' | 'kwallet' | 'kwallet5' | 'kwallet6' | 'basic_text' | 'unknown' | 'none';
 
-/** The keys: the current one first, then one being brought in or retired by an unfinished rotation. */
-function keys(): Key[] {
-  if (ring) return ring;
+/** How the key store is named in what people read. */
+export function storeName(s: VaultStore | undefined): string {
+  if (s === 'keychain') return 'the macOS Keychain';
+  if (s === 'dpapi') return 'Windows’ key store (DPAPI)';
+  if (s === 'gnome_libsecret') return 'your GNOME keyring';
+  if (s === 'kwallet' || s === 'kwallet5' || s === 'kwallet6') return 'KWallet';
+  return 'the system’s key store';
+}
+
+/**
+ * Why the vault cannot open: the desktop app has not answered yet (`opening`), the server runs without the app whose key
+ * store holds the key (`no-app`), or the store would not give it back (`refused`: a reset keychain, a moved profile).
+ */
+export interface VaultLock {
+  cause: 'opening' | 'no-app' | 'refused';
+  store?: VaultStore;
+  detail?: string;
+}
+let lock: VaultLock | null = null;
+
+/** What a locked vault says, in one line: the cause and the fix. */
+export function lockedLine(l: VaultLock): string {
+  const s = storeName(l.store);
+  if (l.cause === 'opening') return `The vault is still opening: ${s} has not given Hydor its key yet (answer its prompt if one shows).`;
+  if (l.cause === 'no-app')
+    return `The vault is locked: its key is kept by the Hydor desktop app in ${s}, and this server runs without the app. Open the Hydor app, turn off Keep the vault’s key in ${s} there, or run hydor vault recover with your recovery key.`;
+  return `The vault is locked: ${s} did not give Hydor its key${l.detail ? ` (${l.detail})` : ''}. Unlock it and press Try again in Settings → Browser → Passwords, or use your recovery key there (or hydor vault recover).`;
+}
+
+/** The vault cannot open now (423): its message says why and what to do. */
+export class VaultLocked extends HttpError {
+  constructor(public lock: VaultLock) {
+    super(423, lockedLine(lock), { vault: 'locked', cause: lock.cause });
+  }
+}
+
+/** An error's words, with a locked vault's own line as it is. */
+export const vaultError = (e: unknown): string => (e instanceof VaultLocked ? e.message : (e as Error)?.message ?? String(e));
+
+export const keyFile = () => path.join(config.dataDir, 'vault.key');
+/** The keys sealed by the system's key store (vault-key.ts). */
+export const sealedFile = () => path.join(config.dataDir, 'vault.key.sealed');
+export const keyId = (k: Buffer) => crypto.createHash('sha256').update(k).digest('hex').slice(0, 8);
+
+/** The key files there are (vault.key, then one an unfinished rotation brings in or retires), read and never made. */
+export function readPlainKeys(): Buffer[] {
   const file = keyFile();
-  // A rotation stopped between its two renames: the new key becomes the current one.
-  if (!fs.existsSync(file) && fs.existsSync(`${file}.next`)) fs.renameSync(`${file}.next`, file);
-  const out: Key[] = [];
+  const out: Buffer[] = [];
   for (const f of [file, `${file}.next`, `${file}.old`]) {
     try {
       const b = fs.readFileSync(f);
-      if (b.length === 32 && !out.some((k) => k.key.equals(b))) out.push({ id: keyId(b), key: b });
+      if (b.length === 32 && !out.some((k) => k.equals(b))) out.push(b);
     } catch {}
   }
+  return out;
+}
+
+/** The store a sealed file names, for what a locked vault says. */
+function sealedStore(): VaultStore | undefined {
+  try {
+    return JSON.parse(fs.readFileSync(sealedFile(), 'utf8')).store;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The keys: the current one first, then one being brought in or retired (a rotation), or kept from before (sealed). */
+function keys(): Key[] {
+  if (ring) return ring;
+  const file = keyFile();
+  const sealed = fs.existsSync(sealedFile());
+  // A key file put back by hand (hydor vault recover moves the sealed one aside) opens a vault the app had sealed.
+  if (lock && lock.cause !== 'opening' && !sealed && fs.existsSync(file)) lock = null;
+  // While the app opens the vault, a key file that is still there (it is sealed now, and deleted once that is checked) is
+  // the key; with none, nothing may make one meanwhile.
+  if (lock && (lock.cause !== 'opening' || sealed || !fs.existsSync(file))) throw new VaultLocked(lock);
+  // A rotation stopped between its two renames: the new key becomes the current one.
+  if (!fs.existsSync(file) && fs.existsSync(`${file}.next`)) fs.renameSync(`${file}.next`, file);
+  const out: Key[] = readPlainKeys().map((b) => ({ id: keyId(b), key: b }));
   if (!fs.existsSync(file)) {
+    // Sealed by the desktop app, which this server cannot ask: locked, and never a new key over what it sealed.
+    if (sealed) throw new VaultLocked({ cause: 'no-app', store: sealedStore() });
     const k = crypto.randomBytes(32);
     fs.mkdirSync(config.dataDir, { recursive: true, mode: 0o700 });
     // Never over a key that is there: what it sealed would be lost.
@@ -48,9 +125,39 @@ function keys(): Key[] {
   return (ring = out);
 }
 
+/** The keys the system's key store gave back (current first), kept in memory only; null goes back to the key file. */
+export function useRing(list: Buffer[] | null) {
+  ring = list ? list.map((b) => ({ id: keyId(b), key: b })) : null;
+  if (list) lock = null;
+  invalidateMask();
+}
+
+/** Locks the vault (or opens it again: null), as vault-key.ts finds it. */
+export function setLock(l: VaultLock | null) {
+  lock = l;
+  if (l) ring = null;
+  invalidateMask();
+}
+
+/** The lock now: as set, or the one a sealed file without the app makes. */
+export function vaultLock(): VaultLock | null {
+  if (ring) return null;
+  const sealed = fs.existsSync(sealedFile());
+  const plain = fs.existsSync(keyFile());
+  if (lock && lock.cause !== 'opening' && !sealed && plain) return null;
+  if (lock && (lock.cause !== 'opening' || sealed || !plain)) return lock;
+  return sealed && !plain ? { cause: 'no-app', store: sealedStore() } : null;
+}
+
+/** The keys in use now (current first): for vault-key.ts to seal them, and a recovery key. */
+export const currentKeys = (): Buffer[] => keys().map((k) => k.key);
+
 /** Encrypts `plain`, bound to `aad` (what it belongs to, so a value moved to another row will not open). */
 export function seal(plain: string, aad: string): string {
-  const k = keys()[0];
+  return sealWith(keys()[0], plain, aad);
+}
+
+function sealWith(k: Key, plain: string, aad: string): string {
   const iv = crypto.randomBytes(12);
   const c = crypto.createCipheriv('aes-256-gcm', k.key, iv);
   c.setAAD(Buffer.from(aad));
@@ -77,17 +184,22 @@ const SEALED: { table: string; id: string; col: string; aad: (id: string) => str
   { table: 'conn_mcp', id: 'url', col: 'cred', aad: (n) => `mcp:${n}` },
 ];
 
-/** A sealed column of another store's (the saved signatures'), sealed again with the rest when the key is replaced. */
+/** A sealed column of another store's (the saved signatures', the Browser's passwords), sealed again with the rest when the key is replaced. */
 export function addSealed(s: (typeof SEALED)[number]) {
   if (!SEALED.some((x) => x.table === s.table && x.col === s.col)) SEALED.push(s);
 }
 
-/** A new vault key: everything is sealed again with it, then the old key file goes. */
-export function rotateVaultKey(db: DB): { sealed: number; keyId: string } {
-  const file = keyFile();
-  const fresh = crypto.randomBytes(32);
-  fs.writeFileSync(`${file}.next`, fresh, { mode: 0o600 });
-  ring = null;
+/** Whether any sealed value in this database was sealed with the key of this id (a recovery key is checked so). */
+export function keyInUse(db: DB, id: string): boolean {
+  for (const s of SEALED) {
+    if (!db.prepare("select 1 from sqlite_master where type = 'table' and name = ?").get(s.table)) continue;
+    if (db.prepare(`select 1 from ${s.table} where ${s.col} like ? limit 1`).get(`v1.${id}.%`)) return true;
+  }
+  return false;
+}
+
+/** Everything sealed again with `fresh`, in one transaction (the keys that sealed it must be in the ring). */
+export function resealAll(db: DB, fresh: Buffer): number {
   const next: Key = { id: keyId(fresh), key: fresh };
   let n = 0;
   db.transaction(() => {
@@ -96,23 +208,40 @@ export function rotateVaultKey(db: DB): { sealed: number; keyId: string } {
       if (!db.prepare("select 1 from sqlite_master where type = 'table' and name = ?").get(s.table)) continue;
       const rows = db.prepare(`select ${s.id} as id, ${s.col} as v from ${s.table} where ${s.col} is not null`).all() as { id: string; v: string }[];
       for (const r of rows) {
-        const plain = unseal(r.v, s.aad(r.id));
-        const iv = crypto.randomBytes(12);
-        const c = crypto.createCipheriv('aes-256-gcm', next.key, iv);
-        c.setAAD(Buffer.from(s.aad(r.id)));
-        const ct = Buffer.concat([c.update(plain, 'utf8'), c.final()]);
-        const v = ['v1', next.id, iv.toString('base64url'), c.getAuthTag().toString('base64url'), ct.toString('base64url')].join('.');
-        db.prepare(`update ${s.table} set ${s.col} = ? where ${s.id} = ?`).run(v, r.id);
+        db.prepare(`update ${s.table} set ${s.col} = ? where ${s.id} = ?`).run(sealWith(next, unseal(r.v, s.aad(r.id)), s.aad(r.id)), r.id);
         n++;
       }
     }
   })();
+  return n;
+}
+
+/**
+ * A new vault key in the key file: everything is sealed again with it, then the old key file goes. A key sealed by the
+ * system's key store is replaced by vault-key.ts instead (rotateSealed). A rotation that stopped before its renames left
+ * its new key in vault.key.next, which values may already be sealed with: that one is used, never a second new one over it.
+ */
+export function rotateVaultKey(db: DB): { sealed: number; keyId: string } {
+  if (fs.existsSync(sealedFile())) throw new HttpError(409, 'The vault’s key is in the system’s key store: the desktop app replaces it');
+  keys();
+  const file = keyFile();
+  let fresh: Buffer | null = null;
+  try {
+    const b = fs.readFileSync(`${file}.next`);
+    if (b.length === 32) fresh = b;
+  } catch {}
+  if (!fresh) {
+    fresh = crypto.randomBytes(32);
+    fs.writeFileSync(`${file}.next`, fresh, { mode: 0o600 });
+  }
+  ring = null;
+  const n = resealAll(db, fresh);
   fs.renameSync(file, `${file}.old`);
   fs.renameSync(`${file}.next`, file);
   fs.rmSync(`${file}.old`, { force: true });
   ring = null;
   invalidateMask();
-  return { sealed: n, keyId: next.id };
+  return { sealed: n, keyId: keyId(fresh) };
 }
 
 // ---- tables -------------------------------------------------------------------------------------

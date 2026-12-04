@@ -15,7 +15,7 @@ import { modeOf } from '../guide/api.ts';
 import { jobsCommandEnv, marksEnv } from '../jobs/env.ts';
 import { sessionExtra } from '../sessionExtra.ts';
 import { offeredShellTools, pathWith, shelltools } from '../shelltools/index.ts';
-import { maskUsed, readSecret, redact, secretView, touchSecret } from './vault.ts';
+import { maskUsed, readSecret, redact, secretView, touchSecret, VaultLocked } from './vault.ts';
 
 /** How long the card waits for the user (under Codex's ten minutes for a tool call). */
 const WAIT_MS = 570_000;
@@ -61,7 +61,8 @@ export async function runWithSecrets(a: RunArgs, ctx: RunCtx): Promise<ToolOutpu
     try {
       s = readSecret(db, n);
     } catch (e) {
-      return fail(`${n}: ${(e as Error).message}`);
+      // A locked vault says why and what to do in a line of its own.
+      return fail(e instanceof VaultLocked ? e.message : `${n}: ${(e as Error).message}`);
     }
     if (!s) return fail(`There is no key named ${n} in the vault. Ask the user for it with request_secret (commands: true).`);
     if (!s.view.commands)

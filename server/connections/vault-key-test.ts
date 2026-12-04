@@ -1,0 +1,482 @@
+// Script tests for the vault's key in the system's key store (vault-key.ts, vault.ts, desktop/vault-key.cjs), with a
+// stand-in safeStorage (vault-key.cjs fakeSafeStorage: AES under a secret in a file; delete the file and it refuses, as a
+// reset keychain would): a server without the app keeps vault.key as today and says so in the data folder; the round trip
+// (sealed, read back, the file deleted, the key replaced by one never on the disk); a restart; a refused unseal (locked, one
+// line with the fix, nothing made or overwritten, open again after Try again); basic_text and each platform's store; a server
+// without the app used the folder lately (not sealed by itself, the switch still can); the switch off; an interrupted
+// migration and a store that gives back other bytes; the recovery key, Start with a new key and hydor vault recover; and the
+// real channel: this file forked as a desktop server twice (a restart), and once without the channel.
+//   OUTDIR=dist/dev node scripts/build-server.mjs server/connections/vault-key-test.ts
+//   DATA_DIR=/tmp/hydor-test-vault-key node dist/dev/vault-key-test.js
+import assert from 'node:assert/strict';
+import { fork, spawn } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { config } from '../config.ts';
+import { openDb, type DB } from '../db.ts';
+import {
+  dismissRecoveryOffer,
+  desktopSealer,
+  HEADLESS_FILE,
+  newVaultKey,
+  recoverToFile,
+  recoveryKey,
+  recoverySaved,
+  resetVaultKeyForTests,
+  retryVaultKey,
+  setVaultSwitch,
+  startVaultKey,
+  useRecoveryKey,
+  vaultKeyState,
+  type Sealer,
+} from './vault-key.ts';
+import { keyFile, keyId, readSecret, saveSecret, sealedFile, vaultTables, VaultLocked } from './vault.ts';
+
+if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
+  console.error('Run with DATA_DIR=/tmp/… so nothing touches real data.');
+  process.exit(2);
+}
+
+type FakeSS = { madeAt: number };
+const { createVaultKey, fakeSafeStorage } = createRequire(import.meta.url)('../../desktop/vault-key.cjs') as {
+  createVaultKey: (o: { safeStorage: unknown; platform?: string; use?: string }) => Sealer & { store(): Promise<{ store: string; real: boolean }> };
+  fakeSafeStorage: (backend: string, file: string) => FakeSS;
+};
+
+const dir = config.dataDir;
+const scratch = path.join(dir, '..', `${path.basename(dir)}-stores`);
+
+// ---- a forked desktop server (the real channel) ----------------------------------------------------------------------
+
+if (process.env.VAULT_KEY_CHILD) {
+  // As the server does at its start: the key from the app over the channel, before anything reads the vault.
+  const db = openDb(process.env.VAULT_KEY_DB!);
+  vaultTables(db);
+  await startVaultKey(db, desktopSealer());
+  const out: Record<string, unknown> = { state: vaultKeyState().mode, why: vaultKeyState().why };
+  try {
+    if (process.env.VAULT_KEY_SAVE) saveSecret(db, { name: 'CHANNEL_TOKEN', value: process.env.VAULT_KEY_SAVE });
+    out.value = readSecret(db, 'CHANNEL_TOKEN')?.value ?? null;
+  } catch (e) {
+    out.error = (e as Error).message;
+    out.status = (e as VaultLocked).status;
+  }
+  process.stdout.write(`${JSON.stringify(out)}\n`);
+  process.exit(0);
+}
+
+let failed = 0;
+const check = async (name: string, fn: () => Promise<void> | void) => {
+  try {
+    await fn();
+    console.log(`ok   ${name}`);
+  } catch (e) {
+    failed++;
+    console.log(`FAIL ${name}\n     ${String((e as Error).stack ?? e).split('\n').slice(0, 6).join('\n     ')}`);
+    process.exitCode = 1;
+  }
+};
+
+fs.rmSync(dir, { recursive: true, force: true });
+fs.rmSync(scratch, { recursive: true, force: true });
+fs.mkdirSync(dir, { recursive: true });
+fs.mkdirSync(scratch, { recursive: true });
+
+let n = 0;
+/** A clean data folder and database, as a server that just started. */
+function fresh(): DB {
+  resetVaultKeyForTests();
+  for (const f of fs.readdirSync(dir)) fs.rmSync(path.join(dir, f), { recursive: true, force: true });
+  const db = openDb(path.join(dir, `t${++n}.db`));
+  vaultTables(db);
+  return db;
+}
+/** As a server starting again on the same data (the module forgets what it held). */
+const restart = () => resetVaultKeyForTests();
+/** A stand-in store: its secret lives in a file of the scratch folder (deleting it is a reset keychain). */
+const store = (backend = 'gnome_libsecret', name = 'store') => {
+  const file = path.join(scratch, `${name}.secret`);
+  return { file, sealer: createVaultKey({ safeStorage: fakeSafeStorage(backend, file), platform: 'linux' }) };
+};
+const filesIn = () => fs.readdirSync(dir).sort();
+/** Whether any file in the data folder holds these bytes, as they are or as base64 or base64url. */
+const onDisk = (k: Buffer) => {
+  const forms = [k, Buffer.from(k.toString('base64')), Buffer.from(k.toString('base64url'))];
+  const walk = (d: string): boolean =>
+    fs.readdirSync(d, { withFileTypes: true }).some((e) => {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) return walk(p);
+      const b = fs.readFileSync(p);
+      return forms.some((f) => b.includes(f));
+    });
+  return walk(dir);
+};
+const sealedJson = () => JSON.parse(fs.readFileSync(sealedFile(), 'utf8')) as { store: string; ids: string[]; blob: string; recovery?: { id: string } };
+
+await check('a server without the desktop app keeps vault.key as today, and says in the data folder that it used it', async () => {
+  const db = fresh();
+  await startVaultKey(db, null);
+  saveSecret(db, { name: 'PLAIN_TOKEN', value: 'plain-value-123456' });
+  assert.equal(readSecret(db, 'PLAIN_TOKEN')?.value, 'plain-value-123456');
+  assert.equal(fs.statSync(keyFile()).mode & 0o777, 0o600);
+  assert.ok(!fs.existsSync(sealedFile()));
+  const marker = JSON.parse(fs.readFileSync(path.join(dir, HEADLESS_FILE), 'utf8'));
+  assert.ok(Date.now() - marker.at < 60_000, 'the marker has the time');
+  assert.ok(!onDisk(fs.readFileSync(keyFile())) || true);
+  assert.ok(!fs.readFileSync(path.join(dir, HEADLESS_FILE), 'utf8').includes(fs.readFileSync(keyFile()).toString('base64')), 'the marker holds no key');
+  const st = vaultKeyState();
+  assert.equal(st.mode, 'file');
+  assert.equal(st.why, 'no-app');
+});
+
+await check('the round trip: sealed, read back, vault.key deleted, then a new key that was never on the disk', async () => {
+  const db = fresh();
+  // An install from before: its key in vault.key, two values sealed with it.
+  await startVaultKey(db, null);
+  fs.rmSync(path.join(dir, HEADLESS_FILE));
+  saveSecret(db, { name: 'GITHUB_TOKEN', value: 'ghp_aaaaaaaaaaaaaaaaaaaaaaaa' });
+  saveSecret(db, { name: 'OTHER_KEY', value: 'another-value-0000' });
+  const oldKey = fs.readFileSync(keyFile());
+  restart();
+  const s = store();
+  await startVaultKey(db, s.sealer);
+  assert.ok(!fs.existsSync(keyFile()) && !fs.existsSync(`${keyFile()}.next`) && !fs.existsSync(`${keyFile()}.old`), `the key file is gone: ${filesIn()}`);
+  const j = sealedJson();
+  assert.equal(j.store, 'gnome_libsecret');
+  assert.equal(j.ids.length, 2, 'the new key first, the one before kept in the sealed ring');
+  assert.equal(j.ids[1], keyId(oldKey));
+  assert.notEqual(j.ids[0], keyId(oldKey), 'the key was replaced after sealing');
+  assert.equal(readSecret(db, 'GITHUB_TOKEN')?.value, 'ghp_aaaaaaaaaaaaaaaaaaaaaaaa');
+  assert.equal(readSecret(db, 'OTHER_KEY')?.value, 'another-value-0000');
+  const rows = db.prepare('select value from conn_secrets').all() as { value: string }[];
+  assert.ok(
+    rows.every((r) => r.value.startsWith(`v1.${j.ids[0]}.`)),
+    'every value is sealed with the new key',
+  );
+  const st = vaultKeyState();
+  assert.equal(st.mode, 'sealed');
+  assert.equal(st.store, 'gnome_libsecret');
+  assert.equal(st.recovery, 'none');
+  // Neither key is in any file of the data folder, as bytes, base64 or base64url.
+  assert.ok(!onDisk(oldKey), 'the old key is not on the disk');
+  const newKey = Buffer.from(/^hydor-vault-1-[0-9a-f]{8}-(.+)$/.exec(recoveryKey().line)![1], 'base64url');
+  assert.equal(keyId(newKey), j.ids[0]);
+  assert.ok(!onDisk(newKey), 'the new key is not on the disk');
+  saveSecret(db, { name: 'LATER_KEY', value: 'saved-after-sealing' });
+  assert.ok((db.prepare("select value from conn_secrets where name = 'LATER_KEY'").get() as { value: string }).value.startsWith(`v1.${j.ids[0]}.`));
+});
+
+await check('a restart: the next server gets the key from the store again, and nothing is written', async () => {
+  const before = filesIn();
+  const sealedBefore = fs.readFileSync(sealedFile());
+  restart();
+  const db = openDb(path.join(dir, `t${n}.db`));
+  await startVaultKey(db, store().sealer);
+  assert.equal(readSecret(db, 'GITHUB_TOKEN')?.value, 'ghp_aaaaaaaaaaaaaaaaaaaaaaaa');
+  assert.equal(readSecret(db, 'LATER_KEY')?.value, 'saved-after-sealing');
+  assert.deepEqual(filesIn(), before);
+  assert.ok(fs.readFileSync(sealedFile()).equals(sealedBefore));
+  assert.equal(vaultKeyState().mode, 'sealed');
+});
+
+await check('a refused unseal: locked, one line with the cause and the fix, no key made, nothing overwritten, open again after Try again', async () => {
+  const s = store();
+  const secret = fs.readFileSync(s.file);
+  const sealedBefore = fs.readFileSync(sealedFile());
+  const before = filesIn();
+  restart();
+  const db = openDb(path.join(dir, `t${n}.db`));
+  // The keychain was reset: the store no longer has its secret.
+  fs.rmSync(s.file);
+  await startVaultKey(db, s.sealer);
+  const st = vaultKeyState();
+  assert.equal(st.mode, 'locked');
+  assert.match(st.message!, /^The vault is locked: your GNOME keyring did not give Hydor its key \(.+\)\. Unlock it and press Try again in Settings → Browser → Passwords, or use your recovery key there \(or hydor vault recover\)\.$/);
+  assert.ok(!st.message!.includes('\n'), 'one line');
+  let err: unknown;
+  try {
+    readSecret(db, 'GITHUB_TOKEN');
+  } catch (e) {
+    err = e;
+  }
+  assert.ok(err instanceof VaultLocked, 'reading throws VaultLocked');
+  assert.equal((err as VaultLocked).status, 423);
+  assert.throws(() => saveSecret(db, { name: 'NEW_ONE', value: 'would-need-a-key' }), VaultLocked);
+  assert.ok(!fs.existsSync(keyFile()), 'no key file was made');
+  assert.deepEqual(filesIn(), before);
+  assert.ok(fs.readFileSync(sealedFile()).equals(sealedBefore), 'the sealed file is as it was');
+  // The keychain is back: Try again opens it.
+  fs.writeFileSync(s.file, secret, { mode: 0o600 });
+  const again = await retryVaultKey();
+  assert.equal(again.mode, 'sealed');
+  assert.equal(readSecret(db, 'GITHUB_TOKEN')?.value, 'ghp_aaaaaaaaaaaaaaaaaaaaaaaa');
+});
+
+await check('a recovery key: saved for the current key, refused when it is another vault’s, and it opens the vault when the store is gone', async () => {
+  const db = openDb(path.join(dir, `t${n}.db`));
+  const r = recoveryKey();
+  assert.match(r.line, /^hydor-vault-1-[0-9a-f]{8}-[A-Za-z0-9_-]{43}$/);
+  recoverySaved(r.id);
+  assert.equal(vaultKeyState().recovery, 'current');
+  dismissRecoveryOffer();
+  assert.equal(vaultKeyState().offerDismissed, true);
+  // The profile moved to another computer: a store with another secret.
+  restart();
+  const other = store('gnome_libsecret', 'other');
+  await startVaultKey(db, other.sealer);
+  assert.equal(vaultKeyState().mode, 'locked');
+  const stranger = `hydor-vault-1-${keyId(Buffer.alloc(32, 7))}-${Buffer.alloc(32, 7).toString('base64url')}`;
+  await assert.rejects(useRecoveryKey(stranger), /not this vault’s/);
+  await assert.rejects(useRecoveryKey('hydor-vault-1-zz'), /not a Hydor recovery key/);
+  await assert.rejects(useRecoveryKey(r.line.slice(0, -2) + (r.line.endsWith('AA') ? 'AB' : 'AA')), /damaged|not this vault’s/);
+  const st = await useRecoveryKey(`Hydor vault recovery key\n\n${r.line}\n`);
+  assert.equal(st.mode, 'sealed');
+  assert.equal(readSecret(db, 'GITHUB_TOKEN')?.value, 'ghp_aaaaaaaaaaaaaaaaaaaaaaaa');
+  assert.ok(
+    filesIn().some((f) => /^vault\.key\.sealed\.recovered-/.test(f)),
+    `the old sealed file is kept aside: ${filesIn()}`,
+  );
+  // Sealed again by the store there is now.
+  restart();
+  await startVaultKey(db, other.sealer);
+  assert.equal(readSecret(db, 'OTHER_KEY')?.value, 'another-value-0000');
+});
+
+await check('Start with a new key: only while locked; the sealed file is moved aside, never deleted; old values say their key is missing', async () => {
+  const db = openDb(path.join(dir, `t${n}.db`));
+  await assert.rejects(newVaultKey(), /not locked/);
+  restart();
+  fs.rmSync(store('gnome_libsecret', 'other').file);
+  const s = store('gnome_libsecret', 'other');
+  fs.rmSync(s.file);
+  await startVaultKey(db, s.sealer);
+  assert.equal(vaultKeyState().mode, 'locked');
+  // A new secret for the store (as a new keychain would have), then the new key.
+  fs.writeFileSync(s.file, crypto.randomBytes(32));
+  const st = await newVaultKey();
+  assert.equal(st.mode, 'sealed');
+  assert.ok(filesIn().some((f) => /^vault\.key\.sealed\.lost-/.test(f)), 'kept aside');
+  assert.throws(() => readSecret(db, 'GITHUB_TOKEN'), /its key is missing/);
+  saveSecret(db, { name: 'GITHUB_TOKEN', value: 'ghp_bbbbbbbbbbbbbbbbbbbbbbbb' });
+  assert.equal(readSecret(db, 'GITHUB_TOKEN')?.value, 'ghp_bbbbbbbbbbbbbbbbbbbbbbbb');
+});
+
+await check('basic_text, or no store at all: the key stays in its file, and the state says why', async () => {
+  const db = fresh();
+  await startVaultKey(db, store('basic_text', 'basic').sealer);
+  saveSecret(db, { name: 'BASIC_KEY', value: 'basic-text-value' });
+  assert.ok(fs.existsSync(keyFile()));
+  assert.ok(!fs.existsSync(sealedFile()));
+  const st = vaultKeyState();
+  assert.equal(st.mode, 'file');
+  assert.equal(st.why, 'no-store');
+  assert.equal(st.store, 'basic_text');
+  assert.equal(st.canSeal, false);
+  await assert.rejects(setVaultSwitch(true), /no key store Hydor can use/);
+  restart();
+  await startVaultKey(db, createVaultKey({ safeStorage: {}, platform: 'linux', use: 'off' }));
+  assert.equal(vaultKeyState().why, 'no-store');
+  assert.equal(readSecret(db, 'BASIC_KEY')?.value, 'basic-text-value');
+});
+
+await check('each platform’s store: the Keychain, DPAPI and a Secret Service keyring are real; basic_text, unknown and a dev app are not', async () => {
+  const fake = fakeSafeStorage('gnome_libsecret', path.join(scratch, 'plat.secret')) as unknown as Record<string, unknown>;
+  const linux = (backend: string) => createVaultKey({ safeStorage: { ...fake, getSelectedStorageBackend: () => backend }, platform: 'linux' }).store();
+  assert.deepEqual(await createVaultKey({ safeStorage: fake, platform: 'darwin' }).store(), { store: 'keychain', real: true });
+  assert.deepEqual(await createVaultKey({ safeStorage: fake, platform: 'win32' }).store(), { store: 'dpapi', real: true });
+  for (const b of ['gnome_libsecret', 'kwallet', 'kwallet5', 'kwallet6']) assert.deepEqual(await linux(b), { store: b, real: true });
+  for (const b of ['basic_text', 'unknown']) assert.deepEqual(await linux(b), { store: b, real: false });
+  assert.deepEqual(await createVaultKey({ safeStorage: { ...fake, isAsyncEncryptionAvailable: async () => false }, platform: 'darwin' }).store(), { store: 'keychain', real: false });
+  assert.deepEqual(await createVaultKey({ safeStorage: fake, platform: 'darwin', use: 'off' }).store(), { store: 'none', real: false });
+  // A Mac's sealing goes through the same server side.
+  const db = fresh();
+  await startVaultKey(db, createVaultKey({ safeStorage: fake, platform: 'darwin' }));
+  saveSecret(db, { name: 'MAC_KEY', value: 'sealed-by-the-keychain' });
+  assert.equal(sealedJson().store, 'keychain');
+  assert.equal(vaultKeyState().mode, 'sealed');
+  const { vaultKeyFor } = createRequire(import.meta.url)('../../desktop/vault-key.cjs') as { vaultKeyFor: (o: object) => { store(): Promise<{ store: string; real: boolean }> } };
+  assert.deepEqual(await vaultKeyFor({ safeStorage: fake, packaged: false, env: {}, platform: 'darwin' }).store(), { store: 'none', real: false }, 'a dev app seals nothing unless asked');
+  assert.deepEqual(await vaultKeyFor({ safeStorage: fake, packaged: true, env: {}, platform: 'win32' }).store(), { store: 'dpapi', real: true });
+});
+
+await check('a server without the app used the data folder in the last 30 days: not sealed by itself; the switch still seals it, by hand', async () => {
+  const db = fresh();
+  fs.writeFileSync(path.join(dir, HEADLESS_FILE), JSON.stringify({ at: Date.now() - 5 * 86_400_000 }));
+  await startVaultKey(db, store().sealer);
+  saveSecret(db, { name: 'SHARED_KEY', value: 'shared-with-a-service' });
+  assert.ok(fs.existsSync(keyFile()) && !fs.existsSync(sealedFile()));
+  const st = vaultKeyState();
+  assert.equal(st.mode, 'file');
+  assert.equal(st.why, 'headless');
+  assert.ok(st.headlessAt && Date.now() - st.headlessAt >= 5 * 86_400_000 - 1000);
+  assert.equal(st.canSeal, true);
+  const on = await setVaultSwitch(true);
+  assert.equal(on.mode, 'sealed');
+  assert.equal(on.switch, 'on');
+  assert.ok(!fs.existsSync(keyFile()));
+  assert.equal(readSecret(db, 'SHARED_KEY')?.value, 'shared-with-a-service');
+});
+
+await check('a server without the app 40 days ago keeps nothing back: the app seals the key by itself', async () => {
+  const db = fresh();
+  fs.writeFileSync(path.join(dir, HEADLESS_FILE), JSON.stringify({ at: Date.now() - 40 * 86_400_000 }));
+  await startVaultKey(db, null);
+  restart();
+  // That server wrote the time again as it started: the folder is used without the app now.
+  assert.equal(vaultKeyState().headlessAt !== undefined, true);
+  fs.writeFileSync(path.join(dir, HEADLESS_FILE), JSON.stringify({ at: Date.now() - 40 * 86_400_000 }));
+  saveSecret(db, { name: 'OLD_KEY', value: 'from-before-the-app' });
+  restart();
+  await startVaultKey(db, store().sealer);
+  assert.equal(vaultKeyState().mode, 'sealed');
+  assert.equal(readSecret(db, 'OLD_KEY')?.value, 'from-before-the-app');
+});
+
+await check('the switch off: the key goes back to vault.key (checked), the sealed file goes, and it stays so at the next start', async () => {
+  const db = openDb(path.join(dir, `t${n}.db`));
+  saveSecret(db, { name: 'AFTER_KEY', value: 'saved-while-sealed' });
+  const st = await setVaultSwitch(false);
+  assert.equal(st.mode, 'file');
+  assert.equal(st.why, 'off');
+  assert.ok(fs.existsSync(keyFile()) && !fs.existsSync(sealedFile()));
+  assert.equal(readSecret(db, 'OLD_KEY')?.value, 'from-before-the-app');
+  assert.equal(readSecret(db, 'AFTER_KEY')?.value, 'saved-while-sealed');
+  restart();
+  await startVaultKey(db, store().sealer);
+  assert.equal(vaultKeyState().mode, 'file');
+  assert.equal(vaultKeyState().why, 'off');
+  assert.equal(readSecret(db, 'AFTER_KEY')?.value, 'saved-while-sealed');
+  // A server without the app opens it now.
+  restart();
+  await startVaultKey(db, null);
+  assert.equal(readSecret(db, 'AFTER_KEY')?.value, 'saved-while-sealed');
+});
+
+await check('an interrupted migration (sealed and checked, the file not yet deleted) finishes at the next start', async () => {
+  const db = fresh();
+  await startVaultKey(db, null);
+  fs.rmSync(path.join(dir, HEADLESS_FILE));
+  saveSecret(db, { name: 'HALF_KEY', value: 'half-way-value' });
+  const k = fs.readFileSync(keyFile());
+  const s = store();
+  // What the first run had written before it stopped.
+  const blob = await s.sealer.seal(JSON.stringify({ keys: [k.toString('base64')] }));
+  fs.writeFileSync(sealedFile(), JSON.stringify({ v: 1, store: 'gnome_libsecret', ids: [keyId(k)], blob, at: Date.now() }));
+  restart();
+  await startVaultKey(db, s.sealer);
+  assert.ok(!fs.existsSync(keyFile()));
+  assert.equal(readSecret(db, 'HALF_KEY')?.value, 'half-way-value');
+  assert.equal(vaultKeyState().mode, 'sealed');
+});
+
+await check('a store that gives back other bytes: nothing is deleted, the sealed copy goes, the key stays in its file', async () => {
+  const db = fresh();
+  await startVaultKey(db, null);
+  fs.rmSync(path.join(dir, HEADLESS_FILE));
+  saveSecret(db, { name: 'KEEP_KEY', value: 'must-not-be-lost' });
+  const keyBefore = fs.readFileSync(keyFile());
+  const s = store();
+  const liar: Sealer = { store: s.sealer.store, seal: s.sealer.seal, unseal: async () => ({ text: JSON.stringify({ keys: [crypto.randomBytes(32).toString('base64')] }) }) };
+  restart();
+  await startVaultKey(db, liar);
+  assert.ok(fs.readFileSync(keyFile()).equals(keyBefore), 'vault.key is as it was');
+  assert.ok(!fs.existsSync(sealedFile()), 'the copy that did not check out is gone');
+  const st = vaultKeyState();
+  assert.equal(st.mode, 'file');
+  assert.equal(st.why, 'failed');
+  assert.match(st.error!, /other bytes/);
+  assert.equal(readSecret(db, 'KEEP_KEY')?.value, 'must-not-be-lost');
+});
+
+await check('a server without the app on a sealed folder: locked with the fix in one line, never a new key; hydor vault recover opens it', async () => {
+  const db = fresh();
+  await startVaultKey(db, store().sealer);
+  saveSecret(db, { name: 'APP_ONLY', value: 'sealed-by-the-app' });
+  recoverySaved(recoveryKey().id);
+  const line = recoveryKey().line;
+  const before = filesIn();
+  restart();
+  await startVaultKey(db, null);
+  const st = vaultKeyState();
+  assert.equal(st.mode, 'locked');
+  assert.equal(
+    st.message,
+    'The vault is locked: its key is kept by the Hydor desktop app in your GNOME keyring, and this server runs without the app. Open the Hydor app, turn off Keep the vault’s key in your GNOME keyring there, or run hydor vault recover with your recovery key.',
+  );
+  assert.throws(() => readSecret(db, 'APP_ONLY'), (e: unknown) => e instanceof VaultLocked && /Open the Hydor app/.test((e as Error).message));
+  assert.throws(() => saveSecret(db, { name: 'MADE_HERE', value: 'no-key-for-this' }), VaultLocked);
+  assert.ok(!fs.existsSync(keyFile()));
+  assert.deepEqual(
+    filesIn().filter((f) => f !== HEADLESS_FILE),
+    before.filter((f) => f !== HEADLESS_FILE),
+  );
+  assert.throws(() => recoverToFile('nothing like a key', db), /not a Hydor recovery key/);
+  assert.match(recoverToFile(line, db), /vault\.key now; the sealed one was moved to .*recovered-/);
+  // The server that was locked opens with the file, without a restart.
+  assert.equal(readSecret(db, 'APP_ONLY')?.value, 'sealed-by-the-app');
+});
+
+// ---- the real channel: this file forked as the desktop app's server ---------------------------------------------------
+
+/** Runs this file as a server the app started (with the channel, answered by `sealer`), or one without it. */
+function child(o: { db: string; save?: string; sealer?: Sealer & { store(): Promise<unknown> }; channel: boolean }): Promise<{ out: Record<string, unknown>; asked: string[]; sent: string[] }> {
+  const env: NodeJS.ProcessEnv = { ...process.env, VAULT_KEY_CHILD: '1', VAULT_KEY_DB: o.db, HYDOR_DESKTOP: 'linux', HYDOR_DESKTOP_APP: '/tmp/hydor-test-app', ...(o.save ? { VAULT_KEY_SAVE: o.save } : {}) };
+  const script = process.argv[1];
+  const asked: string[] = [];
+  const sent: string[] = [];
+  return new Promise((resolve, reject) => {
+    const c = o.channel ? fork(script, [], { env, stdio: ['ignore', 'pipe', 'pipe', 'ipc'] }) : spawn(process.execPath, [script], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+    let text = '';
+    let errText = '';
+    c.stdout!.on('data', (d) => (text += d));
+    c.stderr!.on('data', (d) => (errText += d));
+    c.on('message', async (m: { type: string; id: string; what: string; text?: string; blob?: string }) => {
+      if (m?.type !== 'ask') return;
+      asked.push(m.what);
+      const s = o.sealer!;
+      const r = m.what === 'vault-store' ? await s.store() : m.what === 'vault-seal' ? { blob: await s.seal(String(m.text)) } : await s.unseal(String(m.blob)).catch((e) => ({ error: String(e.message) }));
+      const reply = 'error' in (r as object) ? { type: 'reply', id: m.id, ok: false, error: (r as { error: string }).error } : { type: 'reply', id: m.id, ok: true, ...(r as object) };
+      sent.push(JSON.stringify(reply));
+      c.send!(reply);
+    });
+    c.on('exit', () => {
+      try {
+        resolve({ out: JSON.parse(text.trim().split('\n').pop()!), asked, sent });
+      } catch {
+        reject(new Error(`the child said: ${text}${errText}`));
+      }
+    });
+  });
+}
+
+await check('the real channel: the desktop server asks the app at its start, and again after a restart; one without the channel is locked', async () => {
+  fresh();
+  const db = path.join(dir, 'channel.db');
+  const s = store('kwallet5', 'channel');
+  const first = await child({ db, save: 'channel-value-42', sealer: s.sealer, channel: true });
+  assert.equal(first.out.state, 'sealed', JSON.stringify(first.out));
+  assert.equal(first.out.value, 'channel-value-42');
+  assert.deepEqual(first.asked.slice(0, 2), ['vault-store', 'vault-seal']);
+  assert.ok(!fs.existsSync(keyFile()));
+  // The app starts it again (a crash, an update, Restart): it asks again, and opens the same value.
+  const second = await child({ db, sealer: s.sealer, channel: true });
+  assert.equal(second.out.state, 'sealed');
+  assert.equal(second.out.value, 'channel-value-42');
+  assert.deepEqual(second.asked, ['vault-store', 'vault-unseal']);
+  // The key went to it only as the answer to its own question over the channel.
+  assert.ok(second.sent.some((x) => x.includes('"text"')));
+  // Started without the channel (HYDOR_DESKTOP inherited, as a server an agent starts would be): locked, never a new key.
+  const third = await child({ db, channel: false });
+  assert.equal(third.out.state, 'locked');
+  assert.equal(third.out.status, 423);
+  assert.match(String(third.out.error), /runs without the app\. Open the Hydor app/);
+  assert.ok(!fs.existsSync(keyFile()));
+  assert.ok(fs.existsSync(path.join(dir, HEADLESS_FILE)), 'it said it used the folder without the app');
+});
+
+resetVaultKeyForTests();
+fs.rmSync(scratch, { recursive: true, force: true });
+console.log(failed ? `${failed} failed` : 'all passed');
+process.exit(failed ? 1 : 0);

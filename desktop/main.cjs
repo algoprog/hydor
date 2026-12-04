@@ -43,7 +43,7 @@
 // says so ({ type: 'awake', on }, Settings → General → Keep the computer awake) and the app keeps the computer from
 // going to sleep by itself (awake.cjs); it lets go when the server says, when the server exits, and when it quits.
 'use strict';
-const { app, BrowserWindow, Menu, Notification, Tray, desktopCapturer, dialog, globalShortcut, ipcMain, nativeImage, nativeTheme, powerSaveBlocker, session, shell, systemPreferences, webContents } = require('electron');
+const { app, BrowserWindow, Menu, Notification, Tray, clipboard, desktopCapturer, dialog, globalShortcut, ipcMain, nativeImage, nativeTheme, powerSaveBlocker, safeStorage, session, shell, systemPreferences, webContents } = require('electron');
 const glow = require('./glow.cjs');
 const { createNotices } = require('./notices.cjs');
 const { badgeBitmap } = require('./badge.cjs');
@@ -51,6 +51,7 @@ const { createAwake } = require('./awake.cjs');
 const { createBrowser } = require('./browser.cjs');
 const { createDefaultBrowser, linkOf, linksFromArgv } = require('./links.cjs');
 const { createReveal } = require('./reveal.cjs');
+const { vaultKeyFor } = require('./vault-key.cjs');
 const { spawn, execFile, execFileSync } = require('node:child_process');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -90,6 +91,8 @@ if (WIN) app.setAppUserModelId('com.hydor.app');
 // ---- where things are -----------------------------------------------------------------------------------------
 
 const PACKAGED = app.isPackaged;
+/** The vault's key in the system's key store (vault-key.cjs): a packed app's own store; developing, only as asked. */
+const vaultKey = vaultKeyFor({ safeStorage, packaged: PACKAGED });
 const RES = PACKAGED ? process.resourcesPath : __dirname;
 const exists = (p) => {
   try {
@@ -532,6 +535,13 @@ function onMessage(m) {
     lendEsc(false);
   } else if (m.type === 'ask' && typeof m.id === 'string') {
     void answer(m);
+  } else if (m.type === 'app-answer' && typeof m.id === 'string') {
+    const w = serverAsks.get(m.id);
+    if (!w) return;
+    serverAsks.delete(m.id);
+    clearTimeout(w.timer);
+    if (m.ok === false) w.reject(new Error(String(m.error || 'the server could not do it')));
+    else w.resolve(m);
   } else {
     // The app's own browser: the server's CDP, and its answers to permission questions (browser.cjs).
     browser.message(m);
@@ -543,6 +553,25 @@ function toServer(m) {
   try {
     if (server && server.connected) server.send(m);
   } catch {}
+}
+
+/** The app's questions to the server (`app-ask`), waiting for their answers. */
+const serverAsks = new Map();
+/**
+ * Asks the server and waits for its answer (server/desktop.ts answerDesktop): what this computer's own page asks through
+ * the window's bridge that no route may carry, a saved password or the vault's recovery key. Fails when no server runs.
+ */
+function askServer(what, fields = {}, timeoutMs = 15_000) {
+  return new Promise((resolve, reject) => {
+    if (!server || !server.connected) return reject(new Error('Hydor’s server is not running'));
+    const id = crypto.randomBytes(6).toString('hex');
+    const timer = setTimeout(() => {
+      serverAsks.delete(id);
+      reject(new Error('Hydor’s server did not answer'));
+    }, timeoutMs);
+    serverAsks.set(id, { resolve, reject, timer });
+    toServer({ ...fields, type: 'app-ask', id, what });
+  });
 }
 
 // ---- what the server shows here: a new version waiting, an agent using the computer --------------------------------
@@ -909,6 +938,10 @@ async function answer(m) {
     }
     if (m.what === 'screenshot') return reply(await glow.capture(Number(m.max) || 1280, Number(m.quality) || 70));
     if (m.what === 'browser-launch') return reply(await browser.launch(m));
+    // The vault's key (vault-key.cjs): sealed and unsealed with the system's key store, over this channel only.
+    if (m.what === 'vault-store') return reply(await vaultKey.store());
+    if (m.what === 'vault-seal') return reply({ blob: await vaultKey.seal(String(m.text || '')) });
+    if (m.what === 'vault-unseal') return reply(await vaultKey.unseal(String(m.blob || '')));
     if (!MAC) return toServer({ type: 'reply', id: m.id, ok: false, error: 'only the Mac app can do that' });
     if (m.what === 'permissions') return reply(permissions());
     if (m.what === 'request' && m.which === 'accessibility') {
