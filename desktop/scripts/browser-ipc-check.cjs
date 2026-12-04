@@ -571,6 +571,46 @@ app.whenReady().then(async () => {
       await cdp('Target.disposeBrowserContext', { browserContextId });
     });
 
+    await check('twenty tabs back from the saved list load one page between them, and five pages put to sleep are gone with their renderers', async () => {
+      // The pages that finished loading, as the app's own pages see it.
+      const loaded = [];
+      const watch = (_e, wc) => wc.on('did-finish-load', () => wc.getURL().includes('/words?n=') && loaded.push(wc.getURL()));
+      app.on('web-contents-created', watch);
+      const renderers = () => app.getAppMetrics().filter((m) => m.type === 'Tab').length;
+      const front = await openTab(`${appOrigin}/words?n=0`);
+      // As the server does with the setting on: every other tab is made blank and put to sleep with its saved address.
+      const asleep = [];
+      for (let n = 1; n < 20; n++) {
+        const s = await openTab('about:blank');
+        await cdp('Hydor.sleepTarget', { targetId: s.targetId, entries: [{ url: `${appOrigin}/words?n=${n}`, title: `Tab ${n}` }], index: 0 });
+        asleep.push(s.targetId);
+      }
+      await until(() => loaded.length >= 1, 4000, 'the front page to load');
+      await sleep(500);
+      assert.deepEqual(loaded.map((u) => new URL(u).search), ['?n=0'], 'a sleeping tab loaded its page');
+      const sleepers = browser.conns.get(CONN).sleepers;
+      assert.ok(asleep.every((slot) => sleepers.has(slot) && !browser.conns.get(CONN).targets.has(slot)));
+      // Five of them are looked at (woken), then left unseen and put to sleep again.
+      const awake = [];
+      for (const slot of asleep.slice(0, 5)) {
+        const m = events.length;
+        const woke = await cdp('Target.createTarget', { url: 'about:blank', hydorWake: slot });
+        const sid = events.slice(m).find((x) => x.method === 'Target.attachedToTarget' && x.params.targetInfo.targetId === woke.targetId).params.sessionId;
+        await cdp('Page.enable', {}, sid);
+        await cdp('Runtime.runIfWaitingForDebugger', {}, sid);
+        awake.push(woke.targetId);
+      }
+      await until(() => loaded.length >= 6, 8000, 'the five pages to load');
+      const pagesOf = awake.map((id) => browser.conns.get(CONN).targets.get(id));
+      const before = renderers();
+      for (const id of awake) assert.equal((await cdp('Hydor.sleepTarget', { targetId: id })).slept, true);
+      await until(() => pagesOf.every((t) => t.wc.isDestroyed()), 5000, 'the five pages to close');
+      await until(() => renderers() <= before - 5, 8000, `five renderers fewer than ${before} (now ${renderers()})`);
+      app.removeListener('web-contents-created', watch);
+      for (const slot of asleep) await cdp('Hydor.forgetSleeper', { slot });
+      await cdp('Target.closeTarget', { targetId: front.targetId });
+    });
+
     await check('still: a JPEG picture of a shown own tab (the size of its place), null for an agent’s tab, a parked tab and a stranger’s page', async () => {
       const t = browser.conns.get(CONN).targets.get(own.targetId);
       const id = JSON.stringify(own.targetId);
