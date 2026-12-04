@@ -238,7 +238,7 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 - [**Passkeys**](/settings?s=browser&find=Passkeys): Was Passkeys hier nutzen können: Sicherheitsschlüssel, Windows Hello; Touch ID ist aus.
 - [**Den Key des Tresors im Key-Speicher des Systems aufbewahren**](/settings?s=browser&find=Keep%20the%20vault%E2%80%99s%20key%20in%20the%20system%E2%80%99s%20key%20store): Ob der Key des Tresors im Key-Speicher des Systems oder in einer Datei neben der Datenbank liegt.
 - [**Wiederherstellungs-Key**](/settings?s=browser&find=Recovery%20key): Eine Datei, die deinen Tresor öffnet, falls der Key-Speicher seinen Key verliert.
-- [**Browser-Einstellungen**](/settings?s=browser&find=Browser%20settings): Startseite, Suchmaschine, Suchkürzel, Suchergebnisse (auszublendende oder zuerst anzuzeigende Websites, KI-Übersichten, gesponserte Ergebnisse), Seitenzoom, Rechtschreibprüfung, Übersetzung, dunkle Seiten, ungenutzte Tabs schlafen legen, die Websites ohne den Paper-Chip, Werbeblocker mit seinen Filterlisten, Sprachen und Websites mit erlaubter Werbung, Verlauf und das Löschen gespeicherter Daten.
+- [**Browser-Einstellungen**](/settings?s=browser&find=Browser%20settings): Startseite, Suchmaschine, Suchkürzel, Suchergebnisse (Websites ausblenden oder zuerst anzeigen, KI-Übersichten, gesponserte Ergebnisse), Website-Anpassungen (deine Änderungen am Aussehen von Websites), Seitenzoom, Rechtschreibprüfung, Übersetzung, dunkle Seiten, ungenutzte Tabs schlafen legen, die Websites ohne den Paper-Chip, Werbeblocker mit Filterlisten, Sprachen und Websites mit erlaubter Werbung, Verlauf und Löschen des Gespeicherten.
 
 ### Computer Use
 
