@@ -386,7 +386,7 @@ A screenshot is a PNG. It is saved in your Downloads folder, named after the pag
 A right click in a page opens a menu with what applies where you clicked, in the app's own look and language like its other menus (**Esc** or a click outside closes it):
 
 - In a text field: spelling suggestions for a misspelt word, with **Add to dictionary**; then **Undo**, **Redo**, **Cut**, **Copy**, **Paste** and **Select all**.
-- On a link: **Open link in new tab**, **Open link in private tab** (see [Private tabs](/guide/web#private-tabs)), **Open link in your default browser**, **Copy link address** and **Read link later** (see [Read later](/guide/web#read-later)).
+- On a link: **Open link in new tab**, **Open link in private tab** (see [Private tabs](/guide/web#private-tabs)), **Open link in your default browser** (not there while Hydor is the default browser: see [Make Hydor your default browser](/guide/web#make-hydor-your-default-browser)), **Copy link address** and **Read link later** (see [Read later](/guide/web#read-later)).
 - On a picture: **Open image in new tab**, **Save image as…** (into your Downloads folder), **Save image to** *the project Save uses* (just **Save image** while no project is picked), **Ask about this image**, **Copy image** and **Copy image address**.
 - On a video: **Play** or **Pause**, **Mute** or **Unmute**, **Loop** and **Show controls** (ticked while they are on), **Picture in picture** (ticked while it shows), **Open video in new tab**, **Save video as…** (into your Downloads folder) and **Copy video address**. A sound has the same, as **Open audio in new tab**, **Save audio as…** and **Copy audio address**, without picture in picture. An item shows only when that video or sound can do it.
 - With text selected: **Copy**, **Search** with your search engine for it (it opens in a new tab) and **Ask an agent about** it, which opens **Ask** beside the page with the selected words (up to 4,000 characters of them) and the page's address ready to go with your question (see [Ask beside the page](/guide/web#ask-beside-the-page)), **Translate “…”**, which shows the words translated into your language in a box (see [Translate a page](/guide/web#translate-a-page)), and **Highlight**, which marks the words on the page and keeps them (see [Highlights](/guide/web#highlights)).
@@ -564,6 +564,30 @@ A file a page downloads is saved in the Downloads folder of the computer where t
 
 When a page in your own browser asks to use your camera, your microphone, your location, notifications, your clipboard or the like, a bar above the page says so ("example.com wants to use your camera") with **Don’t allow** and **Allow**. Your answer is remembered for that site, so it asks only once; to see what you allowed or blocked, or to be asked again, open the padlock, or **Menu** (⋯) → **Site permissions**, and press **Forget** beside an answer. The agents' browsers there refuse every such request themselves, except to fill the screen and to copy to your clipboard. In a private tab the bar asks every time: your answer is forgotten when the tab closes, and an Allow you gave in a normal tab does not carry over (a site you blocked stays blocked). A page's pop-up question (an alert, a yes-or-no or a text prompt) shows above the page, as in the agents' browser (see [Answer a page's pop-up questions](/guide/web#answer-a-pages-pop-up-questions)).
 
+### One question at a time above the page
+
+The Browser page asks its questions in a bar above the page, and never two at once. A site's permission question comes first, then the offer to make Hydor your default browser, then the offer to bring in your bookmarks and history. What is not shown yet waits its turn and comes back when the bar before it is answered. No bar shows while you watch an agent's browser (see [Watch the browser live](/guide/web#watch-the-browser-live)) or while the welcome tour is open.
+
+### Make Hydor your default browser
+
+Once Hydor is your default browser, a link you click in a mail, a chat or any other app brings the Hydor window forward with the page in a new tab of the **Browser** page. It is never a private tab, and nothing but web addresses (http and https) and your own .html files opens from outside: other kinds of link, such as `javascript:` or `data:`, are dropped. It works with Hydor running, closed to the menu bar or tray, and not running (the link starts it). Links in Hydor's own pages that point outside the app open the same way, so nothing bounces through the system and back.
+
+There are three places to make it the default, all in the desktop app on this computer:
+
+- **A bar above the page.** After you have used the Browser page on three different days within the last 30, and while another browser is your default, a bar asks "Make Hydor your default browser?" with **Make default**, **Not now** and **Don’t ask again**. It shows once a visit at most, and the next time not for three weeks (it asks three times at most in all; **Not now** and ignoring the bar count the same). **Don’t ask again** ends it for good. The bar goes by itself once Hydor is the default.
+- **The welcome tour**, in the step after **Bring in your bookmarks and history?**, with **Make default** and **Skip**. **Skip** there does not start the three weeks: the bar above the page keeps its own count.
+- **A row in settings**: [Settings → Browser → Your own browsing → Default browser](/settings?s=browser&find=Default%20browser) says **Hydor is your default browser** or **Another browser is your default**, with **Make default**.
+
+What **Make default** does depends on the system, because none lets an app choose for you without you knowing:
+
+- **On a Mac**, macOS asks you in its own dialog (it may ask for http and for https). Hydor reads the answer back.
+- **On Windows**, no program can set itself as the default browser, so **Make default** opens Windows' **Default apps** page at Hydor, and there you press **Set default**. Hydor reads the answer again when you come back to its window; until Windows says so, the offer stays and is not counted as an answer. On Windows 10 and early Windows 11 the page lists all apps instead: pick Hydor in it.
+- **On Linux**, Hydor runs `xdg-settings set default-web-browser hydor.desktop` and reads the setting back. The `.deb` has the entry already; an AppImage is not installed, so Hydor first writes one, `hydor.desktop` in `~/.local/share/applications`, that starts the AppImage you ran. A copy that is neither (an unpacked folder) has nothing to choose, and the button says so.
+
+While Hydor is your default browser, **Open link in your default browser** is gone from the right-click menu on a link (it would only bring the link back here), and **Open in Browser**, which opens Hydor's own address, leaves the tray menu and the **Help** menu. To use another browser again, choose it in the system's own settings; Hydor notices when its window comes back in front.
+
+Nothing leaves your computer for any of this, and no model is called. A link another app hands to Hydor is a page you chose to open.
+
 ## Bookmarks
 
 The sites on the bookmarks bar are pinned at the top of the tab column once you have a bookmark on it (on a phone there is no tab column; your bookmarks are in the menu). Click one to open it in the open tab; Ctrl+click (⌘+click on a Mac) or a middle click opens it in a new tab. A folder opens a list of what is in it, and ten tiles are the most it shows (a **…** tile lists the rest). Right-click a tile for **Open**, **Open in a new tab**, **Edit** (**Rename** for a folder) and **Delete**.
@@ -738,7 +762,7 @@ Each profile in the list has **Log in to sites** (to log in to more), and a **�
 
 ### Your own browsing
 
-In the desktop app, [Settings → Browser](/settings?s=browser) also has a **Your own browsing** group ("The Browser page: pages you use yourself, which agents never get"), with three rows that open the Browser page's panels: [Bookmarks](/settings?s=browser&find=Bookmarks) ("Yours, with those from the other browsers on this computer"), [Extensions](/settings?s=browser&find=Extensions) ("Chrome extensions, in the desktop app") and [Browser settings](/settings?s=browser&find=Browser%20settings) ("Home page, search engine, translation, dark pages, ad blocker, history and clearing what it kept"). Elsewhere the group is not shown. See [Bookmarks](/guide/web#bookmarks), [Chrome extensions](/guide/web#chrome-extensions) and [Browser settings](/guide/web#browser-settings).
+In the desktop app, [Settings → Browser](/settings?s=browser) also has a **Your own browsing** group ("The Browser page: pages you use yourself, which agents never get"), with a [Default browser](/settings?s=browser&find=Default%20browser) row ("Hydor is your default browser" or "Another browser is your default", with **Make default**: see [Make Hydor your default browser](/guide/web#make-hydor-your-default-browser)) and three rows that open the Browser page's panels: [Bookmarks](/settings?s=browser&find=Bookmarks) ("Yours, with those from the other browsers on this computer"), [Extensions](/settings?s=browser&find=Extensions) ("Chrome extensions, in the desktop app") and [Browser settings](/settings?s=browser&find=Browser%20settings) ("Home page, search engine, translation, dark pages, ad blocker, history and clearing what it kept"). Elsewhere the group is not shown. See [Bookmarks](/guide/web#bookmarks), [Chrome extensions](/guide/web#chrome-extensions) and [Browser settings](/guide/web#browser-settings).
 
 ## Let agents use your computer
 
@@ -818,6 +842,10 @@ Stopping ends what the agent is doing and takes back every session's allowance: 
 - "Does my browser block YouTube ads?" (yes, with **Block ads and trackers** on: the page fixes it runs, uBlock Origin's, remove YouTube's video ads, and they are kept up to date about every 8 hours)
 - "Where do the ad blocker's lists come from, and how often are they updated?" (from their makers, each fetched again when it expires: uBlock Origin's quick fixes about every 8 hours, the others every few days; **Update now** under **Browser settings** → **Ads** fetches them at once)
 - "Why does a site say I use an ad blocker, and what can I do?" (some sites notice it; allow its ads with the shield's **Block ads on this site** switch, off, and the page reloads)
+- "Make Hydor my default browser." (the system decides: a Mac asks you in a dialog, Windows opens its Default apps page, Linux is set with xdg-settings; it is yours to confirm, in Settings → Browser → Your own browsing → Default browser)
+- "Is Hydor my default browser?" (the same row says it)
+- "Why did a link from my mail open in Hydor?" (Hydor is the default browser: links open in a new tab of the Browser page, and never in a private tab)
+- "How do I stop being asked to make Hydor my default browser?" (**Don’t ask again** in the bar; it asks three times at most anyway)
 - "How do I see how many ads my browser blocked?" (the number at the shield is for this page; click it for what was blocked on the site in all, or **Statistics** to open the **Ad blocker** panel with the last 30 days)
 - "What does a private tab keep, and what does it forget?" (sign-ins, cookies and site data are kept apart and forgotten when the last private tab closes; its pages are not in history; downloads, bookmarks and what you save still are kept)
 - "Translate this page into English, and always translate Japanese pages." (the translate button in the address bar; **Always translate** is in **Browser settings** → **Translation**; the page's words go to the helper model)

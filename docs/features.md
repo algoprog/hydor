@@ -376,6 +376,17 @@ agents that speak ACP and take MCP servers.
     **Hand a page to an agent**); an agent's conversation while you watch its tab; or **History**, **Downloads**,
     **Bookmarks**, **Import bookmarks and history**, **Highlights**, **Extensions**, **Site permissions**, **Settings**
     or **Keyboard shortcuts** (the keys the browser answers, by group), still open by `?panel=`. A sheet over the page in a narrow window.
+  - **Hydor as your default browser** (desktop app, Mac, Windows and Linux): links other apps hand to Hydor (a mail, a chat,
+    `open https://…`, an .html file) come to the Hydor window as a new tab of the Browser page, with Hydor running, closed to the
+    tray or not running; only http, https and local HTML files open, never as a private tab. The apps register as a browser
+    (macOS Info.plist, Windows' capabilities under the account's registry and the Default apps list, the Linux `.desktop`
+    entry's MimeType), and **Make default** asks each system its own way: a Mac's dialog, Windows' Default apps page at Hydor
+    (no program may choose for the person), `xdg-settings` on Linux (an AppImage first writes its own entry). A bar above the page
+    offers it after three different days of use within 30, again three weeks later at most twice more, and never after
+    **Don’t ask again**; the welcome tour has a step for it (**Skip** there starts no clock), and **Settings → Browser** has a
+    **Default browser** row. While Hydor is the default, **Open link in your default browser** and the tray's **Open in Browser**
+    are hidden and links in the app's own pages open in a tab here. The bars above the page come one at a time, in order: a
+    site's permission question, the default-browser offer, the offer to bring in bookmarks and history.
   - **Save** keeps a reader copy of the page in a project's files as a Web page (the article as Mozilla's Readability finds it,
     with its pictures and videos, without the site's menus, ads and comments), whose Bookmarks, Read later, Downloads, History and
     Highlights panels list this browser's own. A ▾ beside it (Choose a project to save to) picks which project (or a folder inside one), or No project,

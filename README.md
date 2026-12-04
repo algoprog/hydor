@@ -338,7 +338,8 @@ On a Mac, the app puts the command on your PATH by itself.
 - **A browser of your own** in the desktop app: tabs, an address bar that finds your tabs, bookmarks and history by
   what a page is about, an ad and tracker blocker that hides cookie banners, private tabs, pages translated into your
   language, reader view, highlights that are still there when you come back, bookmarks and history brought in from
-  your other browsers, Chrome extensions, and a page you can hand to an agent, to ask about or to work on in your
+  your other browsers, Chrome extensions, the default browser of your computer if you want it (links from your mail open
+  in a new tab), and a page you can hand to an agent, to ask about or to work on in your
   sign-in, with a stop before it sends or deletes anything ([the browser](docs/guide/07-web.md)).
 - Answer UIs open full screen and save as pictures, tables and charts can read a kept spreadsheet or a data file
   and stay current, and a conversation exports as Markdown or a document.

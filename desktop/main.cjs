@@ -682,7 +682,16 @@ const fromThisMachine = (e) => {
   }
 };
 // ---- Hydor as the computer's default browser (links.cjs) ------------------------------------------------------------
-const defaultBrowser = createDefaultBrowser({ app, shell, format: FORMAT, bundle: BUNDLE, icon: path.join(PACKAGED ? RES : path.join(__dirname, 'resources'), 'icon-256.png') });
+// For desktop/scripts/links-check.mjs (developing only, on Linux): the system's answer, yes or no, in place of xdg-settings'.
+const FAKE_DEFAULT = !PACKAGED && !MAC && !WIN && /^(yes|no)$/.test(process.env.HYDOR_DESKTOP_FAKE_DEFAULT || '') ? process.env.HYDOR_DESKTOP_FAKE_DEFAULT : null;
+const defaultBrowser = createDefaultBrowser({
+  app,
+  shell,
+  format: FORMAT,
+  bundle: BUNDLE,
+  icon: path.join(PACKAGED ? RES : path.join(__dirname, 'resources'), 'icon-256.png'),
+  ...(FAKE_DEFAULT ? { env: { format: 'deb', exec: (_cmd, _args, _opts, done) => done(null, `${FAKE_DEFAULT}\n`, '') } } : {}),
+});
 /** The last time the system was asked who the default browser is, for the menus that change with the answer. */
 let defaultWas = false;
 async function refreshDefault() {
@@ -1180,9 +1189,10 @@ function openWindow(at) {
       // Back from the system's settings (Windows' Default apps, a Mac's dialog): the answer may have changed.
       void refreshDefault();
     });
-    // A page that loads again no longer listens for links until it says so.
-    win.webContents.on('did-start-navigation', (e) => {
-      if (e.isMainFrame && !e.isSameDocument && win) linkPages.delete(win.webContents.id);
+    // A page that loads again no longer listens for links until it says so (not on a navigation that starts and is refused:
+    // did-navigate is for one that happened, in the main frame, not within a page).
+    win.webContents.on('did-navigate', () => {
+      if (win) linkPages.delete(win.webContents.id);
     });
     win.webContents.setWindowOpenHandler(({ url }) => {
       // With the window's preload, a page there leaves notices to the app as the window's does.
