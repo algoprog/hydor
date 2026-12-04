@@ -32154,5 +32154,6 @@
   "{0}.id: an attribute name": "{0}.id : un nom d’attribut",
   "{0}.role: user or assistant": "{0}.role : user ou assistant",
   "{0}: \"{1}\" is not a selector of the subset": "{0} : \"{1}\" n’est pas un sélecteur du sous-ensemble",
-  "{0}: \"{1}\" may point at a send button": "{0} : \"{1}\" pourrait désigner un bouton d’envoi"
+  "{0}: \"{1}\" may point at a send button": "{0} : \"{1}\" pourrait désigner un bouton d’envoi",
+  "Your chats of the last two years, both sides as text, go to your browser’s AI chats on this computer, where you and your agents can search them. No notes are made from this.": "Vos conversations des deux dernières années, les deux côtés sous forme de texte, sont placées dans les conversations IA de votre navigateur sur cet ordinateur, où vous et vos agents pouvez les rechercher. Aucune note n’en est tirée."
 }

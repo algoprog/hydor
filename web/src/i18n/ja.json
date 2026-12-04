@@ -32155,5 +32155,6 @@
   "{0}.id: an attribute name": "{0}.id：属性名",
   "{0}.role: user or assistant": "{0}.role：userまたはassistant",
   "{0}: \"{1}\" is not a selector of the subset": "{0}：「{1}」はサブセットのセレクタではありません",
-  "{0}: \"{1}\" may point at a send button": "{0}：「{1}」は送信ボタンを指している可能性があります"
+  "{0}: \"{1}\" may point at a send button": "{0}：「{1}」は送信ボタンを指している可能性があります",
+  "Your chats of the last two years, both sides as text, go to your browser’s AI chats on this computer, where you and your agents can search them. No notes are made from this.": "過去2年分のチャットは、双方の発言がテキストとして、このコンピューター上のブラウザのAIチャットに保存されます。そこでは自分もエージェントも検索できます。これらのチャットからメモは作成されません。"
 }

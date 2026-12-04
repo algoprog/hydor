@@ -514,7 +514,7 @@ export function BringIn({ open, onClose }: { open: boolean; onClose: () => void 
               <BotMessageSquare size={15} className="mt-0.5 shrink-0 text-fg-3" />
               <span className="min-w-0 flex-1">
                 <span className="block text-[13.5px] text-fg">Also keep the conversations themselves</span>
-                <span className="block text-[12.5px] leading-snug text-fg-3">Both sides of the last two years’, as text, in your browser’s AI chats on this computer, where you and your agents can search them. No notes are made from this.</span>
+                <span className="block text-[12.5px] leading-snug text-fg-3">Your chats of the last two years, both sides as text, go to your browser’s AI chats on this computer, where you and your agents can search them. No notes are made from this.</span>
               </span>
             </label>
           )}

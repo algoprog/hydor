@@ -32154,5 +32154,6 @@
   "{0}.id: an attribute name": "{0}.id: un nombre de atributo",
   "{0}.role: user or assistant": "{0}.role: user o assistant",
   "{0}: \"{1}\" is not a selector of the subset": "{0}: “{1}” no es un selector del subconjunto",
-  "{0}: \"{1}\" may point at a send button": "{0}: “{1}” puede apuntar a un botón de enviar"
+  "{0}: \"{1}\" may point at a send button": "{0}: “{1}” puede apuntar a un botón de enviar",
+  "Your chats of the last two years, both sides as text, go to your browser’s AI chats on this computer, where you and your agents can search them. No notes are made from this.": "Tus chats de los últimos dos años, con el texto de ambas partes, van a los chats de IA de tu navegador en esta computadora, donde tú y tus agentes pueden buscar en ellos. No se crean notas a partir de esto."
 }

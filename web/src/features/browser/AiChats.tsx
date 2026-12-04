@@ -148,7 +148,7 @@ function RememberForm({ chat, index, start, projects, onDone }: { chat: number; 
   };
   return (
     <div className="mt-2 rounded-lg border border-line bg-bg p-2.5">
-      <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, REMEMBER_MAX))} rows={4} autoFocus aria-label="The note to save" translate="no" className={cx(inputCls, 'w-full resize-y py-2 text-[12.5px] leading-relaxed')} />
+      <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, REMEMBER_MAX))} autoFocus aria-label="The note to save" translate="no" className={cx(inputCls, 'h-24 w-full resize-y py-2 text-[12.5px] leading-relaxed')} />
       <div className="tnum pt-0.5 text-right text-[11.5px] text-fg-3" translate="no">
         {text.length} / {REMEMBER_MAX}
       </div>

@@ -293,12 +293,11 @@ export function GivePanel({ tab, onClose }: { tab: BrowserTab | undefined; onClo
             <textarea
               value={block}
               onChange={(e) => (setBlock(e.target.value), setDone(null))}
-              rows={9}
               aria-label="What will go into the box"
               placeholder="Tick lines above, or write here"
               spellCheck={false}
               translate="no"
-              className={cx(inputCls, 'w-full resize-y py-2 text-[12.5px] leading-relaxed')}
+              className={cx(inputCls, 'h-52 w-full resize-y py-2 text-[12.5px] leading-relaxed')}
             />
             <div className={cx('tnum pt-1 text-right text-[11.5px]', over ? 'text-err' : 'text-fg-3')} translate="no">
               {block.length.toLocaleString()} / {data.max.toLocaleString()}

@@ -33989,5 +33989,6 @@
   "{0}.id: an attribute name": "{0}.id: ένα όνομα χαρακτηριστικού",
   "{0}.role: user or assistant": "{0}.role: user ή assistant",
   "{0}: \"{1}\" is not a selector of the subset": "{0}: το «{1}» δεν είναι επιλογέας του υποσυνόλου",
-  "{0}: \"{1}\" may point at a send button": "{0}: το «{1}» μπορεί να δείχνει σε κουμπί αποστολής"
+  "{0}: \"{1}\" may point at a send button": "{0}: το «{1}» μπορεί να δείχνει σε κουμπί αποστολής",
+  "Your chats of the last two years, both sides as text, go to your browser’s AI chats on this computer, where you and your agents can search them. No notes are made from this.": "Οι συνομιλίες σας των τελευταίων δύο ετών, και οι δύο πλευρές ως κείμενο, μεταφέρονται στις συνομιλίες AI του προγράμματος περιήγησής σας σε αυτόν τον υπολογιστή, όπου εσείς και οι πράκτορές σας μπορείτε να κάνετε αναζήτηση σε αυτές. Δεν δημιουργούνται σημειώσεις από αυτό."
 }

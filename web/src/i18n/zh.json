@@ -33986,5 +33986,6 @@
   "{0}.id: an attribute name": "{0}.id：应为属性名",
   "{0}.role: user or assistant": "{0}.role：应为 user 或 assistant",
   "{0}: \"{1}\" is not a selector of the subset": "{0}：“{1}”不是该子集中的选择器",
-  "{0}: \"{1}\" may point at a send button": "{0}：“{1}”可能指向发送按钮"
+  "{0}: \"{1}\" may point at a send button": "{0}：“{1}”可能指向发送按钮",
+  "Your chats of the last two years, both sides as text, go to your browser’s AI chats on this computer, where you and your agents can search them. No notes are made from this.": "你过去两年的对话（双方的内容，以文本形式）会存入这台电脑上你浏览器的 AI 对话中，你和你的智能体都可以在那里搜索。不会据此生成任何备注。"
 }
