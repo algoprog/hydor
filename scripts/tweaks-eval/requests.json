@@ -1,0 +1,22 @@
+[
+  { "id": "yt-shorts", "page": "video-home", "words": "Hide Shorts everywhere on this page.", "hide": ["shorts"], "keep": ["videos"] },
+  { "id": "yt-ads", "page": "video-home", "words": "Get rid of the ads.", "hide": ["ads"], "keep": ["videos"] },
+  { "id": "yt-recs", "page": "video-watch", "words": "Hide the recommended videos beside the video.", "hide": ["recs"], "keep": ["player", "title"] },
+  { "id": "yt-endscreen", "page": "video-watch", "words": "No Shorts, and no suggested videos covering the end of a video.", "hide": ["shorts", "endscreen"], "keep": ["player", "title"] },
+  { "id": "yt-comments", "page": "video-watch", "words": "I never want to see the comments.", "hide": ["comments"], "keep": ["player", "title"] },
+  { "id": "news-ads", "page": "news-home", "words": "Remove the advertisements.", "hide": ["ads"], "keep": ["stories", "hero"] },
+  { "id": "news-popups", "page": "news-home", "words": "Hide the newsletter signup box and the cookie banner.", "hide": ["newsletter", "cookie"], "keep": ["stories", "hero"] },
+  { "id": "news-mostread", "page": "news-home", "words": "Take away the Most read list.", "hide": ["mostread"], "keep": ["stories", "hero"] },
+  { "id": "article-text", "page": "news-article", "words": "Make the article text bigger.", "bigger": ["text"], "keep": ["article"] },
+  { "id": "article-clutter", "page": "news-article", "words": "Hide the related stories and the floating share buttons.", "hide": ["related", "sharebar"], "keep": ["article"] },
+  { "id": "mail-chat", "page": "mail-inbox", "words": "Hide the chat section in the left column.", "hide": ["chat"], "keep": ["folders", "list"] },
+  { "id": "mail-text", "page": "mail-inbox", "words": "Make the text in the mail list larger.", "bigger": ["text"], "keep": ["folders", "list"] },
+  { "id": "mail-replies", "page": "mail-message", "words": "Don't show suggested replies under a message.", "hide": ["smart"], "keep": ["message", "folders"] },
+  { "id": "forum-promoted", "page": "forum-home", "words": "Hide promoted posts.", "hide": ["promoted"], "keep": ["feed"] },
+  { "id": "forum-sidebar", "page": "forum-home", "words": "Hide the sidebar on the right.", "hide": ["rightside"], "keep": ["feed"] },
+  { "id": "forum-dates", "page": "forum-thread", "words": "Always show the full date and time of posts and comments, not just how long ago.", "dates": ["date"], "keep": ["post", "comments"] },
+  { "id": "shop-sponsored", "page": "shop-home", "words": "Hide sponsored products and the help chat bubble.", "hide": ["sponsored", "chat"], "keep": ["hero", "cards"] },
+  { "id": "shop-product", "page": "shop-product", "words": "Remove 'Frequently bought together' and anything sponsored.", "hide": ["fbt", "sponsored"], "keep": ["buybox", "title", "images", "reviews"] },
+  { "id": "docs-toc", "page": "docs-page", "words": "Hide the table of contents on the right and make the text a bit bigger.", "hide": ["toc"], "bigger": ["text"], "keep": ["doc"] },
+  { "id": "docs-announce", "page": "docs-home", "words": "Hide the announcement bar at the top.", "hide": ["announce"], "keep": ["navbar", "hero", "features"] }
+]
