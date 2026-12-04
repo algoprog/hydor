@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Physiotherapy intake</title>
+<style>body{font-family:sans-serif;margin:24px;max-width:640px}label,.row{display:block;margin:10px 0}fieldset{margin:12px 0}input[type=text],input[type=email],input[type=tel],input[type=url],input[type=date],input[type=number],textarea,select{display:block;width:360px}</style></head>
+<body>
+<h1>Physiotherapy intake</h1><form action="/send" method="post">
+<label for="name">Full name</label><input type="text" id="name" name="name" >
+<label for="email">Email</label><input type="email" id="email" name="email" >
+<label for="occupation">Occupation</label><input type="text" id="occupation" name="occupation" >
+<label for="doctor">Family doctor</label><input type="text" id="doctor" name="doctor" >
+<label for="doctorclinic">Health center or practice of your family doctor</label><input type="text" id="doctorclinic" name="doctorclinic" >
+<label for="tetanus">Date of your last tetanus shot</label><input type="date" id="tetanus" name="tetanus" >
+<label for="ecname">Who should we call in an emergency?</label><input type="text" id="ecname" name="ecname" >
+<label for="ecnumber">Their telephone number</label><input type="tel" id="ecnumber" name="ecnumber" >
+<label for="injury">Where does it hurt?</label><textarea id="injury" name="injury" rows="4" ></textarea>
+<p><button type="submit">Send intake form</button></p>
+</form>
+</body></html>

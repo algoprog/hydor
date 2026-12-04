@@ -4,7 +4,7 @@
 // says where it is and goes there: a setting opens its section and points at it by its words (`find=`,
 // lib/pointAt.ts).
 import type { ReactNode } from 'react';
-import { Activity, ArrowRight, AudioLines, Blocks, Bookmark, Boxes, Compass, FileDown, MonitorCog, BookOpen, Bot, Cable, CalendarClock, Clock, CircleHelp, FileSearch, Folders, FolderTree, Gauge, GitBranch, Globe, Headphones, History, ImageIcon, LayoutGrid, Library, MonitorSmartphone, Moon, Palette, PanelLeft, Pin, Play, ScrollText, Settings, Sparkles, SquarePen, SlidersHorizontal, SquareTerminal, TrendingUp, User, ZoomIn, ZoomOut } from 'lucide-react';
+import { Activity, ArrowRight, AudioLines, Blocks, Bookmark, BotMessageSquare, Boxes, Compass, FileDown, MonitorCog, BookOpen, Bot, Cable, CalendarClock, Clock, CircleHelp, FileSearch, Folders, FolderTree, Gauge, GitBranch, Globe, Headphones, History, ImageIcon, LayoutGrid, Library, MonitorSmartphone, Moon, Palette, PanelLeft, Pin, Play, ScrollText, Settings, Sparkles, SquarePen, SlidersHorizontal, SquareTerminal, TrendingUp, User, ZoomIn, ZoomOut } from 'lucide-react';
 import type { Findable } from '@shared/find';
 import { catalogItems, type CatalogItem } from '@shared/find-catalog';
 import { AGENT_TOPICS, plainText } from '@shared/guide';
@@ -32,7 +32,7 @@ import { loadGuide } from '../guide/state';
 import { startHandsFree } from '../voice/HandsFree';
 import { formatOf, MEDIA_LABELS, pageKind, type Visual } from './visuals';
 
-export type Group = 'Settings' | 'Go to' | 'Actions' | 'Guide' | 'Sessions' | 'In messages' | 'Memory' | 'Projects' | 'Apps' | 'Scheduled tasks' | 'Agents' | 'Skills' | 'Plugins' | 'Connections' | 'Pages' | 'Images, videos and audio' | 'Themes' | 'Files' | 'History' | 'Bookmarks' | 'Downloads';
+export type Group = 'Settings' | 'Go to' | 'Actions' | 'Guide' | 'Sessions' | 'In messages' | 'Memory' | 'Projects' | 'Apps' | 'Scheduled tasks' | 'Agents' | 'Skills' | 'Plugins' | 'Connections' | 'Pages' | 'Images, videos and audio' | 'Themes' | 'Files' | 'History' | 'Bookmarks' | 'Downloads' | 'AI chats';
 
 export interface Entry extends Findable {
   id: string;
@@ -102,6 +102,7 @@ const PAGE_ICONS: Record<string, ReactNode> = {
   'go:browser-bookmarks': <Bookmark size={15} />,
   'go:browser-later': <Clock size={15} />,
   'go:browser-downloads': <FileDown size={15} />,
+  'go:browser-chats': <BotMessageSquare size={15} />,
   'go:browser-settings': <SlidersHorizontal size={15} />,
   'go:usage': <Gauge size={15} />,
   'go:stats': <TrendingUp size={15} />,

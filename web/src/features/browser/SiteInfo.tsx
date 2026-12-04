@@ -2,13 +2,17 @@
 // (the answers you gave it, each with a way to forget it), with the switches for dark pages and the site's cookies. Its
 // ads are the shield's (AdBlock.tsx), beside the padlock.
 import { useEffect, useState, type RefObject } from 'react';
-import { Cookie, Lock, LockOpen, Moon, MoonStar, Wand2 } from 'lucide-react';
+import { Cookie, Lock, LockOpen, Moon, MoonStar, TextCursorInput, Wand2 } from 'lucide-react';
 import type { BrowserTab } from '@shared/browser';
-import { api, enc } from '../../lib/api';
-import { Badge, Button, Popover, Switch, useConfirm } from '../../components/ui';
+import type { TweakInfo } from '@shared/tweaks';
+import { Badge, Button, MenuItem, Popover, Switch, useConfirm } from '../../components/ui';
+import { MoreMenu } from '../settings/kit';
 import { deleteSiteData, desktopBrowser, forgetSitePermission, loadSitePermissions, permissionWords, savePrefs, useSitePermissions, usePrefs } from './browsing';
+import { AiSiteRows } from './AiSites';
+import { useFormSite } from './Forms';
 import { MoreChips } from './PageChips';
 import { hostOf } from './store';
+import { canChange, changeTweak, listTweaks, openTweaks, removeTweak, useTweakChanges } from './tweaks';
 
 /** The state of a page's connection, for the padlock. */
 export const connectionOf = (url: string): 'secure' | 'insecure' | 'other' => (/^https:/i.test(url) ? 'secure' : /^http:/i.test(url) ? 'insecure' : 'other');
@@ -50,17 +54,25 @@ export function SiteInfo({ anchor, open, onClose, tab, compact }: { anchor: RefO
     const rest = (prefs.darkExcept ?? []).filter((h) => h !== host);
     void savePrefs({ darkExcept: on ? rest : [...rest, host] });
   };
-  // Tweaks this site has (hiding results you chose to hide, and what other features add): a switch for the site, only when there are some.
-  const [tweaks, setTweaks] = useState(0);
+  // Tweaks this site has (yours, hiding results you chose to hide, and what other features add): yours listed, and a switch for the site,
+  // only when there are some. A private tab is only counted for the switch: nothing of yours is listed or changed from it.
+  const [tweaks, setTweaks] = useState<TweakInfo[]>([]);
+  const changes = useTweakChanges((s) => s.n);
   useEffect(() => {
     if (!open || !/^https?:/i.test(tab.url)) return;
     let live = true;
-    api<{ tweaks: unknown[] }>(`/api/browser/browsing/tweaks?host=${enc(tweakSite)}`).then(
-      (r) => live && setTweaks(r.tweaks.length),
-      () => live && setTweaks(0),
+    listTweaks(tweakSite).then(
+      (r) => live && setTweaks(r.tweaks),
+      () => live && setTweaks([]),
     );
     return () => void (live = false);
-  }, [open, tweakSite, tab.url]);
+  }, [open, tweakSite, tab.url, changes]);
+  const own = tab.private ? [] : tweaks.filter((t) => t.source === 'words' || t.source === 'picker');
+  const changeable = canChange(tab);
+  const change = (mode: 'new' | 'words' | 'rewrite', id?: string) => {
+    onClose();
+    openTweaks(tab, mode, id);
+  };
   const tweaksHere = !(prefs?.tweaksOffSites ?? []).some((h) => tweakSite === h || tweakSite.endsWith(`.${h}`));
   const setTweaksHere = (on: boolean) => {
     if (!prefs) return;
@@ -75,6 +87,8 @@ export function SiteInfo({ anchor, open, onClose, tab, compact }: { anchor: RefO
     const rest = (prefs.sleepNever ?? []).filter((h) => h !== host);
     void savePrefs({ sleepNever: on ? rest : [...rest, host] });
   };
+  // Fill this form's chip: a switch for the site, on a page with a long form or where you turned it off. Not in a private tab.
+  const forms = useFormSite(open && web && !tab.private ? tab : undefined);
   const deleteData = async () => {
     const site = siteOfHost(host);
     const ok = await confirm({ title: 'Delete cookies and site data', body: `Delete the cookies and site data of ${site}, its subdomains too? You’ll be signed out of it.`, confirm: 'Delete', danger: true });
@@ -106,6 +120,7 @@ export function SiteInfo({ anchor, open, onClose, tab, compact }: { anchor: RefO
           </div>
         )}
         <MoreChips tab={tab} compact={compact} onPick={onClose} />
+        <AiSiteRows tab={tab} />
         {prefs?.darkPages && web && (
           <div className="flex items-center gap-2.5 border-t border-line pt-2.5 text-[13px] text-fg-2">
             <Moon size={15} className="shrink-0 text-fg-3" />
@@ -113,7 +128,52 @@ export function SiteInfo({ anchor, open, onClose, tab, compact }: { anchor: RefO
             <Switch on={darkHere} label="Dark pages on this site" onChange={setDark} />
           </div>
         )}
-        {prefs?.siteTweaks && web && tweaks > 0 && (
+        {(changeable || own.length > 0) && (
+          <div className="space-y-2 border-t border-line pt-2.5">
+            {changeable && (
+              <button type="button" onClick={() => change('new')} className="flex w-full items-center gap-2.5 rounded-lg py-1 text-left text-[13px] text-fg-2 hover:bg-bg-3">
+                <Wand2 size={15} className="shrink-0 text-fg-3" />
+                <span className="min-w-0 flex-1 truncate">Change this site…</span>
+              </button>
+            )}
+            {own.map((t) => (
+              <div key={t.id} className="flex items-start gap-2 pl-[25px] text-[13px]">
+                <div className="min-w-0 flex-1 py-0.5">
+                  <div translate="no" className="line-clamp-2 break-words leading-snug text-fg" title={t.words || t.name}>
+                    {t.name}
+                  </div>
+                  {t.stale.length > 0 && (
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      <Badge tone="warn">Stopped matching</Badge>
+                      {changeable && (
+                        <button type="button" className="text-[12px] text-accent hover:underline" onClick={() => change('rewrite', t.id)}>
+                          Write it again
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+                <Switch on={t.enabled !== false} label={t.name ?? 'Tweak'} onChange={(v) => void changeTweak(t.id, { enabled: v })} className="mt-0.5" />
+                <MoreMenu label="Tweak" width={200}>
+                  {(close) => (
+                    <>
+                      {changeable && (
+                        <>
+                          <MenuItem onClick={() => (close(), change('words', t.id))}>Change the words</MenuItem>
+                          <MenuItem onClick={() => (close(), change('rewrite', t.id))}>Write it again</MenuItem>
+                        </>
+                      )}
+                      <MenuItem danger onClick={() => (close(), void removeTweak(t.id))}>
+                        Delete
+                      </MenuItem>
+                    </>
+                  )}
+                </MoreMenu>
+              </div>
+            ))}
+          </div>
+        )}
+        {prefs?.siteTweaks && web && tweaks.length > 0 && (
           <div className="flex items-center gap-2.5 border-t border-line pt-2.5 text-[13px] text-fg-2">
             <Wand2 size={15} className="shrink-0 text-fg-3" />
             <span className="min-w-0 flex-1">Tweaks on this site</span>
@@ -125,6 +185,13 @@ export function SiteInfo({ anchor, open, onClose, tab, compact }: { anchor: RefO
             <MoonStar size={15} className="shrink-0 text-fg-3" />
             <span className="min-w-0 flex-1">Never put this site to sleep</span>
             <Switch on={!sleepsHere} label="Never put this site to sleep" onChange={(v) => setSleeps(!v)} />
+          </div>
+        )}
+        {forms.shown && (
+          <div data-i18n="forms" className="flex items-center gap-2.5 border-t border-line pt-2.5 text-[13px] text-fg-2">
+            <TextCursorInput size={15} className="shrink-0 text-fg-3" />
+            <span className="min-w-0 flex-1">Offer Fill this form on this site</span>
+            <Switch on={forms.on} label="Offer Fill this form on this site" onChange={forms.set} />
           </div>
         )}
         {web && !!desktopBrowser()?.clearSite && (

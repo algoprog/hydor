@@ -2,6 +2,7 @@
 // CDP, one browser context per session, pages read as numbered outlines (and screenshots for models
 // that see images), and the user's say on logins, payments, dialogs and this machine's own addresses.
 import type { Feature } from '../features/types.ts';
+import { readingOffered, readingSearchTool } from './ai-sites/tool.ts';
 import { findChromes, pickChrome } from './chrome.ts';
 import { forgetSession } from './ops.ts';
 import { bookmarkRoutes } from './bookmarks.ts';
@@ -59,7 +60,8 @@ export const browser: Feature = {
     // Your saved sign-ins (Passwords): their values only over the desktop app's own channel.
     passwordRoutes(d);
   },
-  tools: (ctx) => (usable(ctx.deps.db) ? browserTools(ctx) : []),
+  // reading_search is apart from the browser agents drive: it reads the AI chats the person kept, in their own browsing.
+  tools: (ctx) => [...(usable(ctx.deps.db) ? browserTools(ctx) : []), ...(readingOffered(ctx.deps.db) ? [readingSearchTool(ctx.deps.db)] : [])],
   spawn: (_s, d) => (usable(d.db) ? { guides: [{ tools: ['browser_open', 'browser_act', 'browser_read', 'browser_tabs', 'browser_upload', 'browser_ask_user'], text: BROWSER_INSTRUCTIONS }] } : undefined),
   // A session's browser waiting on the user (to log in, before paying, or to open a local address), and the watches of
   // your own browsing that fired (yours alone: agents are not shown them).

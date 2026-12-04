@@ -9,7 +9,7 @@ import { Button, cx, Empty, IconButton, inputCls, Popover, Switch, Throbber, use
 import { bytes } from '../../lib/format';
 import { SpaceMark } from '../spaces/parts';
 import { isWebPage, showDownload } from './browsing';
-import { changeJob, closeList, listFilesOf, previewUrl, removeJob, setFilters, startJob, tickFiles, useGrabs, type GrabList } from './grabs';
+import { changeJob, closeList, listFilesOf, previewUrl, removeJob, setFilters, startJob, tickFiles, useGrabs, type GrabList } from './grabsState';
 import { Note, Panel } from './Panel';
 import { revealLabel, canReveal } from '../../lib/reveal';
 import { folderStill, PlaceChoices, useSavePlace } from './SaveButton';

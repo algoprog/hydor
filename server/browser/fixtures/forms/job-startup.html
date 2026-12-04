@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Apply: Data Engineer</title>
+<style>body{font-family:sans-serif;margin:24px;max-width:640px}label,.row{display:block;margin:10px 0}fieldset{margin:12px 0}input[type=text],input[type=email],input[type=tel],input[type=url],input[type=date],input[type=number],textarea,select{display:block;width:360px}</style></head>
+<body>
+<h1>Data Engineer</h1><p>Fill in the form below.</p><form action="/send" method="post">
+<h2>Your details</h2>
+<label for="first_name">First Name *</label><input type="text" id="first_name" name="first_name" required autocomplete="given-name">
+<label for="last_name">Last Name *</label><input type="text" id="last_name" name="last_name" required autocomplete="family-name">
+<label for="email">Email *</label><input type="email" id="email" name="email" required>
+<label for="phone">Phone</label><input type="tel" id="phone" name="phone" >
+<label for="resume">Resume/CV *</label><input type="file" id="resume" name="resume" required>
+<label for="linkedin">LinkedIn Profile</label><input type="url" id="linkedin" name="linkedin" >
+<label for="website">Website</label><input type="url" id="website" name="website" >
+<label for="company">Current company</label><input type="text" id="company" name="company" >
+<label for="title">Current job title</label><input type="text" id="title" name="title" >
+<label for="font">Which text editor font do you prefer? *</label><input type="text" id="font" name="font" required>
+<h2>Eligibility</h2>
+<label for="authorized">Are you legally authorized to work in Greece? *</label><select id="authorized" name="authorized" required><option value="">Select…</option><option>Yes</option><option>No</option></select>
+<label for="sponsorship">Will you now or in the future require visa sponsorship?</label><select id="sponsorship" name="sponsorship" ><option value="">Select…</option><option>Yes</option><option>No</option></select>
+<h2>Voluntary self-identification</h2>
+<label for="gender">Gender</label><select id="gender" name="gender" ><option value="">Select…</option><option>Male</option><option>Female</option><option>Decline to self-identify</option></select>
+<label for="veteran">Veteran status</label><select id="veteran" name="veteran" ><option value="">Select…</option><option>I am not a protected veteran</option><option>I identify as a protected veteran</option><option>I don’t wish to answer</option></select>
+<label><input type="checkbox" name="consent" required> I agree to the privacy policy and consent to processing my data *</label>
+<p><button type="submit">Submit application</button></p>
+</form>
+</body></html>

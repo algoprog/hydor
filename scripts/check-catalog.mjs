@@ -3,7 +3,9 @@
 // (file named after the id, ids unique, placeholders declared, keys never in an address or a command
 // line, icons safe), and every search engine's layout in catalog/search-layouts/ against its schema.json
 // (file named after the engine, match patterns and regular expressions that compile, selectors that
-// cannot close a style rule, redirect links that name a parameter). With --probe it also asks each server how it answers: a remote one is sent an MCP
+// cannot close a style rule, redirect links that name a parameter), and every AI chat site's adapter in
+// catalog/ai-sites/ against its schema.json (file named after the id, selectors of the subset the app
+// reads, regular expressions that compile, nothing that points at a send button). With --probe it also asks each server how it answers: a remote one is sent an MCP
 // initialize (and its sign-in is looked up for OAuth apps), a local one's package is looked up on npm
 // or PyPI. Nothing is installed or run.
 //
@@ -17,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = path.join(ROOT, 'catalog', 'connections');
 const LAYOUTS = path.join(ROOT, 'catalog', 'search-layouts');
+const AI_SITES = path.join(ROOT, 'catalog', 'ai-sites');
 const schema = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog', 'schema.json'), 'utf8'));
 const argv = process.argv.slice(2);
 const PROBE = argv.includes('--probe');
@@ -336,10 +339,67 @@ if (fs.existsSync(LAYOUTS)) {
   }
 }
 
+// ---- AI chat sites' adapters ----------------------------------------------------------------------------
+
+/** The adapters' selector subset (shared/ai-selector.ts): compounds of a tag, #id, .class, [attr] tests and :not() of those, joined by spaces or >. */
+const SIMPLE = String.raw`(?:#[A-Za-z_-][\w-]*|\.[A-Za-z_-][\w-]*|\[[A-Za-z_][\w:-]*(?:[\^*$]?="[^"\]]*")?\])`;
+const NOT = String.raw`:not\((?:(?:[A-Za-z][A-Za-z0-9-]*|\*)${SIMPLE}*|${SIMPLE}+)\)`;
+const COMPOUND = String.raw`(?:(?:[A-Za-z][A-Za-z0-9-]*|\*)(?:${SIMPLE}|${NOT})*|(?:${SIMPLE}|${NOT})+)`;
+const AI_SELECTOR = new RegExp(String.raw`^${COMPOUND}(?:(?:\s*>\s*|\s+)${COMPOUND})*$`);
+const aiSelector = (x) => typeof x === 'string' && x.length <= 300 && !/[{};<,\\]|\/\*|^\s*@/.test(x) && AI_SELECTOR.test(x.trim());
+
+function adapterRules(a, file) {
+  const errs = [];
+  if (path.basename(file, '.json') !== a.id) errs.push(`the file should be named ${a.id}.json`);
+  const selectors = (list, at) => {
+    for (const s of list ?? []) {
+      if (!aiSelector(s)) errs.push(`${at}: "${s}" is not a selector of the subset`);
+      else if (/send|submit/i.test(s)) errs.push(`${at}: "${s}" may point at a send button`);
+    }
+  };
+  selectors(a.box, 'box');
+  if ((a.box ?? []).some((s) => /(^|[\s>])button\b/i.test(s))) errs.push('box: a button is not a message box');
+  selectors(a.temporary?.selectors, 'temporary.selectors');
+  selectors(a.answering, 'answering');
+  selectors(a.drop, 'drop');
+  (a.layouts ?? []).forEach((l, i) => (l.turns ?? []).forEach((t, j) => selectors([t.selector, ...(t.text ?? [])], `layouts[${i}].turns[${j}]`)));
+  for (const r of [a.conversation, ...(a.temporary?.url ?? [])]) if (typeof r === 'string' && !regexOk(r)) errs.push(`"${r}" is not a regular expression`);
+  if (!(a.temporary?.url?.length || a.temporary?.selectors?.length)) errs.push('temporary: no way to tell a temporary chat, so nothing would be kept');
+  return errs;
+}
+
+let adapterCount = 0;
+if (fs.existsSync(AI_SITES)) {
+  const aschema = JSON.parse(fs.readFileSync(path.join(AI_SITES, 'schema.json'), 'utf8'));
+  const hosts = new Map();
+  for (const f of fs.readdirSync(AI_SITES).filter((x) => x.endsWith('.json') && x !== 'schema.json').sort()) {
+    adapterCount++;
+    let a;
+    try {
+      a = JSON.parse(fs.readFileSync(path.join(AI_SITES, f), 'utf8'));
+    } catch (e) {
+      console.log(`✗ ai-sites/${f}: not JSON (${e.message})`);
+      bad++;
+      continue;
+    }
+    const errs = [];
+    validate(aschema, a, a.id ?? f, errs);
+    errs.push(...adapterRules(a, f));
+    for (const h of a.hosts ?? []) {
+      if (hosts.has(h)) errs.push(`the host ${h} is also in ${hosts.get(h)}`);
+      hosts.set(h, f);
+    }
+    if (errs.length) {
+      bad++;
+      console.log(`✗ ai-sites/${f}\n${[...new Set(errs)].map((e) => `    ${e}`).join('\n')}`);
+    }
+  }
+}
+
 const byCat = {};
 for (const a of apps) byCat[a.category] = (byCat[a.category] ?? 0) + 1;
 if (!JSON_OUT) {
-  console.log(`\n${files.length} apps and ${layoutCount} search layouts, ${bad ? `${bad} with problems` : 'all fine'}${warned ? `, ${warned} with notes` : ''}.`);
+  console.log(`\n${files.length} apps, ${layoutCount} search layouts and ${adapterCount} AI site adapters, ${bad ? `${bad} with problems` : 'all fine'}${warned ? `, ${warned} with notes` : ''}.`);
   console.log(Object.entries(byCat).sort((x, y) => y[1] - x[1]).map(([c, n]) => `${c} ${n}`).join(' · '));
   console.log(`remote ${apps.filter((a) => a.server?.transport !== 'stdio').length} · local ${apps.filter((a) => a.server?.transport === 'stdio').length} · verified ${apps.filter((a) => a.verified).length} · not checked yet ${apps.filter((a) => !a.verified).length}`);
 }

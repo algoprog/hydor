@@ -939,6 +939,15 @@ app.whenReady().then(async () => {
       assert.deepEqual(labels(field), ['hello', 'help', 'Add to dictionary', 'Undo', 'Redo', 'Cut', 'Copy', 'Paste', 'Select all', 'Bookmark this page', 'Read this page later', 'Watch this page…', 'Print…', 'Inspect']);
       assert.equal(field.find((i) => i.label === 'Cut').enabled, true);
       assert.equal(field.find((i) => i.label === 'Redo').enabled, false);
+      // In a box of an AI chat site with Add what Hydor knows on, its item: not outside a box, on another site or on http.
+      const chat = { ...base, isEditable: true, pageURL: 'https://www.claude.ai/chat/0f8e9a10-1111-4222-8333-444455556666' };
+      const give = (params) => labels(browser.menuTemplate(t, params)).includes('Add what Hydor knows');
+      assert.ok(!give(chat), 'off until the server names the site');
+      browser.message({ type: 'browser-prefs', adblock: true, allowAds: [], cookieBanners: true, aiGiveHosts: ['claude.ai'] });
+      assert.ok(give(chat));
+      assert.ok(!give({ ...chat, isEditable: false }) && !give({ ...chat, pageURL: 'https://example.com/chat' }) && !give({ ...chat, pageURL: 'http://claude.ai/chat/x' }));
+      browser.message({ type: 'browser-prefs', adblock: true, allowAds: [], cookieBanners: true, aiGiveHosts: [] });
+      assert.ok(!give(chat), 'off again');
       // Back and Forward say whether there is somewhere to go.
       const plain = browser.menuTemplate(t, base);
       assert.equal(plain.find((i) => i.label === 'Back').enabled, t.wc.navigationHistory.canGoBack());
@@ -1083,6 +1092,29 @@ app.whenReady().then(async () => {
       assert.deepEqual(checks(base), []);
       assert.deepEqual(checks({ ...base, hydorProduct: true, pageURL: 'about:blank' }), []);
       assert.deepEqual(await cmd({ ...base, hydorProduct: true }, 'check-product'), { cmd: 'check-product', target: t.id, url });
+    });
+
+    await check('Fill this form: in the menu on a form or one of its fields, never on a search or sign-in form or in a private tab; it tells the app where you clicked', async () => {
+      const t = ownT();
+      await goTo(own, `${appOrigin}/words`);
+      const was = await t.wc.executeJavaScript('document.body.innerHTML', true);
+      try {
+        const html = '<p id="out">words outside</p><form><p id="in">About you</p><label id="l">Name <input id="name"></label><input id="mail"></form><form role="search"><input id="q"><select><option>a</option></select></form><form><input id="user"><input id="pw" type="password"></form><div><input id="a"><input><input></div>';
+        await t.wc.executeJavaScript(`document.body.innerHTML = ${JSON.stringify(html)}; 1`, true);
+        const at = (id) => t.wc.executeJavaScript(`(() => { const b = document.getElementById(${JSON.stringify(id)}).getBoundingClientRect(); return { x: Math.round(b.left + 3), y: Math.round(b.top + b.height / 2) }; })()`, true);
+        for (const id of ['name', 'mail', 'in', 'l', 'a']) assert.equal(await browser.formAt(t, await at(id)), true, id);
+        for (const id of ['out', 'q', 'user', 'pw']) assert.equal(await browser.formAt(t, await at(id)), false, id);
+      } finally {
+        await t.wc.executeJavaScript(`document.body.innerHTML = ${JSON.stringify(was)}; 1`, true);
+      }
+      const base = { x: 20, y: 30, pageURL: `${appOrigin}/words`, linkURL: '', srcURL: '', mediaType: 'none', selectionText: '', isEditable: true, misspelledWord: '', dictionarySuggestions: [], editFlags: {} };
+      const ids = (p) => browser.menuTemplate(t, p).map((i) => i.id);
+      assert.ok(!ids(base).includes('fill-form'));
+      assert.ok(ids({ ...base, hydorForm: true }).includes('fill-form'));
+      const n = await page('__cmds.length');
+      browser.menuTemplate(t, { ...base, hydorForm: true }).find((i) => i.id === 'fill-form').click();
+      await until(async () => (await page('__cmds.length')) === n + 1, 2000, 'the fill command');
+      assert.deepEqual((await page('__cmds')).at(-1), { cmd: 'fill-form', target: t.id, x: 20, y: 30 });
     });
 
     await check('the right-click menu finds a highlight of yours under the click, in a world of its own', async () => {
@@ -1872,6 +1904,7 @@ app.whenReady().then(async () => {
       for (const none of ['image-copy-text', 'image-translate', 'image-cutout', 'image-upscale']) assert.ok(!rich.includes(none), `${none} is not in a private tab`);
       for (const keep of ['save-image-library', 'highlight', 'translate-selection', 'bookmark', 'read-later', 'search']) assert.ok(rich.includes(keep), `${keep} stays`);
       for (const none of ['watch-part', 'watch-page']) assert.ok(!rich.includes(none), `a private tab is never watched (${none})`);
+      assert.ok(!ids(browser.menuTemplate(shown, { ...baseParams, isEditable: true, hydorForm: true })).includes('fill-form'), 'a private tab’s form is never read');
       assert.ok(!ids(browser.menuTemplate(shown, { ...baseParams, hydorProduct: true })).includes('check-product'), 'a private tab has no Check this product');
       let mark = events.length;
       link.find((i) => i.id === 'open-link').click();

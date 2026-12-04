@@ -56,7 +56,8 @@ Six reasons to move your work here:
    with the most usage left, and when one hits its limit, the session moves to another by itself, with its history, and
    carries on.
 3. **[One memory for all of them.](docs/guide/06-memory.md)** Tell one agent once and every agent knows, on every
-   model. Read, edit or undo any note, and bring in what ChatGPT and Claude already know about you.
+   model. Read, edit or undo any note, bring in what ChatGPT and Claude already know about you, and keep your chats
+   with them where your agents can search them.
 4. **[Answers you can use.](docs/guide/10-apps.md)** Charts, maps, tables and UIs instead of walls of text, 45
    ready-made apps, and apps of your own that an agent builds from a description. Documents, slides and spreadsheets
    you edit in place.
@@ -143,7 +144,7 @@ Six reasons to move your work here:
     <td width="50%" valign="top">
       <img src="docs/media/readme-browser.webp" alt="The desktop app's own browser: tabs grouped in a column, and a review article open" />
       <p><b><a href="docs/guide/07-web.md#your-own-browser">A browser of its own</a></b><br />
-      In the desktop apps: tabs, split view, saved passwords, an ad blocker, clean search results (hide the sites you never want to see, trusted ones first), translation and reader view, a picture's text copied or its background removed on your computer, and agents that work in it while you watch.</p>
+      In the desktop apps: tabs, split view, saved passwords, an ad blocker, clean search results (hide the sites you never want to see, trusted ones first), any site changed in your own words (hide parts, bigger text), translation and reader view, a picture's text copied or its background removed on your computer, and agents that work in it while you watch.</p>
     </td>
   </tr>
 </table>
@@ -309,6 +310,10 @@ On a Mac, the app puts the command on your PATH by itself.
 - About once a day, what each project's conversations settled goes into its wiki, and after a hard task an agent can
   propose its method as a skill. Read, edit and delete all of it ([memory](docs/guide/06-memory.md),
   [wiki memory](docs/guide/28-wiki-memory.md), [how memory works](docs/memory.md)).
+- **One memory for every AI site** (desktop app): on ChatGPT, Claude and Gemini in your own browser, **Add what Hydor
+  knows** puts the notes that fit into the message box, for you to edit and send. **Keep my chats** (off at first) keeps
+  those conversations on your computer, to search, read and note from, and for your agents to search; the export
+  ChatGPT or Claude emails you can bring the older ones ([AI chat sites](docs/guide/07-web.md#ai-chat-sites)).
 
 **Private and in your control**
 
@@ -344,10 +349,11 @@ On a Mac, the app puts the command on your PATH by itself.
   back-in-stock alerts on your phone, **Check this product** (the same item at other shops, what owners say with quoted
   lines, recalls and what the reviews’ numbers show, with no score and no affiliate links), a right click on a picture to
   copy or translate its text, remove its background or make it larger on your computer, **Download everything** on a page
-  (filtered by type, size and picture size, as a job you can pause), bookmarks and history brought in from your other
-  browsers, Chrome extensions, the default browser of your computer if you want it (links from your mail open in a new
-  tab), and a page you can hand to an agent, to ask about or to work on in your sign-in, with a stop before it sends or
-  deletes anything ([the browser](docs/guide/07-web.md)).
+  (filtered by type, size and picture size, as a job you can pause), **Fill this form** from your profile, notes and
+  documents (each answer with its source, consent, identity numbers, salary and the like left to you, and never
+  submitted), bookmarks and history brought in from your other browsers, Chrome extensions, the default browser of your
+  computer if you want it (links from your mail open in a new tab), and a page you can hand to an agent, to ask about or
+  to work on in your sign-in, with a stop before it sends or deletes anything ([the browser](docs/guide/07-web.md)).
 - Answer UIs open full screen and save as pictures, tables and charts can read a kept spreadsheet or a data file
   and stay current, and a conversation exports as Markdown or a document.
 - **Boards** keep the cards you pin from replies together, each brought up to date by an agent on a schedule if you

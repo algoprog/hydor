@@ -164,12 +164,13 @@ export interface FoundNote {
 }
 
 /**
- * A page of your own browser's history, a bookmark or a download found by the search box (desktop app, your own browser).
- * Only the person using the box gets these: they are never part of what agents are given.
+ * A page of your own browser's history, a bookmark, a download or an AI chat kept, found by the search box (desktop app,
+ * your own browser). Only the person using the box gets these (agents search the AI chats with reading_search, and
+ * nothing else of these).
  */
 export interface FoundBrowsing {
-  kind: 'history' | 'bookmark' | 'download';
-  /** The history entry's or the download's number, or the bookmark's id. */
+  kind: 'history' | 'bookmark' | 'download' | 'chat';
+  /** The history entry's, the download's or the chat's number, or the bookmark's id. */
   id: string;
   title: string;
   /** The page's address (a download's: the address it came from, when it has one a page can open). */
@@ -182,6 +183,9 @@ export interface FoundBrowsing {
   failed?: boolean;
   /** A bookmark's folders, by name ("Recipes › Soups"). */
   folder?: string;
+  /** A chat's site ("ChatGPT", "Claude (export)") and the words found in it. */
+  site?: string;
+  line?: string;
 }
 
 export interface FindResponse {

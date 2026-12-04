@@ -214,7 +214,7 @@ if (own) {
       openExternal: (url) => ipcRenderer.invoke('hydor:browser-open-external', String(url)),
       /** A tab's news as it changes ({ target, audible?, muted?, zoom?, blocked?, fullscreen? }); everything of a tab comes when it is shown. */
       onTabState: (fn) => listen('hydor:browser-tab-state', fn),
-      /** What the right-click menu asks of the app: { cmd: 'ask', text, url } (ask an agent about the selection), { cmd: 'bookmark', url, title }, { cmd: 'later', url, title } (read later), { cmd: 'save-image' | 'ask-image', path, name, url, title } (a picture read into a file of this computer: keep it in a project, or ask about it), { cmd: 'image-tool', tool: 'text' | 'translate' | 'cutout' | 'upscale', path, name, url, title } (a picture read into a file of this computer for the image tools: copy its text, translate it, remove its background, make it larger; never from a private tab), { cmd: 'picture-failed', message }, { cmd: 'highlight', target, url, title } (mark the selection in that tab), { cmd: 'unhighlight', id, url }, { cmd: 'open-private', url } (open that link in a private tab), { cmd: 'translate', target } (translate that tab's page, or show its original), { cmd: 'translate-text', text, url } (translate the selected words), { cmd: 'check-product', target, url } (the honest shopping check of that tab's product page; never from a private tab). */
+      /** What the right-click menu asks of the app: { cmd: 'ask', text, url } (ask an agent about the selection), { cmd: 'bookmark', url, title }, { cmd: 'later', url, title } (read later), { cmd: 'save-image' | 'ask-image', path, name, url, title } (a picture read into a file of this computer: keep it in a project, or ask about it), { cmd: 'image-tool', tool: 'text' | 'translate' | 'cutout' | 'upscale', path, name, url, title } (a picture read into a file of this computer for the image tools: copy its text, translate it, remove its background, make it larger; never from a private tab), { cmd: 'picture-failed', message }, { cmd: 'highlight', target, url, title } (mark the selection in that tab), { cmd: 'unhighlight', id, url }, { cmd: 'open-private', url } (open that link in a private tab), { cmd: 'translate', target } (translate that tab's page, or show its original), { cmd: 'translate-text', text, url } (translate the selected words), { cmd: 'check-product', target, url } (the honest shopping check of that tab's product page; never from a private tab), { cmd: 'fill-form', target, x, y } (fill the form clicked on from your things; x, y in the page's own pixels). */
       onCommand: (fn) => listen('hydor:browser-command', fn),
       /**
        * The right-click menu of one of your tabs, for this page to draw in the app's own look: { target, menu, x, y (the
@@ -247,6 +247,18 @@ if (own) {
       adblockUpdate: () => ipcRenderer.invoke('hydor:browser-adblock-update'),
       /** Shows what a search page's lists hid, dimmed in place, or hides it again (the chip in the address bar): whether it was done. */
       serpReveal: (target, on) => ipcRenderer.invoke('hydor:browser-serp-reveal', { target: String(target), on: !!on }),
+      /** Change this site…: the map of your own tab's page (its structure, never its text), as it is without the tweak `without`; null when there is none (an agent's tab, a private one, not a web page). */
+      pageMap: (target, options) => ipcRenderer.invoke('hydor:browser-tweak-map', { target: String(target), options: options && options.without ? { without: String(options.without) } : {} }),
+      /** Tries a draft's rules (shared/tweaks.ts, compiled) on that tab only, in place of an earlier trial: { counts, shares, refused } (a rule that hides more than 60% of the page is taken out), or null. */
+      tweakTrial: (target, rules, options) => ipcRenderer.invoke('hydor:browser-tweak-trial', { target: String(target), rules, options: options && options.without ? { without: String(options.without) } : {} }),
+      /** Takes the trial out of the tab. */
+      tweakUndo: (target) => ipcRenderer.invoke('hydor:browser-tweak-undo', { target: String(target) }),
+      /** Pick what to hide, on that tab: the page is dimmed and the part under the pointer ringed; { selector, what, chain } of what is picked, or null. `words`: { hint }, the line shown over the page. */
+      tweakPick: (target, words) => ipcRenderer.invoke('hydor:browser-tweak-pick', { target: String(target), words: { hint: String((words && words.hint) || '') } }),
+      /** A key for the picker typed in this page: 'ArrowUp', 'ArrowDown', 'Enter', 'Escape'. */
+      tweakPickKey: (target, key) => ipcRenderer.invoke('hydor:browser-tweak-pick-key', { target: String(target), key: String(key) }),
+      /** Ends the picking, with nothing picked. */
+      tweakPickStop: (target) => ipcRenderer.invoke('hydor:browser-tweak-pick-stop', { target: String(target) }),
       /** Shows a downloaded file in the system's file manager (a file in your home folder). */
       showFile: (path) => ipcRenderer.invoke('hydor:browser-show-file', String(path)),
     },

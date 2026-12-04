@@ -10,9 +10,11 @@ import { Button, inputCls, OptionRow, Popover, Switch, Throbber } from '../../co
 import { Group, Row, Select, Stack } from '../settings/kit';
 import { activeTab, adblockCounts, clearBrowsingData, ENGINE_NAMES, isWebPage, KEY, loadAdblockStats, loadPrefs, savePrefs, updateAdblockLists, useAdblockStats, usePrefs } from './browsing';
 import { openAdBlockStats, sinceLabel } from './AdBlock';
+import { AiSitesGroup, loadAiSites } from './AiSites';
 import { SearchResultsGroup, SiteTweaksGroup } from './SearchResults';
 import { langLabel } from './languages';
 import { Panel } from './Panel';
+import { FormsGroup } from './Forms';
 import { Chips, PagesGroup, TranslationGroup } from './TranslationSettings';
 import { useBrowser } from './store';
 
@@ -229,7 +231,7 @@ export function BrowserSettingsPanel({ onClose, focusClear, focusTranslation, fo
   const [home, setHome] = useState('');
   const [template, setTemplate] = useState('');
   const [custom, setCustom] = useState(false);
-  const [what, setWhat] = useState({ history: true, cookies: false, cache: false });
+  const [what, setWhat] = useState({ history: true, cookies: false, cache: false, chats: false });
   const [range, setRange] = useState<Range>('hour');
   const [busy, setBusy] = useState(false);
   const clear = useRef<HTMLDivElement>(null);
@@ -283,6 +285,8 @@ export function BrowserSettingsPanel({ onClose, focusClear, focusTranslation, fo
     const ms = RANGES.find((r) => r.value === range)?.ms;
     const ok = await clearBrowsingData({ ...what, ...(ms ? { since: Date.now() - ms } : {}) });
     setBusy(false);
+    // Deleting the cookies and site data takes the AI sites' switches with them; the AI chats' count changes with them.
+    if (ok && (what.cookies || what.chats)) void loadAiSites();
     if (ok) toast('Browsing data cleared', 'info');
   };
   const engine: SearchEngine = custom ? 'custom' : (prefs?.engine ?? 'google');
@@ -353,8 +357,11 @@ export function BrowserSettingsPanel({ onClose, focusClear, focusTranslation, fo
               <TranslationGroup />
             </div>
             <PagesGroup />
+            <FormsGroup />
             <SiteTweaksGroup />
             <div ref={clear}>
+              <AiSitesGroup />
+
               <Group title="Clear browsing data">
                 <div className="space-y-0.5 p-4">
                   <Check on={what.history} onChange={(v) => setWhat((w) => ({ ...w, history: v }))}>
@@ -366,9 +373,12 @@ export function BrowserSettingsPanel({ onClose, focusClear, focusTranslation, fo
                   <Check on={what.cache} onChange={(v) => setWhat((w) => ({ ...w, cache: v }))}>
                     Cached files
                   </Check>
+                  <Check on={what.chats} onChange={(v) => setWhat((w) => ({ ...w, chats: v }))}>
+                    AI chats
+                  </Check>
                   <div className="flex items-center gap-2 pt-3">
                     <Select<Range> label="Time range" value={range} options={RANGES.map((r) => ({ value: r.value, label: r.label }))} onChange={setRange} width={200} />
-                    <Button size="sm" variant="primary" className="ml-auto" disabled={busy || !(what.history || what.cookies || what.cache)} onClick={() => void run()}>
+                    <Button size="sm" variant="primary" className="ml-auto" disabled={busy || !(what.history || what.cookies || what.cache || what.chats)} onClick={() => void run()}>
                       {busy ? 'Clearing…' : 'Clear data'}
                     </Button>
                   </div>

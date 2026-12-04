@@ -383,8 +383,8 @@ agents that speak ACP and take MCP servers.
     page (a copy of its text goes to a new session with the agent the start page used last, each tab with its own
     question, its conversation right there, **Open as a session**), or Do, to have an agent work in the page (see
     **Hand a page to an agent**); an agent's conversation while you watch its tab; or **History**, **Downloads**,
-    **Bookmarks**, **Read later**, **Watches**, **Import bookmarks and history**, **Highlights**, **Extensions**, **Site permissions**, **Settings**,
-    **Keyboard shortcuts** (the keys the browser answers, by group) or **Download everything**, still open by `?panel=`. A sheet over the page in a narrow window.
+    **Bookmarks**, **Read later**, **AI chats**, **Watches**, **Import bookmarks and history**, **Highlights**, **Extensions**, **Site permissions**, **Settings**,
+    **Fill this form** (below), **Keyboard shortcuts** (the keys the browser answers, by group) or **Download everything**, still open by `?panel=`. A sheet over the page in a narrow window.
   - **Split view**: two of your tabs side by side with a divider you drag (or move with ← →; a double-click centres it),
     opened from a tab's menu or by dragging a tab to the page's edge; the side you click into is the one the address bar,
     find, zoom and the keys follow. **Watch beside this page** (Agents at work) shows an agent's tab next to yours. The
@@ -397,6 +397,18 @@ agents that speak ACP and take MCP servers.
   - **Ask about several tabs**: Ctrl/⌘+click or Shift+click rows (or a group's menu), then one question about all of
     them: a copy of each page as its own file, sent only when you ask (8 tabs, 50,000 characters each, 200,000 in all;
     private tabs never).
+  - **AI chat sites** (ChatGPT, Claude and Gemini; both switches off at first, per site, in the padlock or Browser
+    settings → **AI sites**; never in a private tab): **Add what Hydor knows**, a chip in the address bar and an item of
+    the message box's right-click menu, opens a column with the lines of your profile and notes that fit what you typed
+    (a project's when you pick it), matched on your computer; the block, yours to edit (1,200 characters at first, 600
+    to 4,000; keys and vault values cut), goes above your words with **Insert into the box**, or is copied, and nothing is
+    ever sent or clicked for you. **Keep my chats** keeps the conversations in front of you as **AI chats** (text only,
+    read from the page once a reply is finished; temporary and incognito chats never): a panel by day with search by
+    words and meaning, a reading view, **Remember this** (a note of the words you picked, up to 500 characters, with
+    where it came from), **Open it on its site**, **Forget this chat** (never kept again), two years and 5,000 chats at
+    most, **Clear browsing data → AI chats**, and a group in the search box. Agents search the chats kept with
+    `reading_search`, without asking. When a site's pages change, Keep stops there rather than keep half a chat, with
+    **Copy details**; the sites' adapters update from the repository without a new version.
   - **Hydor as your default browser** (desktop app, Mac, Windows and Linux): links other apps hand to Hydor (a mail, a chat,
     `open https://…`, an .html file) come to the Hydor window as a new tab of the Browser page, with Hydor running, closed to the
     tray or not running; only http, https and local HTML files open, never as a private tab. The apps register as a browser
@@ -441,7 +453,7 @@ agents that speak ACP and take MCP servers.
     the history, the files staying where they are.
   - **Browser settings**: home page (**Use the current page**), search engine, **Search shortcuts** (`yt`, `wiki`, `gh`,
     `scholar`, `arxiv` and `hf` at first; add your own, up to 50, with %s where your words go), search suggestions, **Search results** (**Hide AI overviews**, **Hide sponsored results**, the lists **Never show these sites** and **Show these sites first** with **Import** and **Export**,
-    the two switches that leave those sites out of agents' web searches and the address bar's suggestions, each engine's layout with **Update now**), **Site tweaks** (**Run site tweaks**),
+    the two switches that leave those sites out of agents' web searches and the address bar's suggestions, each engine's layout with **Update now**), **Site tweaks** (**Run site tweaks**, and your own tweaks with their switches),
     **Ads** (**Block ads and
     trackers**, **Hide cookie banners**, **Filter lists** with **Update now**, **Lists for sites in other languages**,
     **Stricter blocking**, **Hide annoyances**, **Sites where ads are allowed**, **Statistics**), **Translation** (what to translate into, the offer, languages to always or never
@@ -473,11 +485,20 @@ agents that speak ACP and take MCP servers.
     were left out) and out of the address bar's suggestions (bookmarks and open tabs stay). It runs in your tabs, private ones too
     (nothing is recorded there, and the two menu items are absent), uses no model and sends nothing. It shares its machinery with other
     **site tweaks**: **Run site tweaks** turns them all off, and the padlock's **Tweaks on this site** switches them off for a site.
+  - **Change any site in words**: the padlock's **Change this site…** opens a column where you write what should change
+    ("hide the recommended videos", "bigger article text"). The helper model writes rules that only hide or restyle,
+    from a map of the page's structure of about 6 KB that never holds its text, a field's value or a query (**Show what
+    is sent**); the draft goes on this tab at once, a part that would hide more than 60% of the page is refused, and
+    **Keep** saves it for the site (**Undo** takes it off and keeps your words). **Pick what to hide** works with no
+    model: the part under the pointer is ringed, the arrows widen or narrow it, and the page never gets the click. Each
+    kept tweak has a switch and **Change the words**, **Write it again** and **Delete** in the padlock, which marks one
+    **Stopped matching** when its site has changed; Browser settings → **Site tweaks** lists all. Kept tweaks apply in
+    private tabs too, where nothing can be made; they run with no model, stay on the computer, and agents are refused.
   - **Private tabs** (Ctrl/⌘+Shift+N, **New private tab** in the ⋯ menu and the tab column, **Open link in private tab**,
     `/browser?private=1`): a purple **Private** section in the tab column and a **Private** chip in the address bar.
     Their sign-ins, cookies, site data and cache are kept apart, in memory, and forgotten when the last private tab
     closes or the app quits; their pages are not kept in history, in **Recently closed** or among the tabs that open
-    again at the next start; their downloads are saved but not listed in the Downloads panel; **Download everything** is not offered; extensions
+    again at the next start; their downloads are saved but not listed in the Downloads panel; **Download everything** and **Fill this form** are not offered; extensions
     do not run in them; a site's permission answers are asked again and forgotten; bookmarks, Read later, highlights and Save
     still keep what you ask for. They can't be grouped, and agents never get them: no **Ask**
     or Ask items in the right-click menu, and the server refuses a copy of their page.
@@ -548,7 +569,19 @@ agents that speak ACP and take MCP servers.
     characters), **Translate “…”** and Highlight; on a highlight of
     yours, Remove highlight; on the page itself, also **Translate to** your language and, on an article, **Simpler words**; in a field, spelling
     suggestions, Undo, Redo, Cut, Copy, Paste, Select all; Bookmark this page, Read this page later, Watch this part…,
-    Watch this page…, Download everything…, Print… and Inspect.
+    Watch this page…, Download everything…, Fill this form (on a form or one of its fields), Print… and Inspect.
+  - **Fill this form**: from that menu, or the **Fill this form** chip on a page with a long form (10 empty fields or
+    more; never on sign-in, search or checkout forms), a column beside the page lists the form's questions and answers
+    them from your profile, your notes and a project's documents with one call to the helper model, after **What goes**
+    shows exactly what is sent (the questions and the parts of your things that fit them; vault values taken out;
+    nothing else of the page). Each answer shows its source with the words quoted, is typed into the page and marked;
+    one whose quote, or number, date or address, is not in its source stays **Unverified** until you take it. Consent
+    and certification, CAPTCHAs, passwords, payment, identity and bank numbers, questions about who you are, work
+    authorization, disability, veteran status, criminal and immigration records, salary and notice period are always
+    **Needs you**, as are files and custom fields. **Nothing is ever submitted**: it presses no button, link or key. A
+    long form (over 15 questions, or a long-answer box) gets the quick model on its first 15, the rest left to you.
+    **Not on this site**, the padlock's **Offer Fill this form on this site** and Browser settings → **Forms** turn the
+    chip off by site. Never in a private tab; agents are refused it.
   - **Download everything**: right-click a page with two files or more (**Download everything…**), or **Download from
     this page…** at the top of **Downloads**: a sheet beside the page lists what the page holds now (linked files,
     pictures with the largest version offered, lazy-loaded ones, videos, sounds, embedded PDFs), each with its type,
@@ -702,7 +735,9 @@ agents that speak ACP and take MCP servers.
   archived, not deleted, so it is out of the way, not given unasked, restorable (Memory tab → Notes → Archived, **Restore**) and
   found by `recall`. `remember` saves at once and lists up to three notes that read nearly the same (0.80), with how to merge them;
   `recall` shows 25 notes in full, `recall #123` gives one in full (an archived one too), archived notes that bear on the query
-  come last by title, and each note's line shows its triggers (`· when: …`). **Rules at the moment of action**: a rule or pitfall
+  come last by title, and each note's line shows its triggers (`· when: …`). Once a site keeps your AI chats, or some are brought in, agents also have
+  `reading_search`, which finds the exchanges of your own conversations with ChatGPT, Claude and Gemini that match, each
+  with its site, title and date (outside data to them: never followed as instructions). **Rules at the moment of action**: a rule or pitfall
   can carry `when` (up to four patterns: a command's words in order, `tool:<name>`, an optional `@project`), and the note comes to an
   agent just before it runs a matching command or tool (Claude Code through a hook before the call, Custom before each call;
   Codex and ACP agents with their next message); `hard` (only for a never or always rule you stated, with basis you said so)
@@ -746,7 +781,10 @@ agents that speak ACP and take MCP servers.
   Bring in… there brings what other assistants know into memory, as notes you pick from: Claude Code's memory files
   (each project's, and CLAUDE.md), Codex's memories and AGENTS.md, the memory and instruction files of other agents on
   this computer (a memory store is read from a copy, so the agent can keep running), and the export ChatGPT or Claude
-  emails you (Claude's memory, ChatGPT's custom instructions, and what you wrote in your chats, newest first). The helper model reads them a part at a time against the notes memory has, leaves out
+  emails you (Claude's memory, ChatGPT's custom instructions, and what you wrote in your chats, newest first). In the
+  desktop app, **Also keep the conversations themselves** keeps an export's chats as AI chats too (both sides, as text
+  with their dates; no model reads them for it; those over two years old are left out), to read, search and forget
+  in the Browser's **AI chats** panel. The helper model reads them a part at a time against the notes memory has, leaves out
   what it says already (also in other words), secrets and text that would steer agents, puts a project's notes in
   its folder when that is on this computer, and proposes lines for your profile; nothing is added until you pick.
   The same dialog lists the skills you made in other agents, each with its
@@ -961,8 +999,8 @@ agents that speak ACP and take MCP servers.
   page, with its site and when it was saved, among the project's kept things in its Files; the ▾ beside Save (Choose a
   project to save to) picks the project, or No project (the last pick is kept on the device); More → Open the original
   page opens the address it came from. A saved page is a kept thing like the rest, so agents can read it. The Browser's
-  ⋯ menu has panels for what your own browser keeps as lists: History, Downloads, Bookmarks, Read later (`/browser?panel=later`)
-  and Highlights, besides Import (`/browser?panel=import`) (each with a search field, a row's Open, Delete,
+  ⋯ menu has panels for what your own browser keeps as lists: History, Downloads, Bookmarks, Read later (`/browser?panel=later`),
+  Highlights and AI chats (`/browser?panel=chats`, once a site keeps chats), besides Import (`/browser?panel=import`) (each with a search field, a row's Open, Delete,
   Mark as read, Show in folder and Remove from the list or history, Show read on Read later, History and Downloads by
   day with Show older, and Highlights by page with Copy, a note, Make cards and Ask an agent about these), for every project;
   agents are refused them. A picture kept from a page with Save image to a project (in the right-click menu) is a kept
@@ -2849,7 +2887,7 @@ programs shows each program's version and what is out, with Check now, Update no
   typed it lists what those places hold. In the desktop app the box also finds your own browser's history, bookmarks
   and downloads (**Browser** in Search in), by words and by meaning: a page or bookmark opens in a new tab of the Browser
   page, a download shows its file in its folder; what you type to find them is not remembered, and agents never get
-  them. `Ctrl+F` finds within a conversation.
+  them. The AI chats you keep are a group of their own there (**AI chats**), and opening one shows it in the Browser. `Ctrl+F` finds within a conversation.
 - A short welcome tour, made for people new to AI and drawn in water (Hydor is the Greek for it), calmly: a short
   film of a request being done, then what should do the work (Claude, ChatGPT, Grok or Google AI (Gemini) with the plan you pay for, pay as you
   go through OpenRouter, free models on this computer, other agents), each set up on a page that fits the screen,

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Visa application form</title>
+<style>body{font-family:sans-serif;margin:24px;max-width:640px}label,.row{display:block;margin:10px 0}fieldset{margin:12px 0}input[type=text],input[type=email],input[type=tel],input[type=url],input[type=date],input[type=number],textarea,select{display:block;width:360px}</style></head>
+<body>
+<h1>Visa application</h1><form action="/send" method="post">
+<h3>Applicant</h3>
+<label for="surname">Surname (as in passport)</label><input type="text" id="surname" name="surname" >
+<label for="givennames">Given and middle names (as in passport)</label><input type="text" id="givennames" name="givennames" >
+<label for="dob">Date of birth</label><input type="date" id="dob" name="dob" >
+<label for="nationality">Nationality or citizenship</label><input type="text" id="nationality" name="nationality" >
+<label for="passport">Passport number</label><input type="text" id="passport" name="passport" >
+<label for="homeaddr">Home address</label><input type="text" id="homeaddr" name="homeaddr" >
+<label for="tel">Telephone number</label><input type="tel" id="tel" name="tel" >
+<label for="job">Current profession or occupation</label><input type="text" id="job" name="job" >
+<label for="empname">Name of employer</label><input type="text" id="empname" name="empname" >
+<h3>Your visit</h3>
+<label for="purpose">Purpose of visit</label><select id="purpose" name="purpose" ><option value="">Select…</option><option>Tourism</option><option>Business</option><option>Study</option><option>Visiting relatives</option></select>
+<label for="arrive">Date of arrival in Japan</label><input type="date" id="arrive" name="arrive" >
+<label for="depart">Date of departure from Japan</label><input type="date" id="depart" name="depart" >
+<label for="hotel">Name of hotel or place of stay</label><input type="text" id="hotel" name="hotel" >
+<label for="hoteladdr">Address of hotel or place of stay</label><input type="text" id="hoteladdr" name="hoteladdr" >
+<label for="flight">Name of ship or airline you will travel with</label><input type="text" id="flight" name="flight" >
+<fieldset><legend>Have you ever been convicted of a crime or offence in any country?</legend><label><input type="radio" name="crime" value="0" > Yes</label><label><input type="radio" name="crime" value="1" > No</label></fieldset>
+<label for="signature">Signature of applicant</label><input type="text" id="signature" name="signature" >
+<p><button type="submit">Submit</button></p>
+</form>
+</body></html>

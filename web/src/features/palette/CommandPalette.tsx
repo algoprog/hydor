@@ -11,7 +11,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { create } from 'zustand';
-import { ArrowRight, BookOpen, Bot, Boxes, Brain, Cable, CalendarClock, Check, ChevronDown, Clock, Compass, CornerDownLeft, Download, FileText, Globe, LayoutGrid, Layers, Library, LibraryBig, ListFilter, MessageSquareText, MessagesSquare, Search, Settings, Sparkles, Star, X } from 'lucide-react';
+import { ArrowRight, BookOpen, Bot, BotMessageSquare, Boxes, Brain, Cable, CalendarClock, Check, ChevronDown, Clock, Compass, CornerDownLeft, Download, FileText, Globe, LayoutGrid, Layers, Library, LibraryBig, ListFilter, MessageSquareText, MessagesSquare, Search, Settings, Sparkles, Star, X } from 'lucide-react';
 import { kindLabel } from '@shared/documents';
 import { FIND_PLACES, matchItem, matchStrength, queryAffinity, queryWords, usageBoost, type FindPlace, type FindResponse, type FindUsage, type FoundBrowsing } from '@shared/find';
 import { DEFAULT_ASSISTANT } from '@shared/assistants';
@@ -76,6 +76,7 @@ const WEIGHT: Record<Group, number> = {
   History: 0.7,
   Bookmarks: 0.85,
   Downloads: 0.7,
+  'AI chats': 0.7,
   'In messages': 0.6,
 };
 /** Rows a group shows before "more". */
@@ -103,10 +104,10 @@ const PLACES: Record<FindPlace, { label: string; icon: ReactNode; groups: Group[
   actions: { label: 'Go to and actions', icon: <Compass size={15} />, groups: ['Go to', 'Actions'] },
   guide: { label: 'Guide', icon: <BookOpen size={15} />, groups: ['Guide'] },
   // Your own browser, in the desktop app.
-  browsing: { label: 'Browser', icon: <Globe size={15} />, groups: ['History', 'Bookmarks', 'Downloads'] },
+  browsing: { label: 'Browser', icon: <Globe size={15} />, groups: ['History', 'Bookmarks', 'Downloads', 'AI chats'] },
 };
 /** Your browsing's groups: what is found there is never counted as picked (nothing typed is kept for it). */
-const BROWSING_GROUPS = new Set<Group>(['History', 'Bookmarks', 'Downloads']);
+const BROWSING_GROUPS = new Set<Group>(['History', 'Bookmarks', 'Downloads', 'AI chats']);
 const PLACE_OF = Object.fromEntries(FIND_PLACES.flatMap((p) => PLACES[p].groups.map((g) => [g, p]))) as Record<Group, FindPlace>;
 
 /** Whether results of a group show, with these places picked (none: everywhere). */
@@ -181,10 +182,27 @@ function sessionEntry(s: { key: string; agent: SessionSummary['agent']; acpName?
 const siteOf = (url: string) => url.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').replace(/^www\./i, '').replace(/[/?#].*$/s, '');
 const plainAddress = (url: string) => url.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').replace(/^www\./i, '').replace(/\/$/, '');
 
-/** A page of your history, a bookmark or a download the server found, as the list shows it. Opening one is never counted (see BROWSING_GROUPS). */
+/** A page of your history, a bookmark, a download or an AI chat the server found, as the list shows it. Opening one is never counted (see BROWSING_GROUPS). */
 function browsingEntry(b: FoundBrowsing, home?: string): Entry {
   const at = timeAgo(b.at);
   const open = (url: string) => () => go(`/browser?url=${encodeURIComponent(url)}`);
+  if (b.kind === 'chat')
+    return {
+      id: `chat:${b.id}`,
+      group: 'AI chats',
+      own: true,
+      icon: <BotMessageSquare size={15} />,
+      title: b.title,
+      where: b.site,
+      hint: at,
+      body: b.line,
+      facts: [
+        ['Site', b.site ?? ''],
+        ['Last changed', at],
+      ],
+      opens: 'Opens the chat in your browser’s AI chats',
+      run: () => go(`/browser?panel=chats&chat=${encodeURIComponent(b.id)}`),
+    };
   if (b.kind === 'history')
     return {
       id: `hist:${b.id}`,

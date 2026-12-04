@@ -8,6 +8,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Globe } from 'lucide-react';
 import { MOD, type AdblockPage, type AdblockStats, type BrowserInput, type BrowserView } from '@shared/browser';
+import type { TweakRule, TweakTrial } from '@shared/tweaks';
 import { cx } from '../../components/ui';
 import { AgentPointer } from './AgentPointer';
 import { KEYCODES, LiveView, mods, type LiveViewApi } from './LiveView';
@@ -80,6 +81,17 @@ export interface DesktopBrowserBridge {
   adblockUpdate?(): Promise<boolean>;
   /** Shows a results page's hidden results dimmed where they were (on), or hides them again; whether it was done (an older app does not have it). */
   serpReveal?(target: string, on: boolean): Promise<boolean>;
+  /** Change this site…: the map of your own tab's page (its structure, never its text), as it is without the tweak `without`; null when there is none (an older app does not have it, nor the rest of these). */
+  pageMap?(target: string, options?: { without?: string }): Promise<unknown>;
+  /** Tries a draft's rules on that tab only, in place of an earlier trial; a rule that hides most of the page is taken out. Null when they could not be tried. */
+  tweakTrial?(target: string, rules: TweakRule[], options?: { without?: string }): Promise<TweakTrial | null>;
+  /** Takes the trial out of the tab. */
+  tweakUndo?(target: string): Promise<boolean>;
+  /** Pick what to hide on that tab (`words.hint`: the line shown over the page): the part picked, or null. */
+  tweakPick?(target: string, words: { hint: string }): Promise<{ selector: string; what: string; chain: unknown[] } | null>;
+  /** A key for the picker typed in this page. */
+  tweakPickKey?(target: string, key: string): Promise<boolean>;
+  tweakPickStop?(target: string): Promise<boolean>;
 }
 
 /** What a tab's state said changed. */
@@ -98,6 +110,7 @@ export interface TabStateChange {
 /** What a page's right-click menu asks of the app. */
 export type PageCommand =
   | { cmd: 'ask'; text: string; url: string }
+  | { cmd: 'ai-give'; target: string; url: string }
   | { cmd: 'bookmark'; url: string; title: string }
   | { cmd: 'later'; url: string; title: string }
   | { cmd: 'save-image'; path: string; name: string; url: string; title: string }
@@ -114,6 +127,7 @@ export type PageCommand =
   | { cmd: 'translate-text'; text: string; url: string }
   | { cmd: 'check-product'; target: string; url: string }
   | { cmd: 'grab'; target: string }
+  | { cmd: 'fill-form'; target: string; x: number; y: number }
   | { cmd: 'watch'; how: 'point' | 'selection' | 'page'; target: string; url: string; x: number; y: number }
   | { cmd: 'serp-site'; site: string; url: string; mode: 'never' | 'first' };
 

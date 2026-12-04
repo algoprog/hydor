@@ -287,7 +287,16 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
   let host = null;
   let ua = null;
   /** What the server's `browser-prefs` say that this module acts on (the blocker has its own). */
-  const settings = { darkPages: false, darkExcept: [], autoplay: false, zoom: 1, spellcheck: true };
+  const settings = { darkPages: false, darkExcept: [], autoplay: false, zoom: 1, spellcheck: true, aiGiveHosts: [] };
+  /** Whether a page is on an AI chat site where Add what Hydor knows is on. */
+  const giveOn = (url) => {
+    try {
+      const u = new URL(url);
+      return u.protocol === 'https:' && settings.aiGiveHosts.includes(u.hostname.replace(/^www\./, ''));
+    } catch {
+      return false;
+    }
+  };
   /** The sites you zoomed yourself (`<partition>|<host>`): they keep that zoom, and the others have the default one. */
   const zoomedByYou = new Set();
   /** The ad blocker of the browsing profile, when this app has it (adblock.cjs). */
@@ -305,6 +314,8 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
 
   /** Site tweaks and clean search results (tweaks.cjs): the index that answers the frame preload, and what the frames count. */
   let tweaks = null;
+  /** Change this site… on a tab (tweaks-live.cjs): its map, a draft's trial, and the picker. */
+  let live = null;
   if (tweaksOptions) {
     try {
       tweaks = require('./tweaks.cjs').createTweaks({
@@ -318,6 +329,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
         onCount: (wc, m) => serpCount(wc, m),
         onReport: (reports) => toServer({ type: 'browser-tweak-health', reports }),
       });
+      live = require('./tweaks-live.cjs').createTweakLive({ log, tweaks: () => tweaks, View: WebContentsView, withTimeout, uiOf: (t) => uiOf(t), quiet: (t) => bubbleOff(t) });
     } catch (e) {
       log('site tweaks did not start', String((e && e.message) || e));
     }
@@ -342,6 +354,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     // The last time a view of this tab was in a window (sleeping tabs ask for it: see factsOf).
     if (t.shownIn) t.shownAt = Date.now();
     bubbleOff(t);
+    live?.leave(t);
     exitFullScreen(t);
     try {
       if (t.shownIn && !t.shownIn.isDestroyed()) t.shownIn.contentView.removeChildView(t.view);
@@ -648,6 +661,58 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
   /** Everything about a tab, for a window that has just got it. */
   const allState = (t) => ({ audible: t.wc.isCurrentlyAudible(), muted: t.wc.isAudioMuted(), zoom: zoomOf(t), blocked: t.blocked, fullscreen: !!t.fs, serpHidden: t.serpHidden, serpRevealed: t.serpRevealed });
 
+  /** Your own tab as Change this site… may use it (never an agent's, never a private one, showing a web page), from the window's page; or null. */
+  function tweakTab(e, target) {
+    if (!fromOwnPage(e) || !live) return null;
+    const t = ownTab(target);
+    if (!t || t.agent || t.ctx.private || t.conn.profile !== BROWSING || t.wc.isDestroyed() || !/^https?:/i.test(t.wc.getURL())) return null;
+    return t;
+  }
+  /** The page's map (tweaks-page.cjs), as it is without the tweak `without`; null when it cannot be taken. */
+  async function tweakMap(e, target, o) {
+    const t = tweakTab(e, target);
+    if (!t) return null;
+    try {
+      return await live.map(t, o || {});
+    } catch (err) {
+      log('the page map could not be taken', String((err && err.message) || err));
+      return null;
+    }
+  }
+  /** A draft's rules tried on the tab: { counts, shares, refused }, or null. */
+  async function tweakTrial(e, target, rules, o) {
+    const t = tweakTab(e, target);
+    if (!t) return null;
+    try {
+      return await live.trial(t, rules, o || {});
+    } catch (err) {
+      log('the change could not be tried', String((err && err.message) || err));
+      await live.undo(t).catch(() => {});
+      return null;
+    }
+  }
+  /** Takes the trial out of a tab: whether there was a tab to take it from. */
+  async function tweakUndo(e, target) {
+    if (!fromOwnPage(e) || !live) return false;
+    const t = ownTab(target);
+    if (!t || t.wc.isDestroyed()) return false;
+    return live.undo(t).catch(() => false);
+  }
+  /** Pick what to hide: { selector, what, chain } of the part picked, or null (Esc, or the tab was left). */
+  async function tweakPick(e, target, words) {
+    const t = tweakTab(e, target);
+    return t ? live.pick(t, words) : null;
+  }
+  function tweakPickKey(e, target, key) {
+    const t = tweakTab(e, target);
+    return t ? live.pickKey(t, key) : false;
+  }
+  function tweakPickStop(e, target) {
+    if (!fromOwnPage(e) || !live) return false;
+    const t = ownTab(target);
+    return t ? live.pickStop(t) : false;
+  }
+
   /** A results page says how many results it hid (and, with `active`, that it is one or no longer is): the chip in the address bar shows it. */
   function serpCount(wc, m) {
     const t = byWc.get(wc.id);
@@ -779,6 +844,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       t.serpOn = false;
       tabState(t, { blocked: 0, serpHidden: 0, serpRevealed: false });
       bubbleOff(t);
+      live?.starting(t);
       // Dark or not by the site it goes to (and again once it is there: a redirect may have taken it to another).
       void applyDark(t, d.url);
     });
@@ -817,6 +883,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       });
     }
     wc.on('did-navigate', () => {
+      live?.arrived(t);
       // A site you did not zoom has the default zoom.
       if (!zoomedByYou.has(zoomSite(t)) && Math.abs(t.wc.getZoomFactor() - settings.zoom) > 0.001) t.wc.setZoomFactor(settings.zoom);
       tabState(t, { zoom: zoomOf(t) });
@@ -1361,6 +1428,19 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     }
   }
 
+  /** Whether a click is on a form's field or inside a form: what "Fill this form" reads. Never a search or sign-in form. */
+  async function formAt(t, params) {
+    try {
+      const z = t.wc.getZoomFactor() || 1;
+      const x = Number(params.x) / z;
+      const y = Number(params.y) / z;
+      const code = `(() => { const F = 'input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=image]):not([type=search]), select, textarea'; const e = document.elementFromPoint(${x}, ${y}); if (!e || e.closest('[role=search]')) return false; const c = e.closest(F) || (e.closest('label') && e.closest('label').control) || null; const f = c ? c.form || c.closest('form') : e.closest('form'); if (f) { const n = f.querySelectorAll(F).length; return n > 0 && !(f.querySelector('input[type=password]') && n <= 4 && !f.querySelector('[autocomplete=new-password]')); } for (let a = c ? c.parentElement : e; a && a !== document.body && a !== document.documentElement; a = a.parentElement) if (a.querySelectorAll(F).length >= 3) return true; return false; })()`;
+      return (await withTimeout(t.wc.executeJavaScriptInIsolatedWorld(1000, [{ code }]), 800, 'The form')) === true;
+    } catch {
+      return false;
+    }
+  }
+
   // ---- download everything: what a page links to or shows ------------------------------------------------------------
 
   /** The files a tab's page links to or shows (grab-page.cjs), in a world of ours: { url, title, found }. */
@@ -1487,6 +1567,12 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       items.push({ id: 'select-all', label: 'Select all', enabled: !!flags.canSelectAll, click: () => wc.selectAll() });
       sep();
     }
+    // In a box of an AI chat site with Add what Hydor knows on: the same as the address bar's chip. The column does it, on
+    // your press; nothing is put into the page here.
+    if (params.isEditable && !isPrivate && !inFrame && giveOn(page)) {
+      items.push({ id: 'ai-give', label: 'Add what Hydor knows', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'ai-give', target: slotOf(t), url: page }) });
+      sep();
+    }
     if (text) {
       if (!params.isEditable) items.push({ id: 'copy', label: 'Copy', click: () => wc.copy() });
       const words = short(text);
@@ -1542,6 +1628,17 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     }
     // Download everything…: on a page that links to or shows at least two files. Never in a private tab.
     if (!isPrivate && web(page) && params.hydorFiles) items.push({ id: 'download-all', label: 'Download everything…', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'grab', target: slotOf(t) }) });
+    // Fill this form: on a form or one of its fields, from your own things. Never in a private tab.
+    if (!isPrivate && web(page) && params.hydorForm) {
+      items.push({
+        id: 'fill-form',
+        label: 'Fill this form',
+        click: () => {
+          const z = wc.getZoomFactor() || 1;
+          uiOf(t)?.send('hydor:browser-command', { cmd: 'fill-form', target: slotOf(t), x: (Number(params.x) || 0) / z, y: (Number(params.y) || 0) / z });
+        },
+      });
+    }
     items.push({ id: 'print', label: 'Print…', click: () => wc.print({ printBackground: true }) });
     items.push({ type: 'separator' });
     items.push({ id: 'inspect', label: 'Inspect', click: () => wc.inspectElement(params.x, params.y) });
@@ -1636,6 +1733,12 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     const hl = marksOn(here) && !params.isEditable ? await highlightAt(t, params) : '';
     if (t.gone || t.wc.isDestroyed()) return;
     if (hl) params = { ...params, hydorHighlight: hl };
+    // Whether the click is on a form, for Fill this form (never asked in a private tab; a frame's forms are not read yet).
+    if (!t.ctx.private && !t.offscreen && web(here) && (!params.frame || params.frame === t.wc.mainFrame)) {
+      const form = await formAt(t, params);
+      if (t.gone || t.wc.isDestroyed()) return;
+      if (form) params = { ...params, hydorForm: true };
+    }
     // Whether the page has files to download in one go (never asked in a private tab).
     if (!t.ctx.private && !t.offscreen && web(here) && (await hasFiles(t))) params = { ...params, hydorFiles: true };
     if (t.gone || t.wc.isDestroyed()) return;
@@ -1888,6 +1991,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     const { conn } = t;
     byWc.delete(t.wc.id);
     bubbleOff(t);
+    live?.leave(t);
     clearTimeout(t.newsTimer);
     clearTimeout(t.finding && t.finding.timer);
     // A page that was full screen takes the window back out of it.
@@ -2287,6 +2391,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     if (m.type === 'browser-prefs') {
       if (adblock) adblock.setPrefs({ adblock: m.adblock, allowAds: m.allowAds, cookieBanners: m.cookieBanners, adLists: m.adLists });
       if (typeof m.autoplay === 'boolean') settings.autoplay = m.autoplay;
+      if (Array.isArray(m.aiGiveHosts)) settings.aiGiveHosts = m.aiGiveHosts.filter((h) => typeof h === 'string');
       if (typeof m.spellcheck === 'boolean' && m.spellcheck !== settings.spellcheck) {
         settings.spellcheck = m.spellcheck;
         for (const conn of conns.values()) for (const ctx of [conn.defaultCtx, ...conn.contexts.values()]) if (ownSession(ctx)) ctx.ses.setSpellCheckerEnabled(settings.spellcheck);
@@ -3149,6 +3254,12 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     ipcMain.handle('hydor:browser-adblock-reset', (e) => adblockReset(e));
     ipcMain.handle('hydor:browser-adblock-update', (e) => adblockUpdate(e));
     ipcMain.handle('hydor:browser-serp-reveal', (e, a) => serpReveal(e, a && a.target, !!(a && a.on)));
+    ipcMain.handle('hydor:browser-tweak-map', (e, a) => tweakMap(e, a && a.target, a && a.options));
+    ipcMain.handle('hydor:browser-tweak-trial', (e, a) => tweakTrial(e, a && a.target, a && a.rules, a && a.options));
+    ipcMain.handle('hydor:browser-tweak-undo', (e, a) => tweakUndo(e, a && a.target));
+    ipcMain.handle('hydor:browser-tweak-pick', (e, a) => tweakPick(e, a && a.target, a && a.words));
+    ipcMain.handle('hydor:browser-tweak-pick-key', (e, a) => tweakPickKey(e, a && a.target, a && a.key));
+    ipcMain.handle('hydor:browser-tweak-pick-stop', (e, a) => tweakPickStop(e, a && a.target));
     ipcMain.on('hydor:browser-frame-ack', (e, target) => frameTaken(e, target));
     ipcMain.on('hydor:browser-menus', (e, on) => menusFrom(e, !!on));
     ipcMain.handle('hydor:browser-menu-pick', (e, a) => menuPick(e, a && a.target, a && a.menu, a && a.item));
@@ -3173,7 +3284,12 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       byTarget: (target) => passwordTab(ownTab(target)),
     },
     // For desktop/scripts/browser-ipc-check.cjs, which calls what the page's messages call.
-    handlers: { show, hide, still, watch, input, edit, focus, showFile, find, zoom: zoomTab, print, mute, openExternal, menuPick, capture, savePdf, clearSite, adblockPage, adblockStats, adblockReset, adblockUpdate, serpReveal },
+    handlers: { show, hide, still, watch, input, edit, focus, showFile, find, zoom: zoomTab, print, mute, openExternal, menuPick, capture, savePdf, clearSite, adblockPage, adblockStats, adblockReset, adblockUpdate, serpReveal, tweakMap, tweakTrial, tweakUndo, tweakPick, tweakPickKey, tweakPickStop },
+    /** Change this site… on a tab (for checks): its picker's view, and its trial's sheets. */
+    tweakState: (target) => {
+      const t = ownTab(target);
+      return t && live ? live.state(t) : null;
+    },
     /** The link bubble of a window, for the checks: { view, shown, text, side, bounds }, or null. */
     bubble: (win) => {
       const b = bubbles.get(win);
@@ -3182,6 +3298,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     menuTemplate,
     highlightAt,
     partAt,
+    formAt,
     shortcut,
     siteOfHost,
     adblock,

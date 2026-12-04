@@ -1,0 +1,31 @@
+{
+  "note": "A made-up person for the form fixtures: no real person's data.",
+  "profile": "About me\nName: Maren Ilves.\nHome address: 14 Olive Terrace, 10558 Athens, Greece. I live in Athens.\nEmail: maren.ilves@example.org\nMobile phone: +30 210 555 0147\nWork: data engineer at Brightwater Analytics, Athens, since March 2022.\nWebsite: https://marenilves.example\nGitHub: https://github.example/marenilves\nLanguages: Estonian (native), English (fluent), Greek (intermediate).\nI like short answers and dark themes.",
+  "notes": [
+    "My emergency contact is my brother Tarmo Ilves, phone +372 5550 1288.",
+    "Health: my blood type is O positive. I am allergic to penicillin.",
+    "My family doctor (GP) is Dr. Katerina Sotiriou at Kolonaki Health Center.",
+    "I am vegetarian. On flights I prefer an aisle seat.",
+    "My T-shirt size is M and my shoe size is 39 (EU).",
+    "Japan holiday (tourism): arriving 2027-04-03 and leaving 2027-04-17, staying at Hotel Sakura Garden, 2-4-1 Ueno, Taito-ku, Tokyo.",
+    "In spring I take cetirizine 10 mg daily for hay fever.",
+    "Passport number: X1234567 (renew before 2031).",
+    "Reading group meets on the first Monday of the month at the library.",
+    "The office coffee machine needs descaling every six weeks."
+  ],
+  "documents": [
+    {
+      "title": "Maren Ilves CV.pdf",
+      "chunks": [
+        {
+          "part": "page 1",
+          "text": "Maren Ilves. Data engineer.\nmaren.ilves@example.org · +30 210 555 0147 · Athens, Greece\nLinkedIn: https://www.linkedin.example/in/marenilves\nExperience\nData Engineer, Brightwater Analytics, Athens, March 2022 to present. Built streaming pipelines in Python and Apache Kafka that process 40 million events a day; moved nightly reporting from 6 hours to 35 minutes.\nSoftware Developer, Northpine Labs, Tallinn, July 2019 to February 2022. Wrote REST services in Go and PostgreSQL for a logistics product."
+        },
+        {
+          "part": "page 2",
+          "text": "Education\nMSc Computer Science, University of Tartu, 2019.\nBSc Mathematics, University of Tartu, 2017.\nSkills\nPython (7 years), Go, SQL, Apache Kafka, Apache Spark, Airflow, PostgreSQL, Docker, Kubernetes, Terraform, AWS.\nCertifications\nAWS Certified Data Engineer – Associate (2023).\nLanguages\nEstonian (native), English (C2), Greek (B1)."
+        }
+      ]
+    }
+  ]
+}
