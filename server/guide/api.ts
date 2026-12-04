@@ -68,6 +68,8 @@ const RULES: Rule[] = [
   ['*', /^\/api\/browser\/sessions\//, 'refuse', 'Use the browser tools (browser_open, browser_act, browser_read) for that.'],
   // The user's own browsing (the Browser page) is theirs alone: agents get a page of it only when the user hands it to them (Ask's Do).
   ['*', /^\/api\/browser\/browsing(\/|$)/, 'refuse', 'That is the user’s own browsing, which agents never use. Use the browser tools for the web; the user can hand you a page from the Browser page (Ask, then Do).'],
+  // The cards made from what the user read, and their reviews, show what they browsed.
+  ['*', /^\/api\/study(\/|$)/, 'refuse', 'The Study page’s decks and cards are the user’s own: what they study shows what they read, so agents never use them (the Study page is /study).'],
   // Its bookmarks and extensions are part of it: the user manages them on the Browser page (an extension runs where they are signed in).
   ['*', /^\/api\/browser\/(bookmarks|extensions)(\/|$)/, 'refuse', 'Bookmarks and extensions belong to the user’s own browsing, which agents never use: the user manages them on the Browser page (/browser?panel=bookmarks, where Organize with AI sorts bookmarks into folders, and /browser?panel=extensions).'],
   ['*', /^\/api\/computer\/sessions\//, 'refuse', 'Use the computer tools (computer_screenshot, computer_act) for that.'],

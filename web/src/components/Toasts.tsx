@@ -15,6 +15,7 @@ const TONE: Record<ToastNotice['kind'], { dot: string; text: string }> = {
   done: { dot: 'bg-ok', text: 'text-ok' },
   waiting: { dot: 'bg-warn', text: 'text-warn' },
   failed: { dot: 'bg-err', text: 'text-err' },
+  study: { dot: 'bg-accent', text: 'text-accent' },
 };
 
 function NoticeCard({ t, n }: { t: Toast; n: ToastNotice }) {
