@@ -333,8 +333,8 @@ export function ImageToolsPanel({ job, onClose }: { job: ImageJob; onClose: () =
         )}
         {job.tool === 'upscale' && gate === 'ready' && (
           <div className="flex items-center gap-2">
-            <span className="min-w-0 flex-1 text-[13px] text-fg-2">Make it</span>
-            <Select<string> label="Make it" value={scale} options={SCALES} onChange={setScale} width={100} />
+            <span className="min-w-0 flex-1 text-[13px] text-fg-2">How much larger</span>
+            <Select<string> label="How much larger" value={scale} options={SCALES} onChange={setScale} width={100} />
           </div>
         )}
         {!textual && gate === 'ready' && <Note>Made on this computer with the picture tools: nothing is sent anywhere.</Note>}

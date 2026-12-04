@@ -407,7 +407,7 @@ Right-click a picture to copy the words in it, translate them, take its backgrou
 - **Copy text in image** reads the words and copies them. They show in reading order, with **Copy** and **Translate**. **Language of the text** is **Auto** at first, which works out the alphabet from the words and the page's language; if it gets it wrong, pick **Latin letters, Chinese, Japanese**, **Greek**, **Cyrillic**, **Arabic** or **Korean**.
 - **Translate text in image** reads the words the same way and puts the translation under them, into the language you translate pages into. **Translate into** tries another one, and **Copy translation** copies it. Only the words, never the picture, go to the [helper model](/guide/agents-models#choose-the-helper-model), and the line under the translation says which.
 - **Remove background** keeps the picture's subject on a see-through background.
-- **Make larger** makes the picture 2× or 4× larger, its detail drawn in sharply (**Make it**). Pictures over 4,096 pixels on a side are not offered it.
+- **Make larger** makes the picture 2× or 4× larger, its detail drawn in sharply (**How much larger**). Pictures over 4,096 pixels on a side are not offered it.
 
 Under a new picture are **Copy**, **Save to a project** (the project and folder picked beside **Save**, with the page as the place it came from; with no project picked, your files with none) and **Download**.
 
