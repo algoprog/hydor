@@ -17,7 +17,7 @@ import { FIND_PLACES, matchItem, matchStrength, queryAffinity, queryWords, usage
 import { DEFAULT_ASSISTANT } from '@shared/assistants';
 import type { SessionSummary } from '@shared/types';
 import { api } from '../../lib/api';
-import { MOD, basename, bytes, dirname, markRuns, tildify, timeAgo } from '../../lib/format';
+import { MOD, ago, basename, bytes, dirname, markRuns, tildify, timeAgo } from '../../lib/format';
 import { go, openFile, sessionPath } from '../../lib/nav';
 import { useApp, useSessions, useUI } from '../../lib/store';
 import { AgentIcon } from '../../components/AgentIcon';
@@ -215,7 +215,7 @@ function browsingEntry(b: FoundBrowsing, home?: string): Entry {
       hint: at,
       body: b.line,
       facts: [
-        ['Read', at],
+        ['Read', ago(b.at)],
         ['Address', plainAddress(b.url ?? '')],
       ],
       opens: 'Opens the page in a new tab of your browser',
@@ -922,7 +922,7 @@ function Preview({ hit, q, onOpen }: { hit: Hit | null; q: string; onOpen: () =>
         <div className="rounded-xl bg-bg-2 px-3 py-2.5 text-[13px] leading-relaxed text-fg-2">{hit.label}</div>
       ) : (
         e.body && (
-          <div translate={e.own ? 'no' : undefined} className={cx('line-clamp-[12] text-[13px] leading-relaxed text-fg-2', e.own ? 'break-all' : 'whitespace-pre-wrap')}>
+          <div translate={e.own ? 'no' : undefined} className={cx('line-clamp-[12] text-[13px] leading-relaxed text-fg-2', e.own ? (/\s/.test(e.body.trim()) ? 'break-words' : 'break-all') : 'whitespace-pre-wrap')}>
             {e.body}
           </div>
         )

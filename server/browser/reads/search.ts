@@ -7,7 +7,6 @@ import { allWords, anyWords } from '../../memory/search.ts';
 import { fuse } from '../fuse.ts';
 import { browsingAlike } from '../meaning.ts';
 import { readVisible } from '../rememberable.ts';
-import { snippet } from '../ai-sites/store.ts';
 import { readsPrefs } from './switch.ts';
 import { READ_FTS, readTables, unpack } from './store.ts';
 
@@ -59,6 +58,26 @@ export function wordPassages(db: DB, q: string, limit = CANDIDATES * 2): { pid: 
   return [...all, ...run(anyWords(q)).filter((r) => !seen.has(r.pid))];
 }
 
+/**
+ * A line of the passage that begins a few words before the first word of the query it holds: the address bar shows only the
+ * first ninety or so characters of it, so the words found must be near its start (the search box shows the rest).
+ */
+export function lineAround(body: string, q: string, size = 180): string {
+  const flat = body.replace(/\s+/g, ' ').trim();
+  const low = flat.toLowerCase();
+  const at = q
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((w) => w.length > 2)
+    .map((w) => low.indexOf(w))
+    .filter((i) => i >= 0)
+    .sort((a, b) => a - b)[0];
+  const from = at === undefined || at < 16 ? 0 : flat.lastIndexOf(' ', at - 12) + 1;
+  const cut = flat.slice(from);
+  const text = cut.length > size ? `${cut.slice(0, cut.lastIndexOf(' ', size - 1) > size / 2 ? cut.lastIndexOf(' ', size - 1) : size - 1)}…` : cut;
+  return from > 0 ? `…${text}` : text;
+}
+
 /** A page once, at its best passage, in the order given. */
 function pages<T extends { rid: number }>(list: T[]): Map<number, T> {
   const out = new Map<number, T>();
@@ -94,7 +113,7 @@ export function searchReadsStaged(db: DB, q: string, o: ReadSearch = {}): { word
       const at = (w ? byId.get(w.pid) : m?.seq !== undefined ? bySeq.get(rid, m.seq) : undefined) as { seq: number; a: number; b: number } | undefined;
       if (!at) continue;
       const body = unpack(r.z).slice(at.a, at.b);
-      out.push({ id: r.id, historyId: r.historyId, url: r.url, title: r.title, readAt: r.readAt, text: body, line: snippet(body, text), seq: at.seq, score: 1 / (1 + i) });
+      out.push({ id: r.id, historyId: r.historyId, url: r.url, title: r.title, readAt: r.readAt, text: body, line: lineAround(body, text), seq: at.seq, score: 1 / (1 + i) });
       if (out.length >= (o.limit ?? 10)) break;
     }
     return out;
