@@ -115,10 +115,12 @@ Hydor gives its agents tools. The agent decides when to call one, and the call i
 | Showing a source, a picture or a video in a reply or a deck | The sites involved, `i.ytimg.com`, `vimeo.com` | The server fetches the cited site's icon and the pictures a reply or deck shows, so your browser doesn't. Those sites see your server's IP address, not your browser. |
 | Pages and slides the agent makes | `cdn.jsdelivr.net`, `unpkg.com`, `cdnjs.cloudflare.com`, `fonts.googleapis.com`, `fonts.gstatic.com`, `tiles.openfreemap.org`, YouTube and Vimeo players | A page may load a chart library, a font, map tiles or a video from these. They sit in a sandboxed frame, and **your browser** makes the requests, so they see your IP address and the page's address. |
 
-`reading_search`, which searches the AI chats you keep (**Keep my chats**, or brought in from an export), runs on your
-computer and calls no host. It is offered to your agents once a site keeps its chats or some are kept, and they use it
-without asking. What it finds becomes part of the agent's conversation, so it goes to that session's model like anything
-else the agent reads. Private tabs, temporary chats, sites switched off and chats you forgot or cleared are never in it.
+`reading_search`, which searches the AI chats you keep (**Keep my chats**, or brought in from an export) and, once you turn
+on **Remember what pages say**, the pages you read, runs on your computer and calls no host. It is offered to your agents
+once a site keeps its chats, some are kept, or pages are remembered, and they use it without asking. What it finds
+becomes part of the agent's conversation, so it goes to that session's model like anything else the agent reads. Private
+tabs, temporary chats, sites switched off, the kinds of site that are never remembered (mail, banking, health, tax,
+chat apps, password managers, sign-in pages, local addresses) and chats or pages you forgot or cleared are never in it.
 
 
 **Who runs Naget Search.** Naget (`naget.com`), which by its own privacy policy is a project of the Artificial
@@ -149,6 +151,17 @@ or put your own SearXNG first.
 - **AI chat sites.** **Keep my chats** and **Add what Hydor knows** are off at first, a switch for each site (Browser
   settings → AI sites, or the site's padlock); with all of them off nothing is read and nothing is asked for.
   **Clear browsing data → AI chats** deletes the chats kept.
+- **Remember what pages say.** Off at first (Browser settings → Pages). On, the text of the pages you read (30 seconds on
+  one, a quarter scrolled, reader view, or one you highlight, save or put on Read later) is kept in the app's database
+  on your computer, cut into passages, with a vector of each when search by meaning is on, so the address bar and the
+  search box find a page by its words; it is read from the page in front of you, nothing is fetched, no model is asked
+  and nothing is sent anywhere. Never kept: private tabs, pages with a password, card or code field, local and
+  intranet addresses, AI chat sites (kept apart), the list of sites that comes with the app (mail, banking, health,
+  tax, chat apps, password managers, sign-in pages; a site's own switch can turn one of them on, but never a local
+  address or an AI chat site) and the sites you add. A site's padlock switches it off, **Forget this page's text** and
+  **Forget all page text** delete it, and so does removing the page from your history, clearing history for a time
+  range, and the history's own trimming: the words, index entries and vectors go, and nothing of a deleted page stays
+  in the database file. Agents reach it only through `reading_search`, and every route behind its settings refuses them.
 - **You've seen this before.** Off at first (Browser settings → Pages → **Show “You’ve seen this before”**). While it is
   on, the title, description and first words of the page you are looking at (never in a private tab, never on search
   results or on the sites that are never remembered) are made into a vector by the model on your computer and compared

@@ -8,10 +8,11 @@
 // bookmarks the page.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Clock, Globe, Info, Lock, LockOpen, PanelTop, Search, Sparkles, Star, WandSparkles } from 'lucide-react';
+import { Clock, FileText, Globe, Info, Lock, LockOpen, PanelTop, Search, Sparkles, Star, WandSparkles } from 'lucide-react';
 import { matchShortcut, type BrowserTab, type Suggestion } from '@shared/browser';
 import { MOD } from '../../lib/format';
 import { cx, Kbd } from '../../components/ui';
+import { ago } from '../../lib/format';
 import { askAgent, desktopBrowser, ENGINE_NAMES, forgetAddress, goTo, shownAddress, suggest, switchTab, useTabState, usePrefs, zoomPercent } from './browsing';
 import { AdBlockButton } from './AdBlock';
 import { useAskMode } from './BrowserAsk';
@@ -34,9 +35,14 @@ interface Row {
   text?: string;
   /** Found by what it is about, not by the words typed: nothing in it is marked. */
   meaning?: boolean;
+  /** For a page you read (Remember what pages say): the line of it that matched, and when you read it. */
+  passage?: string;
+  readAt?: number;
 }
 
 const ROW = 34;
+/** A page you read has a second line, the passage that matched. */
+const PAGE_ROW = 52;
 const stripScheme = (x: string) => x.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').replace(/^www\./i, '');
 const escapeRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -59,7 +65,7 @@ function Marked({ text, words }: { text: string; words: string[] }) {
   );
 }
 
-const ICONS: Record<Row['kind'], typeof Globe> = { tab: PanelTop, bookmark: Star, history: Clock, url: Globe, search: Search, ask: Sparkles, askpage: Sparkles, shortcut: Search };
+const ICONS: Record<Row['kind'], typeof Globe> = { tab: PanelTop, bookmark: Star, history: Clock, page: FileText, url: Globe, search: Search, ask: Sparkles, askpage: Sparkles, shortcut: Search };
 
 /** An address as its site and the rest of it (what the box shows at rest); an address that is not a web one is all one. */
 function splitAddress(url: string): { site: string; rest: string } {
@@ -132,6 +138,7 @@ export function Omnibox({
     found.forEach((i, n) => {
       if (i.kind === 'search') out.push({ id: `s${n}`, kind: 'search', title: i.text, text: i.text });
       else if (i.kind === 'tab') out.push({ id: `t${i.tab}`, kind: 'tab', title: i.title || i.url, url: i.url, tab: i.tab });
+      else if (i.kind === 'page') out.push({ id: `r${n}`, kind: 'page', title: i.title || i.url, url: i.url, passage: i.passage, readAt: i.readAt });
       else out.push({ id: `${i.kind[0]}${n}`, kind: i.kind, title: i.title || i.url, url: i.url, ...('meaning' in i && i.meaning ? { meaning: true } : {}) });
     });
     // As many as fit on the screen without scrolling, some of your pages and some of the engine's among them; asking an agent stays last.
@@ -139,7 +146,9 @@ export function Omnibox({
     const tail: Row[] = [];
     if (onAskPage) tail.push({ id: 'askpage', kind: 'askpage', title: q, text: q });
     tail.push({ id: 'ask', kind: 'ask', title: q, text: q });
-    return [...fitRows(out, Math.max(1, fit - tail.length)), ...tail];
+    // A page you read takes a row and a half.
+    const taller = Math.ceil(out.filter((r) => r.kind === 'page').length / 2);
+    return [...fitRows(out, Math.max(1, fit - tail.length - taller)), ...tail];
   }, [q, result, prefs?.shortcuts, at?.room, !!onAskPage]); // eslint-disable-line react-hooks/exhaustive-deps
   const words = useMemo(() => q.split(/\s+/).filter((w) => w.length > 0), [q]);
   const fill = (r: Row) => (r.kind === 'ask' || r.kind === 'askpage' || r.kind === 'search' ? (r.text ?? '') : r.kind === 'shortcut' ? q : shownAddress(r.url));
@@ -388,7 +397,7 @@ function RowView({ r, active, words, engine, onHover, onPick }: { r: Row; active
   const doing = useAskMode((s) => s.mode) === 'do';
   const Icon = r.kind === 'askpage' && doing ? WandSparkles : ICONS[r.kind];
   return (
-    <div role="option" aria-selected={active} onMouseMove={onHover} onClick={onPick} style={{ height: ROW }} className={cx('flex cursor-default items-center gap-2.5 rounded-lg px-2.5 text-[13.5px]', active ? 'bg-bg-3' : '')}>
+    <div role="option" aria-selected={active} onMouseMove={onHover} onClick={onPick} style={{ height: r.kind === 'page' ? PAGE_ROW : ROW }} className={cx('flex cursor-default items-center gap-2.5 rounded-lg px-2.5 text-[13.5px]', active ? 'bg-bg-3' : '')}>
       <Icon size={15} className={cx('shrink-0', r.kind === 'ask' || r.kind === 'askpage' || r.kind === 'shortcut' ? 'text-accent' : 'text-fg-3')} />
       {r.kind === 'ask' ? (
         <span className="min-w-0 flex-1 truncate">
@@ -416,6 +425,25 @@ function RowView({ r, active, words, engine, onHover, onPick }: { r: Row; active
           </span>
           {r.id === 'typed' && <span className="shrink-0 text-[12px] text-fg-3">Search {engine}</span>}
         </>
+      ) : r.kind === 'page' ? (
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
+          <div className="flex min-w-0 items-baseline gap-2.5">
+            <span translate="no" className="min-w-0 shrink truncate">
+              <Marked text={r.title} words={words} />
+            </span>
+            {r.url && r.url !== r.title && (
+              <span translate="no" className="min-w-0 flex-1 truncate text-[12.5px] text-fg-3">
+                <Marked text={stripScheme(r.url)} words={words} />
+              </span>
+            )}
+          </div>
+          <div className="flex min-w-0 items-baseline gap-2 text-[12px] text-fg-3">
+            <span translate="no" className="min-w-0 flex-1 truncate">
+              <Marked text={r.passage ?? ''} words={words} />
+            </span>
+            <span className="shrink-0">{`You read it ${ago(r.readAt)}`}</span>
+          </div>
+        </div>
       ) : (
         <>
           <span translate="no" className="min-w-0 shrink truncate">

@@ -77,6 +77,7 @@ const WEIGHT: Record<Group, number> = {
   Bookmarks: 0.85,
   Downloads: 0.7,
   'AI chats': 0.7,
+  'Pages you read': 0.65,
   'In messages': 0.6,
 };
 /** Rows a group shows before "more". */
@@ -104,10 +105,10 @@ const PLACES: Record<FindPlace, { label: string; icon: ReactNode; groups: Group[
   actions: { label: 'Go to and actions', icon: <Compass size={15} />, groups: ['Go to', 'Actions'] },
   guide: { label: 'Guide', icon: <BookOpen size={15} />, groups: ['Guide'] },
   // Your own browser, in the desktop app.
-  browsing: { label: 'Browser', icon: <Globe size={15} />, groups: ['History', 'Bookmarks', 'Downloads', 'AI chats'] },
+  browsing: { label: 'Browser', icon: <Globe size={15} />, groups: ['History', 'Bookmarks', 'Downloads', 'AI chats', 'Pages you read'] },
 };
 /** Your browsing's groups: what is found there is never counted as picked (nothing typed is kept for it). */
-const BROWSING_GROUPS = new Set<Group>(['History', 'Bookmarks', 'Downloads', 'AI chats']);
+const BROWSING_GROUPS = new Set<Group>(['History', 'Bookmarks', 'Downloads', 'AI chats', 'Pages you read']);
 const PLACE_OF = Object.fromEntries(FIND_PLACES.flatMap((p) => PLACES[p].groups.map((g) => [g, p]))) as Record<Group, FindPlace>;
 
 /** Whether results of a group show, with these places picked (none: everywhere). */
@@ -203,6 +204,23 @@ function browsingEntry(b: FoundBrowsing, home?: string): Entry {
       opens: 'Opens the chat in your browser’s AI chats',
       run: () => go(`/browser?panel=chats&chat=${encodeURIComponent(b.id)}`),
     };
+  if (b.kind === 'page')
+    return {
+      id: `read:${b.id}`,
+      group: 'Pages you read',
+      own: true,
+      icon: <FileText size={15} />,
+      title: b.title,
+      where: siteOf(b.url ?? ''),
+      hint: at,
+      body: b.line,
+      facts: [
+        ['Read', at],
+        ['Address', plainAddress(b.url ?? '')],
+      ],
+      opens: 'Opens the page in a new tab of your browser',
+      run: open(b.url ?? ''),
+    };
   if (b.kind === 'history')
     return {
       id: `hist:${b.id}`,
@@ -256,6 +274,18 @@ function browsingEntry(b: FoundBrowsing, home?: string): Entry {
     run: () => (b.path ? showDownload(b.path) : b.url ? open(b.url)() : undefined),
   };
 }
+
+/** Shown in Pages you read while Remember what pages say is off. */
+const readsOffEntry = (): Entry => ({
+  id: 'reads:off',
+  group: 'Pages you read',
+  icon: <FileText size={15} />,
+  title: 'Remember what pages say is off',
+  hint: 'Off',
+  body: 'Turn it on and Hydor keeps the words of the pages you read, on this computer, so you can find a page by what it said.',
+  opens: 'Opens Browser settings, where you can turn it on',
+  run: () => go('/browser?panel=settings'),
+});
 
 interface Found {
   top: Hit | null;
@@ -377,6 +407,8 @@ function rank(q: string, all: Entry[], sessions: SessionSummary[], server: FindR
   const top = ranked[0] ?? null;
   const groups = new Map<Group, Hit[]>();
   for (const h of ranked.slice(1)) groups.set(h.entry.group, [...(groups.get(h.entry.group) ?? []), h]);
+  // Remember what pages say is off: say so under the Browser's own results, with the way to turn it on.
+  if (server?.readsOn === false && shows(places, 'Pages you read') && (places.includes('browsing') || groups.has('History') || ranked[0]?.entry.group === 'History')) groups.set('Pages you read', [{ entry: readsOffEntry(), score: 0 }]);
   return { top, groups: [...groups.entries()].map(([group, hits]) => ({ group, hits })) };
 }
 

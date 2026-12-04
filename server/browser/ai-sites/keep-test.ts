@@ -342,8 +342,8 @@ test('reading_search: the exchanges kept, with site, title and date; offered onc
   assert.equal(readingOffered(db), true, 'kept chats stay searchable with the switches off');
   const tool = readingSearchTool(db);
   assert.equal(tool.annotations?.readOnlyHint, true);
-  assert.deepEqual((tool.inputSchema as { properties: { kind: { enum: string[] } } }).properties.kind.enum, ['chats']);
-  assert.ok(!/\bpages?\b/i.test(tool.description), 'pages read are not offered yet');
+  assert.deepEqual((tool.inputSchema as { properties: { kind: { enum: string[] } } }).properties.kind.enum, ['chats', 'pages']);
+  assert.match(tool.description, /own reading/);
   const out = String(await tool.run({ query: 'sour dough', kind: 'chats', limit: 5 }, ctx));
   assert.match(out, /Claude · “Sourdough timing” · 3 December 2026 · https:\/\/claude\.ai\/chat\//);
   assert.match(out, /You: Can I go longer\?\n\nClaude: Up to a day, but it gets sour\./);

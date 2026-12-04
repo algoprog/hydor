@@ -69,6 +69,45 @@ const TYPED_TEXT = `(() => { try {
   return false;
 } catch (e) { return true; } })()`;
 
+/** The code that reads a page's visible text (Tab.readable), also run by the offline test of Remember what pages say (scripts/browser-read-eval/). */
+export const readableScript = (max: number): string => `(() => {
+      const out = []; let line = ''; let size = 0;
+      const skip = new Set(['SCRIPT','STYLE','NOSCRIPT','TEMPLATE','SVG','CANVAS','OBJECT','HEAD','SELECT']);
+      const flush = () => { const t = line.replace(/\\s+/g, ' ').trim(); if (t) { out.push(t); size += t.length; } line = ''; };
+      const here = location.origin;
+      const walk = (n, depth) => {
+        if (size > ${max} || depth > 200) return;
+        if (n.nodeType === 3) { line += n.nodeValue; return; }
+        if (n.nodeType !== 1 && n.nodeType !== 11) return;
+        const el = n;
+        if (n.nodeType === 1) {
+          if (skip.has(el.tagName)) return;
+          if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') return;
+          const cs = getComputedStyle(el);
+          if (cs.display === 'none' || cs.visibility === 'hidden') return;
+          var block = /^(block|flex|grid|list-item|table|table-row|flow-root|table-caption)$/.test(cs.display) || /^(H[1-6]|P|LI|TR|BR|PRE|BLOCKQUOTE)$/.test(el.tagName);
+          if (block) flush();
+          const h = /^H([1-6])$/.exec(el.tagName); if (h) line += '#'.repeat(+h[1]) + ' ';
+          if (el.tagName === 'LI') line += '- ';
+          if (el.tagName === 'IMG' && el.alt) line += ' [image: ' + el.alt + '] ';
+          if (el.tagName === 'IFRAME') { try { if (el.contentDocument && el.contentDocument.body) walk(el.contentDocument.body, depth + 1); } catch (e) {} }
+        }
+        const kids = el.shadowRoot ? el.shadowRoot.childNodes : el.childNodes;
+        for (const c of kids) walk(c, depth + 1);
+        if (n.nodeType === 1) {
+          if (el.tagName === 'A' && el.href && /^https?:/.test(el.href)) {
+            const u = el.href.startsWith(here) ? el.href.slice(here.length) || '/' : el.href;
+            if (u.length < 200 && !line.includes(u)) line += ' (' + u + ')';
+          }
+          if (el.tagName === 'TD' || el.tagName === 'TH') line += ' | ';
+          if (block) flush();
+        }
+      };
+      if (document.body) walk(document.body, 0);
+      flush();
+      return out.join('\\n').slice(0, ${max});
+    })()`;
+
 export class Tab {
   url = 'about:blank';
   title = '';
@@ -712,43 +751,7 @@ export class Tab {
 
   /** The page's readable text: headings, paragraphs, lists, tables, and where links go. */
   readable(max = 200_000): Promise<string> {
-    return this.evaluate<string>(`(() => {
-      const out = []; let line = ''; let size = 0;
-      const skip = new Set(['SCRIPT','STYLE','NOSCRIPT','TEMPLATE','SVG','CANVAS','OBJECT','HEAD','SELECT']);
-      const flush = () => { const t = line.replace(/\\s+/g, ' ').trim(); if (t) { out.push(t); size += t.length; } line = ''; };
-      const here = location.origin;
-      const walk = (n, depth) => {
-        if (size > ${max} || depth > 200) return;
-        if (n.nodeType === 3) { line += n.nodeValue; return; }
-        if (n.nodeType !== 1 && n.nodeType !== 11) return;
-        const el = n;
-        if (n.nodeType === 1) {
-          if (skip.has(el.tagName)) return;
-          if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') return;
-          const cs = getComputedStyle(el);
-          if (cs.display === 'none' || cs.visibility === 'hidden') return;
-          var block = /^(block|flex|grid|list-item|table|table-row|flow-root|table-caption)$/.test(cs.display) || /^(H[1-6]|P|LI|TR|BR|PRE|BLOCKQUOTE)$/.test(el.tagName);
-          if (block) flush();
-          const h = /^H([1-6])$/.exec(el.tagName); if (h) line += '#'.repeat(+h[1]) + ' ';
-          if (el.tagName === 'LI') line += '- ';
-          if (el.tagName === 'IMG' && el.alt) line += ' [image: ' + el.alt + '] ';
-          if (el.tagName === 'IFRAME') { try { if (el.contentDocument && el.contentDocument.body) walk(el.contentDocument.body, depth + 1); } catch (e) {} }
-        }
-        const kids = el.shadowRoot ? el.shadowRoot.childNodes : el.childNodes;
-        for (const c of kids) walk(c, depth + 1);
-        if (n.nodeType === 1) {
-          if (el.tagName === 'A' && el.href && /^https?:/.test(el.href)) {
-            const u = el.href.startsWith(here) ? el.href.slice(here.length) || '/' : el.href;
-            if (u.length < 200 && !line.includes(u)) line += ' (' + u + ')';
-          }
-          if (el.tagName === 'TD' || el.tagName === 'TH') line += ' | ';
-          if (block) flush();
-        }
-      };
-      if (document.body) walk(document.body, 0);
-      flush();
-      return out.join('\\n').slice(0, ${max});
-    })()`);
+    return this.evaluate<string>(readableScript(max));
   }
 
   // ---- acting ----------------------------------------------------------------------------------------

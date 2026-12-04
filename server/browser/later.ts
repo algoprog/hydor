@@ -7,6 +7,7 @@ import type { LaterItem } from '../../shared/browser.ts';
 import { HttpError } from '../auth.ts';
 import { kvGet, kvSet, type DB } from '../db.ts';
 import type { Deps } from '../features/types.ts';
+import { readSignal } from './reads/signal.ts';
 
 const KEY = 'browser.later';
 export const MAX_LATER = 2000;
@@ -84,7 +85,12 @@ export function removeLater(db: DB, id: string): LaterItem[] {
 export function laterRoutes(d: Deps) {
   const { app, db } = d;
   app.get('/api/browser/browsing/later', async () => ({ items: loadLater(db) }));
-  app.post('/api/browser/browsing/later', async (req) => addLater(db, B(req)));
+  app.post('/api/browser/browsing/later', async (req) => {
+    const r = addLater(db, B(req));
+    // A page set aside counts as read (Remember what pages say, when it is on).
+    readSignal(r.item.url, 'later');
+    return r;
+  });
   app.patch('/api/browser/browsing/later/:id', async (req) => ({ items: markLater(db, (req.params as { id: string }).id, B(req).read) }));
   app.delete('/api/browser/browsing/later/:id', async (req) => ({ items: removeLater(db, (req.params as { id: string }).id) }));
 }

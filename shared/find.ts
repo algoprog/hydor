@@ -169,7 +169,7 @@ export interface FoundNote {
  * nothing else of these).
  */
 export interface FoundBrowsing {
-  kind: 'history' | 'bookmark' | 'download' | 'chat';
+  kind: 'history' | 'bookmark' | 'download' | 'chat' | 'page';
   /** The history entry's, the download's or the chat's number, or the bookmark's id. */
   id: string;
   title: string;
@@ -183,7 +183,7 @@ export interface FoundBrowsing {
   failed?: boolean;
   /** A bookmark's folders, by name ("Recipes › Soups"). */
   folder?: string;
-  /** A chat's site ("ChatGPT", "Claude (export)") and the words found in it. */
+  /** A chat's site ("ChatGPT", "Claude (export)") and the words found in it; a page read: the line of the passage that matched (`at` is the day it was read). */
   site?: string;
   line?: string;
 }
@@ -199,6 +199,8 @@ export interface FindResponse {
   notes: FoundNote[];
   /** Your own browsing: pages, bookmarks and downloads (asked for with `browsing=1`; never for an agent's call). */
   browsing?: FoundBrowsing[];
+  /** Whether Remember what pages say is on (with `browsing=1`): the box says so in its Pages you read group when it is off. */
+  readsOn?: boolean;
 }
 
 // ---- where it looks -------------------------------------------------------------------------------

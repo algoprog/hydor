@@ -3,23 +3,26 @@
 // in the background a batch at a time, the newest history first. What is embedded is only what you would read in a
 // list: a page's title and its address without scheme or query string, a bookmark's title, address and folder, a
 // download's file name and the site it came from; each highlight (its page's title, the words and the note: You've seen this
-// before finds them); and each exchange of the AI chats kept (ai-sites/store.ts). These vectors are private to this file's table (`browser_vectors`): they are never put in the vectors the app finds its own
-// things by (find_vectors), and of them agents reach only the AI chats', through reading_search. A vector goes when what
-// it is of goes (a page removed or cleared from the history, a bookmark deleted, a download cleared, a chat forgotten),
-// and a changed title is embedded again.
+// before finds them); each exchange of the AI chats kept (ai-sites/store.ts); and each passage of the pages read
+// (reads/store.ts). These vectors are private to this file's table (`browser_vectors`): they are never put in
+// the vectors the app finds its own things by (find_vectors), and of them agents reach only the AI chats' and the pages' read,
+// through reading_search. A vector goes when what it is of goes (a page removed or cleared from the history, a bookmark
+// deleted, a download cleared, a chat forgotten, a page's text forgotten, a highlight deleted), and a changed title is embedded again.
 import crypto from 'node:crypto';
 import type { BookmarkNode } from '../../shared/browser.ts';
 import type { DB } from '../db.ts';
 import { embed, meaningOn, meaningReady, requestVector } from '../memory/embed.ts';
 import { BYTES, bulkStats, quantize, queryTable, scale, scoreAt, VECTOR_MODEL, type ScanStats } from '../memory/vectors.ts';
 import { chatChunkText, missingChatChunks } from './ai-sites/chunks.ts';
+import { missingPassages, passageEmbedText } from './reads/store.ts';
+import { readsOn } from './reads/switch.ts';
 import { loadBookmarks } from './bookmarks.ts';
 import { downloadsTable } from './downloads.ts';
 import { table as highlightsTable } from './highlights.ts';
 import { table as historyTable } from './history.ts';
 
-export type BrowsingKind = 'history' | 'bookmark' | 'download' | 'chat' | 'highlight';
-export const BROWSING_KINDS: BrowsingKind[] = ['history', 'bookmark', 'download', 'chat', 'highlight'];
+export type BrowsingKind = 'history' | 'bookmark' | 'download' | 'chat' | 'passage' | 'highlight';
+export const BROWSING_KINDS: BrowsingKind[] = ['history', 'bookmark', 'download', 'chat', 'passage', 'highlight'];
 
 /** Characters of an item that are embedded. */
 const TEXT_MAX = 300;
@@ -66,6 +69,9 @@ interface Coded {
 type Codes = Map<BrowsingKind, Map<string, Coded>>;
 const ready = new WeakSet<DB>();
 const caches = new WeakMap<DB, Codes>();
+
+/** Makes the table when it is not there yet (for the stores that look at their vectors before anything was embedded). */
+export const vectorTable = (db: DB) => table(db);
 
 function table(db: DB) {
   if (ready.has(db)) return;
@@ -210,6 +216,7 @@ function missing(db: DB, limit: number): Item[] {
     for (const r of hs) out.push({ kind: 'highlight', ref: r.id, text: highlightText(r) });
   }
   if (out.length < limit) for (const c of missingChatChunks(db, VECTOR_MODEL, limit - out.length)) out.push({ kind: 'chat', ref: c.ref, text: c.text });
+  if (out.length < limit) for (const c of missingPassages(db, VECTOR_MODEL, limit - out.length)) out.push({ kind: 'passage', ref: c.ref, text: c.text });
   return out;
 }
 
@@ -228,6 +235,7 @@ function stillThere(db: DB, items: Item[]): (it: Item) => boolean {
       const r = lights.get(it.ref) as { title: string; text: string; note: string } | undefined;
       return !!r && highlightText(r) === it.text;
     }
+    if (it.kind === 'passage') return passageEmbedText(db, it.ref) === it.text;
     if (it.kind === 'bookmark') return marks?.get(it.ref)?.text === it.text;
     if (it.kind === 'history') {
       const r = hist.get(Number(it.ref)) as { url: string; title: string } | undefined;
@@ -243,7 +251,7 @@ export const waitingCount = (db: DB, max = BATCH) => missing(db, max).length;
 
 /** How many items of each kind have a vector. */
 export function browserVectorCounts(db: DB): Record<BrowsingKind, number> {
-  return { history: codes(db, 'history').size, bookmark: codes(db, 'bookmark').size, download: codes(db, 'download').size, chat: codes(db, 'chat').size, highlight: codes(db, 'highlight').size };
+  return { history: codes(db, 'history').size, bookmark: codes(db, 'bookmark').size, download: codes(db, 'download').size, chat: codes(db, 'chat').size, passage: codes(db, 'passage').size, highlight: codes(db, 'highlight').size };
 }
 
 /**
@@ -266,6 +274,9 @@ export async function fillBrowserVectors(db: DB, o: { limit?: number; wait?: boo
   put(db, rows);
   return rows.length;
 }
+
+/** Reads the passages' vectors into memory ahead of the first search (about a third of a second for 100,000 of them). */
+export const warmPassageVectors = (db: DB) => void codes(db, 'passage');
 
 let started = false;
 /**
@@ -296,6 +307,8 @@ export function startBrowserVectors(db: DB) {
     }
   };
   setInterval(() => void tick(), PAUSE_MS).unref();
+  // Once Remember what pages say is on, the passages' vectors are read in a little after the start, not at the first search.
+  setTimeout(() => readsOn(db) && warmPassageVectors(db), 20_000).unref();
 }
 
 // ---- finding ----------------------------------------------------------------------------------------------------

@@ -62,6 +62,10 @@ import { browserSettings, cleanSites } from './settings.ts';
 import { AI_BLOCK_DEFAULT, AI_BLOCK_MAX, AI_BLOCK_MIN } from '../../shared/ai-sites.ts';
 import { aiSiteRoutes, giveHosts } from './ai-sites/routes.ts';
 import { clearSiteMemory } from './site-memory.ts';
+import { readsRoutes } from './reads/routes.ts';
+import { onReadSignal, readSignal } from './reads/signal.ts';
+import { PageReader } from './reads/watch.ts';
+import { keptHistoryIds } from './reads/store.ts';
 import { gatherPages, type AskSource } from './snapshots.ts';
 import { sleepPass, sleepRefusal, type SleepCandidate, type SleepFacts } from './sleep.ts';
 import type { Tab } from './tab.ts';
@@ -163,6 +167,8 @@ export const DEFAULT_PREFS: BrowsingPrefs = {
   aiBlockChars: AI_BLOCK_DEFAULT,
   seenBefore: false,
   seenLevel: 'default',
+  rememberPages: false,
+  rememberNever: [],
   sleepNever: [],
   passwordsSave: true,
   passwordsSuggest: true,
@@ -327,6 +333,8 @@ export function browsingPrefs(db: DB): BrowsingPrefs {
     aiBlockChars: blockChars(v.aiBlockChars) ?? DEFAULT_PREFS.aiBlockChars,
     seenBefore: typeof v.seenBefore === 'boolean' ? v.seenBefore : DEFAULT_PREFS.seenBefore,
     seenLevel: (SEEN_LEVELS as readonly unknown[]).includes(v.seenLevel) ? (v.seenLevel as SeenLevel) : DEFAULT_PREFS.seenLevel,
+    rememberPages: typeof v.rememberPages === 'boolean' ? v.rememberPages : DEFAULT_PREFS.rememberPages,
+    rememberNever: cleanSites(v.rememberNever),
     sleepNever: cleanSites(v.sleepNever),
     passwordsSave: typeof v.passwordsSave === 'boolean' ? v.passwordsSave : DEFAULT_PREFS.passwordsSave,
     passwordsSuggest: typeof v.passwordsSuggest === 'boolean' ? v.passwordsSuggest : DEFAULT_PREFS.passwordsSuggest,
@@ -360,7 +368,7 @@ export function setBrowsingPrefs(db: DB, patch: Record<string, unknown>): Browsi
     next.engine = patch.engine as SearchEngine;
   }
   if (next.engine === 'custom' && !next.customSearch) throw new HttpError(400, 'Give your own search page: a web address with %s where the words go');
-  for (const k of ['suggest', 'spellcheck', 'adblock', 'cookieBanners', 'translateOffer', 'darkPages', 'autoplay', 'importOffered', 'sleepTabs', 'passwordsSave', 'passwordsSuggest', 'siteTweaks', 'seenBefore'] as const) {
+  for (const k of ['suggest', 'spellcheck', 'adblock', 'cookieBanners', 'translateOffer', 'darkPages', 'autoplay', 'importOffered', 'sleepTabs', 'passwordsSave', 'passwordsSuggest', 'siteTweaks', 'rememberPages', 'seenBefore'] as const) {
     if (patch[k] === undefined) continue;
     if (typeof patch[k] !== 'boolean') throw new HttpError(400, `${k} should be true or false`);
     next[k] = patch[k] as boolean;
@@ -378,6 +386,7 @@ export function setBrowsingPrefs(db: DB, patch: Record<string, unknown>): Browsi
   if (patch.translateNeverSites !== undefined) next.translateNeverSites = cleanSites(patch.translateNeverSites);
   if (patch.darkExcept !== undefined) next.darkExcept = cleanSites(patch.darkExcept);
   if (patch.tweaksOffSites !== undefined) next.tweaksOffSites = cleanSites(patch.tweaksOffSites);
+  if (patch.rememberNever !== undefined) next.rememberNever = cleanSites(patch.rememberNever);
   if (patch.serp !== undefined) {
     const r = patch.serp as Record<string, unknown> | null;
     if (!r || typeof r !== 'object' || Array.isArray(r)) throw new HttpError(400, 'serp should be an object: { hideAi, hideSponsored, agents, suggest }');
@@ -891,6 +900,8 @@ export function browsingRoutes(d: Deps) {
     tellDesktop({ type: 'browser-prefs', adblock: p.adblock, allowAds: p.allowAds, cookieBanners: p.cookieBanners, adLists: adListsToUse(p), darkPages: p.darkPages, darkExcept: p.darkExcept, autoplay: p.autoplay, zoom: p.zoom, spellcheck: p.spellcheck, aiGiveHosts: giveHosts(db, aiSites.adapters) });
     // The AI sites' adapters are looked at once a site has a switch on.
     aiSites.start();
+    // The page in front is read once Remember what pages say is on (the clock does nothing while it is off).
+    pageReader.start();
     // The index of site tweaks and search layouts goes with them (and the layouts are looked at, the first time).
     hub.start();
   };
@@ -904,6 +915,20 @@ export function browsingRoutes(d: Deps) {
     // A switch changed, or a site's data was deleted and its switches with it, Fill this form's too.
     changed: () => (tellPrefs(), void offers.recheck(), seenWatch.recheck()),
   });
+  /** Remember what pages say: the page in front is read, when the setting is on and the rules allow (server/browser/reads/). */
+  const pageReader = new PageReader({
+    db,
+    active: () => browserOf(BROWSING_KEY)?.active ?? undefined,
+    // Only a tab the app's window shows now (the desktop says when a view of each tab was last in the window).
+    onScreen: async (t) => {
+      const b = browserOf(BROWSING_KEY);
+      if (!b || !b.chromium.native) return true;
+      const f = (await b.chromium.tabFacts()).find((x) => x.targetId === (t as { liveId?: string }).liveId);
+      return !!f && Date.now() - f.shownAt < 15_000;
+    },
+    changed: () => d.broadcast({ t: 'feature', id: 'reads', data: {} }),
+  });
+  onReadSignal((url, why) => pageReader.signal(url, why));
   /** Site tweaks and clean search results: the index the desktop app's frames ask (server/browser/tweaks-index.ts) and the search layouts. */
   const hub = new TweaksHub(db, () => browsingPrefs(db));
   /**
@@ -1236,7 +1261,7 @@ export function browsingRoutes(d: Deps) {
     // A site taken off Paper mode's list, or put on it: the chips follow at once.
     if (B(req).paperNeverSites !== undefined) void papers.recheck();
     // You've seen this before turned on or off, or its level changed: chips are looked for again, or go.
-    if (B(req).seenBefore !== undefined || B(req).seenLevel !== undefined) seenWatch.recheck();
+    if (B(req).seenBefore !== undefined || B(req).seenLevel !== undefined || B(req).rememberNever !== undefined || B(req).rememberPages !== undefined) seenWatch.recheck();
     return prefs;
   });
 
@@ -1279,7 +1304,10 @@ export function browsingRoutes(d: Deps) {
     const { q, before, limit } = req.query as Record<string, string | undefined>;
     const n = before === undefined || before === '' ? undefined : Number(before);
     if (n !== undefined && !Number.isFinite(n)) throw new HttpError(400, 'before should be a time in milliseconds');
-    return { entries: listHistory(db, { q: q ?? '', before: n, limit: limit === undefined ? undefined : Number(limit) }) };
+    const entries = listHistory(db, { q: q ?? '', before: n, limit: limit === undefined ? undefined : Number(limit) });
+    // Which of these pages have their text kept (Forget this page's text is in their ⋯ menu).
+    const kept = keptHistoryIds(db, entries.map((e) => e.id));
+    return { entries: entries.map((e) => (kept.has(e.id) ? { ...e, kept: true } : e)) };
   });
   app.delete('/api/browser/browsing/history/:id', async (req) => {
     const id = Number(P(req).id);
@@ -1338,12 +1366,15 @@ export function browsingRoutes(d: Deps) {
   // Product pages: the price they publish is recorded on your visits, for its history and alerts (watch/products.ts).
   const shops = new ProductVisits(db, () => browserOf(BROWSING_KEY)?.tabs ?? [], (url) => d.broadcast({ t: 'feature', id: 'watch', data: { product: url } }));
 
+  readsRoutes(d, { changed: () => d.broadcast({ t: 'feature', id: 'reads', data: {} }), cleared: () => pageReader.cleared() });
+
   app.post('/api/browser/browsing/history/clear', async (req) => {
     const since = sinceOf(B(req).since);
     const removed = clearHistory(db, since);
     // The pairs marked Not useful and the counts say when and where you browsed: they go with the history.
     forgetSeen(db, { since });
     dropStats(db, since);
+    pageReader.cleared();
     clearHealth(db, since ?? 0);
     // The prices recorded on your visits are history too, as are the products you had checked and the finished download
     // jobs (the files stay).
@@ -1364,6 +1395,8 @@ export function browsingRoutes(d: Deps) {
     if (history === true) (forgetSeen(db, { since }), dropStats(db, since));
     // The list of what was downloaded goes with the history, for the same time (the files stay where they were saved).
     if (history === true) {
+      // The text of the pages read goes with their history (clearHistory did it); what is open is not kept again at once.
+      pageReader.cleared();
       clearDownloads(db, since);
       clearVisitPrices(db, since);
       clearShopChecks(db, since);
@@ -1512,6 +1545,8 @@ export function browsingRoutes(d: Deps) {
     const t = b?.tabs.find((x) => x.targetId === P(req).id);
     if (!b || !t || t.closed) throw new HttpError(404, 'No such tab');
     if (!/^(https?|file):/i.test(t.url)) throw new HttpError(409, 'That tab shows no page to save');
+    // A page that is saved counts as read (Remember what pages say, when it is on).
+    readSignal(t.url, 'saved');
     const { space, folder } = B(req);
     await t.waitLoad(3000);
     let selected = '';

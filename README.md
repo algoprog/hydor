@@ -314,6 +314,11 @@ On a Mac, the app puts the command on your PATH by itself.
   knows** puts the notes that fit into the message box, for you to edit and send. **Keep my chats** (off at first) keeps
   those conversations on your computer, to search, read and note from, and for your agents to search; the export
   ChatGPT or Claude emails you can bring the older ones ([AI chat sites](docs/guide/07-web.md#ai-chat-sites)).
+- **Search everything you've read** (desktop app, off at first): **Remember what pages say** keeps the words of the pages
+  you read in your own browser, on your computer, so the address bar and the search box find a page by something it said,
+  not only by its title, and your agents can search them too. Mail, banking, health and the like, private tabs and sites
+  you switch off are never kept, **Forget this page's text** and **Forget all page text** delete it, and nothing leaves
+  the computer ([Remember what pages say](docs/guide/07-web.md#remember-what-pages-say)).
 
 **Private and in your control**
 
