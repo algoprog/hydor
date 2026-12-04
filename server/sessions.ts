@@ -2454,10 +2454,10 @@ export class SessionManager extends EventEmitter {
    * limits an Antigravity CLI session counts against; null when it is not known.
    */
   private familyOf(key: string): string | null {
-    // (A running session's: summary() asks for the family itself.)
+    // Read the stored model directly: a waiting session's summary asks for its family through limitKept.
     if (this.acpAccountAgentOf(key) === 'antigravity') return agyGroup(this.lives.get(key)?.adapter.state.model);
     if (agentOfKey(key) !== 'claude') return null;
-    return claudeFamily(this.lives.get(key)?.adapter.state.model ?? this.summary(key)?.model);
+    return claudeFamily(this.lives.get(key)?.adapter.state.model ?? this.row(key)?.model);
   }
 
   /** Whether the account's plan turned that model family away lately ("… requires usage credits"): Claude Code's accounts only. */

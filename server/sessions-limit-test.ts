@@ -119,6 +119,7 @@ function manager(opts: { adapter?: ReturnType<typeof fakeAdapter>; free?: { id: 
     },
     toCredit: async () => false,
     resumeAfterLimit: async () => {},
+    row: () => undefined,
     summary: () => null,
     exists: () => true,
   };
@@ -1456,12 +1457,12 @@ test('beforeResume does not move a Sonnet session whose account is only at a Fab
   assert.equal(await sonnet.beforeResume(KEY), false);
   assert.equal(sonnet.calls.carryOver.length, 0);
   assert.equal(sonnet.takeMoveNote(KEY, 'hi'), '');
-  // Its model is not in the session's state: the summary's one counts.
-  const viaSummary = modelManager('', { usage });
-  (viaSummary.adapter.state as any).model = undefined;
-  viaSummary.m.summary = () => ({ model: 'sonnet' });
-  await viaSummary.beforeResume(KEY);
-  assert.equal(viaSummary.calls.carryOver.length, 0);
+  // Its model is not in the session's state: the stored one counts, without building its summary again.
+  const viaRow = modelManager('', { usage });
+  (viaRow.adapter.state as any).model = undefined;
+  viaRow.m.row = () => ({ model: 'sonnet' });
+  await viaRow.beforeResume(KEY);
+  assert.equal(viaRow.calls.carryOver.length, 0);
   const fable = modelManager('fable', { usage });
   await fable.beforeResume(KEY);
   assert.deepEqual(fable.calls.carryOver, [[KEY, 'a', 'b', 'limit']]);
@@ -1810,6 +1811,54 @@ test('continueAfterLimit answers goal when a goal it carried over continues the 
 });
 
 // ---- limitKept: the account a waiting session does not move to, kept for the sessions moved there -
+
+signedOutTest('a stopped session waiting for a limit can be summarized without recursing, using its stored model', () => {
+  const key = 'claude:00000000-0000-0000-0000-000000000041';
+  const b = addAccount(db, 'claude', 'Personal');
+  const undo = kvTemp('auto_switch', '1');
+  db.prepare('insert into app_sessions (key, agent, model, title) values (?, ?, ?, ?)').run(key, 'claude', 'sonnet', 'Waiting');
+  try {
+    const t = manager();
+    t.m.lives.clear();
+    Object.assign(t.m, {
+      row: proto.row.bind(t.m),
+      summary: proto.summary.bind(t.m),
+      rowToSummary: proto.rowToSummary.bind(t.m),
+      liveState: proto.liveState.bind(t.m),
+      externalState: proto.externalState.bind(t.m),
+      programCount: proto.programCount.bind(t.m),
+      gates: new Map(),
+      timelines: new Map(),
+      queueOf: () => ({}),
+      resumeLookup: () => 123,
+      accountOf: (k: string) => k === key ? undefined : b.id,
+      accountName: proto.accountName.bind(t.m),
+      controlFor: () => ({ refuses: () => false }),
+      lastUsageOf: (_agent: string, id: string | undefined) => id === b.id
+        ? claudeUsageOf([['weekly_all', 50], ['weekly_fable', 100, 'fable']], fableOnly())
+        : usageAt(100),
+    });
+    t.m.landings.set(`claude:${b.id}`, { from: 0, keys: new Set([OTHER]), last: Date.now() });
+    const s = t.m.summary(key);
+    assert.equal(s.live, null);
+    assert.equal(s.resumeAt, 123);
+    assert.equal(s.model, 'sonnet');
+    assert.deepEqual(s.limitKept, { name: 'Personal', sessions: 1 });
+    // A stored model held by that account's full window, or an unknown model, cannot use its remaining room.
+    for (const model of ['fable', null]) {
+      db.prepare('update app_sessions set model = ? where key = ?').run(model, key);
+      assert.equal(t.m.summary(key).limitKept, undefined);
+    }
+    // A running session (including one on API credit) knows its model before the stored row does.
+    t.m.lives.set(key, { adapter: { state: { model: 'sonnet', status: 'idle' }, lastActivity: 0 }, apiCredit: true });
+    assert.equal(t.m.summary(key).apiCredit, true);
+    assert.deepEqual(t.m.summary(key).limitKept, { name: 'Personal', sessions: 1 });
+  } finally {
+    db.prepare('delete from app_sessions where key = ?').run(key);
+    removeAccount(db, b.id, true);
+    undo();
+  }
+});
 
 signedOutTest('limitKept names another account with room that is kept for the sessions moved there lately', async () => {
   const a = addAccount(db, 'claude', 'Work');
@@ -2572,6 +2621,20 @@ function accountManager(agent: 'grok' | 'antigravity') {
     goOn: (keys: string[], how: 'signin' | 'verified' = 'signin', byPerson = true) => proto.continueAfterSignIn.call(t.m, agent, undefined, keys, how, byPerson) as Promise<void>,
   };
 }
+
+test('Antigravity limit times keep the running model group when another group is full', () => {
+  const t = accountManager('antigravity');
+  const at = Date.now() + HOUR;
+  t.m.lastUsageOf = () => ({
+    ok: true,
+    windows: [{ model: 'gemini', usedPercent: 50 }, { model: '3p', usedPercent: 100, resetsAt: at }],
+    limited: { model: '3p', resetsAt: at },
+  });
+  (t.adapter.state as any).model = 'gemini-4-neon';
+  assert.equal(t.m.limitLiftsAt(ACP_KEY), null, 'the Gemini group still has room');
+  (t.adapter.state as any).model = 'claude-sonnet-5-5';
+  assert.equal(t.m.limitLiftsAt(ACP_KEY), at, 'the other models wait for their own group');
+});
 
 /** Antigravity CLI's control with a made-up reading in place of the program's (which is never started here). */
 function reading(u: Record<string, unknown>, meanwhile?: () => void) {
