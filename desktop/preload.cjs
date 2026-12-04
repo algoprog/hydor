@@ -247,6 +247,18 @@ if (own) {
       adblockUpdate: () => ipcRenderer.invoke('hydor:browser-adblock-update'),
       /** Shows what a search page's lists hid, dimmed in place, or hides it again (the chip in the address bar): whether it was done. */
       serpReveal: (target, on) => ipcRenderer.invoke('hydor:browser-serp-reveal', { target: String(target), on: !!on }),
+      /** Change this site…: the map of your own tab's page (its structure, never its text), as it is without the tweak `without`; null when there is none (an agent's tab, a private one, not a web page). */
+      pageMap: (target, options) => ipcRenderer.invoke('hydor:browser-tweak-map', { target: String(target), options: options && options.without ? { without: String(options.without) } : {} }),
+      /** Tries a draft's rules (shared/tweaks.ts, compiled) on that tab only, in place of an earlier trial: { counts, shares, refused } (a rule that hides more than 60% of the page is taken out), or null. */
+      tweakTrial: (target, rules, options) => ipcRenderer.invoke('hydor:browser-tweak-trial', { target: String(target), rules, options: options && options.without ? { without: String(options.without) } : {} }),
+      /** Takes the trial out of the tab. */
+      tweakUndo: (target) => ipcRenderer.invoke('hydor:browser-tweak-undo', { target: String(target) }),
+      /** Pick what to hide, on that tab: the page is dimmed and the part under the pointer ringed; { selector, what, chain } of what is picked, or null. `words`: { hint }, the line shown over the page. */
+      tweakPick: (target, words) => ipcRenderer.invoke('hydor:browser-tweak-pick', { target: String(target), words: { hint: String((words && words.hint) || '') } }),
+      /** A key for the picker typed in this page: 'ArrowUp', 'ArrowDown', 'Enter', 'Escape'. */
+      tweakPickKey: (target, key) => ipcRenderer.invoke('hydor:browser-tweak-pick-key', { target: String(target), key: String(key) }),
+      /** Ends the picking, with nothing picked. */
+      tweakPickStop: (target) => ipcRenderer.invoke('hydor:browser-tweak-pick-stop', { target: String(target) }),
       /** Shows a downloaded file in the system's file manager (a file in your home folder). */
       showFile: (path) => ipcRenderer.invoke('hydor:browser-show-file', String(path)),
     },

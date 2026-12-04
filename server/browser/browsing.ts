@@ -42,6 +42,7 @@ import { PageTranslations, translateRoutes } from './translate.ts';
 import { highlightRoutes } from './highlights-routes.ts';
 import { blockedMatcher } from './serp.ts';
 import { serpRoutes, TweaksHub } from './serp-routes.ts';
+import { tweakRoutes } from './tweaks-routes.ts';
 import { clearHealth, recordHealth } from './tweaks-health.ts';
 import { imageToolRoutes } from './image-tools.ts';
 import { clearShopChecks } from './product/store.ts';
@@ -1277,8 +1278,9 @@ export function browsingRoutes(d: Deps) {
     changed: () => d.broadcast({ t: 'feature', id: 'apps', data: { data: { app: READING_LIST, collection: 'papers' } } }),
   });
   paperRoutes(d, papers);
-  // Clean search results, and the machinery of site tweaks (the counts tabs report, the switches).
-  serpRoutes(d, hub, browsingPrefs, setBrowsingPrefs);
+  // Change this site… and the picker (your own tweaks, a source of the index), then clean search results and the machinery of site
+  // tweaks (the list, the counts tabs report, the switches).
+  serpRoutes(d, hub, browsingPrefs, setBrowsingPrefs, tweakRoutes(d, hub));
   imageToolRoutes(d);
   // Fill this form from my documents: a long form gets the address bar's chip (forms-offer.ts), and the column fills it.
   const forms = new Forms(db);

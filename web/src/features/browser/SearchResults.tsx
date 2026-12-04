@@ -3,16 +3,18 @@
 // this page keeps the lists with the server and shows what the app counted.
 import { useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
-import { Plus } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import type { SerpMode, SerpState } from '@shared/serp';
+import type { TweakInfo } from '@shared/tweaks';
 import type { BrowserTab } from '@shared/browser';
 import { api, del, enc, post, put } from '../../lib/api';
 import { toast, toastError, useToasts } from '../../lib/store';
-import { Button, cx, inputCls, Switch, Throbber } from '../../components/ui';
+import { Button, cx, IconButton, inputCls, Switch, Throbber } from '../../components/ui';
 import { Group, Row } from '../settings/kit';
 import { LOCALE } from '../../i18n/locale';
 import { desktopBrowser, savePrefs, usePrefs, useTabState } from './browsing';
 import { Chips } from './TranslationSettings';
+import { changeTweak, listTweaks, removeTweak, useTweakChanges } from './tweaks';
 
 // ---- the lists and the switches, as the server has them ----------------------------------------------------------
 
@@ -252,17 +254,53 @@ export function SearchResultsGroup() {
   );
 }
 
-/** The Site tweaks group: one switch for everything that changes how a site looks or works inside a page (the padlock has one for each site). */
+/** The sites a tweak is for, from its address patterns. */
+const sitesOf = (t: TweakInfo) => [...new Set(t.matches.map((m) => m.replace(/^[a-z*]+:\/\//, '').replace(/\/.*$/, '')))].join(', ');
+
+/**
+ * The Site tweaks group: one switch for everything that changes how a site looks or works inside a page (the padlock has one for each
+ * site), then every tweak of your own (Change this site…), each with its switch and Delete.
+ */
 export function SiteTweaksGroup() {
   const prefs = usePrefs((s) => s.prefs);
+  const [mine, setMine] = useState<TweakInfo[] | null>(null);
+  const changes = useTweakChanges((s) => s.n);
+  useEffect(() => {
+    let live = true;
+    listTweaks().then(
+      (r) => live && setMine(r.tweaks.filter((t) => t.source === 'words' || t.source === 'picker')),
+      () => live && setMine([]),
+    );
+    return () => void (live = false);
+  }, [changes]);
   if (!prefs) return null;
   return (
     <Group title="Site tweaks">
       <Row
         label="Run site tweaks"
-        hint="Changes to how a site looks inside its pages, such as hiding results you chose to hide. Turning this off puts every site back as it was sent. Nothing leaves this computer."
+        hint="Changes to how a site looks inside its pages: your own tweaks, and hiding results you chose to hide. Turning this off puts every site back as it was sent."
         control={<Switch on={prefs.siteTweaks} label="Run site tweaks" onChange={(v) => void savePrefs({ siteTweaks: v })} />}
       />
+      {mine?.length === 0 && <div className="px-4 py-3 text-[12.5px] leading-snug text-fg-3">None of your own yet: click the padlock on a page, then Change this site….</div>}
+      {mine?.map((t) => (
+        <Row
+          key={t.id}
+          label={<span translate="no">{t.name}</span>}
+          hint={
+            <span translate="no" className="break-all">
+              {sitesOf(t)}
+            </span>
+          }
+          control={
+            <span className="flex items-center gap-1.5">
+              <Switch on={t.enabled !== false} label={t.name ?? 'Tweak'} onChange={(v) => void changeTweak(t.id, { enabled: v })} />
+              <IconButton label="Delete" size="sm" onClick={() => void removeTweak(t.id)}>
+                <Trash2 size={14} />
+              </IconButton>
+            </span>
+          }
+        />
+      ))}
     </Group>
   );
 }
