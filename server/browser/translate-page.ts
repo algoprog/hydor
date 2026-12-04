@@ -6,7 +6,8 @@
 // changes itself, and puts every word back as it was. translate.ts drives it:
 //   sample()        the page's language (its <html lang>) and some of its visible text, to find the language from
 //   start(to)       finds the segments and starts watching the screen and the page (a promise, once it knows what is on screen)
-//   take(chars, n)  the next segments to translate, [{ id, text }], marked as on their way
+//   take(chars, n)  the next segments to translate, [{ id, text, links? }], marked as on their way; links: the places of
+//                   the pieces with words that are in a link
 //   put(results)    writes translations ([{ id, text }]); how many were written
 //   fail(ids)       segments that could not be translated: one more try, then they are left as they are
 //   progress()      { done, total }
@@ -118,6 +119,17 @@ const LIB = String.raw`(function () {
       if (p.n && S.nodeSeg.get(p.n) === g) S.nodeSeg.delete(p.n);
       if (again) { var e = p.n ? up(p.n) : p.el; if (e) dirty(e); }
     }
+  }
+
+  // The places of a segment's pieces that are in a link and have words: a rewrite that empties one would lose the link.
+  function linksOf(g) {
+    var out = [];
+    if (g.pieces.length < 2) return out;
+    for (var i = 0; i < g.pieces.length; i++) {
+      var p = g.pieces[i];
+      if (p.n && LETTER.test(p.core) && p.el.closest && p.el.closest('a[href]')) out.push(i);
+    }
+    return out;
   }
 
   // The run so far becomes a segment, and then the attribute words seen while it was open (so that they come in the page's order).
@@ -429,7 +441,8 @@ const LIB = String.raw`(function () {
           var g = list[k], len = g.text.length;
           if (far && S.farChars >= FAR) return;
           if (out.length && (chars + len > maxChars || len > BIG)) { stop = true; return; }
-          out.push({ id: g.id, text: g.text });
+          var links = linksOf(g);
+          out.push(links.length ? { id: g.id, text: g.text, links: links } : { id: g.id, text: g.text });
           g.state = 1;
           chars += len;
           if (far) S.farChars += len;

@@ -20,7 +20,7 @@ import { PageTranslations, type TranslateQuestion } from '../translate.ts';
 import { ReadingJobs, type ModelQuestion } from './job.ts';
 import { withPage, type PageTab } from './page-for-tests.ts';
 import { readingRoutes, ReadingModes, type ReadingModeTab } from './routes.ts';
-import { addressesIn, faithful, namesIn, numbersIn, quotesIn, simplifyPrompt, simplifySystem, tooShort, unfaithful, withoutDelimiters } from './simplify.ts';
+import { addressesIn, emptiedLink, faithful, namesIn, numbersIn, quotesIn, simplifyPrompt, simplifySystem, tooShort, unfaithful, withoutDelimiters } from './simplify.ts';
 import { HardWords } from './terms.ts';
 
 if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
@@ -63,6 +63,7 @@ const ARTICLE = `<!doctype html><html lang="en"><head><title>The harbour report<
 <p id="name">Subsequently the plan was approved by Maria Keller after a long meeting.</p>
 <p id="quote">The mayor said “we utilise what the sea gives” and sat down again.</p>
 <p id="cut">The <a href="#x">engineers</a> will utilise a <b>temporary</b> wall to commence the repair.</p>
+<p id="link">Subsequently we utilise the <a href="#y">harbour office</a> to commence the work.</p>
 <p id="short">Read more</p>
 <p id="keep" translate="no">Subsequently utilise nothing here at all.</p>
 ${FILL}
@@ -73,6 +74,8 @@ function rewrite(text: string): string {
   if (text.includes('1,500 tonnes')) return 'The works will use a lot of stone before they start.';
   if (text.includes('Maria Keller')) return 'Then the plan was approved by the officer after a long meeting.';
   if (text.includes('what the sea gives')) return 'The mayor said they use sea things and then sat down.';
+  // Its words moved out of the link: the link would be left with none.
+  if (text.includes('harbour office')) return '⟦0⟧Then we use the harbour office ⟦1⟧⟦2⟧to start the work.';
   return text.replace(/Subsequently/g, 'Then').replace(/utilise/g, 'use').replace(/commence/g, 'start').replace(/deliberations/g, 'talks');
 }
 const asked: TranslateQuestion[] = [];
@@ -171,6 +174,8 @@ async function main() {
       assert.equal(await text('num'), 'The works will utilise approximately 1,500 tonnes of stone before they commence.');
       assert.equal(await text('name'), 'Subsequently the plan was approved by Maria Keller after a long meeting.');
       assert.equal(await text('quote'), 'The mayor said “we utilise what the sea gives” and sat down again.');
+      assert.equal(await text('link'), 'Subsequently we utilise the harbour office to commence the work.', 'a link left without words');
+      assert.ok(emptiedLink('⟦0⟧a ⟦1⟧ ⟦2⟧b', [1]) && !emptiedLink('⟦0⟧a ⟦1⟧c ⟦2⟧', [1]) && !emptiedLink('⟦0⟧⟦1⟧c', undefined));
       const sent = asked.map((q) => q.prompt).join('\n');
       assert.ok(!sent.includes('Read more') && !sent.includes('nothing here at all'));
       assert.equal(tab.translation!.done, tab.translation!.total);

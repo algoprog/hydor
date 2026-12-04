@@ -20,7 +20,7 @@ import type { Deps } from '../features/types.ts';
 import { helper, helperModelId, helperName, helperParallel } from '../helper.ts';
 import { browsingPrefs } from './browsing.ts';
 import { detectLanguage } from './langdetect.ts';
-import { simplifyPrompt, simplifySystem, tooShort, faithful, withoutDelimiters } from './reading/simplify.ts';
+import { simplifyPrompt, simplifySystem, tooShort, faithful, emptiedLink, withoutDelimiters } from './reading/simplify.ts';
 import { browserOf, viewOf } from './session.ts';
 import { failScript, keepScript, progressScript, putScript, restoreScript, sampleScript, startScript, takeScript } from './translate-page.ts';
 import type { SimplifyLevel } from '../../shared/reading.ts';
@@ -182,6 +182,8 @@ class PageGone extends Error {}
 interface Piece {
   id: string;
   text: string;
+  /** The places of its pieces that are links with words. */
+  links?: number[];
 }
 
 /** Where Simpler words works: on the page itself, or on the article reader view shows. */
@@ -510,7 +512,8 @@ export class PageTranslations {
         continue;
       }
       const hit = this.cache.get(this.key(m, s.text));
-      if (hit === REFUSED) keep.push(s.id);
+      // A link of its own left without words would be gone from the page (the same words elsewhere may have no link).
+      if (hit === REFUSED || (hit !== undefined && m.kind === 'simplify' && emptiedLink(hit, s.links))) keep.push(s.id);
       else if (hit !== undefined) cached.push({ id: s.id, text: hit });
       else {
         const same = byText.get(s.text);
@@ -530,10 +533,10 @@ export class PageTranslations {
       texts.forEach((text, i) => {
         const a = answers[i];
         if (a === undefined) return void missing.push(text);
-        const refused = m.kind === 'simplify' && !faithful(text, a, m.lang);
-        this.cache.set(this.key(m, text), refused ? REFUSED : a);
+        const unfit = m.kind === 'simplify' && !faithful(text, a, m.lang);
+        this.cache.set(this.key(m, text), unfit ? REFUSED : a);
         for (const s of byText.get(text)!) {
-          if (refused) keep.push(s.id);
+          if (unfit || (m.kind === 'simplify' && emptiedLink(a, s.links))) keep.push(s.id);
           else out.push({ id: s.id, text: a });
         }
       });

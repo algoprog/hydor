@@ -201,7 +201,13 @@ async function main() {
     cdp.close();
     proc.kill('SIGKILL');
     await new Promise((r) => (proc.exitCode !== null || proc.signalCode ? r(null) : proc.once('exit', r)));
-    fs.rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    // Chromium's other processes may still write there for a moment after it is gone.
+    await new Promise((r) => setTimeout(r, 500));
+    try {
+      fs.rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    } catch {
+      console.log(`left behind: ${userDataDir}`);
+    }
   }
   console.log(`\n${passed} passed, ${failed} failed`);
 }
