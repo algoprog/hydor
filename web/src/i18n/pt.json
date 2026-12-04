@@ -31617,5 +31617,7 @@
   "Your Mac asks you to confirm.": "O seu Mac pede que você confirme.",
   "action should be \"use\", \"shown\" or \"never\"": "action should be \"use\", \"shown\" or \"never\"",
   "defaultOffer is kept by the Browser page itself: POST /api/browser/browsing/default-offer { action }": "defaultOffer is kept by the Browser page itself: POST /api/browser/browsing/default-offer { action }",
-  "your own browsing default browser make hydor default links from other apps mail chat open in hydor chrome safari edge firefox set as default web browser xdg-settings default apps desktop app": "navegação própria navegador padrão tornar hydor padrão links de outros apps e-mail mail chat abrir no hydor chrome safari edge firefox definir como navegador padrão web browser xdg-settings default apps app para computador desktop"
+  "your own browsing default browser make hydor default links from other apps mail chat open in hydor chrome safari edge firefox set as default web browser xdg-settings default apps desktop app": "navegação própria navegador padrão tornar hydor padrão links de outros apps e-mail mail chat abrir no hydor chrome safari edge firefox definir como navegador padrão web browser xdg-settings default apps app para computador desktop",
+  "Google asks you to verify this account before Antigravity CLI works again.": "O Google pede que você verifique esta conta para que o Antigravity CLI volte a funcionar.",
+  "Verify your account": "Verificar sua conta"
 }

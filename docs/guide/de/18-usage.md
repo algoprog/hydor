@@ -43,7 +43,8 @@ Wenn etwas nicht stimmt, sagt die Karte es:
 - „Nicht angemeldet.“ mit **In den Einstellungen anmelden**, wenn das Konto abgemeldet ist;
 - „Für diesen Tarif werden keine Nutzungslimits gemeldet“;
 - ein Fehler mit **Anmeldung in den Einstellungen prüfen**;
-- „Zuletzt bekannte Zahlen werden angezeigt: …“, wenn das letzte Lesen fehlgeschlagen ist.
+- „Zuletzt bekannte Zahlen werden angezeigt: …“, wenn das letzte Lesen fehlgeschlagen ist;
+- bei Antigravity CLI „Google bittet dich, dieses Konto zu bestätigen, bevor Antigravity CLI wieder funktioniert.“ mit **Konto bestätigen**, das die Seite von Google zum Bestätigen öffnet, und **Erneut prüfen**, das den Tarif danach noch einmal liest.
 
 ## Was passiert, wenn du ein Limit erreichst
 

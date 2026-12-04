@@ -2537,7 +2537,7 @@ programs shows each program's version and what is out, with Check now, Update no
   whose limit it hit, all your signed-in accounts of that agent or one by name, which one and when, while Resume after
   usage limits is on); one you stopped yourself never does. One continued as soon as usage was back that stops at
   the limit again tries again 15 minutes later, and says so.
-- Usage: how much of each plan's limits (Claude Code, Codex, Grok Build and Antigravity CLI, each account; Antigravity CLI's is read when you look, as Google asks) you have used and when they reset, what the same work would cost
+- Usage: how much of each plan's limits (Claude Code, Codex, Grok Build and Antigravity CLI, each account; Antigravity CLI's is read when you look, as Google asks, and its card links to Google's page when Google wants the account verified) you have used and when they reset, what the same work would cost
   through the API, and activity over time, for every agent or one (Custom and the ACP agents by name), every model or one and every project or one (the sessions in no project too):
   today, this week, this month or this year so far, against the period before up to the same point,
   with a bar for each day, week, month or year; By project lists each project's sessions, lines, tokens and API cost, the costliest first and the sessions in no project last, each opening its models (their sessions, tokens and API cost).

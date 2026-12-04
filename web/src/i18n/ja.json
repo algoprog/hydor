@@ -31617,5 +31617,7 @@
   "Your Mac asks you to confirm.": "Macで確認が求められます。",
   "action should be \"use\", \"shown\" or \"never\"": "actionは「use」「shown」「never」のいずれかにしてください",
   "defaultOffer is kept by the Browser page itself: POST /api/browser/browsing/default-offer { action }": "defaultOfferはブラウザページ自体が保持します：POST /api/browser/browsing/default-offer { action }",
-  "your own browsing default browser make hydor default links from other apps mail chat open in hydor chrome safari edge firefox set as default web browser xdg-settings default apps desktop app": "own browsing default browser make hydor default links from other apps mail chat open in hydor chrome safari edge firefox set as default web browser xdg-settings default apps desktop app 既定のブラウザ 既定にする デフォルト リンク 他のアプリ メール チャット 開く デスクトップアプリ 既定のアプリ"
+  "your own browsing default browser make hydor default links from other apps mail chat open in hydor chrome safari edge firefox set as default web browser xdg-settings default apps desktop app": "own browsing default browser make hydor default links from other apps mail chat open in hydor chrome safari edge firefox set as default web browser xdg-settings default apps desktop app 既定のブラウザ 既定にする デフォルト リンク 他のアプリ メール チャット 開く デスクトップアプリ 既定のアプリ",
+  "Google asks you to verify this account before Antigravity CLI works again.": "Antigravity CLI を再び使うには、このアカウントを確認するよう Google から求められています。",
+  "Verify your account": "アカウントを確認"
 }

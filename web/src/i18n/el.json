@@ -33452,5 +33452,7 @@
   "Your Mac asks you to confirm.": "Το Mac σάς ζητά επιβεβαίωση.",
   "action should be \"use\", \"shown\" or \"never\"": "το action πρέπει να είναι \"use\", \"shown\" ή \"never\"",
   "defaultOffer is kept by the Browser page itself: POST /api/browser/browsing/default-offer { action }": "Το defaultOffer διατηρείται από την ίδια τη σελίδα του Προγράμματος περιήγησης: POST /api/browser/browsing/default-offer { action }",
-  "your own browsing default browser make hydor default links from other apps mail chat open in hydor chrome safari edge firefox set as default web browser xdg-settings default apps desktop app": "δική σας περιήγηση προεπιλεγμένο πρόγραμμα περιήγησης ορισμός hydor ως προεπιλογή σύνδεσμοι από άλλες εφαρμογές ταχυδρομείο mail συνομιλία chat ανοίγουν στο hydor chrome safari edge firefox ορισμός ως προεπιλεγμένου πρόγραμμα περιήγησης ιστού xdg-settings προεπιλεγμένες εφαρμογές εφαρμογή για υπολογιστή desktop app"
+  "your own browsing default browser make hydor default links from other apps mail chat open in hydor chrome safari edge firefox set as default web browser xdg-settings default apps desktop app": "δική σας περιήγηση προεπιλεγμένο πρόγραμμα περιήγησης ορισμός hydor ως προεπιλογή σύνδεσμοι από άλλες εφαρμογές ταχυδρομείο mail συνομιλία chat ανοίγουν στο hydor chrome safari edge firefox ορισμός ως προεπιλεγμένου πρόγραμμα περιήγησης ιστού xdg-settings προεπιλεγμένες εφαρμογές εφαρμογή για υπολογιστή desktop app",
+  "Google asks you to verify this account before Antigravity CLI works again.": "Η Google σας ζητά να επαληθεύσετε αυτόν τον λογαριασμό για να λειτουργήσει ξανά το Antigravity CLI.",
+  "Verify your account": "Επαλήθευση λογαριασμού"
 }
