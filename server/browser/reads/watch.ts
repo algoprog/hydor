@@ -229,31 +229,40 @@ export class PageReader {
   }
 
   private async keep(tab: ReadTab, url: string, probe: Probe, why: ReadWhy) {
-    let text = '';
-    // The article's own links when an article was found; else the whole page's (a menu and a footer count).
-    let linkShare = probe.linkShare;
+    let page: { text: string; linkShare: number };
     try {
-      const art = await tab.reader();
-      if (art?.content) {
-        const a = articleText(art.content);
-        if (a.text.length >= MIN_BODY) (text = a.text), (linkShare = a.linkShare);
-      }
-      if (!text) text = plainReadable(await tab.readable(MAX_TEXT));
+      page = await readPage(tab, probe);
     } catch {
       // The page moved on under the script: nothing is kept of it.
       return;
     }
     if (tab.url !== url || !rememberablePage(this.d.db, tab).ok) return;
-    const t = text.slice(0, MAX_TEXT);
-    const lang = detectLanguage(t.slice(0, 4000)) ?? undefined;
+    const lang = detectLanguage(page.text.slice(0, 4000)) ?? undefined;
     try {
-      const saved = saveRead(this.d.db, { url, title: tab.title, text: t, why, lang, linkShare }, this.now());
+      const saved = saveRead(this.d.db, { url, title: tab.title, text: page.text, why, lang, linkShare: page.linkShare }, this.now());
       if (saved) this.d.changed?.();
     } catch (e) {
       console.error(`[reads] a page could not be kept: ${(e as Error).message}`);
     }
     flushReadsLog(this.d.db);
   }
+}
+
+/**
+ * The text of the page in front, as it is kept: the article the reader finds when it has enough, else the visible text, cut at
+ * 60,000 characters; with the share of it that is links. Also run by the offline test (scripts/browser-read-eval/capture.ts).
+ */
+export async function readPage(tab: Pick<ReadTab, 'reader' | 'readable'>, probe: Pick<Probe, 'linkShare'>): Promise<{ text: string; linkShare: number }> {
+  let text = '';
+  // The article's own links when an article was found; else the whole page's (a menu and a footer count).
+  let linkShare = probe.linkShare;
+  const art = await tab.reader();
+  if (art?.content) {
+    const a = articleText(art.content);
+    if (a.text.length >= MIN_BODY) (text = a.text), (linkShare = a.linkShare);
+  }
+  if (!text) text = plainReadable(await tab.readable(MAX_TEXT));
+  return { text: text.slice(0, MAX_TEXT), linkShare };
 }
 
 const bare = (u: string) => u.replace(/#.*$/s, '');

@@ -7,7 +7,7 @@ import type { BookmarkNode, BrowserView, BrowsingPrefs, HistoryEntry, HistoryImp
 import type { DB } from '../db.ts';
 import { warmMeaning } from '../memory/embed.ts';
 import { browsingAlike, dropVectors, sweepHistoryVectors } from './meaning.ts';
-import { searchReads } from './reads/search.ts';
+import { searchReadsStaged } from './reads/search.ts';
 import { dropReadsOfHistory, flushReadsLog, sweepReads } from './reads/store.ts';
 import { readsOn } from './reads/switch.ts';
 
@@ -590,7 +590,10 @@ export async function suggest(db: DB, o: SuggestInput): Promise<SuggestResult> {
   if (q) warmMeaning(db);
   const alikeP = wordsTyped ? browsingAlike(db, q, ['history', 'bookmark'], { limit: MEANING_LIMIT, waitMs: MEANING_WAIT_MS }).catch(() => []) : Promise.resolve([]);
   // The pages you read are searched by what they said, at the same time (Remember what pages say, when it is on).
-  const readsP = wordsTyped && readsOn(db) ? searchReads(db, q, { limit: PAGE_PASSAGES + 2, waitMs: MEANING_WAIT_MS }).catch(() => []) : Promise.resolve([]);
+  // The words' answer is there at once; meaning's is used when it arrives in time (the first search after a start reads the vectors in).
+  const readsOnNow = wordsTyped && readsOn(db);
+  const readsStaged = readsOnNow ? searchReadsStaged(db, q, { limit: PAGE_PASSAGES + 2, waitMs: MEANING_WAIT_MS }) : null;
+  const readsP = readsStaged ? readsStaged.full.catch(() => null) : Promise.resolve([]);
 
   // History matching, with its frecency.
   const w = wordTests(words);
@@ -653,7 +656,7 @@ export async function suggest(db: DB, o: SuggestInput): Promise<SuggestResult> {
   // The best pages there is room for; then, when fewer than MIN_BOOKMARKS of them are bookmarks that hold the words and
   // more such bookmarks were found, the next best of those take the places of the last pages of your history.
   // Pages you read whose words match come after them, each with a line of the passage that matched (they take up to two places).
-  const read = (await within(readsP, began, MEANING_WAIT_MS + 100, [])).filter((r) => !o.leaveOut?.(r.url));
+  const read = ((await within(readsP, began, MEANING_WAIT_MS + 100, null)) ?? readsStaged?.words ?? []).filter((r) => !o.leaveOut?.(r.url));
   const upTo = (room: number) => ranked.slice(0, Math.max(0, room));
   const fromPassages = read.filter((r) => !upTo(room - items.length - Math.min(PAGE_PASSAGES, read.length)).some((c) => keyOf(c.url) === keyOf(r.url))).slice(0, PAGE_PASSAGES);
   const pages = upTo(room - items.length - fromPassages.length);

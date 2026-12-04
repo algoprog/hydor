@@ -37,6 +37,8 @@ export interface ReadSearch {
   candidates?: number;
   /** Do not check the setting and the sites' switches (the offline test, on a corpus made for it). */
   everything?: boolean;
+  /** The least cosine similarity of a passage and the query that counts as alike (the default: the address bar's own). */
+  min?: number;
 }
 
 const CANDIDATES = 200;
@@ -64,36 +66,54 @@ function pages<T extends { rid: number }>(list: T[]): Map<number, T> {
   return out;
 }
 
-export async function searchReads(db: DB, q: string, o: ReadSearch = {}): Promise<FoundRead[]> {
+/**
+ * Two answers from one look: `words`, at once (the words alone), and `full`, once meaning has answered (words and meaning fused;
+ * the same as `words` when the model has no vector). The address bar takes `full` when it comes in time, else `words`.
+ */
+export function searchReadsStaged(db: DB, q: string, o: ReadSearch = {}): { words: FoundRead[]; full: Promise<FoundRead[]> } {
   readTables(db);
   const text = q.trim();
-  if (!text) return [];
+  const none = { words: [] as FoundRead[], full: Promise.resolve([] as FoundRead[]) };
+  if (!text) return none;
   const prefs = readsPrefs(db);
-  if (!o.everything && !prefs.on) return [];
+  if (!o.everything && !prefs.on) return none;
   const arm = o.arm ?? 'both';
   const cand = o.candidates ?? CANDIDATES;
   const byWords = arm === 'meaning' ? new Map<number, { pid: number; rid: number }>() : pages(wordPassages(db, text, cand * 2));
-  const alike = arm === 'words' ? [] : await browsingAlike(db, text, ['passage'], { limit: cand * 2, vector: o.vector, waitMs: o.waitMs ?? 250 });
-  const byMeaning = pages(alike.map((a) => ({ rid: Number(a.ref.split(':')[0]), seq: Number(a.ref.split(':')[1]), score: a.score })));
-  const ranked = fuse(
-    [...byWords.keys()].slice(0, cand).map(String),
-    [...byMeaning.keys()].slice(0, cand).map(String),
-  );
   const get = db.prepare('select id, history_id as historyId, url, title, read_at as readAt, text_z as z from browser_reads where id = ?');
   const byId = db.prepare('select seq, start_at as a, end_at as b from browser_read_passages where id = ?');
   const bySeq = db.prepare('select seq, start_at as a, end_at as b from browser_read_passages where read_id = ? and seq = ?');
-  const out: FoundRead[] = [];
-  for (const [i, key] of ranked.entries()) {
-    const rid = Number(key);
-    const r = get.get(rid) as { id: number; historyId: number; url: string; title: string; readAt: number; z: Buffer } | undefined;
-    if (!r || (!o.everything && !readVisible(db, r.url, prefs))) continue;
-    const w = byWords.get(rid);
-    const m = byMeaning.get(rid) as { seq: number } | undefined;
-    const at = (w ? byId.get(w.pid) : m ? bySeq.get(rid, m.seq) : undefined) as { seq: number; a: number; b: number } | undefined;
-    if (!at) continue;
-    const body = unpack(r.z).slice(at.a, at.b);
-    out.push({ id: r.id, historyId: r.historyId, url: r.url, title: r.title, readAt: r.readAt, text: body, line: snippet(body, text), seq: at.seq, score: 1 / (1 + i) });
-    if (out.length >= (o.limit ?? 10)) break;
-  }
-  return out;
+  const results = (ranked: string[], byMeaning: Map<number, { rid: number; seq?: number }>): FoundRead[] => {
+    const out: FoundRead[] = [];
+    for (const [i, key] of ranked.entries()) {
+      const rid = Number(key);
+      const r = get.get(rid) as { id: number; historyId: number; url: string; title: string; readAt: number; z: Buffer } | undefined;
+      if (!r || (!o.everything && !readVisible(db, r.url, prefs))) continue;
+      const w = byWords.get(rid);
+      const m = byMeaning.get(rid);
+      const at = (w ? byId.get(w.pid) : m?.seq !== undefined ? bySeq.get(rid, m.seq) : undefined) as { seq: number; a: number; b: number } | undefined;
+      if (!at) continue;
+      const body = unpack(r.z).slice(at.a, at.b);
+      out.push({ id: r.id, historyId: r.historyId, url: r.url, title: r.title, readAt: r.readAt, text: body, line: snippet(body, text), seq: at.seq, score: 1 / (1 + i) });
+      if (out.length >= (o.limit ?? 10)) break;
+    }
+    return out;
+  };
+  const wordsOnly = results([...byWords.keys()].slice(0, cand).map(String), new Map());
+  const full = (async () => {
+    if (arm === 'words') return wordsOnly;
+    const alike = await browsingAlike(db, text, ['passage'], { limit: cand * 2, vector: o.vector, waitMs: o.waitMs ?? 250, ...(o.min !== undefined ? { min: o.min } : {}) });
+    if (!alike.length && arm === 'both') return wordsOnly;
+    const byMeaning = pages(alike.map((a) => ({ rid: Number(a.ref.split(':')[0]), seq: Number(a.ref.split(':')[1]) })));
+    return results(
+      fuse(
+        [...byWords.keys()].slice(0, cand).map(String),
+        [...byMeaning.keys()].slice(0, cand).map(String),
+      ),
+      byMeaning,
+    );
+  })();
+  return { words: arm === 'meaning' ? [] : wordsOnly, full };
 }
+
+export const searchReads = (db: DB, q: string, o: ReadSearch = {}): Promise<FoundRead[]> => searchReadsStaged(db, q, o).full;

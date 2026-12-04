@@ -39,6 +39,10 @@ export interface BrowsingFind {
   vector?: Float32Array | null;
   kinds?: BrowsingKind[];
   now?: number;
+  /** Results of each kind (8 for the search box); the offline test of Remember what pages say asks for ten. */
+  top?: number;
+  /** The least cosine similarity of an item and the query that counts as alike (the default: browsingAlike's). */
+  min?: number;
 }
 
 /** The history, bookmarks and downloads for the words, each kind's best few, by words and meaning together. */
@@ -48,7 +52,8 @@ export async function findBrowsing(db: DB, q: string, o: BrowsingFind = {}): Pro
   const want = new Set<BrowsingKind>(o.kinds ?? ['history', 'bookmark', 'download', 'chat', 'passage']);
   const now = o.now ?? Date.now();
   // The AI chats search their own exchanges (ai-sites/store.ts).
-  const alike = await browsingAlike(db, text, [...want].filter((k) => k !== 'chat' && k !== 'passage'), { limit: ALIKE, vector: o.vector, waitMs: 0 });
+  const top = o.top ?? TOP;
+  const alike = await browsingAlike(db, text, [...want].filter((k) => k !== 'chat' && k !== 'passage'), { limit: Math.max(ALIKE, top * 4), vector: o.vector, waitMs: 0, ...(o.min !== undefined ? { min: o.min } : {}) });
   const meaning = (k: BrowsingKind) => alike.filter((a) => a.kind === k).map((a) => a.ref);
   const out: FoundBrowsing[] = [];
 
@@ -57,7 +62,7 @@ export async function findBrowsing(db: DB, q: string, o: BrowsingFind = {}): Pro
     const ids = fuse(
       hits.map((h) => String(h.id)),
       meaning('history'),
-    ).slice(0, TOP);
+    ).slice(0, top);
     const byId = new Map(hits.map((h) => [String(h.id), h]));
     for (const e of ids.map((id) => byId.get(id) ?? historyByIds(db, [Number(id)])[0]).filter(Boolean))
       out.push({ kind: 'history', id: String(e!.id), title: e!.title || plain(e!.url), url: e!.url, at: e!.at, visits: e!.visits });
@@ -71,7 +76,7 @@ export async function findBrowsing(db: DB, q: string, o: BrowsingFind = {}): Pro
     const ids = fuse(
       mine.map((n) => n.id),
       meaning('bookmark'),
-    ).slice(0, TOP);
+    ).slice(0, top);
     for (const n of ids.map((id) => byId.get(id)).filter((n): n is BookmarkNode => !!n && !!n.url))
       out.push({ kind: 'bookmark', id: n.id, title: n.title || plain(n.url!), url: n.url, at: n.addedAt, folder: folderOf(byId, n) });
   }
@@ -81,7 +86,7 @@ export async function findBrowsing(db: DB, q: string, o: BrowsingFind = {}): Pro
     const ids = fuse(
       hits.map((h) => String(h.id)),
       meaning('download'),
-    ).slice(0, TOP);
+    ).slice(0, top);
     const byId = new Map(hits.map((h) => [String(h.id), h]));
     for (const e of ids.map((id) => byId.get(id) ?? downloadsByIds(db, [Number(id)])[0]).filter(Boolean))
       out.push({ kind: 'download', id: String(e!.id), title: e!.name, ...(e!.url ? { url: e!.url } : {}), ...(e!.path ? { path: e!.path } : {}), at: e!.at, failed: e!.failed });

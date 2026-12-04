@@ -14,6 +14,7 @@ import { embed, meaningOn, meaningReady, requestVector } from '../memory/embed.t
 import { BYTES, quantize, queryTable, scale, scoreAt, VECTOR_MODEL } from '../memory/vectors.ts';
 import { chatChunkText, missingChatChunks } from './ai-sites/chunks.ts';
 import { missingPassages, passageEmbedText } from './reads/store.ts';
+import { readsOn } from './reads/switch.ts';
 import { loadBookmarks } from './bookmarks.ts';
 import { downloadsTable } from './downloads.ts';
 import { table as historyTable } from './history.ts';
@@ -249,6 +250,9 @@ export async function fillBrowserVectors(db: DB, o: { limit?: number; wait?: boo
   return rows.length;
 }
 
+/** Reads the passages' vectors into memory ahead of the first search (about a third of a second for 100,000 of them). */
+export const warmPassageVectors = (db: DB) => void codes(db, 'passage');
+
 let started = false;
 /**
  * Once: your history, bookmarks and downloads get their vectors in the background while search by meaning is on: a batch
@@ -278,6 +282,8 @@ export function startBrowserVectors(db: DB) {
     }
   };
   setInterval(() => void tick(), PAUSE_MS).unref();
+  // Once Remember what pages say is on, the passages' vectors are read in a little after the start, not at the first search.
+  setTimeout(() => readsOn(db) && warmPassageVectors(db), 20_000).unref();
 }
 
 // ---- finding ----------------------------------------------------------------------------------------------------
