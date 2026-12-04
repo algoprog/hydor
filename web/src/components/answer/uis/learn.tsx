@@ -63,7 +63,7 @@ import { tr, trIn } from '../../../i18n/runtime';
 import { CodeBlock } from '../../Markdown';
 import { normalizeMath } from '../../markdown-math';
 import { cx } from '../../ui';
-import { arr, Avatar, Btn, Card, Chip, Copy, fmtNum, Head, hostOf, isObj, Md, NameLink, num, Pic, Ring, Section, Seg, SentNote, seriesColor, SpeakBtn, str, textOf, useAsk, useKept, usePicOk, words, yes, type AnswerUiView, type Composed, type Data } from '../kit';
+import { arr, Avatar, Btn, Card, Chip, Copy, fmtNum, Head, hostOf, isObj, Md, NameLink, num, Pic, Ring, Section, Seg, SentNote, seriesColor, SpeakBtn, str, textOf, useAsk, useAui, useKept, usePicOk, words, yes, type AnswerUiView, type Composed, type Data } from '../kit';
 import { useWidth } from '../charts';
 import { Crossword } from './learn-crossword';
 import { Cycle } from './learn-cycle';
@@ -94,6 +94,7 @@ function questionsOf(data: Data): Question[] {
 }
 
 function QuestionCard({ q, index, total, picked, checked, onPick, onCheck, live }: { q: Question; index: number; total: number; picked: number[]; checked: boolean; onPick: (i: number) => void; onCheck: () => void; live: boolean }) {
+  const quiz = useAui().quiz;
   const multi = q.answer.length > 1;
   const right = checked && q.answer.length > 0 && picked.length === q.answer.length && picked.every((p) => q.answer.includes(p));
   return (
@@ -141,6 +142,7 @@ function QuestionCard({ q, index, total, picked, checked, onPick, onCheck, live 
         <div className={cx('mt-3 rounded-lg px-3 py-2 text-[13.5px]', right ? 'bg-ok/10' : 'bg-bg-2')}>
           <div className={cx('font-semibold', right ? 'text-ok' : 'text-fg')}>{right ? tr('Right!') : tr('Not quite.')}</div>
           {q.explain && <Md text={q.explain} className="mt-0.5 text-fg-2" />}
+          {!right && quiz?.missed(index)}
         </div>
       )}
     </div>
@@ -154,6 +156,7 @@ function Quiz({ data, done }: { data: Data; done: boolean }) {
   const [at, setAt] = useKept<number>('at', 0);
   const [scored, setScored] = useKept<boolean>('scored', false);
   const ask = useAsk();
+  const quiz = useAui().quiz;
   const all = str(data.mode) === 'all';
   const total = qs.length;
   const answered = qs.filter((_, i) => checked[i]).length;
@@ -187,15 +190,17 @@ function Quiz({ data, done }: { data: Data; done: boolean }) {
       </Ring>
       <div className="min-w-0 grow basis-40">
         <div className="font-semibold">{score === total ? tr('All right. Well done!') : tr('{0} of {1} right').replace('{0}', String(score)).replace('{1}', String(total))}</div>
-        <div className="text-[12.5px] text-fg-3">{tr('Send your score to talk through what you missed.')}</div>
+        {!quiz && <div className="text-[12.5px] text-fg-3">{tr('Send your score to talk through what you missed.')}</div>}
       </div>
       <div className="flex gap-2">
         <Btn icon={<RotateCcw size={13} />} onClick={reset}>
           {tr('Try again')}
         </Btn>
-        <Btn primary icon={<Send size={13} />} onClick={send}>
-          {tr('Send my score')}
-        </Btn>
+        {!quiz && (
+          <Btn primary icon={<Send size={13} />} onClick={send}>
+            {tr('Send my score')}
+          </Btn>
+        )}
       </div>
     </div>
   );

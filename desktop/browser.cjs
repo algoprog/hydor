@@ -1522,6 +1522,8 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
           items.push({ id: 'translate-page', label: 'Translate this page', args: { lang: String(eng.translateTo || engine.translateTo || '') }, click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'translate', target: slotOf(t) }) });
           if (r && r.article) items.push({ id: 'simplify-page', label: 'Simpler words', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'simplify', target: slotOf(t) }) });
         }
+        // Cards and a short quiz from the article, to keep on the Study page. Never in a private tab.
+        if (r && r.article && !isPrivate) items.push({ id: 'quiz-page', label: 'Quiz me on this page', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'quiz', target: slotOf(t) }) });
       }
       sep();
     }

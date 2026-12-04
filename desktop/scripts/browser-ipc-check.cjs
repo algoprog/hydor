@@ -2213,6 +2213,14 @@ app.whenReady().then(async () => {
       changed.find((i) => i.id === 'show-original').click();
       await until(async () => (await page('__cmds.length')) === n + 2, 3000, 'the reading commands');
       assert.deepEqual((await page('__cmds')).slice(-2), [{ cmd: 'simplify', target: t.id }, { cmd: 'show-original', target: t.id }]);
+      // Quiz me on this page: where there is an article, in a public tab; it asks the app, which opens its column.
+      assert.ok(!ids(at(null)).includes('quiz-page') && !ids(at({ article: false, original: false })).includes('quiz-page'), 'no article, no quiz');
+      assert.equal(article.find((i) => i.id === 'quiz-page').label, 'Quiz me on this page');
+      assert.ok(!ids(at({ article: true, original: false }, { selectionText: 'x' })).includes('quiz-page'), 'not on words picked');
+      const m = await page('__cmds.length');
+      article.find((i) => i.id === 'quiz-page').click();
+      await until(async () => (await page('__cmds.length')) === m + 1, 3000, 'the quiz command');
+      assert.deepEqual((await page('__cmds')).slice(-1), [{ cmd: 'quiz', target: t.id }]);
     });
 
     await check('the link bubble: shown over the bottom left corner of the page with the address, to the right while the mouse is there, in front of the page, and gone when the address is empty or the page is taken away', async () => {

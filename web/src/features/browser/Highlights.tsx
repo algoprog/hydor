@@ -11,6 +11,7 @@ import { toast, toastError } from '../../lib/store';
 import { Button, cx, IconButton, Throbber } from '../../components/ui';
 import { askAgent, deleteHighlight, noteHighlight, showHighlight, usePageHighlights } from './browsing';
 import { Note, Panel } from './Panel';
+import { MakeCards } from './Quiz';
 
 /** The yellow the marks have on the page, for the bar beside a highlight's words. */
 const YELLOW = 'border-[#ffd60a]/70';
@@ -128,6 +129,7 @@ export function HighlightsPanel({ tab, onClose }: { tab?: BrowserTab; onClose: (
           <div translate="no" className="truncate px-4 pt-3 text-[12px] text-fg-3">
             {title}
           </div>
+          <MakeCards tab={tab} ids={list.map((h) => h.id)} label={title} />
           <div className="divide-y divide-line">
             {list.map((h) => (
               <HighlightRow key={h.id} h={h} />

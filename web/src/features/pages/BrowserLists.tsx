@@ -16,6 +16,7 @@ import { LOCALE } from '../../i18n/locale';
 import { Button, cx, Empty, IconButton, Throbber } from '../../components/ui';
 import { deleteHistory, laterShown, loadBookmarks, loadHistory, loadLater, markLater, removeBookmark, removeLater, showDownload, showHighlight, useBookmarks, useLater } from '../browser/browsing';
 import { askAboutHighlights, HighlightRow } from '../browser/Highlights';
+import { MakeCards } from '../browser/Quiz';
 import { hostOfTab, SiteIcon } from '../browser/TabStrip';
 
 export type BrowserKind = 'bookmarks' | 'later' | 'downloads' | 'history' | 'highlights';
@@ -498,6 +499,9 @@ function Highlights({ q }: { q: string }) {
             <Button size="sm" variant="ghost" icon={<Sparkles size={14} />} onClick={() => void askAboutHighlights({ url: g.url, title: g.title }, g.items)}>
               Ask an agent about these
             </Button>
+          </div>
+          <div className="border-b border-line">
+            <MakeCards ids={g.items.map((h) => h.id)} label={g.title || shown(g.url)} />
           </div>
           <div className="divide-y divide-line">
             {g.items.map((h) => (

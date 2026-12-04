@@ -86,6 +86,9 @@ export interface StudySettings {
   hour: number;
 }
 
+/** GET /api/study/settings: the settings, and the name of the model cards are made by. */
+export type StudySettingsView = StudySettings & { model: string };
+
 export const NEW_PER_DAY_MAX = 200;
 /** The fewest cards due for a reminder to go. */
 export const REMIND_LEAST = 5;

@@ -148,7 +148,8 @@ export function studyRoutes(d: Deps) {
     return { result };
   });
 
-  app.get('/api/study/settings', async () => studySettings(db));
+  // The settings, and the model that cards are made by (the helper model), for the lines that say where words go.
+  app.get('/api/study/settings', async () => ({ ...studySettings(db), model: helperModelName(db) }));
   app.put('/api/study/settings', async (req) => {
     const s = setStudySettings(db, B(req));
     changed();

@@ -4,7 +4,36 @@ import { post } from '../../lib/api';
 import { toast, toastError } from '../../lib/store';
 import { Button, Switch, Throbber } from '../../components/ui';
 import { chime, desktopSystem, disablePush, enablePush, notifyPrefs, pushState, setNotifyPrefs, systemNoticeSettings, systemNotices, systemNoticesState, testSystemNotice, turnOnSystemNotices, whenBack, type PushState, type SystemNotices } from '../../lib/notify';
-import { Group, Row, Stack } from './kit';
+import { LOCALE } from '../../i18n/locale';
+import { loadStudyDue, saveStudySettings, studySettings } from '../study/api';
+import { Group, Row, Select, Stack, Stepper } from './kit';
+
+const hourLabel = (h: number) => new Date(2024, 0, 1, h).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' });
+
+/** The Study page's reminder: once a day, at your hour, when cards wait; and how many new cards a day it shows. */
+function StudyGroup() {
+  const [s, setS] = useState<{ remind: boolean; hour: number; newPerDay: number } | null>(null);
+  useEffect(() => {
+    void studySettings().then(setS, () => {});
+  }, []);
+  if (!s) return null;
+  const change = (p: Partial<{ remind: boolean; hour: number; newPerDay: number }>) => {
+    const was = s;
+    setS({ ...s, ...p });
+    saveStudySettings(p).then(() => void loadStudyDue(), (e) => (setS(was), toastError(e)));
+  };
+  return (
+    <Group title="Study">
+      <Row label="Cards to review" hint="A notice once a day when at least 5 cards wait, never after a review that day" control={<Switch on={s.remind} onChange={(remind) => change({ remind })} label="Cards to review" />} />
+      <Row
+        label="Reminder hour"
+        hint="The hour of the day it may come"
+        control={<Select<string> label="Reminder hour" width={160} disabled={!s.remind} value={String(s.hour)} options={Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: hourLabel(h) }))} onChange={(v) => change({ hour: Number(v) })} />}
+      />
+      <Row label="New cards a day" hint="The most new cards the Study page shows you each day" control={<Stepper label="New cards a day" value={s.newPerDay} min={0} max={200} step={5} format={String} onChange={(newPerDay) => change({ newPerDay })} />} />
+    </Group>
+  );
+}
 
 /** Notices when a session finishes, fails or needs you: pushed to this device, with or without a chime. */
 export function NotificationSettings() {
@@ -144,6 +173,7 @@ export function NotificationSettings() {
           />
         )}
       </Group>
+      <StudyGroup />
     </Stack>
   );
 }
