@@ -3,6 +3,27 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.137.1 · 4 December 2026
+
+Sessions and subagents no longer stay stopped on a Claude account whose subscription Claude Code refused: they move to
+an account with usage left, or continue by themselves on the first one back.
+
+- **A refused Claude subscription is passed over**: when Claude Code can't use an account's subscription (usually
+  because a payment is past due), no session starts on that account or moves to it any more, also after a restart.
+  Its usage showed no limits at all, so it looked like the least used account and drew session after session, each
+  turned away. It is used again once its usage shows its plan's limits again (after you pay or renew), once a turn on
+  it gets through, or when you sign in to it again or pick it for a session; otherwise it is tried again after a day
+  at most.
+- **Nothing stays stopped**: a session or Hydor subagent turned away with no other account free now continues by
+  itself on the first account back, a minute after its limit resets (with **Resume after usage limits** on), or on
+  API credit when **Use API credit at a limit** is on. Its notice says when, and the agent that started a subagent
+  hears that it carries on, not that it failed.
+- **Your message moves first**: a message to a session on a refused account moves the session to an account with
+  usage left before it is sent, so it is not turned away.
+- **Remember what pages say here** in the Browser's padlock shows only where it can be switched: not while
+  **Remember what pages say** is off, nor on local addresses and AI chat sites, which are never remembered. Its label
+  is shorter, so it fits on one line.
+
 ## 0.137.0 · 4 December 2026
 
 The desktop app no longer asks for a password: it signs itself in, and a password is only for opening Hydor in a
