@@ -353,7 +353,7 @@ agents that speak ACP and take MCP servers.
   addresses on your own network.
   - **A bar and three columns**: a bar across the top (back, forward, reload, home, the address box, **Save**, **Ask**, the buttons of
     the extensions you pinned, **Extensions** (the puzzle piece: every extension that is on, to use, pin or unpin), **Add to Hydor** on a Web Store page, and a ⋯ menu), a purple **Private** chip in a private tab, and
-    the translate and reader view buttons at the end of the address box when a page can use them, at most two chips about the page (**Simpler words** while it is on, **Paper** on a paper, a product’s price once it moved or you watch it; any more are listed in the padlock’s box, as the price is in a narrow window), under it the **tab column** (Ctrl/⌘+B folds
+    the translate and reader view buttons at the end of the address box when a page can use them, at most two chips about the page (**Simpler words** while it is on, **Paper** on a paper, a product’s price once it moved, you watch it or a check found it cheaper elsewhere; any more are listed in the padlock’s box, as the price is in a narrow window), under it the **tab column** (Ctrl/⌘+B folds
     it away), the page, and a **column beside the page** that shows only when something is in it. Nothing is laid over
     the page: it narrows to make room. Drag the column's left edge (or focus it and press ← →) to make it wider or
     narrower, at least 340 px and leaving the page 360 px; a double-click puts back its 400 px; kept on this device.
@@ -527,8 +527,17 @@ agents that speak ACP and take MCP servers.
     recorded when you visit (never in a private tab), and one of the page's chips in the address bar shows how a price
     moved, or what you watch, only once there is something to say. Its popover draws the prices you saw (the same product at two shops
     shares one history), the lowest and highest, **Tell me when the price is below** (5 % under today's filled in),
-    **Tell me when it's back in stock** and **Forget this product**. The alerts are watches. Clearing history clears
-    your visits' prices.
+    **Tell me when it's back in stock**, **Check this product** and **Forget this product**. The alerts are watches.
+    Clearing history clears your visits' prices.
+  - **Honest shopping check**: **Check this product**, in that popover or a product page's right-click menu (never a
+    private tab), fills a column with the same item at other shops (the same GTIN, or part number and brand; "probably
+    the same" on brand and model words; look-alikes left out; "price not read" where a shop gives no data), what owners
+    and reviewers say and known faults (each point with a link and a quoted line, shown only when the quote is in the
+    source), recalls from the US Consumer Product Safety Commission's list, and counts about the reviews (stars here and
+    elsewhere, their spread, bursts, free or unverified ones, or "not enough to say"). No score or grade; links have
+    tracking removed and nothing added. At most 5 searches, 14 page fetches and 2 helper model questions; kept 7 days
+    on this computer and cleared with the history. A check that found the same item cheaper in the last week shows on
+    the price chip. Yours alone: agents are refused it.
   - **Image tools on right-click**, on this computer: **Copy text in image**, **Translate text in image**, **Remove
     background** and **Make larger** (not for pictures over 4,096 pixels a side), in a column beside the page. Text is read
     by PaddleOCR's PP-OCR models (English, Chinese, Japanese and the Latin-script languages, plus Greek, Cyrillic,
