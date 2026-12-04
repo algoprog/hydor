@@ -8,8 +8,9 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { FastifyRequest } from 'fastify';
-import { adListsToUse, BROWSING_KEY, BROWSING_PROFILE, defaultAdLists, GROUP_COLORS, isOptionalAdList, isTranslateLang, matchShortcut, PAGE_ZOOMS, READER_DEFAULTS, SEARCH_ENGINES, SEARCH_SHORTCUTS, type BrowserGroup, type BrowserPermissionAsk, type BrowserTab, type BrowserView, type BrowsingPrefs, type ReaderPrefs, type SearchEngine, type SearchShortcut } from '../../shared/browser.ts';
+import { adListsToUse, BROWSING_KEY, BROWSING_PROFILE, defaultAdLists, GROUP_COLORS, isOptionalAdList, isTranslateLang, matchShortcut, PAGE_ZOOMS, READER_DEFAULTS, SEARCH_ENGINES, SEARCH_SHORTCUTS, SLEEP_AFTER_MINUTES, type BrowserGroup, type BrowserPermissionAsk, type BrowserTab, type BrowserView, type BrowsingPrefs, type ReaderPrefs, type SearchEngine, type SearchShortcut } from '../../shared/browser.ts';
 import { isConfidential } from '../../shared/confidential.ts';
+import { DEFAULT_OFFER, keptDefaultOffer, noteNever, noteShown, noteUse } from '../../shared/default-offer.ts';
 import { SERP_DEFAULTS, type SerpSettings } from '../../shared/serp.ts';
 import { CONSOLE_ID } from '../agents/acp.ts';
 import { HttpError } from '../auth.ts';
@@ -27,17 +28,27 @@ import { checkProposal, cleanGroupName, isGroupColor, MAX_GROUPS } from './group
 import { clearDownloads, listDownloads, removeDownload } from './downloads.ts';
 import { HighlightsLive } from './highlights-live.ts';
 import { ReaderViews, readerRoutes } from './reader-view.ts';
+import { ReadingJobs } from './reading/job.ts';
+import { ReadingModes, readingRoutes, type ReadingModeTab } from './reading/routes.ts';
+import { HardWords } from './reading/terms.ts';
+import { Papers } from './reading/paper.ts';
+import { paperRoutes } from './reading/paper-routes.ts';
+import { READING_LIST } from '../papers/list.ts';
 import { PageTranslations, translateRoutes } from './translate.ts';
 import { highlightRoutes } from './highlights-routes.ts';
 import { blockedMatcher } from './serp.ts';
 import { serpRoutes, TweaksHub } from './serp-routes.ts';
 import { clearHealth, recordHealth } from './tweaks-health.ts';
 import { imageToolRoutes } from './image-tools.ts';
+import { clearVisitPrices } from './watch/prices.ts';
+import { ProductVisits } from './watch/products.ts';
 import { clearHistory, HistoryRecorder, historyUrl, listHistory, removeHistory, suggest } from './history.ts';
 import { shownUrl } from './outline.ts';
 import { browserOf, downloadsFolder, ensureBrowser, handOver, onBrowserView, openBrowsers, outsideSessions, siteOfUrl, takeBack, takeClosedTab, viewOf, type SessionBrowser } from './session.ts';
 import { BROWSER_DIR } from './chrome.ts';
 import { browserSettings, cleanSites } from './settings.ts';
+import { gatherPages, type AskSource } from './snapshots.ts';
+import { sleepPass, sleepRefusal, type SleepCandidate, type SleepFacts } from './sleep.ts';
 import type { Tab } from './tab.ts';
 
 const P = (req: FastifyRequest) => req.params as Record<string, string>;
@@ -129,7 +140,12 @@ export const DEFAULT_PREFS: BrowsingPrefs = {
   darkExcept: [],
   autoplay: false,
   importOffered: false,
+  defaultOffer: DEFAULT_OFFER,
+  sleepTabs: false,
+  sleepAfter: 30,
+  sleepNever: [],
   reader: READER_DEFAULTS,
+  paperNeverSites: [],
   serp: SERP_DEFAULTS,
   siteTweaks: true,
   tweaksOffSites: [],
@@ -158,6 +174,8 @@ function keptReader(v: unknown): ReaderPrefs {
     size: readerSize(r.size) ? r.size : READER_DEFAULTS.size,
     theme: READER_THEMES.includes(r.theme as ReaderPrefs['theme']) ? (r.theme as ReaderPrefs['theme']) : READER_DEFAULTS.theme,
     font: READER_FONTS.includes(r.font as ReaderPrefs['font']) ? (r.font as ReaderPrefs['font']) : READER_DEFAULTS.font,
+    easy: typeof r.easy === 'boolean' ? r.easy : READER_DEFAULTS.easy,
+    ruler: r.ruler === 'band' ? 'band' : READER_DEFAULTS.ruler,
   };
 }
 
@@ -281,6 +299,11 @@ export function browsingPrefs(db: DB): BrowsingPrefs {
     darkExcept: cleanSites(v.darkExcept),
     autoplay: typeof v.autoplay === 'boolean' ? v.autoplay : DEFAULT_PREFS.autoplay,
     importOffered: typeof v.importOffered === 'boolean' ? v.importOffered : DEFAULT_PREFS.importOffered,
+    defaultOffer: keptDefaultOffer(v.defaultOffer),
+    sleepTabs: typeof v.sleepTabs === 'boolean' ? v.sleepTabs : DEFAULT_PREFS.sleepTabs,
+    sleepAfter: (SLEEP_AFTER_MINUTES as readonly unknown[]).includes(v.sleepAfter) ? (v.sleepAfter as number) : DEFAULT_PREFS.sleepAfter,
+    sleepNever: cleanSites(v.sleepNever),
+    paperNeverSites: cleanSites(v.paperNeverSites),
     reader: keptReader(v.reader),
     serp: keptSerp(v.serp),
     siteTweaks: typeof v.siteTweaks === 'boolean' ? v.siteTweaks : DEFAULT_PREFS.siteTweaks,
@@ -290,6 +313,7 @@ export function browsingPrefs(db: DB): BrowsingPrefs {
 
 /** Changes some of them. Throws (400) when one is not valid; nothing is kept then. */
 export function setBrowsingPrefs(db: DB, patch: Record<string, unknown>): BrowsingPrefs {
+  if (patch.defaultOffer !== undefined) throw new HttpError(400, 'defaultOffer is kept by the Browser page itself: POST /api/browser/browsing/default-offer { action }');
   const next: BrowsingPrefs = { ...browsingPrefs(db) };
   if (patch.home !== undefined) {
     const h = homeAddress(patch.home);
@@ -309,7 +333,7 @@ export function setBrowsingPrefs(db: DB, patch: Record<string, unknown>): Browsi
     next.engine = patch.engine as SearchEngine;
   }
   if (next.engine === 'custom' && !next.customSearch) throw new HttpError(400, 'Give your own search page: a web address with %s where the words go');
-  for (const k of ['suggest', 'spellcheck', 'adblock', 'cookieBanners', 'translateOffer', 'darkPages', 'autoplay', 'importOffered', 'siteTweaks'] as const) {
+  for (const k of ['suggest', 'spellcheck', 'adblock', 'cookieBanners', 'translateOffer', 'darkPages', 'autoplay', 'importOffered', 'sleepTabs', 'siteTweaks'] as const) {
     if (patch[k] === undefined) continue;
     if (typeof patch[k] !== 'boolean') throw new HttpError(400, `${k} should be true or false`);
     next[k] = patch[k] as boolean;
@@ -338,6 +362,12 @@ export function setBrowsingPrefs(db: DB, patch: Record<string, unknown>): Browsi
     }
     next.serp = serp;
   }
+  if (patch.sleepNever !== undefined) next.sleepNever = cleanSites(patch.sleepNever);
+  if (patch.paperNeverSites !== undefined) next.paperNeverSites = cleanSites(patch.paperNeverSites);
+  if (patch.sleepAfter !== undefined) {
+    if (!(SLEEP_AFTER_MINUTES as readonly unknown[]).includes(patch.sleepAfter)) throw new HttpError(400, `sleepAfter should be a number of minutes: ${SLEEP_AFTER_MINUTES.join(', ')}`);
+    next.sleepAfter = patch.sleepAfter as number;
+  }
   if (patch.translateTo !== undefined) {
     if (!isTranslateLang(patch.translateTo)) throw new HttpError(400, 'translateTo should be a language code, such as "en" or "de"');
     next.translateTo = patch.translateTo;
@@ -356,7 +386,7 @@ export function setBrowsingPrefs(db: DB, patch: Record<string, unknown>): Browsi
   }
   if (patch.reader !== undefined) {
     const r = patch.reader as Record<string, unknown> | null;
-    if (!r || typeof r !== 'object' || Array.isArray(r)) throw new HttpError(400, 'reader should be an object: { size, theme, font }');
+    if (!r || typeof r !== 'object' || Array.isArray(r)) throw new HttpError(400, 'reader should be an object: { size, theme, font, easy, ruler }');
     const reader = { ...next.reader };
     if (r.size !== undefined) {
       if (!readerSize(r.size)) throw new HttpError(400, 'The reader’s text size should be a whole number from 14 to 28');
@@ -369,6 +399,14 @@ export function setBrowsingPrefs(db: DB, patch: Record<string, unknown>): Browsi
     if (r.font !== undefined) {
       if (!READER_FONTS.includes(r.font as ReaderPrefs['font'])) throw new HttpError(400, `The reader’s font should be one of: ${READER_FONTS.join(', ')}`);
       reader.font = r.font as ReaderPrefs['font'];
+    }
+    if (r.easy !== undefined) {
+      if (typeof r.easy !== 'boolean') throw new HttpError(400, 'The reader’s easy should be true or false');
+      reader.easy = r.easy;
+    }
+    if (r.ruler !== undefined) {
+      if (r.ruler !== 'off' && r.ruler !== 'band') throw new HttpError(400, 'The reader’s ruler should be "off" or "band"');
+      reader.ruler = r.ruler;
     }
     next.reader = reader;
   }
@@ -437,25 +475,49 @@ export interface SavedGroups {
  * The open tabs as they are kept: their addresses (blank ones and private tabs left out, at most 30) and which one was in front, and
  * (only when some are grouped) their groups and which group each tab was in.
  */
-export function savableTabs(tabs: { url: string; active: boolean; group?: string; private?: boolean }[], groups: BrowserGroup[] = []): { tabs: string[]; active: number } & Partial<SavedGroups> {
+export function savableTabs(tabs: { url: string; active: boolean; group?: string; private?: boolean; title?: string; favicon?: string }[], groups: BrowserGroup[] = []): { tabs: string[]; active: number } & Partial<SavedGroups> & { info?: (SavedTabInfo | null)[] } {
   // Private tabs are never kept.
   const keep = tabs.filter((t) => !t.private && restorable(t.url)).slice(0, MAX_SAVED_TABS);
   const at = keep.findIndex((t) => t.active);
-  const base = { tabs: keep.map((t) => t.url), active: at < 0 ? Math.max(0, keep.length - 1) : at };
+  const base: { tabs: string[]; active: number; info?: (SavedTabInfo | null)[] } = { tabs: keep.map((t) => t.url), active: at < 0 ? Math.max(0, keep.length - 1) : at };
+  // Each tab's title and icon address, so that a tab that comes back asleep shows as it was (only normal tabs get here: private ones are left out above).
+  const info = keep.map((t): SavedTabInfo | null => {
+    const title = typeof t.title === 'string' ? t.title.replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+    const icon = typeof t.favicon === 'string' && t.favicon.length <= 2000 ? t.favicon : '';
+    return title || icon ? { ...(title ? { title } : {}), ...(icon ? { icon } : {}) } : null;
+  });
+  if (info.some(Boolean)) base.info = info;
   const used = groups.filter((g) => keep.some((t) => t.group === g.id));
   if (!used.length) return base;
   return { ...base, groups: used.map((g) => ({ id: g.id, name: g.name, color: g.color, ...(g.folded ? { folded: true } : {}) })), of: keep.map((t) => { const i = used.findIndex((g) => g.id === t.group); return i < 0 ? null : i; }) };
 }
 
-/** What was kept, checked. */
-export function savedTabs(raw: string | undefined): { tabs: string[]; active: number } & Partial<SavedGroups> {
+/** What is kept of a tab besides its address: its title and the address of its icon. */
+export interface SavedTabInfo {
+  title?: string;
+  icon?: string;
+}
+
+/** What was kept, checked. `info` (when any tab has a title or an icon) is the title and icon of each tab, in the order of `tabs`. */
+export function savedTabs(raw: string | undefined): { tabs: string[]; active: number } & Partial<SavedGroups> & { info?: SavedTabInfo[] } {
   try {
     const v = JSON.parse(raw ?? '');
     const tabs = (Array.isArray(v?.tabs) ? v.tabs : []).filter((u: unknown): u is string => typeof u === 'string' && restorable(u)).slice(0, MAX_SAVED_TABS);
     const active = Number.isInteger(v?.active) && v.active >= 0 && v.active < tabs.length ? v.active : Math.max(0, tabs.length - 1);
-    const out: { tabs: string[]; active: number } & Partial<SavedGroups> = { tabs, active };
+    const out: { tabs: string[]; active: number } & Partial<SavedGroups> & { info?: SavedTabInfo[] } = { tabs, active };
     // Each tab's place is read against the list as saved (a tab dropped above for its address leaves its place out).
     const rawTabs: unknown[] = Array.isArray(v?.tabs) ? v.tabs : [];
+    if (Array.isArray(v?.info)) {
+      const info: SavedTabInfo[] = [];
+      rawTabs.forEach((u, i) => {
+        if (typeof u !== 'string' || !restorable(u) || info.length >= tabs.length) return;
+        const x = v.info[i];
+        const title = typeof x?.title === 'string' ? x.title.slice(0, 200) : '';
+        const icon = typeof x?.icon === 'string' && x.icon.length <= 2000 ? x.icon : '';
+        info.push({ ...(title ? { title } : {}), ...(icon ? { icon } : {}) });
+      });
+      if (info.some((x) => x.title || x.icon)) out.info = info;
+    }
     if (Array.isArray(v?.groups) && Array.isArray(v?.of) && v.groups.length && rawTabs.length === v.of.length) {
       const groups: BrowserGroup[] = [];
       for (const g of v.groups.slice(0, MAX_GROUPS)) {
@@ -519,6 +581,9 @@ export function snapshotMarkdown(p: { title: string; url: string; selected?: str
   out.push('## The page', '', p.text.trim() || '(The page has no text.)', '');
   return out.join('\n');
 }
+
+/** What a page's text is read up to before it is cut for a question (a little over one page's share). */
+const ASK_READ_MAX = 60_000;
 
 const slug = (s: string) =>
   s
@@ -806,12 +871,27 @@ export function browsingRoutes(d: Deps) {
         tellPrefs();
         const saved = savedTabs(kv.get(TABS_KEY));
         const made: (Tab | undefined)[] = [];
+        // With Put unused tabs to sleep on, only the tab that was in front loads: the others come back asleep, with their titles and icons.
+        const drowsy = browsingPrefs(db).sleepTabs;
         for (let i = 0; i < saved.tabs.length; i++) {
           try {
             const t = i === 0 && b.tabs.length === 1 ? b.tabs[0] : await b.newTab();
             made[i] = t;
             // A page a tab comes back to is not a new visit.
             recorder?.quiet(t.targetId);
+            if (drowsy && i !== saved.active) {
+              const title = saved.info?.[i]?.title ?? '';
+              const icon = saved.info?.[i]?.icon;
+              try {
+                await b.sleep(t, { entries: [{ url: saved.tabs[i], title }] });
+                t.url = saved.tabs[i];
+                t.title = title;
+                t.favicon = icon;
+                continue;
+              } catch (e) {
+                console.error(`[browser] a tab could not start asleep: ${(e as Error).message}`);
+              }
+            }
             void t.navigate(saved.tabs[i]).catch(() => {});
           } catch (e) {
             console.error(`[browser] reopening a tab: ${(e as Error).message}`);
@@ -832,6 +912,41 @@ export function browsingRoutes(d: Deps) {
       }
       return b;
     });
+  };
+
+  /** The tabs as the sleeping clock sees them (sleep.ts): the rule's facts and what asking the page and putting it to sleep do. */
+  const sleepCandidates = (b: SessionBrowser): SleepCandidate[] =>
+    b.tabs.map((t) => ({
+      id: t.liveId,
+      url: t.url,
+      asleep: t.asleep,
+      closed: t.closed,
+      incognito: t.incognito,
+      active: b.active === t,
+      agent: t.guarded || b.key !== BROWSING_KEY,
+      navigating: t.navigating,
+      downloading: t.downloading,
+      blocker: () => t.sleepBlocker(),
+      sleep: () => b.sleep(t),
+    }));
+  /** The once-a-minute pass: tabs unseen for the time in Browser settings → Pages go to sleep. Returns the ids put to sleep. */
+  const sleepTick = async (now = Date.now()): Promise<string[]> => {
+    const p = browsingPrefs(db);
+    const b = browserOf(BROWSING_KEY);
+    if (!p.sleepTabs || !b || b.closed || !b.chromium.native) return [];
+    const facts: SleepFacts[] = await b.chromium.tabFacts();
+    return sleepPass(sleepCandidates(b), facts, now, { afterMs: p.sleepAfter * 60_000, never: p.sleepNever }, console.error);
+  };
+  /** Put to sleep now (the menu's item): the sentence that says why not, or null once it is asleep. */
+  const sleepNow = async (b: SessionBrowser, t: Tab): Promise<string | null> => {
+    if (t.asleep) return null;
+    const c = sleepCandidates(b).find((x) => x.id === t.liveId);
+    const f = (await b.chromium.tabFacts()).find((x) => x.targetId === t.liveId);
+    if (!c || !f) return 'That tab can’t be put to sleep';
+    const why = sleepRefusal(c, f, Date.now(), { afterMs: 1000, never: [] }) ?? (await c.blocker());
+    if (why) return why;
+    await c.sleep();
+    return null;
   };
 
   /** `private` in a request: true or false (none is false). */
@@ -1030,7 +1145,28 @@ export function browsingRoutes(d: Deps) {
     const b = mine();
     const t = b.tabs.find((x) => x.targetId === P(req).id && !x.closed);
     if (!t) throw new HttpError(404, 'No such tab');
-    await t.reload();
+    // A sleeping tab opens again where it was; that is its reload.
+    if (t.asleep) await b.wake(t);
+    else await t.reload();
+    return { view: b.view() };
+  });
+
+  /** Put to sleep: one of your tabs now, whatever the time (the other rules hold: not the one in front, nothing playing, nothing typed and not sent). */
+  app.post('/api/browser/browsing/tabs/:id/sleep', async (req) => {
+    const b = mine();
+    const t = b.tabs.find((x) => x.targetId === P(req).id && !x.closed);
+    if (!t) throw new HttpError(404, 'No such tab');
+    const why = await sleepNow(b, t);
+    if (why) throw new HttpError(409, why);
+    return { view: b.view() };
+  });
+
+  /** Wake up: a sleeping tab opens again where it was, without going to it. */
+  app.post('/api/browser/browsing/tabs/:id/wake', async (req) => {
+    const b = mine();
+    const t = b.tabs.find((x) => x.targetId === P(req).id && !x.closed);
+    if (!t) throw new HttpError(404, 'No such tab');
+    if (t.asleep) await b.wake(t);
     return { view: b.view() };
   });
 
@@ -1049,7 +1185,23 @@ export function browsingRoutes(d: Deps) {
     tellPrefs();
     // Articles shown in reader view take the new size, colours or font at once.
     if (B(req).reader !== undefined) void readers.restyle();
+    // A site taken off Paper mode's list, or put on it: the chips follow at once.
+    if (B(req).paperNeverSites !== undefined) void papers.recheck();
     return prefs;
+  });
+
+  /**
+   * The default-browser offer's record (shared/default-offer.ts): `use` notes that the Browser page was used today (once a
+   * day however often it opens), `shown` that its bar showed (an ask: the next waits three weeks), `never` the last word.
+   */
+  app.post('/api/browser/browsing/default-offer', async (req) => {
+    const action = B(req).action;
+    if (action !== 'use' && action !== 'shown' && action !== 'never') throw new HttpError(400, 'action should be "use", "shown" or "never"');
+    const o = browsingPrefs(db).defaultOffer;
+    const next = action === 'use' ? noteUse(o, Date.now()) : action === 'shown' ? noteShown(o, Date.now()) : noteNever(o);
+    // Written beside the settings, as one change (setBrowsingPrefs takes none of it from a patch).
+    kvSet(db, PREFS_KEY, JSON.stringify({ ...storedPrefs(db), defaultOffer: next }));
+    return { defaultOffer: browsingPrefs(db).defaultOffer };
   });
 
   /** What to put under the address bar for what was typed: tabs, bookmarks and history at once, the engine's suggestions as far as it answers in time. */
@@ -1100,18 +1252,34 @@ export function browsingRoutes(d: Deps) {
   highlightRoutes(d, marks, async (url) => go(await browsing(false), url, { newTab: true }));
   // Reader view: a page's article shown over it, in the look you chose (reader-view.ts).
   const readers = new ReaderViews(db, () => browserOf(BROWSING_KEY)?.tabs ?? []);
-  readerRoutes(d, readers);
   // Translation: a page in another language translated in place by the helper model, what is on screen first (translate.ts).
   const translations = new PageTranslations(db, () => browserOf(BROWSING_KEY)?.tabs ?? []);
-  translateRoutes(d, translations);
+  // Reading jobs: one helper-model run over a page, with progress and Stop (reading/job.ts). Simpler words and Explain
+  // hard words (reading/routes.ts) go with translation and reader view.
+  const jobs = new ReadingJobs(db);
+  const words = new HardWords(jobs);
+  const modes = new ReadingModes(translations, readers, words);
+  readerRoutes(d, readers, (tab, on, change) => modes.readerView(tab as ReadingModeTab, on, change));
+  translateRoutes(d, translations, (tab: ReadingModeTab, change) => modes.changingWords(tab, change));
+  readingRoutes(d, modes);
+  // Paper mode: a page that is a paper gets the Paper chip; its panel looks it up and keeps it (reading/paper.ts).
+  const papers = new Papers(db, () => browserOf(BROWSING_KEY)?.tabs ?? [], {
+    never: () => browsingPrefs(db).paperNeverSites,
+    changed: () => d.broadcast({ t: 'feature', id: 'apps', data: { data: { app: READING_LIST, collection: 'papers' } } }),
+  });
+  paperRoutes(d, papers);
   // Clean search results, and the machinery of site tweaks (the counts tabs report, the switches).
   serpRoutes(d, hub, browsingPrefs, setBrowsingPrefs);
   imageToolRoutes(d);
+  // Product pages: the price they publish is recorded on your visits, for its history and alerts (watch/products.ts).
+  const shops = new ProductVisits(db, () => browserOf(BROWSING_KEY)?.tabs ?? [], (url) => d.broadcast({ t: 'feature', id: 'watch', data: { product: url } }));
 
   app.post('/api/browser/browsing/history/clear', async (req) => {
     const since = sinceOf(B(req).since);
     const removed = clearHistory(db, since);
     clearHealth(db, since ?? 0);
+    // The prices recorded on your visits are history too.
+    clearVisitPrices(db, since);
     tellDesktop({ type: 'browser-clear', profile: BROWSING_PROFILE, cookies: false, cache: false, history: true });
     return { removed };
   });
@@ -1125,6 +1293,7 @@ export function browsingRoutes(d: Deps) {
     // The list of what was downloaded goes with the history, for the same time (the files stay where they were saved).
     if (history === true) {
       clearDownloads(db, since);
+      clearVisitPrices(db, since);
       // So do what tabs counted on sites with tweaks: it says when you visited them.
       clearHealth(db, since ?? 0);
     }
@@ -1190,6 +1359,8 @@ export function browsingRoutes(d: Deps) {
     // The copy goes to an agent's session: what a private tab shows is never given to one.
     if (t.incognito) throw new HttpError(409, 'Agents never get a private tab’s pages: ask from a normal tab');
     if (!/^(https?|file):/i.test(t.url)) throw new HttpError(409, 'That tab shows no page to copy');
+    // A sleeping tab opens again first (nothing leaves the computer by that).
+    if (t.asleep) await b.wake(t);
     await t.waitLoad(3000);
     let text = '';
     let selected = '';
@@ -1205,6 +1376,49 @@ export function browsingRoutes(d: Deps) {
     const file = path.join(dir, name);
     fs.writeFileSync(file, snapshotMarkdown({ title: t.title, url: t.url, selected, text }), { mode: 0o600 });
     return { path: file, name, title: t.title, url: shownUrl(t.url) };
+  });
+
+  /**
+   * Ask across several tabs: a copy of each of up to eight tabs' pages, one file each, in the order given (`dry`: only their sizes). A tab that is private,
+   * closed, shows no page or has no text is left out and named; a question about private tabs only is refused.
+   */
+  app.post('/api/browser/browsing/tabs/snapshots', async (req) => {
+    const b = browserOf(BROWSING_KEY);
+    const ids = B(req).ids;
+    if (!b || !Array.isArray(ids) || !ids.length || ids.some((x) => typeof x !== 'string')) throw new HttpError(400, 'ids: the tabs to copy');
+    const per = Number(B(req).maxChars);
+    const sources: AskSource[] = (ids as string[]).map((id) => {
+      const t = b.tabs.find((x) => x.targetId === id);
+      return {
+        id,
+        title: t?.title ?? '',
+        url: t?.url ?? '',
+        incognito: !!t?.incognito,
+        closed: !t || t.closed,
+        read: async () => {
+          // A sleeping tab opens again first (nothing leaves the computer by that).
+          if (t!.asleep) await b.wake(t!);
+          await t!.waitLoad(3000);
+          return t!.readable(ASK_READ_MAX);
+        },
+      };
+    });
+    const { pages, skipped } = await gatherPages(sources, per > 0 ? { perTab: Math.min(per, 50_000) } : {});
+    if (!pages.length) {
+      if (skipped.some((x) => x.why === 'private')) throw new HttpError(409, 'Agents never get a private tab’s pages: ask from a normal tab');
+      throw new HttpError(409, 'Those tabs show no page to copy');
+    }
+    // `dry`: only the sizes, for the panel to say what a question would take (nothing is written).
+    const dry = B(req).dry === true;
+    const dir = path.join(paths.uploads, crypto.randomUUID().slice(0, 8));
+    if (!dry) fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const files = pages.map((p, i) => {
+      const name = `${String(i + 1).padStart(2, '0')}-${slug(p.title)}.md`;
+      const file = path.join(dir, name);
+      if (!dry) fs.writeFileSync(file, snapshotMarkdown({ title: p.title, url: p.url, text: p.text }), { mode: 0o600 });
+      return { id: p.id, ...(dry ? {} : { path: file }), name, title: p.title, url: shownUrl(p.url), chars: p.chars, cut: p.cut };
+    });
+    return { files, skipped };
   });
 
   // ---- a page kept in a project ----
@@ -1300,6 +1514,9 @@ export function browsingRoutes(d: Deps) {
   onDesktop('browser-tweak-health', (m) => {
     if (m.type === 'browser-tweak-health') recordHealth(db, m.reports);
   });
+  // Tabs unseen for a while go to sleep (when the setting is on), checked once a minute.
+  const sleeper = setInterval(() => void sleepTick().catch((e) => console.error(`[browser] sleeping tabs: ${(e as Error).message}`)), 60_000);
+  sleeper.unref?.();
   // Your tabs are kept as they change; a request whose tab closed, or whose browser stopped, is refused.
   const keeper = new TabsKeeper((json) => kv.set(TABS_KEY, json));
   recorder = new HistoryRecorder(db);
@@ -1310,6 +1527,10 @@ export function browsingRoutes(d: Deps) {
     marks.seen(view);
     readers.seen(view);
     translations.seen(view);
+    jobs.seen(view);
+    words.forget(new Set(view.tabs.map((t) => t.id)));
+    papers.seen(view);
+    shops.seen(view);
     const b = browserOf(BROWSING_KEY);
     desk.prune((target) => !!b && !b.closed && b.tabs.some((t) => t.targetId === target));
   });

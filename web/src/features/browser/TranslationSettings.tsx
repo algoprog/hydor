@@ -1,7 +1,8 @@
 // The browser settings' groups for translating pages and for how pages are shown (zoom, spell checking, dark pages, sound by themselves).
 import { useRef, useState, type ReactNode } from 'react';
 import { Plus, X } from 'lucide-react';
-import { PAGE_ZOOMS, TRANSLATE_LANGS } from '@shared/browser';
+import { PAGE_ZOOMS, SLEEP_AFTER_MINUTES, TRANSLATE_LANGS } from '@shared/browser';
+import { tr } from '../../i18n/runtime';
 import { go } from '../../lib/nav';
 import { Button, OptionRow, Popover, Switch } from '../../components/ui';
 import { Group, Row, Select } from '../settings/kit';
@@ -90,11 +91,16 @@ export function TranslationGroup() {
   );
 }
 
+/** "30 minutes", "1 hour"… for the choices of Put to sleep after. */
+const sleepAfterLabel = (m: number) => (m < 60 ? tr(`${m} minutes`) : m === 60 ? tr('1 hour') : tr(`${m / 60} hours`));
+
 /** Pages: how big they are, spell checking, dark pages (and the sites shown as they are) and whether sites may play sound by themselves. */
 export function PagesGroup() {
   const prefs = usePrefs((s) => s.prefs);
   if (!prefs) return null;
   const except = prefs.darkExcept ?? [];
+  const never = prefs.sleepNever ?? [];
+  const noPaper = prefs.paperNeverSites ?? [];
   return (
     <Group title="Pages">
       <Row
@@ -114,6 +120,25 @@ export function PagesGroup() {
       />
       <Row label="Sites shown as they are">
         <Chips items={except.map((h) => ({ id: h, text: h }))} label={(t) => `Show ${t} in dark colours again`} onRemove={(h) => void savePrefs({ darkExcept: except.filter((x) => x !== h) })} none="No sites" />
+      </Row>
+      <Row
+        label="Put unused tabs to sleep"
+        hint="A tab you have not looked at for a while is closed to save memory, and opens again where it was when you go to it. Tabs that play sound, download, are in a call or hold something you typed stay awake."
+        control={<Switch on={prefs.sleepTabs} label="Put unused tabs to sleep" onChange={(v) => void savePrefs({ sleepTabs: v })} />}
+      />
+      {prefs.sleepTabs && (
+        <>
+          <Row
+            label="Put to sleep after"
+            control={<Select<string> label="Put to sleep after" value={String(prefs.sleepAfter)} options={SLEEP_AFTER_MINUTES.map((m) => ({ value: String(m), label: sleepAfterLabel(m) }))} onChange={(v) => void savePrefs({ sleepAfter: Number(v) })} width={160} />}
+          />
+          <Row label="Sites never put to sleep">
+            <Chips items={never.map((h) => ({ id: h, text: h }))} label={(t) => `Let ${t} sleep again`} onRemove={(h) => void savePrefs({ sleepNever: never.filter((x) => x !== h) })} none="No sites" />
+          </Row>
+        </>
+      )}
+      <Row label="Sites without the Paper chip" hint="Paper mode is never offered on these sites. Add one from the chip’s right-click menu.">
+        <Chips items={noPaper.map((h) => ({ id: h, text: h }))} label={(t) => `Offer Paper mode on ${t} again`} onRemove={(h) => void savePrefs({ paperNeverSites: noPaper.filter((x) => x !== h) })} none="No sites" />
       </Row>
       <Row
         label="Let sites play sound by themselves"

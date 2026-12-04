@@ -2,7 +2,7 @@
 // first. Approvals, questions and forms are answered right here; the rest open where they wait. On top, the
 // Outbox: calls to connected accounts held for your OK, each a draft to change and send, or drop.
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowUpRight, Globe, Inbox, KeyRound, Library, MessageSquare, MonitorSmartphone, Send, Server } from 'lucide-react';
+import { ArrowUpRight, BellRing, Globe, Inbox, KeyRound, Library, MessageSquare, MonitorSmartphone, Send, Server } from 'lucide-react';
 import type { InboxItem } from '@shared/inbox';
 import { AgentIcon } from '../../components/AgentIcon';
 import { Button, Empty, Throbber } from '../../components/ui';
@@ -36,6 +36,8 @@ const ICONS: Partial<Record<InboxItem['kind'], React.ReactNode>> = {
   elsewhere: <MonitorSmartphone size={16} />,
   // Someone a project is shared with commented on one of its documents.
   comment: <MessageSquare size={16} />,
+  // A page you watch changed the way you asked.
+  watch: <BellRing size={16} />,
 };
 
 async function listOf(base: string): Promise<InboxItem[] | null> {
@@ -47,7 +49,16 @@ async function listOf(base: string): Promise<InboxItem[] | null> {
 }
 
 /** Something waiting that is answered where it waits: what, in which session, since when, and the way there. */
-function Row({ it, base }: { it: InboxItem; base: string }) {
+function Row({ it, base, reload }: { it: InboxItem; base: string; reload: () => void }) {
+  // A watch's note is only news: it can be put away without opening it.
+  const dismiss = async () => {
+    try {
+      await api(`/api/browser/browsing/watches/${encodeURIComponent(it.watch!)}/seen`, { method: 'POST', body: {}, base });
+    } catch (e) {
+      toastError(e);
+    }
+    reload();
+  };
   return (
     <div className="flex items-start gap-3 rounded-xl border border-line bg-panel px-3.5 py-3">
       <span className="mt-0.5 shrink-0 text-fg-3">{ICONS[it.kind] ?? <Inbox size={16} />}</span>
@@ -56,9 +67,16 @@ function Row({ it, base }: { it: InboxItem; base: string }) {
         {it.detail && <div className="mt-0.5 line-clamp-2 text-[12.5px] text-fg-2">{it.detail}</div>}
         <Where it={it} />
       </div>
-      <Button size="sm" variant="secondary" icon={<ArrowUpRight size={14} />} onClick={() => goFull(base + it.path)}>
-        Open
-      </Button>
+      <div className="flex shrink-0 flex-col items-end gap-1.5 sm:flex-row">
+        <Button size="sm" variant="secondary" icon={<ArrowUpRight size={14} />} onClick={() => goFull(base + it.path)}>
+          Open
+        </Button>
+        {it.watch && (
+          <Button size="sm" variant="ghost" onClick={() => void dismiss()}>
+            Dismiss
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
@@ -133,7 +151,7 @@ function Outbox({ items, base, reload }: { items: InboxItem[]; base: string; rel
 }
 
 function Item({ it, base, reload }: { it: InboxItem; base: string; reload: () => void }) {
-  if (!it.approval || !it.key || !it.agent) return <Row it={it} base={base} />;
+  if (!it.approval || !it.key || !it.agent) return <Row it={it} base={base} reload={reload} />;
   return (
     <div>
       <button type="button" onClick={() => goFull(base + it.path)} className="flex w-full min-w-0 items-center gap-1.5 px-1 text-left text-[12px] text-fg-3 hover:text-fg">

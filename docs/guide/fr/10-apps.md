@@ -123,7 +123,7 @@ Chaque édition pose environ vingt questions rapides au modèle d’appoint et e
 
 ### Installer ou désinstaller une app prête à l’emploi
 
-Une app prête à l’emploi que vous n’utilisez pas peut être retirée : ouvrez-la, puis **Plus** (⋯) → **Désinstaller**, et confirmez. Elle quitte **Vos apps**, les agents cessent de l’exécuter dans vos sessions, et elle attend sous **Apps prêtes à installer** sur la page Apps. Ses exécutions restent.
+Une app prête à l’emploi que vous n’utilisez pas peut être retirée : ouvrez-la, puis **Plus** (⋯) → **Désinstaller**, et confirmez. Elle quitte **Vos apps**, les agents cessent de l’exécuter dans vos sessions, et elle attend sous **Apps prêtes à installer** sur la page Apps. Ses exécutions restent, tout comme ce qu’elle a gardé (les articles de la liste de lecture, par exemple) : sa page affiche **Still kept** avec le nombre d’enregistrements, leur liste et **Télécharger le CSV**.
 
 Pour la récupérer, cliquez sur sa carte à cet endroit. Une carte montre ce qu’est l’app avant tout changement : ce qu’elle fait, **Ce qu’elle vous demande** (les questions facultatives sont signalées), **Ce que vous obtenez**, **Comment ça marche** en termes simples, et **Les agents peuvent l’utiliser**, avec un interrupteur. **Installer** la remet parmi vos apps et l’ouvre. Sa propre page indique « Vous l’avez désinstallée », avec aussi **Installer**.
 

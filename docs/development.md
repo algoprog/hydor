@@ -214,6 +214,12 @@ Electron cannot do, saying so.
 node desktop/scripts/browser-selftest.mjs
 ```
 
+Hydor as the default browser has checks of its own there too: `links-test.cjs` and `links-check.mjs` (links from other
+apps), `registration-check.mjs` (what each system is told; `--app <packed program>` also reads the packed app's fuse)
+and `fuse-check.mjs`. The packed app turns off one Electron fuse, `grantFileProtocolExtraPrivileges`
+(`electron-builder.cjs` `electronFuses`), so an `.html` file opened from your disk cannot read your other files; the
+development Electron keeps it on, and `fuse-check.mjs` (Linux) shows the difference on a copy of it.
+
 The bookmarks, extensions, hand-offs and the stop before sending have their checks beside them in `server/browser/`
 (`bookmarks-test.ts`, `extensions-test.ts`, `browsing-test.ts`, `handoff-test.ts`, `confirm-test.ts`, and `serp-test.ts` and `tweaks-test.ts` for clean search results and the tweaks' machinery, which reads each layout against a saved page in `fixtures/serp/` with a headless Chromium when one is installed): no network.
 

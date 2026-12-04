@@ -2,19 +2,23 @@
 // at work, and your tabs, one row each. Ctrl+B folds it away. An agent's row shows its browser in the page's place
 // (the page column and the right column take it over); a click on one of your tabs leaves it again.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Bookmark, Check, ChevronDown, ChevronRight, Copy, CopyPlus, Ellipsis, FolderMinus, Folders, Link, Palette, Pencil, Plus, RotateCcw, RotateCw, Sparkles, Ungroup, VenetianMask, X, XCircle } from 'lucide-react';
+import { Bookmark, Check, ChevronDown, ChevronRight, Columns2, Copy, CopyPlus, Ellipsis, FolderMinus, Folders, Link, Moon, Palette, Pencil, Plus, RotateCcw, RotateCw, Sparkles, Sun, Ungroup, VenetianMask, X, XCircle } from 'lucide-react';
 import { GROUP_COLORS, inTabOrder, type BrowserGroup, type BrowserView, type GroupColor, type LaterItem } from '@shared/browser';
 import { Throbber } from '../../components/ui';
 import { ContextMenu, isMenuKey, type ContextMenuAt, type MenuEntry } from '../pages/common/menus';
 import { toast, useSessions } from '../../lib/store';
 import { AgentIcon } from '../../components/AgentIcon';
+import { tr } from '../../i18n/runtime';
 import { FadeText } from '../../components/FadeText';
 import { cx } from '../../components/ui';
 import { PinnedTiles } from './BookmarkBar';
 import { statusOf, titleOf } from './AgentTabs';
-import { closePrivateTabs, closeTab, closeTabs, duplicateTab, editGroup, groupTabs, groupWithAi, isWebPage, laterShown, loadLater, markLater, moveToGroup, newTab, newTabIn, reloadTab, removeGroup, removeLater, switchTab, tabName, useAgentBrowsers, useBookmarks, useGrouping, useLater, type AgentBrowser } from './browsing';
+import { closePrivateTabs, closeTab, closeTabs, duplicateTab, editGroup, groupTabs, groupWithAi, isWebPage, laterShown, loadLater, markLater, moveToGroup, newTab, newTabIn, reloadTab, removeGroup, removeLater, sleepTab, switchTab, tabName, wakeTab, useAgentBrowsers, useBookmarks, useGrouping, useLater, type AgentBrowser } from './browsing';
 import { toggleBookmark } from './BookmarkBar';
 import { Favicon, SiteIcon, Speaker } from './TabStrip';
+import { closeSplit, openAgentSplit, setSplit, sideOf, splitRoom, useSplit } from './split';
+import { DRAG_TAB, openSplitWith } from './SplitView';
+import { askAboutPicked, clearPick, noPick, pickAll, pickClick, pickPrune, useTabPick } from './tabPick';
 import { useRowPhases } from '../../lib/flip';
 import { ColumnScroll } from '../layout/ColumnScroll';
 import { ColumnResizer, useNavWidth } from '../layout/SideColumn';
@@ -45,13 +49,24 @@ function Label({ children, open, onToggle, hint, actions, icon, tone }: { childr
 }
 
 /** One agent's browser: its icon with a dot (working, or waiting for you), its session's title and what it is doing. */
-function AgentRow({ b, selected, onOpen }: { b: AgentBrowser; selected: boolean; onOpen: () => void }) {
+function AgentRow({ b, selected, onOpen, onMenu }: { b: AgentBrowser; selected: boolean; onOpen: () => void; onMenu: (at: ContextMenuAt) => void }) {
   const s = useSessions((x) => x.byKey[b.key]);
   const st = statusOf(b);
   const waits = !!st.warn;
   const busy = !!b.busy;
   return (
-    <button onClick={onOpen} title={titleOf(b, s?.title)} className={cx('group relative flex h-[46px] w-full items-center gap-2.5 rounded-lg pr-2 pl-3 text-left transition-colors', selected ? 'bg-bg-2' : 'hover:bg-bg-2/60')}>
+    <button
+      onClick={onOpen}
+      onContextMenu={(e) => (e.preventDefault(), onMenu({ x: e.clientX, y: e.clientY }))}
+      onKeyDown={(e) => {
+        if (isMenuKey(e)) {
+          e.preventDefault();
+          const r = e.currentTarget.getBoundingClientRect();
+          onMenu({ x: r.left + 24, y: r.bottom, keyed: true });
+        }
+      }}
+      title={titleOf(b, s?.title)}
+      className={cx('group relative flex h-[46px] w-full items-center gap-2.5 rounded-lg pr-2 pl-3 text-left transition-colors', selected ? 'bg-bg-2' : 'hover:bg-bg-2/60')}>
       {selected && <span className={cx('absolute top-2 bottom-2 left-0 w-0.5 rounded-full', waits ? 'bg-warn' : 'bg-accent')} />}
       <span className="relative flex h-6 w-6 shrink-0 items-center justify-center">
         {s ? <AgentIcon agent={s.agent} name={s.acpName} size={18} spinning={busy && !waits} /> : <AgentIcon agent="claude" size={18} />}
@@ -79,23 +94,34 @@ const TONE: Record<GroupColor, { dot: string; line: string; label: string }> = {
 type Tab = BrowserView['tabs'][number];
 
 /** What a menu is open on: one of your tabs, or a group's header. */
-type MenuFor = { at: ContextMenuAt; tab: string } | { at: ContextMenuAt; group: string };
+type MenuFor = { at: ContextMenuAt; tab: string } | { at: ContextMenuAt; group: string } | { at: ContextMenuAt; agent: string };
 
 /** What a tab or a group's header being dragged carries: the tab's id. */
-const DRAG = 'application/x-hydor-tab';
+const DRAG = DRAG_TAB;
 
 /** One of your tabs; `ghost`: it was just closed, and closes up while it goes (it can be neither used nor reached). */
-function TabRow({ t, on, watching, onLeave, onMenu, ghost }: { t: Tab; on: boolean; watching: string | null; onLeave: () => void; onMenu: (at: ContextMenuAt) => void; ghost?: boolean }) {
+function TabRow({ t, on, watching, onLeave, onMenu, onPick, ghost }: { t: Tab; on: boolean; watching: string | null; onLeave: () => void; onMenu: (at: ContextMenuAt) => void; onPick: (id: string, mode: 'one' | 'range') => void; ghost?: boolean }) {
+  // One of the two tabs in split view: a two-pane mark (a glyph, not only a colour).
+  const paned = useSplit((s) => sideOf(s.split, t.id) !== null);
+  // Picked to ask one question about several tabs (Ctrl/⌘-click, Shift-click for a range): a check mark and a ring.
+  const picked = useTabPick((s) => s.ids.includes(t.id));
   return (
     <div
       role="tab"
       aria-selected={on}
       aria-hidden={ghost || undefined}
       tabIndex={ghost ? -1 : 0}
-      title={t.title || t.url}
+      title={t.asleep ? tr('Asleep: ') + (t.title || t.url) : t.title || t.url}
       draggable={!ghost && !t.private}
-      onDragStart={(e) => (e.dataTransfer.setData(DRAG, t.id), (e.dataTransfer.effectAllowed = 'move'))}
-      onClick={() => (watching && onLeave(), !t.active && void switchTab(t.id))}
+      onDragStart={(e) => (e.dataTransfer.setData(DRAG, t.id), (e.dataTransfer.effectAllowed = 'move'), useSplit.setState({ dragging: true }))}
+      onDragEnd={() => useSplit.setState({ dragging: false })}
+      onClick={(e) => {
+        // With Ctrl/⌘ or Shift the row is picked, not opened (a private tab ignores it: agents never get its pages).
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return onPick(t.id, e.shiftKey ? 'range' : 'one');
+        if (useTabPick.getState().ids.length) clearPick();
+        watching && onLeave();
+        !t.active && void switchTab(t.id);
+      }}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') (e.preventDefault(), watching && onLeave(), void switchTab(t.id));
         else if (isMenuKey(e)) {
@@ -111,11 +137,18 @@ function TabRow({ t, on, watching, onLeave, onMenu, ghost }: { t: Tab; on: boole
       className={cx(
         'group press flex h-[34px] cursor-default items-center gap-2.5 rounded-lg pr-1 pl-2.5 text-[13px] transition-colors select-none',
         ghost && 'pointer-events-none',
+        picked && 'ring-1 ring-accent/50 ring-inset',
         on ? (t.private ? 'bg-codex/12 font-medium text-fg' : 'bg-bg-2 font-medium text-fg') : t.private ? 'bg-codex/5 text-fg-2 hover:bg-codex/10 hover:text-fg' : 'text-fg-2 hover:bg-bg-2/60 hover:text-fg',
       )}
     >
-      <Favicon tab={t} size={16} />
-      <FadeText text={tabName(t)} className="flex-1" />
+      <span className={cx('flex shrink-0', t.asleep && 'opacity-50')}>
+        <Favicon tab={t} size={16} />
+      </span>
+      <FadeText text={tabName(t)} className={cx('flex-1', t.asleep && 'opacity-60')} />
+      {/* Dimmed, and marked with a moon as well (not by colour alone). */}
+      {t.asleep && <Moon size={12} aria-label="Asleep" className="shrink-0 text-fg-3" />}
+      {paned && <Columns2 size={13} aria-label="In split view" className="shrink-0 text-accent" />}
+      {picked && <Check size={13} aria-label="Picked for a question" className="shrink-0 text-accent" />}
       <Speaker tab={t} />
       <button
         aria-label="More about this tab"
@@ -295,6 +328,8 @@ export function TabColumn({ view, watching, onWatch, onLeave }: { view: BrowserV
   const [overGroup, setOverGroup] = useState<string | null>(null);
   const [privateOpen, setPrivateOpen] = useState(true);
   const groups = view.groups ?? [];
+  const split = useSplit((s) => s.split);
+  const splitSpace = useSplit((s) => s.room);
   // The private tabs come first, in a section of their own (they are in no group); then each group with its tabs, then the tabs in no group: the order they are shown in.
   const privateTabs = view.tabs.filter((t) => t.private);
   const ordered = [...privateTabs, ...inTabOrder(view.tabs.filter((t) => !t.private), groups).flatMap((x) => x.tabs)];
@@ -303,6 +338,27 @@ export function TabColumn({ view, watching, onWatch, onLeave }: { view: BrowserV
   const privateRows = allRows.filter((r) => r.row.private);
   const rows = allRows.filter((r) => !r.row.private);
   const groupOf = (id: string | undefined) => groups.find((g) => g.id === id);
+  // Asking about several tabs: the ones picked, in the order of the column; Esc lets go of them, and tabs that close leave the pick.
+  const picked = useTabPick((s) => s.ids);
+  const pick = (id: string, mode: 'one' | 'range') => pickClick(id, ordered, mode, view.tabs.find((x) => x.active)?.id);
+  useEffect(() => {
+    const s = useTabPick.getState();
+    const p = pickPrune(s, ordered);
+    if (p === s) return;
+    useTabPick.setState(p.ids.length || s.asking ? { ids: p.ids, anchor: p.anchor, full: p.full } : { ...noPick, open: false });
+  }, [view.tabs]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const s = useTabPick.getState();
+      // Esc lets go of the picked tabs (and of the question being written about them); a conversation already asked stays.
+      if (e.key !== 'Escape' || !s.ids.length) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      clearPick();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
 
   // The rows in the order shown, as runs: a header and its tabs, or tabs in no group.
   const runs: { group: BrowserGroup | null; rows: typeof rows }[] = [];
@@ -313,8 +369,28 @@ export function TabColumn({ view, watching, onWatch, onLeave }: { view: BrowserV
     else runs.push({ group: g, rows: [r] });
   }
 
+  // Split view needs room (two pages of at least 360 px); the menu says so when there is none.
+  const room = splitRoom(splitSpace, window.innerWidth);
+  const mineNow = view.tabs.find((x) => x.active);
   const menuItems = (): MenuEntry[] => {
     if (!menu) return [];
+    if ('agent' in menu) {
+      const key = menu.agent;
+      return [
+        { label: 'Watch', icon: <Sparkles size={14} />, run: () => onWatch(key) },
+        {
+          label: room.ok ? 'Watch beside this page' : 'Watch beside this page (needs more room)',
+          icon: <Columns2 size={14} />,
+          disabled: !room.ok || !mineNow,
+          // Your page on the left, the agent's tab at the right with its conversation in the column beside.
+          run: () => {
+            if (!mineNow) return;
+            watching && onLeave();
+            setSplit(openAgentSplit(mineNow.id, key));
+          },
+        },
+      ];
+    }
     if ('group' in menu) {
       const g = groupOf(menu.group);
       if (!g) return [];
@@ -326,6 +402,13 @@ export function TabColumn({ view, watching, onWatch, onLeave }: { view: BrowserV
           items: GROUP_COLORS.map((c) => ({ label: TONE[c].label, icon: dot(c), checked: g.color === c, run: () => void editGroup(g.id, { color: c }) })),
         },
         { label: 'New tab in group', icon: <Plus size={14} />, run: () => (watching && onLeave(), void newTabIn(g.id)) },
+        // One question about the group's pages (the first eight that are not private).
+        {
+          label: 'Ask about this group',
+          icon: <Sparkles size={14} />,
+          disabled: !pickAll(ordered.filter((x) => x.group === g.id).map((x) => x.id), ordered).ids.length,
+          run: () => askAboutPicked(pickAll(ordered.filter((x) => x.group === g.id).map((x) => x.id), ordered)),
+        },
         '-',
         { label: 'Ungroup', icon: <Ungroup size={14} />, run: () => void removeGroup(g.id) },
         { label: 'Close group', icon: <XCircle size={14} />, danger: true, run: () => void removeGroup(g.id, true) },
@@ -345,9 +428,32 @@ export function TabColumn({ view, watching, onWatch, onLeave }: { view: BrowserV
       '-',
       { label: 'Duplicate', icon: <CopyPlus size={14} />, run: () => void duplicateTab(t.id) },
       { label: 'Reload', icon: <RotateCw size={14} />, run: () => void reloadTab(t.id) },
+      // Asleep: its page is closed to save memory. The server says why a tab can't sleep (it is in front, it plays sound…).
+      t.asleep
+        ? { label: 'Wake up', icon: <Sun size={14} />, run: () => void wakeTab(t.id) }
+        : { label: 'Put to sleep', icon: <Moon size={14} />, disabled: t.private || t.active || !!sideOf(split, t.id) || !/^https?:/i.test(t.url), run: () => void sleepTab(t.id) },
       { label: 'Copy address', icon: <Copy size={14} />, disabled: !t.url || t.url === 'about:blank', run: () => void navigator.clipboard?.writeText(t.url).then(() => toast('Copied the address', 'ok'), () => {}) },
       { label: 'Copy as Markdown link', icon: <Link size={14} />, disabled: !t.url || t.url === 'about:blank', run: () => void navigator.clipboard?.writeText(markdownLink(t.title || t.url, t.url)).then(() => toast('Copied a Markdown link', 'ok'), () => {}) },
       { label: marked.length ? 'Remove the bookmark' : 'Bookmark', icon: <Bookmark size={14} />, disabled: !isWebPage(t.url), run: () => void toggleBookmark(t.url, t.title, marked) },
+      '-',
+      // Two tabs side by side. On the tab you are on, the others to pick from; on another tab, that tab goes beside yours.
+      sideOf(split, t.id)
+        ? { label: 'Close split view', icon: <Columns2 size={14} />, run: closeSplit }
+        : t.active
+          ? {
+              label: room.ok ? 'Open in split view' : 'Open in split view (needs more room)',
+              icon: <Columns2 size={14} />,
+              disabled: !room.ok || !others.length,
+              items: others.slice(0, 30).map((id) => {
+                const o = view.tabs.find((x) => x.id === id)!;
+                return { label: tabName(o), asIs: true, icon: <Favicon tab={o} size={14} />, run: () => void openSplitWith(view, id) };
+              }),
+            }
+          : { label: room.ok ? 'Open in split view' : 'Open in split view (needs more room)', icon: <Columns2 size={14} />, disabled: !room.ok || !mineNow, run: () => void openSplitWith(view, t.id) },
+      // Several tabs picked: one question about them all. A private tab says why it cannot be one of them.
+      t.private
+        ? picked.length > 0 && { label: 'Agents never get a private tab’s pages', icon: <Sparkles size={14} />, disabled: true, run: () => {} }
+        : picked.length > 1 && { label: 'Ask about these tabs', icon: <Sparkles size={14} />, run: () => askAboutPicked(useTabPick.getState()) },
       !t.private && '-',
       !t.private && {
         label: 'Add to group',
@@ -381,7 +487,7 @@ export function TabColumn({ view, watching, onWatch, onLeave }: { view: BrowserV
             {agentsOpen && (
               <div className="space-y-0.5 px-1.5">
                 {browsers.map((b) => (
-                  <AgentRow key={b.key} b={b} selected={watching === b.key} onOpen={() => onWatch(b.key)} />
+                  <AgentRow key={b.key} b={b} selected={watching === b.key} onOpen={() => onWatch(b.key)} onMenu={(at) => setMenu({ at, agent: b.key })} />
                 ))}
               </div>
             )}
@@ -412,7 +518,7 @@ export function TabColumn({ view, watching, onWatch, onLeave }: { view: BrowserV
               <div role="tablist" className="px-1.5">
                 {privateRows.map(({ row: t, phase }) => (
                   <div role="presentation" key={phase === 'close' ? `gone:${t.id}` : t.id} className={cx('row-fold', phase && `row-${phase}`)}>
-                    <TabRow t={t} on={t.active && !watching} watching={watching} onLeave={onLeave} onMenu={(at) => setMenu({ at, tab: t.id })} ghost={phase === 'close'} />
+                    <TabRow t={t} on={t.active && !watching} watching={watching} onLeave={onLeave} onMenu={(at) => setMenu({ at, tab: t.id })} onPick={pick} ghost={phase === 'close'} />
                   </div>
                 ))}
                 <button onClick={() => (watching && onLeave(), void newTab(undefined, { private: true }))} className="flex h-[34px] w-full items-center gap-2.5 rounded-lg pl-2.5 text-left text-[13px] text-codex/80 transition-colors hover:bg-codex/10 hover:text-codex">
@@ -462,7 +568,7 @@ export function TabColumn({ view, watching, onWatch, onLeave }: { view: BrowserV
                   if (hidden) return null;
                   return (
                     <div role="presentation" key={phase === 'close' ? `gone:${t.id}` : t.id} className={cx('row-fold', phase && `row-${phase}`)}>
-                      <TabRow t={t} on={t.active && !watching} watching={watching} onLeave={onLeave} onMenu={(at) => setMenu({ at, tab: t.id })} ghost={phase === 'close'} />
+                      <TabRow t={t} on={t.active && !watching} watching={watching} onLeave={onLeave} onMenu={(at) => setMenu({ at, tab: t.id })} onPick={pick} ghost={phase === 'close'} />
                     </div>
                   );
                 });
@@ -500,7 +606,7 @@ export function TabColumn({ view, watching, onWatch, onLeave }: { view: BrowserV
         </div>
         <ReadLater onOpen={(url) => (watching && onLeave(), void newTab(url))} />
       </ColumnScroll>
-      <ContextMenu at={menu?.at ?? null} items={menuItems()} onClose={() => setMenu(null)} title={menu && 'group' in menu ? 'Group' : 'Tab'} />
+      <ContextMenu at={menu?.at ?? null} items={menuItems()} onClose={() => setMenu(null)} title={menu && 'group' in menu ? 'Group' : menu && 'agent' in menu ? 'Agent' : 'Tab'} />
       <ColumnResizer inside />
     </nav>
   );

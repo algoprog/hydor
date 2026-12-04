@@ -20,6 +20,7 @@ import type { CreateOpts } from '../sessions.ts';
 import { addHighlight } from './highlights.ts';
 import { addressOf, addressSent, barTarget, browsingPrefs, browsingRoutes, checkHandoffStart, DEFAULT_PREFS, desktopGate, groupWithAi, handoffLine, PermissionDesk, PermissionMemory, requireDesktop, restorable, savableTabs, savedTabs, searchUrl, setBrowsingPrefs, snapshotMarkdown, TabsKeeper } from './browsing.ts';
 import { adListsToUse } from '../../shared/browser.ts';
+import { DEFAULT_OFFER } from '../../shared/default-offer.ts';
 import { pickChrome } from './chrome.ts';
 import { checkProposal, TabGroups } from './groups.ts';
 import { addDownload, downloadCount } from './downloads.ts';
@@ -54,7 +55,7 @@ const check = async (name: string, fn: () => Promise<void> | void) => {
 };
 const refused = (status: number, re: RegExp) => (e: unknown) => e instanceof HttpError && e.status === status && re.test(e.message);
 /** The settings that came with private tabs and the new browser settings, as they are before you change any (the app in English). */
-const NEWER = { shortcuts: SEARCH_SHORTCUTS, zoom: 1, spellcheck: true, cookieBanners: true, adLists: [], translateTo: 'en', translateOffer: true, translateAlways: [], translateNever: [], translateNeverSites: [], darkPages: false, darkExcept: [], autoplay: false, importOffered: false, reader: READER_DEFAULTS, serp: SERP_DEFAULTS, siteTweaks: true, tweaksOffSites: [] };
+const NEWER = { shortcuts: SEARCH_SHORTCUTS, zoom: 1, spellcheck: true, cookieBanners: true, adLists: [], translateTo: 'en', translateOffer: true, translateAlways: [], translateNever: [], translateNeverSites: [], darkPages: false, darkExcept: [], autoplay: false, importOffered: false, defaultOffer: DEFAULT_OFFER, sleepTabs: false, sleepAfter: 30, sleepNever: [], reader: READER_DEFAULTS, paperNeverSites: [], serp: SERP_DEFAULTS, siteTweaks: true, tweaksOffSites: [] };
 
 async function main() {
   // ---- the address bar ----
@@ -212,12 +213,12 @@ async function main() {
   });
   await check('prefs: reader view’s look is changed in parts, each checked', () => {
     const { db, store } = mem();
-    assert.deepEqual(browsingPrefs(db).reader, { size: 19, theme: 'auto', font: 'serif' });
-    assert.deepEqual(setBrowsingPrefs(db, { reader: { size: 21 } }).reader, { size: 21, theme: 'auto', font: 'serif' }, 'the rest is kept');
-    assert.deepEqual(setBrowsingPrefs(db, { reader: { theme: 'sepia' } }).reader, { size: 21, theme: 'sepia', font: 'serif' });
-    assert.deepEqual(setBrowsingPrefs(db, { reader: { font: 'sans', size: 14 } }).reader, { size: 14, theme: 'sepia', font: 'sans' });
-    assert.deepEqual(setBrowsingPrefs(db, { reader: { size: 28, theme: 'dark', font: 'serif' } }).reader, { size: 28, theme: 'dark', font: 'serif' });
-    assert.deepEqual(setBrowsingPrefs(db, { reader: {} }).reader, { size: 28, theme: 'dark', font: 'serif' }, 'nothing given, nothing changed');
+    assert.deepEqual(browsingPrefs(db).reader, { size: 19, theme: 'auto', font: 'serif', easy: false, ruler: 'off' });
+    assert.deepEqual(setBrowsingPrefs(db, { reader: { size: 21 } }).reader, { size: 21, theme: 'auto', font: 'serif', easy: false, ruler: 'off' }, 'the rest is kept');
+    assert.deepEqual(setBrowsingPrefs(db, { reader: { theme: 'sepia' } }).reader, { size: 21, theme: 'sepia', font: 'serif', easy: false, ruler: 'off' });
+    assert.deepEqual(setBrowsingPrefs(db, { reader: { font: 'sans', size: 14 } }).reader, { size: 14, theme: 'sepia', font: 'sans', easy: false, ruler: 'off' });
+    assert.deepEqual(setBrowsingPrefs(db, { reader: { size: 28, theme: 'dark', font: 'serif' } }).reader, { size: 28, theme: 'dark', font: 'serif', easy: false, ruler: 'off' });
+    assert.deepEqual(setBrowsingPrefs(db, { reader: {} }).reader, { size: 28, theme: 'dark', font: 'serif', easy: false, ruler: 'off' }, 'nothing given, nothing changed');
     for (const size of [13, 29, 20.5, '20', null, NaN, 0]) assert.throws(() => setBrowsingPrefs(db, { reader: { size } }), refused(400, /text size/), String(size));
     for (const theme of ['night', 'AUTO', '', 3]) assert.throws(() => setBrowsingPrefs(db, { reader: { theme } }), refused(400, /theme/), String(theme));
     for (const font of ['mono', 7, null]) assert.throws(() => setBrowsingPrefs(db, { reader: { font } }), refused(400, /font/), String(font));
@@ -225,7 +226,7 @@ async function main() {
     assert.throws(() => setBrowsingPrefs(db, { reader: { size: 20, theme: 'bad' } }), refused(400, /theme/));
     assert.equal(browsingPrefs(db).reader.size, 28, 'a bad change keeps none of its parts');
     store.set('browser.browsing.prefs', JSON.stringify({ reader: { size: 99, theme: 'sepia', font: 'mono' } }));
-    assert.deepEqual(browsingPrefs(db).reader, { size: 19, theme: 'sepia', font: 'serif' }, 'what is kept is checked part by part');
+    assert.deepEqual(browsingPrefs(db).reader, { size: 19, theme: 'sepia', font: 'serif', easy: false, ruler: 'off' }, 'what is kept is checked part by part');
     store.set('browser.browsing.prefs', JSON.stringify({ reader: 'x' }));
     assert.deepEqual(browsingPrefs(db).reader, READER_DEFAULTS);
     assert.notEqual(browsingPrefs(db).reader, READER_DEFAULTS, 'a copy: the defaults are never changed');
@@ -968,6 +969,33 @@ async function realBrowser() {
       assert.match(text, /Hello Hello hello/);
       assert.doesNotMatch(text, /hello hidden/);
     });
+    await check('real: a copy of several tabs for Ask across tabs: one file each, in the order given; a closed or empty tab is named, not an error; the sizes alone write nothing', async () => {
+      const b = browserOf(BROWSING_KEY)!;
+      const inbox = b.active!;
+      await call('POST', '/api/browser/browsing/tabs', { url: `${base}/other` });
+      await until('the other page', () => b.active?.title === 'Other');
+      const other = b.active!;
+      await call('POST', '/api/browser/browsing/tabs', {});
+      const blank = b.active!;
+      const snaps = '/api/browser/browsing/tabs/snapshots';
+      const r = await call('POST', snaps, { ids: [other.targetId, 'gone', blank.targetId, inbox.targetId] });
+      assert.deepEqual(r.files.map((f: { id: string }) => f.id), [other.targetId, inbox.targetId], 'the order given');
+      assert.deepEqual(r.skipped, [{ id: 'gone', why: 'closed' }, { id: blank.targetId, why: 'no-page' }]);
+      assert.match(r.files[0].name, /^01-other\.md$/);
+      assert.match(r.files[1].name, /^02-inbox\.md$/);
+      assert.match(fs.readFileSync(r.files[0].path, 'utf8'), /^# Other[\s\S]*Another page\./);
+      assert.match(fs.readFileSync(r.files[1].path, 'utf8'), /Hello Hello hello/);
+      assert.equal(r.files[1].cut, false);
+      // Only the sizes: no files.
+      const dry = await call('POST', snaps, { ids: [other.targetId, inbox.targetId], dry: true });
+      assert.deepEqual(dry.files.map((f: { chars: number }) => f.chars > 0), [true, true]);
+      assert.ok(dry.files.every((f: { path?: string }) => f.path === undefined));
+      await assert.rejects(call('POST', snaps, { ids: [] }), /ids/);
+      await assert.rejects(call('POST', snaps, { ids: ['gone'] }), (e) => (e as { status?: number }).status === 409);
+      await call('DELETE', `/api/browser/browsing/tabs/${blank.targetId}`);
+      await call('DELETE', `/api/browser/browsing/tabs/${other.targetId}`);
+      await until('back to the inbox', () => b.active === inbox);
+    });
     await check('real: Save keeps the page in the Library as a document with the address it came from', async () => {
       const b = browserOf(BROWSING_KEY)!;
       await b.active!.evaluate('(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector("h1")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); })()');
@@ -1383,6 +1411,11 @@ async function realBrowser() {
       await assert.rejects(call('POST', `/api/browser/browsing/tabs/${one.targetId}/snapshot`), (e) => (e as { status?: number }).status === 409 && /Agents never get a private tab’s pages: ask from a normal tab/.test((e as Error).message));
       const snap = await call('POST', `/api/browser/browsing/tabs/${other.targetId}/snapshot`);
       assert.equal(snap.url, shownUrl(`${base}/other`), 'a normal tab’s copy is still made');
+      // Asking across tabs: a private tab is named in `skipped` beside the others, and refused (409) when it is the only one.
+      const mixed = await call('POST', '/api/browser/browsing/tabs/snapshots', { ids: [one.targetId, other.targetId] });
+      assert.deepEqual(mixed.skipped, [{ id: one.targetId, why: 'private' }]);
+      assert.deepEqual(mixed.files.map((f: { id: string }) => f.id), [other.targetId]);
+      await assert.rejects(call('POST', '/api/browser/browsing/tabs/snapshots', { ids: [one.targetId] }), (e) => (e as { status?: number }).status === 409 && /Agents never get a private tab’s pages/.test((e as Error).message));
       // Save to the Library is an act of yours: it works on a private tab.
       initPages(db);
       assert.ok((await call('POST', `/api/browser/browsing/tabs/${one.targetId}/save-page`, {})).id);

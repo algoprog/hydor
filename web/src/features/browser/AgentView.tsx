@@ -16,7 +16,7 @@ import { activeTab, shownAddress, takeBack, useAgentBrowsers } from './browsing'
 import { titleOf } from './AgentTabs';
 
 /** The agent, and the words that say whose browser it is: its title. */
-function useAgent(k: string) {
+export function useAgent(k: string) {
   const s = useSessions((x) => x.byKey[k]);
   const b = useAgentBrowsers((x) => x.browsers.find((y) => y.key === k));
   return { session: s, title: titleOf(b ?? { key: k, driver: 'agent', asks: 0, tabs: [] }, s?.title) };

@@ -623,6 +623,8 @@ export interface NotifyEvent {
   url?: string;
   /** Its title and body are the app's own words, not an agent's: a system notification translates them. */
   ownWords?: boolean;
+  /** A watch of your own browsing fired: no agent's notice. */
+  watch?: boolean;
 }
 
 /** Another machine running Hydor that this one uses (Settings → Machines); its token stays on the server. */

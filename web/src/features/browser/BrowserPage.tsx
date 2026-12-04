@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Wordmark } from '../../components/Logo';
 import { useSearch } from 'wouter';
-import type { BrowserView } from '@shared/browser';
+import type { BrowserTab, BrowserView } from '@shared/browser';
 import {
   ArrowLeft,
   ArrowRight,
@@ -28,6 +28,7 @@ import {
   Import,
   Keyboard,
   Languages,
+  MessageSquare,
   Minus,
   Moon,
   PanelLeftClose,
@@ -46,6 +47,7 @@ import {
   WifiOff,
   X,
   ZoomIn,
+  BellRing,
 } from 'lucide-react';
 import { tr } from '../../i18n/runtime';
 import { enc, patch, post } from '../../lib/api';
@@ -62,7 +64,10 @@ import { NavButton } from '../layout/PageHeader';
 import { useNavWidth } from '../layout/SideColumn';
 import { AgentBody, AgentDialog, useAgentsRefresh } from './AgentTabs';
 import { AgentBar, AgentBox, AgentConversation } from './AgentView';
-import { askAboutTab, BrowserAskPanel, canDoOn, doOnTab, pickForAsk, useAskMode } from './BrowserAsk';
+import { TabsAskPanel } from './TabsAsk';
+import { clearPick, useTabPick } from './tabPick';
+import { askAboutTab, BrowserAskPanel, canDoOn, doOnTab, forgetAsk, pickForAsk, useAskMode } from './BrowserAsk';
+import { PaperModePanel, usePaperUI } from './Paper';
 import { toggleBookmark } from './BookmarkBar';
 import { BookmarksPanel } from './Bookmarks';
 import { keepPicture } from './pictures';
@@ -93,7 +98,6 @@ import {
   savePrefs,
   screenshotTab,
   setReader,
-  showOriginal,
   ownBrowserHere,
   permissionWords,
   reopenClosed,
@@ -116,6 +120,8 @@ import { FindBar } from './FindBar';
 import { HighlightsPanel } from './Highlights';
 import { HistoryPanel } from './History';
 import { LaterPanel } from './Later';
+import { WatchesPage, WatchesPanel } from './Watches';
+import { endForm, loadWatches, startWatch, useWatches } from './watches';
 import { Omnibox } from './Omnibox';
 import { KeyRow } from './Dock';
 import type { LiveViewApi } from './LiveView';
@@ -124,17 +130,31 @@ import { Panel } from './Panel';
 import { ShortcutsPanel } from './Shortcuts';
 import { PermissionsPanel } from './Permissions';
 import { PageView } from './PageView';
+import { SleepingPage } from './SleepingPage';
+import { SplitDropZones, SplitPages, useSplitSync } from './SplitView';
+import { closeSplit, columnPlace, SPLIT_MIN, useSplit } from './split';
 import { discardJob, ImageToolsPanel, type ImageJob } from './ImageTools';
-import { RightColumn } from './RightColumn';
-import { isTranslated, openTranslatePopover, openTranslateText, togglePageTranslation, TranslatePopover, TranslateTextDialog, useTranslateUI } from './Translate';
+import { COLUMN_MIN, RightColumn } from './RightColumn';
+import { isRewritten, openTranslatePopover, openTranslateText, showPageOriginal, togglePageTranslation, TranslatePopover, TranslateTextDialog, useTranslateUI } from './Translate';
+import { openChip } from './PageChips';
 import { TabColumn } from './TabColumn';
-import { tourOpen } from '../tour/Tour';
+import { tourOpen, useTourOpen } from '../tour/Tour';
 import { DESKTOP_APP } from '../tour/setup';
+import { shouldOfferDefault } from '@shared/default-offer';
+import { BarQueue } from './BarQueue';
+import { DefaultBrowserBar, neverAskDefault } from './DefaultBrowserBar';
+import { noteDefaultOffer, useDefaultBrowserState } from './defaultBrowser';
 import { TabMenu } from './TabStrip';
 import { hostOf, listenBrowser, loadBrowser, useBrowser } from './store';
 
-type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'extensions' | 'downloads' | 'permissions' | 'history' | 'highlights' | 'settings' | 'shortcuts';
-const isPanel = (v: unknown): v is PanelId => v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'extensions' || v === 'downloads' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'settings' || v === 'shortcuts';
+type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'watches' | 'extensions' | 'downloads' | 'permissions' | 'history' | 'highlights' | 'settings' | 'shortcuts' | 'paper';
+const isPanel = (v: unknown): v is PanelId => v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'watches' || v === 'extensions' || v === 'downloads' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'settings' || v === 'shortcuts' || v === 'paper';
+/** The watch a note led to, from the address (?watch=), which is then used up. */
+function takeMarked(p: URLSearchParams) {
+  const id = p.get('watch');
+  if (id) useWatches.setState({ marked: id, draft: null, editing: null });
+  p.delete('watch');
+}
 
 /** A site asks for something (camera, location…): Don’t allow or Allow, in a row above the page. */
 function PermissionBar({ view }: { view: BrowserView }) {
@@ -230,9 +250,12 @@ function NotHere() {
       <SidebarCorner />
       <Empty icon={<Globe size={20} />} title="Your own browser is part of the desktop app">
         Browse the web with tabs, bookmarks, extensions and history in Hydor’s desktop app. The agents’ browsers still work everywhere: you can watch them in their sessions.
-        <div className="mt-4 flex justify-center">
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
           <Button size="sm" variant="primary" onClick={() => go('/guide/web#your-own-browser')}>
             Read how it works
+          </Button>
+          <Button size="sm" variant="secondary" icon={<BellRing size={14} />} onClick={() => go('/browser?panel=watches')}>
+            Watches
           </Button>
         </div>
       </Empty>
@@ -240,8 +263,23 @@ function NotHere() {
   );
 }
 
+/** Where your own browser is not, your watches still are: a note on your phone opens them here. */
+function Elsewhere() {
+  const search = useSearch();
+  const [watches, setWatches] = useState(false);
+  useEffect(() => {
+    const p = new URLSearchParams(search);
+    if (p.get('panel') !== 'watches') return;
+    setWatches(true);
+    p.delete('panel');
+    takeMarked(p);
+    go(`/browser${p.size ? `?${p}` : ''}`, true);
+  }, [search]);
+  return watches ? <WatchesPage /> : <NotHere />;
+}
+
 export function BrowserPage() {
-  return ownBrowserHere() ? <OwnBrowser /> : <NotHere />;
+  return ownBrowserHere() ? <OwnBrowser /> : <Elsewhere />;
 }
 
 /**
@@ -320,6 +358,8 @@ function OwnBrowser() {
   const address = useRef<HTMLInputElement>(null);
   const live = useRef<LiveViewApi>(null);
   const area = useRef<HTMLDivElement>(null);
+  /** The page area and the column beside it: the width split view shares with it. */
+  const shared = useRef<HTMLDivElement>(null);
   useAgentsRefresh();
 
   // Starts your browser (with the tabs it had), opening an address from the page's own (?url=) in a new tab.
@@ -362,6 +402,7 @@ function OwnBrowser() {
     // The address's ?panel= is used up: the same one asked again (from the search box, say) opens it again.
     const p = new URLSearchParams(window.location.search);
     p.delete('panel');
+    takeMarked(p);
     go(`/browser${p.size ? `?${p}` : ''}`, true);
   }, [panelParam]);
 
@@ -376,6 +417,14 @@ function OwnBrowser() {
   }, [view?.open, error]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const tab = activeTab(view);
+  // Split view: two pages in the page area, or your page beside an agent's (watched with its conversation in the column beside).
+  const split = useSplit((s) => s.split);
+  const besideAgent = split && 'agent' in split.right ? split.right.agent : null;
+  useSplitSync(view, area, shared);
+  // While split view is on and two pages and the column don't fit side by side, the column opens over the pages.
+  const splitSpace = useSplit((s) => s.room);
+  const talk = useSplit((s) => s.talk);
+  const overSplit = !mobile && !watching && !!split && columnPlace(splitSpace, COLUMN_MIN) === 'sheet';
   // The tab's zoom as the desktop app reports it (100 % until it says otherwise), for the menu's Zoom row.
   const zoom = useTabState((s) => (tab ? s.byTab[tab.id]?.zoom : undefined));
   // Zooms the tab in, out or back to 100 %, and keeps the factor the app answers with.
@@ -399,7 +448,7 @@ function OwnBrowser() {
   useEffect(() => {
     if (priv) (setAskOpen(false), setImageJob((prev) => (discardJob(prev), null)));
   }, [priv]);
-  const translated = isTranslated(tab);
+  const rewritten = isRewritten(tab);
   const canReader = !!tab && canHand && !!(tab.readerable || tab.reader);
   const capture = desktopBrowser()?.capture;
   const savePdf = desktopBrowser()?.savePdf;
@@ -407,8 +456,10 @@ function OwnBrowser() {
   const pageMarks = usePageHighlights(tab?.url);
   // How many pages wait on your Read later list (its item in the menu says it; the tab column loads the list, or the menu when it opens).
   const laterWaiting = useLater((s) => s.items.filter((n) => n.readAt === undefined).length);
+  const watchCount = useWatches((s) => s.active);
   useEffect(() => {
     if (menu && !useLater.getState().loaded) void loadLater();
+    if (menu) void loadWatches();
   }, [menu]);
 
   // Without a native page, the picture is laid out for the room it has here (as the page does when a phone drives).
@@ -446,6 +497,7 @@ function OwnBrowser() {
   // when it first shows (and kept for this visit until it is answered).
   const prefs = usePrefs((s) => s.prefs);
   const [offer, setOffer] = useState<string[] | null>(null);
+  const tourIsOpen = useTourOpen();
   const offerable = DESKTOP_APP && !machineId && !!prefs && !prefs.importOffered && !watching && !tourOpen();
   const offerAsked = useRef(false);
   useEffect(() => {
@@ -458,8 +510,31 @@ function OwnBrowser() {
     });
   }, [offerable]);
 
+  // The offer to make Hydor the default browser: the page was used today (one day's use is noted once its first web page is
+  // there), and once the rule says so (three days within thirty, another browser the system's default; shared/default-offer.ts)
+  // it is held for this visit until answered, and waits its turn in the queue of bars (bars.ts).
+  const dflt = useDefaultBrowserState();
+  const [askDefault, setAskDefault] = useState(false);
+  const usedNoted = useRef(false);
+  const defaultShown = useRef(false);
+  const onWebPage = isWebPage(tab?.url);
+  useEffect(() => {
+    if (!DESKTOP_APP || machineId || usedNoted.current || !onWebPage) return;
+    usedNoted.current = true;
+    void noteDefaultOffer('use').then(() => loadPrefs());
+  }, [onWebPage]);
+  useEffect(() => {
+    if (askDefault || !DESKTOP_APP || machineId || !prefs || !dflt?.can || !usedNoted.current) return;
+    if (shouldOfferDefault(prefs, dflt.state, Date.now())) setAskDefault(true);
+  }, [prefs, dflt, askDefault]);
+  // It was made the default (in the system's own settings, or with Make default): nothing more to ask.
+  useEffect(() => {
+    if (dflt?.state === 'yes') setAskDefault(false);
+  }, [dflt?.state]);
+
   const openPanel = (p: PanelId | null) => {
     setAskOpen(false);
+    if (p) useTabPick.setState({ open: false });
     if (p) setImageJob((prev) => (discardJob(prev), null));
     setPanel(p);
   };
@@ -489,11 +564,48 @@ function OwnBrowser() {
     adStatsBefore.current = adStatsAsked;
     openPanel('adblock');
   }, [adStatsAsked]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The address bar's Paper chip opens the Paper panel, and closes it when pressed again on the same page.
+  const paperPress = usePaperUI((s) => s.at);
+  const paperPage = usePaperUI((s) => s.page);
+  const paperBefore = useRef({ at: paperPress, page: paperPage });
+  useEffect(() => {
+    const was = paperBefore.current;
+    if (paperPress === was.at) return;
+    paperBefore.current = { at: paperPress, page: paperPage };
+    setClearAt(false);
+    openPanel(panel === 'paper' && was.page === paperPage ? null : 'paper');
+  }, [paperPress]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Ask about several tabs takes the column beside the page from a panel or the question about one page.
+  const tabsAsk = useTabPick((s) => s.open);
+  useEffect(() => {
+    if (!tabsAsk) return;
+    setPanel(null);
+    setImageJob((prev) => (discardJob(prev), null));
+    setAskOpen(false);
+  }, [tabsAsk]);
+  // Split view just opened and the column that was there does not fit beside it: it closes rather than cover the two pages.
+  const hadSplit = useRef(!!split);
+  useEffect(() => {
+    const opened = !!split && !hadSplit.current;
+    hadSplit.current = !!split;
+    if (!opened || mobile || columnPlace(useSplit.getState().room, COLUMN_MIN) !== 'sheet') return;
+    openPanel(null);
+    setImageJob((prev) => (discardJob(prev), null));
+    setAskOpen(false);
+    clearPick();
+  }, [!!split]); // eslint-disable-line react-hooks/exhaustive-deps
   const openAsk = () => {
     if (tab?.private) return;
+    useTabPick.setState({ open: false });
     setPanel(null);
     setImageJob((prev) => (discardJob(prev), null));
     setAskOpen(true);
+  };
+  // Ask about this paper: the Ask box, with the paper to go with the question as a file. Nothing is sent until you ask.
+  const askPaper = (t: BrowserTab, title: string) => {
+    forgetAsk(t.id);
+    pickForAsk(t.id, { text: '', url: t.url, paper: { title } });
+    openAsk();
   };
   const leave = () => setWatching(null);
   const watch = (key: string) => {
@@ -649,6 +761,14 @@ function OwnBrowser() {
           if (!useBookmarks.getState().nodes.some((n) => n.url === c.url)) void addBookmark({ title: c.title || c.url, url: c.url, parent: 'bar' });
         } else if (c.cmd === 'later') {
           void addLater(c.url, c.title || c.url);
+        } else if (c.cmd === 'watch') {
+          const t = activeTab(st.current.view);
+          // A private tab is never watched (the desktop app has no such items there either).
+          if (!t || t.private) return;
+          startWatch(c);
+          setImageJob((prev) => (discardJob(prev), null));
+          setAskOpen(false);
+          setPanel('watches');
         } else if (c.cmd === 'save-image') {
           void keepPicture(c, whereRef.current);
         } else if (c.cmd === 'ask-image') {
@@ -665,6 +785,7 @@ function OwnBrowser() {
           setImageJob((prev) => (discardJob(prev), { n: (prev?.n ?? 0) + 1, tool: c.tool, path: c.path, name: c.name, url: c.url, hints: [t.lang, LOCALE].filter((h): h is string => !!h) }));
           setPanel(null);
           setAskOpen(false);
+          useTabPick.setState({ open: false });
         } else if (c.cmd === 'picture-failed') {
           toastError(new Error(c.message));
         } else if (c.cmd === 'highlight') {
@@ -676,6 +797,12 @@ function OwnBrowser() {
         } else if (c.cmd === 'translate') {
           const t = st.current.view?.tabs.find((x) => x.id === c.target);
           if (t) togglePageTranslation(t);
+        } else if (c.cmd === 'show-original') {
+          const t = st.current.view?.tabs.find((x) => x.id === c.target);
+          if (t) showPageOriginal(t);
+        } else if (c.cmd === 'simplify') {
+          // The levels, under the address bar (the desktop menu has no submenus).
+          openChip('simplify');
         } else if (c.cmd === 'translate-text') {
           openTranslateText(c.text, c.url);
         } else if (c.cmd === 'serp-site') {
@@ -760,8 +887,8 @@ function OwnBrowser() {
       >
         Find in page
       </MenuItem>
-      <MenuItem icon={<Languages size={14} />} disabled={!tab || !canHand} onClick={() => (setMenu(false), tab && (translated ? void showOriginal(tab.id) : openTranslatePopover(tab, prefsNow)))}>
-        {translated ? 'Show original' : 'Translate page…'}
+      <MenuItem icon={<Languages size={14} />} disabled={!tab || !canHand} onClick={() => (setMenu(false), tab && (rewritten ? showPageOriginal(tab) : openTranslatePopover(tab, prefsNow)))}>
+        {rewritten ? 'Show original' : 'Translate page…'}
       </MenuItem>
       <MenuItem icon={<BookOpenText size={14} />} checked={!!tab?.reader} disabled={!canReader} onClick={() => (setMenu(false), tab && void setReader(tab.id, !tab.reader))}>
         Reader view
@@ -814,6 +941,9 @@ function OwnBrowser() {
       </MenuItem>
       <MenuItem icon={<Highlighter size={14} />} checked={panel === 'highlights'} hint={pageMarks?.length ? String(pageMarks.length) : undefined} onClick={() => (setMenu(false), togglePanel('highlights'))}>
         Highlights
+      </MenuItem>
+      <MenuItem icon={<BellRing size={14} />} checked={panel === 'watches'} hint={watchCount ? String(watchCount) : undefined} onClick={() => (setMenu(false), endForm(), togglePanel('watches'))}>
+        Watches
       </MenuItem>
       <MenuSep />
       {/* The browser itself. Import bookmarks and history is in the Bookmarks and History panels (and at /browser?panel=import). */}
@@ -873,6 +1003,8 @@ function OwnBrowser() {
         <BookmarksPanel onClose={close} />
       ) : panel === 'later' ? (
         <LaterPanel tab={tab} onClose={close} />
+      ) : panel === 'watches' ? (
+        <WatchesPanel tab={tab} onClose={close} />
       ) : panel === 'extensions' ? (
         <ExtensionsPanel onClose={close} />
       ) : panel === 'downloads' ? (
@@ -885,12 +1017,25 @@ function OwnBrowser() {
         <HistoryPanel tab={tab?.id} onClose={close} onClear={() => (setClearAt(true), openPanel('settings'))} />
       ) : panel === 'shortcuts' ? (
         <ShortcutsPanel onClose={close} />
+      ) : panel === 'paper' ? (
+        <PaperModePanel tab={tab} onAsk={askPaper} onClose={close} />
       ) : (
         <BrowserSettingsPanel focusClear={clearAt} focusTranslation={translationAt} focusAds={adsAt} onClose={close} />
       );
-  } else if (!watching && askOpen && tab && !priv) right = <BrowserAskPanel tab={tab} onClose={() => setAskOpen(false)} onStarted={started} onWatch={watch} />;
+  } else if (!watching && tabsAsk) right = <TabsAskPanel view={view} />;
+  else if (!watching && !askOpen && besideAgent && !mobile && (!overSplit || talk))
+    // Beside the pages the conversation comes with split view, and its Back leaves it; over them it is opened from the bar.
+    right = <AgentConversation k={besideAgent} onBack={overSplit ? () => useSplit.setState({ talk: false }) : closeSplit} />;
+  else if (!watching && askOpen && tab && !priv) right = <BrowserAskPanel tab={tab} onClose={() => setAskOpen(false)} onStarted={started} onWatch={watch} />;
   // On a phone every one of them is a sheet over the page (the panels bring their own).
   const rightIsPanel = !watching && (!!panel || (!!imageJob && !priv));
+  const closeRight = () => {
+    if (panel) openPanel(null);
+    else if (imageJob && !priv) setImageJob((prev) => (discardJob(prev), null));
+    else if (tabsAsk) clearPick();
+    else if (askOpen) setAskOpen(false);
+    else useSplit.setState({ talk: false });
+  };
 
   return (
     <div data-i18n="browser" className="flex h-full min-h-0 flex-col bg-bg">
@@ -934,6 +1079,12 @@ function OwnBrowser() {
               !mobile && <AgentBar k={watching} />
             ) : (
               <>
+                {!mobile && besideAgent && <AgentBar k={besideAgent} />}
+                {besideAgent && overSplit && (
+                  <IconButton label="Show the agent’s conversation" active={talk} onClick={() => (openPanel(null), useSplit.setState({ talk: true }))}>
+                    <MessageSquare size={16} />
+                  </IconButton>
+                )}
                 {!mobile && (
                   <SaveButton where={where} disabled={!canAsk} saving={saving} onSave={() => void save()} />
                 )}
@@ -975,43 +1126,73 @@ function OwnBrowser() {
 
       <div className="flex min-h-0 flex-1">
         {!mobile && sideOpen && <TabColumn view={view} watching={watching} onWatch={watch} onLeave={leave} />}
-        <div className="flex min-w-0 flex-1 flex-col">
-          {!watching && <PermissionBar view={view} />}
-          {!watching && offer && (
-            <ImportBar
-              names={offer}
-              onNo={() => setOffer(null)}
-              onImport={() => (setOffer(null), openPanel('import'))}
+        <div ref={shared} className="flex min-w-0 flex-1">
+          <div className="flex min-w-0 flex-1 flex-col">
+            <BarQueue
+              paused={!!watching || tourIsOpen}
+              bars={[
+                { id: 'permission', node: view.permission ? <PermissionBar view={view} /> : null },
+                {
+                  id: 'default-browser',
+                  node:
+                    askDefault && dflt?.state !== 'yes' ? (
+                      <DefaultBrowserBar
+                        onNo={() => setAskDefault(false)}
+                        onNever={() => (setAskDefault(false), neverAskDefault())}
+                      />
+                    ) : null,
+                },
+                { id: 'import', node: offer ? <ImportBar names={offer} onNo={() => setOffer(null)} onImport={() => (setOffer(null), openPanel('import'))} /> : null },
+              ]}
+              onShow={(id) => {
+                // Showing the offer is one of its three asks (counted once a visit, however often it waits behind another bar).
+                if (id !== 'default-browser' || defaultShown.current) return;
+                defaultShown.current = true;
+                void noteDefaultOffer('shown').then(() => loadPrefs());
+              }}
             />
-          )}
-          {find && !watching && <FindBar onClose={closeFind} focusTick={findTick} tab={tab?.id} native={native} />}
-          {watching ? (
-            <AgentBody k={watching} onBack={leave} />
-          ) : (
-            <>
-              <div ref={area} className="relative min-h-0 flex-1 bg-bg-1">
-                <div className="absolute inset-0">
-                  <PageView ref={live} k={KEY} view={view} driving={view.driver === 'user'} plain fit="fill" className="h-full w-full" />
+            {find && !watching && <FindBar onClose={closeFind} focusTick={findTick} tab={tab?.id} native={native} />}
+            {watching ? (
+              <AgentBody k={watching} onBack={leave} />
+            ) : (
+              <>
+                <div ref={area} className="relative min-h-0 flex-1 bg-bg-1">
+                  {split ? (
+                    <SplitPages view={view} split={split} area={area} />
+                  ) : (
+                    <div className="absolute inset-0">
+                      {tab?.asleep ? <SleepingPage tab={tab} /> : <PageView ref={live} k={KEY} view={view} driving={view.driver === 'user'} plain fit="fill" className="h-full w-full" />}
+                    </div>
+                  )}
+                  <SplitDropZones view={view} area={area} />
+                  <AgentDialog k={KEY} view={view} />
                 </div>
-                <AgentDialog k={KEY} view={view} />
-              </div>
-              {mobile && !native && <KeyRow live={live} />}
+                {mobile && !native && <KeyRow live={live} />}
+              </>
+            )}
+          </div>
+          {mobile ? (
+            right &&
+            (rightIsPanel ? (
+              right
+            ) : (
+              <Sheet open onClose={() => (tabsAsk ? clearPick() : setAskOpen(false))} label="Ask" width={400}>
+                {right}
+              </Sheet>
+            ))
+          ) : (
+            // Slides open and shut (Motion: Full), as wide as you drag it; the page beside it follows. Where two pages and the
+            // column do not fit side by side, it opens over them instead.
+            <>
+              <RightColumn pageMin={split && !watching ? SPLIT_MIN : undefined}>{overSplit ? null : right}</RightColumn>
+              {overSplit && right && (
+                <Sheet open onClose={closeRight} label="Ask" width={400}>
+                  {right}
+                </Sheet>
+              )}
             </>
           )}
         </div>
-        {mobile ? (
-          right &&
-          (rightIsPanel ? (
-            right
-          ) : (
-            <Sheet open onClose={() => setAskOpen(false)} label="Ask" width={400}>
-              {right}
-            </Sheet>
-          ))
-        ) : (
-          // Slides open and shut (Motion: Full), as wide as you drag it; the page beside it follows.
-          <RightColumn>{right}</RightColumn>
-        )}
       </div>
 
       <Popover anchor={menuRef} open={menu} onClose={() => setMenu(false)} align="end" width={290}>

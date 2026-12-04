@@ -11,7 +11,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { createPortal } from 'react-dom';
 import { useLocation } from 'wouter';
 import { create } from 'zustand';
-import { ArrowRight, Bell, Blocks, Check, Cloud, Cpu, Import, LayoutGrid, ListChecks, MessageSquareText, MessagesSquare, Plus, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Bell, Blocks, Check, Cloud, Cpu, Globe, Import, LayoutGrid, ListChecks, MessageSquareText, MessagesSquare, Plus, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles, X } from 'lucide-react';
 import { programUsable } from '@shared/programs';
 import { acpAccountAgent } from '@shared/account-agents';
 import type { AccountAgent, AccountStatus, AcpAgentDef, ClientInfo, ModelsState, ProgramInstall } from '@shared/types';
@@ -33,6 +33,7 @@ import { machineBase, machineId } from '../../lib/machine';
 import { tourDone } from '../tips/state';
 import { savePrefs } from '../browser/browsing';
 import { ImportBrowsers, loadBrowsers } from '../browser/ImportBrowsers';
+import { loadDefaultBrowser, makeDefaultBrowser, useDefaultBrowser } from '../browser/defaultBrowser';
 import { build, DESKTOP_APP, PHONE_STEP, setupDone, takeAfterSetup, TOUR_SETUP_STEPS } from './setup';
 
 export { Sea, setupDone, TOUR_SETUP_STEPS, TourProgress, type Use };
@@ -82,9 +83,12 @@ interface Step {
   width?: number;
   /** Next waits for this. */
   ready?: (uses: Use[]) => boolean;
-  /** Next's words, when not "Next". */
-  next?: string;
+  /** Next's words, when not "Next" (a function when they change with what the person does in the step). */
+  next?: string | (() => string);
 }
+
+/** What the step's Next button says. */
+const nextWords = (s: Step) => (typeof s.next === 'function' ? s.next() : s.next) ?? 'Next';
 
 interface TourState {
   open: boolean;
@@ -106,12 +110,16 @@ interface TourState {
   bringIn: boolean;
   /** The other browsers on this computer have bookmarks or history to bring in (desktop apps only): a step offers them. */
   browsers: boolean;
+  /** Another browser is this computer's default and Hydor can be chosen (desktop apps only): a step offers it. */
+  defaultable: boolean;
 }
 
-const useTour = create<TourState>(() => ({ open: false, closing: false, i: 0, signIn: null, install: null, accountsRev: 0, uses: [], picked: false, fresh: false, found: [], bringIn: false, browsers: false }));
+const useTour = create<TourState>(() => ({ open: false, closing: false, i: 0, signIn: null, install: null, accountsRev: 0, uses: [], picked: false, fresh: false, found: [], bringIn: false, browsers: false, defaultable: false }));
 
 /** The tour is on screen (tips wait for it). */
 export const tourOpen = () => useTour.getState().open;
+/** The same for a page that shows or hides something with the tour (the Browser page's bars). */
+export const useTourOpen = () => useTour((s) => s.open);
 
 let closeTimer = 0;
 let builtTimer = 0;
@@ -128,13 +136,15 @@ export function startTour(from?: string, fresh = false) {
   resume = from ? null : savedResume();
   offered = false;
   const i = from ? steps(uses, fresh, [], false).findIndex((s) => s.id === from) : 0;
-  useTour.setState({ open: true, closing: false, i: Math.max(0, i), signIn: null, install: null, uses, picked: !!saved, fresh, found: [], bringIn: false, browsers: false });
+  useTour.setState({ open: true, closing: false, i: Math.max(0, i), signIn: null, install: null, uses, picked: !!saved, fresh, found: [], bringIn: false, browsers: false, defaultable: false });
   // Which assistants are here is looked up as the tour opens; the step comes (and the dots count it) once it is known.
   api<{ found: { name: string }[] }>('/api/memory/bring-in/found')
     .then((r) => arrives({ found: r.found.map((f) => f.name) }))
     .catch(() => {});
   // The same for the other browsers' bookmarks and history, in a desktop app (the one on this computer).
   if (DESKTOP_APP && !machineId) void loadBrowsers().then((rows) => arrives({ browsers: rows.length > 0 }));
+  // And whether another browser is the default: a step offers Hydor (Skip there starts no three-week clock: the Browser page's offer is its own).
+  if (DESKTOP_APP && !machineId) void loadDefaultBrowser().then((now) => arrives({ defaultable: !!now && now.can && now.state !== 'yes' }));
 }
 
 /** Where the tour was left to allow Hydor Full Disk Access (the app may need reopening): the step it comes back to, and when. */
@@ -162,10 +172,10 @@ function forgetResume() {
 
 /** Sets what arrives after the tour opened (the assistants found, the browsers) so the step the person is on stays the one shown;
  * a step wanted (the one the tour was left at) is jumped to when it appears, while the person is still on the first page. */
-function arrives(set: Partial<Pick<TourState, 'found' | 'browsers'>>) {
+function arrives(set: Partial<Pick<TourState, 'found' | 'browsers' | 'defaultable'>>) {
   const s = useTour.getState();
-  const before = steps(s.uses, s.fresh, s.found, s.browsers);
-  const after = steps(s.uses, s.fresh, set.found ?? s.found, set.browsers ?? s.browsers);
+  const before = steps(s.uses, s.fresh, s.found, s.browsers, s.defaultable);
+  const after = steps(s.uses, s.fresh, set.found ?? s.found, set.browsers ?? s.browsers, set.defaultable ?? s.defaultable);
   let id = before[Math.min(s.i, before.length - 1)]?.id;
   if (resume && s.i === 0 && after.some((x) => x.id === resume)) {
     id = resume;
@@ -604,6 +614,38 @@ function BrowsersStep() {
   return <ImportBrowsers onSettings={left} />;
 }
 
+/** Make default, and what it did: the system asks, or its settings open, or it is done. */
+function DefaultBrowserStep() {
+  const now = useDefaultBrowser((s) => s.now);
+  const [busy, setBusy] = useState(false);
+  // Back from the system's dialog or settings: its answer may have changed.
+  useEffect(() => {
+    const again = () => void loadDefaultBrowser();
+    window.addEventListener('focus', again);
+    return () => window.removeEventListener('focus', again);
+  }, []);
+  if (now?.state === 'yes') return <div className="text-[14px] font-medium text-ok">Hydor is your default browser</div>;
+  return (
+    <div className="grid gap-2">
+      <div>
+        <Button
+          variant="secondary"
+          icon={<Globe size={15} />}
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            await makeDefaultBrowser();
+            setBusy(false);
+          }}
+        >
+          Make default
+        </Button>
+      </div>
+      {now?.how === 'settings' && <div className="text-[12.5px] text-fg-3">Windows asks you to choose Hydor in its own Settings.</div>}
+    </div>
+  );
+}
+
 const FIRST_TASKS = ['Plan a 3-day trip to Lisbon in May', 'Sum up a PDF I drop in', 'Make a budget spreadsheet for a small café'];
 /** Requests that one of the ready-made apps answers. */
 const APP_TASKS = ['Plan 4 days in Lisbon in May', 'Compare the three best e-bikes under $2,000', 'What will the weather be like in Rome this weekend?'];
@@ -657,7 +699,7 @@ function DotsLegend() {
 /** "a, b or c" */
 const either = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} or ${xs[xs.length - 1]}` : (xs[0] ?? ''));
 
-function steps(uses: Use[], fresh: boolean, found: string[], browsers: boolean): Step[] {
+function steps(uses: Use[], fresh: boolean, found: string[], browsers: boolean, defaultable = false): Step[] {
   const has = (u: Use) => uses.includes(u);
   const claude = has('claude');
   const codex = has('codex');
@@ -772,6 +814,20 @@ function steps(uses: Use[], fresh: boolean, found: string[], browsers: boolean):
         </div>
       ),
       Extra: BrowsersStep,
+    });
+  // After it: Hydor as the default browser (desktop apps, while another browser is). Skip here asks nothing again.
+  if (defaultable)
+    list.push({
+      id: 'default-browser',
+      title: 'Make Hydor your default browser?',
+      body: 'Links in your mail and other apps would open in a new tab of Hydor’s browser, where agents can help with the page. You can change it any time in Settings → Capabilities → Browser.',
+      scene: () => (
+        <div className="flex w-full justify-center">
+          <TideMark size={84} />
+        </div>
+      ),
+      Extra: DefaultBrowserStep,
+      next: () => (useDefaultBrowser.getState().now?.state === 'yes' ? 'Next' : 'Skip'),
     });
   const names = [claude && 'Claude Code', codex && 'Codex', has('grok') && 'Grok Build', has('google') && 'Antigravity CLI', models && 'Custom with your models', has('agents') && 'the agents you added'].filter((x): x is string => !!x);
   // The app arrives in this order, the message box before the row under it.
@@ -991,6 +1047,8 @@ function TourPage(p: {
 }) {
   const { list, k, fresh, out, ready } = p;
   const step = list[k];
+  // The Make default step's Next says Skip until it is done.
+  useDefaultBrowser((s) => s.now?.state);
   const phone = useIsMobile();
   const [still] = useState(p.now);
   const scroller = useRef<HTMLDivElement>(null);
@@ -1023,7 +1081,7 @@ function TourPage(p: {
   );
   const next = (
     <Button ref={p.nextRef} variant="primary" className={cx('gap-2 rounded-xl px-5', phone ? 'h-11 flex-1 text-[15px]' : 'h-10 text-[14px]')} onClick={p.onNext} disabled={!ready}>
-      {step.next ?? 'Next'}
+      {nextWords(step)}
       <ArrowRight size={16} />
     </Button>
   );
@@ -1087,13 +1145,14 @@ function TourPage(p: {
 }
 
 export function Tour() {
-  const { open, closing, i, signIn, install, uses, fresh, found, browsers, bringIn } = useTour();
+  const { open, closing, i, signIn, install, uses, fresh, found, browsers, defaultable, bringIn } = useTour();
+  useDefaultBrowser((s) => s.now?.state);
   // A dialog is open over the tour: the tour waits under it.
   const over = !!signIn || bringIn;
   const boot = useApp((s) => s.boot);
   const mobile = useIsMobile();
   const [loc] = useLocation();
-  const list = useMemo(() => steps(uses, fresh, found, browsers), [uses, fresh, found, browsers]);
+  const list = useMemo(() => steps(uses, fresh, found, browsers, defaultable), [uses, fresh, found, browsers, defaultable]);
   const step = open ? list[Math.min(i, list.length - 1)] : undefined;
   // Its page is the offer of the import: the Browser page need not make it again.
   const offersImport = step?.id === 'browsers';
@@ -1357,7 +1416,7 @@ export function Tour() {
                       <TourProgress at={i + (fresh ? 1 : 0)} total={total} />
                     </span>
                     <Button ref={nextBtn} size="sm" variant="primary" className="gap-1.5 rounded-lg" onClick={next} disabled={!ready}>
-                      {step.next ?? 'Next'}
+                      {nextWords(step)}
                       {!last && <ArrowRight size={14} />}
                     </Button>
                   </div>

@@ -2,11 +2,12 @@
 // (the answers you gave it, each with a way to forget it), with the switches for dark pages and the site's cookies. Its
 // ads are the shield's (AdBlock.tsx), beside the padlock.
 import { useEffect, useState, type RefObject } from 'react';
-import { Cookie, Lock, LockOpen, Moon, Wand2 } from 'lucide-react';
+import { Cookie, Lock, LockOpen, Moon, MoonStar, Wand2 } from 'lucide-react';
 import type { BrowserTab } from '@shared/browser';
 import { api, enc } from '../../lib/api';
 import { Badge, Button, Popover, Switch, useConfirm } from '../../components/ui';
 import { deleteSiteData, desktopBrowser, forgetSitePermission, loadSitePermissions, permissionWords, savePrefs, useSitePermissions, usePrefs } from './browsing';
+import { MoreChips } from './PageChips';
 import { hostOf } from './store';
 
 /** The state of a page's connection, for the padlock. */
@@ -29,7 +30,7 @@ function siteOfHost(host: string): string {
   return labels.slice(last.length === 2 && (COUNTRY_SECOND.has(before) || before.length <= 2) ? -3 : -2).join('.');
 }
 
-export function SiteInfo({ anchor, open, onClose, tab }: { anchor: RefObject<HTMLElement | null>; open: boolean; onClose: () => void; tab: BrowserTab }) {
+export function SiteInfo({ anchor, open, onClose, tab, compact }: { anchor: RefObject<HTMLElement | null>; open: boolean; onClose: () => void; tab: BrowserTab; compact?: boolean }) {
   const list = useSitePermissions((s) => s.list);
   const prefs = usePrefs((s) => s.prefs);
   useEffect(() => {
@@ -67,6 +68,13 @@ export function SiteInfo({ anchor, open, onClose, tab }: { anchor: RefObject<HTM
     const rest = (prefs.tweaksOffSites ?? []).filter((h) => !(tweakSite === h || tweakSite.endsWith(`.${h}`)));
     void savePrefs({ tweaksOffSites: on ? rest : [...rest, tweakSite] });
   };
+  // Put unused tabs to sleep is on: this site's tabs can be kept awake (a chat, a mail page, a dashboard).
+  const sleepsHere = !(prefs?.sleepNever ?? []).includes(host);
+  const setSleeps = (on: boolean) => {
+    if (!prefs) return;
+    const rest = (prefs.sleepNever ?? []).filter((h) => h !== host);
+    void savePrefs({ sleepNever: on ? rest : [...rest, host] });
+  };
   const deleteData = async () => {
     const site = siteOfHost(host);
     const ok = await confirm({ title: 'Delete cookies and site data', body: `Delete the cookies and site data of ${site}, its subdomains too? You’ll be signed out of it.`, confirm: 'Delete', danger: true });
@@ -97,6 +105,7 @@ export function SiteInfo({ anchor, open, onClose, tab }: { anchor: RefObject<HTM
             ))}
           </div>
         )}
+        <MoreChips tab={tab} compact={compact} onPick={onClose} />
         {prefs?.darkPages && web && (
           <div className="flex items-center gap-2.5 border-t border-line pt-2.5 text-[13px] text-fg-2">
             <Moon size={15} className="shrink-0 text-fg-3" />
@@ -109,6 +118,13 @@ export function SiteInfo({ anchor, open, onClose, tab }: { anchor: RefObject<HTM
             <Wand2 size={15} className="shrink-0 text-fg-3" />
             <span className="min-w-0 flex-1">Tweaks on this site</span>
             <Switch on={tweaksHere} label="Tweaks on this site" onChange={setTweaksHere} />
+          </div>
+        )}
+        {prefs?.sleepTabs && web && (
+          <div className="flex items-center gap-2.5 border-t border-line pt-2.5 text-[13px] text-fg-2">
+            <MoonStar size={15} className="shrink-0 text-fg-3" />
+            <span className="min-w-0 flex-1">Never put this site to sleep</span>
+            <Switch on={!sleepsHere} label="Never put this site to sleep" onChange={(v) => setSleeps(!v)} />
           </div>
         )}
         {web && !!desktopBrowser()?.clearSite && (

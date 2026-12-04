@@ -21,6 +21,7 @@ import {
   type SuggestResult,
 } from '@shared/browser';
 import type { PageHighlight } from '@shared/highlights';
+import type { CitedSort, PaperCited, PaperPanel, PaperSaved, SimplifyLevel } from '@shared/reading';
 import { api, del, enc, patch, post } from '../../lib/api';
 import { machineId } from '../../lib/machine';
 import { openFile, openSession } from '../../lib/nav';
@@ -148,6 +149,12 @@ export const duplicateTab = (id: string) => post<{ view: BrowserView }>(`/api/br
 /** Reloads one tab, not only the one in front. */
 export const reloadTab = (id: string) => post<{ view: BrowserView }>(`/api/browser/browsing/tabs/${enc(id)}/reload`).then((r) => void takeView(r.view), toastError);
 
+/** Puts one tab to sleep now (Browser settings → Pages → Put unused tabs to sleep does it by itself for tabs unseen for a while). The server says why not when it can't. */
+export const sleepTab = (id: string) => post<{ view: BrowserView }>(`/api/browser/browsing/tabs/${enc(id)}/sleep`).then((r) => void takeView(r.view), toastError);
+
+/** Wakes a sleeping tab without going to it. */
+export const wakeTab = (id: string) => post<{ view: BrowserView }>(`/api/browser/browsing/tabs/${enc(id)}/wake`).then((r) => void takeView(r.view), toastError);
+
 // ---- translation, reader view, screenshots and a site's data ------------------------------------------------------
 
 /** Starts translating a tab's page (into `to`, else the language set in the browser's settings); progress comes in the view's `translation`. */
@@ -157,6 +164,29 @@ export const translateTab = (id: string, to?: string) =>
 /** Shows a tab's page in its own words again. */
 export const showOriginal = (id: string) =>
   del<{ view: BrowserView }>(`/api/browser/browsing/tabs/${enc(id)}/translate`).then((r) => (takeView(r.view), true), (e) => (toastError(e), false));
+
+/** Rewrites a tab's page (or reader view's article) in simpler words, in its own language, at a level. */
+export const simplifyTab = (id: string, level: SimplifyLevel) =>
+  post<{ view: BrowserView }>(`/api/browser/browsing/tabs/${enc(id)}/simplify`, { level }).then((r) => (takeView(r.view), true), (e) => (toastError(e), false));
+
+/** Shows a rewritten tab's page in its own words again. */
+export const showOwnWords = (id: string) =>
+  del<{ view: BrowserView }>(`/api/browser/browsing/tabs/${enc(id)}/simplify`).then((r) => (takeView(r.view), true), (e) => (toastError(e), false));
+
+/** Explain hard words in a tab's reader view, on or off. */
+export const setTerms = (id: string, on: boolean) =>
+  (on ? post<{ view: BrowserView }>(`/api/browser/browsing/tabs/${enc(id)}/terms`, {}) : del<{ view: BrowserView }>(`/api/browser/browsing/tabs/${enc(id)}/terms`)).then((r) => (takeView(r.view), true), (e) => (toastError(e), false));
+
+// ---- Paper mode (server/browser/reading/paper.ts): all throw with the server's words ------------------------------
+
+const paperPath = (id: string) => `/api/browser/browsing/tabs/${enc(id)}/paper`;
+/** The record the tab's page gives (nothing is sent). */
+export const paperOf = (id: string) => api<PaperPanel>(paperPath(id));
+export const lookUpPaper = (id: string) => post<PaperPanel>(paperPath(id));
+export const citedBy = (id: string, sort: CitedSort) => post<PaperCited>(`${paperPath(id)}/cited`, { sort });
+export const savePaper = (id: string, o: { project?: string | null; pdf?: boolean | 'open'; agents?: boolean; work?: string }) => post<PaperSaved>(`${paperPath(id)}/save`, o);
+/** The paper written to a file, for a question about it. */
+export const paperFile = (id: string) => post<{ path: string; name: string; title: string }>(`${paperPath(id)}/file`);
 
 /** Words translated (the right-click menu's Translate “…”): the text, the language it was in when found, and the model that did it. Throws with the server's words. */
 export const translateText = (text: string, to?: string) => post<{ text: string; from?: string; model: string }>('/api/browser/browsing/translate', { text, ...(to ? { to } : {}) });
@@ -599,7 +629,7 @@ function takePrefs(p: BrowsingPrefs) {
 }
 
 /** Changes some of them; false when the server refused (its words are shown). */
-export async function savePrefs(p: Partial<Omit<BrowsingPrefs, 'reader'>> & { reader?: Partial<ReaderPrefs> }): Promise<boolean> {
+export async function savePrefs(p: Partial<Omit<BrowsingPrefs, 'reader' | 'defaultOffer'>> & { reader?: Partial<ReaderPrefs> }): Promise<boolean> {
   try {
     takePrefs(await patch<BrowsingPrefs>('/api/browser/browsing/prefs', p));
     return true;

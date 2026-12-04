@@ -353,20 +353,20 @@ agents that speak ACP and take MCP servers.
   addresses on your own network.
   - **A bar and three columns**: a bar across the top (back, forward, reload, home, the address box, **Save**, **Ask**, the buttons of
     the extensions you pinned, **Extensions** (the puzzle piece: every extension that is on, to use, pin or unpin), **Add to Hydor** on a Web Store page, and a ⋯ menu), a purple **Private** chip in a private tab, and
-    the translate and reader view buttons at the end of the address box when a page can use them, under it the **tab column** (Ctrl/⌘+B folds
+    the translate and reader view buttons at the end of the address box when a page can use them, at most two chips about the page (**Simpler words** while it is on, **Paper** on a paper, a product’s price once it moved or you watch it; any more are listed in the padlock’s box, as the price is in a narrow window), under it the **tab column** (Ctrl/⌘+B folds
     it away), the page, and a **column beside the page** that shows only when something is in it. Nothing is laid over
     the page: it narrows to make room. Drag the column's left edge (or focus it and press ← →) to make it wider or
     narrower, at least 340 px and leaving the page 360 px; a double-click puts back its 400 px; kept on this device.
   - **The tab column**: the sites on your bookmarks bar pinned as tiles (five to a row, two rows, a **…** tile for the
     rest; click, middle or Ctrl click for a new tab, right-click to edit), **Agents at work** (a row for each agent's
     open browser with a dot for working or waiting for you), a purple **Private** section while private tabs are open
-    (**Close private tabs**, **New private tab**), and your **Tabs** (icon, title, ⋯, ×, a speaker to mute,
+    (**Close private tabs**, **New private tab**), and your **Tabs** (icon, title, ⋯, ×, a speaker to mute, a moon on a sleeping tab,
     middle click to close, **New tab**), resized by its edge like every column; a title too long fades at its end and rolls to
     show the rest under the pointer; and **Read later**, a quiet section under the tabs, folded while nothing waits.
     **A tab's menu** (right-click, or its ⋯): close it, the others or the ones below;
-    duplicate, reload, copy its address or **Copy as Markdown link**, bookmark; add it to a group or take it out. **Tab groups**: a header with a colour
+    duplicate, reload, **Put to sleep** or **Wake up**, copy its address or **Copy as Markdown link**, bookmark, **Open in split view**, **Ask about these tabs** when several are picked; add it to a group or take it out. **Tab groups**: a header with a colour
     (one of seven), a name and the tab count, folded or opened by a click, its tabs under it (drag a tab on or off a group);
-    the header's menu renames, colours, opens a new tab in it, ungroups or closes it. Groups are kept with the tabs for the next
+    the header's menu renames, colours, opens a new tab in it, asks about its pages (**Ask about this group**), ungroups or closes it. Groups are kept with the tabs for the next
     start. **Group my tabs with AI** (the sparkles in the **Tabs** row) sends the titles and addresses of the
     tabs in no group (never a private tab), without what follows a ? or #, to the helper model, only when pressed, and makes the groups it answers
     with, with **Undo**.
@@ -374,8 +374,31 @@ agents that speak ACP and take MCP servers.
     page (a copy of its text goes to a new session with the agent the start page used last, each tab with its own
     question, its conversation right there, **Open as a session**), or Do, to have an agent work in the page (see
     **Hand a page to an agent**); an agent's conversation while you watch its tab; or **History**, **Downloads**,
-    **Bookmarks**, **Import bookmarks and history**, **Highlights**, **Extensions**, **Site permissions**, **Settings**
+    **Bookmarks**, **Read later**, **Watches**, **Import bookmarks and history**, **Highlights**, **Extensions**, **Site permissions**, **Settings**
     or **Keyboard shortcuts** (the keys the browser answers, by group), still open by `?panel=`. A sheet over the page in a narrow window.
+  - **Split view**: two of your tabs side by side with a divider you drag (or move with ← →; a double-click centres it),
+    opened from a tab's menu or by dragging a tab to the page's edge; the side you click into is the one the address bar,
+    find, zoom and the keys follow. **Watch beside this page** (Agents at work) shows an agent's tab next to yours. The
+    column beside opens over the pages where it does not fit next to them.
+  - **Sleeping tabs** (off at first): a tab out of sight for 30 minutes (or 1, 2 or 4 hours) is closed to save memory
+    and opens again where it was, with Back, scroll and typed text (the last two while the app stays open); with it on,
+    only the front tab loads at start. Never: the tab on screen, private and agents' tabs, sound, downloads, uploads,
+    calls, typed text not sent, a page that asks before leaving, sites with notifications, and sites you keep awake
+    (padlock → **Never put this site to sleep**).
+  - **Ask about several tabs**: Ctrl/⌘+click or Shift+click rows (or a group's menu), then one question about all of
+    them: a copy of each page as its own file, sent only when you ask (8 tabs, 50,000 characters each, 200,000 in all;
+    private tabs never).
+  - **Hydor as your default browser** (desktop app, Mac, Windows and Linux): links other apps hand to Hydor (a mail, a chat,
+    `open https://…`, an .html file) come to the Hydor window as a new tab of the Browser page, with Hydor running, closed to the
+    tray or not running; only http, https and local HTML files open, never as a private tab. The apps register as a browser
+    (macOS Info.plist, Windows' capabilities under the account's registry and the Default apps list, the Linux `.desktop`
+    entry's MimeType), and **Make default** asks each system its own way: a Mac's dialog, Windows' Default apps page at Hydor
+    (no program may choose for the person), `xdg-settings` on Linux (an AppImage first writes its own entry). A bar above the page
+    offers it after three different days of use within 30, again three weeks later at most twice more, and never after
+    **Don’t ask again**; the welcome tour has a step for it (**Skip** there starts no clock), and **Settings → Browser** has a
+    **Default browser** row. While Hydor is the default, **Open link in your default browser** and the tray's **Open in Browser**
+    are hidden and links in the app's own pages open in a tab here. The bars above the page come one at a time, in order: a
+    site's permission question, the default-browser offer, the offer to bring in bookmarks and history.
   - **Save** keeps a reader copy of the page in a project's files as a Web page (the article as Mozilla's Readability finds it,
     with its pictures and videos, without the site's menus, ads and comments), whose Bookmarks, Read later, Downloads, History and
     Highlights panels list this browser's own. A ▾ beside it (Choose a project to save to) picks which project (or a folder inside one), or No project,
@@ -413,8 +436,8 @@ agents that speak ACP and take MCP servers.
     **Ads** (**Block ads and
     trackers**, **Hide cookie banners**, **Filter lists** with **Update now**, **Lists for sites in other languages**,
     **Stricter blocking**, **Hide annoyances**, **Sites where ads are allowed**, **Statistics**), **Translation** (what to translate into, the offer, languages to always or never
-    translate, sites never translated), **Pages** (**Page zoom**, **Check spelling**, **Dark pages**, **Sites shown as they are**, **Let sites play sound by
-    themselves**) and **Clear browsing data** (history with the list of downloads, cookies and site data, cached files,
+    translate, sites never translated), **Pages** (**Page zoom**, **Check spelling**, **Dark pages**, **Sites shown as they are**, **Put unused tabs to sleep** (after how long, and the
+    sites never put to sleep), **Sites without the Paper chip**, **Let sites play sound by themselves**) and **Clear browsing data** (history with the list of downloads, cookies and site data, cached files,
     with a time range for the history).
   - **An ad and tracker blocker**, on at first: it stops requests to ad and tracking servers, hides what they leave and
     boxes marked as sponsored (uBlock Origin's advanced rules too), runs uBlock Origin's page fixes in every frame
@@ -456,9 +479,24 @@ agents that speak ACP and take MCP servers.
     original** puts every word back. Also **Menu** → **Translate page…**, the right-click menu (**Translate to** your
     language, or **Translate “…”** for selected words, in a **Translation** box with **Copy**). The words go to the helper
     model (Claude Haiku online on Automatic; a model on this computer keeps them here).
+  - **Simpler words**: rewrites a page in simpler words in its own language, where it stands, at three levels
+    (**Plain**, **Simple**, about CEFR B1, and **Very simple**, about A2), from the right-click menu on an article page or
+    reader view's **Aa**; a chip in the address bar shows the level, the progress and the model, with **Show original**.
+    A rewritten part that loses a number, a name, quoted words, an address or a link's words, or comes back much shorter
+    or longer, keeps its own words. The words go to the helper model, only when you pick a level; never in a private tab.
   - **Reader view**: a book button in the address bar on a page with an article shows it alone in a clean column (site,
     title, author, reading time, date), with **Aa** for text size, colours (**Auto**, **Dark**, **Light**, **Sepia**) and
-    font (**Serif**, **Sans**), kept for every article; also **Menu** → **Reader view**. Nothing leaves the tab.
+    font (**Serif**, **Sans**), **Easy to read** (spaced letters and words, taller lines, a narrower column) and a **Reading
+    ruler**, kept for every article, **Simpler words** for the article and **Explain hard words** (up to 25 terms get a
+    dotted underline and a one-sentence explanation); also **Menu** → **Reader view**. Nothing leaves the tab unless you
+    press **Simpler words** or turn on **Explain hard words**.
+  - **Paper mode**: a **Paper** chip on a page that is a paper (arXiv, ACL Anthology, OpenReview, bioRxiv, medRxiv, or a
+    page whose tags give a paper's details), found on this computer. It opens beside the page: the record; **Save to a
+    project** (the Reading list, with the PDF read with your sign-in on that site or from an open copy, and for the
+    project's agents if you like); a **Free copy**; **Cited by** from OpenAlex (most cited or newest, each to open or
+    save); **You have these** (close titles in your Reading list); **Copy citation** (BibTeX, APA); **Ask about this
+    paper** (the paper attached as a file, nothing sent until you ask); **Never on this site**. Only the paper's arXiv id,
+    DOI or title is sent, and only when you press the chip; never in a private tab.
   - **Dark pages**: **Menu** → **Dark pages** (or the setting) shows pages with no dark look of their own dark, and uses a
     site's own dark look; the padlock's **Dark pages on this site** shows one site as it is.
   - **Screenshots and PDFs**: **Menu** → **Screenshot or PDF** → **Screenshot of what you see**, **Screenshot of the whole
@@ -483,8 +521,26 @@ agents that speak ACP and take MCP servers.
     for a video or a sound, play or pause, mute, loop, controls, picture in picture, open, save and copy its address; for
     selected text, Copy, Search with your engine, Ask an agent about it (opens Ask beside the page, quoting up to 4,000
     characters), **Translate “…”** and Highlight; on a highlight of
-    yours, Remove highlight; on the page itself, also **Translate to** your language; in a field, spelling
-    suggestions, Undo, Redo, Cut, Copy, Paste, Select all; Bookmark this page, Read this page later, Print… and Inspect.
+    yours, Remove highlight; on the page itself, also **Translate to** your language and, on an article, **Simpler words**; in a field, spelling
+    suggestions, Undo, Redo, Cut, Copy, Paste, Select all; Bookmark this page, Read this page later, Watch this part…,
+    Watch this page…, Print… and Inspect.
+  - **Tell me when…**: right-click a page (**Watch this page…**) or a part of it (**Watch this part…**, on words, a
+    picture or a selection; **Wider** and **Narrower**) and write what you want to hear about: "price under €300",
+    "back in stock", words that appear or go, "January slots open", or nothing for any change. Prices, stock and words
+    are checked by rules; anything else by the helper model, only when the part changes (at most 6 times a day a watch,
+    30 in all). Check every 15 minutes to once a day, until it tells you once, always, or a date. Hydor's server checks
+    a page it reads the same as you see it, also while the app is closed; one drawn by scripts or behind your sign-in is
+    checked in the desktop app, and waits while it is closed. One sentence on what changed comes as a Web Push on your
+    devices, a desktop notice and an Inbox line. **Watches** in the ⋯ menu (and on your phone) lists them with what each
+    reads now, its log and state; Check now, Edit, Pause, Delete. Pages that change by themselves (clocks, counters) are
+    learned; a watch pauses after repeated failures or when its part is gone. At most 100, 20 a site; never a private
+    tab. Yours alone: not in scheduled tasks, and agents are refused them.
+  - **Price history and alerts**: the price and stock a shop publishes for search engines (JSON-LD, microdata, RDFa) are
+    recorded when you visit (never in a private tab), and one of the page's chips in the address bar shows how a price
+    moved, or what you watch, only once there is something to say. Its popover draws the prices you saw (the same product at two shops
+    shares one history), the lowest and highest, **Tell me when the price is below** (5 % under today's filled in),
+    **Tell me when it's back in stock** and **Forget this product**. The alerts are watches. Clearing history clears
+    your visits' prices.
   - **Image tools on right-click**, on this computer: **Copy text in image**, **Translate text in image**, **Remove
     background** and **Make larger** (not for pictures over 4,096 pixels a side), in a column beside the page. Text is read
     by PaddleOCR's PP-OCR models (English, Chinese, Japanese and the Latin-script languages, plus Greek, Cyrillic,
@@ -1279,7 +1335,7 @@ agents that speak ACP and take MCP servers.
   says which and where to change it. The agents that build apps pick
   the lowest tier that does the job well, and so do the ready-made apps with an agent step (Best for Deep research
   report, Reproduce a paper and Research sprint, Standard for most, Quick for Document Q&A's look; no step names a tier,
-  so what you pick on the page reaches all of an app's agents). Ready-made apps come installed; Uninstall puts one aside, and Install brings it back after a card
+  so what you pick on the page reaches all of an app's agents). Ready-made apps come installed; Uninstall puts one aside (what it kept stays, to read and download), and Install brings it back after a card
   that says in plain words what it asks, gives and does. A session is told of the few apps pinned or run most with
   what they do (the pinned ones first) and of the others by name (up to 40 in all), and a message one app clearly does tells the agent which, with its
   form (a clear lead by words, so "best upcoming games for switch 2" runs the Game finder); past 40, agents find the
@@ -1916,7 +1972,7 @@ agents that speak ACP and take MCP servers.
   venues, author name and compute) and from your last answers, and write what only you read in your language; Hydor
   itself keeps their calls to arXiv, OpenAlex and Semantic Scholar apart and asks again when one is busy.
 - **Read and organise papers**: a **Reading list** by project, kept in step with Zotero both ways (add by DOI, arXiv id,
-  link or title; import and export .bib; status, tags, notes and a page per paper); a **Literature matrix** that reads up
+  link or title, or from a paper's page with the Browser's **Paper** chip; import and export .bib; status, tags, notes and a page per paper); a **Literature matrix** that reads up
   to 30 papers into a kept spreadsheet, each cell citing its page; **Reproduce a paper** (finds the code, builds a clean
   environment, sends long runs to Experiments, and compares each number with the paper's). A paper is found however
   it is given (DOI, arXiv id, link, title, PDF, .tex, a LaTeX project or a kept document), from open copies only.
@@ -2392,7 +2448,7 @@ programs shows each program's version and what is out, with Check now, Update no
   apps' steps can also send you one themselves (notify_user) for what cannot wait. A plain yes-or-no approval has
   Approve and Deny right on the notification (where the browser shows buttons; a desktop app's have none: click to
   open the session), and the Inbox lists everything waiting on you across sessions, scheduled tasks and machines,
-  with approvals, questions and forms answered right there. Its Outbox holds the calls held for your OK, one card
+  with approvals, questions and forms answered right there (and the notes of your browser's watches, with Dismiss). Its Outbox holds the calls held for your OK, one card
   each, as a draft you can change (an email as To, Cc, Subject and Body; a chat message; a post; else the tool's
   fields): Send (Hydor makes the call, the session shows its answer and its agent hears it with your next message),
   Drop, or Send all for one session; they notify you like approvals, wait over restarts and are kept 30 days.

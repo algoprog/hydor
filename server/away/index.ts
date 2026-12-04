@@ -22,6 +22,7 @@ import type { InboxItem } from '../../shared/inbox.ts';
 import type { Agent } from '../../shared/types.ts';
 import { findAssistant } from '../assistants/store.ts';
 import { kvGet, kvSet, type DB } from '../db.ts';
+import { isInternal } from '../internal.ts';
 
 const MIN = 60_000;
 /** Without word from any device for this long, a visit has ended. */
@@ -344,7 +345,9 @@ export function registerAway(app: FastifyInstance, deps: AwayDeps) {
   app.get('/api/away', async (req) => {
     const q = req.query as Record<string, string | undefined>;
     const until = Number(q.until);
-    return awaySummary(deps, { now: clock(), until: Number.isFinite(until) && until > 0 ? until : undefined });
+    // What is of your own browsing (a watch that fired) is left out of what agents read.
+    const src = isInternal(req) ? { ...deps, inbox: () => deps.inbox().filter((i) => !i.yours) } : deps;
+    return awaySummary(src, { now: clock(), until: Number.isFinite(until) && until > 0 ? until : undefined });
   });
   // The app has been open, in front and in use for a minute (and each minute after): your visit goes on.
   app.post('/api/away/here', async () => {

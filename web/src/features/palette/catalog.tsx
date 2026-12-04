@@ -79,7 +79,7 @@ const PAGE_WORDS: Record<NonNullable<PageInfo['kind']> | 'page' | 'web', string>
 
 /** Your own browser is part of the desktop app: its page, its panels and the Settings rows that open them are found only there. */
 const browserOnly = (it: CatalogItem) => it.path?.startsWith('/browser') || (it.section === 'browser' && it.find !== undefined && BROWSING_OPTIONS.has(it.find));
-const BROWSING_OPTIONS = new Set(['Bookmarks', 'Extensions', 'Browser settings']);
+const BROWSING_OPTIONS = new Set(['Bookmarks', 'Extensions', 'Browser settings', 'Default browser']);
 
 const settingsAt = (s: string, find?: string) => `/settings?s=${encodeURIComponent(s)}${find ? `&find=${encodeURIComponent(find)}` : ''}`;
 

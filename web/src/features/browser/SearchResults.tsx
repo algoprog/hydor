@@ -3,7 +3,7 @@
 // this page keeps the lists with the server and shows what the app counted.
 import { useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
-import { EyeOff, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import type { SerpMode, SerpState } from '@shared/serp';
 import type { BrowserTab } from '@shared/browser';
 import { api, del, enc, post, put } from '../../lib/api';
@@ -72,28 +72,18 @@ export async function serpSiteCommand(site: string, mode: SerpMode) {
 
 // ---- the chip in the address bar ---------------------------------------------------------------------------------
 
-/** "N hidden" while a results page has results hidden; pressing it shows them dimmed where they were, and again hides them. */
-export function SerpChip({ tab }: { tab: BrowserTab }) {
+/** What the "N hidden" chip says of a tab (PageChips.tsx draws it): null while its page hides nothing, or without the desktop app. */
+export function useSerpHidden(tab: BrowserTab): { hidden: number; revealed: boolean; action: string } | null {
   const hidden = useTabState((s) => s.byTab[tab.id]?.serpHidden) ?? 0;
   const revealed = useTabState((s) => s.byTab[tab.id]?.serpRevealed) ?? false;
-  const b = desktopBrowser();
-  if (!b?.serpReveal || (hidden < 1 && !revealed)) return null;
-  const label = revealed ? 'Hide the results again' : hidden === 1 ? 'Show the 1 hidden result' : `Show the ${hidden} hidden results`;
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      aria-pressed={revealed}
-      title={label}
-      onClick={() => void b.serpReveal?.(tab.id, !revealed)}
-      className={cx('mx-0.5 flex h-6 shrink-0 items-center gap-1 rounded-full bg-bg-3 px-2 text-[11.5px] text-fg-2 hover:text-fg', revealed && 'text-fg ring-1 ring-line-2 ring-inset')}
-    >
-      <EyeOff size={12} />
-      {/* A narrow window keeps the room for the address: the number alone. */}
-      <span className="tnum leading-none sm:hidden">{hidden.toLocaleString(LOCALE)}</span>
-      <span className="tnum leading-none max-sm:hidden">{hidden.toLocaleString(LOCALE)} hidden</span>
-    </button>
-  );
+  if (!desktopBrowser()?.serpReveal || (hidden < 1 && !revealed)) return null;
+  const action = revealed ? 'Hide the results again' : hidden === 1 ? 'Show the 1 hidden result' : `Show the ${hidden} hidden results`;
+  return { hidden, revealed, action };
+}
+
+/** The chip pressed: the hidden results show dimmed where they were, and pressed again they are hidden. */
+export function toggleSerpReveal(tab: string) {
+  void desktopBrowser()?.serpReveal?.(tab, !useTabState.getState().byTab[tab]?.serpRevealed);
 }
 
 // ---- Browser settings → Search → Search results --------------------------------------------------------------------

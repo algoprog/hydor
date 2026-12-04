@@ -14,9 +14,9 @@ import { MOD } from '../../lib/format';
 import { cx, Kbd } from '../../components/ui';
 import { askAgent, desktopBrowser, ENGINE_NAMES, forgetAddress, goTo, shownAddress, suggest, switchTab, useTabState, usePrefs, zoomPercent } from './browsing';
 import { AdBlockButton } from './AdBlock';
-import { SerpChip } from './SearchResults';
 import { useAskMode } from './BrowserAsk';
 import { fitRows } from './omniboxFit';
+import { PageChips } from './PageChips';
 import { PrivateChip } from './Private';
 import { ReaderButtons } from './Reader';
 import { connectionOf, SiteInfo } from './SiteInfo';
@@ -346,10 +346,10 @@ export function Omnibox({
           {percent}%
         </button>
       )}
-      {tab && <SerpChip tab={tab} />}
       {tab && <AdBlockButton tab={tab} />}
       {tab && <TranslateButton tab={tab} />}
       {tab && <ReaderButtons tab={tab} />}
+      {tab && <PageChips tab={tab} lock={lock} compact={compact} />}
       <button
         aria-label={starred ? 'Remove the bookmark' : 'Bookmark this page'}
         title={starred ? 'Remove the bookmark' : 'Bookmark this page'}
@@ -359,7 +359,7 @@ export function Omnibox({
       >
         <Star size={15} className={cx(starred && 'fill-warn text-warn')} />
       </button>
-      {tab && /^https?:/i.test(url) && <SiteInfo anchor={lock} open={info} onClose={() => setInfo(false)} tab={tab} />}
+      {tab && /^https?:/i.test(url) && <SiteInfo anchor={lock} open={info} onClose={() => setInfo(false)} tab={tab} compact={compact} />}
       {open && at && rows.length > 0 &&
         createPortal(
           <>

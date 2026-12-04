@@ -229,9 +229,10 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 - [**Websites**](/settings?s=browser&find=Sites): Nur diese Seiten oder nie diese.
 - [**Profile**](/settings?s=browser&find=Profiles): Separate Anmeldungen für den Browser.
 - [**Vor dem Senden auf angemeldeten Websites fragen**](/settings?s=browser&find=Ask%20before%20sending%20on%20signed-in%20sites): Bevor ein Agent auf einer Website, bei der er angemeldet ist, etwas sendet, veröffentlicht, löscht oder überweist.
+- [**Standardbrowser**](/settings?s=browser&find=Default%20browser): Ob Hydor der Standardbrowser deines Computers ist, damit Links aus deinen E-Mails und anderen Apps hier in einem Tab geöffnet werden, mit „Als Standard festlegen“ (Desktop-App).
 - [**Lesezeichen**](/settings?s=browser&find=Bookmarks): Deine eigenen, zusammen mit denen der anderen Browser auf diesem Computer.
 - [**Erweiterungen**](/settings?s=browser&find=Extensions): Chrome-Erweiterungen in der Desktop-App.
-- [**Browser-Einstellungen**](/settings?s=browser&find=Browser%20settings): Startseite, Suchmaschine, Suchkürzel, Suchergebnisse (Websites zum Ausblenden oder Vorziehen, KI-Übersichten, gesponserte Ergebnisse), Seitenzoom, Rechtschreibprüfung, Übersetzung, dunkle Seiten, Werbeblocker mit seinen Filterlisten, Sprachen und Websites mit erlaubter Werbung, Verlauf und das Löschen gespeicherter Daten.
+- [**Browser-Einstellungen**](/settings?s=browser&find=Browser%20settings): Startseite, Suchmaschine, Suchkürzel, Suchergebnisse (auszublendende oder zuerst anzuzeigende Websites, KI-Übersichten, gesponserte Ergebnisse), Seitenzoom, Rechtschreibprüfung, Übersetzung, dunkle Seiten, ungenutzte Tabs schlafen legen, die Websites ohne den Paper-Chip, Werbeblocker mit seinen Filterlisten, Sprachen und Websites mit erlaubter Werbung, Verlauf und das Löschen gespeicherter Daten.
 
 ### Computer Use
 

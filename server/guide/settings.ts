@@ -108,6 +108,7 @@ export const WAYS: Record<string, Way> = {
   'tasks.new-task': { how: TASKS },
   'tasks.week-view': { how: 'GET /api/automations/week?start=YYYY-MM-DD&days=7' },
   'tasks.start-from-an-example': { how: EXAMPLE },
+  'browser.default-browser': { only: 'The computer’s default browser is the person’s to choose: the system asks them (a Mac’s dialog, Windows’ Default apps page, xdg-settings on Linux), so Make default is a button in the desktop app: Settings → Browser → Your own browsing → Default browser.' },
   'browser.bookmarks': { only: OWN_BROWSING },
   'browser.extensions': { only: OWN_BROWSING },
   'browser.browser-settings': { only: OWN_BROWSING },

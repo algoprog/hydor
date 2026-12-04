@@ -1,6 +1,7 @@
 // One tab of a session's browser: its page target over CDP, what it is loading, its dialogs, and what
 // the agent does in it (one action at a time): read it as an outline, look at it, click, type, scroll.
 import type { BrowserDialog, TabTranslation } from '../../shared/browser.ts';
+import type { TabPaper, TabReading, TabTerms } from '../../shared/reading.ts';
 import { CdpError, CdpSession } from './cdp.ts';
 import { captureJpeg, jpegWidth } from './jpeg.ts';
 import { keyEvents, parseKey } from './keys.ts';
@@ -50,6 +51,22 @@ export interface Snapshot {
 /** The point to click on an element, or why it cannot be clicked. */
 type Point = { x: number; y: number } | { error: string };
 
+/** In a page: whether a field holds text that was typed and not sent (a field's value differs from the page's own, a file was picked, a box was ticked, or an editable region has text). */
+const TYPED_TEXT = `(() => { try {
+  for (const el of document.querySelectorAll('input, textarea')) {
+    const t = (el.type || '').toLowerCase();
+    if (t === 'hidden' || t === 'submit' || t === 'button' || t === 'reset' || t === 'image') continue;
+    if (t === 'file') { if (el.files && el.files.length) return true; continue; }
+    if (t === 'checkbox' || t === 'radio') { if (el.checked !== el.defaultChecked) return true; continue; }
+    if (el.value !== el.defaultValue) return true;
+  }
+  for (const el of document.querySelectorAll('[contenteditable]')) {
+    if (el.contentEditable === 'false') continue;
+    if ((el.textContent || '').trim()) return true;
+  }
+  return false;
+} catch (e) { return true; } })()`;
+
 export class Tab {
   url = 'about:blank';
   title = '';
@@ -95,8 +112,16 @@ export class Tab {
   translation: TabTranslation | undefined;
   readerable = false;
   readerOn = false;
+  /** Its reading job and progress (reading/job.ts): one at a time, ended when the page navigates. */
+  reading: TabReading | undefined;
+  /** Explain hard words, on in its reader view (reading/terms.ts). */
+  terms: TabTerms | undefined;
+  /** Its page is a paper (reading/paper.ts): the address bar's Paper chip. */
+  paper: TabPaper | undefined;
   private navTimer: NodeJS.Timeout | null = null;
   private inflight = new Map<string, number>();
+  /** Requests that send something (an upload, a form posted from a script) and have not ended, by id: when each began. */
+  private sending = new Map<string, number>();
   private quietSince = Date.now();
   private queue: Promise<unknown> = Promise.resolve();
   private world: number | null = null;
@@ -113,25 +138,42 @@ export class Tab {
   /** How wide the stream's frames are when no such picture is being taken. */
   private castWidth = 0;
 
+  /**
+   * Your own browsing: the tab is asleep (sleep.ts): its page is closed in the desktop app, which keeps its history in memory,
+   * and the tab keeps its address, title and icon until it wakes (its page is then opened again, wake()). `sleepAt` is when it
+   * went to sleep. The tab's `targetId` is the id the app, the groups and every route know it by, and it does not change when
+   * the tab sleeps and wakes; `liveId` is its page's target in the browser's own protocol, which does.
+   */
+  asleep = false;
+  sleepAt = 0;
+  /** Downloads this tab started that are not finished (a tab with one never sleeps). */
+  downloading = 0;
+  /** Set while a wake is under way (so that a second ask for it waits for the same one). */
+  waking: Promise<void> | null = null;
+  /** The page's target now (see `asleep`): the same as `targetId` until the tab has slept. */
+  liveId: string;
+
   constructor(
     public owner: TabOwner,
     readonly targetId: string,
-    readonly s: CdpSession,
+    public s: CdpSession,
     private userAgent: string,
-  ) {}
+  ) {
+    this.liveId = targetId;
+  }
 
   /** Sets the tab up before its page runs (it waits for this, attached on start). */
   async init(viewport: { w: number; h: number; mobile?: boolean; scale?: number }, free = false) {
     this.free = free;
     const on = (m: string, fn: (p: any) => void) => this.offs.push(this.s.on(m, fn));
     on('Page.frameStartedLoading', (p) => {
-      if (p.frameId === this.targetId) {
+      if (p.frameId === this.liveId) {
         this.navigating = true;
         this.owner.changed();
       }
     });
     on('Page.frameStoppedLoading', (p) => {
-      if (p.frameId === this.targetId) this.loaded();
+      if (p.frameId === this.liveId) this.loaded();
     });
     on('Page.loadEventFired', () => this.loaded());
     on('Page.frameNavigated', (p) => {
@@ -145,7 +187,7 @@ export class Tab {
       this.refreshNav();
     });
     on('Page.navigatedWithinDocument', (p) => {
-      if (p.frameId !== this.targetId) return;
+      if (p.frameId !== this.liveId) return;
       this.url = p.url;
       this.owner.changed();
       this.refreshNav();
@@ -165,8 +207,11 @@ export class Tab {
     on('Network.requestWillBeSent', (p) => {
       if (p.type === 'WebSocket' || p.type === 'EventSource') return;
       this.inflight.set(p.requestId, Date.now());
+      // (A ping is a page's own counting, which it sends and forgets.)
+      if (p.type !== 'Ping' && /^(POST|PUT|PATCH)$/.test(p.request?.method ?? '')) this.sending.set(p.requestId, Date.now());
     });
     const done = (p: any) => {
+      this.sending.delete(p.requestId);
       if (this.inflight.delete(p.requestId) && !this.busyRequests()) this.quietSince = Date.now();
     };
     on('Network.loadingFinished', done);
@@ -201,6 +246,94 @@ export class Tab {
       free ? Promise.resolve() : this.s.send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: this.guarded, flatten: true }),
       free ? Promise.resolve() : this.setViewport(viewport.w, viewport.h, viewport.mobile ?? false, viewport.scale ?? 1),
     ]);
+  }
+
+  /**
+   * The tab's page was closed to save memory (the desktop app keeps its history): everything that belonged to that page is
+   * let go, and the address, title and icon stay. The tab is not closed.
+   */
+  fallAsleep() {
+    if (this.closed || this.asleep) return;
+    this.asleep = true;
+    this.sleepAt = Date.now();
+    if (this.navTimer) clearTimeout(this.navTimer);
+    this.navTimer = null;
+    for (const f of this.offs) f();
+    this.offs = [];
+    for (const w of this.loadWaiters) w();
+    this.loadWaiters.clear();
+    this.s.cdp.dropSession(this.s.id);
+    for (const f of this.frames.values()) this.s.cdp.dropSession(f.id);
+    this.frames.clear();
+    this.inflight.clear();
+    this.sending.clear();
+    this.navigating = false;
+    this.loadedAt = 0;
+    this.dialog = null;
+    this.crashed = false;
+    this.world = null;
+    this.owner.forget(this, this.ids.values());
+    this.ids.clear();
+    this.prev = null;
+    this.userTyped.clear();
+    this.vaultTyped.clear();
+    this.fileChooser = null;
+    this.translation = undefined;
+    this.readerable = false;
+    this.readerOn = false;
+    this.reading = undefined;
+    this.terms = undefined;
+    this.paper = undefined;
+    this.canGoBack = false;
+    this.canGoForward = false;
+    this.owner.changed();
+  }
+
+  /** The tab's page is open again, in a new target (its history restored by the desktop app): set up as a new tab is. */
+  async wake(s: CdpSession, liveId: string, viewport: { w: number; h: number; mobile?: boolean; scale?: number }, free: boolean) {
+    this.s = s;
+    this.liveId = liveId;
+    this.quietSince = Date.now();
+    await this.init(viewport, free);
+    // Awake once it is set up (what waits for the wake goes on then).
+    this.asleep = false;
+    this.sleepAt = 0;
+    // The page began to load while this was being set up (its history is put back as the tab opens): where it is now. What it
+    // still does, the events say; what came before they were listened for is read here.
+    const r = await this.s.send('Runtime.evaluate', { expression: 'document.readyState', returnByValue: true }, 3000).catch(() => null);
+    if (r?.result?.value === 'complete') this.loaded();
+    else {
+      this.navigating = true;
+      this.owner.changed();
+    }
+    this.refreshNav();
+  }
+
+  /**
+   * Why this tab's page must not be closed, from what only the page can say (`null`: nothing in it needs it open): a question it
+   * has asked (a dialog), a `beforeunload` listener, or text typed in a field that has not been sent. Read over the protocol, no
+   * network, no model.
+   */
+  async sleepBlocker(): Promise<string | null> {
+    if (this.dialog) return 'It has a question open';
+    // An upload on its way. (One that has not ended in ten minutes is a connection the page holds open, or an end never told.)
+    const since = Date.now() - 10 * 60_000;
+    if ([...this.sending.values()].some((at) => at > since)) return 'It is sending something';
+    try {
+      const w = await this.s.send('Runtime.evaluate', { expression: 'window', objectGroup: 'sleep-check' }, 3000);
+      const id = w.result?.objectId;
+      if (id) {
+        const l = await this.s.send('DOMDebugger.getEventListeners', { objectId: id }, 3000);
+        if ((l.listeners ?? []).some((x: { type?: string }) => x.type === 'beforeunload')) return 'It asks before it closes';
+      }
+      await this.s.send('Runtime.releaseObjectGroup', { objectGroup: 'sleep-check' }).catch(() => {});
+      const r = await this.s.send('Runtime.evaluate', { expression: TYPED_TEXT, returnByValue: true }, 3000);
+      if (r.result?.value === true) return 'Something was typed in it that has not been sent';
+    } catch {
+      // A page that cannot be asked is not put to sleep.
+      return 'It could not be checked';
+    }
+    return null;
   }
 
   /** Where the tab belongs from now on (a tab handed to an agent, or taken back): its element numbers were the old owner's. */
@@ -302,6 +435,8 @@ export class Tab {
     this.translation = undefined;
     this.readerable = false;
     this.readerOn = false;
+    this.reading = undefined;
+    this.terms = undefined;
   }
 
   private loaded() {
@@ -510,7 +645,7 @@ export class Tab {
   /** In an isolated world, so the page's own scripts cannot see or change what this does. */
   async evaluate<T>(expression: string): Promise<T> {
     if (this.world === null) {
-      const w = await this.s.send('Page.createIsolatedWorld', { frameId: this.targetId, worldName: 'naget', grantUniveralAccess: false });
+      const w = await this.s.send('Page.createIsolatedWorld', { frameId: this.liveId, worldName: 'naget', grantUniveralAccess: false });
       this.world = w.executionContextId as number;
     }
     try {
@@ -527,6 +662,37 @@ export class Tab {
   /** The page's article as Mozilla's Readability finds it (its HTML, title, byline…), or null when it finds none. */
   reader(): Promise<ReaderRaw | null> {
     return this.evaluate<ReaderRaw | null>(readerScript());
+  }
+
+  /**
+   * The bytes at an address, read as this page would read them, with its cookies, so a file behind your sign-in is there
+   * (Chromium's Network.loadNetworkResource, which CORS does not apply to: say only addresses you mean it to read). Null
+   * when the site does not give it; throws over `max` bytes.
+   */
+  async fetchBytes(url: string, max: number): Promise<Buffer | null> {
+    if (!/^https?:/i.test(url)) return null;
+    const r = await this.s.send('Network.loadNetworkResource', { frameId: this.liveId, url, options: { disableCache: false, includeCredentials: true } }, 120_000);
+    const res = r?.resource;
+    const stream = res?.stream as string | undefined;
+    if (!stream) return null;
+    const parts: Buffer[] = [];
+    let size = 0;
+    try {
+      if (!res.success || (res.httpStatusCode && res.httpStatusCode >= 400)) return null;
+      const end = Date.now() + 180_000;
+      for (;;) {
+        const c = await this.s.send('IO.read', { handle: stream, size: 1 << 20 }, 60_000);
+        const b = Buffer.from(c.data ?? '', c.base64Encoded ? 'base64' : 'utf8');
+        size += b.length;
+        if (size > max) throw new Error('The file is too large');
+        parts.push(b);
+        if (c.eof) break;
+        if (Date.now() > end) throw new Error('The file took too long to load');
+      }
+    } finally {
+      void this.s.send('IO.close', { handle: stream }).catch(() => {});
+    }
+    return Buffer.concat(parts);
   }
 
   /** The page's readable text: headings, paragraphs, lists, tables, and where links go. */

@@ -28,6 +28,7 @@ Alles, worauf ein Agent von dir wartet, aus jeder Sitzung auf diesem Computer, e
 - **Die Frage einer App**: ein Lauf einer deiner Apps, der bei einem Schritt **Person fragen** wartet.
 - **Ein Kommentar von jemandem, mit dem du ein Projekt oder etwas anderes geteilt hast**: „Maria hat „Abschlussarbeit, Kapitel 3“ kommentiert“, mit dem, was sie geschrieben hat, bis du oder ein Agent antwortet oder er erledigt ist. **Öffnen** öffnet das Dokument, das Bild, das Video oder den Ton.
 - **Im Postausgang gehaltene Aufrufe**: Ein Agent hat ein Tool eines verbundenen Kontos aufgerufen, das du auf „Vorher fragen“ gestellt hast, etwa eines, das eine E-Mail sendet. Sie stehen ganz oben, unter **Postausgang**.
+- **Eine ausgelöste Beobachtung aus deinem eigenen Browsen**: Eine Seite, von der du [erfahren](/guide/web#tell-me-when) wolltest, hat sich so geändert, wie du es gesagt hast („Der Preis ging von 329 € auf 289 €“). **Öffnen** zeigt die Beobachtung; **Schließen** räumt die Zeile weg. Agenten, die deinen Posteingang lesen, bekommen diese nicht zu sehen.
 
 Jeder Eintrag zeigt, in welcher Sitzung er wartet (mit dem Symbol des Agenten) und wie lange schon.
 
@@ -124,6 +125,8 @@ Eine Sitzung, die an einem Ziel arbeitet, sendet für alles, was dich braucht od
 - „Ziel an seinem Limit angehalten: …“, mit dem Limit („Es hat seine 12 Runden ausgeführt“, „Es hat 10,00 $ von seinen 10,00 $ ausgegeben“);
 - „Ziel erreicht: …“, mit dem Ziel;
 - „Das Ziel wurde nicht gesetzt: …“, wenn eine Sitzung, die du mit **Ziel** gestartet hast, es nicht bekommen konnte (ein Hydor-Subagent, Plan-Modus, keine Nachricht, die als Ziel dienen kann).
+
+Eine [Beobachtung aus deinem eigenen Browsen](/guide/web#tell-me-when) sagt in einem Satz unter dem Titel der Seite, was sich auf der Seite geändert hat; ein Druck darauf öffnet deine Beobachtungen.
 
 Der Lauf einer Geplanten Aufgabe sagt, wie er verlaufen ist, in einer Zeile, die der Agent geschrieben hat. Ein Lauf ohne Neuigkeiten bleibt still, ein fehlgeschlagener Lauf meldet sich immer, ein blockierter Lauf lautet „Blockiert: …“, und eine Aufgabe, die nach mehreren Fehlschlägen in Folge pausiert wurde, sagt das ebenfalls ([Geplante Aufgaben](/guide/tasks)).
 

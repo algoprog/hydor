@@ -123,7 +123,7 @@ Jede Ausgabe stellt dem Hilfsmodell etwa zwanzig kurze Fragen und durchsucht das
 
 ### Eine fertige App installieren oder deinstallieren
 
-Eine fertige App, die du nicht nutzt, kann weg: Öffne sie, dann **Mehr** (⋯) → **Deinstallieren**, und bestätige. Sie verschwindet aus **Deine Apps**, Agenten führen sie in deinen Sitzungen nicht mehr aus, und sie wartet auf der Seite „Apps“ unter **Fertige Apps zum Installieren**. Ihre Läufe bleiben erhalten.
+Eine fertige App, die du nicht nutzt, kann weg: Öffne sie, dann **Mehr** (⋯) → **Deinstallieren**, und bestätige. Sie verschwindet aus **Deine Apps**, Agenten führen sie in deinen Sitzungen nicht mehr aus, und sie wartet auf der Seite „Apps“ unter **Fertige Apps zum Installieren**. Ihre Läufe bleiben erhalten, ebenso das, was sie aufbewahrt hat (etwa die Paper der Leseliste): Ihre Seite zeigt **Still kept** mit der Anzahl der Datensätze, deren Liste und **CSV herunterladen**.
 
 Um sie zurückzuholen, klicke dort auf ihre Karte. Eine Karte zeigt, was die App ist, bevor sich etwas ändert: was sie tut, **Welche Angaben die App benötigt** (die optionalen Fragen sind markiert), **Was du erhältst**, **Wie es funktioniert** in einfachen Worten und **Agenten können die App verwenden**, mit einem Schalter. **Installieren** legt sie wieder zu deinen Apps und öffnet sie. Ihre eigene Seite sagt „Du hast sie deinstalliert“, ebenfalls mit **Installieren**.
 

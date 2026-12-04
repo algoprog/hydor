@@ -1,9 +1,11 @@
 // The web browser agents drive (server/browser), as the pages see it: a session's browser and its live
 // view (with the agent's pointer in it), the user's input when they take over, the cards it adds to a
 // conversation, and Settings → Browser.
+import type { DefaultOffer } from './default-offer.ts';
 import type { PageHighlight } from './highlights.ts';
 import type { AgentPointer } from './pointer.ts';
 import type { SerpSettings } from './serp.ts';
+import type { SimplifyLevel, TabPaper, TabReading, TabTerms } from './reading.ts';
 
 /** One tab of a session's browser. */
 export interface BrowserTab {
@@ -20,6 +22,8 @@ export interface BrowserTab {
   canGoForward?: boolean;
   /** The group it is in (your own browsing's tabs), by its id in the view's `groups`. */
   group?: string;
+  /** Asleep (Browser settings → Pages → Put unused tabs to sleep): its page is closed to save memory, and opens again where it was when you go to it. */
+  asleep?: boolean;
   /**
    * A private tab of your own browsing: its sign-ins, cookies, site data and cache are kept apart, in memory, and forgotten
    * when the last private tab closes; its pages are not kept in the history, the list of closed tabs or the tabs reopened at
@@ -34,6 +38,12 @@ export interface BrowserTab {
   readerable?: boolean;
   /** Reader view shows on it now. */
   reader?: boolean;
+  /** Its reading job and progress (server/browser/reading/job.ts), from when it starts until the page goes. */
+  reading?: TabReading;
+  /** Explain hard words is on in its reader view, with how many are marked. */
+  terms?: TabTerms;
+  /** Its page is a paper (server/browser/reading/paper.ts): the address bar shows the Paper chip. */
+  paper?: TabPaper;
 }
 
 /** A page's translation in your own browsing (server/browser/translate.ts). */
@@ -51,6 +61,9 @@ export interface TabTranslation {
   error?: string;
   /** The model that translates, by its name ("Claude Haiku"). */
   model?: string;
+  /** Simpler words rather than a translation: the page is rewritten in its own language (`to`), at `level`. */
+  kind?: 'simplify';
+  level?: SimplifyLevel;
 }
 
 /**
@@ -132,9 +145,13 @@ export interface ReaderPrefs {
   size: number;
   theme: 'auto' | 'dark' | 'light' | 'sepia';
   font: 'sans' | 'serif';
+  /** Easy to read: letters and words spread apart, taller lines, a narrower column. */
+  easy: boolean;
+  /** The reading ruler: a band a line tall that dims the rest of the column. */
+  ruler: 'off' | 'band';
 }
 
-export const READER_DEFAULTS: ReaderPrefs = { size: 19, theme: 'auto', font: 'serif' };
+export const READER_DEFAULTS: ReaderPrefs = { size: 19, theme: 'auto', font: 'serif', easy: false, ruler: 'off' };
 
 /** The colours a tab group may have: the app's own (blue, green, amber, red and purple are its info, ok, warn, err and codex colours, orange its claude colour). */
 export const GROUP_COLORS = ['grey', 'blue', 'green', 'amber', 'orange', 'red', 'purple'] as const;
@@ -557,6 +574,9 @@ export function matchShortcut(shortcuts: SearchShortcut[], text: string): { shor
   return { shortcut, words, url: shortcut.url.split('%s').join(encodeURIComponent(words)) };
 }
 
+/** The choices of Put unused tabs to sleep → after, in minutes. */
+export const SLEEP_AFTER_MINUTES = [30, 60, 120, 240] as const;
+
 /** How big pages can be shown by default (1 is 100 %): the steps of the browser's own zoom. */
 export const PAGE_ZOOMS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
 
@@ -602,10 +622,20 @@ export interface BrowsingPrefs {
   darkExcept: string[];
   /** Pages may play sound by themselves, before you click or type in them. Off at first: sound waits until you use the page. */
   autoplay: boolean;
+  /** Put tabs you have not looked at for a while to sleep (their pages close to save memory and open again where they were). Off at first. */
+  sleepTabs: boolean;
+  /** How long a tab is unseen before it sleeps, in minutes (30, 60, 120 or 240). */
+  sleepAfter: number;
+  /** Sites whose tabs never sleep (hosts, without www.). */
+  sleepNever: string[];
   /** How reader view shows articles. */
   reader: ReaderPrefs;
+  /** Sites never looked at for a paper: no Paper chip there (hosts, without www.). */
+  paperNeverSites: string[];
   /** The Browser page has offered once to bring in the other browsers' bookmarks and history (in the desktop app; the welcome tour's page counts too). */
   importOffered: boolean;
+  /** When the Browser page offers to make Hydor the default browser (shared/default-offer.ts); the page records it, it is not a setting. */
+  defaultOffer: DefaultOffer;
   /** Clean search results: hide AI overviews and sponsored results, and leave blocked sites out of agents' searches and the address bar's suggestions (shared/serp.ts). */
   serp: SerpSettings;
   /** Run site tweaks: the small changes kept for a site (Change this site…) apply to its pages. On at first. */

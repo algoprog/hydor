@@ -14,6 +14,7 @@ import {
   Copy,
   Download,
   Eraser,
+  Feather,
   ExternalLink,
   EyeOff,
   Highlighter,
@@ -45,6 +46,7 @@ import {
   Video,
   Volume2,
   VolumeX,
+  BellRing,
 } from 'lucide-react';
 import { BROWSING_KEY } from '@shared/browser';
 import { ContextMenu, type MenuEntry } from '../pages/common/menus';
@@ -68,6 +70,8 @@ const KNOWN: Record<string, [ReactNode, string]> = {
   'image-translate': [<Languages size={14} />, 'Translate text in image'],
   'image-cutout': [<ImageMinus size={14} />, 'Remove background'],
   'image-upscale': [<Maximize2 size={14} />, 'Make larger'],
+  'simplify-page': [<Feather size={14} />, 'Simpler words'],
+  'show-original': [<Languages size={14} />, 'Show original'],
   'copy-image': [<Copy size={14} />, 'Copy image'],
   'copy-image-address': [<Link size={14} />, 'Copy image address'],
   undo: [<Undo2 size={14} />, 'Undo'],
@@ -83,6 +87,8 @@ const KNOWN: Record<string, [ReactNode, string]> = {
   reload: [<RotateCw size={14} />, 'Reload'],
   bookmark: [<Star size={14} />, 'Bookmark this page'],
   'read-later': [<Clock size={14} />, 'Read this page later'],
+  'watch-part': [<BellRing size={14} />, 'Watch this part…'],
+  'watch-page': [<BellRing size={14} />, 'Watch this page…'],
   print: [<Printer size={14} />, 'Print…'],
   inspect: [<Code size={14} />, 'Inspect'],
   'no-suggestions': [<SpellCheck size={14} />, 'No suggestions'],

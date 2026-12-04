@@ -143,7 +143,7 @@ Six reasons to move your work here:
     <td width="50%" valign="top">
       <img src="docs/media/readme-browser.webp" alt="The desktop app's own browser: tabs grouped in a column, and a review article open" />
       <p><b><a href="docs/guide/07-web.md#your-own-browser">A browser of its own</a></b><br />
-      In the desktop apps: tabs, an ad blocker, clean search results (hide the sites you never want to see, trusted ones first), translation and reader view, a picture's text copied or its background removed on your computer, and agents that work in it while you watch.</p>
+      In the desktop apps: tabs, split view, an ad blocker, clean search results (hide the sites you never want to see, trusted ones first), translation and reader view, a picture's text copied or its background removed on your computer, and agents that work in it while you watch.</p>
     </td>
   </tr>
 </table>
@@ -337,9 +337,13 @@ On a Mac, the app puts the command on your PATH by itself.
   ([research](docs/guide/08-research.md)). In the desktop apps that browser runs inside the app, with nothing to install.
 - **A browser of your own** in the desktop app: tabs, an address bar that finds your tabs, bookmarks and history by
   what a page is about, an ad and tracker blocker that hides cookie banners, private tabs, pages translated into your
-  language, reader view, highlights that are still there when you come back, a right click on a picture to copy or
-  translate its text, remove its background or make it larger on your computer, bookmarks and history brought in from
-  your other browsers, Chrome extensions, and a page you can hand to an agent, to ask about or to work on in your
+  language or said in simpler words, reader view with reading aids, a paper’s page saved to your project with its PDF
+  and what cites it, two pages side by side, tabs that sleep to save memory, one question about several tabs,
+  highlights that are still there when you come back, **Tell me when…** watches on any part of a page with price and
+  back-in-stock alerts on your phone, a right click on a picture to copy or translate its text, remove its background or
+  make it larger on your computer, bookmarks and history brought in from your other browsers, Chrome extensions, the
+  default browser of your computer if you want it (links from your mail open in a new tab), and a page you can hand to
+  an agent, to ask about or to work on in your
   sign-in, with a stop before it sends or deletes anything ([the browser](docs/guide/07-web.md)).
 - Answer UIs open full screen and save as pictures, tables and charts can read a kept spreadsheet or a data file
   and stay current, and a conversation exports as Markdown or a document.

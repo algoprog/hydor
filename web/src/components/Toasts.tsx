@@ -3,7 +3,7 @@
 // under it; the card opens the session. A toast under the pointer stays until the pointer leaves. Above them, the
 // Mac app's new version about to install (UpdateNotice).
 import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import { BellRing, X } from 'lucide-react';
 import { noticeLine } from '@shared/notice';
 import { useToasts, type Toast, type ToastNotice } from '../lib/store';
 import { AgentIcon } from './AgentIcon';
@@ -31,7 +31,7 @@ function NoticeCard({ t, n }: { t: Toast; n: ToastNotice }) {
         className="flex w-full items-start gap-3 rounded-xl py-2.5 pr-9 pl-3.5 text-left transition-colors hover:bg-bg-2"
       >
         <span className="relative mt-[3px] shrink-0">
-          <AgentIcon agent={n.agent} size={15} />
+          {n.watch ? <BellRing size={15} className="text-fg-2" /> : <AgentIcon agent={n.agent} size={15} />}
           <span className={cx('absolute -right-0.5 -bottom-0.5 h-2 w-2 rounded-full ring-2 ring-elevated', tone.dot)} aria-hidden />
         </span>
         <span className="min-w-0 flex-1">
