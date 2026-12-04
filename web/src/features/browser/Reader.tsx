@@ -1,10 +1,12 @@
 // Reader view in the address bar: a button when the page has an article (lit while reader view is on), and, while it is on,
-// an "Aa" button that opens how the article looks: text size, colours and font. The server restyles the page at each change.
+// an "Aa" button that opens how the article looks and reads: text size, colours, font, and the reading aids (Simplify
+// words, Easy to read, the ruler, Explain hard words: Simplify.tsx). The server restyles the page at each change.
 import { useRef, useState } from 'react';
 import { BookOpenText, Minus, Plus, Type } from 'lucide-react';
 import { READER_DEFAULTS, type BrowserTab, type ReaderPrefs } from '@shared/browser';
 import { cx, IconButton, Popover, Segmented } from '../../components/ui';
 import { savePrefs, setReader, usePrefs } from './browsing';
+import { ReaderAids } from './Simplify';
 
 const MIN_SIZE = 14;
 const MAX_SIZE = 28;
@@ -53,7 +55,7 @@ export function ReaderButtons({ tab }: { tab: BrowserTab }) {
           >
             <Type size={15} />
           </button>
-          <Popover anchor={style} open={open} onClose={() => setOpen(false)} align="end" width={290} title="Reader view style">
+          <Popover anchor={style} open={open} onClose={() => setOpen(false)} align="end" width={340} title="Reader view style">
             <div className="space-y-3.5 p-2.5">
               <div className="flex items-center gap-2">
                 <div className="min-w-0 flex-1 text-[13px] text-fg-2">Text size</div>
@@ -91,6 +93,7 @@ export function ReaderButtons({ tab }: { tab: BrowserTab }) {
                   ]}
                 />
               </div>
+              {!tab.private && <ReaderAids tab={tab} prefs={r} save={saveReader} />}
             </div>
           </Popover>
         </>

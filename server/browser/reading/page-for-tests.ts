@@ -1,0 +1,105 @@
+// A tab of your own browsing for the reading features' tests: a page of a small local server in a real headless Chromium,
+// with what the server side asks of a tab (evaluate in the page, its reader copy). Not a test itself.
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import type { TabReading, TabTerms } from '../../../shared/reading.ts';
+import type { TabTranslation } from '../../../shared/browser.ts';
+import type { ReaderRaw } from '../../pages/reader.ts';
+import { Cdp } from '../cdp.ts';
+import { findChromes, launchChrome } from '../chrome.ts';
+import { readerScript } from '../reader-script.ts';
+
+export interface PageTab {
+  targetId: string;
+  url: string;
+  closed: boolean;
+  navigating: boolean;
+  loadedAt: number;
+  incognito: boolean;
+  lang: string | undefined;
+  translation: TabTranslation | undefined;
+  readerable: boolean;
+  readerOn: boolean;
+  reading: TabReading | undefined;
+  terms: TabTerms | undefined;
+  owner: { changed(): void };
+  evaluate<T>(expression: string): Promise<T>;
+  reader(): Promise<ReaderRaw | null>;
+  /** A CDP command to the page (to move the pointer or press keys as a person does). */
+  send(method: string, params?: Record<string, unknown>): Promise<any>;
+  /** Loads the page again, as new. */
+  load(path?: string): Promise<void>;
+}
+
+/** Serves `pages` (by path), opens a headless Chromium and gives `run` a tab on the first; null when no Chromium is found. */
+export async function withPage(name: string, pages: Record<string, string>, run: (tab: PageTab) => Promise<void>): Promise<void | null> {
+  const chrome = findChromes().find((c) => c.source !== 'desktop');
+  if (!chrome) {
+    console.log('skip the page code in a real Chromium: none found');
+    return null;
+  }
+  const server = http.createServer((req, res) => {
+    const body = pages[new URL(req.url ?? '/', 'http://x').pathname];
+    res.writeHead(body === undefined ? 404 : 200, { 'content-type': 'text/html; charset=utf-8' });
+    res.end(body ?? 'nothing here');
+  });
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), `hydor-${name}-`));
+  const { proc, wsUrl } = await launchChrome(chrome, { userDataDir, headless: true });
+  const cdp = await Cdp.connect(wsUrl);
+  try {
+    const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
+    const send = (m: string, p: Record<string, unknown> = {}) => cdp.send(m, p, sessionId);
+    await send('Page.enable');
+    await send('Emulation.setDeviceMetricsOverride', { width: 1000, height: 700, deviceScaleFactor: 1, mobile: false });
+    await send('Emulation.setFocusEmulationEnabled', { enabled: true });
+    const evaluate = async <T>(expression: string): Promise<T> => {
+      const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+      if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+      return r.result.value as T;
+    };
+    const first = Object.keys(pages)[0];
+    const tab: PageTab = {
+      targetId: 'tab1',
+      url: `${base}${first}`,
+      closed: false,
+      navigating: false,
+      loadedAt: 0,
+      incognito: false,
+      lang: undefined,
+      translation: undefined,
+      readerable: true,
+      readerOn: false,
+      reading: undefined,
+      terms: undefined,
+      owner: { changed: () => {} },
+      evaluate,
+      reader: () => evaluate<ReaderRaw | null>(readerScript()),
+      send,
+      load: async (p = first) => {
+        const url = `${base}${p}`;
+        await send('Page.navigate', { url: 'about:blank' });
+        await send('Page.navigate', { url });
+        for (let i = 0; ; i++) {
+          if (await evaluate<boolean>(`location.href === ${JSON.stringify(url)} && document.readyState === 'complete'`).catch(() => false)) break;
+          if (i > 200) throw new Error('the page did not load');
+          await new Promise((r) => setTimeout(r, 25));
+        }
+        Object.assign(tab, { url, loadedAt: tab.loadedAt + 1, lang: undefined, translation: undefined, readerOn: false, reading: undefined, terms: undefined });
+      },
+    };
+    await tab.load();
+    await run(tab);
+  } finally {
+    cdp.close();
+    proc.kill('SIGKILL');
+    await new Promise((r) => (proc.exitCode !== null || proc.signalCode ? r(null) : proc.once('exit', r)));
+    server.closeAllConnections();
+    server.close();
+    fs.rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+}

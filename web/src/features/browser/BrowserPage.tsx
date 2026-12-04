@@ -95,7 +95,6 @@ import {
   savePrefs,
   screenshotTab,
   setReader,
-  showOriginal,
   ownBrowserHere,
   permissionWords,
   reopenClosed,
@@ -131,7 +130,8 @@ import { SplitDropZones, SplitPages, useSplitSync } from './SplitView';
 import { closeSplit, columnPlace, SPLIT_MIN, useSplit } from './split';
 import { discardJob, ImageToolsPanel, type ImageJob } from './ImageTools';
 import { COLUMN_MIN, RightColumn } from './RightColumn';
-import { isTranslated, openTranslatePopover, openTranslateText, togglePageTranslation, TranslatePopover, TranslateTextDialog, useTranslateUI } from './Translate';
+import { isRewritten, openTranslatePopover, openTranslateText, showPageOriginal, togglePageTranslation, TranslatePopover, TranslateTextDialog, useTranslateUI } from './Translate';
+import { openChip } from './PageChips';
 import { TabColumn } from './TabColumn';
 import { tourOpen } from '../tour/Tour';
 import { DESKTOP_APP } from '../tour/setup';
@@ -414,7 +414,7 @@ function OwnBrowser() {
   useEffect(() => {
     if (priv) (setAskOpen(false), setImageJob((prev) => (discardJob(prev), null)));
   }, [priv]);
-  const translated = isTranslated(tab);
+  const rewritten = isRewritten(tab);
   const canReader = !!tab && canHand && !!(tab.readerable || tab.reader);
   const capture = desktopBrowser()?.capture;
   const savePdf = desktopBrowser()?.savePdf;
@@ -713,6 +713,12 @@ function OwnBrowser() {
         } else if (c.cmd === 'translate') {
           const t = st.current.view?.tabs.find((x) => x.id === c.target);
           if (t) togglePageTranslation(t);
+        } else if (c.cmd === 'show-original') {
+          const t = st.current.view?.tabs.find((x) => x.id === c.target);
+          if (t) showPageOriginal(t);
+        } else if (c.cmd === 'simplify') {
+          // The levels, under the address bar (the desktop menu has no submenus).
+          openChip('simplify');
         } else if (c.cmd === 'translate-text') {
           openTranslateText(c.text, c.url);
         }
@@ -795,8 +801,8 @@ function OwnBrowser() {
       >
         Find in page
       </MenuItem>
-      <MenuItem icon={<Languages size={14} />} disabled={!tab || !canHand} onClick={() => (setMenu(false), tab && (translated ? void showOriginal(tab.id) : openTranslatePopover(tab, prefsNow)))}>
-        {translated ? 'Show original' : 'Translate page…'}
+      <MenuItem icon={<Languages size={14} />} disabled={!tab || !canHand} onClick={() => (setMenu(false), tab && (rewritten ? showPageOriginal(tab) : openTranslatePopover(tab, prefsNow)))}>
+        {rewritten ? 'Show original' : 'Translate page…'}
       </MenuItem>
       <MenuItem icon={<BookOpenText size={14} />} checked={!!tab?.reader} disabled={!canReader} onClick={() => (setMenu(false), tab && void setReader(tab.id, !tab.reader))}>
         Reader view

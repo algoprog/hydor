@@ -1,7 +1,7 @@
 // One tab of a session's browser: its page target over CDP, what it is loading, its dialogs, and what
 // the agent does in it (one action at a time): read it as an outline, look at it, click, type, scroll.
 import type { BrowserDialog, TabTranslation } from '../../shared/browser.ts';
-import type { TabReading } from '../../shared/reading.ts';
+import type { TabReading, TabTerms } from '../../shared/reading.ts';
 import { CdpError, CdpSession } from './cdp.ts';
 import { captureJpeg, jpegWidth } from './jpeg.ts';
 import { keyEvents, parseKey } from './keys.ts';
@@ -114,6 +114,8 @@ export class Tab {
   readerOn = false;
   /** Its reading job and progress (reading/job.ts): one at a time, ended when the page navigates. */
   reading: TabReading | undefined;
+  /** Explain hard words, on in its reader view (reading/terms.ts). */
+  terms: TabTerms | undefined;
   private navTimer: NodeJS.Timeout | null = null;
   private inflight = new Map<string, number>();
   /** Requests that send something (an upload, a form posted from a script) and have not ended, by id: when each began. */
@@ -278,6 +280,7 @@ export class Tab {
     this.readerable = false;
     this.readerOn = false;
     this.reading = undefined;
+    this.terms = undefined;
     this.canGoBack = false;
     this.canGoForward = false;
     this.owner.changed();
@@ -430,6 +433,7 @@ export class Tab {
     this.readerable = false;
     this.readerOn = false;
     this.reading = undefined;
+    this.terms = undefined;
   }
 
   private loaded() {

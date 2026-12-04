@@ -16,6 +16,7 @@ import { askAgent, desktopBrowser, ENGINE_NAMES, forgetAddress, goTo, shownAddre
 import { AdBlockButton } from './AdBlock';
 import { useAskMode } from './BrowserAsk';
 import { fitRows } from './omniboxFit';
+import { PageChips } from './PageChips';
 import { PrivateChip } from './Private';
 import { ReaderButtons } from './Reader';
 import { connectionOf, SiteInfo } from './SiteInfo';
@@ -348,6 +349,7 @@ export function Omnibox({
       {tab && <AdBlockButton tab={tab} />}
       {tab && <TranslateButton tab={tab} />}
       {tab && <ReaderButtons tab={tab} />}
+      {tab && <PageChips tab={tab} lock={lock} compact={compact} />}
       <button
         aria-label={starred ? 'Remove the bookmark' : 'Bookmark this page'}
         title={starred ? 'Remove the bookmark' : 'Bookmark this page'}

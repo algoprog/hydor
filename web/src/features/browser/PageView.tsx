@@ -103,6 +103,8 @@ export type PageCommand =
   | { cmd: 'unhighlight'; id: string; url: string }
   | { cmd: 'open-private'; url: string }
   | { cmd: 'translate'; target: string }
+  | { cmd: 'simplify'; target: string }
+  | { cmd: 'show-original'; target: string }
   | { cmd: 'translate-text'; text: string; url: string };
 
 /** An item of a page's right-click menu: what the desktop app offers where you clicked (its id names it), or a line. */

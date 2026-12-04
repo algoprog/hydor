@@ -8,6 +8,9 @@
 //   POST   /api/browser/browsing/tabs/:id/translate   {to?}   translate this tab's page (again, into another language)
 //   DELETE /api/browser/browsing/tabs/:id/translate           show its own words again
 //   POST   /api/browser/browsing/translate            {text, to?} → {text, from?, model}   words picked on a page
+// Simpler words (reading/simplify.ts) is the same loop in another mode: the page, or the article reader view shows,
+// rewritten in its own language at a level; a segment that loses a number, a name, a quote or an address keeps its words.
+// A page is translated or simplified, not both: starting one puts the other's words back. Its routes are reading/routes.ts.
 // The user's alone: agents are refused /api/browser/browsing/ (server/guide/api.ts).
 import type { FastifyRequest } from 'fastify';
 import { BROWSING_KEY, isTranslateLang, langName, type BrowsingPrefs, type TabTranslation } from '../../shared/browser.ts';
@@ -17,8 +20,10 @@ import type { Deps } from '../features/types.ts';
 import { helper, helperModelId, helperName, helperParallel } from '../helper.ts';
 import { browsingPrefs } from './browsing.ts';
 import { detectLanguage } from './langdetect.ts';
+import { simplifyPrompt, simplifySystem, tooShort, faithful, withoutDelimiters } from './reading/simplify.ts';
 import { browserOf, viewOf } from './session.ts';
-import { failScript, progressScript, putScript, restoreScript, sampleScript, startScript, takeScript } from './translate-page.ts';
+import { failScript, keepScript, progressScript, putScript, restoreScript, sampleScript, startScript, takeScript } from './translate-page.ts';
+import type { SimplifyLevel } from '../../shared/reading.ts';
 
 /** What the first batch of a page holds at most (characters): small, so the screen changes quickly. */
 export const FIRST_CHARS = 1200;
@@ -41,6 +46,8 @@ export interface LiveTab {
   /** The language its page is in, and its translation (a new document clears both). */
   lang: string | undefined;
   translation: TabTranslation | undefined;
+  /** Reader view shows on it: Simpler words then rewrites the article there. */
+  readerOn?: boolean;
   owner: { changed(): void };
   evaluate<T>(expression: string): Promise<T>;
 }
@@ -50,6 +57,8 @@ export interface TranslateQuestion {
   system: string;
   prompt: string;
   maxTokens: number;
+  /** What the call is for, as a sign-in notice says. */
+  task?: string;
   signal?: AbortSignal;
 }
 export type Ask = (q: TranslateQuestion) => Promise<string>;
@@ -175,10 +184,18 @@ interface Piece {
   text: string;
 }
 
+/** Where Simpler words works: on the page itself, or on the article reader view shows. */
+export type Surface = 'page' | 'reader';
+
+type Mode = { kind: 'translate'; to: string } | { kind: 'simplify'; level: SimplifyLevel; lang: string; surface: Surface; from: Surface };
+
+/** Remembered for a segment whose new words were refused: it keeps its own, without asking again. */
+const REFUSED = '\u0000refused';
+
 interface Job {
   tab: LiveTab;
   translation: TabTranslation;
-  to: string;
+  mode: Mode;
   ctl: AbortController;
   cancelled: boolean;
   done: Promise<void>;
@@ -221,7 +238,7 @@ export class PageTranslations {
           prompt: q.prompt,
           maxTokens: q.maxTokens,
           timeoutMs: 120_000,
-          task: 'translating a web page',
+          task: q.task ?? 'translating a web page',
           signal: q.signal,
         }));
     this.prefs = o.prefs ?? (() => browsingPrefs(db));
@@ -316,13 +333,35 @@ export class PageTranslations {
    * stop, another start, or a failure): it goes on looking for new content until then.
    */
   start(tab: LiveTab, to: string): Promise<void> {
+    return this.begin(tab, { kind: 'translate', to }, { state: 'translating', to, ...(tab.lang ? { from: tab.lang } : {}), done: 0, total: 0, model: this.modelName() });
+  }
+
+  /**
+   * Rewrites the tab's page (or the article reader view shows on it) in simpler words at a level, in its own language; what
+   * was translated or rewritten before is put back first. `from` is where it was asked for (reading/routes.ts keeps it
+   * when reader view opens over a page being rewritten). Settles as `start` does.
+   */
+  simplify(tab: LiveTab, level: SimplifyLevel, from?: Surface): Promise<void> {
+    const surface: Surface = tab.readerOn ? 'reader' : 'page';
+    const lang = tab.lang ?? '';
+    return this.begin(tab, { kind: 'simplify', level, lang, surface, from: from ?? surface }, { state: 'translating', kind: 'simplify', level, to: lang, done: 0, total: 0, model: this.modelName() });
+  }
+
+  /** The level and the place Simpler words was asked for on a tab, while it is on. */
+  simplifying(tab: LiveTab): { level: SimplifyLevel; from: Surface } | null {
+    const t = tab.translation;
+    const job = this.jobs.get(tab.targetId);
+    if (t?.kind !== 'simplify' || !job || job.mode.kind !== 'simplify') return null;
+    return { level: job.mode.level, from: job.mode.from };
+  }
+
+  private begin(tab: LiveTab, mode: Mode, translation: TabTranslation): Promise<void> {
     const old = this.jobs.get(tab.targetId);
     if (old) {
       old.cancelled = true;
       old.ctl.abort();
     }
-    const translation: TabTranslation = { state: 'translating', to, ...(tab.lang ? { from: tab.lang } : {}), done: 0, total: 0, model: this.modelName() };
-    const job: Job = { tab, translation, to, ctl: new AbortController(), cancelled: false, done: Promise.resolve() };
+    const job: Job = { tab, translation, mode, ctl: new AbortController(), cancelled: false, done: Promise.resolve() };
     this.jobs.set(tab.targetId, job);
     tab.translation = translation;
     tab.owner.changed();
@@ -365,11 +404,16 @@ export class PageTranslations {
     const inflight = new Set<Promise<void>>();
     let failure: unknown = null;
     let first = true;
+    const mode = job.mode;
     try {
-      await this.page(job, startScript(job.to));
+      if (mode.kind === 'simplify' && !mode.lang) await this.findLanguage(job, mode);
+      const started = await this.page(job, mode.kind === 'translate' ? startScript(mode.to) : startScript(mode.level, mode.surface));
+      if (started === false) throw new HttpError(409, 'Reader view is not showing on this tab');
       await this.refresh(job);
       for (;;) {
         if (!this.alive(job)) return;
+        // Reader view went (the site moved on, or took its cover away): the article it rewrote is gone.
+        if (mode.kind === 'simplify' && mode.surface === 'reader' && !tab.readerOn) return void (await this.stop(tab));
         if (failure) throw failure;
         let taken: Piece[] = [];
         if (inflight.size < Math.max(1, this.parallel())) {
@@ -410,7 +454,7 @@ export class PageTranslations {
     } catch (e) {
       if (this.alive(job) && !(e instanceof PageGone)) {
         tr.state = 'failed';
-        tr.error = (e as Error).message || 'The page could not be translated';
+        tr.error = (e as Error).message || (tr.kind === 'simplify' ? 'The page could not be rewritten' : 'The page could not be translated');
         tab.owner.changed();
       }
     } finally {
@@ -419,14 +463,30 @@ export class PageTranslations {
     }
   }
 
-  /** The model's translations of these segments, by their place (nothing for one that did not come back whole); a failed call is made once more. */
+  /** The page's language for Simpler words, when it was not found as it loaded. */
+  private async findLanguage(job: Job, mode: Extract<Mode, { kind: 'simplify' }>) {
+    const sample = await this.page<{ lang: string; text: string } | null>(job, sampleScript());
+    const lang = sample ? (detectLanguage(sample.text, sample.lang) ?? '') : '';
+    if (!lang || !this.alive(job)) return;
+    mode.lang = lang;
+    job.translation.to = lang;
+    job.tab.lang ??= lang;
+    job.tab.owner.changed();
+  }
+
+  /** The model's new words for these segments, by their place (nothing for one that did not come back whole); a failed call is made once more. */
   private async ask(job: Job, items: { text: string }[]): Promise<(string | undefined)[]> {
-    const q: TranslateQuestion = { system: translateSystem(job.to), prompt: numbered(items), maxTokens: 6000, signal: job.ctl.signal };
+    const m = job.mode;
+    const q: TranslateQuestion =
+      m.kind === 'translate'
+        ? { system: translateSystem(m.to), prompt: numbered(items), maxTokens: 6000, signal: job.ctl.signal }
+        : { system: simplifySystem(m.level, m.lang), prompt: simplifyPrompt(numbered(items)), maxTokens: 6000, task: 'simplifying a web page', signal: job.ctl.signal };
     let last: unknown;
     for (let attempt = 0; attempt < 2; attempt++) {
       if (!this.alive(job)) throw new PageGone();
       try {
-        return parseAnswer(await this.askFn(q), items);
+        const raw = await this.askFn(q);
+        return parseAnswer(m.kind === 'translate' ? raw : withoutDelimiters(raw), items);
       } catch (e) {
         last = e;
       }
@@ -435,31 +495,47 @@ export class PageTranslations {
     throw last;
   }
 
-  private key = (to: string, text: string) => `${to}\u0000${text}`;
+  private key = (m: Mode, text: string) => `${m.kind === 'translate' ? m.to : `simplify\u0000${m.level}\u0000${m.lang}`}\u0000${text}`;
 
   /** One batch: what is remembered goes in at once, the rest is asked, what did not come back whole is asked once more on its own, and what still does not is given up on. */
   private async batch(job: Job, segs: Piece[]): Promise<void> {
+    const m = job.mode;
     const cached: { id: string; text: string }[] = [];
+    // Segments that keep their own words: too short to simplify, or their new words were refused.
+    const keep: string[] = [];
     const byText = new Map<string, Piece[]>();
     for (const s of segs) {
-      const hit = this.cache.get(this.key(job.to, s.text));
-      if (hit !== undefined) cached.push({ id: s.id, text: hit });
+      if (m.kind === 'simplify' && tooShort(s.text)) {
+        keep.push(s.id);
+        continue;
+      }
+      const hit = this.cache.get(this.key(m, s.text));
+      if (hit === REFUSED) keep.push(s.id);
+      else if (hit !== undefined) cached.push({ id: s.id, text: hit });
       else {
         const same = byText.get(s.text);
         if (same) same.push(s);
         else byText.set(s.text, [s]);
       }
     }
-    if (cached.length) await this.page(job, putScript(cached));
-    const pending: { id: string; text: string }[][] = [];
+    const pending: { id: string; text: string }[][] = cached.length ? [cached] : [];
+    const write = async () => {
+      if (pending.length && this.alive(job)) await this.page(job, putScript(pending.splice(0).flat()));
+      if (keep.length && this.alive(job)) await this.page(job, keepScript(keep.splice(0)));
+    };
+    await write();
     const done = (texts: string[], answers: (string | undefined)[]): string[] => {
       const out: { id: string; text: string }[] = [];
       const missing: string[] = [];
       texts.forEach((text, i) => {
         const a = answers[i];
         if (a === undefined) return void missing.push(text);
-        this.cache.set(this.key(job.to, text), a);
-        for (const s of byText.get(text)!) out.push({ id: s.id, text: a });
+        const refused = m.kind === 'simplify' && !faithful(text, a, m.lang);
+        this.cache.set(this.key(m, text), refused ? REFUSED : a);
+        for (const s of byText.get(text)!) {
+          if (refused) keep.push(s.id);
+          else out.push({ id: s.id, text: a });
+        }
       });
       if (out.length) pending.push(out);
       return missing;
@@ -467,11 +543,11 @@ export class PageTranslations {
     let texts = [...byText.keys()];
     if (texts.length) {
       let missing = done(texts, await this.ask(job, texts.map((text) => ({ text }))));
-      if (pending.length && this.alive(job)) await this.page(job, putScript(pending.splice(0).flat()));
+      await write();
       if (missing.length) {
         texts = missing;
         missing = done(texts, await this.ask(job, texts.map((text) => ({ text }))));
-        if (pending.length && this.alive(job)) await this.page(job, putScript(pending.splice(0).flat()));
+        await write();
         if (missing.length) await this.page(job, failScript(missing.flatMap((t) => byText.get(t)!.map((s) => s.id))));
       }
     }
@@ -527,7 +603,7 @@ export class PageTranslations {
 const P = (req: FastifyRequest) => req.params as Record<string, string>;
 const B = (req: FastifyRequest) => (req.body ?? {}) as Record<string, any>;
 
-export function translateRoutes(d: Deps, live: PageTranslations) {
+export function translateRoutes(d: Deps, live: PageTranslations, around: (tab: any, change: () => Promise<void> | void) => Promise<void> = async (_t, change) => change()) {
   const { app, db } = d;
   const own = (id: string) => browserOf(BROWSING_KEY)?.tabs.find((t) => t.targetId === id && !t.closed);
   const language = (v: unknown): string => {
@@ -542,7 +618,7 @@ export function translateRoutes(d: Deps, live: PageTranslations) {
     if (!tab) throw new HttpError(404, 'No such tab');
     if (!siteOf(tab.url)) throw new HttpError(409, 'This tab shows no web page to translate');
     const to = language(B(req).to);
-    void live.start(tab, to);
+    await around(tab, () => void live.start(tab, to));
     return { view: viewOf(BROWSING_KEY) };
   });
 
@@ -550,7 +626,7 @@ export function translateRoutes(d: Deps, live: PageTranslations) {
   app.delete('/api/browser/browsing/tabs/:id/translate', async (req) => {
     const tab = own(P(req).id);
     if (!tab) throw new HttpError(404, 'No such tab');
-    await live.stop(tab);
+    await around(tab, () => live.stop(tab));
     return { view: viewOf(BROWSING_KEY) };
   });
 

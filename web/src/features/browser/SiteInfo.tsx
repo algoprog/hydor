@@ -6,6 +6,7 @@ import { Cookie, Lock, LockOpen, Moon, MoonStar } from 'lucide-react';
 import type { BrowserTab } from '@shared/browser';
 import { Badge, Button, Popover, Switch, useConfirm } from '../../components/ui';
 import { deleteSiteData, desktopBrowser, forgetSitePermission, loadSitePermissions, permissionWords, savePrefs, useSitePermissions, usePrefs } from './browsing';
+import { MoreChips } from './PageChips';
 import { hostOf } from './store';
 
 /** The state of a page's connection, for the padlock. */
@@ -83,6 +84,7 @@ export function SiteInfo({ anchor, open, onClose, tab }: { anchor: RefObject<HTM
             ))}
           </div>
         )}
+        <MoreChips tab={tab} onPick={onClose} />
         {prefs?.darkPages && web && (
           <div className="flex items-center gap-2.5 border-t border-line pt-2.5 text-[13px] text-fg-2">
             <Moon size={15} className="shrink-0 text-fg-3" />

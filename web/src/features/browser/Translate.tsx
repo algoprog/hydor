@@ -9,7 +9,8 @@ import { isTranslateLang, TRANSLATE_LANGS, type BrowserTab, type BrowsingPrefs }
 import { toast } from '../../lib/store';
 import { Button, cx, Dialog, Popover, Switch, Throbber } from '../../components/ui';
 import { Select } from '../settings/kit';
-import { savePrefs, showOriginal, translateTab, translateText, usePrefs } from './browsing';
+import { savePrefs, showOriginal, showOwnWords, translateTab, translateText, usePrefs } from './browsing';
+import { isSimplified } from './Simplify';
 import { langChoice, langLabel } from './languages';
 import { hostOf } from './store';
 
@@ -27,13 +28,16 @@ export const openTranslationSettings = () => useTranslateUI.setState((s) => ({ a
 /** The languages to pick from: "<its own name> — <its name here>". */
 export const LANG_OPTIONS = TRANSLATE_LANGS.map((l) => ({ value: l.code, label: <span translate="no">{langChoice(l)}</span> }));
 
+/** The tab's translation (not its Simplify words, which the same field reports). */
+const translationOf = (tab: BrowserTab | undefined) => (tab?.translation?.kind ? undefined : tab?.translation);
+
 /** Whether a tab's page is translated, or on its way to be. */
-export const isTranslated = (tab: BrowserTab | undefined) => !!tab?.translation && tab.translation.state !== 'failed';
+export const isTranslated = (tab: BrowserTab | undefined) => !!translationOf(tab) && translationOf(tab)!.state !== 'failed';
 
 /** Whether the address bar shows the translate button: the page is translated (or being), or its language is not the one you read and you want the offer. */
 export function translateOffered(tab: BrowserTab | undefined, prefs: BrowsingPrefs | null): boolean {
   if (!tab || !/^https?:/i.test(tab.url)) return false;
-  if (tab.translation) return true;
+  if (translationOf(tab)) return true;
   if (!prefs || !tab.lang || !prefs.translateOffer) return false;
   return tab.lang !== prefs.translateTo && !(prefs.translateNever ?? []).includes(tab.lang) && !(prefs.translateNeverSites ?? []).includes(hostOf(tab.url));
 }
@@ -43,6 +47,12 @@ export function togglePageTranslation(tab: BrowserTab) {
   if (isTranslated(tab)) void showOriginal(tab.id);
   else void translateTab(tab.id, usePrefs.getState().prefs?.translateTo);
 }
+
+/** Whether a page's words are not its own just now: translated or made simpler. */
+export const isRewritten = (tab: BrowserTab | undefined) => isTranslated(tab) || isSimplified(tab);
+
+/** Show original, for either. */
+export const showPageOriginal = (tab: BrowserTab) => void (isSimplified(tab) ? showOwnWords(tab.id) : showOriginal(tab.id));
 
 /** The ⋯ menu's Translate page…: opens the popover where it can be seen. */
 export function openTranslatePopover(tab: BrowserTab | undefined, prefs: BrowsingPrefs | null) {
@@ -56,7 +66,7 @@ export function TranslateButton({ tab }: { tab: BrowserTab }) {
   const at = useTranslateUI((s) => s.at);
   const close = () => useTranslateUI.setState({ at: null });
   if (!translateOffered(tab, prefs)) return null;
-  const st = tab.translation?.state;
+  const st = translationOf(tab)?.state;
   const label = st === 'translating' ? 'Translating this page' : st === 'translated' ? 'This page is translated' : st === 'failed' ? 'The page could not be translated' : 'Translate this page';
   return (
     <>
@@ -78,7 +88,7 @@ export function TranslateButton({ tab }: { tab: BrowserTab }) {
 /** What translating this page offers: its language, what to translate into, and the choices to do it always or never. */
 export function TranslatePopover({ anchor, open, onClose, tab, align = 'end' }: { anchor: React.RefObject<HTMLElement | null>; open: boolean; onClose: () => void; tab: BrowserTab; align?: 'start' | 'end' }) {
   const prefs = usePrefs((s) => s.prefs);
-  const t = tab.translation;
+  const t = translationOf(tab);
   const busy = t?.state === 'translating';
   const done = t?.state === 'translated';
   const lang = tab.lang ?? t?.from;

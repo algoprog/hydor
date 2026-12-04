@@ -256,7 +256,10 @@ export class ReadingJobs {
       job.tab.owner.changed();
       return out;
     } catch (e) {
-      if (e instanceof JobEnded || !this.alive(job)) return undefined;
+      if (e instanceof JobEnded || !this.alive(job)) {
+        this.clear(job);
+        return undefined;
+      }
       job.reading.state = 'failed';
       job.reading.error = (e as Error).message || 'The page could not be read';
       job.tab.owner.changed();
@@ -311,9 +314,12 @@ export function helperModelName(db: DB): string {
   return helperModelId(db) === 'auto' && name === 'Claude' ? 'Claude Haiku' : name;
 }
 
+/** Your own browsing's tabs. */
+export const ownTabs = () => browserOf(BROWSING_KEY)?.tabs ?? [];
+
 /** A tab of your own browsing by id, for a reading route: 404 when there is none, 409 for a private tab. */
-export function readingTab(id: string) {
-  const tab = browserOf(BROWSING_KEY)?.tabs.find((t) => t.targetId === id && !t.closed);
+export function readingTab<T extends { targetId: string; closed?: boolean; incognito?: boolean }>(id: string, tabs: readonly T[]): T {
+  const tab = tabs.find((t) => t.targetId === id && !t.closed);
   if (!tab) throw new HttpError(404, 'No such tab');
   if (tab.incognito) throw new HttpError(409, 'Nothing is read or sent from a private tab');
   return tab;

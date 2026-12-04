@@ -3,7 +3,7 @@
 // conversation, and Settings → Browser.
 import type { PageHighlight } from './highlights.ts';
 import type { AgentPointer } from './pointer.ts';
-import type { TabReading } from './reading.ts';
+import type { SimplifyLevel, TabReading, TabTerms } from './reading.ts';
 
 /** One tab of a session's browser. */
 export interface BrowserTab {
@@ -38,6 +38,8 @@ export interface BrowserTab {
   reader?: boolean;
   /** Its reading job and progress (server/browser/reading/job.ts), from when it starts until the page goes. */
   reading?: TabReading;
+  /** Explain hard words is on in its reader view, with how many are marked. */
+  terms?: TabTerms;
 }
 
 /** A page's translation in your own browsing (server/browser/translate.ts). */
@@ -55,6 +57,9 @@ export interface TabTranslation {
   error?: string;
   /** The model that translates, by its name ("Claude Haiku"). */
   model?: string;
+  /** Simpler words rather than a translation: the page is rewritten in its own language (`to`), at `level`. */
+  kind?: 'simplify';
+  level?: SimplifyLevel;
 }
 
 /**
@@ -136,9 +141,13 @@ export interface ReaderPrefs {
   size: number;
   theme: 'auto' | 'dark' | 'light' | 'sepia';
   font: 'sans' | 'serif';
+  /** Easy to read: letters and words spread apart, taller lines, a narrower column. */
+  easy: boolean;
+  /** The reading ruler: a band a line tall that dims the rest of the column. */
+  ruler: 'off' | 'band';
 }
 
-export const READER_DEFAULTS: ReaderPrefs = { size: 19, theme: 'auto', font: 'serif' };
+export const READER_DEFAULTS: ReaderPrefs = { size: 19, theme: 'auto', font: 'serif', easy: false, ruler: 'off' };
 
 /** The colours a tab group may have: the app's own (blue, green, amber, red and purple are its info, ok, warn, err and codex colours, orange its claude colour). */
 export const GROUP_COLORS = ['grey', 'blue', 'green', 'amber', 'orange', 'red', 'purple'] as const;

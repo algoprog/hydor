@@ -27,6 +27,8 @@ import { clearDownloads, listDownloads, removeDownload } from './downloads.ts';
 import { HighlightsLive } from './highlights-live.ts';
 import { ReaderViews, readerRoutes } from './reader-view.ts';
 import { ReadingJobs } from './reading/job.ts';
+import { ReadingModes, readingRoutes, type ReadingModeTab } from './reading/routes.ts';
+import { HardWords } from './reading/terms.ts';
 import { PageTranslations, translateRoutes } from './translate.ts';
 import { highlightRoutes } from './highlights-routes.ts';
 import { imageToolRoutes } from './image-tools.ts';
@@ -157,6 +159,8 @@ function keptReader(v: unknown): ReaderPrefs {
     size: readerSize(r.size) ? r.size : READER_DEFAULTS.size,
     theme: READER_THEMES.includes(r.theme as ReaderPrefs['theme']) ? (r.theme as ReaderPrefs['theme']) : READER_DEFAULTS.theme,
     font: READER_FONTS.includes(r.font as ReaderPrefs['font']) ? (r.font as ReaderPrefs['font']) : READER_DEFAULTS.font,
+    easy: typeof r.easy === 'boolean' ? r.easy : READER_DEFAULTS.easy,
+    ruler: r.ruler === 'band' ? 'band' : READER_DEFAULTS.ruler,
   };
 }
 
@@ -338,7 +342,7 @@ export function setBrowsingPrefs(db: DB, patch: Record<string, unknown>): Browsi
   }
   if (patch.reader !== undefined) {
     const r = patch.reader as Record<string, unknown> | null;
-    if (!r || typeof r !== 'object' || Array.isArray(r)) throw new HttpError(400, 'reader should be an object: { size, theme, font }');
+    if (!r || typeof r !== 'object' || Array.isArray(r)) throw new HttpError(400, 'reader should be an object: { size, theme, font, easy, ruler }');
     const reader = { ...next.reader };
     if (r.size !== undefined) {
       if (!readerSize(r.size)) throw new HttpError(400, 'The reader’s text size should be a whole number from 14 to 28');
@@ -351,6 +355,14 @@ export function setBrowsingPrefs(db: DB, patch: Record<string, unknown>): Browsi
     if (r.font !== undefined) {
       if (!READER_FONTS.includes(r.font as ReaderPrefs['font'])) throw new HttpError(400, `The reader’s font should be one of: ${READER_FONTS.join(', ')}`);
       reader.font = r.font as ReaderPrefs['font'];
+    }
+    if (r.easy !== undefined) {
+      if (typeof r.easy !== 'boolean') throw new HttpError(400, 'The reader’s easy should be true or false');
+      reader.easy = r.easy;
+    }
+    if (r.ruler !== undefined) {
+      if (r.ruler !== 'off' && r.ruler !== 'band') throw new HttpError(400, 'The reader’s ruler should be "off" or "band"');
+      reader.ruler = r.ruler;
     }
     next.reader = reader;
   }
@@ -1158,12 +1170,16 @@ export function browsingRoutes(d: Deps) {
   highlightRoutes(d, marks, async (url) => go(await browsing(false), url, { newTab: true }));
   // Reader view: a page's article shown over it, in the look you chose (reader-view.ts).
   const readers = new ReaderViews(db, () => browserOf(BROWSING_KEY)?.tabs ?? []);
-  readerRoutes(d, readers);
   // Translation: a page in another language translated in place by the helper model, what is on screen first (translate.ts).
   const translations = new PageTranslations(db, () => browserOf(BROWSING_KEY)?.tabs ?? []);
-  translateRoutes(d, translations);
-  // Reading jobs: one helper-model run over a page, with progress and Stop (reading/job.ts).
+  // Reading jobs: one helper-model run over a page, with progress and Stop (reading/job.ts). Simpler words and Explain
+  // hard words (reading/routes.ts) go with translation and reader view.
   const jobs = new ReadingJobs(db);
+  const words = new HardWords(jobs);
+  const modes = new ReadingModes(translations, readers, words);
+  readerRoutes(d, readers, (tab, on, change) => modes.readerView(tab as ReadingModeTab, on, change));
+  translateRoutes(d, translations, (tab: ReadingModeTab, change) => modes.changingWords(tab, change));
+  readingRoutes(d, modes);
   imageToolRoutes(d);
 
   app.post('/api/browser/browsing/history/clear', async (req) => {
@@ -1408,6 +1424,7 @@ export function browsingRoutes(d: Deps) {
     readers.seen(view);
     translations.seen(view);
     jobs.seen(view);
+    words.forget(new Set(view.tabs.map((t) => t.id)));
     const b = browserOf(BROWSING_KEY);
     desk.prune((target) => !!b && !b.closed && b.tabs.some((t) => t.targetId === target));
   });
