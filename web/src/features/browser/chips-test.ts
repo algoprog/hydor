@@ -2,7 +2,7 @@
 // seen before, the order given within a rank, the rest left for the padlock's popover. Build and run:
 //   OUTDIR=dist/dev node scripts/build-server.mjs web/src/features/browser/chips-test.ts && node dist/dev/chips-test.js
 import assert from 'node:assert/strict';
-import { arbitrate, MAX_CHIPS, type ChipRank } from './chips';
+import { arbitrate, MAX_CHIPS, neverOn, type ChipRank } from './chips';
 
 let passed = 0;
 const tests: [string, () => void][] = [];
@@ -22,6 +22,15 @@ test('fewer than two: all show and nothing is left over; none: nothing', () => {
   assert.deepEqual(ids(arbitrate([chip('paper', 'page')]).shown), ['paper']);
   assert.deepEqual(arbitrate([chip('paper', 'page')]).rest, []);
   assert.deepEqual(arbitrate([]), { shown: [], rest: [] });
+});
+
+test('a site listed as never covers its subdomains, and nothing else', () => {
+  const never = ['example.org', 'journals.test'];
+  assert.ok(neverOn('example.org', never));
+  assert.ok(neverOn('papers.journals.test', never));
+  assert.ok(!neverOn('notexample.org', never));
+  assert.ok(!neverOn('org', never));
+  assert.ok(!neverOn('example.org', []));
 });
 
 for (const [name, fn] of tests) {

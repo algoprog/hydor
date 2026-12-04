@@ -3,7 +3,7 @@
 // conversation, and Settings → Browser.
 import type { PageHighlight } from './highlights.ts';
 import type { AgentPointer } from './pointer.ts';
-import type { SimplifyLevel, TabReading, TabTerms } from './reading.ts';
+import type { SimplifyLevel, TabPaper, TabReading, TabTerms } from './reading.ts';
 
 /** One tab of a session's browser. */
 export interface BrowserTab {
@@ -40,6 +40,8 @@ export interface BrowserTab {
   reading?: TabReading;
   /** Explain hard words is on in its reader view, with how many are marked. */
   terms?: TabTerms;
+  /** Its page is a paper (server/browser/reading/paper.ts): the address bar shows the Paper chip. */
+  paper?: TabPaper;
 }
 
 /** A page's translation in your own browsing (server/browser/translate.ts). */
@@ -626,6 +628,8 @@ export interface BrowsingPrefs {
   sleepNever: string[];
   /** How reader view shows articles. */
   reader: ReaderPrefs;
+  /** Sites never looked at for a paper: no Paper chip there (hosts, without www.). */
+  paperNeverSites: string[];
   /** The Browser page has offered once to bring in the other browsers' bookmarks and history (in the desktop app; the welcome tour's page counts too). */
   importOffered: boolean;
 }

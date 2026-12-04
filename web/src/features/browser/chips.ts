@@ -13,3 +13,6 @@ export function arbitrate<T extends { rank: ChipRank }>(chips: readonly (T | nul
   const ranked = all.map((c, i) => ({ c, i })).sort((a, b) => ORDER[a.c.rank] - ORDER[b.c.rank] || a.i - b.i).map((x) => x.c);
   return { shown: ranked.slice(0, MAX_CHIPS), rest: ranked.slice(MAX_CHIPS) };
 }
+
+/** Whether a page's host is among sites a chip is never offered on (a site covers its subdomains). */
+export const neverOn = (host: string, never: readonly string[]) => never.some((s) => host === s || host.endsWith(`.${s}`));

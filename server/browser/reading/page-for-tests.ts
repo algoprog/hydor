@@ -4,12 +4,16 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import type { TabReading, TabTerms } from '../../../shared/reading.ts';
+import type { TabPaper, TabReading, TabTerms } from '../../../shared/reading.ts';
 import type { TabTranslation } from '../../../shared/browser.ts';
 import type { ReaderRaw } from '../../pages/reader.ts';
 import { Cdp } from '../cdp.ts';
 import { findChromes, launchChrome } from '../chrome.ts';
 import { readerScript } from '../reader-script.ts';
+import { Tab } from '../tab.ts';
+
+/** What the test's server answers at a path: a page's HTML, or a function of the request. */
+export type TestPage = string | ((req: http.IncomingMessage) => { status?: number; type?: string; body: string | Buffer; headers?: Record<string, string> });
 
 export interface PageTab {
   targetId: string;
@@ -24,8 +28,13 @@ export interface PageTab {
   readerOn: boolean;
   reading: TabReading | undefined;
   terms: TabTerms | undefined;
+  paper: TabPaper | undefined;
+  title: string;
   owner: { changed(): void };
   evaluate<T>(expression: string): Promise<T>;
+  /** As Tab's own: the page's readable text, and the bytes at an address read with the page's cookies. */
+  readable(max?: number): Promise<string>;
+  fetchBytes(url: string, max: number): Promise<Buffer | null>;
   reader(): Promise<ReaderRaw | null>;
   /** A CDP command to the page (to move the pointer or press keys as a person does). */
   send(method: string, params?: Record<string, unknown>): Promise<any>;
@@ -34,16 +43,17 @@ export interface PageTab {
 }
 
 /** Serves `pages` (by path), opens a headless Chromium and gives `run` a tab on the first; null when no Chromium is found. */
-export async function withPage(name: string, pages: Record<string, string>, run: (tab: PageTab) => Promise<void>): Promise<void | null> {
+export async function withPage(name: string, pages: Record<string, TestPage>, run: (tab: PageTab) => Promise<void>): Promise<void | null> {
   const chrome = findChromes().find((c) => c.source !== 'desktop');
   if (!chrome) {
     console.log('skip the page code in a real Chromium: none found');
     return null;
   }
   const server = http.createServer((req, res) => {
-    const body = pages[new URL(req.url ?? '/', 'http://x').pathname];
-    res.writeHead(body === undefined ? 404 : 200, { 'content-type': 'text/html; charset=utf-8' });
-    res.end(body ?? 'nothing here');
+    const page = pages[new URL(req.url ?? '/', 'http://x').pathname];
+    const out = typeof page === 'function' ? page(req) : { status: page === undefined ? 404 : 200, body: page ?? 'nothing here' };
+    res.writeHead(out.status ?? 200, { 'content-type': ('type' in out && out.type) || 'text/html; charset=utf-8', ...('headers' in out ? out.headers : {}) });
+    res.end(out.body);
   });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
@@ -76,8 +86,16 @@ export async function withPage(name: string, pages: Record<string, string>, run:
       readerOn: false,
       reading: undefined,
       terms: undefined,
+      paper: undefined,
+      title: '',
       owner: { changed: () => {} },
       evaluate,
+      readable: (max) => Tab.prototype.readable.call({ evaluate } as unknown as Tab, max),
+      fetchBytes: async (url, max) => {
+        const liveId = (await send('Page.getFrameTree')).frameTree.frame.id as string;
+        const s = { send: (m: string, p: Record<string, unknown>, ms?: number) => cdp.send(m, p, sessionId, ms) };
+        return Tab.prototype.fetchBytes.call({ s, liveId } as unknown as Tab, url, max);
+      },
       reader: () => evaluate<ReaderRaw | null>(readerScript()),
       send,
       load: async (p = first) => {
@@ -89,7 +107,7 @@ export async function withPage(name: string, pages: Record<string, string>, run:
           if (i > 200) throw new Error('the page did not load');
           await new Promise((r) => setTimeout(r, 25));
         }
-        Object.assign(tab, { url, loadedAt: tab.loadedAt + 1, lang: undefined, translation: undefined, readerOn: false, reading: undefined, terms: undefined });
+        Object.assign(tab, { url, title: await evaluate<string>('document.title'), loadedAt: tab.loadedAt + 1, lang: undefined, translation: undefined, readerOn: false, reading: undefined, terms: undefined, paper: undefined });
       },
     };
     await tab.load();

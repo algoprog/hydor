@@ -6,7 +6,7 @@
 // is kept on this device, and the address bar's row for the page follows it.
 import { useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
-import { ArrowUp, ChevronDown, ExternalLink, Image as ImageIcon, MonitorPlay, Quote, RotateCcw, ShieldCheck, Sparkles, WandSparkles, X } from 'lucide-react';
+import { ArrowUp, ChevronDown, ExternalLink, FileText, Image as ImageIcon, MonitorPlay, Quote, RotateCcw, ShieldCheck, Sparkles, WandSparkles, X } from 'lucide-react';
 import type { BrowserTab } from '@shared/browser';
 import { programUsable } from '@shared/programs';
 import { enc, post } from '../../lib/api';
@@ -20,7 +20,7 @@ import { tr } from '../../i18n/runtime';
 import { Conversation } from '../guide/AskPanel';
 import { useAskRun, type AskRun } from '../guide/ask';
 import { Starting } from '../pages/AskPage';
-import { isWebPage } from './browsing';
+import { isWebPage, paperFile } from './browsing';
 import { sendTabsQuestion } from './tabPick';
 import { lastWho, startDo, useRunFor, whoOf, type Who } from './HandOff';
 import { useTextareaSuggest } from '../suggest/useTextareaSuggest';
@@ -34,6 +34,8 @@ interface Picked {
   url: string;
   /** A picture the page has (Ask about this image): the file the app read it into, and its name. */
   image?: { path: string; name: string };
+  /** Ask about this paper (Paper mode): the paper goes as a file made when the question is sent, in place of the page's copy. */
+  paper?: { title: string };
 }
 
 interface BrowserAskState {
@@ -51,6 +53,8 @@ export const useBrowserAsk = create<BrowserAskState>(() => ({ byTab: {}, picked:
 export const pickForAsk = (tab: string, p: Picked) => useBrowserAsk.setState((s) => ({ picked: { ...s.picked, [tab]: p } }));
 
 const forget = (tab: string) => useBrowserAsk.setState((s) => ({ byTab: { ...s.byTab, [tab]: { key: null } } }));
+/** Forgets the conversation about this tab, for a new question about it. */
+export const forgetAsk = forget;
 
 /** The result of a question about several tabs: whether it started, and the tabs that were left out (private, empty, closed). */
 export interface TabsAsked {
@@ -116,8 +120,10 @@ export async function askAboutTab(tab: Pick<BrowserTab, 'id' | 'title' | 'url'>,
   useBrowserAsk.setState((s) => ({ byTab: { ...s.byTab, [tab.id]: { key: null, pending: q, title } } }));
   try {
     const picked = useBrowserAsk.getState().picked[tab.id];
-    const snap = await post<{ path: string; name: string }>(`/api/browser/browsing/tabs/${enc(tab.id)}/snapshot`);
-    const about = aboutPicked(picked);
+    // A question about a paper takes the paper alone (its record and an open copy's text), not a copy of the tab.
+    const paper = picked?.paper && picked.url === tab.url ? picked.paper : undefined;
+    const snap = paper ? await paperFile(tab.id) : await post<{ path: string; name: string }>(`/api/browser/browsing/tabs/${enc(tab.id)}/snapshot`);
+    const about = paper ? `About the paper “${paper.title || title}” (attached).` : aboutPicked(picked);
     const r = await post<{ key: string }>('/api/sessions', {
       agent: run.agent,
       acpAgent: run.agent === 'acp' ? run.acp : undefined,
@@ -158,7 +164,11 @@ export async function doOnTab(tab: Pick<BrowserTab, 'id' | 'title' | 'url'>, wha
 
 const QUICK = ['Summarise', 'Key points', 'Explain it simply'];
 const QUICK_IMAGE = ['Describe this picture', 'Read the text in it', 'Where is this from?'];
+const QUICK_PAPER = ['Summarise the paper', 'Main contributions', 'Limits and open questions'];
 const QUICK_WORDS: Record<string, string> = {
+  'Summarise the paper': 'Summarise this paper: the question, the method and the main results, with numbers.',
+  'Main contributions': 'What are the main contributions of this paper, and what is new compared with earlier work?',
+  'Limits and open questions': 'What are the limits of this paper, and which questions does it leave open?',
   Summarise: 'Summarise this page in a few lines',
   'Key points': 'What are the key points of this page?',
   'Explain it simply': 'Explain what this page says in simple words',
@@ -204,7 +214,11 @@ function DoAgent({ who, label, onPick }: { who: Who; label: string; onPick: (w: 
 
 function Start({ tab, onStarted }: { tab: BrowserTab; onStarted: (key: string) => void }) {
   const mobile = useIsMobile();
-  const mode = useAskMode((s) => s.mode);
+  const kept = useAskMode((s) => s.mode);
+  const picked = useBrowserAsk((s) => s.picked[tab.id]);
+  // A paper picked for the question (Ask only: an agent working in the page gets no paper). Gone once the tab moves on.
+  const paper = picked?.paper && picked.url === tab.url ? picked.paper : undefined;
+  const mode = paper ? 'ask' : kept;
   const doing = mode === 'do';
   const run = useAskRun();
   const [who, setWho] = useState<Who>(lastWho);
@@ -214,7 +228,6 @@ function Start({ tab, onStarted }: { tab: BrowserTab; onStarted: (key: string) =
   const [busy, setBusy] = useState(false);
   const ta = useRef<HTMLTextAreaElement>(null);
   const words = useTextareaSuggest(ta, { place: 'other', value: text });
-  const picked = useBrowserAsk((s) => s.picked[tab.id]);
   const can = doing ? canDoOn(tab.url) : isWebPage(tab.url);
   useEffect(() => {
     if (!mobile) requestAnimationFrame(() => ta.current?.focus());
@@ -236,20 +249,33 @@ function Start({ tab, onStarted }: { tab: BrowserTab; onStarted: (key: string) =
   };
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-6">
-      <Segmented<AskMode>
-        size="sm"
-        value={mode}
-        onChange={setAskMode}
-        options={[
-          { value: 'ask', label: 'Ask', icon: <Sparkles size={13} /> },
-          { value: 'do', label: 'Do', icon: <WandSparkles size={13} /> },
-        ]}
-      />
-      <div className="mt-3 text-[13.5px] font-medium">{doing ? 'What should an agent do on this page?' : picked?.image ? 'What do you want to know about this picture?' : 'What do you want to know about this page?'}</div>
+      {!paper && (
+        <Segmented<AskMode>
+          size="sm"
+          value={mode}
+          onChange={setAskMode}
+          options={[
+            { value: 'ask', label: 'Ask', icon: <Sparkles size={13} /> },
+            { value: 'do', label: 'Do', icon: <WandSparkles size={13} /> },
+          ]}
+        />
+      )}
+      <div className="mt-3 text-[13.5px] font-medium">{doing ? 'What should an agent do on this page?' : paper ? 'What do you want to know about this paper?' : picked?.image ? 'What do you want to know about this picture?' : 'What do you want to know about this page?'}</div>
       <div translate="no" className="mt-0.5 truncate text-[12px] text-fg-3">
         {tab.title || tab.url}
       </div>
-      {picked && (
+      {paper && (
+        <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-line bg-bg-2 py-2 pr-1.5 pl-3">
+          <FileText size={14} className="mt-1 shrink-0 text-fg-3" />
+          <div translate="no" className="min-w-0 flex-1 py-0.5 text-[13px] leading-snug text-fg-2">
+            <div className="line-clamp-3">{paper.title || tab.title}</div>
+          </div>
+          <IconButton label="Leave it out" size="sm" onClick={() => useBrowserAsk.setState((s) => ({ picked: { ...s.picked, [tab.id]: undefined } }))}>
+            <X size={14} />
+          </IconButton>
+        </div>
+      )}
+      {picked && !picked.paper && (
         <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-line bg-bg-2 py-2 pr-1.5 pl-3">
           {picked.image ? <ImageIcon size={14} className="mt-1 shrink-0 text-fg-3" /> : <Quote size={14} className="mt-1 shrink-0 text-fg-3" />}
           <div translate="no" className="min-w-0 flex-1 py-0.5 text-[13px] leading-snug text-fg-2">
@@ -299,7 +325,7 @@ function Start({ tab, onStarted }: { tab: BrowserTab; onStarted: (key: string) =
       </div>
       {!doing && (
         <div className="mt-4 flex flex-wrap gap-1.5">
-          {(picked?.image ? QUICK_IMAGE : QUICK).map((w) => (
+          {(paper ? QUICK_PAPER : picked?.image ? QUICK_IMAGE : QUICK).map((w) => (
             <button
               key={w}
               disabled={!can || busy}
@@ -317,7 +343,9 @@ function Start({ tab, onStarted }: { tab: BrowserTab; onStarted: (key: string) =
           <span>The agent gets this page in a tab of its own, with your sign-ins on this site and only the browser, and asks before it sends, posts, deletes or pays. You watch it work in the page’s place.</span>
         </p>
       ) : (
-        <p className="mt-4 text-[12.5px] leading-relaxed text-fg-3">The agent gets a copy of what is on the page. It cannot use the page itself. Pick Do to have an agent work in the page.</p>
+        <p className="mt-4 text-[12.5px] leading-relaxed text-fg-3">
+          {paper ? 'The agent gets the paper as a file, only when you ask: its record and the text of an open copy, else what is on the page. It cannot use the page itself.' : 'The agent gets a copy of what is on the page. It cannot use the page itself. Pick Do to have an agent work in the page.'}
+        </p>
       )}
     </div>
   );

@@ -870,6 +870,7 @@ export class SessionBrowser implements TabOwner {
         ...(t.readerOn ? { reader: true } : {}),
         ...(t.reading ? { reading: { ...t.reading } } : {}),
         ...(t.terms ? { terms: { ...t.terms } } : {}),
+        ...(t.paper ? { paper: { ...t.paper } } : {}),
       })),
       driver: this.driver,
       busy: this.busy,

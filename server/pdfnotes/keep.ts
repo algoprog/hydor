@@ -45,7 +45,7 @@ const fileName = (title: string) =>
   } (notes).md`;
 
 /** The knowledge base a project's notes go in: its first, or a new one named after it. */
-function baseFor(db: DB, space: string): { id: string; made: boolean } {
+export function baseFor(db: DB, space: string): { id: string; made: boolean } {
   const sp = spaceById(db, space);
   if (!sp) throw new HttpError(404, 'No such project');
   const have = baseRows(db).find((b) => b.space === sp.id);

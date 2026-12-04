@@ -29,6 +29,9 @@ import { ReaderViews, readerRoutes } from './reader-view.ts';
 import { ReadingJobs } from './reading/job.ts';
 import { ReadingModes, readingRoutes, type ReadingModeTab } from './reading/routes.ts';
 import { HardWords } from './reading/terms.ts';
+import { Papers } from './reading/paper.ts';
+import { paperRoutes } from './reading/paper-routes.ts';
+import { READING_LIST } from '../papers/list.ts';
 import { PageTranslations, translateRoutes } from './translate.ts';
 import { highlightRoutes } from './highlights-routes.ts';
 import { imageToolRoutes } from './image-tools.ts';
@@ -134,6 +137,7 @@ export const DEFAULT_PREFS: BrowsingPrefs = {
   sleepAfter: 30,
   sleepNever: [],
   reader: READER_DEFAULTS,
+  paperNeverSites: [],
 };
 
 const MAX_LANGS = 100;
@@ -277,6 +281,7 @@ export function browsingPrefs(db: DB): BrowsingPrefs {
     sleepTabs: typeof v.sleepTabs === 'boolean' ? v.sleepTabs : DEFAULT_PREFS.sleepTabs,
     sleepAfter: (SLEEP_AFTER_MINUTES as readonly unknown[]).includes(v.sleepAfter) ? (v.sleepAfter as number) : DEFAULT_PREFS.sleepAfter,
     sleepNever: cleanSites(v.sleepNever),
+    paperNeverSites: cleanSites(v.paperNeverSites),
     reader: keptReader(v.reader),
   };
 }
@@ -320,6 +325,7 @@ export function setBrowsingPrefs(db: DB, patch: Record<string, unknown>): Browsi
   if (patch.translateNeverSites !== undefined) next.translateNeverSites = cleanSites(patch.translateNeverSites);
   if (patch.darkExcept !== undefined) next.darkExcept = cleanSites(patch.darkExcept);
   if (patch.sleepNever !== undefined) next.sleepNever = cleanSites(patch.sleepNever);
+  if (patch.paperNeverSites !== undefined) next.paperNeverSites = cleanSites(patch.paperNeverSites);
   if (patch.sleepAfter !== undefined) {
     if (!(SLEEP_AFTER_MINUTES as readonly unknown[]).includes(patch.sleepAfter)) throw new HttpError(400, `sleepAfter should be a number of minutes: ${SLEEP_AFTER_MINUTES.join(', ')}`);
     next.sleepAfter = patch.sleepAfter as number;
@@ -1121,6 +1127,8 @@ export function browsingRoutes(d: Deps) {
     tellPrefs();
     // Articles shown in reader view take the new size, colours or font at once.
     if (B(req).reader !== undefined) void readers.restyle();
+    // A site taken off Paper mode's list, or put on it: the chips follow at once.
+    if (B(req).paperNeverSites !== undefined) void papers.recheck();
     return prefs;
   });
 
@@ -1180,6 +1188,12 @@ export function browsingRoutes(d: Deps) {
   readerRoutes(d, readers, (tab, on, change) => modes.readerView(tab as ReadingModeTab, on, change));
   translateRoutes(d, translations, (tab: ReadingModeTab, change) => modes.changingWords(tab, change));
   readingRoutes(d, modes);
+  // Paper mode: a page that is a paper gets the Paper chip; its panel looks it up and keeps it (reading/paper.ts).
+  const papers = new Papers(db, () => browserOf(BROWSING_KEY)?.tabs ?? [], {
+    never: () => browsingPrefs(db).paperNeverSites,
+    changed: () => d.broadcast({ t: 'feature', id: 'apps', data: { data: { app: READING_LIST, collection: 'papers' } } }),
+  });
+  paperRoutes(d, papers);
   imageToolRoutes(d);
 
   app.post('/api/browser/browsing/history/clear', async (req) => {
@@ -1425,6 +1439,7 @@ export function browsingRoutes(d: Deps) {
     translations.seen(view);
     jobs.seen(view);
     words.forget(new Set(view.tabs.map((t) => t.id)));
+    papers.seen(view);
     const b = browserOf(BROWSING_KEY);
     desk.prune((target) => !!b && !b.closed && b.tabs.some((t) => t.targetId === target));
   });

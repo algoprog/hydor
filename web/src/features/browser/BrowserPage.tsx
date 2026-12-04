@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Wordmark } from '../../components/Logo';
 import { useSearch } from 'wouter';
-import type { BrowserView } from '@shared/browser';
+import type { BrowserTab, BrowserView } from '@shared/browser';
 import {
   ArrowLeft,
   ArrowRight,
@@ -65,7 +65,8 @@ import { AgentBody, AgentDialog, useAgentsRefresh } from './AgentTabs';
 import { AgentBar, AgentBox, AgentConversation } from './AgentView';
 import { TabsAskPanel } from './TabsAsk';
 import { clearPick, useTabPick } from './tabPick';
-import { askAboutTab, BrowserAskPanel, canDoOn, doOnTab, pickForAsk, useAskMode } from './BrowserAsk';
+import { askAboutTab, BrowserAskPanel, canDoOn, doOnTab, forgetAsk, pickForAsk, useAskMode } from './BrowserAsk';
+import { PaperModePanel, usePaperUI } from './Paper';
 import { toggleBookmark } from './BookmarkBar';
 import { BookmarksPanel } from './Bookmarks';
 import { keepPicture } from './pictures';
@@ -138,8 +139,8 @@ import { DESKTOP_APP } from '../tour/setup';
 import { TabMenu } from './TabStrip';
 import { hostOf, listenBrowser, loadBrowser, useBrowser } from './store';
 
-type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'extensions' | 'downloads' | 'permissions' | 'history' | 'highlights' | 'settings' | 'shortcuts';
-const isPanel = (v: unknown): v is PanelId => v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'extensions' || v === 'downloads' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'settings' || v === 'shortcuts';
+type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'extensions' | 'downloads' | 'permissions' | 'history' | 'highlights' | 'settings' | 'shortcuts' | 'paper';
+const isPanel = (v: unknown): v is PanelId => v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'extensions' || v === 'downloads' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'settings' || v === 'shortcuts' || v === 'paper';
 
 /** A site asks for something (camera, location…): Don’t allow or Allow, in a row above the page. */
 function PermissionBar({ view }: { view: BrowserView }) {
@@ -505,6 +506,17 @@ function OwnBrowser() {
     adStatsBefore.current = adStatsAsked;
     openPanel('adblock');
   }, [adStatsAsked]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The address bar's Paper chip opens the Paper panel, and closes it when pressed again on the same page.
+  const paperPress = usePaperUI((s) => s.at);
+  const paperPage = usePaperUI((s) => s.page);
+  const paperBefore = useRef({ at: paperPress, page: paperPage });
+  useEffect(() => {
+    const was = paperBefore.current;
+    if (paperPress === was.at) return;
+    paperBefore.current = { at: paperPress, page: paperPage };
+    setClearAt(false);
+    openPanel(panel === 'paper' && was.page === paperPage ? null : 'paper');
+  }, [paperPress]); // eslint-disable-line react-hooks/exhaustive-deps
   // Ask about several tabs takes the column beside the page from a panel or the question about one page.
   const tabsAsk = useTabPick((s) => s.open);
   useEffect(() => {
@@ -530,6 +542,12 @@ function OwnBrowser() {
     setPanel(null);
     setImageJob((prev) => (discardJob(prev), null));
     setAskOpen(true);
+  };
+  // Ask about this paper: the Ask box, with the paper to go with the question as a file. Nothing is sent until you ask.
+  const askPaper = (t: BrowserTab, title: string) => {
+    forgetAsk(t.id);
+    pickForAsk(t.id, { text: '', url: t.url, paper: { title } });
+    openAsk();
   };
   const leave = () => setWatching(null);
   const watch = (key: string) => {
@@ -926,6 +944,8 @@ function OwnBrowser() {
         <HistoryPanel tab={tab?.id} onClose={close} onClear={() => (setClearAt(true), openPanel('settings'))} />
       ) : panel === 'shortcuts' ? (
         <ShortcutsPanel onClose={close} />
+      ) : panel === 'paper' ? (
+        <PaperModePanel tab={tab} onAsk={askPaper} onClose={close} />
       ) : (
         <BrowserSettingsPanel focusClear={clearAt} focusTranslation={translationAt} focusAds={adsAt} onClose={close} />
       );
