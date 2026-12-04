@@ -56,8 +56,9 @@ Every part keeps these. Where a feature seems to break one, its section says why
 
 1. **The person's own browsing stays theirs.** Everything that reads or keeps what someone browses is served under
    `/api/browser/browsing/` or another route agents are refused (`server/guide/api.ts`). That covers pages read, AI chats, form
-   answers, watches, prices, passwords, cards and tweaks. None of it reaches an agent unless the person hands one page, chat or
-   sign-in to a session with a press. Agents' own browsers are unchanged.
+   answers, watches, prices, passwords, cards and tweaks. One exception was decided on 4 December 2026: agents may search the pages
+   read and the AI chats kept, always and without asking, with a tool of their own (`reading_search`). The rest reaches an agent
+   only when the person hands it over with a press. Agents' own browsers are unchanged.
 2. **Private tabs keep nothing and send nothing.** In a private tab nothing is read, recorded, matched, offered as a chip or sent
    to a model. One kind of thing does apply there: changes to how a page shows, made from lists the person already keeps (blocked
    search results, site tweaks). The ad blocker already works that way in private tabs.
@@ -175,9 +176,10 @@ screens are built. Every result, a stop included, is recorded as a project findi
 
 Each has a recommendation, and the plan follows it unless it is decided otherwise.
 
-1. **May agents search what the Browser keeps (pages read, AI chats)?** Recommendation: no. The person searches them, and hands one
-   page or chat to a session with a press (**Ask about these pages**, **Share with a project**). A switch for each project can come
-   later if it is wanted. Until then, everything a person has read cannot reach a model through an agent's questions.
+1. **May agents search what the Browser keeps (pages read, AI chats)?** Decided on 4 December 2026: yes, always, with no switch and
+   no prompt. Agents get `reading_search`, which finds passages in the pages read and the AI chats kept, with their titles,
+   addresses and dates. What is not recorded (private tabs, sites switched off, the never list) is not there to find, and
+   everything else the Browser keeps stays the person's.
 2. **Seal the vault's key with the operating system's key store (`safeStorage`) before passwords ship?** Today `vault.key` is a file
    beside the database. Recommendation: yes, before rather than after. A store of every password should not rest on a file that any
    program the same person runs can read. Handing the key from the desktop's main process to the server needs a short design of its
