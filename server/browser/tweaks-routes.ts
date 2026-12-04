@@ -51,6 +51,8 @@ interface Press {
   matches: string[];
   replace?: string;
   previous?: StoredRule[];
+  /** The words the draft keeps, when they are not those sent (a picked part written again keeps none). */
+  kept?: string;
   tried: StoredRule[];
   calls: number;
   at: number;
@@ -124,7 +126,7 @@ export function tweakRoutes(d: Deps, hub: { push(): boolean }, env: TweakRouteEn
       throw e;
     }
     p.tried = out.rules;
-    const draft: TweakDraft | null = out.rules.length ? { name: out.name, source: 'words', words: p.words, matches: p.matches, rules: out.rules, compiled: out.compiled, ...(p.replace ? { replace: p.replace } : {}) } : null;
+    const draft: TweakDraft | null = out.rules.length ? { name: out.name, source: 'words', words: p.kept ?? p.words, matches: p.matches, rules: out.rules, compiled: out.compiled, ...(p.replace ? { replace: p.replace } : {}) } : null;
     return { draft, calls: p.calls, press: id, model, dropped: out.dropped, ...(out.cannot ? { cannot: out.cannot } : {}) };
   }
 
@@ -171,10 +173,8 @@ export function tweakRoutes(d: Deps, hub: { push(): boolean }, env: TweakRouteEn
     const map = mapOf(req, url);
     // A picked part has no words of its own: what its rules are about is what is asked for.
     const words = old.words || `Hide: ${old.rules.map((r) => r.what).filter(Boolean).join(', ') || old.name}`;
-    const out = await press({ tab: tab.id, url, words, map, matches: old.matches, replace: old.id, previous: old.rules });
     // What is kept is what was first asked (nothing, for a picked part).
-    if (out.draft) out.draft.words = old.words;
-    return out;
+    return press({ tab: tab.id, url, words, kept: old.words, map, matches: old.matches, replace: old.id, previous: old.rules });
   });
 
   /** A part picked on the page, as a draft: no model is asked. */

@@ -397,7 +397,9 @@ function pageLib() {
       const selector = selectorFor(c);
       if (!selector || selector === 'body') continue;
       const info = describe(c, false);
-      const what = info.label || `${info.tag}${info.id ? `#${info.id}` : info.cls ? `.${info.cls[0]}` : ''}`;
+      // A class a build step made keeps the part of it a person wrote (Hero_hero__Lk92a: Hero_hero).
+      const stem = info.gen ? /^([A-Za-z][\w-]*?)__[\w-]{4,}$/.exec(info.gen[0]) : null;
+      const what = info.label || `${info.tag}${info.id ? `#${info.id}` : info.cls ? `.${info.cls[0]}` : stem ? `.${stem[1]}` : ''}`;
       items.push({ selector, what, rect: rectOf(c), info });
       elements.push(c);
       if (items.length >= 12) break;

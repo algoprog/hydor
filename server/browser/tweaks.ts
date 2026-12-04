@@ -455,7 +455,9 @@ export function patternOk(pattern: unknown): pattern is string {
 
 /** A name for a tweak: what was given, else what was asked, else what its parts are. */
 export function tweakName(name: unknown, words: string, rules: StoredRule[]): string {
-  return short(name, NAME_MAX) || short(words, NAME_MAX) || short(rules.map((r) => r.what).filter(Boolean).join(', '), NAME_MAX) || 'Tweak';
+  const out = short(name, NAME_MAX) || short(words, NAME_MAX) || short(rules.map((r) => r.what).filter(Boolean).join(', '), NAME_MAX) || 'Tweak';
+  // A name begins with a capital in the lists; one whose first word has capitals of its own (iPhone) is left as it is.
+  return /^\p{Ll}+(?=[\s.,:;]|$)/u.test(out) ? out.charAt(0).toLocaleUpperCase() + out.slice(1) : out;
 }
 
 // ---- the table -------------------------------------------------------------------------------------------------------
