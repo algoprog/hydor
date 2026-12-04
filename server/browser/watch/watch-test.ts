@@ -215,6 +215,16 @@ test('stock is read from words', () => {
   assert.equal(stockOfText('Copper kettle'), undefined);
 });
 
+test('a product watch reads the shop’s data, whatever the page looks like', () => {
+  const html = (price: number, availability = 'InStock') => `<script type="application/ld+json">{"@type":"Product","name":"Kettle","sku":"K1","offers":{"price":${price},"priceCurrency":"EUR","availability":"https://schema.org/${availability}"}}</script><body>anything</body>`;
+  const l: WatchLocator = { kind: 'product', key: 'shop.example|K1', field: 'price' };
+  const r = readWatched(html(289), l, 'https://shop.example/p/k')!;
+  assert.equal(r.value, '€289 · In stock');
+  assert.equal(holds(price('<', 300, 'EUR'), r), true);
+  assert.equal(holds(IN, readWatched(html(289, 'OutOfStock'), { ...l, field: 'stock' }, 'https://shop.example/p/k')!), false);
+  assert.equal(readWatched('<body>no data</body>', l, 'https://shop.example/p/k'), null);
+});
+
 test('a challenge page is told from a page and from a plain error', () => {
   assert.ok(isChallenge(403, {}, '<title>Just a moment...</title><script src="/cdn-cgi/challenge-platform/x"></script>'));
   assert.ok(isChallenge(403, { 'cf-mitigated': 'challenge' }, ''));

@@ -242,7 +242,7 @@ export class Runner {
     s = fresh;
     if (failed instanceof AppAway) return this.wait(s);
     if (failed) return this.fail(s, failed as Error);
-    const reading = (this.env.read ?? ((p, l) => readWatched(p.html, l)))(page!, s.watch.locator);
+    const reading = (this.env.read ?? ((p, l) => readWatched(p.html, l, w0.url)))(page!, s.watch.locator);
     if (!reading) return this.lost(s);
     await this.judged(s, page!, reading);
   }

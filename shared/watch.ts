@@ -27,7 +27,7 @@ export type WatchLocator =
   | { kind: 'page' }
   | { kind: 'part'; css: string; tag: string; text: string; before: string; after: string }
   | { kind: 'quote'; text: string; before: string; after: string }
-  | { kind: 'product'; key: string; field: 'price' | 'stock' };
+  | { kind: 'product'; key: string; field: 'price' | 'stock'; offer?: { variant?: string; sku?: string; url?: string } };
 
 /** What a condition is read as. `words` is anything else: the helper model reads each change. */
 export type WatchRule =

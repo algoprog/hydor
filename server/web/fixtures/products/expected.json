@@ -1,0 +1,637 @@
+{
+ "abt-com": {
+  "url": "https://www.abt.com/Jura-Z10-Automatic-Coffee-Espresso-Machine-GEN-2-in-Aluminum-White-15792/p/247480.html?_br_psugg_q=jura+z10&utm_source=abt.com&utm_medium=banner&utm_campaign=jura_coffee&utm_term=Dec_26&utm_content=category",
+  "product": {
+   "name": "Jura Z10 Automatic Coffee & Espresso Machine (GEN 2) in Aluminum White - 15792",
+   "brand": "Jura",
+   "gtin": "0794151412910",
+   "sku": "15792",
+   "key": "gtin:00794151412910",
+   "offers": 1,
+   "prices": 1,
+   "price": 4499,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "adafruit-com": {
+  "url": "https://www.adafruit.com/product/6531",
+  "product": {
+   "name": "USB C Hub Dock - USB C PD / 2xC / 2x USB A / HDMI / Ethernet",
+   "sku": "6531",
+   "key": "adafruit.com|6531",
+   "offers": 1,
+   "prices": 1,
+   "price": 32.95,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "allbirds-com": {
+  "url": "https://www.allbirds.com/products/mens-tree-runner-nz-medium-grey",
+  "product": {
+   "name": "Men's Tree Runner NZ",
+   "brand": "Allbirds",
+   "sku": "MENS_TREE_RUNNER_NZ",
+   "key": "allbirds.com|MENS_TREE_RUNNER_NZ",
+   "offers": 1,
+   "prices": 1,
+   "price": 100,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "alternate-de": {
+  "url": "https://www.alternate.de/Carrera/2-4GHz-Mario-Kart-Tabletop-Racing-Set-Mario-Luigi-RC/html/product/100135538",
+  "product": {
+   "name": "2,4GHz Mario Kart Tabletop Racing Set - Mario & Luigi, RC",
+   "brand": "Carrera",
+   "gtin": "9003150148302",
+   "sku": "100135538",
+   "key": "gtin:09003150148302",
+   "offers": 1,
+   "prices": 1,
+   "price": 42.79,
+   "currency": "EUR",
+   "availability": "InStock"
+  }
+ },
+ "anker-com": {
+  "url": "https://www.anker.com/products/a110r-qi2-maggo-2-pro-magnetic-power-bank?variant=46550444277910&ref=image_product_shelf",
+  "product": {
+   "name": "Anker MagGo 2 Pro Magnetic Power Bank (10K, Qi2 25W, Active Cooling)",
+   "brand": "Anker",
+   "gtin": "194644330330",
+   "sku": "A110RH11",
+   "key": "gtin:00194644330330",
+   "offers": 1,
+   "prices": 1,
+   "price": 109.99,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "apple-com": {
+  "url": "https://www.apple.com/shop/buy-mac/macbook-pro/14-inch-silver-standard-display-apple-m5-max-chip-18-core-cpu-32-core-gpu-36gb-memory-2tb-storage",
+  "product": {
+   "name": "MacBook Pro, 14-inch, M5 Max Chip, 18-core CPU, 32-core GPU, Silver, Standard display, 36GB memory, 2TB storage",
+   "sku": "MGDQ4LL/A",
+   "key": "apple.com|MGDQ4LL/A",
+   "offers": 1,
+   "prices": 1,
+   "price": 4099,
+   "currency": "USD"
+  }
+ },
+ "beardbrand-com": {
+  "url": "https://www.beardbrand.com/products/utility-beard-trimmer",
+  "product": {
+   "name": "Utility Beard Trimmer",
+   "brand": "Beardbrand",
+   "gtin": "850045850241",
+   "sku": "8882820",
+   "rating": 4.74,
+   "key": "gtin:00850045850241",
+   "offers": 1,
+   "prices": 1,
+   "price": 79,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "berrybase-de": {
+  "url": "https://www.berrybase.de/seeed-grove-9-achsen-imu-sensor-modul-mpu-9250",
+  "product": {
+   "name": "seeed Grove - 9-Achsen IMU Sensor Modul (MPU-9250)",
+   "brand": "seeed",
+   "sku": "SE-101020080",
+   "key": "berrybase.de|SE-101020080",
+   "offers": 1,
+   "prices": 1,
+   "price": 13.7,
+   "currency": "EUR",
+   "availability": "SoldOut"
+  }
+ },
+ "bestprice-gr": {
+  "url": "https://www.bestprice.gr/item/2158070490/nedis-pebl120cwt2-ilektriki-dipli-kouverta-plenomeni-me-chronodiakopti-leyki-120w-140x160cm.html?bpref=now",
+  "product": {
+   "name": "Nedis PEBL120CWT2 Ηλεκτρική Διπλή Κουβέρτα Πλενόμενη με Χρονοδιακόπτη Λευκή 120W 140x160cm",
+   "brand": "Nedis",
+   "gtin": "5412810317073",
+   "sku": "2158070490",
+   "key": "gtin:05412810317073",
+   "offers": 1,
+   "prices": 1,
+   "price": 29.9,
+   "from": true,
+   "currency": "EUR",
+   "availability": "InStock"
+  }
+ },
+ "bose-com": {
+  "url": "https://www.bose.com/p/speakers/bose-music-amplifier/MUAMP-AMPLIFIER.html",
+  "product": {
+   "name": "Bose Music Amplifier",
+   "brand": "Bose",
+   "key": "bose.com/p/speakers/bose-music-amplifier/MUAMP-AMPLIFIER.html",
+   "offers": 4,
+   "prices": 1,
+   "price": 549,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "bulletproof-com": {
+  "url": "https://www.bulletproof.com/products/enhanced-creamer-pumpkin-spice-14-8-oz",
+  "product": {
+   "name": "Enhanced Pumpkin Spice Creamer, 14.8 oz.",
+   "brand": "Bulletproof",
+   "gtin": "815709025755",
+   "sku": "NUT05-00059",
+   "rating": 4.3,
+   "key": "gtin:00815709025755",
+   "offers": 1,
+   "prices": 1,
+   "price": 32.99,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "colourpop-com": {
+  "url": "https://colourpop.com/products/colour-me-merry-advent-calendar-2026",
+  "product": {
+   "name": "Colour Me Merry",
+   "brand": "ColourPop",
+   "sku": "Kit-ColourMeMerry",
+   "rating": 4.6,
+   "key": "colourpop.com|Kit-ColourMeMerry",
+   "offers": 1,
+   "prices": 1,
+   "price": 99,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "coolblue-nl": {
+  "url": "https://www.coolblue.nl/product/828538/tefal-ultimate-pure-fv9844.html",
+  "product": {
+   "name": "Tefal Ultimate Pure FV9844",
+   "brand": "Tefal",
+   "sku": "828538",
+   "rating": 4.25,
+   "key": "coolblue.nl|828538",
+   "offers": 1,
+   "prices": 1,
+   "price": 84,
+   "currency": "EUR",
+   "availability": "InStock"
+  }
+ },
+ "deathwishcoffee-com": {
+  "url": "https://www.deathwishcoffee.com/products/death-wish-instant-coffee-1",
+  "product": {
+   "name": "Dark Roast Instant Coffee",
+   "brand": "Death Wish Coffee Company",
+   "sku": "7208IC",
+   "key": "deathwishcoffee.com|7208IC",
+   "offers": 4,
+   "prices": 4,
+   "price": 11.99,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "fellowproducts-com": {
+  "url": "https://fellowproducts.com/products/mixology-set",
+  "product": {
+   "name": "Mixology Set",
+   "brand": "Fellow",
+   "sku": "BARSET-GM",
+   "key": "fellowproducts.com|BARSET-GM",
+   "offers": 1,
+   "prices": 1,
+   "price": 199.95,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "garmin-com": {
+  "url": "https://www.garmin.com/en-US/p/1953453/",
+  "product": {
+   "name": "fēnix® 9 Pro – inReach®, 51 mm",
+   "brand": "Garmin",
+   "key": "garmin.com/en-US/p/1953453",
+   "offers": 1,
+   "prices": 1,
+   "price": 1299.99,
+   "currency": "USD"
+  }
+ },
+ "glossier-com": {
+  "url": "https://www.glossier.com/products/glossier-you",
+  "product": {
+   "name": "Glossier You",
+   "brand": "Glossier",
+   "key": "glossier.com/products/glossier-you",
+   "offers": 1,
+   "prices": 1,
+   "price": 32,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "gymshark-com": {
+  "url": "https://www.gymshark.com/products/gymshark-gymshark-x-analis-tracksuit-pant-pants-black-aw25",
+  "product": {
+   "name": "Gymshark x Analis Wide Leg Pants",
+   "brand": "Gymshark | We Do Gym",
+   "gtin": "5063168576256",
+   "sku": "B4B4Q-BC9J",
+   "rating": 3.9,
+   "key": "gtin:05063168576256",
+   "offers": 1,
+   "prices": 1,
+   "price": 64,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "hario-usa-com": {
+  "url": "https://www.hario-usa.com/products/v60-dripper-neo",
+  "product": {
+   "name": "V60 NEO Dripper",
+   "brand": "Hario USA",
+   "rating": 4.92,
+   "key": "hario-usa.com/products/v60-dripper-neo",
+   "offers": 6,
+   "prices": 6,
+   "price": 23.5,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "ikea-com": {
+  "url": "https://www.ikea.com/ee/et/p/yxstaby-ratastel-telerialus-maenguritele-valge-40628952/",
+  "product": {
+   "name": "YXSTABY Ratastel telerialus mänguritele - valge",
+   "brand": "IKEA",
+   "sku": "406.289.52",
+   "key": "ikea.com|406.289.52",
+   "offers": 1,
+   "prices": 1,
+   "price": 99,
+   "currency": "EUR",
+   "availability": "InStock"
+  }
+ },
+ "johnlewis-com": {
+  "url": "https://www.johnlewis.com/aura-frames-carver-digital-photo-frame-10-1/gravel/p114501304",
+  "product": {
+   "name": "Aura Frames Carver Digital Photo Frame, 10.1”, Gravel",
+   "brand": "Aura Frames",
+   "gtin": "850063041263",
+   "sku": "114487723",
+   "rating": 5,
+   "key": "gtin:00850063041263",
+   "offers": 1,
+   "prices": 1,
+   "price": 124,
+   "currency": "GBP",
+   "availability": "InStock"
+  }
+ },
+ "komplett-no": {
+  "url": "https://www.komplett.no/department/10723/pc-tilbehoer",
+  "product": null
+ },
+ "kotsovolos-gr": {
+  "url": "https://www.kotsovolos.gr/small-home-appliances/kitchen-appliances/syskeues-gia-party/128932-bella-cucina-5010",
+  "product": {
+   "name": "Bella Cucina 5010",
+   "brand": "Bella Cucina",
+   "sku": "128932",
+   "key": "kotsovolos.gr|128932",
+   "offers": 1,
+   "prices": 1,
+   "price": 24.99,
+   "currency": "EUR",
+   "availability": "InStock"
+  }
+ },
+ "kyliecosmetics-com": {
+  "url": "https://kyliecosmetics.com/products/blush-duo-gift-set",
+  "product": {
+   "name": "Blush Duo Gift Set",
+   "brand": "Kylie Cosmetics",
+   "sku": "KC988",
+   "key": "kyliecosmetics.com|KC988",
+   "offers": 1,
+   "prices": 1,
+   "price": 35,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "lenovo-com": {
+  "url": "https://www.lenovo.com/dz/fr/p/desktops/ideacentre/500-series/lenovo-ideacentre-tower-gen-10-intel-desktop/len102d0049",
+  "product": {
+   "name": "IdeaCentre Tower Gen 10 (Intel) Desktop",
+   "brand": "IdeaCentre",
+   "sku": "LEN102D0049",
+   "key": "lenovo.com|LEN102D0049",
+   "offers": 1,
+   "prices": 0,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "lidl-de": {
+  "url": "https://www.lidl.de/p/silit-edelstahl-bratpfanne-mit-keramik-antihaftbeschichtung-talis-2110300441-o-28-cm/p100395908",
+  "product": {
+   "name": "Edelstahl-Bratpfanne mit Keramik-Antihaftbeschichtung Talis »2110300441«, Ø 28 cm",
+   "brand": "SILIT",
+   "gtin": "4004633300441",
+   "sku": "100395908",
+   "rating": 4.8,
+   "key": "gtin:04004633300441",
+   "offers": 1,
+   "prices": 1,
+   "price": 29.99,
+   "currency": "EUR",
+   "availability": "InStock"
+  }
+ },
+ "logitech-com": {
+  "url": "https://www.logitech.com/en-us/shop/p/logitech-mx-gift-box",
+  "product": {
+   "name": "MX Gift Box",
+   "brand": "Logitech",
+   "key": "logitech.com/en-us/shop/p/logitech-mx-gift-box",
+   "offers": 1,
+   "prices": 1,
+   "price": 229.99,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "morele-net": {
+  "url": "https://www.morele.net/kategoria/xbox-7/",
+  "product": null
+ },
+ "mvmt-com": {
+  "url": "https://mvmt.com/products/havoc-chrono-rebel-green-44mm-28000199",
+  "product": {
+   "name": "Havoc Chrono Rebel Green 44mm",
+   "brand": "MVMT",
+   "sku": "28000199",
+   "key": "mvmt.com|28000199",
+   "offers": 1,
+   "prices": 1,
+   "price": 124.6,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "nativecos-com": {
+  "url": "https://www.nativecos.com/products/hand-soap",
+  "product": {
+   "name": "Hand Soap",
+   "brand": "Native",
+   "sku": "80879233",
+   "rating": 4.8,
+   "key": "nativecos.com|80879233",
+   "offers": 15,
+   "prices": 1,
+   "price": 6,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "nomadgoods-com": {
+  "url": "https://nomadgoods.com/products/cable-usb-c-kevlar-white-1-5m",
+  "product": {
+   "name": "USB-C Cable",
+   "brand": "Nomad",
+   "gtin": "856504014674",
+   "sku": "9B4480114141",
+   "rating": 4.8,
+   "key": "gtin:00856504014674",
+   "offers": 1,
+   "prices": 1,
+   "price": 34,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "otto-de": {
+  "url": "https://www.otto.de/accessoires/?anlass=hochzeit&s=kopfbedeckung",
+  "product": null
+ },
+ "peakdesign-com": {
+  "url": "https://www.peakdesign.com/products/roller-lite",
+  "product": {
+   "name": "Roller Lite Carry-On",
+   "brand": "Peak Design",
+   "sku": "W-RL-AA-BK-1",
+   "key": "peakdesign.com|W-RL-AA-BK-1",
+   "offers": 1,
+   "prices": 1,
+   "price": 549.95,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "plaisio-gr": {
+  "url": "https://www.plaisio.gr/product/vivlia/logotexnika-vivlia/astunomika-vivlia/o-geitonas_5544556",
+  "product": {
+   "name": "Ο γείτονας",
+   "brand": "Διόπτρα",
+   "sku": "5544556",
+   "key": "plaisio.gr|5544556",
+   "offers": 1,
+   "prices": 1,
+   "price": 21.96,
+   "currency": "EUR",
+   "availability": "InStock"
+  }
+ },
+ "puravidabracelets-com": {
+  "url": "https://www.puravidabracelets.com/products/pura-vida-ornaments",
+  "product": {
+   "name": "Pura Vida Ornaments",
+   "brand": "Pura Vida Bracelets",
+   "rating": 4.74,
+   "key": "puravidabracelets.com/products/pura-vida-ornaments",
+   "offers": 2,
+   "prices": 2,
+   "price": 20,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "rothys-com": {
+  "url": "https://rothys.com/products/womens-penny-clog-revelvet-dalmatian",
+  "product": {
+   "name": "The Penny Clog - ReVelvet™ Dalmatian",
+   "brand": "Rothy's",
+   "rating": 4.9,
+   "key": "rothys.com/products/womens-penny-clog-revelvet-dalmatian",
+   "offers": 10,
+   "prices": 1,
+   "price": 160,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "ruffwear-com": {
+  "url": "https://ruffwear.com/products/front-range-everyday-dog-harness",
+  "product": {
+   "name": "Front Range® Harness",
+   "brand": "Ruff Wear Inc",
+   "rating": 4.8,
+   "key": "ruffwear.com/products/front-range-everyday-dog-harness",
+   "offers": 1,
+   "prices": 1,
+   "price": 59.99,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "ruggable-com": {
+  "url": "https://ruggable.com/products/spot-cleaner",
+  "product": {
+   "name": "Spot Cleaner & Stain Remover (32oz) | Ruggable",
+   "brand": "Ruggable",
+   "sku": "CRE-SPR-STN-NUL-NUL-CRE001-32OZ",
+   "rating": 4.8,
+   "key": "ruggable.com|CRE-SPR-STN-NUL-NUL-CRE001-32OZ",
+   "offers": 1,
+   "prices": 1,
+   "price": 19,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "sparkfun-com": {
+  "url": "https://www.sparkfun.com/norwich-university-ee321-ece-me-kit-spring-2023.html",
+  "product": {
+   "name": "Norwich University EE321 ECE-ME Kit - Spring 2023",
+   "sku": "KIT-20527",
+   "key": "sparkfun.com|KIT-20527",
+   "offers": 1,
+   "prices": 1,
+   "price": 55,
+   "currency": "USD"
+  }
+ },
+ "store-arduino-cc": {
+  "url": "https://store.arduino.cc/products/alvik",
+  "product": {
+   "name": "Arduino Alvik",
+   "brand": "Arduino",
+   "sku": "AKX00066",
+   "rating": 4.8,
+   "key": "store.arduino.cc|AKX00066",
+   "offers": 1,
+   "prices": 1,
+   "price": 127.2,
+   "currency": "EUR",
+   "availability": "InStock"
+  }
+ },
+ "taylorstitch-com": {
+  "url": "https://www.taylorstitch.com/products/gift-certificate",
+  "product": {
+   "name": "Digital Gift Card",
+   "brand": "Taylor Stitch",
+   "rating": 4.3,
+   "key": "taylorstitch.com/products/gift-certificate",
+   "offers": 12,
+   "prices": 12,
+   "price": 25,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "tentree-com": {
+  "url": "https://www.tentree.com/products/e-gift-code",
+  "product": {
+   "name": "E-Gift Code",
+   "brand": "tentree",
+   "rating": 4.9,
+   "key": "tentree.com/products/e-gift-code",
+   "offers": 1,
+   "prices": 1,
+   "price": 25,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "thepihut-com": {
+  "url": "https://thepihut.com/products/raspberry-pi-5",
+  "product": null
+ },
+ "webstaurantstore-com": {
+  "url": "https://www.webstaurantstore.com/acopa-radiance-6-5-oz-fluted-wine-glass-case/55390625.html",
+  "product": {
+   "name": "Acopa Radiance 6.5 oz. Flute Glass - 12/Case",
+   "brand": "Acopa",
+   "sku": "55390625",
+   "rating": 5,
+   "key": "webstaurantstore.com|55390625",
+   "offers": 1,
+   "prices": 1,
+   "price": 39.49,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "worten-pt": {
+  "url": "https://www.worten.pt/produtos/corda-de-saltar-speed-about-fit-speed-rope-pegas-metalicas-cabo-em-aco-revestido-ajustavel-mrkean-5600845751287",
+  "product": {
+   "name": "Corda De Saltar Speed About Fit (speed Rope, Pegas Metálicas, Cabo Em Aço Revestido, Ajustável)",
+   "brand": "ABOUT FIT",
+   "gtin": "5600845751287",
+   "sku": "MRKEAN-5600845751287",
+   "key": "gtin:05600845751287",
+   "offers": 1,
+   "prices": 1,
+   "price": 7.17,
+   "currency": "EUR",
+   "availability": "InStock"
+  }
+ },
+ "zappos-com": {
+  "url": "https://www.zappos.com/p/mens-nike-vomero-plus-vivid-purple-metallic-silver/product/10054371/color/1141955",
+  "product": {
+   "name": "Vomero Plus",
+   "brand": "Nike",
+   "sku": "10054371",
+   "rating": 5,
+   "key": "zappos.com|10054371",
+   "offers": 1,
+   "prices": 1,
+   "price": 180,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ },
+ "hario-usa-com?variant": {
+  "file": "hario-usa-com",
+  "url": "https://www.hario-usa.com/products/v60-dripper-neo?variant=49225840165092",
+  "product": {
+   "name": "V60 NEO Dripper - 01 / Amber",
+   "brand": "Hario USA",
+   "gtin": "4977642088764",
+   "sku": "HR-VDN-01-AB",
+   "rating": 4.92,
+   "key": "gtin:04977642088764",
+   "offers": 1,
+   "prices": 1,
+   "price": 23.5,
+   "currency": "USD",
+   "availability": "InStock"
+  }
+ }
+}
