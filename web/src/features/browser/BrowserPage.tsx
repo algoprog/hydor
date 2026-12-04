@@ -124,6 +124,8 @@ import { ShortcutsPanel } from './Shortcuts';
 import { PermissionsPanel } from './Permissions';
 import { PageView } from './PageView';
 import { SleepingPage } from './SleepingPage';
+import { SplitDropZones, SplitPages, useSplitSync } from './SplitView';
+import { useSplit } from './split';
 import { RightColumn } from './RightColumn';
 import { isTranslated, openTranslatePopover, openTranslateText, togglePageTranslation, TranslatePopover, TranslateTextDialog, useTranslateUI } from './Translate';
 import { TabColumn } from './TabColumn';
@@ -373,6 +375,10 @@ function OwnBrowser() {
   }, [view?.open, error]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const tab = activeTab(view);
+  // Split view: two pages in the page area, or your page beside an agent's (watched with its conversation in the column beside).
+  const split = useSplit((s) => s.split);
+  const besideAgent = split && 'agent' in split.right ? split.right.agent : null;
+  useSplitSync(view, area);
   // The tab's zoom as the desktop app reports it (100 % until it says otherwise), for the menu's Zoom row.
   const zoom = useTabState((s) => (tab ? s.byTab[tab.id]?.zoom : undefined));
   // Zooms the tab in, out or back to 100 %, and keeps the factor the app answers with.
@@ -870,7 +876,8 @@ function OwnBrowser() {
       ) : (
         <BrowserSettingsPanel focusClear={clearAt} focusTranslation={translationAt} focusAds={adsAt} onClose={close} />
       );
-  } else if (!watching && askOpen && tab && !priv) right = <BrowserAskPanel tab={tab} onClose={() => setAskOpen(false)} onStarted={started} onWatch={watch} />;
+  } else if (!watching && !askOpen && besideAgent && !mobile) right = <AgentConversation k={besideAgent} onBack={() => useSplit.setState({ split: null })} />;
+  else if (!watching && askOpen && tab && !priv) right = <BrowserAskPanel tab={tab} onClose={() => setAskOpen(false)} onStarted={started} onWatch={watch} />;
   // On a phone every one of them is a sheet over the page (the panels bring their own).
   const rightIsPanel = !watching && !!panel;
 
@@ -916,6 +923,7 @@ function OwnBrowser() {
               !mobile && <AgentBar k={watching} />
             ) : (
               <>
+                {!mobile && besideAgent && <AgentBar k={besideAgent} />}
                 {!mobile && (
                   <SaveButton where={where} disabled={!canAsk} saving={saving} onSave={() => void save()} />
                 )}
@@ -972,9 +980,14 @@ function OwnBrowser() {
           ) : (
             <>
               <div ref={area} className="relative min-h-0 flex-1 bg-bg-1">
-                <div className="absolute inset-0">
-                  {tab?.asleep ? <SleepingPage tab={tab} /> : <PageView ref={live} k={KEY} view={view} driving={view.driver === 'user'} plain fit="fill" className="h-full w-full" />}
-                </div>
+                {split ? (
+                  <SplitPages view={view} split={split} area={area} />
+                ) : (
+                  <div className="absolute inset-0">
+                    {tab?.asleep ? <SleepingPage tab={tab} /> : <PageView ref={live} k={KEY} view={view} driving={view.driver === 'user'} plain fit="fill" className="h-full w-full" />}
+                  </div>
+                )}
+                <SplitDropZones view={view} area={area} />
                 <AgentDialog k={KEY} view={view} />
               </div>
               {mobile && !native && <KeyRow live={live} />}

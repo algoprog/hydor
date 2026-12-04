@@ -454,6 +454,37 @@ app.whenReady().then(async () => {
       assert.ok(win.contentView.children.includes(t.view) && win.contentView.children.includes(a.view), 'two pages are not shown at once');
       assert.deepEqual([t.view.getBounds().x, a.view.getBounds().x], [0, 310]);
       assert.ok(Date.now() - both.find((x) => x.targetId === s.targetId).shownAt < 300 && Date.now() - both.find((x) => x.targetId === other.targetId).shownAt < 300, 'both are in front');
+      // Both draw (not a blank view): each one's own picture is its page's colour and the size of its place, and `still` gives each a picture.
+      await sleep(500);
+      const px = async (view) => {
+        const img = await view.webContents.capturePage();
+        const { width, height } = img.getSize();
+        const at = ((height >> 1) * width + (width >> 1)) * 4;
+        return { size: [width, height], rgb: Array.from(img.toBitmap().subarray(at, at + 3)).reverse() };
+      };
+      const l = await px(t.view);
+      const r = await px(a.view);
+      assert.deepEqual(l.size, [300, 300]);
+      assert.deepEqual(r.size, [300, 300]);
+      assert.deepEqual(l.rgb, [0x22, 0x44, 0x66], 'the left page is blank');
+      assert.deepEqual(r.rgb, [255, 255, 255], 'the right page is blank');
+      for (const tab of [s, other]) assert.match(await page(`hydorDesktop.browser.still(${JSON.stringify(tab.targetId)})`), /^data:image\/jpeg/);
+      // A press in one page makes it the one the keys go to: the window's page hears which, by the id it knows.
+      await page('window.__pageFocus.length = 0');
+      a.wc.emit('focus');
+      t.wc.emit('focus');
+      await sleep(200);
+      assert.deepEqual(await page('window.__pageFocus.map((p) => p.target)'), [other.targetId, s.targetId]);
+      // Resizing the window moves both at once (by their distance from its edges; the app's page then shows each one again where it wants it).
+      const [cw] = win.getContentSize();
+      await page(`hydorDesktop.browser.show(${JSON.stringify(s.targetId)}, {x:0,y:60,w:${cw / 2 - 3},h:300})`);
+      await page(`hydorDesktop.browser.show(${JSON.stringify(other.targetId)}, {x:${cw / 2 + 3},y:60,w:${cw / 2 - 3},h:300})`);
+      const widths = [t.view.getBounds().width, a.view.getBounds().width];
+      win.setContentSize(cw - 200, win.getContentSize()[1]);
+      await sleep(400);
+      assert.ok(t.view.getBounds().width !== widths[0] || a.view.getBounds().width !== widths[1], 'the pages did not follow the window');
+      win.setContentSize(cw, win.getContentSize()[1]);
+      await sleep(300);
       await page(`hydorDesktop.browser.hide()`);
       await cdp('Target.closeTarget', { targetId: other.targetId });
       await cdp('Target.closeTarget', { targetId: s.targetId });
