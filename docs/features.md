@@ -1974,9 +1974,9 @@ agents that speak ACP and take MCP servers.
   One engine runs for you on this computer and is shared by every program that uses Grayling, Hydor's own desktop app and Grayling's own
   among them: suggestions show once, never twice, and the language model's, threads' and learning's settings are the same for all of them.
   Settings → Capabilities → Word suggestions turns it off. Everything runs on this computer, and what you type never
-  leaves it. A small model (49M parameters, 200 languages)
+  leaves it. A small model (49M parameters, 200 languages; version 3, about 0.2 GB, which makes about twice as much use of the text before the caret)
   is mixed with Qwen3.5-0.8B (8-bit or 4-bit, through llama.cpp), which runs when the computer has at least 8 GB of memory
-  and 2.5 GB of it free (Automatic, On or Off; without it the small model alone makes the suggestions, and the section says
+  and 2.5 GB of it free, and is used as soon as it is ready (Automatic, On or Off; without it the small model alone makes the suggestions, and the section says
   why); Choose by language picks, for the language of the text, the better of the two. It shows in message boxes, in
   Docs, in notes and in other text boxes (follow-ups, the queue, the Ask panels), each with its switch, and each browser
   can turn it off for itself. A guess that arrives while you are still typing shows what is left of it when the letters
@@ -1989,7 +1989,7 @@ agents that speak ACP and take MCP servers.
   write: your messages to agents (not in sessions with memory off or confidential, and not the text apps, scheduled tasks
   and other sessions put there), agents' replies, the notes you wrote and the documents you wrote, each source with its
   switch and your own words weighted higher, every night, every week or when you press Retrain now, in the background at
-  the lowest priority and when you have not typed for ten minutes. Every run starts again from the small model that came with the engine and learns from all your writing, its newest part, so what it learned never drifts (and it can take hours without a graphics card); after an update brings a new small model, the next run learns again from it even if nothing new was written; in the languages you do not write in, the one that came with the app keeps suggesting.
+  the lowest priority and when you have not typed for ten minutes. Every run starts again from the small model that came with the engine and learns from all your writing, its newest part, so what it learned never drifts (and it can take hours without a graphics card); a run peaks near 2.3 GB of memory (up to 6.8 GB before), uses at most 8 threads and starts only with 3 GB of memory free (Retrain now says why when there is not); after an update brings a new small model, the next run learns again from it even if nothing new was written; in the languages you do not write in, the one that came with the app keeps suggesting.
   A run learns on an NVIDIA graphics card with room (4 GB free, under half busy; the one with the most free that no other
   program uses, else, when a model server such as vLLM or Ollama is on every card, one whose server is idle, leaving it 2 GB) or a
   Mac's own, many times faster, when Learn on the graphics card is on (the first time on an NVIDIA card it downloads
