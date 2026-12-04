@@ -848,10 +848,21 @@ export function measureHere(img: Buffer, where: Where, o: { signal?: AbortSignal
 const OCR_LIST = ['opencv-python-headless>=4.8', 'pyclipper>=1.3'];
 /** What installing them downloads, in MB (the biggest wheel: Linux x86-64's). */
 export const OCR_PACKAGES_MB = 64;
-/** What the text reader takes of memory in MB (measured on a CPU with 4 threads: scripts/ocr-eval.mjs), and for each pixel of the picture in bytes. */
-const OCR_LOAD_MB = 160;
-const OCR_RUN_MB = 700;
-const OCR_PER_PIXEL = 96;
+/**
+ * What the text reader takes of memory: its models in memory (MB), a reading besides (MB), and for each pixel of the
+ * picture as the finder sees it (bytes). From PP-OCRv6 small on a CPU with 4 threads: the worker peaked 190 MB above
+ * its start for a 640×480 photo, 350 for a 1,280×1,000 screenshot and 740 for a page of 2,048×2,048.
+ */
+const OCR_LOAD_MB = 80;
+const OCR_RUN_MB = 120;
+const OCR_PER_PIXEL = 170;
+/** The pixels of the picture as the finder sees it (the worker's sizing: the shorter side at least 736, the longer at most 2,048). */
+export function finderPixels(size: { w: number; h: number } | null): number {
+  if (!size?.w || !size.h) return 2048 * 2048;
+  let s = Math.max(1, 736 / Math.min(size.w, size.h));
+  if (Math.max(size.w, size.h) * s > 2048) s = 2048 / Math.max(size.w, size.h);
+  return Math.round(size.w * s * (size.h * s));
+}
 const ocrMarker = () => path.join(venv(), '.ocr-packages');
 let ocrInstalling: Promise<void> | null = null;
 /** A Python of one's own (HYDOR_PICTURES_PYTHON) is asked once whether it has the packages. */
@@ -962,7 +973,8 @@ export interface OcrRaw {
  */
 export function ocrHere(img: Buffer, o: { script: Script; tier: Tier; boxes?: number[][][]; signal?: AbortSignal }): Promise<OcrRaw> {
   const size = dimensions(img);
-  const pixels = size ? Math.min(size.w * size.h, 2048 * 2048) : 4_000_000;
+  // A second reading with another recognizer finds nothing anew, so it takes no finder's memory.
+  const pixels = o.boxes ? 0 : finderPixels(size);
   const rec = recOf(o.script, o.tier);
   const before = async () => {
     await ensureOcrPackages();

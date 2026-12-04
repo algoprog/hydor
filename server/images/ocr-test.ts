@@ -27,7 +27,7 @@ import { config } from '../config.ts';
 import { writePng } from '../signatures/png.ts';
 import { joinLines, langOf, LOW, readingOrder, readText, type OcrHere, type TextLine } from './ocr.ts';
 import { dictFromYaml, OCR_MODELS, recName, recOf, scriptLetters, scriptOfLang, setOcrModelsForTests, type OcrModels, type Script, type Tier } from './ocr-models.ts';
-import { localReady, ocrModelsState, ocrPackagesReady, setPictureToolsForTests, setupLocal, stopPictureTools, textHere, toolStep, ocrInstallingNow } from './local.ts';
+import { finderPixels, localReady, ocrModelsState, ocrPackagesReady, setPictureToolsForTests, setupLocal, stopPictureTools, textHere, toolStep, ocrInstallingNow } from './local.ts';
 import type { OcrRaw } from './local.ts';
 
 if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
@@ -272,6 +272,8 @@ for line in sys.stdin:
 );
 const jobs = () => (fs.existsSync(workerLog) ? fs.readFileSync(workerLog, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
 setPictureToolsForTests({ worker: fakeWorker, freeMb: () => 64_000 });
+
+ok(finderPixels({ w: 2048, h: 2048 }) === 2048 * 2048 && finderPixels({ w: 4000, h: 3000 }) === 2048 * 1536 && finderPixels({ w: 640, h: 480 }) === 722261 && finderPixels({ w: 1280, h: 1000 }) === 1_280_000 && finderPixels(null) === 2048 * 2048, `the finder's own size of a picture: ${finderPixels({ w: 640, h: 480 })}`);
 
 const png = drawing(200, 100, []);
 {
