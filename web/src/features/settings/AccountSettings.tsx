@@ -19,7 +19,8 @@ const agentName = (a: AccountAgent) => ACCOUNT_AGENT_NAMES[a];
 const PLAN_HINT: Partial<Record<AccountAgent, string>> = { grok: 'xAI · Grok plan or API key', antigravity: 'Google · AI plan (Gemini)' };
 
 /** `install`: its program is not here yet, and its maker's installer, which the sign-in runs first. */
-export function LoginDialog({ agent, account, install, open, onClose, onDone }: { agent: AccountAgent; account?: AgentAccount; install?: ProgramInstall; open: boolean; onClose: () => void; onDone: () => void }) {
+/** `note`: why the sign-in is asked here, said above it. */
+export function LoginDialog({ agent, account, install, note, open, onClose, onDone }: { agent: AccountAgent; account?: AgentAccount; install?: ProgramInstall; note?: string; open: boolean; onClose: () => void; onDone: () => void }) {
   // An added account signs in into its own folder.
   const q = account ? `?account=${encodeURIComponent(account.id)}` : '';
   const who = account ? `${agentName(agent)} (${account.name})` : agentName(agent);
@@ -75,6 +76,7 @@ export function LoginDialog({ agent, account, install, open, onClose, onDone }: 
 
   return (
     <Dialog open={open} onClose={cancel} title={`Sign in to ${who}`} width={520}>
+      {note && <p className="mb-4 text-[13.5px] leading-snug text-fg">{note}</p>}
       {!flow ? (
         <div className="space-y-4">
           {agent !== 'grok' && agent !== 'antigravity' && (

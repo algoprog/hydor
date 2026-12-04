@@ -147,8 +147,9 @@ Everything Hydor does, by area. [Back to the README](../README.md).
 - Grok Build, xAI's coding agent, is one press of Sign in under Settings → Accounts, where it is listed from the start with Antigravity CLI (a finished sign-in adds the agent to those you can start a session with; one already signed in from a terminal is only linked; Add an account always offers Grok Build, and Link a subscription at the bottom of the start page's Runs on menu leads there), or one click in More agents (the app installs it from npm when first needed, or uses
   yours, also xAI's own installer's `~/.grok/bin`) and runs over ACP with the app's tools, approval cards and Grok's
   models. Sign in with a Grok subscription under Settings → Accounts: a link and a one-time code to confirm on any
-  device, no pasting; an `XAI_API_KEY` works instead. A linked Grok plan also lends its models to Custom and the helper model (see Custom). A session started while signed out stops and says where to sign
-  in. A session whose ACP agent can no longer reopen it starts afresh, with a note, instead of failing. Its models take
+  device, no pasting; an `XAI_API_KEY` works instead. A linked Grok plan also lends its models to Custom and the helper model (see Custom). A session started while signed out offers the sign-in on its page and starts once it is done (the terminal app
+  and other starts say where to sign in), and one signed out in the middle of a turn shows a banner with a **Sign
+  in** button and continues by itself once signed in. A session whose ACP agent can no longer reopen it starts afresh, with a note, instead of failing. Its models take
   a reasoning effort (xhigh, high, medium or low as each model takes them; Grok 4.5 has no xhigh), offered on the start
   page as soon as Grok Build is added, changed in a running session and taken by app runs; a model that does not take
   the effort you had shows its own default. Any ACP agent whose models offer efforts gets the same picker. Its sessions have Ask, Accept edits and Bypass
@@ -172,7 +173,14 @@ Everything Hydor does, by area. [Back to the README](../README.md).
   still shows), shown before any session and cycled with Shift+Tab, and its subagents get the session's mode. The app's own tools run in it without asking, as in Claude Code
   and Codex (Grok Build too); its model is shown only part of a long list of tools, so it gets the main ones (subagents, web search,
   the browser and computer use among them) and one that calls all the others. Its models are never lent to Custom or the helper. Its Usage card shows the email, the plan and a
-  meter for each limit, read when you look. For unattended work, a Gemini API key with Gemini CLI is the way.
+  meter for each limit, read when you look. Signed out, a session of it offers the sign-in (on its page when it
+  cannot start, in its message box when a turn is turned away) and continues once you have signed in. When Google asks
+  for the account to be verified (every message then gets only "Verification Required"), the session and a card on
+  every page say so, with **Verify your account** (Google's page) and **Check again**, which continues the session at
+  once when Antigravity CLI works again (the app reads the usage once for that page when a turn is turned away). Hydor
+  sends it no message you did not send: when it only finds the account working (a check on the Usage page, a sign-in it
+  only notices), the prompt goes and the session says "Antigravity CLI works again. Send a message to continue."
+  For unattended work, a Gemini API key with Gemini CLI is the way.
 - Several accounts per agent: the program's own (the one the program in a terminal is signed in to) and the Claude
   Code, Codex or Grok Build accounts you add in Settings → Accounts, all equal. The start page's Options →
   **Account**, shown with two or more to pick from, opens on **Automatic** ("Whichever has the most usage left"): each
@@ -216,7 +224,8 @@ Everything Hydor does, by area. [Back to the README](../README.md).
   signed in again); the helper model's background jobs go to the next signed-in account, then Codex, then one of your
   Custom models (the one Custom's Quick tier names, then Standard, else the cheapest you added; not your Claude and
   ChatGPT plans' models, which go through the same two programs, but a linked Grok plan's, which go through Grok Build); and only when nothing could do the work does a card on every page
-  ask you to sign in again (just "sign in" for a Claude Code or Codex never signed in here). Settings → Accounts lists
+  ask you to sign in again (just "sign in" for a Claude Code or Codex never signed in here); while a session it stopped is on
+  screen, that session's banner asks instead, so the card never covers it. Settings → Accounts lists
   the signed-in accounts first, and the Usage page leaves out a program's own account while it is signed out and you
   have added another. With **Use API credit at a limit** (off by default), Claude Code sessions carry on billed to an
   Anthropic API key saved for an account when every account is at its limit, and go back to the plan once it has usage
@@ -353,7 +362,7 @@ agents that speak ACP and take MCP servers.
   addresses on your own network.
   - **A bar and three columns**: a bar across the top (back, forward, reload, home, the address box, **Save**, **Ask**, the buttons of
     the extensions you pinned, **Extensions** (the puzzle piece: every extension that is on, to use, pin or unpin), **Add to Hydor** on a Web Store page, and a ⋯ menu), a purple **Private** chip in a private tab, and
-    the translate and reader view buttons at the end of the address box when a page can use them, at most two chips about the page (**Simpler words** while it is on, **Paper** on a paper, a product’s price once it moved or you watch it; any more are listed in the padlock’s box, as the price is in a narrow window), under it the **tab column** (Ctrl/⌘+B folds
+    the translate and reader view buttons at the end of the address box when a page can use them, at most two chips about the page (**Simpler words** while it is on, **Paper** on a paper, a product’s price once it moved, you watch it or a check found it cheaper elsewhere; any more are listed in the padlock’s box, as the price is in a narrow window), under it the **tab column** (Ctrl/⌘+B folds
     it away), the page, and a **column beside the page** that shows only when something is in it. Nothing is laid over
     the page: it narrows to make room. Drag the column's left edge (or focus it and press ← →) to make it wider or
     narrower, at least 340 px and leaving the page 360 px; a double-click puts back its 400 px; kept on this device.
@@ -560,8 +569,17 @@ agents that speak ACP and take MCP servers.
     recorded when you visit (never in a private tab), and one of the page's chips in the address bar shows how a price
     moved, or what you watch, only once there is something to say. Its popover draws the prices you saw (the same product at two shops
     shares one history), the lowest and highest, **Tell me when the price is below** (5 % under today's filled in),
-    **Tell me when it's back in stock** and **Forget this product**. The alerts are watches. Clearing history clears
-    your visits' prices.
+    **Tell me when it's back in stock**, **Check this product** and **Forget this product**. The alerts are watches.
+    Clearing history clears your visits' prices.
+  - **Honest shopping check**: **Check this product**, in that popover or a product page's right-click menu (never a
+    private tab), fills a column with the same item at other shops (the same GTIN, or part number and brand; "probably
+    the same" on brand and model words; look-alikes left out; "price not read" where a shop gives no data), what owners
+    and reviewers say and known faults (each point with a link and a quoted line, shown only when the quote is in the
+    source), recalls from the US Consumer Product Safety Commission's list, and counts about the reviews (stars here and
+    elsewhere, their spread, bursts, free or unverified ones, or "not enough to say"). No score or grade; links have
+    tracking removed and nothing added. At most 5 searches, 14 page fetches and 2 helper model questions; kept 7 days
+    on this computer and cleared with the history. A check that found the same item cheaper in the last week shows on
+    the price chip. Yours alone: agents are refused it.
   - **Image tools on right-click**, on this computer: **Copy text in image**, **Translate text in image**, **Remove
     background** and **Make larger** (not for pictures over 4,096 pixels a side), in a column beside the page. Text is read
     by PaddleOCR's PP-OCR models (English, Chinese, Japanese and the Latin-script languages, plus Greek, Cyrillic,
@@ -1965,9 +1983,9 @@ agents that speak ACP and take MCP servers.
   One engine runs for you on this computer and is shared by every program that uses Grayling, Hydor's own desktop app and Grayling's own
   among them: suggestions show once, never twice, and the language model's, threads' and learning's settings are the same for all of them.
   Settings → Capabilities → Word suggestions turns it off. Everything runs on this computer, and what you type never
-  leaves it. A small model (49M parameters, 200 languages)
+  leaves it. A small model (49M parameters, 200 languages; version 3, about 0.2 GB, which makes about twice as much use of the text before the caret)
   is mixed with Qwen3.5-0.8B (8-bit or 4-bit, through llama.cpp), which runs when the computer has at least 8 GB of memory
-  and 2.5 GB of it free (Automatic, On or Off; without it the small model alone makes the suggestions, and the section says
+  and 2.5 GB of it free, and is used as soon as it is ready (Automatic, On or Off; without it the small model alone makes the suggestions, and the section says
   why); Choose by language picks, for the language of the text, the better of the two. It shows in message boxes, in
   Docs, in notes and in other text boxes (follow-ups, the queue, the Ask panels), each with its switch, and each browser
   can turn it off for itself. A guess that arrives while you are still typing shows what is left of it when the letters
@@ -1980,7 +1998,7 @@ agents that speak ACP and take MCP servers.
   write: your messages to agents (not in sessions with memory off or confidential, and not the text apps, scheduled tasks
   and other sessions put there), agents' replies, the notes you wrote and the documents you wrote, each source with its
   switch and your own words weighted higher, every night, every week or when you press Retrain now, in the background at
-  the lowest priority and when you have not typed for ten minutes. Every run starts again from the small model that came with the engine and learns from all your writing, its newest part, so what it learned never drifts (and it can take hours without a graphics card); after an update brings a new small model, the next run learns again from it even if nothing new was written; in the languages you do not write in, the one that came with the app keeps suggesting.
+  the lowest priority and when you have not typed for ten minutes. Every run starts again from the small model that came with the engine and learns from all your writing, its newest part, so what it learned never drifts (and it can take hours without a graphics card); a run peaks near 2.3 GB of memory (up to 6.8 GB before), uses at most 8 threads and starts only with 3 GB of memory free (Retrain now says why when there is not); after an update brings a new small model, the next run learns again from it even if nothing new was written; in the languages you do not write in, the one that came with the app keeps suggesting.
   A run learns on an NVIDIA graphics card with room (4 GB free, under half busy; the one with the most free that no other
   program uses, else, when a model server such as vLLM or Ollama is on every card, one whose server is idle, leaving it 2 GB) or a
   Mac's own, many times faster, when Learn on the graphics card is on (the first time on an NVIDIA card it downloads

@@ -969,6 +969,8 @@ export interface SignInNeed {
   hiddenUntil?: number;
   /** Its program was never signed in here: asked to sign in, not to sign in "again". */
   first?: boolean;
+  /** The maker's page: the account is signed in but must be verified there before its program works again (Google's account check). */
+  verify?: string;
 }
 
 export interface LoginFlow {

@@ -64,6 +64,8 @@ export interface ProviderAnswer {
   ignored?: string[];
   /** The query as the provider searched it, when it read filters from its words. */
   searched?: SearchQuery;
+  /** What the search took of the provider's allowance, when it says (Naget Search's credits). */
+  charged?: number;
 }
 
 export interface SearchProvider {

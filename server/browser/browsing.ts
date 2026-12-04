@@ -42,6 +42,7 @@ import { serpRoutes, TweaksHub } from './serp-routes.ts';
 import { tweakRoutes } from './tweaks-routes.ts';
 import { clearHealth, recordHealth } from './tweaks-health.ts';
 import { imageToolRoutes } from './image-tools.ts';
+import { clearShopChecks } from './product/store.ts';
 import { clearVisitPrices } from './watch/prices.ts';
 import { ProductVisits } from './watch/products.ts';
 import { clearHistory, HistoryRecorder, historyUrl, listHistory, removeHistory, suggest } from './history.ts';
@@ -1285,8 +1286,10 @@ export function browsingRoutes(d: Deps) {
     const since = sinceOf(B(req).since);
     const removed = clearHistory(db, since);
     clearHealth(db, since ?? 0);
-    // The prices recorded on your visits are history too, as are the finished download jobs (the files stay).
+    // The prices recorded on your visits are history too, as are the products you had checked and the finished download
+    // jobs (the files stay).
     clearVisitPrices(db, since);
+    clearShopChecks(db, since);
     clearGrabs(db, since);
     tellDesktop({ type: 'browser-clear', profile: BROWSING_PROFILE, cookies: false, cache: false, history: true });
     return { removed };
@@ -1302,6 +1305,7 @@ export function browsingRoutes(d: Deps) {
     if (history === true) {
       clearDownloads(db, since);
       clearVisitPrices(db, since);
+      clearShopChecks(db, since);
       clearGrabs(db, since);
       // So do what tabs counted on sites with tweaks: it says when you visited them.
       clearHealth(db, since ?? 0);

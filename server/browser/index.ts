@@ -12,8 +12,9 @@ import { grabRoutes } from './grab-routes.ts';
 import { laterRoutes } from './later.ts';
 import { passwordRoutes } from './logins.ts';
 import { setUpWatches, startWatches, stopWatches, watchInbox } from './watch/index.ts';
-import { watchRoutes } from './watch/routes.ts';
+import { onProductForgotten, watchRoutes } from './watch/routes.ts';
 import { overviewRoutes } from './overview.ts';
+import { shopCheckRoutes } from './product/routes.ts';
 import { startBrowserVectors } from './meaning.ts';
 import { browserRoutes } from './routes.ts';
 import { closeBrowser, killAll, openBrowsers, reapStale, setBrowserDeps, sweepIdle } from './session.ts';
@@ -49,6 +50,9 @@ export const browser: Feature = {
     browsingRoutes(d);
     laterRoutes(d);
     watchRoutes(d, setUpWatches(d));
+    // The honest shopping check of a product page (product/).
+    const checks = shopCheckRoutes(d);
+    onProductForgotten((key) => checks.forget(key));
     // Download everything: a page's files, listed and downloaded as one job.
     grabRoutes(d);
     overviewRoutes(d);

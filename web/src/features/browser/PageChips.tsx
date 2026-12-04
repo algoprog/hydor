@@ -1,10 +1,11 @@
 // The address bar's chips about the page in front (chips.ts says which two show): Simpler words and its level while it is
 // on, Passwords on a page with a sign-in or sign-up form (Passwords.tsx: the site's saved sign-ins to fill, or a strong
 // password), "N hidden" on a search results page with results hidden (SearchResults.tsx), Paper on a page that is a paper,
-// and the price of a product you have seen change or watch (Prices.tsx). Simplify words, Passwords and the price open a
-// popover of their own, under the chip, or under the padlock when the chip is listed there instead; Paper opens the column
-// beside the page (right-click it: Never on this site); "N hidden" shows the hidden results, and hides them again. On a
-// narrow bar the price is only listed under the padlock. A private tab has only "N hidden".
+// and the price of a product you have seen change, watch or found cheaper elsewhere (Prices.tsx). Simplify words,
+// Passwords and the price open a popover of their own, under the chip, or under the padlock when the chip is listed there
+// instead; Paper opens the column beside the page (right-click it: Never on this site); "N hidden" shows the hidden
+// results, and hides them again. On a narrow bar the price is only listed under the padlock. A private tab has only
+// "N hidden".
 import { createRef, useEffect, useMemo, useState, type ReactNode, type RefObject } from 'react';
 import { create } from 'zustand';
 import { ChevronRight, EyeOff, Feather, GraduationCap, KeyRound } from 'lucide-react';
@@ -155,7 +156,7 @@ export function PageChips({ tab, lock, compact }: { tab: BrowserTab; lock: RefOb
       ))}
       {!tab.private && <SimplifyPopover anchor={anchor('simplify')} open={open === 'simplify'} onClose={close} tab={tab} />}
       <KeyPopover tab={tab} anchor={anchor('key')} open={open === 'key'} onClose={close} />
-      {!tab.private && product.state?.chip && <ProductPopover anchor={anchor('price')} open={open === 'price'} onClose={close} p={product.state} forget={product.forget} />}
+      {!tab.private && product.state?.chip && <ProductPopover anchor={anchor('price')} open={open === 'price'} onClose={close} p={product.state} forget={product.forget} target={tab.id} />}
       {!!tab.paper && (
         <Popover anchor={anchor('paper')} open={menu} onClose={() => setMenu(false)} align="end" width={240}>
           <div data-i18n="paper">

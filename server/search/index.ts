@@ -14,6 +14,9 @@ import { INSTRUCTIONS, searchTools } from './tools.ts';
 
 let svc: SearchService | null = null;
 
+/** The app's search service, for what searches on the server besides the agents' tools (the shopping check). */
+export const searchService = (): SearchService | null => svc;
+
 export const search: Feature = {
   id: 'search',
   routes(d) {

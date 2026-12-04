@@ -116,20 +116,27 @@ export const naget: SearchProvider = {
   async search(q, ctx) {
     // Reading each page for filtered snippets takes a while.
     const timeout = q.snippets === 'filtered' ? 120_000 : 45_000;
-    const results = (data: any) => (Array.isArray(data?.data) ? (data.data as unknown[]) : []).map(nagetResult).filter((r): r is SearchResult => !!r);
+    // What the searches took of the allowance, as each answer's receipt says.
+    let charged: number | undefined;
+    const results = (data: any) => {
+      const c = num(data?.credits?.charged_credits);
+      if (c !== undefined) charged = (charged ?? 0) + c;
+      return (Array.isArray(data?.data) ? (data.data as unknown[]) : []).map(nagetResult).filter((r): r is SearchResult => !!r);
+    };
     const read = ctx.read ? await ctx.read(q).catch(() => null) : null;
     if (read) {
       try {
         const found = results(await call(ctx, '/v1/web-index/search', nagetRequest(read), timeout));
         // Filters read from the words can rule everything out ("PDF annual reports" as SEC filings, which are not
         // PDFs): then the words as written answer instead.
-        if (found.length) return { results: found, searched: read };
+        if (found.length) return { results: found, searched: read, charged };
       } catch (e) {
         // Naget refused the filters that were read: search the words as written instead.
         if (!(e instanceof SearchError && e.kind === 'invalid')) throw e;
       }
     }
-    return { results: results(await call(ctx, '/v1/web-index/search', nagetRequest(q), timeout)) };
+    const found = results(await call(ctx, '/v1/web-index/search', nagetRequest(q), timeout));
+    return { results: found, charged };
   },
 };
 
