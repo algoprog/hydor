@@ -764,7 +764,9 @@ ipcMain.handle('hydor:default-browser-make', async (e) => {
 // The ad blocker (adblock.cjs) is a package of the server's (its folder is known once the server is, hence a function) and keeps
 // its lists in the app's data folder; it starts with your own browsing's browser.
 const adblock = { dir: path.join(app.getPath('userData'), 'adblock'), modulePath: () => path.join(serverDir(), 'node_modules', '@ghostery', 'adblocker-electron') };
-browser = createBrowser({ log: browserLog, toServer, mainWindow: () => win, fromOwnPage: fromThisMachine, ext: extensions, adblock, openLink, isDefault: () => defaultBrowser.isDefault() });
+// Site tweaks and clean search results (tweaks.cjs) keep their frame preload in the app's data folder.
+const tweaks = { dir: path.join(app.getPath('userData'), 'tweaks') };
+browser = createBrowser({ log: browserLog, toServer, mainWindow: () => win, fromOwnPage: fromThisMachine, ext: extensions, adblock, tweaks, openLink, isDefault: () => defaultBrowser.isDefault() });
 browser.registerIpc();
 // "Show in Finder / File Explorer / folder": a file or folder of this computer, selected in the system's file manager.
 createReveal({ fromOwnPage: fromThisMachine }).registerIpc();

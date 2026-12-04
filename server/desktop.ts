@@ -12,6 +12,8 @@
 import crypto from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
+import type { SerpLayout } from '../shared/serp.ts';
+import type { CompiledTweak, TweakHealthReport } from '../shared/tweaks.ts';
 import type { NotifyEvent } from '../shared/types.ts';
 import type { Show } from './computer/plan.ts';
 
@@ -180,6 +182,18 @@ export type ToDesktop =
   | { type: 'browser-permission-answer'; conn: string; id: string; allow: boolean }
   /** The settings for your own browsing: the ad blocker (on or off, the sites where ads are allowed: hosts, and the filter lists to build it from: `adLists`, each with its id and urls), dark pages, autoplay, the default page zoom and spell checking. Sent at each change and once when that browser starts. */
   | { type: 'browser-prefs'; adblock: boolean; allowAds: string[]; cookieBanners: boolean; adLists: { id: string; urls: string[] }[]; darkPages: boolean; darkExcept: string[]; autoplay: boolean; zoom: number; spellcheck: boolean }
+  /**
+   * The index of site tweaks and clean search results (desktop/tweaks.cjs): the tweaks that are on, each compiled and checked, the switches
+   * (Run site tweaks; the sites whose tweaks are off) and, for search engines, their layouts with the person's two lists of sites. Sent at each
+   * change and once when your browser starts.
+   */
+  | {
+      type: 'browser-tweaks';
+      on: boolean;
+      offSites: string[];
+      tweaks: CompiledTweak[];
+      serp: { layouts: SerpLayout[]; never: string[]; first: string[]; hideAi: boolean; hideSponsored: boolean } | null;
+    }
   /** Clear a profile's browsing data (Clear browsing data…): its cookies and site data, and cached files, from `since` (ms) on, or all of it. */
   | { type: 'browser-clear'; profile: string; cookies: boolean; cache: boolean; history?: boolean; since?: number };
 
@@ -201,6 +215,8 @@ export type FromDesktop =
   | { type: 'browser-input'; conn: string; target: string; typed?: boolean }
   /** An extension opened a tab of your own browsing or asked to switch to one: it becomes the tab you see. */
   | { type: 'browser-front'; conn: string; target: string }
+  /** What your tabs counted for site tweaks and search layouts: numbers only, from tabs that are not private (server/browser/tweaks-health.ts). */
+  | { type: 'browser-tweak-health'; reports: TweakHealthReport[] }
   /** A page of your own browsing asks for a permission (camera, microphone, location…): the app waits for `browser-permission-answer`. */
   | { type: 'browser-permission'; conn: string; target: string; id: string; permission: string; origin: string; media?: string[] };
 

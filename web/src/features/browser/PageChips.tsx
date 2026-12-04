@@ -1,8 +1,9 @@
 // The address bar's chips about the page in front (chips.ts says which two show): Simpler words and its level while it is
-// on, Paper on a page that is a paper, and the price of a product you have seen change or watch (Prices.tsx). Simplify
-// words and the price open a popover of their own, under the chip, or under the padlock when the chip is listed there
-// instead; Paper opens the column beside the page (right-click it: Never on this site). On a narrow bar the price is only
-// listed under the padlock.
+// on, "N hidden" on a search results page with results hidden (SearchResults.tsx), Paper on a page that is a paper, and the
+// price of a product you have seen change or watch (Prices.tsx). Simplify words and the price open a popover of their own,
+// under the chip, or under the padlock when the chip is listed there instead; Paper opens the column beside the page
+// (right-click it: Never on this site); "N hidden" shows the hidden results, and hides them again. On a narrow bar the
+// price is only listed under the padlock. A private tab has only "N hidden".
 import { createRef, useEffect, useMemo, useState, type ReactNode, type RefObject } from 'react';
 import { create } from 'zustand';
 import { ChevronRight, EyeOff, Feather, GraduationCap } from 'lucide-react';
@@ -12,9 +13,11 @@ import { usePrefs } from './browsing';
 import { arbitrate, neverOn, type ChipRank } from './chips';
 import { neverPaperHere, paperHost, pressPaper } from './Paper';
 import { productChip, ProductPopover, useProduct } from './Prices';
+import { toggleSerpReveal, useSerpHidden } from './SearchResults';
+import { LOCALE } from '../../i18n/locale';
 import { LEVEL_LABEL, SimplifyPopover } from './Simplify';
 
-export type ChipId = 'simplify' | 'paper' | 'price';
+export type ChipId = 'simplify' | 'serp' | 'paper' | 'price';
 
 export interface Chip {
   id: ChipId;
@@ -24,6 +27,12 @@ export interface Chip {
   label: ReactNode;
   /** Its icon is drawn only in the list under the padlock. */
   listIcon?: boolean;
+  /** Its words in that list, where they differ. */
+  listLabel?: ReactNode;
+  /** What a narrow bar still shows of it beside its icon. */
+  short?: ReactNode;
+  /** A switch, and whether it is on (the others open something). */
+  pressed?: boolean;
   /** What it is called, where its words alone don't say. */
   name?: string;
   /** Working: its icon pulses. */
@@ -38,9 +47,13 @@ export const useChipUI = create<{ open: ChipId | null }>(() => ({ open: null }))
 export const openChip = (id: ChipId | null) => useChipUI.setState({ open: id });
 
 
-/** The chips the page in front offers, none for a private tab. */
-export function pageChips(tab: BrowserTab | undefined, never: string[] = [], price: ReturnType<typeof productChip> = null): Chip[] {
-  if (!tab || tab.private) return [];
+/** The chips the page in front offers; a private tab only what records nothing ("N hidden"). */
+export function pageChips(tab: BrowserTab | undefined, never: string[] = [], price: ReturnType<typeof productChip> = null, serp: ReturnType<typeof useSerpHidden> = null): Chip[] {
+  if (!tab) return [];
+  const hidden: Chip[] = serp
+    ? [{ id: 'serp', rank: 'page', icon: <EyeOff size={12} />, label: <span className="tnum">{serp.hidden.toLocaleString(LOCALE)} hidden</span>, listLabel: <span>{serp.action}</span>, short: serp.hidden.toLocaleString(LOCALE), name: serp.action, pressed: serp.revealed, tone: 'plain' }]
+    : [];
+  if (tab.private) return hidden;
   const out: Chip[] = [];
   const t = tab.translation;
   if (t?.kind === 'simplify')
@@ -56,6 +69,7 @@ export function pageChips(tab: BrowserTab | undefined, never: string[] = [], pri
       busy: t.state === 'translating',
       failed: t.state === 'failed',
     });
+  out.push(...hidden);
   if (tab.paper && !neverOn(paperHost(tab.url), never)) out.push({ id: 'paper', rank: 'page', icon: <GraduationCap size={12} />, label: <span data-i18n="paper">Paper</span> });
   if (price) out.push({ id: 'price', rank: 'page', icon: price.icon, listIcon: !price.inBar, label: price.label, name: 'Price', tone: price.drop ? 'good' : 'plain' });
   return out;
@@ -65,23 +79,25 @@ export function pageChips(tab: BrowserTab | undefined, never: string[] = [], pri
 function usePageChips(tab: BrowserTab, compact?: boolean) {
   const never = usePrefs((s) => s.prefs?.paperNeverSites);
   const product = useProduct(tab);
-  const all = pageChips(tab, never ?? [], productChip(product.state));
+  const serp = useSerpHidden(tab);
+  const all = pageChips(tab, never ?? [], productChip(product.state), serp);
   // A narrow bar has no room for a price.
   const { shown, rest } = arbitrate(all.filter((c) => !(compact && c.id === 'price')));
   return { shown, rest: [...rest, ...all.filter((c) => compact && c.id === 'price')], product };
 }
 
-/** A chip pressed: Paper opens the column beside the page, the others their popover. */
+/** A chip pressed: Paper opens the column beside the page, "N hidden" shows or hides the results, the others open their popover. */
 function press(tab: BrowserTab, id: ChipId, open: boolean) {
-  if (id !== 'paper') return openChip(open ? null : id);
+  if (id !== 'paper' && id !== 'serp') return openChip(open ? null : id);
   openChip(null);
-  pressPaper(tab);
+  if (id === 'serp') toggleSerpReveal(tab.id);
+  else pressPaper(tab);
 }
 
 export function PageChips({ tab, lock, compact }: { tab: BrowserTab; lock: RefObject<HTMLButtonElement | null>; compact?: boolean }) {
   const open = useChipUI((s) => s.open);
   const { shown, product } = usePageChips(tab, compact);
-  const refs = useMemo(() => ({ simplify: createRef<HTMLButtonElement>(), paper: createRef<HTMLButtonElement>(), price: createRef<HTMLButtonElement>() }), []);
+  const refs = useMemo(() => ({ simplify: createRef<HTMLButtonElement>(), serp: createRef<HTMLButtonElement>(), paper: createRef<HTMLButtonElement>(), price: createRef<HTMLButtonElement>() }), []);
   // The price popover is about one page: it closes when the tab or its address changes.
   useEffect(() => {
     if (useChipUI.getState().open === 'price') openChip(null);
@@ -97,9 +113,10 @@ export function PageChips({ tab, lock, compact }: { tab: BrowserTab; lock: RefOb
           key={c.id}
           ref={refs[c.id]}
           type="button"
-          aria-expanded={c.id === 'paper' ? undefined : open === c.id}
+          aria-expanded={c.id === 'paper' || c.id === 'serp' ? undefined : open === c.id}
+          aria-pressed={c.pressed}
           aria-label={c.name}
-          title={c.id === 'paper' ? tab.paper?.title || undefined : undefined}
+          title={c.id === 'paper' ? tab.paper?.title || undefined : c.id === 'serp' ? c.name : undefined}
           onClick={() => press(tab, c.id, open === c.id)}
           onContextMenu={
             c.id === 'paper'
@@ -115,9 +132,15 @@ export function PageChips({ tab, lock, compact }: { tab: BrowserTab; lock: RefOb
             'mx-0.5 flex h-6 min-w-0 shrink items-center gap-1 rounded-full px-2 text-[11.5px] font-medium whitespace-nowrap',
             c.failed ? 'bg-bg-3 text-err' : c.tone === 'good' ? 'bg-ok/15 text-ok' : c.tone === 'plain' ? 'tnum bg-bg-3 text-fg-2 hover:text-fg' : 'bg-accent-soft text-accent hover:brightness-110',
             c.id === 'price' && 'max-w-[220px]',
+            c.pressed && 'text-fg ring-1 ring-line-2 ring-inset',
           )}
         >
           {!c.listIcon && <span className={cx('flex shrink-0', c.busy && 'animate-pulse')}>{c.icon}</span>}
+          {compact && c.short !== undefined && (
+            <span aria-hidden translate="no" className="tnum">
+              {c.short}
+            </span>
+          )}
           <span className={cx('min-w-0 truncate', compact && 'sr-only')}>{c.label}</span>
         </button>
       ))}
@@ -153,8 +176,8 @@ export function MoreChips({ tab, compact, onPick }: { tab: BrowserTab; compact?:
           className="flex w-full items-center gap-2.5 rounded-lg px-1 py-1 text-left text-[13px] text-fg-2 hover:bg-bg-3"
         >
           <span className="flex w-[15px] shrink-0 justify-center text-fg-3">{c.icon}</span>
-          <span className="min-w-0 flex-1 truncate">{c.label}</span>
-          <ChevronRight size={14} className="shrink-0 text-fg-3" />
+          <span className="min-w-0 flex-1 truncate">{c.listLabel ?? c.label}</span>
+          {c.pressed === undefined && <ChevronRight size={14} className="shrink-0 text-fg-3" />}
         </button>
       ))}
     </div>

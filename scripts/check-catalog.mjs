@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Checks every app in catalog/connections/ against catalog/schema.json and the rules the app relies on
 // (file named after the id, ids unique, placeholders declared, keys never in an address or a command
-// line, icons safe). With --probe it also asks each server how it answers: a remote one is sent an MCP
+// line, icons safe), and every search engine's layout in catalog/search-layouts/ against its schema.json
+// (file named after the engine, match patterns and regular expressions that compile, selectors that
+// cannot close a style rule, redirect links that name a parameter). With --probe it also asks each server how it answers: a remote one is sent an MCP
 // initialize (and its sign-in is looked up for OAuth apps), a local one's package is looked up on npm
 // or PyPI. Nothing is installed or run.
 //
@@ -14,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = path.join(ROOT, 'catalog', 'connections');
+const LAYOUTS = path.join(ROOT, 'catalog', 'search-layouts');
 const schema = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog', 'schema.json'), 'utf8'));
 const argv = process.argv.slice(2);
 const PROBE = argv.includes('--probe');
@@ -271,10 +274,72 @@ for (const f of files) {
   apps.push(a);
 }
 
+// ---- search engines' layouts ----------------------------------------------------------------------------
+
+/** A selector goes into a style sheet and into querySelector: nothing that could close a rule or start another (shared/serp.ts safeSelector). */
+const safeSelector = (x) => typeof x === 'string' && x.length > 0 && x.length <= 400 && !/[{};<]|\/\*|\*\/|\\0/.test(x) && !/^\s*@/.test(x);
+const regexOk = (x) => {
+  try {
+    new RegExp(x);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+function layoutRules(l, file) {
+  const errs = [];
+  if (path.basename(file, '.json') !== l.engine) errs.push(`the file should be named ${l.engine}.json`);
+  (l.pages ?? []).forEach((p, i) => {
+    const at = `pages[${i}]`;
+    for (const sel of [...(p.ai ?? []), ...(p.sponsored ?? [])]) if (!safeSelector(sel)) errs.push(`${at}: "${sel}" is not a safe selector (no braces, semicolons, comments or @ rules)`);
+    if (p.exclude !== undefined && !regexOk(p.exclude)) errs.push(`${at}.exclude: not a regular expression`);
+    (p.results ?? []).forEach((r, j) => {
+      const ra = `${at}.results[${j}]`;
+      if (!safeSelector(r.root)) errs.push(`${ra}.root: not a safe selector`);
+      if (r.title !== undefined && !safeSelector(r.title)) errs.push(`${ra}.title: not a safe selector`);
+      (r.url ?? []).forEach((s, k) => {
+        if (!safeSelector(typeof s === 'string' ? s : s.selector)) errs.push(`${ra}.url[${k}]: not a safe selector`);
+      });
+      if (r.unwrap && !regexOk(r.unwrap.match)) errs.push(`${ra}.unwrap.match: not a regular expression`);
+      if (r.unwrap && r.unwrap.skip !== undefined && !(r.unwrap.skip >= 0 && r.unwrap.skip <= 8)) errs.push(`${ra}.unwrap.skip: a small whole number`);
+    });
+    // The same address twice in one page, or the same selector twice in a list, is a copy mistake.
+    for (const [name, list] of [['ai', p.ai ?? []], ['sponsored', p.sponsored ?? []]]) if (new Set(list).size !== list.length) errs.push(`${at}.${name}: has repeats`);
+  });
+  return errs;
+}
+
+let layoutCount = 0;
+if (fs.existsSync(LAYOUTS)) {
+  const lschema = JSON.parse(fs.readFileSync(path.join(LAYOUTS, 'schema.json'), 'utf8'));
+  const engines = new Map();
+  for (const f of fs.readdirSync(LAYOUTS).filter((x) => x.endsWith('.json') && x !== 'schema.json').sort()) {
+    layoutCount++;
+    let l;
+    try {
+      l = JSON.parse(fs.readFileSync(path.join(LAYOUTS, f), 'utf8'));
+    } catch (e) {
+      console.log(`✗ search-layouts/${f}: not JSON (${e.message})`);
+      bad++;
+      continue;
+    }
+    const errs = [];
+    validate(lschema, l, l.engine ?? f, errs);
+    errs.push(...layoutRules(l, f));
+    if (engines.has(l.engine)) errs.push(`the engine ${l.engine} is also in ${engines.get(l.engine)}`);
+    engines.set(l.engine, f);
+    if (errs.length) {
+      bad++;
+      console.log(`✗ search-layouts/${f}\n${[...new Set(errs)].map((e) => `    ${e}`).join('\n')}`);
+    }
+  }
+}
+
 const byCat = {};
 for (const a of apps) byCat[a.category] = (byCat[a.category] ?? 0) + 1;
 if (!JSON_OUT) {
-  console.log(`\n${files.length} apps, ${bad ? `${bad} with problems` : 'all fine'}${warned ? `, ${warned} with notes` : ''}.`);
+  console.log(`\n${files.length} apps and ${layoutCount} search layouts, ${bad ? `${bad} with problems` : 'all fine'}${warned ? `, ${warned} with notes` : ''}.`);
   console.log(Object.entries(byCat).sort((x, y) => y[1] - x[1]).map(([c, n]) => `${c} ${n}`).join(' · '));
   console.log(`remote ${apps.filter((a) => a.server?.transport !== 'stdio').length} · local ${apps.filter((a) => a.server?.transport === 'stdio').length} · verified ${apps.filter((a) => a.verified).length} · not checked yet ${apps.filter((a) => !a.verified).length}`);
 }

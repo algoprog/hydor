@@ -431,7 +431,9 @@ agents that speak ACP and take MCP servers.
     browser downloads is kept in a list too (name, where it was saved, where it came from; the last 5,000), cleared with
     the history, the files staying where they are.
   - **Browser settings**: home page (**Use the current page**), search engine, **Search shortcuts** (`yt`, `wiki`, `gh`,
-    `scholar`, `arxiv` and `hf` at first; add your own, up to 50, with %s where your words go), search suggestions, **Ads** (**Block ads and
+    `scholar`, `arxiv` and `hf` at first; add your own, up to 50, with %s where your words go), search suggestions, **Search results** (**Hide AI overviews**, **Hide sponsored results**, the lists **Never show these sites** and **Show these sites first** with **Import** and **Export**,
+    the two switches that leave those sites out of agents' web searches and the address bar's suggestions, each engine's layout with **Update now**), **Site tweaks** (**Run site tweaks**),
+    **Ads** (**Block ads and
     trackers**, **Hide cookie banners**, **Filter lists** with **Update now**, **Lists for sites in other languages**,
     **Stricter blocking**, **Hide annoyances**, **Sites where ads are allowed**, **Statistics**), **Translation** (what to translate into, the offer, languages to always or never
     translate, sites never translated), **Pages** (**Page zoom**, **Check spelling**, **Dark pages**, **Sites shown as they are**, **Put unused tabs to sleep** (after how long, and the
@@ -452,6 +454,16 @@ agents that speak ACP and take MCP servers.
     hosts or sites, and clearing history forgets the sites. An extension's own request blocking may not run while it is
     on. **Hide cookie banners** (on at first, with the blocker on) adds EasyList's cookie notice list: it hides a notice
     and does not answer it, and allowing ads on a site shows its notice again.
+  - **Clean search results**: on a results page of Google, Bing, DuckDuckGo, Brave, Ecosia and Startpage, right-click a result for
+    **Never show this site** or **Show this site first** (a note with **Undo**); the sites you never show are hidden before the
+    page is first drawn, a chip in the address bar says **3 hidden** and shows them dimmed in place when pressed, and sites you trust move
+    up when the results share one list. **Hide AI overviews** (searches from the address bar go to Google's Web filter, other
+    engines' AI boxes are hidden) and **Hide sponsored results** work from a small layout file for each engine, which ships with the app
+    and is fetched again now and then (**May be out of date**, **Update now**). The lists import a uBlacklist list as it is and export as text, up
+    to 5,000 sites. Two switches, off at first, also leave the blocked sites out of agents' web searches (agents are told only how many results
+    were left out) and out of the address bar's suggestions (bookmarks and open tabs stay). It runs in your tabs, private ones too
+    (nothing is recorded there, and the two menu items are absent), uses no model and sends nothing. It shares its machinery with other
+    **site tweaks**: **Run site tweaks** turns them all off, and the padlock's **Tweaks on this site** switches them off for a site.
   - **Private tabs** (Ctrl/⌘+Shift+N, **New private tab** in the ⋯ menu and the tab column, **Open link in private tab**,
     `/browser?private=1`): a purple **Private** section in the tab column and a **Private** chip in the address bar.
     Their sign-ins, cookies, site data and cache are kept apart, in memory, and forgotten when the last private tab

@@ -232,7 +232,7 @@ You don’t have to know where an option lives: type what you want in the search
 - [**Default browser**](/settings?s=browser&find=Default%20browser): Whether Hydor is your computer’s default browser, so links from your mail and other apps open in a tab here, with Make default (desktop app).
 - [**Bookmarks**](/settings?s=browser&find=Bookmarks): Yours, with those from the other browsers on this computer.
 - [**Extensions**](/settings?s=browser&find=Extensions): Chrome extensions, in the desktop app.
-- [**Browser settings**](/settings?s=browser&find=Browser%20settings): Home page, search engine, search shortcuts, page zoom, spell checking, translation, dark pages, putting unused tabs to sleep, the sites without the Paper chip, ad blocker with its filter lists, languages and sites where ads are allowed, history and clearing what it kept.
+- [**Browser settings**](/settings?s=browser&find=Browser%20settings): Home page, search engine, search shortcuts, search results (sites to hide or show first, AI overviews, sponsored results), page zoom, spell checking, translation, dark pages, putting unused tabs to sleep, the sites without the Paper chip, ad blocker with its filter lists, languages and sites where ads are allowed, history and clearing what it kept.
 
 ### Computer use
 

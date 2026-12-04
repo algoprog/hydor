@@ -10,6 +10,7 @@ import http from 'node:http';
 import path from 'node:path';
 import Fastify from 'fastify';
 import { BROWSING_KEY, inTabOrder, PAGE_ZOOMS, READER_DEFAULTS, SEARCH_SHORTCUTS, type BrowserPermissionAsk } from '../../shared/browser.ts';
+import { SERP_DEFAULTS } from '../../shared/serp.ts';
 import { CONSOLE_ID } from '../agents/acp.ts';
 import { HttpError } from '../auth.ts';
 import { openDb, type DB } from '../db.ts';
@@ -54,7 +55,7 @@ const check = async (name: string, fn: () => Promise<void> | void) => {
 };
 const refused = (status: number, re: RegExp) => (e: unknown) => e instanceof HttpError && e.status === status && re.test(e.message);
 /** The settings that came with private tabs and the new browser settings, as they are before you change any (the app in English). */
-const NEWER = { shortcuts: SEARCH_SHORTCUTS, zoom: 1, spellcheck: true, cookieBanners: true, adLists: [], translateTo: 'en', translateOffer: true, translateAlways: [], translateNever: [], translateNeverSites: [], darkPages: false, darkExcept: [], autoplay: false, importOffered: false, defaultOffer: DEFAULT_OFFER, sleepTabs: false, sleepAfter: 30, sleepNever: [], reader: READER_DEFAULTS, paperNeverSites: [] };
+const NEWER = { shortcuts: SEARCH_SHORTCUTS, zoom: 1, spellcheck: true, cookieBanners: true, adLists: [], translateTo: 'en', translateOffer: true, translateAlways: [], translateNever: [], translateNeverSites: [], darkPages: false, darkExcept: [], autoplay: false, importOffered: false, defaultOffer: DEFAULT_OFFER, sleepTabs: false, sleepAfter: 30, sleepNever: [], reader: READER_DEFAULTS, paperNeverSites: [], serp: SERP_DEFAULTS, siteTweaks: true, tweaksOffSites: [] };
 
 async function main() {
   // ---- the address bar ----

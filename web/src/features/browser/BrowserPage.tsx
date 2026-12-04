@@ -71,6 +71,7 @@ import { PaperModePanel, usePaperUI } from './Paper';
 import { toggleBookmark } from './BookmarkBar';
 import { BookmarksPanel } from './Bookmarks';
 import { keepPicture } from './pictures';
+import { serpSiteCommand } from './SearchResults';
 import { folderStill, SaveButton, useSavePlace } from './SaveButton';
 import {
   activeTab,
@@ -829,6 +830,8 @@ function OwnBrowser() {
           openChip('simplify');
         } else if (c.cmd === 'translate-text') {
           openTranslateText(c.text, c.url);
+        } else if (c.cmd === 'serp-site') {
+          void serpSiteCommand(c.site, c.mode);
         }
       }),
     [],
