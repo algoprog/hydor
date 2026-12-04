@@ -8,8 +8,10 @@ import type { BookmarkNode } from '../../shared/browser.ts';
 import type { FoundBrowsing } from '../../shared/find.ts';
 import type { DB } from '../db.ts';
 import { searchChats } from './ai-sites/store.ts';
+import { searchReads } from './reads/search.ts';
 import { loadBookmarks } from './bookmarks.ts';
 import { downloadsByIds, listDownloads } from './downloads.ts';
+import { fuse } from './fuse.ts';
 import { historyByIds, searchHistory } from './history.ts';
 import { browsingAlike, type BrowsingKind } from './meaning.ts';
 
@@ -17,8 +19,6 @@ import { browsingAlike, type BrowsingKind } from './meaning.ts';
 const TOP = 8;
 /** Pages asked of meaning, in all, before each kind keeps its best. */
 const ALIKE = 60;
-const RRF_K = 8;
-const RRF_MEANING = 0.8;
 
 const words = (q: string) => q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
 const plain = (url: string) => url.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '');
@@ -34,30 +34,26 @@ function folderOf(nodes: Map<string, BookmarkNode>, b: BookmarkNode): string {
   return names.join(' › ');
 }
 
-/** The rank-fused order of ids: by words (given in order) and by meaning (given in order). */
-function fuse(byWords: string[], byMeaning: string[]): string[] {
-  const score = new Map<string, number>();
-  byWords.forEach((id, i) => score.set(id, (score.get(id) ?? 0) + 1 / (RRF_K + i)));
-  byMeaning.forEach((id, i) => score.set(id, (score.get(id) ?? 0) + RRF_MEANING / (RRF_K + i)));
-  const first = new Map([...byWords, ...byMeaning].map((id, i) => [id, i]));
-  return [...score.keys()].sort((a, b) => score.get(b)! - score.get(a)! || first.get(a)! - first.get(b)!);
-}
-
 export interface BrowsingFind {
   /** The query's vector when the caller has it (the search box asked the model once for all it finds by meaning); null: meaning cannot answer now; left out: ask. */
   vector?: Float32Array | null;
   kinds?: BrowsingKind[];
   now?: number;
+  /** Results of each kind (8 for the search box); the offline test of Remember what pages say asks for ten. */
+  top?: number;
+  /** The least cosine similarity of an item and the query that counts as alike (the default: browsingAlike's). */
+  min?: number;
 }
 
 /** The history, bookmarks and downloads for the words, each kind's best few, by words and meaning together. */
 export async function findBrowsing(db: DB, q: string, o: BrowsingFind = {}): Promise<FoundBrowsing[]> {
   const text = q.trim();
   if (!text) return [];
-  const want = new Set<BrowsingKind>(o.kinds ?? ['history', 'bookmark', 'download', 'chat']);
+  const want = new Set<BrowsingKind>(o.kinds ?? ['history', 'bookmark', 'download', 'chat', 'passage']);
   const now = o.now ?? Date.now();
   // The AI chats search their own exchanges (ai-sites/store.ts).
-  const alike = await browsingAlike(db, text, [...want].filter((k) => k !== 'chat'), { limit: ALIKE, vector: o.vector, waitMs: 0 });
+  const top = o.top ?? TOP;
+  const alike = await browsingAlike(db, text, [...want].filter((k) => k !== 'chat' && k !== 'passage'), { limit: Math.max(ALIKE, top * 4), vector: o.vector, waitMs: 0, ...(o.min !== undefined ? { min: o.min } : {}) });
   const meaning = (k: BrowsingKind) => alike.filter((a) => a.kind === k).map((a) => a.ref);
   const out: FoundBrowsing[] = [];
 
@@ -66,7 +62,7 @@ export async function findBrowsing(db: DB, q: string, o: BrowsingFind = {}): Pro
     const ids = fuse(
       hits.map((h) => String(h.id)),
       meaning('history'),
-    ).slice(0, TOP);
+    ).slice(0, top);
     const byId = new Map(hits.map((h) => [String(h.id), h]));
     for (const e of ids.map((id) => byId.get(id) ?? historyByIds(db, [Number(id)])[0]).filter(Boolean))
       out.push({ kind: 'history', id: String(e!.id), title: e!.title || plain(e!.url), url: e!.url, at: e!.at, visits: e!.visits });
@@ -80,7 +76,7 @@ export async function findBrowsing(db: DB, q: string, o: BrowsingFind = {}): Pro
     const ids = fuse(
       mine.map((n) => n.id),
       meaning('bookmark'),
-    ).slice(0, TOP);
+    ).slice(0, top);
     for (const n of ids.map((id) => byId.get(id)).filter((n): n is BookmarkNode => !!n && !!n.url))
       out.push({ kind: 'bookmark', id: n.id, title: n.title || plain(n.url!), url: n.url, at: n.addedAt, folder: folderOf(byId, n) });
   }
@@ -90,7 +86,7 @@ export async function findBrowsing(db: DB, q: string, o: BrowsingFind = {}): Pro
     const ids = fuse(
       hits.map((h) => String(h.id)),
       meaning('download'),
-    ).slice(0, TOP);
+    ).slice(0, top);
     const byId = new Map(hits.map((h) => [String(h.id), h]));
     for (const e of ids.map((id) => byId.get(id) ?? downloadsByIds(db, [Number(id)])[0]).filter(Boolean))
       out.push({ kind: 'download', id: String(e!.id), title: e!.name, ...(e!.url ? { url: e!.url } : {}), ...(e!.path ? { path: e!.path } : {}), at: e!.at, failed: e!.failed });
@@ -99,5 +95,8 @@ export async function findBrowsing(db: DB, q: string, o: BrowsingFind = {}): Pro
   if (want.has('chat'))
     for (const c of await searchChats(db, text, { limit: TOP, vector: o.vector, waitMs: 0 }))
       out.push({ kind: 'chat', id: String(c.id), title: c.title, ...(c.url ? { url: c.url } : {}), at: c.updatedAt, site: chatSiteName(c.site), line: c.line });
+  // The pages you read, by the passages of what they said (reads/search.ts): only while Remember what pages say is on.
+  if (want.has('passage'))
+    for (const r of await searchReads(db, text, { limit: TOP, vector: o.vector, waitMs: 0 })) out.push({ kind: 'page', id: String(r.id), title: r.title || plain(r.url), url: r.url, at: r.readAt, line: r.line });
   return out;
 }

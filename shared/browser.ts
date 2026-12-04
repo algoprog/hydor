@@ -6,6 +6,7 @@ import type { PageHighlight } from './highlights.ts';
 import type { AgentPointer } from './pointer.ts';
 import type { SerpSettings } from './serp.ts';
 import type { TabForm } from './page-forms.ts';
+import type { SeenLevel, TabSeen } from './seen.ts';
 import type { SimplifyLevel, TabPaper, TabReading, TabTerms } from './reading.ts';
 
 /** One tab of a session's browser. */
@@ -47,6 +48,8 @@ export interface BrowserTab {
   paper?: TabPaper;
   /** Its page has a long form (server/browser/forms-offer.ts): the address bar offers Fill this form. */
   form?: TabForm;
+  /** Its page is close to something of yours (server/browser/seen/watch.ts): the address bar's You've seen this before chip. */
+  seen?: TabSeen;
 }
 
 /** A page's translation in your own browsing (server/browser/translate.ts). */
@@ -647,6 +650,14 @@ export interface BrowsingPrefs {
   serp: SerpSettings;
   /** The most characters Add what Hydor knows may put into an AI site's message box (shared/ai-sites.ts). */
   aiBlockChars: number;
+  /** Show "You've seen this before": a chip when a page is close to your notes, documents, wiki or highlights, found on this computer (server/browser/seen/). Off at first. */
+  seenBefore: boolean;
+  /** How much of it shows: fewer, as shipped, or more (every threshold moves a step or two). */
+  seenLevel: SeenLevel;
+  /** Remember what pages say: the words of pages you read are kept on this computer, so the address bar and the search box find a page by what it said (server/browser/reads/). Off at first. */
+  rememberPages: boolean;
+  /** Sites you added to the list of sites never remembered (hosts, without www.), beside the list that ships with the app. */
+  rememberNever: string[];
   /** Run site tweaks: the small changes kept for a site (Change this site…) apply to its pages. On at first. */
   siteTweaks: boolean;
   /** Sites whose tweaks are off (Tweaks on this site in the padlock's popover; a site covers its subdomains). */
@@ -787,6 +798,8 @@ export interface HistoryEntry {
   /** How many times you visited it, and typed its address. */
   visits: number;
   typed: number;
+  /** The text of the page is kept (Remember what pages say): its ⋯ menu has Forget this page's text. */
+  kept?: true;
 }
 
 /** A few of each list your own browser keeps, for the Browser's All (desktop app): how many each holds (or match the words) and its first few. */
@@ -816,6 +829,8 @@ export type Suggestion =
   | { kind: 'history' | 'bookmark' | 'url'; url: string; title?: string; meaning?: true }
   /** One of your open tabs: switch to it. */
   | { kind: 'tab'; url: string; title?: string; tab: string }
+  /** A page you read, found by a passage of what it said (Remember what pages say): its title with the line that matched, and when you read it. */
+  | { kind: 'page'; url: string; title?: string; passage: string; readAt: number }
   /** Words to search with your search engine. */
   | { kind: 'search'; text: string };
 

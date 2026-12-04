@@ -32,7 +32,7 @@ import { loadGuide } from '../guide/state';
 import { startHandsFree } from '../voice/HandsFree';
 import { formatOf, MEDIA_LABELS, pageKind, type Visual } from './visuals';
 
-export type Group = 'Settings' | 'Go to' | 'Actions' | 'Guide' | 'Sessions' | 'In messages' | 'Memory' | 'Projects' | 'Apps' | 'Scheduled tasks' | 'Agents' | 'Skills' | 'Plugins' | 'Connections' | 'Pages' | 'Images, videos and audio' | 'Themes' | 'Files' | 'History' | 'Bookmarks' | 'Downloads' | 'AI chats';
+export type Group = 'Settings' | 'Go to' | 'Actions' | 'Guide' | 'Sessions' | 'In messages' | 'Memory' | 'Projects' | 'Apps' | 'Scheduled tasks' | 'Agents' | 'Skills' | 'Plugins' | 'Connections' | 'Pages' | 'Images, videos and audio' | 'Themes' | 'Files' | 'History' | 'Bookmarks' | 'Downloads' | 'AI chats' | 'Pages you read';
 
 export interface Entry extends Findable {
   id: string;

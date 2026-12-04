@@ -7,6 +7,9 @@ import type { BookmarkNode, BrowserView, BrowsingPrefs, HistoryEntry, HistoryImp
 import type { DB } from '../db.ts';
 import { warmMeaning } from '../memory/embed.ts';
 import { browsingAlike, dropVectors, sweepHistoryVectors } from './meaning.ts';
+import { searchReadsStaged } from './reads/search.ts';
+import { dropReadsOfHistory, flushReadsLog, sweepReads } from './reads/store.ts';
+import { readsOn } from './reads/switch.ts';
 
 export const MAX_HISTORY = 20_000;
 const URL_MAX = 2000;
@@ -109,10 +112,14 @@ export function addVisit(db: DB, url: string, title: string, typed = false, now 
     if (n > MAX_HISTORY) {
       db.prepare('delete from browser_history where id in (select id from browser_history order by at asc, id asc limit ?)').run(n - MAX_HISTORY);
       sweepHistoryVectors(db);
+      sweepReads(db);
     }
     return { id: Number(r.lastInsertRowid), url: u, title: t, at: now, visits: 1, typed: typed ? 1 : 0 };
   });
-  return entry(go());
+  const made = entry(go());
+  // A trim inside the transaction left the write-ahead log for now: its words are not in it either.
+  flushReadsLog(db);
+  return made;
 }
 
 /** A page's title as it settles (not a new visit). */
@@ -155,7 +162,7 @@ export function mergeHistory(db: DB, pages: { url: string; title?: string; at: n
       if (t && when >= m.titleAt) (m.title = t), (m.titleAt = when);
     }
   }
-  return db.transaction((): HistoryImport => {
+  const done = db.transaction((): HistoryImport => {
     const last = (db.prepare('select coalesce(max(id), 0) as id from browser_history').get() as { id: number }).id;
     const find = db.prepare(`select ${COLS} from browser_history where url = ?`);
     const insert = db.prepare('insert into browser_history (url, title, hay, at, visits, typed) values (?, ?, ?, ?, ?, ?)');
@@ -184,11 +191,14 @@ export function mergeHistory(db: DB, pages: { url: string; title?: string; at: n
     if (n > MAX_HISTORY) {
       db.prepare('delete from browser_history where id in (select id from browser_history order by at asc, id asc limit ?)').run(n - MAX_HISTORY);
       sweepHistoryVectors(db);
+      sweepReads(db);
       // Only the pages that are still there count as added.
       added = (db.prepare('select count(*) as n from browser_history where id > ?').get(last) as { n: number }).n;
     }
     return { added, updated };
   })();
+  flushReadsLog(db);
+  return done;
 }
 
 /** `instr` tests for each word, to put after a `where`: all the words are in the title or the address. */
@@ -236,6 +246,8 @@ export function removeHistory(db: DB, id: number): boolean {
   table(db);
   const gone = db.prepare('delete from browser_history where id = ?').run(id).changes > 0;
   dropVectors(db, 'history', [String(id)]);
+  // The text of the page, its passages, words and vectors go with it.
+  dropReadsOfHistory(db, [id]);
   return gone;
 }
 
@@ -243,8 +255,9 @@ export function removeHistory(db: DB, id: number): boolean {
 export function clearHistory(db: DB, since?: number): number {
   table(db);
   const n = (since === undefined ? db.prepare('delete from browser_history').run() : db.prepare('delete from browser_history where at >= ?').run(since)).changes;
-  // No vector of a page that is cleared stays behind.
+  // No vector of a page that is cleared stays behind, nor the text of it.
   sweepHistoryVectors(db);
+  sweepReads(db);
   return n;
 }
 
@@ -459,6 +472,8 @@ const RRF_K = 8;
 const RRF_MEANING = 0.8;
 /** How many pages by meaning are asked for, and how long the model has to answer (the engine may take longer: it is not waited for either). */
 const MEANING_LIMIT = 20;
+/** The most pages shown by a passage of what they said, among the suggestions. */
+export const PAGE_PASSAGES = 2;
 const MEANING_WAIT_MS = 250;
 /** Meaning is asked for words: at least this many characters (the engine's own limit is the other end). */
 const MEANING_MIN_CHARS = 3;
@@ -574,6 +589,11 @@ export async function suggest(db: DB, o: SuggestInput): Promise<SuggestResult> {
   const wordsTyped = !!q && !o.address && !/^[a-z][a-z0-9+.-]*:/i.test(q) && q.length >= MEANING_MIN_CHARS && q.length <= 100;
   if (q) warmMeaning(db);
   const alikeP = wordsTyped ? browsingAlike(db, q, ['history', 'bookmark'], { limit: MEANING_LIMIT, waitMs: MEANING_WAIT_MS }).catch(() => []) : Promise.resolve([]);
+  // The pages you read are searched by what they said, at the same time (Remember what pages say, when it is on).
+  // The words' answer is there at once; meaning's is used when it arrives in time (the first search after a start reads the vectors in).
+  const readsOnNow = wordsTyped && readsOn(db);
+  const readsStaged = readsOnNow ? searchReadsStaged(db, q, { limit: PAGE_PASSAGES + 2, waitMs: MEANING_WAIT_MS }) : null;
+  const readsP = readsStaged ? readsStaged.full.catch(() => null) : Promise.resolve([]);
 
   // History matching, with its frecency.
   const w = wordTests(words);
@@ -635,7 +655,11 @@ export async function suggest(db: DB, o: SuggestInput): Promise<SuggestResult> {
   }
   // The best pages there is room for; then, when fewer than MIN_BOOKMARKS of them are bookmarks that hold the words and
   // more such bookmarks were found, the next best of those take the places of the last pages of your history.
-  const pages = ranked.slice(0, Math.max(0, room - items.length));
+  // Pages you read whose words match come after them, each with a line of the passage that matched (they take up to two places).
+  const read = ((await within(readsP, began, MEANING_WAIT_MS + 100, null)) ?? readsStaged?.words ?? []).filter((r) => !o.leaveOut?.(r.url));
+  const upTo = (room: number) => ranked.slice(0, Math.max(0, room));
+  const fromPassages = read.filter((r) => !upTo(room - items.length - Math.min(PAGE_PASSAGES, read.length)).some((c) => keyOf(c.url) === keyOf(r.url))).slice(0, PAGE_PASSAGES);
+  const pages = upTo(room - items.length - fromPassages.length);
   const marked = (c: Cand) => c.kind === 'bookmark' && !c.meaning;
   const wanted = Math.min(MIN_BOOKMARKS, ranked.filter(marked).length) - pages.filter(marked).length;
   for (const b of ranked.slice(pages.length).filter(marked).slice(0, Math.max(0, wanted))) {
@@ -645,6 +669,7 @@ export async function suggest(db: DB, o: SuggestInput): Promise<SuggestResult> {
     pages.push(b);
   }
   for (const c of pages) items.push(asItem(c));
+  for (const r of fromPassages) items.push({ kind: 'page', url: r.url, ...(r.title ? { title: r.title } : {}), passage: r.line, readAt: r.readAt });
   for (const text of searches) items.push({ kind: 'search', text });
   return { ...(inline ? { inline } : {}), items: items.slice(0, MAX_SUGGESTIONS) };
 }

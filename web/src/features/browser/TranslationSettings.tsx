@@ -9,6 +9,60 @@ import { Group, Row, Select } from '../settings/kit';
 import { savePrefs, usePrefs, zoomPercent } from './browsing';
 import { langChoice, langLabel } from './languages';
 import { LANG_OPTIONS } from './Translate';
+import { ReadsRows } from './ReadsSettings';
+import { useSeenSites, useSeenStats } from './Seen';
+import type { SeenLevel } from '@shared/seen';
+
+const SEEN_LEVELS: { value: SeenLevel; label: string }[] = [
+  { value: 'fewer', label: 'Show fewer' },
+  { value: 'default', label: 'As shipped' },
+  { value: 'more', label: 'Show more' },
+];
+
+/** Browser settings → Pages → Show "You've seen this before": the switch, how much shows, what it showed, and the sites with it off. */
+function SeenRows() {
+  const prefs = usePrefs((s) => s.prefs);
+  const on = !!prefs?.seenBefore;
+  const stats = useSeenStats(on);
+  const { sites, set } = useSeenSites(on);
+  if (!prefs) return null;
+  const off = (sites ?? []).filter((s) => !s.on);
+  const shownOn = (sites ?? []).filter((s) => s.on);
+  return (
+    <>
+      <Row
+        label="Show “You’ve seen this before”"
+        hint="A chip in the address bar when the page you are on is close to a note, a document, a wiki article or a highlight of yours. It is worked out on this computer, with no model and nothing sent, only shows strong matches, and never runs in a private tab, on search results or on sites that are never remembered."
+        control={<Switch on={on} label="Show “You’ve seen this before”" onChange={(v) => void savePrefs({ seenBefore: v })} />}
+      />
+      {on && (
+        <>
+          <Row
+            label="How many matches show"
+            control={<Select<string> label="How many matches show" value={prefs.seenLevel ?? 'default'} options={SEEN_LEVELS.map((l) => ({ value: l.value, label: l.label }))} onChange={(v) => void savePrefs({ seenLevel: v as SeenLevel })} width={160} />}
+          />
+          <Row label="What it showed">
+            <div className="text-[12.5px] text-fg-3">
+              {stats && stats.shown > 0 ? (
+                <span className="tnum">{tr(`Shown ${stats.shown} times, opened ${stats.opened}, not useful ${stats.dismissed}`)}</span>
+              ) : (
+                'Nothing yet'
+              )}
+            </div>
+          </Row>
+          <Row label="Sites without matches from my things" hint="Turned off from a site’s padlock, or by marking three of its matches not useful in a week.">
+            <Chips items={off.map((s) => ({ id: s.host, text: s.host }))} label={(t) => `Show matches on ${t} again`} onRemove={(h) => void set(h, null)} none="No sites" />
+          </Row>
+          {shownOn.length > 0 && (
+            <Row label="Sites turned on over the list of sites never remembered">
+              <Chips items={shownOn.map((s) => ({ id: s.host, text: s.host }))} label={(t) => `Stop showing matches on ${t}`} onRemove={(h) => void set(h, null)} />
+            </Row>
+          )}
+        </>
+      )}
+    </>
+  );
+}
 
 /** A list of small chips, each with a × that takes it away. `none`: what shows while the list is empty. */
 export function Chips({ items, label, onRemove, none }: { items: { id: string; text: string }[]; label: (text: string) => string; onRemove: (id: string) => void; none?: ReactNode }) {
@@ -103,6 +157,7 @@ export function PagesGroup() {
   const noPaper = prefs.paperNeverSites ?? [];
   return (
     <Group title="Pages">
+      <SeenRows />
       <Row
         label="Page zoom"
         hint="How big pages are, unless you zoom a site yourself"
@@ -140,6 +195,7 @@ export function PagesGroup() {
       <Row label="Sites without the Paper chip" hint="Paper mode is never offered on these sites. Add one from the chip’s right-click menu.">
         <Chips items={noPaper.map((h) => ({ id: h, text: h }))} label={(t) => `Offer Paper mode on ${t} again`} onRemove={(h) => void savePrefs({ paperNeverSites: noPaper.filter((x) => x !== h) })} none="No sites" />
       </Row>
+      <ReadsRows />
       <Row
         label="Let sites play sound by themselves"
         hint="Off: a page’s sound waits until you click or type in it; videos without sound still play. It applies to tabs opened after you change it."

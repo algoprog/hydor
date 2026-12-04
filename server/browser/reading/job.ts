@@ -109,6 +109,36 @@ export function jsonIn(raw: string): unknown {
   }
 }
 
+/**
+ * One question to the model with its answer checked against a schema, asked once more when it does not fit or the call
+ * fails. `check` throws when the work was stopped; the content rule is added to the system prompt.
+ */
+export async function jsonAnswer<T>(
+  ask: (q: ModelQuestion) => Promise<string>,
+  q: { system: string; prompt: string; maxTokens?: number },
+  schema: Schema,
+  what: string,
+  o: { signal?: AbortSignal; check?: () => void } = {},
+): Promise<T> {
+  const check = o.check ?? (() => {});
+  let failure: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    check();
+    try {
+      const raw = await ask({ system: `${q.system} ${CONTENT_RULE}`, prompt: q.prompt, maxTokens: q.maxTokens ?? 4000, signal: o.signal });
+      check();
+      const out = checked<T>(jsonIn(raw), schema);
+      if (out !== null) return out;
+      failure = new HttpError(502, `The helper model did not answer with ${what}`);
+    } catch (e) {
+      if (e instanceof JobEnded) throw e;
+      failure = e;
+    }
+  }
+  check();
+  throw failure;
+}
+
 // ---- the jobs ------------------------------------------------------------------------------------------------------------
 
 /** The job was stopped, or its page went away: not a failure. */
@@ -213,24 +243,7 @@ export class ReadingJobs {
           throw e;
         }
       },
-      json: async <T>(q: { system: string; prompt: string; maxTokens?: number }, schema: Schema, what: string) => {
-        let failure: unknown;
-        for (let attempt = 0; attempt < 2; attempt++) {
-          check();
-          try {
-            const raw = await this.askFn({ system: `${q.system} ${CONTENT_RULE}`, prompt: q.prompt, maxTokens: q.maxTokens ?? 4000, signal: job.ctl.signal });
-            check();
-            const out = checked<T>(jsonIn(raw), schema);
-            if (out !== null) return out;
-            failure = new HttpError(502, `The helper model did not answer with ${what}`);
-          } catch (e) {
-            if (e instanceof JobEnded) throw e;
-            failure = e;
-          }
-        }
-        check();
-        throw failure;
-      },
+      json: <T>(q: { system: string; prompt: string; maxTokens?: number }, schema: Schema, what: string) => jsonAnswer<T>(this.askFn, q, schema, what, { signal: job.ctl.signal, check }),
       each: async <T, R>(items: T[], fn: (x: T, i: number) => Promise<R>) => {
         const out = new Array<R>(items.length);
         let next = 0;

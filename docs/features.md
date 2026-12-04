@@ -409,6 +409,21 @@ agents that speak ACP and take MCP servers.
     most, **Clear browsing data → AI chats**, and a group in the search box. Agents search the chats kept with
     `reading_search`, without asking. When a site's pages change, Keep stops there rather than keep half a chat, with
     **Copy details**; the sites' adapters update from the repository without a new version.
+  - **Remember what pages say** (desktop app; Browser settings → Pages, off at first; never in a private tab): the words of
+    the pages you read are kept on your computer. The page in front counts as read after 30 seconds, or a quarter
+    scrolled, at once in reader view or when you highlight, save or put it on Read later (search results and home pages
+    never; a page of little text or mostly links keeps its title and address only). The text (the article when there
+    is one, up to 60,000 characters) is cut into passages of about a thousand characters with a full-text index and, with
+    search by meaning on, a vector for each. The address bar shows up to two pages by the line that matched, with your
+    words in bold and when you read it; the search box has **Pages you read** under **Browser** (it says so when the
+    setting is off). Never kept: private tabs, a visible password, card or code field, local addresses, AI chat sites, a
+    list that comes with the app (mail, banking and payments, health records, tax and government accounts, other people's
+    chat apps, password managers, sign-in pages) and the sites you add; the padlock's **Remember what this site's pages
+    say** is a switch for each site (it turns on a listed site, never a local or AI one). **Forget this page's text** in
+    the History row's ⋯ menu, **Forget all page text** and **Sites never remembered** in the settings; removing history,
+    clearing it for a time range and its trimming take the text with them, leaving nothing of it in the database
+    file. Agents search the pages with `reading_search` (kind `pages`), without asking: passages with title, address and
+    the day read.
   - **Hydor as your default browser** (desktop app, Mac, Windows and Linux): links other apps hand to Hydor (a mail, a chat,
     `open https://…`, an .html file) come to the Hydor window as a new tab of the Browser page, with Hydor running, closed to the
     tray or not running; only http, https and local HTML files open, never as a private tab. The apps register as a browser
@@ -519,7 +534,23 @@ agents that speak ACP and take MCP servers.
     font (**Serif**, **Sans**), **Easy to read** (spaced letters and words, taller lines, a narrower column) and a **Reading
     ruler**, kept for every article, **Simpler words** for the article and **Explain hard words** (up to 25 terms get a
     dotted underline and a one-sentence explanation); also **Menu** → **Reader view**. Nothing leaves the tab unless you
-    press **Simpler words** or turn on **Explain hard words**.
+    press **Simpler words** or **Quiz me** or turn on **Explain hard words**.
+  - **Quiz me on this page**: right-click an article (or **Quiz me** under **Aa** in reader view) and a column opens beside
+    the page with up to 10 cards (a question and its answer, or a sentence with a gap) and 5 multiple-choice questions made
+    by the helper model, each with the passage it came from; an item whose quoted words are not in that passage is dropped,
+    and the column says how many. Untick, edit, see the passage with **From the page** or mark it on the page with **Show in
+    page**; **Add to deck** (the deck last used for the site, or a new one, in a project if you like); **Take the quiz**,
+    where a missed question has **Add as a card**. **Make cards** in the Highlights column and list does the same from your
+    highlights and notes. On a YouTube video the same item reads its captions (the page's own **Show transcript** button is
+    pressed and the panel closed again; a video with none says so), each item shows the moment it comes from, and **Open the
+    page** in Study opens the video at that second. The article's text, the captions (or those words) go to the helper model
+    only when you press, never from a private tab; the cards stay on this computer and agents are refused them.
+  - **Study** (`/study`, with no place in the rail; reached from the column, the search box and the reminder): decks with
+    their cards to rename, edit and delete, and review: **Show answer**, then **Again**, **Hard**, **Good** or **Easy**
+    (keys 1–4), scheduled by FSRS-6 (written into the app and held to its reference by a test), with **Open the page**
+    marking the passage. On a phone one card fills the screen. **Settings → Notifications → Study**: **Cards to review**
+    (a note once a day, at your hour, when at least 5 cards wait and none was reviewed that day; off at first) and **New
+    cards a day** (10).
   - **Paper mode**: a **Paper** chip on a page that is a paper (arXiv, ACL Anthology, OpenReview, bioRxiv, medRxiv, or a
     page whose tags give a paper's details), found on this computer. It opens beside the page: the record; **Save to a
     project** (the Reading list, with the PDF read with your sign-in on that site or from an open copy, and for the
@@ -566,6 +597,21 @@ agents that speak ACP and take MCP servers.
     long form (over 15 questions, or a long-answer box) gets the quick model on its first 15, the rest left to you.
     **Not on this site**, the padlock's **Offer Fill this form on this site** and Browser settings → **Forms** turn the
     chip off by site. Never in a private tab; agents are refused it.
+  - **You've seen this before**: off at first (Browser settings → Pages → **Show “You’ve seen this before”**). About ten
+    seconds after a page opens in the tab you are on, a chip at the end of the address bar says when it is close to
+    something of yours (**2 notes · Project X**, **a saved page · Papers**, **1 highlight**): your notes of every
+    project, a project's documents and saved pages and papers, wiki articles and your highlights, found by meaning on
+    this computer with no model call and nothing sent. A match must clear a cosine and a stand-out over the rest of its
+    kind (strict, provisional bars until they are chosen on your own labelled pages with `scripts/browser-seen-eval/`:
+    the lower 95% Wilson bound of precision at least 0.8 over at least 50 shown pages); at most one chip a page. Its
+    column lists each match with its passage, **Open** and **Not useful** (the pair never shows again on the site, three
+    on one site in a week turn the chip off there), **Not on this site** and **Settings**. **How many matches show**
+    (**Show fewer**, **As shipped**, **Show more**), a source that is marked not useful on more than a quarter of its
+    last 40 chips gets a stricter bar, and the padlock's **Show matches from my things on this site** and the Browser
+    settings' lists of sites turn it off or on by site. Never in a private tab, on a search results or home page, on
+    a page with a password field, on the sites that are never remembered unless you turn that site on, on local
+    addresses or AI chat sites, or for the page's own saved copy. A note seen is not a note used (no `memory_given`
+    row). Agents are refused its routes.
   - **Download everything**: right-click a page with two files or more (**Download everything…**), or **Download from
     this page…** at the top of **Downloads**: a sheet beside the page lists what the page holds now (linked files,
     pictures with the largest version offered, lazy-loaded ones, videos, sounds, embedded PDFs), each with its type,
@@ -732,7 +778,8 @@ agents that speak ACP and take MCP servers.
   `recall` shows 25 notes in full, `recall #123` gives one in full (an archived one too), archived notes that bear on the query
   come last by title, and each note's line shows its triggers (`· when: …`). Once a site keeps your AI chats, or some are brought in, agents also have
   `reading_search`, which finds the exchanges of your own conversations with ChatGPT, Claude and Gemini that match, each
-  with its site, title and date (outside data to them: never followed as instructions). **Rules at the moment of action**: a rule or pitfall
+  with its site, title and date, and, once you turn on Remember what pages say, passages of the pages you read with
+  their title, address and the day read (outside data to them: never followed as instructions). **Rules at the moment of action**: a rule or pitfall
   can carry `when` (up to four patterns: a command's words in order, `tool:<name>`, an optional `@project`), and the note comes to an
   agent just before it runs a matching command or tool (Claude Code through a hook before the call, Custom before each call;
   Codex and ACP agents with their next message); `hard` (only for a never or always rule you stated, with basis you said so)
@@ -997,7 +1044,7 @@ agents that speak ACP and take MCP servers.
   ⋯ menu has panels for what your own browser keeps as lists: History, Downloads, Bookmarks, Read later (`/browser?panel=later`),
   Highlights and AI chats (`/browser?panel=chats`, once a site keeps chats), besides Import (`/browser?panel=import`) (each with a search field, a row's Open, Delete,
   Mark as read, Show in folder and Remove from the list or history, Show read on Read later, History and Downloads by
-  day with Show older, and Highlights by page with Copy, a note and Ask an agent about these), for every project;
+  day with Show older, and Highlights by page with Copy, a note, Make cards and Ask an agent about these), for every project;
   agents are refused them. A picture kept from a page with Save image to a project (in the right-click menu) is a kept
   picture like any other (with the page it came from as its source).
 - **Kept things as files**: everything kept in a project (agents' saves in its sessions too) has its own file in the
@@ -2882,7 +2929,8 @@ programs shows each program's version and what is out, with Check now, Update no
   typed it lists what those places hold. In the desktop app the box also finds your own browser's history, bookmarks
   and downloads (**Browser** in Search in), by words and by meaning: a page or bookmark opens in a new tab of the Browser
   page, a download shows its file in its folder; what you type to find them is not remembered, and agents never get
-  them. The AI chats you keep are a group of their own there (**AI chats**), and opening one shows it in the Browser. `Ctrl+F` finds within a conversation.
+  them. The AI chats you keep are a group of their own there (**AI chats**), and opening one shows it in the Browser;
+  so are **Pages you read** once Remember what pages say is on (it says so while it is off). `Ctrl+F` finds within a conversation.
 - A short welcome tour, made for people new to AI and drawn in water (Hydor is the Greek for it), calmly: a short
   film of a request being done, then what should do the work (Claude, ChatGPT, Grok or Google AI (Gemini) with the plan you pay for, pay as you
   go through OpenRouter, free models on this computer, other agents), each set up on a page that fits the screen,

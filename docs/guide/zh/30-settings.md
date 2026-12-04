@@ -43,6 +43,9 @@
 - [**通知此设备**](/settings?s=notifications&find=Notify%20this%20device)：会话完成、失败或需要你回复时发出通知，即使应用已关闭。
 - [**声音**](/settings?s=notifications&find=Sound)：应用打开时，每条通知都会响起简短的提示音。
 - [**发送测试**](/settings?s=notifications&find=Send%20a%20test)：现在向这台设备发送一条通知。
+- [**待复习的卡片**](/settings?s=notifications&find=Cards%20to%20review)：每天在你设定的时间提醒一次，前提是学习页面上至少有 5 张卡片待复习。
+- [**提醒时间**](/settings?s=notifications&find=Reminder%20hour)：卡片提醒可能出现的时间（几点）。
+- [**每天的新卡片**](/settings?s=notifications&find=New%20cards%20a%20day)：学习页面每天最多向你展示的新卡片数。
 
 ### 在手机上使用
 
@@ -235,10 +238,11 @@
 - [**密码**](/settings?s=browser&find=Passwords)：供你自己浏览时使用的已保存登录信息，存放在保险库中：搜索、显示、复制、编辑、导入，以及检查是否泄露。
 - [**提示保存密码**](/settings?s=browser&find=Offer%20to%20save%20passwords)：你在网站上登录后，页面上方的提示栏会询问你。
 - [**推荐强密码**](/settings?s=browser&find=Offer%20a%20strong%20password)：在注册表单上，地址栏里的“密码”按钮会为你推荐一个密码。
+- [**记住网页内容**](/settings?s=browser&find=Remember%20what%20pages%20say)：将你读过的网页文字保存在这台电脑上（起初为关闭），这样地址栏和搜索框就能按网页说过的话找到网页；邮件、银行、健康等类似的网页绝不会被保存，网站的挂锁图标有它自己的开关。
 - [**通行密钥**](/settings?s=browser&find=Passkeys)：通行密钥在这里可以使用：安全密钥、Windows Hello；Touch ID 已关闭。
 - [**将保险库的密钥保存在系统的密钥存储中**](/settings?s=browser&find=Keep%20the%20vault%E2%80%99s%20key%20in%20the%20system%E2%80%99s%20key%20store)：保险库的密钥是存放在系统密钥库中，还是存放在数据库旁边的文件里。
 - [**恢复密钥**](/settings?s=browser&find=Recovery%20key)：密钥库丢失密钥时，用来打开你的保险库的文件。
-- [**浏览器设置**](/settings?s=browser&find=Browser%20settings)：主页、搜索引擎、搜索快捷方式、搜索结果（要隐藏或优先显示的网站、AI 概览、赞助结果）、网站微调（你对网站外观所做的修改）、页面缩放、拼写检查、翻译、深色网页、让不用的标签页休眠、不显示“论文”标签或“填写此表单”标签的网站、广告拦截器及其过滤列表、语言和允许广告的网站、AI 聊天网站（ChatGPT、Claude 和 Gemini 上的“保存我的聊天”和“添加 Hydor 所知道的内容”）、历史记录以及清除浏览器保存的数据。
+- [**浏览器设置**](/settings?s=browser&find=Browser%20settings)：主页、搜索引擎、搜索快捷方式、搜索结果（优先隐藏或显示的网站、AI 概览、赞助结果）、网站调整（你对网站外观所做的更改）、网页缩放、拼写检查、翻译、深色网页、让不用的标签页休眠、不显示“论文”标签或“填写此表单”标签的网站、“你以前看过这个”标签（与你的备注、文档或标注相近的网页）及其显示的匹配数量、广告拦截器及其过滤列表、允许显示广告的语言和网站、AI 聊天网站（在 ChatGPT、Claude 和 Gemini 上保留我的聊天记录、添加 Hydor 所知道的内容）、历史记录和清除已保存的内容、记住网页内容。
 
 ### 电脑操控
 

@@ -122,6 +122,7 @@ export type PageCommand =
   | { cmd: 'open-private'; url: string }
   | { cmd: 'translate'; target: string }
   | { cmd: 'simplify'; target: string }
+  | { cmd: 'quiz'; target: string }
   | { cmd: 'show-original'; target: string }
   | { cmd: 'translate-text'; text: string; url: string }
   | { cmd: 'check-product'; target: string; url: string }

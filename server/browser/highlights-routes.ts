@@ -9,6 +9,7 @@ import type { Deps } from '../features/types.ts';
 import { addHighlight, getHighlight, listHighlights, pageCount, pageHighlights, removeHighlight, setNote } from './highlights.ts';
 import { selectScript, removeScript } from './highlights-page.ts';
 import { HighlightsLive } from './highlights-live.ts';
+import { readSignal } from './reads/signal.ts';
 import { browserOf } from './session.ts';
 import type { Tab } from './tab.ts';
 
@@ -54,6 +55,8 @@ export function highlightRoutes(d: Deps, live: HighlightsLive, open: (url: strin
       await t.evaluate(removeScript(id)).catch(() => {});
       throw new HttpError(409, 'Those words cannot be highlighted');
     }
+    // A page that is highlighted counts as read (Remember what pages say, when it is on).
+    readSignal(t.url, 'highlight');
     return { highlight: h, count: pageCount(db, t.url) };
   });
 

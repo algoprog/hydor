@@ -43,6 +43,9 @@ Você não precisa saber onde fica uma opção: digite o que quer na caixa de bu
 - [**Notificar este dispositivo**](/settings?s=notifications&find=Notify%20this%20device): Um aviso quando uma sessão termina, falha ou precisa da sua resposta, mesmo com o app fechado.
 - [**Som**](/settings?s=notifications&find=Sound): Um toque curto a cada aviso enquanto o app está aberto.
 - [**Enviar um teste**](/settings?s=notifications&find=Send%20a%20test): Enviar um aviso para este dispositivo agora.
+- [**Cartões para revisar**](/settings?s=notifications&find=Cards%20to%20review): Um aviso por dia, na sua hora, quando houver pelo menos 5 cartões esperando na página Estudo.
+- [**Hora do lembrete**](/settings?s=notifications&find=Reminder%20hour): A hora do dia em que o lembrete de cartões pode chegar.
+- [**Novos cartões por dia**](/settings?s=notifications&find=New%20cards%20a%20day): O máximo de cartões novos que a página Estudo mostra a cada dia.
 
 ### Usar no celular
 
@@ -235,10 +238,11 @@ Você não precisa saber onde fica uma opção: digite o que quer na caixa de bu
 - [**Senhas**](/settings?s=browser&find=Passwords): Logins salvos para sua própria navegação, guardados no cofre: pesquise, mostre, copie, edite, importe e verifique se vazaram.
 - [**Oferecer para salvar senhas**](/settings?s=browser&find=Offer%20to%20save%20passwords): Uma barra acima da página pergunta depois que você entra em um site.
 - [**Oferecer uma senha forte**](/settings?s=browser&find=Offer%20a%20strong%20password): Em um formulário de cadastro, o chip Senhas na barra de endereço sugere uma.
+- [**Lembrar o que as páginas dizem**](/settings?s=browser&find=Remember%20what%20pages%20say): Guardar neste computador as palavras das páginas que você lê (desativado no início), para que a barra de endereço e a caixa de busca encontrem uma página pelo que ela dizia; e-mail, bancos, saúde e similares nunca são guardados, e o cadeado de um site tem seu próprio botão.
 - [**Chaves de acesso**](/settings?s=browser&find=Passkeys): O que as chaves de acesso podem usar aqui: chaves de segurança, Windows Hello; o Touch ID está desativado.
 - [**Guardar a chave do cofre no repositório de chaves do sistema**](/settings?s=browser&find=Keep%20the%20vault%E2%80%99s%20key%20in%20the%20system%E2%80%99s%20key%20store): Se a chave do cofre está no armazenamento de chaves do sistema ou em um arquivo ao lado do banco de dados.
 - [**Chave de recuperação**](/settings?s=browser&find=Recovery%20key): Um arquivo que abre seu cofre se o armazenamento de chaves perder a chave dele.
-- [**Configurações do navegador**](/settings?s=browser&find=Browser%20settings): Página inicial, mecanismo de busca, atalhos de busca, resultados de busca (sites para ocultar ou mostrar primeiro, visões gerais de IA, resultados patrocinados), ajustes de sites (suas mudanças no visual dos sites), zoom da página, verificação ortográfica, tradução, páginas escuras, suspensão de abas não usadas, os sites sem o chip Artigo ou o chip Preencher este formulário, bloqueador de anúncios com suas listas de filtros, idiomas e sites onde anúncios são permitidos, os sites de chat com IA (Guardar minhas conversas e Adicionar o que o Hydor sabe no ChatGPT, Claude e Gemini), histórico e limpeza do que o navegador guardou.
+- [**Configurações do navegador**](/settings?s=browser&find=Browser%20settings): Página inicial, mecanismo de busca, atalhos de busca, resultados de busca (sites para ocultar ou mostrar primeiro, visões gerais de IA, resultados patrocinados), ajustes de sites (suas alterações na aparência dos sites), zoom da página, verificação ortográfica, tradução, páginas escuras, suspender abas sem uso, os sites sem o chip Artigo ou o chip Preencher este formulário, o chip Você já viu isto (uma página parecida com uma nota, um documento ou um destaque seu) e quantas correspondências ele mostra, bloqueador de anúncios com suas listas de filtros, idiomas e sites onde anúncios são permitidos, os sites de chat com IA (Manter minhas conversas e Adicionar o que o Hydor sabe no ChatGPT, Claude e Gemini), histórico e limpeza do que ele guardou, Lembrar o que as páginas dizem.
 
 ### Uso do computador
 

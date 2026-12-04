@@ -20,6 +20,7 @@ import { kvGet, kvSet, type DB } from '../db.ts';
 import type { Deps, Feature } from '../features/types.ts';
 import { findSessions } from '../indexer/index.ts';
 import { embed, meaningOn, meaningReady, queryVector } from '../memory/embed.ts';
+import { readsOn } from '../browser/reads/switch.ts';
 import { findBrowsing } from '../browser/search.ts';
 import { findNotes } from '../memory/search.ts';
 import { memoryOn } from '../memory/store.ts';
@@ -269,7 +270,10 @@ export async function findAll(d: D, query: string, places: FindPlace[] = [], o: 
       (f): FoundNote => ({ id: f.entry.id, scope: f.entry.scope, scopeKey: f.entry.scopeKey, kind: f.entry.kind, text: f.entry.text, updatedAt: f.entry.updatedAt, meaning: f.meaning }),
     );
   // Your own browsing, when the search box asked for it (the route says so only for a person, never an agent's call).
-  if (o.browsing && wants('browsing')) out.browsing = await findBrowsing(db, q, { vector: v });
+  if (o.browsing && wants('browsing')) {
+    out.browsing = await findBrowsing(db, q, { vector: v });
+    out.readsOn = readsOn(db);
+  }
   return out;
 }
 

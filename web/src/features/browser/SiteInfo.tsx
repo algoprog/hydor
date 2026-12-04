@@ -9,7 +9,9 @@ import { Badge, Button, MenuItem, Popover, Switch, useConfirm } from '../../comp
 import { MoreMenu } from '../settings/kit';
 import { deleteSiteData, desktopBrowser, forgetSitePermission, loadSitePermissions, permissionWords, savePrefs, useSitePermissions, usePrefs } from './browsing';
 import { AiSiteRows } from './AiSites';
+import { ReadsSiteRow } from './ReadsSettings';
 import { useFormSite } from './Forms';
+import { SeenIcon, useSeenSite } from './Seen';
 import { MoreChips } from './PageChips';
 import { hostOf } from './store';
 import { canChange, changeTweak, listTweaks, openTweaks, removeTweak, useTweakChanges } from './tweaks';
@@ -89,6 +91,8 @@ export function SiteInfo({ anchor, open, onClose, tab, compact }: { anchor: RefO
   };
   // Fill this form's chip: a switch for the site, on a page with a long form or where you turned it off. Not in a private tab.
   const forms = useFormSite(open && web && !tab.private ? tab : undefined);
+  // You've seen this before: a switch for the site while it is on in Browser settings. Not in a private tab.
+  const seen = useSeenSite(open && web && !tab.private ? tab : undefined);
   const deleteData = async () => {
     const site = siteOfHost(host);
     const ok = await confirm({ title: 'Delete cookies and site data', body: `Delete the cookies and site data of ${site}, its subdomains too? You’ll be signed out of it.`, confirm: 'Delete', danger: true });
@@ -121,6 +125,7 @@ export function SiteInfo({ anchor, open, onClose, tab, compact }: { anchor: RefO
         )}
         <MoreChips tab={tab} compact={compact} onPick={onClose} />
         <AiSiteRows tab={tab} />
+        {web && <ReadsSiteRow tab={tab} />}
         {prefs?.darkPages && web && (
           <div className="flex items-center gap-2.5 border-t border-line pt-2.5 text-[13px] text-fg-2">
             <Moon size={15} className="shrink-0 text-fg-3" />
@@ -192,6 +197,13 @@ export function SiteInfo({ anchor, open, onClose, tab, compact }: { anchor: RefO
             <TextCursorInput size={15} className="shrink-0 text-fg-3" />
             <span className="min-w-0 flex-1">Offer Fill this form on this site</span>
             <Switch on={forms.on} label="Offer Fill this form on this site" onChange={forms.set} />
+          </div>
+        )}
+        {seen.shown && (
+          <div data-i18n="seen" className="flex items-center gap-2.5 border-t border-line pt-2.5 text-[13px] text-fg-2">
+            <SeenIcon size={15} className="shrink-0 text-fg-3" />
+            <span className="min-w-0 flex-1">Show matches from my things on this site</span>
+            <Switch on={seen.on} label="Show matches from my things on this site" onChange={seen.set} />
           </div>
         )}
         {web && !!desktopBrowser()?.clearSite && (

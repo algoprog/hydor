@@ -63,7 +63,7 @@ export const CONFIDENTIAL_TOOLS = new Set([
   'knowledge_read',
   'knowledge_list',
   'recall',
-  // The AI chats the person kept, read on this computer.
+  // The AI chats and the pages the person kept, read on this computer.
   'reading_search',
   'findings',
   'search_sessions',
@@ -229,7 +229,7 @@ export function privateHelper(d: Pick<Deps, 'db' | 'sessions'>, key: string, o: 
   return s?.live?.model ?? s?.model ?? null;
 }
 
-const NOTICE: Record<NotifyEvent['kind'], string> = { done: 'Finished', waiting: 'Needs you', failed: 'Failed' };
+const NOTICE: Record<NotifyEvent['kind'], string> = { done: 'Finished', waiting: 'Needs you', failed: 'Failed', study: 'Cards to review' };
 
 /**
  * A notice about a session, as it may leave this computer (a push to a phone goes through its maker's service) or

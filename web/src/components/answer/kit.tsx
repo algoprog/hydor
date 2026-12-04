@@ -44,6 +44,11 @@ export interface AuiInfo {
   board?: string;
   /** An app's public page: its pictures load straight from their https addresses, and nothing else shows (picture.ts). */
   webPictures?: boolean;
+  /**
+   * A quiz played in the Browser's column (Quiz me on this page): what shows under a wrong answer (its Add as a card), and
+   * no score to send, as there is no conversation to send it to.
+   */
+  quiz?: { missed(index: number): ReactNode };
 }
 
 export const AuiCtx = createContext<AuiInfo>({ done: true, keep: '' });

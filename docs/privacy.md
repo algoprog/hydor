@@ -58,7 +58,7 @@ with memory on (it is on by default), writes memory notes, tidies them and learn
 also checks steps in Auto mode, drafts agents, reads pages for one question and, before a Naget Search, reads the
 filters the words of a web search state (a site, dates, a kind of page). In your own browser it also translates the
 words of a page when you ask it to (or for a language you set to always be translated), groups your tabs by their
-titles and addresses when you press the button, and writes a change to a site from your words and a map of the page's
+titles and addresses when you press the button, makes cards and a quiz from an article, a YouTube video’s captions or your highlights when you press **Quiz me on this page** or **Make cards**, and writes a change to a site from your words and a map of the page's
 structure when you press **Make the change**. It writes commit messages, pull request descriptions, terminal
 commands and drawings' code when you ask for them. Those go to Anthropic or OpenAI
 the way a session does (or to your Custom model's provider), so they carry words of yours.
@@ -81,6 +81,7 @@ None of these happens until you do the thing in the first column.
 | Press the download in the Browser settings | `googlechromelabs.github.io`, `storage.googleapis.com` | A request for Chrome for Testing, once. |
 | Add a Chrome extension from the Chrome Web Store (a link, an id, or **Add to Hydor**) | `clients2.google.com`, and the address it sends the download to | The extension's id, and a request for its file, once for each time you add it. |
 | Type something that is not an address in the Browser page's address bar | The search engine you chose in the browser's settings (Google at first; DuckDuckGo, Bing, Brave, Ecosia, Startpage or your own address) | Your search words, as the page you open. This is your own browser. |
+| Press **Quiz me on this page** (the right-click menu, or **Quiz me** under **Aa** in reader view), or **Make cards** on highlights, in your own browser | The helper model (Claude Haiku through Claude Code, or your choice in Settings → Models → Helper model) | The article's text or a YouTube video's captions (read from the page you have open, by pressing its own Show transcript button, with nothing sent to YouTube beyond what that button does), up to 36,000 characters in up to three calls, or the words and notes of up to 40 highlights in one; never the page's address, your sign-ins or your history, and never from a private tab. The cards and your reviews stay in the app's database on this computer; agents are refused them. |
 | Press **Check this product** on a product page in your own browser | Your search providers (`naget.com` first); the shops and review sites the searches find; the helper model; `www.saferproducts.gov` (the US Consumer Product Safety Commission's recall list) | To the search provider: the product's name, brand, barcode and part number, and in some searches your country (Settings → Apps → About you). The server fetches up to 14 of the pages found (those sites see the server's address, as for any visit); their passages and the product's name go to the helper model (with a Naget key, Naget picks the passages from the fetched text first). To the recall list: the brand's name. Never the page's address, your account or your history. |
 | Press **Check claims** on an article in your own browser (reader view's **Aa** box or the right-click menu; never a private tab) | Your search providers (`naget.com` first); the helper model; with **Dig deeper**, the **Deep research report** app and the search and model providers it uses | To the helper model: the article's text (up to about 12,000 characters) to pick the claims, then the claims with the search results' passages to weigh them. To the search provider: each claim's search words, with the page's own site left out of the results. **Dig deeper** sends the claim's text with the article's title, site name and date to the app. Never the page's address, your account or your history. The server does not fetch the pages found: it reads only the snippets the provider returns. Kept 30 days on this computer and cleared with the history. |
 | Type in the Browser page's address bar, with **Search suggestions** on (it is at first) | The suggestion service of the search engine you chose (`suggestqueries.google.com`, `duckduckgo.com`, `api.bing.com`, `search.brave.com` or `ac.ecosia.org`; Startpage and your own address have none) | What you type, as you type it, as in any browser. Turn **Search suggestions** off in the browser's settings to stop it. |
@@ -115,10 +116,12 @@ Hydor gives its agents tools. The agent decides when to call one, and the call i
 | Showing a source, a picture or a video in a reply or a deck | The sites involved, `i.ytimg.com`, `vimeo.com` | The server fetches the cited site's icon and the pictures a reply or deck shows, so your browser doesn't. Those sites see your server's IP address, not your browser. |
 | Pages and slides the agent makes | `cdn.jsdelivr.net`, `unpkg.com`, `cdnjs.cloudflare.com`, `fonts.googleapis.com`, `fonts.gstatic.com`, `tiles.openfreemap.org`, YouTube and Vimeo players | A page may load a chart library, a font, map tiles or a video from these. They sit in a sandboxed frame, and **your browser** makes the requests, so they see your IP address and the page's address. |
 
-`reading_search`, which searches the AI chats you keep (**Keep my chats**, or brought in from an export), runs on your
-computer and calls no host. It is offered to your agents once a site keeps its chats or some are kept, and they use it
-without asking. What it finds becomes part of the agent's conversation, so it goes to that session's model like anything
-else the agent reads. Private tabs, temporary chats, sites switched off and chats you forgot or cleared are never in it.
+`reading_search`, which searches the AI chats you keep (**Keep my chats**, or brought in from an export) and, once you turn
+on **Remember what pages say**, the pages you read, runs on your computer and calls no host. It is offered to your agents
+once a site keeps its chats, some are kept, or pages are remembered, and they use it without asking. What it finds
+becomes part of the agent's conversation, so it goes to that session's model like anything else the agent reads. Private
+tabs, temporary chats, sites switched off, the kinds of site that are never remembered (mail, banking, health, tax,
+chat apps, password managers, sign-in pages, local addresses) and chats or pages you forgot or cleared are never in it.
 
 
 **Who runs Naget Search.** Naget (`naget.com`), which by its own privacy policy is a project of the Artificial
@@ -149,6 +152,23 @@ or put your own SearXNG first.
 - **AI chat sites.** **Keep my chats** and **Add what Hydor knows** are off at first, a switch for each site (Browser
   settings → AI sites, or the site's padlock); with all of them off nothing is read and nothing is asked for.
   **Clear browsing data → AI chats** deletes the chats kept.
+- **Remember what pages say.** Off at first (Browser settings → Pages). On, the text of the pages you read (30 seconds on
+  one, a quarter scrolled, reader view, or one you highlight, save or put on Read later) is kept in the app's database
+  on your computer, cut into passages, with a vector of each when search by meaning is on, so the address bar and the
+  search box find a page by its words; it is read from the page in front of you, nothing is fetched, no model is asked
+  and nothing is sent anywhere. Never kept: private tabs, pages with a password, card or code field, local and
+  intranet addresses, AI chat sites (kept apart), the list of sites that comes with the app (mail, banking, health,
+  tax, chat apps, password managers, sign-in pages; a site's own switch can turn one of them on, but never a local
+  address or an AI chat site) and the sites you add. A site's padlock switches it off, **Forget this page's text** and
+  **Forget all page text** delete it, and so does removing the page from your history, clearing history for a time
+  range, and the history's own trimming: the words, index entries and vectors go, and nothing of a deleted page stays
+  in the database file. Agents reach it only through `reading_search`, and every route behind its settings refuses them.
+- **You've seen this before.** Off at first (Browser settings → Pages → **Show “You’ve seen this before”**). While it is
+  on, the title, description and first words of the page you are looking at (never in a private tab, never on search
+  results or on the sites that are never remembered) are made into a vector by the model on your computer and compared
+  with the vectors of your own notes, documents, wiki and highlights. Nothing is sent anywhere, no model is called, and
+  the page's words are not kept; only counts of what the chip showed, and the matches you marked not useful, stay in
+  the app's database. Agents never see it. **Clear browsing data** forgets the marks and counts.
 - **Word suggestions.** Turn off **Word suggestions** in Settings → Capabilities → Word suggestions before you first
   type, or start with `HYDOR_SUGGEST=off` to never set them up. `HF_ENDPOINT` sends the models' download to a mirror,
   and `GRAYLING_MODEL_DIR`, `GRAYLING_GGUF`, `GRAYLING_LLAMA_SERVER` and `GRAYLING_BIN` (or the older `HYDOR_SUGGEST_MODEL_DIR`, `HYDOR_SUGGEST_GGUF` and `HYDOR_SUGGEST_LLAMA_SERVER`) use

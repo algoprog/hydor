@@ -43,6 +43,9 @@ No hace falta saber dónde está una opción: escribe lo que buscas en el cuadro
 - [**Notificar a este dispositivo**](/settings?s=notifications&find=Notify%20this%20device): Un aviso cuando una sesión termina, falla o necesita tu respuesta, incluso con la app cerrada.
 - [**Sonido**](/settings?s=notifications&find=Sound): Un breve sonido con cada aviso mientras la app está abierta.
 - [**Enviar una prueba**](/settings?s=notifications&find=Send%20a%20test): Enviar un aviso a este dispositivo ahora.
+- [**Tarjetas por repasar**](/settings?s=notifications&find=Cards%20to%20review): Un aviso al día, a tu hora, cuando haya al menos 5 tarjetas esperando en la página Estudio.
+- [**Hora del recordatorio**](/settings?s=notifications&find=Reminder%20hour): La hora del día a la que puede llegar el recordatorio de tarjetas.
+- [**Tarjetas nuevas al día**](/settings?s=notifications&find=New%20cards%20a%20day): El máximo de tarjetas nuevas que la página Estudio te muestra cada día.
 
 ### Usar en tu teléfono
 
@@ -235,10 +238,11 @@ No hace falta saber dónde está una opción: escribe lo que buscas en el cuadro
 - [**Contraseñas**](/settings?s=browser&find=Passwords): Inicios de sesión guardados para tu propia navegación, almacenados en la bóveda: buscarlos, mostrarlos, copiarlos, editarlos, importarlos y comprobar si aparecen en filtraciones.
 - [**Ofrecer guardar contraseñas**](/settings?s=browser&find=Offer%20to%20save%20passwords): Una barra sobre la página te pregunta cuando inicias sesión en un sitio.
 - [**Ofrecer una contraseña segura**](/settings?s=browser&find=Offer%20a%20strong%20password): En un formulario de registro, la etiqueta Contraseñas de la barra de direcciones sugiere una.
+- [**Recordar lo que dicen las páginas**](/settings?s=browser&find=Remember%20what%20pages%20say): Guarda en esta computadora las palabras de las páginas que lees (desactivado al principio), para que la barra de direcciones y el cuadro de búsqueda encuentren una página por lo que decía; el correo, la banca, la salud y similares nunca se guardan, y el candado de un sitio tiene su propio interruptor.
 - [**Llaves de acceso**](/settings?s=browser&find=Passkeys): Qué pueden usar las passkeys aquí: llaves de seguridad, Windows Hello; Touch ID está desactivado.
 - [**Guardar la clave de la bóveda en el almacén de claves del sistema**](/settings?s=browser&find=Keep%20the%20vault%E2%80%99s%20key%20in%20the%20system%E2%80%99s%20key%20store): Si la clave de la bóveda está en el almacén de claves del sistema o en un archivo junto a la base de datos.
 - [**Clave de recuperación**](/settings?s=browser&find=Recovery%20key): Un archivo que abre tu bóveda si el almacén de claves pierde su clave.
-- [**Configuración del navegador**](/settings?s=browser&find=Browser%20settings): Página de inicio, motor de búsqueda, atajos de búsqueda, resultados de búsqueda (sitios que ocultar o mostrar primero, resúmenes de IA, resultados patrocinados), ajustes de sitios (tus cambios al aspecto de los sitios), zoom de página, revisión ortográfica, traducción, páginas oscuras, suspensión de pestañas sin usar, los sitios sin el chip Artículo o el chip Rellenar este formulario, bloqueador de anuncios con sus listas de filtros, idiomas y sitios donde se permiten anuncios, los sitios de chat con IA (Conservar mis chats y Agregar lo que Hydor sabe en ChatGPT, Claude y Gemini), historial y borrado de lo que guardó.
+- [**Configuración del navegador**](/settings?s=browser&find=Browser%20settings): Página de inicio, motor de búsqueda, atajos de búsqueda, resultados de búsqueda (sitios que ocultar o mostrar primero, resúmenes de IA, resultados patrocinados), ajustes de sitios (tus cambios en el aspecto de los sitios), zoom de página, corrector ortográfico, traducción, páginas oscuras, suspender pestañas sin usar, los sitios sin el chip de Artículo o el chip de Rellenar este formulario, el chip de Ya has visto esto (una página parecida a una nota, un documento o un resaltado tuyo) y cuántas de sus coincidencias se muestran, bloqueador de anuncios con sus listas de filtros, idiomas y sitios donde se permiten anuncios, los sitios de chat con IA (Conservar mis chats y Añadir lo que Hydor sabe en ChatGPT, Claude y Gemini), historial y borrado de lo que guardó, Recordar lo que dicen las páginas.
 
 ### Uso de la computadora
 

@@ -2,11 +2,12 @@
 // right-click menu's Simpler words), and the rows in reader view's Aa panel (the level, Easy to read, the ruler,
 // Explain hard words). The server rewrites the words (with the helper model) and reports the progress in the tab's
 // `translation`, which says `kind: 'simplify'`.
-import { Feather } from 'lucide-react';
+import { Feather, GraduationCap } from 'lucide-react';
 import { type BrowserTab, type ReaderPrefs } from '@shared/browser';
 import { SIMPLIFY_LEVELS, type SimplifyLevel } from '@shared/reading';
 import { Button, cx, Popover, Segmented, Switch, Throbber } from '../../components/ui';
 import { setTerms, showOwnWords, simplifyTab } from './browsing';
+import { pressQuiz } from './Quiz';
 
 export const LEVEL_LABEL: Record<SimplifyLevel, string> = { plain: 'Plain', simple: 'Simple', 'very-simple': 'Very simple' };
 
@@ -99,6 +100,12 @@ export function ReaderAids({ tab, prefs, save }: { tab: BrowserTab; prefs: Reade
           </div>
         )}
         <div className="text-[12px] leading-snug text-fg-3">{job?.model ? `The article’s text went to ${job.model} to find the hard words.` : 'Simpler words and Explain hard words send the article’s text to the helper model.'}</div>
+      </div>
+      <div className="space-y-1.5 border-t border-line pt-3">
+        <Button size="sm" variant="secondary" icon={<GraduationCap size={14} />} onClick={() => pressQuiz(tab)}>
+          Quiz me
+        </Button>
+        <div className="text-[12px] leading-snug text-fg-3">Cards and a short quiz from the article, to keep on the Study page. They send the article’s text to the helper model.</div>
       </div>
     </div>
   );

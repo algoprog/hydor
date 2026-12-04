@@ -43,6 +43,9 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 - [**Dieses Gerät benachrichtigen**](/settings?s=notifications&find=Notify%20this%20device): Eine Benachrichtigung, wenn eine Sitzung endet, fehlschlägt oder deine Antwort braucht – auch bei geschlossener App.
 - [**Ton**](/settings?s=notifications&find=Sound): Ein kurzer Ton bei jeder Benachrichtigung, während die App geöffnet ist.
 - [**Testbenachrichtigung senden**](/settings?s=notifications&find=Send%20a%20test): Jetzt eine Benachrichtigung an dieses Gerät senden.
+- [**Karten zum Wiederholen**](/settings?s=notifications&find=Cards%20to%20review): Einmal am Tag zu deiner Uhrzeit eine Benachrichtigung, wenn mindestens 5 Karten auf der Lernen-Seite warten.
+- [**Uhrzeit der Erinnerung**](/settings?s=notifications&find=Reminder%20hour): Die Uhrzeit, zu der die Kartenerinnerung kommen darf.
+- [**Neue Karten pro Tag**](/settings?s=notifications&find=New%20cards%20a%20day): Die meisten neuen Karten, die dir die Lernen-Seite pro Tag zeigt.
 
 ### Auf dem Handy nutzen
 
@@ -235,10 +238,11 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 - [**Passwörter**](/settings?s=browser&find=Passwords): Gespeicherte Anmeldungen für dein eigenes Surfen, im Tresor aufbewahrt: suchen, anzeigen, kopieren, bearbeiten, importieren und auf Datenlecks prüfen.
 - [**Speichern von Passwörtern anbieten**](/settings?s=browser&find=Offer%20to%20save%20passwords): Eine Leiste über der Seite fragt nach, sobald du dich auf einer Website anmeldest.
 - [**Starkes Passwort anbieten**](/settings?s=browser&find=Offer%20a%20strong%20password): In einem Registrierungsformular schlägt der Passwörter-Chip in der Adressleiste eines vor.
+- [**Merken, was Seiten sagen**](/settings?s=browser&find=Remember%20what%20pages%20say): Die Wörter der Seiten, die du liest, auf diesem Computer behalten (zunächst aus), damit die Adressleiste und das Suchfeld eine Seite über ihren Inhalt finden; E-Mail, Banking, Gesundheit und Ähnliches werden nie gespeichert, und das Schloss einer Seite hat einen eigenen Schalter.
 - [**Passkeys**](/settings?s=browser&find=Passkeys): Was Passkeys hier nutzen können: Sicherheitsschlüssel, Windows Hello; Touch ID ist aus.
 - [**Den Key des Tresors im Key-Speicher des Systems aufbewahren**](/settings?s=browser&find=Keep%20the%20vault%E2%80%99s%20key%20in%20the%20system%E2%80%99s%20key%20store): Ob der Key des Tresors im Key-Speicher des Systems oder in einer Datei neben der Datenbank liegt.
 - [**Wiederherstellungs-Key**](/settings?s=browser&find=Recovery%20key): Eine Datei, die deinen Tresor öffnet, falls der Key-Speicher seinen Key verliert.
-- [**Browser-Einstellungen**](/settings?s=browser&find=Browser%20settings): Startseite, Suchmaschine, Suchkürzel, Suchergebnisse (Websites ausblenden oder zuerst anzeigen, KI-Übersichten, gesponserte Ergebnisse), Website-Anpassungen (deine Änderungen am Aussehen von Websites), Seitenzoom, Rechtschreibprüfung, Übersetzung, dunkle Seiten, ungenutzte Tabs schlafen legen, die Websites ohne den Paper-Chip oder den Chip „Dieses Formular ausfüllen“, Werbeblocker mit seinen Filterlisten, Sprachen und Websites mit erlaubter Werbung, die KI-Chat-Websites („Meine Chats behalten“ und „Hinzufügen, was Hydor weiß“ auf ChatGPT, Claude und Gemini), Verlauf und das Löschen gespeicherter Daten.
+- [**Browser-Einstellungen**](/settings?s=browser&find=Browser%20settings): Startseite, Suchmaschine, Suchkürzel, Suchergebnisse (Websites, die ausgeblendet oder zuerst angezeigt werden, KI-Übersichten, gesponserte Ergebnisse), Website-Anpassungen (deine Änderungen daran, wie Websites aussehen), Seitenzoom, Rechtschreibprüfung, Übersetzung, dunkle Seiten, Ruhezustand für ungenutzte Tabs, die Websites ohne den Paper-Chip oder den Chip „Dieses Formular ausfüllen“, der Chip „Das hast du schon gesehen“ (eine Seite, die zu einer deiner Notizen, Dokumente oder Markierungen passt) und wie viele seiner Treffer angezeigt werden, Werbeblocker mit seinen Filterlisten, Sprachen und Websites, auf denen Werbung erlaubt ist, die KI-Chat-Websites („Meine Chats behalten“ und „Das, was Hydor weiß, hinzufügen“ auf ChatGPT, Claude und Gemini), Verlauf und das Löschen gespeicherter Daten, Merken, was Seiten sagen.
 
 ### Computer Use
 

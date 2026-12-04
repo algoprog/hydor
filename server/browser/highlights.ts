@@ -4,6 +4,7 @@
 import crypto from 'node:crypto';
 import { HIGHLIGHT_CONTEXT, HIGHLIGHT_MAX, HIGHLIGHT_NOTE_MAX, highlightKey, type PageHighlight } from '../../shared/highlights.ts';
 import type { DB } from '../db.ts';
+import { dropVectors, sweepHighlightVectors } from './meaning.ts';
 
 const TITLE_MAX = 300;
 const URL_MAX = 2000;
@@ -135,6 +136,8 @@ export function setNote(db: DB, id: string, note: unknown): PageHighlight | null
   const n = String(note ?? '').replace(/\r\n?/g, '\n').trim().slice(0, HIGHLIGHT_NOTE_MAX);
   const next = { ...h, note: n };
   db.prepare('update browser_highlights set note = ?, hay = ? where id = ?').run(n, hayOf(next), id);
+  // Its vector was made of the words and the note: it is made again.
+  dropVectors(db, 'highlight', [id]);
   return next;
 }
 
@@ -143,13 +146,15 @@ export function removeHighlight(db: DB, id: string): PageHighlight | null {
   const h = getHighlight(db, id);
   if (!h) return null;
   db.prepare('delete from browser_highlights where id = ?').run(id);
+  dropVectors(db, 'highlight', [id]);
   return h;
 }
 
 /** Takes away all the highlights of a page, or all of them. */
 export function clearHighlights(db: DB, url?: string): number {
   table(db);
-  if (url === undefined) return db.prepare('delete from browser_highlights').run().changes;
-  const key = highlightKey(url);
-  return key ? db.prepare('delete from browser_highlights where key = ?').run(key).changes : 0;
+  const key = url === undefined ? null : highlightKey(url);
+  const changes = url === undefined ? db.prepare('delete from browser_highlights').run().changes : key ? db.prepare('delete from browser_highlights where key = ?').run(key).changes : 0;
+  if (changes) sweepHighlightVectors(db);
+  return changes;
 }

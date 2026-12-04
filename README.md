@@ -314,6 +314,11 @@ On a Mac, the app puts the command on your PATH by itself.
   knows** puts the notes that fit into the message box, for you to edit and send. **Keep my chats** (off at first) keeps
   those conversations on your computer, to search, read and note from, and for your agents to search; the export
   ChatGPT or Claude emails you can bring the older ones ([AI chat sites](docs/guide/07-web.md#ai-chat-sites)).
+- **Search everything you've read** (desktop app, off at first): **Remember what pages say** keeps the words of the pages
+  you read in your own browser, on your computer, so the address bar and the search box find a page by something it said,
+  not only by its title, and your agents can search them too. Mail, banking, health and the like, private tabs and sites
+  you switch off are never kept, **Forget this page's text** and **Forget all page text** delete it, and nothing leaves
+  the computer ([Remember what pages say](docs/guide/07-web.md#remember-what-pages-say)).
 
 **Private and in your control**
 
@@ -344,14 +349,16 @@ On a Mac, the app puts the command on your PATH by itself.
   what a page is about, an ad and tracker blocker that hides cookie banners, private tabs, pages translated into your
   language or said in simpler words, reader view with reading aids, a paper’s page saved to your project with its PDF
   and what cites it, two pages side by side, tabs that sleep to save memory, one question about several tabs,
-  highlights that are still there when you come back, **Tell me when…** watches on any part of a page with price and
+  highlights that are still there when you come back, **Quiz me on this page** (cards and five questions from an article or a YouTube video’s captions, each
+  with the passage it came from, kept in decks you review on the **Study** page with FSRS-6), **Tell me when…** watches on any part of a page with price and
   back-in-stock alerts on your phone, **Check this product** (the same item at other shops, what owners say with quoted
   lines, recalls and what the reviews’ numbers show, with no score and no affiliate links), **Check claims** (an article's claims searched on other sites and labelled
   **Supported**, **Disputed** or **Not enough evidence** from quotes that are found word for word), a right click on a picture to
   copy or translate its text, remove its background or make it larger on your computer, **Download everything** on a page
   (filtered by type, size and picture size, as a job you can pause), **Fill this form** from your profile, notes and
   documents (each answer with its source, consent, identity numbers, salary and the like left to you, and never
-  submitted), bookmarks and history brought in from your other browsers, Chrome extensions, the default browser of your
+  submitted), **You've seen this before**, a chip in the address bar when the page is close to a note,
+  document or highlight of yours (found on your computer, off until you turn it on), bookmarks and history brought in from your other browsers, Chrome extensions, the default browser of your
   computer if you want it (links from your mail open in a new tab), and a page you can hand to an agent, to ask about or
   to work on in your sign-in, with a stop before it sends or deletes anything ([the browser](docs/guide/07-web.md)).
 - Answer UIs open full screen and save as pictures, tables and charts can read a kept spreadsheet or a data file
