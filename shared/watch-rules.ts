@@ -1,11 +1,12 @@
 // What you type after "Tell me when" read as a plain rule where it is one: a price compared with an amount, in or out of
 // stock, a word that appears or goes, or any change. Anything else is a condition in words, which a model reads when the
 // part changes. Read on this computer, as you type, so the form can say how it will be read.
-import { amountOf, currencyOf } from './money.ts';
+import { amountOf, currencyOf, MONEY_MARKS } from './money.ts';
 import type { WatchCondition, WatchRule } from './watch.ts';
 import { WATCH_WORDS_MAX } from './watch.ts';
 
-const CUR = String.raw`(?:€|\$|£|¥|₹|zł|eur|usd|gbp|chf|sek|nok|dkk|pln|czk|euros?|dollars?|pounds?)`;
+// Every mark an amount is written with, as the app writes them too ("R$1,299", "SEK 1,299").
+const CUR = `(?:${MONEY_MARKS})`;
 const NUMBER = String.raw`\d{1,3}(?:[ .,'’]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?`;
 const MONEY = String.raw`(?:(${CUR})\s?)?(${NUMBER})(?:\s?(${CUR}))?`;
 
@@ -33,11 +34,11 @@ const clean = (s: string) =>
 
 function priceRule(t: string): WatchRule | null {
   for (const [words, op] of OPS) {
-    const m = new RegExp(`^${SUBJECT}(?:${words})\\s*${MONEY}$`).exec(t);
+    const m = new RegExp(`^${SUBJECT}(?:${words})\\s*${MONEY}$`, 'i').exec(t);
     if (m) return money(op, m[1], m[2], m[3], m[4]);
   }
   // "€300 or less", "300 EUR or more", "price 300 or less"
-  const m = new RegExp(`^${SUBJECT}${MONEY}\\s+(or less|or lower|or under|or below|and below|and under|or more|or higher|or above|and above|and over)$`).exec(t);
+  const m = new RegExp(`^${SUBJECT}${MONEY}\\s+(or less|or lower|or under|or below|and below|and under|or more|or higher|or above|and above|and over)$`, 'i').exec(t);
   if (m) return money(/less|lower|under|below/.test(m[5]) ? '<=' : '>=', m[1], m[2], m[3], m[4]);
   return null;
 }
@@ -51,7 +52,8 @@ function money(op: '<' | '<=' | '>' | '>=', subject: string | undefined, before:
   return amount === null ? null : { kind: 'price', op, amount, ...(currency ? { currency } : {}) };
 }
 
-const norm = (c: string) => (c === 'zł' ? 'zł' : c.length === 3 && /^[a-z]+$/.test(c) ? c.toUpperCase() : c);
+/** A mark as currencyOf knows it (what you typed is compared in small letters). */
+const norm = (c: string) => (/^[a-z]{3}$/.test(c) ? c.toUpperCase() : /^[a-z]*\$$/.test(c) ? c.toUpperCase() : c === 'kč' ? 'Kč' : c);
 
 const ITEM = String.raw`(?:(?:it|this|that|the (?:item|product|part|thing)|item|product)(?:'s)?\s+)?`;
 const BE = String.raw`(?:(?:is|are|becomes|become|comes|come|gets|get|goes|go|returns|return|will be)\s+)?`;

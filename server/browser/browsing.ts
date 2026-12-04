@@ -29,6 +29,8 @@ import { ReaderViews, readerRoutes } from './reader-view.ts';
 import { PageTranslations, translateRoutes } from './translate.ts';
 import { highlightRoutes } from './highlights-routes.ts';
 import { imageToolRoutes } from './image-tools.ts';
+import { clearVisitPrices } from './watch/prices.ts';
+import { ProductVisits } from './watch/products.ts';
 import { clearHistory, HistoryRecorder, historyUrl, listHistory, removeHistory, suggest } from './history.ts';
 import { shownUrl } from './outline.ts';
 import { browserOf, downloadsFolder, ensureBrowser, handOver, onBrowserView, openBrowsers, outsideSessions, siteOfUrl, takeBack, takeClosedTab, viewOf, type SessionBrowser } from './session.ts';
@@ -1051,10 +1053,14 @@ export function browsingRoutes(d: Deps) {
   const translations = new PageTranslations(db, () => browserOf(BROWSING_KEY)?.tabs ?? []);
   translateRoutes(d, translations);
   imageToolRoutes(d);
+  // Product pages: the price they publish is recorded on your visits, for its history and alerts (watch/products.ts).
+  const shops = new ProductVisits(db, () => browserOf(BROWSING_KEY)?.tabs ?? [], (url) => d.broadcast({ t: 'feature', id: 'watch', data: { product: url } }));
 
   app.post('/api/browser/browsing/history/clear', async (req) => {
     const since = sinceOf(B(req).since);
     const removed = clearHistory(db, since);
+    // The prices recorded on your visits are history too.
+    clearVisitPrices(db, since);
     tellDesktop({ type: 'browser-clear', profile: BROWSING_PROFILE, cookies: false, cache: false, history: true });
     return { removed };
   });
@@ -1067,6 +1073,7 @@ export function browsingRoutes(d: Deps) {
     const removed = history === true ? clearHistory(db, since) : 0;
     // The list of what was downloaded goes with the history, for the same time (the files stay where they were saved).
     if (history === true) clearDownloads(db, since);
+    if (history === true) clearVisitPrices(db, since);
     const told = cookies === true || cache === true || history === true ? tellDesktop({ type: 'browser-clear', profile: BROWSING_PROFILE, cookies: cookies === true, cache: cache === true, history: history === true, ...(since === undefined ? {} : { since }) }) : false;
     return { history: removed, desktop: told };
   });
@@ -1245,6 +1252,7 @@ export function browsingRoutes(d: Deps) {
     marks.seen(view);
     readers.seen(view);
     translations.seen(view);
+    shops.seen(view);
     const b = browserOf(BROWSING_KEY);
     desk.prune((target) => !!b && !b.closed && b.tabs.some((t) => t.targetId === target));
   });

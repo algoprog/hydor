@@ -12,10 +12,20 @@ type ProductLocator = Extract<WatchLocator, { kind: 'product' }>;
 /** Which of a page's offers a product watch follows: the one picked when it was made, else the page's main one. */
 export function offerFor(p: Product, url: string, want?: ProductLocator['offer']): ProductOffer | undefined {
   if (!want) return mainOffer(p, url);
-  const by = (key: 'url' | 'sku' | 'variant') => (want[key] ? p.offers.filter((o) => o[key] === want[key]) : []);
-  const found = [by('url'), by('sku'), by('variant')].find((l) => l.length);
-  // One offer left on the page is the one, however it is now named.
-  return found?.[0] ?? (p.offers.length === 1 ? p.offers[0] : undefined);
+  // One offer left on the page is the one, unless it names another size or colour than the one picked.
+  if (p.offers.length === 1) {
+    const o = p.offers[0];
+    return (['sku', 'variant'] as const).some((key) => want[key] && o[key] && o[key] !== want[key]) ? undefined : o;
+  }
+  let pool = p.offers;
+  for (const key of ['sku', 'variant', 'url'] as const) {
+    if (!want[key]) continue;
+    const same = pool.filter((o) => o[key] === want[key]);
+    if (same.length) pool = same;
+    // The size or colour picked is no longer offered: another's price is not it.
+    else if (key !== 'url' && pool.some((o) => o[key])) return undefined;
+  }
+  return pool.length < p.offers.length ? pool[0] : undefined;
 }
 
 /** schema.org's availability in the app's words. */

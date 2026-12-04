@@ -6,6 +6,7 @@ import { WATCH_LOG, WATCH_VALUE_MAX, type Watch, type WatchCheck, type WatchCond
 import type { DB } from '../../db.ts';
 import type { Mask } from './calm.ts';
 import type { RuleState } from './judge.ts';
+import { createPriceTables, dropWatchPoints } from './prices.ts';
 
 /** The most of the last value kept to tell what changed. */
 export const RAW_MAX = 60_000;
@@ -70,6 +71,7 @@ export function createWatchTables(db: DB) {
     noisy integer not null default 0, fired_at integer, fired_note text, seen integer not null default 1, created_at integer not null)`);
   db.exec('create table if not exists browser_watch_checks (watch text not null, at integer not null, value text not null, ok integer not null, note text not null, fired integer not null)');
   db.exec('create index if not exists browser_watch_checks_watch on browser_watch_checks (watch, at)');
+  createPriceTables(db);
 }
 
 const json = <T>(s: string, or: T): T => {
@@ -204,6 +206,7 @@ export function activeCount(db: DB, host?: string, without = ''): number {
 
 export function removeWatch(db: DB, id: string): boolean {
   db.prepare('delete from browser_watch_checks where watch = ?').run(id);
+  dropWatchPoints(db, id);
   return db.prepare('delete from browser_watches where id = ?').run(id).changes > 0;
 }
 

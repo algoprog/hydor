@@ -1,6 +1,7 @@
 // The watches of your own browsing in the app (Tell me when…): the list, the part being picked on a page, and the
 // server's news of them (a check ran, one fired). The routes are under /api/browser/browsing/, yours alone.
 import { create } from 'zustand';
+import type { PickedProduct } from '@shared/prices';
 import type { Watch, WatchCheck, WatchLocator, WatchMode, WatchTrial, WatchUntil } from '@shared/watch';
 import type { NotifyEvent } from '@shared/types';
 import { api, del, enc, patch, post } from '../../lib/api';
@@ -25,6 +26,8 @@ export interface Picked {
   text: string;
   wider: boolean;
   narrower: boolean;
+  /** On a product page: its price and stock can be watched. */
+  product?: PickedProduct;
 }
 
 interface State {

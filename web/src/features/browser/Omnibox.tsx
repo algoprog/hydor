@@ -19,6 +19,7 @@ import { fitRows } from './omniboxFit';
 import { PrivateChip } from './Private';
 import { ReaderButtons } from './Reader';
 import { connectionOf, SiteInfo } from './SiteInfo';
+import { ProductChip } from './Prices';
 import { TranslateButton } from './Translate';
 
 /** One row of the list. */
@@ -348,6 +349,7 @@ export function Omnibox({
       {tab && <AdBlockButton tab={tab} />}
       {tab && <TranslateButton tab={tab} />}
       {tab && <ReaderButtons tab={tab} />}
+      {tab && !compact && <ProductChip tab={tab} />}
       <button
         aria-label={starred ? 'Remove the bookmark' : 'Bookmark this page'}
         title={starred ? 'Remove the bookmark' : 'Bookmark this page'}

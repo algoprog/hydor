@@ -14,6 +14,9 @@ import { spacing, type Runner } from './runner.ts';
 import { LoadFailed, loadPage } from './load.ts';
 import { ownThere } from './index.ts';
 import { PICK_ATTR, pickScript, type PickAnswer, type PickAsk } from './pick-page.ts';
+import { forgetProduct } from './prices.ts';
+import { pickedProduct, productState } from './products.ts';
+import { productOfHtml } from '../../web/product-data.ts';
 import { activeCount, checksOf, freshRun, getWatch, hostOfWatch, insertWatch, listWatches, removeWatch, saveWatch, type Stored } from './store.ts';
 import { trialCheck, type TrialEnv } from './trial.ts';
 
@@ -176,8 +179,21 @@ export function watchRoutes(d: Deps, runner: Runner, env: WatchRouteEnv = realEn
     }
     const a = await run(ask);
     const part = pickedPart(a);
-    return { pick: { url, title: t.title, ...part, wider: !!a.wider, narrower: !!a.narrower } };
+    // On a product page, its price and stock can be watched, and a price in the part is compared with the shop's data.
+    const found = a.html ? productOfHtml(a.html, url) : null;
+    const product = found ? pickedProduct(found, url, part.locator.kind === 'page' ? '' : part.text) : undefined;
+    return { pick: { url, title: t.title, ...part, wider: !!a.wider, narrower: !!a.narrower, ...(product ? { product } : {}) } };
   });
+
+  /** What is known of the product at an address: the prices you saw, its watches, and what the chip says. */
+  app.get('/api/browser/browsing/products', async (req) => {
+    const url = (req.query as Record<string, string | undefined>).url;
+    if (!url) throw new HttpError(400, 'Send url (the page’s address)');
+    return { product: productState(db, url) };
+  });
+
+  /** Forgets a product's prices and pages. Its watches stay: delete those from the list. */
+  app.delete('/api/browser/browsing/products/:key', async (req) => ({ removed: forgetProduct(db, P(req).key) }));
 
   /** One trial check of a new watch (or of a new part for one): what it reads and where it will be checked. Saves nothing. */
   app.post('/api/browser/browsing/watches/try', async (req) => {

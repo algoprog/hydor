@@ -5,6 +5,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BellRing, ChevronsDownUp, ChevronsUpDown, Ellipsis, ExternalLink, Pause, Pencil, Play, RefreshCw, Trash2 } from 'lucide-react';
 import type { BrowserTab } from '@shared/browser';
+import { formatMoney } from '@shared/money';
+import { fiveUnder } from '@shared/prices';
 import { parseCondition } from '@shared/watch-rules';
 import { conditionLine, readingOf } from '@shared/watch-words';
 import type { Watch, WatchCheck, WatchMode, WatchTrial, WatchUntil } from '@shared/watch';
@@ -212,10 +214,72 @@ function usePicking(target: string | undefined, first: WatchDraft | null) {
   return { pick, error, busy, run };
 }
 
+type What = 'price' | 'stock' | 'words';
+
+/** On a product page: watch its price or its stock as the shop publishes them, or the page's words. */
+function useProductChoice(picked: Picked | null, condition: string, setCondition: (c: string) => void) {
+  const product = picked?.locator.kind === 'page' ? picked.product : undefined;
+  const [chosen, setWhat] = useState<What | null>(null);
+  const [index, setIndex] = useState<number | null>(null);
+  const choice = product ? (product.choices[index ?? product.main] ?? product.choices[0]) : undefined;
+  const offered: What[] = choice ? [...(choice.price !== undefined ? ['price' as const] : []), ...(choice.availability ? ['stock' as const] : []), 'words' as const] : ['words'];
+  const what: What = chosen && offered.includes(chosen) ? chosen : offered[0];
+  // The condition each starts with, put in the box unless you wrote your own.
+  const suggested =
+    choice && what === 'price' ? `price below ${formatMoney(fiveUnder(choice.price!), choice.currency)}` : choice && what === 'stock' ? (outOfStock(choice.availability) ? 'back in stock' : 'sold out') : '';
+  const last = useRef('');
+  useEffect(() => {
+    if (condition === last.current) setCondition(suggested);
+    last.current = suggested;
+  }, [suggested]); // eslint-disable-line react-hooks/exhaustive-deps
+  let target = picked;
+  let note: string | null = null;
+  if (picked && product && choice && what !== 'words') {
+    target = { ...picked, title: product.name, locator: { kind: 'product', key: product.key, field: what, ...(choice.offer ? { offer: choice.offer } : {}) }, text: choice.value };
+  } else if (picked?.product && picked.locator.kind !== 'page' && parseCondition(condition).rule.kind === 'price') {
+    // A price you pointed at: the shop's own data when it says the same, else what you see.
+    const p = picked.product;
+    const same = p.matched === undefined ? undefined : p.choices[p.matched];
+    if (same) {
+      target = { ...picked, title: p.name, locator: { kind: 'product', key: p.key, field: 'price', ...(same.offer ? { offer: same.offer } : {}) }, text: same.value };
+      note = 'This is the price in the shop’s own data, which is what gets watched: it holds when the page is redrawn.';
+    } else if (p.shown && p.choices[p.main]?.price !== undefined) {
+      note = `The shop’s data says ${formatMoney(p.choices[p.main].price!, p.choices[p.main].currency)}, the page shows ${formatMoney(p.shown.value, p.shown.currency)}: watching what you see on the page.`;
+    }
+  }
+  const fields = product && choice && (
+    <>
+      <Field label="Watch">
+        <Segmented
+          size="sm"
+          value={what}
+          onChange={setWhat}
+          options={offered.map((w) => ({ value: w, label: w === 'price' ? 'The price' : w === 'stock' ? 'The stock' : 'The page’s words' }))}
+        />
+      </Field>
+      {what !== 'words' && product.choices.length > 1 && (
+        <Field label="Which price?">
+          <select value={index ?? product.main} onChange={(e) => setIndex(Number(e.target.value))} aria-label="Which price?" translate="no" className={cx(inputCls, 'text-[13.5px]')}>
+            {product.choices.map((c, i) => (
+              <option key={i} value={i}>
+                {[c.label, c.value].filter(Boolean).join(' · ')}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
+    </>
+  );
+  return { target, note, fields };
+}
+
+const outOfStock = (a?: string) => !!a && !/^(?:InStock|LimitedAvailability|OnlineOnly|InStoreOnly)$/.test(a);
+
 function NewWatch({ draft }: { draft: WatchDraft }) {
   const { pick, error, busy, run } = usePicking(draft.target, draft);
   const [choices, setChoices] = useState<Choices>({ condition: '', every: 60, until: { kind: 'once' } });
-  const trial = useTrial(pick, choices.condition);
+  const product = useProductChoice(pick, choices.condition, (condition) => setChoices((c) => ({ ...c, condition })));
+  const trial = useTrial(product.target, choices.condition);
   const [chosen, setMode] = useState<WatchMode | null>(null);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
@@ -253,9 +317,19 @@ function NewWatch({ draft }: { draft: WatchDraft }) {
           <div translate="no" className="truncate text-[12.5px] text-fg-3" title={pick.url}>
             {pick.title || hostOf(pick.url)}
           </div>
-          <PartText whole={pick.locator.kind === 'page'} text={pick.text} />
+          {product.fields}
+          {product.target?.locator.kind === 'product' ? (
+            <Field label="The shop’s own data">
+              <div translate="no" className="rounded-[10px] border border-line bg-bg-2 px-3 py-2 text-[13px]">
+                {product.target.text}
+              </div>
+            </Field>
+          ) : (
+            <PartText whole={pick.locator.kind === 'page'} text={pick.text} />
+          )}
           <Steps pick={pick} busy={busy} step={(how) => run(pickPart({ target: draft.target, how }))} />
           <ChoiceFields value={choices} onChange={setChoices} />
+          {product.note && <div className="text-[12px] leading-relaxed text-fg-3">{product.note}</div>}
           <Where t={trial} mode={mode} onMode={setMode} />
           <div className="text-[12px] leading-relaxed text-fg-3">{PRIVACY}</div>
           {failed && (

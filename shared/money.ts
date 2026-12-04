@@ -30,6 +30,8 @@ const WORDS: Record<string, string> = { euro: 'EUR', euros: 'EUR', dollar: 'USD'
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const CUR = [...SYMBOLS.map(([s]) => esc(s)), ...CODES, ...Object.keys(WORDS), 'kr'].sort((a, b) => b.length - a.length).join('|');
+/** Every mark of a currency, as a part of a pattern (matched without regard to case). */
+export const MONEY_MARKS = CUR;
 /** A number as written: digits with thousands marks (space, thin space, dot, comma, apostrophe) and perhaps decimals. */
 const NUM = String.raw`\d{1,3}(?:[   .,'’]\d{3})+(?:[.,]\d{1,2})?(?!\d)|\d+(?:[.,]\d{1,2})?(?!\d)`;
 
