@@ -478,13 +478,21 @@ agents that speak ACP and take MCP servers.
     **Forget**, and **Cookies and site data** → **Delete** (asks first, signs you out of the site and reloads the page).
   - **A right-click menu** on pages, in the app's own look and language: Back, Forward, Reload; for a link, open it in a new tab or your default browser
     and copy it, or set it aside to read later; for a picture, open, save, copy it and its address, **Save image to a
-    project** (read with the tab's own sign-ins, up to 50 MB, with the page as its source; a note with **Open**) and **Ask
-    about this image** (opens Ask beside the page with the picture attached); for a link, also **Open link in private tab**;
+    project** (read with the tab's own sign-ins, up to 50 MB, with the page as its source; a note with **Open**), **Ask
+    about this image** (opens Ask beside the page with the picture attached) and the image tools (below); for a link, also **Open link in private tab**;
     for a video or a sound, play or pause, mute, loop, controls, picture in picture, open, save and copy its address; for
     selected text, Copy, Search with your engine, Ask an agent about it (opens Ask beside the page, quoting up to 4,000
     characters), **Translate “…”** and Highlight; on a highlight of
     yours, Remove highlight; on the page itself, also **Translate to** your language; in a field, spelling
     suggestions, Undo, Redo, Cut, Copy, Paste, Select all; Bookmark this page, Read this page later, Print… and Inspect.
+  - **Image tools on right-click**, on this computer: **Copy text in image**, **Translate text in image**, **Remove
+    background** and **Make larger** (not for pictures over 4,096 pixels a side), in a column beside the page. Text is read
+    by PaddleOCR's PP-OCR models (English, Chinese, Japanese and the Latin-script languages, plus Greek, Cyrillic,
+    Arabic and Korean, each downloaded when first needed), with the alphabet worked out or picked; screenshots read nearly
+    letter for letter, photos less well, and a weak reading offers **Read it with** a model that sees pictures (only then
+    is the picture sent). Translating sends the words alone to the helper model. A new picture can be copied, saved to a
+    project or downloaded. They run with the picture tools (set up from the column), take pictures up to 20 MB, never in a
+    private tab, and agents can't use them.
   - **Read later**: right-click a page or a link, or press **Add this page** at the top of the **Read later** panel, to set
     it aside. The list shows in the tab column and as its own **Read later** panel (⋯ → **Read later**, which says how many
     pages wait; `/browser?panel=later`); each page has **Mark as read** (it leaves the list; **Show read**

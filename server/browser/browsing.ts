@@ -32,6 +32,7 @@ import { highlightRoutes } from './highlights-routes.ts';
 import { blockedMatcher } from './serp.ts';
 import { serpRoutes, TweaksHub } from './serp-routes.ts';
 import { clearHealth, recordHealth } from './tweaks-health.ts';
+import { imageToolRoutes } from './image-tools.ts';
 import { clearHistory, HistoryRecorder, historyUrl, listHistory, removeHistory, suggest } from './history.ts';
 import { shownUrl } from './outline.ts';
 import { browserOf, downloadsFolder, ensureBrowser, handOver, onBrowserView, openBrowsers, outsideSessions, siteOfUrl, takeBack, takeClosedTab, viewOf, type SessionBrowser } from './session.ts';
@@ -1105,6 +1106,7 @@ export function browsingRoutes(d: Deps) {
   translateRoutes(d, translations);
   // Clean search results, and the machinery of site tweaks (the counts tabs report, the switches).
   serpRoutes(d, hub, browsingPrefs, setBrowsingPrefs);
+  imageToolRoutes(d);
 
   app.post('/api/browser/browsing/history/clear', async (req) => {
     const since = sinceOf(B(req).since);

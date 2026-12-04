@@ -124,6 +124,7 @@ import { Panel } from './Panel';
 import { ShortcutsPanel } from './Shortcuts';
 import { PermissionsPanel } from './Permissions';
 import { PageView } from './PageView';
+import { discardJob, ImageToolsPanel, type ImageJob } from './ImageTools';
 import { RightColumn } from './RightColumn';
 import { isTranslated, openTranslatePopover, openTranslateText, togglePageTranslation, TranslatePopover, TranslateTextDialog, useTranslateUI } from './Translate';
 import { TabColumn } from './TabColumn';
@@ -295,6 +296,8 @@ function OwnBrowser() {
     return isPanel(p) ? p : null;
   });
   const [askOpen, setAskOpen] = useState(false);
+  // The picture an image tool of the right-click menu works on (ImageTools.tsx).
+  const [imageJob, setImageJob] = useState<ImageJob | null>(null);
   // An agent's browser shown in the page's place, with its conversation in the right column.
   const [watching, setWatching] = useState<string | null>(null);
   const [find, setFind] = useState(false);
@@ -394,7 +397,7 @@ function OwnBrowser() {
   const priv = !!tab?.private;
   // Asking about a page is for tabs agents can get: not a private one (its column closes).
   useEffect(() => {
-    if (priv) setAskOpen(false);
+    if (priv) (setAskOpen(false), setImageJob((prev) => (discardJob(prev), null)));
   }, [priv]);
   const translated = isTranslated(tab);
   const canReader = !!tab && canHand && !!(tab.readerable || tab.reader);
@@ -457,6 +460,7 @@ function OwnBrowser() {
 
   const openPanel = (p: PanelId | null) => {
     setAskOpen(false);
+    if (p) setImageJob((prev) => (discardJob(prev), null));
     setPanel(p);
   };
   const togglePanel = (p: PanelId) => (setClearAt(false), setTranslationAt(0), setAdsAt(0), openPanel(panel === p ? null : p));
@@ -488,6 +492,7 @@ function OwnBrowser() {
   const openAsk = () => {
     if (tab?.private) return;
     setPanel(null);
+    setImageJob((prev) => (discardJob(prev), null));
     setAskOpen(true);
   };
   const leave = () => setWatching(null);
@@ -638,6 +643,7 @@ function OwnBrowser() {
           if (!t || t.private) return;
           pickForAsk(t.id, { text: c.text, url: c.url });
           setPanel(null);
+          setImageJob((prev) => (discardJob(prev), null));
           setAskOpen(true);
         } else if (c.cmd === 'bookmark') {
           if (!useBookmarks.getState().nodes.some((n) => n.url === c.url)) void addBookmark({ title: c.title || c.url, url: c.url, parent: 'bar' });
@@ -650,7 +656,15 @@ function OwnBrowser() {
           if (!t || t.private) return;
           pickForAsk(t.id, { text: '', url: c.url, image: { path: c.path, name: c.name } });
           setPanel(null);
+          setImageJob((prev) => (discardJob(prev), null));
           setAskOpen(true);
+        } else if (c.cmd === 'image-tool') {
+          const t = activeTab(st.current.view);
+          // Nothing of a private tab is read or sent anywhere (the desktop app has no such items there either).
+          if (!t || t.private) return;
+          setImageJob((prev) => (discardJob(prev), { n: (prev?.n ?? 0) + 1, tool: c.tool, path: c.path, name: c.name, url: c.url, hints: [t.lang, LOCALE].filter((h): h is string => !!h) }));
+          setPanel(null);
+          setAskOpen(false);
         } else if (c.cmd === 'picture-failed') {
           toastError(new Error(c.message));
         } else if (c.cmd === 'highlight') {
@@ -846,7 +860,9 @@ function OwnBrowser() {
   // The right column: an agent's conversation, a panel, or Ask about this page.
   let right: ReactNode = null;
   if (watching && !mobile) right = <AgentConversation k={watching} onBack={leave} />;
-  else if (!watching && panel) {
+  else if (!watching && !panel && imageJob && !priv) {
+    right = <ImageToolsPanel key={imageJob.n} job={imageJob} onClose={() => (discardJob(imageJob), setImageJob(null))} />;
+  } else if (!watching && panel) {
     const close = () => openPanel(null);
     right =
       panel === 'adblock' ? (
@@ -874,7 +890,7 @@ function OwnBrowser() {
       );
   } else if (!watching && askOpen && tab && !priv) right = <BrowserAskPanel tab={tab} onClose={() => setAskOpen(false)} onStarted={started} onWatch={watch} />;
   // On a phone every one of them is a sheet over the page (the panels bring their own).
-  const rightIsPanel = !watching && !!panel;
+  const rightIsPanel = !watching && (!!panel || (!!imageJob && !priv));
 
   return (
     <div data-i18n="browser" className="flex h-full min-h-0 flex-col bg-bg">
