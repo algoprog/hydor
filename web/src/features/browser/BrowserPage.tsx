@@ -73,6 +73,7 @@ import { AiChatsPanel, listenAiChats, showChat } from './AiChats';
 import { GivePanel, loadAiSites, openGive, useAiSites, useGiveUI } from './AiSites';
 import { PaperModePanel, usePaperUI } from './Paper';
 import { FormsPanel, pressForms, useFormsUI } from './Forms';
+import { SeenPanel, useSeenUI } from './Seen';
 import { pressCheck, ShopCheckPanel, useCheckUI } from './ShopCheck';
 import { TweakPanel } from './TweakPanel';
 import { useTweakUI } from './tweaks';
@@ -159,9 +160,9 @@ import { noteDefaultOffer, useDefaultBrowserState } from './defaultBrowser';
 import { TabMenu } from './TabStrip';
 import { hostOf, listenBrowser, loadBrowser, useBrowser } from './store';
 
-type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'watches' | 'extensions' | 'downloads' | 'grab' | 'permissions' | 'history' | 'highlights' | 'passwords' | 'settings' | 'shortcuts' | 'paper' | 'check' | 'tweak' | 'give' | 'chats' | 'forms';
+type PanelId = 'seen' | 'adblock' | 'import' | 'bookmarks' | 'later' | 'watches' | 'extensions' | 'downloads' | 'grab' | 'permissions' | 'history' | 'highlights' | 'passwords' | 'settings' | 'shortcuts' | 'paper' | 'check' | 'tweak' | 'give' | 'chats' | 'forms';
 const isPanel = (v: unknown): v is PanelId =>
-  v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'watches' || v === 'extensions' || v === 'downloads' || v === 'grab' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'passwords' || v === 'settings' || v === 'shortcuts' || v === 'paper' || v === 'check' || v === 'tweak' || v === 'give' || v === 'chats' || v === 'forms';
+  v === 'seen' || v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'watches' || v === 'extensions' || v === 'downloads' || v === 'grab' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'passwords' || v === 'settings' || v === 'shortcuts' || v === 'paper' || v === 'check' || v === 'tweak' || v === 'give' || v === 'chats' || v === 'forms';
 /** The watch a note led to, from the address (?watch=), which is then used up. */
 function takeMarked(p: URLSearchParams) {
   const id = p.get('watch');
@@ -633,6 +634,18 @@ function OwnBrowser() {
     useTabPick.setState({ open: false });
     openPanel('forms');
   }, [formsPress]); // eslint-disable-line react-hooks/exhaustive-deps
+  // You've seen this before (the address bar's chip) opens its column beside the page.
+  const seenPress = useSeenUI((s) => s.at);
+  const seenBefore = useRef(seenPress);
+  useEffect(() => {
+    if (seenPress === seenBefore.current) return;
+    seenBefore.current = seenPress;
+    setClearAt(false);
+    setImageJob((prev) => (discardJob(prev), null));
+    setAskOpen(false);
+    useTabPick.setState({ open: false });
+    openPanel('seen');
+  }, [seenPress]); // eslint-disable-line react-hooks/exhaustive-deps
   // The AI chats are in the menu once a site keeps its chats, or some are kept.
   const hasChats = useAiSites((s) => !!s.status && (s.status.chats > 0 || s.status.sites.some((x) => x.keep)));
   useEffect(() => {
@@ -1144,6 +1157,8 @@ function OwnBrowser() {
         <PaperModePanel tab={tab} onAsk={askPaper} onClose={close} />
       ) : panel === 'forms' ? (
         <FormsPanel tab={tab} onClose={close} />
+      ) : panel === 'seen' ? (
+        <SeenPanel tab={tab} onClose={close} />
       ) : panel === 'check' ? (
         <ShopCheckPanel tab={tab} onClose={close} />
       ) : panel === 'tweak' ? (
