@@ -67,6 +67,7 @@ import { AgentBar, AgentBox, AgentConversation } from './AgentView';
 import { TabsAskPanel } from './TabsAsk';
 import { clearPick, useTabPick } from './tabPick';
 import { askAboutTab, BrowserAskPanel, canDoOn, doOnTab, forgetAsk, pickForAsk, useAskMode } from './BrowserAsk';
+import { GivePanel, openGive, useGiveUI } from './AiSites';
 import { PaperModePanel, usePaperUI } from './Paper';
 import { toggleBookmark } from './BookmarkBar';
 import { BookmarksPanel } from './Bookmarks';
@@ -147,8 +148,8 @@ import { noteDefaultOffer, useDefaultBrowserState } from './defaultBrowser';
 import { TabMenu } from './TabStrip';
 import { hostOf, listenBrowser, loadBrowser, useBrowser } from './store';
 
-type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'watches' | 'extensions' | 'downloads' | 'permissions' | 'history' | 'highlights' | 'settings' | 'shortcuts' | 'paper';
-const isPanel = (v: unknown): v is PanelId => v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'watches' || v === 'extensions' || v === 'downloads' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'settings' || v === 'shortcuts' || v === 'paper';
+type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'watches' | 'extensions' | 'downloads' | 'permissions' | 'history' | 'highlights' | 'settings' | 'shortcuts' | 'paper' | 'give';
+const isPanel = (v: unknown): v is PanelId => v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'watches' || v === 'extensions' || v === 'downloads' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'settings' || v === 'shortcuts' || v === 'paper' || v === 'give';
 /** The watch a note led to, from the address (?watch=), which is then used up. */
 function takeMarked(p: URLSearchParams) {
   const id = p.get('watch');
@@ -575,6 +576,15 @@ function OwnBrowser() {
     setClearAt(false);
     openPanel(panel === 'paper' && was.page === paperPage ? null : 'paper');
   }, [paperPress]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Add what Hydor knows opens its column (the chip closes it again; the right-click item only opens it).
+  const givePress = useGiveUI((s) => s.at);
+  const giveBefore = useRef(givePress);
+  useEffect(() => {
+    if (givePress === giveBefore.current) return;
+    giveBefore.current = givePress;
+    setClearAt(false);
+    openPanel(panel === 'give' && useGiveUI.getState().toggle ? null : 'give');
+  }, [givePress]); // eslint-disable-line react-hooks/exhaustive-deps
   // Ask about several tabs takes the column beside the page from a panel or the question about one page.
   const tabsAsk = useTabPick((s) => s.open);
   useEffect(() => {
@@ -757,6 +767,9 @@ function OwnBrowser() {
           setPanel(null);
           setImageJob((prev) => (discardJob(prev), null));
           setAskOpen(true);
+        } else if (c.cmd === 'ai-give') {
+          const t = activeTab(st.current.view);
+          if (t && !t.private && t.id === c.target) openGive(t.id);
         } else if (c.cmd === 'bookmark') {
           if (!useBookmarks.getState().nodes.some((n) => n.url === c.url)) void addBookmark({ title: c.title || c.url, url: c.url, parent: 'bar' });
         } else if (c.cmd === 'later') {
@@ -1017,6 +1030,8 @@ function OwnBrowser() {
         <HistoryPanel tab={tab?.id} onClose={close} onClear={() => (setClearAt(true), openPanel('settings'))} />
       ) : panel === 'shortcuts' ? (
         <ShortcutsPanel onClose={close} />
+      ) : panel === 'give' ? (
+        <GivePanel tab={tab} onClose={close} />
       ) : panel === 'paper' ? (
         <PaperModePanel tab={tab} onAsk={askPaper} onClose={close} />
       ) : (

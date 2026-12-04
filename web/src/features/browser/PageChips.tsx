@@ -1,15 +1,17 @@
 // The address bar's chips about the page in front (chips.ts says which two show): Simpler words and its level while it is
-// on, "N hidden" on a search results page with results hidden (SearchResults.tsx), Paper on a page that is a paper, and the
-// price of a product you have seen change or watch (Prices.tsx). Simplify words and the price open a popover of their own,
-// under the chip, or under the padlock when the chip is listed there instead; Paper opens the column beside the page
-// (right-click it: Never on this site); "N hidden" shows the hidden results, and hides them again. On a narrow bar the
-// price is only listed under the padlock. A private tab has only "N hidden".
+// on, "N hidden" on a search results page with results hidden (SearchResults.tsx), Paper on a page that is a paper, the
+// price of a product you have seen change or watch (Prices.tsx), and Add what Hydor knows on an AI chat site where it is on
+// (AiSites.tsx). Simplify words and the price open a popover of their own, under the chip, or under the padlock when the
+// chip is listed there instead; Paper and Add what Hydor knows open the column beside the page (right-click Paper: Never
+// on this site); "N hidden" shows the hidden results, and hides them again. On a narrow bar the price is only listed under
+// the padlock. A private tab has only "N hidden".
 import { createRef, useEffect, useMemo, useState, type ReactNode, type RefObject } from 'react';
 import { create } from 'zustand';
 import { ChevronRight, EyeOff, Feather, GraduationCap } from 'lucide-react';
 import type { BrowserTab } from '@shared/browser';
 import { cx, MenuItem, Popover } from '../../components/ui';
 import { usePrefs } from './browsing';
+import { GiveIcon, openGive, useAiSite } from './AiSites';
 import { arbitrate, neverOn, type ChipRank } from './chips';
 import { neverPaperHere, paperHost, pressPaper } from './Paper';
 import { productChip, ProductPopover, useProduct } from './Prices';
@@ -17,7 +19,7 @@ import { toggleSerpReveal, useSerpHidden } from './SearchResults';
 import { LOCALE } from '../../i18n/locale';
 import { LEVEL_LABEL, SimplifyPopover } from './Simplify';
 
-export type ChipId = 'simplify' | 'serp' | 'paper' | 'price';
+export type ChipId = 'simplify' | 'serp' | 'paper' | 'price' | 'give';
 
 export interface Chip {
   id: ChipId;
@@ -48,7 +50,7 @@ export const openChip = (id: ChipId | null) => useChipUI.setState({ open: id });
 
 
 /** The chips the page in front offers; a private tab only what records nothing ("N hidden"). */
-export function pageChips(tab: BrowserTab | undefined, never: string[] = [], price: ReturnType<typeof productChip> = null, serp: ReturnType<typeof useSerpHidden> = null): Chip[] {
+export function pageChips(tab: BrowserTab | undefined, never: string[] = [], price: ReturnType<typeof productChip> = null, serp: ReturnType<typeof useSerpHidden> = null, give = false): Chip[] {
   if (!tab) return [];
   const hidden: Chip[] = serp
     ? [{ id: 'serp', rank: 'page', icon: <EyeOff size={12} />, label: <span className="tnum">{serp.hidden.toLocaleString(LOCALE)} hidden</span>, listLabel: <span>{serp.action}</span>, short: serp.hidden.toLocaleString(LOCALE), name: serp.action, pressed: serp.revealed, tone: 'plain' }]
@@ -72,6 +74,7 @@ export function pageChips(tab: BrowserTab | undefined, never: string[] = [], pri
   out.push(...hidden);
   if (tab.paper && !neverOn(paperHost(tab.url), never)) out.push({ id: 'paper', rank: 'page', icon: <GraduationCap size={12} />, label: <span data-i18n="paper">Paper</span> });
   if (price) out.push({ id: 'price', rank: 'page', icon: price.icon, listIcon: !price.inBar, label: price.label, name: 'Price', tone: price.drop ? 'good' : 'plain' });
+  if (give) out.push({ id: 'give', rank: 'page', icon: <GiveIcon size={12} />, label: 'Add what Hydor knows', name: 'Add what Hydor knows' });
   return out;
 }
 
@@ -80,24 +83,26 @@ function usePageChips(tab: BrowserTab, compact?: boolean) {
   const never = usePrefs((s) => s.prefs?.paperNeverSites);
   const product = useProduct(tab);
   const serp = useSerpHidden(tab);
-  const all = pageChips(tab, never ?? [], productChip(product.state), serp);
+  const ai = useAiSite(tab.url);
+  const all = pageChips(tab, never ?? [], productChip(product.state), serp, !!ai?.give);
   // A narrow bar has no room for a price.
   const { shown, rest } = arbitrate(all.filter((c) => !(compact && c.id === 'price')));
   return { shown, rest: [...rest, ...all.filter((c) => compact && c.id === 'price')], product };
 }
 
-/** A chip pressed: Paper opens the column beside the page, "N hidden" shows or hides the results, the others open their popover. */
+/** A chip pressed: Paper and Add what Hydor knows open the column beside the page, "N hidden" shows or hides the results, the others open their popover. */
 function press(tab: BrowserTab, id: ChipId, open: boolean) {
-  if (id !== 'paper' && id !== 'serp') return openChip(open ? null : id);
+  if (id !== 'paper' && id !== 'serp' && id !== 'give') return openChip(open ? null : id);
   openChip(null);
   if (id === 'serp') toggleSerpReveal(tab.id);
+  else if (id === 'give') openGive(tab.id, true);
   else pressPaper(tab);
 }
 
 export function PageChips({ tab, lock, compact }: { tab: BrowserTab; lock: RefObject<HTMLButtonElement | null>; compact?: boolean }) {
   const open = useChipUI((s) => s.open);
   const { shown, product } = usePageChips(tab, compact);
-  const refs = useMemo(() => ({ simplify: createRef<HTMLButtonElement>(), serp: createRef<HTMLButtonElement>(), paper: createRef<HTMLButtonElement>(), price: createRef<HTMLButtonElement>() }), []);
+  const refs = useMemo(() => ({ simplify: createRef<HTMLButtonElement>(), serp: createRef<HTMLButtonElement>(), paper: createRef<HTMLButtonElement>(), price: createRef<HTMLButtonElement>(), give: createRef<HTMLButtonElement>() }), []);
   // The price popover is about one page: it closes when the tab or its address changes.
   useEffect(() => {
     if (useChipUI.getState().open === 'price') openChip(null);
@@ -113,7 +118,7 @@ export function PageChips({ tab, lock, compact }: { tab: BrowserTab; lock: RefOb
           key={c.id}
           ref={refs[c.id]}
           type="button"
-          aria-expanded={c.id === 'paper' || c.id === 'serp' ? undefined : open === c.id}
+          aria-expanded={c.id === 'paper' || c.id === 'serp' || c.id === 'give' ? undefined : open === c.id}
           aria-pressed={c.pressed}
           aria-label={c.name}
           title={c.id === 'paper' ? tab.paper?.title || undefined : c.id === 'serp' ? c.name : undefined}

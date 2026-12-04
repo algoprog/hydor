@@ -10,6 +10,7 @@ import { Button, inputCls, OptionRow, Popover, Switch, Throbber } from '../../co
 import { Group, Row, Select, Stack } from '../settings/kit';
 import { activeTab, adblockCounts, clearBrowsingData, ENGINE_NAMES, isWebPage, KEY, loadAdblockStats, loadPrefs, savePrefs, updateAdblockLists, useAdblockStats, usePrefs } from './browsing';
 import { openAdBlockStats, sinceLabel } from './AdBlock';
+import { AiSitesGroup, loadAiSites } from './AiSites';
 import { SearchResultsGroup, SiteTweaksGroup } from './SearchResults';
 import { langLabel } from './languages';
 import { Panel } from './Panel';
@@ -283,6 +284,8 @@ export function BrowserSettingsPanel({ onClose, focusClear, focusTranslation, fo
     const ms = RANGES.find((r) => r.value === range)?.ms;
     const ok = await clearBrowsingData({ ...what, ...(ms ? { since: Date.now() - ms } : {}) });
     setBusy(false);
+    // Deleting the cookies and site data takes the AI sites' switches with them.
+    if (ok && what.cookies) void loadAiSites();
     if (ok) toast('Browsing data cleared', 'info');
   };
   const engine: SearchEngine = custom ? 'custom' : (prefs?.engine ?? 'google');
@@ -355,6 +358,8 @@ export function BrowserSettingsPanel({ onClose, focusClear, focusTranslation, fo
             <PagesGroup />
             <SiteTweaksGroup />
             <div ref={clear}>
+              <AiSitesGroup />
+
               <Group title="Clear browsing data">
                 <div className="space-y-0.5 p-4">
                   <Check on={what.history} onChange={(v) => setWhat((w) => ({ ...w, history: v }))}>

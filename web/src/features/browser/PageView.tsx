@@ -98,6 +98,7 @@ export interface TabStateChange {
 /** What a page's right-click menu asks of the app. */
 export type PageCommand =
   | { cmd: 'ask'; text: string; url: string }
+  | { cmd: 'ai-give'; target: string; url: string }
   | { cmd: 'bookmark'; url: string; title: string }
   | { cmd: 'later'; url: string; title: string }
   | { cmd: 'save-image'; path: string; name: string; url: string; title: string }

@@ -1,0 +1,37 @@
+{
+  "$schema": "./schema.json",
+  "id": "claude",
+  "name": "Claude",
+  "version": 1,
+  "verified": false,
+  "checked": "2026-12-04",
+  "note": "claude.ai shows nothing signed out, so none of these were checked on the live site. The message box and the font-class layout come from Mem0's browser extension; the rest from the page's published shape.",
+  "hosts": ["claude.ai"],
+  "conversation": "^/chat/([0-9a-fA-F-]{36})/?$",
+  "box": ["div[data-testid=\"chat-input\"]", "div.ProseMirror[contenteditable=\"true\"]"],
+  "temporary": {
+    "url": ["[?&]incognito(=|&|$)"],
+    "selectors": ["[data-testid=\"incognito-chat-header\"]"]
+  },
+  "answering": ["[data-is-streaming=\"true\"]"],
+  "layouts": [
+    {
+      "name": "testids",
+      "verified": false,
+      "turns": [
+        { "role": "user", "selector": "[data-testid=\"user-message\"]" },
+        { "role": "assistant", "selector": ".font-claude-response" }
+      ]
+    },
+    {
+      "name": "fonts",
+      "verified": false,
+      "turns": [
+        { "role": "user", "selector": ".font-user-message" },
+        { "role": "assistant", "selector": ".font-claude-message" }
+      ]
+    }
+  ],
+  "drop": ["[data-testid=\"action-bar-copy\"]", ".sr-only"],
+  "titleSuffix": [" - Claude", " \\ Anthropic"]
+}

@@ -47,6 +47,9 @@ import { shownUrl } from './outline.ts';
 import { browserOf, downloadsFolder, ensureBrowser, handOver, onBrowserView, openBrowsers, outsideSessions, siteOfUrl, takeBack, takeClosedTab, viewOf, type SessionBrowser } from './session.ts';
 import { BROWSER_DIR } from './chrome.ts';
 import { browserSettings, cleanSites } from './settings.ts';
+import { AI_BLOCK_DEFAULT, AI_BLOCK_MAX, AI_BLOCK_MIN } from '../../shared/ai-sites.ts';
+import { aiSiteRoutes, giveHosts } from './ai-sites/routes.ts';
+import { clearSiteMemory } from './site-memory.ts';
 import { gatherPages, type AskSource } from './snapshots.ts';
 import { sleepPass, sleepRefusal, type SleepCandidate, type SleepFacts } from './sleep.ts';
 import type { Tab } from './tab.ts';
@@ -118,6 +121,8 @@ export function addressOf(text: string): string | null {
 
 // ---- your settings for it -------------------------------------------------------------------------------------
 
+const blockChars = (v: unknown): number | undefined => (typeof v === 'number' && Number.isInteger(v) && v >= AI_BLOCK_MIN && v <= AI_BLOCK_MAX ? v : undefined);
+
 export const PREFS_KEY = 'browser.browsing.prefs';
 /** The settings before you change any (`translateTo` is the app's own language: browsingPrefs fills it in). */
 export const DEFAULT_PREFS: BrowsingPrefs = {
@@ -143,6 +148,7 @@ export const DEFAULT_PREFS: BrowsingPrefs = {
   defaultOffer: DEFAULT_OFFER,
   sleepTabs: false,
   sleepAfter: 30,
+  aiBlockChars: AI_BLOCK_DEFAULT,
   sleepNever: [],
   reader: READER_DEFAULTS,
   paperNeverSites: [],
@@ -302,6 +308,7 @@ export function browsingPrefs(db: DB): BrowsingPrefs {
     defaultOffer: keptDefaultOffer(v.defaultOffer),
     sleepTabs: typeof v.sleepTabs === 'boolean' ? v.sleepTabs : DEFAULT_PREFS.sleepTabs,
     sleepAfter: (SLEEP_AFTER_MINUTES as readonly unknown[]).includes(v.sleepAfter) ? (v.sleepAfter as number) : DEFAULT_PREFS.sleepAfter,
+    aiBlockChars: blockChars(v.aiBlockChars) ?? DEFAULT_PREFS.aiBlockChars,
     sleepNever: cleanSites(v.sleepNever),
     paperNeverSites: cleanSites(v.paperNeverSites),
     reader: keptReader(v.reader),
@@ -364,6 +371,11 @@ export function setBrowsingPrefs(db: DB, patch: Record<string, unknown>): Browsi
   }
   if (patch.sleepNever !== undefined) next.sleepNever = cleanSites(patch.sleepNever);
   if (patch.paperNeverSites !== undefined) next.paperNeverSites = cleanSites(patch.paperNeverSites);
+  if (patch.aiBlockChars !== undefined) {
+    const n = blockChars(patch.aiBlockChars);
+    if (n === undefined) throw new HttpError(400, `aiBlockChars should be a whole number from ${AI_BLOCK_MIN} to ${AI_BLOCK_MAX}`);
+    next.aiBlockChars = n;
+  }
   if (patch.sleepAfter !== undefined) {
     if (!(SLEEP_AFTER_MINUTES as readonly unknown[]).includes(patch.sleepAfter)) throw new HttpError(400, `sleepAfter should be a number of minutes: ${SLEEP_AFTER_MINUTES.join(', ')}`);
     next.sleepAfter = patch.sleepAfter as number;
@@ -852,10 +864,14 @@ export function browsingRoutes(d: Deps) {
   /** Tells the app how to block ads (once the browser has started, and at each change of the settings). */
   const tellPrefs = () => {
     const p = browsingPrefs(db);
-    tellDesktop({ type: 'browser-prefs', adblock: p.adblock, allowAds: p.allowAds, cookieBanners: p.cookieBanners, adLists: adListsToUse(p), darkPages: p.darkPages, darkExcept: p.darkExcept, autoplay: p.autoplay, zoom: p.zoom, spellcheck: p.spellcheck });
+    tellDesktop({ type: 'browser-prefs', adblock: p.adblock, allowAds: p.allowAds, cookieBanners: p.cookieBanners, adLists: adListsToUse(p), darkPages: p.darkPages, darkExcept: p.darkExcept, autoplay: p.autoplay, zoom: p.zoom, spellcheck: p.spellcheck, aiGiveHosts: giveHosts(db, aiSites.adapters) });
+    // The AI sites' adapters are looked at once a site has a switch on.
+    aiSites.start();
     // The index of site tweaks and search layouts goes with them (and the layouts are looked at, the first time).
     hub.start();
   };
+  /** The AI chat sites: their switches, Add what Hydor knows and the chats kept (server/browser/ai-sites/). */
+  const aiSites = aiSiteRoutes(d, { blockMax: () => browsingPrefs(db).aiBlockChars, changed: () => tellPrefs() });
   /** Site tweaks and clean search results: the index the desktop app's frames ask (server/browser/tweaks-index.ts) and the search layouts. */
   const hub = new TweaksHub(db, () => browsingPrefs(db));
   /**
@@ -1296,6 +1312,11 @@ export function browsingRoutes(d: Deps) {
       clearVisitPrices(db, since);
       // So do what tabs counted on sites with tweaks: it says when you visited them.
       clearHealth(db, since ?? 0);
+    }
+    // The AI sites' switches are site data: they go with it (cookies and site data are cleared for all time).
+    if (cookies === true) {
+      clearSiteMemory(db);
+      tellPrefs();
     }
     const told = cookies === true || cache === true || history === true ? tellDesktop({ type: 'browser-clear', profile: BROWSING_PROFILE, cookies: cookies === true, cache: cache === true, history: history === true, ...(since === undefined ? {} : { since }) }) : false;
     return { history: removed, desktop: told };

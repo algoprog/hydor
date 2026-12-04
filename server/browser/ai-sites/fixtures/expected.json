@@ -1,0 +1,98 @@
+{
+  "chatgpt-transcript": {
+    "site": "chatgpt",
+    "url": "https://chatgpt.com/c/6751aaaa-0000-4000-8000-000000000001",
+    "read": {
+      "title": "Growing basil indoors",
+      "temporary": false,
+      "answering": false,
+      "hasBox": true,
+      "layout": 0,
+      "messages": [
+        { "role": "user", "id": "11111111-aaaa-4bbb-8ccc-000000000001", "text": "How much light does basil need on a windowsill?" },
+        { "role": "assistant", "id": "11111111-aaaa-4bbb-8ccc-000000000002", "text": "About six hours of direct sun.\n\nA south window is best.\n\nTurn the pot every few days.\n\nwater = \"when the top is dry\"" },
+        { "role": "user", "id": "11111111-aaaa-4bbb-8ccc-000000000003", "text": "" },
+        { "role": "assistant", "id": "11111111-aaaa-4bbb-8ccc-000000000004", "text": "Pinch the top leaves so it grows bushy." }
+      ]
+    }
+  },
+  "chatgpt-turns": {
+    "site": "chatgpt",
+    "url": "https://chatgpt.com/g/g-abc/c/6751aaaa-0000-4000-8000-000000000002",
+    "read": {
+      "title": "Train times",
+      "temporary": false,
+      "answering": true,
+      "hasBox": true,
+      "layout": 1,
+      "messages": [
+        { "role": "user", "id": "m-1", "text": "When is the first train to the coast?" },
+        { "role": "assistant", "id": "m-2", "text": "The first one leaves at 6:12.\n\nThe next is at 7:12." },
+        { "role": "user", "id": "m-3", "text": "And back in the evening?" },
+        { "role": "assistant", "id": "m-4", "text": "The last one back" }
+      ]
+    }
+  },
+  "chatgpt-temporary": {
+    "site": "chatgpt",
+    "url": "https://chatgpt.com/c/6751aaaa-0000-4000-8000-000000000003",
+    "read": {
+      "title": "ChatGPT",
+      "temporary": true,
+      "answering": false,
+      "hasBox": true,
+      "layout": 0,
+      "messages": [
+        { "role": "user", "id": "u1", "text": "A secret surprise party for Sam" },
+        { "role": "assistant", "id": "a1", "text": "Here are some ideas." }
+      ]
+    }
+  },
+  "claude-testids": {
+    "site": "claude",
+    "url": "https://claude.ai/chat/0f8e9a10-1111-4222-8333-444455556666",
+    "read": {
+      "title": "Sourdough timing",
+      "temporary": false,
+      "answering": false,
+      "hasBox": true,
+      "layout": 0,
+      "messages": [
+        { "role": "user", "text": "How long should the dough proof overnight?\n\nThe fridge is at 4 °C." },
+        { "role": "assistant", "text": "Twelve to sixteen hours.\n\nHours Crumb\n\n12 tight" },
+        { "role": "user", "text": "Can I go longer?" },
+        { "role": "assistant", "text": "Up to a day, but it gets sour." }
+      ]
+    }
+  },
+  "claude-fonts": {
+    "site": "claude",
+    "url": "https://claude.ai/chat/0f8e9a10-1111-4222-8333-444455556667",
+    "read": {
+      "title": "Bike chain",
+      "temporary": false,
+      "answering": true,
+      "hasBox": true,
+      "layout": 1,
+      "messages": [
+        { "role": "user", "text": "My chain skips on the small cog." },
+        { "role": "assistant", "text": "Check the chain for wear first" }
+      ]
+    }
+  },
+  "claude-incognito": {
+    "site": "claude",
+    "url": "https://claude.ai/new?incognito",
+    "read": {
+      "title": "Claude",
+      "temporary": true,
+      "answering": false,
+      "hasBox": true,
+      "layout": 0,
+      "messages": [
+        { "role": "user", "text": "A present for Alex" },
+        { "role": "assistant", "text": "A few ideas." }
+      ]
+    }
+  }
+}

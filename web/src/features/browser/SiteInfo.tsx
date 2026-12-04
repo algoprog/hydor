@@ -7,6 +7,7 @@ import type { BrowserTab } from '@shared/browser';
 import { api, enc } from '../../lib/api';
 import { Badge, Button, Popover, Switch, useConfirm } from '../../components/ui';
 import { deleteSiteData, desktopBrowser, forgetSitePermission, loadSitePermissions, permissionWords, savePrefs, useSitePermissions, usePrefs } from './browsing';
+import { AiSiteRows } from './AiSites';
 import { MoreChips } from './PageChips';
 import { hostOf } from './store';
 
@@ -106,6 +107,7 @@ export function SiteInfo({ anchor, open, onClose, tab, compact }: { anchor: RefO
           </div>
         )}
         <MoreChips tab={tab} compact={compact} onPick={onClose} />
+        <AiSiteRows tab={tab} />
         {prefs?.darkPages && web && (
           <div className="flex items-center gap-2.5 border-t border-line pt-2.5 text-[13px] text-fg-2">
             <Moon size={15} className="shrink-0 text-fg-3" />
