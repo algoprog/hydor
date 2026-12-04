@@ -164,7 +164,7 @@ Not built: the second check (judging 100 random decisions of the reading rule ov
 - A document is muted by its path, not by a passage, so **Not useful** on one passage of a paper hides that paper on the site.
 - One more route: `POST /seen/opened { tab, source }` counts **Open**, and `GET/PUT /seen/sites` serves the per-site switches the padlock and Browser settings show. A chip that goes without being acted on is counted `ignored`. The tuning window is evaluated each 40th chip shown.
 - A site on the never-remembered list gets the chip only when the person turns that site's own switch on; local and AI chat sites never do.
-- The switch, the never list and `rememberable`'s widening come from the branch that builds **Search everything you've read**, which is not on `main`: `reads/never.ts`, `reads/switch.ts` and `catalog/never-remember.json` are the same files byte for byte, and `rememberableSeen` is a function of its own, so the two merge without a conflict and the later one can fold `rememberableSeen` into `rememberable`. Its `passage` vector kind and this one's `highlight` kind both go in `meaning.ts`'s list.
+- The never list, the page switch and `rememberable` come from **Search everything you've read**, which reached `main` while this was built: `reads/never.ts`, `reads/switch.ts` and `catalog/never-remember.json` were the same files byte for byte and merged with no change. This feature has its own setting (`seenBefore`), its own site switch (`seen` in `site-memory.ts`, beside `read`) and its own `rememberableSeen`, which asks the same question as `rememberablePage` (same never list and **Sites never remembered**, same `PageFacts`) of those; `browser_vectors` holds both the `passage` kind and this one's `highlight` kind.
 
 ---
 
