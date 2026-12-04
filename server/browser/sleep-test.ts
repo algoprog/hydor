@@ -213,6 +213,13 @@ test('the page itself says no: a question open, a beforeunload listener, text ty
   const q = mk({});
   q.dialog = { type: 'confirm', message: 'Leave?', url: 'https://a.com/' };
   assert.match((await q.sleepBlocker())!, /question/);
+  // An upload on its way keeps its page; one begun long ago that never ended does not.
+  const u = mk({});
+  const sending = (u as unknown as { sending: Map<string, number> }).sending;
+  sending.set('r1', Date.now());
+  assert.match((await u.sleepBlocker())!, /sending/);
+  sending.set('r1', Date.now() - 11 * 60_000);
+  assert.equal(await u.sleepBlocker(), null);
 });
 
 // ---- the settings and the saved list -------------------------------------------------------------------------

@@ -113,6 +113,8 @@ export class Tab {
   readerOn = false;
   private navTimer: NodeJS.Timeout | null = null;
   private inflight = new Map<string, number>();
+  /** Requests that send something (an upload, a form posted from a script) and have not ended, by id: when each began. */
+  private sending = new Map<string, number>();
   private quietSince = Date.now();
   private queue: Promise<unknown> = Promise.resolve();
   private world: number | null = null;
@@ -198,8 +200,11 @@ export class Tab {
     on('Network.requestWillBeSent', (p) => {
       if (p.type === 'WebSocket' || p.type === 'EventSource') return;
       this.inflight.set(p.requestId, Date.now());
+      // (A ping is a page's own counting, which it sends and forgets.)
+      if (p.type !== 'Ping' && /^(POST|PUT|PATCH)$/.test(p.request?.method ?? '')) this.sending.set(p.requestId, Date.now());
     });
     const done = (p: any) => {
+      this.sending.delete(p.requestId);
       if (this.inflight.delete(p.requestId) && !this.busyRequests()) this.quietSince = Date.now();
     };
     on('Network.loadingFinished', done);
@@ -254,6 +259,7 @@ export class Tab {
     for (const f of this.frames.values()) this.s.cdp.dropSession(f.id);
     this.frames.clear();
     this.inflight.clear();
+    this.sending.clear();
     this.navigating = false;
     this.loadedAt = 0;
     this.dialog = null;
@@ -300,6 +306,9 @@ export class Tab {
    */
   async sleepBlocker(): Promise<string | null> {
     if (this.dialog) return 'It has a question open';
+    // An upload on its way. (One that has not ended in ten minutes is a connection the page holds open, or an end never told.)
+    const since = Date.now() - 10 * 60_000;
+    if ([...this.sending.values()].some((at) => at > since)) return 'It is sending something';
     try {
       const w = await this.s.send('Runtime.evaluate', { expression: 'window', objectGroup: 'sleep-check' }, 3000);
       const id = w.result?.objectId;
