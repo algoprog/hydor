@@ -12,6 +12,8 @@ import os from 'node:os';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 import Fastify from 'fastify';
+import { keepConversations } from '../../browser/ai-sites/import.ts';
+import { clearChats, forgetChat, getChat, listChats, saveChat } from '../../browser/ai-sites/store.ts';
 import { config } from '../../config.ts';
 import { openDb } from '../../db.ts';
 import { zipPlan, zipStream } from '../../zip.ts';
@@ -562,6 +564,127 @@ test('reading again finds only what is new; a reading can be stopped; a helper t
   const failed = await until((x) => x.job?.state === 'failed');
   assert.match(failed.job.error, /did not answer/);
   assert.equal((await app.inject({ method: 'POST', url: '/api/memory/bring-in/read', payload: {} })).statusCode, 400, 'something to read');
+});
+
+test('Also keep the conversations themselves: both sides kept as AI chats, with no model and no note; a chat read from its page, a forgotten one and old ones are left', async () => {
+  const day = 86_400_000;
+  const now = Date.now();
+  const iso = (t: number) => new Date(t).toISOString();
+  const claudeConv = (uuid: string, name: string, at: number, q: string, a: string) => ({
+    uuid,
+    name,
+    created_at: iso(at - 3_600_000),
+    updated_at: iso(at),
+    chat_messages: [
+      { uuid: `${uuid}-1`, sender: 'human', created_at: iso(at - 3_600_000), text: q, content: [{ type: 'text', text: q }] },
+      { uuid: `${uuid}-2`, sender: 'assistant', created_at: iso(at), text: a, content: [{ type: 'thinking', thinking: 'THINKING-NOT-KEPT' }, { type: 'text', text: a }] },
+    ],
+  });
+  const claudeFile = path.join(tmp, 'keep-claude.json');
+  fs.writeFileSync(
+    claudeFile,
+    JSON.stringify([
+      claudeConv('11111111-0000-4000-8000-000000000001', 'Proofing', now - 5 * day, 'How long should the dough proof?', 'REPLY-KEPT overnight.'),
+      claudeConv('11111111-0000-4000-8000-000000000002', 'Read already', now - 4 * day, 'old words from the export', 'old reply'),
+      claudeConv('11111111-0000-4000-8000-000000000003', 'Forgotten', now - 3 * day, 'forget me', 'ok'),
+      claudeConv('11111111-0000-4000-8000-000000000004', 'Ancient', now - 800 * day, 'from long ago', 'indeed'),
+    ]),
+  );
+  const gptFile = path.join(tmp, 'keep-gpt.json');
+  const at = (now - 2 * day) / 1000;
+  const m = (id: string, parent: string | null, role: string, text: string, extra: object = {}) => ({ id, parent, children: [], message: { id, author: { role }, create_time: at, content: { content_type: 'text', parts: [text] }, metadata: {}, ...extra } });
+  fs.writeFileSync(
+    gptFile,
+    JSON.stringify([
+      {
+        conversation_id: '22222222-0000-4000-8000-000000000001',
+        title: 'Garden',
+        create_time: at,
+        update_time: at,
+        current_node: 'a1',
+        mapping: {
+          u1: m('u1', null, 'user', 'Which herbs for a balcony?'),
+          t1: m('t1', 'u1', 'assistant', 'TOOL-CALL-NOT-KEPT', { recipient: 'python' }),
+          a1: m('a1', 't1', 'assistant', 'Basil and thyme.'),
+          other: m('other', 'u1', 'assistant', 'OTHER-BRANCH'),
+        },
+      },
+    ]),
+  );
+  // One of them was read from its page already, and one was forgotten.
+  saveChat(db, { site: 'claude', convId: '11111111-0000-4000-8000-000000000002', title: 'Read already', messages: [{ role: 'user', text: 'what the page says' }] });
+  const gone = saveChat(db, { site: 'claude', convId: '11111111-0000-4000-8000-000000000003', title: 'Forgotten', messages: [{ role: 'user', text: 'x' }] })!;
+  forgetChat(db, gone);
+
+  const was = answer;
+  answer = async () => ({ notes: [], profile: [] });
+  const notes = () => (db.prepare('select count(*) as n from memory_entries').get() as { n: number }).n;
+  const before = notes();
+  const calls = asked.length;
+  const up1 = await upload(claudeFile, 'conversations.json', 100_000);
+  const up2 = await upload(gptFile, 'conversations.json', 100_000);
+  const heard = broadcasts.length;
+  const r = await app.inject({ method: 'POST', url: '/api/memory/bring-in/read', payload: { files: [up1.id, up2.id], keepChats: true } });
+  assert.equal(r.statusCode, 200, r.body);
+  const s = await until((x) => x.job?.state === 'ready' || x.job?.state === 'failed');
+  assert.equal(s.job.state, 'ready', s.job.error);
+  assert.equal(s.job.chats, 2);
+  assert.ok(broadcasts.length > heard, 'the AI chats are said to have changed');
+  assert.equal(notes(), before, 'no note is made');
+  assert.ok(!asked.slice(calls).some((q) => /REPLY-KEPT|Basil and thyme/.test(q.prompt)), 'the model reads only what you wrote, as before');
+  const chats = listChats(db).chats;
+  assert.deepEqual(chats.map((c) => [c.site, c.title]).sort(), [['chatgpt-export', 'Garden'], ['claude', 'Read already'], ['claude-export', 'Proofing']]);
+  const proof = getChat(db, chats.find((c) => c.title === 'Proofing')!.id)!;
+  assert.deepEqual(proof.messages.map((x) => [x.role, x.text]), [['user', 'How long should the dough proof?'], ['assistant', 'REPLY-KEPT overnight.']]);
+  assert.ok(proof.messages.every((x) => x.at), 'with their dates');
+  assert.equal(Math.round(proof.chat.updatedAt / day), Math.round((now - 5 * day) / day));
+  assert.deepEqual(getChat(db, chats.find((c) => c.title === 'Garden')!.id)!.messages.map((x) => x.text), ['Which herbs for a balcony?', 'Basil and thyme.']);
+  assert.equal(getChat(db, chats.find((c) => c.title === 'Read already')!.id)!.messages[0].text, 'what the page says');
+  await app.inject({ method: 'DELETE', url: '/api/memory/bring-in' });
+  // Again: nothing twice.
+  assert.deepEqual(await keepConversations(db, claudeFile), { kept: 0, left: 4 });
+  assert.equal(listChats(db).chats.length, 3);
+  // Read on its page later, the export's copy becomes the page's.
+  saveChat(db, { site: 'claude', convId: '11111111-0000-4000-8000-000000000001', title: 'Proofing', messages: [{ role: 'user', id: '11111111-0000-4000-8000-000000000001-1', text: 'How long should the dough proof?' }, { role: 'assistant', text: 'REPLY-KEPT overnight.' }, { role: 'user', text: 'And today?' }] });
+  assert.deepEqual(listChats(db).chats.map((c) => c.site).sort(), ['chatgpt-export', 'claude', 'claude']);
+  assert.equal(getChat(db, proof.chat.id)!.messages.length, 3);
+  // Without the tick nothing is kept.
+  clearChats(db);
+  const up3 = await upload(gptFile, 'conversations.json', 100_000);
+  await app.inject({ method: 'POST', url: '/api/memory/bring-in/read', payload: { files: [up3.id] } });
+  const plain = await until((x) => x.job?.state === 'ready' || x.job?.state === 'failed');
+  assert.equal(plain.job.chats, undefined);
+  assert.equal(listChats(db).chats.length, 0);
+  await app.inject({ method: 'DELETE', url: '/api/memory/bring-in' });
+  answer = was;
+});
+
+test('keeping the conversations of a large export needs little memory: it is read a conversation at a time', async () => {
+  // 300 MB, of conversations too old to be kept (the reading is what is measured), with a few recent ones among them.
+  const file = path.join(tmp, 'large.json');
+  const words = 'the quick brown fox jumps over the lazy dog "and" {again} '.repeat(1800);
+  const old = '2019-01-01T00:00:00Z';
+  const fd = fs.openSync(file, 'w');
+  fs.writeSync(fd, '[');
+  let bytes = 0;
+  let n = 0;
+  for (; bytes < 300 * 1024 * 1024; n++) {
+    const recent = n % 500 === 0;
+    const when = recent ? new Date().toISOString() : old;
+    const c = JSON.stringify({ uuid: `33333333-0000-4000-8000-${String(n).padStart(12, '0')}`, name: `Chat ${n}`, created_at: when, updated_at: when, chat_messages: [{ sender: 'human', text: recent ? 'a recent question' : words }, { sender: 'assistant', text: recent ? 'a recent answer' : words }] });
+    bytes += fs.writeSync(fd, `${n ? ',' : ''}${c}`);
+  }
+  fs.writeSync(fd, ']');
+  fs.closeSync(fd);
+  const before = process.memoryUsage().heapUsed;
+  let peak = before;
+  const r = await keepConversations(db, file, { progress: () => (peak = Math.max(peak, process.memoryUsage().heapUsed)) });
+  fs.rmSync(file);
+  assert.equal(r.kept, Math.ceil(n / 500));
+  assert.equal(r.kept + r.left, n);
+  const grown = (peak - before) / 1024 / 1024;
+  assert.ok(grown < 150, `the heap grew ${Math.round(grown)} MB reading ${Math.round(bytes / 1024 / 1024)} MB`);
+  clearChats(db);
 });
 
 test('notes alike: most words shared', () => {

@@ -522,6 +522,7 @@ test('app_api: never the user’s own things', async () => {
     ['POST', '/api/sessions/claude:own/approvals/a1', { decision: 'allow' }, /Only the user answers/],
     ['POST', '/api/sessions/claude:own/message', { text: 'hi' }, /That is this session/],
     ['PUT', '/api/models', { openrouterKey: 'sk-or-v1-x' }, /never passes through an agent/],
+    ['POST', '/api/memory/bring-in/read', { files: ['x'], keepChats: true }, /user’s own choice/],
     ['POST', '/api/images/make', { prompt: 'a cat' }, /generate_image/],
     ['GET', 'https://evil.example/m/x/api/projects', {}, /path:/],
   ] as const) {

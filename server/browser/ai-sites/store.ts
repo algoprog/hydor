@@ -160,7 +160,9 @@ export interface ChatIn {
 export function saveChat(db: DB, c: ChatIn, now = Date.now()): number | null {
   chatTables(db);
   if (!c.convId || isForgotten(db, c.site, c.convId)) return null;
-  const row = db.prepare('select * from ai_chats where site = ? and conv_id = ?').get(c.site, c.convId) as Row | undefined;
+  const find = db.prepare('select * from ai_chats where site = ? and conv_id = ?');
+  // A conversation brought in from an export, now read on its page: what the page says takes that copy's place.
+  const row = (find.get(c.site, c.convId) ?? (c.site.endsWith('-export') ? undefined : find.get(`${c.site}-export`, c.convId))) as Row | undefined;
   const kept = row ? messagesOf(db, row.id) : [];
   const merged = (c.whole ? (c.messages as Msg[]).filter((m) => m.text) : mergeMessages(kept, c.messages)).slice(-MAX_MESSAGES);
   if (!merged.length) return null;
@@ -170,13 +172,13 @@ export function saveChat(db: DB, c: ChatIn, now = Date.now()): number | null {
   const title = generic ? row?.title || (merged.find((m) => m.role === 'user')?.text ?? merged[0].text).replace(/\s+/g, ' ').slice(0, 80) : given;
   let firstDiff = 0;
   while (firstDiff < kept.length && firstDiff < merged.length && kept[firstDiff].role === merged[firstDiff].role && kept[firstDiff].text === merged[firstDiff].text && kept[firstDiff].id === merged[firstDiff].id) firstDiff++;
-  const unchanged = row && firstDiff === kept.length && firstDiff === merged.length && title === row.title;
+  const unchanged = row && row.site === c.site && firstDiff === kept.length && firstDiff === merged.length && title === row.title;
   if (unchanged) return null;
   const id = secureWrite(db, () => {
     let chat = row?.id;
     const updated = c.updatedAt ?? now;
     if (chat === undefined) chat = Number(db.prepare('insert into ai_chats (site, conv_id, url, title, started_at, updated_at, messages) values (?, ?, ?, ?, ?, ?, ?)').run(c.site, c.convId, c.url ?? '', title, c.startedAt ?? updated, updated, merged.length).lastInsertRowid);
-    else db.prepare('update ai_chats set url = ?, title = ?, updated_at = ?, messages = ? where id = ?').run(c.url ?? row!.url, title, updated, merged.length, chat);
+    else db.prepare('update ai_chats set site = ?, url = ?, title = ?, updated_at = ?, messages = ? where id = ?').run(c.site, c.url ?? row!.url, title, updated, merged.length, chat);
     db.prepare('delete from ai_chat_messages where chat_id = ? and seq >= ?').run(chat, firstDiff);
     const add = db.prepare('insert into ai_chat_messages (chat_id, seq, role, mid, at, text_z) values (?, ?, ?, ?, ?, ?)');
     for (let i = firstDiff; i < merged.length; i++) {
