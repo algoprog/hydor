@@ -144,6 +144,8 @@ document.onmousemove=()=>{};
   '/proc': '<!doctype html><title>proc</title><body style="margin:0"><div id="p1">Sponsored link</div><div id="p2">Normal text</div><script>setTimeout(() => { const d = document.createElement("div"); d.className = "hydor-gen"; d.id = "late"; d.textContent = "late ad"; document.body.append(d); }, 300)</script>',
   // $redirect rules: a script, an image and a fetch, each answered with a stand-in under a strict CSP that does not list the stand-ins' scheme.
   '/redir': `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="script-src 'nonce-r1' http://${REDIR_HOST}:__PORT__; img-src 'self' http://${REDIR_HOST}:__PORT__; connect-src 'self' http://${REDIR_HOST}:__PORT__"><title>redir</title><script nonce="r1" src="http://${REDIR_HOST}:__PORT__/ads.js"></script></head><body><img id="i" src="http://${REDIR_HOST}:__PORT__/pixel.gif"><script nonce="r1">window.__r = { script: String(window.__surrogate), img: -1, fetch: 'waiting' }; addEventListener('load', () => { window.__r.img = document.getElementById('i').naturalWidth; fetch('http://${REDIR_HOST}:__PORT__/noop.txt').then((r) => r.text()).then((t) => { window.__r.fetch = 'ok:' + t; }, (e) => { window.__r.fetch = 'err ' + e; }); });</script></body></html>`,
+  // What a watch's check loads: content a script draws, and what a page may try meanwhile (a download, a pop-up, a dialog).
+  '/watched': `<!doctype html><title>watched</title><body><div id="d"></div><script>alert('hello'); window.open('/popped', 'w'); const a = document.createElement('a'); a.href = '/attachment'; a.download = 'x.bin'; document.body.append(a); a.click(); setTimeout(() => { document.getElementById('d').textContent = 'drawn by a script ' + document.cookie; }, 300)</script>`,
   // A page with an ad: a request to a host that is on the test list. Blocked it fails; otherwise the proxy answers it.
   '/ads': `<!doctype html><title>ads</title><body style="margin:0"><p>a page</p><script>window.__ad='waiting';fetch('http://${AD_HOST}/px.js',{mode:'no-cors'}).then(()=>{window.__ad='loaded'},()=>{window.__ad='blocked'})</script>`,
 };
@@ -154,6 +156,10 @@ let lastReferer = '';
 const AVIF_B64 = 'AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADrbWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAOcGl0bQAAAAAAAQAAAB5pbG9jAAAAAEQAAAEAAQAAAAEAAAETAAAAKQAAAChpaW5mAAAAAAABAAAAGmluZmUCAAAAAAEAAGF2MDFDb2xvcgAAAABqaXBycAAAAEtpcGNvAAAAFGlzcGUAAAAAAAAACAAAAAgAAAAQcGl4aQAAAAADCAgIAAAADGF2MUOBAAwAAAAAE2NvbHJuY2x4AAEADQAGgAAAABdpcG1hAAAAAAAAAAEAAQQBAoMEAAAAMW1kYXQSAAoIGAi/aICGg0IyGxTHh4ZlAgggnlAAAABIWtlc1jFy+IszJZkPqA==';
 const CLIP = Buffer.from('GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQRChYECGFOAZwEAAAAAAAYIEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggGETbuMU6uEHFO7a1OsggXy7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjAuMTYuMTAwV0GNTGF2ZjYwLjE2LjEwMESJiECPgAAAAAAAFlSua0CmrgEAAAAAAAA414EBc8WI/sDXPObDWxecgQAitZyDdW5kiIEAhoVWX1ZQOIOBASPjg4QF9eEA4ImwgUC6gTCagQKuAQAAAAAAAFzXgQJzxYjb9MsGa/o/YZyBACK1nIN1bmSIgQCGhkFfT1BVU1aqg2MuoFa7hATEtACDgQLhkZ+BAbWIQM9AAAAAAABiZIEQY6KTT3B1c0hlYWQBATgBgD4AAAAAABJUw2dA1nNzoGPAgGfImkWjh0VOQ09ERVJEh41MYXZmNjAuMTYuMTAwc3PWY8CLY8WI/sDXPObDWxdnyKFFo4dFTkNPREVSRIeUTGF2YzYwLjMxLjEwMiBsaWJ2cHhnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjAxLjAwMDAwMDAwMABzc9djwItjxYjb9MsGa/o/YWfIokWjh0VOQ09ERVJEh5VMYXZjNjAuMzEuMTAyIGxpYm9wdXNnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjAxLjAwODAwMDAwMAAfQ7Z1Q4zngQCji4IAAIAIC+S5oLyEo8KBAACAkAMAnQEqQAAwAABHCIWFiIWEiAICAnWqA/gD+gIHO3nizzMeXgD+/W7z/+OZNzDE/45t//FhPA4oyP/xUQCjioIAFYAIB8azDsajioIAKYAIB8azDsajioIAPYAIB8azDsajioIAUYAIB8azDsajioIAZYAIB8azDsajloEAZADRAQABEBAAGAAYWC/0AAiMAACjioIAeYAIB8azDsajioIAjYAIB8azDsajioIAoYAIB8azDsajioIAtYAIB8azDsajioIAyYAIB8azDsajloEAyADRAQABEBAAGAAYWC/0AAiMAACjioIA3YAIB8azDsajioIA8YAIB8azDsajioIBBYAIB8azDsajioIBGYAIB8azDsajioIBLYAIB8azDsajloEBLADRAQABEBAAGAAYWC/0AAiMAACjioIBQYAIB8azDsajioIBVYAIB8azDsajioIBaYAIB8azDsajioIBfYAIB8azDsajioIBkYAIB8azDsajloEBkADRAQABEBAAGAAYWC/0AAiMAACjioIBpYAIB8azDsajioIBuYAIB8azDsajioIBzYAIB8azDsajioIB4YAIB8azDsajioIB9YAIB8azDsajloEB9ADRAQABEBAAGAAYWC/0AAiMAACjioICCYAIB8azDsajioICHYAIB8azDsajioICMYAIB8azDsajioICRYAIB8azDsajioICWYAIB8azDsajloECWADRAQABEBAAGAAYWC/0AAiMAACjioICbYAIB8azDsajioICgYAIB8azDsajioIClYAIB8azDsajioICqYAIB8azDsajioICvYAIB8azDsajlYECvACxAQABEBAUYABhYL/QACIwAKOKggLRgAgHxrMOxqOKggLlgAgHxrMOxqOKggL5gAgHxrMOxqOKggMNgAgHxrMOxqOKggMhgAgHxrMOxqOWgQMgANEBAAEQEAAYABhYL/QACIwAAKOKggM1gAgHxrMOxqOKggNJgAgHxrMOxqOKggNdgAgHxrMOxqOKggNxgAgHxrMOxqOKggOFgAgHxrMOxqOWgQOEANEBAAEQEAAYABhYL/QACIwAAKOKggOZgAgHxrMOxqOKggOtgAgHxrMOxqOKggPBgAgHxrMOxqOKggPVgAgHxrMOxqCToYqCA+kACAfGsw7GdaKEAM3+YBxTu2uRu4+zgQC3iveBAfGCAmDwgRA=', 'base64');
 const site = http.createServer((req, res) => {
+  if (req.url.split('?')[0] === '/attachment') {
+    res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-disposition': 'attachment; filename="x.bin"' });
+    return void res.end('bytes');
+  }
   if (req.url.split('?')[0] === '/clip.webm') {
     res.writeHead(200, { 'content-type': 'video/webm', 'content-length': CLIP.length });
     return void res.end(CLIP);
@@ -912,7 +918,7 @@ app.whenReady().then(async () => {
       const base = { x: 20, y: 30, pageURL: `${appOrigin}/words`, linkURL: '', srcURL: '', mediaType: 'none', selectionText: '', isEditable: false, misspelledWord: '', dictionarySuggestions: [], editFlags: {} };
       const labels = (tpl) => tpl.filter((i) => i.type !== 'separator').map((i) => i.label);
       const link = labels(t && browser.menuTemplate(t, { ...base, linkURL: 'https://example.com/a?b=c' }));
-      assert.deepEqual(link, ['Open link in new tab', 'Open link in private tab', 'Open link in your default browser', 'Copy link address', 'Read link later', 'Back', 'Forward', 'Reload', 'Bookmark this page', 'Read this page later', 'Print…', 'Inspect']);
+      assert.deepEqual(link, ['Open link in new tab', 'Open link in private tab', 'Open link in your default browser', 'Copy link address', 'Read link later', 'Back', 'Forward', 'Reload', 'Bookmark this page', 'Read this page later', 'Watch this page…', 'Print…', 'Inspect']);
       // A link that is not a web address (javascript:, mailto:) has only its copy.
       assert.deepEqual(labels(browser.menuTemplate(t, { ...base, linkURL: 'mailto:a@b.c' })).slice(0, 2), ['Copy link address', 'Back']);
       const img = labels(browser.menuTemplate(t, { ...base, mediaType: 'image', srcURL: 'https://example.com/i.png' }));
@@ -926,11 +932,11 @@ app.whenReady().then(async () => {
       // Only an address the app can read is offered to keep or ask about (not a file: or chrome: picture).
       assert.ok(!labels(browser.menuTemplate(t, { ...base, mediaType: 'image', srcURL: 'file:///tmp/a.png' })).includes('Save image'));
       const sel = browser.menuTemplate(t, { ...base, selectionText: 'hello world' });
-      assert.deepEqual(labels(sel), ['Copy', 'Search Google for “hello world”', 'Ask an agent about “hello world”', 'Translate “hello world”', 'Highlight', 'Bookmark this page', 'Read this page later', 'Print…', 'Inspect']);
+      assert.deepEqual(labels(sel), ['Copy', 'Search Google for “hello world”', 'Ask an agent about “hello world”', 'Translate “hello world”', 'Highlight', 'Bookmark this page', 'Read this page later', 'Watch this part…', 'Watch this page…', 'Print…', 'Inspect']);
       const long = labels(browser.menuTemplate(t, { ...base, selectionText: 'x'.repeat(100) }))[1];
       assert.ok(long.length < 60 && long.includes('…'), long);
       const field = browser.menuTemplate(t, { ...base, isEditable: true, misspelledWord: 'helo', dictionarySuggestions: ['hello', 'help'], editFlags: { canUndo: true, canCut: true, canCopy: true, canPaste: true, canSelectAll: true } });
-      assert.deepEqual(labels(field), ['hello', 'help', 'Add to dictionary', 'Undo', 'Redo', 'Cut', 'Copy', 'Paste', 'Select all', 'Bookmark this page', 'Read this page later', 'Print…', 'Inspect']);
+      assert.deepEqual(labels(field), ['hello', 'help', 'Add to dictionary', 'Undo', 'Redo', 'Cut', 'Copy', 'Paste', 'Select all', 'Bookmark this page', 'Read this page later', 'Watch this page…', 'Print…', 'Inspect']);
       assert.equal(field.find((i) => i.label === 'Cut').enabled, true);
       assert.equal(field.find((i) => i.label === 'Redo').enabled, false);
       // Back and Forward say whether there is somewhere to go.
@@ -1051,6 +1057,29 @@ app.whenReady().then(async () => {
       }
     });
 
+    await check('Watch this part… and Watch this page…: on words and pictures, they tell the app what was clicked', async () => {
+      const t = ownT();
+      const base = { x: 20, y: 30, pageURL: `${appOrigin}/words`, linkURL: '', srcURL: '', mediaType: 'none', selectionText: '', isEditable: false, misspelledWord: '', dictionarySuggestions: [], editFlags: {} };
+      const watchIds = (p) => browser.menuTemplate(t, p).map((i) => i.id).filter((i) => /^watch-/.test(i || ''));
+      assert.deepEqual(watchIds(base), ['watch-page']);
+      assert.deepEqual(watchIds({ ...base, hydorPart: true }), ['watch-part', 'watch-page']);
+      assert.deepEqual(watchIds({ ...base, selectionText: 'x', frame: {} }), ['watch-page'], 'not words in a frame inside the page');
+      assert.deepEqual(watchIds({ ...base, pageURL: 'about:blank', selectionText: 'x' }), []);
+      const p = await t.wc.executeJavaScript('(() => { const b = document.querySelector("p").getBoundingClientRect(); return { x: Math.round(b.left + 10), y: Math.round(b.top + b.height / 2) }; })()', true);
+      assert.equal(await browser.partAt(t, p), true, 'on words');
+      assert.equal(await browser.partAt(t, { x: 600, y: 500 }), false, 'on nothing');
+      const cmd = async (params, item) => {
+        const n = await page('__cmds.length');
+        browser.menuTemplate(t, params).find((i) => i.id === item).click();
+        await until(async () => (await page('__cmds.length')) === n + 1, 2000, 'the watch command');
+        return (await page('__cmds')).at(-1);
+      };
+      const url = `${appOrigin}/words`;
+      assert.deepEqual(await cmd({ ...base, hydorPart: true }, 'watch-part'), { cmd: 'watch', how: 'point', target: t.id, url, x: 20, y: 30 });
+      assert.equal((await cmd({ ...base, selectionText: 'alpha' }, 'watch-part')).how, 'selection');
+      assert.equal((await cmd(base, 'watch-page')).how, 'page');
+    });
+
     await check('the right-click menu finds a highlight of yours under the click, in a world of its own', async () => {
       const t = ownT();
       await goTo(own, `${appOrigin}/marked`);
@@ -1089,7 +1118,7 @@ app.whenReady().then(async () => {
       await until(async () => (await page('__menus.length')) === 1, 5000, 'the menu at the page');
       const m = (await page('__menus'))[0];
       assert.equal(m.target, t.id);
-      assert.deepEqual(m.items.map((i) => i.id || '-'), ['copy', 'search', 'ask', 'translate-selection', 'highlight', '-', 'bookmark', 'read-later', 'print', '-', 'inspect']);
+      assert.deepEqual(m.items.map((i) => i.id || '-'), ['copy', 'search', 'ask', 'translate-selection', 'highlight', '-', 'bookmark', 'read-later', 'watch-part', 'watch-page', 'print', '-', 'inspect']);
       assert.deepEqual(m.items.find((i) => i.id === 'search'), { id: 'search', label: 'Search Google for “alpha beta”', enabled: true, args: { engine: 'Google', text: 'alpha beta' } });
       assert.ok(Math.abs(m.x - (100 + mx)) <= 1 && Math.abs(m.y - (80 + r.y)) <= 1, `the point: ${m.x}, ${m.y}`);
       assert.match(m.still, /^data:image\/jpeg;base64,/);
@@ -1837,6 +1866,7 @@ app.whenReady().then(async () => {
       // Nothing of the image tools in a private tab: what they read must stay out of anything an agent or a model could be handed.
       for (const none of ['image-copy-text', 'image-translate', 'image-cutout', 'image-upscale']) assert.ok(!rich.includes(none), `${none} is not in a private tab`);
       for (const keep of ['save-image-library', 'highlight', 'translate-selection', 'bookmark', 'read-later', 'search']) assert.ok(rich.includes(keep), `${keep} stays`);
+      for (const none of ['watch-part', 'watch-page']) assert.ok(!rich.includes(none), `a private tab is never watched (${none})`);
       let mark = events.length;
       link.find((i) => i.id === 'open-link').click();
       const att = await waitEvent('Target.attachedToTarget', (m) => events.indexOf(m) >= mark && m.params.targetInfo.browserContextId === browserContextId);
@@ -1847,7 +1877,7 @@ app.whenReady().then(async () => {
       await waitEvent('Target.attachedToTarget', (m) => events.indexOf(m) >= mark && m.params.targetInfo.browserContextId === browserContextId);
       // A normal tab's menu: Open link in private tab asks the app; Ask items stay.
       const normal = browser.menuTemplate(tabOf(own), { ...baseParams, linkURL: `${appOrigin}/popped` });
-      assert.equal(ids(normal).join(), 'open-link,open-link-private,open-link-external,copy-link,read-link-later,back,forward,reload,bookmark,read-later,print,inspect');
+      assert.equal(ids(normal).join(), 'open-link,open-link-private,open-link-external,copy-link,read-link-later,back,forward,reload,bookmark,read-later,watch-page,print,inspect');
       assert.ok(ids(browser.menuTemplate(tabOf(own), withAsk)).includes('ask-image'));
       for (const some of ['image-copy-text', 'image-translate', 'image-cutout', 'image-upscale']) assert.ok(ids(browser.menuTemplate(tabOf(own), withAsk)).includes(some), `${some} is in a normal tab`);
       const n = await page('__cmds.length');
@@ -2282,6 +2312,30 @@ app.whenReady().then(async () => {
       } finally {
         screen.getCursorScreenPoint = real;
       }
+    });
+
+    await check('a watch’s check loads a page of yours where nothing sees it: your sign-ins, what scripts draw, no tab, no history, no download, no pop-up', async () => {
+      await session.fromPartition('persist:hydor-browsing').cookies.set({ url: appOrigin, name: 'member', value: '1' });
+      const tabs = browser.conns.get(CONN).targets.size;
+      const saved = path.join(os.tmpdir(), 'hydor-ipc-dl');
+      const files = () => (fs.existsSync(saved) ? fs.readdirSync(saved).length : 0);
+      const had = files();
+      const windows = BrowserWindow.getAllWindows().length;
+      const mark = toServerLog.length;
+      const r = await browser.watchCheck(`${appOrigin}/watched`);
+      assert.equal(r.status, 200);
+      assert.match(r.html, /drawn by a script [^<]*member=1/);
+      assert.match(r.url, /\/watched$/);
+      await sleep(800);
+      assert.equal(browser.conns.get(CONN).targets.size, tabs, 'no tab');
+      // History and the tab list are made from what the server hears: it hears nothing of the check.
+      const heard = toServerLog.slice(mark).filter((m) => /watched|attachment|popped|downloadWillBegin/.test(JSON.stringify(m)));
+      assert.deepEqual(heard, []);
+      assert.equal(files(), had, 'nothing downloaded');
+      assert.equal(BrowserWindow.getAllWindows().length, windows, 'no pop-up window');
+      assert.ok(!BrowserWindow.getAllWindows().some((w) => w.contentView.children.some((v) => v.webContents && /\/watched/.test(v.webContents.getURL()))), 'the view is gone');
+      assert.equal((await browser.watchCheck(`${appOrigin}/nothing-here`)).status, 404);
+      await assert.rejects(browser.watchCheck('file:///etc/passwd'), /http/);
     });
 
     await check('closing a tab, and the whole browser, takes the pages away', async () => {

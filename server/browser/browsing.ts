@@ -10,6 +10,7 @@ import path from 'node:path';
 import type { FastifyRequest } from 'fastify';
 import { adListsToUse, BROWSING_KEY, BROWSING_PROFILE, defaultAdLists, GROUP_COLORS, isOptionalAdList, isTranslateLang, matchShortcut, PAGE_ZOOMS, READER_DEFAULTS, SEARCH_ENGINES, SEARCH_SHORTCUTS, SLEEP_AFTER_MINUTES, type BrowserGroup, type BrowserPermissionAsk, type BrowserTab, type BrowserView, type BrowsingPrefs, type ReaderPrefs, type SearchEngine, type SearchShortcut } from '../../shared/browser.ts';
 import { isConfidential } from '../../shared/confidential.ts';
+import { DEFAULT_OFFER, keptDefaultOffer, noteNever, noteShown, noteUse } from '../../shared/default-offer.ts';
 import { CONSOLE_ID } from '../agents/acp.ts';
 import { HttpError } from '../auth.ts';
 import { paths } from '../config.ts';
@@ -35,6 +36,8 @@ import { READING_LIST } from '../papers/list.ts';
 import { PageTranslations, translateRoutes } from './translate.ts';
 import { highlightRoutes } from './highlights-routes.ts';
 import { imageToolRoutes } from './image-tools.ts';
+import { clearVisitPrices } from './watch/prices.ts';
+import { ProductVisits } from './watch/products.ts';
 import { clearHistory, HistoryRecorder, historyUrl, listHistory, removeHistory, suggest } from './history.ts';
 import { shownUrl } from './outline.ts';
 import { browserOf, downloadsFolder, ensureBrowser, handOver, onBrowserView, openBrowsers, outsideSessions, siteOfUrl, takeBack, takeClosedTab, viewOf, type SessionBrowser } from './session.ts';
@@ -133,6 +136,7 @@ export const DEFAULT_PREFS: BrowsingPrefs = {
   darkExcept: [],
   autoplay: false,
   importOffered: false,
+  defaultOffer: DEFAULT_OFFER,
   sleepTabs: false,
   sleepAfter: 30,
   sleepNever: [],
@@ -278,6 +282,7 @@ export function browsingPrefs(db: DB): BrowsingPrefs {
     darkExcept: cleanSites(v.darkExcept),
     autoplay: typeof v.autoplay === 'boolean' ? v.autoplay : DEFAULT_PREFS.autoplay,
     importOffered: typeof v.importOffered === 'boolean' ? v.importOffered : DEFAULT_PREFS.importOffered,
+    defaultOffer: keptDefaultOffer(v.defaultOffer),
     sleepTabs: typeof v.sleepTabs === 'boolean' ? v.sleepTabs : DEFAULT_PREFS.sleepTabs,
     sleepAfter: (SLEEP_AFTER_MINUTES as readonly unknown[]).includes(v.sleepAfter) ? (v.sleepAfter as number) : DEFAULT_PREFS.sleepAfter,
     sleepNever: cleanSites(v.sleepNever),
@@ -288,6 +293,7 @@ export function browsingPrefs(db: DB): BrowsingPrefs {
 
 /** Changes some of them. Throws (400) when one is not valid; nothing is kept then. */
 export function setBrowsingPrefs(db: DB, patch: Record<string, unknown>): BrowsingPrefs {
+  if (patch.defaultOffer !== undefined) throw new HttpError(400, 'defaultOffer is kept by the Browser page itself: POST /api/browser/browsing/default-offer { action }');
   const next: BrowsingPrefs = { ...browsingPrefs(db) };
   if (patch.home !== undefined) {
     const h = homeAddress(patch.home);
@@ -1132,6 +1138,20 @@ export function browsingRoutes(d: Deps) {
     return prefs;
   });
 
+  /**
+   * The default-browser offer's record (shared/default-offer.ts): `use` notes that the Browser page was used today (once a
+   * day however often it opens), `shown` that its bar showed (an ask: the next waits three weeks), `never` the last word.
+   */
+  app.post('/api/browser/browsing/default-offer', async (req) => {
+    const action = B(req).action;
+    if (action !== 'use' && action !== 'shown' && action !== 'never') throw new HttpError(400, 'action should be "use", "shown" or "never"');
+    const o = browsingPrefs(db).defaultOffer;
+    const next = action === 'use' ? noteUse(o, Date.now()) : action === 'shown' ? noteShown(o, Date.now()) : noteNever(o);
+    // Written beside the settings, as one change (setBrowsingPrefs takes none of it from a patch).
+    kvSet(db, PREFS_KEY, JSON.stringify({ ...storedPrefs(db), defaultOffer: next }));
+    return { defaultOffer: browsingPrefs(db).defaultOffer };
+  });
+
   /** What to put under the address bar for what was typed: tabs, bookmarks and history at once, the engine's suggestions as far as it answers in time. */
   app.get('/api/browser/browsing/suggest', async (req, reply) => {
     const q = String((req.query as Record<string, unknown>).q ?? '').slice(0, 300);
@@ -1195,10 +1215,14 @@ export function browsingRoutes(d: Deps) {
   });
   paperRoutes(d, papers);
   imageToolRoutes(d);
+  // Product pages: the price they publish is recorded on your visits, for its history and alerts (watch/products.ts).
+  const shops = new ProductVisits(db, () => browserOf(BROWSING_KEY)?.tabs ?? [], (url) => d.broadcast({ t: 'feature', id: 'watch', data: { product: url } }));
 
   app.post('/api/browser/browsing/history/clear', async (req) => {
     const since = sinceOf(B(req).since);
     const removed = clearHistory(db, since);
+    // The prices recorded on your visits are history too.
+    clearVisitPrices(db, since);
     tellDesktop({ type: 'browser-clear', profile: BROWSING_PROFILE, cookies: false, cache: false, history: true });
     return { removed };
   });
@@ -1211,6 +1235,7 @@ export function browsingRoutes(d: Deps) {
     const removed = history === true ? clearHistory(db, since) : 0;
     // The list of what was downloaded goes with the history, for the same time (the files stay where they were saved).
     if (history === true) clearDownloads(db, since);
+    if (history === true) clearVisitPrices(db, since);
     const told = cookies === true || cache === true || history === true ? tellDesktop({ type: 'browser-clear', profile: BROWSING_PROFILE, cookies: cookies === true, cache: cache === true, history: history === true, ...(since === undefined ? {} : { since }) }) : false;
     return { history: removed, desktop: told };
   });
@@ -1440,6 +1465,7 @@ export function browsingRoutes(d: Deps) {
     jobs.seen(view);
     words.forget(new Set(view.tabs.map((t) => t.id)));
     papers.seen(view);
+    shops.seen(view);
     const b = browserOf(BROWSING_KEY);
     desk.prune((target) => !!b && !b.closed && b.tabs.some((t) => t.targetId === target));
   });

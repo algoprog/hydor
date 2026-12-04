@@ -88,6 +88,8 @@ export type DesktopAsk =
   | { what: 'esc'; on: false }
   /** The main display as a JPEG at most `max` pixels on its longer side, the glow hidden meanwhile (Linux). */
   | { what: 'screenshot'; max: number; quality: number }
+  /** A page loaded off screen in your own browser's profile, for a watch (Tell me when…): answers { url, status, html }. */
+  | { what: 'watch-check'; url: string }
   /**
    * A browser of the app's own for one profile ('' a fresh one, a profile's id, or 'browsing': yours), answering CDP
    * on connection `conn` (messages of type 'cdp'), every connection of its pages through the server's proxy on `proxy`,

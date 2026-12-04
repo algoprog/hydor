@@ -353,7 +353,7 @@ agents that speak ACP and take MCP servers.
   addresses on your own network.
   - **A bar and three columns**: a bar across the top (back, forward, reload, home, the address box, **Save**, **Ask**, the buttons of
     the extensions you pinned, **Extensions** (the puzzle piece: every extension that is on, to use, pin or unpin), **Add to Hydor** on a Web Store page, and a ⋯ menu), a purple **Private** chip in a private tab, and
-    the translate and reader view buttons at the end of the address box when a page can use them, at most two chips about the page (**Simplify words** while it is on, **Paper** on a paper; any more are listed in the padlock’s box), under it the **tab column** (Ctrl/⌘+B folds
+    the translate and reader view buttons at the end of the address box when a page can use them, at most two chips about the page (**Simplify words** while it is on, **Paper** on a paper, a product’s price once it moved or you watch it; any more are listed in the padlock’s box, as the price is in a narrow window), under it the **tab column** (Ctrl/⌘+B folds
     it away), the page, and a **column beside the page** that shows only when something is in it. Nothing is laid over
     the page: it narrows to make room. Drag the column's left edge (or focus it and press ← →) to make it wider or
     narrower, at least 340 px and leaving the page 360 px; a double-click puts back its 400 px; kept on this device.
@@ -374,7 +374,7 @@ agents that speak ACP and take MCP servers.
     page (a copy of its text goes to a new session with the agent the start page used last, each tab with its own
     question, its conversation right there, **Open as a session**), or Do, to have an agent work in the page (see
     **Hand a page to an agent**); an agent's conversation while you watch its tab; or **History**, **Downloads**,
-    **Bookmarks**, **Import bookmarks and history**, **Highlights**, **Extensions**, **Site permissions**, **Settings**
+    **Bookmarks**, **Read later**, **Watches**, **Import bookmarks and history**, **Highlights**, **Extensions**, **Site permissions**, **Settings**
     or **Keyboard shortcuts** (the keys the browser answers, by group), still open by `?panel=`. A sheet over the page in a narrow window.
   - **Split view**: two of your tabs side by side with a divider you drag (or move with ← →; a double-click centres it),
     opened from a tab's menu or by dragging a tab to the page's edge; the side you click into is the one the address bar,
@@ -388,6 +388,17 @@ agents that speak ACP and take MCP servers.
   - **Ask about several tabs**: Ctrl/⌘+click or Shift+click rows (or a group's menu), then one question about all of
     them: a copy of each page as its own file, sent only when you ask (8 tabs, 50,000 characters each, 200,000 in all;
     private tabs never).
+  - **Hydor as your default browser** (desktop app, Mac, Windows and Linux): links other apps hand to Hydor (a mail, a chat,
+    `open https://…`, an .html file) come to the Hydor window as a new tab of the Browser page, with Hydor running, closed to the
+    tray or not running; only http, https and local HTML files open, never as a private tab. The apps register as a browser
+    (macOS Info.plist, Windows' capabilities under the account's registry and the Default apps list, the Linux `.desktop`
+    entry's MimeType), and **Make default** asks each system its own way: a Mac's dialog, Windows' Default apps page at Hydor
+    (no program may choose for the person), `xdg-settings` on Linux (an AppImage first writes its own entry). A bar above the page
+    offers it after three different days of use within 30, again three weeks later at most twice more, and never after
+    **Don’t ask again**; the welcome tour has a step for it (**Skip** there starts no clock), and **Settings → Browser** has a
+    **Default browser** row. While Hydor is the default, **Open link in your default browser** and the tray's **Open in Browser**
+    are hidden and links in the app's own pages open in a tab here. The bars above the page come one at a time, in order: a
+    site's permission question, the default-browser offer, the offer to bring in bookmarks and history.
   - **Save** keeps a reader copy of the page in a project's files as a Web page (the article as Mozilla's Readability finds it,
     with its pictures and videos, without the site's menus, ads and comments), whose Bookmarks, Read later, Downloads, History and
     Highlights panels list this browser's own. A ▾ beside it (Choose a project to save to) picks which project (or a folder inside one), or No project,
@@ -499,7 +510,25 @@ agents that speak ACP and take MCP servers.
     selected text, Copy, Search with your engine, Ask an agent about it (opens Ask beside the page, quoting up to 4,000
     characters), **Translate “…”** and Highlight; on a highlight of
     yours, Remove highlight; on the page itself, also **Translate to** your language and, on an article, **Simplify words**; in a field, spelling
-    suggestions, Undo, Redo, Cut, Copy, Paste, Select all; Bookmark this page, Read this page later, Print… and Inspect.
+    suggestions, Undo, Redo, Cut, Copy, Paste, Select all; Bookmark this page, Read this page later, Watch this part…,
+    Watch this page…, Print… and Inspect.
+  - **Tell me when…**: right-click a page (**Watch this page…**) or a part of it (**Watch this part…**, on words, a
+    picture or a selection; **Wider** and **Narrower**) and write what you want to hear about: "price under €300",
+    "back in stock", words that appear or go, "January slots open", or nothing for any change. Prices, stock and words
+    are checked by rules; anything else by the helper model, only when the part changes (at most 6 times a day a watch,
+    30 in all). Check every 15 minutes to once a day, until it tells you once, always, or a date. Hydor's server checks
+    a page it reads the same as you see it, also while the app is closed; one drawn by scripts or behind your sign-in is
+    checked in the desktop app, and waits while it is closed. One sentence on what changed comes as a Web Push on your
+    devices, a desktop notice and an Inbox line. **Watches** in the ⋯ menu (and on your phone) lists them with what each
+    reads now, its log and state; Check now, Edit, Pause, Delete. Pages that change by themselves (clocks, counters) are
+    learned; a watch pauses after repeated failures or when its part is gone. At most 100, 20 a site; never a private
+    tab. Yours alone: not in scheduled tasks, and agents are refused them.
+  - **Price history and alerts**: the price and stock a shop publishes for search engines (JSON-LD, microdata, RDFa) are
+    recorded when you visit (never in a private tab), and one of the page's chips in the address bar shows how a price
+    moved, or what you watch, only once there is something to say. Its popover draws the prices you saw (the same product at two shops
+    shares one history), the lowest and highest, **Tell me when the price is below** (5 % under today's filled in),
+    **Tell me when it's back in stock** and **Forget this product**. The alerts are watches. Clearing history clears
+    your visits' prices.
   - **Image tools on right-click**, on this computer: **Copy text in image**, **Translate text in image**, **Remove
     background** and **Make larger** (not for pictures over 4,096 pixels a side), in a column beside the page. Text is read
     by PaddleOCR's PP-OCR models (English, Chinese, Japanese and the Latin-script languages, plus Greek, Cyrillic,
@@ -2407,7 +2436,7 @@ programs shows each program's version and what is out, with Check now, Update no
   apps' steps can also send you one themselves (notify_user) for what cannot wait. A plain yes-or-no approval has
   Approve and Deny right on the notification (where the browser shows buttons; a desktop app's have none: click to
   open the session), and the Inbox lists everything waiting on you across sessions, scheduled tasks and machines,
-  with approvals, questions and forms answered right there. Its Outbox holds the calls held for your OK, one card
+  with approvals, questions and forms answered right there (and the notes of your browser's watches, with Dismiss). Its Outbox holds the calls held for your OK, one card
   each, as a draft you can change (an email as To, Cc, Subject and Body; a chat message; a post; else the tool's
   fields): Send (Hydor makes the call, the session shows its answer and its agent hears it with your next message),
   Drop, or Send all for one session; they notify you like approvals, wait over restarts and are kept 30 days.

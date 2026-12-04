@@ -57,6 +57,8 @@ export interface ToastNotice {
   body?: string;
   /** The machine the session is on, when it is not the one the page shows. */
   machine?: string;
+  /** About a page you watch, not a session. */
+  watch?: boolean;
   open: () => void;
 }
 

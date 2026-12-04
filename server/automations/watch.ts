@@ -13,7 +13,8 @@ import os from 'node:os';
 import path from 'node:path';
 import type { JsonOp, WatchSpec } from '../../shared/automations.ts';
 import { HttpError } from '../auth.ts';
-import { assertPublic, decodeEntities, htmlText } from '../web/fetch.ts';
+import { decodeEntities, htmlText } from '../web/fetch.ts';
+import { fetchText, lineDiff, tidyLines as tidy } from '../web/pagetext.ts';
 import { parseSelector, selectText } from './select.ts';
 import { listAccounts, mailDbOrNull } from '../mail/accounts.ts';
 import { checkMail, type MailWatchState } from '../mail/watch.ts';
@@ -47,43 +48,6 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 // ---- the checks' inputs ---------------------------------------------------------------------------
-
-/** A page's body, following redirects itself; only public addresses unless the watcher allows this machine's network. */
-async function fetchText(input: string, local?: boolean, maxBytes = 3_000_000): Promise<{ url: string; type: string; text: string }> {
-  const signal = AbortSignal.timeout(30_000);
-  let url = new URL(input);
-  for (let hop = 0; ; hop++) {
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('Only http and https addresses');
-    if (!local) await assertPublic(url);
-    const r = await fetch(url, { redirect: 'manual', signal, headers: { 'user-agent': 'Mozilla/5.0 (compatible; Hydor watcher)', accept: '*/*' } });
-    const loc = r.headers.get('location');
-    if (r.status >= 300 && r.status < 400 && loc) {
-      if (hop >= 8) throw new Error('Too many redirects');
-      url = new URL(loc, url);
-      continue;
-    }
-    if (r.status >= 400) throw new Error(`${url.host} answered ${r.status} ${r.statusText}`.trim());
-    const chunks: Buffer[] = [];
-    let size = 0;
-    for await (const c of r.body ?? []) {
-      const b = Buffer.from(c as Uint8Array);
-      chunks.push(b);
-      size += b.length;
-      if (size > maxBytes) break;
-    }
-    const body = Buffer.concat(chunks).subarray(0, maxBytes);
-    const type = r.headers.get('content-type') ?? '';
-    // In the character set the header or the page's own <meta> names.
-    const charset = (/charset=["']?([\w-]+)/i.exec(type)?.[1] ?? /<meta[^>]+charset=["']?([\w-]+)/i.exec(body.subarray(0, 4096).toString('latin1'))?.[1] ?? 'utf-8').toLowerCase();
-    let text: string;
-    try {
-      text = new TextDecoder(charset).decode(body);
-    } catch {
-      text = body.toString('utf8');
-    }
-    return { url: url.toString(), type, text };
-  }
-}
 
 /** A command's output (stdout and stderr together) and exit code, in a minute at most. */
 export function runCommand(command: string, cwd: string, timeoutMs = 60_000): Promise<{ code: number; output: string }> {
@@ -191,39 +155,6 @@ export function linesNear(page: string, text: string): string {
     .map((i) => lines[i])
     .join('\n');
 }
-
-/** Lines added and removed between two texts (as sets of lines, which is what a reader notices). */
-export function lineDiff(before: string, after: string): { added: string[]; removed: string[] } {
-  const a = before.split('\n').filter(Boolean);
-  const b = after.split('\n').filter(Boolean);
-  const count = (l: string[]) => l.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>());
-  const ca = count(a);
-  const cb = count(b);
-  const added = b.filter((x) => {
-    const n = ca.get(x) ?? 0;
-    if (n > 0) {
-      ca.set(x, n - 1);
-      return false;
-    }
-    return true;
-  });
-  const removed = a.filter((x) => {
-    const n = cb.get(x) ?? 0;
-    if (n > 0) {
-      cb.set(x, n - 1);
-      return false;
-    }
-    return true;
-  });
-  return { added, removed };
-}
-
-const tidy = (s: string) =>
-  s
-    .split('\n')
-    .map((l) => l.replace(/\s+/g, ' ').trim())
-    .filter(Boolean)
-    .join('\n');
 
 async function checkPage(w: Extract<WatchSpec, { kind: 'page' }>, prev: { hash: string; text: string } | undefined): Promise<WatchResult> {
   const page = await fetchText(w.url, w.local);

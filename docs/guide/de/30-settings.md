@@ -229,9 +229,10 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 - [**Websites**](/settings?s=browser&find=Sites): Nur diese Seiten oder nie diese.
 - [**Profile**](/settings?s=browser&find=Profiles): Separate Anmeldungen für den Browser.
 - [**Vor dem Senden auf angemeldeten Websites fragen**](/settings?s=browser&find=Ask%20before%20sending%20on%20signed-in%20sites): Bevor ein Agent auf einer Website, bei der er angemeldet ist, etwas sendet, veröffentlicht, löscht oder überweist.
+- [**Standardbrowser**](/settings?s=browser&find=Default%20browser): Ob Hydor der Standardbrowser deines Computers ist, damit Links aus deinen E-Mails und anderen Apps hier in einem Tab geöffnet werden, mit „Als Standard festlegen“ (Desktop-App).
 - [**Lesezeichen**](/settings?s=browser&find=Bookmarks): Deine eigenen, zusammen mit denen der anderen Browser auf diesem Computer.
 - [**Erweiterungen**](/settings?s=browser&find=Extensions): Chrome-Erweiterungen in der Desktop-App.
-- [**Browser-Einstellungen**](/settings?s=browser&find=Browser%20settings): Home page, search engine, search shortcuts, page zoom, spell checking, translation, dark pages, putting unused tabs to sleep, the sites without the Paper chip, ad blocker with its filter lists, languages and sites where ads are allowed, history and clearing what it kept.
+- [**Browser-Einstellungen**](/settings?s=browser&find=Browser%20settings): Startseite, Suchmaschine, Suchkürzel, Seitenzoom, Rechtschreibprüfung, Übersetzung, dunkle Seiten, ungenutzte Tabs schlafen legen, die Seiten ohne Paper-Chip, Werbeblocker mit Filterlisten, Sprachen und Seiten mit erlaubter Werbung, Verlauf und das Löschen dessen, was er behalten hat.
 
 ### Computer Use
 

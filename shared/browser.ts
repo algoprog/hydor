@@ -1,6 +1,7 @@
 // The web browser agents drive (server/browser), as the pages see it: a session's browser and its live
 // view (with the agent's pointer in it), the user's input when they take over, the cards it adds to a
 // conversation, and Settings → Browser.
+import type { DefaultOffer } from './default-offer.ts';
 import type { PageHighlight } from './highlights.ts';
 import type { AgentPointer } from './pointer.ts';
 import type { SimplifyLevel, TabPaper, TabReading, TabTerms } from './reading.ts';
@@ -632,6 +633,8 @@ export interface BrowsingPrefs {
   paperNeverSites: string[];
   /** The Browser page has offered once to bring in the other browsers' bookmarks and history (in the desktop app; the welcome tour's page counts too). */
   importOffered: boolean;
+  /** When the Browser page offers to make Hydor the default browser (shared/default-offer.ts); the page records it, it is not a setting. */
+  defaultOffer: DefaultOffer;
 }
 
 // ---- the ad blocker: its filter lists, and what it counts --------------------------------------------------------

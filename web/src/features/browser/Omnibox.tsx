@@ -359,7 +359,7 @@ export function Omnibox({
       >
         <Star size={15} className={cx(starred && 'fill-warn text-warn')} />
       </button>
-      {tab && /^https?:/i.test(url) && <SiteInfo anchor={lock} open={info} onClose={() => setInfo(false)} tab={tab} />}
+      {tab && /^https?:/i.test(url) && <SiteInfo anchor={lock} open={info} onClose={() => setInfo(false)} tab={tab} compact={compact} />}
       {open && at && rows.length > 0 &&
         createPortal(
           <>

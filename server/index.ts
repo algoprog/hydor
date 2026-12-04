@@ -2304,10 +2304,11 @@ const publicBase = () => linkBase(config.allowedOrigins, phone.servedUrl(), conf
 
 // ---- the app's capabilities (server/features): search, browser, memory, assistants… ------------------
 
-registerFeatures(FEATURES, { app, db, sessions, scheduler, models, broadcast, toSubscribers, devices, toDevice, publicBase });
+registerFeatures(FEATURES, { app, db, sessions, scheduler, models, push, broadcast, toSubscribers, devices, toDevice, publicBase });
 
 // Everything waiting on the user on this machine, newest first: the inbox (the page asks the other machines too).
-app.get('/api/inbox', async () => ({ items: [...sessions.inbox(), ...inboxItems()].sort((a, b) => b.at - a.at) }));
+// What is of your own browsing (a watch that fired) is left out of what agents read.
+app.get('/api/inbox', async (req) => ({ items: [...sessions.inbox(), ...inboxItems()].filter((i) => !(i.yours && isInternal(req))).sort((a, b) => b.at - a.at) }));
 // While you were away: what finished, what waits on you, what ran by itself and what runs next, since your last visit.
 registerAway(app, {
   db,
