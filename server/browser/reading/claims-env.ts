@@ -9,6 +9,22 @@ import type { SearchService } from '../../search/service.ts';
 import { SearchError, type SearchQuery } from '../../search/types.ts';
 import { OutOfCredits, type ClaimsEnv } from './claims.ts';
 
+/** How long (ms) until a provider that is limiting requests may be asked again, when that is short and every other one is no help. */
+function rateLimitPause(e: NoProvider, s: SearchService): number {
+  let longest = 0;
+  for (const f of e.failed) {
+    const rest = s.searcher.resting.get(f.id);
+    if (f.kind === 'limit' || (f.kind === 'resting' && rest?.kind === 'limit')) longest = Math.max(longest, (rest?.until ?? Date.now() + 5000) - Date.now());
+  }
+  return longest > 0 && longest <= 30_000 ? longest + 250 : 0;
+}
+
+const sleep = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const t = setTimeout(resolve, ms);
+    signal.addEventListener('abort', () => (clearTimeout(t), reject(signal.reason)), { once: true });
+  });
+
 export function claimsEnv(_db: DB, service: () => SearchService | null = searchService): ClaimsEnv {
   const svc = () => {
     const s = service();
@@ -42,16 +58,25 @@ export function claimsEnv(_db: DB, service: () => SearchService | null = searchS
       });
       const run = (cats: string[]) => s.searcher.search(query(cats), s.configured(), { signal: AbortSignal.any([q.signal, AbortSignal.timeout(150_000)]) });
       try {
-        let out;
-        try {
-          out = await run(q.categories);
-        } catch (e) {
-          // A category the provider no longer takes: the words alone.
-          if (!(e instanceof SearchError && e.kind === 'invalid' && q.categories.length)) throw e;
-          out = await run([]);
+        // Three claims search at once, and a provider may ask for a pause (a rate limit): a short one is waited out, four times at most.
+        for (let wait = 0; ; wait++) {
+          try {
+            let out;
+            try {
+              out = await run(q.categories);
+            } catch (e) {
+              // A category the provider no longer takes: the words alone.
+              if (!(e instanceof SearchError && e.kind === 'invalid' && q.categories.length)) throw e;
+              out = await run([]);
+            }
+            if (out.failed.length) s.changed();
+            return { results: out.results, ...(out.charged !== undefined ? { credits: out.charged } : {}) };
+          } catch (e) {
+            const pause = e instanceof NoProvider && wait < 4 ? rateLimitPause(e, s) : 0;
+            if (!pause) throw e;
+            await sleep(pause, q.signal);
+          }
         }
-        if (out.failed.length) s.changed();
-        return { results: out.results, ...(out.charged !== undefined ? { credits: out.charged } : {}) };
       } catch (e) {
         if (e instanceof SearchError && e.kind === 'credits') throw new OutOfCredits(e.message);
         if (e instanceof NoProvider) {

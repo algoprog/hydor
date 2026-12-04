@@ -481,6 +481,31 @@ async function main() {
     await assert.rejects(claimsEnv(db, () => svc).search({ text: 'x', categories: [], excludeSite: '', k: 6, filtered: false, signal: new AbortController().signal }), OutOfCredits);
   });
 
+  await check('check: a short rate-limit pause is waited out and the search asked again; a long one is a failure', async () => {
+    let n = 0;
+    const svc = (pauseMs: number) =>
+      ({
+        configured: () => [{ enabled: true, provider: { id: 'naget', name: 'Naget Search', key: 'none', caps: {} } }],
+        categories: { live: true },
+        categoryIds: () => [],
+        refreshTaxonomy: async () => {},
+        changed: () => {},
+        searcher: {
+          search: async () => {
+            if (n++ === 0) throw new NoProvider([{ id: 'naget', name: 'Naget Search', kind: 'limit', message: 'is limiting requests' }]);
+            return { results: [{ title: 'x', url: 'https://other.example.com/', snippet: 's' }], failed: [] };
+          },
+          resting: new Map([['naget', { until: Date.now() + pauseMs, kind: 'limit', message: 'limiting' }]]),
+        },
+      }) as never;
+    const q = { text: 'x', categories: [], excludeSite: '', k: 6, filtered: false, signal: new AbortController().signal };
+    const out = await claimsEnv(db, () => svc(40)).search(q);
+    assert.equal(out.results.length, 1);
+    assert.equal(n, 2, 'asked again once');
+    n = 0;
+    await assert.rejects(claimsEnv(db, () => svc(120_000)).search(q), NoProvider);
+  });
+
   await check('check: a failed search leaves its claims unchecked with the reason, and the others go on', async () => {
     const r = setUp({ parallel: 1, search: (q) => (q.text === 'survey' ? new Error('Naget Search answered 500') : (WEB[q.text] ?? []).map(asResult)) });
     const c = await run(r);
@@ -539,7 +564,7 @@ async function main() {
     await app.ready();
     const call = async (method: 'GET' | 'POST' | 'DELETE', url: string, payload?: object) => app.inject({ method, url, payload });
     const base = '/api/browser/browsing/tabs';
-    for (const [m, p] of [['GET', 'claims'], ['POST', 'claims'], ['POST', 'claims/coverage'], ['DELETE', 'claims']] as const) {
+    for (const [m, p] of [['GET', 'claims'], ['POST', 'claims'], ['POST', 'claims/coverage'], ['POST', 'claims/show'], ['DELETE', 'claims']] as const) {
       assert.equal((await call(m, `${base}/private/${p}`, m === 'POST' ? {} : undefined)).statusCode, 409, `${m} ${p}`);
       assert.equal((await call(m, `${base}/nope/${p}`, m === 'POST' ? {} : undefined)).statusCode, 404, `${m} ${p}`);
       assert.equal(ruleFor(m, `${base}/abc/${p}`).level, 'refuse', `${m} ${p}`);
@@ -555,6 +580,9 @@ async function main() {
     assert.ok(r.seen.length > 3, 'the page hears each step');
     const done = (await call('GET', `${base}/tab1/claims`)).json() as ClaimsAnswer;
     assert.equal(done.check!.claims.length, 6);
+    assert.equal((await call('POST', `${base}/tab1/claims/show`, { claim: 'c99' })).statusCode, 404);
+    assert.equal((await call('POST', `${base}/tab1/claims/show`, { claim: done.check!.claims[0].id })).statusCode, 200);
+    assert.ok(r.tab.scripts.some((x) => x.includes('scroll') && x.includes(done.check!.claims[0].id)), 'the page is told to scroll to it');
     assert.equal((await call('DELETE', `${base}/tab1/claims`)).statusCode, 200);
     await app.close();
   });
