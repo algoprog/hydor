@@ -7,8 +7,7 @@
 // of the first matched, as the column does. Then the page itself is asked whether the request was met: what it names is gone (data-t in
 // the fixtures, which the map never holds), what has to stay is there (data-keep), text asked to be bigger is at least 10% taller, a date
 // asked in full shows it. Reports the share met at the first try and after the second call. A run costs well under its cap (CAP_USD, 3).
-//   OUTDIR=dist/dev node scripts/build-server.mjs scripts/tweaks-eval/run.ts
-//   DATA_DIR=/tmp/hydor-tweaks-eval/data node dist/dev/run.js [--check] [--only yt-ads,docs-toc] [--model haiku] [--again sonnet]
+//   node scripts/tweaks-eval.mjs [--check] [--only yt-ads,docs-toc] [--model haiku] [--again sonnet]
 // --check asks no model: it looks only that every page shows what its requests are about, and says how big each map is.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
