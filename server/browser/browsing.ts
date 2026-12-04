@@ -26,6 +26,7 @@ import { checkProposal, cleanGroupName, isGroupColor, MAX_GROUPS } from './group
 import { clearDownloads, listDownloads, removeDownload } from './downloads.ts';
 import { HighlightsLive } from './highlights-live.ts';
 import { ReaderViews, readerRoutes } from './reader-view.ts';
+import { ReadingJobs } from './reading/job.ts';
 import { PageTranslations, translateRoutes } from './translate.ts';
 import { highlightRoutes } from './highlights-routes.ts';
 import { imageToolRoutes } from './image-tools.ts';
@@ -1161,6 +1162,8 @@ export function browsingRoutes(d: Deps) {
   // Translation: a page in another language translated in place by the helper model, what is on screen first (translate.ts).
   const translations = new PageTranslations(db, () => browserOf(BROWSING_KEY)?.tabs ?? []);
   translateRoutes(d, translations);
+  // Reading jobs: one helper-model run over a page, with progress and Stop (reading/job.ts).
+  const jobs = new ReadingJobs(db);
   imageToolRoutes(d);
 
   app.post('/api/browser/browsing/history/clear', async (req) => {
@@ -1404,6 +1407,7 @@ export function browsingRoutes(d: Deps) {
     marks.seen(view);
     readers.seen(view);
     translations.seen(view);
+    jobs.seen(view);
     const b = browserOf(BROWSING_KEY);
     desk.prune((target) => !!b && !b.closed && b.tabs.some((t) => t.targetId === target));
   });

@@ -3,6 +3,7 @@
 // conversation, and Settings → Browser.
 import type { PageHighlight } from './highlights.ts';
 import type { AgentPointer } from './pointer.ts';
+import type { TabReading } from './reading.ts';
 
 /** One tab of a session's browser. */
 export interface BrowserTab {
@@ -35,6 +36,8 @@ export interface BrowserTab {
   readerable?: boolean;
   /** Reader view shows on it now. */
   reader?: boolean;
+  /** Its reading job and progress (server/browser/reading/job.ts), from when it starts until the page goes. */
+  reading?: TabReading;
 }
 
 /** A page's translation in your own browsing (server/browser/translate.ts). */
