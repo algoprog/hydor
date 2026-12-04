@@ -258,6 +258,54 @@ export function weighPrompt(claim: string, evidence: ClaimEvidence[]): string {
 /** The model's one line on how the results compare, for a dispute: no addresses, a sentence. */
 const noteOf = (s: string | undefined) => (s ? noUrls(s).slice(0, 300) : undefined);
 
+/** What a claim's searches brought. */
+export interface ClaimSearched {
+  results: SearchResult[];
+  searches: number;
+  credits?: number;
+  /** At least one of its searches was answered. */
+  reached: boolean;
+  /** Why the last one that failed failed (not for credits). */
+  failure: string;
+  /** The provider's allowance ran out: its message. */
+  outOfCredits?: string;
+}
+
+/**
+ * The searches for one claim: its one or two queries, with the page's own site left out, News and Reference (and Academic for
+ * science and medicine) where the provider has them, the sentences of each page that answer the query where it can give them.
+ * Stops at once when the allowance runs out (`stopped`: another claim's search found it so).
+ */
+export async function searchClaim(
+  env: ClaimsEnv,
+  c: { claim: string; kind: ClaimKind; queries?: string[] },
+  o: { site: string; cats: string[]; signal: AbortSignal; check?: () => void; stopped?: () => boolean },
+): Promise<ClaimSearched> {
+  const out: ClaimSearched = { results: [], searches: 0, reached: false, failure: '' };
+  for (const q of c.queries?.length ? c.queries : [c.claim.slice(0, 200)]) {
+    if (o.stopped?.() || out.outOfCredits) break;
+    try {
+      const wanted = categoriesFor(c.kind).filter((id) => o.cats.includes(id));
+      const r = await env.search({ text: q, categories: wanted, excludeSite: o.site, k: EVIDENCE_MAX, filtered: true, signal: o.signal });
+      out.searches++;
+      if (r.credits !== undefined) out.credits = (out.credits ?? 0) + r.credits;
+      out.reached = true;
+      out.results.push(...r.results);
+    } catch (e) {
+      o.check?.();
+      if (e instanceof OutOfCredits) out.outOfCredits = e.message;
+      else out.failure = (e as Error).message || 'The search failed';
+    }
+  }
+  return out;
+}
+
+/** What the weighing of a claim's evidence comes to: quotes checked against the results, and the label code sets from them. */
+export function judge(evidence: ClaimEvidence[], weighed: Weighed[]) {
+  const v = verified(evidence, weighed);
+  return { ...v, ...labelOf(v.evidence, groupsOf(v.evidence.map((e) => e.text))) };
+}
+
 // ---- the check ----------------------------------------------------------------------------------------------------------
 
 const KIND_OF: Record<ClaimLabel, 'claim-supported' | 'claim-disputed' | 'claim-unclear'> = { supported: 'claim-supported', disputed: 'claim-disputed', unclear: 'claim-unclear' };
@@ -420,27 +468,15 @@ export class ClaimChecks {
       }
       c.state = 'searching';
       this.tell(check);
-      const found: SearchResult[] = [];
-      let reached = false;
-      let failure = '';
-      for (const q of c.queries?.length ? c.queries : [c.claim.slice(0, 200)]) {
-        if (out) break;
-        try {
-          const wanted = categoriesFor(c.kind).filter((id) => cats.includes(id));
-          const r = await this.env.search({ text: q, categories: wanted, excludeSite: check.site, k: EVIDENCE_MAX, filtered: true, signal: ctx.signal });
-          check.used.searches++;
-          if (r.credits !== undefined) check.credits = (check.credits ?? 0) + r.credits;
-          reached = true;
-          found.push(...r.results);
-        } catch (e) {
-          ctx.check();
-          if (e instanceof OutOfCredits) {
-            out = true;
-            check.stopped = 'credits';
-            check.stoppedWhy = e.message;
-          } else failure = (e as Error).message || 'The search failed';
-        }
+      const r = await searchClaim(this.env, c, { site: check.site, cats, signal: ctx.signal, check: () => ctx.check(), stopped: () => out });
+      check.used.searches += r.searches;
+      if (r.credits !== undefined) check.credits = (check.credits ?? 0) + r.credits;
+      if (r.outOfCredits) {
+        out = true;
+        check.stopped = 'credits';
+        check.stoppedWhy = r.outOfCredits;
       }
+      const { results: found, reached, failure } = r;
       results.set(c.id, found);
       if (!reached) {
         c.state = 'unchecked';
@@ -482,10 +518,9 @@ export class ClaimChecks {
           return;
         }
       }
-      const v = verified(c.evidence, weighed);
-      const { label, why } = labelOf(v.evidence, groupsOf(v.evidence.map((e) => e.text)));
-      c.evidence = v.evidence;
-      c.quoteless = v.quoteless;
+      const { evidence, quoteless, label, why } = judge(c.evidence, weighed);
+      c.evidence = evidence;
+      c.quoteless = quoteless;
       c.label = label;
       c.why = why;
       // The model's own line only where sources disagree, and shown as its line.
