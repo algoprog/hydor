@@ -539,7 +539,7 @@ agents that speak ACP and take MCP servers.
     for a video or a sound, play or pause, mute, loop, controls, picture in picture, open, save and copy its address; for
     selected text, Copy, Search with your engine, Ask an agent about it (opens Ask beside the page, quoting up to 4,000
     characters), **Translate “…”** and Highlight; on a highlight of
-    yours, Remove highlight; on the page itself, also **Translate to** your language and, on an article, **Simpler words**; in a field, spelling
+    yours, Remove highlight; on the page itself, also **Translate to** your language and, on an article, **Simpler words** and **Check claims**; in a field, spelling
     suggestions, Undo, Redo, Cut, Copy, Paste, Select all; Bookmark this page, Read this page later, Watch this part…,
     Watch this page…, Download everything…, Print… and Inspect.
   - **Download everything**: right-click a page with two files or more (**Download everything…**), or **Download from
@@ -571,6 +571,18 @@ agents that speak ACP and take MCP servers.
     shares one history), the lowest and highest, **Tell me when the price is below** (5 % under today's filled in),
     **Tell me when it's back in stock**, **Check this product** and **Forget this product**. The alerts are watches.
     Clearing history clears your visits' prices.
+  - **Check claims**: **Check claims** in a reader view's **Aa** box or an article's right-click menu (never a private tab)
+    picks up to 8 claims worth checking (figures, dates, events, science, medical statements and quotes), each with its own
+    words from the article, searches other sites for each (never the page's own site, and copies of one text count once)
+    and labels it **Supported** (verified quotes from two independent sites), **Disputed** (a verified quote that
+    disagrees) or **Not enough evidence**. The label is set by code from quotes found word for word in the results, never
+    by the model; each claim shows its sources with their quotes, a solid, wavy or dotted underline in the article, and
+    **Show in page**. **How others cover it** (one news search on the story, with the page's own site left out, and a line
+    on what each outlet stresses, each with a quote; no rating of outlets) and **Dig deeper** (runs the **Deep research
+    report** app on one claim, with its cost on the button) are separate presses. The first press shows a one-time card
+    naming the helper model and the search provider. If the search allowance runs out the check stops and names the claims
+    left unchecked. Kept 30 days (the last 20 pages) on this computer and cleared with the history. Yours alone: agents
+    are refused it.
   - **Honest shopping check**: **Check this product**, in that popover or a product page's right-click menu (never a
     private tab), fills a column with the same item at other shops (the same GTIN, or part number and brand; "probably
     the same" on brand and model words; look-alikes left out; "price not read" where a shop gives no data), what owners

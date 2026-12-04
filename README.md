@@ -341,7 +341,8 @@ On a Mac, the app puts the command on your PATH by itself.
   and what cites it, two pages side by side, tabs that sleep to save memory, one question about several tabs,
   highlights that are still there when you come back, **Tell me when…** watches on any part of a page with price and
   back-in-stock alerts on your phone, **Check this product** (the same item at other shops, what owners say with quoted
-  lines, recalls and what the reviews’ numbers show, with no score and no affiliate links), a right click on a picture to
+  lines, recalls and what the reviews’ numbers show, with no score and no affiliate links), **Check claims** (an article's claims searched on other sites and labelled
+  **Supported**, **Disputed** or **Not enough evidence** from quotes that are found word for word), a right click on a picture to
   copy or translate its text, remove its background or make it larger on your computer, **Download everything** on a page
   (filtered by type, size and picture size, as a job you can pause), bookmarks and history brought in from your other
   browsers, Chrome extensions, the default browser of your computer if you want it (links from your mail open in a new
