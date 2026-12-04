@@ -1,0 +1,125 @@
+{
+  "about": "The text reader of the picture tools: PaddlePaddle's own PP-OCR ONNX files from their Hugging Face repositories, each pinned to a commit and a SHA-256. A recognizer comes with the dictionary of its characters (inference.yml: the file is checked, then its character list is written out beside the model).",
+  "tiers": {
+    "small": {
+      "label": "PP-OCRv6 small",
+      "det": {
+        "file": "ppocrv6-small-det.onnx",
+        "url": "/PaddlePaddle/PP-OCRv6_small_det_onnx/resolve/28fe5895c24fd108c19eb3e8479f4ab385fbfc62/inference.onnx",
+        "bytes": 9880512,
+        "sha256": "d73e0058b7a8086bbd57f3d10b8bcd4ff95363f67e06e2762b5e814fe9c9410e",
+        "post": {
+          "thresh": 0.2,
+          "box_thresh": 0.45,
+          "unclip": 1.4
+        }
+      },
+      "latin": {
+        "label": "PP-OCRv6 small",
+        "onnx": {
+          "file": "ppocrv6-small-rec.onnx",
+          "url": "/PaddlePaddle/PP-OCRv6_small_rec_onnx/resolve/b8f84f0b80c529de40b4fbb3544b84fa7233a513/inference.onnx",
+          "bytes": 21159378,
+          "sha256": "5435fd747c9e0efe15a96d0b378d5bd157e9492ed8fd80edf08f30d02fa24634"
+        },
+        "dict": {
+          "file": "ppocrv6-small-rec.yml",
+          "url": "/PaddlePaddle/PP-OCRv6_small_rec_onnx/resolve/b8f84f0b80c529de40b4fbb3544b84fa7233a513/inference.yml",
+          "bytes": 150579,
+          "sha256": "ab078671bb49f06228eadccd34f1bb501e157f7a047095ffb943ba81512c77d1"
+        }
+      }
+    },
+    "medium": {
+      "label": "PP-OCRv6 medium",
+      "det": {
+        "file": "ppocrv6-medium-det.onnx",
+        "url": "/PaddlePaddle/PP-OCRv6_medium_det_onnx/resolve/61323801669c338b7891481ec7bac61ce31b576a/inference.onnx",
+        "bytes": 62032837,
+        "sha256": "eb13b44b25bb36f89528b68720af8a61d9cf381176107f465db1757b65d086e1",
+        "post": {
+          "thresh": 0.2,
+          "box_thresh": 0.45,
+          "unclip": 1.4
+        }
+      },
+      "latin": {
+        "label": "PP-OCRv6 medium",
+        "onnx": {
+          "file": "ppocrv6-medium-rec.onnx",
+          "url": "/PaddlePaddle/PP-OCRv6_medium_rec_onnx/resolve/50c7eacafc52fa7bcf4194e8cd08e46f8558504b/inference.onnx",
+          "bytes": 76554979,
+          "sha256": "9c09abf0957f7968c7586464b7397b84ad2387a0497a351af40e9acc71b673ba"
+        },
+        "dict": {
+          "file": "ppocrv6-medium-rec.yml",
+          "url": "/PaddlePaddle/PP-OCRv6_medium_rec_onnx/resolve/50c7eacafc52fa7bcf4194e8cd08e46f8558504b/inference.yml",
+          "bytes": 150580,
+          "sha256": "991b700facf5b50a7de193468207d5f4255b538dde0d312ae3b7c7a9b6873129"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "el": {
+      "label": "PP-OCRv5 Greek",
+      "onnx": {
+        "file": "ppocrv5-el-rec.onnx",
+        "url": "/PaddlePaddle/el_PP-OCRv5_mobile_rec_onnx/resolve/8152b89d2ee0e1d4c92decab75fe75e5e3d836b6/inference.onnx",
+        "bytes": 7808735,
+        "sha256": "2acf17fcaea2bc81b878e311e6263b8885f48bb03796f75f9f30ed3242bbaa6d"
+      },
+      "dict": {
+        "file": "ppocrv5-el-rec.yml",
+        "url": "/PaddlePaddle/el_PP-OCRv5_mobile_rec_onnx/resolve/8152b89d2ee0e1d4c92decab75fe75e5e3d836b6/inference.yml",
+        "bytes": 3317,
+        "sha256": "17d85b2fe2d2f24cd4ab07bcbc33e0c126859b956ced36e281dc65e2d0c1f0bf"
+      }
+    },
+    "cyrillic": {
+      "label": "PP-OCRv5 Cyrillic",
+      "onnx": {
+        "file": "ppocrv5-cyrillic-rec.onnx",
+        "url": "/PaddlePaddle/cyrillic_PP-OCRv5_mobile_rec_onnx/resolve/2cef88145434beb8afa9dd82d77d799eb1ad7b29/inference.onnx",
+        "bytes": 8048799,
+        "sha256": "5371ee1ddaa7983cc62d0818d99e982b6804638c85e4f960d59a574094e172e5"
+      },
+      "dict": {
+        "file": "ppocrv5-cyrillic-rec.yml",
+        "url": "/PaddlePaddle/cyrillic_PP-OCRv5_mobile_rec_onnx/resolve/2cef88145434beb8afa9dd82d77d799eb1ad7b29/inference.yml",
+        "bytes": 6991,
+        "sha256": "5c76cc91fa98410178a09f498db10050d0ec1634a660053d3005ab7be581f501"
+      }
+    },
+    "ar": {
+      "label": "PP-OCRv5 Arabic",
+      "onnx": {
+        "file": "ppocrv5-ar-rec.onnx",
+        "url": "/PaddlePaddle/arabic_PP-OCRv5_mobile_rec_onnx/resolve/14aaedcd75825982689ecf5cd64ab33ee083215a/inference.onnx",
+        "bytes": 7998947,
+        "sha256": "799113ebf267fbe742deb99eb36e8d42c9ddc5291ceacf92add41b4d52a59110"
+      },
+      "dict": {
+        "file": "ppocrv5-ar-rec.yml",
+        "url": "/PaddlePaddle/arabic_PP-OCRv5_mobile_rec_onnx/resolve/14aaedcd75825982689ecf5cd64ab33ee083215a/inference.yml",
+        "bytes": 6165,
+        "sha256": "21368419e6c016c31db55d316d59e11c128e1913e6e6fe10287084710043d3a6"
+      }
+    },
+    "ko": {
+      "label": "PP-OCRv5 Korean",
+      "onnx": {
+        "file": "ppocrv5-ko-rec.onnx",
+        "url": "/PaddlePaddle/korean_PP-OCRv5_mobile_rec_onnx/resolve/5c6f574b8e2230adf4287b33e736d71b9fabd28e/inference.onnx",
+        "bytes": 13418787,
+        "sha256": "92f0b7785e64fc9090106a241cf4c1eb97472824558272751b88a2a4476d3a08"
+      },
+      "dict": {
+        "file": "ppocrv5-ko-rec.yml",
+        "url": "/PaddlePaddle/korean_PP-OCRv5_mobile_rec_onnx/resolve/5c6f574b8e2230adf4287b33e736d71b9fabd28e/inference.yml",
+        "bytes": 96039,
+        "sha256": "f757fa1c40e99edcf27e9cce879b93eb2a51fa46f5ef39095689b8c37dd75998"
+      }
+    }
+  }
+}

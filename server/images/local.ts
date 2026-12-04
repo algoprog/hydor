@@ -22,6 +22,8 @@
 //   POST   /api/images/upscale       a picture made 2× or 4× larger, a PNG (upscale.ts)
 // The agents' remove_background, erase_from_image and upscale_image (cutout.ts, erase.ts, upscale.ts) do the same with a
 // session's files.
+// The Browser's image tools (server/browser/image-tools.ts) also read the text in a picture here (ocrHere, with ocr.ts): two
+// PP-OCR models (ocr-models.ts), and OpenCV and pyclipper, which the first reading installs into the same environment.
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -42,6 +44,8 @@ import { cutoutPicture, MAX_PNG, removeBackgroundTool, type Here } from './cutou
 import { erasePicture, eraseTool } from './erase.ts';
 import { upscalePicture, upscaleTool, type Tile } from './upscale.ts';
 import { setLocalTools, type PythonRun } from './hooks.ts';
+import type { OcrHere } from './ocr.ts';
+import { dictFile, dictFromYaml, ocrKeep, ocrModels, recName, recOf, type OcrFile, type OcrRec, type Script, type Tier } from './ocr-models.ts';
 import { dimensions } from './openrouter.ts';
 
 export type ToolName = 'cutout' | 'erase' | 'upscale';
@@ -146,12 +150,12 @@ const MODELS_AT: Record<ToolName, ModelInfo> = {
   },
 };
 let models: Record<ToolName, ModelInfo> = MODELS_AT;
-const modelUrl = (m: ModelInfo) => (/^https?:/.test(m.url) ? m.url : HF() + m.url);
+const modelUrl = (m: { url: string }) => (/^https?:/.test(m.url) ? m.url : HF() + m.url);
 const modelPath = (t: ToolName) => path.join(modelsDir(), models[t].file);
 
 /** The files of models no longer used (an earlier version's, a download of one never finished) go, so nothing is left behind. */
 function sweepModels() {
-  const keep = new Set(Object.values(models).flatMap((m) => [m.file, `${m.file}.part`]));
+  const keep = new Set([...Object.values(models).flatMap((m) => [m.file, `${m.file}.part`]), ...ocrKeep()]);
   let names: string[] = [];
   try {
     names = fs.readdirSync(modelsDir());
@@ -381,22 +385,23 @@ export async function removeLocal(): Promise<void> {
 const IDLE_DOWNLOAD_MS = 60_000;
 
 /** Downloads a model to a temporary name, going on from where an earlier one stopped; kept under its own name only once its SHA-256 matches. */
-async function download(t: ToolName): Promise<void> {
-  const m = models[t];
-  const final = modelPath(t);
+const download = (t: ToolName) => fetchModel(models[t], modelPath(t), models[t].label);
+
+/** Any pinned file, kept under `final` once its size and SHA-256 are right (what a model is, and a recognizer's character list). */
+async function fetchModel(m: { url: string; bytes: number; sha256: string }, final: string, label: string): Promise<void> {
   const part = `${final}.part`;
   fs.mkdirSync(modelsDir(), { recursive: true });
   sweepModels();
   let start = fs.statSync(part, { throwIfNoEntry: false })?.size ?? 0;
   if (start > m.bytes) (fs.rmSync(part, { force: true }), (start = 0));
   const disk = freeDiskMb(modelsDir());
-  if (disk < (m.bytes - start) / 2 ** 20 + 64) throw new HttpError(507, `Not enough disk space to download ${m.label}: it needs ${Math.round(m.bytes / 1e6)} MB, and ${Math.round((disk * 2 ** 20) / 1e6)} MB is free.`);
+  if (disk < (m.bytes - start) / 2 ** 20 + 64) throw new HttpError(507, `Not enough disk space to download ${label}: it needs ${Math.round(m.bytes / 1e6)} MB, and ${Math.round((disk * 2 ** 20) / 1e6)} MB is free.`);
   const idle = new AbortController();
   let timer = setTimeout(() => idle.abort(), IDLE_DOWNLOAD_MS);
   const removed = life.signal;
   const signal = AbortSignal.any([idle.signal, removed]);
   const total = Math.round(m.bytes / 1e6);
-  const say = (done: number) => (jobStep = `Downloading ${m.label} (${total} MB, once): ${Math.floor((done / m.bytes) * 100)}%`);
+  const say = (done: number) => (jobStep = `Downloading ${label} (${total} MB, once): ${Math.floor((done / m.bytes) * 100)}%`);
   say(start);
   try {
     let r = await fetch(modelUrl(m), { headers: start ? { range: `bytes=${start}-` } : {}, signal });
@@ -426,14 +431,14 @@ async function download(t: ToolName): Promise<void> {
     const sha = hash.digest('hex');
     if (done !== m.bytes || sha !== m.sha256) {
       fs.rmSync(part, { force: true });
-      throw new HttpError(502, `The download of ${m.label} came out damaged (it did not match its checksum), so it was thrown away. Try again.`);
+      throw new HttpError(502, `The download of ${label} came out damaged (it did not match its checksum), so it was thrown away. Try again.`);
     }
     fs.renameSync(part, final);
   } catch (e) {
     if (e instanceof HttpError) throw e;
     if (removed.aborted) throw new HttpError(409, 'The picture tools were removed.');
     const why = idle.signal.aborted ? 'nothing came for a minute' : (e as Error).message;
-    throw new HttpError(502, `The download of ${m.label} stopped (${why}). Try again: it goes on from where it stopped.`);
+    throw new HttpError(502, `The download of ${label} stopped (${why}). Try again: it goes on from where it stopped.`);
   } finally {
     clearTimeout(timer);
   }
@@ -452,7 +457,9 @@ interface Answer {
   w?: number;
   h?: number;
   scaled?: boolean;
-  loaded?: ToolName[];
+  loaded?: string[];
+  /** Text read from a picture (ocr). */
+  lines?: { text: string; box: number[][]; conf: number }[];
   /** Where this job's model ran, and why the graphics card failed it, when it did (it runs on the CPU from then on). */
   device?: LocalDevice;
   fell_back?: string;
@@ -475,15 +482,15 @@ interface Worker {
   ready: Promise<void>;
   pending: Map<number, Pending>;
   seq: number;
-  loaded: ToolName[];
+  loaded: string[];
   /** Where it was told to run the models. */
   device: LocalDevice;
   /** The most memory it has held, in MB, as it says. */
   peak?: number;
   idle?: NodeJS.Timeout;
-  unload: Partial<Record<ToolName, NodeJS.Timeout>>;
+  unload: Record<string, NodeJS.Timeout>;
   /** When each model last worked on a picture. */
-  used: Partial<Record<ToolName, number>>;
+  used: Record<string, number>;
   stderr: string[];
   gone: boolean;
 }
@@ -607,7 +614,7 @@ function send(w: Worker, req: Record<string, unknown>, what: ToolName | undefine
 }
 
 /** A model unloads once it has had nothing to do for a few minutes (waiting its turn behind a job, and asking again then). */
-function unloadLater(w: Worker, t: ToolName) {
+function unloadLater(w: Worker, t: string) {
   clearTimeout(w.unload[t]);
   w.unload[t] = setTimeout(
     () =>
@@ -634,9 +641,9 @@ function quitLater(w: Worker) {
 }
 
 /** After a job: the model it used unloads after a few idle minutes, the worker quits after a few more. */
-function idleLater(w: Worker, used: ToolName) {
-  w.used[used] = Date.now();
-  for (const t of w.loaded) if (t === used || !w.unload[t]) unloadLater(w, t);
+function idleLater(w: Worker, ...used: string[]) {
+  for (const u of used) w.used[u] = Date.now();
+  for (const t of w.loaded) if (used.includes(t) || !w.unload[t]) unloadLater(w, t);
   quitLater(w);
 }
 
@@ -835,6 +842,159 @@ export function measureHere(img: Buffer, where: Where, o: { signal?: AbortSignal
   });
 }
 
+// ---- reading the text in a picture --------------------------------------------------------------------------------
+
+/** What text detection needs besides the packages every tool has: OpenCV (a 26 to 64 MB wheel, by platform) and pyclipper (1 MB). */
+const OCR_LIST = ['opencv-python-headless>=4.8', 'pyclipper>=1.3'];
+/** What installing them downloads, in MB (the biggest wheel: Linux x86-64's). */
+export const OCR_PACKAGES_MB = 64;
+/** What the text reader takes of memory in MB (measured on a CPU with 4 threads: scripts/ocr-eval.mjs), and for each pixel of the picture in bytes. */
+const OCR_LOAD_MB = 160;
+const OCR_RUN_MB = 700;
+const OCR_PER_PIXEL = 96;
+const ocrMarker = () => path.join(venv(), '.ocr-packages');
+let ocrInstalling: Promise<void> | null = null;
+/** A Python of one's own (HYDOR_PICTURES_PYTHON) is asked once whether it has the packages. */
+let ownHasOcr: boolean | null = null;
+
+/** The text-reading packages are in the environment (installed by ensureOcrPackages, or in a Python given by HYDOR_PICTURES_PYTHON). */
+export async function ocrPackagesReady(): Promise<boolean> {
+  if (process.env.HYDOR_PICTURES_PYTHON) {
+    if (ownHasOcr === null) ownHasOcr = (await run(python(), ['-I', '-c', 'import cv2, pyclipper'], { timeoutMs: 60_000 })).code === 0;
+    return ownHasOcr;
+  }
+  return readText(ocrMarker()) === OCR_LIST.join(' ');
+}
+
+/** Installs OpenCV and pyclipper into the private environment (once, the first time text is read), saying so while it goes. */
+export function ensureOcrPackages(): Promise<void> {
+  if (ocrInstalling) return ocrInstalling;
+  ocrInstalling = (async () => {
+    if (await ocrPackagesReady()) return;
+    if (process.env.HYDOR_PICTURES_PYTHON) throw new HttpError(400, 'The Python given for the picture tools (HYDOR_PICTURES_PYTHON) needs opencv-python-headless and pyclipper to read text.');
+    const disk = freeDiskMb(dir());
+    if (disk < 600) throw new HttpError(507, `Not enough disk space to install the text-reading packages: they need about ${OCR_PACKAGES_MB} MB, and ${gb(disk)} GB is free.`);
+    const uv = findUv();
+    const what = `Installing the text-reading packages: OpenCV and pyclipper (about ${OCR_PACKAGES_MB} MB, once)`;
+    try {
+      if (uv) await install(uv, ['pip', 'install', '--quiet', '--python', python(), ...OCR_LIST], what);
+      else await install(python(), ['-m', 'pip', 'install', '--quiet', ...OCR_LIST], what);
+      fs.writeFileSync(ocrMarker(), OCR_LIST.join(' '));
+    } catch (e) {
+      if (life.signal.aborted) throw new HttpError(409, 'The picture tools were removed.');
+      throw new HttpError(502, `${(e as Error).message}. Try again.`);
+    } finally {
+      setupStep = undefined;
+    }
+  })().finally(() => {
+    ocrInstalling = null;
+  });
+  return ocrInstalling;
+}
+
+const ocrFilePath = (f: OcrFile) => path.join(modelsDir(), f.file);
+const fileOk = (f: OcrFile) => fs.statSync(ocrFilePath(f), { throwIfNoEntry: false })?.size === f.bytes;
+const detFor = (tier: Tier) => ocrModels().tiers[tier].det;
+const dictPath = (rec: OcrRec) => path.join(modelsDir(), dictFile(rec));
+const recReady = (rec: OcrRec) => fileOk(rec.onnx) && (fs.statSync(dictPath(rec), { throwIfNoEntry: false })?.size ?? 0) > 0;
+
+/** Which text-reading models are downloaded, for the column and the setting. */
+export function ocrModelsState(): { det: Record<Tier, boolean>; rec: Record<Script, boolean> } {
+  const m = ocrModels();
+  return {
+    det: { small: fileOk(m.tiers.small.det), medium: fileOk(m.tiers.medium.det) },
+    rec: { latin: recReady(recOf('latin', 'small')), el: recReady(recOf('el')), cyrillic: recReady(recOf('cyrillic')), ar: recReady(recOf('ar')), ko: recReady(recOf('ko')) },
+  };
+}
+
+/** What the picture tools are doing now, in words (a download, an install), for the column's progress line. */
+export const toolStep = () => setupStep ?? jobStep;
+export const ocrInstallingNow = () => !!ocrInstalling;
+
+/** A detector, or a recognizer with its characters, downloaded when it is not there yet. */
+async function ensureRec(rec: OcrRec): Promise<void> {
+  if (!fileOk(rec.onnx)) await fetchModel(rec.onnx, ocrFilePath(rec.onnx), `the text reader (${rec.label})`);
+  if ((fs.statSync(dictPath(rec), { throwIfNoEntry: false })?.size ?? 0) === 0) {
+    const yml = ocrFilePath(rec.dict);
+    await fetchModel(rec.dict, yml, `the character list of ${rec.label}`);
+    try {
+      fs.writeFileSync(dictPath(rec), dictFromYaml(fs.readFileSync(yml, 'utf8')).join('\n') + '\n');
+    } catch (e) {
+      throw new HttpError(502, `The character list of ${rec.label} could not be read (${(e as Error).message}).`);
+    } finally {
+      fs.rmSync(yml, { force: true });
+    }
+  }
+}
+async function ensureDet(tier: Tier): Promise<void> {
+  const d = detFor(tier);
+  if (!fileOk(d)) await fetchModel(d, ocrFilePath(d), `the text finder (${ocrModels().tiers[tier].label})`);
+}
+
+/** Enough memory to read text (the other models unloaded first if that makes room), or words saying how much it needs. */
+async function roomForOcr(pixels: number): Promise<void> {
+  const loaded = () => !!worker?.loaded.some((n) => n.startsWith('ocr-'));
+  const need = () => (loaded() ? 0 : OCR_LOAD_MB) + OCR_RUN_MB + (pixels * OCR_PER_PIXEL) / 2 ** 20 + SPARE_MB;
+  let free = await freeMb();
+  if (free >= need()) return;
+  const others = worker?.loaded.filter((n) => !n.startsWith('ocr-')) ?? [];
+  if (worker && others.length) {
+    for (const o of others) await send(worker, { op: 'unload', what: o }, undefined, 60_000).catch(() => {});
+    await new Promise((r) => setTimeout(r, 200));
+    free = await freeMb();
+    if (free >= need()) return;
+  }
+  throw new HttpError(503, `There is not enough free memory to read text on this computer now: it needs about ${gb(need())} GB free, and ${gb(free)} GB is. Close some programs and try again.`);
+}
+
+/** The lines the worker read, with a box of four corners each (in the picture's pixels), in the worker's order. */
+export interface OcrRaw {
+  lines: { text: string; box: number[][]; conf: number }[];
+  w: number;
+  h: number;
+  ms: { det: number; rec: number };
+}
+
+/**
+ * The text in a picture, read on this computer (always on the CPU: the models are small and their shapes change with each
+ * picture): the lines found (or, given `boxes` from an earlier reading, those lines only, read with another recognizer) and
+ * what each says. The packages and models it needs are fetched first, once.
+ */
+export function ocrHere(img: Buffer, o: { script: Script; tier: Tier; boxes?: number[][][]; signal?: AbortSignal }): Promise<OcrRaw> {
+  const size = dimensions(img);
+  const pixels = size ? Math.min(size.w * size.h, 2048 * 2048) : 4_000_000;
+  const rec = recOf(o.script, o.tier);
+  const before = async () => {
+    await ensureOcrPackages();
+    if (o.signal?.aborted) throw aborted();
+    if (!o.boxes) await ensureDet(o.tier);
+    await ensureRec(rec);
+    if (o.signal?.aborted) throw aborted();
+    await roomForOcr(pixels);
+  };
+  return inWorker({ input: img }, { signal: o.signal, before }, async (w, _job, input) => {
+    const names = [...(o.boxes ? [] : [`ocr-det-${o.tier}`]), `ocr-rec-${recName(o.script, o.tier)}`];
+    jobStep = names.every((n) => w.loaded.includes(n)) ? 'Reading text on this computer' : 'Loading the text reader';
+    const det = detFor(o.tier);
+    const a = await send(
+      w,
+      {
+        op: 'ocr',
+        input,
+        rec: ocrFilePath(rec.onnx),
+        dict: dictPath(rec),
+        rec_name: recName(o.script, o.tier),
+        ...(o.boxes ? { boxes: o.boxes } : { det: ocrFilePath(det), det_name: `ocr-det-${o.tier}`, post: det.post }),
+      },
+      undefined,
+      3 * 60_000,
+    );
+    if (!w.gone) idleLater(w, ...names);
+    if (a.error) throw new HttpError(a.memory ? 503 : 400, a.error);
+    return { lines: a.lines ?? [], w: a.w ?? size?.w ?? 0, h: a.h ?? size?.h ?? 0, ms: (a as { ms?: { det: number; rec: number } }).ms ?? { det: 0, rec: 0 } };
+  });
+}
+
 // ---- Python for plots ---------------------------------------------------------------------------------------
 
 /** What a run gives back: the last 1 MB of what it printed (a plot's checks print a line of all the fonts), and files of up to 20 MB each, 60 MB in all. */
@@ -1006,7 +1166,7 @@ export function localState(): LocalToolsState {
     ...(can.why ? { why: can.why } : {}),
     sizeMb: wantGpu() ? GPU_SETUP_MB : SETUP_MB,
     downloaded: TOOL_NAMES.filter(modelReady),
-    loaded: worker && !worker.gone ? [...worker.loaded] : [],
+    loaded: worker && !worker.gone ? TOOL_NAMES.filter((t) => worker!.loaded.includes(t)) : [],
     device: dev,
     ...(buildWhy != null ? { gpuBuildFailed: true } : {}),
     ...(onCpu.length ? { onCpu } : {}),
@@ -1018,6 +1178,10 @@ export const localReady = () => envReady() && !settingUp;
 
 /** What the routes and tools of cutout.ts and erase.ts are lent. */
 const here: Here = { ready: localReady, canSetUp: () => envReady() || installable().canInstall, cutout: cutoutHere, erase: eraseHere, measure: measureHere, upscale: upscaleHere };
+/** The same, lent to the Browser's image tools (server/browser/image-tools.ts). */
+export const pictureHere: Here = here;
+/** And the text reader (ocr.ts). */
+export const textHere: OcrHere = { ready: localReady, canSetUp: here.canSetUp, read: (img, o) => ocrHere(img, o) };
 
 setLocalTools({
   state: localState,

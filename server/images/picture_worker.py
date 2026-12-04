@@ -12,6 +12,12 @@
 #   {"id": 4, "op": "upscale", "model": ..., "input": ..., "output": ..., "scale": 2, "tiles": [[x, y, w, h, px, py, pw, ph], ...]}
 #     -> {"id": 4, "status": "working", "done": 3, "of": 12} after each tile, then {"id": 4, "ok": true, "w": ..., "h": ...}
 #   {"id": 5, "op": "unload", "what": "cutout"}  ->  {"id": 5, "ok": true, "loaded": []}
+#   {"id": 6, "op": "ocr", "input": ..., "det": ".../det.onnx" (or "boxes": [[[x, y] × 4], ...] to skip detection),
+#     "det_name": "ocr-det-small" (what the model is called in memory), "rec": ".../rec.onnx", "dict": ".../dict.txt" (one character a line), "rec_name": "small-latin", "post": {"thresh": 0.2,
+#     "box_thresh": 0.45, "unclip": 1.4}}  ->  {"id": 6, "ok": true, "lines": [{"text", "box": [[x, y] × 4], "conf"}],
+#     "w", "h", "ms": {"det", "rec"}}: the text in a picture (PP-OCR: DB text detection, then CTC recognition of each line),
+#     on the CPU always (the models are small and their shapes change with every picture). Needs OpenCV and pyclipper,
+#     which the server installs into the environment the first time text is wanted.
 # "max_bytes" (optional) keeps the PNG under that size: it is made smaller when it would be over. A cutout given
 # "small" also writes its mask there, at most 512 pixels across, for the server to judge how sure it was.
 # Each model loads when it is first asked for and stays until the server says to unload it (after a few idle
@@ -42,6 +48,15 @@ GPU_PROVIDERS = {'cuda': 'CUDAExecutionProvider', 'coreml': 'CoreMLExecutionProv
 DEVICE_OF = {'CUDAExecutionProvider': 'cuda', 'CoreMLExecutionProvider': 'coreml'}
 # The largest picture taken, in pixels (8,000 × 6,000 or so): what is in memory while it is worked on grows with it.
 MAX_PIXELS = 50_000_000
+# Text reading (PP-OCR): detection sees the picture with its shorter side at least DET_MIN (small ones are enlarged) and its
+# longer side at most DET_MAX, both multiples of 32; recognition sees each line 48 pixels high.
+DET_MIN = 736
+DET_MAX = 2048
+REC_H = 48
+REC_BASE_W = 320
+REC_MAX_W = 3200
+REC_BATCH = 6
+MAX_LINES = 600
 # BiRefNet's input: its side as the model says (the 512 × 512 export), scaled to 0..1, then ImageNet's mean and spread.
 CUTOUT_SIZE = 512
 MEAN = (0.485, 0.456, 0.406)
@@ -157,14 +172,14 @@ def providers_for(device, cache):
     return [('CoreMLExecutionProvider', opts), 'CPUExecutionProvider'], None
 
 
-def session(what, req, rid):
+def session(what, req, rid, path=None):
     s = sessions.get(what)
     if s is not None:
         return s
     import onnxruntime as ort
 
     say({'id': rid, 'status': 'loading'})
-    path = req['model']
+    path = path or req['model']
     providers, why = providers_for('cpu' if req.get('device') == 'cpu' else DEVICE, req.get('cache'))
     s = None
     if providers[0] != 'CPUExecutionProvider':
@@ -188,11 +203,11 @@ def session(what, req, rid):
     return s
 
 
-def infer(what, req, rid, feeds):
+def infer(what, req, rid, feeds, path=None):
     """The model's outputs for these inputs; when the graphics card fails it, it is made again on the CPU and runs there."""
     import numpy as np
 
-    s = session(what, req, rid)
+    s = session(what, req, rid, path)
     if where.get(what) == 'cpu':
         return s.run(None, feeds)
     try:
@@ -205,7 +220,7 @@ def infer(what, req, rid, feeds):
     moved[what] = f'on {where[what]}: {why}'
     del s
     unload(what)
-    return session(what, {**req, 'device': 'cpu'}, rid).run(None, feeds)
+    return session(what, {**req, 'device': 'cpu'}, rid, path).run(None, feeds)
 
 
 def unload(what):
@@ -502,6 +517,201 @@ def upscale(req, rid):
     return {'w': w, 'h': h, 'scaled': scaled, 'ms': round(run * 1000)}
 
 
+# ---- reading text in a picture ----------------------------------------------------------------------------------------
+
+
+def ocr_packages():
+    """OpenCV and pyclipper, which text detection needs (the server installs them the first time text is wanted)."""
+    try:
+        import cv2
+        import pyclipper
+    except ImportError as e:
+        raise Fail('The text-reading packages (OpenCV and pyclipper) are not installed in the picture tools’ environment.') from e
+    return cv2, pyclipper
+
+
+def mini_box(cv2, contour):
+    """The corners of the smallest rotated box round a contour (top left, top right, bottom right, bottom left) and its shorter side."""
+    import numpy as np
+
+    rect = cv2.minAreaRect(contour)
+    pts = sorted(cv2.boxPoints(rect).tolist(), key=lambda p: p[0])
+    left, right = pts[:2], pts[2:]
+    tl, bl = (left[0], left[1]) if left[0][1] <= left[1][1] else (left[1], left[0])
+    tr, br = (right[0], right[1]) if right[0][1] <= right[1][1] else (right[1], right[0])
+    return np.array([tl, tr, br, bl], dtype=np.float32), min(rect[1])
+
+
+def box_score(cv2, pred, box):
+    """The mean of the probability map inside a box."""
+    import numpy as np
+
+    h, w = pred.shape
+    xmin = int(np.clip(np.floor(box[:, 0].min()), 0, w - 1))
+    xmax = int(np.clip(np.ceil(box[:, 0].max()), 0, w - 1))
+    ymin = int(np.clip(np.floor(box[:, 1].min()), 0, h - 1))
+    ymax = int(np.clip(np.ceil(box[:, 1].max()), 0, h - 1))
+    mask = np.zeros((ymax - ymin + 1, xmax - xmin + 1), dtype=np.uint8)
+    shifted = box.copy()
+    shifted[:, 0] -= xmin
+    shifted[:, 1] -= ymin
+    cv2.fillPoly(mask, shifted.reshape(1, -1, 2).astype(np.int32), 1)
+    return float(cv2.mean(pred[ymin : ymax + 1, xmin : xmax + 1], mask)[0])
+
+
+def unclip_box(pyclipper, box, ratio):
+    """A box grown outward (the map is of the text's core, a little smaller than the text)."""
+    import numpy as np
+
+    area = abs(sum(box[i][0] * box[(i + 1) % 4][1] - box[(i + 1) % 4][0] * box[i][1] for i in range(4))) / 2
+    length = sum(float(np.hypot(*(box[(i + 1) % 4] - box[i]))) for i in range(4))
+    if length <= 0:
+        return None
+    off = pyclipper.PyclipperOffset()
+    off.AddPath([tuple(map(float, p)) for p in box], pyclipper.JT_ROUND, pyclipper.ET_CLOSEDPOLYGON)
+    grown = off.Execute(area * ratio / length)
+    return np.array(grown[0], dtype=np.float32).reshape(-1, 1, 2) if grown else None
+
+
+def detect_text(req, rid, rgb):
+    """The boxes of the lines of text in the picture (RGB, a NumPy array), in the picture's own pixels, in reading order."""
+    import numpy as np
+
+    cv2, pyclipper = ocr_packages()
+    post = req.get('post') or {}
+    thresh, box_thresh, ratio = float(post.get('thresh', 0.2)), float(post.get('box_thresh', 0.45)), float(post.get('unclip', 1.4))
+    h, w = rgb.shape[:2]
+    # Sized for the model: small pictures enlarged, large ones made smaller, each side a multiple of 32.
+    s = 1.0
+    if min(h, w) < DET_MIN:
+        s = DET_MIN / min(h, w)
+    if max(h, w) * s > DET_MAX:
+        s = DET_MAX / max(h, w)
+    rh, rw = max(32, int(round(h * s / 32)) * 32), max(32, int(round(w * s / 32)) * 32)
+    small = cv2.resize(rgb, (rw, rh), interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC)
+    x = (small.astype(np.float32) / 255.0 - np.array(MEAN, dtype=np.float32)) / np.array(STD, dtype=np.float32)
+    x = np.ascontiguousarray(x.transpose(2, 0, 1)[None], dtype=np.float32)
+    what = req.get('det_name') or 'ocr-det'
+    name = session(what, {**req, 'device': 'cpu'}, rid, req['det']).get_inputs()[0].name
+    pred = infer(what, {**req, 'device': 'cpu'}, rid, {name: x}, req['det'])[0][0, 0]
+    bitmap = (pred > thresh).astype(np.uint8)
+    contours, _ = cv2.findContours(bitmap * 255, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+    boxes = []
+    for c in contours[:3000]:
+        box, side = mini_box(cv2, c)
+        if side < 3:
+            continue
+        if box_score(cv2, pred, box) < box_thresh:
+            continue
+        grown = unclip_box(pyclipper, box, ratio)
+        if grown is None:
+            continue
+        box, side = mini_box(cv2, grown)
+        if side < 5:
+            continue
+        box[:, 0] = np.clip(np.round(box[:, 0] / rw * w), 0, w)
+        box[:, 1] = np.clip(np.round(box[:, 1] / rh * h), 0, h)
+        boxes.append(box)
+    # Top to bottom, then left to right; boxes whose tops are within 10 pixels count as one row.
+    boxes.sort(key=lambda b: (b[0][1], b[0][0]))
+    for i in range(len(boxes) - 1):
+        for j in range(i, -1, -1):
+            if abs(boxes[j + 1][0][1] - boxes[j][0][1]) < 10 and boxes[j + 1][0][0] < boxes[j][0][0]:
+                boxes[j], boxes[j + 1] = boxes[j + 1], boxes[j]
+            else:
+                break
+    return boxes[:MAX_LINES]
+
+
+def line_crop(cv2, rgb, box):
+    """One line of text cut out straight (a rotated or slanted box made upright); a tall one is turned on its side."""
+    import numpy as np
+
+    box = np.asarray(box, dtype=np.float32)
+    w = int(max(np.hypot(*(box[0] - box[1])), np.hypot(*(box[2] - box[3]))))
+    h = int(max(np.hypot(*(box[0] - box[3])), np.hypot(*(box[1] - box[2]))))
+    w, h = max(1, w), max(1, h)
+    target = np.array([[0, 0], [w, 0], [w, h], [0, h]], dtype=np.float32)
+    out = cv2.warpPerspective(rgb, cv2.getPerspectiveTransform(box, target), (w, h), borderMode=cv2.BORDER_REPLICATE, flags=cv2.INTER_CUBIC)
+    if h / w >= 1.5:
+        out = np.rot90(out)
+    return out
+
+
+def read_dict(path):
+    """The recognizer's characters: a blank first (CTC), then the file's lines, then a space."""
+    with open(path, encoding='utf-8', newline='\n') as f:
+        chars = f.read().split('\n')
+    if chars and chars[-1] == '':
+        chars.pop()
+    return [''] + chars + [' ']
+
+
+def recognize_lines(req, rid, crops):
+    """The text of each crop and how sure the model is of it (0 to 1): sorted by shape and read a few at a time."""
+    import numpy as np
+
+    cv2, _ = ocr_packages()
+    chars = read_dict(req['dict'])
+    what = 'ocr-rec-' + str(req.get('rec_name') or 'rec')
+    rreq = {**req, 'device': 'cpu'}
+    name = session(what, rreq, rid, req['rec']).get_inputs()[0].name
+    order = sorted(range(len(crops)), key=lambda i: crops[i].shape[1] / max(1, crops[i].shape[0]))
+    results = [('', 0.0)] * len(crops)
+    for at in range(0, len(order), REC_BATCH):
+        group = order[at : at + REC_BATCH]
+        ratios = [crops[i].shape[1] / max(1, crops[i].shape[0]) for i in group]
+        width = int(min(REC_MAX_W, max(REC_BASE_W, REC_H * max(ratios))))
+        batch = np.zeros((len(group), 3, REC_H, width), dtype=np.float32)
+        for k, i in enumerate(group):
+            rw = int(min(width, np.ceil(REC_H * ratios[k])))
+            img = cv2.resize(crops[i], (max(1, rw), REC_H), interpolation=cv2.INTER_LINEAR).astype(np.float32)
+            batch[k, :, :, :rw] = ((img / 255.0 - 0.5) / 0.5).transpose(2, 0, 1)
+        probs = infer(what, rreq, rid, {name: batch}, req['rec'])[0]
+        # A model that gives scores, not probabilities, is turned into them.
+        if probs.min() < 0 or probs.max() > 1.0001:
+            e = np.exp(probs - probs.max(axis=-1, keepdims=True))
+            probs = e / e.sum(axis=-1, keepdims=True)
+        idx = probs.argmax(axis=-1)
+        top = probs.max(axis=-1)
+        for k, i in enumerate(group):
+            keep = np.ones(idx.shape[1], dtype=bool)
+            keep[1:] = idx[k, 1:] != idx[k, :-1]
+            keep &= idx[k] != 0
+            picked = idx[k][keep]
+            text = ''.join(chars[j] if j < len(chars) else '' for j in picked)
+            results[i] = (text, float(top[k][keep].mean()) if keep.any() else 0.0)
+    return results
+
+
+def ocr(req, rid):
+    import numpy as np
+
+    cv2, _ = ocr_packages()
+    im, _icc = open_picture(req['input'])
+    if im.mode == 'RGBA':
+        from PIL import Image
+
+        im = Image.alpha_composite(Image.new('RGBA', im.size, (255, 255, 255, 255)), im).convert('RGB')
+    rgb = np.ascontiguousarray(np.asarray(im, dtype=np.uint8))
+    w, h = im.size
+    del im
+    say({'id': rid, 'status': 'working'})
+    t = time.time()
+    if req.get('boxes'):
+        boxes = [np.asarray(b, dtype=np.float32) for b in req['boxes']][:MAX_LINES]
+    else:
+        boxes = detect_text(req, rid, rgb)
+    t_det = time.time()
+    lines = []
+    if boxes:
+        crops = [line_crop(cv2, rgb, b) for b in boxes]
+        for b, (text, conf) in zip(boxes, recognize_lines(req, rid, crops)):
+            lines.append({'text': text, 'box': [[int(round(x)), int(round(y))] for x, y in b.tolist()], 'conf': round(conf, 4)})
+    t_rec = time.time()
+    return {'lines': lines, 'w': w, 'h': h, 'ms': {'det': round((t_det - t) * 1000), 'rec': round((t_rec - t_det) * 1000)}}
+
+
 def main():
     import numpy  # noqa: F401 - what every job needs, loaded once
     import onnxruntime
@@ -530,6 +740,8 @@ def main():
                 out = measure(req, rid)
             elif op == 'upscale':
                 out = upscale(req, rid)
+            elif op == 'ocr':
+                out = ocr(req, rid)
             elif op == 'ping':
                 out = {}
             else:
