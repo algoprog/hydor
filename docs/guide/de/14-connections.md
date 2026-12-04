@@ -266,6 +266,25 @@ Klicke auf den Papierkorb **Löschen** und bestätige. Der Wert wird endgültig 
 - Für einen einzelnen Aufruf Header oder URL-Parameter abweichend wählen.
 - Die Namen, Hosts und Notizen der Keys sehen. Niemals ihre Werte: Antworten, Seiten und das, was Befehle ausgeben, kommen mit maskiertem Key zurück.
 
+Ein gespeichertes Passwort, bei dem im Bereich **Passwörter** des Browsers **Agenten dürfen es verwenden** eingeschaltet ist, erscheint hier als zwei Keys, etwa `LOGIN_SHOP_EXAMPLE_USERNAME` und `LOGIN_SHOP_EXAMPLE_PASSWORD`, nur für diese Website (siehe [Passwörter und Passkeys](/guide/web#passwords-and-passkeys)). Schaltest du es dort aus, werden sie gelöscht.
+
+### Wo der Key des Tresors aufbewahrt wird
+
+Alles im Tresor (Keys, Anmeldungen verbundener Konten, gespeicherte Passwörter, Unterschriften) ist mit dem Key des Tresors verschlüsselt. In der Desktop-App wird dieser Key im Key-Speicher des Systems aufbewahrt: im macOS-Schlüsselbund, im eigenen Schutz von Windows für dein Konto oder in einem GNOME- oder KDE-Schlüsselbund unter Linux. Die App übergibt ihn ihrem Server auf diesem Computer über einen privaten Kanal, nie in einer Datei. Eine Kopie des Datenordners (ein Backup, eine gestohlene Festplatte) öffnet also ohne dein Konto auf diesem Computer nichts.
+
+- **Umzug dorthin.** Wenn die Desktop-App zum ersten Mal mit einem Key-Speicher startet, versiegelt sie die Key-Datei (vault.key) im Speicher, liest sie zurück und prüft sie, und erst dann löscht sie die Datei; danach gibt sie dem Tresor einen neuen Key, einen, der nie auf der Festplatte lag. Ein Server, der ohne die Desktop-App gestartet wird (auf einem Server oder mit `hydor` in einem Terminal), bewahrt den Key wie bisher in vault.key auf.
+- **Nicht von selbst, wenn ein Server ohne die App diesen Datenordner verwendet.** Ein solcher Server hinterlässt eine Notiz im Datenordner; 30 Tage lang danach lässt die App den Key in seiner Datei, da dieser Server den Tresor sonst nicht mehr öffnen könnte. Der Bereich **Passwörter** und die Einstellungen sagen das in einer Zeile, und du kannst den Key trotzdem von Hand verschieben.
+- **Der Schalter**: [Einstellungen → Browser → Passwörter](/settings?s=browser&find=Passwords) → **Den Key des Tresors im Key-Speicher des Systems aufbewahren**. Schalte ihn aus, um den Key zurück in vault.key zu legen (wo andere Programme, die unter deinem Benutzer laufen, ihn lesen können), und ein, um ihn in den Speicher zu verschieben; hat kürzlich ein Server ohne die App den Ordner verwendet, sagt die Rückfrage zuerst, dass ein solcher Server dann ausgesperrt wäre.
+- **Ein Wiederherstellungs-Key.** Sobald der Key im Speicher ist, bietet eine Leiste über der Browser-Seite **Wiederherstellungs-Key speichern…** an: eine kleine Textdatei, die du an einem Ort deiner Wahl speicherst (eine andere Festplatte, ein Passwortmanager; nicht der Datenordner). **Nicht jetzt** blendet das Angebot aus; es bleibt unter der Liste im Bereich **Passwörter** und in den Einstellungen (**Wiederherstellungs-Key** → **Speichern…**). Bekommt der Tresor einen neuen Key, öffnet der alte Wiederherstellungs-Key ihn nicht mehr, und das Angebot erscheint wieder.
+
+**Wenn der Tresor gesperrt ist.** Gibt der Key-Speicher den Key nicht heraus (ein Schlüsselbund, der gesperrt bleibt, ein neuer Computer, ein Server, der nach dem Verschieben des Keys ohne die App gestartet wurde), erstellt Hydor niemals von selbst einen neuen Key: Der Tresor bleibt gesperrt, und alles, was ihn verwendet, sagt in einer Zeile, warum, samt Abhilfe: die Antwort auf den Aufruf eines Agenten mit einem Key, auf einen Befehl mit einem Key, auf das Eintippen einer Anmeldung im Browser und bei verbundenen Konten sowie der Bereich **Passwörter**. Dann:
+
+- Entsperre den Schlüsselbund und drücke **Erneut versuchen** (im Bereich **Passwörter** oder in den Einstellungen);
+- drücke **Wiederherstellungs-Key verwenden…** und wähle die Datei aus, die du gespeichert hast;
+- öffne für einen Server, der ohne die Desktop-App gestartet wurde, die App, oder schalte dort den Schalter aus;
+- auf einem Computer ohne die App stoppe Hydor, führe in einem Terminal `hydor vault recover` mit dem Wiederherstellungs-Key aus (der Befehl fragt danach oder liest die Datei: `hydor vault recover < "Hydor recovery key.txt"`) und starte Hydor dann wieder;
+- als letzten Ausweg **Mit neuem Key beginnen**: Der Tresor öffnet sich wieder, aber was er mit dem alten Key aufbewahrt hat, kann nicht mehr gelesen werden (Keys der Agenten, Anmeldungen, gespeicherte Passwörter, Unterschriften; die versiegelte Datei wird beiseitegelegt, nicht gelöscht).
+
 ## Wenn ein Agent nach einem Key fragt
 
 Agenten sind angewiesen, dich nie zu bitten, ein Passwort, einen Token oder einen Key in den Chat zu tippen. Braucht eine Aufgabe einen Key, der nicht gespeichert ist, zeigt der Agent stattdessen eine Karte in der Unterhaltung: **Der Agent fragt nach einem Key**, mit dem Namen des Keys und dem Grund, warum er ihn braucht (oft auch, wo du ihn bekommst).
@@ -434,3 +453,5 @@ Diese Aktionen können Agenten mit deiner Kartenfreigabe übernehmen. Key-Werte 
 - „Melde dich bei Voltaro an und lade die Rechnungen dieses Jahres in diesen Ordner.“ Beim ersten Mal erscheint eine Anmeldekarte.
 - „Pushe diesen Branch mit dem Token aus dem Tresor zu GitHub.“
 - „Frag mich nach den Keys, die mein Shop braucht, alle auf einer Karte, und sag mir, wie ich jeden bekomme.“
+- „Mein Tresor sagt, er sei gesperrt. Was kann ich tun?“ (der Agent liest dir die Zeile und die Auswege vor; sie auszuführen ist deine Sache, unter **Einstellungen → Browser → Passwörter**)
+- „Verwende meine gespeicherte Anmeldung für die Website der Bibliothek, um meine Bücher zu verlängern.“ (erst wenn du im Bereich **Passwörter** dafür **Agenten dürfen es verwenden** einschaltest)

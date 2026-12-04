@@ -266,6 +266,25 @@ Clique na lixeira (**Excluir**) e confirme. Os agentes não podem mais usar a ch
 - Mudar, em uma chamada, em qual cabeçalho ou parâmetro de consulta a chave vai.
 - Ver os nomes, os hosts e as notas das chaves. Nunca os valores: respostas, páginas e o que os comandos imprimem voltam com a chave mascarada.
 
+Uma senha salva com **Os agentes podem usá-la** ligado no painel **Senhas** do navegador aparece aqui como duas chaves, como `LOGIN_SHOP_EXAMPLE_USERNAME` e `LOGIN_SHOP_EXAMPLE_PASSWORD`, só para aquele site (veja [Senhas e passkeys](/guide/web#passwords-and-passkeys)). Desligar essa opção lá exclui as duas.
+
+### Onde a chave do cofre fica guardada
+
+Tudo no cofre (chaves, os logins das contas conectadas, senhas salvas, assinaturas) é criptografado com a chave do cofre. No app para computador, essa chave fica guardada no repositório de chaves do sistema: as Chaves (Keychain) do macOS, a proteção própria do Windows para a sua conta, ou um chaveiro do GNOME ou do KDE no Linux. O app a entrega ao servidor dele neste computador por um canal privado, nunca em um arquivo, então uma cópia da pasta de dados (um backup, um disco roubado) não abre nada sem a sua conta neste computador.
+
+- **Mover a chave para lá.** Na primeira vez que o app para computador inicia com um repositório de chaves, ele sela o arquivo da chave (vault.key) no repositório, lê de volta e confere, e só então exclui o arquivo; depois dá ao cofre uma chave nova, que nunca esteve no disco. Um servidor iniciado sem o app para computador (em um servidor, ou com `hydor` em um terminal) mantém a chave em vault.key, como antes.
+- **Não por conta própria quando um servidor sem o app usa esta pasta de dados.** Um servidor assim deixa uma nota na pasta de dados; por 30 dias depois dela, o app deixa a chave no arquivo dela, já que esse servidor não conseguiria mais abrir o cofre. O painel **Senhas** e as configurações dizem isso em uma linha, e você ainda pode mover a chave manualmente.
+- **O botão liga/desliga**: [Configurações → Navegador → Senhas](/settings?s=browser&find=Passwords) → **Guardar a chave do cofre no repositório de chaves do sistema**. Desligue para colocar a chave de volta em vault.key (onde outros programas rodando como você podem lê-la), ligue para movê-la para o repositório; quando um servidor sem o app usou a pasta recentemente, a pergunta avisa antes que esse servidor ficaria então sem acesso.
+- **Uma chave de recuperação.** Quando a chave está no repositório, uma barra acima da página Navegador oferece **Salvar uma chave de recuperação…**: um pequeno arquivo de texto, salvo onde você escolher (outro disco, um gerenciador de senhas; não a pasta de dados). **Agora não** dispensa a oferta; ela continua abaixo da lista do painel **Senhas** e nas configurações (**Chave de recuperação** → **Salvar…**). Quando o cofre ganha uma chave nova, a chave de recuperação antiga não o abre mais, e a oferta volta.
+
+**Quando o cofre está trancado.** Se o repositório de chaves não devolver a chave (um chaveiro que continua trancado, um computador novo, um servidor iniciado sem o app depois que a chave foi movida), o Hydor nunca cria uma chave nova por conta própria: o cofre continua trancado, e tudo o que o usa diz o motivo em uma linha, com a solução: o que respondem a chamada de um agente com uma chave, um comando com uma chave, a digitação de um login no navegador e as contas conectadas, e também o painel **Senhas**. Então:
+
+- Destranque o chaveiro e pressione **Tentar de novo** (no painel **Senhas** ou nas configurações);
+- pressione **Usar uma chave de recuperação…** e escolha o arquivo que você salvou;
+- abra o app para computador, ou desligue o botão lá, para um servidor iniciado sem ele;
+- em um computador sem o app, pare o Hydor e execute `hydor vault recover` em um terminal com a chave de recuperação (ele pede a chave, ou lê o arquivo: `hydor vault recover < "Hydor recovery key.txt"`), depois inicie o Hydor de novo;
+- como último recurso, **Começar com uma chave nova**: o cofre abre de novo, mas o que ele guardava com a chave antiga não pode mais ser lido (chaves dos agentes, logins, senhas salvas, assinaturas; o arquivo selado é posto de lado, não excluído).
+
 ## Quando um agente pede uma chave
 
 Os agentes são instruídos a nunca pedir que você digite uma senha, um token ou uma chave no chat. Quando uma tarefa precisa de uma chave que não está salva, o agente mostra um cartão na conversa: **O agente pede uma chave**, com o nome da chave e o motivo de precisar dela (muitas vezes, onde obtê-la).
@@ -434,3 +453,5 @@ Os agentes podem fazer isto por você, com o seu OK em um cartão. Eles nunca di
 - "Entre na minha conta do Voltaro e baixe as faturas deste ano para esta pasta." (Na primeira vez, ele pede o login em um cartão.)
 - "Envie este branch para o GitHub com o token do cofre."
 - "Peça as chaves de que a minha loja precisa, todas em um cartão, e diga como obter cada uma."
+- "Meu cofre diz que está trancado. O que posso fazer?" (ele lê para você a linha e as saídas; pressionar os botões cabe a você, em **Configurações → Navegador → Senhas**)
+- "Use meu login salvo do site da biblioteca para renovar meus livros." (só depois que você ligar **Os agentes podem usá-la** para ele no painel **Senhas**)

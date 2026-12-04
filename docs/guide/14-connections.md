@@ -266,6 +266,25 @@ Click the bin (**Delete**) and confirm. Agents can no longer use the key, and it
 - Change, for one call, which header or query parameter the key goes in.
 - See the keys' names, hosts and notes. Never their values: answers, pages and what commands print come back with the key masked.
 
+A saved password whose **Agents may use it** is on in the browser's **Passwords** panel shows here as two keys, like `LOGIN_SHOP_EXAMPLE_USERNAME` and `LOGIN_SHOP_EXAMPLE_PASSWORD`, for that site only (see [Passwords and passkeys](/guide/web#passwords-and-passkeys)). Turning it off there deletes them.
+
+### Where the vault's key is kept
+
+Everything in the vault (keys, connected accounts' sign-ins, saved passwords, signatures) is encrypted with the vault's key. In the desktop app, that key is kept in the system's key store: the macOS Keychain, Windows' own protection for your account, or a GNOME or KDE keyring on Linux. The app hands it to its server on this computer over a private channel, never in a file, so a copy of the data folder (a backup, a stolen disk) opens nothing without your account on this computer.
+
+- **Moving it there.** The first time the desktop app starts with a key store, it seals the key file (vault.key) into the store, reads it back and checks it, and only then deletes the file; then it gives the vault a new key, one that was never on the disk. A server started without the desktop app (on a server, or with `hydor` in a terminal) keeps the key in vault.key, as before.
+- **Not by itself when a server without the app uses this data folder.** Such a server leaves a note in the data folder; for 30 days after it, the app leaves the key in its file, since that server could not open the vault any more. The **Passwords** panel and the settings say so in a line, and you can still move the key by hand.
+- **The switch**: [Settings → Browser → Passwords](/settings?s=browser&find=Passwords) → **Keep the vault’s key in the system’s key store**. Turn it off to put the key back in vault.key (where other programs running as you can read it), on to move it into the store; when a server without the app used the folder lately, the question first says that such a server would then be locked out.
+- **A recovery key.** Once the key is in the store, a bar above the Browser page offers **Save a recovery key…**: a small text file, saved where you choose (another disk, a password manager; not the data folder). **Not now** puts the offer away; it stays under the **Passwords** panel's list and in the settings (**Recovery key** → **Save…**). When the vault gets a new key, the old recovery key no longer opens it, and the offer comes back.
+
+**When the vault is locked.** If the key store will not give the key back (a keyring that stays locked, a new computer, a server started without the app after the key was moved), Hydor never makes a new key by itself: the vault stays locked, and everything that uses it says why in one line, with the fix: what an agent's call with a key, a command with a key, typing a sign-in in the browser and connected accounts answer, and the **Passwords** panel. Then:
+
+- Unlock the keyring and press **Try again** (in the **Passwords** panel or the settings);
+- press **Use a recovery key…** and pick the file you saved;
+- open the desktop app, or turn off the switch there, for a server started without it;
+- on a computer without the app, stop Hydor and run `hydor vault recover` in a terminal with the recovery key (it asks for it, or reads the file: `hydor vault recover < "Hydor recovery key.txt"`), then start Hydor again;
+- as a last resort, **Start with a new key**: the vault opens again, but what it kept with the old key can no longer be read (agents' keys, sign-ins, saved passwords, signatures; the sealed file is set aside, not deleted).
+
 ## When an agent asks for a key
 
 Agents are told never to ask you to type a password, token or key into the chat. When a task needs a key that isn't saved, the agent shows a card in the conversation instead: **The agent asks for a key**, with the key's name and why it needs it (often where to get it).
@@ -434,3 +453,5 @@ Agents can do these for you, with your OK on a card. They never type a key's val
 - "Sign in to my Voltaro account and download this year's bills into this folder." (The first time, it asks for the sign-in on a card.)
 - "Push this branch to GitHub with the token in the vault."
 - "Ask me for the keys my shop needs, all on one card, and tell me how to get each."
+- "My vault says it is locked. What can I do?" (it reads you the line and the ways out; pressing them is yours to do, in **Settings → Browser → Passwords**)
+- "Use my saved sign-in for the library site to renew my books." (only once you turn on **Agents may use it** for it in the **Passwords** panel)

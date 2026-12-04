@@ -1,6 +1,6 @@
 # Search and the browser
 
-Agents in the app can search the web, read pages and use a real browser, whatever their model. This topic covers the search providers they use and how to set them up, what a search shows and its sources, and the browser: watching it live, taking over to log in, solve a check or pay, and its settings. It also covers the Browser page, a browser of your own in the desktop app (tabs, private tabs, a smart address bar, bookmarks, history, an ad blocker, translation, reader view, extensions), and handing a page of it to an agent. In the desktop app (Mac, Windows, Linux), the browser runs inside the app, and agents can also use the computer itself: its screen, mouse and keyboard.
+Agents in the app can search the web, read pages and use a real browser, whatever their model. This topic covers the search providers they use and how to set them up, what a search shows and its sources, and the browser: watching it live, taking over to log in, solve a check or pay, and its settings. It also covers the Browser page, a browser of your own in the desktop app (tabs, private tabs, a smart address bar, bookmarks, history, saved passwords, an ad blocker, translation, reader view, extensions), and handing a page of it to an agent. In the desktop app (Mac, Windows, Linux), the browser runs inside the app, and agents can also use the computer itself: its screen, mouse and keyboard.
 
 ![An agent that searched the web, read pages and compared what it found in a table](images/web.webp)
 
@@ -623,7 +623,7 @@ When a page in your own browser asks to use your camera, your microphone, your l
 
 ### One question at a time above the page
 
-The Browser page asks its questions in a bar above the page, and never two at once. A site's permission question comes first, then the offer to make Hydor your default browser, then the offer to bring in your bookmarks and history. What is not shown yet waits its turn and comes back when the bar before it is answered. No bar shows while you watch an agent's browser (see [Watch the browser live](/guide/web#watch-the-browser-live)) or while the welcome tour is open.
+The Browser page asks its questions in a bar above the page, and never two at once. A site's permission question comes first, then **Save password?** (see [Passwords and passkeys](/guide/web#passwords-and-passkeys)), then the offer to save a recovery key for the vault, then the offer to make Hydor your default browser, then the offer to bring in your bookmarks and history. What is not shown yet waits its turn and comes back when the bar before it is answered. No bar shows while you watch an agent's browser (see [Watch the browser live](/guide/web#watch-the-browser-live)) or while the welcome tour is open.
 
 ### Make Hydor your default browser
 
@@ -644,6 +644,24 @@ What **Make default** does depends on the system, because none lets an app choos
 While Hydor is your default browser, **Open link in your default browser** is gone from the right-click menu on a link (it would only bring the link back here), and **Open in Browser**, which opens Hydor's own address, leaves the tray menu and the **Help** menu. To use another browser again, choose it in the system's own settings; Hydor notices when its window comes back in front.
 
 Nothing leaves your computer for any of this, and no model is called. A link another app hands to Hydor is a page you chose to open.
+
+### Passwords and passkeys
+
+Hydor saves the passwords you sign in with in your own browser, fills them in again, and brings in the ones another browser or password manager exported. It all happens in the desktop app, on this computer; a private tab saves and fills nothing.
+
+- **Saving.** When you sign in on a site and the next page has no password field (the sign-in went through), a bar above the page asks **Save the password for name@mail.com on shop.example?**, with **Show** (the password, until you press it again), **Never for this site**, **Not now** and **Save**. A sign-in that did not go through (the form comes back) asks nothing. When the password you used differs from the saved one, it asks **Update the password for …?** instead. A site you answered **Never for this site** is listed at the end of the panel, under **Never offered for**: press **×** beside it to be asked again. A sign-in that asks for the username and the password on two pages is saved as one. One the bar missed you add by hand in the panel.
+- **Filling.** On a page with a password field and a sign-in saved for that site, a key shows in the address bar. Click it and pick the sign-in: the username and password are filled in, and the page's own button sends them (Hydor never submits a form). A sign-in fills only on the site it was saved for, exactly (not on another site that shows a form for it), only over https or on this computer, and inside a frame only when the frame is that site's own.
+- **A strong password.** On a sign-up form the key also offers **Suggest a strong password**: 20 random characters (letters, digits and a few symbols, kept within the length and the characters the field allows), filled into the password field and its "again" field. When you sign up, the bar offers to save it.
+- **The Passwords panel**: **Menu** (⋯) → **Passwords**, or [Passwords](/browser?panel=passwords). Search, then click a sign-in for its username and password (**Show password** and **Copy password**: a copied password leaves the clipboard after 30 seconds), its note, **Edit**, **Delete** and **Agents may use it**. **+** (**Add a password**) adds one by hand, with a sparkles button for a strong password. A sign-in seen in data breaches is marked **Breached**.
+- **Check for breaches** looks each password up in [Have I Been Pwned](https://haveibeenpwned.com/Passwords)'s list of passwords seen in data breaches. Only the first five characters of each password's hash leave your computer, never the password, and the answer is padded so its size says nothing either; the rest is compared here. It runs only when you press it.
+- **Import…** opens a file chooser for the passwords file you exported from Chrome, Edge, Firefox, Safari, Bitwarden or 1Password (a CSV file). It first says what it found (new, already saved, skipped, and rows with a one-time code, which are not imported), then **Import**. An export is plain text that anyone can read, so it then offers **Move the file to the trash**.
+- **Agents may use it** (off at first, for each sign-in) lets agents sign in to that site with it: it adds two keys to [the vault](/guide/connections#keep-keys-in-the-vault), named like `LOGIN_SHOP_EXAMPLE_USERNAME` and `LOGIN_SHOP_EXAMPLE_PASSWORD`, which agents may type only on that site, by name, without ever seeing them. Turning it off deletes them, and a new password changes them.
+
+Your passwords are kept in the vault's database, encrypted with the vault's key, each value tied to its own sign-in. No route of the app ever sends a password: they go only between the desktop app and its server on this computer, and to the page when you press **Show**, **Copy**, a sign-in in the key's list or **Save**. Agents never see your passwords, your usernames or the panel, except a sign-in whose **Agents may use it** is on, and then only by name. Where the vault's key is kept, and how to save a recovery key, is in [Where the vault's key is kept](/guide/connections#where-the-vaults-key-is-kept).
+
+[Settings → Browser → Passwords](/settings?s=browser&find=Passwords) has **Offer to save passwords** (the bar), **Offer a strong password** (the key's suggestion on sign-up forms), **Passkeys**, the vault key's switch and the recovery key.
+
+**Passkeys** work as Chromium offers them: a site that signs you in with a passkey can use a security key (USB or NFC) on every computer, and Windows Hello on Windows. On a Mac, Touch ID is off: Apple lets an app use it only when Apple has signed the app with a keychain group, and this copy of Hydor is signed by itself. Passkeys kept on your phone, in iCloud Keychain or in another password manager are not reachable here, and Hydor keeps no passkeys of its own.
 
 ## Bookmarks
 
@@ -880,6 +898,9 @@ Stopping ends what the agent is doing and takes back every session's allowance: 
 - "Never let the browser open facebook.com or tiktok.com."
 - "Show the browser in a window on this computer, and turn its screenshots off."
 - "Make a browser profile called Shopping." (Logging in to sites in it is yours to do, in Settings → Browser.)
+- "How do I bring in the passwords I saved in Chrome?" (export them from Chrome's **Password Manager** as a file, then **Import…** in the **Passwords** panel; it offers to trash the file after)
+- "Can agents use my saved password for my library account?" (only if you turn on **Agents may use it** for that sign-in in the **Passwords** panel; they then type it on that site by name, never seeing it)
+- "How do I check whether my saved passwords were in a data breach?" (**Check for breaches** in the **Passwords** panel; agents never see your passwords, so pressing it is yours)
 - "Stop asking me before agents press Send or Delete on sites they're signed in to." (it is Settings → Browser → Ask before sending on signed-in sites; turn it back on the same way)
 - "Is my agents' browser the desktop app's own or a Chromium?"
 - "How do I give an agent the page I'm looking at in the Browser page?" (**Ask about this page** gives it a copy; **Do** in Ask gives it a tab of its own at the page)

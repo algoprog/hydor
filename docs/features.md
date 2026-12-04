@@ -535,6 +535,31 @@ agents that speak ACP and take MCP servers.
   the panel stays at `/browser?panel=import` (the search box finds it; the Bookmarks and History panels have **Import**
   at their foot too), with a switch for Bookmarks and
   one for History and a row for each browser and profile with its counts and **Import**.
+- **Saved passwords and passkeys** in your own browser (desktop app): once a sign-in goes through (the next page has
+  no password field; a two-page sign-in counts as one), a bar above the page asks **Save the password for … on …?** with
+  the site and username only (**Show** for the password, **Never for this site**, **Not now**), or **Update the password
+  for …?** when it changed; a failed sign-in asks nothing, and a private tab or an agent's tab never. A key in the address
+  bar, on a page with a password field, fills a saved sign-in of that exact site (https or this computer, and frames of
+  that site only; the page's own button sends it), or **Suggests a strong password** on a sign-up form (20 characters,
+  within the field's own rules). The **Passwords** panel (`/browser?panel=passwords`): search, show and copy on a press
+  (a copied password leaves the clipboard after 30 seconds), edit, add, delete, **Check for breaches** (Have I Been Pwned's
+  range API: five characters of each SHA-1 go out, with padding), **Import…** from Chrome, Edge, Firefox, Safari,
+  Bitwarden and 1Password exports (counts first, one-time codes not imported, then the offer to trash the file), and
+  **Agents may use it** for each sign-in, which writes two vault keys (`LOGIN_<SITE>_USERNAME`, `LOGIN_<SITE>_PASSWORD`)
+  for that host only, typed by agents by name without seeing them. Passwords are sealed in the vault's database, each
+  value bound to its row and column; no route returns one, and agents are refused every route of your own browsing.
+  Passkeys as Chromium offers them: security keys everywhere, Windows Hello on Windows; Touch ID is off (it needs Apple's
+  signing with a keychain group), and the app says so. Settings → Browser → **Passwords** has the two offers, the passkey
+  state, the vault key's switch and the recovery key.
+- **The vault's key in the system's key store** (desktop app): the macOS Keychain, Windows' DPAPI or a GNOME or KDE
+  keyring, through Electron's safeStorage, handed to the server over the app's private channel only. The key file is
+  sealed, read back and checked before it is deleted, then the vault gets a key that was never on the disk. Not by itself
+  while a server without the app used the data folder in the last 30 days (the panel and the settings say why; the switch
+  still can, after a question naming the consequence). A store that will not give the key back locks the vault, never a
+  new key: agents' key calls, commands, the browser's sign-ins, connections and the panel say the cause and the fix in a
+  line. A recovery key (offered in the Browser page's bar, kept in the panel and the settings), **Try again**, **Use a
+  recovery key…**, **Start with a new key**, the switch (**Keep the vault’s key in the system’s key store**) and
+  `hydor vault recover` for a computer without the app.
 - **Chrome extensions** in your own browser (the desktop app's browser runs them): from the Chrome Web Store by link or
   id, or the **Add to Hydor** button on a Web Store page, from a folder (loaded where it is), or from the Chrome-based
   browsers on this computer; toolbar buttons with popups and badges for the ones you pin (as in Chrome: the puzzle-piece **Extensions** menu lists

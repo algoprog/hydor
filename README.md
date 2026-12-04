@@ -143,7 +143,7 @@ Six reasons to move your work here:
     <td width="50%" valign="top">
       <img src="docs/media/readme-browser.webp" alt="The desktop app's own browser: tabs grouped in a column, and a review article open" />
       <p><b><a href="docs/guide/07-web.md#your-own-browser">A browser of its own</a></b><br />
-      In the desktop apps: tabs, split view, an ad blocker, translation and reader view, a picture's text copied or its background removed on your computer, and agents that work in it while you watch.</p>
+      In the desktop apps: tabs, split view, saved passwords, an ad blocker, translation and reader view, a picture's text copied or its background removed on your computer, and agents that work in it while you watch.</p>
     </td>
   </tr>
 </table>
@@ -312,8 +312,8 @@ On a Mac, the app puts the command on your PATH by itself.
 
 **Private and in your control**
 
-- **Confidential** sessions use only models on your own computer, agents use keys from a vault without seeing them,
-  and there is no telemetry: there are no analytics libraries in the code ([privacy](docs/privacy.md)).
+- **Confidential** sessions use only models on your own computer, agents use keys from a vault without seeing them
+  (in the desktop app its key is kept in the system's key store), and there is no telemetry: there are no analytics libraries in the code ([privacy](docs/privacy.md)).
 - Approvals for risky steps, Auto mode that checks them, a command sandbox, or Full access. A connected account's
   tools that send, post, delete or pay can be set to **Ask first**: each call waits in your Outbox, as a draft you can
   change, until you send it.

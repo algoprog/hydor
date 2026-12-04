@@ -200,8 +200,18 @@ check instead of the server and `HYDOR_BROWSER_ENGINE=desktop`, and exits with i
 (`desktop/scripts/browser-ipc-check.cjs`) checks what the first cannot see, the window's side: an agent's tab watched and
 typed into through the messages the app's page sends, your own tab shown in the window, and what "Show in Finder / File Explorer / folder"
 (`desktop/reveal.cjs`) shows and refuses. It needs Electron in
-`desktop/node_modules` (`cd desktop && npm ci`); `--no-ipc` and `--only-ipc` pick one of the two runs. It skips what
-Electron cannot do, saying so.
+`desktop/node_modules` (`cd desktop && npm ci`); `--no-ipc` and `--only-ipc` pick one of the two runs. A third,
+`--only-pw` (`desktop/scripts/passwords-ipc-check.cjs`), checks saved passwords on the desktop side: the preloads each
+session has (the password preload on your browsing profile's session only), the bar's questions after a sign-in that went
+through and none after one that failed, filling (that site's frames only, never submitted), a strong password within a
+field's rules, the clipboard's clearing, the import file's token and trash, and the window's bridge refusing a page that
+is not this computer's own. It skips what Electron cannot do, saying so.
+
+The vault's key goes into the system's key store only in a packed app. Developing (`npm start` in `desktop/`), nothing is
+sealed unless `HYDOR_DESKTOP_VAULT_STORE` says how, so your own data folder is never sealed by a try: `real` uses this
+computer's store, and `fake:<backend>:<file>` a stand-in store whose secret is that file (delete it and the store refuses,
+as a reset keychain would). `server/connections/vault-key-test.ts` and `server/browser/logins-test.ts` cover the server's
+side.
 
 ```bash
 node desktop/scripts/browser-selftest.mjs

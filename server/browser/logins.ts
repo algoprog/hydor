@@ -359,7 +359,9 @@ export function passwordRoutes(d: Deps, o: { breachBase?: string } = {}) {
   app.post('/api/browser/browsing/passwords/breaches', async (req) => {
     const ids = Array.isArray(B(req).ids) ? (B(req).ids as unknown[]).map(String) : listLogins(db).map((l) => l.id);
     const items = ids.map((id) => ({ id, password: readLogin(db, id).password }));
-    const counts = await breachCounts(items, { base: o.breachBase });
+    const counts = await breachCounts(items, { base: o.breachBase }).catch((e: Error) => {
+      throw new HttpError(502, e.name === 'TimeoutError' ? 'The breach check did not answer in time' : e.message);
+    });
     const at = Date.now();
     for (const c of counts) db.prepare('update browser_logins set breached = ?, checked_at = ? where id = ?').run(c.count, at, c.id);
     changed();

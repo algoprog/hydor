@@ -266,6 +266,25 @@ Haz clic en la papelera (**Eliminar**) y confirma. Los agentes ya no pueden usar
 - Cambiar, para una llamada, en qué header o parámetro de consulta va la clave.
 - Ver los nombres, hosts y notas de las claves. Nunca sus valores: las respuestas, las páginas y lo que imprimen los comandos vuelven con la clave enmascarada.
 
+Una contraseña guardada que tenga activado **Los agentes pueden usarla** en el panel **Contraseñas** del navegador aparece aquí como dos claves, como `LOGIN_SHOP_EXAMPLE_USERNAME` y `LOGIN_SHOP_EXAMPLE_PASSWORD`, solo para ese sitio (consulta [Contraseñas y llaves de acceso](/guide/web#passwords-and-passkeys)). Si lo desactivas allí, se eliminan.
+
+### Dónde se guarda la clave de la bóveda
+
+Todo lo que hay en la bóveda (claves, inicios de sesión de las cuentas conectadas, contraseñas guardadas, firmas) está cifrado con la clave de la bóveda. En la app de escritorio, esa clave se guarda en el almacén de claves del sistema: el Llavero de macOS, la protección propia de Windows para tu cuenta, o un depósito de claves de GNOME o KDE en Linux. La app se la entrega a su servidor en esta computadora por un canal privado, nunca en un archivo, así que una copia de la carpeta de datos (una copia de seguridad, un disco robado) no abre nada sin tu cuenta en esta computadora.
+
+- **El traslado al almacén.** La primera vez que la app de escritorio arranca con un almacén de claves, sella en él el archivo de la clave (vault.key), la vuelve a leer y la comprueba, y solo entonces elimina el archivo; después le da a la bóveda una clave nueva, una que nunca estuvo en el disco. Un servidor iniciado sin la app de escritorio (en un servidor, o con `hydor` en una terminal) mantiene la clave en vault.key, como antes.
+- **No ocurre solo cuando un servidor sin la app usa esta carpeta de datos.** Un servidor así deja una nota en la carpeta de datos; durante los 30 días siguientes, la app deja la clave en su archivo, ya que ese servidor no podría volver a abrir la bóveda. El panel **Contraseñas** y la configuración lo indican en una línea, y aun así puedes mover la clave a mano.
+- **El interruptor**: [Configuración → Navegador → Contraseñas](/settings?s=browser&find=Passwords) → **Guardar la clave de la bóveda en el almacén de claves del sistema**. Desactívalo para volver a poner la clave en vault.key (donde otros programas que se ejecutan con tu usuario pueden leerla), actívalo para moverla al almacén; si un servidor sin la app usó la carpeta hace poco, la pregunta advierte primero que ese servidor quedaría entonces sin acceso.
+- **Una clave de recuperación.** Una vez que la clave está en el almacén, una barra encima de la página Navegador ofrece **Guardar una clave de recuperación…**: un pequeño archivo de texto, guardado donde tú elijas (otro disco, un gestor de contraseñas; no la carpeta de datos). **Ahora no** descarta la oferta; sigue disponible debajo de la lista del panel **Contraseñas** y en la configuración (**Clave de recuperación** → **Guardar…**). Cuando la bóveda recibe una clave nueva, la clave de recuperación anterior ya no la abre, y la oferta vuelve a aparecer.
+
+**Cuando la bóveda está bloqueada.** Si el almacén de claves no devuelve la clave (un depósito de claves que sigue bloqueado, una computadora nueva, un servidor iniciado sin la app después de mover la clave), Hydor nunca crea una clave nueva por su cuenta: la bóveda sigue bloqueada, y todo lo que la usa explica el motivo en una línea, con la solución: lo que responden la llamada de un agente con una clave, un comando con una clave, la escritura de un inicio de sesión en el navegador y las cuentas conectadas, y también el panel **Contraseñas**. Entonces:
+
+- Desbloquea el depósito de claves y pulsa **Reintentar** (en el panel **Contraseñas** o en la configuración);
+- pulsa **Usar una clave de recuperación…** y elige el archivo que guardaste;
+- abre la app de escritorio, o desactiva allí el interruptor, en el caso de un servidor iniciado sin ella;
+- en una computadora sin la app, detén Hydor y ejecuta `hydor vault recover` en una terminal con la clave de recuperación (te la pide, o lee el archivo: `hydor vault recover < "Hydor recovery key.txt"`), y después vuelve a arrancar Hydor;
+- como último recurso, **Empezar con una clave nueva**: la bóveda se abre de nuevo, pero lo que guardaba con la clave anterior ya no se puede leer (claves de los agentes, inicios de sesión, contraseñas guardadas, firmas; el archivo sellado se aparta, no se elimina).
+
 ## Cuando un agente pide una clave
 
 A los agentes se les indica que nunca te pidan escribir una contraseña, un token o una clave en el chat. Cuando una tarea necesita una clave que no está guardada, el agente muestra en cambio una tarjeta en la conversación: **El agente pide una clave**, con el nombre de la clave y por qué la necesita (a menudo, dónde conseguirla).
@@ -434,3 +453,5 @@ Los agentes pueden hacer esto por ti, con tu visto bueno en una tarjeta. Nunca e
 - “Inicia sesión en mi cuenta de Voltaro y descarga las facturas de este año en esta carpeta.” (La primera vez, pide el inicio de sesión en una tarjeta.)
 - “Sube esta rama a GitHub con el token de la bóveda.”
 - “Pídeme las claves que necesita mi tienda, todas en una tarjeta, y dime cómo conseguir cada una.”
+- “Mi bóveda dice que está bloqueada. ¿Qué puedo hacer?” (te lee la línea y las salidas posibles; pulsarlas te toca a ti, en **Configuración → Navegador → Contraseñas**)
+- “Usa mi inicio de sesión guardado del sitio de la biblioteca para renovar mis libros.” (solo cuando actives **Los agentes pueden usarla** para él en el panel **Contraseñas**)

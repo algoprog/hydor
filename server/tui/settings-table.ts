@@ -547,6 +547,12 @@ row('browser', 'Ask before sending on signed-in sites', 'switch', {
 row('browser', 'Default browser', 'page', { note: 'Making Hydor the computer’s default browser is the system’s to confirm (a Mac’s dialog, Windows’ Default apps page, xdg-settings on Linux): the button is in the desktop app.' });
 row('browser', 'Bookmarks', 'page', { note: 'The Browser page’s bookmarks are kept, imported and exported on the page.' });
 row('browser', 'Extensions', 'page', { note: 'Chrome extensions are added and switched on the Browser page.' });
+row('browser', 'Passwords', 'page', { note: 'Saved passwords are seen, copied, imported and checked for breaches on the Browser page’s Passwords panel, in the desktop app.' });
+row('browser', 'Offer to save passwords', 'page', { note: 'Set in the desktop app’s Settings → Browser → Passwords.' });
+row('browser', 'Offer a strong password', 'page', { note: 'Set in the desktop app’s Settings → Browser → Passwords.' });
+row('browser', 'Passkeys', 'page', { note: 'It says what passkeys can use on this computer; there is nothing to set.' });
+row('browser', 'Keep the vault’s key in the system’s key store', 'page', { note: 'Turned on or off in the desktop app’s Settings → Browser → Passwords, which asks first.' });
+row('browser', 'Recovery key', 'page', { note: 'Saved from the desktop app’s Settings → Browser → Passwords, to a file you choose; hydor vault recover uses it.' });
 row('browser', 'Browser settings', 'page', { note: 'The Browser page’s home page, search engine, ad blocker, sleeping tabs and clearing of what it kept are set on the page.' });
 row('browser', 'Sites', 'list', {
   items: 'allow:<site> (only these) and block:<site> (never these), such as allow:example.com',

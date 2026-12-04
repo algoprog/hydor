@@ -232,6 +232,12 @@ No hace falta saber dónde está una opción: escribe lo que buscas en el cuadro
 - [**Navegador predeterminado**](/settings?s=browser&find=Default%20browser): Si Hydor es el navegador predeterminado de tu computadora, para que los enlaces de tu correo y de otras apps se abran en una pestaña aquí, con Establecer como predeterminado (app de escritorio).
 - [**Marcadores**](/settings?s=browser&find=Bookmarks): Los tuyos, junto con los de los otros navegadores de esta computadora.
 - [**Extensiones**](/settings?s=browser&find=Extensions): Extensiones de Chrome, en la app de escritorio.
+- [**Contraseñas**](/settings?s=browser&find=Passwords): Inicios de sesión guardados para tu propia navegación, almacenados en la bóveda: buscarlos, mostrarlos, copiarlos, editarlos, importarlos y comprobar si aparecen en filtraciones.
+- [**Ofrecer guardar contraseñas**](/settings?s=browser&find=Offer%20to%20save%20passwords): Una barra sobre la página te pregunta cuando inicias sesión en un sitio.
+- [**Ofrecer una contraseña segura**](/settings?s=browser&find=Offer%20a%20strong%20password): En un formulario de registro, la llave de la barra de direcciones sugiere una.
+- [**Llaves de acceso**](/settings?s=browser&find=Passkeys): Qué pueden usar las passkeys aquí: llaves de seguridad, Windows Hello; Touch ID está desactivado.
+- [**Guardar la clave de la bóveda en el almacén de claves del sistema**](/settings?s=browser&find=Keep%20the%20vault%E2%80%99s%20key%20in%20the%20system%E2%80%99s%20key%20store): Si la clave de la bóveda está en el almacén de claves del sistema o en un archivo junto a la base de datos.
+- [**Clave de recuperación**](/settings?s=browser&find=Recovery%20key): Un archivo que abre tu bóveda si el almacén de claves pierde su clave.
 - [**Configuración del navegador**](/settings?s=browser&find=Browser%20settings): Página de inicio, motor de búsqueda, atajos de búsqueda, zoom de página, revisión ortográfica, traducción, páginas oscuras, suspensión de pestañas sin usar, bloqueador de anuncios con sus listas de filtros, idiomas y sitios donde se permiten anuncios, historial y borrado de lo que guardó.
 
 ### Uso de la computadora
