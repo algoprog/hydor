@@ -29,7 +29,7 @@ import { productState } from '../watch/products.ts';
 import { plainWords, runCheck, type CheckEnv, type CheckInput } from './check.ts';
 import { cleanUrl, isAffiliateHop } from './clean-url.ts';
 import { ShopChecks } from './jobs.ts';
-import { matchOf, siteOf } from './match.ts';
+import { matchOf, siteOf, speaksOf } from './match.ts';
 import { batches, CALL_CHARS, keepPoints, type PointSource } from './points.ts';
 import { queriesFor, withoutOwn } from './queries.ts';
 import { matchingRecalls } from './recalls.ts';
@@ -279,6 +279,20 @@ test('the same item takes a GTIN or a part number and brand; brand and model wor
   assert.equal(matchOf({ name: 'Copper kettle' }, { name: 'Copper kettle' }), null, 'no brand and no model number say nothing');
   assert.equal(siteOf('https://www.shop.co.uk/x'), 'shop.co.uk');
   assert.equal(siteOf('m.theshop.example'), 'theshop.example');
+});
+
+test('only what speaks of the product is read or quoted; a maker’s own shop with an odd brand', () => {
+  const kettle = { name: 'Stagg EKG Electric Kettle', brand: 'Fellow' };
+  assert.ok(speaksOf(kettle, 'Kettle won’t heat - Fellow Stagg EKG - iFixit'));
+  assert.ok(!speaksOf(kettle, 'Stagg Bourbon Batch 18 Review | The Daily Pour'), 'a whiskey of the same name');
+  assert.ok(!speaksOf(kettle, 'Fellow travellers review their year'));
+  assert.ok(speaksOf({ name: NAME, brand: 'Sony' }, 'the WH-1000XM5 after a year'));
+  assert.ok(!speaksOf({ name: NAME, brand: 'Sony' }, 'Sony announces a new television'.replace('television', 'TV')));
+  assert.ok(speaksOf({ name: 'Copper pour-over kettle' }, 'our copper kettle for pour over coffee'));
+  assert.ok(!speaksOf({ name: 'Copper pour-over kettle' }, 'a copper pan'));
+  const odd = productOfHtml(productPage({ name: 'Keychron K2 HE Keyboard', brand: 'K HE Series', price: 99 }), 'https://www.keychron.com/products/k2')!;
+  assert.equal(checkedProduct(odd, 'https://www.keychron.com/products/k2').brand, 'Keychron');
+  assert.equal(checkedProduct(odd, 'https://shop.example/k2').brand, 'K HE Series', 'another shop’s page: its data as it is');
 });
 
 test('queries carry the product and the country, and never the page’s own host', () => {

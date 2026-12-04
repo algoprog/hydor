@@ -136,3 +136,23 @@ export function siteOf(address: string): string {
   const n = last.length === 2 && /^(co|com|net|org|gov|ac|edu|or|ne|gr\.com)$/.test(second) ? 3 : 2;
   return labels.slice(-n).join('.');
 }
+
+/**
+ * Whether words speak of this product at all (a page or an excerpt to quote from): its barcode or part number; a model
+ * number of letters and digits; or its maker with a word of its name (without a maker, every such word). A name another
+ * maker's thing shares (a "Stagg" kettle and a Stagg whiskey) is not enough.
+ */
+export function speaksOf(ours: Identity, text: string): boolean {
+  const key = idKey(text);
+  const words = new Set(wordsOf(lower(text)));
+  const gtin = ours.gtin?.replace(/^0+/, '') ?? '';
+  if (gtin.length >= 8 && key.includes(gtin)) return true;
+  const mpn = idKey(ours.mpn);
+  if (mpn.length >= 5 && /\d/.test(mpn) && key.includes(mpn)) return true;
+  const model = modelWords(ours.name, ours.brand);
+  if (model.some((w) => w.length >= 4 && /\p{L}/u.test(w) && key.includes(idKey(w)))) return true;
+  const telling = [...model, ...nameWords(ours.name, ours.brand)];
+  const brand = idKey(ours.brand);
+  if (brand) return key.includes(brand) && (!telling.length || telling.some((w) => words.has(w)));
+  return telling.length >= 2 && telling.every((w) => words.has(w));
+}

@@ -12,6 +12,7 @@ import { requireDesktop } from '../browsing.ts';
 import { browserOf } from '../session.ts';
 import { hostOfWatch } from '../watch/store.ts';
 import { checkEnv, personOf, sendsOf } from './env.ts';
+import { idKey, siteOf } from './match.ts';
 import type { CheckEnv, CheckInput } from './check.ts';
 import { ShopChecks } from './jobs.ts';
 import { burstOf, REVIEWS_COUNTED, REVIEWS_SCRIPT, shownReviews, spreadOf } from './signals.ts';
@@ -42,13 +43,24 @@ const appEnv = (d: Deps): CheckRouteEnv => ({
   sends: () => sendsOf(d.db),
 });
 
+/**
+ * The maker's own shop whose data names a line, or nothing, as the brand ("K HE Series" for a keyboard at keychron.com):
+ * the name's first word, which is the shop's, is the brand.
+ */
+function brandOf(p: Product, url: string): string | undefined {
+  const first = p.name.trim().split(/\s+/)[0] ?? '';
+  const own = idKey(siteOf(url).split('.')[0]);
+  return first.length >= 4 && idKey(first) === own && !(p.brand && idKey(p.name).includes(idKey(p.brand))) ? first : p.brand;
+}
+
 /** The product as a check knows it, from what its page publishes. */
 export function checkedProduct(p: Product, url: string): CheckedProduct {
   const offer = mainOffer(p, url);
+  const brand = brandOf(p, url);
   return {
     key: productKey(p, url) ?? url,
     name: p.name.slice(0, 300),
-    ...(p.brand ? { brand: p.brand } : {}),
+    ...(brand ? { brand } : {}),
     ...(p.gtin ? { gtin: p.gtin } : {}),
     ...(p.mpn ? { mpn: p.mpn } : {}),
     url,

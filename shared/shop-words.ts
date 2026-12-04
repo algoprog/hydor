@@ -97,7 +97,7 @@ export const LINKS_LINE = 'Links are the shops’ own addresses with tracking re
 /** What a press sends where: said beside the button and at the foot of the column. */
 export function sendsWords(s: CheckSends): string[] {
   return [
-    `The product’s name, brand and numbers (GTIN, part number) go to ${s.search}, and passages of the pages found go to ${s.model}.`,
+    `The product’s name, brand and numbers (GTIN, part number) go to ${s.search}, and passages of the pages found go to the helper model (${s.model}).`,
     ...(s.country ? [`Searches for shops name your country: ${s.country}.`] : []),
     'The page’s address, your account and your history are not sent. Hydor’s server fetches the pages, and asks the US recall list (CPSC) by the brand’s name.',
   ];

@@ -8,7 +8,7 @@ import type { SearchResult } from '../../search/types.ts';
 import { htmlMarkdown } from '../../web/fetch.ts';
 import { gatherData, productOfHtml } from '../../web/product-data.ts';
 import { cleanUrl, isAffiliateHop } from './clean-url.ts';
-import { idKey, matchOf, modelWords, siteOf, type Match } from './match.ts';
+import { idKey, matchOf, siteOf, speaksOf, type Match } from './match.ts';
 import { batches, keepPoints, pointsAnswer, pointsPrompt, type PointSource, type RawPoint } from './points.ts';
 import { queriesFor, shortName } from './queries.ts';
 import { matchingRecalls, recallsUrl } from './recalls.ts';
@@ -236,6 +236,9 @@ export async function runCheck(input: CheckInput, env: CheckEnv, o: { now: numbe
 
   const question = `What do owners and reviewers say about the ${shortName(p)}: problems, faults, defects, recall, reliability, quality, battery, noise, strengths and weaknesses?`;
 
+  /** Whether a search result speaks of this product: only such a one is read or quoted. */
+  const about = (r: SearchResult) => speaksOf(p, `${r.title} ${r.snippet} ${r.url}`);
+
   async function ownerPages(): Promise<{ sources: (PointSource & { url: string })[]; error?: string }> {
     const searches = await Promise.allSettled([search(queries.discussions, 'discussion', 8), search(queries.reviews, 'review', 8)]);
     const lists = searches.map((s) => (s.status === 'fulfilled' ? s.value : []));
@@ -246,7 +249,7 @@ export async function runCheck(input: CheckInput, env: CheckEnv, o: { now: numbe
     // Discussions and reviews by turns.
     for (let i = 0; i < 8 && chosen.length < CHECK_LIMITS.readPages; i++)
       for (const r of [lists[0][i], lists[1][i]]) {
-        if (!r || chosen.length >= CHECK_LIMITS.readPages || NO_WORDS.test(hostOf(r.url)) || chosen.some((c) => c.url === r.url)) continue;
+        if (!r || chosen.length >= CHECK_LIMITS.readPages || NO_WORDS.test(hostOf(r.url)) || chosen.some((c) => c.url === r.url) || !about(r)) continue;
         const site = siteOf(r.url);
         if (taken.has(site) || (sites.get(site) ?? 0) >= 2) continue;
         sites.set(site, (sites.get(site) ?? 0) + 1);
@@ -260,8 +263,8 @@ export async function runCheck(input: CheckInput, env: CheckEnv, o: { now: numbe
       part('owners', { state: 'working', step: 'read', done: ++done, total: chosen.length });
       if (!url || !page || siteOf(page.url) === own) return null;
       const product = productOfHtml(page.html, page.url);
-      const about = matchOf(p, { name: product?.name ?? '', brand: product?.brand, gtin: product?.gtin, mpn: product?.mpn, title: r.title });
-      if (about && !product?.offers.length) reviewer(hostOf(url), product, page.html);
+      const same = matchOf(p, { name: product?.name ?? '', brand: product?.brand, gtin: product?.gtin, mpn: product?.mpn, title: r.title });
+      if (same && !product?.offers.length) reviewer(hostOf(url), product, page.html);
       const text = plainWords(htmlMarkdown(page.html, page.url).markdown).slice(0, 200_000);
       if (text.length < 200) return null;
       const passage = (await env.passages(question, text, signal).catch(() => '')).trim() || text.slice(0, 4000);
@@ -269,13 +272,6 @@ export async function runCheck(input: CheckInput, env: CheckEnv, o: { now: numbe
     });
     return { sources: read.filter((s) => s !== null).map((s, i) => ({ ...s, n: i + 1 })) };
   }
-
-  /** Whether a search result speaks of this product at all: its maker or its model number. */
-  const speaksOf = (r: SearchResult) => {
-    const text = idKey(`${r.title} ${r.snippet}`);
-    const marks = [idKey(p.brand), idKey(p.mpn), ...modelWords(p.name, p.brand).filter((w) => w.length >= 3).map((w) => idKey(w))].filter((m) => m.length >= 2);
-    return marks.length ? marks.some((m) => text.includes(m)) : !!titleMatch(r);
-  };
 
   async function recallList() {
     if (!p.brand) {
@@ -303,7 +299,7 @@ export async function runCheck(input: CheckInput, env: CheckEnv, o: { now: numbe
     ]);
     signal.throwIfAborted();
     const excerpts = faults.results
-      .filter((r) => r.snippet.length >= 40 && speaksOf(r))
+      .filter((r) => r.snippet.length >= 40 && about(r))
       .map((r) => ({ r, url: cleanUrl(r.url) }))
       .filter((x): x is { r: SearchResult; url: string } => !!x.url && !isAffiliateHop(x.url) && !owners.sources.some((s) => s.url === x.url))
       .slice(0, EXCERPTS)
