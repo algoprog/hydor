@@ -15,7 +15,7 @@ import { ago } from '../../lib/format';
 import { PageHeader } from '../layout/PageHeader';
 import { newTab, ownBrowserHere } from './browsing';
 import { Note, Panel } from './Panel';
-import { changeWatch, checkWatch, clearPick, createWatch, deleteWatch, endForm, loadWatches, pauseWatch, pickPart, seeWatch, tryWatch, useWatches, watchDetail, type Picked, type WatchDraft } from './watches';
+import { changeWatch, checkWatch, clearPick, createWatch, deleteWatch, endForm, loadWatches, pauseWatch, pickPart, seeWatch, tryWatch, useWatches, watchDetail, type Picked, type WatchDraft } from './watchesState';
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const bare = (url: string) => url.split('#')[0];
