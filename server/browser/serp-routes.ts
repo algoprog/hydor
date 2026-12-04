@@ -42,10 +42,9 @@ export class TweaksHub {
     return this.tell(buildIndex({ prefs: this.prefs(), layouts: this.layouts.list(), sites: sitesMap(this.db) }));
   }
 
-  /** Once your browser has started: the index goes to the app, and the layouts are looked at (and again every hour). */
+  /** Once your browser has started: the index goes to the app, and the layouts are looked at (and again every hour). With no app to take them, nothing is fetched. */
   start() {
-    this.push();
-    if (this.started) return;
+    if (!this.push() || this.started) return;
     this.started = true;
     this.layouts.start();
   }
