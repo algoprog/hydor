@@ -33,6 +33,7 @@ import { shownUrl } from './outline.ts';
 import { browserOf, downloadsFolder, ensureBrowser, handOver, onBrowserView, openBrowsers, outsideSessions, siteOfUrl, takeBack, takeClosedTab, viewOf, type SessionBrowser } from './session.ts';
 import { BROWSER_DIR } from './chrome.ts';
 import { browserSettings, cleanSites } from './settings.ts';
+import { gatherPages, type AskSource } from './snapshots.ts';
 import { sleepPass, sleepRefusal, type SleepCandidate, type SleepFacts } from './sleep.ts';
 import type { Tab } from './tab.ts';
 
@@ -507,6 +508,9 @@ export function snapshotMarkdown(p: { title: string; url: string; selected?: str
   return out.join('\n');
 }
 
+/** What a page's text is read up to before it is cut for a question (a little over one page's share). */
+const ASK_READ_MAX = 60_000;
+
 const slug = (s: string) =>
   s
     .toLowerCase()
@@ -861,7 +865,7 @@ export function browsingRoutes(d: Deps) {
     const c = sleepCandidates(b).find((x) => x.id === t.liveId);
     const f = (await b.chromium.tabFacts()).find((x) => x.targetId === t.liveId);
     if (!c || !f) return 'That tab can’t be put to sleep';
-    const why = sleepRefusal(c, f, Date.now(), { afterMs: 5000, never: [] }) ?? (await c.blocker());
+    const why = sleepRefusal(c, f, Date.now(), { afterMs: 1000, never: [] }) ?? (await c.blocker());
     if (why) return why;
     await c.sleep();
     return null;
@@ -1251,6 +1255,49 @@ export function browsingRoutes(d: Deps) {
     const file = path.join(dir, name);
     fs.writeFileSync(file, snapshotMarkdown({ title: t.title, url: t.url, selected, text }), { mode: 0o600 });
     return { path: file, name, title: t.title, url: shownUrl(t.url) };
+  });
+
+  /**
+   * Ask across several tabs: a copy of each of up to eight tabs' pages, one file each, in the order given (`dry`: only their sizes). A tab that is private,
+   * closed, shows no page or has no text is left out and named; a question about private tabs only is refused.
+   */
+  app.post('/api/browser/browsing/tabs/snapshots', async (req) => {
+    const b = browserOf(BROWSING_KEY);
+    const ids = B(req).ids;
+    if (!b || !Array.isArray(ids) || !ids.length || ids.some((x) => typeof x !== 'string')) throw new HttpError(400, 'ids: the tabs to copy');
+    const per = Number(B(req).maxChars);
+    const sources: AskSource[] = (ids as string[]).map((id) => {
+      const t = b.tabs.find((x) => x.targetId === id);
+      return {
+        id,
+        title: t?.title ?? '',
+        url: t?.url ?? '',
+        incognito: !!t?.incognito,
+        closed: !t || t.closed,
+        read: async () => {
+          // A sleeping tab opens again first (nothing leaves the computer by that).
+          if (t!.asleep) await b.wake(t!);
+          await t!.waitLoad(3000);
+          return t!.readable(ASK_READ_MAX);
+        },
+      };
+    });
+    const { pages, skipped } = await gatherPages(sources, per > 0 ? { perTab: Math.min(per, 50_000) } : {});
+    if (!pages.length) {
+      if (skipped.some((x) => x.why === 'private')) throw new HttpError(409, 'Agents never get a private tab’s pages: ask from a normal tab');
+      throw new HttpError(409, 'Those tabs show no page to copy');
+    }
+    // `dry`: only the sizes, for the panel to say what a question would take (nothing is written).
+    const dry = B(req).dry === true;
+    const dir = path.join(paths.uploads, crypto.randomUUID().slice(0, 8));
+    if (!dry) fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const files = pages.map((p, i) => {
+      const name = `${String(i + 1).padStart(2, '0')}-${slug(p.title)}.md`;
+      const file = path.join(dir, name);
+      if (!dry) fs.writeFileSync(file, snapshotMarkdown({ title: p.title, url: p.url, text: p.text }), { mode: 0o600 });
+      return { id: p.id, ...(dry ? {} : { path: file }), name, title: p.title, url: shownUrl(p.url), chars: p.chars, cut: p.cut };
+    });
+    return { files, skipped };
   });
 
   // ---- a page kept in a project ----

@@ -21,6 +21,7 @@ import { Conversation } from '../guide/AskPanel';
 import { useAskRun, type AskRun } from '../guide/ask';
 import { Starting } from '../pages/AskPage';
 import { isWebPage } from './browsing';
+import { sendTabsQuestion } from './tabPick';
 import { lastWho, startDo, useRunFor, whoOf, type Who } from './HandOff';
 import { useTextareaSuggest } from '../suggest/useTextareaSuggest';
 
@@ -40,14 +41,46 @@ interface BrowserAskState {
   byTab: Record<string, { key: string | null; pending?: string; title?: string; do?: boolean }>;
   /** By tab: the words picked in the page, until the question goes. */
   picked: Record<string, Picked | undefined>;
+  /** By the picked tabs (their sorted ids, tabPick.ts pickKey): the session asked about them all (null while it starts), the question while it does, and the tabs. */
+  byTabs: Record<string, { key: string | null; pending?: string; ids: string[] }>;
 }
 
-export const useBrowserAsk = create<BrowserAskState>(() => ({ byTab: {}, picked: {} }));
+export const useBrowserAsk = create<BrowserAskState>(() => ({ byTab: {}, picked: {}, byTabs: {} }));
 
 /** Remembers words picked in a tab for its next question. */
 export const pickForAsk = (tab: string, p: Picked) => useBrowserAsk.setState((s) => ({ picked: { ...s.picked, [tab]: p } }));
 
 const forget = (tab: string) => useBrowserAsk.setState((s) => ({ byTab: { ...s.byTab, [tab]: { key: null } } }));
+
+/** The result of a question about several tabs: whether it started, and the tabs that were left out (private, empty, closed). */
+export interface TabsAsked {
+  ok: boolean;
+  skipped: { id: string; why: string }[];
+}
+
+/**
+ * Asks one question about several tabs' pages: a copy of each goes to a new session, one file for each in the order given, with
+ * the agent the start page last had. Nothing is read or sent before this is called.
+ */
+export async function askAboutTabs(ids: string[], question: string, run: AskRun): Promise<TabsAsked> {
+  const q = question.trim();
+  const k = [...ids].sort().join(',');
+  if (!q || !ids.length) return { ok: false, skipped: [] };
+  useBrowserAsk.setState((s) => ({ byTabs: { ...s.byTabs, [k]: { key: null, pending: q, ids } } }));
+  const forgetTabs = () => useBrowserAsk.setState((s) => ({ byTabs: { ...s.byTabs, [k]: { key: null, ids } } }));
+  try {
+    const r = await sendTabsQuestion(ids, q, run, post);
+    useBrowserAsk.setState((s) => ({ byTabs: { ...s.byTabs, [k]: { key: r.key, ids } } }));
+    return { ok: true, skipped: r.skipped };
+  } catch (e) {
+    forgetTabs();
+    toastError(e);
+    return { ok: false, skipped: [] };
+  }
+}
+
+/** Forgets the conversation about these tabs, for a new question about them. */
+export const forgetTabsAsk = (k: string) => useBrowserAsk.setState((s) => ({ byTabs: { ...s.byTabs, [k]: { key: null, ids: s.byTabs[k]?.ids ?? [] } } }));
 
 /** Ask answers from a copy of the page; Do has an agent work in the page. */
 export type AskMode = 'ask' | 'do';

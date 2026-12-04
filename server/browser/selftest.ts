@@ -428,6 +428,7 @@ async function main() {
       // The tab in front is not put to sleep.
       assert.equal((await call('POST', `/api/browser/browsing/tabs/${id}/sleep`)).status, 409);
       mine.setActive(first);
+      await new Promise((r) => setTimeout(r, 1100));
       const slept = await call('POST', `/api/browser/browsing/tabs/${id}/sleep`);
       assert.equal(slept.status, 200, JSON.stringify(slept.body));
       assert.equal(t.asleep, true);
@@ -449,11 +450,53 @@ async function main() {
       assert.ok(t.url.endsWith('/form'), t.url);
       // Asleep again, and closed asleep: gone, nothing left.
       mine.setActive(first);
+      await new Promise((r) => setTimeout(r, 1100));
       const again = await call('POST', `/api/browser/browsing/tabs/${id}/sleep`);
       assert.equal(again.status, 200, JSON.stringify(again.body));
       assert.equal(t.asleep, true);
       assert.equal((await call('DELETE', `/api/browser/browsing/tabs/${id}`)).status, 200);
       assert.ok(!mine.tabs.includes(t) && t.closed);
+      await app.close();
+    });
+
+    // Ask across several tabs: a copy of each page, a sleeping one opened first, in the order given.
+    await check('your own browsing: a copy of several tabs (a sleeping one opens first) is one file each in the order given, a blank tab is named and not copied, and the sizes alone write nothing', async () => {
+      const { default: Fastify } = await import('fastify');
+      const { HttpError } = await import('../auth.ts');
+      const { browsingRoutes } = await import('./browsing.ts');
+      const { BROWSING_KEY } = await import('../../shared/browser.ts');
+      const app = Fastify();
+      app.setErrorHandler((err: Error, _req, reply) => void reply.code(err instanceof HttpError ? err.status : 500).send({ error: err.message }));
+      browsingRoutes({ ...deps, app } as unknown as Deps);
+      const call = async (url: string, payload: object) => {
+        const r = await app.inject({ method: 'POST', url, payload });
+        return { status: r.statusCode, body: r.body ? JSON.parse(r.body) : {} };
+      };
+      const mine = browserOf(BROWSING_KEY)!;
+      const front = mine.tabs[0];
+      const a = await mine.newTab();
+      await a.navigate(`${base}/links`);
+      await a.waitLoad(5000);
+      const b = await mine.newTab();
+      await b.navigate(`${base}/form`);
+      await b.waitLoad(5000);
+      const blank = await mine.newTab();
+      await new Promise((r) => setTimeout(r, 1500));
+      mine.setActive(front);
+      await new Promise((r) => setTimeout(r, 1100));
+      // `a` goes to sleep; asking about it opens it again.
+      assert.equal((await app.inject({ method: 'POST', url: `/api/browser/browsing/tabs/${a.targetId}/sleep` })).statusCode, 200);
+      assert.equal(a.asleep, true);
+      const r = await call('/api/browser/browsing/tabs/snapshots', { ids: [b.targetId, blank.targetId, a.targetId] });
+      assert.equal(r.status, 200, JSON.stringify(r.body));
+      assert.deepEqual(r.body.files.map((f: { id: string }) => f.id), [b.targetId, a.targetId], 'the order given');
+      assert.deepEqual(r.body.skipped, [{ id: blank.targetId, why: 'no page' }]);
+      assert.equal(a.asleep, false, 'asking woke it');
+      assert.match(fs.readFileSync(r.body.files[1].path, 'utf8'), /purple elephant/);
+      assert.match(r.body.files[0].name, /^01-/);
+      const dry = await call('/api/browser/browsing/tabs/snapshots', { ids: [a.targetId, b.targetId], dry: true });
+      assert.ok(dry.body.files.length === 2 && dry.body.files.every((f: { path?: string; chars: number }) => f.path === undefined && f.chars > 0));
+      for (const t of [a, b, blank]) if (!t.closed) await app.inject({ method: 'DELETE', url: `/api/browser/browsing/tabs/${t.targetId}` });
       await app.close();
     });
   }

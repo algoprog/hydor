@@ -62,6 +62,8 @@ import { NavButton } from '../layout/PageHeader';
 import { useNavWidth } from '../layout/SideColumn';
 import { AgentBody, AgentDialog, useAgentsRefresh } from './AgentTabs';
 import { AgentBar, AgentBox, AgentConversation } from './AgentView';
+import { TabsAskPanel } from './TabsAsk';
+import { clearPick, useTabPick } from './tabPick';
 import { askAboutTab, BrowserAskPanel, canDoOn, doOnTab, pickForAsk, useAskMode } from './BrowserAsk';
 import { toggleBookmark } from './BookmarkBar';
 import { BookmarksPanel } from './Bookmarks';
@@ -463,6 +465,7 @@ function OwnBrowser() {
 
   const openPanel = (p: PanelId | null) => {
     setAskOpen(false);
+    if (p) useTabPick.setState({ open: false });
     setPanel(p);
   };
   const togglePanel = (p: PanelId) => (setClearAt(false), setTranslationAt(0), setAdsAt(0), openPanel(panel === p ? null : p));
@@ -491,8 +494,16 @@ function OwnBrowser() {
     adStatsBefore.current = adStatsAsked;
     openPanel('adblock');
   }, [adStatsAsked]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Ask about several tabs takes the column beside the page from a panel or the question about one page.
+  const tabsAsk = useTabPick((s) => s.open);
+  useEffect(() => {
+    if (!tabsAsk) return;
+    setPanel(null);
+    setAskOpen(false);
+  }, [tabsAsk]);
   const openAsk = () => {
     if (tab?.private) return;
+    useTabPick.setState({ open: false });
     setPanel(null);
     setAskOpen(true);
   };
@@ -876,7 +887,8 @@ function OwnBrowser() {
       ) : (
         <BrowserSettingsPanel focusClear={clearAt} focusTranslation={translationAt} focusAds={adsAt} onClose={close} />
       );
-  } else if (!watching && !askOpen && besideAgent && !mobile) right = <AgentConversation k={besideAgent} onBack={() => useSplit.setState({ split: null })} />;
+  } else if (!watching && tabsAsk) right = <TabsAskPanel view={view} />;
+  else if (!watching && !askOpen && besideAgent && !mobile) right = <AgentConversation k={besideAgent} onBack={() => useSplit.setState({ split: null })} />;
   else if (!watching && askOpen && tab && !priv) right = <BrowserAskPanel tab={tab} onClose={() => setAskOpen(false)} onStarted={started} onWatch={watch} />;
   // On a phone every one of them is a sheet over the page (the panels bring their own).
   const rightIsPanel = !watching && !!panel;
@@ -999,7 +1011,7 @@ function OwnBrowser() {
           (rightIsPanel ? (
             right
           ) : (
-            <Sheet open onClose={() => setAskOpen(false)} label="Ask" width={400}>
+            <Sheet open onClose={() => (tabsAsk ? clearPick() : setAskOpen(false))} label="Ask" width={400}>
               {right}
             </Sheet>
           ))
