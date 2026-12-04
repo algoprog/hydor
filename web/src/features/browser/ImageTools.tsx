@@ -3,7 +3,7 @@
 // downloaded or sent where. Everything runs on this computer (server/browser/image-tools.ts): the text reader and the two
 // picture tools are local models; only Translate sends the words to a model, and the line above its button says which, and
 // Read it with <model> is a separate press that sends the picture itself. A private tab never has any of them.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, Copy, Download, Eye, Languages, Save } from 'lucide-react';
 import type { ImageMade, ImageText, ImageToolsState, ReadLang } from '@shared/images';
 import { TRANSLATE_LANGS, isTranslateLang } from '@shared/browser';
@@ -16,7 +16,7 @@ import { toast, toastError } from '../../lib/store';
 import { Select } from '../settings/kit';
 import { translateText, usePrefs } from './browsing';
 import { langChoice } from './languages';
-import { Note, Panel } from './Panel';
+import { Panel } from './Panel';
 import { keepPicture } from './pictures';
 import { useSavePlace } from './SaveButton';
 
@@ -67,6 +67,11 @@ function textNeed(s: ImageToolsState, lang: ReadLang): number {
   return (t.packages ? 0 : t.packagesMb) + (t.rec[own] && (own !== 'latin' || t.det) ? 0 : t.mb[own]);
 }
 
+/** A line of small text under what it is about (the column pads its sides already). */
+function Note({ children }: { children: ReactNode }) {
+  return <div className="text-[12.5px] leading-relaxed text-fg-3">{children}</div>;
+}
+
 /** A picture on a squared ground, so what is see-through shows. */
 function Picture({ src, alt, grid }: { src: string; alt: string; grid?: boolean }) {
   return (
@@ -94,14 +99,15 @@ export function ImageToolsPanel({ job, onClose }: { job: ImageJob; onClose: () =
   const [copied, setCopied] = useState('');
   const ran = useRef('');
 
-  const load = () => void api<ImageToolsState>(`${BASE}/state`).then(setState, () => {});
-  useEffect(load, []);
-  // While something downloads or installs, its step shows.
+  const load = () => api<ImageToolsState>(`${BASE}/state`).then(setState, () => {});
+  useEffect(() => void load(), []);
+  // The set-up goes on by itself once asked: until it ends (and while something is read or made), its step shows.
+  const installing = settingUp || (!!state && !state.ready && state.installing);
   useEffect(() => {
-    if (!busy && !settingUp) return;
-    const t = setInterval(load, 1200);
+    if (!busy && !installing) return;
+    const t = setInterval(() => void load(), 1200);
     return () => clearInterval(t);
-  }, [busy, settingUp]);
+  }, [busy, installing]);
 
   const textual = job.tool === 'text' || job.tool === 'translate';
   const need = state && textual ? textNeed(state, lang) : 0;
@@ -177,10 +183,11 @@ export function ImageToolsPanel({ job, onClose }: { job: ImageJob; onClose: () =
     setSettingUp(true);
     post(`/api/images/local/setup`)
       .catch(toastError)
-      .finally(() => (setSettingUp(false), load()));
+      .then(load)
+      .finally(() => setSettingUp(false));
   };
   const code = isTranslateLang(to) ? to : 'en';
-  const step = state?.step && (busy || settingUp) ? state.step : '';
+  const step = state?.step && (busy || installing) ? state.step : '';
 
   return (
     <Panel title={TITLES[job.tool]} onClose={onClose}>
@@ -192,10 +199,14 @@ export function ImageToolsPanel({ job, onClose }: { job: ImageJob; onClose: () =
 
         {gate === 'setup' && state && (
           <div className="space-y-2 rounded-lg bg-bg-2 p-3 text-[13px] leading-relaxed text-fg-2">
-            <div>{settingUp ? 'Setting up the picture tools…' : tr(`Setting up the picture tools downloads about ${state.setupMb} MB once. They run on this computer, and your pictures stay on it.`)}</div>
-            {state.error && !settingUp && <div className="text-err">{state.error}</div>}
-            {step && <div className="text-fg-3">{step}</div>}
-            <Button size="sm" variant="primary" disabled={settingUp} onClick={setUp} icon={settingUp ? <Throbber size={14} /> : undefined}>
+            <div>{installing ? 'Setting up the picture tools…' : tr(`Setting up the picture tools downloads about ${state.setupMb} MB once. They run on this computer, and your pictures stay on it.`)}</div>
+            {state.error && !installing && <div className="text-err">{state.error}</div>}
+            {step && (
+              <div translate="no" className="text-fg-3" role="status">
+                {step}
+              </div>
+            )}
+            <Button size="sm" variant="primary" disabled={installing} onClick={setUp} icon={installing ? <Throbber size={14} /> : undefined}>
               Set up
             </Button>
           </div>
@@ -304,8 +315,8 @@ export function ImageToolsPanel({ job, onClose }: { job: ImageJob; onClose: () =
               <Button size="sm" variant="secondary" icon={copied === 'picture' ? <Check size={14} /> : <Copy size={14} />} onClick={() => void copyPicture()}>
                 Copy
               </Button>
-              <Button size="sm" variant="secondary" icon={<Save size={14} />} title={where.name ? tr(`Save the picture to ${where.name}`) : tr('Save the picture')} onClick={() => void keepPicture({ path: made.path, url: job.url }, where)}>
-                Save
+              <Button size="sm" variant="secondary" icon={<Save size={14} />} title={where.name ? tr(`Save the picture to ${where.name}`) : tr('Save the picture to your files, with no project')} onClick={() => void keepPicture({ path: made.path, url: job.url }, where)}>
+                Save to a project
               </Button>
               <a href={fileUrl(made.path)} download={basename(made.path)} className="press inline-flex h-8 items-center justify-center gap-1.5 rounded-[10px] bg-bg-2 px-3 text-[13px] font-medium text-fg ring-1 ring-line-2 ring-inset transition duration-150 hover:bg-bg-3">
                 <Download size={14} />
@@ -321,7 +332,8 @@ export function ImageToolsPanel({ job, onClose }: { job: ImageJob; onClose: () =
           </div>
         )}
         {!textual && gate === 'ready' && <Note>Made on this computer with the picture tools: nothing is sent anywhere.</Note>}
-        {textual && gate === 'ready' && !wantTranslation && <Note>Read on this computer: the picture goes nowhere.</Note>}
+        {textual && gate === 'ready' && !wantTranslation && asked === 'local' && <Note>Read on this computer: the picture goes nowhere.</Note>}
+        {textual && text?.via === 'model' && !busy && <Note>{tr(`${text.model} read this: the picture was sent to it.`)}</Note>}
       </div>
     </Panel>
   );
