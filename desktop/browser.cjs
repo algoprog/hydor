@@ -1041,7 +1041,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     try {
       const ask = `fetch(${JSON.stringify(`/api/browser/browsing/tabs/${encodeURIComponent(slotOf(t))}/reading`)}, { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)`;
       const r = await withTimeout(win.webContents.executeJavaScript(ask), 600, 'The page');
-      return r && typeof r === 'object' ? { article: r.article === true, original: r.original === true } : null;
+      return r && typeof r === 'object' ? { article: r.article === true, video: r.video === true, original: r.original === true } : null;
     } catch {
       return null;
     }
@@ -1522,8 +1522,8 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
           items.push({ id: 'translate-page', label: 'Translate this page', args: { lang: String(eng.translateTo || engine.translateTo || '') }, click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'translate', target: slotOf(t) }) });
           if (r && r.article) items.push({ id: 'simplify-page', label: 'Simpler words', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'simplify', target: slotOf(t) }) });
         }
-        // Cards and a short quiz from the article, to keep on the Study page. Never in a private tab.
-        if (r && r.article && !isPrivate) items.push({ id: 'quiz-page', label: 'Quiz me on this page', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'quiz', target: slotOf(t) }) });
+        // Cards and a short quiz from the article (or a YouTube video's captions), to keep on the Study page. Never in a private tab.
+        if (r && (r.article || r.video) && !isPrivate) items.push({ id: 'quiz-page', label: 'Quiz me on this page', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'quiz', target: slotOf(t) }) });
       }
       sep();
     }

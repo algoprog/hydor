@@ -34347,5 +34347,7 @@
   "study::New": "新卡片",
   "study::Due": "到期",
   "Remind me when cards are due: a note a day at {0}, with 5 cards or more.": "在卡片到期时提醒我：每天在 {0} 发送一条备注，需有 5 张或更多卡片。",
-  "Reminders are on: a note a day at {0}.": "提醒已开启：每天在 {0} 发送一条备注。"
+  "Reminders are on: a note a day at {0}.": "提醒已开启：每天在 {0} 发送一条备注。",
+  "The video’s captions went to {0}.": "视频字幕已发送给 {0}。",
+  "This video has no captions to read": "这个视频没有可读取的字幕"
 }

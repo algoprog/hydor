@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Bell, Check, ExternalLink, GraduationCap, Pencil, Play, Search, Trash2 } from 'lucide-react';
 import type { StudyCard, StudyDeck, StudyQueue } from '@shared/study';
+import { clock } from '@shared/youtube';
 import { LOCALE } from '../../i18n/locale';
 import { tr } from '../../i18n/runtime';
 import { go } from '../../lib/nav';
@@ -58,6 +59,7 @@ function Source({ card }: { card: StudyCard }) {
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
           <span translate="no" className="min-w-0 truncate text-[12px] text-fg-3">
             {card.title || hostOf(card.url)}
+            {card.startS !== null && ` · ${clock(card.startS)}`}
           </span>
           <Button size="sm" variant="ghost" icon={<ExternalLink size={13} />} disabled={busy} onClick={() => void open()}>
             Open the page

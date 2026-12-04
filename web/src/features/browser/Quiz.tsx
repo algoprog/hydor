@@ -11,6 +11,7 @@ import type { NewCard, QuizCard, QuizQuestion, QuizResult, QuizState } from '@sh
 import { go } from '../../lib/nav';
 import { toast, toastError } from '../../lib/store';
 import { Button, cx, Throbber } from '../../components/ui';
+import { clock } from '@shared/youtube';
 import { LOCALE } from '../../i18n/locale';
 import { tr } from '../../i18n/runtime';
 import { Select } from '../settings/kit';
@@ -126,6 +127,7 @@ function CardRow({ row, onChange, onShow, canShow }: { row: Row; onChange: (r: P
             <button type="button" aria-expanded={more} onClick={() => setMore((m) => !m)} className="flex items-center gap-1 text-[12px] text-fg-3 hover:text-fg">
               {more ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
               <span>From the page</span>
+              {card.startS !== undefined && <span translate="no">{`· ${clock(card.startS)}`}</span>}
             </button>
             {canShow && card.startS === undefined && (
               <button type="button" onClick={onShow} className="flex items-center gap-1 text-[12px] text-fg-3 hover:text-fg">
@@ -226,6 +228,8 @@ function Quiz({ result, page, tabId, onAgain }: { result: QuizResult; page: { ur
   const deckOptions = [...(choice.decks ?? []).map((d) => ({ value: d.id, label: <span translate="no">{d.title}</span> })), { value: 'new', label: <span>New deck</span> }];
   const projectOptions = [{ value: '', label: 'No project' }, ...(choice.where.spaces ?? []).map((s) => ({ value: s.id, label: <span translate="no">{s.name}</span> }))];
   const left = result.dropped.cards + result.dropped.questions;
+  // Items from a video’s captions carry the second their passage starts at.
+  const video = [...result.cards, ...result.questions].some((x) => x.startS !== undefined);
   const [hour, setHour] = useState(9);
   useEffect(() => {
     void studySettings().then((st) => setHour(st.hour), () => {});
@@ -233,7 +237,7 @@ function Quiz({ result, page, tabId, onAgain }: { result: QuizResult; page: { ur
   return (
     <>
       <div className="px-4 pt-3 pb-2 text-[12.5px] leading-snug text-fg-3" role="status">
-        <div>{tr('The article’s text went to {0}.').replace('{0}', result.model)}</div>
+        <div>{tr(video ? 'The video’s captions went to {0}.' : 'The article’s text went to {0}.').replace('{0}', result.model)}</div>
         <div className="tnum mt-0.5">
           {tr('{0} cards and {1} questions').replace('{0}', String(result.cards.length)).replace('{1}', String(result.questions.length))}
           {result.parts > 1 && ` · ${tr('read in {0} parts').replace('{0}', String(result.parts))}`}

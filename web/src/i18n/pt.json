@@ -32515,5 +32515,7 @@
   "study::Due": "Para revisar",
   "study::Good": "Bom",
   "study::Hard": "Difícil",
-  "study::New": "Novo"
+  "study::New": "Novo",
+  "The video’s captions went to {0}.": "As legendas do vídeo foram enviadas para {0}.",
+  "This video has no captions to read": "Este vídeo não tem legendas para ler"
 }

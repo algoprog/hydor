@@ -505,8 +505,10 @@ agents that speak ACP and take MCP servers.
     and the column says how many. Untick, edit, see the passage with **From the page** or mark it on the page with **Show in
     page**; **Add to deck** (the deck last used for the site, or a new one, in a project if you like); **Take the quiz**,
     where a missed question has **Add as a card**. **Make cards** in the Highlights column and list does the same from your
-    highlights and notes. The article's text (or those words) goes to the helper model only when you press, never from a
-    private tab; the cards stay on this computer and agents are refused them.
+    highlights and notes. On a YouTube video the same item reads its captions (the page's own **Show transcript** button is
+    pressed and the panel closed again; a video with none says so), each item shows the moment it comes from, and **Open the
+    page** in Study opens the video at that second. The article's text, the captions (or those words) go to the helper model
+    only when you press, never from a private tab; the cards stay on this computer and agents are refused them.
   - **Study** (`/study`, with no place in the rail; reached from the column, the search box and the reminder): decks with
     their cards to rename, edit and delete, and review: **Show answer**, then **Again**, **Hard**, **Good** or **Easy**
     (keys 1–4), scheduled by FSRS-6 (written into the app and held to its reference by a test), with **Open the page**

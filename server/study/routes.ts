@@ -21,6 +21,7 @@ import { getHighlight } from '../browser/highlights.ts';
 import { helper } from '../helper.ts';
 import { helperModelName, jsonAnswer } from '../browser/reading/job.ts';
 import type { Deps } from '../features/types.ts';
+import { youtubeAt } from '../../shared/youtube.ts';
 import { openCard } from './open.ts';
 import { addCards, createDeck, editCard, getCard, getDeck, listCards, listDecks, queue, removeCard, removeDeck, renameDeck, reviewCard, setStudySettings, studySettings } from './store.ts';
 
@@ -118,7 +119,8 @@ export function studyRoutes(d: Deps) {
     const card = getCard(db, P(req).id);
     if (!card) throw new HttpError(404, 'No such card');
     if (!card.url) throw new HttpError(409, 'This card has no page to open');
-    const marked = await openCard(card.url, { quote: card.quote, prefix: card.prefix, suffix: card.suffix });
+    // A card from a video's captions opens the video at its second: the captions are not in the page to mark.
+    const marked = card.startS !== null ? await openCard(youtubeAt(card.url, card.startS), { quote: '', prefix: '', suffix: '' }) : await openCard(card.url, { quote: card.quote, prefix: card.prefix, suffix: card.suffix });
     return { opened: true, marked };
   });
 

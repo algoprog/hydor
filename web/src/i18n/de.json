@@ -33144,5 +33144,7 @@
   "study::Due": "Fällig",
   "study::Good": "Gut",
   "study::Hard": "Schwer",
-  "study::New": "Neu"
+  "study::New": "Neu",
+  "The video’s captions went to {0}.": "Die Untertitel des Videos wurden an {0} gesendet.",
+  "This video has no captions to read": "Dieses Video hat keine Untertitel zum Lesen"
 }

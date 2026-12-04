@@ -2217,6 +2217,9 @@ app.whenReady().then(async () => {
       assert.ok(!ids(at(null)).includes('quiz-page') && !ids(at({ article: false, original: false })).includes('quiz-page'), 'no article, no quiz');
       assert.equal(article.find((i) => i.id === 'quiz-page').label, 'Quiz me on this page');
       assert.ok(!ids(at({ article: true, original: false }, { selectionText: 'x' })).includes('quiz-page'), 'not on words picked');
+      // A YouTube watch page has captions, not an article: the same item, and no Simpler words.
+      const video = at({ article: false, video: true, original: false });
+      assert.ok(ids(video).includes('quiz-page') && !ids(video).includes('simplify-page'), 'a video: quiz, no simpler words');
       const m = await page('__cmds.length');
       article.find((i) => i.id === 'quiz-page').click();
       await until(async () => (await page('__cmds.length')) === m + 1, 3000, 'the quiz command');

@@ -34350,5 +34350,7 @@
   "Reminders are on: a note a day at {0}.": "Οι υπενθυμίσεις είναι ενεργές: μία ειδοποίηση την ημέρα στις {0}.",
   "study::Due": "Προς επανάληψη",
   "study::Hard": "Δύσκολο",
-  "study::New": "Νέο"
+  "study::New": "Νέο",
+  "The video’s captions went to {0}.": "Οι υπότιτλοι του βίντεο στάλθηκαν στο {0}.",
+  "This video has no captions to read": "Αυτό το βίντεο δεν έχει υπότιτλους για ανάγνωση"
 }

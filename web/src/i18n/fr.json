@@ -32514,5 +32514,7 @@
   "study::Due": "À réviser",
   "study::Good": "Bien",
   "study::Hard": "Difficile",
-  "study::New": "Nouvelle"
+  "study::New": "Nouvelle",
+  "The video’s captions went to {0}.": "Les sous-titres de la vidéo ont été envoyés à {0}.",
+  "This video has no captions to read": "Cette vidéo n’a pas de sous-titres à lire"
 }

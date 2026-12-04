@@ -32515,5 +32515,7 @@
   "Reminders are on: a note a day at {0}.": "通知をオンにしました：毎日{0}にお知らせします。",
   "study::Due": "期限",
   "study::Hard": "難しい",
-  "study::New": "新規"
+  "study::New": "新規",
+  "The video’s captions went to {0}.": "動画の字幕を{0}に送信しました。",
+  "This video has no captions to read": "この動画には読み取れる字幕がありません"
 }

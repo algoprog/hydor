@@ -643,7 +643,7 @@ A check takes from a quarter of a minute to a couple of minutes, most of it the 
 
 ### Quiz me on this page
 
-On a page that has an article, right-click and choose **Quiz me on this page**, or open **Aa** in [reader view](/guide/web#reader-view) and press **Quiz me** at its foot. A column opens beside the page. It is for your own browser in the desktop app, never a [private tab](/guide/web#private-tabs).
+On a page that has an article (or a YouTube video, see below), right-click and choose **Quiz me on this page**, or open **Aa** in [reader view](/guide/web#reader-view) and press **Quiz me** at its foot. A column opens beside the page. It is for your own browser in the desktop app, never a [private tab](/guide/web#private-tabs).
 
 The first line says where the words go: **The article’s text went to** the [helper model](/settings?s=models&find=Helper%20model), such as Claude Haiku. Up to 12,000 characters are read in one call, and a longer article in up to three (36,000 characters in all; the column says when the end of a long page was left out). The model makes up to 10 **cards** (a question and its answer, or a sentence with a gap) and **5 questions** with four choices, each with the passage it came from. An item whose quoted words are not in that passage is dropped, and the column says how many ("1 left out: their quote is not on the page"), so nothing in the list is something the page did not say.
 
@@ -651,6 +651,8 @@ The first line says where the words go: **The article’s text went to** the [he
 - **Add to deck**: pick a deck, or **New deck**, named after the page and in a **Project** if you choose one. The deck you last used for a site is picked next time. A card whose question a deck has already is not added twice. After your first deck, a line under the cards offers **Remind me**, which turns on the reminder below. Then **Open Study** goes to [Study](/guide/web#study).
 - **Take the quiz**: the five questions, one at a time, with **Check** and the reason after each. A question you missed has **Add as a card**, which puts it in the deck as a card.
 - **Make them again** asks the model once more and throws away what the column showed.
+
+**A YouTube video.** On a YouTube watch page the same right-click item reads the video’s captions in place of an article, and the first line says **The video’s captions went to** the model. To read them it presses the page’s own **Show transcript** button, waits up to three seconds, reads the lines and closes the panel again; nothing else on the page is pressed. The captions are cut into windows of about 45 seconds, and each card and question shows the moment its window starts, next to **From the page** (1:23). There is no **Show in page** for a video, and in [Study](/guide/web#study) **Open the page** opens the video at that second. A video with no transcript says “This video has no captions to read”.
 
 **Make cards from highlights.** In the [Highlights](/guide/web#highlights) column, **Make cards** makes cards from this page’s highlights, from the words you marked and the notes you wrote (up to 40 highlights and 12,000 characters, in one call); in the list of all your highlights, each page’s group has it too. Under the button, a line says whose words go to which model before you press it. The card’s passage is the highlight itself.
 

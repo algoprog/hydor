@@ -175,10 +175,17 @@ grade, elapsed_days, state)` in the app's database (the project is the project's
   write-up](https://dev.to/jamhimself/why-your-youtube-transcript-scraper-started-returning-empty-strings-and-how-to-fix-it-in-2026-20ed)),
   so the script does what Firefox's own page extractor does
   ([`YouTubeExtraction.sys.mjs`](https://searchfox.org/firefox-main/source/toolkit/components/pageextractor/YouTubeExtraction.sys.mjs)):
-  read the transcript segments if the panel is open, else press the page's **Show transcript** button, wait up to three seconds for
-  `transcript-segment-view-model` (or the older `ytd-transcript-segment-renderer`), read text and times, close the panel. That click on
-  the page's own button is the only thing pressed. No button: "This video has no captions to read". The selectors change often, so they
-  sit in one file with a test on a saved page.
+  read the transcript segments if the panel is open, else press the page's **Show transcript** button (found by its place under the
+  description, never by its label, which is in the person's language), wait up to three seconds for `transcript-segment-view-model`
+  (or the older `ytd-transcript-segment-renderer`), read text and times, and close the panel it opened (found from a segment, because
+  its `target-id` has changed more than once; today the segments sit in `PAmodern_transcript_view`). That click on the page's own
+  button is the only thing pressed. No button: "This video has no captions to read". The selectors change often, so they sit in one
+  object (`SELECTORS` in `server/browser/reading/youtube.ts`) with a test on both generations' markup. Read from live watch pages on
+  4 December 2026 (three videos, one with Korean captions): the words are in a `span[role="text"]` (the class Firefox's reader and
+  older notes name, `yt-core-attributed-string`, was already gone: a first version using it read nothing), the time in
+  `.ytwTranscriptSegmentViewModelTimestamp` beside a spoken label of it that is not part of the words. The captions become passages of
+  about 45 seconds with their start in seconds; a card keeps it (`startS`), **Open the page** in Study opens the video at `&t=83s`,
+  and **Show in page** is not offered for a video.
 - `POST /api/study/from-highlights {ids}` sends up to 40 highlights and their notes (12,000 characters) in one call; each highlight is its
   own passage and quote, and a note is offered as the answer.
 

@@ -6,12 +6,14 @@
 // alone (read an evenly spaced sample of the kept cards: card k of n sampled is number floor(k * all / n)). A run costs under its cap
 // (CAP_USD, 3).
 //   OUTDIR=dist/dev node scripts/build-server.mjs scripts/quiz-check/check.ts
-//   DATA_DIR=/tmp/hydor-quiz-check/data node dist/dev/check.js [--model haiku] [--only 20]
+//   DATA_DIR=/tmp/hydor-quiz-check/data node dist/dev/check.js [--model haiku] [--only 20] [--urls <address>,<address>]
+// --urls checks those addresses instead (YouTube watch pages are read through their captions, and wait for the page to build).
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { youtubeWatchId } from '../../shared/youtube.ts';
 import { openDb } from '../../server/db.ts';
 import { Cdp } from '../../server/browser/cdp.ts';
 import { findChromes, launchChrome } from '../../server/browser/chrome.ts';
@@ -54,6 +56,7 @@ const OUT = process.env.OUT ?? '/tmp/hydor-quiz-check';
 const CAP = Number(process.env.CAP_USD ?? 3);
 const MODEL = arg('model', 'haiku');
 const WANT = Number(arg('only', '20'));
+const URLS = arg('urls', '') ? arg('urls', '').split(',') : ARTICLES;
 assert.ok(process.env.DATA_DIR?.startsWith('/tmp/'), 'Run with DATA_DIR=/tmp/…');
 fs.mkdirSync(OUT, { recursive: true });
 fs.mkdirSync(process.env.DATA_DIR!, { recursive: true });
@@ -116,10 +119,10 @@ async function main() {
         if (await evaluate<boolean>('location.href !== "about:blank" && document.readyState !== "loading" && !!document.body').catch(() => false)) break;
         await new Promise((r) => setTimeout(r, 100));
       }
-      await new Promise((r) => setTimeout(r, 1500));
+      await new Promise((r) => setTimeout(r, youtubeWatchId(url) ? 7000 : 1500));
     };
 
-    for (const url of ARTICLES) {
+    for (const url of URLS) {
       if (results.length >= WANT) break;
       if (cost >= CAP) break;
       try {

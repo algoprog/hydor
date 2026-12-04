@@ -12,6 +12,7 @@ import type { JobContext, ReadingJobs, ReadingTab, Schema } from './job.ts';
 import { anchorOf, fit, passagesOfHtml, quoteIn, type Passage } from './passages.ts';
 import { passageBlock } from './prompt.ts';
 import { articleScript } from './terms.ts';
+import { isVideoTab, videoOf } from './youtube.ts';
 
 /** The most of an article one call reads (characters), the most calls, and the least a page must hold to be worth a quiz. */
 export const QUIZ_CHARS = 12_000;
@@ -44,6 +45,7 @@ export function quizSystem(o: { kinds: readonly CardKind[]; cards: number; quest
     'Every item is answerable from its own passage alone: it names no "article", "text", "author" or "passage", needs nothing from other passages, and is clear without having read the page. A card’s front is short and asks for one thing; its back is short too.',
     'A "cloze" card writes a whole sentence of the passage’s own meaning with the words to remember between {{ and }} (one gap, a few words at most, never a whole clause), so that the sentence alone shows what is missing.',
     'Every item names the passage it comes from ("passage": its id, such as "p3") and quotes the words that back it ("quote": a stretch of that passage copied exactly, letter for letter, at most 200 characters). Spread the items over the text, and never make two about the same fact.',
+    what === 'transcript' ? 'The captions are spoken words, often without punctuation or with slips: skip greetings, sponsor reads, “like and subscribe” and anything about the video itself, and quote the words as they are written.' : '',
     what === 'highlights' ? 'Where a passage has a note, use it as the answer to a question about the passage, in the writer’s own words.' : '',
     'Write mathematics as $…$ in LaTeX, and nothing else in markup.',
     'Answer with JSON alone: {"cards": [{"kind": "qa", "front": "…", "back": "…", "passage": "p1", "quote": "…"}, {"kind": "cloze", "front": "… {{gap}} …", "passage": "p2", "quote": "…"}], "questions": [{"q": "…", "options": ["…", "…", "…", "…"], "answer": 0, "explain": "…", "passage": "p3", "quote": "…"}]}.',
@@ -273,7 +275,9 @@ export async function cardsFromHighlights(ctx: Pick<JobContext, 'json' | 'each' 
 // ---- the tab's article ----------------------------------------------------------------------------------------------------
 
 /** The article's passages, as the tab shows it now: reader view's body when it is on, else what Readability finds. */
-export async function articleOf(ctx: Pick<JobContext, 'page'>, tab: QuizTab): Promise<{ passages: Passage[]; title: string; lang: string }> {
+export async function articleOf(ctx: Pick<JobContext, 'page'>, tab: QuizTab): Promise<{ passages: Passage[]; title: string; lang: string; what?: 'transcript' }> {
+  // A YouTube watch page has no article: its captions are read instead (youtube.ts), in windows with their start times.
+  if (isVideoTab(tab)) return { ...(await videoOf(ctx, tab)), what: 'transcript' };
   let html: string | null | undefined;
   let title = tab.title;
   let lang = tab.lang ?? '';
@@ -315,9 +319,9 @@ export class Quizzes {
       ctx.progress('reading', 0, 1);
       const article = await articleOf(ctx, tab);
       ctx.check();
-      const made = await quizOf(ctx, article.passages, ask, { lang: article.lang, langName: article.lang ? this.o.langName?.(article.lang) : undefined });
+      const made = await quizOf(ctx, article.passages, ask, { lang: article.lang, langName: article.lang ? this.o.langName?.(article.lang) : undefined, what: article.what });
       const result: QuizResult = { url: page, title: article.title, ...made, model };
-      if (!result.cards.length && !result.questions.length) throw new HttpError(502, 'The helper model made nothing that could be checked against the page. Try again');
+      if (!result.cards.length && !result.questions.length) throw new HttpError(502, article.what ? 'The helper model made nothing that could be checked against the captions. Try again' : 'The helper model made nothing that could be checked against the page. Try again');
       ctx.check();
       this.kept.set(tab.targetId, { page, result });
       return result;

@@ -262,6 +262,12 @@ await check('the routes: decks, cards, the queue, reviews and settings, bad inpu
   setCardOpener(async (url, words) => ((opened = [url, words.quote]), true));
   assert.deepEqual((await call('POST', `/api/study/cards/${q.cards[1].id}/open`)).body, { opened: true, marked: true });
   assert.deepEqual(opened, ['https://example.com/a', 'fact 2 is here']);
+  // A card from a video's captions opens the video at its second, and has no words to mark.
+  const clip = (await call('POST', `/api/study/decks/${deck.id}/cards`, { cards: [{ ...card(9), url: 'https://www.youtube.com/watch?v=abc123xyz', startS: 83 }] })).body;
+  assert.equal(clip.added, 1);
+  const clipId = (await call('GET', `/api/study/decks/${deck.id}/cards`)).body.cards.find((c: { startS: number | null }) => c.startS === 83).id;
+  await call('POST', `/api/study/cards/${clipId}/open`);
+  assert.deepEqual(opened, ['https://www.youtube.com/watch?v=abc123xyz&t=83s', '']);
   setCardOpener(null);
   assert.equal((await call('POST', '/api/study/from-highlights', { ids: [] })).status, 400);
   assert.equal((await call('POST', '/api/study/from-highlights', { ids: ['nope'] })).status, 404);
