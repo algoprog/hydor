@@ -53,7 +53,7 @@ const check = async (name: string, fn: () => Promise<void> | void) => {
 };
 const refused = (status: number, re: RegExp) => (e: unknown) => e instanceof HttpError && e.status === status && re.test(e.message);
 /** The settings that came with private tabs and the new browser settings, as they are before you change any (the app in English). */
-const NEWER = { shortcuts: SEARCH_SHORTCUTS, zoom: 1, spellcheck: true, cookieBanners: true, adLists: [], translateTo: 'en', translateOffer: true, translateAlways: [], translateNever: [], translateNeverSites: [], darkPages: false, darkExcept: [], autoplay: false, importOffered: false, reader: READER_DEFAULTS };
+const NEWER = { shortcuts: SEARCH_SHORTCUTS, zoom: 1, spellcheck: true, cookieBanners: true, adLists: [], translateTo: 'en', translateOffer: true, translateAlways: [], translateNever: [], translateNeverSites: [], darkPages: false, darkExcept: [], autoplay: false, importOffered: false, sleepTabs: false, sleepAfter: 30, sleepNever: [], reader: READER_DEFAULTS };
 
 async function main() {
   // ---- the address bar ----

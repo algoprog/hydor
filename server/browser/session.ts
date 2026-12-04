@@ -14,6 +14,7 @@ import { config } from '../config.ts';
 import type { Deps } from '../features/types.ts';
 import { addNote, notesOf, updateNote } from '../notes.ts';
 import { Cdp, CdpSession } from './cdp.ts';
+import type { SleepFacts } from './sleep.ts';
 import { BROWSER_DIR, launchChrome, pickChrome, plainUserAgent } from './chrome.ts';
 import { launchDesktop, onDesktopFront, onDesktopInput, sendExtensions } from './desktopEngine.ts';
 import { addDownload } from './downloads.ts';
@@ -85,11 +86,14 @@ class Chromium {
   /** A fresh profile's contexts belong to one session each. */
   contexts = new Map<string, SessionBrowser>();
   private creating: SessionBrowser | null = null;
+  /** Tabs being put to sleep (their page's target goes, the tab stays), and the tabs asleep, by their id. */
+  private sleeping = new Set<Tab>();
+  private asleepTabs = new Map<string, Tab>();
   private lock: Promise<unknown> = Promise.resolve();
   private compositor: { ctx: string; s: CdpSession } | null = null;
   private compositorCtx: string | null = null;
   /** `priv`: it began in a private tab (it is saved, and never put in the list of downloads). */
-  private downloads = new Map<string, { owner: SessionBrowser; name: string; url: string; priv: boolean }>();
+  private downloads = new Map<string, { owner: SessionBrowser; name: string; url: string; priv: boolean; tab: Tab }>();
 
   private constructor(
     readonly profile: string,
@@ -294,6 +298,20 @@ class Chromium {
       await s.send('Runtime.runIfWaitingForDebugger').catch(() => {});
       return;
     }
+    // A tab waking up from sleep is the tab it was: set up again, and not a new one (the app and the server know it by the id it had).
+    const sleeper = typeof info.hydorSlot === 'string' ? this.asleepTabs.get(info.hydorSlot) : undefined;
+    if (sleeper) {
+      this.asleepTabs.delete(sleeper.targetId);
+      this.tabs.set(info.targetId, sleeper);
+      this.frames.set(info.targetId, sleeper);
+      this.sessions.set(p.sessionId, sleeper);
+      const owner = ownerOf(sleeper);
+      const init = sleeper.wake(s, info.targetId, owner.viewportFor(), this.native && owner.key === BROWSING_KEY).catch((e) => console.error(`[browser] tab wake: ${(e as Error).message}`));
+      await s.send('Runtime.runIfWaitingForDebugger').catch(() => {});
+      await init;
+      owner.changed();
+      return;
+    }
     const opener = info.openerId ? this.tabs.get(info.openerId) : undefined;
     // A tab nobody asked for in your own browsing (an extension opened it) is yours.
     const owner = this.contexts.get(info.browserContextId) ?? (opener ? ownerOf(opener) : undefined) ?? this.creating ?? (this.profile === BROWSING_PROFILE ? browserOf(BROWSING_KEY) : undefined);
@@ -331,21 +349,74 @@ class Chromium {
     this.cdp.dropSession(sessionId);
     const t = this.sessions.get(sessionId);
     this.sessions.delete(sessionId);
-    if (t && targetId === t.targetId) this.dropTab(t);
+    if (t && targetId === t.liveId) this.dropTab(t);
   }
 
   private dropTab(t: Tab) {
-    if (!this.tabs.has(t.targetId)) return;
-    this.tabs.delete(t.targetId);
+    if (this.tabs.get(t.liveId) !== t) return;
+    this.tabs.delete(t.liveId);
     for (const [f, x] of this.frames) if (x === t) this.frames.delete(f);
     for (const [s, x] of this.sessions) if (x === t) this.sessions.delete(s);
+    // A tab being put to sleep goes out of the browser but stays one of yours (its history is kept by the desktop app).
+    if (this.sleeping.has(t)) {
+      this.sleeping.delete(t);
+      this.asleepTabs.set(t.targetId, t);
+      t.fallAsleep();
+      return;
+    }
     t.close();
     ownerOf(t).tabGone(t);
   }
 
   async closeTab(t: Tab) {
-    await this.cdp.send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});
+    if (t.asleep) {
+      // No page to close: the desktop app forgets the history it kept.
+      this.asleepTabs.delete(t.targetId);
+      await this.cdp.send('Hydor.forgetSleeper', { slot: t.targetId }).catch(() => {});
+      t.close();
+      ownerOf(t).tabGone(t);
+      return;
+    }
+    await this.cdp.send('Target.closeTarget', { targetId: t.liveId }).catch(() => {});
     this.dropTab(t);
+  }
+
+  /**
+   * Puts a tab of your own browsing to sleep: the desktop app closes its page and keeps its history in memory. `saved` is what a
+   * tab that was never loaded has instead (an address, a title and an icon from the saved tabs).
+   */
+  async sleepTab(t: Tab, saved?: { entries: { url: string; title: string }[]; index?: number }) {
+    if (t.asleep || t.closed || this.tabs.get(t.liveId) !== t) return;
+    this.sleeping.add(t);
+    try {
+      await this.cdp.send('Hydor.sleepTarget', { targetId: t.liveId, ...(saved ? { entries: saved.entries, index: saved.index } : {}) });
+    } catch (e) {
+      this.sleeping.delete(t);
+      throw e;
+    }
+    // The desktop app's news of the closed page comes before its answer; if it did not, the tab is put to sleep here.
+    if (this.sleeping.has(t)) this.dropTab(t);
+  }
+
+  /** Opens a sleeping tab's page again (the same tab, its history back). Several asks wait for the one wake. */
+  wakeTab(owner: SessionBrowser, t: Tab): Promise<void> {
+    if (!t.asleep) return t.waking ?? Promise.resolve();
+    if (t.waking) return t.waking;
+    const p = this.serial(async () => {
+      this.creating = owner;
+      try {
+        await this.cdp.send('Target.createTarget', { url: 'about:blank', hydorWake: t.targetId });
+        for (let i = 0; i < 150 && t.asleep && !t.closed; i++) await sleep(50);
+        if (t.asleep && !t.closed) throw new Error('The tab did not wake up');
+      } finally {
+        this.creating = null;
+      }
+    });
+    t.waking = p.finally(() => {
+      t.waking = null;
+    });
+    t.waking.catch(() => {});
+    return t.waking;
   }
 
   /** The guard: each request goes on, or fails before it leaves (answered where it was paused: the browser, or a tab). */
@@ -375,6 +446,12 @@ class Chromium {
   }
 
 
+  /** What the desktop app knows of each of your own tabs, for sleep.ts's rule (the tabs by their `liveId`). */
+  async tabFacts(): Promise<SleepFacts[]> {
+    const r = await this.cdp.send('Hydor.tabFacts', {}, undefined, 5000);
+    return Array.isArray(r?.tabs) ? r.tabs : [];
+  }
+
   /** The tab with this target id, in this browser. */
   tabOf(targetId: string): Tab | undefined {
     return this.tabs.get(targetId);
@@ -384,7 +461,8 @@ class Chromium {
     const tab = this.frames.get(p.frameId);
     if (!tab) return;
     const name = safeName(String(p.suggestedFilename || 'download'));
-    this.downloads.set(p.guid, { owner: ownerOf(tab), name, url: String(p.url ?? ''), priv: tab.incognito });
+    this.downloads.set(p.guid, { owner: ownerOf(tab), name, url: String(p.url ?? ''), priv: tab.incognito, tab });
+    tab.downloading++;
     ownerOf(tab).downloadStarted(name);
   }
 
@@ -392,6 +470,7 @@ class Chromium {
     const dl = this.downloads.get(p.guid);
     if (!dl || p.state === 'inProgress') return;
     this.downloads.delete(p.guid);
+    dl.tab.downloading = Math.max(0, dl.tab.downloading - 1);
     const from = path.join(STAGING, p.guid);
     if (p.state !== 'completed') {
       fs.rmSync(from, { force: true });
@@ -725,6 +804,18 @@ export class SessionBrowser implements TabOwner {
     this.active = tab;
     if (was && was !== tab && was.casting) void was.stopCast();
     if (tab && this.cast && Date.now() < this.watchUntil) void this.startCast();
+    // A tab you go to that is asleep opens again.
+    if (tab?.asleep && !tab.closed) this.wake(tab).catch((e) => console.error(`[browser] waking a tab: ${(e as Error).message}`));
+  }
+
+  /** Opens a sleeping tab's page again (the same tab, with its history). */
+  wake(t: Tab): Promise<void> {
+    return this.chromium.wakeTab(this, t);
+  }
+
+  /** Puts one of your own tabs to sleep (sleep.ts decides which). */
+  sleep(t: Tab, saved?: { entries: { url: string; title: string }[]; index?: number }): Promise<void> {
+    return this.chromium.sleepTab(t, saved);
   }
 
   downloadStarted(name: string) {
@@ -766,6 +857,7 @@ export class SessionBrowser implements TabOwner {
         url: t.url,
         active: t === this.active,
         loading: t.navigating || undefined,
+        ...(t.asleep ? { asleep: true } : {}),
         ...(t.loadedAt ? { loadedAt: t.loadedAt } : {}),
         ...(t.favicon ? { favicon: t.favicon } : {}),
         ...(t.canGoBack ? { canGoBack: true } : {}),

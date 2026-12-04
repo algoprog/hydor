@@ -123,6 +123,7 @@ import { Panel } from './Panel';
 import { ShortcutsPanel } from './Shortcuts';
 import { PermissionsPanel } from './Permissions';
 import { PageView } from './PageView';
+import { SleepingPage } from './SleepingPage';
 import { RightColumn } from './RightColumn';
 import { isTranslated, openTranslatePopover, openTranslateText, togglePageTranslation, TranslatePopover, TranslateTextDialog, useTranslateUI } from './Translate';
 import { TabColumn } from './TabColumn';
@@ -972,7 +973,7 @@ function OwnBrowser() {
             <>
               <div ref={area} className="relative min-h-0 flex-1 bg-bg-1">
                 <div className="absolute inset-0">
-                  <PageView ref={live} k={KEY} view={view} driving={view.driver === 'user'} plain fit="fill" className="h-full w-full" />
+                  {tab?.asleep ? <SleepingPage tab={tab} /> : <PageView ref={live} k={KEY} view={view} driving={view.driver === 'user'} plain fit="fill" className="h-full w-full" />}
                 </div>
                 <AgentDialog k={KEY} view={view} />
               </div>

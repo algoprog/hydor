@@ -2,17 +2,18 @@
 // at work, and your tabs, one row each. Ctrl+B folds it away. An agent's row shows its browser in the page's place
 // (the page column and the right column take it over); a click on one of your tabs leaves it again.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Bookmark, Check, ChevronDown, ChevronRight, Copy, CopyPlus, Ellipsis, FolderMinus, Folders, Link, Palette, Pencil, Plus, RotateCcw, RotateCw, Sparkles, Ungroup, VenetianMask, X, XCircle } from 'lucide-react';
+import { Bookmark, Check, ChevronDown, ChevronRight, Copy, CopyPlus, Ellipsis, FolderMinus, Folders, Link, Moon, Palette, Pencil, Plus, RotateCcw, RotateCw, Sparkles, Sun, Ungroup, VenetianMask, X, XCircle } from 'lucide-react';
 import { GROUP_COLORS, inTabOrder, type BrowserGroup, type BrowserView, type GroupColor, type LaterItem } from '@shared/browser';
 import { Throbber } from '../../components/ui';
 import { ContextMenu, isMenuKey, type ContextMenuAt, type MenuEntry } from '../pages/common/menus';
 import { toast, useSessions } from '../../lib/store';
 import { AgentIcon } from '../../components/AgentIcon';
+import { tr } from '../../i18n/runtime';
 import { FadeText } from '../../components/FadeText';
 import { cx } from '../../components/ui';
 import { PinnedTiles } from './BookmarkBar';
 import { statusOf, titleOf } from './AgentTabs';
-import { closePrivateTabs, closeTab, closeTabs, duplicateTab, editGroup, groupTabs, groupWithAi, isWebPage, laterShown, loadLater, markLater, moveToGroup, newTab, newTabIn, reloadTab, removeGroup, removeLater, switchTab, tabName, useAgentBrowsers, useBookmarks, useGrouping, useLater, type AgentBrowser } from './browsing';
+import { closePrivateTabs, closeTab, closeTabs, duplicateTab, editGroup, groupTabs, groupWithAi, isWebPage, laterShown, loadLater, markLater, moveToGroup, newTab, newTabIn, reloadTab, removeGroup, removeLater, sleepTab, switchTab, tabName, wakeTab, useAgentBrowsers, useBookmarks, useGrouping, useLater, type AgentBrowser } from './browsing';
 import { toggleBookmark } from './BookmarkBar';
 import { Favicon, SiteIcon, Speaker } from './TabStrip';
 import { useRowPhases } from '../../lib/flip';
@@ -92,7 +93,7 @@ function TabRow({ t, on, watching, onLeave, onMenu, ghost }: { t: Tab; on: boole
       aria-selected={on}
       aria-hidden={ghost || undefined}
       tabIndex={ghost ? -1 : 0}
-      title={t.title || t.url}
+      title={t.asleep ? tr('Asleep: ') + (t.title || t.url) : t.title || t.url}
       draggable={!ghost && !t.private}
       onDragStart={(e) => (e.dataTransfer.setData(DRAG, t.id), (e.dataTransfer.effectAllowed = 'move'))}
       onClick={() => (watching && onLeave(), !t.active && void switchTab(t.id))}
@@ -114,8 +115,12 @@ function TabRow({ t, on, watching, onLeave, onMenu, ghost }: { t: Tab; on: boole
         on ? (t.private ? 'bg-codex/12 font-medium text-fg' : 'bg-bg-2 font-medium text-fg') : t.private ? 'bg-codex/5 text-fg-2 hover:bg-codex/10 hover:text-fg' : 'text-fg-2 hover:bg-bg-2/60 hover:text-fg',
       )}
     >
-      <Favicon tab={t} size={16} />
-      <FadeText text={tabName(t)} className="flex-1" />
+      <span className={cx('flex shrink-0', t.asleep && 'opacity-50')}>
+        <Favicon tab={t} size={16} />
+      </span>
+      <FadeText text={tabName(t)} className={cx('flex-1', t.asleep && 'opacity-60')} />
+      {/* Dimmed, and marked with a moon as well (not by colour alone). */}
+      {t.asleep && <Moon size={12} aria-label="Asleep" className="shrink-0 text-fg-3" />}
       <Speaker tab={t} />
       <button
         aria-label="More about this tab"
@@ -345,6 +350,10 @@ export function TabColumn({ view, watching, onWatch, onLeave }: { view: BrowserV
       '-',
       { label: 'Duplicate', icon: <CopyPlus size={14} />, run: () => void duplicateTab(t.id) },
       { label: 'Reload', icon: <RotateCw size={14} />, run: () => void reloadTab(t.id) },
+      // Asleep: its page is closed to save memory. The server says why a tab can't sleep (it is in front, it plays sound…).
+      t.asleep
+        ? { label: 'Wake up', icon: <Sun size={14} />, run: () => void wakeTab(t.id) }
+        : { label: 'Put to sleep', icon: <Moon size={14} />, disabled: t.private || t.active || !/^https?:/i.test(t.url), run: () => void sleepTab(t.id) },
       { label: 'Copy address', icon: <Copy size={14} />, disabled: !t.url || t.url === 'about:blank', run: () => void navigator.clipboard?.writeText(t.url).then(() => toast('Copied the address', 'ok'), () => {}) },
       { label: 'Copy as Markdown link', icon: <Link size={14} />, disabled: !t.url || t.url === 'about:blank', run: () => void navigator.clipboard?.writeText(markdownLink(t.title || t.url, t.url)).then(() => toast('Copied a Markdown link', 'ok'), () => {}) },
       { label: marked.length ? 'Remove the bookmark' : 'Bookmark', icon: <Bookmark size={14} />, disabled: !isWebPage(t.url), run: () => void toggleBookmark(t.url, t.title, marked) },
