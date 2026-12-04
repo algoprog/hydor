@@ -123,7 +123,7 @@ Cada edición hace al modelo auxiliar unas veinte preguntas rápidas y busca en 
 
 ### Instalar o desinstalar una app lista para usar
 
-Una app lista para usar que no uses puede irse: ábrela y luego **Más** (⋯) → **Desinstalar**, y confirma. Sale de **Tus apps**, los agentes dejan de ejecutarla en tus sesiones y queda esperando en **Apps listas para instalar** en la página de Apps. Sus ejecuciones se conservan.
+Una app lista para usar que no uses puede irse: ábrela y luego **Más** (⋯) → **Desinstalar**, y confirma. Sale de **Tus apps**, los agentes dejan de ejecutarla en tus sesiones y queda esperando en **Apps listas para instalar** en la página de Apps. Sus ejecuciones se conservan, y también lo que guardó (los artículos de la lista de lectura, por ejemplo): su página muestra **Still kept** con la cantidad de registros, su lista y **Descargar CSV**.
 
 Para recuperarla, haz clic en su tarjeta allí. Una tarjeta muestra qué es antes de que cambie nada: qué hace, **Lo que te pregunta** (las preguntas opcionales están marcadas), **Lo que obtienes**, **Cómo funciona** en palabras sencillas y **Los agentes pueden usarla**, con un interruptor. **Instalar** la devuelve a tus apps y la abre. Su propia página dice “La desinstalaste”, también con **Instalar**.
 

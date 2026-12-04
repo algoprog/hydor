@@ -234,11 +234,11 @@ Você não precisa saber onde fica uma opção: digite o que quer na caixa de bu
 - [**Extensões**](/settings?s=browser&find=Extensions): Extensões do Chrome, no app para computador.
 - [**Senhas**](/settings?s=browser&find=Passwords): Logins salvos para sua própria navegação, guardados no cofre: pesquise, mostre, copie, edite, importe e verifique se vazaram.
 - [**Oferecer para salvar senhas**](/settings?s=browser&find=Offer%20to%20save%20passwords): Uma barra acima da página pergunta depois que você entra em um site.
-- [**Oferecer uma senha forte**](/settings?s=browser&find=Offer%20a%20strong%20password): Em um formulário de cadastro, a chave na barra de endereços sugere uma.
+- [**Oferecer uma senha forte**](/settings?s=browser&find=Offer%20a%20strong%20password): Em um formulário de cadastro, o chip Senhas na barra de endereço sugere uma.
 - [**Chaves de acesso**](/settings?s=browser&find=Passkeys): O que as chaves de acesso podem usar aqui: chaves de segurança, Windows Hello; o Touch ID está desativado.
 - [**Guardar a chave do cofre no repositório de chaves do sistema**](/settings?s=browser&find=Keep%20the%20vault%E2%80%99s%20key%20in%20the%20system%E2%80%99s%20key%20store): Se a chave do cofre está no armazenamento de chaves do sistema ou em um arquivo ao lado do banco de dados.
 - [**Chave de recuperação**](/settings?s=browser&find=Recovery%20key): Um arquivo que abre seu cofre se o armazenamento de chaves perder a chave dele.
-- [**Configurações do navegador**](/settings?s=browser&find=Browser%20settings): Página inicial, mecanismo de pesquisa, atalhos de pesquisa, zoom da página, verificação ortográfica, tradução, páginas escuras, suspensão de abas sem uso, bloqueador de anúncios com suas listas de filtros, idiomas e sites onde anúncios são permitidos, histórico e limpeza do que ele guardou.
+- [**Configurações do navegador**](/settings?s=browser&find=Browser%20settings): Página inicial, mecanismo de pesquisa, atalhos de pesquisa, zoom da página, verificação ortográfica, tradução, páginas escuras, suspensão de abas não usadas, os sites sem o selo Artigo, bloqueador de anúncios com suas listas de filtros, idiomas e sites com anúncios permitidos, histórico e limpeza do que ele guardou.
 
 ### Uso do computador
 

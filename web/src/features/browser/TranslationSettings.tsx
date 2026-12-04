@@ -100,6 +100,7 @@ export function PagesGroup() {
   if (!prefs) return null;
   const except = prefs.darkExcept ?? [];
   const never = prefs.sleepNever ?? [];
+  const noPaper = prefs.paperNeverSites ?? [];
   return (
     <Group title="Pages">
       <Row
@@ -136,6 +137,9 @@ export function PagesGroup() {
           </Row>
         </>
       )}
+      <Row label="Sites without the Paper chip" hint="Paper mode is never offered on these sites. Add one from the chip’s right-click menu.">
+        <Chips items={noPaper.map((h) => ({ id: h, text: h }))} label={(t) => `Offer Paper mode on ${t} again`} onRemove={(h) => void savePrefs({ paperNeverSites: noPaper.filter((x) => x !== h) })} none="No sites" />
+      </Row>
       <Row
         label="Let sites play sound by themselves"
         hint="Off: a page’s sound waits until you click or type in it; videos without sound still play. It applies to tabs opened after you change it."

@@ -234,11 +234,11 @@ You don’t have to know where an option lives: type what you want in the search
 - [**Extensions**](/settings?s=browser&find=Extensions): Chrome extensions, in the desktop app.
 - [**Passwords**](/settings?s=browser&find=Passwords): Saved sign-ins for your own browsing, kept in the vault: search, show, copy, edit, import and check them for breaches.
 - [**Offer to save passwords**](/settings?s=browser&find=Offer%20to%20save%20passwords): A bar above the page asks once you sign in on a site.
-- [**Offer a strong password**](/settings?s=browser&find=Offer%20a%20strong%20password): On a sign-up form, the key in the address bar suggests one.
+- [**Offer a strong password**](/settings?s=browser&find=Offer%20a%20strong%20password): On a sign-up form, the Passwords chip in the address bar suggests one.
 - [**Passkeys**](/settings?s=browser&find=Passkeys): What passkeys can use here: security keys, Windows Hello; Touch ID is off.
 - [**Keep the vault’s key in the system’s key store**](/settings?s=browser&find=Keep%20the%20vault%E2%80%99s%20key%20in%20the%20system%E2%80%99s%20key%20store): Whether the vault’s key is in the system’s key store or in a file next to the database.
 - [**Recovery key**](/settings?s=browser&find=Recovery%20key): A file that opens your vault if the key store loses its key.
-- [**Browser settings**](/settings?s=browser&find=Browser%20settings): Home page, search engine, search shortcuts, page zoom, spell checking, translation, dark pages, putting unused tabs to sleep, ad blocker with its filter lists, languages and sites where ads are allowed, history and clearing what it kept.
+- [**Browser settings**](/settings?s=browser&find=Browser%20settings): Home page, search engine, search shortcuts, page zoom, spell checking, translation, dark pages, putting unused tabs to sleep, the sites without the Paper chip, ad blocker with its filter lists, languages and sites where ads are allowed, history and clearing what it kept.
 
 ### Computer use
 

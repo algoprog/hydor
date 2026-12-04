@@ -234,11 +234,11 @@
 - [**扩展程序**](/settings?s=browser&find=Extensions)：Chrome 扩展程序，在桌面应用中使用。
 - [**密码**](/settings?s=browser&find=Passwords)：供你自己浏览时使用的已保存登录信息，存放在保险库中：搜索、显示、复制、编辑、导入，以及检查是否泄露。
 - [**提示保存密码**](/settings?s=browser&find=Offer%20to%20save%20passwords)：你在网站上登录后，页面上方的提示栏会询问你。
-- [**推荐强密码**](/settings?s=browser&find=Offer%20a%20strong%20password)：在注册表单上，地址栏中的钥匙图标会推荐一个强密码。
+- [**推荐强密码**](/settings?s=browser&find=Offer%20a%20strong%20password)：在注册表单上，地址栏里的“密码”按钮会为你推荐一个密码。
 - [**通行密钥**](/settings?s=browser&find=Passkeys)：通行密钥在这里可以使用：安全密钥、Windows Hello；Touch ID 已关闭。
 - [**将保险库的密钥保存在系统的密钥存储中**](/settings?s=browser&find=Keep%20the%20vault%E2%80%99s%20key%20in%20the%20system%E2%80%99s%20key%20store)：保险库的密钥是存放在系统密钥库中，还是存放在数据库旁边的文件里。
 - [**恢复密钥**](/settings?s=browser&find=Recovery%20key)：密钥库丢失密钥时，用来打开你的保险库的文件。
-- [**浏览器设置**](/settings?s=browser&find=Browser%20settings)：主页、搜索引擎、搜索快捷方式、网页缩放、拼写检查、翻译、深色网页、让不用的标签页休眠、广告拦截器及其过滤列表、语言和允许广告的网站、历史记录以及清除浏览器保留的数据。
+- [**浏览器设置**](/settings?s=browser&find=Browser%20settings)：主页、搜索引擎、搜索快捷方式、页面缩放、拼写检查、翻译、网页深色模式、让闲置标签页休眠、不显示“论文”标签的网站、广告拦截器及其过滤列表、语言和允许广告的网站、历史记录以及清除已保留的数据。
 
 ### 电脑操控
 

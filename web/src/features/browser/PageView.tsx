@@ -103,6 +103,8 @@ export type PageCommand =
   | { cmd: 'unhighlight'; id: string; url: string }
   | { cmd: 'open-private'; url: string }
   | { cmd: 'translate'; target: string }
+  | { cmd: 'simplify'; target: string }
+  | { cmd: 'show-original'; target: string }
   | { cmd: 'translate-text'; text: string; url: string }
   | { cmd: 'watch'; how: 'point' | 'selection' | 'page'; target: string; url: string; x: number; y: number };
 

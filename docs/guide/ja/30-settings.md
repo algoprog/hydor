@@ -234,11 +234,11 @@
 - [**拡張機能**](/settings?s=browser&find=Extensions)：Chrome拡張機能（デスクトップアプリ）。
 - [**パスワード**](/settings?s=browser&find=Passwords)：自分のブラウジング用に保管庫に保存されたサインイン情報です。検索、表示、コピー、編集、インポート、漏洩の確認ができます。
 - [**パスワードの保存を提案**](/settings?s=browser&find=Offer%20to%20save%20passwords)：サイトでサインインすると、ページの上のバーで保存するか確認します。
-- [**強力なパスワードを提案**](/settings?s=browser&find=Offer%20a%20strong%20password)：登録フォームでは、アドレスバーの鍵アイコンから提案できます。
+- [**強力なパスワードを提案**](/settings?s=browser&find=Offer%20a%20strong%20password)：新規登録フォームでは、アドレスバーの「パスワード」チップがパスワードを提案します。
 - [**パスキー**](/settings?s=browser&find=Passkeys)：ここでパスキーに使えるもの：セキュリティキー、Windows Hello。Touch IDはオフです。
 - [**保管庫のキーをシステムのキーストアに保管**](/settings?s=browser&find=Keep%20the%20vault%E2%80%99s%20key%20in%20the%20system%E2%80%99s%20key%20store)：保管庫のキーがシステムのキーストアにあるか、データベースの隣のファイルにあるか。
 - [**復旧キー**](/settings?s=browser&find=Recovery%20key)：キーストアでキーが失われた場合に保管庫を開くためのファイル。
-- [**ブラウザの設定**](/settings?s=browser&find=Browser%20settings)：ホームページ、検索エンジン、検索ショートカット、ページの拡大率、スペルチェック、翻訳、ダークページ、使っていないタブのスリープ、広告ブロッカー（フィルタリスト、言語、広告を許可するサイト）、履歴と保存されたデータの消去。
+- [**ブラウザの設定**](/settings?s=browser&find=Browser%20settings)：ホームページ、検索エンジン、検索ショートカット、ページのズーム、スペルチェック、翻訳、ダークページ、使っていないタブのスリープ、「論文」チップを表示しないサイト、広告ブロッカー（フィルタリスト、言語、広告を許可するサイト）、履歴と保存されたデータの消去。
 
 ### コンピューターの操作
 

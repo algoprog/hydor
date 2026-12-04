@@ -938,6 +938,23 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     } catch {}
   }
 
+  /**
+   * What the page's menu offers of the reading features, as the server says (the app's own page asks it): whether the page
+   * has an article (Simpler words) and whether its words are not its own just now (Show original). Null for a private
+   * tab, which the server refuses too.
+   */
+  async function readReading(t) {
+    const win = mainWindow();
+    if (!win || win.isDestroyed() || t.ctx.private) return null;
+    try {
+      const ask = `fetch(${JSON.stringify(`/api/browser/browsing/tabs/${encodeURIComponent(slotOf(t))}/reading`)}, { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)`;
+      const r = await withTimeout(win.webContents.executeJavaScript(ask), 600, 'The page');
+      return r && typeof r === 'object' ? { article: r.article === true, original: r.original === true } : null;
+    } catch {
+      return null;
+    }
+  }
+
   const web = (u) => /^https?:\/\//i.test(String(u || ''));
   /** A click on the page itself: not on a link, a picture, a video or audio, words or a field. */
   const plainPage = (params) => !params.linkURL && !params.isEditable && !String(params.selectionText || '').trim() && !(params.mediaType && params.mediaType !== 'none');
@@ -1351,8 +1368,16 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       items.push({ id: 'back', label: 'Back', enabled: nav.canGoBack(), click: () => nav.goBack() });
       items.push({ id: 'forward', label: 'Forward', enabled: nav.canGoForward(), click: () => nav.goForward() });
       items.push({ id: 'reload', label: 'Reload', click: () => wc.reload() });
-      // On the page itself (not on a link, a picture or a video), the app translates it (or shows the original again).
-      if (plainPage(params) && marksOn(page)) items.push({ id: 'translate-page', label: 'Translate this page', args: { lang: String(eng.translateTo || engine.translateTo || '') }, click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'translate', target: slotOf(t) }) });
+      // On the page itself (not on a link, a picture or a video), the app translates it (or shows the original again), and
+      // rewrites an article in simpler words. A page is translated or simplified, not both: either way, Show original.
+      if (plainPage(params) && marksOn(page)) {
+        const r = params.hydorReading;
+        if (r && r.original) items.push({ id: 'show-original', label: 'Show original', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'show-original', target: slotOf(t) }) });
+        else {
+          items.push({ id: 'translate-page', label: 'Translate this page', args: { lang: String(eng.translateTo || engine.translateTo || '') }, click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'translate', target: slotOf(t) }) });
+          if (r && r.article) items.push({ id: 'simplify-page', label: 'Simpler words', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'simplify', target: slotOf(t) }) });
+        }
+      }
       sep();
     }
     items.push({ id: 'bookmark', label: 'Bookmark this page', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'bookmark', url: page, title: wc.getTitle() }) });
@@ -1447,7 +1472,10 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     bubbleOff(t);
     // The server's prefs are only asked for when an item needs them: words selected (the search engine, translating them) or
     // a click on the page itself (the language "Translate this page" goes to).
-    if (String(params.selectionText || '').trim() || (plainPage(params) && marksOn(params.pageURL || t.wc.getURL()))) await readEngine();
+    const onPage = plainPage(params) && marksOn(params.pageURL || t.wc.getURL());
+    if (String(params.selectionText || '').trim() || onPage) await readEngine();
+    const reading = onPage ? await readReading(t) : null;
+    if (reading) params = { ...params, hydorReading: reading };
     // Whether the click is on one of your highlights (a page of a site or a file, not in a field).
     const here = params.pageURL || t.wc.getURL();
     const hl = marksOn(here) && !params.isEditable ? await highlightAt(t, params) : '';

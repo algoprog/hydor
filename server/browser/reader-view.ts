@@ -14,6 +14,7 @@ import { userLang } from '../language/index.ts';
 import type { Deps } from '../features/types.ts';
 import type { ReaderRaw } from '../pages/reader.ts';
 import { browsingPrefs } from './browsing.ts';
+import { rulerScript } from './reading/aids.ts';
 import { READERABLE_SRC } from './readability/readerable-source.ts';
 import { browserOf, viewOf } from './session.ts';
 
@@ -38,6 +39,7 @@ export interface LiveTab {
   /** Reader view can show its article, and shows it (Tab: both start again with each new document). */
   readerable: boolean;
   readerOn: boolean;
+  terms?: { count: number };
   owner: { changed(): void };
   evaluate<T>(expression: string): Promise<T>;
   reader(): Promise<ReaderRaw | null>;
@@ -97,15 +99,45 @@ const SANS = FONTS.sans;
 const MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace";
 
 /** The style sheet of reader view's shadow root, for these colours, size and font. */
-export function readerCss(prefs: Pick<ReaderPrefs, 'size' | 'font'>, look: Look): string {
+export function readerCss(prefs: Pick<ReaderPrefs, 'size' | 'font'> & { easy?: boolean }, look: Look): string {
   const c = PALETTE[look] ?? PALETTE.dark;
-  const size = Math.min(28, Math.max(14, Math.round(Number(prefs.size) || 19)));
+  const size = Math.min(28, Math.max(prefs.easy ? EASY_SIZE : 14, Math.round(Number(prefs.size) || 19)));
   const font = FONTS[prefs.font] ?? FONTS.serif;
+  return `${base(c, size, font, look)}${prefs.easy ? easyCss(c) : ''}`;
+}
+
+/** The smallest text Easy to read shows. */
+const EASY_SIZE = 18;
+
+/**
+ * Easy to read, a layout rather than a font: letters a little apart and words much further (at least three times as far, or
+ * spaced letters slow reading down), tall lines, a column of 50 to 60 characters, left-aligned, paragraphs well apart,
+ * italics upright in bold.
+ */
+const easyCss = (c: (typeof PALETTE)[Look]) => `
+.scroll { line-height: 1.8; letter-spacing: 0.05em; word-spacing: 0.2em; }
+.page { max-width: 28em; text-align: start; hyphens: manual; }
+.page[dir="rtl"] { letter-spacing: normal; }
+h1.title, .body h1, .body h2, .body h3, .body h4, .body h5, .body h6 { line-height: 1.4; }
+.body p, .body ul, .body ol { margin: 0 0 1.4em; text-align: start; }
+.body li { margin: 0.7em 0; }
+.body em, .body i, .body cite, .body dfn, .body var { font-style: normal; font-weight: 700; }
+.body blockquote { color: ${c.fg}; }
+.body figcaption { text-align: start; font-size: 0.9em; line-height: 1.7; }
+.body pre, .body code { letter-spacing: normal; word-spacing: normal; }
+`;
+
+function base(c: (typeof PALETTE)[Look], size: number, font: string, look: Look): string {
+  const dim = look === 'dark' ? 'rgba(0, 0, 0, 0.5)' : 'rgba(40, 30, 10, 0.2)';
   return `
 :host { color-scheme: ${c.scheme}; }
 *, *::before, *::after { box-sizing: border-box; }
 .scroll { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; background: ${c.bg}; color: ${c.fg}; font-family: ${font}; font-size: ${size}px; line-height: 1.65; padding: 0 1.25em; outline: none; -webkit-text-size-adjust: 100%; text-rendering: optimizeLegibility; }
-.page { max-width: 34em; margin: 0 auto; padding: 3.2em 0 7em; overflow-wrap: break-word; }
+.page { position: relative; max-width: 34em; margin: 0 auto; padding: 3.2em 0 7em; overflow-wrap: break-word; }
+.ruler { position: fixed; inset: 0; pointer-events: none; }
+.ruler .dim { position: fixed; background: ${dim}; }
+.explain { position: absolute; z-index: 2; box-sizing: border-box; width: max-content; max-width: min(22em, 100%); padding: 0.6em 0.8em; background: ${c.soft}; color: ${c.fg}; border: 1px solid ${c.line}; border-radius: 8px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28); font: 0.85em/1.5 ${SANS}; letter-spacing: normal; word-spacing: normal; text-align: start; }
+.body mark[data-hydor-mark="term"]:focus-visible { outline: 2px solid ${c.link} !important; outline-offset: 2px; }
 ::selection { background: ${c.link}; color: ${c.bg}; }
 header { margin-bottom: 2.2em; }
 .site { font: 600 0.72em/1.3 ${SANS}; letter-spacing: 0.09em; text-transform: uppercase; color: ${c.muted}; }
@@ -473,6 +505,7 @@ export class ReaderViews {
     );
     if (r === 'moved') throw new HttpError(409, 'The page changed while reader view was opening');
     if (r !== 'shown') throw new HttpError(409, 'This page has no article to show in reader view');
+    if (prefs.ruler === 'band') await tab.evaluate(rulerScript(true)).catch(() => {});
     this.shownWith.set(tab.targetId, theme);
     tab.readerOn = true;
     tab.readerable = true;
@@ -491,8 +524,15 @@ export class ReaderViews {
     this.shownWith.delete(tab.targetId);
     if (tab.readerOn) {
       tab.readerOn = false;
+      // Hard words are explained in the article that just went.
+      tab.terms = undefined;
       tab.owner.changed();
     }
+  }
+
+  /** The look the tab's reader view was shown with, to show it again over a page that changed its words. */
+  look(tab: LiveTab): 'dark' | 'light' {
+    return this.shownWith.get(tab.targetId) ?? 'dark';
   }
 
   /** The reader settings changed: every open reader view gets the new look. */
@@ -504,11 +544,13 @@ export class ReaderViews {
       let shown = false;
       try {
         shown = (await t.evaluate<boolean>(restyleScript(css))) === true;
+        if (shown) await t.evaluate(rulerScript(prefs.ruler === 'band'));
       } catch {
         // The page moved on: it has no cover now.
       }
       if (!shown && t.readerOn) {
         t.readerOn = false;
+        t.terms = undefined;
         this.shownWith.delete(t.targetId);
         t.owner.changed();
       }
@@ -535,7 +577,7 @@ export class ReaderViews {
 // ---- the route ---------------------------------------------------------------------------------------
 
 /** The tab's reader view on or off (under /api/browser/browsing/, which agents are refused: it is your own browsing). */
-export function readerRoutes(d: Deps, views: ReaderViews) {
+export function readerRoutes(d: Deps, views: ReaderViews, around: (tab: LiveTab, on: boolean, change: () => Promise<void>) => Promise<void> = (_t, _on, change) => change()) {
   d.app.post('/api/browser/browsing/tabs/:id/reader', async (req): Promise<{ view: BrowserView }> => {
     const body = (req.body ?? {}) as Record<string, unknown>;
     if (typeof body.on !== 'boolean') throw new HttpError(400, 'Send on: true to show reader view, false to take it away');
@@ -543,8 +585,7 @@ export function readerRoutes(d: Deps, views: ReaderViews) {
     const id = (req.params as { id: string }).id;
     const tab = browserOf(BROWSING_KEY)?.tabs.find((t) => t.targetId === id && !t.closed);
     if (!tab) throw new HttpError(404, 'No such tab');
-    if (body.on) await views.show(tab, body.theme === 'light' ? 'light' : 'dark');
-    else await views.hide(tab);
+    await around(tab, body.on, () => (body.on ? views.show(tab, body.theme === 'light' ? 'light' : 'dark') : views.hide(tab)));
     return { view: viewOf(BROWSING_KEY) };
   });
 }

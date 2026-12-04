@@ -1,9 +1,9 @@
-// The price chip at the end of the address box, on a product page whose price you have seen at two different amounts, or
-// that you watch: "€289 ↓ €40" or "Watching · below €300". Its popover has the prices recorded on your visits and your
+// The price chip at the end of the address box (one of the page chips: PageChips.tsx), on a product page whose price you
+// have seen at two different amounts, or that you watch: "€289 ↓ €40" or "Watching · below €300". Its popover has the prices recorded on your visits and your
 // watches' checks as a line, the lowest and highest, and the two alerts (the price below an amount, back in stock), which
 // are ordinary watches. The history is yours alone: what you saw, never "the price history of this product".
-import { useEffect, useRef, useState } from 'react';
-import { BellRing, TrendingDown, TrendingUp } from 'lucide-react';
+import { useEffect, useState, type ReactNode, type RefObject } from 'react';
+import { BellRing, Tag, TrendingDown, TrendingUp } from 'lucide-react';
 import type { BrowserTab } from '@shared/browser';
 import { amountOf, formatMoney } from '@shared/money';
 import { fiveUnder, type PricePoint, type ProductChoice, type ProductState } from '@shared/prices';
@@ -19,7 +19,7 @@ import { createWatch, tryWatch } from './watches';
 const day = (at: number) => new Date(at).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
 
 /** What is known of the product on a tab's page, kept current as visits and watches add to it. */
-function useProduct(tab: BrowserTab) {
+export function useProduct(tab: BrowserTab) {
   const [state, setState] = useState<ProductState | null>(null);
   const [again, setAgain] = useState(0);
   const url = !tab.private && /^https?:/i.test(tab.url) ? tab.url : '';
@@ -160,78 +160,78 @@ function Alerts({ p }: { p: ProductState }) {
   );
 }
 
-export function ProductChip({ tab }: { tab: BrowserTab }) {
-  const { state: p, forget } = useProduct(tab);
-  const ref = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(false), [tab.id, tab.url]);
+/** The price chip's words, its icon in the list under the padlock (and in the bar when watching), and whether the price fell. */
+export function productChip(p: ProductState | null): { icon: ReactNode; inBar: boolean; label: ReactNode; drop: boolean } | null {
   const chip = p?.chip;
-  if (!p || !chip) return null;
+  if (!chip) return null;
+  if (chip.kind === 'watching')
+    return {
+      icon: <BellRing size={12} />,
+      inBar: true,
+      label: (
+        <span data-i18n="browser">
+          <span>Watching</span> · <span>{chip.watch.condition.rule.kind === 'words' ? chip.watch.condition.text : conditionLine(chip.watch.condition.rule, chip.watch.condition.text)}</span>
+        </span>
+      ),
+      drop: false,
+    };
+  return {
+    icon: <Tag size={12} />,
+    // In the bar the arrow between the price and its change says enough.
+    inBar: false,
+    label: (
+      <span translate="no" className="flex items-center gap-1">
+        {formatMoney(chip.price, chip.currency)}
+        {chip.change < 0 ? <TrendingDown size={12} /> : <TrendingUp size={12} />}
+        {formatMoney(Math.abs(chip.change), chip.currency)}
+      </span>
+    ),
+    drop: chip.change < 0,
+  };
+}
+
+export function ProductPopover({ anchor, open, onClose, p, forget }: { anchor: RefObject<HTMLElement | null>; open: boolean; onClose: () => void; p: ProductState; forget: () => void }) {
   const currency = p.choices[p.main]?.currency ?? p.points.at(-1)?.currency;
   return (
-    <>
-      <button
-        ref={ref}
-        aria-label="Price"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        className={cx('tnum mx-0.5 flex h-6 max-w-[220px] shrink-0 items-center gap-1 rounded-full px-2 text-[11.5px] font-medium', chip.kind === 'price' && chip.change < 0 ? 'bg-ok/15 text-ok' : 'bg-bg-3 text-fg-2 hover:text-fg')}
-      >
-        {chip.kind === 'watching' ? (
-          <>
-            <BellRing size={12} className="shrink-0" />
-            <span className="truncate">
-              <span>Watching</span> · <span>{chip.watch.condition.rule.kind === 'words' ? chip.watch.condition.text : conditionLine(chip.watch.condition.rule, chip.watch.condition.text)}</span>
-            </span>
-          </>
-        ) : (
-          <span translate="no" className="flex items-center gap-1">
-            {formatMoney(chip.price, chip.currency)}
-            {chip.change < 0 ? <TrendingDown size={12} /> : <TrendingUp size={12} />}
-            {formatMoney(Math.abs(chip.change), chip.currency)}
-          </span>
-        )}
-      </button>
-      <Popover anchor={ref} open={open} onClose={() => setOpen(false)} align="end" width={340}>
-        <div data-i18n="browser" className="space-y-3 p-2">
-          <div translate="no" className="line-clamp-2 text-[13px] font-medium">
-            {p.name}
-          </div>
-          <Chart points={p.points} currency={currency} />
-          {p.low?.price !== undefined && p.high?.price !== undefined && (
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-fg-3">
-              <span className="whitespace-nowrap">
-                <span>Lowest price</span>{' '}
-                <span translate="no" className="tnum font-medium text-fg">
-                  {formatMoney(p.low.price, p.low.currency)}
-                </span>{' '}
-                <span translate="no">{day(p.low.at)}</span>
-              </span>
-              <span className="whitespace-nowrap">
-                <span>Highest price</span>{' '}
-                <span translate="no" className="tnum font-medium text-fg">
-                  {formatMoney(p.high.price, p.high.currency)}
-                </span>{' '}
-                <span translate="no">{day(p.high.at)}</span>
-              </span>
-            </div>
-          )}
-          {p.watches.map((w) => (
-            <button key={w.id} type="button" className="flex w-full items-center gap-2 rounded-lg bg-bg-2 px-2.5 py-1.5 text-left text-[12.5px] hover:bg-bg-3" onClick={() => (setOpen(false), go(`/browser?panel=watches&watch=${enc(w.id)}`))}>
-              <BellRing size={13} className="shrink-0 text-fg-3" />
-              <span className="min-w-0 flex-1 truncate">{conditionLine(w.condition.rule, w.condition.text)}</span>
-              <span className="shrink-0 text-fg-3">{w.state === 'watching' ? 'Watching' : w.state === 'waiting' ? 'Waits for the app' : w.state === 'paused' ? 'Paused' : 'Done'}</span>
-            </button>
-          ))}
-          <Alerts key={p.key} p={p} />
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-line pt-2 text-[11.5px] text-fg-3">
-            <span>{p.visits && p.since ? (p.visits === 1 ? `Recorded by you: 1 visit since ${day(p.since)}` : `Recorded by you: ${p.visits} visits since ${day(p.since)}`) : 'Recorded by your watches'}</span>
-            <button type="button" className="ml-auto shrink-0 hover:text-fg" onClick={() => (setOpen(false), void forget())}>
-              Forget this product
-            </button>
-          </div>
+    <Popover anchor={anchor} open={open} onClose={onClose} align="end" width={340}>
+      <div data-i18n="browser" className="space-y-3 p-2">
+        <div translate="no" className="line-clamp-2 text-[13px] font-medium">
+          {p.name}
         </div>
-      </Popover>
-    </>
+        <Chart points={p.points} currency={currency} />
+        {p.low?.price !== undefined && p.high?.price !== undefined && (
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-fg-3">
+            <span className="whitespace-nowrap">
+              <span>Lowest price</span>{' '}
+              <span translate="no" className="tnum font-medium text-fg">
+                {formatMoney(p.low.price, p.low.currency)}
+              </span>{' '}
+              <span translate="no">{day(p.low.at)}</span>
+            </span>
+            <span className="whitespace-nowrap">
+              <span>Highest price</span>{' '}
+              <span translate="no" className="tnum font-medium text-fg">
+                {formatMoney(p.high.price, p.high.currency)}
+              </span>{' '}
+              <span translate="no">{day(p.high.at)}</span>
+            </span>
+          </div>
+        )}
+        {p.watches.map((w) => (
+          <button key={w.id} type="button" className="flex w-full items-center gap-2 rounded-lg bg-bg-2 px-2.5 py-1.5 text-left text-[12.5px] hover:bg-bg-3" onClick={() => (onClose(), go(`/browser?panel=watches&watch=${enc(w.id)}`))}>
+            <BellRing size={13} className="shrink-0 text-fg-3" />
+            <span className="min-w-0 flex-1 truncate">{conditionLine(w.condition.rule, w.condition.text)}</span>
+            <span className="shrink-0 text-fg-3">{w.state === 'watching' ? 'Watching' : w.state === 'waiting' ? 'Waits for the app' : w.state === 'paused' ? 'Paused' : 'Done'}</span>
+          </button>
+        ))}
+        <Alerts key={p.key} p={p} />
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-line pt-2 text-[11.5px] text-fg-3">
+          <span>{p.visits && p.since ? (p.visits === 1 ? `Recorded by you: 1 visit since ${day(p.since)}` : `Recorded by you: ${p.visits} visits since ${day(p.since)}`) : 'Recorded by your watches'}</span>
+          <button type="button" className="ml-auto shrink-0 hover:text-fg" onClick={() => (onClose(), void forget())}>
+            Forget this product
+          </button>
+        </div>
+      </div>
+    </Popover>
   );
 }

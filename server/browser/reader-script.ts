@@ -31,8 +31,8 @@ try {
       }
     }
   });
-  // Your highlights are the app's marks, not the article's: the copy has the words without them.
-  doc.querySelectorAll('mark.hydor-hl').forEach((m) => m.replaceWith(...Array.from(m.childNodes)));
+  // Your highlights and a reading feature's marks are the app's, not the article's: the copy has the words without them.
+  doc.querySelectorAll('mark.hydor-hl, [data-hydor-mark]').forEach((m) => m.replaceWith(...Array.from(m.childNodes)));
   if (doc.body) doc.body.normalize();
   const art = new Readability(doc, { keepClasses: false }).parse();
   if (!art || !art.content) return null;

@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Wordmark } from '../../components/Logo';
 import { useSearch } from 'wouter';
-import type { BrowserView } from '@shared/browser';
+import type { BrowserTab, BrowserView } from '@shared/browser';
 import {
   ArrowLeft,
   ArrowRight,
@@ -67,7 +67,8 @@ import { AgentBody, AgentDialog, useAgentsRefresh } from './AgentTabs';
 import { AgentBar, AgentBox, AgentConversation } from './AgentView';
 import { TabsAskPanel } from './TabsAsk';
 import { clearPick, useTabPick } from './tabPick';
-import { askAboutTab, BrowserAskPanel, canDoOn, doOnTab, pickForAsk, useAskMode } from './BrowserAsk';
+import { askAboutTab, BrowserAskPanel, canDoOn, doOnTab, forgetAsk, pickForAsk, useAskMode } from './BrowserAsk';
+import { PaperModePanel, usePaperUI } from './Paper';
 import { toggleBookmark } from './BookmarkBar';
 import { BookmarksPanel } from './Bookmarks';
 import { keepPicture } from './pictures';
@@ -97,7 +98,6 @@ import {
   savePrefs,
   screenshotTab,
   setReader,
-  showOriginal,
   ownBrowserHere,
   permissionWords,
   reopenClosed,
@@ -135,7 +135,8 @@ import { SplitDropZones, SplitPages, useSplitSync } from './SplitView';
 import { closeSplit, columnPlace, SPLIT_MIN, useSplit } from './split';
 import { discardJob, ImageToolsPanel, type ImageJob } from './ImageTools';
 import { COLUMN_MIN, RightColumn } from './RightColumn';
-import { isTranslated, openTranslatePopover, openTranslateText, togglePageTranslation, TranslatePopover, TranslateTextDialog, useTranslateUI } from './Translate';
+import { isRewritten, openTranslatePopover, openTranslateText, showPageOriginal, togglePageTranslation, TranslatePopover, TranslateTextDialog, useTranslateUI } from './Translate';
+import { openChip } from './PageChips';
 import { TabColumn } from './TabColumn';
 import { tourOpen, useTourOpen } from '../tour/Tour';
 import { DESKTOP_APP } from '../tour/setup';
@@ -148,9 +149,9 @@ import { noteDefaultOffer, useDefaultBrowserState } from './defaultBrowser';
 import { TabMenu } from './TabStrip';
 import { hostOf, listenBrowser, loadBrowser, useBrowser } from './store';
 
-type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'watches' | 'extensions' | 'downloads' | 'permissions' | 'history' | 'highlights' | 'passwords' | 'settings' | 'shortcuts';
+type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'watches' | 'extensions' | 'downloads' | 'permissions' | 'history' | 'highlights' | 'passwords' | 'settings' | 'shortcuts' | 'paper';
 const isPanel = (v: unknown): v is PanelId =>
-  v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'watches' || v === 'extensions' || v === 'downloads' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'passwords' || v === 'settings' || v === 'shortcuts';
+  v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'watches' || v === 'extensions' || v === 'downloads' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'passwords' || v === 'settings' || v === 'shortcuts' || v === 'paper';
 /** The watch a note led to, from the address (?watch=), which is then used up. */
 function takeMarked(p: URLSearchParams) {
   const id = p.get('watch');
@@ -457,7 +458,7 @@ function OwnBrowser() {
   useEffect(() => {
     if (priv) (setAskOpen(false), setImageJob((prev) => (discardJob(prev), null)));
   }, [priv]);
-  const translated = isTranslated(tab);
+  const rewritten = isRewritten(tab);
   const canReader = !!tab && canHand && !!(tab.readerable || tab.reader);
   const capture = desktopBrowser()?.capture;
   const savePdf = desktopBrowser()?.savePdf;
@@ -573,6 +574,17 @@ function OwnBrowser() {
     adStatsBefore.current = adStatsAsked;
     openPanel('adblock');
   }, [adStatsAsked]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The address bar's Paper chip opens the Paper panel, and closes it when pressed again on the same page.
+  const paperPress = usePaperUI((s) => s.at);
+  const paperPage = usePaperUI((s) => s.page);
+  const paperBefore = useRef({ at: paperPress, page: paperPage });
+  useEffect(() => {
+    const was = paperBefore.current;
+    if (paperPress === was.at) return;
+    paperBefore.current = { at: paperPress, page: paperPage };
+    setClearAt(false);
+    openPanel(panel === 'paper' && was.page === paperPage ? null : 'paper');
+  }, [paperPress]); // eslint-disable-line react-hooks/exhaustive-deps
   // Ask about several tabs takes the column beside the page from a panel or the question about one page.
   const tabsAsk = useTabPick((s) => s.open);
   useEffect(() => {
@@ -598,6 +610,12 @@ function OwnBrowser() {
     setPanel(null);
     setImageJob((prev) => (discardJob(prev), null));
     setAskOpen(true);
+  };
+  // Ask about this paper: the Ask box, with the paper to go with the question as a file. Nothing is sent until you ask.
+  const askPaper = (t: BrowserTab, title: string) => {
+    forgetAsk(t.id);
+    pickForAsk(t.id, { text: '', url: t.url, paper: { title } });
+    openAsk();
   };
   const leave = () => setWatching(null);
   const watch = (key: string) => {
@@ -789,6 +807,12 @@ function OwnBrowser() {
         } else if (c.cmd === 'translate') {
           const t = st.current.view?.tabs.find((x) => x.id === c.target);
           if (t) togglePageTranslation(t);
+        } else if (c.cmd === 'show-original') {
+          const t = st.current.view?.tabs.find((x) => x.id === c.target);
+          if (t) showPageOriginal(t);
+        } else if (c.cmd === 'simplify') {
+          // The levels, under the address bar (the desktop menu has no submenus).
+          openChip('simplify');
         } else if (c.cmd === 'translate-text') {
           openTranslateText(c.text, c.url);
         }
@@ -871,8 +895,8 @@ function OwnBrowser() {
       >
         Find in page
       </MenuItem>
-      <MenuItem icon={<Languages size={14} />} disabled={!tab || !canHand} onClick={() => (setMenu(false), tab && (translated ? void showOriginal(tab.id) : openTranslatePopover(tab, prefsNow)))}>
-        {translated ? 'Show original' : 'Translate page…'}
+      <MenuItem icon={<Languages size={14} />} disabled={!tab || !canHand} onClick={() => (setMenu(false), tab && (rewritten ? showPageOriginal(tab) : openTranslatePopover(tab, prefsNow)))}>
+        {rewritten ? 'Show original' : 'Translate page…'}
       </MenuItem>
       <MenuItem icon={<BookOpenText size={14} />} checked={!!tab?.reader} disabled={!canReader} onClick={() => (setMenu(false), tab && void setReader(tab.id, !tab.reader))}>
         Reader view
@@ -1008,6 +1032,8 @@ function OwnBrowser() {
         <ShortcutsPanel onClose={close} />
       ) : panel === 'passwords' ? (
         <PasswordsPanel onClose={close} />
+      ) : panel === 'paper' ? (
+        <PaperModePanel tab={tab} onAsk={askPaper} onClose={close} />
       ) : (
         <BrowserSettingsPanel focusClear={clearAt} focusTranslation={translationAt} focusAds={adsAt} onClose={close} />
       );

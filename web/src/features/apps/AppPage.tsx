@@ -385,7 +385,52 @@ function RunTab({ id, recipe, template, again, given, agents, secrets, starts = 
   );
 }
 
-/** A ready-made app you uninstalled: what it is, in plain terms, to install it again (its past runs are still here). */
+/** The records of an uninstalled app that have a title or a name, as a list to read (a Reading list's papers), with each list as a file. */
+function KeptRecords({ id }: { id: string }) {
+  const [lists, setLists] = useState<{ name: string; count: number; records: Record<string, unknown>[] }[]>([]);
+  useEffect(() => {
+    let on = true;
+    const base = `/api/apps/${enc(id)}/data`;
+    api<{ collections: { name: string; count: number }[] }>(base)
+      .then((r) => Promise.all(r.collections.filter((c) => c.count > 0).map(async (c) => ({ ...c, records: (await api<{ records: Record<string, unknown>[] }>(`${base}/${enc(c.name)}?sort=-createdAt&limit=100`)).records }))))
+      .then((l) => on && setLists(l.filter((c) => c.records.some((r) => r.title || r.name))), () => {});
+    return () => {
+      on = false;
+    };
+  }, [id]);
+  const text = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
+  return lists.map((c) => (
+    <section key={c.name} className="overflow-hidden rounded-2xl border border-line bg-panel">
+      <div className="flex items-center gap-2 px-4 pt-3.5 pb-1.5">
+        <h3 className="flex-1 text-[13px] font-semibold">{c.count === 1 ? 'Still kept: 1 record' : `Still kept: ${c.count} records`}</h3>
+        <a href={`/api/apps/${enc(id)}/data/${enc(c.name)}?format=csv`} className="text-[12.5px] text-fg-3 hover:text-fg">
+          Download CSV
+        </a>
+      </div>
+      <ul className="max-h-[420px] overflow-y-auto pb-1.5" translate="no">
+        {c.records.map((r) => {
+          const url = /^https?:\/\//i.test(text(r.url)) ? text(r.url) : text(r.doi) ? `https://doi.org/${text(r.doi)}` : '';
+          const sub = [text(r.authors), [text(r.venue), text(r.year)].filter(Boolean).join(', '), text(r.project_name) || text(r.project), text(r.status)].filter(Boolean).join(' · ');
+          const title = text(r.title) || text(r.name);
+          return (
+            <li key={text(r.id)} className="px-4 py-1.5">
+              {url ? (
+                <a href={url} target="_blank" rel="noreferrer" className="block text-[13px] leading-snug hover:text-accent">
+                  {title}
+                </a>
+              ) : (
+                <div className="text-[13px] leading-snug">{title}</div>
+              )}
+              {sub && <div className="truncate text-[11.5px] text-fg-3">{sub}</div>}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  ));
+}
+
+/** A ready-made app you uninstalled: what it is, in plain terms, to install it again (its past runs and what it kept are still here). */
 function NotInstalled({ id, t, onInstalled }: { id: string; t: AppTemplate; onInstalled: () => void }) {
   const [agents, setAgents] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -410,6 +455,7 @@ function NotInstalled({ id, t, onInstalled }: { id: string; t: AppTemplate; onIn
           Install
         </Button>
       </div>
+      {t.data && <KeptRecords id={id} />}
       <AppAbout name={t.name} description={t.description} icon={t.icon} color={t.color} category={t.category} origin="Ready-made" summary={summary} translate agents={agents} onAgents={setAgents} block={t.block} />
       <LatestRuns id={id} recipe={t} template />
     </div>

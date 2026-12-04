@@ -1,8 +1,8 @@
 // Passwords for your own browsing (passwords.ts has what they do): the Passwords panel (/browser?panel=passwords, Menu →
-// Passwords), the bar's Save password? and its recovery-key offer, the key chip in the address bar, and the Passwords group
+// Passwords), the bar's Save password? and its recovery-key offer, the Passwords chip in the address bar (one of PageChips'), and the Passwords group
 // of Settings → Browser. A password shows only on a press (Show), through the desktop app; what people saved (sites,
 // usernames, notes) is theirs and is not translated.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Bot, Copy, Eye, EyeOff, FileKey, Fingerprint, KeyRound, Lock, Pencil, Plus, Save, Search, ShieldAlert, ShieldCheck, Sparkles, Trash2, Upload, X } from 'lucide-react';
 import { siteOf, storeName, type ImportCounts, type LoginView, type PendingSignin, type VaultKeyState } from '@shared/passwords';
 import type { BrowserTab } from '@shared/browser';
@@ -558,51 +558,51 @@ export const offersRecovery = (v: VaultKeyState | null) => !!v && passwordsHere(
 
 // ---- the key chip -------------------------------------------------------------------------------------------------------
 
-/** The address bar's key: on a page with a password field and sign-ins saved for its site (or a sign-up form), it fills one. */
-export function KeyChip({ tab }: { tab: BrowserTab }) {
-  const ref = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
-  const fields = usePasswords((s) => s.tabs[tab.id]);
+/**
+ * What the address bar's key offers on this tab: the saved sign-ins of its site (host and port) on a page with a password
+ * field, and a strong password on a sign-up form; null when nothing, and always in a private tab. The chip itself is one
+ * of the page's chips (PageChips.tsx, under the arbiter of chips.ts), of the kind of page.
+ */
+export function useKeyChip(tab: BrowserTab | undefined): { host: string; logins: LoginView[]; canSuggest: boolean } | null {
+  const fields = usePasswords((s) => (tab ? s.tabs[tab.id] : undefined));
   const list = usePasswords((s) => s.list);
   const suggestOn = usePrefs((s) => s.prefs?.passwordsSuggest ?? true);
+  if (!tab || tab.private || !passwordsHere()) return null;
   // The site with its port, as the app reports the tab's fields (not the store's hostOf, which drops www.).
   const host = siteOf(tab.url);
+  if (!fields || fields.host !== host || !fields.password) return null;
   const logins = loginsFor(list, host);
-  if (!passwordsHere() || !fields || fields.host !== host || !fields.password) return null;
-  const canSuggest = fields.signup && suggestOn;
-  if (!logins.length && !canSuggest) return null;
+  const canSuggest = !!fields.signup && suggestOn;
+  return logins.length || canSuggest ? { host, logins, canSuggest } : null;
+}
+
+/** The key chip's list, under the chip or under the padlock: fill one of the site's sign-ins, or suggest a strong password. */
+export function KeyPopover({ tab, anchor, open, onClose }: { tab: BrowserTab; anchor: RefObject<HTMLElement | null>; open: boolean; onClose: () => void }) {
+  const k = useKeyChip(tab);
+  if (!k) return null;
   return (
-    <>
-      <button ref={ref} aria-label="Passwords for this site" title="Passwords for this site" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={cx('ml-0.5 flex h-7 min-w-7 shrink-0 items-center justify-center rounded-lg px-1.5 text-fg-3 hover:bg-bg-3 hover:text-fg', open && 'bg-bg-3 text-fg')}>
-        <KeyRound size={14} />
-      </button>
-      <Popover anchor={ref} open={open} onClose={() => setOpen(false)} align="end" width={300} title={host}>
-        <div className="p-1.5">
-          {logins.map((l) => (
-            <button
-              key={l.id}
-              onClick={() => (setOpen(false), void fillLogin(tab.id, l.id))}
-              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13.5px] hover:bg-bg-2"
-            >
-              <KeyRound size={14} className="shrink-0 text-fg-3" />
-              <span translate="no" className="min-w-0 flex-1 truncate">
-                {l.username || '—'}
-              </span>
-            </button>
-          ))}
-          {canSuggest && (
-            <button onClick={() => (setOpen(false), void suggestPassword(tab.id))} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13.5px] hover:bg-bg-2">
-              <Sparkles size={14} className="shrink-0 text-fg-3" />
-              <span className="min-w-0 flex-1">Suggest a strong password</span>
-            </button>
-          )}
-          <div className="mt-1 border-t border-line px-2.5 pt-2 pb-1 text-[12px] leading-snug text-fg-3">Fills the form; the page’s own button sends it.</div>
-          <button onClick={() => (setOpen(false), go('/browser?panel=passwords'))} className="w-full rounded-lg px-2.5 py-1.5 text-left text-[12.5px] text-accent hover:bg-bg-2">
-            Manage passwords
+    <Popover anchor={anchor} open={open} onClose={onClose} align="end" width={300} title={k.host}>
+      <div className="p-1.5">
+        {k.logins.map((l) => (
+          <button key={l.id} onClick={() => (onClose(), void fillLogin(tab.id, l.id))} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13.5px] hover:bg-bg-2">
+            <KeyRound size={14} className="shrink-0 text-fg-3" />
+            <span translate="no" className="min-w-0 flex-1 truncate">
+              {l.username || '—'}
+            </span>
           </button>
-        </div>
-      </Popover>
-    </>
+        ))}
+        {k.canSuggest && (
+          <button onClick={() => (onClose(), void suggestPassword(tab.id))} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13.5px] hover:bg-bg-2">
+            <Sparkles size={14} className="shrink-0 text-fg-3" />
+            <span className="min-w-0 flex-1">Suggest a strong password</span>
+          </button>
+        )}
+        <div className="mt-1 border-t border-line px-2.5 pt-2 pb-1 text-[12px] leading-snug text-fg-3">Fills the form; the page’s own button sends it.</div>
+        <button onClick={() => (onClose(), go('/browser?panel=passwords'))} className="w-full rounded-lg px-2.5 py-1.5 text-left text-[12.5px] text-accent hover:bg-bg-2">
+          Manage passwords
+        </button>
+      </div>
+    </Popover>
   );
 }
 
@@ -649,7 +649,7 @@ export function PasswordsSettings() {
     <Group title="Passwords" hint="Saved sign-ins for your own browsing, kept in the vault">
       <Row icon={<KeyRound size={16} />} label="Passwords" hint="Search, show, copy, edit, import and check them for breaches" onClick={() => go('/browser?panel=passwords')} />
       <Row icon={<Save size={16} />} label="Offer to save passwords" hint="A bar above the page asks once you sign in on a site" control={<Switch on={prefs?.passwordsSave ?? true} disabled={!prefs} label="Offer to save passwords" onChange={(on) => void savePrefs({ passwordsSave: on })} />} />
-      <Row icon={<Sparkles size={16} />} label="Offer a strong password" hint="On a sign-up form, the key in the address bar suggests one" control={<Switch on={prefs?.passwordsSuggest ?? true} disabled={!prefs} label="Offer a strong password" onChange={(on) => void savePrefs({ passwordsSuggest: on })} />} />
+      <Row icon={<Sparkles size={16} />} label="Offer a strong password" hint="On a sign-up form, the Passwords chip in the address bar suggests one" control={<Switch on={prefs?.passwordsSuggest ?? true} disabled={!prefs} label="Offer a strong password" onChange={(on) => void savePrefs({ passwordsSuggest: on })} />} />
       <Row icon={<Fingerprint size={16} />} label="Passkeys" hint={passkeyWords(passkeys)} />
       <Row
         icon={<Lock size={16} />}

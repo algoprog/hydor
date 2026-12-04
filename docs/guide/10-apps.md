@@ -123,7 +123,7 @@ Each edition asks the helper model about twenty quick questions and searches the
 
 ### Install or uninstall a ready-made app
 
-A ready-made app you don't use can go: open it, then **More** (⋯) → **Uninstall**, and confirm. It leaves **Your apps**, agents stop running it in your sessions, and it waits under **Ready-made apps to install** on the Apps page. Its runs stay.
+A ready-made app you don't use can go: open it, then **More** (⋯) → **Uninstall**, and confirm. It leaves **Your apps**, agents stop running it in your sessions, and it waits under **Ready-made apps to install** on the Apps page. Its runs stay, and so does what it kept (the Reading list’s papers, say): its page shows **Still kept** with how many records, their list and **Download CSV**.
 
 To have it back, click its card there. A card shows what it is before anything changes: what it does, **What it asks you** (the optional questions marked), **What you get**, **How it works** in plain words, and **Agents can use it**, with a switch. **Install** puts it back among your apps and opens it. Its own page says "You uninstalled it", with **Install** too.
 
