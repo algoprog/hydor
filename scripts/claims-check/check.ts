@@ -157,7 +157,7 @@ function report() {
 
 async function main() {
   await service.refreshTaxonomy().catch(() => {});
-  const todo = SET.filter((i) => !done[i.id]?.label && !(done[i.id]?.stopped && done[i.id].stopped !== 'search failed'));
+  const todo = SET.filter((i) => !done[i.id]?.label);
   let next = 0;
   let halted = '';
   const worker = async () => {
@@ -177,7 +177,7 @@ async function main() {
       console.log(`${it.id} ${it.expected.padEnd(12)} -> ${r.label ?? `not run (${r.stopped})`} $${cost.toFixed(3)}`);
     }
   };
-  await Promise.all([worker(), worker(), worker()]);
+  await Promise.all(Array.from({ length: Number(process.env.WORKERS ?? 3) }, () => worker()));
   (done as Record<string, unknown>).__cost = cost;
   fs.writeFileSync(RESULTS, JSON.stringify(done));
   if (halted) console.log(`\nstopped: ${halted}`);
