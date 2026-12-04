@@ -8,7 +8,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { FastifyRequest } from 'fastify';
-import { adListsToUse, BROWSING_KEY, BROWSING_PROFILE, defaultAdLists, GROUP_COLORS, isOptionalAdList, isTranslateLang, matchShortcut, PAGE_ZOOMS, READER_DEFAULTS, SEARCH_ENGINES, SEARCH_SHORTCUTS, SLEEP_AFTER_MINUTES, type BrowserGroup, type BrowserPermissionAsk, type BrowserTab, type BrowserView, type BrowsingPrefs, type ReaderPrefs, type SearchEngine, type SearchShortcut } from '../../shared/browser.ts';
+import { adListsToUse, BROWSING_KEY, BROWSING_PROFILE, defaultAdLists, GROUP_COLORS, isOptionalAdList, isTranslateLang, langName, matchShortcut, PAGE_ZOOMS, READER_DEFAULTS, SEARCH_ENGINES, SEARCH_SHORTCUTS, SLEEP_AFTER_MINUTES, type BrowserGroup, type BrowserPermissionAsk, type BrowserTab, type BrowserView, type BrowsingPrefs, type ReaderPrefs, type SearchEngine, type SearchShortcut } from '../../shared/browser.ts';
 import { isConfidential } from '../../shared/confidential.ts';
 import { DEFAULT_OFFER, keptDefaultOffer, noteNever, noteShown, noteUse } from '../../shared/default-offer.ts';
 import { SEEN_LEVELS, type SeenLevel } from '../../shared/seen.ts';
@@ -33,6 +33,9 @@ import { ReaderViews, readerRoutes } from './reader-view.ts';
 import { ReadingJobs } from './reading/job.ts';
 import { ReadingModes, readingRoutes, type ReadingModeTab } from './reading/routes.ts';
 import { HardWords } from './reading/terms.ts';
+import { Quizzes } from './reading/quiz.ts';
+import { quizRoutes } from './reading/quiz-routes.ts';
+import { setCardOpener } from '../study/open.ts';
 import { Papers } from './reading/paper.ts';
 import { paperRoutes } from './reading/paper-routes.ts';
 import { FormOffers } from './forms-offer.ts';
@@ -1309,6 +1312,15 @@ export function browsingRoutes(d: Deps) {
   readerRoutes(d, readers, (tab, on, change) => modes.readerView(tab as ReadingModeTab, on, change));
   translateRoutes(d, translations, (tab: ReadingModeTab, change) => modes.changingWords(tab, change));
   readingRoutes(d, modes);
+  // Quiz me on this page: cards and questions from the article, kept for the page until it goes (reading/quiz.ts).
+  const quizzes = new Quizzes(jobs, { langName });
+  quizRoutes(d, quizzes);
+  // Open the page a card came from (the Study page's Open the page), marking its words for a moment (reading/quiz.ts).
+  setCardOpener(async (url, words) => {
+    const t = await go(await browsing(false), url, { newTab: true });
+    await t.waitLoad(8000).catch(() => {});
+    return words.quote ? quizzes.showWords(t as never, words) : false;
+  });
   // Paper mode: a page that is a paper gets the Paper chip; its panel looks it up and keeps it (reading/paper.ts).
   const papers = new Papers(db, () => browserOf(BROWSING_KEY)?.tabs ?? [], {
     never: () => browsingPrefs(db).paperNeverSites,
@@ -1599,6 +1611,7 @@ export function browsingRoutes(d: Deps) {
     readers.seen(view);
     translations.seen(view);
     jobs.seen(view);
+    quizzes.seen(view);
     words.forget(new Set(view.tabs.map((t) => t.id)));
     papers.seen(view);
     shops.seen(view);

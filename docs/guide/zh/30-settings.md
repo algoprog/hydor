@@ -43,6 +43,9 @@
 - [**通知此设备**](/settings?s=notifications&find=Notify%20this%20device)：会话完成、失败或需要你回复时发出通知，即使应用已关闭。
 - [**声音**](/settings?s=notifications&find=Sound)：应用打开时，每条通知都会响起简短的提示音。
 - [**发送测试**](/settings?s=notifications&find=Send%20a%20test)：现在向这台设备发送一条通知。
+- [**待复习的卡片**](/settings?s=notifications&find=Cards%20to%20review)：每天在你设定的时间提醒一次，前提是学习页面上至少有 5 张卡片待复习。
+- [**提醒时间**](/settings?s=notifications&find=Reminder%20hour)：卡片提醒可能出现的时间（几点）。
+- [**每天的新卡片**](/settings?s=notifications&find=New%20cards%20a%20day)：学习页面每天最多向你展示的新卡片数。
 
 ### 在手机上使用
 

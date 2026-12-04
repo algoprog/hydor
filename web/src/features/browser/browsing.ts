@@ -22,6 +22,7 @@ import {
 } from '@shared/browser';
 import type { PageHighlight } from '@shared/highlights';
 import type { CitedSort, PaperCited, PaperPanel, PaperSaved, SimplifyLevel } from '@shared/reading';
+import type { QuizAsk, QuizState } from '@shared/study';
 import { api, del, enc, patch, post } from '../../lib/api';
 import { machineId } from '../../lib/machine';
 import { openFile, openSession } from '../../lib/nav';
@@ -187,6 +188,18 @@ export const citedBy = (id: string, sort: CitedSort) => post<PaperCited>(`${pape
 export const savePaper = (id: string, o: { project?: string | null; pdf?: boolean | 'open'; agents?: boolean; work?: string }) => post<PaperSaved>(`${paperPath(id)}/save`, o);
 /** The paper written to a file, for a question about it. */
 export const paperFile = (id: string) => post<{ path: string; name: string; title: string }>(`${paperPath(id)}/file`);
+
+// ---- Quiz me on this page (server/browser/reading/quiz.ts): all throw with the server's words ------------------------------
+
+const quizPath = (id: string) => `/api/browser/browsing/tabs/${enc(id)}/quiz`;
+/** Starts cards and questions from the tab's article; the progress is the tab's `reading`. */
+export const startQuiz = (id: string, ask: QuizAsk = {}) => post<{ view: BrowserView; quiz: QuizState }>(quizPath(id), ask).then((r) => (takeView(r.view), r.quiz));
+/** Where it is on this page, and what it made. */
+export const quizOf = (id: string) => api<QuizState>(quizPath(id));
+/** Stops it and forgets what it made. */
+export const stopQuiz = (id: string) => del<{ view: BrowserView }>(quizPath(id)).then((r) => takeView(r.view));
+/** Marks an item's passage in the page for a moment. */
+export const showQuizItem = (tab: string, id: string) => post<{ shown: boolean }>(`${quizPath(tab)}/show`, { id });
 
 /** Words translated (the right-click menu's Translate “…”): the text, the language it was in when found, and the model that did it. Throws with the server's words. */
 export const translateText = (text: string, to?: string) => post<{ text: string; from?: string; model: string }>('/api/browser/browsing/translate', { text, ...(to ? { to } : {}) });

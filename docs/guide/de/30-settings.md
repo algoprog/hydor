@@ -43,6 +43,9 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 - [**Dieses Gerät benachrichtigen**](/settings?s=notifications&find=Notify%20this%20device): Eine Benachrichtigung, wenn eine Sitzung endet, fehlschlägt oder deine Antwort braucht – auch bei geschlossener App.
 - [**Ton**](/settings?s=notifications&find=Sound): Ein kurzer Ton bei jeder Benachrichtigung, während die App geöffnet ist.
 - [**Testbenachrichtigung senden**](/settings?s=notifications&find=Send%20a%20test): Jetzt eine Benachrichtigung an dieses Gerät senden.
+- [**Karten zum Wiederholen**](/settings?s=notifications&find=Cards%20to%20review): Einmal am Tag zu deiner Uhrzeit eine Benachrichtigung, wenn mindestens 5 Karten auf der Lernen-Seite warten.
+- [**Uhrzeit der Erinnerung**](/settings?s=notifications&find=Reminder%20hour): Die Uhrzeit, zu der die Kartenerinnerung kommen darf.
+- [**Neue Karten pro Tag**](/settings?s=notifications&find=New%20cards%20a%20day): Die meisten neuen Karten, die dir die Lernen-Seite pro Tag zeigt.
 
 ### Auf dem Handy nutzen
 

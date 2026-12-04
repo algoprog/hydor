@@ -75,6 +75,7 @@ import { PaperModePanel, usePaperUI } from './Paper';
 import { FormsPanel, pressForms, useFormsUI } from './Forms';
 import { SeenPanel, useSeenUI } from './Seen';
 import { pressCheck, ShopCheckPanel, useCheckUI } from './ShopCheck';
+import { pressQuiz, QuizPanel, useQuizUI } from './Quiz';
 import { TweakPanel } from './TweakPanel';
 import { useTweakUI } from './tweaks';
 import { toggleBookmark } from './BookmarkBar';
@@ -160,9 +161,9 @@ import { noteDefaultOffer, useDefaultBrowserState } from './defaultBrowser';
 import { TabMenu } from './TabStrip';
 import { hostOf, listenBrowser, loadBrowser, useBrowser } from './store';
 
-type PanelId = 'seen' | 'adblock' | 'import' | 'bookmarks' | 'later' | 'watches' | 'extensions' | 'downloads' | 'grab' | 'permissions' | 'history' | 'highlights' | 'passwords' | 'settings' | 'shortcuts' | 'paper' | 'check' | 'tweak' | 'give' | 'chats' | 'forms';
+type PanelId = 'seen' | 'adblock' | 'import' | 'bookmarks' | 'later' | 'watches' | 'extensions' | 'downloads' | 'grab' | 'permissions' | 'history' | 'highlights' | 'passwords' | 'settings' | 'shortcuts' | 'paper' | 'check' | 'tweak' | 'give' | 'chats' | 'forms' | 'quiz';
 const isPanel = (v: unknown): v is PanelId =>
-  v === 'seen' || v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'watches' || v === 'extensions' || v === 'downloads' || v === 'grab' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'passwords' || v === 'settings' || v === 'shortcuts' || v === 'paper' || v === 'check' || v === 'tweak' || v === 'give' || v === 'chats' || v === 'forms';
+  v === 'seen' || v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'watches' || v === 'extensions' || v === 'downloads' || v === 'grab' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'passwords' || v === 'settings' || v === 'shortcuts' || v === 'paper' || v === 'check' || v === 'tweak' || v === 'give' || v === 'chats' || v === 'forms' || v === 'quiz';
 /** The watch a note led to, from the address (?watch=), which is then used up. */
 function takeMarked(p: URLSearchParams) {
   const id = p.get('watch');
@@ -671,6 +672,16 @@ function OwnBrowser() {
     setImageJob((prev) => (discardJob(prev), null));
     openPanel('check');
   }, [checkPress]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Quiz me on this page (the right-click menu, the reader's Aa panel) and Make cards (highlights) open the Quiz column.
+  const quizPress = useQuizUI((s) => s.at);
+  const quizBefore = useRef(quizPress);
+  useEffect(() => {
+    if (quizPress === quizBefore.current) return;
+    quizBefore.current = quizPress;
+    setClearAt(false);
+    setImageJob((prev) => (discardJob(prev), null));
+    openPanel('quiz');
+  }, [quizPress]); // eslint-disable-line react-hooks/exhaustive-deps
   // Ask about several tabs takes the column beside the page from a panel or the question about one page.
   const tabsAsk = useTabPick((s) => s.open);
   useEffect(() => {
@@ -920,6 +931,10 @@ function OwnBrowser() {
         } else if (c.cmd === 'simplify') {
           // The levels, under the address bar (the desktop menu has no submenus).
           openChip('simplify');
+        } else if (c.cmd === 'quiz') {
+          const t = st.current.view?.tabs.find((x) => x.id === c.target);
+          // Nothing of a private tab is read or sent (the desktop app has no such item there either).
+          if (t && !t.private) pressQuiz(t);
         } else if (c.cmd === 'translate-text') {
           openTranslateText(c.text, c.url);
         } else if (c.cmd === 'serp-site') {
@@ -1161,6 +1176,8 @@ function OwnBrowser() {
         <SeenPanel tab={tab} onClose={close} />
       ) : panel === 'check' ? (
         <ShopCheckPanel tab={tab} onClose={close} />
+      ) : panel === 'quiz' ? (
+        <QuizPanel tab={tab} onClose={close} />
       ) : panel === 'tweak' ? (
         <TweakPanel tab={tab} onClose={close} />
       ) : (

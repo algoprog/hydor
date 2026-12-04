@@ -9,6 +9,7 @@ import type { SessionExtra, SessionNote } from '@shared/features';
 import type { SidebarTool } from '@shared/sidebar';
 import type { SessionSummary, ToolCategory, ToolInfo, ToolItem } from '@shared/types';
 import { answersFeature } from './answers/feature';
+import { studyFeature } from './study/feature';
 import { appsFeature } from './apps/feature';
 import { arenaFeature } from './arena/feature';
 import { assistantsFeature } from './assistants/feature';
@@ -180,6 +181,7 @@ export const features = (): WebFeature[] =>
     assistantsFeature,
     appsFeature,
     answersFeature,
+    studyFeature,
     skillpackFeature,
     customFeature,
     guidelinesFeature,

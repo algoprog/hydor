@@ -301,7 +301,11 @@ async function main() {
         assert.equal(ruleFor(m, `${base}/abc/${r}`).level, 'refuse', `${m} ${r}`);
       }
       const view = (await app.inject({ method: 'GET', url: `${base}/tab1/reading` })).json();
-      assert.deepEqual(view, { article: true, original: false });
+      assert.deepEqual(view, { article: true, video: false, original: false });
+      const here = tab.url;
+      tab.url = 'https://www.youtube.com/watch?v=abc123xyz';
+      assert.equal((await app.inject({ method: 'GET', url: `${base}/tab1/reading` })).json().video, true, 'a YouTube watch page says so: Quiz me reads its captions');
+      tab.url = here;
       assert.equal(await call('POST', `${base}/tab1/simplify`, { level: 'plain' }), 200);
       assert.equal((await app.inject({ method: 'GET', url: `${base}/tab1/reading` })).json().original, true);
       assert.equal(await call('DELETE', `${base}/tab1/simplify`), 200);
