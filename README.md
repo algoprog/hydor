@@ -342,7 +342,8 @@ On a Mac, the app puts the command on your PATH by itself.
   highlights that are still there when you come back, **Tell me when…** watches on any part of a page with price and
   back-in-stock alerts on your phone, a right click on a picture to copy or translate its text, remove its background
   or make it larger on your computer, **Download everything** on a page (filtered by type, size and picture size, as a
-  job you can pause), bookmarks and history brought in from your other browsers, Chrome extensions, the default browser
+  job you can pause), **Fill this form** from your profile, notes and documents (each answer with its source, consent,
+  identity numbers, salary and the like left to you, and never submitted), bookmarks and history brought in from your other browsers, Chrome extensions, the default browser
   of your computer if you want it (links from your mail open in a new tab), and a page you can hand to an agent, to ask
   about or to work on in your sign-in, with a stop before it sends or deletes anything
   ([the browser](docs/guide/07-web.md)).

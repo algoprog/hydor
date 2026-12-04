@@ -232,7 +232,7 @@ Inutile de savoir où se trouve une option : tapez ce que vous voulez dans le c
 - [**Navigateur par défaut**](/settings?s=browser&find=Default%20browser) : Indique si Hydor est le navigateur par défaut de votre ordinateur, pour que les liens de votre messagerie et d’autres apps s’ouvrent dans un onglet ici, avec Définir par défaut (app de bureau).
 - [**Favoris**](/settings?s=browser&find=Bookmarks) : Les vôtres, avec ceux des autres navigateurs de cet ordinateur.
 - [**Extensions**](/settings?s=browser&find=Extensions) : Extensions Chrome, dans l’app de bureau.
-- [**Paramètres du navigateur**](/settings?s=browser&find=Browser%20settings) : Page d’accueil, moteur de recherche, raccourcis de recherche, résultats de recherche (sites à masquer ou à afficher en premier, aperçus IA, résultats sponsorisés), zoom de page, vérification de l’orthographe, traduction, pages sombres, mise en veille des onglets inutilisés, les sites sans la pastille Article, bloqueur de publicités avec ses listes de filtres, les langues et les sites où les publicités sont autorisées, historique et effacement de ce qu’il a conservé.
+- [**Paramètres du navigateur**](/settings?s=browser&find=Browser%20settings) : Home page, search engine, search shortcuts, search results (sites to hide or show first, AI overviews, sponsored results), page zoom, spell checking, translation, dark pages, putting unused tabs to sleep, the sites without the Paper chip or the Fill this form chip, ad blocker with its filter lists, languages and sites where ads are allowed, history and clearing what it kept.
 
 ### Utilisation de l’ordinateur
 

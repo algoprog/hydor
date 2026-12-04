@@ -45,6 +45,49 @@ export const UNSUPPORTED_WHY: Record<FormUnsupported, string> = {
   other: 'This kind of field is not filled yet.',
 };
 
+/** Why a question is left to you, or an answer not typed: shown beside it in the column, and translated there. */
+export const FORM_WHY = {
+  notSaid: 'Your things do not say.',
+  nothingFits: 'Nothing in your profile, notes or documents fits this.',
+  left: 'Left for an agent session, which is not here yet.',
+  holds: 'It already holds something.',
+  noName: 'The page gives this field no name.',
+  changed: 'The page changed since the form was read: read it again',
+  redrawn: 'The page has drawn this field again: read the form once more.',
+  notTaken: 'The page did not take what was typed.',
+  invalid: 'The page says what was typed does not fit the field: look at it.',
+  fixed: 'The field cannot be changed.',
+  notTyped: 'This kind of field is not typed into.',
+  noFocus: 'The field would not take the focus.',
+  notDate: 'This is not a date field.',
+  notList: 'This is not a list to pick from.',
+  choiceGone: 'The choice is no longer in the list.',
+  yoursToTick: 'This choice is yours to tick.',
+  choiceMissing: 'The choice is no longer there.',
+  unknown: 'Unknown step.',
+  notFilled: 'This kind of field is not filled.',
+  notAmong: 'The answer is not among the choices.',
+  noAnswer: 'There was no answer.',
+  notYesNo: 'The answer is neither yes nor no.',
+  notNumber: 'The answer is not a number.',
+  numberRange: 'The number is outside what the field allows.',
+  notWholeDate: 'The answer is not a whole date.',
+  dateRange: 'The date is outside what the field allows.',
+  notEmail: 'The answer is not an email address.',
+  notPhone: 'The answer is not a phone number.',
+  notAddress: 'The answer is not a web address.',
+  tooLong: 'The answer is longer than the field allows.',
+  format: 'The answer does not have the format the field asks for.',
+  notWritten: 'The answer is not written that way in the source.',
+  numberNotWritten: 'The number is not written in the source.',
+  dateNotWritten: 'The date is not written in the source.',
+  otherNumber: 'The answer has a number the source does not.',
+  nothingShared: 'The answer shares nothing with its source.',
+  noSource: 'It names no source it was given.',
+  noQuote: 'Its quote is not in the source.',
+} as const;
+
+
 export interface FormQuestion {
   /** q1, q2… in the order of the page. */
   id: string;

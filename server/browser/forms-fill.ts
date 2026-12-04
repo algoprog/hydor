@@ -6,7 +6,7 @@
 // There is no path that presses a button, a submit or image input, or a link, and no key is ever pressed. While it
 // types, the page cannot submit a form by itself either (a list that sends its form when changed, say). Every field is
 // read back; one that did not take is yours.
-import type { FormFieldKind } from '../../shared/page-forms.ts';
+import { FORM_WHY, type FormFieldKind } from '../../shared/page-forms.ts';
 import type { FormTab } from './forms.ts';
 import type { Value } from './forms-verify.ts';
 
@@ -22,8 +22,6 @@ export interface FillItem {
 
 export type Filled = { ok: true } | { ok: false; why: string };
 
-const GONE = 'The page has drawn this field again: read the form once more.';
-const NOT_TAKEN = 'The page did not take what was typed.';
 
 // String.raw: this is page code, not ours. One function that does one named thing to one kept control.
 const PAGE = String.raw`(function (o) {
@@ -52,37 +50,37 @@ const PAGE = String.raw`(function (o) {
     if (e.tagName === 'SELECT') return { text: e.selectedOptions[0] ? clean(e.selectedOptions[0].label || e.selectedOptions[0].text) : '' };
     return { text: String(e.value), valid: !e.validity || !(e.validity.patternMismatch || e.validity.typeMismatch || e.validity.badInput) };
   }
-  if (!els.every(usable)) return { why: 'The field cannot be changed.' };
+  if (!els.every(usable)) return { why: 'fixed' };
   if (!o.replace && holds()) return { why: 'kept' };
   if (o.op === 'focus') {
-    if (!TYPED[kind(e)]) return { why: 'This kind of field is not typed into.' };
+    if (!TYPED[kind(e)]) return { why: 'notTyped' };
     e.scrollIntoView({ block: 'center', inline: 'nearest' });
     e.focus();
     var a = document.activeElement;
     while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
-    if (a !== e) return { why: 'The field would not take the focus.' };
+    if (a !== e) return { why: 'noFocus' };
     try { e.select(); } catch (x) {}
     return { ok: true };
   }
-  if (o.op === 'clear') { if (!TYPED[kind(e)]) return { why: 'This kind of field is not typed into.' }; setValue(e, ''); tell(e); return { ok: true }; }
+  if (o.op === 'clear') { if (!TYPED[kind(e)]) return { why: 'notTyped' }; setValue(e, ''); tell(e); return { ok: true }; }
   if (o.op === 'blur') { if (document.activeElement === e) e.blur(); return { ok: true }; }
   if (o.op === 'date') {
-    if (kind(e) !== 'date') return { why: 'This is not a date field.' };
+    if (kind(e) !== 'date') return { why: 'notDate' };
     e.focus(); setValue(e, o.value); tell(e); e.blur();
     return { ok: true };
   }
   if (o.op === 'select') {
-    if (e.tagName !== 'SELECT' || e.multiple) return { why: 'This is not a list to pick from.' };
+    if (e.tagName !== 'SELECT' || e.multiple) return { why: 'notList' };
     var opt = Array.prototype.filter.call(e.options, function (x) { return !x.disabled && clean(x.label || x.text).slice(0, 120) === o.label; })[0];
-    if (!opt) return { why: 'The choice is no longer in the list.' };
+    if (!opt) return { why: 'choiceGone' };
     e.focus(); opt.selected = true; tell(e); e.blur();
     return { ok: true };
   }
   if (o.op === 'tick') {
     // Only native boxes and radio buttons, and never one inside a link or a button.
-    if (!els.every(box) || els.some(function (x) { return x.closest('a[href], button, [role=button], [role=link]'); })) return { why: 'This choice is yours to tick.' };
+    if (!els.every(box) || els.some(function (x) { return x.closest('a[href], button, [role=button], [role=link]'); })) return { why: 'yoursToTick' };
     var want = o.picks;
-    if (want.some(function (k) { return !els[k]; })) return { why: 'The choice is no longer there.' };
+    if (want.some(function (k) { return !els[k]; })) return { why: 'choiceMissing' };
     els.forEach(function (x, k) {
       var on = want.indexOf(k) >= 0;
       if (kind(x) === 'radio') { if (on && !x.checked) x.click(); }
@@ -90,7 +88,7 @@ const PAGE = String.raw`(function (o) {
     });
     return { ok: true };
   }
-  return { why: 'Unknown step.' };
+  return { why: 'unknown' };
 })`;
 
 /**
@@ -136,7 +134,9 @@ export async function fillFields(tab: FormTab, token: string, items: FillItem[],
   const out = new Map<string, Filled>();
   if (!items.length) return out;
   const run = <T = Step>(op: string, item: FillItem, more: Record<string, unknown> = {}) => tab.evaluate<T>(`${PAGE}(${JSON.stringify({ op, token, i: item.control, replace: !!o.replace, ...more })})`);
-  const said = (why: string): Filled => ({ ok: false, why: why === 'gone' ? GONE : why === 'kept' ? 'It already holds something.' : why });
+  // The page's code says why by a key; the words are here.
+  const words: Record<string, string> = { ...FORM_WHY, gone: FORM_WHY.redrawn, kept: FORM_WHY.holds };
+  const said = (why: string): Filled => ({ ok: false, why: words[why] ?? why });
   const typed: FillItem[] = [];
   await tab.evaluateMain(HOLD).catch(() => {});
   try {
@@ -157,11 +157,11 @@ export async function fillFields(tab: FormTab, token: string, items: FillItem[],
             else await run('clear', item);
             await run('blur', item);
           }
-        } else r = { why: 'This kind of field is not filled.' };
-        if (!r.ok) out.set(item.q, said(r.why ?? NOT_TAKEN));
+        } else r = { why: FORM_WHY.notFilled };
+        if (!r.ok) out.set(item.q, said(r.why ?? FORM_WHY.notTaken));
         else typed.push(item);
       } catch (e) {
-        out.set(item.q, { ok: false, why: /context|navigat/i.test((e as Error).message) ? GONE : NOT_TAKEN });
+        out.set(item.q, { ok: false, why: /context|navigat/i.test((e as Error).message) ? FORM_WHY.redrawn : FORM_WHY.notTaken });
       }
     }
     // A page that clears or rewrites a field does it a moment later.
@@ -169,8 +169,8 @@ export async function fillFields(tab: FormTab, token: string, items: FillItem[],
     for (const item of typed) {
       const read = await run('read', item).catch((): Step => ({ why: 'gone' }));
       if (read.why) out.set(item.q, said(read.why));
-      else if (!took(item, read)) out.set(item.q, { ok: false, why: NOT_TAKEN });
-      else if (read.valid === false) out.set(item.q, { ok: false, why: 'The page says what was typed does not fit the field: look at it.' });
+      else if (!took(item, read)) out.set(item.q, { ok: false, why: FORM_WHY.notTaken });
+      else if (read.valid === false) out.set(item.q, { ok: false, why: FORM_WHY.invalid });
       else out.set(item.q, { ok: true });
     }
   } finally {

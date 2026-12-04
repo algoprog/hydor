@@ -3,7 +3,7 @@
 // the field's; a number, date or text must fit what the field asks; an address or number must be written that way in the
 // source. What fails is shown as Unverified (Use it types it anyway) or left to you, never typed on the model's word.
 import vm from 'node:vm';
-import type { FormMark, FormSource } from '../../shared/page-forms.ts';
+import { FORM_WHY, type FormMark, type FormSource } from '../../shared/page-forms.ts';
 import { plain } from '../memory/provenance.ts';
 import { MAX_CHOICES, type Asked, type Fact } from './forms-ask.ts';
 
@@ -95,42 +95,42 @@ export function fitValue(a: Asked, raw: unknown): { value: Value } | { why: stri
   if (q.kind === 'checkboxes') {
     const list = (Array.isArray(raw) ? raw : typeof raw === 'string' ? raw.split(/\s*[|;,]\s*/) : []).map(String).filter((s) => s.trim());
     const picks = list.map((s) => choiceOf(options, s));
-    if (!list.length || picks.some((p) => p < 0)) return { why: 'The answer is not among the choices.' };
+    if (!list.length || picks.some((p) => p < 0)) return { why: FORM_WHY.notAmong };
     const unique = [...new Set(picks)].sort((x, y) => x - y);
     return { value: { text: unique.map((p) => options[p]).join(', '), picks: unique } };
   }
-  if (typeof raw !== 'string' && typeof raw !== 'number' && typeof raw !== 'boolean') return { why: 'There was no answer.' };
+  if (typeof raw !== 'string' && typeof raw !== 'number' && typeof raw !== 'boolean') return { why: FORM_WHY.noAnswer };
   let s = String(raw).trim();
-  if (!s) return { why: 'There was no answer.' };
+  if (!s) return { why: FORM_WHY.noAnswer };
   if (q.kind === 'select' || q.kind === 'radio') {
     const p = choiceOf(options, s);
-    return p < 0 ? { why: 'The answer is not among the choices.' } : { value: { text: options[p], picks: [p] } };
+    return p < 0 ? { why: FORM_WHY.notAmong } : { value: { text: options[p], picks: [p] } };
   }
   if (q.kind === 'checkbox') {
-    if (!YES.test(s) && !NO.test(s)) return { why: 'The answer is neither yes nor no.' };
+    if (!YES.test(s) && !NO.test(s)) return { why: FORM_WHY.notYesNo };
     return { value: { text: YES.test(s) ? 'yes' : 'no' } };
   }
   if (q.kind !== 'textarea') s = s.replace(/\s*[\r\n]+\s*/g, ' ');
   if (q.kind === 'number') {
     s = s.replace(/(\d)[ ,](?=\d{3}\b)/g, '$1');
-    if (!/^-?\d+(\.\d+)?$/.test(s)) return { why: 'The answer is not a number.' };
-    if ((c.min && Number(s) < Number(c.min)) || (c.max && Number(s) > Number(c.max))) return { why: 'The number is outside what the field allows.' };
+    if (!/^-?\d+(\.\d+)?$/.test(s)) return { why: FORM_WHY.notNumber };
+    if ((c.min && Number(s) < Number(c.min)) || (c.max && Number(s) > Number(c.max))) return { why: FORM_WHY.numberRange };
   }
   if (q.kind === 'date') {
-    if (!date(s)) return { why: 'The answer is not a whole date.' };
-    if ((c.min && date(c.min) && s < c.min) || (c.max && date(c.max) && s > c.max)) return { why: 'The date is outside what the field allows.' };
+    if (!date(s)) return { why: FORM_WHY.notWholeDate };
+    if ((c.min && date(c.min) && s < c.min) || (c.max && date(c.max) && s > c.max)) return { why: FORM_WHY.dateRange };
   }
-  if (q.kind === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) return { why: 'The answer is not an email address.' };
-  if (q.kind === 'tel' && !(/^[+\d][\d\s()./-]*(\s*(x|ext\.?)\s*\d+)?$/i.test(s) && s.replace(/\D/g, '').length >= 5)) return { why: 'The answer is not a phone number.' };
+  if (q.kind === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) return { why: FORM_WHY.notEmail };
+  if (q.kind === 'tel' && !(/^[+\d][\d\s()./-]*(\s*(x|ext\.?)\s*\d+)?$/i.test(s) && s.replace(/\D/g, '').length >= 5)) return { why: FORM_WHY.notPhone };
   if (q.kind === 'url') {
     if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = `https://${s}`;
-    if (!/^https?:\/\/[^\s/]+\.[^\s/]+/i.test(s)) return { why: 'The answer is not a web address.' };
+    if (!/^https?:\/\/[^\s/]+\.[^\s/]+/i.test(s)) return { why: FORM_WHY.notAddress };
   }
   if (c.maxlength && s.length > c.maxlength) {
-    if (q.kind !== 'textarea') return { why: 'The answer is longer than the field allows.' };
+    if (q.kind !== 'textarea') return { why: FORM_WHY.tooLong };
     s = cutAtSentence(s, c.maxlength);
   }
-  if (['text', 'tel', 'email', 'url'].includes(q.kind) && !fitsPattern(c.pattern, s)) return { why: 'The answer does not have the format the field asks for.' };
+  if (['text', 'tel', 'email', 'url'].includes(q.kind) && !fitsPattern(c.pattern, s)) return { why: FORM_WHY.format };
   return { value: { text: s } };
 }
 
@@ -153,7 +153,7 @@ export function backing(a: Asked, value: Value, fact: Fact, quote: string): { ma
   const s = value.text;
   if (q.kind === 'select' || q.kind === 'radio' || q.kind === 'checkboxes') return { mark: (value.picks ?? []).every((p) => holds(text, q.options![p])) ? 'found' : 'drafted' };
   if (q.kind === 'checkbox') return { mark: 'drafted' };
-  const notThere = { why: 'The answer is not written that way in the source.' };
+  const notThere = { why: FORM_WHY.notWritten };
   if (q.kind === 'email') return text.toLowerCase().includes(s.toLowerCase()) ? { mark: 'found' } : notThere;
   if (q.kind === 'url') return text.toLowerCase().includes(address(s)) ? { mark: 'found' } : notThere;
   if (q.kind === 'tel') {
@@ -162,19 +162,19 @@ export function backing(a: Asked, value: Value, fact: Fact, quote: string): { ma
   }
   // A number or a date is only ever one the source writes: one worked out from another (a day later, years counted from
   // a date) is shown as Unverified, not typed.
-  if (q.kind === 'number') return new RegExp(`(?<![\\d.])${s.replace('.', '\\.')}(?![\\d]|\\.\\d)`).test(text.replace(/(\d),(?=\d{3}\b)/g, '$1')) ? { mark: 'found' } : { why: 'The number is not written in the source.' };
-  if (q.kind === 'date') return dateWritten(s, text) ? { mark: 'found' } : { why: 'The date is not written in the source.' };
+  if (q.kind === 'number') return new RegExp(`(?<![\\d.])${s.replace('.', '\\.')}(?![\\d]|\\.\\d)`).test(text.replace(/(\d),(?=\d{3}\b)/g, '$1')) ? { mark: 'found' } : { why: FORM_WHY.numberNotWritten };
+  if (q.kind === 'date') return dateWritten(s, text) ? { mark: 'found' } : { why: FORM_WHY.dateNotWritten };
   if (holds(text, s)) return { mark: 'found' };
   // A number of three digits or more that the source does not have was made up.
   const numbers = s.match(/\d{3,}/g) ?? [];
-  if (numbers.some((n) => !digits(text).includes(n))) return { why: 'The answer has a number the source does not.' };
+  if (numbers.some((n) => !digits(text).includes(n))) return { why: FORM_WHY.otherNumber };
   if (q.kind === 'textarea') return { mark: 'drafted' };
   const all = plain(s).split(' ').filter(Boolean);
   const long = all.filter((w) => w.length > 1 || UNSPACED.test(w));
   // An answer of single letters ("O+", a middle initial) is looked for in the quote alone.
   const words = long.length ? long : all;
   const said = ` ${plain(long.length ? `${text}\n${quote}` : quote)} `;
-  return words.some((w) => said.includes(UNSPACED.test(w) ? w : ` ${w}`)) ? { mark: 'drafted' } : { why: 'The answer shares nothing with its source.' };
+  return words.some((w) => said.includes(UNSPACED.test(w) ? w : ` ${w}`)) ? { mark: 'drafted' } : { why: FORM_WHY.nothingShared };
 }
 
 interface Reply {
@@ -210,7 +210,7 @@ export function verifyAnswers(reply: unknown, asked: Asked[], facts: Fact[]): Ma
   for (const a of asked) {
     const given = answers.find((x) => idOf(x) === a.q.id);
     if (!given || given.value === null || given.value === undefined || given.value === '') {
-      out.set(a.q.id, { state: 'needs', why: 'Your things do not say.' });
+      out.set(a.q.id, { state: 'needs', why: FORM_WHY.notSaid });
       continue;
     }
     const fit = fitValue(a, given.value);
@@ -221,12 +221,12 @@ export function verifyAnswers(reply: unknown, asked: Asked[], facts: Fact[]): Ma
     const fact = byId.get(String(given.ref ?? '').replace(/[[\]\s]/g, '').toLowerCase());
     const quote = typeof given.quote === 'string' ? given.quote.trim().slice(0, 300) : '';
     if (!fact) {
-      out.set(a.q.id, { state: 'unverified', value: fit.value, mark: 'drafted', why: 'It names no source it was given.' });
+      out.set(a.q.id, { state: 'unverified', value: fit.value, mark: 'drafted', why: FORM_WHY.noSource });
       continue;
     }
     const source: FormSource = { from: fact.from, ref: fact.ref, title: fact.title, text: fact.text, quote, ...(fact.part ? { part: fact.part } : {}) };
     if (!quoteIn(quote, `${fact.part ?? ''}\n${fact.text}`)) {
-      out.set(a.q.id, { state: 'unverified', value: fit.value, mark: 'drafted', source, why: 'Its quote is not in the source.' });
+      out.set(a.q.id, { state: 'unverified', value: fit.value, mark: 'drafted', source, why: FORM_WHY.noQuote });
       continue;
     }
     const back = backing(a, fit.value, fact, quote);

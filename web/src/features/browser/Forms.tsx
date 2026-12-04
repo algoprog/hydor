@@ -62,8 +62,8 @@ const KIND: Record<FormQuestion['kind'], string> = {
   date: 'Date',
   select: 'List',
   radio: 'Choice',
-  checkbox: 'Box',
-  checkboxes: 'Boxes',
+  checkbox: 'Checkbox',
+  checkboxes: 'Checkboxes',
   file: 'File',
   other: 'Field',
 };

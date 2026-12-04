@@ -232,7 +232,7 @@ Você não precisa saber onde fica uma opção: digite o que quer na caixa de bu
 - [**Navegador padrão**](/settings?s=browser&find=Default%20browser): Se o Hydor é o navegador padrão do seu computador, para que links do seu e-mail e de outros apps abram em uma aba aqui, com Tornar padrão (app para computador).
 - [**Favoritos**](/settings?s=browser&find=Bookmarks): Os seus, junto com os dos outros navegadores deste computador.
 - [**Extensões**](/settings?s=browser&find=Extensions): Extensões do Chrome, no app para computador.
-- [**Configurações do navegador**](/settings?s=browser&find=Browser%20settings): Página inicial, mecanismo de busca, atalhos de busca, resultados de busca (sites para ocultar ou mostrar primeiro, visões gerais de IA, resultados patrocinados), zoom da página, verificação ortográfica, tradução, páginas escuras, suspensão de abas sem uso, os sites sem o selo Artigo, bloqueador de anúncios com suas listas de filtros, idiomas e sites onde anúncios são permitidos, histórico e limpeza do que ele guardou.
+- [**Configurações do navegador**](/settings?s=browser&find=Browser%20settings): Home page, search engine, search shortcuts, search results (sites to hide or show first, AI overviews, sponsored results), page zoom, spell checking, translation, dark pages, putting unused tabs to sleep, the sites without the Paper chip or the Fill this form chip, ad blocker with its filter lists, languages and sites where ads are allowed, history and clearing what it kept.
 
 ### Uso do computador
 

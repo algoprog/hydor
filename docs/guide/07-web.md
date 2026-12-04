@@ -431,9 +431,9 @@ A right click in a page opens a menu with what applies where you clicked, in the
 - On a result of a search engine’s page: **Never show this site** and **Show this site first** (see [Clean search results](/guide/web#clean-search-results)).
 - On a highlight of yours: **Remove highlight**.
 - On the page itself, away from a field or selected text: **Back**, **Forward** and **Reload**, and **Translate to German** (the language you translate into) and, on a page with an article, **Simpler words** (see [Simpler words](/guide/web#simpler-words)); while the page is translated or simplified, just **Show original**.
-- Always: **Bookmark this page**, **Read this page later** (on a web page), **Watch this part…** (on words or a picture, or with words selected) and **Watch this page…** (on a web page; see [Tell me when…](/guide/web#tell-me-when)), **Download everything…** (on a web page with two files or more; see [Download everything](/guide/web#download-everything)), **Print…** and **Inspect**, which opens the page's developer tools.
+- Always: **Bookmark this page**, **Read this page later** (on a web page), **Watch this part…** (on words or a picture, or with words selected) and **Watch this page…** (on a web page; see [Tell me when…](/guide/web#tell-me-when)), **Download everything…** (on a web page with two files or more; see [Download everything](/guide/web#download-everything)), **Fill this form** (on a form or one of its fields; see [Fill this form](/guide/web#fill-this-form)), **Print…** and **Inspect**, which opens the page's developer tools.
 
-In a private tab the menu has no **Open link in private tab**, **Open link in new tab** and the other "in new tab" items open a private tab, and none of the **Ask** items (**Ask an agent about**, **Ask about this image**) are there, since agents never get a private tab. Nor is **Simpler words**. The two search-result items are not there either, since they would record a site. The [image tools](/guide/web#image-tools) are not there either.
+In a private tab the menu has no **Open link in private tab**, **Open link in new tab** and the other "in new tab" items open a private tab, and none of the **Ask** items (**Ask an agent about**, **Ask about this image**) are there, since agents never get a private tab. Nor are **Simpler words** and **Fill this form**. The two search-result items are not there either, since they would record a site. The [image tools](/guide/web#image-tools) are not there either.
 
 **Save image to** *a project* reads the picture with the tab's own sign-ins, so a picture behind a login works, and keeps it in the project (and folder) picked beside **Save** (in its **Files**, with the page as the place it came from), or with no project. A note says "Saved to Thesis’s files" (or "Picture saved"), with **Open** (or "That picture is saved already" when you kept it before). It keeps PNG, JPEG, WebP, GIF and AVIF pictures of up to 50 MB; a bitmap or an icon becomes a PNG, and other kinds, such as SVG, are refused. The picture needs an http, https, data or blob address. Agents can read what a project keeps, so keep a picture there only when you are fine with that. **Ask about this image** reads the picture the same way and opens **Ask** beside the page with it ready to go with your question, together with a copy of the page.
 
@@ -455,6 +455,30 @@ Under a new picture are **Copy**, **Save to a project** (the project and folder 
 **How well text is read.** Screenshots and printed text in English and Greek come out nearly letter for letter; Japanese and Russian are very good, though **Auto** reads Cyrillic better on a page that says it is in that language, or with **Cyrillic** picked. Photos are harder: signs at an angle, hand lettering, tiny print and logos lead to mistakes, so check the words against the picture. Arabic and Korean have had less testing than the others. When a reading is weak or finds nothing, the column says so, and if you have a model that sees pictures it offers **Read it with** that model: this sends the picture itself to it, only when you press the button. The same offer shows while the picture tools are not set up.
 
 **What stays private.** Reading text, removing a background and making a picture larger happen on this computer, and no image model online is ever used for them. The picture waits in a temporary folder, which is cleared when you close the column or after ten minutes. Private tabs do not have these items, and agents can't use them.
+
+### Fill this form
+
+On a page with a form, your browser can answer its questions from what you already have: your profile ([Your profile](/settings?s=memory&find=Your%20profile)), your notes, and the documents of a project, such as your CV. It types the answers into the page for you to read over. **It never submits anything**: it presses no button, no link and no Enter, and while it types, the page’s own code can’t send the form either. Sending it is yours.
+
+**Start it** by right-clicking the form or one of its fields and picking **Fill this form**, or with the **Fill this form** chip in the address bar. The chip shows on a page with a long form (10 empty fields or more, a required long-answer box counting as three), and never on a sign-in, search or checkout form. It is one of the page’s chips at the end of the address box, of which at most two show.
+
+A column opens beside the page with the form’s questions. At its foot:
+
+- **Sources**: tick **Profile**, **Notes** and **Documents**, and pick whose documents (a project’s, or **Shared documents**). Notes are those about you, and the picked project’s.
+- **Replace what is there**, shown when some fields already hold something: they are left as they are unless you turn it on.
+- A line saying what goes where, such as “These questions and the parts of your profile, notes and documents that fit them go to Claude Haiku (online). Nothing else on the page does.” The model is the [helper model](/guide/agents-models#choose-the-helper-model). **What goes** shows exactly what Hydor sends: the instructions, the questions (their words, headings and choices) and the parts of your things picked for them. The page’s address, its other words and what its fields already hold are not sent, and anything kept in the vault is taken out of your things first. The program that carries the call (Claude Code, say) adds details of its own, such as the date and your account’s email address.
+- **Fill** asks the model once and types the answers.
+
+Each question then shows its answer and where it came from, with the words it rests on (“From your profile: …”, “From CV.pdf, page 1: …”); **Open** shows that source. **Change** (or **Write it**) types an answer of your own, and the button at the right of a question (**Show on the page**) scrolls the page to its field. On the page, each field gets a small mark: a blue dot for an answer taken from your things, a pen for one written from them (read it with care), a grey dot for one you typed in the column, a ? on an unverified one, and a dashed outline on what is left to you. Click a mark to find its question. **Done** closes the column and takes the marks away; read the page over, then send it yourself.
+
+- **Unverified**: an answer whose words are not found in the source it names, or with a number, date, email address, phone number or web address the source doesn’t have, is not typed. It shows with **Use it**, if you want it anyway.
+- **Needs you**: some questions are never answered for you, whatever you have written: agreeing, consenting and certifying boxes, checks that you are human, passwords, codes and security questions, payment and card details, identity and bank numbers (passport, national ID, tax, licence, health insurance, IBAN), questions about who you are (gender, age, date of birth, nationality, race, religion, marital status, sexual orientation), work authorization and visa sponsorship, disability, veteran status, criminal and immigration records, salary, notice period and start date. Files are yours to attach, fields drawn by a site’s own code are yours to fill, and a question your things don’t answer stays empty.
+- **A long form** (more than 15 questions to answer, or a long-answer box) takes an agent session to answer in full, which is not here yet. **Use the quick model on the first 15 questions** answers those (the button says how many) and leaves the rest to you.
+- If the page changes while the column is open, or you switch tabs, it says so, with **Read the form again**.
+
+**Turn the chip off for a site** with **Not on this site** at the foot of the column, or the switch **Offer Fill this form on this site** under [the padlock](/guide/web#the-padlock); [Browser settings → Forms](/browser?panel=settings) lists those sites. The right-click item stays. Deleting a site’s cookies and site data forgets its switch.
+
+There is no chip and no menu item in a [private tab](/guide/web#private-tabs). It is the desktop app’s own browser only, and agents can’t use it or see what it reads.
 
 ### Private tabs
 
@@ -663,7 +687,8 @@ Some shops publish no product data (their pages have no chip): **Watch this part
   - **Put unused tabs to sleep** (off at first), with **Put to sleep after** (30 minutes, 1 hour, 2 hours or 4 hours) and **Sites never put to sleep** (see [Sleeping tabs](/guide/web#sleeping-tabs)).
   - **Sites without the Paper chip**: the sites you picked **Never on this site** for, with a × to offer [Paper mode](/guide/web#paper-mode) there again.
   - **Let sites play sound by themselves** (off at first): off, a page's sound waits until you click or type in it, while videos without sound still play; on, a page may start its sound at once, as it does in older browsers. It applies to tabs opened after you change it.
-- **Clear browsing data**: tick **Browsing history**, **Cookies and site data** (you are signed out of sites) and **Cached files**, pick a time range (**Last hour**, **Last 24 hours**, **Last 7 days** or **All time**) and press **Clear data**. The time range is for the history (and the list of downloads kept with it) alone: cookies, site data and cached files are always cleared for all time.
+- **Forms**: **Sites without the Fill this form chip**, the sites you turned [Fill this form](/guide/web#fill-this-form)’s chip off for, each with a × to offer it there again.
+- **Clear browsing data**: tick **Browsing history**, **Cookies and site data** (you are signed out of sites) and **Cached files**, pick a time range (**Last hour**, **Last 24 hours**, **Last 7 days** or **All time**) and press **Clear data**. The time range is for the history (and the list of downloads kept with it) alone: cookies, site data and cached files are always cleared for all time. Clearing cookies and site data also forgets the sites without the Fill this form chip.
 
 ### Block ads and trackers
 
@@ -710,6 +735,7 @@ The padlock at the start of the address bar shows whether the connection to the 
 - **Dark pages on this site**, a switch that shows while [dark pages](/guide/web#dark-pages) is on: turn it off to show this site as it is.
 - **Tweaks on this site**, a switch that shows while **Run site tweaks** is on and the site has changes of its own (a search engine’s site has them while [clean search results](/guide/web#clean-search-results) hides or moves something there): turn it off to show the site as it sends it.
 - **Never put this site to sleep**, a switch that shows while [Put unused tabs to sleep](/guide/web#sleeping-tabs) is on.
+- **Offer Fill this form on this site**, a switch that shows on a page with a long form, and on a site you turned it off for (see [Fill this form](/guide/web#fill-this-form)).
 - **Cookies and site data**, with **Delete**. It asks first ("Delete the cookies and site data of example.com? You’ll be signed out of it."); pressing **Delete** removes the cookies and stored site data of that site, its subdomains too (for `mail.example.com`, those of example.com), from this tab's own sign-ins (a private tab's are its own), and loads the page again. A note says what was deleted. Cached files stay: **Clear browsing data** in the browser's settings clears those, and everything of every site.
 
 ### Downloads
@@ -1048,6 +1074,9 @@ Stopping ends what the agent is doing and takes back every session's allowance: 
 - "How do I copy the words out of a picture on a web page?" (right-click it → **Copy text in image**; it is read on this computer)
 - "Can you take the background out of a picture I see on a site?" (right-click it → **Remove background**, yours to do in your browser; an agent can do it for a file in its session)
 - "Show web pages dark, except one site." (**Menu** → **Dark pages**, then that site's padlock → **Dark pages on this site**)
+- "Can you fill in this job application from my CV?" (right-click the form → **Fill this form**; it answers from your profile, notes and documents, never submits, and leaves consent, identity numbers, salary and the like to you)
+- "What does Fill this form send, and to which model?" (**What goes** in its column shows it exactly)
+- "Stop offering Fill this form on this site." (**Not on this site** in its column, or the padlock → **Offer Fill this form on this site**)
 - "How do I download all the PDFs linked on this page at once?" (right-click the page → **Download everything…**, leave only **PDF** on, then **Download**)
 - "How do I get only the big photos from a gallery page?" (**Download everything**, then **Minimum** under **Picture width** and **Picture height**; **Include unknown sizes** keeps the ones not measured)
 - "How do I save a whole web page as a picture or a PDF?" (**Menu** → **Screenshot or PDF** → **Screenshot of the whole page** or **Save as PDF…**; both go to Downloads)

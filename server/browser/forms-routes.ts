@@ -17,6 +17,7 @@ import crypto from 'node:crypto';
 import type { FastifyRequest } from 'fastify';
 import {
   DEFAULT_SOURCES,
+  FORM_WHY,
   NEVER_WHY,
   SHORT_FORM,
   UNSUPPORTED_WHY,
@@ -48,10 +49,6 @@ import { forgetSiteMemory, formsOff, setFormsHere } from './site-memory.ts';
 /** The project whose documents were used last. */
 const PROJECT_KEY = 'browser.forms.project';
 const KEPT = 20;
-const CHANGED = 'The page changed since the form was read: read it again';
-const NOT_SAID = 'Your things do not say.';
-const NOTHING_FITS = 'Nothing in your profile, notes or documents fits this.';
-const LEFT = 'Left for an agent session, which is not here yet.';
 
 interface Planned {
   plan: FormPlan;
@@ -129,7 +126,7 @@ export class Forms {
   private formOf(tab: FormTab, id: string): ReadForm {
     const form = this.reads.get(id);
     if (!form || form.read.tab !== tab.targetId) throw new HttpError(404, 'Read the form again');
-    if (!samePage(tab, form)) throw new HttpError(409, CHANGED);
+    if (!samePage(tab, form)) throw new HttpError(409, FORM_WHY.changed);
     return form;
   }
 
@@ -165,10 +162,10 @@ export class Forms {
     const needs = (why: string): FormAnswer => ({ q: q.id, state: 'needs', why });
     if (q.never) return needs(NEVER_WHY[q.never]);
     if (q.unsupported) return needs(UNSUPPORTED_WHY[q.unsupported]);
-    if (q.filled && !p.replace) return { q: q.id, state: 'kept', why: 'It already holds something.' };
-    if (!q.label) return needs('The page gives this field no name.');
-    if (p.plan.left.includes(q.id) || (p.plan.long && !p.plan.quick)) return needs(LEFT);
-    if (!p.plan.goes) return needs(NOTHING_FITS);
+    if (q.filled && !p.replace) return { q: q.id, state: 'kept', why: FORM_WHY.holds };
+    if (!q.label) return needs(FORM_WHY.noName);
+    if (p.plan.left.includes(q.id) || (p.plan.long && !p.plan.quick)) return needs(FORM_WHY.left);
+    if (!p.plan.goes) return needs(FORM_WHY.nothingFits);
     return { q: q.id, state: 'waiting' };
   }
 

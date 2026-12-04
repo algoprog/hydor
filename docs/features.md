@@ -375,7 +375,7 @@ agents that speak ACP and take MCP servers.
     question, its conversation right there, **Open as a session**), or Do, to have an agent work in the page (see
     **Hand a page to an agent**); an agent's conversation while you watch its tab; or **History**, **Downloads**,
     **Bookmarks**, **Read later**, **Watches**, **Import bookmarks and history**, **Highlights**, **Extensions**, **Site permissions**, **Settings**,
-    **Keyboard shortcuts** (the keys the browser answers, by group) or **Download everything**, still open by `?panel=`. A sheet over the page in a narrow window.
+    **Fill this form** (below), **Keyboard shortcuts** (the keys the browser answers, by group) or **Download everything**, still open by `?panel=`. A sheet over the page in a narrow window.
   - **Split view**: two of your tabs side by side with a divider you drag (or move with ← →; a double-click centres it),
     opened from a tab's menu or by dragging a tab to the page's edge; the side you click into is the one the address bar,
     find, zoom and the keys follow. **Watch beside this page** (Agents at work) shows an agent's tab next to yours. The
@@ -468,7 +468,7 @@ agents that speak ACP and take MCP servers.
     `/browser?private=1`): a purple **Private** section in the tab column and a **Private** chip in the address bar.
     Their sign-ins, cookies, site data and cache are kept apart, in memory, and forgotten when the last private tab
     closes or the app quits; their pages are not kept in history, in **Recently closed** or among the tabs that open
-    again at the next start; their downloads are saved but not listed in the Downloads panel; **Download everything** is not offered; extensions
+    again at the next start; their downloads are saved but not listed in the Downloads panel; **Download everything** and **Fill this form** are not offered; extensions
     do not run in them; a site's permission answers are asked again and forgotten; bookmarks, Read later, highlights and Save
     still keep what you ask for. They can't be grouped, and agents never get them: no **Ask**
     or Ask items in the right-click menu, and the server refuses a copy of their page.
@@ -523,7 +523,19 @@ agents that speak ACP and take MCP servers.
     characters), **Translate “…”** and Highlight; on a highlight of
     yours, Remove highlight; on the page itself, also **Translate to** your language and, on an article, **Simpler words**; in a field, spelling
     suggestions, Undo, Redo, Cut, Copy, Paste, Select all; Bookmark this page, Read this page later, Watch this part…,
-    Watch this page…, Download everything…, Print… and Inspect.
+    Watch this page…, Download everything…, Fill this form (on a form or one of its fields), Print… and Inspect.
+  - **Fill this form**: from that menu, or the **Fill this form** chip on a page with a long form (10 empty fields or
+    more; never on sign-in, search or checkout forms), a column beside the page lists the form's questions and answers
+    them from your profile, your notes and a project's documents with one call to the helper model, after **What goes**
+    shows exactly what is sent (the questions and the parts of your things that fit them; vault values taken out;
+    nothing else of the page). Each answer shows its source with the words quoted, is typed into the page and marked;
+    one whose quote, or number, date or address, is not in its source stays **Unverified** until you take it. Consent
+    and certification, CAPTCHAs, passwords, payment, identity and bank numbers, questions about who you are, work
+    authorization, disability, veteran status, criminal and immigration records, salary and notice period are always
+    **Needs you**, as are files and custom fields. **Nothing is ever submitted**: it presses no button, link or key. A
+    long form (over 15 questions, or a long-answer box) gets the quick model on its first 15, the rest left to you.
+    **Not on this site**, the padlock's **Offer Fill this form on this site** and Browser settings → **Forms** turn the
+    chip off by site. Never in a private tab; agents are refused it.
   - **Download everything**: right-click a page with two files or more (**Download everything…**), or **Download from
     this page…** at the top of **Downloads**: a sheet beside the page lists what the page holds now (linked files,
     pictures with the largest version offered, lazy-loaded ones, videos, sounds, embedded PDFs), each with its type,
