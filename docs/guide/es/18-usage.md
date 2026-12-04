@@ -43,7 +43,8 @@ Cuando algo falla, la tarjeta lo indica:
 - «Sesión no iniciada.» con **Inicia sesión en Configuración**, cuando la cuenta tiene la sesión cerrada;
 - «No se informan límites de uso para este plan»;
 - un error con **Revisa el inicio de sesión en Configuración**;
-- «Se muestran los últimos números conocidos: …» cuando la última lectura falló.
+- «Se muestran los últimos números conocidos: …» cuando la última lectura falló;
+- en Antigravity CLI, «Google te pide que verifiques esta cuenta antes de que Antigravity CLI vuelva a funcionar.» con **Verifica tu cuenta**, que abre la página de Google para verificarla, y **Comprobar de nuevo**, que vuelve a leer el plan cuando lo hayas hecho.
 
 ## Qué pasa cuando llegas a un límite
 

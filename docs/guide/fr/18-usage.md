@@ -43,7 +43,8 @@ Quand quelque chose ne va pas, la carte le dit :
 - « Non connecté. » avec **Se connecter dans les Paramètres**, quand le compte est déconnecté ;
 - « Aucune limite d’utilisation signalée pour ce forfait » ;
 - une erreur avec **Vérifiez la connexion dans les Paramètres** ;
-- « Derniers chiffres connus : … » quand la dernière lecture a échoué.
+- « Derniers chiffres connus : … » quand la dernière lecture a échoué ;
+- pour Antigravity CLI, « Google vous demande de vérifier ce compte avant de pouvoir utiliser à nouveau Antigravity CLI. » avec **Vérifier votre compte**, qui ouvre la page de Google pour le vérifier, et **Vérifier à nouveau**, qui relit le forfait une fois que c’est fait.
 
 ## Que se passe-t-il quand vous atteignez une limite
 

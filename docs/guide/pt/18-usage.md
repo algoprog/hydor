@@ -43,7 +43,8 @@ Quando algo está errado, o cartão avisa:
 - “Você não entrou.” com **Entrar em Configurações**, quando a conta está desconectada;
 - "No usage limits reported for this plan";
 - um erro com **Verifique o login em Configurações**;
-- "Showing the last known numbers: …" quando a última leitura falhou.
+- "Showing the last known numbers: …" quando a última leitura falhou;
+- no Antigravity CLI, “O Google pede que você verifique esta conta para que o Antigravity CLI volte a funcionar.” com **Verificar sua conta**, que abre a página do Google para verificá-la, e **Verificar de novo**, que lê o plano outra vez depois disso.
 
 ## O que acontece ao atingir um limite
 

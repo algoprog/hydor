@@ -1798,6 +1798,10 @@ test('usage: Antigravity CLI with its windows, plan and AI credits, its note bef
   const kept = usageLines({ antigravity: { ...read, error: 'Antigravity CLI could not say how much of the plan is left: it failed' } }, look(100), []).join('\n');
   assert.match(kept, /Weekly · Gemini models +█+░* 50%/);
   assert.match(kept, /^ {2}Last known numbers: Antigravity CLI could not say how much of the plan is left: it failed$/m);
+  assert.doesNotMatch(kept, /Verify your account/);
+  // Google wants the account verified: its page whole, on a line of its own, to open from the terminal.
+  const verify = usageLines({ antigravity: { ...read, error: 'Google asks you to verify this account.', verifyUrl: 'https://accounts.google.com/v3/signin/continue?plt=x&authuser' } }, look(100), []).join('\n');
+  assert.match(verify, /^ {2}Last known numbers: Google asks you to verify this account\.\n {2}Verify your account: https:\/\/accounts\.google\.com\/v3\/signin\/continue\?plt=x&authuser$/m);
   // A limit of the plan.
   const limited = usageLines({ antigravity: { ...read, limited: { label: 'Weekly · Gemini models', resetsAt: at + 86_400_000 } } }, look(100), []).join('\n');
   assert.match(limited, /^ {2}At its limit \(Weekly · Gemini models\), lifts /m);
