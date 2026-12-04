@@ -148,6 +148,12 @@ or put your own SearXNG first.
 - **AI chat sites.** **Keep my chats** and **Add what Hydor knows** are off at first, a switch for each site (Browser
   settings → AI sites, or the site's padlock); with all of them off nothing is read and nothing is asked for.
   **Clear browsing data → AI chats** deletes the chats kept.
+- **You've seen this before.** Off at first (Browser settings → Pages → **Show “You’ve seen this before”**). While it is
+  on, the title, description and first words of the page you are looking at (never in a private tab, never on search
+  results or on the sites that are never remembered) are made into a vector by the model on your computer and compared
+  with the vectors of your own notes, documents, wiki and highlights. Nothing is sent anywhere, no model is called, and
+  the page's words are not kept; only counts of what the chip showed, and the matches you marked not useful, stay in
+  the app's database. Agents never see it. **Clear browsing data** forgets the marks and counts.
 - **Word suggestions.** Turn off **Word suggestions** in Settings → Capabilities → Word suggestions before you first
   type, or start with `HYDOR_SUGGEST=off` to never set them up. `HF_ENDPOINT` sends the models' download to a mirror,
   and `GRAYLING_MODEL_DIR`, `GRAYLING_GGUF`, `GRAYLING_LLAMA_SERVER` and `GRAYLING_BIN` (or the older `HYDOR_SUGGEST_MODEL_DIR`, `HYDOR_SUGGEST_GGUF` and `HYDOR_SUGGEST_LLAMA_SERVER`) use

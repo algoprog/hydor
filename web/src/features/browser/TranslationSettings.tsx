@@ -43,9 +43,7 @@ function SeenRows() {
           <Row label="What it showed">
             <div className="text-[12.5px] text-fg-3">
               {stats && stats.shown > 0 ? (
-                <span className="tnum">
-                  Shown {stats.shown} times, opened {stats.opened}, not useful {stats.dismissed}
-                </span>
+                <span className="tnum">{tr(`Shown ${stats.shown} times, opened ${stats.opened}, not useful ${stats.dismissed}`)}</span>
               ) : (
                 'Nothing yet'
               )}

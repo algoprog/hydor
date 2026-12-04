@@ -566,6 +566,21 @@ agents that speak ACP and take MCP servers.
     long form (over 15 questions, or a long-answer box) gets the quick model on its first 15, the rest left to you.
     **Not on this site**, the padlock's **Offer Fill this form on this site** and Browser settings → **Forms** turn the
     chip off by site. Never in a private tab; agents are refused it.
+  - **You've seen this before**: off at first (Browser settings → Pages → **Show “You’ve seen this before”**). About ten
+    seconds after a page opens in the tab you are on, a chip at the end of the address bar says when it is close to
+    something of yours (**2 notes · Project X**, **a saved page · Papers**, **1 highlight**): your notes of every
+    project, a project's documents and saved pages and papers, wiki articles and your highlights, found by meaning on
+    this computer with no model call and nothing sent. A match must clear a cosine and a stand-out over the rest of its
+    kind (strict, provisional bars until they are chosen on your own labelled pages with `scripts/browser-seen-eval/`:
+    the lower 95% Wilson bound of precision at least 0.8 over at least 50 shown pages); at most one chip a page. Its
+    column lists each match with its passage, **Open** and **Not useful** (the pair never shows again on the site, three
+    on one site in a week turn the chip off there), **Not on this site** and **Settings**. **How many matches show**
+    (**Show fewer**, **As shipped**, **Show more**), a source that is marked not useful on more than a quarter of its
+    last 40 chips gets a stricter bar, and the padlock's **Show matches from my things on this site** and the Browser
+    settings' lists of sites turn it off or on by site. Never in a private tab, on a search results or home page, on
+    a page with a password field, on the sites that are never remembered unless you turn that site on, on local
+    addresses or AI chat sites, or for the page's own saved copy. A note seen is not a note used (no `memory_given`
+    row). Agents are refused its routes.
   - **Download everything**: right-click a page with two files or more (**Download everything…**), or **Download from
     this page…** at the top of **Downloads**: a sheet beside the page lists what the page holds now (linked files,
     pictures with the largest version offered, lazy-loaded ones, videos, sounds, embedded PDFs), each with its type,

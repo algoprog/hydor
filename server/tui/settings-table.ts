@@ -553,7 +553,7 @@ row('browser', 'Offer a strong password', 'page', { note: 'Set in the desktop ap
 row('browser', 'Passkeys', 'page', { note: 'It says what passkeys can use on this computer; there is nothing to set.' });
 row('browser', 'Keep the vault’s key in the system’s key store', 'page', { note: 'Turned on or off in the desktop app’s Settings → Browser → Passwords, which asks first.' });
 row('browser', 'Recovery key', 'page', { note: 'Saved from the desktop app’s Settings → Browser → Passwords, to a file you choose; hydor vault recover uses it.' });
-row('browser', 'Browser settings', 'page', { note: 'The Browser page’s home page, search engine, search results, ad blocker, sleeping tabs, the sites without the Paper chip, the AI chat sites’ switches or the Fill this form chip and clearing of what it kept are set on the page.' });
+row('browser', 'Browser settings', 'page', { note: 'The Browser page’s home page, search engine, search results, ad blocker, sleeping tabs, the sites without the Paper chip, the You’ve seen this before chip and how many of its matches show, the AI chat sites’ switches or the Fill this form chip and clearing of what it kept are set on the page.' });
 row('browser', 'Sites', 'list', {
   items: 'allow:<site> (only these) and block:<site> (never these), such as allow:example.com',
   check: (v) => {
