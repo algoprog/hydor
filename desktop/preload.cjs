@@ -4,7 +4,8 @@
 // and the notices the app shows as the system's own notifications (main.cjs): those the system did not show, for the
 // page to show inside the app, the page a click on one opens, whether the system shows them, a test one, and the
 // system's settings where you allow them (web/src/lib/notify.ts); and `reveal`, a file or folder shown in the system's file
-// manager (desktop/reveal.cjs, web/src/lib/reveal.ts).
+// manager (desktop/reveal.cjs, web/src/lib/reveal.ts); `onOpenLink`, the pages other apps ask Hydor to open once it is
+// the default browser, and `defaultBrowser` (state, make) for the Default browser row and offer (desktop/links.cjs).
 // Only the app's own pages, from the server on this computer (its loopback address), get it: a page of another machine
 // the window shows (the Machines feature, /m/<id>/…, which this server forwards) is told apart by the page itself, and
 // uploads as a browser does. The page runs isolated from this script (contextIsolation, sandbox): it sees these functions.
@@ -95,6 +96,22 @@ if (own) {
     noticeSettings: () => ipcRenderer.invoke('hydor:notice-settings'),
     /** Opens the system's settings where you give the app Full Disk Access (a Mac's): whether it could. Safari's bookmarks and history need it. */
     fullDiskAccess: () => ipcRenderer.invoke('hydor:files-settings'),
+    /**
+     * Pages other apps asked Hydor to open (a link in a mail, `open https://…`, an .html file): `fn(address)` for each, an
+     * http(s) address or a file:// one, to open in a new tab of the Browser page. Links that came before the page listened
+     * (the app was starting) arrive when it does. The function it returns stops them.
+     */
+    onOpenLink: (fn) => {
+      const off = listen('hydor:open-link', (url) => fn(String(url)));
+      ipcRenderer.send('hydor:links-ready');
+      return off;
+    },
+    defaultBrowser: {
+      /** Whether Hydor is the default browser: { state: 'yes' | 'no' | 'unknown', can: whether Make default can do anything here, how: what it does ('dialog': the system asks you, 'settings': the system's page opens, 'now') }; null away from this computer's pages. */
+      state: () => ipcRenderer.invoke('hydor:default-browser'),
+      /** Asks the system to make Hydor the default browser: { ok, how, state, error? }; Windows opens its Default apps page (nothing can choose for you there). */
+      make: () => ipcRenderer.invoke('hydor:default-browser-make'),
+    },
     browser: {
       /** Your own tab's page over this place of the window (CSS pixels of this page); false when it is not one of the app's own tabs. */
       show: (target, rect) => ipcRenderer.invoke('hydor:browser-show', { target: String(target), rect: rectOf(rect) }),

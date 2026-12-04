@@ -10,6 +10,7 @@ import path from 'node:path';
 import type { FastifyRequest } from 'fastify';
 import { adListsToUse, BROWSING_KEY, BROWSING_PROFILE, defaultAdLists, GROUP_COLORS, isOptionalAdList, isTranslateLang, matchShortcut, PAGE_ZOOMS, READER_DEFAULTS, SEARCH_ENGINES, SEARCH_SHORTCUTS, type BrowserGroup, type BrowserPermissionAsk, type BrowserTab, type BrowserView, type BrowsingPrefs, type ReaderPrefs, type SearchEngine, type SearchShortcut } from '../../shared/browser.ts';
 import { isConfidential } from '../../shared/confidential.ts';
+import { DEFAULT_OFFER, keptDefaultOffer, noteNever, noteShown, noteUse } from '../../shared/default-offer.ts';
 import { CONSOLE_ID } from '../agents/acp.ts';
 import { HttpError } from '../auth.ts';
 import { paths } from '../config.ts';
@@ -124,6 +125,7 @@ export const DEFAULT_PREFS: BrowsingPrefs = {
   darkExcept: [],
   autoplay: false,
   importOffered: false,
+  defaultOffer: DEFAULT_OFFER,
   reader: READER_DEFAULTS,
 };
 
@@ -263,12 +265,14 @@ export function browsingPrefs(db: DB): BrowsingPrefs {
     darkExcept: cleanSites(v.darkExcept),
     autoplay: typeof v.autoplay === 'boolean' ? v.autoplay : DEFAULT_PREFS.autoplay,
     importOffered: typeof v.importOffered === 'boolean' ? v.importOffered : DEFAULT_PREFS.importOffered,
+    defaultOffer: keptDefaultOffer(v.defaultOffer),
     reader: keptReader(v.reader),
   };
 }
 
 /** Changes some of them. Throws (400) when one is not valid; nothing is kept then. */
 export function setBrowsingPrefs(db: DB, patch: Record<string, unknown>): BrowsingPrefs {
+  if (patch.defaultOffer !== undefined) throw new HttpError(400, 'defaultOffer is kept by the Browser page itself: POST /api/browser/browsing/default-offer { action }');
   const next: BrowsingPrefs = { ...browsingPrefs(db) };
   if (patch.home !== undefined) {
     const h = homeAddress(patch.home);
@@ -997,6 +1001,20 @@ export function browsingRoutes(d: Deps) {
     // Articles shown in reader view take the new size, colours or font at once.
     if (B(req).reader !== undefined) void readers.restyle();
     return prefs;
+  });
+
+  /**
+   * The default-browser offer's record (shared/default-offer.ts): `use` notes that the Browser page was used today (once a
+   * day however often it opens), `shown` that its bar showed (an ask: the next waits three weeks), `never` the last word.
+   */
+  app.post('/api/browser/browsing/default-offer', async (req) => {
+    const action = B(req).action;
+    if (action !== 'use' && action !== 'shown' && action !== 'never') throw new HttpError(400, 'action should be "use", "shown" or "never"');
+    const o = browsingPrefs(db).defaultOffer;
+    const next = action === 'use' ? noteUse(o, Date.now()) : action === 'shown' ? noteShown(o, Date.now()) : noteNever(o);
+    // Written beside the settings, as one change (setBrowsingPrefs takes none of it from a patch).
+    kvSet(db, PREFS_KEY, JSON.stringify({ ...storedPrefs(db), defaultOffer: next }));
+    return { defaultOffer: browsingPrefs(db).defaultOffer };
   });
 
   /** What to put under the address bar for what was typed: tabs, bookmarks and history at once, the engine's suggestions as far as it answers in time. */

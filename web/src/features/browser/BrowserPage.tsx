@@ -126,8 +126,12 @@ import { PageView } from './PageView';
 import { RightColumn } from './RightColumn';
 import { isTranslated, openTranslatePopover, openTranslateText, togglePageTranslation, TranslatePopover, TranslateTextDialog, useTranslateUI } from './Translate';
 import { TabColumn } from './TabColumn';
-import { tourOpen } from '../tour/Tour';
+import { tourOpen, useTourOpen } from '../tour/Tour';
 import { DESKTOP_APP } from '../tour/setup';
+import { shouldOfferDefault } from '@shared/default-offer';
+import { BarQueue } from './BarQueue';
+import { DefaultBrowserBar, neverAskDefault } from './DefaultBrowserBar';
+import { noteDefaultOffer, useDefaultBrowserState } from './defaultBrowser';
 import { TabMenu } from './TabStrip';
 import { hostOf, listenBrowser, loadBrowser, useBrowser } from './store';
 
@@ -442,6 +446,7 @@ function OwnBrowser() {
   // when it first shows (and kept for this visit until it is answered).
   const prefs = usePrefs((s) => s.prefs);
   const [offer, setOffer] = useState<string[] | null>(null);
+  const tourIsOpen = useTourOpen();
   const offerable = DESKTOP_APP && !machineId && !!prefs && !prefs.importOffered && !watching && !tourOpen();
   const offerAsked = useRef(false);
   useEffect(() => {
@@ -453,6 +458,28 @@ function OwnBrowser() {
       void savePrefs({ importOffered: true });
     });
   }, [offerable]);
+
+  // The offer to make Hydor the default browser: the page was used today (one day's use is noted once its first web page is
+  // there), and once the rule says so (three days within thirty, another browser the system's default; shared/default-offer.ts)
+  // it is held for this visit until answered, and waits its turn in the queue of bars (bars.ts).
+  const dflt = useDefaultBrowserState();
+  const [askDefault, setAskDefault] = useState(false);
+  const usedNoted = useRef(false);
+  const defaultShown = useRef(false);
+  const onWebPage = isWebPage(tab?.url);
+  useEffect(() => {
+    if (!DESKTOP_APP || machineId || usedNoted.current || !onWebPage) return;
+    usedNoted.current = true;
+    void noteDefaultOffer('use').then(() => loadPrefs());
+  }, [onWebPage]);
+  useEffect(() => {
+    if (askDefault || !DESKTOP_APP || machineId || !prefs || !dflt?.can || !usedNoted.current) return;
+    if (shouldOfferDefault(prefs, dflt.state, Date.now())) setAskDefault(true);
+  }, [prefs, dflt, askDefault]);
+  // It was made the default (in the system's own settings, or with Make default): nothing more to ask.
+  useEffect(() => {
+    if (dflt?.state === 'yes') setAskDefault(false);
+  }, [dflt?.state]);
 
   const openPanel = (p: PanelId | null) => {
     setAskOpen(false);
@@ -957,14 +984,29 @@ function OwnBrowser() {
       <div className="flex min-h-0 flex-1">
         {!mobile && sideOpen && <TabColumn view={view} watching={watching} onWatch={watch} onLeave={leave} />}
         <div className="flex min-w-0 flex-1 flex-col">
-          {!watching && <PermissionBar view={view} />}
-          {!watching && offer && (
-            <ImportBar
-              names={offer}
-              onNo={() => setOffer(null)}
-              onImport={() => (setOffer(null), openPanel('import'))}
-            />
-          )}
+          <BarQueue
+            paused={!!watching || tourIsOpen}
+            bars={[
+              { id: 'permission', node: view.permission ? <PermissionBar view={view} /> : null },
+              {
+                id: 'default-browser',
+                node:
+                  askDefault && dflt?.state !== 'yes' ? (
+                    <DefaultBrowserBar
+                      onNo={() => setAskDefault(false)}
+                      onNever={() => (setAskDefault(false), neverAskDefault())}
+                    />
+                  ) : null,
+              },
+              { id: 'import', node: offer ? <ImportBar names={offer} onNo={() => setOffer(null)} onImport={() => (setOffer(null), openPanel('import'))} /> : null },
+            ]}
+            onShow={(id) => {
+              // Showing the offer is one of its three asks (counted once a visit, however often it waits behind another bar).
+              if (id !== 'default-browser' || defaultShown.current) return;
+              defaultShown.current = true;
+              void noteDefaultOffer('shown').then(() => loadPrefs());
+            }}
+          />
           {find && !watching && <FindBar onClose={closeFind} focusTick={findTick} tab={tab?.id} native={native} />}
           {watching ? (
             <AgentBody k={watching} onBack={leave} />

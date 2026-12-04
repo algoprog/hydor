@@ -17,7 +17,7 @@ module.exports = {
   productName: 'Hydor',
   copyright: 'Copyright © Hydor Devs',
   directories: { output: 'dist', buildResources: 'resources' },
-  files: ['main.cjs', 'glow.cjs', 'notices.cjs', 'badge.cjs', 'cli-link.cjs', 'awake.cjs', 'browser.cjs', 'reveal.cjs', 'adblock.cjs', 'adblock-lists.cjs', 'adblock-build.cjs', 'adblock-preload.cjs', 'adblock-stats.cjs', 'request-hub.cjs', 'preload.cjs', 'extensions.cjs', 'extension-preload.cjs', 'package.json'],
+  files: ['main.cjs', 'glow.cjs', 'notices.cjs', 'badge.cjs', 'cli-link.cjs', 'awake.cjs', 'links.cjs', 'browser.cjs', 'reveal.cjs', 'adblock.cjs', 'adblock-lists.cjs', 'adblock-build.cjs', 'adblock-preload.cjs', 'adblock-stats.cjs', 'request-hub.cjs', 'preload.cjs', 'extensions.cjs', 'extension-preload.cjs', 'package.json'],
   extraResources: [
     // build/ as a whole, not build/server: electron-builder always leaves out a node_modules at the top of
     // a folder it copies, and the server's packages are in server/node_modules. (Word suggestions' engine program, node_modules/
@@ -43,6 +43,26 @@ module.exports = {
       NSMicrophoneUsageDescription: 'Hydor uses the microphone when you talk to it, or when a site in your own browsing asks for it and you allow it.',
       NSCameraUsageDescription: 'Hydor uses the camera when a site in your own browsing asks for it and you allow it.',
       LSMultipleInstancesProhibited: true,
+      // Hydor can be the default browser (Settings → Desktop & Dock → Default web browser, or its own Make default, which
+      // app.setAsDefaultProtocolClient does only for schemes written here): it takes http and https links, and opens HTML
+      // files (as an alternate, so Safari and Chrome keep the ones people already opened with them).
+      CFBundleURLTypes: [{ CFBundleURLName: 'Web site URL', CFBundleTypeRole: 'Viewer', CFBundleURLSchemes: ['http', 'https'] }],
+      CFBundleDocumentTypes: [
+        {
+          CFBundleTypeName: 'HTML document',
+          CFBundleTypeRole: 'Viewer',
+          LSHandlerRank: 'Alternate',
+          CFBundleTypeExtensions: ['html', 'htm'],
+          LSItemContentTypes: ['public.html'],
+        },
+        {
+          CFBundleTypeName: 'XHTML document',
+          CFBundleTypeRole: 'Viewer',
+          LSHandlerRank: 'Alternate',
+          CFBundleTypeExtensions: ['xhtml'],
+          LSItemContentTypes: ['public.xhtml'],
+        },
+      ],
     },
   },
   dmg: { title: 'Hydor ${version}' },
@@ -62,12 +82,20 @@ module.exports = {
     shortcutName: 'Hydor',
     deleteAppDataOnUninstall: false,
     artifactName: 'Hydor-${version}-${arch}-win.${ext}',
+    // Hydor in Windows' list of browsers (Settings → Apps → Default apps): the registry entries a browser makes
+    // (resources/installer.nsh). Not electron-builder's `protocols` or `fileAssociations`: they write a scheme's own class
+    // key or take a file type's default, instead of offering the app to choose.
+    include: 'resources/installer.nsh',
   },
   linux: {
     icon: 'resources/icon-square.png',
     target: ['AppImage', 'deb'],
-    category: 'Development',
+    // Also a web browser to the menus and the settings of desktops that list browsers by their category (KDE's default applications).
+    category: 'Development;Network;WebBrowser',
     executableName: 'hydor',
+    // The .desktop entry's MimeType (its Exec ends in %U): Hydor is offered for http and https links and HTML files, and
+    // `xdg-settings set default-web-browser hydor.desktop` can choose it.
+    mimeTypes: ['x-scheme-handler/http', 'x-scheme-handler/https', 'text/html', 'application/xhtml+xml'],
     synopsis: 'Claude Code, Codex and any model on your own computer, from any device',
     description:
       'Hydor runs Claude Code, Codex and other agents, with any model, on your own computer: follow their work, approve what they ask, and carry on from your phone.',

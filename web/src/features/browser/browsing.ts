@@ -599,7 +599,7 @@ function takePrefs(p: BrowsingPrefs) {
 }
 
 /** Changes some of them; false when the server refused (its words are shown). */
-export async function savePrefs(p: Partial<Omit<BrowsingPrefs, 'reader'>> & { reader?: Partial<ReaderPrefs> }): Promise<boolean> {
+export async function savePrefs(p: Partial<Omit<BrowsingPrefs, 'reader' | 'defaultOffer'>> & { reader?: Partial<ReaderPrefs> }): Promise<boolean> {
   try {
     takePrefs(await patch<BrowsingPrefs>('/api/browser/browsing/prefs', p));
     return true;

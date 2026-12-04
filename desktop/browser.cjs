@@ -267,7 +267,7 @@ const modifiersOf = (mods) => {
  * @param {{ dir: string, modulePath: () => string, engine?: object } | null} [o.adblock]   where the ad blocker keeps its lists and
  *        finds its package (desktop/adblock.cjs); without it, or where the package does not load, there is no blocker
  */
-function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adblock: adblockOptions = null }) {
+function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adblock: adblockOptions = null, openLink = (url) => shell.openExternal(url), isDefault = () => false }) {
   /** One virtual browser for each connection of the server. */
   const conns = new Map();
   /** Every target by its webContents id, to find who asks for a permission or starts a download. */
@@ -1199,7 +1199,8 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       if (web(params.linkURL)) {
         items.push({ id: 'open-link', label: 'Open link in new tab', click: () => open(params.linkURL) });
         if (!isPrivate) items.push({ id: 'open-link-private', label: 'Open link in private tab', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'open-private', url: params.linkURL }) });
-        items.push({ id: 'open-link-external', label: 'Open link in your default browser', click: () => void shell.openExternal(params.linkURL).catch(() => {}) });
+        // While Hydor is the default browser the item would only bring the link back here, so it is not offered.
+        if (!isDefault()) items.push({ id: 'open-link-external', label: 'Open link in your default browser', click: () => void Promise.resolve(openLink(params.linkURL)).catch(() => {}) });
       }
       items.push({ id: 'copy-link', label: 'Copy link address', click: () => copyText(params.linkURL) });
       if (web(params.linkURL)) items.push({ id: 'read-link-later', label: 'Read link later', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'later', url: params.linkURL, title: String(params.linkText || '').trim() }) });
@@ -2420,7 +2421,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
   async function openExternal(e, url) {
     if (!fromOwnPage(e) || !web(url)) return false;
     try {
-      await shell.openExternal(String(url));
+      await openLink(String(url));
       return true;
     } catch {
       return false;
