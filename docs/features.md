@@ -577,9 +577,8 @@ agents that speak ACP and take MCP servers.
     and labels it **Supported** (verified quotes from two independent sites), **Disputed** (a verified quote that
     disagrees) or **Not enough evidence**. The label is set by code from quotes found word for word in the results, never
     by the model; each claim shows its sources with their quotes, a solid, wavy or dotted underline in the article, and
-    **Show in page**. **How others cover it** (one news search on the story, with the page's own site left out, and a line
-    on what each outlet stresses, each with a quote; no rating of outlets) and **Dig deeper** (runs the **Deep research
-    report** app on one claim, with its cost on the button) are separate presses. The first press shows a one-time card
+    **Show in page**. **Dig deeper** (runs the **Deep research
+    report** app on one claim, with its cost on the button) is a separate press. The first press shows a one-time card
     naming the helper model and the search provider. If the search allowance runs out the check stops and names the claims
     left unchecked. Kept 30 days (the last 20 pages) on this computer and cleared with the history. Yours alone: agents
     are refused it.

@@ -22,7 +22,7 @@ export const CLAIMS_KEPT_PAGES = 20;
  * Whether the column offers How others cover it. It was tried on ten news pages first (scripts/claims-check/): the button
  * stays out while the lines it gave there were poor, and the code stays.
  */
-export const COVERAGE_BUTTON = true;
+export const COVERAGE_BUTTON = false;
 /** The most outlets it lists, and the most words of a line and of the quote under it. */
 export const COVERAGE_MAX = 6;
 export const COVERAGE_LINE_WORDS = 25;
