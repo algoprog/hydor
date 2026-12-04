@@ -56,7 +56,8 @@ Six reasons to move your work here:
    with the most usage left, and when one hits its limit, the session moves to another by itself, with its history, and
    carries on.
 3. **[One memory for all of them.](docs/guide/06-memory.md)** Tell one agent once and every agent knows, on every
-   model. Read, edit or undo any note, and bring in what ChatGPT and Claude already know about you.
+   model. Read, edit or undo any note, bring in what ChatGPT and Claude already know about you, and keep your chats
+   with them where your agents can search them.
 4. **[Answers you can use.](docs/guide/10-apps.md)** Charts, maps, tables and UIs instead of walls of text, 45
    ready-made apps, and apps of your own that an agent builds from a description. Documents, slides and spreadsheets
    you edit in place.
@@ -309,6 +310,10 @@ On a Mac, the app puts the command on your PATH by itself.
 - About once a day, what each project's conversations settled goes into its wiki, and after a hard task an agent can
   propose its method as a skill. Read, edit and delete all of it ([memory](docs/guide/06-memory.md),
   [wiki memory](docs/guide/28-wiki-memory.md), [how memory works](docs/memory.md)).
+- **One memory for every AI site** (desktop app): on ChatGPT, Claude and Gemini in your own browser, **Add what Hydor
+  knows** puts the notes that fit into the message box, for you to edit and send. **Keep my chats** (off at first) keeps
+  those conversations on your computer, to search, read and note from, and for your agents to search; the export
+  ChatGPT or Claude emails you can bring the older ones ([AI chat sites](docs/guide/07-web.md#ai-chat-sites)).
 
 **Private and in your control**
 

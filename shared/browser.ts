@@ -645,6 +645,8 @@ export interface BrowsingPrefs {
   defaultOffer: DefaultOffer;
   /** Clean search results: hide AI overviews and sponsored results, and leave blocked sites out of agents' searches and the address bar's suggestions (shared/serp.ts). */
   serp: SerpSettings;
+  /** The most characters Add what Hydor knows may put into an AI site's message box (shared/ai-sites.ts). */
+  aiBlockChars: number;
   /** Run site tweaks: the small changes kept for a site (Change this site…) apply to its pages. On at first. */
   siteTweaks: boolean;
   /** Sites whose tweaks are off (Tweaks on this site in the padlock's popover; a site covers its subdomains). */

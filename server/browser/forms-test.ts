@@ -20,9 +20,9 @@ import { formModel, formRoutes, Forms } from './forms-routes.ts';
 import { expected, formPages, formTab, seedPerson } from './forms-for-tests.ts';
 import { answersForm, verifyAnswers } from './forms-verify.ts';
 import { emptyFields, formKind, longForm, readForm, readRaw, type FormTab, type ReadForm } from './forms.ts';
-import { matchLocal, matchWords, notePlaces } from './local-match.ts';
+import { matchLocal, matchWords, projectKey } from './local-match.ts';
 import { withPage } from './reading/page-for-tests.ts';
-import { clearSiteMemory, forgetSiteMemory, formsOff, setFormsHere } from './site-memory.ts';
+import { clearSiteMemory, dropSiteMemory, formsOff, setFormsHere } from './site-memory.ts';
 
 if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
   console.error('Run with DATA_DIR=/tmp/… so nothing touches real data.');
@@ -123,10 +123,10 @@ async function main() {
   });
 
   await check('the local matcher finds the profile’s lines, notes and passages that fit, and records no use of a note', async () => {
-    const places = notePlaces(db, mine.space);
+    const project = projectKey(db, mine.space);
     const phone = await matchLocal(db, 'Mobile phone', { sources: ['profile'], vector: null, limit: 3 });
     assert.match(phone[0].passage, /\+30 210 555 0147/);
-    const doctor = await matchLocal(db, 'Name of your family doctor', { sources: ['notes'], places, vector: null, limit: 3 });
+    const doctor = await matchLocal(db, 'Name of your family doctor', { sources: ['notes'], project, vector: null, limit: 3 });
     assert.match(doctor[0].passage, /Sotiriou/);
     assert.equal(doctor[0].ref, String(mine.notes[2].id));
     const bases = documentBases(db, mine.space);
@@ -224,7 +224,7 @@ async function main() {
     setFormsHere(db, 'jobs.example.com', false);
     setFormsHere(db, 'example.com', false);
     setFormsHere(db, 'example.org', false);
-    forgetSiteMemory(db, 'example.com');
+    dropSiteMemory(db, 'example.com');
     assert.deepEqual(formsOff(db), ['example.org']);
     setFormsHere(db, 'example.org', true);
     assert.deepEqual(formsOff(db), []);
@@ -264,16 +264,16 @@ async function main() {
       assert.equal((await call(method, url, body)).status, 409, `${method} ${url}`);
       assert.equal(ruleFor(method, url.split('?')[0]).level, 'refuse', `${method} ${url}`);
     }
-    for (const [method, url] of [['GET', `${base}/sites`], ['DELETE', `${base}/sites/example.com`]] as const) assert.equal(ruleFor(method, url).level, 'refuse', url);
+    assert.equal(ruleFor('GET', `${base}/sites`).level, 'refuse');
     assert.deepEqual(formsOff(db), []);
     assert.equal(calls, 0);
   });
 
-  await check('the sites without the chip are listed, set and forgotten', async () => {
+  await check('the sites without the chip are listed and set', async () => {
     assert.deepEqual((await call('PUT', `${base}/sites`, { host: 'www.Example.com', on: false })).body.off, ['example.com']);
     assert.deepEqual((await call('GET', `${base}/sites`)).body.off, ['example.com']);
     assert.equal((await call('PUT', `${base}/sites`, { host: 'example.com' })).status, 400);
-    assert.deepEqual((await call('DELETE', `${base}/sites/example.com`)).body.off, []);
+    assert.deepEqual((await call('PUT', `${base}/sites`, { host: 'example.com', on: true })).body.off, []);
     assert.equal((await call('POST', `${base}/read`, { tab: 'nope' })).status, 404);
   });
 

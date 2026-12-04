@@ -287,7 +287,16 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
   let host = null;
   let ua = null;
   /** What the server's `browser-prefs` say that this module acts on (the blocker has its own). */
-  const settings = { darkPages: false, darkExcept: [], autoplay: false, zoom: 1, spellcheck: true };
+  const settings = { darkPages: false, darkExcept: [], autoplay: false, zoom: 1, spellcheck: true, aiGiveHosts: [] };
+  /** Whether a page is on an AI chat site where Add what Hydor knows is on. */
+  const giveOn = (url) => {
+    try {
+      const u = new URL(url);
+      return u.protocol === 'https:' && settings.aiGiveHosts.includes(u.hostname.replace(/^www\./, ''));
+    } catch {
+      return false;
+    }
+  };
   /** The sites you zoomed yourself (`<partition>|<host>`): they keep that zoom, and the others have the default one. */
   const zoomedByYou = new Set();
   /** The ad blocker of the browsing profile, when this app has it (adblock.cjs). */
@@ -1558,6 +1567,12 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       items.push({ id: 'select-all', label: 'Select all', enabled: !!flags.canSelectAll, click: () => wc.selectAll() });
       sep();
     }
+    // In a box of an AI chat site with Add what Hydor knows on: the same as the address bar's chip. The column does it, on
+    // your press; nothing is put into the page here.
+    if (params.isEditable && !isPrivate && !inFrame && giveOn(page)) {
+      items.push({ id: 'ai-give', label: 'Add what Hydor knows', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'ai-give', target: slotOf(t), url: page }) });
+      sep();
+    }
     if (text) {
       if (!params.isEditable) items.push({ id: 'copy', label: 'Copy', click: () => wc.copy() });
       const words = short(text);
@@ -2374,6 +2389,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     if (m.type === 'browser-prefs') {
       if (adblock) adblock.setPrefs({ adblock: m.adblock, allowAds: m.allowAds, cookieBanners: m.cookieBanners, adLists: m.adLists });
       if (typeof m.autoplay === 'boolean') settings.autoplay = m.autoplay;
+      if (Array.isArray(m.aiGiveHosts)) settings.aiGiveHosts = m.aiGiveHosts.filter((h) => typeof h === 'string');
       if (typeof m.spellcheck === 'boolean' && m.spellcheck !== settings.spellcheck) {
         settings.spellcheck = m.spellcheck;
         for (const conn of conns.values()) for (const ctx of [conn.defaultCtx, ...conn.contexts.values()]) if (ownSession(ctx)) ctx.ses.setSpellCheckerEnabled(settings.spellcheck);

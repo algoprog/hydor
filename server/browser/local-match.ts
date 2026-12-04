@@ -1,50 +1,92 @@
-// Finds the person's own things that are close to a text, on this computer (docs/plans/browser-features/3-memory-forms.md,
-// the shared local matcher): their notes, the lines of their profile, and the documents of their projects. Only the
-// browser's own features call it, behind /api/browser/browsing/; it is no tool of an agent's, and it records no use of
-// a note (a note matched here was not needed by an agent, which would change what the tidy-up archives). The other
-// sources the plan names (wiki, highlights, pages read, AI chats) come with the features that show them.
-import crypto from 'node:crypto';
+// What of your own things is close to a text, found on this computer: by words, and by meaning when search by meaning is on.
+// The sources are your memory notes (what Add what Hydor knows matches against what you typed, and what Fill this form
+// answers from) and, for Fill this form, the lines of your profile and the passages of your projects' documents; wiki,
+// highlights, pages read and chats join `sources` as the features that need them come. It never records that a note was used
+// (a note matched here was not needed by an agent, which would change what the tidy-up archives), and nothing here is
+// offered to agents.
 import path from 'node:path';
-import { type DB } from '../db.ts';
+import type { DB } from '../db.ts';
 import { searchKnowledge } from '../knowledge/search.ts';
-import { embed, queryVector } from '../memory/embed.ts';
+import { embed, queryVector, requestVector } from '../memory/embed.ts';
 import { userProfile } from '../memory/profile.ts';
+import { entries, repoRoot, words, type Place } from '../memory/store.ts';
 import { findNotes } from '../memory/search.ts';
-import { entries, repoRoot, type Place } from '../memory/store.ts';
+import { dot } from '../memory/vectors.ts';
 import { allSpaces } from '../spaces/index.ts';
 
-export type LocalSource = 'notes' | 'profile' | 'docs';
+export type MatchSource = 'notes' | 'profile' | 'docs';
 
-export interface LocalMatch {
-  source: LocalSource;
+export interface Match {
+  source: MatchSource;
   /** A note's number, a line of the profile ("line:3"), or a document's passage ("kb:12"). */
   ref: string;
   title: string;
-  /** The project it is in, or "Notes" or "Profile". */
+  /** "Notes" (about you) or the project's name; "Profile"; a knowledge base's name. */
   place: string;
   passage: string;
   score: number;
-  /** How far its similarity stands above the bulk of its source's, in standard deviations, where known. */
-  stand?: number;
+  /** How far it stands out in meaning against the rest of its source, in standard deviations; null when found by words alone. */
+  stand: number | null;
   /** A document's path and the part of it (a page, a heading). */
   path?: string;
   part?: string;
 }
 
 export interface MatchOptions {
-  sources: LocalSource[];
-  /** The notes' places (every place without it). */
-  places?: Place[] | 'all';
-  /** The knowledge bases searched for documents (none without them). */
-  bases?: string[];
+  sources: MatchSource[];
   /** Refs left out. */
   exclude?: Set<string>;
-  /** The least similarity by meaning of a profile line that shares no word with the text. */
+  /** The least `stand` a note matched by meaning needs, beside the source's own bar. */
   floor?: number;
-  /** At most this many from each source. */
+  /** At most this many from each source (without it: 10 notes, 3 lines of the profile, 4 passages). */
   limit?: number;
-  /** The text's vector when it is at hand (null: words alone). */
+  /** A project's folder key: its notes too (without it, only notes about you). */
+  project?: string;
+  /** The knowledge bases searched for documents (none without them). */
+  bases?: string[];
+  /** The query's vector when the caller has it (null: by words alone). */
   vector?: Float32Array | null;
+}
+
+export const projectName = (key: string) => path.basename(key) || key;
+
+/** The projects that have notes, to pick from. */
+export function noteProjects(db: DB): { key: string; name: string }[] {
+  const keys = new Set<string>();
+  for (const e of entries(db, { scope: 'repo', kinds: ['note', 'topic', 'finding'], limit: 5000 })) keys.add(e.scopeKey);
+  return [...keys].map((key) => ({ key, name: projectName(key) })).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The vectors of lines of your profile, kept while the app runs. */
+const lineVectors = new Map<string, Float32Array>();
+function keepLines(lines: string[], vectors: Float32Array[]) {
+  vectors.forEach((v, i) => lineVectors.set(lines[i], v));
+  while (lineVectors.size > 2000) lineVectors.delete(lineVectors.keys().next().value!);
+}
+
+// ---- notes -------------------------------------------------------------------------------------------------------------
+
+/** The folder key a project's notes are kept under, from the project's id. */
+export function projectKey(db: DB, id?: string): string | undefined {
+  const folder = id ? allSpaces(db).find((s) => s.id === id)?.folder : undefined;
+  return folder ? (repoRoot(folder) ?? path.resolve(folder)) : undefined;
+}
+
+const notePlaces = (project?: string): Place[] => [{ scope: 'global', scopeKey: '' }, ...(project ? [{ scope: 'repo' as const, scopeKey: project }] : [])];
+
+/** How many notes (the profile aside) there are about you, and in a project. */
+export const noteCount = (db: DB, project?: string): number => notePlaces(project).reduce((n, p) => n + entries(db, { scope: p.scope, scopeKey: p.scopeKey, kinds: ['note', 'topic', 'finding'], live: Date.now() }).length, 0);
+
+async function fromNotes(db: DB, query: string, o: MatchOptions): Promise<Match[]> {
+  const out: Match[] = [];
+  const found = await findNotes(db, { places: notePlaces(o.project), query, limit: (o.limit ?? 10) * 2, kinds: ['note', 'topic', 'finding'], vector: o.vector });
+  for (const f of found) {
+    const ref = String(f.entry.id);
+    if (!f.relevant || o.exclude?.has(ref)) continue;
+    if (o.floor !== undefined && f.z !== undefined && f.z < o.floor) continue;
+    out.push({ source: 'notes', ref, title: f.entry.title ?? '', place: f.entry.scope === 'global' ? 'Notes' : projectName(f.entry.scopeKey), passage: f.entry.text, score: f.score, stand: f.z ?? null });
+  }
+  return out.sort((a, b) => b.score - a.score).slice(0, o.limit ?? 10);
 }
 
 // ---- words -------------------------------------------------------------------------------------------------------------
@@ -52,7 +94,7 @@ export interface MatchOptions {
 const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 const SMALL = new Set('a an and are as at be by can do for from how i if in is it me my of on or our please so that the their there this to us was we what when where which who why will with you your have has had did does any all one two der die das und oder ist ich sie der el la los las de del y o es le les des et ou est um uma e que'.split(' '));
 
-const stem = (w: string) => (w.length > 4 && w.endsWith('ies') ? `${w.slice(0, -3)}y` : w.length > 4 && w.endsWith('ing') ? w.slice(0, -3) : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
+const rootOf = (w: string) => (w.length > 4 && w.endsWith('ies') ? `${w.slice(0, -3)}y` : w.length > 4 && w.endsWith('ing') ? w.slice(0, -3) : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
 
 /** A text's words that say something, stemmed; pairs of characters in scripts without spaces. */
 export function matchWords(text: string): Set<string> {
@@ -62,7 +104,7 @@ export function matchWords(text: string): Set<string> {
     if (UNSPACED.test(w)) {
       const c = [...w];
       for (let i = 0; i + 1 < c.length; i++) out.add(c[i] + c[i + 1]);
-    } else if (w.length > 1 && !SMALL.has(w)) out.add(stem(w));
+    } else if (w.length > 1 && !SMALL.has(w)) out.add(rootOf(w));
   }
   return out;
 }
@@ -88,7 +130,7 @@ const ALIKE: string[][] = [
   ['insurance', 'insurer', 'policy'],
 ];
 const GROUPS = new Map<string, string[]>();
-for (const group of ALIKE) for (const w of group.map(stem)) GROUPS.set(w, [...new Set([...(GROUPS.get(w) ?? []), ...group.map(stem)])]);
+for (const group of ALIKE) for (const w of group.map(rootOf)) GROUPS.set(w, [...new Set([...(GROUPS.get(w) ?? []), ...group.map(rootOf)])]);
 
 const SHAPES: [RegExp, RegExp][] = [
   [/\be-?mail\b/i, /[^\s@]+@[^\s@]+\.[a-z]{2,}/i],
@@ -110,7 +152,10 @@ export function wordScore(query: string, text: string): number {
   return score;
 }
 
-// ---- the profile -------------------------------------------------------------------------------------------------------
+// ---- the profile (Fill this form) --------------------------------------------------------------------------------------
+
+/** The least similarity by meaning of a profile line that shares no word with the text. */
+const PROFILE_ALIKE = 0.3;
 
 /** The profile's lines (a long line at its sentences), without bare headings. */
 export function profileLines(text: string): string[] {
@@ -121,27 +166,17 @@ export function profileLines(text: string): string[] {
     .filter((l) => l && !/^[^:]{0,60}:$/.test(l));
 }
 
-const dot = (a: Float32Array, b: Float32Array) => {
-  let s = 0;
-  for (let i = 0; i < a.length; i++) s += a[i] * b[i];
-  return s;
-};
-
-const lineVectors = new Map<string, Float32Array>();
-
 async function vectorsOf(db: DB, lines: string[]): Promise<Float32Array[] | null> {
-  const key = (l: string) => crypto.createHash('sha1').update(l).digest('hex');
-  const missing = lines.filter((l) => !lineVectors.has(key(l)));
+  const missing = lines.filter((l) => !lineVectors.has(l));
   if (missing.length) {
     const made = await embed(db, missing, 'document', { wait: true, timeoutMs: 60_000 }).catch(() => null);
     if (!made) return null;
-    missing.forEach((l, i) => lineVectors.set(key(l), made[i]));
-    while (lineVectors.size > 2000) lineVectors.delete(lineVectors.keys().next().value!);
+    keepLines(missing, made);
   }
-  return lines.map((l) => lineVectors.get(key(l))!);
+  return lines.every((l) => lineVectors.has(l)) ? lines.map((l) => lineVectors.get(l)!) : null;
 }
 
-async function fromProfile(db: DB, text: string, vector: Float32Array | null, o: MatchOptions): Promise<LocalMatch[]> {
+async function fromProfile(db: DB, text: string, vector: Float32Array | null, o: MatchOptions): Promise<Match[]> {
   const profile = userProfile(db)?.text ?? '';
   const lines = profileLines(profile);
   if (!lines.length) return [];
@@ -154,7 +189,7 @@ async function fromProfile(db: DB, text: string, vector: Float32Array | null, o:
   // A name is asked of nearly every form, and a profile says who it is about at its top, rarely with the word "name".
   if (/\bnames?\b/i.test(text)) for (const x of all.slice(0, 2)) x.words += 0.4;
   const byWords = all.filter((x) => x.words > 0).sort((a, b) => b.words - a.words || b.sim - a.sim || a.i - b.i).slice(0, limit);
-  const byMeaning = sims ? all.filter((x) => x.sim >= (o.floor ?? 0.3)).sort((a, b) => b.sim - a.sim).slice(0, Math.max(1, limit - 1)) : [];
+  const byMeaning = sims ? all.filter((x) => x.sim >= PROFILE_ALIKE).sort((a, b) => b.sim - a.sim).slice(0, Math.max(1, limit - 1)) : [];
   return [...new Set([...byWords, ...byMeaning])].map((x) => ({
     source: 'profile' as const,
     ref: `line:${x.i}`,
@@ -162,42 +197,13 @@ async function fromProfile(db: DB, text: string, vector: Float32Array | null, o:
     place: 'Profile',
     passage: x.passage,
     score: x.words + x.sim,
-    ...(sims && sd > 1e-6 ? { stand: (x.sim - mean) / sd } : {}),
+    stand: sims && sd > 1e-6 ? (x.sim - mean) / sd : null,
   }));
-}
-
-// ---- notes -------------------------------------------------------------------------------------------------------------
-
-/** The places a project's notes are in, besides those about the person. */
-export function notePlaces(db: DB, project?: string): Place[] {
-  const folder = project ? allSpaces(db).find((s) => s.id === project)?.folder : undefined;
-  const repo = folder ? (repoRoot(folder) ?? path.resolve(folder)) : null;
-  return [{ scope: 'global', scopeKey: '' }, ...(repo ? [{ scope: 'repo' as const, scopeKey: repo }] : [])];
-}
-
-/** How many notes (the profile aside) there are in the places. */
-export const noteCount = (db: DB, places: Place[]): number => places.reduce((n, p) => n + entries(db, { scope: p.scope, scopeKey: p.scopeKey, kinds: ['note', 'topic', 'finding'], live: Date.now() }).length, 0);
-
-async function fromNotes(db: DB, text: string, vector: Float32Array | null, o: MatchOptions): Promise<LocalMatch[]> {
-  const places = o.places ?? 'all';
-  const found = await findNotes(db, { places, query: text, kinds: ['note', 'topic', 'finding'], limit: o.limit ?? 5, vector });
-  const spaces = allSpaces(db);
-  return found
-    .filter((f) => f.relevant)
-    .map((f) => ({
-      source: 'notes' as const,
-      ref: String(f.entry.id),
-      title: f.entry.text.split('\n')[0].slice(0, 80),
-      place: f.entry.scope === 'repo' ? (spaces.find((s) => s.folder && path.resolve(s.folder) === f.entry.scopeKey)?.name ?? 'Notes') : 'Notes',
-      passage: f.entry.text,
-      score: f.score,
-      ...(f.z !== undefined ? { stand: f.z } : {}),
-    }));
 }
 
 // ---- documents ---------------------------------------------------------------------------------------------------------
 
-async function fromDocs(db: DB, text: string, vector: Float32Array | null, o: MatchOptions): Promise<LocalMatch[]> {
+async function fromDocs(db: DB, text: string, vector: Float32Array | null, o: MatchOptions): Promise<Match[]> {
   if (!o.bases?.length) return [];
   const r = await searchKnowledge(db, { query: text, within: o.bases, limit: o.limit ?? 4, mode: 'auto', vector });
   const whole = db.prepare('select text from kb_chunks where id = ?');
@@ -209,19 +215,61 @@ async function fromDocs(db: DB, text: string, vector: Float32Array | null, o: Ma
     // The whole passage, not the excerpt a search shows.
     passage: (whole.get(Number(h.ref.slice(3))) as { text: string } | undefined)?.text ?? h.text,
     score: h.score,
+    stand: null,
     path: h.path,
     ...(h.part ? { part: h.part } : {}),
   }));
 }
 
-/** The person's own things close to a text (or a vector of it), the best of each source first. */
-export async function matchLocal(db: DB, query: string | Float32Array, o: MatchOptions): Promise<LocalMatch[]> {
-  const text = typeof query === 'string' ? query.trim() : '';
-  const vector = typeof query !== 'string' ? query : o.vector !== undefined ? o.vector : text ? await queryVector(db, text, { wait: true, timeoutMs: 30_000 }).catch(() => null) : null;
-  if (!text && !vector) return [];
-  const out: LocalMatch[] = [];
-  if (o.sources.includes('profile')) out.push(...(await fromProfile(db, text, vector, o)));
-  if (o.sources.includes('notes')) out.push(...(await fromNotes(db, text, vector, o)));
-  if (o.sources.includes('docs')) out.push(...(await fromDocs(db, text, vector, o)));
+// ---- all of them -------------------------------------------------------------------------------------------------------
+
+/** Your own things close to a text, the best of each source first: the profile's lines, notes, then passages. */
+export async function matchLocal(db: DB, query: string, o: MatchOptions): Promise<Match[]> {
+  const out: Match[] = [];
+  if (!query.trim()) return out;
+  // The profile and the documents are compared with the text's vector; the notes' search makes its own when not given one.
+  const vector = o.vector !== undefined ? o.vector : o.sources.some((s) => s !== 'notes') ? await queryVector(db, query, { wait: true, timeoutMs: 30_000 }).catch(() => null) : null;
+  if (o.sources.includes('profile')) out.push(...(await fromProfile(db, query.trim(), vector, o)));
+  if (o.sources.includes('notes')) out.push(...(await fromNotes(db, query, o)));
+  if (o.sources.includes('docs')) out.push(...(await fromDocs(db, query, vector, o)));
   return o.exclude ? out.filter((m) => !o.exclude!.has(m.ref)) : out;
 }
+
+/** The query's vector, when search by meaning can give it soon. */
+export const matchVector = (db: DB, query: string) => requestVector(db, query);
+
+// ---- lines of the profile that fit what you typed (Add what Hydor knows) -----------------------------------------------
+
+/** A line stands for the typed words when it shares one of them, or is this alike in meaning. */
+const LINE_ALIKE = 0.45;
+
+/**
+ * Lines (of your profile) that fit a text, best first: by the words they share, and by meaning when the model is at hand.
+ * Returns their indexes.
+ */
+export async function matchLines(db: DB, query: string, lines: string[], vector: Float32Array | null, limit: number): Promise<number[]> {
+  const asked = words(query).map(stem);
+  if (!asked.length) return [];
+  let sims: number[] | null = null;
+  if (vector) {
+    const missing = lines.filter((l) => !lineVectors.has(l));
+    // Embedding a profile's lines takes a few seconds the first time; they are kept while the app runs.
+    const made = missing.length ? await embed(db, missing, 'document', { timeoutMs: 8000 }) : [];
+    if (made) keepLines(missing, made);
+    if (lines.every((l) => lineVectors.has(l))) sims = lines.map((l) => dot(vector, lineVectors.get(l)!));
+  }
+  return lines
+    .map((line, i) => {
+      const have = new Set(words(line).map(stem));
+      const shared = asked.filter((w) => have.has(w)).length;
+      const sim = sims?.[i] ?? 0;
+      return { i, score: shared + (sim >= LINE_ALIKE ? sim * 4 : 0) };
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score || a.i - b.i)
+    .slice(0, limit)
+    .map((x) => x.i);
+}
+
+/** A word without its commonest endings, so "photos" finds "photo". */
+const stem = (w: string) => (w.length > 4 ? w.replace(/(ing|ers|ies|es|ed|er|s)$/, '') : w);

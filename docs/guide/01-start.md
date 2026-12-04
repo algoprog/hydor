@@ -239,11 +239,11 @@ The search box finds anything in the app as you type, like Spotlight on a Mac. O
 - **Projects**: your projects, by name and description. Opening one opens the project's details: in the **Projects** section its own page, anywhere else a window over the page you are on.
 - **Apps**, **Scheduled tasks**, **Agents**, **Skills**, **Pages**, **Images, videos and audio** and **Connections**: yours, and the ready-made ones. Each opens where it lives.
 - **Files**: up to five files whose names match, in the folder the Files page shows (or the app's default folder).
-- **History**, **Bookmarks** and **Downloads**: in the desktop app, the pages you visited in your own [browser](/guide/web#your-own-browser), your bookmarks and the files it downloaded. They match by their words and, with [Search by meaning](/settings?s=memory&find=Search%20by%20meaning) on, by what they are about, even when the words differ. Opening a page opens it in a new tab of the **Browser** page; opening a download shows the file in its folder. They stay on this computer, agents never get them, and the box does not remember what you typed to find them.
+- **History**, **Bookmarks**, **Downloads** and **AI chats**: in the desktop app, the pages you visited in your own [browser](/guide/web#your-own-browser), your bookmarks, the files it downloaded and the conversations it keeps from [AI chat sites](/guide/web#ai-chat-sites). They match by their words and, with [Search by meaning](/settings?s=memory&find=Search%20by%20meaning) on, by what they are about, even when the words differ. Opening a page opens it in a new tab of the **Browser** page; opening a download shows the file in its folder; opening a chat shows it beside the page. They stay on this computer, the box does not remember what you typed to find them, and agents never get your history, bookmarks or downloads (the AI chats you keep, they can search).
 
 ### Choose where it looks
 
-**Search in**, at the end of the field, says where the box looks: **Everywhere** until you pick places. Click it for the list: **Sessions**, **Messages** (the words said in sessions), **Projects**, **Kept files** (the pages, pictures, videos and sounds that agents made and you kept), **Apps**, **Files**, **Memory**, **Scheduled tasks**, **Agents**, **Skills**, **Connections**, **Settings** (with the themes), **Go to and actions** (the app's own pages and actions), **Guide** and, in the desktop app only, **Browser** (your history, bookmarks and downloads).
+**Search in**, at the end of the field, says where the box looks: **Everywhere** until you pick places. Click it for the list: **Sessions**, **Messages** (the words said in sessions), **Projects**, **Kept files** (the pages, pictures, videos and sounds that agents made and you kept), **Apps**, **Files**, **Memory**, **Scheduled tasks**, **Agents**, **Skills**, **Connections**, **Settings** (with the themes), **Go to and actions** (the app's own pages and actions), **Guide** and, in the desktop app only, **Browser** (your history, bookmarks, downloads and AI chats).
 
 - Tick one or more, and the box looks only there. The button names them ("Sessions, Kept files", or "3 places") in the accent colour. Click a place again to take it out, or **Everywhere** to look in all of them again.
 - With nothing typed, it lists what the places you picked hold, the ones you use most first: your recent sessions, projects and pages, the sections of Settings, the topics of the guide. Messages, memory notes and files wait for your words.
@@ -371,7 +371,7 @@ In a narrow window or on a phone, **Ask an agent** at the top right opens the sa
 - "Mark everything in While you were away as seen."
 - "What did my sessions today cost at API prices?"
 - "Make my search box look only in my sessions and pages."
-- "Can the search box find the page about Lisbon hotels I visited last month?" (in the desktop app: your history, bookmarks and downloads, by their words or what they are about; agents can't look at them)
+- "Can the search box find the page about Lisbon hotels I visited last month?" (in the desktop app: your history, bookmarks and downloads, by their words or what they are about; agents can't look at them, only at the AI chats you keep)
 - "Put Settings first among the tools at the bottom of my rail."
 - "Put Projects first among the sections of my rail."
 - "Put my Thesis project first among the groups in my sidebar."

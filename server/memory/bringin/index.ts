@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { HttpError } from '../../auth.ts';
+import { keepConversations } from '../../browser/ai-sites/import.ts';
 import { config } from '../../config.ts';
 import type { DB } from '../../db.ts';
 import type { Deps } from '../../features/types.ts';
@@ -63,6 +64,8 @@ interface Job {
   sources: string[];
   files: string[];
   startedAt: number;
+  /** With Also keep the conversations themselves: how many are kept as AI chats so far. */
+  chats?: number;
 }
 
 // ---- what the helper is asked ---------------------------------------------------------------------
@@ -191,12 +194,13 @@ export function jobView(j: Job | null = job) {
     missed: j.missed,
     error: j.error,
     sources: j.sources,
+    ...(j.chats === undefined ? {} : { chats: j.chats }),
     notes: j.state === 'ready' ? j.notes.map(({ id, text, title, scope, scopeKey, source }) => ({ id, text, title, scope, scopeKey, source })) : [],
     profile: j.state === 'ready' && j.profile ? { added: j.profile.added } : undefined,
   };
 }
 
-type ReadWhat = { sources: SourceId[]; files: FileRecord[]; ask: Ask; roots?: Roots };
+type ReadWhat = { sources: SourceId[]; files: FileRecord[]; ask: Ask; roots?: Roots; keepChats?: boolean; keptChats?: () => void };
 
 /** Reads the picked sources and files with the helper, a few batches at a time; the job says how far it is. */
 export function read(db: DB, o: ReadWhat): Promise<void> {
@@ -210,6 +214,17 @@ export function read(db: DB, o: ReadWhat): Promise<void> {
 async function reading(db: DB, j: Job, o: ReadWhat): Promise<void> {
   const { ctl } = j;
   try {
+    // The conversations themselves first: kept on this computer as they are, with no model, whatever the reading does after.
+    if (o.keepChats && o.files.length) {
+      j.chats = 0;
+      for (const f of o.files) {
+        const before: number = j.chats;
+        const r = await keepConversations(db, f.file, { signal: ctl.signal, progress: (n) => (j.chats = before + n.kept) });
+        j.chats = before + r.kept;
+        o.keptChats?.();
+        if (ctl.signal.aborted) return;
+      }
+    }
     const material: Material[] = [];
     for (const id of o.sources) {
       const m = readSource(id, o.roots ?? defaultRoots());
@@ -450,11 +465,11 @@ export function bringinRoutes(d: Pick<Deps, 'app' | 'db'> & Partial<Pick<Deps, '
   });
 
   app.post('/api/memory/bring-in/read', async (req) => {
-    const b = (req.body ?? {}) as { sources?: unknown; files?: unknown };
+    const b = (req.body ?? {}) as { sources?: unknown; files?: unknown; keepChats?: unknown };
     const sources = (Array.isArray(b.sources) ? b.sources : []).filter((s): s is SourceId => SOURCE_IDS.includes(s as SourceId));
     const picked = (Array.isArray(b.files) ? b.files : []).map((id) => files.get(String(id))).filter((f): f is FileRecord => !!f);
     if (!sources.length && !picked.length) throw new HttpError(400, 'Pick what to bring in');
-    void read(db, { sources, files: picked, ask, roots: roots() });
+    void read(db, { sources, files: picked, ask, roots: roots(), keepChats: b.keepChats === true, keptChats: () => d.broadcast?.({ t: 'feature', id: 'ai-sites', data: {} }) });
     return state();
   });
 

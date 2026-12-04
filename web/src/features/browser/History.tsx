@@ -20,7 +20,7 @@ const dayName = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', month: 'long'
 const dayYear = new Intl.DateTimeFormat(LOCALE, { year: 'numeric', month: 'long', day: 'numeric' });
 
 /** The day an entry belongs to, as its heading: Today, Yesterday, or the date. */
-function dayOf(ts: number, now: Date): string {
+export function dayOf(ts: number, now: Date): string {
   const d = new Date(ts);
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   if (ts >= start) return 'Today';

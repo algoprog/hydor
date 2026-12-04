@@ -315,6 +315,92 @@ function claudeMemories(data: unknown, projects: Map<string, string>): Material[
   return out;
 }
 
+// ---- whole conversations ------------------------------------------------------------------------------
+
+/** A conversation of an export as it was: both sides, text only, with dates. */
+export interface WholeChat {
+  convId: string;
+  url: string;
+  title: string;
+  startedAt: number;
+  updatedAt: number;
+  messages: { role: 'user' | 'assistant'; text: string; id?: string; at?: number }[];
+}
+
+const MESSAGE_CHARS = 20_000;
+const CONVERSATION_CHARS = 1_500_000;
+
+const said = (role: 'user' | 'assistant', text: string, id: unknown, at: unknown): WholeChat['messages'] => {
+  const t = text.trim();
+  if (!t) return [];
+  const when = stamp(at);
+  return [{ role, text: t.slice(0, MESSAGE_CHARS), ...(typeof id === 'string' && id ? { id } : {}), ...(when ? { at: when } : {}) }];
+};
+
+/** At most this much of one conversation, its newest messages. */
+function within(messages: WholeChat['messages']): WholeChat['messages'] {
+  let len = 0;
+  let from = messages.length;
+  while (from > 0 && len + messages[from - 1].text.length <= CONVERSATION_CHARS) len += messages[--from].text.length;
+  return messages.slice(from);
+}
+
+function wholeChatgpt(c: Record<string, any>): WholeChat | null {
+  const convId = String(c?.conversation_id ?? c?.id ?? '');
+  const mapping = c?.mapping;
+  if (!/^[A-Za-z0-9-]{8,80}$/.test(convId) || !mapping || typeof mapping !== 'object') return null;
+  const branch: Record<string, any>[] = [];
+  const seen = new Set<string>();
+  for (let id = c.current_node as string | undefined; id && mapping[id] && !seen.has(id); id = mapping[id].parent) {
+    seen.add(id);
+    if (mapping[id].message) branch.push(mapping[id].message);
+  }
+  const messages = branch.reverse().flatMap((m) => {
+    const role = m.author?.role;
+    const content = m.content ?? {};
+    // What was shown: not the hidden messages, nor what a reply sent to a tool.
+    if ((role !== 'user' && role !== 'assistant') || m.metadata?.is_visually_hidden_from_conversation || (m.recipient && m.recipient !== 'all')) return [];
+    if (content.content_type !== 'text' && content.content_type !== 'multimodal_text') return [];
+    const text = (Array.isArray(content.parts) ? content.parts : []).filter((p: unknown): p is string => typeof p === 'string').join('\n');
+    return said(role, text, m.id, m.create_time);
+  });
+  const startedAt = stamp(c.create_time) || messages[0]?.at || 0;
+  return { convId, url: `https://chatgpt.com/c/${convId}`, title: String(c.title ?? '').trim(), startedAt, updatedAt: stamp(c.update_time) || startedAt, messages: within(messages) };
+}
+
+function wholeClaude(c: Record<string, any>): WholeChat | null {
+  const convId = String(c?.uuid ?? '');
+  if (!/^[A-Za-z0-9-]{1,80}$/.test(convId) || !Array.isArray(c.chat_messages)) return null;
+  const messages = (c.chat_messages as any[]).flatMap((m) => {
+    const role = m?.sender === 'human' ? 'user' : m?.sender === 'assistant' ? 'assistant' : null;
+    if (!role) return [];
+    const blocks = Array.isArray(m.content) ? m.content.filter((b: any) => b?.type === 'text' && typeof b.text === 'string').map((b: any) => b.text) : [];
+    return said(role, blocks.length ? blocks.join('\n') : String(m.text ?? ''), m.uuid, m.created_at);
+  });
+  const startedAt = stamp(c.created_at) || messages[0]?.at || 0;
+  return { convId, url: `https://claude.ai/chat/${convId}`, title: String(c.name ?? '').trim(), startedAt, updatedAt: stamp(c.updated_at) || startedAt, messages: within(messages) };
+}
+
+/**
+ * The conversations of an export, whole, one at a time as the file is read (so a large export needs little memory). Nothing
+ * for Claude's memory on its own. Used only when the user ticks Also keep the conversations themselves.
+ */
+export async function* readChats(file: string): AsyncGenerator<{ kind: ExportKind; chat: WholeChat }> {
+  const found = await exportKind(file);
+  if (!found || found.kind === 'claude-memory') return;
+  const kind = found.kind;
+  for await (const stream of chatFiles(file, found.entries)) {
+    try {
+      for await (const item of jsonItems(stream)) {
+        const chat = kind === 'chatgpt' ? wholeChatgpt(item as Record<string, any>) : wholeClaude(item as Record<string, any>);
+        if (chat?.messages.length) yield { kind, chat };
+      }
+    } finally {
+      stream.destroy();
+    }
+  }
+}
+
 /**
  * Reads an export: its memory (Claude's memory, ChatGPT's custom instructions) and the user's words in its chats, the
  * newest first, up to CHATS_CHARS. `view` only counts.

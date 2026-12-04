@@ -222,9 +222,9 @@ export async function deleteSiteData(id: string) {
   try {
     const r = await desktopBrowser()?.clearSite?.(id);
     if (!r?.cleared) return;
+    // What Hydor keeps about the site's switches goes with its data.
+    void post('/api/browser/browsing/site-memory/forget', { host: r.site }).catch(() => {});
     toast(`Deleted the cookies and site data of ${r.site}`, 'ok');
-    // What the browser keeps for the site goes with its data.
-    if (r.site) void del(`/api/browser/browsing/forms/sites/${enc(r.site)}`).catch(() => {});
   } catch (e) {
     toastError(e);
   }
@@ -669,6 +669,8 @@ export interface ClearWhat {
   history: boolean;
   cookies: boolean;
   cache: boolean;
+  /** The AI chats kept. */
+  chats?: boolean;
   since?: number;
 }
 

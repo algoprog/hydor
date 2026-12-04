@@ -19,7 +19,7 @@ import { onFeatureEvent } from '../../lib/featureEvents';
 import { go } from '../../lib/nav';
 import { Button, cx, inputCls, Popover, Throbber } from '../../components/ui';
 import { agoWords, askBefore, pressCheck } from './ShopCheck';
-import { createWatch, tryWatch } from './watches';
+import { createWatch, tryWatch } from './watchesState';
 
 const day = (at: number) => new Date(at).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
 

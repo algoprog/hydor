@@ -111,7 +111,7 @@ export const WAYS: Record<string, Way> = {
   'browser.default-browser': { only: 'The computer’s default browser is the person’s to choose: the system asks them (a Mac’s dialog, Windows’ Default apps page, xdg-settings on Linux), so Make default is a button in the desktop app: Settings → Browser → Your own browsing → Default browser.' },
   'browser.bookmarks': { only: OWN_BROWSING },
   'browser.extensions': { only: OWN_BROWSING },
-  'browser.browser-settings': { only: OWN_BROWSING },
+  'browser.browser-settings': { only: `${OWN_BROWSING} The AI chat sites’ switches (Keep my chats, Add what Hydor knows) are there too; the chats they keep you can search with your reading_search tool.` },
   'browser.passwords': { only: 'Saved passwords are the person’s alone: agents are refused every route of them and never see a password, a username or the list. The person opens the Passwords panel on the desktop app’s Browser page (/browser?panel=passwords). An agent may type a saved sign-in only once the person turned on Agents may use it for it, by its vault keys’ names (LOGIN_<SITE>_USERNAME, LOGIN_<SITE>_PASSWORD).' },
   'browser.offer-to-save-passwords': { only: OWN_BROWSING },
   'browser.offer-a-strong-password': { only: OWN_BROWSING },

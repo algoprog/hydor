@@ -85,6 +85,8 @@ Memory counts two things for each note. **Given**: how often an agent got it wit
 
 Nothing from your other projects is given to an agent unasked. When an agent needs to, it can search: it has one search over notes, wiki articles, documents and past conversations, in its own project (the default), in all your projects, or in one project by name, and its search of past conversations can keep to one project too. A project's wiki and its own documents can then be read by naming the project. All of it is read only. Never found: the conversation the agent is in, sessions with memory off, the wiki of a project with wiki memory off, and everything in a project that keeps itself to itself (**Searchable from other projects**, off, on its Settings tab; its own sessions still look into the others). Results say which project they are from and how to open them.
 
+The conversations you keep from ChatGPT, Claude and Gemini ([AI chat sites](guide/07-web.md#ai-chat-sites)) are not notes and are given to no agent unasked. An agent looks them up with `reading_search`, whenever it helps, and gets the exchanges that match with their site, title and date. A fact becomes a note when you press **Remember this** on it.
+
 ## How notes are written
 
 Agents save a note in two cases: when you ask ("Remember that the staging server is only up on weekdays"), or when they learn something lasting that a later session could not find out by itself, such as a decision and why, or a pitfall. You can also write notes yourself under **Add a note** in **Settings → Memory**, and the helper writes some when it tidies up.

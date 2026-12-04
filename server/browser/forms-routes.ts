@@ -10,7 +10,6 @@
 //   POST /api/browser/browsing/forms/done   { tab }                take the marks away
 //   GET  /api/browser/browsing/forms/sites                         the sites without the chip
 //   PUT  /api/browser/browsing/forms/sites  { host, on }           the chip on a site
-//   DELETE /api/browser/browsing/forms/sites/:host                 forget a site's switch, as its data is deleted
 // All are yours alone (agents are refused /api/browser/browsing/), and a private tab answers 409. Nothing is ever
 // submitted: forms-fill.ts has no way to press a button.
 import crypto from 'node:crypto';
@@ -42,9 +41,9 @@ import { marksScript, type PageMark } from './forms-marks.ts';
 import { FormOffers } from './forms-offer.ts';
 import { formHost, readForm, samePage, type FormTab, type ReadForm } from './forms.ts';
 import { answersForm, fitValue, verifyAnswers, type Value, type Verdict } from './forms-verify.ts';
-import { noteCount, notePlaces } from './local-match.ts';
+import { noteCount, projectKey } from './local-match.ts';
 import { ownTabs, readingTab } from './reading/job.ts';
-import { forgetSiteMemory, formsOff, setFormsHere } from './site-memory.ts';
+import { formsOff, setFormsHere } from './site-memory.ts';
 
 /** The project whose documents were used last. */
 const PROJECT_KEY = 'browser.forms.project';
@@ -106,7 +105,7 @@ export class Forms {
     const last = kvGet(this.db, PROJECT_KEY);
     if (last !== null) projects.sort((a, b) => Number(b.id === last) - Number(a.id === last));
     const project = projects[0]?.id ?? '';
-    return { profile: !!userProfile(this.db)?.text.trim(), notes: noteCount(this.db, notePlaces(this.db, project || undefined)), projects, project };
+    return { profile: !!userProfile(this.db)?.text.trim(), notes: noteCount(this.db, projectKey(this.db, project || undefined)), projects, project };
   }
 
   private sharedDocs(): number {
@@ -360,14 +359,6 @@ export function formRoutes(d: Pick<Deps, 'app' | 'db'>, forms: Forms, offers: Fo
     if (!host) throw new HttpError(400, 'host: a site, such as example.com');
     if (typeof B(req).on !== 'boolean') throw new HttpError(400, 'on: true or false');
     setFormsHere(db, host, B(req).on as boolean);
-    await offers.recheck();
-    return { off: formsOff(db) };
-  });
-  // A site's cookies and data were deleted: its switch goes with them.
-  app.delete(`${base}/sites/:host`, async (req) => {
-    const host = formHost(`https://${(req.params as { host: string }).host}`);
-    if (!host) throw new HttpError(400, 'host: a site, such as example.com');
-    forgetSiteMemory(db, host);
     await offers.recheck();
     return { off: formsOff(db) };
   });

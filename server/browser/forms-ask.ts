@@ -9,7 +9,7 @@ import { basesFor } from '../knowledge/scope.ts';
 import { queryVector } from '../memory/embed.ts';
 import { redactSecrets } from '../memory/secrets.ts';
 import type { RawControl } from './forms-page.ts';
-import { matchLocal, notePlaces, wordScore, type LocalMatch } from './local-match.ts';
+import { matchLocal, projectKey, wordScore, type Match } from './local-match.ts';
 import { delimit } from './reading/prompt.ts';
 
 /** One thing known about the person, as a model gets it. */
@@ -100,8 +100,8 @@ export function pieces(text: string, max = MAX_PASSAGE): string[] {
 export const documentBases = (db: DB, project?: string): string[] => basesFor(db, project || null, false).filter((b) => (project ? b.own : true)).map((b) => b.id);
 
 /** The best passages for the questions, at most MAX_PASSAGES: first those that answer a question none picked yet answers better. */
-function choosePassages(asked: Asked[], hits: LocalMatch[][]): (LocalMatch & { piece: string; at: number })[] {
-  const chunks = new Map<string, LocalMatch>();
+function choosePassages(asked: Asked[], hits: Match[][]): (Match & { piece: string; at: number })[] {
+  const chunks = new Map<string, Match>();
   for (const list of hits) for (const m of list) chunks.set(m.ref, m);
   const all = [...chunks.values()].flatMap((m) => pieces(m.passage).map((piece, at) => ({ ...m, piece, at })));
   // The same words come in two passages where the indexer overlaps them.
@@ -137,28 +137,28 @@ function choosePassages(asked: Asked[], hits: LocalMatch[][]): (LocalMatch & { p
 /** What fits the questions among the sources ticked: profile lines, notes and passages of documents, with secrets taken out. */
 export async function gather(db: DB, asked: Asked[], sources: FormSourcesPicked): Promise<Fact[]> {
   if (!asked.length) return [];
-  const places = notePlaces(db, sources.project);
+  const project = projectKey(db, sources.project);
   const bases = sources.documents ? documentBases(db, sources.project) : [];
-  const profile = new Map<string, LocalMatch>();
-  const notes: LocalMatch[][] = [];
-  const docs: LocalMatch[][] = [];
+  const profile = new Map<string, Match>();
+  const notes: Match[][] = [];
+  const docs: Match[][] = [];
   for (const a of asked) {
     const query = queryOf(a);
     const vector = await queryVector(db, query, { wait: true, timeoutMs: 30_000 }).catch(() => null);
     if (sources.profile) for (const m of await matchLocal(db, query, { sources: ['profile'], vector, limit: 3 })) profile.set(m.ref, m);
-    notes.push(sources.notes ? await matchLocal(db, query, { sources: ['notes'], places, vector, limit: 3 }) : []);
+    notes.push(sources.notes ? await matchLocal(db, query, { sources: ['notes'], project, vector, limit: 3 }) : []);
     docs.push(bases.length ? await matchLocal(db, query, { sources: ['docs'], bases, vector, limit: 4 }) : []);
   }
   const clean = redactor(db);
   const out: Fact[] = [];
-  const line = (m: LocalMatch) => Number(m.ref.slice('line:'.length));
+  const line = (m: Match) => Number(m.ref.slice('line:'.length));
   [...profile.values()]
     .sort((a, b) => b.score - a.score)
     .slice(0, MAX_PROFILE_LINES)
     .sort((a, b) => line(a) - line(b))
     .forEach((m, i) => out.push({ id: `P${i + 1}`, from: 'profile', ref: '', title: 'Your profile', text: clean(m.passage) }));
   // Notes: every question's best first, then their second, and so on.
-  const chosen = new Map<string, LocalMatch>();
+  const chosen = new Map<string, Match>();
   for (let rank = 0; rank < 3; rank++) for (const list of notes) if (list[rank] && chosen.size < MAX_NOTES) chosen.set(list[rank].ref, list[rank]);
   [...chosen.values()].forEach((m, i) => out.push({ id: `N${i + 1}`, from: 'note', ref: m.ref, title: m.place === 'Notes' ? 'Note' : `Note in ${m.place}`, text: clean(m.passage).slice(0, MAX_NOTE) }));
   choosePassages(asked, docs).forEach((m, i) => out.push({ id: `D${i + 1}`, from: 'document', ref: m.path!, title: m.title, text: clean(m.piece), ...(m.part ? { part: m.part } : {}) }));

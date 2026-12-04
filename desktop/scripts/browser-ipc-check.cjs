@@ -939,6 +939,15 @@ app.whenReady().then(async () => {
       assert.deepEqual(labels(field), ['hello', 'help', 'Add to dictionary', 'Undo', 'Redo', 'Cut', 'Copy', 'Paste', 'Select all', 'Bookmark this page', 'Read this page later', 'Watch this page…', 'Print…', 'Inspect']);
       assert.equal(field.find((i) => i.label === 'Cut').enabled, true);
       assert.equal(field.find((i) => i.label === 'Redo').enabled, false);
+      // In a box of an AI chat site with Add what Hydor knows on, its item: not outside a box, on another site or on http.
+      const chat = { ...base, isEditable: true, pageURL: 'https://www.claude.ai/chat/0f8e9a10-1111-4222-8333-444455556666' };
+      const give = (params) => labels(browser.menuTemplate(t, params)).includes('Add what Hydor knows');
+      assert.ok(!give(chat), 'off until the server names the site');
+      browser.message({ type: 'browser-prefs', adblock: true, allowAds: [], cookieBanners: true, aiGiveHosts: ['claude.ai'] });
+      assert.ok(give(chat));
+      assert.ok(!give({ ...chat, isEditable: false }) && !give({ ...chat, pageURL: 'https://example.com/chat' }) && !give({ ...chat, pageURL: 'http://claude.ai/chat/x' }));
+      browser.message({ type: 'browser-prefs', adblock: true, allowAds: [], cookieBanners: true, aiGiveHosts: [] });
+      assert.ok(!give(chat), 'off again');
       // Back and Forward say whether there is somewhere to go.
       const plain = browser.menuTemplate(t, base);
       assert.equal(plain.find((i) => i.label === 'Back').enabled, t.wc.navigationHistory.canGoBack());
