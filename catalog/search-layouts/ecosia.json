@@ -11,7 +11,7 @@
       ],
       "results": [
         {
-          "root": ".result",
+          "root": ".result:not(.result--ad):not(.ad-result)",
           "url": [
             "a.result__link"
           ],

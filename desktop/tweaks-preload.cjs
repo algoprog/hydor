@@ -97,46 +97,8 @@
       }
       return null;
     };
-    const first = (el, sel) => {
-      try {
-        return el.matches(sel) ? el : el.querySelector(sel);
-      } catch {
-        return null;
-      }
-    };
-    /** The real address of a result: the first source that gives a web address that is not the engine's own page. */
-    function addressOf(el, rule) {
-      for (const src of rule.url) {
-        const selector = typeof src === 'string' ? src : src.selector;
-        const target = first(el, selector);
-        if (!target) continue;
-        let value = '';
-        if (typeof src === 'object' && src.cite) {
-          // The line printed under a result: its first run of characters is the address (or only its host).
-          const m = /^\s*((?:https?:\/\/)?[a-z0-9][a-z0-9.-]*\.[a-z]{2,}[^\s›»]*)/i.exec(target.textContent || '');
-          if (m) value = /^https?:\/\//i.test(m[1]) ? m[1] : 'https://' + m[1];
-        } else {
-          const attr = typeof src === 'object' && src.attribute ? src.attribute : 'href';
-          const raw = target.getAttribute(attr);
-          if (!raw) continue;
-          try {
-            value = core.unwrapAddress(new URL(raw, location.href).href, rule.unwrap);
-          } catch {
-            continue;
-          }
-        }
-        const site = core.siteOfAddress(value);
-        if (!site) continue;
-        // A link back into the engine's own pages is not a result's address.
-        let host = '';
-        try {
-          host = new URL(value).hostname.toLowerCase();
-        } catch {}
-        if (host === own) continue;
-        return { url: value, host, site };
-      }
-      return null;
-    }
+    /** The real address of a result (desktop/serp-core.cjs says how it is read). */
+    const addressOf = (el, rule) => core.addressOf(el, rule, own, location.href);
 
     function decide(el) {
       const had = decided.get(el);

@@ -1169,3 +1169,59 @@ describe('web_search with filters read from its words', () => {
     assert.doesNotMatch(searchTools(svc)[0].description, /reads the filters/);
   });
 });
+
+describe('sites the user leaves out of agents’ searches', () => {
+  const host = (url: string) => new URL(url).hostname;
+  /** A provider with twelve results, every third from a site on the list; it remembers how many it was asked for. */
+  function many() {
+    const asked: number[] = [];
+    const p: SearchProvider = {
+      ...stub('many'),
+      id: 'many',
+      name: 'Many',
+      async search(q: SearchQuery) {
+        asked.push(q.k);
+        const all = Array.from({ length: 12 }, (_, i) => ({ title: `Result ${i}`, url: i % 3 === 0 ? `https://blocked.example/${i}` : `https://fine${i}.example/`, snippet: 'text' }));
+        return { results: all.slice(0, q.k), ignored: [] };
+      },
+    };
+    return { p, asked };
+  }
+  const blocked = (url: string) => host(url) === 'blocked.example';
+
+  it('drops the results of those sites after the provider answered, asks for more so the agent still gets what it asked for, and counts them', async () => {
+    const { p, asked } = many();
+    const out = await new Searcher({ leaveOut: () => blocked }).search(Q({ k: 5 }), [on(p)]);
+    assert.equal(out.results.length, 5, 'filled up to k');
+    assert.ok(out.results.every((r) => !blocked(r.url)));
+    assert.ok(asked[0] > 5, `the provider was asked for more than five (${asked[0]})`);
+    assert.equal(out.leftOut, 3, 'the ones seen on the way to five');
+  });
+
+  it('puts nothing of the list in the query, and does nothing when the list is empty or the switch is off', async () => {
+    const seen: SearchQuery[] = [];
+    const p: SearchProvider = { ...stub('q'), id: 'q', async search(q: SearchQuery) { seen.push(q); return { results: [{ title: 't', url: 'https://fine.example/', snippet: 's' }], ignored: [] }; } };
+    await new Searcher({ leaveOut: () => blocked }).search(Q({ k: 4 }), [on(p)]);
+    assert.deepEqual(seen[0].excludeSites, [], 'no -site: terms');
+    assert.doesNotMatch(JSON.stringify(seen[0]), /blocked/);
+    const plain = many();
+    const a = await new Searcher({ leaveOut: () => null }).search(Q({ k: 5 }), [on(plain.p)]);
+    assert.equal(plain.asked[0], 5, 'asked for what was wanted');
+    assert.equal(a.leftOut, undefined);
+    assert.equal(a.results.length, 5);
+    const b = await new Searcher().search(Q({ k: 5, text: 'other' }), [on(plain.p)]);
+    assert.equal(b.leftOut, undefined);
+  });
+
+  it('tells the agent only how many were left out, never which sites, and the settings the page reads show neither the list nor the switch', async () => {
+    const { p } = many();
+    const svc = new SearchService({ kv: memory(), providers: [p], fetch: fake(() => json(500, {})).f, leaveOut: () => blocked });
+    const [web] = searchTools(svc);
+    const text = (await web.run({ query: 'anything', k: 5 }, run())) as string;
+    const parsed = parseSearch(text)!;
+    assert.equal(parsed.hits.length, 5);
+    assert.ok(parsed.notes.includes('3 results left out because of sites the user chose to leave out of searches.'));
+    assert.doesNotMatch(text, /blocked\.example/);
+    assert.doesNotMatch(JSON.stringify(svc.view()), /blocked|leaveOut|leave out/i);
+  });
+});

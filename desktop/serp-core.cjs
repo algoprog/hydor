@@ -91,7 +91,50 @@
     return null;
   }
 
-  const api = { patternRegex, matchesAny, normalizeSite, siteOfAddress, modeFor, unwrapAddress, pageFor };
+  /** The first element, the one itself or inside it, that a selector matches (null when the selector is not one). */
+  function first(el, sel) {
+    try {
+      return el.matches(sel) ? el : el.querySelector(sel);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /** The real address of a result: the first source that gives a web address that is not the engine's own page (`own` is its host). Null when none does. */
+  function addressOf(el, rule, own, base) {
+    for (const src of rule.url) {
+      const selector = typeof src === 'string' ? src : src.selector;
+      const target = first(el, selector);
+      if (!target) continue;
+      let value = '';
+      if (typeof src === 'object' && src.cite) {
+        // The line printed under a result: its first run of characters is the address (or only its host).
+        const m = /^\s*((?:https?:\/\/)?[a-z0-9][a-z0-9.-]*\.[a-z]{2,}[^\s\u203a\u00bb]*)/i.exec(target.textContent || '');
+        if (m) value = /^https?:\/\//i.test(m[1]) ? m[1] : 'https://' + m[1];
+      } else {
+        const attr = typeof src === 'object' && src.attribute ? src.attribute : 'href';
+        const raw = target.getAttribute(attr);
+        if (!raw) continue;
+        try {
+          value = unwrapAddress(new URL(raw, base).href, rule.unwrap);
+        } catch (e) {
+          continue;
+        }
+      }
+      const site = siteOfAddress(value);
+      if (!site) continue;
+      // A link back into the engine's own pages is not a result's address.
+      let host = '';
+      try {
+        host = new URL(value).hostname.toLowerCase();
+      } catch (e) {}
+      if (host === own) continue;
+      return { url: value, host, site };
+    }
+    return null;
+  }
+
+  const api = { patternRegex, matchesAny, normalizeSite, siteOfAddress, modeFor, unwrapAddress, pageFor, first, addressOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.__serpCore = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
