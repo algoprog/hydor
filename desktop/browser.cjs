@@ -951,6 +951,22 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     }
   }
 
+  /**
+   * Whether the page is a product's (Check this product), as the server reads it from the tab. Never for a private tab,
+   * which the server refuses too.
+   */
+  async function readIsProduct(t) {
+    const win = mainWindow();
+    if (!win || win.isDestroyed() || t.ctx.private) return false;
+    try {
+      const ask = `fetch(${JSON.stringify(`/api/browser/browsing/products/page?target=${encodeURIComponent(slotOf(t))}`)}, { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)`;
+      const r = await withTimeout(win.webContents.executeJavaScript(ask), 600, 'The page');
+      return !!(r && typeof r === 'object' && r.product);
+    } catch {
+      return false;
+    }
+  }
+
   const web = (u) => /^https?:\/\//i.test(String(u || ''));
   /** A click on the page itself: not on a link, a picture, a video or audio, words or a field. */
   const plainPage = (params) => !params.linkURL && !params.isEditable && !String(params.selectionText || '').trim() && !(params.mediaType && params.mediaType !== 'none');
@@ -1386,6 +1402,8 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       };
       if (!params.isEditable && !inFrame && (text || params.hydorPart)) items.push({ id: 'watch-part', label: 'Watch this part…', click: watch(text ? 'selection' : 'point') });
       items.push({ id: 'watch-page', label: 'Watch this page…', click: watch('page') });
+      // A product's page: the same item elsewhere, what owners say, recalls and what its reviews' numbers show.
+      if (params.hydorProduct) items.push({ id: 'check-product', label: 'Check this product', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'check-product', target: slotOf(t), url: page }) });
     }
     items.push({ id: 'print', label: 'Print…', click: () => wc.print({ printBackground: true }) });
     items.push({ type: 'separator' });
@@ -1470,8 +1488,12 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     // a click on the page itself (the language "Translate this page" goes to).
     const onPage = plainPage(params) && marksOn(params.pageURL || t.wc.getURL());
     if (String(params.selectionText || '').trim() || onPage) await readEngine();
-    const reading = onPage ? await readReading(t) : null;
+    // Both at once: the menu waits for neither longer than for the other.
+    const at = params.pageURL || t.wc.getURL();
+    const mayBeProduct = !t.ctx.private && web(at) && !params.isEditable && !String(params.selectionText || '').trim();
+    const [reading, product] = await Promise.all([onPage ? readReading(t) : null, mayBeProduct ? readIsProduct(t) : false]);
     if (reading) params = { ...params, hydorReading: reading };
+    if (product) params = { ...params, hydorProduct: true };
     // Whether the click is on one of your highlights (a page of a site or a file, not in a field).
     const here = params.pageURL || t.wc.getURL();
     const hl = marksOn(here) && !params.isEditable ? await highlightAt(t, params) : '';
