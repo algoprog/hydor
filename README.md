@@ -340,11 +340,12 @@ On a Mac, the app puts the command on your PATH by itself.
   language or said in simpler words, reader view with reading aids, a paper’s page saved to your project with its PDF
   and what cites it, two pages side by side, tabs that sleep to save memory, one question about several tabs,
   highlights that are still there when you come back, **Tell me when…** watches on any part of a page with price and
-  back-in-stock alerts on your phone, a right click on a picture to copy or translate its text, remove its background or
-  make it larger on your computer, bookmarks and history brought in from your other browsers, Chrome extensions, the
-  default browser of your computer if you want it (links from your mail open in a new tab), and a page you can hand to
-  an agent, to ask about or to work on in your
-  sign-in, with a stop before it sends or deletes anything ([the browser](docs/guide/07-web.md)).
+  back-in-stock alerts on your phone, a right click on a picture to copy or translate its text, remove its background
+  or make it larger on your computer, **Download everything** on a page (filtered by type, size and picture size, as a
+  job you can pause), bookmarks and history brought in from your other browsers, Chrome extensions, the default browser
+  of your computer if you want it (links from your mail open in a new tab), and a page you can hand to an agent, to ask
+  about or to work on in your sign-in, with a stop before it sends or deletes anything
+  ([the browser](docs/guide/07-web.md)).
 - Answer UIs open full screen and save as pictures, tables and charts can read a kept spreadsheet or a data file
   and stay current, and a conversation exports as Markdown or a document.
 - **Boards** keep the cards you pin from replies together, each brought up to date by an agent on a schedule if you

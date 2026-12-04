@@ -374,8 +374,8 @@ agents that speak ACP and take MCP servers.
     page (a copy of its text goes to a new session with the agent the start page used last, each tab with its own
     question, its conversation right there, **Open as a session**), or Do, to have an agent work in the page (see
     **Hand a page to an agent**); an agent's conversation while you watch its tab; or **History**, **Downloads**,
-    **Bookmarks**, **Read later**, **Watches**, **Import bookmarks and history**, **Highlights**, **Extensions**, **Site permissions**, **Settings**
-    or **Keyboard shortcuts** (the keys the browser answers, by group), still open by `?panel=`. A sheet over the page in a narrow window.
+    **Bookmarks**, **Read later**, **Watches**, **Import bookmarks and history**, **Highlights**, **Extensions**, **Site permissions**, **Settings**,
+    **Keyboard shortcuts** (the keys the browser answers, by group) or **Download everything**, still open by `?panel=`. A sheet over the page in a narrow window.
   - **Split view**: two of your tabs side by side with a divider you drag (or move with ← →; a double-click centres it),
     opened from a tab's menu or by dragging a tab to the page's edge; the side you click into is the one the address bar,
     find, zoom and the keys follow. **Watch beside this page** (Agents at work) shows an agent's tab next to yours. The
@@ -456,8 +456,8 @@ agents that speak ACP and take MCP servers.
     `/browser?private=1`): a purple **Private** section in the tab column and a **Private** chip in the address bar.
     Their sign-ins, cookies, site data and cache are kept apart, in memory, and forgotten when the last private tab
     closes or the app quits; their pages are not kept in history, in **Recently closed** or among the tabs that open
-    again at the next start; their downloads are saved but not listed in the Downloads panel; extensions do not run
-    in them; a site's permission answers are asked again and forgotten; bookmarks, Read later, highlights and Save
+    again at the next start; their downloads are saved but not listed in the Downloads panel; **Download everything** is not offered; extensions
+    do not run in them; a site's permission answers are asked again and forgotten; bookmarks, Read later, highlights and Save
     still keep what you ask for. They can't be grouped, and agents never get them: no **Ask**
     or Ask items in the right-click menu, and the server refuses a copy of their page.
   - **Translate a page**: a button in the address bar when a page is in another language than the one you translate
@@ -511,7 +511,19 @@ agents that speak ACP and take MCP servers.
     characters), **Translate “…”** and Highlight; on a highlight of
     yours, Remove highlight; on the page itself, also **Translate to** your language and, on an article, **Simpler words**; in a field, spelling
     suggestions, Undo, Redo, Cut, Copy, Paste, Select all; Bookmark this page, Read this page later, Watch this part…,
-    Watch this page…, Print… and Inspect.
+    Watch this page…, Download everything…, Print… and Inspect.
+  - **Download everything**: right-click a page with two files or more (**Download everything…**), or **Download from
+    this page…** at the top of **Downloads**: a sheet beside the page lists what the page holds now (linked files,
+    pictures with the largest version offered, lazy-loaded ones, videos, sounds, embedded PDFs), each with its type,
+    size, picture dimensions and a preview, asking the sites for at most 64 KB of a file. Filters, remembered for each
+    site: types by kind and ending, **Minimum** and **Maximum** size, picture width and height, words in the name,
+    **This site only**, **Include unknown sizes** (with how many). Every file has a tick (program files start
+    unticked); they go to the Downloads folder or a project's folder as one job through the browser's own downloads,
+    three at a time and two from one site, honouring Retry-After, with a row in Downloads ("37 of 148 · 210 MB",
+    **Pause**, **Resume**, **Stop**, **Show in folder**). Over 5 GB asks first. A job survives a restart as Paused and
+    resumes where it stopped when the site allows. Nothing is saved twice (by address, by content, and against earlier
+    jobs in the folder). Never in a private tab; links to other pages are not followed; nothing is opened; agents are
+    refused it.
   - **Tell me when…**: right-click a page (**Watch this page…**) or a part of it (**Watch this part…**, on words, a
     picture or a selection; **Wider** and **Narrower**) and write what you want to hear about: "price under €300",
     "back in stock", words that appear or go, "January slots open", or nothing for any change. Prices, stock and words

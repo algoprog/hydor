@@ -19,7 +19,7 @@ const bare = (url: string) => url.split('#')[0];
 
 const KIND_ICON: Record<GrabKind, typeof File> = { pdf: FileText, picture: Image, video: Film, audio: Music, archive: Archive, document: FileText, other: File };
 const KIND_FILTER: Record<(typeof GRAB_KINDS)[number], string> = { pdf: 'PDF', picture: 'Pictures', video: 'Videos', audio: 'Sounds', archive: 'Archives', document: 'Documents' };
-const KIND_ONE: Record<GrabKind, string> = { pdf: 'PDF', picture: 'Picture', video: 'Video', audio: 'Sound', archive: 'Archive', document: 'Document', other: 'File' };
+const KIND_ONE: Record<GrabKind, string> = { pdf: 'PDF', picture: 'Picture', video: 'Video', audio: 'Sound', archive: 'Archive file', document: 'Document', other: 'File' };
 
 /** Asks before a job over 5 GB. */
 function useBigAsk() {
@@ -186,7 +186,7 @@ function Place({ where }: { where: ReturnType<typeof useSavePlace> }) {
         className={cx('press flex h-8.5 w-full items-center gap-2 rounded-[10px] bg-bg-2 px-3 text-[13px] text-fg-2 ring-1 ring-line-2 ring-inset transition hover:bg-bg-3 hover:text-fg', open && '!bg-bg-3 !text-fg')}
       >
         {space ? <SpaceMark s={space} size={15} /> : <FolderDown size={14} className="shrink-0" />}
-        <span className="shrink-0 text-fg-3">To</span>
+        <span className="shrink-0 text-fg-3">Save to</span>
         <span className="min-w-0 flex-1 truncate text-left">
           {space ? (
             <span translate="no">{where.folder ? `${space.name} / ${where.folder}` : space.name}</span>
