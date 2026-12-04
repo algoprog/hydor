@@ -214,6 +214,8 @@ function createTweaks({ log, dir, tabOf, onCount, onReport, now = Date.now }) {
   let timer = null;
   let preload = null;
   const metrics = { frames: 0, ms: 0, samples: [] };
+  /** A tab that leaves one tweak out while it is being written again (tweaks-live.cjs): its web contents → the tweak's id. */
+  const left = new WeakMap();
   /** Open asks of a page for what is under the pointer: id → resolve. */
   const asks = new Map();
   let askSeq = 0;
@@ -270,8 +272,9 @@ function createTweaks({ log, dir, tabOf, onCount, onReport, now = Date.now }) {
     let css = '';
     const rules = [];
     if (index.on && index.tweaks.size && !siteOff(host)) {
+      const skip = left.get(event.sender);
       for (const t of index.tweaks.get(host)) {
-        if (!core.matchesAny(t.regexes, url)) continue;
+        if (t.id === skip || !core.matchesAny(t.regexes, url)) continue;
         css += t.css;
         rules.push(...t.counted);
       }
@@ -432,6 +435,13 @@ function createTweaks({ log, dir, tabOf, onCount, onReport, now = Date.now }) {
       return null;
     },
     at,
+    /** Leaves one tweak out of a tab (null: none), for a trial of it written again. Whether that changed; the tab's frames ask again with `again`. */
+    except(wc, id) {
+      const had = left.get(wc) || null;
+      if (id) left.set(wc, id);
+      else left.delete(wc);
+      return had !== (id || null);
+    },
     /** Shows (or hides again) what a tab's page hid, dimmed in place. */
     reveal(wc, on) {
       try {

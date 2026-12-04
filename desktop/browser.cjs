@@ -305,6 +305,8 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
 
   /** Site tweaks and clean search results (tweaks.cjs): the index that answers the frame preload, and what the frames count. */
   let tweaks = null;
+  /** Change this site… on a tab (tweaks-live.cjs): its map, a draft's trial, and the picker. */
+  let live = null;
   if (tweaksOptions) {
     try {
       tweaks = require('./tweaks.cjs').createTweaks({
@@ -318,6 +320,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
         onCount: (wc, m) => serpCount(wc, m),
         onReport: (reports) => toServer({ type: 'browser-tweak-health', reports }),
       });
+      live = require('./tweaks-live.cjs').createTweakLive({ log, tweaks: () => tweaks, View: WebContentsView, withTimeout, uiOf: (t) => uiOf(t), quiet: (t) => bubbleOff(t) });
     } catch (e) {
       log('site tweaks did not start', String((e && e.message) || e));
     }
@@ -342,6 +345,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     // The last time a view of this tab was in a window (sleeping tabs ask for it: see factsOf).
     if (t.shownIn) t.shownAt = Date.now();
     bubbleOff(t);
+    live?.leave(t);
     exitFullScreen(t);
     try {
       if (t.shownIn && !t.shownIn.isDestroyed()) t.shownIn.contentView.removeChildView(t.view);
@@ -648,6 +652,58 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
   /** Everything about a tab, for a window that has just got it. */
   const allState = (t) => ({ audible: t.wc.isCurrentlyAudible(), muted: t.wc.isAudioMuted(), zoom: zoomOf(t), blocked: t.blocked, fullscreen: !!t.fs, serpHidden: t.serpHidden, serpRevealed: t.serpRevealed });
 
+  /** Your own tab as Change this site… may use it (never an agent's, never a private one, showing a web page), from the window's page; or null. */
+  function tweakTab(e, target) {
+    if (!fromOwnPage(e) || !live) return null;
+    const t = ownTab(target);
+    if (!t || t.agent || t.ctx.private || t.conn.profile !== BROWSING || t.wc.isDestroyed() || !/^https?:/i.test(t.wc.getURL())) return null;
+    return t;
+  }
+  /** The page's map (tweaks-page.cjs), as it is without the tweak `without`; null when it cannot be taken. */
+  async function tweakMap(e, target, o) {
+    const t = tweakTab(e, target);
+    if (!t) return null;
+    try {
+      return await live.map(t, o || {});
+    } catch (err) {
+      log('the page map could not be taken', String((err && err.message) || err));
+      return null;
+    }
+  }
+  /** A draft's rules tried on the tab: { counts, shares, refused }, or null. */
+  async function tweakTrial(e, target, rules, o) {
+    const t = tweakTab(e, target);
+    if (!t) return null;
+    try {
+      return await live.trial(t, rules, o || {});
+    } catch (err) {
+      log('the change could not be tried', String((err && err.message) || err));
+      await live.undo(t).catch(() => {});
+      return null;
+    }
+  }
+  /** Takes the trial out of a tab: whether there was a tab to take it from. */
+  async function tweakUndo(e, target) {
+    if (!fromOwnPage(e) || !live) return false;
+    const t = ownTab(target);
+    if (!t || t.wc.isDestroyed()) return false;
+    return live.undo(t).catch(() => false);
+  }
+  /** Pick what to hide: { selector, what, chain } of the part picked, or null (Esc, or the tab was left). */
+  async function tweakPick(e, target, words) {
+    const t = tweakTab(e, target);
+    return t ? live.pick(t, words) : null;
+  }
+  function tweakPickKey(e, target, key) {
+    const t = tweakTab(e, target);
+    return t ? live.pickKey(t, key) : false;
+  }
+  function tweakPickStop(e, target) {
+    if (!fromOwnPage(e) || !live) return false;
+    const t = ownTab(target);
+    return t ? live.pickStop(t) : false;
+  }
+
   /** A results page says how many results it hid (and, with `active`, that it is one or no longer is): the chip in the address bar shows it. */
   function serpCount(wc, m) {
     const t = byWc.get(wc.id);
@@ -779,6 +835,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       t.serpOn = false;
       tabState(t, { blocked: 0, serpHidden: 0, serpRevealed: false });
       bubbleOff(t);
+      live?.starting(t);
       // Dark or not by the site it goes to (and again once it is there: a redirect may have taken it to another).
       void applyDark(t, d.url);
     });
@@ -817,6 +874,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       });
     }
     wc.on('did-navigate', () => {
+      live?.arrived(t);
       // A site you did not zoom has the default zoom.
       if (!zoomedByYou.has(zoomSite(t)) && Math.abs(t.wc.getZoomFactor() - settings.zoom) > 0.001) t.wc.setZoomFactor(settings.zoom);
       tabState(t, { zoom: zoomOf(t) });
@@ -1864,6 +1922,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     const { conn } = t;
     byWc.delete(t.wc.id);
     bubbleOff(t);
+    live?.leave(t);
     clearTimeout(t.newsTimer);
     clearTimeout(t.finding && t.finding.timer);
     // A page that was full screen takes the window back out of it.
@@ -3125,6 +3184,12 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     ipcMain.handle('hydor:browser-adblock-reset', (e) => adblockReset(e));
     ipcMain.handle('hydor:browser-adblock-update', (e) => adblockUpdate(e));
     ipcMain.handle('hydor:browser-serp-reveal', (e, a) => serpReveal(e, a && a.target, !!(a && a.on)));
+    ipcMain.handle('hydor:browser-tweak-map', (e, a) => tweakMap(e, a && a.target, a && a.options));
+    ipcMain.handle('hydor:browser-tweak-trial', (e, a) => tweakTrial(e, a && a.target, a && a.rules, a && a.options));
+    ipcMain.handle('hydor:browser-tweak-undo', (e, a) => tweakUndo(e, a && a.target));
+    ipcMain.handle('hydor:browser-tweak-pick', (e, a) => tweakPick(e, a && a.target, a && a.words));
+    ipcMain.handle('hydor:browser-tweak-pick-key', (e, a) => tweakPickKey(e, a && a.target, a && a.key));
+    ipcMain.handle('hydor:browser-tweak-pick-stop', (e, a) => tweakPickStop(e, a && a.target));
     ipcMain.on('hydor:browser-frame-ack', (e, target) => frameTaken(e, target));
     ipcMain.on('hydor:browser-menus', (e, on) => menusFrom(e, !!on));
     ipcMain.handle('hydor:browser-menu-pick', (e, a) => menuPick(e, a && a.target, a && a.menu, a && a.item));
@@ -3149,7 +3214,12 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       byTarget: (target) => passwordTab(ownTab(target)),
     },
     // For desktop/scripts/browser-ipc-check.cjs, which calls what the page's messages call.
-    handlers: { show, hide, still, watch, input, edit, focus, showFile, find, zoom: zoomTab, print, mute, openExternal, menuPick, capture, savePdf, clearSite, adblockPage, adblockStats, adblockReset, adblockUpdate, serpReveal },
+    handlers: { show, hide, still, watch, input, edit, focus, showFile, find, zoom: zoomTab, print, mute, openExternal, menuPick, capture, savePdf, clearSite, adblockPage, adblockStats, adblockReset, adblockUpdate, serpReveal, tweakMap, tweakTrial, tweakUndo, tweakPick, tweakPickKey, tweakPickStop },
+    /** Change this site… on a tab (for checks): its picker's view, and its trial's sheets. */
+    tweakState: (target) => {
+      const t = ownTab(target);
+      return t && live ? live.state(t) : null;
+    },
     /** The link bubble of a window, for the checks: { view, shown, text, side, bounds }, or null. */
     bubble: (win) => {
       const b = bubbles.get(win);
