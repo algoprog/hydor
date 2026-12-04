@@ -14,6 +14,7 @@ import { SERP_DEFAULTS } from '../../shared/serp.ts';
 import { CONSOLE_ID } from '../agents/acp.ts';
 import { HttpError } from '../auth.ts';
 import { openDb, type DB } from '../db.ts';
+import { formsOff, setFormsHere } from './site-memory.ts';
 import { HistoryRecorder } from './history.ts';
 import type { Deps } from '../features/types.ts';
 import type { CreateOpts } from '../sessions.ts';
@@ -55,7 +56,7 @@ const check = async (name: string, fn: () => Promise<void> | void) => {
 };
 const refused = (status: number, re: RegExp) => (e: unknown) => e instanceof HttpError && e.status === status && re.test(e.message);
 /** The settings that came with private tabs and the new browser settings, as they are before you change any (the app in English). */
-const NEWER = { shortcuts: SEARCH_SHORTCUTS, zoom: 1, spellcheck: true, cookieBanners: true, adLists: [], translateTo: 'en', translateOffer: true, translateAlways: [], translateNever: [], translateNeverSites: [], darkPages: false, darkExcept: [], autoplay: false, importOffered: false, defaultOffer: DEFAULT_OFFER, sleepTabs: false, sleepAfter: 30, sleepNever: [], passwordsSave: true, passwordsSuggest: true, reader: READER_DEFAULTS, paperNeverSites: [], serp: SERP_DEFAULTS, siteTweaks: true, tweaksOffSites: [] };
+const NEWER = { shortcuts: SEARCH_SHORTCUTS, zoom: 1, spellcheck: true, cookieBanners: true, adLists: [], translateTo: 'en', translateOffer: true, translateAlways: [], translateNever: [], translateNeverSites: [], darkPages: false, darkExcept: [], autoplay: false, importOffered: false, defaultOffer: DEFAULT_OFFER, sleepTabs: false, sleepAfter: 30, sleepNever: [], passwordsSave: true, passwordsSuggest: true, reader: READER_DEFAULTS, paperNeverSites: [], serp: SERP_DEFAULTS, siteTweaks: true, tweaksOffSites: [], aiBlockChars: 1200 };
 
 async function main() {
   // ---- the address bar ----
@@ -814,6 +815,12 @@ async function main() {
     await json('POST', '/api/browser/browsing/clear', false, { history: true });
     assert.equal(listHistory(db).length, 0);
     assert.equal(downloadCount(db), 0);
+    // The switches kept for sites (Fill this form's chip) go with cookies and site data, which are cleared for all time.
+    setFormsHere(db, 'jobs.example.com', false);
+    await json('POST', '/api/browser/browsing/clear', false, { history: true });
+    assert.deepEqual(formsOff(db), ['jobs.example.com']);
+    await json('POST', '/api/browser/browsing/clear', false, { cookies: true, since: Date.now() - 3600_000 });
+    assert.deepEqual(formsOff(db), []);
     assert.deepEqual((await json('GET', '/api/find?q=pasta&in=browsing&browsing=1')).browsing, []);
     await app.close();
   });

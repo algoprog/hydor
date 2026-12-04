@@ -1,0 +1,37 @@
+{
+  "$schema": "./schema.json",
+  "id": "gemini",
+  "name": "Gemini",
+  "version": 1,
+  "verified": false,
+  "checked": "2026-12-04",
+  "note": "The message box was checked on the live site signed out. Messages show only signed in: their elements come from the page's published shape. The temporary chat mark comes from an open-source extension that keeps Gemini in temporary chat.",
+  "hosts": ["gemini.google.com"],
+  "conversation": "^(?:/u/\\d{1,2})?/(?:app|gem/[A-Za-z0-9_-]{1,80})/([0-9a-f]{8,40})/?$",
+  "box": ["rich-textarea .ql-editor[contenteditable=\"true\"]", "rich-textarea div[role=\"textbox\"][contenteditable=\"true\"]"],
+  "temporary": {
+    "url": [],
+    "selectors": ["chat-window.is-temporary-chat"]
+  },
+  "answering": ["model-response [aria-busy=\"true\"]"],
+  "layouts": [
+    {
+      "name": "elements",
+      "verified": false,
+      "turns": [
+        { "role": "user", "selector": "user-query", "text": [".query-text"] },
+        { "role": "assistant", "selector": "model-response", "text": ["message-content"] }
+      ]
+    },
+    {
+      "name": "classes",
+      "verified": false,
+      "turns": [
+        { "role": "user", "selector": ".query-text" },
+        { "role": "assistant", "selector": ".model-response-text" }
+      ]
+    }
+  ],
+  "drop": [".cdk-visually-hidden", ".sr-only"],
+  "titleSuffix": [" - Google Gemini", " - Gemini", " | Gemini"]
+}

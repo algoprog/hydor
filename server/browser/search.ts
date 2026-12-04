@@ -1,10 +1,13 @@
-// What the search box (Ctrl+K) finds of your own browsing: pages of your history, your bookmarks and your downloads, by
-// their words and, when search by meaning is on, by what they are about (meaning.ts). Words and meaning are fused by their
-// ranks as the rest of the search box's results are, and each kind keeps its best few. Only the person at the search box
-// gets this: the route leaves it out of what an agent's call asks for (find/index.ts), and nothing else reads it.
+// What the search box (Ctrl+K) finds of your own browsing: pages of your history, your bookmarks, your downloads and the AI
+// chats kept, by their words and, when search by meaning is on, by what they are about (meaning.ts). Words and meaning are
+// fused by their ranks as the rest of the search box's results are, and each kind keeps its best few. Only the person at the
+// search box gets this: the route leaves it out of what an agent's call asks for (find/index.ts). Agents reach the AI chats
+// alone, through reading_search (ai-sites/tool.ts).
+import { chatSiteName } from '../../shared/ai-chats.ts';
 import type { BookmarkNode } from '../../shared/browser.ts';
 import type { FoundBrowsing } from '../../shared/find.ts';
 import type { DB } from '../db.ts';
+import { searchChats } from './ai-sites/store.ts';
 import { loadBookmarks } from './bookmarks.ts';
 import { downloadsByIds, listDownloads } from './downloads.ts';
 import { historyByIds, searchHistory } from './history.ts';
@@ -51,9 +54,10 @@ export interface BrowsingFind {
 export async function findBrowsing(db: DB, q: string, o: BrowsingFind = {}): Promise<FoundBrowsing[]> {
   const text = q.trim();
   if (!text) return [];
-  const want = new Set<BrowsingKind>(o.kinds ?? ['history', 'bookmark', 'download']);
+  const want = new Set<BrowsingKind>(o.kinds ?? ['history', 'bookmark', 'download', 'chat']);
   const now = o.now ?? Date.now();
-  const alike = await browsingAlike(db, text, [...want], { limit: ALIKE, vector: o.vector, waitMs: 0 });
+  // The AI chats search their own exchanges (ai-sites/store.ts).
+  const alike = await browsingAlike(db, text, [...want].filter((k) => k !== 'chat'), { limit: ALIKE, vector: o.vector, waitMs: 0 });
   const meaning = (k: BrowsingKind) => alike.filter((a) => a.kind === k).map((a) => a.ref);
   const out: FoundBrowsing[] = [];
 
@@ -91,5 +95,9 @@ export async function findBrowsing(db: DB, q: string, o: BrowsingFind = {}): Pro
     for (const e of ids.map((id) => byId.get(id) ?? downloadsByIds(db, [Number(id)])[0]).filter(Boolean))
       out.push({ kind: 'download', id: String(e!.id), title: e!.name, ...(e!.url ? { url: e!.url } : {}), ...(e!.path ? { path: e!.path } : {}), at: e!.at, failed: e!.failed });
   }
+
+  if (want.has('chat'))
+    for (const c of await searchChats(db, text, { limit: TOP, vector: o.vector, waitMs: 0 }))
+      out.push({ kind: 'chat', id: String(c.id), title: c.title, ...(c.url ? { url: c.url } : {}), at: c.updatedAt, site: chatSiteName(c.site), line: c.line });
   return out;
 }

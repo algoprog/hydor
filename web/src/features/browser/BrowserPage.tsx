@@ -49,6 +49,7 @@ import {
   X,
   ZoomIn,
   BellRing,
+  BotMessageSquare,
 } from 'lucide-react';
 import { tr } from '../../i18n/runtime';
 import { enc, patch, post } from '../../lib/api';
@@ -68,7 +69,10 @@ import { AgentBar, AgentBox, AgentConversation } from './AgentView';
 import { TabsAskPanel } from './TabsAsk';
 import { clearPick, useTabPick } from './tabPick';
 import { askAboutTab, BrowserAskPanel, canDoOn, doOnTab, forgetAsk, pickForAsk, useAskMode } from './BrowserAsk';
+import { AiChatsPanel, listenAiChats, showChat } from './AiChats';
+import { GivePanel, loadAiSites, openGive, useAiSites, useGiveUI } from './AiSites';
 import { PaperModePanel, usePaperUI } from './Paper';
+import { FormsPanel, pressForms, useFormsUI } from './Forms';
 import { pressCheck, ShopCheckPanel, useCheckUI } from './ShopCheck';
 import { ClaimsPanel, pressClaims, showClaim, useClaimsUI } from './Claims';
 import { TweakPanel } from './TweakPanel';
@@ -126,9 +130,9 @@ import { HighlightsPanel } from './Highlights';
 import { HistoryPanel } from './History';
 import { LaterPanel } from './Later';
 import { WatchesPage, WatchesPanel } from './Watches';
-import { endForm, loadWatches, startWatch, useWatches } from './watches';
+import { endForm, loadWatches, startWatch, useWatches } from './watchesState';
 import { GrabJobs, GrabPanel } from './Grabs';
-import { closeList, listFilesOf, loadJobs, useGrabs } from './grabs';
+import { closeList, listFilesOf, loadJobs, useGrabs } from './grabsState';
 import { Omnibox } from './Omnibox';
 import { KeyRow } from './Dock';
 import type { LiveViewApi } from './LiveView';
@@ -150,15 +154,15 @@ import { DESKTOP_APP } from '../tour/setup';
 import { shouldOfferDefault } from '@shared/default-offer';
 import { BarQueue } from './BarQueue';
 import { offersRecovery, PasswordBar, PasswordsPanel, RecoveryBar } from './Passwords';
-import { loadTabFields, passwordsHere, usePasswords, usePasswordsLive } from './passwords';
+import { loadTabFields, passwordsHere, usePasswords, usePasswordsLive } from './passwordsState';
 import { DefaultBrowserBar, neverAskDefault } from './DefaultBrowserBar';
 import { noteDefaultOffer, useDefaultBrowserState } from './defaultBrowser';
 import { TabMenu } from './TabStrip';
 import { hostOf, listenBrowser, loadBrowser, useBrowser } from './store';
 
-type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'watches' | 'extensions' | 'downloads' | 'grab' | 'permissions' | 'history' | 'highlights' | 'passwords' | 'settings' | 'shortcuts' | 'paper' | 'check' | 'claims' | 'tweak';
+type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'watches' | 'extensions' | 'downloads' | 'grab' | 'permissions' | 'history' | 'highlights' | 'passwords' | 'settings' | 'shortcuts' | 'paper' | 'check' | 'claims' | 'tweak' | 'give' | 'chats' | 'forms';
 const isPanel = (v: unknown): v is PanelId =>
-  v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'watches' || v === 'extensions' || v === 'downloads' || v === 'grab' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'passwords' || v === 'settings' || v === 'shortcuts' || v === 'paper' || v === 'check' || v === 'claims' || v === 'tweak';
+  v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'watches' || v === 'extensions' || v === 'downloads' || v === 'grab' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'passwords' || v === 'settings' || v === 'shortcuts' || v === 'paper' || v === 'check' || v === 'claims' || v === 'tweak' || v === 'give' || v === 'chats' || v === 'forms';
 /** The watch a note led to, from the address (?watch=), which is then used up. */
 function takeMarked(p: URLSearchParams) {
   const id = p.get('watch');
@@ -421,7 +425,10 @@ function OwnBrowser() {
     setPanel(panelParam);
     // The address's ?panel= is used up: the same one asked again (from the search box, say) opens it again.
     const p = new URLSearchParams(window.location.search);
+    // AI chats: the one asked for (?chat=), else the list.
+    if (panelParam === 'chats') showChat(Number(new URLSearchParams(search).get('chat')) || null);
     p.delete('panel');
+    p.delete('chat');
     takeMarked(p);
     go(`/browser${p.size ? `?${p}` : ''}`, true);
   }, [panelParam]);
@@ -625,6 +632,33 @@ function OwnBrowser() {
     setImageJob((prev) => (discardJob(prev), null));
     openPanel('claims');
   }, [claimsPress]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Fill this form (the address bar's chip, or the right-click menu) opens its column beside the page.
+  const formsPress = useFormsUI((s) => s.at);
+  const formsBefore = useRef(formsPress);
+  useEffect(() => {
+    if (formsPress === formsBefore.current) return;
+    formsBefore.current = formsPress;
+    setClearAt(false);
+    setImageJob((prev) => (discardJob(prev), null));
+    setAskOpen(false);
+    useTabPick.setState({ open: false });
+    openPanel('forms');
+  }, [formsPress]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The AI chats are in the menu once a site keeps its chats, or some are kept.
+  const hasChats = useAiSites((s) => !!s.status && (s.status.chats > 0 || s.status.sites.some((x) => x.keep)));
+  useEffect(() => {
+    listenAiChats();
+    void loadAiSites();
+  }, []);
+  // Add what Hydor knows opens its column (the chip closes it again; the right-click item only opens it).
+  const givePress = useGiveUI((s) => s.at);
+  const giveBefore = useRef(givePress);
+  useEffect(() => {
+    if (givePress === giveBefore.current) return;
+    giveBefore.current = givePress;
+    setClearAt(false);
+    openPanel(panel === 'give' && useGiveUI.getState().toggle ? null : 'give');
+  }, [givePress]); // eslint-disable-line react-hooks/exhaustive-deps
   // Check this product (the price chip's popover, the page's right-click menu) opens its column.
   const checkPress = useCheckUI((s) => s.at);
   const checkBefore = useRef(checkPress);
@@ -817,6 +851,9 @@ function OwnBrowser() {
           setPanel(null);
           setImageJob((prev) => (discardJob(prev), null));
           setAskOpen(true);
+        } else if (c.cmd === 'ai-give') {
+          const t = activeTab(st.current.view);
+          if (t && !t.private && t.id === c.target) openGive(t.id);
         } else if (c.cmd === 'bookmark') {
           if (!useBookmarks.getState().nodes.some((n) => n.url === c.url)) void addBookmark({ title: c.title || c.url, url: c.url, parent: 'bar' });
         } else if (c.cmd === 'later') {
@@ -849,6 +886,11 @@ function OwnBrowser() {
           setAskOpen(false);
           useTabPick.setState({ open: false });
           setPanel('grab');
+        } else if (c.cmd === 'fill-form') {
+          const t = st.current.view?.tabs.find((x) => x.id === c.target);
+          // Nothing of a private tab is read (the desktop app has no such item there either).
+          if (!t || t.private) return;
+          pressForms(t.id, { x: c.x, y: c.y });
         } else if (c.cmd === 'save-image') {
           void keepPicture(c, whereRef.current);
         } else if (c.cmd === 'ask-image') {
@@ -1025,6 +1067,12 @@ function OwnBrowser() {
       <MenuItem icon={<BellRing size={14} />} checked={panel === 'watches'} hint={watchCount ? String(watchCount) : undefined} onClick={() => (setMenu(false), endForm(), togglePanel('watches'))}>
         Watches
       </MenuItem>
+      {/* Once a site keeps its chats, or some are kept (an export brought in). */}
+      {hasChats && (
+        <MenuItem icon={<BotMessageSquare size={14} />} checked={panel === 'chats'} onClick={() => (setMenu(false), showChat(null), togglePanel('chats'))}>
+          AI chats
+        </MenuItem>
+      )}
       <MenuSep />
       {/* The browser itself. Import bookmarks and history is in the Bookmarks and History panels (and at /browser?panel=import). */}
       {passwordsHere() && (
@@ -1104,10 +1152,16 @@ function OwnBrowser() {
         <HistoryPanel tab={tab?.id} onClose={close} onClear={() => (setClearAt(true), openPanel('settings'))} />
       ) : panel === 'shortcuts' ? (
         <ShortcutsPanel onClose={close} />
+      ) : panel === 'give' ? (
+        <GivePanel tab={tab} onClose={close} />
+      ) : panel === 'chats' ? (
+        <AiChatsPanel onClose={close} />
       ) : panel === 'passwords' ? (
         <PasswordsPanel onClose={close} />
       ) : panel === 'paper' ? (
         <PaperModePanel tab={tab} onAsk={askPaper} onClose={close} />
+      ) : panel === 'forms' ? (
+        <FormsPanel tab={tab} onClose={close} />
       ) : panel === 'check' ? (
         <ShopCheckPanel tab={tab} onClose={close} />
       ) : panel === 'claims' ? (

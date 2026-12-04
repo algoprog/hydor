@@ -5,6 +5,7 @@ import type { DefaultOffer } from './default-offer.ts';
 import type { PageHighlight } from './highlights.ts';
 import type { AgentPointer } from './pointer.ts';
 import type { SerpSettings } from './serp.ts';
+import type { TabForm } from './page-forms.ts';
 import type { SimplifyLevel, TabPaper, TabReading, TabTerms } from './reading.ts';
 
 /** One tab of a session's browser. */
@@ -44,6 +45,8 @@ export interface BrowserTab {
   terms?: TabTerms;
   /** Its page is a paper (server/browser/reading/paper.ts): the address bar shows the Paper chip. */
   paper?: TabPaper;
+  /** Its page has a long form (server/browser/forms-offer.ts): the address bar offers Fill this form. */
+  form?: TabForm;
 }
 
 /** A page's translation in your own browsing (server/browser/translate.ts). */
@@ -642,6 +645,8 @@ export interface BrowsingPrefs {
   defaultOffer: DefaultOffer;
   /** Clean search results: hide AI overviews and sponsored results, and leave blocked sites out of agents' searches and the address bar's suggestions (shared/serp.ts). */
   serp: SerpSettings;
+  /** The most characters Add what Hydor knows may put into an AI site's message box (shared/ai-sites.ts). */
+  aiBlockChars: number;
   /** Run site tweaks: the small changes kept for a site (Change this site…) apply to its pages. On at first. */
   siteTweaks: boolean;
   /** Sites whose tweaks are off (Tweaks on this site in the padlock's popover; a site covers its subdomains). */

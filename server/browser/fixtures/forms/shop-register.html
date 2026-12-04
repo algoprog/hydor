@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Create your account</title>
+<style>body{font-family:sans-serif;margin:24px;max-width:640px}label,.row{display:block;margin:10px 0}fieldset{margin:12px 0}input[type=text],input[type=email],input[type=tel],input[type=url],input[type=date],input[type=number],textarea,select{display:block;width:360px}</style></head>
+<body>
+<h1>Create an account</h1><form action="/send" method="post">
+<label for="fname">First name</label><input type="text" id="fname" name="fname" autocomplete="given-name">
+<label for="lname">Last name</label><input type="text" id="lname" name="lname" autocomplete="family-name">
+<label for="email">Email</label><input type="email" id="email" name="email" autocomplete="email">
+<label for="pw">Password</label><input type="password" id="pw" name="pw" autocomplete="new-password">
+<label for="pw2">Repeat password</label><input type="password" id="pw2" name="pw2" autocomplete="new-password">
+<label for="street">Street and number</label><input type="text" id="street" name="street" autocomplete="street-address">
+<label for="zip">ZIP code</label><input type="text" id="zip" name="zip" autocomplete="postal-code">
+<label for="town">City</label><input type="text" id="town" name="town" autocomplete="address-level2">
+<label for="country">Country</label><select id="country" name="country" autocomplete="country-name"><option value="">Select…</option><option>Austria</option><option>Belgium</option><option>Bulgaria</option><option>Croatia</option><option>Cyprus</option><option>Czechia</option><option>Denmark</option><option>Estonia</option><option>Finland</option><option>France</option><option>Germany</option><option>Greece</option><option>Hungary</option><option>Iceland</option><option>Ireland</option><option>Italy</option><option>Latvia</option><option>Liechtenstein</option><option>Lithuania</option><option>Luxembourg</option><option>Malta</option><option>Netherlands</option><option>Norway</option><option>Poland</option><option>Portugal</option><option>Romania</option><option>Slovakia</option><option>Slovenia</option><option>Spain</option><option>Sweden</option><option>Switzerland</option><option>United Kingdom</option><option>United States</option><option>Canada</option><option>Japan</option><option>China</option><option>India</option><option>Brazil</option><option>Argentina</option><option>Australia</option><option>New Zealand</option><option>South Africa</option><option>Turkey</option><option>Serbia</option><option>Albania</option></select>
+<label for="shoe">Your shoe size (EU)</label><select id="shoe" name="shoe" ><option value="">Select…</option><option>36</option><option>37</option><option>38</option><option>39</option><option>40</option><option>41</option><option>42</option><option>43</option></select>
+<label for="shirt">T-shirt size</label><select id="shirt" name="shirt" ><option value="">Select…</option><option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option></select>
+<label><input type="checkbox" name="newsletter" > Send me offers by email</label>
+<label><input type="checkbox" name="terms" required> I accept the terms and conditions</label>
+<p><button type="submit">Create account</button></p>
+</form>
+</body></html>

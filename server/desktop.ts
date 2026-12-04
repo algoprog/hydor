@@ -190,7 +190,7 @@ export type ToDesktop =
   /** Your answer to a site's permission request in your own browsing (`browser-permission`): allow or block it. */
   | { type: 'browser-permission-answer'; conn: string; id: string; allow: boolean }
   /** The settings for your own browsing: the ad blocker (on or off, the sites where ads are allowed: hosts, and the filter lists to build it from: `adLists`, each with its id and urls), dark pages, autoplay, the default page zoom and spell checking. Sent at each change and once when that browser starts. */
-  | { type: 'browser-prefs'; adblock: boolean; allowAds: string[]; cookieBanners: boolean; adLists: { id: string; urls: string[] }[]; darkPages: boolean; darkExcept: string[]; autoplay: boolean; zoom: number; spellcheck: boolean }
+  | { type: 'browser-prefs'; adblock: boolean; allowAds: string[]; cookieBanners: boolean; adLists: { id: string; urls: string[] }[]; darkPages: boolean; darkExcept: string[]; autoplay: boolean; zoom: number; spellcheck: boolean; aiGiveHosts: string[] }
   /**
    * The index of site tweaks and clean search results (desktop/tweaks.cjs): the tweaks that are on, each compiled and checked, the switches
    * (Run site tweaks; the sites whose tweaks are off) and, for search engines, their layouts with the person's two lists of sites. Sent at each

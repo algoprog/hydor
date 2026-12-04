@@ -1,0 +1,41 @@
+{
+  "$schema": "./schema.json",
+  "id": "chatgpt",
+  "name": "ChatGPT",
+  "version": 1,
+  "verified": false,
+  "checked": "2026-12-04",
+  "note": "The transcript layout and the signed-out message box were checked on chatgpt.com signed out and on a shared chat on 4 December 2026. The turns layout and #prompt-textarea come from Mem0's browser extension and are unverified, as are the answering marks and the temporary label.",
+  "hosts": ["chatgpt.com", "chat.openai.com"],
+  "conversation": "^/(?:g/[^/]+/)?c/([A-Za-z0-9-]{8,80})/?$",
+  "box": ["#prompt-textarea", "textarea[data-mobile-composer-prompt]"],
+  "temporary": {
+    "url": ["[?&]temporary-chat=true"],
+    "selectors": ["[data-testid=\"temporary-chat-label\"]"]
+  },
+  "answering": [
+    "html[data-conversation-state-settled]:not([data-conversation-state-settled=\"complete\"])",
+    ".result-streaming",
+    "[data-is-streaming=\"true\"]"
+  ],
+  "layouts": [
+    {
+      "name": "transcript",
+      "verified": true,
+      "turns": [
+        { "role": "user", "selector": "ol[data-conversation-transcript] > li[data-message-role=\"user\"]", "text": ["[data-user-message-bubble]", "p[data-user-message-copy]"], "id": "id" },
+        { "role": "assistant", "selector": "ol[data-conversation-transcript] > li[data-message-role=\"assistant\"]", "text": ["[data-assistant-markdown]"], "id": "id" }
+      ]
+    },
+    {
+      "name": "turns",
+      "verified": false,
+      "turns": [
+        { "role": "user", "selector": "[data-message-author-role=\"user\"]", "id": "data-message-id" },
+        { "role": "assistant", "selector": "[data-message-author-role=\"assistant\"]", "text": [".markdown"], "id": "data-message-id" }
+      ]
+    }
+  ],
+  "drop": ["h4[data-message-attribution]", "[data-assistant-message-actions]", ".sr-only"],
+  "titleSuffix": [" - ChatGPT", " | ChatGPT"]
+}

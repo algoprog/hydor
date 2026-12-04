@@ -237,6 +237,8 @@ function refusedBody(method: string, path: string, body: Json, own: string): str
     [/^\/api\/machines(\/[^/]+)?$/, (b) => given(b.token), 'Settings → Machines'],
   ];
   for (const [re, has, where] of KEYS) if (re.test(path) && has(body)) return `A key’s or token’s value never passes through an agent: the user enters it in ${where}.`;
+  // Keeping an export's conversations on this computer is the user's tick, as each site's Keep my chats is their switch.
+  if (path === '/api/memory/bring-in/read' && body.keepChats !== undefined && body.keepChats !== false) return 'Whether the conversations themselves are kept is the user’s own choice: they tick Also keep the conversations themselves in Settings → Memory → Bring in….';
   if (!s) return null;
   const key = decodeURIComponent(s[1]);
   if (s[2] === '/message' && key === own) return 'That is this session: just answer here.';

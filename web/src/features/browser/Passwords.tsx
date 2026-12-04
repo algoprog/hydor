@@ -41,7 +41,7 @@ import {
   usePasswords,
   vaultNewKey,
   vaultSwitch,
-} from './passwords';
+} from './passwordsState';
 
 const day = (ms: number) => new Date(ms).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' });
 

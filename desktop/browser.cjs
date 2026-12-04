@@ -287,7 +287,16 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
   let host = null;
   let ua = null;
   /** What the server's `browser-prefs` say that this module acts on (the blocker has its own). */
-  const settings = { darkPages: false, darkExcept: [], autoplay: false, zoom: 1, spellcheck: true };
+  const settings = { darkPages: false, darkExcept: [], autoplay: false, zoom: 1, spellcheck: true, aiGiveHosts: [] };
+  /** Whether a page is on an AI chat site where Add what Hydor knows is on. */
+  const giveOn = (url) => {
+    try {
+      const u = new URL(url);
+      return u.protocol === 'https:' && settings.aiGiveHosts.includes(u.hostname.replace(/^www\./, ''));
+    } catch {
+      return false;
+    }
+  };
   /** The sites you zoomed yourself (`<partition>|<host>`): they keep that zoom, and the others have the default one. */
   const zoomedByYou = new Set();
   /** The ad blocker of the browsing profile, when this app has it (adblock.cjs). */
@@ -1436,6 +1445,19 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     }
   }
 
+  /** Whether a click is on a form's field or inside a form: what "Fill this form" reads. Never a search or sign-in form. */
+  async function formAt(t, params) {
+    try {
+      const z = t.wc.getZoomFactor() || 1;
+      const x = Number(params.x) / z;
+      const y = Number(params.y) / z;
+      const code = `(() => { const F = 'input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=image]):not([type=search]), select, textarea'; const e = document.elementFromPoint(${x}, ${y}); if (!e || e.closest('[role=search]')) return false; const c = e.closest(F) || (e.closest('label') && e.closest('label').control) || null; const f = c ? c.form || c.closest('form') : e.closest('form'); if (f) { const n = f.querySelectorAll(F).length; return n > 0 && !(f.querySelector('input[type=password]') && n <= 4 && !f.querySelector('[autocomplete=new-password]')); } for (let a = c ? c.parentElement : e; a && a !== document.body && a !== document.documentElement; a = a.parentElement) if (a.querySelectorAll(F).length >= 3) return true; return false; })()`;
+      return (await withTimeout(t.wc.executeJavaScriptInIsolatedWorld(1000, [{ code }]), 800, 'The form')) === true;
+    } catch {
+      return false;
+    }
+  }
+
   // ---- download everything: what a page links to or shows ------------------------------------------------------------
 
   /** The files a tab's page links to or shows (grab-page.cjs), in a world of ours: { url, title, found }. */
@@ -1562,6 +1584,12 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       items.push({ id: 'select-all', label: 'Select all', enabled: !!flags.canSelectAll, click: () => wc.selectAll() });
       sep();
     }
+    // In a box of an AI chat site with Add what Hydor knows on: the same as the address bar's chip. The column does it, on
+    // your press; nothing is put into the page here.
+    if (params.isEditable && !isPrivate && !inFrame && giveOn(page)) {
+      items.push({ id: 'ai-give', label: 'Add what Hydor knows', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'ai-give', target: slotOf(t), url: page }) });
+      sep();
+    }
     if (text) {
       if (!params.isEditable) items.push({ id: 'copy', label: 'Copy', click: () => wc.copy() });
       const words = short(text);
@@ -1622,6 +1650,17 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     }
     // Download everything…: on a page that links to or shows at least two files. Never in a private tab.
     if (!isPrivate && web(page) && params.hydorFiles) items.push({ id: 'download-all', label: 'Download everything…', click: () => uiOf(t)?.send('hydor:browser-command', { cmd: 'grab', target: slotOf(t) }) });
+    // Fill this form: on a form or one of its fields, from your own things. Never in a private tab.
+    if (!isPrivate && web(page) && params.hydorForm) {
+      items.push({
+        id: 'fill-form',
+        label: 'Fill this form',
+        click: () => {
+          const z = wc.getZoomFactor() || 1;
+          uiOf(t)?.send('hydor:browser-command', { cmd: 'fill-form', target: slotOf(t), x: (Number(params.x) || 0) / z, y: (Number(params.y) || 0) / z });
+        },
+      });
+    }
     items.push({ id: 'print', label: 'Print…', click: () => wc.print({ printBackground: true }) });
     items.push({ type: 'separator' });
     items.push({ id: 'inspect', label: 'Inspect', click: () => wc.inspectElement(params.x, params.y) });
@@ -1720,6 +1759,12 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     const claim = !t.ctx.private && marksOn(here) && !params.isEditable ? await claimAt(t, params) : '';
     if (t.gone || t.wc.isDestroyed()) return;
     if (claim) params = { ...params, hydorClaim: claim };
+    // Whether the click is on a form, for Fill this form (never asked in a private tab; a frame's forms are not read yet).
+    if (!t.ctx.private && !t.offscreen && web(here) && (!params.frame || params.frame === t.wc.mainFrame)) {
+      const form = await formAt(t, params);
+      if (t.gone || t.wc.isDestroyed()) return;
+      if (form) params = { ...params, hydorForm: true };
+    }
     // Whether the page has files to download in one go (never asked in a private tab).
     if (!t.ctx.private && !t.offscreen && web(here) && (await hasFiles(t))) params = { ...params, hydorFiles: true };
     if (t.gone || t.wc.isDestroyed()) return;
@@ -2372,6 +2417,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     if (m.type === 'browser-prefs') {
       if (adblock) adblock.setPrefs({ adblock: m.adblock, allowAds: m.allowAds, cookieBanners: m.cookieBanners, adLists: m.adLists });
       if (typeof m.autoplay === 'boolean') settings.autoplay = m.autoplay;
+      if (Array.isArray(m.aiGiveHosts)) settings.aiGiveHosts = m.aiGiveHosts.filter((h) => typeof h === 'string');
       if (typeof m.spellcheck === 'boolean' && m.spellcheck !== settings.spellcheck) {
         settings.spellcheck = m.spellcheck;
         for (const conn of conns.values()) for (const ctx of [conn.defaultCtx, ...conn.contexts.values()]) if (ownSession(ctx)) ctx.ses.setSpellCheckerEnabled(settings.spellcheck);
@@ -3278,6 +3324,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     menuTemplate,
     highlightAt,
     partAt,
+    formAt,
     shortcut,
     siteOfHost,
     adblock,

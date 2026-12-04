@@ -110,6 +110,7 @@ export interface TabStateChange {
 /** What a page's right-click menu asks of the app. */
 export type PageCommand =
   | { cmd: 'ask'; text: string; url: string }
+  | { cmd: 'ai-give'; target: string; url: string }
   | { cmd: 'bookmark'; url: string; title: string }
   | { cmd: 'later'; url: string; title: string }
   | { cmd: 'save-image'; path: string; name: string; url: string; title: string }
@@ -127,6 +128,7 @@ export type PageCommand =
   | { cmd: 'check-claims'; target: string }
   | { cmd: 'show-claim'; target: string; id: string }
   | { cmd: 'grab'; target: string }
+  | { cmd: 'fill-form'; target: string; x: number; y: number }
   | { cmd: 'watch'; how: 'point' | 'selection' | 'page'; target: string; url: string; x: number; y: number }
   | { cmd: 'serp-site'; site: string; url: string; mode: 'never' | 'first' };
 

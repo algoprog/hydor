@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "An AI site's adapter: where its message box and conversation are on its pages",
+  "description": "Each file in catalog/ai-sites/ tells the Browser how to find the message box and the conversation on one AI chat site, for Add what Hydor knows and Keep my chats. Selectors and patterns only, never code, and never a selector for the send button. Selectors are limited to what both a browser and the tests' small matcher read: tags, ids, classes, attributes ([a], [a=\"v\"], [a^=\"v\"], [a*=\"v\"], [a$=\"v\"]), :not() of those, and the descendant and child combinators.",
+  "type": "object",
+  "required": ["id", "name", "version", "verified", "checked", "hosts", "conversation", "box", "temporary", "answering", "layouts"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,30}$", "description": "Lower-case id; the file is named after it." },
+    "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "version": { "type": "integer", "description": "Grows with each change; the copy with the higher number is used." },
+    "verified": { "type": "boolean", "description": "Every selector was checked on the live site. Each layout says for itself too." },
+    "checked": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "The day the selectors were last looked at." },
+    "note": { "type": "string", "maxLength": 500 },
+    "hosts": { "type": "array", "maxItems": 6, "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$" }, "description": "The first host names the site's switches." },
+    "conversation": { "type": "string", "minLength": 1, "maxLength": 200, "description": "A regular expression on the address's path that matches a conversation; its first group is the conversation's id." },
+    "box": { "type": "array", "maxItems": 8, "items": { "type": "string", "minLength": 1, "maxLength": 300 }, "description": "Selectors of the message box, tried in order." },
+    "temporary": {
+      "type": "object",
+      "required": ["url", "selectors"],
+      "additionalProperties": false,
+      "properties": {
+        "url": { "type": "array", "maxItems": 8, "items": { "type": "string", "minLength": 1, "maxLength": 200 }, "description": "Regular expressions on the whole address of a temporary (incognito) chat." },
+        "selectors": { "type": "array", "maxItems": 8, "items": { "type": "string", "minLength": 1, "maxLength": 300 }, "description": "Elements a temporary chat's page shows." }
+      },
+      "description": "How a temporary chat is told apart. An adapter that cannot tell keeps nothing."
+    },
+    "answering": { "type": "array", "maxItems": 8, "items": { "type": "string", "minLength": 1, "maxLength": 300 }, "description": "Elements the page has while a reply is still being written." },
+    "layouts": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "required": ["name", "verified", "turns"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "verified": { "type": "boolean" },
+          "turns": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "required": ["role", "selector"],
+              "additionalProperties": false,
+              "properties": {
+                "role": { "enum": ["user", "assistant"] },
+                "selector": { "type": "string", "minLength": 1, "maxLength": 300, "description": "The element that is one message." },
+                "text": { "type": "array", "maxItems": 6, "items": { "type": "string", "minLength": 1, "maxLength": 300 }, "description": "Where the message's words are, inside it; without it, the whole element." },
+                "id": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9-]{0,40}$", "description": "An attribute of the element that names the message." }
+              }
+            }
+          }
+        }
+      },
+      "description": "Ways the conversation may be laid out, tried in order: the first that finds a message is used."
+    },
+    "drop": { "type": "array", "maxItems": 12, "items": { "type": "string", "minLength": 1, "maxLength": 300 }, "description": "Elements inside a message that are not its words." },
+    "titleSuffix": { "type": "array", "maxItems": 4, "items": { "type": "string", "minLength": 1, "maxLength": 60 }, "description": "Endings of the page's title that are the site's name." }
+  }
+}

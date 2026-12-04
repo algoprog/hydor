@@ -38,6 +38,8 @@ import { claimsRoutes } from './reading/claims-routes.ts';
 import { clearClaimChecks } from './reading/claims-store.ts';
 import { Papers } from './reading/paper.ts';
 import { paperRoutes } from './reading/paper-routes.ts';
+import { FormOffers } from './forms-offer.ts';
+import { formRoutes, Forms } from './forms-routes.ts';
 import { READING_LIST } from '../papers/list.ts';
 import { PageTranslations, translateRoutes } from './translate.ts';
 import { highlightRoutes } from './highlights-routes.ts';
@@ -54,6 +56,9 @@ import { shownUrl } from './outline.ts';
 import { browserOf, downloadsFolder, ensureBrowser, handOver, onBrowserView, openBrowsers, outsideSessions, siteOfUrl, takeBack, takeClosedTab, viewOf, type SessionBrowser } from './session.ts';
 import { BROWSER_DIR } from './chrome.ts';
 import { browserSettings, cleanSites } from './settings.ts';
+import { AI_BLOCK_DEFAULT, AI_BLOCK_MAX, AI_BLOCK_MIN } from '../../shared/ai-sites.ts';
+import { aiSiteRoutes, giveHosts } from './ai-sites/routes.ts';
+import { clearSiteMemory } from './site-memory.ts';
 import { gatherPages, type AskSource } from './snapshots.ts';
 import { sleepPass, sleepRefusal, type SleepCandidate, type SleepFacts } from './sleep.ts';
 import type { Tab } from './tab.ts';
@@ -125,6 +130,8 @@ export function addressOf(text: string): string | null {
 
 // ---- your settings for it -------------------------------------------------------------------------------------
 
+const blockChars = (v: unknown): number | undefined => (typeof v === 'number' && Number.isInteger(v) && v >= AI_BLOCK_MIN && v <= AI_BLOCK_MAX ? v : undefined);
+
 export const PREFS_KEY = 'browser.browsing.prefs';
 /** The settings before you change any (`translateTo` is the app's own language: browsingPrefs fills it in). */
 export const DEFAULT_PREFS: BrowsingPrefs = {
@@ -150,6 +157,7 @@ export const DEFAULT_PREFS: BrowsingPrefs = {
   defaultOffer: DEFAULT_OFFER,
   sleepTabs: false,
   sleepAfter: 30,
+  aiBlockChars: AI_BLOCK_DEFAULT,
   sleepNever: [],
   passwordsSave: true,
   passwordsSuggest: true,
@@ -311,6 +319,7 @@ export function browsingPrefs(db: DB): BrowsingPrefs {
     defaultOffer: keptDefaultOffer(v.defaultOffer),
     sleepTabs: typeof v.sleepTabs === 'boolean' ? v.sleepTabs : DEFAULT_PREFS.sleepTabs,
     sleepAfter: (SLEEP_AFTER_MINUTES as readonly unknown[]).includes(v.sleepAfter) ? (v.sleepAfter as number) : DEFAULT_PREFS.sleepAfter,
+    aiBlockChars: blockChars(v.aiBlockChars) ?? DEFAULT_PREFS.aiBlockChars,
     sleepNever: cleanSites(v.sleepNever),
     passwordsSave: typeof v.passwordsSave === 'boolean' ? v.passwordsSave : DEFAULT_PREFS.passwordsSave,
     passwordsSuggest: typeof v.passwordsSuggest === 'boolean' ? v.passwordsSuggest : DEFAULT_PREFS.passwordsSuggest,
@@ -375,6 +384,11 @@ export function setBrowsingPrefs(db: DB, patch: Record<string, unknown>): Browsi
   }
   if (patch.sleepNever !== undefined) next.sleepNever = cleanSites(patch.sleepNever);
   if (patch.paperNeverSites !== undefined) next.paperNeverSites = cleanSites(patch.paperNeverSites);
+  if (patch.aiBlockChars !== undefined) {
+    const n = blockChars(patch.aiBlockChars);
+    if (n === undefined) throw new HttpError(400, `aiBlockChars should be a whole number from ${AI_BLOCK_MIN} to ${AI_BLOCK_MAX}`);
+    next.aiBlockChars = n;
+  }
   if (patch.sleepAfter !== undefined) {
     if (!(SLEEP_AFTER_MINUTES as readonly unknown[]).includes(patch.sleepAfter)) throw new HttpError(400, `sleepAfter should be a number of minutes: ${SLEEP_AFTER_MINUTES.join(', ')}`);
     next.sleepAfter = patch.sleepAfter as number;
@@ -863,10 +877,20 @@ export function browsingRoutes(d: Deps) {
   /** Tells the app how to block ads (once the browser has started, and at each change of the settings). */
   const tellPrefs = () => {
     const p = browsingPrefs(db);
-    tellDesktop({ type: 'browser-prefs', adblock: p.adblock, allowAds: p.allowAds, cookieBanners: p.cookieBanners, adLists: adListsToUse(p), darkPages: p.darkPages, darkExcept: p.darkExcept, autoplay: p.autoplay, zoom: p.zoom, spellcheck: p.spellcheck });
+    tellDesktop({ type: 'browser-prefs', adblock: p.adblock, allowAds: p.allowAds, cookieBanners: p.cookieBanners, adLists: adListsToUse(p), darkPages: p.darkPages, darkExcept: p.darkExcept, autoplay: p.autoplay, zoom: p.zoom, spellcheck: p.spellcheck, aiGiveHosts: giveHosts(db, aiSites.adapters) });
+    // The AI sites' adapters are looked at once a site has a switch on.
+    aiSites.start();
     // The index of site tweaks and search layouts goes with them (and the layouts are looked at, the first time).
     hub.start();
   };
+  /** The pages with a long form, which get the Fill this form chip (forms-offer.ts). */
+  const offers = new FormOffers(db, () => browserOf(BROWSING_KEY)?.tabs ?? []);
+  /** The AI chat sites: their switches, Add what Hydor knows and the chats kept (server/browser/ai-sites/). */
+  const aiSites = aiSiteRoutes(d, {
+    blockMax: () => browsingPrefs(db).aiBlockChars,
+    // A switch changed, or a site's data was deleted and its switches with it, Fill this form's too.
+    changed: () => (tellPrefs(), void offers.recheck()),
+  });
   /** Site tweaks and clean search results: the index the desktop app's frames ask (server/browser/tweaks-index.ts) and the search layouts. */
   const hub = new TweaksHub(db, () => browsingPrefs(db));
   /**
@@ -1291,6 +1315,8 @@ export function browsingRoutes(d: Deps) {
   // tweaks (the list, the counts tabs report, the switches).
   serpRoutes(d, hub, browsingPrefs, setBrowsingPrefs, tweakRoutes(d, hub));
   imageToolRoutes(d);
+  // Fill this form from my documents: a long form gets the address bar's chip (forms-offer.ts), and the column fills it.
+  formRoutes(d, new Forms(db), offers);
   // Product pages: the price they publish is recorded on your visits, for its history and alerts (watch/products.ts).
   const shops = new ProductVisits(db, () => browserOf(BROWSING_KEY)?.tabs ?? [], (url) => d.broadcast({ t: 'feature', id: 'watch', data: { product: url } }));
 
@@ -1311,9 +1337,10 @@ export function browsingRoutes(d: Deps) {
 
   /** Clears what you pick: history here (with the list of downloads), cookies and site data and cached files in the app's browser. */
   app.post('/api/browser/browsing/clear', async (req) => {
-    const { history, cookies, cache } = B(req);
+    const { history, cookies, cache, chats } = B(req);
     const since = sinceOf(B(req).since);
-    if (history !== true && cookies !== true && cache !== true) throw new HttpError(400, 'Pick what to clear: history, cookies or cache');
+    if (history !== true && cookies !== true && cache !== true && chats !== true) throw new HttpError(400, 'Pick what to clear: history, cookies, cache or AI chats');
+    const cleared = chats === true ? aiSites.clear(since) : 0;
     const removed = history === true ? clearHistory(db, since) : 0;
     // The list of what was downloaded goes with the history, for the same time (the files stay where they were saved).
     if (history === true) {
@@ -1326,8 +1353,15 @@ export function browsingRoutes(d: Deps) {
       // So do what tabs counted on sites with tweaks: it says when you visited them.
       clearHealth(db, since ?? 0);
     }
+    // The switches kept for sites (the AI sites' and Fill this form's) are site data: they go with it (cookies and site data
+    // are cleared for all time).
+    if (cookies === true) {
+      clearSiteMemory(db);
+      tellPrefs();
+      void offers.recheck();
+    }
     const told = cookies === true || cache === true || history === true ? tellDesktop({ type: 'browser-clear', profile: BROWSING_PROFILE, cookies: cookies === true, cache: cache === true, history: history === true, ...(since === undefined ? {} : { since }) }) : false;
-    return { history: removed, desktop: told };
+    return { history: removed, desktop: told, ...(chats === true ? { chats: cleared } : {}) };
   });
 
   // ---- find in the page of any session's browser ----
@@ -1560,6 +1594,7 @@ export function browsingRoutes(d: Deps) {
     words.forget(new Set(view.tabs.map((t) => t.id)));
     papers.seen(view);
     shops.seen(view);
+    offers.seen(view);
     const b = browserOf(BROWSING_KEY);
     desk.prune((target) => !!b && !b.closed && b.tabs.some((t) => t.targetId === target));
   });

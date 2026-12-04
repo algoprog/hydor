@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Travel authorisation</title>
+<style>body{font-family:sans-serif;margin:24px;max-width:640px}label,.row{display:block;margin:10px 0}fieldset{margin:12px 0}input[type=text],input[type=email],input[type=tel],input[type=url],input[type=date],input[type=number],textarea,select{display:block;width:360px}</style></head>
+<body>
+<h1>Electronic travel authorisation</h1><form action="/send" method="post">
+<label for="fullname">Full name</label><input type="text" id="fullname" name="fullname" >
+<label for="email">Email address</label><input type="email" id="email" name="email" >
+<label for="residence">Country of residence</label><select id="residence" name="residence" ><option value="">Select…</option><option>Austria</option><option>Belgium</option><option>Bulgaria</option><option>Croatia</option><option>Cyprus</option><option>Czechia</option><option>Denmark</option><option>Estonia</option><option>Finland</option><option>France</option><option>Germany</option><option>Greece</option><option>Hungary</option><option>Iceland</option><option>Ireland</option><option>Italy</option><option>Latvia</option><option>Liechtenstein</option><option>Lithuania</option><option>Luxembourg</option><option>Malta</option><option>Netherlands</option><option>Norway</option><option>Poland</option><option>Portugal</option><option>Romania</option><option>Slovakia</option><option>Slovenia</option><option>Spain</option><option>Sweden</option><option>Switzerland</option><option>United Kingdom</option><option>United States</option><option>Canada</option><option>Japan</option><option>China</option><option>India</option><option>Brazil</option><option>Argentina</option><option>Australia</option><option>New Zealand</option><option>South Africa</option><option>Turkey</option><option>Serbia</option><option>Albania</option></select>
+<label for="rescity">City of residence</label><input type="text" id="rescity" name="rescity" >
+<label for="mobile">Mobile number</label><input type="tel" id="mobile" name="mobile" >
+<h3>Emergency contact</h3>
+<label for="ecname">Name of your emergency contact</label><input type="text" id="ecname" name="ecname" >
+<label for="ecphone">Emergency contact’s phone number</label><input type="tel" id="ecphone" name="ecphone" >
+<label for="marital">Marital status</label><select id="marital" name="marital" ><option value="">Select…</option><option>Single</option><option>Married</option><option>Divorced</option><option>Widowed</option></select>
+<fieldset><legend>Sex</legend><label><input type="radio" name="sex" value="0" > Female</label><label><input type="radio" name="sex" value="1" > Male</label></fieldset>
+<label><input type="checkbox" name="declare" required> I declare that the answers above are correct</label>
+<div class="row">Enter the characters shown <img alt="captcha" src="data:,"><input type="text" name="captcha"></div>
+<p><button type="submit">Pay and submit</button></p>
+</form>
+</body></html>

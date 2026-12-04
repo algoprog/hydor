@@ -1,15 +1,18 @@
 // Settings → Memory → Bring in: what other assistants know about you, as notes here (server/memory/bringin). Pick
 // what was found on this computer (Claude Code, Codex, Hermes, OpenClaw, pi, Atomic Agent) and exports from ChatGPT or
 // Claude; the helper model reads them and proposes notes and lines for your profile; you pick what to keep. The reading
-// goes on with the dialog closed, and opening it again shows where it is. Beside it: the skills you made in Hermes,
+// goes on with the dialog closed, and opening it again shows where it is. In the desktop app, an export's conversations
+// themselves can be kept as AI chats too (no model, no note). Beside it: the skills you made in Hermes,
 // OpenClaw, pi and Atomic Agent, listed first and copied into your own skills when you pick them.
 // Also opened by the setup tour's "Coming from another agent?" step (features/tour).
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { FileArchive, Import, Laptop, Sparkles, Trash2, TriangleAlert } from 'lucide-react';
+import { BotMessageSquare, FileArchive, Import, Laptop, Sparkles, Trash2, TriangleAlert } from 'lucide-react';
 import { Button, cx, Dialog, IconButton, Throbber } from '../../components/ui';
 import { api, del, post } from '../../lib/api';
 import { tildify } from '../../lib/format';
 import { mu } from '../../lib/machine';
+import { go } from '../../lib/nav';
+import { ownBrowserHere } from '../browser/browsing';
 import { toast, toastError } from '../../lib/store';
 import { folderName } from './state';
 import { LOCALE } from '../../i18n/locale';
@@ -46,6 +49,8 @@ interface Job {
   missed: number;
   error?: string;
   sources: string[];
+  /** The conversations kept as AI chats, when you asked for them. */
+  chats?: number;
   notes: Proposal[];
   profile?: { added: string[] };
 }
@@ -212,6 +217,8 @@ export function BringIn({ open, onClose }: { open: boolean; onClose: () => void 
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const [skills, setSkills] = useState<FoundSkill[] | null>(null);
+  // An export's conversations themselves, kept as AI chats: yours to ask for, where you can see them (your own browser).
+  const [keepChats, setKeepChats] = useState(false);
   const [skillsOff, setSkillsOff] = useState<Set<string>>(new Set());
   const [copying, setCopying] = useState(false);
   const loadSkills = () =>
@@ -273,10 +280,11 @@ export function BringIn({ open, onClose }: { open: boolean; onClose: () => void 
     del<BringInState>(`/api/memory/bring-in/file/${encodeURIComponent(id)}`)
       .then(setSt)
       .catch(toastError);
+  const mayKeep = ownBrowserHere() && !!st?.files.some((f) => !off.has(f.id) && f.chats);
   const read = () => {
     if (!st) return;
     setBusy(true);
-    post<BringInState>('/api/memory/bring-in/read', { sources: st.sources.map((s) => s.id).filter((id) => !off.has(id)), files: st.files.map((f) => f.id).filter((id) => !off.has(id)) })
+    post<BringInState>('/api/memory/bring-in/read', { sources: st.sources.map((s) => s.id).filter((id) => !off.has(id)), files: st.files.map((f) => f.id).filter((id) => !off.has(id)), ...(mayKeep && keepChats ? { keepChats: true } : {}) })
       .then(setSt)
       .catch(toastError)
       .finally(() => setBusy(false));
@@ -319,6 +327,16 @@ export function BringIn({ open, onClose }: { open: boolean; onClose: () => void 
 
   const job = st?.job;
   const failed = job?.state === 'failed' ? job : null;
+  const kept = job?.chats !== undefined && job.state !== 'reading' ? job.chats : undefined;
+  const keptLine = kept !== undefined && (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line px-3 py-2.5 text-[13px] text-fg-2">
+      <BotMessageSquare size={15} className="shrink-0 text-fg-3" />
+      <span className="min-w-0 flex-1">{kept === 0 ? 'No conversation was new to your AI chats.' : kept === 1 ? 'Kept 1 conversation in your AI chats.' : `Kept ${kept.toLocaleString(LOCALE)} conversations in your AI chats.`}</span>
+      <Button size="sm" variant="ghost" onClick={() => (onClose(), go('/browser?panel=chats'))}>
+        Open AI chats
+      </Button>
+    </div>
+  );
   let body: ReactNode;
   let footer: ReactNode;
   if (!st) {
@@ -333,7 +351,7 @@ export function BringIn({ open, onClose }: { open: boolean; onClose: () => void 
       <div className="space-y-3 py-2">
         <div className="flex items-center gap-2.5 text-[13.5px] text-fg">
           <Throbber className="text-fg-3" size={15} />
-          <span>{job.total ? `Reading what ${job.sources.join(', ')} kept: ${job.done} of ${job.total}` : 'Getting it ready to read'}</span>
+          <span>{job.total ? `Reading what ${job.sources.join(', ')} kept: ${job.done} of ${job.total}` : job.chats !== undefined ? `Keeping the conversations: ${job.chats.toLocaleString(LOCALE)}` : 'Getting it ready to read'}</span>
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-bg-3">
           <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${pct}%` }} />
@@ -349,12 +367,16 @@ export function BringIn({ open, onClose }: { open: boolean; onClose: () => void 
   } else if (ready) {
     const none = !ready.notes.length && !ready.profile;
     body = none ? (
-      <div className="py-6 text-center">
-        <div className="text-[14px] font-medium text-fg">Nothing new to bring in</div>
-        <p className="mx-auto mt-1 max-w-sm text-[13px] leading-relaxed text-fg-3">Memory knows it already, or it would not last.</p>
+      <div className="space-y-4">
+        {keptLine}
+        <div className="py-6 text-center">
+          <div className="text-[14px] font-medium text-fg">{kept ? 'No new notes' : 'Nothing new to bring in'}</div>
+          <p className="mx-auto mt-1 max-w-sm text-[13px] leading-relaxed text-fg-3">Memory knows it already, or it would not last.</p>
+        </div>
       </div>
     ) : (
       <div className="space-y-4">
+        {keptLine}
         <p className="text-[13px] leading-relaxed text-fg-2">
           {ready.missed ? `Untick what you don’t want kept. ${ready.missed} of ${ready.total} parts could not be read.` : 'Untick what you don’t want kept.'}
         </p>
@@ -435,6 +457,7 @@ export function BringIn({ open, onClose }: { open: boolean; onClose: () => void 
             <span>{failed.error ? `It could not be read: ${failed.error}` : 'It could not be read.'}</span>
           </div>
         )}
+        {failed && keptLine}
         <div>
           <div className="pb-1.5 text-[12px] font-medium text-fg-3">On this computer</div>
           {st.sources.length ? (
@@ -484,6 +507,16 @@ export function BringIn({ open, onClose }: { open: boolean; onClose: () => void 
                 </div>
               )}
             </div>
+          )}
+          {mayKeep && (
+            <label className="mb-2 flex cursor-pointer items-start gap-2.5 rounded-xl border border-line px-3 py-2.5">
+              <Check on={keepChats} onChange={setKeepChats} label="Also keep the conversations themselves" />
+              <BotMessageSquare size={15} className="mt-0.5 shrink-0 text-fg-3" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13.5px] text-fg">Also keep the conversations themselves</span>
+                <span className="block text-[12.5px] leading-snug text-fg-3">Your chats of the last two years, both sides as text, go to your browser’s AI chats on this computer, where you and your agents can search them. No notes are made from this.</span>
+              </span>
+            </label>
           )}
           <Button size="sm" variant="secondary" icon={<Import size={14} />} disabled={!!sending} onClick={() => input.current?.click()}>
             Add an export

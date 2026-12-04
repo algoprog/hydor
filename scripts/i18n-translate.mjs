@@ -374,6 +374,7 @@ const PARTS = {
   diagram: 'the diagram editor',
   board: 'the board editor',
   browser: 'the web browser',
+  forms: 'the web browser’s Fill this form column, which answers a web form from your own things: "Fill" fills in the form (not paint or shape fill), "Change" is a button that changes an answer, "Forms" are web forms',
   agents: 'the Agents page',
   jobs: 'the Jobs page: long computing work running in the background, such as builds and training runs, never employment',
   suggestion: 'something the app suggests and the person accepts or drops (a rule to keep, a sentence for a file): "Dismiss" drops the suggestion for good, it does not close a window',
