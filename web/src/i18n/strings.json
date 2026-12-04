@@ -2237,7 +2237,6 @@
 "{0}% shown":"web/src/answers-check.tsx",
 "{0}+Enter runs it":"web/src/components/answer/uis/code.tsx",
 "{0}× a week":"web/src/components/answer/uis/plans-extra.tsx",
-"{0}× its width":"web/src/answers-check.tsx",
 "{0}$_{\\pm {1}}$":"web/src/components/answer/uis/data.tsx",
 "{0}A date, YYYY-MM-DD.":"shared/apps.ts",
 "{0}Attached files: {1}":"server/sessions.ts",
