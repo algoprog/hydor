@@ -177,6 +177,13 @@ export function openDb(file = paths.db, o: { cacheMb?: number } = {}): DB {
       } catch {} // the indexer's connection got there first
     }
   }
+  // Whose sign-in it is (server/auth.ts): 'desktop' for the desktop app's own window, which the app signs in by itself;
+  // empty for a browser signed in with the password (every row from before).
+  if (!(db.prepare('pragma table_info(auth_sessions)').all() as { name: string }[]).some((c) => c.name === 'kind')) {
+    try {
+      db.exec('alter table auth_sessions add column kind text');
+    } catch {} // the indexer's connection got there first
+  }
   const appCols = new Set((db.prepare('pragma table_info(app_sessions)').all() as { name: string }[]).map((c) => c.name));
   if (!appCols.has('sort_order')) {
     try {

@@ -1,6 +1,6 @@
 # Darstellung, Sprache und Updates
 
-Hier stellst du ein, wie Hydor aussieht und sich verhält: Hell- oder Dunkelmodus, eingebaute und eigene Designs, Sprache, wie viel sich in der App bewegt, Nachrichten während der Agentenarbeit, Autostart, Ruhezustand, Updates und Versionshinweise. Außerdem erfährst du, wie du dein Passwort änderst, dich abmeldest und wo die App Daten speichert.
+Hier stellst du ein, wie Hydor aussieht und sich verhält: Hell- oder Dunkelmodus, eingebaute und eigene Designs, Sprache, wie viel sich in der App bewegt, Nachrichten während der Agentenarbeit, Autostart, Ruhezustand, Updates und Versionshinweise. Außerdem erfährst du, wie du das Passwort für Browser und Handys änderst, dich abmeldest und wo die App Daten speichert.
 
 ![Einstellungen → Allgemein: die Designs](images/app.webp)
 
@@ -207,6 +207,8 @@ Ein Download, der abbricht, wird dort fortgesetzt, wo er aufgehört hat: wenn de
 
 Unter Windows installiert der neue Installer ohne eigenes Fenster über die vorhandene App und öffnet sie erneut. Linux-.deb benötigt dein Passwort. Automatisch geladene Updates warten, bis **Zum Aktualisieren neu starten** oder **Jetzt neu starten** die Passwortabfrage auslöst.
 
+Eine Desktop-App muss zum Aktualisieren nie angemeldet sein: Auch eine, die auf der Anmeldeseite stehen geblieben ist, aktualisiert sich selbst (der Server lädt und installiert nach eigenem Zeitplan, oder über **Zum Aktualisieren neu starten** im Menü des App-Symbols), und nach dem Update öffnet sie sich angemeldet, mit allen deinen Daten.
+
 Startet eine neue Mac-App oder ein AppImage nicht, kehrt automatisch die vorherige Version zurück und die Zeile nennt den Fehler. Diese Version wird erst nach erneutem **Jetzt aktualisieren** wieder installiert. Mac-Apps benötigen den Programmeordner oder einen anderen beschreibbaren Ort. Aus dem Disk-Image sollen sie zuerst verschoben werden. Auch AppImages benötigen einen beschreibbaren Ordner, etwa deinen persönlichen Ordner.
 
 ## Versionshinweise lesen
@@ -235,25 +237,40 @@ Nach der Tour zeigen dir Tipps den Rest der App, wenn du darauf stößt. Wenn ei
 
 ## Dein Passwort ändern
 
-Die App verwendet ein gemeinsames, bei der Installation festgelegtes Passwort. Öffne [Einstellungen → App → Passwort](/settings?s=security&find=Change%20password) und wähle in **Passwort ändern** die Aktion **Ändern…**:
+Das Passwort dient nur dazu, Hydor über eine Webadresse zu öffnen: in einem Browser auf diesem oder einem anderen Computer oder auf deinem Handy (siehe [Auf dem Handy mit Tailscale nutzen](/guide/devices#use-it-on-your-phone-with-tailscale)). **Die Desktop-Apps (Mac, Windows und Linux) fragen nie danach.** Die App meldet ihr eigenes Fenster selbst an, über einen privaten Kanal zwischen der App und ihrem Server. Deshalb gibt es bei einer neuen Desktop-Installation keinen Passwort-Schritt: Das Fenster öffnet sich direkt mit der Willkommenstour, und falsche Passwörter sperren es nie aus. In der Desktop-App gibt es kein Passwort, bis du eines festlegst. Bei Kopien, die über Git, den Dienst des Installers oder Docker installiert wurden, ist es anders: Auf ihrer ersten Seite legst du das Passwort fest, mit dem Einrichtungslink, den der Installer ausgibt.
+
+### In der Desktop-App
+
+Öffne [Einstellungen → App → Passwort](/settings?s=security&find=Choose%20a%20password). Die Gruppe sagt: „Nur zum Öffnen von Hydor in einem Browser oder auf einem anderen Gerät, zum Beispiel deinem Handy. Diese App fragt nie danach.“
+
+- Solange es noch kein Passwort gibt, heißt die Zeile **Passwort festlegen**. Klicke auf **Festlegen …**: Ein Dialog fragt nach **Neues Passwort** (mindestens 10 Zeichen) und **Neues Passwort wiederholen**, und **Passwort speichern** speichert es. Tu das, bevor du Hydor auf deinem Handy öffnest: Die Seite dort weist darauf hin, wenn es noch keins gibt.
+- Sobald es eines gibt, heißt die Zeile [**Passwort ändern**](/settings?s=security&find=Change%20password) mit **Ändern…**. Der Dialog fragt nicht nach dem aktuellen Passwort, nur zweimal nach dem neuen, und seine Schaltfläche heißt **Passwort ändern**.
+
+Beim Speichern oder Ändern werden alle Browser abgemeldet und die Sperre nach falschen Passwörtern wird aufgehoben; die Desktop-App selbst bleibt angemeldet. Wenn du das Passwort vergessen hast, ist das die Lösung: Lege hier ein neues fest. Es geht nichts verloren: Deine Sitzungen, Einstellungen und Daten bleiben, wie sie sind. Die Desktop-App hat keine Zeile **Diesen Browser abmelden**, weil sie sich nie abmeldet.
+
+Ein Browser, der den Server einer Desktop-App erreicht, bevor ein Passwort festgelegt ist, zeigt „Noch kein Passwort.“ und „Lege zuerst in der App ein Passwort fest … Einstellungen → Passwort … Melde dich dann hier an.“ Tu das in der App und drücke dann **Erneut prüfen**.
+
+### Im Browser
+
+Öffne [Einstellungen → App → Passwort](/settings?s=security&find=Change%20password) und wähle in **Passwort ändern** die Aktion **Ändern…**:
 
 1. Gib dein **Aktuelles Passwort** ein.
 2. Tippe unter **Neues Passwort** das Passwort (mindestens 10 Zeichen) und unter **Neues Passwort wiederholen** dasselbe noch einmal ein.
 3. Klicke auf **Passwort ändern**. Die Schaltfläche wird erst mit aktuellem Passwort und ausreichender Länge aktiv.
 
-Alle anderen Browser werden abgemeldet, auch Smartphones und andere Computer. Dieser Browser bleibt angemeldet. Bei falschem aktuellem Passwort oder unterschiedlicher Wiederholung wird nichts geändert und die App erklärt den Grund.
+Alle anderen Browser werden abgemeldet, auch Smartphones und andere Computer. Dieser Browser und die Desktop-App bleiben angemeldet. Bei falschem aktuellem Passwort oder unterschiedlicher Wiederholung wird nichts geändert und die App erklärt den Grund.
 
-Bei vergessenem Passwort führe im Hydor-Ordner des Servers `node dist/server/cli.js set-password` aus, unter Docker `docker compose exec -it hydor node dist/server/cli.js set-password`. Danach sind alle Browser abgemeldet und wegen Fehlversuchen gesperrte Adressen wieder freigegeben.
+Bei vergessenem Passwort öffne die Desktop-App auf diesem Computer und lege wie oben ein neues fest. Eine Kopie ohne Desktop-App (ein Server, Docker) setzt du in einem Terminal auf dem Computer zurück, auf dem sie läuft, im Hydor-Ordner: `node dist/server/cli.js set-password` (`hydor set-password`; unter Docker: `docker compose exec -it hydor node dist/server/cli.js set-password`). Danach sind alle Browser abgemeldet und wegen Fehlversuchen gesperrte Adressen wieder freigegeben.
 
 ## Diesen Browser abmelden
 
-Unter [Einstellungen → App → Passwort → Dieser Browser → Diesen Browser abmelden](/settings?s=security&find=Sign%20out%20of%20this%20browser) meldet **Abmelden** ausschließlich diesen Browser ab. Zum erneuten Zugriff brauchst du das Passwort.
+Im Browser: Unter [Einstellungen → App → Passwort → Dieser Browser → Diesen Browser abmelden](/settings?s=security&find=Sign%20out%20of%20this%20browser) meldet **Abmelden** ausschließlich diesen Browser ab. Zum erneuten Zugriff brauchst du das Passwort. Die Desktop-App hat keine solche Zeile: Sie fragt nie nach dem Passwort, also gibt es nichts, wovon man sich abmelden müsste.
 
 ## Wo die App ihre Daten speichert
 
 Die App-Daten liegen normalerweise in `~/.hydor`, bei Installationen vor Version 0.5 in `~/.web-agent` oder am über `DATA_DIR` angegebenen Ort. Über Dateien gelöschte Inhalte landen im dortigen Papierkorb. Der Ort **Papierkorb** auf der Dateiseite zeigt den Pfad. Gespeichert werden:
 
-- das Passwort als Hash (das Passwort selbst wird nie gespeichert);
+- das Passwort für Browser als Hash (das Passwort selbst wird nie gespeichert), falls du eines festgelegt hast;
 - die Datenbank mit Sitzungen, Suche, Einstellungen und weiteren Aufzeichnungen;
 - Protokolle aktuell laufender Agenten;
 - noch zu sendende Anhänge, deren App-Kopien nach 14 Tagen entfernt und insgesamt unter 2 GB gehalten werden;
@@ -291,5 +308,6 @@ Der Rest wird von der App gespeichert und ist auf jedem Gerät gleich: Designs, 
 - „Halte den Computer nur während der Agentenarbeit wach, nicht vor geplanten Aufgaben.“
 - „Aktiviere die automatische Fortsetzung nach Nutzungslimits.“
 - „Schalte die Tipps wieder ein und zeige mir alle noch einmal von Anfang an.“
+- „Ich habe das Passwort vergessen, mit dem ich mich auf dem Handy anmelde. Wie lege ich ein neues fest?“
 - „Stell die Bewegung auf Ruhig.“ oder „Schalte die Animationen auf diesem Gerät aus.“
 - „Mach den Text auf diesem Gerät größer.“ oder „Stell die Textgröße auf Größer.“

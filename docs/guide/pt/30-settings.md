@@ -73,9 +73,10 @@ Você não precisa saber onde fica uma opção: digite o que quer na caixa de bu
 
 ### Senha
 
-[Configurações → Senha](/settings?s=security): a senha deste app e como sair. Mais em [Aparência, idioma e atualizações](/guide/app).
+[Configurações → Senha](/settings?s=security): a senha para navegadores e celulares, e como sair. Mais em [Aparência, idioma e atualizações](/guide/app).
 
-- [**Alterar senha**](/settings?s=security&find=Change%20password): Alterar a senha desconecta todos os outros navegadores.
+- [**Escolha uma senha**](/settings?s=security&find=Choose%20a%20password): No app para computador, antes de existir uma senha: o Hydor só abre lá até você escolher uma.
+- [**Alterar senha**](/settings?s=security&find=Change%20password): Alterar a senha desconecta todos os outros navegadores; o app para computador não precisa da senha atual.
 - [**Sair deste navegador**](/settings?s=security&find=Sign%20out%20of%20this%20browser): Você precisa da senha para voltar.
 
 ### Assinaturas

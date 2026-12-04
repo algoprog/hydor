@@ -1,6 +1,6 @@
 # Aspecto, idioma y actualizaciones
 
-Cómo se ve y cómo se comporta la app para ti, y cómo se mantiene al día: modo oscuro o claro, los temas incluidos y los tuyos, el idioma, cuánto se mueve la app, qué hace Enter mientras un agente trabaja, el inicio con la computadora, cómo mantenerla activa mientras los agentes trabajan, las actualizaciones y las notas de versión. También cubre tu contraseña, cómo cerrar sesión y dónde guarda la app sus datos.
+Cómo se ve y cómo se comporta la app para ti, y cómo se mantiene al día: modo oscuro o claro, los temas incluidos y los tuyos, el idioma, cuánto se mueve la app, qué hace Enter mientras un agente trabaja, el inicio con la computadora, cómo mantenerla activa mientras los agentes trabajan, las actualizaciones y las notas de versión. También cubre la contraseña para navegadores y teléfonos, cómo cerrar sesión y dónde guarda la app sus datos.
 
 ![Configuración → General: los temas](images/app.webp)
 
@@ -207,6 +207,8 @@ Una descarga que se interrumpe continúa desde donde se detuvo: cuando la comput
 
 En Windows, el instalador de la nueva versión se ejecuta sin su ventana, se instala sobre la app y la vuelve a abrir. El .deb de Linux pide tu contraseña para instalar: una versión que se descargó sola espera, y **Restart to Update** (o **Reiniciar ahora**) pide la contraseña y abre la nueva versión.
 
+Una app de escritorio nunca necesita que tengas la sesión iniciada para actualizarse: incluso una que se quedó en la página de inicio de sesión se actualiza sola (el servidor descarga e instala con su propio temporizador, o con **Reiniciar para actualizar** en el menú del icono de la app), y después de la actualización se abre con la sesión iniciada, con todos sus datos.
+
 Si la nueva versión de la app de Mac o un AppImage no arranca, la versión anterior vuelve sola y la línea debajo de la fila de la versión dice por qué; esa versión solo se instala cuando pulsas **Actualizar ahora**. La app de Mac solo puede actualizarse a sí misma desde la carpeta Aplicaciones (u otra carpeta en la que puedas escribir): si se abre desde la imagen de disco, indica que la muevas allí. Un AppImage también necesita una carpeta en la que puedas escribir, como tu carpeta de inicio.
 
 ## Leer las notas de la versión
@@ -235,25 +237,40 @@ Después del recorrido, los consejos te muestran el resto de la app a medida que
 
 ## Cambiar tu contraseña
 
-La app tiene una sola contraseña, elegida al instalarla. Para cambiarla, abre [Configuración → App → Contraseña](/settings?s=security&find=Change%20password) y haz clic en **Cambiar…** en la fila **Cambiar contraseña**. Se abre un cuadro de diálogo:
+La contraseña sirve solo para abrir Hydor desde una dirección web: un navegador en esta u otra computadora, o tu teléfono (consulta [Úsala en tu teléfono con Tailscale](/guide/devices#use-it-on-your-phone-with-tailscale)). **Las apps de escritorio (Mac, Windows y Linux) nunca la piden.** La app inicia sesión por sí misma en su propia ventana, a través de un canal privado entre la app y su servidor, así que una instalación de escritorio nueva no tiene paso de contraseña: su ventana se abre directamente en la guía de bienvenida, y las contraseñas incorrectas nunca la bloquean. En la app de escritorio no hay contraseña hasta que eliges una. Las copias instaladas desde git, con el servicio del instalador o con Docker son distintas: su primera página es donde eliges la contraseña, con el enlace de configuración que imprime el instalador.
+
+### En la app de escritorio
+
+Abre [Configuración → App → Contraseña](/settings?s=security&find=Choose%20a%20password). El grupo dice: «Solo para abrir Hydor en un navegador o en otro dispositivo, como tu teléfono. Esta app nunca la pide.»
+
+- Mientras no hay contraseña, la fila es **Elige una contraseña**. Haz clic en **Elegir…**: un cuadro de diálogo pide la **Contraseña nueva** (de al menos 10 caracteres) y **Repite la contraseña nueva**, y **Guardar contraseña** la guarda. Hazlo antes de abrir Hydor en tu teléfono: la página del teléfono lo dice cuando todavía no hay ninguna.
+- Cuando ya hay una, la fila es [**Cambiar contraseña**](/settings?s=security&find=Change%20password) con **Cambiar…**. El cuadro de diálogo no pide la contraseña actual, solo la nueva dos veces, y su botón es **Cambiar contraseña**.
+
+Al guardarla o cambiarla se cierra la sesión en todos los navegadores y se levanta la pausa por contraseñas incorrectas; la propia app de escritorio mantiene la sesión iniciada. Si olvidaste la contraseña, esta es la solución: establece una nueva aquí. No se pierde nada más: tus sesiones, ajustes y datos siguen como estaban. La app de escritorio no tiene la fila **Cerrar sesión en este navegador**, porque nunca cierra sesión.
+
+Un navegador que llega al servidor de una app de escritorio antes de que se haya elegido una contraseña ve «Aún no hay contraseña.» y «Primero elige una contraseña en la app … Configuración → Contraseña … Después, inicia sesión aquí.» Hazlo en la app y pulsa **Comprobar de nuevo**.
+
+### En un navegador
+
+Abre [Configuración → App → Contraseña](/settings?s=security&find=Change%20password) y haz clic en **Cambiar…** en la fila **Cambiar contraseña**. Se abre un cuadro de diálogo:
 
 1. Escribe tu **Contraseña actual**.
 2. Escribe la **Contraseña nueva** (de al menos 10 caracteres) y **Repite la contraseña nueva**.
 3. Haz clic en **Cambiar contraseña** (permanece gris hasta que se escribe la contraseña actual y la nueva tiene 10 caracteres).
 
-Al cambiarla se cierra la sesión en todos los demás navegadores: teléfonos, otras computadoras, todos menos este. Si la contraseña actual es incorrecta, o las dos contraseñas nuevas no coinciden, no cambia nada y la app te explica por qué.
+Al cambiarla se cierra la sesión en todos los demás navegadores: teléfonos y otras computadoras, todos menos este (la app de escritorio mantiene la sesión iniciada). Si la contraseña actual es incorrecta, o las dos contraseñas nuevas no coinciden, no cambia nada y la app te explica por qué.
 
-Si la olvidaste, ejecuta esto en la computadora donde corre la app, dentro de la carpeta de la app: `node dist/server/cli.js set-password` (con Docker: `docker compose exec -it hydor node dist/server/cli.js set-password`). Se cierra la sesión en todos los navegadores, y las direcciones pausadas por contraseñas incorrectas pueden volver a iniciar sesión.
+Si la olvidaste, abre la app de escritorio en esa computadora y elige una nueva como se explicó arriba. Una copia sin app de escritorio (un servidor, Docker) se restablece desde una terminal en la computadora donde corre, dentro de la carpeta de la app: `node dist/server/cli.js set-password` (`hydor set-password`; con Docker: `docker compose exec -it hydor node dist/server/cli.js set-password`). Se cierra la sesión en todos los navegadores, y las direcciones pausadas por contraseñas incorrectas pueden volver a iniciar sesión.
 
 ## Cerrar sesión en este navegador
 
-[Configuración → App → Contraseña → Este navegador → Cerrar sesión en este navegador](/settings?s=security&find=Sign%20out%20of%20this%20browser) → **Cerrar sesión** cierra la sesión de este navegador, y solo de este. Necesitas la contraseña para volver a entrar.
+En un navegador, [Configuración → App → Contraseña → Este navegador → Cerrar sesión en este navegador](/settings?s=security&find=Sign%20out%20of%20this%20browser) → **Cerrar sesión** cierra la sesión de este navegador, y solo de este. Necesitas la contraseña para volver a entrar. La app de escritorio no tiene esa fila: nunca pide la contraseña, así que no hay de qué cerrar sesión.
 
 ## Dónde guarda la app sus datos
 
 La app guarda sus propios datos en una sola carpeta, su carpeta de datos: `~/.hydor` dentro de tu carpeta personal (`~/.web-agent` en las instalaciones anteriores a la versión 0.5, o donde indique el ajuste `DATA_DIR`). Los archivos que eliminas en la página Archivos van a la papelera de esa carpeta; **Papelera**, entre los lugares de la página Archivos, indica dónde está. Contiene:
 
-- la contraseña, como un hash (la contraseña en sí nunca se guarda);
+- la contraseña para navegadores, como un hash (la contraseña en sí nunca se guarda), si elegiste una;
 - la base de datos con la lista de sesiones, la búsqueda, la configuración y los demás registros de la app;
 - los registros de los agentes que están funcionando ahora;
 - los adjuntos que esperan a ser enviados (las copias de la app se eliminan después de 14 días y en total se mantienen por debajo de 2 GB);
@@ -291,5 +308,6 @@ El resto lo guarda la app y es igual en todos los dispositivos: los temas que cr
 - "Mantén mi computadora activa solo mientras los agentes trabajan, no antes de las tareas programadas."
 - "Activa la reanudación de sesiones tras los límites de uso."
 - "Vuelve a activar los consejos y muéstramelos todos otra vez desde el principio."
+- "Olvidé la contraseña que uso en el teléfono. ¿Cómo establezco una nueva?"
 - "Pon Movimiento en Calmado." o "Desactiva las animaciones en este dispositivo."
 - "Haz el texto más grande en este dispositivo." o "Pon Tamaño del texto en Más grande."

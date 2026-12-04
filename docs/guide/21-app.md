@@ -1,6 +1,6 @@
 # Look, language and updates
 
-How the app looks and behaves for you, and how it keeps itself up to date: dark or light mode, the built-in themes and your own, the language, how much of the app moves, what Enter does while an agent works, starting with the computer, keeping it awake while agents work, updates and release notes. It also covers your password, signing out, and where the app keeps its data.
+How the app looks and behaves for you, and how it keeps itself up to date: dark or light mode, the built-in themes and your own, the language, how much of the app moves, what Enter does while an agent works, starting with the computer, keeping it awake while agents work, updates and release notes. It also covers the password for browsers and phones, signing out, and where the app keeps its data.
 
 ![Settings → General: the themes](images/app.webp)
 
@@ -207,6 +207,8 @@ A download that breaks off carries on from where it stopped: when the computer g
 
 On Windows, the new version's installer runs without its window, installs over the app and opens it again. The Linux .deb asks for your password to install: a version that downloaded by itself waits, and **Restart to Update** (or **Restart now**) asks for the password and opens the new version.
 
+A desktop app never needs you signed in to update: even one left on a sign-in page updates itself (the server downloads and installs on its own timer, or **Restart to Update** in the menu of the app's icon), and after the update it opens signed in, with all its data.
+
 If the new version of the Mac app or an AppImage does not start, the version before comes back by itself and the line under the version row says why; that version then installs only when you press **Update now**. The Mac app can update itself only from the Applications folder (or another folder you can write to): opened from the disk image, it says to move it there. An AppImage likewise needs a folder you can write to, such as your home folder.
 
 ## Read the release notes
@@ -235,25 +237,40 @@ After the tour, tips show you the rest of the app as you come to it. The first t
 
 ## Change your password
 
-The app has one password, chosen when it was installed. To change it, open [Settings → App → Password](/settings?s=security&find=Change%20password) and click **Change…** in the **Change password** row. A dialog opens:
+The password is only for opening Hydor from a web address: a browser on this or another computer, or your phone (see [Use it on your phone with Tailscale](/guide/devices#use-it-on-your-phone-with-tailscale)). **The desktop apps (Mac, Windows and Linux) never ask for it.** The app signs its own window in by itself, over a private channel between the app and its server, so a new desktop install has no password step: its window opens straight on the welcome tour, and wrong passwords never lock it out. In the desktop app there is no password until you choose one. Copies installed from git, the installer's service or Docker are different: their first page is where you choose the password, with the setup link the installer prints.
+
+### In the desktop app
+
+Open [Settings → App → Password](/settings?s=security&find=Choose%20a%20password). The group says "Only for opening Hydor in a browser or on another device, such as your phone. This app never asks for it."
+
+- With no password yet, the row is **Choose a password**. Click **Choose…**: a dialog asks for the **New password** (at least 10 characters) and **Repeat new password**, and **Save password** saves it. Do this before you open Hydor on your phone: the phone's page says so when there is none.
+- Once there is one, the row is [**Change password**](/settings?s=security&find=Change%20password) with **Change…**. The dialog asks for no current password, only the new one twice, and its button is **Change password**.
+
+Saving or changing it signs out every browser and lifts the pause after wrong passwords; the desktop app itself stays signed in. If you have forgotten the password, this is the fix: set a new one here. Nothing else is lost: your sessions, settings and data stay as they are. The desktop app has no **Sign out of this browser** row, since it never signs out.
+
+A browser that reaches a desktop app's server before any password is chosen sees "No password yet" and "Choose a password in the app first … Settings → Password … Then sign in here." Do that in the app, then press **Check again**.
+
+### In a browser
+
+Open [Settings → App → Password](/settings?s=security&find=Change%20password) and click **Change…** in the **Change password** row. A dialog opens:
 
 1. Type your **Current password**.
 2. Type the **New password** (at least 10 characters) and **Repeat new password**.
 3. Click **Change password** (it stays grey until the current password is typed and the new one has 10 characters).
 
-Changing it signs out every other browser: phones, other computers, everywhere but this one. If the current password is wrong, or the two new ones differ, nothing changes and the app says why.
+Changing it signs out every other browser: phones and other computers, everywhere but this one (the desktop app stays signed in). If the current password is wrong, or the two new ones differ, nothing changes and the app says why.
 
-If you have forgotten it, run this on the computer the app runs on, in the app's folder: `node dist/server/cli.js set-password` (with Docker: `docker compose exec -it hydor node dist/server/cli.js set-password`). Every browser is signed out, and addresses paused after wrong passwords can sign in again.
+If you have forgotten it, open the desktop app on that computer and choose a new one as above. A copy with no desktop app (a server, Docker) is reset from a terminal on the computer it runs on, in the app's folder: `node dist/server/cli.js set-password` (`hydor set-password`; with Docker: `docker compose exec -it hydor node dist/server/cli.js set-password`). Every browser is signed out, and addresses paused after wrong passwords can sign in again.
 
 ## Sign out of this browser
 
-[Settings → App → Password → This browser → Sign out of this browser](/settings?s=security&find=Sign%20out%20of%20this%20browser) → **Sign out** signs this browser out, and only this one. You need the password to come back.
+In a browser, [Settings → App → Password → This browser → Sign out of this browser](/settings?s=security&find=Sign%20out%20of%20this%20browser) → **Sign out** signs this browser out, and only this one. You need the password to come back. The desktop app has no such row: it never asks for the password, so there is nothing to sign out of.
 
 ## Where the app keeps its data
 
 The app keeps its own data in one folder, its data folder: `~/.hydor` in your home folder (`~/.web-agent` on installs from before version 0.5, or wherever the `DATA_DIR` setting points). Files you delete on the Files page go to the trash in it; **Trash**, among the Files page's places, says where. It holds:
 
-- the password, as a hash (the password itself is never stored);
+- the password for browsers, as a hash (the password itself is never stored), if you chose one;
 - the database with the session list, search, settings and the app's other records;
 - logs of the agents running now;
 - attachments waiting to be sent (the app's copies are deleted after 14 days, and kept under 2 GB in all);
@@ -291,5 +308,6 @@ The rest is kept by the app and is the same on every device: themes you made, **
 - "Keep my computer awake only while agents work, not before scheduled tasks."
 - "Turn on resuming sessions after usage limits."
 - "Turn the tips back on, and show them all again from the start."
+- "I forgot the password I use on my phone. How do I set a new one?"
 - "Set Motion to Calm." or "Turn off the animations on this device."
 - "Make the text bigger on this device." or "Set Text size to Larger."

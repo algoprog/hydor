@@ -73,9 +73,10 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 
 ### Passwort
 
-[Einstellungen → Passwort](/settings?s=security): Das Passwort für diese App und Abmelden. Mehr dazu unter [Darstellung, Sprache und Updates](/guide/app).
+[Einstellungen → Passwort](/settings?s=security): Das Passwort für Browser und Handys sowie das Abmelden. Mehr dazu unter [Darstellung, Sprache und Updates](/guide/app).
 
-- [**Passwort ändern**](/settings?s=security&find=Change%20password): Beim Ändern werden alle anderen Browser abgemeldet.
+- [**Passwort festlegen**](/settings?s=security&find=Choose%20a%20password): In der Desktop-App, solange es noch keins gibt: Hydor öffnet sich nur dort, bis du eins festlegst.
+- [**Passwort ändern**](/settings?s=security&find=Change%20password): Wenn du es änderst, werden alle anderen Browser abgemeldet; die Desktop-App braucht kein aktuelles Passwort.
 - [**Diesen Browser abmelden**](/settings?s=security&find=Sign%20out%20of%20this%20browser): Du benötigst das Passwort, um zurückzukehren.
 
 ### Unterschriften

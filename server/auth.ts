@@ -15,6 +15,12 @@ interface AuthFile {
   createdAt: number;
 }
 
+/**
+ * Whose sign-in it is: the desktop app's own window, which the app signs in by itself over its private channel and which
+ * may choose or change the password without the current one, or a browser, signed in with the password.
+ */
+export type SessionKind = 'desktop' | 'browser';
+
 const SCRYPT = { N: 1 << 15, r: 8, p: 1, keylen: 64 };
 const SESSION_TTL_MS = 30 * 24 * 3600_000;
 export const SESSION_COOKIE = 'wa_session';
@@ -226,12 +232,24 @@ export class AuthManager {
     return key.length === want.length && crypto.timingSafeEqual(key, want);
   }
 
+  /** A browser changes the password: only with the current one. Every other browser is signed out; the desktop app's window stays signed in. */
   async changePassword(current: string, next: string, keepToken?: string) {
     if (!(await this.verifyPassword(current))) throw new HttpError(403, 'Current password is wrong');
     await this.writePassword(next);
-    // Sign out every other browser.
     const keep = keepToken ? sha256(keepToken) : '';
-    this.db.prepare('delete from auth_sessions where token_hash != ?').run(keep);
+    this.db.prepare("delete from auth_sessions where token_hash != ? and kind is not 'desktop'").run(keep);
+  }
+
+  /**
+   * The desktop app's own window chooses the password, or changes it, without the current one: whoever uses the app
+   * has this computer, where `hydor set-password` does the same. Every browser is signed out, and addresses paused
+   * after wrong passwords may sign in again; the desktop app's window stays signed in.
+   */
+  async setPassword(next: string) {
+    await this.writePassword(next);
+    fs.rmSync(paths.setupToken, { force: true });
+    this.db.prepare("delete from auth_sessions where kind is not 'desktop'").run();
+    this.clearTries();
   }
 
   /** The wrong passwords of the last hour (readTries). */
@@ -335,30 +353,50 @@ export class AuthManager {
     return { needed: true, id, image: `data:image/png;base64,${png.toString('base64')}`, left: L.block - (a?.fails.length ?? 0) };
   }
 
-  createSession(ip: string, ua: string): string {
+  createSession(ip: string, ua: string, kind: SessionKind = 'browser'): string {
     const token = crypto.randomBytes(32).toString('base64url');
     const now = Date.now();
     this.db
-      .prepare('insert into auth_sessions(token_hash, created_at, last_seen, expires_at, ip, ua) values (?, ?, ?, ?, ?, ?)')
-      .run(sha256(token), now, now, now + SESSION_TTL_MS, ip, ua.slice(0, 300));
+      .prepare('insert into auth_sessions(token_hash, created_at, last_seen, expires_at, ip, ua, kind) values (?, ?, ?, ?, ?, ?, ?)')
+      .run(sha256(token), now, now, now + SESSION_TTL_MS, ip, ua.slice(0, 300), kind === 'desktop' ? 'desktop' : null);
     this.db.prepare('delete from auth_sessions where expires_at < ?').run(now);
     return token;
   }
 
-  validateSession(token: string | undefined): boolean {
-    if (!token || token.length > 200 || !this.isSetup()) return false;
+  /**
+   * Whose sign-in a token is: the desktop app's window, a browser, or null when it is none (unknown, expired, or a
+   * browser's while there is no password: one from before its file was deleted to reset it counts for nothing).
+   */
+  sessionKind(token: string | undefined): SessionKind | null {
+    if (!token || token.length > 200) return null;
     const h = sha256(token);
-    const row = this.db.prepare('select expires_at from auth_sessions where token_hash = ?').get(h) as
-      | { expires_at: number }
+    const row = this.db.prepare('select expires_at, kind from auth_sessions where token_hash = ?').get(h) as
+      | { expires_at: number; kind: string | null }
       | undefined;
     const now = Date.now();
-    if (!row || row.expires_at < now) return false;
+    if (!row || row.expires_at < now) return null;
+    const kind: SessionKind = row.kind === 'desktop' ? 'desktop' : 'browser';
+    if (kind === 'browser' && !this.isSetup()) return null;
     // Sliding expiry, written at most once a minute per session.
     if ((this.lastSeenWrite.get(h) ?? 0) < now - 60_000) {
       this.lastSeenWrite.set(h, now);
       this.db.prepare('update auth_sessions set last_seen = ?, expires_at = ? where token_hash = ?').run(now, now + SESSION_TTL_MS, h);
     }
-    return true;
+    return kind;
+  }
+
+  validateSession(token: string | undefined): boolean {
+    return this.sessionKind(token) !== null;
+  }
+
+  /**
+   * The desktop app signs its own window in over its private channel (server/desktop.ts), never with the password, so
+   * the window needs none, a new install has none to choose, and wrong passwords and their pauses play no part: the
+   * sign-in the window has when it is still good (`existing`), else a new one.
+   */
+  desktopSession(existing?: unknown): string {
+    if (typeof existing === 'string' && this.sessionKind(existing) === 'desktop') return existing;
+    return this.createSession('127.0.0.1', 'Hydor desktop app', 'desktop');
   }
 
   revokeSession(token: string | undefined) {

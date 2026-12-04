@@ -1,4 +1,4 @@
-// The welcome tour. The first time someone opens the app (right after choosing a password on a new install), and
+// The welcome tour. The first time someone opens the app (at once in the desktop app; in a browser, right after choosing the password of a new install), and
 // whenever they start it again from Help, it shows what Hydor is with a short film of a request being done, asks
 // what should do the work (Claude, ChatGPT's Codex, Grok, Google AI, models through OpenRouter or on this computer, other agents) and
 // sets up each one picked, on pages that fill the screen over a still sea that rises a little with each step, a

@@ -2,14 +2,19 @@
 // IPv6 counted by its /64, the picture from the third wrong password from an address, reading it (a misread costs no
 // try, each picture is good for one), an hour without sign-ins from the address after the tenth, tries sent all at
 // once, the picture for everyone and the full stop after many wrong passwords from anywhere, the pause kept over a
-// restart and lifted by set-password, the cap on pictures, and the PNG itself. Build and run with a scratch data folder:
+// restart and lifted by set-password, the cap on pictures, and the PNG itself. The last section checks desktop sign-ins
+// (kept apart from browsers, valid with no password, ignoring pauses), changing and setting the password (which sign
+// out browsers and keep the desktop window), and the kind column added to an old session table. Build and run with a
+// scratch data folder:
 //   OUTDIR=dist/dev node scripts/build-server.mjs server/auth-test.ts
 //   DATA_DIR=/tmp/hydor-test-auth node dist/dev/auth-test.js
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import Database from 'better-sqlite3';
 import { addressKey, AuthManager, clientAddress, HttpError, SIGN_IN_LIMITS } from './auth.ts';
 import { CAPTCHA_CHARS, CAPTCHA_SIZE, captchaText, drawCaptcha, sameCaptcha } from './captcha.ts';
 import { config, ensureDirs, paths } from './config.ts';
@@ -216,6 +221,104 @@ let inked = 0;
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (raw[y * (1 + W * 2) + 2 + x * 2] > 128) inked++;
 assert.ok(inked > W * H * 0.04 && inked < W * H * 0.3, `ink on ${((100 * inked) / (W * H)).toFixed(1)}% of the picture`);
 assert.notEqual(drawCaptcha(text).png.toString('base64'), png.toString('base64'), 'the same characters never draw the same twice');
+
+// ---- desktop sign-ins, and the password without a browser -----------------------------------------------------------
+const sha = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
+auth.clearTries();
+
+// 1. With a password: a desktop and a browser sign-in both validate, and each names its kind.
+const desk = auth.desktopSession();
+const browser = auth.createSession('198.51.100.41', 'Test browser');
+assert.equal(auth.sessionKind(desk), 'desktop', 'the desktop window\'s sign-in is a desktop one');
+assert.equal(auth.sessionKind(browser), 'browser', 'a browser sign-in is a browser one');
+assert.equal(auth.sessionKind('no such token'), null, 'an unknown token is none');
+assert.equal(auth.validateSession(desk), true);
+assert.equal(auth.validateSession(browser), true);
+assert.equal(auth.validateSession('no such token'), false);
+
+// 2. desktopSession keeps a valid desktop sign-in, and makes a new desktop one for anything else.
+assert.equal(auth.desktopSession(desk), desk, 'a valid desktop sign-in is kept');
+for (const existing of [browser, 'garbage', undefined]) {
+  const t = auth.desktopSession(existing);
+  assert.notEqual(t, existing, `a new token for ${String(existing)}`);
+  assert.equal(auth.sessionKind(t), 'desktop', 'the new one is a desktop sign-in');
+}
+assert.equal(auth.sessionKind(browser), 'browser', 'the browser sign-in is untouched by that');
+
+// 3. Desktop sign-in ignores pauses after wrong passwords.
+for (let i = 0; i < 10; i++) auth.beginTry('127.0.0.1', null, false);
+assert.throws(() => auth.picture('127.0.0.1'), refused(429, /Try again in 60 minutes/), 'the address is paused');
+const deskPaused = auth.desktopSession();
+assert.equal(auth.sessionKind(deskPaused), 'desktop', 'the desktop window signs in although its address is paused');
+auth.clearTries();
+
+// 4. changePassword: only with the current one; then every other browser is signed out, the desktop window stays.
+const PW2 = 'a second password here';
+await assert.rejects(auth.changePassword('not the password', PW2, browser), refused(403, /^Current password is wrong$/), 'a wrong current password');
+assert.equal(await auth.verifyPassword(PW), true, 'a refused change keeps the old password');
+const browserB = auth.createSession('198.51.100.42', 'Test browser B');
+await auth.changePassword(PW, PW2, browser);
+assert.equal(auth.sessionKind(browser), 'browser', 'the browser that changed it stays signed in');
+assert.equal(auth.sessionKind(browserB), null, 'another browser is signed out');
+assert.equal(auth.sessionKind(desk), 'desktop', 'the desktop window stays signed in');
+assert.equal(await auth.verifyPassword(PW2), true, 'the new password verifies');
+assert.equal(await auth.verifyPassword(PW), false, 'the old one does not');
+
+// 5. setPassword: the desktop window sets the password with no current one.
+await assert.rejects(auth.setPassword('too short'), refused(400, /^Use at least 10 characters$/), 'a short password');
+assert.equal(auth.sessionKind(browser), 'browser', 'a refused password signs nobody out');
+const PW3 = 'a third password here';
+const IP5 = '198.51.100.50';
+for (let i = 0; i < 10; i++) auth.beginTry(IP5, null, false);
+assert.throws(() => auth.picture(IP5), refused(429, /Try again in 60 minutes/), 'the address is paused before set-password');
+fs.writeFileSync(paths.setupToken, 'x');
+await auth.setPassword(PW3);
+assert.equal(auth.sessionKind(browser), null, 'every browser is signed out');
+assert.equal(auth.sessionKind(desk), 'desktop', 'the desktop window stays signed in');
+assert.equal(await auth.verifyPassword(PW3), true, 'the new password verifies');
+assert.equal(fs.existsSync(paths.setupToken), false, 'the setup-token file is gone');
+assert.deepEqual(auth.picture(IP5), { needed: false }, 'set-password lifts the pause');
+
+// 6. No password file: browser sign-ins count for nothing, desktop ones still work, and the file comes back after.
+const browserOld = auth.createSession('198.51.100.60', 'Test browser before the file went');
+fs.renameSync(paths.auth, paths.auth + '.bak');
+try {
+  assert.equal(auth.isSetup(), false);
+  assert.equal(auth.sessionKind(browserOld), null, 'a browser sign-in counts for nothing with no password');
+  assert.equal(auth.validateSession(browserOld), false);
+  assert.equal(auth.sessionKind(desk), 'desktop', 'the desktop sign-in is still valid');
+  assert.equal(auth.desktopSession(desk), desk, 'desktopSession keeps it');
+  const fresh = auth.desktopSession();
+  assert.equal(auth.sessionKind(fresh), 'desktop', 'desktopSession works with no password');
+} finally {
+  fs.renameSync(paths.auth + '.bak', paths.auth);
+}
+assert.equal(auth.isSetup(), true, 'the password file is back');
+assert.equal(auth.sessionKind(browserOld), 'browser', 'with the password back, the browser sign-in is good again');
+
+// 7. Migration: an old auth_sessions table (no kind column) gets the column, and its rows count as browser sign-ins.
+const oldPath = path.join(tmp, 'old-sessions.db');
+const oldToken = 'an old browser sign-in';
+const old = new Database(oldPath);
+old.exec(
+  'create table auth_sessions (token_hash text primary key, created_at integer not null, last_seen integer not null, expires_at integer not null, ip text, ua text)',
+);
+old.prepare('insert into auth_sessions(token_hash, created_at, last_seen, expires_at, ip, ua) values (?, ?, ?, ?, ?, ?)').run(
+  sha(oldToken),
+  now,
+  now,
+  now + 3600_000,
+  '198.51.100.70',
+  'Old browser',
+);
+old.close();
+const migrated = openDb(oldPath);
+const cols = (migrated.prepare('pragma table_info(auth_sessions)').all() as { name: string }[]).map((c) => c.name);
+assert.ok(cols.includes('kind'), 'openDb adds the kind column');
+const rows = migrated.prepare('select token_hash, kind from auth_sessions').all() as { token_hash: string; kind: string | null }[];
+assert.deepEqual(rows.map((r) => [r.token_hash, r.kind]), [[sha(oldToken), null]], 'the old row is still there, with no kind');
+assert.equal(new AuthManager(migrated).sessionKind(oldToken), 'browser', 'an old sign-in counts as a browser one');
+migrated.close();
 
 db.close();
 fs.rmSync(tmp, { recursive: true, force: true });

@@ -73,9 +73,10 @@ You don’t have to know where an option lives: type what you want in the search
 
 ### Password
 
-[Settings → Password](/settings?s=security): the password for this app, and signing out. More in [Look, language and updates](/guide/app).
+[Settings → Password](/settings?s=security): the password for browsers and phones, and signing out. More in [Look, language and updates](/guide/app).
 
-- [**Change password**](/settings?s=security&find=Change%20password): Changing it signs out every other browser.
+- [**Choose a password**](/settings?s=security&find=Choose%20a%20password): In the desktop app before there is one: Hydor opens only there until you choose it.
+- [**Change password**](/settings?s=security&find=Change%20password): Changing it signs out every other browser; the desktop app needs no current password.
 - [**Sign out of this browser**](/settings?s=security&find=Sign%20out%20of%20this%20browser): You need the password to come back.
 
 ### Signatures

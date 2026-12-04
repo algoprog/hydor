@@ -73,9 +73,10 @@
 
 ### パスワード
 
-[設定 → パスワード](/settings?s=security)：このアプリのパスワードとサインアウト。詳しくは[外観、言語、アップデート](/guide/app)。
+[設定 → パスワード](/settings?s=security)：ブラウザやスマートフォン用のパスワードと、サインアウト。詳しくは[外観、言語、アップデート](/guide/app)。
 
-- [**パスワードを変更**](/settings?s=security&find=Change%20password)：変更すると、ほかのすべてのブラウザがサインアウトされます。
+- [**パスワードを決めてください**](/settings?s=security&find=Choose%20a%20password)：パスワードを決めるまでは、デスクトップアプリでのみHydorを開けます。
+- [**パスワードを変更**](/settings?s=security&find=Change%20password)：変更すると、他のすべてのブラウザがサインアウトされます。デスクトップアプリでは現在のパスワードは不要です。
 - [**このブラウザをサインアウト**](/settings?s=security&find=Sign%20out%20of%20this%20browser)：戻るにはパスワードが必要です。
 
 ### 署名

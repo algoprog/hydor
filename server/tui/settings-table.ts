@@ -334,7 +334,8 @@ row('chat', 'Notices from every session', 'switch', {
 });
 
 // ---- App › Password, Signatures, Source control, Connect other agents, Machines -----------------------------------------
-row('security', 'Change password', 'command', { command: 'hydor set-password', note: 'Changing it signs out every other browser.' });
+row('security', 'Choose a password', 'command', { command: 'hydor set-password', note: 'The desktop app needs none; one is chosen to open Hydor in a browser or on a phone.' });
+row('security', 'Change password', 'command', { command: 'hydor set-password', note: 'Changing it signs out every other browser. In the desktop app it needs no current password.' });
 row('security', 'Sign out of this browser', 'device', { device: { key: 'signout' }, note: 'It signs out one browser.' });
 row('signatures', 'New signature', 'page', { note: 'Drawing, typing or uploading a signature happens on the page.' });
 row('scm', 'Add an account', 'page', { note: 'A token goes into the page’s form (GitHub and Gitea accounts).' });

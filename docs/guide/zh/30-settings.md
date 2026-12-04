@@ -73,9 +73,10 @@
 
 ### 密码
 
-[设置 → 密码](/settings?s=security)：此应用的密码，以及退出登录。详见[外观、语言和更新](/guide/app)。
+[设置 → 密码](/settings?s=security)：用于浏览器和手机的密码，以及退出登录。详见[外观、语言和更新](/guide/app)。
 
-- [**修改密码**](/settings?s=security&find=Change%20password)：更改后，其他所有浏览器都会退出登录。
+- [**设置密码**](/settings?s=security&find=Choose%20a%20password)：在桌面应用中，设置密码之前：在你选择密码前，Hydor 只能在桌面应用中打开。
+- [**修改密码**](/settings?s=security&find=Change%20password)：修改密码会让其他所有浏览器退出登录；桌面应用无需输入当前密码。
 - [**在此浏览器上退出登录**](/settings?s=security&find=Sign%20out%20of%20this%20browser)：你需要密码才能重新进入。
 
 ### 签名

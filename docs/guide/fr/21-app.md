@@ -1,6 +1,6 @@
 # Apparence, langue et mises à jour
 
-Comment l’app s’affiche et se comporte pour vous, et comment elle se tient à jour : mode sombre ou clair, thèmes intégrés et vos propres thèmes, langue, part de mouvement dans l’app, rôle de la touche Entrée pendant qu’un agent travaille, démarrage avec l’ordinateur, maintien en éveil pendant que les agents travaillent, mises à jour et notes de version. Cette page couvre aussi votre mot de passe, la déconnexion et l’endroit où l’app conserve ses données.
+Comment l’app s’affiche et se comporte pour vous, et comment elle se tient à jour : mode sombre ou clair, thèmes intégrés et vos propres thèmes, langue, part de mouvement dans l’app, rôle de la touche Entrée pendant qu’un agent travaille, démarrage avec l’ordinateur, maintien en éveil pendant que les agents travaillent, mises à jour et notes de version. Cette page couvre aussi le mot de passe pour les navigateurs et les téléphones, la déconnexion et l’endroit où l’app conserve ses données.
 
 ![Paramètres → Général : les thèmes](images/app.webp)
 
@@ -207,6 +207,8 @@ Un téléchargement interrompu reprend là où il s’était arrêté : quand l�
 
 Sous Windows, l’installateur de la nouvelle version s’exécute sans fenêtre, s’installe par-dessus l’app et la rouvre. Le .deb Linux demande votre mot de passe pour s’installer : une version téléchargée automatiquement attend, et **Redémarrer pour mettre à jour** (ou **Redémarrer maintenant**) demande le mot de passe et ouvre la nouvelle version.
 
+Une app de bureau n’a jamais besoin d’être connectée pour se mettre à jour : même une app restée sur la page de connexion se met à jour toute seule (le serveur télécharge et installe selon son propre minuteur, ou **Redémarrer pour mettre à jour** dans le menu de l’icône de l’app), et après la mise à jour elle s’ouvre connectée, avec toutes ses données.
+
 Si la nouvelle version de l’app Mac ou d’un AppImage ne démarre pas, la version précédente revient toute seule et la ligne sous la ligne de version en donne la raison ; cette version ne s’installe alors que si vous appuyez sur **Mettre à jour maintenant**. L’app Mac ne peut se mettre à jour que depuis le dossier Applications (ou un autre dossier où vous pouvez écrire) : ouverte depuis l’image disque, elle vous demande de la déplacer. De même, un AppImage a besoin d’un dossier où vous pouvez écrire, comme votre dossier personnel.
 
 ## Lire les notes de version
@@ -235,25 +237,40 @@ Après la visite, des astuces vous présentent le reste de l’app au fur et à 
 
 ## Changer votre mot de passe
 
-L’app n’a qu’un seul mot de passe, choisi lors de son installation. Pour le changer, ouvrez [Paramètres → App → Mot de passe](/settings?s=security&find=Change%20password) et cliquez sur **Changer…** dans la ligne **Changer le mot de passe**. Une boîte de dialogue s’ouvre :
+Le mot de passe sert uniquement à ouvrir Hydor depuis une adresse web : un navigateur sur cet ordinateur ou un autre, ou votre téléphone (voir [Utiliser l’app sur votre téléphone avec Tailscale](/guide/devices#use-it-on-your-phone-with-tailscale)). **Les apps de bureau (Mac, Windows et Linux) ne le demandent jamais.** L’app connecte elle-même sa propre fenêtre, par un canal privé entre l’app et son serveur : une nouvelle installation de bureau n’a donc aucune étape de mot de passe, sa fenêtre s’ouvre directement sur le parcours de bienvenue, et les mots de passe erronés ne la bloquent jamais. Dans l’app de bureau, il n’y a pas de mot de passe tant que vous n’en choisissez pas un. Les copies installées depuis git, avec le service de l’installateur ou avec Docker sont différentes : leur première page est celle où vous choisissez le mot de passe, avec le lien de configuration que l’installateur affiche.
+
+### Dans l’app de bureau
+
+Ouvrez [Paramètres → App → Mot de passe](/settings?s=security&find=Choose%20a%20password). Le groupe indique : « Uniquement pour ouvrir Hydor dans un navigateur ou sur un autre appareil, comme votre téléphone. Cette app ne le demande jamais. »
+
+- Tant qu’il n’y a pas de mot de passe, la ligne s’appelle **Choisissez un mot de passe**. Cliquez sur **Choisir…** : une boîte de dialogue demande le **Nouveau mot de passe** (au moins 10 caractères) et **Répéter le nouveau mot de passe**, et **Enregistrer le mot de passe** l’enregistre. Faites-le avant d’ouvrir Hydor sur votre téléphone : la page du téléphone le dit quand il n’y en a pas encore.
+- Dès qu’il y en a un, la ligne devient [**Changer le mot de passe**](/settings?s=security&find=Change%20password) avec **Changer…**. La boîte de dialogue ne demande pas le mot de passe actuel, seulement le nouveau, deux fois, et son bouton s’appelle **Changer le mot de passe**.
+
+L’enregistrer ou le changer déconnecte tous les navigateurs et lève la pause après des mots de passe erronés ; l’app de bureau, elle, reste connectée. Si vous avez oublié le mot de passe, c’est la solution : définissez-en un nouveau ici. Rien d’autre n’est perdu : vos sessions, vos paramètres et vos données restent tels quels. L’app de bureau n’a pas de ligne **Se déconnecter de ce navigateur**, puisqu’elle ne se déconnecte jamais.
+
+Un navigateur qui atteint le serveur d’une app de bureau avant qu’un mot de passe ait été choisi voit « Pas encore de mot de passe. » et « Choisissez d’abord un mot de passe dans l’app … Paramètres → Mot de passe … Connectez-vous ensuite ici. » Faites-le dans l’app, puis appuyez sur **Vérifier à nouveau**.
+
+### Dans un navigateur
+
+Ouvrez [Paramètres → App → Mot de passe](/settings?s=security&find=Change%20password) et cliquez sur **Changer…** dans la ligne **Changer le mot de passe**. Une boîte de dialogue s’ouvre :
 
 1. Saisissez votre **Mot de passe actuel**.
 2. Saisissez le **Nouveau mot de passe** (au moins 10 caractères) et **Répéter le nouveau mot de passe**.
 3. Cliquez sur **Changer le mot de passe** (le bouton reste grisé tant que le mot de passe actuel n’est pas saisi et que le nouveau n’a pas 10 caractères).
 
-Cette opération déconnecte tous les autres navigateurs : téléphones, autres ordinateurs, partout sauf sur celui-ci. Si le mot de passe actuel est incorrect, ou si les deux nouveaux mots de passe diffèrent, rien ne change et l’app en explique la raison.
+Cette opération déconnecte tous les autres navigateurs : téléphones, autres ordinateurs, partout sauf sur celui-ci (l’app de bureau reste connectée). Si le mot de passe actuel est incorrect, ou si les deux nouveaux mots de passe diffèrent, rien ne change et l’app en explique la raison.
 
-Si vous l’avez oublié, exécutez cette commande sur l’ordinateur où tourne l’app, dans le dossier de l’app : `node dist/server/cli.js set-password` (avec Docker : `docker compose exec -it hydor node dist/server/cli.js set-password`). Tous les navigateurs sont déconnectés, et les adresses mises en pause après des mots de passe erronés peuvent se reconnecter.
+Si vous l’avez oublié, ouvrez l’app de bureau sur cet ordinateur et choisissez-en un nouveau comme ci-dessus. Une copie sans app de bureau (un serveur, Docker) se réinitialise depuis un terminal, sur l’ordinateur où elle tourne, dans le dossier de l’app : `node dist/server/cli.js set-password` (`hydor set-password` ; avec Docker : `docker compose exec -it hydor node dist/server/cli.js set-password`). Tous les navigateurs sont déconnectés, et les adresses mises en pause après des mots de passe erronés peuvent se reconnecter.
 
 ## Se déconnecter de ce navigateur
 
-[Paramètres → App → Mot de passe → Ce navigateur → Se déconnecter de ce navigateur](/settings?s=security&find=Sign%20out%20of%20this%20browser) → **Se déconnecter** déconnecte ce navigateur, et uniquement celui-ci. Vous aurez besoin du mot de passe pour revenir.
+Dans un navigateur, [Paramètres → App → Mot de passe → Ce navigateur → Se déconnecter de ce navigateur](/settings?s=security&find=Sign%20out%20of%20this%20browser) → **Se déconnecter** déconnecte ce navigateur, et uniquement celui-ci. Vous aurez besoin du mot de passe pour revenir. L’app de bureau n’a pas de telle ligne : elle ne demande jamais le mot de passe, il n’y a donc rien dont se déconnecter.
 
 ## Où l’app conserve ses données
 
 L’app conserve ses propres données dans un seul dossier, son dossier de données : `~/.hydor` dans votre dossier personnel (`~/.web-agent` pour les installations antérieures à la version 0.5, ou l’emplacement indiqué par le paramètre `DATA_DIR`). Les fichiers que vous supprimez dans la page Fichiers vont dans la corbeille de ce dossier ; **Corbeille**, parmi les emplacements de la page Fichiers, indique où elle se trouve. Il contient :
 
-- le mot de passe, sous forme de hash (le mot de passe lui-même n’est jamais stocké) ;
+- le mot de passe pour les navigateurs, sous forme de hash (le mot de passe lui-même n’est jamais stocké), si vous en avez choisi un ;
 - la base de données avec la liste des sessions, la recherche, les paramètres et les autres enregistrements de l’app ;
 - les journaux des agents en cours d’exécution ;
 - les pièces jointes en attente d’envoi (les copies de l’app sont supprimées après 14 jours et limitées à 2 Go au total) ;
@@ -291,5 +308,6 @@ Le reste est conservé par l’app et est identique sur tous les appareils : les
 - « Garde mon ordinateur éveillé uniquement pendant que les agents travaillent, pas avant les tâches planifiées. »
 - « Active la reprise des sessions après les limites d’utilisation. »
 - « Réactive les astuces et affiche-les toutes à nouveau depuis le début. »
+- « J’ai oublié le mot de passe que j’utilise sur mon téléphone. Comment en définir un nouveau ? »
 - « Règle les animations sur Calme. » ou « Désactive les animations sur cet appareil. »
 - « Agrandis le texte sur cet appareil. » ou « Mets la taille du texte sur Plus grand. »

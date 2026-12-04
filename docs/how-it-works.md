@@ -139,7 +139,13 @@ The architecture, what keeps sessions alive, and how the app is secured. [Back t
 
 ## Security
 
-- Password stored as a scrypt hash.
+- Password stored as a scrypt hash. Browsers (this computer's, another's, a phone's) sign in with it; each session
+  records which kind it is.
+- The desktop app's own window needs no password: its server hands it a desktop sign-in over the app's private IPC
+  channel, so it is not subject to the wrong-password limits below, and it may set or change the password without the
+  current one (`POST /api/auth/password`; a browser must give the current one). A new desktop install has no password;
+  `GET /api/auth/state` says whether one exists, so a browser that reaches it first is told to choose one in the app.
+  Saving or changing it signs out every browser session and lifts the pause; the desktop session stays.
 - Wrong passwords are counted by address over an hour (IPv6 by its /64). From the third, the sign-in page also
   asks for the characters in a picture the server draws itself, with no outside service; each picture is good for
   one try, and a misread costs none. The tenth stops sign-ins from that address for an hour. Ten from anywhere bring

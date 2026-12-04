@@ -1571,7 +1571,9 @@ These routes serve the app’s own pages, need the user’s browser, or are the 
 - `POST /api/access-tokens` and `POST /api/mcp/tokens` — each returns a secret token, shown once to the user (`{ id, token }`); the user makes them in Settings.
 - `POST /api/preview/link` — a one-time link (valid 2 minutes) that signs the user's browser in to the preview port.
 - `POST /api/preview/live` — opens a dev server's page in the app's own browser and streams it to the Preview page, where the user's browser can't reach the preview port: the user drives it from there (its frames and input go through the browser's live-view calls above, under the key it returns).
-- `POST /api/auth/password` and `POST /api/auth/logout` — the password, and this browser's sign-in.
+- `GET /api/auth/state` — whether a password exists and whether this page is signed in. Returns: `{ setup: boolean — a password exists, authenticated: boolean, desktop: boolean — this page is the desktop app's own window, app?: true — no password yet and the server runs in a desktop app }`.
+- `POST /api/auth/password` — chooses the first password (in the desktop app's own window only) or changes it, and signs out every other browser. Body: `{ current?: string — the current password, not needed in the desktop app's own window, next: string — the new one, 10 or more characters }`. Returns: `{ ok: true }`.
+- `POST /api/auth/logout` — signs this browser out.
 - `POST /mcp` and `POST /mcp/run/:token` — the MCP endpoints themselves (agents elsewhere with a token; each session's own tools).
 - `/g/:token` and `/guest-api/:token` — what a guest's browser reads through a read-only link.
 - `/p/:token` and `/p-api/:token/*` — what a person's browser reads and sends through a shared project's link.

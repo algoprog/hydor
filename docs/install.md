@@ -48,8 +48,9 @@ date. [Back to the README](../README.md).
 
 Download `Hydor-<version>-arm64-mac.dmg` (Apple silicon) or `…-x64-mac.dmg` (Intel) from the
 [Releases page](https://github.com/algoprog/hydor/releases/latest), open it and drag **Hydor** to
-**Applications**. Open it from there: its window opens on the page where you choose a password, and the welcome
-tour does the rest. Until the releases are signed with an Apple Developer ID, macOS asks the first time whether
+**Applications**. Open it from there: its window opens straight on the welcome tour, which does the rest. The desktop
+apps never ask for a password: they sign their own window in by themselves, and you choose one later (Settings → App →
+Password) only to open Hydor from a browser or your phone. Until the releases are signed with an Apple Developer ID, macOS asks the first time whether
 to open an app from an unidentified developer: right-click the app, choose **Open**, then **Open** again (or
 **System Settings → Privacy & Security → Open Anyway**). macOS also asks once whether Hydor may send
 notifications: allow it to get one when a session finishes or needs you (**System Settings → Notifications →
@@ -89,7 +90,7 @@ update itself.
 
 Download `Hydor-<version>-x64-win.exe` from the [Releases page](https://github.com/algoprog/hydor/releases/latest) and
 run it: it installs Hydor for your account (no administrator needed), adds it to the Start menu and the desktop, and
-opens it on the page where you choose a password. The installer is not signed yet, so Windows SmartScreen may say it
+opens it on the welcome tour, with no password to choose (see the Mac app above). The installer is not signed yet, so Windows SmartScreen may say it
 protected your PC: choose **More info**, then **Run anyway**.
 
 Install [Git for Windows](https://git-scm.com/download/win) as well: agents run their commands in its bash, as Claude
@@ -131,6 +132,8 @@ make it executable and open it:
 ```bash
 chmod +x Hydor-*.AppImage && ./Hydor-*.AppImage
 ```
+
+Either way its window opens on the welcome tour, with no password to choose (see the Mac app above).
 
 Like the Mac app, it brings its own Node.js and tmux, shows Hydor in a window of its own, keeps running in the system
 tray when the window is closed, opens in the background when you log in, and keeps the computer from going to sleep
@@ -322,6 +325,9 @@ notification area, the tray) installs it whenever you like. Running agents carry
   in Settings → General, and leaves that version for **Update now**. It needs to be in a folder you can write to
   (Applications is): opened from the disk image, it can't update.
 - **Windows**: the new version's installer runs without its window, installs over the app and opens it again.
+- **Every desktop app** updates without a sign-in: one left on the sign-in page still updates itself (the server
+  downloads and installs on its own timer, or **Restart to Update** in the menu of its icon), and the new version opens
+  signed in, with all its data.
 - **Linux**: an AppImage replaces its own file, and goes back to the version before if the new one does not start; the
   `.deb` asks for your password to install, so a version that downloaded by itself waits for **Restart to Update**.
 

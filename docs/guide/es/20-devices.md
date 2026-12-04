@@ -81,16 +81,16 @@ Los stickers, las encuestas y las ubicaciones no llegan a los agentes: el chat p
 
 ## Acceder a la app desde otro dispositivo
 
-De forma predeterminada, la app responde solo en la computadora donde se ejecuta (puerto 8790 de `127.0.0.1`). Cualquiera que pueda llegar a ella y conozca la contraseña puede ejecutar cualquier comando como tu usuario en esa computadora, así que trata el acceso como si fuera acceso por SSH a la computadora. Para usarla desde tu teléfono u otra computadora, pon HTTPS por delante en lugar de abrir el puerto a la red. La forma más sencilla ya viene incluida: [Úsala en tu teléfono con Tailscale](/guide/devices#use-it-on-your-phone-with-tailscale), más abajo. HTTPS es también lo que los teléfonos necesitan para instalar la app y recibir notificaciones push.
+De forma predeterminada, la app responde solo en la computadora donde se ejecuta (puerto 8790 de `127.0.0.1`). Cualquiera que pueda llegar a ella y conozca la contraseña (un navegador necesita una; la ventana de la propia app de escritorio, no) puede ejecutar cualquier comando como tu usuario en esa computadora, así que trata el acceso como si fuera acceso por SSH a la computadora. Para usarla desde tu teléfono u otra computadora, pon HTTPS por delante en lugar de abrir el puerto a la red. La forma más sencilla ya viene incluida: [Úsala en tu teléfono con Tailscale](/guide/devices#use-it-on-your-phone-with-tailscale), más abajo. HTTPS es también lo que los teléfonos necesitan para instalar la app y recibir notificaciones push.
 
 ### Úsala en tu teléfono con Tailscale
 
-Tailscale es una app gratuita que conecta tus propios dispositivos en una red privada, llamada tailnet. [Configuración → App → Usar en tu teléfono](/settings?s=phone) publica Hydor en ella, en una dirección como `https://laptop.tail1234.ts.net`. Solo los teléfonos y las computadoras con la sesión iniciada en tu cuenta de Tailscale pueden abrir esa dirección, nunca la internet pública, y la app sigue pidiendo su contraseña. Nunca activa Tailscale Funnel, que haría pública la app.
+Tailscale es una app gratuita que conecta tus propios dispositivos en una red privada, llamada tailnet. [Configuración → App → Usar en tu teléfono](/settings?s=phone) publica Hydor en ella, en una dirección como `https://laptop.tail1234.ts.net`. Solo los teléfonos y las computadoras con la sesión iniciada en tu cuenta de Tailscale pueden abrir esa dirección, nunca la internet pública, y un navegador allí sigue teniendo que iniciar sesión con la contraseña de la app. Nunca activa Tailscale Funnel, que haría pública la app.
 
 1. Instala Tailscale en esta computadora e inicia sesión ([tailscale.com/download](https://tailscale.com/download)). La fila **Tailscale en esta computadora** de la sección indica cuándo está lista («Sesión iniciada. Esta computadora es laptop en you@example.com.»). Hasta entonces indica qué falta (no instalado, no en ejecución, sin sesión iniciada, desactivado) con **Obtener Tailscale** o lo único que hay que hacer, y **Comprobar de nuevo**.
 2. Pulsa [**Servir en mis dispositivos**](/settings?s=phone&find=Serve%20it%20on%20my%20devices). La fila **Dirección** muestra la dirección de la app, con **Copiar** y **Abrir**. La app acepta esa dirección por sí sola: no hay ningún archivo que editar.
 3. Instala Tailscale también en tu teléfono, con la sesión iniciada en la misma cuenta.
-4. Escanea el código QR que hay bajo [**Ábrela en tu teléfono**](/settings?s=phone&find=Open%20it%20on%20your%20phone) con la cámara del teléfono (o escribe la dirección) e inicia sesión con la contraseña de la app.
+4. Escanea el código QR que hay bajo [**Ábrela en tu teléfono**](/settings?s=phone&find=Open%20it%20on%20your%20phone) con la cámara del teléfono (o escribe la dirección) e inicia sesión con la contraseña de la app. En la app de escritorio eliges una primero: mientras no hay ninguna, la sección dice «Tu teléfono inicia sesión con una contraseña, y todavía no hay ninguna. Esta app no necesita una.» con **Elegir una contraseña…**, que abre [Configuración → App → Contraseña](/settings?s=security&find=Choose%20a%20password) (consulta [Cambiar tu contraseña](/guide/app#change-your-password)). Elígela antes de escanear el código; a un teléfono que abra la dirección primero se le dice que elija una en la app.
 5. El teléfono se abre en **Usar en tu teléfono**, con **En este teléfono**: **Añadir a pantalla de inicio** (en un iPhone, en Safari: Compartir → **Añadir a pantalla de inicio**, que allí es necesario para las notificaciones; en Android, **Instalar**, o el menú de Chrome → **Instalar app**), después **Notificar a este dispositivo** y **Enviar una prueba**, que envía una notificación solo a ese teléfono.
 
 **Dejar de servir** quita la app de tu tailnet. Deshace exactamente lo que hizo **Servir en mis dispositivos**: la única dirección que publicó y la dirección que añadió a las que acepta la app. Todo lo demás que sirvas con Tailscale se queda como estaba. Si ya habías servido la app con Tailscale a mano, la sección lo muestra («Configurado fuera de esta página, con el propio Tailscale»), y **Dejar de servir** también lo desactiva.
@@ -123,13 +123,13 @@ Las vistas previas de los servidores de desarrollo usan un puerto propio (8791);
 
 ### La contraseña protege todo
 
-La contraseña protege todo. Un navegador permanece con la sesión iniciada durante 30 días después de iniciar sesión. Las contraseñas incorrectas se cuentan por la dirección de la que proceden, durante la última hora:
+La contraseña protege lo que un navegador puede alcanzar: un navegador, en esta u otra computadora, o un teléfono, inicia sesión con ella. La ventana de la propia app de escritorio no necesita ninguna: inicia sesión por sí misma, a través de un canal privado entre la app y su servidor, así que las contraseñas incorrectas nunca la bloquean, y mientras no se haya elegido una contraseña nada puede abrir Hydor desde una dirección web. Un navegador permanece con la sesión iniciada durante 30 días después de iniciar sesión. Las contraseñas incorrectas se cuentan por la dirección de la que proceden, durante la última hora:
 
 - Tras tres, la página de inicio de sesión muestra además una imagen de cinco caracteres que debes escribir en **Caracteres de la imagen**, para que un programa no pueda seguir adivinando. Escribirlos mal no cuesta nada, y **Nueva imagen** (la flecha redonda a su lado) trae otra.
 - Tras diez, esa dirección no puede iniciar sesión durante una hora, ni siquiera con la contraseña correcta. La página indica cuánto tiempo queda.
 - Tras diez desde cualquier dirección, todos reciben la imagen; tras sesenta, nadie puede iniciar sesión hasta que pase la hora.
 
-Detrás de uno de los proxies anteriores, la dirección que se cuenta es la del propio visitante, tal como la transmite el proxy. Si te bloqueas, inicia sesión desde otra red (los datos móviles de un teléfono, por ejemplo), espera, o establece una contraseña nueva en la propia computadora, lo que levanta todas las pausas. Consulta [Cambiar tu contraseña](/guide/app#change-your-password).
+Detrás de uno de los proxies anteriores, la dirección que se cuenta es la del propio visitante, tal como la transmite el proxy. Si te bloqueas, inicia sesión desde otra red (los datos móviles de un teléfono, por ejemplo), espera, o establece una contraseña nueva en la app de escritorio (o, en una copia que no la tiene, en la propia computadora), lo que levanta todas las pausas. Consulta [Cambiar tu contraseña](/guide/app#change-your-password).
 
 ## Usar otras máquinas desde una sola app
 
@@ -338,6 +338,7 @@ Cómo se abren y se siguen los pull requests: [Abrir un pull request desde una s
 - «Haz que esta app sea accesible desde mi teléfono con Tailscale».
 - «¿Cuál es la dirección de esta app en mi tailnet? ¿Hay algo que impida que mi teléfono la abra?».
 - «Deja de servir la app en mi tailnet».
+- «Mi teléfono pide una contraseña que nunca elegí. ¿Qué hago?» (en la app de escritorio, elige una en Configuración → App → Contraseña)
 - «Crea un enlace de solo lectura a esta sesión que sea válido durante una semana».
 - «Desactiva todos los enlaces compartidos de esta sesión».
 - «¿Cuáles de mis máquinas están sin conexión? Intenta reconectarlas».

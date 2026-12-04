@@ -391,12 +391,11 @@ function serverEnv(extra) {
 const DEV_ENTRY = !PACKAGED && process.env.HYDOR_DESKTOP_SERVER_ENTRY ? path.resolve(process.env.HYDOR_DESKTOP_SERVER_ENTRY) : null;
 let server = null;
 let serverUrl = null;
-let setupToken = null;
 /** Where in the app the window goes once its server answers: a page that did not load meanwhile (the logo shows). */
 let awaited = null;
 let awaitTimer = null;
-/** Where the app opens: its start, or the page to choose a password while there is none. */
-const home = () => (setupToken ? `/setup?token=${encodeURIComponent(setupToken)}` : '/');
+/** Where the app opens. */
+const home = () => '/';
 /** The server stopped for good, and the window says why (showProblem), until it starts again (Try again). */
 let gaveUp = false;
 let quitting = false;
@@ -504,17 +503,18 @@ function onMessage(m) {
         fs.writeFileSync(process.env.HYDOR_DESKTOP_READY_FILE, JSON.stringify({ url: m.url, platform: PLATFORM, format: FORMAT }));
       } catch {}
     }
-    setupToken = m.setupToken || null;
     failures = 0;
     if (verifying) confirmUpdate();
     // The window shows the app now (it may be hidden: it loads all the same), or the page that did not load while the
-    // server was away. The page reconnects by itself after later restarts. Opened at login, the window stays closed,
-    // unless the password is still to choose.
+    // server was away, once the app has signed it in (signIn: the window never asks for the password). The page
+    // reconnects by itself after later restarts. Opened at login, the window stays closed.
     const at = awaited ?? home();
     const wanted = awaited !== null;
     awaited = null;
-    if (win && (first || wanted || win.webContents.getURL().startsWith('data:'))) void win.loadURL(serverUrl + at);
-    else if (!win && first && setupToken) openWindow(at);
+    const load = !!win && (first || wanted || win.webContents.getURL().startsWith('data:'));
+    void signIn().then(() => {
+      if (load && win && serverUrl) void win.loadURL(serverUrl + at);
+    });
     rebuildTray();
     // Copies of versions before this one, once nothing runs from them.
     if (first && COPIES) setTimeout(() => void pruneRuntimes(), 60_000).unref?.();
@@ -547,6 +547,39 @@ function onMessage(m) {
     // The app's own browser: the server's CDP, and its answers to permission questions (browser.cjs).
     browser.message(m);
   }
+}
+
+// ---- the window's sign-in -----------------------------------------------------------------------------------------
+
+/** The server's sign-in cookie (server/auth.ts SESSION_COOKIE). */
+const SESSION_COOKIE = 'wa_session';
+let signingIn = null;
+/**
+ * Signs the window in, as the app does before the window first loads at each start and whenever its page finds itself
+ * signed out (`hydor:sign-in`): the server gives a sign-in for the app's own window over the private channel (its
+ * `sign-in` answer, which keeps the one the window has while that is still good), and it goes in the window's cookies.
+ * So the window never asks for the password, a new install has none to choose, and wrong passwords and their pauses
+ * play no part: the password is only for opening the app in a browser. Resolves to whether the window is signed in.
+ */
+function signIn() {
+  signingIn ??= (async () => {
+    if (!serverUrl) return false;
+    const jar = session.defaultSession.cookies;
+    const [had] = await jar.get({ url: serverUrl, name: SESSION_COOKIE }).catch(() => []);
+    const { token } = await askServer('sign-in', had ? { token: had.value } : {});
+    if (typeof token !== 'string' || !token) throw new Error('the server gave no sign-in');
+    // Long-lived here: the server decides how long a sign-in is good, and this asks again at each start.
+    if (!had || had.value !== token) await jar.set({ url: serverUrl, name: SESSION_COOKIE, value: token, path: '/', httpOnly: true, sameSite: 'strict', expirationDate: Math.floor(Date.now() / 1000) + 400 * 86_400 });
+    trace('window signed in', had && had.value === token ? '(still)' : '(anew)');
+    return true;
+  })()
+    .catch((e) => {
+      console.error('[hydor] the window could not be signed in:', e);
+      trace('window not signed in', String((e && e.message) || e));
+      return false;
+    })
+    .finally(() => (signingIn = null));
+  return signingIn;
 }
 
 /** To the server, while it runs. */
@@ -783,6 +816,9 @@ ipcMain.on('hydor:links-ready', (e) => {
   linkPages.add(e.sender.id);
   flushLinks();
 });
+// The page of the app's own window found itself signed out (its sign-in was ended by `hydor set-password`, or ran out):
+// the app signs it in again (signIn) and says whether it did, and the page carries on.
+ipcMain.handle('hydor:sign-in', (e) => (fromThisMachine(e) ? signIn() : false));
 ipcMain.handle('hydor:default-browser', (e) => (fromThisMachine(e) ? defaultBrowser.state() : null));
 ipcMain.handle('hydor:default-browser-make', async (e) => {
   if (!fromThisMachine(e)) return null;
@@ -1276,7 +1312,9 @@ function openWindow(at) {
   if (serverUrl && !gaveUp && (at !== undefined || empty || awaited !== null)) {
     const to = at ?? awaited ?? home();
     awaited = null;
-    void win.loadURL(serverUrl + to);
+    // After the sign-in under way, if there is one (signIn), so the page does not come up signed out.
+    const w = win;
+    void Promise.resolve(signingIn).then(() => !w.isDestroyed() && w.loadURL(serverUrl + to));
   } else if (empty) void win.loadURL(bootPage());
   app.dock?.show();
   if (win.isMinimized()) win.restore();

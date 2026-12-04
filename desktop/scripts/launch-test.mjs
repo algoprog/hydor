@@ -1,7 +1,7 @@
 // Opens the packed app as you would at login (without its window), and checks that it starts its server: on Windows
 // and from an AppImage, from the copy of this version it makes first. Then it opens the app again, as from the Dock or
-// the menu bar, and checks that its window shows the app. Then it quits the app (and on macOS and Linux checks that the
-// server stopped with it).
+// the menu bar, and checks that its window shows the app, signed in by the app itself (no password). Then it quits the
+// app (and on macOS and Linux checks that the server stopped with it).
 //   node desktop/scripts/launch-test.mjs <the app's program>
 //     dist/mac-arm64/Hydor.app/Contents/MacOS/Hydor, dist/win-unpacked/Hydor.exe, the installed Hydor.exe,
 //     dist/linux-unpacked/hydor or dist/Hydor-<version>-x86_64.AppImage (Linux runs it with xvfb-run)
@@ -33,8 +33,8 @@ const env = { ...process.env, PORT: String(port), DATA_DIR: path.join(tmp, 'data
 if (WIN) Object.assign(env, { LOCALAPPDATA: path.join(home, 'Local'), HYDOR_DESKTOP_NO_COMMAND: '1' });
 else if (!MAC) Object.assign(env, { HOME: home, XDG_CONFIG_HOME: path.join(home, '.config'), XDG_DATA_HOME: path.join(home, '.local/share'), XDG_CACHE_HOME: path.join(home, '.cache'), APPIMAGE_EXTRACT_AND_RUN: '1' });
 for (const d of WIN ? [env.LOCALAPPDATA] : []) fs.mkdirSync(d, { recursive: true });
-// A password, as everyone who uses the app has one (server/auth.ts): without one, the app opens its window at once to
-// choose it, rather than staying in the menu bar.
+// A password, as someone who also opens the app from a browser has chosen (server/auth.ts): the window needs none all
+// the same, since the app signs it in itself (desktop/main.cjs signIn), as checked below.
 fs.mkdirSync(env.DATA_DIR);
 const salt = crypto.randomBytes(16);
 const SCRYPT = { N: 1 << 15, r: 8, p: 1, keylen: 64 };
@@ -115,6 +115,12 @@ if (health && ready) {
   else {
     ok = false;
     console.error(`Opened again, its window did not show the app.\n---- what the app did\n${traced()}`);
+  }
+  // Signed in by the app over its channel with the server, so the window never shows the sign-in page.
+  if (/ window signed in \((still|anew)\)$/m.test(traced())) console.log('The app signed its window in by itself.');
+  else {
+    ok = false;
+    console.error(`The app did not sign its window in.\n---- what the app did\n${traced()}\n---- server log\n${serverLog()}`);
   }
   if (again.exitCode === null) again.kill();
   again.unref();

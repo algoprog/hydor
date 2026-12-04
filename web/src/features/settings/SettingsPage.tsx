@@ -60,7 +60,7 @@ const GROUPS: { label: string; items: SectionDef[] }[] = [
       { id: 'notifications', label: 'Notifications', icon: Bell, sub: 'When a session finishes, fails or needs your answer' },
       { id: 'phone', label: 'Use on your phone', icon: Smartphone, sub: 'Open the app on your own phone, privately with Tailscale, and get its notifications there' },
       { id: 'chat', label: 'Chat apps', icon: MessagesSquare, sub: 'Talk to your agents from Telegram, Discord or Slack: start sessions, send photos, files and voice messages, get their replies, answer what they ask' },
-      { id: 'security', label: 'Password', icon: KeyRound, sub: 'The password for this app, and signing out' },
+      { id: 'security', label: 'Password', icon: KeyRound, sub: 'The password for browsers and phones, and signing out' },
       { id: 'signatures', label: 'Signatures', icon: Signature, sub: 'Your signature and initials, drawn once and kept encrypted, for the documents you sign' },
       { id: 'scm', label: 'Source control', icon: GitPullRequest, sub: 'GitHub and Gitea accounts for opening pull requests' },
       { id: 'connect', label: 'Connect other agents', icon: Cable, sub: 'Let agents elsewhere start and steer sessions here, through this app’s MCP server' },

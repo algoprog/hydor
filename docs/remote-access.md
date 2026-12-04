@@ -15,7 +15,9 @@ The app does this itself: **Settings → App → Use on your phone** (or `hydor 
 2. Press **Serve it on my devices**. The app is published with Tailscale Serve over HTTPS at
    `https://<machine>.<tailnet>.ts.net`, reachable only from devices signed in to your Tailscale account (never
    Tailscale Funnel, which is public), and the server accepts that address by itself: no `ALLOWED_ORIGINS` to set.
-   The password is still asked.
+   The password is still asked in a browser. In the desktop app there is none until you choose one (Settings → App →
+   Password); the section says so, with **Choose a password…**, and a phone that opens the address first is told to
+   choose one in the app.
 3. Install Tailscale on your phone, signed in to the same account, and scan the QR code the section shows. The page
    opens on the phone, where it walks you through Add to Home Screen and Notify this device.
 
@@ -43,7 +45,8 @@ start with that address, unless `ALLOWED_ORIGINS` names one, which they keep usi
 
 If the proxy changes the `Host` header, set `ALLOWED_ORIGINS=https://agents.example.com`.
 
-Wrong passwords are counted by the visitor's address (a picture to read after three, an hour's pause after ten).
+Wrong passwords are counted by the visitor's address (a picture to read after three, an hour's pause after ten); the
+desktop app's own window never asks for the password and is never counted.
 The app takes it from the `X-Forwarded-For` header that a proxy on this computer or your own network adds; Cloudflare
 Tunnel and Caddy add it by themselves, and nginx needs `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`.
 Without it every visitor counts as the proxy, so one person's wrong passwords would pause everyone.

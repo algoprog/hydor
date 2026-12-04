@@ -81,16 +81,16 @@ Les autocollants, les sondages et les positions n’arrivent pas jusqu’aux age
 
 ## Accéder à l’app depuis un autre appareil
 
-Par défaut, l’app ne répond que sur l’ordinateur où elle s’exécute (port 8790 de `127.0.0.1`). Toute personne qui peut l’atteindre et connaît le mot de passe peut y exécuter n’importe quelle commande avec votre utilisateur : traitez donc cet accès comme un accès SSH à l’ordinateur. Pour l’utiliser depuis votre téléphone ou un autre ordinateur, placez du HTTPS devant elle plutôt que d’ouvrir le port au réseau. Le moyen le plus simple est intégré : [Utiliser l’app sur votre téléphone avec Tailscale](/guide/devices#use-it-on-your-phone-with-tailscale), ci-dessous. Le HTTPS est aussi ce dont les téléphones ont besoin pour installer l’app et recevoir des notifications push.
+Par défaut, l’app ne répond que sur l’ordinateur où elle s’exécute (port 8790 de `127.0.0.1`). Toute personne qui peut l’atteindre et connaît le mot de passe (un navigateur en a besoin, pas la fenêtre propre de l’app de bureau) peut y exécuter n’importe quelle commande avec votre utilisateur : traitez donc cet accès comme un accès SSH à l’ordinateur. Pour l’utiliser depuis votre téléphone ou un autre ordinateur, placez du HTTPS devant elle plutôt que d’ouvrir le port au réseau. Le moyen le plus simple est intégré : [Utiliser l’app sur votre téléphone avec Tailscale](/guide/devices#use-it-on-your-phone-with-tailscale), ci-dessous. Le HTTPS est aussi ce dont les téléphones ont besoin pour installer l’app et recevoir des notifications push.
 
 ### Utiliser l’app sur votre téléphone avec Tailscale
 
-Tailscale est une app gratuite qui relie vos propres appareils dans un réseau privé qui leur est propre, appelé tailnet. [Paramètres → App → Utiliser sur votre téléphone](/settings?s=phone) y publie Hydor, à une adresse du type `https://laptop.tail1234.ts.net`. Seuls les téléphones et les ordinateurs connectés à votre compte Tailscale peuvent ouvrir cette adresse, jamais l’internet public, et l’app demande toujours son mot de passe. Elle n’active jamais Tailscale Funnel, qui rendrait l’app publique.
+Tailscale est une app gratuite qui relie vos propres appareils dans un réseau privé qui leur est propre, appelé tailnet. [Paramètres → App → Utiliser sur votre téléphone](/settings?s=phone) y publie Hydor, à une adresse du type `https://laptop.tail1234.ts.net`. Seuls les téléphones et les ordinateurs connectés à votre compte Tailscale peuvent ouvrir cette adresse, jamais l’internet public, et un navigateur doit toujours s’y connecter avec le mot de passe de l’app. Elle n’active jamais Tailscale Funnel, qui rendrait l’app publique.
 
 1. Installez Tailscale sur cet ordinateur et connectez-vous ([tailscale.com/download](https://tailscale.com/download)). La ligne **Tailscale sur cet ordinateur** de la section indique quand tout est prêt (« Connecté. Cet ordinateur est laptop sur you@example.com. »). D’ici là, elle indique ce qui manque (non installé, non lancé, non connecté, désactivé) avec **Obtenir Tailscale** ou la seule chose à faire, et **Vérifier à nouveau**.
 2. Appuyez sur [**La publier sur mes appareils**](/settings?s=phone&find=Serve%20it%20on%20my%20devices). La ligne **Adresse** affiche l’adresse de l’app, avec **Copier** et **Ouvrir**. L’app accepte cette adresse d’elle-même : aucun fichier à modifier.
 3. Installez aussi Tailscale sur votre téléphone, connecté au même compte.
-4. Scannez le code QR sous [**Ouvrez-la sur votre téléphone**](/settings?s=phone&find=Open%20it%20on%20your%20phone) avec l’appareil photo du téléphone (ou saisissez l’adresse), puis connectez-vous avec le mot de passe de l’app.
+4. Scannez le code QR sous [**Ouvrez-la sur votre téléphone**](/settings?s=phone&find=Open%20it%20on%20your%20phone) avec l’appareil photo du téléphone (ou saisissez l’adresse), puis connectez-vous avec le mot de passe de l’app. Dans l’app de bureau, vous en choisissez d’abord un : tant qu’il n’y en a pas, la section dit « Votre téléphone se connecte avec un mot de passe, et il n’y en a pas encore. Cette app n’en a pas besoin. » avec **Choisir un mot de passe…**, qui ouvre [Paramètres → App → Mot de passe](/settings?s=security&find=Choose%20a%20password) (voir [Changer votre mot de passe](/guide/app#change-your-password)). Choisissez-le avant de scanner le code ; un téléphone qui ouvre l’adresse en premier est invité à en choisir un dans l’app.
 5. Le téléphone s’ouvre sur **Utiliser sur votre téléphone**, avec **Sur ce téléphone** : **Ajouter à l’écran d’accueil** (sur un iPhone, dans Safari : Partager → **Ajouter à l’écran d’accueil**, ce dont les notifications ont besoin sur cet appareil ; sur Android, **Installer**, ou menu de Chrome → **Installer l’application**), puis **Notifier cet appareil**, et **Envoyer un test**, qui envoie une notification à ce téléphone uniquement.
 
 **Arrêter la publication** retire l’app de votre tailnet. Cela annule exactement ce qu’a fait **La publier sur mes appareils** : l’unique adresse publiée, et l’adresse ajoutée à celles que l’app accepte. Tout le reste de ce que vous publiez avec Tailscale reste inchangé. Si vous aviez déjà publié l’app avec Tailscale à la main, la section l’indique (« Configuré en dehors de cette page, avec Tailscale lui-même »), et **Arrêter la publication** la désactive aussi.
@@ -123,13 +123,13 @@ Les aperçus de serveurs de développement utilisent un port à part (8791) ; vo
 
 ### Le mot de passe protège tout
 
-Le mot de passe protège tout. Un navigateur reste connecté pendant 30 jours après votre connexion. Les mots de passe erronés sont comptés par adresse d’origine, sur la dernière heure :
+Le mot de passe protège ce qu’un navigateur peut atteindre : un navigateur, sur cet ordinateur ou un autre, ou un téléphone, s’y connecte avec lui. La fenêtre propre de l’app de bureau n’en a pas besoin : elle se connecte d’elle-même, par un canal privé entre l’app et son serveur, si bien que des mots de passe erronés ne la bloquent jamais, et tant qu’aucun mot de passe n’est choisi, rien ne peut ouvrir Hydor depuis une adresse web. Un navigateur reste connecté pendant 30 jours après votre connexion. Les mots de passe erronés sont comptés par adresse d’origine, sur la dernière heure :
 
 - Après trois, la page de connexion affiche aussi une image de cinq caractères à saisir dans **Caractères de l’image**, afin qu’un programme ne puisse pas continuer à deviner. Se tromper en les saisissant ne coûte rien, et **Nouvelle image** (la flèche ronde à côté) en affiche une autre.
 - Après dix, cette adresse ne peut plus se connecter pendant une heure, même avec le bon mot de passe. La page indique le temps restant.
 - Après dix en provenance de n’importe où, tout le monde reçoit l’image ; après soixante, personne ne peut se connecter avant la fin de l’heure.
 
-Derrière l’un des proxys ci-dessus, l’adresse comptée est celle du visiteur, telle que le proxy la transmet. Si vous vous retrouvez bloqué, connectez-vous depuis un autre réseau (les données mobiles d’un téléphone, par exemple), attendez, ou définissez un nouveau mot de passe sur l’ordinateur lui-même, ce qui lève toutes les pauses. Voir [Changer votre mot de passe](/guide/app#change-your-password).
+Derrière l’un des proxys ci-dessus, l’adresse comptée est celle du visiteur, telle que le proxy la transmet. Si vous vous retrouvez bloqué, connectez-vous depuis un autre réseau (les données mobiles d’un téléphone, par exemple), attendez, ou définissez un nouveau mot de passe dans l’app de bureau (ou, sur une copie qui n’en a pas, sur l’ordinateur lui-même), ce qui lève toutes les pauses. Voir [Changer votre mot de passe](/guide/app#change-your-password).
 
 ## Utiliser d’autres machines depuis une seule app
 
@@ -338,6 +338,7 @@ Comment les pull requests sont ouvertes et suivies : [Ouvrir une pull request de
 - « Rends cette app accessible depuis mon téléphone avec Tailscale. »
 - « Quelle est l’adresse de cette app sur mon tailnet ? Est-ce que quelque chose empêche mon téléphone de l’ouvrir ? »
 - « Arrête de servir l’app sur mon tailnet. »
+- « Mon téléphone demande un mot de passe que je n’ai jamais choisi. Que faire ? » (dans l’app de bureau, choisissez-en un dans Paramètres → App → Mot de passe)
 - « Crée un lien en lecture seule vers cette session, valable une semaine. »
 - « Désactive tous les liens de partage de cette session. »
 - « Lesquelles de mes machines sont hors ligne ? Essaie de les reconnecter. »

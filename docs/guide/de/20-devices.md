@@ -81,16 +81,16 @@ Sticker, Umfragen und Standorte erreichen die Agenten nicht: Der Chat bittet sta
 
 ## Von einem anderen Gerät auf die App zugreifen
 
-Standardmäßig antwortet die App nur auf dem Computer, auf dem sie läuft (Port 8790 von `127.0.0.1`). Wer sie erreichen kann und das Passwort kennt, kann dort jeden Befehl als dein Benutzer ausführen. Behandle den Zugriff darauf deshalb wie einen SSH-Zugang zum Computer. Wenn du die App auf dem Handy oder einem anderen Computer nutzen möchtest, setze HTTPS davor, statt den Port im Netzwerk zu öffnen. Der einfachste Weg ist eingebaut: [Auf dem Handy mit Tailscale nutzen](/guide/devices#use-it-on-your-phone-with-tailscale), weiter unten. HTTPS brauchen Handys außerdem, um die App zu installieren und Push-Benachrichtigungen zu erhalten.
+Standardmäßig antwortet die App nur auf dem Computer, auf dem sie läuft (Port 8790 von `127.0.0.1`). Wer sie erreichen kann und das Passwort kennt (ein Browser braucht eines, das eigene Fenster der Desktop-App nicht), kann dort jeden Befehl als dein Benutzer ausführen. Behandle den Zugriff darauf deshalb wie einen SSH-Zugang zum Computer. Wenn du die App auf dem Handy oder einem anderen Computer nutzen möchtest, setze HTTPS davor, statt den Port im Netzwerk zu öffnen. Der einfachste Weg ist eingebaut: [Auf dem Handy mit Tailscale nutzen](/guide/devices#use-it-on-your-phone-with-tailscale), weiter unten. HTTPS brauchen Handys außerdem, um die App zu installieren und Push-Benachrichtigungen zu erhalten.
 
 ### Auf dem Handy mit Tailscale nutzen
 
-Tailscale ist eine kostenlose App, die deine eigenen Geräte in einem privaten Netzwerk verbindet, einem sogenannten Tailnet. [Einstellungen → App → Auf dem Handy nutzen](/settings?s=phone) veröffentlicht Hydor darin, unter einer Adresse wie `https://laptop.tail1234.ts.net`. Nur Handys und Computer, die in deinem Tailscale-Konto angemeldet sind, können diese Adresse öffnen, nie das öffentliche Internet, und die App fragt weiterhin nach ihrem Passwort. Tailscale Funnel, das die App öffentlich machen würde, schaltet sie nie ein.
+Tailscale ist eine kostenlose App, die deine eigenen Geräte in einem privaten Netzwerk verbindet, einem sogenannten Tailnet. [Einstellungen → App → Auf dem Handy nutzen](/settings?s=phone) veröffentlicht Hydor darin, unter einer Adresse wie `https://laptop.tail1234.ts.net`. Nur Handys und Computer, die in deinem Tailscale-Konto angemeldet sind, können diese Adresse öffnen, nie das öffentliche Internet, und ein Browser dort muss sich weiterhin mit dem Passwort der App anmelden. Tailscale Funnel, das die App öffentlich machen würde, schaltet sie nie ein.
 
 1. Installiere Tailscale auf diesem Computer und melde dich an ([tailscale.com/download](https://tailscale.com/download)). Die Zeile **Tailscale auf diesem Computer** im Bereich zeigt an, wann alles bereit ist („Angemeldet. Dieser Computer ist laptop auf you@example.com."). Bis dahin steht dort, was fehlt (nicht installiert, läuft nicht, nicht angemeldet, ausgeschaltet), zusammen mit **Tailscale herunterladen** oder dem einen Schritt, den du tun musst, und **Erneut prüfen**.
 2. Drücke auf [**Auf meinen Geräten bereitstellen**](/settings?s=phone&find=Serve%20it%20on%20my%20devices). In der Zeile **Adresse** siehst du die Adresse der App, mit **Kopieren** und **Öffnen**. Die App akzeptiert diese Adresse von selbst: Du musst keine Datei bearbeiten.
 3. Installiere Tailscale auch auf deinem Handy und melde dich im selben Konto an.
-4. Scanne den QR-Code unter [**Auf dem Handy öffnen**](/settings?s=phone&find=Open%20it%20on%20your%20phone) mit der Kamera des Handys (oder tippe die Adresse ein) und melde dich mit dem Passwort der App an.
+4. Scanne den QR-Code unter [**Auf dem Handy öffnen**](/settings?s=phone&find=Open%20it%20on%20your%20phone) mit der Kamera des Handys (oder tippe die Adresse ein) und melde dich mit dem Passwort der App an. In der Desktop-App legst du zuerst eines fest: Gibt es noch keins, steht im Abschnitt „Dein Handy meldet sich mit einem Passwort an, und es gibt noch keins. Diese App braucht keins.“ mit **Passwort festlegen …**, was [Einstellungen → App → Passwort](/settings?s=security&find=Choose%20a%20password) öffnet (siehe [Passwort ändern](/guide/app#change-your-password)). Lege es fest, bevor du den Code scannst; ein Handy, das die Adresse zuerst öffnet, bekommt gesagt, dass es in der App eines festlegen soll.
 5. Auf dem Handy öffnet sich **Auf dem Handy nutzen** mit **Auf diesem Handy**: **Zum Home-Bildschirm hinzufügen** (auf einem iPhone in Safari: Teilen → **Zum Home-Bildschirm hinzufügen**, was Benachrichtigungen dort voraussetzen; auf Android **Installieren** oder im Chrome-Menü → **App installieren**), danach **Dieses Gerät benachrichtigen** und **Testbenachrichtigung senden**, die nur an dieses Handy eine Benachrichtigung schickt.
 
 **Bereitstellung beenden** nimmt die App wieder aus deinem Tailnet. Es macht genau das rückgängig, was **Auf meinen Geräten bereitstellen** getan hat: die eine veröffentlichte Adresse und die Adresse, die zu den akzeptierten Adressen der App hinzugefügt wurde. Alles andere, was du mit Tailscale bereitstellst, bleibt unverändert. Falls du die App bereits von Hand mit Tailscale bereitgestellt hattest, zeigt der Bereich das an („Außerhalb dieser Seite mit Tailscale selbst eingerichtet"), und **Bereitstellung beenden** schaltet das ebenfalls ab.
@@ -123,13 +123,13 @@ Vorschauen von Dev-Servern verwenden einen eigenen Port (8791); siehe [Einen Dev
 
 ### Das Passwort schützt alles
 
-Das Passwort schützt alles. Ein Browser bleibt nach der Anmeldung 30 Tage angemeldet. Falsche Passwörter werden nach der Adresse gezählt, von der sie kommen, über die letzte Stunde:
+Das Passwort schützt, was ein Browser erreichen kann: Ein Browser, auf diesem oder einem anderen Computer, oder ein Handy meldet sich damit an. Das eigene Fenster der Desktop-App braucht keins: Es meldet sich selbst an, über einen privaten Kanal zwischen der App und ihrem Server, daher sperren falsche Passwörter es nie aus, und solange kein Passwort festgelegt ist, kann Hydor über eine Webadresse gar nicht geöffnet werden. Ein Browser bleibt nach der Anmeldung 30 Tage angemeldet. Falsche Passwörter werden nach der Adresse gezählt, von der sie kommen, über die letzte Stunde:
 
 - Nach drei Fehlversuchen zeigt die Anmeldeseite zusätzlich ein Bild mit fünf Zeichen, die du in **Zeichen im Bild** eintippst, damit ein Programm nicht weiter raten kann. Falsch eingegebene Zeichen kosten nichts, und **Neues Bild** (der runde Pfeil daneben) holt ein anderes.
 - Nach zehn kann sich diese Adresse eine Stunde lang nicht anmelden, auch nicht mit dem richtigen Passwort. Die Seite sagt, wie lange es noch dauert.
 - Nach zehn von beliebigen Adressen bekommen alle das Bild; nach sechzig kann sich niemand mehr anmelden, bis die Stunde um ist.
 
-Hinter einem der oben genannten Proxys ist die gezählte Adresse die des Besuchers selbst, so wie der Proxy sie weitergibt. Wenn du dich ausgesperrt hast, melde dich aus einem anderen Netzwerk an (etwa über das mobile Netz eines Handys), warte oder lege am Computer selbst ein neues Passwort fest, was jede Sperre aufhebt. Siehe [Passwort ändern](/guide/app#change-your-password).
+Hinter einem der oben genannten Proxys ist die gezählte Adresse die des Besuchers selbst, so wie der Proxy sie weitergibt. Wenn du dich ausgesperrt hast, melde dich aus einem anderen Netzwerk an (etwa über das mobile Netz eines Handys), warte oder lege in der Desktop-App (bei einer Kopie ohne sie am Computer selbst) ein neues Passwort fest, was jede Sperre aufhebt. Siehe [Passwort ändern](/guide/app#change-your-password).
 
 ## Andere Computer von einer App aus nutzen
 
@@ -338,6 +338,7 @@ Wie Pull-Requests geöffnet und verfolgt werden: [Einen Pull-Request aus einer S
 - „Mach diese App mit Tailscale von meinem Handy aus erreichbar.“
 - „Wie lautet die Adresse dieser App in meinem Tailnet? Hindert etwas mein Handy daran, sie zu öffnen?“
 - „Beende das Bereitstellen der App in meinem Tailnet.“
+- „Mein Handy verlangt ein Passwort, das ich nie festgelegt habe. Was muss ich tun?“ (in der Desktop-App legst du eines unter Einstellungen → App → Passwort fest)
 - „Erstelle einen schreibgeschützten Link zu dieser Sitzung, der eine Woche gültig ist.“
 - „Deaktiviere alle Freigabe-Links dieser Sitzung.“
 - „Welche meiner Computer sind offline? Versuche, sie wieder zu verbinden.“

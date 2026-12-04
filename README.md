@@ -256,8 +256,10 @@ git clone https://github.com/algoprog/hydor && cd hydor
 ./install.sh
 ```
 
-Open the setup link, choose a password, and a short tour sets up the plans or models you want to use. To reach it from
-your phone, Settings → App → Use on your phone serves it privately to your own devices with Tailscale and shows a QR
+Open the setup link, choose a password, and a short tour sets up the plans or models you want to use (the desktop apps
+ask for no password: their window opens straight on the tour, and a password is chosen later only to open Hydor from a
+browser or phone). To reach it from your
+phone, Settings → App → Use on your phone serves it privately to your own devices with Tailscale and shows a QR
 code to scan; a tunnel or a proxy of your own works too: see [remote access](docs/remote-access.md).
 
 The installer also links the `hydor` command, to use Hydor from a terminal:

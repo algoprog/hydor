@@ -73,9 +73,10 @@ No hace falta saber dónde está una opción: escribe lo que buscas en el cuadro
 
 ### Contraseña
 
-[Configuración → Contraseña](/settings?s=security): la contraseña de esta app y el cierre de sesión. Más en [Aspecto, idioma y actualizaciones](/guide/app).
+[Configuración → Contraseña](/settings?s=security): la contraseña para navegadores y teléfonos, y cerrar sesión. Más en [Aspecto, idioma y actualizaciones](/guide/app).
 
-- [**Cambiar contraseña**](/settings?s=security&find=Change%20password): Al cambiarla se cierra la sesión en todos los demás navegadores.
+- [**Elige una contraseña**](/settings?s=security&find=Choose%20a%20password): En la app de escritorio, mientras no haya una: Hydor solo se abre allí hasta que elijas una.
+- [**Cambiar contraseña**](/settings?s=security&find=Change%20password): Al cambiarla, se cierra la sesión en todos los demás navegadores; la app de escritorio no necesita la contraseña actual.
 - [**Cerrar sesión en este navegador**](/settings?s=security&find=Sign%20out%20of%20this%20browser): Necesitas la contraseña para volver.
 
 ### Firmas

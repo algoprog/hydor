@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type R
 import { Blocks, KeyRound, Lock, RefreshCw } from 'lucide-react';
 import { post, type ApiError } from '../../lib/api';
 import { useApp } from '../../lib/store';
+import { loadAuth } from './state';
 import { Button, cx, IconButton, inputCls } from '../../components/ui';
 import { AgentIcon } from '../../components/AgentIcon';
 import { Sea, TourProgress } from '../tour/scenes';
@@ -162,8 +163,40 @@ export function Login() {
   );
 }
 
+/** A browser that reached a desktop app's server before any password exists: the app on that computer has to choose one first. */
+function ChooseInApp() {
+  const [busy, setBusy] = useState(false);
+  const [still, setStill] = useState(false);
+  const check = async () => {
+    setBusy(true);
+    setStill(false);
+    await loadAuth();
+    setBusy(false);
+    setStill(useApp.getState().auth === 'setup');
+  };
+  return (
+    <Shell title="Hydor" sub="No password yet.">
+      <h2 className="text-[15.5px] font-semibold tracking-tight">Choose a password in the app first</h2>
+      <p className="mt-1 mb-4 text-[13px] leading-relaxed text-fg-3">
+        Hydor runs in its app on that computer, which needs no password. To open it in a browser or on another device, open the app there and choose one in Settings → Password. Then sign in here.
+      </p>
+      <div className="space-y-3">
+        {still && <div className="text-[12.5px] text-fg-3">Still no password. Choose one in the app, then check again.</div>}
+        <Button variant="primary" className="h-10 w-full" disabled={busy} onClick={() => void check()}>
+          Check again
+        </Button>
+      </div>
+    </Shell>
+  );
+}
+
 /** A new install: choosing the password is the first step of the welcome tour, which goes on from there. */
 export function Setup() {
+  const appOnly = useApp((s) => s.authInfo.app);
+  return appOnly ? <ChooseInApp /> : <SetupForm />;
+}
+
+function SetupForm() {
   const linked = new URLSearchParams(location.search).get('token') ?? '';
   const [token, setToken] = useState(linked);
   const [pw, setPw] = useState('');
@@ -183,7 +216,8 @@ export function Setup() {
       setTimeout(() => {
         history.replaceState(null, '', '/');
         setupDone();
-        useApp.getState().set({ auth: 'ok' });
+        const { authInfo, set } = useApp.getState();
+        set({ auth: 'ok', authInfo: { ...authInfo, password: true } });
       }, 280);
     } catch (e2) {
       setErr((e2 as Error).message);

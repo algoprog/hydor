@@ -140,7 +140,7 @@ export type DesktopAsk =
 
 /** Messages to the desktop app. */
 export type ToDesktop =
-  | { type: 'ready'; url: string; setupToken?: string }
+  | { type: 'ready'; url: string }
   | { type: 'install'; app: string; from: string; to: string }
   /**
    * A new version is downloaded and waits (null: none): the menu-bar menu offers Restart to Update; with `notice`, a
@@ -232,7 +232,8 @@ export type FromDesktop =
   | { type: 'browser-permission'; conn: string; target: string; id: string; permission: string; origin: string; media?: string[] }
   /**
    * The app asks the server (answered with `app-answer`): what this computer's own page asked it through the window's
-   * bridge, which carries values no route gives (a saved password to fill, show or copy; the vault's recovery key).
+   * bridge, which carries values no route gives (a saved password to fill, show or copy; the vault's recovery key), and
+   * a sign-in for its own window (`sign-in`).
    */
   | { type: 'app-ask'; id: string; what: string; [k: string]: unknown };
 

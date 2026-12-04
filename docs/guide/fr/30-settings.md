@@ -73,9 +73,10 @@ Inutile de savoir où se trouve une option : tapez ce que vous voulez dans le c
 
 ### Mot de passe
 
-[Paramètres → Mot de passe](/settings?s=security) : le mot de passe de cette app, et la déconnexion. Pour en savoir plus : [Apparence, langue et mises à jour](/guide/app).
+[Paramètres → Mot de passe](/settings?s=security) : le mot de passe pour les navigateurs et les téléphones, et la déconnexion. Pour en savoir plus : [Apparence, langue et mises à jour](/guide/app).
 
-- [**Changer le mot de passe**](/settings?s=security&find=Change%20password) : Le changer déconnecte tous les autres navigateurs.
+- [**Choisissez un mot de passe**](/settings?s=security&find=Choose%20a%20password) : Dans l’app de bureau, tant qu’il n’y en a pas : Hydor ne s’ouvre que là jusqu’à ce que vous en choisissiez un.
+- [**Changer le mot de passe**](/settings?s=security&find=Change%20password) : Le modifier déconnecte tous les autres navigateurs ; l’app de bureau n’a pas besoin du mot de passe actuel.
 - [**Se déconnecter de ce navigateur**](/settings?s=security&find=Sign%20out%20of%20this%20browser) : Vous aurez besoin du mot de passe pour revenir.
 
 ### Signatures

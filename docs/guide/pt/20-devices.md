@@ -81,16 +81,16 @@ Figurinhas, enquetes e localizações não chegam aos agentes: o chat pede palav
 
 ## Acessar o app de outro dispositivo
 
-De fábrica, o app responde apenas no computador em que ele roda (porta 8790 de `127.0.0.1`). Qualquer pessoa que consiga acessá-lo e saiba a senha pode executar qualquer comando como o seu usuário nesse computador, então trate o acesso a ele como o acesso por SSH ao computador. Para usá-lo no celular ou em outro computador, coloque HTTPS na frente dele em vez de abrir a porta para a rede. O jeito mais simples já vem embutido: [Usar no celular com o Tailscale](/guide/devices#use-it-on-your-phone-with-tailscale), abaixo. O HTTPS também é o que os celulares exigem para instalar o app e receber notificações push.
+De fábrica, o app responde apenas no computador em que ele roda (porta 8790 de `127.0.0.1`). Qualquer pessoa que consiga acessá-lo e saiba a senha (um navegador precisa de uma; a janela do próprio app de desktop não) pode executar qualquer comando como o seu usuário nesse computador, então trate o acesso a ele como o acesso por SSH ao computador. Para usá-lo no celular ou em outro computador, coloque HTTPS na frente dele em vez de abrir a porta para a rede. O jeito mais simples já vem embutido: [Usar no celular com o Tailscale](/guide/devices#use-it-on-your-phone-with-tailscale), abaixo. O HTTPS também é o que os celulares exigem para instalar o app e receber notificações push.
 
 ### Usar no celular com o Tailscale
 
-O Tailscale é um app gratuito que liga os seus próprios dispositivos em uma rede privada só sua, chamada de tailnet. [Configurações → App → Usar no celular](/settings?s=phone) publica o Hydor nessa rede, em um endereço como `https://laptop.tail1234.ts.net`. Somente celulares e computadores conectados à sua conta do Tailscale podem abrir esse endereço, nunca a internet pública, e o app ainda pede a senha. Ele nunca ativa o Tailscale Funnel, que tornaria o app público.
+O Tailscale é um app gratuito que liga os seus próprios dispositivos em uma rede privada só sua, chamada de tailnet. [Configurações → App → Usar no celular](/settings?s=phone) publica o Hydor nessa rede, em um endereço como `https://laptop.tail1234.ts.net`. Somente celulares e computadores conectados à sua conta do Tailscale podem abrir esse endereço, nunca a internet pública, e um navegador ali ainda precisa entrar com a senha do app. Ele nunca ativa o Tailscale Funnel, que tornaria o app público.
 
 1. Instale o Tailscale neste computador e entre na sua conta ([tailscale.com/download](https://tailscale.com/download)). A linha **Tailscale neste computador** da seção avisa quando tudo está pronto ("Signed in. This computer is laptop on you@example.com."). Até lá, ela diz o que falta (não instalado, não está em execução, sem login, desativado) com **Baixar o Tailscale** ou a única coisa a fazer, e **Verificar de novo**.
 2. Pressione [**Servir nos meus dispositivos**](/settings?s=phone&find=Serve%20it%20on%20my%20devices). A linha **Endereço** mostra o endereço do app, com **Copiar** e **Abrir**. O app aceita esse endereço sozinho: não há nenhum arquivo para editar.
 3. Instale o Tailscale também no celular, conectado à mesma conta.
-4. Escaneie o QR code abaixo de [**Abrir no celular**](/settings?s=phone&find=Open%20it%20on%20your%20phone) com a câmera do celular (ou digite o endereço) e entre com a senha do app.
+4. Escaneie o QR code abaixo de [**Abrir no celular**](/settings?s=phone&find=Open%20it%20on%20your%20phone) com a câmera do celular (ou digite o endereço) e entre com a senha do app. No app de desktop, você escolhe uma antes: enquanto não há nenhuma, a seção diz “Seu celular entra com uma senha, e ainda não há nenhuma. Este app não precisa de senha.” com **Escolher uma senha…**, que abre [Configurações → App → Senha](/settings?s=security&find=Choose%20a%20password) (veja [Alterar sua senha](/guide/app#change-your-password)). Escolha antes de escanear o código; um celular que abrir o endereço primeiro é avisado para escolher uma no app.
 5. O celular abre em **Usar no celular**, com **Neste celular**: **Adicionar à Tela de Início** (no iPhone, no Safari: Compartilhar → **Adicionar à Tela de Início**, o que as notificações exigem nele; no Android, **Instalar**, ou o menu do Chrome → **Instalar app**), depois **Notificar este dispositivo** e **Enviar um teste**, que envia uma notificação somente a esse celular.
 
 **Parar de servir** tira o app da sua tailnet de novo. Ele desfaz exatamente o que **Servir nos meus dispositivos** fez: o único endereço que publicou e o endereço que adicionou aos aceitos pelo app. Qualquer outra coisa que você sirva com o Tailscale continua como estava. Se você já tinha servido o app com o Tailscale manualmente, a seção mostra isso ("Set up outside this page, with Tailscale itself"), e **Parar de servir** também desativa esse serviço.
@@ -123,13 +123,13 @@ As prévias de servidores de desenvolvimento usam uma porta própria (8791); vej
 
 ### A senha protege tudo
 
-A senha protege tudo. Um navegador continua conectado por 30 dias depois que você entra. As senhas erradas são contadas pelo endereço de onde vêm, na última hora:
+A senha protege o que um navegador consegue alcançar: um navegador, neste ou em outro computador, ou um celular, entra com ela. A janela do próprio app de desktop não precisa de senha: ela se conecta sozinha, por um canal privado entre o app e o servidor dele, então senhas erradas nunca a bloqueiam, e enquanto nenhuma senha estiver escolhida, nada consegue abrir o Hydor por um endereço da web. Um navegador continua conectado por 30 dias depois que você entra. As senhas erradas são contadas pelo endereço de onde vêm, na última hora:
 
 - Depois de três, a página de login também mostra uma imagem com cinco caracteres para digitar em **Caracteres da imagem**, para que um programa não possa continuar tentando adivinhar. Errar a digitação não custa nada, e **Nova imagem** (a seta redonda ao lado) traz outra.
 - Depois de dez, esse endereço não consegue entrar por uma hora, nem com a senha certa. A página diz quanto tempo falta.
 - Depois de dez vindas de qualquer lugar, todos recebem a imagem; depois de sessenta, ninguém consegue entrar até a hora terminar.
 
-Atrás de um dos proxies acima, o endereço contado é o do próprio visitante, como o proxy o repassa. Se você ficar bloqueado, entre a partir de outra rede (os dados móveis de um celular, por exemplo), espere, ou defina uma nova senha no próprio computador, o que encerra todas as pausas. Veja [Alterar sua senha](/guide/app#change-your-password).
+Atrás de um dos proxies acima, o endereço contado é o do próprio visitante, como o proxy o repassa. Se você ficar bloqueado, entre a partir de outra rede (os dados móveis de um celular, por exemplo), espere, ou defina uma nova senha no app de desktop (ou, em uma cópia sem ele, no próprio computador), o que encerra todas as pausas. Veja [Alterar sua senha](/guide/app#change-your-password).
 
 ## Usar outras máquinas a partir de um só app
 
@@ -338,6 +338,7 @@ Como os pull requests são abertos e acompanhados: [Abrir um pull request a part
 - “Deixe este app acessível pelo meu celular com o Tailscale.”
 - “Qual é o endereço deste app na minha tailnet? Há algo impedindo meu celular de abri-lo?”
 - “Pare de servir o app na minha tailnet.”
+- “Meu celular pede uma senha que eu nunca escolhi. O que faço?” (no app de desktop, escolha uma em Configurações → App → Senha)
 - “Crie um link somente leitura para esta sessão que valha por uma semana.”
 - “Desative todos os links de compartilhamento desta sessão.”
 - “Quais das minhas máquinas estão offline? Tente reconectá-las.”

@@ -81,16 +81,16 @@ Stickers, polls and locations don't reach the agents: the chat asks for words, p
 
 ## Reach the app from another device
 
-Out of the box, the app answers only on the computer it runs on (port 8790 of `127.0.0.1`). Anyone who can reach it and knows the password can run any command as your user there, so treat access to it like SSH access to the computer. To use it from your phone or another computer, put HTTPS in front of it rather than opening the port to the network. The simplest way is built in: [Use it on your phone with Tailscale](/guide/devices#use-it-on-your-phone-with-tailscale), below. HTTPS is also what phones need to install the app and receive push notifications.
+Out of the box, the app answers only on the computer it runs on (port 8790 of `127.0.0.1`). Anyone who can reach it and knows the password (a browser needs one; the desktop app's own window does not) can run any command as your user there, so treat access to it like SSH access to the computer. To use it from your phone or another computer, put HTTPS in front of it rather than opening the port to the network. The simplest way is built in: [Use it on your phone with Tailscale](/guide/devices#use-it-on-your-phone-with-tailscale), below. HTTPS is also what phones need to install the app and receive push notifications.
 
 ### Use it on your phone with Tailscale
 
-Tailscale is a free app that links your own devices in a private network of their own, called a tailnet. [Settings → App → Use on your phone](/settings?s=phone) publishes Hydor on it, at an address like `https://laptop.tail1234.ts.net`. Only phones and computers signed in to your Tailscale account can open that address, never the public internet, and the app still asks for its password. It never turns on Tailscale Funnel, which would make the app public.
+Tailscale is a free app that links your own devices in a private network of their own, called a tailnet. [Settings → App → Use on your phone](/settings?s=phone) publishes Hydor on it, at an address like `https://laptop.tail1234.ts.net`. Only phones and computers signed in to your Tailscale account can open that address, never the public internet, and a browser there still has to sign in with the app's password. It never turns on Tailscale Funnel, which would make the app public.
 
 1. Install Tailscale on this computer and sign in ([tailscale.com/download](https://tailscale.com/download)). The section's **Tailscale on this computer** row says when it is ready ("Signed in. This computer is laptop on you@example.com."). Until then it says what is missing (not installed, not running, not signed in, turned off) with **Get Tailscale** or the one thing to do, and **Check again**.
 2. Press [**Serve it on my devices**](/settings?s=phone&find=Serve%20it%20on%20my%20devices). The **Address** row shows the app's address, with **Copy** and **Open**. The app accepts that address by itself: there is no file to edit.
 3. Install Tailscale on your phone too, signed in to the same account.
-4. Scan the QR code under [**Open it on your phone**](/settings?s=phone&find=Open%20it%20on%20your%20phone) with the phone's camera (or type the address), and sign in with the app's password.
+4. Scan the QR code under [**Open it on your phone**](/settings?s=phone&find=Open%20it%20on%20your%20phone) with the phone's camera (or type the address), and sign in with the app's password. In the desktop app you choose one first: with none yet, the section says "Your phone signs in with a password, and there is none yet. This app needs none." with **Choose a password…**, which opens [Settings → App → Password](/settings?s=security&find=Choose%20a%20password) (see [Change your password](/guide/app#change-your-password)). Choose it before you scan the code; a phone that opens the address first is told to choose one in the app.
 5. The phone opens at **Use on your phone**, with **On this phone**: **Add to Home Screen** (on an iPhone, in Safari: Share → **Add to Home Screen**, which notifications need there; on Android, **Install**, or Chrome's menu → **Install app**), then **Notify this device**, and **Send a test**, which sends a notification to that phone only.
 
 **Stop serving** takes the app off your tailnet again. It undoes exactly what **Serve it on my devices** did: the one address it published, and the address it added to the ones the app accepts. Anything else you serve with Tailscale stays as it was. If you had already served the app with Tailscale by hand, the section shows it ("Set up outside this page, with Tailscale itself"), and **Stop serving** turns it off too.
@@ -123,13 +123,13 @@ Previews of dev servers use a port of their own (8791); see [Look at a dev serve
 
 ### The password guards everything
 
-The password guards everything. A browser stays signed in for 30 days after you sign in. Wrong passwords are counted by the address they come from, over the last hour:
+The password guards what a browser can reach: a browser, on this computer or another, or a phone, signs in with it. The desktop app's own window needs none: it signs itself in over a private channel between the app and its server, so wrong passwords never lock it out, and with no password chosen yet nothing can open Hydor from a web address at all. A browser stays signed in for 30 days after you sign in. Wrong passwords are counted by the address they come from, over the last hour:
 
 - After three, the sign-in page also shows a picture of five characters to type into **Characters in the picture**, so a program can't go on guessing. Typing them wrong costs nothing, and **New picture** (the round arrow beside it) brings another.
 - After ten, that address can't sign in for an hour, not even with the right password. The page says how long is left.
 - After ten from anywhere, everyone gets the picture; after sixty, no one can sign in until the hour is up.
 
-Behind one of the proxies above, the address counted is the visitor's own, as the proxy passes it on. If you lock yourself out, sign in from another network (a phone's mobile data, say), wait, or set a new password on the computer itself, which lifts every pause. See [Change your password](/guide/app#change-your-password).
+Behind one of the proxies above, the address counted is the visitor's own, as the proxy passes it on. If you lock yourself out, sign in from another network (a phone's mobile data, say), wait, or set a new password in the desktop app (or, on a copy with none, on the computer itself), which lifts every pause. See [Change your password](/guide/app#change-your-password).
 
 ## Use other machines from one app
 
@@ -338,6 +338,7 @@ How pull requests are opened and followed: [Open a pull request from a session](
 - "Make this app reachable from my phone with Tailscale."
 - "What's this app's address on my tailnet? Is anything stopping my phone from opening it?"
 - "Stop serving the app on my tailnet."
+- "My phone asks for a password I never chose. What do I do?" (in the desktop app, choose one in Settings → App → Password)
 - "Make a read-only link to this session that works for a week."
 - "Turn off every share link on this session."
 - "Which of my machines are offline? Try reconnecting them."

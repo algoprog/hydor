@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Bell, Check, ExternalLink, House, RefreshCw, ShieldCheck, Smartphone } from 'lucide-react';
 import { api, ApiError, post } from '../../lib/api';
-import { toast, toastError } from '../../lib/store';
+import { toast, toastError, useApp } from '../../lib/store';
 import { enablePush, disablePush, pushState, testThisDevice, type PushState } from '../../lib/notify';
 import { canInstall, installApp, onInstallChange, phoneKind, runningInstalled } from '../../lib/install';
 import { qrCode, qrPath } from '../../lib/qr';
@@ -15,6 +15,7 @@ import { Button, cx, Switch, Throbber } from '../../components/ui';
 import { CopyButton } from '../../components/Markdown';
 import { PHONE_PATH, type PhoneProblem, type PhoneState } from '@shared/phone';
 import { Group, Notice, Row, Stack } from './kit';
+import { PasswordDialog } from './SecuritySettings';
 
 /** Where HTTPS certificates and MagicDNS are turned on in a tailnet. */
 const DNS_ADMIN = 'https://login.tailscale.com/admin/dns';
@@ -295,6 +296,8 @@ export function PhoneSettings() {
   const [busy, setBusy] = useState<'check' | 'serve' | 'stop' | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const onPhone = phoneKind() !== null;
+  const { desktop, password } = useApp((s) => s.authInfo);
+  const [choosing, setChoosing] = useState(false);
   const load = async (quiet = false) => {
     if (!quiet) setBusy('check');
     try {
@@ -339,11 +342,26 @@ export function PhoneSettings() {
   const s = st.serving;
   const port = st.taken?.free ?? undefined;
   const address = ready && t.dnsName ? `https://${t.dnsName}` : null;
+  // The desktop app needs no password, but the phone signs in with one.
+  const needPassword = desktop && !password && !onPhone;
   const safety = 'Only phones and computers signed in to your Tailscale account can open it, never the public internet, and the app still asks for its password.';
 
   return (
     <Stack>
       {onPhone && <OnThisPhone />}
+      {needPassword && (
+        <Notice
+          tone="warn"
+          action={
+            <Button size="sm" variant="secondary" onClick={() => setChoosing(true)}>
+              Choose a password…
+            </Button>
+          }
+        >
+          Your phone signs in with a password, and there is none yet. This app needs none.
+        </Notice>
+      )}
+      <PasswordDialog open={choosing} onClose={() => setChoosing(false)} first needCurrent={false} />
 
       {/* On a phone that reached it this way, the computer's side is done: only its address and Stop serving are left. */}
       {!(onPhone && s) && (

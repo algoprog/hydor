@@ -76,7 +76,7 @@ import * as customMcp from './mcpservers/index.ts';
 import { switchSkill } from './skillpack/codexOff.ts';
 import { standAll } from './openForms.ts';
 import { setStartup, startupDefault, startupState } from './startup.ts';
-import { onDesktop, tellDesktop } from './desktop.ts';
+import { answerDesktop, desktop, onDesktop, tellDesktop } from './desktop.ts';
 import { KeepAwake, setAwakeMode } from './awake.ts';
 import { linkBase, loadOrigins, originListed } from './origins.ts';
 import { Phone, phoneRoutes } from './phone/index.ts';
@@ -275,7 +275,14 @@ app.setErrorHandler((err: Error & { statusCode?: number }, _req, reply) => {
 
 app.get('/api/health', async () => ({ ok: true, version: config.version }));
 
-app.get('/api/auth/state', async (req) => ({ setup: auth.isSetup(), authenticated: authed(req) }));
+// `desktop`: this page is the desktop app's own window, which the app signs in by itself and which needs no password (a
+// browser's page shows the sign-in instead). `app`: there is no password yet and this server runs in a desktop app, so a
+// browser's page says to choose one there, in Settings → Password.
+app.get('/api/auth/state', async (req) => {
+  const kind = auth.sessionKind(req.cookies[SESSION_COOKIE]);
+  const setup = auth.isSetup();
+  return { setup, authenticated: kind !== null, desktop: kind === 'desktop', ...(!setup && desktop ? { app: true } : {}) };
+});
 
 app.post('/api/auth/setup', async (req, reply) => {
   const b = (req.body ?? {}) as { token?: string; password?: string };
@@ -314,11 +321,18 @@ app.post('/api/auth/logout', async (req, reply) => {
   return { ok: true };
 });
 
+// The desktop app's own window chooses or changes the password without the current one; a browser needs it (server/auth.ts).
 app.post('/api/auth/password', async (req) => {
   const b = (req.body ?? {}) as { current?: string; next?: string };
-  await auth.changePassword(b.current ?? '', b.next ?? '', req.cookies[SESSION_COOKIE]);
+  const token = req.cookies[SESSION_COOKIE];
+  if (auth.sessionKind(token) === 'desktop') await auth.setPassword(b.next ?? '');
+  else await auth.changePassword(b.current ?? '', b.next ?? '', token);
   return { ok: true };
 });
+
+// The desktop app signs its own window in, before the window loads and whenever its page finds itself signed out
+// (desktop/main.cjs): over its private channel, which no browser reaches, and never with the password.
+answerDesktop('sign-in', (m) => ({ token: auth.desktopSession(m.token) }));
 
 // ---- sessions ---------------------------------------------------------------------------
 
@@ -2505,11 +2519,15 @@ app.setNotFoundHandler((req, reply) => {
 
 // ---- start ------------------------------------------------------------------------------------
 
-const token = auth.setupToken();
+// The first page chooses the password, with this token, except in a desktop app: its window needs none, and one is
+// chosen there, in Settings → Password, to open the app in a browser or on another device.
+const token = desktop ? null : auth.setupToken();
 if (token) {
   // A wildcard listen address is not one a browser can open; localhost is (Docker publishes the port there).
   const host = config.host === '0.0.0.0' || config.host === '::' ? 'localhost' : config.host;
   console.log(`[hydor] No password set yet. Open http://${host}:${config.port}/setup?token=${token} to choose one (token also in ${config.dataDir}/setup-token).`);
+} else if (desktop && !auth.isSetup()) {
+  console.log('[hydor] No password set yet: the app’s window needs none. To open Hydor in a browser or on another device, choose one in Settings → Password.');
 }
 
 await sessions.restore();
@@ -2534,8 +2552,8 @@ startFeatures();
 console.log(`[hydor] listening on http://${config.host}:${config.port}`);
 // How the accounts stand, for the first session that starts: read once where a program has several to pick from.
 if ((['claude', 'codex', 'grok'] as const).some((a) => accountPool(db, a).length > 1)) setTimeout(() => void readUsage().catch(() => {}), 3000).unref();
-// The Mac app opens its window now, on the setup page the first time.
-tellDesktop({ type: 'ready', url: `http://127.0.0.1:${config.port}`, setupToken: auth.setupToken() ?? undefined });
+// The desktop app signs its window in (sign-in, above) and opens it now.
+tellDesktop({ type: 'ready', url: `http://127.0.0.1:${config.port}` });
 machines.start();
 // Starting with this computer is on by default (Settings → General).
 setTimeout(() => startupDefault(db), 3000).unref();

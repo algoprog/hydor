@@ -70,7 +70,7 @@ export const SECTIONS: [string, string, 'App' | 'Agents' | 'Capabilities', strin
   ['notifications', 'Notifications', 'App', 'When a session finishes, fails or needs your answer'],
   ['phone', 'Use on your phone', 'App', 'Open the app on your own phone, privately with Tailscale, and get its notifications there'],
   ['chat', 'Chat apps', 'App', 'Talk to your agents from Telegram, Discord or Slack: start sessions, send photos, files and voice messages, get their replies, answer what they ask'],
-  ['security', 'Password', 'App', 'The password for this app, and signing out'],
+  ['security', 'Password', 'App', 'The password for browsers and phones, and signing out'],
   ['signatures', 'Signatures', 'App', 'Your signature and initials, drawn once and kept encrypted, for the documents you sign'],
   ['scm', 'Source control', 'App', 'GitHub and Gitea accounts for opening pull requests'],
   ['connect', 'Connect other agents', 'App', 'Let agents elsewhere start and steer sessions here, through this app’s MCP server'],
@@ -147,7 +147,8 @@ export const OPTIONS: [string, string, string, string, string?][] = [
   ['chat', 'New sessions as', 'one of your agents as bookkeeper assistant /as agents new session start telegram discord slack', 'One of your agents a new session from a chat starts as; /as in the chat picks another'],
   ['chat', 'Notices from every session', 'notifications notices alerts finished fails needs you telegram discord slack', 'Every session’s notices in your chats, not only those of the sessions a chat started'],
   // App › Password
-  ['security', 'Change password', 'password reset new security', 'Changing it signs out every other browser'],
+  ['security', 'Choose a password', 'password set new browser phone web remote access', 'In the desktop app before there is one: Hydor opens only there until you choose it'],
+  ['security', 'Change password', 'password reset new forgot security', 'Changing it signs out every other browser; the desktop app needs no current password'],
   ['security', 'Sign out of this browser', 'log out logout sign out', 'You need the password to come back'],
   ['signatures', 'New signature', 'signature initials draw sign autograph handwriting type upload', 'Draw, type or upload your signature or initials'],
   // App › Source control

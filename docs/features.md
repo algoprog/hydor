@@ -2971,7 +2971,16 @@ programs shows each program's version and what is out, with Check now, Update no
   which can't update itself past Hydor's rewritten history, gets the command to run on it once; newer copies with no
   commits of their own move to a rewritten history by themselves when they update. A project can be copied to another
   machine, moved there, kept in sync with a copy there or linked by a shared folder, from its ⋯ menu → Send to another machine…, also to a machine that uses this one while it is connected (see Projects). A scheduled task can move to another machine (see Scheduled tasks). Settings → Machines → a machine's ⋯ → Skills, plugins and connections… picks skills of your own, plugins, connected accounts and MCP servers to keep the same on this machine and that one: the thing itself is kept the same (a skill's files, a plugin and its version, an account and what each tool may do, a server's command or address), and whether it is on, its sign-in, its keys and values stay on each machine; what changed on one goes to the other (the later one when both changed, a replaced skill going to the Trash), removing one never spreads, one that holds a key is not sent, and rounds run when you pick, on **Sync now**, soon after a change and every ten minutes.
-- One password guards the app, and a browser stays signed in for 30 days. Wrong passwords are counted by the
+- One password guards what a browser can reach, and a browser stays signed in for 30 days. The desktop apps never ask for
+  it: the app signs its own window in over a private channel with its server, a new desktop install has no password
+  (the window opens on the welcome tour), and wrong passwords never lock it out. In the desktop app, Settings → App →
+  Password has **Choose a password** (then **Change password**, which asks no current password); it signs out every
+  browser and lifts the pause, so a forgotten password is fixed there with nothing else lost, and the group says it is
+  only for browsers and other devices such as your phone. In a browser, **Change password** asks for the current
+  one and signs out the other browsers, and **Sign out of this browser** is there (not in the desktop app). A browser
+  that reaches a desktop app's server before a password exists is told to choose one in the app first; Use on your phone
+  says so too, with **Choose a password…**. Copies from git, the installer's service and Docker choose it on their first
+  page with the setup link, and `hydor set-password` resets it from a terminal. Wrong passwords are counted by the
   address they come from: after three in an hour the sign-in page also shows a picture of characters to type,
   drawn by the app itself (no outside service), and after ten that address can't sign in for an hour. Ten from
   anywhere bring the picture to everyone.

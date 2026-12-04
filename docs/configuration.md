@@ -62,7 +62,17 @@ mount, so it outlives the container. The setting itself, and whether wiki memory
 
 ## Password
 
-Change it in Settings → Password. If you forget it:
+The password is only for opening Hydor from a web address: a browser on this or another computer, or a phone. The
+desktop apps (Mac, Windows, Linux) never ask for it: the app signs its own window in over a private channel with its
+server, and wrong-password limits never lock it out. In the desktop app there is none until you choose one in Settings →
+App → Password (**Choose a password**), and **Change password** there asks for no current password; saving or changing
+it signs out every browser and lifts the pause after wrong passwords, and the desktop app stays signed in. So if you
+forget it, set a new one in the desktop app: nothing else is lost. A browser that reaches a desktop app's server before
+any password is chosen is told to choose one in the app first.
+
+In a browser, change it in Settings → App → Password: **Change password** asks for the current password, then the new
+one twice, and signs out every other browser. Copies installed from git, the installer's service or Docker choose it on
+their first page, with the setup link. If you forget it there, or have no desktop app:
 
 ```bash
 node dist/server/cli.js set-password                                        # without Docker

@@ -7,7 +7,9 @@
 // manager (desktop/reveal.cjs, web/src/lib/reveal.ts); `onOpenLink`, the pages other apps ask Hydor to open once it is
 // the default browser, and `defaultBrowser` (state, make) for the Default browser row and offer (desktop/links.cjs);
 // `passwords` and `vault` (desktop/passwords.cjs): the only way a saved password's value reaches a page, this computer's own,
-// on a press (Show, Copy, filling a tab, Save from the bar, Add or edit), and the vault key's switch and recovery key.
+// on a press (Show, Copy, filling a tab, Save from the bar, Add or edit), and the vault key's switch and recovery key;
+// `signIn`, the app signing its window in again when the page finds itself signed out (main.cjs signIn: the window never
+// asks for the app's password, which is only for browsers).
 // Only the app's own pages, from the server on this computer (its loopback address), get it: a page of another machine
 // the window shows (the Machines feature, /m/<id>/…, which this server forwards) is told apart by the page itself, and
 // uploads as a browser does. The page runs isolated from this script (contextIsolation, sandbox): it sees these functions.
@@ -70,6 +72,7 @@ const rectOf = (r) => ({ x: Number(r && r.x) || 0, y: Number(r && r.y) || 0, w: 
 
 if (own) {
   contextBridge.exposeInMainWorld('hydorDesktop', {
+    signIn: () => ipcRenderer.invoke('hydor:sign-in'),
     /** Choose a local folder through the operating system's dialog. */
     chooseFolder: (current) => ipcRenderer.invoke('hydor:choose-folder', String(current || '')),
     /** Shows a file or folder of this computer, selected in the system's file manager (Finder, File Explorer, the desktop's); whether it could (false: not there, or not a place on this computer). */

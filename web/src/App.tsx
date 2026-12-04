@@ -22,6 +22,7 @@ import { Throbber } from './components/ui';
 import { Toasts } from './components/Toasts';
 import { UpdateScreen } from './components/UpdateScreen';
 import { Login, Setup } from './features/auth/AuthScreens';
+import { loadAuth, signedOut } from './features/auth/state';
 
 // The app itself is a file of its own, asked for the moment the page loads, beside the question of who is signed in:
 // a signed-in page has it as soon as before, and the sign-in screens no longer wait for all of the app to arrive.
@@ -64,14 +65,13 @@ export function App() {
     if (auth === 'setup' || auth === 'login' || (auth === 'ok' && down)) endBoot();
   }, [auth, down]);
 
+  // Signed in or not (in the desktop app's window, signed in by the app itself: features/auth/state.ts).
   useEffect(() => {
-    api<{ setup: boolean; authenticated: boolean }>('/api/auth/state')
-      .then((s) => useApp.getState().set({ auth: !s.setup ? 'setup' : s.authenticated ? 'ok' : 'login' }))
-      .catch(() => useApp.getState().set({ auth: 'login' }));
+    void loadAuth();
     return onUnauthorized(() => {
       live.stop();
       ownLive?.stop();
-      useApp.getState().set({ auth: 'login' });
+      signedOut();
     });
   }, []);
 

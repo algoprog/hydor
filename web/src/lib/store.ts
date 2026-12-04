@@ -141,13 +141,22 @@ export interface Bootstrap {
   programs?: ProgramStatus;
 }
 
+/**
+ * Where this page stands with the password (GET /api/auth/state, features/auth/state.ts): whether there is one; whether
+ * this is the desktop app's own window, which the app signs in by itself and which may choose or change the password
+ * without the current one; and, while there is none, whether the server runs in a desktop app (a browser's page then
+ * says to choose one there).
+ */
+export type AuthInfo = { password: boolean; desktop: boolean; app: boolean };
+
 export const useApp = create<{
   auth: 'unknown' | 'setup' | 'login' | 'ok';
+  authInfo: AuthInfo;
   boot: Bootstrap | null;
   connected: boolean;
   indexing: Bootstrap['indexing'] | null;
-  set: (p: Partial<{ auth: 'unknown' | 'setup' | 'login' | 'ok'; boot: Bootstrap | null; connected: boolean; indexing: Bootstrap['indexing'] | null }>) => void;
-}>((set) => ({ auth: 'unknown', boot: null, connected: false, indexing: null, set: (p) => set(p) }));
+  set: (p: Partial<{ auth: 'unknown' | 'setup' | 'login' | 'ok'; authInfo: AuthInfo; boot: Bootstrap | null; connected: boolean; indexing: Bootstrap['indexing'] | null }>) => void;
+}>((set) => ({ auth: 'unknown', authInfo: { password: true, desktop: false, app: false }, boot: null, connected: false, indexing: null, set: (p) => set(p) }));
 
 // ---- sessions ------------------------------------------------------------------------
 

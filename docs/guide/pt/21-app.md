@@ -1,6 +1,6 @@
 # Aparência, idioma e atualizações
 
-Como o app se apresenta e se comporta para você, e como ele se mantém atualizado: modo escuro ou claro, os temas incluídos e os seus próprios, o idioma, quanto do app se move, o que o Enter faz enquanto um agente trabalha, iniciar junto com o computador, mantê-lo ativo enquanto os agentes trabalham, atualizações e notas de versão. Também trata da sua senha, de como sair e de onde o app guarda os seus dados.
+Como o app se apresenta e se comporta para você, e como ele se mantém atualizado: modo escuro ou claro, os temas incluídos e os seus próprios, o idioma, quanto do app se move, o que o Enter faz enquanto um agente trabalha, iniciar junto com o computador, mantê-lo ativo enquanto os agentes trabalham, atualizações e notas de versão. Também trata da senha para navegadores e celulares, de como sair e de onde o app guarda os seus dados.
 
 ![Configurações → Geral: os temas](images/app.webp)
 
@@ -207,6 +207,8 @@ Um download que é interrompido continua de onde parou: quando o computador entr
 
 No Windows, o instalador da nova versão é executado sem janela, instala sobre o app e o abre de novo. O .deb do Linux pede sua senha para instalar: uma versão baixada automaticamente espera, e **Reiniciar para atualizar** (ou **Reiniciar agora**) pede a senha e abre a nova versão.
 
+Um app de desktop nunca precisa estar conectado para se atualizar: mesmo um que ficou na página de entrada se atualiza sozinho (o servidor baixa e instala no seu próprio ritmo, ou use **Reiniciar para atualizar** no menu do ícone do app), e depois da atualização ele abre já conectado, com todos os seus dados.
+
 Se a nova versão do app do Mac ou um AppImage não iniciar, a versão anterior volta sozinha e a linha abaixo da linha da versão diz o motivo; essa versão só é instalada quando você aperta **Atualizar agora**. O app do Mac só consegue se atualizar a partir da pasta Aplicativos (ou de outra pasta em que você possa gravar): aberto a partir da imagem de disco, ele pede para ser movido para lá. Um AppImage também precisa de uma pasta em que você possa gravar, como a sua pasta pessoal.
 
 ## Ler as notas da versão
@@ -235,25 +237,40 @@ Depois do tour, as dicas mostram o resto do app conforme você chega a ele. Na p
 
 ## Alterar sua senha
 
-O app tem uma única senha, escolhida quando ele foi instalado. Para alterá-la, abra [Configurações → App → Senha](/settings?s=security&find=Change%20password) e clique em **Alterar…** na linha **Alterar senha**. Uma janela se abre:
+A senha serve apenas para abrir o Hydor a partir de um endereço da web: um navegador neste ou em outro computador, ou o seu celular (veja [Usar no celular com o Tailscale](/guide/devices#use-it-on-your-phone-with-tailscale)). **Os apps de desktop (Mac, Windows e Linux) nunca pedem a senha.** O app conecta a própria janela sozinho, por um canal privado entre o app e o servidor dele, então uma instalação nova de desktop não tem etapa de senha: a janela abre direto no tour de boas-vindas, e senhas erradas nunca a bloqueiam. No app de desktop não há senha até você escolher uma. Cópias instaladas pelo git, pelo serviço do instalador ou pelo Docker são diferentes: a primeira página delas é onde você escolhe a senha, com o link de configuração que o instalador mostra.
+
+### No app de desktop
+
+Abra [Configurações → App → Senha](/settings?s=security&find=Choose%20a%20password). O grupo diz: “Somente para abrir o Hydor em um navegador ou em outro dispositivo, como seu celular. Este app nunca pede a senha.”
+
+- Enquanto não há senha, a linha é **Escolha uma senha**. Clique em **Escolher…**: uma janela pede a **Nova senha** (com pelo menos 10 caracteres) e **Repita a nova senha**, e **Salvar senha** a salva. Faça isso antes de abrir o Hydor no celular: a página do celular avisa quando ainda não há nenhuma.
+- Quando já existe uma, a linha é [**Alterar senha**](/settings?s=security&find=Change%20password) com **Alterar…**. A janela não pede a senha atual, só a nova duas vezes, e o botão dela é **Alterar senha**.
+
+Salvá-la ou alterá-la desconecta todos os navegadores e encerra a pausa após senhas erradas; o próprio app de desktop continua conectado. Se você esqueceu a senha, esta é a solução: defina uma nova aqui. Nada mais se perde: suas sessões, configurações e dados continuam como estavam. O app de desktop não tem a linha **Sair deste navegador**, porque ele nunca sai.
+
+Um navegador que chega ao servidor de um app de desktop antes de qualquer senha ser escolhida vê “Ainda não há senha.” e “Escolha uma senha no app primeiro … Configurações → Senha … Depois, entre aqui.” Faça isso no app e pressione **Verificar de novo**.
+
+### Em um navegador
+
+Abra [Configurações → App → Senha](/settings?s=security&find=Change%20password) e clique em **Alterar…** na linha **Alterar senha**. Uma janela se abre:
 
 1. Digite sua **Senha atual**.
 2. Digite a **Nova senha** (com pelo menos 10 caracteres) e **Repita a nova senha**.
 3. Clique em **Alterar senha** (o botão fica cinza até que a senha atual seja digitada e a nova tenha 10 caracteres).
 
-Ao alterar a senha, todos os outros navegadores são desconectados: celulares, outros computadores, tudo, exceto este. Se a senha atual estiver errada, ou se as duas novas senhas forem diferentes, nada muda e o app explica o motivo.
+Ao alterar a senha, todos os outros navegadores são desconectados: celulares e outros computadores, tudo, exceto este (o app de desktop continua conectado). Se a senha atual estiver errada, ou se as duas novas senhas forem diferentes, nada muda e o app explica o motivo.
 
-Se você esqueceu a senha, execute este comando no computador em que o app roda, na pasta do app: `node dist/server/cli.js set-password` (com Docker: `docker compose exec -it hydor node dist/server/cli.js set-password`). Todos os navegadores são desconectados, e os endereços bloqueados após senhas erradas podem entrar de novo.
+Se você esqueceu a senha, abra o app de desktop nesse computador e escolha uma nova como acima. Uma cópia sem app de desktop (um servidor, Docker) é redefinida em um terminal, no computador em que ela roda, na pasta do app: `node dist/server/cli.js set-password` (`hydor set-password`; com Docker: `docker compose exec -it hydor node dist/server/cli.js set-password`). Todos os navegadores são desconectados, e os endereços bloqueados após senhas erradas podem entrar de novo.
 
 ## Sair deste navegador
 
-[Configurações → App → Senha → Este navegador → Sair deste navegador](/settings?s=security&find=Sign%20out%20of%20this%20browser) → **Sair** desconecta este navegador, e somente este. Você precisa da senha para voltar.
+Em um navegador, [Configurações → App → Senha → Este navegador → Sair deste navegador](/settings?s=security&find=Sign%20out%20of%20this%20browser) → **Sair** desconecta este navegador, e somente este. Você precisa da senha para voltar. O app de desktop não tem essa linha: ele nunca pede a senha, então não há de onde sair.
 
 ## Onde o app guarda seus dados
 
 O app guarda seus próprios dados em uma única pasta, a pasta de dados: `~/.hydor` na sua pasta pessoal (`~/.web-agent` em instalações anteriores à versão 0.5, ou onde a configuração `DATA_DIR` indicar). Os arquivos que você exclui na página Arquivos vão para a lixeira dessa pasta; **Lixeira**, entre os locais da página Arquivos, mostra onde ela fica. Nela ficam:
 
-- a senha, como um hash (a senha em si nunca é armazenada);
+- a senha para navegadores, como um hash (a senha em si nunca é armazenada), se você escolheu uma;
 - o banco de dados com a lista de sessões, a busca, as configurações e os outros registros do app;
 - os logs dos agentes em execução no momento;
 - os anexos à espera de envio (as cópias do app são excluídas após 14 dias e mantidas abaixo de 2 GB no total);
@@ -291,5 +308,6 @@ O restante é guardado pelo app e é igual em todos os dispositivos: os temas qu
 - "Mantenha meu computador ativo somente enquanto os agentes trabalham, não antes das tarefas agendadas."
 - "Ative a retomada de sessões após limites de uso."
 - "Reative as dicas e mostre todas de novo desde o início."
+- "Esqueci a senha que uso no celular. Como defino uma nova?"
 - "Defina Movimento como Calmo." ou "Desative as animações neste dispositivo."
 - "Aumente o texto neste dispositivo." ou "Defina Tamanho do texto como Maior."
