@@ -259,7 +259,7 @@ export function GivePanel({ tab, onClose }: { tab: BrowserTab | undefined; onClo
       }
     >
       {!usable ? (
-        <Note>{tab?.private ? 'Nothing runs in a private tab.' : 'This is off for this site. Turn it on in the padlock popover on ChatGPT or Claude, or in Browser settings → AI sites.'}</Note>
+        <Note>{tab?.private ? 'Nothing runs in a private tab.' : 'This is off for this site. Turn it on in the padlock popover on ChatGPT, Claude or Gemini, or in Browser settings → AI sites.'}</Note>
       ) : error ? (
         <Note>
           <span translate="no">{error}</span>

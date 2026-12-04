@@ -37,7 +37,7 @@ export interface AiAdapter {
 }
 
 /** The sites that ship with the app. A newer copy of one is fetched from the repository; a new site comes with a release. */
-export const AI_SITE_IDS = ['chatgpt', 'claude'] as const;
+export const AI_SITE_IDS = ['chatgpt', 'claude', 'gemini'] as const;
 
 const regexOk = (x: string) => {
   try {

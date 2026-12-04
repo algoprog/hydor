@@ -164,7 +164,8 @@ export function saveChat(db: DB, c: ChatIn, now = Date.now()): number | null {
   const kept = row ? messagesOf(db, row.id) : [];
   const merged = (c.whole ? (c.messages as Msg[]).filter((m) => m.text) : mergeMessages(kept, c.messages)).slice(-MAX_MESSAGES);
   if (!merged.length) return null;
-  const given = c.title.trim().slice(0, 200);
+  // (Gemini puts a left-to-right mark in front of its title.)
+  const given = c.title.replace(/[‎‏]/g, '').trim().slice(0, 200);
   const generic = !given || given.toLowerCase() === chatSiteName(c.site.replace(/-export$/, '')).toLowerCase() || /^(new chat|google gemini)$/i.test(given);
   const title = generic ? row?.title || (merged.find((m) => m.role === 'user')?.text ?? merged[0].text).replace(/\s+/g, ' ').slice(0, 80) : given;
   let firstDiff = 0;

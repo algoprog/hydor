@@ -94,5 +94,52 @@
         { "role": "assistant", "text": "A few ideas." }
       ]
     }
+  },
+  "gemini-elements": {
+    "site": "gemini",
+    "url": "https://gemini.google.com/app/1a2b3c4d5e6f7a8b",
+    "read": {
+      "title": "Fixing a squeaky hinge",
+      "temporary": false,
+      "answering": false,
+      "hasBox": true,
+      "layout": 0,
+      "messages": [
+        { "role": "user", "text": "My door hinge squeaks.\n\nWhat should I put on it?" },
+        { "role": "assistant", "text": "A drop of light oil on the pin.\n\nOpen the door.\n\nWipe what runs off." },
+        { "role": "user", "text": "Is cooking oil fine?" },
+        { "role": "assistant", "text": "It turns sticky; better not." }
+      ]
+    }
+  },
+  "gemini-classes": {
+    "site": "gemini",
+    "url": "https://gemini.google.com/u/1/app/9f8e7d6c5b4a3921",
+    "read": {
+      "title": "Google Gemini",
+      "temporary": false,
+      "answering": true,
+      "hasBox": true,
+      "layout": 1,
+      "messages": [
+        { "role": "user", "text": "Name a quick soup." },
+        { "role": "assistant", "text": "Tomato soup with" }
+      ]
+    }
+  },
+  "gemini-temporary": {
+    "site": "gemini",
+    "url": "https://gemini.google.com/app",
+    "read": {
+      "title": "Google Gemini",
+      "temporary": true,
+      "answering": false,
+      "hasBox": true,
+      "layout": 0,
+      "messages": [
+        { "role": "user", "text": "A surprise for Sam" },
+        { "role": "assistant", "text": "Some ideas." }
+      ]
+    }
   }
 }
