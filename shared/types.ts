@@ -610,7 +610,8 @@ export interface QueuedAttachment {
 /** A session finished, failed or needs you: shown on open pages and pushed to subscribed devices. */
 export interface NotifyEvent {
   key: string;
-  kind: 'done' | 'waiting' | 'failed';
+  /** `study`: cards are waiting (server/study/remind.ts): not a session's notice, it is sent to phones and the desktop app only. */
+  kind: 'done' | 'waiting' | 'failed' | 'study';
   title: string;
   body: string;
   agent: Agent;

@@ -110,7 +110,7 @@ const BLOCK = /^(block|flex|grid|list-item|table|table-row|table-caption|flow-ro
 export const SENSITIVE_AC = /\b(cc-(number|csc|exp|exp-month|exp-year)|one-time-code|current-password|new-password)\b/i;
 export const SENSITIVE_NAME = /passw|card.?num|cc.?num|cvv|cvc|\bcsc\b|security.?code|otp|one.?time|passcode|\b2fa\b|totp|verification.?code|\bpin\b|\bssn\b/i;
 const CARD = /\bcc-(number|csc|exp)|card.?num|cc.?num|cvv|cvc|\bcsc\b/i;
-const PAY = /\b(pay( now)?|place (my |your |the )?order|buy( it)? now|buy|purchase|complete (my |your |the )?(purchase|order|payment|checkout)|confirm (and pay|payment|purchase|order)|submit (order|payment)|subscribe now|start (my |your )?(subscription|trial)|donate( now)?|book now|rent now|order now)\b/i;
+export const PAY = /\b(pay( now)?|place (my |your |the )?order|buy( it)? now|buy|purchase|complete (my |your |the )?(purchase|order|payment|checkout)|confirm (and pay|payment|purchase|order)|submit (order|payment)|subscribe now|start (my |your )?(subscription|trial)|donate( now)?|book now|rent now|order now)\b/i;
 const PAY_FRAME = /stripe|braintree|adyen|checkout\.com|paypal|squareup|klarna|affirm|afterpay|authorize\.net|worldpay|cybersource/i;
 
 

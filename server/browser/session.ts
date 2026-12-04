@@ -871,6 +871,7 @@ export class SessionBrowser implements TabOwner {
         ...(t.reading ? { reading: { ...t.reading } } : {}),
         ...(t.terms ? { terms: { ...t.terms } } : {}),
         ...(t.paper ? { paper: { ...t.paper } } : {}),
+        ...(t.form ? { form: { ...t.form } } : {}),
       })),
       driver: this.driver,
       busy: this.busy,

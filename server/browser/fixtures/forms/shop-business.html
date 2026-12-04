@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Business account</title>
+<style>body{font-family:sans-serif;margin:24px;max-width:640px}label,.row{display:block;margin:10px 0}fieldset{margin:12px 0}input[type=text],input[type=email],input[type=tel],input[type=url],input[type=date],input[type=number],textarea,select{display:block;width:360px}</style></head>
+<body>
+<h1>Open a business account</h1><form action="/send" method="post">
+<label for="company">Company name</label><input type="text" id="company" name="company" >
+<label for="person">Contact person</label><input type="text" id="person" name="person" >
+<label for="role">Your role at the company</label><input type="text" id="role" name="role" >
+<label for="city">City</label><input type="text" id="city" name="city" >
+<label for="country">Country</label><select id="country" name="country" ><option value="">Select…</option><option>Austria</option><option>Belgium</option><option>Bulgaria</option><option>Croatia</option><option>Cyprus</option><option>Czechia</option><option>Denmark</option><option>Estonia</option><option>Finland</option><option>France</option><option>Germany</option><option>Greece</option><option>Hungary</option><option>Iceland</option><option>Ireland</option><option>Italy</option><option>Latvia</option><option>Liechtenstein</option><option>Lithuania</option><option>Luxembourg</option><option>Malta</option><option>Netherlands</option><option>Norway</option><option>Poland</option><option>Portugal</option><option>Romania</option><option>Slovakia</option><option>Slovenia</option><option>Spain</option><option>Sweden</option><option>Switzerland</option><option>United Kingdom</option><option>United States</option><option>Canada</option><option>Japan</option><option>China</option><option>India</option><option>Brazil</option><option>Argentina</option><option>Australia</option><option>New Zealand</option><option>South Africa</option><option>Turkey</option><option>Serbia</option><option>Albania</option></select>
+<label for="vat">VAT number</label><input type="text" id="vat" name="vat" >
+<label for="size">Number of employees at your company</label><input type="number" id="size" name="size" >
+<label for="po">Purchase order reference</label><input type="text" id="po" name="po" >
+<label for="web">Your website</label><input type="url" id="web" name="web" >
+<label for="phone">Phone</label><input type="tel" id="phone" name="phone" >
+<p><button type="submit">Apply</button></p>
+</form>
+</body></html>

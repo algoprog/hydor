@@ -232,6 +232,13 @@ row('general', 'Check now', 'action', {
 // ---- App › Notifications ----------------------------------------------------------------------------------------------
 row('notifications', 'Notify this device', 'device', { device: { key: 'push' }, note: 'Each device turns notices on for itself (a browser or a phone).' });
 row('notifications', 'Sound', 'device', { device: { key: 'sound' }, note: 'A chime with each notice while the app is open.' });
+row('notifications', 'Cards to review', 'switch', {
+  read: rd('/api/study/settings', 'remind'),
+  write: put('/api/study/settings', (v) => ({ remind: v })),
+  note: 'A notice once a day, at the hour below, when at least 5 cards wait; it never comes after a review that day. The cards themselves stay with the person.',
+});
+row('notifications', 'Reminder hour', 'number', { range: { min: 0, max: 23 }, read: rd('/api/study/settings', 'hour'), write: put('/api/study/settings', (v) => ({ hour: v })) });
+row('notifications', 'New cards a day', 'number', { range: { min: 0, max: 200 }, read: rd('/api/study/settings', 'newPerDay'), write: put('/api/study/settings', (v) => ({ newPerDay: v })) });
 row('notifications', 'Send a test', 'action', {
   act: {
     run: async (api) => {
@@ -554,7 +561,7 @@ row('browser', 'Remember what pages say', 'page', { note: 'Set on the Browser pa
 row('browser', 'Passkeys', 'page', { note: 'It says what passkeys can use on this computer; there is nothing to set.' });
 row('browser', 'Keep the vault’s key in the system’s key store', 'page', { note: 'Turned on or off in the desktop app’s Settings → Browser → Passwords, which asks first.' });
 row('browser', 'Recovery key', 'page', { note: 'Saved from the desktop app’s Settings → Browser → Passwords, to a file you choose; hydor vault recover uses it.' });
-row('browser', 'Browser settings', 'page', { note: 'The Browser page’s home page, search engine, search results, ad blocker, sleeping tabs, the sites without the Paper chip, the AI chat sites’ switches, Remember what pages say and clearing of what it kept are set on the page.' });
+row('browser', 'Browser settings', 'page', { note: 'The Browser page’s home page, search engine, search results, ad blocker, sleeping tabs, the sites without the Paper chip, the AI chat sites’ switches, Remember what pages say or the Fill this form chip and clearing of what it kept are set on the page.' });
 row('browser', 'Sites', 'list', {
   items: 'allow:<site> (only these) and block:<site> (never these), such as allow:example.com',
   check: (v) => {

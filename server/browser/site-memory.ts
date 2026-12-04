@@ -1,7 +1,8 @@
-// The per-site switches of what the browser remembers and adds (the key-value store's `browser.site-memory`): a host's entry
-// says what is on there. The AI chat sites' two switches, Keep my chats and Add what Hydor knows (both off until turned on),
-// and `read`, whether the pages of a site are remembered (Remember what this site's pages say): off when false, and on over
-// the never list when true, which is how a shipped site is overridden. A host's entry goes with its cookies and site data.
+// The per-site switches of what the browser remembers, adds and offers (the key-value store's `browser.site-memory`, by host
+// without www): a host's entry says what you changed there. The AI chat sites have two, Keep my chats and Add what Hydor
+// knows, both off until turned on; Fill this form has `forms`: false takes its chip off a site; and `read` says whether the
+// pages of a site are remembered (Remember what this site's pages say): off when false, and on over the never list when true,
+// which is how a shipped site is overridden. A host's entry goes with its cookies and site data.
 import { kvGet, kvSet, type DB } from '../db.ts';
 
 export interface AiSwitches {
@@ -13,6 +14,7 @@ export interface SiteMemory {
   ai?: Partial<AiSwitches>;
   /** The site's pages are remembered (true: even when the never list has the site) or not (false). Left out: as the never list says. */
   read?: boolean;
+  forms?: false;
 }
 
 const KEY = 'browser.site-memory';
@@ -83,6 +85,19 @@ export const readSwitches = (db: DB): { host: string; on: boolean }[] =>
     .filter(([, m]) => typeof m.read === 'boolean')
     .map(([host, m]) => ({ host, on: m.read === true }))
     .sort((a, b) => a.host.localeCompare(b.host));
+
+/** The sites without the Fill this form chip. */
+export const formsOff = (db: DB): string[] => Object.entries(allSiteMemory(db)).filter(([, v]) => v.forms === false).map(([host]) => host).sort();
+
+export function setFormsHere(db: DB, host: string, on: boolean) {
+  const all = allSiteMemory(db);
+  const mine: SiteMemory = { ...all[host] };
+  if (on) delete mine.forms;
+  else mine.forms = false;
+  if (Object.keys(mine).length) all[host] = mine;
+  else delete all[host];
+  save(db, all);
+}
 
 /** A host's entry goes with its site data: the host itself, and any entry under it. */
 export function dropSiteMemory(db: DB, host: string) {

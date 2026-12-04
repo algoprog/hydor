@@ -431,10 +431,10 @@ A right click in a page opens a menu with what applies where you clicked, in the
 - With text selected: **Copy**, **Search** with your search engine for it (it opens in a new tab) and **Ask an agent about** it, which opens **Ask** beside the page with the selected words (up to 4,000 characters of them) and the page's address ready to go with your question (see [Ask beside the page](/guide/web#ask-beside-the-page)), **Translate “…”**, which shows the words translated into your language in a box (see [Translate a page](/guide/web#translate-a-page)), and **Highlight**, which marks the words on the page and keeps them (see [Highlights](/guide/web#highlights)).
 - On a result of a search engine’s page: **Never show this site** and **Show this site first** (see [Clean search results](/guide/web#clean-search-results)).
 - On a highlight of yours: **Remove highlight**.
-- On the page itself, away from a field or selected text: **Back**, **Forward** and **Reload**, and **Translate to German** (the language you translate into) and, on a page with an article, **Simpler words** (see [Simpler words](/guide/web#simpler-words)); while the page is translated or simplified, just **Show original**.
-- Always: **Bookmark this page**, **Read this page later** (on a web page), **Watch this part…** (on words or a picture, or with words selected) and **Watch this page…** (on a web page; see [Tell me when…](/guide/web#tell-me-when)), **Download everything…** (on a web page with two files or more; see [Download everything](/guide/web#download-everything)), **Check this product** (on a product’s page, outside links, fields and selected text too; see [Check a product](/guide/web#check-a-product)), **Print…** and **Inspect**, which opens the page's developer tools.
+- On the page itself, away from a field or selected text: **Back**, **Forward** and **Reload**, and **Translate to German** (the language you translate into) and, on a page with an article, **Simpler words** (see [Simpler words](/guide/web#simpler-words)); while the page is translated or simplified, just **Show original**. On a page with an article there is also **Quiz me on this page** (see [Quiz me on this page](/guide/web#quiz-me-on-this-page)).
+- Always: **Bookmark this page**, **Read this page later** (on a web page), **Watch this part…** (on words or a picture, or with words selected) and **Watch this page…** (on a web page; see [Tell me when…](/guide/web#tell-me-when)), **Download everything…** (on a web page with two files or more; see [Download everything](/guide/web#download-everything)), **Fill this form** (on a form or one of its fields; see [Fill this form](/guide/web#fill-this-form)), **Check this product** (on a product’s page, outside links, fields and selected text too; see [Check a product](/guide/web#check-a-product)), **Print…** and **Inspect**, which opens the page's developer tools.
 
-In a private tab the menu has no **Open link in private tab**, **Open link in new tab** and the other "in new tab" items open a private tab, and none of the **Ask** items (**Ask an agent about**, **Ask about this image**) are there, since agents never get a private tab. Nor is **Simpler words**. The two search-result items are not there either, since they would record a site. The [image tools](/guide/web#image-tools) are not there either.
+In a private tab the menu has no **Open link in private tab**, **Open link in new tab** and the other "in new tab" items open a private tab, and none of the **Ask** items (**Ask an agent about**, **Ask about this image**) are there, since agents never get a private tab. Nor are **Simpler words**, **Quiz me on this page** and **Fill this form**. The two search-result items are not there either, since they would record a site. The [image tools](/guide/web#image-tools) are not there either.
 
 **Save image to** *a project* reads the picture with the tab's own sign-ins, so a picture behind a login works, and keeps it in the project (and folder) picked beside **Save** (in its **Files**, with the page as the place it came from), or with no project. A note says "Saved to Thesis’s files" (or "Picture saved"), with **Open** (or "That picture is saved already" when you kept it before). It keeps PNG, JPEG, WebP, GIF and AVIF pictures of up to 50 MB; a bitmap or an icon becomes a PNG, and other kinds, such as SVG, are refused. The picture needs an http, https, data or blob address. Agents can read what a project keeps, so keep a picture there only when you are fine with that. **Ask about this image** reads the picture the same way and opens **Ask** beside the page with it ready to go with your question, together with a copy of the page.
 
@@ -457,6 +457,30 @@ Under a new picture are **Copy**, **Save to a project** (the project and folder 
 
 **What stays private.** Reading text, removing a background and making a picture larger happen on this computer, and no image model online is ever used for them. The picture waits in a temporary folder, which is cleared when you close the column or after ten minutes. Private tabs do not have these items, and agents can't use them.
 
+### Fill this form
+
+On a page with a form, your browser can answer its questions from what you already have: your profile ([Your profile](/settings?s=memory&find=Your%20profile)), your notes, and the documents of a project, such as your CV. It types the answers into the page for you to read over. **It never submits anything**: it presses no button, no link and no Enter, and while it types, the page’s own code can’t send the form either. Sending it is yours.
+
+**Start it** by right-clicking the form or one of its fields and picking **Fill this form**, or with the **Fill this form** chip in the address bar. The chip shows on a page with a long form (10 empty fields or more, a required long-answer box counting as three), and never on a sign-in, search or checkout form. It is one of the page’s chips at the end of the address box, of which at most two show.
+
+A column opens beside the page with the form’s questions. At its foot:
+
+- **Sources**: tick **Profile**, **Notes** and **Documents**, and pick whose documents (a project’s, or **Shared documents**). Notes are those about you, and the picked project’s.
+- **Replace what is there**, shown when some fields already hold something: they are left as they are unless you turn it on.
+- A line saying what goes where, such as “These questions and the parts of your profile, notes and documents that fit them go to Claude Haiku (online). Nothing else on the page does.” The model is the [helper model](/guide/agents-models#choose-the-helper-model). **What goes** shows exactly what Hydor sends: the instructions, the questions (their words, headings and choices) and the parts of your things picked for them. The page’s address, its other words and what its fields already hold are not sent, and anything kept in the vault is taken out of your things first. The program that carries the call (Claude Code, say) adds details of its own, such as the date and your account’s email address.
+- **Fill** asks the model once and types the answers.
+
+Each question then shows its answer and where it came from, with the words it rests on (“From your profile: …”, “From CV.pdf, page 1: …”); **Open** shows that source. **Change** (or **Write it**) types an answer of your own, and the button at the right of a question (**Show on the page**) scrolls the page to its field. On the page, each field gets a small mark: a blue dot for an answer taken from your things, a pen for one written from them (read it with care), a grey dot for one you typed in the column, a ? on an unverified one, and a dashed outline on what is left to you. Click a mark to find its question. **Done** closes the column and takes the marks away; read the page over, then send it yourself.
+
+- **Unverified**: an answer whose words are not found in the source it names, or with a number, date, email address, phone number or web address the source doesn’t have, is not typed. It shows with **Use it**, if you want it anyway.
+- **Needs you**: some questions are never answered for you, whatever you have written: agreeing, consenting and certifying boxes, checks that you are human, passwords, codes and security questions, payment and card details, identity and bank numbers (passport, national ID, tax, licence, health insurance, IBAN), questions about who you are (gender, age, date of birth, nationality, race, religion, marital status, sexual orientation), work authorization and visa sponsorship, disability, veteran status, criminal and immigration records, salary, notice period and start date. Files are yours to attach, fields drawn by a site’s own code are yours to fill, and a question your things don’t answer stays empty.
+- **A long form** (more than 15 questions to answer, or a long-answer box) takes an agent session to answer in full, which is not here yet. **Use the quick model on the first 15 questions** answers those (the button says how many) and leaves the rest to you.
+- If the page changes while the column is open, or you switch tabs, it says so, with **Read the form again**.
+
+**Turn the chip off for a site** with **Not on this site** at the foot of the column, or the switch **Offer Fill this form on this site** under [the padlock](/guide/web#the-padlock); [Browser settings → Forms](/browser?panel=settings) lists those sites. The right-click item stays. Deleting a site’s cookies and site data forgets its switch.
+
+There is no chip and no menu item in a [private tab](/guide/web#private-tabs). It is the desktop app’s own browser only, and agents can’t use it or see what it reads.
+
 ### Private tabs
 
 A private tab is a tab that forgets. Open one with **Ctrl+Shift+N** (**⇧⌘N** on a Mac), **Menu** (⋯) → **New private tab**, **New private tab** at the end of the **Private** section in the tab column, or [/browser?private=1](/browser?private=1) (add `&url=https://example.com` to open that address in it). On a link, right-click → **Open link in private tab**; in a private tab itself that item is not there, and **Open link in new tab** opens a private tab (so do the other "in new tab" items, **Search** for selected words, and **Alt+Enter** in the address bar).
@@ -476,7 +500,7 @@ What a private tab keeps apart, and forgets:
 - What you ask for is still kept: **bookmarks**, **Read later**, **highlights**, and **Save** (to a project). These stay after the private tab is gone, and show the page, so ask for them only when you are fine with that.
 - **Translating** works in a private tab as in any tab, so the page's words go to the helper model (see [Translate a page](/guide/web#translate-a-page)); leave a private page untranslated if that matters.
 - A private tab can't be put in a group, and **Group my tabs with AI** never counts or sends it.
-- **Nothing of it is read for you.** [Simpler words](/guide/web#simpler-words), **Explain hard words** and [Paper mode](/guide/web#paper-mode) are not offered there.
+- **Nothing of it is read for you.** [Simpler words](/guide/web#simpler-words), **Explain hard words**, [Quiz me on this page](/guide/web#quiz-me-on-this-page) and [Paper mode](/guide/web#paper-mode) are not offered there.
 - A private tab can't be [watched](/guide/web#tell-me-when) or [checked as a product](/guide/web#check-a-product), and no price is recorded from it.
 - [Change this site…](/guide/web#change-this-site) is not offered there, and no map of its pages is taken; the tweaks you kept still apply.
 - [Download everything](/guide/web#download-everything) is not offered there: it keeps a record of what it downloads.
@@ -534,9 +558,10 @@ While reader view is on, **Aa** (**Reader view style**) opens how the article lo
 - Under **Text**:
   - **Easy to read**: letters a little apart and words further apart, taller lines, a narrower column, paragraphs well apart, left-aligned, and italics shown in bold.
   - **Reading ruler** (**Off** or **Band**): a band one line tall; the rest of the column is dimmed. It follows the pointer, **↑** and **↓** move it a line, and it follows the end of a selection, so a keyboard’s text cursor moves it too.
+  - **Quiz me**, below the others: opens [Quiz me on this page](/guide/web#quiz-me-on-this-page) beside the page.
   - **Explain hard words**: the helper model picks up to 25 words and phrases of the article that may be new to you, and each gets a dotted underline. Click one, or move to it and press **Enter**, for a sentence on what it means; **Esc** closes it. It is for the tab you turn it on in.
 
-**Text size**, **Colours**, **Font**, **Easy to read** and **Reading ruler** show at once and are kept for every article. The arrow keys, **Page Down** and **Space** scroll the article (with the ruler on, **↑** and **↓** move the ruler). Nothing leaves the tab unless you press **Simpler words** or turn on **Explain hard words**: those send the article’s text to the helper model; the rest is made where the page is, with no agent or model.
+**Text size**, **Colours**, **Font**, **Easy to read** and **Reading ruler** show at once and are kept for every article. The arrow keys, **Page Down** and **Space** scroll the article (with the ruler on, **↑** and **↓** move the ruler). Nothing leaves the tab unless you press **Simpler words** or **Quiz me** or turn on **Explain hard words**: those send the article’s text to the helper model; the rest is made where the page is, with no agent or model.
 
 ### Paper mode
 
@@ -643,6 +668,36 @@ There is no score or grade, and no seller is called fake. At the foot: the links
 
 A check takes from a quarter of a minute to a couple of minutes, most of it the model writing. Its result is kept 7 days on this computer: pressing again shows it without new searches, **Check again** at its top runs it anew, and [clearing your history](/guide/web#history) or **Forget this product** removes it.
 
+### Quiz me on this page
+
+On a page that has an article (or a YouTube video, see below), right-click and choose **Quiz me on this page**, or open **Aa** in [reader view](/guide/web#reader-view) and press **Quiz me** at its foot. A column opens beside the page. It is for your own browser in the desktop app, never a [private tab](/guide/web#private-tabs).
+
+The first line says where the words go: **The article’s text went to** the [helper model](/settings?s=models&find=Helper%20model), such as Claude Haiku. Up to 12,000 characters are read in one call, and a longer article in up to three (36,000 characters in all; the column says when the end of a long page was left out). The model makes up to 10 **cards** (a question and its answer, or a sentence with a gap) and **5 questions** with four choices, each with the passage it came from. An item whose quoted words are not in that passage is dropped, and the column says how many ("1 left out: their quote is not on the page"), so nothing in the list is something the page did not say.
+
+- **The cards**: each is ticked. Untick one you do not want, **Edit** its question or its answer, open **From the page** to read the passage with its quote in bold, or press **Show in page**, which marks the passage on the page for a few seconds (nothing is kept).
+- **Add to deck**: pick a deck, or **New deck**, named after the page and in a **Project** if you choose one. The deck you last used for a site is picked next time. A card whose question a deck has already is not added twice. After your first deck, a line under the cards offers **Remind me**, which turns on the reminder below. Then **Open Study** goes to [Study](/guide/web#study).
+- **Take the quiz**: the five questions, one at a time, with **Check** and the reason after each. A question you missed has **Add as a card**, which puts it in the deck as a card.
+- **Make them again** asks the model once more and throws away what the column showed.
+
+**A YouTube video.** On a YouTube watch page the same right-click item reads the video’s captions in place of an article, and the first line says **The video’s captions went to** the model. To read them it presses the page’s own **Show transcript** button, waits up to three seconds, reads the lines and closes the panel again; nothing else on the page is pressed. The captions are cut into windows of about 45 seconds, and each card and question shows the moment its window starts, next to **From the page** (1:23). There is no **Show in page** for a video, and in [Study](/guide/web#study) **Open the page** opens the video at that second. A video with no transcript says “This video has no captions to read”.
+
+**Make cards from highlights.** In the [Highlights](/guide/web#highlights) column, **Make cards** makes cards from this page’s highlights, from the words you marked and the notes you wrote (up to 40 highlights and 12,000 characters, in one call); in the list of all your highlights, each page’s group has it too. Under the button, a line says whose words go to which model before you press it. The card’s passage is the highlight itself.
+
+**What is sent, and only when you press.** The article’s text (or the words and notes of the highlights you picked) goes to the helper model, and nothing else: not the page’s address, your sign-ins or your history. Cards stay on this computer. **Settings → Notifications → Study** has the reminder and how many new cards the page shows a day. Agents are refused the routes of Quiz me and of Study.
+
+### Study
+
+[Study](/study) is where the cards you kept wait. It has no place in the rail: reach it from **Open Study** in the Quiz column, the search box (Ctrl+K, type “Study”), or the reminder. On a phone it is the same page, one card to a screen.
+
+- **Decks**: each shows its cards and how many are to review, with **Review**, a pencil to rename it and a bin to delete it with its cards. Press a deck to see its cards, to find one by its words, to edit its question or answer, or to delete it. **Review N cards** at the top reviews every deck.
+- **Review**: the question; **Show answer** (**Space** or **Enter**); then the answer, the passage it came from and **Open the page**, which opens the page in your browser with the passage marked. Then say how well you knew it: **Again**, **Hard**, **Good** or **Easy** (**1**, **2**, **3**, **4**). The card comes back when you are about to forget it: a new card is seen again in a minute or ten, and then after days, then weeks. A card you got wrong comes back in the same sitting. **Stop for now** leaves the rest for later.
+- **How it is scheduled.** The schedule is FSRS-6, the scheduler behind Anki’s newer mode, written into the app and held to its reference by a test; it aims at remembering 90 % of what comes due. It is worked out on your computer, so a computer and a phone that use it share one schedule.
+- **New cards a day**: 10 at first, the most new cards the page shows each day (**Settings → Notifications → Study → New cards a day**). Cards that are due are always shown.
+
+**The reminder.** Off at first. Turn on [**Cards to review**](/settings?s=notifications&find=Cards%20to%20review) and the app sends one note a day, at the hour you pick, when at least 5 cards are due or new, and none if you have reviewed that day. It carries a count, never a card’s words, goes to your phone and the desktop app’s notifications, and opens Study.
+
+Your decks, cards and reviews are in the app’s own database on this computer. They are not memory notes or knowledge documents, **Clear browsing data** does not clear them, and agents are refused their routes: what you study shows what you read.
+
 ### AI chat sites
 
 On [ChatGPT](https://chatgpt.com), [Claude](https://claude.ai) and [Gemini](https://gemini.google.com), your own browser can keep your conversations on this computer and put what Hydor knows about you into a message. Both are off until you turn them on for that site: in the site's [padlock](/guide/web#the-padlock), or in [Browser settings](/browser?panel=settings) → **AI sites**. Neither runs in a [private tab](/guide/web#private-tabs), and nothing is ever sent for you.
@@ -718,8 +773,9 @@ Off at first. Turn it on in [Browser settings](/browser?panel=settings) → **Pa
   - **Remember what pages say** (off at first): keeps the words of the pages you read, so the address bar and the search box find a page by what it said (see [Remember what pages say](/guide/web#remember-what-pages-say)). While it is on, under it: **What is kept** (pages, passages and size) with **Forget all page text**, **Sites never remembered** (the kinds the app lists, your own sites with a × and a box to add one) and **Sites with a switch of their own**, each with a × to go back to what the list says.
   - **Sites without the Paper chip**: the sites you picked **Never on this site** for, with a × to offer [Paper mode](/guide/web#paper-mode) there again.
   - **Let sites play sound by themselves** (off at first): off, a page's sound waits until you click or type in it, while videos without sound still play; on, a page may start its sound at once, as it does in older browsers. It applies to tabs opened after you change it.
+- **Forms**: **Sites without the Fill this form chip**, the sites you turned [Fill this form](/guide/web#fill-this-form)’s chip off for, each with a × to offer it there again.
 - **AI sites** (see [AI chat sites](/guide/web#ai-chat-sites)): for ChatGPT, Claude and Gemini, **Keep my chats** and **Add what Hydor knows** (both off at first), and **Most characters put into a message** (1,200 at first).
-- **Clear browsing data**: tick **Browsing history**, **Cookies and site data** (you are signed out of sites), **Cached files** and **AI chats** (not ticked at first), pick a time range (**Last hour**, **Last 24 hours**, **Last 7 days** or **All time**) and press **Clear data**. The time range is for the history (and the list of downloads kept with it) and the AI chats (those that changed in it): cookies, site data and cached files are always cleared for all time.
+- **Clear browsing data**: tick **Browsing history**, **Cookies and site data** (you are signed out of sites), **Cached files** and **AI chats** (not ticked at first), pick a time range (**Last hour**, **Last 24 hours**, **Last 7 days** or **All time**) and press **Clear data**. The time range is for the history (and the list of downloads kept with it) and the AI chats (those that changed in it): cookies, site data and cached files are always cleared for all time. Clearing cookies and site data also forgets the sites without the Fill this form chip.
 
 ### Block ads and trackers
 
@@ -789,6 +845,7 @@ The padlock at the start of the address bar shows whether the connection to the 
 - **Change this site…**, to hide or restyle parts of the site’s pages in your own words (see [Change this site](/guide/web#change-this-site)), and under it each change you kept for the site, with its switch and its menu.
 - **Tweaks on this site**, a switch that shows while **Run site tweaks** is on and the site has changes of its own (yours, or, on a search engine’s site, those of [clean search results](/guide/web#clean-search-results) while it hides or moves something there): turn it off to show the site as it sends it.
 - **Never put this site to sleep**, a switch that shows while [Put unused tabs to sleep](/guide/web#sleeping-tabs) is on.
+- **Offer Fill this form on this site**, a switch that shows on a page with a long form, and on a site you turned it off for (see [Fill this form](/guide/web#fill-this-form)).
 - On ChatGPT, Claude and Gemini, the site's two switches, **Keep my chats** and **Add what Hydor knows** (see [AI chat sites](/guide/web#ai-chat-sites)).
 - **Remember what this site's pages say**, a switch on a website that is not in a private tab (see [Remember what pages say](/guide/web#remember-what-pages-say)). A site on the list of kinds never remembered (mail, banking…) has it off, with a line saying so, until you turn it on; local addresses and AI chat sites cannot be turned on.
 - **Cookies and site data**, with **Delete**. It asks first ("Delete the cookies and site data of example.com? You’ll be signed out of it."); pressing **Delete** removes the cookies and stored site data of that site, its subdomains too (for `mail.example.com`, those of example.com), from this tab's own sign-ins (a private tab's are its own), and loads the page again. A note says what was deleted. Cached files stay: **Clear browsing data** in the browser's settings clears those, and everything of every site.
@@ -1153,7 +1210,14 @@ Stopping ends what the agent is doing and takes back every session's allowance: 
 - "How do I copy the words out of a picture on a web page?" (right-click it → **Copy text in image**; it is read on this computer)
 - "Can you take the background out of a picture I see on a site?" (right-click it → **Remove background**, yours to do in your browser; an agent can do it for a file in its session)
 - "How do I see whether this product is cheaper elsewhere, and what owners say about it?" (right-click the product’s page → **Check this product**, yours to press in your browser; agents can’t run it, and it sends the product’s name and numbers to your search provider and passages to the helper model)
+- "Make cards and a quiz from this article so I remember it." (right-click the page → **Quiz me on this page**, yours to press in your browser; agents can’t run it, and it sends the article’s text to the helper model)
+- "Make flashcards from my highlights on this page." (**Make cards** in the **Highlights** column; the words and notes of the highlights go to the helper model)
+- "Where do I review my cards, and how often will they come back?" ([Study](/study): **Review**; FSRS brings each card back when you are about to forget it)
+- "Remind me when I have cards to review." (**Settings → Notifications → Study → Cards to review**, then the hour; one note a day at most, and only with 5 cards or more waiting)
 - "Show web pages dark, except one site." (**Menu** → **Dark pages**, then that site's padlock → **Dark pages on this site**)
+- "Can you fill in this job application from my CV?" (right-click the form → **Fill this form**; it answers from your profile, notes and documents, never submits, and leaves consent, identity numbers, salary and the like to you)
+- "What does Fill this form send, and to which model?" (**What goes** in its column shows it exactly)
+- "Stop offering Fill this form on this site." (**Not on this site** in its column, or the padlock → **Offer Fill this form on this site**)
 - "How do I download all the PDFs linked on this page at once?" (right-click the page → **Download everything…**, leave only **PDF** on, then **Download**)
 - "How do I get only the big photos from a gallery page?" (**Download everything**, then **Minimum** under **Picture width** and **Picture height**; **Include unknown sizes** keeps the ones not measured)
 - "How do I save a whole web page as a picture or a PDF?" (**Menu** → **Screenshot or PDF** → **Screenshot of the whole page** or **Save as PDF…**; both go to Downloads)

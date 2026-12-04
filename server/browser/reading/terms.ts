@@ -72,7 +72,8 @@ export function placedTerms(list: Term[], passages: Passage[]): (Term & { passag
   return out.sort((a, b) => a.at - b.at);
 }
 
-const articleScript = `(() => { var r = globalThis.__hydorReader; var b = r && r.host && r.host.isConnected ? r.root.querySelector('.body') : null; return b ? b.innerHTML : null; })()`;
+/** The article reader view shows, as HTML, or null when it is not shown. */
+export const articleScript = `(() => { var r = globalThis.__hydorReader; var b = r && r.host && r.host.isConnected ? r.root.querySelector('.body') : null; return b ? b.innerHTML : null; })()`;
 
 export class HardWords {
   /** What was answered, by tab and the words asked about. */

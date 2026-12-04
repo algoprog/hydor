@@ -43,6 +43,9 @@ Você não precisa saber onde fica uma opção: digite o que quer na caixa de bu
 - [**Notificar este dispositivo**](/settings?s=notifications&find=Notify%20this%20device): Um aviso quando uma sessão termina, falha ou precisa da sua resposta, mesmo com o app fechado.
 - [**Som**](/settings?s=notifications&find=Sound): Um toque curto a cada aviso enquanto o app está aberto.
 - [**Enviar um teste**](/settings?s=notifications&find=Send%20a%20test): Enviar um aviso para este dispositivo agora.
+- [**Cartões para revisar**](/settings?s=notifications&find=Cards%20to%20review): Um aviso por dia, na sua hora, quando houver pelo menos 5 cartões esperando na página Estudo.
+- [**Hora do lembrete**](/settings?s=notifications&find=Reminder%20hour): A hora do dia em que o lembrete de cartões pode chegar.
+- [**Novos cartões por dia**](/settings?s=notifications&find=New%20cards%20a%20day): O máximo de cartões novos que a página Estudo mostra a cada dia.
 
 ### Usar no celular
 
@@ -239,7 +242,7 @@ Você não precisa saber onde fica uma opção: digite o que quer na caixa de bu
 - [**Chaves de acesso**](/settings?s=browser&find=Passkeys): O que as chaves de acesso podem usar aqui: chaves de segurança, Windows Hello; o Touch ID está desativado.
 - [**Guardar a chave do cofre no repositório de chaves do sistema**](/settings?s=browser&find=Keep%20the%20vault%E2%80%99s%20key%20in%20the%20system%E2%80%99s%20key%20store): Se a chave do cofre está no armazenamento de chaves do sistema ou em um arquivo ao lado do banco de dados.
 - [**Chave de recuperação**](/settings?s=browser&find=Recovery%20key): Um arquivo que abre seu cofre se o armazenamento de chaves perder a chave dele.
-- [**Configurações do navegador**](/settings?s=browser&find=Browser%20settings): Página inicial, mecanismo de busca, atalhos de busca, resultados de busca (sites para ocultar ou mostrar primeiro, visões gerais de IA, resultados patrocinados), ajustes de sites (suas mudanças na aparência dos sites), zoom da página, verificação ortográfica, tradução, páginas escuras, colocar abas não usadas em repouso, os sites sem o chip Artigo, bloqueador de anúncios com suas listas de filtros, idiomas e sites em que anúncios são permitidos, os sites de chat com IA (Manter minhas conversas e Adicionar o que o Hydor sabe no ChatGPT, Claude e Gemini), histórico e limpeza do que ele guardou, Lembrar o que as páginas dizem.
+- [**Configurações do navegador**](/settings?s=browser&find=Browser%20settings): Página inicial, mecanismo de busca, atalhos de busca, resultados de busca (sites para ocultar ou mostrar primeiro, visões gerais de IA, resultados patrocinados), ajustes de sites (suas mudanças na aparência dos sites), zoom da página, verificação ortográfica, tradução, páginas escuras, suspender abas não usadas, os sites sem o chip Paper ou o chip Fill this form, bloqueador de anúncios com suas listas de filtros, idiomas e sites onde anúncios são permitidos, os sites de chat com IA (Manter minhas conversas e Adicionar o que o Hydor sabe no ChatGPT, Claude e Gemini), histórico e limpeza do que ele guardou, Lembrar o que as páginas dizem.
 
 ### Uso do computador
 

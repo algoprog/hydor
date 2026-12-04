@@ -2,7 +2,7 @@
 // line, and the status before the detail.
 import type { NotifyEvent } from './types.ts';
 
-export const NOTICE_VERB: Record<NotifyEvent['kind'], string> = { done: 'Finished', waiting: 'Needs you', failed: 'Failed' };
+export const NOTICE_VERB: Record<NotifyEvent['kind'], string> = { done: 'Finished', waiting: 'Needs you', failed: 'Failed', study: 'Cards to review' };
 
 /** A long title (sessions are named after their first message) cut at a word, with an ellipsis. */
 export function shortTitle(title: string, max = 60): string {
@@ -15,7 +15,8 @@ export function shortTitle(title: string, max = 60): string {
 
 /** The status, then what there is to say about it; a notice that already says what it needs stands alone. */
 export function noticeLine(n: { kind: NotifyEvent['kind']; body?: string }): { status: string; detail?: string } {
-  if (n.kind === 'waiting') return { status: n.body || NOTICE_VERB.waiting };
+  // A notice that already says what it needs stands alone: a question's, and the reminder's count of cards.
+  if (n.kind === 'waiting' || n.kind === 'study') return { status: n.body || NOTICE_VERB[n.kind] };
   const status = NOTICE_VERB[n.kind];
   return { status, detail: n.body && n.body !== status ? n.body : undefined };
 }

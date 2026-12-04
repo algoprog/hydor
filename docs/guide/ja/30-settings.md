@@ -43,6 +43,9 @@
 - [**この端末に通知**](/settings?s=notifications&find=Notify%20this%20device)：セッションの完了、失敗、回答待ちをお知らせします。アプリを閉じていても届きます。
 - [**音声**](/settings?s=notifications&find=Sound)：アプリを開いている間、通知のたびに短いチャイムを鳴らします。
 - [**テストを送信**](/settings?s=notifications&find=Send%20a%20test)：このデバイスに今すぐ通知を送信。
+- [**復習するカード**](/settings?s=notifications&find=Cards%20to%20review)：スタディページに5枚以上のカードがたまっているとき、指定した時刻に1日1回通知します。
+- [**リマインダーの時刻**](/settings?s=notifications&find=Reminder%20hour)：カードのリマインダーを届ける時刻。
+- [**1日の新しいカード**](/settings?s=notifications&find=New%20cards%20a%20day)：スタディページで1日に表示する新しいカードの上限。
 
 ### スマートフォンで使う
 
@@ -239,7 +242,7 @@
 - [**パスキー**](/settings?s=browser&find=Passkeys)：ここでパスキーに使えるもの：セキュリティキー、Windows Hello。Touch IDはオフです。
 - [**保管庫のキーをシステムのキーストアに保管**](/settings?s=browser&find=Keep%20the%20vault%E2%80%99s%20key%20in%20the%20system%E2%80%99s%20key%20store)：保管庫のキーがシステムのキーストアにあるか、データベースの隣のファイルにあるか。
 - [**復旧キー**](/settings?s=browser&find=Recovery%20key)：キーストアでキーが失われた場合に保管庫を開くためのファイル。
-- [**ブラウザの設定**](/settings?s=browser&find=Browser%20settings)：ホームページ、検索エンジン、検索ショートカット、検索結果（非表示にするサイトや先に表示するサイト、AIによる概要、スポンサー結果）、サイトの調整（サイトの見た目への変更）、ページのズーム、スペルチェック、翻訳、ダークページ、使っていないタブのスリープ、論文チップを出さないサイト、フィルタリストを含む広告ブロック、広告を許可する言語とサイト、AIチャットサイト（ChatGPT、Claude、Geminiでの「チャットを保持」と「Hydorが知っていることを追加」）、履歴と保存内容の消去、ページの内容を記憶。
+- [**ブラウザの設定**](/settings?s=browser&find=Browser%20settings)：ホームページ、検索エンジン、検索ショートカット、検索結果（非表示または優先表示するサイト、AIによる概要、スポンサー結果）、サイト調整（サイトの見た目への変更）、ページのズーム、スペルチェック、翻訳、ダークページ、未使用タブのスリープ、「論文」チップや「このフォームに入力」チップを表示しないサイト、フィルタリストを使った広告ブロック、言語と広告を許可するサイト、AIチャットサイト（ChatGPT、Claude、Geminiでの「チャットを保存」と「Hydorが知っていることを追加」）、履歴と保存データの消去、ページの内容を記憶。
 
 ### コンピューターの操作
 

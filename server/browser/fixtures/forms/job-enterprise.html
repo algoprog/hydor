@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>My Information</title>
+<style>body{font-family:sans-serif;margin:24px;max-width:640px}label,.row{display:block;margin:10px 0}fieldset{margin:12px 0}input[type=text],input[type=email],input[type=tel],input[type=url],input[type=date],input[type=number],textarea,select{display:block;width:360px}</style></head>
+<body>
+<h1>My Information</h1><form action="/send" method="post">
+<fieldset><legend>Legal Name</legend><label for="given">Given Name(s)</label><input type="text" id="given" name="given" ><label for="family">Family Name</label><input type="text" id="family" name="family" ></fieldset>
+<fieldset><legend>Address</legend><label for="country">Country</label><select id="country" name="country" autocomplete="country-name"><option value="">Select…</option><option>Austria</option><option>Belgium</option><option>Bulgaria</option><option>Croatia</option><option>Cyprus</option><option>Czechia</option><option>Denmark</option><option>Estonia</option><option>Finland</option><option>France</option><option>Germany</option><option>Greece</option><option>Hungary</option><option>Iceland</option><option>Ireland</option><option>Italy</option><option>Latvia</option><option>Liechtenstein</option><option>Lithuania</option><option>Luxembourg</option><option>Malta</option><option>Netherlands</option><option>Norway</option><option>Poland</option><option>Portugal</option><option>Romania</option><option>Slovakia</option><option>Slovenia</option><option>Spain</option><option>Sweden</option><option>Switzerland</option><option>United Kingdom</option><option>United States</option><option>Canada</option><option>Japan</option><option>China</option><option>India</option><option>Brazil</option><option>Argentina</option><option>Australia</option><option>New Zealand</option><option>South Africa</option><option>Turkey</option><option>Serbia</option><option>Albania</option></select><label for="line1">Address Line 1</label><input type="text" id="line1" name="line1" ><label for="city">City</label><input type="text" id="city" name="city" ><label for="postal">Postal Code</label><input type="text" id="postal" name="postal" ></fieldset>
+<label for="phone">Phone Number</label><input type="tel" id="phone" name="phone" >
+<label for="education">Highest level of education</label><select id="education" name="education" ><option value="">Select…</option><option>High school diploma</option><option>Bachelor’s degree</option><option>Master’s degree</option><option>Doctorate</option></select>
+<label for="school">School or university</label><input type="text" id="school" name="school" >
+<label for="field">Field of study</label><input type="text" id="field" name="field" >
+<label for="gradyear">Year of graduation</label><input type="number" id="gradyear" name="gradyear" min="1950" max="2035">
+<label for="disability">Do you have a disability?</label><select id="disability" name="disability" ><option value="">Select…</option><option>Yes</option><option>No</option><option>Prefer not to answer</option></select>
+<fieldset><legend>Are you Hispanic or Latino?</legend><label><input type="radio" name="hispanic" value="0" > Yes</label><label><input type="radio" name="hispanic" value="1" > No</label></fieldset>
+<p><button type="submit">Save and Continue</button></p><p><button type="button">Back</button></p>
+</form>
+</body></html>

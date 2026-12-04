@@ -384,7 +384,7 @@ agents that speak ACP and take MCP servers.
     question, its conversation right there, **Open as a session**), or Do, to have an agent work in the page (see
     **Hand a page to an agent**); an agent's conversation while you watch its tab; or **History**, **Downloads**,
     **Bookmarks**, **Read later**, **AI chats**, **Watches**, **Import bookmarks and history**, **Highlights**, **Extensions**, **Site permissions**, **Settings**,
-    **Keyboard shortcuts** (the keys the browser answers, by group) or **Download everything**, still open by `?panel=`. A sheet over the page in a narrow window.
+    **Fill this form** (below), **Keyboard shortcuts** (the keys the browser answers, by group) or **Download everything**, still open by `?panel=`. A sheet over the page in a narrow window.
   - **Split view**: two of your tabs side by side with a divider you drag (or move with ← →; a double-click centres it),
     opened from a tab's menu or by dragging a tab to the page's edge; the side you click into is the one the address bar,
     find, zoom and the keys follow. **Watch beside this page** (Agents at work) shows an agent's tab next to yours. The
@@ -513,7 +513,7 @@ agents that speak ACP and take MCP servers.
     `/browser?private=1`): a purple **Private** section in the tab column and a **Private** chip in the address bar.
     Their sign-ins, cookies, site data and cache are kept apart, in memory, and forgotten when the last private tab
     closes or the app quits; their pages are not kept in history, in **Recently closed** or among the tabs that open
-    again at the next start; their downloads are saved but not listed in the Downloads panel; **Download everything** is not offered; extensions
+    again at the next start; their downloads are saved but not listed in the Downloads panel; **Download everything** and **Fill this form** are not offered; extensions
     do not run in them; a site's permission answers are asked again and forgotten; bookmarks, Read later, highlights and Save
     still keep what you ask for. They can't be grouped, and agents never get them: no **Ask**
     or Ask items in the right-click menu, and the server refuses a copy of their page.
@@ -534,7 +534,23 @@ agents that speak ACP and take MCP servers.
     font (**Serif**, **Sans**), **Easy to read** (spaced letters and words, taller lines, a narrower column) and a **Reading
     ruler**, kept for every article, **Simpler words** for the article and **Explain hard words** (up to 25 terms get a
     dotted underline and a one-sentence explanation); also **Menu** → **Reader view**. Nothing leaves the tab unless you
-    press **Simpler words** or turn on **Explain hard words**.
+    press **Simpler words** or **Quiz me** or turn on **Explain hard words**.
+  - **Quiz me on this page**: right-click an article (or **Quiz me** under **Aa** in reader view) and a column opens beside
+    the page with up to 10 cards (a question and its answer, or a sentence with a gap) and 5 multiple-choice questions made
+    by the helper model, each with the passage it came from; an item whose quoted words are not in that passage is dropped,
+    and the column says how many. Untick, edit, see the passage with **From the page** or mark it on the page with **Show in
+    page**; **Add to deck** (the deck last used for the site, or a new one, in a project if you like); **Take the quiz**,
+    where a missed question has **Add as a card**. **Make cards** in the Highlights column and list does the same from your
+    highlights and notes. On a YouTube video the same item reads its captions (the page's own **Show transcript** button is
+    pressed and the panel closed again; a video with none says so), each item shows the moment it comes from, and **Open the
+    page** in Study opens the video at that second. The article's text, the captions (or those words) go to the helper model
+    only when you press, never from a private tab; the cards stay on this computer and agents are refused them.
+  - **Study** (`/study`, with no place in the rail; reached from the column, the search box and the reminder): decks with
+    their cards to rename, edit and delete, and review: **Show answer**, then **Again**, **Hard**, **Good** or **Easy**
+    (keys 1–4), scheduled by FSRS-6 (written into the app and held to its reference by a test), with **Open the page**
+    marking the passage. On a phone one card fills the screen. **Settings → Notifications → Study**: **Cards to review**
+    (a note once a day, at your hour, when at least 5 cards wait and none was reviewed that day; off at first) and **New
+    cards a day** (10).
   - **Paper mode**: a **Paper** chip on a page that is a paper (arXiv, ACL Anthology, OpenReview, bioRxiv, medRxiv, or a
     page whose tags give a paper's details), found on this computer. It opens beside the page: the record; **Save to a
     project** (the Reading list, with the PDF read with your sign-in on that site or from an open copy, and for the
@@ -568,7 +584,19 @@ agents that speak ACP and take MCP servers.
     characters), **Translate “…”** and Highlight; on a highlight of
     yours, Remove highlight; on the page itself, also **Translate to** your language and, on an article, **Simpler words**; in a field, spelling
     suggestions, Undo, Redo, Cut, Copy, Paste, Select all; Bookmark this page, Read this page later, Watch this part…,
-    Watch this page…, Download everything…, Print… and Inspect.
+    Watch this page…, Download everything…, Fill this form (on a form or one of its fields), Print… and Inspect.
+  - **Fill this form**: from that menu, or the **Fill this form** chip on a page with a long form (10 empty fields or
+    more; never on sign-in, search or checkout forms), a column beside the page lists the form's questions and answers
+    them from your profile, your notes and a project's documents with one call to the helper model, after **What goes**
+    shows exactly what is sent (the questions and the parts of your things that fit them; vault values taken out;
+    nothing else of the page). Each answer shows its source with the words quoted, is typed into the page and marked;
+    one whose quote, or number, date or address, is not in its source stays **Unverified** until you take it. Consent
+    and certification, CAPTCHAs, passwords, payment, identity and bank numbers, questions about who you are, work
+    authorization, disability, veteran status, criminal and immigration records, salary and notice period are always
+    **Needs you**, as are files and custom fields. **Nothing is ever submitted**: it presses no button, link or key. A
+    long form (over 15 questions, or a long-answer box) gets the quick model on its first 15, the rest left to you.
+    **Not on this site**, the padlock's **Offer Fill this form on this site** and Browser settings → **Forms** turn the
+    chip off by site. Never in a private tab; agents are refused it.
   - **Download everything**: right-click a page with two files or more (**Download everything…**), or **Download from
     this page…** at the top of **Downloads**: a sheet beside the page lists what the page holds now (linked files,
     pictures with the largest version offered, lazy-loaded ones, videos, sounds, embedded PDFs), each with its type,
@@ -990,7 +1018,7 @@ agents that speak ACP and take MCP servers.
   ⋯ menu has panels for what your own browser keeps as lists: History, Downloads, Bookmarks, Read later (`/browser?panel=later`),
   Highlights and AI chats (`/browser?panel=chats`, once a site keeps chats), besides Import (`/browser?panel=import`) (each with a search field, a row's Open, Delete,
   Mark as read, Show in folder and Remove from the list or history, Show read on Read later, History and Downloads by
-  day with Show older, and Highlights by page with Copy, a note and Ask an agent about these), for every project;
+  day with Show older, and Highlights by page with Copy, a note, Make cards and Ask an agent about these), for every project;
   agents are refused them. A picture kept from a page with Save image to a project (in the right-click menu) is a kept
   picture like any other (with the page it came from as its source).
 - **Kept things as files**: everything kept in a project (agents' saves in its sessions too) has its own file in the

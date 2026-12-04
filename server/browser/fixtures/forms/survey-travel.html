@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Traveller preferences</title>
+<style>body{font-family:sans-serif;margin:24px;max-width:640px}label,.row{display:block;margin:10px 0}fieldset{margin:12px 0}input[type=text],input[type=email],input[type=tel],input[type=url],input[type=date],input[type=number],textarea,select{display:block;width:360px}</style></head>
+<body>
+<h1>Traveller preferences</h1><form action="/send" method="post">
+<label for="traveller">Traveller name</label><input type="text" id="traveller" name="traveller" >
+<label for="mobile">Mobile phone</label><input type="tel" id="mobile" name="mobile" >
+<fieldset><legend>Seat preference</legend><label><input type="radio" name="seat" value="0" > Window</label><label><input type="radio" name="seat" value="1" > Aisle</label><label><input type="radio" name="seat" value="2" > No preference</label></fieldset>
+<fieldset><legend>Meal preference</legend><label><input type="radio" name="meal" value="0" > Standard</label><label><input type="radio" name="meal" value="1" > Vegetarian</label><label><input type="radio" name="meal" value="2" > Vegan</label></fieldset>
+<label for="ff">Frequent flyer number</label><input type="text" id="ff" name="ff" >
+<label for="home">Home city</label><input type="text" id="home" name="home" >
+<label for="allergy">Allergies the airline should know about</label><input type="text" id="allergy" name="allergy" >
+<label for="airport">Preferred departure airport</label><select id="airport" name="airport" ><option value="">Select…</option><option>Athens (ATH)</option><option>Thessaloniki (SKG)</option><option>Tallinn (TLL)</option><option>Tartu (TAY)</option></select>
+<p><button type="submit">Save preferences</button></p>
+</form>
+</body></html>

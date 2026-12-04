@@ -156,11 +156,14 @@ grade, elapsed_days, state)` in the app's database (the project is the project's
   questions over at most 12,000 characters (longer: up to three parts, one call each, the panel says which part). Each item names its
   passage and a quote; a quote not in the passage drops the item. `POST /api/study/decks/:id/cards` adds the ticked ones (address through
   `highlightKey`, quote with its 32-character context, a video's start time) and skips a front already in the deck.
-- Scheduling is FSRS on the server, so every device shares it: [`ts-fsrs`](https://github.com/open-spaced-repetition/ts-fsrs) 5.x pinned
-  (FSRS-6; `fsrs({request_retention: 0.9})`, `repeat` and `next`). ts-fsrs 6 supports FSRS-3 to FSRS-7 and defaults to FSRS-7 but [needs
-  Node 24 or later](https://github.com/open-spaced-repetition/ts-fsrs/blob/main/packages/fsrs/README.md), while Hydor's floor is 22.12
-  (`package.json`); it moves when the floor does. FSRS is [Ye et al. (KDD 2022)](https://doi.org/10.1145/3534678.3539081)'s model; the log
-  in `study_reviews` allows fitting parameters later.
+- Scheduling is FSRS on the server, so every device shares it. It is written in `server/study/fsrs.ts` without a dependency, as FSRS-6 with
+  ts-fsrs 5.x's `fsrs({request_retention: 0.9})` (the default parameters, learning steps 1m and 10m, relearning 10m, no fuzz, short-term
+  memory on), and held to ts-fsrs itself by `fsrs-test.ts`: `server/study/fsrs-fixture.json` (made by `scripts/study-fsrs/make-fixture.mjs`
+  with ts-fsrs 5.4.2 installed in a scratch folder) has 31 sequences of reviews, and every state, due time and the stability and difficulty
+  must match. No dependency was added because [ts-fsrs 6 needs Node 24 or
+  later](https://github.com/open-spaced-repetition/ts-fsrs/blob/main/packages/fsrs/README.md), while Hydor's floor is 22.12 (`package.json`),
+  and 5.x would be one more package to keep for about two hundred lines. FSRS is [Ye et al. (KDD 2022)](https://doi.org/10.1145/3534678.3539081)'s
+  model; the log in `study_reviews` allows fitting parameters later.
 - `GET /api/study/queue?deck&limit` (due first, then new ones up to the day's limit, 10 at first), `POST /api/study/cards/:id/review
   {grade}`, `POST /api/study/cards/:id/open` (the desktop browser shows the source and marks the passage for a moment; nothing is saved as
   a highlight).
@@ -172,10 +175,17 @@ grade, elapsed_days, state)` in the app's database (the project is the project's
   write-up](https://dev.to/jamhimself/why-your-youtube-transcript-scraper-started-returning-empty-strings-and-how-to-fix-it-in-2026-20ed)),
   so the script does what Firefox's own page extractor does
   ([`YouTubeExtraction.sys.mjs`](https://searchfox.org/firefox-main/source/toolkit/components/pageextractor/YouTubeExtraction.sys.mjs)):
-  read the transcript segments if the panel is open, else press the page's **Show transcript** button, wait up to three seconds for
-  `transcript-segment-view-model` (or the older `ytd-transcript-segment-renderer`), read text and times, close the panel. That click on
-  the page's own button is the only thing pressed. No button: "This video has no captions to read". The selectors change often, so they
-  sit in one file with a test on a saved page.
+  read the transcript segments if the panel is open, else press the page's **Show transcript** button (found by its place under the
+  description, never by its label, which is in the person's language), wait up to three seconds for `transcript-segment-view-model`
+  (or the older `ytd-transcript-segment-renderer`), read text and times, and close the panel it opened (found from a segment, because
+  its `target-id` has changed more than once; today the segments sit in `PAmodern_transcript_view`). That click on the page's own
+  button is the only thing pressed. No button: "This video has no captions to read". The selectors change often, so they sit in one
+  object (`SELECTORS` in `server/browser/reading/youtube.ts`) with a test on both generations' markup. Read from live watch pages on
+  4 December 2026 (three videos, one with Korean captions): the words are in a `span[role="text"]` (the class Firefox's reader and
+  older notes name, `yt-core-attributed-string`, was already gone: a first version using it read nothing), the time in
+  `.ytwTranscriptSegmentViewModelTimestamp` beside a spoken label of it that is not part of the words. The captions become passages of
+  about 45 seconds with their start in seconds; a card keeps it (`startS`), **Open the page** in Study opens the video at `&t=83s`,
+  and **Show in page** is not offered for a video.
 - `POST /api/study/from-highlights {ids}` sends up to 40 highlights and their notes (12,000 characters) in one call; each highlight is its
   own passage and quote, and a note is offered as the answer.
 

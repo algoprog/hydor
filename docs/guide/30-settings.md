@@ -43,6 +43,9 @@ You don’t have to know where an option lives: type what you want in the search
 - [**Notify this device**](/settings?s=notifications&find=Notify%20this%20device): A notice when a session finishes, fails or needs your answer, even with the app closed.
 - [**Sound**](/settings?s=notifications&find=Sound): A short chime with each notice while the app is open.
 - [**Send a test**](/settings?s=notifications&find=Send%20a%20test): Send a notice to this device now.
+- [**Cards to review**](/settings?s=notifications&find=Cards%20to%20review): A notice once a day, at your hour, when at least 5 cards wait on the Study page.
+- [**Reminder hour**](/settings?s=notifications&find=Reminder%20hour): The hour of the day the card reminder may come.
+- [**New cards a day**](/settings?s=notifications&find=New%20cards%20a%20day): The most new cards the Study page shows you each day.
 
 ### Use on your phone
 
@@ -239,7 +242,7 @@ You don’t have to know where an option lives: type what you want in the search
 - [**Passkeys**](/settings?s=browser&find=Passkeys): What passkeys can use here: security keys, Windows Hello; Touch ID is off.
 - [**Keep the vault’s key in the system’s key store**](/settings?s=browser&find=Keep%20the%20vault%E2%80%99s%20key%20in%20the%20system%E2%80%99s%20key%20store): Whether the vault’s key is in the system’s key store or in a file next to the database.
 - [**Recovery key**](/settings?s=browser&find=Recovery%20key): A file that opens your vault if the key store loses its key.
-- [**Browser settings**](/settings?s=browser&find=Browser%20settings): Home page, search engine, search shortcuts, search results (sites to hide or show first, AI overviews, sponsored results), site tweaks (your changes to how sites look), page zoom, spell checking, translation, dark pages, putting unused tabs to sleep, the sites without the Paper chip, ad blocker with its filter lists, languages and sites where ads are allowed, the AI chat sites (Keep my chats and Add what Hydor knows on ChatGPT, Claude and Gemini), history and clearing what it kept, Remember what pages say.
+- [**Browser settings**](/settings?s=browser&find=Browser%20settings): Home page, search engine, search shortcuts, search results (sites to hide or show first, AI overviews, sponsored results), site tweaks (your changes to how sites look), page zoom, spell checking, translation, dark pages, putting unused tabs to sleep, the sites without the Paper chip or the Fill this form chip, ad blocker with its filter lists, languages and sites where ads are allowed, the AI chat sites (Keep my chats and Add what Hydor knows on ChatGPT, Claude and Gemini), history and clearing what it kept, Remember what pages say.
 
 ### Computer use
 

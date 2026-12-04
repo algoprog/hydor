@@ -8,7 +8,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { FastifyRequest } from 'fastify';
-import { adListsToUse, BROWSING_KEY, BROWSING_PROFILE, defaultAdLists, GROUP_COLORS, isOptionalAdList, isTranslateLang, matchShortcut, PAGE_ZOOMS, READER_DEFAULTS, SEARCH_ENGINES, SEARCH_SHORTCUTS, SLEEP_AFTER_MINUTES, type BrowserGroup, type BrowserPermissionAsk, type BrowserTab, type BrowserView, type BrowsingPrefs, type ReaderPrefs, type SearchEngine, type SearchShortcut } from '../../shared/browser.ts';
+import { adListsToUse, BROWSING_KEY, BROWSING_PROFILE, defaultAdLists, GROUP_COLORS, isOptionalAdList, isTranslateLang, langName, matchShortcut, PAGE_ZOOMS, READER_DEFAULTS, SEARCH_ENGINES, SEARCH_SHORTCUTS, SLEEP_AFTER_MINUTES, type BrowserGroup, type BrowserPermissionAsk, type BrowserTab, type BrowserView, type BrowsingPrefs, type ReaderPrefs, type SearchEngine, type SearchShortcut } from '../../shared/browser.ts';
 import { isConfidential } from '../../shared/confidential.ts';
 import { DEFAULT_OFFER, keptDefaultOffer, noteNever, noteShown, noteUse } from '../../shared/default-offer.ts';
 import { SERP_DEFAULTS, type SerpSettings } from '../../shared/serp.ts';
@@ -32,8 +32,13 @@ import { ReaderViews, readerRoutes } from './reader-view.ts';
 import { ReadingJobs } from './reading/job.ts';
 import { ReadingModes, readingRoutes, type ReadingModeTab } from './reading/routes.ts';
 import { HardWords } from './reading/terms.ts';
+import { Quizzes } from './reading/quiz.ts';
+import { quizRoutes } from './reading/quiz-routes.ts';
+import { setCardOpener } from '../study/open.ts';
 import { Papers } from './reading/paper.ts';
 import { paperRoutes } from './reading/paper-routes.ts';
+import { FormOffers } from './forms-offer.ts';
+import { formRoutes, Forms } from './forms-routes.ts';
 import { READING_LIST } from '../papers/list.ts';
 import { PageTranslations, translateRoutes } from './translate.ts';
 import { highlightRoutes } from './highlights-routes.ts';
@@ -888,8 +893,14 @@ export function browsingRoutes(d: Deps) {
     // The index of site tweaks and search layouts goes with them (and the layouts are looked at, the first time).
     hub.start();
   };
+  /** The pages with a long form, which get the Fill this form chip (forms-offer.ts). */
+  const offers = new FormOffers(db, () => browserOf(BROWSING_KEY)?.tabs ?? []);
   /** The AI chat sites: their switches, Add what Hydor knows and the chats kept (server/browser/ai-sites/). */
-  const aiSites = aiSiteRoutes(d, { blockMax: () => browsingPrefs(db).aiBlockChars, changed: () => tellPrefs() });
+  const aiSites = aiSiteRoutes(d, {
+    blockMax: () => browsingPrefs(db).aiBlockChars,
+    // A switch changed, or a site's data was deleted and its switches with it, Fill this form's too.
+    changed: () => (tellPrefs(), void offers.recheck()),
+  });
   /** Remember what pages say: the page in front is read, when the setting is on and the rules allow (server/browser/reads/). */
   const pageReader = new PageReader({
     db,
@@ -1313,6 +1324,15 @@ export function browsingRoutes(d: Deps) {
   readerRoutes(d, readers, (tab, on, change) => modes.readerView(tab as ReadingModeTab, on, change));
   translateRoutes(d, translations, (tab: ReadingModeTab, change) => modes.changingWords(tab, change));
   readingRoutes(d, modes);
+  // Quiz me on this page: cards and questions from the article, kept for the page until it goes (reading/quiz.ts).
+  const quizzes = new Quizzes(jobs, { langName });
+  quizRoutes(d, quizzes);
+  // Open the page a card came from (the Study page's Open the page), marking its words for a moment (reading/quiz.ts).
+  setCardOpener(async (url, words) => {
+    const t = await go(await browsing(false), url, { newTab: true });
+    await t.waitLoad(8000).catch(() => {});
+    return words.quote ? quizzes.showWords(t as never, words) : false;
+  });
   // Paper mode: a page that is a paper gets the Paper chip; its panel looks it up and keeps it (reading/paper.ts).
   const papers = new Papers(db, () => browserOf(BROWSING_KEY)?.tabs ?? [], {
     never: () => browsingPrefs(db).paperNeverSites,
@@ -1323,6 +1343,8 @@ export function browsingRoutes(d: Deps) {
   // tweaks (the list, the counts tabs report, the switches).
   serpRoutes(d, hub, browsingPrefs, setBrowsingPrefs, tweakRoutes(d, hub));
   imageToolRoutes(d);
+  // Fill this form from my documents: a long form gets the address bar's chip (forms-offer.ts), and the column fills it.
+  formRoutes(d, new Forms(db), offers);
   // Product pages: the price they publish is recorded on your visits, for its history and alerts (watch/products.ts).
   const shops = new ProductVisits(db, () => browserOf(BROWSING_KEY)?.tabs ?? [], (url) => d.broadcast({ t: 'feature', id: 'watch', data: { product: url } }));
 
@@ -1360,10 +1382,12 @@ export function browsingRoutes(d: Deps) {
       // So do what tabs counted on sites with tweaks: it says when you visited them.
       clearHealth(db, since ?? 0);
     }
-    // The AI sites' switches are site data: they go with it (cookies and site data are cleared for all time).
+    // The switches kept for sites (the AI sites' and Fill this form's) are site data: they go with it (cookies and site data
+    // are cleared for all time).
     if (cookies === true) {
       clearSiteMemory(db);
       tellPrefs();
+      void offers.recheck();
     }
     const told = cookies === true || cache === true || history === true ? tellDesktop({ type: 'browser-clear', profile: BROWSING_PROFILE, cookies: cookies === true, cache: cache === true, history: history === true, ...(since === undefined ? {} : { since }) }) : false;
     return { history: removed, desktop: told, ...(chats === true ? { chats: cleared } : {}) };
@@ -1598,9 +1622,11 @@ export function browsingRoutes(d: Deps) {
     readers.seen(view);
     translations.seen(view);
     jobs.seen(view);
+    quizzes.seen(view);
     words.forget(new Set(view.tabs.map((t) => t.id)));
     papers.seen(view);
     shops.seen(view);
+    offers.seen(view);
     const b = browserOf(BROWSING_KEY);
     desk.prune((target) => !!b && !b.closed && b.tabs.some((t) => t.targetId === target));
   });

@@ -1094,6 +1094,29 @@ app.whenReady().then(async () => {
       assert.deepEqual(await cmd({ ...base, hydorProduct: true }, 'check-product'), { cmd: 'check-product', target: t.id, url });
     });
 
+    await check('Fill this form: in the menu on a form or one of its fields, never on a search or sign-in form or in a private tab; it tells the app where you clicked', async () => {
+      const t = ownT();
+      await goTo(own, `${appOrigin}/words`);
+      const was = await t.wc.executeJavaScript('document.body.innerHTML', true);
+      try {
+        const html = '<p id="out">words outside</p><form><p id="in">About you</p><label id="l">Name <input id="name"></label><input id="mail"></form><form role="search"><input id="q"><select><option>a</option></select></form><form><input id="user"><input id="pw" type="password"></form><div><input id="a"><input><input></div>';
+        await t.wc.executeJavaScript(`document.body.innerHTML = ${JSON.stringify(html)}; 1`, true);
+        const at = (id) => t.wc.executeJavaScript(`(() => { const b = document.getElementById(${JSON.stringify(id)}).getBoundingClientRect(); return { x: Math.round(b.left + 3), y: Math.round(b.top + b.height / 2) }; })()`, true);
+        for (const id of ['name', 'mail', 'in', 'l', 'a']) assert.equal(await browser.formAt(t, await at(id)), true, id);
+        for (const id of ['out', 'q', 'user', 'pw']) assert.equal(await browser.formAt(t, await at(id)), false, id);
+      } finally {
+        await t.wc.executeJavaScript(`document.body.innerHTML = ${JSON.stringify(was)}; 1`, true);
+      }
+      const base = { x: 20, y: 30, pageURL: `${appOrigin}/words`, linkURL: '', srcURL: '', mediaType: 'none', selectionText: '', isEditable: true, misspelledWord: '', dictionarySuggestions: [], editFlags: {} };
+      const ids = (p) => browser.menuTemplate(t, p).map((i) => i.id);
+      assert.ok(!ids(base).includes('fill-form'));
+      assert.ok(ids({ ...base, hydorForm: true }).includes('fill-form'));
+      const n = await page('__cmds.length');
+      browser.menuTemplate(t, { ...base, hydorForm: true }).find((i) => i.id === 'fill-form').click();
+      await until(async () => (await page('__cmds.length')) === n + 1, 2000, 'the fill command');
+      assert.deepEqual((await page('__cmds')).at(-1), { cmd: 'fill-form', target: t.id, x: 20, y: 30 });
+    });
+
     await check('the right-click menu finds a highlight of yours under the click, in a world of its own', async () => {
       const t = ownT();
       await goTo(own, `${appOrigin}/marked`);
@@ -1881,6 +1904,7 @@ app.whenReady().then(async () => {
       for (const none of ['image-copy-text', 'image-translate', 'image-cutout', 'image-upscale']) assert.ok(!rich.includes(none), `${none} is not in a private tab`);
       for (const keep of ['save-image-library', 'highlight', 'translate-selection', 'bookmark', 'read-later', 'search']) assert.ok(rich.includes(keep), `${keep} stays`);
       for (const none of ['watch-part', 'watch-page']) assert.ok(!rich.includes(none), `a private tab is never watched (${none})`);
+      assert.ok(!ids(browser.menuTemplate(shown, { ...baseParams, isEditable: true, hydorForm: true })).includes('fill-form'), 'a private tab’s form is never read');
       assert.ok(!ids(browser.menuTemplate(shown, { ...baseParams, hydorProduct: true })).includes('check-product'), 'a private tab has no Check this product');
       let mark = events.length;
       link.find((i) => i.id === 'open-link').click();
@@ -2222,6 +2246,17 @@ app.whenReady().then(async () => {
       changed.find((i) => i.id === 'show-original').click();
       await until(async () => (await page('__cmds.length')) === n + 2, 3000, 'the reading commands');
       assert.deepEqual((await page('__cmds')).slice(-2), [{ cmd: 'simplify', target: t.id }, { cmd: 'show-original', target: t.id }]);
+      // Quiz me on this page: where there is an article, in a public tab; it asks the app, which opens its column.
+      assert.ok(!ids(at(null)).includes('quiz-page') && !ids(at({ article: false, original: false })).includes('quiz-page'), 'no article, no quiz');
+      assert.equal(article.find((i) => i.id === 'quiz-page').label, 'Quiz me on this page');
+      assert.ok(!ids(at({ article: true, original: false }, { selectionText: 'x' })).includes('quiz-page'), 'not on words picked');
+      // A YouTube watch page has captions, not an article: the same item, and no Simpler words.
+      const video = at({ article: false, video: true, original: false });
+      assert.ok(ids(video).includes('quiz-page') && !ids(video).includes('simplify-page'), 'a video: quiz, no simpler words');
+      const m = await page('__cmds.length');
+      article.find((i) => i.id === 'quiz-page').click();
+      await until(async () => (await page('__cmds.length')) === m + 1, 3000, 'the quiz command');
+      assert.deepEqual((await page('__cmds')).slice(-1), [{ cmd: 'quiz', target: t.id }]);
     });
 
     await check('the link bubble: shown over the bottom left corner of the page with the address, to the right while the mouse is there, in front of the page, and gone when the address is empty or the page is taken away', async () => {

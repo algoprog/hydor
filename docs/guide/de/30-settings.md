@@ -43,6 +43,9 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 - [**Dieses Gerät benachrichtigen**](/settings?s=notifications&find=Notify%20this%20device): Eine Benachrichtigung, wenn eine Sitzung endet, fehlschlägt oder deine Antwort braucht – auch bei geschlossener App.
 - [**Ton**](/settings?s=notifications&find=Sound): Ein kurzer Ton bei jeder Benachrichtigung, während die App geöffnet ist.
 - [**Testbenachrichtigung senden**](/settings?s=notifications&find=Send%20a%20test): Jetzt eine Benachrichtigung an dieses Gerät senden.
+- [**Karten zum Wiederholen**](/settings?s=notifications&find=Cards%20to%20review): Einmal am Tag zu deiner Uhrzeit eine Benachrichtigung, wenn mindestens 5 Karten auf der Lernen-Seite warten.
+- [**Uhrzeit der Erinnerung**](/settings?s=notifications&find=Reminder%20hour): Die Uhrzeit, zu der die Kartenerinnerung kommen darf.
+- [**Neue Karten pro Tag**](/settings?s=notifications&find=New%20cards%20a%20day): Die meisten neuen Karten, die dir die Lernen-Seite pro Tag zeigt.
 
 ### Auf dem Handy nutzen
 
@@ -239,7 +242,7 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 - [**Passkeys**](/settings?s=browser&find=Passkeys): Was Passkeys hier nutzen können: Sicherheitsschlüssel, Windows Hello; Touch ID ist aus.
 - [**Den Key des Tresors im Key-Speicher des Systems aufbewahren**](/settings?s=browser&find=Keep%20the%20vault%E2%80%99s%20key%20in%20the%20system%E2%80%99s%20key%20store): Ob der Key des Tresors im Key-Speicher des Systems oder in einer Datei neben der Datenbank liegt.
 - [**Wiederherstellungs-Key**](/settings?s=browser&find=Recovery%20key): Eine Datei, die deinen Tresor öffnet, falls der Key-Speicher seinen Key verliert.
-- [**Browser-Einstellungen**](/settings?s=browser&find=Browser%20settings): Startseite, Suchmaschine, Suchkürzel, Suchergebnisse (Seiten ausblenden oder zuerst zeigen, KI-Übersichten, gesponserte Ergebnisse), Seitenanpassungen (deine Änderungen daran, wie Seiten aussehen), Seitenzoom, Rechtschreibprüfung, Übersetzung, dunkle Seiten, ungenutzte Tabs in den Ruhezustand versetzen, die Seiten ohne den Paper-Chip, Werbeblocker mit seinen Filterlisten, Sprachen und Seiten, auf denen Werbung erlaubt ist, die KI-Chat-Seiten („Meine Chats behalten“ und „Hinzufügen, was Hydor weiß“ bei ChatGPT, Claude und Gemini), Verlauf und das Löschen gespeicherter Daten, Merken, was Seiten sagen.
+- [**Browser-Einstellungen**](/settings?s=browser&find=Browser%20settings): Startseite, Suchmaschine, Suchkürzel, Suchergebnisse (Seiten, die ausgeblendet oder zuerst angezeigt werden, KI-Übersichten, gesponserte Ergebnisse), Website-Anpassungen (deine Änderungen daran, wie Websites aussehen), Seitenzoom, Rechtschreibprüfung, Übersetzung, dunkle Seiten, ungenutzte Tabs in den Ruhezustand versetzen, die Websites ohne den Paper-Chip oder den Chip „Formular ausfüllen“, Werbeblocker mit seinen Filterlisten, Sprachen und Websites, auf denen Werbung erlaubt ist, die KI-Chat-Seiten („Meine Chats behalten“ und „Das, was Hydor weiß, hinzufügen“ auf ChatGPT, Claude und Gemini), Verlauf und Löschen des Gespeicherten, Merken, was Seiten sagen.
 
 ### Computer Use
 

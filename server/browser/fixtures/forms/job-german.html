@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Bewerbung</title>
+<style>body{font-family:sans-serif;margin:24px;max-width:640px}label,.row{display:block;margin:10px 0}fieldset{margin:12px 0}input[type=text],input[type=email],input[type=tel],input[type=url],input[type=date],input[type=number],textarea,select{display:block;width:360px}</style></head>
+<body>
+<h1>Online-Bewerbung</h1><form action="/send" method="post">
+<label for="vorname">Vorname *</label><input type="text" id="vorname" name="vorname" required>
+<label for="nachname">Nachname *</label><input type="text" id="nachname" name="nachname" required>
+<label for="email">E-Mail *</label><input type="email" id="email" name="email" required>
+<label for="telefon">Telefonnummer</label><input type="tel" id="telefon" name="telefon" >
+<label for="wohnort">Wohnort</label><input type="text" id="wohnort" name="wohnort" >
+<label for="plz">Postleitzahl</label><input type="text" id="plz" name="plz" >
+<label for="arbeitgeber">Aktueller Arbeitgeber</label><input type="text" id="arbeitgeber" name="arbeitgeber" >
+<label for="abschluss">Höchster Abschluss</label><select id="abschluss" name="abschluss" ><option value="">Select…</option><option>Abitur</option><option>Bachelor</option><option>Master</option><option>Promotion</option></select>
+<label for="geburt">Geburtsdatum</label><input type="date" id="geburt" name="geburt" >
+<label for="gehalt">Gehaltsvorstellung</label><input type="text" id="gehalt" name="gehalt" >
+<label for="eintritt">Frühestmöglicher Eintrittstermin</label><input type="text" id="eintritt" name="eintritt" >
+<label><input type="checkbox" name="datenschutz" required> Ich habe die Datenschutzerklärung gelesen und stimme zu. *</label>
+<p><button type="submit">Bewerbung absenden</button></p>
+</form>
+</body></html>

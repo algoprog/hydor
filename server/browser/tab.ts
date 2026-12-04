@@ -1,6 +1,7 @@
 // One tab of a session's browser: its page target over CDP, what it is loading, its dialogs, and what
 // the agent does in it (one action at a time): read it as an outline, look at it, click, type, scroll.
 import type { BrowserDialog, TabTranslation } from '../../shared/browser.ts';
+import type { TabForm } from '../../shared/page-forms.ts';
 import type { TabPaper, TabReading, TabTerms } from '../../shared/reading.ts';
 import { CdpError, CdpSession } from './cdp.ts';
 import { captureJpeg, jpegWidth } from './jpeg.ts';
@@ -157,6 +158,8 @@ export class Tab {
   terms: TabTerms | undefined;
   /** Its page is a paper (reading/paper.ts): the address bar's Paper chip. */
   paper: TabPaper | undefined;
+  /** Its page has a long form (forms-offer.ts): the address bar's Fill this form chip. */
+  form: TabForm | undefined;
   private navTimer: NodeJS.Timeout | null = null;
   private inflight = new Map<string, number>();
   /** Requests that send something (an upload, a form posted from a script) and have not ended, by id: when each began. */
@@ -323,6 +326,7 @@ export class Tab {
     this.reading = undefined;
     this.terms = undefined;
     this.paper = undefined;
+    this.form = undefined;
     this.canGoBack = false;
     this.canGoForward = false;
     this.owner.changed();
@@ -696,6 +700,13 @@ export class Tab {
       if (/context|Cannot find/i.test((e as Error).message)) this.world = null;
       throw e;
     }
+  }
+
+  /** In the page's own world, for what must change what the page's own scripts can do (forms-fill.ts holds back submitting). */
+  async evaluateMain<T>(expression: string): Promise<T> {
+    const r = await this.s.send('Runtime.evaluate', { expression, returnByValue: true, timeout: 5000 }, 10_000);
+    if (r.exceptionDetails) throw new CdpError(r.exceptionDetails.exception?.description?.split('\n')[0] ?? 'The page script failed');
+    return r.result?.value as T;
   }
 
   /** The page's article as Mozilla's Readability finds it (its HTML, title, byline…), or null when it finds none. */

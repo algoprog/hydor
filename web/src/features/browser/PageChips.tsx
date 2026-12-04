@@ -1,19 +1,21 @@
 // The address bar's chips about the page in front (chips.ts says which two show): Simpler words and its level while it is
 // on, Passwords on a page with a sign-in or sign-up form (Passwords.tsx: the site's saved sign-ins to fill, or a strong
 // password), "N hidden" on a search results page with results hidden (SearchResults.tsx), Paper on a page that is a paper,
-// the price of a product you have seen change, watch or found cheaper elsewhere (Prices.tsx), and Add what Hydor knows on
-// an AI chat site where it is on (AiSites.tsx). Simplify words, Passwords and the price open a popover of their own, under
-// the chip, or under the padlock when the chip is listed there instead; Paper and Add what Hydor knows open the column
-// beside the page (right-click Paper: Never on this site); "N hidden" shows the hidden results, and hides them again. On a
-// narrow bar the price is only listed under the padlock. A private tab has only "N hidden".
+// Fill this form on a page with a long form (Forms.tsx), the price of a product you have seen change, watch or found
+// cheaper elsewhere (Prices.tsx), and Add what Hydor knows on an AI chat site where it is on (AiSites.tsx). Simplify
+// words, Passwords and the price open a popover of their own, under the chip, or under the padlock when the chip is listed
+// there instead; Paper, Fill this form and Add what Hydor knows open the column beside the page (right-click Paper: Never
+// on this site); "N hidden" shows the hidden results, and hides them again. On a narrow bar the price is only listed
+// under the padlock. A private tab has only "N hidden".
 import { createRef, useEffect, useMemo, useState, type ReactNode, type RefObject } from 'react';
 import { create } from 'zustand';
-import { ChevronRight, EyeOff, Feather, GraduationCap, KeyRound } from 'lucide-react';
+import { ChevronRight, EyeOff, Feather, GraduationCap, KeyRound, TextCursorInput } from 'lucide-react';
 import type { BrowserTab } from '@shared/browser';
 import { cx, MenuItem, Popover } from '../../components/ui';
 import { usePrefs } from './browsing';
 import { GiveIcon, openGive, useAiSite } from './AiSites';
 import { arbitrate, neverOn, type ChipRank } from './chips';
+import { pressForms } from './Forms';
 import { neverPaperHere, paperHost, pressPaper } from './Paper';
 import { KeyPopover, useKeyChip } from './Passwords';
 import { productChip, ProductPopover, useProduct } from './Prices';
@@ -21,7 +23,7 @@ import { toggleSerpReveal, useSerpHidden } from './SearchResults';
 import { LOCALE } from '../../i18n/locale';
 import { LEVEL_LABEL, SimplifyPopover } from './Simplify';
 
-export type ChipId = 'simplify' | 'key' | 'serp' | 'paper' | 'price' | 'give';
+export type ChipId = 'simplify' | 'key' | 'serp' | 'paper' | 'form' | 'price' | 'give';
 
 export interface Chip {
   id: ChipId;
@@ -80,6 +82,7 @@ export function pageChips(tab: BrowserTab | undefined, never: string[] = [], pri
   if (key) out.push({ id: 'key', rank: 'page', icon: <KeyRound size={12} />, label: <span>Passwords</span>, name: 'Passwords for this site' });
   out.push(...hidden);
   if (tab.paper && !neverOn(paperHost(tab.url), never)) out.push({ id: 'paper', rank: 'page', icon: <GraduationCap size={12} />, label: <span data-i18n="paper">Paper</span> });
+  if (tab.form) out.push({ id: 'form', rank: 'page', icon: <TextCursorInput size={12} />, label: <span data-i18n="forms">Fill this form</span> });
   if (price) out.push({ id: 'price', rank: 'page', icon: price.icon, listIcon: !price.inBar, label: price.label, name: 'Price', tone: price.drop ? 'good' : 'plain' });
   if (give) out.push({ id: 'give', rank: 'page', icon: <GiveIcon size={12} />, label: 'Add what Hydor knows', name: 'Add what Hydor knows' });
   return out;
@@ -98,11 +101,15 @@ function usePageChips(tab: BrowserTab, compact?: boolean) {
   return { shown, rest: [...rest, ...all.filter((c) => compact && c.id === 'price')], product };
 }
 
-/** A chip pressed: Paper and Add what Hydor knows open the column beside the page, "N hidden" shows or hides the results, the others open their popover. */
+/** The chips that open the column beside the page, or change the page, rather than a popover. */
+const OPENS_NONE: ChipId[] = ['paper', 'form', 'give', 'serp'];
+
+/** A chip pressed: Paper, Fill this form and Add what Hydor knows open the column beside the page, "N hidden" shows or hides the results, the others open their popover. */
 function press(tab: BrowserTab, id: ChipId, open: boolean) {
-  if (id !== 'paper' && id !== 'serp' && id !== 'give') return openChip(open ? null : id);
+  if (!OPENS_NONE.includes(id)) return openChip(open ? null : id);
   openChip(null);
   if (id === 'serp') toggleSerpReveal(tab.id);
+  else if (id === 'form') pressForms(tab.id);
   else if (id === 'give') openGive(tab.id, true);
   else pressPaper(tab);
 }
@@ -110,7 +117,7 @@ function press(tab: BrowserTab, id: ChipId, open: boolean) {
 export function PageChips({ tab, lock, compact }: { tab: BrowserTab; lock: RefObject<HTMLButtonElement | null>; compact?: boolean }) {
   const open = useChipUI((s) => s.open);
   const { shown, product } = usePageChips(tab, compact);
-  const refs = useMemo(() => ({ simplify: createRef<HTMLButtonElement>(), key: createRef<HTMLButtonElement>(), serp: createRef<HTMLButtonElement>(), paper: createRef<HTMLButtonElement>(), price: createRef<HTMLButtonElement>(), give: createRef<HTMLButtonElement>() }), []);
+  const refs = useMemo(() => ({ simplify: createRef<HTMLButtonElement>(), key: createRef<HTMLButtonElement>(), serp: createRef<HTMLButtonElement>(), paper: createRef<HTMLButtonElement>(), form: createRef<HTMLButtonElement>(), price: createRef<HTMLButtonElement>(), give: createRef<HTMLButtonElement>() }), []);
   // The price and Passwords popovers are about one page: they close when the tab or its address changes.
   useEffect(() => {
     const o = useChipUI.getState().open;
@@ -127,7 +134,7 @@ export function PageChips({ tab, lock, compact }: { tab: BrowserTab; lock: RefOb
           key={c.id}
           ref={refs[c.id]}
           type="button"
-          aria-expanded={c.id === 'paper' || c.id === 'serp' || c.id === 'give' ? undefined : open === c.id}
+          aria-expanded={OPENS_NONE.includes(c.id) ? undefined : open === c.id}
           aria-pressed={c.pressed}
           aria-label={c.name}
           title={c.id === 'paper' ? tab.paper?.title || undefined : c.id === 'serp' ? c.name : undefined}

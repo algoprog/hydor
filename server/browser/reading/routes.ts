@@ -10,6 +10,7 @@
 import type { FastifyRequest } from 'fastify';
 import { BROWSING_KEY } from '../../../shared/browser.ts';
 import { isSimplifyLevel, SIMPLIFY_LEVELS, type SimplifyLevel } from '../../../shared/reading.ts';
+import { youtubeWatchId } from '../../../shared/youtube.ts';
 import { HttpError } from '../../auth.ts';
 import type { Deps } from '../../features/types.ts';
 import type { ReaderViews } from '../reader-view.ts';
@@ -114,8 +115,8 @@ export function readingRoutes(d: Deps, modes: ReadingModes, tabs: () => ReadingM
     return view();
   });
 
-  app.get('/api/browser/browsing/tabs/:id/reading', async (req): Promise<{ article: boolean; original: boolean }> => {
+  app.get('/api/browser/browsing/tabs/:id/reading', async (req): Promise<{ article: boolean; video: boolean; original: boolean }> => {
     const tab = tabOf(req);
-    return { article: !!siteOf(tab.url) && !!(tab.readerable || tab.readerOn), original: !!tab.translation && tab.translation.state !== 'failed' };
+    return { article: !!siteOf(tab.url) && !!(tab.readerable || tab.readerOn), video: youtubeWatchId(tab.url) !== null, original: !!tab.translation && tab.translation.state !== 'failed' };
   });
 }
