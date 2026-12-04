@@ -8,8 +8,11 @@
 //   node desktop/scripts/registration-check.mjs --nsis path/to/the/generated/installer.nsi
 //   node desktop/scripts/registration-check.mjs --deb dist/Hydor-1.2.3-amd64.deb      (needs dpkg-deb)
 //   node desktop/scripts/registration-check.mjs --desktop path/to/hydor.desktop
-// It also checks that every module the app's main file loads is in the config's `files`, or the packed app would not start.
-// Needs `npm ci` in desktop/ only for --plist (it reads the plist with electron-builder's own parser).
+//   node desktop/scripts/registration-check.mjs --app dist/linux-unpacked/hydor      (the packed program, or Hydor.app)
+// It also checks that every module the app's main file loads is in the config's `files`, or the packed app would not start,
+// and that the packed app gives the HTML files it opens no extra rights (the Electron fuse; scripts/fuse-check.mjs shows
+// what it stops).
+// Needs `npm ci` in desktop/ only for --plist (it reads the plist with electron-builder's own parser) and --app.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -137,6 +140,21 @@ if (arg('--deb')) {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+}
+
+// ---- the files it opens ------------------------------------------------------------------------------------------------
+
+check('file:// pages get no extra rights: the config turns the grantFileProtocolExtraPrivileges fuse off', () => {
+  need(config.electronFuses?.grantFileProtocolExtraPrivileges === false, `electronFuses.grantFileProtocolExtraPrivileges is ${config.electronFuses?.grantFileProtocolExtraPrivileges}: an opened .html file could read your other files`);
+});
+if (arg('--app')) {
+  check(`file:// pages get no extra rights: the fuse is off in the packed program (${arg('--app')})`, async () => {
+    const { getCurrentFuseWire, FuseV1Options } = require(require.resolve('@electron/fuses', { paths: [desktop] }));
+    const wire = await getCurrentFuseWire(path.resolve(arg('--app')));
+    const state = wire[FuseV1Options.GrantFileProtocolExtraPrivileges];
+    // The program keeps a fuse as the character '0' (off) or '1' (on).
+    need(state === 48, `GrantFileProtocolExtraPrivileges is ${{ 48: 'Disabled', 49: 'Enabled', 114: 'Removed' }[state] ?? state}`);
   });
 }
 

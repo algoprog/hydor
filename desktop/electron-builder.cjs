@@ -18,6 +18,11 @@ module.exports = {
   copyright: 'Copyright © Hydor Devs',
   directories: { output: 'dist', buildResources: 'resources' },
   files: ['main.cjs', 'glow.cjs', 'notices.cjs', 'badge.cjs', 'cli-link.cjs', 'awake.cjs', 'links.cjs', 'browser.cjs', 'reveal.cjs', 'adblock.cjs', 'adblock-lists.cjs', 'adblock-build.cjs', 'adblock-preload.cjs', 'adblock-stats.cjs', 'request-hub.cjs', 'preload.cjs', 'extensions.cjs', 'extension-preload.cjs', 'package.json'],
+  // Electron's switches, set in the packed program (before it is signed). Off: the extra rights Electron gives file:// pages,
+  // with which a page opened from your disk (Hydor opens .html files: a mail's attachment, a download) could read any other
+  // file of yours with fetch() or through a frame, and send it away. As in Chrome, it then reads only itself. Hydor's own
+  // pages are never file:// ones. scripts/fuse-check.mjs shows the difference.
+  electronFuses: { grantFileProtocolExtraPrivileges: false },
   extraResources: [
     // build/ as a whole, not build/server: electron-builder always leaves out a node_modules at the top of
     // a folder it copies, and the server's packages are in server/node_modules. (Word suggestions' engine program, node_modules/
