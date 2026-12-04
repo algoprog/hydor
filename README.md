@@ -143,7 +143,7 @@ Six reasons to move your work here:
     <td width="50%" valign="top">
       <img src="docs/media/readme-browser.webp" alt="The desktop app's own browser: tabs grouped in a column, and a review article open" />
       <p><b><a href="docs/guide/07-web.md#your-own-browser">A browser of its own</a></b><br />
-      In the desktop apps: tabs, an ad blocker, translation and reader view, and agents that work in it while you watch.</p>
+      In the desktop apps: tabs, an ad blocker, clean search results (hide the sites you never want to see, trusted ones first), translation and reader view, and agents that work in it while you watch.</p>
     </td>
   </tr>
 </table>

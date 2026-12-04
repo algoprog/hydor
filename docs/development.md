@@ -190,7 +190,14 @@ the channel with `Cdp.over`; `server/browser/desktopEngine.ts` is the server's s
 and tracker blocker on it (`@ghostery/adblocker`, from the server's packages; the server sends it the setting and the filter lists
 to use as `browser-prefs`), with `adblock-lists.cjs` (fetching and keeping the lists), `adblock-build.cjs` (the engine, made in a
 worker thread), `adblock-preload.cjs` (scriptlets and cosmetic filters in every frame) and `adblock-stats.cjs` (what it blocked);
-`desktop/scripts/browser-ipc-check.cjs` checks them with small engines made from text, without a network. Settings → Browser offers it
+`desktop/scripts/browser-ipc-check.cjs` checks them with small engines made from text, without a network.
+Site tweaks and clean search results share a frame preload too: `desktop/tweaks.cjs` (the index the server sends as `browser-tweaks`,
+answered synchronously to each frame of your own tabs, with the counts handed back as `browser-tweak-health`), `tweaks-preload.cjs`
+(the sheet at document start and, on a search engine's results page, the observer that hides results) and `serp-core.cjs` (the
+lookups, which `shared/serp.ts` has a copy of that `server/browser/serp-test.ts` holds to the same answers). The server side is
+`server/browser/serp.ts` (your two lists and the layouts in `catalog/search-layouts/`), `serp-routes.ts`, `tweaks-index.ts`
+(`registerTweakSource` is where whatever makes tweaks plugs in) and `tweaks-health.ts`; `desktop/scripts/tweaks-check.cjs` checks
+the frames in real tabs. Settings → Browser offers it
 (`DESKTOP_CHROME`, the value `desktop`) when the server was started by the app (`HYDOR_DESKTOP_BROWSER`).
 `server/browser/selftest.ts` drives a real browser through every tool (`npm test -- browser/selftest` runs it on a
 Chromium installed here), and `desktop/scripts/browser-selftest.mjs` runs the same one on the desktop engine. It builds
@@ -200,7 +207,7 @@ check instead of the server and `HYDOR_BROWSER_ENGINE=desktop`, and exits with i
 (`desktop/scripts/browser-ipc-check.cjs`) checks what the first cannot see, the window's side: an agent's tab watched and
 typed into through the messages the app's page sends, your own tab shown in the window, and what "Show in Finder / File Explorer / folder"
 (`desktop/reveal.cjs`) shows and refuses. It needs Electron in
-`desktop/node_modules` (`cd desktop && npm ci`); `--no-ipc` and `--only-ipc` pick one of the two runs. It skips what
+`desktop/node_modules` (`cd desktop && npm ci`); `--no-ipc`, `--only-ipc`, `--only-ext` and `--only-tweaks` pick runs. It skips what
 Electron cannot do, saying so.
 
 ```bash
@@ -208,7 +215,7 @@ node desktop/scripts/browser-selftest.mjs
 ```
 
 The bookmarks, extensions, hand-offs and the stop before sending have their checks beside them in `server/browser/`
-(`bookmarks-test.ts`, `extensions-test.ts`, `browsing-test.ts`, `handoff-test.ts`, `confirm-test.ts`): no real browser and no network.
+(`bookmarks-test.ts`, `extensions-test.ts`, `browsing-test.ts`, `handoff-test.ts`, `confirm-test.ts`, and `serp-test.ts` and `tweaks-test.ts` for clean search results and the tweaks' machinery, which reads each layout against a saved page in `fixtures/serp/` with a headless Chromium when one is installed): no network.
 
 Computer use (`server/computer/`, in the desktop apps) works through that channel too. `plan.ts` checks the agent's
 actions and turns them into one list of driver steps for every system, with each system's keys (macOS's key codes,
