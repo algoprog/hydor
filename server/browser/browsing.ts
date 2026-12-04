@@ -10,6 +10,7 @@ import path from 'node:path';
 import type { FastifyRequest } from 'fastify';
 import { adListsToUse, BROWSING_KEY, BROWSING_PROFILE, defaultAdLists, GROUP_COLORS, isOptionalAdList, isTranslateLang, matchShortcut, PAGE_ZOOMS, READER_DEFAULTS, SEARCH_ENGINES, SEARCH_SHORTCUTS, type BrowserGroup, type BrowserPermissionAsk, type BrowserTab, type BrowserView, type BrowsingPrefs, type ReaderPrefs, type SearchEngine, type SearchShortcut } from '../../shared/browser.ts';
 import { isConfidential } from '../../shared/confidential.ts';
+import { SERP_DEFAULTS, type SerpSettings } from '../../shared/serp.ts';
 import { CONSOLE_ID } from '../agents/acp.ts';
 import { HttpError } from '../auth.ts';
 import { paths } from '../config.ts';
@@ -28,6 +29,9 @@ import { HighlightsLive } from './highlights-live.ts';
 import { ReaderViews, readerRoutes } from './reader-view.ts';
 import { PageTranslations, translateRoutes } from './translate.ts';
 import { highlightRoutes } from './highlights-routes.ts';
+import { blockedMatcher } from './serp.ts';
+import { serpRoutes, TweaksHub } from './serp-routes.ts';
+import { clearHealth, recordHealth } from './tweaks-health.ts';
 import { clearHistory, HistoryRecorder, historyUrl, listHistory, removeHistory, suggest } from './history.ts';
 import { shownUrl } from './outline.ts';
 import { browserOf, downloadsFolder, ensureBrowser, handOver, onBrowserView, openBrowsers, outsideSessions, siteOfUrl, takeBack, takeClosedTab, viewOf, type SessionBrowser } from './session.ts';
@@ -125,6 +129,9 @@ export const DEFAULT_PREFS: BrowsingPrefs = {
   autoplay: false,
   importOffered: false,
   reader: READER_DEFAULTS,
+  serp: SERP_DEFAULTS,
+  siteTweaks: true,
+  tweaksOffSites: [],
 };
 
 const MAX_LANGS = 100;
@@ -151,6 +158,16 @@ function keptReader(v: unknown): ReaderPrefs {
     theme: READER_THEMES.includes(r.theme as ReaderPrefs['theme']) ? (r.theme as ReaderPrefs['theme']) : READER_DEFAULTS.theme,
     font: READER_FONTS.includes(r.font as ReaderPrefs['font']) ? (r.font as ReaderPrefs['font']) : READER_DEFAULTS.font,
   };
+}
+
+const SERP_KEYS = ['hideAi', 'hideSponsored', 'agents', 'suggest'] as const;
+
+/** The clean search results settings as kept, each checked (a wrong one is its default). */
+function keptSerp(v: unknown): SerpSettings {
+  const r = v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+  const out = { ...SERP_DEFAULTS };
+  for (const k of SERP_KEYS) if (typeof r[k] === 'boolean') out[k] = r[k] as boolean;
+  return out;
 }
 
 /** Each engine's results page, with %s where the words go. */
@@ -264,6 +281,9 @@ export function browsingPrefs(db: DB): BrowsingPrefs {
     autoplay: typeof v.autoplay === 'boolean' ? v.autoplay : DEFAULT_PREFS.autoplay,
     importOffered: typeof v.importOffered === 'boolean' ? v.importOffered : DEFAULT_PREFS.importOffered,
     reader: keptReader(v.reader),
+    serp: keptSerp(v.serp),
+    siteTweaks: typeof v.siteTweaks === 'boolean' ? v.siteTweaks : DEFAULT_PREFS.siteTweaks,
+    tweaksOffSites: cleanSites(v.tweaksOffSites),
   };
 }
 
@@ -288,7 +308,7 @@ export function setBrowsingPrefs(db: DB, patch: Record<string, unknown>): Browsi
     next.engine = patch.engine as SearchEngine;
   }
   if (next.engine === 'custom' && !next.customSearch) throw new HttpError(400, 'Give your own search page: a web address with %s where the words go');
-  for (const k of ['suggest', 'spellcheck', 'adblock', 'cookieBanners', 'translateOffer', 'darkPages', 'autoplay', 'importOffered'] as const) {
+  for (const k of ['suggest', 'spellcheck', 'adblock', 'cookieBanners', 'translateOffer', 'darkPages', 'autoplay', 'importOffered', 'siteTweaks'] as const) {
     if (patch[k] === undefined) continue;
     if (typeof patch[k] !== 'boolean') throw new HttpError(400, `${k} should be true or false`);
     next[k] = patch[k] as boolean;
@@ -305,6 +325,18 @@ export function setBrowsingPrefs(db: DB, patch: Record<string, unknown>): Browsi
   }
   if (patch.translateNeverSites !== undefined) next.translateNeverSites = cleanSites(patch.translateNeverSites);
   if (patch.darkExcept !== undefined) next.darkExcept = cleanSites(patch.darkExcept);
+  if (patch.tweaksOffSites !== undefined) next.tweaksOffSites = cleanSites(patch.tweaksOffSites);
+  if (patch.serp !== undefined) {
+    const r = patch.serp as Record<string, unknown> | null;
+    if (!r || typeof r !== 'object' || Array.isArray(r)) throw new HttpError(400, 'serp should be an object: { hideAi, hideSponsored, agents, suggest }');
+    const serp = { ...next.serp };
+    for (const [k, v] of Object.entries(r)) {
+      if (!(SERP_KEYS as readonly string[]).includes(k)) throw new HttpError(400, `serp.${k} is not a search result setting`);
+      if (typeof v !== 'boolean') throw new HttpError(400, `serp.${k} should be true or false`);
+      serp[k as (typeof SERP_KEYS)[number]] = v;
+    }
+    next.serp = serp;
+  }
   if (patch.translateTo !== undefined) {
     if (!isTranslateLang(patch.translateTo)) throw new HttpError(400, 'translateTo should be a language code, such as "en" or "de"');
     next.translateTo = patch.translateTo;
@@ -350,7 +382,23 @@ export function setBrowsingPrefs(db: DB, patch: Record<string, unknown>): Browsi
 /** The page that searches for the words with your engine. */
 export function searchUrl(prefs: BrowsingPrefs, text: string): string {
   const template = prefs.engine === 'custom' && prefs.customSearch ? prefs.customSearch : SEARCH_PAGES[prefs.engine === 'custom' ? 'google' : prefs.engine];
-  return template.split('%s').join(encodeURIComponent(text.trim()));
+  const url = template.split('%s').join(encodeURIComponent(text.trim()));
+  return prefs.serp.hideAi ? withoutAiOverview(url) : url;
+}
+
+/**
+ * Google's search page with its Web filter (`udm=14`), which shows the plain results without the AI Overview. Google's own help says
+ * the feature cannot be turned off and points at this filter. Another address, and one that already has a `udm`, stays as it is.
+ */
+export function withoutAiOverview(url: string): string {
+  try {
+    const u = new URL(url);
+    if (!/^www\.google\.[a-z.]+$/i.test(u.hostname) || u.pathname !== '/search' || u.searchParams.has('udm')) return url;
+    u.searchParams.set('udm', '14');
+    return u.toString();
+  } catch {
+    return url;
+  }
 }
 
 /** What you typed in the address bar, as the address to open: a shortcut's search ("yt lofi"), an address, or a search. `plain`: always a search with your engine. */
@@ -739,7 +787,11 @@ export function browsingRoutes(d: Deps) {
   const tellPrefs = () => {
     const p = browsingPrefs(db);
     tellDesktop({ type: 'browser-prefs', adblock: p.adblock, allowAds: p.allowAds, cookieBanners: p.cookieBanners, adLists: adListsToUse(p), darkPages: p.darkPages, darkExcept: p.darkExcept, autoplay: p.autoplay, zoom: p.zoom, spellcheck: p.spellcheck });
+    // The index of site tweaks and search layouts goes with them (and the layouts are looked at, the first time).
+    hub.start();
   };
+  /** Site tweaks and clean search results: the index the desktop app's frames ask (server/browser/tweaks-index.ts) and the search layouts. */
+  const hub = new TweaksHub(db, () => browsingPrefs(db));
   /**
    * Your browsing, started when it is not running, with the tabs it had last time (and the home page when it had none,
    * unless a page is about to be opened in it: `home` false). Only in the desktop app.
@@ -1014,6 +1066,8 @@ export function browsingRoutes(d: Deps) {
       tabs: (b?.tabs ?? []).filter((t) => !t.closed).map((t) => ({ id: t.targetId, url: t.url, title: t.title })),
       bookmarks: loadBookmarks(db),
       prefs: browsingPrefs(db),
+      // Sites you chose to leave out of the suggestions (Browser settings → Search results): their history pages are not offered.
+      leaveOut: browsingPrefs(db).serp.suggest ? (blockedMatcher(db) ?? undefined) : undefined,
       signal: stop.signal,
     });
   });
@@ -1049,10 +1103,13 @@ export function browsingRoutes(d: Deps) {
   // Translation: a page in another language translated in place by the helper model, what is on screen first (translate.ts).
   const translations = new PageTranslations(db, () => browserOf(BROWSING_KEY)?.tabs ?? []);
   translateRoutes(d, translations);
+  // Clean search results, and the machinery of site tweaks (the counts tabs report, the switches).
+  serpRoutes(d, hub, browsingPrefs, setBrowsingPrefs);
 
   app.post('/api/browser/browsing/history/clear', async (req) => {
     const since = sinceOf(B(req).since);
     const removed = clearHistory(db, since);
+    clearHealth(db, since ?? 0);
     tellDesktop({ type: 'browser-clear', profile: BROWSING_PROFILE, cookies: false, cache: false, history: true });
     return { removed };
   });
@@ -1064,7 +1121,11 @@ export function browsingRoutes(d: Deps) {
     if (history !== true && cookies !== true && cache !== true) throw new HttpError(400, 'Pick what to clear: history, cookies or cache');
     const removed = history === true ? clearHistory(db, since) : 0;
     // The list of what was downloaded goes with the history, for the same time (the files stay where they were saved).
-    if (history === true) clearDownloads(db, since);
+    if (history === true) {
+      clearDownloads(db, since);
+      // So do what tabs counted on sites with tweaks: it says when you visited them.
+      clearHealth(db, since ?? 0);
+    }
     const told = cookies === true || cache === true || history === true ? tellDesktop({ type: 'browser-clear', profile: BROWSING_PROFILE, cookies: cookies === true, cache: cache === true, history: history === true, ...(since === undefined ? {} : { since }) }) : false;
     return { history: removed, desktop: told };
   });
@@ -1232,6 +1293,10 @@ export function browsingRoutes(d: Deps) {
     // A private tab's request is asked of you, and its answer is not kept.
     const priv = !!(b.chromium.tabOf(String(m.target)) ?? b.tabs.find((t) => t.targetId === m.target))?.incognito;
     desk.request({ conn: m.conn, target: m.target, id: m.id, permission: String(m.permission), origin: String(m.origin), ...(Array.isArray(m.media) ? { media: m.media.map(String) } : {}), ...(priv ? { ephemeral: true } : {}) });
+  });
+  // What your tabs counted for site tweaks and search layouts: numbers only (a private tab reports nothing).
+  onDesktop('browser-tweak-health', (m) => {
+    if (m.type === 'browser-tweak-health') recordHealth(db, m.reports);
   });
   // Your tabs are kept as they change; a request whose tab closed, or whose browser stopped, is refused.
   const keeper = new TabsKeeper((json) => kv.set(TABS_KEY, json));

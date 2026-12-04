@@ -3,6 +3,7 @@
 // conversation, and Settings → Browser.
 import type { PageHighlight } from './highlights.ts';
 import type { AgentPointer } from './pointer.ts';
+import type { SerpSettings } from './serp.ts';
 
 /** One tab of a session's browser. */
 export interface BrowserTab {
@@ -605,6 +606,12 @@ export interface BrowsingPrefs {
   reader: ReaderPrefs;
   /** The Browser page has offered once to bring in the other browsers' bookmarks and history (in the desktop app; the welcome tour's page counts too). */
   importOffered: boolean;
+  /** Clean search results: hide AI overviews and sponsored results, and leave blocked sites out of agents' searches and the address bar's suggestions (shared/serp.ts). */
+  serp: SerpSettings;
+  /** Run site tweaks: the small changes kept for a site (Change this site…) apply to its pages. On at first. */
+  siteTweaks: boolean;
+  /** Sites whose tweaks are off (Tweaks on this site in the padlock's popover; a site covers its subdomains). */
+  tweaksOffSites: string[];
 }
 
 // ---- the ad blocker: its filter lists, and what it counts --------------------------------------------------------

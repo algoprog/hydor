@@ -1,9 +1,10 @@
 // What the padlock of the address bar opens: whether the connection to the site is secure, and what the site may use
 // (the answers you gave it, each with a way to forget it), with the switches for dark pages and the site's cookies. Its
 // ads are the shield's (AdBlock.tsx), beside the padlock.
-import { useEffect, type RefObject } from 'react';
-import { Cookie, Lock, LockOpen, Moon } from 'lucide-react';
+import { useEffect, useState, type RefObject } from 'react';
+import { Cookie, Lock, LockOpen, Moon, Wand2 } from 'lucide-react';
 import type { BrowserTab } from '@shared/browser';
+import { api, enc } from '../../lib/api';
 import { Badge, Button, Popover, Switch, useConfirm } from '../../components/ui';
 import { deleteSiteData, desktopBrowser, forgetSitePermission, loadSitePermissions, permissionWords, savePrefs, useSitePermissions, usePrefs } from './browsing';
 import { hostOf } from './store';
@@ -46,6 +47,23 @@ export function SiteInfo({ anchor, open, onClose, tab }: { anchor: RefObject<HTM
     const rest = (prefs.darkExcept ?? []).filter((h) => h !== host);
     void savePrefs({ darkExcept: on ? rest : [...rest, host] });
   };
+  // Tweaks this site has (hiding results you chose to hide, and what other features add): a switch for the site, only when there are some.
+  const [tweaks, setTweaks] = useState(0);
+  useEffect(() => {
+    if (!open || !/^https?:/i.test(tab.url)) return;
+    let live = true;
+    api<{ tweaks: unknown[] }>(`/api/browser/browsing/tweaks?host=${enc(host)}`).then(
+      (r) => live && setTweaks(r.tweaks.length),
+      () => live && setTweaks(0),
+    );
+    return () => void (live = false);
+  }, [open, host, tab.url]);
+  const tweaksHere = !(prefs?.tweaksOffSites ?? []).some((h) => host === h || host.endsWith(`.${h}`));
+  const setTweaksHere = (on: boolean) => {
+    if (!prefs) return;
+    const rest = (prefs.tweaksOffSites ?? []).filter((h) => h !== host);
+    void savePrefs({ tweaksOffSites: on ? rest : [...rest, host] });
+  };
   const deleteData = async () => {
     const site = siteOfHost(host);
     const ok = await confirm({ title: 'Delete cookies and site data', body: `Delete the cookies and site data of ${site}, its subdomains too? You’ll be signed out of it.`, confirm: 'Delete', danger: true });
@@ -81,6 +99,13 @@ export function SiteInfo({ anchor, open, onClose, tab }: { anchor: RefObject<HTM
             <Moon size={15} className="shrink-0 text-fg-3" />
             <span className="min-w-0 flex-1">Dark pages on this site</span>
             <Switch on={darkHere} label="Dark pages on this site" onChange={setDark} />
+          </div>
+        )}
+        {prefs?.siteTweaks && web && tweaks > 0 && (
+          <div className="flex items-center gap-2.5 border-t border-line pt-2.5 text-[13px] text-fg-2">
+            <Wand2 size={15} className="shrink-0 text-fg-3" />
+            <span className="min-w-0 flex-1">Tweaks on this site</span>
+            <Switch on={tweaksHere} label="Tweaks on this site" onChange={setTweaksHere} />
           </div>
         )}
         {web && !!desktopBrowser()?.clearSite && (

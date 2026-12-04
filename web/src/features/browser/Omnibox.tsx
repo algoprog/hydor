@@ -14,6 +14,7 @@ import { MOD } from '../../lib/format';
 import { cx, Kbd } from '../../components/ui';
 import { askAgent, desktopBrowser, ENGINE_NAMES, forgetAddress, goTo, shownAddress, suggest, switchTab, useTabState, usePrefs, zoomPercent } from './browsing';
 import { AdBlockButton } from './AdBlock';
+import { SerpChip } from './SearchResults';
 import { useAskMode } from './BrowserAsk';
 import { fitRows } from './omniboxFit';
 import { PrivateChip } from './Private';
@@ -345,6 +346,7 @@ export function Omnibox({
           {percent}%
         </button>
       )}
+      {tab && <SerpChip tab={tab} />}
       {tab && <AdBlockButton tab={tab} />}
       {tab && <TranslateButton tab={tab} />}
       {tab && <ReaderButtons tab={tab} />}
