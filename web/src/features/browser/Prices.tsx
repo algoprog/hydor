@@ -199,15 +199,15 @@ export function ProductChip({ tab }: { tab: BrowserTab }) {
           </div>
           <Chart points={p.points} currency={currency} />
           {p.low?.price !== undefined && p.high?.price !== undefined && (
-            <div className="flex gap-4 text-[12px] text-fg-3">
-              <span>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-fg-3">
+              <span className="whitespace-nowrap">
                 <span>Lowest price</span>{' '}
                 <span translate="no" className="tnum font-medium text-fg">
                   {formatMoney(p.low.price, p.low.currency)}
                 </span>{' '}
                 <span translate="no">{day(p.low.at)}</span>
               </span>
-              <span>
+              <span className="whitespace-nowrap">
                 <span>Highest price</span>{' '}
                 <span translate="no" className="tnum font-medium text-fg">
                   {formatMoney(p.high.price, p.high.currency)}

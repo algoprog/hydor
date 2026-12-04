@@ -59,7 +59,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 /** What is watched, as its words. */
 function PartText({ whole, text }: { whole: boolean; text: string }) {
   return (
-    <Field label={whole ? 'The whole page' : 'The part'}>
+    <Field label={whole ? 'The whole page' : 'Watched part'}>
       <div translate="no" className={cx('overflow-y-auto rounded-[10px] border border-line bg-bg-2 px-3 py-2 text-[13px] leading-relaxed break-words whitespace-pre-line', whole ? 'max-h-24 text-fg-3' : 'max-h-44')}>
         {text.length > 1500 ? `${text.slice(0, 1500)}…` : text}
       </div>
