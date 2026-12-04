@@ -8,6 +8,7 @@ import type { BookmarkNode } from '../../shared/browser.ts';
 import type { FoundBrowsing } from '../../shared/find.ts';
 import type { DB } from '../db.ts';
 import { searchChats } from './ai-sites/store.ts';
+import { searchReads } from './reads/search.ts';
 import { loadBookmarks } from './bookmarks.ts';
 import { downloadsByIds, listDownloads } from './downloads.ts';
 import { fuse } from './fuse.ts';
@@ -44,10 +45,10 @@ export interface BrowsingFind {
 export async function findBrowsing(db: DB, q: string, o: BrowsingFind = {}): Promise<FoundBrowsing[]> {
   const text = q.trim();
   if (!text) return [];
-  const want = new Set<BrowsingKind>(o.kinds ?? ['history', 'bookmark', 'download', 'chat']);
+  const want = new Set<BrowsingKind>(o.kinds ?? ['history', 'bookmark', 'download', 'chat', 'passage']);
   const now = o.now ?? Date.now();
   // The AI chats search their own exchanges (ai-sites/store.ts).
-  const alike = await browsingAlike(db, text, [...want].filter((k) => k !== 'chat'), { limit: ALIKE, vector: o.vector, waitMs: 0 });
+  const alike = await browsingAlike(db, text, [...want].filter((k) => k !== 'chat' && k !== 'passage'), { limit: ALIKE, vector: o.vector, waitMs: 0 });
   const meaning = (k: BrowsingKind) => alike.filter((a) => a.kind === k).map((a) => a.ref);
   const out: FoundBrowsing[] = [];
 
@@ -89,5 +90,8 @@ export async function findBrowsing(db: DB, q: string, o: BrowsingFind = {}): Pro
   if (want.has('chat'))
     for (const c of await searchChats(db, text, { limit: TOP, vector: o.vector, waitMs: 0 }))
       out.push({ kind: 'chat', id: String(c.id), title: c.title, ...(c.url ? { url: c.url } : {}), at: c.updatedAt, site: chatSiteName(c.site), line: c.line });
+  // The pages you read, by the passages of what they said (reads/search.ts): only while Remember what pages say is on.
+  if (want.has('passage'))
+    for (const r of await searchReads(db, text, { limit: TOP, vector: o.vector, waitMs: 0 })) out.push({ kind: 'page', id: String(r.id), title: r.title || plain(r.url), url: r.url, at: r.readAt, line: r.line });
   return out;
 }

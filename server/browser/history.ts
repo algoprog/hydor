@@ -7,7 +7,9 @@ import type { BookmarkNode, BrowserView, BrowsingPrefs, HistoryEntry, HistoryImp
 import type { DB } from '../db.ts';
 import { warmMeaning } from '../memory/embed.ts';
 import { browsingAlike, dropVectors, sweepHistoryVectors } from './meaning.ts';
+import { searchReads } from './reads/search.ts';
 import { dropReadsOfHistory, flushReadsLog, sweepReads } from './reads/store.ts';
+import { readsOn } from './reads/switch.ts';
 
 export const MAX_HISTORY = 20_000;
 const URL_MAX = 2000;
@@ -470,6 +472,8 @@ const RRF_K = 8;
 const RRF_MEANING = 0.8;
 /** How many pages by meaning are asked for, and how long the model has to answer (the engine may take longer: it is not waited for either). */
 const MEANING_LIMIT = 20;
+/** The most pages shown by a passage of what they said, among the suggestions. */
+export const PAGE_PASSAGES = 2;
 const MEANING_WAIT_MS = 250;
 /** Meaning is asked for words: at least this many characters (the engine's own limit is the other end). */
 const MEANING_MIN_CHARS = 3;
@@ -585,6 +589,8 @@ export async function suggest(db: DB, o: SuggestInput): Promise<SuggestResult> {
   const wordsTyped = !!q && !o.address && !/^[a-z][a-z0-9+.-]*:/i.test(q) && q.length >= MEANING_MIN_CHARS && q.length <= 100;
   if (q) warmMeaning(db);
   const alikeP = wordsTyped ? browsingAlike(db, q, ['history', 'bookmark'], { limit: MEANING_LIMIT, waitMs: MEANING_WAIT_MS }).catch(() => []) : Promise.resolve([]);
+  // The pages you read are searched by what they said, at the same time (Remember what pages say, when it is on).
+  const readsP = wordsTyped && readsOn(db) ? searchReads(db, q, { limit: PAGE_PASSAGES + 2, waitMs: MEANING_WAIT_MS }).catch(() => []) : Promise.resolve([]);
 
   // History matching, with its frecency.
   const w = wordTests(words);
@@ -646,7 +652,11 @@ export async function suggest(db: DB, o: SuggestInput): Promise<SuggestResult> {
   }
   // The best pages there is room for; then, when fewer than MIN_BOOKMARKS of them are bookmarks that hold the words and
   // more such bookmarks were found, the next best of those take the places of the last pages of your history.
-  const pages = ranked.slice(0, Math.max(0, room - items.length));
+  // Pages you read whose words match come after them, each with a line of the passage that matched (they take up to two places).
+  const read = (await within(readsP, began, MEANING_WAIT_MS + 100, [])).filter((r) => !o.leaveOut?.(r.url));
+  const upTo = (room: number) => ranked.slice(0, Math.max(0, room));
+  const fromPassages = read.filter((r) => !upTo(room - items.length - Math.min(PAGE_PASSAGES, read.length)).some((c) => keyOf(c.url) === keyOf(r.url))).slice(0, PAGE_PASSAGES);
+  const pages = upTo(room - items.length - fromPassages.length);
   const marked = (c: Cand) => c.kind === 'bookmark' && !c.meaning;
   const wanted = Math.min(MIN_BOOKMARKS, ranked.filter(marked).length) - pages.filter(marked).length;
   for (const b of ranked.slice(pages.length).filter(marked).slice(0, Math.max(0, wanted))) {
@@ -656,6 +666,7 @@ export async function suggest(db: DB, o: SuggestInput): Promise<SuggestResult> {
     pages.push(b);
   }
   for (const c of pages) items.push(asItem(c));
+  for (const r of fromPassages) items.push({ kind: 'page', url: r.url, ...(r.title ? { title: r.title } : {}), passage: r.line, readAt: r.readAt });
   for (const text of searches) items.push({ kind: 'search', text });
   return { ...(inline ? { inline } : {}), items: items.slice(0, MAX_SUGGESTIONS) };
 }

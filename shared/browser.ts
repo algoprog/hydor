@@ -788,6 +788,8 @@ export interface HistoryEntry {
   /** How many times you visited it, and typed its address. */
   visits: number;
   typed: number;
+  /** The text of the page is kept (Remember what pages say): its ⋯ menu has Forget this page's text. */
+  kept?: true;
 }
 
 /** A few of each list your own browser keeps, for the Browser's All (desktop app): how many each holds (or match the words) and its first few. */
@@ -817,6 +819,8 @@ export type Suggestion =
   | { kind: 'history' | 'bookmark' | 'url'; url: string; title?: string; meaning?: true }
   /** One of your open tabs: switch to it. */
   | { kind: 'tab'; url: string; title?: string; tab: string }
+  /** A page you read, found by a passage of what it said (Remember what pages say): its title with the line that matched, and when you read it. */
+  | { kind: 'page'; url: string; title?: string; passage: string; readAt: number }
   /** Words to search with your search engine. */
   | { kind: 'search'; text: string };
 

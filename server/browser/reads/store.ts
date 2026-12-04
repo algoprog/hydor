@@ -335,3 +335,10 @@ export function readsStatus(db: DB, model: string): ReadsStatus {
   const w = (db.prepare("select count(*) as n from browser_read_passages p left join browser_vectors v on v.kind = 'passage' and v.ref = (p.read_id || ':' || p.seq) and v.model = ? where v.ref is null").get(model) as { n: number }).n;
   return { ...a, passages: p, vectorsWaiting: w };
 }
+
+/** Which of these pages of the history have text kept (a page with title and address only does not). */
+export function keptHistoryIds(db: DB, ids: number[]): Set<number> {
+  readTables(db);
+  const has = db.prepare('select 1 from browser_reads where history_id = ? and length(text_z) > 0');
+  return new Set(ids.filter((id) => has.get(id)));
+}

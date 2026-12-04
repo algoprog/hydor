@@ -53,6 +53,10 @@ import { browserSettings, cleanSites } from './settings.ts';
 import { AI_BLOCK_DEFAULT, AI_BLOCK_MAX, AI_BLOCK_MIN } from '../../shared/ai-sites.ts';
 import { aiSiteRoutes, giveHosts } from './ai-sites/routes.ts';
 import { clearSiteMemory } from './site-memory.ts';
+import { readsRoutes } from './reads/routes.ts';
+import { onReadSignal, readSignal } from './reads/signal.ts';
+import { PageReader } from './reads/watch.ts';
+import { keptHistoryIds } from './reads/store.ts';
 import { gatherPages, type AskSource } from './snapshots.ts';
 import { sleepPass, sleepRefusal, type SleepCandidate, type SleepFacts } from './sleep.ts';
 import type { Tab } from './tab.ts';
@@ -879,11 +883,27 @@ export function browsingRoutes(d: Deps) {
     tellDesktop({ type: 'browser-prefs', adblock: p.adblock, allowAds: p.allowAds, cookieBanners: p.cookieBanners, adLists: adListsToUse(p), darkPages: p.darkPages, darkExcept: p.darkExcept, autoplay: p.autoplay, zoom: p.zoom, spellcheck: p.spellcheck, aiGiveHosts: giveHosts(db, aiSites.adapters) });
     // The AI sites' adapters are looked at once a site has a switch on.
     aiSites.start();
+    // The page in front is read once Remember what pages say is on (the clock does nothing while it is off).
+    pageReader.start();
     // The index of site tweaks and search layouts goes with them (and the layouts are looked at, the first time).
     hub.start();
   };
   /** The AI chat sites: their switches, Add what Hydor knows and the chats kept (server/browser/ai-sites/). */
   const aiSites = aiSiteRoutes(d, { blockMax: () => browsingPrefs(db).aiBlockChars, changed: () => tellPrefs() });
+  /** Remember what pages say: the page in front is read, when the setting is on and the rules allow (server/browser/reads/). */
+  const pageReader = new PageReader({
+    db,
+    active: () => browserOf(BROWSING_KEY)?.active ?? undefined,
+    // Only a tab the app's window shows now (the desktop says when a view of each tab was last in the window).
+    onScreen: async (t) => {
+      const b = browserOf(BROWSING_KEY);
+      if (!b || !b.chromium.native) return true;
+      const f = (await b.chromium.tabFacts()).find((x) => x.targetId === (t as { liveId?: string }).liveId);
+      return !!f && Date.now() - f.shownAt < 15_000;
+    },
+    changed: () => d.broadcast({ t: 'feature', id: 'reads', data: {} }),
+  });
+  onReadSignal((url, why) => pageReader.signal(url, why));
   /** Site tweaks and clean search results: the index the desktop app's frames ask (server/browser/tweaks-index.ts) and the search layouts. */
   const hub = new TweaksHub(db, () => browsingPrefs(db));
   /**
@@ -1257,7 +1277,10 @@ export function browsingRoutes(d: Deps) {
     const { q, before, limit } = req.query as Record<string, string | undefined>;
     const n = before === undefined || before === '' ? undefined : Number(before);
     if (n !== undefined && !Number.isFinite(n)) throw new HttpError(400, 'before should be a time in milliseconds');
-    return { entries: listHistory(db, { q: q ?? '', before: n, limit: limit === undefined ? undefined : Number(limit) }) };
+    const entries = listHistory(db, { q: q ?? '', before: n, limit: limit === undefined ? undefined : Number(limit) });
+    // Which of these pages have their text kept (Forget this page's text is in their ⋯ menu).
+    const kept = keptHistoryIds(db, entries.map((e) => e.id));
+    return { entries: entries.map((e) => (kept.has(e.id) ? { ...e, kept: true } : e)) };
   });
   app.delete('/api/browser/browsing/history/:id', async (req) => {
     const id = Number(P(req).id);
@@ -1303,9 +1326,12 @@ export function browsingRoutes(d: Deps) {
   // Product pages: the price they publish is recorded on your visits, for its history and alerts (watch/products.ts).
   const shops = new ProductVisits(db, () => browserOf(BROWSING_KEY)?.tabs ?? [], (url) => d.broadcast({ t: 'feature', id: 'watch', data: { product: url } }));
 
+  readsRoutes(d, { changed: () => d.broadcast({ t: 'feature', id: 'reads', data: {} }) });
+
   app.post('/api/browser/browsing/history/clear', async (req) => {
     const since = sinceOf(B(req).since);
     const removed = clearHistory(db, since);
+    pageReader.cleared();
     clearHealth(db, since ?? 0);
     // The prices recorded on your visits are history too, as are the products you had checked and the finished download
     // jobs (the files stay).
@@ -1325,6 +1351,8 @@ export function browsingRoutes(d: Deps) {
     const removed = history === true ? clearHistory(db, since) : 0;
     // The list of what was downloaded goes with the history, for the same time (the files stay where they were saved).
     if (history === true) {
+      // The text of the pages read goes with their history (clearHistory did it); what is open is not kept again at once.
+      pageReader.cleared();
       clearDownloads(db, since);
       clearVisitPrices(db, since);
       clearShopChecks(db, since);
@@ -1469,6 +1497,8 @@ export function browsingRoutes(d: Deps) {
     const t = b?.tabs.find((x) => x.targetId === P(req).id);
     if (!b || !t || t.closed) throw new HttpError(404, 'No such tab');
     if (!/^(https?|file):/i.test(t.url)) throw new HttpError(409, 'That tab shows no page to save');
+    // A page that is saved counts as read (Remember what pages say, when it is on).
+    readSignal(t.url, 'saved');
     const { space, folder } = B(req);
     await t.waitLoad(3000);
     let selected = '';
