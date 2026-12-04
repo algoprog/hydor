@@ -54,7 +54,7 @@ export const trustTuning = { quoteMinChars: 16, quoteWordChars: 4, quoteShare: 0
  * - a shell command that fetches (`fetches`).
  */
 export const OUTSIDE = {
-  appTools: ['web_search', 'web_fetch', 'read_page', 'find_media', 'find_photos', 'http_request', 'read_document', 'read_paper', 'prior_work', 'list_folders', 'search_email', 'read_email', 'save_attachments', 'use_app', 'child_sessions'],
+  appTools: ['web_search', 'web_fetch', 'read_page', 'find_media', 'find_photos', 'http_request', 'read_document', 'read_paper', 'prior_work', 'list_folders', 'search_email', 'read_email', 'save_attachments', 'use_app', 'child_sessions', 'reading_search'],
   appPrefixes: ['browser_'],
   ownServers: ['hydor', 'naget', 'naget-agent'],
   localServers: ['ide'],

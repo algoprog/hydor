@@ -1,11 +1,12 @@
-// The AI chat sites in your own browsing: ChatGPT, Claude and Gemini. Each has switches, off until you turn them on, in the
-// padlock popover on its pages and in Browser settings → AI sites. With Add what Hydor knows on, the address bar has a chip of
-// that name (and the right-click menu in a box an item): the column beside the page shows your profile's lines and the notes
-// that fit what you typed, and Insert into the box types the block before your words. Nothing is sent for you. The page itself
-// gets nothing of this: the chip, the menu and the column are the app's own.
+// The AI chat sites in your own browsing: ChatGPT, Claude and Gemini. Each has two switches, off until you turn them on, in
+// the padlock popover on its pages and in Browser settings → AI sites. Keep my chats keeps the conversations you open there
+// (AiChats.tsx shows them). With Add what Hydor knows on, the address bar has a chip of that name (and the right-click menu in
+// a box an item): the column beside the page shows your profile's lines and the notes that fit what you typed, and Insert into
+// the box types the block before your words. Nothing is sent for you. The page itself gets nothing of this: the chip, the menu
+// and the column are the app's own.
 import { useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
-import { BrainCircuit, Copy, RotateCw } from 'lucide-react';
+import { BotMessageSquare, BrainCircuit, Copy, RotateCw } from 'lucide-react';
 import { adapterFor, AI_BLOCK_DEFAULT, composeBlock, type AiSitesStatus, type AiSiteStatus, type GiveLine, type GivePreview, type GiveResult } from '@shared/ai-sites';
 import type { BrowserTab } from '@shared/browser';
 import { copyText } from '../../components/answer/uis/writing-text';
@@ -29,7 +30,7 @@ export function loadAiSites(): Promise<void> {
     .finally(() => (loading = null)));
 }
 
-export async function setAiSite(id: string, patch: { give?: boolean }) {
+export async function setAiSite(id: string, patch: { keep?: boolean; give?: boolean }) {
   try {
     take(await put<AiSitesStatus>(`/api/browser/browsing/ai-sites/${id}`, patch));
   } catch (e) {
@@ -63,10 +64,18 @@ const copyDetails = (s: AiSiteStatus) => void copyText(s.details).then(() => toa
 
 /** What is wrong with a site's reading, said where its switches are, with the details for an issue. */
 function SiteTrouble({ s }: { s: AiSiteStatus }) {
-  if (!s.give || s.health.reason !== 'no-box') return null;
+  const what =
+    s.keep && s.health.stopped
+      ? s.give
+        ? tr(`Hydor can’t read ${s.name} right now; Add what Hydor knows still works`)
+        : tr(`Hydor can’t read ${s.name} right now`)
+      : s.give && s.health.reason === 'no-box'
+        ? tr(`Hydor couldn’t find the message box on ${s.name} last time`)
+        : null;
+  if (!what) return null;
   return (
     <div className="flex items-start gap-2 pt-1 text-[12px] leading-snug text-warn">
-      <span className="min-w-0 flex-1">{tr(`Hydor couldn’t find the message box on ${s.name} last time`)}</span>
+      <span className="min-w-0 flex-1">{what}</span>
       <Button size="sm" variant="ghost" onClick={() => copyDetails(s)}>
         Copy details
       </Button>
@@ -93,6 +102,12 @@ export function AiSiteRows({ tab }: { tab: BrowserTab }) {
   return (
     <div className="space-y-2 border-t border-line pt-2.5">
       <div className="flex items-center gap-2.5 text-[13px] text-fg-2">
+        <BotMessageSquare size={15} className="shrink-0 text-fg-3" />
+        <div className="min-w-0 flex-1">
+          <SwitchLine label="Keep my chats" on={site.keep} onChange={(v) => void setAiSite(site.id, { keep: v })} />
+        </div>
+      </div>
+      <div className="flex items-center gap-2.5 text-[13px] text-fg-2">
         <GiveIcon size={15} className="shrink-0 text-fg-3" />
         <div className="min-w-0 flex-1">
           <SwitchLine label="Add what Hydor knows" on={site.give} onChange={(v) => void setAiSite(site.id, { give: v })} />
@@ -116,10 +131,11 @@ export function AiSitesGroup() {
   const max = prefs?.aiBlockChars ?? AI_BLOCK_DEFAULT;
   const sizes = [...new Set([...BLOCKS, max])].sort((a, b) => a - b);
   return (
-    <Group title="AI sites" hint="On a site you turn it on for, you can put your profile and notes into a message, when you ask. Nothing is sent for you.">
+    <Group title="AI sites" hint="Each is off until you turn it on. Keep my chats keeps the conversations you open on a site on this computer, where you and your agents can search them. Add what Hydor knows puts your profile and notes into a message when you ask. Nothing is sent for you.">
       {status.sites.map((s) => (
         <Row key={s.id} label={<span translate="no">{s.name}</span>} hint={<span translate="no">{s.host}</span>}>
           <div className="space-y-2 pt-2">
+            <SwitchLine label="Keep my chats" on={s.keep} onChange={(v) => void setAiSite(s.id, { keep: v })} />
             <SwitchLine label="Add what Hydor knows" on={s.give} onChange={(v) => void setAiSite(s.id, { give: v })} />
             <SiteTrouble s={s} />
           </div>

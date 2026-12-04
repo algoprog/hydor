@@ -152,6 +152,8 @@ export interface AiSitesStatus {
   sites: AiSiteStatus[];
   /** The most characters Add what Hydor knows may put into a box. */
   blockMax: number;
+  /** How many AI chats are kept. */
+  chats: number;
 }
 
 export const AI_BLOCK_DEFAULT = 1200;

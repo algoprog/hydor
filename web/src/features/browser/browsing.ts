@@ -669,6 +669,8 @@ export interface ClearWhat {
   history: boolean;
   cookies: boolean;
   cache: boolean;
+  /** The AI chats kept. */
+  chats?: boolean;
   since?: number;
 }
 

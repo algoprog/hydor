@@ -48,6 +48,7 @@ import {
   X,
   ZoomIn,
   BellRing,
+  BotMessageSquare,
 } from 'lucide-react';
 import { tr } from '../../i18n/runtime';
 import { enc, patch, post } from '../../lib/api';
@@ -67,7 +68,8 @@ import { AgentBar, AgentBox, AgentConversation } from './AgentView';
 import { TabsAskPanel } from './TabsAsk';
 import { clearPick, useTabPick } from './tabPick';
 import { askAboutTab, BrowserAskPanel, canDoOn, doOnTab, forgetAsk, pickForAsk, useAskMode } from './BrowserAsk';
-import { GivePanel, openGive, useGiveUI } from './AiSites';
+import { AiChatsPanel, listenAiChats, showChat } from './AiChats';
+import { GivePanel, loadAiSites, openGive, useAiSites, useGiveUI } from './AiSites';
 import { PaperModePanel, usePaperUI } from './Paper';
 import { toggleBookmark } from './BookmarkBar';
 import { BookmarksPanel } from './Bookmarks';
@@ -148,8 +150,8 @@ import { noteDefaultOffer, useDefaultBrowserState } from './defaultBrowser';
 import { TabMenu } from './TabStrip';
 import { hostOf, listenBrowser, loadBrowser, useBrowser } from './store';
 
-type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'watches' | 'extensions' | 'downloads' | 'permissions' | 'history' | 'highlights' | 'settings' | 'shortcuts' | 'paper' | 'give';
-const isPanel = (v: unknown): v is PanelId => v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'watches' || v === 'extensions' || v === 'downloads' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'settings' || v === 'shortcuts' || v === 'paper' || v === 'give';
+type PanelId = 'adblock' | 'import' | 'bookmarks' | 'later' | 'watches' | 'extensions' | 'downloads' | 'permissions' | 'history' | 'highlights' | 'settings' | 'shortcuts' | 'paper' | 'give' | 'chats';
+const isPanel = (v: unknown): v is PanelId => v === 'adblock' || v === 'import' || v === 'bookmarks' || v === 'later' || v === 'watches' || v === 'extensions' || v === 'downloads' || v === 'permissions' || v === 'history' || v === 'highlights' || v === 'settings' || v === 'shortcuts' || v === 'paper' || v === 'give' || v === 'chats';
 /** The watch a note led to, from the address (?watch=), which is then used up. */
 function takeMarked(p: URLSearchParams) {
   const id = p.get('watch');
@@ -402,7 +404,10 @@ function OwnBrowser() {
     setPanel(panelParam);
     // The address's ?panel= is used up: the same one asked again (from the search box, say) opens it again.
     const p = new URLSearchParams(window.location.search);
+    // AI chats: the one asked for (?chat=), else the list.
+    if (panelParam === 'chats') showChat(Number(new URLSearchParams(search).get('chat')) || null);
     p.delete('panel');
+    p.delete('chat');
     takeMarked(p);
     go(`/browser${p.size ? `?${p}` : ''}`, true);
   }, [panelParam]);
@@ -576,6 +581,12 @@ function OwnBrowser() {
     setClearAt(false);
     openPanel(panel === 'paper' && was.page === paperPage ? null : 'paper');
   }, [paperPress]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The AI chats are in the menu once a site keeps its chats, or some are kept.
+  const hasChats = useAiSites((s) => !!s.status && (s.status.chats > 0 || s.status.sites.some((x) => x.keep)));
+  useEffect(() => {
+    listenAiChats();
+    void loadAiSites();
+  }, []);
   // Add what Hydor knows opens its column (the chip closes it again; the right-click item only opens it).
   const givePress = useGiveUI((s) => s.at);
   const giveBefore = useRef(givePress);
@@ -958,6 +969,12 @@ function OwnBrowser() {
       <MenuItem icon={<BellRing size={14} />} checked={panel === 'watches'} hint={watchCount ? String(watchCount) : undefined} onClick={() => (setMenu(false), endForm(), togglePanel('watches'))}>
         Watches
       </MenuItem>
+      {/* Once a site keeps its chats, or some are kept (an export brought in). */}
+      {hasChats && (
+        <MenuItem icon={<BotMessageSquare size={14} />} checked={panel === 'chats'} onClick={() => (setMenu(false), showChat(null), togglePanel('chats'))}>
+          AI chats
+        </MenuItem>
+      )}
       <MenuSep />
       {/* The browser itself. Import bookmarks and history is in the Bookmarks and History panels (and at /browser?panel=import). */}
       <MenuItem icon={<Puzzle size={14} />} checked={panel === 'extensions'} onClick={() => (setMenu(false), togglePanel('extensions'))}>
@@ -1032,6 +1049,8 @@ function OwnBrowser() {
         <ShortcutsPanel onClose={close} />
       ) : panel === 'give' ? (
         <GivePanel tab={tab} onClose={close} />
+      ) : panel === 'chats' ? (
+        <AiChatsPanel onClose={close} />
       ) : panel === 'paper' ? (
         <PaperModePanel tab={tab} onAsk={askPaper} onClose={close} />
       ) : (

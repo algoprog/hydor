@@ -209,7 +209,7 @@ test('the routes: each site’s switches and canary, and agents are refused all 
   const app = Fastify();
   app.setErrorHandler((e: Error & { status?: number }, _req, reply) => reply.code(e.status ?? 500).send({ error: e.message }));
   let told = 0;
-  aiSiteRoutes({ app, db } as unknown as Deps, { blockMax: () => browsingPrefs(db).aiBlockChars, changed: () => told++ });
+  aiSiteRoutes({ app, db, broadcast: () => {} } as unknown as Deps, { blockMax: () => browsingPrefs(db).aiBlockChars, changed: () => told++ });
   const call = async (method: 'GET' | 'PUT' | 'POST', url: string, payload?: object) => {
     const r = await app.inject({ method, url, payload });
     return { status: r.statusCode, body: r.json() as AiSitesStatus & { error?: string } };

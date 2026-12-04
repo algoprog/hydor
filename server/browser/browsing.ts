@@ -1302,9 +1302,10 @@ export function browsingRoutes(d: Deps) {
 
   /** Clears what you pick: history here (with the list of downloads), cookies and site data and cached files in the app's browser. */
   app.post('/api/browser/browsing/clear', async (req) => {
-    const { history, cookies, cache } = B(req);
+    const { history, cookies, cache, chats } = B(req);
     const since = sinceOf(B(req).since);
-    if (history !== true && cookies !== true && cache !== true) throw new HttpError(400, 'Pick what to clear: history, cookies or cache');
+    if (history !== true && cookies !== true && cache !== true && chats !== true) throw new HttpError(400, 'Pick what to clear: history, cookies, cache or AI chats');
+    const cleared = chats === true ? aiSites.clear(since) : 0;
     const removed = history === true ? clearHistory(db, since) : 0;
     // The list of what was downloaded goes with the history, for the same time (the files stay where they were saved).
     if (history === true) {
@@ -1319,7 +1320,7 @@ export function browsingRoutes(d: Deps) {
       tellPrefs();
     }
     const told = cookies === true || cache === true || history === true ? tellDesktop({ type: 'browser-clear', profile: BROWSING_PROFILE, cookies: cookies === true, cache: cache === true, history: history === true, ...(since === undefined ? {} : { since }) }) : false;
-    return { history: removed, desktop: told };
+    return { history: removed, desktop: told, ...(chats === true ? { chats: cleared } : {}) };
   });
 
   // ---- find in the page of any session's browser ----

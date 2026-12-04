@@ -2,21 +2,23 @@
 // download gets a vector from memory's embedding model (the one on your computer, when search by meaning is on), made
 // in the background a batch at a time, the newest history first. What is embedded is only what you would read in a
 // list: a page's title and its address without scheme or query string, a bookmark's title, address and folder, a
-// download's file name and the site it came from. These vectors are private to this file's table (`browser_vectors`):
-// they are never put in the vectors the app finds its own things by (find_vectors), and nothing agents can call reads
-// them. A vector goes when what it is of goes (a page removed or cleared from the history, a bookmark deleted, a
-// download cleared), and a changed title is embedded again.
+// download's file name and the site it came from; and each exchange of the AI chats kept (ai-sites/store.ts). These
+// vectors are private to this file's table (`browser_vectors`): they are never put in the vectors the app finds its own
+// things by (find_vectors), and of them agents reach only the AI chats', through reading_search. A vector goes when what
+// it is of goes (a page removed or cleared from the history, a bookmark deleted, a download cleared, a chat forgotten),
+// and a changed title is embedded again.
 import crypto from 'node:crypto';
 import type { BookmarkNode } from '../../shared/browser.ts';
 import type { DB } from '../db.ts';
 import { embed, meaningOn, meaningReady, requestVector } from '../memory/embed.ts';
 import { BYTES, quantize, queryTable, scale, scoreAt, VECTOR_MODEL } from '../memory/vectors.ts';
+import { chatChunkText, missingChatChunks } from './ai-sites/chunks.ts';
 import { loadBookmarks } from './bookmarks.ts';
 import { downloadsTable } from './downloads.ts';
 import { table as historyTable } from './history.ts';
 
-export type BrowsingKind = 'history' | 'bookmark' | 'download';
-export const BROWSING_KINDS: BrowsingKind[] = ['history', 'bookmark', 'download'];
+export type BrowsingKind = 'history' | 'bookmark' | 'download' | 'chat';
+export const BROWSING_KINDS: BrowsingKind[] = ['history', 'bookmark', 'download', 'chat'];
 
 /** Characters of an item that are embedded. */
 const TEXT_MAX = 300;
@@ -168,7 +170,7 @@ function bookmarkItems(nodes: BookmarkNode[]): Map<string, Item> {
   return out;
 }
 
-/** Up to `limit` items without a vector: history newest first, then bookmarks, then downloads. */
+/** Up to `limit` items without a vector: history newest first, then bookmarks, downloads and the AI chats' exchanges. */
 function missing(db: DB, limit: number): Item[] {
   table(db);
   historyTable(db);
@@ -189,6 +191,7 @@ function missing(db: DB, limit: number): Item[] {
       .all(VECTOR_MODEL, limit - out.length) as { id: number; name: string; url: string }[];
     for (const r of dl) out.push({ kind: 'download', ref: String(r.id), text: downloadText(r.name, r.url) });
   }
+  if (out.length < limit) for (const c of missingChatChunks(db, VECTOR_MODEL, limit - out.length)) out.push({ kind: 'chat', ref: c.ref, text: c.text });
   return out;
 }
 
@@ -200,6 +203,7 @@ function stillThere(db: DB, items: Item[]): (it: Item) => boolean {
   downloadsTable(db);
   const dl = db.prepare('select name, url from browser_downloads where id = ?');
   return (it) => {
+    if (it.kind === 'chat') return chatChunkText(db, it.ref) === it.text;
     if (it.kind === 'bookmark') return marks?.get(it.ref)?.text === it.text;
     if (it.kind === 'history') {
       const r = hist.get(Number(it.ref)) as { url: string; title: string } | undefined;
@@ -215,7 +219,7 @@ export const waitingCount = (db: DB, max = BATCH) => missing(db, max).length;
 
 /** How many items of each kind have a vector. */
 export function browserVectorCounts(db: DB): Record<BrowsingKind, number> {
-  return { history: codes(db, 'history').size, bookmark: codes(db, 'bookmark').size, download: codes(db, 'download').size };
+  return { history: codes(db, 'history').size, bookmark: codes(db, 'bookmark').size, download: codes(db, 'download').size, chat: codes(db, 'chat').size };
 }
 
 /**
