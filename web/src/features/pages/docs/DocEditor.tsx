@@ -29,7 +29,6 @@ import { tr } from '../../../i18n/runtime';
 import { LOCALE } from '../../../i18n/locale';
 import { Button, cx, IconButton, Popover, Segmented, useConfirm } from '../../../components/ui';
 import { loadModelVersion, type AskScope, type ModelEditorProps } from '../kinds';
-import type { LiveChannel } from '../../../lib/live-channel';
 import type { PageVersion } from '@shared/pages';
 import { SIGNATURE_WIDTH_MM } from '@shared/signatures';
 import { choosePicture, pictureFromUrl, uploadPicture } from '../pictures';
@@ -242,31 +241,13 @@ const SHORTCUTS: ShortcutGroup[] = [
 /** A place words are typed in. */
 const typing = (t: EventTarget | null) => t instanceof HTMLTextAreaElement || (t instanceof HTMLInputElement && t.type === 'text') || (t instanceof HTMLElement && t.isContentEditable);
 
-/**
- * Re-renders the editor when who is here, where they are or how the page stands changes, in case the channel hands over
- * the same object as it changes; the key of all that, as it is now.
- */
-function useLivePeers(c: LiveChannel<Doc> | undefined): string {
-  const key = (x: LiveChannel<Doc> | undefined) => (x ? JSON.stringify([x.status, x.canEdit, x.connected, x.peers.map((p) => [p.peerId, p.name, p.color, p.canEdit, p.self, p.selection])]) : '');
-  const [seen, setSeen] = useState(() => key(c));
-  const now = useRef(c);
-  now.current = c;
-  const on = !!c;
-  useEffect(() => {
-    if (!on) return;
-    const t = setInterval(() => setSeen((was) => (key(now.current) === was ? was : key(now.current))), 250);
-    return () => clearInterval(t);
-  }, [on]);
-  void seen;
-  return key(c);
-}
-
 export function DocEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSave, lead, tail, band, savedNote, onDirty, onAsk, onRequest, onScopes, saveNowRef, live, commentAi, coedit }: ModelEditorProps<Doc>) {
   // Editing live with others (coedit): the page keeps itself through the channel, and is read-only where this browser may not change it.
   const readOnly = !!readOnlyProp || (!!coedit && !coedit.canEdit);
   const coeditRef = useRef(coedit);
   coeditRef.current = coedit;
-  const peerKey = useLivePeers(coedit);
+  // The channel hands over a new object whenever the peers, the status, canEdit or connected change: the editor re-renders with it.
+  const peerKey = coedit;
   const [model, setModel] = useState<Doc | null>(() => (doc?.model ? fixDoc(doc.model) : live?.model ? fixDoc(live.model) : null));
   const [saved, setSaved] = useState<Doc | null>(model);
   const [st, setSt] = useState<SelState | null>(null);
