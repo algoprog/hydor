@@ -1414,7 +1414,7 @@ export function DiagramEditor({ doc, layout, readOnly: readOnlyProp, onSave, lea
             dark={dark}
             view={view}
             onView={setView}
-            onChange={(p) => change((cur) => (coedit ? mergePage(gesture.current, p, cur) : p))}
+            onChange={(p, key) => change((cur) => (coedit ? mergePage(gesture.current, p, cur) : p), key)}
             onMenu={(at, hit) => setCtx({ ...at, hit })}
             onQuickAdd={(at, p) => !readOnly && setQuick({ x: at.x, y: at.y, at: p })}
             mark={mark?.item}
@@ -1424,6 +1424,7 @@ export function DiagramEditor({ doc, layout, readOnly: readOnlyProp, onSave, lea
             found={find.open ? new Set(matches) : undefined}
             touch={layout === 'sheet'}
             peers={others}
+            live={!!coedit && !readOnly}
           />
           {!page.items.length && !liveD && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">

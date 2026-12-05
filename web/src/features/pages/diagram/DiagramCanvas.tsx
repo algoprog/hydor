@@ -19,7 +19,7 @@ import { GUIDE_COLOUR, SNAP, type SnapBox, type SnapGap, type SnapGuide } from '
 import { lineHeight, textSize } from '@shared/diagram-text';
 import { cx } from '../../../components/ui';
 import { isCopyDrag, isNoSnap } from '../common/keys';
-import type { PeerBox } from './coedit';
+import { followWords, type PeerBox } from './coedit';
 
 export interface View {
   x: number;
@@ -76,6 +76,8 @@ export interface CanvasProps {
   touch?: boolean;
   /** Live editing: where the others are on this page, their picked items outlined in their colours. */
   peers?: PeerBox[];
+  /** Live editing: words typed in place go into the item as they are typed (they merge with what others type in it). */
+  live?: boolean;
 }
 
 type Handle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
@@ -137,7 +139,7 @@ const ItemView = memo(function ItemView({ svg }: { svg: string }) {
 });
 
 export const DiagramCanvas = forwardRef<CanvasApi, CanvasProps>(function DiagramCanvas(props, ref) {
-  const { diagram, page, sel, onSel, readOnly, dark, view, onView, onChange, onMenu, onQuickAdd, mark, src, snap, showGrid, found, touch, peers } = props;
+  const { diagram, page, sel, onSel, readOnly, dark, view, onView, onChange, onMenu, onQuickAdd, mark, src, snap, showGrid, found, touch, peers, live } = props;
   const root = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 800, h: 600 });
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -232,22 +234,19 @@ export const DiagramCanvas = forwardRef<CanvasApi, CanvasProps>(function Diagram
       if (!it) return setEditing(null);
       const was = prev?.items.find((x) => x.id === e.id);
       if (!was || was === it) return;
-      const words = (x: DiagramItem) => (e.part === 'rows' ? (isShape(x) ? (x.rows ?? []).join('\n') : '') : (x.text ?? ''));
-      const before = words(was);
-      const after = words(it);
-      // Typed in here already: what is typed wins when it ends. Nothing typed: the new words, the caret where it was.
-      if (e.value !== before || after === before) return;
+      // Live, each keystroke is in the item at once, so the words here are the item's words as they were: they take the new ones (the
+      // others' characters among them) with the caret kept in its place, and the next keystroke makes the item's words these and one more.
       const t = root.current?.querySelector('textarea');
-      const from = t?.selectionStart ?? after.length;
-      const to = t?.selectionEnd ?? from;
-      const at = (o: number) => {
-        const m = e.part === 'text' ? map(e.id, o) : o;
-        return m < 0 ? after.length : Math.min(after.length, m);
-      };
-      const a = at(from);
-      const b = at(to);
-      setEditing({ ...e, value: after, end: undefined });
-      requestAnimationFrame(() => root.current?.querySelector('textarea')?.setSelectionRange(a, b));
+      const from = t?.selectionStart ?? e.value.length;
+      const got = followWords(e, was, it, { from, to: t?.selectionEnd ?? from }, (o) => map(e.id, o));
+      if (!got) return;
+      editingRef.current = got.edit;
+      setEditing(got.edit);
+      if (t) {
+        // Set now (the textarea takes the new value on the next render, which puts the caret at the end), and again after it.
+        const put = () => root.current?.querySelector('textarea')?.setSelectionRange(got.from, got.to);
+        requestAnimationFrame(put);
+      }
     },
     el: () => root.current,
     show: (b) => {
@@ -356,6 +355,19 @@ export const DiagramCanvas = forwardRef<CanvasApi, CanvasProps>(function Diagram
     // Typing on a picked shape: its words become what was typed, the caret after it.
     else if (o.text !== undefined) setEditing({ id, part: 'text', value: o.text, end: true });
     else setEditing({ id, part: 'text', value: it.text ?? '' });
+  };
+
+  /** Live: what is typed goes into the item at once (the words as typed, not trimmed), as a change that merges with what others type in it. */
+  const typeLive = (e: NonNullable<typeof editing>, v: string) => {
+    const it = page.items.find((x) => x.id === e.id);
+    if (!it) return;
+    if (e.part === 'rows' && isShape(it)) {
+      const rows = v.split('\n');
+      if (JSON.stringify(rows) === JSON.stringify(it.rows ?? [])) return;
+      return onChange(updateItem<DiagramShape>(page, it.id, (s) => withRows(s, rows)), `type:${it.id}`);
+    }
+    if (v === (it.text ?? '')) return;
+    onChange(updateItem<DiagramItem>(page, it.id, (x) => (isShape(x) ? fitText(x, v) : { ...x, text: v || undefined })), `type:${it.id}`);
   };
 
   const finishEdit = (cancel = false) => {
@@ -1036,7 +1048,10 @@ export const DiagramCanvas = forwardRef<CanvasApi, CanvasProps>(function Diagram
   let editor: ReactNode = null;
   if (editing) {
     const it = page.items.find((x) => x.id === editing.id);
-    if (it) editor = <TextEditor it={it} page={page} part={editing.part} value={editing.value} end={editing.end} view={view} dark={dark} font={diagram.font} onValue={(v) => setEditing({ ...editing, value: v })} onDone={finishEdit} />;
+    if (it) editor = <TextEditor it={it} page={page} part={editing.part} value={editing.value} end={editing.end} view={view} dark={dark} font={diagram.font} onValue={(v) => {
+      setEditing({ ...editing, value: v });
+      if (live) typeLive(editing, v);
+    }} onDone={finishEdit} />;
   }
 
   const bg = page.background ?? (dark ? DARK.paper : LIGHT.paper);

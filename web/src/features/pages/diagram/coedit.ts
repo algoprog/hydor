@@ -3,7 +3,7 @@
 // Redo goes back to it: a change from another costs nothing per step of history, and Undo never takes back what they
 // drew), the page that stays open when pages come and go, what a gesture does to the changes others made while it ran,
 // and the selection as the others are told it and as theirs is drawn.
-import type { Diagram, DiagramItem, DiagramPage } from '@shared/diagram';
+import { isShape, type Diagram, type DiagramItem, type DiagramPage } from '@shared/diagram';
 import type { LivePeer } from '../../../lib/live-channel';
 
 /** A change of another, as the channel hands it over: the model it is made on in, the model out (it may change what it is given). */
@@ -235,4 +235,37 @@ export function dotsOn(peers: LivePeer[], open: string): Map<string, string[]> {
     out.set(s.page, [...(out.get(s.page) ?? []), p.color]);
   }
   return out;
+}
+
+// ---- words typed in place, live -----------------------------------------------------------------------------------------
+
+/** The words typed in place: an item's words (`text`) or a class's, entity's or table's rows (one to a line). */
+export interface LabelEdit {
+  id: string;
+  part: 'text' | 'rows';
+  value: string;
+  end?: boolean;
+}
+
+/** What an item holds in the part being typed in, as one string. */
+export const wordsOf = (it: DiagramItem, part: 'text' | 'rows'): string => (part === 'rows' ? (isShape(it) ? (it.rows ?? []).join('\n') : '') : (it.text ?? ''));
+
+/**
+ * The words being typed in after another changed the item (`was` before, `now` after), with the caret (`from`, `to`) where
+ * it belongs. While typing live every keystroke is in the item at once, so the draft is the item's words as they were
+ * and takes the new words whole (the others' characters among them): the next keystroke then makes the item's words the
+ * draft with one character more, and the others' are not taken back. A draft that is not the words as they were (typed
+ * and not yet in the item) is left as it is, and null is returned. `map` says where an offset of the old words went
+ * (-1: nowhere: the end).
+ */
+export function followWords(e: LabelEdit, was: DiagramItem, now: DiagramItem, caret: { from: number; to: number }, map: (offset: number) => number): { edit: LabelEdit; from: number; to: number } | null {
+  if (was === now) return null;
+  const before = wordsOf(was, e.part);
+  const after = wordsOf(now, e.part);
+  if (e.value !== before || after === before) return null;
+  const at = (o: number) => {
+    const m = e.part === 'text' ? map(o) : o;
+    return m < 0 ? after.length : Math.min(after.length, m);
+  };
+  return { edit: { ...e, value: after, end: undefined }, from: at(caret.from), to: at(caret.to) };
 }

@@ -6,9 +6,10 @@
 import assert from 'node:assert/strict';
 import type { Diagram, DiagramPage, DiagramShape } from '@shared/diagram';
 import type { LivePeer } from '../../../lib/live-channel';
-import { activeAfter, addRemote, boxesOn, bringUp, dotsOn, keepPicked, mergePage, noGesture, noRemotes, noteRemote, readSelection, reuse, selectionJson, settle, stamp, type Apply } from './coedit';
+import { applyPatch, LiveSync, mapOffset, rebase, type Patch } from '@shared/collab-model';
+import { activeAfter, addRemote, boxesOn, bringUp, dotsOn, followWords, keepPicked, mergePage, noGesture, noRemotes, noteRemote, readSelection, reuse, selectionJson, settle, stamp, type Apply, type LabelEdit } from './coedit';
 
-const box = (id: string, x: number, text?: string): DiagramShape => ({ id, type: 'shape', shape: 'rect', x, y: 0, w: 80, h: 40, ...(text ? { text } : {}) });
+const box = (id: string, x: number, text?: string): DiagramShape => ({ id, type: 'shape', shape: 'rect', x, y: 0, w: 80, h: 40, ...(text !== undefined ? { text } : {}) });
 const model = (): Diagram => ({ v: 1, pages: [{ id: 'p1', name: 'One', items: [box('a', 0, 'A'), box('b', 100, 'B')] }, { id: 'p2', name: 'Two', items: [box('c', 0)] }] }) as Diagram;
 const page = (d: Diagram, id: string) => d.pages.find((p) => p.id === id)!;
 
@@ -189,5 +190,107 @@ function take(shown: Diagram, apply: Apply, r: ReturnType<typeof noRemotes>, his
   assert.deepEqual([...dotsOn(peers, 'p1')], [['p2', ['#00ff00', '#0000ff']]]);
   // On p2: ann and di (p1, both red); a peer with nothing picked still counts for the page it is on.
   assert.deepEqual([...dotsOn(peers, 'p2')], [['p1', ['#ff0000', '#ff0000']]]);
+}
+
+// Two browsers type in the same label at once, each keystroke committed as the label's words taken from the draft (which
+// has the other's characters in it by then): through the real engine (LiveSync, the server's rebase and text ops) both end
+// with every character of both, each browser's in the order it typed them.
+{
+  type Msg = { kind: 'ack'; seq: number; rev: number } | { kind: 'remote'; patch: Patch; rev: number };
+  const path = ['pages', { id: 'p1' }, 'items', { id: 'a' }, 'text'];
+  const textOf = (d: Diagram) => (page(d, 'p1').items.find((i) => i.id === 'a') as DiagramShape).text ?? '';
+  const typedBy = { a: 'abcdefghijklmnop', b: 'ABCDEFGHIJKLMNOP' };
+  /** Two browsers and the room, the label holding `initial`; both have its label editor open, the caret at the end. */
+  const scenario = (initial: string | undefined, every: number, seed: number) => {
+    const start = (): Diagram => ({ v: 1, pages: [{ id: 'p1', name: 'One', items: [box('a', 0, initial)] }] }) as Diagram;
+    const room = { model: start(), rev: 0, log: [] as Patch[] };
+    const mk = () => {
+      const sync = new LiveSync<Diagram>(start());
+      sync.reset(structuredClone(room.model), 0);
+      return { sync, draft: initial ?? '', caret: (initial ?? '').length, inbox: [] as Msg[] };
+    };
+    type Client = ReturnType<typeof mk>;
+    const A = mk();
+    const B = mk();
+    const other = (c: Client) => (c === A ? B : A);
+    const send = (c: Client) => {
+      const out = c.sync.outgoing();
+      if (!out) return;
+      const patch = rebase(out.patch, room.log.slice(out.baseRev));
+      room.model = applyPatch(room.model, patch);
+      room.log.push(patch);
+      room.rev++;
+      c.inbox.push({ kind: 'ack', seq: out.seq, rev: room.rev });
+      other(c).inbox.push({ kind: 'remote', patch, rev: room.rev });
+    };
+    /** The browser takes the next message: an ack lets the next batch go; another's change is made on what it shows, and the label editor follows it. */
+    const receive = (c: Client) => {
+      const m = c.inbox.shift();
+      if (!m) return;
+      if (m.kind === 'ack') {
+        c.sync.ack(m.seq, m.rev);
+        return send(c);
+      }
+      const was = c.sync.local;
+      const r = c.sync.remote(m.patch, m.rev);
+      const got = followWords({ id: 'a', part: 'text', value: c.draft }, page(was, 'p1').items[0], page(c.sync.local, 'p1').items[0], { from: c.caret, to: c.caret }, (o) => mapOffset(r, path, o));
+      if (got) {
+        c.draft = got.edit.value;
+        c.caret = got.to;
+      }
+    };
+    /** One keystroke: a character in the draft at the caret, and the label's words made the draft. */
+    const type = (c: Client, ch: string) => {
+      c.draft = c.draft.slice(0, c.caret) + ch + c.draft.slice(c.caret);
+      c.caret += ch.length;
+      const next = structuredClone(c.sync.local);
+      (page(next, 'p1').items[0] as DiagramShape).text = c.draft;
+      c.sync.edit(next);
+      send(c);
+    };
+    let rnd = seed;
+    const chance = () => (rnd = (rnd * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    for (let i = 0; i < 8; i++)
+      for (const [c, k] of [[A, typedBy.a.slice(i * 2, i * 2 + 2)], [B, typedBy.b.slice(i * 2, i * 2 + 2)]] as [Client, string][]) {
+        for (const ch of k) type(c, ch);
+        for (let j = 0; j < every; j++) if (chance() < 0.5) receive(chance() < 0.5 ? A : B);
+      }
+    for (let guard = 0; guard < 1000 && (A.inbox.length || B.inbox.length); guard++) {
+      receive(A);
+      receive(B);
+    }
+    return { a: textOf(A.sync.local), b: textOf(B.sync.local), room: textOf(room.model), draftA: A.draft, draftB: B.draft };
+  };
+  // The characters of each, wherever the other's fall among them, are all there and in the order they were typed.
+  const only = (t: string, n: 'a' | 'b') => [...t].filter((ch) => typedBy[n].includes(ch)).join('');
+  // (A label with no words at all, `undefined`, is set whole as a first value unless the engine merges it as text.)
+  for (const initial of ['', '12', undefined]) {
+    for (const [every, seed] of [[0, 1], [1, 7], [3, 42], [5, 99]]) {
+      const r = scenario(initial, every, seed);
+      const what = `from ${JSON.stringify(initial)}, ${every} messages between keystrokes`;
+      assert.equal(r.a, r.b, `${what}: both browsers show the same words`);
+      assert.equal(r.a, r.room, `${what}: and the room's`);
+      assert.equal(r.draftA, r.a, `${what}: the draft is the label`);
+      assert.equal(r.draftB, r.b);
+      assert.equal(r.a.length, (initial ?? '').length + 32, `${what}: all 32 characters are there: ${r.a}`);
+      assert.equal(only(r.a, 'a'), typedBy.a, `${what}: A's characters, in order`);
+      assert.equal(only(r.a, 'b'), typedBy.b, `${what}: B's characters, in order`);
+    }
+  }
+  // The caret of the one who types stays in its place when the other types before it.
+  {
+    const was = { ...box('a', 0), text: 'hello' };
+    const now = { ...box('a', 0), text: 'XXhello' };
+    const got = followWords({ id: 'a', part: 'text', value: 'hello' }, was, now, { from: 5, to: 5 }, (o) => (o >= 0 ? o + 2 : o));
+    assert.equal(got?.edit.value, 'XXhello');
+    assert.equal(got?.from, 7);
+    // Typed and not in the item yet: left alone. Same words: nothing to do.
+    assert.equal(followWords({ id: 'a', part: 'text', value: 'hellox' }, was, now, { from: 6, to: 6 }, (o) => o), null);
+    assert.equal(followWords({ id: 'a', part: 'text', value: 'hello' }, was, was, { from: 5, to: 5 }, (o) => o), null);
+    // A class's rows are followed as the lines they are.
+    const rows = followWords({ id: 'a', part: 'rows', value: 'x\ny' }, { ...box('a', 0), rows: ['x', 'y'] }, { ...box('a', 0), rows: ['x', 'y', 'z'] }, { from: 3, to: 3 }, () => 99);
+    assert.equal(rows?.edit.value, 'x\ny\nz');
+    assert.equal(rows?.from, 3);
+  }
 }
 console.log('coedit-test: ok');
