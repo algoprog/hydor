@@ -262,7 +262,9 @@ agents that speak ACP and take MCP servers.
   listed on its page, and on a week with every other task in the page's Schedules place; deleted with it); thinks with a tier, Quick, Standard, Best or Max, whose model Settings → Models → Tiers sets for
   Claude Code, Codex and Custom (Automatic keeps the model picked where it starts); hands parts of its work to other
   agents: plain subagents on a tier the lead picks (never above its own, nor the highest its agent allows) or named agents
-  with their own settings, only those its Team lists (built-in agents may ask any), never a freer mode than the lead's;
+  with their own settings, only those its Team lists (built-in agents may ask any), never a freer mode than the lead's
+  (switching the lead's permissions switches its current and future subagents at once, and lets open approval cards the
+  new mode allows go ahead);
   steps up: a Hydor subagent on a tier whose reply to its brief fails a quick check by the helper model (or that stops with an
   error) runs again a tier up (its later replies, to messages, are not checked), as far as Best, the lead told why, and a scheduled run that fails goes again a tier up, unless the
   agent turns it off; hands

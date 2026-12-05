@@ -1097,6 +1097,90 @@ test('a transcript from before the app had modes of its own (no mode lines, a cu
   live.stop();
 });
 
+test('Antigravity CLI switching default -> accept-edits settles an open folder edit card, leaves outside-folder edit and command open', async () => {
+  const id = `accept${++n}`;
+  const file = path.join(dir, `${id}.jsonl`);
+  const f = fake({ config: true });
+  const live = new AcpLive(f.runner, { cwd: dir, id, def: agyDef, transcript: file, mode: 'default' });
+  await live.boot(false);
+  live.state.status = 'working';
+  const insideEdit = await f.ask({ toolCallId: 'tc-in', kind: 'edit', locations: [{ path: path.join(dir, 'a.ts') }] }, OPTS);
+  const outsideEdit = await f.ask({ toolCallId: 'tc-out', kind: 'edit', locations: [{ path: '/etc/hosts' }] }, OPTS);
+  const cmdReq = await f.ask(CMD, OPTS);
+  assert.equal(insideEdit.answer, undefined);
+  assert.equal(outsideEdit.answer, undefined);
+  assert.equal(cmdReq.answer, undefined);
+  assert.equal(live.approvals.size, 3);
+  assert.equal(live.state.status, 'waiting');
+
+  await live.configure({ mode: 'accept-edits' });
+
+  assert.equal(live.state.mode, 'accept-edits');
+  assert.deepEqual(f.outcome(insideEdit.id), ['allow']);
+  assert.equal(f.outcome(outsideEdit.id), undefined);
+  assert.equal(f.outcome(cmdReq.id), undefined);
+  assert.equal(live.approvals.size, 2);
+  assert.equal(live.state.status, 'waiting');
+  live.stop();
+});
+
+test('Custom _hydor/permission_settled removes pending approval card, restores working, and records rpc so replay does not resurrect it', async () => {
+  const id = `settled${++n}`;
+  const file = path.join(dir, `${id}.jsonl`);
+  const f = fake();
+  const live = new AcpLive(f.runner, { cwd: dir, id, def: customDef, transcript: file, mode: 'default' });
+  await live.boot(false);
+  live.state.status = 'working';
+
+  const req = await f.ask(CMD, OPTS);
+  assert.equal(req.answer, undefined);
+  assert.equal(live.approvals.size, 1);
+  assert.equal(live.state.status, 'waiting');
+
+  const settledLine = JSON.stringify({ jsonrpc: '2.0', method: '_hydor/permission_settled', params: { id: req.id } });
+  f.printed.push(settledLine);
+  f.runner.emit('line', settledLine, false);
+
+  assert.equal(live.approvals.size, 0);
+  assert.equal(live.state.status, 'working');
+  const transcriptLines = fs.readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  assert.ok(transcriptLines.some((e) => e.t === 'rpc' && String(e.id) === String(req.id)));
+  live.stop();
+
+  const f2 = fake();
+  const live2 = new AcpLive(f2.runner, { cwd: dir, id, def: customDef, transcript: file, acpSession: 's1', mode: 'default' });
+  for (const l of f.printed) f2.runner.emit('line', l, true);
+  live2.restored();
+  assert.equal(live2.approvals.size, 0);
+  live2.stop();
+});
+
+test('calling live.configure({ mode: "bypass" }) while boot() is awaiting session/new succeeds and applies bypass', async () => {
+  const id = `bootcfg${++n}`;
+  const file = path.join(dir, `${id}.jsonl`);
+  const f = fake({ config: true });
+  const origWriteLine = f.runner.writeLine;
+  let releaseNew!: () => void;
+  const newHeld = new Promise<void>((r) => {
+    releaseNew = r;
+  });
+  f.runner.writeLine = (m: Json) => {
+    if (m.method === 'session/new') {
+      newHeld.then(() => origWriteLine(m));
+      return;
+    }
+    origWriteLine(m);
+  };
+  const live = new AcpLive(f.runner, { cwd: dir, id, def: agyDef, transcript: file, mode: 'default' });
+  const bootP = live.boot(false);
+  await new Promise((r) => setTimeout(r, 20));
+  await live.configure({ mode: 'bypass' });
+  releaseNew();
+  await bootP;
+  assert.equal(live.state.mode, 'bypass');
+  live.stop();
+});
+
 for (const [name, fn] of tests) {
   try {
     await fn();

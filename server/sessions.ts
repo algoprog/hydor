@@ -60,6 +60,7 @@ import { browserHandoffFinish, browserHandoffStart } from './browser/browsing.ts
 import { carriedBrowserOnly, checkBrowserOnlyHandoff } from './browser/handoff.ts';
 import { carriedExtra, checkHandoff, checkModelSwitch, confidentialStart, confidentialTitle, localModel } from './confidential/index.ts';
 import { agentStart } from './assistants/rules.ts';
+import { findAssistant } from './assistants/store.ts';
 import { autoPlan, tierNote } from './assistants/auto.ts';
 import { reviewStep } from './custom/review.ts';
 import { noteModels } from './assistants/tiers.ts';
@@ -69,6 +70,7 @@ import { opensTurn } from './opinion/turns.ts';
 import { filesOf, sessionEnd } from '../shared/ending.ts';
 import { recordEnding } from './away/index.ts';
 import { ancestorsOf, archiveCascade, isRunningStatus, queueGoesOn, runningBelow, runningChildren, subagentLinks, subagentSessionsOf, workStatus } from './children/family.ts';
+import { effectiveChildMode, modeFamily } from './children/modes.ts';
 import { hubDir, wikiMemoryOn, wikiSpaceOfSession } from './wiki/roots.ts';
 import { sessionMemoryOn } from './memory/store.ts';
 import { sessionCaptureEnabled } from './wiki/session/store.ts';
@@ -2114,7 +2116,9 @@ export class SessionManager extends EventEmitter {
     const ask = o.askMemory && hasFirst && !splitHandoff(o.prompt ?? '') ? await askFor(this.db, { extra: o.extra, space: typeof o.extra?.space === 'string' ? o.extra.space : null }) : null;
     // Told to the agent when it starts, so it knows of the wiki that is about to be built (cleared once its message goes).
     if (ask) o = { ...o, extra: { ...o.extra, memoryBuild: true } };
-    const mode = o.mode || (o.agent === 'claude' ? 'default' : o.agent === 'codex' ? 'auto' : undefined);
+    const parentKey = typeof o.extra?.parent === 'string' && o.extra.parent ? o.extra.parent : undefined;
+    const inherited = parentKey ? this.subagentModeFor(parentKey, o.agent, o.acpAgent, o.extra?.assistant) : undefined;
+    let mode = inherited ?? (o.mode || (o.agent === 'claude' ? 'default' : o.agent === 'codex' ? 'auto' : undefined));
     const l = await this.spawn(o.agent, cwd, { model: o.model || undefined, effort: o.effort || undefined, mode, account, acpAgent: o.acpAgent, extra: o.extra, prompt: (splitHandoff(o.prompt ?? '')?.request ?? o.prompt)?.slice(0, 2000) });
     const now = Date.now();
     this.db
@@ -2128,6 +2132,15 @@ export class SessionManager extends EventEmitter {
     if (account) this.db.prepare('update app_sessions set account = ? where key = ?').run(account, l.key);
     if (o.acpAgent) this.db.prepare('update app_sessions set acp_agent = ? where key = ?').run(o.acpAgent, l.key);
     if (o.extra && Object.keys(o.extra).length) setSessionExtra(this.db, l.key, o.extra);
+    // If the parent switched permissions while this subagent was starting, apply the new mode before its first turn.
+    if (parentKey) {
+      const latest = this.subagentModeFor(parentKey, o.agent, o.acpAgent, o.extra?.assistant);
+      if (latest && latest !== mode) {
+        mode = latest;
+        this.db.prepare('update app_sessions set mode = ? where key = ?').run(latest, l.key);
+        await l.adapter.configure({ mode: latest }).catch(() => {});
+      }
+    }
     if (o.extra?.goal?.start) {
       // The loop takes it now; the start mark goes, so a restart does not set it again.
       const { start: _start, ...settings } = o.extra.goal;
@@ -3360,12 +3373,18 @@ export class SessionManager extends EventEmitter {
       const r = this.db.prepare('select acp_agent from app_sessions where key = ?').get(key) as { acp_agent: string | null } | undefined;
       await this.spawn('acp', cwd, { sessionId: id, resume: true, model, effort, mode, account, acpAgent: r?.acp_agent ?? undefined, prompt });
     } else await this.spawn(agent, cwd, agent === 'claude' ? { sessionId: id, resume: hasTranscript, model, effort, mode, account, prompt, subscriptionOnly } : { threadId: id, model, effort, mode, account, prompt });
+    // If permissions changed while the process was starting (directly or from its parent), keep and apply the newer mode.
+    const afterRow = this.db.prepare('select mode from app_sessions where key = ?').get(key) as { mode: string | null } | undefined;
+    const effectiveMode = afterRow?.mode && afterRow.mode !== (prefs.mode ?? null) ? afterRow.mode : mode;
+    if (effectiveMode && effectiveMode !== mode) {
+      await this.lives.get(key)?.adapter.configure({ mode: effectiveMode }).catch(() => {});
+    }
     this.db
       .prepare(
         `insert into app_sessions (key, agent, cwd, model, effort, mode, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?)
          on conflict(key) do update set model = coalesce(excluded.model, model), effort = coalesce(excluded.effort, effort), mode = coalesce(excluded.mode, mode), updated_at = excluded.updated_at`,
       )
-      .run(key, agent, cwd, model ?? null, effort ?? null, mode ?? null, Date.now(), Date.now());
+      .run(key, agent, cwd, model ?? null, effort ?? null, effectiveMode ?? null, Date.now(), Date.now());
     if (account) this.db.prepare('update app_sessions set account = ? where key = ?').run(account, key);
   }
 
@@ -4329,6 +4348,69 @@ export class SessionManager extends EventEmitter {
     const ad = this.live(key).adapter;
     if (ad.answerAside(approvalId, a)) return;
     await ad.answer(approvalId, a);
+    if (a.decision === 'allow_accept_edits' && key.startsWith('claude:')) {
+      this.db
+        .prepare(
+          `insert into app_sessions (key, agent, mode, created_at, updated_at) values (?, 'claude', 'acceptEdits', ?, ?)
+           on conflict(key) do update set mode = 'acceptEdits', updated_at = excluded.updated_at`,
+        )
+        .run(key, Date.now(), Date.now());
+      this.queueSummary(key);
+      await this.propagateMode(key, 'acceptEdits');
+    }
+  }
+
+  private acpAgentOf(key: string): string | undefined {
+    if (!key.startsWith('acp:')) return undefined;
+    const r = this.db.prepare('select acp_agent from app_sessions where key = ?').get(key) as { acp_agent: string | null } | undefined;
+    return this.lives.get(key)?.acpAgent ?? r?.acp_agent ?? undefined;
+  }
+
+  private currentModeOf(key: string): string | undefined {
+    const l = this.lives.get(key);
+    if (l?.adapter.state.mode) return l.adapter.state.mode;
+    const r = this.db.prepare('select mode from app_sessions where key = ?').get(key) as { mode: string | null } | undefined;
+    return r?.mode ?? undefined;
+  }
+
+  private subagentModeFor(parentKey: string, childAgent: Agent, childAcpAgent: string | undefined, assistantId: unknown, parentModeOverride?: string): string | undefined {
+    const parentMode = parentModeOverride ?? this.currentModeOf(parentKey);
+    if (!parentMode) return undefined;
+    const named = findAssistant(this.db, assistantId);
+    return effectiveChildMode(
+      { family: modeFamily(agentOfKey(parentKey), this.acpAgentOf(parentKey)), mode: parentMode },
+      { agent: childAgent, acpAgent: childAcpAgent, namedMode: named?.mode },
+    );
+  }
+
+  /** Applies a parent's permission switch right away to all its current Hydor subagents (live and stopped). */
+  private async propagateMode(parentKey: string, mode: string): Promise<void> {
+    const children = subagentSessionsOf(this.db, parentKey);
+    if (!children.length) return;
+    const liveUpdates: Promise<void>[] = [];
+    for (const childKey of children) {
+      const childAgent = agentOfKey(childKey);
+      const childAcp = this.acpAgentOf(childKey);
+      const target = this.subagentModeFor(parentKey, childAgent, childAcp, sessionExtra(this.db, childKey).assistant, mode);
+      if (!target) continue;
+      this.db.prepare('update app_sessions set mode = ? where key = ?').run(target, childKey);
+      const cl = this.lives.get(childKey);
+      if (cl && !cl.adapter.exited) {
+        liveUpdates.push(
+          cl.adapter
+            .configure({ mode: target })
+            .catch(() => {
+              if (!cl.adapter.exited && cl.adapter.state.mode && cl.adapter.state.mode !== target) {
+                this.db.prepare('update app_sessions set mode = ? where key = ?').run(cl.adapter.state.mode, childKey);
+              }
+            })
+            .finally(() => this.queueSummary(childKey)),
+        );
+      } else {
+        this.queueSummary(childKey);
+      }
+    }
+    if (liveUpdates.length) await Promise.all(liveUpdates);
   }
 
   async configure(key: string, cfg: LiveConfig) {
@@ -4347,6 +4429,7 @@ export class SessionManager extends EventEmitter {
       .run(key, agent, cfg.model ?? null, cfg.effort ?? null, cfg.mode ?? null, Date.now(), Date.now(), cfg.model !== undefined ? 1 : 0, cfg.effort !== undefined ? 1 : 0, cfg.mode !== undefined ? 1 : 0);
     this.savePrefs(agent, { model: cfg.model ?? undefined, effort: cfg.effort ?? undefined, mode: cfg.mode ?? undefined });
     this.queueSummary(key);
+    if (cfg.mode) await this.propagateMode(key, cfg.mode);
   }
 
   /**

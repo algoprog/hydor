@@ -27,7 +27,7 @@ import { AGENT_FILE } from '../models/config.ts';
 import { addNote } from '../notes.ts';
 import { lastTurn, opensTurn, turnAt, turnsOf, type Turn } from '../opinion/turns.ts';
 import { childKeys, FROM_LEAD, holdsNewsFor, parentOf, reportBegins, reportEnds, stillAtWork, stillRunning } from './family.ts';
-import { childMode, modeFamily, modeLevel } from './modes.ts';
+import { effectiveChildMode, modeFamily } from './modes.ts';
 import { roleOf } from '../swarm/roles.ts';
 import { agentMode, assistantExtra, inScope, mayAsk, type Assistant } from '../../shared/assistants.ts';
 import { clampTier, isTier, lowerTier, nextTier, tierLabel, tierProgram, tierRank, TIERS, type Tier } from '../../shared/tiers.ts';
@@ -461,11 +461,10 @@ async function startChild(
   const capUsd = childShare(d.db, ctx.key, max);
   const cwd = folder(a.cwd, ctx.cwd);
   const parent = d.sessions.summary(ctx.key);
-  const parentMode = childMode({ family: modeFamily(ctx.agent, ctx.acpAgent), mode: parent?.live?.mode ?? parent?.prefs?.mode }, modeFamily(target.agent, target.acpAgent));
-  // A named agent's own mode when it is stricter than the parent's: never freer.
-  const namedMode = named ? agentMode(named.mode, target.agent, target.acpAgent) : undefined;
-  const fam = modeFamily(target.agent, target.acpAgent);
-  const mode = namedMode && (!parentMode || modeLevel(fam, namedMode) < modeLevel(fam, parentMode)) ? namedMode : parentMode;
+  const mode = effectiveChildMode(
+    { family: modeFamily(ctx.agent, ctx.acpAgent), mode: parent?.live?.mode ?? parent?.prefs?.mode },
+    { agent: target.agent, acpAgent: target.acpAgent, namedMode: named?.mode },
+  );
   const title = firstLine(String(a.title ?? '') || brief, 70);
   // A child on a tier below the highest its lead allows can run again one tier up: by itself when it fails a check (as far as Best), or when its lead asks.
   const stepRec: StepUp | undefined =

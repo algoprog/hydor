@@ -341,6 +341,11 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
   const effort = cfg.effort !== undefined ? cfg.effort : (running ? live?.effort : undefined) ?? s.prefs?.effort ?? null;
   const mode = cfg.mode !== undefined ? cfg.mode : (running ? live?.mode : undefined) ?? s.prefs?.mode ?? cat?.defaultMode ?? null;
 
+  // Clear optimistic mode once the server reports an update (also when a parent switches its subagents' permissions).
+  useEffect(() => {
+    setCfg((c) => (c.mode !== undefined ? { ...c, mode: undefined } : c));
+  }, [live?.mode, s.prefs?.mode]);
+
   // The assistant the agent works as; switching it can set the model and mode too (the server has, then).
   const assistant = useSessionAssistant(s);
   const assistantSet = (p: { model?: string; mode?: string }) => setCfg((c) => ({ ...c, ...p }));
@@ -350,6 +355,13 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
     try {
       await post(`/api/sessions/${enc(key)}/config`, p);
     } catch (e) {
+      setCfg((c) => {
+        const next = { ...c };
+        if ('model' in p) delete next.model;
+        if ('effort' in p) delete next.effort;
+        if ('mode' in p) delete next.mode;
+        return next;
+      });
       toastError(e);
     }
   };

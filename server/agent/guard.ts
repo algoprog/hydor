@@ -42,6 +42,10 @@ export class Guard {
 
   constructor(private o: { code: boolean; maxSteps: number; checks: string[]; planMode: boolean }) {}
 
+  setPlanMode(planMode: boolean) {
+    this.o.planMode = planMode;
+  }
+
   /** A fresh user follow-up clears a loop stop so the model can follow the new instruction. */
   resetStop() {
     this.stopped = undefined;

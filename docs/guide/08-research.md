@@ -106,7 +106,7 @@ A Hydor subagent that needs your approval or an answer waits for you like any se
 ### What Hydor subagents can and cannot do
 
 - **One level.** A Hydor subagent cannot start Hydor subagents of its own: it does the part itself and says what else is needed.
-- **Never freer permissions.** A Hydor subagent never gets freer permissions than the session that started it. When it runs another of Claude Code, Codex and Custom, it gets the freest of that agent's permissions that is no freer than the parent's; other agents (Gemini CLI and the like) start with their own default.
+- **Never freer permissions.** A Hydor subagent never gets freer permissions than the session that started it. When it runs another of Claude Code, Codex and Custom, it gets the freest of that agent's permissions that is no freer than the parent's; other agents (Gemini CLI and the like) start with their own default. When you switch permissions in the parent session, its current and future Hydor subagents switch with it right away (still never freer than the parent or a named agent's own stricter mode).
 - **A share of the cap.** If the parent has a spending cap, each new Hydor subagent gets a share of what is left of it, and the parent's cap covers them all ([Caps for subagents](/guide/research#caps-for-subagents)).
 - **The same account.** A Hydor subagent that runs the same agent as its parent (Claude Code or Codex) uses the parent's account.
 - **A few at a time.** Only so many of one session's Hydor subagents work at once; the agent waits for one to finish before it starts another.

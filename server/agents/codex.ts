@@ -13,6 +13,7 @@ import { codexGoal, commandInfo, fileChanges, unwrapShellString } from '../histo
 import type { Runner, RunSpec } from '../runner/client.ts';
 import { HttpError } from '../auth.ts';
 import { elicitCard, elicitCheck, elicitResult } from './elicit.ts';
+import { formFields } from '../../shared/forms.ts';
 import { LiveAdapter, type ApprovalAnswer, type ImageInput, type LiveConfig, type ModelCall } from './live.ts';
 import { RpcError, RpcPeer } from './rpc.ts';
 import { splitHandoff } from '../handoff.ts';
@@ -695,10 +696,10 @@ export class CodexLive extends LiveAdapter {
       case 'thread/settings/updated': {
         const s = p.threadSettings ?? {};
         this.settings = s;
-        if (s.model) this.state.model = s.model;
-        if (s.effort) this.state.effort = s.effort;
+        if (s.model && this.next.model === undefined) this.state.model = s.model;
+        if (s.effort && this.next.effort === undefined) this.state.effort = s.effort;
         const mode = modeFromSettings(s);
-        if (mode) this.state.mode = mode;
+        if (mode && this.next.approvalPolicy === undefined && this.next.collaborationMode === undefined) this.state.mode = mode;
         break;
       }
       case 'turn/started':
@@ -859,9 +860,37 @@ export class CodexLive extends LiveAdapter {
     }
   }
 
+  /** In Full access, approvals arriving during a turn started in a stricter mode go ahead at once; questions and forms still ask. */
+  private bypasses(method: string, params: Json): boolean {
+    if (this.state.mode !== 'full') return false;
+    if (method === 'item/commandExecution/requestApproval' || method === 'item/fileChange/requestApproval' || method === 'item/permissions/requestApproval') return true;
+    return method === 'mcpServer/elicitation/request' && params?._meta?.codex_approval_kind === 'mcp_tool_call' && params?.mode !== 'url' && formFields(params?.requestedSchema).length === 0;
+  }
+
+  private autoAllowResult(method: string, params: Json): Json {
+    if (method === 'item/permissions/requestApproval') return { permissions: params.permissions ?? {}, scope: 'turn' };
+    if (method === 'mcpServer/elicitation/request') return { action: 'accept', content: {}, _meta: null };
+    return { decision: 'accept' };
+  }
+
+  /** Settles any open approval cards that the new mode allows right away. */
+  private reconsiderPending() {
+    for (const [id, req] of [...this.serverReqs.entries()]) {
+      if (!this.bypasses(req.method, req.params)) continue;
+      this.rpc.respond(req.id, this.autoAllowResult(req.method, req.params));
+      this.serverReqs.delete(id);
+      this.approvals.delete(id);
+    }
+    if (!this.approvals.size && this.state.status === 'waiting') this.state.status = 'working';
+  }
+
   private onServerRequest(m: Json) {
     const id = String(m.id);
     const p: Json = m.params ?? {};
+    if (!this.replaying && this.bypasses(m.method, p)) {
+      this.rpc.respond(m.id, this.autoAllowResult(m.method, p));
+      return;
+    }
     const now = Date.now();
     this.serverReqs.set(id, { id: m.id, method: m.method, params: p });
     switch (m.method) {
@@ -1114,6 +1143,7 @@ export class CodexLive extends LiveAdapter {
     if (mode.collab || this.settings.collaborationMode?.mode === 'plan' || this.next.collaborationMode) {
       this.next.collaborationMode = this.collaboration(mode);
     }
+    if (cfg.mode !== undefined && cfg.mode) this.reconsiderPending();
     this.changed();
   }
 

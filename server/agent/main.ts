@@ -53,12 +53,61 @@ if (RUNTIME) setPlanGateway(planClient(RUNTIME));
 const send = (m: object) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...m }) + '\n');
 let seq = 0;
 const pending = new Map<string, (r: any) => void>();
-function request(method: string, params: unknown): Promise<any> {
+interface PendingAsk {
+  id: string;
+  sessionId: string;
+  callId: string;
+  r: Ask;
+  force: boolean;
+  resolve: (r: any) => void;
+}
+const pendingAsks = new Map<string, PendingAsk>();
+function request(method: string, params: unknown, askInfo?: Omit<PendingAsk, 'id' | 'resolve'>): Promise<any> {
   const id = `c${++seq}`;
   return new Promise((resolve) => {
-    pending.set(id, resolve);
+    const done = (r: any) => {
+      pendingAsks.delete(id);
+      resolve(r);
+    };
+    pending.set(id, done);
+    if (askInfo) pendingAsks.set(id, { id, ...askInfo, resolve: done });
     send({ id, method, params });
   });
+}
+
+function settleAsk(entry: PendingAsk, res: any) {
+  if (!pendingAsks.delete(entry.id)) return;
+  pending.delete(entry.id);
+  send({ method: '_hydor/permission_settled', params: { sessionId: entry.sessionId, id: entry.id } });
+  entry.resolve(res);
+}
+
+/** Re-checks pending permission cards after a mode switch so steps the new mode allows go ahead right away. */
+function reconsiderAsks(s: Session) {
+  const readable = [dirOf(s), ...(s.skillDirs ?? []), ...(s.attached ?? [])];
+  for (const entry of [...pendingAsks.values()]) {
+    if (entry.sessionId !== s.id) continue;
+    const v = decide(entry.r, { mode: s.mode, allow: s.allow, cwd: s.cwd, readable, requireApproval: entry.force });
+    if (v.ok) {
+      settleAsk(entry, { outcome: { outcome: 'selected', optionId: 'allow' } });
+      continue;
+    }
+    if (s.mode === 'auto' && !entry.r.risk) {
+      void autoReview(s, {
+        kind: entry.r.kind,
+        title: entry.r.title,
+        key: entry.r.key ?? (entry.r.kind === 'execute' ? `cmd:${entry.r.parts?.[0]?.key ?? ''}` : entry.r.kind),
+        rawInput: entry.r.rawInput,
+        content: entry.r.content,
+      })
+        .then((a) => {
+          if (!pendingAsks.has(entry.id) || s.mode !== 'auto' || a?.decision !== 'allow') return;
+          update(s.id, { sessionUpdate: 'tool_call_update', toolCallId: entry.callId, _meta: { auto: `Auto: ${a.reason}` } });
+          settleAsk(entry, { outcome: { outcome: 'selected', optionId: 'allow' } });
+        })
+        .catch(() => {});
+    }
+  }
 }
 const update = (sessionId: string, u: Record<string, unknown>) => send({ method: 'session/update', params: { sessionId, update: u } });
 const say = (sessionId: string, kind: 'agent_message_chunk' | 'agent_thought_chunk', text: string) => text && update(sessionId, { sessionUpdate: kind, content: { type: 'text', text } });
@@ -249,15 +298,19 @@ async function ask(s: Session, callId: string, r: Ask, force = false): Promise<b
     if (a.decision === 'deny') throw new Error(`Auto mode stopped this step: ${a.reason}. Do not try it again; find another way that stays within what the user asked, or ask the user.`);
     return true;
   }
-  const res = await request('session/request_permission', {
-    sessionId: s.id,
-    toolCall: { toolCallId: callId, title: a ? `Auto: ${a.reason} · ${r.title}` : v.why ? `${r.title} — ${v.why}` : r.title, kind: r.kind, rawInput: r.rawInput, content: r.content },
-    options: [
-      { optionId: 'allow', name: 'Allow', kind: 'allow_once' },
-      ...(v.save.length ? [{ optionId: 'always', name: alwaysLabel(v.save), kind: 'allow_always' }] : []),
-      { optionId: 'reject', name: 'Reject', kind: 'reject_once' },
-    ],
-  });
+  const res = await request(
+    'session/request_permission',
+    {
+      sessionId: s.id,
+      toolCall: { toolCallId: callId, title: a ? `Auto: ${a.reason} · ${r.title}` : v.why ? `${r.title} — ${v.why}` : r.title, kind: r.kind, rawInput: r.rawInput, content: r.content },
+      options: [
+        { optionId: 'allow', name: 'Allow', kind: 'allow_once' },
+        ...(v.save.length ? [{ optionId: 'always', name: alwaysLabel(v.save), kind: 'allow_always' }] : []),
+        { optionId: 'reject', name: 'Reject', kind: 'reject_once' },
+      ],
+    },
+    { sessionId: s.id, callId, r, force },
+  );
   const o = res?.outcome;
   if (o?.outcome !== 'selected' || o.optionId === 'reject') return false;
   if (o.optionId === 'always') {
@@ -636,15 +689,14 @@ async function turn(s: Session, blocks: any[]): Promise<string> {
   const project = projectOf(s.cwd);
   const conf = await confidentialSession();
   // A confidential session fetches nothing from the web, and uses the app's own server alone.
-  let all = [...TOOLS, ...mcpTools(conf ? clients.filter((c) => c.def.name === OWN) : clients)];
-  if (conf) all = all.filter((t) => t.name !== 'web_fetch');
-  if (PUBLIC_RUN) all = all.filter((t) => !BUILTIN.has(t.name) || PUBLIC_RUN.tools.has(t.name));
-  if (s.mode === 'plan') all = all.filter((t) => !t.writes);
+  let baseAll = [...TOOLS, ...mcpTools(conf ? clients.filter((c) => c.def.name === OWN) : clients)];
+  if (conf) baseAll = baseAll.filter((t) => t.name !== 'web_fetch');
+  if (PUBLIC_RUN) baseAll = baseAll.filter((t) => !BUILTIN.has(t.name) || PUBLIC_RUN.tools.has(t.name));
   // The assistant's limits leave tools out; the servers the app gave this session (its own, connected apps) are not "other tools".
   const allowed = PUBLIC_RUN ? null : await assistantTools();
   if (allowed) {
     const given = s.mcpDefs.map((d) => String(d?.name ?? ''));
-    all = all.filter((t) => toolAllowed(t.name, allowed, given));
+    baseAll = baseAll.filter((t) => toolAllowed(t.name, allowed, given));
   }
   const guard = new Guard({ code: project.code, maxSteps: MAX_STEPS, checks: project.checks, planMode: s.mode === 'plan' });
   let lengthStops = 0;
@@ -675,6 +727,8 @@ async function turn(s: Session, blocks: any[]): Promise<string> {
       s.activeTools = [...new Set([...(s.activeTools ?? []), 'bash_output', 'bash_kill'])];
       save(s);
     }
+    const all = s.mode === 'plan' ? baseAll.filter((t) => !t.writes) : baseAll;
+    guard.setPlanMode(s.mode === 'plan');
     // What the model is offered: Codex's patch for the families trained on it, the background tools once
     // something runs there, fewer tools for a small model, and a catalog when there are many.
     const shown = all.filter(
@@ -685,8 +739,8 @@ async function turn(s: Session, blocks: any[]): Promise<string> {
     );
     const o = offer(shown, { window: w, active: s.activeTools ?? [], small, builtin: BUILTIN, goal: app.goal });
     const schemas = o.visible.map(schemaOf);
-    // The instructions stay the same through the turn (servers reuse what they computed for the same start), unless the tools change.
-    const key = `${m.id}|${textMode}|${o.visible.map((t) => t.name).join(',')}`;
+    // The instructions stay the same through the turn (servers reuse what they computed for the same start), unless the tools or mode change.
+    const key = `${m.id}|${s.mode}|${textMode}|${o.visible.map((t) => t.name).join(',')}`;
     if (system?.key !== key) {
       const parts = PUBLIC_RUN
         ? [{ part: 'instructions' as const, text: publicRunPrompt({ tools: o.visible.map((t) => t.name), textTools: textMode ? schemas : undefined, small, catalog: o.catalog, notes: fam.notes }) }]
@@ -910,12 +964,21 @@ async function execute(s: Session, p: Prepared, guard: Guard, base: Omit<ToolCtx
   const where = tool.path?.(args);
   update(s.id, { sessionUpdate: 'tool_call', toolCallId: c.id, title: tool.title(args), kind: tool.kind, status: 'in_progress', rawInput: args, locations: where ? [{ path: path.resolve(s.cwd, where) }] : undefined });
   const conf = await confidentialSession();
-  const shell = tool.name === 'bash' ? await sandboxShell(s.cwd, s.mode, conf) : undefined;
+  let shellMode = s.mode;
+  let shell = tool.name === 'bash' ? await sandboxShell(s.cwd, shellMode, conf) : undefined;
   // A confidential session's command that can't be cut off from the network here asks the user, every time, in every mode.
   const open = conf && tool.name === 'bash' && !shell;
   const ctx: ToolCtx = {
     ...base,
-    ask: (r) => ask(s, c.id, open && r.kind === 'execute' ? { ...r, risk: r.risk ?? 'may use the network, which this computer can’t cut commands off from in a confidential session' } : r, open && r.kind === 'execute'),
+    ask: async (r) => {
+      const ok = await ask(s, c.id, open && r.kind === 'execute' ? { ...r, risk: r.risk ?? 'may use the network, which this computer can’t cut commands off from in a confidential session' } : r, open && r.kind === 'execute');
+      if (ok && tool.name === 'bash' && s.mode !== shellMode) {
+        shellMode = s.mode;
+        shell = await sandboxShell(s.cwd, shellMode, conf);
+        ctx.shell = shell;
+      }
+      return ok;
+    },
     update: (content) => update(s.id, { sessionUpdate: 'tool_call_update', toolCallId: c.id, content }),
     plan: (entries) => {
       s.plan = entries.map((e) => ({ content: e.content, status: e.status }));
@@ -989,6 +1052,7 @@ async function handle(m: any): Promise<unknown> {
       if (!s || !MODES.some((x) => x.id === p.modeId)) throw new Error('No such mode');
       s.mode = p.modeId;
       save(s);
+      reconsiderAsks(s);
       return {};
     }
     case 'session/set_config_option': {

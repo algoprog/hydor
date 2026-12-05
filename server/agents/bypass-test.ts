@@ -9,7 +9,18 @@ import { ClaudeLive } from './claude.ts';
 const make = (mode?: string) => {
   const written: any[] = [];
   const runner = new EventEmitter() as any;
-  runner.writeLine = (o: any) => written.push(o);
+  runner.writeLine = (o: any) => {
+    written.push(o);
+    if (o?.type === 'control_request' && o.request?.subtype === 'set_permission_mode') {
+      queueMicrotask(() =>
+        runner.emit(
+          'line',
+          JSON.stringify({ type: 'control_response', response: { subtype: 'success', request_id: o.request_id, response: {} } }),
+          false,
+        ),
+      );
+    }
+  };
   const a = new ClaudeLive(runner, { sessionId: 's', mode } as any);
   const line = (m: object, replay = false) => runner.emit('line', JSON.stringify(m), replay);
   const tick = () => new Promise((r) => setImmediate(r));
@@ -144,6 +155,83 @@ const tests: [string, () => void | Promise<void>][] = [
       line(subResult('toolu_1'));
       assert.equal(a.approvals.size, 0);
       assert.deepEqual(written, []);
+    },
+  ],
+  [
+    'configure(default -> bypassPermissions): settles open command/file/subagent approvals, leaves AskUserQuestion and ExitPlanMode waiting',
+    async () => {
+      const { written, a, line } = make('default');
+      line(req('r_cmd', 'toolu_1'));
+      line(req('r_file', 'toolu_2', { tool_name: 'Edit', input: { file_path: '/tmp/a.ts' } }));
+      line(req('r_sub', 'toolu_3', { agent_id: 'sub1' }));
+      line(
+        req('r_q', 'toolu_4', {
+          tool_name: 'AskUserQuestion',
+          input: { questions: [{ question: 'Which?', header: 'Pick', options: [{ label: 'A', description: '' }], multiSelect: false }] },
+        }),
+      );
+      line(req('r_plan', 'toolu_5', { tool_name: 'ExitPlanMode', input: { plan: 'Do X' } }));
+      assert.equal(a.approvals.size, 5);
+      assert.equal(a.state.status, 'waiting');
+
+      await a.configure({ mode: 'bypassPermissions' });
+
+      assert.equal(a.state.mode, 'bypassPermissions');
+      const allowedIds = written.filter((w) => w.type === 'control_response').map((w) => w.response.request_id);
+      assert.deepEqual(allowedIds, ['r_cmd', 'r_file', 'r_sub']);
+      assert.equal(a.approvals.size, 2);
+      assert.ok(a.approvals.has('r_q'));
+      assert.ok(a.approvals.has('r_plan'));
+      assert.equal(a.state.status, 'waiting');
+
+      // Also verify when only command/file/subagent were open, status switches from waiting to working
+      const { written: w2, a: a2, line: l2 } = make('default');
+      l2(req('r1', 'toolu_10'));
+      assert.equal(a2.state.status, 'waiting');
+      await a2.configure({ mode: 'bypassPermissions' });
+      assert.equal(a2.approvals.size, 0);
+      assert.equal(a2.state.status, 'working');
+      assert.ok(w2.some((w) => w.type === 'control_response' && w.response.request_id === 'r1' && w.response.response.behavior === 'allow'));
+    },
+  ],
+  [
+    'configure(default -> acceptEdits): settles open Edit with setMode acceptEdits suggestion, leaves Bash waiting',
+    async () => {
+      const { written, a, line } = make('default');
+      line(
+        req('r_edit', 'toolu_1', {
+          tool_name: 'Edit',
+          input: { file_path: '/tmp/a.ts' },
+          permission_suggestions: [{ type: 'setMode', mode: 'acceptEdits' }],
+        }),
+      );
+      line(req('r_bash', 'toolu_2'));
+      assert.equal(a.approvals.size, 2);
+      assert.equal(a.state.status, 'waiting');
+
+      await a.configure({ mode: 'acceptEdits' });
+
+      assert.equal(a.state.mode, 'acceptEdits');
+      const allowedIds = written.filter((w) => w.type === 'control_response').map((w) => w.response.request_id);
+      assert.deepEqual(allowedIds, ['r_edit']);
+      assert.equal(a.approvals.size, 1);
+      assert.ok(a.approvals.has('r_bash'));
+      assert.equal(a.state.status, 'waiting');
+    },
+  ],
+  [
+    'answer ExitPlanMode with allow_accept_edits updates state.mode to acceptEdits immediately',
+    async () => {
+      const { written, a, line } = make('plan');
+      line(req('r_plan', 'toolu_1', { tool_name: 'ExitPlanMode', input: { plan: 'Do X' } }));
+      assert.equal(a.approvals.size, 1);
+      await a.answer('r_plan', { decision: 'allow_accept_edits' });
+      assert.equal(a.state.mode, 'acceptEdits');
+      assert.equal(a.approvals.size, 0);
+      assert.equal(a.state.status, 'working');
+      assert.equal(written.length, 1);
+      assert.equal(written[0].type, 'control_response');
+      assert.equal(written[0].response.request_id, 'r_plan');
     },
   ],
 ];

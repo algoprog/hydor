@@ -106,7 +106,7 @@ Ein Subagent mit Freigabeanfrage oder Rückfrage wartet wie jede andere Sitzung 
 ### Möglichkeiten und Grenzen von Hydor-Subagenten
 
 - **Eine Ebene.** Ein Hydor-Subagent kann keine eigenen Hydor-Subagenten starten. Er bearbeitet seinen Teil selbst und nennt weiteren Bedarf.
-- **Keine weitergehenden Berechtigungen.** Ein Subagent erhält niemals mehr Freiheiten als die Leitung. Beim Wechsel zwischen Claude Code, Codex und Custom wird der freizügigste Modus gewählt, der diese Grenze einhält. Andere Programme wie Gemini CLI starten mit ihrem eigenen Standard.
+- **Keine weitergehenden Berechtigungen.** Ein Subagent erhält niemals mehr Freiheiten als die Leitung. Beim Wechsel zwischen Claude Code, Codex und Custom wird der freizügigste Modus gewählt, der diese Grenze einhält. Andere Programme wie Gemini CLI starten mit ihrem eigenen Standard. Wenn du die Berechtigungen in der übergeordneten Sitzung wechselst, wechseln ihre aktuellen und zukünftigen Hydor-Subagenten sofort mit (weiterhin niemals freizügiger als die übergeordnete Sitzung oder der eigene strengere Modus eines benannten Agenten).
 - **Anteil am Limit.** Bei begrenzten Ausgaben erhält jeder neue Hydor-Subagent einen Anteil des Restbudgets. Das übergeordnete Limit umfasst trotzdem alle. Siehe [Limits für Subagenten](/guide/research#caps-for-subagents).
 - **Dasselbe Konto.** Läuft derselbe Agententyp wie bei der Leitung, also Claude Code oder Codex, verwendet er deren Konto.
 - **Begrenzte Parallelität.** Pro Sitzung laufen nur eine bestimmte Zahl Hydor-Subagenten gleichzeitig. Vor weiteren Starts wartet der Agent auf freie Plätze.

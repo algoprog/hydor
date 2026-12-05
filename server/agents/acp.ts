@@ -435,6 +435,8 @@ export class AcpLive extends LiveAdapter {
   /** What to set once the running turn ends (configureNext), and its setting then, which the next message waits for. */
   private next: LiveConfig | null = null;
   private setting?: Promise<unknown>;
+  /** True once boot() or restored() has opened the ACP session and read its offered modes/models. */
+  private ready = false;
 
   constructor(
     runner: Runner,
@@ -550,10 +552,20 @@ export class AcpLive extends LiveAdapter {
     }
     // The mode asked for, when it is one it can be in; else the one it is in.
     if (this.acct) this.state.mode = this.own ?? DEFAULT_MODE;
-    if (this.o.mode && this.modes.some((m) => m.id === this.o.mode)) await this.setMode(this.o.mode, true).catch(() => {});
+    let appliedMode: string | undefined;
+    if (this.o.mode && this.modes.some((m) => m.id === this.o.mode)) {
+      appliedMode = this.o.mode;
+      await this.setMode(appliedMode, true).catch(() => {});
+    }
     if (this.o.model && this.models.some((m) => m.value === this.o.model)) await this.setModel(this.o.model).catch(() => {});
     // The effort too, when the agent takes it for the model now set (it is skipped when the model does not take it).
     if (this.o.effort && this.takesEffort(this.o.effort)) await this.setEffort(this.o.effort).catch(() => {});
+    // A permission switch that arrived while boot() was running takes effect before the first turn starts.
+    while (this.o.mode && this.o.mode !== appliedMode && this.modes.some((m) => m.id === this.o.mode)) {
+      appliedMode = this.o.mode;
+      await this.setMode(appliedMode, true).catch(() => {});
+    }
+    this.ready = true;
     this.state.status = 'idle';
     this.changed();
   }
@@ -590,6 +602,7 @@ export class AcpLive extends LiveAdapter {
   restored() {
     this.catchUp();
     // Requests asked again during the replay: answered as the mode says, else they keep it waiting for you.
+    this.ready = true;
     this.back = true;
     this.reconsider();
     this.state.status = this.approvals.size ? 'waiting' : this.prompting ? 'working' : 'idle';
@@ -798,6 +811,19 @@ export class AcpLive extends LiveAdapter {
       if (u.sessionUpdate === 'config_option_update') this.optionsChanged(u.configOptions);
       return;
     }
+    // Custom settled an open permission card on its own after a permission mode switch.
+    if (m.method === '_hydor/permission_settled') {
+      const id = m.params?.id != null ? String(m.params.id) : '';
+      if (id && this.permissions.has(id)) {
+        this.permissions.delete(id);
+        this.record({ t: 'rpc', id });
+        if (this.approvals.delete(id)) {
+          if (this.state.status === 'waiting' && !this.approvals.size) this.state.status = 'working';
+          this.changed();
+        }
+      }
+      return;
+    }
     // The answer to a prompt sent before the server restarted (its call is gone): the turn ended, as the agent says, or
     // with what went wrong. Its model call cut by the restart (Custom's on a plan's model asks through the app) says so.
     if (m.id != null && this.restoredPrompts.size > 0 && this.answersOpenPrompt(String(m.id), m)) {
@@ -915,7 +941,18 @@ export class AcpLive extends LiveAdapter {
 
   /** The steps still open, after a change of mode: the app's answers where it has them now, else their cards. */
   private reconsider() {
-    for (const id of [...this.permissions.keys()]) this.consider(id);
+    for (const id of [...this.permissions.keys()]) {
+      // Switching Antigravity CLI into its native Accept edits also lets an already-open folder edit card go ahead.
+      const p = this.permissions.get(id);
+      if (p && !this.app && this.acct === 'antigravity' && this.state.mode === 'accept-edits' && this.own === 'accept-edits' && this.approvals.has(id)) {
+        const yes = goAhead(p.tc, p.options);
+        if (yes !== undefined && p.tc.kind === 'edit' && autoRules(p.tc, this.o.cwd)?.decision === 'allow') {
+          this.allow(id, yes);
+          continue;
+        }
+      }
+      this.consider(id);
+    }
   }
 
   /** Auto's check of a step (or, in Accept edits, whether it is an edit in the folder): it goes ahead, or the person is asked. */
@@ -1407,6 +1444,22 @@ export class AcpLive extends LiveAdapter {
   }
 
   async configure(cfg: LiveConfig): Promise<void> {
+    if (!this.ready) {
+      if (cfg.mode) {
+        this.o.mode = cfg.mode;
+        this.state.mode = cfg.mode;
+      }
+      if (cfg.model) {
+        this.o.model = cfg.model;
+        this.state.model = cfg.model;
+      }
+      if (cfg.effort !== undefined) {
+        this.o.effort = cfg.effort || undefined;
+        this.state.effort = cfg.effort || undefined;
+      }
+      this.changed();
+      return;
+    }
     if (cfg.mode) await this.setMode(cfg.mode).catch((e) => Promise.reject(new HttpError(400, (e as Error).message)));
     if (cfg.model) await this.setModel(cfg.model).catch((e) => Promise.reject(new HttpError(400, (e as Error).message)));
     // A new model that does not take the effort set keeps the agent's own choice (its update says which).

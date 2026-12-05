@@ -557,6 +557,30 @@ export class ClaudeLive extends LiveAdapter {
     return this.state.mode === 'bypassPermissions' && !ASKS_USER.has(String(r.tool_name));
   }
 
+  /** Whether an open approval card is already permitted after switching modes (Bypass, or Accept edits when Claude suggested it). */
+  private allowsOnSwitch(r: Json): boolean {
+    if (this.bypasses(r)) return true;
+    return (
+      this.state.mode === 'acceptEdits' &&
+      !ASKS_USER.has(String(r.tool_name)) &&
+      Array.isArray(r.permission_suggestions) &&
+      r.permission_suggestions.some((s: Json) => s?.type === 'setMode' && s.mode === 'acceptEdits')
+    );
+  }
+
+  /** Lets open approval cards go ahead right away when a permission mode switch now allows them. */
+  private reconsiderPending() {
+    let settled = false;
+    for (const [id, r] of [...this.raw.entries()]) {
+      if (!this.approvals.has(id) || !this.allowsOnSwitch(r)) continue;
+      this.runner.writeLine({ type: 'control_response', response: { subtype: 'success', request_id: id, response: { behavior: 'allow', updatedInput: r.input ?? {} } } });
+      this.approvals.delete(id);
+      this.raw.delete(id);
+      settled = true;
+    }
+    if (settled) this.setWorking();
+  }
+
   /** The steps among these results ran (or were refused): an approval any of them waited on is settled. */
   private settle(content: unknown) {
     if (!Array.isArray(content)) return;
@@ -1037,6 +1061,10 @@ export class ClaudeLive extends LiveAdapter {
     this.runner.writeLine({ type: 'control_response', response: { subtype: 'success', request_id: id, response } });
     this.approvals.delete(id);
     this.raw.delete(id);
+    if (a.decision === 'allow_accept_edits') {
+      this.state.mode = 'acceptEdits';
+      this.reconsiderPending();
+    }
     this.setWorking();
     this.changed();
   }
@@ -1053,6 +1081,7 @@ export class ClaudeLive extends LiveAdapter {
     if (cfg.mode !== undefined && cfg.mode) {
       await this.control({ subtype: 'set_permission_mode', mode: cfg.mode });
       this.state.mode = cfg.mode;
+      this.reconsiderPending();
     }
     this.changed();
   }
