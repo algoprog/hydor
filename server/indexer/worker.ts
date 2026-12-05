@@ -181,6 +181,7 @@ const addActivity = db.prepare(
    on conflict(key, hour) do update set ${ACT_COLS.map((c) => `${c} = ${c} + excluded.${c}`).join(', ')}`,
 );
 const setTitle = db.prepare('update sessions set title = ? where key = ? and (title is null or title != ?)');
+const startedHere = db.prepare('select 1 from app_sessions where key = ?');
 
 async function indexFile(f: FileRef): Promise<string | null> {
   const row = getRow.get(f.path) as
@@ -237,6 +238,9 @@ async function indexFile(f: FileRef): Promise<string | null> {
   const codexParent = parser instanceof CodexParser ? parser.summary.parentId : undefined;
   const parentKey = f.parent ?? (codexParent ? `codex:${codexParent}` : undefined);
   const title = f.agent === 'codex' ? codexNames.get(id) ?? parser.title() : parser.title();
+  // A one-off `claude -p "…"` run by a script or by an agent's command (a translation, a quick check), not a session
+  // anyone works in: kept for search and usage, but not listed. Hydor's own sessions are never left out.
+  const scripted = parser instanceof ClaudeParser && !!parser.summary.scripted && !startedHere.get(key);
 
   // Written under the database's write lock, and only while the transcript is still there. Deleting a session removes
   // its transcript first and its rows after (SessionManager.remove), which must wait for this lock: a transcript read
@@ -290,7 +294,7 @@ async function indexFile(f: FileRef): Promise<string | null> {
       gen_ms: st.genMs ?? 0,
       work_ms: Math.round(st.workMs ?? 0),
       parent_key: parentKey ?? null,
-      hidden: parentKey || st.userMessages === 0 ? 1 : 0,
+      hidden: parentKey || st.userMessages === 0 || scripted ? 1 : 0,
       cost_at: parser instanceof ClaudeParser ? (st.costAt ?? null) : null,
       calls: parser instanceof ClaudeParser ? parser.callsJson() : null,
       bg_tasks: parser instanceof ClaudeParser && parser.bg.size ? JSON.stringify([...parser.bg.values()]) : null,

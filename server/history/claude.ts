@@ -48,6 +48,11 @@ export interface SummaryData {
   updatedAt?: number;
   version?: string;
   source?: string;
+  /**
+   * Whether its first prompt came from a program (`claude -p "…"` in a script or an agent's command: turnOrigin
+   * "sdk") rather than a person or Hydor typing it (turnOrigin "human"). Such one-off runs are not listed.
+   */
+  scripted?: boolean;
 }
 
 // Line types that carry nothing for the timeline; skipped before JSON.parse.
@@ -284,6 +289,7 @@ export class ClaudeParser {
     const own = !m.isSidechain || !!this.opts.sidechain;
     switch (m.type) {
       case 'user':
+        if (own && this.summary.scripted === undefined && !m.isMeta) this.summary.scripted = m.turnOrigin === 'sdk';
         if (own) this.onUser(m, ts);
         break;
       case 'assistant':
