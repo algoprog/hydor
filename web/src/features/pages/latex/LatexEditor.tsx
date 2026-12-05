@@ -119,6 +119,7 @@ import { VERSION_NAME_MAX, type PageVersion } from '@shared/pages';
 import { ChangesList } from './ChangesList';
 import { mountCode, type Code } from './code';
 import { CollabClient, type CollabStateSnapshot } from '../../../lib/collab';
+import { deepEqual } from '@shared/collab-model';
 import { collabExtension } from '../../../lib/cm-collab';
 import { CollabBar } from '../../../components/CollabBar';
 import { CommentsPanel, type CommentDraft, type TexCommentAi } from './CommentsPanel';
@@ -251,6 +252,17 @@ function withText(d: TexDoc, name: string, text: string): TexDoc {
   const files = d.files.slice();
   files[i] = { ...files[i], text };
   return { ...d, files };
+}
+
+/**
+ * Whether two versions of a document are the same but for the text of the files named: those whose live rooms keep
+ * their text by themselves (server/collab), so what differs there is no change to save here.
+ */
+function sameBeside(a: TexDoc, b: TexDoc | null, names: readonly string[]): boolean {
+  if (!b) return false;
+  if (a === b) return true;
+  const blank = (d: TexDoc) => names.reduce((x, n) => withText(x, n, ''), d);
+  return deepEqual(blank(a), blank(b));
 }
 
 /**
@@ -464,7 +476,19 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
   }, [!model]);
   const wide = width >= 900 && layout !== 'sheet';
   const roomy = width >= 640;
-  const dirty = !!model && model !== saved && !readOnlyProp;
+  // Live editing: the files whose rooms are connected keep their text by themselves (a version, about 2 s after the
+  // typing stops); what is left to save here is the rest (comments, files added, pictures, settings).
+  const liveFiles = Object.keys(bars)
+    .filter((n) => bars[n]?.connected && clients.current.has(n))
+    .sort();
+  const liveKey = liveFiles.join('\n');
+  const liveFilesRef = useRef(liveFiles);
+  liveFilesRef.current = liveFiles;
+  const dirty = useMemo(
+    () => !!model && model !== saved && !readOnlyProp && (!liveFiles.length || !sameBeside(model, saved, liveFiles)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [model, saved, readOnlyProp, liveKey],
+  );
   // An agent's version being written shows in place of the source (read-only, its words arriving where its caret is;
   // typeset once it is saved), unless there are changes here not saved: those are left as they are.
   const liveTex = agent && !dirty ? agent.model : null;
@@ -525,6 +549,13 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
   const keepPlace = useRef<{ file: string; line: number } | null>(null);
   useEffect(() => {
     if (!doc || dirtyRef.current) return;
+    // The document it opened with: nothing to start again (its files' editors, and their rooms, are being made).
+    if (doc.model === live.current) return;
+    // A version the files' live rooms kept meanwhile (nothing else changed): those rooms have its text already.
+    if (live.current && liveFilesRef.current.length && sameBeside(doc.model, live.current, liveFilesRef.current)) {
+      setSaved(live.current);
+      return;
+    }
     const shown = codes.current.get(file);
     keepPlace.current = shown ? { file, line: shown.topLine() } : null;
     setM(doc.model);
@@ -947,11 +978,24 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
 
   // ---- saving -------------------------------------------------------------------------------------------------------
   const save = async (): Promise<boolean> => {
-    const m = live.current;
-    if (!m || !onSave || saving || readOnly) return false;
+    if (!live.current || !onSave || saving || readOnly) return false;
     setSaving(true);
     try {
-      if (await onSave(m)) {
+      // Live: each file's room keeps its text now (once it has every change made here), and the rest is saved beside it
+      // only when something else changed; the versions the rooms kept are no conflict for it (server/pages).
+      const rooms = [...clients.current.entries()].filter(([, c]) => c.connected);
+      if (rooms.length) {
+        const kept = await Promise.all(rooms.map(([, c]) => c.save()));
+        const names = rooms.filter((_, i) => kept[i]).map(([n]) => n);
+        const now = live.current;
+        if (now && names.length === rooms.length && sameBeside(now, savedRef.current, names)) {
+          setSaved(now);
+          toast('Saved', 'ok');
+          return true;
+        }
+      }
+      const m = live.current;
+      if (m && (await onSave(m))) {
         setSaved(m);
         return true;
       }
@@ -964,7 +1008,9 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
   };
   const saveRef = useRef(save);
   saveRef.current = save;
-  if (saveNowRef) saveNowRef.current = () => (dirtyRef.current ? saveRef.current() : Promise.resolve(true));
+  /** Saved before something that reads the kept document (an agent asked, a version named): live rooms keep their typing first. */
+  const saveFirst = () => (dirtyRef.current || [...clients.current.values()].some((c) => c.connected) ? saveRef.current() : Promise.resolve(true));
+  if (saveNowRef) saveNowRef.current = saveFirst;
   const discard = async () => {
     if (!(await confirm({ title: 'Discard your changes?', body: 'The document goes back to how it was saved.', confirm: 'Discard', danger: true }))) return;
     setM(saved);
@@ -1828,7 +1874,7 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
   /** Tools → Name this version: the latest version (saved first when there are changes) named, for Compare versions and Versions. */
   const nameThisVersion = async (name: string) => {
     setNameAsk(false);
-    if (!pageId || (dirty && !(await save()))) return;
+    if (!pageId || !(await saveFirst())) return;
     try {
       const v = (await api<{ versions: PageVersion[] }>(`/api/pages/${enc(pageId)}`)).versions[0]?.version;
       if (!v) return;

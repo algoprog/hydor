@@ -25,6 +25,7 @@ import { zipParts } from './ooxml.ts';
 import { takeEdits } from './edits.ts';
 import { describeNow } from './describe.ts';
 import { pages } from './index.ts';
+import { addVersion } from './store.ts';
 
 if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
   console.error('Run with DATA_DIR=/tmp/… so nothing touches real data.');
@@ -421,6 +422,14 @@ let privPath = '';
   ok(takeEdits(db, 'claude:s2') === null, 'and only once');
   ok((notesOf(db, 'claude:s2', 'page-edit')[0].data as { told: boolean }).told, 'the note then says the agent saw it');
   ok((await run('get_page', { id })).text?.includes('changed by the user'), 'get_page says the user changed it last');
+  // Versions kept by live editing's rooms meanwhile (a LaTeX document's files as people type) are no conflict: the
+  // editor saving is in those rooms.
+  addVersion(db, id, { html: '<!doctype html>\n<h1>My habits</h1>\n<p>Walk, typed</p>\n<p>Read</p>\n', by: 'edit', turn: `live:${id}:b1` });
+  addVersion(db, id, { html: '<!doctype html>\n<h1>My habits</h1>\n<p>Walk, typed more</p>\n<p>Read</p>\n', by: 'edit', turn: `live:${id}:b2` });
+  r = await req('POST', `/api/pages/${id}/versions`, { html: '<!doctype html>\n<h1>My habits</h1>\n<p>Walk, typed more</p>\n<p>Read</p>\n<p>Sleep</p>\n', base: 3 });
+  ok(r.statusCode === 200 && r.json().page.version === 6, 'a change over versions kept by live editing is saved, without asking');
+  addVersion(db, id, { html: '<p>an agent’s</p>', by: 'agent', turn: 'claude:s9:1' });
+  ok((await req('POST', `/api/pages/${id}/versions`, { html: '<p>mine</p>', base: 6 })).statusCode === 409, 'one over another version is still asked about');
   // A page shown in the conversation, kept with the user's changes.
   r = await req('POST', '/api/pages', { title: 'Options', html: '<!doctype html>\n<h1>A or B</h1>\n', sessionKey: 'claude:s3', item: 'toolu_1', edited: '<!doctype html>\n<h1>A or C</h1>\n' });
   const kept = r.json().page;

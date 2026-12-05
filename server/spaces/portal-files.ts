@@ -254,7 +254,7 @@ export function portalFileRoutes(d: Deps) {
     quiet(reply);
     if (p.share.role !== 'edit') throw new HttpError(403, 'This link does not allow editing files');
     take(p, 'save', 240, 'That is a lot of saves in an hour.');
-    const b = (req.body && typeof req.body === 'object' ? req.body : {}) as { path?: unknown; content?: unknown; expectedMtime?: unknown };
+    const b = (req.body && typeof req.body === 'object' ? req.body : {}) as { path?: unknown; content?: unknown; expectedMtime?: unknown; live?: unknown };
     if (typeof b.content !== 'string') throw new HttpError(400, 'Missing content');
     if (Buffer.byteLength(b.content, 'utf8') > MAX_TEXT) throw new HttpError(400, 'File is too large (max 10 MB)');
     const contentBuf = Buffer.from(b.content, 'utf8');
@@ -279,7 +279,7 @@ export function portalFileRoutes(d: Deps) {
     try {
       canonical = fs.realpathSync(saved.path);
     } catch {}
-    collabHub.notifyExternalText(`file:${canonical}`, b.content, { mtime: saved.mtime, by: p.who.name });
+    collabHub.notifyExternalText(`file:${canonical}`, b.content, { mtime: saved.mtime, by: p.who.name, fromRoom: b.live === true });
     const name = path.basename(target.full);
     noteActivity(db, p.share.id, 'edit', { id: target.relPath || name, title: name });
     d.broadcast({ t: 'feature', id: 'sharing', data: { activity: true } });

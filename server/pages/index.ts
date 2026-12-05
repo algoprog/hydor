@@ -1278,6 +1278,14 @@ function routes(d: Deps) {
     return { ok: true };
   });
   /**
+   * Whether the versions saved after `base` are all live editing's own (a LaTeX document's files kept by their rooms as
+   * people type, server/collab): the editor saving now is in those rooms and has what they kept, so they are no conflict.
+   */
+  const onlyLiveSince = (id: string, base: number) => {
+    const rows = db.prepare('select by, turn from page_versions where page_id = ? and version > ?').all(id, base) as { by?: string | null; turn?: string | null }[];
+    return rows.length > 0 && rows.every((r) => r.by === 'edit' && !!r.turn && r.turn.startsWith('live:'));
+  };
+  /**
    * The user's changed page, as a new version. `base`: the version they changed; when a newer one was
    * saved meanwhile it is refused (409) unless `force`. The agents of `sessionKey` and of the session that
    * made the page hear of it with the user's next message.
@@ -1290,7 +1298,7 @@ function routes(d: Deps) {
     const cur = mustPage(db, id);
     const base = Number(b.base);
     let model = b.model;
-    if (Number.isInteger(base) && base > 0 && base !== cur.version) {
+    if (Number.isInteger(base) && base > 0 && base !== cur.version && !onlyLiveSince(id, base)) {
       // Comments people wrote meanwhile through a shared project's links join this save (server/spaces/share.ts); only
       // when something else changed is it refused, unless `force`.
       const carried = model !== undefined ? carryComments(db, id, base, model) : { model, onlyComments: false };

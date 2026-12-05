@@ -277,11 +277,23 @@ eq(parseRoomId('bad:id'), null, 'parseRoomId rejects unknown prefix');
   // A's editor saves (PUT /api/fs/write): the room hears it, and B learns the file was saved (no false conflict).
   const saved = cA.doc;
   diskText = saved;
-  hub.notifyExternalText('file:/tmp/note.md', saved, { mtime: 1234 });
+  hub.notifyExternalText('file:/tmp/note.md', saved, { mtime: 1234, fromRoom: true });
   await wait(60);
   const fsMsg = sB.inbox.find((m) => m.t === 'file-saved') as Extract<CollabServerMsg, { t: 'file-saved' }> | undefined;
   ok(fsMsg && fsMsg.hash === textHash(cB.doc) && fsMsg.mtime === 1234, 'the other editor hears the file was saved, with its hash and mtime');
   ok(!sB.inbox.some((m) => m.t === 'update' && m.clientId === 'external'), 'a save of the words the room has changes nothing');
+
+  // A save by one editor while another's typing is on its way: the room keeps the typing (no write takes words away),
+  // and the file's CRLF line ends are not the room's business.
+  cB.localEdit([{ from: cB.doc.length, to: cB.doc.length, insert: ' more' }]);
+  await wait(60);
+  const typed = hub.getRoom('file:/tmp/note.md')!.text!;
+  hub.notifyExternalText('file:/tmp/note.md', `${saved}\nend`.replace(/\n/g, '\r\n'), { mtime: 1300, fromRoom: true });
+  await wait(60);
+  eq(hub.getRoom('file:/tmp/note.md')!.text, typed, 'a save from the room leaves typing made since in the room');
+  const crlf = sB.inbox.filter((m) => m.t === 'file-saved').pop() as Extract<CollabServerMsg, { t: 'file-saved' }>;
+  ok(crlf.hash === textHash(`${saved}\nend`) && crlf.crlf === true && crlf.mtime === 1300, 'a file written with CRLF: the hash of its lines as editors have them, and crlf');
+  eq([cA.doc, cB.doc], [typed, typed], 'and in every editor');
 
   // Unsaved words when everyone leaves stay with their editors; the room writes nothing and goes.
   cA.localEdit([{ from: 0, to: 0, insert: '# ' }]);

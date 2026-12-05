@@ -387,14 +387,25 @@ export class CollabHub {
    * version saved from outside (an agent's, a version brought back): what changed from the version the room last kept
    * is merged with the changes made here since (nobody's typing is lost); without `merge` the room becomes it.
    */
-  notifyExternalText(roomId: string, newText: string, opts: { merge?: boolean; mtime?: number; by?: string } = {}): boolean {
+  notifyExternalText(roomId: string, newText: string, opts: { merge?: boolean; mtime?: number; by?: string; fromRoom?: boolean } = {}): boolean {
     const room = this.rooms.get(roomId);
     if (!room || room.text === undefined) return false;
     if (room.kind === 'file') {
-      const changed = this.applyExternalText(room, diffText(room.text, newText));
-      room.persistedText = newText;
-      room.unsavedText = [];
-      this.broadcast(room, { t: 'file-saved', rev: room.rev, hash: textHash(newText), ...(opts.mtime !== undefined ? { mtime: opts.mtime } : {}), ...(opts.by ? { by: opts.by } : {}) });
+      // A file is written by its editors' Save, never by its room. One of this room's editors (`fromRoom`) wrote what it
+      // has of the room's text: the room stays as it is (words may have been typed since; the line ends are the
+      // editors' own). Anything else that wrote it (an editor of another kind) is merged with what people typed since
+      // the file was last saved. Either way each editor hears what was written, to take the file's new mtime and be
+      // saved when its words are those.
+      const text = newText.replace(/\r\n/g, '\n');
+      let changed = false;
+      if (!opts.fromRoom) {
+        let d = diffText(room.persistedText ?? room.text, text);
+        for (const u of room.unsavedText) d = transformTextChanges(d, u, 'right');
+        changed = this.applyExternalText(room, d);
+      }
+      room.persistedText = text;
+      room.unsavedText = room.text === text ? [] : [diffText(text, room.text)];
+      this.broadcast(room, { t: 'file-saved', rev: room.rev, hash: textHash(text), ...(text !== newText ? { crlf: true } : {}), ...(opts.mtime !== undefined ? { mtime: opts.mtime } : {}), ...(opts.by ? { by: opts.by } : {}) });
       return changed;
     }
     if (!opts.merge) {

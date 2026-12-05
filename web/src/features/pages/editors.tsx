@@ -1,6 +1,6 @@
 // Which editor each kind of page opens in (a page of HTML opens in the Studio; a notebook in the notebook page's view; a board in its grid of cards). Each loads the first time a page
 // of its kind opens (a page's own place asks for them once it shows), so the app itself starts no slower for them.
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ComponentType } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import type { PageInfo } from '@shared/pages';
 import { CollabBar } from '../../components/CollabBar';
 import { Throbber } from '../../components/ui';
@@ -57,14 +57,16 @@ function LiveEditor({ Editor, p }: { Editor: ComponentType<EditorProps>; p: Edit
     readOnly: !!p.readOnly,
     share: p.collab,
   });
-  const save = useCallback(
-    async (model: unknown) => {
-      if (!live) return false;
-      live.changed(model);
-      return live.saveNow();
-    },
-    [live],
-  );
+  // Save goes through the channel only, never as a version saved beside it (that one's base would be older than what the
+  // room keeps, and it would ask about a conflict there is not): before the channel is there, nothing is saved.
+  const liveRef = useRef(live);
+  liveRef.current = live;
+  const save = useCallback(async (model: unknown) => {
+    const ch = liveRef.current;
+    if (!ch) return false;
+    ch.changed(model);
+    return ch.saveNow();
+  }, []);
   const bar = live && (live.connected || live.peers.length > 1) ? <CollabBar connected={live.connected} peers={live.peers} status={live.status} className="mx-1" /> : null;
   return (
     <Editor
@@ -72,7 +74,7 @@ function LiveEditor({ Editor, p }: { Editor: ComponentType<EditorProps>; p: Edit
       doc={doc}
       coedit={live}
       readOnly={p.readOnly || (live ? !live.canEdit && live.connected : false)}
-      onSave={live ? (live.canEdit ? save : undefined) : p.onSave}
+      onSave={live && !live.canEdit ? undefined : save}
       tail={
         <>
           {bar}

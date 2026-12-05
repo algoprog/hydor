@@ -332,6 +332,8 @@ function FileViewer({
             ...(relPath ? { path: relPath } : {}),
             content,
             ...(!force ? { expectedMtime: mtimeRef.current } : {}),
+            // Written by an editor of the file's live room: its text stays the room's, and the others hear it was saved.
+            ...(collabClient ? { live: true } : {}),
           },
         });
         mtimeRef.current = r.mtime;
@@ -354,7 +356,7 @@ function FileViewer({
         setSaving(false);
       }
     },
-    [file, canEdit, saving, relPath, confirm, onChanged],
+    [file, canEdit, saving, relPath, confirm, onChanged, collabClient],
   );
   const saveRef = useRef(save);
   saveRef.current = save;

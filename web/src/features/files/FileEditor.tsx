@@ -353,7 +353,7 @@ export function FileEditor({
       if (m.t !== 'file-saved') return;
       const at = m.mtime;
       if (at) mtime.current = at;
-      if (textHash(forDisk(doc.current, eol.current)) === m.hash) {
+      if (textHash(doc.current) === m.hash && (eol.current === 'crlf') === !!m.crlf) {
         base.current = doc.current;
         baseEol.current = eol.current;
         setDirty(changed());
@@ -426,7 +426,8 @@ export function FileEditor({
     try {
       const content = doc.current;
       const at = eol.current;
-      const r = await put<{ mtime: number; size: number }>('/api/fs/write', { path, content: forDisk(content, at), expectedMtime: force ? undefined : mtime.current });
+      // live: written by an editor of the file's live room (its text stays the room's; the others hear it was saved).
+      const r = await put<{ mtime: number; size: number }>('/api/fs/write', { path, content: forDisk(content, at), expectedMtime: force ? undefined : mtime.current, ...(collabClient ? { live: true } : {}) });
       mtime.current = r.mtime;
       base.current = content;
       baseEol.current = at;

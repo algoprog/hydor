@@ -60,6 +60,12 @@ export class CollabClient {
   private lastPresenceAt = 0;
 
   private initializedOnce = false;
+  /** The room has answered this connection (init): changes and saves go now. */
+  private joined = false;
+  /** The socket waits for the end of the task that made the client: one made and closed in it (React's StrictMode, an
+   * editor started again at once) opens none. */
+  private openTimer: number | null = null;
+  private saveReq = 0;
 
   connected = false;
   kind: CollabRoomKind | null = null;
@@ -96,11 +102,17 @@ export class CollabClient {
     this.stopped = false;
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.onVisibility);
     if (typeof window !== 'undefined') window.addEventListener('online', this.onOnline);
-    this.openSocket();
+    this.openTimer = window.setTimeout(() => {
+      this.openTimer = null;
+      this.openSocket();
+    }, 0);
   }
 
   destroy() {
     this.stopped = true;
+    if (this.openTimer !== null) window.clearTimeout(this.openTimer);
+    this.openTimer = null;
+    this.joined = false;
     if (this.reconnectTimer !== null) window.clearTimeout(this.reconnectTimer);
     if (this.pingTimer !== null) window.clearInterval(this.pingTimer);
     if (this.presenceTimer !== null) window.clearTimeout(this.presenceTimer);
@@ -169,6 +181,36 @@ export class CollabClient {
 
   requestResync() {
     if (this.ws?.readyState === WebSocket.OPEN) this.send({ t: 'resync', clientId: this.clientId });
+  }
+
+  /**
+   * A text room's Save: once the room has taken every change made here, it keeps its text now (a page's version, a
+   * LaTeX file in its document) and starts a new stretch of versions. False when it could not (not connected, the
+   * changes not taken in time, the page locked, an error).
+   */
+  async save(timeoutMs = 15_000): Promise<boolean> {
+    const end = Date.now() + timeoutMs;
+    while (!this.stopped && (!this.joined || this.inflight || this.pendingQueue.length)) {
+      if (Date.now() > end) return false;
+      await new Promise((r) => setTimeout(r, 40));
+    }
+    if (this.stopped) return false;
+    const req = ++this.saveReq;
+    return new Promise<boolean>((resolve) => {
+      let done = false;
+      const finish = (ok: boolean) => {
+        if (done) return;
+        done = true;
+        off();
+        offState();
+        clearTimeout(t);
+        resolve(ok);
+      };
+      const off = this.onMessage((m) => m.t === 'saved' && m.req === req && finish(m.ok));
+      const offState = this.onState((s) => !s.connected && finish(false));
+      const t = setTimeout(() => finish(false), Math.max(1000, end - Date.now()));
+      if (!this.sendRaw({ t: 'save', req })) finish(false);
+    });
   }
 
   /** Every message from the server, after this client has taken what it needs of it. */
@@ -261,6 +303,7 @@ export class CollabClient {
     };
 
     ws.onclose = () => {
+      this.joined = false;
       if (this.pingTimer !== null) window.clearInterval(this.pingTimer);
       this.pingTimer = null;
       this.setConnected(false);
@@ -277,6 +320,7 @@ export class CollabClient {
     if (msg.t === 'init') {
       const isReconnect = this.initializedOnce;
       this.initializedOnce = true;
+      this.joined = true;
       this.kind = msg.kind;
       this.rev = msg.rev;
       this.role = msg.role;

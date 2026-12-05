@@ -46,7 +46,8 @@ export function createDefaultRoomIO(db: DB): { loader: RoomLoader; saver: RoomSa
 
     if (parsed.kind === 'file') {
       try {
-        const text = await fs.readFile(parsed.target, 'utf8');
+        // Its lines as its editors have them (they keep the file's own line ends for its Save).
+        const text = (await fs.readFile(parsed.target, 'utf8')).replace(/\r\n/g, '\n');
         return { kind: 'file', text };
       } catch {
         return null;

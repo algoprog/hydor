@@ -413,8 +413,9 @@ export type CollabServerMsg =
   | { t: 'saved'; req: number; ok: boolean; error?: string }
   /** The room's model at `rev` hashes so (modelHash): a browser whose copy differs asks for a resync. */
   | { t: 'model-check'; rev: number; hash: string }
-  /** A file room's file was written (its editor's Save): its words at `rev`, by their hash (textHash), and its new mtime. */
-  | { t: 'file-saved'; rev: number; hash: string; mtime?: number; by?: string }
+  /** A file room's file was written (its editor's Save): its words, by the hash (textHash) of their lines ending in \n, whether
+   * they were written ending in \r\n (crlf), and the file's new mtime. */
+  | { t: 'file-saved'; rev: number; hash: string; crlf?: boolean; mtime?: number; by?: string }
   | { t: 'error'; error: string };
 
 /** A short hash of a text (FNV-1a, and its length): a file's words as saved, compared with an editor's. */

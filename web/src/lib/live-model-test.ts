@@ -36,6 +36,7 @@ async function until(cond: () => boolean, ms = 3000) {
 }
 
 const { LiveModel } = await import('./live-model');
+const { CollabClient } = await import('./collab');
 type Doc = { v: number; blocks: { id: string; type: string; runs: { t: string; b?: boolean }[]; style?: string }[] };
 const start: Doc = { v: 1, blocks: [{ id: 'p1', type: 'p', runs: [{ t: 'The fox.' }] }, { id: 'p2', type: 'p', runs: [{ t: 'Two' }] }] };
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
@@ -43,15 +44,19 @@ const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 const hub = new CollabHub({ idleMs: 40, maxWaitMs: 200, heartbeatMs: 0 });
 let saved: Doc | null = null;
 let saves = 0;
-const loader = async () => ({ kind: 'page' as const, model: clone(start) });
-const saver = async (_id: string, st: { model?: unknown }) => {
+let texSaved = '';
+const loader = async (id: string) => (id.startsWith('tex:') ? { kind: 'tex' as const, text: 'abc' } : { kind: 'page' as const, model: clone(start) });
+const saver = async (id: string, st: { model?: unknown; text?: string }) => {
+  if (id.startsWith('tex:')) return void (texSaved = st.text ?? '');
   saved = st.model as Doc;
   saves++;
 };
+let sockets = 0;
 const app = Fastify();
 await app.register(websocket);
 app.get('/ws/collab', { websocket: true }, async (ws, req) => {
   const q = req.query as Record<string, string>;
+  sockets++;
   await hub.attachSocket(ws as unknown as CollabSocket, q.room, { name: q.guestName ?? 'Someone', role: q.guestName === 'Viewer' ? 'view' : 'edit', clientId: q.clientId }, loader, saver);
 });
 await app.listen({ port: 0, host: '127.0.0.1' });
@@ -142,6 +147,25 @@ A.type((m) => (m.blocks[1].runs = [{ t: 'Last words before closing' }]));
 A.live.destroy();
 ok(await until(() => text(room(), 1) === 'Last words before closing'), 'closing: the last change still reaches the room');
 ok(await until(() => text(B.ed.model, 1) === 'Last words before closing'), 'and the others');
+
+// ---- a client made and closed in one go (React's StrictMode, an editor started again at once) opens no socket ------------
+const before = sockets;
+const once = new CollabClient({ room: 'page:d1' });
+once.connect();
+once.destroy();
+await wait(150);
+eq(sockets, before, 'a client closed as soon as made opens no socket');
+
+// ---- a text room's Save: the changes made just before it are in what it keeps ----------------------------------------------
+const tex = new CollabClient({ room: 'tex:d1:main.tex' });
+tex.connect();
+ok(await until(() => tex.connected && tex.rev >= 0 && hub.getRoom('tex:d1:main.tex') !== null), 'text room joined');
+await wait(50);
+tex.sendChanges([{ from: 3, to: 3, insert: 'd' }]);
+tex.sendChanges([{ from: 4, to: 4, insert: 'e' }]);
+ok(await tex.save(), 'text room Save: resolves true');
+eq(texSaved, 'abcde', 'text room Save: keeps every change made before it');
+tex.destroy();
 
 B.live.destroy();
 V.live.destroy();
