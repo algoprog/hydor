@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { AcpAgentDef } from '../../shared/types.ts';
+import { HttpError } from '../auth.ts';
 import { AcpLive, CONSOLE_ID } from './acp.ts';
 import { ClaudeLive } from './claude.ts';
 import { CodexLive } from './codex.ts';
@@ -755,7 +756,7 @@ tests.push(
     },
   ],
   [
-    'another ACP agent never takes a message into a running turn',
+    'another ACP agent (Gemini CLI) never auto-joins subagent news, but user follow-ups join via concurrent prompt or cancel-and-reprompt',
     async () => {
       const t = acpAgent(otherDef, 'other', () => ({ result: { accepted: true } }));
       await t.prompt();
@@ -764,6 +765,304 @@ tests.push(
       assert.equal(await t.live.join('j1', 'news'), false);
       assert.equal(t.messages.length, 0);
       await t.finish();
+    },
+  ],
+);
+
+// ---- Antigravity CLI, Grok Build, Hermes and generic ACP mid-turn steering ------------------------------------------
+
+const agyDef: AcpAgentDef = { id: 'antigravity', name: 'Antigravity CLI', command: 'agy', args: ['acp'] };
+const grokDef: AcpAgentDef = { id: 'grok', name: 'Grok Build', command: 'grok', args: ['agent', '--no-leader', 'stdio'] };
+const hermesDef: AcpAgentDef = { id: 'hermes', name: 'Hermes Agent', command: 'hermes', args: ['acp'] };
+
+interface SteerOpts {
+  imageCap?: boolean;
+  /** How a second concurrent session/prompt is handled while one is already open. */
+  onConcurrentPrompt?: (m: Json, active: (string | number)[], send: (msg: Json) => void) => void;
+  /** How `_x.ai/interject` is handled. */
+  onInterject?: (m: Json, send: (msg: Json) => void) => void;
+  /** Called on `session/cancel`. */
+  onCancel?: (active: (string | number)[], send: (msg: Json) => void) => void;
+}
+
+function acpSteerAgent(def: AcpAgentDef, id: string, opts: SteerOpts = {}) {
+  const runner: any = new EventEmitter();
+  runner.meta = { runId: 'run1' };
+  runner.stop = () => {};
+  const calls: Json[] = [];
+  const active: (string | number)[] = [];
+  const send = (m: Json) => setImmediate(() => runner.emit('line', JSON.stringify({ jsonrpc: '2.0', ...m }), false));
+  runner.writeLine = (m: Json) => {
+    calls.push(m);
+    if (m.method === 'session/cancel') {
+      if (opts.onCancel) opts.onCancel(active, send);
+      else for (const pid of active.splice(0)) send({ id: pid, result: { stopReason: 'cancelled' } });
+      return;
+    }
+    if (m.id == null) return;
+    switch (m.method) {
+      case 'initialize':
+        return send({ id: m.id, result: { protocolVersion: 1, agentCapabilities: { promptCapabilities: { image: !!opts.imageCap } } } });
+      case 'session/new':
+        return send({ id: m.id, result: { sessionId: 's1' } });
+      case 'session/prompt':
+        if (active.length > 0 && opts.onConcurrentPrompt) return opts.onConcurrentPrompt(m, active, send);
+        active.push(m.id);
+        return;
+      case '_x.ai/interject':
+        if (opts.onInterject) return opts.onInterject(m, send);
+        return send({ id: m.id, result: { status: 'queued' } });
+      default:
+        return send({ id: m.id, error: { code: -32601, message: `Method not found: ${m.method}` } });
+    }
+  };
+  const transcript = path.join(dir, `steer-${id}.jsonl`);
+  const live = new AcpLive(runner, { cwd: dir, id: `steer-${id}`, def, transcript });
+  const lines = () =>
+    fs.existsSync(transcript)
+      ? fs
+          .readFileSync(transcript, 'utf8')
+          .split('\n')
+          .filter(Boolean)
+          .map((l) => JSON.parse(l) as Json)
+      : [];
+  const start = async () => {
+    await live.boot(false);
+    await live.sendMessage('initial task', []);
+    for (let i = 0; i < 100 && active.length === 0; i++) await new Promise((r) => setTimeout(r, 5));
+    assert.equal(active.length, 1);
+  };
+  const finishAll = async (result: Json = { stopReason: 'end_turn' }) => {
+    for (const pid of active.splice(0)) send({ id: pid, result });
+    for (let i = 0; i < 100 && live.state.status === 'working'; i++) await new Promise((r) => setTimeout(r, 5));
+  };
+  return { runner, live, calls, active, send, lines, start, finishAll, events: heard(live) };
+}
+
+tests.push(
+  [
+    'Antigravity CLI: mid-turn user follow-up steers via concurrent session/prompt, superseded first prompt does not end the turn, and usage accumulates',
+    async () => {
+      const modelCalls: any[] = [];
+      let ended = 0;
+      const t = acpSteerAgent(agyDef, 'agy-steer', {
+        onConcurrentPrompt: (m, active, send) => {
+          // Simulates agy acp: first prompt is superseded and settles early while second takes over.
+          const prev = active.shift()!;
+          active.push(m.id);
+          send({ id: prev, result: { stopReason: 'end_turn', usage: { inputTokens: 100, outputTokens: 20, cachedReadTokens: 50 } } });
+        },
+      });
+      t.live.on('call', (c: any) => modelCalls.push(c));
+      t.live.on('result', () => ended++);
+      await t.start();
+      assert.equal(t.live.canJoin(), true);
+      await t.live.sendMessage('actually use tabs', []);
+      // First prompt already resolved as superseded, yet turn MUST remain working!
+      assert.equal(t.live.state.status, 'working');
+      assert.equal(ended, 0);
+      assert.equal(t.lines().filter((l) => l.t === 'end').length, 0);
+      const joinedPrompts = t.lines().filter((l) => l.t === 'prompt' && l.joined);
+      assert.equal(joinedPrompts.length, 1);
+      assert.equal(joinedPrompts[0].text, 'actually use tabs');
+      // Now second prompt settles with remaining usage.
+      await t.finishAll({ stopReason: 'end_turn', usage: { inputTokens: 200, outputTokens: 30, cachedReadTokens: 100 } });
+      assert.equal(t.live.state.status, 'idle');
+      assert.equal(ended, 1);
+      assert.equal(modelCalls.length, 2);
+      const ends = t.lines().filter((l) => l.t === 'end');
+      assert.equal(ends.length, 1);
+      assert.deepEqual(ends[0].used, { in: 300, out: 50, cached: 150 });
+    },
+  ],
+  [
+    'Antigravity CLI: permission card blocks steering cleanly with permissionWait and disables canJoin until answered',
+    async () => {
+      const t = acpSteerAgent(agyDef, 'agy-perm');
+      await t.start();
+      // Agent asks for permission.
+      t.runner.emit(
+        'line',
+        JSON.stringify({
+          jsonrpc: '2.0',
+          id: 'p1',
+          method: 'session/request_permission',
+          params: { toolCall: { toolCallId: 'tc1', title: 'Run rm', kind: 'execute' }, options: [{ optionId: 'yes', name: 'Allow', kind: 'allow_once' }] },
+        }),
+        false,
+      );
+      assert.equal(t.live.state.status, 'waiting');
+      assert.equal(t.live.canJoin(), false);
+      await assert.rejects(
+        t.live.sendMessage('wait, skip that', []),
+        (e: any) => e instanceof HttpError && e.status === 409 && e.extra?.permissionWait === true,
+      );
+      // Turn is still active and waiting; no bogus prompt recorded.
+      assert.equal(t.live.state.status, 'waiting');
+      assert.equal(t.lines().filter((l) => l.t === 'prompt').length, 1);
+      // Answer permission -> working again -> canJoin and join both work!
+      await t.live.answer('p1', { decision: 'yes' });
+      assert.equal(t.live.state.status, 'working');
+      assert.equal(t.live.canJoin(), true);
+      assert.equal(await t.live.join('sub1', 'subagent reply'), true);
+      assert.deepEqual(t.events, ['joined sub1']);
+      await t.finishAll();
+    },
+  ],
+  [
+    'Antigravity CLI: temporary refusal during join returns false without permanently disabling canJoin',
+    async () => {
+      let refuseOnce = true;
+      const t = acpSteerAgent(agyDef, 'agy-temp-refuse', {
+        onConcurrentPrompt: (m, active, send) => {
+          if (refuseOnce) {
+            refuseOnce = false;
+            return send({ id: m.id, error: { code: -32002, message: 'the running prompt is waiting for a permission or question answer; answer it or send session/cancel, then send this prompt again' } });
+          }
+          active.push(m.id);
+        },
+      });
+      await t.start();
+      assert.equal(await t.live.join('j1', 'news'), false);
+      assert.equal(t.live.canJoin(), true, 'temporary permission refusal does not disable joining');
+      assert.equal(t.live.state.status, 'working');
+      assert.equal(await t.live.join('j2', 'news'), true);
+      assert.deepEqual(t.events, ['joined j2']);
+      await t.finishAll();
+    },
+  ],
+  [
+    'Grok Build: mid-turn user follow-up (with image) and subagent join both use _x.ai/interject',
+    async () => {
+      const interjects: Json[] = [];
+      const t = acpSteerAgent(grokDef, 'grok-interject', {
+        imageCap: true,
+        onInterject: (m, send) => {
+          interjects.push(m.params);
+          send({ id: m.id, result: { status: 'queued' } });
+        },
+      });
+      await t.start();
+      assert.equal(t.live.canJoin(), true);
+      await t.live.sendMessage('use bun instead', [{ mediaType: 'image/png', data: 'aW1n' }]);
+      assert.equal(interjects.length, 1);
+      assert.equal(interjects[0].sessionId, 's1');
+      assert.equal(interjects[0].text, 'use bun instead');
+      assert.equal(interjects[0].content.length, 2);
+      assert.equal(interjects[0].content[1].type, 'image');
+      assert.equal(await t.live.join('sub-g', 'subagent done'), true);
+      assert.equal(interjects.length, 2);
+      assert.equal(interjects[1].interjectionId, 'sub-g');
+      assert.deepEqual(t.events, ['joined sub-g']);
+      assert.equal(t.lines().filter((l) => l.t === 'prompt' && l.joined).length, 2);
+      await t.finishAll();
+    },
+  ],
+  [
+    'Grok Build: older process without _x.ai/interject (-32601) disables join and falls back cleanly for user follow-ups',
+    async () => {
+      const t = acpSteerAgent(grokDef, 'grok-old', {
+        onInterject: (m, send) => send({ id: m.id, error: { code: -32601, message: 'Method not found' } }),
+        onConcurrentPrompt: (m, _active, send) => send({ id: m.id, error: { code: -32600, message: 'Already running' } }),
+      });
+      await t.start();
+      assert.equal(await t.live.join('sub-old', 'news'), false);
+      assert.equal(t.live.canJoin(), false);
+      // User follow-up still succeeds via cancel-and-reprompt without closing the turn!
+      await t.live.sendMessage('pivot now', []);
+      assert.equal(t.live.state.status, 'working');
+      assert.equal(t.lines().filter((l) => l.t === 'end').length, 0);
+      assert.ok(t.calls.some((c) => c.method === 'session/cancel'));
+      await t.finishAll();
+      assert.equal(t.live.state.status, 'idle');
+      assert.equal(t.lines().filter((l) => l.t === 'end').length, 1);
+    },
+  ],
+  [
+    'Hermes Agent: supports non-cancelling join via concurrent session/prompt',
+    async () => {
+      const t = acpSteerAgent(hermesDef, 'hermes-join');
+      await t.start();
+      assert.equal(t.live.canJoin(), true);
+      assert.equal(await t.live.join('h1', 'subagent news'), true);
+      assert.deepEqual(t.events, ['joined h1']);
+      await t.finishAll();
+    },
+  ],
+  [
+    'generic ACP agent that rejects concurrent session/prompt falls back to cancel-and-reprompt seamlessly, and remembers it',
+    async () => {
+      let concurrentRejects = 0;
+      let ends = 0;
+      const t = acpSteerAgent(otherDef, 'generic-cancel-steer', {
+        onConcurrentPrompt: (m, _active, send) => {
+          concurrentRejects++;
+          send({ id: m.id, error: { code: -32600, message: 'Prompt already in progress' } });
+        },
+      });
+      t.live.on('result', () => ends++);
+      await t.start();
+      // First follow-up probes concurrent prompt -> rejected -> cancels -> continues on same session.
+      await t.live.sendMessage('change direction', []);
+      assert.equal(concurrentRejects, 1);
+      assert.equal(t.live.state.status, 'working');
+      assert.equal(ends, 0, 'intermediate cancel did not end the turn');
+      assert.equal(t.lines().filter((l) => l.t === 'end').length, 0);
+      assert.equal(t.lines().filter((l) => l.t === 'prompt' && l.joined).length, 1);
+      // Second follow-up skips the concurrent probe and goes straight to cancel-and-reprompt.
+      await t.live.sendMessage('one more thing', []);
+      assert.equal(concurrentRejects, 1, 'remembered that concurrent prompts are rejected');
+      assert.equal(t.live.state.status, 'working');
+      assert.equal(ends, 0);
+      assert.equal(t.lines().filter((l) => l.t === 'prompt' && l.joined).length, 2);
+      await t.finishAll();
+      assert.equal(t.live.state.status, 'idle');
+      assert.equal(ends, 1);
+      assert.equal(t.lines().filter((l) => l.t === 'end').length, 1);
+    },
+  ],
+  [
+    'Custom: mid-turn user sendMessage records joined: true, and !accepted after a restart waits cleanly instead of looping',
+    async () => {
+      const t = acpAgent(consoleDef, 'custom-user-join', () => ({ result: { accepted: true } }));
+      await t.prompt();
+      await t.live.sendMessage('also fix tests', []);
+      const joined = t.lines().filter((l) => l.t === 'prompt' && l.text === 'also fix tests');
+      assert.equal(joined.length, 1);
+      assert.equal(joined[0].joined, true);
+      await t.finish();
+
+      // Restored after restart: promptDone is absent, _hydor/message returns { accepted: false }, then old turn ends.
+      const file = path.join(dir, 'custom-restored.jsonl');
+      fs.writeFileSync(
+        file,
+        [
+          JSON.stringify({ t: 'run', run: 'run1', ts: 1, ln: 0 }),
+          JSON.stringify({ t: 'session', acpSession: 's1', ts: 1, ln: 0 }),
+          JSON.stringify({ t: 'prompt', id: 'p0', text: 'first', rpc: 'ac-old-1', ts: 1, ln: 0 }),
+        ].join('\n') + '\n',
+      );
+      const r: any = new EventEmitter();
+      r.meta = { runId: 'run1' };
+      r.stop = () => {};
+      const sentCalls: Json[] = [];
+      r.writeLine = (m: Json) => {
+        sentCalls.push(m);
+        if (m.method === '_hydor/message') {
+          setImmediate(() => {
+            r.emit('line', JSON.stringify({ jsonrpc: '2.0', id: m.id, result: { accepted: false } }), false);
+            // Old prompt completes right after.
+            setImmediate(() => r.emit('line', JSON.stringify({ jsonrpc: '2.0', id: 'ac-old-1', result: { stopReason: 'end_turn' } }), false));
+          });
+        }
+      };
+      const live = new AcpLive(r, { cwd: dir, id: 'custom-restored', def: consoleDef, acpSession: 's1', transcript: file });
+      running.push(live);
+      live.restored();
+      assert.equal(live.state.status, 'working');
+      await live.sendMessage('next turn prompt', []);
+      assert.equal(sentCalls.filter((c) => c.method === '_hydor/message').length, 1, 'did not recurse infinitely');
+      assert.equal(sentCalls.filter((c) => c.method === 'session/prompt').length, 1, 'started a fresh prompt once the old turn settled');
     },
   ],
 );

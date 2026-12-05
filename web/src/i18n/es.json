@@ -32979,5 +32979,19 @@
   "Stay in this {0} session": "Quedarse en esta sesión de {0}",
   "with it": "con él",
   "Your subagent {0} stopped {1} and can go on now: send it a message (SendMessage) to continue it from where it stopped, or start it again if that fails.": "Tu subagente {0} se detuvo {1} y ya puede seguir: envíale un mensaje (SendMessage) para continuar donde se quedó, o vuélvelo a iniciar si falla.",
-  "Your subagents {0} stopped {1} and can go on now: send each one a message (SendMessage) to continue it from where it stopped, or start it again if that fails.": "Tus subagentes {0} se detuvieron {1} y ya pueden seguir: envía a cada uno un mensaje (SendMessage) para continuar donde se quedó, o vuélvelo a iniciar si falla."
+  "Your subagents {0} stopped {1} and can go on now: send each one a message (SendMessage) to continue it from where it stopped, or start it again if that fails.": "Tus subagentes {0} se detuvieron {1} y ya pueden seguir: envía a cada uno un mensaje (SendMessage) para continuar donde se quedó, o vuélvelo a iniciar si falla.",
+  "{0} answered HTTP {1}": "{0} respondió HTTP {1}",
+  "it is not where it was put": "no está donde se puso",
+  "it is Python {0}, not {1}": "es Python {0}, no {1}",
+  "pip stopped with code {0}{1}": "pip se detuvo con el código {0}{1}",
+  "the archive ends in the middle of a file": "el archivo comprimido termina a mitad de un archivo",
+  "the archive has a link to an absolute path ({0})": "el archivo comprimido tiene un enlace a una ruta absoluta ({0})",
+  "the archive has a path outside its folder ({0})": "el archivo comprimido tiene una ruta fuera de su carpeta ({0})",
+  "the archive has an absolute path ({0})": "el archivo comprimido tiene una ruta absoluta ({0})",
+  "the archive has no Python in it": "el archivo comprimido no contiene Python",
+  "this is not a tar archive (a header does not add up)": "no es un archivo tar (un encabezado no cuadra)",
+  "what arrived is not the file it should be (its SHA-256 checksum differs): try again": "lo que llegó no es el archivo esperado (su suma de comprobación SHA-256 es distinta): inténtalo de nuevo",
+  "Answer the pending request first, or stop the turn, then send your message": "Responde primero a la solicitud pendiente o detén el turno, y luego envía tu mensaje",
+  "The agent could not take that message right now: try again in a moment": "El agente no pudo recibir ese mensaje ahora mismo: inténtalo de nuevo en un momento",
+  "The agent did not stop its current step in time: try again in a moment": "El agente no detuvo su paso actual a tiempo: inténtalo de nuevo en un momento"
 }

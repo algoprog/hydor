@@ -27,7 +27,7 @@ Custom reads the project's `AGENTS.md` or `CLAUDE.md` files and follows your [Ag
 
 A model on this computer served by vLLM starts the first time a session uses it; the session says "Starting … with vLLM (the first time takes a minute or two)…".
 
-Custom takes one message at a time. A message you send while it works waits in the queue above the message box and goes out when the turn ends.
+A message you send while Custom works (or **Send now** on a queued message) joins the running turn at the next model step, once any running tools finish. You can also queue messages to wait until the turn ends.
 
 You can switch the model during a session from the menu under the message box. Custom uses the new model from its next step on, even in the middle of a turn.
 

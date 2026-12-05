@@ -34814,5 +34814,19 @@
   "Stay in this {0} session": "Παραμονή σε αυτή τη συνεδρία {0}",
   "with it": "με αυτό",
   "Your subagent {0} stopped {1} and can go on now: send it a message (SendMessage) to continue it from where it stopped, or start it again if that fails.": "Ο υποπράκτοράς σας {0} σταμάτησε {1} και μπορεί να συνεχίσει τώρα: στείλτε του ένα μήνυμα (SendMessage) για να συνεχίσει από εκεί που σταμάτησε ή ξεκινήστε τον ξανά αν αποτύχει.",
-  "Your subagents {0} stopped {1} and can go on now: send each one a message (SendMessage) to continue it from where it stopped, or start it again if that fails.": "Οι υποπράκτορές σας {0} σταμάτησαν {1} και μπορούν να συνεχίσουν τώρα: στείλτε στον καθένα ένα μήνυμα (SendMessage) για να συνεχίσει από εκεί που σταμάτησε ή ξεκινήστε τον ξανά αν αποτύχει."
+  "Your subagents {0} stopped {1} and can go on now: send each one a message (SendMessage) to continue it from where it stopped, or start it again if that fails.": "Οι υποπράκτορές σας {0} σταμάτησαν {1} και μπορούν να συνεχίσουν τώρα: στείλτε στον καθένα ένα μήνυμα (SendMessage) για να συνεχίσει από εκεί που σταμάτησε ή ξεκινήστε τον ξανά αν αποτύχει.",
+  "{0} answered HTTP {1}": "Το {0} απάντησε με HTTP {1}",
+  "it is not where it was put": "δεν βρίσκεται εκεί όπου τοποθετήθηκε",
+  "it is Python {0}, not {1}": "είναι Python {0}, όχι {1}",
+  "pip stopped with code {0}{1}": "το pip σταμάτησε με κωδικό {0}{1}",
+  "the archive ends in the middle of a file": "το αρχείο συμπίεσης τελειώνει στη μέση ενός αρχείου",
+  "the archive has a link to an absolute path ({0})": "το αρχείο συμπίεσης έχει σύνδεσμο προς απόλυτη διαδρομή ({0})",
+  "the archive has a path outside its folder ({0})": "το αρχείο συμπίεσης έχει διαδρομή εκτός του φακέλου του ({0})",
+  "the archive has an absolute path ({0})": "το αρχείο συμπίεσης έχει απόλυτη διαδρομή ({0})",
+  "the archive has no Python in it": "το αρχείο συμπίεσης δεν περιέχει Python",
+  "this is not a tar archive (a header does not add up)": "δεν είναι αρχείο tar (μια κεφαλίδα δεν βγαίνει σωστά)",
+  "what arrived is not the file it should be (its SHA-256 checksum differs): try again": "αυτό που ελήφθη δεν είναι το αρχείο που έπρεπε (το άθροισμα ελέγχου SHA-256 διαφέρει): δοκιμάστε ξανά",
+  "Answer the pending request first, or stop the turn, then send your message": "Απαντήστε πρώτα στο εκκρεμές αίτημα ή διακόψτε τον γύρο και στείλτε έπειτα το μήνυμά σας",
+  "The agent could not take that message right now: try again in a moment": "Ο πράκτορας δεν μπόρεσε να δεχτεί αυτό το μήνυμα τώρα: δοκιμάστε ξανά σε λίγο",
+  "The agent did not stop its current step in time: try again in a moment": "Ο πράκτορας δεν σταμάτησε έγκαιρα το τρέχον βήμα του: δοκιμάστε ξανά σε λίγο"
 }

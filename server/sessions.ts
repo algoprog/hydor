@@ -4257,8 +4257,8 @@ export class SessionManager extends EventEmitter {
     if (subscriptionOnly && this.userStopped.has(key)) return;
     if (!this.lives.has(key)) await this.start(key, {}, undefined, subscriptionOnly);
     const l = this.live(key);
-    // Custom accepts follow-ups between steps; other ACP agents take only one prompt at a time.
-    if (l.agent === 'acp' && (l.adapter.state.status === 'starting' || (!this.isCustom(key) && ['working', 'waiting'].includes(l.adapter.state.status)))) return queued();
+    // Wait until the ACP session has booted; once running, every agent accepts follow-ups into the turn.
+    if (l.agent === 'acp' && l.adapter.state.status === 'starting') return queued();
     await this.snapshot(key);
     if (subscriptionOnly && this.userStopped.has(key)) return;
     this.limitHits.delete(key);
@@ -4276,9 +4276,11 @@ export class SessionManager extends EventEmitter {
       if (subscriptionOnly && this.userStopped.has(key)) return;
       await l.adapter.sendMessage(message, this.saveImages(images));
     } catch (e) {
-      // A Custom process started before the update may not know _hydor/message. Keep the user's
-      // original message and attachments in the persistent queue, without stopping its running turn.
+      // A Custom process started before the update may not know _hydor/message, and Antigravity CLI
+      // cannot accept a steering prompt while blocked on a permission card: keep the user's original
+      // message and attachments in the persistent queue without stopping the running turn.
       if (this.isCustom(key) && e instanceof RpcError && e.code === -32601 && e.message.includes('_hydor/message')) return queued();
+      if (e instanceof HttpError && e.extra?.permissionWait) return queued();
       throw e;
     }
     this.touchApp(key);

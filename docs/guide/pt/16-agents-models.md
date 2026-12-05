@@ -329,7 +329,7 @@ Alguns agentes da lista são programas que você mesmo configura, e algumas cois
 
 O app abre uma sessão na pasta que você escolher, mostra as mensagens e os passos do agente e pergunta a você sempre que o agente pede permissão. Algumas coisas funcionam de forma diferente do Claude Code e do Codex:
 
-- Ele recebe uma mensagem de cada vez. Uma mensagem que você envia enquanto ele trabalha espera na fila acima da caixa de mensagem e sai quando o turno termina. (O Custom também funciona assim.)
+- As mensagens que você envia enquanto ele trabalha — e **Enviar agora** em uma mensagem na fila — entram no turno em andamento: Custom, Antigravity CLI, Grok Build e Hermes direcionam o turno sem cancelá-lo, e os agentes que só aceitam uma solicitação por vez interrompem a etapa atual e continuam imediatamente com sua mensagem.
 - Um agente que não consegue reabrir sessões anteriores começa do zero quando você continua uma sessão antiga, sem a conversa anterior. A sessão avisa isso. O mesmo acontece quando um agente conseguia reabrir uma sessão antes, mas não consegue mais: ele continua do zero, com uma nota, em vez de falhar.
 - As imagens que você anexa só chegam a ele se ele aceitar imagens.
 - Forks e transferências não estão disponíveis (o Custom tem forks). Objetivos estão: o ciclo do próprio app os conduz para todos os agentes.

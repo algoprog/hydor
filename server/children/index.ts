@@ -13,7 +13,7 @@ import { researchOf } from '../../shared/research.ts';
 import { isSubscription, type Agent, type AgentModel, type SessionSummary } from '../../shared/types.ts';
 import { acpAgents, CONSOLE_ID, CUT_BY_RESTART } from '../agents/acp.ts';
 import { defaultProgram, programRefusal, programsNow } from '../agents/programs.ts';
-import { ANTIGRAVITY_ID } from '../../shared/account-agents.ts';
+import { acpAccountAgent, ANTIGRAVITY_ID } from '../../shared/account-agents.ts';
 import { PROGRAM_IDS, PROGRAM_LABEL, programUsable, type Program } from '../../shared/programs.ts';
 import { HttpError } from '../auth.ts';
 import { capReached, childShare, spending } from '../budget/index.ts';
@@ -244,8 +244,14 @@ function ceilingOf(d: Deps, ctx: { key: string; agent: Agent; acpAgent?: string 
 const orList = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} or ${xs[xs.length - 1]}`);
 
 /** How a child's reply reaches its lead, as the lead is told (server/sessions.ts joinNews): some programs take it in as they work, the others between turns. */
-const comesAs = (lead: RunsOn) =>
-  lead.agent !== 'acp' || lead.acpAgent === CONSOLE_ID ? 'between two of your steps while you work, or waking you once you have ended your turn' : 'waking you once you have ended your turn';
+const comesAs = (db: DB, lead: RunsOn) => {
+  const joins =
+    lead.agent !== 'acp' ||
+    lead.acpAgent === CONSOLE_ID ||
+    lead.acpAgent === 'hermes' ||
+    !!acpAccountAgent(acpAgents(db).find((a) => a.id === lead.acpAgent));
+  return joins ? 'between two of your steps while you work, or waking you once you have ended your turn' : 'waking you once you have ended your turn';
+};
 
 /** What each tier is for, as a lead reads it when it picks one for a child. */
 const TIER_FOR: Record<Tier, string> = {
@@ -287,7 +293,7 @@ function startTool(d: Deps, max: number, local = false, named: Assistant[] = [],
         ? 'This session is confidential, so a Hydor subagent runs here too: on custom, with one of the models on this computer, and confidential like this one.'
         : `It runs on ${own}, the program the user picked for this session, with its tier’s model. Another program (${orList(others)}) only when the user asks for it by name in this conversation ("let Codex write the tests"): never by your own choice, and never because a usage limit stops ${own} (wait for it to lift: ${lifts}).`,
       !local && out.length ? `${out.join(' and ')} ${out.length > 1 ? 'are' : 'is'} not signed in here: do not ask for ${out.length > 1 ? 'them' : 'it'}.` : '',
-      `It starts at once and returns its key; when its turn ends, its reply comes to you as a message by itself, ${comesAs(lead)} (so never wait for it with a command, nor by asking child_sessions again and again).`,
+      `It starts at once and returns its key; when its turn ends, its reply comes to you as a message by itself, ${comesAs(d.db, lead)} (so never wait for it with a command, nor by asking child_sessions again and again).`,
       'A Hydor subagent sees nothing of this conversation: put everything it needs in the brief (the goal, the facts and files it needs, what to hand back).',
       `Use it for parts that can be handed over whole, not for single steps you can take yourself. A Hydor subagent cannot start Hydor subagents; at most ${max} of yours run at once.`,
       local
@@ -511,7 +517,7 @@ async function startChild(
   addNote(d.db, { key: ctx.key, kind: 'child', anchor: await currentPrompt(d, ctx.key), data: note });
   return [
     `Started Hydor subagent ${key}: "${title}" (${target.label}${mode ? `, mode ${mode}` : ''}${s?.worktree ? `, on branch ${s.worktree.branch}` : ''}${capUsd != null ? `, spending cap $${capUsd.toFixed(2)}` : ''}).`,
-    `It works on its own now. When its turn ends, its reply comes to you as a message, ${comesAs(ctx)}: go on with other work, or end your turn to wait for it.`,
+    `It works on its own now. When its turn ends, its reply comes to you as a message, ${comesAs(d.db, ctx)}: go on with other work, or end your turn to wait for it.`,
     'child_sessions shows how your Hydor subagents are doing; message_child sends one more to do.',
   ].join('\n');
 }

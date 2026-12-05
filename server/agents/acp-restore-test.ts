@@ -156,6 +156,33 @@ test('a new prompt notes the id of the call that carries it, so a later restart 
   assert.ok(!live.rpc.owns('old-server-9'));
 });
 
+test('two open concurrent prompts before a restart: settling only the first keeps working, settling the second ends the turn once', () => {
+  const file = path.join(dir, `t${++count}.jsonl`);
+  const rec = (e: Json, ln: number) => JSON.stringify({ ...e, ts: 1, ln });
+  fs.writeFileSync(
+    file,
+    [
+      rec({ t: 'run', run: 'run1' }, 0),
+      rec({ t: 'prompt', id: 'p1', text: 'first', rpc: 'ac-old-5' }, 0),
+      rec({ t: 'prompt', id: 'p2', text: 'steer', joined: true, rpc: 'ac-old-6' }, 0),
+      rec({ t: 'update', u: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Working' } } }, 1),
+    ].join('\n') + '\n',
+  );
+  const runner = fakeRunner();
+  const live = new AcpLive(runner, { cwd: dir, id: `s${count}`, def, transcript: file });
+  live.restored();
+  assert.equal(live.state.status, 'working');
+  let results = 0;
+  live.on('result', () => results++);
+  runner.emit('line', JSON.stringify({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: 's', update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Working' } } } }), true);
+  runner.emit('line', JSON.stringify({ jsonrpc: '2.0', id: 'ac-old-5', result: { stopReason: 'end_turn' } }), true);
+  assert.equal(live.state.status, 'working', 'second prompt is still open');
+  assert.equal(results, 0);
+  runner.emit('line', JSON.stringify({ jsonrpc: '2.0', id: 'ac-old-6', result: { stopReason: 'end_turn' } }), true);
+  assert.equal(live.state.status, 'idle');
+  assert.equal(results, 1);
+});
+
 for (const [name, fn] of tests) {
   try {
     await fn();

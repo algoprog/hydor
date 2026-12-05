@@ -27,7 +27,7 @@ Custom lit les fichiers `AGENTS.md` ou `CLAUDE.md` du projet et suit vos [Consig
 
 Un modèle sur cet ordinateur servi par vLLM démarre la première fois qu’une session l’utilise ; la session affiche « Starting … with vLLM (the first time takes a minute or two)… ».
 
-Custom traite un message à la fois. Un message envoyé pendant qu’il travaille attend dans la file au-dessus de la zone de message et part à la fin du tour.
+Un message envoyé pendant que Custom travaille (ou **Envoyer maintenant** sur un message en file d’attente) rejoint le tour en cours à la prochaine étape du modèle, une fois les outils en cours terminés. Vous pouvez aussi mettre des messages en file d’attente pour qu’ils attendent la fin du tour.
 
 Vous pouvez changer de modèle en cours de session depuis le menu sous la zone de message. Custom utilise le nouveau modèle dès son étape suivante, même au milieu d’un tour.
 

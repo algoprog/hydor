@@ -329,7 +329,7 @@ Algunos agentes de la lista son programas que configuras tú, y unas cuantas cos
 
 La app abre una sesión en la carpeta que eliges, muestra los mensajes y los pasos del agente, y te pregunta siempre que el agente pide permiso. Algunas cosas funcionan de forma distinta a Claude Code y Codex:
 
-- Acepta un mensaje a la vez. Un mensaje que envías mientras trabaja espera en la cola sobre el cuadro de mensaje y sale cuando termina el turno. (Custom funciona también así).
+- Los mensajes que envías mientras trabaja — y **Enviar ahora** en un mensaje en cola — se unen al turno en curso: Custom, Antigravity CLI, Grok Build y Hermes redirigen el turno sin cancelarlo, y los agentes que solo admiten una solicitud a la vez detienen el paso actual y continúan de inmediato con tu mensaje.
 - Un agente que no puede reabrir sesiones anteriores empieza de cero cuando continúas una antigua, sin la conversación anterior. La sesión lo indica. Lo mismo ocurre cuando un agente podía reabrir una sesión antes pero ya no puede: continúa de cero, con una nota, en lugar de fallar.
 - Las imágenes que adjuntas solo le llegan si acepta imágenes.
 - Las bifurcaciones y los traspasos no están disponibles (Custom tiene bifurcaciones). Los objetivos sí: el bucle propio de la app los dirige para todos los agentes.

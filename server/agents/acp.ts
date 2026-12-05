@@ -363,14 +363,37 @@ interface Asked {
 /** Why a turn ended when a restart of the app cut its agent's model call (its lead does not run it again a tier up for that). */
 export const CUT_BY_RESTART = 'The app restarted while this turn was waiting for its model, so the turn stopped there: send a message to carry on';
 
+/** Temporary refusal by an ACP agent while a turn waits for a permission/question or is being cancelled. */
+function isTempSteerRefusal(e: unknown): boolean {
+  const msg = String((e as Error)?.message ?? e ?? '');
+  return /waiting for a permission|question answer|being cancelled/i.test(msg);
+}
+
+/** How long a concurrent session/prompt probe waits for an immediate rejection before treating it as accepted. */
+const CONCURRENT_PROBE_MS = 60;
+
 export class AcpLive extends LiveAdapter {
   readonly agent = 'acp' as const;
   rpc: RpcPeer;
   private acpSession?: string;
   private caps: Json = {};
   private loading = false;
-  private prompting = false;
-  private promptDone?: Promise<void>;
+  /** Open session/prompt RPC calls started in this run (steering agents can have more than one in flight). */
+  private activePrompts = new Set<string>();
+  /** Open session/prompt RPC ids from before a restart (or '*' for legacy transcripts without rpc ids). */
+  private restoredPrompts = new Set<string>();
+  /** Whether a logical turn is currently open in the transcript (remains open across cancel-and-reprompt steering). */
+  private turnOpen = false;
+  /** Waiters notified when activePrompts and restoredPrompts both empty. */
+  private promptWaiters: (() => void)[] = [];
+  /** Last settled prompt outcome held while a concurrently probed second prompt is still checking acceptance. */
+  private deferredEnd: { r: { stopReason?: string; error?: string }; why?: { code?: number; data?: unknown; result?: Json } } | null = null;
+  /** True while cancelling the current prompt to immediately continue with a follow-up (cancel-and-reprompt fallback). */
+  private steeringCancel = false;
+  /** True when interrupt() was called by the user, aborting any pending cancel-and-reprompt. */
+  private userInterrupted = false;
+  /** Usage accumulated across superseded/cancelled prompts within the same logical turn. */
+  private turnUsage: TurnUse | null = null;
   private permissions = new Map<string, Asked>();
   /** The ACP session has had the app's instructions (they go with its first message), by its id. */
   private briefed?: string;
@@ -381,8 +404,8 @@ export class AcpLive extends LiveAdapter {
   private turn = { text: '', tools: 0 };
   /** Lines the agent printed in this run so far; each transcript entry notes how many were handled. */
   private ln = 0;
-  /** After a restart: how far the replayed output was handled, the agent's requests answered, the open turn's prompt call, and the mode of the program's and the model last set. */
-  private caught: { handled: number; answered: Set<string>; prompt?: string; own?: string; model?: string } | null = null;
+  /** After a restart: how far the replayed output was handled, the agent's requests answered, open turn prompt calls, and the mode of the program's and the model last set. */
+  private caught: { handled: number; answered: Set<string>; prompts: Set<string>; own?: string; model?: string } | null = null;
   /** What the agent offers, for the pickers (its modes with the app's own beside them). */
   modes: AcpMode[] = [];
   models: ModelOption[] = [];
@@ -535,6 +558,34 @@ export class AcpLive extends LiveAdapter {
     this.changed();
   }
 
+  private get prompting(): boolean {
+    return this.activePrompts.size > 0 || this.restoredPrompts.size > 0;
+  }
+
+  private wakePromptWaiters() {
+    if (this.prompting) return;
+    for (const fn of this.promptWaiters.splice(0)) fn();
+  }
+
+  private waitPromptIdle(timeoutMs = 5_000): Promise<boolean> {
+    if (!this.prompting) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = (ok: boolean) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        const i = this.promptWaiters.indexOf(onIdle);
+        if (i >= 0) this.promptWaiters.splice(i, 1);
+        resolve(ok);
+      };
+      const onIdle = () => finish(true);
+      const timer = setTimeout(() => finish(!this.prompting), timeoutMs);
+      timer.unref?.();
+      this.promptWaiters.push(onIdle);
+    });
+  }
+
   /** Reconnected after the server restarted: the session is open; a turn still going shows as working until it ends. */
   restored() {
     this.catchUp();
@@ -555,7 +606,7 @@ export class AcpLive extends LiveAdapter {
     const run = `{"t":"run","run":${JSON.stringify(this.runner.meta.runId)}`;
     let prompted = 0;
     let ended = 0;
-    let promptCall: string | undefined;
+    let openRpcs = new Set<string>();
     let inRun = false;
     let handled = 0;
     let model: string | undefined;
@@ -569,13 +620,15 @@ export class AcpLive extends LiveAdapter {
         .forEach((l, i) => {
           if (l.startsWith('{"t":"prompt"')) {
             prompted = i + 1;
-            // A message sent during a turn has no call of its own: the turn's prompt is the last that has one.
-            promptCall = /"rpc":"([^"]*)"/.exec(l)?.[1] ?? promptCall;
-          }
-          else if (l.startsWith('{"t":"end"')) ended = i + 1;
-          else if (l.startsWith('{"t":"run"')) {
+            const rpc = /"rpc":"([^"]*)"/.exec(l)?.[1];
+            if (rpc) openRpcs.add(rpc);
+          } else if (l.startsWith('{"t":"end"')) {
+            ended = i + 1;
+            openRpcs = new Set();
+          } else if (l.startsWith('{"t":"run"')) {
             inRun = l.startsWith(run);
             if (inRun) answered = new Set();
+            openRpcs = new Set();
           } else if (l.startsWith('{"t":"rpc"')) {
             const id = /"id":"([^"]*)"/.exec(l)?.[1];
             if (id != null) (inRun ? answered : all).add(id);
@@ -591,10 +644,12 @@ export class AcpLive extends LiveAdapter {
           if (inRun) handled = Math.max(handled, Number(/"ln":(\d+)\}$/.exec(l)?.[1] ?? 0));
         });
     } catch {}
-    this.prompting = prompted > ended;
+    const open = prompted > ended;
+    this.turnOpen = open;
+    const prompts = open ? (openRpcs.size ? openRpcs : new Set(['*'])) : new Set<string>();
+    this.restoredPrompts = new Set(prompts);
     // A transcript from before runs were noted: take all of it as handled.
-    const prompt = this.prompting ? promptCall : undefined;
-    this.caught = { ...(handled || answered.size ? { handled, answered } : { handled: Infinity, answered: all }), prompt, own, model };
+    this.caught = { ...(handled || answered.size ? { handled, answered } : { handled: Infinity, answered: all }), prompts, own, model };
     // The mode as it was left: a session taken out of Bypass, say, does not come back in the one it started with.
     this.own = own ?? this.own;
     if (picked?.app) this.app = { id: picked.mode, answers: picked.app, own: own ?? '' };
@@ -607,6 +662,7 @@ export class AcpLive extends LiveAdapter {
   private recall(m: Json) {
     const u: Json | undefined = m.method === 'session/update' ? m.params?.update : undefined;
     const r: Json | undefined = m.id != null && !m.method && m.result && typeof m.result === 'object' ? m.result : undefined;
+    if (r?.agentCapabilities && typeof r.agentCapabilities === 'object') this.caps = r.agentCapabilities;
     const options = u?.sessionUpdate === 'config_option_update' ? u.configOptions : r && !r.modes && !r.models ? r.configOptions : undefined;
     if (r && (r.modes || r.models)) this.offers(r);
     else if (Array.isArray(options)) this.optionsChanged(options);
@@ -744,20 +800,22 @@ export class AcpLive extends LiveAdapter {
     }
     // The answer to a prompt sent before the server restarted (its call is gone): the turn ended, as the agent says, or
     // with what went wrong. Its model call cut by the restart (Custom's on a plan's model asks through the app) says so.
-    if (m.id != null && this.prompting && this.answersOpenPrompt(String(m.id), m)) {
-      if (!m.error) return void this.turnEnded({ stopReason: m.result.stopReason ?? 'end_turn' }, { result: m.result });
+    if (m.id != null && this.restoredPrompts.size > 0 && this.answersOpenPrompt(String(m.id), m)) {
+      const id = String(m.id);
+      if (this.restoredPrompts.has(id)) this.restoredPrompts.delete(id);
+      else this.restoredPrompts.delete('*');
+      if (!m.error) return void this.promptSettled(id, { stopReason: m.result.stopReason ?? 'end_turn' }, { result: m.result });
       const said = String(m.error.message ?? 'The turn failed');
-      this.turnEnded({ error: /^(terminated|fetch failed)$|ECONNRESET|ECONNREFUSED|socket hang up|other side closed/i.test(said) ? CUT_BY_RESTART : said }, { code: m.error.code, data: m.error.data });
+      this.promptSettled(id, { error: /^(terminated|fetch failed)$|ECONNRESET|ECONNREFUSED|socket hang up|other side closed/i.test(said) ? CUT_BY_RESTART : said }, { code: m.error.code, data: m.error.data });
     }
   }
 
-  /** Whether an answer no call of this server waits for is the one to the open turn's prompt, sent before a restart. */
+  /** Whether an answer no call of this server waits for is the one to an open turn's prompt, sent before a restart. */
   private answersOpenPrompt(id: string, m: Json): boolean {
     const ended = !!m.result && typeof m.result === 'object' && 'stopReason' in m.result;
-    const want = this.caught?.prompt;
-    if (want) return id === want && (ended || !!m.error);
+    if (this.restoredPrompts.has(id)) return ended || !!m.error;
     // A transcript from before prompts noted their call: a turn's end from any call, or an error to an earlier server's call.
-    return ended || (!!m.error && !this.rpc.owns(id));
+    return this.restoredPrompts.has('*') && (ended || (!!m.error && !this.rpc.owns(id)));
   }
 
   /**
@@ -938,80 +996,286 @@ export class AcpLive extends LiveAdapter {
     return [{ type: 'text', text: acpBriefing(instructions) }];
   }
 
+  /** Starts a session/prompt call (either opening a fresh turn or continuing one after cancel-and-reprompt). */
+  private startPrompt(id: string, text: string, images: ImageInput[], prompt: Json[], joined = false) {
+    const rpcId = this.rpc.nextId();
+    // With the id of the call that carries it, so its answer is known for the turn's end after a restart.
+    this.record({ t: 'prompt', id, text, images: images.length || undefined, ...(joined ? { joined: true } : {}), rpc: rpcId });
+    const opening = !this.turnOpen;
+    this.turnOpen = true;
+    this.activePrompts.add(rpcId);
+    if (opening) {
+      this.limitStopped = false;
+      this.signedOut = false;
+      this.userInterrupted = false;
+      this.verdicts.clear();
+      this.turn = { text: '', tools: 0 };
+      this.turnUsage = null;
+      this.state.status = 'working';
+      this.state.turnStartedAt = Date.now();
+      this.state.error = undefined;
+      this.changed();
+    }
+    // The call returns when the turn ends, however long that takes.
+    this.rpc
+      // Custom keeps the prompt's id with the turn: forks and "Edit from here" cut its conversation by it.
+      .call('session/prompt', { sessionId: this.acpSession, prompt, ...(this.o.def.id === CONSOLE_ID ? { _meta: { promptId: id } } : {}) }, 7 * 24 * 3600_000)
+      .then((r) => this.promptSettled(rpcId, { stopReason: r?.stopReason ?? 'end_turn' }, { result: r }))
+      .catch((e) => this.promptSettled(rpcId, { error: (e as Error).message }, e instanceof RpcError ? { code: e.code, data: e.data } : undefined));
+  }
+
+  /**
+   * Sends a concurrent session/prompt into an already-running turn (supported natively by Antigravity CLI 1.5+,
+   * Hermes, and ACP v2 agents). Waits briefly for an immediate rejection so callers can fall back cleanly without
+   * recording a rejected prompt or ending the running turn.
+   */
+  private async sendConcurrentPrompt(id: string, text: string, images: ImageInput[], prompt: Json[]): Promise<void> {
+    const rpcId = this.rpc.nextId();
+    this.activePrompts.add(rpcId);
+    let recorded = false;
+    const ensureRecorded = () => {
+      if (recorded) return;
+      recorded = true;
+      this.record({ t: 'prompt', id, text, images: images.length || undefined, joined: true, rpc: rpcId });
+    };
+    const probe: { settled: { ok: true } | { ok: false; error: unknown } | null } = { settled: null };
+    let notifyProbe: (() => void) | null = null;
+    const call = this.rpc.call('session/prompt', { sessionId: this.acpSession, prompt }, 7 * 24 * 3600_000);
+    call.then(
+      (r) => {
+        ensureRecorded();
+        probe.settled = { ok: true };
+        notifyProbe?.();
+        this.promptSettled(rpcId, { stopReason: r?.stopReason ?? 'end_turn' }, { result: r });
+      },
+      (e) => {
+        const duringProbe = !recorded;
+        probe.settled = { ok: false, error: e };
+        notifyProbe?.();
+        if (duringProbe) {
+          this.activePrompts.delete(rpcId);
+          if (!this.prompting) {
+            const deferred = this.deferredEnd;
+            this.deferredEnd = null;
+            this.wakePromptWaiters();
+            if (deferred && !this.steeringCancel) this.turnEnded(deferred.r, deferred.why);
+          }
+          return;
+        }
+        this.promptSettled(rpcId, { error: (e as Error).message }, e instanceof RpcError ? { code: e.code, data: e.data } : undefined);
+      },
+    );
+    await new Promise<void>((resolve) => {
+      if (probe.settled) return resolve();
+      const t = setTimeout(resolve, CONCURRENT_PROBE_MS);
+      t.unref?.();
+      notifyProbe = () => {
+        clearTimeout(t);
+        resolve();
+      };
+    });
+    notifyProbe = null;
+    if (probe.settled && !probe.settled.ok) throw probe.settled.error;
+    ensureRecorded();
+  }
+
+  /**
+   * Fallback for ACP agents that reject a second concurrent session/prompt: cancel the running step while keeping
+   * the turn open, then immediately continue on the same session with the user's new prompt.
+   */
+  private async steerByCancel(id: string, text: string, images: ImageInput[], prompt: Json[]): Promise<void> {
+    this.steeringCancel = true;
+    this.userInterrupted = false;
+    try {
+      this.rpc.notify('session/cancel', { sessionId: this.acpSession });
+      for (const [pid, p] of this.permissions) {
+        this.reply(p.rpcId, { outcome: { outcome: 'cancelled' } });
+        this.approvals.delete(pid);
+      }
+      this.permissions.clear();
+      if (this.state.status === 'waiting') this.state.status = 'working';
+      this.changed();
+      const idle = await this.waitPromptIdle(5_000);
+      if (this.exited) throw new HttpError(409, 'The agent stopped');
+      if (this.userInterrupted) return;
+      if (!idle) throw new HttpError(409, 'The agent did not stop its current step in time: try again in a moment');
+    } finally {
+      this.steeringCancel = false;
+    }
+    this.startPrompt(id, text, images, prompt, this.turnOpen);
+  }
+
   async sendMessage(text: string, images: ImageInput[]): Promise<void> {
     if (!this.acpSession) throw new HttpError(409, 'The agent is still starting');
     // What was to be set between its turns (configureNext) is set first.
     if (this.setting) await this.setting;
-    if (this.prompting && this.o.def.id !== CONSOLE_ID) throw new HttpError(409, 'The agent takes one message at a time: send it when this turn ends');
     const id = `u${Date.now().toString(36)}${crypto.randomBytes(2).toString('hex')}`;
     const prompt: Json[] = this.briefing();
     if (text) prompt.push({ type: 'text', text });
     if (this.caps.promptCapabilities?.image) for (const img of images) prompt.push({ type: 'image', mimeType: img.mediaType, data: img.data });
+
     if (this.prompting) {
-      // Custom consumes these between model steps, after all tool results are in place. Other ACP
-      // agents have no such extension. The turn may have finished while this request was in flight.
-      const r = await this.rpc.call('_hydor/message', { sessionId: this.acpSession, prompt, promptId: id });
-      if (!r.accepted) {
-        await this.promptDone;
-        return this.sendMessage(text, images);
+      // 1. Custom: consumes follow-ups between model steps, after all tool results are in place.
+      if (this.o.def.id === CONSOLE_ID) {
+        const r = await this.rpc.call('_hydor/message', { sessionId: this.acpSession, prompt, promptId: id });
+        if (!r?.accepted) {
+          await this.waitPromptIdle(5_000);
+          if (!this.prompting) return this.startPrompt(id, text, images, prompt);
+          throw new HttpError(409, 'The agent could not take that message right now: try again in a moment');
+        }
+        this.record({ t: 'prompt', id, text, images: images.length || undefined, joined: true });
+        return;
       }
-      this.record({ t: 'prompt', id, text, images: images.length || undefined });
-      return;
+
+      // 2. Grok Build: native mid-turn interjection via `_x.ai/interject`.
+      if (this.acct === 'grok' && !this.cannotJoin) {
+        try {
+          await this.rpc.call('_x.ai/interject', { sessionId: this.acpSession, text, interjectionId: id, content: prompt });
+          this.record({ t: 'prompt', id, text, images: images.length || undefined, joined: true });
+          return;
+        } catch (e) {
+          if (!(e instanceof RpcError) || e.code !== -32601) throw e;
+          this.cannotJoin = true;
+          // Older Grok Build without _x.ai/interject: fall through below.
+        }
+      }
+
+      // 3. Antigravity CLI rejects concurrent prompts while blocked on a permission/question card.
+      if (this.acct === 'antigravity' && this.permissions.size > 0) {
+        throw new HttpError(409, 'Answer the pending request first, or stop the turn, then send your message', { permissionWait: true });
+      }
+
+      // 4. Concurrent session/prompt (native steering in Antigravity CLI 1.5+, Hermes, ACP v2 agents).
+      if (!this.rejectsConcurrentPrompt) {
+        try {
+          await this.sendConcurrentPrompt(id, text, images, prompt);
+          return;
+        } catch (e) {
+          if (this.exited) throw e;
+          if (!this.prompting) return this.startPrompt(id, text, images, prompt);
+          if (this.acct === 'antigravity' && isTempSteerRefusal(e)) {
+            throw new HttpError(409, (e as Error).message || 'Answer the pending request first, or stop the turn, then send your message', { permissionWait: true });
+          }
+          // Agent rejects concurrent session/prompt: remember and fall back to cancel-and-reprompt.
+          this.rejectsConcurrentPrompt = true;
+        }
+      }
+
+      // 5. Cancel-and-reprompt fallback for ACP agents that only allow one prompt at a time.
+      if (this.prompting) return this.steerByCancel(id, text, images, prompt);
     }
-    // With the id of the call that carries it, so its answer is known for the turn's end after a restart.
-    this.record({ t: 'prompt', id, text, images: images.length || undefined, rpc: this.rpc.nextId() });
-    this.prompting = true;
-    this.limitStopped = false;
-    this.signedOut = false;
-    this.verdicts.clear();
-    this.turn = { text: '', tools: 0 };
-    this.state.status = 'working';
-    this.state.turnStartedAt = Date.now();
-    this.state.error = undefined;
-    this.changed();
-    // The call returns when the turn ends, however long that takes.
-    this.promptDone = this.rpc
-      // Custom keeps the prompt's id with the turn: forks and "Edit from here" cut its conversation by it.
-      .call('session/prompt', { sessionId: this.acpSession, prompt, ...(this.o.def.id === CONSOLE_ID ? { _meta: { promptId: id } } : {}) }, 7 * 24 * 3600_000)
-      .then((r) => this.turnEnded({ stopReason: r?.stopReason ?? 'end_turn' }, { result: r }))
-      .catch((e) => this.turnEnded({ error: (e as Error).message }, e instanceof RpcError ? { code: e.code, data: e.data } : undefined));
+
+    this.startPrompt(id, text, images, prompt);
   }
 
-  /** A Custom process from before its update takes no message into a running turn. */
+  /** A Custom or Grok process from before its update (or an older ACP agent) takes no message into a running turn. */
   private cannotJoin = false;
+  /** True once an ACP agent rejected a concurrent session/prompt (falls back to cancel-and-reprompt for user follow-ups). */
+  private rejectsConcurrentPrompt = false;
 
-  /** Custom alone: other ACP agents take one prompt at a time. */
-  canJoin(): boolean {
-    return this.o.def.id === CONSOLE_ID && this.prompting && !this.exited && !this.cannotJoin;
+  /** ACP agents known to steer natively (without cancelling) on a second concurrent session/prompt. */
+  private nativeConcurrent(): boolean {
+    return this.acct === 'antigravity' || this.o.def.id === 'hermes';
   }
 
-  /** Custom keeps what it accepts with the session (taken in at its next model step, or with the next prompt after a stop): accepted, it has it. */
+  /** Agents that accept non-cancelling mid-turn messages: Custom, Grok Build, Antigravity CLI and Hermes. */
+  canJoin(): boolean {
+    if (!this.prompting || this.exited || this.cannotJoin) return false;
+    if (this.o.def.id === CONSOLE_ID || this.acct === 'grok') return true;
+    return this.nativeConcurrent() && !this.rejectsConcurrentPrompt && this.permissions.size === 0;
+  }
+
+  /** Hands over a message into the running turn without cancelling it (subagents' replies). */
   async join(id: string, text: string): Promise<boolean> {
     if (!this.canJoin()) return false;
     this.joining.set(id, text);
-    try {
-      const r = await this.rpc.call('_hydor/message', { sessionId: this.acpSession, prompt: [{ type: 'text', text }], promptId: id });
-      if (!r?.accepted) return (this.joining.delete(id), false);
-    } catch (e) {
-      this.joining.delete(id);
-      if (e instanceof RpcError && e.code === -32601) this.cannotJoin = true;
-      return false;
+    if (this.o.def.id === CONSOLE_ID) {
+      try {
+        const r = await this.rpc.call('_hydor/message', { sessionId: this.acpSession, prompt: [{ type: 'text', text }], promptId: id });
+        if (!r?.accepted) return (this.joining.delete(id), false);
+      } catch (e) {
+        this.joining.delete(id);
+        if (e instanceof RpcError && e.code === -32601) this.cannotJoin = true;
+        return false;
+      }
+      this.record({ t: 'prompt', id, text, joined: true });
+      this.tookIn(id);
+      return true;
     }
-    this.record({ t: 'prompt', id, text, joined: true });
-    this.tookIn(id);
-    return true;
+    if (this.acct === 'grok') {
+      try {
+        await this.rpc.call('_x.ai/interject', { sessionId: this.acpSession, text, interjectionId: id, content: [{ type: 'text', text }] });
+      } catch (e) {
+        this.joining.delete(id);
+        if (e instanceof RpcError && e.code === -32601) this.cannotJoin = true;
+        return false;
+      }
+      this.record({ t: 'prompt', id, text, joined: true });
+      this.tookIn(id);
+      return true;
+    }
+    if (this.nativeConcurrent()) {
+      try {
+        await this.sendConcurrentPrompt(id, text, [], [{ type: 'text', text }]);
+      } catch (e) {
+        this.joining.delete(id);
+        if (!this.exited && !isTempSteerRefusal(e)) {
+          this.rejectsConcurrentPrompt = true;
+          this.cannotJoin = true;
+        }
+        return false;
+      }
+      this.tookIn(id);
+      return true;
+    }
+    this.joining.delete(id);
+    return false;
+  }
+
+  /** Records a prompt's usage immediately (for spending caps) and accumulates it for the turn's end line. */
+  private addTurnUse(r: Json | undefined) {
+    const u = this.acct ? turnUse(r) : null;
+    if (!u) return;
+    this.emit('call', { id: `acp-${this.runner.meta.runId}-${++this.calls}`, model: this.state.model, tokens: { in: u.in, cached: u.cached, out: u.out }, usd: u.usd } satisfies ModelCall);
+    if (!this.turnUsage) this.turnUsage = { ...u };
+    else {
+      this.turnUsage.in += u.in;
+      this.turnUsage.out += u.out;
+      this.turnUsage.cached += u.cached;
+      if (u.usd !== undefined) this.turnUsage.usd = (this.turnUsage.usd ?? 0) + u.usd;
+    }
+  }
+
+  /** One in-flight session/prompt settled: ends the turn only once the last open prompt settles (and not during cancel-and-reprompt). */
+  private promptSettled(rpcId: string, r: { stopReason?: string; error?: string }, why?: { code?: number; data?: unknown; result?: Json }) {
+    this.activePrompts.delete(rpcId);
+    this.restoredPrompts.delete(rpcId);
+    if (this.prompting) {
+      // Another prompt in the same turn is still running (superseded prompt settled, or steer returned early).
+      this.addTurnUse(why?.result);
+      this.deferredEnd = { r, why };
+      return;
+    }
+    this.deferredEnd = null;
+    this.wakePromptWaiters();
+    if (this.steeringCancel) {
+      this.addTurnUse(why?.result);
+      return;
+    }
+    this.turnEnded(r, why);
   }
 
   private turnEnded(r: { stopReason?: string; error?: string }, why?: { code?: number; data?: unknown; result?: Json }) {
-    if (!this.prompting) return;
-    this.prompting = false;
+    if (!this.turnOpen) return;
+    this.turnOpen = false;
     // Requests the agent left open end with the turn.
     for (const p of this.permissions.values()) this.reply(p.rpcId, { outcome: { outcome: 'cancelled' } });
     const acct = this.acct;
     // Grok Build and Antigravity CLI say what a turn used as it ends (Custom after each model call, in its updates).
-    const used = acct ? turnUse(why?.result) : null;
+    this.addTurnUse(why?.result);
+    const used = this.turnUsage;
+    this.turnUsage = null;
     this.record({ t: 'end', ...r, ...(used ? { used } : {}) });
-    if (used) this.emit('call', { id: `acp-${this.runner.meta.runId}-${++this.calls}`, model: this.state.model, tokens: { in: used.in, cached: used.cached, out: used.out }, usd: used.usd } satisfies ModelCall);
     this.approvals.clear();
     this.permissions.clear();
     // An agent that stopped keeps its exited state (and why).
@@ -1053,6 +1317,8 @@ export class AcpLive extends LiveAdapter {
    */
   async interrupt(): Promise<void> {
     if (!this.acpSession) return;
+    this.userInterrupted = true;
+    this.steeringCancel = false;
     this.rpc.notify('session/cancel', { sessionId: this.acpSession });
     // Open permission requests end as cancelled, as the protocol asks.
     for (const [id, p] of this.permissions) {
@@ -1166,6 +1432,12 @@ export class AcpLive extends LiveAdapter {
   }
 
   protected onExited() {
+    this.steeringCancel = false;
+    this.userInterrupted = true;
+    this.activePrompts.clear();
+    this.restoredPrompts.clear();
+    this.deferredEnd = null;
+    this.wakePromptWaiters();
     this.rpc.failAll('The agent stopped');
     // A turn whose call was lost to a restart ends here too.
     this.turnEnded({ error: 'The agent stopped' });

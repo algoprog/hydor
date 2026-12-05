@@ -626,6 +626,10 @@ async function turn(s: Session, blocks: any[]): Promise<string> {
       received = true;
       save(s);
     }
+    if (received) {
+      endAsked = false;
+      guard.resetStop();
+    }
     return received;
   };
   const clients = s.mcp ? await Promise.race([s.mcp, new Promise<McpClient[]>((r) => setTimeout(() => r([]), 15_000))]) : [];
@@ -804,6 +808,8 @@ async function turn(s: Session, blocks: any[]): Promise<string> {
           continue;
         }
       }
+      // A follow-up may have arrived while memoryEnd was running.
+      if (await receive()) continue;
       return 'end_turn';
     }
     // A reply cut by the length limit leaves its last call's arguments unfinished: that one is not run.
@@ -854,6 +860,8 @@ async function turn(s: Session, blocks: any[]): Promise<string> {
     }
     save(s);
     if (guard.stopped) {
+      // A user follow-up overrides a loop stop so the model can follow the new direction.
+      if (await receive()) continue;
       say(s.id, 'agent_message_chunk', `\n\n(Stopped: ${guard.stopped}.)`);
       return 'end_turn';
     }

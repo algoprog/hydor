@@ -34811,5 +34811,19 @@
   "Stay in this {0} session": "留在此 {0} 会话",
   "with it": "随之",
   "Your subagent {0} stopped {1} and can go on now: send it a message (SendMessage) to continue it from where it stopped, or start it again if that fails.": "你的子智能体 {0} 在{1}停止了，现在可以继续：给它发一条消息（SendMessage）从停止处继续，如果失败则重新启动它。",
-  "Your subagents {0} stopped {1} and can go on now: send each one a message (SendMessage) to continue it from where it stopped, or start it again if that fails.": "你的子智能体 {0} 在{1}停止了，现在可以继续：分别给它们发一条消息（SendMessage）从停止处继续，如果失败则重新启动。"
+  "Your subagents {0} stopped {1} and can go on now: send each one a message (SendMessage) to continue it from where it stopped, or start it again if that fails.": "你的子智能体 {0} 在{1}停止了，现在可以继续：分别给它们发一条消息（SendMessage）从停止处继续，如果失败则重新启动。",
+  "{0} answered HTTP {1}": "{0} 返回了 HTTP {1}",
+  "it is not where it was put": "它不在放置的位置",
+  "it is Python {0}, not {1}": "它是 Python {0}，不是 {1}",
+  "pip stopped with code {0}{1}": "pip 已停止，退出码 {0}{1}",
+  "the archive ends in the middle of a file": "压缩包在某个文件的中途就结束了",
+  "the archive has a link to an absolute path ({0})": "压缩包里有一个指向绝对路径的链接（{0}）",
+  "the archive has a path outside its folder ({0})": "压缩包里有一个位于其文件夹之外的路径（{0}）",
+  "the archive has an absolute path ({0})": "压缩包里有一个绝对路径（{0}）",
+  "the archive has no Python in it": "压缩包里没有 Python",
+  "this is not a tar archive (a header does not add up)": "这不是 tar 压缩包（某个头部信息对不上）",
+  "what arrived is not the file it should be (its SHA-256 checksum differs): try again": "收到的文件不是应有的文件（其 SHA-256 校验值不一致）：请重试",
+  "Answer the pending request first, or stop the turn, then send your message": "请先回应待处理的请求或停止这一轮，然后再发送你的消息",
+  "The agent could not take that message right now: try again in a moment": "智能体现在无法接收这条消息：请稍后再试",
+  "The agent did not stop its current step in time: try again in a moment": "智能体未能及时停止当前步骤：请稍后再试"
 }

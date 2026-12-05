@@ -329,7 +329,7 @@ Einige Agenten in der Liste sind Programme, die du selbst einrichtest, und ein p
 
 Die App öffnet eine Sitzung im Ordner, den du wählst, zeigt die Nachrichten und Schritte des Agenten und fragt dich, wann immer der Agent um Erlaubnis bittet. Manches funktioniert anders als bei Claude Code und Codex:
 
-- Er nimmt jeweils nur eine Nachricht an. Eine Nachricht, die du sendest, während er arbeitet, wartet in der Warteschlange über dem Nachrichtenfeld und geht raus, wenn der Zug endet. (Custom funktioniert ebenso.)
+- Nachrichten, die du sendest, während er arbeitet — und **Jetzt senden** bei einer Nachricht in der Warteschlange — gehen in den laufenden Durchlauf ein: Custom, Antigravity CLI, Grok Build und Hermes steuern den Durchlauf direkt, ohne ihn abzubrechen, und Agenten, die nur eine Anfrage gleichzeitig zulassen, stoppen den aktuellen Schritt und machen sofort mit deiner Nachricht weiter.
 - Ein Agent, der frühere Sitzungen nicht wieder öffnen kann, beginnt neu, wenn du eine alte fortsetzt, ohne die Unterhaltung davor. Die Sitzung sagt das. Dasselbe passiert, wenn ein Agent eine Sitzung früher wieder öffnen konnte und es nicht mehr kann: Er macht mit einem Hinweis neu weiter, statt zu scheitern.
 - Bilder, die du anhängst, erreichen ihn nur, wenn er Bilder akzeptiert.
 - Forks und Übergaben sind nicht verfügbar (Custom hat Forks). Ziele sind es: Die eigene Schleife der App steuert sie für jeden Agenten.

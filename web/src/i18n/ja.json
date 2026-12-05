@@ -32980,5 +32980,19 @@
   "Stay in this {0} session": "この{0}セッションに留まる",
   "with it": "それとともに",
   "Your subagent {0} stopped {1} and can go on now: send it a message (SendMessage) to continue it from where it stopped, or start it again if that fails.": "サブエージェント {0} は{1}停止しましたが、今は再開できます。止まったところから続けるにはメッセージ（SendMessage）を送るか、失敗した場合は再起動してください。",
-  "Your subagents {0} stopped {1} and can go on now: send each one a message (SendMessage) to continue it from where it stopped, or start it again if that fails.": "サブエージェント {0} は{1}停止しましたが、今は再開できます。止まったところから続けるにはそれぞれにメッセージ（SendMessage）を送るか、失敗した場合は再起動してください。"
+  "Your subagents {0} stopped {1} and can go on now: send each one a message (SendMessage) to continue it from where it stopped, or start it again if that fails.": "サブエージェント {0} は{1}停止しましたが、今は再開できます。止まったところから続けるにはそれぞれにメッセージ（SendMessage）を送るか、失敗した場合は再起動してください。",
+  "{0} answered HTTP {1}": "{0}がHTTP {1}を返しました",
+  "it is not where it was put": "置かれた場所にありません",
+  "it is Python {0}, not {1}": "Python {0}で、{1}ではありません",
+  "pip stopped with code {0}{1}": "pipがコード{0}で停止しました{1}",
+  "the archive ends in the middle of a file": "アーカイブがファイルの途中で終わっています",
+  "the archive has a link to an absolute path ({0})": "アーカイブに絶対パス（{0}）へのリンクがあります",
+  "the archive has a path outside its folder ({0})": "アーカイブにフォルダの外のパス（{0}）があります",
+  "the archive has an absolute path ({0})": "アーカイブに絶対パス（{0}）があります",
+  "the archive has no Python in it": "アーカイブにPythonが含まれていません",
+  "this is not a tar archive (a header does not add up)": "tarアーカイブではありません（ヘッダーが一致しません）",
+  "what arrived is not the file it should be (its SHA-256 checksum differs): try again": "届いたファイルが正しいものではありません（SHA-256チェックサムが異なります）。もう一度お試しください",
+  "Answer the pending request first, or stop the turn, then send your message": "保留中のリクエストに回答するかターンを停止してから、メッセージを送信してください",
+  "The agent could not take that message right now: try again in a moment": "エージェントはいまそのメッセージを受け取れませんでした。少し待ってからもう一度お試しください",
+  "The agent did not stop its current step in time: try again in a moment": "エージェントが現在のステップを時間内に停止できませんでした。少し待ってからもう一度お試しください"
 }

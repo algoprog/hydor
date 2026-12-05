@@ -16,6 +16,7 @@
 // Custom adds a usage_update after each model call: its running totals for the ACP session (tokens in
 // `_meta.hydor`, or `_meta.naget` from before the rename, the cost when it knows it). Another ACP agent may send the cost alone.
 // Grok Build and Antigravity CLI say what a turn used as it ends (`used`, server/agents/acp.ts turnUse).
+import { isChildNews } from '../../shared/children.ts';
 import type { FileChange, GoalInfo, SessionStats, TimelineItem, TodoEntry, ToolCategory, ToolInfo, ToolItem } from '../../shared/types.ts';
 import { ActivityLog, clip, emptyStats, failedAnswer, firstLine, snippetDiff, stripWrappers, wholeFileDiff, type Chunk } from './common.ts';
 import { asCalled } from '../features/registry.ts';
@@ -181,6 +182,8 @@ export class AcpParser {
   private spend = new Map<string, Spend>();
   private acpSession = '';
   private turnBase: Spend | null = null;
+  /** The last prompt recorded in the open turn, so a live user_message_chunk echo does not duplicate it. */
+  private lastPromptText?: string;
 
   constructor(private opts: ParserOptions) {
     this.act = opts.collectActivity ? new ActivityLog() : null;
@@ -288,12 +291,19 @@ export class AcpParser {
         const text = ho ? ho.request : said;
         const id = String(m.id ?? `u${this.seq++}`);
         this.open = null;
-        // A Hydor subagent's news that came in the middle of the turn is part of it: the turn goes on, under the news' id,
-        // where Custom too cuts its conversation from here (forks, "Edit from here").
+        this.lastPromptText = text;
+        // A message that joined the running turn (a person's follow-up, or a Hydor subagent's news) stays part of it,
+        // under its id, where Custom too cuts its conversation from here (forks, "Edit from here").
         if (m.joined && this.turn) {
           this.turn = { ...this.turn, id };
+          if (!isChildNews(text)) {
+            this.stats.userMessages++;
+            this.act?.bump(ts, 'prompts');
+            if (!this.summary.firstPrompt && text) this.summary.firstPrompt = firstLine(text, 300);
+            if (text) this.summary.lastPrompt = firstLine(text, 300);
+          }
           this.chunk('user', text, ts);
-          this.upsert({ kind: 'user', id, seq: 0, ts, text, turn: id, meta: 'queued' });
+          this.upsert({ kind: 'user', id, seq: 0, ts, text, images: m.images || undefined, turn: id, meta: 'queued' });
           break;
         }
         this.turn = { id, start: ts ?? Date.now(), tools: 0 };
@@ -316,6 +326,7 @@ export class AcpParser {
         break;
       case 'end': {
         this.open = null;
+        this.lastPromptText = undefined;
         const t = this.turn;
         this.turn = null;
         if (m.used && typeof m.used === 'object') this.turnUsed(ts, m.used);
@@ -370,9 +381,11 @@ export class AcpParser {
         return;
       }
       case 'user_message_chunk': {
-        // Replayed history (session/load): the user's own words.
+        // Replayed history (session/load): the user's own words. Skip a live echo of a prompt we just recorded.
         const text = stripWrappers(withoutBriefing(acpText(u.content))).text;
-        if (text) this.upsert({ kind: 'user', id: `ur${this.seq++}`, seq: 0, ts, text });
+        if (text && !(this.turn && this.lastPromptText && text.trim() === this.lastPromptText.trim())) {
+          this.upsert({ kind: 'user', id: `ur${this.seq++}`, seq: 0, ts, text });
+        }
         this.open = null;
         return;
       }

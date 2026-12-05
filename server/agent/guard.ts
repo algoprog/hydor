@@ -42,6 +42,12 @@ export class Guard {
 
   constructor(private o: { code: boolean; maxSteps: number; checks: string[]; planMode: boolean }) {}
 
+  /** A fresh user follow-up clears a loop stop so the model can follow the new instruction. */
+  resetStop() {
+    this.stopped = undefined;
+    this.failing = 0;
+  }
+
   /** Before a call runs: a note to return instead of running it, when it repeats a call made with nothing changed since. */
   before(name: string, args: unknown): string | null {
     if (name === 'bash_output' || name === 'todo_write') return null;

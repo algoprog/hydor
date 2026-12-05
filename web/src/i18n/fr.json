@@ -32979,5 +32979,19 @@
   "Stay in this {0} session": "Rester dans cette session {0}",
   "with it": "avec lui",
   "Your subagent {0} stopped {1} and can go on now: send it a message (SendMessage) to continue it from where it stopped, or start it again if that fails.": "Votre sous-agent {0} s’est arrêté {1} et peut maintenant reprendre : envoyez-lui un message (SendMessage) pour continuer là où il s’est arrêté, ou relancez-le si cela échoue.",
-  "Your subagents {0} stopped {1} and can go on now: send each one a message (SendMessage) to continue it from where it stopped, or start it again if that fails.": "Vos sous-agents {0} se sont arrêtés {1} et peuvent maintenant reprendre : envoyez un message à chacun (SendMessage) pour continuer là où il s’est arrêté, ou relancez-le si cela échoue."
+  "Your subagents {0} stopped {1} and can go on now: send each one a message (SendMessage) to continue it from where it stopped, or start it again if that fails.": "Vos sous-agents {0} se sont arrêtés {1} et peuvent maintenant reprendre : envoyez un message à chacun (SendMessage) pour continuer là où il s’est arrêté, ou relancez-le si cela échoue.",
+  "{0} answered HTTP {1}": "{0} a répondu HTTP {1}",
+  "it is not where it was put": "ce n’est pas là où il a été placé",
+  "it is Python {0}, not {1}": "c’est Python {0}, et non {1}",
+  "pip stopped with code {0}{1}": "pip s’est arrêté avec le code {0}{1}",
+  "the archive ends in the middle of a file": "l’archive se termine au milieu d’un fichier",
+  "the archive has a link to an absolute path ({0})": "l’archive contient un lien vers un chemin absolu ({0})",
+  "the archive has a path outside its folder ({0})": "l’archive contient un chemin en dehors de son dossier ({0})",
+  "the archive has an absolute path ({0})": "l’archive contient un chemin absolu ({0})",
+  "the archive has no Python in it": "l’archive ne contient pas de Python",
+  "this is not a tar archive (a header does not add up)": "ce n’est pas une archive tar (un en-tête est incohérent)",
+  "what arrived is not the file it should be (its SHA-256 checksum differs): try again": "ce qui est arrivé n’est pas le bon fichier (sa somme de contrôle SHA-256 diffère) : réessayez",
+  "Answer the pending request first, or stop the turn, then send your message": "Répondez d’abord à la demande en attente ou arrêtez le tour, puis envoyez votre message",
+  "The agent could not take that message right now: try again in a moment": "L’agent n’a pas pu prendre ce message pour le moment : réessayez dans un instant",
+  "The agent did not stop its current step in time: try again in a moment": "L’agent n’a pas arrêté son étape en cours à temps : réessayez dans un instant"
 }

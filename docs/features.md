@@ -1180,8 +1180,10 @@ agents that speak ACP and take MCP servers.
   each, to a short contract, and kept running on this computer (Apps → Web apps). Each is a folder; Hydor builds it,
   starts it when someone opens it, stops it after 15 minutes with nobody, restarts it when it falls, signs you in to it
   when the app asks for that (inside Hydor you are the only person signed in to an app), and shows it at an address of
-  its own that cannot reach Hydor's pages. Through a tunnel that gives Hydor one hostname only, apps have no address of
-  their own, which the app says (links and cookies inside an app may not work; `APPS_DOMAIN` gives them one). An app is a
+  its own that cannot reach Hydor's pages. Through a tunnel that gives Hydor one hostname only, an app is shown, in its
+  Preview too, at Hydor's own address under a path of its own (`/w/…`), sandboxed apart from Hydor, which keeps its cookies
+  and localStorage for it; its addresses must be relative there, and the check "It works under any path" lists those that
+  start with `/` (`APPS_DOMAIN` gives each app an address of its own instead). An app is a
   project, with the web developer agent.
   **Why from scratch**: Hydor had a framework of its own for these apps and measured it (26 November 2026): six apps
   built both ways, and a change made to two of them. Every build passed every check, and building on the framework cost
@@ -1337,8 +1339,8 @@ agents that speak ACP and take MCP servers.
   subagents wait for the limit to lift); it shows under its parent in the sidebar while it
   works or waits for you (and while you have it open), and in the work tray above the prompt bar, it opens to its
   reply, and you can talk to it. It goes with its lead when you archive, unarchive, delete or move the lead to another project. Its reply wakes its parent, or goes into the parent's running turn between two steps
-  (Claude Code, Codex and Custom; until the parent has it, it waits above the prompt bar with “goes in at the next
-  step”, and Stop loses none); other agents get the replies that came during a turn in one message when it ends. In
+  (Claude Code, Codex, Custom, Antigravity CLI, Grok Build and Hermes; until the parent has it, it waits above the prompt bar with “goes in at the next
+  step”, and Stop loses none); other ACP agents get the replies that came during a turn in one message when it ends. In
   the sessions Hydor runs, every subagent is a Hydor one: the programs' own are
   switched off (Claude Code's Agent tool, its workflows and its cloud agents, Codex's multi-agent tools) and other
   agents are told to use Hydor's. A subagent is never started on a Claude Code or Codex that is not signed in: the
@@ -2593,10 +2595,12 @@ programs shows each program's version and what is out, with Check now, Update no
   it waits there), before the agent has it, and the box is free for the next; one that does not go through comes
   off again and goes back into the box, with a notice that says why.
 - Message the agent while it works: your note joins the running turn, or waits in a queue you can reorder and
-  edit, attachments included. Custom picks up follow-ups (including a queued message's Send now) at the next
-  model step, after running tools finish. An older Custom process kept across an app update queues the
-  correction until the turn ends instead. Quote any part of a reply, or of your own
-  messages, into your next message.
+  edit, attachments included. Every agent supports joining a running turn (and a queued message's Send now):
+  Claude Code, Codex, Custom, Antigravity CLI, Grok Build and Hermes steer the running turn without cancelling it
+  (Custom picks follow-ups up at the next model step after running tools finish, and an older Custom process kept
+  across an app update queues the correction until the turn ends instead), while other ACP agents that reject a
+  second concurrent prompt cancel the current step and continue straight away with your message. Quote any part of
+  a reply, or of your own messages, into your next message.
 - Notifications when a session finishes, fails or needs you: in the app, as a system notification, or as a push
   notification on your phone with the app closed (finished means nothing it started still runs: while its background
   tasks, such as a command or a monitor, or its subagents are still at work, the notice waits until they end) (a desktop app shows the system's own notifications, with its window

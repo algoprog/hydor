@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { HttpError } from './auth.ts';
 import { openDb } from './db.ts';
 import { SessionManager } from './sessions.ts';
 import { RpcError } from './agents/rpc.ts';
@@ -191,6 +192,53 @@ test('Send now keeps an unsupported Custom follow-up in the persistent queue', a
   await proto.sendQueuedNow.call(m, key, original.id);
   assert.deepEqual(m.queues.get(key), [second]);
   assert.equal(db.prepare('select id from queued where id = ?').get(original.id), undefined);
+});
+
+test('send forwards mid-turn follow-ups to Antigravity/ACP agents directly, and queues cleanly on permissionWait', async () => {
+  const proto = SessionManager.prototype as any;
+  const key = 'acp:agy-1';
+  const sent: string[] = [];
+  const queued: unknown[][] = [];
+  let permWait = false;
+  const live = {
+    agent: 'acp',
+    adapter: {
+      state: { status: 'working' },
+      sendMessage: async (msg: string) => {
+        if (permWait) throw new HttpError(409, 'Answer the pending request first', { permissionWait: true });
+        sent.push(msg);
+      },
+    },
+  };
+  const m: any = {
+    gates: new Map(),
+    lives: new Map([[key, live]]),
+    live: () => live,
+    isCustom: () => false,
+    switchBeforeSend: async () => {},
+    snapshot: async () => {},
+    limitHits: new Map(),
+    signedOutHits: new Set(),
+    userStopped: new Set(),
+    takeMoveNote: () => '',
+    emit: () => {},
+    saveFiles: () => [],
+    saveImages: (v: unknown) => v,
+    enqueue: (...args: unknown[]) => queued.push(args),
+    touchApp: () => {},
+    handing: proto.handing,
+    sendNow: proto.sendNow,
+  };
+  const r1 = await proto.send.call(m, key, 'steer now', [], []);
+  assert.equal(r1, undefined);
+  assert.equal(sent.length, 1);
+  assert.equal(queued.length, 0);
+  // While blocked on a permission card, send queues cleanly without error.
+  permWait = true;
+  const r2 = await proto.send.call(m, key, 'after approval', [], []);
+  assert.equal(r2, 'queued');
+  assert.equal(queued.length, 1);
+  assert.equal(queued[0][1], 'after approval');
 });
 
 for (const [name, fn] of tests) {

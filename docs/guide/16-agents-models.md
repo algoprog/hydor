@@ -329,7 +329,7 @@ Some agents in the list are programs you set up yourself, and a few things diffe
 
 The app opens a session in the folder you pick, shows the agent's messages and steps, and asks you whenever the agent asks for permission. Some things work differently from Claude Code and Codex:
 
-- It takes one message at a time. A message you send while it works waits in the queue above the message box and goes out when the turn ends. (Custom works this way too.)
+- Messages you send while it works — and **Send now** on a queued message — join the running turn: Custom, Antigravity CLI, Grok Build and Hermes steer the turn in place without cancelling it, and agents that only allow one prompt at a time stop the current step and continue straight away with your message.
 - An agent that can't reopen earlier sessions starts afresh when you continue an old one, without the conversation above it. The session says so. The same happens when an agent could reopen a session before but can no longer: it carries on afresh, with a note, instead of failing.
 - Pictures you attach reach it only if it accepts images.
 - Forks and hand-offs aren't available (Custom has forks). Goals are: the app's own loop drives them for every agent.

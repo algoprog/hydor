@@ -413,4 +413,28 @@ assert.equal(said[0].text, 'Done and dusted.\n\nBye', 'a message starts at its f
   assert.deepEqual(late.tool.input, { query: 'z' });
 }
 
+// A person's mid-turn follow-up (joined: true, not child news) keeps the open turn, preserves images, increments userMessages,
+// and deduplicates a live echoed user_message_chunk with the same text.
+{
+  const q = new AcpParser({ retain: true, collectChunks: false });
+  for (const l of [
+    { t: 'meta', ts: t0, agent: 'antigravity', name: 'Antigravity CLI', cwd: '/tmp' },
+    { t: 'prompt', ts: t0 + 1000, id: 'p1', text: 'Refactor the parser' },
+    update({ sessionUpdate: 'tool_call', toolCallId: 'c1', title: 'read', kind: 'read', status: 'completed' }, 20),
+    { t: 'prompt', ts: t0 + 3000, id: 'p2', text: 'Also keep the old flag', images: 2, joined: true },
+    update({ sessionUpdate: 'user_message_chunk', content: { type: 'text', text: 'Also keep the old flag' } }, 31),
+    update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Will do.' } }, 40),
+    { t: 'end', ts: t0 + 6000, stopReason: 'end_turn' },
+  ])
+    q.feed(JSON.stringify(l));
+  const people = q.items.filter((i) => i.kind === 'user') as any[];
+  assert.equal(people.length, 2, 'echoed user_message_chunk was not duplicated');
+  assert.equal(people[1].meta, 'queued');
+  assert.equal(people[1].images, 2);
+  assert.equal(people[1].turn, 'p2');
+  assert.equal(q.stats.userMessages, 2, 'person’s mid-turn follow-up counts as a user message');
+  assert.equal(q.summary.lastPrompt, 'Also keep the old flag');
+  assert.equal(q.items.filter((i) => i.kind === 'turn').length, 1, 'still one turn');
+}
+
 console.log('acp history tests passed');

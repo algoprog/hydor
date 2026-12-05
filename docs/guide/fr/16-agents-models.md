@@ -329,7 +329,7 @@ Certains agents de la liste sont des programmes que vous configurez vous-même, 
 
 L’app ouvre une session dans le dossier que vous choisissez, affiche les messages et les étapes de l’agent, et vous demande votre avis chaque fois que l’agent demande une autorisation. Certaines choses fonctionnent différemment de Claude Code et de Codex :
 
-- Il traite un message à la fois. Un message envoyé pendant qu’il travaille attend dans la file au-dessus de la zone de message et part quand l’agent a fini sa réponse. (Custom fonctionne aussi de cette façon.)
+- Les messages envoyés pendant qu’il travaille — ainsi que **Envoyer maintenant** sur un message en file d’attente — rejoignent le tour en cours : Custom, Antigravity CLI, Grok Build et Hermes orientent le tour en place sans l’annuler, et les agents qui n’autorisent qu’une demande à la fois arrêtent l’étape en cours et continuent aussitôt avec votre message.
 - Un agent qui ne peut pas rouvrir d’anciennes sessions repart de zéro quand vous en poursuivez une, sans la conversation qui précède. La session le signale. Il en va de même quand un agent pouvait rouvrir une session avant mais ne le peut plus : il continue de zéro, avec une note, au lieu d’échouer.
 - Les images que vous joignez ne lui parviennent que s’il accepte les images.
 - Les forks et les transferts ne sont pas disponibles (Custom a des forks). Les objectifs le sont : la boucle propre à l’app les pilote pour tous les agents.

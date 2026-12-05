@@ -33608,5 +33608,19 @@
   "Stay in this {0} session": "In dieser {0}-Sitzung bleiben",
   "with it": "dabei",
   "Your subagent {0} stopped {1} and can go on now: send it a message (SendMessage) to continue it from where it stopped, or start it again if that fails.": "Dein Subagent {0} hat {1} angehalten und kann jetzt weitermachen: Sende ihm eine Nachricht (SendMessage), um dort fortzufahren, wo er angehalten hat, oder starte ihn neu, falls das fehlschlägt.",
-  "Your subagents {0} stopped {1} and can go on now: send each one a message (SendMessage) to continue it from where it stopped, or start it again if that fails.": "Deine Subagents {0} haben {1} angehalten und können jetzt weitermachen: Sende jedem eine Nachricht (SendMessage), um dort fortzufahren, wo er angehalten hat, oder starte ihn neu, falls das fehlschlägt."
+  "Your subagents {0} stopped {1} and can go on now: send each one a message (SendMessage) to continue it from where it stopped, or start it again if that fails.": "Deine Subagents {0} haben {1} angehalten und können jetzt weitermachen: Sende jedem eine Nachricht (SendMessage), um dort fortzufahren, wo er angehalten hat, oder starte ihn neu, falls das fehlschlägt.",
+  "{0} answered HTTP {1}": "{0} hat mit HTTP {1} geantwortet",
+  "it is not where it was put": "es liegt nicht dort, wo es abgelegt wurde",
+  "it is Python {0}, not {1}": "es ist Python {0}, nicht {1}",
+  "pip stopped with code {0}{1}": "pip wurde mit Code {0}{1} beendet",
+  "the archive ends in the middle of a file": "das Archiv endet mitten in einer Datei",
+  "the archive has a link to an absolute path ({0})": "das Archiv enthält einen Link auf einen absoluten Pfad ({0})",
+  "the archive has a path outside its folder ({0})": "das Archiv enthält einen Pfad außerhalb seines Ordners ({0})",
+  "the archive has an absolute path ({0})": "das Archiv enthält einen absoluten Pfad ({0})",
+  "the archive has no Python in it": "im Archiv ist kein Python enthalten",
+  "this is not a tar archive (a header does not add up)": "das ist kein tar-Archiv (ein Header stimmt nicht)",
+  "what arrived is not the file it should be (its SHA-256 checksum differs): try again": "Die angekommene Datei ist nicht die richtige (ihre SHA-256-Prüfsumme weicht ab): Versuche es noch einmal",
+  "Answer the pending request first, or stop the turn, then send your message": "Beantworte zuerst die offene Anfrage oder stoppe den Durchlauf und sende deine Nachricht dann erneut",
+  "The agent could not take that message right now: try again in a moment": "Der Agent konnte diese Nachricht gerade nicht annehmen: Versuch es gleich noch einmal",
+  "The agent did not stop its current step in time: try again in a moment": "Der Agent hat seinen aktuellen Schritt nicht rechtzeitig gestoppt: Versuch es gleich noch einmal"
 }

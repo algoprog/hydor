@@ -27,7 +27,7 @@ Custom liest die `AGENTS.md`- oder `CLAUDE.md`-Dateien des Projekts und folgt de
 
 Ein Modell auf diesem Computer, das über vLLM läuft, startet beim ersten Mal, wenn eine Sitzung es nutzt; die Sitzung meldet „Starting … with vLLM (the first time takes a minute or two)…“.
 
-Custom nimmt jeweils eine Nachricht entgegen. Eine Nachricht, die du sendest, während es arbeitet, wartet in der Warteschlange über dem Nachrichtenfeld und geht raus, wenn der Durchgang endet.
+Eine Nachricht, die du sendest, während Custom arbeitet (oder **Jetzt senden** bei einer Nachricht in der Warteschlange), geht beim nächsten Modellschritt in den laufenden Durchlauf ein, sobald laufende Tools fertig sind. Du kannst Nachrichten auch in die Warteschlange stellen, damit sie bis zum Ende des Durchlaufs warten.
 
 Du kannst das Modell während einer Sitzung über das Menü unter dem Nachrichtenfeld wechseln. Custom nutzt das neue Modell ab seinem nächsten Schritt, auch mitten in einem Durchgang.
 

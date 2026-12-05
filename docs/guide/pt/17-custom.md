@@ -27,7 +27,7 @@ O Custom lê os arquivos `AGENTS.md` ou `CLAUDE.md` do projeto e segue as suas [
 
 Um modelo neste computador servido pelo vLLM começa na primeira vez que uma sessão o usa; a sessão mostra “Starting … with vLLM (the first time takes a minute or two)…”.
 
-O Custom recebe uma mensagem por vez. Uma mensagem que você envia enquanto ele trabalha espera na fila acima da caixa de mensagem e é enviada quando a vez termina.
+Uma mensagem que você envia enquanto o Custom trabalha (ou **Enviar agora** em uma mensagem na fila) entra no turno em andamento no próximo passo do modelo, assim que as ferramentas em execução terminam. Você também pode colocar mensagens na fila para esperar até o turno terminar.
 
 Você pode trocar o modelo durante uma sessão pelo menu abaixo da caixa de mensagem. O Custom usa o novo modelo a partir do próximo passo, até no meio de uma vez.
 
