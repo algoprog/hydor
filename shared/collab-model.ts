@@ -206,6 +206,11 @@ const TEXT_LISTS = new Set(['rows']);
 
 /** Whether a string at `path` changes as text (merged) or is set whole (the last writer wins). */
 export function textField(path: Path, a: string, b: string): boolean {
+  return fieldRule(path) ?? isProse(a, b);
+}
+
+/** What the field at `path` says of its strings: merged as text (true), set whole (false), or nothing (null: by what they hold). */
+function fieldRule(path: Path): boolean | null {
   const key = path[path.length - 1];
   if (path.some((s) => typeof s === 'string' && SET_UNDER.has(s))) return false;
   if (typeof key === 'string') {
@@ -223,7 +228,7 @@ export function textField(path: Path, a: string, b: string): boolean {
       }
     }
   }
-  return isProse(a, b);
+  return null;
 }
 
 /** For fields in neither list: whether a string's change is merged character by character (words) or set whole (ids, colours, addresses, short tokens). */
@@ -541,11 +546,26 @@ export function diffModel(base: unknown, next: unknown): Patch {
 function diffValue(a: unknown, b: unknown, p: Path, out: Patch) {
   if (a === b) return;
   if (isObj(a) && isObj(b)) {
-    for (const k in a) if (a[k] !== undefined && (!hasOwn(b, k) || b[k] === undefined)) out.push({ o: 'del', p: [...p, k] });
+    // A field people type in (notes, a label) is the same empty or not there (empty notes, a new shape's label): its first
+    // words are text put into an empty one, and clearing it takes its words out, so two people starting it, or one
+    // clearing it while another types, both keep what they typed.
+    const typed = (k: string, v: unknown): v is string => typeof v === 'string' && fieldRule([...p, k]) === true;
+    for (const k in a) {
+      if (a[k] === undefined || (hasOwn(b, k) && b[k] !== undefined)) continue;
+      if (typed(k, a[k])) {
+        const c = diffText(a[k] as string, '');
+        if (c.length) out.push({ o: 'text', p: [...p, k], c });
+      } else out.push({ o: 'del', p: [...p, k] });
+    }
     for (const k in b) {
       if (b[k] === undefined) continue;
-      if (!hasOwn(a, k) || a[k] === undefined) out.push({ o: 'set', p: [...p, k], v: b[k] });
-      else diffValue(a[k], b[k], [...p, k], out);
+      if (!hasOwn(a, k) || a[k] === undefined) {
+        const v = b[k];
+        if (typed(k, v)) {
+          const c = diffText('', v);
+          if (c.length) out.push({ o: 'text', p: [...p, k], c });
+        } else out.push({ o: 'set', p: [...p, k], v });
+      } else diffValue(a[k], b[k], [...p, k], out);
     }
     return;
   }
@@ -763,9 +783,10 @@ function applyOp(root: unknown, op: PatchOp, owned: Owned): unknown {
       if (p.length === 0) return root;
       const last = p[p.length - 1];
       return edit(root, p.slice(0, -1), owned, (parent) => {
-        const k = locate(parent, last);
+        // Text put into a field of an object that is not there yet starts from an empty one (diffValue above).
+        const k = locate(parent, last) ?? (op.o === 'text' && typeof last === 'string' && isObj(parent) ? last : null);
         if (k === null) return null;
-        const cur = (parent as any)[k];
+        const cur = (parent as any)[k] ?? (op.o === 'text' ? '' : undefined);
         let next: unknown;
         if (op.o === 'text') {
           if (typeof cur !== 'string') return null;
@@ -778,6 +799,9 @@ function applyOp(root: unknown, op: PatchOp, owned: Owned): unknown {
           if (!Array.isArray(cur)) return null;
           next = applyRich(cur, op.c);
         }
+        // A field people type in, emptied, is taken out (empty and not there are the same: diffValue above), so every
+        // copy of the model ends the same whichever way it got there.
+        if (next === '' && typeof k === 'string' && fieldRule(p) === true) return (m) => void delete m[k];
         return (m) => void (m[k] = next);
       });
     }

@@ -105,6 +105,20 @@ function merge(base: unknown, a: unknown, b: unknown, label: string): Any {
   b.slides[0].notes = 'nBBBBBB';
   const m = merge(deck, a, b, 'speaker notes typed at once');
   ok(m.slides[0].notes.includes('AAAAAA') && m.slides[0].notes.includes('BBBBBB') && m.slides[0].notes.length === 13, `speaker notes: both people's words kept (${m.slides[0].notes})`);
+  // Notes and a label not there yet (empty notes, a new shape): the first words of two people both stay.
+  const bare = { slides: [{ id: 's1', els: [] as Any[] }], pages: [{ id: 'g1', items: [{ id: 'x', shape: 'rect' }] }] };
+  const na = clone(bare) as Any;
+  na.slides[0].notes = 'a1a2';
+  na.pages[0].items[0].text = 'X1';
+  const nb = clone(bare) as Any;
+  nb.slides[0].notes = 'b1b2';
+  nb.pages[0].items[0].text = 'Y2';
+  eq(diffModel(bare, na).map((o) => o.o), ['text', 'text'], 'a text field not there yet gets text, not a set');
+  const nm = merge(bare, na, nb, 'notes and a label started at once');
+  ok(['a1a2b1b2', 'b1b2a1a2'].includes(nm.slides[0].notes), `notes not there yet: both kept (${nm.slides[0].notes})`);
+  ok(['X1Y2', 'Y2X1'].includes(nm.pages[0].items[0].text), `a label not there yet: both kept (${nm.pages[0].items[0].text})`);
+  const colour = diffModel({ id: 'x' }, { id: 'x', color: '#fff' });
+  eq(colour.map((o) => o.o), ['set'], 'a colour not there yet is still set whole');
   const ta = clone(deck);
   ta.slides[0].els[0].rows[1][0] = 'Anna';
   const tb = clone(deck);
