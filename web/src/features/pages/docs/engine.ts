@@ -49,6 +49,8 @@ import { isApple, isCopyDrag, isMod } from '../common/keys';
 import { isMenuKey } from '../common/menus';
 import { fractionBefore, lonelyUrl, replaceTyped, urlBefore } from './autoformat';
 import * as ops from './ops';
+import * as co from './coedit';
+import type { RemoteInfo } from '../../../lib/live-channel';
 import type { Pos, TableOp } from './ops';
 import { CUT, htmlWithoutCuts } from './paging';
 import * as sg from './suggest';
@@ -152,6 +154,10 @@ export interface EngineOpts {
   onPainted?: () => void;
   /** Blocks drawn anew (null: all of them), as soon as they are on the page: the pages' layout puts back what it gave them. */
   onDrawn?: (ids: string[] | null) => void;
+  /** Live editing: a change of another's was made on the document (the new model), drawn already. */
+  onRemote?: (doc: Doc) => void;
+  /** Live editing: where the caret or the selection is now, as the others are told it (null: nothing picked here). */
+  onSelect?: (sel: co.SelJson | null) => void;
 }
 
 /** What a file dropped or pasted that is not a picture is told. */
@@ -256,8 +262,10 @@ export class DocEngine {
   /** The look words typed next get, at a caret where bold (say) was just turned on. */
   private pending: Look | null = null;
   private pendingAt: Pos | null = null;
-  private past: { doc: Doc; sel: Sel | null }[] = [];
-  private future: { doc: Doc; sel: Sel | null }[] = [];
+  private past: (co.Step & { sel: Sel | null })[] = [];
+  private future: (co.Step & { sel: Sel | null })[] = [];
+  /** Changes of others that came while an input method was composing: made once it has ended. */
+  private queued: [co.Patch, RemoteInfo][] = [];
   private last: { key: string; at: number } | null = null;
   private composing = false;
   private plainNext = false;
@@ -322,6 +330,7 @@ export class DocEngine {
     on('compositionend', () => {
       this.composing = false;
       this.onInput();
+      this.flushRemote();
     });
     on('focus', () => this.emitSoon());
     on('mouseup', () => setTimeout(() => this.painted(), 0));
@@ -374,6 +383,7 @@ export class DocEngine {
     this.doc = ops.fixDoc(doc);
     this.past = [];
     this.future = [];
+    this.queued = [];
     this.last = null;
     this.pending = null;
     this.picked = null;
@@ -664,8 +674,25 @@ export class DocEngine {
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
       this.o.onState(this.state());
+      this.o.onSelect?.(this.selJson());
     });
   }
+
+  /** Where the caret is, as the others are told it (nothing while the page is only read, or an agent's version shows). */
+  private selJson(): co.SelJson | null {
+    if (this.o.readOnly || this.own || this.away) return null;
+    const s = this.sel;
+    const here = (p: Pos) => !!ops.boxRuns(this.doc, p.b, p.c);
+    return co.selectionJson(s && here(s.a) && here(s.f) ? s : null, this.picked);
+  }
+
+  /** Live editing: the focus is somewhere outside the editor (the others are told nothing is picked here), or back in it. */
+  setAway(away: boolean) {
+    if (this.away === away) return;
+    this.away = away;
+    this.emitSoon();
+  }
+  private away = false;
 
   /** What the toolbar shows: how the words picked look, what kind of block they are in. */
   state(): SelState {
@@ -765,7 +792,7 @@ export class DocEngine {
     const e = this.past.pop();
     if (!e) return;
     this.future.push({ doc: this.doc, sel: this.sel });
-    this.doc = e.doc;
+    this.doc = ops.fixDoc(co.settle(e));
     this.last = null;
     this.setPicked(null);
     this.draw();
@@ -779,7 +806,7 @@ export class DocEngine {
     const e = this.future.pop();
     if (!e) return;
     this.past.push({ doc: this.doc, sel: this.sel });
-    this.doc = e.doc;
+    this.doc = ops.fixDoc(co.settle(e));
     this.last = null;
     this.setPicked(null);
     this.draw();
@@ -798,6 +825,62 @@ export class DocEngine {
       window.getSelection()?.removeAllRanges();
       this.root.focus({ preventScroll: true });
     }
+    this.emitSoon();
+  }
+
+  // ---- others' changes (editing live) ------------------------------------------------------------------------------
+
+  /**
+   * A change another made (live-channel.ts): made on the document and on every older version in the history (so undo
+   * never takes back their words), the blocks it touched drawn again and no others, and the caret and the selection kept
+   * where they were among the words (mapped through the change; a block that went: the nearest one left). While an input
+   * method is composing it waits for the composition to end. Never reported again as a change of this editor's.
+   */
+  remote(patch: co.Patch, info: RemoteInfo) {
+    if (this.composing) {
+      this.queued.push([patch, info]);
+      return;
+    }
+    this.applyRemote(patch, info);
+  }
+
+  private flushRemote() {
+    const list = this.queued;
+    this.queued = [];
+    for (const [p, i] of list) this.applyRemote(p, i);
+  }
+
+  private applyRemote(patch: co.Patch, info: RemoteInfo) {
+    const safe = (d: Doc): Doc | null => {
+      try {
+        return ops.fixDoc(patch(d));
+      } catch (e) {
+        this.o.onError(e);
+        return null;
+      }
+    };
+    // The history and what Undo may go back to: the change goes on each older version when one is gone back to.
+    this.past = this.past.map((s) => co.patched(s, patch));
+    this.future = this.future.map((s) => co.patched(s, patch));
+    this.autoDone = null;
+    // An agent's version shows in place of the document: the change goes on the document under it.
+    if (this.own) {
+      const own = safe(this.own);
+      if (own) this.own = own;
+      return;
+    }
+    const old = this.doc;
+    const next = safe(old);
+    if (!next || next === old) return;
+    const focused = document.activeElement === this.root;
+    const sel = this.picked ? null : ((focused ? this.readSel() : null) ?? this.sel);
+    this.doc = next;
+    if (sel) this.sel = { a: co.mapPos(sel.a, old, next, info), f: co.mapPos(sel.f, old, next, info) };
+    if (this.pendingAt) this.pendingAt = co.mapPos(this.pendingAt, old, next, info);
+    if (this.drag) this.drag = { s: co.mapPos(this.drag.s, old, next, info), e: co.mapPos(this.drag.e, old, next, info), doc: next };
+    this.draw(false, true);
+    if (focused && !this.picked && this.sel && !this.o.readOnly) this.place(this.sel, false);
+    this.o.onRemote?.(this.doc);
     this.emitSoon();
   }
 

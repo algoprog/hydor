@@ -29,6 +29,7 @@ import { tr } from '../../../i18n/runtime';
 import { LOCALE } from '../../../i18n/locale';
 import { Button, cx, IconButton, Popover, Segmented, useConfirm } from '../../../components/ui';
 import { loadModelVersion, type AskScope, type ModelEditorProps } from '../kinds';
+import type { LiveChannel } from '../../../lib/live-channel';
 import type { PageVersion } from '@shared/pages';
 import { SIGNATURE_WIDTH_MM } from '@shared/signatures';
 import { choosePicture, pictureFromUrl, uploadPicture } from '../pictures';
@@ -46,6 +47,8 @@ import { ShortcutsDialog, type ShortcutGroup } from '../common/Shortcuts';
 import { inputCls } from '../../../components/ui';
 import { openTypes } from '../types';
 import { AgentCaret } from './AgentCaret';
+import { PeerCarets, ink } from './PeerCarets';
+import { mapSelection } from './coedit';
 import { BlockHandle } from './BlockHandle';
 import { blockContext, docContext } from './context';
 import { CommentsColumn, CommentsPanel, type CommentActions, type DocCommentAi, type Draft, type Extra } from './CommentsView';
@@ -239,7 +242,31 @@ const SHORTCUTS: ShortcutGroup[] = [
 /** A place words are typed in. */
 const typing = (t: EventTarget | null) => t instanceof HTMLTextAreaElement || (t instanceof HTMLInputElement && t.type === 'text') || (t instanceof HTMLElement && t.isContentEditable);
 
-export function DocEditor({ doc, pageId, layout, readOnly, onSave, lead, tail, band, savedNote, onDirty, onAsk, onRequest, onScopes, saveNowRef, live, commentAi }: ModelEditorProps<Doc>) {
+/**
+ * Re-renders the editor when who is here, where they are or how the page stands changes, in case the channel hands over
+ * the same object as it changes; the key of all that, as it is now.
+ */
+function useLivePeers(c: LiveChannel<Doc> | undefined): string {
+  const key = (x: LiveChannel<Doc> | undefined) => (x ? JSON.stringify([x.status, x.canEdit, x.connected, x.peers.map((p) => [p.peerId, p.name, p.color, p.canEdit, p.self, p.selection])]) : '');
+  const [seen, setSeen] = useState(() => key(c));
+  const now = useRef(c);
+  now.current = c;
+  const on = !!c;
+  useEffect(() => {
+    if (!on) return;
+    const t = setInterval(() => setSeen((was) => (key(now.current) === was ? was : key(now.current))), 250);
+    return () => clearInterval(t);
+  }, [on]);
+  void seen;
+  return key(c);
+}
+
+export function DocEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSave, lead, tail, band, savedNote, onDirty, onAsk, onRequest, onScopes, saveNowRef, live, commentAi, coedit }: ModelEditorProps<Doc>) {
+  // Editing live with others (coedit): the page keeps itself through the channel, and is read-only where this browser may not change it.
+  const readOnly = !!readOnlyProp || (!!coedit && !coedit.canEdit);
+  const coeditRef = useRef(coedit);
+  coeditRef.current = coedit;
+  const peerKey = useLivePeers(coedit);
   const [model, setModel] = useState<Doc | null>(() => (doc?.model ? fixDoc(doc.model) : live?.model ? fixDoc(live.model) : null));
   const [saved, setSaved] = useState<Doc | null>(model);
   const [st, setSt] = useState<SelState | null>(null);
@@ -359,7 +386,7 @@ export function DocEditor({ doc, pageId, layout, readOnly, onSave, lead, tail, b
     localStorage.setItem(VIEW_KEY, JSON.stringify(next));
   };
 
-  const dirty = !!model && !!saved && model !== saved;
+  const dirty = !coedit && !!model && !!saved && model !== saved;
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
   useEffect(() => {
@@ -371,6 +398,21 @@ export function DocEditor({ doc, pageId, layout, readOnly, onSave, lead, tail, b
 
   const save = async (): Promise<boolean> => {
     const e = engine.current;
+    // Live with others: Save is a checkpoint version, kept by the channel.
+    if (coedit) {
+      if (!e || saving || liveOn) return false;
+      setSaving(true);
+      try {
+        const ok = await coedit.saveNow();
+        if (!ok) toast(tr('Could not save'), 'error');
+        return ok;
+      } catch (err) {
+        toastError(err);
+        return false;
+      } finally {
+        setSaving(false);
+      }
+    }
     // Not while an agent's version shows (Ctrl+S would keep that, as far as it has come): there is nothing of yours to save then.
     if (!e || !onSave || saving || readOnly || liveOn) return false;
     const d = e.kept;
@@ -389,7 +431,7 @@ export function DocEditor({ doc, pageId, layout, readOnly, onSave, lead, tail, b
   };
   const saveNow = useRef(save);
   saveNow.current = save;
-  if (saveNowRef) saveNowRef.current = () => (dirtyRef.current ? saveNow.current() : Promise.resolve(true));
+  if (saveNowRef) saveNowRef.current = () => (coedit ? coedit.saveNow() : dirtyRef.current ? saveNow.current() : Promise.resolve(true));
   const stRef = useRef(st);
   stRef.current = st;
   const readOnlyRef = useRef(readOnly);
@@ -411,7 +453,15 @@ export function DocEditor({ doc, pageId, layout, readOnly, onSave, lead, tail, b
       onChange: (d) => {
         setModel(d);
         paging.current?.changed(d);
+        // Live with others: every change of this editor's is reported, whatever made it (typing, structure, comments, undo, paste).
+        coeditRef.current?.changed(d);
       },
+      onRemote: (d) => {
+        setModel(d);
+        paging.current?.changed(d);
+        setSaved(d);
+      },
+      onSelect: (j) => coeditRef.current?.select(j),
       onDrawn: (ids) => paging.current?.drawn(ids),
       onState: (s) => setSt(s),
       onKey: (e) => keys.current(e),
@@ -492,6 +542,8 @@ export function DocEditor({ doc, pageId, layout, readOnly, onSave, lead, tail, b
       setSaved(m);
       return;
     }
+    // Live with others, versions come through the channel as changes (the caret and the history stay): never as another document.
+    if (coeditRef.current) return;
     if (dirtyRef.current) return;
     // The version just saved from here: it stays as it is (the caret and the history with it).
     if (sameDoc(m, e.kept)) return setSaved(e.kept);
@@ -584,6 +636,69 @@ export function DocEditor({ doc, pageId, layout, readOnly, onSave, lead, tail, b
   }, [geometry, !!engine.current]);
 
   const tick = `${width}:${fonts}:${narrow}:${zoom}:${math}:${column}:${panelW}:${pageLayout?.n ?? 0}`;
+
+  // ---- editing live with others ----------------------------------------------------------------------------------------
+  // Where the others were told to be, carried along with the words as others' changes come, until their own editors say otherwise.
+  const peerAdjust = useRef(new Map<string, { orig: unknown; now: unknown }>());
+  const [remoteN, setRemoteN] = useState(0);
+  const subscribe = coedit?.subscribe;
+  useEffect(() => {
+    const c = coeditRef.current;
+    if (!c || !subscribe) return;
+    return subscribe((apply, info) => {
+      const e = engine.current;
+      // The page is not made yet (the document is still loading in): the change goes on the model it will start from.
+      if (!e) {
+        setModel((m) => (m ? fixDoc(apply(m)) : m));
+        return;
+      }
+      const old = e.doc;
+      e.remote(apply, info);
+      if (e.doc !== old) {
+        for (const p of coeditRef.current?.peers ?? []) {
+          if (p.self) continue;
+          const was = peerAdjust.current.get(p.peerId);
+          const sel = was && was.orig === p.selection ? was.now : p.selection;
+          peerAdjust.current.set(p.peerId, { orig: p.selection, now: mapSelection(sel, old, e.doc, info) });
+        }
+        setRemoteN((n) => n + 1);
+      }
+    });
+  }, [subscribe]);
+  // Everyone else's place, as it is now.
+  const others = useMemo(
+    () =>
+      (coeditRef.current?.peers ?? [])
+        .filter((p) => !p.self)
+        .map((p) => {
+          const was = peerAdjust.current.get(p.peerId);
+          return was && was.orig === p.selection ? { ...p, selection: was.now } : p;
+        }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [peerKey, remoteN],
+  );
+  // Where this browser is: told again when the focus comes back to the page, taken away when it leaves it (the toolbar and the panels are the page's own).
+  const live2 = !!coedit;
+  useEffect(() => {
+    const r = root.current;
+    if (!live2 || !r) return;
+    const out = (ev: FocusEvent) => {
+      if (!ev.relatedTarget || !r.contains(ev.relatedTarget as Node)) engine.current?.setAway(true);
+    };
+    const back = () => engine.current?.setAway(false);
+    const c = coeditRef.current;
+    r.addEventListener('focusout', out);
+    r.addEventListener('focusin', back);
+    return () => {
+      r.removeEventListener('focusout', out);
+      r.removeEventListener('focusin', back);
+      c?.select(null);
+    };
+  }, [live2]);
+  // Nothing is "not saved yet" here: the page keeps itself.
+  useEffect(() => {
+    if (live2) onDirty?.(false);
+  }, [live2]);
 
   // The chips by the words picked (comment on them, ask the agent about them), and the bar of the link the caret is in.
   useLayoutEffect(() => {
@@ -1676,6 +1791,7 @@ export function DocEditor({ doc, pageId, layout, readOnly, onSave, lead, tail, b
               {e && !readOnly && !liveOn && !narrow && <BlockHandle engine={e} host={host} paper={paper} tick={model.blocks} menu={(id) => blockContext({ engine: e, doc: model, id, comment: startComment, copyLink: copyText })} />}
               {ai.overlay}
               {grey.overlay}
+              {coedit && e && !liveOn && <PeerCarets engine={e} peers={others} host={host} doc={model} tick={`${tick}:${zoom}`} />}
               {liveOn && e && <AgentCaret engine={e} mark={live!.mark} host={host} scroller={scroller} tick={`${drawnLive}:${pageLayout?.n ?? 0}:${zoom}:${narrow}`} />}
               {found.boxes.map((b, k) => (
                 <span key={k} className="pointer-events-none absolute rounded-[2px]" style={{ left: b.x, top: b.y, width: b.w, height: b.h, background: b.now ? 'rgba(255,150,50,.55)' : 'rgba(255,213,79,.45)' }} />
@@ -1817,6 +1933,30 @@ export function DocEditor({ doc, pageId, layout, readOnly, onSave, lead, tail, b
           </button>
         )}
       </div>
+      {coedit && (
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line bg-panel px-3 py-1.5 pb-[max(6px,var(--safe-bottom))]" aria-live="polite">
+          <span className="min-w-0 flex-1 text-[12.5px] text-fg-2">
+            <span className={cx('mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle', coedit.status === 'saved' ? 'bg-ok' : coedit.status === 'saving' ? 'bg-info' : coedit.status === 'offline' ? 'bg-warn' : 'bg-fg-3')} />
+            {coedit.status === 'saved' ? 'Saved' : coedit.status === 'saving' ? 'Saving…' : coedit.status === 'offline' ? 'Offline — changes are kept here' : 'Read-only'}
+            {savedNote ? <span className="text-fg-3"> · {savedNote}</span> : null}
+          </span>
+          {others.length > 0 && (
+            <span className="flex min-w-0 items-center gap-1" translate="no">
+              {others.slice(0, 5).map((p) => (
+                <span key={p.peerId} title={p.name} className="max-w-[110px] truncate rounded-full px-2 text-[11px] leading-[18px] font-medium" style={{ background: p.color, color: ink(p.color) }}>
+                  {p.name}
+                </span>
+              ))}
+              {others.length > 5 && <span className="text-[11px] text-fg-3">+{others.length - 5}</span>}
+            </span>
+          )}
+          {!readOnly && (
+            <Button size="sm" variant="ghost" onClick={() => void save()} disabled={saving || coedit.status === 'offline'}>
+              Save
+            </Button>
+          )}
+        </div>
+      )}
       {dirty && !readOnly && (
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line bg-panel px-3 py-2 pb-[max(8px,var(--safe-bottom))]">
           <span className="min-w-0 flex-1 text-[12.5px] text-fg-2">
