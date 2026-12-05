@@ -20,7 +20,7 @@ import { go, openSession } from '../../lib/nav';
 import { startSession, warmMemory } from '../../lib/starting';
 import { useTextareaSuggest } from '../suggest/useTextareaSuggest';
 import { agentKey, lastAgent, parseAgentKey, picksAt, placePicks, placeRecord, saveStart, startSettings } from '../../lib/start';
-import { toast, toastError, useApp, useAppSettings, useSessions, useUI } from '../../lib/store';
+import { isAdminNow, toast, toastError, useApp, useAppSettings, useSessions, useUI } from '../../lib/store';
 import { AgentIcon } from '../../components/AgentIcon';
 import { EffortPicker, findModel, ModelPicker, ModePicker, nextMode, useCatalog } from '../../components/AgentPickers';
 import { AttachmentList } from '../../components/Attachments';
@@ -919,7 +919,7 @@ export function HomePage() {
         {/* Explore: the magazine made for you, one click away. */}
         <ExploreButton />
         {/* Desktop has the ? in the bottom-right corner. */}
-        {mobile && (
+        {mobile && isAdminNow() && (
           <IconButton label="Take the tour" onClick={() => startTour()}>
             <CircleHelp size={19} />
           </IconButton>

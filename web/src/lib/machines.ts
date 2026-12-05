@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import type { ClientView, MachineNews, MachineStatus, MachineView } from '@shared/types';
 import { api } from './api';
 import { machineId } from './machine';
+import { isAdminNow } from './store';
 
 interface Self {
   /** This server's own id as the links between machines name it (missing from an older server). */
@@ -29,6 +30,8 @@ export const useMachines = create<MachinesState>((set) => ({
   clients: [],
   loaded: false,
   load: async () => {
+    // Machines are the owner's: an account's own pages have none.
+    if (!isAdminNow()) return set({ loaded: true });
     const r = await api<{ self: Self; machines: MachineView[]; clients?: ClientView[] }>('/api/machines');
     set({ self: r.self, list: r.machines, clients: r.clients ?? [], loaded: true });
   },

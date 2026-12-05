@@ -63,7 +63,7 @@ import { insideFolder, useFeatureEvent } from '../../lib/featureEvents';
 import { ago, basename, bytes, dirname, joinPath } from '../../lib/format';
 import { go, openFile, useFilePeek } from '../../lib/nav';
 import { canReveal, reveal, revealLabel } from '../../lib/reveal';
-import { toastError, useApp, useUI } from '../../lib/store';
+import { toastError, useApp, useCanUseAgents, useUI } from '../../lib/store';
 import { pickedFromInput, startUpload } from '../../lib/upload';
 import { FileIcon } from '../documents/fileTypes';
 import { newNotebookText } from '../notebook/model';
@@ -592,6 +592,7 @@ const MAKES: { kind: NewKind; label: string; icon: ReactNode }[] = [
 ];
 
 export function FolderView({ dir, onDir, base, select, onFile = openFile, onSearch, embedded, project, makeDir, extra }: FolderViewProps) {
+  const canAgents = useCanUseAgents();
   const mobile = useIsMobile();
   const home = useApp((s) => s.boot?.home);
   // A narrow view (a phone, or a small window beside the sidebar) keeps its bar short: the field behind a
@@ -978,9 +979,9 @@ export function FolderView({ dir, onDir, base, select, onFile = openFile, onSear
       </IconButton>
       <span className="tnum min-w-0 shrink-0 pr-1 text-[13.5px] font-medium">{picked.length === 1 ? '1 picked' : `${picked.length} picked`}</span>
       <span className="flex-1" />
-      <Button size="sm" variant="ghost" icon={<MessageSquarePlus size={14} />} onClick={() => (startSession(picked), clearPicks())} title="Start a session with them">
+      {canAgents && <Button size="sm" variant="ghost" icon={<MessageSquarePlus size={14} />} onClick={() => (startSession(picked), clearPicks())} title="Start a session with them">
         <span className="@max-[760px]:hidden">Start a session</span>
-      </Button>
+      </Button>}
       <Button ref={spaceRef} size="sm" variant="ghost" icon={<Boxes size={14} />} onClick={() => setBar((b) => (b === 'space' ? false : 'space'))} title="Add to a project">
         <span className="@max-[760px]:hidden">Add to a project</span>
       </Button>
@@ -1089,9 +1090,9 @@ export function FolderView({ dir, onDir, base, select, onFile = openFile, onSear
               <MenuItem icon={pinned ? <PinOff size={14} /> : <Pin size={14} />} onClick={() => (closeMore(), void setPinned(dir, !pinned))}>
                 {pinned ? 'Unpin from Places' : 'Pin to Places'}
               </MenuItem>
-              <MenuItem icon={<MessageSquarePlus size={14} />} onClick={() => (closeMore(), newSessionIn(dir))}>
+              {canAgents && <MenuItem icon={<MessageSquarePlus size={14} />} onClick={() => (closeMore(), newSessionIn(dir))}>
                 New session in this folder
-              </MenuItem>
+              </MenuItem>}
             </>
           )}
           <MenuItem icon={<SquareTerminal size={14} />} onClick={() => (closeMore(), openTerminalAt(dir))}>

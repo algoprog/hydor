@@ -7,6 +7,7 @@ import { Boxes, Copy, CopyPlus, Ellipsis, FolderOpen, MessageSquarePlus, Plus, S
 import type { Space } from '@shared/spaces';
 import { cx, IconButton, MenuBack, MenuItem, MenuSep, Popover, Throbber } from '../../components/ui';
 import { dirname } from '../../lib/format';
+import { useCanUseAgents } from '../../lib/store';
 import { canReveal, reveal, revealLabel } from '../../lib/reveal';
 import { FolderStep, ProjectRow, useSubfolders } from '../spaces/FolderPick';
 import { NewSpaceDialog, SpaceMark } from '../spaces/parts';
@@ -135,6 +136,7 @@ export function FileMore({
   iconSize?: number;
   small?: boolean;
 }) {
+  const canAgents = useCanUseAgents();
   const ref = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const item = itemOf(path, dir, size);
@@ -161,9 +163,9 @@ export function FileMore({
         {space.sub || (
           <>
             {extra}
-            <MenuItem icon={<MessageSquarePlus size={14} />} onClick={() => (close(), startSession([item]))}>
+            {canAgents && <MenuItem icon={<MessageSquarePlus size={14} />} onClick={() => (close(), startSession([item]))}>
               Start a session with it
-            </MenuItem>
+            </MenuItem>}
             {space.entry}
             {!dir && LIBRARY_FILE.test(path) && (
               <MenuItem icon={<CopyPlus size={14} />} onClick={() => (close(), lib.ask(ref.current))}>

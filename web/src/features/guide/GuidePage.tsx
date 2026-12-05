@@ -8,7 +8,7 @@ import { useLocation } from 'wouter';
 import { BookOpen, Signpost, Sparkles } from 'lucide-react';
 import { Button, cx, Empty, IconButton, Throbber, useIsMobile, useMediaQuery } from '../../components/ui';
 import { go, goApp } from '../../lib/nav';
-import { toastError, useUI } from '../../lib/store';
+import { isAdminNow, toastError, useUI } from '../../lib/store';
 import { ColumnScroll } from '../layout/ColumnScroll';
 import { NavButton, PageHeader } from '../layout/PageHeader';
 import { SideColumn } from '../layout/SideColumn';
@@ -157,7 +157,7 @@ export function GuidePage() {
       back={topic ? { label: 'All topics', onClick: () => go('/guide') } : undefined}
       actions={
         <>
-          {!topic && (
+          {!topic && isAdminNow() && (
             <IconButton label="Take the tour" onClick={() => startTour()}>
               <Signpost size={18} />
             </IconButton>
@@ -179,9 +179,11 @@ export function GuidePage() {
           {topic ? (
             <AskBox topics={topics} onOpen={open} topic={topic.id} className="w-64" />
           ) : (
-            <Button size="sm" variant="ghost" icon={<Signpost size={14} />} onClick={() => startTour()}>
-              Take the tour
-            </Button>
+            isAdminNow() && (
+              <Button size="sm" variant="ghost" icon={<Signpost size={14} />} onClick={() => startTour()}>
+                Take the tour
+              </Button>
+            )
           )}
           {!(ask.open && wide) && (
             <Button size="sm" variant={topic ? 'ghost' : 'secondary'} icon={<Sparkles size={14} />} onClick={showAsk}>
@@ -209,7 +211,7 @@ export function GuidePage() {
       {topic ? (
         <AskBox bar topics={topics} onOpen={open} topic={topic.id} className="min-w-[180px] flex-1 lg:max-w-[280px]" />
       ) : (
-        !id && (
+        !id && isAdminNow() && (
           <Button size="sm" variant="ghost" icon={<Signpost size={14} />} onClick={() => startTour()}>
             Take the tour
           </Button>

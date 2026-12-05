@@ -12,7 +12,7 @@ import { initials, SHARE_ROLES, THING_ROLES, type ProjectShare, type ShareActivi
 import type { Space } from '@shared/spaces';
 import { PERMISSION_LEVELS, type PermissionLevel, type ResourceGrant, type ResourceKind, type UserView } from '@shared/users';
 import { CopyButton } from '../../components/Markdown';
-import { Badge, Button, cx, Dialog, IconButton, inputCls, MenuItem, MenuLabel, MenuSep, Popover, Segmented, Throbber, useConfirm } from '../../components/ui';
+import { Badge, Button, cx, Dialog, IconButton, inputCls, MenuItem, MenuLabel, MenuSep, OptionRow, Picker, Popover, Segmented, Throbber, useConfirm } from '../../components/ui';
 import { tr } from '../../i18n/runtime';
 import { LOCALE } from '../../i18n/locale';
 import { api, del, enc, patch, post, put } from '../../lib/api';
@@ -660,12 +660,22 @@ function AccountGrants({ kind, id, onClose }: { kind: ResourceKind; id: string; 
         </p>
       ) : (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-bg-1 p-2.5">
-          <select value={userId} onChange={(e) => setUserId(e.target.value)} aria-label={tr('Account')} className={cx(inputCls, 'h-8.5 min-w-[10rem] flex-1 text-[12.5px]')}>
-            <option value="">{tr(emptyPickLabel)}</option>
-            {choices.map((u) => (
-              <option key={u.id} value={u.id}>{`${u.displayName} (@${u.username})`}</option>
-            ))}
-          </select>
+          <Picker
+            value={(() => {
+              const u = choices.find((x) => x.id === userId);
+              return u ? `${u.displayName} (@${u.username})` : tr(emptyPickLabel);
+            })()}
+            title={tr('Account')}
+            width={280}
+            translate="no"
+            className={cx(inputCls, 'h-8.5 min-w-[10rem] max-w-none flex-1 justify-between text-[12.5px]', !userId && 'text-fg-3')}
+          >
+            {(close) =>
+              choices.map((u) => (
+                <OptionRow key={u.id} label={`${u.displayName} (@${u.username})`} selected={u.id === userId} onClick={() => (setUserId(u.id), close())} />
+              ))
+            }
+          </Picker>
           <Segmented<PermissionLevel> size="sm" value={level} onChange={setLevel} options={levelOptions} />
           <Button size="sm" variant="primary" disabled={busy || !userId} onClick={() => void grant(userId, level, true)}>
             Grant access

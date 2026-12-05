@@ -152,6 +152,8 @@ export type AuthInfo = { password: boolean; desktop: boolean; app: boolean; mult
 
 /** Solo servers, the owner and admins are all "admin": only a signed-in non-admin account is scoped. */
 export const isAdminUser = (info: Pick<AuthInfo, 'user'> | null | undefined): boolean => !info?.user || info.user.role === 'admin';
+/** The same for code outside components: a non-admin account is refused the owner's routes (server/users/route-policy.ts), so it never asks for them. */
+export const isAdminNow = (): boolean => isAdminUser(useApp.getState().authInfo);
 
 export const useApp = create<{
   auth: 'unknown' | 'setup' | 'login' | 'ok';
@@ -166,6 +168,8 @@ export const useApp = create<{
 export const useCurrentUser = (): AuthStateUser | null => useApp((s) => s.authInfo.user ?? null);
 /** True on solo servers and for admins, so existing owner behaviour is unchanged. */
 export const useIsAdmin = (): boolean => useApp((s) => isAdminUser(s.authInfo));
+/** Whether the account may start sessions: admins and solo servers always; others when their capabilities say so (the sidebar and the shell use the same rule). */
+export const useCanUseAgents = (): boolean => useApp((s) => isAdminUser(s.authInfo) || !!s.authInfo.user?.capabilities?.canUseAgents);
 
 // ---- sessions ------------------------------------------------------------------------
 

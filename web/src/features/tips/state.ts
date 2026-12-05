@@ -5,6 +5,7 @@ import { create } from 'zustand';
 import { isCostlyMode, isTipId, type CostlyMode, type TipId, type TipsState } from '@shared/tips';
 import { api, put } from '../../lib/api';
 import { onFeatureEvent } from '../../lib/featureEvents';
+import { isAdminNow } from '../../lib/store';
 import { ownLive } from '../../lib/ws';
 
 export const useTips = create<TipsState & { loaded: boolean }>(() => ({ on: true, seen: [], tour: 0, explained: [], loaded: false }));
@@ -35,6 +36,8 @@ function send(body: { on?: boolean; seen?: TipId[]; explained?: CostlyMode[] }) 
 let listening = false;
 /** Reads what the server keeps, and follows its changes. */
 export function loadTips() {
+  // The tour and its tips are the owner's (an account's own pages never start the tour).
+  if (!isAdminNow()) return;
   if (!listening) {
     listening = true;
     // On another machine's pages this server's news comes on its own socket; the shown machine's is not ours.

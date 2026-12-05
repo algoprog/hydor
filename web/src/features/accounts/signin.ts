@@ -3,6 +3,7 @@
 import { create } from 'zustand';
 import type { SignInNeed } from '@shared/types';
 import { api } from '../../lib/api';
+import { isAdminNow } from '../../lib/store';
 
 export const useSignIn = create<{
   needs: SignInNeed[];
@@ -21,6 +22,7 @@ export const useSignIn = create<{
     return () => add(-1);
   },
   load: async () => {
+    if (!isAdminNow()) return;
     const r = await api<{ needs: SignInNeed[] }>('/api/accounts/sign-in');
     set({ needs: r.needs ?? [] });
   },

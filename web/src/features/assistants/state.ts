@@ -6,10 +6,12 @@ import { DEFAULT_ASSISTANT, type Assistant, type AssistantsState } from '@shared
 import { api } from '../../lib/api';
 import { onFeatureEvent } from '../../lib/featureEvents';
 import { startSettings } from '../../lib/start';
+import { isAdminNow } from '../../lib/store';
 
 export const useAssistants = create<{ state: AssistantsState | null; load: () => Promise<void>; set: (s: AssistantsState) => void }>((set) => ({
   state: null,
   async load() {
+    if (!isAdminNow()) return;
     set({ state: await api<AssistantsState>('/api/assistants') });
   },
   set: (state) => set({ state }),

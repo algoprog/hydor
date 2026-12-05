@@ -7,7 +7,7 @@ import { endBoot } from './lib/boot';
 import { machineBase, machineId } from './lib/machine';
 import { currentLang } from './i18n';
 import { useMachines } from './lib/machines';
-import { newerBuild, useApp, useSessions, useUI, useUsage, type Bootstrap } from './lib/store';
+import { isAdminNow, newerBuild, useApp, useSessions, useUI, useUsage, type Bootstrap } from './lib/store';
 import { applyTheme, setCustomThemes, useThemes } from './lib/theme';
 import { handleNotify, initNotifications } from './lib/notify';
 import { listenForLinks } from './features/browser/links';
@@ -79,9 +79,11 @@ export function App() {
     if (auth !== 'ok') return;
     // The browser's time zone, so agents and schedules speak in local time.
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (tz) api('/api/me/timezone', { method: 'PUT', body: { tz } }).catch(() => {});
+    // (Non-admin accounts are refused these routes and the machines', sign-ins' and the owner's other settings: they never ask.)
+    const admin = isAdminNow();
+    if (tz && admin) api('/api/me/timezone', { method: 'PUT', body: { tz } }).catch(() => {});
     // The language the pages are in, so agents reply in it.
-    api('/api/me/language', { method: 'PUT', body: { lang: currentLang() } }).catch(() => {});
+    if (admin) api('/api/me/language', { method: 'PUT', body: { lang: currentLang() } }).catch(() => {});
     api<Bootstrap>('/api/bootstrap')
       .then((b) => {
         useApp.getState().set({ boot: b, indexing: b.indexing });
@@ -116,12 +118,12 @@ export function App() {
     }
     useSessions.getState().load().catch(() => {});
     useUsage.getState().refresh().catch(() => {});
-    useSignIn.getState().load().catch(() => {});
+    if (admin) useSignIn.getState().load().catch(() => {});
     const off = live.onStatus((up) => {
       useApp.getState().set({ connected: up });
       if (up) {
         useSessions.getState().load().catch(() => {});
-        useSignIn.getState().load().catch(() => {});
+        if (admin) useSignIn.getState().load().catch(() => {});
       }
     });
     live.start();

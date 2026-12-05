@@ -3,6 +3,7 @@
 // agents reply in it. Changing it reloads the page.
 import type { Lang } from '@shared/i18n';
 import { put } from '../lib/api';
+import { isAdminNow } from '../lib/store';
 import { currentLang, KEY } from './locale';
 import { startTranslating } from './runtime';
 
@@ -10,7 +11,7 @@ export { currentLang };
 
 export function setLang(lang: Lang) {
   localStorage.setItem(KEY, lang);
-  void put('/api/me/language', { lang })
+  void (isAdminNow() ? put('/api/me/language', { lang }) : Promise.resolve())
     .catch(() => {})
     .finally(() => location.reload());
 }

@@ -19,7 +19,7 @@ import { api, post } from '../../lib/api';
 import { go, goApp } from '../../lib/nav';
 import { agentKey, lastAgent, saveStart, startSettings } from '../../lib/start';
 import { desktopSystem, enablePush, pushState, systemNotices, systemNoticesState, testSystemNotice, turnOnSystemNotices, whenBack, type PushState } from '../../lib/notify';
-import { toastError, useApp, useUI } from '../../lib/store';
+import { isAdminNow, toastError, useApp, useIsAdmin, useUI } from '../../lib/store';
 import { live } from '../../lib/ws';
 import { AgentIcon, agentName } from '../../components/AgentIcon';
 import { Button, cx, Throbber, useIsMobile } from '../../components/ui';
@@ -129,6 +129,8 @@ let offered = false;
 
 /** Opens the tour, at its start or at one step. */
 export function startTour(from?: string, fresh = false) {
+  // The tour sets up the owner's app (agents, accounts, folders): an account never sees it.
+  if (!isAdminNow()) return;
   window.clearTimeout(closeTimer);
   window.clearTimeout(builtTimer);
   const saved = savedUses();
@@ -206,7 +208,7 @@ function endTour(finished = false, skipped = false) {
   }, 700);
   const boot = useApp.getState().boot;
   if (boot && boot.tourSeen < TOUR_VERSION) useApp.getState().set({ boot: { ...boot, tourSeen: TOUR_VERSION } });
-  post('/api/tour', { version: TOUR_VERSION }).catch(() => {});
+  if (isAdminNow()) post('/api/tour', { version: TOUR_VERSION }).catch(() => {});
   tourDone(TOUR_VERSION, finished ? true : skipped ? false : undefined);
 }
 
@@ -1200,7 +1202,9 @@ export function Tour() {
 
   // The first visit (or the first after the tour changed) opens it on the home page; a new install goes on from its
   // password at once.
+  const admin = useIsAdmin();
   useEffect(() => {
+    if (!admin) return;
     if (auto.current || open) return;
     if (takeAfterSetup()) {
       auto.current = true;
@@ -1208,10 +1212,10 @@ export function Tour() {
       return;
     }
     // Another machine's pages never open it: the tour is about this app, seen on the main one.
-    if (!boot || boot.tourSeen >= TOUR_VERSION || loc !== '/' || machineId) return;
+    if (!boot || boot.tourSeen >= TOUR_VERSION || loc !== '/' || machineId || !admin) return;
     auto.current = true;
     startTour();
-  }, [boot, loc, open]);
+  }, [boot, loc, open, admin]);
 
   // Put the page where the step's target is.
   useEffect(() => {

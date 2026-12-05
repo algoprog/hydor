@@ -10,7 +10,7 @@ import { api, del, enc, patch, post } from '../../lib/api';
 import { onFeatureEvent } from '../../lib/featureEvents';
 import { go } from '../../lib/nav';
 import { placePicks, saveStart, startSettings } from '../../lib/start';
-import { toastError, useApp, useSessions } from '../../lib/store';
+import { isAdminNow, toastError, useApp, useSessions } from '../../lib/store';
 import { useSpacesStore } from '../spaces/state';
 
 export const useSessionFolderStore = create<{ list: SessionFolder[] | null }>(() => ({ list: null }));
@@ -21,6 +21,7 @@ const keep = (v: unknown) => useSessionFolderStore.setState({ list: sessionFolde
 let listening = false;
 /** Reads the folders the server keeps, and follows its changes. */
 export function loadSessionFolders() {
+  if (!isAdminNow()) return keep([]);
   if (!listening) {
     listening = true;
     onFeatureEvent('session-folders', (e) => keep((e.data as { folders?: unknown } | undefined)?.folders));

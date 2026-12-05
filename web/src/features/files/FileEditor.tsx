@@ -5,7 +5,7 @@ import { insideFolder, useFeatureEvent } from '../../lib/featureEvents';
 import type { EditorHandle, EditorSnapshot, EditorStatus } from '../../lib/codemirror';
 import { basename, bytes, dirname } from '../../lib/format';
 import { canReveal, reveal, revealLabel } from '../../lib/reveal';
-import { toast, toastError, useUI } from '../../lib/store';
+import { toast, toastError, useCanUseAgents, useUI } from '../../lib/store';
 import { DiffView } from '../../components/DiffView';
 import { Button, cx, Throbber, Empty, IconButton, MenuItem, MenuSep, Popover, useIsMobile } from '../../components/ui';
 import { VideoPlayer } from '../../components/VideoPlayer';
@@ -216,6 +216,7 @@ export function FileEditor({
   fileMenu?: boolean;
   saveFirst?: MutableRefObject<(() => Promise<boolean>) | null>;
 }) {
+  const canAgents = useCanUseAgents();
   const mobile = useIsMobile();
   const [file, setFile] = useState<FileData | null>(null);
   // When the file was last read (Date.now()): an agent's edit that has run is in what was read after it.
@@ -551,9 +552,9 @@ export function FileEditor({
   };
   const more = (
     <>
-      <MenuItem icon={<MessageSquarePlus size={14} />} onClick={shut(() => startSession([itemOf(path, false, file?.size)]))}>
+      {canAgents && <MenuItem icon={<MessageSquarePlus size={14} />} onClick={shut(() => startSession([itemOf(path, false, file?.size)]))}>
         Start a session with it
-      </MenuItem>
+      </MenuItem>}
       {space.entry}
       <MenuItem icon={<FolderOpen size={14} />} onClick={shut(() => goFolder(dirname(path), path))}>
         Show in its folder

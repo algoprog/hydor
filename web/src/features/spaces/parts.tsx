@@ -10,7 +10,7 @@ import { api, post } from '../../lib/api';
 import { basename, tildify } from '../../lib/format';
 import { go } from '../../lib/nav';
 import { placePicks, saveStart, startSettings } from '../../lib/start';
-import { toast, toastError, useApp } from '../../lib/store';
+import { toast, toastError, useApp, useIsAdmin } from '../../lib/store';
 import { loadSpaces, useSpaces } from './state';
 
 /** A space's mark: a rounded square in its colour, with its first letter; a group's, with another behind it. */
@@ -87,7 +87,10 @@ export function MemberPicker({ value, onChange, self }: { value: string[]; onCha
 export function useSpaceSuggestions(): [SpaceSuggestion[] | null, (folder: string) => void] {
   const spaces = useSpaces();
   const [list, setList] = useState<SpaceSuggestion[] | null>(null);
+  const admin = useIsAdmin();
   useEffect(() => {
+    // Folders sessions worked in are the owner's: an account is refused them, so it never asks.
+    if (!admin) return setList([]);
     let alive = true;
     api<{ folders: SpaceSuggestion[] }>('/api/projects/suggestions').then(
       (r) => alive && setList(r.folders),
@@ -96,7 +99,7 @@ export function useSpaceSuggestions(): [SpaceSuggestion[] | null, (folder: strin
     return () => {
       alive = false;
     };
-  }, [spaces]);
+  }, [spaces, admin]);
   const hide = (folder: string) => {
     setList((l) => l?.filter((x) => x.path !== folder) ?? null);
     post<{ folders: SpaceSuggestion[] }>('/api/projects/suggestions/hide', { folder }).then((r) => setList(r.folders), toastError);

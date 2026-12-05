@@ -6,6 +6,7 @@ import { create } from 'zustand';
 import type { VoiceState } from '@shared/voice';
 import { isLocalAddress } from '@shared/confidential';
 import { api } from '../../lib/api';
+import { isAdminNow } from '../../lib/store';
 import { onFeatureEvent } from '../../lib/featureEvents';
 
 export interface VoicePrefs {
@@ -64,7 +65,7 @@ let asked = false;
 export function useServerVoice(): VoiceState | null {
   const st = useVoiceServer((s) => s.st);
   useEffect(() => {
-    if (asked) return;
+    if (asked || !isAdminNow()) return;
     asked = true;
     onFeatureEvent('voice', (e) => useVoiceServer.setState({ st: e.data as VoiceState }));
     api<VoiceState>('/api/voice').then(

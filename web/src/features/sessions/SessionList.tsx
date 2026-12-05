@@ -27,7 +27,7 @@ import { basename, markRuns, tildify, timeAgo } from '../../lib/format';
 import { filePath, go, openSession, sessionPath } from '../../lib/nav';
 import { isStartingKey, startingRows, useStarting } from '../../lib/starting';
 import { activityOf, backgroundLine, inBackground, isBusy, isWorking } from '../../lib/activity';
-import { toastError, useApp, useSessions, useUI } from '../../lib/store';
+import { toastError, useApp, useCanUseAgents, useSessions, useUI } from '../../lib/store';
 import { folderName, givenName, namedFolders, renameFolder, translatable, useFolderNames } from '../../lib/folderNames';
 import type { FolderSource } from '../../lib/origin';
 import { AgentIcon, agentName } from '../../components/AgentIcon';
@@ -842,6 +842,7 @@ function sourceLines(from: FolderSource[], accounts?: AgentAccount[]) {
  * came from after its name, and its tooltip and ⋯ say which apps they were started in.
  */
 function PlaceHead({ g, folded, home, onFold, handle, lifted, touch, hot }: { g: SessionGroup; folded: boolean; home?: string; onFold?: () => void; handle?: PlaceHandle; lifted?: boolean; touch?: boolean; hot?: boolean }) {
+  const canAgents = useCanUseAgents();
   // A project's heading takes a session dropped on it (not the copy that follows the pointer).
   const { setNodeRef: dropRef } = useDroppable({ id: PROJ + (g.space?.id ?? ''), disabled: !g.space || !!lifted });
   const unread = folded && groupItems(g).some(unreadOf);
@@ -943,9 +944,9 @@ function PlaceHead({ g, folded, home, onFold, handle, lifted, touch, hot }: { g:
             <IconButton ref={more} size="sm" label={`More for “${g.label}”`} active={menu} onClick={(e) => (e.stopPropagation(), setMenu(true))}>
               <Ellipsis size={13} />
             </IconButton>
-            <IconButton size="sm" label={`New session in ${g.label}`} onClick={() => (g.space ? startInSpace(g.space) : newSessionIn(g.path!))}>
+            {canAgents && <IconButton size="sm" label={`New session in ${g.label}`} onClick={() => (g.space ? startInSpace(g.space) : newSessionIn(g.path!))}>
               <SquarePen size={13} />
-            </IconButton>
+            </IconButton>}
           </div>
           <Popover anchor={more} open={menu} onClose={() => setMenu(false)} width={210} align="end">
             {g.from && (
@@ -1009,6 +1010,7 @@ function PlaceHead({ g, folded, home, onFold, handle, lifted, touch, hot }: { g:
  * its ⋯ (or a right-click) renames or deletes it. Deleted, its sessions stay in the list.
  */
 function BoxHead({ g, folded, hot, touch, onFold }: { g: SessionGroup; folded: boolean; hot: boolean; touch: boolean; onFold: () => void }) {
+  const canAgents = useCanUseAgents();
   const { setNodeRef } = useDroppable({ id: g.id });
   const [renaming, setRenaming] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -1064,15 +1066,15 @@ function BoxHead({ g, folded, hot, touch, onFold }: { g: SessionGroup; folded: b
           <IconButton ref={more} size="sm" label={`More for “${g.label}”`} active={menu} onClick={(e) => (e.stopPropagation(), setMenu(true))}>
             <Ellipsis size={13} />
           </IconButton>
-          <IconButton size="sm" label={`New session in ${g.label}`} onClick={() => startInFolder(g.box!)}>
+          {canAgents && <IconButton size="sm" label={`New session in ${g.label}`} onClick={() => startInFolder(g.box!)}>
             <SquarePen size={13} />
-          </IconButton>
+          </IconButton>}
         </div>
       )}
       <Popover anchor={more} open={menu} onClose={() => setMenu(false)} width={190} align="end">
-        <MenuItem icon={<SquarePen size={14} />} onClick={() => (setMenu(false), startInFolder(g.box!))}>
+        {canAgents && <MenuItem icon={<SquarePen size={14} />} onClick={() => (setMenu(false), startInFolder(g.box!))}>
           New session
-        </MenuItem>
+        </MenuItem>}
         <MenuItem icon={<Pencil size={14} />} onClick={() => (setMenu(false), setRenaming(true))}>
           Rename
         </MenuItem>

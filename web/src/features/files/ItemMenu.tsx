@@ -9,7 +9,7 @@ import { FolderFinder, type FolderChoice } from '../../components/FolderPicker';
 import { MenuBack, MenuItem, MenuSep, Popover, useConfirm, useIsMobile } from '../../components/ui';
 import { dirname, tildify } from '../../lib/format';
 import { canReveal, reveal, revealLabel } from '../../lib/reveal';
-import { useApp } from '../../lib/store';
+import { useApp, useCanUseAgents } from '../../lib/store';
 import { SpaceMark } from '../spaces/parts';
 import { openShare } from '../spaces/ShareHost';
 import { useSpaces } from '../spaces/state';
@@ -74,6 +74,7 @@ export function ItemMenu({
   showFolder?: boolean;
   extra?: ReactNode;
 }) {
+  const canAgents = useCanUseAgents();
   const [sub, setSub] = useState<null | 'move' | 'copy'>(null);
   const [confirm, confirmNode] = useConfirm();
   // Keys to press, where there is a keyboard.
@@ -143,13 +144,15 @@ export function ItemMenu({
               )}
               {showFolder && revealIt}
               {dirOnly ? (
+                canAgents && (
                 <MenuItem icon={<MessageSquarePlus size={14} />} onClick={act(() => newSessionIn(one.path))}>
                   New session in this folder
-                </MenuItem>
+                </MenuItem>)
               ) : (
+                canAgents && (
                 <MenuItem icon={<MessageSquarePlus size={14} />} onClick={act(() => startSession(items))}>
                   {one ? 'Start a session with it' : 'Start a session with them'}
-                </MenuItem>
+                </MenuItem>)
               )}
               {space.entry}
               {dirOnly && (

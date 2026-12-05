@@ -15,7 +15,7 @@ import { api } from '../../lib/api';
 import { activityOf, isWorking } from '../../lib/activity';
 import { basename, compact, tildify, timeAgo, usd } from '../../lib/format';
 import { openProject } from '../../lib/nav';
-import { useApp, useSessions } from '../../lib/store';
+import { useApp, useCanUseAgents, useIsAdmin, useSessions } from '../../lib/store';
 import { LOCALE } from '../../i18n/locale';
 import { tr } from '../../i18n/runtime';
 import { dropInto } from '../files/actions';
@@ -117,8 +117,9 @@ function useDoing(): Map<string, Doing> {
 function useWeeks(spaces: SpaceView[] | null): Map<string, SpaceActivity> | null {
   const [act, setAct] = useState<SpacesActivity | null>(null);
   const count = spaces?.length ?? 0;
+  const admin = useIsAdmin();
   useEffect(() => {
-    if (!count) return;
+    if (!count || !admin) return;
     let alive = true;
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     api<SpacesActivity>(`/api/projects/activity?days=28&tz=${encodeURIComponent(tz)}`).then(
@@ -128,7 +129,7 @@ function useWeeks(spaces: SpaceView[] | null): Map<string, SpaceActivity> | null
     return () => {
       alive = false;
     };
-  }, [count]);
+  }, [count, admin]);
   return useMemo(() => (act ? new Map(act.projects.map((p) => [p.id, p])) : null), [act]);
 }
 
@@ -188,6 +189,7 @@ function foundChip(found: FoundIn[]) {
  * touch screen) New session and its menu show over the band. Files dropped on it go into its folder.
  */
 function ProjectCard({ s, spaces, doing, weeks }: { s: SpaceView; spaces: SpaceView[]; doing?: Doing; weeks?: SpaceActivity }) {
+  const canAgents = useCanUseAgents();
   const home = useApp((x) => x.boot?.home);
   const c = spaceColor(s);
   const group = isGroup(s);
@@ -241,9 +243,9 @@ function ProjectCard({ s, spaces, doing, weeks }: { s: SpaceView; spaces: SpaceV
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
         >
-          <Button size="sm" variant="secondary" icon={<SquarePen size={13} />} onClick={() => startInSpace(s)}>
+          {canAgents && <Button size="sm" variant="secondary" icon={<SquarePen size={13} />} onClick={() => startInSpace(s)}>
             New session
-          </Button>
+          </Button>}
           <SpaceMenu s={s} onOpen={setMenu} />
         </div>
         <div className="absolute right-2 bottom-1.5 flex items-center gap-1.5">

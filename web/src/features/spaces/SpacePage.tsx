@@ -17,7 +17,7 @@ import { Button, cx, Empty, IconButton, inputCls, Segmented, Switch, Tabs, Throb
 import { api, enc, patch } from '../../lib/api';
 import { tildify, timeAgo } from '../../lib/format';
 import { closeProject, go, openProject, openSession, projectHref, type ProjectPart, type ProjectTab } from '../../lib/nav';
-import { toastError, useApp, useSessions } from '../../lib/store';
+import { toastError, useApp, useCanUseAgents, useSessions } from '../../lib/store';
 import { tr, trIn } from '../../i18n/runtime';
 import { AgentsBoard } from '../assistants/AgentsBoard';
 import { AssistantIcon } from '../assistants/icons';
@@ -109,6 +109,7 @@ const memoryTotal = (m: SpaceMemory, view?: SpaceView) => (m.notes ?? 0) + (m.fi
 
 /** Its mark, name and what it is about over a wash of its colour, New session, its menu, and its tabs; on its page the arrow back to all projects before them, in the window Close after them. */
 function Top({ s, view, tab, onTab, memory, page }: { s: Space; view?: SpaceView; tab: SpaceTab; onTab: (t: SpaceTab) => void; memory: SpaceMemory; page?: boolean }) {
+  const canAgents = useCanUseAgents();
   const spaces = useSpaces();
   const home = useApp((x) => x.boot?.home);
   const wide = useMediaQuery('(min-width: 640px)');
@@ -129,9 +130,9 @@ function Top({ s, view, tab, onTab, memory, page }: { s: Space; view?: SpaceView
           </div>
           {s.sync && <SyncBadge s={s} className="mt-0.5 max-w-full" />}
         </div>
-        <Button size="sm" variant="primary" icon={<SquarePen size={14} />} onClick={() => startInSpace(s)} title={tr(`New session in ${s.name}`)} className="max-sm:w-8 max-sm:px-0">
+        {canAgents && <Button size="sm" variant="primary" icon={<SquarePen size={14} />} onClick={() => startInSpace(s)} title={tr(`New session in ${s.name}`)} className="max-sm:w-8 max-sm:px-0">
           <span className="max-sm:hidden">New session</span>
-        </Button>
+        </Button>}
         <SpaceMenu s={s} />
         {!page && (
           <IconButton label="Close" onClick={closeProject}>
@@ -169,6 +170,7 @@ const RECENT = 6;
 
 /** Its sessions, who it is shared with, and what every session in it gets. */
 function OverviewTab({ s, view, keys, memory, onTab }: { s: Space; view?: SpaceView; keys?: string[]; memory: SpaceMemory; onTab: (t: SpaceTab) => void }) {
+  const canAgents = useCanUseAgents();
   const home = useApp((x) => x.boot?.home);
   const byKey = useSessions((x) => x.byKey);
   const spaces = useSpaces();
@@ -221,9 +223,10 @@ function OverviewTab({ s, view, keys, memory, onTab }: { s: Space; view?: SpaceV
                 icon={<MessagesSquare size={19} />}
                 title="No sessions yet"
                 action={
+                  canAgents && (
                   <Button size="sm" variant="primary" icon={<SquarePen size={14} />} onClick={() => startInSpace(s)}>
                     New session
-                  </Button>
+                  </Button>)
                 }
               >
                 A new one works in this project’s folder, with its guidelines, documents and skills.

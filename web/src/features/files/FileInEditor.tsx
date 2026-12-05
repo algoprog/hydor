@@ -21,7 +21,7 @@ import { basename, dirname } from '../../lib/format';
 import { mu } from '../../lib/machine';
 import { filePath, go, useFilePeek } from '../../lib/nav';
 import { canReveal, reveal, revealLabel } from '../../lib/reveal';
-import { toast, useUI } from '../../lib/store';
+import { toast, useCanUseAgents, useUI } from '../../lib/store';
 import { Button, cx, IconButton, MenuItem, MenuSep, Popover, Throbber, useConfirm, useIsMobile } from '../../components/ui';
 import { EDITORS } from '../pages/editors';
 import { openTerminalAt } from '../terminal/TerminalPanel';
@@ -120,6 +120,7 @@ export function FileInEditor({
   /** Given a way to save unsaved changes first (true when there were none, or they are saved). */
   saveFirst?: MutableRefObject<(() => Promise<boolean>) | null>;
 }) {
+  const canAgents = useCanUseAgents();
   const mobile = useIsMobile();
   const kind = editorKindOf(path)!;
   const ext = path.split('.').pop()?.toLowerCase() ?? '';
@@ -407,9 +408,9 @@ export function FileInEditor({
             {fileMenu && (
               <>
                 <MenuSep />
-                <MenuItem icon={<MessageSquarePlus size={14} />} onClick={pick(() => startSession([itemOf(path, false)]))}>
+                {canAgents && <MenuItem icon={<MessageSquarePlus size={14} />} onClick={pick(() => startSession([itemOf(path, false)]))}>
                   Start a session with it
-                </MenuItem>
+                </MenuItem>}
                 {space.entry}
                 <MenuItem icon={<FolderOpen size={14} />} onClick={pick(() => goFolder(dirname(path), path))}>
                   Show in its folder

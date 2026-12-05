@@ -413,7 +413,10 @@ function MyAccount() {
         <div className="space-y-1 px-4 py-3 text-[13px]">
           <div className="text-[12.5px] font-medium text-fg-2">What you can do</div>
           {can.map(([on, label]) => (
-            <div key={label} className={on ? 'text-fg' : 'text-fg-3'}>{on ? '✓' : '–'} {label}</div>
+            <div key={label} className="flex items-center justify-between gap-3">
+              <span className={on ? 'text-fg' : 'text-fg-3'}>{label}</span>
+              <Badge tone={on ? 'ok' : 'neutral'}>{on ? 'Allowed' : 'Not allowed'}</Badge>
+            </div>
           ))}
         </div>
       </Group>
