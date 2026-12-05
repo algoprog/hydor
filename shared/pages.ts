@@ -239,6 +239,8 @@ export type PagesEvent =
   | { what: 'request'; request: PublishRequest }
   /** A page's picture in Pages is ready. */
   | { what: 'thumb'; id: string; thumb: string }
+  /** A page's live room kept a version of it (people editing it together): its header and Versions follow. */
+  | { what: 'saved'; id: string }
   /** A page's comments changed (by an agent's save_page, or in another window). */
   | { what: 'comments'; id: string }
   /** To one session's pages (and a save's page, open in an editor): a draft grew by `text`, which goes at `from` (0 with the whole text so far starts it over). */

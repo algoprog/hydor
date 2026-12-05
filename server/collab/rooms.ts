@@ -222,6 +222,8 @@ export class CollabHub {
   private seqs = new Map<string, Map<string, { seq: number; at: number }>>();
   /** Each page's stretch of live editing: its saves fold into one version until it ends (after burstMs, or Save). */
   private bursts = new Map<string, { id: string; started: number }>();
+  /** Told of each save a room made of its page (server/pages/index.ts tells the browsers, whose header and Versions follow). */
+  private savedSubs = new Set<(roomId: string) => void>();
   /** This server's run: a browser that comes back to another run cannot trust what it was told of its batches. */
   readonly epoch = crypto.randomBytes(6).toString('hex');
 
@@ -537,6 +539,12 @@ export class CollabHub {
     return `live:${key}:${b.id}`;
   }
 
+  /** `cb` hears each time a room kept its page (a page's or a LaTeX file's): the room's id. */
+  onSaved(cb: (roomId: string) => void): () => void {
+    this.savedSubs.add(cb);
+    return () => this.savedSubs.delete(cb);
+  }
+
   private async saveOnce(room: RoomState): Promise<boolean> {
     const rev = room.rev;
     const gen = room.extGen;
@@ -566,6 +574,11 @@ export class CollabHub {
         this.scheduleFlush(room);
       }
       return false;
+    }
+    for (const cb of this.savedSubs) {
+      try {
+        cb(room.room);
+      } catch {}
     }
     if (room.extGen === gen) {
       if (text !== undefined) room.persistedText = text;

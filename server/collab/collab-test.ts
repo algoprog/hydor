@@ -535,6 +535,8 @@ eq(parseRoomId('bad:id'), null, 'parseRoomId rejects unknown prefix');
   const page = createPage(db, { title: 'Live doc', kind: 'doc', model: { blocks: [{ type: 'p', runs: [{ t: 'Start' }] }] }, by: 'made' });
   const startModel = pageModel(db, page.id) as any;
   const n0 = versionsOf(db, page.id).length;
+  const heard: string[] = [];
+  hub.onSaved((room) => heard.push(room));
   const s = new MockSocket(0);
   const c = new SimModelClient('pc', s, startModel);
   await hub.attachSocket(s, `page:${page.id}`, { name: 'Ada', role: 'edit', clientId: 'pc' }, io.loader, io.saver);
@@ -547,6 +549,7 @@ eq(parseRoomId('bad:id'), null, 'parseRoomId rejects unknown prefix');
   eq(vs.length, n0 + 1, 'autosave: one version for the stretch of editing');
   ok((vs[0].steps ?? 1) >= 2 && vs[0].by === 'edit', 'its saves folded into it');
   eq((pageModel(db, page.id) as any).blocks[0].runs.map((r: any) => r.t).join(''), 'Start word0 word1 word2 word3', 'the version has every word');
+  ok(heard.length >= 2 && heard.every((r) => r === `page:${page.id}`), "each of the room's saves is told (the page's header and Versions follow)");
   // Save: kept at once, and the next changes make a new version.
   c.edit((m) => (m.blocks[0].runs = [{ t: m.blocks[0].runs[0].t + ' saved' }]));
   await wait(20);

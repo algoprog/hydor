@@ -551,10 +551,17 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
     if (!doc || dirtyRef.current) return;
     // The document it opened with: nothing to start again (its files' editors, and their rooms, are being made).
     if (doc.model === live.current) return;
-    // A version the files' live rooms kept meanwhile (nothing else changed): those rooms have its text already.
-    if (live.current && liveFilesRef.current.length && sameBeside(doc.model, live.current, liveFilesRef.current)) {
-      setSaved(live.current);
-      return;
+    // A version the files' live rooms kept meanwhile (only words changed, here or in files not open here): the files
+    // open here have theirs (their rooms keep them in step); the others' words are taken as the version has them.
+    const cur = live.current;
+    if (cur && liveFilesRef.current.length) {
+      const names = [TEX_MAIN, ...new Set([...cur.files, ...doc.model.files].map((f) => f.name))];
+      if (sameBeside(doc.model, cur, names)) {
+        const next = names.filter((n) => !codes.current.has(n)).reduce((d, n) => withText(d, n, textIn(doc.model, n)), cur);
+        if (next !== cur) setM(next);
+        setSaved(next);
+        return;
+      }
     }
     const shown = codes.current.get(file);
     keepPlace.current = shown ? { file, line: shown.topLine() } : null;

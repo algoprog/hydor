@@ -146,6 +146,8 @@ import { originListed } from '../origins.ts';
 export { MAX_PAGE } from './store.ts';
 
 const tell = (d: Deps, data: PagesEvent) => d.broadcast({ t: 'feature', id: 'pages', data });
+/** The pages' hearing of their live rooms' saves (one at a time: the routes may be set up again, in tests). */
+let offRoomSaves: (() => void) | null = null;
 
 /**
  * A picture from the web, through this server, kept a while (GET /api/pages/picture): also what a board shared at a
@@ -1002,6 +1004,13 @@ function routes(d: Deps) {
   const P = (req: FastifyRequest) => req.params as Record<string, string>;
   const B = (req: FastifyRequest) => (req.body ?? {}) as Record<string, unknown>;
   const key = (v: unknown) => (typeof v === 'string' && v ? v.slice(0, 300) : undefined);
+  // A page's live room kept a version (server/collab): the browsers with it open load its header and Versions again
+  // (only the page's: the lists of pages need not follow each autosave).
+  offRoomSaves?.();
+  offRoomSaves = collabHub.onSaved((roomId) => {
+    const m = /^(?:page|tex):([^:]+)/.exec(roomId);
+    if (m) tell(d, { what: 'saved', id: m[1] });
+  });
   const changed = (id: string) => {
     tell(d, { what: 'pages' });
     refreshThumbs(d, [id]);

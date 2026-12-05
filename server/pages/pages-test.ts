@@ -26,6 +26,8 @@ import { takeEdits } from './edits.ts';
 import { describeNow } from './describe.ts';
 import { pages } from './index.ts';
 import { addVersion } from './store.ts';
+import { collabHub, createDefaultRoomIO } from '../collab/index.ts';
+import type { CollabSocket } from '../collab/rooms.ts';
 
 if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
   console.error('Run with DATA_DIR=/tmp/… so nothing touches real data.');
@@ -430,6 +432,26 @@ let privPath = '';
   ok(r.statusCode === 200 && r.json().page.version === 6, 'a change over versions kept by live editing is saved, without asking');
   addVersion(db, id, { html: '<p>an agent’s</p>', by: 'agent', turn: 'claude:s9:1' });
   ok((await req('POST', `/api/pages/${id}/versions`, { html: '<p>mine</p>', base: 6 })).statusCode === 409, 'one over another version is still asked about');
+  // A page's live room keeps a version: the browsers with it open hear it (its header and Versions follow).
+  {
+    const together = await req('POST', '/api/pages', { kind: 'doc', title: 'Edited together' });
+    const id = together.json().page.id as string;
+    collabHub.init(db);
+    const io = createDefaultRoomIO(db);
+    const on: Record<string, ((d: unknown) => void)[]> = {};
+    const sock = { readyState: 1, send: () => {}, close: () => {}, on: (e: string, f: (d: unknown) => void) => void (on[e] ??= []).push(f) };
+    await collabHub.attachSocket(sock as unknown as CollabSocket, `page:${id}`, { name: 'Ada', role: 'edit', clientId: 'pt' }, io.loader, io.saver);
+    const before = events.length;
+    const say = (m: unknown) => on.message?.forEach((f) => f(JSON.stringify(m)));
+    const blocks = (collabHub.getRoom(`page:${id}`)!.model as { blocks: { id: string }[] }).blocks;
+    say({ t: 'model-patch', baseRev: 0, clientId: 'pt', seq: 1, patch: [{ o: 'set', p: ['blocks', { id: blocks[0].id }, 'runs'], v: [{ t: 'Typed together' }] }] });
+    say({ t: 'save', req: 1 });
+    await new Promise((r) => setTimeout(r, 100));
+    const told = events.slice(before).filter((e) => e.t === 'feature' && e.id === 'pages').map((e) => e.data);
+    ok(told.some((e) => e.what === 'saved' && e.id === id), "a room's save of a page is told to the browsers, by the page's id");
+    ok(!told.some((e) => e.what === 'pages'), 'and only it (the lists of pages do not reload for each autosave)');
+    on.close?.forEach((f) => f(undefined));
+  }
   // A page shown in the conversation, kept with the user's changes.
   r = await req('POST', '/api/pages', { title: 'Options', html: '<!doctype html>\n<h1>A or B</h1>\n', sessionKey: 'claude:s3', item: 'toolu_1', edited: '<!doctype html>\n<h1>A or C</h1>\n' });
   const kept = r.json().page;

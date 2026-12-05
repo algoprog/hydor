@@ -30,7 +30,7 @@ import {
   Trash2,
   UserPlus,
 } from 'lucide-react';
-import { VERSION_LIMITS, type PageDataEntry, type PageInfo, type PageVersion } from '@shared/pages';
+import { VERSION_LIMITS, type PageDataEntry, type PageInfo, type PagesEvent, type PageVersion } from '@shared/pages';
 import type { Deck } from '@shared/slides';
 import { api, del, enc, patch, post } from '../../lib/api';
 import { ago, bytes } from '../../lib/format';
@@ -329,7 +329,11 @@ function PageView({ id }: { id: string }) {
     setPart(null);
     void load();
   }, [id]);
-  useFeatureEvent('pages', ({ data: e }) => (e as { what?: string })?.what === 'pages' && load());
+  // Pages changed; or this page's live room kept a version (people editing it together): its header and Versions follow.
+  useFeatureEvent('pages', ({ data: e }) => {
+    const w = e as PagesEvent | undefined;
+    if (w?.what === 'pages' || (w?.what === 'saved' && w.id === id)) void load();
+  });
   const store = useMemo(() => (old ? previewStore(id) : pageStore(id)), [id, old]);
   // A template's screen works here as on its template's page: window.hydor.app, for that template.
   const [screenOf, setScreenOf] = useState<AppBridge | undefined>();
