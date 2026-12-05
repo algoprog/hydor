@@ -174,7 +174,52 @@ export function diffText(a: string, b: string): TextChanges {
   return diffSeq(a.length, b.length, (i, j) => a.charCodeAt(i) === b.charCodeAt(j)).map((h) => ({ from: h.a0, to: h.a1, insert: b.slice(h.b0, h.b1) }));
 }
 
-/** Whether a string's change is merged character by character (words) or set whole (ids, colours, addresses, short tokens). */
+// ---- which strings are merged as text: by the field first, by what they hold only for fields in neither list ---------
+
+/**
+ * Fields people type in together, merged as text whatever they hold (two people typing in one label or in the speaker
+ * notes at once both keep their words): slides' notes, diagram items' text and their ends' (fromText, toText), notes,
+ * captions, alt text, titles. The kinds share these names (shared/slides.ts, diagram.ts, docs.ts, comments.ts).
+ */
+const TEXT_FIELDS = new Set(['notes', 'text', 'fromText', 'toText', 'note', 'caption', 'alt', 'title']);
+/**
+ * Fields set whole, the last one written winning, whatever they hold: ids and references, colours, kinds and other
+ * values from a list, fonts, addresses, styles, a formula's source, labels and bookmarks.
+ */
+const SET_FIELDS = new Set([
+  'id', 'parent', 'group', 'el', 'key', 'page', 'sheet', 'range', 'cell', 'source', 'bm', 'label',
+  'color', 'fill', 'fill2', 'stroke', 'line', 'gradient', 'background', 'bg', 'fg', 'head', 'muted', 'accent', 'accentFg', 'soft', 'tint', 'hl', 'headColor',
+  'font', 'headFont', 'src', 'link', 'href', 'url', 'icon', 'kind', 'type', 'shape', 'style', 'align', 'valign', 'ph', 'lang',
+  'mask', 'frame', 'hover', 'cap', 'side', 'dir', 'ratio', 'fmt', 'f', 'v', 'tex', 'a', 'b',
+]);
+/** Containers whose values are all set whole: a sheet's cells (an input or a formula merged as text would be garbage). */
+const SET_UNDER = new Set(['cells']);
+/** Lists whose strings are each merged as text: a diagram item's rows, a slide table's cells. */
+const TEXT_LISTS = new Set(['rows']);
+
+/** Whether a string at `path` changes as text (merged) or is set whole (the last writer wins). */
+export function textField(path: Path, a: string, b: string): boolean {
+  const key = path[path.length - 1];
+  if (path.some((s) => typeof s === 'string' && SET_UNDER.has(s))) return false;
+  if (typeof key === 'string') {
+    if (SET_FIELDS.has(key)) return false;
+    if (TEXT_FIELDS.has(key)) return true;
+    // A diagram page's name.
+    if (key === 'name' && path.length === 3 && path[0] === 'pages') return true;
+  } else {
+    // A string in a list: merged when the list is one people type in (at any depth: a table's rows of cells).
+    for (let i = path.length - 2; i >= 0; i--) {
+      const s = path[i];
+      if (typeof s === 'string') {
+        if (TEXT_LISTS.has(s)) return true;
+        break;
+      }
+    }
+  }
+  return isProse(a, b);
+}
+
+/** For fields in neither list: whether a string's change is merged character by character (words) or set whole (ids, colours, addresses, short tokens). */
 export function isProse(a: string, b: string): boolean {
   const tokenish = (s: string) => /^(data|https?|blob|naget-asset|file|mailto|tel):/i.test(s) || (s.length > 24 && /^[A-Za-z0-9+/=_.-]+$/.test(s));
   if (tokenish(a) || tokenish(b)) return false;
@@ -477,6 +522,7 @@ function isIdArray(v: unknown[]): boolean {
 }
 
 const structured = (v: unknown[]) => v.every((x) => typeof x === 'object' && x !== null);
+const strings = (v: unknown[]) => v.every((x) => typeof x === 'string');
 
 /** The patch that makes `next` of `base`: applyPatch(base, diffModel(base, next)) equals next (runs as their characters and looks). */
 export function diffModel(base: unknown, next: unknown): Patch {
@@ -507,7 +553,8 @@ function diffValue(a: unknown, b: unknown, p: Path, out: Patch) {
       diffList(a as Obj[], b as Obj[], p, out);
       return;
     }
-    if (a.length === b.length && structured(a) && structured(b)) {
+    // The same length: item by item (objects and lists, and strings, each by its field's rule).
+    if (a.length === b.length && ((structured(a) && structured(b)) || (strings(a) && strings(b)))) {
       for (let i = 0; i < a.length; i++) diffValue(a[i], b[i], [...p, i], out);
       return;
     }
@@ -515,7 +562,7 @@ function diffValue(a: unknown, b: unknown, p: Path, out: Patch) {
     return;
   }
   if (typeof a === 'string' && typeof b === 'string') {
-    if (isProse(a, b)) {
+    if (textField(p, a, b)) {
       const c = diffText(a, b);
       if (c.length) out.push({ o: 'text', p, c });
     } else out.push({ o: 'set', p, v: b });

@@ -14,6 +14,7 @@ import {
   diffRich,
   diffText,
   isProse,
+  textField,
   mapOffset,
   modelHash,
   rebase,
@@ -90,6 +91,47 @@ function merge(base: unknown, a: unknown, b: unknown, label: string): Any {
   ok(!isProse('a8f7c6d5e4b3a2918f7e6d5c4b3a2910', 'a8f7c6d5e4b3a2918f7e6d5c4b3a2911'), 'a long id: set');
   const p = diffModel({ color: '#ff0000', text: 'The quick fox' }, { color: '#00ff00', text: 'The quick brown fox' });
   eq(p.map((o) => o.o).sort(), ['set', 'text'], 'colour set, words as text');
+}
+
+// ---- strings: the field decides first (people typing at once in one field both keep their words) ---------------------------
+{
+  const deck = { slides: [{ id: 's1', notes: 'n', els: [{ id: 't', type: 'table', rows: [['Name', 'Age'], ['Ann', '30']] }] }] };
+  const a = clone(deck);
+  a.slides[0].notes = 'nAAAAAA';
+  const b = clone(deck);
+  b.slides[0].notes = 'nBBBBBB';
+  const m = merge(deck, a, b, 'speaker notes typed at once');
+  ok(m.slides[0].notes.includes('AAAAAA') && m.slides[0].notes.includes('BBBBBB') && m.slides[0].notes.length === 13, `speaker notes: both people's words kept (${m.slides[0].notes})`);
+  const ta = clone(deck);
+  ta.slides[0].els[0].rows[1][0] = 'Anna';
+  const tb = clone(deck);
+  tb.slides[0].els[0].rows[1][0] = 'Ann B';
+  tb.slides[0].els[0].rows[1][1] = '31';
+  const tm = merge(deck, ta, tb, 'a slide table');
+  eq(tm.slides[0].els[0].rows[1], ['Anna B', '31'], "a slide table's cells: each merged as text");
+  const dia = { pages: [{ id: 'g1', name: 'P', items: [{ id: 'x', text: '', rows: ['+ id', '+ name'] }] }] };
+  const da = clone(dia);
+  da.pages[0].items[0].text = 'X1';
+  da.pages[0].items[0].rows[0] = '+ id: int';
+  da.pages[0].name = 'P1';
+  const db = clone(dia);
+  db.pages[0].items[0].text = 'Y2';
+  db.pages[0].items[0].rows[1] = '+ name: str';
+  db.pages[0].name = 'P2';
+  const dm = merge(dia, da, db, 'a diagram label typed at once');
+  ok(['X1Y2', 'Y2X1'].includes(dm.pages[0].items[0].text), `a diagram label: both kept (${dm.pages[0].items[0].text})`);
+  eq(dm.pages[0].items[0].rows, ['+ id: int', '+ name: str'], "a diagram item's rows: each merged");
+  ok(['P12', 'P21'].includes(dm.pages[0].name), `a diagram page's name: merged (${dm.pages[0].name})`);
+  const wb = { sheets: [{ id: 's1', name: 'One', cells: { A1: { v: 'hello world' }, B1: { f: '=A1&" there"' } } }] };
+  const wa = clone(wb);
+  wa.sheets[0].cells.A1.v = 'hello big world';
+  wa.sheets[0].cells.B1.f = '=A1&" here and there"';
+  const wbb = clone(wb);
+  wbb.sheets[0].cells.A1.v = 'hello small world';
+  wbb.sheets[0].cells.B1.f = '=UPPER(A1)';
+  const wm = merge(wb, wa, wbb, 'a cell typed at once');
+  eq([wm.sheets[0].cells.A1.v, wm.sheets[0].cells.B1.f], ['hello small world', '=UPPER(A1)'], "a sheet's cells: the last input wins whole (no merged formula)");
+  ok(!textField(['slides', { id: 's1' }, 'els', { id: 'e' }, 'color'], 'red and blue', 'red and green') && textField(['x', 'title'], 'a', 'b'), 'a colour is set even with spaces; a title is text even when short');
 }
 
 // ---- two people typing in the same paragraph --------------------------------------------------------------------------
