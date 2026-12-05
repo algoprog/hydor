@@ -23,10 +23,12 @@ const doc = (blocks: Block[]): Doc => ({ v: 1, page: { size: 'a4', margin: 25 },
 const text = (d: Doc, id: string) => (d.blocks.find((b) => b.id === id) as { runs: { t: string }[] }).runs.map((r) => r.t).join('');
 
 // What the channel's mapOffset says for a change that puts `ins` characters at `at` in the paragraph `id`.
+const same_ = (p: LivePath): LivePath | null => p;
 const insertion = (id: string, at: number, ins: number) => ({
+  mapPath: same_,
   mapOffset: (p: LivePath, o: number) => ((p[1] as { id: string })?.id === id && p[2] === 'runs' ? (o > at ? o + ins : o) : o),
 });
-const removal = (gone: string[]) => ({ mapOffset: (p: LivePath, o: number) => (gone.includes((p[1] as { id: string })?.id) ? -1 : o) });
+const removal = (gone: string[]) => ({ mapPath: same_, mapOffset: (p: LivePath, o: number) => (gone.includes((p[1] as { id: string })?.id) ? -1 : o) });
 
 // ---- paths -----------------------------------------------------------------------------------------------------------
 same(runsPath({ b: 'a', o: 3 }), ['blocks', { id: 'a' }, 'runs'], 'a paragraph’s words');
@@ -42,7 +44,7 @@ same(runsPath({ b: 't', c: [1, 2], o: 0 }), ['blocks', { id: 't' }, 'rows', 1, 2
   same(mapPos({ b: 'b', o: 3 }, old, next, insertion('a', 2, 4)), { b: 'b', o: 3 }, 'a caret in another block stays');
   // Its words got shorter than the offset: clamped.
   const short = doc([para('a', 'hi'), para('b', 'second'), para('c', 'third')]);
-  same(mapPos({ b: 'a', o: 9 }, old, short, { mapOffset: (_p, o) => o }), { b: 'a', o: 2 }, 'a caret past the end of the words goes to the end');
+  same(mapPos({ b: 'a', o: 9 }, old, short, { mapPath: same_, mapOffset: (_p, o) => o }), { b: 'a', o: 2 }, 'a caret past the end of the words goes to the end');
   // Its block went: the end of the one before, else the start of the one after.
   const gone = doc([para('a', 'hello world'), para('c', 'third')]);
   same(mapPos({ b: 'b', o: 3 }, old, gone, removal(['b'])), { b: 'a', o: 11 }, 'a caret in a removed block: the end of the one before');
@@ -63,13 +65,25 @@ same(runsPath({ b: 't', c: [1, 2], o: 0 }), ['blocks', { id: 't' }, 'rows', 1, 2
   const old = doc([table('t', [['one', 'two'], ['three', 'four']])]);
   const mapOffset = (p: LivePath, o: number) => (p.length === 6 && p[3] === 1 && p[4] === 0 ? o + 2 : o);
   const next = doc([table('t', [['one', 'two'], ['xxthree', 'four']])]);
-  same(mapPos({ b: 't', c: [1, 0], o: 3 }, old, next, { mapOffset }), { b: 't', c: [1, 0], o: 5 }, 'a caret in a table cell, mapped by the cell’s path');
+  same(mapPos({ b: 't', c: [1, 0], o: 3 }, old, next, { mapPath: same_, mapOffset }), { b: 't', c: [1, 0], o: 5 }, 'a caret in a table cell, mapped by the cell’s path');
+  // A row put in above the caret's row (the channel's mapPath moves its index by one); the offset is of the original path.
+  const rowIn = doc([table('t', [['one', 'two'], ['new', 'row'], ['three', 'four']])]);
+  const mapPath = (p: LivePath): LivePath | null => (p[2] === 'rows' && typeof p[3] === 'number' && p[3] >= 1 ? [p[0], p[1], p[2], p[3] + 1, ...p.slice(4)] : p);
+  const orig: LivePath[] = [];
+  const inRow = { mapPath, mapOffset: (p: LivePath, o: number) => (orig.push(p), o) };
+  same(mapPos({ b: 't', c: [1, 1], o: 2 }, old, rowIn, inRow), { b: 't', c: [2, 1], o: 2 }, 'a row put in above: the caret’s row is one more');
+  same(orig[0], ['blocks', { id: 't' }, 'rows', 1, 1, 'runs'], 'and its offset is mapped on the original path');
+  same(mapPos({ b: 't', c: [0, 1], o: 1 }, old, rowIn, inRow), { b: 't', c: [0, 1], o: 1 }, 'a row below: the caret stays');
+  same(mapSelection({ block: 't', offset: 1, cell: [1, 0], focusBlock: 't', focusOffset: 2, focusCell: [1, 1] }, old, rowIn, inRow), { block: 't', offset: 1, cell: [2, 0], focusBlock: 't', focusOffset: 2, focusCell: [2, 1] }, 'another’s cells move with the rows too');
+  // A row taken out (mapPath says null): the table's start.
+  const gone = doc([table('t', [['one', 'two']])]);
+  same(mapPos({ b: 't', c: [1, 1], o: 2 }, old, gone, { mapPath: (p) => (p[3] === 1 ? null : p), mapOffset: (_p, o) => o }), { b: 't', c: [0, 0], o: 0 }, 'its row taken out: the table’s start');
   const rowGone = doc([table('t', [['one', 'two']])]);
-  const p = mapPos({ b: 't', c: [1, 1], o: 2 }, old, rowGone, { mapOffset: (_p, o) => o });
+  const p = mapPos({ b: 't', c: [1, 1], o: 2 }, old, rowGone, { mapPath: same_, mapOffset: (_p, o) => o });
   same(p, { b: 't', c: [0, 0], o: 0 }, 'a cell that went: the table’s start');
   // The block is no longer one with words (a table now a paragraph).
   const turned = doc([para('t', 'plain')]);
-  same(mapPos({ b: 't', c: [0, 0], o: 1 }, old, turned, { mapOffset: (_p, o) => o }), { b: 't', o: 0 }, 'a table made a paragraph: its start');
+  same(mapPos({ b: 't', c: [0, 0], o: 1 }, old, turned, { mapPath: same_, mapOffset: (_p, o) => o }), { b: 't', o: 0 }, 'a table made a paragraph: its start');
 }
 
 // ---- the selection as it is told -------------------------------------------------------------------------------------

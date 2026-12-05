@@ -32,13 +32,23 @@ export function nearestLeft(old: Doc, next: Doc, id: string): Pos {
 }
 
 /** A place in the document before a change of another's, as it is in the document after it. */
-export function mapPos(p: Pos, old: Doc, next: Doc, info: Pick<RemoteInfo, 'mapOffset'>): Pos {
+export function mapPos(p: Pos, old: Doc, next: Doc, info: Pick<RemoteInfo, 'mapOffset' | 'mapPath'>): Pos {
   if (!ops.blockOf(next, p.b)) return nearestLeft(old, next, p.b);
+  // A caret is (mapPath, mapOffset): a table cell's row and column move with the rows and cells put in or taken out before it.
+  let c = p.c;
+  if (c) {
+    const to = info.mapPath(runsPath(p));
+    const r = to && to[3];
+    const k = to && to[4];
+    if (typeof r !== 'number' || typeof k !== 'number') return ops.nearPos(next, ops.indexOf(next, p.b));
+    c = [r, k];
+  }
   const o = info.mapOffset(runsPath(p), p.o);
-  const runs = ops.boxRuns(next, p.b, p.c);
+  const at: Pos = c ? { ...p, c } : p;
+  const runs = ops.boxRuns(next, at.b, at.c);
   // Its block is there but not those words (a cell that went, a paragraph made a picture): the block's own start.
   if (!runs) return ops.nearPos(next, ops.indexOf(next, p.b));
-  return { ...p, o: o < 0 ? 0 : Math.min(o, ops.lenOf(runs)) };
+  return { ...at, o: o < 0 ? 0 : Math.min(o, ops.lenOf(runs)) };
 }
 
 /** What others are told of where this browser is: a place and, for a stretch of words, where it ends. */
@@ -81,7 +91,7 @@ export function parseSelection(x: unknown): { a: Pos; f: Pos; picked: boolean } 
 }
 
 /** Another's selection (their editor's JSON) through a change, so it stays where their words are until their editor says otherwise. */
-export function mapSelection(x: unknown, old: Doc, next: Doc, info: Pick<RemoteInfo, 'mapOffset'>): unknown {
+export function mapSelection(x: unknown, old: Doc, next: Doc, info: Pick<RemoteInfo, 'mapOffset' | 'mapPath'>): unknown {
   const s = parseSelection(x);
   if (!s || s.picked) return x;
   return selectionJson({ a: mapPos(s.a, old, next, info), f: mapPos(s.f, old, next, info) });
