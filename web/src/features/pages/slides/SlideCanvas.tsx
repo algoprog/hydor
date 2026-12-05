@@ -46,7 +46,7 @@ export interface CanvasHandle {
    * Others changed the words being typed in: the part as it now is is drawn in the box, the caret and the selection kept
    * where they were in the words (`map` says where a place, as paragraph and offset, is now: -1 for gone).
    */
-  rewriteWords(next: TextProps, map: (para: number, offset: number) => number): void;
+  rewriteWords(next: TextProps, map: (para: number, offset: number) => { para: number; offset: number } | null): void;
   /** Leaves changing words in place without keeping them (the part is gone). */
   dropEditing(): void;
 }
@@ -785,7 +785,7 @@ export const SlideCanvas = forwardRef<
     const f = placeOf(box, s.focusNode, s.focusOffset);
     return a && f ? { a, f } : null;
   };
-  const rewriteWords = (next: TextProps, map: (para: number, offset: number) => number) => {
+  const rewriteWords = (next: TextProps, map: (para: number, offset: number) => { para: number; offset: number } | null) => {
     const box = editBox();
     const node = box?.closest<HTMLElement>('.ns-el');
     if (!box || !node || !editing) return;
@@ -797,10 +797,11 @@ export const SlideCanvas = forwardRef<
     const paras = Array.from(box.querySelectorAll(':scope > .ns-p'));
     if (!paras.length) return;
     const at = (pl: { p: number; at: number }) => {
+      // Its paragraph may have moved (others split or joined paragraphs above it); gone: the end of the paragraph at its index.
       const m = map(pl.p, pl.at);
-      const p = Math.min(pl.p, paras.length - 1);
+      const p = Math.max(0, Math.min(m ? m.para : pl.p, paras.length - 1));
       const len = (paras[p].textContent ?? '').replace(ZW, '').length;
-      return pointIn(paras[p], m < 0 ? len : Math.min(m, len));
+      return pointIn(paras[p], !m || m.offset < 0 ? len : Math.min(m.offset, len));
     };
     const a = at(was.a);
     const f = at(was.f);

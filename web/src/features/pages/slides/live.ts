@@ -2,7 +2,7 @@
 // do to this editor's undo history and to what is picked, and how each person's place in the deck is told and read. The
 // editor (SlidesEditor.tsx) calls these when a remote change arrives, and the canvas and the slide list draw what they give.
 import type { Deck, El, Slide } from '@shared/slides';
-import type { LivePeer, LivePath } from '../../../lib/live-channel';
+import type { LivePeer, LivePath, RemoteInfo } from '../../../lib/live-channel';
 import { findEl, moveSlide, moveSlides, pathTo, type History } from './ops';
 
 /** Where this browser is in the deck, as told to the others (`LiveChannel.select`): the slide by its id, the parts picked, the caret in a text part's words. */
@@ -71,6 +71,15 @@ export function elPath(deck: Deck, slideId: string, elId: string): LivePath | nu
 
 /** The runs of a paragraph of a text part, as a path (counted in characters of their words). */
 export const runsPath = (el: LivePath, para: number): LivePath => [...el, 'paras', para, 'runs'];
+
+/** Where a caret in a text part is after a change: its paragraph moves with paragraphs put in or taken out before it (`mapPath`), then its offset (`mapOffset` on the path it was at). null: its paragraph is gone. */
+export function mapCaret(info: Pick<RemoteInfo, 'mapPath' | 'mapOffset'>, el: LivePath, para: number, offset: number): { para: number; offset: number } | null {
+  const was = runsPath(el, para);
+  const to = info.mapPath(was);
+  const i = to ? to[to.length - 2] : undefined;
+  if (typeof i !== 'number') return null;
+  return { para: i, offset: info.mapOffset(was, offset) };
+}
 
 /** Where the slide on view is after a change that may have added, moved or removed slides: the same slide, else the nearest one that is left. */
 export function followIndex(prev: Deck, next: Deck, cur: number): number {

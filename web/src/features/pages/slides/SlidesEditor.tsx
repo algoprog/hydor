@@ -128,7 +128,7 @@ import {
 } from './ops';
 import type { AskScope, ModelDoc, ModelEditorProps } from '../kinds';
 import type { LivePath, RemoteInfo } from '../../../lib/live-channel';
-import { elPath, followIndex, initials, keepPicks, moveSlideById, moveSlidesById, patchHistory, presences, runsPath, selectionOf, type Presence } from './live';
+import { elPath, followIndex, initials, keepPicks, mapCaret, moveSlideById, moveSlidesById, patchHistory, presences, selectionOf, type Presence } from './live';
 import { tr, trIn } from '../../../i18n/runtime';
 import { Presenter, Slideshow } from './Present';
 import { presentMoreMenu, PresentMoreItems, ShowAs, type ShowHow } from './PresentMore';
@@ -601,7 +601,7 @@ export function SlidesEditor({
         const part = theirs && findEl(theirs.slides.find((x) => x.id === slideId)?.els ?? [], eid);
         if (part && (part.type === 'text' || part.type === 'shape') && JSON.stringify(part.paras) !== JSON.stringify(got.paras)) {
           // Their words in the same part: drawn in the box, the caret where it was in the words, and the part as it is now is the one Undo goes back to.
-          canvas.current?.rewriteWords(part as TextProps, (p, off) => info.mapOffset(runsPath(path, p), off));
+          canvas.current?.rewriteWords(part as TextProps, (p, off) => mapCaret(info, path, p, off));
           next = setEls(next, next.slides.findIndex((x) => x.id === slideId), [eid], (e) => ({ ...e, paras: part.paras }) as El);
         }
       }

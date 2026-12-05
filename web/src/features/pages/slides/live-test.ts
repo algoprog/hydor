@@ -3,7 +3,7 @@
 //   OUTDIR=dist/dev node scripts/build-server.mjs web/src/features/pages/slides/live-test.ts && node dist/dev/live-test.js
 import type { Deck, El } from '@shared/slides';
 import type { LivePeer } from '../../../lib/live-channel';
-import { elPath, followIndex, initials, keepPicks, moveSlideById, moveSlidesById, patchHistory, presences, readSelection, runsPath, selectionOf } from './live';
+import { elPath, followIndex, initials, keepPicks, mapCaret, moveSlideById, moveSlidesById, patchHistory, presences, readSelection, runsPath, selectionOf } from './live';
 import type { History } from './ops';
 
 let failed = 0;
@@ -88,6 +88,21 @@ const ids = (d: Deck) => d.slides.map((s) => s.id).join('');
   ok(moveSlideById(d, 'a', 'gone') === d && moveSlideById(d, 'gone', 'a') === d, 'a slide that is gone: nothing moves');
   ok(ids(moveSlidesById(d, ['a', 'b', 'zz'], 'd')) === 'cdab', 'slides picked together, those gone left out');
   ok(moveSlidesById(d, ['a'], 'gone') === d, 'target gone: nothing moves');
+}
+
+// ---- carets ------------------------------------------------------------------------------------------------------------
+{
+  const d = deckOf({ id: 's1', els: [box('a')] });
+  const el = elPath(d, 's1', 'a')!;
+  const at = (p: unknown) => JSON.stringify(p);
+  // A paragraph split above the caret's (paragraph 2): the caret's index is one more; its offset follows the same way.
+  const split = {
+    mapPath: (p: (string | number | { id: string })[]) => (p[p.length - 2] === 2 ? [...p.slice(0, -2), 3, 'runs'] : p),
+    mapOffset: (_p: unknown, o: number) => o + 4,
+  };
+  ok(at(mapCaret(split, el, 2, 5)) === '{"para":3,"offset":9}', 'a paragraph split above: the caret’s paragraph moves one down, the offset by mapOffset');
+  ok(at(mapCaret({ mapPath: (p) => p, mapOffset: (_p, o) => o }, el, 1, 3)) === '{"para":1,"offset":3}', 'nothing moved: where it was');
+  ok(mapCaret({ mapPath: () => null, mapOffset: () => -1 }, el, 0, 2) === null, 'its paragraph taken out: none');
 }
 
 // ---- who is where --------------------------------------------------------------------------------------------------------
