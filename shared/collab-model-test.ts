@@ -261,6 +261,34 @@ function merge(base: unknown, a: unknown, b: unknown, label: string): Any {
   ok(!touched(diffModel(base, { ...base, title: 'long title here' }), path), 'not touched');
 }
 
+// ---- touched, on the paths the editors ask about -----------------------------------------------------------------------------
+{
+  const wb = { sheets: [{ id: 's1', name: 'One', cells: { A1: { v: 1 } } }, { id: 's2', name: 'Two', cells: {} }], names: ['a', 'b'] };
+  const cells = ['sheets', { id: 's1' }, 'cells'];
+  const cell = clone(wb);
+  cell.sheets[0].cells = { A1: { v: 2 } };
+  ok(touched(diffModel(wb, cell), cells), "touched: a sheet's cells, by a cell");
+  const other = clone(wb);
+  (other.sheets[1].cells as Any).B2 = { v: 3 };
+  ok(!touched(diffModel(wb, other), cells), "not touched: another sheet's cells");
+  const named = clone(wb);
+  named.names[1] = 'c';
+  ok(touched(diffModel(wb, named), ['names']) && !touched(diffModel(wb, named), cells), 'touched: a list by index, and only it');
+  ok(touched([{ o: 'set', p: ['sheets'], v: [] }], cells), 'touched: an ancestor replaced');
+  ok(touched([{ o: 'rm', p: ['sheets'], id: 's1', from: null }], cells), 'touched: the sheet taken away');
+  const d = { pages: [{ id: 'g1', items: [{ id: 'a', text: 'Box one' }, { id: 'b', text: 'Box two' }] }] };
+  const item = ['pages', { id: 'g1' }, 'items', { id: 'a' }];
+  const moved = clone(d);
+  moved.pages[0].items.reverse();
+  const mv = diffModel(d, moved);
+  ok(mv.some((o) => o.o === 'mv') && !touched(mv, item) && touched(mv, ['pages', { id: 'g1' }, 'items']), 'a move: the list is touched, not the item moved');
+  const typed = clone(d);
+  typed.pages[0].items[0].text = 'Box one, and more';
+  const tp = diffModel(d, typed);
+  ok(touched(tp, item) && !touched(tp, ['pages', { id: 'g1' }, 'items', { id: 'b' }]), "touched: an item by its text, not the one beside it");
+  eq([mapOffset(tp, [...item, 'text'], 3), mapOffset(tp, [...item, 'text'], 7)], [3, 17], "an item's text: a caret before the words added stays, one where they go moves after them");
+}
+
 // ---- the editor's undo history gets others' changes too (LiveSync) --------------------------------------------------------
 {
   const base = { blocks: [{ id: 'p1', type: 'p', runs: [{ t: 'abc' }] }] };

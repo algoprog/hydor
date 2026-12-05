@@ -850,9 +850,14 @@ export function mapOffset(patch: Patch, path: Path, offset: number, assoc: -1 | 
   return pos;
 }
 
-/** Whether the patch changed (or took away) what is at `path` or anything inside it. */
+/** Whether the patch changed (or took away, or replaced with an ancestor) what is at `path` or anything inside it. */
 export function touched(patch: Patch, path: Path): boolean {
   for (const op of patch) {
+    // A move changes the list it is in (its order), not the item moved: its path by id still leads to it as it was.
+    if (op.o === 'mv') {
+      if (isPrefix(path, op.p)) return true;
+      continue;
+    }
     const target = isList(op) ? [...op.p, { id: itemOf(op) }] : op.p;
     if (isPrefix(target, path) || isPrefix(path, target)) return true;
   }

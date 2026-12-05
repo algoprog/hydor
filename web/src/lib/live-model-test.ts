@@ -148,6 +148,32 @@ A.live.destroy();
 ok(await until(() => text(room(), 1) === 'Last words before closing'), 'closing: the last change still reaches the room');
 ok(await until(() => text(B.ed.model, 1) === 'Last words before closing'), 'and the others');
 
+// ---- an editor that changes its model in place after reporting it (the spreadsheet does) -----------------------------------
+const inPlace = clone(room());
+const S = new LiveModel<Doc>('page:d1', inPlace, false, { guestName: 'Sam' });
+let sm = inPlace;
+const sUndo: Doc[] = [];
+S.subscribe((apply) => {
+  sUndo.forEach((u, i) => (sUndo[i] = apply(u)));
+  sm = apply(sm);
+});
+S.connect();
+ok(await until(() => S.snapshot.connected && !S['sync'].busy), 'in place: joined');
+sUndo.push(clone(sm));
+sm.blocks[0].runs = [{ t: 'In place one' }];
+S.changed(sm);
+sm.blocks[0].runs[0].t = 'In place two';
+S.changed(sm);
+sm.blocks[0].runs[0].t = 'In place three';
+ok(await until(() => text(room()) === 'In place three' && text(B.ed.model) === 'In place three'), 'in place: the last state reaches the room and the others');
+ok(S['sync'].local !== sm && S['sync'].shadow !== sm && S['sync'].local.blocks !== sm.blocks, "in place: the channel keeps a copy of its own");
+B.type((m) => m.blocks.push({ id: 'p4', type: 'p', runs: [{ t: 'Fourth' }] }));
+ok(await until(() => sm.blocks.some((b) => b.id === 'p4')), "in place: the others' change arrives");
+sm.blocks.find((b) => b.id === 'p4')!.runs[0].t = 'Changed here, in place, not reported';
+eq(text(S['sync'].local, 3), 'Fourth', "in place: changing what arrived does not change the channel's copy");
+ok(sUndo[0].blocks.some((b) => b.id === 'p4') && text(sUndo[0], 3) === 'Fourth', 'in place: nor the undo history it went into');
+S.destroy();
+
 // ---- a client made and closed in one go (React's StrictMode, an editor started again at once) opens no socket ------------
 const before = sockets;
 const once = new CollabClient({ room: 'page:d1' });

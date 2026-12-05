@@ -21,7 +21,9 @@ const roleOf = (p: BarPeer): CollabPeer['role'] => ('role' in p ? p.role : p.can
 const isSelf = (p: BarPeer, self?: CollabPeer | null) => ('self' in p && p.self === true) || (!!self && p.peerId === self.peerId);
 
 function dotLabel(connected: boolean, status?: LiveStatus): string {
-  if (!connected || status === 'offline') return status ? 'Not connected' : 'Reconnecting…';
+  // A structured editor's channel (status given) keeps changes made offline and sends them when it is back: said as the
+  // editors' own status line says it.
+  if (!connected || status === 'offline') return status ? 'Offline — changes are kept here' : 'Reconnecting…';
   if (status === 'saving') return 'Saving…';
   if (status === 'saved') return 'Saved';
   if (status === 'readonly') return 'Read-only';

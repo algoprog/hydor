@@ -33,6 +33,12 @@ interface Snapshot {
 
 type Remote<M> = (apply: (model: M) => M, info: RemoteInfo) => void;
 
+/**
+ * A deep copy: what the channel keeps is never the editor's (an editor may change its model in place after reporting
+ * it, as the spreadsheet does), and what it gives an editor is never its own.
+ */
+const copy = <T>(v: T): T => (v === undefined ? v : structuredClone(v));
+
 /** One editor's live copy of a room's model (no React: the hook below holds one). */
 export class LiveModel<M> {
   private client: CollabClient;
@@ -61,7 +67,7 @@ export class LiveModel<M> {
     private readonly readOnly: boolean,
     share: LiveShare = {},
   ) {
-    this.sync = new LiveSync<M>(initial);
+    this.sync = new LiveSync<M>(copy(initial));
     this.client = new CollabClient({
       room,
       ...(share.shareToken ? { shareToken: share.shareToken } : {}),
@@ -206,10 +212,10 @@ export class LiveModel<M> {
     return self.role === 'edit' && self.canEdit !== false;
   }
 
-  /** What the editor reported, diffed into what is to be sent. */
+  /** What the editor reported (as it is now: the editor may have changed it in place since), diffed into what is to be sent. */
   private flushLocal() {
     if (this.latest === null) return;
-    const m = this.latest;
+    const m = copy(this.latest);
     this.latest = null;
     this.sync.edit(m);
   }
@@ -254,14 +260,15 @@ export class LiveModel<M> {
   }
 
   /** Another's change (or the room's, on joining): handed to the editor as a function of its model. */
-  private deliver(r: Patch, before: M, after: M, peer: LivePeer | null) {
+  private deliver(r: Patch, before: M, peer: LivePeer | null) {
     if (!r.length || this.destroyed) return;
     const apply = (m: M): M => {
-      if (m === before) return after;
-      // A model with changes of its own (not reported yet, or an older one in the undo history): rebased over them.
+      // Each model it is made on gets values of its own (an editor may change them in place; the undo history's
+      // entries must not change with it). A model with changes of its own (not reported yet, or an older one in the
+      // undo history): the change is rebased over them.
+      const mine = copy(r);
       const own = diffModel(before, m);
-      if (!own.length) return applyPatch(m, r);
-      return applyPatch(m, transformPatches(r, own, false)[0]);
+      return applyPatch(m, own.length ? transformPatches(mine, own, false)[0] : mine);
     };
     const info: RemoteInfo = {
       peer,
@@ -284,7 +291,7 @@ export class LiveModel<M> {
     const before = this.sync.local;
     const r = this.sync.reset(model, rev, known || this.sync.inflight === null ? lastSeq : undefined);
     if (epoch) this.epoch = epoch;
-    this.deliver(r, before, this.sync.local, null);
+    this.deliver(r, before, null);
   }
 
   private onMessage(msg: CollabServerMsg) {
@@ -310,7 +317,7 @@ export class LiveModel<M> {
         this.flushLocal();
         const before = this.sync.local;
         const r = this.sync.remote(msg.patch, msg.rev);
-        this.deliver(r, before, this.sync.local, this.peerOf(msg.peerId));
+        this.deliver(r, before, this.peerOf(msg.peerId));
         break;
       }
       case 'model-check':
