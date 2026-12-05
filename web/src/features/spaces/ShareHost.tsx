@@ -8,6 +8,7 @@ import type { Space } from '@shared/spaces';
 import type { ShareThing } from '@shared/share';
 import { api } from '../../lib/api';
 import { onFeatureEvent } from '../../lib/featureEvents';
+import { isAdminNow } from '../../lib/store';
 import type { ShareTarget } from './ShareDialog';
 
 const ShareDialog = lazy(() => import('./ShareDialog').then((m) => ({ default: m.ShareDialog })));
@@ -39,7 +40,8 @@ let loading = false;
 let listening = false;
 
 function load() {
-  if (loading) return;
+  // Only the owner and admins make share links: nobody else has a list of them to read.
+  if (loading || !isAdminNow()) return;
   loading = true;
   api<{ things: (ShareThing & { people: number })[] }>('/api/shares')
     .then((r) => useThings.setState({ things: new Map(r.things.map((t) => [`${t.kind}:${t.id}`, t.people])) }))

@@ -445,6 +445,8 @@ export const useUsage = create<{
     }
   },
   refresh: async (force) => {
+    // Other accounts have no subscriptions of their own to show (and may not read the owner's).
+    if (!isAdminNow()) return;
     set({ loading: true });
     try {
       const r = await api<{ claude: AgentUsage; codex: AgentUsage; grok?: AgentUsage; antigravity?: AgentUsage; accounts?: Record<string, AgentUsage> }>(`/api/usage${force ? '?refresh=1' : ''}`);
