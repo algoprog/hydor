@@ -328,10 +328,10 @@ export function claudeModels(init: Json | undefined): ModelOption[] {
 }
 
 /**
- * A background subagent's failure that the plan's usage limit caused, as its notice sums it up: 'Agent "…" failed: Agent
- * terminated early due to an API error: You've hit your 5-hour limit · resets 4:20am (UTC) (error type rate_limit, …)'.
+ * A turn or background subagent failure that the plan's usage limit caused, as Claude Code phrases it:
+ * "You've hit your 5-hour limit · resets 4:20am (UTC)", "You've reached your weekly limit", "You're out of extra usage".
  */
-const LIMIT_FAILURE = /\b(?:hit|reached) your\b.{0,40}?\blimit\b/i;
+const LIMIT_FAILURE = /\b(?:hit|reached) your\b.{0,40}?\blimit\b|\busage limit\b|\bout of (?:extra )?usage\b/i;
 
 /** Readable reasons for a turn that stopped early. */
 const RESULT_ERRORS: Record<string, string> = {
@@ -923,16 +923,16 @@ export class ClaudeLive extends LiveAdapter {
       : this.subscriptionError ?? (claudeSubscriptionRefused(m) ? said.trim() || SUBSCRIPTION_ERROR : undefined);
     const stopping = this.state.status === 'stopping';
     this.subscriptionError = undefined;
+    // Signed out ("Not logged in · Please run /login") or a token the API turned away (401): not a limit, and another
+    // account may do the work. Each result decides afresh, a quiet turn the CLI starts by itself included.
+    this.signedOut = !subscriptionError && !!m.is_error && !LIMIT_FAILURE.test(said) && (m.api_error_status === 401 || signedOutText('claude', said));
     // A turn the CLI starts by itself (a background task's notice) while the plan is still used up can end
     // without asking the model anything: that does not show the limit lifted, so the session stays stopped on it.
     const kept = this.limitStopped === true && !m.is_error && !((m.usage?.output_tokens ?? 0) > 0);
     // A subscription Claude Code refused stops the session as its account's limit does (it waits for an account, after a
     // restart too), but it is no limit hit: the session manager handles it on its own ('subscriptionrefused').
-    this.limitStopped = !!subscriptionError || kept || (!!m.is_error && (this.limitStopped === true || /hit your .*limit/i.test(String(m.result ?? ''))));
+    this.limitStopped = !!subscriptionError || kept || (!this.signedOut && !!m.is_error && (this.limitStopped === true || LIMIT_FAILURE.test(said)));
     if (!replay && this.limitStopped && !kept && !subscriptionError) this.emit('limithit');
-    // Signed out ("Not logged in · Please run /login") or a token the API turned away (401): not a limit, and another
-    // account may do the work. Each result decides afresh, a quiet turn the CLI starts by itself included.
-    this.signedOut = !subscriptionError && !!m.is_error && !/hit your .*limit/i.test(said) && (m.api_error_status === 401 || signedOutText('claude', said));
     if (!replay && this.signedOut) this.emit('signedout');
     this.approvals.clear();
     this.dropWaiting();

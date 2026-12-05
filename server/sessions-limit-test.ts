@@ -18,7 +18,7 @@ import { accountById, addAccount, clearRefused, noteRefused, removeAccount, subs
 import { config } from './config.ts';
 import { HttpError } from './auth.ts';
 import { kvGet, kvSet, openDb } from './db.ts';
-import { REFUSED_LOOK_MS, SessionManager, subagentsLine } from './sessions.ts';
+import { LIMIT_RETRY_MS, REFUSED_LOOK_MS, SessionManager, subagentsLine } from './sessions.ts';
 import { isSignedOut, markSignedIn, markSignedOut, markVerified, needSignIn, needVerify, noteSignIn, onSignedIn, onVerified, resetSignIn, signInNeeds } from './signin.ts';
 import { OWN_ACCOUNT } from '../shared/account-agents.ts';
 import { antigravityControl } from './agents/antigravity.ts';
@@ -525,9 +525,9 @@ test('switchAtLimit says nothing carries on when another move is already under w
 /** The real resumeAfterLimit, with the time the limit lifts and the scheduling stood in for. */
 function resuming(lifts: number | null | undefined, opts: { usage?: unknown } = {}) {
   const t = manager({ usage: opts.usage });
-  const scheduled: [string, number][] = [];
+  const scheduled: [string, number, { hold?: boolean } | undefined][] = [];
   t.m.limitLiftsAt = () => lifts;
-  t.m.onLimited = (key: string, at: number) => scheduled.push([key, at]);
+  t.m.onLimited = (key: string, at: number, o?: { hold?: boolean }) => scheduled.push([key, at, o]);
   t.m.resumeLookup = (key: string) => scheduled.find((s) => s[0] === key)?.[1];
   return { ...t, scheduled };
 }
@@ -536,7 +536,7 @@ test('resumeAfterLimit schedules the resume a minute after the limit lifts and s
   const lifts = Date.now() + 3_600_000;
   const t = resuming(lifts);
   assert.deepEqual(await t.resumeAfterLimit(KEY, undefined), { goes: 'resume', at: lifts + 60_000 });
-  assert.deepEqual(t.scheduled, [[KEY, lifts + 60_000]]);
+  assert.deepEqual(t.scheduled, [[KEY, lifts + 60_000, undefined]]);
 });
 
 test('resumeAfterLimit schedules nothing again when a resume is set, and says when it is', async () => {
@@ -560,11 +560,32 @@ test('resumeAfterLimit says it went on, and schedules nothing, when a turn got t
   assert.equal(t.scheduled.length, 0);
 });
 
-test('resumeAfterLimit says nothing carries on when no time is known for the limit to lift', async () => {
+test('resumeAfterLimit schedules a held fallback retry when usage lags (lifts is null) and no reset time is known', async () => {
+  const before = Date.now();
   const t = resuming(null);
-  assert.equal(await t.resumeAfterLimit(KEY, undefined), null);
-  assert.equal(t.scheduled.length, 0);
+  const res = (await t.resumeAfterLimit(KEY, undefined)) as { goes: string; at: number };
+  const after = Date.now();
+  assert.equal(res?.goes, 'resume');
+  assert.ok(res.at >= before + LIMIT_RETRY_MS && res.at <= after + LIMIT_RETRY_MS, 'scheduled LIMIT_RETRY_MS out');
+  assert.deepEqual(t.scheduled[0][2], { hold: true }, 'held so syncResumes does not slam the account on a lagging reading');
   assert.equal(t.calls.usageOf.length, 1, 'it looked at the usage');
+});
+
+test('resumeAfterLimit schedules an unheld fallback retry when reset time is unknown (lifts is undefined)', async () => {
+  const before = Date.now();
+  const t = resuming(undefined);
+  const res = (await t.resumeAfterLimit(KEY, undefined)) as { goes: string; at: number };
+  const after = Date.now();
+  assert.equal(res?.goes, 'resume');
+  assert.ok(res.at >= before + LIMIT_RETRY_MS && res.at <= after + LIMIT_RETRY_MS, 'scheduled LIMIT_RETRY_MS out');
+  assert.equal(t.scheduled[0][2], undefined, 'not held so syncResumes brings it forward as soon as usage says so');
+});
+
+test('resumeAfterLimit returns null when no scheduler is attached', async () => {
+  const t = resuming(undefined);
+  t.m.onLimited = undefined;
+  t.m.resumeLookup = () => undefined;
+  assert.equal(await t.resumeAfterLimit(KEY, undefined), null);
 });
 
 test('resumeAfterLimit does nothing for an acp session', async () => {
@@ -3141,6 +3162,95 @@ signedOutTest('accountsInOrder puts a refused account after those with usage and
     clearRefused(db, a.id);
     for (const x of [a, b, c]) removeAccount(db, x.id, true);
   }
+});
+
+test('liftsAt keeps a full window reset time even when u.limited has resetsAt null', () => {
+  const T = Date.now() + 2 * HOUR;
+  const u = { ok: true, limited: { label: 'Usage limit', resetsAt: null }, windows: [{ id: 'session', label: '5h', usedPercent: 100, resetsAt: T }] };
+  assert.equal((SessionManager as any).liftsAt(u, null), T);
+});
+
+test('watchStatus keeps limitHits across waiting -> working and handles busy -> off exit after a limit hit', () => {
+  const t = manager();
+  recording(t);
+  t.watchStatus([summary('waiting')]);
+  t.m.limitHits.add(KEY);
+  // Transition waiting -> working must NOT swallow limitHits before the turn ends.
+  t.watchStatus([summary('working')]);
+  assert.equal(t.m.limitHits.has(KEY), true, 'limitHits preserved while turn still runs');
+  assert.equal(t.calls.switchAtLimit.length, 0);
+  // Process exits right after the limit hit (working -> off): still triggers afterTurn/switchAtLimit.
+  t.watchStatus([{ key: KEY, agent: 'claude', cwd: tmp, title: 'A session', account: 'a', live: null }]);
+  assert.equal(t.m.limitHits.has(KEY), false);
+  assert.equal(t.calls.switchAtLimit.length, 1);
+});
+
+test('deliverOrQueue queues subagent news while waiting on a limit or switch instead of cancelling the resume', async () => {
+  const t = manager();
+  const enqueued: string[] = [];
+  t.m.enqueue = (_key: string, text: string) => enqueued.push(text);
+  t.m.deliverOrQueue = proto.deliverOrQueue.bind(t.m);
+  // Waiting on a scheduled resume: subagent news is queued, not sent.
+  t.m.resumeLookup = () => Date.now() + HOUR;
+  await t.m.deliverOrQueue(KEY, '[The Hydor subagent "A" reached a usage limit.]', { news: true });
+  assert.deepEqual(enqueued, ['[The Hydor subagent "A" reached a usage limit.]']);
+  assert.equal(t.calls.sent.length, 0);
+  // The resume itself and a person's own message still send.
+  await t.m.deliverOrQueue(KEY, 'Continue where you left off.', { resume: true });
+  await t.m.deliverOrQueue(KEY, 'User follow-up', { person: true });
+  assert.equal(t.calls.sent.length, 2);
+  // Also queued while switching accounts.
+  t.m.resumeLookup = undefined;
+  t.m.switching.add(KEY);
+  await t.m.deliverOrQueue(KEY, 'More news', { news: true });
+  assert.equal(enqueued.length, 2);
+  assert.equal(t.calls.sent.length, 2);
+});
+
+test('dispatchQueued does not send queued messages while waiting on a limit or switch', () => {
+  const t = manager();
+  let took = 0;
+  t.m.held = new Set();
+  t.m.gates = new Map();
+  t.m.takeNext = () => (took++, null);
+  t.m.dispatchQueued = proto.dispatchQueued.bind(t.m);
+  t.m.resumeLookup = () => Date.now() + HOUR;
+  t.m.dispatchQueued(KEY);
+  assert.equal(took, 0, 'does not dispatch while resumeAt is set');
+  t.m.resumeLookup = undefined;
+  t.m.switching.add(KEY);
+  t.m.dispatchQueued(KEY);
+  assert.equal(took, 0, 'does not dispatch while switching');
+});
+
+test('continueAfterLimit stops an apiCredit process before returning send once the plan has room again', async () => {
+  const t = manager({ usage: { ok: true, limited: null, windows: [] } });
+  let stopped = 0;
+  t.m.lives.set(KEY, { adapter: t.adapter, apiCredit: true });
+  t.m.stopAndWait = async () => {
+    stopped++;
+  };
+  assert.equal(await t.continueAfterLimit(KEY), 'send');
+  assert.equal(stopped, 1, 'stopped the API-credit process so the resumed turn runs on the plan');
+});
+
+test('continueAfterLimit with Switch accounts off still waits when its own account is at its limit', async () => {
+  const undo = kvTemp('auto_switch', '0');
+  try {
+    const t = manager({ usage: okLimited, free: { id: 'b' } });
+    assert.equal(await t.continueAfterLimit(KEY), 'wait');
+    assert.equal(t.calls.carryOver.length, 0, 'does not switch accounts when auto_switch is off');
+  } finally {
+    undo();
+  }
+});
+
+test('refusedHere also reports true when the current account refuses the session model', () => {
+  const t = manager();
+  t.m.refusedHere = proto.refusedHere.bind(t.m);
+  t.m.familyOf = () => 'fable';
+  t.m.controlFor = () => ({ lastUsage: { ok: true, windows: [], limited: null }, refuses: (f: string) => f === 'fable' });
+  assert.equal(t.m.refusedHere(KEY), true);
 });
 
 for (const [name, fn] of tests) {

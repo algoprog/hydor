@@ -251,6 +251,43 @@ test('syncResumes queues the summary of a waiting session when the account kept 
   kept = undefined;
 });
 
+test('resumeAt with hold true marks earlyResumes so syncResumes respects the 15-minute hold on lagging usage', () => {
+  const now = Date.now();
+  earlyResumes().delete(KEY);
+  lifts = null;
+  scheduler.resumeAt(KEY, now + 15 * MINUTE, undefined, { hold: true });
+  scheduler.syncResumes();
+  near(nextAt(), now + 15 * MINUTE, 'stays held for 15 minutes instead of jumping to 5 s');
+  scheduler.syncResumes({ usageBack: true });
+  near(nextAt(), now + 5_000, 'usageBack clears the hold immediately');
+  scheduler.cancelResume(KEY);
+  earlyResumes().delete(KEY);
+});
+
+test('syncResumes does not pull a 1-minute recheck back to 5 s when lifts is already in the past', () => {
+  const now = Date.now();
+  lifts = now - 2 * MINUTE;
+  scheduler.resumeAt(KEY, now + MINUTE);
+  scheduler.syncResumes();
+  near(nextAt(), now + MINUTE, 'keeps the 1-minute recheck');
+  scheduler.cancelResume(KEY);
+});
+
+test('a due continue whose delivery fails transiently reschedules a retry instead of dropping the resume', async () => {
+  const orig = sessions.deliverOrQueue;
+  sessions.deliverOrQueue = async () => {
+    throw new Error('Claude Code did not start: timed out');
+  };
+  try {
+    const before = Date.now();
+    await runDue('send');
+    near(nextAt(), before + 2 * MINUTE, 'rescheduled 2 minutes later');
+  } finally {
+    sessions.deliverOrQueue = orig;
+    scheduler.cancelResume(KEY);
+  }
+});
+
 for (const [name, fn] of tests) {
   try {
     await fn();

@@ -356,6 +356,12 @@ const BUSY_POINTS = 3;
  * move to and no account says when it has room (the scheduler brings that forward once one has).
  */
 export const REFUSED_LOOK_MS = 60 * 60_000;
+/**
+ * How long a session stopped by a usage limit waits before checking again when no reset time is known yet (the usage
+ * read failed, lagged below 100%, or the only other account with room is kept for sessions moved there): syncResumes
+ * moves it to the real reset time or brings it forward as soon as usage says so.
+ */
+export const LIMIT_RETRY_MS = 15 * 60_000;
 /** What a session that waits out a usage limit is told by its notice: an account with room it does not move to, kept for the sessions moved there lately. */
 export type LimitKept = { name: string; sessions: number };
 
@@ -993,10 +999,18 @@ export class SessionManager extends EventEmitter {
         if (!s.jobs) this.heldDone.delete(s.key);
       }
       // Only the turn's own limit error proves interruption: an account can reach 100% as work finishes.
-      const hit = this.limitHits.delete(s.key);
-      if (hit) this.limitEnds.set(s.key, now);
+      // Consume hits only when the turn actually ends (never during working <-> waiting or idle -> working transitions).
       if ((st === 'idle' || st === 'error') && busy(prev.status)) {
+        const hit = this.limitHits.delete(s.key);
+        if (hit) this.limitEnds.set(s.key, now);
         this.afterTurn(s, hit, now);
+        if (this.signedOutHits.delete(s.key)) this.afterSignOut(s, now);
+      } else if (st === 'off' && busy(prev.status)) {
+        // The agent process exited right after hitting a usage limit or sign-out: still switch or schedule its resume.
+        if (this.limitHits.delete(s.key)) {
+          this.limitEnds.set(s.key, now);
+          this.afterTurn(s, true, now);
+        }
         if (this.signedOutHits.delete(s.key)) this.afterSignOut(s, now);
       }
       // A session on API credit goes back to a plan once one has usage again.
@@ -1086,7 +1100,7 @@ export class SessionManager extends EventEmitter {
       return;
     }
     const carry = () => {
-      const lim = this.lastUsageOf(agent, s.account)?.limited;
+      const lim = this.lastUsageOf(agent, this.accountOf(s.key) ?? s.account)?.limited;
       const resetsAt = lim?.resetsAt && lim.resetsAt > now ? lim.resetsAt : undefined;
       return switching
         ? this.switchAtLimit(s.key, resetsAt).catch((e: Error) => {
@@ -1133,7 +1147,7 @@ export class SessionManager extends EventEmitter {
             if (this.userStopped.has(s.key) || this.accountOf(s.key) !== from) return { value: 'gone' };
             const goes = await this.carryOver(s.key, from, to.id, 'signedout');
             const arrived = this.landed(agent, to, s.key);
-            if (!goes) await this.deliverOrQueue(s.key, `${this.accountName(agent, from)} is signed out, so this session now runs on ${this.accountName(agent, to.id)}. Continue where you left off.`);
+            if (!goes) await this.deliverOrQueue(s.key, `${this.accountName(agent, from)} is signed out, so this session now runs on ${this.accountName(agent, to.id)}. Continue where you left off.`, { resume: true });
             dropSignInSession(s.key);
             return { value: { goes: 'account', to: this.accountName(agent, to.id), signedOut: true }, arrived };
           });
@@ -1172,6 +1186,7 @@ export class SessionManager extends EventEmitter {
           this.noteInSession(key, 'Antigravity CLI works again. Send a message to continue.');
           continue;
         }
+        this.emit('resumeCancelled', key);
         await this.deliverOrQueue(key, how === 'verified' ? 'Account verified. Continue where you left off.' : 'Signed in again. Continue where you left off.', { person: byPerson });
       } catch (e) {
         const title = this.summary(key)?.title ?? 'A session';
@@ -1239,10 +1254,12 @@ export class SessionManager extends EventEmitter {
     return agent === 'claude' && subscriptionRefused(this.db, id, u);
   }
 
-  /** Whether Claude Code refused the subscription of the account this session runs as, and nothing since shows it works again. */
+  /** Whether Claude Code refused the subscription or model of the account this session runs as, and nothing since shows it works again. */
   refusedHere(key: string): boolean {
     const agent = this.accountAgentOf(key);
-    return !!agent && this.refusedSubscription(agent, this.accountOf(key));
+    if (!agent) return false;
+    const mine = this.accountOf(key);
+    return this.refusedSubscription(agent, mine) || this.refusesModel(agent, mine, this.familyOf(key));
   }
 
   /**
@@ -2595,7 +2612,8 @@ export class SessionManager extends EventEmitter {
     if (!u?.ok) return undefined;
     if (!SessionManager.usedUp(u, family)) return null;
     const times = [...(u.limited && limitHolds(u.limited.model, family) ? [u.limited.resetsAt] : []), ...u.windows.filter((w) => (w.usedPercent ?? 0) >= 100 && limitHolds(w.model, family)).map((w) => w.resetsAt)];
-    return times.length && times.every((t): t is number => typeof t === 'number') ? Math.max(...times) : undefined;
+    const nums = times.filter((t): t is number => typeof t === 'number');
+    return nums.length ? Math.max(...nums) : undefined;
   }
 
   /**
@@ -2937,12 +2955,13 @@ export class SessionManager extends EventEmitter {
             refused
               ? `${this.accountName(agent, from)}'s plan does not include ${familyName(refused)}, so this session now runs on ${this.accountName(agent, to.id)}. Continue where you left off.${subagentsLine(stopped)}`
               : `${this.accountName(agent, from)} reached its usage limit, so this session now runs on ${this.accountName(agent, to.id)}. Continue where you left off.${subagentsLine(stopped)}`,
+            { resume: true },
           );
         return { value: { goes: 'account', to: this.accountName(agent, to.id) }, arrived };
       });
       if (moved) return moved;
       if (agent === 'claude' && (await this.toCredit(key))) {
-        await this.deliverOrQueue(key, `${this.accountName(agent, from)} reached its usage limit and no other account has usage left, so this session now runs on API credit. Continue where you left off.${subagentsLine(stopped)}`);
+        await this.deliverOrQueue(key, `${this.accountName(agent, from)} reached its usage limit and no other account has usage left, so this session now runs on API credit. Continue where you left off.${subagentsLine(stopped)}`, { resume: true });
         return { goes: 'credit' };
       }
       if (kvGet(this.db, 'auto_resume') === '1') return await this.resumeAfterLimit(key, resetsAt);
@@ -2974,7 +2993,7 @@ export class SessionManager extends EventEmitter {
         if (!to || !stopped.length || this.lives.get(key)?.adapter.state.status !== 'idle') return { value: undefined };
         const goes = await this.carryOver(key, from, to.id);
         const arrived = this.landed(agent, to, key);
-        if (!goes) await this.deliverOrQueue(key, `${this.accountName(agent, from)} reached a usage limit, so this session now runs on ${this.accountName(agent, to.id)}, which has usage left.${subagentsLine(stopped)}`);
+        if (!goes) await this.deliverOrQueue(key, `${this.accountName(agent, from)} reached a usage limit, so this session now runs on ${this.accountName(agent, to.id)}, which has usage left.${subagentsLine(stopped)}`, { resume: true });
         return { value: undefined, arrived };
       });
     } finally {
@@ -3039,8 +3058,10 @@ export class SessionManager extends EventEmitter {
   }
 
   /**
-   * Continues the session a minute after its limit lifts; when its usage did not say when, it is read first. Says how
-   * it carries on; null when it stays stopped (you stopped it, or when the limit lifts is not known).
+   * Continues the session a minute after its limit lifts; when its usage did not say when, it is read first, and when no
+   * reset time is still known (a lagging or failed read, or the only other account with room is kept for sessions moved
+   * there) it schedules a fallback check in LIMIT_RETRY_MS so usage keeps being polled and syncResumes adjusts it once
+   * known. Says how it carries on; null when it stays stopped (you stopped it, or no scheduler is attached).
    */
   private async resumeAfterLimit(key: string, resetsAt: number | undefined): Promise<LimitAfter | null> {
     const agent = this.accountAgentOf(key);
@@ -3056,7 +3077,10 @@ export class SessionManager extends EventEmitter {
     // turn that got through, or your own message or stop, does.
     if (this.userStopped.has(key)) return null;
     if (this.lives.get(key)?.adapter.limitStopped === false) return { goes: 'on' };
-    if (at && !this.resumeLookup?.(key)) this.onLimited?.(key, at + 60_000);
+    if (!this.resumeLookup?.(key)) {
+      const when = at ? at + 60_000 : Date.now() + LIMIT_RETRY_MS;
+      this.onLimited?.(key, when, !at && lifts === null ? { hold: true } : undefined);
+    }
     const next = this.resumeLookup?.(key);
     return next ? { goes: 'resume', at: next } : null;
   }
@@ -3123,7 +3147,9 @@ export class SessionManager extends EventEmitter {
 
   private async leaveLimit(key: string, byItself: boolean): Promise<'goal' | 'send' | 'wait'> {
     const agent = this.accountAgentOf(key);
-    if (!agent || !autoSwitchOn(this.db)) return 'send';
+    if (!agent) return 'send';
+    const switching = autoSwitchOn(this.db);
+    if (!switching && !byItself) return 'send';
     const from = this.accountOf(key);
     // Its own account goes on unless it is at a limit that holds back the session's model, or its plan turned that model away.
     const family = this.familyOf(key);
@@ -3131,28 +3157,34 @@ export class SessionManager extends EventEmitter {
     const own = await this.usageOf(agent, from, 60_000);
     // Its Claude subscription refused: its usage reads as room it does not have.
     const unpaid = !refused && this.refusedSubscription(agent, from, own);
-    if (!refused && !unpaid && !SessionManager.usedUp(own, family)) return 'send';
-    const out = !refused && !unpaid && (own?.signedOut || isSignedOut(agent, from));
-    const move = async (): Promise<{ value: 'goal' | 'send' | null; arrived?: Promise<void> }> => {
-      const to = await this.freeAccount(agent, from, family, false, byItself);
-      if (!to) return { value: null };
-      const stopped = this.subagentsToContinue(key);
-      const goes = await this.carryOver(key, from, to.id, refused ? 'model' : unpaid ? 'subscription' : out ? 'signedout' : 'limit');
-      // Its next message says so: the agent may be waiting for the old account's reset, for itself or its subagents.
-      this.moveNotes.set(
-        key,
-        refused
-          ? `${this.accountName(agent, from)}'s plan does not include ${familyName(refused)}, so this session now runs on ${this.accountName(agent, to.id)}, which has usage left.${subagentsLine(stopped)}`
-          : unpaid
-            ? `Claude Code could not use ${this.accountName(agent, from)}'s subscription, so this session now runs on ${this.accountName(agent, to.id)}, which has usage left.${subagentsLine(stopped, 'with it')}`
-            : out
-            ? `${this.accountName(agent, from)} is signed out, so this session now runs on ${this.accountName(agent, to.id)}, which has usage left.${subagentsLine(stopped)}`
-            : `${this.accountName(agent, from)} reached its usage limit, so this session now runs on ${this.accountName(agent, to.id)}, which has usage left.${subagentsLine(stopped)}`,
-      );
-      return { value: goes ? 'goal' : 'send', arrived: byItself ? this.landed(agent, to, key) : undefined };
-    };
-    const moved = byItself ? await this.inTurn(agent, move) : (await move()).value;
-    if (moved) return moved;
+    if (!refused && !unpaid && !SessionManager.usedUp(own, family)) {
+      // A session that ran on API credit while plans were used up switches back to the plan once its account has room again.
+      if (this.lives.get(key)?.apiCredit) await this.stopAndWait(key);
+      return 'send';
+    }
+    if (switching) {
+      const out = !refused && !unpaid && (own?.signedOut || isSignedOut(agent, from));
+      const move = async (): Promise<{ value: 'goal' | 'send' | null; arrived?: Promise<void> }> => {
+        const to = await this.freeAccount(agent, from, family, false, byItself);
+        if (!to) return { value: null };
+        const stopped = this.subagentsToContinue(key);
+        const goes = await this.carryOver(key, from, to.id, refused ? 'model' : unpaid ? 'subscription' : out ? 'signedout' : 'limit');
+        // Its next message says so: the agent may be waiting for the old account's reset, for itself or its subagents.
+        this.moveNotes.set(
+          key,
+          refused
+            ? `${this.accountName(agent, from)}'s plan does not include ${familyName(refused)}, so this session now runs on ${this.accountName(agent, to.id)}, which has usage left.${subagentsLine(stopped)}`
+            : unpaid
+              ? `Claude Code could not use ${this.accountName(agent, from)}'s subscription, so this session now runs on ${this.accountName(agent, to.id)}, which has usage left.${subagentsLine(stopped, 'with it')}`
+              : out
+              ? `${this.accountName(agent, from)} is signed out, so this session now runs on ${this.accountName(agent, to.id)}, which has usage left.${subagentsLine(stopped)}`
+              : `${this.accountName(agent, from)} reached its usage limit, so this session now runs on ${this.accountName(agent, to.id)}, which has usage left.${subagentsLine(stopped)}`,
+        );
+        return { value: goes ? 'goal' : 'send', arrived: byItself ? this.landed(agent, to, key) : undefined };
+      };
+      const moved = byItself ? await this.inTurn(agent, move) : (await move()).value;
+      if (moved) return moved;
+    }
     if (agent === 'claude' && (await this.toCredit(key))) return 'send';
     // Nowhere to go while a reading that worked says its own account is still at the limit (or its plan turned the model
     // away, or its subscription was refused): continued by itself, its message would only be turned away, so it waits for
@@ -3165,7 +3197,7 @@ export class SessionManager extends EventEmitter {
 
   /** The move's note for the agent, once; a command ("/compact") leaves it for the next message. */
   private takeMoveNote(key: string, text: string): string {
-    const note = this.moveNotes.get(key);
+    const note = this.moveNotes?.get(key);
     if (!note || text.trimStart().startsWith('/')) return '';
     this.moveNotes.delete(key);
     return note;
@@ -4003,16 +4035,27 @@ export class SessionManager extends EventEmitter {
           return [];
         }
       });
+      await this.switchBeforeSend?.(key)?.catch(() => {});
       if (!this.lives.has(key)) await this.start(key);
       await this.snapshot(key);
       const l = this.live(key);
-      await l.adapter.sendMessage(await withNotes(key, withFiles(m.text, m.files), m.text, takeFirst(l, m.text)), images);
+      this.limitHits?.delete(key);
+      this.signedOutHits?.delete(key);
+      this.verifyHits?.delete(key);
+      this.userStopped?.delete(key);
+      l.adapter.limitStopped = false;
+      l.adapter.signedOut = false;
+      dropSignInSession(key);
+      this.emit?.('resumeCancelled', key);
+      const first = [takeFirst(l, m.text), this.takeMoveNote?.(key, m.text) ?? ''].filter(Boolean).join('\n\n');
+      await l.adapter.sendMessage(await withNotes(key, withFiles(m.text, m.files), m.text, first), images);
       this.touchApp(key);
     });
   }
 
   private dispatchQueued(key: string) {
-    if (this.held.has(key) || this.gates.has(key) || this.lives.get(key)?.adapter.state.status !== 'idle') return;
+    const waitingLimit = !!this.switching?.has(key) || !!this.limitHits?.has(key) || this.resumeLookup?.(key) !== undefined;
+    if (this.held.has(key) || this.gates.has(key) || waitingLimit || this.lives.get(key)?.adapter.state.status !== 'idle') return;
     // What was handed over for the turn that just ended and was not taken in begins the agent's next one: nothing goes beside it.
     if (this.lives.get(key)?.adapter.joining?.size) return this.afterJoins(key);
     // A capability may refuse it (a spending cap reached): the queue then waits for you.
@@ -4287,15 +4330,16 @@ export class SessionManager extends EventEmitter {
   /** Set by Jobs: looks now for work agents left running on its own, taking it in as their sessions' jobs. */
   sweepDetached?: () => void;
   /** Set by the scheduler: continue this session at `at` (a usage limit stopped it). */
-  onLimited?: (key: string, at: number) => void;
+  onLimited?: (key: string, at: number, opts?: { hold?: boolean }) => void;
 
   /**
    * Sends now when the agent is free, or queues the message for after the running turn (which a subagent's reply joins:
    * joinNews). `person`: it carries something a person did (an answer on a card, a key saved, their voice), not the app's
    * or another agent's own news. `lead`: the agent that leads this Hydor subagent sent it. `news`: a Hydor subagent of this
-   * session replied (or its step up to Max is done): what its own agent asked for in a turn the person started.
+   * session replied (or its step up to Max is done): what its own agent asked for in a turn the person started. `resume`:
+   * the limit/sign-in recovery itself continuing the session.
    */
-  async deliverOrQueue(key: string, text: string, o: { person?: boolean; lead?: boolean; news?: boolean } = {}) {
+  async deliverOrQueue(key: string, text: string, o: { person?: boolean; lead?: boolean; news?: boolean; resume?: boolean } = {}) {
     if (!o.person && !o.lead && this.acpAccountAgentOf(key) === 'antigravity') {
       // The app starts no turns of its own on Antigravity CLI but for its Hydor subagents' work (ANTIGRAVITY_NOT_BY_ITSELF):
       // what else it would send it by itself (an app's answer, a schedule's prompt) shows in the session for the person to pass on.
@@ -4303,6 +4347,12 @@ export class SessionManager extends EventEmitter {
       // At its plan's limit, or signed out, a reply would only fail as the last message did: it waits in the queue for the person.
       const a = this.lives.get(key)?.adapter;
       if (a && (a.limitStopped || a.signedOut)) return this.enqueue(key, text, [], [], true);
+    }
+    // While switching accounts or waiting for a scheduled auto-resume, queue non-person news/messages instead of sending
+    // them into the exhausted account (which would cancel the scheduled resume or race with the account switch).
+    if (!o.person && !o.resume && (!!this.switching?.has(key) || !!this.limitHits?.has(key) || this.resumeLookup?.(key) !== undefined)) {
+      this.enqueue(key, text);
+      return;
     }
     const st = this.lives.get(key)?.adapter.state.status;
     if (st === 'working' || st === 'waiting' || st === 'starting') this.enqueue(key, text);

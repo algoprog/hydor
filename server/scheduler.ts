@@ -666,12 +666,13 @@ export class Scheduler extends EventEmitter {
     return r ? this.toTask(r) : undefined;
   }
 
-  /** Continues `key` at `at` (when its usage limit lifts), once. */
-  resumeAt(key: string, at: number, text = 'Continue where you left off.') {
+  /** Continues `key` at `at` (when its usage limit lifts), once. `hold`: mark as held for EARLY_HOLD_MS so syncResumes does not pull it forward on a lagging usage reading. */
+  resumeAt(key: string, at: number, text = 'Continue where you left off.', o: { hold?: boolean } = {}) {
     const s = this.sessions.summary(key);
     if (!s) throw new HttpError(404, 'Unknown session');
     this.cancelResume(key);
     const now = Date.now();
+    if (o.hold) this.earlyResumes.set(key, now);
     this.db
       .prepare(
         `insert into tasks (id, name, schedule, prompt, agent, cwd, target, enabled, next_at, resume, created_at)
@@ -693,7 +694,7 @@ export class Scheduler extends EventEmitter {
       // On a Claude subscription that was refused, its message would only be turned away again: it looks again later, and
       // syncResumes brings that forward once an account has room.
       if (this.sessions.refusedHere?.(key)) return this.resumeAt(key, now + REFUSED_LOOK_MS, text);
-      return void this.sessions.deliverOrQueue(key, text).catch(() => {});
+      return void this.sessions.deliverOrQueue(key, text, { resume: true }).catch(() => {});
     }
     // Room it may not use yet: held like an early continue the limit turned away, so syncResumes does not send it straight back.
     if (lifts === null) this.earlyResumes.set(key, now);
@@ -728,6 +729,7 @@ export class Scheduler extends EventEmitter {
     if (o.usageBack) this.earlyResumes.clear();
     const kept = new Map<string, string>();
     for (const r of this.db.prepare('select * from tasks where resume = 1').all() as Row[]) {
+      if (this.starting.has(r.id)) continue;
       const key = r.target!;
       // Its notice says which account with room it does not move to, kept for the sessions moved there lately: kept up to date.
       const k = JSON.stringify(this.sessions.limitKept(key) ?? null);
@@ -760,6 +762,8 @@ export class Scheduler extends EventEmitter {
         }
       } else {
         at = Math.max(lifts + 60_000, now + 5_000);
+        // Reset time already passed and waitOn just pushed a 1-minute recheck: don't pull it back to 5 s every tick.
+        if (lifts + 60_000 <= now && (r.next_at ?? 0) > now && (r.next_at ?? 0) <= now + 90_000) continue;
         if (Math.abs(at - (r.next_at ?? 0)) < 30_000) continue;
       }
       this.db.prepare('update tasks set schedule = ?, next_at = ? where id = ?').run(JSON.stringify({ kind: 'once', at }), at, r.id);
@@ -996,7 +1000,15 @@ export class Scheduler extends EventEmitter {
         // send a message its account would only turn away.
         const next = await this.sessions.continueAfterLimit(r.target!).catch(() => 'send' as const);
         if (next === 'wait') this.waitOn(r.target!, r.prompt);
-        else if (next === 'send') await this.sessions.deliverOrQueue(r.target!, r.prompt);
+        else if (next === 'send') {
+          try {
+            await this.sessions.deliverOrQueue(r.target!, r.prompt, { resume: true });
+          } catch {
+            // Transient CLI startup or delivery failure: reschedule shortly rather than strand the session forever.
+            const s = this.sessions.summary(r.target!);
+            if (s && !busy(s.live?.status) && !this.sessions.stoppedByUser?.(r.target!)) this.resumeAt(r.target!, Date.now() + 2 * 60_000, r.prompt);
+          }
+        }
       } finally {
         this.starting.delete(r.id);
         this.db.prepare('delete from tasks where id = ?').run(r.id);
@@ -1156,9 +1168,9 @@ export class Scheduler extends EventEmitter {
         return;
       }
     } else if (!run.queued && t.startedAt < run.started_at - 15_000) return;
-    if (t.status === 'error' && this.sessions.stoppedBySubscription?.(t.key, t.startedAt)) {
-      // A resumed turn is still part of this run and will report its own outcome.
-      if ((await this.sessions.afterLimit(t.key, t.startedAt))?.goes === 'account') return;
+    if (this.sessions.stoppedBySubscription?.(t.key, t.startedAt) || this.sessions.stoppedAtLimit?.(t.key, t.startedAt)) {
+      // A resumed turn (another account, API credit, or after the limit lifts) is still part of this run and will report its own outcome.
+      if (await this.sessions.afterLimit?.(t.key, t.startedAt)) return;
     }
     await this.finalize(run, t.status, t.endedAt);
   }
@@ -1192,7 +1204,7 @@ export class Scheduler extends EventEmitter {
           });
         continue;
       }
-      if (busy(s?.live?.status)) continue;
+      if (busy(s?.live?.status) || s?.resumeAt) continue;
       if (run.queued && s?.queue?.some((q) => q.text === run.sent)) continue;
       void this.finalize(run, s?.live?.status === 'error' ? 'error' : 'idle');
     }

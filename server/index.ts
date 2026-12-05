@@ -153,7 +153,7 @@ const claude = new ClaudeControl();
 const codex = new CodexControl();
 const sessions = new SessionManager(db, indexer, claude, codex);
 const scheduler = new Scheduler(db, sessions);
-sessions.onLimited = (key, at) => scheduler.resumeAt(key, at);
+sessions.onLimited = (key, at, opts) => scheduler.resumeAt(key, at, undefined, opts);
 /** In the desktop apps: keeps the computer from sleeping while agents work and before scheduled runs (server/awake.ts). */
 const keepAwake = new KeepAwake({ db, lives: sessions.lives });
 const gitRepos = new GitRepos(db);

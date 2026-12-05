@@ -222,10 +222,14 @@ try {
     report = await control.usage();
     assert.equal(report.limited, null, 'a refused read does not keep the hold longer');
 
-    // 5. A live refusal for a weekly limit (one hour) holds through a read that is at limit with no window shown.
+    // 5. A live refusal for a weekly limit (one hour) holds through a lagging usage() read even before resetsNext elapses,
+    //    and also holds through a resets read that says at limit with no window shown.
     refuse = false;
     const at = Math.floor(Date.now() / 1000) + 3600;
     const live = control.applyRateLimit({ status: 'rejected', rateLimitType: 'seven_day', resetsAt: at });
+    (control as any).resetsNext = Date.now() + 600_000;
+    report = await control.usage();
+    assert.deepEqual(report.limited, live!.limited, 'a lagging usage() read before resetsNext does not wipe the live refusal');
     (control as any).resetsNext = 0;
     report = await control.usage();
     assert.deepEqual(report.limited, live!.limited, 'the live refusal is what is held');
@@ -233,7 +237,23 @@ try {
     report = await control.usage();
     assert.deepEqual(report.limited, live!.limited, 'and still held on the next report');
 
+    // 5b. An allowed rate-limit event clears a held live refusal for that scope.
+    const allowed = control.applyRateLimit({ status: 'allowed', rateLimitType: 'seven_day' });
+    assert.equal(allowed?.limited, null, 'an allowed event clears the limit');
+    (control as any).resetsNext = Date.now() + 600_000;
+    report = await control.usage();
+    assert.equal(report.limited, null, 'and the hold does not come back after an allowed event');
+
+    // 5c. A live refusal arriving before the first usage() read (usageCache null) is preserved once usage() runs.
+    const fresh = new ClaudeControl({ CLAUDE_CONFIG_DIR: dir3 });
+    (fresh as any).probe = async () => ({ init, usage: { rate_limits: { five_hour: five } } });
+    (fresh as any).resetsNext = Date.now() + 600_000;
+    assert.equal(fresh.applyRateLimit({ status: 'rejected', rateLimitType: 'five_hour', resetsAt: at }), null, 'still returns null so caller fetches full usage');
+    const first = await fresh.usage();
+    assert.equal(first.limited?.resetsAt, at * 1000, 'the first usage() read preserves the rejected limit');
+
     // 6. The resets no longer say at limit: the hold is gone.
+    control.applyRateLimit({ status: 'rejected', rateLimitType: 'seven_day', resetsAt: at });
     atLimit = false;
     (control as any).resetsNext = 0;
     report = await control.usage();

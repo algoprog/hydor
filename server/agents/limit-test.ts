@@ -422,6 +422,37 @@ const tests: [string, () => void][] = [
       assert.equal(refused, 0);
     },
   ],
+  [
+    'out of extra usage and reached-limit results also set limitStopped and emit limithit',
+    () => {
+      for (const result of [
+        "You've reached your 5-hour limit · resets 4:20am (UTC)",
+        "You're out of extra usage · resets 4pm (UTC)",
+        'Usage limit reached',
+      ]) {
+        const t = make();
+        t.line({ type: 'result', is_error: true, subtype: 'success', result });
+        assert.equal(t.a.limitStopped, true, result);
+        assert.equal(t.hits(), 1, result);
+        assert.ok(!t.a.signedOut, result);
+      }
+    },
+  ],
+  [
+    'a sign-out result after a limit-stopped turn clears limitStopped instead of keeping it stuck',
+    () => {
+      const t = make();
+      t.line(limitError);
+      t.line(failed);
+      assert.equal(t.a.limitStopped, true);
+      const hitsBefore = t.hits();
+      t.line(notLoggedIn);
+      assert.equal(t.a.signedOut, true);
+      assert.equal(t.a.limitStopped, false);
+      assert.equal(t.outs(), 1);
+      assert.equal(t.hits(), hitsBefore, 'no spurious limit hit on sign-out');
+    },
+  ],
 ];
 
 let passed = 0;

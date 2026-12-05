@@ -561,7 +561,13 @@ export class ClaudeControl extends EventEmitter {
           this.resetsNext = Date.now() + resetReads.every;
           this.resetsWait = resetReads.every;
           // Which limit it is: a full window now, or one a live session was refused at (its reset time not passed yet).
-          const known = u.limited ?? (prev?.limited?.resetsAt && prev.limited.resetsAt > Date.now() ? prev.limited : null);
+          const known =
+            u.limited ??
+            (prev?.limited?.resetsAt && prev.limited.resetsAt > Date.now()
+              ? prev.limited
+              : this.limitHold && this.limitHold.until > Date.now()
+                ? this.limitHold.limited
+                : null);
           this.limitHold = !r?.atLimit ? null : known?.resetsAt ? { limited: known, until: known.resetsAt } : { limited: known ?? { label: 'Usage limit', resetsAt: null }, until: this.resetsNext };
           // No claude.ai sign-in to read them with just now: the resets from the last read stand (report() kept them).
           if (r) {
@@ -615,26 +621,45 @@ export class ClaudeControl extends EventEmitter {
   /** Applies a live `rate_limit_event` to the cached report. */
   applyRateLimit(info: Json): AgentUsage | null {
     const u = this.usageCache;
-    // Nothing read yet, or it was signed out when it was: read again (the caller does).
-    if (!u || u.signedOut || !info) return null;
+    // Signed out when last read, or nothing to apply: read again (the caller does).
+    if (!info || u?.signedOut) return null;
     // A model the plan does not include ("Fable 5.2 requires usage credits"): no limit of the account, whose other models
     // still run. The session manager passes the account over for that model (noteRefused).
     if (info.status === 'rejected' && info.errorCode === 'credits_required') return u;
+    // A weekly limit of one model alone (seven_day_opus) holds back only the sessions on that model.
+    const model = /^seven_day_([a-z]+)$/.exec(String(info.rateLimitType ?? ''))?.[1];
+    if (info.status === 'rejected') {
+      const limited = {
+        label: RATE_LIMIT_LABELS[info.rateLimitType] ?? u?.windows.find((w) => model && w.model === model)?.label ?? 'Usage limit',
+        resetsAt: toMs(info.resetsAt),
+        ...(model ? { model } : {}),
+      };
+      // Hold this live rejection across lagging get_usage reads until its reset (or the next resets check), also when
+      // usageCache is not populated yet so the first usage() read preserves it.
+      this.limitHold = { limited, until: limited.resetsAt ?? Date.now() + resetReads.every };
+      if (!u) return null;
+      const win = info.unifiedWindows ?? {};
+      const windows = u.windows.map((w) => {
+        const src = w.id === 'session' ? win.five_hour : w.id === 'weekly_all' ? win.seven_day : undefined;
+        if (!src || typeof src.utilization !== 'number') return w;
+        return { ...w, usedPercent: Math.round(src.utilization * 1000) / 10, resetsAt: toMs(src.resetsAt) ?? w.resetsAt };
+      });
+      this.usageCache = { ...u, windows, limited, fetchedAt: Date.now() };
+      return this.usageCache;
+    }
+    if (info.status === 'allowed' || info.status === 'allowed_warning') {
+      // A request got through: a held rejection for that scope is no longer active.
+      if (this.limitHold && (!this.limitHold.limited.model || this.limitHold.limited.model === model)) this.limitHold = null;
+    }
+    // Nothing read yet: read again (the caller does).
+    if (!u) return null;
     const win = info.unifiedWindows ?? {};
     const windows = u.windows.map((w) => {
       const src = w.id === 'session' ? win.five_hour : w.id === 'weekly_all' ? win.seven_day : undefined;
       if (!src || typeof src.utilization !== 'number') return w;
       return { ...w, usedPercent: Math.round(src.utilization * 1000) / 10, resetsAt: toMs(src.resetsAt) ?? w.resetsAt };
     });
-    // Rejected: that limit is used up until it resets. Allowed again: usage is back.
-    // A weekly limit of one model alone (seven_day_opus) holds back only the sessions on that model.
-    const model = /^seven_day_([a-z]+)$/.exec(String(info.rateLimitType ?? ''))?.[1];
-    const limited =
-      info.status === 'rejected'
-        ? { label: RATE_LIMIT_LABELS[info.rateLimitType] ?? windows.find((w) => model && w.model === model)?.label ?? 'Usage limit', resetsAt: toMs(info.resetsAt), ...(model ? { model } : {}) }
-        : info.status === 'allowed' || info.status === 'allowed_warning'
-          ? usedUp(windows)
-          : u.limited;
+    const limited = info.status === 'allowed' || info.status === 'allowed_warning' ? usedUp(windows) : u.limited;
     this.usageCache = { ...u, windows, limited, fetchedAt: Date.now() };
     return this.usageCache;
   }
