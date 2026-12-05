@@ -5,7 +5,10 @@
 // charts, the format painter, how words look); a side panel for the part picked, the animations, the slide and the
 // theme (Inspector); speaker notes under the slide; Find and replace across the slides and notes; every slide at once
 // (Grid); and Present: the slideshow, or the presenter's view with the audience's window. Changes stay unsaved until
-// Save (Ctrl+S), as a page's do; Undo and Redo go back and forth. While an agent writes a new version (live.ts), it
+// Save (Ctrl+S), as a page's do; Undo and Redo go back and forth. Given a live channel (`coedit`, live.ts) the deck is
+// edited with others at once, as in Google Slides: every change is reported, theirs come in as they are made (the
+// undo history, the slide on view and what is picked follow them), a coloured outline and name mark the parts they
+// picked and a dot the slide each is on, and the page saves itself (a status in place of the Save bar). While an agent writes a new version (live.ts), it
 // shows as it comes, read-only: the slide being written on view, a box round the part its words arrive in. A deck is
 // made for the web (custom code, web pages, quizzes, 3D, the web's effects) unless it is made PowerPoint compatible
 // (Theme → Made for, or Tools); its live parts run in frames of their own, in the slideshow, and here once Run is pressed. The AI tools
@@ -52,7 +55,7 @@ import {
   WandSparkles,
   X,
 } from 'lucide-react';
-import { hexColor, isWebDeck, keptVideo, newId, reconnect, slideTitle, SHAPES, turnedBox, videoSrc, videoStart, type ChartEl, type Deck, type El, type LayoutId, type Slide, type TableEl, type TextEl, type VideoEl } from '@shared/slides';
+import { hexColor, isWebDeck, keptVideo, newId, reconnect, slideTitle, SHAPES, turnedBox, videoSrc, videoStart, type ChartEl, type Deck, type El, type LayoutId, type Slide, type TableEl, type TextEl, type TextProps, type VideoEl } from '@shared/slides';
 import { csvOf, editPicture, makeDrawing, makePicture, makePlot, makeVideo, shownSrc } from '../../images/studio';
 import type { EditorHandle } from '../../mediaedit/host';
 import { editKept } from '../../mediaedit/open';
@@ -124,13 +127,15 @@ import {
   type Look,
 } from './ops';
 import type { AskScope, ModelDoc, ModelEditorProps } from '../kinds';
+import type { RemoteInfo } from '../../../lib/live-channel';
+import { elPath, followIndex, initials, keepPicks, patchHistory, presences, runsPath, selectionOf, type Presence } from './live';
 import { tr, trIn } from '../../../i18n/runtime';
 import { Presenter, Slideshow } from './Present';
 import { presentMoreMenu, PresentMoreItems, ShowAs, type ShowHow } from './PresentMore';
 import { choosePicture as chooseFile, uploadPicture as upload } from '../pictures';
 import { useDeckFonts } from './rt';
 import { SlideCanvas, type CanvasHandle, type CellSel, type CommentPin, type FindMark, type GridOpts } from './SlideCanvas';
-import { LayoutGrid, Strip } from './Strip';
+import { LayoutGrid, Strip, type Here } from './Strip';
 import { textActions, TextBar } from './TextBar';
 import { cellContextMenu, partContextMenu, slideContextMenu, slidesMenus, type MenuArgs, type RichKind, type TableMenu } from './SlidesMenus';
 import { FormatDialog } from './FormatDialog';
@@ -266,7 +271,7 @@ export function SlidesEditor({
   doc,
   pageId,
   layout,
-  readOnly: readOnlyProp,
+  readOnly: readOnlyIn,
   onSave,
   lead,
   tail,
@@ -278,18 +283,40 @@ export function SlidesEditor({
   onScopes,
   saveNowRef,
   startPresent,
-  live: agent,
+  live: agentDraft,
   commentAi,
+  coedit: co,
 }: ModelEditorProps<Deck> & {
   /** Opens presenting at once (the editor's Present). */
   startPresent?: boolean;
 }) {
+  // Editing live with others: the room's model comes through the channel, and it is read-only when this browser may not change it.
+  const coRef = useRef(co);
+  coRef.current = co;
+  const readOnlyProp = !!readOnlyIn || (!!co && !co.canEdit);
+  // The channel's state (the others, the status) changes under us: look at it a few times a second, and draw again when it did.
+  const [, setCoTick] = useState(0);
+  const coSig = useRef('');
+  useEffect(() => {
+    if (!co) return;
+    const t = setInterval(() => {
+      const sig = JSON.stringify([co.status, co.canEdit, co.connected, co.peers.map((p) => [p.peerId, p.name, p.color, p.canEdit, p.selection])]);
+      if (sig === coSig.current) return;
+      coSig.current = sig;
+      setCoTick((n) => n + 1);
+    }, 250);
+    return () => clearInterval(t);
+  }, [co]);
+  // The agent's version being written shows in the room's place only without one: through the channel its saves come in as changes.
+  const agent = co ? undefined : agentDraft;
   const [own, setDeck] = useState<Deck | null>(doc?.model ?? null);
   // The deck as the latest change left it (changes made one after another, before it is drawn again, build on it).
   const live = useRef<Deck | null>(own);
-  const setD = (n: Deck | null) => {
+  /** `quiet`: not a change made here (others' changes, a deck taken from the page): not reported to the channel. */
+  const setD = (n: Deck | null, quiet?: boolean) => {
     live.current = n;
     setDeck(n);
+    if (n && !quiet) coRef.current?.changed(n);
   };
   const [saved, setSaved] = useState<Deck | null>(doc?.model ?? null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -301,7 +328,7 @@ export function SlidesEditor({
   const liveDeck = agent && !editing && !adding && !(!!own && own !== saved) ? agent.model : null;
   const liveOn = !!liveDeck;
   const deck = liveDeck ?? own;
-  const readOnly = !!readOnlyProp || liveOn;
+  const readOnly = readOnlyProp || liveOn;
   const [hist, setHist] = useState<History>({ past: [], future: [] });
   const [cur, setCur] = useState(0);
   const [sel, setSel] = useState<string[]>([]);
@@ -375,7 +402,7 @@ export function SlidesEditor({
   }, []);
   const wide = width >= 900 && layout !== 'sheet';
   const mid = width >= 640 && layout !== 'sheet';
-  const dirty = !!own && own !== saved;
+  const dirty = !co && !!own && own !== saved;
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
   useEffect(() => onDirty?.(dirty), [dirty]);
@@ -397,9 +424,11 @@ export function SlidesEditor({
   const taken = useRef<string | undefined>(undefined);
   useLayoutEffect(() => {
     if (!doc || doc.key === taken.current) return;
+    // Live, the room's changes come through the channel: the page's own copy is the start only.
+    if (coRef.current && taken.current !== undefined) return void (taken.current = doc.key);
     if (dirtyRef.current || editing) return;
     taken.current = doc.key;
-    setD(doc.model);
+    setD(doc.model, true);
     setSaved(doc.model);
     setHist({ past: [], future: [] });
     setCur((c) => Math.min(c, doc.model.slides.length - 1));
@@ -439,6 +468,8 @@ export function SlidesEditor({
 
   /** A change to the deck: kept for Undo (changes of one kind in a row go back together). */
   const change = (next: Deck | ((d: Deck) => Deck), key?: string) => {
+    // Others' changes that waited for a part to be let go come in first: this one is made on top of them.
+    flushRemote();
     const d = live.current;
     if (readOnly || !d) return;
     const n0 = typeof next === 'function' ? next(d) : next;
@@ -481,6 +512,11 @@ export function SlidesEditor({
   };
 
   const save = async (): Promise<boolean> => {
+    // Live: the words being typed are reported first, then the channel keeps the page.
+    if (coRef.current) {
+      typing();
+      return coRef.current.saveNow();
+    }
     if (!deck || !onSave || saving || liveOn) return false;
     // Words being changed in place go in first.
     const got = canvas.current?.readText();
@@ -504,7 +540,7 @@ export function SlidesEditor({
   };
   const saveNow = useRef(save);
   saveNow.current = save;
-  if (saveNowRef) saveNowRef.current = () => (dirtyRef.current ? saveNow.current() : Promise.resolve(true));
+  if (saveNowRef) saveNowRef.current = () => (coRef.current || dirtyRef.current ? saveNow.current() : Promise.resolve(true));
 
   const discard = async () => {
     if (!(await confirm({ title: 'Discard your changes?', body: 'The slides go back to how they were saved.', confirm: 'Discard', danger: true }))) return;
@@ -513,6 +549,113 @@ export function SlidesEditor({
     setHist({ past: [], future: [] });
     setSel([]);
   };
+
+  // ---- editing live with others ---------------------------------------------------------------------------
+  const curRef = useRef(index);
+  curRef.current = index;
+  const editRef = useRef(editing);
+  editRef.current = editing;
+  const picksRef = useRef({ sel, scope, picks });
+  picksRef.current = { sel, scope, picks };
+  /** A part is being dragged, sized or turned here: others' changes wait until it is let go. */
+  const busy = useRef(false);
+  const waiting = useRef<{ apply: (d: Deck) => Deck; info: RemoteInfo }[]>([]);
+  /** Words being typed (in a part) are reported as they are typed, to the others: the deck as it would be with them. */
+  const typing = () => {
+    const c = coRef.current;
+    const d = live.current;
+    const got = canvas.current?.readText();
+    if (!c || !c.canEdit || !d || !got) return;
+    c.changed(setEls(d, curRef.current, [got.id], (e) => ({ ...e, paras: got.paras }) as El));
+  };
+  /**
+   * Others' change: on the deck shown, on every step of the undo history (so Undo never takes back what others did), and
+   * on what is picked. The words being typed here are kept as they are, the caret mapped through the change; a part being
+   * dragged is not here: this comes after it is let go.
+   */
+  const remote = (apply: (d: Deck) => Deck, info: RemoteInfo) => {
+    const base = live.current;
+    if (!base) return;
+    const at = Math.min(curRef.current, base.slides.length - 1);
+    const slideId = base.slides[at]?.id;
+    const eid = editRef.current;
+    let next: Deck;
+    try {
+      next = apply(base);
+    } catch {
+      return;
+    }
+    if (eid && slideId) {
+      // The words typed are not in the deck until they are done: the change goes over them as well, to see what it did to them.
+      const got = canvas.current?.readText();
+      const path = elPath(base, slideId, eid);
+      if (got && got.id === eid && path) {
+        let theirs: Deck | null = null;
+        try {
+          theirs = apply(setEls(base, at, [eid], (e) => ({ ...e, paras: got.paras }) as El));
+        } catch {
+          theirs = null;
+        }
+        const part = theirs && findEl(theirs.slides.find((x) => x.id === slideId)?.els ?? [], eid);
+        if (part && (part.type === 'text' || part.type === 'shape') && JSON.stringify(part.paras) !== JSON.stringify(got.paras)) {
+          // Their words in the same part: drawn in the box, the caret where it was in the words, and the part as it is now is the one Undo goes back to.
+          canvas.current?.rewriteWords(part as TextProps, (p, off) => info.mapOffset(runsPath(path, p), off));
+          next = setEls(next, next.slides.findIndex((x) => x.id === slideId), [eid], (e) => ({ ...e, paras: part.paras }) as El);
+        }
+      }
+    }
+    const to = followIndex(base, next, at);
+    // The words being typed in a part that is gone (or on a slide that is): left, not kept.
+    if (eid && !findEl(next.slides[to]?.els ?? [], eid)) canvas.current?.dropEditing();
+    setD(next, true);
+    setHist((h) => patchHistory(h, apply));
+    setCur(to);
+    const kept = keepPicks(next, to, picksRef.current);
+    if (kept !== picksRef.current) {
+      setSel(kept.sel);
+      setScope(kept.scope);
+      setPicks(kept.picks);
+    }
+    setCellSel((c) => (c && findEl(next.slides[to]?.els ?? [], c.id) ? c : null));
+  };
+  const flushRemote = () => {
+    const list = waiting.current;
+    if (!list.length) return;
+    waiting.current = [];
+    for (const w of list) remote(w.apply, w.info);
+  };
+  const remoteRef = useRef(remote);
+  remoteRef.current = remote;
+  const flushRef = useRef(flushRemote);
+  flushRef.current = flushRemote;
+  useEffect(() => {
+    if (!co) return;
+    return co.subscribe((apply, info) => {
+      if (busy.current) waiting.current.push({ apply, info });
+      else remoteRef.current(apply, info);
+    });
+  }, [co]);
+  const onBusy = (b: boolean) => {
+    busy.current = b;
+    if (!b) flushRef.current();
+  };
+
+  // Where this browser is: the slide, the parts picked, the caret in the words being typed.
+  const reportSel = () => {
+    const c = coRef.current;
+    if (!c) return;
+    const d = live.current;
+    const caret = editRef.current ? canvas.current?.caret() : null;
+    c.select(selectionOf(d, curRef.current, picksRef.current.sel, caret));
+  };
+  useEffect(reportSel, [index, sel, editing, deck?.slides[index]?.id]);
+  const others = co ? presences(co.peers) : [];
+  const hereAll: Record<string, Here[]> = {};
+  for (const p of others) (hereAll[p.at.slide] ??= []).push({ peerId: p.peerId, name: p.name, color: p.color });
+  const hereNow = others.filter((p) => p.canEdit && p.at.slide === slide?.id);
+  const hereKey = JSON.stringify(hereNow);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const remotesHere: Presence[] = useMemo(() => hereNow, [hereKey]);
 
   // ---- Find and replace --------------------------------------------------------------------------------
   const hits = useMemo(() => (find.open && deck ? findInDeck(deck, find.query, find.options) : []), [deck, find.open, find.query, find.options]);
@@ -1622,7 +1765,7 @@ export function SlidesEditor({
       ? undefined
       : () =>
           void (async () => {
-            if (dirtyRef.current && !(await saveNow.current())) return;
+            if ((dirtyRef.current || coRef.current) && !(await saveNow.current())) return;
             await exportFile(pageId, 'png', { slide: index + 1 });
           })().catch(toastError),
     present: (from) => setPresent({ from: from === 'start' ? 0 : index, presenter: from === 'presenter' }),
@@ -1708,6 +1851,10 @@ export function SlidesEditor({
           change={change}
           fonts={fonts}
           readOnly={readOnly}
+          onTyping={co ? typing : undefined}
+          onTextSelection={co ? reportSel : undefined}
+          onBusy={co ? onBusy : undefined}
+          remotes={remotesHere}
           agent={mark ? (mark.el ?? '') : null}
           onMenu={(at, id, cell) => setCtx({ at, kind: cell ? 'cell' : id ? 'part' : 'slide' })}
           onReplaceImage={(id) => void replacePicture(id)}
@@ -1973,13 +2120,13 @@ export function SlidesEditor({
       <div className={cx('relative flex min-h-0 flex-1', wide ? 'flex-row' : 'flex-col')}>
         {view === 'grid' ? (
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <Strip picks={picks} deck={deck} cur={index} fonts={fonts} act={stripAct} layout="grid" />
+            <Strip picks={picks} deck={deck} cur={index} fonts={fonts} act={stripAct} layout="grid" here={hereAll} />
           </div>
         ) : (
           <>
             {wide && (
               <div className="w-[190px] shrink-0 overflow-y-auto border-r border-line bg-panel">
-                <Strip picks={picks} deck={deck} cur={index} fonts={fonts} act={stripAct} layout="side" live={!!mark && mark.slide === index} />
+                <Strip picks={picks} deck={deck} cur={index} fonts={fonts} act={stripAct} layout="side" live={!!mark && mark.slide === index} here={hereAll} />
                 {!readOnly && (
                   <button type="button" onClick={() => newSlide('content', deck.slides.length - 1)} className="mx-auto mb-4 flex h-8 items-center gap-1 rounded-lg px-2.5 text-[12.5px] text-fg-3 hover:bg-bg-2 hover:text-fg">
                     <Plus size={13} />A slide
@@ -1990,7 +2137,7 @@ export function SlidesEditor({
             {canvasArea}
             {!wide && (
               <div className="shrink-0 border-t border-line bg-panel">
-                <Strip picks={picks} deck={deck} cur={index} fonts={fonts} act={stripAct} layout="bottom" live={!!mark && mark.slide === index} />
+                <Strip picks={picks} deck={deck} cur={index} fonts={fonts} act={stripAct} layout="bottom" live={!!mark && mark.slide === index} here={hereAll} />
               </div>
             )}
             {!readOnlyProp && (
@@ -2030,6 +2177,27 @@ export function SlidesEditor({
           </>
         )}
       </div>
+      {co && (
+        <div role="status" className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line bg-panel px-3 py-1.5 pb-[max(6px,var(--safe-bottom))] text-[12.5px] text-fg-2">
+          <span className={cx('inline-block h-1.5 w-1.5 shrink-0 rounded-full', co.status === 'saved' ? 'bg-ok' : co.status === 'saving' ? 'bg-busy' : co.status === 'offline' ? 'bg-warn' : 'bg-fg-3')} />
+          <span className="min-w-0 flex-1 truncate">{co.status === 'saved' ? 'Saved' : co.status === 'saving' ? 'Saving…' : co.status === 'offline' ? 'Offline — changes are kept here' : 'Read-only'}</span>
+          <span className="flex items-center" translate="no">
+            {co.peers
+              .filter((p) => !p.self)
+              .slice(0, 5)
+              .map((p, i) => (
+                <span key={p.peerId} title={p.name} className="grid h-5 min-w-5 place-items-center rounded-full px-1 text-[9.5px] leading-none font-bold text-white ring-2 ring-panel" style={{ background: p.color, marginLeft: i ? -5 : 0 }}>
+                  {initials(p.name)}
+                </span>
+              ))}
+          </span>
+          {co.canEdit && (co.status === 'saving' || co.status === 'offline') && (
+            <Button size="sm" variant="ghost" onClick={() => void save()}>
+              Save
+            </Button>
+          )}
+        </div>
+      )}
       {dirty && !readOnly && (
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line bg-panel px-3 py-2 pb-[max(8px,var(--safe-bottom))]">
           <span className="min-w-0 flex-1 text-[12.5px] text-fg-2">

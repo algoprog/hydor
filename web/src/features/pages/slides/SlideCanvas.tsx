@@ -25,6 +25,7 @@ import { isCopyDrag, isNoSnap } from '../common/keys';
 import { snapMove, snapResize, unionOf, type Gap, type GuideLine, type SnapSet } from './snap';
 import { OfflineFrames } from '../frame';
 import { liveOpts, PICS, RT } from './rt';
+import type { Presence } from './live';
 
 export interface CanvasHandle {
   /** The words being changed in place, read back now (null when none are). */
@@ -39,6 +40,15 @@ export interface CanvasHandle {
   endCrop(keep: boolean): void;
   /** Where a part is on the screen (its middle), or the slide's: where a menu opened from the keyboard goes. */
   pointOf(id: string | null): { x: number; y: number } | null;
+  /** The caret while words are changed in place: the part, its paragraph, and how many characters of the paragraph's words come before it (null when there is none). */
+  caret(): { el: string; para: number; offset: number } | null;
+  /**
+   * Others changed the words being typed in: the part as it now is is drawn in the box, the caret and the selection kept
+   * where they were in the words (`map` says where a place, as paragraph and offset, is now: -1 for gone).
+   */
+  rewriteWords(next: TextProps, map: (para: number, offset: number) => number): void;
+  /** Leaves changing words in place without keeping them (the part is gone). */
+  dropEditing(): void;
 }
 
 /** A match of Find to mark: in a part's paragraph, a table's cell or a chart's words ([s, e) of their text), or an equation's LaTeX (the equation). */
@@ -203,6 +213,34 @@ function placeCaret(box: HTMLElement, place: { p: number; at: number }) {
   s?.addRange(r);
 }
 
+const ZW = /\u200b/g;
+
+/** A point in a box of words as paragraph and characters before it (the zero-width spaces a caret rests on are not counted: the deck's words have none). */
+function placeOf(box: HTMLElement, node: Node | null, offset: number): { p: number; at: number } | null {
+  if (!node || !box.contains(node)) return null;
+  const paras = Array.from(box.querySelectorAll(':scope > .ns-p'));
+  const p = paras.findIndex((x) => x.contains(node));
+  if (p < 0) return null;
+  const r = document.createRange();
+  r.selectNodeContents(paras[p]);
+  r.setEnd(node, offset);
+  return { p, at: r.toString().replace(ZW, '').length };
+}
+
+/** The place in a paragraph's text `at` characters in (not counting zero-width spaces), as a node and an offset. */
+function pointIn(para: Element, at: number): { node: Node; offset: number } {
+  let left = at;
+  const walk = document.createTreeWalker(para, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    const v = n.nodeValue ?? '';
+    for (let i = 0; i <= v.length; i++) {
+      if (left <= 0) return { node: n, offset: i };
+      if (i < v.length && v[i] !== '\u200b') left--;
+    }
+  }
+  return { node: para, offset: para.childNodes.length };
+}
+
 /** A range over [s, e) of an element's text, through the text inside it. */
 function textRange(root: Element, s: number, e: number): Range | null {
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -222,6 +260,23 @@ function textRange(root: Element, s: number, e: number): Range | null {
     at += len;
   }
   return null;
+}
+
+/** Where a person's caret is in a part's words, on the stage (null when the place cannot be measured). */
+function caretBox(part: HTMLElement | null, at: { para: number; offset: number }, st: DOMRect): { x: number; y: number; h: number } | undefined {
+  const para = part?.querySelectorAll(':scope > .ns-txt > .ns-p')[at.para];
+  if (!para) return undefined;
+  const pt = pointIn(para, at.offset);
+  const r = document.createRange();
+  r.setStart(pt.node, pt.offset);
+  r.collapse(true);
+  let b: DOMRect | undefined = Array.from(r.getClientRects()).find((x) => x.height > 0) ?? (r.getBoundingClientRect().height > 0 ? r.getBoundingClientRect() : undefined);
+  // An empty line, or the end of a line the browser has no box for: the paragraph's own box, at its left.
+  if (!b) {
+    const p = para.getBoundingClientRect();
+    b = new DOMRect(p.left, p.top, 0, p.height);
+  }
+  return { x: b.left - st.left, y: b.top - st.top, h: b.height };
 }
 
 /** A point of the slide (or of the frame around) in a frame's own coordinates, through each frame in turn. */
@@ -285,6 +340,12 @@ export const SlideCanvas = forwardRef<
     onOpen?: (id: string) => void;
     /** Text selected while editing changed (for the toolbar's state). */
     onTextSelection?: () => void;
+    /** Words are being typed or formatted in place (live editing reports them to the others as they are typed). */
+    onTyping?: () => void;
+    /** A part is being dragged, sized or turned (live editing holds the others' changes back until it is let go). */
+    onBusy?: (busy: boolean) => void;
+    /** The others on this slide (live editing): the parts they have picked, outlined in their colour with their name, and their caret in the words they are typing. */
+    remotes?: Presence[];
     /** 'fit', or how many screen pixels a slide's pixel takes. */
     zoom: number | 'fit';
     onZoom: (z: number | 'fit') => void;
@@ -335,6 +396,9 @@ export const SlideCanvas = forwardRef<
     onChartData,
     onOpen,
     onTextSelection,
+    onTyping,
+    onBusy,
+    remotes,
     zoom,
     onZoom,
     scope,
@@ -396,6 +460,13 @@ export const SlideCanvas = forwardRef<
   const [cellBoxes, setCellBoxes] = useState<Box[]>([]);
   const dragRef = useRef<Drag | null>(null);
   dragRef.current = drag;
+  // A part dragged, sized or turned: others' changes wait until it is let go (live editing).
+  const busy = !!drag && (drag.kind === 'move' || drag.kind === 'resize' || drag.kind === 'rotate' || drag.kind === 'end' || drag.kind === 'multi' || drag.kind === 'spin');
+  useLayoutEffect(() => {
+    onBusy?.(busy);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busy]);
+  useEffect(() => () => onBusy?.(false), []);
   const dblAt = useRef<{ x: number; y: number } | null>(null);
   const editingRef = useRef(editing);
   editingRef.current = editing;
@@ -459,8 +530,35 @@ export const SlideCanvas = forwardRef<
   useLayoutEffect(() => {
     const host = content.current;
     if (!host || !slide) return;
-    // Words being changed in place stay as they are typed.
-    if (editingRef.current && host.querySelector(`.ns-el[data-id="${CSS.escape(editingRef.current)}"] .ns-txt[contenteditable]`)) return;
+    // Words being changed in place stay as they are typed: the rest of the slide is drawn anew around them (what others
+    // changed meanwhile), the part's box and place as they are now.
+    const typing = editingRef.current ? host.querySelector<HTMLElement>(`.ns-el[data-id="${CSS.escape(editingRef.current)}"] .ns-txt[contenteditable]`) : null;
+    if (typing) {
+      const node = typing.closest<HTMLElement>('.ns-el');
+      const old = host.firstElementChild as HTMLElement | null;
+      // A part inside a group is left as it is.
+      if (!node || !old || node.parentElement !== old) return;
+      const fresh = RT.slide(deck, index, { edit: true, ...PICS });
+      const same = Array.from(fresh.children).find((c) => (c as HTMLElement).dataset.id === node.dataset.id) as HTMLElement | undefined;
+      if (!same) return;
+      for (const c of Array.from(old.children)) if (c !== node) c.remove();
+      let after = false;
+      for (const c of Array.from(fresh.children)) {
+        if (c === same) after = true;
+        else if (after) old.appendChild(c);
+        else old.insertBefore(c, node);
+      }
+      old.setAttribute('style', fresh.getAttribute('style') ?? '');
+      node.setAttribute('style', same.getAttribute('style') ?? '');
+      const mine = node.querySelector<HTMLElement>(':scope > .ns-txt');
+      const theirs = same.querySelector<HTMLElement>(':scope > .ns-txt');
+      if (mine && theirs) {
+        mine.setAttribute('style', theirs.getAttribute('style') ?? '');
+        for (const [key, v] of Object.entries(theirs.dataset)) mine.dataset[key] = v;
+      }
+      RT.fit(old);
+      return;
+    }
     host.textContent = '';
     const el = RT.slide(deck, index, { edit: true, ...PICS });
     host.appendChild(el);
@@ -502,6 +600,25 @@ export const SlideCanvas = forwardRef<
     }
     setHl(out);
   }, [marks, slide, k, size.w, size.h, fonts]);
+
+  // The others' picks: each part outlined in the person's colour with their name, and the caret of whoever is typing in a part.
+  const [peerBoxes, setPeerBoxes] = useState<{ key: string; color: string; name: string; box: Box; caret?: { x: number; y: number; h: number } }[]>([]);
+  useLayoutEffect(() => {
+    const st = stageRef.current?.getBoundingClientRect();
+    if (!remotes?.length || !st) return setPeerBoxes((o) => (o.length ? [] : o));
+    const out: typeof peerBoxes = [];
+    for (const r of remotes) {
+      const ids = r.at.text && !r.at.els.includes(r.at.text.el) ? [...r.at.els, r.at.text.el] : r.at.els;
+      ids.forEach((id, i) => {
+        const b = nodeOf(id)?.getBoundingClientRect();
+        if (!b) return;
+        const c = r.at.text && r.at.text.el === id ? caretBox(nodeOf(id), r.at.text, st) : undefined;
+        out.push({ key: `${r.peerId}:${id}`, color: r.color, name: i === 0 ? r.name : '', box: { x: b.left - st.left, y: b.top - st.top, w: b.width, h: b.height }, caret: c });
+      });
+    }
+    setPeerBoxes(out);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [remotes, slide, k, size.w, size.h, fonts]);
 
   // The table cells picked together, marked.
   useLayoutEffect(() => {
@@ -659,10 +776,50 @@ export const SlideCanvas = forwardRef<
     return () => window.removeEventListener('keydown', k2, true);
   });
 
+  /** The selection in the words being changed, as paragraph and offset (the anchor and the focus). */
+  const textSelection = () => {
+    const box = editBox();
+    const s = window.getSelection();
+    if (!box || !s?.rangeCount) return null;
+    const a = placeOf(box, s.anchorNode, s.anchorOffset);
+    const f = placeOf(box, s.focusNode, s.focusOffset);
+    return a && f ? { a, f } : null;
+  };
+  const rewriteWords = (next: TextProps, map: (para: number, offset: number) => number) => {
+    const box = editBox();
+    const node = box?.closest<HTMLElement>('.ns-el');
+    if (!box || !node || !editing) return;
+    const was = textSelection();
+    RT.words(box, slide?.theme ? { ...deck, theme: slide.theme } : deck, next);
+    const hasWords = (box.textContent ?? '').replace(ZW, '').length > 0;
+    node.classList.toggle('ns-ph', !hasWords && !!box.querySelector('[data-ph]'));
+    if (!was) return;
+    const paras = Array.from(box.querySelectorAll(':scope > .ns-p'));
+    if (!paras.length) return;
+    const at = (pl: { p: number; at: number }) => {
+      const m = map(pl.p, pl.at);
+      const p = Math.min(pl.p, paras.length - 1);
+      const len = (paras[p].textContent ?? '').replace(ZW, '').length;
+      return pointIn(paras[p], m < 0 ? len : Math.min(m, len));
+    };
+    const a = at(was.a);
+    const f = at(was.f);
+    window.getSelection()?.setBaseAndExtent(a.node, a.offset, f.node, f.offset);
+  };
+
   useImperativeHandle(handle, () => ({
     readText,
     editBox,
     stopEditing: stop,
+    caret: () => {
+      const t = textSelection();
+      return t && editing ? { el: editing, para: t.f.p, offset: t.f.at } : null;
+    },
+    rewriteWords,
+    dropEditing: () => {
+      editBox()?.removeAttribute('contenteditable');
+      onEditing(null);
+    },
     paraOp: (f) => paraOp(f),
     endCrop,
     pointOf: (id) => {
@@ -681,6 +838,7 @@ export const SlideCanvas = forwardRef<
     const next = f(RT.read(box, el), picked.length ? picked : [0]);
     RT.words(box, slide?.theme ? { ...deck, theme: slide.theme } : deck, { ...el, paras: next });
     if (place) placeCaret(box, place);
+    onTyping?.();
   };
 
   useEffect(() => {
@@ -709,6 +867,7 @@ export const SlideCanvas = forwardRef<
     const onInput = () => {
       const hasWords = (box.textContent ?? '').replace(/​/g, '').length > 0;
       node.classList.toggle('ns-ph', !hasWords && !!box.querySelector('[data-ph]'));
+      onTyping?.();
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -1213,11 +1372,11 @@ export const SlideCanvas = forwardRef<
     if (d.kind === 'crop') return;
     if (d.kind === 'multi') {
       const n = d.next;
-      if (n.x !== d.box.x || n.y !== d.box.y || n.w !== d.box.w || n.h !== d.box.h) change(setEls(deck, index, d.ids, (e) => scalePicked(e, d.box, n)));
+      if (n.x !== d.box.x || n.y !== d.box.y || n.w !== d.box.w || n.h !== d.box.h) change((dk) => setEls(dk, index, d.ids, (e) => scalePicked(e, d.box, n)));
       return;
     }
     if (d.kind === 'spin') {
-      if (d.a) change(setEls(deck, index, d.ids, (e) => spinPicked(e, { x: d.cx, y: d.cy }, d.a)));
+      if (d.a) change((dk) => setEls(dk, index, d.ids, (e) => spinPicked(e, { x: d.cx, y: d.cy }, d.a)));
       return;
     }
     if (d.kind === 'move') {
@@ -1233,14 +1392,14 @@ export const SlideCanvas = forwardRef<
           0,
         ).map((c) => ({ ...c, x: Math.round(c.x + d.dx), y: Math.round(c.y + d.dy) }));
         const group = scoped[scoped.length - 1];
-        change(group ? setEls(deck, index, [group.id], (g) => (g.type === 'group' ? { ...g, els: [...g.els, ...fresh] } : g)) : addEls(deck, index, fresh));
+        change((dk) => (group ? setEls(dk, index, [group.id], (g) => (g.type === 'group' ? { ...g, els: [...g.els, ...fresh] } : g)) : addEls(dk, index, fresh)));
         onSel(fresh.map((c) => c.id));
         return;
       }
       // A connector moved lets go of the parts that stay where they are (moved with them, it stays stuck).
       const moving = new Set(everyEl(levelEls.filter((x) => d.ids.includes(x.id))).map((x) => x.id));
-      change(
-        setEls(deck, index, d.ids, (e) => {
+      change((dk) =>
+        setEls(dk, index, d.ids, (e) => {
           const at = { ...e, x: Math.round(e.x + d.dx), y: Math.round(e.y + d.dy) };
           if (at.type !== 'line' || (!at.from && !at.to)) return at;
           const { from, to, ...rest } = at;
@@ -1250,18 +1409,18 @@ export const SlideCanvas = forwardRef<
       return;
     }
     if (d.kind === 'rotate') {
-      change(setEls(deck, index, [d.id], (e) => ({ ...e, rot: d.rot ? Math.round(d.rot * 10) / 10 : undefined })));
+      change((dk) => setEls(dk, index, [d.id], (e) => ({ ...e, rot: d.rot ? Math.round(d.rot * 10) / 10 : undefined })));
       return;
     }
     if (d.kind === 'resize') {
       const n = d.next;
       if (n.x === d.box.x && n.y === d.box.y && n.w === d.box.w && n.h === d.box.h) return;
-      change(setEls(deck, index, [d.id], (e) => (e.type === 'group' ? { ...e, ...n, els: scaleEls(e.els, n.w / e.w, n.h / e.h) } : { ...e, ...n })));
+      change((dk) => setEls(dk, index, [d.id], (e) => (e.type === 'group' ? { ...e, ...n, els: scaleEls(e.els, n.w / e.w, n.h / e.h) } : { ...e, ...n })));
       return;
     }
     if (d.kind === 'end')
-      change(
-        setEls(deck, index, [d.id], (e) => {
+      change((dk) =>
+        setEls(dk, index, [d.id], (e) => {
           if (e.type !== 'line') return e;
           const { from, to, ...rest } = e;
           const ends = d.which === 'start' ? { ...(d.stick ? { from: d.stick } : {}), ...(to ? { to } : {}) } : { ...(from ? { from } : {}), ...(d.stick ? { to: d.stick } : {}) };
@@ -1644,6 +1803,21 @@ export const SlideCanvas = forwardRef<
           {hl.map((b, i) => (
             <div key={i} className={cx('pointer-events-none absolute rounded-[2px]', b.current ? 'bg-[#ff922b]/40 outline-2 outline-[#ff922b]' : 'bg-[#ffd43b]/35')} style={{ left: b.x - 1, top: b.y, width: b.w + 2, height: b.h }} />
           ))}
+          {peerBoxes.map((o) => (
+            <div key={o.key} aria-hidden className="pointer-events-none absolute z-[5] rounded-[2px]" style={{ left: o.box.x - 1, top: o.box.y - 1, width: o.box.w + 2, height: o.box.h + 2, outline: `2px solid ${o.color}` }}>
+              {o.name && (
+                <span translate="no" className="absolute bottom-full left-[-2px] mb-0.5 max-w-[160px] truncate rounded-[3px] px-1 text-[10px] leading-[14px] font-semibold whitespace-nowrap text-white [text-shadow:0_0_2px_rgba(0,0,0,.45)]" style={{ background: o.color }}>
+                  {o.name}
+                </span>
+              )}
+            </div>
+          ))}
+          {peerBoxes.map(
+            (o) =>
+              o.caret && (
+                <span key={`${o.key}:caret`} aria-hidden className="pointer-events-none absolute z-[5] w-[2px]" style={{ left: o.caret.x - 1, top: o.caret.y, height: o.caret.h, background: o.color }} />
+              ),
+          )}
           {cellBoxes.map((b, i) => (
             <div key={`c${i}`} className="pointer-events-none absolute bg-accent/20 outline-1 outline-accent" style={{ left: b.x, top: b.y, width: b.w, height: b.h }} />
           ))}

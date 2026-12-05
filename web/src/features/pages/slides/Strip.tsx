@@ -12,6 +12,14 @@ import { layoutSlide, LAYOUTS, type Deck, type LayoutId } from '@shared/slides';
 import { cx, Popover } from '../../../components/ui';
 import { ContextMenu, isMenuKey, type ContextMenuAt, type MenuEntry } from '../common/menus';
 import { SlideThumb } from './Thumb';
+import { initials } from './live';
+
+/** The others on a slide (live editing): their names and colours. */
+export interface Here {
+  peerId: string;
+  name: string;
+  color: string;
+}
 
 /** The layouts to start a slide from, each drawn in the deck's theme. */
 export function LayoutGrid({ deck, fonts, onPick }: { deck: Deck; fonts: number; onPick: (id: LayoutId) => void }) {
@@ -40,9 +48,12 @@ function ItemInner({
   onMenu,
   horizontal,
   picked,
+  here,
 }: {
   deck: Deck;
   index: number;
+  /** The others who are on this slide (live editing): a small badge each, in their colour. */
+  here?: Here[];
   current: boolean;
   /** An agent's version is being written, the slide on view the one it is writing. */
   live?: boolean;
@@ -92,6 +103,16 @@ function ItemInner({
         className={cx('relative overflow-hidden rounded-md outline-none', current ? 'ring-2 ring-accent' : picked ? 'ring-2 ring-accent/60' : 'ring-1 ring-line hover:ring-line-2', s.hidden && 'opacity-45')}
       >
         <SlideThumb deck={deck} index={index} slide={s} theme={deck.theme} width={width} fonts={fonts} />
+        {!!here?.length && (
+          <span className="pointer-events-none absolute top-1 left-1 flex items-center">
+            {here.slice(0, 3).map((h, i) => (
+              <span key={h.peerId} translate="no" title={h.name} className="grid h-4 min-w-4 place-items-center rounded-full px-0.5 text-[8.5px] leading-none font-bold text-white ring-1 ring-black/40" style={{ background: h.color, marginLeft: i ? -4 : 0 }}>
+                {initials(h.name)}
+              </span>
+            ))}
+            {here.length > 3 && <span className="ml-0.5 rounded-full bg-black/60 px-1 text-[8.5px] leading-4 font-bold text-white">+{here.length - 3}</span>}
+          </span>
+        )}
         {s.hidden && (
           <span className="absolute right-1 bottom-1 rounded bg-black/60 p-0.5 text-white">
             <EyeOff size={11} />
@@ -116,6 +137,8 @@ function ItemInner({
   );
 }
 
+const hereKey = (h?: Here[]) => (h?.length ? h.map((x) => `${x.peerId}${x.color}${x.name}`).join('|') : '');
+
 /**
  * One slide in the strip: drawn again only when its slide, its place or its look changes (a deck of forty being written
  * by an agent changes one slide at a time). Its handlers only pick it or open its menu, through setters that stay.
@@ -128,6 +151,7 @@ const Item = memo(
     a.index === b.index &&
     a.current === b.current &&
     a.picked === b.picked &&
+    hereKey(a.here) === hereKey(b.here) &&
     a.width === b.width &&
     a.fonts === b.fonts &&
     a.horizontal === b.horizontal &&
@@ -166,7 +190,7 @@ function SlideMenu({ deck, at, fonts, onClose, act }: { deck: Deck; at: { i: num
   );
 }
 
-export function Strip({ deck, cur, fonts, act, layout, live, picks = [] }: { deck: Deck; cur: number; fonts: number; act: StripActions; layout: 'side' | 'bottom' | 'grid'; live?: boolean; picks?: string[] }) {
+export function Strip({ deck, cur, fonts, act, layout, live, picks = [], here }: { deck: Deck; cur: number; fonts: number; act: StripActions; layout: 'side' | 'bottom' | 'grid'; live?: boolean; picks?: string[]; here?: Record<string, Here[]> }) {
   const [menu, setMenu] = useState<{ i: number; at: ContextMenuAt } | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 280, tolerance: 8 } }));
   const ids = deck.slides.map((s) => s.id);
@@ -189,7 +213,7 @@ export function Strip({ deck, cur, fonts, act, layout, live, picks = [] }: { dec
           >
             {deck.slides.map((s, i) => (
               <div key={s.id} className={cx(layout === 'grid' && 'flex flex-col gap-1')}>
-                <Item deck={deck} index={i} current={i === cur} live={live} width={width} fonts={fonts} picked={picks.includes(s.id)} onPick={(e) => act.pick(i, e.shiftKey ? 'range' : e.ctrlKey || e.metaKey ? 'toggle' : undefined)} onMenu={(at) => setMenu({ i, at })} horizontal={horizontal || layout === 'grid'} />
+                <Item deck={deck} index={i} current={i === cur} live={live} here={here?.[s.id]} width={width} fonts={fonts} picked={picks.includes(s.id)} onPick={(e) => act.pick(i, e.shiftKey ? 'range' : e.ctrlKey || e.metaKey ? 'toggle' : undefined)} onMenu={(at) => setMenu({ i, at })} horizontal={horizontal || layout === 'grid'} />
               </div>
             ))}
           </div>
