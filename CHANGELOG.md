@@ -3,6 +3,19 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.139.1 · 5 December 2026
+
+Every agent now carries on by itself after a usage limit, and a session woken by your message shows that it is working.
+
+- **Antigravity CLI resumes after its quota resets**, like Claude Code, Codex and Grok Build: with **Resume after usage
+  limits** on, a session you started that its Google AI plan's quota stopped continues a minute after the reset (its
+  subagents too), and **Resume at reset** works for it. Replies from its subagents that arrive meanwhile wait for that
+  turn. It still has one sign-in, so it never moves to another account, and schedules and apps still do not run on it.
+- **A stopped session you wake with a message shows as working**: an Antigravity CLI (or other ACP agent) session whose
+  program had stopped while it sat idle showed no working status while it worked on your message, because the end of its
+  start marked the turn idle. Your message now also waits until the session's model and mode are set, so it goes with
+  them.
+
 ## 0.139.0 · 5 December 2026
 
 Work with other people: share links anyone can open, live co-editing, and accounts of their own with exactly what you
