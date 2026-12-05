@@ -437,6 +437,26 @@ export class AcpLive extends LiveAdapter {
   private setting?: Promise<unknown>;
   /** True once boot() or restored() has opened the ACP session and read its offered modes/models. */
   private ready = false;
+  /** Messages sent while boot() is still setting the mode, model and effort wait here, so they go with those set. */
+  private readyWaiters: (() => void)[] = [];
+
+  private untilReady(timeoutMs = 60_000): Promise<void> {
+    if (this.ready || this.exited) return Promise.resolve();
+    return new Promise((resolve) => {
+      const t = setTimeout(done, timeoutMs);
+      t.unref?.();
+      function done() {
+        clearTimeout(t);
+        resolve();
+      }
+      this.readyWaiters.push(done);
+    });
+  }
+
+  private nowReady() {
+    this.ready = true;
+    for (const fn of this.readyWaiters.splice(0)) fn();
+  }
 
   constructor(
     runner: Runner,
@@ -451,6 +471,9 @@ export class AcpLive extends LiveAdapter {
     this.state.mode = o.mode;
     this.rpc = new RpcPeer((m) => runner.writeLine(m), `ac-${crypto.randomBytes(3).toString('hex')}`);
     runner.on('line', (line: string, replay: boolean) => this.onLine(line, replay));
+    this.on('exit', () => {
+      for (const fn of this.readyWaiters.splice(0)) fn();
+    });
   }
 
   private record(e: Json) {
@@ -565,8 +588,9 @@ export class AcpLive extends LiveAdapter {
       appliedMode = this.o.mode;
       await this.setMode(appliedMode, true).catch(() => {});
     }
-    this.ready = true;
-    this.state.status = 'idle';
+    this.nowReady();
+    // A turn a message opened while this ran (one sent as soon as the session was open) keeps showing as working.
+    this.state.status = this.approvals.size ? 'waiting' : this.turnOpen ? 'working' : 'idle';
     this.changed();
   }
 
@@ -602,7 +626,7 @@ export class AcpLive extends LiveAdapter {
   restored() {
     this.catchUp();
     // Requests asked again during the replay: answered as the mode says, else they keep it waiting for you.
-    this.ready = true;
+    this.nowReady();
     this.back = true;
     this.reconsider();
     this.state.status = this.approvals.size ? 'waiting' : this.prompting ? 'working' : 'idle';
@@ -1144,6 +1168,9 @@ export class AcpLive extends LiveAdapter {
 
   async sendMessage(text: string, images: ImageInput[]): Promise<void> {
     if (!this.acpSession) throw new HttpError(409, 'The agent is still starting');
+    // The session is open but its mode, model and effort are still being set: the message waits for them.
+    if (!this.ready) await this.untilReady();
+    if (this.exited) throw new HttpError(409, 'The agent stopped');
     // What was to be set between its turns (configureNext) is set first.
     if (this.setting) await this.setting;
     const id = `u${Date.now().toString(36)}${crypto.randomBytes(2).toString('hex')}`;
