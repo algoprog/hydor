@@ -3,6 +3,30 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.139.0 · 5 December 2026
+
+Work with other people: share links anyone can open, live co-editing, and accounts of their own with exactly what you
+give them.
+
+- **Share links for anyone**: a project, page, file or folder can now be shared with **Anyone with link**, as **View
+  only**, **View and comment** or **Edit documents**, for a time you pick and with an optional password. A project's
+  link can include its folder's files, and a single file or folder has its own Share in Files and in the file editor.
+  Only you and admin accounts make share links.
+- **Edit together, live**: text and code files, LaTeX documents, and documents, spreadsheets, slides and diagrams are
+  edited live by everyone who has them open (you, people with accounts and guests on an edit link), with each person's
+  cursor and a bar of who is there. An agent's save shows up live too.
+- **Accounts for other people**: **Settings → Users** adds accounts with a username and password, a role (admin, member
+  or viewer), what each may do (make projects, use agents, run commands) and a monthly AI budget. Give them projects,
+  pages, files, folders or sessions in a Share dialog's **Hydor accounts** tab. Once accounts exist, the sign-in page
+  asks for a username; you can still sign in with your password alone.
+- **Only what you give them**: other accounts see what was shared with them and **My account** (their name, password
+  and budget), never your settings, terminal, memory, keys, machines, apps or anyone else's things.
+- **Agents for other accounts, in a sandbox**: an account allowed to use agents runs Hydor's own agent, Custom, in its
+  own workspace or a project folder it may edit, with none of your memory, guidelines, tools or keys. Its commands, when
+  allowed, run without network and cannot see your files, and it uses only models with an API key, priced against its
+  monthly budget. Your own sessions they can only watch; in an account's own session several people can write, and
+  each message shows who wrote it.
+
 ## 0.138.0 · 5 December 2026
 
 Switch to another agent's model from the model picker, send corrections to any agent mid-turn, and permission
