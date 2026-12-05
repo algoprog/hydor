@@ -2,8 +2,9 @@
 // their changes too, the slide on view and the picks that follow them, how selections are told and read. Build and run:
 //   OUTDIR=dist/dev node scripts/build-server.mjs web/src/features/pages/slides/live-test.ts && node dist/dev/live-test.js
 import type { Deck, El } from '@shared/slides';
+import { applyPatch, diffModel, mapOffset, transformPatch } from '@shared/collab-model';
 import type { LivePeer } from '../../../lib/live-channel';
-import { elPath, followIndex, initials, keepPicks, mapCaret, moveSlideById, moveSlidesById, patchHistory, presences, readSelection, runsPath, selectionOf } from './live';
+import { elPath, followIndex, initials, keepPicks, ensureNotes, mapCaret, setNotes, moveSlideById, moveSlidesById, patchHistory, presences, readSelection, runsPath, selectionOf } from './live';
 import type { History } from './ops';
 
 let failed = 0;
@@ -103,6 +104,40 @@ const ids = (d: Deck) => d.slides.map((s) => s.id).join('');
   ok(at(mapCaret(split, el, 2, 5)) === '{"para":3,"offset":9}', 'a paragraph split above: the caret’s paragraph moves one down, the offset by mapOffset');
   ok(at(mapCaret({ mapPath: (p) => p, mapOffset: (_p, o) => o }, el, 1, 3)) === '{"para":1,"offset":3}', 'nothing moved: where it was');
   ok(mapCaret({ mapPath: () => null, mapOffset: () => -1 }, el, 0, 2) === null, 'its paragraph taken out: none');
+}
+
+// ---- speaker notes typed in together ---------------------------------------------------------------------------------------
+{
+  const d = deckOf({ id: 's1' });
+  ok(setNotes(d, 0, '', false) === d && setNotes(d, 0, '', true).slides[0].notes === '', 'empty notes: absent alone, a string live');
+  ok(setNotes(setNotes(d, 0, 'x', true), 0, '', true).slides[0].notes === '' && !('notes' in setNotes(setNotes(d, 0, 'x', false), 0, '', false).slides[0]), 'emptied: kept as a string live, taken out alone');
+  ok(ensureNotes(d, 0).slides[0].notes === '' && ensureNotes(setNotes(d, 0, 'hi', true), 0).slides[0].notes === 'hi', 'ensure only makes absent notes a string');
+  ok(setNotes(d, 5, 'x', true) === d, 'a slide that is not there');
+  // Two people type at once into the same empty notes, a character each in turn (a1 b1 a2 b2 …), each at their own caret,
+  // through the engine's patches: from a notes string every character survives.
+  const notesOf = (m: Deck) => m.slides[0].notes ?? '';
+  const room = (start: Deck, n: number) => {
+    let model = start;
+    let ca = 0;
+    let cb = 0;
+    const path = ['slides', { id: 's1' }, 'notes'];
+    for (let i = 1; i <= n; i++) {
+      // Both type from the room as it is; the server takes A's change first, then B's rebased over it.
+      const a = setNotes(model, 0, `${notesOf(model).slice(0, ca)}a${i}${notesOf(model).slice(ca)}`, true);
+      const b = setNotes(model, 0, `${notesOf(model).slice(0, cb)}b${i}${notesOf(model).slice(cb)}`, true);
+      const pa = diffModel(model, a);
+      const pb = diffModel(model, b);
+      const pb2 = transformPatch(pb, pa, true);
+      const na = mapOffset(pb2, path as never, ca + 2, 1);
+      const nb = mapOffset(pa, path as never, cb + 2, 1);
+      model = applyPatch(applyPatch(model, pa), pb2);
+      ca = na;
+      cb = nb;
+    }
+    return notesOf(model);
+  };
+  const got = room(ensureNotes(deckOf({ id: 's1' }), 0), 8);
+  ok(got.length === 32 && (got.match(/a/g) ?? []).length === 8 && (got.match(/b/g) ?? []).length === 8, `from empty notes as a string all 32 characters survive (${got})`);
 }
 
 // ---- who is where --------------------------------------------------------------------------------------------------------

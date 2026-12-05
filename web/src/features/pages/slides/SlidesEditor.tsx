@@ -128,7 +128,7 @@ import {
 } from './ops';
 import type { AskScope, ModelDoc, ModelEditorProps } from '../kinds';
 import type { LivePath, RemoteInfo } from '../../../lib/live-channel';
-import { elPath, followIndex, initials, keepPicks, mapCaret, moveSlideById, moveSlidesById, patchHistory, presences, selectionOf, type Presence } from './live';
+import { elPath, followIndex, initials, keepPicks, mapCaret, setNotes, ensureNotes, moveSlideById, moveSlidesById, patchHistory, presences, selectionOf, type Presence } from './live';
 import { tr, trIn } from '../../../i18n/runtime';
 import { Presenter, Slideshow } from './Present';
 import { presentMoreMenu, PresentMoreItems, ShowAs, type ShowHow } from './PresentMore';
@@ -662,6 +662,14 @@ export function SlidesEditor({
     c.select(selectionOf(d, curRef.current, picksRef.current.sel, caret));
   };
   useEffect(reportSel, [index, sel, editing, deck?.slides[index]?.id]);
+  /** Live: a notes field with the cursor in it makes its notes a (maybe empty) string first, so the first keystrokes of two people merge. */
+  const notesFocus = () => {
+    if (!coRef.current?.canEdit) return;
+    flushRemote();
+    const d = live.current;
+    const n = d && ensureNotes(d, curRef.current);
+    if (d && n && n !== d) setD(n);
+  };
   const others = co ? presences(co.peers) : [];
   const hereAll: Record<string, Here[]> = {};
   for (const p of others) (hereAll[p.at.slide] ??= []).push({ peerId: p.peerId, name: p.name, color: p.color });
@@ -1975,7 +1983,7 @@ export function SlidesEditor({
             Speaker notes
             {!notesOpen && slide.notes && <span className="min-w-0 truncate font-normal">· {slide.notes.split('\n')[0]}</span>}
           </button>
-          {notesOpen && <NotesField remaps={noteFields} value={slide.notes ?? ''} readOnly={readOnly} marks={noteMarks} onChange={(v) => change((d) => setSlide(d, index, (s) => ({ ...s, notes: v || undefined })), `notes:${slide.id}`)} className="h-[88px]" />}
+          {notesOpen && <NotesField remaps={noteFields} value={slide.notes ?? ''} readOnly={readOnly} marks={noteMarks} onFocus={notesFocus} onChange={(v) => change((d) => setNotes(d, index, v, !!co), `notes:${slide.id}`)} className="h-[88px]" />}
         </div>
       )}
     </div>
@@ -2078,7 +2086,7 @@ export function SlidesEditor({
     />
   );
 
-  const notesPanel = <NotesField remaps={noteFields} value={slide.notes ?? ''} readOnly={readOnly} marks={noteMarks} onChange={(v) => change((d) => setSlide(d, index, (s) => ({ ...s, notes: v || undefined })), `notes:${slide.id}`)} className="h-full min-h-[120px]" />;
+  const notesPanel = <NotesField remaps={noteFields} value={slide.notes ?? ''} readOnly={readOnly} marks={noteMarks} onFocus={notesFocus} onChange={(v) => change((d) => setNotes(d, index, v, !!co), `notes:${slide.id}`)} className="h-full min-h-[120px]" />;
 
   const presentButtons = (
     <div className="flex shrink-0 items-center">

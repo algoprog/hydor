@@ -148,3 +148,20 @@ export function moveSlideById(d: Deck, id: string, over: string): Deck {
 export function moveSlidesById(d: Deck, ids: string[], over: string): Deck {
   return d.slides.some((x) => x.id === over) ? moveSlides(d, ids.filter((id) => d.slides.some((x) => x.id === id)), over) : d;
 }
+
+/**
+ * A slide's speaker notes set to `v`. Live, an emptied notes stays '' (a string the others type into as text, merged character
+ * by character): taken out of the model they would be set whole again by the next keystroke, and two people's first
+ * keystrokes would race (the later one wins, the other's character is lost).
+ */
+export function setNotes(d: Deck, at: number, v: string, live: boolean): Deck {
+  const s = d.slides[at];
+  const want = live ? v : v || undefined;
+  if (!s || s.notes === want) return d;
+  const { notes: _n, ...rest } = s;
+  const next: Slide = want === undefined ? rest : { ...rest, notes: want };
+  return { ...d, slides: d.slides.map((x, i) => (i === at ? next : x)) };
+}
+
+/** Live: the notes of slide `at` as a string before anyone types in them (a key that is not there is set whole by a first keystroke, which races another's). */
+export const ensureNotes = (d: Deck, at: number): Deck => (d.slides[at] && d.slides[at].notes === undefined ? setNotes(d, at, '', true) : d);

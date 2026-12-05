@@ -10,7 +10,7 @@ import { tr } from '../../../i18n/runtime';
  */
 export type NotesRemap = (next: string | null, map: (offset: number) => number) => void;
 
-export function NotesField({ value, onChange, readOnly, marks, className, remaps }: { value: string; onChange: (v: string) => void; readOnly?: boolean; marks?: { s: number; e: number; current: boolean }[]; className?: string; remaps?: MutableRefObject<Set<NotesRemap>> }) {
+export function NotesField({ value, onChange, onFocus, readOnly, marks, className, remaps }: { value: string; onChange: (v: string) => void; onFocus?: () => void; readOnly?: boolean; marks?: { s: number; e: number; current: boolean }[]; className?: string; remaps?: MutableRefObject<Set<NotesRemap>> }) {
   const area = useRef<HTMLTextAreaElement>(null);
   /** Where the selection goes once the others' words are in the field (a controlled field would put the caret at the end). */
   const keep = useRef<{ s: number; e: number; dir: 'forward' | 'backward' | 'none' } | null>(null);
@@ -78,6 +78,7 @@ export function NotesField({ value, onChange, readOnly, marks, className, remaps
         value={value}
         readOnly={readOnly}
         onChange={(e) => onChange(e.target.value)}
+        onFocus={onFocus}
         onScroll={(e) => back.current && (back.current.scrollTop = e.currentTarget.scrollTop)}
         placeholder={tr('What to say on this slide: you see it in the presenter’s view.')}
         translate="no"
