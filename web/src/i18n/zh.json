@@ -35047,5 +35047,8 @@
   "not dir": "不是文件夹",
   "not file": "不是文件",
   "role admin member viewer capabilities permissions create projects use agents run commands": "role admin member viewer capabilities permissions create projects use agents run commands 角色 管理员 成员 查看者 功能 权限 创建项目 使用智能体 运行命令",
-  "too many symbolic links": "符号链接过多"
+  "too many symbolic links": "符号链接过多",
+  "Offline — changes are kept here": "离线 — 更改保存在此处",
+  "people have this open": "人已打开",
+  "That change was on a sheet that is gone.": "该更改所在的工作表已不存在。"
 }

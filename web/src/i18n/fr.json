@@ -33216,5 +33216,8 @@
   "not dir": "pas un dossier",
   "not file": "pas un fichier",
   "role admin member viewer capabilities permissions create projects use agents run commands": "rôle role admin membre member viewer lecteur observateur capacités capabilities permissions autorisations créer projets projects utiliser agents exécuter commandes run commands",
-  "too many symbolic links": "trop de liens symboliques"
+  "too many symbolic links": "trop de liens symboliques",
+  "Offline — changes are kept here": "Hors ligne — les modifications sont conservées ici",
+  "people have this open": "personnes l’ont ouvert",
+  "That change was on a sheet that is gone.": "Cette modification portait sur une feuille qui n’existe plus."
 }

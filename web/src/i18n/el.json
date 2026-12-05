@@ -35050,5 +35050,8 @@
   "not dir": "δεν είναι φάκελος",
   "not file": "δεν είναι αρχείο",
   "role admin member viewer capabilities permissions create projects use agents run commands": "ρόλος role admin διαχειριστής member μέλος viewer θεατής δυνατότητες capabilities δικαιώματα permissions δημιουργία έργων projects χρήση πρακτόρων agents εκτέλεση εντολών run commands",
-  "too many symbolic links": "πάρα πολλοί συμβολικοί σύνδεσμοι"
+  "too many symbolic links": "πάρα πολλοί συμβολικοί σύνδεσμοι",
+  "Offline — changes are kept here": "Εκτός σύνδεσης — οι αλλαγές διατηρούνται εδώ",
+  "people have this open": "άτομα το έχουν ανοιχτό",
+  "That change was on a sheet that is gone.": "Αυτή η αλλαγή αφορούσε ένα φύλλο που δεν υπάρχει πια."
 }

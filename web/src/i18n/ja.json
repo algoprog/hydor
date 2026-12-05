@@ -33217,5 +33217,8 @@
   "not dir": "フォルダではありません",
   "not file": "ファイルではありません",
   "role admin member viewer capabilities permissions create projects use agents run commands": "role admin member viewer capabilities permissions create projects use agents run commands ロール 役割 管理者 メンバー 閲覧者 機能 権限 プロジェクト 作成 エージェント 使う 実行 コマンド",
-  "too many symbolic links": "シンボリックリンクが多すぎます"
+  "too many symbolic links": "シンボリックリンクが多すぎます",
+  "Offline — changes are kept here": "オフライン — 変更はここに保管されます",
+  "people have this open": "人が開いています",
+  "That change was on a sheet that is gone.": "その変更は、もうないシートに対するものでした。"
 }
