@@ -72,7 +72,7 @@ With no projects yet, the page says what a project is and offers **New project**
    - **What it is about**: a line shown under the name. Up to 300 characters.
    - **Agent Guidelines**: what every agent in the project should follow, such as who the work is for, how to work and what to keep in mind: "Amounts in EUR. I am self-employed in Greece." Up to 20,000 characters. See [Agent Guidelines](/guide/guidelines).
    - **Other folders it uses**: more folders of yours its agents work with, where they are; nothing is copied. **Add a folder** adds one, up to 12; ✕ leaves one out again.
-4. Leave **An agent for it** on to have an agent made for the project (see [Agents](#agents)), or turn it off.
+4. Turn on **An agent for it** to have an agent made for the project (see [Agents](#agents)); it is off at first.
 5. Click **Make the project**, or press Enter in the name field.
 
 A new folder goes in a **Projects** folder where task folders go: "Taxes 2026" gets `~/Hydor/Projects/taxes-2026`, unless you moved task folders elsewhere (see [Move task folders](/guide/agents#move-task-folders)). If that name is taken, it adds `-2`, `-3` and so on. Made from the Projects page, the new project's page opens. Made from the sidebar, its details open in a window over the page you are on. Made from the start page, the new project is picked for the session you are about to start.

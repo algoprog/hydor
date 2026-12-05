@@ -72,7 +72,7 @@ Sin proyectos todavía, la página explica qué es un proyecto y ofrece **Nuevo 
    - **De qué trata**: una línea que se muestra bajo el nombre. Hasta 300 caracteres.
    - **Pautas de los agentes**: lo que todo agente del proyecto debe seguir, como para quién es el trabajo, cómo trabajar y qué tener en cuenta: “Importes en EUR. Soy autónomo en Grecia.” Hasta 20.000 caracteres. Consulta [Pautas de los agentes](/guide/guidelines).
    - **Otras carpetas que usa**: más carpetas tuyas con las que trabajan sus agentes, donde estén; no se copia nada. **Añadir una carpeta** añade una, hasta 12; ✕ deja fuera una otra vez.
-4. Deja activado **Un agente para él** para que se cree un agente para el proyecto (consulta [Agentes](#agents)), o desactívalo.
+4. Activa **Un agente para él** para que se cree un agente para el proyecto (consulta [Agentes](#agents)); al principio está desactivado.
 5. Haz clic en **Crear el proyecto**, o pulsa Intro en el campo del nombre.
 
 Una carpeta nueva va dentro de una carpeta **Projects**, donde van las carpetas de tarea: “Impuestos 2026” recibe `~/Hydor/Projects/taxes-2026`, a menos que hayas movido las carpetas de tarea a otro lugar (consulta [Mover las carpetas de tarea](/guide/agents#move-task-folders)). Si ese nombre ya está ocupado, añade `-2`, `-3`, etc. Si lo creas desde la página Proyectos, se abre la página del nuevo proyecto. Si lo creas desde la barra lateral, sus detalles se abren en una ventana sobre la página en la que estás. Si lo creas desde la página de inicio, el nuevo proyecto queda elegido para la sesión que vas a empezar.

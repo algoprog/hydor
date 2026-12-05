@@ -72,7 +72,7 @@ Ohne Projekte erklärt die Seite, was ein Projekt ist, und bietet **Neues Projek
    - **Worum es geht**: bis zu 300 Zeichen Beschreibung unter dem Namen.
    - **Agentenrichtlinien**: Zielgruppe, Arbeitsweise und Besonderheiten für jede Projektsitzung, etwa „Beträge in EUR. Ich bin in Griechenland selbstständig.“ Bis zu 20.000 Zeichen. Siehe [Agentenrichtlinien](/guide/guidelines).
    - **Andere Ordner, die es verwendet**: zusätzliche Arbeitsordner, ohne Kopieren der Dateien. **Ordner hinzufügen** erlaubt bis zu zwölf, ✕ entfernt die Zuordnung.
-4. Lasse **Ein Agent dafür** aktiviert, um einen Projektagenten erstellen zu lassen; siehe [Agenten](#agents). Alternativ schaltest du es aus.
+4. Schalte **Ein Agent dafür** ein, um einen Projektagenten erstellen zu lassen; siehe [Agenten](#agents). Anfangs ist es aus.
 5. Klicke **Projekt erstellen** oder drücke Enter im Namensfeld.
 
 Ein neuer Ordner kommt in einen Ordner **Projects** dort, wo auch die Aufgabenordner liegen: „Steuern 2026“ bekommt `~/Hydor/Projects/taxes-2026`, sofern du die Aufgabenordner nicht an einen anderen Ort verschoben hast (siehe [Aufgabenordner verschieben](/guide/agents#move-task-folders)). Ist dieser Name schon vergeben, wird `-2`, `-3` und so weiter angehängt. Erstellst du das Projekt auf der Seite „Projekte“, öffnet sich die Seite des neuen Projekts. Erstellst du es über die Seitenleiste, öffnen sich seine Details in einem Fenster über der Seite, auf der du gerade bist. Erstellst du es auf der Startseite, ist das neue Projekt für die Sitzung ausgewählt, die du gleich startest.

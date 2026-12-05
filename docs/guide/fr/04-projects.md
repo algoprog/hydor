@@ -72,7 +72,7 @@ Sans projet pour l’instant, la page explique ce qu’est un projet et propose 
    - **De quoi il s’agit** : une ligne affichée sous le nom. 300 caractères au maximum.
    - **Consignes des agents** : ce que tout agent du projet doit suivre, par exemple pour qui est le travail, comment travailler et ce qu’il faut garder en tête : « Montants en EUR. Je suis indépendant en Grèce. » 20 000 caractères au maximum. Voir [Consignes des agents](/guide/guidelines).
    - **Autres dossiers qu’il utilise** : d’autres dossiers à vous avec lesquels ses agents travaillent, là où ils se trouvent ; rien n’est copié. **Ajouter un dossier** en ajoute un, jusqu’à 12 ; ✕ en retire un.
-4. Laissez activé **Un agent pour lui** pour qu’un agent soit créé pour le projet (voir [Agents](#agents)), ou désactivez-le.
+4. Activez **Un agent pour lui** pour qu’un agent soit créé pour le projet (voir [Agents](#agents)) ; il est désactivé au départ.
 5. Cliquez sur **Créer le projet**, ou appuyez sur Entrée dans le champ du nom.
 
 Un nouveau dossier est placé dans un dossier **Projects**, à l’endroit où vont les dossiers de tâche : « Impôts 2026 » obtient `~/Hydor/Projects/taxes-2026`, sauf si vous avez déplacé les dossiers de tâche ailleurs (voir [Déplacer les dossiers de tâche](/guide/agents#move-task-folders)). Si ce nom est déjà pris, l’app ajoute `-2`, `-3` et ainsi de suite. Si le projet est créé depuis la page Projets, la page du nouveau projet s’ouvre. S’il est créé depuis la barre latérale, ses détails s’ouvrent dans une fenêtre par-dessus la page où vous êtes. S’il est créé depuis la page de démarrage, le nouveau projet est sélectionné pour la session que vous vous apprêtez à démarrer.

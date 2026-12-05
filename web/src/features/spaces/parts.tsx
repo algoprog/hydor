@@ -246,7 +246,7 @@ export function NewSpaceDialog({ open, onClose, onMade, group, folder }: { open:
   const [find, setFind] = useState(false);
   const [busy, setBusy] = useState(false);
   // An agent of its own, made once it is (server/assistants/projectAgent.ts).
-  const [agent, setAgent] = useState(true);
+  const [agent, setAgent] = useState(false);
   const findRef = useRef<HTMLButtonElement>(null);
   const [suggested] = useSpaceSuggestions();
   useEffect(() => {

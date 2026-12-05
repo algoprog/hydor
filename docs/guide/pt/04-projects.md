@@ -72,7 +72,7 @@ Sem projetos ainda, a página diz o que é um projeto e oferece **Novo projeto**
    - **Do que se trata**: uma linha exibida sob o nome. Até 300 caracteres.
    - **Diretrizes dos agentes**: o que todo agente no projeto deve seguir, como para quem é o trabalho, como trabalhar e o que ter em mente: "Valores em EUR. Sou autônomo na Grécia." Até 20.000 caracteres. Veja [Diretrizes dos agentes](/guide/guidelines).
    - **Outras pastas que ele usa**: mais pastas suas com as quais os agentes dele trabalham, onde elas estão; nada é copiado. **Adicionar uma pasta** adiciona uma, até 12; ✕ tira uma de novo.
-4. Deixe **Um agente para ele** ativado para que um agente seja criado para o projeto (veja [Agentes](#agents)), ou desative-o.
+4. Ative **Um agente para ele** para que um agente seja criado para o projeto (veja [Agentes](#agents)); no início ele fica desativado.
 5. Clique em **Criar o projeto**, ou pressione Enter no campo do nome.
 
 Uma pasta nova fica dentro de uma pasta **Projects**, no mesmo lugar das pastas de tarefa: “Impostos 2026” recebe `~/Hydor/Projects/taxes-2026`, a menos que você tenha movido as pastas de tarefa para outro lugar (veja [Mover as pastas de tarefa](/guide/agents#move-task-folders)). Se esse nome já estiver em uso, o app acrescenta `-2`, `-3` e assim por diante. Quando o projeto é criado pela página Projetos, a página do novo projeto se abre. Quando é criado pela barra lateral, os detalhes dele se abrem em uma janela por cima da página em que você está. Quando é criado pela página inicial, o novo projeto já fica escolhido para a sessão que você vai começar.
