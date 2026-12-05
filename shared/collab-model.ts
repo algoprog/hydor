@@ -5,16 +5,19 @@
 // keeps what it sent and what it has not sent yet rebased over the others' (LiveSync below).
 //
 // What a patch holds (each op names its place by a path of object keys, `{ id }` for an item of an array of items with
-// ids, and indexes only inside arrays that have no ids and kept their length):
-//   set  p v            the value at p (a key of an object, made if missing; an index; the whole model when p is [])
-//   del  p              a key of an object taken out
-//   ins  p after v      an item (with its id) put in the array at p, right after the item `after` (null: first)
-//   rm   p id from      the item taken out (`from`: the item before it then, null when it was first)
-//   mv   p id after from the item moved to right after `after` (`from`: the item before it then)
-//   text p c            a string changed in place (TextChanges, as CodeMirror's)
-//   rich p c            an array of runs ({ t, …look }, no id) changed in place: characters in and out with their looks,
+// ids, and indexes inside arrays of items without ids):
+//   set   p v           the value at p (a key of an object, made if missing; an index; the whole model when p is [])
+//   del   p             a key of an object taken out
+//   ins   p after v     an item (with its id) put in the array at p, right after the item `after` (null: first)
+//   rm    p id from     the item taken out (`from`: the item before it then, null when it was first)
+//   mv    p id after from the item moved to right after `after` (`from`: the item before it then)
+//   insAt p i v         an item without an id put in the array at p at index i (a paragraph of a text box, a table's row)
+//   rmAt  p i           the item at index i taken out of the array at p
+//   text  p c           a string changed in place (TextChanges, as CodeMirror's)
+//   rich  p c           an array of runs ({ t, …look }, no id) changed in place: characters in and out with their looks,
 //                       and looks changed over a range (RichStep)
-// Other arrays are values: set whole (or, when both have the same length and hold objects or arrays, item by item).
+// An array of objects, arrays or strings without ids is matched item by item (equal ones kept, the most alike changed in
+// place, the others put in or taken out by index); other arrays (numbers, a mix) are values, set whole.
 //
 // A string becomes a `text` op (merged character by character with the others' typing) when it reads as words: either
 // side has whitespace, or either is longer than 24 characters; but never an address (data:, https:, naget-asset:…) or a
@@ -24,7 +27,9 @@
 // Concurrent patches: positions in a text or runs move over the others' changes (two inserts at one place: the one the
 // server took first stays first); a set or del wins over everything inside what it replaces; two sets of the same place:
 // the later in the server's order wins; anything inside an item someone removed is dropped; inserts and moves are anchored
-// by ids, and an anchor removed or moved away takes the place it had (the item before it).
+// by ids, and an anchor removed or moved away takes the place it had (the item before it). Indexes in arrays without ids
+// move with what others put in or took out before them (two put in at one index: the one the server took first stays
+// first), so a paragraph split in a text box or a row added to a table keeps another's typing in the rest of it.
 import { applyTextChanges, mapPosition, transformTextChanges, type TextChanges } from './collab.ts';
 
 export type Seg = string | number | { id: string };
@@ -42,6 +47,8 @@ export type PatchOp =
   | { o: 'ins'; p: Path; after: string | null; v: { id: string } & Record<string, unknown> }
   | { o: 'rm'; p: Path; id: string; from: string | null }
   | { o: 'mv'; p: Path; id: string; after: string | null; from: string | null }
+  | { o: 'insAt'; p: Path; i: number; v: unknown }
+  | { o: 'rmAt'; p: Path; i: number }
   | { o: 'text'; p: Path; c: TextChanges }
   | { o: 'rich'; p: Path; c: RichStep[] };
 
@@ -553,9 +560,9 @@ function diffValue(a: unknown, b: unknown, p: Path, out: Patch) {
       diffList(a as Obj[], b as Obj[], p, out);
       return;
     }
-    // The same length: item by item (objects and lists, and strings, each by its field's rule).
-    if (a.length === b.length && ((structured(a) && structured(b)) || (strings(a) && strings(b)))) {
-      for (let i = 0; i < a.length; i++) diffValue(a[i], b[i], [...p, i], out);
+    // Items without ids (objects and lists, or strings, each by its field's rule): matched by index.
+    if ((structured(a) && structured(b)) || (strings(a) && strings(b))) {
+      diffItems(a, b, p, out);
       return;
     }
     if (!deepEqual(a, b)) out.push({ o: 'set', p, v: b });
@@ -609,6 +616,67 @@ function diffList(a: Obj[], b: Obj[], p: Path, out: Patch) {
     const old = inA.get(id);
     if (old) diffValue(old, x, [...p, { id }], out);
   }
+}
+
+/**
+ * An array of items without ids (a text box's paragraphs, a table's rows and a row's cells, a list of strings): the
+ * longest run of equal items kept; in each stretch that differs, the items most alike paired and changed in place, the
+ * others taken out (rmAt) and put in (insAt). Each index is the array's as that op finds it.
+ */
+function diffItems(a: unknown[], b: unknown[], p: Path, out: Patch) {
+  const ka: string[] = [];
+  const kb: string[] = [];
+  const keyA = (i: number) => (ka[i] ??= stableJson(a[i]));
+  const keyB = (j: number) => (kb[j] ??= stableJson(b[j]));
+  const hunks = diffSeq(a.length, b.length, (i, j) => a[i] === b[j] || keyA(i) === keyB(j), 600);
+  let shift = 0;
+  for (const h of hunks) {
+    const pairs = pairUp(h, keyA, keyB);
+    const withA = new Set(pairs.map((x) => x[0]));
+    const withB = new Set(pairs.map((x) => x[1]));
+    for (let i = h.a1 - 1; i >= h.a0; i--) if (!withA.has(i)) out.push({ o: 'rmAt', p, i: i + shift });
+    for (let j = h.b0; j < h.b1; j++) if (!withB.has(j)) out.push({ o: 'insAt', p, i: j, v: b[j] });
+    for (const [i, j] of pairs) diffValue(a[i], b[j], [...p, j], out);
+    shift += h.b1 - h.b0 - (h.a1 - h.a0);
+  }
+}
+
+/** How alike two items are, 0 to 1: their JSON's common start and end over the longer. */
+function alike(x: string, y: string): number {
+  const n = Math.min(x.length, y.length);
+  let s = 0;
+  while (s < n && x.charCodeAt(s) === y.charCodeAt(s)) s++;
+  let e = 0;
+  while (e < n - s && x.charCodeAt(x.length - 1 - e) === y.charCodeAt(y.length - 1 - e)) e++;
+  return (s + e) / Math.max(x.length, y.length, 1);
+}
+
+/**
+ * The items of a stretch that differs changed in place, in order, [index in a, index in b]: every item of the shorter
+ * side, each with the one most alike of the other (one taken out of a paragraph split in two pairs with the part most
+ * like it, so the other's typing in it stays). A long stretch: in order.
+ */
+function pairUp(h: Hunk, keyA: (i: number) => string, keyB: (j: number) => string): [number, number][] {
+  const n = h.a1 - h.a0;
+  const m = h.b1 - h.b0;
+  const k = Math.min(n, m);
+  if (!k) return [];
+  if (n === m || n * m > 4096) return Array.from({ length: k }, (_, x) => [h.a0 + x, h.b0 + x] as [number, number]);
+  // Each item of the shorter side (s) with one of the longer (l), in order, the sum of how alike they are the most.
+  const short = n < m;
+  const sim = (s: number, l: number) => (short ? alike(keyA(h.a0 + s), keyB(h.b0 + l)) : alike(keyA(h.a0 + l), keyB(h.b0 + s)));
+  const L = Math.max(n, m);
+  const best: Float64Array[] = Array.from({ length: k + 1 }, () => new Float64Array(L + 1).fill(-Infinity));
+  best[0].fill(0);
+  for (let s = 1; s <= k; s++)
+    for (let l = s; l <= L; l++) best[s][l] = Math.max(best[s][l - 1], best[s - 1][l - 1] + sim(s - 1, l - 1));
+  const pairs: [number, number][] = [];
+  for (let s = k, l = L; s > 0; l--) {
+    if (best[s][l] === best[s][l - 1] && l - 1 >= s) continue;
+    pairs.push(short ? [h.a0 + s - 1, h.b0 + l - 1] : [h.a0 + l - 1, h.b0 + s - 1]);
+    s--;
+  }
+  return pairs.reverse();
 }
 
 /** The ids kept in their order between two orders of the same ids (the longest common run). */
@@ -713,6 +781,10 @@ function applyOp(root: unknown, op: PatchOp, owned: Owned): unknown {
         return (m) => void (m[k] = next);
       });
     }
+    case 'insAt':
+      return edit(root, p, owned, (arr) => (Array.isArray(arr) ? (m: unknown[]) => void m.splice(Math.min(op.i, m.length), 0, op.v) : null));
+    case 'rmAt':
+      return edit(root, p, owned, (arr) => (Array.isArray(arr) && op.i < arr.length ? (m: unknown[]) => void m.splice(op.i, 1) : null));
     case 'ins':
     case 'rm':
     case 'mv':
@@ -804,8 +876,42 @@ function transformList(a: ListOp, b: ListOp, aLater: boolean): PatchOp | null {
   return after === from ? null : { ...a, after, from };
 }
 
+type IndexOp = Extract<PatchOp, { o: 'insAt' | 'rmAt' }>;
+const isIndex = (op: PatchOp): op is IndexOp => op.o === 'insAt' || op.o === 'rmAt';
+
+/**
+ * Where the place at `path` is once `op` is made: an index in a list without ids moves with an item put in or taken out
+ * before it (put in at its index: the new one goes before it); null when op took out the item it is in. Other ops move
+ * nothing (the same path back).
+ */
+function follow(path: Path, op: PatchOp): Path | null {
+  if (!isIndex(op)) return path;
+  const n = op.p.length;
+  if (path.length <= n || typeof path[n] !== 'number' || !isPrefix(op.p, path)) return path;
+  const k = path[n] as number;
+  if (op.o === 'rmAt' && k === op.i) return null;
+  const to = op.o === 'insAt' ? (k >= op.i ? k + 1 : k) : k > op.i ? k - 1 : k;
+  if (to === k) return path;
+  const out = path.slice();
+  out[n] = to;
+  return out;
+}
+
+/** `a` once `b` put in or took out an item by index: its own index in that list, or the one its path goes through, moves; inside the item taken out, it is dropped. */
+function overIndex(a: PatchOp, b: IndexOp, aLater: boolean): PatchOp | null {
+  if (isIndex(a) && pathEq(a.p, b.p)) {
+    if (b.o === 'insAt') return a.i > b.i || (a.i === b.i && (a.o === 'rmAt' || aLater)) ? { ...a, i: a.i + 1 } : a;
+    if (a.o === 'rmAt' && a.i === b.i) return null;
+    return a.i > b.i ? { ...a, i: a.i - 1 } : a;
+  }
+  const p = follow(a.p, b);
+  if (p === null) return null;
+  return p === a.p ? a : { ...a, p };
+}
+
 /** One op rebased over another made on the same model (null: it has nothing left to do). */
 export function transformOp(a: PatchOp, b: PatchOp, aLater: boolean): PatchOp | null {
+  if (isIndex(b)) return overIndex(a, b, aLater);
   if (b.o === 'set' || b.o === 'del') {
     if (a.o === 'set' || a.o === 'del') {
       if (pathEq(a.p, b.p)) return aLater ? a : null;
@@ -882,31 +988,62 @@ const textLength = (v: unknown) => (typeof v === 'string' ? v.length : Array.isA
  */
 export function mapOffset(patch: Patch, path: Path, offset: number, assoc: -1 | 1 = 1): number {
   let pos = offset;
+  let at: Path | null = path;
   for (const op of patch) {
-    if (op.o === 'del' && isPrefix(op.p, path)) return -1;
-    if (op.o === 'rm' && isPrefix([...op.p, { id: op.id }], path)) return -1;
-    if (op.o === 'set' && isPrefix(op.p, path)) {
-      const len = textLength(inside(op.v, path.slice(op.p.length)));
+    // The text in an item of a list without ids: followed as items are put in or taken out before it.
+    if (isIndex(op)) {
+      at = follow(at, op);
+      if (at === null) return -1;
+      continue;
+    }
+    if (op.o === 'del' && isPrefix(op.p, at)) return -1;
+    if (op.o === 'rm' && isPrefix([...op.p, { id: op.id }], at)) return -1;
+    if (op.o === 'set' && isPrefix(op.p, at)) {
+      const len = textLength(inside(op.v, at.slice(op.p.length)));
       if (len < 0) return -1;
       pos = Math.min(pos, len);
       continue;
     }
-    if (op.o === 'text' && pathEq(op.p, path)) pos = mapPosition(pos, op.c, assoc);
-    else if (op.o === 'rich' && pathEq(op.p, path)) pos = mapPosition(pos, richAsText(op.c), assoc);
+    if (op.o === 'text' && pathEq(op.p, at)) pos = mapPosition(pos, op.c, assoc);
+    else if (op.o === 'rich' && pathEq(op.p, at)) pos = mapPosition(pos, richAsText(op.c), assoc);
   }
   return pos;
 }
 
+/**
+ * Where the part at `path` is after the patch: indexes in lists without ids moved by what was put in or taken out before
+ * them (a paragraph put in above the caret's); null when it was taken out (or replaced by a value without it).
+ */
+export function mapPath(patch: Patch, path: Path): Path | null {
+  let at: Path | null = path;
+  for (const op of patch) {
+    if (op.o === 'del' && isPrefix(op.p, at)) return null;
+    if (op.o === 'rm' && isPrefix([...op.p, { id: op.id }], at)) return null;
+    if (op.o === 'set' && op.p.length < at.length && isPrefix(op.p, at) && inside(op.v, at.slice(op.p.length)) === undefined) return null;
+    at = follow(at, op);
+    if (at === null) return null;
+  }
+  return at;
+}
+
 /** Whether the patch changed (or took away, or replaced with an ancestor) what is at `path` or anything inside it. */
 export function touched(patch: Patch, path: Path): boolean {
+  let at: Path | null = path;
   for (const op of patch) {
     // A move changes the list it is in (its order), not the item moved: its path by id still leads to it as it was.
     if (op.o === 'mv') {
-      if (isPrefix(path, op.p)) return true;
+      if (isPrefix(at, op.p)) return true;
+      continue;
+    }
+    // An item put in or taken out by index changes its list; the items after it only move (followed, not touched).
+    if (isIndex(op)) {
+      if (isPrefix(at, op.p)) return true;
+      at = follow(at, op);
+      if (at === null) return true;
       continue;
     }
     const target = isList(op) ? [...op.p, { id: itemOf(op) }] : op.p;
-    if (isPrefix(target, path) || isPrefix(path, target)) return true;
+    if (isPrefix(target, at) || isPrefix(at, target)) return true;
   }
   return false;
 }
@@ -1074,6 +1211,12 @@ export function cleanPatch(v: unknown): Patch | null {
         break;
       case 'mv':
         if (!okId(op.id) || !okAnchor(op.after) || !okAnchor(op.from)) return null;
+        break;
+      case 'insAt':
+        if (!Number.isInteger(op.i) || (op.i as number) < 0 || !hasOwn(op, 'v') || op.v === undefined) return null;
+        break;
+      case 'rmAt':
+        if (!Number.isInteger(op.i) || (op.i as number) < 0) return null;
         break;
       case 'text':
         if (!Array.isArray(op.c) || !op.c.every((c) => isObj(c) && Number.isInteger(c.from) && Number.isInteger(c.to) && typeof c.insert === 'string')) return null;

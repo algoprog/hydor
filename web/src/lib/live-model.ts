@@ -5,7 +5,7 @@
 // resync takes the difference with the room's model as one more change, so nothing typed here is lost or sent twice.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CollabPeer, CollabSaveState, CollabServerMsg } from '@shared/collab';
-import { LiveSync, commentOp, diffModel, mapOffset, touched, transformPatches, type Patch, applyPatch } from '@shared/collab-model';
+import { LiveSync, commentOp, diffModel, mapOffset, mapPath, touched, transformPatches, type Patch, applyPatch } from '@shared/collab-model';
 import { CollabClient } from './collab';
 import type { LiveChannel, LivePeer, LivePath, LiveStatus, RemoteInfo } from './live-channel';
 
@@ -290,6 +290,7 @@ export class LiveModel<M> {
     const info: RemoteInfo = {
       peer,
       mapOffset: (path: LivePath, offset: number) => mapOffset(r, path, offset),
+      mapPath: (path: LivePath) => mapPath(r, path),
       touched: (path: LivePath) => touched(r, path),
     };
     for (const sub of [...this.subs]) {

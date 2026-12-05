@@ -33,6 +33,12 @@ export interface RemoteInfo {
    * touch comes back as it was; one in a text that was removed comes back as -1.
    */
   mapOffset(path: LivePath, offset: number): number;
+  /**
+   * Where the part at `path` is after this change: an index in a list without ids (a text box's paragraphs, a table's
+   * rows and cells) moves with what was put in or taken out before it (a paragraph split above the caret's: its index is
+   * one more); null when it was taken out. `mapOffset` follows the same way, so a caret is (mapPath, mapOffset).
+   */
+  mapPath(path: LivePath): LivePath | null;
   /** Whether the change touched (or removed) the part at `path` or anything inside it. */
   touched(path: LivePath): boolean;
 }

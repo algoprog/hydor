@@ -18,6 +18,7 @@ import {
   isProse,
   textField,
   mapOffset,
+  mapPath,
   modelHash,
   rebase,
   stableJson,
@@ -340,7 +341,11 @@ function merge(base: unknown, a: unknown, b: unknown, label: string): Any {
   eq(mapOffset(diffModel(deck, titled), run0, 8), 17, "Slides: a paragraph's runs in an element");
   const split = clone(deck);
   split.slides[0].els[0].paras.splice(0, 1, { runs: [{ t: 'Title' }] }, { runs: [{ t: ' words' }] });
-  eq(mapOffset(diffModel(deck, split), run0, 8), 5, 'Slides: a paragraph split (paras set whole): as far as the paragraph now there');
+  // A split: the paragraph pairs with the part most like it (' words'), the other part is put in before it.
+  const run1 = ['slides', { id: 's1' }, 'els', { id: 'e1' }, 'paras', 1, 'runs'];
+  eq([mapPath(diffModel(deck, split), run0), mapOffset(diffModel(deck, split), run0, 8)], [run1, 3], 'Slides: a paragraph split: the caret goes with its words, into the paragraph now after');
+  const second = ['slides', { id: 's1' }, 'els', { id: 'e1' }, 'paras', 1, 'runs'];
+  eq([mapPath(diffModel(deck, split), second), mapOffset(diffModel(deck, split), second, 2)], [['slides', { id: 's1' }, 'els', { id: 'e1' }, 'paras', 2, 'runs'], 2], 'Slides: the paragraph after a split moves down one');
   // Diagram: an item's text.
   const d = { pages: [{ id: 'g1', items: [{ id: 'a', text: 'Start here' }] }] };
   const label = ['pages', { id: 'g1' }, 'items', { id: 'a' }, 'text'];
@@ -553,7 +558,16 @@ function editList(r: Rand, list: Any[], make: () => Any, edit: (x: Any) => void,
 
 const KINDS: Record<string, { make: (r: Rand) => Any; edit: (r: Rand, m: Any) => void }> = {
   doc: {
-    make: (r) => ({ v: 1, font: 'Inter', blocks: [0, 1, 2].map(() => ({ id: newId(r), type: 'p', runs: [{ t: 'Some words here' }] })), comments: [] }),
+    make: (r) => ({
+      v: 1,
+      font: 'Inter',
+      blocks: [
+        ...[0, 1].map(() => ({ id: newId(r), type: 'p', runs: [{ t: 'Some words here' }] })),
+        { id: newId(r), type: 'table', rows: [0, 1, 2].map((y) => [0, 1].map((x) => ({ runs: [{ t: `cell ${y}${x}` }] }))) },
+        { id: newId(r), type: 'p', runs: [{ t: 'After the table' }] },
+      ],
+      comments: [],
+    }),
     edit: (r, m) => {
       const k = r();
       if (k < 0.08) {
@@ -574,9 +588,20 @@ const KINDS: Record<string, { make: (r: Rand) => Any; edit: (r: Rand, m: Any) =>
             : { id: newId(r), type: r() < 0.7 ? 'p' : 'li', runs: r() < 0.5 ? [] : [{ t: 'new block' }] },
         (b) => {
           if (b.type === 'table') {
-            if (r() < 0.2) b.rows.push(b.rows[0].map(() => ({ runs: [] })));
-            else {
-              const row = pick(r, b.rows) as Any[];
+            // Rows and columns put in and taken out anywhere (by index: a table's rows and cells have no ids), and typing.
+            const q = r();
+            const width = Math.max(1, ...b.rows.map((row: Any[]) => row.length));
+            if (q < 0.12) b.rows.splice(int(r, b.rows.length + 1), 0, Array.from({ length: width }, () => ({ runs: [] })));
+            else if (q < 0.22 && b.rows.length > 1) b.rows.splice(int(r, b.rows.length), 1);
+            else if (q < 0.27) {
+              const at = int(r, width + 1);
+              for (const row of b.rows) row.splice(at, 0, { runs: [] });
+            } else if (q < 0.32 && width > 1) {
+              const at = int(r, width);
+              for (const row of b.rows) if (row.length > 1) row.splice(at, 1);
+            } else {
+              const row = pick(r, b.rows.filter((x: Any[]) => x.length)) as Any[] | undefined;
+              if (!row) return;
               const cell = pick(r, row);
               cell.runs = editRuns(r, cell.runs);
             }
@@ -607,13 +632,28 @@ const KINDS: Record<string, { make: (r: Rand) => Any; edit: (r: Rand, m: Any) =>
             s.els,
             () => ({ id: newId(r), type: r() < 0.6 ? 'text' : 'shape', x: int(r, 900), y: int(r, 500), w: 100, h: 50, paras: [{ runs: [{ t: '' }] }] }),
             (e) => {
+              // Two people taking out its last paragraphs at once can leave a text box with none.
+              if (!e.paras.length) e.paras.push({ runs: [] });
               const q = r();
-              if (q < 0.3) {
+              if (q < 0.25) {
                 e.x = int(r, 900);
                 e.y = int(r, 500);
-              } else if (q < 0.4) e.w = 20 + int(r, 300);
-              else if (q < 0.47) e.paras.push({ runs: [{ t: 'more' }] });
-              else if (q < 0.5) e.fill = pick(r, ['accent', '#00ff00']);
+              } else if (q < 0.31) e.w = 20 + int(r, 300);
+              else if (q < 0.35) e.paras.splice(int(r, e.paras.length + 1), 0, { runs: [{ t: 'more' }] });
+              else if (q < 0.38 && e.paras.length > 1) e.paras.splice(int(r, e.paras.length), 1);
+              else if (q < 0.46) {
+                // Enter inside a paragraph: split in two at a character.
+                const i = int(r, e.paras.length);
+                const para = e.paras[i];
+                const n = runsLen(para.runs);
+                const at = int(r, n + 1);
+                e.paras.splice(i, 1, { ...para, runs: cutRuns(para.runs, at, n) }, { ...para, runs: cutRuns(para.runs, 0, at) });
+              } else if (q < 0.51 && e.paras.length > 1) {
+                // Backspace at a paragraph's start: joined to the one before.
+                const i = int(r, e.paras.length - 1);
+                e.paras.splice(i, 2, { ...e.paras[i], runs: cutRuns([...e.paras[i].runs, ...e.paras[i + 1].runs], 0, 0) });
+              } else if (q < 0.53) e.fill = pick(r, ['accent', '#00ff00']);
+              else if (q < 0.55) (pick(r, e.paras) as Any).align = pick(r, ['center', 'right']);
               else {
                 const para = pick(r, e.paras) as Any;
                 para.runs = editRuns(r, para.runs);
@@ -658,7 +698,19 @@ const KINDS: Record<string, { make: (r: Rand) => Any; edit: (r: Rand, m: Any) =>
     },
   },
   diagram: {
-    make: (r) => ({ v: 1, pages: [{ id: newId(r), name: 'Page 1', items: [0, 1, 2].map((i) => ({ id: newId(r), type: 'shape', shape: 'rect', x: i * 100, y: 0, w: 80, h: 40, text: 'A step' })) }] }),
+    make: (r) => ({
+      v: 1,
+      pages: [
+        {
+          id: newId(r),
+          name: 'Page 1',
+          items: [
+            ...[0, 1, 2].map((i) => ({ id: newId(r), type: 'shape', shape: 'rect', x: i * 100, y: 0, w: 80, h: 40, text: 'A step' })),
+            { id: newId(r), type: 'class', x: 0, y: 200, w: 160, h: 90, text: 'Person', rows: ['name: string', 'age: number'] },
+          ],
+        },
+      ],
+    }),
     edit: (r, m) => {
       if (r() < 0.04) {
         editList(r, m.pages, () => ({ id: newId(r), name: 'Another page', items: [] }), (p) => (p.name = p.name + ' 2'), [0.4, 0.3, 0.3]);
@@ -680,7 +732,18 @@ const KINDS: Record<string, { make: (r: Rand) => Any; edit: (r: Rand, m: Any) =>
             it.y = int(r, 600);
           } else if (q < 0.45) it.style = { fill: pick(r, ['#ff0000', '#00ff00']), stroke: '#000000' };
           else if (q < 0.5 && it.points) it.points = [...it.points, [int(r, 100), int(r, 100)]];
-          else {
+          else if (q < 0.75 && it.rows) {
+            // A class's rows (strings, no ids): put in, taken out, typed in.
+            const k = r();
+            if (k < 0.3 || !it.rows.length) it.rows.splice(int(r, it.rows.length + 1), 0, pick(r, ['id: string', 'email: string', 'save()']));
+            else if (k < 0.5) it.rows.splice(int(r, it.rows.length), 1);
+            else {
+              const i = int(r, it.rows.length);
+              const t: string = it.rows[i];
+              const at = int(r, t.length + 1);
+              it.rows[i] = t.slice(0, at) + pick(r, WORDS) + t.slice(at);
+            }
+          } else {
             const t: string = it.text ?? '';
             const at = int(r, t.length + 1);
             it.text = r() < 0.75 ? t.slice(0, at) + pick(r, WORDS) + t.slice(at) : t.slice(0, at) + t.slice(at + 1 + int(r, 3));
@@ -831,7 +894,7 @@ function trial(kind: string, seed: number, nClients: number, steps: number): str
     }
   }
   ok(bad === 0, `randomized convergence: ${trials - bad}/${trials} trials converged`);
-  console.log(`randomized convergence: ${trials} trials (doc, deck, sheet, diagram; 3–4 clients), ${bad} failed, ${Date.now() - t0} ms`);
+  console.log(`randomized convergence: ${trials} trials (doc with tables, deck with paragraph splits and merges, sheet, diagram with rows; 3–4 clients), ${bad} failed, ${Date.now() - t0} ms`);
 }
 
 // Round trip on random models: apply(diff) gives the next model.
@@ -856,6 +919,7 @@ function trial(kind: string, seed: number, nClients: number, steps: number): str
 // transformPatches is symmetric: both orders of two random concurrent patches end the same.
 {
   let bad = 0;
+  const byIndex: Record<string, number> = {};
   for (const kind of Object.keys(KINDS)) {
     const r = rng(4242 + kind.length);
     for (let i = 0; i < 300; i++) {
@@ -867,6 +931,7 @@ function trial(kind: string, seed: number, nClients: number, steps: number): str
       for (let j = 0, n = 1 + int(r, 4); j < n; j++) KINDS[kind].edit(r, b);
       const pa = diffModel(base, a);
       const pb = diffModel(base, b);
+      if ([...pa, ...pb].some((op) => op.o === 'insAt' || op.o === 'rmAt')) byIndex[kind] = (byIndex[kind] ?? 0) + 1;
       const [pa2, pb2] = transformPatches(pa, pb, false);
       const one = applyPatch(applyPatch(base, pa), pb2);
       const two = applyPatch(applyPatch(base, pb), pa2);
@@ -874,6 +939,71 @@ function trial(kind: string, seed: number, nClients: number, steps: number): str
     }
   }
   ok(bad === 0, 'pairs of concurrent patches converge (1200 pairs)');
+  ok((byIndex.doc ?? 0) > 30 && (byIndex.deck ?? 0) > 50 && (byIndex.diagram ?? 0) > 10, `the pairs put in or take out items by index often (of 300 each): ${stableJson(byIndex)}`);
+}
+
+// ---- lists without ids: items put in and taken out by index, merged with the others' changes ------------------------
+{
+  const P = ['slides', { id: 's1' }, 'els', { id: 'e1' }, 'paras'];
+  const box = (paras: string[]) => ({ slides: [{ id: 's1', els: [{ id: 'e1', paras: paras.map((t) => ({ runs: [{ t }] })) }] }] });
+  const words = (m: Any) => m.slides[0].els[0].paras.map((p: Any) => p.runs.map((r: Any) => r.t).join(''));
+  const base = box(['First line', 'Second line here', 'Third']);
+  // One splits the second paragraph; another types at its end, and in the third.
+  const a = box(['First line', 'Second', ' line here', 'Third']);
+  const b = box(['First line', 'Second line here, typed', 'Third and more']);
+  const pa = diffModel(base, a);
+  ok(pa.some((op) => op.o === 'insAt') && !pa.some((op) => op.o === 'set'), 'a split: an item put in by index, nothing set whole');
+  for (const aLater of [false, true]) {
+    const [a2, b2] = transformPatches(pa, diffModel(base, b), aLater);
+    const one = applyPatch(applyPatch(base, diffModel(base, b)), a2);
+    const two = applyPatch(applyPatch(base, pa), b2);
+    ok(deepEqual(one, two), `a split and typing converge (${aLater ? 'split later' : 'split first'})`);
+    eq(words(one), ['First line', 'Second', ' line here, typed', 'Third and more'], 'a split keeps the typing in the split paragraph and the one after');
+  }
+  // Two put in at one index: the one the server took first stays first; one taken out by both: once.
+  const x = diffModel(base, box(['First line', 'X', 'Second line here', 'Third']));
+  const y = diffModel(base, box(['First line', 'Y', 'Second line here', 'Third']));
+  const [x2] = transformPatches(x, y, true);
+  eq(words(applyPatch(applyPatch(base, y), x2)), ['First line', 'Y', 'X', 'Second line here', 'Third'], 'two put in at one place: the earlier first');
+  const gone = diffModel(base, box(['First line', 'Third']));
+  const [g2] = transformPatches(gone, gone, true);
+  eq(words(applyPatch(applyPatch(base, gone), g2)), ['First line', 'Third'], 'the same item taken out by both: once');
+  // A merge (Backspace at a paragraph's start) and typing in another paragraph.
+  const merged = diffModel(base, box(['First lineSecond line here', 'Third']));
+  const typed = diffModel(base, box(['First line', 'Second line here', 'Third!']));
+  const [m2, t2] = transformPatches(merged, typed, true);
+  ok(deepEqual(applyPatch(applyPatch(base, typed), m2), applyPatch(applyPatch(base, merged), t2)), 'a merge and typing converge');
+  eq(words(applyPatch(applyPatch(base, typed), m2)), ['First lineSecond line here', 'Third!'], 'a merge keeps the typing after it');
+  // A table: a row put in above one being typed in, a row taken out.
+  const table = (rows: string[][]) => ({ blocks: [{ id: 't', type: 'table', rows: rows.map((r) => r.map((t) => ({ runs: t ? [{ t }] : [] }))) }] });
+  const tb = table([['a1', 'b1'], ['a2', 'b2'], ['a3', 'b3']]);
+  const addRow = diffModel(tb, table([['a1', 'b1'], ['', ''], ['a2', 'b2'], ['a3', 'b3']]));
+  const typeIn = diffModel(tb, table([['a1', 'b1'], ['a2', 'b2 typed'], ['a3', 'b3']]));
+  const dropRow = diffModel(tb, table([['a1', 'b1'], ['a2', 'b2']]));
+  const cell = (m: Any) => m.blocks[0].rows.map((r: Any) => r.map((c: Any) => c.runs.map((x: Any) => x.t).join('')));
+  for (const [name, first, then] of [['row put in', addRow, typeIn], ['row taken out', dropRow, typeIn], ['row put in and one taken out', addRow, dropRow]] as [string, Patch, Patch][]) {
+    const [f2, t2b] = transformPatches(first, then, false);
+    const one = applyPatch(applyPatch(tb, then), f2);
+    const two = applyPatch(applyPatch(tb, first), t2b);
+    ok(deepEqual(one, two), `a table, ${name} at once: converge`);
+  }
+  const [r2] = transformPatches(typeIn, addRow, true);
+  eq(cell(applyPatch(applyPatch(tb, addRow), r2)), [['a1', 'b1'], ['', ''], ['a2', 'b2 typed'], ['a3', 'b3']], 'typing in a row while one is put in above it: kept in its row');
+  const cellPath = ['blocks', { id: 't' }, 'rows', 1, 1, 'runs'];
+  eq([mapPath(addRow, cellPath), mapOffset(addRow, cellPath, 2)], [['blocks', { id: 't' }, 'rows', 2, 1, 'runs'], 2], 'a caret in a cell follows its row down');
+  eq([mapPath(diffModel(tb, table([['a1', 'b1'], ['a3', 'b3']])), cellPath), mapOffset(diffModel(tb, table([['a1', 'b1'], ['a3', 'b3']])), cellPath, 1)], [null, -1], 'its row taken out: gone');
+  ok(touched(addRow, ['blocks', { id: 't' }, 'rows']) && !touched(addRow, cellPath) && touched(dropRow, ['blocks', { id: 't' }, 'rows', 2]), 'touched: the list, and an item taken out; not one only moved');
+  // A list of strings (a diagram item's rows): put in, and typed in at once.
+  const items = (rows: string[]) => ({ pages: [{ id: 'g', items: [{ id: 'c', type: 'class', rows }] }] });
+  const ib = items(['name: string', 'age: number']);
+  const [s1, s2] = transformPatches(diffModel(ib, items(['id: string', 'name: string', 'age: number'])), diffModel(ib, items(['name: string', 'age: number, optional'])), true);
+  const sOne = applyPatch(applyPatch(ib, diffModel(ib, items(['name: string', 'age: number, optional']))), s1);
+  ok(deepEqual(sOne, applyPatch(applyPatch(ib, diffModel(ib, items(['id: string', 'name: string', 'age: number']))), s2)), 'strings put in and typed in: converge');
+  eq((sOne as Any).pages[0].items[0].rows, ['id: string', 'name: string', 'age: number, optional'], 'and both are kept');
+  // From a browser: well formed or refused.
+  ok(cleanPatch([{ o: 'insAt', p: ['x'], i: 0, v: { a: 1 } }, { o: 'rmAt', p: ['x'], i: 2 }]) !== null, 'index ops pass the check');
+  ok(cleanPatch([{ o: 'insAt', p: ['x'], i: -1, v: 1 }]) === null && cleanPatch([{ o: 'rmAt', p: ['x'], i: 1.5 }]) === null && cleanPatch([{ o: 'insAt', p: ['x'], i: 0 }]) === null, 'bad index ops refused');
+  eq(applyPatch({ x: [1, 2] }, [{ o: 'insAt', p: ['x'], i: 9, v: 3 }, { o: 'rmAt', p: ['x'], i: 7 }]), { x: [1, 2, 3] }, 'past the end: put at the end, nothing taken out');
 }
 
 // ---- comments: what someone who may only comment may send ------------------------------------------------------------
