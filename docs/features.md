@@ -1001,12 +1001,44 @@ agents that speak ACP and take MCP servers.
   project again. Every session working in a project's folder, or one inside it, is in the project, wherever it was
   started: making a project for a folder you work in brings its earlier sessions in at once, and sessions the app
   starts there start in the project.
-- **Share a project with people** (a project's ⋯ → Share with people): your advisor or students get a personal link each
-  (View and comment, or Edit documents; for a week, a month, or until you stop it), shown once, as a copy or a QR code.
+- **Share a project with people** (a project's ⋯ → Share with people): your advisor or students get a personal link each,
+  or one link for **Anyone with link** (no name needed: a visitor types a display name, else comments show as
+  Anonymous), with **View only**, **View and comment** or **Edit documents**, for a week, a month, or until you stop it,
+  and an optional **Password (optional)** the link asks for first; shown once, as a copy or a QR code.
   They open a portal of that project alone: its documents in the app's own viewers and editors, its sessions
-  read-only, its experiments' runs and its reading list; they comment under their name (you get a notice and an Inbox
-  line), and edit documents if you let them. Never your agents, files, settings or other projects; confidential
-  sessions never show; wrong links count as wrong passwords.
+  read-only, its experiments' runs and its reading list, and, with **Include project folder files**, a **Files** tab of
+  the project's folder to browse, download and (with Edit documents) edit text files in (hidden files and `.git`, symbolic
+  links out of the folder, and files over 10 MB stay out); they comment under their name (you get a notice and an Inbox
+  line), and edit documents if you let them. A view-only link can't comment, upload or typeset. Each link's menu changes its
+  role, sets, changes or removes its password, and turns the files on or off. Never your agents, other files, settings or other projects;
+  confidential sessions never show; wrong links count as wrong passwords. The dialog's **Hydor accounts** tab (admins) gives
+  an account of this Hydor the project at View, Comment, Edit or Manage instead (see **Accounts for other people**).
+- **Share a file or a folder** (a file's **Share with people** in its editor, or **Share…** in a file's or folder's menu in
+  Files): the same dialog, with links at **View only** or **Edit** (no comment role). A visitor browses a shared folder,
+  views and downloads what is in it, and with Edit changes its text files, live with anyone else who has them open;
+  never the parent folder, hidden files or `.git`; the links stop when the file or folder is deleted.
+- **Edit together, live**: text files in Files, LaTeX documents, and documents, spreadsheets, slides and diagrams in the
+  Library are edited by everyone who has them open at once (you, accounts of this Hydor, and people on an Edit link), with
+  coloured cursors and picked words and a bar of who is there (**Live sync connected**, or **Reconnecting…**). Text files and
+  LaTeX documents merge each keystroke; a document, spreadsheet, slides or diagram is saved as a whole and shows at once
+  in the others' editors, unless they have changes of their own not yet saved. What an agent saves shows live too.
+- **Accounts for other people** (Settings → App → Users; admins only): **Add user** with a username (2–32 characters),
+  a display name, a password (10 or more characters), a **Role** (**Admin**, **Member** or **Viewer**), **Capabilities**
+  (**Create projects**, **Use sandboxed agents**, **Run sandboxed commands**) and a **Monthly AI budget (USD)**
+  (a member starts at 10, a viewer at 0, blank is unlimited); each account's ⋯ has **Edit role & capabilities**,
+  **Manage grants** (a project, page, file, folder or session at View, Comment, Edit or Manage), **Reset password**,
+  **Disable account** and **Delete user**. Things are given in the Share dialogs' **Hydor accounts** tab and a session's **Share with
+  Hydor users**: accounts can only watch the owner's and admins' sessions (**View live**), and chat (**Collaborate / chat**, where
+  messages carry the person's name) only in an account's own Custom session or one that account shared. Apps and share links are
+  for the owner and admin accounts only. People sign in with a
+  username (the sign-in page shows the field once accounts exist; leaving it blank signs in the owner with the password
+  alone) and see only what they were given; Settings for them is **My account** (name and role, what they may do, this month's
+  spending against the budget, **Change password**, **Sign out**, theme and language), with no host settings, terminal,
+  memory, vault, machines, apps or other people's things. An account with **Use sandboxed agents** can start only Custom, on
+  models with an API key (OpenRouter and the like, priced against its budget; your Claude, ChatGPT and Grok plans and local models stay yours),
+  in a strict sandbox: its own workspace folder or a project folder it may edit, none of your memory, guidelines, tools or
+  keys, commands only with **Run sandboxed commands** and then without network or your files, and stopped once the
+  month's budget is spent; in a session several people use, each message reaches the agent as `[Name]: …`.
 - **Send a project to another machine** (a project's ⋯ → Send to another machine…, with another machine in Settings →
   Machines, including one that lets this one open it, or, on a machine's own pages, a machine that uses it and is connected; not for a group): pick the machine and how: **Copy** (this one stays), **Keep in sync**, **Use a shared folder** (both machines have the folder already, on a NAS or a network drive: nothing is copied, see below) or **Move** (it
   leaves: its folder goes to the Trash). It goes whole: its folder with its Git history, other folders it works with when
@@ -1027,8 +1059,8 @@ agents that speak ACP and take MCP servers.
   **Use a shared folder** links the project with the project of the same folder on the other machine (one is made there when it has none) without copying a file: Hydor looks for the folder there by itself, or you type its path as that machine sees it (in a container, the path inside it), and makes sure it is the same one with a small file put in it for a moment and looked for from the other machine (or the other way round when the first can't write there). The two keep in step the same details, agents, settings, skills, notes and wiki as a copy kept in sync, but not a file of the folder: nothing in it is written, renamed or removed, and it isn't watched. The first time, where both differ, the project you linked from wins; after that the keeper does. It is refused with the reason in words (another folder, no such folder, kept in sync already, neither machine can write there, a drive not connected), a group can't be linked, a linked project can't be moved, a machine that only uses this one is linked from its own Hydor (greyed out: "Link it from Hydor on …"), and both machines need a Hydor that knows it.
 - **Share one thing with people** (a page's Share → Share with people; Share on a picture's, video's or sound's page;
   Share with people in a card's ⋯): a document, slides, a spreadsheet, a LaTeX document, a notebook, a page, a design,
-  a picture, a video or a sound, with each person by a link of their own (View and comment, or Edit; for a week, a
-  month, or until you stop it), shown once, as a copy or a QR code. It opens that thing alone, without your password:
+  a picture, a video or a sound, with each person by a link of their own, or one for **Anyone with link**, at **View only**,
+  **View and comment** or **Edit**, for a week, a month, or until you stop it, with an optional password, shown once, as a copy or a QR code. It opens that thing alone, without your password:
   they comment under their name on words, a slide, a spreadsheet's cell, a spot of a picture (a numbered pin) or a
   moment of a video or a sound (a mark on its timeline), and with Edit change it in the app's own editors (a page's
   words, pictures and layout, never its code; pictures, videos and sounds in their editors without AI tools or anything
@@ -2982,7 +3014,7 @@ programs shows each program's version and what is out, with Check now, Update no
   which can't update itself past Hydor's rewritten history, gets the command to run on it once; newer copies with no
   commits of their own move to a rewritten history by themselves when they update. A project can be copied to another
   machine, moved there, kept in sync with a copy there or linked by a shared folder, from its ⋯ menu → Send to another machine…, also to a machine that uses this one while it is connected (see Projects). A scheduled task can move to another machine (see Scheduled tasks). Settings → Machines → a machine's ⋯ → Skills, plugins and connections… picks skills of your own, plugins, connected accounts and MCP servers to keep the same on this machine and that one: the thing itself is kept the same (a skill's files, a plugin and its version, an account and what each tool may do, a server's command or address), and whether it is on, its sign-in, its keys and values stay on each machine; what changed on one goes to the other (the later one when both changed, a replaced skill going to the Trash), removing one never spreads, one that holds a key is not sent, and rounds run when you pick, on **Sync now**, soon after a change and every ten minutes.
-- One password guards what a browser can reach, and a browser stays signed in for 30 days. The desktop apps never ask for
+- One password guards what a browser can reach (the owner's, and the one each account of **Settings → Users** has, signed in with a username), and a browser stays signed in for 30 days. The desktop apps never ask for
   it: the app signs its own window in over a private channel with its server, a new desktop install has no password
   (the window opens on the welcome tour), and wrong passwords never lock it out. In the desktop app, Settings → App →
   Password has **Choose a password** (then **Change password**, which asks no current password); it signs out every

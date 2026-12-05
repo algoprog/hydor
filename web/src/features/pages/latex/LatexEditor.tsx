@@ -118,6 +118,9 @@ import { api, enc } from '../../../lib/api';
 import { VERSION_NAME_MAX, type PageVersion } from '@shared/pages';
 import { ChangesList } from './ChangesList';
 import { mountCode, type Code } from './code';
+import { CollabClient, type CollabStateSnapshot } from '../../../lib/collab';
+import { collabExtension } from '../../../lib/cm-collab';
+import { CollabBar } from '../../../components/CollabBar';
 import { CommentsPanel, type CommentDraft, type TexCommentAi } from './CommentsPanel';
 import { CommentChip } from './CommentChip';
 import { commentsRequest, DISK_NOTE, texWhere } from '@shared/comment-asks';
@@ -320,7 +323,7 @@ function scopesFor(file: string, cursor: Cursor, heading: TexHeading | null): As
   return out;
 }
 
-export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSave, lead, tail, band, savedNote, onDirty, onAsk, onScopes, saveNowRef, file: onDisk, live: agent, commentAi }: ModelEditorProps<TexDoc>) {
+export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSave, lead, tail, band, savedNote, onDirty, onAsk, onScopes, saveNowRef, file: onDisk, live: agent, commentAi, collab }: ModelEditorProps<TexDoc>) {
   const [model, setModel] = useState<TexDoc | null>(doc?.model ?? null);
   // The model as the latest change left it (changes made before it is drawn again build on it).
   const live = useRef<TexDoc | null>(model);
@@ -432,6 +435,13 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
   const hosts = useRef(new Map<string, HTMLDivElement>());
   const codes = useRef(new Map<string, Code>());
   const mounting = useRef(new Set<string>());
+  // Live editing: one collab connection per open file (room tex:<page>:<file>), and what each reports (for the top bar).
+  const clients = useRef(new Map<string, CollabClient>());
+  const [bars, setBars] = useState<Record<string, CollabStateSnapshot>>({});
+  const dropClient = (name: string) => {
+    clients.current.get(name)?.destroy();
+    clients.current.delete(name);
+  };
   // Counts editors made, so what depends on them is drawn again.
   const [made, setMade] = useState(0);
   /** What to do once a file's editor is there (an insertion asked for before it was). */
@@ -585,6 +595,7 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
   // ---- the files' editors ---------------------------------------------------------------------------------------
   const destroyCodes = () => {
     for (const c of codes.current.values()) c.destroy();
+    for (const name of [...clients.current.keys()]) dropClient(name);
     codes.current.clear();
     mounting.current.clear();
     cursors.current.clear();
@@ -610,11 +621,21 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
       const had = codes.current.get(name);
       if (had && host && !host.contains(had.view.dom)) {
         had.destroy();
+        dropClient(name);
         codes.current.delete(name);
       }
       if (!host || codes.current.has(name) || mounting.current.has(name) || !live.current) continue;
       mounting.current.add(name);
       const at = epoch;
+      // Not for a file of Files (no page behind it): its text is synced by the file's own room there.
+      let client: CollabClient | null = null;
+      if (pageId && !onDisk && !readOnlyProp) {
+        client = new CollabClient({ room: `tex:${pageId}:${name}`, ...(collab?.shareToken ? { shareToken: collab.shareToken } : {}), ...(collab?.shareKey ? { shareKey: collab.shareKey } : {}), ...(collab?.guestName ? { guestName: collab.guestName } : {}) });
+        client.onState((s) => setBars((b) => ({ ...b, [name]: s })));
+        dropClient(name);
+        clients.current.set(name, client);
+        client.connect();
+      }
       void mountCode(host, {
         text: textIn(live.current, name),
         name,
@@ -622,6 +643,7 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
         phone: matchMedia('(pointer: coarse)').matches,
         // Its own setting: an agent's version shows read-only by itself (setLive), and the file is editable after.
         readOnly: !!readOnlyProp,
+        extraExtensions: client ? [collabExtension(client)] : undefined,
         hooks: {
           onChange: (text) => change((d) => withText(d, name, text)),
           onSave: () => void saveRef.current(),
@@ -671,7 +693,10 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
         lineNumbers: edRef.current.lines,
       }).then((c) => {
         mounting.current.delete(name);
-        if (at !== epochRef.current || !hosts.current.get(name)?.isConnected) return c.destroy();
+        if (at !== epochRef.current || !hosts.current.get(name)?.isConnected) {
+          if (clients.current.get(name) === client) dropClient(name);
+          return c.destroy();
+        }
         codes.current.set(name, c);
         setMade((n) => n + 1);
         markCode(name, c);
@@ -751,6 +776,7 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
     if (!isView(k)) {
       codes.current.get(k)?.destroy();
       codes.current.delete(k);
+      dropClient(k);
     }
     setOpened(rest);
     if (file === k) setFile(rest[Math.min(i, rest.length - 1)]);
@@ -2450,6 +2476,7 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
   );
 
   const fileMenuName = !isView(file) && file !== TEX_MAIN ? file : null;
+  const liveBar = bars[file];
 
   return (
     <div
@@ -2465,6 +2492,7 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
               title gives way to (the switch between the source and the pages is in the toolbar then). */}
           <MenuBar menus={menus} compact={roomy ? 'auto' : true} className={roomy ? undefined : 'shrink-0'} />
         </div>
+        {liveBar && clients.current.has(file) && <CollabBar connected={liveBar.connected} peers={liveBar.peers} self={liveBar.self} className="mx-1" />}
         {tail}
       </div>
       {band}

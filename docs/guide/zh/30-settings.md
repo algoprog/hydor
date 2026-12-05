@@ -79,6 +79,18 @@
 - [**修改密码**](/settings?s=security&find=Change%20password)：修改密码会让其他所有浏览器退出登录；桌面应用无需输入当前密码。
 - [**在此浏览器上退出登录**](/settings?s=security&find=Sign%20out%20of%20this%20browser)：你需要密码才能重新进入。
 
+### 用户群
+
+[设置 → 用户群](/settings?s=users)：使用此 Hydor 的人员的账户、角色、权限和每月 AI 预算。详见[外观、语言和更新](/guide/app)。
+
+- [**添加用户**](/settings?s=users&find=Add%20user)：为某人创建账户，包含用户名、密码和角色。
+- [**编辑角色和功能**](/settings?s=users&find=Edit%20role%20%26%20capabilities)：某人可以做什么：角色、创建项目、使用智能体和运行命令。
+- [**每月 AI 预算（美元）**](/settings?s=users&find=Monthly%20AI%20budget%20%28USD%29)：某人的智能体每月最多可花费的金额。
+- [**管理授权**](/settings?s=users&find=Manage%20grants)：某人获得的项目、网页、文件、文件夹和会话，以及对每项可执行的操作。
+- [**重置密码**](/settings?s=users&find=Reset%20password)：为某人的账户设置新密码；对方会在所有设备上退出登录。
+- [**停用账户**](/settings?s=users&find=Disable%20account)：阻止某人登录，但不删除其账户。
+- [**删除用户**](/settings?s=users&find=Delete%20user)：删除某人的账户、登录状态和授权；项目和文件会保留。
+
 ### 签名
 
 [设置 → 签名](/settings?s=signatures)：你的签名和姓名缩写：画一次，加密保存，用于你要签署的文档。详见[页面、文档和图片](/guide/library)。

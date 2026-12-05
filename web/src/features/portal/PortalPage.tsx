@@ -8,14 +8,14 @@
 // page, a design, a picture, a video, a sound) opens that thing alone (PortalItem.tsx, PortalMedia.tsx). A link that
 // was stopped or ran out shows a plain page.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AppWindow, BookOpen, ExternalLink, FileText, MessagesSquare, Monitor, Moon, NotebookText, Presentation, Sheet, Sigma, Sun, Workflow } from 'lucide-react';
+import { AppWindow, BookOpen, ExternalLink, FileText, Lock, MessagesSquare, Monitor, Moon, NotebookText, Presentation, Sheet, Sigma, Sun, Workflow } from 'lucide-react';
 import { LANGS } from '@shared/i18n';
-import { initials, SHARE_ROLES, THING_ROLES, type PortalItem, type PortalPaper, type PortalRun, type PortalSession as SessionRow, type PortalView } from '@shared/share';
+import { initials, SHARE_ROLES, THING_ROLES, type PortalItem, type PortalLockedView, type PortalPaper, type PortalRun, type PortalSession as SessionRow, type PortalView } from '@shared/share';
 import { spaceColor } from '@shared/spaces';
 import { AgentIcon } from '../../components/AgentIcon';
 import { Logo } from '../../components/Logo';
 import { Toasts } from '../../components/Toasts';
-import { cx, Empty, MenuItem, MenuLabel, MenuSep, Popover, SheetsOnPhone, Tabs, Throbber, useMediaQuery } from '../../components/ui';
+import { Button, cx, Empty, inputCls, MenuItem, MenuLabel, MenuSep, Popover, SheetsOnPhone, Tabs, Throbber, useMediaQuery } from '../../components/ui';
 import { currentLang, KEY as LANG_KEY, LOCALE } from '../../i18n/locale';
 import { tr } from '../../i18n/runtime';
 import { ago, duration, timeAgo } from '../../lib/format';
@@ -24,24 +24,33 @@ import { useUI } from '../../lib/store';
 import { applyTheme } from '../../lib/theme';
 import { setCommentMe } from '../pages/common/Comments';
 import { SpaceMark } from '../spaces/parts';
-import { BASE, LinkError, papi } from './api';
+import { getGuestName, LinkError, papi, portalUrl, setGuestName, setShareKey } from './api';
+import { PortalFile } from './PortalFile';
 import { PortalDocument } from './PortalItem';
 import { PortalMedia } from './PortalMedia';
 import { PortalSession } from './PortalSession';
 
-export type PortalTab = 'documents' | 'sessions' | 'runs' | 'reading';
+export type PortalTab = 'documents' | 'files' | 'sessions' | 'runs' | 'reading';
 
-/** What is open: a tab, a document or a session; kept in the address. */
+/** What is open: a tab, a document, a session, or a folder/file path; kept in the address. */
 export interface Where {
   tab: PortalTab;
   doc?: string;
   session?: string;
+  path?: string;
+  file?: string;
 }
 
 function whereNow(): Where {
   const q = new URLSearchParams(location.search);
   const tab = q.get('tab');
-  return { tab: tab === 'sessions' || tab === 'runs' || tab === 'reading' ? tab : 'documents', doc: q.get('doc') ?? undefined, session: q.get('session') ?? undefined };
+  return {
+    tab: tab === 'files' || tab === 'sessions' || tab === 'runs' || tab === 'reading' ? tab : 'documents',
+    doc: q.get('doc') ?? undefined,
+    session: q.get('session') ?? undefined,
+    path: q.get('path') ?? undefined,
+    file: q.get('file') ?? undefined,
+  };
 }
 
 /** Opens a place of the portal; Back comes back. */
@@ -50,6 +59,8 @@ export function goTo(w: Partial<Where>, replace = false) {
   if (w.tab && w.tab !== 'documents') q.set('tab', w.tab);
   if (w.doc) q.set('doc', w.doc);
   if (w.session) q.set('session', w.session);
+  if (w.path) q.set('path', w.path);
+  if (w.file) q.set('file', w.file);
   const s = q.toString();
   history[replace ? 'replaceState' : 'pushState'](null, '', `${location.pathname}${s ? `?${s}` : ''}`);
   window.dispatchEvent(new Event('portal:where'));
@@ -88,11 +99,20 @@ const day = (t: number) => new Date(t).toLocaleDateString(LOCALE, { day: 'numeri
 
 export default function PortalPage() {
   const [v, setV] = useState<PortalView | null>(null);
+  const [locked, setLocked] = useState<PortalLockedView | null>(null);
   const [err, setErr] = useState<LinkError | null>(null);
   const where = useWhere();
   const load = useCallback(async (visit = false) => {
     try {
-      const next = await papi<PortalView>(visit ? '?visit=1' : '');
+      const next = await papi<PortalView | PortalLockedView>(visit ? '?visit=1' : '');
+      if ('locked' in next) {
+        setShareKey(null);
+        setLocked(next);
+        setV(null);
+        setErr(null);
+        return;
+      }
+      setLocked(null);
       setCommentMe(next.me.id);
       setV(next);
       setErr(null);
@@ -104,19 +124,26 @@ export default function PortalPage() {
     applyTheme();
     void load(true);
   }, [load]);
-  // Kept up to date: every minute while in view, and at once when it comes back into view.
+  // Kept up to date: every minute while in view, and at once when it comes back into view, or when guest name / lock changes.
   useEffect(() => {
-    const t = setInterval(() => document.visibilityState === 'visible' && void load(), 60_000);
-    const back = () => document.visibilityState === 'visible' && void load();
+    const t = setInterval(() => document.visibilityState === 'visible' && !locked && void load(), 60_000);
+    const back = () => document.visibilityState === 'visible' && !locked && void load();
+    const onRefresh = () => void load();
+    const onLocked = () => void load();
     document.addEventListener('visibilitychange', back);
+    window.addEventListener('portal:refresh', onRefresh);
+    window.addEventListener('portal:locked', onLocked);
     return () => {
       clearInterval(t);
       document.removeEventListener('visibilitychange', back);
+      window.removeEventListener('portal:refresh', onRefresh);
+      window.removeEventListener('portal:locked', onLocked);
     };
-  }, [load]);
+  }, [load, locked]);
   useEffect(() => {
     if (v) document.title = `${v.project?.name ?? v.thing?.title ?? ''} · Hydor`;
-  }, [v?.project?.name, v?.thing?.title]);
+    else if (locked) document.title = `${locked.title} · Hydor`;
+  }, [v?.project?.name, v?.thing?.title, locked]);
 
   // An address that is no link at all (cut short when copied, say) opens nothing either.
   const ended = !portalToken ? new LinkError('This link does not open anything.', 404) : err && (!v || err.status === 404 || err.status === 410 || err.status === 429) ? err : null;
@@ -124,6 +151,14 @@ export default function PortalPage() {
     <>
       {ended ? (
         <Ended err={ended} />
+      ) : locked ? (
+        <UnlockScreen
+          locked={locked}
+          onUnlocked={() => {
+            setLocked(null);
+            void load(true);
+          }}
+        />
       ) : !v ? (
         <div className="flex h-full items-center justify-center bg-bg text-fg-3">
           <Throbber size={28} />
@@ -132,6 +167,15 @@ export default function PortalPage() {
         // One thing shared alone: it is the whole page.
         v.thing.kind === 'media' ? (
           <PortalMedia v={v} id={v.thing.id} onChanged={() => void load()} />
+        ) : v.thing.kind === 'file' || v.thing.kind === 'folder' ? (
+          <PortalFile
+            v={v}
+            mode={v.thing.kind}
+            dirPath={where.path ?? ''}
+            filePath={where.file}
+            onNavigate={(next) => goTo({ path: next.dirPath || undefined, file: next.filePath })}
+            onChanged={() => void load()}
+          />
         ) : (
           <PortalDocument v={v} id={v.thing.id} onChanged={() => void load()} />
         )
@@ -140,10 +184,63 @@ export default function PortalPage() {
       ) : where.session ? (
         <PortalSession v={v} sessionKey={where.session} onBack={() => goTo({ tab: 'sessions' })} />
       ) : (
-        <Shell v={v} tab={where.tab} />
+        <Shell v={v} tab={where.tab} where={where} onChanged={() => void load()} />
       )}
       <Toasts />
     </>
+  );
+}
+
+/** Password prompt when a shared link is password-protected. */
+function UnlockScreen({ locked, onUnlocked }: { locked: PortalLockedView; onUnlocked: () => void }) {
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const submit = async () => {
+    if (!password || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const r = await papi<{ ok: true; key: string }>('/unlock', { body: { password } });
+      if (r.key) setShareKey(r.key);
+      onUnlocked();
+    } catch (e) {
+      setError((e as Error).message || 'Wrong password');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="flex h-full flex-col items-center justify-center bg-bg px-6 pb-[10vh]">
+      <div className="w-full max-w-[360px] space-y-5 rounded-2xl border border-line bg-panel p-6 text-center shadow-sm">
+        <div className="mx-auto flex flex-col items-center gap-2">
+          <Logo size={36} />
+          <div className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-bg-2 px-2.5 py-0.5 text-[11.5px] font-medium text-fg-2">
+            <Lock size={12} />
+            Password required
+          </div>
+          <h1 translate="no" className="max-w-full truncate text-[17px] font-semibold tracking-tight text-fg">
+            {locked.title}
+          </h1>
+        </div>
+        <div className="space-y-3 text-left">
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && void submit()}
+            placeholder={tr('Enter link password')}
+            aria-label={tr('Password')}
+            autoFocus
+            className={cx(inputCls, 'h-9.5')}
+          />
+          {error && <div className="text-[12.5px] text-err">{error}</div>}
+          <Button variant="primary" className="w-full" disabled={!password || busy} onClick={() => void submit()}>
+            {busy ? 'Unlocking…' : 'Unlock'}
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -161,12 +258,13 @@ function Ended({ err }: { err: LinkError }) {
 }
 
 /** The project's top and its tabs, with the tab's content under them. */
-function Shell({ v, tab }: { v: PortalView; tab: PortalTab }) {
+function Shell({ v, tab, where, onChanged }: { v: PortalView; tab: PortalTab; where: Where; onChanged: () => void }) {
   const wide = useMediaQuery('(min-width: 640px)');
   const project = v.project ?? { name: '', color: 'slate' };
   const c = spaceColor(project);
   const tabs: { value: PortalTab; label: string; count?: number }[] = [
     { value: 'documents', label: 'Documents', count: wide ? v.items.length : undefined },
+    ...(v.includeFiles ? [{ value: 'files' as const, label: 'Files' }] : []),
     { value: 'sessions', label: 'Sessions', count: wide ? v.sessions.length : undefined },
     ...(v.runs.length ? [{ value: 'runs' as const, label: 'Runs', count: wide ? v.runs.length : undefined }] : []),
     ...(v.reading.length ? [{ value: 'reading' as const, label: 'Reading list', count: wide ? v.reading.length : undefined }] : []),
@@ -194,7 +292,25 @@ function Shell({ v, tab }: { v: PortalView; tab: PortalTab }) {
       </header>
       <main className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-[1120px] px-4 py-5 pb-[max(20px,var(--safe-bottom))] sm:px-6">
-          {shown === 'documents' ? <Documents items={v.items} /> : shown === 'sessions' ? <Sessions list={v.sessions} /> : shown === 'runs' ? <Runs list={v.runs} /> : <Reading list={v.reading} />}
+          {shown === 'documents' ? (
+            <Documents items={v.items} />
+          ) : shown === 'files' ? (
+            <PortalFile
+              v={v}
+              mode="folder"
+              embedded
+              dirPath={where.path ?? ''}
+              filePath={where.file}
+              onNavigate={(next) => goTo({ tab: 'files', path: next.dirPath || undefined, file: next.filePath })}
+              onChanged={onChanged}
+            />
+          ) : shown === 'sessions' ? (
+            <Sessions list={v.sessions} />
+          ) : shown === 'runs' ? (
+            <Runs list={v.runs} />
+          ) : (
+            <Reading list={v.reading} />
+          )}
         </div>
       </main>
     </div>
@@ -205,10 +321,19 @@ function Shell({ v, tab }: { v: PortalView; tab: PortalTab }) {
 export function Me({ v }: { v: PortalView }) {
   const roles = v.thing ? THING_ROLES : SHARE_ROLES;
   const [open, setOpen] = useState(false);
+  const [guestInput, setGuestInput] = useState(() => getGuestName());
   const ref = useRef<HTMLButtonElement>(null);
   const wide = useMediaQuery('(min-width: 640px)');
   const theme = useUI((s) => s.theme);
   const lang = currentLang();
+  useEffect(() => {
+    if (open) setGuestInput(getGuestName());
+  }, [open]);
+  const saveGuest = () => {
+    setGuestName(guestInput);
+    window.dispatchEvent(new Event('portal:refresh'));
+    setOpen(false);
+  };
   const setTheme = (t: 'light' | 'dark' | 'system') => {
     useUI.getState().set({ theme: t });
     applyTheme();
@@ -248,6 +373,27 @@ export function Me({ v }: { v: PortalView }) {
           </div>
           <div>{tr(`Shared with you by ${v.owner}, from Hydor`)}</div>
         </div>
+        {v.me.anonymous && v.me.role !== 'view' && (
+          <>
+            <MenuSep />
+            <div className="space-y-1.5 px-2.5 py-2">
+              <div className="text-[11.5px] font-medium text-fg-3">Your display name</div>
+              <div className="flex items-center gap-1.5">
+                <input
+                  value={guestInput}
+                  onChange={(e) => setGuestInput(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && saveGuest()}
+                  placeholder={tr('Anonymous')}
+                  maxLength={60}
+                  className={cx(inputCls, 'h-7.5 flex-1 text-[12.5px]')}
+                />
+                <Button size="sm" variant="secondary" onClick={saveGuest} className="h-7.5">
+                  Save
+                </Button>
+              </div>
+            </div>
+          </>
+        )}
         <MenuSep />
         <MenuLabel>Language</MenuLabel>
         {LANGS.map((l) => (
@@ -281,7 +427,7 @@ function DocCard({ it }: { it: PortalItem }) {
     <button type="button" onClick={() => goTo({ doc: it.id })} className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-panel text-left transition-colors hover:border-line-2">
       <span className={cx('relative block aspect-[16/10] w-full overflow-hidden border-b border-line bg-gradient-to-br', toneOf(it.id))}>
         {it.thumb && !failed ? (
-          <img src={`${BASE}/pages/${it.id}/thumb?v=${encodeURIComponent(it.thumb)}`} alt="" loading="lazy" draggable={false} onError={() => setFailed(true)} className="absolute inset-0 h-full w-full object-cover object-top" />
+          <img src={portalUrl(`/pages/${it.id}/thumb?v=${encodeURIComponent(it.thumb)}`)} alt="" loading="lazy" draggable={false} onError={() => setFailed(true)} className="absolute inset-0 h-full w-full object-cover object-top" />
         ) : (
           <span translate="no" className="absolute inset-0 flex items-center justify-center text-[34px] font-semibold opacity-80">
             {[...it.title.trim()][0]?.toUpperCase() ?? 'D'}

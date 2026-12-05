@@ -1,7 +1,9 @@
 import { memo, useEffect, useLayoutEffect, useState } from 'react';
 import { useLocation, useRoute, useSearch } from 'wouter';
 import { activityOf } from '../../lib/activity';
-import { useSessions, useUI } from '../../lib/store';
+import { isAdminUser, useApp, useCurrentUser, useSessions, useUI } from '../../lib/store';
+import { Boxes, CircleHelp, Folder, MessagesSquare, Search, Settings as SettingsIcon, ShieldAlert } from 'lucide-react';
+import type { AuthStateUser } from '@shared/users';
 import { cx, useIsMobile } from '../../components/ui';
 import { FilesPage } from '../files/FilesPage';
 import { QuickOpen } from '../files/FileSearch';
@@ -16,16 +18,17 @@ import { SessionView } from '../session/SessionView';
 import { StartingSession } from '../session/StartingSession';
 import { isStartingKey } from '../../lib/starting';
 import { isSettingsSection, SettingsPage } from '../settings/SettingsPage';
-import { go } from '../../lib/nav';
+import { go, sessionPath } from '../../lib/nav';
 import { MonitorPage } from '../system/SystemPage';
 import { SystemOverview } from '../system/SystemOverview';
 import { TerminalPage, TerminalPanel } from '../terminal/TerminalPanel';
 import { UsagePage } from '../usage/UsagePage';
 import { columnOf } from './column';
+import { PageHeader } from './PageHeader';
 import { Rail } from './Rail';
-import { Sidebar } from './Sidebar';
+import { Sidebar, UserPill } from './Sidebar';
 import { undoLast } from '../../lib/flags';
-import { CommandPalette, usePalette } from '../palette/CommandPalette';
+import { CommandPalette, openPalette, usePalette } from '../palette/CommandPalette';
 import { CountVisits } from '../palette/usage';
 import { ReleaseNotes, WhatsNew } from '../settings/Releases';
 import { Lightbox, VideoBox } from '../../components/Lightbox';
@@ -101,11 +104,73 @@ const Routes = memo(function Routes() {
   );
 });
 
+/** Pages of the host (terminals, machines, system, git, agents, tasks…) that a non-admin account never opens. */
+const ADMIN_ONLY = ['/terminal', '/machines', '/connections', '/system', '/usage', '/stats', '/arena', '/git', '/experiments', '/jobs', '/browser', '/agents', '/tasks', '/preview', '/apps/connected', '/memory', '/wiki', '/inbox', '/knowledge', '/customize'];
+function blockedFor(loc: string, user: AuthStateUser | null): boolean {
+  if (!user || user.role === 'admin') return false;
+  // Apps start agents with the owner's tools and keys: a non-admin account never opens them.
+  if (loc === '/apps' || loc.startsWith('/apps/')) return true;
+  return ADMIN_ONLY.some((p) => loc === p || loc.startsWith(`${p}/`));
+}
+
+function PermissionRequired() {
+  const mobile = useIsMobile();
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      {mobile && <PageHeader title="Permission required" />}
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+        <ShieldAlert size={28} className="text-fg-3" />
+        <h1 className="text-[17px] font-semibold tracking-tight">Permission required</h1>
+        <p className="max-w-sm text-[13.5px] leading-relaxed text-fg-3">This page belongs to the person who runs this Hydor. Your account can open its projects, files and sessions shared with you.</p>
+        <button type="button" onClick={() => go('/projects', true)} className="rounded-lg bg-bg-2 px-3 py-1.5 text-[13px] text-fg ring-1 ring-line-2 hover:bg-bg-3">
+          Go to Projects
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** A non-admin account's rail: only what it may use, with its own mark at the foot. */
+function ScopedRail() {
+  const [loc] = useLocation();
+  const user = useCurrentUser();
+  const firstSession = useSessions((s) => s.order[0]);
+  const canUseAgents = !!user?.capabilities.canUseAgents;
+  const showSessions = canUseAgents || !!firstSession;
+  const inSessions = loc === '/' || loc.startsWith('/s/') || loc.startsWith('/review/');
+  const openSessions = () => {
+    const ui = useUI.getState();
+    if (inSessions) return ui.set({ sideOpen: !ui.sideOpen });
+    ui.set({ sideOpen: true });
+    go(canUseAgents ? '/' : firstSession ? sessionPath(firstSession) : '/projects');
+  };
+  const tile = (key: string, label: string, icon: React.ReactNode, onClick: () => void, on: boolean) => (
+    <button key={key} type="button" aria-label={label} title={label} aria-current={on ? 'page' : undefined} onClick={onClick} className={cx('mx-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] transition-colors', on ? 'bg-bg-3 text-fg' : 'text-fg-3 hover:bg-bg-2 hover:text-fg')}>
+      {icon}
+    </button>
+  );
+  return (
+    <nav aria-label="Tools" className="flex h-full w-[56px] shrink-0 flex-col gap-1 border-r border-line bg-sidebar pt-[calc(var(--safe-top)+8px)]">
+      {showSessions && tile('sessions', 'Sessions', <MessagesSquare size={19} />, openSessions, inSessions)}
+      {tile('projects', 'Projects', <Boxes size={19} />, () => go('/projects'), loc === '/projects' || loc.startsWith('/projects/'))}
+      {tile('files', 'Files', <Folder size={19} />, () => go('/files'), loc === '/files' || loc === '/file' || loc === '/search')}
+      {tile('search', 'Search', <Search size={19} />, openPalette, false)}
+      <div className="flex-1" />
+      {tile('help', 'Help', <CircleHelp size={19} />, () => go('/guide'), loc.startsWith('/guide'))}
+      {tile('settings', 'Settings', <SettingsIcon size={19} />, () => go('/settings'), loc === '/settings')}
+      <UserPill nav={go} compact />
+    </nav>
+  );
+}
+
 function Page() {
   const [loc] = useLocation();
   const search = useSearch();
+  const me = useCurrentUser();
   const [isSession, params] = useRoute('/s/:key');
   const [isReview, rparams] = useRoute('/review/:key');
+  if (blockedFor(loc, me)) return <PermissionRequired />;
+  if (me && me.role !== 'admin' && !me.capabilities.canUseAgents && loc === '/') return <Redirect to="/projects" />;
   if (isSession && params) {
     const key = decodeURIComponent(params.key);
     // A session you just started, until the server has started it (lib/starting.ts).
@@ -239,6 +304,10 @@ export function Shell() {
   const panelOpen = useUI((s) => s.panelOpen);
   const panelHeight = useUI((s) => Math.max(s.panelHeight, s.panelGrown));
   const [loc] = useLocation();
+  const user = useCurrentUser();
+  const scoped = !!user && user.role !== 'admin';
+  const hasSessions = useSessions((s) => s.order.length > 0);
+  const showSessions = !scoped || !!user.capabilities.canUseAgents || hasSessions;
   useTitleBadge();
 
   // Moving to another page closes the drawer.
@@ -248,7 +317,7 @@ export function Shell() {
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (e.ctrlKey && e.key === '`' && !editorsKey(e, '`')) {
+      if (e.ctrlKey && e.key === '`' && !editorsKey(e, '`') && isAdminUser(useApp.getState().authInfo)) {
         e.preventDefault();
         useUI.getState().set({ panelOpen: !useUI.getState().panelOpen });
       }
@@ -313,16 +382,16 @@ export function Shell() {
 
   return (
     <div data-shell className="flex h-dvh overflow-hidden bg-bg">
-      <Rail />
+      {scoped ? <ScopedRail /> : <Rail />}
       {/* The sessions' column on the start page and in sessions; Settings and the other pages with one draw theirs, and the rest use the whole width. */}
-      {columnOf(loc) === 'sessions' && <Sidebar />}
+      {columnOf(loc) === 'sessions' && showSessions && <Sidebar />}
       <main className="flex min-w-0 flex-1 flex-col">
         <EditorHost>
           <CrashGuard again={loc}>
             <Routes />
           </CrashGuard>
         </EditorHost>
-        {panelOpen && loc !== '/terminal' && (
+        {!scoped && panelOpen && loc !== '/terminal' && (
           <>
             <div onPointerDown={dragPanel} className="h-1 shrink-0 cursor-row-resize border-t border-line hover:bg-accent/30" />
             <div style={{ height: panelHeight }} className="shrink-0">

@@ -4,8 +4,9 @@
 import { api } from '../../lib/api';
 import { machineId } from '../../lib/machine';
 import { useApp } from '../../lib/store';
+import type { AuthStateUser } from '@shared/users';
 
-type State = { setup: boolean; authenticated: boolean; desktop?: boolean; app?: boolean };
+type State = { setup: boolean; authenticated: boolean; desktop?: boolean; app?: boolean; multiUser?: boolean; user?: AuthStateUser | null };
 
 /** The desktop app's way to sign its window in again: on this computer's own pages (another machine's pages have none). */
 function bridge(): (() => Promise<boolean>) | undefined {
@@ -19,7 +20,7 @@ export async function loadAuth(): Promise<void> {
     let s = await api<State>('/api/auth/state');
     const signIn = bridge();
     if (!s.authenticated && signIn && (await signIn().catch(() => false))) s = await api<State>('/api/auth/state');
-    useApp.getState().set({ auth: s.authenticated ? 'ok' : !s.setup ? 'setup' : 'login', authInfo: { password: s.setup, desktop: !!s.desktop, app: !!s.app } });
+    useApp.getState().set({ auth: s.authenticated ? 'ok' : !s.setup ? 'setup' : 'login', authInfo: { password: s.setup, desktop: !!s.desktop, app: !!s.app, multiUser: !!s.multiUser, user: s.user ?? null } });
   } catch {
     useApp.getState().set({ auth: 'login' });
   }
@@ -32,7 +33,10 @@ let recovering = false;
 /** A call came back "Sign in required": the desktop app signs its window in again and the page starts afresh; elsewhere the sign-in shows. */
 export function signedOut() {
   const signIn = bridge();
-  if (!signIn) return void useApp.getState().set({ auth: 'login' });
+  if (!signIn) {
+    const { authInfo, set } = useApp.getState();
+    return void set({ auth: 'login', authInfo: { ...authInfo, user: null } });
+  }
   if (recovering) return;
   recovering = true;
   void signIn()

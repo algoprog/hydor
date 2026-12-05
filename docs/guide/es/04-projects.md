@@ -357,17 +357,19 @@ En un teléfono, abre primero la barra lateral (un panel deslizante).
 
 ## Compartir un proyecto con otras personas
 
-Puedes invitar a otras personas a un proyecto, como un asesor y los estudiantes que trabajan contigo, cada una con su propio enlace. Sin tu contraseña, ven los documentos del proyecto, sus sesiones y, cuando los tiene, sus ejecuciones y su lista de lectura. Comentan sus documentos con su propio nombre y, si tú lo permites, también cambian sus documentos. Nunca llegan a tus agentes, tus archivos, tu configuración ni tus otros proyectos. Para compartir una sola cosa (un documento, una página, una imagen, un video…), consulta [Compartir con otras personas](/guide/library#share-with-people).
+Puedes invitar a otras personas a un proyecto, como un asesor y los estudiantes que trabajan contigo, cada una con su propio enlace, o crear un solo enlace para cualquiera que lo tenga. Sin tu contraseña, ven los documentos del proyecto, sus sesiones y, cuando los tiene, sus ejecuciones y su lista de lectura, y, si tú quieres, los archivos de su carpeta. Con **Solo lectura** solo miran; con **Ver y comentar** comentan sus documentos con su propio nombre; y, si tú lo permites, también cambian sus documentos. Nunca llegan a tus agentes, tu configuración ni tus otros proyectos, y tampoco a tus archivos, a menos que incluyas los del proyecto. Un enlace puede tener contraseña. Solo tú y las cuentas de administrador pueden crear enlaces para compartir. Para compartir una sola cosa (un documento, una página, una imagen, un video…), consulta [Compartir con otras personas](/guide/library#share-with-people); para un solo archivo o una carpeta, consulta [Compartir un archivo o una carpeta](/guide/files-git#share-a-file-or-a-folder). Para dar acceso a alguien que tiene una cuenta en tu Hydor, en lugar de un enlace, consulta [Dar acceso a una cuenta de Hydor](#give-a-hydor-account-access).
 
 ### Invitar a alguien
 
 1. Abre los detalles del proyecto y haz clic en **Más** (⋯) en la parte superior, y luego en **Compartir con otras personas**.
-2. En **Invitar a alguien**, escribe **Su nombre**. Sus comentarios y cambios aparecerán con ese nombre.
+2. En **Crear enlace**, elige **Persona concreta** o **Cualquiera con el enlace**. Para una persona concreta, escribe **Su nombre**: sus comentarios y cambios aparecerán con ese nombre. Un enlace para cualquiera con el enlace no necesita nombre: quien lo abra puede escribir un nombre para mostrar propio, y los comentarios de quien no lo haga aparecerán como **Anónimo**.
 3. Elige qué pueden hacer:
-   - **Ver y comentar**: leen todo lo que el proyecto comparte y comentan sus documentos, documentos LaTeX, diapositivas, hojas de cálculo y páginas.
-   - **Editar documentos**: además, cambian sus documentos, hojas de cálculo, diapositivas, páginas y diseños, en los editores propios de la app (las palabras, las imágenes y la disposición de una página, nunca su código), y sus documentos LaTeX donde esta computadora los compila en un entorno aislado (consulta [Lo que nunca se comparte](#what-is-never-shared)).
+   - **Solo lectura**: leen todo lo que el proyecto comparte, y no pueden comentar, cambiar ni añadir nada.
+   - **Ver y comentar**: además, comentan sus documentos, documentos LaTeX, diapositivas, hojas de cálculo y páginas.
+   - **Editar documentos**: además, cambian sus documentos, hojas de cálculo, diapositivas, páginas y diseños, en los editores propios de la app (las palabras, las imágenes y la disposición de una página, nunca su código), y sus documentos LaTeX donde esta computadora los compila en un entorno aislado (consulta [Lo que nunca se comparte](#what-is-never-shared)). Cuando varias personas tienen abierto el mismo documento, lo editan juntas, en vivo (consulta [Editar juntos, en vivo](/guide/library#edit-together-live)).
 4. Elige durante cuánto tiempo funciona el enlace: **Una semana**, **Un mes** o **Hasta que lo detengas**.
-5. Haz clic en **Crear su enlace**. Cópialo con el botón de copiar y envíaselo, o haz clic en el botón del código QR para mostrarlo como código QR que pueden escanear con la cámara del teléfono. El enlace se muestra solo ahora: la app guarda únicamente una huella de él, así que no puede volver a mostrarlo. Siempre puedes crearles uno nuevo.
+5. Para pedir una contraseña al abrir el enlace, escribe una en **Contraseña (opcional)**. Marca **Incluir los archivos de la carpeta del proyecto** para que también puedan explorar y descargar los archivos de la carpeta del proyecto (consulta [Lo que ven](#what-they-see)).
+6. Haz clic en **Crear su enlace** (**Crear enlace** para cualquiera con el enlace). Cópialo con el botón de copiar y envíalo, o haz clic en el botón del código QR para mostrarlo como código QR que se pueda escanear con la cámara de un teléfono. El enlace se muestra solo ahora: la app guarda únicamente una huella de él, así que no puede volver a mostrarlo. Siempre puedes crear uno nuevo.
 
 Un agente también puede crear un enlace, con tu aprobación cada vez: “Comparte mi proyecto Tesis con María para que pueda comentar, durante un mes.”
 
@@ -378,8 +380,11 @@ Su enlace abre el proyecto por sí solo, con el aspecto de la app, sin nada más
 - Arriba, la marca del proyecto, su nombre y de qué trata. A la derecha, su propio nombre: su menú indica qué pueden hacer y hasta cuándo, y quién lo compartió con ellos, y tiene **Idioma** (English, Deutsch, 中文, Ελληνικά) y **Tema** (**Claro**, **Oscuro** o **Como este dispositivo**) para su navegador.
 - **Documentos**: las páginas, documentos, presentaciones, hojas de cálculo, documentos LaTeX y cuadernos del proyecto, cada uno con su imagen. Uno se abre para leerse como lo muestra su propia dirección (un documento LaTeX compilado en páginas, con su código fuente a un clic), con **Descargar** para sus archivos: un PDF, un documento de Word, el proyecto LaTeX, etc. Con **Editar documentos**, los documentos, hojas de cálculo, diapositivas, páginas y diseños se abren en su editor.
 - **Sesiones**: las sesiones del proyecto, tal como las muestra un [enlace de solo lectura](/guide/devices#share-a-session-with-a-read-only-link): la conversación, los pasos por su nombre, los cambios en archivos y las páginas que mostró el agente, y se actualiza mientras un agente trabaja. Nunca muestra la salida de comandos, el razonamiento del agente ni lo que se le dio a un paso. Una sesión confidencial nunca se muestra.
+- **Archivos**, cuando marcaste **Incluir los archivos de la carpeta del proyecto**: la carpeta del proyecto, para explorar y descargar. Los archivos de texto se abren para leerlos, y para editarlos con **Editar documentos**, donde todas las personas que tienen uno abierto ven en vivo los cambios y los cursores de las demás. Los archivos y carpetas ocultos (los que empiezan con un punto, como `.git`) y todo lo que esté fuera de la carpeta del proyecto nunca se muestran; un archivo de más de 10 MB no se abre aquí.
 - **Ejecuciones**, cuando el proyecto tiene experimentos: el nombre de cada ejecución, cómo le fue y cuándo, sus métricas y su configuración. Nunca su comando, su carpeta, su registro ni la máquina en que se ejecutó.
 - **Lista de lectura**, cuando tu app de lista de lectura tiene artículos para el proyecto: el título de cada artículo (un enlace a él), sus autores, medio de publicación y año, si está leído y sus etiquetas. Nunca tus notas sobre él ni sus archivos.
+
+Al abrir un enlace que tiene contraseña, primero se pide esta: **Se requiere contraseña** y luego **Escribe la contraseña del enlace**. Debajo de su nombre, quien use un enlace para cualquiera con el enlace encuentra **Tu nombre para mostrar**, con **Anónimo** hasta que escriba uno; con ese nombre aparecen sus comentarios.
 
 La página se actualiza sola cada minuto mientras está abierta. Los agentes que trabajan en el proyecto saben con quién está compartido y que esas personas leen sus sesiones, así que mantienen fuera de ellas claves, contraseñas y datos privados.
 
@@ -401,17 +406,30 @@ Con **Editar documentos**, lo que guardan es una nueva versión del documento, c
 
 En el cuadro de Compartir, **Compartido con** muestra a cada persona, con lo que puede hacer, hasta cuándo y lo último que hizo. Su menú **Más** (⋯) tiene:
 
-- **Ver y comentar** o **Editar documentos**: lo que pueden hacer, desde su próximo clic.
+- **Solo lectura**, **Ver y comentar** o **Editar documentos**: lo que pueden hacer, desde su próximo clic.
+- **Incluir los archivos de la carpeta del proyecto**: si ven también los archivos del proyecto.
+- **Establecer contraseña** (o **Cambiar contraseña** y **Quitar contraseña**, cuando ya hay una): a quienes abren el enlace se les pide. Una fila muestra **Cualquiera con el enlace**, **Protegido con contraseña** y **Archivos** según lo que tenga cada enlace.
 - **Durante una semana desde ahora**, **Durante un mes desde ahora** o **Hasta que lo detengas**.
 - **Crear un enlace nuevo**: su enlace deja de funcionar de inmediato; envíales el nuevo. Siguen siendo la misma persona y sus comentarios siguen siendo suyos.
 - **Dejar de compartir**: su enlace deja de funcionar de inmediato. Lo que escribieron permanece, con su nombre.
 
 Un enlace que caducó, se detuvo o se volvió a crear lo indica al abrirse (“This link has expired”, “This link was turned off”), y pueden pedirte uno nuevo.
 
+### Dar acceso a una cuenta de Hydor
+
+Si has creado [cuentas para otras personas](/guide/app#give-other-people-accounts-of-their-own), puedes darle el proyecto a una de ellas sin un enlace. En el cuadro Compartir, haz clic en **Cuentas de Hydor** (junto a **Enlaces compartidos**; solo tú, como administrador, la ves), elige una cuenta en **Elige una cuenta…**, escoge lo que puede hacer y haz clic en **Dar acceso**:
+
+- **Ver**: abre el proyecto y sus documentos, solo para leer.
+- **Comentar**: además, comenta.
+- **Editar**: además, cambia sus documentos y los archivos de su carpeta y, si su cuenta puede usar agentes, empieza en él el agente propio de la app.
+- **Administrar**: además, comparte y cambia el proyecto igual que tú.
+
+**Cuentas con acceso** muestra cada cuenta con su nivel, que se puede cambiar al instante, y **Revocar acceso** se lo quita. Inician sesión con su propio nombre de usuario y contraseña y encuentran el proyecto en su barra lateral. Si aún no hay cuentas, la pestaña dice “No user accounts yet” y enlaza a **Configuración → Usuarios**.
+
 ### Lo que nunca se comparte
 
-- **Tus agentes**: no pueden empezar ni dirigir una sesión, ni preguntarle nada a un agente. Leen sesiones y comentan documentos.
-- **Tus archivos**: ni la carpeta del proyecto ni ninguna carpeta tuya. Solo lo que el proyecto guarda (sus páginas, documentos, imágenes y similares), y sus sesiones como enlaces de solo lectura lo muestran.
+- **Tus agentes**: las personas con un enlace no pueden empezar ni dirigir una sesión, ni preguntarle nada a un agente. Leen sesiones y comentan documentos. (Una cuenta de tu Hydor con **Usar agentes en entorno aislado** puede empezar el agente propio de la app, en un entorno aislado; consulta [Dar cuentas propias a otras personas](/guide/app#give-other-people-accounts-of-their-own).)
+- **Tus archivos**: ninguna carpeta tuya, y la carpeta propia del proyecto solo cuando marcaste **Incluir los archivos de la carpeta del proyecto**, y entonces sin sus archivos ocultos. Si no, solo lo que el proyecto guarda (sus páginas, documentos, imágenes y similares), y sus sesiones como enlaces de solo lectura lo muestran.
 - **Tu configuración, tus otros proyectos** y todo lo demás en la app. El enlace de un grupo muestra lo propio del grupo, no lo de los proyectos que reúne.
 - **Ejecutar cualquier cosa**: una página HTML (una app pequeña, un seguimiento) se muestra con sus datos tal cual, y lo que cambia no se guarda; con **Editar documentos** cambian sus palabras, imágenes y disposición, nunca su código (sus scripts y lo que se ejecuta al hacer clic); un cuaderno muestra sus celdas y resultados y nunca se ejecuta. Los documentos LaTeX se cambian mediante un enlace solo donde TeX se ejecuta aislado con bubblewrap (Linux); en otros casos las personas los leen y comentan.
 
@@ -709,6 +727,8 @@ Las herramientas de conocimiento nunca muestran los documentos de otro proyecto,
 - “Saca estas tres sesiones de su proyecto.”
 - “Abre la página Proyectos y ordena mis proyectos por mayor número de sesiones.”
 - “¿Cuál de mis proyectos lleva un mes sin ninguna sesión?”
+- “Comparte mi proyecto Tesis con cualquiera que tenga el enlace, solo lectura, durante una semana.”
+- “Dale a la cuenta de María acceso de edición a mi proyecto Tesis.”
 - “¿Qué necesita mi atención en mi proyecto Recuperador denso?”
 - “¿Qué ha pasado en mi proyecto Recuperador denso desde la última vez que lo miré?”
 - “No crees por tu cuenta un proyecto para ~/code/scratch.”

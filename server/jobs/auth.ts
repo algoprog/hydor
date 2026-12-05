@@ -9,6 +9,7 @@ import { isInternal } from '../internal.ts';
 import { signWithKey } from '../links.ts';
 import { accessOk, bearerOf } from '../machines.ts';
 import { originListed } from '../origins.ts';
+import { getUser } from '../users/store.ts';
 
 /** The bearer one run's `job` command uses. */
 export function jobsToken(runId: string): string {
@@ -43,5 +44,11 @@ export function signedIn(db: DB, auth: AuthManager, req: FastifyRequest): boolea
   const token = bearerOf(req.headers.authorization);
   if (token) return accessOk(db, token);
   const cookie = (req as { cookies?: Record<string, string | undefined> }).cookies?.[SESSION_COOKIE];
-  return !!cookie && fromHere(req) && auth.validateSession(cookie);
+  if (!cookie || !fromHere(req)) return false;
+  // The owner's sign-in or an admin account's: another account's never runs or stops the computer's jobs.
+  const s = auth.sessionInfo(cookie);
+  if (!s) return false;
+  if (!s.userId) return true;
+  const u = getUser(db, s.userId);
+  return !!u && !u.disabled && u.role === 'admin';
 }

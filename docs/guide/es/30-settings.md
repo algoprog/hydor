@@ -79,6 +79,18 @@ No hace falta saber dónde está una opción: escribe lo que buscas en el cuadro
 - [**Cambiar contraseña**](/settings?s=security&find=Change%20password): Al cambiarla, se cierra la sesión en todos los demás navegadores; la app de escritorio no necesita la contraseña actual.
 - [**Cerrar sesión en este navegador**](/settings?s=security&find=Sign%20out%20of%20this%20browser): Necesitas la contraseña para volver.
 
+### Usuarios
+
+[Configuración → Usuarios](/settings?s=users): cuentas, roles, permisos y presupuestos mensuales de IA para las personas que usan este Hydor. Más en [Aspecto, idioma y actualizaciones](/guide/app).
+
+- [**Agregar usuario**](/settings?s=users&find=Add%20user): Crea una cuenta para alguien, con un nombre de usuario, una contraseña y un rol.
+- [**Editar rol y capacidades**](/settings?s=users&find=Edit%20role%20%26%20capabilities): Lo que puede hacer una persona: su rol, crear proyectos, usar agentes y ejecutar comandos.
+- [**Presupuesto mensual de IA (USD)**](/settings?s=users&find=Monthly%20AI%20budget%20%28USD%29): Lo máximo que pueden gastar los agentes de una persona en un mes.
+- [**Gestionar permisos**](/settings?s=users&find=Manage%20grants): Los proyectos, páginas, archivos, carpetas y sesiones que se le dieron a una persona, y lo que puede hacer con cada uno.
+- [**Restablecer contraseña**](/settings?s=users&find=Reset%20password): Una contraseña nueva para la cuenta de una persona; cierra su sesión en todas partes.
+- [**Desactivar cuenta**](/settings?s=users&find=Disable%20account): Impide que una persona inicie sesión sin eliminar su cuenta.
+- [**Eliminar usuario**](/settings?s=users&find=Delete%20user): Elimina la cuenta de una persona, sus inicios de sesión y permisos; los proyectos y archivos se conservan.
+
 ### Firmas
 
 [Configuración → Firmas](/settings?s=signatures): tu firma y tus iniciales, dibujadas una vez y guardadas cifradas, para los documentos que firmes. Más en [Páginas, documentos e imágenes](/guide/library).

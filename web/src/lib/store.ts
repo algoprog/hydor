@@ -22,6 +22,7 @@ import type {
   UpdateState,
 } from '@shared/types';
 import type { ProgramStatus } from '@shared/programs';
+import type { AuthStateUser } from '@shared/users';
 import { api, enc, post } from './api';
 import { stopRegistry, type Stop, type StopScope } from './stopping';
 import { live } from './ws';
@@ -147,7 +148,10 @@ export interface Bootstrap {
  * without the current one; and, while there is none, whether the server runs in a desktop app (a browser's page then
  * says to choose one there).
  */
-export type AuthInfo = { password: boolean; desktop: boolean; app: boolean };
+export type AuthInfo = { password: boolean; desktop: boolean; app: boolean; multiUser?: boolean; user?: AuthStateUser | null };
+
+/** Solo servers, the owner and admins are all "admin": only a signed-in non-admin account is scoped. */
+export const isAdminUser = (info: Pick<AuthInfo, 'user'> | null | undefined): boolean => !info?.user || info.user.role === 'admin';
 
 export const useApp = create<{
   auth: 'unknown' | 'setup' | 'login' | 'ok';
@@ -157,6 +161,11 @@ export const useApp = create<{
   indexing: Bootstrap['indexing'] | null;
   set: (p: Partial<{ auth: 'unknown' | 'setup' | 'login' | 'ok'; authInfo: AuthInfo; boot: Bootstrap | null; connected: boolean; indexing: Bootstrap['indexing'] | null }>) => void;
 }>((set) => ({ auth: 'unknown', authInfo: { password: true, desktop: false, app: false }, boot: null, connected: false, indexing: null, set: (p) => set(p) }));
+
+/** The signed-in account (null on solo servers and for the owner's own window). */
+export const useCurrentUser = (): AuthStateUser | null => useApp((s) => s.authInfo.user ?? null);
+/** True on solo servers and for admins, so existing owner behaviour is unchanged. */
+export const useIsAdmin = (): boolean => useApp((s) => isAdminUser(s.authInfo));
 
 // ---- sessions ------------------------------------------------------------------------
 

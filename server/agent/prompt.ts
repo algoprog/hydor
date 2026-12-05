@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { SKILL_CATEGORIES, isSkillCategory } from '../../shared/skillpack.ts';
 import type { ContextPart } from '../../shared/types.ts';
+import { confineError, isolated } from './confine.ts';
 import type { Family } from './families.ts';
 import type { ToolSchema } from './llm.ts';
 
@@ -111,11 +112,12 @@ export function instructions(cwd: string): string {
     for (const f of ['AGENTS.md', 'CLAUDE.md']) {
       const p = path.join(d, f);
       if (fs.existsSync(p)) {
-        parts.unshift(`From ${p}:\n${fs.readFileSync(p, 'utf8').slice(0, 12_000)}`);
+        if (!confineError(p, { cwd })) parts.unshift(`From ${p}:\n${fs.readFileSync(p, 'utf8').slice(0, 12_000)}`);
         break;
       }
     }
-    if (fs.existsSync(path.join(d, '.git')) || d === os.homedir()) break;
+    // A non-admin's session reads the instructions of its own folder only, not those of the folders above it.
+    if (fs.existsSync(path.join(d, '.git')) || d === os.homedir() || isolated()) break;
     const up = path.dirname(d);
     if (up === d) break;
     d = up;
@@ -168,9 +170,12 @@ const MARKERS = [
 ];
 const CODE_EXT = /\.(py|ipynb|js|jsx|ts|tsx|mjs|cjs|go|rs|java|kt|scala|rb|php|c|h|cc|cpp|hpp|cs|swift|m|dart|ex|exs|lua|sh|vue|svelte|r|jl|hs|clj|erl|zig|sql)$/i;
 
-const readJson = (f: string): any => {
+/** A file's text, from the session folder `cwd`: for a non-admin's session, a link that leads out of it reads as an empty file. */
+const readIn = (cwd: string, f: string): string => (confineError(f, { cwd }) ? '' : fs.readFileSync(f, 'utf8'));
+
+const readJson = (cwd: string, f: string): any => {
   try {
-    return JSON.parse(fs.readFileSync(f, 'utf8'));
+    return JSON.parse(readIn(cwd, f));
   } catch {
     return null;
   }
@@ -180,7 +185,8 @@ const readJson = (f: string): any => {
 export function projectOf(cwd: string): Project {
   const home = os.homedir();
   let root = cwd;
-  for (let d = cwd, i = 0; i < 6 && d !== home && path.dirname(d) !== d; i++, d = path.dirname(d)) {
+  // A non-admin's session looks at its own folder only, not at the ones above it.
+  for (let d = cwd, i = 0; !isolated() && i < 6 && d !== home && path.dirname(d) !== d; i++, d = path.dirname(d)) {
     if (MARKERS.some((m) => fs.existsSync(path.join(d, m))) || fs.existsSync(path.join(d, '.git'))) {
       root = d;
       break;
@@ -194,7 +200,7 @@ export function projectOf(cwd: string): Project {
   const codeFiles = names.filter((n) => CODE_EXT.test(n)).length;
   if (!signals.length && codeFiles >= 2 && cwd !== home) signals.push(`${codeFiles} source files`);
   const checks: string[] = [];
-  const pkg = readJson(path.join(root, 'package.json'));
+  const pkg = readJson(cwd, path.join(root, 'package.json'));
   if (pkg?.scripts) {
     const pm = fs.existsSync(path.join(root, 'pnpm-lock.yaml')) ? 'pnpm' : fs.existsSync(path.join(root, 'yarn.lock')) ? 'yarn' : fs.existsSync(path.join(root, 'bun.lockb')) || fs.existsSync(path.join(root, 'bun.lock')) ? 'bun' : 'npm';
     for (const s of ['typecheck', 'check', 'lint', 'test', 'build']) if (pkg.scripts[s] && !/no test specified/.test(pkg.scripts[s])) checks.push(pm === 'npm' && s === 'test' ? 'npm test' : `${pm} run ${s}`);
@@ -202,13 +208,13 @@ export function projectOf(cwd: string): Project {
   if (fs.existsSync(path.join(root, 'Cargo.toml'))) checks.push('cargo check', 'cargo test');
   if (fs.existsSync(path.join(root, 'go.mod'))) checks.push('go vet ./...', 'go test ./...');
   if (fs.existsSync(path.join(root, 'pyproject.toml')) || fs.existsSync(path.join(root, 'pytest.ini')) || fs.existsSync(path.join(root, 'tests'))) {
-    const py = fs.existsSync(path.join(root, 'pyproject.toml')) ? fs.readFileSync(path.join(root, 'pyproject.toml'), 'utf8') : '';
+    const py = fs.existsSync(path.join(root, 'pyproject.toml')) ? readIn(cwd, path.join(root, 'pyproject.toml')) : '';
     if (/pytest/.test(py) || fs.existsSync(path.join(root, 'pytest.ini')) || fs.existsSync(path.join(root, 'tests'))) checks.push('pytest');
     if (/\[tool\.ruff/.test(py)) checks.push('ruff check .');
     if (/\[tool\.mypy/.test(py)) checks.push('mypy .');
   }
   if (fs.existsSync(path.join(root, 'Makefile'))) {
-    const mk = fs.readFileSync(path.join(root, 'Makefile'), 'utf8');
+    const mk = readIn(cwd, path.join(root, 'Makefile'));
     for (const t of ['test', 'check', 'lint']) if (new RegExp(`^${t}:`, 'm').test(mk)) checks.push(`make ${t}`);
   }
   return { code: signals.length > 0, signals, checks: [...new Set(checks)].slice(0, 6) };

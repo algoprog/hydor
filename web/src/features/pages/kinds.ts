@@ -95,4 +95,9 @@ export interface ModelEditorProps<M> {
    * the spreadsheet editor's Compare. Editors without one leave it.
    */
   compareWith?: number;
+  /**
+   * Live collaboration credentials for a shared link's visitor (the portal passes them): the link's own token is read from
+   * the address by the collab client; the unlock key and the guest's name come from this browser.
+   */
+  collab?: { shareToken?: string; shareKey?: string; guestName?: string };
 }

@@ -8,13 +8,14 @@ import { placeOf, usageQuery, type FindUsage } from '@shared/find';
 import { catalogItems } from '@shared/find-catalog';
 import { api } from '../../lib/api';
 import { useProjectWindow } from '../../lib/nav';
+import { isAdminUser, useApp } from '../../lib/store';
 
 export const useFindUsage = create<{ usage: FindUsage | null }>(() => ({ usage: null }));
 
 let loading: Promise<void> | null = null;
 /** Reads what the server learned (when the search box opens; at most every half minute). */
 export function loadUsage() {
-  if (loading) return loading;
+  if (loading || !isAdminUser(useApp.getState().authInfo)) return loading ?? Promise.resolve();
   loading = api<FindUsage>('/api/find/usage')
     .then((u) => useFindUsage.setState({ usage: u }))
     .catch(() => {})
@@ -30,6 +31,7 @@ function send() {
   timer = null;
   if (!queue.picks.length && !queue.visits.length) return;
   const body = { picks: queue.picks.splice(0), visits: queue.visits.splice(0) };
+  if (!isAdminUser(useApp.getState().authInfo)) return;
   api('/api/find/usage', { method: 'POST', body }).catch(() => {});
 }
 

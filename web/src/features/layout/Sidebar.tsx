@@ -4,14 +4,17 @@ import { useLocation } from 'wouter';
 import { closestCenter, DndContext, DragOverlay, MouseSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Inbox, ListFilter, RotateCcw, SquarePen, WifiOff, X } from 'lucide-react';
+import { Inbox, ListFilter, LogOut, RotateCcw, SquarePen, UserRound, WifiOff, X } from 'lucide-react';
 import { usualOrder, type SidebarTool } from '@shared/sidebar';
 import type { Assistant } from '@shared/assistants';
+import { post } from '../../lib/api';
 import { AreaTouchSensor, MOUSE_DRAG, TOUCH_DRAG, touchDragArea } from '../../lib/dragTouch';
 import { go } from '../../lib/nav';
-import { useApp, useSessions, useUI } from '../../lib/store';
+import { initials } from '@shared/share';
+import type { AuthStateUser } from '@shared/users';
+import { useApp, useCurrentUser, useSessions, useUI } from '../../lib/store';
 import { Wordmark } from '../../components/Logo';
-import { cx, IconButton, MenuItem, Popover, SheetsOnPhone, useMediaQuery } from '../../components/ui';
+import { cx, IconButton, MenuItem, MenuSep, Popover, SheetsOnPhone, useMediaQuery } from '../../components/ui';
 import { NewSpaceDialog, SpaceMark } from '../spaces/parts';
 import { openProject } from '../spaces/ProjectDialog';
 import { useSpaces } from '../spaces/state';
@@ -31,6 +34,81 @@ import { ColumnScroll } from './ColumnScroll';
 import { SideColumn } from './SideColumn';
 import { loadToolOrder, setToolOrder, useToolOrder } from './toolOrder';
 import { useInboxCount, useTools, type Tool } from './tools';
+
+/** The tools a non-admin account keeps: its projects, files, settings (My Account) and help. */
+export function toolAllowed(id: SidebarTool, user: AuthStateUser | null): boolean {
+  if (!user || user.role === 'admin') return true;
+  return id === 'spaces' || id === 'files' || id === 'settings' || id === 'help' || id === 'search';
+}
+
+/** A signed-in non-admin account: initials, name and role, with quick links to My Account and Sign out. Nothing for the owner and admins. */
+export function UserPill({ nav, compact }: { nav: (path: string) => void; compact?: boolean }) {
+  const user = useCurrentUser();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLButtonElement>(null);
+  if (!user || user.role === 'admin') return null;
+  const name = user.displayName || user.username;
+  const role = user.role === 'viewer' ? 'Viewer' : 'Member';
+  const signOut = async () => {
+    setOpen(false);
+    await post('/api/auth/logout').catch(() => {});
+    location.reload();
+  };
+  const mark = (
+    <span translate="no" className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-info/15 text-[12px] font-semibold text-info">
+      {initials(name)}
+    </span>
+  );
+  if (compact)
+    return (
+      <>
+        <button
+          ref={ref}
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-label={`${name} · ${role}: My account`}
+          aria-expanded={open}
+          aria-haspopup="menu"
+          title={`${name} · ${role}`}
+          className={cx('mx-auto mb-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] transition-colors', open ? 'bg-bg-3' : 'hover:bg-bg-2')}
+        >
+          {mark}
+        </button>
+        <Popover anchor={ref} open={open} onClose={() => setOpen(false)} align="start" prefer="above" width={220}>
+          <div className="flex items-center gap-2.5 px-2.5 py-2">
+            {mark}
+            <div className="min-w-0 flex-1">
+              <div translate="no" className="truncate text-[13px] font-medium text-fg">{name}</div>
+              <div className="truncate text-[11.5px] text-fg-3">
+                <span translate="no">@{user.username}</span> · {role}
+              </div>
+            </div>
+          </div>
+          <MenuSep />
+          <MenuItem icon={<UserRound size={14} />} onClick={() => (setOpen(false), nav('/settings'))}>
+            My account
+          </MenuItem>
+          <MenuItem icon={<LogOut size={14} />} onClick={() => void signOut()}>
+            Sign out
+          </MenuItem>
+        </Popover>
+      </>
+    );
+  return (
+    <div className="mx-2 mt-2 flex shrink-0 items-center gap-1 rounded-[10px] px-1 py-1">
+      <button type="button" onClick={() => nav('/settings')} title="My account" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-[8px] px-1.5 py-1 text-left hover:bg-bg-2">
+        {mark}
+        <span className="min-w-0 flex-1">
+          <span translate="no" className="block truncate text-[13px] font-medium text-fg">{name}</span>
+          <span className="block text-[11.5px] text-fg-3">{role}</span>
+        </span>
+      </button>
+      <IconButton label="Sign out" size="sm" onClick={() => void signOut()}>
+        <LogOut size={15} />
+      </IconButton>
+    </div>
+  );
+}
 
 /** What a tool being dragged gets: its place among the others, and the handlers that pick it up. */
 interface DragBits {
@@ -91,10 +169,11 @@ function ToolGrid({ nav, close }: { nav: (path: string) => void; close: () => vo
   const coarse = useMediaQuery('(pointer: coarse)');
   const toolMenuAt = useRef<HTMLElement | null>(null);
   const [toolMenu, setToolMenu] = useState(false);
+  const user = useCurrentUser();
   const tools = useTools(nav, () => {
     close();
     openPalette();
-  });
+  }).filter((t) => toolAllowed(t.id, user));
   tools.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   // Nine or ten tools: five to a row, so they make two rows (not two and a lone one). Eleven or more (Files, Git and
   // Experiments are tools of their own): four again, in three rows, as six to a row cut the longer names short
@@ -227,6 +306,11 @@ export const Sidebar = memo(function Sidebar({ mobile }: { mobile?: boolean }) {
   const filtered = filter !== 'all' || !!agentFilter || !!spaceFilter;
   const selecting = useSelection((s) => s.keys.length > 0);
   const connected = useApp((s) => s.connected);
+  const user = useCurrentUser();
+  const scoped = !!user && user.role !== 'admin';
+  const canUseAgents = !scoped || !!user.capabilities.canUseAgents;
+  const hasSessions = useSessions((s) => s.order.length > 0);
+  const showSessions = canUseAgents || hasSessions;
   const filterRef = useRef<HTMLButtonElement>(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const [making, setMaking] = useState(false);
@@ -265,24 +349,28 @@ export const Sidebar = memo(function Sidebar({ mobile }: { mobile?: boolean }) {
   // Machine, New session and the sessions: under the header of the column, or of the drawer.
   const list = (
     <>
-      <div data-tour="sidebar-search" className="space-y-2 px-3 pb-3">
-        <MachineSwitcher onGo={mobile ? close : undefined} />
-        {/* While sessions are picked in the list, their actions take the place of New session and the filters. */}
-        {selecting ? (
-          <SelectionBar />
-        ) : (
-          <>
-            <button
-              onClick={() => nav('/')}
-              className="flex h-9 w-full items-center gap-2.5 rounded-[10px] bg-bg-2 px-3 text-[13.5px] font-medium text-fg ring-1 ring-line-2 transition-colors ring-inset hover:bg-bg-3"
-            >
-              <SquarePen size={16} className="shrink-0" />
-              New session
-            </button>
-            <FilterChips agent={agent} />
-          </>
-        )}
-      </div>
+      {(!scoped || selecting || canUseAgents || filtered) && (
+        <div data-tour="sidebar-search" className="space-y-2 px-3 pb-3">
+          {!scoped && <MachineSwitcher onGo={mobile ? close : undefined} />}
+          {/* While sessions are picked in the list, their actions take the place of New session and the filters. */}
+          {selecting ? (
+            <SelectionBar />
+          ) : (
+            <>
+              {canUseAgents && (
+                <button
+                  onClick={() => nav('/')}
+                  className="flex h-9 w-full items-center gap-2.5 rounded-[10px] bg-bg-2 px-3 text-[13.5px] font-medium text-fg ring-1 ring-line-2 transition-colors ring-inset hover:bg-bg-3"
+                >
+                  <SquarePen size={16} className="shrink-0" />
+                  New session
+                </button>
+              )}
+              <FilterChips agent={agent} />
+            </>
+          )}
+        </div>
+      )}
 
       <ColumnScroll
         data-tour="sessions"
@@ -317,15 +405,16 @@ export const Sidebar = memo(function Sidebar({ mobile }: { mobile?: boolean }) {
             <WifiOff size={15} />
           </span>
         )}
-        <InboxButton active={loc === '/inbox'} onGo={nav} />
-        {filterButton}
+        {!scoped && <InboxButton active={loc === '/inbox'} onGo={nav} />}
+        {(!scoped || showSessions) && filterButton}
         <IconButton label="Close menu" onClick={close}>
           <X size={18} />
         </IconButton>
       </div>
 
-      {list}
+      {!scoped || showSessions ? list : <div className="flex-1" />}
 
+      <UserPill nav={nav} />
       <ToolGrid nav={nav} close={close} />
     </aside>
   );

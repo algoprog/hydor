@@ -33,6 +33,7 @@ import { checkCommand } from './shell.ts';
 import { beforeEdit, snapDir } from './snapshots.ts';
 import { spill, sweep } from './spill.ts';
 import { clip, TOOLS, type Tool, type ToolCtx } from './tools.ts';
+import { confineError, isApiKeyModel, isolated } from './confine.ts';
 import { offer } from './toolsearch.ts';
 import { endTurn, track, type TurnLog } from './turns.ts';
 import { wire } from './wire.ts';
@@ -123,7 +124,8 @@ function models(): AgentModel[] {
 }
 
 /** The models a session may use: in a confidential one, only those on this computer or your network. */
-const usable = (conf: boolean) => models().filter((m) => !conf || m.local);
+/** A non-admin's session takes only models the app holds an API key for (priced, in the account's budget). */
+const usable = (conf: boolean) => models().filter((m) => (!conf || m.local) && (!isolated() || isApiKeyModel(m)));
 
 /** The session's model, ready: a local server is started first (the app does that and waits). */
 async function ready(s: Session): Promise<AgentModel> {
@@ -137,6 +139,7 @@ async function ready(s: Session): Promise<AgentModel> {
         ? `${s.model} is not available on this computer now (is its server running?), and a confidential session uses only models here. Start it in Settings → Models, or pick another model on this computer.`
         : 'A confidential session uses only models on this computer, and none is available now. Install or start one in Settings → Models.',
     );
+  if (!m && isolated()) throw new Error('There is no model for your account yet: the owner of this Hydor must add an API key (Settings → Models) for other accounts’ agents.');
   if (!m) throw new Error('There is no model to use yet. Add one in Settings → Models: an OpenRouter key, Ollama, or a model from Hugging Face.');
   s.model = m.id;
   if (isSubscription(m.provider) || (!m.start && m.baseUrl)) return m;
@@ -210,6 +213,11 @@ function save(s: Session) {
 }
 
 function connectMcp(s: Session) {
+  // A non-admin's session connects no tool server: neither the owner's (their settings files) nor one a project folder names, which would run outside the sandbox.
+  if (isolated()) {
+    s.mcp = Promise.resolve([]);
+    return;
+  }
   s.mcp = Promise.all(
     // A server that wants a browser sign-in is reached through the app, which holds the sign-in.
     mcpServers(s.cwd, s.mcpDefs, { relay: RUNTIME ? `${RUNTIME}/mcp` : undefined })
@@ -656,7 +664,7 @@ async function turn(s: Session, blocks: any[]): Promise<string> {
   const ac = new AbortController();
   s.abort = ac;
   let m = await ready(s);
-  const skills: Skill[] = PUBLIC_RUN ? [] : findSkills(s.cwd);
+  const skills: Skill[] = PUBLIC_RUN || isolated() ? [] : findSkills(s.cwd);
   s.skillDirs = skills.map((k) => path.dirname(k.file));
   // A public run hears nothing from the app's capabilities (memory, connections…), only the time.
   const app: AppContext = PUBLIC_RUN ? { now: (await appContext()).now } : await appContext(s.epoch ?? 0, isSmall(s, m), { window: window(s, m), query: askedIn(blocks) });
@@ -692,6 +700,7 @@ async function turn(s: Session, blocks: any[]): Promise<string> {
   let baseAll = [...TOOLS, ...mcpTools(conf ? clients.filter((c) => c.def.name === OWN) : clients)];
   if (conf) baseAll = baseAll.filter((t) => t.name !== 'web_fetch');
   if (PUBLIC_RUN) baseAll = baseAll.filter((t) => !BUILTIN.has(t.name) || PUBLIC_RUN.tools.has(t.name));
+  if (isolated()) baseAll = baseAll.filter((t) => t.name !== 'skill');
   // The assistant's limits leave tools out; the servers the app gave this session (its own, connected apps) are not "other tools".
   const allowed = PUBLIC_RUN ? null : await assistantTools();
   if (allowed) {
@@ -869,7 +878,7 @@ async function turn(s: Session, blocks: any[]): Promise<string> {
     // A reply cut by the length limit leaves its last call's arguments unfinished: that one is not run.
     const cutCall = reply.finish === 'length' ? calls[calls.length - 1] : undefined;
     s.seen ??= { read: new Set(), warned: new Set() };
-    const ctxBase = { cwd: s.cwd, signal: ac.signal, maxOutput: Math.max(4000, Math.min(50_000, Math.round(w * 4 * 0.15))), skills, dir: dirOf(s), session: s.id, seen: s.seen };
+    const ctxBase = { cwd: s.cwd, signal: ac.signal, maxOutput: Math.max(4000, Math.min(50_000, Math.round(w * 4 * 0.15))), skills, dir: dirOf(s), session: s.id, seen: s.seen, attached: s.attached };
     const catalog = { deferred: o.deferred, activate: (names: string[]) => ((s.activeTools = [...new Set([...(s.activeTools ?? []), ...names])]), save(s)) };
     const prepared = calls.map((c) => (c === cutCall ? { c, error: `${c.name} did not run: the reply hit the length limit while writing its arguments. Send it again in smaller pieces (a long file in parts, or edits instead of a rewrite).` } : prepare(c, all, s.cwd)));
     // Calls that only read run together; one that changes things runs alone, in its turn.
@@ -990,7 +999,8 @@ async function execute(s: Session, p: Prepared, guard: Guard, base: Omit<ToolCtx
   // patch touches (also one sent through bash), else the tool's own file.
   const patch = tool.name === 'apply_patch' ? String(args.patch ?? '') : tool.name === 'bash' ? shellPatch(String(args.command ?? '')) : null;
   const files = patch ? parsePatch(patch).ops.flatMap((o) => [o.path, ...(o.kind === 'update' && o.to ? [o.to] : [])]) : tool.kind === 'edit' && where ? [where] : [];
-  const kept = files.map((f) => beforeEdit(snapDir(STATE_DIR, s.id), s.turnId, path.resolve(s.cwd, f)));
+  // A non-admin's tool is refused outside its folder by the tool itself; here nothing outside it is copied for "Edit from here" first.
+  const kept = files.map((f) => (confineError(path.resolve(s.cwd, f), { cwd: s.cwd, write: true }) ? () => {} : beforeEdit(snapDir(STATE_DIR, s.id), s.turnId, path.resolve(s.cwd, f))));
   try {
     const r = await tool.run(args, ctx);
     // A skill loaded (not a search for one) is kept in view whatever is condensed (pinsOf).
@@ -1065,7 +1075,10 @@ async function handle(m: any): Promise<unknown> {
     }
     case 'session/set_model': {
       const s = sessions.get(p.sessionId);
-      if (!s || !usable(await confidentialSession()).some((x) => x.id === p.modelId)) throw new Error('No such model: add it in Settings → Models (a confidential session takes only models on this computer)');
+      if (!s || !usable(await confidentialSession()).some((x) => x.id === p.modelId)) {
+        if (isolated()) throw new Error('No such model: your account can use only the models with an API key that its owner added');
+        throw new Error('No such model: add it in Settings → Models (a confidential session takes only models on this computer)');
+      }
       s.model = p.modelId;
       save(s);
       return {};

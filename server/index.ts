@@ -63,6 +63,16 @@ import { ACP_PRESETS, acpAgents, CONSOLE_ID, findCommand, removeAcpAgent, saveAc
 import { acpSetUp, acpStatus, setUpAcp } from './agents/acp-setup.ts';
 import { buildCsp } from './csp.ts';
 import { webapps, webappsOptionsFromEnv } from './webapps/index.ts';
+import { hasLevel, type AuthStateUser } from '../shared/users.ts';
+import { collabHub, registerCollabRoutes } from './collab/index.ts';
+import { createCollabAuthorizer } from './collab/authorize.ts';
+import { registerUserRoutes } from './users/index.ts';
+import { registerIsolatedRunGuard } from './users/agent-isolation.ts';
+import { isAdmin, OWNER_USER, pagePermission, pathPermission, projectPermission, sessionPermission } from './users/rbac.ts';
+import { evaluateRoutePolicy, hasPathLevel, mayFollowSocketKey, SYSTEM_CHANNEL } from './users/route-policy.ts';
+import { getRequestUser, setRequestUser } from './users/request.ts';
+import { getUser, hasUsers, initUsers, setSessionOwner, touchUser, userWorkspaceDir, verifyUserPassword } from './users/store.ts';
+import { assertSessionAccess, catalogForUser, checkSessionBudgetBeforeSend, formatSharedSenderText, isIsolatedKey, isolatedModelChoice, isSharedParticipant, validateUserSessionCreate } from './users/agent-isolation.ts';
 import { carryPathWay } from './webapps/proxy.ts';
 import { carryPreviewPort, devServerShot, listDevServers, livePreview, PREVIEW_CF_PORT, PREVIEW_ORIGIN, PREVIEW_PORT, previewOriginFor, previewToken, startPreviewServer } from './preview.ts';
 import { Kernels } from './notebook/kernels.ts';
@@ -132,6 +142,7 @@ import { desktopSealer, startVaultKey, vaultKeyAnswers } from './connections/vau
 ensureDirs();
 ensureProbeDir();
 const db = openDb();
+initUsers(db);
 // The vault's key, before anything reads the vault: in the desktop app from the system's key store, else from its file
 // (server/connections/vault-key.ts). A prompt of the store's is waited for 20 s at most: the vault opens once it is answered.
 vaultKeyAnswers();
@@ -159,7 +170,6 @@ const machineClients = new MachineClients();
 useTransferClients(machineClients);
 // Those that let this one open them are machines here too, reached through connections they open back (machine-back.ts).
 machines.useClients(machineClients);
-const SYSTEM_CHANNEL = '@system';
 
 agentBaseEnv(); // capture the login environment once, up front
 
@@ -222,8 +232,20 @@ function originOk(req: FastifyRequest): boolean {
   }
 }
 
-function authed(req: FastifyRequest): boolean {
-  return auth.validateSession(req.cookies[SESSION_COOKIE]);
+function resolveSessionUser(req: FastifyRequest): AuthStateUser | null {
+  const info = auth.sessionInfo(req.cookies[SESSION_COOKIE]);
+  if (!info) return null;
+  if (!info.userId) return OWNER_USER;
+  const u = getUser(db, info.userId);
+  if (!u || u.disabled) return null;
+  return {
+    id: u.id,
+    username: u.username,
+    displayName: u.displayName,
+    role: u.role,
+    capabilities: u.capabilities,
+    isOwner: false,
+  };
 }
 
 function setSessionCookie(req: FastifyRequest, reply: FastifyReply, token: string) {
@@ -249,20 +271,39 @@ app.addHook('onRequest', async (req, reply) => {
   if (other) url = other[1];
   if (!url.startsWith('/api/') && !url.startsWith('/ws')) return;
   // The app's own calls from inside the server (an agent's app_api): their secret stands in for the sign-in.
-  if (!other && isInternal(req)) return;
+  if (!other && isInternal(req)) {
+    setRequestUser(req, OWNER_USER);
+    return;
+  }
   // Another Hydor using this machine, with an access token: not a browser, so no origin to check.
   const token = other ? null : bearerOf(req.headers.authorization);
   // An app's API key (server/apps) opens only its run endpoints (start one, ask about one) and, for a web app, the embed route (its search), the ai route (its model) and the mail route (its mail), which check the key themselves.
   const appRun =
     (req.method === 'POST' && /^\/api\/apps\/[^/]+\/run(\/[^/]+\/(answer|stop))?$/.test(url)) || (req.method === 'GET' && /^\/api\/apps\/[^/]+\/run(\/[^/]+(\/events)?)?$/.test(url)) || (req.method === 'POST' && /^\/api\/apps\/[^/]+\/(embed|ai|mail)$/.test(url));
   if (!other && appRun && /^Bearer\s+napp_\S+$/i.test(String(req.headers.authorization ?? ''))) return;
-  if (token) return accessOk(db, token) ? undefined : reply.code(401).send({ error: 'That access token is not valid here' });
+  if (token) {
+    if (!accessOk(db, token)) return reply.code(401).send({ error: 'That access token is not valid here' });
+    setRequestUser(req, OWNER_USER);
+    return;
+  }
   if (req.method !== 'GET' && req.method !== 'HEAD' && !originOk(req)) {
     return reply.code(403).send({ error: 'Cross-origin request refused' });
   }
   if (url.startsWith('/ws') && !originOk(req)) return reply.code(403).send({ error: 'Cross-origin socket refused' });
   if (!other && PUBLIC.has(url)) return;
-  if (!authed(req)) return reply.code(401).send({ error: 'Sign in required' });
+  // Collaborative room sockets accept either a signed-in user cookie OR a `/p/<token>` share token;
+  // `registerCollabRoutes` authorizes both paths itself.
+  if (!other && url === '/ws/collab') {
+    const q = (req.query ?? {}) as Record<string, string | undefined>;
+    if (q.shareToken || q.token) return;
+  }
+  const user = resolveSessionUser(req);
+  if (!user) return reply.code(401).send({ error: 'Sign in required' });
+  setRequestUser(req, user);
+  // A non-admin account reaches only the routes listed for it (server/users/route-policy.ts), by the route that matched; another machine's API (/m/…) never.
+  if (!isAdmin(user) && evaluateRoutePolicy(db, user, req.method, req.routeOptions?.url, req.params, req.query) === 'deny') {
+    return reply.code(403).send({ error: 'Permission denied' });
+  }
 });
 
 app.setErrorHandler((err: Error & { statusCode?: number }, _req, reply) => {
@@ -279,9 +320,18 @@ app.get('/api/health', async () => ({ ok: true, version: config.version }));
 // browser's page shows the sign-in instead). `app`: there is no password yet and this server runs in a desktop app, so a
 // browser's page says to choose one there, in Settings → Password.
 app.get('/api/auth/state', async (req) => {
-  const kind = auth.sessionKind(req.cookies[SESSION_COOKIE]);
+  const info = auth.sessionInfo(req.cookies[SESSION_COOKIE]);
+  const user = resolveSessionUser(req);
   const setup = auth.isSetup();
-  return { setup, authenticated: kind !== null, desktop: kind === 'desktop', ...(!setup && desktop ? { app: true } : {}) };
+  const multiUser = hasUsers(db);
+  return {
+    setup,
+    authenticated: user !== null,
+    desktop: info?.kind === 'desktop',
+    multiUser,
+    ...(user ? { user } : {}),
+    ...(!setup && desktop ? { app: true } : {}),
+  };
 });
 
 app.post('/api/auth/setup', async (req, reply) => {
@@ -307,11 +357,25 @@ app.post('/api/auth/captcha', async (req, reply) => {
 
 app.post('/api/auth/login', async (req, reply) => {
   const ip = clientIp(req);
-  const b = (req.body ?? {}) as { password?: string; captcha?: { id?: string; answer?: string } };
+  const b = (req.body ?? {}) as { username?: string; password?: string; captcha?: { id?: string; answer?: string } };
   const at = auth.beginTry(ip, b.captcha);
-  if (!(await auth.verifyPassword(b.password ?? ''))) auth.wrongTry(ip);
+  const username = typeof b.username === 'string' ? b.username.trim() : '';
+  let userId: string | null = null;
+  if (username) {
+    const matched = await verifyUserPassword(db, username, b.password ?? '');
+    if (matched) {
+      userId = matched.id;
+      touchUser(db, matched.id);
+    } else if ((username.toLowerCase() === 'owner' || username.toLowerCase() === 'admin') && (await auth.verifyPassword(b.password ?? ''))) {
+      userId = null;
+    } else {
+      auth.wrongTry(ip);
+    }
+  } else {
+    if (!(await auth.verifyPassword(b.password ?? ''))) auth.wrongTry(ip);
+  }
   auth.rightTry(ip, at);
-  setSessionCookie(req, reply, auth.createSession(ip, String(req.headers['user-agent'] ?? '')));
+  setSessionCookie(req, reply, auth.createSession(ip, String(req.headers['user-agent'] ?? ''), 'browser', userId));
   return { ok: true };
 });
 
@@ -323,12 +387,21 @@ app.post('/api/auth/logout', async (req, reply) => {
 
 // The desktop app's own window chooses or changes the password without the current one; a browser needs it (server/auth.ts).
 app.post('/api/auth/password', async (req) => {
+  const user = getRequestUser(req);
+  if (!user.isOwner) throw new HttpError(403, 'Use POST /api/users/me/password to change your account password');
   const b = (req.body ?? {}) as { current?: string; next?: string };
   const token = req.cookies[SESSION_COOKIE];
   if (auth.sessionKind(token) === 'desktop') await auth.setPassword(b.next ?? '');
   else await auth.changePassword(b.current ?? '', b.next ?? '', token);
   return { ok: true };
 });
+
+// Multi-user account management, self-service password/profile, and resource grants (server/users).
+registerUserRoutes(app, db, {
+  currentUser: (req) => resolveSessionUser(req) ?? (isInternal(req) ? OWNER_USER : null),
+  revokeUserSessions: (uid) => auth.revokeUserSessions(uid),
+});
+registerIsolatedRunGuard(app, { db, runOf, liveByRun: (id) => sessions.liveByRun(id) });
 
 // The desktop app signs its own window in, before the window loads and whenever its page finds itself signed out
 // (desktop/main.cjs): over its private channel, which no browser reaches, and never with the password.
@@ -339,32 +412,56 @@ answerDesktop('sign-in', (m) => ({ token: auth.desktopSession(m.token) }));
 /** Where the app makes folders by itself: task folders, apps' runs and worktrees. */
 const madeRoots = () => [taskRoot(db), APPS_WORK_DIR, WORKTREES_ROOT];
 
-app.get('/api/bootstrap', async () => ({
-  version: config.version,
-  home: config.home,
-  dataDir: config.dataDir.startsWith(config.home + '/') ? `~${config.dataDir.slice(config.home.length)}` : config.dataDir,
-  defaultCwd: config.defaultCwd,
-  // Folders no one picked: the sidebar groups sessions by the folders people pick, never by these.
-  autoFolders: [...new Set([...madeRoots(), DEFAULT_TASK_ROOT, config.dataDir, os.tmpdir(), '/tmp'].map((r) => r.replace(/\/+$/, '')))],
-  // Names for folders Codex keeps projects in (its ChatGPT projects' folders are named only by an id).
-  folderNames: codexFolderNames(),
-  // Where each folder's work began: the sidebar marks those that began outside Hydor with where their sessions came from.
-  folderOrigins: folderOrigins(db),
-  prefs: { claude: sessions.defaults('claude'), codex: sessions.defaults('codex') },
-  start: startSettings(db),
-  indexing: indexer.progress,
-  host: os.hostname(),
-  tourSeen: Number(kvGet(db, 'tour.seen') ?? 0),
-  themes: customThemes(),
-  update: updateState() ?? undefined,
-  accounts: addedAccounts(db),
-  acpAgents: acpAgents(db),
-  // The start page offers Automatic by them.
-  tiers: tiersOf(db),
-  team: teamOf(db),
-  // Whether Claude Code and Codex are signed in here: the start page and Settings offer only those that are.
-  programs: await programsSoon(),
-}));
+/** What a non-admin account's pages need to start: its own workspace as home, and Custom as the only agent; nothing of the owner's. */
+function scopedBootstrap(user: AuthStateUser) {
+  const ws = userWorkspaceDir(user.id);
+  return {
+    version: config.version,
+    home: ws,
+    defaultCwd: ws,
+    prefs: {},
+    indexing: { done: 0, total: 0, running: false },
+    tourSeen: 1,
+    themes: customThemes(),
+    accounts: [],
+    // Custom by its name only: its command, arguments and environment name the owner's folders.
+    acpAgents: acpAgents(db)
+      .filter((a) => a.id === CONSOLE_ID)
+      .map((a) => ({ id: a.id, name: a.name, command: '', args: [], builtin: true })),
+    programs: { claude: false, codex: false },
+  };
+}
+
+app.get('/api/bootstrap', async (req) => {
+  const user = getRequestUser(req);
+  if (!isAdmin(user)) return scopedBootstrap(user);
+  return {
+    version: config.version,
+    home: config.home,
+    dataDir: config.dataDir.startsWith(config.home + '/') ? `~${config.dataDir.slice(config.home.length)}` : config.dataDir,
+    defaultCwd: config.defaultCwd,
+    // Folders no one picked: the sidebar groups sessions by the folders people pick, never by these.
+    autoFolders: [...new Set([...madeRoots(), DEFAULT_TASK_ROOT, config.dataDir, os.tmpdir(), '/tmp'].map((r) => r.replace(/\/+$/, '')))],
+    // Names for folders Codex keeps projects in (its ChatGPT projects' folders are named only by an id).
+    folderNames: codexFolderNames(),
+    // Where each folder's work began: the sidebar marks those that began outside Hydor with where their sessions came from.
+    folderOrigins: folderOrigins(db),
+    prefs: { claude: sessions.defaults('claude'), codex: sessions.defaults('codex') },
+    start: startSettings(db),
+    indexing: indexer.progress,
+    host: os.hostname(),
+    tourSeen: Number(kvGet(db, 'tour.seen') ?? 0),
+    themes: customThemes(),
+    update: updateState() ?? undefined,
+    accounts: addedAccounts(db),
+    acpAgents: acpAgents(db),
+    // The start page offers Automatic by them.
+    tiers: tiersOf(db),
+    team: teamOf(db),
+    // Whether Claude Code and Codex are signed in here: the start page and Settings offer only those that are.
+    programs: await programsSoon(),
+  };
+});
 
 /** Checks for a newer version now (Settings → About). */
 app.post('/api/update-check', async () => ({ update: await checkUpdates() }));
@@ -446,7 +543,11 @@ app.post('/api/tour', async (req) => {
 
 app.get('/api/sessions', async (req) => {
   const q = req.query as Record<string, string>;
-  return sessions.list({ agent: q.agent, archived: q.archived === '1', limit: Number(q.limit) || 300, offset: Number(q.offset) || 0, cwd: q.cwd });
+  const user = getRequestUser(req);
+  const res = sessions.list({ agent: q.agent, archived: q.archived === '1', limit: Number(q.limit) || 300, offset: Number(q.offset) || 0, cwd: q.cwd });
+  if (isAdmin(user)) return res;
+  const filtered = res.sessions.filter((s) => sessionPermission(db, user, s.key) !== null);
+  return { ...res, sessions: filtered, total: filtered.length };
 });
 
 app.get('/api/search', async (req) => {
@@ -469,6 +570,10 @@ app.post('/api/sessions', async (req) => {
   // Other models picked for the arena: the same prompt goes to each, in a match (server/arena).
   const others = arenaOf(extra);
   if (others && isConfidential(extra)) throw new HttpError(400, 'The arena sends your message to other models, so it is off in a confidential session.');
+  const user = getRequestUser(req);
+  // A non-admin account: Custom only, in its workspace or a project folder it may edit, inside its monthly budget (null for admins).
+  const policy = validateUserSessionCreate(db, user, { agent: b.agent, acpAgent: typeof b.acpAgent === 'string' ? b.acpAgent : undefined, cwd: typeof b.cwd === 'string' ? b.cwd : undefined });
+  if (policy && others) throw new HttpError(403, 'Non-admin accounts cannot start an arena');
   const opts: CreateOpts = {
     acpAgent: b.agent === 'acp' ? b.acpAgent : undefined,
     agent: b.agent,
@@ -491,10 +596,22 @@ app.post('/api/sessions', async (req) => {
     // A person's start (the page, the terminal app): not an agent's, which comes from inside the server (its app_api).
     person: !isInternal(req),
   };
+  if (policy) {
+    opts.cwd = policy.cwd;
+    opts.worktree = false;
+    opts.isolatedUser = policy;
+    opts.account = undefined;
+    // Only what the account may read goes in by path, and the only setting it brings is the project it works in (one it may edit).
+    opts.paths = (opts.paths ?? []).filter((p) => typeof p === 'string' && hasPathLevel(db, user, p, 'view'));
+    const space = (extra as { space?: unknown } | undefined)?.space;
+    opts.extra = typeof space === 'string' && space && hasLevel(projectPermission(db, user, space), 'edit') ? ({ space } as SessionExtra) : undefined;
+    opts.remember = false;
+  }
   // The page's own id for this press of Start: sent again (its answer lost on the way), it makes no second session.
   const startId = typeof b.startId === 'string' && START_ID.test(b.startId) ? b.startId : undefined;
   const key = await sessions.startOnce(startId, async () => {
     const key = await sessions.create(opts);
+    if (policy) setSessionOwner(db, key, user.id);
     // What a person typed names the programs its Hydor subagents may run on besides its own (server/children/asked.ts).
     if (opts.person) noteAsked(db, key, prompt);
     if (others) await startMatch({ db, sessions, broadcast }, { key, agent: b.agent, ...(opts.acpAgent ? { acpAgent: opts.acpAgent } : {}), ...(opts.model ? { model: opts.model } : {}) }, opts, others);
@@ -517,6 +634,7 @@ app.post('/api/sessions/:key/worktree/remove', async (req) => {
 });
 /** "Edit from here": continue from just before one of your messages, with new text (and the files as they were). */
 app.post('/api/sessions/:key/rewind', async (req) => {
+  access(req, 'manage');
   const b = (req.body ?? {}) as any;
   noteUserMessage();
   return { key: await sessions.rewind(K(req), { itemId: String(b.itemId ?? ''), text: String(b.text ?? ''), restoreFiles: !!b.restoreFiles }) };
@@ -527,9 +645,26 @@ const K = (req: FastifyRequest) => {
   if (!/^(claude|codex|acp):[A-Za-z0-9._-]{4,80}$/.test(key)) throw new HttpError(400, 'Bad session key');
   return key;
 };
+/** The signed-in account needs at least `level` on the session (admins always do); `spend`: and budget left for what costs money. */
+const access = (req: FastifyRequest, level: 'view' | 'edit' | 'manage', spend = false) => {
+  const u = getRequestUser(req);
+  assertSessionAccess(db, u, K(req), level);
+  if (spend) checkSessionBudgetBeforeSend(db, u);
+};
+/** A message from someone who does not own the session carries their name, so everyone watching the live session sees who wrote it. */
+const sharedText = (req: FastifyRequest, text: string) => {
+  const u = getRequestUser(req);
+  return formatSharedSenderText(u, text, isSharedParticipant(db, u, K(req)));
+};
+/** Carrying a conversation to a new session on another agent would leave the sandbox a non-admin is kept in. */
+const adminOnly = (req: FastifyRequest, what: string) => {
+  if (!isAdmin(getRequestUser(req))) throw new HttpError(403, `Non-admin accounts cannot ${what}`);
+};
 
 /** Carries the conversation to a new session on the other agent (see server/handoff.ts). */
 app.post('/api/sessions/:key/fork', async (req) => {
+  access(req, 'manage');
+  adminOnly(req, 'fork a session onto another agent');
   const b = (req.body ?? {}) as any;
   const key = await sessions.fork(K(req), {
     prompt: String(b.text ?? ''),
@@ -553,6 +688,8 @@ app.post('/api/sessions/:key/seen', async (req) => {
 
 /** Carries the conversation to a new session on another agent: Claude Code, Codex, Custom, Antigravity CLI, Grok Build, or any configured ACP agent (see server/handoff.ts). */
 app.post('/api/sessions/:key/handoff', async (req) => {
+  access(req, 'manage');
+  adminOnly(req, 'hand a session over to another agent');
   const b = req.body as any;
   noteUserMessage();
   const acpAgent = b?.agent === 'acp' && typeof b?.acpAgent === 'string' && b.acpAgent.trim() ? b.acpAgent.trim() : undefined;
@@ -576,6 +713,7 @@ app.post('/api/sessions/:key/handoff', async (req) => {
 });
 
 app.get('/api/sessions/:key', async (req) => {
+  access(req, 'view');
   const key = K(req);
   const summary = sessions.summary(key);
   if (!summary && !sessions.lives.has(key)) throw new HttpError(404, 'Session not found');
@@ -584,6 +722,7 @@ app.get('/api/sessions/:key', async (req) => {
 
 /** The subagents the session's own program ran (Claude Code's, Codex's): each is a session of its own, read-only, oldest first. */
 app.get('/api/sessions/:key/subagents', async (req) => {
+  access(req, 'view');
   const key = K(req);
   if (!sessions.summary(key) && !sessions.lives.has(key)) throw new HttpError(404, 'Session not found');
   return { sessions: sessions.subagentsOf(key) };
@@ -591,12 +730,14 @@ app.get('/api/sessions/:key/subagents', async (req) => {
 
 /** The last thing the agent wrote in the session: a Codex subagent's reply is there, not in its lead's transcript. */
 app.get('/api/sessions/:key/last-reply', async (req) => {
+  access(req, 'view');
   const key = K(req);
   if (!sessions.summary(key) && !sessions.lives.has(key)) throw new HttpError(404, 'Session not found');
   return { text: await sessions.lastText(key) };
 });
 
 app.get('/api/sessions/:key/timeline', async (req) => {
+  access(req, 'view');
   const key = K(req);
   const q = req.query as Record<string, string>;
   const tl = await sessions.timeline(key);
@@ -608,6 +749,7 @@ exportRoutes(app, { db, sessions, saveDoc: (o) => markdownDoc(featureDeps(), o),
 
 /** Messages in one session that contain the text (any case), oldest first: for find in the session. */
 app.get('/api/sessions/:key/find', async (req) => {
+  access(req, 'view');
   const q = String((req.query as Record<string, string>).q ?? '').trim().toLowerCase();
   if (q.length < 2) return { matches: [] };
   const tl = await sessions.timeline(K(req));
@@ -629,6 +771,7 @@ const SAFE_IMAGES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp
 
 /** The n-th image of a message, read from its transcript line (no copy is kept for showing it). */
 app.get('/api/sessions/:key/image', async (req, reply) => {
+  access(req, 'view');
   const q = req.query as Record<string, string>;
   const at = Number(q.at);
   const n = Number(q.n ?? 0);
@@ -647,6 +790,7 @@ app.get('/api/sessions/:key/image', async (req, reply) => {
 });
 
 app.get('/api/sessions/:key/items/:id', async (req) => {
+  access(req, 'view');
   const key = K(req);
   const tl = await sessions.timeline(key);
   const it = tl.item(decodeURIComponent((req.params as { id: string }).id));
@@ -656,6 +800,7 @@ app.get('/api/sessions/:key/items/:id', async (req) => {
 
 /** Every file change in the session, grouped by path, oldest first. */
 app.get('/api/sessions/:key/changes', async (req) => {
+  access(req, 'view');
   const tl = await sessions.timeline(K(req));
   const byPath = new Map<string, { path: string; added: number; removed: number; edits: { itemId: string; ts?: number; change: FileChange }[] }>();
   for (const it of tl.parser.items) {
@@ -676,6 +821,7 @@ app.get('/api/sessions/:key/changes', async (req) => {
  * and the price per million tokens of the models asked for (`models=a,b`), for its cost by kind of token.
  */
 app.get('/api/sessions/:key/breakdown', async (req) => {
+  access(req, 'view');
   const key = K(req);
   const q = req.query as { models?: string };
   const waits = (db.prepare('select kind, asked_at as at, answered_at as until from approval_waits where key = ? order by asked_at desc limit 2000').all(key) as { kind: string; at: number; until: number }[]).reverse();
@@ -720,6 +866,7 @@ app.put('/api/sessions/limits', async (req) => {
 
 /** Every command the agent ran, newest last. */
 app.get('/api/sessions/:key/commands', async (req) => {
+  access(req, 'view');
   const tl = await sessions.timeline(K(req));
   const out: TimelineItem[] = [];
   for (const it of tl.parser.items) if (it.kind === 'tool' && it.tool.category === 'command') out.push(previewItem(it) as ToolItem);
@@ -727,15 +874,20 @@ app.get('/api/sessions/:key/commands', async (req) => {
 });
 
 app.post('/api/sessions/:key/start', async (req) => {
+  access(req, 'edit', true);
   const b = (req.body ?? {}) as any;
+  // A non-admin's session starts again only on a model its account may use, whoever presses Start.
+  if (b.model && isIsolatedKey(db, K(req))) isolatedModelChoice(models.agentModels(), String(b.model));
   await sessions.start(K(req), { model: b.model, effort: b.effort, mode: b.mode });
   return { ok: true };
 });
 app.post('/api/sessions/:key/stop', async (req) => {
+  access(req, 'edit');
   await sessions.stop(K(req));
   return { ok: true };
 });
 app.post('/api/sessions/:key/interrupt', async (req) => {
+  access(req, 'edit');
   await sessions.interrupt(K(req));
   return { ok: true };
 });
@@ -744,11 +896,12 @@ app.post('/api/sessions/:key/stop-all', async (req) => ({ ok: true, ...(await se
 const SEND_ID = /^send-[a-z0-9]{8,40}$/;
 const sendIdOf = (b: { sendId?: unknown }) => (typeof b.sendId === 'string' && SEND_ID.test(b.sendId) ? b.sendId : undefined);
 app.post('/api/sessions/:key/message', async (req) => {
+  access(req, 'edit', true);
   const b = (req.body ?? {}) as any;
   noteUserMessage();
   // A person's message, not an agent's (its app_api): it may ask for subagents on another program by name.
   if (!isInternal(req)) noteAsked(db, K(req), b.text);
-  const r = await sessions.sendOnce(sendIdOf(b), () => sessions.send(K(req), String(b.text ?? ''), Array.isArray(b.images) ? b.images : [], Array.isArray(b.files) ? b.files : []));
+  const r = await sessions.sendOnce(sendIdOf(b), () => sessions.send(K(req), sharedText(req, String(b.text ?? '')), Array.isArray(b.images) ? b.images : [], Array.isArray(b.files) ? b.files : []));
   // Put in the queue instead (the agent takes one message at a time): the page shows it there.
   return { ok: true, ...(r === 'queued' ? { queued: true } : {}) };
 });
@@ -798,7 +951,8 @@ app.put('/api/prices', async (req) => {
 });
 
 // Share to Hydor: what another app shares with the installed web app, into the start page's message box (server/share-target.ts).
-shareRoutes(app, { signedIn: authed, uploads: paths.uploads });
+// The phone's share sheet fills the owner's start page: an admin's sign-in only.
+shareRoutes(app, { signedIn: (req) => isAdmin(resolveSessionUser(req)), uploads: paths.uploads });
 
 /** Attachments saved ahead of the message or answer that will name them (answers to agent questions). */
 app.post('/api/uploads', async (req) => {
@@ -806,10 +960,11 @@ app.post('/api/uploads', async (req) => {
   return { files: sessions.saveUploads(Array.isArray(b.images) ? b.images : [], Array.isArray(b.files) ? b.files : []) };
 });
 app.post('/api/sessions/:key/queue', async (req) => {
+  access(req, 'edit', true);
   const b = (req.body ?? {}) as any;
   noteUserMessage();
   if (!isInternal(req)) noteAsked(db, K(req), b.text);
-  await sessions.sendOnce(sendIdOf(b), () => sessions.enqueue(K(req), String(b.text ?? ''), Array.isArray(b.images) ? b.images : [], Array.isArray(b.files) ? b.files : []));
+  await sessions.sendOnce(sendIdOf(b), () => sessions.enqueue(K(req), sharedText(req, String(b.text ?? '')), Array.isArray(b.images) ? b.images : [], Array.isArray(b.files) ? b.files : []));
   return { ok: true };
 });
 app.post('/api/sessions/:key/queue/resume', async (req) => {
@@ -855,12 +1010,14 @@ app.post('/api/sessions/:key/queue/:id/delete', async (req) => {
   return { ok: true };
 });
 app.post('/api/sessions/:key/takeover', async (req) => {
+  access(req, 'manage');
   const b = (req.body ?? {}) as any;
   noteUserMessage();
   const r = await sessions.takeover(K(req), String(b.text ?? ''), Array.isArray(b.images) ? b.images : [], Array.isArray(b.files) ? b.files : []);
   return { ok: true, ...(r === 'queued' ? { queued: true } : {}) };
 });
 app.post('/api/sessions/:key/approvals/:id', async (req) => {
+  access(req, 'edit', true);
   const b = (req.body ?? {}) as any;
   // An app's long answers (meeting notes pasted into its card) take up to 60,000 characters, as its own form does.
   const form = b.form && typeof b.form === 'object' ? Object.fromEntries(Object.entries(b.form as Record<string, unknown>).map(([k, v]) => [k, String(v ?? '').slice(0, 60_000)])) : undefined;
@@ -869,6 +1026,9 @@ app.post('/api/sessions/:key/approvals/:id', async (req) => {
   return { ok: true, ...(done?.key ? { key: done.key } : {}) };
 });
 app.post('/api/sessions/:key/config', async (req) => {
+  access(req, 'manage');
+  // A non-admin changes only a session of its own kind: configuring any other would also save the owner's remembered defaults.
+  if (!isAdmin(getRequestUser(req)) && !isIsolatedKey(db, K(req))) throw new HttpError(403, 'Permission denied');
   const b = (req.body ?? {}) as any;
   await sessions.configure(K(req), { model: b.model, effort: b.effort, mode: b.mode });
   return { ok: true };
@@ -886,6 +1046,7 @@ app.post('/api/sessions/:key/account', async (req) => {
   return { ok: true };
 });
 app.post('/api/sessions/:key/rename', async (req) => {
+  access(req, 'manage');
   await sessions.rename(K(req), String((req.body as any)?.title ?? ''));
   return { ok: true };
 });
@@ -899,6 +1060,7 @@ app.post('/api/sessions/order', async (req) => {
   return { ok: true };
 });
 app.post('/api/sessions/:key/flags', async (req) => {
+  access(req, 'manage');
   const b = (req.body ?? {}) as any;
   return setSessionFlags(sessions, K(req), b);
 });
@@ -913,6 +1075,7 @@ app.post('/api/sessions/:key/settle', async (req) => {
   return { ok: true };
 });
 app.delete('/api/sessions/:key', async (req) => {
+  access(req, 'manage');
   return deleteSession(sessions, K(req), req.query as Record<string, string>);
 });
 app.get('/api/sessions/:key/tasks/:taskId/log', async (req) => {
@@ -931,6 +1094,12 @@ app.get('/api/catalog/:agent', async (req) => {
   const agent = (req.params as { agent: string }).agent as Agent;
   if (agent !== 'claude' && agent !== 'codex' && agent !== 'acp') throw new HttpError(404, 'Unknown agent');
   const acp = (req.query as Record<string, string>).acp;
+  const user = getRequestUser(req);
+  // A non-admin sees Custom's menu only (the route policy lets nothing else through), with the models its account may use.
+  if (!isAdmin(user)) {
+    if (agent !== 'acp' || acp !== CONSOLE_ID) throw new HttpError(403, 'Permission denied');
+    return { ...catalogForUser(user, await sessions.catalog(agent, acp), models.agentModels()), prefs: {} };
+  }
   return { ...(await sessions.catalog(agent, acp)), prefs: agent === 'acp' ? {} : sessions.defaults(agent) };
 });
 
@@ -1429,20 +1598,37 @@ app.post('/api/accounts/:agent/logout', async (req) => {
 
 // ---- files ------------------------------------------------------------------------------
 
+const requirePathPerm = (req: FastifyRequest, p: string | undefined, level: 'view' | 'edit') => {
+  const user = getRequestUser(req);
+  if (isAdmin(user)) return;
+  const resolved = files.resolvePath(p);
+  if (!hasLevel(pathPermission(db, user, resolved), level)) {
+    throw new HttpError(403, 'You do not have permission for this path');
+  }
+};
+
 app.get('/api/fs/list', async (req) => {
   const q = req.query as Record<string, string>;
+  requirePathPerm(req, q.path, 'view');
   const list = await files.listDir(q.path, { hidden: q.hidden === '1', dirsOnly: q.dirs === '1' });
   // The files that are kept things' own say so: they open as the things they are (spaces/kept-files.ts).
   annotateKept(db, list.path, list.entries);
   return list;
 });
-app.get('/api/fs/read', async (req) => files.readFile((req.query as Record<string, string>).path));
+app.get('/api/fs/read', async (req) => {
+  const p = (req.query as Record<string, string>).path;
+  requirePathPerm(req, p, 'view');
+  return files.readFile(p);
+});
 app.get('/api/fs/stat', async (req) => {
-  const st = await fs.promises.stat(files.resolvePath((req.query as Record<string, string>).path)).catch(() => null);
+  const p = (req.query as Record<string, string>).path;
+  requirePathPerm(req, p, 'view');
+  const st = await fs.promises.stat(files.resolvePath(p)).catch(() => null);
   return st ? { exists: true, size: st.size, mtime: Math.floor(st.mtimeMs), dir: st.isDirectory() } : { exists: false };
 });
 app.get('/api/fs/raw', async (req, reply) => {
   const q = req.query as Record<string, string>;
+  requirePathPerm(req, q.path, 'view');
   const p = files.resolvePath(q.path);
   const st = await fs.promises.stat(p).catch(() => null);
   if (!st || !st.isFile()) throw new HttpError(404, 'Not found');
@@ -1465,14 +1651,26 @@ app.get('/api/fs/raw', async (req, reply) => {
 // The small picture of a file (a picture scaled, a video's frame, a PDF's first page, a document's first page…).
 fileThumbRoutes(app, db);
 // An HTML file shown as a page, with a link that lets it load the files next to it (server/view.ts).
-viewRoutes(app);
+viewRoutes(app, db);
 app.put('/api/fs/write', async (req) => {
   const b = (req.body ?? {}) as any;
   if (typeof b.content !== 'string') throw new HttpError(400, 'Missing content');
-  return files.writeFile(b.path, b.content, { expectedMtime: b.expectedMtime, create: !!b.create });
+  requirePathPerm(req, b.path, 'edit');
+  const res = await files.writeFile(b.path, b.content, { expectedMtime: b.expectedMtime, create: !!b.create });
+  let canonical = res.path;
+  try {
+    canonical = fs.realpathSync(res.path);
+  } catch {}
+  collabHub.notifyExternalText(`file:${canonical}`, b.content);
+  return res;
 });
-app.post('/api/fs/mkdir', async (req) => files.makeDir((req.body as any)?.path));
+app.post('/api/fs/mkdir', async (req) => {
+  requirePathPerm(req, (req.body as any)?.path, 'edit');
+  return files.makeDir((req.body as any)?.path);
+});
 app.post('/api/fs/rename', async (req) => {
+  requirePathPerm(req, (req.body as any)?.from, 'edit');
+  requirePathPerm(req, (req.body as any)?.to, 'edit');
   const r = await files.renamePath((req.body as any)?.from, (req.body as any)?.to);
   // The comments the app keeps on LaTeX files go with them (and with a folder's files), and the notes on PDFs.
   moveFileComments(db, files.resolvePath((req.body as any)?.from), r.path);
@@ -1482,6 +1680,7 @@ app.post('/api/fs/rename', async (req) => {
   return r;
 });
 app.post('/api/fs/delete', async (req) => {
+  requirePathPerm(req, (req.body as any)?.path, 'edit');
   const r = await files.deletePath((req.body as any)?.path, { forGood: (req.body as any)?.forGood === true });
   // Kept things whose files these were leave their project; they are not deleted.
   keptFilesDeleted({ db, broadcast }, files.resolvePath((req.body as any)?.path));
@@ -1489,6 +1688,8 @@ app.post('/api/fs/delete', async (req) => {
 });
 app.post('/api/fs/copy', async (req) => {
   const b = (req.body ?? {}) as Record<string, unknown>;
+  requirePathPerm(req, String(b.from ?? ''), 'view');
+  requirePathPerm(req, typeof b.to === 'string' ? b.to : typeof b.into === 'string' ? b.into : undefined, 'edit');
   return files.copyPath(String(b.from ?? ''), { to: typeof b.to === 'string' ? b.to : undefined, into: typeof b.into === 'string' ? b.into : undefined });
 });
 // The trash: what was deleted, where it came from, putting it back.
@@ -1526,7 +1727,13 @@ app.put('/api/fs/pins', async (req) => {
   kvSet(db, 'files.pins', JSON.stringify(pins));
   return { pins };
 });
-app.post('/api/fs/exists', async (req) => ({ existing: await files.existing(((req.body as any)?.paths ?? []).slice(0, 10_000)) }));
+app.post('/api/fs/exists', async (req) => {
+  const paths: unknown[] = Array.isArray((req.body as any)?.paths) ? (req.body as any).paths.slice(0, 10_000) : [];
+  const user = getRequestUser(req);
+  // Whether a path exists is itself something to read: a non-admin account only asks about paths it may read.
+  if (!isAdmin(user) && !paths.every((p) => typeof p === 'string' && hasPathLevel(db, user, p, 'view'))) throw new HttpError(403, 'You do not have permission for this path');
+  return { existing: await files.existing(paths as string[]) };
+});
 app.get('/api/fs/search', async (req) => {
   const q = req.query as Record<string, string>;
   if (!q.q) return { matches: [], truncated: false };
@@ -1907,6 +2114,9 @@ app.post('/api/terminals/:id/ask', async (req) => {
 interface Client {
   ws: WebSocket;
   subs: Set<string>;
+  user: AuthStateUser;
+  /** Keys a non-admin was last found allowed (or not) to follow, for a few seconds (toSubscribers). */
+  allowed: Map<string, { ok: boolean; at: number }>;
   /** The settings its page's browser keeps (theme, language, sound…), as the page last told them (shared/device.ts). */
   device?: DeviceReport & { at: number };
 }
@@ -1935,14 +2145,39 @@ function send(c: Client, e: ServerEvent) {
 }
 function broadcast(e: ServerEvent) {
   const s = JSON.stringify(e);
-  for (const c of clients) if (c.ws.readyState === c.ws.OPEN) c.ws.send(s);
+  for (const c of clients) {
+    if (c.ws.readyState !== c.ws.OPEN) continue;
+    if (isAdmin(c.user)) {
+      c.ws.send(s);
+      continue;
+    }
+    // Non-admins only receive scoped session summaries and safe feature refresh ticks (never owner-private notices/usage/accounts/machines).
+    if (e.t === 'sessions') {
+      const upsert = (e.upsert ?? []).filter((x) => sessionPermission(db, c.user, x.key) !== null);
+      const remove = (e.remove ?? []).filter((k) => sessionPermission(db, c.user, k) !== null);
+      if (upsert.length || remove.length) c.ws.send(JSON.stringify({ t: 'sessions', upsert, remove }));
+    } else if (e.t === 'feature' && (e.id === 'pages' || e.id === 'spaces' || e.id === 'sharing')) {
+      c.ws.send(s);
+    }
+  }
   eventSent(e);
   // Sessions, tasks, app runs and experiments changing may change whether the computer stays awake.
   if (e.t === 'sessions' || e.t === 'tasks' || (e.t === 'feature' && (e.id === 'apps' || e.id === 'experiments'))) keepAwake.poke();
 }
+/** Whether a non-admin account may follow a key on the socket (server/users/route-policy.ts). */
+const mayFollowKey = (user: AuthStateUser, key: string) => mayFollowSocketKey(db, user, key);
+/** The same, for a key the client follows already: asked again every few seconds, so a grant taken away stops what it hears. */
+function stillFollows(c: Client, key: string): boolean {
+  if (isAdmin(c.user)) return true;
+  const hit = c.allowed.get(key);
+  if (hit && Date.now() - hit.at < 5000) return hit.ok;
+  const ok = mayFollowKey(c.user, key);
+  c.allowed.set(key, { ok, at: Date.now() });
+  return ok;
+}
 function toSubscribers(key: string, e: ServerEvent) {
   const s = JSON.stringify(e);
-  for (const c of clients) if (c.subs.has(key) && c.ws.readyState === c.ws.OPEN) c.ws.send(s);
+  for (const c of clients) if (c.subs.has(key) && c.ws.readyState === c.ws.OPEN && stillFollows(c, key)) c.ws.send(s);
 }
 
 sessions.on('sessions', (upsert: SessionSummary[], remove: string[]) => broadcast({ t: 'sessions', upsert, remove }));
@@ -2121,12 +2356,18 @@ indexer.on('progress', (p) => {
 });
 
 app.register(async (scope) => {
+  // Real-time collaborative editing rooms (`/ws/collab` + `GET /api/collab/rooms`) for signed-in users and `/p/<token>` portals.
+  registerCollabRoutes(scope, db, createCollabAuthorizer(db, resolveSessionUser), {
+    isAuthenticated: (req) => !!resolveSessionUser(req) || isInternal(req),
+  });
+
   scope.get('/ws', { websocket: true }, (ws: WebSocket, req) => {
-    const c: Client = { ws, subs: new Set() };
+    const user = getRequestUser(req);
+    const c: Client = { ws, subs: new Set(), user, allowed: new Map() };
     clients.add(c);
     // A page showing this server is looking at it; one that shows another machine opens this socket only to hear
     // notices (?away=1), and so does another machine following this one (machines.ts).
-    const stopLooking = (req.query as Record<string, string> | undefined)?.away ? null : machines.looked.enter('');
+    const stopLooking = (req.query as Record<string, string> | undefined)?.away || !isAdmin(user) ? null : machines.looked.enter('');
     ws.on('close', () => stopLooking?.());
     // Another Hydor that uses this one keeps this socket open (with its access token): this server can ask it to do things.
     const q = (req.query ?? {}) as Record<string, string>;
@@ -2141,9 +2382,11 @@ app.register(async (scope) => {
       } catch {
         return;
       }
+      // A non-admin account follows only what it may read (checked again for every event, in toSubscribers).
+      if (m.t !== 'ping' && m.t !== 'unsub' && m.t !== 'device' && typeof m.key === 'string' && !mayFollowKey(c.user, m.key)) return;
       if (m.t === 'device') {
-        // The page's browser and its settings: agents read them (app_api's GET /device) as they change them.
-        const r = cleanReport(m.device);
+        // The page's browser and its settings: agents read them (app_api's GET /device) as they change them. Only the owner's and admins' pages tell.
+        const r = isAdmin(c.user) ? cleanReport(m.device) : null;
         if (r) c.device = { ...r, at: Date.now() };
       } else if (m.t !== 'ping' && typeof m.key === 'string' && m.key.startsWith('kernel:')) {
         // A notebook page: the kernel's state now, then its changes.
@@ -2571,6 +2814,7 @@ const shutdown = async () => {
   // not waiting: a socket that no longer answers (a phone asleep, a tunnel gone) held a stop for 30 s, and a request
   // still open for ever, until the service manager killed the server. Two seconds at most, whatever is still open.
   setTimeout(() => process.exit(0), 2000).unref();
+  await collabHub.flushAll().catch(() => {});
   machines.shutdown();
   kernels.flush();
   indexer.stop();

@@ -45,6 +45,13 @@ start with that address, unless `ALLOWED_ORIGINS` names one, which they keep usi
 
 If the proxy changes the `Host` header, set `ALLOWED_ORIGINS=https://agents.example.com`.
 
+Whoever you give the address to signs in with the owner's password, or with an account of their own that you made in
+Settings → App → Users (the sign-in page asks for a username once accounts exist); such an account sees only what it was given and
+its agents run in a strict sandbox (see [Give other people accounts of their own](guide/21-app.md#give-other-people-accounts-of-their-own)).
+A share link (`/p/<token>`) opens one project, page, file or folder without any account, and can have a password of its own
+([Share a project with people](guide/04-projects.md#share-a-project-with-people)); over a public address these links are the way to
+let someone in without an account.
+
 Wrong passwords are counted by the visitor's address (a picture to read after three, an hour's pause after ten); the
 desktop app's own window never asks for the password and is never counted.
 The app takes it from the `X-Forwarded-For` header that a proxy on this computer or your own network adds; Cloudflare

@@ -43,6 +43,12 @@ import type { Readable } from 'node:stream';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { PageInfo, PagesEvent, PublishRequest } from '../../shared/pages.ts';
 import { HttpError } from '../auth.ts';
+import { hasLevel } from '../../shared/users.ts';
+import { collabHub } from '../collab/index.ts';
+import { isAdmin, pagePermission, projectPermission, sessionPermission } from '../users/rbac.ts';
+import { requirePathLevel } from '../users/route-policy.ts';
+import { getRequestUser } from '../users/request.ts';
+import { setGrant } from '../users/store.ts';
 import { config } from '../config.ts';
 import { resolvePath } from '../files.ts';
 import type { Deps, Feature, RunCtx, RunTool } from '../features/types.ts';
@@ -145,7 +151,7 @@ const tell = (d: Deps, data: PagesEvent) => d.broadcast({ t: 'feature', id: 'pag
  * A picture from the web, through this server, kept a while (GET /api/pages/picture): also what a board shared at a
  * link shows of its cards' pictures (spaces/portal.ts), once the link has said the address is one of the board's.
  */
-let webPicture: ((url: string, reply: FastifyReply) => Promise<unknown>) | null = null;
+let webPicture: ((url: string, reply: FastifyReply, pinned?: boolean) => Promise<unknown>) | null = null;
 export function serveWebPicture(url: string, reply: FastifyReply): Promise<unknown> {
   if (!webPicture) throw new HttpError(503, 'Pictures are not served yet');
   return webPicture(url, reply);
@@ -999,16 +1005,37 @@ function routes(d: Deps) {
   const changed = (id: string) => {
     tell(d, { what: 'pages' });
     refreshThumbs(d, [id]);
+    // Push external/agent saves into any live collaborative editing rooms for this page.
+    try {
+      const info = pageInfo(db, id);
+      const src = pageSource(db, id);
+      if (info && src) {
+        if (!info.kind) {
+          collabHub.notifyExternalText(`page:${id}`, src.text);
+        } else if (info.kind === 'tex') {
+          const tex = mustKind('tex').read(src.text) as { main?: string; files?: { name: string; text: string }[] };
+          collabHub.notifyExternalText(`tex:${id}:main.tex`, tex.main ?? '');
+          for (const f of tex.files ?? []) collabHub.notifyExternalText(`tex:${id}:${f.name}`, f.text);
+        } else {
+          collabHub.notifyExternalModel(`page:${id}`, mustKind(info.kind).read(src.text));
+        }
+      }
+    } catch {}
   };
   // Answer cards pinned to boards (board-routes.ts).
   boardRoutes(d, changed);
 
   // ---- kept things -------------------------------------------------------------------------------
-  app.get('/api/pages', async () => {
+  app.get('/api/pages', async (req) => {
+    const user = getRequestUser(req);
     const published = new Set(listSites(db).flatMap((s) => (s.pageId ? [s.pageId] : [])));
     // Pictures out of date (a page's data changed) are taken again meanwhile.
     refreshThumbs(d);
-    return { pages: listPages(db).map((p) => (published.has(p.id) ? { ...p, published: true } : p)), folders: listFolders(db) };
+    const allPages = listPages(db);
+    const visible = isAdmin(user) ? allPages : allPages.filter((p) => pagePermission(db, user, p.id) !== null);
+    const allFolders = listFolders(db);
+    const visibleFolders = isAdmin(user) ? allFolders : allFolders.filter((f) => !f.space || projectPermission(db, user, f.space) !== null);
+    return { pages: visible.map((p) => (published.has(p.id) ? { ...p, published: true } : p)), folders: visibleFolders };
   });
   // ---- the folders kept things were once sorted into ------------------------------------------------------------------------
   /** A new folder: in a folder (parent), or at the top of a project (space) or of none. */
@@ -1067,18 +1094,30 @@ function routes(d: Deps) {
     const sessionKey = key(b.sessionKey);
     const item = key(b.item);
     const edited = typeof b.edited === 'string' && b.edited.trim() ? b.edited : undefined;
+    const maker = getRequestUser(req);
+    // A non-admin account names a session only to work in it, and changes only a page it may edit.
+    if (!isAdmin(maker) && sessionKey && !hasLevel(sessionPermission(db, maker, sessionKey), 'edit')) throw new HttpError(403, 'Permission denied');
     let page = sessionKey && item ? pageInfo(db, keptIn(db, sessionKey)[item] ?? '') : null;
+    if (page && !isAdmin(maker) && !hasLevel(pagePermission(db, maker, page.id), edited ? 'edit' : 'view')) throw new HttpError(403, 'Permission denied');
     if (page && !edited) return { page };
     const fresh = !page;
     if (!page) {
+      const user = getRequestUser(req);
       const data = b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? Object.entries(b.data as Record<string, unknown>).map(([k, v]) => [k, JSON.stringify(v)] as [string, string]) : [];
       // The space picked, or (not asked) the session's; in a folder of it, when one is asked for.
       const place = placeFor(db, b.folder, spaceChoice(db, b.space, sessionSpace(db, sessionKey)));
+      if (!isAdmin(user)) {
+        if (place.space && !hasLevel(projectPermission(db, user, place.space), 'edit')) throw new HttpError(403, 'Permission denied');
+        if (!place.space && user.role === 'viewer') throw new HttpError(403, 'Permission denied');
+      }
       const dir = checkProjectDir(db, place.space, b.dir);
       page =
         typeof b.kind === 'string' && b.kind !== 'page'
           ? createPage(db, { title: b.title, kind: mustKindName(b.kind), model: b.model ?? mustKind(b.kind).fresh(typeof b.title === 'string' && b.title.trim() ? b.title.trim() : ''), by: 'made', sessionKey, description: b.description, ...place })
           : createPage(db, { title: b.title, html: b.html, by: item ? 'user' : 'made', sessionKey, sourceItem: item, description: b.description, ...place });
+      if (!isAdmin(user)) {
+        setGrant(db, { userId: user.id, resourceKind: 'page', resourceId: page.id, level: 'manage', grantedBy: user.id });
+      }
       try {
         if (data.length) putValues(db, page.id, data.filter(([, v]) => v !== undefined));
       } catch (e) {
@@ -1098,7 +1137,9 @@ function routes(d: Deps) {
     return { page: pageInfo(db, page.id) };
   });
   app.get('/api/pages/:id', async (req) => {
+    const user = getRequestUser(req);
     const p = mustPage(db, P(req).id);
+    if (!hasLevel(pagePermission(db, user, p.id), 'view')) throw new HttpError(403, 'Permission denied');
     const extra = p.kind ? { model: pageModel(db, p.id) } : { html: (await pageHtml(db, p.id))!.html };
     return { page: p, ...extra, versions: versionsOf(db, p.id), link: `/pg/${pageToken(db, p.id)}` };
   });
@@ -1174,13 +1215,19 @@ function routes(d: Deps) {
    * its project ({ dir: its whole path }).
    */
   app.patch('/api/pages/:id', async (req) => {
+    const user = getRequestUser(req);
     const b = B(req);
     const id = P(req).id;
+    if (!hasLevel(pagePermission(db, user, id), 'edit')) throw new HttpError(403, 'Permission denied');
+    // Renaming and moving a page need more than editing it.
+    if (!isAdmin(user) && (b.title !== undefined || b.space !== undefined || b.folder !== undefined || b.dir !== undefined) && !hasLevel(pagePermission(db, user, id), 'manage')) throw new HttpError(403, 'Permission denied');
     if (b.title === undefined && b.description === undefined && b.space === undefined && b.folder === undefined && b.dir === undefined)
       throw new HttpError(400, 'Send its new title, its description, the project to move it to (space: an id, or null), the folder to put it in (folder: an id, or null), or the folder of its project for its file (dir)');
     let page = mustPage(db, id);
     // Checked against the project it will be in, before anything changes.
     const to = typeof b.folder === 'string' && b.folder ? (mustFolder(db, b.folder).space ?? null) : b.space !== undefined ? spaceChoice(db, b.space) : (page.space ?? null);
+    // ...and the project it moves into must be one the account may edit.
+    if (!isAdmin(user) && to && !hasLevel(projectPermission(db, user, to), 'edit')) throw new HttpError(403, 'Permission denied');
     const dir = checkProjectDir(db, to, b.dir);
     if (b.space !== undefined) page = setPageSpace(db, id, spaceChoice(db, b.space));
     if (b.folder !== undefined) {
@@ -1213,7 +1260,9 @@ function routes(d: Deps) {
     };
   });
   app.delete('/api/pages/:id', async (req) => {
+    const user = getRequestUser(req);
     const id = P(req).id;
+    if (!hasLevel(pagePermission(db, user, id), 'manage')) throw new HttpError(403, 'Permission denied');
     if (unpublishPage(db, id)) tell(d, { what: 'sites' });
     deletePage(db, id);
     dropEdits(db, id);
@@ -1229,8 +1278,10 @@ function routes(d: Deps) {
    * made the page hear of it with the user's next message.
    */
   app.post('/api/pages/:id/versions', { bodyLimit: 12 * 1024 * 1024 }, async (req) => {
+    const user = getRequestUser(req);
     const b = B(req);
     const id = P(req).id;
+    if (!hasLevel(pagePermission(db, user, id), 'edit')) throw new HttpError(403, 'Permission denied');
     const cur = mustPage(db, id);
     const base = Number(b.base);
     let model = b.model;
@@ -1283,12 +1334,21 @@ function routes(d: Deps) {
   /** A file of this computer in one of the editors (Files opens Word, Excel, CSV and LaTeX files so), and saved back to it. */
   app.get('/api/pages/file', async (req) => openFile(db, String((req.query as { path?: string }).path ?? '')));
   app.get('/api/pages/file/comments', async (req) => openFileComments(db, String((req.query as { path?: string }).path ?? '')));
-  app.put('/api/pages/file', { bodyLimit: 40 * 1024 * 1024 }, async (req) => saveFile(db, B(req)));
+  app.put('/api/pages/file', { bodyLimit: 40 * 1024 * 1024 }, async (req) => {
+    const b = B(req);
+    requirePathLevel(db, getRequestUser(req), typeof b.path === 'string' ? b.path : undefined, 'edit');
+    return saveFile(db, b);
+  });
   /** The user changed an HTML file in the page editor beside a conversation: its agent hears of it with their next message. */
   app.post('/api/pages/file-edit', { bodyLimit: 12 * 1024 * 1024 }, async (req) => {
     const b = B(req);
     const sessionKey = key(b.sessionKey);
     if (!sessionKey || typeof b.path !== 'string' || !isAbsPath(b.path) || typeof b.before !== 'string' || typeof b.after !== 'string') throw new HttpError(400, 'Which session, file, and what changed?');
+    const editor = getRequestUser(req);
+    if (!isAdmin(editor)) {
+      requirePathLevel(db, editor, b.path, 'edit');
+      if (!hasLevel(sessionPermission(db, editor, sessionKey), 'edit')) throw new HttpError(403, 'Permission denied');
+    }
     if (b.before !== b.after) noteFileEdit(db, sessionKey, b.path.slice(0, 4096), b.before, b.after);
     return { ok: true };
   });
@@ -1422,7 +1482,7 @@ function routes(d: Deps) {
       next?.();
     }
   };
-  const fetchPicture = async (url: string) => {
+  const fetchPicture = async (url: string, pinned = false) => {
     let host = '';
     try {
       host = new URL(url).hostname;
@@ -1430,7 +1490,7 @@ function routes(d: Deps) {
     const once = () =>
       fewAtATime(host, async () => {
         const notes: string[] = [];
-        return { src: await takeIn(db, url, { notes }), notes };
+        return { src: await takeIn(db, url, { notes, pinned }), notes };
       });
     let r = await once();
     if (!r.src.startsWith('naget-asset:') && r.notes.some((n) => /answered (429|503)\b/.test(n))) {
@@ -1439,13 +1499,13 @@ function routes(d: Deps) {
     }
     return r;
   };
-  webPicture = async (url, reply) => {
+  webPicture = async (url, reply, pinned = false) => {
     if (!/^https?:\/\//i.test(url) || url.length > 4096) throw new HttpError(400, 'url is an http(s) address');
     let seen = pictures.get(url);
     if (seen && Date.now() - seen.at > (seen.sha ? 6 * 3600_000 : seen.brief ? 15_000 : 10 * 60_000)) seen = undefined;
     let a = seen?.sha ? getAsset(db, seen.sha) : null;
     if (!a && !seen?.error) {
-      const { src, notes } = await fetchPicture(url);
+      const { src, notes } = await fetchPicture(url, pinned);
       const sha = src.startsWith('naget-asset:') ? src.slice('naget-asset:'.length) : undefined;
       a = sha ? getAsset(db, sha) : null;
       const brief = !a && notes.some((n) => /answered (408|425|429|5\d\d)\b|time ?out|timed out|aborted|fetch failed|ECONN|ETIMEDOUT|EAI_AGAIN/i.test(n));
@@ -1457,7 +1517,8 @@ function routes(d: Deps) {
     if (!a) return reply.code(404).send({ error: seen?.error ?? 'Not a picture' });
     return reply.header('Cache-Control', 'private, max-age=86400').header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox").type(a.mime).send(a.data);
   };
-  app.get('/api/pages/picture', async (req, reply) => webPicture!(String((req.query as { url?: string }).url ?? ''), reply));
+  // Another account's request connects only to the public address it checked, so a name that turns private on the way is refused.
+  app.get('/api/pages/picture', async (req, reply) => webPicture!(String((req.query as { url?: string }).url ?? ''), reply, !isAdmin(getRequestUser(req))));
   /** Google's fonts for decks shown in the app, through this server (the app's pages load no font from elsewhere). */
   app.get('/api/pages/fonts.css', async (req, reply) => {
     const css = await fontsCss(String((req.query as { f?: string }).f ?? ''));

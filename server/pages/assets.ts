@@ -162,7 +162,8 @@ const fromSession = (cwd: string | undefined, p: string) => (p === '~' || p.star
  * and leaves the source empty, unless it is an address on the web, which stays as it is (shown where the web is reachable).
  * With `model`, a 3D part's model the same way (a glTF binary file, .glb).
  */
-export async function takeIn(db: DB, src: string, o: { cwd?: string; notes: string[]; model?: boolean }): Promise<string> {
+/** `pinned`: a non-admin account's fetch, which connects only to the public address it checked (server/web/fetch.ts). */
+export async function takeIn(db: DB, src: string, o: { cwd?: string; notes: string[]; model?: boolean; pinned?: boolean }): Promise<string> {
   const s = src.trim();
   if (!s) return '';
   const what = o.model ? 'model' : 'picture';
@@ -183,7 +184,7 @@ export async function takeIn(db: DB, src: string, o: { cwd?: string; notes: stri
       return null;
     }
     if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
-    const r = await fetchPage(u.href, { maxBytes: MAX_ASSET + 1, timeoutMs: 20_000 }).catch(() => null);
+    const r = await fetchPage(u.href, { maxBytes: MAX_ASSET + 1, timeoutMs: 20_000, pinned: o.pinned }).catch(() => null);
     return r && r.status < 400 && r.body && !r.truncated ? r.body : null;
   };
   if (s.startsWith(ASSET)) {
@@ -199,7 +200,7 @@ export async function takeIn(db: DB, src: string, o: { cwd?: string; notes: stri
     }
     if (/^https?:\/\//i.test(s)) {
       try {
-        const r = await fetchPage(s, { maxBytes: MAX_ASSET + 1, timeoutMs: 20_000 });
+        const r = await fetchPage(s, { maxBytes: MAX_ASSET + 1, timeoutMs: 20_000, pinned: o.pinned });
         if (r.status >= 400) throw new Error(`the site answered ${r.status}`);
         const body = r.body ?? (/svg/i.test(r.contentType) && !o.model ? Buffer.from(r.text, 'utf8') : o.model && r.text ? Buffer.from(r.text, 'utf8') : null);
         if (!body) throw new Error(`it is ${r.contentType || `not a ${what}`}`);

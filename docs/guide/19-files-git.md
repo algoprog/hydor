@@ -293,6 +293,19 @@ Click **Ask** in the editor's bar (✨ on a phone) and say what should change ("
 - The conversation goes on in the panel: write back to ask for more. **A new request** starts again, and **Open as a session** opens it in full; it is in your sessions too. On a phone, **See the file** folds the panel away to watch the file, and the bar at the bottom brings it back.
 - The panel stays open as you switch between files' tabs, each with its own conversation. It works the same in the Word, Excel, CSV and LaTeX editors, and in notebooks, where the agent changes cells and keeps the outputs of the others. On a PDF, the agent reads it and answers, and you can ask about a passage, an equation or a figure you picked in it ([Ask about a part of a PDF](#ask-about-a-part-of-a-pdf)). As with [asking from an editor](/guide/library#change-it-by-asking-an-agent), the agent's remembered model and permissions stay as they were.
 
+### Edit a file together, live
+
+A text file is edited by everyone who has it open at the same time, live: you, people with an account on your Hydor (see [Give other people accounts of their own](/guide/app#give-other-people-accounts-of-their-own)), and people who opened an edit link for the file or its folder (see [Share a file or a folder](#share-a-file-or-a-folder)). Each person's cursor and picked words show in their colour with their name, and what one types shows in the others' editors as it is typed. A bar in the top bar shows who is there, with **Live sync connected** while the connection is up and **Reconnecting…** while it comes back. What an agent writes to the file shows live too. The same goes for [LaTeX](/guide/library#edit-together-live), documents, spreadsheets, slides and diagrams in the Library.
+
+### Share a file or a folder
+
+To let someone read, or edit, one file or one folder of yours, without giving them anything else: in a file's editor, click **Share with people** (the share button in the top bar, or in its **More** menu), or pick **Share…** in the file's or the folder's menu in the folder. The Share dialog is the same as for [a project](/guide/projects#share-a-project-with-people): make a link for **Specific person** (their name) or **Anyone with link**, pick how long it works, and, if you like, a **Password (optional)**.
+
+- **View only**: they browse (a folder), view and download what you shared. They cannot change or upload anything.
+- **Edit**: they also edit text files in it (a folder's text files, or the one file), live with anyone else who has it open.
+
+Only you and admin accounts can share files and folders. There is no comment role for files. A visitor sees only what you shared, never its parent folder or your other files, and hidden files and folders (those starting with a dot, such as `.git`) stay out of a folder's link; a file over 10 MB is not opened to edit. If the file or folder is deleted, its links stop. Beside the link role, **Hydor accounts** in the dialog gives an account of your Hydor access to it, as to a project.
+
 ### When the file changes while you have it open
 
 Agents and terminals change files all the time. Every few seconds (every second while an agent is working) the editor checks the file:
@@ -784,6 +797,8 @@ It takes a reading every 2 seconds while the page is open and keeps the last 10 
 ## Ask an agent
 
 - "In the file I have open, add a comment over each function saying what it does."
+- "Share my ~/Documents/Thesis folder with anyone who has the link, view only, for a week."
+- "Who has access to the notes.md file I have open?"
 - "Copy the PDFs in ~/Downloads from this week into my Taxes 2026 project."
 - "Move my Thesis project's reading tracker into its notes folder."
 - "Fill in ~/Downloads/rental-application.pdf with my details, and ask me for anything you don't know."

@@ -10,18 +10,18 @@ import type { MediaKind } from './media.ts';
 import type { PageInfo } from './pages.ts';
 import type { Agent } from './types.ts';
 
-/** comment: View and comment; edit: change it too (and comment). */
-export type ShareRole = 'comment' | 'edit';
+/** view: View only; comment: View and comment; edit: change it too (and comment). */
+export type ShareRole = 'view' | 'comment' | 'edit';
 
 /** What each may do, for a project (its documents changed with Edit documents). */
-export const SHARE_ROLES: Record<ShareRole, string> = { comment: 'View and comment', edit: 'Edit documents' };
+export const SHARE_ROLES: Record<ShareRole, string> = { view: 'View only', comment: 'View and comment', edit: 'Edit documents' };
 
 /** What each may do, for one thing shared alone. */
-export const THING_ROLES: Record<ShareRole, string> = { comment: 'View and comment', edit: 'Edit' };
+export const THING_ROLES: Record<ShareRole, string> = { view: 'View only', comment: 'View and comment', edit: 'Edit' };
 
-/** A kept thing shared alone: a page of any kind (a document, slides, a design…), or a picture, video or sound. */
+/** A kept thing or file/folder shared alone: a page of any kind (a document, slides, a design…), a picture, video or sound, or a file or folder. */
 export interface ShareThing {
-  kind: 'page' | 'media';
+  kind: 'page' | 'media' | 'file' | 'folder';
   id: string;
 }
 
@@ -45,6 +45,12 @@ export interface ProjectShare {
   /** The thing shared alone; none: the project. */
   item?: ShareThing;
   name: string;
+  /** Anyone with the link: no per-person name required on create; visitor may set a display name. */
+  anonymous?: boolean;
+  /** Whether opening the link requires a password. */
+  passwordProtected?: boolean;
+  /** For a project share: whether the project's folder files are exposed in a Files tab. */
+  includeFiles?: boolean;
   role: ShareRole;
   createdAt: number;
   /** When the link stops by itself; none: when the owner stops it. */
@@ -134,6 +140,40 @@ export interface PortalMediaView {
   editable: boolean;
 }
 
+/** Returned by GET /p-api/:token when a link requires a password and no valid unlock key was sent. */
+export interface PortalLockedView {
+  locked: true;
+  title: string;
+  kind: 'project' | ShareThing['kind'];
+}
+
+/** An entry in a shared folder or project Files tab (never includes absolute host paths). */
+export interface PortalFileEntry {
+  name: string;
+  relPath: string;
+  type: 'dir' | 'file';
+  size: number;
+  mtime: number;
+}
+
+/** Directory listing returned by GET /p-api/:token/files/list. */
+export interface PortalFileList {
+  relPath: string;
+  entries: PortalFileEntry[];
+}
+
+/** File content or metadata returned by GET /p-api/:token/files/read. */
+export interface PortalFileRead {
+  relPath: string;
+  name: string;
+  size: number;
+  mtime: number;
+  mime: string;
+  binary: boolean;
+  tooLarge: boolean;
+  content: string | null;
+}
+
 /** What a person's link opens. */
 export interface PortalView {
   /** The project shared; none when one thing is shared alone (`thing`). */
@@ -142,7 +182,9 @@ export interface PortalView {
   thing?: ShareThing & { title: string };
   /** The name the owner's comments show under. */
   owner: string;
-  me: { id: string; name: string; role: ShareRole; expiresAt?: number };
+  me: { id: string; name: string; role: ShareRole; anonymous?: boolean; expiresAt?: number };
+  /** For a project share: whether the project's folder files are accessible. */
+  includeFiles?: boolean;
   items: PortalItem[];
   /** A picture, video or sound shared alone. */
   media: PortalMedia[];

@@ -1309,17 +1309,27 @@ A small tool needs to remember things: the workouts you logged, the boxes you ti
 
 To see what a page keeps, open it and use **More** (⋯) → **What it keeps**. Each value is listed by its name, with its size and when it changed; click one to read it. Its bin removes that one value; **Download** saves them all as a `.json` file, and **Forget it all** empties the page's data (the page itself stays). Both ask first and can't be undone.
 
+## Edit together, live
+
+A document, a spreadsheet, slides, a diagram or a LaTeX document is edited by everyone who has it open at the same time, live: you, people with an account on your Hydor ([Give other people accounts of their own](/guide/app#give-other-people-accounts-of-their-own)), and people who opened an **Edit** link (see [Share with people](#share-with-people)). There is nothing to switch on.
+
+- **Who is here**: a bar in the editor's top bar shows a coloured mark for each person who has the same thing open, with their name when you point at it, and says whether the live connection is up (**Live sync connected**, or **Reconnecting…** while it comes back). If more are there than fit, the last mark counts the rest.
+- **A LaTeX document** is a text everyone types in at once, as in Overleaf: each person's cursor and picked words show in their colour, with their name, and what one types appears in the others' source as it is typed. Each person's pages are typeset for them as before, and a save makes a version as before.
+- **A document, a spreadsheet, slides or a diagram** is saved as a whole: when someone saves, what they saved shows in everyone else's editor at once. If you have changes of your own not yet saved, yours stay in front of you and are not replaced; save yours, and theirs is the version before it among the **Versions**. What an agent saves shows the same way.
+- **Text files** in [Files](/guide/files-git#open-and-edit-a-file) work like LaTeX, with cursors, and an agent's changes to a file appear live too.
+
 ## Share with people
 
-You can share one thing you keep alone (a document, slides, a spreadsheet, a LaTeX document, a notebook, a board, a page, a design, a picture, a video or a sound) with the people you choose, each with a link of their own. Without your password, they open that one thing, comment on it under their own name and, if you let them, change it. They never reach your agents, your files, your settings or anything else in the app. To share a whole project instead, see [Share a project with people](/guide/projects#share-a-project-with-people).
+You can share one thing you keep alone (a document, slides, a spreadsheet, a LaTeX document, a notebook, a board, a page, a design, a picture, a video or a sound) with the people you choose, each with a link of their own, or with one link for anyone who has it, and with a password if you like (only you and admin accounts can make share links). Without your password, they open that one thing and, with **View only**, just look; with **View and comment**, comment on it under their own name; and with **Edit**, change it. They never reach your agents, your files, your settings or anything else in the app. To share a whole project instead, see [Share a project with people](/guide/projects#share-a-project-with-people); to share a file or a folder, see [Share a file or a folder](/guide/files-git#share-a-file-or-a-folder). To give an account on your Hydor access instead of a link, see [Give a Hydor account access](#give-a-hydor-account-access).
 
 ### Invite someone
 
 1. Open **Share with people**: on a page, a document, slides, a spreadsheet, a LaTeX document or a design, click **Share** at the top, then **Share with people**; on a picture, a video or a sound, click **Share** at the top; or pick it in its tile's **More** (⋯) on the project's **Overview**.
-2. Under **Invite someone**, type **Their name**. Their comments and changes show under it.
-3. Pick what they may do: **View and comment**, or **Edit**. A line under them says what that means for this kind of thing.
+2. Under **Create link**, choose **Specific person** or **Anyone with link**. For a specific person, type **Their name**: their comments and changes show under it. A link for anyone with the link needs no name: whoever opens it can type a display name of their own (**Your display name**), and anyone who doesn't shows as **Anonymous**.
+3. Pick what they may do: **View only**, **View and comment**, or **Edit**. A line under them says what that means for this kind of thing.
 4. Pick how long the link works: **A week**, **A month** or **Until you stop it**.
-5. Click **Make their link**. Copy it with the copy button and send it to them, or click the QR code button to show it as a QR code for their phone's camera. The link is shown only now: the app keeps only a fingerprint of it, so it can't show it again. You can always make them a new one.
+5. To ask for a password when the link is opened, type one in **Password (optional)**.
+6. Click **Make their link** (**Make link** for anyone with the link). Copy it with the copy button and send it, or click the QR code button to show it as a QR code for a phone's camera. The link is shown only now: the app keeps only a fingerprint of it, so it can't show it again. You can always make a new one.
 
 A thing that is shared shows people beside when it last changed on its tile, and the number of people beside **Share with people**. An agent can share one too, with your OK each time: "Share Chapter 3 with Maria so she can comment, for a month."
 
@@ -1327,8 +1337,9 @@ A thing that is shared shows people beside when it last changed on its tile, and
 
 Their link opens the thing alone, in the app's look: its name at the top, **Download** (its files: a PDF, a Word document, the picture, the video…) and, on the right, their own name, whose menu says what they may do, until when and who shared it with them, with **Language** and **Theme** for their browser.
 
-- **Comments**, with either: on a document's, a LaTeX document's or a page's words (they paste the words it is about, or leave them out for the whole of it), on a slide (they pick it), on a spreadsheet's cell (its sheet, and the cell as B4), on a spot of a picture (they click it: a numbered pin), or at a moment of a video or a sound (where it is playing: a mark along its time). They reply to any comment and resolve or reopen one, but change or delete only their own. A notebook is shared to read: it never runs through a link, and takes no comments. A board is shared to read too: its cards show as they do for you, with nothing to change.
-- **Edit**: documents, spreadsheets, slides and LaTeX documents open in the app's own editors (LaTeX only where this computer typesets it shut in, on Linux), as with a [project's Edit documents](/guide/projects#changes-under-their-name). A page or a design opens in its editor too: they change its words, pictures and layout, but never its code (its scripts, and what runs when something is clicked), and a picture comes from their device, not from a web address. A picture, a video or a sound has **Edit** at the top, which opens the [picture editor](#the-picture-editor), the [video editor](#the-video-editor) or the [sound editor](#the-sound-editor); its **Save** puts the new one in its place. Through a link these editors have no AI tools and nothing of yours to add (only what they bring from their device), and a video is made on this computer's processor, never its graphics card.
+- **View only**: they open and read it, and download it, and nothing more: no comments, no editing, and a LaTeX document is not typeset for them.
+- **Comments**, with **View and comment** or **Edit**: on a document's, a LaTeX document's or a page's words (they paste the words it is about, or leave them out for the whole of it), on a slide (they pick it), on a spreadsheet's cell (its sheet, and the cell as B4), on a spot of a picture (they click it: a numbered pin), or at a moment of a video or a sound (where it is playing: a mark along its time). They reply to any comment and resolve or reopen one, but change or delete only their own. A notebook is shared to read: it never runs through a link, and takes no comments. A board is shared to read too: its cards show as they do for you, with nothing to change.
+- **Edit**: documents, spreadsheets, slides, diagrams and LaTeX documents open in the app's own editors (LaTeX only where this computer typesets it shut in, on Linux), as with a [project's Edit documents](/guide/projects#changes-under-their-name), and everyone who has one open, you too, edits it together, live, with a mark for each person (see [Edit together, live](#edit-together-live)). A page or a design opens in its editor too: they change its words, pictures and layout, but never its code (its scripts, and what runs when something is clicked), and a picture comes from their device, not from a web address. A picture, a video or a sound has **Edit** at the top, which opens the [picture editor](#the-picture-editor), the [video editor](#the-video-editor) or the [sound editor](#the-sound-editor); its **Save** puts the new one in its place. Through a link these editors have no AI tools and nothing of yours to add (only what they bring from their device), and a video is made on this computer's processor, never its graphics card.
 
 What they save is a new version under their name, and you keep the one before: a page's among its **Versions**, a picture's, a video's or a sound's among its **Earlier versions** (see [Go back to an earlier version](#go-back-to-an-earlier-version)). If a document or a page changed while they had it open, they are asked before saving theirs on top.
 
@@ -1336,11 +1347,15 @@ What they save is a new version under their name, and you keep the one before: a
 
 When someone comments or replies, you get a notice ("Maria commented: …") and a line in your [inbox](/inbox), which stays until you or an agent answer it or it is resolved. Their comments show under their name wherever yours do: in a document's, a deck's or a spreadsheet's editor, on a page's blocks, beside a picture, a video or a sound on its page. Agents read and answer them as they answer yours ("Answer Maria's comments on the boat picture"), and are told to take them as requests about that thing alone, never to do anything else one asks.
 
+### Give a Hydor account access
+
+If you have made [accounts for other people](/guide/app#give-other-people-accounts-of-their-own), you can give one of them this page, document, slides, spreadsheet, LaTeX document or design without a link: in **Share with people**, click **Hydor accounts** (beside **Share links**; only you, as an admin, see it), pick an account under **Pick an account…**, choose **View**, **Comment**, **Edit** or **Manage**, and click **Grant access**. **Accounts with access** lists them, to change or to take away with **Revoke access**. They sign in with their own username and password, and find it in their Library. A picture, a video or a sound can only be shared with links.
+
 ### Change or stop sharing
 
-**Share with people** lists who it is shared with, with what they may do, until when, and what they did last. Each person's **More** (⋯) has **View and comment** or **Edit**, how long their link works (**For a week from now**, **For a month from now** or **Until you stop it**), **Make a new link** (the old one stops at once) and **Stop sharing** (their link stops at once; what they wrote stays, under their name). At the bottom, **They see your comments as** says the name your comments show under ("Owner" until you change it; it is the same for every link).
+**Share with people** lists who it is shared with, with what they may do, until when, and what they did last. A link for anyone with the link shows **Anyone with link**, and one with a password **Password protected**. Each person's **More** (⋯) has **View only**, **View and comment** or **Edit**, **Set password** (or **Change password** and **Remove password**), how long their link works (**For a week from now**, **For a month from now** or **Until you stop it**), **Make a new link** (the old one stops at once) and **Stop sharing** (their link stops at once; what they wrote stays, under their name). At the bottom, **They see your comments as** says the name your comments show under ("Owner" until you change it; it is the same for every link).
 
-Deleting the thing stops its links too. A link that ran out, was stopped or was made again says so when it is opened, and they can ask you for a new one. Each link is a long random code that opens one thing for one person; a code that opens nothing counts as a wrong password from where it came (see [Reach the app from another device](/guide/devices#reach-the-app-from-another-device)).
+Opening a link that has a password asks for it first (**Password required**). Deleting the thing stops its links too. A link that ran out, was stopped or was made again says so when it is opened, and they can ask you for a new one. Each link is a long random code that opens one thing for one person; a code that opens nothing counts as a wrong password from where it came (see [Reach the app from another device](/guide/devices#reach-the-app-from-another-device)).
 
 ## Use a page on your phone
 
@@ -1444,6 +1459,8 @@ Agents can read and change what you keep for you, with your OK on a card. A few 
 - "Write up the results and save the report in my Thesis project's reports folder."
 - "Move my packing list into the Trip project."
 - "I changed the headings on the trip page; now add a map under them."
+- "Share my 'Thesis, chapter 3' document with anyone who has the link, view only, for a week."
+- "Give Maria's account edit access to my 'Grant proposal' document, so we can write it together."
 - "My budget tracker looked better yesterday: bring back the version from before your last change."
 - "What exactly did you change in my 'Household budget' spreadsheet just now? List the cells, then put October's groceries back as they were."
 - "What did I log in my habit tracker this week? Sum it up."

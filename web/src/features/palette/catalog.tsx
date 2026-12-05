@@ -19,7 +19,7 @@ import { api } from '../../lib/api';
 import { zoomConversation } from '../../lib/convZoom';
 import { bytes, MOD, timeAgo } from '../../lib/format';
 import { go, goApp } from '../../lib/nav';
-import { useUI } from '../../lib/store';
+import { isAdminUser, useApp, useUI } from '../../lib/store';
 import { allThemes, pickTheme, switchTheme } from '../../lib/theme';
 import { appPath, type Gallery } from '../apps/api';
 import { openReleaseNotes } from '../settings/Releases';
@@ -175,7 +175,9 @@ let held: { at: number; entries: Entry[] } | null = null;
 
 export async function liveEntries(): Promise<Entry[]> {
   if (held && Date.now() - held.at < 60_000) return held.entries;
-  const get = <T,>(path: string) => api<T>(path).catch(() => null);
+  // A non-admin account's pages ask only for what it may read (its projects and pages): the rest is the owner's.
+  const admin = isAdminUser(useApp.getState().authInfo);
+  const get = <T,>(path: string) => (admin || path === '/api/pages' || path === '/api/projects' ? api<T>(path).catch(() => null) : Promise.resolve(null));
   const [apps, tasks, assistants, lib, pages, conns, spaces, media, plugins] = await Promise.all([
     get<Gallery>('/api/apps'),
     get<{ tasks: ScheduledTask[] }>('/api/tasks'),

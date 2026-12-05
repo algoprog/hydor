@@ -3,8 +3,13 @@
 // HTML turned into Markdown that keeps headings, links, lists, tables and code, taken from the page's
 // main content without its menus, footers and other boilerplate. Imports nothing from the server, so
 // Custom's own process can use it too.
-import dns from 'node:dns/promises';
+import dns from 'node:dns';
+import dnsp from 'node:dns/promises';
+import http from 'node:http';
+import https from 'node:https';
 import net from 'node:net';
+import type { Readable } from 'node:stream';
+import zlib from 'node:zlib';
 
 export interface FetchedPage {
   /** Where it landed after redirects. */
@@ -50,9 +55,51 @@ export async function assertPublic(url: URL): Promise<void> {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new BlockedAddress('Only http and https addresses');
   const host = url.hostname.replace(/^\[|\]$/g, '');
   if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.internal')) throw new BlockedAddress(`${host} is on this machine or its network`);
-  const ips = net.isIP(host) ? [host] : (await dns.lookup(host, { all: true }).catch(() => [])).map((r) => r.address);
+  const ips = net.isIP(host) ? [host] : (await dnsp.lookup(host, { all: true }).catch(() => [])).map((r) => r.address);
   if (!ips.length) throw new BlockedAddress(`${host} does not resolve`);
   if (ips.some(privateIp)) throw new BlockedAddress(`${host} is on this machine or its network`);
+}
+
+type Resolve = (host: string, o: dns.LookupAllOptions, cb: (err: NodeJS.ErrnoException | null, addrs: dns.LookupAddress[]) => void) => void;
+
+/**
+ * A `lookup` for a connection that refuses a host with any non-public address: the address it answers is the one connected to,
+ * so a name that answered "public" to an earlier check and "private" now (DNS rebinding) is turned away.
+ */
+export function publicLookup(resolve: Resolve = (h, o, cb) => dns.lookup(h, o, cb)) {
+  return (host: string, opts: dns.LookupOptions, cb: (err: Error | null, address?: string | dns.LookupAddress[], family?: number) => void) => {
+    resolve(host, { ...opts, all: true }, (err, addrs) => {
+      if (err) return cb(err);
+      if (!addrs.length || addrs.some((a) => privateIp(a.address))) return cb(new BlockedAddress(`${host} is on this machine or its network`));
+      if (opts.all) return cb(null, addrs);
+      cb(null, addrs[0].address, addrs[0].family);
+    });
+  };
+}
+
+interface Reply {
+  status: number;
+  headers: { get(name: string): string | null };
+  body: AsyncIterable<Uint8Array> | null;
+}
+
+/** A GET over node's own http(s), its connection made through `lookup` (publicLookup unless private addresses are allowed). */
+function pinnedGet(url: URL, o: { signal: AbortSignal; headers: Record<string, string>; allowPrivate?: boolean; resolve?: Resolve }): Promise<Reply> {
+  return new Promise((ok, fail) => {
+    const lib = url.protocol === 'https:' ? https : http;
+    const req = lib.request(url, { method: 'GET', headers: { ...o.headers, 'accept-encoding': 'gzip, deflate, br' }, signal: o.signal, agent: false, ...(o.allowPrivate ? {} : { lookup: publicLookup(o.resolve) as never }) }, (res) => {
+      const enc = String(res.headers['content-encoding'] ?? '').toLowerCase();
+      const flush = { finishFlush: zlib.constants.Z_SYNC_FLUSH };
+      let body: Readable = res;
+      if (enc === 'gzip' || enc === 'x-gzip') body = res.pipe(zlib.createGunzip(flush));
+      else if (enc === 'deflate') body = res.pipe(zlib.createInflate(flush));
+      else if (enc === 'br') body = res.pipe(zlib.createBrotliDecompress());
+      res.on('error', (e) => body.destroy(e));
+      ok({ status: res.statusCode ?? 0, headers: { get: (n) => [res.headers[n.toLowerCase()]].flat().filter(Boolean).join(', ') || null }, body });
+    });
+    req.on('error', fail);
+    req.end();
+  });
 }
 
 // ---- entities ------------------------------------------------------------------------------------
@@ -531,21 +578,20 @@ function decodeBody(body: Buffer, charset: string): string {
 }
 
 /** Fetches a public page, following redirects itself (each one checked), and a page that sends you on with <meta refresh>. */
-export async function fetchPage(input: string, o: { signal?: AbortSignal; maxBytes?: number; timeoutMs?: number; allowPrivate?: boolean } = {}): Promise<FetchedPage> {
+export async function fetchPage(input: string, o: { signal?: AbortSignal; maxBytes?: number; timeoutMs?: number; allowPrivate?: boolean; pinned?: boolean; resolve?: Resolve } = {}): Promise<FetchedPage> {
   const max = o.maxBytes ?? 5_000_000;
   const signal = AbortSignal.any([o.signal ?? new AbortController().signal, AbortSignal.timeout(o.timeoutMs ?? 30_000)]);
   let url = new URL(input);
   let refreshed = false;
   for (let hop = 0; ; hop++) {
     if (!o.allowPrivate) await assertPublic(url);
-    const r = await fetch(url, {
-      redirect: 'manual',
-      signal,
-      headers: { 'user-agent': 'Mozilla/5.0 (compatible; Hydor)', accept: 'text/html,application/xhtml+xml,text/plain,application/json,application/pdf,*/*;q=0.8' },
-    });
+    const headers = { 'user-agent': 'Mozilla/5.0 (compatible; Hydor)', accept: 'text/html,application/xhtml+xml,text/plain,application/json,application/pdf,*/*;q=0.8' };
+    // `pinned` (a non-admin's agent): the address checked is the one connected to, at each hop.
+    const r: Reply = o.pinned ? await pinnedGet(url, { signal, headers, allowPrivate: o.allowPrivate, resolve: o.resolve }) : await fetch(url, { redirect: 'manual', signal, headers });
     const loc = r.headers.get('location');
     if (r.status >= 300 && r.status < 400 && loc) {
       if (hop >= 8) throw new Error('Too many redirects');
+      if (o.pinned) (r.body as Readable | null)?.destroy?.();
       url = new URL(loc, url);
       continue;
     }

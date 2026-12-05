@@ -7,6 +7,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { bundledRg } from '../config.ts';
+import { confine, confineError, isolated } from './confine.ts';
 import { extractText } from '../documents/extract.ts';
 import { BlockedAddress, fetchPage } from '../web/fetch.ts';
 import { fitImage, IMAGE_TYPES, imageSize, imageType, type Img } from './media.ts';
@@ -40,6 +41,8 @@ export interface ToolCtx {
   skills: Skill[];
   /** Tools held back from the model's list, and making some of them callable (find_tools). */
   catalog?: { deferred: Tool[]; activate(names: string[]): void };
+  /** The uploads the user attached to messages (readable, for a non-admin's session, though outside its folder). */
+  attached?: string[];
   /** Files the model has read or written in this session, and the ones write_file warned about. */
   seen?: { read: Set<string>; warned: Set<string> };
   /** How bash runs a command, when not plainly (the sandbox, server/agent/sandbox.ts). */
@@ -70,7 +73,8 @@ export interface Tool {
 }
 
 const SKIP = new Set(['node_modules', '.git', 'dist', 'build', '.next', '.venv', 'venv', '__pycache__', 'target', '.cache', '.turbo', 'coverage', '.mypy_cache', '.pytest_cache']);
-const resolve = (ctx: ToolCtx, p: unknown) => resolvePath(ctx.cwd, p);
+/** A path the model gave, resolved from the session's folder; for a non-admin's session it must lie inside it (what the session spilled to its own folder may be read). */
+const resolve = (ctx: ToolCtx, p: unknown, write = false) => confine(resolvePath(ctx.cwd, p), { cwd: ctx.cwd, read: [ctx.dir, ...(ctx.attached ?? [])], write });
 const rel = (ctx: ToolCtx, p: string) => relPath(ctx.cwd, p);
 const declined = (what = 'this') => ({ ok: false, output: `The user declined ${what}. Do not retry it; ask them, or do something else.` });
 
@@ -127,7 +131,8 @@ function globRe(pattern: string): RegExp {
 
 function runRg(args: string[], cwd: string, signal: AbortSignal): Promise<string> {
   return new Promise((ok) => {
-    const p = spawn(rg!, args, { cwd, signal });
+    // A non-admin's search never reads a config file of the owner's, and never follows a link out of the folder.
+    const p = spawn(rg!, isolated() ? ['--no-config', '--no-follow', ...args] : args, { cwd, signal });
     let out = '';
     p.stdout.on('data', (d) => (out.length < 2_000_000 ? (out += d) : undefined));
     p.on('close', () => ok(out));
@@ -370,7 +375,7 @@ export const TOOLS: Tool[] = [
     title: (a) => `Write ${a.path ?? ''}`,
     path: (a) => a.path,
     async run(a, ctx) {
-      const p = resolve(ctx, a.path);
+      const p = resolve(ctx, a.path, true);
       if (fs.statSync(p, { throwIfNoEntry: false })?.isDirectory()) return { ok: false, output: `${p} is a folder: give a file's path.` };
       const old = fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null;
       const content = String(a.content ?? '');
@@ -398,7 +403,7 @@ export const TOOLS: Tool[] = [
     title: (a) => `Edit ${a.path ?? ''}`,
     path: (a) => a.path,
     async run(a, ctx) {
-      const p = resolve(ctx, a.path);
+      const p = resolve(ctx, a.path, true);
       const find = String(a.old_string ?? '');
       const repl = String(a.new_string ?? '');
       const exists = fs.existsSync(p);
@@ -444,7 +449,7 @@ export const TOOLS: Tool[] = [
     title: (a) => `Edit ${a.path ?? ''}`,
     path: (a) => a.path,
     async run(a, ctx) {
-      const p = resolve(ctx, a.path);
+      const p = resolve(ctx, a.path, true);
       if (!fs.existsSync(p)) return { ok: false, output: `No such file: ${p}${didYouMean(p)}` };
       const edits: any[] = Array.isArray(a.edits) ? a.edits : [];
       if (!edits.length) return { ok: false, output: 'edits is empty: give a list of {old_string, new_string}.' };
@@ -499,6 +504,7 @@ export const TOOLS: Tool[] = [
         const re = globRe(pattern.includes('/') ? pattern : `**/${pattern}`);
         files = walk(root).filter((f) => re.test(globPath(root, f)));
       }
+      if (isolated()) files = files.filter((f) => !confineError(f, { cwd: ctx.cwd, read: [ctx.dir, ...(ctx.attached ?? [])] }));
       const withTime = files.slice(0, 5000).map((f) => ({ f, t: fs.statSync(f, { throwIfNoEntry: false })?.mtimeMs ?? 0 }));
       withTime.sort((x, y) => y.t - x.t);
       const shown = withTime.slice(0, 200).map((x) => rel(ctx, x.f));
@@ -545,6 +551,16 @@ export const TOOLS: Tool[] = [
             .split('\n')
             .forEach((l, i) => re.test(l) && lines.length < 400 && lines.push(`${f}:${i + 1}:${l.slice(0, 300)}`));
         }
+      }
+      if (isolated()) {
+        // Each hit's file is checked once: a result from outside the folder is never shown.
+        const ok = new Map<string, boolean>();
+        const inside = (l: string) => {
+          const f = path.resolve(ctx.cwd, /^(.*?):\d+:/.exec(l)?.[1] ?? l);
+          if (!ok.has(f)) ok.set(f, !confineError(f, { cwd: ctx.cwd, read: [ctx.dir, ...(ctx.attached ?? [])] }));
+          return ok.get(f)!;
+        };
+        lines = lines.filter(inside);
       }
       const shown = lines.slice(0, 200).map((l) => (l.startsWith(ctx.cwd + '/') ? l.slice(ctx.cwd.length + 1) : l));
       return { ok: true, output: shown.length ? clip(shown.join('\n') + (lines.length > 200 ? `\n… (${lines.length - 200} more matches)` : ''), ctx.maxOutput) : 'No matches.' };
@@ -626,7 +642,8 @@ export const TOOLS: Tool[] = [
       }
       let page;
       try {
-        page = await fetchPage(url, { signal: ctx.signal, maxBytes: 25_000_000, timeoutMs: 45_000 });
+        // A non-admin's fetch connects only to the public address it resolved (no DNS rebinding).
+        page = await fetchPage(url, { signal: ctx.signal, maxBytes: 25_000_000, timeoutMs: 45_000, pinned: isolated() });
       } catch (e) {
         if (e instanceof BlockedAddress) return { ok: false, output: `${e.message}: web_fetch only reaches public addresses. For this machine or its network, use bash (curl).` };
         return { ok: false, output: `Could not fetch ${url}: ${(e as Error).message}` };
@@ -693,6 +710,7 @@ export const TOOLS: Tool[] = [
     },
     title: (a) => (a.name ? `Skill ${a.name}` : `Find skills: ${a.query ?? ''}`),
     async run(a, ctx) {
+      if (isolated()) return { ok: false, output: 'Skills are not available for your account.' };
       const name = String(a.name ?? '').trim();
       const s = name ? (ctx.skills.find((x) => x.name === name) ?? ctx.skills.find((x) => x.name.toLowerCase() === name.toLowerCase())) : undefined;
       if (!s) {

@@ -246,7 +246,7 @@ Ouvrez [Paramètres → App → Mot de passe](/settings?s=security&find=Choose%2
 - Tant qu’il n’y a pas de mot de passe, la ligne s’appelle **Choisissez un mot de passe**. Cliquez sur **Choisir…** : une boîte de dialogue demande le **Nouveau mot de passe** (au moins 10 caractères) et **Répéter le nouveau mot de passe**, et **Enregistrer le mot de passe** l’enregistre. Faites-le avant d’ouvrir Hydor sur votre téléphone : la page du téléphone le dit quand il n’y en a pas encore.
 - Dès qu’il y en a un, la ligne devient [**Changer le mot de passe**](/settings?s=security&find=Change%20password) avec **Changer…**. La boîte de dialogue ne demande pas le mot de passe actuel, seulement le nouveau, deux fois, et son bouton s’appelle **Changer le mot de passe**.
 
-L’enregistrer ou le changer déconnecte tous les navigateurs et lève la pause après des mots de passe erronés ; l’app de bureau, elle, reste connectée. Si vous avez oublié le mot de passe, c’est la solution : définissez-en un nouveau ici. Rien d’autre n’est perdu : vos sessions, vos paramètres et vos données restent tels quels. L’app de bureau n’a pas de ligne **Se déconnecter de ce navigateur**, puisqu’elle ne se déconnecte jamais.
+L’enregistrer ou le changer déconnecte tous les navigateurs et lève la pause après des mots de passe erronés ; l’app de bureau, elle, reste connectée. Ce mot de passe est celui du propriétaire. Les comptes des autres personnes ont le leur, défini dans [Paramètres → App → Utilisateurs](#give-other-people-accounts-of-their-own). Si vous avez oublié le mot de passe, c’est la solution : définissez-en un nouveau ici. Rien d’autre n’est perdu : vos sessions, vos paramètres et vos données restent tels quels. L’app de bureau n’a pas de ligne **Se déconnecter de ce navigateur**, puisqu’elle ne se déconnecte jamais.
 
 Un navigateur qui atteint le serveur d’une app de bureau avant qu’un mot de passe ait été choisi voit « Pas encore de mot de passe. » et « Choisissez d’abord un mot de passe dans l’app … Paramètres → Mot de passe … Connectez-vous ensuite ici. » Faites-le dans l’app, puis appuyez sur **Vérifier à nouveau**.
 
@@ -265,6 +265,57 @@ Si vous l’avez oublié, ouvrez l’app de bureau sur cet ordinateur et choisis
 ## Se déconnecter de ce navigateur
 
 Dans un navigateur, [Paramètres → App → Mot de passe → Ce navigateur → Se déconnecter de ce navigateur](/settings?s=security&find=Sign%20out%20of%20this%20browser) → **Se déconnecter** déconnecte ce navigateur, et uniquement celui-ci. Vous aurez besoin du mot de passe pour revenir. L’app de bureau n’a pas de telle ligne : elle ne demande jamais le mot de passe, il n’y a donc rien dont se déconnecter.
+
+## Donner un compte à d’autres personnes
+
+Le mot de passe ci-dessus est le vôtre, celui du propriétaire. Si vous voulez que d’autres personnes utilisent aussi votre Hydor (un directeur de thèse, des étudiants, un collègue, la famille), créez à chacune un compte à part dans [Paramètres → App → Utilisateurs](/settings?s=users) : un nom d’utilisateur et un mot de passe, un rôle, et ce qu’elle peut faire. Ces personnes se connectent avec ces identifiants, ne voient que ce que vous leur donnez, et vos paramètres, la mémoire de vos agents, vos clés et les affaires de tous les autres restent hors de leur portée. Pour les personnes qui n’ont pas besoin d’un compte, un [lien de partage](/guide/projects#share-a-project-with-people) suffit. Seuls vous et les comptes administrateurs pouvez créer des liens de partage.
+
+### Ajouter quelqu’un
+
+1. Ouvrez [Paramètres → App → Utilisateurs](/settings?s=users) et cliquez sur **Ajouter un utilisateur**.
+2. Saisissez son **Nom d’utilisateur** (2 à 32 caractères : a–z, 0–9, `.`, `_`, `-` ; il ne pourra plus être changé), son **Nom affiché** (ce que les autres voient sur ses commentaires et ses messages) et un **Mot de passe** (au moins 10 caractères). Communiquez-lui vous-même le mot de passe.
+3. Choisissez son **Rôle** :
+   - **Admin** : tout ce que vous pouvez faire, y compris cette page. Ne l’accordez qu’à une personne à qui vous confiez toute l’app.
+   - **Membre** : seulement ce que vous lui donnez, et un espace de travail à lui.
+   - **Lecteur** : accès en lecture seule à ce que vous lui donnez ; ni projets ni agents.
+4. Sous **Capacités**, cochez ce qu’elle peut faire. Un rôle remplit ses choix habituels, que vous pouvez modifier :
+   - **Créer des projets** : créer de nouveaux projets dans son espace de travail.
+   - **Utiliser des agents en bac à sable** : démarrer des sessions avec l’agent propre à l’app (voir [Ce que peuvent faire leurs agents](#what-their-agents-can-do)).
+   - **Exécuter des commandes en bac à sable** : laisser cet agent exécuter des commandes shell, en vase clos.
+5. Définissez le **Budget IA mensuel (USD)** : le maximum que ses agents peuvent dépenser en un mois ; laissez le champ vide pour ne fixer aucune limite. Un membre commence avec 10 dollars, un lecteur sans rien.
+6. Cliquez sur **Créer l’utilisateur**.
+
+La ligne de chaque compte indique son rôle, ce qu’il a dépensé ce mois-ci par rapport à son budget, sa dernière connexion et le nombre d’éléments qui lui ont été donnés. Son menu **Plus** (⋯) propose **Modifier le rôle et les capacités**, **Gérer les droits d’accès**, **Réinitialiser le mot de passe** (un nouveau mot de passe pour la personne ; elle est déconnectée partout), **Désactiver le compte** (ou **Activer le compte** ; la personne ne peut pas se connecter tant qu’il est désactivé) et **Supprimer l’utilisateur** (le compte, ses connexions et ses droits disparaissent ; les projets et les fichiers restent).
+
+### Leur donner quelque chose à ouvrir
+
+Un nouveau compte ne voit encore rien. Donnez-lui des éléments, chacun avec un niveau : **Affichage** (le lire), **Commenter**, **Modifier** ou **Gérer** (changer aussi les personnes avec qui il est partagé).
+
+- **Un projet, une page, un fichier ou un dossier** : dans sa boîte de dialogue **Part**, **Comptes Hydor** (voir [Donner l’accès à un compte Hydor](/guide/projects#give-a-hydor-account-access) et, pour un fichier ou un dossier, [Partager un fichier ou un dossier](/guide/files-git#share-a-file-or-a-folder)).
+- **Une session à vous (ou à un administrateur)** : dans la boîte de dialogue de partage de la session, **Partager avec des utilisateurs Hydor** permet à un compte de suivre la conversation pendant qu’elle se déroule (**Voir en direct**). Cette personne peut seulement regarder : personne d’autre que vous n’écrit dans vos sessions. Elle ne peut discuter dans une session que s’il s’agit de la session Custom propre à un compte, ou d’une session que ce compte a partagée avec elle (**Collaborer / discuter**) ; ses messages portent son nom.
+- **Tout ce que possède un compte** : **Gérer les droits d’accès** dans le menu du compte les liste, et en ajoute un via le **Type de ressource** (**Projet**, **Page**, **Fichier**, **Dossier** ou **Session**), l’identifiant ou le chemin, et le **Niveau d’autorisation**. Les Apps sont réservées aux administrateurs : un compte ne peut jamais en ouvrir ni en exécuter une.
+
+Un admin voit tout et n’a besoin d’aucun droit.
+
+### Comment ils se connectent
+
+Dès qu’un compte existe, la page de connexion comporte un champ **Nom d’utilisateur**. La personne saisit son nom d’utilisateur et son mot de passe. Vous pouvez toujours vous connecter avec votre seul mot de passe, en laissant ce champ vide (il indique « leave blank for owner ») ; tant qu’aucun compte n’existe, un lien **Se connecter avec un nom d’utilisateur** sous le mot de passe affiche le champ. Après dix mots de passe erronés, une adresse est mise en pause, comme pour le vôtre (voir [Accéder à l’app depuis un autre appareil](/guide/devices#reach-the-app-from-another-device)).
+
+### Ce qu’ils voient
+
+Une personne qui n’est pas admin trouve une app plus restreinte : les projets, pages, fichiers, dossiers et sessions qu’on lui a donnés, et son propre espace de travail. Elle n’a ni paramètres de l’hôte, ni terminal, ni mémoire, ni clés, ni machines, ni apps à vous ou aux autres, ni affaires d’autrui. [Paramètres](/settings) est sa page **Mon compte** : son nom, son nom d’utilisateur et son rôle, ce qu’elle peut faire (**Ce que vous pouvez faire**), ce qu’elle a dépensé ce mois-ci sur son budget, **Changer le mot de passe** (le sien, avec l’actuel), **Se déconnecter**, et **Apparence** (thème et langue pour son navigateur). Un compte admin voit tout ce que vous voyez.
+
+### Ce que peuvent faire leurs agents
+
+Un compte non admin disposant de **Utiliser des agents en bac à sable** peut démarrer uniquement l’agent propre à Hydor, Custom, enfermé de manière stricte : pas le vôtre, et aucun autre programme.
+
+- Il n’utilise que des modèles qui fonctionnent avec une clé d’API (OpenRouter et similaires), que vous ajoutez dans Paramètres → Modèles, facturés sur le budget mensuel du compte. Vos forfaits Claude, ChatGPT et Grok et les modèles présents sur cet ordinateur sont à vous seul ; sans modèle à clé d’API configuré, son agent ne peut pas démarrer.
+- Il travaille dans le dossier de l’espace de travail de la personne, ou dans un dossier de projet qu’elle peut modifier, et nulle part ailleurs.
+- Il n’a accès à rien de votre mémoire, de vos consignes, de vos outils, de vos apps connectées ou de vos clés.
+- Il n’exécute de commandes que si le compte dispose de **Exécuter des commandes en bac à sable**, et alors sans accès au réseau et sans voir vos fichiers.
+- Ses dépenses sont décomptées du **Budget IA mensuel (USD)** du compte ; quand il est épuisé, son agent s’arrête avec « Monthly AI budget limit reached » jusqu’au mois suivant, ou jusqu’à ce que vous l’augmentiez.
+
+Quand plusieurs personnes utilisent la même session, chaque message indique qui l’a écrit, sous la forme « [Nom] : … », afin que l’agent sache qui le sollicite.
 
 ## Où l’app conserve ses données
 
@@ -309,5 +360,10 @@ Le reste est conservé par l’app et est identique sur tous les appareils : les
 - « Active la reprise des sessions après les limites d’utilisation. »
 - « Réactive les astuces et affiche-les toutes à nouveau depuis le début. »
 - « J’ai oublié le mot de passe que j’utilise sur mon téléphone. Comment en définir un nouveau ? »
+- « Quels comptes y a-t-il sur ce Hydor, et combien chacun a-t-il dépensé ce mois-ci ? »
+- « Passe le budget IA mensuel de Maria à 20 dollars, et autorise-la à exécuter des commandes. »
+- « Donne au compte de Maria un accès en modification à mon projet Thèse, et un accès en affichage au dossier Notes. »
+- « Désactive le compte d’Alex pour l’instant. »
+- « Comment une personne qui a un compte se connecte-t-elle, et que peuvent faire ses agents ? »
 - « Règle les animations sur Calme. » ou « Désactive les animations sur cet appareil. »
 - « Agrandis le texte sur cet appareil. » ou « Mets la taille du texte sur Plus grand. »

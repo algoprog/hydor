@@ -55,6 +55,8 @@ import { texUses } from '../../shared/latex-files.ts';
 import { texCount, totalWords } from '../../shared/latex-count.ts';
 import { TEMPLATE_NEEDS, TEX_TEMPLATES, texFromTemplate, texTemplate } from '../../shared/latex-templates.ts';
 import { HttpError } from '../auth.ts';
+import { requirePathLevel } from '../users/route-policy.ts';
+import { getRequestUser } from '../users/request.ts';
 import { config } from '../config.ts';
 import type { DB } from '../db.ts';
 import { which } from '../documents/tools.ts';
@@ -2209,6 +2211,8 @@ export function texRoutes(app: FastifyInstance, db: DB) {
     }
     // A file's document (opened from Files): typeset in its folder, when that may be read.
     const folder = typeof b.folder === 'string' && b.folder ? path.resolve(b.folder) : undefined;
+    // A non-admin account typesets in a folder only when it may read it.
+    if (folder) requirePathLevel(db, getRequestUser(req), folder, 'view');
     const r = await compileTex(db, doc, { base: typeof b.base === 'string' ? b.base : undefined, folder: folder && texFolderOk(folder) ? folder : undefined, draft: b.draft === true, halt: b.halt === true });
     return forEditor(r);
   });

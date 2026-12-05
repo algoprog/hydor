@@ -24,6 +24,7 @@
 //   GET    /api/shares                            every thing shared alone, with how many people
 //   PUT    /api/projects/sharing                  the name people see the owner's comments under { owner }
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import type { Comment } from '../../shared/comments.ts';
 import { normalizeDoc, withComments, type Doc } from '../../shared/docs.ts';
 import type { InboxItem } from '../../shared/inbox.ts';
@@ -35,11 +36,13 @@ import type { Space } from '../../shared/spaces.ts';
 import { HttpError } from '../auth.ts';
 import { kvGet, kvSet, type DB } from '../db.ts';
 import type { Deps, Feature } from '../features/types.ts';
+import { resolvePath } from '../files.ts';
 import { mediaComments } from '../media/comments.ts';
 import { getMedia, initMedia } from '../media/store.ts';
 import { anchorComments } from '../pages/docs.ts';
 import { pageComments, pageInfo, pageModel } from '../pages/store.ts';
 import { spaceById } from './index.ts';
+import { portalFileRoutes } from './portal-files.ts';
 import { portalMediaRoutes } from './portal-media.ts';
 import { portalRoutes } from './portal.ts';
 
@@ -73,10 +76,13 @@ export function shareTables(db: DB) {
     create table if not exists project_share_versions (page_id text not null, version integer not null, share text not null, kind text not null, at integer not null, primary key (page_id, version));
     create table if not exists project_share_comments (page_id text not null, cid text not null, parent text, share text not null, name text not null, text text not null, at integer not null, primary key (page_id, cid));
   `);
-  // One thing shared alone (its id, and 'page' or 'media'); none: the project in `space` ('' for a thing).
+  // One thing shared alone (its id, and 'page', 'media', 'file' or 'folder'); none: the project in `space` ('' for a thing).
   const cols = (db.prepare('pragma table_info(project_shares)').all() as { name: string }[]).map((c) => c.name);
   if (!cols.includes('item')) db.exec('alter table project_shares add column item text');
   if (!cols.includes('item_kind')) db.exec('alter table project_shares add column item_kind text');
+  if (!cols.includes('anonymous')) db.exec('alter table project_shares add column anonymous integer not null default 0');
+  if (!cols.includes('password_hash')) db.exec('alter table project_shares add column password_hash text');
+  if (!cols.includes('include_files')) db.exec('alter table project_shares add column include_files integer not null default 0');
   db.exec('create index if not exists project_shares_item on project_shares(item)');
   made.add(db);
 }
@@ -95,6 +101,9 @@ interface Row {
   activity: string | null;
   item: string | null;
   item_kind: string | null;
+  anonymous: number;
+  password_hash: string | null;
+  include_files: number;
 }
 
 const hashOf = (token: string) => crypto.createHash('sha256').update(`hydor-share:${token}`).digest('hex');
@@ -112,14 +121,20 @@ function activityOf(s: string | null): ShareActivity | undefined {
   }
 }
 
-const thingOf = (r: Pick<Row, 'item' | 'item_kind'>): ShareThing | undefined => (r.item && (r.item_kind === 'page' || r.item_kind === 'media') ? { kind: r.item_kind, id: r.item } : undefined);
+const thingOf = (r: Pick<Row, 'item' | 'item_kind'>): ShareThing | undefined =>
+  r.item && (r.item_kind === 'page' || r.item_kind === 'media' || r.item_kind === 'file' || r.item_kind === 'folder')
+    ? { kind: r.item_kind, id: r.item }
+    : undefined;
 
 const toShare = (r: Row): ProjectShare => ({
   id: r.id,
   space: r.space,
   ...(thingOf(r) ? { item: thingOf(r) } : {}),
   name: r.name,
-  role: r.role === 'edit' ? 'edit' : 'comment',
+  ...(r.anonymous ? { anonymous: true } : {}),
+  ...(r.password_hash ? { passwordProtected: true } : {}),
+  ...(r.include_files ? { includeFiles: true } : {}),
+  role: r.role === 'edit' ? 'edit' : r.role === 'view' ? 'view' : 'comment',
   createdAt: r.created_at,
   ...(r.expires_at ? { expiresAt: r.expires_at } : {}),
   ...(r.seen_at ? { seenAt: r.seen_at } : {}),
@@ -127,16 +142,87 @@ const toShare = (r: Row): ProjectShare => ({
   ...(r.activity ? { activity: activityOf(r.activity) } : {}),
 });
 
-const cleanName = (v: unknown) =>
+export const cleanName = (v: unknown) =>
   String(v ?? '')
     .replace(/[\u0000-\u001f\u007f]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 60);
 
-function roleOf(v: unknown): ShareRole {
-  if (v === 'comment' || v === 'edit') return v;
-  throw new HttpError(400, `role: "comment" (${SHARE_ROLES.comment}) or "edit" (${SHARE_ROLES.edit})`);
+function roleOf(v: unknown, allowComment = true): ShareRole {
+  if (v === 'view' || v === 'edit') return v;
+  if (v === 'comment' && allowComment) return v;
+  throw new HttpError(
+    400,
+    allowComment
+      ? `role: "view" (${SHARE_ROLES.view}), "comment" (${SHARE_ROLES.comment}) or "edit" (${SHARE_ROLES.edit})`
+      : 'role: "view" or "edit"',
+  );
+}
+
+const LINK_SCRYPT = { N: 16384, r: 8, p: 1, keylen: 64 };
+const HMAC_KEY = 'sharing:hmac';
+const SHARE_KEY_TTL = 7 * DAY;
+
+function hashSharePassword(password: string): string {
+  if (password.length > 512) throw new HttpError(400, 'Password is too long');
+  const salt = crypto.randomBytes(16);
+  const hash = crypto.scryptSync(password, salt, LINK_SCRYPT.keylen, { N: LINK_SCRYPT.N, r: LINK_SCRYPT.r, p: LINK_SCRYPT.p });
+  return `scrypt$${LINK_SCRYPT.N}$${LINK_SCRYPT.r}$${LINK_SCRYPT.p}$${salt.toString('base64')}$${hash.toString('base64')}`;
+}
+
+export async function verifySharePassword(db: DB, shareId: string, password: string): Promise<boolean> {
+  if (typeof password !== 'string' || !password || password.length > 512) return false;
+  const row = db.prepare('select password_hash from project_shares where id = ? and stopped_at is null').get(shareId) as { password_hash: string | null } | undefined;
+  const stored = row?.password_hash;
+  if (!stored) return false;
+  const parts = stored.split('$');
+  if (parts.length !== 6 || parts[0] !== 'scrypt') return false;
+  const N = Number(parts[1]);
+  const r = Number(parts[2]);
+  const p = Number(parts[3]);
+  const salt = Buffer.from(parts[4], 'base64');
+  const want = Buffer.from(parts[5], 'base64');
+  if (!Number.isFinite(N) || !Number.isFinite(r) || !Number.isFinite(p) || !salt.length || !want.length) return false;
+  const derived = await new Promise<Buffer>((resolve, reject) => {
+    crypto.scrypt(password, salt, want.length, { N, r, p, maxmem: 64 * 1024 * 1024 }, (err, key) => (err ? reject(err) : resolve(key)));
+  });
+  return derived.length === want.length && crypto.timingSafeEqual(derived, want);
+}
+
+function hmacSecret(db: DB): Buffer {
+  const saved = kvGet(db, HMAC_KEY);
+  if (saved) {
+    const buf = Buffer.from(saved, 'base64');
+    if (buf.length >= 32) return buf;
+  }
+  const fresh = crypto.randomBytes(32);
+  kvSet(db, HMAC_KEY, fresh.toString('base64'));
+  return fresh;
+}
+
+export function signShareKey(db: DB, shareId: string): string {
+  const row = db.prepare('select password_hash from project_shares where id = ? and stopped_at is null').get(shareId) as { password_hash: string | null } | undefined;
+  if (!row?.password_hash) return '';
+  const exp = String(Date.now() + SHARE_KEY_TTL);
+  const mac = crypto.createHmac('sha256', hmacSecret(db)).update(`unlock:${shareId}:${row.password_hash}:${exp}`).digest('base64url');
+  return `${exp}.${mac}`;
+}
+
+export function verifyShareKey(db: DB, shareId: string, key: string | undefined): boolean {
+  if (!key || typeof key !== 'string' || key.length > 200) return false;
+  const dot = key.indexOf('.');
+  if (dot <= 0) return false;
+  const expStr = key.slice(0, dot);
+  const sig = key.slice(dot + 1);
+  const exp = Number(expStr);
+  if (!Number.isFinite(exp) || exp <= Date.now()) return false;
+  const row = db.prepare('select password_hash from project_shares where id = ? and stopped_at is null').get(shareId) as { password_hash: string | null } | undefined;
+  if (!row?.password_hash) return false;
+  const want = crypto.createHmac('sha256', hmacSecret(db)).update(`unlock:${shareId}:${row.password_hash}:${expStr}`).digest('base64url');
+  const sb = Buffer.from(sig);
+  const wb = Buffer.from(want);
+  return sb.length === wb.length && crypto.timingSafeEqual(sb, wb);
 }
 
 /** Until when a link works, from days given now: a number of days (at most a year), or null for until it is stopped. */
@@ -163,6 +249,19 @@ function stopGoneThings(db: DB) {
   try {
     initMedia(db);
     db.prepare("update project_shares set stopped_at = ? where stopped_at is null and item_kind = 'media' and item not in (select id from media)").run(now);
+  } catch {}
+  try {
+    const fileRows = db.prepare("select id, item, item_kind from project_shares where stopped_at is null and item_kind in ('file', 'folder')").all() as { id: string; item: string | null; item_kind: string }[];
+    for (const r of fileRows) {
+      let ok = false;
+      try {
+        if (r.item) {
+          const st = fs.statSync(r.item);
+          ok = r.item_kind === 'folder' ? st.isDirectory() : st.isFile();
+        }
+      } catch {}
+      if (!ok) db.prepare('update project_shares set stopped_at = ? where id = ?').run(now, r.id);
+    }
   } catch {}
 }
 
@@ -193,9 +292,17 @@ function mustIn(db: DB, sc: ShareScope, id: string): Row {
 export function createLink(db: DB, sc: ShareScope, b: Record<string, unknown>): { share: ProjectShare; token: string } {
   shareTables(db);
   sweep(db);
-  const name = cleanName(b.name);
+  const isFileOrFolder = 'thing' in sc && (sc.thing.kind === 'file' || sc.thing.kind === 'folder');
+  const anonymous = b.anonymous === true;
+  const name = cleanName(b.name) || (anonymous ? 'Anyone with the link' : '');
   if (!name) throw new HttpError(400, 'Who is it for? Give their name');
-  const role = roleOf(b.role ?? 'comment');
+  const role = roleOf(b.role ?? (isFileOrFolder ? 'view' : 'comment'), !isFileOrFolder);
+  const includeFiles = 'space' in sc && b.includeFiles === true ? 1 : 0;
+  let passwordHash: string | null = null;
+  if (b.password !== undefined && b.password !== null && b.password !== '') {
+    if (typeof b.password !== 'string') throw new HttpError(400, 'Invalid password');
+    passwordHash = hashSharePassword(b.password);
+  }
   const now = Date.now();
   const expires = expiryOf(b.days === undefined ? 30 : b.days, now);
   const w = where(sc);
@@ -204,7 +311,9 @@ export function createLink(db: DB, sc: ShareScope, b: Record<string, unknown>): 
   const token = newToken();
   let id = `ps${crypto.randomBytes(4).toString('hex')}`;
   while (db.prepare('select 1 from project_shares where id = ?').get(id)) id = `ps${crypto.randomBytes(4).toString('hex')}`;
-  db.prepare('insert into project_shares (id, space, name, role, hash, created_at, expires_at, views, item, item_kind) values (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)').run(
+  db.prepare(
+    'insert into project_shares (id, space, name, role, hash, created_at, expires_at, views, item, item_kind, anonymous, password_hash, include_files) values (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)',
+  ).run(
     id,
     'space' in sc ? sc.space : '',
     name,
@@ -214,6 +323,9 @@ export function createLink(db: DB, sc: ShareScope, b: Record<string, unknown>): 
     expires,
     'thing' in sc ? sc.thing.id : null,
     'thing' in sc ? sc.thing.kind : null,
+    anonymous ? 1 : 0,
+    passwordHash,
+    includeFiles,
   );
   return { share: toShare(mustIn(db, sc, id)), token };
 }
@@ -224,11 +336,28 @@ export const createShare = (db: DB, space: Space, b: Record<string, unknown>) =>
 /** Changes what someone may do, until when (days from now), or their name; their link stays the same. */
 export function updateLink(db: DB, sc: ShareScope, id: string, b: Record<string, unknown>): ProjectShare {
   const r = mustIn(db, sc, id);
-  const name = b.name === undefined ? r.name : cleanName(b.name);
+  const isFileOrFolder = 'thing' in sc && (sc.thing.kind === 'file' || sc.thing.kind === 'folder');
+  const anonymous = b.anonymous === undefined ? r.anonymous : b.anonymous === true ? 1 : 0;
+  const name = b.name === undefined ? r.name : cleanName(b.name) || (anonymous ? 'Anyone with the link' : '');
   if (!name) throw new HttpError(400, 'Give their name');
-  const role = b.role === undefined ? r.role : roleOf(b.role);
+  const role = b.role === undefined ? r.role : roleOf(b.role, !isFileOrFolder);
   const expires = b.days === undefined ? r.expires_at : expiryOf(b.days, Date.now());
-  db.prepare('update project_shares set name = ?, role = ?, expires_at = ? where id = ?').run(name, role, expires, id);
+  const includeFiles = 'space' in sc && b.includeFiles !== undefined ? (b.includeFiles === true ? 1 : 0) : r.include_files;
+  let passwordHash = r.password_hash;
+  if (b.password !== undefined) {
+    if (b.password === null || b.password === '') passwordHash = null;
+    else if (typeof b.password === 'string') passwordHash = hashSharePassword(b.password);
+    else throw new HttpError(400, 'Invalid password');
+  }
+  db.prepare('update project_shares set name = ?, role = ?, expires_at = ?, anonymous = ?, password_hash = ?, include_files = ? where id = ?').run(
+    name,
+    role,
+    expires,
+    anonymous,
+    passwordHash,
+    includeFiles,
+    id,
+  );
   return toShare(mustIn(db, sc, id));
 }
 export const updateShare = (db: DB, space: Space, id: string, b: Record<string, unknown>) => updateLink(db, { space: space.id }, id, b);
@@ -265,7 +394,12 @@ export function sharedThings(db: DB): (ShareThing & { people: number })[] {
 }
 
 /** What a link opens, as its person may see it. */
-export type Opened = { share: ProjectShare; space: Space } | { share: ProjectShare; page: PageInfo } | { share: ProjectShare; media: MediaItem };
+export type Opened =
+  | { share: ProjectShare; space: Space }
+  | { share: ProjectShare; page: PageInfo }
+  | { share: ProjectShare; media: MediaItem }
+  | { share: ProjectShare; file: { path: string } }
+  | { share: ProjectShare; folder: { path: string } };
 
 /** The person a link is for, with what it opens; `gone` says why a link that worked once no longer does; null: no link at all. */
 export function openShare(db: DB, token: string): Opened | { gone: string } | null {
@@ -284,6 +418,24 @@ export function openShare(db: DB, token: string): Opened | { gone: string } | nu
   if (thing?.kind === 'media') {
     const media = getMedia(db, thing.id);
     return media ? { share: toShare(r), media } : { gone: 'This is no longer shared: it was deleted.' };
+  }
+  if (thing?.kind === 'file') {
+    try {
+      const real = fs.realpathSync(thing.id);
+      const st = fs.statSync(real);
+      return st.isFile() ? { share: toShare(r), file: { path: real } } : { gone: 'This is no longer shared: it was deleted.' };
+    } catch {
+      return { gone: 'This is no longer shared: it was deleted.' };
+    }
+  }
+  if (thing?.kind === 'folder') {
+    try {
+      const real = fs.realpathSync(thing.id);
+      const st = fs.statSync(real);
+      return st.isDirectory() ? { share: toShare(r), folder: { path: real } } : { gone: 'This is no longer shared: it was deleted.' };
+    } catch {
+      return { gone: 'This is no longer shared: it was deleted.' };
+    }
   }
   if (r.item) return { gone: 'This link was turned off.' };
   const space = spaceById(db, r.space);
@@ -703,6 +855,98 @@ function routes(d: Deps) {
     });
   }
   app.get('/api/shares', async () => ({ things: sharedThings(db) }));
+
+  // Arbitrary files and folders shared alone: /api/files/shares?path=..., /api/files/shares/:share
+  const fileScopeForCreate = (rawPath: unknown, rawKind: unknown): { thing: ShareThing } => {
+    const pStr = String(rawPath ?? '').trim();
+    if (!pStr) throw new HttpError(400, 'path is required');
+    const resolved = resolvePath(pStr);
+    let real: string;
+    let st: fs.Stats;
+    try {
+      real = fs.realpathSync(resolved);
+      st = fs.statSync(real);
+    } catch {
+      throw new HttpError(404, 'File or folder not found');
+    }
+    if (rawKind === 'file') {
+      if (!st.isFile()) throw new HttpError(400, 'That is not a file');
+      return { thing: { kind: 'file', id: real } };
+    }
+    if (rawKind === 'folder') {
+      if (!st.isDirectory()) throw new HttpError(400, 'That is not a folder');
+      return { thing: { kind: 'folder', id: real } };
+    }
+    if (rawKind !== undefined) throw new HttpError(400, 'kind must be "file" or "folder"');
+    if (st.isDirectory()) return { thing: { kind: 'folder', id: real } };
+    if (st.isFile()) return { thing: { kind: 'file', id: real } };
+    throw new HttpError(400, 'Only files and folders can be shared');
+  };
+  const fileScopeForList = (rawPath: unknown, rawKind: unknown): { thing: ShareThing } => {
+    const pStr = String(rawPath ?? '').trim();
+    if (!pStr) throw new HttpError(400, 'path is required');
+    const resolved = resolvePath(pStr);
+    let real = resolved;
+    try {
+      real = fs.realpathSync(resolved);
+    } catch {}
+    if (rawKind === 'file' || rawKind === 'folder') return { thing: { kind: rawKind, id: real } };
+    try {
+      const st = fs.statSync(real);
+      if (st.isDirectory()) return { thing: { kind: 'folder', id: real } };
+      if (st.isFile()) return { thing: { kind: 'file', id: real } };
+    } catch {}
+    const existing = db.prepare("select item, item_kind from project_shares where item = ? and item_kind in ('file', 'folder') and stopped_at is null limit 1").get(real) as { item: string; item_kind: 'file' | 'folder' } | undefined;
+    if (existing) return { thing: { kind: existing.item_kind, id: existing.item } };
+    return { thing: { kind: 'file', id: real } };
+  };
+  const fileScopeForShare = (shareId: string, rawPath?: unknown): { thing: ShareThing } => {
+    const row = db.prepare("select item, item_kind from project_shares where id = ? and item_kind in ('file', 'folder') and stopped_at is null").get(shareId) as { item: string; item_kind: 'file' | 'folder' } | undefined;
+    if (!row) throw new HttpError(404, 'That person no longer has this shared with them');
+    if (rawPath !== undefined && String(rawPath).trim()) {
+      const resolved = resolvePath(String(rawPath));
+      let real = resolved;
+      try {
+        real = fs.realpathSync(resolved);
+      } catch {}
+      if (real !== row.item && resolved !== row.item) throw new HttpError(404, 'That person no longer has this shared with them');
+    }
+    return { thing: { kind: row.item_kind, id: row.item } };
+  };
+  app.get('/api/files/shares', async (req) => {
+    const q = req.query as Record<string, string | undefined>;
+    return { shares: listShares(db, fileScopeForList(q.path, q.kind)), owner: ownerName(db) };
+  });
+  app.post('/api/files/shares', async (req) => {
+    const b = body(req);
+    const q = req.query as Record<string, string | undefined>;
+    const sc = fileScopeForCreate(b.path ?? q.path, b.kind ?? q.kind);
+    const out = createLink(db, sc, b);
+    told(sc);
+    return out;
+  });
+  app.patch('/api/files/shares/:share', async (req) => {
+    const q = req.query as Record<string, string | undefined>;
+    const sc = fileScopeForShare(sid(req), q.path);
+    const share = updateLink(db, sc, sid(req), body(req));
+    told(sc);
+    return { share };
+  });
+  app.post('/api/files/shares/:share/link', async (req) => {
+    const q = req.query as Record<string, string | undefined>;
+    const sc = fileScopeForShare(sid(req), q.path);
+    const out = remakeLink(db, sc, sid(req));
+    told(sc);
+    return out;
+  });
+  app.delete('/api/files/shares/:share', async (req) => {
+    const q = req.query as Record<string, string | undefined>;
+    const sc = fileScopeForShare(sid(req), q.path);
+    stopLink(db, sc, sid(req));
+    told(sc);
+    return { ok: true };
+  });
+
   app.put('/api/projects/sharing', async (req) => {
     const name = cleanName(body(req).owner);
     if (name) kvSet(db, OWNER_KEY, name);
@@ -739,6 +983,7 @@ export const sharing: Feature = {
   id: 'sharing',
   routes(d) {
     routes(d);
+    portalFileRoutes(d);
     portalRoutes(d);
     portalMediaRoutes(d);
   },

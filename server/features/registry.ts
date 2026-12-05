@@ -11,6 +11,18 @@ import type { Deps, Feature, GivenAdditions, RunCtx, RunTool, SpawnInfo, ToolGui
 let list: Feature[] = [];
 let deps: Deps | null = null;
 
+/**
+ * Set by the session manager: whether a session is a non-admin's (the owner's memory and capabilities learn nothing from it
+ * and add nothing to its messages), and a check every message passes first (the account's monthly budget; it throws to refuse).
+ */
+let isolatedKey: (key: string) => boolean = () => false;
+let sendGuard: ((key: string) => void) | undefined;
+export const isolatedSession = (key: string) => isolatedKey(key);
+export function setSessionGuards(g: { isolated: (key: string) => boolean; beforeSend?: (key: string) => void }) {
+  isolatedKey = g.isolated;
+  sendGuard = g.beforeSend;
+}
+
 const warn = (f: Feature, what: string, e: unknown) => console.error(`[${f.id}] ${what}: ${(e as Error)?.message ?? e}`);
 
 /** Registers the capabilities and their routes (before the server listens). */
@@ -243,7 +255,8 @@ export async function featureContext(s: { key: string; cwd: string; extra: Sessi
 
 /** A turn ended: each capability does its work in the background. */
 export function turnEnded(t: TurnInfo) {
-  if (!deps) return;
+  // Memory, the wiki, findings, automations and assistants are the owner's: they do not learn from a non-admin's session.
+  if (!deps || isolatedKey(t.key)) return;
   for (const f of list) if (f.turnEnd) Promise.resolve().then(() => f.turnEnd!(t, deps!)).catch((e) => warn(f, 'turnEnd', e));
 }
 
@@ -274,6 +287,7 @@ export function inboxItems(): InboxItem[] {
 
 /** Throws (an HttpError) when a capability refuses the message, e.g. a spending cap was reached. */
 export async function beforeSend(key: string) {
+  sendGuard?.(key);
   if (!deps) return;
   for (const f of list) await f.beforeSend?.(key, deps);
 }
@@ -283,7 +297,7 @@ export async function beforeSend(key: string) {
  * sends (runs ended, the goal loop), only what the person did meanwhile (beforeMessage): nothing about its words.
  */
 export async function messageNotes(key: string, text = ''): Promise<string> {
-  if (!deps) return '';
+  if (!deps || isolatedKey(key)) return '';
   const parts: string[] = [];
   for (const f of list) {
     try {

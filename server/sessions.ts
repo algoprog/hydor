@@ -16,6 +16,9 @@ import { CodexLive, codexEnv, CODEX_MODES, codexSpec } from './agents/codex.ts';
 import { ClaudeControl, claudeFamily, claudeUsage, CodexControl, limitHolds, mergeCodexSnapshot, pastItsReset } from './agents/control.ts';
 import type { ApprovalAnswer, ImageInput, LiveAdapter, LiveConfig, ModelCall } from './agents/live.ts';
 import { HttpError } from './auth.ts';
+import { isIsolatedKey, isolatedModelChoice, isolationEnv, isolationPolicyOf, type IsolatedSessionPolicy } from './users/agent-isolation.ts';
+import { checkUserBudget, getSessionOwner, getUser as getHydorUser, recordUserSpend, setSessionOwner } from './users/store.ts';
+import { spending } from './budget/spend.ts';
 import { config, paths } from './config.ts';
 import type { DB } from './db.ts';
 import { kvGet, kvSet } from './db.ts';
@@ -38,7 +41,7 @@ import { folderAtStart } from './sidebar/folders.ts';
 import { allSpaces, spaceById } from './spaces/index.ts';
 import { checkpoint, createWorktree, removeWorktree, restoreCheckpoint, worktreeState } from './worktrees.ts';
 import { pageServerUrl, runToken } from './mcp.ts';
-import { beforeSend, featureDeps, messageNotes, runTools, spawnAdditions, turnEnded } from './features/registry.ts';
+import { beforeSend, featureDeps, isolatedSession, messageNotes, runTools, setSessionGuards, spawnAdditions, turnEnded } from './features/registry.ts';
 import { addNote, dropNotes } from './notes.ts';
 import { parseExtra, sessionExtra, setSessionExtra } from './sessionExtra.ts';
 import type { SessionExtra } from '../shared/features.ts';
@@ -260,7 +263,12 @@ export interface CreateOpts {
   person?: boolean;
   /** A Hydor subagent: another session's agent started it for part of its work (server/children). */
   subagent?: boolean;
+  /** A non-admin account's session (server/users/agent-isolation.ts): Custom only, strict sandbox, none of the owner's context. */
+  isolatedUser?: IsolatedSessionPolicy;
 }
+
+/** What the capabilities add to an agent: nothing (a non-admin's session gets none of the owner's memory, profile, tools or keys). */
+const emptyAdditions = () => ({ instructions: [] as string[], notes: [] as string[], mcpServers: {}, env: {}, args: [] as string[], skillRoots: [] as string[], disallowedTools: [] as string[], allowedTools: [] as string[], strictMcp: false, codexConfig: {}, builtinTools: null });
 
 /**
  * Why Antigravity CLI does not run a session that starts by itself. Google's terms let other apps run it in a session and as a
@@ -300,6 +308,8 @@ function withFiles(text: string, files: string[]): string {
  */
 async function withNotes(key: string, text: string, said: string | null = text, first = ''): Promise<string> {
   if (text.trimStart().startsWith('/')) return text;
+  // A non-admin's session hears nothing of the owner's memory, profile or capabilities.
+  if (isolatedSession(key)) return text;
   const notes = [first, said === null ? '' : await messageNotes(key, said)].filter((t) => t.trim()).join('\n\n');
   return notes ? `<system-reminder>\n${notes}\n</system-reminder>\n\n${text}` : text;
 }
@@ -515,6 +525,9 @@ export class SessionManager extends EventEmitter {
   ) {
     super();
     this.subCounts = countSubagents(db);
+    // A non-admin's session: the owner's capabilities neither add to its messages nor learn from its turns, and each message
+    // (also each queued one) first has its account's spend up to date and its monthly budget checked.
+    setSessionGuards({ isolated: (key) => this.isIsolated(key), beforeSend: (key) => this.guardBudget(key) });
     indexer.on('updated', ({ keys, removed }: { keys: string[]; removed: string[] }) => {
       for (const k of keys) this.pendingSummaries.add(k);
       // A subagent's transcript the page opened before the index had it is followed from where the index found it.
@@ -935,7 +948,7 @@ export class SessionManager extends EventEmitter {
         // notice while its account is at the limit is that quick: the request is refused at once.
         if (ended !== undefined && (st === 'idle' || st === 'error')) {
           const t = { key: s.key, agent: s.agent, cwd: s.cwd, status: st, startedAt: ended, endedAt: now, external: false };
-          setTimeout(() => turnEnded(t), 1500);
+          setTimeout(() => turnEnded(t), 1500), setTimeout(() => this.chargeOwner(s.key, true), 2500);
           setTimeout(() => this.keepEnding(s.key, s.agent, st, now, s.live?.error), 2000);
           const hit = this.limitHits.delete(s.key);
           if (hit) this.limitEnds.set(s.key, now);
@@ -991,7 +1004,7 @@ export class SessionManager extends EventEmitter {
       // The capabilities hear of every ended turn (memory notes, spending, automations), once its last lines are in.
       if ((st === 'idle' || st === 'error') && busy(prev.status)) {
         const t = { key: s.key, agent: s.agent, cwd: s.cwd, status: st, startedAt: prev.turnStart, endedAt: now, external: !!s.external };
-        setTimeout(() => turnEnded(t), 1500);
+        setTimeout(() => turnEnded(t), 1500), setTimeout(() => this.chargeOwner(s.key, true), 2500);
         // How it ended, for the start page's "While you were away", once its last lines are in too.
         setTimeout(() => this.keepEnding(s.key, s.agent, st, now, s.live?.error), 2000);
       }
@@ -1847,9 +1860,12 @@ export class SessionManager extends EventEmitter {
   private async spawn(
     agent: Agent,
     cwd: string,
-    opts: { sessionId?: string; threadId?: string; resume?: boolean; forkFrom?: string; forkAt?: string; model?: string; effort?: string; mode?: string; account?: string; acpAgent?: string; extra?: SessionExtra; prompt?: string; subscriptionOnly?: boolean },
+    opts: { sessionId?: string; threadId?: string; resume?: boolean; forkFrom?: string; forkAt?: string; model?: string; effort?: string; mode?: string; account?: string; acpAgent?: string; extra?: SessionExtra; prompt?: string; subscriptionOnly?: boolean; isolatedUser?: IsolatedSessionPolicy },
   ): Promise<Live> {
     if (!fs.existsSync(cwd) || !fs.statSync(cwd).isDirectory()) throw new HttpError(400, `Folder not found: ${cwd}`);
+    // A non-admin's session never runs under another agent (a resume or a hand-off cannot take it out of the sandbox).
+    const sid = opts.sessionId ?? opts.threadId;
+    if (sid && this.isIsolated(`${agent}:${sid}`) && !(agent === 'acp' && acpAgent(this.db, opts.acpAgent).id === CONSOLE_ID)) throw new HttpError(403, 'Non-admin accounts can only use the sandboxed Custom agent');
     if (agent === 'acp') return this.spawnAcp(cwd, opts);
     // An added account: the agent's CLI uses that account's folder (sign-in, history).
     const acct = accountEnv(this.db, agent, opts.account);
@@ -1940,8 +1956,10 @@ export class SessionManager extends EventEmitter {
   }
 
   /** An ACP agent (Gemini CLI, OpenCode…): its own command, driven over the Agent Client Protocol. */
-  private async spawnAcp(cwd: string, opts: { sessionId?: string; resume?: boolean; model?: string; effort?: string; mode?: string; account?: string; acpAgent?: string; extra?: SessionExtra; prompt?: string }): Promise<Live> {
+  private async spawnAcp(cwd: string, opts: { sessionId?: string; resume?: boolean; model?: string; effort?: string; mode?: string; account?: string; acpAgent?: string; extra?: SessionExtra; prompt?: string; isolatedUser?: IsolatedSessionPolicy }): Promise<Live> {
     const def = acpAgent(this.db, opts.acpAgent);
+    // A non-admin's Custom session: started so, or (after a restart) known by its owner.
+    const policy = def.id === CONSOLE_ID ? (opts.isolatedUser ?? this.isolationOf(opts.sessionId ? `acp:${opts.sessionId}` : '')) : undefined;
     const env = { ...agentBaseEnv(), ...(def.env ?? {}) };
     // Grok Build and Antigravity CLI are the ACP agents with accounts. An added Grok account is its own GROK_HOME (sign-in
     // and sessions), and the session resumes as it, also after a restart of the app (the run's options keep it).
@@ -1958,8 +1976,9 @@ export class SessionManager extends EventEmitter {
     const runId = crypto.randomBytes(6).toString('hex');
     // Console asks the app to get its model ready (start a vLLM server) at this run's own address.
     if (def.id === CONSOLE_ID) env.HYDOR_RUNTIME = `http://127.0.0.1:${config.port}/agent/run/${runToken(runId)}`;
-    const add = await spawnAdditions({ agent: 'acp', acpAgent: def.id, key: `acp:${id}`, cwd, runId, resume: !!opts.resume, extra: opts.extra ?? sessionExtra(this.db, `acp:${id}`), prompt: opts.prompt, model: opts.model, path: env.PATH });
+    const add = policy?.stripOwnerContext ? emptyAdditions() : await spawnAdditions({ agent: 'acp', acpAgent: def.id, key: `acp:${id}`, cwd, runId, resume: !!opts.resume, extra: opts.extra ?? sessionExtra(this.db, `acp:${id}`), prompt: opts.prompt, model: opts.model, path: env.PATH });
     Object.assign(env, add.env, acpEnvFor(def.command, env));
+    if (policy) Object.assign(env, isolationEnv(policy));
     if (acct === 'antigravity') add.instructions.push(CALL_TOOL_NOTE);
     const o = { cwd, id, def, acpSession: opts.resume ? acpSessionOf(transcript) : undefined, transcript, mode: opts.mode, model: opts.model, effort: opts.effort, account, pageServer: pageServerUrl(runId), add };
     const meta: RunMeta = { runId, agent: 'acp', key: `acp:${id}`, createdAt: Date.now(), cwd, opts: o };
@@ -2043,6 +2062,9 @@ export class SessionManager extends EventEmitter {
   }
 
   async create(o: CreateOpts): Promise<string> {
+    if (o.isolatedUser && !(o.agent === 'acp' && o.acpAgent === CONSOLE_ID)) throw new HttpError(403, 'Non-admin accounts can only use the sandboxed Custom agent');
+    // A non-admin's session runs on an API-key model only (priced and in its budget): the one asked for, else the first there is.
+    if (o.isolatedUser) o = { ...o, model: isolatedModelChoice(featureDeps().models.agentModels(), o.model) };
     // Automatic: no model of its own, so its agent's tier decides, else the tiers do (below).
     const wantAuto = o.model === AUTO_MODEL;
     if (wantAuto) o = { ...o, model: undefined };
@@ -2119,7 +2141,7 @@ export class SessionManager extends EventEmitter {
     const parentKey = typeof o.extra?.parent === 'string' && o.extra.parent ? o.extra.parent : undefined;
     const inherited = parentKey ? this.subagentModeFor(parentKey, o.agent, o.acpAgent, o.extra?.assistant) : undefined;
     let mode = inherited ?? (o.mode || (o.agent === 'claude' ? 'default' : o.agent === 'codex' ? 'auto' : undefined));
-    const l = await this.spawn(o.agent, cwd, { model: o.model || undefined, effort: o.effort || undefined, mode, account, acpAgent: o.acpAgent, extra: o.extra, prompt: (splitHandoff(o.prompt ?? '')?.request ?? o.prompt)?.slice(0, 2000) });
+    const l = await this.spawn(o.agent, cwd, { model: o.model || undefined, effort: o.effort || undefined, mode, account, acpAgent: o.acpAgent, extra: o.extra, isolatedUser: o.isolatedUser, prompt: (splitHandoff(o.prompt ?? '')?.request ?? o.prompt)?.slice(0, 2000) });
     const now = Date.now();
     this.db
       .prepare(
@@ -2187,6 +2209,49 @@ export class SessionManager extends EventEmitter {
   }
 
   // ---- worktrees and rewinding ---------------------------------------------------------------
+
+  /**
+   * The policy a non-admin owner's Custom session runs under; none for admins' and the app owner's own. A session with an
+   * owner whose account is gone still runs under it (strict, no commands): never the other way.
+   */
+  private isolationOf(key: string): IsolatedSessionPolicy | undefined {
+    return isolationPolicyOf(this.db, key);
+  }
+
+  /** Whether a session is a non-admin's; when that cannot be told, it counts as one (nothing of the owner's reaches it). */
+  private isIsolated(key: string): boolean {
+    return isIsolatedKey(this.db, key);
+  }
+
+  /**
+   * A turn of a non-admin's session ended, or a message is about to go: what the session cost beyond what was charged
+   * before goes on the owner's monthly spend. `user-charged:<key>` is the highest total charged so far: it only rises, so a
+   * restart or a rewind (the total falling back) never charges the same cost twice, nor a negative amount.
+   */
+  private chargeOwner(key: string, turnEnded = false) {
+    try {
+      const owner = getSessionOwner(this.db, key);
+      const u = owner ? getHydorUser(this.db, owner) : null;
+      if (!u || u.role === 'admin') return;
+      const cost = spending(this.db, key).spentUsd;
+      const done = Number(kvGet(this.db, `user-charged:${key}`) ?? 0) || 0;
+      const delta = Number.isFinite(cost) && cost > done ? cost - done : 0;
+      if (delta > 0 || turnEnded) recordUserSpend(this.db, u.id, delta, turnEnded ? 1 : 0);
+      if (delta > 0) kvSet(this.db, `user-charged:${key}`, String(cost));
+    } catch (e) {
+      console.warn(`[users] could not record spend for ${key}: ${(e as Error).message}`);
+    }
+  }
+
+  /** Before a message of a non-admin's session goes (the first, or the next of a queue): its spend is brought up to date, and a used-up monthly budget refuses it (402). */
+  private guardBudget(key: string) {
+    const owner = getSessionOwner(this.db, key);
+    const u = owner ? getHydorUser(this.db, owner) : null;
+    if (!u || u.role === 'admin') return;
+    this.chargeOwner(key);
+    const b = checkUserBudget(this.db, u);
+    if (!b.ok) throw new HttpError(402, `Monthly AI budget limit reached ($${b.spent.toFixed(2)} of $${(b.limit ?? 0).toFixed(2)})`);
+  }
 
   worktreeOf(key: string): WorktreeInfo | undefined {
     const r = this.db.prepare('select worktree from app_sessions where key = ?').get(key) as { worktree: string | null } | undefined;
@@ -2396,7 +2461,15 @@ export class SessionManager extends EventEmitter {
     } else if (from.agent === 'acp') {
       // Custom: a copy of its transcript and state up to the end of the turn `at` (a prompt's id), then loaded.
       const id = await prepareCustomFork(key, o.at);
-      l = await this.spawn('acp', cwd, { sessionId: id, resume: true, acpAgent: CONSOLE_ID, model: cfg.model, mode: cfg.mode, extra });
+      // A non-admin's session forks into the same sandbox, with the same owner; what was charged for it carries over, so
+      // the history it copies is not charged twice.
+      const isolatedUser = this.isolationOf(key);
+      if (isolatedUser) {
+        setSessionOwner(this.db, `acp:${id}`, isolatedUser.userId);
+        const charged = kvGet(this.db, `user-charged:${key}`);
+        if (charged) kvSet(this.db, `user-charged:acp:${id}`, charged);
+      }
+      l = await this.spawn('acp', cwd, { sessionId: id, resume: true, acpAgent: CONSOLE_ID, model: cfg.model, mode: cfg.mode, extra, isolatedUser });
     } else {
       // The new session's own app-server copies the thread, so it is the one writing to the copy.
       // `at` is the last turn to keep (none: the whole thread).
@@ -4415,6 +4488,9 @@ export class SessionManager extends EventEmitter {
 
   async configure(key: string, cfg: LiveConfig) {
     refuseSubagent(leadsOf(this), key);
+    // A non-admin's session switches only to an API-key model (and what it picks is not the owner's remembered default).
+    const isolated = this.isIsolated(key);
+    if (isolated && cfg.model) isolatedModelChoice(featureDeps().models.agentModels(), cfg.model);
     // A confidential session switches only to another model on this computer.
     checkModelSwitch(this.db, key, cfg.model);
     const l = this.lives.get(key);
@@ -4427,7 +4503,7 @@ export class SessionManager extends EventEmitter {
            effort = case when ? then excluded.effort else effort end, mode = case when ? then excluded.mode else mode end`,
       )
       .run(key, agent, cfg.model ?? null, cfg.effort ?? null, cfg.mode ?? null, Date.now(), Date.now(), cfg.model !== undefined ? 1 : 0, cfg.effort !== undefined ? 1 : 0, cfg.mode !== undefined ? 1 : 0);
-    this.savePrefs(agent, { model: cfg.model ?? undefined, effort: cfg.effort ?? undefined, mode: cfg.mode ?? undefined });
+    if (!isolated) this.savePrefs(agent, { model: cfg.model ?? undefined, effort: cfg.effort ?? undefined, mode: cfg.mode ?? undefined });
     this.queueSummary(key);
     if (cfg.mode) await this.propagateMode(key, cfg.mode);
   }

@@ -9,16 +9,25 @@ import type { FastifyInstance } from 'fastify';
 import { HttpError } from './auth.ts';
 import * as files from './files.ts';
 import { inside, readLink, signLink } from './links.ts';
+import type { DB } from './db.ts';
+import { getRequestUser } from './users/request.ts';
+import { requirePathLevel } from './users/route-policy.ts';
 
 /** How long a page's link lets it load its files. */
 const VIEW_MS = 3600_000;
 
-export function viewRoutes(app: FastifyInstance) {
+export function viewRoutes(app: FastifyInstance, db?: DB) {
   /** An HTML file shown as a page: sandboxed, able to load the files next to it, for an hour. */
   app.post('/api/fs/view-link', async (req) => {
     const p = files.resolvePath(String((req.body as any)?.path ?? ''));
     const st = await fs.promises.stat(p).catch(() => null);
     if (!st?.isFile()) throw new HttpError(404, 'Not found');
+    // The link opens the whole folder, so a non-admin account needs to be able to read it (and the file).
+    if (db) {
+      const user = getRequestUser(req);
+      requirePathLevel(db, user, p, 'view');
+      requirePathLevel(db, user, path.dirname(p), 'view');
+    }
     return { url: `/view/${signLink({ d: path.dirname(p) }, VIEW_MS)}/${encodeURIComponent(path.basename(p))}` };
   });
   app.get('/view/*', async (req, reply) => {

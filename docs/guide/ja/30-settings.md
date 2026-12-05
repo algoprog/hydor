@@ -79,6 +79,18 @@
 - [**パスワードを変更**](/settings?s=security&find=Change%20password)：変更すると、他のすべてのブラウザがサインアウトされます。デスクトップアプリでは現在のパスワードは不要です。
 - [**このブラウザをサインアウト**](/settings?s=security&find=Sign%20out%20of%20this%20browser)：戻るにはパスワードが必要です。
 
+### ユーザー
+
+[設定 → ユーザー](/settings?s=users)：このHydorを使う人のアカウント、ロール、権限、月間AI予算。詳しくは[外観、言語、アップデート](/guide/app)。
+
+- [**ユーザーを追加**](/settings?s=users&find=Add%20user)：ユーザー名、パスワード、ロールを設定して、誰かのアカウントを作成します。
+- [**ロールと機能を編集**](/settings?s=users&find=Edit%20role%20%26%20capabilities)：その人に許可されている操作です。ロール、プロジェクトの作成、エージェントの使用、コマンドの実行などがあります。
+- [**月間AI予算（USD）**](/settings?s=users&find=Monthly%20AI%20budget%20%28USD%29)：その人のエージェントが1か月に使える上限額です。
+- [**付与を管理**](/settings?s=users&find=Manage%20grants)：その人に付与されたプロジェクト、ページ、ファイル、フォルダ、セッションと、それぞれで許可されている操作です。
+- [**パスワードをリセット**](/settings?s=users&find=Reset%20password)：メンバーのアカウントの新しいパスワードです。すべての場所でサインアウトされます。
+- [**アカウントを無効にする**](/settings?s=users&find=Disable%20account)：アカウントを削除せずに、サインインできないようにします。
+- [**ユーザーを削除**](/settings?s=users&find=Delete%20user)：アカウント、サインイン、付与された権限を削除します。プロジェクトとファイルは残ります。
+
 ### 署名
 
 [設定 → 署名](/settings?s=signatures)：署名するドキュメント用に、一度描いた署名とイニシャルを暗号化して保管します。詳しくは[ページ、ドキュメント、画像](/guide/library)。

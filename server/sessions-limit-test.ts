@@ -87,6 +87,7 @@ function manager(opts: { adapter?: ReturnType<typeof fakeAdapter>; free?: { id: 
     // What watchStatus would otherwise run for real.
     notify: () => {},
     keepEnding: () => {},
+    chargeOwner: () => {},
     heldDone: new Map<string, number>(),
     stillAtWork: () => false,
     runningHelpers: () => new Map(),

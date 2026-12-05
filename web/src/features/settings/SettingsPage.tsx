@@ -4,15 +4,22 @@
 // right under its title; on phones a list, each section on its own page.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSearch } from 'wouter';
-import { Bell, Blocks, Bot, Cable, CalendarClock, ChevronRight, Cpu, GitPullRequest, KeyRound, MessagesSquare, Plug, ScrollText, Server, Signature, SlidersHorizontal, Smartphone, Sparkles, type LucideIcon, UserRound } from 'lucide-react';
+import { Bell, Blocks, Bot, Cable, CalendarClock, ChevronRight, Cpu, GitPullRequest, KeyRound, LogOut, MessagesSquare, Plug, ScrollText, Server, Signature, SlidersHorizontal, Smartphone, Sparkles, type LucideIcon, UserRound, Users } from 'lucide-react';
 import { featureSections } from '../registry';
 import { SECTION_TOPIC } from '@shared/find-catalog';
-import { HeaderSlot } from './kit';
 import type { Agent } from '@shared/types';
 import { go } from '../../lib/nav';
-import { useApp, useUI } from '../../lib/store';
+import { isAdminUser, toast, toastError, useApp, useIsAdmin, useUI } from '../../lib/store';
+import { api, post } from '../../lib/api';
+import { usd } from '../../lib/format';
+import { tr } from '../../i18n/runtime';
+import { UsersSettings } from './UsersSettings';
+import { Group, HeaderSlot, Row, Select, Stack } from './kit';
+import { ThemeMode, ThemePicker } from './Themes';
+import { isLang, LANGS } from '@shared/i18n';
+import { currentLang, setLang } from '../../i18n';
 import { FolderChip } from '../../components/FolderPicker';
-import { cx, useIsMobile } from '../../components/ui';
+import { Badge, Button, cx, inputCls, useIsMobile } from '../../components/ui';
 import { ColumnScroll } from '../layout/ColumnScroll';
 import { NavButton, PageHeader } from '../layout/PageHeader';
 import { SideColumn } from '../layout/SideColumn';
@@ -61,6 +68,7 @@ const GROUPS: { label: string; items: SectionDef[] }[] = [
       { id: 'phone', label: 'Use on your phone', icon: Smartphone, sub: 'Open the app on your own phone, privately with Tailscale, and get its notifications there' },
       { id: 'chat', label: 'Chat apps', icon: MessagesSquare, sub: 'Talk to your agents from Telegram, Discord or Slack: start sessions, send photos, files and voice messages, get their replies, answer what they ask' },
       { id: 'security', label: 'Password', icon: KeyRound, sub: 'The password for browsers and phones, and signing out' },
+      { id: 'users', label: 'Users', icon: Users, sub: 'Accounts, roles, permissions and monthly AI budgets for people using this Hydor' },
       { id: 'signatures', label: 'Signatures', icon: Signature, sub: 'Your signature and initials, drawn once and kept encrypted, for the documents you sign' },
       { id: 'scm', label: 'Source control', icon: GitPullRequest, sub: 'GitHub and Gitea accounts for opening pull requests' },
       { id: 'connect', label: 'Connect other agents', icon: Cable, sub: 'Let agents elsewhere start and steer sessions here, through this app’s MCP server' },
@@ -90,8 +98,11 @@ let all: { label: string; items: SectionDef[] }[] | null = null;
 const groups = () => (all ??= [...GROUPS, { label: 'Capabilities', items: featureSections().map(({ id, label, icon, sub, part }): SectionDef => ({ id, label, icon, sub, part })) }].filter((g) => g.items.length));
 const sections = () => groups().flatMap((g) => g.items);
 export const isSettingsSection = (s: string | null): s is SettingsSection => sections().some((d) => d.id === s);
-/** Every section with its tab, for the search box. */
-export const settingsSections = () => groups().flatMap((g) => g.items.map((d) => ({ id: d.id, label: d.label, sub: d.sub, icon: d.icon, group: g.label })));
+/** Every section with its tab, for the search box (admins only; non-admins only see My Account). */
+export const settingsSections = () =>
+  isAdminUser(useApp.getState().authInfo)
+    ? groups().flatMap((g) => g.items.map((d) => ({ id: d.id, label: d.label, sub: d.sub, icon: d.icon, group: g.label })))
+    : [];
 
 /** Settings sections with a tip that says what they are for, the first time they open (features/tips). */
 const SECTION_TIPS: Partial<Record<string, TipId>> = { tasks: 'tasks', memory: 'memory', guidelines: 'guidelines', assistants: 'assistants', connections: 'connections', skills: 'skills' };
@@ -108,6 +119,8 @@ function SectionBody({ id, cwd, agent, onAgent, onCwd }: { id: SettingsSection; 
       return <ChatAppsSettings />;
     case 'security':
       return <SecuritySettings />;
+    case 'users':
+      return <UsersSettings />;
     case 'signatures':
       return <SignatureSettings />;
     case 'scm':
@@ -238,7 +251,7 @@ function SectionRows({ current, onOpen }: { current: SettingsSection | null; onO
   );
 }
 
-export function SettingsPage({ section, cwd: cwdParam, agent: agentParam }: { section: SettingsSection | null; cwd: string | null; agent: Agent | null }) {
+function HostSettings({ section, cwd: cwdParam, agent: agentParam }: { section: SettingsSection | null; cwd: string | null; agent: Agent | null }) {
   const mobile = useIsMobile();
   const boot = useApp((s) => s.boot);
   const root = useUI((s) => s.explorerRoot);
@@ -344,6 +357,132 @@ export function SettingsPage({ section, cwd: cwdParam, agent: agentParam }: { se
             {body}
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** What a non-admin account sees in Settings: its own account and the look of the app; never the host's settings. */
+function MyAccount() {
+  const user = useApp((s) => s.authInfo.user);
+  const [spend, setSpend] = useState<number | null>(null);
+  const [cur, setCur] = useState('');
+  const [next, setNext] = useState('');
+  const [again, setAgain] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    api<{ monthSpendUsd?: number }>('/api/users/me').then((r) => setSpend(r.monthSpendUsd ?? 0), () => {});
+  }, []);
+  if (!user) return null;
+  const caps = user.capabilities;
+  const limit = caps.monthlyBudgetUsd;
+  const can: [boolean | undefined, string][] = [
+    [caps.canCreateProjects, 'Create projects'],
+    [caps.canUseAgents, 'Use sandboxed agents'],
+    [caps.canRunCommands, 'Run sandboxed commands'],
+  ];
+  const ready = !busy && !!cur && next.length >= 10 && next === again;
+  const change = async () => {
+    setBusy(true);
+    try {
+      await post('/api/users/me/password', { current: cur, next });
+      setCur('');
+      setNext('');
+      setAgain('');
+      toast('Password changed', 'ok');
+    } catch (e) {
+      toastError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Stack>
+      <Group title="My account">
+        <Row
+          icon={<UserRound size={16} />}
+          label={
+            <span className="inline-flex flex-wrap items-center gap-1.5">
+              <span translate="no" className="font-medium">{user.displayName}</span>
+              <span translate="no" className="text-[12.5px] text-fg-3">@{user.username}</span>
+              <Badge tone="neutral">{user.role === 'viewer' ? 'Viewer' : 'Member'}</Badge>
+            </span>
+          }
+          hint={spend === null ? undefined : limit == null ? tr(`${usd(spend)} this month · Unlimited budget`) : tr(`${usd(spend)} / ${usd(limit)} this month`)}
+        />
+        <div className="space-y-1 px-4 py-3 text-[13px]">
+          <div className="text-[12.5px] font-medium text-fg-2">What you can do</div>
+          {can.map(([on, label]) => (
+            <div key={label} className={on ? 'text-fg' : 'text-fg-3'}>{on ? '✓' : '–'} {label}</div>
+          ))}
+        </div>
+      </Group>
+      <Group title="Change password" hint="At least 10 characters">
+        <form
+          className="space-y-2.5 px-4 py-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (ready) void change();
+          }}
+        >
+          <input className={inputCls} type="password" placeholder="Current password" aria-label="Current password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} />
+          <input className={inputCls} type="password" placeholder="New password" aria-label="New password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+          <input className={inputCls} type="password" placeholder="Repeat new password" aria-label="Repeat new password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />
+          {again.length > 0 && next !== again && <div className="text-[12px] text-err">The new passwords differ</div>}
+          <Button variant="secondary" size="sm" icon={<KeyRound size={14} />} disabled={!ready}>{busy ? 'Saving…' : 'Change password'}</Button>
+        </form>
+      </Group>
+      <Group title="This browser">
+        <Row
+          icon={<LogOut size={16} />}
+          label="Sign out"
+          control={
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={async () => {
+                await post('/api/auth/logout').catch(() => {});
+                location.reload();
+              }}
+            >
+              Sign out
+            </Button>
+          }
+        />
+      </Group>
+      <Group title="Appearance" actions={<ThemeMode />}>
+        <ThemePicker />
+        <Row
+          label="Language"
+          hint="Shown in the app"
+          control={<Select label="Language" width={220} value={currentLang()} options={LANGS.map((l) => ({ value: l.id, label: <span translate="no">{l.name}</span> }))} onChange={(v) => isLang(v) && setLang(v)} />}
+        />
+      </Group>
+    </Stack>
+  );
+}
+
+export function SettingsPage(props: { section: SettingsSection | null; cwd: string | null; agent: Agent | null }) {
+  const admin = useIsAdmin();
+  const mobile = useIsMobile();
+  if (admin) return <HostSettings {...props} />;
+  if (mobile) {
+    return (
+      <div className="flex h-full min-h-0 flex-col">
+        <PageHeader title="Settings" />
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="mx-auto max-w-[808px] min-w-0 px-4 pt-4 pb-10">
+            <MyAccount />
+          </div>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="h-full min-h-0 overflow-y-auto">
+      <div className="mx-auto max-w-[808px] min-w-0 px-4 pt-7 pb-14 sm:px-6">
+        <h1 className="mb-6 text-[22px] leading-tight font-semibold tracking-tight">Settings</h1>
+        <MyAccount />
       </div>
     </div>
   );

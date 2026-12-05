@@ -22,7 +22,8 @@ import { EDITORS } from '../pages/editors';
 import { exportFile, type ExportFormat } from '../pages/exportFile';
 import { EXPORTS } from '../pages/exports';
 import { memoryStore, PageFrame, type Store } from '../pages/frame';
-import { LinkError, papi } from './api';
+import { getGuestName, getShareKey, LinkError, papi } from './api';
+import { portalToken } from '../../lib/machine';
 import { kindOf, Me } from './PortalPage';
 
 // A page of HTML (or a design) is edited in the Studio, loaded only when one is; a board's cards draw in its grid, loaded
@@ -166,11 +167,13 @@ function ReadView({ v, it, onBack, onChanged }: { v: PortalView; it: PortalItemV
   const [comments, setComments] = useState<PortalComment[]>(it.comments ?? []);
   const [open, setOpen] = useState(() => commented && wide);
   useEffect(() => setComments(it.comments ?? []), [it]);
+  const readOnly = v.me.role === 'view';
   const waiting = comments.filter((c) => !c.resolved).length;
   const panel = (
     <CommentsPanel
       it={it}
       comments={comments}
+      readOnly={readOnly}
       onChange={(c) => {
         setComments(c);
         onChanged();
@@ -225,7 +228,7 @@ function whereOf(c: PortalComment): string {
  * The comments of a document: a new one (on the words they copy from it or the whole of it; on a slide; on a cell of a
  * sheet), and each thread to answer.
  */
-function CommentsPanel({ it, comments, onChange, inset }: { it: PortalItemView; comments: PortalComment[]; onChange: (c: PortalComment[]) => void; inset?: boolean }) {
+function CommentsPanel({ it, comments, readOnly, onChange, inset }: { it: PortalItemView; comments: PortalComment[]; readOnly?: boolean; onChange: (c: PortalComment[]) => void; inset?: boolean }) {
   const id = it.page.id;
   const kind = it.page.kind;
   const [adding, setAdding] = useState(false);
@@ -258,6 +261,7 @@ function CommentsPanel({ it, comments, onChange, inset }: { it: PortalItemView; 
       <CommentThread
         comment={c as Comment}
         active={active === c.id}
+        readOnly={readOnly}
         onFocus={() => setActive(c.id)}
         onReply={(text) => void send({ id: c.id, reply: text })}
         onResolve={(r) => void send({ id: c.id, resolved: r })}
@@ -269,7 +273,7 @@ function CommentsPanel({ it, comments, onChange, inset }: { it: PortalItemView; 
   return (
     // Its own padding beside the page; a sheet on a phone has its own.
     <div className={cx('space-y-2.5', inset ? 'p-3' : 'pb-2')}>
-      {adding ? (
+      {!readOnly && (adding ? (
         <div className="space-y-2 rounded-xl border border-line bg-elevated p-2.5">
           {kind === 'slides' ? (
             <label className="block text-[12px] font-medium text-fg-3">
@@ -322,7 +326,7 @@ function CommentsPanel({ it, comments, onChange, inset }: { it: PortalItemView; 
         <Button size="sm" variant="secondary" icon={<MessageSquarePlus size={14} />} onClick={() => setAdding(true)} className="w-full justify-center">
           Add a comment
         </Button>
-      )}
+      ))}
       {open.map(thread)}
       {!open.length && !adding && <div className="px-1 py-3 text-center text-[13px] text-fg-3">{done.length ? 'Every comment is resolved.' : 'No comments yet.'}</div>}
       {done.length > 0 && (
@@ -401,6 +405,7 @@ function EditView({ v, it, onBack, reload, onChanged, dirty }: { v: PortalView; 
             savedNote={note}
             lead={lead}
             tail={tail}
+            collab={{ shareToken: portalToken ?? undefined, shareKey: getShareKey() ?? undefined, guestName: getGuestName() || undefined }}
           />
         )
       )}

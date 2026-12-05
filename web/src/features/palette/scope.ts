@@ -5,6 +5,7 @@ import { create } from 'zustand';
 import { findPlaces, type FindPlace } from '@shared/find';
 import { api, put } from '../../lib/api';
 import { onFeatureEvent } from '../../lib/featureEvents';
+import { isAdminUser, useApp } from '../../lib/store';
 
 const KEY = 'wa.find.scope';
 
@@ -39,6 +40,8 @@ export function setScope(places: FindPlace[]) {
   clearTimeout(timer);
   timer = setTimeout(() => {
     waiting = false;
+    // What the search box learns is the owner's: a non-admin account's keeps nothing on the server.
+    if (!isAdminUser(useApp.getState().authInfo)) return;
     sending++;
     put('/api/find/scope', { in: useFindScope.getState().places })
       .catch(() => {})
@@ -56,6 +59,7 @@ export function loadScope() {
       if (!busy() && Array.isArray(p)) keep(findPlaces(p));
     });
   }
+  if (!isAdminUser(useApp.getState().authInfo)) return;
   api<{ in: FindPlace[] }>('/api/find/scope')
     .then((r) => !busy() && keep(findPlaces(r.in)))
     .catch(() => {});

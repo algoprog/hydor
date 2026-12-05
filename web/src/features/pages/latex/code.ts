@@ -16,7 +16,7 @@ import { redo, selectAll, toggleComment, undo } from '@codemirror/commands';
 import { foldAll, indentUnit, unfoldAll } from '@codemirror/language';
 import { gotoLine } from '@codemirror/search';
 import { lintGutter, setDiagnostics, type Diagnostic } from '@codemirror/lint';
-import { Compartment, EditorSelection, EditorState, Prec, StateEffect, StateField, Transaction } from '@codemirror/state';
+import { Compartment, EditorSelection, EditorState, Prec, StateEffect, StateField, Transaction, type Extension } from '@codemirror/state';
 import { Decoration, EditorView, keymap, WidgetType, type DecorationSet } from '@codemirror/view';
 import { texCheck, texRefCheck } from '@shared/latex-check';
 import { targetAt, type CiteNote, type LabelNote, type Target } from '@shared/latex-nav';
@@ -362,12 +362,12 @@ function targetIn(state: EditorState, pos: number): Target | null {
   return t ? { ...t, from: t.from + line.from, to: t.to + line.from } : null;
 }
 
-export async function mountCode(parent: HTMLElement, o: { text: string; name: string; dark: boolean; phone: boolean; readOnly?: boolean; visual?: boolean; spell?: boolean; keys?: KeysMode; /** The editor's settings (Editor settings in the View menu). */ font?: number | null; wrap?: boolean; lineNumbers?: boolean; hooks: CodeHooks }): Promise<Code> {
+export async function mountCode(parent: HTMLElement, o: { text: string; name: string; dark: boolean; phone: boolean; readOnly?: boolean; visual?: boolean; spell?: boolean; keys?: KeysMode; /** The editor's settings (Editor settings in the View menu). */ font?: number | null; wrap?: boolean; lineNumbers?: boolean; /** Extra CodeMirror extensions (live collaboration's). */ extraExtensions?: Extension[]; hooks: CodeHooks }): Promise<Code> {
   const hooks = o.hooks;
   // The file as it was while an agent's version shows in its place (setLive), else null: brought back whole when that
   // version is not kept (its comments' places, tracked changes and undo with it, which the agent's text would move).
   let own: EditorState | null = null;
-  const handle = await createEditor(parent, { doc: o.text, path: pathFor(o.name), dark: o.dark, wrap: o.wrap ?? true, fontSize: o.font, lineNumbers: o.lineNumbers, phone: o.phone, readOnly: o.readOnly, onChange: (d) => own === null && hooks.onChange(d), onSave: () => hooks.onSave(),
+  const handle = await createEditor(parent, { doc: o.text, path: pathFor(o.name), dark: o.dark, wrap: o.wrap ?? true, fontSize: o.font, lineNumbers: o.lineNumbers, phone: o.phone, readOnly: o.readOnly, extraExtensions: o.extraExtensions, onChange: (d) => own === null && hooks.onChange(d), onSave: () => hooks.onSave(),
     // The source's right-click menu (not on a phone, where a long press is the system's own menu for words).
     onContextMenu: hooks.onContextMenu && !o.phone ? (c) => hooks.onContextMenu?.({ x: c.x, y: c.y, keyed: c.keyed, target: c.pos == null ? null : targetIn(handle.view.state, c.pos) }) : undefined });
   const view = handle.view;

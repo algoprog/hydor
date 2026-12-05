@@ -3,7 +3,7 @@
 // another folder, copy its path, download it, delete it. Moving and copying pick the folder in the menu's
 // place, as the start page's folder menu does.
 import { useEffect, useState, type ReactNode, type RefObject } from 'react';
-import { AudioLines, Copy, CopyPlus, Download, FileText, FolderInput, FolderOpen, FolderOutput, MessageSquarePlus, Pencil, Pin, PinOff, SlidersHorizontal, SquareTerminal, Trash2 } from 'lucide-react';
+import { AudioLines, Copy, CopyPlus, Download, FileText, FolderInput, FolderOpen, FolderOutput, MessageSquarePlus, Pencil, Pin, PinOff, Share2, SlidersHorizontal, SquareTerminal, Trash2 } from 'lucide-react';
 import type { Space } from '@shared/spaces';
 import { FolderFinder, type FolderChoice } from '../../components/FolderPicker';
 import { MenuBack, MenuItem, MenuSep, Popover, useConfirm, useIsMobile } from '../../components/ui';
@@ -11,6 +11,7 @@ import { dirname, tildify } from '../../lib/format';
 import { canReveal, reveal, revealLabel } from '../../lib/reveal';
 import { useApp } from '../../lib/store';
 import { SpaceMark } from '../spaces/parts';
+import { openShare } from '../spaces/ShareHost';
 import { useSpaces } from '../spaces/state';
 import { openTerminalAt } from '../terminal/TerminalPanel';
 import { copyInto, copyPaths, download, duplicate, goFolder, moveInto, newSessionIn, startSession, trash, type Item } from './actions';
@@ -186,6 +187,11 @@ export function ItemMenu({
               <MenuItem icon={<Download size={14} />} onClick={act(() => download(items))}>
                 {one && !one.dir ? 'Download' : 'Download as .zip'}
               </MenuItem>
+              {one && (
+                <MenuItem icon={<Share2 size={14} />} onClick={act(() => openShare({ kind: one.dir ? 'folder' : 'file', path: one.path, title: one.name }))}>
+                  Share…
+                </MenuItem>
+              )}
               {extra}
               <MenuSep />
               <MenuItem danger icon={<Trash2 size={14} />} hint={keys ? 'Del' : undefined} onClick={act(() => void trash(items, confirm, after))}>

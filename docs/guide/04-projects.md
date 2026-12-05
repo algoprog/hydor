@@ -357,17 +357,19 @@ On a phone, open the sidebar (a drawer) first.
 
 ## Share a project with people
 
-You can invite people into one project, such as an advisor and the students who work with you, each with a link of their own. Without your password, they see the project's documents, its sessions and, when it has them, its runs and its reading list. They comment on its documents under their own name, and if you let them, they change its documents too. They never reach your agents, your files, your settings or your other projects. To share one thing alone (a document, a page, a picture, a video…), see [Share with people](/guide/library#share-with-people).
+You can invite people into one project, such as an advisor and the students who work with you, each with a link of their own, or make one link for anyone who has it. Without your password, they see the project's documents, its sessions and, when it has them, its runs and its reading list, and, if you choose, the files in its folder. With **View only** they just look; with **View and comment** they comment on its documents under their own name; and if you let them, they change its documents too. They never reach your agents, your settings or your other projects, and not your files unless you include the project's. A link can have a password. Only you and admin accounts can make share links. To share one thing alone (a document, a page, a picture, a video…), see [Share with people](/guide/library#share-with-people); for a single file or folder, see [Share a file or a folder](/guide/files-git#share-a-file-or-a-folder). To give someone who has an account on your Hydor access instead of a link, see [Give a Hydor account access](#give-a-hydor-account-access).
 
 ### Invite someone
 
 1. Open the project's details and click **More** (⋯) at its top, then **Share with people**.
-2. Under **Invite someone**, type **Their name**. Their comments and changes show under it.
+2. Under **Create link**, choose **Specific person** or **Anyone with link**. For a specific person, type **Their name**: their comments and changes show under it. A link for anyone with the link needs no name: whoever opens it can type a display name of their own, and comments from someone who didn't show as **Anonymous**.
 3. Pick what they may do:
-   - **View and comment**: they read everything the project shares, and comment on its documents, LaTeX documents, slides, spreadsheets and pages.
-   - **Edit documents**: they also change its documents, spreadsheets, slides, pages and designs, in the app's own editors (a page's words, pictures and layout, never its code), and its LaTeX documents where this computer typesets them shut in (see [What is never shared](#what-is-never-shared)).
+   - **View only**: they read everything the project shares, and cannot comment, change or add anything.
+   - **View and comment**: they also comment on its documents, LaTeX documents, slides, spreadsheets and pages.
+   - **Edit documents**: they also change its documents, spreadsheets, slides, pages and designs, in the app's own editors (a page's words, pictures and layout, never its code), and its LaTeX documents where this computer typesets them shut in (see [What is never shared](#what-is-never-shared)). Where several have the same document open, they edit it together, live (see [Edit together, live](/guide/library#edit-together-live)).
 4. Pick how long the link works: **A week**, **A month** or **Until you stop it**.
-5. Click **Make their link**. Copy it with the copy button and send it to them, or click the QR code button to show it as a QR code for their phone's camera. The link is shown only now: the app keeps only a fingerprint of it, so it can't show it again. You can always make them a new one.
+5. To ask for a password when the link is opened, type one in **Password (optional)**. Tick **Include project folder files** to let them browse and download the files of the project's folder too (see [What they see](#what-they-see)).
+6. Click **Make their link** (**Make link** for anyone with the link). Copy it with the copy button and send it, or click the QR code button to show it as a QR code for a phone's camera. The link is shown only now: the app keeps only a fingerprint of it, so it can't show it again. You can always make a new one.
 
 An agent can make a link too, with your OK each time: "Share my Thesis project with Maria so she can comment, for a month."
 
@@ -378,8 +380,11 @@ Their link opens the project on its own, in the app's look, with nothing else of
 - At the top, the project's mark, its name and what it is about. On the right, their own name: its menu says what they may do and until when, and who shared it with them, and has **Language** (English, Deutsch, 中文, Ελληνικά) and **Theme** (**Light**, **Dark** or **Like this device**) for their browser.
 - **Documents**: the project's pages, documents, slides, spreadsheets, LaTeX documents and notebooks, each with its picture. One opens to read as its own address shows it (a LaTeX document typeset into pages, its source a click away), with **Download** for its files: a PDF, a Word document, the LaTeX project and so on. With **Edit documents**, documents, spreadsheets, slides, pages and designs open in their editor instead.
 - **Sessions**: the project's sessions, as a [read-only link](/guide/devices#share-a-session-with-a-read-only-link) shows a session: the conversation, the steps by name, file changes and pages the agent showed, following along while an agent works. Never command output, the agent's thinking or what a step was given. A Confidential session never shows.
+- **Files**, when you ticked **Include project folder files**: the project's folder, to browse and download from. Text files open to read, and to edit with **Edit documents**, where everyone who has one open sees the others' changes and cursors live. Hidden files and folders (those starting with a dot, such as `.git`), and anything outside the project's folder, never show; a file over 10 MB is not opened here.
 - **Runs**, when the project has experiments: each run's name, how it went and when, its metrics and its settings. Never its command, its folder, its log or the machine it ran on.
 - **Reading list**, when your Reading list app has papers for the project: each paper's title (a link to it), its authors, venue and year, whether it is read, and its tags. Never your notes about it or its files.
+
+Opening a link that has a password asks for it first: **Password required**, then **Enter link password**. Under their name, anyone using a link for anyone with the link finds **Your display name**, with **Anonymous** until they type one; that is the name their comments show under.
 
 The page follows along by itself, every minute while it is open. Agents that work in the project are told who it is shared with and that those people read its sessions, so they keep keys, passwords and private details out of them.
 
@@ -401,17 +406,30 @@ With **Edit documents**, what they save is a new version of the document, with t
 
 In the Share dialog, **Shared with** lists each person, with what they may do, until when, and what they did last. Their **More** (⋯) has:
 
-- **View and comment** or **Edit documents**: what they may do, from their next click.
+- **View only**, **View and comment** or **Edit documents**: what they may do, from their next click.
+- **Include project folder files**: whether they see the project's files too.
+- **Set password** (or **Change password** and **Remove password**, when there is one): people who open the link are asked for it. A row shows **Anyone with link**, **Password protected** and **Files** for what each link has.
 - **For a week from now**, **For a month from now** or **Until you stop it**.
 - **Make a new link**: their link stops at once; send them the new one. They stay the same person, and their comments stay theirs.
 - **Stop sharing**: their link stops at once. What they wrote stays, under their name.
 
 A link that ran out, was stopped or was made again says so when opened ("This link has expired", "This link was turned off"), and they can ask you for a new one.
 
+### Give a Hydor account access
+
+If you have made [accounts for other people](/guide/app#give-other-people-accounts-of-their-own), you can give one of them the project without a link. In the Share dialog, click **Hydor accounts** (beside **Share links**; only you, as an admin, see it), pick an account under **Pick an account…**, choose what it may do and click **Grant access**:
+
+- **View**: they open the project and its documents, read-only.
+- **Comment**: they also comment.
+- **Edit**: they also change its documents and the files in its folder, and, if their account may use agents, start the app's own agent in it.
+- **Manage**: they also share and change the project as you do.
+
+**Accounts with access** lists each account with its level, to change at once, and **Revoke access** takes it away. They sign in with their own username and password and find the project in their sidebar. Without an account yet, the tab says "No user accounts yet" and links to **Settings → Users**.
+
 ### What is never shared
 
-- **Your agents**: people can't start or steer a session, or ask an agent anything. They read sessions and comment on documents.
-- **Your files**: not the project's folder, not any folder of yours. Only what the project keeps (its pages, documents, pictures and the like), and its sessions as read-only links show them.
+- **Your agents**: people with a link can't start or steer a session, or ask an agent anything. They read sessions and comment on documents. (An account of your Hydor with **Use sandboxed agents** can start the app's own agent, shut in; see [Give other people accounts of their own](/guide/app#give-other-people-accounts-of-their-own).)
+- **Your files**: not any folder of yours, and the project's own folder only when you ticked **Include project folder files**, and then without its hidden files. Otherwise only what the project keeps (its pages, documents, pictures and the like), and its sessions as read-only links show them.
 - **Your settings, your other projects** and everything else in the app. A group's link shows the group's own things, not those of the projects it brings together.
 - **Running anything**: a page of HTML (a small app, a tracker) shows with its data as it is, and what it changes is not kept; with **Edit documents** they change its words, pictures and layout, never its code (its scripts, and what runs when something is clicked); a notebook shows its cells and outputs and never runs. LaTeX documents are changed through a link only where TeX runs shut in by bubblewrap (Linux); elsewhere people read and comment on them.
 
@@ -709,6 +727,8 @@ The knowledge tools never bring up another project's documents, not even when an
 - "Take these three sessions out of their project."
 - "Open the Projects page and sort my projects by most sessions."
 - "Which of my projects has had no session for a month?"
+- "Share my Thesis project with anyone who has the link, view only, for a week."
+- "Give Maria's account edit access to my Thesis project."
 - "What needs me in my Dense retriever project?"
 - "What happened in my Dense retriever project since I last looked?"
 - "Don't make a project for ~/code/scratch by itself."

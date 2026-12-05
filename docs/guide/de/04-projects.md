@@ -357,17 +357,19 @@ Auf einem Smartphone öffnest du zuerst die Seitenleiste (eine Schublade).
 
 ## Ein Projekt mit Personen teilen
 
-Du kannst Personen in ein Projekt einladen, zum Beispiel eine Betreuerin und die Studierenden, die mit dir arbeiten, jeweils mit einem eigenen Link. Ohne dein Passwort sehen sie die Dokumente des Projekts, seine Sitzungen und, wenn es sie hat, seine Läufe und seine Leseliste. Sie kommentieren seine Dokumente unter ihrem eigenen Namen, und wenn du es erlaubst, ändern sie auch seine Dokumente. Sie erreichen nie deine Agenten, deine Dateien, deine Einstellungen oder deine anderen Projekte. Um nur eine einzelne Sache zu teilen (ein Dokument, eine Seite, ein Bild, ein Video …), siehe [Mit Personen teilen](/guide/library#share-with-people).
+Du kannst Personen in ein Projekt einladen, zum Beispiel eine Betreuerin und die Studierenden, die mit dir arbeiten, jeweils mit einem eigenen Link, oder einen einzigen Link für alle erstellen, die ihn haben. Ohne dein Passwort sehen sie die Dokumente des Projekts, seine Sitzungen und, wenn es sie hat, seine Läufe und seine Leseliste sowie, wenn du es willst, die Dateien in seinem Ordner. Mit **Nur ansehen** schauen sie nur zu; mit **Ansehen und kommentieren** kommentieren sie seine Dokumente unter ihrem eigenen Namen; und wenn du es erlaubst, ändern sie auch seine Dokumente. Sie erreichen nie deine Agenten, deine Einstellungen oder deine anderen Projekte, und deine Dateien nur, wenn du die des Projekts einbeziehst. Ein Link kann ein Passwort haben. Nur du und Admin-Konten können Freigabe-Links erstellen. Um nur eine einzelne Sache zu teilen (ein Dokument, eine Seite, ein Bild, ein Video …), siehe [Mit Personen teilen](/guide/library#share-with-people); für eine einzelne Datei oder einen Ordner siehe [Eine Datei oder einen Ordner teilen](/guide/files-git#share-a-file-or-a-folder). Wenn du jemandem, der ein Konto in deinem Hydor hat, statt eines Links Zugriff geben möchtest, siehe [Einem Hydor-Konto Zugriff erteilen](#give-a-hydor-account-access).
 
 ### Eine Person einladen
 
 1. Öffne die Details des Projekts und klicke oben auf **Mehr** (⋯), dann auf **Mit anderen teilen**.
-2. Gib unter **Person einladen** ihren **Namen** für Kommentare und Änderungen ein.
+2. Wähle unter **Link erstellen** entweder **Bestimmte Person** oder **Jeder mit dem Link**. Gib bei einer bestimmten Person den **Namen der Person** ein: Ihre Kommentare und Änderungen erscheinen unter diesem Namen. Ein Link für jeden, der ihn hat, braucht keinen Namen: Wer ihn öffnet, kann einen eigenen Anzeigenamen eingeben, und Kommentare von jemandem, der das nicht getan hat, erscheinen als **Anonym**.
 3. Wähle die Berechtigung:
-   - **Ansehen und kommentieren**: alle freigegebenen Inhalte lesen und Dokumente, LaTeX, Folien, Tabellen und Seiten kommentieren.
-   - **Dokumente bearbeiten**: zusätzlich Dokumente, Tabellen, Folien, Seiten und Designs in den eigenen Editoren der App ändern. Bei Seiten gelten Text, Bilder und Layout, nie Code. LaTeX-Bearbeitung ist nur bei abgeschirmter Kompilierung möglich; siehe [Was nie geteilt wird](#what-is-never-shared).
+   - **Nur ansehen**: alles lesen, was das Projekt teilt, aber nichts kommentieren, ändern oder hinzufügen.
+   - **Ansehen und kommentieren**: zusätzlich seine Dokumente, LaTeX-Dokumente, Folien, Tabellen und Seiten kommentieren.
+   - **Dokumente bearbeiten**: zusätzlich Dokumente, Tabellen, Folien, Seiten und Designs in den eigenen Editoren der App ändern. Bei Seiten gelten Text, Bilder und Layout, nie Code. LaTeX-Dokumente lassen sich nur bearbeiten, wenn dieser Computer sie abgeschirmt kompiliert; siehe [Was nie geteilt wird](#what-is-never-shared). Wenn mehrere dasselbe Dokument geöffnet haben, bearbeiten sie es gemeinsam und live (siehe [Gemeinsam live bearbeiten](/guide/library#edit-together-live)).
 4. Wähle **Eine Woche**, **Einen Monat** oder **Bis zur Deaktivierung**.
-5. Klicke auf **Link für diese Person erstellen**. Kopiere ihn mit der Schaltfläche zum Kopieren und schicke ihn der Person, oder klicke auf die Schaltfläche für den QR-Code, um ihn als QR-Code für die Kamera ihres Smartphones anzuzeigen. Der Link wird nur jetzt angezeigt: Die App behält nur einen Fingerabdruck davon, deshalb kann sie ihn nicht noch einmal anzeigen. Du kannst der Person jederzeit einen neuen erstellen.
+5. Wenn beim Öffnen des Links ein Passwort verlangt werden soll, gib eines unter **Passwort (optional)** ein. Setze ein Häkchen bei **Dateien des Projektordners einbeziehen**, damit die Personen auch die Dateien im Ordner des Projekts durchsuchen und herunterladen können (siehe [Was sie sehen](#what-they-see)).
+6. Klicke auf **Link für diese Person erstellen** (**Link erstellen** bei einem Link für jeden, der ihn hat). Kopiere ihn mit der Schaltfläche zum Kopieren und schicke ihn weiter, oder klicke auf die Schaltfläche für den QR-Code, um ihn als QR-Code für die Kamera eines Smartphones anzuzeigen. Der Link wird nur jetzt angezeigt: Die App behält nur einen Fingerabdruck davon, deshalb kann sie ihn nicht noch einmal anzeigen. Du kannst jederzeit einen neuen erstellen.
 
 Auch Agenten können nach jeweiliger Freigabe Links erstellen: „Teile mein Projekt Abschlussarbeit einen Monat lang mit Maria zum Kommentieren.“
 
@@ -378,8 +380,11 @@ Ihr Link öffnet das Projekt für sich allein, im Design der App, ohne etwas and
 - Oben stehen Zeichen, Name und Beschreibung. Rechts nennt das Menü unter dem eigenen Namen Rechte, Ablauf und freigebende Person und bietet **Sprache** mit Deutsch, Englisch, Chinesisch und Griechisch sowie **Design** mit **Hell**, **Dunkel** oder **Geräteeinstellung übernehmen** für diesen Browser.
 - **Dokumente**: die Seiten, Dokumente, Folien, Tabellen, LaTeX-Dokumente und Notebooks des Projekts, jeweils mit ihrem Bild. Eines öffnet sich zum Lesen so, wie es seine eigene Adresse zeigt (ein LaTeX-Dokument als gesetzte Seiten, sein Quelltext einen Klick entfernt), mit **Herunterladen** für seine Dateien: ein PDF, ein Word-Dokument, das LaTeX-Projekt und so weiter. Mit **Dokumente bearbeiten** öffnen sich Dokumente, Tabellen, Folien, Seiten und Designs stattdessen in ihrem Editor.
 - **Sitzungen**: die Sitzungen des Projekts, so wie ein [Link zum Lesen](/guide/devices#share-a-session-with-a-read-only-link) eine Sitzung zeigt: die Unterhaltung, die Schritte mit ihren Namen, Dateiänderungen und Seiten, die der Agent gezeigt hat, und man liest live mit, während ein Agent arbeitet. Nie die Ausgabe von Befehlen, das Denken des Agenten oder das, was ein Schritt bekommen hat. Eine vertrauliche Sitzung wird nie angezeigt.
+- **Dateien**, wenn du **Dateien des Projektordners einbeziehen** angekreuzt hast: der Ordner des Projekts zum Durchsuchen und Herunterladen. Textdateien lassen sich zum Lesen öffnen, und mit **Dokumente bearbeiten** auch bearbeiten, wobei alle, die eine Datei geöffnet haben, die Änderungen und Cursor der anderen live sehen. Versteckte Dateien und Ordner (solche, die mit einem Punkt beginnen, wie `.git`) und alles außerhalb des Projektordners werden nie angezeigt; eine Datei über 10 MB wird hier nicht geöffnet.
 - **Ausführungen**, wenn das Projekt Experimente hat: Name jedes Laufs, wie er verlaufen ist und wann, seine Metriken und seine Einstellungen. Nie sein Befehl, sein Ordner, sein Log oder der Computer, auf dem er lief.
 - **Leseliste**, wenn die Reading-list-App zugeordnete Fachartikel enthält: verlinkter Titel, Autoren, Papersort, Jahr, Lesestatus und Tags, niemals private Notizen oder Dateien.
+
+Beim Öffnen eines Links mit Passwort wird zuerst danach gefragt: **Passwort erforderlich**, dann **Link-Passwort eingeben**. Wer einen Link für jeden, der ihn hat, benutzt, findet unter seinem Namen **Dein Anzeigename**, zunächst mit **Anonym**, bis er einen eingibt; unter diesem Namen erscheinen seine Kommentare.
 
 Die Seite aktualisiert sich von selbst, jede Minute, solange sie offen ist. Agenten, die im Projekt arbeiten, erfahren, mit wem es geteilt ist und dass diese Personen seine Sitzungen lesen, sodass sie Keys, Passwörter und private Angaben darin vermeiden.
 
@@ -401,17 +406,30 @@ Mit **Dokumente bearbeiten** gespeicherte Änderungen erstellen eine neue Versio
 
 Im Dialog zum Teilen listet **Geteilt mit** jede Person auf, mit dem, was sie tun darf, bis wann und was sie zuletzt getan hat. Ihr Menü **Mehr** (⋯) bietet:
 
-- **Ansehen und kommentieren** oder **Dokumente bearbeiten**, wirksam ab der nächsten Aktion;
+- **Nur ansehen**, **Ansehen und kommentieren** oder **Dokumente bearbeiten**: was die Person tun darf, wirksam ab ihrem nächsten Klick.
+- **Dateien des Projektordners einbeziehen**: ob sie auch die Dateien des Projekts sieht.
+- **Passwort festlegen** (oder **Passwort ändern** und **Passwort entfernen**, wenn es eines gibt): Wer den Link öffnet, wird danach gefragt. Eine Zeile zeigt **Jeder mit dem Link**, **Passwortgeschützt** und **Dateien** dafür, was jeder Link hat.
 - **Ab jetzt eine Woche lang**, **Ab jetzt einen Monat lang** oder **Bis zur Deaktivierung**;
 - **Neuen Link erstellen**: deaktiviert den alten sofort. Sende den neuen Link. Identität und Kommentare bleiben erhalten;
 - **Freigabe beenden**: deaktiviert den Link sofort, erhält aber Beiträge unter dem Namen.
 
 Ein Link, der abgelaufen ist, angehalten oder neu erstellt wurde, sagt das beim Öffnen („Dieser Link ist abgelaufen“, „Dieser Link wurde ausgeschaltet“), und die Person kann dich um einen neuen bitten.
 
+### Einem Hydor-Konto Zugriff erteilen
+
+Wenn du [Konten für andere Personen](/guide/app#give-other-people-accounts-of-their-own) angelegt hast, kannst du einer von ihnen das Projekt ohne Link geben. Klicke im Dialog „Teilen“ auf **Hydor-Konten** (neben **Links teilen**; nur du als Admin siehst es), wähle unter **Konto auswählen …** ein Konto aus, lege fest, was es darf, und klicke auf **Zugriff erteilen**:
+
+- **Ansicht**: Die Person öffnet das Projekt und seine Dokumente, nur lesend.
+- **Kommentar**: Sie kommentiert zusätzlich.
+- **Bearbeiten**: Sie ändert zusätzlich seine Dokumente und die Dateien in seinem Ordner und kann, wenn ihr Konto Agenten nutzen darf, darin den App-eigenen Agenten starten.
+- **Verwalten**: Sie teilt und ändert das Projekt zusätzlich wie du.
+
+**Konten mit Zugriff** listet jedes Konto mit seiner Stufe auf, die sich sofort ändern lässt, und mit **Zugriff entziehen** nimmst du ihn wieder weg. Die Personen melden sich mit ihrem eigenen Benutzernamen und Passwort an und finden das Projekt in ihrer Seitenleiste. Gibt es noch kein Konto, steht im Tab „Noch keine Benutzerkonten“ mit einem Link zu **Einstellungen → Benutzer**.
+
 ### Was nie geteilt wird
 
-- **Agenten**: Gäste können weder Sitzungen starten oder steuern noch Agenten befragen, sondern nur mitlesen und kommentieren.
-- **Dateien**: Weder Projektordner noch andere Ordner sind zugänglich. Geteilt werden nur das, was das Projekt behält (seine Seiten, Dokumente, Bilder und Ähnliches), und Leselink-Ansichten der Sitzungen.
+- **Deine Agenten**: Personen mit einem Link können keine Sitzung starten oder steuern und keinen Agenten etwas fragen. Sie lesen Sitzungen und kommentieren Dokumente. (Ein Konto deines Hydor mit **Agenten in der Sandbox nutzen** kann den App-eigenen Agenten abgeschirmt starten; siehe [Anderen Personen eigene Konten geben](/guide/app#give-other-people-accounts-of-their-own).)
+- **Deine Dateien**: kein Ordner von dir, und der eigene Ordner des Projekts nur, wenn du **Dateien des Projektordners einbeziehen** angekreuzt hast, und dann ohne seine versteckten Dateien. Sonst zeigen nur das, was das Projekt behält (seine Seiten, Dokumente, Bilder und Ähnliches), und seine Sitzungen als Leselinks etwas davon.
 - **Deine Einstellungen, deine anderen Projekte** und alles andere in der App. Der Link einer Gruppe zeigt die eigenen Dinge der Gruppe, nicht die der Projekte, die sie zusammenbringt.
 - **Etwas ausführen**: Eine HTML-Seite (eine kleine App, ein Tracker) wird mit ihren Daten so gezeigt, wie sie sind, und was sie ändert, wird nicht gespeichert; mit **Dokumente bearbeiten** ändern sie ihre Worte, Bilder und das Layout, nie ihren Code (ihre Skripte und das, was beim Anklicken läuft); ein Notebook zeigt seine Zellen und Ausgaben und läuft nie. LaTeX-Dokumente werden über einen Link nur dort geändert, wo TeX von bubblewrap abgeschottet läuft (Linux); anderswo lesen und kommentieren die Personen sie.
 
@@ -709,6 +727,8 @@ Wissenstools liefern nie unzugängliche Projektdokumente, auch nicht bei direkte
 - „Nimm diese drei Sitzungen aus ihrem Projekt heraus.“
 - „Öffne die Seite Projekte und sortiere meine Projekte nach den meisten Sitzungen.“
 - „Welches meiner Projekte hatte seit einem Monat keine Sitzung?“
+- „Teile mein Projekt Thesis mit jedem, der den Link hat, nur ansehen, für eine Woche.“
+- „Gib dem Konto von Maria Bearbeitungszugriff auf mein Projekt Thesis.“
 - „Was braucht mich in meinem Projekt Dense Retriever?“
 - „Was ist in meinem Projekt Dense Retriever passiert, seit ich zuletzt nachgesehen habe?“
 - „Erstelle für ~/code/scratch nicht von selbst ein Projekt.“

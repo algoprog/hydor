@@ -246,7 +246,7 @@ Abra [Configurações → App → Senha](/settings?s=security&find=Choose%20a%20
 - Enquanto não há senha, a linha é **Escolha uma senha**. Clique em **Escolher…**: uma janela pede a **Nova senha** (com pelo menos 10 caracteres) e **Repita a nova senha**, e **Salvar senha** a salva. Faça isso antes de abrir o Hydor no celular: a página do celular avisa quando ainda não há nenhuma.
 - Quando já existe uma, a linha é [**Alterar senha**](/settings?s=security&find=Change%20password) com **Alterar…**. A janela não pede a senha atual, só a nova duas vezes, e o botão dela é **Alterar senha**.
 
-Salvá-la ou alterá-la desconecta todos os navegadores e encerra a pausa após senhas erradas; o próprio app de desktop continua conectado. Se você esqueceu a senha, esta é a solução: defina uma nova aqui. Nada mais se perde: suas sessões, configurações e dados continuam como estavam. O app de desktop não tem a linha **Sair deste navegador**, porque ele nunca sai.
+Salvá-la ou alterá-la desconecta todos os navegadores e encerra a pausa após senhas erradas; o próprio app de desktop continua conectado. Esta senha é a do proprietário. As contas das outras pessoas têm senhas próprias, definidas em [Configurações → App → Usuários](#give-other-people-accounts-of-their-own). Se você esqueceu a senha, esta é a solução: defina uma nova aqui. Nada mais se perde: suas sessões, configurações e dados continuam como estavam. O app de desktop não tem a linha **Sair deste navegador**, porque ele nunca sai.
 
 Um navegador que chega ao servidor de um app de desktop antes de qualquer senha ser escolhida vê “Ainda não há senha.” e “Escolha uma senha no app primeiro … Configurações → Senha … Depois, entre aqui.” Faça isso no app e pressione **Verificar de novo**.
 
@@ -265,6 +265,57 @@ Se você esqueceu a senha, abra o app de desktop nesse computador e escolha uma 
 ## Sair deste navegador
 
 Em um navegador, [Configurações → App → Senha → Este navegador → Sair deste navegador](/settings?s=security&find=Sign%20out%20of%20this%20browser) → **Sair** desconecta este navegador, e somente este. Você precisa da senha para voltar. O app de desktop não tem essa linha: ele nunca pede a senha, então não há de onde sair.
+
+## Dar contas próprias a outras pessoas
+
+A senha acima é a sua, a do proprietário. Se você quer que outras pessoas também usem o seu Hydor (um orientador, alunos, um colega, a família), crie para cada uma uma conta própria em [Configurações → App → Usuários](/settings?s=users): um nome de usuário e uma senha, uma função e o que a pessoa pode fazer. Ela entra com esses dados, vê apenas o que você der a ela, e suas configurações, a memória dos seus agentes, suas chaves e as coisas de todas as outras pessoas ficam fora do alcance dela. Para quem não precisa de uma conta, um [link de compartilhamento](/guide/projects#share-a-project-with-people) basta. Só você e as contas de administrador podem criar links de compartilhamento.
+
+### Adicionar alguém
+
+1. Abra [Configurações → App → Usuários](/settings?s=users) e clique em **Adicionar usuário**.
+2. Digite o **Nome de usuário** (2 a 32 caracteres: a–z, 0–9, `.`, `_`, `-`; não pode ser alterado depois), o **Nome de exibição** (o que os outros veem nos comentários e nas mensagens da pessoa) e uma **Senha** (pelo menos 10 caracteres). Informe a senha à pessoa você mesmo.
+3. Escolha a **Função** dela:
+   - **Administrador**: tudo o que você pode fazer, inclusive esta página. Dê essa função só a alguém em quem você confia para o app inteiro.
+   - **Membro**: apenas o que você der a ela, e um espaço de trabalho próprio.
+   - **Visualizador**: acesso somente de leitura ao que você der a ela; sem projetos e sem agentes.
+4. Em **Recursos**, marque o que a pessoa pode fazer. Cada função já vem com as escolhas habituais, e você pode alterá-las:
+   - **Criar projetos**: criar novos projetos no espaço de trabalho dela.
+   - **Usar agentes em ambiente isolado**: começar sessões com o agente do próprio app (veja [O que os agentes dela podem fazer](#what-their-agents-can-do)).
+   - **Executar comandos em ambiente isolado**: deixar esse agente executar comandos de shell, em ambiente fechado.
+5. Defina o **Orçamento mensal de IA (USD)**: o máximo que os agentes da pessoa podem gastar em um mês; deixe em branco para não ter limite. Um membro começa com 10 dólares, um visualizador, com nenhum.
+6. Clique em **Criar usuário**.
+
+A linha de cada conta mostra a função, quanto ela gastou neste mês em relação ao orçamento, quando entrou pela última vez e quantas coisas recebeu. O menu **Mais** (⋯) tem **Editar função e recursos**, **Gerenciar concessões**, **Redefinir senha** (uma nova senha para a pessoa; ela é desconectada de todos os lugares), **Desativar conta** (ou **Ativar conta**; a pessoa não consegue entrar enquanto a conta estiver desativada) e **Excluir usuário** (a conta, os acessos e as concessões somem; projetos e arquivos permanecem).
+
+### Dar algo para ela abrir
+
+Uma conta nova ainda não vê nada. Dê coisas a ela, cada uma em um nível: **Exibir** (ler), **Comentar**, **Editar** ou **Gerenciar** (inclusive mudar com quem aquilo é compartilhado).
+
+- **Um projeto, uma página, um arquivo ou uma pasta**: na caixa **Participação** dele, **Contas do Hydor** (veja [Dar acesso a uma conta do Hydor](/guide/projects#give-a-hydor-account-access) e, para um arquivo ou uma pasta, [Compartilhar um arquivo ou uma pasta](/guide/files-git#share-a-file-or-a-folder)).
+- **Uma sessão sua (ou de um administrador)**: na caixa de compartilhamento da sessão, **Compartilhar com usuários do Hydor** permite que uma conta acompanhe a conversa enquanto ela acontece (**Ver ao vivo**). A pessoa só pode assistir: ninguém além de você escreve nas suas sessões. Ela só pode conversar em uma sessão quando for a própria sessão Custom da conta, ou uma que essa conta compartilhou com ela (**Colaborar / conversar**); as mensagens dela levam o nome dela.
+- **Tudo o que uma conta tem**: **Gerenciar concessões** no menu da conta lista tudo e adiciona uma concessão por **Tipo de recurso** (**Projeto**, **Página**, **Arquivo**, **Pasta** ou **Sessão**), o id ou caminho e o **Nível de permissão**. Os apps são só para administradores: uma conta nunca pode abrir nem executar um app.
+
+Um administrador vê tudo e não precisa de concessão.
+
+### Como a pessoa entra
+
+Depois que existe uma conta, a página de entrada tem um campo **Nome de usuário**. A pessoa digita o nome de usuário e a senha. Você ainda pode entrar só com a sua senha, deixando o campo em branco (ele diz "leave blank for owner"); antes de existir qualquer conta, um link **Entrar com nome de usuário** sob a senha mostra o campo. Depois de dez senhas erradas, um endereço fica em pausa, como no seu caso (veja [Acessar o app de outro dispositivo](/guide/devices#reach-the-app-from-another-device)).
+
+### O que ela vê
+
+Quem não é administrador encontra um app menor: os projetos, páginas, arquivos, pastas e sessões que recebeu, e o próprio espaço de trabalho. Não tem configurações do host, terminal, memória, chaves, máquinas, apps seus nem coisas de outras pessoas. [Configurações](/settings) é a página **Minha conta** dela: nome, nome de usuário e função, o que ela pode fazer (**O que você pode fazer**), quanto gastou neste mês do orçamento, **Alterar senha** (a própria, com a senha atual), **Sair** e **Aparência** (tema e idioma para o navegador dela). Uma conta de administrador vê tudo o que você vê.
+
+### O que os agentes dela podem fazer
+
+Uma conta que não é de administrador e tem **Usar agentes em ambiente isolado** pode começar apenas o agente do próprio Hydor, o Custom, em um ambiente bem fechado: não o seu, nem qualquer outro programa.
+
+- Ele usa apenas modelos que funcionam com uma chave de API (OpenRouter e similares), que você adiciona em Configurações → Modelos, com preço calculado em relação ao orçamento mensal da conta. Seus planos do Claude, do ChatGPT e do Grok e os modelos deste computador são só seus; sem nenhum modelo com chave de API configurado, o agente dessa conta não consegue começar.
+- Ele trabalha na pasta do espaço de trabalho da pessoa, ou em uma pasta de projeto que ela possa editar, e em nenhum outro lugar.
+- Ele não recebe nada da sua memória, das suas diretrizes, ferramentas, apps conectados ou chaves.
+- Ele só executa comandos se a conta tiver **Executar comandos em ambiente isolado**, e então sem acesso à rede e sem ver os seus arquivos.
+- Os gastos dele contam para o **Orçamento mensal de IA (USD)** da conta; quando o orçamento acaba, o agente da pessoa para com a mensagem "Monthly AI budget limit reached" até o próximo mês, ou até você aumentá-lo.
+
+Quando várias pessoas usam a mesma sessão, cada mensagem mostra quem a escreveu, como "[Nome]: …", para que o agente saiba quem está pedindo.
 
 ## Onde o app guarda seus dados
 
@@ -309,5 +360,10 @@ O restante é guardado pelo app e é igual em todos os dispositivos: os temas qu
 - "Ative a retomada de sessões após limites de uso."
 - "Reative as dicas e mostre todas de novo desde o início."
 - "Esqueci a senha que uso no celular. Como defino uma nova?"
+- “Quais contas existem neste Hydor, e quanto cada uma gastou neste mês?”
+- “Mude o orçamento mensal de IA da Maria para 20 dólares e deixe que ela execute comandos.”
+- “Dê à conta da Maria acesso de edição ao meu projeto Tese e acesso de visualização à pasta Notas.”
+- “Desative a conta do Alex por enquanto.”
+- “Como entra quem tem uma conta, e o que os agentes dessa pessoa podem fazer?”
 - "Defina Movimento como Calmo." ou "Desative as animações neste dispositivo."
 - "Aumente o texto neste dispositivo." ou "Defina Tamanho do texto como Maior."

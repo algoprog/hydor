@@ -232,23 +232,23 @@ export class AuthManager {
     return key.length === want.length && crypto.timingSafeEqual(key, want);
   }
 
-  /** A browser changes the password: only with the current one. Every other browser is signed out; the desktop app's window stays signed in. */
+  /** A browser changes the password: only with the current one. Every other owner browser is signed out; the desktop app's window and other user accounts stay signed in. */
   async changePassword(current: string, next: string, keepToken?: string) {
     if (!(await this.verifyPassword(current))) throw new HttpError(403, 'Current password is wrong');
     await this.writePassword(next);
     const keep = keepToken ? sha256(keepToken) : '';
-    this.db.prepare("delete from auth_sessions where token_hash != ? and kind is not 'desktop'").run(keep);
+    this.db.prepare("delete from auth_sessions where token_hash != ? and kind is not 'desktop' and user_id is null").run(keep);
   }
 
   /**
    * The desktop app's own window chooses the password, or changes it, without the current one: whoever uses the app
-   * has this computer, where `hydor set-password` does the same. Every browser is signed out, and addresses paused
+   * has this computer, where `hydor set-password` does the same. Every owner browser is signed out, and addresses paused
    * after wrong passwords may sign in again; the desktop app's window stays signed in.
    */
   async setPassword(next: string) {
     await this.writePassword(next);
     fs.rmSync(paths.setupToken, { force: true });
-    this.db.prepare("delete from auth_sessions where kind is not 'desktop'").run();
+    this.db.prepare("delete from auth_sessions where kind is not 'desktop' and user_id is null").run();
     this.clearTries();
   }
 
@@ -353,14 +353,36 @@ export class AuthManager {
     return { needed: true, id, image: `data:image/png;base64,${png.toString('base64')}`, left: L.block - (a?.fails.length ?? 0) };
   }
 
-  createSession(ip: string, ua: string, kind: SessionKind = 'browser'): string {
+  createSession(ip: string, ua: string, kind: SessionKind = 'browser', userId?: string | null): string {
     const token = crypto.randomBytes(32).toString('base64url');
     const now = Date.now();
     this.db
-      .prepare('insert into auth_sessions(token_hash, created_at, last_seen, expires_at, ip, ua, kind) values (?, ?, ?, ?, ?, ?, ?)')
-      .run(sha256(token), now, now, now + SESSION_TTL_MS, ip, ua.slice(0, 300), kind === 'desktop' ? 'desktop' : null);
+      .prepare('insert into auth_sessions(token_hash, created_at, last_seen, expires_at, ip, ua, kind, user_id) values (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(sha256(token), now, now, now + SESSION_TTL_MS, ip, ua.slice(0, 300), kind === 'desktop' ? 'desktop' : null, userId ?? null);
     this.db.prepare('delete from auth_sessions where expires_at < ?').run(now);
     return token;
+  }
+
+  /**
+   * Whose sign-in a token is: its kind ('desktop' or 'browser') and userId (null for the primary owner, or a
+   * multi-user account id). Returns null when unknown, expired, or an owner browser session without a password file.
+   */
+  sessionInfo(token: string | undefined): { kind: SessionKind; userId: string | null } | null {
+    if (!token || token.length > 200) return null;
+    const h = sha256(token);
+    const row = this.db.prepare('select expires_at, kind, user_id from auth_sessions where token_hash = ?').get(h) as
+      | { expires_at: number; kind: string | null; user_id: string | null }
+      | undefined;
+    const now = Date.now();
+    if (!row || row.expires_at < now) return null;
+    const kind: SessionKind = row.kind === 'desktop' ? 'desktop' : 'browser';
+    if (kind === 'browser' && !row.user_id && !this.isSetup()) return null;
+    // Sliding expiry, written at most once a minute per session.
+    if ((this.lastSeenWrite.get(h) ?? 0) < now - 60_000) {
+      this.lastSeenWrite.set(h, now);
+      this.db.prepare('update auth_sessions set last_seen = ?, expires_at = ? where token_hash = ?').run(now, now + SESSION_TTL_MS, h);
+    }
+    return { kind, userId: row.user_id ?? null };
   }
 
   /**
@@ -368,25 +390,16 @@ export class AuthManager {
    * browser's while there is no password: one from before its file was deleted to reset it counts for nothing).
    */
   sessionKind(token: string | undefined): SessionKind | null {
-    if (!token || token.length > 200) return null;
-    const h = sha256(token);
-    const row = this.db.prepare('select expires_at, kind from auth_sessions where token_hash = ?').get(h) as
-      | { expires_at: number; kind: string | null }
-      | undefined;
-    const now = Date.now();
-    if (!row || row.expires_at < now) return null;
-    const kind: SessionKind = row.kind === 'desktop' ? 'desktop' : 'browser';
-    if (kind === 'browser' && !this.isSetup()) return null;
-    // Sliding expiry, written at most once a minute per session.
-    if ((this.lastSeenWrite.get(h) ?? 0) < now - 60_000) {
-      this.lastSeenWrite.set(h, now);
-      this.db.prepare('update auth_sessions set last_seen = ?, expires_at = ? where token_hash = ?').run(now, now + SESSION_TTL_MS, h);
-    }
-    return kind;
+    return this.sessionInfo(token)?.kind ?? null;
   }
 
   validateSession(token: string | undefined): boolean {
-    return this.sessionKind(token) !== null;
+    return this.sessionInfo(token) !== null;
+  }
+
+  /** Revokes every active browser session belonging to a multi-user account. */
+  revokeUserSessions(userId: string) {
+    this.db.prepare('delete from auth_sessions where user_id = ?').run(userId);
   }
 
   /**

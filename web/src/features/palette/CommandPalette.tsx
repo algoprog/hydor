@@ -19,7 +19,7 @@ import type { SessionSummary } from '@shared/types';
 import { api } from '../../lib/api';
 import { MOD, ago, basename, bytes, dirname, markRuns, tildify, timeAgo } from '../../lib/format';
 import { go, openFile, sessionPath } from '../../lib/nav';
-import { useApp, useSessions, useUI } from '../../lib/store';
+import { isAdminUser, useApp, useSessions, useUI } from '../../lib/store';
 import { AgentIcon } from '../../components/AgentIcon';
 import { Button, cx, Kbd, MenuLabel, MenuSep, Popover, SheetsOnPhone, Throbber, useIsMobile, useMediaQuery, useSheets } from '../../components/ui';
 import { ownBrowserHere, showDownload } from '../browser/browsing';
@@ -531,7 +531,8 @@ export function CommandPalette() {
     const t = setTimeout(() => {
       const dir = root || defaultCwd;
       Promise.all([
-        api<FindResponse>(`/api/find?q=${encodeURIComponent(term)}${scope ? `&in=${scope}` : ''}${ownBrowserHere() ? '&browsing=1' : ''}`, { signal: ctl.signal }).catch(() => null),
+        // The search of sessions, memory and pages is the owner's: a non-admin account's box shows its files only.
+        isAdminUser(useApp.getState().authInfo) ? api<FindResponse>(`/api/find?q=${encodeURIComponent(term)}${scope ? `&in=${scope}` : ''}${ownBrowserHere() ? '&browsing=1' : ''}`, { signal: ctl.signal }).catch(() => null) : Promise.resolve(null),
         term.length >= 2 && dir && shows(places, 'Files')
           ? api<{ files: string[] }>(`/api/fs/find?root=${encodeURIComponent(dir)}&q=${encodeURIComponent(term)}`, { signal: ctl.signal }).catch(() => null)
           : Promise.resolve(null),

@@ -293,6 +293,19 @@ Auf einem Smartphone zeigt die Leiste **Zurück**, den Namen der Datei über ihr
 - Du kannst im Bereich weiter antworten. **Eine neue Anfrage** beginnt neu, **Als Sitzung öffnen** zeigt die vollständige Sitzung, die auch in deiner Sitzungsliste steht. Mobil klappt **Datei ansehen** den Bereich weg; die untere Leiste holt ihn zurück.
 - Der Bereich bleibt beim Tabwechsel offen, mit eigener Unterhaltung je Datei. Dies gilt ebenso für Word, Excel, CSV, LaTeX und Notebooks. Bei Notebooks bleiben Ausgaben anderer Zellen erhalten. Bei PDFs liest der Agent und beantwortet auch ausgewählte Textstellen, Gleichungen oder Abbildungen; siehe [Zu einem PDF-Ausschnitt fragen](#ask-about-a-part-of-a-pdf). Gespeichertes Modell und Berechtigungen bleiben wie beim [Fragen in einem Editor](/guide/library#change-it-by-asking-an-agent) unverändert.
 
+### Eine Datei gemeinsam live bearbeiten
+
+Eine Textdatei wird von allen, die sie geöffnet haben, gleichzeitig und live bearbeitet: von dir, von Personen mit einem Konto auf deinem Hydor (siehe [Anderen Personen eigene Konten geben](/guide/app#give-other-people-accounts-of-their-own)) und von Personen, die einen Bearbeitungslink für die Datei oder ihren Ordner geöffnet haben (siehe [Eine Datei oder einen Ordner teilen](#share-a-file-or-a-folder)). Der Cursor und die markierten Wörter jeder Person werden in ihrer Farbe mit ihrem Namen angezeigt, und was jemand tippt, erscheint sofort beim Tippen in den Editoren der anderen. Eine Leiste in der oberen Leiste zeigt, wer da ist, mit **Live-Synchronisierung verbunden**, solange die Verbindung steht, und **Verbindung wird wiederhergestellt…**, solange sie wieder aufgebaut wird. Was ein Agent in die Datei schreibt, erscheint ebenfalls live. Dasselbe gilt für [LaTeX](/guide/library#edit-together-live), Dokumente, Tabellen, Folien und Diagramme in der Bibliothek.
+
+### Eine Datei oder einen Ordner teilen
+
+Wenn du jemanden eine einzelne Datei oder einen einzelnen Ordner von dir lesen oder bearbeiten lassen möchtest, ohne ihm etwas anderes zu geben: Klicke im Editor einer Datei auf **Mit anderen teilen** (die Teilen-Schaltfläche in der oberen Leiste oder in ihrem Menü **Mehr**) oder wähle im Menü der Datei oder des Ordners im Ordner **Teilen …**. Der Teilen-Dialog ist derselbe wie bei [einem Projekt](/guide/projects#share-a-project-with-people): Erstelle einen Link für **Bestimmte Person** (ihr Name) oder **Jeder mit dem Link**, wähle, wie lange er gültig ist, und gib auf Wunsch ein **Passwort (optional)** an.
+
+- **Nur ansehen**: Die Person kann (einen Ordner) durchsuchen sowie das Geteilte ansehen und herunterladen. Sie kann nichts ändern oder hochladen.
+- **Bearbeiten**: Die Person bearbeitet zusätzlich Textdateien darin (die Textdateien eines Ordners oder die eine Datei), live mit allen anderen, die sie geöffnet haben.
+
+Nur du und Admin-Konten können Dateien und Ordner teilen. Für Dateien gibt es keine Kommentarrolle. Besucher sehen nur das, was du geteilt hast, nie den übergeordneten Ordner oder deine anderen Dateien, und versteckte Dateien und Ordner (solche, die mit einem Punkt beginnen, etwa `.git`) bleiben aus dem Link eines Ordners ausgeschlossen; eine Datei über 10 MB wird nicht zum Bearbeiten geöffnet. Wenn die Datei oder der Ordner gelöscht wird, funktionieren seine Links nicht mehr. Neben der Linkrolle kannst du unter **Hydor-Konten** im Dialog einem Konto deinen Hydor-Zugriff darauf geben, wie bei einem Projekt.
+
 ### Änderungen an einer geöffneten Datei
 
 Agenten und Terminals ändern Dateien laufend. Der Editor prüft alle paar Sekunden, während eines Agentenlaufs jede Sekunde:
@@ -784,6 +797,8 @@ Während die Seite offen ist, wird alle zwei Sekunden gemessen und ein Verlauf v
 ## Einen Agenten fragen
 
 - „Ergänze über jeder Funktion der geöffneten Datei einen Kommentar zu ihrem Zweck.“
+- „Teile meinen Ordner ~/Documents/Thesis mit jedem, der den Link hat, nur zum Ansehen, für eine Woche.“
+- „Wer hat Zugriff auf die Datei notes.md, die ich geöffnet habe?“
 - „Kopiere die PDFs dieser Woche aus ~/Downloads in mein Projekt Taxes 2026.“
 - „Verschiebe den Lesetracker meines Projekts Abschlussarbeit in dessen Ordner notes.“
 - „Fülle ~/Downloads/rental-application.pdf mit meinen Angaben aus und frage nach Fehlendem.“

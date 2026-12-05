@@ -125,6 +125,15 @@ export interface Shell {
  * them. Undefined: as it is (main.ts then has a confidential session's commands ask each time).
  */
 export async function sandboxShell(cwd: string, mode: string, confidential = false): Promise<((command: string) => Shell) | undefined> {
+  // A non-admin's session (the app started it with HYDOR_USER_ISOLATED=1): no commands when the account may not run them,
+  // else always the strict sandbox, in every mode; where it cannot run, no command runs at all.
+  if (process.env.HYDOR_USER_NO_SHELL === '1') return refusingShell('Running commands is turned off for your account. Ask the owner of this Hydor to allow it.');
+  if (process.env.HYDOR_USER_ISOLATED === '1') {
+    const box = sandboxAvailable();
+    if (box?.kind !== 'bwrap') return refusingShell('Commands cannot run for your account here: the strict sandbox (bubblewrap) is not available on this computer.');
+    const args = strictUserBwrapArgs(cwd);
+    return (command) => ({ cmd: box.bin, args: [...args, '/bin/bash', '-c', command] });
+  }
   // Full access uses the host shell, not the sandbox (which also prevents sudo).
   // Confidential network isolation is independent of the permission mode.
   if (mode === 'full' && !confidential) return undefined;
@@ -169,6 +178,110 @@ export function sandboxArgs(cwd: string, o: { walls: boolean; cut: boolean }): s
   const binds = [...new Set([real(cwd), tmp, '/tmp', gitDir(cwd)].filter((d): d is string => !!d && fs.existsSync(d)))];
   const files = o.walls ? ['--ro-bind', '/', '/', '--dev-bind', '/dev', '/dev', '--proc', '/proc', ...binds.flatMap((d) => ['--bind', d, d])] : ['--bind', '/', '/', '--dev-bind', '/dev', '/dev', '--proc', '/proc'];
   return [...files, ...(o.cut ? ['--unshare-net'] : []), '--die-with-parent', '--chdir', cwd];
+}
+
+/** A "shell" that runs nothing: it says why on stderr and exits 126, so the model reads the reason as the command's output. */
+function refusingShell(message: string): (command: string) => Shell {
+  if (process.platform === 'win32') return () => bashCommand(`echo ${JSON.stringify(message)} >&2; exit 126`);
+  return () => ({ cmd: '/bin/sh', args: ['-c', 'echo "$1" >&2; exit 126', 'sh', message] });
+}
+
+/** What of the owner's home a non-admin's command never sees, even from a toolchain folder bound back: secrets, sessions, sign-ins and the app's own data. */
+const OWNER_HIDDEN_IN_HOME = ['.web-agent', '.hydor', '.naget-agent', '.claude', '.codex', '.ssh', '.aws', '.gnupg', '.config/gh', '.netrc', '.npmrc', '.git-credentials'];
+
+/** Folders where people's own data lives: a non-admin's command sees them empty (the owner's home is covered too, wherever it is). */
+const COVERED_ROOTS = ['/home', '/root', '/mnt', '/media', '/srv', '/run/user'];
+
+/** Sockets that give whoever reaches them the owner's whole computer. */
+const HIDDEN_SOCKETS = ['/run/docker.sock', '/var/run/docker.sock', '/run/containerd/containerd.sock'];
+
+/** Folders that hold programs of their own beside much else: of `~/.local/bin` the `bin` folder alone is bound back, not `~/.local`. */
+const GENERIC_BIN_PARENTS = new Set(['.local', '.cargo', '.bun', '.deno', '.volta', '.npm-global', '.ghcup', '.dotnet', 'go']);
+
+const within = (p: string, root: string) => p === root || p.startsWith(root.endsWith(path.sep) ? root : root + path.sep);
+
+/**
+ * The install folders of the programs on PATH that lie where a non-admin's command sees nothing (under a covered folder), to
+ * bind back read-only: `~/.nvm/versions/node/v22/bin` brings its `v22` (npm needs its lib), `~/.local/bin` only itself.
+ * Never a folder in the hidden list, one that holds it, or one inside the session folder (which is writable as it is).
+ */
+function toolchainRoots(pathVar: string, covered: string[], hidden: string[], work: string): string[] {
+  const out = new Set<string>();
+  for (const dir of pathVar.split(path.delimiter)) {
+    if (!dir || !path.isAbsolute(dir) || !fs.existsSync(dir)) continue;
+    const bin = real(dir);
+    if (!covered.some((c) => within(bin, c) && bin !== c) || within(bin, work)) continue;
+    const parent = path.dirname(bin);
+    const root = path.basename(bin) === 'bin' && !covered.includes(parent) && !GENERIC_BIN_PARENTS.has(path.basename(parent)) && !hidden.some((h) => within(h, parent)) ? parent : bin;
+    // A folder that is, holds or lies in a hidden one is not given back; neither is the one the session works in.
+    if (hidden.some((h) => within(root, h) || within(h, root)) || within(work, root)) continue;
+    out.add(root);
+  }
+  // A folder inside another that is bound is left out.
+  return [...out].filter((r) => ![...out].some((x) => x !== r && within(r, x)));
+}
+
+/**
+ * bwrap's arguments for a non-admin's command, which sees little of the computer:
+ * - the system read-only, a fresh /tmp, /proc and /dev, its own process and IPC space;
+ * - `/home`, `/root`, `/mnt`, `/media`, `/srv`, `/run/user`, the owner's home (wherever it is) and the app's data folder
+ *   covered by empty ones, then the session folder bound read-write (after the covers, so it shows through); the folders of
+ *   programs on PATH under a covered folder bound back read-only, but never a secret folder (the hidden list) in or around them;
+ * - no network at all (it gets one of its own with nothing in it): the agent reaches the web through its own tools;
+ * - an empty environment (the app's keys are not in it), and it ends with its parent.
+ */
+export function strictUserBwrapArgs(cwd: string, o: { home?: string; dataDir?: string; path?: string } = {}): string[] {
+  const home = real(o.home ?? process.env.HYDOR_USER_HOME ?? os.homedir());
+  const dataDir = o.dataDir ?? process.env.HYDOR_USER_DATA_DIR;
+  const work = real(cwd);
+  const dirs = (list: string[]) => list.filter((p) => fs.existsSync(p) && fs.statSync(p).isDirectory()).map(real);
+  // What is in the owner's home that must stay hidden, each found by its real path (a link out of the home is followed).
+  const secrets = new Set<string>();
+  for (const rel of OWNER_HIDDEN_IN_HOME) {
+    const p = path.join(home, rel);
+    if (fs.existsSync(p)) secrets.add(real(p));
+  }
+  const data = dataDir && fs.existsSync(dataDir) ? real(dataDir) : '';
+  // The home itself is covered, unless it is the filesystem's root or the session folder holds it (then its secrets are covered one by one).
+  const homeCover = home !== path.parse(home).root && !within(home, work) ? [home] : [];
+  const dataCover = data && !within(home, data) ? [data] : [];
+  const covers = [...new Set([...dirs(COVERED_ROOTS), ...homeCover, ...dataCover])].filter((c) => c !== path.parse(c).root);
+  // Covered once: a folder inside another that is covered is left out (the order puts a parent first).
+  const top = covers.filter((c) => !covers.some((x) => x !== c && within(c, x))).sort();
+  const hidden = [...secrets, ...(data ? [data] : [])].filter((h) => !top.some((c) => within(h, c)) || within(h, work));
+  const cover = (p: string) => (fs.statSync(p).isDirectory() ? ['--tmpfs', p] : ['--ro-bind', '/dev/null', p]);
+  // A secret folder inside the session folder (the folder is the home, or the data folder holds it) is covered once it is bound.
+  const inWork = hidden.filter((h) => within(h, work) && h !== work);
+  const outside = hidden.filter((h) => !within(h, work));
+  const tools = toolchainRoots(o.path ?? process.env.PATH ?? '', covers, [...secrets, ...(data ? [data] : [])], work);
+  const env: Record<string, string> = {
+    PATH: o.path ?? process.env.PATH ?? '/usr/local/bin:/usr/bin:/bin',
+    HOME: work,
+    TMPDIR: '/tmp',
+    LANG: process.env.LANG ?? 'C.UTF-8',
+    TERM: 'dumb',
+    ...cacheEnv('/tmp/hydor-user-cache'),
+  };
+  return [
+    '--ro-bind', '/', '/',
+    '--dev', '/dev',
+    '--unshare-pid',
+    '--unshare-ipc',
+    '--unshare-net',
+    '--proc', '/proc',
+    '--new-session',
+    '--tmpfs', '/tmp',
+    ...top.flatMap((c) => ['--tmpfs', c]),
+    ...outside.flatMap(cover),
+    ...[...new Set(HIDDEN_SOCKETS.filter((p) => fs.existsSync(p)).map(real))].filter((p) => !top.some((c) => within(p, c))).flatMap((p) => ['--ro-bind', '/dev/null', p]),
+    '--bind', work, work,
+    ...inWork.flatMap(cover),
+    ...tools.flatMap((t) => ['--ro-bind', t, t]),
+    '--die-with-parent',
+    '--clearenv',
+    ...Object.entries(env).flatMap(([k, v]) => ['--setenv', k, v]),
+    '--chdir', work,
+  ];
 }
 
 /**

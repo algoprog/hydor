@@ -293,6 +293,19 @@ Cliquez sur **Demander** dans la barre de l’éditeur (✨ sur un téléphone) 
 - La conversation se poursuit dans le panneau : répondez pour demander autre chose. **Une nouvelle demande** repart de zéro, et **Ouvrir comme session** l’ouvre en entier ; elle figure aussi dans vos sessions. Sur un téléphone, **Voir le fichier** replie le panneau pour regarder le fichier, et la barre en bas le rouvre.
 - Le panneau reste ouvert quand vous passez d’un onglet de fichier à l’autre, chacun avec sa propre conversation. Il fonctionne de la même façon dans les éditeurs Word, Excel, CSV et LaTeX, et dans les notebooks, où l’agent modifie les cellules et conserve les sorties des autres. Sur un PDF, l’agent le lit et répond, et vous pouvez l’interroger sur un passage, une équation ou une figure que vous y avez sélectionnés ([Poser une question sur une partie d’un PDF](#ask-about-a-part-of-a-pdf)). Comme pour [une demande faite depuis un éditeur](/guide/library#change-it-by-asking-an-agent), le modèle mémorisé de l’agent et ses autorisations restent inchangés.
 
+### Modifier un fichier à plusieurs, en direct
+
+Un fichier texte est modifié en même temps, en direct, par toutes les personnes qui l’ont ouvert : vous, les personnes qui ont un compte sur votre Hydor (voir [Donner un compte à d’autres personnes](/guide/app#give-other-people-accounts-of-their-own)) et celles qui ont ouvert un lien de modification du fichier ou de son dossier (voir [Partager un fichier ou un dossier](#share-a-file-or-a-folder)). Le curseur et les mots sélectionnés de chaque personne s’affichent dans sa couleur avec son nom, et ce que l’une tape apparaît dans les éditeurs des autres au fur et à mesure. Une barre dans la barre supérieure montre qui est présent, avec **Synchronisation en direct connectée** tant que la connexion est active et **Reconnexion…** pendant qu’elle revient. Ce qu’un agent écrit dans le fichier s’affiche aussi en direct. Il en va de même pour le [LaTeX](/guide/library#edit-together-live), les documents, les feuilles de calcul, les diapositives et les diagrammes de la Bibliothèque.
+
+### Partager un fichier ou un dossier
+
+Pour laisser quelqu’un lire, ou modifier, un seul de vos fichiers ou un seul de vos dossiers, sans lui donner accès au reste : dans l’éditeur d’un fichier, cliquez sur **Partager avec des personnes** (le bouton de partage dans la barre supérieure, ou dans son menu **Plus**), ou choisissez **Partager…** dans le menu du fichier ou du dossier, dans le dossier. La boîte de dialogue de partage est la même que pour [un projet](/guide/projects#share-a-project-with-people) : créez un lien pour une **Personne précise** (son nom) ou pour **Toute personne ayant le lien**, choisissez sa durée de validité et, si vous le souhaitez, un **Mot de passe (facultatif)**.
+
+- **Lecture seule** : la personne parcourt (un dossier), consulte et télécharge ce que vous avez partagé. Elle ne peut rien modifier ni téléverser.
+- **Modifier** : elle modifie aussi les fichiers texte concernés (les fichiers texte d’un dossier, ou le fichier unique), en direct avec toute personne qui l’a ouvert.
+
+Seuls vous et les comptes administrateurs pouvez partager des fichiers et des dossiers. Il n’existe pas de rôle de commentaire pour les fichiers. Un visiteur ne voit que ce que vous avez partagé, jamais le dossier parent ni vos autres fichiers, et les fichiers et dossiers cachés (ceux dont le nom commence par un point, comme `.git`) restent exclus du lien d’un dossier ; un fichier de plus de 10 Mo ne peut pas être ouvert en modification. Si le fichier ou le dossier est supprimé, ses liens cessent de fonctionner. En plus du rôle du lien, **Comptes Hydor** dans la boîte de dialogue donne à un compte de votre Hydor accès au fichier ou au dossier, comme pour un projet.
+
 ### Quand le fichier change alors que vous l’avez ouvert
 
 Les agents et les terminaux modifient les fichiers en permanence. Toutes les quelques secondes (chaque seconde pendant qu’un agent travaille), l’éditeur vérifie le fichier :
@@ -784,6 +797,8 @@ Une mesure est prise toutes les 2 secondes tant que la page est ouverte, et les 
 ## Interroger un agent
 
 - « Dans le fichier que j’ai ouvert, ajoute un commentaire au-dessus de chaque fonction pour dire ce qu’elle fait. »
+- « Partage mon dossier ~/Documents/Thèse avec toute personne ayant le lien, en lecture seule, pour une semaine. »
+- « Qui a accès au fichier notes.md que j’ai ouvert ? »
 - « Copie les PDF de ~/Downloads de cette semaine dans mon projet Impôts 2026. »
 - « Déplace le suivi de lectures de mon projet Thèse dans son dossier notes. »
 - « Remplis ~/Downloads/rental-application.pdf avec mes informations, et demande-moi tout ce que tu ne sais pas. »

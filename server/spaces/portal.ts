@@ -28,6 +28,7 @@
 //   POST /p-api/:token/answers/data         { board, ui, data } a shared board's card that reads a spreadsheet or a file, its
 //                                           data worked out with the owner's access (only a source one of its cards names)
 import fs from 'node:fs';
+import path from 'node:path';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { newCommentId, type Comment } from '../../shared/comments.ts';
 import { normalizeDoc, withComments, type Doc } from '../../shared/docs.ts';
@@ -37,7 +38,7 @@ import { cleanAnchor, type PageComment } from '../../shared/page-comments.ts';
 import { cleanSheetComments, parseRef, refName, SHEET_LIMITS, type SheetComment } from '../../shared/sheets.ts';
 import { slideTitle, type Deck } from '../../shared/slides.ts';
 import type { MediaItem } from '../../shared/media.ts';
-import { kindKey, PORTAL_COMMENTS, PORTAL_EDITS, type PortalComment, type PortalItem, type PortalItemView, type PortalMedia, type PortalPaper, type PortalRun, type PortalSession, type PortalView, type ProjectShare } from '../../shared/share.ts';
+import { kindKey, PORTAL_COMMENTS, PORTAL_EDITS, type PortalComment, type PortalItem, type PortalItemView, type PortalLockedView, type PortalMedia, type PortalPaper, type PortalRun, type PortalSession, type PortalView, type ProjectShare } from '../../shared/share.ts';
 import type { Space } from '../../shared/spaces.ts';
 import type { NotifyEvent, SessionSummary, TimelineItem } from '../../shared/types.ts';
 import { clientAddress, HttpError, linkPause, wrongLink } from '../auth.ts';
@@ -61,7 +62,7 @@ import { isDesignHtml, withDesignKit } from '../../shared/design.ts';
 import { refreshThumbs, thumbFile } from '../pages/thumbs.ts';
 import { sessionExtra } from '../sessionExtra.ts';
 import { sessionsIn } from './index.ts';
-import { anchorByQuote, carryComments, commentLists, commentVersion, docWords, findWords, forPerson, mapLists, noteActivity, noteComment, noteShareVersion, noteVisit, openShare, ownerName, personComments, personLists, placeOf, stamp, withLists, type Who } from './share.ts';
+import { anchorByQuote, carryComments, cleanName, commentLists, commentVersion, docWords, findWords, forPerson, mapLists, noteActivity, noteComment, noteShareVersion, noteVisit, openShare, ownerName, personComments, personLists, placeOf, signShareKey, stamp, verifyShareKey, verifySharePassword, withLists, type Opened, type Who } from './share.ts';
 
 const limits = new Limiter();
 const HOUR = 3600_000;
@@ -79,8 +80,13 @@ export function rememberUpload(shareId: string, sha: string) {
 }
 export const uploadedBy = (shareId: string, sha: string) => uploads.get(shareId)?.has(sha) ?? false;
 
-/** What a link opens: a project, a kept page (of any kind), or a picture, video or sound. */
-export type Scope = { kind: 'project'; space: Space } | { kind: 'page'; page: PageInfo } | { kind: 'media'; media: MediaItem };
+/** What a link opens: a project, a kept page (of any kind), a picture, video or sound, or a file or folder. */
+export type Scope =
+  | { kind: 'project'; space: Space }
+  | { kind: 'page'; page: PageInfo }
+  | { kind: 'media'; media: MediaItem }
+  | { kind: 'file'; file: { path: string } }
+  | { kind: 'folder'; folder: { path: string } };
 
 /** Someone a project, or a thing, is shared with, as their link opens it. */
 export interface Person {
@@ -91,6 +97,54 @@ export interface Person {
 
 const P = (req: FastifyRequest) => req.params as Record<string, string>;
 const quiet = (reply: FastifyReply) => reply.header('Cache-Control', 'no-store').header('X-Robots-Tag', 'noindex, nofollow');
+
+function shareKeyOf(req: FastifyRequest, allowQuery = false): string | undefined {
+  const h = req.headers['x-hydor-share-key'];
+  if (typeof h === 'string' && h) return h;
+  if (allowQuery) {
+    const q = (req.query as { key?: string } | undefined)?.key;
+    if (typeof q === 'string' && q) return q;
+  }
+  return undefined;
+}
+
+function openedMeta(o: Opened): { title: string; kind: PortalLockedView['kind'] } {
+  if ('space' in o) return { title: o.space.name, kind: 'project' };
+  if ('page' in o) return { title: o.page.title, kind: 'page' };
+  if ('media' in o) return { title: o.media.title, kind: 'media' };
+  if ('file' in o) return { title: path.basename(o.file.path), kind: 'file' };
+  return { title: path.basename(o.folder.path) || 'Folder', kind: 'folder' };
+}
+
+function resolveOpened(db: DB, req: FastifyRequest, write: boolean): { ip: string; o: Opened } {
+  const ip = clientAddress(req.socket.remoteAddress ?? '', req.headers['x-forwarded-for']);
+  const pause = linkPause(db, ip);
+  if (pause) throw pause;
+  const o = openShare(db, String(P(req).token ?? ''));
+  if (!o) throw wrongLink(db, ip) ?? new HttpError(404, 'This link does not open anything.');
+  if ('gone' in o) throw new HttpError(410, o.gone);
+  if (write && !sameSite(req)) throw new HttpError(403, 'Send it from its own page');
+  return { ip, o };
+}
+
+function openedToPerson(db: DB, req: FastifyRequest, o: Opened, allowQueryKey = false): Person {
+  if (o.share.passwordProtected && !verifyShareKey(db, o.share.id, shareKeyOf(req, allowQueryKey))) {
+    throw new HttpError(401, 'Password required', { locked: true });
+  }
+  const effectiveName = o.share.anonymous ? cleanName(req.headers['x-hydor-guest-name']) || 'Anonymous' : o.share.name;
+  const share: ProjectShare = o.share.anonymous ? { ...o.share, name: effectiveName } : o.share;
+  const scope: Scope =
+    'space' in o
+      ? { kind: 'project', space: o.space }
+      : 'page' in o
+        ? { kind: 'page', page: o.page }
+        : 'media' in o
+          ? { kind: 'media', media: o.media }
+          : 'file' in o
+            ? { kind: 'file', file: o.file }
+            : { kind: 'folder', folder: o.folder };
+  return { share, scope, who: { id: share.id, name: effectiveName } };
+}
 
 /** Browsers say where a request was sent from: only this site's own pages may change anything through a link. */
 function sameSite(req: FastifyRequest): boolean {
@@ -107,16 +161,9 @@ function sameSite(req: FastifyRequest): boolean {
  * The person a request's link is for. While its address is paused for wrong links, every link is refused; a token
  * that opens nothing is counted (and may start the pause); one that once worked says why it no longer does.
  */
-export function personOf(db: DB, req: FastifyRequest, write = false): Person {
-  const ip = clientAddress(req.socket.remoteAddress ?? '', req.headers['x-forwarded-for']);
-  const pause = linkPause(db, ip);
-  if (pause) throw pause;
-  const o = openShare(db, String(P(req).token ?? ''));
-  if (!o) throw wrongLink(db, ip) ?? new HttpError(404, 'This link does not open anything.');
-  if ('gone' in o) throw new HttpError(410, o.gone);
-  if (write && !sameSite(req)) throw new HttpError(403, 'Send it from its own page');
-  const scope: Scope = 'space' in o ? { kind: 'project', space: o.space } : 'page' in o ? { kind: 'page', page: o.page } : { kind: 'media', media: o.media };
-  return { share: o.share, scope, who: { id: o.share.id, name: o.share.name } };
+export function personOf(db: DB, req: FastifyRequest, write = false, allowQueryKey = false): Person {
+  const { o } = resolveOpened(db, req, write);
+  return openedToPerson(db, req, o, allowQueryKey);
 }
 
 /** At most `n` of something an hour for one person. */
@@ -276,7 +323,13 @@ export const mediaView = (m: MediaItem): PortalMedia => ({
 
 async function portalView(d: Deps, p: Person): Promise<PortalView> {
   const { db } = d;
-  const me = { id: p.share.id, name: p.share.name, role: p.share.role, ...(p.share.expiresAt ? { expiresAt: p.share.expiresAt } : {}) };
+  const me = {
+    id: p.share.id,
+    name: p.who.name,
+    role: p.share.role,
+    ...(p.share.anonymous ? { anonymous: true } : {}),
+    ...(p.share.expiresAt ? { expiresAt: p.share.expiresAt } : {}),
+  };
   const texEdits = p.share.role === 'edit' && (await texShutIn());
   const none = { sessions: [], runs: [], reading: [] };
   if (p.scope.kind === 'page') {
@@ -288,11 +341,20 @@ async function portalView(d: Deps, p: Person): Promise<PortalView> {
     const m = p.scope.media;
     return { thing: { kind: 'media', id: m.id, title: m.title }, owner: ownerName(db), me, items: [], media: [mediaView(m)], ...none, texEdits: false };
   }
+  if (p.scope.kind === 'file') {
+    const title = path.basename(p.scope.file.path);
+    return { thing: { kind: 'file', id: title, title }, owner: ownerName(db), me, items: [], media: [], ...none, texEdits: false };
+  }
+  if (p.scope.kind === 'folder') {
+    const title = path.basename(p.scope.folder.path) || 'Folder';
+    return { thing: { kind: 'folder', id: title, title }, owner: ownerName(db), me, items: [], media: [], ...none, texEdits: false };
+  }
   const s = p.scope.space;
   return {
     project: { name: s.name, color: s.color, ...(s.description ? { description: s.description } : {}) },
     owner: ownerName(db),
     me,
+    ...(p.share.includeFiles ? { includeFiles: true } : {}),
     items: listPages(db)
       .filter((x) => x.space === s.id)
       .map(itemView),
@@ -576,7 +638,7 @@ function keepRunAsOne(db: DB, pageId: string, before: number, now: number) {
 
 export function portalRoutes(d: Deps) {
   const { app, db } = d;
-  const person = (req: FastifyRequest, write = false) => personOf(db, req, write);
+  const person = (req: FastifyRequest, write = false, allowQueryKey = false) => personOf(db, req, write, allowQueryKey);
   const body = (req: FastifyRequest) => (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
   const changed = (ids?: string[]) => {
     d.broadcast({ t: 'feature', id: 'pages', data: { what: 'pages' } });
@@ -599,10 +661,25 @@ export function portalRoutes(d: Deps) {
   };
 
   app.get('/p-api/:token', async (req, reply) => {
-    const p = person(req);
+    const { o } = resolveOpened(db, req, false);
     quiet(reply);
+    if (o.share.passwordProtected && !verifyShareKey(db, o.share.id, shareKeyOf(req))) {
+      return { locked: true, ...openedMeta(o) } satisfies PortalLockedView;
+    }
+    const p = openedToPerson(db, req, o);
     if ((req.query as { visit?: string }).visit === '1') noteVisit(db, p.share);
     return portalView(d, p);
+  });
+
+  app.post('/p-api/:token/unlock', { bodyLimit: 16 * 1024 }, async (req, reply) => {
+    quiet(reply);
+    const { ip, o } = resolveOpened(db, req, true);
+    if (!o.share.passwordProtected) return { ok: true, key: '' };
+    const b = body(req);
+    const pw = typeof b.password === 'string' ? b.password : '';
+    const valid = pw ? await verifySharePassword(db, o.share.id, pw) : false;
+    if (!valid) throw wrongLink(db, ip) ?? new HttpError(401, 'Wrong password');
+    return { ok: true, key: signShareKey(db, o.share.id) };
   });
 
   app.get('/p-api/:token/items/:id', async (req, reply): Promise<PortalItemView> => {
@@ -634,7 +711,7 @@ export function portalRoutes(d: Deps) {
   // A picture a shared board's card shows, from the web through this server: only an address a board the link opens
   // holds, so the link is no way to fetch anything else.
   app.get('/p-api/:token/pages/picture', async (req, reply) => {
-    const p = person(req);
+    const p = person(req, false, true);
     const url = String((req.query as { url?: string }).url ?? '');
     if (!boardHolds(db, p, url)) return reply.code(404).send({ error: 'Not a picture of what this link opens' });
     return serveWebPicture(url, reply);
@@ -663,7 +740,7 @@ export function portalRoutes(d: Deps) {
   });
 
   app.get('/p-api/:token/pages/:id/thumb', async (req, reply) => {
-    const p = person(req);
+    const p = person(req, false, true);
     const page = itemOf(db, p, P(req).id);
     const f = thumbFile(db, page.id);
     if (!f) return reply.code(404).send({ error: 'No picture yet' });
@@ -683,6 +760,7 @@ export function portalRoutes(d: Deps) {
   app.post('/p-api/:token/items/:id/comments', { bodyLimit: 64 * 1024 }, async (req, reply) => {
     const p = person(req, true);
     quiet(reply);
+    if (p.share.role === 'view') throw new HttpError(403, 'This link is view-only');
     const page = itemOf(db, p, P(req).id);
     if (!PORTAL_COMMENTS.includes(kindKey(page.kind))) throw new HttpError(400, 'A notebook takes no comments');
     const op = opOf(body(req));
@@ -716,7 +794,7 @@ export function portalRoutes(d: Deps) {
     const p = person(req, true);
     quiet(reply);
     const page = itemOf(db, p, P(req).id);
-    if (p.share.role !== 'edit') throw new HttpError(403, 'This link lets you read and comment, not change it');
+    if (p.share.role !== 'edit') throw new HttpError(403, p.share.role === 'view' ? 'This link is view-only' : 'This link lets you read and comment, not change it');
     if (!(await canEdit(p, page)))
       throw new HttpError(403, page.locked ? 'Its owner locked it: it can’t be changed now' : page.kind === 'tex' ? 'LaTeX documents are changed through a link only where TeX runs shut in on the owner’s computer' : 'This kind of document is not changed through a link');
     const b = body(req);
@@ -784,7 +862,7 @@ export function portalRoutes(d: Deps) {
   // ---- what the editors ask of /api/pages/… (web/src/lib/machine.ts sends it here) ----
 
   app.get('/p-api/:token/pages/assets/:sha', async (req, reply) => {
-    const p = person(req);
+    const p = person(req, false, true);
     const sha = String(P(req).sha ?? '');
     const ours = /^[a-f0-9]{16,64}$/.test(sha) && (uploadedBy(p.share.id, sha) || shown(p, sha));
     const a = ours ? getAsset(db, sha) : null;
@@ -794,7 +872,7 @@ export function portalRoutes(d: Deps) {
 
   // A video a page or a deck shows (or one the person added in an editor), in parts for the player.
   app.get('/p-api/:token/pages/videos/:sha', async (req, reply) => {
-    const p = person(req);
+    const p = person(req, false, true);
     const sha = String(P(req).sha ?? '');
     const ours = /^[a-f0-9]{16,64}$/.test(sha) && (uploadedBy(p.share.id, sha) || shown(p, sha));
     return sendVideo(req, reply, ours ? getVideo(db, sha) : null);
@@ -811,6 +889,7 @@ export function portalRoutes(d: Deps) {
   app.post('/p-api/:token/pages/:id/comments', { bodyLimit: 256 * 1024 }, async (req, reply) => {
     const p = person(req, true);
     quiet(reply);
+    if (p.share.role === 'view') throw new HttpError(403, 'This link is view-only');
     const page = itemOf(db, p, P(req).id);
     if (page.kind) throw new HttpError(400, 'Its comments are in it');
     take(p, 'comment', 200, 'That is a lot of comments in an hour.');
@@ -831,7 +910,7 @@ export function portalRoutes(d: Deps) {
   app.post('/p-api/:token/pages/assets', { bodyLimit: 18 * 1024 * 1024 }, async (req, reply) => {
     const p = person(req, true);
     quiet(reply);
-    if (p.share.role !== 'edit') throw new HttpError(403, 'This link lets you read and comment, not change it');
+    if (p.share.role !== 'edit') throw new HttpError(403, p.share.role === 'view' ? 'This link is view-only' : 'This link lets you read and comment, not change it');
     const b = body(req);
     const m = typeof b.data === 'string' ? /^data:image\/[a-z0-9.+-]+;base64,([A-Za-z0-9+/=]+)$/i.exec(b.data) : null;
     if (!m) throw new HttpError(400, 'Add a picture from your device (a link to one on the web cannot be fetched from here)');
@@ -842,7 +921,7 @@ export function portalRoutes(d: Deps) {
   });
 
   app.get('/p-api/:token/pages/:id/export', async (req, reply) => {
-    const p = person(req);
+    const p = person(req, false, true);
     const page = itemOf(db, p, P(req).id);
     const q = req.query as { format?: string; paper?: string; slide?: string };
     const format = String(q.format ?? '') as ExportFormat;
@@ -887,7 +966,7 @@ export function portalRoutes(d: Deps) {
     return key;
   };
   app.get('/p-api/:token/pages/tex/:key/pdf', async (req, reply) => {
-    const f = texPdfFile(texKey(person(req), req));
+    const f = texPdfFile(texKey(person(req, false, true), req));
     if (!f) return reply.code(404).send({ error: 'No such typesetting' });
     return reply.header('Cache-Control', 'private, max-age=31536000, immutable').header('Content-Disposition', 'inline; filename="document.pdf"').type('application/pdf').send(fs.createReadStream(f));
   });
@@ -902,7 +981,7 @@ export function portalRoutes(d: Deps) {
     return (await texPlaceOf(key, String(q.file ?? ''), Number(q.line))) ?? {};
   });
   app.get('/p-api/:token/pages/tex/:key/:page', async (req, reply) => {
-    const key = texKey(person(req), req);
+    const key = texKey(person(req, false, true), req);
     const png = await texPagePicture(key, Number(P(req).page), Number((req.query as { w?: string }).w ?? 1200));
     if (!png) return reply.code(404).send({ error: 'No such page' });
     return reply.header('Cache-Control', 'private, max-age=31536000, immutable').type('image/png').send(png);

@@ -1,8 +1,9 @@
 // Read-only links to a session: make one (for a day, a week, a month, or until turned off), copy it,
 // see how often it was opened, turn it off.
 import { useEffect, useState } from 'react';
-import { Link2, Trash2 } from 'lucide-react';
+import { Link2, Trash2, UserPlus } from 'lucide-react';
 import type { SessionSummary } from '@shared/types';
+import type { ResourceGrant, UserView } from '@shared/users';
 import { api, del, enc, post } from '../../lib/api';
 import { ago, untilText } from '../../lib/format';
 import { toastError } from '../../lib/store';
@@ -19,6 +20,99 @@ interface LinkView {
 }
 
 type Days = '1' | '7' | '30' | '0';
+type Access = 'view' | 'edit';
+
+/** Admin only (and only once accounts exist): who else signed in to this Hydor sees or joins this session, live. */
+function UserAccess({ sessionKey, open }: { sessionKey: string; open: boolean }) {
+  const [users, setUsers] = useState<UserView[] | null>(null);
+  const [grants, setGrants] = useState<ResourceGrant[]>([]);
+  // Others may write in it only when it is an account's own Custom session; the owner's and admins' they can only watch.
+  const [collaborative, setCollaborative] = useState(false);
+  const [pick, setPick] = useState('');
+  const [level, setLevel] = useState<Access>('view');
+  const [busy, setBusy] = useState(false);
+  const loadGrants = () =>
+    api<{ grants: ResourceGrant[]; collaborative?: boolean }>(`/api/grants?kind=session&id=${enc(sessionKey)}`)
+      .then((r) => {
+        setGrants(r.grants);
+        setCollaborative(!!r.collaborative);
+      })
+      .catch(toastError);
+  useEffect(() => {
+    if (!open) return;
+    setUsers(null);
+    // A non-admin gets a 403 here: the section stays hidden.
+    api<{ users: UserView[] }>('/api/users')
+      .then((r) => {
+        setUsers(r.users.filter((u) => !u.disabled));
+        return loadGrants();
+      })
+      .catch(() => setUsers([]));
+  }, [open, sessionKey]);
+  if (!users || !users.length) return null;
+  const granted = new Set(grants.map((g) => g.userId));
+  const choices = users.filter((u) => !granted.has(u.id));
+  const invite = async () => {
+    if (!pick) return;
+    setBusy(true);
+    try {
+      await post('/api/grants', { userId: pick, resourceKind: 'session', resourceId: sessionKey, level: collaborative ? level : 'view' });
+      setPick('');
+      await loadGrants();
+    } catch (e) {
+      toastError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="space-y-2 border-t border-line pt-3">
+      <div className="text-[12px] font-medium text-fg-3">Share with Hydor users</div>
+      <p className="text-[12.5px] leading-relaxed text-fg-3">
+        {collaborative
+          ? 'People with an account here see this conversation live. With Collaborate / chat they can also write to the agent; their messages carry their name.'
+          : 'People with an account here can watch this conversation live. They cannot write in it: its agent works with your tools and keys.'}
+      </p>
+      {grants.map((g) => (
+        <div key={g.id} className="flex items-center gap-3 py-1">
+          <div className="min-w-0 flex-1 truncate text-[13px]" translate="no">
+            {g.displayName || g.username || g.userId}
+          </div>
+          <span className="text-[12px] text-fg-3">{g.level === 'view' ? 'View live' : g.level === 'edit' ? 'Collaborate / chat' : g.level}</span>
+          <IconButton label="Revoke access" size="sm" onClick={() => del(`/api/grants/${enc(g.id)}`).then(loadGrants, toastError)}>
+            <Trash2 size={14} />
+          </IconButton>
+        </div>
+      ))}
+      {choices.length ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <select className="min-w-0 flex-1 rounded-lg border border-line bg-bg-1 px-2 py-1.5 text-[13px]" value={pick} onChange={(e) => setPick(e.target.value)} translate="no">
+            <option value="">Pick a user…</option>
+            {choices.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.displayName || u.username}
+              </option>
+            ))}
+          </select>
+          {collaborative ? (
+            <Segmented<Access>
+              size="sm"
+              value={level}
+              onChange={setLevel}
+              options={[
+                { value: 'view', label: 'View live' },
+                { value: 'edit', label: 'Collaborate / chat' },
+              ]}
+            />
+          ) : null}
+          <Button size="sm" variant="primary" icon={<UserPlus size={14} />} disabled={busy || !pick} onClick={invite}>
+            Invite
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 export function ShareDialog({ s, open, onClose }: { s: SessionSummary; open: boolean; onClose: () => void }) {
   const [links, setLinks] = useState<LinkView[] | null>(null);
@@ -99,6 +193,7 @@ export function ShareDialog({ s, open, onClose }: { s: SessionSummary; open: boo
             ))}
           </div>
         ) : null}
+        <UserAccess sessionKey={s.key} open={open} />
       </div>
     </Dialog>
   );

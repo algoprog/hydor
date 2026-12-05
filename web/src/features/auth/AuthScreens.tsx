@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
-import { Blocks, KeyRound, Lock, RefreshCw } from 'lucide-react';
+import { Blocks, KeyRound, Lock, RefreshCw, User } from 'lucide-react';
 import { post, type ApiError } from '../../lib/api';
 import { useApp } from '../../lib/store';
 import { loadAuth } from './state';
@@ -54,6 +54,9 @@ const input = inputCls.replace('h-9.5', 'h-10');
 type Picture = { id: string; image: string };
 
 export function Login() {
+  const multiUser = useApp((s) => !!s.authInfo.multiUser);
+  const [showUser, setShowUser] = useState(false);
+  const [username, setUsername] = useState('');
   const [pw, setPw] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -87,7 +90,9 @@ export function Login() {
     e.preventDefault();
     setBusy(true);
     try {
-      await post('/api/auth/login', { password: pw, captcha: pic ? { id: pic.id, answer } : undefined });
+      await post('/api/auth/login', { ...(username.trim() ? { username: username.trim() } : {}), password: pw, captcha: pic ? { id: pic.id, answer } : undefined });
+      // So the account (role, capabilities) is known before the shell shows.
+      await loadAuth();
       useApp.getState().set({ auth: 'ok' });
     } catch (e2) {
       const d = (e2 as ApiError).data;
@@ -117,9 +122,25 @@ export function Login() {
   return (
     <Shell title="Hydor" sub="Sign in to continue.">
       <form onSubmit={submit} className="space-y-3">
+        {(multiUser || showUser) && (
+          <div className="relative">
+            <User size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-3" />
+            <input
+              className={`${input} pl-9`}
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              autoFocus
+              placeholder={multiUser ? 'Username (leave blank for owner)' : 'Username'}
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+            />
+          </div>
+        )}
         <div className="relative">
           <Lock size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-3" />
-          <input ref={pwRef} className={`${input} pl-9`} type="password" autoComplete="current-password" autoFocus placeholder="Password" value={pw} onChange={(e) => setPw(e.target.value)} />
+          <input ref={pwRef} className={`${input} pl-9`} type="password" autoComplete="current-password" autoFocus={!(multiUser || showUser)} placeholder="Password" value={pw} onChange={(e) => setPw(e.target.value)} />
         </div>
         {pic && (
           <>
@@ -158,6 +179,11 @@ export function Login() {
         <Button variant="primary" className="h-10 w-full" disabled={!pw || busy || (!!pic && !answer.trim())}>
           {busy ? 'Signing in…' : 'Sign in'}
         </Button>
+        {!multiUser && !showUser && (
+          <button type="button" onClick={() => setShowUser(true)} className="block w-full text-center text-[12px] text-fg-3 hover:text-fg">
+            Sign in with username
+          </button>
+        )}
       </form>
     </Shell>
   );

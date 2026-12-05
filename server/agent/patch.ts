@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { riskyWrite } from './shell.ts';
 import type { Tool } from './tools.ts';
+import { confine } from './confine.ts';
 import { diffContent, relPath, resolvePath } from './util.ts';
 
 type Line = { op: ' ' | '-' | '+'; text: string };
@@ -230,7 +231,8 @@ export const APPLY_PATCH: Tool = {
     // Everything is worked out first, so the patch applies whole or not at all.
     const changes: { path: string; old: string | null; text: string | null; from?: string }[] = [];
     for (const op of ops) {
-      const p = resolvePath(ctx.cwd, op.path);
+      // A patch changes files: a non-admin's may touch only its session folder.
+      const p = confine(resolvePath(ctx.cwd, op.path), { cwd: ctx.cwd, write: true });
       const exists = fs.existsSync(p);
       if (op.kind === 'add') changes.push({ path: p, old: exists ? fs.readFileSync(p, 'utf8') : null, text: op.text });
       else if (!exists) return { ok: false, output: `The patch was not applied: ${p} does not exist${op.kind === 'update' ? ' (to create it, use "*** Add File:")' : ''}.` };
@@ -240,7 +242,7 @@ export const APPLY_PATCH: Tool = {
         const r = op.hunks.length ? applyHunks(old, op.hunks, op.path) : { text: old };
         if ('error' in r) return { ok: false, output: `The patch was not applied (no file was changed). ${r.error}` };
         if (op.to) {
-          const to = resolvePath(ctx.cwd, op.to);
+          const to = confine(resolvePath(ctx.cwd, op.to), { cwd: ctx.cwd, write: true });
           changes.push({ path: to, old: fs.existsSync(to) ? fs.readFileSync(to, 'utf8') : null, text: r.text, from: p });
           changes.push({ path: p, old, text: null });
         } else changes.push({ path: p, old, text: r.text });

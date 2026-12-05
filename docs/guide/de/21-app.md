@@ -246,7 +246,7 @@ Das Passwort dient nur dazu, Hydor über eine Webadresse zu öffnen: in einem Br
 - Solange es noch kein Passwort gibt, heißt die Zeile **Passwort festlegen**. Klicke auf **Festlegen …**: Ein Dialog fragt nach **Neues Passwort** (mindestens 10 Zeichen) und **Neues Passwort wiederholen**, und **Passwort speichern** speichert es. Tu das, bevor du Hydor auf deinem Handy öffnest: Die Seite dort weist darauf hin, wenn es noch keins gibt.
 - Sobald es eines gibt, heißt die Zeile [**Passwort ändern**](/settings?s=security&find=Change%20password) mit **Ändern…**. Der Dialog fragt nicht nach dem aktuellen Passwort, nur zweimal nach dem neuen, und seine Schaltfläche heißt **Passwort ändern**.
 
-Beim Speichern oder Ändern werden alle Browser abgemeldet und die Sperre nach falschen Passwörtern wird aufgehoben; die Desktop-App selbst bleibt angemeldet. Wenn du das Passwort vergessen hast, ist das die Lösung: Lege hier ein neues fest. Es geht nichts verloren: Deine Sitzungen, Einstellungen und Daten bleiben, wie sie sind. Die Desktop-App hat keine Zeile **Diesen Browser abmelden**, weil sie sich nie abmeldet.
+Beim Speichern oder Ändern werden alle Browser abgemeldet und die Sperre nach falschen Passwörtern wird aufgehoben; die Desktop-App selbst bleibt angemeldet. Dieses Passwort gehört dem Inhaber. Die Konten anderer Personen haben ihr eigenes, das du in [Einstellungen → App → Nutzer](#give-other-people-accounts-of-their-own) festlegst. Wenn du das Passwort vergessen hast, ist das die Lösung: Lege hier ein neues fest. Es geht nichts verloren: Deine Sitzungen, Einstellungen und Daten bleiben, wie sie sind. Die Desktop-App hat keine Zeile **Diesen Browser abmelden**, weil sie sich nie abmeldet.
 
 Ein Browser, der den Server einer Desktop-App erreicht, bevor ein Passwort festgelegt ist, zeigt „Noch kein Passwort.“ und „Lege zuerst in der App ein Passwort fest … Einstellungen → Passwort … Melde dich dann hier an.“ Tu das in der App und drücke dann **Erneut prüfen**.
 
@@ -265,6 +265,57 @@ Bei vergessenem Passwort öffne die Desktop-App auf diesem Computer und lege wie
 ## Diesen Browser abmelden
 
 Im Browser: Unter [Einstellungen → App → Passwort → Dieser Browser → Diesen Browser abmelden](/settings?s=security&find=Sign%20out%20of%20this%20browser) meldet **Abmelden** ausschließlich diesen Browser ab. Zum erneuten Zugriff brauchst du das Passwort. Die Desktop-App hat keine solche Zeile: Sie fragt nie nach dem Passwort, also gibt es nichts, wovon man sich abmelden müsste.
+
+## Anderen Personen eigene Konten geben
+
+Das Passwort oben gehört dir, dem Inhaber. Wenn auch andere dein Hydor nutzen sollen (eine Betreuerin, Studierende, ein Kollege, die Familie), lege für jede Person ein eigenes Konto an, in [Einstellungen → App → Nutzer](/settings?s=users): ein Benutzername und ein Passwort, eine Rolle und was die Person tun darf. Die Person meldet sich damit an, sieht nur, was du ihr gibst, und deine Einstellungen, das Memory deiner Agenten, deine Keys und die Dinge aller anderen bleiben außer Reichweite. Für Personen, die kein Konto brauchen, genügt ein [Freigabelink](/guide/projects#share-a-project-with-people). Nur du und Admin-Konten können Freigabelinks erstellen.
+
+### Jemanden hinzufügen
+
+1. Öffne [Einstellungen → App → Nutzer](/settings?s=users) und klicke auf **Nutzer hinzufügen**.
+2. Gib den **Benutzernamen** ein (2–32 Zeichen: a–z, 0–9, `.`, `_`, `-`; er lässt sich später nicht ändern), den **Anzeigenamen** (was andere bei Kommentaren und Nachrichten sehen) und ein **Passwort** (mindestens 10 Zeichen). Teile der Person das Passwort selbst mit.
+3. Wähle die **Rolle**:
+   - **Admin**: alles, was du kannst, einschließlich dieser Seite. Vergib sie nur an jemanden, dem du die ganze App anvertraust.
+   - **Mitglied**: nur das, was du ihr gibst, und ein eigener Arbeitsbereich.
+   - **Betrachter**: Lesezugriff auf das, was du ihr gibst; keine Projekte und keine Agenten.
+4. Hake unter **Funktionen** an, was die Person tun darf. Eine Rolle füllt die üblichen Auswahlen aus, und du kannst sie ändern:
+   - **Projekte erstellen**: neue Projekte in ihrem Arbeitsbereich anlegen.
+   - **Agenten in der Sandbox nutzen**: Sitzungen mit dem App-eigenen Agenten starten (siehe [Was ihre Agenten tun können](#what-their-agents-can-do)).
+   - **Befehle in der Sandbox ausführen**: diesen Agenten Shell-Befehle ausführen lassen, in einer abgeschotteten Umgebung.
+5. Lege das **Monatliche KI-Budget (USD)** fest: das Maximum, das ihre Agenten in einem Monat ausgeben dürfen; lass das Feld leer, wenn es kein Limit geben soll. Ein Mitglied startet mit 10 Dollar, ein Betrachter mit keinem.
+6. Klicke auf **Nutzer erstellen**.
+
+Die Zeile jedes Kontos zeigt die Rolle, was es in diesem Monat von seinem Budget ausgegeben hat, wann es sich zuletzt angemeldet hat und wie viele Dinge ihm freigegeben wurden. Unter **Mehr** (⋯) findest du **Rolle und Funktionen bearbeiten**, **Freigaben verwalten**, **Passwort zurücksetzen** (ein neues Passwort für die Person; sie wird überall abgemeldet), **Konto deaktivieren** (oder **Konto aktivieren**; solange es deaktiviert ist, kann sich die Person nicht anmelden) und **Nutzer löschen** (das Konto, seine Anmeldungen und seine Freigaben verschwinden; Projekte und Dateien bleiben).
+
+### Etwas zum Öffnen freigeben
+
+Ein neues Konto sieht zunächst nichts. Gib ihm Dinge frei, jeweils mit einer Stufe: **Ansicht** (lesen), **Kommentar**, **Bearbeiten** oder **Verwalten** (auch ändern, mit wem es geteilt ist).
+
+- **Ein Projekt, eine Seite, eine Datei oder ein Ordner**: im Dialog **Teilen** unter **Hydor-Konten** (siehe [Einem Hydor-Konto Zugriff geben](/guide/projects#give-a-hydor-account-access) und, für eine Datei oder einen Ordner, [Eine Datei oder einen Ordner teilen](/guide/files-git#share-a-file-or-a-folder)).
+- **Eine Sitzung von dir (oder von einem Admin)**: im Teilen-Dialog der Sitzung lässt dich **Mit Hydor-Nutzern teilen** einem Konto erlauben, die Unterhaltung zu verfolgen, während sie läuft (**Live ansehen**). Die Person kann nur zusehen: Außer dir schreibt niemand in deinen Sitzungen. In einer Sitzung chatten kann ein Konto nur, wenn es seine eigene Custom-Sitzung ist oder ein Konto sie mit ihm geteilt hat (**Zusammenarbeiten / chatten**); die Nachrichten tragen den Namen der Person.
+- **Alles, was ein Konto hat**: **Freigaben verwalten** im Menü des Kontos listet sie auf und fügt eine hinzu, und zwar über den **Ressourcentyp** (**Projekt**, **Seite**, **Datei**, **Ordner** oder **Sitzung**), die ID oder den Pfad und die **Berechtigungsstufe**. Apps sind nur für Admins: Ein Konto kann nie eine App öffnen oder ausführen.
+
+Ein Admin sieht alles und braucht keine Freigabe.
+
+### So melden sie sich an
+
+Sobald ein Konto existiert, hat die Anmeldeseite ein Feld **Benutzername**. Die Person gibt Benutzernamen und Passwort ein. Du kannst dich weiterhin nur mit deinem Passwort anmelden und das Feld leer lassen (dort steht „leave blank for owner“); solange noch kein Konto existiert, zeigt der Link **Mit Benutzernamen anmelden** unter dem Passwort das Feld an. Nach zehn falschen Passwörtern wird eine Adresse pausiert, genau wie bei dir (siehe [Die App von einem anderen Gerät erreichen](/guide/devices#reach-the-app-from-another-device)).
+
+### Was sie sehen
+
+Wer kein Admin ist, findet eine kleinere App vor: die Projekte, Seiten, Dateien, Ordner und Sitzungen, die ihm freigegeben wurden, und den eigenen Arbeitsbereich. Es gibt keine Host-Einstellungen, kein Terminal, kein Memory, keine Keys, keine Computer, keine Apps von dir und keine Dinge anderer Personen. Die [Einstellungen](/settings) sind für diese Personen die Seite **Mein Konto**: ihr Name, Benutzername und ihre Rolle, was sie tun dürfen (**Was du tun kannst**), was sie in diesem Monat von ihrem Budget ausgegeben haben, **Passwort ändern** (das eigene, mit Eingabe des aktuellen), **Abmelden** und **Darstellung** (Design und Sprache für ihren Browser). Ein Admin-Konto sieht alles, was du auch siehst.
+
+### Was ihre Agenten tun können
+
+Ein Konto ohne Admin-Rolle, das **Agenten in der Sandbox nutzen** darf, kann nur Hydors eigenen Agenten starten, Custom, streng abgeschottet: nicht deinen und kein anderes Programm.
+
+- Es nutzt nur Modelle, die über einen API-Key laufen (OpenRouter und ähnliche). Diese fügst du in Einstellungen → Modelle hinzu, und sie werden gegen das Monatsbudget des Kontos abgerechnet. Deine Claude-, ChatGPT- und Grok-Pläne und die Modelle auf diesem Computer gehören nur dir; ohne eingerichtetes API-Key-Modell kann der Agent des Kontos nicht starten.
+- Er arbeitet im eigenen Arbeitsbereichsordner der Person oder in einem Projektordner, den sie bearbeiten darf, und sonst nirgends.
+- Er erhält nichts von deinem Memory, deinen Richtlinien, Tools, Verbundenen Apps oder Keys.
+- Er führt Befehle nur aus, wenn das Konto **Befehle in der Sandbox ausführen** hat, und dann ohne Netzwerkzugriff und ohne deine Dateien zu sehen.
+- Seine Ausgaben zählen gegen das **Monatliche KI-Budget (USD)** des Kontos; ist es aufgebraucht, stoppt der Agent der Person mit „Monthly AI budget limit reached“ bis zum nächsten Monat oder bis du es erhöhst.
+
+Wenn mehrere Personen dieselbe Sitzung nutzen, zeigt jede Nachricht, wer sie geschrieben hat, als „[Name]: …“, damit der Agent weiß, wer fragt.
 
 ## Wo die App ihre Daten speichert
 
@@ -309,5 +360,10 @@ Der Rest wird von der App gespeichert und ist auf jedem Gerät gleich: Designs, 
 - „Aktiviere die automatische Fortsetzung nach Nutzungslimits.“
 - „Schalte die Tipps wieder ein und zeige mir alle noch einmal von Anfang an.“
 - „Ich habe das Passwort vergessen, mit dem ich mich auf dem Handy anmelde. Wie lege ich ein neues fest?“
+- „Welche Konten gibt es auf diesem Hydor, und was hat jedes in diesem Monat ausgegeben?“
+- „Ändere Marias monatliches KI-Budget auf 20 Dollar und lass sie Befehle ausführen.“
+- „Gib Marias Konto Bearbeitungszugriff auf mein Projekt Abschlussarbeit und Lesezugriff auf den Ordner Notizen.“
+- „Deaktiviere vorerst Alex' Konto.“
+- „Wie meldet sich jemand mit einem Konto an, und was können seine Agenten tun?“
 - „Stell die Bewegung auf Ruhig.“ oder „Schalte die Animationen auf diesem Gerät aus.“
 - „Mach den Text auf diesem Gerät größer.“ oder „Stell die Textgröße auf Größer.“

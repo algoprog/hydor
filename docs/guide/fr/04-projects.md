@@ -357,17 +357,19 @@ Sur un téléphone, ouvrez d’abord la barre latérale (un tiroir).
 
 ## Partager un projet avec des personnes
 
-Vous pouvez inviter des personnes dans un projet, comme un directeur de thèse et les étudiants qui travaillent avec vous, chacune avec son propre lien. Sans votre mot de passe, elles voient les documents du projet, ses sessions et, quand il en a, ses exécutions et sa liste de lecture. Elles commentent ses documents sous leur propre nom et, si vous l’autorisez, elles modifient aussi ses documents. Elles n’accèdent jamais à vos agents, à vos fichiers, à vos paramètres ni à vos autres projets. Pour partager un seul élément (un document, une page, une image, une vidéo…), voir [Partager avec des personnes](/guide/library#share-with-people).
+Vous pouvez inviter des personnes dans un projet, comme un directeur de thèse et les étudiants qui travaillent avec vous, chacune avec son propre lien, ou créer un seul lien pour toute personne qui l’a. Sans votre mot de passe, elles voient les documents du projet, ses sessions et, quand il en a, ses exécutions et sa liste de lecture, et, si vous le choisissez, les fichiers de son dossier. Avec **Lecture seule**, elles se contentent de regarder ; avec **Consulter et commenter**, elles commentent ses documents sous leur propre nom ; et si vous le leur permettez, elles modifient aussi ses documents. Elles n’accèdent jamais à vos agents, à vos paramètres ni à vos autres projets, et pas à vos fichiers, sauf si vous incluez ceux du projet. Un lien peut avoir un mot de passe. Seuls vous et les comptes administrateurs pouvez créer des liens de partage. Pour partager un seul élément (un document, une page, une image, une vidéo…), voir [Partager avec des personnes](/guide/library#share-with-people) ; pour un seul fichier ou dossier, voir [Partager un fichier ou un dossier](/guide/files-git#share-a-file-or-a-folder). Pour donner accès à une personne qui a un compte sur votre Hydor plutôt que d’utiliser un lien, voir [Donner accès à un compte Hydor](#give-a-hydor-account-access).
 
 ### Inviter quelqu’un
 
 1. Ouvrez les détails du projet et cliquez sur **Plus** (⋯) en haut, puis sur **Partager avec des personnes**.
-2. Sous **Inviter quelqu’un**, saisissez **Son nom**. Ses commentaires et ses modifications apparaissent sous ce nom.
+2. Sous **Créer un lien**, choisissez **Personne précise** ou **Toute personne ayant le lien**. Pour une personne précise, saisissez **Son nom** : ses commentaires et ses modifications apparaissent sous ce nom. Un lien pour toute personne ayant le lien n’a pas besoin de nom : celle qui l’ouvre peut saisir un nom affiché de son choix, et les commentaires d’une personne qui n’en a pas saisi apparaissent sous **Anonyme**.
 3. Choisissez ce que la personne peut faire :
-   - **Consulter et commenter** : elle lit tout ce que le projet partage et commente ses documents, ses documents LaTeX, ses diapositives, ses feuilles de calcul et ses pages.
-   - **Modifier les documents** : elle modifie aussi ses documents, ses feuilles de calcul, ses diapositives, ses pages et ses designs, dans les éditeurs de l’app (les mots, les images et la mise en page d’une page, jamais son code), ainsi que ses documents LaTeX lorsque cet ordinateur les compile en environnement isolé (voir [Ce qui n’est jamais partagé](#what-is-never-shared)).
+   - **Lecture seule** : elle lit tout ce que le projet partage, et ne peut rien commenter, modifier ni ajouter.
+   - **Consulter et commenter** : elle commente aussi ses documents, ses documents LaTeX, ses diapositives, ses feuilles de calcul et ses pages.
+   - **Modifier les documents** : elle modifie aussi ses documents, ses feuilles de calcul, ses diapositives, ses pages et ses designs, dans les éditeurs de l’app (les mots, les images et la mise en page d’une page, jamais son code), ainsi que ses documents LaTeX lorsque cet ordinateur les compile en environnement isolé (voir [Ce qui n’est jamais partagé](#what-is-never-shared)). Lorsque plusieurs personnes ont le même document ouvert, elles le modifient ensemble, en direct (voir [Modifier ensemble, en direct](/guide/library#edit-together-live)).
 4. Choisissez la durée de validité du lien : **Une semaine**, **Un mois** ou **Jusqu’à ce que vous l’arrêtiez**.
-5. Cliquez sur **Créer son lien**. Copiez-le avec le bouton de copie et envoyez-le à la personne, ou cliquez sur le bouton du code QR pour l’afficher sous forme de code QR que la caméra de son téléphone peut lire. Le lien n’est affiché qu’à ce moment-là : l’app n’en conserve qu’une empreinte et ne peut donc plus le montrer. Vous pouvez toujours en créer un nouveau.
+5. Pour demander un mot de passe à l’ouverture du lien, saisissez-en un dans **Mot de passe (facultatif)**. Cochez **Inclure les fichiers du dossier du projet** pour lui permettre aussi de parcourir et de télécharger les fichiers du dossier du projet (voir [Ce qu’elles voient](#what-they-see)).
+6. Cliquez sur **Créer son lien** (**Créer le lien** pour toute personne ayant le lien). Copiez-le avec le bouton de copie et envoyez-le, ou cliquez sur le bouton du code QR pour l’afficher sous forme de code QR que la caméra d’un téléphone peut lire. Le lien n’est affiché qu’à ce moment-là : l’app n’en conserve qu’une empreinte et ne peut donc plus le montrer. Vous pouvez toujours en créer un nouveau.
 
 Un agent peut aussi créer un lien, avec votre accord à chaque fois : « Partage mon projet Thèse avec Maria pour qu’elle puisse commenter, pendant un mois. »
 
@@ -378,8 +380,11 @@ Son lien ouvre le projet seul, dans l’apparence de l’app, sans rien d’autr
 - En haut, la marque du projet, son nom et son sujet. À droite, le nom de la personne : son menu indique ce qu’elle peut faire et jusqu’à quand, et qui a partagé le projet avec elle ; il propose aussi **Langue** (English, Deutsch, 中文, Ελληνικά) et **Thème** (**Clair**, **Sombre** ou **Comme cet appareil**) pour son navigateur.
 - **Documents** : les pages, documents, diapositives, feuilles de calcul, documents LaTeX et notebooks du projet, chacun avec son image. Un élément s’ouvre en lecture, tel que son propre adresse le montre (un document LaTeX composé en pages, avec sa source à un clic), avec **Télécharger** pour ses fichiers : un PDF, un document Word, le projet LaTeX, etc. Avec **Modifier les documents**, les documents, feuilles de calcul, diapositives, pages et designs s’ouvrent plutôt dans leur éditeur.
 - **Sessions** : les sessions du projet, telles qu’un [lien en lecture seule](/guide/devices#share-a-session-with-a-read-only-link) montre une session : la conversation, les étapes par leur nom, les modifications de fichiers et les pages que l’agent a montrées, avec un suivi en direct pendant qu’un agent travaille. Jamais la sortie des commandes, le raisonnement de l’agent ni ce qui a été donné à une étape. Une session confidentielle n’apparaît jamais.
+- **Fichiers**, si vous avez coché **Inclure les fichiers du dossier du projet** : le dossier du projet, à parcourir et à télécharger. Les fichiers texte s’ouvrent pour être lus, et modifiés avec **Modifier les documents**, auquel cas toutes les personnes qui en ont un ouvert voient en direct les modifications et les curseurs des autres. Les fichiers et dossiers cachés (ceux dont le nom commence par un point, comme `.git`) et tout ce qui se trouve en dehors du dossier du projet ne s’affichent jamais ; un fichier de plus de 10 Mo n’est pas ouvert ici.
 - **Exécutions**, quand le projet a des expériences : le nom de chaque exécution, son déroulement et sa date, ses métriques et ses paramètres. Jamais sa commande, son dossier, son journal ni la machine sur laquelle elle a tourné.
 - **Liste de lecture**, quand votre app Liste de lecture contient des articles pour le projet : le titre de chaque article (un lien vers celui-ci), ses auteurs, sa publication et son année, s’il est lu, et ses étiquettes. Jamais vos notes à son sujet ni ses fichiers.
+
+Ouvrir un lien protégé par un mot de passe demande d’abord celui-ci : **Mot de passe requis**, puis **Saisissez le mot de passe du lien**. Sous leur nom, les personnes qui utilisent un lien pour toute personne ayant le lien trouvent **Votre nom affiché**, avec **Anonyme** tant qu’elles n’en ont pas saisi un ; c’est le nom sous lequel apparaissent leurs commentaires.
 
 La page se met à jour toute seule, chaque minute, tant qu’elle est ouverte. Les agents qui travaillent dans le projet savent avec qui il est partagé et que ces personnes lisent ses sessions ; ils y évitent donc les clés, les mots de passe et les détails privés.
 
@@ -401,17 +406,30 @@ Avec **Modifier les documents**, ce que la personne enregistre devient une nouve
 
 Dans la boîte de dialogue de partage, **Partagé avec** liste chaque personne, avec ce qu’elle peut faire, jusqu’à quand, et sa dernière action. Son menu **Plus** (⋯) propose :
 
-- **Consulter et commenter** ou **Modifier les documents** : ce qu’elle peut faire, dès son prochain clic.
+- **Lecture seule**, **Consulter et commenter** ou **Modifier les documents** : ce qu’elle peut faire, dès son prochain clic.
+- **Inclure les fichiers du dossier du projet** : si elle voit aussi les fichiers du projet.
+- **Définir le mot de passe** (ou **Changer le mot de passe** et **Supprimer le mot de passe**, s’il y en a un) : les personnes qui ouvrent le lien doivent le saisir. Une ligne affiche **Toute personne ayant le lien**, **Protégé par mot de passe** et **Fichiers** pour indiquer ce que comporte chaque lien.
 - **Pendant une semaine à partir de maintenant**, **Pendant un mois à partir de maintenant** ou **Jusqu’à ce que vous l’arrêtiez**.
 - **Créer un nouveau lien** : son lien s’arrête aussitôt ; envoyez-lui le nouveau. Elle reste la même personne et ses commentaires restent les siens.
 - **Arrêter le partage** : son lien s’arrête aussitôt. Ce qu’elle a écrit reste, sous son nom.
 
 Un lien expiré, arrêté ou recréé l’indique à l’ouverture (« Ce lien a expiré », « Ce lien a été désactivé »), et la personne peut vous en demander un nouveau.
 
+### Donner accès à un compte Hydor
+
+Si vous avez créé des [comptes pour d’autres personnes](/guide/app#give-other-people-accounts-of-their-own), vous pouvez donner à l’une d’elles le projet sans lien. Dans la boîte de dialogue Partager, cliquez sur **Comptes Hydor** (à côté de **Liens de partage** ; vous seul, en tant qu’administrateur, le voyez), choisissez un compte sous **Choisir un compte…**, indiquez ce qu’il peut faire et cliquez sur **Accorder l’accès** :
+
+- **Affichage** : la personne ouvre le projet et ses documents, en lecture seule.
+- **Commenter** : elle commente aussi.
+- **Modifier** : elle modifie aussi ses documents et les fichiers de son dossier et, si son compte peut utiliser des agents, elle y démarre l’agent de l’app.
+- **Gérer** : elle partage et modifie aussi le projet comme vous.
+
+**Comptes ayant accès** liste chaque compte avec son niveau, modifiable immédiatement, et **Révoquer l’accès** le retire. Les personnes se connectent avec leur propre nom d’utilisateur et mot de passe et trouvent le projet dans leur barre latérale. Tant qu’il n’y a aucun compte, l’onglet affiche « No user accounts yet » et renvoie vers **Paramètres → Utilisateurs**.
+
 ### Ce qui n’est jamais partagé
 
-- **Vos agents** : les personnes ne peuvent ni démarrer ni piloter une session, ni poser une question à un agent. Elles lisent des sessions et commentent des documents.
-- **Vos fichiers** : ni le dossier du projet, ni aucun de vos dossiers. Seul ce que le projet conserve (ses pages, documents, images et éléments semblables) est montré, ainsi que ses sessions sous forme de liens en lecture seule.
+- **Vos agents** : les personnes qui ont un lien ne peuvent ni démarrer ni piloter une session, ni poser une question à un agent. Elles lisent des sessions et commentent des documents. (Un compte de votre Hydor avec **Utiliser des agents en bac à sable** peut démarrer l’agent de l’app, en environnement isolé ; voir [Donner à d’autres personnes des comptes à elles](/guide/app#give-other-people-accounts-of-their-own).)
+- **Vos fichiers** : aucun de vos dossiers, et le dossier du projet seulement si vous avez coché **Inclure les fichiers du dossier du projet**, et alors sans ses fichiers cachés. Sinon, seul ce que le projet conserve (ses pages, documents, images et éléments semblables) est montré, ainsi que ses sessions sous forme de liens en lecture seule.
 - **Vos paramètres, vos autres projets** et tout le reste de l’app. Le lien d’un groupe montre les éléments propres au groupe, pas ceux des projets qu’il rassemble.
 - **Toute exécution de code** : une page HTML (une petite app, un outil de suivi) s’affiche avec ses données telles quelles, et ce qu’elle modifie n’est pas conservé ; avec **Modifier les documents**, la personne modifie ses mots, ses images et sa mise en page, jamais son code (ses scripts, et ce qui s’exécute quand on clique sur quelque chose) ; un notebook affiche ses cellules et ses résultats sans jamais s’exécuter. Les documents LaTeX ne se modifient par un lien que là où TeX s’exécute en environnement isolé par bubblewrap (Linux) ; ailleurs, les personnes les lisent et les commentent.
 
@@ -709,6 +727,8 @@ Les outils de connaissances ne font jamais apparaître les documents d’un autr
 - « Sors ces trois sessions de leur projet. »
 - « Ouvre la page Projets et trie mes projets par nombre de sessions, du plus élevé au plus faible. »
 - « Lesquels de mes projets n’ont eu aucune session depuis un mois ? »
+- « Partage mon projet Thèse avec toute personne ayant le lien, en lecture seule, pendant une semaine. »
+- « Donne au compte de Maria l’accès en modification à mon projet Thèse. »
 - « Qu’est-ce qui attend ma réponse dans mon projet Dense retriever ? »
 - « Que s’est-il passé dans mon projet Dense retriever depuis ma dernière visite ? »
 - « Ne crée pas de projet automatiquement pour ~/code/scratch. »

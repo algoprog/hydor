@@ -17,6 +17,11 @@ import { MAX_WIKI_DOCUMENTS } from '../../shared/wiki.ts';
 import { isGroup, MAX_FOLDERS, MAX_GROUP, MAX_SPACE_INSTRUCTIONS, SPACE_COLORS, type FoundIn, type Space, type SpaceView } from '../../shared/spaces.ts';
 import { taskRoot } from '../assistants/store.ts';
 import { HttpError } from '../auth.ts';
+import { hasLevel } from '../../shared/users.ts';
+import { isAdmin, projectPermission } from '../users/rbac.ts';
+import { confineProjectBody, folderTaken, workspaceProjectFolder } from '../users/route-policy.ts';
+import { getRequestUser } from '../users/request.ts';
+import { setGrant } from '../users/store.ts';
 import type { DB } from '../db.ts';
 import type { Deps, Feature } from '../features/types.ts';
 import { docsBySpace, releaseSpace } from '../knowledge/store.ts';
@@ -350,9 +355,27 @@ export const spaces: Feature = {
     const id = (req: { params: unknown }) => String((req.params as { id: string }).id);
     const body = (req: { body: unknown }) => (req.body ?? {}) as Record<string, unknown>;
     const changed = () => d.broadcast({ t: 'feature', id: 'spaces', data: { changed: true } });
-    d.app.get('/api/projects', async () => ({ spaces: spaceViews(d.db) }));
+    d.app.get('/api/projects', async (req) => {
+      const user = getRequestUser(req);
+      const all = spaceViews(d.db);
+      if (isAdmin(user)) return { spaces: all };
+      return { spaces: all.filter((s) => projectPermission(d.db, user, s.id) !== null) };
+    });
     d.app.post('/api/projects', async (req) => {
-      const s = createSpace(d.db, body(req));
+      const user = getRequestUser(req);
+      if (!isAdmin(user) && !user.capabilities.canCreateProjects) throw new HttpError(403, 'You do not have permission to create projects');
+      let b = body(req);
+      if (!isAdmin(user)) {
+        // A non-admin's project lives in its workspace (or a folder it may edit): its folder is a grant on everything under it.
+        b = confineProjectBody(d.db, user, b);
+        // A folder that already has a project is not taken over by making another: the earlier one is the owner's (or another account's).
+        if (typeof b.folder === 'string' && b.folder && folderTaken(d.db, user, b.folder, allSpaces(d.db))) throw new HttpError(403, 'That folder already belongs to another project');
+        if (!(typeof b.folder === 'string' && b.folder)) b = { ...b, folder: workspaceProjectFolder(user.id, String(b.name ?? '').trim() || 'project') };
+      }
+      const s = createSpace(d.db, b);
+      if (!isAdmin(user)) {
+        setGrant(d.db, { userId: user.id, resourceKind: 'project', resourceId: s.id, level: 'manage', grantedBy: user.id });
+      }
       // A project made for a folder you already work in has its earlier sessions at once.
       for (const k of claimSessions(d.db)) d.sessions.queueSummary(k);
       changed();
@@ -373,20 +396,28 @@ export const spaces: Feature = {
       return { folders: spaceSuggestions(d.db) };
     });
     d.app.get('/api/projects/:id', async (req) => {
+      const user = getRequestUser(req);
       const s = spaceById(d.db, id(req));
       if (!s) throw new HttpError(404, 'No such project');
+      if (!hasLevel(projectPermission(d.db, user, s.id), 'view')) throw new HttpError(403, 'Permission denied');
       // memoryKey: where memory keeps the project's notes (its repository's root, the main one for a worktree, else its folder).
       return { space: s, sessions: sessionsIn(d.db, s.id), memoryKey: repoRoot(s.folder) ?? s.folder };
     });
     d.app.patch('/api/projects/:id', async (req) => {
+      const user = getRequestUser(req);
+      if (!hasLevel(projectPermission(d.db, user, id(req)), 'manage')) throw new HttpError(403, 'Permission denied');
+      // The project's folders stay in the account's workspace or in folders it may edit (also when they are changed later).
+      const b = confineProjectBody(d.db, user, body(req));
       const before = spaceById(d.db, id(req));
-      const s = updateSpace(d.db, id(req), body(req));
+      const s = updateSpace(d.db, id(req), b);
       changed();
       // The project's wiki memory pages refresh when its switch moves.
       if (before?.wikiMemory !== s.wikiMemory || before?.wikiDocumentLimit !== s.wikiDocumentLimit) d.broadcast({ t: 'feature', id: 'wiki', data: { space: s.id } });
       return s;
     });
     d.app.delete('/api/projects/:id', async (req) => {
+      const user = getRequestUser(req);
+      if (!hasLevel(projectPermission(d.db, user, id(req)), 'manage')) throw new HttpError(403, 'Permission denied');
       const skills = deleteSpace(d.db, id(req));
       folderNewsOfSpace(d, id(req));
       changed();

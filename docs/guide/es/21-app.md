@@ -246,7 +246,7 @@ Abre [Configuración → App → Contraseña](/settings?s=security&find=Choose%2
 - Mientras no hay contraseña, la fila es **Elige una contraseña**. Haz clic en **Elegir…**: un cuadro de diálogo pide la **Contraseña nueva** (de al menos 10 caracteres) y **Repite la contraseña nueva**, y **Guardar contraseña** la guarda. Hazlo antes de abrir Hydor en tu teléfono: la página del teléfono lo dice cuando todavía no hay ninguna.
 - Cuando ya hay una, la fila es [**Cambiar contraseña**](/settings?s=security&find=Change%20password) con **Cambiar…**. El cuadro de diálogo no pide la contraseña actual, solo la nueva dos veces, y su botón es **Cambiar contraseña**.
 
-Al guardarla o cambiarla se cierra la sesión en todos los navegadores y se levanta la pausa por contraseñas incorrectas; la propia app de escritorio mantiene la sesión iniciada. Si olvidaste la contraseña, esta es la solución: establece una nueva aquí. No se pierde nada más: tus sesiones, ajustes y datos siguen como estaban. La app de escritorio no tiene la fila **Cerrar sesión en este navegador**, porque nunca cierra sesión.
+Al guardarla o cambiarla se cierra la sesión en todos los navegadores y se levanta la pausa por contraseñas incorrectas; la propia app de escritorio mantiene la sesión iniciada. Esta contraseña es la del propietario. Las cuentas de otras personas tienen la suya, que se establece en [Configuración → App → Usuarios](#give-other-people-accounts-of-their-own). Si olvidaste la contraseña, esta es la solución: establece una nueva aquí. No se pierde nada más: tus sesiones, ajustes y datos siguen como estaban. La app de escritorio no tiene la fila **Cerrar sesión en este navegador**, porque nunca cierra sesión.
 
 Un navegador que llega al servidor de una app de escritorio antes de que se haya elegido una contraseña ve «Aún no hay contraseña.» y «Primero elige una contraseña en la app … Configuración → Contraseña … Después, inicia sesión aquí.» Hazlo en la app y pulsa **Comprobar de nuevo**.
 
@@ -265,6 +265,57 @@ Si la olvidaste, abre la app de escritorio en esa computadora y elige una nueva 
 ## Cerrar sesión en este navegador
 
 En un navegador, [Configuración → App → Contraseña → Este navegador → Cerrar sesión en este navegador](/settings?s=security&find=Sign%20out%20of%20this%20browser) → **Cerrar sesión** cierra la sesión de este navegador, y solo de este. Necesitas la contraseña para volver a entrar. La app de escritorio no tiene esa fila: nunca pide la contraseña, así que no hay de qué cerrar sesión.
+
+## Dar a otras personas cuentas propias
+
+La contraseña de arriba es tuya, la del propietario. Si quieres que otras personas también usen tu Hydor (un asesor, estudiantes, un colega, familiares), crea una cuenta propia para cada una en [Configuración → App → Usuarios](/settings?s=users): un nombre de usuario y una contraseña, un rol y lo que pueden hacer. Iniciarán sesión con ellos, verán solo lo que tú les des, y tu configuración, la memoria de tus agentes, tus claves y las cosas de los demás quedarán fuera de su alcance. Para las personas que no necesitan una cuenta, basta con un [enlace para compartir](/guide/projects#share-a-project-with-people). Solo tú y las cuentas de administrador pueden crear enlaces para compartir.
+
+### Agregar a alguien
+
+1. Abre [Configuración → App → Usuarios](/settings?s=users) y haz clic en **Agregar usuario**.
+2. Escribe su **Nombre de usuario** (de 2 a 32 caracteres: a–z, 0–9, `.`, `_`, `-`; no se puede cambiar después), su **Nombre para mostrar** (lo que otros ven en sus comentarios y mensajes) y una **Contraseña** (de al menos 10 caracteres). Dile la contraseña tú mismo.
+3. Elige su **Rol**:
+   - **Administrador**: todo lo que tú puedes hacer, incluida esta página. Dáselo solo a alguien en quien confíes para toda la app.
+   - **Miembro**: solo lo que tú le des, y un espacio de trabajo propio.
+   - **Lector**: acceso de solo lectura a lo que tú le des; sin proyectos ni agentes.
+4. En **Capacidades**, marca lo que puede hacer. Cada rol rellena sus opciones habituales, y puedes cambiarlas:
+   - **Crear proyectos**: crear proyectos nuevos en su espacio de trabajo.
+   - **Usar agentes en entorno aislado**: empezar sesiones con el agente propio de la app (consulta [Lo que pueden hacer sus agentes](#what-their-agents-can-do)).
+   - **Ejecutar comandos en entorno aislado**: permitir que ese agente ejecute comandos de shell, en un entorno cerrado.
+5. Define el **Presupuesto mensual de IA (USD)**: lo máximo que sus agentes pueden gastar en un mes; déjalo en blanco para no poner límite. Un miembro empieza con 10 dólares; un lector, con ninguno.
+6. Haz clic en **Crear usuario**.
+
+La fila de cada cuenta muestra su rol, lo que ha gastado este mes respecto a su presupuesto, cuándo inició sesión por última vez y cuántas cosas se le han dado. Su menú **Más** (⋯) tiene **Editar rol y capacidades**, **Gestionar permisos**, **Restablecer contraseña** (una contraseña nueva para esa persona; cierra su sesión en todas partes), **Desactivar cuenta** (o **Activar cuenta**; no podrá iniciar sesión mientras esté desactivada) y **Eliminar usuario** (se eliminan la cuenta, sus inicios de sesión y sus permisos; los proyectos y archivos se conservan).
+
+### Darles algo que abrir
+
+Una cuenta nueva todavía no ve nada. Dale cosas, cada una con un nivel: **Ver** (leerla), **Comentar**, **Editar** o **Administrar** (también cambiar con quién se comparte).
+
+- **Un proyecto, una página, un archivo o una carpeta**: en su cuadro **Compartir**, **Cuentas de Hydor** (consulta [Dar acceso a una cuenta de Hydor](/guide/projects#give-a-hydor-account-access) y, para un archivo o una carpeta, [Compartir un archivo o una carpeta](/guide/files-git#share-a-file-or-a-folder)).
+- **Una sesión tuya (o de un administrador)**: en el cuadro Compartir de la sesión, **Compartir con usuarios de Hydor** permite que una cuenta siga la conversación mientras se ejecuta (**Ver en vivo**). Solo pueden observar: nadie más que tú escribe en tus sesiones. Pueden chatear en una sesión únicamente cuando es una sesión Custom propia de esa cuenta, o una que esa cuenta compartió con ellos (**Colaborar / chatear**); sus mensajes llevan su nombre.
+- **Todo lo que tiene una cuenta**: **Gestionar permisos** en el menú de la cuenta los enumera, y añade uno según el **Tipo de recurso** (**Proyecto**, **Página**, **Archivo**, **Carpeta** o **Sesión**), el id o la ruta, y el **Nivel de permiso**. Las apps son solo para administradores: una cuenta nunca puede abrir ni ejecutar una.
+
+Un administrador lo ve todo y no necesita ningún permiso.
+
+### Cómo inician sesión
+
+Una vez que existe una cuenta, la página de inicio de sesión tiene un campo **Nombre de usuario**. La persona escribe su nombre de usuario y su contraseña. Tú puedes seguir iniciando sesión solo con tu contraseña, dejándolo en blanco (dice "leave blank for owner"); antes de que exista ninguna cuenta, un enlace **Iniciar sesión con nombre de usuario** bajo la contraseña muestra el campo. Tras diez contraseñas incorrectas se pausa una dirección, igual que con la tuya (consulta [Acceder a la app desde otro dispositivo](/guide/devices#reach-the-app-from-another-device)).
+
+### Lo que ven
+
+Quien no es administrador encuentra una app más pequeña: los proyectos, páginas, archivos, carpetas y sesiones que se le han dado, y su propio espacio de trabajo. No tiene configuración del host, terminal, memoria, claves, máquinas, apps tuyas ni cosas de otras personas. [Configuración](/settings) es su página **Mi cuenta**: su nombre, nombre de usuario y rol, lo que puede hacer (**Lo que puedes hacer**), lo que ha gastado este mes de su presupuesto, **Cambiar contraseña** (la suya, con la actual), **Cerrar sesión** y **Apariencia** (tema e idioma para su navegador). Una cuenta de administrador ve todo lo que ves tú.
+
+### Lo que pueden hacer sus agentes
+
+Una cuenta que no es de administrador y tiene **Usar agentes en entorno aislado** solo puede iniciar el agente propio de Hydor, Custom, en un entorno muy cerrado: no los tuyos ni ningún otro programa.
+
+- Usa solo modelos que funcionan con una clave de API (OpenRouter y similares), que añades en Configuración → Modelos, con precios calculados según el presupuesto mensual de la cuenta. Tus planes de Claude, ChatGPT y Grok y los modelos de esta computadora son solo tuyos; si no hay configurado ningún modelo con clave de API, su agente no puede arrancar.
+- Trabaja en su propia carpeta de espacio de trabajo, o en la carpeta de un proyecto que pueda editar, y en ningún otro sitio.
+- No recibe nada de tu memoria, pautas, herramientas, apps conectadas ni claves.
+- Ejecuta comandos solo si la cuenta tiene **Ejecutar comandos en entorno aislado**, y entonces sin acceso a la red y sin ver tus archivos.
+- Su gasto cuenta contra el **Presupuesto mensual de IA (USD)** de la cuenta; cuando se agota, su agente se detiene con "Monthly AI budget limit reached" hasta el mes siguiente, o hasta que lo aumentes.
+
+Cuando varias personas usan la misma sesión, cada mensaje muestra quién lo escribió, como "[Nombre]: …", para que el agente sepa quién le pregunta.
 
 ## Dónde guarda la app sus datos
 
@@ -309,5 +360,10 @@ El resto lo guarda la app y es igual en todos los dispositivos: los temas que cr
 - "Activa la reanudación de sesiones tras los límites de uso."
 - "Vuelve a activar los consejos y muéstramelos todos otra vez desde el principio."
 - "Olvidé la contraseña que uso en el teléfono. ¿Cómo establezco una nueva?"
+- "¿Qué cuentas tengo en este Hydor y cuánto ha gastado cada una este mes?"
+- "Cambia el presupuesto mensual de IA de María a 20 dólares y permítele ejecutar comandos."
+- "Dale a la cuenta de María acceso de edición a mi proyecto Tesis y acceso de lectura a la carpeta Notas."
+- "Desactiva la cuenta de Alex por ahora."
+- "¿Cómo inicia sesión alguien que tiene una cuenta y qué pueden hacer sus agentes?"
 - "Pon Movimiento en Calmado." o "Desactiva las animaciones en este dispositivo."
 - "Haz el texto más grande en este dispositivo." o "Pon Tamaño del texto en Más grande."

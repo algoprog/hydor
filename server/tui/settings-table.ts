@@ -337,6 +337,13 @@ row('chat', 'Notices from every session', 'switch', {
 row('security', 'Choose a password', 'command', { command: 'hydor set-password', note: 'The desktop app needs none; one is chosen to open Hydor in a browser or on a phone.' });
 row('security', 'Change password', 'command', { command: 'hydor set-password', note: 'Changing it signs out every other browser. In the desktop app it needs no current password.' });
 row('security', 'Sign out of this browser', 'device', { device: { key: 'signout' }, note: 'It signs out one browser.' });
+row('users', 'Add user', 'page', { note: 'A new account needs a password the person chooses: they add it on the page. Everything else about an account is changed with /api/users.' });
+row('users', 'Edit role & capabilities', 'page', { note: 'PATCH /api/users/:id { role, capabilities } changes it; the page shows the roles.' });
+row('users', 'Monthly AI budget (USD)', 'page', { note: 'It is part of an account’s capabilities: PATCH /api/users/:id { capabilities: { monthlyBudgetUsd } }, null for no limit.' });
+row('users', 'Manage grants', 'page', { note: 'GET and POST /api/users/:id/grants, DELETE /api/users/:id/grants/:grantId.' });
+row('users', 'Reset password', 'page', { note: 'A new password is chosen by the person on the page.' });
+row('users', 'Disable account', 'page', { note: 'PATCH /api/users/:id { disabled: true|false }.' });
+row('users', 'Delete user', 'page', { note: 'DELETE /api/users/:id, after the person’s yes.' });
 row('signatures', 'New signature', 'page', { note: 'Drawing, typing or uploading a signature happens on the page.' });
 row('scm', 'Add an account', 'page', { note: 'A token goes into the page’s form (GitHub and Gitea accounts).' });
 row('connect', 'New token', 'action', {

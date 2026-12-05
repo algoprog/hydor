@@ -3,8 +3,12 @@
 // in server/platform-test.ts, on each system in the desktop apps' CI.
 //   OUTDIR=dist/dev node scripts/build-server.mjs server/agent/sandbox-test.ts && node dist/dev/sandbox-test.js
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { gitRoot, mirrorPath, tooBroad } from './lowbox.ts';
-import { netRefused, seatbeltProfile, wallsHit } from './sandbox.ts';
+import { netRefused, sandboxAvailable, seatbeltProfile, strictUserBwrapArgs, wallsHit } from './sandbox.ts';
 
 const tests: [string, () => void][] = [
   [
@@ -76,6 +80,81 @@ const tests: [string, () => void][] = [
       assert.equal(netRefused('nodename nor servname provided, or not known'), true);
       assert.equal(netRefused('bash: connect: Operation not permitted'), true);
       assert.equal(netRefused('all good'), false);
+    },
+  ],
+  [
+    'a non-admin’s command: the owner’s disk covered, the session folder bound after, no network (the arguments)',
+    () => {
+      const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'hydor-strict-')));
+      try {
+        const home = path.join(tmp, 'owner');
+        const data = path.join(tmp, 'data');
+        const work = path.join(tmp, 'data', 'users', 'u1', 'workspace');
+        for (const d of ['.ssh', '.web-agent', '.nvm/versions/node/v22/bin', '.local/bin', '.cargo/bin', '.web-agent/shelltools/bin', '.ssh/bin']) fs.mkdirSync(path.join(home, d), { recursive: true });
+        fs.mkdirSync(work, { recursive: true });
+        const path1 = ['.nvm/versions/node/v22/bin', '.local/bin', '.cargo/bin', '.web-agent/shelltools/bin', '.ssh/bin', '.missing/bin'].map((d) => path.join(home, d)).concat(['/usr/bin', '/bin']).join(':');
+        const a = strictUserBwrapArgs(work, { home, dataDir: data, path: path1 });
+        const at = (flag: string, v: string) => a.findIndex((x, i) => x === flag && a[i + 1] === v);
+        assert.deepEqual(a.slice(0, 3), ['--ro-bind', '/', '/']);
+        for (const f of ['--unshare-net', '--unshare-pid', '--clearenv', '--die-with-parent', '--new-session']) assert.ok(a.includes(f), f);
+        assert.ok(a.includes('--proc') && a.includes('--dev'), 'fresh /proc and /dev');
+        const covers = [home, data, '/tmp', ...['/home', '/root', '/mnt', '/media', '/srv', '/run/user'].filter((d) => fs.existsSync(d))];
+        const bind = at('--bind', work);
+        assert.ok(bind > 0 && a[bind + 2] === work, 'the session folder is bound read-write');
+        for (const c of covers) {
+          const i = at('--tmpfs', c);
+          assert.ok(i >= 0, `${c} is covered by an empty folder`);
+          assert.ok(i < bind, `${c} is covered before the session folder is bound`);
+        }
+        // Toolchains under the covered home come back read-only: nvm's install folder, the two bin folders; never the app's folders or a secret one.
+        const ro = (d: string) => at('--ro-bind', d);
+        assert.ok(ro(path.join(home, '.nvm/versions/node/v22')) > at('--tmpfs', home), 'nvm: the version folder');
+        assert.ok(ro(path.join(home, '.local/bin')) > 0 && ro(path.join(home, '.cargo/bin')) > 0, '.local/bin and .cargo/bin themselves');
+        assert.equal(at('--ro-bind', path.join(home, '.local')), -1, 'not all of .local');
+        for (const d of ['.web-agent', '.web-agent/shelltools/bin', '.ssh', '.ssh/bin', '.missing/bin']) assert.equal(a.findIndex((x, i) => x === '--ro-bind' && a[i + 1].startsWith(path.join(home, d))), -1, `${d} is not given back`);
+        // The session folder in the home itself: its secret folders are covered once it is bound.
+        const inHome = strictUserBwrapArgs(home, { home, dataDir: data, path: '/usr/bin' });
+        const hb = inHome.findIndex((x, i) => x === '--bind' && inHome[i + 1] === home);
+        assert.ok(hb > 0 && inHome.findIndex((x, i) => x === '--tmpfs' && inHome[i + 1] === path.join(home, '.ssh')) > hb, '.ssh is covered after the home is bound');
+      } finally {
+        fs.rmSync(tmp, { recursive: true, force: true });
+      }
+    },
+  ],
+  [
+    'a non-admin’s command, run for real in bubblewrap: no home, no ~/.ssh, no network, no keys; writes in the session folder only',
+    () => {
+      const box = sandboxAvailable();
+      if (box?.kind !== 'bwrap') return console.log('     (skipped: no working bubblewrap here)');
+      const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'hydor-strict-live-')));
+      try {
+        const run = (cmd: string) => spawnSync(box.bin, [...strictUserBwrapArgs(work), '/bin/bash', '-c', cmd], { encoding: 'utf8', timeout: 20_000, env: { ...process.env, SECRET_KEY_FOR_TEST: 'sk-test-123' } });
+        const home = fs.realpathSync(os.homedir());
+        // Only the mount points of the toolchains on PATH show in the home (their folders, read-only), nothing else of it.
+        const listed = run(`ls -A ${JSON.stringify(home)}`);
+        // (PATH entries as the sandbox sees them: a link such as node_modules/.bin in a worktree is followed.)
+        const onPath = (process.env.PATH ?? '').split(':').flatMap((d) => (fs.existsSync(d) ? [fs.realpathSync(d)] : []));
+        const tools = new Set(onPath.filter((d) => d.startsWith(home + '/')).map((d) => d.slice(home.length + 1).split('/')[0]));
+        const seen = listed.stdout.split('\n').filter(Boolean);
+        assert.ok(seen.every((n) => tools.has(n)), `the owner's home shows only toolchains: ${seen.join(' ')}`);
+        for (const secret of ['.ssh', '.web-agent', '.claude', '.codex', '.aws', '.gnupg', '.netrc', '.npmrc']) assert.ok(!seen.includes(secret), `${secret} is not there`);
+        assert.equal(run(`cat ${JSON.stringify(path.join(home, '.ssh/known_hosts'))}`).status === 0, false, '~/.ssh/known_hosts cannot be read');
+        assert.ok(run('ls -A /home').stdout.split('\n').filter(Boolean).every((n) => n === path.basename(home)), '/home holds no other user’s folder');
+        assert.equal(run('for d in /root /mnt /media /srv; do ls -A $d 2>/dev/null; done').stdout.trim(), '', '/root, /mnt, /media and /srv are empty');
+        assert.equal(run('echo hi > "$PWD/made.txt" && cat made.txt').stdout.trim(), 'hi', 'writes in the session folder');
+        assert.equal(fs.readFileSync(path.join(work, 'made.txt'), 'utf8').trim(), 'hi');
+        assert.equal(run('touch /usr/hydor-no 2>/dev/null; echo $?').stdout.trim() !== '0', true, 'the system is read-only');
+        assert.equal(run('tail -n +3 /proc/net/dev | cut -d: -f1 | tr -d " "').stdout.trim(), 'lo', 'no network device but loopback');
+        assert.equal(run('exec 3<>/dev/tcp/1.1.1.1/53').status === 0, false, 'no connection out');
+        const env = run('env').stdout;
+        assert.ok(!env.includes('SECRET_KEY_FOR_TEST') && !env.includes('sk-test-123'), 'the app’s environment is not passed on');
+        assert.equal(run('cat /proc/self/environ | tr "\\0" "\\n" | grep -c SECRET_KEY').stdout.trim(), '0');
+        // A link in the session folder to the owner's files leads nowhere inside it.
+        fs.symlinkSync(path.join(home, '.ssh'), path.join(work, 'ssh-link'));
+        assert.equal(run('ls -A ssh-link 2>&1 | wc -l').stdout.trim() === '0' || run('ls ssh-link/known_hosts 2>&1').status !== 0, true, 'a link out of the folder leads to nothing');
+      } finally {
+        fs.rmSync(work, { recursive: true, force: true });
+      }
     },
   ],
 ];

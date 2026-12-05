@@ -293,6 +293,19 @@ Haz clic en **Preguntar** en la barra del editor (✨ en un teléfono) y di qué
 - La conversación continúa en el panel: escribe de nuevo para pedir más. **Una nueva petición** empieza de cero, y **Abrir como sesión** la abre completa; también aparece en tus sesiones. En un teléfono, **Ver el archivo** pliega el panel para ver el archivo, y la barra de abajo lo vuelve a mostrar.
 - El panel permanece abierto mientras cambias entre las pestañas de los archivos, cada una con su propia conversación. Funciona igual en los editores de Word, Excel, CSV y LaTeX, y en los cuadernos, donde el agente cambia celdas y conserva las salidas de las demás. En un PDF, el agente lo lee y responde, y puedes preguntar sobre un pasaje, una ecuación o una figura que hayas seleccionado en él ([Preguntar sobre una parte de un PDF](#ask-about-a-part-of-a-pdf)). Como al [preguntar desde un editor](/guide/library#change-it-by-asking-an-agent), el modelo recordado del agente y sus permisos se quedan como estaban.
 
+### Editar un archivo juntos, en vivo
+
+Un archivo de texto lo edita en vivo todo el que lo tenga abierto al mismo tiempo: tú, las personas con una cuenta en tu Hydor (consulta [Da a otras personas cuentas propias](/guide/app#give-other-people-accounts-of-their-own)) y las personas que abrieron un enlace de edición del archivo o de su carpeta (consulta [Compartir un archivo o una carpeta](#share-a-file-or-a-folder)). El cursor y las palabras seleccionadas de cada persona se muestran en su color con su nombre, y lo que una escribe aparece en los editores de las demás mientras lo escribe. Una barra en la barra superior muestra quién está presente, con **Sincronización en vivo conectada** mientras la conexión está activa y **Reconectando…** mientras se restablece. Lo que un agente escribe en el archivo también se ve en vivo. Lo mismo ocurre con [LaTeX](/guide/library#edit-together-live), los documentos, las hojas de cálculo, las diapositivas y los diagramas de la Biblioteca.
+
+### Compartir un archivo o una carpeta
+
+Para dejar que alguien lea, o edite, un archivo o una carpeta tuyos, sin darle acceso a nada más: en el editor de un archivo, haz clic en **Compartir con otras personas** (el botón de compartir en la barra superior, o en su menú **Más**), o elige **Compartir…** en el menú del archivo o de la carpeta dentro de la carpeta. El cuadro de diálogo de compartir es el mismo que el de [un proyecto](/guide/projects#share-a-project-with-people): crea un enlace para **Persona concreta** (su nombre) o **Cualquiera con el enlace**, elige cuánto tiempo funciona y, si quieres, una **Contraseña (opcional)**.
+
+- **Solo lectura**: pueden explorar (una carpeta), ver y descargar lo que compartiste. No pueden cambiar ni subir nada.
+- **Editar**: además editan los archivos de texto que contiene (los archivos de texto de una carpeta, o el archivo concreto), en vivo con cualquier otra persona que lo tenga abierto.
+
+Solo tú y las cuentas de administrador pueden compartir archivos y carpetas. No hay un rol de comentarios para los archivos. Una persona invitada ve solo lo que compartiste, nunca su carpeta superior ni tus otros archivos, y los archivos y carpetas ocultos (los que empiezan con un punto, como `.git`) quedan fuera del enlace de una carpeta; un archivo de más de 10 MB no se abre para editarlo. Si el archivo o la carpeta se elimina, sus enlaces dejan de funcionar. Además del rol del enlace, **Cuentas de Hydor** en el cuadro de diálogo da acceso a una cuenta de tu Hydor, como en un proyecto.
+
 ### Cuando el archivo cambia mientras lo tienes abierto
 
 Los agentes y las terminales cambian archivos todo el tiempo. Cada pocos segundos (cada segundo mientras un agente trabaja) el editor revisa el archivo:
@@ -784,6 +797,8 @@ Toma una lectura cada 2 segundos mientras la página está abierta y conserva lo
 ## Pregunta a un agente
 
 - "En el archivo que tengo abierto, añade un comentario sobre cada función que diga qué hace."
+- "Comparte mi carpeta ~/Documents/Thesis con cualquiera que tenga el enlace, solo lectura, durante una semana."
+- "¿Quién tiene acceso al archivo notes.md que tengo abierto?"
 - "Copia los PDF de ~/Downloads de esta semana en mi proyecto Impuestos 2026."
 - "Mueve el seguimiento de lecturas de mi proyecto Tesis a su carpeta notes."
 - "Rellena ~/Downloads/rental-application.pdf con mis datos, y pídeme lo que no sepas."

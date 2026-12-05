@@ -79,6 +79,18 @@ Inutile de savoir où se trouve une option : tapez ce que vous voulez dans le c
 - [**Changer le mot de passe**](/settings?s=security&find=Change%20password) : Le modifier déconnecte tous les autres navigateurs ; l’app de bureau n’a pas besoin du mot de passe actuel.
 - [**Se déconnecter de ce navigateur**](/settings?s=security&find=Sign%20out%20of%20this%20browser) : Vous aurez besoin du mot de passe pour revenir.
 
+### Utilisateurs
+
+[Paramètres → Utilisateurs](/settings?s=users) : comptes, rôles, autorisations et budgets IA mensuels des personnes qui utilisent ce Hydor. Pour en savoir plus : [Apparence, langue et mises à jour](/guide/app).
+
+- [**Ajouter un utilisateur**](/settings?s=users&find=Add%20user) : Créer un compte pour quelqu’un, avec un nom d’utilisateur, un mot de passe et un rôle.
+- [**Modifier le rôle et les capacités**](/settings?s=users&find=Edit%20role%20%26%20capabilities) : Ce qu’une personne peut faire : son rôle, créer des projets, utiliser des agents et exécuter des commandes.
+- [**Budget IA mensuel (USD)**](/settings?s=users&find=Monthly%20AI%20budget%20%28USD%29) : Le montant maximal que les agents d’une personne peuvent dépenser par mois.
+- [**Gérer les droits d’accès**](/settings?s=users&find=Manage%20grants) : Les projets, pages, fichiers, dossiers et sessions auxquels une personne a accès, et ce qu’elle peut faire avec chacun.
+- [**Réinitialiser le mot de passe**](/settings?s=users&find=Reset%20password) : Un nouveau mot de passe pour le compte d’une personne ; elle sera déconnectée partout.
+- [**Désactiver le compte**](/settings?s=users&find=Disable%20account) : Empêche une personne de se connecter sans supprimer son compte.
+- [**Supprimer l’utilisateur**](/settings?s=users&find=Delete%20user) : Supprime le compte d’une personne, ses connexions et ses droits d’accès ; les projets et les fichiers sont conservés.
+
 ### Signatures
 
 [Paramètres → Signatures](/settings?s=signatures) : votre signature et vos initiales, dessinées une fois et conservées chiffrées, pour les documents que vous signez. Pour en savoir plus : [Pages, documents et images](/guide/library).

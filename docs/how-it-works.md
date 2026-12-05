@@ -154,6 +154,21 @@ The architecture, what keeps sessions alive, and how the app is secured. [Back t
 - A visitor's address comes from `X-Forwarded-For` only when the request reaches the app from this computer or a
   private network (a proxy, Docker's network), read from the end the proxy adds to; otherwise it is the
   connection's own, so no one can claim a new address for each try.
+- Accounts for other people (`server/users/`) sign in with a username and a password (scrypt too); each browser session
+  records which account it is for, and a request policy denies every `/api/` route a non-admin account was not given
+  (admins and the owner pass), with permission levels for each project, page, file, folder, app and session. A non-admin's
+  agent is only Custom, started with a strict policy (`server/users/agent-isolation.ts`): its own workspace or an editable
+  project folder as its folder, none of the owner's memory, guidelines, tools or keys, commands refused unless the account
+  may run them, and then inside a stricter bubblewrap with no network and the owner's files not mounted, and a monthly budget
+  checked before each message.
+- Share links (`/p/<token>`) keep a hash of the token. A password on a link is a scrypt hash; the visitor trades it for an
+  unlock key (an HMAC that expires in 7 days) sent with each call. File and folder links resolve every path with `realpath`
+  and refuse symbolic links out of the shared root, hidden files and `.git`; view-only links refuse comments, uploads and
+  typesetting.
+- Live co-editing (`server/collab/`, `shared/collab.ts`) runs rooms on one socket (`/ws/collab`) named `file:<path>` and
+  `page:<id>`, which accept a signed-in account or a share link's token and check the level for each message. Text files and
+  LaTeX sources are sequenced by the server with operational transformation; documents, spreadsheets, slides and diagrams
+  send whole-model patches. A room saves a moment after the typing stops.
 - Session cookie is `HttpOnly`, `SameSite=Strict`, and `Secure` over HTTPS.
 - Every state-changing request and WebSocket has its `Origin` checked.
 - Strict Content Security Policy.

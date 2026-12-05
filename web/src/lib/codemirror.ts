@@ -13,7 +13,7 @@ import {
 } from '@codemirror/language';
 import { languages } from '@codemirror/language-data';
 import { gotoLine, highlightSelectionMatches, openSearchPanel, search, searchKeymap } from '@codemirror/search';
-import { Compartment, EditorState, RangeSetBuilder, StateEffect, StateField, Transaction } from '@codemirror/state';
+import { Compartment, EditorState, RangeSetBuilder, StateEffect, StateField, Transaction, type Extension } from '@codemirror/state';
 import { oneDarkHighlightStyle } from '@codemirror/theme-one-dark';
 import {
   crosshairCursor,
@@ -230,7 +230,7 @@ function openReplace(view: EditorView) {
 /** `phone`: no fold markers (too small to tap), no completions popping up while typing (Return would take one). */
 export async function createEditor(
   parent: HTMLElement,
-  o: { doc: string; path: string; dark: boolean; wrap: boolean; phone?: boolean; readOnly?: boolean; fontSize?: number | null; lineNumbers?: boolean; restore?: EditorSnapshot; onChange: (doc: string) => void; onSave: () => void; onStatus?: (s: EditorStatus) => void; onContextMenu?: (at: { x: number; y: number; keyed: boolean; pos?: number }) => void },
+  o: { doc: string; path: string; dark: boolean; wrap: boolean; phone?: boolean; readOnly?: boolean; fontSize?: number | null; lineNumbers?: boolean; /** More extensions for the editor's state (live collaboration's, say). */ extraExtensions?: Extension[]; restore?: EditorSnapshot; onChange: (doc: string) => void; onSave: () => void; onStatus?: (s: EditorStatus) => void; onContextMenu?: (at: { x: number; y: number; keyed: boolean; pos?: number }) => void },
 ): Promise<EditorHandle> {
   const theme = new Compartment();
   const wrap = new Compartment();
@@ -297,6 +297,7 @@ export async function createEditor(
     wrap.of(o.wrap ? EditorView.lineWrapping : []),
     flashField,
     flashTheme,
+    ...(o.extraExtensions ?? []),
     EditorView.updateListener.of((u) => {
       if (u.docChanged) o.onChange(u.state.doc.toString());
       if (o.onStatus && (u.docChanged || u.selectionSet)) o.onStatus(status(u.state));

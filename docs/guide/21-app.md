@@ -246,7 +246,7 @@ Open [Settings → App → Password](/settings?s=security&find=Choose%20a%20pass
 - With no password yet, the row is **Choose a password**. Click **Choose…**: a dialog asks for the **New password** (at least 10 characters) and **Repeat new password**, and **Save password** saves it. Do this before you open Hydor on your phone: the phone's page says so when there is none.
 - Once there is one, the row is [**Change password**](/settings?s=security&find=Change%20password) with **Change…**. The dialog asks for no current password, only the new one twice, and its button is **Change password**.
 
-Saving or changing it signs out every browser and lifts the pause after wrong passwords; the desktop app itself stays signed in. If you have forgotten the password, this is the fix: set a new one here. Nothing else is lost: your sessions, settings and data stay as they are. The desktop app has no **Sign out of this browser** row, since it never signs out.
+Saving or changing it signs out every browser and lifts the pause after wrong passwords; the desktop app itself stays signed in. This password is the owner's. Other people's accounts have their own, set in [Settings → App → Users](#give-other-people-accounts-of-their-own). If you have forgotten the password, this is the fix: set a new one here. Nothing else is lost: your sessions, settings and data stay as they are. The desktop app has no **Sign out of this browser** row, since it never signs out.
 
 A browser that reaches a desktop app's server before any password is chosen sees "No password yet" and "Choose a password in the app first … Settings → Password … Then sign in here." Do that in the app, then press **Check again**.
 
@@ -265,6 +265,57 @@ If you have forgotten it, open the desktop app on that computer and choose a new
 ## Sign out of this browser
 
 In a browser, [Settings → App → Password → This browser → Sign out of this browser](/settings?s=security&find=Sign%20out%20of%20this%20browser) → **Sign out** signs this browser out, and only this one. You need the password to come back. The desktop app has no such row: it never asks for the password, so there is nothing to sign out of.
+
+## Give other people accounts of their own
+
+The password above is yours, the owner's. If you want others to use your Hydor too (an advisor, students, a colleague, family), make each an account of their own in [Settings → App → Users](/settings?s=users): a username and a password, a role, and what they may do. They sign in with them, see only what you give them, and your settings, your agents' memory, your keys and everyone else's things stay out of their reach. For people who don't need an account, a [share link](/guide/projects#share-a-project-with-people) is enough. Only you and admin accounts can make share links.
+
+### Add someone
+
+1. Open [Settings → App → Users](/settings?s=users) and click **Add user**.
+2. Type their **Username** (2–32 characters: a–z, 0–9, `.`, `_`, `-`; it can't be changed later), their **Display name** (what others see on their comments and messages) and a **Password** (at least 10 characters). Tell them the password yourself.
+3. Pick their **Role**:
+   - **Admin**: everything you can do, including this page. Give it only to someone you trust with the whole app.
+   - **Member**: only what you give them, and a workspace of their own.
+   - **Viewer**: read-only access to what you give them; no projects and no agents.
+4. Under **Capabilities**, tick what they may do. A role fills in its usual choices, and you can change them:
+   - **Create projects**: make new projects in their workspace.
+   - **Use sandboxed agents**: start sessions with the app's own agent (see [What their agents can do](#what-their-agents-can-do)).
+   - **Run sandboxed commands**: let that agent run shell commands, shut in.
+5. Set **Monthly AI budget (USD)**: the most their agents may spend in a month; leave it blank for no limit. A member starts with 10 dollars, a viewer with none.
+6. Click **Create user**.
+
+Each account's row shows its role, what it has spent this month against its budget, when it last signed in and how many things it was given. Its **More** (⋯) has **Edit role & capabilities**, **Manage grants**, **Reset password** (a new password for them; it signs them out everywhere), **Disable account** (or **Enable account**; they can't sign in while it is off) and **Delete user** (the account, its sign-ins and its grants go; projects and files stay).
+
+### Give them something to open
+
+A new account sees nothing yet. Give it things, each at a level: **View** (read it), **Comment**, **Edit** or **Manage** (change who it is shared with, too).
+
+- **A project, a page, a file or a folder**: in its **Share** dialog, **Hydor accounts** (see [Give a Hydor account access](/guide/projects#give-a-hydor-account-access) and, for a file or folder, [Share a file or a folder](/guide/files-git#share-a-file-or-a-folder)).
+- **A session of yours (or an admin's)**: in the session's Share dialog, **Share with Hydor users** lets an account follow the conversation as it runs (**View live**). They can only watch: nobody but you writes in your sessions. They can chat in a session only when it is an account's own Custom session, or one that account shared with them (**Collaborate / chat**); their messages carry their name.
+- **Everything one account has**: **Manage grants** in the account's menu lists them, and adds one by **Resource kind** (**Project**, **Page**, **File**, **Folder** or **Session**), the id or path, and the **Permission level**. Apps are for admins only: an account can never open or run one.
+
+An admin sees everything, and needs no grant.
+
+### How they sign in
+
+Once an account exists, the sign-in page has a **Username** field. They type their username and password. You can still sign in with just your password, leaving it blank (it says "leave blank for owner"); before any account exists, a **Sign in with username** link under the password shows the field. Wrong passwords pause an address after ten, as for yours (see [Reach the app from another device](/guide/devices#reach-the-app-from-another-device)).
+
+### What they see
+
+Someone who isn't an admin finds a smaller app: the projects, pages, files, folders and sessions they were given, and their own workspace. They get no host settings, terminal, memory, keys, machines, apps of yours or other people's things. [Settings](/settings) is their **My account** page: their name, username and role, what they may do (**What you can do**), what they spent this month of their budget, **Change password** (their own, with the current one), **Sign out**, and **Appearance** (theme and language for their browser). An admin account sees everything you do.
+
+### What their agents can do
+
+A non-admin account with **Use sandboxed agents** can start only Hydor's own agent, Custom, shut in tightly: not yours, and not any other program.
+
+- It uses only models that run on an API key (OpenRouter and the like), which you add in Settings → Models, priced against the account's monthly budget. Your Claude, ChatGPT and Grok plans and the models on this computer are yours alone; with no API-key model set up, their agent can't start.
+- It works in their own workspace folder, or in a project folder they may edit, and nowhere else.
+- It gets none of your memory, guidelines, tools, connected apps or keys.
+- It runs commands only if the account has **Run sandboxed commands**, and then without network access and without seeing your files.
+- Its spending counts against the account's **Monthly AI budget (USD)**; when it is used up, their agent stops with "Monthly AI budget limit reached" until next month, or until you raise it.
+
+When several people use the same session, each message shows who wrote it, as "[Name]: …", so the agent knows who is asking.
 
 ## Where the app keeps its data
 
@@ -309,5 +360,10 @@ The rest is kept by the app and is the same on every device: themes you made, **
 - "Turn on resuming sessions after usage limits."
 - "Turn the tips back on, and show them all again from the start."
 - "I forgot the password I use on my phone. How do I set a new one?"
+- "Which accounts do I have on this Hydor, and what has each spent this month?"
+- "Change Maria's monthly AI budget to 20 dollars, and let her run commands."
+- "Give Maria's account edit access to my Thesis project, and view access to the Notes folder."
+- "Disable Alex's account for now."
+- "How does someone with an account sign in, and what can their agents do?"
 - "Set Motion to Calm." or "Turn off the animations on this device."
 - "Make the text bigger on this device." or "Set Text size to Larger."

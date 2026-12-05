@@ -79,6 +79,18 @@ You don’t have to know where an option lives: type what you want in the search
 - [**Change password**](/settings?s=security&find=Change%20password): Changing it signs out every other browser; the desktop app needs no current password.
 - [**Sign out of this browser**](/settings?s=security&find=Sign%20out%20of%20this%20browser): You need the password to come back.
 
+### Users
+
+[Settings → Users](/settings?s=users): accounts, roles, permissions and monthly AI budgets for people using this Hydor. More in [Look, language and updates](/guide/app).
+
+- [**Add user**](/settings?s=users&find=Add%20user): Make an account for someone, with a username, a password and a role.
+- [**Edit role & capabilities**](/settings?s=users&find=Edit%20role%20%26%20capabilities): What a person may do: their role, creating projects, using agents and running commands.
+- [**Monthly AI budget (USD)**](/settings?s=users&find=Monthly%20AI%20budget%20%28USD%29): The most a person’s agents may spend in a month.
+- [**Manage grants**](/settings?s=users&find=Manage%20grants): The projects, pages, files, folders and sessions a person was given, and what they may do with each.
+- [**Reset password**](/settings?s=users&find=Reset%20password): A new password for a person’s account; it signs them out everywhere.
+- [**Disable account**](/settings?s=users&find=Disable%20account): Stops a person from signing in without deleting their account.
+- [**Delete user**](/settings?s=users&find=Delete%20user): Removes a person’s account, their sign-ins and grants; projects and files stay.
+
 ### Signatures
 
 [Settings → Signatures](/settings?s=signatures): your signature and initials, drawn once and kept encrypted, for the documents you sign. More in [Pages, documents and pictures](/guide/library).

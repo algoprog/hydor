@@ -80,3 +80,13 @@ docker compose exec -it hydor node dist/server/cli.js set-password  # with Docke
 ```
 
 Either way, every browser is signed out, and addresses paused after ten wrong passwords can sign in again.
+
+### Accounts for other people
+
+That password is the owner's. To let others use the same Hydor, the owner adds accounts in Settings → App → Users: each has a
+username and a password of its own, a role (Admin, Member or Viewer), what it may do (create projects, use sandboxed agents,
+run sandboxed commands) and a monthly AI budget, and sees only the projects, pages, files, folders and sessions it was given. The
+sign-in page then shows a **Username** field; leaving it blank signs in the owner with the password alone. An account's
+password is changed by its person in Settings → My account, or reset by an admin in Settings → Users; the `set-password`
+command above is only for the owner's. Accounts are kept in `DATA_DIR`'s database, and each account's agents work in a folder of their own
+there. See [Give other people accounts of their own](guide/21-app.md#give-other-people-accounts-of-their-own).

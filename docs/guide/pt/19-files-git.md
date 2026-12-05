@@ -293,6 +293,19 @@ Clique em **Perguntar** na barra do editor (✨ no celular) e diga o que deve mu
 - A conversa continua no painel: escreva de volta para pedir mais. **Um novo pedido** recomeça, e **Abrir como sessão** a abre por inteiro; ela também fica entre as suas sessões. No celular, **Ver o arquivo** recolhe o painel para você ver o arquivo, e a barra na parte inferior o traz de volta.
 - O painel continua aberto enquanto você alterna entre as abas dos arquivos, cada uma com a sua própria conversa. Funciona do mesmo modo nos editores de Word, Excel, CSV e LaTeX e nos notebooks, em que o agente altera células e mantém as saídas das outras. Em um PDF, o agente o lê e responde, e você pode perguntar sobre uma passagem, uma equação ou uma figura que selecionou nele ([Perguntar sobre uma parte de um PDF](#ask-about-a-part-of-a-pdf)). Como em [perguntar a partir de um editor](/guide/library#change-it-by-asking-an-agent), o modelo e as permissões lembrados do agente continuam como estavam.
 
+### Editar um arquivo em conjunto, ao vivo
+
+Um arquivo de texto é editado ao vivo por todas as pessoas que o têm aberto ao mesmo tempo: você, pessoas com uma conta no seu Hydor (veja [Dê contas próprias a outras pessoas](/guide/app#give-other-people-accounts-of-their-own)) e pessoas que abriram um link de edição do arquivo ou da pasta dele (veja [Compartilhar um arquivo ou uma pasta](#share-a-file-or-a-folder)). O cursor e as palavras selecionadas de cada pessoa aparecem na cor dela, com o nome, e o que alguém digita aparece nos editores das outras pessoas enquanto é digitado. Uma barra na barra superior mostra quem está ali, com **Sincronização ao vivo conectada** enquanto a conexão está ativa e **Reconectando…** enquanto ela volta. O que um agente escreve no arquivo também aparece ao vivo. O mesmo vale para [LaTeX](/guide/library#edit-together-live), documentos, planilhas, slides e diagramas na Biblioteca.
+
+### Compartilhar um arquivo ou uma pasta
+
+Para deixar alguém ler, ou editar, um arquivo ou uma pasta sua, sem dar acesso a mais nada: no editor de um arquivo, clique em **Compartilhar com pessoas** (o botão de compartilhar na barra superior, ou no menu **Mais** dele), ou escolha **Compartilhar…** no menu do arquivo ou da pasta, dentro da pasta. A caixa de diálogo de compartilhamento é a mesma de [um projeto](/guide/projects#share-a-project-with-people): crie um link para uma **Pessoa específica** (o nome dela) ou para **Qualquer pessoa com o link**, escolha por quanto tempo ele funciona e, se quiser, uma **Senha (opcional)**.
+
+- **Somente visualização**: a pessoa navega (em uma pasta), visualiza e baixa o que você compartilhou. Ela não pode alterar nem enviar nada.
+- **Editar**: ela também edita os arquivos de texto (os arquivos de texto de uma pasta, ou o arquivo em questão), ao vivo com quem mais o tiver aberto.
+
+Somente você e as contas de administrador podem compartilhar arquivos e pastas. Não há papel de comentário para arquivos. Quem recebe o link vê apenas o que você compartilhou, nunca a pasta que contém o item nem seus outros arquivos, e arquivos e pastas ocultos (os que começam com ponto, como `.git`) ficam fora do link de uma pasta; um arquivo com mais de 10 MB não é aberto para edição. Se o arquivo ou a pasta for excluído, os links dele deixam de funcionar. Além do papel do link, **Contas do Hydor** na caixa de diálogo dá a uma conta do seu Hydor acesso a ele, como em um projeto.
+
 ### Quando o arquivo muda enquanto você o tem aberto
 
 Agentes e terminais alteram arquivos o tempo todo. A cada poucos segundos (a cada segundo enquanto um agente trabalha), o editor verifica o arquivo:
@@ -784,6 +797,8 @@ Ele faz uma leitura a cada 2 segundos enquanto a página está aberta e guarda o
 ## Pedir a um agente
 
 - "No arquivo que estou com aberto, adicione um comentário acima de cada função dizendo o que ela faz."
+- “Compartilhe minha pasta ~/Documents/Thesis com quem tiver o link, somente visualização, por uma semana.”
+- “Quem tem acesso ao arquivo notes.md que estou com aberto?”
 - "Copie os PDFs de ~/Downloads desta semana para o meu projeto Impostos 2026."
 - "Mova o acompanhamento de leituras do meu projeto Tese para a pasta notes dele."
 - "Preencha o ~/Downloads/rental-application.pdf com os meus dados e me pergunte o que você não souber."

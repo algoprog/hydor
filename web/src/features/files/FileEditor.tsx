@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
-import { ArrowLeft, ClipboardPaste, Copy, CornerDownRight, Download, Ellipsis, Eye, FileDiff, FolderOpen, Highlighter, Keyboard, MessageSquarePlus, Replace, RotateCcw, Save, Scissors, Search, Signature, SlidersHorizontal, Sparkles, SquareTerminal, TextSelect, WrapText } from 'lucide-react';
+import { ArrowLeft, ClipboardPaste, Copy, CornerDownRight, Download, Ellipsis, Eye, FileDiff, FolderOpen, Highlighter, Keyboard, MessageSquarePlus, Replace, RotateCcw, Save, Scissors, Search, Share2, Signature, SlidersHorizontal, Sparkles, SquareTerminal, TextSelect, WrapText } from 'lucide-react';
 import { api, ApiError, post, put } from '../../lib/api';
 import { insideFolder, useFeatureEvent } from '../../lib/featureEvents';
 import type { EditorHandle, EditorSnapshot, EditorStatus } from '../../lib/codemirror';
@@ -29,6 +29,9 @@ import { EDITABLE_VIDEO, editVideoFile } from '../mediaedit/video/open';
 import { EDITABLE_SOUND, editSoundFile } from '../mediaedit/audio/open';
 import { EditsOf, useAgentEdits } from '../pages/liveEdits';
 import { MarkdownPreview } from './MarkdownPreview';
+import { useCollabRoom } from '../../lib/collab';
+import { CollabBar } from '../../components/CollabBar';
+import { openShare } from '../spaces/ShareHost';
 
 // Word, Excel, PowerPoint and other documents open as a preview (features/documents).
 const OfficePreview = lazy(() => import('../documents/OfficePreview').then((m) => ({ default: m.OfficePreview })));
@@ -337,14 +340,17 @@ export function FileEditor({
   // later (a change from elsewhere, a save) keeps it too.
   const editable = !!file && !file.binary && !file.tooLarge && file.content != null;
   const textual = !error && editable && !(office && ext === 'rtf') && !(media && ext === 'svg');
+  // Live editing with everyone else who has this file open (owner, accounts, link visitors): room file:<path>.
+  const collab = useCollabRoom({ room: `file:${path}`, enabled: textual });
+  const collabClient = collab.client;
   // An agent's edits of a Markdown file shown beside its session's conversation, made in its preview as they come.
   const agent = useAgentEdits(isMd && textual && mode === 'preview' ? path : null, file ? doc.current : null, readAt, { mtime: file?.mtime, off: dirty });
   const inSession = useContext(EditsOf) !== null;
   useEffect(() => {
-    if (!textual || !host.current) return;
+    if (!textual || !collabClient || !host.current) return;
     let alive = true;
     let handle: EditorHandle | null = null;
-    import('../../lib/codemirror').then(async ({ createEditor }) => {
+    Promise.all([import('../../lib/codemirror'), import('../../lib/cm-collab')]).then(async ([{ createEditor }, { collabExtension }]) => {
       if (!alive || !host.current) return;
       handle = await createEditor(host.current, {
         doc: doc.current,
@@ -353,6 +359,7 @@ export function FileEditor({
         wrap,
         phone: mobile,
         restore: restore.current,
+        extraExtensions: [collabExtension(collabClient)],
         onChange: (d) => {
           doc.current = d;
           setDirty(changed());
@@ -382,7 +389,7 @@ export function FileEditor({
       setStatus(null);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [textual, path]);
+  }, [textual, path, collabClient]);
   // Back to the text from Preview or Changes: the cursor is in it again.
   useEffect(() => {
     if (mode === 'edit') editor.current?.focus();
@@ -605,6 +612,7 @@ export function FileEditor({
                 <Signature size={17} />
               </IconButton>
             )}
+            {text && collabClient && <CollabBar connected={collab.connected} peers={collab.peers} self={collab.self} className="mx-1" />}
             {actions}
             {text && (dirty || saving) && (
               <Button size="sm" variant="primary" icon={<Save size={13} />} disabled={saving} onClick={() => save()} className="mx-0.5">
@@ -646,6 +654,11 @@ export function FileEditor({
                   {!embedded && (
                     <MenuItem icon={<SquareTerminal size={14} />} onClick={fromMenu(() => openTerminalAt(dirname(path)))}>
                       Terminal in this folder
+                    </MenuItem>
+                  )}
+                  {text && !embedded && (
+                    <MenuItem icon={<Share2 size={14} />} onClick={fromMenu(() => openShare({ kind: 'file', path, title: basename(path) }))}>
+                      Share with people
                     </MenuItem>
                   )}
                   <MenuItem icon={<Download size={14} />} onClick={fromMenu(download)}>
@@ -694,6 +707,12 @@ export function FileEditor({
             <Button size="sm" variant="ghost" icon={<Signature size={14} />} onClick={() => setFill(true)}>
               Fill & sign
             </Button>
+          )}
+          {text && collabClient && <CollabBar connected={collab.connected} peers={collab.peers} self={collab.self} className="mx-1" />}
+          {text && !embedded && (
+            <IconButton label="Share with people" size="sm" onClick={() => openShare({ kind: 'file', path, title: basename(path) })}>
+              <Share2 size={14} />
+            </IconButton>
           )}
           {actions}
           {!embedded && (

@@ -79,6 +79,18 @@ Você não precisa saber onde fica uma opção: digite o que quer na caixa de bu
 - [**Alterar senha**](/settings?s=security&find=Change%20password): Alterar a senha desconecta todos os outros navegadores; o app para computador não precisa da senha atual.
 - [**Sair deste navegador**](/settings?s=security&find=Sign%20out%20of%20this%20browser): Você precisa da senha para voltar.
 
+### Usuários
+
+[Configurações → Usuários](/settings?s=users): contas, funções, permissões e orçamentos mensais de IA para as pessoas que usam este Hydor. Mais em [Aparência, idioma e atualizações](/guide/app).
+
+- [**Adicionar usuário**](/settings?s=users&find=Add%20user): Crie uma conta para alguém, com nome de usuário, senha e função.
+- [**Editar função e recursos**](/settings?s=users&find=Edit%20role%20%26%20capabilities): O que uma pessoa pode fazer: sua função, criar projetos, usar agentes e executar comandos.
+- [**Orçamento mensal de IA (USD)**](/settings?s=users&find=Monthly%20AI%20budget%20%28USD%29): O máximo que os agentes de uma pessoa podem gastar em um mês.
+- [**Gerenciar concessões**](/settings?s=users&find=Manage%20grants): Os projetos, páginas, arquivos, pastas e sessões que uma pessoa recebeu e o que ela pode fazer com cada um.
+- [**Redefinir senha**](/settings?s=users&find=Reset%20password): Uma nova senha para a conta de uma pessoa; ela será desconectada de todos os lugares.
+- [**Desativar conta**](/settings?s=users&find=Disable%20account): Impede que uma pessoa entre, sem excluir a conta dela.
+- [**Excluir usuário**](/settings?s=users&find=Delete%20user): Remove a conta de uma pessoa, seus acessos de login e concessões; projetos e arquivos permanecem.
+
 ### Assinaturas
 
 [Configurações → Assinaturas](/settings?s=signatures): sua assinatura e rubrica, desenhadas uma vez e guardadas criptografadas, para os documentos que você assina. Mais em [Páginas, documentos e imagens](/guide/library).

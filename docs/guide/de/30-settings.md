@@ -79,6 +79,18 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 - [**Passwort ändern**](/settings?s=security&find=Change%20password): Wenn du es änderst, werden alle anderen Browser abgemeldet; die Desktop-App braucht kein aktuelles Passwort.
 - [**Diesen Browser abmelden**](/settings?s=security&find=Sign%20out%20of%20this%20browser): Du benötigst das Passwort, um zurückzukehren.
 
+### Benutzer
+
+[Einstellungen → Benutzer](/settings?s=users): Konten, Rollen, Berechtigungen und monatliche KI-Budgets für Personen, die dieses Hydor nutzen. Mehr dazu unter [Darstellung, Sprache und Updates](/guide/app).
+
+- [**Nutzer hinzufügen**](/settings?s=users&find=Add%20user): Erstelle ein Konto für jemanden, mit Benutzername, Passwort und Rolle.
+- [**Rolle und Funktionen bearbeiten**](/settings?s=users&find=Edit%20role%20%26%20capabilities): Was eine Person tun darf: ihre Rolle, Projekte erstellen, Agenten nutzen und Befehle ausführen.
+- [**Monatliches KI-Budget (USD)**](/settings?s=users&find=Monthly%20AI%20budget%20%28USD%29): Der Höchstbetrag, den die Agenten einer Person pro Monat ausgeben dürfen.
+- [**Freigaben verwalten**](/settings?s=users&find=Manage%20grants): Die Projekte, Seiten, Dateien, Ordner und Sitzungen, die einer Person freigegeben wurden, und was sie jeweils damit tun darf.
+- [**Passwort zurücksetzen**](/settings?s=users&find=Reset%20password): Ein neues Passwort für das Konto einer Person; sie wird überall abgemeldet.
+- [**Konto deaktivieren**](/settings?s=users&find=Disable%20account): Verhindert die Anmeldung einer Person, ohne ihr Konto zu löschen.
+- [**Nutzer löschen**](/settings?s=users&find=Delete%20user): Entfernt das Konto einer Person sowie ihre Anmeldungen und Freigaben; Projekte und Dateien bleiben erhalten.
+
 ### Unterschriften
 
 [Einstellungen → Unterschriften](/settings?s=signatures): Deine einmal gezeichnete und verschlüsselt gespeicherte Unterschrift und deine Initialen für Dokumente, die du unterzeichnest. Mehr dazu unter [Seiten, Dokumente und Bilder](/guide/library).

@@ -190,7 +190,7 @@ You keep your plan, and you don't start from nothing.
 ## How it compares
 
 **Against the ChatGPT and Claude apps.** Both have grown a lot this year, and do things Hydor doesn't: models and
-features first, work that goes on in their cloud with your computer off, shared team workspaces. Hydor's edge is the
+features first, work that goes on in their cloud with your computer off, and company-wide administration. Hydor's edge is the
 combination, and that it is yours.
 
 | | Hydor | ChatGPT | Claude |
@@ -198,6 +198,7 @@ combination, and that it is yours.
 | **Your Claude and ChatGPT plans in one app**: Claude Code and Codex, nothing more to pay | ✓ | — | — |
 | **Any model, local ones too** | ✓ | Partial | — |
 | **One memory** for every agent and model, which you read, edit and bring the other app's into | ✓ | Partial | Partial |
+| **Work with other people**: accounts with roles and permissions, share links, live co-editing | ✓ | ✓ | ✓ |
 | **Apps you make** by describing a job, and answers as cards pinned to boards | ✓ | Partial | Partial |
 | **Goals with checks the app runs** itself | ✓ | Partial | Partial |
 | **Word suggestions as you type**, made on your computer | ✓ | Partial | — |
@@ -331,6 +332,11 @@ On a Mac, the app puts the command on your PATH by itself.
 - Approvals for risky steps, Auto mode that checks them, a command sandbox, or Full access. A connected account's
   tools that send, post, delete or pay can be set to **Ask first**: each call waits in your Outbox, as a draft you can
   change, until you send it.
+- **Work with other people**: share a project, a document, a file or a folder by a link (view, comment or edit, for anyone
+  with the link, with a password if you like), or give people accounts of their own with a role, what they may do and a
+  monthly AI budget: they see only what you give them, and their agents run in a strict sandbox. Text files, LaTeX,
+  documents, spreadsheets, slides and diagrams are edited together, live, with coloured cursors
+  ([sharing](docs/guide/04-projects.md#share-a-project-with-people), [accounts](docs/guide/21-app.md#give-other-people-accounts-of-their-own)).
 
 **Agents and work that runs by itself**
 

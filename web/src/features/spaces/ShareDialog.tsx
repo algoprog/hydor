@@ -5,13 +5,14 @@
 // as a QR code for a phone). Each person's menu changes what they may do or until when, makes them a new link, or stops
 // sharing with them; at the bottom, the name they see your comments under. ShareHost.tsx opens it from anywhere.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link2, MoreHorizontal, Pencil, QrCode, RefreshCw, UserMinus } from 'lucide-react';
+import { Link2, Lock, MoreHorizontal, Pencil, QrCode, RefreshCw, UserMinus } from 'lucide-react';
 import type { MediaKind } from '@shared/media';
 import type { PageInfo } from '@shared/pages';
 import { initials, SHARE_ROLES, THING_ROLES, type ProjectShare, type ShareActivity, type ShareRole } from '@shared/share';
 import type { Space } from '@shared/spaces';
+import { PERMISSION_LEVELS, type PermissionLevel, type ResourceGrant, type ResourceKind, type UserView } from '@shared/users';
 import { CopyButton } from '../../components/Markdown';
-import { Button, cx, Dialog, IconButton, inputCls, MenuItem, MenuLabel, MenuSep, Popover, Segmented, Throbber, useConfirm } from '../../components/ui';
+import { Badge, Button, cx, Dialog, IconButton, inputCls, MenuItem, MenuLabel, MenuSep, Popover, Segmented, Throbber, useConfirm } from '../../components/ui';
 import { tr } from '../../i18n/runtime';
 import { LOCALE } from '../../i18n/locale';
 import { api, del, enc, patch, post, put } from '../../lib/api';
@@ -19,25 +20,54 @@ import { ago } from '../../lib/format';
 import { onFeatureEvent } from '../../lib/featureEvents';
 import { machineBase } from '../../lib/machine';
 import { qrCode, qrPath } from '../../lib/qr';
-import { toastError } from '../../lib/store';
+import { toastError, useIsAdmin } from '../../lib/store';
+import { go as onGo } from '../../lib/nav';
 
-/** What is shared: a project, or one kept thing (a page of any kind, a design, a picture, a video or a sound). */
+/** What is shared: a project, one kept thing (a page of any kind, a design, a picture, a video or a sound), or a file/folder. */
 export type ShareTarget =
   | { kind: 'project'; space: Pick<Space, 'id' | 'name'> }
   | { kind: 'page'; id: string; title: string; pageKind?: PageInfo['kind']; design?: boolean }
-  | { kind: 'media'; id: string; title: string; mediaKind: MediaKind };
+  | { kind: 'media'; id: string; title: string; mediaKind: MediaKind }
+  | { kind: 'file' | 'folder'; path: string; title: string };
+
+const isFileTarget = (t: ShareTarget): t is Extract<ShareTarget, { kind: 'file' | 'folder' }> => t.kind === 'file' || t.kind === 'folder';
 
 /** Where its people are kept (the owner's routes). */
-export const sharesPath = (t: ShareTarget) => (t.kind === 'project' ? `/api/projects/${enc(t.space.id)}/shares` : t.kind === 'page' ? `/api/pages/${enc(t.id)}/shares` : `/api/media/${enc(t.id)}/shares`);
+export const sharesPath = (t: ShareTarget) =>
+  t.kind === 'project'
+    ? `/api/projects/${enc(t.space.id)}/shares`
+    : t.kind === 'page'
+      ? `/api/pages/${enc(t.id)}/shares`
+      : t.kind === 'media'
+        ? `/api/media/${enc(t.id)}/shares`
+        : `/api/files/shares?path=${enc(t.path)}&kind=${t.kind}`;
+
+const createPath = (t: ShareTarget) => (isFileTarget(t) ? '/api/files/shares' : sharesPath(t));
+const itemSharePath = (t: ShareTarget, shareId: string) => (isFileTarget(t) ? `/api/files/shares/${enc(shareId)}` : `${sharesPath(t)}/${enc(shareId)}`);
+
+/** The resource an account grant is kept on, or null for what accounts cannot be granted (media). */
+const grantResource = (t: ShareTarget): { kind: ResourceKind; id: string } | null =>
+  t.kind === 'project' ? { kind: 'project', id: t.space.id } : t.kind === 'page' ? { kind: 'page', id: t.id } : t.kind === 'file' || t.kind === 'folder' ? { kind: t.kind, id: t.path } : null;
 
 const nameOf = (t: ShareTarget) => (t.kind === 'project' ? t.space.name : t.title);
 
-/** What someone may do with a thing, in a line, for the role picked: what View and comment and Edit mean for its kind. */
+/** What someone may do with a thing, in a line, for the role picked: what View only, View and comment and Edit mean for its kind. */
 function whatTheyDo(t: ShareTarget, role: ShareRole): string {
-  if (t.kind === 'project') return '';
+  if (t.kind === 'project') {
+    if (role === 'view') return 'They see this project’s documents, sessions, runs and reading list, read only.';
+    if (role === 'comment') return 'They see it and comment on its documents under their name.';
+    return 'They also change its documents in their editors.';
+  }
+  if (t.kind === 'file') {
+    return role === 'edit' ? 'They can view, download, and edit this file if it is text.' : 'They can view and download this file.';
+  }
+  if (t.kind === 'folder') {
+    return role === 'edit' ? 'They can browse, download, and edit text files inside this folder.' : 'They can browse and download files inside this folder.';
+  }
   if (t.kind === 'page' && t.pageKind === 'notebook') return 'A notebook is shared to read: it never runs through a link.';
   if (t.kind === 'page' && t.pageKind === 'board') return 'A board is shared to read: they see its cards as you do, and change nothing.';
-  const k = t.kind === 'media' ? t.mediaKind : t.design ? 'design' : (t.pageKind ?? 'page');
+  if (role === 'view') return 'They open and read it only; no commenting or editing.';
+  const k = t.kind === 'media' ? t.mediaKind : t.kind === 'page' ? (t.design ? 'design' : (t.pageKind ?? 'page')) : 'page';
   if (role === 'comment')
     return ({
       doc: 'They read it, and comment on its words.',
@@ -128,22 +158,51 @@ interface Made {
 
 export function ShareDialog({ target, onClose }: { target: ShareTarget; onClose: () => void }) {
   const path = sharesPath(target);
+  const fileTarget = isFileTarget(target);
   const { shares, owner, reload } = useSharesAt(path);
+  const [audience, setAudience] = useState<'person' | 'anyone'>('person');
   const [name, setName] = useState('');
-  const [role, setRole] = useState<ShareRole>('comment');
+  const [role, setRole] = useState<ShareRole>(() => (fileTarget ? 'view' : 'comment'));
   const [days, setDays] = useState<Days>('30');
+  const [password, setPassword] = useState('');
+  const [includeFiles, setIncludeFiles] = useState(false);
   const [busy, setBusy] = useState(false);
   const [made, setMade] = useState<Made | null>(null);
+  const admin = useIsAdmin();
+  const resource = grantResource(target);
+  const [tab, setTab] = useState<'links' | 'accounts'>('links');
+  const showAccounts = admin && !!resource && tab === 'accounts';
   const roles = target.kind === 'project' ? SHARE_ROLES : THING_ROLES;
+  const roleOptions: { value: ShareRole; label: string }[] = fileTarget
+    ? [
+        { value: 'view', label: roles.view },
+        { value: 'edit', label: roles.edit },
+      ]
+    : [
+        { value: 'view', label: roles.view },
+        { value: 'comment', label: roles.comment },
+        { value: 'edit', label: roles.edit },
+      ];
   const does = whatTheyDo(target, role);
   const linkOf = (token: string) => `${location.origin}${machineBase}/p/${token}`;
+  const anonymous = audience === 'anyone';
+  const canCreate = anonymous || !!name.trim();
   const invite = async () => {
-    if (!name.trim()) return;
+    if (!canCreate) return;
     setBusy(true);
     try {
-      const r = await post<{ share: ProjectShare; token: string }>(path, { name: name.trim(), role, days: Number(days) || null });
+      const body: Record<string, unknown> = {
+        ...(anonymous ? { anonymous: true, ...(name.trim() ? { name: name.trim() } : {}) } : { name: name.trim() }),
+        role,
+        days: Number(days) || null,
+        ...(password ? { password } : {}),
+        ...(target.kind === 'project' && includeFiles ? { includeFiles: true } : {}),
+        ...(fileTarget ? { path: target.path, kind: target.kind } : {}),
+      };
+      const r = await post<{ share: ProjectShare; token: string }>(createPath(target), body);
       setMade({ name: r.share.name, url: linkOf(r.token) });
       setName('');
+      setPassword('');
       reload();
     } catch (e) {
       toastError(e);
@@ -154,47 +213,91 @@ export function ShareDialog({ target, onClose }: { target: ShareTarget; onClose:
   return (
     <Dialog open onClose={onClose} title={<span translate="no">{tr(`Share ${nameOf(target)}`)}</span>} width={560}>
       <div className="space-y-4 text-[13.5px]">
+        {admin && resource && (
+          <Segmented<'links' | 'accounts'>
+            size="sm"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'links', label: 'Share links' },
+              { value: 'accounts', label: 'Hydor accounts' },
+            ]}
+          />
+        )}
+        {showAccounts && resource ? (
+          <AccountGrants kind={resource.kind} id={resource.id} onClose={onClose} />
+        ) : (
+          <>
         {target.kind === 'project' ? (
           <p className="leading-relaxed text-fg-3">
-            Each person you invite gets a link of their own. Without your password, they see this project’s documents, sessions, runs and reading list, and comment under their name; with Edit documents they
-            change its documents too. Never your agents, your files, your settings or your other projects.
+            Share a link to this project. Visitors see its documents, sessions, runs and reading list (and optionally its folder files), without your password, agents, settings or other projects.
+          </p>
+        ) : fileTarget ? (
+          <p className="leading-relaxed text-fg-3">
+            Share a link to this {target.kind}. Visitors only see what you share here — never your other files, agents, projects or settings.
           </p>
         ) : (
           <p className="leading-relaxed text-fg-3">
-            Each person you invite gets a link of their own. Without your password, they open this alone and comment under their name; with Edit they change it too. Never your agents, your files, your
-            settings or anything else of yours.
+            Share a link to this item alone. Visitors open it without your password; never your agents, your files, your settings or anything else of yours.
           </p>
         )}
         {made ? (
           <MadeLink made={made} onDone={() => setMade(null)} />
         ) : (
           <div className="space-y-3 rounded-xl border border-line bg-bg-1 px-3.5 py-3">
-            <div className="text-[12.5px] font-medium text-fg-2">Invite someone</div>
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && void invite()}
-              placeholder={tr('Their name')}
-              aria-label={tr('Their name')}
-              maxLength={60}
-              className={cx(inputCls, 'h-9')}
-            />
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <Segmented<ShareRole>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-[12.5px] font-medium text-fg-2">Create link</div>
+              <Segmented<'person' | 'anyone'>
                 size="sm"
-                value={role}
-                onChange={setRole}
+                value={audience}
+                onChange={setAudience}
                 options={[
-                  { value: 'comment', label: roles.comment },
-                  { value: 'edit', label: roles.edit },
+                  { value: 'person', label: 'Specific person' },
+                  { value: 'anyone', label: 'Anyone with link' },
                 ]}
               />
+            </div>
+            {!anonymous && (
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && void invite()}
+                placeholder={tr('Their name')}
+                aria-label={tr('Their name')}
+                maxLength={60}
+                className={cx(inputCls, 'h-9')}
+              />
+            )}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <Segmented<ShareRole> size="sm" value={role} onChange={setRole} options={roleOptions} />
               <Segmented<Days> size="sm" value={days} onChange={setDays} options={DAYS} />
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="relative min-w-[180px] flex-1">
+                <Lock size={13} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-fg-3" />
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && void invite()}
+                  placeholder={tr('Password (optional)')}
+                  aria-label={tr('Password (optional)')}
+                  autoComplete="new-password"
+                  maxLength={512}
+                  className={cx(inputCls, 'h-8.5 pl-8 text-[12.5px]')}
+                />
+              </div>
+              {target.kind === 'project' && (
+                <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-fg-2 select-none">
+                  <input type="checkbox" checked={includeFiles} onChange={(e) => setIncludeFiles(e.target.checked)} className="h-3.5 w-3.5 rounded border-line accent-accent" />
+                  <span>Include project folder files</span>
+                </label>
+              )}
             </div>
             {does && <p className="text-[12.5px] leading-relaxed text-fg-3">{tr(does)}</p>}
             <div className="flex justify-end">
-              <Button size="sm" variant="primary" icon={<Link2 size={14} />} disabled={busy || !name.trim()} onClick={() => void invite()}>
-                Make their link
+              <Button size="sm" variant="primary" icon={<Link2 size={14} />} disabled={busy || !canCreate} onClick={() => void invite()}>
+                {anonymous ? 'Make link' : 'Make their link'}
               </Button>
             </div>
           </div>
@@ -205,11 +308,21 @@ export function ShareDialog({ target, onClose }: { target: ShareTarget; onClose:
           <div className="space-y-1 border-t border-line pt-3">
             <div className="text-[12px] font-medium text-fg-3">Shared with</div>
             {shares.map((sh) => (
-              <PersonRow key={sh.id} path={path} roles={roles} sh={sh} onLink={(token) => setMade({ name: sh.name, url: linkOf(token) })} reload={reload} />
+              <PersonRow
+                key={sh.id}
+                base={itemSharePath(target, sh.id)}
+                target={target}
+                roles={roles}
+                sh={sh}
+                onLink={(token) => setMade({ name: sh.name, url: linkOf(token) })}
+                reload={reload}
+              />
             ))}
           </div>
         ) : null}
         <OwnerName owner={owner} />
+          </>
+        )}
       </div>
     </Dialog>
   );
@@ -251,12 +364,28 @@ function MadeLink({ made, onDone }: { made: Made; onDone: () => void }) {
 }
 
 /** Someone it is shared with: who, what they may do, until when, what they did last, and their menu. */
-function PersonRow({ path, roles, sh, onLink, reload }: { path: string; roles: Record<ShareRole, string>; sh: ProjectShare; onLink: (token: string) => void; reload: () => void }) {
+function PersonRow({
+  base,
+  target,
+  roles,
+  sh,
+  onLink,
+  reload,
+}: {
+  base: string;
+  target: ShareTarget;
+  roles: Record<ShareRole, string>;
+  sh: ProjectShare;
+  onLink: (token: string) => void;
+  reload: () => void;
+}) {
   const [open, setOpen] = useState(false);
+  const [pwOpen, setPwOpen] = useState(false);
+  const [pwInput, setPwInput] = useState('');
   const ref = useRef<HTMLButtonElement>(null);
   const [confirm, confirmNode] = useConfirm();
-  const base = `${path}/${enc(sh.id)}`;
-  const change = async (b: { role?: ShareRole; days?: number | null }) => {
+  const fileTarget = isFileTarget(target);
+  const change = async (b: { role?: ShareRole; days?: number | null; password?: string | null; includeFiles?: boolean }) => {
     setOpen(false);
     try {
       await patch(base, b);
@@ -292,7 +421,7 @@ function PersonRow({ path, roles, sh, onLink, reload }: { path: string; roles: R
     <div className="flex items-center gap-3 py-1.5">
       <PersonMark name={sh.name} size={30} />
       <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 items-baseline gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <span translate="no" className="min-w-0 truncate font-medium">
             {sh.name}
           </span>
@@ -300,20 +429,89 @@ function PersonRow({ path, roles, sh, onLink, reload }: { path: string; roles: R
             {roles[sh.role]}
             {until(sh) && ` · ${until(sh)}`}
           </span>
+          {sh.anonymous && <Badge tone="info">Anyone with link</Badge>}
+          {sh.passwordProtected && (
+            <Badge tone="neutral">
+              <Lock size={10} className="mr-1" />
+              Password protected
+            </Badge>
+          )}
+          {sh.includeFiles && <Badge tone="neutral">Files</Badge>}
         </div>
         <div className="truncate text-[12px] text-fg-3">{activityText(sh)}</div>
+        {pwOpen && (
+          <div className="mt-1.5 flex items-center gap-1.5">
+            <input
+              type="password"
+              value={pwInput}
+              onChange={(e) => setPwInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && pwInput) {
+                  setPwOpen(false);
+                  void change({ password: pwInput });
+                  setPwInput('');
+                }
+                if (e.key === 'Escape') {
+                  setPwOpen(false);
+                  setPwInput('');
+                }
+              }}
+              placeholder={tr('New password')}
+              autoFocus
+              maxLength={512}
+              className={cx(inputCls, 'h-7 flex-1 text-[12px]')}
+            />
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={!pwInput}
+              onClick={() => {
+                setPwOpen(false);
+                void change({ password: pwInput });
+                setPwInput('');
+              }}
+              className="h-7"
+            >
+              Save
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setPwOpen(false);
+                setPwInput('');
+              }}
+              className="h-7"
+            >
+              Cancel
+            </Button>
+          </div>
+        )}
       </div>
       <IconButton ref={ref} label="More" size="sm" active={open} onClick={() => setOpen((o) => !o)}>
         <MoreHorizontal size={15} />
       </IconButton>
       <Popover anchor={ref} open={open} onClose={() => setOpen(false)} align="end" width={250} title={<span translate="no">{sh.name}</span>}>
         <MenuLabel>What they may do</MenuLabel>
-        <MenuItem checked={sh.role === 'comment'} onClick={() => void change({ role: 'comment' })}>
-          {roles.comment}
+        <MenuItem checked={sh.role === 'view'} onClick={() => void change({ role: 'view' })}>
+          {roles.view}
         </MenuItem>
+        {!fileTarget && (
+          <MenuItem checked={sh.role === 'comment'} onClick={() => void change({ role: 'comment' })}>
+            {roles.comment}
+          </MenuItem>
+        )}
         <MenuItem checked={sh.role === 'edit'} onClick={() => void change({ role: 'edit' })}>
           {roles.edit}
         </MenuItem>
+        {target.kind === 'project' && (
+          <>
+            <MenuSep />
+            <MenuItem checked={!!sh.includeFiles} onClick={() => void change({ includeFiles: !sh.includeFiles })}>
+              Include project folder files
+            </MenuItem>
+          </>
+        )}
         <MenuSep />
         <MenuLabel>Their link works</MenuLabel>
         <MenuItem checked={left !== null && !ended && left <= 7} onClick={() => void change({ days: 7 })}>
@@ -326,6 +524,20 @@ function PersonRow({ path, roles, sh, onLink, reload }: { path: string; roles: R
           Until you stop it
         </MenuItem>
         <MenuSep />
+        <MenuItem
+          icon={<Lock size={14} />}
+          onClick={() => {
+            setOpen(false);
+            setPwOpen(true);
+          }}
+        >
+          {sh.passwordProtected ? 'Change password' : 'Set password'}
+        </MenuItem>
+        {sh.passwordProtected && (
+          <MenuItem icon={<Lock size={14} />} onClick={() => void change({ password: null })}>
+            Remove password
+          </MenuItem>
+        )}
         <MenuItem icon={<RefreshCw size={14} />} onClick={() => void again()}>
           Make a new link
         </MenuItem>
@@ -384,6 +596,101 @@ function OwnerName({ owner }: { owner: string }) {
             <Pencil size={12} /> Change
           </button>
         </>
+      )}
+    </div>
+  );
+}
+
+const LEVEL_NAMES: Record<PermissionLevel, string> = { view: 'View', comment: 'Comment', edit: 'Edit', manage: 'Manage' };
+
+/** Hydor accounts that may open this project, page, file or folder, and at what level (admins only; /api/grants). */
+function AccountGrants({ kind, id, onClose }: { kind: ResourceKind; id: string; onClose: () => void }) {
+  const [users, setUsers] = useState<UserView[] | null>(null);
+  const [grants, setGrants] = useState<ResourceGrant[] | null>(null);
+  const [userId, setUserId] = useState('');
+  const [level, setLevel] = useState<PermissionLevel>('view');
+  const [busy, setBusy] = useState(false);
+  const loadGrants = () => api<{ grants: ResourceGrant[] }>(`/api/grants?kind=${enc(kind)}&id=${enc(id)}`).then((r) => setGrants(r.grants ?? []), (e) => (toastError(e), setGrants([])));
+  useEffect(() => {
+    api<{ users: UserView[] }>('/api/users').then((r) => setUsers(r.users ?? []), (e) => (toastError(e), setUsers([])));
+    void loadGrants();
+  }, [kind, id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const grant = async (uid: string, lv: PermissionLevel, clearPicker = false) => {
+    setBusy(true);
+    try {
+      await post('/api/grants', { userId: uid, resourceKind: kind, resourceId: id, level: lv });
+      await loadGrants();
+      if (clearPicker) setUserId('');
+    } catch (e) {
+      toastError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const revoke = async (grantId: string) => {
+    try {
+      await del(`/api/grants/${enc(grantId)}`);
+      setGrants((g) => (g ?? []).filter((x) => x.id !== grantId));
+    } catch (e) {
+      toastError(e);
+    }
+  };
+  if (!users || !grants) return <Throbber className="text-fg-3" />;
+  const granted = new Set(grants.map((g) => g.userId));
+  const choices = users.filter((u) => u.role !== 'admin' && !u.disabled && !granted.has(u.id));
+  const levelOptions = PERMISSION_LEVELS.map((l) => ({ value: l, label: LEVEL_NAMES[l] }));
+  const emptyPickLabel = choices.length ? 'Pick an account…' : grants.length ? 'All active accounts have access' : 'No active accounts';
+  return (
+    <div className="space-y-3">
+      <p className="leading-relaxed text-fg-3">Give a Hydor account access to this {kind}. They sign in with their own password; admins always have full access.</p>
+      {!users.some((u) => u.role !== 'admin') ? (
+        <p className="rounded-xl border border-line bg-bg-1 px-3.5 py-3 text-[12.5px] text-fg-3">
+          No user accounts yet.{' '}
+          <a
+            href="/settings?s=users"
+            onClick={(e) => {
+              e.preventDefault();
+              onClose();
+              onGo('/settings?s=users');
+            }}
+            className="text-fg-2 underline underline-offset-2 hover:text-fg"
+          >
+            Create user accounts in Settings → Users
+          </a>
+        </p>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-bg-1 p-2.5">
+          <select value={userId} onChange={(e) => setUserId(e.target.value)} aria-label={tr('Account')} className={cx(inputCls, 'h-8.5 min-w-[10rem] flex-1 text-[12.5px]')}>
+            <option value="">{tr(emptyPickLabel)}</option>
+            {choices.map((u) => (
+              <option key={u.id} value={u.id}>{`${u.displayName} (@${u.username})`}</option>
+            ))}
+          </select>
+          <Segmented<PermissionLevel> size="sm" value={level} onChange={setLevel} options={levelOptions} />
+          <Button size="sm" variant="primary" disabled={busy || !userId} onClick={() => void grant(userId, level, true)}>
+            Grant access
+          </Button>
+        </div>
+      )}
+      {grants.length > 0 && (
+        <div className="space-y-1 border-t border-line pt-3">
+          <div className="text-[12px] font-medium text-fg-3">Accounts with access</div>
+          {grants.map((g) => (
+            <div key={g.id} className="flex flex-wrap items-center gap-2.5 py-1.5">
+              <PersonMark name={g.displayName || g.username || '?'} size={30} />
+              <div className="min-w-0 flex-1">
+                <span translate="no" className="block truncate font-medium">{g.displayName || g.username}</span>
+                {g.username && <span translate="no" className="block truncate text-[12px] text-fg-3">@{g.username}</span>}
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <Segmented<PermissionLevel> size="sm" value={g.level} onChange={(lv) => void grant(g.userId, lv)} options={levelOptions} />
+                <IconButton label="Revoke access" size="sm" onClick={() => void revoke(g.id)}>
+                  <UserMinus size={15} />
+                </IconButton>
+              </div>
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );
