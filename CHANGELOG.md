@@ -12,9 +12,11 @@ give them.
   only**, **View and comment** or **Edit documents**, for a time you pick and with an optional password. A project's
   link can include its folder's files, and a single file or folder has its own Share in Files and in the file editor.
   Only you and admin accounts make share links.
-- **Edit together, live**: text and code files, LaTeX documents, and documents, spreadsheets, slides and diagrams are
-  edited live by everyone who has them open (you, people with accounts and guests on an edit link), with each person's
-  cursor and a bar of who is there. An agent's save shows up live too.
+- **Edit together, live**: documents, spreadsheets, slides, diagrams, LaTeX documents and text and code files are edited
+  at once by everyone who has them open (you, people with accounts and guests on an edit link), change by change, with
+  each person's cursor or selection and a bar of who is there. Documents, spreadsheets, slides and diagrams save
+  themselves, one version for each stretch of editing, and **Undo** takes back only your own changes. An agent's save is
+  merged with what people are typing and shows up live. Text files are written to disk when someone presses **Save**.
 - **Accounts for other people**: **Settings → Users** adds accounts with a username and password, a role (admin, member
   or viewer), what each may do (make projects, use agents, run commands) and a monthly AI budget. Give them projects,
   pages, files, folders or sessions in a Share dialog's **Hydor accounts** tab. Once accounts exist, the sign-in page

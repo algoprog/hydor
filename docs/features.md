@@ -1019,9 +1019,12 @@ agents that speak ACP and take MCP servers.
   never the parent folder, hidden files or `.git`; the links stop when the file or folder is deleted.
 - **Edit together, live**: text files in Files, LaTeX documents, and documents, spreadsheets, slides and diagrams in the
   Library are edited by everyone who has them open at once (you, accounts of this Hydor, and people on an Edit link), with
-  coloured cursors and picked words and a bar of who is there (**Live sync connected**, or **Reconnecting…**). Text files and
-  LaTeX documents merge each keystroke; a document, spreadsheet, slides or diagram is saved as a whole and shows at once
-  in the others' editors, unless they have changes of their own not yet saved. What an agent saves shows live too.
+  coloured cursors, picked words, cells, parts or shapes, and a bar of who is there (**Live sync connected**, or
+  **Reconnecting…**). Every change shows in the others' editors as it is made, also two people typing in one paragraph or
+  text box; **Undo** and **Redo** take back only your own changes. Documents, spreadsheets, slides, diagrams and LaTeX
+  documents save themselves (**Saved**, **Saving…**, **Offline — changes are kept here** or **Read-only** for a view-only
+  link), one version per stretch of editing; **Save** keeps it now. What an agent saves is merged with what people typed
+  and shows live. A text file on disk changes only on **Save**.
 - **Accounts for other people** (Settings → App → Users; admins only): **Add user** with a username (2–32 characters),
   a display name, a password (10 or more characters), a **Role** (**Admin**, **Member** or **Viewer**), **Capabilities**
   (**Create projects**, **Use sandboxed agents**, **Run sandboxed commands**) and a **Monthly AI budget (USD)**

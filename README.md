@@ -335,7 +335,7 @@ On a Mac, the app puts the command on your PATH by itself.
 - **Work with other people**: share a project, a document, a file or a folder by a link (view, comment or edit, for anyone
   with the link, with a password if you like), or give people accounts of their own with a role, what they may do and a
   monthly AI budget: they see only what you give them, and their agents run in a strict sandbox. Text files, LaTeX,
-  documents, spreadsheets, slides and diagrams are edited together, live, with coloured cursors
+  documents, spreadsheets, slides and diagrams are edited together, live, change by change, with coloured cursors
   ([sharing](docs/guide/04-projects.md#share-a-project-with-people), [accounts](docs/guide/21-app.md#give-other-people-accounts-of-their-own)).
 
 **Agents and work that runs by itself**

@@ -291,7 +291,7 @@ Each account's row shows its role, what it has spent this month against its budg
 
 A new account sees nothing yet. Give it things, each at a level: **View** (read it), **Comment**, **Edit** or **Manage** (change who it is shared with, too).
 
-- **A project, a page, a file or a folder**: in its **Share** dialog, **Hydor accounts** (see [Give a Hydor account access](/guide/projects#give-a-hydor-account-access) and, for a file or folder, [Share a file or a folder](/guide/files-git#share-a-file-or-a-folder)).
+- **A project, a page, a file or a folder**: in its **Share** dialog, **Hydor accounts** (see [Give a Hydor account access](/guide/projects#give-a-hydor-account-access) and, for a file or folder, [Share a file or a folder](/guide/files-git#share-a-file-or-a-folder)). At **Edit**, a document, spreadsheet, slides or diagram is edited live with everyone else who has it open (see [Edit together, live](/guide/library#edit-together-live)); at **View**, it follows their changes live but can't change.
 - **A session of yours (or an admin's)**: in the session's Share dialog, **Share with Hydor users** lets an account follow the conversation as it runs (**View live**). They can only watch: nobody but you writes in your sessions. They can chat in a session only when it is an account's own Custom session, or one that account shared with them (**Collaborate / chat**); their messages carry their name.
 - **Everything one account has**: **Manage grants** in the account's menu lists them, and adds one by **Resource kind** (**Project**, **Page**, **File**, **Folder** or **Session**), the id or path, and the **Permission level**. Apps are for admins only: an account can never open or run one.
 
