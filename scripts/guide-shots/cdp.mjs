@@ -59,6 +59,21 @@ export class Browser {
       ['--no-sandbox', '--headless', `--user-data-dir=${dir}`, '--remote-debugging-port=0', '--hide-scrollbars', '--force-color-profile=srgb', '--disable-gpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--mute-audio', '--no-first-run', 'about:blank'],
       { stdio: ['ignore', 'ignore', 'pipe'] },
     );
+    // The browser goes with this script, however it ends: a crash before close(), or `timeout` / Ctrl+C stopping it.
+    // A Chromium left behind lives on unseen and keeps the agent session that ran the script showing as working.
+    const reap = () => {
+      try {
+        proc.kill('SIGKILL');
+      } catch {}
+      fs.rmSync(dir, { recursive: true, force: true });
+    };
+    process.once('exit', reap);
+    for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+      process.once(sig, () => {
+        reap();
+        process.exit(128 + os.constants.signals[sig]);
+      });
+    }
     const url = await new Promise((resolve, reject) => {
       let err = '';
       const t = setTimeout(() => reject(new Error(`Chromium did not start: ${err.slice(-400)}`)), 20_000);
