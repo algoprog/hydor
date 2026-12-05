@@ -881,8 +881,10 @@ export class LiveSync<M = unknown> {
   private seq = 0;
 
   constructor(initial: M) {
-    this.shadow = initial;
-    this.local = initial;
+    // Copies of its own: an editor may go on changing its model in place (the spreadsheet does).
+    const m = structuredClone(initial);
+    this.shadow = m;
+    this.local = m;
   }
 
   /** Joined (rev ≥ 0). */
@@ -895,11 +897,14 @@ export class LiveSync<M = unknown> {
     return !!this.inflight || this.pending.length > 0;
   }
 
-  /** The editor's model as it is now: what changed since the last is added to what is to be sent. */
+  /**
+   * The editor's model as it is now: what changed since the last is added to what is to be sent. Never by identity: the
+   * same object changed in place since is a change too; what is kept (and sent) is a copy of it as it is now.
+   */
   edit(next: M): Patch {
-    if (next === this.local) return [];
-    const d = diffModel(this.local, next);
-    this.local = next;
+    const n = structuredClone(next);
+    const d = diffModel(this.local, n);
+    this.local = n;
     if (d.length) this.pending.push(...d);
     return d;
   }

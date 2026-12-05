@@ -52,11 +52,15 @@ const saver = async (id: string, st: { model?: unknown; text?: string }) => {
   saves++;
 };
 let sockets = 0;
+const presence: Record<string, number> = {};
 const app = Fastify();
 await app.register(websocket);
 app.get('/ws/collab', { websocket: true }, async (ws, req) => {
   const q = req.query as Record<string, string>;
   sockets++;
+  (ws as unknown as { on: (e: string, f: (d: unknown) => void) => void }).on('message', (d) => {
+    if (JSON.parse(String(d)).t === 'presence') presence[q.guestName ?? ''] = (presence[q.guestName ?? ''] ?? 0) + 1;
+  });
   await hub.attachSocket(ws as unknown as CollabSocket, q.room, { name: q.guestName ?? 'Someone', role: q.guestName === 'Viewer' ? 'view' : 'edit', clientId: q.clientId }, loader, saver);
 });
 await app.listen({ port: 0, host: '127.0.0.1' });
@@ -173,6 +177,18 @@ sm.blocks.find((b) => b.id === 'p4')!.runs[0].t = 'Changed here, in place, not r
 eq(text(S['sync'].local, 3), 'Fourth', "in place: changing what arrived does not change the channel's copy");
 ok(sUndo[0].blocks.some((b) => b.id === 'p4') && text(sUndo[0], 3) === 'Fourth', 'in place: nor the undo history it went into');
 S.destroy();
+
+// ---- a selection given again (an editor drawing itself) sends nothing ----------------------------------------------------------
+const sent0 = presence.Ben ?? 0;
+for (let i = 0; i < 12; i++) {
+  B.live.select({ cell: 'A1', sheet: 's1' });
+  await wait(40);
+}
+await wait(250);
+eq((presence.Ben ?? 0) - sent0, 1, 'the same selection, given 12 times: sent once');
+B.live.select({ cell: 'A2', sheet: 's1' });
+await wait(250);
+eq((presence.Ben ?? 0) - sent0, 2, 'a new one is sent');
 
 // ---- a client made and closed in one go (React's StrictMode, an editor started again at once) opens no socket ------------
 const before = sockets;

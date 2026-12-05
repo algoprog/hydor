@@ -48,6 +48,8 @@ export class LiveModel<M> {
   private sendTimer: number | null = null;
   private selectTimer: number | null = null;
   private selection: unknown = undefined;
+  /** The selection last given, as JSON: the same one again sends nothing. */
+  private selectionKey: string | undefined = undefined;
   private selectAt = 0;
   private subs = new Set<Remote<M>>();
   private stateSubs = new Set<(s: Snapshot) => void>();
@@ -67,7 +69,7 @@ export class LiveModel<M> {
     private readonly readOnly: boolean,
     share: LiveShare = {},
   ) {
-    this.sync = new LiveSync<M>(copy(initial));
+    this.sync = new LiveSync<M>(initial);
     this.client = new CollabClient({
       room,
       ...(share.shareToken ? { shareToken: share.shareToken } : {}),
@@ -140,6 +142,9 @@ export class LiveModel<M> {
 
   select = (selection: unknown) => {
     if (this.destroyed) return;
+    const key = JSON.stringify(selection ?? null);
+    if (key === this.selectionKey) return;
+    this.selectionKey = key;
     this.selection = selection ?? null;
     const wait = SELECT_MS - (Date.now() - this.selectAt);
     if (wait <= 0 && this.selectTimer === null) this.sendSelection();
@@ -212,10 +217,10 @@ export class LiveModel<M> {
     return self.role === 'edit' && self.canEdit !== false;
   }
 
-  /** What the editor reported (as it is now: the editor may have changed it in place since), diffed into what is to be sent. */
+  /** What the editor reported (as it is now: the editor may have changed it in place since; LiveSync keeps a copy), diffed into what is to be sent. */
   private flushLocal() {
     if (this.latest === null) return;
-    const m = copy(this.latest);
+    const m = this.latest;
     this.latest = null;
     this.sync.edit(m);
   }
@@ -302,6 +307,8 @@ export class LiveModel<M> {
         if (msg.save) this.saveState = msg.save;
         this.reset(msg.model as M, msg.rev, msg.lastSeq, msg.epoch);
         this.pump();
+        // A new connection: the room knows nothing of where this browser is yet.
+        if (this.selection !== undefined && this.selectTimer === null) this.sendSelection();
         break;
       case 'resync':
         if (msg.model === undefined) break;

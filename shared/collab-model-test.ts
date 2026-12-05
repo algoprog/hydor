@@ -261,6 +261,69 @@ function merge(base: unknown, a: unknown, b: unknown, label: string): Any {
   ok(!touched(diffModel(base, { ...base, title: 'long title here' }), path), 'not touched');
 }
 
+// ---- mapOffset, on the paths the editors pass (Docs, Slides, Diagram) ---------------------------------------------------------
+{
+  // Docs: a paragraph's runs, counted in characters of their words (a formula counts as its source's characters).
+  const doc = {
+    blocks: [
+      { id: 'p1', type: 'p', runs: [{ t: 'Hello ' }, { t: 'x^2', math: true }, { t: ' world', b: true }] },
+      { id: 't1', type: 'table', rows: [[{ runs: [{ t: 'a1' }] }, { runs: [{ t: 'b1' }] }], [{ runs: [{ t: 'a2 cell' }] }, { runs: [{ t: 'b2' }] }]] },
+    ],
+  };
+  const para = ['blocks', { id: 'p1' }, 'runs'];
+  const typed = clone(doc);
+  typed.blocks[0].runs = [{ t: 'Oh, Hello ' }, { t: 'x^2', math: true }, { t: ' big world', b: true }];
+  const tp = diffModel(doc, typed);
+  ok(tp.some((o) => o.o === 'rich' && JSON.stringify(o.p) === JSON.stringify(para)), 'Docs: a paragraph changes by rich steps on its runs');
+  eq([mapOffset(tp, para, 2), mapOffset(tp, para, 7), mapOffset(tp, para, 10)], [6, 11, 18], 'Docs: carets in a paragraph, through words added before them and a formula');
+  const cell = ['blocks', { id: 't1' }, 'rows', 1, 0, 'runs'];
+  const inCell = clone(doc);
+  (inCell.blocks[1].rows as Any)[1][0].runs = [{ t: 'the a2 cell' }];
+  eq(mapOffset(diffModel(doc, inCell), cell, 3), 7, 'Docs: a table cell (rows by index)');
+  const rowAdded = clone(doc);
+  (rowAdded.blocks[1].rows as Any).unshift([{ runs: [{ t: 'new' }] }, { runs: [{ t: '' }] }]);
+  const ra = mapOffset(diffModel(doc, rowAdded), cell, 6);
+  ok(ra >= 0 && ra <= 6, 'Docs: rows added (set whole): the caret stays within the cell now there');
+  // Slides: speaker notes (a string) and a paragraph's runs in an element.
+  const deck = { slides: [{ id: 's1', notes: 'Say hello to everyone', els: [{ id: 'e1', paras: [{ runs: [{ t: 'Title words' }] }, { runs: [{ t: 'Second' }] }] }] }] };
+  const notes = ['slides', { id: 's1' }, 'notes'];
+  const said = clone(deck);
+  said.slides[0].notes = 'Please say hello to everyone';
+  eq(mapOffset(diffModel(deck, said), notes, 4), 11, 'Slides: speaker notes');
+  const run0 = ['slides', { id: 's1' }, 'els', { id: 'e1' }, 'paras', 0, 'runs'];
+  const titled = clone(deck);
+  titled.slides[0].els[0].paras[0].runs = [{ t: 'Title' }, { t: ' and more', i: true } as Any, { t: ' words' }];
+  eq(mapOffset(diffModel(deck, titled), run0, 8), 17, "Slides: a paragraph's runs in an element");
+  const split = clone(deck);
+  split.slides[0].els[0].paras.splice(0, 1, { runs: [{ t: 'Title' }] }, { runs: [{ t: ' words' }] });
+  eq(mapOffset(diffModel(deck, split), run0, 8), 5, 'Slides: a paragraph split (paras set whole): as far as the paragraph now there');
+  // Diagram: an item's text.
+  const d = { pages: [{ id: 'g1', items: [{ id: 'a', text: 'Start here' }] }] };
+  const label = ['pages', { id: 'g1' }, 'items', { id: 'a' }, 'text'];
+  const relabel = clone(d);
+  relabel.pages[0].items[0].text = 'Start right here';
+  eq(mapOffset(diffModel(d, relabel), label, 7), 13, "Diagram: an item's text");
+  const gone = clone(d);
+  gone.pages[0].items = [];
+  eq(mapOffset(diffModel(d, gone), label, 3), -1, 'Diagram: an item taken away: -1');
+}
+
+// ---- LiveSync never trusts identity: the same object changed in place is a change each time --------------------------------
+{
+  const wb = { sheets: [{ id: 's1', cells: {} as Record<string, { v: string }> }] };
+  const sync = new LiveSync(wb);
+  wb.sheets[0].cells.A1 = { v: 'one' };
+  const first = sync.edit(wb);
+  wb.sheets[0].cells.A3 = { v: 'three' };
+  const second = sync.edit(wb);
+  wb.sheets[0].cells.A1.v = 'one, again';
+  const third = sync.edit(wb);
+  ok(first.length === 1 && second.length === 1 && third.length === 1, 'LiveSync: each change of one object changed in place is found');
+  ok(sync.local !== wb && sync.local.sheets[0].cells.A1 !== wb.sheets[0].cells.A1, 'LiveSync: it keeps a copy of its own');
+  wb.sheets[0].cells.A3.v = 'changed after';
+  eq((second[0] as { v: unknown }).v, { v: 'three' }, 'LiveSync: what is to be sent does not change with the object');
+}
+
 // ---- touched, on the paths the editors ask about -----------------------------------------------------------------------------
 {
   const wb = { sheets: [{ id: 's1', name: 'One', cells: { A1: { v: 1 } } }, { id: 's2', name: 'Two', cells: {} }], names: ['a', 'b'] };
