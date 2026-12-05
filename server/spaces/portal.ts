@@ -51,7 +51,7 @@ import { Limiter, waitText } from '../apps/limits.ts';
 import { dropRefs, getAsset, putAsset } from '../pages/assets.ts';
 import { EXPORT_TYPES, exportPage, type ExportFormat } from '../pages/export.ts';
 import { compileTex, forEditor, texPagePicture, texPdfFile, texPlaceOf, texSetup, texSourceAt } from '../pages/latex.ts';
-import { addVersion, changeComments, listPages, pageComments, pageHtml, pageInfo, pageModel, pageSource, storageOp } from '../pages/store.ts';
+import { addVersion, changeComments, listPages, onlyLiveSince, pageComments, pageHtml, pageInfo, pageModel, pageSource, storageOp } from '../pages/store.ts';
 import { serveWebPicture } from '../pages/index.ts';
 import { readBoard } from '../pages/boards.ts';
 import { cardData } from '../answers/data.ts';
@@ -821,7 +821,9 @@ export function portalRoutes(d: Deps) {
     }
     if (!b.model || typeof b.model !== 'object') throw new HttpError(400, 'Send the document’s model');
     let model: unknown = b.model;
-    if (Number.isInteger(base) && base > 0 && base !== page.version) {
+    // Versions kept meanwhile by live editing (a LaTeX document's files, as people type) are no conflict: the editor
+    // saving is in those rooms (server/pages/store.ts onlyLiveSince).
+    if (Number.isInteger(base) && base > 0 && base !== page.version && !onlyLiveSince(db, page.id, base)) {
       // Only people's comments came meanwhile: they join this save.
       const c = carryComments(db, page.id, base, model);
       model = c.model;

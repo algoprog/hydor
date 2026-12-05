@@ -296,6 +296,19 @@ ok((await req('POST', `${N}/items/${tracker.id}/versions`, { model: {}, base: 1 
 ok((await req('POST', `${N}/items/${receipts.id}/versions`, { model: { markdown: 'x' }, base: 1 })).statusCode === 404, 'nor another project’s document');
 r = await req('POST', `${N}/items/${budget.id}/versions`, { model: { sheets: [{ name: 'Sheet1', cells: { A1: 'Item', B1: 'Cost', A2: 'GPU hours', B2: 140 } }] }, base: pageInfo(db, budget.id)!.version });
 ok(r.statusCode === 200 && pageInfo(db, budget.id)!.who === 'Nikos', 'a spreadsheet is changed through Edit documents');
+{
+  // Versions kept meanwhile by live editing's rooms (a LaTeX document's files as people type) are no conflict: the editor
+  // saving through the link is in those rooms. Another version is still asked about.
+  const from = pageInfo(db, budget.id)!.version;
+  const sheet = (b2: number) => ({ sheets: [{ name: 'Sheet1', cells: { A1: 'Item', B1: 'Cost', A2: 'GPU hours', B2: b2 } }] });
+  addVersion(db, budget.id, { model: sheet(150), by: 'edit', turn: `live:${budget.id}:b1` });
+  addVersion(db, budget.id, { model: sheet(160), by: 'edit', turn: `live:${budget.id}:b2` });
+  r = await req('POST', `${N}/items/${budget.id}/versions`, { model: sheet(170), base: from });
+  ok(r.statusCode === 200 && pageInfo(db, budget.id)!.version === from + 3, `a save over versions kept by live editing goes through: ${r.body}`);
+  const then = pageInfo(db, budget.id)!.version;
+  addVersion(db, budget.id, { model: sheet(180), by: 'agent', turn: 'claude:s9:1' });
+  ok((await req('POST', `${N}/items/${budget.id}/versions`, { model: sheet(190), base: then })).statusCode === 409, 'one over another version is still asked about');
+}
 const sandboxed = (await texSetup()).sandbox;
 r = await req('POST', `${N}/items/${paper.id}/versions`, { model: pageModel(db, paper.id), base: pageInfo(db, paper.id)!.version });
 ok(sandboxed ? r.statusCode === 200 : r.statusCode === 403, `LaTeX is changed through a link only where TeX runs shut in (${sandboxed ? 'here it does' : 'not here'})`);

@@ -397,6 +397,15 @@ function heard(id: string, kind: 'page' | PageKind | null, what?: PageChange) {
 }
 
 /**
+ * Whether the versions kept after `base` are all live editing's own (by 'edit', turn `live:…`: a page's rooms as people
+ * type, server/collab): an editor saving on `base` is in those rooms and has what they kept, so they are no conflict.
+ */
+export function onlyLiveSince(db: DB, id: string, base: number): boolean {
+  const rows = db.prepare('select by, turn from page_versions where page_id = ? and version > ?').all(id, base) as { by?: string | null; turn?: string | null }[];
+  return rows.length > 0 && rows.every((r) => r.by === 'edit' && !!r.turn && r.turn.startsWith('live:'));
+}
+
+/**
  * A new version of a page: it becomes the current one, and its title the page's. An agent's save in a turn (`turn`: its
  * session's, answering one message of its user) takes the place of the version before it when that was saved in the
  * same turn less than FOLD_MS ago: saves in a row are one version (the last), its number still the next one, so an
