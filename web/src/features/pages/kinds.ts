@@ -6,6 +6,7 @@ import type { DraftMark } from '@shared/page-drafts';
 import type { TexFileKind } from '@shared/latex-files';
 import type { MadeRequest } from './types/requests';
 import type { CommentAi } from './common/commentAi';
+import type { LiveChannel } from '../../lib/live-channel';
 import { api } from '../../lib/api';
 
 /** An older version's model, to look at in its editor (`id` already encoded for an address). */
@@ -100,4 +101,11 @@ export interface ModelEditorProps<M> {
    * the address by the collab client; the unlock key and the guest's name come from this browser.
    */
   collab?: { shareToken?: string; shareKey?: string; guestName?: string };
+  /**
+   * Live editing with the others who have it open (web/src/lib/live-channel.ts): given by editors.tsx to an editable
+   * page (and to a view-only one, which follows the others). With it the editor reports each change, makes the others'
+   * as they come, shows where they are, and saves through it (the page keeps itself: no save bar of unsaved changes).
+   * Left out (an older version, no room), the editor works on its own as before.
+   */
+  coedit?: LiveChannel<M>;
 }
