@@ -55,6 +55,8 @@ export class CollabClient {
 
   private presenceTimer: number | null = null;
   private pendingCursor: CollabCursor | undefined = undefined;
+  /** A structured editor's selection to send (undefined: none given, so the server keeps what it has). */
+  private pendingSelection: unknown = undefined;
   private lastPresenceAt = 0;
 
   private initializedOnce = false;
@@ -73,6 +75,7 @@ export class CollabClient {
   private peerHandlers = new Set<(peers: CollabPeer[], self: CollabPeer | null) => void>();
   private resyncHandlers = new Set<(msg: Extract<CollabServerMsg, { t: 'resync' }>) => void>();
   private errorHandlers = new Set<(error: string) => void>();
+  private messageHandlers = new Set<(msg: CollabServerMsg) => void>();
 
   private onVisibility = () => {
     if (typeof document !== 'undefined' && document.visibilityState === 'visible' && !this.connected && !this.stopped) {
@@ -139,8 +142,17 @@ export class CollabClient {
     return true;
   }
 
-  sendPresence(cursor?: CollabCursor) {
+  /** Sends a raw message now (false when not connected): the live-model client (live-model.ts) keeps its own order. */
+  sendRaw(msg: CollabClientMsg): boolean {
+    if (this.ws?.readyState !== WebSocket.OPEN || !this.connected) return false;
+    this.send(msg);
+    return true;
+  }
+
+  /** Where this browser is: a text editor's cursor, or a structured editor's selection (its own JSON). */
+  sendPresence(cursor?: CollabCursor, selection?: unknown) {
     this.pendingCursor = cursor;
+    if (selection !== undefined) this.pendingSelection = selection;
     const now = Date.now();
     const elapsed = now - this.lastPresenceAt;
     if (elapsed >= 80 && this.presenceTimer === null) {
@@ -156,7 +168,13 @@ export class CollabClient {
   }
 
   requestResync() {
-    if (this.ws?.readyState === WebSocket.OPEN) this.send({ t: 'resync' });
+    if (this.ws?.readyState === WebSocket.OPEN) this.send({ t: 'resync', clientId: this.clientId });
+  }
+
+  /** Every message from the server, after this client has taken what it needs of it. */
+  onMessage(cb: (msg: CollabServerMsg) => void): () => void {
+    this.messageHandlers.add(cb);
+    return () => this.messageHandlers.delete(cb);
   }
 
   onState(cb: (s: CollabStateSnapshot) => void): () => void {
@@ -195,7 +213,7 @@ export class CollabClient {
   }
 
   private buildUrl(): string {
-    const params = new URLSearchParams({ room: this.room });
+    const params = new URLSearchParams({ room: this.room, clientId: this.clientId });
     const token = this.opts.shareToken ?? portalToken ?? undefined;
     if (token) params.set('shareToken', token);
     if (this.opts.guestName) params.set('guestName', this.opts.guestName);
@@ -239,6 +257,7 @@ export class CollabClient {
         return;
       }
       this.handleMessage(msg);
+      for (const h of this.messageHandlers) h(msg);
     };
 
     ws.onclose = () => {
@@ -313,6 +332,21 @@ export class CollabClient {
       return;
     }
 
+    if (msg.t === 'model-patched') {
+      this.rev = msg.rev;
+      this.emitState();
+      return;
+    }
+
+    if (msg.t === 'peer') {
+      const i = this.peers.findIndex((p) => p.peerId === msg.peer.peerId);
+      this.peers = i < 0 ? [...this.peers, msg.peer] : this.peers.map((p, j) => (j === i ? msg.peer : p));
+      if (this.self?.peerId === msg.peer.peerId) this.self = msg.peer;
+      this.emitState();
+      for (const h of this.peerHandlers) h(this.peers, this.self);
+      return;
+    }
+
     if (msg.t === 'model-update') {
       this.rev = msg.rev;
       this.emitState();
@@ -356,7 +390,7 @@ export class CollabClient {
   private flushPresence() {
     if (this.ws?.readyState !== WebSocket.OPEN) return;
     this.lastPresenceAt = Date.now();
-    this.send({ t: 'presence', cursor: this.pendingCursor });
+    this.send({ t: 'presence', cursor: this.pendingCursor, ...(this.pendingSelection !== undefined ? { selection: this.pendingSelection } : {}) });
   }
 
   private send(msg: CollabClientMsg) {

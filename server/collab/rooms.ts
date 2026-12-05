@@ -4,22 +4,34 @@ import crypto from 'node:crypto';
 import {
   applyModelOp,
   applyTextChanges,
-  diffToTextChanges,
   peerColor,
+  SELECTION_MAX,
+  textHash,
   transformTextChanges,
   type CollabClientMsg,
   type CollabCursor,
   type CollabPeer,
   type CollabRoomKind,
+  type CollabSaveState,
   type CollabServerMsg,
   type TextChanges,
 } from '../../shared/collab.ts';
+import { applyPatch, cleanPatch, diffModel, diffText, modelHash, rebase, transformPatches, type Patch } from '../../shared/collab-model.ts';
 import type { DB } from '../db.ts';
 
-const MAX_HISTORY = 500;
-const DEFAULT_IDLE_MS = 1200;
-const DEFAULT_MAX_WAIT_MS = 5000;
+const MAX_HISTORY = 2000;
+/** A page saves itself this long after the last change, and at least this often while people keep changing it. */
+const DEFAULT_IDLE_MS = 2000;
+const DEFAULT_MAX_WAIT_MS = 10_000;
+/** A stretch of live editing kept as one version (its saves fold into it) lasts at most this long, or until Save. */
+const DEFAULT_BURST_MS = 10 * 60_000;
 const DEFAULT_HEARTBEAT_MS = 30_000;
+/** Presence is passed on at most this often per peer. */
+const PRESENCE_MS = 60;
+/** Ops kept since the last save, to merge an agent's save with them; past this they are one diff. */
+const MAX_UNSAVED = 1000;
+/** Which batch of each browser's a room took, kept this long after the room closes (a reconnect then knows). */
+const SEQ_TTL_MS = 2 * 60 * 60_000;
 
 export type CollabRole = 'view' | 'comment' | 'edit';
 
@@ -28,6 +40,8 @@ export interface CollabPeerInfo {
   name: string;
   role: CollabRole;
   color?: string;
+  /** The browser's own id (its CollabClient): which of its batches the room took, after a reconnect. */
+  clientId?: string;
 }
 
 export interface CollabAuthResult {
@@ -69,6 +83,8 @@ export interface RoomSavePayload {
   text?: string;
   model?: unknown;
   lastWho?: string;
+  /** The stretch of live editing it belongs to (`live:<page>:<burst>`): a page's saves in one fold into one version. */
+  turn?: string;
 }
 
 export type RoomSaver = (roomId: string, state: RoomSavePayload) => Promise<void> | void;
@@ -90,13 +106,18 @@ export interface CollabSocket {
 interface RoomHistoryEntry {
   rev: number;
   clientId: string;
-  changes: TextChanges;
+  seq: number;
+  changes?: TextChanges;
+  patch?: Patch;
 }
 
 interface PeerConn {
   ws: CollabSocket;
   peer: CollabPeer;
   alive: boolean;
+  clientId?: string;
+  presenceAt: number;
+  presenceTimer?: ReturnType<typeof setTimeout>;
 }
 
 interface RoomState {
@@ -108,12 +129,22 @@ interface RoomState {
   history: RoomHistoryEntry[];
   peers: Map<string, PeerConn>;
   saver: RoomSaver;
+  /** Changes not kept yet (page and tex rooms; a file room is kept only by its editor's Save). */
   dirty: boolean;
   lastWho?: string;
   idleTimer?: ReturnType<typeof setTimeout>;
   maxTimer?: ReturnType<typeof setTimeout>;
-  flushing?: Promise<void>;
-  flushAgain: boolean;
+  flushing?: Promise<boolean>;
+  /** The page (or file) as it was last kept or loaded, and the changes made on it since (to merge an agent's save with). */
+  persistedText?: string;
+  persistedModel?: unknown;
+  unsavedText: TextChanges[];
+  unsavedModel: Patch[];
+  /** Bumped when an agent's save rewrote what is unsaved. */
+  extGen: number;
+  /** The page is locked: nobody may change it here. */
+  readonly: boolean;
+  saveState: CollabSaveState;
 }
 
 export interface RoomSummary {
@@ -128,6 +159,8 @@ export interface CollabHubOptions {
   idleMs?: number;
   maxWaitMs?: number;
   heartbeatMs?: number;
+  /** How long a stretch of live editing that folds into one version lasts at most. */
+  burstMs?: number;
 }
 
 const roomTablesDone = new WeakSet<DB>();
@@ -174,6 +207,8 @@ function sendMsg(ws: CollabSocket, msg: CollabServerMsg) {
   } catch {}
 }
 
+const isStatus = (e: unknown, code: number) => (e as { status?: number; statusCode?: number })?.status === code || (e as { statusCode?: number })?.statusCode === code;
+
 export class CollabHub {
   private rooms = new Map<string, RoomState>();
   private loading = new Map<string, Promise<RoomState | null>>();
@@ -182,11 +217,19 @@ export class CollabHub {
   private readonly idleMs: number;
   private readonly maxWaitMs: number;
   private readonly heartbeatMs: number;
+  private readonly burstMs: number;
+  /** Which batch of each browser's each room took last (kept a while after a room closes). */
+  private seqs = new Map<string, Map<string, { seq: number; at: number }>>();
+  /** Each page's stretch of live editing: its saves fold into one version until it ends (after burstMs, or Save). */
+  private bursts = new Map<string, { id: string; started: number }>();
+  /** This server's run: a browser that comes back to another run cannot trust what it was told of its batches. */
+  readonly epoch = crypto.randomBytes(6).toString('hex');
 
   constructor(opts: CollabHubOptions = {}) {
     this.idleMs = opts.idleMs ?? DEFAULT_IDLE_MS;
     this.maxWaitMs = opts.maxWaitMs ?? DEFAULT_MAX_WAIT_MS;
     this.heartbeatMs = opts.heartbeatMs ?? DEFAULT_HEARTBEAT_MS;
+    this.burstMs = opts.burstMs ?? DEFAULT_BURST_MS;
   }
 
   /** Attaches SQLite persistence for room metadata and starts the socket heartbeat. */
@@ -213,7 +256,17 @@ export class CollabHub {
     return out;
   }
 
-  getRoom(roomId: string): { room: string; kind: CollabRoomKind; rev: number; text?: string; model?: unknown; peers: CollabPeer[] } | null {
+  getRoom(roomId: string): {
+    room: string;
+    kind: CollabRoomKind;
+    rev: number;
+    text?: string;
+    model?: unknown;
+    peers: CollabPeer[];
+    dirty: boolean;
+    saveState: CollabSaveState;
+    readonly: boolean;
+  } | null {
     const r = this.rooms.get(roomId);
     if (!r) return null;
     return {
@@ -223,6 +276,9 @@ export class CollabHub {
       ...(r.text !== undefined ? { text: r.text } : {}),
       ...(r.model !== undefined ? { model: r.model } : {}),
       peers: this.publicPeers(r),
+      dirty: r.dirty,
+      saveState: r.saveState,
+      readonly: r.readonly,
     };
   }
 
@@ -252,6 +308,14 @@ export class CollabHub {
       return null;
     }
 
+    // Someone may edit a room that was locked: the page was unlocked since.
+    if (peerInfo.role === 'edit' && room.readonly) {
+      room.readonly = false;
+      this.setSaveState(room, room.dirty ? 'saving' : 'saved');
+      if (room.dirty) this.scheduleFlush(room);
+      this.broadcastPeers(room);
+    }
+
     const peerId = `p_${crypto.randomBytes(6).toString('hex')}`;
     const peer: CollabPeer = {
       peerId,
@@ -261,8 +325,10 @@ export class CollabHub {
       role: peerInfo.role,
       activeAt: Date.now(),
     };
-    const conn: PeerConn = { ws, peer, alive: true };
+    const clientId = typeof peerInfo.clientId === 'string' && peerInfo.clientId ? peerInfo.clientId.slice(0, 64) : undefined;
+    const conn: PeerConn = { ws, peer, alive: true, presenceAt: 0, ...(clientId ? { clientId } : {}) };
     room.peers.set(peerId, conn);
+    const lastSeq = clientId ? this.seqsOf(room.room).get(clientId)?.seq : undefined;
 
     sendMsg(ws, {
       t: 'init',
@@ -272,8 +338,11 @@ export class CollabHub {
       ...(room.text !== undefined ? { text: room.text } : {}),
       ...(room.model !== undefined ? { model: room.model } : {}),
       role: peer.role,
-      self: { ...peer },
+      self: this.publicPeer(room, conn),
       peers: this.publicPeers(room),
+      lastSeq: lastSeq ?? 0,
+      epoch: this.epoch,
+      save: room.saveState,
     });
     this.broadcastPeers(room, peerId);
 
@@ -294,6 +363,7 @@ export class CollabHub {
     });
 
     const detach = () => {
+      if (conn.presenceTimer) clearTimeout(conn.presenceTimer);
       if (!room.peers.delete(peerId)) return;
       if (room.peers.size > 0) {
         this.broadcastPeers(room);
@@ -310,86 +380,194 @@ export class CollabHub {
     return peer;
   }
 
-  /** Broadcasts an external text update (e.g. from an agent or disk write) into an active room. */
-  notifyExternalText(roomId: string, newText: string): boolean {
+  /**
+   * Text written from outside into an open room. A file room (`file:`) takes it as the file as now saved (its editor's
+   * Save, or a write to disk): the room becomes it, and the others hear the file was saved (its hash and mtime), so their
+   * editors are not left thinking it changed under them. A page's or a LaTeX file's room with `merge` takes it as a new
+   * version saved from outside (an agent's, a version brought back): what changed from the version the room last kept
+   * is merged with the changes made here since (nobody's typing is lost); without `merge` the room becomes it.
+   */
+  notifyExternalText(roomId: string, newText: string, opts: { merge?: boolean; mtime?: number; by?: string } = {}): boolean {
     const room = this.rooms.get(roomId);
-    if (!room || room.text === undefined || room.text === newText) return false;
-    const changes = diffToTextChanges(room.text, newText);
-    if (changes.length === 0) return false;
+    if (!room || room.text === undefined) return false;
+    if (room.kind === 'file') {
+      const changed = this.applyExternalText(room, diffText(room.text, newText));
+      room.persistedText = newText;
+      room.unsavedText = [];
+      this.broadcast(room, { t: 'file-saved', rev: room.rev, hash: textHash(newText), ...(opts.mtime !== undefined ? { mtime: opts.mtime } : {}), ...(opts.by ? { by: opts.by } : {}) });
+      return changed;
+    }
+    if (!opts.merge) {
+      const changed = this.applyExternalText(room, diffText(room.text, newText));
+      room.persistedText = newText;
+      room.unsavedText = [];
+      room.extGen++;
+      room.dirty = false;
+      this.clearTimers(room);
+      this.setSaveState(room, room.readonly ? 'readonly' : 'saved');
+      return changed;
+    }
+    let d = diffText(room.persistedText ?? room.text, newText);
+    room.persistedText = newText;
+    if (!d.length) return false;
+    const rest: TextChanges[] = [];
+    for (const u of room.unsavedText) {
+      const d2 = transformTextChanges(d, u, 'right');
+      rest.push(transformTextChanges(u, d, 'left'));
+      d = d2;
+    }
+    room.unsavedText = rest;
+    room.extGen++;
+    const changed = this.applyExternalText(room, d);
+    this.afterExternal(room, rest.some((c) => c.length > 0));
+    return changed;
+  }
 
-    room.text = newText;
+  private applyExternalText(room: RoomState, changes: TextChanges): boolean {
+    if (!changes.length || room.text === undefined) return false;
+    try {
+      room.text = applyTextChanges(room.text, changes);
+    } catch {
+      return false;
+    }
     room.rev += 1;
-    room.history.push({ rev: room.rev, clientId: 'external', changes });
-    if (room.history.length > MAX_HISTORY) room.history.shift();
-    room.dirty = false;
-    this.clearTimers(room);
+    this.pushHistory(room, { rev: room.rev, clientId: 'external', seq: 0, changes });
     this.recordRoomMeta(room, 'agent');
-
-    this.broadcast(room, {
-      t: 'update',
-      rev: room.rev,
-      clientId: 'external',
-      peerId: 'agent',
-      changes,
-    });
+    this.broadcast(room, { t: 'update', rev: room.rev, clientId: 'external', peerId: 'agent', changes });
     return true;
   }
 
-  /** Broadcasts an external structured model update into an active room. */
+  /**
+   * A new version of an open page saved from outside (an agent's save, a version brought back, an editor without a
+   * room): what changed from the version the room last kept is merged, as the server's own patch, with what people
+   * changed here since; nothing of theirs is lost (a value both changed: the newer save wins).
+   */
   notifyExternalModel(roomId: string, newModel: unknown): boolean {
     const room = this.rooms.get(roomId);
-    if (!room) return false;
-    room.model = newModel;
-    room.rev += 1;
-    room.dirty = false;
-    this.clearTimers(room);
-    this.recordRoomMeta(room, 'agent');
-
-    this.broadcast(room, {
-      t: 'model-update',
-      rev: room.rev,
-      clientId: 'external',
-      peerId: 'agent',
-      op: { kind: 'model-replace', model: newModel },
-    });
-    return true;
+    if (!room || room.model === undefined) return false;
+    const d = diffModel(room.persistedModel ?? room.model, newModel);
+    room.persistedModel = newModel;
+    if (!d.length) return false;
+    let x = d;
+    const rest: Patch[] = [];
+    for (const u of room.unsavedModel) {
+      const [x2, u2] = transformPatches(x, u, true);
+      x = x2;
+      rest.push(u2);
+    }
+    room.unsavedModel = rest;
+    room.extGen++;
+    let changed = false;
+    if (x.length) {
+      room.model = applyPatch(room.model, x);
+      room.rev += 1;
+      this.pushHistory(room, { rev: room.rev, clientId: 'external', seq: 0, patch: x });
+      this.recordRoomMeta(room, 'agent');
+      this.broadcast(room, { t: 'model-patched', rev: room.rev, clientId: 'external', seq: 0, peerId: 'agent', patch: x });
+      changed = true;
+    }
+    this.afterExternal(room, rest.some((p) => p.length > 0));
+    return changed;
   }
 
-  /** Immediately flushes any pending edits for a specific room. */
-  async flushRoom(roomId: string): Promise<void> {
+  /** After an outside save: still something of this room's to keep (its own changes on top), or all kept. */
+  private afterExternal(room: RoomState, unsaved: boolean) {
+    room.dirty = unsaved;
+    if (unsaved) {
+      this.setSaveState(room, room.readonly ? 'readonly' : 'saving');
+      this.scheduleFlush(room);
+    } else {
+      this.clearTimers(room);
+      this.setSaveState(room, room.readonly ? 'readonly' : 'saved');
+    }
+  }
+
+  /**
+   * Keeps a room's changes now. Page and LaTeX rooms save through their saver (a new version, or the one of this stretch
+   * of editing updated); a file room is never written here (its editor's Save writes the file). `endBurst`: the next
+   * save starts a new version (Save made this one a checkpoint). False when it could not be kept (locked, failed).
+   */
+  async flushRoom(roomId: string, opts: { endBurst?: boolean } = {}): Promise<boolean> {
     const room = this.rooms.get(roomId);
-    if (!room) return;
+    if (!room) return true;
+    if (room.kind === 'file') return true;
     this.clearTimers(room);
-    if (room.flushing) {
-      room.flushAgain = true;
-      await room.flushing;
-      return;
+    while (room.flushing) await room.flushing;
+    let ok = true;
+    if (room.dirty) {
+      if (room.readonly) ok = false;
+      else {
+        const run = this.saveOnce(room);
+        room.flushing = run;
+        try {
+          ok = await run;
+        } finally {
+          room.flushing = undefined;
+        }
+      }
     }
-    if (!room.dirty) return;
+    if (opts.endBurst) this.bursts.delete(this.burstKey(room));
+    return ok;
+  }
 
-    const run = (async () => {
-      do {
-        room.flushAgain = false;
-        if (!room.dirty) break;
-        const revAtStart = room.rev;
-        const payload: RoomSavePayload = {
-          kind: room.kind,
-          rev: revAtStart,
-          ...(room.text !== undefined ? { text: room.text } : {}),
-          ...(room.model !== undefined ? { model: room.model } : {}),
-          ...(room.lastWho ? { lastWho: room.lastWho } : {}),
-        };
-        await room.saver(room.room, payload);
-        if (room.rev === revAtStart) room.dirty = false;
-      } while (room.flushAgain || room.dirty);
-    })();
+  private burstKey(room: RoomState): string {
+    return parseRoomId(room.room)?.target ?? room.room;
+  }
 
-    room.flushing = run;
+  /** The turn a save of this room's page belongs to: one per stretch of live editing (burstMs at most, or until Save). */
+  private burstTurn(room: RoomState): string {
+    const key = this.burstKey(room);
+    const now = Date.now();
+    let b = this.bursts.get(key);
+    if (!b || now - b.started > this.burstMs) {
+      b = { id: crypto.randomBytes(4).toString('hex'), started: now };
+      this.bursts.set(key, b);
+    }
+    return `live:${key}:${b.id}`;
+  }
+
+  private async saveOnce(room: RoomState): Promise<boolean> {
+    const rev = room.rev;
+    const gen = room.extGen;
+    const text = room.text;
+    const model = room.model;
+    const nText = room.unsavedText.length;
+    const nModel = room.unsavedModel.length;
+    const payload: RoomSavePayload = {
+      kind: room.kind,
+      rev,
+      ...(text !== undefined ? { text } : {}),
+      ...(model !== undefined ? { model } : {}),
+      ...(room.lastWho ? { lastWho: room.lastWho } : {}),
+      turn: this.burstTurn(room),
+    };
     try {
-      await run;
-    } finally {
-      room.flushing = undefined;
+      await room.saver(room.room, payload);
+    } catch (e) {
+      if (isStatus(e, 423)) {
+        // Locked meanwhile: nobody may change it here now (what is unsaved stays, kept if it is unlocked).
+        room.readonly = true;
+        this.setSaveState(room, 'readonly');
+        this.broadcastPeers(room);
+      } else {
+        console.warn(`[collab] save failed for ${room.room}: ${(e as Error).message}`);
+        this.setSaveState(room, 'error');
+        this.scheduleFlush(room);
+      }
+      return false;
     }
+    if (room.extGen === gen) {
+      if (text !== undefined) room.persistedText = text;
+      if (model !== undefined) room.persistedModel = model;
+      room.unsavedText = room.unsavedText.slice(nText);
+      room.unsavedModel = room.unsavedModel.slice(nModel);
+    }
+    if (room.rev === rev) {
+      room.dirty = false;
+      this.setSaveState(room, 'saved');
+      if (model !== undefined) this.broadcast(room, { t: 'model-check', rev, hash: modelHash(model) });
+    } else this.scheduleFlush(room);
+    return true;
   }
 
   /** Flushes all active rooms and stops background heartbeat timers. */
@@ -398,7 +576,7 @@ export class CollabHub {
       clearInterval(this.heartbeatTimer);
       this.heartbeatTimer = null;
     }
-    await Promise.all(Array.from(this.rooms.keys()).map((id) => this.flushRoom(id)));
+    await Promise.all(Array.from(this.rooms.keys()).map((id) => this.flushRoom(id).catch(() => false)));
   }
 
   private async ensureRoom(roomId: string, loader: RoomLoader, saver: RoomSaver): Promise<RoomState | null> {
@@ -422,13 +600,17 @@ export class CollabHub {
         room: roomId,
         kind: snap.kind,
         rev: startRev,
-        ...(snap.text !== undefined ? { text: snap.text } : {}),
-        ...(snap.model !== undefined ? { model: snap.model } : {}),
+        ...(snap.text !== undefined ? { text: snap.text, persistedText: snap.text } : {}),
+        ...(snap.model !== undefined ? { model: snap.model, persistedModel: snap.model } : {}),
         history: [],
         peers: new Map(),
         saver,
         dirty: false,
-        flushAgain: false,
+        unsavedText: [],
+        unsavedModel: [],
+        extGen: 0,
+        readonly: false,
+        saveState: 'saved',
       };
       this.rooms.set(roomId, state);
       this.recordRoomMeta(state);
@@ -443,28 +625,78 @@ export class CollabHub {
     }
   }
 
+  private seqsOf(roomId: string): Map<string, { seq: number; at: number }> {
+    let m = this.seqs.get(roomId);
+    if (!m) this.seqs.set(roomId, (m = new Map()));
+    return m;
+  }
+
+  private pushHistory(room: RoomState, h: RoomHistoryEntry) {
+    room.history.push(h);
+    if (room.history.length > MAX_HISTORY) room.history.splice(0, room.history.length - MAX_HISTORY);
+  }
+
+  private canEdit(room: RoomState, conn: PeerConn): boolean {
+    return conn.peer.role === 'edit' && !room.readonly;
+  }
+
+  private sendResync(room: RoomState, conn: PeerConn) {
+    sendMsg(conn.ws, {
+      t: 'resync',
+      rev: room.rev,
+      ...(room.text !== undefined ? { text: room.text } : {}),
+      ...(room.model !== undefined ? { model: room.model } : {}),
+      ...(conn.clientId ? { lastSeq: this.seqsOf(room.room).get(conn.clientId)?.seq ?? 0, epoch: this.epoch } : {}),
+    });
+  }
+
+  /** A change by someone here: not kept yet. */
+  private changedBy(room: RoomState, conn: PeerConn) {
+    room.lastWho = conn.peer.name;
+    conn.peer.activeAt = Date.now();
+    this.recordRoomMeta(room, conn.peer.name);
+    if (room.kind === 'file') return;
+    room.dirty = true;
+    this.setSaveState(room, 'saving');
+    this.scheduleFlush(room);
+  }
+
   private handleMessage(room: RoomState, conn: PeerConn, msg: CollabClientMsg) {
     conn.alive = true;
 
     if (msg.t === 'presence') {
       conn.peer.cursor = this.sanitizeCursor(msg.cursor);
+      if ('selection' in msg) {
+        const sel = this.sanitizeSelection(msg.selection);
+        if (sel === undefined) delete conn.peer.selection;
+        else conn.peer.selection = sel;
+      }
       conn.peer.activeAt = Date.now();
-      this.broadcastPeers(room, conn.peer.peerId);
+      this.schedulePresence(room, conn);
       return;
     }
 
     if (msg.t === 'resync') {
-      sendMsg(conn.ws, {
-        t: 'resync',
-        rev: room.rev,
-        ...(room.text !== undefined ? { text: room.text } : {}),
-        ...(room.model !== undefined ? { model: room.model } : {}),
-      });
+      if (typeof msg.clientId === 'string' && msg.clientId && !conn.clientId) conn.clientId = msg.clientId.slice(0, 64);
+      this.sendResync(room, conn);
+      return;
+    }
+
+    if (msg.t === 'save') {
+      const req = Number.isInteger(msg.req) ? msg.req : 0;
+      if (room.kind === 'file') {
+        sendMsg(conn.ws, { t: 'saved', req, ok: true });
+        return;
+      }
+      void this.flushRoom(room.room, { endBurst: true }).then(
+        (ok) => sendMsg(conn.ws, { t: 'saved', req, ok, ...(ok ? {} : { error: room.readonly ? 'locked' : 'not saved' }) }),
+        (e) => sendMsg(conn.ws, { t: 'saved', req, ok: false, error: (e as Error).message }),
+      );
       return;
     }
 
     if (msg.t === 'edit') {
-      if (conn.peer.role !== 'edit') {
+      if (!this.canEdit(room, conn)) {
         sendMsg(conn.ws, { t: 'error', error: 'Read-only access' });
         return;
       }
@@ -477,7 +709,7 @@ export class CollabHub {
         return;
       }
       const minBaseRev = room.history.length > 0 ? room.history[0].rev - 1 : room.rev;
-      if (msg.baseRev < minBaseRev || msg.baseRev < room.rev - MAX_HISTORY || msg.baseRev > room.rev) {
+      if (msg.baseRev < minBaseRev || msg.baseRev > room.rev) {
         sendMsg(conn.ws, { t: 'resync', rev: room.rev, text: room.text });
         return;
       }
@@ -487,7 +719,7 @@ export class CollabHub {
       try {
         transformed = msg.changes;
         for (const h of room.history) {
-          if (h.rev > msg.baseRev) {
+          if (h.rev > msg.baseRev && h.changes) {
             transformed = transformTextChanges(transformed, h.changes, 'right');
           }
         }
@@ -499,12 +731,10 @@ export class CollabHub {
 
       room.text = nextText;
       room.rev += 1;
-      room.history.push({ rev: room.rev, clientId: msg.clientId, changes: transformed });
-      if (room.history.length > MAX_HISTORY) room.history.shift();
-      room.dirty = true;
-      room.lastWho = conn.peer.name;
-      conn.peer.activeAt = Date.now();
-      this.recordRoomMeta(room, conn.peer.name);
+      this.pushHistory(room, { rev: room.rev, clientId: msg.clientId, seq: msg.seq, changes: transformed });
+      room.unsavedText.push(transformed);
+      if (room.unsavedText.length > MAX_UNSAVED && room.persistedText !== undefined) room.unsavedText = [diffText(room.persistedText, room.text)];
+      this.changedBy(room, conn);
 
       sendMsg(conn.ws, { t: 'ack', seq: msg.seq, rev: room.rev });
       this.broadcast(
@@ -512,38 +742,55 @@ export class CollabHub {
         { t: 'update', rev: room.rev, clientId: msg.clientId, peerId: conn.peer.peerId, changes: transformed },
         conn.peer.peerId,
       );
-      this.scheduleFlush(room);
       return;
     }
 
-    if (msg.t === 'model-op') {
-      if (conn.peer.role !== 'edit') {
+    if (msg.t === 'model-patch' || msg.t === 'model-op') {
+      if (!this.canEdit(room, conn)) {
         sendMsg(conn.ws, { t: 'error', error: 'Read-only access' });
         return;
       }
-      if (!Number.isInteger(msg.baseRev) || !msg.op || typeof msg.op !== 'object') {
-        sendMsg(conn.ws, { t: 'error', error: 'Invalid model-op message' });
+      if (room.model === undefined) {
+        sendMsg(conn.ws, { t: 'error', error: 'Room does not support model edits' });
         return;
       }
-      if (msg.baseRev < 0 || msg.baseRev > room.rev) {
-        sendMsg(conn.ws, { t: 'resync', rev: room.rev, model: room.model });
+      let patch: Patch | null;
+      let baseRev = msg.baseRev;
+      if (msg.t === 'model-op') {
+        // The old whole-model op: the patch from the room's model as it is now.
+        if (!msg.op || typeof msg.op !== 'object') patch = null;
+        else {
+          patch = diffModel(room.model, applyModelOp(room.model, msg.op));
+          baseRev = room.rev;
+        }
+      } else patch = cleanPatch(msg.patch);
+      if (!patch || !Number.isInteger(baseRev) || !Number.isInteger(msg.seq) || typeof msg.clientId !== 'string' || !msg.clientId) {
+        sendMsg(conn.ws, { t: 'error', error: 'Invalid model patch' });
         return;
       }
-
-      room.model = applyModelOp(room.model, msg.op);
+      const seqs = this.seqsOf(room.room);
+      const clientId = msg.clientId.slice(0, 64);
+      if (!conn.clientId) conn.clientId = clientId;
+      const taken = seqs.get(clientId)?.seq ?? 0;
+      const minBaseRev = room.history.length > 0 ? room.history[0].rev - 1 : room.rev;
+      // Sent again (taken already), or made on a revision the room no longer has the changes since: the room as it is.
+      if ((msg.t === 'model-patch' && msg.seq <= taken) || baseRev < minBaseRev || baseRev > room.rev) {
+        this.sendResync(room, conn);
+        return;
+      }
+      const since: Patch[] = [];
+      for (const h of room.history) if (h.rev > baseRev && h.patch) since.push(h.patch);
+      const p = rebase(patch, since);
+      room.model = applyPatch(room.model, p);
       room.rev += 1;
-      room.dirty = true;
-      room.lastWho = conn.peer.name;
-      conn.peer.activeAt = Date.now();
-      this.recordRoomMeta(room, conn.peer.name);
+      this.pushHistory(room, { rev: room.rev, clientId, seq: msg.seq, patch: p });
+      seqs.set(clientId, { seq: msg.seq, at: Date.now() });
+      room.unsavedModel.push(p);
+      if (room.unsavedModel.length > MAX_UNSAVED && room.persistedModel !== undefined) room.unsavedModel = [diffModel(room.persistedModel, room.model)];
+      this.changedBy(room, conn);
 
       sendMsg(conn.ws, { t: 'ack', seq: msg.seq, rev: room.rev });
-      this.broadcast(
-        room,
-        { t: 'model-update', rev: room.rev, clientId: msg.clientId, peerId: conn.peer.peerId, op: msg.op },
-        conn.peer.peerId,
-      );
-      this.scheduleFlush(room);
+      this.broadcast(room, { t: 'model-patched', rev: room.rev, clientId, seq: msg.seq, peerId: conn.peer.peerId, patch: p }, conn.peer.peerId);
     }
   }
 
@@ -563,11 +810,51 @@ export class CollabHub {
     };
   }
 
-  private publicPeers(room: RoomState): CollabPeer[] {
-    return Array.from(room.peers.values()).map((c) => ({
+  /** A selection as it is passed on: JSON of at most SELECTION_MAX characters (else none). */
+  private sanitizeSelection(v: unknown): unknown {
+    if (v === null || v === undefined) return undefined;
+    try {
+      const s = JSON.stringify(v);
+      if (!s || s.length > SELECTION_MAX) return undefined;
+      return JSON.parse(s);
+    } catch {
+      return undefined;
+    }
+  }
+
+  private publicPeer(room: RoomState, c: PeerConn): CollabPeer {
+    return {
       ...c.peer,
+      canEdit: this.canEdit(room, c),
       ...(c.peer.cursor ? { cursor: { ...c.peer.cursor } } : {}),
-    }));
+    };
+  }
+
+  private publicPeers(room: RoomState): CollabPeer[] {
+    return Array.from(room.peers.values()).map((c) => this.publicPeer(room, c));
+  }
+
+  /** One peer's presence, passed on to the others at most every PRESENCE_MS. */
+  private schedulePresence(room: RoomState, conn: PeerConn) {
+    if (conn.presenceTimer) return;
+    const send = () => {
+      conn.presenceTimer = undefined;
+      conn.presenceAt = Date.now();
+      if (room.peers.get(conn.peer.peerId) !== conn) return;
+      this.broadcast(room, { t: 'peer', peer: this.publicPeer(room, conn) }, conn.peer.peerId);
+    };
+    const wait = PRESENCE_MS - (Date.now() - conn.presenceAt);
+    if (wait <= 0) send();
+    else {
+      conn.presenceTimer = setTimeout(send, wait);
+      conn.presenceTimer.unref?.();
+    }
+  }
+
+  private setSaveState(room: RoomState, state: CollabSaveState) {
+    if (room.kind === 'file' || room.saveState === state) return;
+    room.saveState = state;
+    this.broadcast(room, { t: 'save-state', state, rev: room.rev });
   }
 
   private broadcast(room: RoomState, msg: CollabServerMsg, excludePeerId?: string) {
@@ -586,15 +873,16 @@ export class CollabHub {
   }
 
   private scheduleFlush(room: RoomState) {
+    if (room.kind === 'file') return;
     if (room.idleTimer) clearTimeout(room.idleTimer);
     room.idleTimer = setTimeout(() => {
-      void this.flushRoom(room.room);
+      void this.flushRoom(room.room).catch(() => {});
     }, this.idleMs);
     room.idleTimer.unref?.();
 
     if (!room.maxTimer) {
       room.maxTimer = setTimeout(() => {
-        void this.flushRoom(room.room);
+        void this.flushRoom(room.room).catch(() => {});
       }, this.maxWaitMs);
       room.maxTimer.unref?.();
     }
@@ -617,9 +905,19 @@ export class CollabHub {
     } catch (e) {
       console.warn(`[collab] flush failed for ${room.room}: ${(e as Error).message}`);
     }
-    if (room.peers.size === 0 && !room.dirty) {
+    // A file room keeps nothing of its own (its editors keep their unsaved words); a page's room goes once it is kept.
+    if (room.peers.size === 0 && (!room.dirty || room.kind === 'file') && this.rooms.get(room.room) === room) {
       this.clearTimers(room);
       this.rooms.delete(room.room);
+      this.pruneSeqs();
+    }
+  }
+
+  private pruneSeqs() {
+    const now = Date.now();
+    for (const [roomId, m] of this.seqs) {
+      for (const [cid, v] of m) if (now - v.at > SEQ_TTL_MS) m.delete(cid);
+      if (!m.size && !this.rooms.has(roomId)) this.seqs.delete(roomId);
     }
   }
 

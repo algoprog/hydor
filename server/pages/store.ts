@@ -369,6 +369,8 @@ export function createPage(
 
 /** How long apart an agent's saves in a row may be to be kept as one version. */
 export const FOLD_MS = 5 * 60_000;
+/** How long apart the saves of one stretch of live editing (turn `live:…`, server/collab/rooms.ts) may be to be kept as one version. */
+export const LIVE_FOLD_MS = 10 * 60_000;
 
 /**
  * What hears that a page was made, changed or deleted, by any way it was (the editors, an agent's tool, a shared link,
@@ -398,8 +400,8 @@ function heard(id: string, kind: 'page' | PageKind | null, what?: PageChange) {
  * A new version of a page: it becomes the current one, and its title the page's. An agent's save in a turn (`turn`: its
  * session's, answering one message of its user) takes the place of the version before it when that was saved in the
  * same turn less than FOLD_MS ago: saves in a row are one version (the last), its number still the next one, so an
- * editor holding the one before hears that a newer one is there. A version the user made, kept or brought back is never
- * folded into. `onFold` hears which version went. `who`: someone the project is shared with made it (their name).
+ * editor holding the one before hears that a newer one is there. Live editing's saves (by 'edit', turn `live:<page>:<n>`)
+ * fold the same way, LIVE_FOLD_MS apart at most. A version the user named or brought back is never folded into. `onFold` hears which version went. `who`: someone the project is shared with made it (their name).
  * `description`, when given, takes the place of the page's (left out, it keeps the one it has).
  */
 export function addVersion(
@@ -417,8 +419,10 @@ export function addVersion(
     const last = db.prepare('select version, by, turn, created_at, steps, name from page_versions where page_id = ? order by version desc limit 1').get(id) as
       | { version: number; by: PageVersion['by']; turn: string | null; created_at: number; steps: number | null; name: string | null }
       | undefined;
-    // A version the user named is never folded into the next.
-    const fold = !!last && !last.name && p.by === 'agent' && !!p.turn && last.by === 'agent' && last.turn === p.turn && last.version === cur.version && now - last.created_at <= FOLD_MS;
+    // A version the user named is never folded into the next. An agent's saves in one turn fold (FOLD_MS apart at most);
+    // so do the saves of one stretch of live editing (`live:` turns, LIVE_FOLD_MS), which ends after a while or at Save.
+    const same = !!last && !last.name && !!p.turn && last.by === p.by && last.turn === p.turn && last.version === cur.version;
+    const fold = same && ((p.by === 'agent' && now - last!.created_at <= FOLD_MS) || (p.by === 'edit' && p.turn!.startsWith('live:') && now - last!.created_at <= LIVE_FOLD_MS));
     const next = ((db.prepare('select max(version) as v from page_versions where page_id = ?').get(id) as { v: number | null }).v ?? 0) + 1;
     db.prepare('insert into page_versions (page_id, version, title, html, bytes, created_at, by, turn, steps, who) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(
       id,

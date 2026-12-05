@@ -1,5 +1,6 @@
 // Real-time collaborative editing primitives shared between server and web client:
 // text Operational Transformation (OT), structured model patches, presence, and the WebSocket wire protocol.
+import type { Patch } from './collab-model.ts';
 
 export interface TextChange {
   from: number;
@@ -357,17 +358,32 @@ export interface CollabPeer {
   name: string;
   color: string;
   role: 'view' | 'comment' | 'edit';
+  /** May change it now (role edit, and the page not locked). */
+  canEdit?: boolean;
   cursor?: CollabCursor;
+  /** Where they are in a structured editor (its own JSON, at most 2 KB). */
+  selection?: unknown;
   activeAt: number;
 }
+
+/** How a room's changes stand: kept (saved), being kept (saving), not kept (error: tried again), or not to be changed (readonly: the page is locked). */
+export type CollabSaveState = 'saved' | 'saving' | 'error' | 'readonly';
+
+/** The most a peer's selection may take, as JSON. */
+export const SELECTION_MAX = 2048;
 
 export type CollabRoomKind = 'file' | 'page' | 'tex';
 
 export type CollabClientMsg =
   | { t: 'edit'; baseRev: number; clientId: string; seq: number; changes: TextChanges }
+  /** A structured model's change (shared/collab-model.ts), made on revision `baseRev`. */
+  | { t: 'model-patch'; baseRev: number; clientId: string; seq: number; patch: Patch }
+  /** The old whole-model op: taken as the patch from the room's model to what it makes. */
   | { t: 'model-op'; baseRev: number; clientId: string; seq: number; op: ModelOp }
-  | { t: 'presence'; cursor?: CollabCursor }
-  | { t: 'resync' };
+  | { t: 'presence'; cursor?: CollabCursor; selection?: unknown }
+  /** Keep the page now (Save): the room saves at once, and the next changes start a new version. */
+  | { t: 'save'; req: number }
+  | { t: 'resync'; clientId?: string };
 
 export type CollabServerMsg =
   | {
@@ -380,13 +396,36 @@ export type CollabServerMsg =
       role: 'view' | 'comment' | 'edit';
       self: CollabPeer;
       peers: CollabPeer[];
+      /** The last batch of this client's (by its clientId) the room took; with `epoch`, which server it was. */
+      lastSeq?: number;
+      epoch?: string;
+      save?: CollabSaveState;
     }
   | { t: 'ack'; seq: number; rev: number }
   | { t: 'update'; rev: number; clientId: string; peerId: string; changes: TextChanges }
+  | { t: 'model-patched'; rev: number; clientId: string; seq: number; peerId: string; patch: Patch }
   | { t: 'model-update'; rev: number; clientId: string; peerId: string; op: ModelOp }
   | { t: 'peers'; peers: CollabPeer[] }
-  | { t: 'resync'; rev: number; text?: string; model?: unknown }
+  /** One peer's presence (or canEdit) changed. */
+  | { t: 'peer'; peer: CollabPeer }
+  | { t: 'resync'; rev: number; text?: string; model?: unknown; lastSeq?: number; epoch?: string }
+  | { t: 'save-state'; state: CollabSaveState; rev: number }
+  | { t: 'saved'; req: number; ok: boolean; error?: string }
+  /** The room's model at `rev` hashes so (modelHash): a browser whose copy differs asks for a resync. */
+  | { t: 'model-check'; rev: number; hash: string }
+  /** A file room's file was written (its editor's Save): its words at `rev`, by their hash (textHash), and its new mtime. */
+  | { t: 'file-saved'; rev: number; hash: string; mtime?: number; by?: string }
   | { t: 'error'; error: string };
+
+/** A short hash of a text (FNV-1a, and its length): a file's words as saved, compared with an editor's. */
+export function textHash(s: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36) + ':' + s.length.toString(36);
+}
 
 /** 8 accessible, high-contrast cursor & avatar colors tuned for both dark and light themes. */
 export const PEER_COLORS: readonly string[] = [

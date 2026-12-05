@@ -8,6 +8,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { PortalFileEntry, PortalFileList, PortalFileRead } from '../../shared/share.ts';
 import { HttpError } from '../auth.ts';
 import type { Deps } from '../features/types.ts';
+import { collabHub } from '../collab/index.ts';
 import { byteRange, isPdf, looksBinary, mimeFor, writeFile } from '../files.ts';
 import { noteActivity } from './share.ts';
 import { personOf, take, type Person } from './portal.ts';
@@ -273,6 +274,12 @@ export function portalFileRoutes(d: Deps) {
 
     const expectedMtime = typeof b.expectedMtime === 'number' && Number.isFinite(b.expectedMtime) ? b.expectedMtime : undefined;
     const saved = await writeFile(target.full, b.content, { expectedMtime });
+    // The file's live room takes the words as saved, and the others editing it hear it was saved.
+    let canonical = saved.path;
+    try {
+      canonical = fs.realpathSync(saved.path);
+    } catch {}
+    collabHub.notifyExternalText(`file:${canonical}`, b.content, { mtime: saved.mtime, by: p.who.name });
     const name = path.basename(target.full);
     noteActivity(db, p.share.id, 'edit', { id: target.relPath || name, title: name });
     d.broadcast({ t: 'feature', id: 'sharing', data: { activity: true } });

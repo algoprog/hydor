@@ -1005,17 +1005,22 @@ function routes(d: Deps) {
   const changed = (id: string) => {
     tell(d, { what: 'pages' });
     refreshThumbs(d, [id]);
-    // Push external/agent saves into any live collaborative editing rooms for this page.
+    // A version saved from outside the page's live rooms (an agent's, one brought back, an editor without a room) is
+    // merged into them with what people are changing there now. The LaTeX editor's own Save holds the words its rooms
+    // already have (they keep themselves), so a person's save of a LaTeX page leaves its rooms as they are.
     try {
       const info = pageInfo(db, id);
       const src = pageSource(db, id);
       if (info && src) {
         if (!info.kind) {
-          collabHub.notifyExternalText(`page:${id}`, src.text);
+          collabHub.notifyExternalText(`page:${id}`, src.text, { merge: true });
         } else if (info.kind === 'tex') {
-          const tex = mustKind('tex').read(src.text) as { main?: string; files?: { name: string; text: string }[] };
-          collabHub.notifyExternalText(`tex:${id}:main.tex`, tex.main ?? '');
-          for (const f of tex.files ?? []) collabHub.notifyExternalText(`tex:${id}:${f.name}`, f.text);
+          const by = (db.prepare('select by from page_versions where page_id = ? and version = ?').get(id, src.version) as { by?: string } | undefined)?.by;
+          if (by !== 'edit') {
+            const tex = mustKind('tex').read(src.text) as { main?: string; files?: { name: string; text: string }[] };
+            collabHub.notifyExternalText(`tex:${id}:main.tex`, tex.main ?? '', { merge: true });
+            for (const f of tex.files ?? []) collabHub.notifyExternalText(`tex:${id}:${f.name}`, f.text, { merge: true });
+          }
         } else {
           collabHub.notifyExternalModel(`page:${id}`, mustKind(info.kind).read(src.text));
         }

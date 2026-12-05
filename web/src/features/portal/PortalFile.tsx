@@ -13,6 +13,7 @@ import { bytes, timeAgo } from '../../lib/format';
 import { toast, toastError } from '../../lib/store';
 import { CollabBar } from '../../components/CollabBar';
 import { useCollabRoom } from '../../lib/collab';
+import { textHash } from '@shared/collab';
 import { getGuestName, getShareKey, LinkError, papi, portalFileUrl } from './api';
 import { Me } from './PortalPage';
 
@@ -304,6 +305,20 @@ function FileViewer({
     enabled: isText,
   });
   const collabClient = collab.client;
+  // Another editor of this file saved it (the owner, or someone else on a link): its new mtime for this one's next Save
+  // (no false conflict), and saved here too when the words are those. (The editor is not opened again for it.)
+  useEffect(() => {
+    if (!collabClient) return;
+    return collabClient.onMessage((m) => {
+      if (m.t !== 'file-saved') return;
+      const at = m.mtime;
+      if (at) mtimeRef.current = at;
+      if (textHash(docRef.current) === m.hash) {
+        baseRef.current = docRef.current;
+        setDirty(false);
+      }
+    });
+  }, [collabClient]);
 
   const save = useCallback(
     async (force = false) => {

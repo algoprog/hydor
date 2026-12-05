@@ -38,7 +38,7 @@ export {
 
 export const collabHub = new CollabHub();
 
-/** Default room loader & saver backed by disk files (`file:`) and Hydor kept pages (`page:`, `tex:`). */
+/** Default room loader & saver: files on disk (`file:`, read only: their editors write them) and kept pages (`page:`, `tex:`). */
 export function createDefaultRoomIO(db: DB): { loader: RoomLoader; saver: RoomSaver } {
   const loader: RoomLoader = async (roomId) => {
     const parsed = parseRoomId(roomId);
@@ -77,19 +77,19 @@ export function createDefaultRoomIO(db: DB): { loader: RoomLoader; saver: RoomSa
     const parsed = parseRoomId(roomId);
     if (!parsed) return;
 
-    if (parsed.kind === 'file') {
-      await fs.writeFile(parsed.target, state.text ?? '', 'utf8');
-      return;
-    }
+    // A file is written only by its editor's Save (PUT /api/fs/write, a shared link's write), never by its room.
+    if (parsed.kind === 'file') return;
 
+    // A stretch of live editing is one version: its saves (same `turn`) fold into it (server/pages/store.ts).
+    const turn = state.turn ? { turn: state.turn } : {};
     if (parsed.kind === 'page') {
       const info = pageInfo(db, parsed.target);
       if (!info) return;
       const who = state.lastWho;
       if ((info.kind ?? 'page') === 'page') {
-        addVersion(db, parsed.target, { html: state.text ?? '', by: 'edit', ...(who ? { who } : {}) });
+        addVersion(db, parsed.target, { html: state.text ?? '', by: 'edit', ...turn, ...(who ? { who } : {}) });
       } else {
-        addVersion(db, parsed.target, { model: state.model, by: 'edit', ...(who ? { who } : {}) });
+        addVersion(db, parsed.target, { model: state.model, by: 'edit', ...turn, ...(who ? { who } : {}) });
       }
       return;
     }
@@ -105,7 +105,7 @@ export function createDefaultRoomIO(db: DB): { loader: RoomLoader; saver: RoomSa
             ...tex,
             files: (tex.files ?? []).map((f) => (f.name === parsed.filename ? { ...f, text } : f)),
           };
-    addVersion(db, parsed.target, { model: updated, by: 'edit', ...(state.lastWho ? { who: state.lastWho } : {}) });
+    addVersion(db, parsed.target, { model: updated, by: 'edit', ...turn, ...(state.lastWho ? { who: state.lastWho } : {}) });
   };
 
   return { loader, saver };
@@ -184,7 +184,7 @@ export function registerCollabRoutes(
     await collabHub.attachSocket(
       socket,
       effectiveRoomId,
-      { userId: auth.userId, name: auth.name, role: auth.role, color: auth.color },
+      { userId: auth.userId, name: auth.name, role: auth.role, color: auth.color, ...(typeof q.clientId === 'string' && q.clientId ? { clientId: q.clientId.slice(0, 64) } : {}) },
       io.loader,
       io.saver,
     );

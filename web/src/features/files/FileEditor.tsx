@@ -30,6 +30,7 @@ import { EDITABLE_SOUND, editSoundFile } from '../mediaedit/audio/open';
 import { EditsOf, useAgentEdits } from '../pages/liveEdits';
 import { MarkdownPreview } from './MarkdownPreview';
 import { useCollabRoom } from '../../lib/collab';
+import { textHash } from '@shared/collab';
 import { CollabBar } from '../../components/CollabBar';
 import { openShare } from '../spaces/ShareHost';
 
@@ -344,6 +345,24 @@ export function FileEditor({
   // Live editing with everyone else who has this file open (owner, accounts, link visitors): room file:<path>.
   const collab = useCollabRoom({ room: `file:${path}`, enabled: textual });
   const collabClient = collab.client;
+  // Another editor of this file saved it (the words its live room has): this one takes the file's new mtime, and is
+  // no longer unsaved when its words are those, so neither its own Save nor its check of the disk sees a conflict.
+  useEffect(() => {
+    if (!collabClient) return;
+    return collabClient.onMessage((m) => {
+      if (m.t !== 'file-saved') return;
+      const at = m.mtime;
+      if (at) mtime.current = at;
+      if (textHash(forDisk(doc.current, eol.current)) === m.hash) {
+        base.current = doc.current;
+        baseEol.current = eol.current;
+        setDirty(changed());
+        setChangedOnDisk(false);
+      }
+      if (at) setFile((f) => (f ? { ...f, mtime: at } : f));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [collabClient]);
   // An agent's edits of a Markdown file shown beside its session's conversation, made in its preview as they come.
   const agent = useAgentEdits(isMd && textual && mode === 'preview' ? path : null, file ? doc.current : null, readAt, { mtime: file?.mtime, off: dirty });
   const inSession = useContext(EditsOf) !== null;

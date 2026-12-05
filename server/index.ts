@@ -1661,7 +1661,8 @@ app.put('/api/fs/write', async (req) => {
   try {
     canonical = fs.realpathSync(res.path);
   } catch {}
-  collabHub.notifyExternalText(`file:${canonical}`, b.content);
+  // The file's live room takes the words as saved, and its other editors hear it was saved (its new mtime).
+  collabHub.notifyExternalText(`file:${canonical}`, b.content, { mtime: res.mtime });
   return res;
 });
 app.post('/api/fs/mkdir', async (req) => {

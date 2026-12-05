@@ -1,12 +1,11 @@
 // Which editor each kind of page opens in (a page of HTML opens in the Studio; a notebook in the notebook page's view; a board in its grid of cards). Each loads the first time a page
 // of its kind opens (a page's own place asks for them once it shows), so the app itself starts no slower for them.
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ComponentType } from 'react';
 import type { PageInfo } from '@shared/pages';
-import { applyModelOp } from '@shared/collab';
 import { CollabBar } from '../../components/CollabBar';
 import { Throbber } from '../../components/ui';
-import { useCollabRoom } from '../../lib/collab';
-import type { ModelEditorProps } from './kinds';
+import { useLiveChannel } from '../../lib/live-model';
+import type { ModelDoc, ModelEditorProps } from './kinds';
 
 export type Kind = NonNullable<PageInfo['kind']>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -37,61 +36,43 @@ function Loading() {
 const LIVE_KINDS = new Set(['doc', 'sheet', 'slides', 'diagram']);
 
 /**
- * Live collaboration around a structured editor: presence in its top bar, what is saved sent to the others open on the
- * page, and what they (or an agent) save shown here at once, unless something here is changed and not saved yet.
+ * Live editing around a structured editor (web/src/lib/live-model.ts): the editor gets the page's live channel
+ * (`coedit`), reports each change through it and makes the others' (and agents' saves) as they come, without opening
+ * again; the page keeps itself, and Save makes the version a checkpoint. Presence is in its top bar. The page as it
+ * opened stays the editor's: versions saved meanwhile reach it through the channel, not by opening it again. A
+ * view-only shared link gets a channel too, read-only, and follows the others.
  */
 function LiveEditor({ Editor, p }: { Editor: ComponentType<EditorProps>; p: EditorProps }) {
-  const baseKey = p.doc?.key;
-  const [remote, setRemote] = useState<{ base: string | undefined; model: unknown; n: number } | null>(null);
-  const modelRef = useRef<unknown>(p.doc?.model);
-  const dirtyRef = useRef(false);
+  const [opened, setOpened] = useState<ModelDoc<unknown> | null>(p.doc);
   useEffect(() => {
-    modelRef.current = p.doc?.model;
-    setRemote(null);
-  }, [baseKey]);
-  const collab = useCollabRoom({
+    if (!opened && p.doc) setOpened(p.doc);
+  }, [opened, p.doc]);
+  const title = p.doc?.title;
+  const version = p.doc?.version;
+  const doc = useMemo(() => (opened ? { ...opened, ...(title !== undefined ? { title } : {}), ...(version !== undefined ? { version } : {}) } : p.doc), [opened, title, version, p.doc]);
+  const live = useLiveChannel<unknown>({
     room: `page:${p.pageId}`,
-    shareToken: p.collab?.shareToken,
-    shareKey: p.collab?.shareKey,
-    guestName: p.collab?.guestName,
-    onModelUpdate: (op) => {
-      if (dirtyRef.current) return;
-      const next = applyModelOp(modelRef.current, op);
-      modelRef.current = next;
-      setRemote((r) => ({ base: baseKey, model: next, n: (r?.n ?? 0) + 1 }));
-    },
+    initial: opened?.model,
+    enabled: !!opened,
+    readOnly: !!p.readOnly,
+    share: p.collab,
   });
-  const { sendModelOp } = collab;
-  const { onSave, onDirty } = p;
   const save = useCallback(
     async (model: unknown) => {
-      const ok = (await onSave?.(model)) ?? false;
-      if (ok) {
-        modelRef.current = model;
-        sendModelOp({ kind: 'model-replace', model });
-      }
-      return ok;
+      if (!live) return false;
+      live.changed(model);
+      return live.saveNow();
     },
-    [onSave, sendModelOp],
+    [live],
   );
-  const dirty = useCallback(
-    (d: boolean) => {
-      dirtyRef.current = d;
-      onDirty?.(d);
-    },
-    [onDirty],
-  );
-  const doc = useMemo(() => {
-    if (!p.doc || !remote || remote.base !== baseKey) return p.doc;
-    return { ...p.doc, key: `${p.doc.key}:live${remote.n}`, model: remote.model };
-  }, [p.doc, remote, baseKey]);
-  const bar = collab.connected || collab.peers.length > 1 ? <CollabBar connected={collab.connected} peers={collab.peers} self={collab.self} className="mx-1" /> : null;
+  const bar = live && (live.connected || live.peers.length > 1) ? <CollabBar connected={live.connected} peers={live.peers} status={live.status} className="mx-1" /> : null;
   return (
     <Editor
       {...p}
       doc={doc}
-      onSave={p.onSave ? save : undefined}
-      onDirty={dirty}
+      coedit={live}
+      readOnly={p.readOnly || (live ? !live.canEdit && live.connected : false)}
+      onSave={live ? (live.canEdit ? save : undefined) : p.onSave}
       tail={
         <>
           {bar}
@@ -110,7 +91,8 @@ function lazyEditor(load: Load, kind: string): ComponentType<EditorProps> {
       <Suspense fallback={<Loading />}>
         {/* Its kind, for the words that mean something else in it (i18n/runtime.ts). */}
         <div data-i18n={kind} className="contents">
-          {live && p.pageId && !p.readOnly ? <LiveEditor Editor={Editor} p={p} /> : <Editor {...p} />}
+          {/* An older version (read-only, no shared link) opens on its own; a view-only link's page follows live. */}
+          {live && p.pageId && (!p.readOnly || p.collab) ? <LiveEditor key={p.pageId} Editor={Editor} p={p} /> : <Editor {...p} />}
         </div>
       </Suspense>
     );

@@ -1,14 +1,31 @@
-// Compact presence bar for editor headers: shows live-sync status dot,
-// up to 4 colored peer initial avatars with +N overflow, role tooltips, and click-to-jump.
+// Compact presence bar for editor headers: shows live-sync status dot (and, for a page that keeps itself, whether
+// every change is kept), up to 4 colored peer initial avatars with +N overflow, role tooltips, and click-to-jump.
 import type { CollabPeer } from '@shared/collab';
+import type { LivePeer, LiveStatus } from '../lib/live-channel';
 import { cx } from './ui';
 
+/** A peer as the collab socket gives it (text editors) or as a structured editor's live channel does. */
+type BarPeer = CollabPeer | LivePeer;
+
 export interface CollabBarProps {
-  peers: CollabPeer[];
+  peers: BarPeer[];
   self?: CollabPeer | null;
   connected?: boolean;
-  onJumpToPeer?: (peer: CollabPeer) => void;
+  /** A live page's state: its dot says whether every change is kept. */
+  status?: LiveStatus;
+  onJumpToPeer?: (peer: BarPeer) => void;
   className?: string;
+}
+
+const roleOf = (p: BarPeer): CollabPeer['role'] => ('role' in p ? p.role : p.canEdit ? 'edit' : 'view');
+const isSelf = (p: BarPeer, self?: CollabPeer | null) => ('self' in p && p.self === true) || (!!self && p.peerId === self.peerId);
+
+function dotLabel(connected: boolean, status?: LiveStatus): string {
+  if (!connected || status === 'offline') return status ? 'Not connected' : 'Reconnecting…';
+  if (status === 'saving') return 'Saving…';
+  if (status === 'saved') return 'Saved';
+  if (status === 'readonly') return 'Read-only';
+  return 'Live sync connected';
 }
 
 function initialsOf(name: string): string {
@@ -24,26 +41,28 @@ function roleLabel(role: CollabPeer['role']): string {
   return 'viewing';
 }
 
-export function CollabBar({ peers, self, connected = true, onJumpToPeer, className }: CollabBarProps) {
-  const remotePeers = self ? peers.filter((p) => p.peerId !== self.peerId) : peers;
+export function CollabBar({ peers, self, connected = true, status, onJumpToPeer, className }: CollabBarProps) {
+  const remotePeers = peers.filter((p) => !isSelf(p, self));
   const visible = remotePeers.slice(0, 4);
   const overflow = remotePeers.length - visible.length;
+  const label = dotLabel(connected, status);
 
   return (
     <div className={cx('inline-flex items-center gap-2 select-none', className)}>
       <span
-        title={connected ? 'Live sync connected' : 'Reconnecting…'}
-        aria-label={connected ? 'Live sync connected' : 'Reconnecting'}
+        title={label}
+        aria-label={label}
+        role="status"
         className={cx(
           'inline-block h-2 w-2 shrink-0 rounded-full transition-colors',
-          connected ? 'bg-ok' : 'bg-fg-3/50 animate-pulse',
+          !connected || status === 'offline' ? 'bg-fg-3/50 animate-pulse' : status === 'saving' ? 'bg-accent animate-pulse' : status === 'readonly' ? 'bg-fg-3' : 'bg-ok',
         )}
       />
 
       {visible.length > 0 && (
         <div className="flex items-center -space-x-1.5">
           {visible.map((peer) => {
-            const label = `${peer.name} · ${roleLabel(peer.role)}`;
+            const label = `${peer.name} · ${roleLabel(roleOf(peer))}`;
             const initials = initialsOf(peer.name);
             const commonClass = cx(
               'group relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10.5px] font-semibold text-white ring-2 ring-bg transition-transform',
@@ -57,7 +76,7 @@ export function CollabBar({ peers, self, connected = true, onJumpToPeer, classNa
                   className="pointer-events-none absolute top-full left-1/2 z-30 mt-1.5 hidden -translate-x-1/2 rounded-md border border-line bg-elevated px-2 py-0.5 text-[11px] font-normal whitespace-nowrap text-fg shadow-[var(--shadow)] group-hover:block"
                 >
                   <span translate="no">{peer.name}</span>
-                  <span className="text-fg-3"> · {roleLabel(peer.role)}</span>
+                  <span className="text-fg-3"> · {roleLabel(roleOf(peer))}</span>
                 </span>
               </>
             );
