@@ -45,6 +45,13 @@ export interface LiveChannel<M> {
   status: LiveStatus;
   /** This browser may change it (false: a view-only link, an account with view: the editor is read-only and still follows the others). */
   canEdit: boolean;
+  /**
+   * This browser may comment on it: whoever may edit, and a comment link or an account with comment (canEdit false). Then
+   * the editor stays read-only for everything else and lets people add, answer, resolve and delete comments (and the
+   * comment marks on words) as usual, reporting each change through `changed`: only those changes are sent (the room
+   * takes nothing else from them), and a person on a shared link writes under their own name only.
+   */
+  canComment: boolean;
   /** Called by the editor after every change of its model, the whole model as it now is (cheap: it is compared with what was sent, a moment later). */
   changed(model: M): void;
   /** Where this browser is in it, the editor's own JSON (sent a few times a second at most); null when nothing is picked. */

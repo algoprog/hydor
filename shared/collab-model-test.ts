@@ -9,6 +9,8 @@ import {
   applyPatch,
   applyRich,
   cleanPatch,
+  commentOnly,
+  commentOp,
   deepEqual,
   diffModel,
   diffRich,
@@ -872,6 +874,28 @@ function trial(kind: string, seed: number, nClients: number, steps: number): str
     }
   }
   ok(bad === 0, 'pairs of concurrent patches converge (1200 pairs)');
+}
+
+// ---- comments: what someone who may only comment may send ------------------------------------------------------------
+{
+  const doc = { blocks: [{ id: 'b1', type: 'p', runs: [{ t: 'Hello world' }] }], comments: [{ id: 'c1', text: 'a' }] };
+  const slides = { slides: [{ id: 's1', els: [], comments: [] as unknown[] }] };
+  const mark = diffModel(doc, { ...doc, blocks: [{ ...doc.blocks[0], runs: [{ t: 'Hello ' }, { t: 'world', cm: ['c1'] }] }] });
+  ok(mark.length === 1 && mark[0].o === 'rich' && commentOnly(mark), 'a comment mark on words: comments only');
+  ok(commentOnly(diffModel(doc, { ...doc, comments: [...doc.comments, { id: 'c2', text: 'b' }] })), 'a comment added to the page: comments only');
+  ok(commentOnly(diffModel(doc, { ...doc, comments: [{ id: 'c1', text: 'a, more' }] })), "a comment's words: comments only");
+  ok(commentOnly(diffModel(slides, { slides: [{ ...slides.slides[0], comments: [{ id: 'c3', text: 'x' }] }] })), "a slide's comment: comments only");
+  ok(!commentOnly(diffModel(doc, { ...doc, blocks: [{ ...doc.blocks[0], runs: [{ t: 'Hello there' }] }] })), 'words: not comments');
+  ok(!commentOnly(diffModel(doc, { ...doc, blocks: [{ ...doc.blocks[0], runs: [{ t: 'Hello ' }, { t: 'world', b: true }] }] })), 'another look: not comments');
+  ok(!commentOnly(diffModel(doc, { ...doc, title: 'x' })), 'a title: not comments');
+  ok(!commentOp({ o: 'set', p: ['blocks', { id: 'b1' }, 'comments'], v: [] }) && !commentOp({ o: 'set', p: ['slides'], v: [] }), 'a key named comments elsewhere, or a whole list of parts: not comments');
+  // A browser that may only comment: its comments go, the rest stays in its editor (left out again each time).
+  const sync = new LiveSync(doc);
+  sync.rev = 0;
+  const mine = { ...doc, comments: [...doc.comments, { id: 'c2', text: 'b' }], blocks: [{ ...doc.blocks[0], runs: [{ t: 'Changed' }] }] };
+  const sent = sync.edit(mine, commentOp);
+  ok(sent.length === 1 && commentOnly(sync.pending) && sync.local.comments.length === 2 && sync.local.blocks[0].runs[0].t === 'Hello world', 'comments only: the comment kept to send, the words not');
+  eq(sync.edit(mine, commentOp), [], 'the same again: nothing more to send');
 }
 
 console.log(`shared/collab-model-test: ${passed} passed, ${failed} failed`);

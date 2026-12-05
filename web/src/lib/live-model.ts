@@ -5,7 +5,7 @@
 // resync takes the difference with the room's model as one more change, so nothing typed here is lost or sent twice.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CollabPeer, CollabSaveState, CollabServerMsg } from '@shared/collab';
-import { LiveSync, diffModel, mapOffset, touched, transformPatches, type Patch, applyPatch } from '@shared/collab-model';
+import { LiveSync, commentOp, diffModel, mapOffset, touched, transformPatches, type Patch, applyPatch } from '@shared/collab-model';
 import { CollabClient } from './collab';
 import type { LiveChannel, LivePeer, LivePath, LiveStatus, RemoteInfo } from './live-channel';
 
@@ -29,7 +29,10 @@ interface Snapshot {
   peers: LivePeer[];
   status: LiveStatus;
   canEdit: boolean;
+  canComment: boolean;
 }
+
+const NO_SNAPSHOT: Snapshot = { connected: false, peers: [], status: 'offline', canEdit: false, canComment: false };
 
 type Remote<M> = (apply: (model: M) => M, info: RemoteInfo) => void;
 
@@ -61,7 +64,7 @@ export class LiveModel<M> {
   private epoch: string | undefined;
   private destroyed = false;
   private offs: (() => void)[] = [];
-  snapshot: Snapshot = { connected: false, peers: [], status: 'offline', canEdit: false };
+  snapshot: Snapshot = NO_SNAPSHOT;
 
   constructor(
     room: string,
@@ -127,7 +130,7 @@ export class LiveModel<M> {
   // ---- the contract ---------------------------------------------------------------------------------------------------
 
   changed = (model: M) => {
-    if (this.destroyed || !this.canEdit()) return;
+    if (this.destroyed || !this.canComment()) return;
     this.latest = model;
     if (this.sendTimer === null) {
       this.sendTimer = window.setTimeout(() => {
@@ -157,7 +160,7 @@ export class LiveModel<M> {
   };
 
   saveNow = async (): Promise<boolean> => {
-    if (this.destroyed || !this.canEdit()) return false;
+    if (this.destroyed || !this.canComment()) return false;
     if (this.sendTimer !== null) {
       window.clearTimeout(this.sendTimer);
       this.sendTimer = null;
@@ -217,16 +220,25 @@ export class LiveModel<M> {
     return self.role === 'edit' && self.canEdit !== false;
   }
 
+  /** May comment (whoever may edit, and role comment): the role is the room's to say, a read-only editor's comments too. */
+  private canComment(): boolean {
+    if (this.canEdit()) return true;
+    const self = this.client.self;
+    if (!self) return !this.joined;
+    return self.canComment ?? (self.role === 'comment' && self.canEdit !== false);
+  }
+
   /** What the editor reported (as it is now: the editor may have changed it in place since; LiveSync keeps a copy), diffed into what is to be sent. */
   private flushLocal() {
     if (this.latest === null) return;
     const m = this.latest;
     this.latest = null;
-    this.sync.edit(m);
+    // Someone who may only comment: their comments go, anything else stays in this editor.
+    this.sync.edit(m, this.canEdit() ? undefined : commentOp);
   }
 
   private pump() {
-    if (!this.joined || !this.canEdit()) return this.checkIdle();
+    if (!this.joined || !this.canComment()) return this.checkIdle();
     const out = this.sync.outgoing();
     if (out) {
       const sent = this.client.sendRaw({ t: 'model-patch', baseRev: out.baseRev, clientId: this.client.clientId, seq: out.seq, patch: out.patch });
@@ -339,7 +351,7 @@ export class LiveModel<M> {
         break;
       case 'peers':
       case 'peer':
-        if (!this.canEdit()) {
+        if (!this.canComment()) {
           // Locked meanwhile (or a view-only link): what this browser changed and the room did not take stays here.
           this.checkIdle();
         }
@@ -353,23 +365,27 @@ export class LiveModel<M> {
     const connected = this.joined && this.client.connected;
     // Offline, changes wait here (and go when it is back): the editor stays editable, as its role allows.
     const canEdit = this.canEdit();
+    const canComment = this.canComment();
     const self = this.client.self;
     const peers = this.client.peers.map((p) => this.toLive(p));
     peers.sort((a, b) => (a.self === b.self ? 0 : a.self ? -1 : 1));
     if (!self && !peers.some((p) => p.self)) peers.unshift({ peerId: 'self', name: '', color: '#888888', self: true, canEdit, selection: null });
+    // Someone who may only comment: read-only, but for the moment their comment is on its way.
+    const sending = this.sync.busy || this.latest !== null;
     const status: LiveStatus = !connected
       ? 'offline'
-      : !canEdit || this.saveState === 'readonly'
+      : this.saveState === 'readonly' || !canComment || (!canEdit && !sending)
         ? 'readonly'
-        : this.sync.busy || this.latest !== null || this.saveState === 'saving' || this.saveState === 'error'
+        : sending || this.saveState === 'saving' || this.saveState === 'error'
           ? 'saving'
           : 'saved';
-    const next: Snapshot = { connected, peers, status, canEdit };
+    const next: Snapshot = { connected, peers, status, canEdit, canComment };
     const prev = this.snapshot;
     if (
       prev.connected === next.connected &&
       prev.status === next.status &&
       prev.canEdit === next.canEdit &&
+      prev.canComment === next.canComment &&
       prev.peers.length === next.peers.length &&
       prev.peers.every((p, i) => {
         const q = next.peers[i];
@@ -396,7 +412,7 @@ export interface UseLiveChannelOptions<M> {
 /** The live channel for a structured editor, or undefined while there is none (not enabled, no room, nothing loaded). */
 export function useLiveChannel<M>({ room, initial, enabled = true, readOnly = false, share }: UseLiveChannelOptions<M>): LiveChannel<M> | undefined {
   const [live, setLive] = useState<LiveModel<M> | null>(null);
-  const [snap, setSnap] = useState<Snapshot>({ connected: false, peers: [], status: 'offline', canEdit: false });
+  const [snap, setSnap] = useState<Snapshot>(NO_SNAPSHOT);
   const initialRef = useRef(initial);
   initialRef.current = initial;
   const ready = initial !== undefined;
@@ -424,6 +440,7 @@ export function useLiveChannel<M>({ room, initial, enabled = true, readOnly = fa
             peers: snap.peers,
             status: snap.status,
             canEdit: snap.canEdit,
+            canComment: snap.canComment,
             changed: live.changed,
             select: live.select,
             saveNow: live.saveNow,

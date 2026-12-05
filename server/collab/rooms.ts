@@ -16,7 +16,7 @@ import {
   type CollabServerMsg,
   type TextChanges,
 } from '../../shared/collab.ts';
-import { applyPatch, cleanPatch, diffModel, diffText, modelHash, rebase, transformPatches, type Patch } from '../../shared/collab-model.ts';
+import { applyPatch, cleanPatch, commentOnly, diffModel, diffText, modelHash, rebase, transformPatches, type Patch } from '../../shared/collab-model.ts';
 import type { DB } from '../db.ts';
 
 const MAX_HISTORY = 2000;
@@ -89,6 +89,13 @@ export interface RoomSavePayload {
 
 export type RoomSaver = (roomId: string, state: RoomSavePayload) => Promise<void> | void;
 
+/**
+ * What a peer's change may make of a room's model: the model as it may be (`after` itself when all is well; else, say,
+ * the comments of a person on a shared link under their own name and everyone else's as they were). What it changes
+ * goes to everyone, the peer too, as the room's own change.
+ */
+export type RoomGuard = (roomId: string, peer: CollabPeer, before: unknown, after: unknown, patch: Patch) => unknown;
+
 /** Minimal WebSocket surface needed by CollabHub (compatible with `ws` and test sockets). */
 export interface CollabSocket {
   readyState: number;
@@ -129,6 +136,7 @@ interface RoomState {
   history: RoomHistoryEntry[];
   peers: Map<string, PeerConn>;
   saver: RoomSaver;
+  guard?: RoomGuard;
   /** Changes not kept yet (page and tex rooms; a file room is kept only by its editor's Save). */
   dirty: boolean;
   lastWho?: string;
@@ -291,6 +299,7 @@ export class CollabHub {
     peerInfo: CollabPeerInfo,
     loader: RoomLoader,
     saver: RoomSaver,
+    guard?: RoomGuard,
   ): Promise<CollabPeer | null> {
     let closedBeforeReady = false;
     const onEarlyClose = () => {
@@ -299,7 +308,7 @@ export class CollabHub {
     if (ws.once) ws.once('close', onEarlyClose);
     else ws.on('close', onEarlyClose);
 
-    const room = await this.ensureRoom(roomId, loader, saver);
+    const room = await this.ensureRoom(roomId, loader, saver, guard);
     if (!room) {
       sendMsg(ws, { t: 'error', error: 'Room not found' });
       ws.close(1008, 'Room not found');
@@ -603,10 +612,11 @@ export class CollabHub {
     await Promise.all(Array.from(this.rooms.keys()).map((id) => this.flushRoom(id).catch(() => false)));
   }
 
-  private async ensureRoom(roomId: string, loader: RoomLoader, saver: RoomSaver): Promise<RoomState | null> {
+  private async ensureRoom(roomId: string, loader: RoomLoader, saver: RoomSaver, guard?: RoomGuard): Promise<RoomState | null> {
     const existing = this.rooms.get(roomId);
     if (existing) {
       existing.saver = saver;
+      if (guard) existing.guard = guard;
       return existing;
     }
     const inflight = this.loading.get(roomId);
@@ -629,6 +639,7 @@ export class CollabHub {
         history: [],
         peers: new Map(),
         saver,
+        ...(guard ? { guard } : {}),
         dirty: false,
         unsavedText: [],
         unsavedModel: [],
@@ -662,6 +673,11 @@ export class CollabHub {
 
   private canEdit(room: RoomState, conn: PeerConn): boolean {
     return conn.peer.role === 'edit' && !room.readonly;
+  }
+
+  /** May comment (and change nothing else, unless they may edit too): a comment link, an account with comment. */
+  private canComment(room: RoomState, conn: PeerConn): boolean {
+    return (conn.peer.role === 'comment' || conn.peer.role === 'edit') && !room.readonly;
   }
 
   private sendResync(room: RoomState, conn: PeerConn) {
@@ -770,7 +786,7 @@ export class CollabHub {
     }
 
     if (msg.t === 'model-patch' || msg.t === 'model-op') {
-      if (!this.canEdit(room, conn)) {
+      if (!this.canComment(room, conn)) {
         sendMsg(conn.ws, { t: 'error', error: 'Read-only access' });
         return;
       }
@@ -802,20 +818,44 @@ export class CollabHub {
         this.sendResync(room, conn);
         return;
       }
+      // Someone who may only comment: their comments and the comment marks of words, nothing else. A batch with more is
+      // taken as seen and not made (sent again, it would be refused again), and they get the room as it is.
+      if (!this.canEdit(room, conn) && !commentOnly(patch)) {
+        seqs.set(clientId, { seq: msg.seq, at: Date.now() });
+        sendMsg(conn.ws, { t: 'error', error: 'Only comments can be changed here' });
+        this.sendResync(room, conn);
+        return;
+      }
       const since: Patch[] = [];
       for (const h of room.history) if (h.rev > baseRev && h.patch) since.push(h.patch);
       const p = rebase(patch, since);
-      room.model = applyPatch(room.model, p);
-      room.rev += 1;
-      this.pushHistory(room, { rev: room.rev, clientId, seq: msg.seq, patch: p });
+      const before = room.model;
+      this.takeModelPatch(room, p, clientId, msg.seq);
       seqs.set(clientId, { seq: msg.seq, at: Date.now() });
-      room.unsavedModel.push(p);
-      if (room.unsavedModel.length > MAX_UNSAVED && room.persistedModel !== undefined) room.unsavedModel = [diffModel(room.persistedModel, room.model)];
       this.changedBy(room, conn);
 
       sendMsg(conn.ws, { t: 'ack', seq: msg.seq, rev: room.rev });
       this.broadcast(room, { t: 'model-patched', rev: room.rev, clientId, seq: msg.seq, peerId: conn.peer.peerId, patch: p }, conn.peer.peerId);
+
+      // What the change may not make (another's comment put in someone's name): the room's own change, to everyone.
+      const fixed = room.guard ? room.guard(room.room, conn.peer, before, room.model, p) : room.model;
+      if (fixed !== room.model) {
+        const fix = diffModel(room.model, fixed);
+        if (fix.length) {
+          this.takeModelPatch(room, fix, '', 0);
+          this.broadcast(room, { t: 'model-patched', rev: room.rev, clientId: '', seq: 0, peerId: '', patch: fix });
+        }
+      }
     }
+  }
+
+  /** A change made on the room's model: the next revision, kept in the history and with what is not saved yet. */
+  private takeModelPatch(room: RoomState, p: Patch, clientId: string, seq: number) {
+    room.model = applyPatch(room.model, p);
+    room.rev += 1;
+    this.pushHistory(room, { rev: room.rev, clientId, seq, patch: p });
+    room.unsavedModel.push(p);
+    if (room.unsavedModel.length > MAX_UNSAVED && room.persistedModel !== undefined) room.unsavedModel = [diffModel(room.persistedModel, room.model)];
   }
 
   private sanitizeCursor(c: CollabCursor | undefined): CollabCursor | undefined {
@@ -850,6 +890,7 @@ export class CollabHub {
     return {
       ...c.peer,
       canEdit: this.canEdit(room, c),
+      canComment: this.canComment(room, c),
       ...(c.peer.cursor ? { cursor: { ...c.peer.cursor } } : {}),
     };
   }

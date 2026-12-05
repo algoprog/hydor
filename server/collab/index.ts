@@ -5,7 +5,11 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { TexDoc } from '../../shared/latex.ts';
 import type { DB } from '../db.ts';
 import { mustKind } from '../pages/kinds.ts';
+import type { Doc } from '../../shared/docs.ts';
+import type { Comment } from '../../shared/comments.ts';
+import type { Patch } from '../../shared/collab-model.ts';
 import { addVersion, pageInfo, pageModel, pageSource } from '../pages/store.ts';
+import { anchorByQuote, commentLists, personLists, withLists } from '../spaces/share.ts';
 import {
   CollabHub,
   collabTables,
@@ -15,6 +19,7 @@ import {
   type CollabPeerInfo,
   type CollabRole,
   type CollabSocket,
+  type RoomGuard,
   type RoomLoader,
   type RoomSaver,
   type RoomSnapshot,
@@ -30,6 +35,7 @@ export {
   type CollabPeerInfo,
   type CollabRole,
   type CollabSocket,
+  type RoomGuard,
   type RoomLoader,
   type RoomSaver,
   type RoomSnapshot,
@@ -38,8 +44,8 @@ export {
 
 export const collabHub = new CollabHub();
 
-/** Default room loader & saver: files on disk (`file:`, read only: their editors write them) and kept pages (`page:`, `tex:`). */
-export function createDefaultRoomIO(db: DB): { loader: RoomLoader; saver: RoomSaver } {
+/** Default room loader, saver and guard: files on disk (`file:`, read only: their editors write them) and kept pages (`page:`, `tex:`), people on shared links commenting under their own names. */
+export function createDefaultRoomIO(db: DB): { loader: RoomLoader; saver: RoomSaver; guard: RoomGuard } {
   const loader: RoomLoader = async (roomId) => {
     const parsed = parseRoomId(roomId);
     if (!parsed) return null;
@@ -109,8 +115,37 @@ export function createDefaultRoomIO(db: DB): { loader: RoomLoader; saver: RoomSa
     addVersion(db, parsed.target, { model: updated, by: 'edit', ...turn, ...(state.lastWho ? { who: state.lastWho } : {}) });
   };
 
-  return { loader, saver };
+  /**
+   * A person on a shared link changes a page's comments as their link's saves do (server/spaces/portal.ts): what they
+   * add is under their name, theirs as they change them, everyone else's as they were (one they took out comes back, on
+   * its words). Signed-in accounts and the owner are taken at their word, as their saves are.
+   */
+  const guard: RoomGuard = (roomId, peer, before, after, patch) => {
+    if (!peer.userId?.startsWith('share:') || !reachesComments(patch)) return after;
+    const parsed = parseRoomId(roomId);
+    if (!parsed || parsed.kind !== 'page') return after;
+    const kind = pageInfo(db, parsed.target)?.kind;
+    if (kind !== 'doc' && kind !== 'tex' && kind !== 'slides' && kind !== 'sheet') return after;
+    const given = commentLists(kind, after);
+    const kept = personLists(commentLists(kind, before), given, { id: peer.userId.slice('share:'.length), name: peer.name });
+    if (sameLists(kept, given)) return after;
+    const out = withLists(kind, after, kept);
+    if (kind !== 'doc') return out;
+    const had = new Set((given.get('') ?? []).map((c) => c.id));
+    const back = (kept.get('') ?? []).filter((c) => !had.has(c.id)).map((c) => c.id);
+    return back.length ? anchorByQuote(out as Doc, back) : out;
+  };
+
+  return { loader, saver, guard };
 }
+
+/** Whether a change may reach a page's comments: in a list of them, or a part that holds one (a slide, a sheet, the page). */
+function reachesComments(patch: Patch): boolean {
+  return patch.some((op) => op.p.length < 3 || op.p.includes('comments'));
+}
+
+const sameLists = (a: Map<string, Comment[]>, b: Map<string, Comment[]>) =>
+  a.size === b.size && [...a].every(([k, l]) => b.has(k) && JSON.stringify(l) === JSON.stringify(b.get(k)));
 
 const defaultAuthorizer: CollabAuthorizer = () => ({
   ok: false,
@@ -120,7 +155,7 @@ const defaultAuthorizer: CollabAuthorizer = () => ({
 });
 
 export interface RegisterCollabOptions {
-  io?: { loader: RoomLoader; saver: RoomSaver };
+  io?: { loader: RoomLoader; saver: RoomSaver; guard?: RoomGuard };
   isAuthenticated?: (req: FastifyRequest) => boolean;
 }
 
@@ -188,6 +223,7 @@ export function registerCollabRoutes(
       { userId: auth.userId, name: auth.name, role: auth.role, color: auth.color, ...(typeof q.clientId === 'string' && q.clientId ? { clientId: q.clientId.slice(0, 64) } : {}) },
       io.loader,
       io.saver,
+      io.guard,
     );
   });
 

@@ -911,6 +911,23 @@ export function touched(patch: Patch, path: Path): boolean {
   return false;
 }
 
+// ---- comments -------------------------------------------------------------------------------------------------------
+
+/** Where a page keeps its comments: its own list (a document's, a LaTeX document's) or one of its parts' (a slide's, a sheet's). */
+const inComments = (p: Path) => p[0] === 'comments' || ((p[0] === 'slides' || p[0] === 'sheets') && typeof p[1] === 'object' && p[2] === 'comments');
+
+/**
+ * A change that only comments, as someone who may comment and not edit may make: in the comment lists, or the comment
+ * marks of words (a rich change of `cm` alone: no words in or out, no other look). Who wrote each comment is the
+ * server's to keep (server/collab/index.ts).
+ */
+export function commentOp(op: PatchOp): boolean {
+  if (op.o === 'rich') return op.c.every((s) => 'r' in s && (!s.a || Object.keys(s.a).every((k) => k === 'cm')));
+  return inComments(op.p);
+}
+
+export const commentOnly = (patch: Patch) => patch.every(commentOp);
+
 // ---- a browser's side: what it sent, what it has not sent yet -------------------------------------------------------
 
 /**
@@ -948,12 +965,22 @@ export class LiveSync<M = unknown> {
    * The editor's model as it is now: what changed since the last is added to what is to be sent. Never by identity: the
    * same object changed in place since is a change too; what is kept (and sent) is a copy of it as it is now.
    */
-  edit(next: M): Patch {
+  edit(next: M, only?: (op: PatchOp) => boolean): Patch {
     const n = structuredClone(next);
     const d = diffModel(this.local, n);
-    this.local = n;
-    if (d.length) this.pending.push(...d);
-    return d;
+    if (!only) {
+      this.local = n;
+      if (d.length) this.pending.push(...d);
+      return d;
+    }
+    // Only the changes it may send (someone who may comment and not edit: their comments): the rest stays in the
+    // editor alone, left out again each time.
+    const kept = d.filter(only);
+    if (kept.length) {
+      this.local = applyPatch(this.local, kept);
+      this.pending.push(...kept);
+    }
+    return kept;
   }
 
   /** The next batch to send (one at a time, once joined), or null. */

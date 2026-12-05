@@ -360,6 +360,8 @@ export interface CollabPeer {
   role: 'view' | 'comment' | 'edit';
   /** May change it now (role edit, and the page not locked). */
   canEdit?: boolean;
+  /** May comment on it now (role comment or edit, and the page not locked): the room takes only comments from role comment. */
+  canComment?: boolean;
   cursor?: CollabCursor;
   /** Where they are in a structured editor (its own JSON, at most 2 KB). */
   selection?: unknown;

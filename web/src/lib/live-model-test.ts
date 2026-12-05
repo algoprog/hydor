@@ -61,7 +61,8 @@ app.get('/ws/collab', { websocket: true }, async (ws, req) => {
   (ws as unknown as { on: (e: string, f: (d: unknown) => void) => void }).on('message', (d) => {
     if (JSON.parse(String(d)).t === 'presence') presence[q.guestName ?? ''] = (presence[q.guestName ?? ''] ?? 0) + 1;
   });
-  await hub.attachSocket(ws as unknown as CollabSocket, q.room, { name: q.guestName ?? 'Someone', role: q.guestName === 'Viewer' ? 'view' : 'edit', clientId: q.clientId }, loader, saver);
+  const role = q.guestName === 'Viewer' ? 'view' : q.guestName === 'Critic' ? 'comment' : 'edit';
+  await hub.attachSocket(ws as unknown as CollabSocket, q.room, { name: q.guestName ?? 'Someone', role, clientId: q.clientId }, loader, saver);
 });
 await app.listen({ port: 0, host: '127.0.0.1' });
 g.location.host = `127.0.0.1:${(app.server.address() as { port: number }).port}`;
@@ -135,6 +136,22 @@ ok(await until(() => V.ed.model.blocks.length === 3), 'view-only: follows live')
 ok(await until(() => A.ed.undo.length > 5 && A.ed.undo.every((u) => u.blocks.some((b) => b.id === 'p3'))), "A's undo history entries get the others' changes too");
 await wait(100);
 ok(!text(room(), 1).includes('HACK'), 'view-only: its changes go nowhere');
+
+// ---- someone who may only comment: their comments go, nothing else ------------------------------------------------------
+type Commented = Doc & { comments?: { id: string; by: string; text: string; at: number }[] };
+const K = editor('Critic', room(), true);
+ok(await until(() => K.ed.snap.connected && same(K.ed.model, room())), 'comment role: joins');
+eq([K.ed.snap.canEdit, K.ed.snap.canComment, K.ed.snap.status], [false, true, 'readonly'], 'comment role: may comment, not edit');
+eq([A.ed.snap.canComment, V.ed.snap.canComment], [true, false], 'whoever may edit may comment; view-only may not');
+K.type((m) => {
+  (m as Commented).comments = [{ id: 'ck1', by: 'person', text: 'Why?', at: 1 }];
+  m.blocks[0].runs = [{ t: 'CHANGED' }];
+});
+ok(await until(() => ((room() as Commented).comments ?? []).some((c) => c.id === 'ck1')), 'comment role: the comment reaches the room');
+ok(await until(() => !K.live['sync'].busy && K.ed.snap.status === 'readonly'), 'comment role: nothing left waiting, read-only again');
+ok(!text(room()).includes('CHANGED') && text(K.ed.model) === 'CHANGED', 'comment role: the rest is not sent (it stays in that editor)');
+ok(await until(() => ((B.ed.model as Commented).comments ?? []).some((c) => c.id === 'ck1')), 'the others get the comment');
+K.live.destroy();
 
 // ---- the connection drops while typing: nothing lost, nothing twice -----------------------------------------------------
 A.type((m) => (m.blocks[2].runs = [{ t: 'Third, by Ada' }]));

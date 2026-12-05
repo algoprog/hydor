@@ -2,7 +2,8 @@
 // concurrent OT convergence over simulated staggered latency, read-only enforcement, external agent updates, file rooms
 // that never write by themselves (their editors' Save does, and the others hear it), structured model patches
 // (sequencing, rebasing, resync, view-only refused, an agent's save merged with live edits), page autosave folding into
-// one version per stretch of editing and Save starting a new one, locked pages, presence, and the Fastify routes.
+// one version per stretch of editing and Save starting a new one, locked pages, the comment role (comments only, a
+// shared link's under its person's name), presence, and the Fastify routes.
 //
 // Build and run with a scratch data folder:
 //   OUTDIR=dist/dev node scripts/build-server.mjs server/collab/collab-test.ts
@@ -576,6 +577,103 @@ eq(parseRoomId('bad:id'), null, 'parseRoomId rejects unknown prefix');
   setLocked(db, page.id, false);
   s.close();
   await wait(30);
+}
+
+// ---- 6f. Comments: someone who may only comment changes comments and their marks on words, nothing else; a person ----
+// ---- on a shared link writes under their own name only (as their link's saves do) ------------------------------------
+{
+  const hub = new CollabHub({ idleMs: 30, maxWaitMs: 120, heartbeatMs: 0, burstMs: 60_000 });
+  hub.init(db);
+  const io = createDefaultRoomIO(db);
+  const page = createPage(db, {
+    title: 'Commented doc',
+    kind: 'doc',
+    model: { blocks: [{ id: 'b1', type: 'p', runs: [{ t: 'Hello', cm: ['cown0001'] }, { t: ' world' }] }], comments: [{ id: 'cown0001', by: 'user', text: 'The owner says', at: 1, quote: 'Hello' }] },
+    by: 'made',
+  });
+  const start = pageModel(db, page.id) as any;
+  const room = `page:${page.id}`;
+  const sE = new MockSocket(0);
+  const sK = new MockSocket(5);
+  const sL = new MockSocket(0);
+  const e = new SimModelClient('fe', sE, start);
+  const k = new SimModelClient('fk', sK, start);
+  const l = new SimModelClient('fl', sL, start);
+  await hub.attachSocket(sE, room, { userId: 'owner', name: 'Ada', role: 'edit', clientId: 'fe' }, io.loader, io.saver, io.guard);
+  await hub.attachSocket(sK, room, { userId: 'share:s1', name: 'Kim', role: 'comment', clientId: 'fk' }, io.loader, io.saver, io.guard);
+  await hub.attachSocket(sL, room, { userId: 'u2', name: 'Lee', role: 'comment', clientId: 'fl' }, io.loader, io.saver, io.guard);
+  await wait(20);
+  const r = () => hub.getRoom(room)!.model as any;
+  const kimPeer = e.peers.find((p) => p.name === 'Kim');
+  ok(kimPeer && kimPeer.canComment === true && kimPeer.canEdit === false && e.peers.find((p) => p.name === 'Ada')?.canComment === true, 'comment role: canComment, not canEdit');
+
+  // A comment on words, claimed as the owner's: taken, under Kim's name, with its mark on the words.
+  k.edit((m) => {
+    m.comments.push({ id: 'ckim0001', by: 'user', text: 'Kim asks', at: 5, quote: 'world' });
+    m.blocks[0].runs = [{ t: 'Hello', cm: ['cown0001'] }, { t: ' ' }, { t: 'world', cm: ['ckim0001'] }];
+  });
+  await wait(80);
+  const kc = r().comments.find((c: any) => c.id === 'ckim0001');
+  ok(kc && kc.by === 'person' && kc.name === 'Kim' && kc.who === 's1' && kc.text === 'Kim asks', "a shared link's comment is kept under its person's name, whatever it claimed");
+  eq(r().blocks[0].runs, [{ t: 'Hello', cm: ['cown0001'] }, { t: ' ' }, { t: 'world', cm: ['ckim0001'] }], 'its mark on the words taken');
+  ok(k.errors.length === 0 && deepEqual(k.model, r()) && deepEqual(e.model, r()), 'everyone (Kim too) ends as the room, the name put right');
+
+  // Anything else: refused whole (a comment with it too), and Kim gets the room as it is.
+  const rev0 = hub.getRoom(room)!.rev;
+  k.edit((m) => (m.blocks[0].runs = [{ t: 'Hi', cm: ['cown0001'] }, { t: ' ' }, { t: 'world', cm: ['ckim0001'] }]));
+  await wait(60);
+  ok(k.errors.includes('Only comments can be changed here') && hub.getRoom(room)!.rev === rev0 && r().blocks[0].runs[0].t === 'Hello', 'comment role: words refused');
+  ok(deepEqual(k.model, r()) && !k.sync.busy, 'and the refused change is undone in its browser (resync), not sent again');
+  k.edit((m) => {
+    m.comments.push({ id: 'ckim0002', by: 'person', text: 'second', at: 6 });
+    m.title = 'Mine now';
+  });
+  await wait(60);
+  ok(hub.getRoom(room)!.rev === rev0 && !r().comments.some((c: any) => c.id === 'ckim0002') && r().title === undefined, 'a comment sent with another change: refused whole');
+  k.edit((m) => (m.blocks[0].runs = [{ t: 'Hello', cm: ['cown0001'], b: true }, { t: ' ' }, { t: 'world', cm: ['ckim0001'] }]));
+  await wait(60);
+  ok(hub.getRoom(room)!.rev === rev0 && !r().blocks[0].runs[0].b, 'a look other than the comment mark: refused');
+
+  // Another's comment: its words stay theirs; taken out, it comes back; resolved, it is resolved.
+  k.edit((m) => (m.comments.find((c: any) => c.id === 'cown0001').text = 'Kim rewrote it'));
+  await wait(60);
+  eq(r().comments.find((c: any) => c.id === 'cown0001')?.text, 'The owner says', "another's words stay theirs");
+  k.edit((m) => (m.comments = m.comments.filter((c: any) => c.id !== 'cown0001')));
+  await wait(60);
+  ok(r().comments.some((c: any) => c.id === 'cown0001') && deepEqual(k.model, r()), "another's comment taken out comes back, for Kim too");
+  k.edit((m) => (m.comments.find((c: any) => c.id === 'cown0001').resolved = true));
+  await wait(60);
+  ok(r().comments.find((c: any) => c.id === 'cown0001')?.resolved === true, "another's comment resolved");
+  k.edit((m) => (m.comments.find((c: any) => c.id === 'ckim0001').text = 'Kim asks again'));
+  await wait(60);
+  eq(r().comments.find((c: any) => c.id === 'ckim0001')?.text, 'Kim asks again', 'their own comment changed');
+
+  // An account with comment: comments taken as sent (as its saves are), and nothing else.
+  l.edit((m) => m.comments.push({ id: 'clee0001', by: 'person', name: 'Lee', who: 'u2', text: 'Lee notes', at: 7 }));
+  await wait(60);
+  ok(r().comments.some((c: any) => c.id === 'clee0001' && c.name === 'Lee'), "an account's comment taken");
+  l.edit((m) => (m.blocks[0].type = 'li'));
+  await wait(60);
+  ok(l.errors.includes('Only comments can be changed here') && r().blocks[0].type === 'p', "an account with comment: anything else refused");
+  ok(deepEqual(e.model, r()) && deepEqual(k.model, r()) && deepEqual(l.model, r()), 'comment role: everyone in step');
+
+  // Kept: the saved version has them as the room does.
+  sE.clientSend({ t: 'save', req: 1 });
+  await wait(60);
+  const kept = pageModel(db, page.id) as any;
+  ok(kept.comments.some((c: any) => c.id === 'ckim0001' && c.name === 'Kim' && c.who === 's1') && kept.comments.some((c: any) => c.id === 'clee0001'), 'comments kept in the version');
+
+  // Locked: comments refused too.
+  setLocked(db, page.id, true);
+  e.edit((m) => (m.blocks[0].lvl = 1));
+  await wait(200);
+  k.errors.length = 0;
+  k.edit((m) => m.comments.push({ id: 'ckim0003', by: 'person', text: 'late', at: 8 }));
+  await wait(40);
+  ok(k.errors.includes('Read-only access') && !r().comments.some((c: any) => c.id === 'ckim0003'), 'locked: comments refused');
+  setLocked(db, page.id, false);
+  for (const s of [sE, sK, sL]) s.close();
+  await wait(60);
 }
 
 // ---- 6d. A LaTeX room saves itself, folding; an agent's save merges with its unsaved typing --------------------------
