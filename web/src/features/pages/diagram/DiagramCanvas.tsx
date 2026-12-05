@@ -19,6 +19,7 @@ import { GUIDE_COLOUR, SNAP, type SnapBox, type SnapGap, type SnapGuide } from '
 import { lineHeight, textSize } from '@shared/diagram-text';
 import { cx } from '../../../components/ui';
 import { isCopyDrag, isNoSnap } from '../common/keys';
+import type { PeerBox } from './coedit';
 
 export interface View {
   x: number;
@@ -37,6 +38,12 @@ export interface CanvasApi {
   fit(box?: Box | null, max?: number): void;
   /** Starts typing in a shape's words (or a connector's), or a class's rows; `text`: in place of its words (typed over it). */
   edit(id: string, part?: 'text' | 'rows', o?: { text?: string }): void;
+  /**
+   * Live editing: others changed the page (it was `prev`, it is `page`; undefined: that page is gone). Words being typed in
+   * an item that was removed are let go; in one whose words were changed, and not yet typed in here, they take the new
+   * words with the caret kept in its place (`map` says where an offset of the item's words went).
+   */
+  remote(r: { prev?: DiagramPage; page?: DiagramPage; map(id: string, offset: number): number }): void;
   /** The element the page is drawn in. */
   el(): HTMLDivElement | null;
   /** Puts a box of the page in view, unless it is already. */
@@ -67,6 +74,8 @@ export interface CanvasProps {
   /** Items matched by Find, marked. */
   found?: Set<string>;
   touch?: boolean;
+  /** Live editing: where the others are on this page, their picked items outlined in their colours. */
+  peers?: PeerBox[];
 }
 
 type Handle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
@@ -128,7 +137,7 @@ const ItemView = memo(function ItemView({ svg }: { svg: string }) {
 });
 
 export const DiagramCanvas = forwardRef<CanvasApi, CanvasProps>(function DiagramCanvas(props, ref) {
-  const { diagram, page, sel, onSel, readOnly, dark, view, onView, onChange, onMenu, onQuickAdd, mark, src, snap, showGrid, found, touch } = props;
+  const { diagram, page, sel, onSel, readOnly, dark, view, onView, onChange, onMenu, onQuickAdd, mark, src, snap, showGrid, found, touch, peers } = props;
   const root = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 800, h: 600 });
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -138,6 +147,8 @@ export const DiagramCanvas = forwardRef<CanvasApi, CanvasProps>(function Diagram
   const [hover, setHover] = useState<string | null>(null);
   const [target, setTarget] = useState<{ id: string; port?: [number, number] } | null>(null);
   const [editing, setEditing] = useState<{ id: string; part: 'text' | 'rows'; value: string; end?: boolean } | null>(null);
+  const editingRef = useRef(editing);
+  editingRef.current = editing;
   const space = useRef(false);
   const viewRef = useRef(view);
   viewRef.current = view;
@@ -214,6 +225,30 @@ export const DiagramCanvas = forwardRef<CanvasApi, CanvasProps>(function Diagram
     zoomBy: (f, at) => zoomAt(f, at?.x ?? size.w / 2, at?.y ?? size.h / 2),
     fit,
     edit: (id, part = 'text', o) => startEdit(id, part, o),
+    remote: ({ prev, page: now, map }) => {
+      const e = editingRef.current;
+      if (!e) return;
+      const it = now?.items.find((x) => x.id === e.id);
+      if (!it) return setEditing(null);
+      const was = prev?.items.find((x) => x.id === e.id);
+      if (!was || was === it) return;
+      const words = (x: DiagramItem) => (e.part === 'rows' ? (isShape(x) ? (x.rows ?? []).join('\n') : '') : (x.text ?? ''));
+      const before = words(was);
+      const after = words(it);
+      // Typed in here already: what is typed wins when it ends. Nothing typed: the new words, the caret where it was.
+      if (e.value !== before || after === before) return;
+      const t = root.current?.querySelector('textarea');
+      const from = t?.selectionStart ?? after.length;
+      const to = t?.selectionEnd ?? from;
+      const at = (o: number) => {
+        const m = e.part === 'text' ? map(e.id, o) : o;
+        return m < 0 ? after.length : Math.min(after.length, m);
+      };
+      const a = at(from);
+      const b = at(to);
+      setEditing({ ...e, value: after, end: undefined });
+      requestAnimationFrame(() => root.current?.querySelector('textarea')?.setSelectionRange(a, b));
+    },
     el: () => root.current,
     show: (b) => {
       const v = viewRef.current;
@@ -978,6 +1013,24 @@ export const DiagramCanvas = forwardRef<CanvasApi, CanvasProps>(function Diagram
       const b = boundsOf(shown, new Set([id]));
       if (b) overlay.push(<rect key={`f${id}`} x={b.x - 4 / k} y={b.y - 4 / k} width={b.w + 8 / k} height={b.h + 8 / k} rx={4 / k} fill="#f5c518" fillOpacity={0.18} stroke="#f5c518" strokeWidth={1.5 / k} />);
     }
+
+  // Live editing: the items the others have picked, outlined in their colours with their names.
+  for (const pb of peers ?? []) {
+    const b = boundsOf(shown, new Set(pb.ids));
+    if (!b) continue;
+    const name = pb.name.length > 24 ? `${pb.name.slice(0, 23)}…` : pb.name;
+    const tw = (name.length * 6.4 + 10) / k;
+    const th = 15 / k;
+    overlay.push(
+      <g key={`peer${pb.key}`} style={{ pointerEvents: 'none' }} opacity={pb.watching ? 0.55 : 1}>
+        <rect x={b.x - 4 / k} y={b.y - 4 / k} width={b.w + 8 / k} height={b.h + 8 / k} rx={4 / k} fill={pb.color} fillOpacity={0.08} stroke={pb.color} strokeWidth={2 / k} />
+        <rect x={b.x - 4 / k} y={b.y - 4 / k - th} width={tw} height={th} rx={3 / k} fill={pb.color} />
+        <text x={b.x - 4 / k + 5 / k} y={b.y - 4 / k - th / 2} dominantBaseline="central" fontSize={10 / k} fontWeight={600} fill="#fff" style={{ font: `600 ${10 / k}px system-ui, sans-serif` }}>
+          {name}
+        </text>
+      </g>,
+    );
+  }
 
   // ---- words typed in place ---------------------------------------------------------------------------------------------
   let editor: ReactNode = null;

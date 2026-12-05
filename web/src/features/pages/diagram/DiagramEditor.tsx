@@ -37,6 +37,7 @@ import { CONTAINER_KINDS, isEdge, isShape, newDiagram, newId, normalizeDiagram, 
 import { KINDS, pageBox } from '@shared/diagram-shapes';
 import { alignShapes, boundsOf, cloneItems, copyStyle, distributeShapes, groupItems, matchSize, moveItems, movingSet, pasteStyle, removeItems, reorder, setRoute, swapEnds, ungroupItems, updateItems, expandGroups, type StyleClip } from '@shared/diagram-ops';
 import { relayoutPage } from '@shared/diagram-edits';
+import { activeAfter, addRemote, boxesOn, bringUp, dotsOn, keepPicked, mergePage, noGesture, noRemotes, noteRemote, reuse, selectionJson, settle, stamp, type Apply } from './coedit';
 import { specPage, type LayoutKind } from '@shared/diagram-spec';
 import type { PaletteEntry } from '@shared/diagram-palette';
 import { Button, cx, Dialog, IconButton, MenuItem, MenuSep, Popover, useConfirm } from '../../../components/ui';
@@ -110,8 +111,14 @@ const QUICK: { label: string; entry: PaletteEntry }[] = [
   { label: 'Group box', entry: { id: 'q.box', label: 'Group box', shape: 'container', text: 'Group' } },
 ];
 
-export function DiagramEditor({ doc, layout, readOnly: readOnlyProp, onSave, lead, tail, band, savedNote, onDirty, onAsk, onScopes, saveNowRef, live }: ModelEditorProps<Diagram>) {
+export function DiagramEditor({ doc, layout, readOnly: readOnlyProp, onSave, lead, tail, band, savedNote, onDirty, onAsk, onScopes, saveNowRef, live, coedit }: ModelEditorProps<Diagram>) {
   const dark = useDark();
+  // Live with others (live-channel.ts): the page keeps itself; a view-only browser follows the others and changes nothing.
+  const coeditRef = useRef(coedit);
+  coeditRef.current = coedit;
+  // The changes of others that older snapshots of Undo have not had yet, and what they did to the page while a gesture ran (coedit.ts).
+  const remotes = useRef(noRemotes());
+  const gesture = useRef(noGesture());
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<CanvasApi>(null);
   const [width, setWidth] = useState(1200);
@@ -176,7 +183,7 @@ export function DiagramEditor({ doc, layout, readOnly: readOnlyProp, onSave, lea
   }, [width]);
 
   // ---- the model, its history, and saving ------------------------------------------------------------------------------
-  const dirty = d !== saved.current;
+  const dirty = !coedit && d !== saved.current;
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
   useEffect(() => onDirty?.(dirty), [dirty]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -188,7 +195,8 @@ export function DiagramEditor({ doc, layout, readOnly: readOnlyProp, onSave, lea
   // Another diagram, or a new version of it (the agent's) while nothing was changed here: start from it.
   const taken = useRef<string | undefined>(undefined);
   useLayoutEffect(() => {
-    if (!doc || doc.key === taken.current || dirtyRef.current) return;
+    // Live: the page as it was when this editor opened is taken once; what comes after comes through the channel.
+    if (!doc || doc.key === taken.current || dirtyRef.current || (coeditRef.current && taken.current !== undefined)) return;
     const first = taken.current === undefined;
     taken.current = doc.key;
     dRef.current = doc.model;
@@ -204,7 +212,7 @@ export function DiagramEditor({ doc, layout, readOnly: readOnlyProp, onSave, lea
   // An agent's version being written shows in place of the diagram (read-only), unless there are changes here not saved.
   const liveD = live && !dirty ? live.model : null;
   const shownD = liveD ?? d;
-  const readOnly = !!readOnlyProp || !!liveD;
+  const readOnly = !!readOnlyProp || !!liveD || (!!coedit && !coedit.canEdit);
   const pageIx = Math.min(pi, shownD.pages.length - 1);
   const page = shownD.pages[pageIx];
   const mark = liveD && live?.mark?.kind === 'diagram' ? live.mark : null;
@@ -227,6 +235,7 @@ export function DiagramEditor({ doc, layout, readOnly: readOnlyProp, onSave, lea
     const h = hist.current;
     const now = Date.now();
     if (!(key && h.key === key && now - h.at < 1500)) {
+      stamp(remotes.current, dRef.current);
       h.past.push(dRef.current);
       if (h.past.length > 200) h.past.shift();
     }
@@ -235,6 +244,9 @@ export function DiagramEditor({ doc, layout, readOnly: readOnlyProp, onSave, lea
     h.at = now;
     dRef.current = next;
     setDState(next);
+    // Live: what others did meanwhile is part of the page now, and the page as it now is goes to them.
+    settle(gesture.current);
+    coeditRef.current?.changed(next);
   }, []);
   const pageRef = useRef(pageIx);
   pageRef.current = pageIx;
@@ -251,26 +263,37 @@ export function DiagramEditor({ doc, layout, readOnly: readOnlyProp, onSave, lea
   const changeDiagram = useCallback((f: (x: Diagram) => Diagram, key?: string) => commit(f(dRef.current), key), [commit]);
   const undo = () => {
     const h = hist.current;
-    const prev = h.past.pop();
-    if (!prev) return;
+    const popped = h.past.pop();
+    if (!popped) return;
+    // Live: what others did since the snapshot was made is on it first, so Undo takes back only what this browser did.
+    const prev = bringUp(popped, remotes.current);
+    stamp(remotes.current, dRef.current);
     h.future.push(dRef.current);
     h.key = '';
     dRef.current = prev;
     setDState(prev);
+    settle(gesture.current);
+    coeditRef.current?.changed(prev);
     rerender((n) => n + 1);
   };
   const redo = () => {
     const h = hist.current;
-    const next = h.future.pop();
-    if (!next) return;
+    const popped = h.future.pop();
+    if (!popped) return;
+    const next = bringUp(popped, remotes.current);
+    stamp(remotes.current, dRef.current);
     h.past.push(dRef.current);
     h.key = '';
     dRef.current = next;
     setDState(next);
+    settle(gesture.current);
+    coeditRef.current?.changed(next);
     rerender((n) => n + 1);
   };
 
   const save = async (): Promise<boolean> => {
+    // Live: the page keeps itself; Save only has it kept now.
+    if (coedit) return coedit.saveNow();
     if (!onSave || saving) return false;
     setSaving(true);
     try {
@@ -290,13 +313,15 @@ export function DiagramEditor({ doc, layout, readOnly: readOnlyProp, onSave, lea
   };
   const saveNow = useRef(save);
   saveNow.current = save;
-  if (saveNowRef) saveNowRef.current = () => (dirtyRef.current ? saveNow.current() : Promise.resolve(true));
+  if (saveNowRef) saveNowRef.current = () => (coedit ? coedit.saveNow() : dirtyRef.current ? saveNow.current() : Promise.resolve(true));
   const discard = async () => {
     if (!(await confirm({ title: 'Discard your changes?', body: 'The diagram goes back to how it was saved.', confirm: 'Discard', danger: true }))) return;
+    stamp(remotes.current, dRef.current);
     hist.current.past.push(dRef.current);
     dRef.current = saved.current;
     setDState(saved.current);
     setSel([]);
+    coeditRef.current?.changed(saved.current);
   };
 
   // ---- the view of each page ------------------------------------------------------------------------------------------
@@ -311,6 +336,55 @@ export function DiagramEditor({ doc, layout, readOnly: readOnlyProp, onSave, lea
     else requestAnimationFrame(() => canvas.current?.fit(null, 1));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageId]);
+
+  // ---- others' changes, live ------------------------------------------------------------------------------------------
+  // Each is made on a copy of the diagram shown (the open page, the picked items, the view and an open dialog stay), put by
+  // for the snapshots of Undo, which take it on when they are gone back to, and drawn in place. A drag or a resize going on
+  // keeps its own page and wins for what it changed when it ends (mergePage); words being typed keep what was typed. Nothing
+  // here is sent back (they are not this browser's changes).
+  useEffect(() => {
+    if (!coedit) return;
+    return coedit.subscribe((apply: Apply, info) => {
+      const cur = dRef.current;
+      const hh = hist.current;
+      const open = pageRef.current;
+      const prevIds = cur.pages.map((p) => p.id);
+      const next = reuse(cur, apply(structuredClone(cur)));
+      const nextIds = next.pages.map((p) => p.id);
+      const at = activeAfter(prevIds, open, nextIds);
+      const prevPage = cur.pages[open];
+      const nowPage = prevPage ? next.pages.find((p) => p.id === prevPage.id) : undefined;
+      noteRemote(gesture.current, prevPage, nowPage);
+      dRef.current = next;
+      addRemote(remotes.current, apply, next, [...hh.past, ...hh.future]);
+      pageRef.current = at;
+      setDState(next);
+      if (at !== open) setPi(at);
+      if (!nowPage) {
+        // The open page was removed: the nearest takes its place, with nothing picked on it.
+        setSel([]);
+        setCtx(null);
+        setQuick(null);
+        setIconFor(null);
+      } else {
+        const keep = keepPicked(selRef.current, nowPage);
+        if (keep !== selRef.current) setSel(keep);
+        const gone = (id?: string) => !!id && !nowPage.items.some((x) => x.id === id);
+        setCtx((c) => (c && gone(c.hit?.id) ? null : c));
+        setIconFor((i) => (i && gone(i.id) ? null : i));
+      }
+      if (prevIds.join('\u0000') !== nextIds.join('\u0000')) {
+        setRenaming(null);
+        setTabMenu(null);
+      }
+      canvas.current?.remote({ prev: prevPage, page: nowPage, map: (id, offset) => (prevPage ? info.mapOffset(['pages', { id: prevPage.id }, 'items', { id }, 'text'], offset) : offset) });
+    });
+  }, [coedit]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Where this browser is, for the others: the open page (by id) and the items picked on it.
+  useEffect(() => {
+    if (coedit) coedit.select(selectionJson(pageId, sel));
+  }, [coedit, pageId, sel]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- doing things to what is picked ---------------------------------------------------------------------------------
   const selSet = useMemo(() => new Set(sel), [sel]);
@@ -1224,6 +1298,15 @@ export function DiagramEditor({ doc, layout, readOnly: readOnlyProp, onSave, lea
     </div>
   );
 
+  // Live: where the others are on this page, which pages they are on, and how the page is being kept (in the save bar's place).
+  const others = coedit && page ? boxesOn(coedit.peers, page.id) : undefined;
+  const tabDots = coedit && page ? dotsOn(coedit.peers, page.id) : null;
+  const keeping = coedit && (
+    <span translate="no" className="flex shrink-0 items-center gap-1.5 pr-2 text-[11.5px] whitespace-nowrap text-fg-3" aria-live="polite" title={coedit.peers.length > 1 ? `${coedit.peers.length} ${tr('people have this open')}` : undefined}>
+      <span aria-hidden className={cx('h-1.5 w-1.5 rounded-full', coedit.status === 'saved' ? 'bg-ok' : coedit.status === 'saving' ? 'bg-accent' : 'bg-warn')} />
+      {coedit.status === 'saved' ? tr('Saved') : coedit.status === 'saving' ? tr('Saving…') : coedit.status === 'offline' ? tr('Offline — changes are kept here') : tr('Read-only')}
+    </span>
+  );
   const tabs = (
     <div className="flex h-9 shrink-0 items-center gap-0.5 overflow-x-auto border-t border-line bg-panel px-1.5">
       {shownD.pages.map((p, i) =>
@@ -1261,6 +1344,13 @@ export function DiagramEditor({ doc, layout, readOnly: readOnlyProp, onSave, lea
             className={cx('h-7 max-w-[180px] shrink-0 truncate rounded-md px-2.5 text-[12.5px] transition-colors', i === pageIx ? 'bg-bg font-medium text-fg shadow-[0_0_0_1px_var(--color-line)]' : 'text-fg-2 hover:bg-bg-2 hover:text-fg')}
           >
             {p.name}
+            {!!tabDots?.get(p.id)?.length && (
+              <span aria-hidden className="ml-1.5 inline-flex items-center align-middle -space-x-0.5">
+                {tabDots.get(p.id)!.slice(0, 3).map((c, k) => (
+                  <span key={k} className="inline-block h-2 w-2 rounded-full ring-1 ring-panel" style={{ background: c }} />
+                ))}
+              </span>
+            )}
           </button>
         ),
       )}
@@ -1270,6 +1360,7 @@ export function DiagramEditor({ doc, layout, readOnly: readOnlyProp, onSave, lea
         </IconButton>
       )}
       <span className="flex-1" />
+      {keeping}
       <span className="shrink-0 pr-1 text-[11.5px] text-fg-3">
         {sel.length ? tr(sel.length === 1 ? '1 picked' : `${sel.length} picked`) : tr(`${page.items.filter(isShape).length} shapes`)}
       </span>
@@ -1323,7 +1414,7 @@ export function DiagramEditor({ doc, layout, readOnly: readOnlyProp, onSave, lea
             dark={dark}
             view={view}
             onView={setView}
-            onChange={(p) => change(() => p)}
+            onChange={(p) => change((cur) => (coedit ? mergePage(gesture.current, p, cur) : p))}
             onMenu={(at, hit) => setCtx({ ...at, hit })}
             onQuickAdd={(at, p) => !readOnly && setQuick({ x: at.x, y: at.y, at: p })}
             mark={mark?.item}
@@ -1332,6 +1423,7 @@ export function DiagramEditor({ doc, layout, readOnly: readOnlyProp, onSave, lea
             showGrid={showGrid}
             found={find.open ? new Set(matches) : undefined}
             touch={layout === 'sheet'}
+            peers={others}
           />
           {!page.items.length && !liveD && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
