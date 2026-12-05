@@ -3,7 +3,7 @@
 // editor (SlidesEditor.tsx) calls these when a remote change arrives, and the canvas and the slide list draw what they give.
 import type { Deck, El, Slide } from '@shared/slides';
 import type { LivePeer, LivePath } from '../../../lib/live-channel';
-import { findEl, pathTo, type History } from './ops';
+import { findEl, moveSlide, moveSlides, pathTo, type History } from './ops';
 
 /** Where this browser is in the deck, as told to the others (`LiveChannel.select`): the slide by its id, the parts picked, the caret in a text part's words. */
 export interface DeckSelection {
@@ -126,4 +126,16 @@ export function keepPicks(deck: Deck, slideAt: number, p: Picks): Picks {
   const picks = p.picks.filter((id) => deck.slides.some((x) => x.id === id));
   const same = sel.length === p.sel.length && scope.length === p.scope.length && picks.length === p.picks.length;
   return same ? p : { sel, scope, picks };
+}
+
+/** A slide dragged in the list, moved to where another is, by their ids: the deck may have changed since the drag began (a slide that is gone: nothing moves). */
+export function moveSlideById(d: Deck, id: string, over: string): Deck {
+  const f = d.slides.findIndex((x) => x.id === id);
+  const t = d.slides.findIndex((x) => x.id === over);
+  return f < 0 || t < 0 ? d : moveSlide(d, f, t);
+}
+
+/** Slides picked together, moved to where another is, by their ids (those gone are left out; nothing moves when the target is gone). */
+export function moveSlidesById(d: Deck, ids: string[], over: string): Deck {
+  return d.slides.some((x) => x.id === over) ? moveSlides(d, ids.filter((id) => d.slides.some((x) => x.id === id)), over) : d;
 }

@@ -190,11 +190,14 @@ function SlideMenu({ deck, at, fonts, onClose, act }: { deck: Deck; at: { i: num
   );
 }
 
-export function Strip({ deck, cur, fonts, act, layout, live, picks = [], here }: { deck: Deck; cur: number; fonts: number; act: StripActions; layout: 'side' | 'bottom' | 'grid'; live?: boolean; picks?: string[]; here?: Record<string, Here[]> }) {
+export function Strip({ deck, cur, fonts, act, layout, live, picks = [], here, onDragging }: { deck: Deck; cur: number; fonts: number; act: StripActions; layout: 'side' | 'bottom' | 'grid'; live?: boolean; picks?: string[]; here?: Record<string, Here[]>; onDragging?: (on: boolean) => void }) {
   const [menu, setMenu] = useState<{ i: number; at: ContextMenuAt } | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 280, tolerance: 8 } }));
   const ids = deck.slides.map((s) => s.id);
+  // A slide being dragged: others' changes wait until it is dropped (live editing); a strip taken away mid-drag lets go too.
+  useEffect(() => () => onDragging?.(false), []);
   const onEnd = (e: DragEndEvent) => {
+    onDragging?.(false);
     if (!e.over || e.active.id === e.over.id) return;
     // Slides picked together go together.
     if (picks.length > 1 && picks.includes(String(e.active.id))) return act.moveTogether(picks, String(e.over.id));
@@ -204,7 +207,7 @@ export function Strip({ deck, cur, fonts, act, layout, live, picks = [], here }:
   const width = layout === 'grid' ? 220 : horizontal ? 104 : 148;
   return (
     <>
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onEnd}>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={() => onDragging?.(true)} onDragEnd={onEnd} onDragCancel={() => onDragging?.(false)}>
         <SortableContext items={ids} strategy={layout === 'grid' ? rectSortingStrategy : horizontal ? horizontalListSortingStrategy : verticalListSortingStrategy}>
           <div
             className={cx(

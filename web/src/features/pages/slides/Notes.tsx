@@ -1,11 +1,40 @@
 // The speaker notes of a slide, to write: a plain text field with Find's matches marked behind its words (the field
 // is see-through, a copy of its words underneath holds the marks), the one on view brought into sight.
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, type MutableRefObject } from 'react';
 import { cx } from '../../../components/ui';
 import { tr } from '../../../i18n/runtime';
 
-export function NotesField({ value, onChange, readOnly, marks, className }: { value: string; onChange: (v: string) => void; readOnly?: boolean; marks?: { s: number; e: number; current: boolean }[]; className?: string }) {
+/**
+ * What live editing tells a notes field when others changed the notes it shows: the words as they now are (null: the slide
+ * is gone), and where an offset of the old words is in the new ones. The field keeps its caret and selection there.
+ */
+export type NotesRemap = (next: string | null, map: (offset: number) => number) => void;
+
+export function NotesField({ value, onChange, readOnly, marks, className, remaps }: { value: string; onChange: (v: string) => void; readOnly?: boolean; marks?: { s: number; e: number; current: boolean }[]; className?: string; remaps?: MutableRefObject<Set<NotesRemap>> }) {
   const area = useRef<HTMLTextAreaElement>(null);
+  /** Where the selection goes once the others' words are in the field (a controlled field would put the caret at the end). */
+  const keep = useRef<{ s: number; e: number; dir: 'forward' | 'backward' | 'none' } | null>(null);
+  useEffect(() => {
+    const set = remaps?.current;
+    if (!set) return;
+    const f: NotesRemap = (next, map) => {
+      const a = area.current;
+      if (!a || document.activeElement !== a) return;
+      if (next === null) return a.blur();
+      if (next === a.value) return;
+      keep.current = { s: map(a.selectionStart), e: map(a.selectionEnd), dir: a.selectionDirection };
+    };
+    set.add(f);
+    return () => void set.delete(f);
+  }, [remaps]);
+  useLayoutEffect(() => {
+    const a = area.current;
+    const k = keep.current;
+    keep.current = null;
+    if (!a || !k || a.value !== value) return;
+    const at = (n: number) => (n < 0 ? value.length : Math.min(n, value.length));
+    a.setSelectionRange(at(k.s), at(k.e), k.dir);
+  }, [value]);
   const back = useRef<HTMLDivElement>(null);
   const cur = marks?.find((m) => m.current);
   // The marks scroll with the words, and the one on view comes into sight.

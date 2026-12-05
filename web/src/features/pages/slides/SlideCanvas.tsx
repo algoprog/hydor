@@ -461,7 +461,7 @@ export const SlideCanvas = forwardRef<
   const dragRef = useRef<Drag | null>(null);
   dragRef.current = drag;
   // A part dragged, sized or turned: others' changes wait until it is let go (live editing).
-  const busy = !!drag && (drag.kind === 'move' || drag.kind === 'resize' || drag.kind === 'rotate' || drag.kind === 'end' || drag.kind === 'multi' || drag.kind === 'spin');
+  const busy = !!drag && (drag.kind === 'move' || drag.kind === 'resize' || drag.kind === 'rotate' || drag.kind === 'end' || drag.kind === 'multi' || drag.kind === 'spin' || drag.kind === 'crop');
   useLayoutEffect(() => {
     onBusy?.(busy);
     // eslint-disable-next-line react-hooks/exhaustive-deps

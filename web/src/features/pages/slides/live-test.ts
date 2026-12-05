@@ -3,7 +3,7 @@
 //   OUTDIR=dist/dev node scripts/build-server.mjs web/src/features/pages/slides/live-test.ts && node dist/dev/live-test.js
 import type { Deck, El } from '@shared/slides';
 import type { LivePeer } from '../../../lib/live-channel';
-import { elPath, followIndex, initials, keepPicks, patchHistory, presences, readSelection, runsPath, selectionOf } from './live';
+import { elPath, followIndex, initials, keepPicks, moveSlideById, moveSlidesById, patchHistory, presences, readSelection, runsPath, selectionOf } from './live';
 import type { History } from './ops';
 
 let failed = 0;
@@ -76,6 +76,18 @@ const ids = (d: Deck) => d.slides.map((s) => s.id).join('');
   ok(JSON.stringify(elPath(d, 's1', 'deep')) === '["slides",{"id":"s1"},"els",{"id":"g"},"els",{"id":"h"},"els",{"id":"deep"}]', 'a part in groups');
   ok(elPath(d, 's1', 'none') === null && elPath(d, 'zz', 'a') === null, 'a part or slide that is not there');
   ok(JSON.stringify(runsPath(elPath(d, 's1', 'a')!, 2)).endsWith('"paras",2,"runs"]'), 'the runs of paragraph 2');
+}
+
+// ---- a slide dragged in the list ---------------------------------------------------------------------------------------
+{
+  const d = deckOf({ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' });
+  ok(ids(moveSlideById(d, 'a', 'c')) === 'bcad', 'a slide dropped on another goes there, by ids');
+  // Others added a slide in front and removed one while it was dragged: the drop still lands by id.
+  const moved = deckOf({ id: 'x' }, { id: 'a' }, { id: 'c' }, { id: 'd' });
+  ok(ids(moveSlideById(moved, 'a', 'd')) === 'xcda', 'after others’ changes the drop lands on the same slide');
+  ok(moveSlideById(d, 'a', 'gone') === d && moveSlideById(d, 'gone', 'a') === d, 'a slide that is gone: nothing moves');
+  ok(ids(moveSlidesById(d, ['a', 'b', 'zz'], 'd')) === 'cdab', 'slides picked together, those gone left out');
+  ok(moveSlidesById(d, ['a'], 'gone') === d, 'target gone: nothing moves');
 }
 
 // ---- who is where --------------------------------------------------------------------------------------------------------

@@ -127,8 +127,8 @@ import {
   type Look,
 } from './ops';
 import type { AskScope, ModelDoc, ModelEditorProps } from '../kinds';
-import type { RemoteInfo } from '../../../lib/live-channel';
-import { elPath, followIndex, initials, keepPicks, patchHistory, presences, runsPath, selectionOf, type Presence } from './live';
+import type { LivePath, RemoteInfo } from '../../../lib/live-channel';
+import { elPath, followIndex, initials, keepPicks, moveSlideById, moveSlidesById, patchHistory, presences, runsPath, selectionOf, type Presence } from './live';
 import { tr, trIn } from '../../../i18n/runtime';
 import { Presenter, Slideshow } from './Present';
 import { presentMoreMenu, PresentMoreItems, ShowAs, type ShowHow } from './PresentMore';
@@ -141,7 +141,7 @@ import { cellContextMenu, partContextMenu, slideContextMenu, slidesMenus, type M
 import { FormatDialog } from './FormatDialog';
 import { IconPicker, type IconDef } from './IconPicker';
 import { FooterDialog } from './FooterDialog';
-import { NotesField } from './Notes';
+import { NotesField, type NotesRemap } from './Notes';
 import { findInDeck, replaceAllInDeck, replaceHit } from './find';
 import { exportFile } from '../exportFile';
 import { openTypes } from '../types';
@@ -557,8 +557,10 @@ export function SlidesEditor({
   editRef.current = editing;
   const picksRef = useRef({ sel, scope, picks });
   picksRef.current = { sel, scope, picks };
-  /** A part is being dragged, sized or turned here: others' changes wait until it is let go. */
-  const busy = useRef(false);
+  /** A part is being dragged, sized, turned or cropped, or a slide dragged in the list, here: others' changes wait until it is let go. */
+  const busy = useRef({ canvas: false, strip: false });
+  /** The notes fields showing (more than one may): each keeps its caret through others' changes to the notes. */
+  const noteFields = useRef(new Set<NotesRemap>());
   const waiting = useRef<{ apply: (d: Deck) => Deck; info: RemoteInfo }[]>([]);
   /** Words being typed (in a part) are reported as they are typed, to the others: the deck as it would be with them. */
   const typing = () => {
@@ -604,6 +606,13 @@ export function SlidesEditor({
         }
       }
     }
+    // The notes on view: their caret goes where the others' words put it (null: the slide is gone).
+    if (slideId && noteFields.current.size) {
+      const was = base.slides[at]?.notes ?? '';
+      const now = next.slides.find((x) => x.id === slideId);
+      const path: LivePath = ['slides', { id: slideId }, 'notes'];
+      if (!now || (now.notes ?? '') !== was) for (const f of noteFields.current) f(now ? (now.notes ?? '') : null, (off) => info.mapOffset(path, off));
+    }
     const to = followIndex(base, next, at);
     // The words being typed in a part that is gone (or on a slide that is): left, not kept.
     if (eid && !findEl(next.slides[to]?.els ?? [], eid)) canvas.current?.dropEditing();
@@ -631,13 +640,17 @@ export function SlidesEditor({
   useEffect(() => {
     if (!co) return;
     return co.subscribe((apply, info) => {
-      if (busy.current) waiting.current.push({ apply, info });
+      if (busy.current.canvas || busy.current.strip) waiting.current.push({ apply, info });
       else remoteRef.current(apply, info);
     });
   }, [co]);
   const onBusy = (b: boolean) => {
-    busy.current = b;
+    busy.current.canvas = b;
     if (!b) flushRef.current();
+  };
+  const onStripDrag = (b: boolean) => {
+    busy.current.strip = b;
+    if (!b) queueMicrotask(() => flushRef.current());
   };
 
   // Where this browser is: the slide, the parts picked, the caret in the words being typed.
@@ -1503,8 +1516,12 @@ export function SlidesEditor({
       setView('edit');
     },
     move: (from: number, to: number) => {
-      change((d) => moveSlide(d, from, to));
-      setCur(to);
+      // By the slides' ids: others' changes that came in meanwhile may have moved them.
+      const a = deck.slides[from]?.id;
+      const o = deck.slides[to]?.id;
+      if (!a || !o) return;
+      change((d) => moveSlideById(d, a, o));
+      setCur(Math.max(0, (live.current ?? deck).slides.findIndex((x) => x.id === a)));
     },
     add: (after: number, l: LayoutId) => newSlide(l, after),
     duplicate: (i: number) => {
@@ -1526,9 +1543,9 @@ export function SlidesEditor({
       change((d) => list.reduce((x, k) => setSlide(x, k, (s) => ({ ...s, hidden: hide || undefined })), d));
     },
     moveTogether: (ids: string[], over: string) => {
-      const next = moveSlides(deck, ids, over);
-      change(next);
-      setCur(next.slides.findIndex((s) => s.id === deck.slides[index].id));
+      const here = deck.slides[index]?.id;
+      change((d) => moveSlidesById(d, ids, over));
+      setCur(Math.max(0, (live.current ?? deck).slides.findIndex((s) => s.id === here)));
     },
     /** The rows of a slide's menu: the Slide menu's words, for the slide right-clicked. */
     menu: (i: number, layouts: () => void): MenuEntry[] => {
@@ -1958,7 +1975,7 @@ export function SlidesEditor({
             Speaker notes
             {!notesOpen && slide.notes && <span className="min-w-0 truncate font-normal">· {slide.notes.split('\n')[0]}</span>}
           </button>
-          {notesOpen && <NotesField value={slide.notes ?? ''} readOnly={readOnly} marks={noteMarks} onChange={(v) => change((d) => setSlide(d, index, (s) => ({ ...s, notes: v || undefined })), `notes:${slide.id}`)} className="h-[88px]" />}
+          {notesOpen && <NotesField remaps={noteFields} value={slide.notes ?? ''} readOnly={readOnly} marks={noteMarks} onChange={(v) => change((d) => setSlide(d, index, (s) => ({ ...s, notes: v || undefined })), `notes:${slide.id}`)} className="h-[88px]" />}
         </div>
       )}
     </div>
@@ -2061,7 +2078,7 @@ export function SlidesEditor({
     />
   );
 
-  const notesPanel = <NotesField value={slide.notes ?? ''} readOnly={readOnly} marks={noteMarks} onChange={(v) => change((d) => setSlide(d, index, (s) => ({ ...s, notes: v || undefined })), `notes:${slide.id}`)} className="h-full min-h-[120px]" />;
+  const notesPanel = <NotesField remaps={noteFields} value={slide.notes ?? ''} readOnly={readOnly} marks={noteMarks} onChange={(v) => change((d) => setSlide(d, index, (s) => ({ ...s, notes: v || undefined })), `notes:${slide.id}`)} className="h-full min-h-[120px]" />;
 
   const presentButtons = (
     <div className="flex shrink-0 items-center">
@@ -2120,13 +2137,13 @@ export function SlidesEditor({
       <div className={cx('relative flex min-h-0 flex-1', wide ? 'flex-row' : 'flex-col')}>
         {view === 'grid' ? (
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <Strip picks={picks} deck={deck} cur={index} fonts={fonts} act={stripAct} layout="grid" here={hereAll} />
+            <Strip picks={picks} deck={deck} cur={index} fonts={fonts} act={stripAct} layout="grid" here={hereAll} onDragging={onStripDrag} />
           </div>
         ) : (
           <>
             {wide && (
               <div className="w-[190px] shrink-0 overflow-y-auto border-r border-line bg-panel">
-                <Strip picks={picks} deck={deck} cur={index} fonts={fonts} act={stripAct} layout="side" live={!!mark && mark.slide === index} here={hereAll} />
+                <Strip picks={picks} deck={deck} cur={index} fonts={fonts} act={stripAct} layout="side" live={!!mark && mark.slide === index} here={hereAll} onDragging={onStripDrag} />
                 {!readOnly && (
                   <button type="button" onClick={() => newSlide('content', deck.slides.length - 1)} className="mx-auto mb-4 flex h-8 items-center gap-1 rounded-lg px-2.5 text-[12.5px] text-fg-3 hover:bg-bg-2 hover:text-fg">
                     <Plus size={13} />A slide
@@ -2137,7 +2154,7 @@ export function SlidesEditor({
             {canvasArea}
             {!wide && (
               <div className="shrink-0 border-t border-line bg-panel">
-                <Strip picks={picks} deck={deck} cur={index} fonts={fonts} act={stripAct} layout="bottom" live={!!mark && mark.slide === index} here={hereAll} />
+                <Strip picks={picks} deck={deck} cur={index} fonts={fonts} act={stripAct} layout="bottom" live={!!mark && mark.slide === index} here={hereAll} onDragging={onStripDrag} />
               </div>
             )}
             {!readOnlyProp && (
