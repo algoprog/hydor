@@ -3,6 +3,27 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.138.0 · 5 December 2026
+
+Switch to another agent's model from the model picker, send corrections to any agent mid-turn, and permission
+switches that take effect at once, for the session and its subagents.
+
+- **Any agent's models in Options → Model**: the model picker has a tab for each program (Claude Code, Codex,
+  Custom, Antigravity CLI, Grok Build and other added agents) and searches across all of them. Picking another
+  program's model continues the conversation there from your next message, with the session's project, folder,
+  assistant, memory setting, guidelines and spending cap. **Continue in** in the session menu works between any two
+  of your agents too.
+- **Follow-ups mid-turn for every agent**: a message sent while the agent works (or a queued message's **Send now**)
+  now steers the running turn in Antigravity CLI, Grok Build and Hermes as it already did in Claude Code, Codex and
+  Custom. Other ACP agents stop the current step and carry on with your message straight away.
+- **Permission switches apply at once**: switching permissions in a session (or with Shift+Tab) takes effect in the
+  middle of a turn. Approval cards the new mode allows go ahead by themselves, while questions and forms still wait
+  for you.
+- **Subagents switch with their session**: the session's running, stopped and future Hydor subagents get the new
+  permissions too, still never freer than the session that started them or a named agent's own stricter mode.
+- **Live status**: the line that shows what the agent is doing now reads **Thinking** when there is nothing else to
+  say, and the agent's logo no longer shows twice beside it.
+
 ## 0.137.1 · 4 December 2026
 
 Sessions and subagents no longer stay stopped on a Claude account whose subscription Claude Code refused: they move to
