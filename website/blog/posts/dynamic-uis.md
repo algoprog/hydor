@@ -1,6 +1,6 @@
 ---
 title: Dynamic UIs: answers you can use, not just read
-description: Hydor's agents answer with 150 ready-made cards, charts, maps and small tools that draw themselves as the reply arrives. What they are, how an agent picks one, what you can do in them, and what else a session shows you while an agent works.
+description: Hydor's agents answer with 232 ready-made cards, charts, maps and small tools that draw themselves as the reply arrives. What they are, how an agent picks one, what you can do in them, and what else a session shows you while an agent works.
 date: 2026-11-07
 tags: Product, Design
 cover: /img/blog/dynamic-uis/cover.webp
@@ -13,7 +13,7 @@ Ask a chatbot which robot vacuum to buy, and you get an essay. The answer is in 
 
 Most questions are like that. A trip is a map and a list of days. A recipe is amounts, and steps with times. Revising for an exam is questions to answer, not a summary to read. Chat gives all of them the same shape, a column of text, because text is what a model writes.
 
-Hydor's agents answer in the shape the answer has. When part of an answer is something to look at, compare, choose from, follow, try or practise, the agent shows that part in a small interface made for it: a comparison with the best value in each row marked, a map with numbered pins, a recipe whose amounts follow the servings, practice problems you answer in place. The app calls them answer UIs, and there are 150 of them. They draw themselves while the reply is still arriving, and most of them do something when you touch them.
+Hydor's agents answer in the shape the answer has. When part of an answer is something to look at, compare, choose from, follow, try or practise, the agent shows that part in a small interface made for it: a comparison with the best value in each row marked, a map with numbered pins, a recipe whose amounts follow the servings, practice problems you answer in place. The app calls them answer UIs, and there are 232 of them. They draw themselves while the reply is still arriving, and most of them do something when you touch them.
 
 This post shows how they work and what they change, then walks through the rest of what a session shows you. Every picture and clip in it is the app itself, in its dark theme: a demo copy with a made-up person's sessions, and the examples from the app's own gallery.
 
@@ -52,9 +52,9 @@ Ready-made UIs filled with data, rather than a model writing a new interface eac
 
 There are too many UIs to describe to an agent up front: the list alone would take room in its context that your work needs. So the agent looks them up. In one call it names the ones it already knows and describes the other parts of its answer in a few words, such as "places to eat on a map" or "a packing list", and gets back the few that fit, each with the data it takes and an example. The lookup searches by words and by meaning and merges the two rankings, the same hybrid search that [finds your memory notes](/blog/how-hydor-remembers#how-notes-are-found).
 
-## 150 of them, for most kinds of question
+## 232 of them, for most kinds of question
 
-<div class="stats"><div class="stat"><b data-count-to="150">150</b><span>answer UIs</span></div><div class="stat"><b data-count-to="15">15</b><span>groups, from recipes to code</span></div><div class="stat"><b data-count-to="1">1</b><span>lookup to find the ones that fit</span></div></div>
+<div class="stats"><div class="stat"><b data-count-to="232">232</b><span>answer UIs</span></div><div class="stat"><b data-count-to="15">15</b><span>groups, from recipes to code</span></div><div class="stat"><b data-count-to="1">1</b><span>lookup to find the ones that fit</span></div></div>
 
 They cover summaries, comparing and deciding, shopping, places and travel, food and fitness, time and plans, work and business, numbers and charts, money, learning, science and the sky, media and events, people and sports, writing, and code. Here are five of them, each with the kind of request that brings it up:
 
