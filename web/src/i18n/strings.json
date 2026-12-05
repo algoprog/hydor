@@ -5389,8 +5389,6 @@
 "Antigravity CLI":"web/src/components/AgentIcon.tsx",
 "Antigravity CLI could not sign out: {0}":"server/agents/antigravity.ts",
 "Antigravity CLI did not answer in time":"server/agents/antigravity.ts",
-"Antigravity CLI does not continue by itself: Hydor starts no turns of its own on your Google AI plan. Send a message once its limit resets.":"server/index.ts",
-"Antigravity CLI doesn’t continue by itself (Hydor starts no turns of its own on your Google AI plan), so send a message once it resets.":"web/src/features/usage/LimitReset.tsx",
 "Antigravity CLI has its own sign-in only: Google does not support switching between accounts":"server/accounts.ts",
 "Antigravity CLI is not installed":"server/agents/antigravity.ts",
 "Antigravity CLI is not installed yet: getting the link installs it first, with Google’s own installer.":"web/src/features/settings/AccountSettings.tsx",

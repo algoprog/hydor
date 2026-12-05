@@ -235,7 +235,7 @@ export const accounts: Area = {
         const e = await findAccount(ctx, given);
         const [usage, app] = await Promise.all([
           ctx.conn.api<{ claude?: AgentUsage; codex?: AgentUsage; grok?: AgentUsage; antigravity?: AgentUsage; accounts?: Record<string, AgentUsage> }>('GET', '/api/usage', undefined, { timeoutMs: 30_000 }).catch(() => undefined),
-          ctx.conn.api<{ autoSwitch?: boolean; apiCredit?: boolean }>('GET', '/api/app-settings').catch(() => undefined),
+          ctx.conn.api<{ autoSwitch?: boolean; autoResume?: boolean; apiCredit?: boolean }>('GET', '/api/app-settings').catch(() => undefined),
         ]);
         const plan = e.own ? usage?.[e.agent] : usage?.accounts?.[e.ref];
         if (ctx.o.json) return ctx.json({ id: e.ref, agent: e.agent, name: e.name, own: e.own, status: e.status, newSessions: e.used, apiKey: e.apiKey, usage: plan, autoSwitch: app?.autoSwitch, apiCredit: app?.apiCredit });
@@ -262,7 +262,7 @@ export const accounts: Area = {
             ['About', e.status.detail],
             ['New sessions', newSessions],
             ['API key', e.agent === 'claude' ? (e.apiKey ? 'saved (API credit for when every account is at its limit)' : 'none') : `not used by ${PROGRAM[e.agent]}`],
-            ['At a limit', e.agent === 'antigravity' ? 'stays on its own sign-in and does not continue by itself' : on(app?.autoSwitch, 'carries on with another account that has usage left', 'stays with this account')],
+            ['At a limit', e.agent === 'antigravity' ? on(app?.autoResume, 'stays on its own sign-in and continues by itself after the reset', 'stays on its own sign-in and waits for your message') : on(app?.autoSwitch, 'carries on with another account that has usage left', 'stays with this account')],
             ['API credit', e.agent === 'claude' ? on(app?.apiCredit, e.apiKey ? 'on: carries on billed to its API key when every account is at its limit' : 'on, but this account has no API key', 'off') : undefined],
           ]),
         ]);

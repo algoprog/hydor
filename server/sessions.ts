@@ -1084,16 +1084,16 @@ export class SessionManager extends EventEmitter {
    */
   private afterTurn(s: SessionSummary, hit: boolean, now: number) {
     const agent = this.accountAgentOf(s.key, s.agent);
-    // Antigravity CLI has one sign-in, and the app starts no turns of its own on it (ANTIGRAVITY_NOT_BY_ITSELF): at its limit
-    // it waits for you, its notice saying when the limit lifts (a subagent's lead hears that it stopped).
-    if (!agent || agent === 'antigravity' || !this.onLimited) return;
+    // Every agent with a plan continues by itself after its reset (Resume after usage limits), Antigravity CLI too: it
+    // continues a session a person started. It has one sign-in, so it never moves to another account.
+    if (!agent || !this.onLimited) return;
     // A resume is set already: it continues then.
     const resumes = this.resumeLookup?.(s.key);
     if (resumes) {
       if (hit) this.limitAfter.set(s.key, { at: now, after: Promise.resolve({ goes: 'resume', at: resumes }) });
       return;
     }
-    const switching = autoSwitchOn(this.db) && !s.external;
+    const switching = autoSwitchOn(this.db) && !s.external && agent !== 'antigravity';
     const failed = (e: Error) => this.emit('toast', { level: 'error', text: `${s.title}: could not switch accounts: ${e.message}` });
     if (!hit) {
       if (!isAcpAccountAgent(agent) && switching && this.lives.get(s.key)?.adapter.limitTasks.size) this.switchForSubagents(s.key).catch(failed);
@@ -4340,13 +4340,16 @@ export class SessionManager extends EventEmitter {
    * the limit/sign-in recovery itself continuing the session.
    */
   async deliverOrQueue(key: string, text: string, o: { person?: boolean; lead?: boolean; news?: boolean; resume?: boolean } = {}) {
-    if (!o.person && !o.lead && this.acpAccountAgentOf(key) === 'antigravity') {
-      // The app starts no turns of its own on Antigravity CLI but for its Hydor subagents' work (ANTIGRAVITY_NOT_BY_ITSELF):
-      // what else it would send it by itself (an app's answer, a schedule's prompt) shows in the session for the person to pass on.
+    if (!o.person && !o.lead && !o.resume && this.acpAccountAgentOf(key) === 'antigravity') {
+      // The app starts no turns of its own on Antigravity CLI but for its Hydor subagents' work and continuing a session
+      // after its plan's limit (ANTIGRAVITY_NOT_BY_ITSELF): what else it would send it by itself (an app's answer, a
+      // schedule's prompt) shows in the session for the person to pass on.
       if (!o.news) return this.holdForPerson(key, text);
-      // At its plan's limit, or signed out, a reply would only fail as the last message did: it waits in the queue for the person.
+      // Signed out, or at its plan's limit with no resume coming, a reply would only fail as the last message did: it waits
+      // in the queue for the person. With a resume coming it waits in the queue for that (below).
       const a = this.lives.get(key)?.adapter;
-      if (a && (a.limitStopped || a.signedOut)) return this.enqueue(key, text, [], [], true);
+      const resumes = !!this.limitHits?.has(key) || this.resumeLookup?.(key) !== undefined;
+      if (a && (a.signedOut || (a.limitStopped && !resumes))) return this.enqueue(key, text, [], [], true);
     }
     // While switching accounts or waiting for a scheduled auto-resume, queue non-person news/messages instead of sending
     // them into the exhausted account (which would cancel the scheduled resume or race with the account switch).

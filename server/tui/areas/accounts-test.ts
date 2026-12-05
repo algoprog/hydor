@@ -223,7 +223,7 @@ test('Antigravity CLI: listed once the API sends it, one sign-in only (add is re
     'GET /api/accounts': withAgy,
     'GET /api/bootstrap': { start: { runs: { 'acp:antigravity': { account: '' } } } },
     'GET /api/usage': agyUsage,
-    'GET /api/app-settings': { autoSwitch: true, apiCredit: false },
+    'GET /api/app-settings': { autoResume: true, autoSwitch: true, apiCredit: false },
     'POST /api/accounts/antigravity/login': { id: 'fl5', agent: 'antigravity', method: 'google', state: 'waiting', url: link, needsInput: 'code' },
     'POST /api/accounts/antigravity/login/fl5': { id: 'fl5', agent: 'antigravity', method: 'google', state: 'verifying' },
     'POST /api/accounts/antigravity/logout': { ok: true },
@@ -248,7 +248,7 @@ test('Antigravity CLI: listed once the API sends it, one sign-in only (add is re
   assert.match(s.out, /^Who +me@gmail\.example$/m);
   assert.match(s.out, /^Plan +Google AI Pro$/m);
   assert.match(s.out, /^New sessions +● start with it$/m);
-  assert.match(s.out, /^At a limit +stays on its own sign-in and does not continue by itself$/m);
+  assert.match(s.out, /^At a limit +stays on its own sign-in and continues by itself after the reset$/m);
   assert.match(s.out, /^API key +not used by Antigravity CLI$/m);
   assert.match(s.out, /At its limit \(Weekly limit\), lifts in 2 days/);
   assert.match(s.out, /\/usage in its own terminal/);

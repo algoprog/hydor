@@ -920,8 +920,6 @@ app.post('/api/tasks/:id/run', async (req) => ({ key: await scheduler.runNow((re
 app.post('/api/tasks/:id/rotate', async (req) => ({ task: scheduler.rotate((req.params as { id: string }).id) }));
 /** Continue a session when its usage limit resets; the time then follows the reset as it moves (scheduler.syncResumes). */
 app.post('/api/sessions/:key/resume-at', async (req) => {
-  // Antigravity CLI takes only turns a person starts (Hydor's own rule on top of Google's terms for its plans).
-  if (sessions.acpAccountAgentOf(K(req)) === 'antigravity') throw new HttpError(400, 'Antigravity CLI does not continue by itself: Hydor starts no turns of its own on your Google AI plan. Send a message once its limit resets.');
   const at = Number(((req.body ?? {}) as any).at);
   if (!Number.isFinite(at) || at < Date.now() - 60_000) throw new HttpError(400, 'Pick a time in the future');
   scheduler.resumeAt(K(req), at);

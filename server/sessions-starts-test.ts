@@ -182,6 +182,15 @@ test('Antigravity CLI gets its Hydor subagents’ replies (news): now when it is
   await proto.deliverOrQueue.call(m, 'acp:x', 'from the lead', { lead: true });
   await proto.deliverOrQueue.call(m, 'acp:x', 'from the person', { person: true });
   assert.deepEqual(sent.slice(-2), ['from the lead', 'from the person']);
+  // Continuing after the limit (Resume after usage limits) is sent as for every agent.
+  await proto.deliverOrQueue.call(m, 'acp:x', 'Continue where you left off.', { resume: true });
+  assert.equal(sent.at(-1), 'Continue where you left off.');
+  // At the limit with a resume coming: a reply waits in the ordinary queue for that resume, not held for the person.
+  queued.length = 0;
+  m.resumeLookup = (k: string) => (k === 'acp:x' ? Date.now() + 60_000 : undefined);
+  await proto.deliverOrQueue.call(m, 'acp:x', 'reply before the resume', { news: true });
+  assert.deepEqual(queued.map((q) => [q.text, q.args]), [['reply before the resume', []]]);
+  m.resumeLookup = undefined;
   // Without news it is still the app’s own: a note, never sent.
   await proto.deliverOrQueue.call(m, 'acp:b', 'a schedule’s prompt');
   await proto.deliverOrQueue.call(m, 'acp:b', 'an app’s answer', { news: false });

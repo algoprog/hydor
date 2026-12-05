@@ -114,8 +114,6 @@ export function LimitBanner({
   const autoResume = useAppSettings((s) => s.autoResume);
   // Every account is at its limit and the switch is on: the one that comes back first, where sessions carry on (not on a Usage card, which is about one account).
   const first = !alone && !spare && autoSwitch && signedIn.length > 1 ? firstBack(signedIn.map((a) => ({ name: a.name, u: a.u }))) : null;
-  // Antigravity CLI's sessions never continue by themselves (Hydor starts no turns of its own on your Google AI plan).
-  const byHand = agent === 'antigravity';
   useEffect(() => void useAppSettings.getState().load(), []);
   // Another account has usage left and Switch accounts at a limit is on: the session (or a new one) just moves there, unless
   // that account is kept for the sessions that moved there just before: then this one waits, and says why.
@@ -134,7 +132,7 @@ export function LimitBanner({
   // In a session with Resume after usage limits on, a turn the limit stopped continues by itself: no warning,
   // only whose limit it hit, which one, and when it continues (and a reset, if there is one). Not known yet
   // whether it is on: nothing, rather than a flash.
-  if (session && autoResume !== false && !byHand) {
+  if (session && autoResume !== false) {
     if (!resumeAt || autoResume === null) return null;
     return (
       <div className={cx('flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl border border-line-2 bg-panel px-4 py-2.5 text-[13.5px]', className)} role="status">
@@ -207,9 +205,9 @@ export function LimitBanner({
               {first && resetsAt === first.at ? ` · ${first.name} resets first, ${untilText(first.at)}` : resetsAt ? ` · resets ${untilText(resetsAt)}` : ''}
             </div>
           </div>
-          {((session && !byHand && !resumeAt && resetsAt) || usable.length > 0) && (
+          {((session && !resumeAt && resetsAt) || usable.length > 0) && (
             <div className="flex flex-wrap items-center gap-2">
-              {session && !byHand && !resumeAt && resetsAt && (
+              {session && !resumeAt && resetsAt && (
                 <Button
                   size="sm"
                   variant={usable.length ? 'secondary' : 'primary'}
@@ -231,12 +229,6 @@ export function LimitBanner({
             </div>
           )}
         </div>
-        {session && byHand && (
-          <div className="mt-2 flex items-center gap-1.5 border-t border-warn/20 pt-2 text-[12.5px] text-fg-2">
-            <Clock3 size={13} className="shrink-0 text-fg-3" />
-            <span className="min-w-0 flex-1">Antigravity CLI doesn’t continue by itself (Hydor starts no turns of its own on your Google AI plan), so send a message once it resets.</span>
-          </div>
-        )}
         {spare && autoSwitch === false && (
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-warn/20 pt-2 text-[12.5px] text-fg-2">
             <ArrowRightLeft size={13} className="shrink-0 text-fg-3" />
