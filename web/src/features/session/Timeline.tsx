@@ -474,7 +474,7 @@ const PartLine = memo(function PartLine({ part, state, open, onToggle, sessionKe
  * The part under way: its note in full, and under it the step being taken now (or the agent at work between steps),
  * which opens the part's steps so far.
  */
-function NowPart({ part, state, open, onToggle, sessionKey, agent, live }: { part: Part; state: PartState; open: boolean; onToggle: (id: string) => void; sessionKey: string; agent: Agent; live: LiveInfo }) {
+function NowPart({ part, state, open, onToggle, sessionKey, live }: { part: Part; state: PartState; open: boolean; onToggle: (id: string) => void; sessionKey: string; live: LiveInfo }) {
   const { tools, sum } = usePartSum(part);
   const shown = part.items.filter((i) => !hiddenThought(i));
   const active = shown.filter(isActive);
@@ -485,6 +485,7 @@ function NowPart({ part, state, open, onToggle, sessionKey, agent, live }: { par
   const done = tools.filter((i) => !isActive(i)).length;
   const writing = part.notes.some((n) => n.streaming);
   const busy = state === 'now';
+  const note = live.note?.trim();
   const Icon = stepsIcon(tools);
   const line = now || shown.length > 0 || (busy && !writing);
   // Its mark sits 16px down, where a part's line has it, so the marks keep their spacing to the last; the note's first
@@ -510,15 +511,16 @@ function NowPart({ part, state, open, onToggle, sessionKey, agent, live }: { par
           >
             {now ? (
               <StepLine item={now} />
-            ) : open ? (
+            ) : !open && busy ? (
+              <span className="flex min-w-0 flex-1 items-center">
+                <span translate={note ? 'no' : undefined} className="shine min-w-0 truncate">
+                  {note || 'Thinking'}
+                </span>
+              </span>
+            ) : (
               <>
                 <Icon size={14} className="shrink-0" />
                 <span className="min-w-0 flex-1 truncate">{sum.text}</span>
-              </>
-            ) : (
-              <>
-                {busy ? <WorkingIcon agent={agent} size={14} spinning className="shrink-0" /> : <Icon size={14} className="shrink-0" />}
-                <span className="min-w-0 flex-1 truncate">{busy ? (live.note ?? '') : sum.text}</span>
               </>
             )}
             {!open && done > 0 && (now || busy) && <span className="shrink-0 text-[11.5px] text-fg-3">{done} done</span>}
@@ -559,7 +561,6 @@ const PARTS_DONE = 10;
 function Outline({
   items,
   sessionKey,
-  agent,
   live,
   status,
   replying,
@@ -567,7 +568,6 @@ function Outline({
 }: {
   items: TimelineItem[];
   sessionKey: string;
-  agent: Agent;
   live: LiveInfo | null;
   status?: string;
   /** The reply is coming under the outline: its work is done. */
@@ -635,7 +635,7 @@ function Outline({
               )}
             >
               {isLast && live && !replying ? (
-                <NowPart part={p} state={state} open={opened.has(p.id)} onToggle={toggle} sessionKey={sessionKey} agent={agent} live={live} />
+                <NowPart part={p} state={state} open={opened.has(p.id)} onToggle={toggle} sessionKey={sessionKey} live={live} />
               ) : (
                 <PartLine part={p} state={state} open={opened.has(p.id)} onToggle={toggle} sessionKey={sessionKey} />
               )}
@@ -891,7 +891,7 @@ const WorkRun = memo(function WorkRun({
         </button>
         {cost}
       </div>
-      {expanded && <Outline items={items} sessionKey={sessionKey} agent={agent} live={live} status={status} replying={replying} fresh={fresh} />}
+      {expanded && <Outline items={items} sessionKey={sessionKey} live={live} status={status} replying={replying} fresh={fresh} />}
     </div>
   );
 });
