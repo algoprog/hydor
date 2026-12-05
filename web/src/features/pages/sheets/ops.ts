@@ -76,6 +76,8 @@ export type Patch = (
 ) & {
   /** Where it happened: Undo and Redo go back there. */
   at?: { sheet: string; sel: Sel };
+  /** Live editing: how many changes of others had come in when it was made (coedit.ts puts the later ones on it when Undo or Redo goes back to it). */
+  gen?: number;
 };
 
 export const HISTORY_MAX = 200;

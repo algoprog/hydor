@@ -24,7 +24,9 @@ export interface TabsProps {
   onColor: (i: number, color: string | undefined) => void;
   onHide: (i: number) => void;
   onShow: (i: number) => void;
-  /** What sits at the right: the selection's sum and count. */
+  /** Live editing: the colours of the others on each sheet that is not the open one (a dot each, by sheet). */
+  dots?: string[][];
+  /** What sits at the right: the selection's sum and count, and (live) how the page is kept. */
   status?: ReactNode;
   /** Nothing under it: it keeps clear of a phone's home bar. */
   last?: boolean;
@@ -185,6 +187,13 @@ export function SheetTabs(p: TabsProps) {
               ) : (
                 <span translate="no" className="max-w-[180px] truncate">
                   {name}
+                </span>
+              )}
+              {!!p.dots?.[i]?.length && (
+                <span aria-hidden className="flex items-center -space-x-0.5">
+                  {p.dots[i].slice(0, 3).map((c, k) => (
+                    <span key={k} className="h-2 w-2 rounded-full ring-1 ring-panel" style={{ background: c }} />
+                  ))}
                 </span>
               )}
               {on && !p.readOnly && renaming !== i && (

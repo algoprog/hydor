@@ -43,6 +43,8 @@ export interface Edit {
   /** In the cell, or in the formula bar. */
   where: 'cell' | 'bar';
   point?: Point;
+  /** What the cell held when the editing began (live editing: closing it with that unchanged does not write over what others put there meanwhile). */
+  from?: string;
 }
 
 /** A range outlined in a colour (a formula's references while it is typed). */

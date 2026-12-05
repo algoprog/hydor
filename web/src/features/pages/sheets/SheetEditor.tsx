@@ -96,6 +96,7 @@ import { ContextMenu, MenuBar, type MenuEntry } from '../common/menus';
 import { useOwnScroll } from '../live';
 import { ShortcutsDialog, type ShortcutGroup } from '../common/Shortcuts';
 import { loadModelVersion, type AskScope, type ModelEditorProps } from '../kinds';
+import { activeAfter, addRemote, boxesOn, bringUp, dotsOn, noRemotes, selectionJson, sheetKeys, type Apply, type PeerBox } from './coedit';
 import type { PageVersion } from '@shared/pages';
 import { VersionsDialog } from '../common/VersionsDialog';
 import { SheetCompare } from './Compare';
@@ -267,7 +268,30 @@ function AgentCell({ geo, r, c }: { geo: GridGeo; r: number; c: number }) {
   );
 }
 
-export function SheetEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSave, lead, tail, band, savedNote, onDirty, onAsk, onScopes, saveNowRef, live: agent, commentAi, compareWith: compareAsk }: ModelEditorProps<Workbook>) {
+/** Where another person is: their range outlined in their colour, their name at its top-left corner (lighter while they only watch). */
+function PeerRange({ geo, box }: { geo: GridGeo; box: PeerBox }) {
+  const { x } = box;
+  const r2 = Math.min(x.r2, geo.rowOff.length - 2);
+  const c2 = Math.min(x.c2, geo.colOff.length - 2);
+  if (x.r1 > r2 || x.c1 > c2) return null;
+  const style = { left: geo.colOff[x.c1] - 1, top: geo.rowOff[x.r1] - 1, width: geo.colOff[c2 + 1] - geo.colOff[x.c1] + 2, height: geo.rowOff[r2 + 1] - geo.rowOff[x.r1] + 2, outlineColor: box.color, background: `${box.color}14` };
+  return (
+    <div aria-hidden className={cx('pointer-events-none absolute z-[2] outline-2 [outline-style:solid]', box.watching && 'opacity-50')} style={style}>
+      <span translate="no" className={cx('absolute left-0 max-w-[160px] truncate rounded-[3px] px-1 text-[10px] leading-[14px] font-semibold whitespace-nowrap text-white', x.r1 === 0 ? 'top-0' : 'bottom-full mb-px')} style={{ background: box.color }}>
+        {box.name}
+      </span>
+    </div>
+  );
+}
+
+export function SheetEditor({ doc, pageId, layout, readOnly: readOnlyOwn, onSave, lead, tail, band, savedNote, onDirty, onAsk, onScopes, saveNowRef, live: agent, commentAi, compareWith: compareAsk, coedit }: ModelEditorProps<Workbook>) {
+  // Live with others (live-channel.ts): the page keeps itself; a view-only browser follows the others and changes nothing.
+  const readOnlyProp = !!readOnlyOwn || (!!coedit && !coedit.canEdit);
+  const coeditRef = useRef(coedit);
+  coeditRef.current = coedit;
+  // The changes of others that older steps of Undo have not had yet (coedit.ts), and the open sheet's place for them.
+  const remotes = useRef(noRemotes());
+  const sheetIxRef = useRef(0);
   const root = useRef<HTMLDivElement>(null);
   const grid = useRef<GridHandle>(null);
   const barRef = useRef<HTMLTextAreaElement>(null);
@@ -343,7 +367,7 @@ export function SheetEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
   // The menus' names go in the title bar where there is room for them, as Google Docs has them; else one button holds them.
 
   const h = hist.current;
-  const dirty = !!bookRef.current && (h.saved !== h.past.length || aiDirty.current);
+  const dirty = !coedit && !!bookRef.current && (h.saved !== h.past.length || aiDirty.current);
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
   useEffect(() => onDirty?.(dirty), [dirty]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -353,7 +377,8 @@ export function SheetEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
   // done: then it is a change here, left as it is, or there is none and it comes in.
   const taken = useRef<string | undefined>(undefined);
   useLayoutEffect(() => {
-    if (!doc || doc.key === taken.current || dirtyRef.current || edit) return;
+    // Live: the page as it was when this editor opened is taken once; what comes after comes through the channel.
+    if (!doc || doc.key === taken.current || dirtyRef.current || edit || (coeditRef.current && taken.current !== undefined)) return;
     taken.current = doc.key;
     bookRef.current = clone(doc.model);
     savedRef.current = clone(doc.model);
@@ -380,6 +405,7 @@ export function SheetEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
   const shownRev = liveOn ? -agent!.n : rev;
   // A workbook that opens (or comes back from an older version) on a hidden sheet shows the first one that shows.
   const sheetIx = book ? (book.sheets[Math.min(si, book.sheets.length - 1)]?.hidden ? Math.max(0, book.sheets.findIndex((s) => !s.hidden)) : Math.min(si, book.sheets.length - 1)) : 0;
+  sheetIxRef.current = sheetIx;
   const sheet: Sheet | undefined = book?.sheets[sheetIx];
   const size = useMemo(() => (calc ? gridSize(calc, sheetIx, sheet) : { rows: 1000, cols: 26 }), [calc, sheetIx, rev, sheet]); // eslint-disable-line react-hooks/exhaustive-deps
   // The sheet and the cell being written stay in view, unless a sheet was picked or the cells scrolled here lately.
@@ -478,12 +504,14 @@ export function SheetEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
       return;
     }
     p.at = { sheet: b.sheets[sheetIx]?.id ?? '', sel: at ?? selRef.current };
+    p.gen = remotes.current.gen;
     bookRef.current = applyPatch(b, p, false);
     sync(p);
+    publish();
     const hh = hist.current;
     const prev = hh.past[hh.past.length - 1];
     const now = Date.now();
-    if (key && hh.last?.key === key && now - hh.last.at < 1500 && prev?.k === 'meta' && p.k === 'meta' && prev.sheet === p.sheet && hh.saved !== hh.past.length) {
+    if (key && hh.last?.key === key && now - hh.last.at < 1500 && prev?.k === 'meta' && p.k === 'meta' && prev.sheet === p.sheet && prev.gen === p.gen && (coedit || hh.saved !== hh.past.length)) {
       // One step with the change before it: from what that one started from to what this one makes.
       prev.after = p.after;
       hh.last = { key, at: now };
@@ -502,6 +530,10 @@ export function SheetEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
     setRev((r) => r + 1);
   };
 
+  /** Live: the workbook as it now is goes to the others (the channel compares it with what it sent, a moment later). */
+  const publish = () => {
+    if (bookRef.current) coeditRef.current?.changed(bookRef.current);
+  };
   const goTo = (at: Patch['at']) => {
     const b = bookRef.current;
     if (!at || !b) return;
@@ -512,29 +544,100 @@ export function SheetEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
   const undo = () => {
     if (editRef.current) return cancelEdit();
     const hh = hist.current;
-    const p = hh.past.pop();
+    const popped = hh.past.pop();
     hh.last = undefined;
-    if (!p || !bookRef.current) return;
+    if (!popped || !bookRef.current) return;
+    // Live: what others did since the step was made is on it first, so Undo takes back only what this browser did.
+    const p = bringUp(popped, remotes.current);
+    if (!p) return toast(tr('That change was on a sheet that is gone.'));
     bookRef.current = applyPatch(bookRef.current, p, true);
     sync(p);
+    publish();
     hh.future.unshift(p);
     goTo(p.at);
     setRev((r) => r + 1);
   };
   const redo = () => {
     const hh = hist.current;
-    const p = hh.future.shift();
+    const popped = hh.future.shift();
     hh.last = undefined;
-    if (!p || !bookRef.current) return;
+    if (!popped || !bookRef.current) return;
+    const p = bringUp(popped, remotes.current);
+    if (!p) return toast(tr('That change was on a sheet that is gone.'));
     bookRef.current = applyPatch(bookRef.current, p, false);
     sync(p);
+    publish();
     hh.past.push(p);
     goTo(p.at);
     setRev((r) => r + 1);
   };
 
+  // ---- others' changes, live ----------------------------------------------------------------------------------------------
+  // Each is made on the workbook shown (the open sheet, the selection, the scroll and an open dialog stay; the formulas are
+  // worked out again), and put by for the steps of Undo, which take it on when they are gone back to. A cell being typed
+  // in keeps its draft: the change shows there when the typing ends, and what is typed then wins. Nothing here is sent
+  // back (they are not this browser's changes).
+  useEffect(() => {
+    if (!coedit) return;
+    return coedit.subscribe((apply: Apply, info) => {
+      const b = bookRef.current;
+      if (!b) return;
+      const hh = hist.current;
+      const prevIds = b.sheets.map((s) => s.id);
+      const was = sheetKeys(b);
+      const open = sheetIxRef.current;
+      const next = apply(b);
+      bookRef.current = next;
+      addRemote(remotes.current, apply, [...hh.past, ...hh.future]);
+      // The AI function's answers are the workbook's now (the next change here sends them on as they are).
+      aiAnswers.current = { ...(next.ai ?? {}) };
+      const c = calcRef.current;
+      const nextIds = next.sheets.map((s) => s.id);
+      // The calculator starts again when cells, names, answers or the sheets themselves changed (not for a width or a comment).
+      if (!c || sheetKeys(next) !== was || info.touched(['names']) || info.touched(['ai']) || next.sheets.some((s) => info.touched(['sheets', { id: s.id }, 'cells']) || info.touched(['sheets', { id: s.id }, 'pivot']))) {
+        if (c) c.reset(next);
+        else calcRef.current = computeBook(next);
+      }
+      // Sheets that came or went: the open one stays open, and when it was removed the one nearest takes its place.
+      const at = activeAfter(prevIds, open, nextIds);
+      for (const k of [...sels.current.keys()]) if (!nextIds.includes(k)) sels.current.delete(k);
+      if (at !== open) setSi(at);
+      if (prevIds[open] !== nextIds[at]) {
+        setEdit(null);
+        setMore([]);
+        setChartSel(null);
+        setPanel((p) => (p?.kind === 'chart' || p?.kind === 'comments' ? null : p));
+        setPick(null);
+        setFilterMenu(null);
+        setRowCard(null);
+        const s = sels.current.get(nextIds[at]) ?? cellSel(0, 0);
+        selRef.current = s;
+        setSelState(s);
+      } else {
+        // A chart the panel is on, or the one picked, was removed.
+        const sh = next.sheets[at];
+        setChartSel((id) => (id && !sh?.charts?.some((x) => x.id === id) ? null : id));
+        setPanel((p) => (p?.kind === 'chart' && !sh?.charts?.some((x) => x.id === p.id) ? null : p));
+      }
+      setRev((r) => r + 1);
+    });
+  }, [coedit]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Where this browser is, for the others: the open sheet (by id), the range picked and the active cell.
+  useEffect(() => {
+    if (!coedit) return;
+    const id = book?.sheets[sheetIx]?.id;
+    coedit.select(id && !boardOn ? selectionJson(id, rectOf(sel), sel.r, sel.c) : null);
+  }, [coedit, sheetIx, sel, boardOn, book?.sheets[sheetIx]?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // ---- saving -------------------------------------------------------------------------------------------------------------
   const save = async (): Promise<boolean> => {
+    // Live: the page keeps itself; Save only has it kept now.
+    if (coedit) {
+      if (editRef.current && !readOnly) commitEdit(null);
+      if (editRef.current) setEdit(null);
+      return coedit.saveNow();
+    }
     if (!bookRef.current || !onSave || saving || readOnly) return false;
     if (editRef.current) commitEdit(null);
     if (editRef.current) setEdit(null);
@@ -563,7 +666,7 @@ export function SheetEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
   };
   const saveNow = useRef(save);
   saveNow.current = save;
-  if (saveNowRef) saveNowRef.current = () => (dirtyRef.current ? saveNow.current() : Promise.resolve(true));
+  if (saveNowRef) saveNowRef.current = () => (coedit ? coedit.saveNow() : dirtyRef.current ? saveNow.current() : Promise.resolve(true));
 
   const discard = async () => {
     if (!(await confirm({ title: 'Discard your changes?', body: 'The spreadsheet goes back to how it was saved.', confirm: 'Discard', danger: true }))) return;
@@ -761,7 +864,7 @@ export function SheetEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
   const startEdit = (mode: 'type' | 'edit', text?: string, where: 'cell' | 'bar' = 'cell') => {
     if (readOnly || !sheet) return;
     const t = text ?? inputText(sheet.cells[refName(selRef.current.r, selRef.current.c)]);
-    setEdit({ text: t, mode, where });
+    setEdit({ text: t, mode, where, from: text === undefined ? t : undefined });
     setSuggestAt(0);
     caretRef.current = t.length;
     setCaret(t.length);
@@ -848,6 +951,13 @@ export function SheetEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
     const b = bookRef.current;
     if (readOnly || !b || !sheet) return setEdit(null);
     const s = selRef.current;
+    // Live: nothing was changed in the cell, so what others put in it meanwhile stays.
+    if (coeditRef.current && !all && pickedText === undefined && e.from !== undefined && e.text === e.from) {
+      setEdit(null);
+      if (move) advance(move[0], move[1]);
+      grid.current?.focus();
+      return;
+    }
     // A list cell: what was typed picks the option it starts (or is in), as a dropdown does.
     let text = pickedText ?? (e.text.startsWith('=') ? closeBrackets(e.text) : e.text);
     if (pickedText === undefined && !text.startsWith('=') && text.trim()) {
@@ -1879,6 +1989,7 @@ export function SheetEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
       bookRef.current.ai = aiAnswers.current;
       calcRef.current?.aiChanged();
       aiDirty.current = true;
+      publish();
       setRev((r) => r + 1);
     },
     onForget: (keys) => {
@@ -1889,6 +2000,7 @@ export function SheetEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
       if (Object.keys(next).length) bookRef.current.ai = next;
       else delete bookRef.current.ai;
       calcRef.current?.aiChanged();
+      publish();
       setRev((r) => r + 1);
     },
   });
@@ -2669,7 +2781,16 @@ export function SheetEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
       if (m.si === sheetIx) refs.push({ r1: m.r, c1: m.c, r2: m.r, c2: m.c, color: i === findAt ? '#f29900' : '#fbbc04' });
     }
 
-  const status = stats && stats.count > 1 && (
+  // Live: where the others are on this sheet, which sheets they are on, and how the page is being kept (in the save bar's place).
+  const others = coedit && sheet ? boxesOn(coedit.peers, sheet.id) : [];
+  const tabDots = coedit && sheet ? dotsOn(coedit.peers, sheet.id) : null;
+  const keeping = coedit && (
+    <span translate="no" className="flex items-center gap-1.5 whitespace-nowrap" aria-live="polite" title={coedit.peers.length > 1 ? `${coedit.peers.length} ${tr('people have this open')}` : undefined}>
+      <span aria-hidden className={cx('h-1.5 w-1.5 rounded-full', coedit.status === 'saved' ? 'bg-ok' : coedit.status === 'saving' ? 'bg-accent' : 'bg-warn')} />
+      {coedit.status === 'saved' ? tr('Saved') : coedit.status === 'saving' ? tr('Saving…') : coedit.status === 'offline' ? tr('Offline — changes are kept here') : tr('Read-only')}
+    </span>
+  );
+  const statsNode = stats && stats.count > 1 && (
     <>
       {stats.nums > 0 && (
         <span>
@@ -2693,6 +2814,12 @@ export function SheetEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
           {stats.count}
         </span>
       </span>
+    </>
+  );
+  const status = (keeping || statsNode) && (
+    <>
+      {keeping}
+      {statsNode}
     </>
   );
 
@@ -3098,10 +3225,13 @@ export function SheetEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
             formulas={formulas}
             more={more}
             overlay={
-              sheet.charts?.length || (markAt && mark?.sheet === sheet.id)
+              sheet.charts?.length || (markAt && mark?.sheet === sheet.id) || others.length
                 ? (geo) => (
                     <>
                       {markAt && mark?.sheet === sheet.id && <AgentCell geo={geo} r={markAt.r} c={markAt.c} />}
+                      {others.map((o) => (
+                        <PeerRange key={o.key} geo={geo} box={o} />
+                      ))}
                       {!!sheet.charts?.length && (
                         <ChartLayer
                           book={book}
@@ -3268,6 +3398,7 @@ export function SheetEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
       <SheetTabs
         names={book.sheets.map((s) => s.name)}
         colors={book.sheets.map((s) => s.tabColor)}
+        dots={tabDots ? book.sheets.map((s) => tabDots.get(s.id) ?? []) : undefined}
         hidden={book.sheets.map((s) => !!s.hidden)}
         active={sheetIx}
         readOnly={readOnly}
