@@ -1,4 +1,4 @@
-/* hydor.app: the water behind the hero, the scripted demo, and the small animations. No libraries, no trackers. */
+/* hydor.app: water streams, swells, real-water Liquid UIs, interactive showcases, downloads, tour film and language menu. No libraries, no trackers. */
 (() => {
   'use strict';
 
@@ -11,18 +11,10 @@
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
   const still = () => !motion.matches;
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const icon = (name) => `<svg class="ic"><use href="#i-${name}"/></svg>`;
 
   /* ---------- Languages: the words this script shows come from the page (see website/i18n.mjs) ---------- */
 
-  // The build writes the translations of this page's language into it as a JSON data block; English has none, and
-  // every text then shows as it is written here. T gives a text, TH a text with elements in
-  // it (written <0>like this</0>, the elements their opening tags, and the result is HTML), {name} a value given as
-  // the second argument. What is given to them must be a string in quotes: the build finds the texts by reading this
-  // file (node website/build.mjs --extract).
   const I18N = (() => {
     try {
       return JSON.parse(document.getElementById('hydor-i18n').textContent);
@@ -31,7 +23,6 @@
     }
   })();
   const DICT = I18N.t || {};
-  const LANG = document.documentElement.lang || 'en';
   const fill = (s, vars) => (vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)) : s);
   const T = (s, vars) => fill(DICT[s] ?? s, vars);
   const TH = (s, els = [], vars) =>
@@ -44,147 +35,7 @@
         return m[1] ? `</${/^<([a-z][\w-]*)/i.exec(el)?.[1] || 'span'}>` : el;
       })
       .join('');
-  /** Calls back each time el comes into view (or goes), and tells whether it is on screen now. */
   const watch = (el, cb, opts) => new IntersectionObserver(([e]) => cb(e.isIntersecting), opts).observe(el);
-
-  /* ---------- The water behind the hero (WebGL) ---------- */
-
-  const FRAG = `
-#ifdef GL_FRAGMENT_PRECISION_HIGH
-precision highp float;
-#else
-precision mediump float;
-#endif
-uniform vec2 uR;
-uniform float uT;
-uniform vec2 uM;
-float hash(vec2 p) {
-  p = fract(p * vec2(234.34, 435.345));
-  p += dot(p, p + 34.23);
-  return fract(p.x * p.y);
-}
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-}
-float fbm(vec2 p) {
-  float v = 0.0, a = 0.5;
-  mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
-  for (int i = 0; i < 5; i++) { v += a * noise(p); p = m * p; a *= 0.5; }
-  return v;
-}
-void main() {
-  vec2 uv = gl_FragCoord.xy / uR;
-  vec2 p = (gl_FragCoord.xy - 0.5 * uR) / uR.y;
-  float t = uT * 0.045;
-  vec2 q = vec2(fbm(p * 1.25 + vec2(0.0, t)), fbm(p * 1.25 + vec2(5.2, 1.3) - t));
-  vec2 r = vec2(fbm(p * 1.25 + 2.6 * q + vec2(1.7, 9.2) + 0.7 * t), fbm(p * 1.25 + 2.6 * q + vec2(8.3, 2.8) - 0.6 * t));
-  float f = fbm(p * 1.25 + 2.4 * r);
-  float lines = pow(1.0 - abs(sin(f * 9.0 + t * 3.0)), 14.0);
-  vec3 a = vec3(0.369, 0.918, 0.831);
-  vec3 b = vec3(0.220, 0.741, 0.973);
-  vec3 c = vec3(0.376, 0.647, 0.980);
-  vec3 col = mix(a, b, smoothstep(0.2, 0.8, q.y));
-  col = mix(col, c, smoothstep(0.3, 0.9, r.x));
-  vec2 m = (uM - 0.5 * uR) / uR.y;
-  float halo = exp(-3.5 * length(p - m));
-  float depth = smoothstep(-0.1, 1.0, uv.y);
-  float glow = smoothstep(0.38, 1.0, f) * 0.62 + lines * 0.2 * smoothstep(0.3, 0.75, f) + halo * 0.1;
-  gl_FragColor = vec4(col * glow * (0.3 + 0.7 * depth), 1.0);
-}`;
-
-  function water(canvas) {
-    let gl;
-    try {
-      gl = canvas.getContext('webgl', { antialias: false, depth: false, stencil: false, alpha: false, powerPreference: 'low-power' });
-    } catch {
-      gl = null;
-    }
-    if (!gl) return canvas.remove(), null;
-    const shader = (type, src) => {
-      const s = gl.createShader(type);
-      gl.shaderSource(s, src);
-      gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'shader');
-      return s;
-    };
-    const prog = gl.createProgram();
-    try {
-      gl.attachShader(prog, shader(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.0,1.0);}'));
-      gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAG));
-      gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('link');
-    } catch {
-      return canvas.remove(), null;
-    }
-    gl.useProgram(prog);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const at = gl.getAttribLocation(prog, 'p');
-    gl.enableVertexAttribArray(at);
-    gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-    const uR = gl.getUniformLocation(prog, 'uR');
-    const uT = gl.getUniformLocation(prog, 'uT');
-    const uM = gl.getUniformLocation(prog, 'uM');
-
-    // Half resolution: it is soft light, and it keeps laptops cool.
-    let w = 1;
-    let h = 1;
-    const size = () => {
-      const r = canvas.getBoundingClientRect();
-      const k = Math.min(devicePixelRatio || 1, 2) * 0.5;
-      w = Math.max(1, Math.round(r.width * k));
-      h = Math.max(1, Math.round(r.height * k));
-      canvas.width = w;
-      canvas.height = h;
-      gl.viewport(0, 0, w, h);
-      kick();
-    };
-    let mx = 0.5;
-    let my = 0.3;
-    let tx = mx;
-    let ty = my;
-    addEventListener(
-      'pointermove',
-      (e) => {
-        const r = canvas.getBoundingClientRect();
-        tx = (e.clientX - r.left) / r.width;
-        ty = (e.clientY - r.top) / r.height;
-      },
-      { passive: true },
-    );
-    let onScreen = true;
-    let raf = 0;
-    let last = 0;
-    const t0 = performance.now() - 20000;
-    const frame = (now) => {
-      raf = 0;
-      if (now - last > 15) {
-        last = now;
-        mx += (tx - mx) * 0.05;
-        my += (ty - my) * 0.05;
-        gl.uniform2f(uR, w, h);
-        gl.uniform1f(uT, (still() ? 26000 : now - t0) / 1000);
-        gl.uniform2f(uM, mx * w, (1 - my) * h);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-        canvas.classList.add('on');
-      }
-      if (onScreen && !document.hidden && !still()) raf = requestAnimationFrame(frame);
-    };
-    function kick() {
-      if (!raf) raf = requestAnimationFrame(frame);
-    }
-    new ResizeObserver(size).observe(canvas);
-    watch(canvas, (v) => {
-      onScreen = v;
-      if (v) kick();
-    });
-    document.addEventListener('visibilitychange', kick);
-    motion.addEventListener?.('change', kick);
-    size();
-    return gl;
-  }
 
   /* ---------- Which download to offer ---------- */
 
@@ -194,7 +45,6 @@ void main() {
     x64: `${RELEASE}/Hydor-x64-mac.dmg`,
   };
   const EXE = `${RELEASE}/Hydor-x64-win.exe`;
-  /** The Linux app: the .deb (Ubuntu, Debian) or the AppImage (any other), for x64 or ARM. */
   const LINUX = (kind, arch) => `${RELEASE}/Hydor-${arch}-linux.${kind === 'deb' ? 'deb' : 'AppImage'}`;
 
   function platform() {
@@ -207,14 +57,15 @@ void main() {
     return 'other';
   }
 
-  /** Apple silicon or Intel: Chromium says; elsewhere an Intel or AMD graphics chip gives an Intel Mac away. */
-  async function macArch(gl) {
+  async function macArch() {
     try {
       const v = await navigator.userAgentData?.getHighEntropyValues?.(['architecture']);
       if (v?.architecture === 'x86') return 'x64';
       if (v?.architecture === 'arm') return 'arm';
     } catch {}
     try {
+      const c = document.createElement('canvas');
+      const gl = c.getContext('webgl');
       const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
       const gpu = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl ? gl.getParameter(gl.RENDERER) : '');
       if (/Intel|AMD|Radeon|NVIDIA/i.test(gpu)) return 'x64';
@@ -222,10 +73,6 @@ void main() {
     return 'arm';
   }
 
-  /**
-   * A Linux computer's build: ARM or x64 (Chromium says; the user agent names aarch64), and the .deb where the user
-   * agent names Ubuntu or Debian (Firefox there does), else the AppImage, which runs on any.
-   */
   async function linuxBuild() {
     const ua = navigator.userAgent;
     let arch = /aarch64|arm64|armv8/i.test(ua) ? 'arm64' : 'x64';
@@ -237,55 +84,33 @@ void main() {
     return { arch, kind: /Ubuntu|Debian|Mint|Pop!_OS|elementary/i.test(ua) ? 'deb' : 'appimage' };
   }
 
-  function flash(sel) {
-    const el = $(sel);
-    if (!el) return;
-    el.classList.remove('flash');
-    setTimeout(() => el.classList.add('flash'), 450);
-    setTimeout(() => el.classList.remove('flash'), 2400);
-  }
-
-  async function downloads(gl) {
+  async function downloads() {
     const where = platform();
-    const arch = where === 'mac' ? await macArch(gl) : 'arm';
+    const arch = where === 'mac' ? await macArch() : 'arm';
     const linux = where === 'linux' ? await linuxBuild() : null;
-    const label = { mac: T('Download for Mac'), windows: T('Download for Windows'), linux: T('Download for Linux'), phone: T('Get it for your computer'), other: T('Get Hydor') }[where];
+    const label = {
+      mac: T('Download for Mac'),
+      windows: T('Download for Windows'),
+      linux: T('Download for Linux'),
+      phone: T('Get it for your computer'),
+      other: T('Download Hydor'),
+    }[where];
     const href = { mac: DMG[arch], windows: EXE, linux: linux && LINUX(linux.kind, linux.arch) }[where];
     for (const a of $$('[data-get]')) {
-      $('[data-get-label]', a).textContent = label;
+      const lbl = $('[data-get-label]', a);
+      if (lbl) lbl.textContent = label;
       a.href = href || '#download';
-      if (!href) a.addEventListener('click', () => flash('#get-mac'));
-    }
-    const note = $('[data-get-note]');
-    if (note) {
-      const other = linux && (linux.kind === 'deb' ? 'appimage' : 'deb');
-      const notes = {
-        windows: TH('Free and open source · Windows 10 or 11, with <0>Git for Windows</0> · <1>Mac</1> · <2>Linux</2>', ['<a href="https://git-scm.com/download/win">', '<a href="#get-mac">', '<a href="#get-linux">']),
-        linux:
-          linux &&
-          TH(
-            'Free and open source · {build}, {arch} · <0>{other}</0> · <1>Linux server</1>',
-            [`<a href="${LINUX(other, linux.arch)}">`, '<a href="#get-server">'],
-            { build: linux.kind === 'deb' ? T('The .deb, for Ubuntu and Debian') : T('The AppImage, for any Linux'), arch: linux.arch === 'arm64' ? 'ARM' : 'x64', other: other === 'deb' ? '.deb' : 'AppImage' },
-          ),
-        phone: TH('Free and open source · It runs on a computer, and you use it from your phone'),
-      };
-      if (where === 'mac' && arch === 'x64')
-        note.innerHTML = TH('Free and open source · macOS 12 or newer, Intel · <0>Apple silicon</0> · <1>Windows and Linux</1>', [`<a href="${DMG.arm}">`, '<a href="#download">']);
-      else if (notes[where]) note.innerHTML = notes[where];
     }
     if (where === 'mac' && arch === 'x64') {
-      // The Intel button first and filled in on the Mac card.
       const arm = $('[data-mac="arm"]');
       const x64 = $('[data-mac="x64"]');
       if (arm && x64) {
-        arm.classList.replace('btn-primary', 'btn-ghost');
-        x64.classList.replace('btn-ghost', 'btn-primary');
+        arm.classList.add('o');
+        x64.classList.remove('o');
         x64.parentNode.insertBefore(x64, arm);
       }
     }
     if (linux) {
-      // The Linux card: this computer's processor, and its kind of build first and filled in.
       const deb = $('[data-linux="deb"]');
       const img = $('[data-linux="appimage"]');
       const fine = $('[data-linux-note]');
@@ -293,13 +118,17 @@ void main() {
         deb.href = LINUX('deb', linux.arch);
         img.href = LINUX('appimage', linux.arch);
         if (linux.kind === 'appimage') {
-          deb.classList.replace('btn-primary', 'btn-ghost');
-          img.classList.replace('btn-ghost', 'btn-primary');
+          deb.classList.add('o');
+          img.classList.remove('o');
           img.parentNode.insertBefore(img, deb);
         }
       }
-      if (fine && linux.arch === 'arm64')
-        fine.innerHTML = TH('ARM. For x64: <0>.deb</0> · <1>AppImage</1>. A system from 2022 or later: Ubuntu 22.04, Debian 12, Fedora 36.', [`<a href="${LINUX('deb', 'x64')}">`, `<a href="${LINUX('appimage', 'x64')}">`]);
+      if (fine && linux.arch === 'arm64') {
+        fine.innerHTML = TH('ARM · x64: <0>.deb</0> · <1>AppImage</1>', [
+          `<a href="${LINUX('deb', 'x64')}">`,
+          `<a href="${LINUX('appimage', 'x64')}">`,
+        ]);
+      }
     }
   }
 
@@ -313,620 +142,1254 @@ void main() {
     onScroll();
     const btn = $('[data-menu]');
     const sheet = $('#nav-sheet');
-    const set = (open) => {
-      btn.setAttribute('aria-expanded', String(open));
-      sheet.hidden = !open;
-      nav.classList.toggle('menu-open', open);
-    };
-    btn.addEventListener('click', () => set(btn.getAttribute('aria-expanded') !== 'true'));
-    sheet.addEventListener('click', (e) => e.target.closest('a') && set(false));
-    addEventListener('keydown', (e) => e.key === 'Escape' && set(false));
-    // The wordmark in the bar comes in once the big one at the top of the page has gone by.
-    const mark = $('[data-hero-mark]');
-    if (mark) watch(mark, (v) => nav.classList.toggle('show-brand', !v), { rootMargin: `-${64}px 0px 0px 0px` });
-    else nav.classList.add('show-brand');
-  }
-
-  /* ---------- Things that come in as you scroll ---------- */
-
-  function reveals() {
-    const io = new IntersectionObserver(
-      (es) => {
-        for (const e of es) {
-          if (!e.isIntersecting) continue;
-          e.target.classList.add('in');
-          io.unobserve(e.target);
-        }
-      },
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
-    );
-    $$('.reveal, [data-fill-on-view]').forEach((el) => io.observe(el));
-  }
-
-  /* ---------- The app's window in the hero: tilted back, flattening as you scroll ---------- */
-
-  function stage() {
-    const el = $('[data-tilt]');
-    if (!el || still()) return;
-    let raf = 0;
-    const apply = () => {
-      raf = 0;
-      const r = el.getBoundingClientRect();
-      const sp = clamp((innerHeight * 0.85 - r.top) / (innerHeight * 0.6));
-      el.style.setProperty('--rx', `${((1 - sp) * 12).toFixed(2)}deg`);
-      el.style.setProperty('--s', (0.96 + sp * 0.04).toFixed(3));
-    };
-    const queue = () => raf || (raf = requestAnimationFrame(apply));
-    addEventListener('scroll', queue, { passive: true });
-    addEventListener('resize', queue);
-    apply();
-  }
-
-  /* ---------- The scripted demo ---------- */
-
-  const DIFF = [
-    [' ', 'export function total(items: Item[], discount = 0) {'],
-    ['-', '  const lines = items.map((i) => round(i.price * (1 + TAX)));'],
-    ['-', '  const subtotal = sum(lines);'],
-    ['-', '  return subtotal - discount;'],
-    ['+', '  const net = sum(items.map((i) => i.price)) - discount;'],
-    ['+', '  return round(net * (1 + TAX));'],
-    [' ', '}'],
-  ];
-
-  // The words of each scenario: T for plain text, TH for text with elements in it (shown as HTML).
-  const SCENARIOS = {
-    bug: {
-      title: T('Fix the checkout tests'),
-      meta: '~/code/shop-api · main · Opus 5.5',
-      chip: T('Coder · Opus 5.5 · High'),
-      steps: [
-        ['user', T("The checkout tests fail since yesterday's change. Find out why and fix it.")],
-        ['say', TH("I'll run the checkout tests first to see what fails.")],
-        ['tool', 'terminal', TH('Ran 1 command, read 1 file'), '2.4 s', 1300],
-        ['say', TH("Two problems in <0>total()</0>: tax is added to each line before the discount, and every line is rounded on its own. I'll apply the discount first and round once, at the end.", ['<code>'])],
-        ['diff', 'src/checkout/total.ts', 2, 3, DIFF],
-        ['say', TH('Running the whole suite to make sure nothing else broke.')],
-        ['approve', T('Run a command'), T('Run the whole test suite'), '<span class="k">npm</span> <span class="v">test</span>', T('Always allow npm test')],
-        ['tool', 'terminal', TH('Ran the whole test suite <0>npm test</0>', ['<code>']), T('48 passed'), 1900, 'ok'],
-        ['say', TH('<0>Fixed.</0> The discount now comes off before tax, and the total is rounded once. Both checkout tests pass, and so do the other 46.', ['<b>'])],
-        ['done'],
-      ],
-    },
-    research: {
-      title: T('Find the best e-bike for a hilly commute'),
-      meta: '~/Hydor/Tasks/2026-11-04-e-bikes · Opus 5.5',
-      chip: T('Researcher · Opus 5.5'),
-      steps: [
-        ['user', T('Find the best e-bike under $2,000 for my hilly commute: 9 km each way, with two steep hills.')],
-        ['say', TH("I'll look for recent reviews of commuter e-bikes that climb well, then compare the best few.")],
-        ['search', T('“best commuter e-bike under $2,000 for steep hills”'), T('5 results')],
-        ['tool', 'book', TH('Read <0>Velora Ridge E5 review</0>', ['<span class="t-name">']), '6.3 s', 1100],
-        ['tool', 'book', TH('Read <0>The best electric bikes for hills, tested</0>', ['<span class="t-name">']), '6.6 s', 1100],
-        ['file', 'e-bikes-compared.xlsx', T('Excel workbook · 17.6 KB'), T('Five e-bikes side by side: price, motor, battery and how each did on the test climb')],
-        ['say', TH("<0>The Velora Ridge E5 ($1,890) is the best fit for your commute.</0> Its mid-drive motor uses the bike's gears, so it keeps its pull on steep hills, where hub-motor bikes slow down.", ['<b>'])],
-        [
-          'table',
-          ['', T('Price'), T('Motor'), T('On a 12% climb')],
-          [
-            ['Velora Ridge E5', '$1,890', T('85 Nm mid-drive'), '17–18 km/h'],
-            ['Urbana Climb 2', '$1,749', T('75 Nm mid-drive'), '15 km/h'],
-            ['Commuter Pro 3', '$1,599', T('50 Nm hub'), '11 km/h'],
-          ],
-        ],
-        [
-          'sources',
-          [
-            [T('Velora Ridge E5 review'), '#6fd39a'],
-            [T('The best electric bikes for hills, tested'), '#f2b468'],
-            [T('Mid-drive or hub motor?'), '#8aa8ff'],
-          ],
-        ],
-        ['done'],
-      ],
-    },
-    trip: {
-      title: T('Plan 4 days in Lisbon'),
-      meta: '~/Hydor/Tasks/2026-11-04-lisbon-in-may · Opus 5.5',
-      chip: T('General · Opus 5.5 · High'),
-      steps: [
-        ['user', T('Plan 4 days in Lisbon, 11 to 14 May: two adults, mid-range hotels, lots of walking.')],
-        ['say', TH('Your Trip planner app does just this. I\'ll run it with your dates.')],
-        ['app', T('Trip planner'), T('Lisbon · 11–14 May · 2 adults')],
-        ['tool', 'globe', TH('Checked opening hours, events and travel times'), '41 s', 1300],
-        ['trip'],
-        ['say', TH('Here is your plan, checked against your dates. <0>Book the Sintra train and the Pena Palace tickets ahead</0>: May is busy.', ['<b>'])],
-        ['done'],
-      ],
-    },
-  };
-
-  const TRIP = () => `
-    <div class="d-trip-tabs"><span>${esc(T('Your trip'))}</span><span>${esc(T('Day by day'))}</span><span class="on">${esc(T('Map'))}</span><span>${esc(T('Book ahead'))}</span><span>${esc(T('Budget'))}</span></div>
-    <div class="d-trip-body">
-      <svg class="d-map" viewBox="0 0 320 200" role="img" aria-label="${esc(T("A map of Lisbon with each day's area"))}">
-        <defs><pattern id="streets" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(8)"><path d="M22 0H0V22" fill="none" stroke="rgba(255,255,255,.05)"/></pattern></defs>
-        <rect width="320" height="200" fill="url(#streets)"/>
-        <ellipse cx="128" cy="42" rx="30" ry="15" fill="rgba(74,222,128,.13)"/>
-        <ellipse cx="248" cy="40" rx="24" ry="11" fill="rgba(74,222,128,.13)"/>
-        <ellipse cx="148" cy="112" rx="20" ry="11" fill="rgba(74,222,128,.1)"/>
-        <path d="M0 168C70 156 130 176 200 160S290 150 320 154V200H0Z" fill="#0f2a40"/>
-        <text x="276" y="186" fill="rgba(255,255,255,.35)" font-size="10" font-style="italic">${esc(T('Tagus'))}</text>
-        <path class="route" d="M232 112C190 120 140 132 92 146C64 120 50 84 46 46"/>
-        <g class="pin"><circle cx="232" cy="112" r="10" fill="#8aa8ff"/><text x="232" y="116" text-anchor="middle" font-size="11" font-weight="700" fill="#0b1226">1</text><text x="248" y="116" font-size="11" fill="#e9edf5">${esc(T('Alfama'))}</text></g>
-        <g class="pin"><circle cx="92" cy="146" r="10" fill="#8aa8ff"/><text x="92" y="150" text-anchor="middle" font-size="11" font-weight="700" fill="#0b1226">2</text><text x="108" y="150" font-size="11" fill="#e9edf5">${esc(T('Belém'))}</text></g>
-        <g class="pin"><circle cx="46" cy="46" r="10" fill="#8aa8ff"/><text x="46" y="50" text-anchor="middle" font-size="11" font-weight="700" fill="#0b1226">3</text><text x="62" y="50" font-size="11" fill="#e9edf5">${esc(T('Sintra'))}</text></g>
-        <g class="pin"><circle cx="214" cy="78" r="10" fill="#8aa8ff"/><text x="214" y="82" text-anchor="middle" font-size="11" font-weight="700" fill="#0b1226">4</text><text x="230" y="82" font-size="11" fill="#e9edf5">${esc(T('Graça'))}</text></g>
-      </svg>
-      <ol class="d-days">
-        <li><i>1</i><span><b>${esc(T('Tuesday 11 May'))}</b>${esc(T('Alfama and the castle'))}</span></li>
-        <li><i>2</i><span><b>${esc(T('Wednesday 12 May'))}</b>${esc(T('Belém by the river'))}</span></li>
-        <li><i>3</i><span><b>${esc(T('Thursday 13 May'))}</b>${esc(T('A day in Sintra'))}</span></li>
-        <li><i>4</i><span><b>${esc(T('Friday 14 May'))}</b>${esc(T('Viewpoints and fado'))}</span></li>
-      </ol>
-    </div>`;
-
-  function demo() {
-    const root = $('[data-demo]');
-    if (!root) return;
-    const tabs = $$('[data-scenario]', root);
-    const panel = $('#demo-panel');
-    const win = $('.demo-window', root);
-    const body = $('[data-demo-body]', root);
-    const typed = $('[data-demo-typed]', root);
-    const placeholder = typed.innerHTML;
-    const send = $('.demo-send', root);
-    const title = $('[data-demo-title]', root);
-    const meta = $('[data-demo-meta]', root);
-    const status = $('[data-demo-status]', root);
-    const chip = $('[data-demo-assistant]', root);
-    const feed = document.createElement('div');
-    feed.className = 'demo-feed';
-    body.append(feed);
-    const cursor = document.createElement('div');
-    cursor.className = 'demo-cursor';
-    cursor.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 2.5 19.5 12l-6.6 1.4L9.6 20z"/></svg>';
-    win.append(cursor);
-
-    // The newest line stays in view: the feed slides up as it grows, like a chat.
-    const follow = () => {
-      const over = feed.offsetHeight - body.clientHeight;
-      feed.style.transform = over > 0 ? `translateY(${-over}px)` : '';
-    };
-    new ResizeObserver(follow).observe(feed);
-
-    const CANCEL = {};
-    let run = 0;
-    let inView = false;
-    let started = false;
-    const wait = async (id, ms) => {
-      if (id !== run) throw CANCEL;
-      if (!still()) await sleep(ms);
-      if (id !== run) throw CANCEL;
-    };
-    const setStatus = (state) => {
-      status.dataset.state = state;
-      status.textContent = { working: T('Working'), needs: T('Needs you'), ready: T('Ready') }[state];
-    };
-    const add = (cls, html) => {
-      const el = document.createElement('div');
-      el.className = `d-item ${cls}`;
-      el.innerHTML = html;
-      feed.append(el);
-      return el;
-    };
-
-    // Japanese and Chinese have no spaces to stream by: their words (or, without Intl.Segmenter, pairs of characters).
-    const CJK = /^(ja|zh)/.test(LANG);
-    const segmenter = CJK && typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(LANG, { granularity: 'word' }) : null;
-    const pieces = (part) => (segmenter ? Array.from(segmenter.segment(part), (x) => x.segment) : CJK ? part.match(/[\s\S]{1,2}/g) : [part]);
-
-    /** Shows a reply word by word (a code span as one word), as it streams in the app. */
-    const words = (el) => {
-      const out = [];
-      const walk = (node) => {
-        for (const child of Array.from(node.childNodes)) {
-          if (child.nodeType === 3) {
-            const frag = document.createDocumentFragment();
-            for (const part of child.textContent.split(/(\s+)/)) {
-              if (!part) continue;
-              if (/^\s+$/.test(part)) frag.append(part);
-              else
-                for (const piece of pieces(part)) {
-                  const s = document.createElement('span');
-                  s.className = 'w';
-                  s.textContent = piece;
-                  frag.append(s);
-                  out.push(s);
-                }
-            }
-            child.replaceWith(frag);
-          } else if (child.nodeName === 'CODE') {
-            child.classList.add('w');
-            out.push(child);
-          } else if (child.nodeType === 1) walk(child);
-        }
+    if (btn && sheet) {
+      const set = (open) => {
+        btn.setAttribute('aria-expanded', String(open));
+        sheet.hidden = !open;
+        nav.classList.toggle('menu-open', open);
       };
-      walk(el);
-      return out;
-    };
-
-    async function stream(id, el) {
-      for (const w of words(el)) {
-        w.classList.add('on');
-        await wait(id, 24);
-      }
+      btn.addEventListener('click', () => set(btn.getAttribute('aria-expanded') !== 'true'));
+      sheet.addEventListener('click', (e) => e.target.closest('a') && set(false));
+      addEventListener('keydown', (e) => e.key === 'Escape' && set(false));
     }
+    nav.classList.add('show-brand');
+  }
 
-    async function type(id, text) {
-      typed.textContent = '';
-      const span = document.createElement('span');
-      const caret = document.createElement('i');
-      caret.className = 'caret';
-      typed.append(span, caret);
-      if (still()) span.textContent = text;
-      else
-        for (let i = 1; i <= text.length; i++) {
-          span.textContent = text.slice(0, i);
-          await wait(id, 11 + Math.random() * 16);
-        }
-      await wait(id, 380);
-      send.classList.add('press');
-      await wait(id, 160);
-      send.classList.remove('press');
-      typed.innerHTML = placeholder;
+  /* ---------- Ocean swells (hero, memory pool, footer) ---------- */
+
+  function waterSwell(cv, end, tops, amp) {
+    if (!cv) return;
+    const g = cv.getContext('2d');
+    if (!g) return;
+    let W = 0;
+    let H = 0;
+    let on = true;
+    let raf = 0;
+    const L = [
+      ['#1784bd', 0.3, 1, 0.55],
+      ['#126fa5', 0.45, 1.4, -0.75],
+      ['#0e5d8c', 0.7, 1.9, 0.95],
+      [0, 1, 2.5, -1.2],
+    ];
+    function rs() {
+      const d = Math.min(2, devicePixelRatio || 1);
+      W = cv.clientWidth;
+      H = cv.clientHeight;
+      if (!W || !H) return;
+      cv.width = W * d;
+      cv.height = H * d;
+      g.setTransform(d, 0, 0, d, 0, 0);
+      kick();
     }
-
-    async function point(id, target) {
-      if (still()) return;
-      const wr = win.getBoundingClientRect();
-      const tr = target.getBoundingClientRect();
-      if (!cursor.classList.contains('show')) {
-        cursor.classList.add('instant');
-        cursor.style.left = `${wr.width * 0.72}px`;
-        cursor.style.top = `${wr.height - 30}px`;
-        void cursor.offsetWidth;
-        cursor.classList.remove('instant');
-        cursor.classList.add('show');
-        await wait(id, 60);
-      }
-      cursor.style.left = `${tr.left - wr.left + tr.width * 0.42}px`;
-      cursor.style.top = `${tr.top - wr.top + tr.height * 0.5}px`;
-      await wait(id, 950);
-      cursor.classList.add('click');
-      await wait(id, 140);
-      cursor.classList.remove('click');
-    }
-
-    async function step(id, [kind, ...a]) {
-      if (kind === 'user') {
-        await type(id, a[0]);
-        add('d-user', esc(a[0]));
-        setStatus('working');
-        await wait(id, 800);
-      } else if (kind === 'say') {
-        const el = add('d-say', a[0]);
-        await stream(id, el);
-        await wait(id, 500);
-      } else if (kind === 'tool' || kind === 'search' || kind === 'app') {
-        const [ic, label, done, ms, cls] =
-          kind === 'search'
-            ? ['globe', `<span>${esc(T('Searched the web'))}</span><span class="t-name q">${esc(a[0])}</span>`, a[1], 1400]
-            : kind === 'app'
-              ? ['apps', `<span>${esc(T('Ran'))}</span><span class="t-name">${esc(a[0])}</span><span class="d-app-args">${esc(a[1])}</span>`, T('Done'), 1700]
-              : [a[0], `<span class="t-name">${a[1]}</span>`, a[2], a[3], a[4]];
-        const el = add(kind === 'app' ? 'd-app' : 'd-tool', `${icon(ic)}${label}<span class="t-meta"><i class="spin"></i></span>`);
-        await wait(id, ms || 1100);
-        $('.t-meta', el).textContent = done;
-        if (cls) el.classList.add(cls);
-        await wait(id, 320);
-      } else if (kind === 'diff') {
-        const [file, plus, minus, lines] = a;
-        const el = add(
-          'd-diff',
-          `<div class="d-diff-head">${icon('sheet')}<span>${esc(T('Edited'))}</span><span class="t-name">${file}</span><span class="t-meta"><b class="add">+${plus}</b><b class="del">−${minus}</b></span></div>` +
-            `<pre>${lines.map(([k, t]) => `<span class="l pre${k === '+' ? ' a' : k === '-' ? ' d' : ''}">${esc(t)}</span>`).join('')}</pre>`,
-        );
-        for (const l of $$('.l', el)) {
-          l.classList.remove('pre');
-          await wait(id, 110);
+    function draw(ms) {
+      raf = 0;
+      if (!W || !H) return;
+      const t = still() ? 4.2 : ms / 1000;
+      g.clearRect(0, 0, W, H);
+      L.forEach((l, i) => {
+        const y0 = H * tops[i];
+        const A = amp * (1 - i * 0.14);
+        const k = l[2] * 0.0052;
+        const pts = [];
+        for (let x = 0; x <= W + 8; x += 8) {
+          pts.push(y0 + A * (Math.sin(x * k + t * l[3] + i * 2) + 0.5 * Math.sin(x * k * 2.3 - t * l[3] * 1.4 + i) + 0.22 * Math.sin(x * k * 4.7 + t * 1.9 + i * 3)));
         }
-        await wait(id, 600);
-      } else if (kind === 'approve') {
-        setStatus('needs');
-        const el = add(
-          'd-approve',
-          `<div class="d-approve-head">${icon('shield')}${esc(a[0])}<span>${esc(T('waiting {n} s', { n: 0 }))}</span></div>` +
-            `<pre><span class="c"># ${esc(a[1])}</span>\n${a[2]}</pre>` +
-            `<div class="d-btns"><span class="d-btn allow">${esc(T('Allow'))}</span><span class="d-btn">${esc(a[3])}</span><span class="d-btn deny">${esc(T('Deny…'))}</span></div>`,
-        );
-        const clock = $('.d-approve-head span', el);
-        let secs = 0;
-        const tick = setInterval(() => (clock.textContent = T('waiting {n} s', { n: ++secs })), 1000);
-        try {
-          await wait(id, 1700);
-          const allow = $('.allow', el);
-          await point(id, allow);
-          allow.classList.add('press');
-          await wait(id, 220);
-        } finally {
-          clearInterval(tick);
-          cursor.classList.remove('show');
+        g.beginPath();
+        g.moveTo(0, H);
+        pts.forEach((y, j) => g.lineTo(j * 8, y));
+        g.lineTo(W, H);
+        g.closePath();
+        if (i === 3) {
+          const gr = g.createLinearGradient(0, y0 - A * 2, 0, H);
+          gr.addColorStop(0, 'rgba(15,98,146,.78)');
+          gr.addColorStop(0.7, end);
+          gr.addColorStop(1, end);
+          g.fillStyle = gr;
+          g.globalAlpha = 1;
+        } else {
+          g.fillStyle = l[0];
+          g.globalAlpha = l[1];
         }
-        el.classList.add('gone');
-        await wait(id, 320);
-        el.remove();
-        setStatus('working');
-      } else if (kind === 'file') {
-        add('d-file', `<span class="d-file-ic">${icon('sheet')}</span><div><b>${esc(a[0])}</b><span>${esc(a[1])}</span><p>${esc(a[2])}</p></div><span class="open">${esc(T('Open'))}</span>`);
-        await wait(id, 800);
-      } else if (kind === 'table') {
-        const [head, rows] = a;
-        const el = add(
-          'd-table',
-          `<table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows
-            .map((r, i) => `<tr class="pre${i === 0 ? ' win' : ''}">${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`)
-            .join('')}</tbody></table>`,
-        );
-        for (const tr of $$('tbody tr', el)) {
-          tr.classList.remove('pre');
-          await wait(id, 170);
-        }
-        await wait(id, 400);
-      } else if (kind === 'sources') {
-        add('d-sources', `<span>${esc(T('Sources'))}</span>${a[0].map(([t, c], i) => `<span class="d-src"><i style="--c: ${c}"></i><b>${i + 1}</b>${esc(t)}</span>`).join('')}`);
-        await wait(id, 600);
-      } else if (kind === 'trip') {
-        const el = add('d-trip', TRIP());
-        await wait(id, 120);
-        el.classList.add('draw');
-        await wait(id, 2600);
-      } else if (kind === 'done') setStatus('ready');
-    }
-
-    async function play(name, { auto = true } = {}) {
-      const id = ++run;
-      const sc = SCENARIOS[name];
-      for (const t of tabs) {
-        const on = t.dataset.scenario === name;
-        t.setAttribute('aria-selected', String(on));
-        t.tabIndex = on ? 0 : -1;
-        t.style.setProperty('--p', '0');
-      }
-      panel.setAttribute('aria-labelledby', `tab-${name}`);
-      const tab = tabs.find((t) => t.dataset.scenario === name);
-      feed.textContent = '';
-      feed.style.transform = '';
-      cursor.classList.remove('show');
-      typed.innerHTML = placeholder;
-      title.textContent = sc.title;
-      meta.textContent = sc.meta;
-      chip.textContent = sc.chip;
-      setStatus('ready');
-      try {
-        await wait(id, 500);
-        for (let i = 0; i < sc.steps.length; i++) {
-          await step(id, sc.steps[i]);
-          tab.style.setProperty('--p', String((i + 1) / sc.steps.length));
-        }
-        if (still() || !auto) return;
-        await wait(id, 6500);
-        while (!inView || document.hidden) await wait(id, 500);
-        const order = Object.keys(SCENARIOS);
-        play(order[(order.indexOf(name) + 1) % order.length]);
-      } catch (e) {
-        if (e !== CANCEL) throw e;
-      }
-    }
-
-    tabs.forEach((t, i) => {
-      t.addEventListener('click', () => {
-        started = true;
-        play(t.dataset.scenario);
+        g.fill();
+        g.beginPath();
+        pts.forEach((y, j) => (j ? g.lineTo(j * 8, y) : g.moveTo(0, y)));
+        g.globalAlpha = i === 3 ? 0.95 : 0.3;
+        g.strokeStyle = '#c8eeff';
+        g.lineWidth = i === 3 ? 1.5 : 1;
+        g.shadowColor = '#7dd3fc';
+        g.shadowBlur = i === 3 ? 16 : 0;
+        g.stroke();
+        g.shadowBlur = 0;
       });
-      t.addEventListener('keydown', (e) => {
-        const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-        if (!d) return;
-        e.preventDefault();
-        const next = tabs[(i + d + tabs.length) % tabs.length];
-        next.focus();
-        next.click();
-      });
+      g.globalAlpha = 1;
+      if (on && !document.hidden && !still()) raf = requestAnimationFrame(draw);
+    }
+    function kick() {
+      if (!raf) raf = requestAnimationFrame(draw);
+    }
+    watch(cv, (v) => {
+      on = v;
+      if (v) kick();
     });
-    watch(
-      win,
-      (v) => {
-        inView = v;
-        if (v && !started) {
-          started = true;
-          play('bug');
-        }
-      },
-      { threshold: 0.35 },
-    );
+    new ResizeObserver(rs).observe(cv);
+    document.addEventListener('visibilitychange', kick);
+    motion.addEventListener?.('change', kick);
+    rs();
   }
 
-  /* ---------- Memory, found by what it means: a question with none of a note's words still finds it ---------- */
+  /* ---------- Hero streams: braided strands of light from each agent/model into Hydor ---------- */
 
-  function memory() {
-    const mem = $('[data-mem]');
-    if (mem) {
-      const q = $('[data-mem-q]', mem);
-      const notes = $$('li', mem);
-      const asks = [
-        [T('what should I cook tonight?'), 'food'],
-        [T('how do we take card payments?'), 'work'],
-        [T('taxi or on foot to the castle?'), 'trip'],
-        [T('which e-bike should I get?'), 'style'],
-      ];
-      const hit = (k) => notes.forEach((n) => n.classList.toggle('hit', n.dataset.k === k));
-      if (still()) {
-        q.textContent = asks[0][0];
-        hit(asks[0][1]);
-      } else {
-        let on = false;
-        watch(mem, (v) => (on = v));
-        (async () => {
-          for (let k = 0; ; k++) {
-            while (!on || document.hidden) await sleep(400);
-            const [text, key] = asks[k % asks.length];
-            hit('');
-            for (let i = 1; i <= text.length; i++) {
-              q.textContent = text.slice(0, i);
-              await sleep(40 + Math.random() * 45);
-            }
-            await sleep(380);
-            hit(key);
-            await sleep(2800);
-            for (let i = text.length; i >= 0; i -= 2) {
-              q.textContent = text.slice(0, i);
-              await sleep(12);
-            }
-          }
-        })();
-      }
-    }
-  }
-
-  /* ---------- Words as you type: the rest of the word in grey, the next one dimmer, and Tab takes them ---------- */
-
-  function suggest() {
-    const box = $('[data-sug]');
-    if (!box) return;
-    const typed = $('[data-sg-typed]', box);
-    const g1 = $('[data-sg-g1]', box);
-    const g2 = $('[data-sg-g2]', box);
-    const tab = $('[data-sg-tab]', box);
-    const lines = [T('Draft a reply to Maria about the budget review and keep it short'), T('Summarize the last three meetings and list what is still open')];
-    // Where the grey words show in a line: after the first letters of a word, with the rest of it and the next word.
-    const stops = (s) => {
-      const out = [];
-      let end = 0;
-      if (/\s/.test(s)) {
-        const words = Array.from(s.matchAll(/\S+/g));
-        for (const f of [0.3, 0.65]) {
-          const i = words.findIndex((w, j) => j >= Math.round(words.length * f) && w[0].length >= 4 && j < words.length - 1);
-          if (i < 0) continue;
-          const [w, next] = [words[i], words[i + 1]];
-          const at = w.index + Math.ceil(w[0].length / 2);
-          if (at <= end) continue;
-          out.push({ at, g1: s.slice(at, w.index + w[0].length), g2: s.slice(w.index + w[0].length, next.index + next[0].length) });
-          end = next.index + next[0].length;
-        }
-      } else {
-        for (const f of [0.25, 0.6]) {
-          const at = Math.floor(s.length * f);
-          if (at <= end) continue;
-          out.push({ at, g1: s.slice(at, at + 2), g2: s.slice(at + 2, at + 4) });
-          end = at + 4;
-        }
-      }
-      return out;
+  function heroStreams() {
+    const st = $('#hw-stage');
+    const cv = $('#hw-cs');
+    const win = $('#hw-pool');
+    if (!st || !cv || !win) return;
+    const g = cv.getContext('2d');
+    if (!g) return;
+    const all = $$('.hw-ag', st);
+    const notesMap = {
+      'prefers short answers': T('prefers short answers'),
+      'tests run with pnpm': T('tests run with pnpm'),
+      'reviewer is Dana': T('reviewer is Dana'),
+      'never deploy on Fridays': T('never deploy on Fridays'),
+      'thesis due in March': T('thesis due in March'),
+      'writes British English': T('writes British English'),
     };
-    if (still()) {
-      const s = lines[0];
-      const [st] = stops(s);
-      typed.textContent = s.slice(0, st.at);
-      g1.textContent = st.g1;
-      g2.textContent = st.g2;
-      return;
+    let W = 0;
+    let H = 0;
+    let V = false;
+    let S = [];
+    let P = [];
+    let N = [];
+    let M = [-999, -999];
+    let NS = 12;
+    let on = true;
+    let raf = 0;
+
+    function lay() {
+      const q = cv.getBoundingClientRect();
+      if (!q.width || !q.height) return;
+      const D = Math.min(2, devicePixelRatio || 1);
+      W = q.width;
+      H = q.height;
+      cv.width = W * D;
+      cv.height = H * D;
+      g.setTransform(D, 0, 0, D, 0, 0);
+      V = W < 760;
+      NS = V ? 7 : 12;
+      const w = win.getBoundingClientRect();
+      const wl = w.left - q.left;
+      const wt = w.top - q.top;
+      const ags = all.filter((a) => a.offsetParent);
+      S = ags.map((a, i) => {
+        const b = a.getBoundingClientRect();
+        const left = b.left + b.width / 2 < q.left + W / 2;
+        const col = getComputedStyle(a).getPropertyValue('--k').trim();
+        let p0, p3, c1, c2;
+        if (V) {
+          const x = b.left - q.left + b.width / 2;
+          p0 = [x, b.bottom - q.top];
+          p3 = [Math.min(wl + w.width - 40, Math.max(wl + 40, x)), wt + 8];
+          const my = (p0[1] + p3[1]) / 2;
+          c1 = [p0[0], my];
+          c2 = [p3[0], my];
+        } else {
+          p0 = [left ? b.right - q.left : b.left - q.left, b.top - q.top + b.height / 2];
+          p3 = [left ? wl + 8 : wl + w.width - 8, wt + w.height * (0.2 + 0.2 * (i % 3))];
+          const mx = (p0[0] + p3[0]) / 2;
+          c1 = [mx, p0[1]];
+          c2 = [mx, p3[1]];
+        }
+        return { p0, c1, c2, p3, col, note: notesMap[a.dataset.n] || a.dataset.n || '', ph: i * 1.3 };
+      });
+      P = [];
+      S.forEach((_, i) => {
+        for (let k = 0; k < (V ? 5 : 9); k++) P.push({ s: i, t: Math.random(), j: (Math.random() * NS) | 0, v: (V ? 0.006 : 0.0035) + Math.random() * 0.003 });
+      });
+      N = S.map((_, i) => ({ s: i, t: -i * 0.33 }));
+      kick();
     }
+
+    if (!still()) {
+      all
+        .filter((a) => a.dataset.alt)
+        .forEach((a, j) => {
+          const names = a.dataset.alt.split('|');
+          const b = a.firstElementChild;
+          let k = 0;
+          setTimeout(
+            () =>
+              setInterval(() => {
+                if (!on || document.hidden || still()) return;
+                b.style.opacity = '0';
+                setTimeout(() => {
+                  k = (k + 1) % names.length;
+                  b.textContent = names[k];
+                  b.style.opacity = '1';
+                }, 400);
+              }, 3200),
+            j * 900,
+          );
+        });
+    }
+
+    const bz = (s, t) => {
+      const u = 1 - t;
+      const a = u * u * u;
+      const b = 3 * u * u * t;
+      const c = 3 * u * t * t;
+      const d = t * t * t;
+      return [a * s.p0[0] + b * s.c1[0] + c * s.c2[0] + d * s.p3[0], a * s.p0[1] + b * s.c1[1] + c * s.c2[1] + d * s.p3[1]];
+    };
+    const nrm = (s, t) => {
+      const a = bz(s, Math.max(0, t - 0.01));
+      const b = bz(s, Math.min(1, t + 0.01));
+      const dx = b[0] - a[0];
+      const dy = b[1] - a[1];
+      const l = Math.hypot(dx, dy) || 1;
+      return [-dy / l, dx / l];
+    };
+    const off = (s, j, t, T) => (((j + 0.5) / NS) * 2 - 1) * 0.5 + 0.5 * Math.sin(t * 6.5 - T * 1.4 + j * 1.9 + s.ph);
+    function pt(s, t, o) {
+      const p = bz(s, t);
+      const n = nrm(s, t);
+      const wd = (V ? 10 : 20) * (1 - t * 0.72) + 3;
+      let x = p[0] + n[0] * o * wd;
+      let y = p[1] + n[1] * o * wd;
+      const mx = x - M[0];
+      const my = y - M[1];
+      const d = Math.hypot(mx, my);
+      if (d < 110) {
+        const f = (1 - d / 110) * 34;
+        x += (mx / (d || 1)) * f;
+        y += (my / (d || 1)) * f;
+      }
+      return [x, y];
+    }
+
+    function draw(ms) {
+      raf = 0;
+      if (!W || !H) return;
+      const T = still() ? 1.5 : ms / 1000;
+      g.clearRect(0, 0, W, H);
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      g.globalCompositeOperation = 'lighter';
+      for (const s of S) {
+        g.strokeStyle = s.col;
+        g.globalAlpha = 0.05;
+        g.lineWidth = V ? 26 : 46;
+        g.beginPath();
+        g.moveTo(...s.p0);
+        g.bezierCurveTo(...s.c1, ...s.c2, ...s.p3);
+        g.stroke();
+        g.globalAlpha = 0.1;
+        g.lineWidth = V ? 10 : 16;
+        g.stroke();
+        g.lineWidth = 1.1;
+        for (let j = 0; j < NS; j++) {
+          g.globalAlpha = 0.16 + 0.14 * Math.sin(T * 0.9 + j + s.ph) ** 2;
+          g.beginPath();
+          for (let t = 0; t <= 1.001; t += 0.025) {
+            const q = pt(s, t, off(s, j, t, T));
+            t ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]);
+          }
+          g.stroke();
+        }
+        const e = s.p3;
+        const gr = g.createRadialGradient(e[0], e[1], 0, e[0], e[1], 34);
+        gr.addColorStop(0, s.col);
+        gr.addColorStop(1, 'transparent');
+        g.globalAlpha = 0.55 + 0.25 * Math.sin(T * 2 + s.ph);
+        g.fillStyle = gr;
+        g.beginPath();
+        g.arc(e[0], e[1], 34, 0, 7);
+        g.fill();
+      }
+      if (!still()) {
+        g.shadowBlur = 14;
+        g.lineWidth = 2.4;
+        for (const p of P) {
+          const s = S[p.s];
+          p.t += p.v;
+          if (p.t > 1) {
+            p.t = 0;
+            p.j = (Math.random() * NS) | 0;
+          }
+          g.globalAlpha = Math.min(1, p.t * 8) * Math.min(1, (1 - p.t) * 6);
+          g.strokeStyle = '#eaf9ff';
+          g.shadowColor = s.col;
+          g.beginPath();
+          for (let k = 0; k <= 4; k++) {
+            const t = Math.min(1, p.t + k * 0.012);
+            const q = pt(s, t, off(s, p.j, t, T));
+            k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]);
+          }
+          g.stroke();
+        }
+        g.shadowBlur = 0;
+        g.globalCompositeOperation = 'source-over';
+        g.font = "600 11px 'Inter', system-ui, sans-serif";
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        for (const n of N) {
+          n.t += 0.0022;
+          if (n.t > 1.2) n.t = -0.8;
+          if (n.t < 0 || n.t > 1 || V) continue;
+          const s = S[n.s];
+          const p = bz(s, n.t);
+          const w = g.measureText(s.note).width + 18;
+          g.globalAlpha = Math.min(1, n.t * 6) * Math.min(1, (1 - n.t) * 5);
+          g.fillStyle = s.col;
+          g.shadowColor = s.col;
+          g.shadowBlur = 18;
+          g.beginPath();
+          g.roundRect(p[0] - w / 2, p[1] - 11, w, 22, 11);
+          g.fill();
+          g.shadowBlur = 0;
+          g.fillStyle = '#04202c';
+          g.fillText(s.note, p[0], p[1] + 0.5);
+        }
+      }
+      g.globalAlpha = 1;
+      if (on && !document.hidden && !still()) raf = requestAnimationFrame(draw);
+    }
+
+    function kick() {
+      if (!raf) raf = requestAnimationFrame(draw);
+    }
+    st.addEventListener('pointermove', (e) => {
+      const q = cv.getBoundingClientRect();
+      M = [e.clientX - q.left, e.clientY - q.top];
+    }, { passive: true });
+    st.addEventListener('pointerleave', () => {
+      M = [-999, -999];
+    });
+    watch(st, (v) => {
+      on = v;
+      if (v) kick();
+    });
+    new ResizeObserver(lay).observe(st);
+    addEventListener('load', lay);
+    document.addEventListener('visibilitychange', kick);
+    motion.addEventListener?.('change', kick);
+    lay();
+  }
+
+  /* ---------- Memory-layer cycling model box ---------- */
+
+  function memoryModels() {
+    const box = $('#hw-models');
+    if (!box) return;
+    const items = Array.from(box.children);
+    let k = 0;
     let on = false;
     watch(box, (v) => (on = v));
-    const press = async () => {
-      tab.classList.add('on');
-      await sleep(220);
-      tab.classList.remove('on');
-    };
-    (async () => {
-      for (let k = 0; ; k++) {
-        const s = lines[k % lines.length];
-        typed.textContent = '';
-        g1.textContent = g2.textContent = '';
-        let pos = 0;
-        const typeTo = async (to) => {
-          for (; pos < to; pos++) {
-            while (!on || document.hidden) await sleep(400);
-            typed.textContent = s.slice(0, pos + 1);
-            await sleep(42 + Math.random() * 50);
-          }
-        };
-        for (const st of stops(s)) {
-          await typeTo(st.at);
-          g1.textContent = st.g1;
-          g2.textContent = st.g2;
-          await sleep(1300);
-          await press();
-          pos = st.at + st.g1.length;
-          typed.textContent = s.slice(0, pos);
-          g1.textContent = st.g2;
-          g2.textContent = '';
-          await sleep(1000);
-          await press();
-          pos += st.g2.length;
-          typed.textContent = s.slice(0, pos);
-          g1.textContent = '';
-          await sleep(500);
-        }
-        await typeTo(s.length);
-        await sleep(2600);
-        for (let i = s.length; i >= 0; i -= 3) {
-          typed.textContent = s.slice(0, i);
-          await sleep(12);
-        }
-        await sleep(500);
-      }
-    })();
+    setInterval(() => {
+      if (!on || document.hidden || still()) return;
+      k = (k + 1) % items.length;
+      items.forEach((e, i) => e.classList.toggle('on', i === k));
+    }, 1600);
   }
 
-  /* ---------- The phone: a notification comes in, you answer it or open the session ---------- */
+  /* ---------- Any agent, any model interactive 4-tab showcase ---------- */
 
-  function phone() {
-    const ph = $('[data-phone]');
-    if (!ph) return;
-    const [n1, n2] = [$('.note-1', ph), $('.note-2', ph)];
-    const yes = $('.nb-yes', ph);
-    const date = $('[data-lock-date]', ph);
-    date.textContent = new Date().toLocaleDateString(LANG === 'en' ? 'en-GB' : LANG, { weekday: 'long', day: 'numeric', month: 'long' });
-    if (still()) {
-      n1.classList.add('show');
-      n2.classList.add('show');
-      return;
-    }
+  function anyModel() {
+    const tabsEl = $('#hw-any-tabs');
+    const cardsEl = $('#hw-any-cards');
+    const footEl = $('#hw-any-foot');
+    const imgEl = $('#hw-any-img');
+    const tEl = $('#hw-any-title');
+    const dEl = $('#hw-any-desc');
+    if (!tabsEl || !cardsEl || !imgEl) return;
+    const PICK = imgEl.dataset.picker || imgEl.getAttribute('src');
+    const SETT = imgEl.dataset.settings || PICK;
+    const DATA = [
+      {
+        cards: [
+          ['#f0a07f', 'Claude Code', T('Your Claude Pro, Max, Team plan or API key')],
+          ['#2dd4bf', 'Codex', T('Your ChatGPT Plus, Pro plan or API key')],
+          ['#60a5fa', 'Gemini CLI & Antigravity', T('Google AI CLI & agentic harness')],
+          ['#818cf8', 'Grok Build', T('xAI coding agent · low to xhigh effort')],
+          ['#6fd39a', 'OpenCode & Qwen Code', T('Installed & updated automatically')],
+          ['#5eead4', 'Kimi CLI & Auggie', T('Ready out of the box plus any ACP agent')],
+        ],
+        foot: [T('Auto-installed & updated'), T('Multiple accounts per provider'), T('Switches account at a usage limit')],
+        img: PICK,
+        title: T('Session switcher'),
+        desc: T('Swap agent or model mid-conversation without losing memory'),
+      },
+      {
+        cards: [
+          ['#93c5fd', 'OpenRouter · 300+ models', T('Claude, GPT, Gemini, DeepSeek, Mistral, Qwen, Grok')],
+          ['#f0a07f', T('Anthropic & OpenAI APIs'), T('Pay-as-you-go or automatic credit fallback')],
+          ['#a78bfa', 'DeepSeek & Mistral', T("Frontier reasoning models in Hydor's Custom agent")],
+          ['#38bdf8', T('Any OpenAI-compatible API'), T('LiteLLM, Together, Fireworks or your own proxy')],
+        ],
+        foot: [T('One unified memory across every API'), T('Fallback credit when subscriptions hit limits'), T('Effort controls per model')],
+        img: PICK,
+        title: T('Hydor Custom agent'),
+        desc: T('Run any cloud API with the same tools, memory, goals and Liquid UIs'),
+      },
+      {
+        cards: [
+          ['#ece9e4', 'Ollama', T('Auto-detected local models, zero setup')],
+          ['#38bdf8', 'vLLM & llama.cpp', T('High-throughput local GPU servers')],
+          ['#fcd34d', T('Hugging Face one-click'), T('Search, check fit and download in Settings')],
+          ['#2dd4bf', T('Hardware fit check'), T('Knows your GPU VRAM & RAM before download')],
+        ],
+        foot: [T('100% private & free to run'), T('On-device word suggestions included'), T('Mix local helpers with cloud leads')],
+        img: SETT,
+        title: T('On this machine'),
+        desc: T('Detects your GPU and shows which local models fit before downloading'),
+      },
+      {
+        cards: [
+          ['#7dd3fc', T('Quick'), T('Haiku · Luna · Hydrogen — fast, cheap subagents')],
+          ['#2dd4bf', T('Standard'), T('Sonnet · Terra · Neon — clear medium-sized work')],
+          ['#818cf8', T('Best'), T('Opus · Sol · Neon High — plans, leads & checks')],
+          ['#f0a07f', T('Max'), T('Fable · Astra · Carbon — auto-escalates when stuck')],
+        ],
+        foot: [T('Lead on Best, subagents on Quick'), T('Auto-escalates to Max only when stuck'), T('Works across Claude, Codex, Grok, Antigravity & Custom')],
+        img: SETT,
+        title: T('Automatic tiers'),
+        desc: T('Spend heavy tokens only where they matter; cheap models do the rest'),
+      },
+    ];
+    const tabs = $$('button', tabsEl);
+    let cur = 0;
+    let paused = false;
     let on = false;
-    watch(ph, (v) => (on = v), { threshold: 0.3 });
-    (async () => {
-      for (let round = 0; ; round++) {
-        while (!on || document.hidden) await sleep(400);
-        ph.classList.remove('open');
-        n1.classList.remove('show', 'done');
-        n2.classList.remove('show');
-        await sleep(1100);
-        n2.classList.add('show');
-        await sleep(1500);
-        n1.classList.add('show');
-        await sleep(2300);
-        if (round % 2 === 0) {
-          // Approve right on the notification.
-          yes.classList.add('press');
-          await sleep(220);
-          yes.classList.remove('press');
-          n1.classList.add('done');
-          await sleep(3200);
-        } else {
-          // Or tap it, and the session opens where it waits for you.
-          const card = $('.note-card', n1);
-          card.classList.add('tap');
-          await sleep(380);
-          card.classList.remove('tap');
-          ph.classList.add('open');
-          await sleep(4600);
-        }
+    watch(tabsEl, (v) => (on = v));
+
+    function render(idx) {
+      cur = idx;
+      tabs.forEach((b, i) => {
+        b.classList.toggle('on', i === idx);
+        b.setAttribute('aria-selected', String(i === idx));
+      });
+      const d = DATA[idx];
+      cardsEl.innerHTML = d.cards.map(([c, t, s]) => `<div class="hw-acard"><b style="--dot:${c}">${esc(t)}</b><span>${esc(s)}</span></div>`).join('');
+      footEl.innerHTML = d.foot.map((f) => `<span>${esc(f)}</span>`).join('');
+      if (imgEl.getAttribute('src') !== d.img) {
+        imgEl.style.opacity = '0.4';
+        setTimeout(() => {
+          imgEl.src = d.img;
+          imgEl.style.opacity = '1';
+        }, 100);
       }
-    })();
+      tEl.textContent = d.title;
+      dEl.textContent = d.desc;
+    }
+    tabs.forEach((b) =>
+      b.addEventListener('click', () => {
+        paused = true;
+        render(Number(b.dataset.tab));
+      }),
+    );
+    render(0);
+    setInterval(() => {
+      if (!paused && on && !document.hidden && !still()) render((cur + 1) % DATA.length);
+    }, 5600);
   }
 
-  /* ---------- Copy buttons ---------- */
+  /* ---------- Real-water Liquid UIs physics canvas ---------- */
+
+  function liquidUI() {
+    const st = $('#hw-lqs');
+    const cv = $('#hw-lq-canvas');
+    const qEl = $('#hw-lqq');
+    const lqk = $('#hw-lqk');
+    if (!st || !cv || !qEl || !lqk) return;
+    const g = cv.getContext('2d');
+    if (!g) return;
+    const los = $$('.hw-lo', st);
+    const btns = $$('button', lqk);
+    const Q = [
+      T('How did prices move this year?'),
+      T('Quiet cafés near the station'),
+      T('Which laptop should I buy?'),
+      T('Plan three days in Lisbon'),
+    ];
+
+    let W = 640;
+    let H = 390;
+    let on = false;
+    let raf = 0;
+    const NW = 130;
+    const wy = new Float32Array(NW);
+    const wv = new Float32Array(NW);
+    const wy2 = new Float32Array(NW);
+    let splashDrops = [];
+    const bubbles = [];
+    const ripples = [];
+
+    for (let i = 0; i < 28; i++) bubbles.push({ x: Math.random(), y: Math.random(), r: 0.9 + Math.random() * 2.0, vy: 0.09 + Math.random() * 0.16, ph: Math.random() * 6.28 });
+
+    function resize() {
+      const r = st.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      W = Math.max(280, r.width);
+      H = Math.max(240, r.height);
+      cv.width = Math.round(W * dpr);
+      cv.height = Math.round(H * dpr);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      kick();
+    }
+
+    const poolBaseY = () => H * 0.865;
+    function sampleWave(x) {
+      const fx = Math.max(0, Math.min(NW - 1, (x / W) * (NW - 1)));
+      const i = Math.floor(fx);
+      const f = fx - i;
+      return poolBaseY() + wy[i] * (1 - f) + wy[Math.min(NW - 1, i + 1)] * f;
+    }
+    function disturb(x, str, rad = 4) {
+      const c = Math.round((x / W) * (NW - 1));
+      for (let j = -rad; j <= rad; j++) {
+        const idx = c + j;
+        if (idx >= 0 && idx < NW) {
+          const w = Math.cos((j / (rad + 1)) * Math.PI * 0.5);
+          wv[idx] += str * w * w;
+        }
+      }
+    }
+
+    function getShapes(k) {
+      const sm = W < 440;
+      if (k === 0) {
+        const hs = [0.28, 0.43, 0.35, 0.55, 0.47, 0.69];
+        const xs = [0.13, 0.278, 0.426, 0.574, 0.722, 0.87];
+        const bw = sm ? 0.095 : 0.105;
+        return hs.map((h, i) => ({ kind: 'bar', cx: xs[i], cy: 0.865 - h / 2, w: bw, h, r: 13, idx: i, glow: i === 5 }));
+      }
+      if (k === 1) {
+        const rw = sm ? 0.35 : 0.355;
+        const rx = 0.22;
+        return [
+          { kind: 'card', cx: rx, cy: 0.24, w: rw, h: 0.19, r: 15, idx: 0 },
+          { kind: 'card', cx: rx, cy: 0.49, w: rw, h: 0.19, r: 15, idx: 1 },
+          { kind: 'card', cx: rx, cy: 0.74, w: rw, h: 0.19, r: 15, idx: 2 },
+          { kind: 'pin', cx: 0.52, cy: 0.72, w: sm ? 0.1 : 0.078, h: sm ? 0.1 : 0.078, r: 99, idx: 3, glow: true },
+          { kind: 'pin', cx: 0.6, cy: 0.29, w: sm ? 0.082 : 0.062, h: sm ? 0.082 : 0.062, r: 99, idx: 4 },
+          { kind: 'pin', cx: 0.73, cy: 0.56, w: sm ? 0.082 : 0.062, h: sm ? 0.082 : 0.062, r: 99, idx: 5 },
+          { kind: 'pin', cx: 0.86, cy: 0.28, w: sm ? 0.082 : 0.062, h: sm ? 0.082 : 0.062, r: 99, idx: 6 },
+          { kind: 'pin', cx: 0.91, cy: 0.74, w: sm ? 0.082 : 0.062, h: sm ? 0.082 : 0.062, r: 99, idx: 7 },
+        ];
+      }
+      if (k === 2) {
+        const cw = sm ? 0.275 : 0.27;
+        return [
+          { kind: 'card', cx: 0.19, cy: 0.52, w: cw, h: 0.58, r: 18, idx: 0 },
+          { kind: 'card', cx: 0.5, cy: 0.48, w: cw, h: 0.72, r: 20, idx: 1, glow: true },
+          { kind: 'card', cx: 0.81, cy: 0.52, w: cw, h: 0.58, r: 18, idx: 2 },
+        ];
+      }
+      const cw = sm ? 0.275 : 0.27;
+      return [
+        { kind: 'pipe', cx: 0.5, cy: 0.2, w: 0.62, h: 0.052, r: 14, idx: 0 },
+        { kind: 'pin', cx: 0.19, cy: 0.2, w: sm ? 0.09 : 0.068, h: sm ? 0.09 : 0.068, r: 99, idx: 1, glow: true },
+        { kind: 'pin', cx: 0.5, cy: 0.2, w: sm ? 0.09 : 0.068, h: sm ? 0.09 : 0.068, r: 99, idx: 2, glow: true },
+        { kind: 'pin', cx: 0.81, cy: 0.2, w: sm ? 0.09 : 0.068, h: sm ? 0.09 : 0.068, r: 99, idx: 3, glow: true },
+        { kind: 'card', cx: 0.19, cy: 0.62, w: cw, h: 0.46, r: 18, idx: 4 },
+        { kind: 'card', cx: 0.5, cy: 0.62, w: cw, h: 0.46, r: 18, idx: 5 },
+        { kind: 'card', cx: 0.81, cy: 0.62, w: cw, h: 0.46, r: 18, idx: 6 },
+      ];
+    }
+
+    function drawDroplet(x, y, rx, ry, a = 1) {
+      if (a <= 0.01) return;
+      g.save();
+      g.globalAlpha = a;
+      g.translate(x, y);
+      const aura = g.createRadialGradient(0, ry * 0.25, 0, 0, ry * 0.25, ry * 2);
+      aura.addColorStop(0, 'rgba(125,211,252,0.32)');
+      aura.addColorStop(1, 'rgba(56,189,248,0)');
+      g.fillStyle = aura;
+      g.beginPath();
+      g.arc(0, ry * 0.2, ry * 2, 0, 6.283);
+      g.fill();
+      g.beginPath();
+      g.moveTo(0, -ry * 1.25);
+      g.bezierCurveTo(rx * 0.55, -ry * 0.55, rx, ry * 0.05, rx, ry * 0.45);
+      g.bezierCurveTo(rx, ry * 1.05, rx * 0.5, ry * 1.25, 0, ry * 1.25);
+      g.bezierCurveTo(-rx * 0.5, ry * 1.25, -rx, ry * 1.05, -rx, ry * 0.45);
+      g.bezierCurveTo(-rx, ry * 0.05, -rx * 0.55, -ry * 0.55, 0, -ry * 1.25);
+      g.closePath();
+      const fl = g.createRadialGradient(-rx * 0.25, -ry * 0.25, rx * 0.08, 0, ry * 0.35, ry * 1.35);
+      fl.addColorStop(0, 'rgba(220,247,255,0.42)');
+      fl.addColorStop(0.32, 'rgba(16,84,128,0.48)');
+      fl.addColorStop(0.72, 'rgba(56,189,248,0.52)');
+      fl.addColorStop(1, 'rgba(205,244,255,0.92)');
+      g.fillStyle = fl;
+      g.fill();
+      g.strokeStyle = 'rgba(224,247,255,0.85)';
+      g.lineWidth = 1.1;
+      g.stroke();
+      const cs = g.createRadialGradient(0, ry * 0.78, 0, 0, ry * 0.78, rx * 0.75);
+      cs.addColorStop(0, 'rgba(235,252,255,0.95)');
+      cs.addColorStop(0.6, 'rgba(125,211,252,0.45)');
+      cs.addColorStop(1, 'rgba(125,211,252,0)');
+      g.fillStyle = cs;
+      g.beginPath();
+      g.ellipse(0, ry * 0.78, rx * 0.65, ry * 0.38, 0, 0, 6.283);
+      g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.94)';
+      g.beginPath();
+      g.ellipse(-rx * 0.36, ry * 0.05, rx * 0.22, ry * 0.36, -0.35, 0, 6.283);
+      g.fill();
+      g.restore();
+    }
+
+    function traceShape(x, y, w, h, r, T, wob, isBar, seed) {
+      const rr = Math.min(r, w / 2, h / 2);
+      if (isBar) {
+        const segs = 18;
+        g.beginPath();
+        g.moveTo(x - w * 0.08, y + h + 10);
+        g.quadraticCurveTo(x, y + h - 2, x, y + h - 12);
+        g.lineTo(x, y + rr);
+        g.quadraticCurveTo(x, y, x + rr, y);
+        for (let i = 1; i < segs; i++) {
+          const u = i / segs;
+          const px = x + rr + (w - 2 * rr) * u;
+          const dy = Math.sin(u * Math.PI) * (Math.sin(T * 4.2 + seed + u * 5) * 2.4 * (0.45 + wob * 2.2));
+          g.lineTo(px, y + dy);
+        }
+        g.quadraticCurveTo(x + w, y, x + w, y + rr);
+        g.lineTo(x + w, y + h - 12);
+        g.quadraticCurveTo(x + w, y + h - 2, x + w * 1.08, y + h + 10);
+        g.closePath();
+        return;
+      }
+      if (r >= 50) {
+        const cx = x + w / 2;
+        const cy = y + h / 2;
+        const rad = Math.min(w, h) / 2;
+        g.beginPath();
+        for (let i = 0; i <= 32; i++) {
+          const a = (i / 32) * 6.283185;
+          const dr = 1 + wob * 0.14 * Math.sin(a * 3 + T * 5.5 + seed) + 0.018 * Math.sin(a * 2 - T * 2.6 + seed);
+          const px = cx + Math.cos(a) * rad * dr;
+          const py = cy + Math.sin(a) * rad * dr;
+          i ? g.lineTo(px, py) : g.moveTo(px, py);
+        }
+        g.closePath();
+        return;
+      }
+      const ox = wob * 4.5 * Math.sin(T * 6 + seed);
+      const oy = wob * 3.5 * Math.cos(T * 5.2 + seed);
+      g.beginPath();
+      g.moveTo(x + rr, y);
+      g.quadraticCurveTo(x + w / 2, y - oy, x + w - rr, y);
+      g.quadraticCurveTo(x + w, y, x + w, y + rr);
+      g.quadraticCurveTo(x + w + ox, y + h / 2, x + w, y + h - rr);
+      g.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+      g.quadraticCurveTo(x + w / 2, y + h + oy, x + rr, y + h);
+      g.quadraticCurveTo(x, y + h, x, y + h - rr);
+      g.quadraticCurveTo(x - ox, y + h / 2, x, y + rr);
+      g.quadraticCurveTo(x, y, x + rr, y);
+      g.closePath();
+    }
+
+    function drawWaterShape(s, prog, melt, T) {
+      const pRaw = Math.max(0, Math.min(1, prog));
+      const p = pRaw >= 1 ? 1 : 1 - Math.pow(1 - pRaw, 3) * Math.cos(pRaw * Math.PI * 1.35);
+      const wob = Math.sin(pRaw * Math.PI) * (1 - pRaw * 0.65) + melt * 0.75;
+      const pyPool = poolBaseY();
+      const sw = s.w * W;
+      const sh = s.kind === 'pin' ? sw : s.h * H;
+      const cx = s.cx * W;
+      const targetY = s.cy * H;
+      let curY;
+      let curW = sw;
+      let curH = sh;
+      if (s.kind === 'bar') {
+        const base = pyPool + 4;
+        const fullH = base - (targetY - sh / 2);
+        curH = Math.max(8, fullH * Math.max(0, p * (1 - melt * 0.92)));
+        curY = base - curH / 2;
+        curW = sw * (0.86 + 0.14 * Math.min(1, pRaw * 1.4)) * (1 - melt * 0.18);
+      } else {
+        const startY = pyPool + sh * 0.35;
+        curY = startY + (targetY - startY) * p + melt * melt * (pyPool - targetY + 26);
+        const stretch = 1 + Math.sin(pRaw * Math.PI) * 0.18 + melt * 0.35;
+        curH = sh * Math.min(1.22, (0.35 + 0.65 * Math.min(1, pRaw * 1.3)) * stretch) * (1 - melt * 0.45);
+        curW = sw * (0.65 + 0.35 * Math.min(1, pRaw * 1.3)) * (1 - melt * 0.35);
+      }
+      const x = cx - curW / 2;
+      const y = curY - curH / 2;
+      const alpha = Math.min(1, pRaw * 3.2) * Math.max(0, 1 - melt * 1.18);
+      if (alpha <= 0.01) return;
+      if (s.kind !== 'bar' && pRaw > 0.06 && pRaw < 0.76 && melt < 0.1) {
+        const ns = Math.sin(((pRaw - 0.06) / 0.7) * Math.PI);
+        const nt = y + curH * 0.86;
+        const nb = sampleWave(cx) + 4;
+        if (nb > nt + 4) {
+          const nw = Math.min(curW * 0.34, 24) * ns;
+          const bw = nw * 2.1;
+          g.save();
+          g.globalAlpha = ns * 0.65;
+          g.beginPath();
+          g.moveTo(cx - nw, nt);
+          g.bezierCurveTo(cx - nw * 0.25, (nt + nb) * 0.5, cx - bw * 0.45, nb - 6, cx - bw, nb + 4);
+          g.lineTo(cx + bw, nb + 4);
+          g.bezierCurveTo(cx + bw * 0.45, nb - 6, cx + nw * 0.25, (nt + nb) * 0.5, cx + nw, nt);
+          g.closePath();
+          const ng = g.createLinearGradient(0, nt, 0, nb);
+          ng.addColorStop(0, 'rgba(125,211,252,0.52)');
+          ng.addColorStop(0.5, 'rgba(56,189,248,0.28)');
+          ng.addColorStop(1, 'rgba(14,105,158,0.62)');
+          g.fillStyle = ng;
+          g.fill();
+          g.strokeStyle = 'rgba(224,247,255,0.55)';
+          g.lineWidth = 1;
+          g.stroke();
+          g.restore();
+        }
+      }
+      g.save();
+      g.globalAlpha = alpha;
+      g.shadowColor = s.glow ? 'rgba(125,211,252,0.55)' : 'rgba(56,189,248,0.32)';
+      g.shadowBlur = s.glow ? 26 : 16;
+      traceShape(x, y, curW, curH, s.r, T, wob, s.kind === 'bar', s.idx * 1.7);
+      const bg = g.createLinearGradient(x, y, x + curW * 0.35, y + curH);
+      if (s.glow) {
+        bg.addColorStop(0, 'rgba(86,204,255,0.36)');
+        bg.addColorStop(0.35, 'rgba(11,64,102,0.68)');
+        bg.addColorStop(0.8, 'rgba(14,88,136,0.64)');
+        bg.addColorStop(1, 'rgba(125,211,252,0.42)');
+      } else {
+        bg.addColorStop(0, 'rgba(56,189,248,0.28)');
+        bg.addColorStop(0.32, 'rgba(7,38,62,0.72)');
+        bg.addColorStop(0.78, 'rgba(9,56,88,0.66)');
+        bg.addColorStop(1, 'rgba(56,189,248,0.30)');
+      }
+      g.fillStyle = bg;
+      g.fill();
+      g.shadowBlur = 0;
+      g.save();
+      g.clip();
+      g.globalCompositeOperation = 'lighter';
+      for (let c = 0; c < 2; c++) {
+        const cx1 = x + curW * (0.2 + 0.6 * ((Math.sin(T * 0.75 + s.idx * 1.3 + c * 2.2) + 1) / 2));
+        const cy1 = y + curH * (0.25 + 0.55 * ((Math.cos(T * 0.62 + s.idx + c * 1.7) + 1) / 2));
+        const cg = g.createRadialGradient(cx1, cy1, 2, cx1, cy1, Math.max(curW, curH) * 0.65);
+        cg.addColorStop(0, s.glow ? 'rgba(165,235,255,0.24)' : 'rgba(125,211,252,0.16)');
+        cg.addColorStop(1, 'rgba(56,189,248,0)');
+        g.fillStyle = cg;
+        g.fillRect(x, y, curW, curH);
+      }
+      const spec = g.createLinearGradient(x, y, x, y + Math.min(curH * 0.42, 38));
+      spec.addColorStop(0, 'rgba(235,251,255,0.44)');
+      spec.addColorStop(0.45, 'rgba(186,238,255,0.12)');
+      spec.addColorStop(1, 'rgba(125,211,252,0)');
+      g.fillStyle = spec;
+      g.beginPath();
+      g.ellipse(x + curW * 0.44, y + 2, curW * 0.58, Math.min(curH * 0.26, 22), 0, 0, Math.PI);
+      g.fill();
+      const bot = g.createLinearGradient(x, y + curH - 16, x, y + curH);
+      bot.addColorStop(0, 'rgba(125,211,252,0)');
+      bot.addColorStop(1, s.glow ? 'rgba(186,242,255,0.34)' : 'rgba(125,211,252,0.22)');
+      g.fillStyle = bot;
+      g.fillRect(x, y + curH - 16, curW, 16);
+      g.restore();
+      const rim = g.createLinearGradient(x, y, x, y + curH);
+      rim.addColorStop(0, s.glow ? 'rgba(235,252,255,0.92)' : 'rgba(210,244,255,0.74)');
+      rim.addColorStop(0.5, 'rgba(56,189,248,0.44)');
+      rim.addColorStop(1, s.glow ? 'rgba(165,235,255,0.78)' : 'rgba(125,211,252,0.52)');
+      traceShape(x, y, curW, curH, s.r, T, wob, s.kind === 'bar', s.idx * 1.7);
+      g.strokeStyle = rim;
+      g.lineWidth = s.glow ? 1.6 : 1.2;
+      g.stroke();
+      g.restore();
+    }
+
+    function drawBackdrop(k, sa, T) {
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 4; i++) {
+        const px = W * (0.15 + 0.24 * i + 0.08 * Math.sin(T * 0.45 + i * 1.9));
+        const py = H * (0.28 + 0.14 * Math.cos(T * 0.38 + i * 2.3));
+        const rg = g.createRadialGradient(px, py, 0, px, py, W * 0.26);
+        rg.addColorStop(0, 'rgba(56,189,248,0.065)');
+        rg.addColorStop(1, 'rgba(56,189,248,0)');
+        g.fillStyle = rg;
+        g.fillRect(0, 0, W, H);
+      }
+      g.restore();
+      if (k === 1 && sa > 0.02) {
+        g.save();
+        g.globalAlpha = sa * 0.22;
+        g.strokeStyle = '#7dd3fc';
+        g.lineWidth = 1;
+        for (let x = 24; x < W; x += 32) {
+          g.beginPath();
+          g.moveTo(x, 0);
+          g.lineTo(x, H * 0.86);
+          g.stroke();
+        }
+        for (let y = 24; y < H * 0.86; y += 32) {
+          g.beginPath();
+          g.moveTo(0, y);
+          g.lineTo(W, y);
+          g.stroke();
+        }
+        const pts = [
+          [0.52, 0.72],
+          [0.6, 0.29],
+          [0.73, 0.56],
+          [0.86, 0.28],
+          [0.91, 0.74],
+        ];
+        g.globalAlpha = sa * 0.85;
+        g.strokeStyle = '#bfefff';
+        g.lineWidth = 2.2;
+        g.setLineDash([4, 7]);
+        g.lineDashOffset = -T * 24;
+        g.shadowColor = '#38bdf8';
+        g.shadowBlur = 10;
+        g.beginPath();
+        pts.forEach(([nx, ny], i) => (i ? g.lineTo(nx * W, ny * H) : g.moveTo(nx * W, ny * H)));
+        g.stroke();
+        g.setLineDash([]);
+        g.shadowBlur = 0;
+        pts.forEach(([nx, ny], i) => {
+          const ph = (T * 0.65 + i * 0.22) % 1;
+          g.globalAlpha = sa * (1 - ph) * 0.45;
+          g.strokeStyle = '#7dd3fc';
+          g.lineWidth = 1.2;
+          g.beginPath();
+          g.arc(nx * W, ny * H, 16 + ph * 28, 0, 6.283);
+          g.stroke();
+        });
+        g.restore();
+      }
+      if (k === 0 && sa > 0.05) {
+        const hs = [0.28, 0.43, 0.35, 0.55, 0.47, 0.69];
+        const xs = [0.13, 0.278, 0.426, 0.574, 0.722, 0.87];
+        const pts = hs.map((h, i) => [xs[i] * W, (0.865 - h) * H - 8]);
+        g.save();
+        g.globalAlpha = sa * 0.75;
+        g.strokeStyle = '#baf0ff';
+        g.lineWidth = 2;
+        g.shadowColor = '#38bdf8';
+        g.shadowBlur = 12;
+        g.beginPath();
+        pts.forEach(([px, py], i) => {
+          if (i === 0) g.moveTo(px, py);
+          else {
+            const mx = (pts[i - 1][0] + px) / 2;
+            g.bezierCurveTo(mx, pts[i - 1][1], mx, py, px, py);
+          }
+        });
+        g.stroke();
+        pts.forEach(([px, py]) => {
+          g.fillStyle = '#fff';
+          g.beginPath();
+          g.arc(px, py, 3, 0, 6.283);
+          g.fill();
+        });
+        g.restore();
+      }
+    }
+
+    function drawPool(T) {
+      const base = poolBaseY();
+      if (!still()) {
+        for (let i = 0; i < NW; i++) {
+          const amb = Math.sin(i * 0.09 + T * 1.7) * 0.028 + Math.sin(i * 0.17 - T * 2.3) * 0.016;
+          wv[i] += -0.036 * wy[i] + amb;
+          wv[i] *= 0.962;
+          wy[i] += wv[i];
+        }
+        for (let pass = 0; pass < 3; pass++) {
+          for (let i = 0; i < NW; i++) {
+            const l = i > 0 ? wy[i - 1] - wy[i] : 0;
+            const r = i < NW - 1 ? wy[i + 1] - wy[i] : 0;
+            wy2[i] = wy[i] + 0.24 * (l + r) * 0.35;
+          }
+          wy.set(wy2);
+        }
+      }
+      g.save();
+      g.beginPath();
+      g.moveTo(0, H);
+      for (let i = 0; i < NW; i++) {
+        const x = (i / (NW - 1)) * W;
+        const y = base - 6 + wy[NW - 1 - i] * 0.45 + Math.sin(x * 0.015 - T * 1.9) * 3.2;
+        g.lineTo(x, y);
+      }
+      g.lineTo(W, H);
+      g.closePath();
+      const backG = g.createLinearGradient(0, base - 14, 0, H);
+      backG.addColorStop(0, 'rgba(24,132,190,0.34)');
+      backG.addColorStop(1, 'rgba(5,36,60,0.65)');
+      g.fillStyle = backG;
+      g.fill();
+
+      g.beginPath();
+      g.moveTo(0, H);
+      for (let i = 0; i < NW; i++) {
+        const x = (i / (NW - 1)) * W;
+        const y = base + wy[i];
+        g.lineTo(x, y);
+      }
+      g.lineTo(W, H);
+      g.closePath();
+      const frontG = g.createLinearGradient(0, base - 12, 0, H);
+      frontG.addColorStop(0, 'rgba(72,198,255,0.40)');
+      frontG.addColorStop(0.28, 'rgba(14,104,158,0.68)');
+      frontG.addColorStop(1, 'rgba(4,28,48,0.92)');
+      g.fillStyle = frontG;
+      g.fill();
+
+      g.save();
+      g.clip();
+      g.globalCompositeOperation = 'lighter';
+      for (let c = 0; c < 7; c++) {
+        const cx = (((c / 6) * W + Math.sin(T * 0.9 + c * 1.8) * 42) % W + W) % W;
+        const rw = 46 + 22 * Math.sin(T * 1.4 + c);
+        const cg = g.createRadialGradient(cx, base + 10, 2, cx, base + 24, rw);
+        cg.addColorStop(0, 'rgba(186,242,255,0.28)');
+        cg.addColorStop(1, 'rgba(56,189,248,0)');
+        g.fillStyle = cg;
+        g.beginPath();
+        g.ellipse(cx, base + 18, rw, 22, 0, 0, 6.283);
+        g.fill();
+      }
+      g.fillStyle = 'rgba(224,247,255,0.42)';
+      for (const b of bubbles) {
+        if (!still()) b.y -= b.vy * 0.004;
+        if (b.y < 0) {
+          b.y = 1;
+          b.x = Math.random();
+        }
+        g.beginPath();
+        g.arc(b.x * W + Math.sin(T * 2.2 + b.ph) * 4, base + 6 + b.y * (H - base - 6), b.r, 0, 6.283);
+        g.fill();
+      }
+      g.restore();
+
+      g.beginPath();
+      for (let i = 0; i < NW; i++) {
+        const x = (i / (NW - 1)) * W;
+        const y = base + wy[i];
+        i ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
+      g.strokeStyle = 'rgba(228,249,255,0.95)';
+      g.lineWidth = 1.8;
+      g.shadowColor = '#38bdf8';
+      g.shadowBlur = 14;
+      g.stroke();
+      g.shadowBlur = 0;
+      g.restore();
+    }
+
+    function spawnSplash(cx, count = 22, power = 1) {
+      disturb(cx, 20 * power, 6);
+      for (let i = 0; i < count; i++) {
+        const side = (i / (count - 1)) * 2 - 1;
+        const angle = -Math.PI / 2 + side * (0.85 + Math.random() * 0.32);
+        const speed = (3.6 + (1 - Math.abs(side) * 0.45) * 6 + Math.random() * 2.5) * power;
+        splashDrops.push({ x: cx + side * 10, y: poolBaseY() - 2, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, r: 1.5 + Math.random() * 2.6, life: 1 });
+      }
+      ripples.push({ x: cx, y: poolBaseY() + 2, r: 6, maxR: W * 0.42, alpha: 0.85 });
+    }
+
+    function spawnMeltRain(k) {
+      getShapes(k).forEach((s) => {
+        const n = s.kind === 'pin' ? 2 : 4;
+        for (let i = 0; i < n; i++) {
+          splashDrops.push({
+            x: (s.cx + (Math.random() - 0.5) * s.w * 0.8) * W,
+            y: (s.cy + (Math.random() - 0.3) * s.h * 0.4) * H,
+            vx: (Math.random() - 0.5) * 0.9,
+            vy: 1 + Math.random() * 2.4,
+            r: 1.6 + Math.random() * 2.2,
+            life: 1,
+          });
+        }
+      });
+    }
+
+    let curK = 0;
+    let phase = still() ? 'hold' : 'drop';
+    let phaseStart = performance.now();
+    let typingTimer = null;
+    let crownAlpha = 0;
+    let crownX = 0.5;
+    const setUIActive = (idx) => btns.forEach((b, i) => b.classList.toggle('on', i === idx));
+    const setOverlay = (idx, show) => los.forEach((o, i) => o.classList.toggle('on', show && i === idx));
+
+    function beginType(idx) {
+      curK = idx;
+      setUIActive(idx);
+      if (still()) {
+        qEl.textContent = Q[idx];
+        phase = 'hold';
+        setOverlay(idx, true);
+        kick();
+        return;
+      }
+      setOverlay(idx, false);
+      phase = 'type';
+      phaseStart = performance.now();
+      const text = Q[idx];
+      let n = 0;
+      qEl.textContent = '';
+      typingTimer = setInterval(() => {
+        qEl.textContent = text.slice(0, ++n);
+        if (n >= text.length) {
+          clearInterval(typingTimer);
+          typingTimer = null;
+          phase = 'drop';
+          phaseStart = performance.now();
+        }
+      }, 30);
+    }
+
+    function startCycle(idx, skipMelt = false) {
+      if (typingTimer) {
+        clearInterval(typingTimer);
+        typingTimer = null;
+      }
+      if (!still() && !skipMelt && (phase === 'hold' || phase === 'rise')) {
+        setOverlay(curK, false);
+        spawnMeltRain(curK);
+        phase = 'melt';
+        phaseStart = performance.now();
+        const nextK = idx;
+        setTimeout(() => beginType(nextK), 540);
+      } else {
+        beginType(idx);
+      }
+    }
+
+    btns.forEach((b) =>
+      b.addEventListener('click', () => {
+        const k = Number(b.dataset.k);
+        if (k !== curK || phase === 'hold') startCycle(k, false);
+      }),
+    );
+
+    st.addEventListener('pointermove', (e) => {
+      if (still()) return;
+      const r = st.getBoundingClientRect();
+      const px = e.clientX - r.left;
+      const py = e.clientY - r.top;
+      if (py > H * 0.62) disturb(px, 2.2, 3);
+      else if (Math.random() < 0.18) ripples.push({ x: px, y: py, r: 3, maxR: 38, alpha: 0.4 });
+    }, { passive: true });
+
+    function frame(now) {
+      raf = 0;
+      if (!W || !H) return;
+      const T = still() ? 2.4 : now / 1000;
+      const elapsed = now - phaseStart;
+      g.clearRect(0, 0, W, H);
+      const shapes = getShapes(curK);
+      let sa = 0;
+      if (still() || phase === 'hold') sa = 1;
+      else if (phase === 'rise') sa = Math.max(0, Math.min(1, (elapsed - 360) / 650));
+      else if (phase === 'melt') sa = Math.max(0, 1 - elapsed / 260);
+      drawBackdrop(curK, sa, T);
+
+      if (!still() && phase === 'type') {
+        const swell = Math.min(1, elapsed / 750);
+        const r = 3 + swell * 7.5;
+        g.save();
+        g.fillStyle = 'rgba(125,211,252,0.45)';
+        g.beginPath();
+        g.moveTo(W / 2 - r * 1.8, 0);
+        g.quadraticCurveTo(W / 2, r * 1.1, W / 2 + r * 1.8, 0);
+        g.fill();
+        g.restore();
+        drawDroplet(W / 2, r * 1.05, r * 0.78, r * 1.12, 0.92);
+      }
+
+      if (!still() && phase === 'drop') {
+        const u = Math.min(1, elapsed / 420);
+        const y = 10 + (poolBaseY() - 12) * (u * u);
+        drawDroplet(W / 2, y, 8.5 / (0.85 + u * 0.25), 12 * (1 + u * 0.65), 1);
+        if (u >= 1) {
+          crownAlpha = 1;
+          crownX = W / 2;
+          spawnSplash(W / 2, 24, 1.05);
+          phase = 'rise';
+          phaseStart = now;
+        }
+      }
+
+      if (still() || phase === 'rise' || phase === 'hold' || phase === 'melt') {
+        const riseDur = 1050;
+        const meltVal = !still() && phase === 'melt' ? Math.min(1, elapsed / 520) : 0;
+        shapes.forEach((s, i) => {
+          const stag = i * 52;
+          const prog = !still() && phase === 'rise' ? Math.max(0, Math.min(1, (elapsed - stag) / (riseDur - stag * 0.45))) : 1;
+          drawWaterShape(s, prog, meltVal, T);
+        });
+        if (!still() && phase === 'rise' && elapsed > 520) setOverlay(curK, true);
+        if (!still() && phase === 'rise' && elapsed >= riseDur + 140) {
+          phase = 'hold';
+          phaseStart = now;
+        }
+        if (!still() && phase === 'hold' && elapsed >= 4400) startCycle((curK + 1) % Q.length, false);
+      }
+
+      if (!still() && crownAlpha > 0.01) {
+        crownAlpha *= 0.91;
+        const inv = 1 - crownAlpha;
+        const spread = 18 + inv * 56;
+        const ht = 46 * Math.sin(crownAlpha * Math.PI * 0.75);
+        const by = poolBaseY() + 2;
+        g.save();
+        g.globalAlpha = crownAlpha * 0.85;
+        g.beginPath();
+        g.moveTo(crownX - spread, by);
+        g.quadraticCurveTo(crownX - spread * 0.55, by - ht * 0.65, crownX - spread * 0.72, by - ht);
+        g.quadraticCurveTo(crownX - spread * 0.25, by - ht * 0.35, crownX, by - ht * 1.25);
+        g.quadraticCurveTo(crownX + spread * 0.25, by - ht * 0.35, crownX + spread * 0.72, by - ht);
+        g.quadraticCurveTo(crownX + spread * 0.55, by - ht * 0.65, crownX + spread, by);
+        g.closePath();
+        const cg = g.createLinearGradient(0, by - ht * 1.25, 0, by);
+        cg.addColorStop(0, 'rgba(224,249,255,0.85)');
+        cg.addColorStop(0.5, 'rgba(56,189,248,0.42)');
+        cg.addColorStop(1, 'rgba(14,104,158,0.15)');
+        g.fillStyle = cg;
+        g.fill();
+        g.strokeStyle = 'rgba(235,252,255,0.9)';
+        g.lineWidth = 1.2;
+        g.stroke();
+        g.restore();
+      }
+
+      for (let i = splashDrops.length - 1; i >= 0; i--) {
+        const d = splashDrops[i];
+        d.x += d.vx;
+        d.y += d.vy;
+        d.vy += 0.36;
+        d.vx *= 0.992;
+        if (phase === 'hold') d.life *= 0.92;
+        const wyAt = sampleWave(d.x);
+        if ((d.y >= wyAt && d.vy > 0) || d.life < 0.04) {
+          if (d.y >= wyAt) disturb(d.x, Math.min(7, d.r * d.vy * 0.24), 2);
+          splashDrops.splice(i, 1);
+          continue;
+        }
+        if (d.x < -20 || d.x > W + 20 || d.y > H + 20) {
+          splashDrops.splice(i, 1);
+          continue;
+        }
+        drawDroplet(d.x, d.y, d.r * 0.85, d.r * 1.15, Math.min(1, d.life));
+      }
+
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        rp.r += (rp.maxR - rp.r) * 0.08 + 1.2;
+        rp.alpha *= 0.93;
+        if (rp.alpha < 0.02) {
+          ripples.splice(i, 1);
+          continue;
+        }
+        g.save();
+        g.globalAlpha = rp.alpha;
+        g.strokeStyle = '#bfefff';
+        g.lineWidth = 1.2;
+        g.beginPath();
+        g.ellipse(rp.x, rp.y, rp.r, rp.r * 0.24, 0, 0, 6.283);
+        g.stroke();
+        g.restore();
+      }
+
+      drawPool(T);
+      if (on && !document.hidden && !still()) raf = requestAnimationFrame(frame);
+    }
+
+    function kick() {
+      if (!raf) raf = requestAnimationFrame(frame);
+    }
+
+    watch(st, (v) => {
+      on = v;
+      if (v) {
+        phaseStart = performance.now();
+        kick();
+      }
+    });
+    new ResizeObserver(resize).observe(st);
+    document.addEventListener('visibilitychange', kick);
+    motion.addEventListener?.('change', kick);
+    qEl.textContent = Q[0];
+    setUIActive(0);
+    setOverlay(0, still());
+    resize();
+  }
+
+  /* ---------- Built-in file editors interactive showcase ---------- */
+
+  function editors() {
+    const tabsEl = $('#hw-ed-tabs');
+    const thumbsEl = $('#hw-ed-thumbs');
+    const img = $('#hw-ed-img');
+    const ti = $('#hw-ed-title');
+    const de = $('#hw-ed-desc');
+    if (!tabsEl || !thumbsEl || !img) return;
+    const tabs = $$('button', tabsEl);
+    const thumbs = $$('button', thumbsEl);
+    const EDS = [
+      { title: T('Slides editor'), desc: T('Slide-by-slide layout, themes, animations, speaker notes, present mode and PowerPoint/PDF export') },
+      { title: T('Video editor'), desc: T('Multi-track timeline with clips, waveforms, colour grading and on-device speech captions') },
+      { title: T('Picture editor'), desc: T('Non-destructive layers, exposure and colour curves, background removal and AI edits') },
+      { title: T('Sound editor'), desc: T('Multi-track waveform studio with equaliser, noise cleanup, mixing and voice effects') },
+      { title: T('Document editor'), desc: T('Rich documents with outlines, tables, tracked suggestions, AI rewrite and Word/PDF export') },
+      { title: T('Code & Git'), desc: T('Review diffs, stage changes, switch branches and commit right beside your agents') },
+    ];
+    let cur = 0;
+    let paused = false;
+    let on = false;
+    watch(thumbsEl, (v) => (on = v));
+
+    function show(idx) {
+      cur = idx;
+      tabs.forEach((b, i) => {
+        b.classList.toggle('on', i === idx);
+        b.setAttribute('aria-selected', String(i === idx));
+      });
+      thumbs.forEach((b, i) => b.classList.toggle('on', i === idx));
+      const e = EDS[idx];
+      const src = thumbs[idx]?.querySelector('img')?.getAttribute('src');
+      if (src && img.getAttribute('src') !== src) {
+        img.style.opacity = '0.35';
+        setTimeout(() => {
+          img.src = src;
+          img.alt = e.title;
+          img.style.opacity = '1';
+        }, 100);
+      }
+      ti.textContent = e.title;
+      de.textContent = e.desc;
+    }
+
+    tabs.forEach((b) =>
+      b.addEventListener('click', () => {
+        paused = true;
+        show(Number(b.dataset.ed));
+      }),
+    );
+    thumbs.forEach((b) =>
+      b.addEventListener('click', () => {
+        paused = true;
+        show(Number(b.dataset.ed));
+      }),
+    );
+    setInterval(() => {
+      if (!paused && on && !document.hidden && !still()) show((cur + 1) % EDS.length);
+    }, 4600);
+  }
+
+  /* ---------- Copy buttons (home & docs) ---------- */
 
   function copies() {
     for (const b of $$('[data-copy]'))
@@ -953,17 +1416,15 @@ void main() {
       });
   }
 
-  /* ---------- The tour film ---------- */
+  /* ---------- The tour film (HLS adaptive stream with mp4 fallback) ---------- */
 
   function tour() {
     const dlg = $('[data-tour-dialog]');
     const vid = $('[data-tour-video]');
-    if (!dlg) return;
+    if (!dlg || !vid) return;
     let hls = null;
     let started = false;
 
-    // The film plays in pieces where it can (hls.js, loaded with the first click), at the quality the connection allows;
-    // Safari plays them by itself; otherwise the single file, the <source> in the page, plays.
     const file = () => vid.querySelector('source').src;
     const script = (src) =>
       new Promise((ok, no) => {
@@ -989,8 +1450,6 @@ void main() {
       try {
         await script(new URL('../vendor/hls.light-1.7.4.min.js', file()).href);
         if (!window.Hls?.isSupported()) return;
-        // It starts at the best quality (on a connection the browser calls slow, or with data saving on, at a low one) and
-        // goes up or down as it plays; someone saving data gets 720p at most.
         const net = navigator.connection;
         hls = new window.Hls({
           enableWorker: false,
@@ -1024,7 +1483,7 @@ void main() {
         await stream();
         vid.play().catch(() => {});
       });
-    $('[data-tour-close]').addEventListener('click', () => dlg.close());
+    $('[data-tour-close]')?.addEventListener('click', () => dlg.close());
     dlg.addEventListener('click', (e) => e.target === dlg && dlg.close());
     dlg.addEventListener('close', () => {
       vid.pause();
@@ -1032,7 +1491,7 @@ void main() {
     });
   }
 
-  /* ---------- The language menu: a native <details> that works without this; Escape, arrow keys, and the choice saved ---------- */
+  /* ---------- The language menu ---------- */
 
   function languages() {
     for (const a of $$('[data-lang]'))
@@ -1040,7 +1499,6 @@ void main() {
         try {
           localStorage.setItem('hydor.lang', a.dataset.lang);
         } catch {}
-        // The same place on the page, where the page has the same sections in the other language.
         if (location.hash && !a.getAttribute('href').includes('#')) a.href += location.hash;
       });
     for (const menu of $$('[data-lang-menu]')) {
@@ -1062,25 +1520,23 @@ void main() {
           links[e.key === 'Home' ? 0 : links.length - 1].focus();
         }
       });
-      // Tabbing out, or a click anywhere else, closes it.
       menu.addEventListener('focusout', (e) => menu.open && e.relatedTarget && !menu.contains(e.relatedTarget) && (menu.open = false));
       document.addEventListener('click', (e) => menu.open && !menu.contains(e.target) && (menu.open = false));
     }
   }
 
-  const gl = (() => {
-    const c = $('[data-water]');
-    return c ? water(c) : null;
-  })();
+  const ph = innerWidth < 760;
   languages();
   header();
-  reveals();
-  stage();
-  demo();
-  memory();
-  suggest();
-  phone();
+  heroStreams();
+  waterSwell($('#hw-cw'), '#0a4467', [0.2, 0.3, 0.4, 0.5], ph ? 6 : 10);
+  waterSwell($('#hw-cm'), '#06283a', [0.03, 0.06, 0.09, 0.12], 3);
+  waterSwell($('#hw-cf'), '#073049', [0.2, 0.32, 0.44, 0.56], ph ? 6 : 10);
+  memoryModels();
+  anyModel();
+  liquidUI();
+  editors();
   copies();
   tour();
-  downloads(gl);
+  downloads();
 })();

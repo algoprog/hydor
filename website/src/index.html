@@ -4,10 +4,10 @@
   <meta charset="utf-8" />
   <!--HEAD_TOP-->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Hydor · Give your agents a home</title>
-  <meta name="description" content="Hydor runs Claude Code, Codex or any model on your own computer, with the plans and APIs you already pay for: one memory for all of them, and every session on your phone. Free and open source." />
+  <title>Hydor · Own the memory of your agents</title>
+  <meta name="description" content="Own the memory of your agents. Models are commodities. Your memory isn't. Attack problems, with one agent or a swarm. Run Claude Code, Codex, Gemini CLI or any model on your computer." />
   <!--HEAD_LANG-->
-  <meta name="theme-color" content="#000000" />
+  <meta name="theme-color" content="#04090d" />
   <meta name="color-scheme" content="dark" />
   <link rel="icon" href="favicon.ico" sizes="48x48" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
@@ -15,13 +15,14 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Hydor" />
   <meta property="og:url" content="https://hydor.app/" />
-  <meta property="og:title" content="Hydor · Give your agents a home" />
-  <meta property="og:description" content="Claude Code, Codex or any model on your own computer, with the plans and APIs you already pay for: one memory for all of them, and every session on your phone." />
+  <meta property="og:title" content="Hydor · Own the memory of your agents" />
+  <meta property="og:description" content="Models are commodities. Your memory isn't. Attack problems, with one agent or a swarm — using Claude Code, Codex, Gemini CLI or any local or cloud model." />
   <meta property="og:image" content="https://hydor.app/img/og.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Hydor: give your agents a home" />
+  <meta property="og:image:alt" content="Hydor: own the memory of your agents" />
   <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preload" href="fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="style.css" />
   <script>document.documentElement.classList.add('js')</script>
@@ -32,7 +33,7 @@
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
       "name": "Hydor",
-      "description": "Run Claude Code, Codex or any model on your own computer, with the plans and APIs you already pay for: one memory for all of them, and every session on your phone.",
+      "description": "Own the memory of your agents. Run Claude Code, Codex, Gemini CLI or any local or cloud model on your computer with one shared memory, goals, swarms, Liquid UIs and built-in file editors.",
       "url": "https://hydor.app/",
       "downloadUrl": "https://github.com/algoprog/hydor/releases/latest",
       "softwareVersion": "%VERSION%",
@@ -43,7 +44,7 @@
     }
   </script>
 </head>
-<body>
+<body class="home">
   <svg class="sprite" aria-hidden="true" focusable="false">
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.5v11.5m0 0-4.5-4.5M12 15l4.5-4.5M4 16.5v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l10-6.2a.8.8 0 0 0 0-1.4l-10-6.2a.8.8 0 0 0-1.2.7z" fill="currentColor" stroke="none"/></symbol>
@@ -98,7 +99,6 @@
     <div class="nav-in">
       <a class="brand" href="#top" aria-label="Hydor, back to the top">
         <svg class="wordmark" viewBox="-4 -1 530 102" fill="none" stroke-width="10" aria-hidden="true">
-          <!-- Cut to the letters' height, as the big wordmark is: the Y's arms and the R's leg are drawn past it to end flat. -->
           <defs><clipPath id="wm-clip-nav"><rect x="-10" y="0" width="542" height="100" /></clipPath></defs>
           <g clip-path="url(#wm-clip-nav)">
             <path d="M5 0V100M61 0V100M5 50H61" stroke="currentColor" />
@@ -110,11 +110,11 @@
         </svg>
       </a>
       <nav class="nav-links" aria-label="Main">
-        <a href="#demo">Demo</a>
-        <a href="#features">Features</a>
-        <a href="#mobile">Mobile</a>
-        <a href="#privacy">Privacy</a>
-        <a href="/compare/">Compare</a>
+        <a href="#memory">Memory</a>
+        <a href="#any-model">Models</a>
+        <a href="#goals">Goals</a>
+        <a href="#swarms">Swarms</a>
+        <a href="#editors">Editors</a>
         <a href="/docs/">Docs</a>
         <a href="/blog/">Blog</a>
       </nav>
@@ -131,10 +131,11 @@
       </div>
     </div>
     <div class="nav-sheet" id="nav-sheet" hidden>
-      <a href="#demo">Demo</a>
-      <a href="#features">Features</a>
-      <a href="#mobile">Mobile</a>
-      <a href="#privacy">Privacy</a>
+      <a href="#memory">Memory</a>
+      <a href="#any-model">Models</a>
+      <a href="#goals">Goals</a>
+      <a href="#swarms">Swarms</a>
+      <a href="#editors">Editors</a>
       <a href="#download">Download</a>
       <a href="/compare/">Compare</a>
       <a href="/docs/">Docs</a>
@@ -143,725 +144,412 @@
     </div>
   </header>
 
-  <main id="main">
+  <main id="main" class="hw">
     <!-- Hero -->
-    <section class="hero" id="top">
-      <canvas class="water" aria-hidden="true" data-water></canvas>
-      <div class="hero-glow" aria-hidden="true"></div>
-      <div class="wrap hero-copy">
-        <svg class="wordmark hero-mark" viewBox="-4 -1 530 102" fill="none" stroke-width="10" role="img" aria-label="Hydor" data-hero-mark>
-          <defs>
-            <clipPath id="wm-clip"><rect x="-10" y="0" width="542" height="100" /></clipPath>
-            <mask id="wm-mask" maskUnits="userSpaceOnUse" x="-10" y="-10" width="116" height="120">
-              <path d="M4 95H24C24 80.6 3 65.3 3 47.3C3 23 23.2 5 48 5C72.8 5 93 23 93 47.3C93 65.3 72 80.6 72 95H92" stroke="#fff" stroke-width="10" />
-            </mask>
-            <linearGradient id="wm-sea" gradientUnits="userSpaceOnUse" x1="0" y1="-4" x2="0" y2="96">
-              <stop offset="0" stop-color="#5eead4" /><stop offset=".55" stop-color="#38bdf8" /><stop offset="1" stop-color="#60a5fa" />
-            </linearGradient>
-          </defs>
-          <g clip-path="url(#wm-clip)">
-            <path d="M5 0V100M61 0V100M5 50H61" stroke="currentColor" />
-            <path transform="translate(104 0)" d="M-1 -6L35 52L71 -6M35 52V100" stroke="currentColor" />
-            <path transform="translate(212 0)" d="M5 0V100M5 5H30A39 45 0 0 1 30 95H5" stroke="currentColor" />
-            <g transform="translate(324 0)">
-              <path d="M4 95H24C24 80.6 3 65.3 3 47.3C3 23 23.2 5 48 5C72.8 5 93 23 93 47.3C93 65.3 72 80.6 72 95H92" stroke="#38bdf8" opacity=".3" />
-              <g mask="url(#wm-mask)">
-                <g class="wm-fill"><g class="wm-ebb"><g class="wm-bob"><g class="wm-swell">
-                  <path d="M-72 0 q9 -5.5 18 0 t18 0 t18 0 t18 0 t18 0 t18 0 t18 0 t18 0 t18 0 t18 0 t18 0 t18 0 t18 0 t18 0 V130 H-72 Z" fill="url(#wm-sea)" stroke="none" />
-                  <path d="M-72 0 q9 -5.5 18 0 t18 0 t18 0 t18 0 t18 0 t18 0 t18 0 t18 0 t18 0 t18 0 t18 0 t18 0 t18 0 t18 0" stroke="#fff" stroke-width="5" opacity=".85" />
-                </g></g></g></g>
-              </g>
-            </g>
-            <path transform="translate(458 0)" d="M5 100V5H34A25 20 0 0 1 34 50H5M30 50L66 106" stroke="currentColor" />
-          </g>
-        </svg>
-        <p class="tagline reveal"><span lang="grc">ὕδωρ</span>, “water” in ancient Greek: it takes the shape of whatever holds it</p>
-        <h1 class="reveal" style="--d: 90ms">Give your agents <span class="water-text">a home</span></h1>
-        <p class="lede reveal" style="--d: 170ms">
-          Hydor runs Claude Code, Codex or any model on your own computer, with the plans and APIs you
-          already pay for: one memory for all of them, and every session on your phone.
+    <section class="hw-top" id="top">
+      <div class="hw-hero">
+        <h1>Own the memory<br /><span class="hw-hl">of your agents.</span></h1>
+        <p class="hw-big">
+          <span>Models are commodities. <span class="hw-hl">Your memory isn't.</span></span>
+          <span>Attack problems, with one agent or a swarm.</span>
         </p>
-        <div class="hero-ctas reveal" style="--d: 250ms">
-          <a class="btn btn-primary btn-lg" href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-arm64-mac.dmg" data-get>
+        <div class="hw-ctas">
+          <a class="hw-cta" href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-arm64-mac.dmg" data-get>
             <svg class="ic"><use href="#i-download" /></svg><span data-get-label>Download for Mac</span>
           </a>
-          <button class="btn btn-ghost btn-lg" type="button" data-tour>
-            <span class="play-dot"><svg class="ic"><use href="#i-play" /></svg></span>Watch the tour<span class="btn-note">1:25</span>
+          <button class="hw-cta o" type="button" data-tour>
+            <svg class="ic"><use href="#i-play" /></svg><span>Watch the tour</span>
           </button>
         </div>
-        <p class="fine reveal" style="--d: 330ms" data-get-note>
-          Free and open source · macOS 12 or newer, Apple silicon ·
-          <a href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-x64-mac.dmg">Intel Mac</a> ·
-          <a href="#download">Windows and Linux</a>
+        <p class="hw-fine" data-get-note>
+          Open source · Mac, Windows, Linux, Docker · v%VERSION%
         </p>
       </div>
 
-      <div class="stage">
-        <div class="stage-tilt" data-tilt>
-          <figure class="window">
-            <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>Hydor</span></div>
-            <img src="img/app-start.webp" width="1600" height="1000" fetchpriority="high"
-              alt="Hydor's start page: sessions, pinned ones and projects in the sidebar, and a message box asking what to work on, with the program it runs on, model, folder and agent under it." />
-          </figure>
+      <div class="hw-stage" id="hw-stage">
+        <canvas id="hw-cs" aria-hidden="true"></canvas>
+        <span class="hw-ag p1" style="--k:#7dd3fc;left:4%;top:56px" data-n="prefers short answers" translate="no"><b>Claude Code</b></span>
+        <span class="hw-ag p2" style="--k:#2dd4bf;left:7%;top:186px" data-n="tests run with pnpm" translate="no"><b>Codex</b></span>
+        <span class="hw-ag sw2 mx" style="--k:#818cf8;left:3%;top:316px" data-n="reviewer is Dana" data-alt="Grok Build|Kimi CLI|OpenCode|Qwen Code|Auggie" translate="no"><b>Grok Build</b></span>
+        <span class="hw-ag sw2 mx" style="--k:#60a5fa;right:4%;top:66px" data-n="never deploy on Fridays" data-alt="Gemini CLI|Antigravity CLI" translate="no"><b>Gemini CLI</b></span>
+        <span class="hw-ag sw2 mx" style="--k:#a78bfa;right:8%;top:196px" data-n="thesis due in March" data-alt="OpenRouter · 300+|DeepSeek|Mistral|Any OpenAI API" translate="no"><b>OpenRouter · 300+</b></span>
+        <span class="hw-ag sw2 p3" style="--k:#5eead4;right:3%;top:326px" data-n="writes British English" data-alt="Ollama, on device|vLLM, on device|llama.cpp · local|Hugging Face" translate="no"><b>Ollama, on device</b></span>
+        <div class="hw-win" id="hw-pool">
+          <img src="img/app-session.webp" width="1600" height="1000" fetchpriority="high" alt="A Hydor session at work" />
         </div>
+        <canvas id="hw-cw" aria-hidden="true"></canvas>
       </div>
     </section>
 
-    <!-- The agents and models it works with -->
-    <section class="agents" aria-labelledby="agents-title">
-      <p class="agents-title" id="agents-title">Works with the agents and models you already use</p>
-      <div class="marquee">
-        <div class="marquee-track">
-          <ul class="marquee-set" translate="no">
-            <li><i style="--c: #f0a07f"></i>Claude Code</li>
-            <li><i style="--c: #b9a9ff"></i>Codex</li>
-            <li><i style="--c: #8ab4f8"></i>Gemini CLI</li>
-            <li><i style="--c: #6fd39a"></i>OpenCode</li>
-            <li><i style="--c: #a78bfa"></i>Qwen Code</li>
-            <li><i style="--c: #f2b468"></i>Goose</li>
-            <li><i style="--c: #5eead4"></i>Kimi CLI</li>
-            <li><i style="--c: #f28b8b"></i>Auggie</li>
-            <li><i style="--c: #93c5fd"></i>OpenRouter</li>
-            <li><i style="--c: #e9edf5"></i>Ollama</li>
-            <li><i style="--c: #38bdf8"></i>vLLM</li>
-            <li><i style="--c: #fcd34d"></i>Hugging Face</li>
+    <!-- The Memory Layer -->
+    <section class="hw-deep" id="memory">
+      <div class="hw-row">
+        <div class="hw-tx">
+          <p class="hw-eb">The memory layer</p>
+          <h2>Models come and go.<br /><span class="hw-hl">What they learned stays with you.</span></h2>
+          <p>Every agent writes to one memory and starts from it: who you are, your projects, what was decided, what went wrong last time. It lives on your computer, not inside a model or a vendor's cloud.</p>
+          <ul>
+            <li>Plain-words notes you can read, edit and undo</li>
+            <li>Each session starts with the notes that bear on the request, found by meaning</li>
+            <li>Bring in what ChatGPT and Claude already know about you</li>
+            <li>Switch model, plan or provider and lose nothing</li>
           </ul>
-          <ul class="marquee-set" aria-hidden="true" translate="no">
-            <li><i style="--c: #f0a07f"></i>Claude Code</li>
-            <li><i style="--c: #b9a9ff"></i>Codex</li>
-            <li><i style="--c: #8ab4f8"></i>Gemini CLI</li>
-            <li><i style="--c: #6fd39a"></i>OpenCode</li>
-            <li><i style="--c: #a78bfa"></i>Qwen Code</li>
-            <li><i style="--c: #f2b468"></i>Goose</li>
-            <li><i style="--c: #5eead4"></i>Kimi CLI</li>
-            <li><i style="--c: #f28b8b"></i>Auggie</li>
-            <li><i style="--c: #93c5fd"></i>OpenRouter</li>
-            <li><i style="--c: #e9edf5"></i>Ollama</li>
-            <li><i style="--c: #38bdf8"></i>vLLM</li>
-            <li><i style="--c: #fcd34d"></i>Hugging Face</li>
-          </ul>
+          <a class="hw-more" href="/blog/how-hydor-remembers">How Hydor remembers</a>
         </div>
-      </div>
-    </section>
-
-    <!-- Why -->
-    <section class="section" id="why">
-      <div class="wrap">
-        <header class="section-head reveal">
-          <p class="eyebrow">Why Hydor</p>
-          <h2><span class="nb">Every agent,</span> <span class="nb">one memory,</span> <span class="nb">one place</span></h2>
-        </header>
-        <div class="pillars">
-          <article class="pillar reveal">
-            <span class="pillar-icon"><svg class="ic"><use href="#i-layers" /></svg></span>
-            <h3>Every agent you use</h3>
-            <p>Claude Code and Codex with the plans you pay for, Gemini CLI and other ACP agents, or Hydor's own agent with any model from OpenRouter, Ollama or vLLM.</p>
-          </article>
-          <article class="pillar reveal" style="--d: 90ms">
-            <span class="pillar-icon"><svg class="ic"><use href="#i-spark" /></svg></span>
-            <h3>One memory for all of them</h3>
-            <p>A profile of you and notes on your projects that every agent starts with, found by meaning and kept on your own computer.</p>
-          </article>
-          <article class="pillar reveal" style="--d: 180ms">
-            <span class="pillar-icon"><svg class="ic"><use href="#i-device" /></svg></span>
-            <h3>Easy to live with</h3>
-            <p>Every step in plain words, approvals as cards, replies with maths, diagrams and charts, and the same app on your phone.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- Demo -->
-    <section class="section" id="demo">
-      <div class="wrap">
-        <header class="section-head reveal">
-          <p class="eyebrow">See it work</p>
-          <h2>Ask in plain words. <span class="water-text">Watch it get done.</span></h2>
-          <p>Every step shows as it happens. Commands and edits wait for your OK, and every change comes with its diff.</p>
-        </header>
-
-        <div class="demo reveal" data-demo>
-          <div class="demo-tabs" role="tablist" aria-label="Examples">
-            <button class="demo-tab" role="tab" type="button" id="tab-bug" aria-selected="true" aria-controls="demo-panel" data-scenario="bug">
-              <svg class="ic"><use href="#i-wrench" /></svg>Fix a bug<span class="demo-tab-bar"></span>
-            </button>
-            <button class="demo-tab" role="tab" type="button" id="tab-research" aria-selected="false" aria-controls="demo-panel" data-scenario="research" tabindex="-1">
-              <svg class="ic"><use href="#i-search" /></svg>Research a purchase<span class="demo-tab-bar"></span>
-            </button>
-            <button class="demo-tab" role="tab" type="button" id="tab-trip" aria-selected="false" aria-controls="demo-panel" data-scenario="trip" tabindex="-1">
-              <svg class="ic"><use href="#i-plane" /></svg>Plan a trip<span class="demo-tab-bar"></span>
-            </button>
+        <div class="hw-own">
+          <small>The model: swap it any time</small>
+          <div class="hw-models" id="hw-models">
+            <div class="on"><span translate="no">Claude Code</span><small>Claude plan or API</small></div>
+            <div><span translate="no">Codex</span><small>ChatGPT plan or API</small></div>
+            <div><span translate="no">Gemini &amp; Antigravity</span><small>Google AI or API</small></div>
+            <div><span translate="no">Grok · Kimi · OpenCode</span><small>auto-installed CLIs</small></div>
+            <div><span translate="no">OpenRouter · 300+</span><small>any cloud model</small></div>
+            <div><span translate="no">Ollama · vLLM · HF</span><small>on your computer, free</small></div>
           </div>
-          <div class="demo-window" id="demo-panel" role="tabpanel" aria-labelledby="tab-bug">
-            <div class="demo-head">
-              <div class="demo-title">
-                <span class="spark" aria-hidden="true"></span>
-                <span data-demo-title>Fix the checkout tests</span>
-              </div>
-              <div class="demo-meta">
-                <span class="status" data-demo-status data-state="ready">Ready</span>
-                <span class="demo-path" data-demo-meta translate="no">~/code/shop-api · main · Opus 5.5</span>
-              </div>
+          <div class="hw-pipe" aria-hidden="true"></div>
+          <small>Your memory: stays</small>
+          <div class="hw-mem">
+            <canvas id="hw-cm" aria-hidden="true"></canvas>
+            <span class="hw-note" style="left:5%;top:34px">prefers short answers</span>
+            <span class="hw-note" style="right:5%;top:68px;animation-delay:-2s">never deploy on Fridays</span>
+            <span class="hw-note" style="left:9%;top:102px;animation-delay:-1s">tests run with pnpm</span>
+            <span class="hw-note" style="right:8%;top:136px;animation-delay:-3s">thesis due in March</span>
+            <span class="hw-note" style="left:5%;top:170px;animation-delay:-1.5s">reviewer is Dana</span>
+            <span class="hw-mem-cap">on your computer</span>
+          </div>
+        </div>
+      </div>
+      <div class="hw-win hw-mem-shot">
+        <img src="img/app-memory.webp" width="1600" height="1000" loading="lazy" alt="Hydor's memory page with notes you can read, edit and undo" />
+      </div>
+    </section>
+
+    <!-- Any Agent, Any Model -->
+    <section class="hw-blk hw-ctr" id="any-model">
+      <p class="hw-eb">Any agent, any model</p>
+      <h2>Bring the agents you pay for.<br /><span class="hw-hl">Plug in any model you want.</span></h2>
+      <p>Run Claude Code, Codex, Gemini CLI, Antigravity CLI, Grok Build, OpenCode, Qwen Code, Kimi CLI, Auggie or any ACP agent — alongside Hydor's own agent on OpenRouter, Ollama, vLLM, llama.cpp or Hugging Face. Switch mid-session, mix cheap subagents with strong leads, and never get locked in.</p>
+
+      <div class="hw-any-wrap">
+        <div class="hw-any-tabs" id="hw-any-tabs" role="tablist" aria-label="Agent and model categories">
+          <button class="on" type="button" role="tab" aria-selected="true" data-tab="0">Agent CLIs &amp; plans</button>
+          <button type="button" role="tab" aria-selected="false" data-tab="1">Cloud APIs · 300+ models</button>
+          <button type="button" role="tab" aria-selected="false" data-tab="2">Local &amp; on-device</button>
+          <button type="button" role="tab" aria-selected="false" data-tab="3">Automatic tiers</button>
+        </div>
+        <div class="hw-any-grid">
+          <div class="hw-any-panel">
+            <div class="hw-any-cards" id="hw-any-cards">
+              <div class="hw-acard"><b style="--dot:#f0a07f" translate="no">Claude Code</b><span>Your Claude Pro, Max, Team plan or API key</span></div>
+              <div class="hw-acard"><b style="--dot:#2dd4bf" translate="no">Codex</b><span>Your ChatGPT Plus, Pro plan or API key</span></div>
+              <div class="hw-acard"><b style="--dot:#60a5fa" translate="no">Gemini CLI &amp; Antigravity</b><span>Google AI CLI &amp; agentic harness</span></div>
+              <div class="hw-acard"><b style="--dot:#818cf8" translate="no">Grok Build</b><span>xAI coding agent · low to xhigh effort</span></div>
+              <div class="hw-acard"><b style="--dot:#6fd39a" translate="no">OpenCode &amp; Qwen Code</b><span>Installed &amp; updated automatically</span></div>
+              <div class="hw-acard"><b style="--dot:#5eead4" translate="no">Kimi CLI &amp; Auggie</b><span>Ready out of the box plus any ACP agent</span></div>
             </div>
-            <div class="demo-body" data-demo-body aria-live="off"></div>
-            <div class="demo-input">
-              <div class="demo-typed" data-demo-typed><span class="ph">Describe a task or ask a question</span></div>
-              <div class="demo-input-row">
-                <span class="demo-chip" data-demo-assistant>Coder · Opus 5.5 · High</span>
-                <span class="demo-send" aria-hidden="true"><svg class="ic"><use href="#i-arrow" /></svg></span>
-              </div>
+            <div class="hw-any-foot" id="hw-any-foot">
+              <span>Auto-installed &amp; updated</span>
+              <span>Multiple accounts per provider</span>
+              <span>Switches account at a usage limit</span>
             </div>
           </div>
-          <p class="demo-caption">An example, played out. In Hydor it is your own agent, working in your own folder.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Coming from ChatGPT or Claude -->
-    <section class="section" id="switch">
-      <div class="wrap">
-        <header class="section-head reveal">
-          <p class="eyebrow">Coming from ChatGPT or Claude?</p>
-          <h2>Keep your plan. <span class="water-text">Bring what it knows.</span></h2>
-          <p>Three steps, and you don’t start from nothing.</p>
-        </header>
-        <ol class="steps">
-          <li class="step reveal">
-            <span class="step-n" aria-hidden="true">1</span>
-            <h3>Keep the plan you pay for</h3>
-            <p>Sign in with your Claude plan (Pro, Max or Team) or your ChatGPT plan (Plus, Pro, Business or Enterprise). Hydor runs Claude Code and Codex on it, so there is nothing more to pay. Or use any model: pay as you go through OpenRouter, or free and private on your own computer.</p>
-          </li>
-          <li class="step reveal" style="--d: 90ms">
-            <span class="step-n" aria-hidden="true">2</span>
-            <h3>Bring what it knows about you</h3>
-            <p><b>Settings → Memory → Bring in</b> reads the export ChatGPT or Claude emails you. Your custom instructions or memory, and what you wrote in your chats, become proposed notes, and you pick what to keep. <a href="/docs/memory#bring-in-from-other-assistants">How it works</a></p>
-          </li>
-          <li class="step reveal" style="--d: 180ms">
-            <span class="step-n" aria-hidden="true">3</span>
-            <h3>Get everything else</h3>
-            <p>Apps you make yourself, answers as cards, documents you edit, tasks that run by themselves, words as you type and your phone, all on your own computer, with your own files.</p>
-          </li>
-        </ol>
-        <div class="vs-wrap reveal">
-          <table class="vs">
-            <thead><tr><th scope="col"><span class="sr-only">What</span></th><th scope="col">Hydor</th><th scope="col">ChatGPT</th><th scope="col">Claude</th></tr></thead>
-            <tbody>
-              <tr><th scope="row">Your Claude and ChatGPT plans, in one app</th><td data-label="Hydor"><span class="yes"><svg class="ic"><use href="#i-check" /></svg>Claude Code and Codex, on the plans you pay for</span></td><td data-label="ChatGPT"><span class="no">— Your ChatGPT plan only</span></td><td data-label="Claude"><span class="no">— Your Claude plan only</span></td></tr>
-              <tr><th scope="row">Any model, local ones too</th><td data-label="Hydor"><span class="yes"><svg class="ic"><use href="#i-check" /></svg>OpenRouter, Ollama, vLLM, llama.cpp</span></td><td data-label="ChatGPT"><span class="part">Partial</span>OpenAI’s models; the Codex program takes other providers</td><td data-label="Claude"><span class="no">— Anthropic’s models only</span></td></tr>
-              <tr><th scope="row">One memory you read, edit and bring theirs into</th><td data-label="Hydor"><span class="yes"><svg class="ic"><use href="#i-check" /></svg>Every agent and model, one set of notes</span></td><td data-label="ChatGPT"><span class="part">Partial</span>Memory you can edit; Codex keeps its own</td><td data-label="Claude"><span class="part">Partial</span>Memory you can edit; Claude Code keeps its own</td></tr>
-              <tr><th scope="row">Apps you make, and answers as cards on boards</th><td data-label="Hydor"><span class="yes"><svg class="ic"><use href="#i-check" /></svg>45 ready-made apps and your own; 232 kinds of card</span></td><td data-label="ChatGPT"><span class="part">Partial</span>Plugins and the Apps SDK; interactive replies</td><td data-label="Claude"><span class="part">Partial</span>Artifacts you share; visuals in beta</td></tr>
-              <tr><th scope="row">Goals with checks the app runs</th><td data-label="Hydor"><span class="yes"><svg class="ic"><use href="#i-check" /></svg>The app runs the checks itself</span></td><td data-label="ChatGPT"><span class="part">Partial</span>Codex’s /goal checks its own progress</td><td data-label="Claude"><span class="part">Partial</span>Claude Code’s /goal, judged from the conversation</td></tr>
-              <tr><th scope="row">Word suggestions as you type</th><td data-label="Hydor"><span class="yes"><svg class="ic"><use href="#i-check" /></svg>Made on your computer</span></td><td data-label="ChatGPT"><span class="part">Partial</span>A whole next message in Codex, Pro only</td><td data-label="Claude"><span class="no">—</span></td></tr>
-              <tr><th scope="row">Experiments for ML research</th><td data-label="Hydor"><span class="yes"><svg class="ic"><use href="#i-check" /></svg>A GPU queue, sweeps, results tables</span></td><td data-label="ChatGPT"><span class="no">—</span></td><td data-label="Claude"><span class="part">Partial</span>Claude Science (beta)</td></tr>
-              <tr><th scope="row">Open source, your computer, no telemetry</th><td data-label="Hydor"><span class="yes"><svg class="ic"><use href="#i-check" /></svg>AGPL-3.0, no analytics or account</span></td><td data-label="ChatGPT"><span class="part">Partial</span>Only the Codex program is open source</td><td data-label="Claude"><span class="no">—</span></td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="vs-foot reveal">
-          <p>Checked on 24 November 2026, from OpenAI’s and Anthropic’s own pages. They do things Hydor doesn’t, such as work that goes on in their cloud with your computer off.</p>
-          <a class="btn btn-ghost" href="/compare/chatgpt-and-claude">See the full comparison, with sources<svg class="ic"><use href="#i-arrow" /></svg></a>
-        </div>
-      </div>
-    </section>
-
-    <!-- Features -->
-    <section class="section" id="features">
-      <div class="wrap">
-        <header class="section-head reveal">
-          <p class="eyebrow">Features</p>
-          <h2>Everything your agents need, in one place</h2>
-        </header>
-
-        <div class="rows">
-          <article class="row reveal">
-            <div class="row-copy">
-              <h3>Follow every step</h3>
-              <p>Each step shows in plain words as it happens. Commands and edits wait for your Allow, every change comes with its diff, and you can add a note while the agent works.</p>
-              <ul class="checks">
-                <li><svg class="ic"><use href="#i-check" /></svg>Approve from a card, or let routine steps run</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>Go back to any message and try again, files and all</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>Hand a conversation over to another agent</li>
-              </ul>
+          <div class="hw-any-shot">
+            <div class="hw-win">
+              <img id="hw-any-img" src="img/models-picker.webp" data-picker="/img/models-picker.webp" data-settings="/img/models-settings.webp" width="1520" height="914" loading="lazy" alt="Hydor's session switcher: Claude Code, Codex, and Custom with OpenRouter, Ollama and vLLM" />
             </div>
-            <figure class="window row-shot">
-              <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>Hydor</span></div>
-              <img src="img/app-session.webp" width="1600" height="1000" loading="lazy" alt="A session fixing failing checkout tests: its steps in plain words, an edited file with its changes counted, and a card asking to run the test suite with Allow, Always allow and Deny." />
-            </figure>
-          </article>
-
-          <article class="row flip reveal">
-            <div class="row-copy">
-              <h3>One memory for every agent</h3>
-              <p>Tell one agent something once and every agent knows it. Hydor keeps a profile of you and notes on your projects, and each session starts with what bears on your request, found by its words and by its meaning.</p>
-              <ul class="checks">
-                <li><svg class="ic"><use href="#i-check" /></svg>See, edit or undo every note</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>Search by meaning runs on your own computer</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>Your guidelines, followed by every agent</li>
-              </ul>
-              <p class="row-link"><a href="/blog/how-hydor-remembers">How Hydor remembers</a></p>
-            </div>
-            <figure class="window row-shot" aria-hidden="true">
-              <div class="window-bar"><i></i><i></i><i></i><span>Memory</span></div>
-              <div class="mem" data-mem>
-                <div class="mem-q"><svg class="ic"><use href="#i-search" /></svg><span data-mem-q></span><i class="caret"></i></div>
-                <ul class="mem-notes">
-                  <li data-k="food"><span class="tag">You</span>Vegetarian, and loves Portuguese food</li>
-                  <li data-k="work"><span class="tag">Shop website</span>Payments go through Stripe</li>
-                  <li data-k="style"><span class="tag">You</span>Likes short answers with a clear pick</li>
-                  <li data-k="trip"><span class="tag">Lisbon trip</span>Prefers walking to taxis</li>
-                </ul>
-                <p class="mem-foot">Found by meaning: a question can share no words with the note it finds.</p>
-              </div>
-            </figure>
-          </article>
-
-          <article class="row reveal">
-            <div class="row-copy">
-              <h3>Goals with checks the app runs</h3>
-              <p>A goal keeps an agent working, round after round, until checks you agreed hold. The app runs them itself after each round, so the agent saying it is done changes nothing.</p>
-              <ul class="checks">
-                <li><svg class="ic"><use href="#i-check" /></svg>A check can be your tests, a number to reach, your project’s score, a reviewer or your own yes</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>In a separate copy of your code, a round that breaks something or gets nowhere is undone</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>It stops at the limits you set: rounds, money and time</li>
-              </ul>
-              <p class="row-link"><a href="/blog/goals-and-swarms">How goals and swarms work</a></p>
-            </div>
-            <figure class="window row-shot">
-              <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>Hydor</span></div>
-              <img src="img/app-goals.webp" width="1600" height="1000" loading="lazy" alt="A session with a goal at work: its rounds, three kept and one undone, and under them its checks, a rule of yours and the money and time used." />
-            </figure>
-          </article>
-
-          <article class="row flip reveal">
-            <div class="row-copy">
-              <h3>A swarm on one hard problem</h3>
-              <p>Turn on a swarm and a lead agent splits the problem into different angles, with a member for each. Members share what they try and find on a board, and the lead has the answer checked before you get it. It costs several times what one agent does.</p>
-              <ul class="checks">
-                <li><svg class="ic"><use href="#i-check" /></svg>Follow the members on the board, and stop them all at once</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>With a goal, each round is the whole swarm’s work, judged by the app’s checks</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>Or a campaign: one big change in parts, each made in its own copy of the code</li>
-              </ul>
-              <p class="row-link"><a href="/blog/goals-and-swarms">Why many agents need a judge outside them</a></p>
-            </div>
-            <figure class="window row-shot">
-              <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>Hydor</span></div>
-              <img src="img/app-swarm.webp" width="1600" height="1000" loading="lazy" alt="A swarm’s board: three members at work and one finished, each on its own angle of a double charge at checkout, with their findings and the lead’s notes." />
-            </figure>
-          </article>
-
-          <article class="row reveal">
-            <div class="row-copy">
-              <h3>Research that runs while you sleep</h3>
-              <p>Agents queue training and evaluation runs for a free GPU or the night, and each is kept with its code, settings, log and metrics. A project can keep one sealed score, with a baseline and final test that are yours. <b>Try to break it</b> has another agent test a gain before you count it. Each morning, the <b>Research</b> tab shows what waits for you and where the score stands.</p>
-              <ul class="checks">
-                <li><svg class="ic"><use href="#i-check" /></svg>Findings keep what was tried and what came of it, dead ends included</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>Evolve tries many small changes and keeps the best by your score</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>Results tables with significance tests, as LaTeX too</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>Proofs checked with Lean, against the statement you agreed</li>
-              </ul>
-              <p class="row-link"><a href="/blog/research-with-agents">Automated research with AI agents</a></p>
-            </div>
-            <figure class="window row-shot">
-              <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>Hydor</span></div>
-              <img src="img/app-research-tab.webp" width="1600" height="1000" loading="lazy" alt="A project’s Research tab: three things waiting for you, the finished runs and findings of the week, marked Open, Supported or Refuted, and where the score stands." />
-            </figure>
-          </article>
-
-          <article class="row flip reveal">
-            <div class="row-copy">
-              <h3>Help with anything, not just code</h3>
-              <p>Start as a Researcher, Writer, Tutor, Planner or Analyst. Agents search and read the web, cite their sources, hand you spreadsheets and documents, and use a browser you can watch and take over.</p>
-              <ul class="checks">
-                <li><svg class="ic"><use href="#i-check" /></svg>Every answer with the pages it cites</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>Deep research that ends in a cited report</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>Take over the browser to sign in or pay</li>
-              </ul>
-            </div>
-            <figure class="window row-shot">
-              <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>Hydor</span></div>
-              <img src="img/app-research.webp" width="1600" height="1000" loading="lazy" alt="A Researcher session comparing e-bikes for a hilly commute: a spreadsheet to open, a clear pick, and a table of prices, motors, batteries and climbing speeds." />
-            </figure>
-          </article>
-
-          <article class="row reveal">
-            <div class="row-copy">
-              <h3>Apps that show the answer</h3>
-              <p>For the jobs you do again and again: a trip plan, a product comparison, the weather, a quiz. An app asks a few questions and opens its answer in a view of its own, with maps, charts and pictures.</p>
-              <ul class="checks">
-                <li><svg class="ic"><use href="#i-check" /></svg>Ready-made apps for everyday jobs</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>Agents run them for you in any chat</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>Make your own by describing it</li>
-              </ul>
-            </div>
-            <figure class="window row-shot">
-              <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>Hydor</span></div>
-              <img src="img/trip-app.webp" width="1600" height="1000" loading="lazy" alt="The Trip planner app's answer in a chat: a map of Lisbon with each day's area in order, from Alfama to Sintra, and the days under it." />
-            </figure>
-          </article>
-
-          <article class="row flip reveal">
-            <div class="row-copy">
-              <h3>Make your own apps</h3>
-              <p>Describe a job you do often, and an agent builds an app for it: a form, the work, and a view for its answer. Run it when you need it, put it on a schedule, or share it.</p>
-              <ul class="checks">
-                <li><svg class="ic"><use href="#i-check" /></svg>A sketch first, to change before anything is made</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>Try it on examples before you rely on it</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>Any agent can run it for you in a chat</li>
-              </ul>
-            </div>
-            <figure class="window row-shot">
-              <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>Hydor</span></div>
-              <img src="img/app-apps-make.webp" width="1600" height="1000" loading="lazy" alt="The app builder: a described job turning into an app, with its form, its steps and the view its answer opens in." />
-            </figure>
-          </article>
-
-          <article class="row reveal">
-            <div class="row-copy">
-              <h3>Keep what it makes</h3>
-              <p>Pages, slides, documents, spreadsheets and LaTeX, edited right in the app. Pictures, videos, music and voice-overs too, all kept in the files of their project.</p>
-              <ul class="checks">
-                <li><svg class="ic"><use href="#i-check" /></svg>Edit slides, documents and sheets in the app</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>Export to PDF, Word, PowerPoint or Excel</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>Everything sorted by project</li>
-              </ul>
-            </div>
-            <figure class="window row-shot">
-              <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>Hydor</span></div>
-              <img src="img/library-slides.webp" width="1600" height="1000" loading="lazy" alt="Slides for a four-day Lisbon trip open in the app's slide editor, with an illustrated tram on the slide being edited." />
-            </figure>
-          </article>
-
-          <article class="row flip reveal">
-            <div class="row-copy">
-              <h3>Answers as cards, pinned to boards</h3>
-              <p>Answers come as cards when that is clearer: charts, maps, tables, quizzes and small tools, 232 kinds. Pin the ones you want to keep to a board, and an agent can keep each one current on a schedule.</p>
-              <ul class="checks">
-                <li><svg class="ic"><use href="#i-check" /></svg>Open a card full screen, or save it as a picture</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>Pin it to a board next to the others</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>A card can read a spreadsheet and stay current</li>
-              </ul>
-              <p class="row-link"><a href="/blog/dynamic-uis">Answers you can use, not just read</a></p>
-            </div>
-            <figure class="window row-shot">
-              <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>Hydor</span></div>
-              <img src="img/app-boards.webp" width="1600" height="1000" loading="lazy" alt="A board of pinned answer cards: the week’s key numbers, a sales chart and a weather forecast, each with when it was last updated." />
-            </figure>
-          </article>
-
-          <article class="row reveal">
-            <div class="row-copy">
-              <h3>Words as you type</h3>
-              <p>While you write, the rest of the word shows in grey after the cursor, and the next word dimmer still. Tab takes it. It works in the message box, in documents and in notes, in whatever language you write.</p>
-              <ul class="checks">
-                <li><svg class="ic"><use href="#i-check" /></svg>Made on your computer by a small model that learns how you write</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>Nothing you type leaves your computer</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>On from the start, and one switch to turn it off</li>
-              </ul>
-              <p class="row-link"><a href="/blog/on-device-word-suggestions">How word suggestions work</a></p>
-            </div>
-            <figure class="window row-shot" aria-hidden="true">
-              <div class="window-bar"><i></i><i></i><i></i><span>Hydor</span></div>
-              <div class="sg" data-sug>
-                <div class="sg-box">
-                  <p class="sg-text"><span data-sg-typed></span><i class="caret"></i><span class="sg-ghost" data-sg-g1></span><span class="sg-ghost sg-ghost-2" data-sg-g2></span></p>
-                  <div class="sg-row">
-                    <span class="demo-chip">Coder · Opus 5.5 · High</span>
-                    <span class="demo-send"><svg class="ic"><use href="#i-arrow" /></svg></span>
-                  </div>
-                </div>
-                <div class="sg-keys"><kbd data-sg-tab>Tab</kbd><span>takes the grey word, again takes the next one</span></div>
-              </div>
-            </figure>
-          </article>
-
-          <article class="row flip reveal">
-            <div class="row-copy">
-              <h3>Work that runs by itself</h3>
-              <p>Turn a request into a scheduled task, or watch a page or a price. A notification tells you what it found.</p>
-              <ul class="checks">
-                <li><svg class="ic"><use href="#i-check" /></svg>Every morning, every Monday, or once</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>Watchers and webhooks that start the work</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>A run with nothing to report stays quiet, and failures always notify</li>
-              </ul>
-            </div>
-            <figure class="window row-shot">
-              <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>Hydor</span></div>
-              <img src="img/app-tasks.webp" width="1600" height="1000" loading="lazy" alt="Settings, Scheduled tasks: a morning brief, a price watch, a weekly report and a reminder, each with when it runs next, and examples to start from." />
-            </figure>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- Mobile -->
-    <section class="section" id="mobile">
-      <div class="wrap phone-grid">
-        <div class="phone-copy">
-          <header class="section-head left reveal">
-            <p class="eyebrow">On your phone</p>
-            <h2>Leave your desk. <span class="water-text">Your agents keep going.</span></h2>
-            <p>Sessions keep running when you close the tab. Add Hydor to your phone's home screen, and get a notification when an agent finishes or needs you.</p>
-          </header>
-          <ul class="ticks reveal" style="--d: 100ms">
-            <li><svg class="ic"><use href="#i-bell" /></svg><div><b>Approve from the notification</b><span>A plain yes or no has Approve and Deny right on it.</span></div></li>
-            <li><svg class="ic"><use href="#i-inbox" /></svg><div><b>One inbox</b><span>Everything waiting on you, across sessions, tasks and machines.</span></div></li>
-            <li><svg class="ic"><use href="#i-mic" /></svg><div><b>Hands-free</b><span>Talk to it and hear its answers.</span></div></li>
-            <li><svg class="ic"><use href="#i-servers" /></svg><div><b>Several machines, one place</b><span>Add your other computers and switch between them.</span></div></li>
-          </ul>
-        </div>
-        <div class="phone-demo reveal" style="--d: 120ms" aria-hidden="true">
-          <div class="phone phone-big" data-phone>
-            <div class="phone-screen">
-              <div class="lock">
-                <div class="lock-date" data-lock-date translate="no">Wednesday 4 November</div>
-                <div class="lock-time">9:41</div>
-                <div class="notes">
-                  <div class="note note-1"><div class="note-in"><div class="note-card">
-                    <div class="note-top"><svg class="note-icon" viewBox="-6 -6 112 112"><use href="#i-omega" /></svg>Hydor<span>now</span></div>
-                    <b>Fix the checkout tests</b>
-                    <p>Needs you: run the whole test suite (npm test)?</p>
-                    <div class="note-btns"><span class="nb-yes">Approve</span><span class="nb-no">Deny</span></div>
-                    <div class="note-done"><svg class="ic"><use href="#i-check" /></svg>Approved · running the tests</div>
-                  </div></div></div>
-                  <div class="note note-2"><div class="note-in"><div class="note-card">
-                    <div class="note-top"><svg class="note-icon" viewBox="-6 -6 112 112"><use href="#i-omega" /></svg>Hydor<span>2 min ago</span></div>
-                    <b>Find the best e-bike under $2,000</b>
-                    <p>Finished · The Velora Ridge E5 fits best: its 85 Nm mid-drive climbs your hills…</p>
-                  </div></div></div>
-                </div>
-              </div>
-              <img class="phone-app" src="img/app-phone.webp" width="780" height="1688" loading="lazy" alt="" />
-              <div class="phone-island"></div>
+            <div class="hw-any-cap">
+              <b id="hw-any-title">Session switcher</b>
+              <span id="hw-any-desc">Swap agent or model mid-conversation without losing memory</span>
             </div>
           </div>
-          <div class="phone-glow"></div>
+        </div>
+        <div class="hw-roster" translate="no">
+          <span><i style="--dot:#f0a07f"></i>Claude Code</span>
+          <span><i style="--dot:#2dd4bf"></i>Codex</span>
+          <span><i style="--dot:#60a5fa"></i>Gemini CLI</span>
+          <span><i style="--dot:#38bdf8"></i>Antigravity CLI</span>
+          <span><i style="--dot:#818cf8"></i>Grok Build</span>
+          <span><i style="--dot:#6fd39a"></i>OpenCode</span>
+          <span><i style="--dot:#a78bfa"></i>Qwen Code</span>
+          <span><i style="--dot:#5eead4"></i>Kimi CLI</span>
+          <span><i style="--dot:#fbbf24"></i>Auggie</span>
+          <span><i style="--dot:#93c5fd"></i>OpenRouter</span>
+          <span><i style="--dot:#ece9e4"></i>Ollama</span>
+          <span><i style="--dot:#38bdf8"></i>vLLM</span>
+          <span><i style="--dot:#7dd3fc"></i>llama.cpp</span>
+          <span><i style="--dot:#fcd34d"></i>Hugging Face</span>
+          <span><i style="--dot:#c084fc"></i>Any ACP / OpenAI API</span>
         </div>
       </div>
     </section>
 
-    <!-- Around the agents -->
-    <section class="section" id="more">
-      <div class="wrap">
-        <header class="section-head reveal">
-          <p class="eyebrow">And everything around them</p>
-          <h2>The rest of your workspace</h2>
-        </header>
-        <ul class="tools reveal">
-          <li><svg class="ic"><use href="#i-terminal" /></svg><b>Terminal</b><span>Beside the agent, in the browser.</span></li>
-          <li><svg class="ic"><use href="#i-folder" /></svg><b>Files</b><span>Browse, preview and edit, on any device.</span></li>
-          <li><svg class="ic"><use href="#i-branch" /></svg><b>Git</b><span>One Sync button, the history, pull requests.</span></li>
-          <li><svg class="ic"><use href="#i-apps" /></svg><b>Projects</b><span>Sessions, files and memory, together.</span></li>
-          <li><svg class="ic"><use href="#i-spark" /></svg><b>Skills and plugins</b><span>More than seventy built in, and your own.</span></li>
-          <li><svg class="ic"><use href="#i-plug" /></svg><b>Connected apps</b><span>Notion, Linear, GitHub and more, signed in once.</span></li>
-          <li><svg class="ic"><use href="#i-gauge" /></svg><b>Usage and limits</b><span>What each plan has left, and when it resets.</span></li>
-          <li><svg class="ic"><use href="#i-search" /></svg><b>One search</b><span>Ctrl+K finds settings, sessions and files.</span></li>
-          <li><svg class="ic"><use href="#i-flask" /></svg><b>Evaluations</b><span>One sealed way of keeping score: the baseline and the final test are yours.</span></li>
-          <li><svg class="ic"><use href="#i-window" /></svg><b>Web apps</b><span>Whole apps with pages and data of their own, built by an agent and run on your computer.</span></li>
-          <li><svg class="ic"><use href="#i-globe" /></svg><b>A browser of its own</b><span>In the desktop apps: tabs, an ad blocker, and agents that work in it while you watch.</span></li>
-          <li><svg class="ic"><use href="#i-layers" /></svg><b>Jobs</b><span>The long work your sessions run in the background, with its progress and time left.</span></li>
-          <li><svg class="ic"><use href="#i-bot" /></svg><b>Agents of your own</b><span>Describe one, with its schedule, its budget and what it may do.</span></li>
-          <li><svg class="ic"><use href="#i-import" /></svg><b>Bring in</b><span>What ChatGPT, Claude and other agents know about you.</span></li>
-          <li><svg class="ic"><use href="#i-image" /></svg><b>Pictures, video and music</b><span>Made with AI, and edits to your own.</span></li>
-          <li><svg class="ic"><use href="#i-book" /></svg><b>Deep research</b><span>Rounds of searching and reading, ending in a report with its sources.</span></li>
+    <!-- Attack Problems -->
+    <div class="hw-blk hw-ctr hw-attack-head">
+      <p class="hw-eb">Attack problems</p>
+      <h2 class="hw-display">One agent, <span class="hw-hl">or a swarm.</span></h2>
+    </div>
+
+    <!-- Goals -->
+    <section class="hw-row hw-row-noborder" id="goals">
+      <div class="hw-tx">
+        <p class="hw-eb">One agent, with a goal</p>
+        <h2>It does not stop when it says it is done.<br /><span class="hw-hl">It stops when it is.</span></h2>
+        <p>Agree how to check the goal: your tests, a number to reach, a reviewer, or your own yes. The agent works round after round, and after each one the app runs the checks itself.</p>
+        <ul>
+          <li>A round that breaks something is undone, in a separate copy of your code</li>
+          <li>Stops at the limits you set: rounds, money and time</li>
         </ul>
+        <a class="hw-more" href="/blog/goals-and-swarms">How goals and swarms work</a>
       </div>
-    </section>
-
-    <!-- Privacy -->
-    <section class="section" id="privacy">
-      <div class="wrap">
-        <header class="section-head reveal">
-          <p class="eyebrow">Yours</p>
-          <h2>Your computer, your plans, your data</h2>
-          <p>Hydor is not a service you sign up for. It is an app that runs where you choose, with the AI you choose.</p>
-        </header>
-        <div class="yours">
-          <article class="y-card reveal">
-            <span class="y-icon"><svg class="ic"><use href="#i-home" /></svg></span>
-            <h3>Runs where you are</h3>
-            <p>On your Mac or PC, a Linux box at home or a server you rent. Your sessions, files and memory stay there.</p>
-          </article>
-          <article class="y-card reveal" style="--d: 70ms">
-            <span class="y-icon"><svg class="ic"><use href="#i-card" /></svg></span>
-            <h3>Uses what you pay for</h3>
-            <p>The Claude and ChatGPT plans you have, API keys, OpenRouter, or free models on your own computer.</p>
-          </article>
-          <article class="y-card reveal" style="--d: 140ms">
-            <span class="y-icon"><svg class="ic"><use href="#i-lock" /></svg></span>
-            <h3>Keys agents never see</h3>
-            <p>Passwords and keys live in an encrypted vault. Agents use them by name, only on the sites you allow.</p>
-          </article>
-          <article class="y-card reveal" style="--d: 210ms">
-            <span class="y-icon"><svg class="ic"><use href="#i-code" /></svg></span>
-            <h3>Open source</h3>
-            <p>Open source under the GNU AGPL 3.0: read every line and change what you like; whoever shares a changed version, or runs one for others, shares their changes too.</p>
-          </article>
+      <div class="hw-vis">
+        <div class="hw-win">
+          <img src="img/app-goals.webp" width="1600" height="1000" loading="lazy" alt="A goal running in rounds with automatic checks" />
+        </div>
+        <div class="hw-float hw-gw" aria-hidden="true">
+          <header>Goal: checkout tests pass<span>3 rounds</span></header>
+          <div class="r g1"><span>Round 1 · 198 of 212</span><b class="ok">kept</b></div>
+          <div class="r g2"><span>Round 2 · broke 3 tests</span><b class="no">undone</b></div>
+          <div class="r g3"><span>Round 3 · 212 of 212</span><b class="ok">kept</b></div>
+          <div class="r g4"><span>Checks hold</span><b class="ok">done ✓</b></div>
+          <div class="barr"><u></u></div>
         </div>
       </div>
     </section>
 
-    <!-- Questions -->
-    <section class="section" id="faq">
-      <div class="wrap faq-wrap">
-        <header class="section-head left reveal">
-          <p class="eyebrow">Questions</p>
-          <h2>Good to know</h2>
-          <p>Something else? <a href="https://github.com/algoprog/hydor/issues">Ask on GitHub</a>.</p>
-        </header>
-        <div class="faq reveal" style="--d: 80ms">
-          <details>
-            <summary>Is Hydor free?<svg class="ic"><use href="#i-chev" /></svg></summary>
-            <div class="faq-a"><p>Yes. Hydor is free and open source, under the GNU AGPL 3.0: use it for anything and build on it; if you share a changed version or run one for others, you share your changes too. The AI it uses is your own: a Claude or ChatGPT plan you already pay for, API keys, models you pay for as you go through OpenRouter, or free models that run on your own computer.</p></div>
-          </details>
-          <details>
-            <summary>Do I need to know how to code?<svg class="ic"><use href="#i-chev" /></svg></summary>
-            <div class="faq-a"><p>No. A short tour, made for people new to AI, sets up what you want to use. Then ask in plain words: agents help with research, writing, planning, learning and everyday jobs. If you do code, you also get a terminal, files, Git and every change as a diff.</p></div>
-          </details>
-          <details>
-            <summary>Where do my conversations and files live?<svg class="ic"><use href="#i-chev" /></svg></summary>
-            <div class="faq-a"><p>On the computer that runs Hydor. Your sessions, files, memory and keys are kept there, not in a Hydor cloud. Agents reach the AI services and websites you choose from there.</p></div>
-          </details>
-          <details>
-            <summary>Does Hydor collect data about me?<svg class="ic"><use href="#i-chev" /></svg></summary>
-            <div class="faq-a"><p>No. Hydor has no telemetry, analytics or crash reports, no account with us and no install ID. Your conversations go only to the model you chose. The few other connections it makes (update checks, price and model lists, one-time downloads, and the searches your agents ask for) are listed host by host, with how to turn each off, in <a href="/docs/privacy">What leaves your computer</a>.</p></div>
-          </details>
-          <details>
-            <summary>Can I use it from my phone?<svg class="ic"><use href="#i-chev" /></svg></summary>
-            <div class="faq-a"><p>Yes. Open it in your phone's browser and add it to the home screen: it works like an app, with notifications. To reach it away from home, put HTTPS in front of it; <a href="/docs/remote-access">the docs show a few easy ways</a>.</p></div>
-          </details>
-          <details>
-            <summary>Which agents and models does it work with?<svg class="ic"><use href="#i-chev" /></svg></summary>
-            <div class="faq-a"><p>Claude Code, Codex, Gemini CLI and other agents that speak the Agent Client Protocol, such as OpenCode, Qwen Code, Goose, Kimi CLI and Auggie. Hydor's own agent, Custom, gives any model the same tools: through OpenRouter, Ollama, or vLLM on your own graphics card.</p></div>
-          </details>
-          <details>
-            <summary>Does it run on Windows?<svg class="ic"><use href="#i-chev" /></svg></summary>
-            <div class="faq-a"><p>Yes. The Windows app installs for your account and keeps itself up to date, like the apps for Mac and Linux. Agents run their commands in <a href="https://git-scm.com/download/win">Git for Windows</a>, as Claude Code does there, so install that too. Docker works as well.</p></div>
-          </details>
-          <details>
-            <summary>How is it different from other AI agents?<svg class="ic"><use href="#i-chev" /></svg></summary>
-            <div class="faq-a"><p>Hydor runs the official Claude Code and Codex on your own plans, and gives every agent one memory, a phone app with approvals, and documents, slides and spreadsheets you edit in the app. What your other agents know, and the skills you made in them, come over, and you pick what to keep. <a href="/compare/">See the comparisons</a>, with their sources.</p></div>
-          </details>
-          <details>
-            <summary>Do I pay again if I have ChatGPT Plus or Claude Pro?<svg class="ic"><use href="#i-chev" /></svg></summary>
-            <div class="faq-a"><p>No. Sign in to Claude Code with your Claude plan and to Codex with your ChatGPT plan, and Hydor runs them on those plans, so there is nothing more to pay. Hydor itself is free. If you use other models, you pay for them as you go through OpenRouter, or run free ones on your own computer.</p></div>
-          </details>
-          <details>
-            <summary>Can I bring my ChatGPT or Claude history?<svg class="ic"><use href="#i-chev" /></svg></summary>
-            <div class="faq-a"><p>What they know about you, yes. Ask ChatGPT or Claude for your data export, then add the .zip under Settings → Memory → Bring in. Hydor reads your custom instructions or memory and what you wrote in your chats (not the replies or the files you attached), and proposes notes. You pick what to keep. The conversations themselves stay in the apps. <a href="/docs/memory#bring-in-from-other-assistants">How it works</a>.</p></div>
-          </details>
-          <details>
-            <summary>What does Hydor do that ChatGPT and Claude don’t?<svg class="ic"><use href="#i-chev" /></svg></summary>
-            <div class="faq-a"><p>It runs on your own computer, with your Claude and ChatGPT plans and any model in one app, and one memory that you can read and edit. It also makes apps from a description, pins answers to boards, checks goals itself, suggests words as you type from a model on your computer, and queues experiments for a free GPU. The apps do some of these in part, or not at all. They do things Hydor doesn’t, too. <a href="/compare/chatgpt-and-claude">The comparison</a> has each one, with sources.</p></div>
-          </details>
-          <details>
-            <summary>Is it made by Anthropic or OpenAI?<svg class="ic"><use href="#i-chev" /></svg></summary>
-            <div class="faq-a"><p>No. Hydor is an independent project, not affiliated with or endorsed by Anthropic or OpenAI. It runs their official command-line tools, signed in with your own account.</p></div>
-          </details>
+    <!-- Swarms -->
+    <section class="hw-row alt" id="swarms">
+      <div class="hw-tx">
+        <p class="hw-eb">A swarm</p>
+        <h2>One hard problem.<br /><span class="hw-hl">Many agents, one checked answer.</span></h2>
+        <p>A lead agent splits the problem into different angles, with a member on each. They share what they try on a board, and the lead has the answer checked before you see it.</p>
+        <ul>
+          <li>Follow every member on the board, and stop them all at once</li>
+          <li>With a goal, each round is the whole swarm's work, judged by the app's checks</li>
+          <li>Or a campaign: one big change made in parts</li>
+        </ul>
+        <a class="hw-more" href="/blog/goals-and-swarms">Why many agents need an external judge</a>
+      </div>
+      <div class="hw-vis">
+        <div class="hw-win">
+          <img src="img/app-swarm.webp" width="1600" height="1000" loading="lazy" alt="A swarm's shared board with parallel agents" />
+        </div>
+        <div class="hw-float hw-swbox" aria-hidden="true">
+          <svg class="hw-sw" viewBox="0 0 330 170">
+            <g stroke="#7dd3fc"><path class="bed" d="M38 85C80 85 80 22 130 22S270 85 292 85"/><path d="M38 85C80 85 80 22 130 22S270 85 292 85"/></g>
+            <g stroke="#2dd4bf"><path class="bed" d="M38 85C80 85 80 64 130 64S270 85 292 85"/><path d="M38 85C80 85 80 64 130 64S270 85 292 85"/></g>
+            <g stroke="#818cf8"><path class="bed" d="M38 85C80 85 80 106 130 106S270 85 292 85"/><path d="M38 85C80 85 80 106 130 106S270 85 292 85"/></g>
+            <g stroke="#60a5fa"><path class="bed" d="M38 85C80 85 80 148 130 148S270 85 292 85"/><path d="M38 85C80 85 80 148 130 148S270 85 292 85"/></g>
+            <circle cx="30" cy="85" r="13" fill="#38bdf8"/><text x="30" y="118" text-anchor="middle">lead</text>
+            <g fill="#06141d" stroke="#38bdf8"><rect x="112" y="11" width="112" height="22" rx="11"/><rect x="112" y="53" width="112" height="22" rx="11"/><rect x="112" y="95" width="112" height="22" rx="11"/><rect x="112" y="137" width="112" height="22" rx="11"/></g>
+            <text x="168" y="26" text-anchor="middle">read the logs</text>
+            <text x="168" y="68" text-anchor="middle">reproduce it</text>
+            <text x="168" y="110" text-anchor="middle">bisect changes</text>
+            <text x="168" y="152" text-anchor="middle">check the driver</text>
+            <circle cx="300" cy="85" r="13" fill="#2dd4bf"/><text x="300" y="89" text-anchor="middle" style="fill:#04202c">✓</text><text x="300" y="118" text-anchor="middle">checked</text>
+          </svg>
         </div>
       </div>
     </section>
 
-    <!-- Download -->
-    <section class="section download" id="download">
-      <div class="wrap">
-        <header class="section-head reveal">
-          <p class="eyebrow">Download</p>
-          <h2>Get Hydor</h2>
-          <p>Install it once on a computer, then open it from any device.<br />A short tour sets up the rest.</p>
-        </header>
-        <div class="dl">
-          <article class="dl-card dl-mac reveal" id="get-mac">
-            <span class="y-icon"><svg class="ic"><use href="#i-laptop" /></svg></span>
-            <h3>Mac</h3>
-            <p>Everything Hydor needs in one app, in its own window and in the menu bar. It keeps itself up to date.</p>
-            <div class="dmg" aria-hidden="true">
-              <figure class="dmg-app"><img src="favicon.svg" width="76" height="76" alt="" /><figcaption>Hydor</figcaption></figure>
-              <svg class="dmg-arrow" viewBox="0 0 48 20"><path d="M2 10h42m-8-7 8 7-8 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              <figure><span class="dmg-folder"><svg class="ic"><use href="#i-apps" /></svg></span><figcaption>Applications</figcaption></figure>
+    <!-- Automated Research -->
+    <section class="hw-row" id="research">
+      <div class="hw-tx">
+        <p class="hw-eb">Automated research</p>
+        <h2>Ask at night.<br /><span class="hw-hl">Read the report in the morning.</span></h2>
+        <p>Agents search and read in rounds and end with a report where every claim has its source. For experiments, they queue runs for a free GPU or the night and keep each with its code, settings and results.</p>
+        <ul>
+          <li>Findings keep what was tried and what came of it, dead ends included</li>
+          <li>"Try to break it" has another agent test a gain before you count it</li>
+        </ul>
+        <a class="hw-more" href="/blog/research-with-agents">Automated research with AI agents</a>
+      </div>
+      <div class="hw-vis">
+        <div class="hw-win">
+          <img src="img/app-research.webp" width="1600" height="1000" loading="lazy" alt="An automated research report with cited sources" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Where the work lands -->
+    <section class="hw-blk hw-ctr" id="workspace">
+      <p class="hw-eb">Where the work lands</p>
+      <h2>Answers you can use,<br /><span class="hw-hl">files you can edit.</span></h2>
+
+      <div class="hw-bento">
+        <!-- Liquid UIs -->
+        <article class="hw-tile s6 h" id="liquid">
+          <div>
+            <p class="hw-eb">Liquid UIs</p>
+            <h3>Answers that <span class="hw-hl">take the shape of the question.</span></h3>
+            <p>Prices come back as a chart, places as a map, options as a comparison, a trip as a plan. 232 interactive kinds, pinned to boards that stay current.</p>
+            <a class="hw-more" href="/blog/dynamic-uis">Answers you can use, not just read</a>
+          </div>
+          <div class="hw-lq">
+            <div class="hw-ask" aria-live="polite"><span id="hw-lqq">How did prices move this year?</span><u aria-hidden="true"></u></div>
+            <div class="hw-lqs" id="hw-lqs">
+              <canvas id="hw-lq-canvas" aria-hidden="true"></canvas>
+              <div class="hw-lo on" data-lo="0">
+                <span class="tag" style="left:21%;top:11%">up 61% since January</span>
+                <span class="val" style="left:13%;top:50%">$38</span><span class="val" style="left:27.8%;top:35%">$44</span><span class="val" style="left:42.6%;top:43%">$41</span><span class="val" style="left:57.4%;top:23%">$52</span><span class="val" style="left:72.2%;top:31%">$49</span><span class="val" style="left:87%;top:10%">$61</span>
+                <span class="dim" style="left:13%;top:93%">Jan</span><span class="dim" style="left:27.8%;top:93%">Mar</span><span class="dim" style="left:42.6%;top:93%">May</span><span class="dim" style="left:57.4%;top:93%">Jul</span><span class="dim" style="left:72.2%;top:93%">Sep</span><span class="dim" style="left:87%;top:93%">Nov</span>
+              </div>
+              <div class="hw-lo" data-lo="1">
+                <span class="rw" style="top:24%">Café Lume<small>4 min · quiet</small></span>
+                <span class="rw" style="top:49%">Nook<small>6 min · sockets</small></span>
+                <span class="rw" style="top:74%">Slow Bar<small>9 min · garden</small></span>
+                <span style="left:52%;top:72%">You</span><span style="left:60%;top:29%">1</span><span style="left:73%;top:56%">2</span><span style="left:86%;top:28%">3</span><span style="left:91%;top:74%">4</span>
+              </div>
+              <div class="hw-lo" data-lo="2">
+                <span style="left:19%;top:52%">Pro 14<small>11 h battery</small><small>1.6 kg</small><small>$1,499</small></span>
+                <span style="left:50%;top:48%"><b class="pick">Best pick</b><br />Air 13<small>18 h battery</small><small>1.2 kg</small><small>$1,299</small></span>
+                <span style="left:81%;top:52%">Slim 15<small>9 h battery</small><small>1.8 kg</small><small>$999</small></span>
+              </div>
+              <div class="hw-lo" data-lo="3">
+                <span style="left:19%;top:20%">1</span><span style="left:50%;top:20%">2</span><span style="left:81%;top:20%">3</span>
+                <span style="left:19%;top:62%">Friday<small>Alfama</small><small>Tram 28</small><small>☀ 24°</small></span>
+                <span style="left:50%;top:62%">Saturday<small>Belém</small><small>Tower, 10:00</small><small>⛅ 22°</small></span>
+                <span style="left:81%;top:62%">Sunday<small>Sintra</small><small>Train, 9:10</small><small>☀ 25°</small></span>
+              </div>
             </div>
-            <ul class="dl-list">
-              <li><svg class="ic"><use href="#i-check" /></svg>In the menu bar when its window is closed, and opens at login</li>
-              <li><svg class="ic"><use href="#i-check" /></svg>Notifications from your Mac itself</li>
-              <li><svg class="ic"><use href="#i-check" /></svg>Updates itself, and goes back if a new version does not start</li>
-              <li><svg class="ic"><use href="#i-check" /></svg>Computer use, once you turn it on: agents can work in your Mac's apps</li>
-            </ul>
-            <div class="dl-btns">
-              <a class="btn btn-primary" href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-arm64-mac.dmg" data-mac="arm"><svg class="ic"><use href="#i-download" /></svg>Apple silicon</a>
-              <a class="btn btn-ghost" href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-x64-mac.dmg" data-mac="x64"><svg class="ic"><use href="#i-download" /></svg>Intel</a>
+            <div class="hw-lqk" id="hw-lqk">
+              <button class="on" type="button" data-k="0">Chart</button>
+              <button type="button" data-k="1">Map</button>
+              <button type="button" data-k="2">Comparison</button>
+              <button type="button" data-k="3">Plan</button>
+              <small>and 228 more · click to reshape</small>
             </div>
-            <p class="dl-fine">macOS 12 or newer. Not sure which? Apple menu → About This Mac: “Apple M…” means Apple silicon.</p>
-          </article>
-          <article class="dl-card dl-app reveal" style="--d: 70ms" id="get-windows">
-            <span class="y-icon"><svg class="ic"><use href="#i-monitor" /></svg></span>
-            <h3>Windows</h3>
-            <p>An installer for your account, no administrator needed: Hydor in the Start menu and in its own window. It keeps itself up to date.</p>
-            <ul class="dl-list">
-              <li><svg class="ic"><use href="#i-check" /></svg>In the notification area when closed, and opens at sign-in</li>
-              <li><svg class="ic"><use href="#i-check" /></svg>Commands run in Git for Windows, as with Claude Code</li>
-            </ul>
-            <div class="dl-btns">
-              <a class="btn btn-primary" href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-x64-win.exe" data-win><svg class="ic"><use href="#i-download" /></svg>Download for Windows</a>
-              <a class="btn btn-ghost" href="https://git-scm.com/download/win">Git for Windows</a>
+          </div>
+        </article>
+
+        <!-- Made here, edited here: real editor screenshots -->
+        <article class="hw-tile s6" id="editors">
+          <div class="hw-ed-head">
+            <div>
+              <p class="hw-eb">Made here, edited here</p>
+              <h3>The agent makes it. <span class="hw-hl">You edit it in the same app.</span></h3>
+              <p>Full built-in editors for slides, video, pictures, sound, documents and code — plus spreadsheets, diagrams, LaTeX and notebooks. Export to PDF, Word, PowerPoint or Excel.</p>
             </div>
-            <p class="dl-fine">Windows 10 or 11, x64. The installer is not signed yet: if Windows asks, choose More info, then Run anyway.</p>
-          </article>
-          <article class="dl-card dl-app reveal" style="--d: 140ms" id="get-linux">
-            <span class="y-icon"><svg class="ic"><use href="#i-window" /></svg></span>
-            <h3>Linux</h3>
-            <p>For Ubuntu and Debian (.deb) or any other system (AppImage), with its own Node.js and tmux, in the system tray. It keeps itself up to date.</p>
-            <div class="dl-btns">
-              <a class="btn btn-primary" href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-x64-linux.deb" data-linux="deb"><svg class="ic"><use href="#i-download" /></svg>.deb</a>
-              <a class="btn btn-ghost" href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-x64-linux.AppImage" data-linux="appimage"><svg class="ic"><use href="#i-download" /></svg>AppImage</a>
+            <div class="hw-ed-tabs" id="hw-ed-tabs" role="tablist" aria-label="Built-in file editors">
+              <button class="on" type="button" role="tab" aria-selected="true" data-ed="0">Slides</button>
+              <button type="button" role="tab" aria-selected="false" data-ed="1">Video</button>
+              <button type="button" role="tab" aria-selected="false" data-ed="2">Pictures</button>
+              <button type="button" role="tab" aria-selected="false" data-ed="3">Sound</button>
+              <button type="button" role="tab" aria-selected="false" data-ed="4">Documents</button>
+              <button type="button" role="tab" aria-selected="false" data-ed="5">Code &amp; Git</button>
             </div>
-            <p class="dl-fine" data-linux-note>x64. For ARM: <a href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-arm64-linux.deb">.deb</a> · <a href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-arm64-linux.AppImage">AppImage</a>. A system from 2022 or later: Ubuntu 22.04, Debian 12, Fedora 36.</p>
-          </article>
-          <p class="dl-sep reveal">Or on a server</p>
-          <article class="dl-card reveal" id="get-docker">
-            <span class="y-icon"><svg class="ic"><use href="#i-box" /></svg></span>
+          </div>
+          <div class="hw-ed-stage">
+            <div class="hw-ed-main">
+              <div class="hw-win">
+                <img id="hw-ed-img" src="img/library-slides.webp" width="1600" height="1000" loading="lazy" alt="Slides editor in Hydor" />
+                <div class="hw-ed-bar">
+                  <b id="hw-ed-title">Slides editor</b>
+                  <span id="hw-ed-desc">Slide-by-slide layout, themes, animations, speaker notes, present mode and PowerPoint/PDF export</span>
+                </div>
+              </div>
+            </div>
+            <div class="hw-ed-thumbs" id="hw-ed-thumbs">
+              <button class="hw-ed-th on" type="button" data-ed="0"><img src="img/library-slides.webp" width="1600" height="1000" loading="lazy" alt="Slides editor" /><span>Slides</span></button>
+              <button class="hw-ed-th" type="button" data-ed="1"><img src="img/editor-video.webp" width="1600" height="1000" loading="lazy" alt="Video editor" /><span>Video</span></button>
+              <button class="hw-ed-th" type="button" data-ed="2"><img src="img/editor-picture.webp" width="1600" height="1000" loading="lazy" alt="Picture editor" /><span>Pictures</span></button>
+              <button class="hw-ed-th" type="button" data-ed="3"><img src="img/editor-sound.webp" width="1600" height="777" loading="lazy" alt="Sound editor" /><span>Sound</span></button>
+              <button class="hw-ed-th" type="button" data-ed="4"><img src="img/editor-doc.webp" width="1600" height="857" loading="lazy" alt="Document editor" /><span>Documents</span></button>
+              <button class="hw-ed-th" type="button" data-ed="5"><img src="img/editor-git.webp" width="1600" height="1046" loading="lazy" alt="Code and Git editor" /><span>Code &amp; Git</span></button>
+            </div>
+            <p class="hw-ed-more"><b>Also built in:</b> Spreadsheets · Diagrams · LaTeX · Jupyter notebooks · Web apps · Project files · Export to PDF, Word, PowerPoint &amp; Excel</p>
+          </div>
+        </article>
+
+        <!-- Unattended + Live boards -->
+        <article class="hw-tile s3 h" id="mobile">
+          <div>
+            <p class="hw-eb">Unattended</p>
+            <h3>It keeps going <span class="hw-hl">when you leave.</span></h3>
+            <p>Scheduled tasks, price and page watchers. At a usage limit the session moves to your other account. Approve from your phone.</p>
+          </div>
+          <img class="hw-phoneimg" src="img/app-phone.webp" width="780" height="1688" loading="lazy" alt="Hydor running on a phone" />
+        </article>
+
+        <article class="hw-tile s3">
+          <div>
+            <p class="hw-eb">Live boards</p>
+            <h3>Pin answers that <span class="hw-hl">stay up to date.</span></h3>
+            <p>Collect charts, weather, trackers and experiment metrics on one board that refreshes on a schedule.</p>
+          </div>
+          <div class="hw-win">
+            <img src="img/app-boards.webp" width="1600" height="1000" loading="lazy" alt="Live boards in Hydor with auto-refreshing cards" />
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- The Tour -->
+    <section class="hw-blk hw-ctr" id="tour">
+      <p class="hw-eb">The tour</p>
+      <button class="hw-vid" type="button" data-tour aria-label="Watch the tour">
+        <img src="img/app-start.webp" width="1600" height="1000" loading="lazy" alt="Watch a short tour of Hydor" />
+        <span class="hw-vcover"><b>▶</b><span>Watch the tour · 1:25</span></span>
+      </button>
+    </section>
+
+    <!-- From the blog -->
+    <section class="hw-blk hw-ctr" id="blog">
+      <p class="hw-eb">From the blog</p>
+      <div class="hw-posts">
+        <a href="/blog/meet-hydor">Meet Hydor</a>
+        <a href="/blog/how-hydor-remembers">How Hydor remembers</a>
+        <a href="/blog/goals-and-swarms">Goals and swarms</a>
+        <a href="/blog/research-with-agents">Automated research with AI agents</a>
+        <a href="/blog/dynamic-uis">Answers you can use, not just read</a>
+        <a href="/blog/on-device-word-suggestions">Word suggestions on your device</a>
+      </div>
+    </section>
+
+    <!-- Downloads -->
+    <section class="hw-blk hw-ctr hw-last" id="download">
+      <h2 class="hw-display">Your memory. <span class="hw-hl">Any model.</span></h2>
+      <div class="hw-dls">
+        <article class="hw-dl" id="get-mac">
+          <h3>Mac</h3>
+          <div class="hw-dl-btns">
+            <a class="hw-cta" href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-arm64-mac.dmg" data-mac="arm">Apple silicon</a>
+            <a class="hw-cta o" href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-x64-mac.dmg" data-mac="x64">Intel</a>
+          </div>
+          <p class="hw-dl-sub">macOS 12 or newer · updates itself</p>
+        </article>
+        <article class="hw-dl" id="get-windows">
+          <h3>Windows</h3>
+          <div class="hw-dl-btns">
+            <a class="hw-cta" href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-x64-win.exe" data-win>Download .exe</a>
+          </div>
+          <p class="hw-dl-sub">Windows 10 or 11 · with <a href="https://git-scm.com/download/win">Git for Windows</a></p>
+        </article>
+        <article class="hw-dl" id="get-linux">
+          <h3>Linux</h3>
+          <div class="hw-dl-btns">
+            <a class="hw-cta" href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-x64-linux.deb" data-linux="deb">.deb</a>
+            <a class="hw-cta o" href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-x64-linux.AppImage" data-linux="appimage">AppImage</a>
+          </div>
+          <p class="hw-dl-sub" data-linux-note>x64 · ARM: <a href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-arm64-linux.deb">.deb</a> · <a href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-arm64-linux.AppImage">AppImage</a></p>
+        </article>
+        <article class="hw-dl" id="get-docker" data-copy-wrap>
+          <div class="hw-dl-top">
             <h3>Docker</h3>
-            <p>On a server, or anywhere Docker runs: Intel/AMD and ARM. Then open the setup link from its log.</p>
-            <div class="code" data-copy-wrap>
-              <div class="code-bar"><span>Terminal</span><button class="copy" type="button" data-copy aria-label="Copy the Docker commands"><svg class="ic"><use href="#i-copy" /></svg><span>Copy</span></button></div>
-              <pre><code>docker run -d --name hydor --restart unless-stopped \
-  -p 127.0.0.1:8790:8790 -v hydor-home:/home/node \
-  -v "$PWD/workspace:/workspace" algoprog/hydor
-docker logs hydor | grep setup</code></pre>
-            </div>
-          </article>
-          <article class="dl-card reveal" style="--d: 70ms" id="get-server">
-            <span class="y-icon"><svg class="ic"><use href="#i-terminal" /></svg></span>
-            <h3>Linux server</h3>
-            <p>As a service of your user, on a machine without a screen. Needs Node.js 22.12 or newer, git and tmux.</p>
-            <div class="code" data-copy-wrap>
-              <div class="code-bar"><span>Terminal</span><button class="copy" type="button" data-copy aria-label="Copy the Linux server commands"><svg class="ic"><use href="#i-copy" /></svg><span>Copy</span></button></div>
-              <pre><code>git clone https://github.com/algoprog/hydor &amp;&amp; cd hydor
-./install.sh</code></pre>
-            </div>
-          </article>
-          <article class="dl-card dl-cloud reveal" style="--d: 210ms" id="get-cloud">
-            <span class="y-icon"><svg class="ic"><use href="#i-cloud" /></svg></span>
-            <div class="dl-cloud-copy">
-              <h3>In the cloud</h3>
-              <p>Run it on a cloud service from the Docker image, billed to your account there.</p>
-            </div>
-            <div class="dl-btns">
-              <a class="btn btn-ghost" href="https://render.com/deploy?repo=https://github.com/algoprog/hydor">Render</a>
-              <a class="btn btn-ghost" href="https://cloud.digitalocean.com/apps/new?repo=https://github.com/algoprog/hydor/tree/main">DigitalOcean</a>
-              <a class="btn btn-ghost" href="https://app.koyeb.com/deploy?name=hydor&amp;type=docker&amp;image=docker.io/algoprog/hydor:latest&amp;ports=8790;http;/&amp;instance_type=small">Koyeb</a>
-            </div>
-          </article>
-        </div>
-        <p class="dl-version reveal">
-          Latest release: <a href="https://github.com/algoprog/hydor/releases/latest">Hydor %VERSION%</a> ·
-          <a href="/docs/release-notes">Release notes</a> ·
-          <a href="/docs/install">Install guide</a>
-        </p>
+            <button class="copy" type="button" data-copy aria-label="Copy the Docker commands"><svg class="ic"><use href="#i-copy" /></svg><span>Copy</span></button>
+          </div>
+          <pre class="hw-cmd"><code>docker run -d --name hydor \
+  -p 127.0.0.1:8790:8790 \
+  -v hydor-home:/home/node \
+  algoprog/hydor</code></pre>
+        </article>
       </div>
-      <div class="waves" aria-hidden="true">
-        <svg class="wave wave-1" viewBox="0 0 1440 120" preserveAspectRatio="none"><path d="M0 60 Q 180 20 360 60 T 720 60 T 1080 60 T 1440 60 V120 H0Z" /></svg>
-        <svg class="wave wave-2" viewBox="0 0 1440 120" preserveAspectRatio="none"><path d="M0 70 Q 180 42 360 70 T 720 70 T 1080 70 T 1440 70 V120 H0Z" /></svg>
-        <svg class="wave wave-3" viewBox="0 0 1440 120" preserveAspectRatio="none"><path d="M0 82 Q 180 64 360 82 T 720 82 T 1080 82 T 1440 82 V120 H0Z" /></svg>
-      </div>
+      <p class="hw-fine hw-rel">
+        Latest release: <a href="https://github.com/algoprog/hydor/releases/latest">Hydor %VERSION%</a> · Open source (AGPL-3.0) · no telemetry · no account
+      </p>
+      <p class="hw-fine hw-links">
+        <a href="/docs/install">Install guide</a> · <a href="/docs/release-notes">Release notes</a> · <a href="/compare/">Comparisons</a>
+      </p>
+      <canvas id="hw-cf" aria-hidden="true"></canvas>
     </section>
   </main>
 
@@ -869,18 +557,18 @@ docker logs hydor | grep setup</code></pre>
     <div class="wrap footer-in">
       <div class="footer-brand">
         <svg class="footer-omega" viewBox="-6 -6 112 112" aria-hidden="true"><use href="#i-omega" /></svg>
-        <p>A home for AI agents, on your own computer.</p>
+        <p>Own the memory of your agents.</p>
       </div>
       <nav class="footer-cols" aria-label="Footer">
         <div>
           <h4>Hydor</h4>
-          <a href="#features">Features</a>
+          <a href="#memory">Memory</a>
+          <a href="#any-model">Models</a>
           <a href="#download">Download</a>
           <a href="/docs/release-notes">Release notes</a>
           <a href="/blog/">Blog</a>
           <a href="/docs/features">Everything it does</a>
-          <a href="/compare/chatgpt-and-claude">Compared with ChatGPT and Claude</a>
-          <a href="/compare/">Compared with other agents</a>
+          <a href="/compare/">Compare</a>
         </div>
         <div>
           <h4>Docs</h4>
