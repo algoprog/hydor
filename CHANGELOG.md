@@ -3,6 +3,13 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.139.2 · 6 December 2026
+
+Word suggestions on Grayling 0.1.12, the same engine as Grayling's own app.
+
+- **Word suggestions work as before**, on Grayling 0.1.12. Where the language model runs, the engine now also downloads Grayling's
+  sentence-correction model with it, once (25 MB), which Grayling's own app uses to fix whole sentences; Hydor itself does not use it.
+
 ## 0.139.1 · 5 December 2026
 
 Every agent now carries on by itself after a usage limit, and a session woken by your message shows that it is working.
