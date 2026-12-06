@@ -5286,13 +5286,14 @@ html:lang(el) .hw {
 }
 
 .hw-any-shot .hw-win {
-  background: #08101a;
+  background: #090b10;
 }
 
 .hw-any-shot .hw-win img {
-  aspect-ratio: 16 / 10.8;
-  object-fit: cover;
-  object-position: top center;
+  aspect-ratio: auto;
+  max-height: 480px;
+  object-fit: contain;
+  background: #090b10;
   transition: opacity 0.22s;
 }
 
@@ -5723,14 +5724,14 @@ html:lang(el) .hw {
 }
 
 .hw-ed-main .hw-win {
-  background: #090d16;
+  background: #090b10;
 }
 
 .hw-ed-main .hw-win img {
-  aspect-ratio: 16 / 8.8;
+  aspect-ratio: 16 / 9.2;
   max-height: 460px;
-  object-fit: cover;
-  object-position: top center;
+  object-fit: contain;
+  background: #090b10;
   transition: opacity 0.22s;
 }
 
@@ -6199,6 +6200,11 @@ html:lang(el) .hw {
 
   .hw-ed-main .hw-win img {
     aspect-ratio: 16 / 10;
+    max-height: none;
+    object-fit: contain;
+  }
+
+  .hw-any-shot .hw-win img {
     max-height: none;
   }
 
