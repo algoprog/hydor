@@ -4,7 +4,9 @@
 // figure or an equation (Select an area, or Alt and drag with a mouse), brings a small bar: four colours, Note, Ask
 // (Files' Ask beside the file, with the words or a picture of the part and its page) and Copy; a highlight clicked
 // brings it too, with Delete. Notes lists them all beside the pages (a sheet on a phone). Zoom: a pinch, Ctrl with the
-// wheel, Ctrl+= and Ctrl+−, Fit width (Ctrl+0).
+// wheel, Ctrl+= and Ctrl+−, a double tap on a phone, Fit width (Ctrl+0). With `view` it is how Files shows a PDF where
+// the browser's own viewer in a frame fails (phones and tablets: Safari there draws only the first page): the same
+// pages without the Highlight bar above them. A page counter shows while the pages scroll.
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Check, Copy, Highlighter, NotebookPen, Sparkles, SquareDashedMousePointer, StickyNote, Trash2, X } from 'lucide-react';
 import { HIGHLIGHT_COLORS, joinLines, type HighlightColor, type PdfHighlight, type PdfNotesView, type PdfRect, type TextRun } from '@shared/pdfnotes';
@@ -60,7 +62,7 @@ function wordsInBox(runs: TextRun[] | undefined, b: PdfRect): string {
   return joinLines(parts);
 }
 
-export function PdfReader({ path, mtime, canAsk, onClose, onFileSaved }: { path: string; mtime: number; canAsk: boolean; onClose: () => void; onFileSaved: (saved: { path: string; replaced: boolean }) => void }) {
+export function PdfReader({ path, mtime, canAsk, view = false, onClose, onFileSaved }: { path: string; mtime: number; canAsk: boolean; view?: boolean; onClose: () => void; onFileSaved: (saved: { path: string; replaced: boolean }) => void }) {
   const mobile = useIsMobile();
   const [info, setInfo] = useState<PdfInfo | null>(null);
   const [error, setError] = useState('');
@@ -207,6 +209,9 @@ export function PdfReader({ path, mtime, canAsk, onClose, onFileSaved }: { path:
     if (!sc) return;
     const touches = new Map<number, { x: number; y: number }>();
     let pinch: { d: number; z: number } | null = null;
+    // A double tap zooms in to twice the width where it lands, or back to the width.
+    let tap: { x: number; y: number; t: number; moved: boolean; multi: boolean } | null = null;
+    let lastTap: { x: number; y: number; t: number } | null = null;
     const spread = () => {
       const [a, b] = [...touches.values()];
       return Math.hypot(a.x - b.x, a.y - b.y);
@@ -214,11 +219,14 @@ export function PdfReader({ path, mtime, canAsk, onClose, onFileSaved }: { path:
     const down = (e: PointerEvent) => {
       if (e.pointerType !== 'touch') return;
       touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touches.size === 1) tap = { x: e.clientX, y: e.clientY, t: e.timeStamp, moved: false, multi: false };
+      else if (tap) tap.multi = true;
       if (touches.size === 2) pinch = { d: spread(), z: zoomRef.current };
     };
     const move = (e: PointerEvent) => {
       if (!touches.has(e.pointerId)) return;
       touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 10) tap.moved = true;
       if (pinch && touches.size === 2) {
         const [a, b] = [...touches.values()];
         const r = sc.getBoundingClientRect();
@@ -226,8 +234,20 @@ export function PdfReader({ path, mtime, canAsk, onClose, onFileSaved }: { path:
       }
     };
     const up = (e: PointerEvent) => {
+      const was = touches.has(e.pointerId);
       touches.delete(e.pointerId);
       if (touches.size < 2) pinch = null;
+      if (!was || touches.size > 0 || e.type !== 'pointerup' || !tap) return;
+      const t = tap;
+      tap = null;
+      if (t.moved || t.multi || e.timeStamp - t.t > 300) return void (lastTap = null);
+      if (lastTap && e.timeStamp - lastTap.t < 320 && Math.hypot(t.x - lastTap.x, t.y - lastTap.y) < 30) {
+        lastTap = null;
+        const r = sc.getBoundingClientRect();
+        zoomTo(zoomRef.current > 1.01 ? 1 : 2, t.x - r.left, t.y - r.top);
+        return;
+      }
+      lastTap = { x: t.x, y: t.y, t: e.timeStamp };
     };
     const wheel = (e: WheelEvent) => {
       if (!e.ctrlKey && !e.metaKey) return;
@@ -248,6 +268,33 @@ export function PdfReader({ path, mtime, canAsk, onClose, onFileSaved }: { path:
       sc.removeEventListener('wheel', wheel);
     };
   }, [zoomTo]);
+
+  // ---- the page counter -------------------------------------------------------------------------------------------
+
+  const [at, setAt] = useState(1);
+  const [counting, setCounting] = useState(false);
+  useEffect(() => {
+    const sc = scroller.current;
+    if (!sc || !info || info.pages.length < 2) return;
+    let quiet: ReturnType<typeof setTimeout> | undefined;
+    const scrolled = () => {
+      // The page that holds the line a third of the way down the view.
+      const line = sc.getBoundingClientRect().top + sc.clientHeight / 3;
+      let n = 1;
+      pageEls.current.forEach((el, i) => {
+        if (el && el.getBoundingClientRect().top <= line) n = i + 1;
+      });
+      setAt(n);
+      setCounting(true);
+      clearTimeout(quiet);
+      quiet = setTimeout(() => setCounting(false), 1200);
+    };
+    sc.addEventListener('scroll', scrolled, { passive: true });
+    return () => {
+      sc.removeEventListener('scroll', scrolled);
+      clearTimeout(quiet);
+    };
+  }, [info, colW]);
 
   // ---- keeping the notes ------------------------------------------------------------------------------------------
 
@@ -607,7 +654,7 @@ export function PdfReader({ path, mtime, canAsk, onClose, onFileSaved }: { path:
   return (
     <SheetsOnPhone.Provider value>
       <div ref={root} className="@container relative flex h-full min-h-0 flex-col">
-        <div className="flex h-12 shrink-0 items-center gap-1 border-b border-line px-2 sm:h-11 sm:px-3">
+        <div className={cx('flex h-12 shrink-0 items-center gap-1 border-b border-line px-2 sm:h-11 sm:px-3', view && 'hidden')}>
           {mobile ? (
             <IconButton label="Select an area" active={areaMode} aria-pressed={areaMode} onClick={() => (setAreaMode((a) => !a), setPick(null))} className={cx('h-9 w-9', areaMode && 'text-accent')}>
               <SquareDashedMousePointer size={17} />
@@ -638,7 +685,7 @@ export function PdfReader({ path, mtime, canAsk, onClose, onFileSaved }: { path:
             </Button>
           )}
         </div>
-        {scanned && (
+        {scanned && !view && (
           <div className="flex shrink-0 items-start gap-2 border-b border-line bg-bg-1 px-3 py-1.5 text-[12.5px] leading-snug text-fg-2">
             <Highlighter size={14} className="mt-0.5 shrink-0 text-fg-3" />
             <span>This PDF has no words to select (it is probably a scan): drag a box around a part with Select an area to highlight it.</span>
@@ -715,6 +762,18 @@ export function PdfReader({ path, mtime, canAsk, onClose, onFileSaved }: { path:
         <Popover anchor={noteAnchor} open={!!editingH} onClose={() => setEditing(null)} width={320} title="Note">
           {editingH && <NoteEditor key={editingH.id} h={editingH} onChange={(v) => change(editingH, { note: v }, true)} onDone={() => setEditing(null)} />}
         </Popover>
+        {info && info.pages.length > 1 && (
+          <div
+            aria-hidden={!counting}
+            className={cx(
+              'tnum pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 rounded-full border border-line bg-elevated/95 px-2.5 py-1 text-[12px] text-fg-2 shadow-md transition-opacity duration-300',
+              view ? 'top-3' : 'top-[60px] sm:top-14',
+              counting ? 'opacity-100' : 'opacity-0',
+            )}
+          >
+            Page {at} of {info.pages.length}
+          </div>
+        )}
         {zoom > 1.01 && (
           <button
             type="button"

@@ -13,6 +13,7 @@ import { bytes, timeAgo } from '../../lib/format';
 import { toast, toastError } from '../../lib/store';
 import { CollabBar } from '../../components/CollabBar';
 import { useCollabRoom } from '../../lib/collab';
+import { framedPdfWorks } from '../../lib/install';
 import { textHash } from '@shared/collab';
 import { getGuestName, getShareKey, LinkError, papi, portalFileUrl } from './api';
 import { Me } from './PortalPage';
@@ -467,7 +468,22 @@ function FileViewer({
                 className="max-h-full max-w-full rounded-lg border border-line bg-[repeating-conic-gradient(var(--bg-2)_0%_25%,var(--bg)_0%_50%)] [background-size:16px_16px] object-contain"
               />
             )}
-            {media === 'pdf' && <iframe src={`${rawUrl}&t=${file.mtime}`} title={title} className="h-full w-full rounded-lg border border-line bg-white" />}
+            {media === 'pdf' &&
+              (framedPdfWorks() ? (
+                <iframe src={`${rawUrl}&t=${file.mtime}`} title={title} className="h-full w-full rounded-lg border border-line bg-white" />
+              ) : (
+                // A phone's browser draws only the first page in a frame: its own viewer, in a tab, shows them all.
+                <Empty title={title} icon={<FileText size={22} />}>
+                  <div className="mt-3 flex flex-wrap justify-center gap-2">
+                    <Button variant="primary" onClick={() => window.open(`${rawUrl}&t=${file.mtime}`, '_blank', 'noopener')}>
+                      Open the PDF
+                    </Button>
+                    <Button variant="secondary" icon={<Download size={14} />} onClick={() => window.open(downloadUrl, '_blank', 'noopener')}>
+                      Download
+                    </Button>
+                  </div>
+                </Empty>
+              ))}
             {media === 'video' && <VideoPlayer key={`${relPath}:${file.mtime}`} src={rawUrl} name={title} downloadUrl={downloadUrl} />}
             {media === 'audio' && <audio src={rawUrl} controls className="w-full max-w-md" />}
           </div>

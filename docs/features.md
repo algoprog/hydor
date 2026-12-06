@@ -2176,6 +2176,9 @@ agents that speak ACP and take MCP servers.
   an agent about the exact part you picked. Notes are kept beside the file, follow it when it moves, and are found again
   by their words when the PDF changes; **Keep in a project** makes them one document of a project's knowledge, updated
   as you go, and **Save into the PDF** writes them as its own annotations. Agents read them with pdf_notes.
+- **PDFs on phones and tablets**: where the browser's own viewer shows only a PDF's first page (Safari on an iPhone or
+  iPad), Files shows it in the app's reader: every page at the screen's width, a page counter while you scroll, pinch or
+  double-tap to zoom. A shared PDF opened on a phone offers **Open the PDF** in the browser's own viewer.
 - **LaTeX projects as a tree**: a document's files beside its source on the left (the main file first, folders, the
   order the document reads them), with what it doesn't use set apart under Not used and what TeX takes from a folder
   shown read-only; new files, folders and pictures go where you say, and renaming or dragging a file keeps its

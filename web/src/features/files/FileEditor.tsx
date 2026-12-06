@@ -33,6 +33,7 @@ import { useCollabRoom } from '../../lib/collab';
 import { textHash } from '@shared/collab';
 import { CollabBar } from '../../components/CollabBar';
 import { openShare } from '../spaces/ShareHost';
+import { framedPdfWorks } from '../../lib/install';
 
 // Word, Excel, PowerPoint and other documents open as a preview (features/documents).
 const OfficePreview = lazy(() => import('../documents/OfficePreview').then((m) => ({ default: m.OfficePreview })));
@@ -40,6 +41,9 @@ const OfficePreview = lazy(() => import('../documents/OfficePreview').then((m) =
 const FillSign = lazy(() => import('./fill/FillSign').then((m) => ({ default: m.FillSign })));
 // A PDF's reader, to highlight it and keep notes beside it (read/).
 const PdfReader = lazy(() => import('./read/PdfReader').then((m) => ({ default: m.PdfReader })));
+// Where the browser's own PDF viewer in a frame fails (Safari on an iPhone or iPad draws only the first page), the reader
+// shows the PDF, all its pages, without its Highlight bar.
+const FRAMED_PDF = framedPdfWorks();
 // An HTML file made with the page kit, shown as the app's own pages show (KitPage).
 const KitPage = lazy(() => import('./KitPage').then((m) => ({ default: m.KitPage })));
 
@@ -833,9 +837,9 @@ export function FileEditor({
               }}
             />
           </Suspense>
-        ) : media === 'pdf' && read ? (
+        ) : media === 'pdf' && (read || !FRAMED_PDF) ? (
           <Suspense fallback={<div className="flex h-full items-center justify-center text-fg-3"><Throbber size={34} /></div>}>
-            <PdfReader path={path} mtime={file.mtime} canAsk={!!saveFirst} onClose={() => setRead(false)} onFileSaved={(saved) => saved.replaced && void load()} />
+            <PdfReader path={path} mtime={file.mtime} canAsk={!!saveFirst} view={!read} onClose={() => setRead(false)} onFileSaved={(saved) => saved.replaced && void load()} />
           </Suspense>
         ) : media && (file.binary || file.tooLarge || ext === 'svg') ? (
           <div className={cx('flex h-full items-center justify-center overflow-auto bg-bg-1', media === 'video' ? 'p-0 sm:p-3' : 'p-4')}>

@@ -46,6 +46,10 @@ export async function installApp(): Promise<boolean> {
 /** Opened from the home screen (or as an installed app): full screen, with its own icon. */
 export const runningInstalled = () => window.matchMedia?.('(display-mode: standalone)').matches || !!(navigator as Navigator & { standalone?: boolean }).standalone;
 
+/** Whether a PDF in an <iframe> shows whole: not on an iPhone or iPad (Safari draws only its first page there, and it
+ *  does not scroll), nor on Android (Chrome offers a download instead) or another touch-only screen. */
+export const framedPdfWorks = () => !phoneKind() && !window.matchMedia?.('(pointer: coarse)').matches;
+
 /** The device in hand: an iPhone or iPad (iPadOS says it is a Mac, but has touch), an Android phone, or another. */
 export function phoneKind(): 'ios' | 'android' | null {
   const ua = navigator.userAgent;
