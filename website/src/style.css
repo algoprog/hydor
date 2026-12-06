@@ -376,19 +376,13 @@ h2 {
   position: fixed;
   inset: 0 0 auto;
   z-index: 50;
+  background: var(--bg);
   border-bottom: 1px solid transparent;
-  transition: background-color 0.3s, border-color 0.3s;
+  transition: border-color 0.3s;
 }
 
-.nav.scrolled {
-  background: rgba(0, 0, 0, 0.66);
-  -webkit-backdrop-filter: saturate(160%) blur(18px);
-  backdrop-filter: saturate(160%) blur(18px);
-  border-bottom-color: var(--line);
-}
-
+.nav.scrolled,
 .nav.menu-open {
-  background: rgba(0, 0, 0, 0.95);
   border-bottom-color: var(--line);
 }
 
@@ -4606,12 +4600,8 @@ body.home .brand {
   pointer-events: auto;
 }
 
-body.home .nav.scrolled {
-  background: rgba(4, 9, 13, 0.78);
-}
-
-body.home .nav.menu-open {
-  background: rgba(4, 9, 13, 0.96);
+body.home .nav {
+  background: #04090d;
 }
 
 body.home .footer {
