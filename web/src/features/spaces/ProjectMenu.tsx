@@ -1,7 +1,7 @@
 // A project's one menu (its folder in Files, only its sessions in the sidebar, sharing it with people, sending it to another machine and, once kept in sync, Sync now and Stop syncing, deleting it) and
 // the deleting: in the project's window (SpacePage.tsx) and on the Projects page's cards, which load without the window.
 import { useEffect, useRef, useState } from 'react';
-import { FolderOpen, ListFilter, MoreHorizontal, RefreshCw, RefreshCwOff, Send, Trash2, UserPlus } from 'lucide-react';
+import { Archive, FolderOpen, ListFilter, MoreHorizontal, RefreshCw, RefreshCwOff, Send, Trash2, UserPlus } from 'lucide-react';
 import { isGroup, type FoundIn, type Space } from '@shared/spaces';
 import { IconButton, MenuItem, MenuSep, Popover, useConfirm } from '../../components/ui';
 import { del, enc } from '../../lib/api';
@@ -9,9 +9,10 @@ import { closeProject } from '../../lib/nav';
 import { canReveal, reveal, revealLabel } from '../../lib/reveal';
 import { machineId } from '../../lib/machine';
 import { useMachines } from '../../lib/machines';
-import { toastError, useUI } from '../../lib/store';
+import { toastError, useApp, useUI } from '../../lib/store';
 import { tr } from '../../i18n/runtime';
 import { goFolder } from '../files/actions';
+import { MemoryBackupDialog } from '../memory/MemoryBackup';
 import { openSendDialog } from './SendHost';
 import { openShareDialog } from './ShareHost';
 import { loadSpaces } from './state';
@@ -51,15 +52,19 @@ export async function deleteSpace(s: Space, confirm: ReturnType<typeof useConfir
 /** The space's one menu: its folder in Files, only its sessions in the sidebar, sharing it with people, and deleting it (in the project's window, and on the Projects page's card). */
 export function SpaceMenu({ s, onOpen }: { s: Space; onOpen?: (open: boolean) => void }) {
   const [open, setOpen] = useState(false);
+  const [backup, setBackup] = useState(false);
   const ref = useRef<HTMLButtonElement>(null);
   // The Projects page's card keeps its buttons showing while the menu is open.
   useEffect(() => onOpen?.(open), [open]);
   const filter = useUI((x) => x.spaceFilter);
+  const owner = useApp((x) => x.authInfo?.user?.isOwner ?? true);
   const [confirm, confirmNode] = useConfirm();
   // Another machine to send it to: this server's own counts when the page shows another machine, and on this server's own
   // pages so do the machines that use it and are connected now (they run the sending themselves).
   const others = useMachines((x) => x.list.filter((m) => m.id !== machineId).length + (machineId && x.self ? 1 : 0) + (machineId ? 0 : x.clients.filter((c) => !c.machine).length));
   const keeper = useKeepsLink(s.sync);
+  const manyPeers = (s.syncPeers?.length ?? 0) > 1;
+  const canAddPeer = useMachines((x) => !machineId && x.list.some((m) => !s.syncPeers?.some((p) => p.peer.machine === m.id)));
   const pick = (f: () => void) => () => {
     setOpen(false);
     f();
@@ -89,12 +94,22 @@ export function SpaceMenu({ s, onOpen }: { s: Space; onOpen?: (open: boolean) =>
             Send to another machine…
           </MenuItem>
         )}
-        {s.sync && keeper && (
+        {owner && !isGroup(s) && (
+          <MenuItem icon={<Archive size={15} />} onClick={pick(() => setBackup(true))}>
+            Memory backup…
+          </MenuItem>
+        )}
+        {s.sync && !s.sync.shared && keeper && canAddPeer && (
+          <MenuItem icon={<RefreshCw size={15} />} onClick={pick(() => openSendDialog(s, 'sync'))}>
+            Add a sync machine…
+          </MenuItem>
+        )}
+        {s.sync && keeper && !manyPeers && (
           <MenuItem icon={<RefreshCw size={15} />} disabled={s.sync.state === 'syncing'} onClick={pick(() => void syncNow(s.sync!, s.sync!.state === 'held'))}>
             {s.sync.state === 'held' ? 'Sync anyway' : 'Sync now'}
           </MenuItem>
         )}
-        {s.sync && (
+        {s.sync && !manyPeers && (
           <MenuItem icon={<RefreshCwOff size={15} />} onClick={pick(() => void stopSync(s, s.sync!, keeper))}>
             Stop syncing
           </MenuItem>
@@ -104,6 +119,7 @@ export function SpaceMenu({ s, onOpen }: { s: Space; onOpen?: (open: boolean) =>
           Delete the project
         </MenuItem>
       </Popover>
+      {backup && <MemoryBackupDialog open onClose={() => setBackup(false)} project={s} />}
       {confirmNode}
     </>
   );

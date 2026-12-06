@@ -76,6 +76,8 @@ export interface CarryPlan {
   total: { files: number; bytes: number };
   /** It is kept in sync with a copy already. */
   sync?: ProjectSyncMark;
+  /** All peers managed by this machine. */
+  syncPeers?: ProjectSyncMark[];
 }
 
 /** Where a project arriving would go on a machine (GET /api/projects/arrival there). */
@@ -142,7 +144,7 @@ export interface ProjectSyncMark {
   /** The machine that keeps it (its own id, from GET /api/machine, and its name). */
   by: { id: string; name: string };
   /** The other copy: its machine's name as the keeper calls it, its project's id there and its name. */
-  peer: { name: string; project: string; projectName: string };
+  peer: { name: string; project: string; projectName: string; machine?: string };
   /** When a round last ended with everything in step. */
   at?: number;
   state: 'ok' | 'syncing' | 'waiting' | 'held' | 'error';

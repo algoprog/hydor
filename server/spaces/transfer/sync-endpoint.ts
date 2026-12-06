@@ -626,7 +626,7 @@ function checkedMark(v: unknown): ProjectSyncMark | null {
   return {
     link: m.link,
     by: { id: m.by.id, name: m.by.name.slice(0, 80) },
-    peer: { name: m.peer.name.slice(0, 80), project: m.peer.project, projectName: String(m.peer.projectName ?? '').slice(0, 80) },
+    peer: { name: m.peer.name.slice(0, 80), project: m.peer.project, projectName: String(m.peer.projectName ?? '').slice(0, 80), ...(typeof m.peer.machine === 'string' ? { machine: m.peer.machine } : {}) },
     ...(typeof m.at === 'number' ? { at: m.at } : {}),
     state: m.state!,
     ...(typeof m.error === 'string' && m.error ? { error: m.error.slice(0, 500) } : {}),
@@ -636,10 +636,34 @@ function checkedMark(v: unknown): ProjectSyncMark | null {
 }
 
 /** Sets or clears the project's mark (only here: PATCH /api/projects/:id leaves it alone). Returns whether it changed. */
-export function setSyncMark(d: SyncDeps, id: string, mark: unknown, ifLink?: string): boolean {
+export function setSyncMark(d: SyncDeps, id: string, mark: unknown, ifLink?: string, local = false): boolean {
   const m = checkedMark(mark);
   const s = spaceById(d.db, id);
   if (!s) throw new HttpError(404, 'No such project');
+  if (local) {
+    const peers = [...(s.syncPeers ?? (s.sync ? [s.sync] : []))];
+    if (m && peers.some((peer) => peer.by.id !== m.by.id)) throw new HttpError(409, 'This project is already kept in sync by another machine');
+    const link = m?.link ?? ifLink;
+    const index = peers.findIndex((p) => p.link === link);
+    if (m) {
+      if (index < 0) peers.push(m);
+      else peers[index] = m;
+    } else if (index >= 0) peers.splice(index, 1);
+    else return false;
+    const primary = peers.find((p) => p.link === s.sync?.link) ?? peers[0];
+    const { sync: _sync, syncPeers: _peers, ...rest } = s;
+    const next = { ...rest, ...(primary ? { sync: primary, syncPeers: peers } : {}) };
+    if (JSON.stringify(s) === JSON.stringify(next)) return false;
+    d.db.prepare('update spaces set data = ? where id = ?').run(JSON.stringify(next), id);
+    d.broadcast({ t: 'feature', id: 'spaces', data: { changed: true } });
+    peerRefresh();
+    return true;
+  }
+  // A singular mark request may clear its own link, but cannot replace another keeper's links.
+  if (s.syncPeers?.length) {
+    if (m && !s.syncPeers.some((p) => p.link === m.link)) throw new HttpError(409, 'This project is already kept in sync');
+    return setSyncMark(d, id, m, ifLink ?? m?.link ?? s.sync?.link, true);
+  }
   // `ifLink`: only when the mark now is that link's (a link that ended must not clear what another one wrote).
   if (ifLink && s.sync?.link !== ifLink) return false;
   // A shared folder's link stays one while it lasts: a keeper that went back to an older Hydor does not say so any more.
@@ -683,7 +707,11 @@ export function syncRoutes(d: Deps) {
   d.app.post('/api/projects/:id/sync/apply', async (req) => syncApply(d, id(req), body(req) as ApplyBody));
   d.app.put('/api/projects/:id/sync/mark', async (req) => {
     const link = body(req).link;
-    setSyncMark(d, id(req), body(req).mark === undefined ? null : body(req).mark, typeof link === 'string' && link ? link : undefined);
+    const mark = body(req).mark === undefined ? null : body(req).mark;
+    const incoming = checkedMark(mark);
+    const current = spaceById(d.db, id(req))?.sync;
+    if (incoming && current && incoming.link !== current.link) throw new HttpError(409, 'This project is already kept in sync');
+    setSyncMark(d, id(req), mark, typeof link === 'string' && link ? link : undefined);
     return { mark: spaceById(d.db, id(req))?.sync ?? null };
   });
 }

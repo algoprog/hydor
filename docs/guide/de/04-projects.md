@@ -147,6 +147,8 @@ Eine Meldung zeigt, wohin die Sitzung verschoben wurde, mit **Rückgängig mache
 - **Nur Projektsitzungen in der Seitenleiste**: Die Sitzungsliste zeigt nur die Sitzungen im Projekt, so wie es der Filter der Seitenleiste selbst tut (siehe [Die Sitzungen eines Projekts in der Seitenleiste zeigen](#show-one-projects-sessions-in-the-sidebar)). Wähle es noch einmal aus, um wieder alle Sitzungen zu sehen.
 - **Mit anderen teilen**: Lade jemanden (eine Betreuerin, einen Studenten) ein, das Projekt zu sehen und seine Dokumente über einen eigenen Link zu kommentieren (siehe [Ein Projekt mit anderen teilen](#share-a-project-with-people)).
 - **An anderen Computer senden …**: Kopiere das Projekt auf einen anderen Computer, auf dem Hydor läuft, verschiebe es dorthin, halte es mit einer Kopie dort synchron oder verknüpfe es mit dem Projekt desselben Ordners dort, wenn beide Computer diesen Ordner schon haben (siehe [Ein Projekt an einen anderen Computer senden](#send-a-project-to-another-machine)). Der Eintrag erscheint, sobald du in [Einstellungen → Computer](/settings?s=machines) einen weiteren Computer hast, oder, auf den eigenen Seiten dieses Computers, solange ein Computer verbunden ist, der diesen nutzt (siehe [An einen Computer senden, der diesen nutzt](#send-to-a-machine-that-uses-this-one)), und nicht bei einer Gruppe.
+- **Memory-Sicherung …** öffnet den Dialog zum Sichern und Wiederherstellen für dieses Projekt.
+- **Synchronisierungscomputer hinzufügen …** fügt einen weiteren Computer von dem Hydor aus hinzu, das die Synchronisierung verwaltet. Bei mehreren Kopien kannst du über den Synchronisierungsstatus jeden Computer verwalten.
 - **Jetzt synchronisieren** und **Synchronisierung beenden**: nur für ein Projekt, das mit einer Kopie synchron gehalten oder über einen gemeinsamen Ordner verknüpft wird. **Jetzt synchronisieren** erscheint auf dem Computer, der die Verbindung hält (stattdessen **Trotzdem synchronisieren**, wenn eine Runde zurückgehalten wird), und **Synchronisierung beenden** auf beiden (siehe [Zwei Kopien synchron halten](#keep-two-copies-in-sync)).
 - **Projekt löschen**; siehe [Ein Projekt löschen](#delete-a-project).
 
@@ -508,7 +510,7 @@ Sobald dieser Computer es diesem erlaubt, ihn zu öffnen (siehe [Einem Computer,
 
 ### Zwei Kopien synchron halten
 
-**Synchron halten** erstellt die Kopie wie oben und hält danach die beiden Projekte gleich: Eine Änderung, die du an einem von beiden machst, erreicht das andere. Es funktioniert, solange beide Computer eingeschaltet sind; dazwischen muss nichts laufen.
+**Synchron halten** erstellt eine Kopie und überträgt anschließend Änderungen in beide Richtungen, solange die beiden Computer eingeschaltet sind. Um weitere Computer einzubeziehen, wähle **Weiteren Computer hinzufügen**, wenn die Kopie ankommt, oder **Synchronisierungscomputer hinzufügen …** im Menü **Mehr** des Projekts auf dem Computer, der die Synchronisierung verwaltet. Wähle die gewünschten Computer nacheinander aus. Derselbe Computer verbindet alle Kopien, sodass eine Änderung vom Laptop über diesen Computer zum Arbeitsplatzrechner gelangen kann. Eine Kopie, die offline war, holt die Änderungen nach, sobald sie und der Computer, der die Synchronisierung verwaltet, wieder erreichbar sind.
 
 **Was synchron gehalten wird:**
 
@@ -567,7 +569,7 @@ Klicke auf die Zeile, um **Synchron gehalten** zu öffnen: den Zustand, „Seine
 - **Jetzt synchronisieren** startet sofort eine Runde (auf dem Computer, der die Verbindung hält). Wenn Löschungen zurückgehalten werden, heißt sie **Trotzdem synchronisieren**.
 - **Synchronisierung beenden** beendet sie. Auf dem Computer, der die Verbindung hält, beendet sie sie für beide Projekte; beide Kopien bleiben, wie sie sind, und nichts wird gelöscht. Auf dem anderen Computer ausgeführt, hört dieses Projekt auf zu synchronisieren, und der Computer, der die Verbindung hält, bemerkt das und beendet die Verbindung, mit einem Hinweis. Wenn du das Projekt auf einem Computer löschst, endet die Verbindung ebenfalls.
 
-Dieselben beiden gibt es im Menü des Projekts (siehe [Das Menü des Projekts](#the-projects-menu)). Ein Agent kann beides für dich erledigen („Halte dieses Projekt mit dem Laptop synchron“).
+Bei mehreren Computern öffnet die Statuszeile eine Liste der Kopien. Bei jeder Kopie siehst du ihren Status und ihre Konflikte. **Jetzt synchronisieren** und **Synchronisierung beenden** gelten für die Kopie dieses Computers. Im Menü des Projekts gibt es diese Aktionen ebenfalls, wenn es nur eine Verbindung hat (siehe [Das Menü des Projekts](#the-projects-menu)). Ein Agent kann beides für dich erledigen („Halte dieses Projekt mit dem Laptop synchron“).
 
 ### Gemeinsamen Ordner verwenden
 
@@ -746,7 +748,7 @@ Wissenstools liefern nie unzugängliche Projektdokumente, auch nicht bei direkte
 - „Beantworte Marias Kommentare zu Kapitel 3 und markiere dann die erledigten als gelöst.“
 - „Höre auf, mein Projekt Abschlussarbeit mit Nikos zu teilen.“
 - „Kopiere mein Projekt Abschlussarbeit auf meinen GPU-Computer, ohne node_modules, und sag mir Bescheid, wenn es dort ist.“
-- „Halte dieses Projekt mit dem Laptop synchron.“
+- „Halte dieses Projekt mit dem Laptop und dem Arbeitsplatzrechner synchron.“
 - „Mein NAS-Ordner ~/nas/shop ist derselbe Ordner wie /volume2/dev/shop auf dem NAS-Computer. Verknüpfe mein Projekt Shop mit dem dortigen.“
 - „Welche meiner Projekte teilen ihren Ordner mit einem anderen Computer?“
 - „Mein Laptop erlaubt es diesem Server, auf ihn zuzugreifen. Sende mein Projekt Abschlussarbeit von hier an den Laptop und halte es synchron.“

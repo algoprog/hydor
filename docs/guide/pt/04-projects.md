@@ -147,6 +147,8 @@ Abra-os como descrito em [Abra os detalhes de um projeto](#open-a-projects-detai
 - **Só as sessões dele na barra lateral**: a lista de sessões mostra apenas as sessões do projeto, como faz o filtro da própria barra lateral (veja [Mostrar as sessões de um projeto na barra lateral](#show-one-projects-sessions-in-the-sidebar)). Escolha de novo para ver todas as sessões.
 - **Compartilhar com pessoas**: convide alguém (um orientador, um aluno) para ver o projeto e comentar os documentos dele em um link próprio (veja [Compartilhar um projeto com pessoas](#share-a-project-with-people)).
 - **Enviar para outra máquina…**: copie o projeto para outra máquina que execute o Hydor, mova-o para lá, mantenha-o em sincronia com uma cópia de lá ou vincule-o ao projeto da mesma pasta de lá quando as duas máquinas já têm essa pasta (veja [Enviar um projeto para outra máquina](#send-a-project-to-another-machine)). Ele aparece quando você tem outra máquina em [Configurações → Máquinas](/settings?s=machines) ou, nas páginas próprias desta máquina, enquanto uma máquina que usa esta estiver conectada (veja [Enviar para uma máquina que usa esta](#send-to-a-machine-that-uses-this-one)), e não para um grupo.
+- **Backup da memória…** abre o diálogo de backup e restauração deste projeto.
+- **Adicionar uma máquina de sincronização…** adiciona outra máquina a partir do Hydor que mantém a sincronização. Para várias cópias, use o status de sincronização para gerenciar cada máquina.
 - **Sincronizar agora** e **Parar sincronização**: apenas para um projeto mantido em sincronia com uma cópia ou vinculado por uma pasta compartilhada. **Sincronizar agora** aparece na máquina que mantém o vínculo (**Sincronizar mesmo assim** no lugar dele quando uma rodada está retida), e **Parar sincronização** nas duas (veja [Manter duas cópias em sincronia](#keep-two-copies-in-sync)).
 - **Excluir o projeto** (veja [Excluir um projeto](#delete-a-project)).
 
@@ -508,7 +510,7 @@ Depois que essa máquina permite que esta a abra (veja [Permitir que uma máquin
 
 ### Manter duas cópias em sincronia
 
-**Manter em sincronia** faz a cópia como descrito acima e depois mantém os dois projetos iguais: uma alteração que você faz em qualquer um deles chega ao outro. Funciona enquanto as duas máquinas estão ligadas; nada precisa estar rodando no meio do caminho.
+**Manter em sincronia** cria uma cópia e depois leva as alterações nos dois sentidos enquanto as duas máquinas estão ligadas. Para incluir mais máquinas, escolha **Adicionar outra máquina** quando a cópia chegar, ou **Adicionar uma máquina de sincronização…** no menu **Mais** do projeto na máquina que mantém a sincronização. Escolha as máquinas desejadas uma de cada vez. A mesma máquina conecta todas as cópias, então uma alteração pode ir do laptop à estação de trabalho passando por essa máquina. Uma cópia que estava offline se atualiza quando ela e a máquina que mantém a sincronização voltam a ficar disponíveis.
 
 **O que é mantido em sincronia:**
 
@@ -567,7 +569,7 @@ Clique na linha para abrir **Mantido em sincronia**: o estado, “Cópia dele: *
 - **Sincronizar agora** inicia uma rodada imediatamente (na máquina que mantém o vínculo). Quando há remoções retidas, ele diz **Sincronizar mesmo assim**.
 - **Parar sincronização** a encerra. Na máquina que mantém o vínculo, encerra para os dois projetos; as duas cópias ficam como estão, e nada é excluído. Se feito na outra máquina, aquele projeto deixa de sincronizar, e a máquina que mantém o vínculo percebe e encerra o vínculo, com um aviso. Se você excluir o projeto em uma máquina, o vínculo também termina.
 
-Os mesmos dois estão no menu do projeto (veja [O menu do projeto](#the-projects-menu)). Um agente pode fazer os dois por você (“Mantenha este projeto em sincronia com o laptop”).
+Com várias máquinas, a linha de status abre uma lista de cópias. Cada cópia mostra o próprio status e seus conflitos. **Sincronizar agora** e **Parar sincronização** se aplicam à cópia dessa máquina. O menu do projeto também oferece essas ações quando ele tem apenas um vínculo (veja [O menu do projeto](#the-projects-menu)). Um agente pode fazer os dois por você (“Mantenha este projeto em sincronia com o laptop”).
 
 ### Usar uma pasta compartilhada
 
@@ -746,7 +748,7 @@ As ferramentas de conhecimento nunca trazem os documentos de outro projeto, nem 
 - "Responda aos comentários da Maria no Capítulo 3 e depois marque como resolvidos os que você tratou."
 - "Pare de compartilhar meu projeto Tese com o Nikos."
 - "Copie meu projeto Tese para o meu computador com GPU, sem node_modules, e me avise quando ele chegar lá."
-- "Mantenha este projeto sincronizado com o laptop."
+- "Mantenha este projeto sincronizado com o laptop e a estação de trabalho."
 - "Minha pasta do NAS ~/nas/shop é a mesma pasta que /volume2/dev/shop na máquina do NAS. Vincule meu projeto Loja com o que está lá."
 - "Quais dos meus projetos compartilham a pasta com outra máquina?"
 - "Meu laptop permite que este servidor o acesse. Envie meu projeto Tese daqui para o laptop e mantenha-o sincronizado."

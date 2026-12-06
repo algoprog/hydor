@@ -288,7 +288,8 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 - [**Notiz hinzufügen**](/settings?s=memory&find=Add%20a%20note): Schreibe eine Notiz über dich oder ein Projekt, die sich Agenten merken sollen.
 - [**Gelöschte Notizen**](/settings?s=memory&find=Deleted%20notes): In den letzten 30 Tagen gelöschte Notizen zum Wiederherstellen.
 - [**Importieren …**](/settings?s=memory&find=Bring%20in%E2%80%A6): Notizen über das, was andere Assistenten über dich wissen, und die dort von dir erstellten Skills: aus Claude Code, Codex, anderen Agenten oder einem ChatGPT- beziehungsweise Claude-Export.
-- [**Exportieren**](/settings?s=memory&find=Export): Alle Notizen als Markdown zum Lesen oder als JSON mit Verlauf.
+- [**Exportieren**](/settings?s=memory&find=Export): Aktive Notizen als Markdown zum Lesen oder als JSON mit Verlauf.
+- [**Memory-Sicherung**](/settings?s=memory&find=Memory%20backup): Notizen und Wiki eines einzelnen Projekts oder aller Projekte herunterladen oder wiederherstellen.
 - [**Alles löschen…**](/settings?s=memory&find=Clear%20all%E2%80%A6): Löscht jede Notiz und ihren Verlauf.
 
 ### Subagenten

@@ -132,6 +132,7 @@ export const WAYS: Record<string, Way> = {
   'memory.add-a-note': { how: 'remember (your tool), or POST /api/memory/entries { text, scope?, key? }' },
   'memory.deleted-notes': { how: 'GET /api/memory/entries?status=deleted; POST /api/memory/entries/:id/restore' },
   'memory.bring-in': { how: 'GET /api/memory/bring-in; POST /api/memory/bring-in/read, then POST /api/memory/bring-in/apply { notes, profile? } with the notes the person picked. An export file the person adds on the page.' },
+  'memory.memory-backup': { how: 'Open Settings → Memory → Memory backup on the machine with the notes. The dialog downloads a backup file and, on the destination machine, previews what would be restored and lets the person choose where to put it.' },
   'assistants.your-agents': { how: 'list_agents, save_agent and delete_agent (your tools)' },
   'apps.about-you': { how: 'GET /api/apps/me; PUT /api/apps/me { home?, country?, language?, units?, currency?, diet?, household?, services?, teams?, fields?, topics?, venues?, author?, compute? }, which asks the person every time' },
   'custom.auto-mode': { how: 'A Custom session’s own mode: POST /api/sessions/this/config { mode: "auto" }, which asks the person every time' },

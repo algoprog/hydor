@@ -363,6 +363,26 @@ test('mark: set, unchanged, cleared only by its own link, PATCH leaves it alone'
   assert.equal(spaceById(db, id)!.sync, undefined);
 });
 
+test('keeper marks: primary stays stable and conditional stops keep other peers', async () => {
+  const first = { link: 'hub-1', by: { id: 'self', name: 'Hub' }, peer: { name: 'One', project: 'p1', projectName: 'P', machine: 'm1' }, state: 'ok' as const };
+  const second = { ...first, link: 'hub-2', peer: { ...first.peer, name: 'Two', machine: 'm2' } };
+  setSyncMark(d, id, { ...first, link: 'incoming', by: { id: 'other', name: 'Other' } });
+  assert.throws(() => setSyncMark(d, id, first, undefined, true), /another machine/);
+  assert.equal(spaceById(db, id)!.sync!.link, 'incoming');
+  setSyncMark(d, id, null, 'incoming');
+  setSyncMark(d, id, first, undefined, true);
+  setSyncMark(d, id, second, undefined, true);
+  assert.equal(spaceById(db, id)!.sync!.link, first.link);
+  assert.deepEqual(spaceById(db, id)!.syncPeers!.map((m) => m.peer.machine), ['m1', 'm2']);
+  assert.equal(setSyncMark(d, id, null, 'unrelated'), false);
+  assert.throws(() => setSyncMark(d, id, { ...first, link: 'foreign' }), /already kept in sync/);
+  setSyncMark(d, id, null, first.link);
+  assert.equal(spaceById(db, id)!.sync!.link, second.link);
+  assert.deepEqual(spaceById(db, id)!.syncPeers!.map((m) => m.link), [second.link]);
+  setSyncMark(d, id, null, second.link);
+  assert.equal(spaceById(db, id)!.sync, undefined);
+});
+
 test('links: nothing is read, written, renamed or removed through a symbolic link', async () => {
   // `escape` is a link to a folder outside the project; `selflink` a link to a file there, inside the project.
   put(outside, 'y.txt', 'outside y', 1_600_000_000_000);

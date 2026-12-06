@@ -99,7 +99,7 @@ function Tick({ on, onChange, label, hint, disabled }: { on: boolean; onChange: 
 
 const Label = ({ children }: { children: React.ReactNode }) => <div className="mb-1.5 text-[12px] font-medium text-fg-3">{children}</div>;
 
-export function SendDialog({ space, onClose }: { space: Pick<Space, 'id' | 'name'>; onClose: () => void }) {
+export function SendDialog({ space, initialHow = 'copy', onClose }: { space: Pick<Space, 'id' | 'name' | 'sync' | 'syncPeers'>; initialHow?: SendHow; onClose: () => void }) {
   const self = useMachines((s) => s.self);
   const list = useMachines((s) => s.list);
   const clients = useMachines((s) => s.clients);
@@ -124,23 +124,35 @@ export function SendDialog({ space, onClose }: { space: Pick<Space, 'id' | 'name
   }, [self, list, clients]);
 
   const [to, setTo] = useState<string | null>(null);
-  const [how, setHow] = useState<SendHow>('copy');
+  const [how, setHow] = useState<SendHow>(initialHow);
+  const [added, setAdded] = useState<string[]>([]);
+  const [knownPeers, setKnownPeers] = useState(() => space.syncPeers ?? (space.sync ? [space.sync] : []));
   const [leaveOut, setLeaveOut] = useState(true);
   const [also, setAlso] = useState(false);
   const [folder, setFolder] = useState<string | null>(null);
   const target = targets.find((t) => t.ref === to);
-  // The first machine that is up, until one is picked.
+  const linked = (t: Target) => added.includes(t.ref) || knownPeers.some((p) => {
+    const machine = p.peer.machine;
+    return machine !== undefined ? machine === t.ref : p.peer.name === t.name;
+  });
+  const targetOff = (t: Target) => t.off ?? (how === 'sync' && linked(t) ? tr('Already kept in sync') : undefined)
+    ?? (how === 'sync' && from !== '' && t.ref !== '' ? tr('One of the two must be this machine') : undefined)
+    ?? (how === 'sync' && (knownPeers.length > 0 || added.length > 0) && isClientRef(t.ref) ? tr('Open Hydor on this machine to add it') : undefined);
+  // Pick a reachable, eligible destination whenever the current choice becomes unavailable.
   useEffect(() => {
-    if (to === null || !targets.some((t) => t.ref === to)) setTo(targets.find((t) => !t.off)?.ref ?? null);
-  }, [targets, to]);
+    if (to === null || !targets.some((t) => t.ref === to && !targetOff(t))) setTo(targets.find((t) => !targetOff(t))?.ref ?? null);
+  }, [targets, to, how, knownPeers, added]);
   // Keeping in sync needs this server on one side: the hub keeps the link.
-  const syncOff = from !== '' && to !== '' ? tr('One of the two must be this machine') : undefined;
+  const syncOff = to !== null && from !== '' && to !== '' ? tr('One of the two must be this machine') : undefined;
   // So does a shared folder; and a machine that only uses this one is linked from its own Hydor, where its person says so.
-  const sharedOff = syncOff ?? (to !== null && isClientRef(to) ? tr(`Link it from Hydor on ${target?.name ?? ''}`) : undefined);
+  const sharedOff = syncOff ?? (knownPeers.length ? tr('Stop syncing first') : undefined) ?? (to !== null && isClientRef(to) ? tr(`Link it from Hydor on ${target?.name ?? ''}`) : undefined);
+  const moveOff = knownPeers.some((p) => p.shared) ? tr('Stop syncing the shared folder first') : undefined;
+  const existingSyncOff = knownPeers.some((p) => p.shared || from !== '' || (!!self?.id && p.by.id !== self.id)) ? tr('Stop syncing first') : undefined;
   useEffect(() => {
-    if (syncOff && how === 'sync') setHow('copy');
+    if ((syncOff || existingSyncOff) && how === 'sync') setHow('copy');
+    if (moveOff && how === 'move') setHow('copy');
     if (sharedOff && how === 'shared') setHow('copy');
-  }, [syncOff, sharedOff, how]);
+  }, [syncOff, sharedOff, moveOff, existingSyncOff, how]);
   const shared = how === 'shared';
 
   // What goes, and where: asked again when the machine or a checkbox changes.
@@ -173,6 +185,10 @@ export function SendDialog({ space, onClose }: { space: Pick<Space, 'id' | 'name
   }, [from, space.id, to, leaveOut, also, shared]);
   const plan = planned?.plan;
   const place = planned?.place;
+  useEffect(() => {
+    if (!plan) return;
+    setKnownPeers(plan.syncPeers ?? (plan.sync ? [plan.sync] : []));
+  }, [plan]);
   const alsoHome = plan?.also.filter((a) => a.home) ?? [];
   const tight = !!plan && !!place && place.free != null && place.free < plan.total.bytes;
 
@@ -308,6 +324,17 @@ export function SendDialog({ space, onClose }: { space: Pick<Space, 'id' | 'name
   const verb = how === 'shared' ? tr('Link them') : how === 'sync' ? tr('Keep in sync') : how === 'move' ? tr('Move') : tr('Copy');
   const ended = !!transfer && !running;
 
+  const moreTargets = targets.some((t) => !t.off && t.ref !== transfer?.to.machine && !linked(t) && !isClientRef(t.ref) && (from === '' || t.ref === ''));
+  const addAnother = ended && transfer?.state === 'done' && transfer.how === 'sync' && from === '' && !isClientRef(transfer.to.machine) && moreTargets;
+  const anotherButton = addAnother && (
+    <Button variant="secondary" onClick={() => {
+      setAdded((a) => [...a, transfer.to.machine]);
+      setTransfer(null);
+      setPlanned(null);
+      setTo(null);
+      setHow('sync');
+    }}>Add another machine</Button>
+  );
   const footer = running ? (
     <>
       <Button variant="ghost" onClick={cancel}>
@@ -318,14 +345,16 @@ export function SendDialog({ space, onClose }: { space: Pick<Space, 'id' | 'name
       </Button>
     </>
   ) : ended && transfer.state === 'done' && isClientRef(transfer.to.machine) ? (
-    <Button variant="ghost" onClick={close}>
-      Close
-    </Button>
+    <>
+      <Button variant="ghost" onClick={close}>Close</Button>
+      {anotherButton}
+    </>
   ) : ended && transfer.state === 'done' ? (
     <>
       <Button variant="ghost" onClick={close}>
         Close
       </Button>
+      {anotherButton}
       <Button variant="primary" icon={<ArrowUpRight size={14} />} onClick={openThere}>
         Open it there
       </Button>
@@ -352,7 +381,7 @@ export function SendDialog({ space, onClose }: { space: Pick<Space, 'id' | 'name
       </Button>
       <Button
         variant="primary"
-        disabled={starting || to === null || (shared ? !linkable : loading || !plan || !place || !(folder ?? place.folder).trim())}
+        disabled={starting || to === null || (!!target && !!targetOff(target)) || (shared ? !linkable : loading || !plan || !place || !(folder ?? place.folder).trim())}
         onClick={() => void start()}
       >
         {starting && <Throbber size={14} />}
@@ -377,7 +406,7 @@ export function SendDialog({ space, onClose }: { space: Pick<Space, 'id' | 'name
                 <Label>To</Label>
                 <div role="radiogroup" aria-label={tr('To')} className="space-y-1.5">
                   {targets.map((t) => (
-                    <Choice key={t.ref || 'own'} on={to === t.ref} off={!!t.off} label={<span translate="no">{t.name}</span>} hint={t.off} dot={t.dot} onClick={() => setTo(t.ref)} />
+                    <Choice key={t.ref || 'own'} on={to === t.ref} off={!!targetOff(t)} label={<span translate="no">{t.name}</span>} hint={targetOff(t)} dot={t.dot} onClick={() => setTo(t.ref)} />
                   ))}
                 </div>
               </div>
@@ -385,13 +414,14 @@ export function SendDialog({ space, onClose }: { space: Pick<Space, 'id' | 'name
                 <Label>How</Label>
                 <div role="radiogroup" aria-label={tr('How')} className="space-y-1.5">
                   {HOWS.map((h) => (
-                    <Choice key={h.how} on={how === h.how} off={(h.how === 'sync' && !!syncOff) || (h.how === 'shared' && !!sharedOff)} label={h.label} hint={h.how === 'sync' && syncOff ? syncOff : h.how === 'shared' && sharedOff ? sharedOff : h.hint} icon={<h.icon size={14} />} onClick={() => setHow(h.how)} />
+                    <Choice key={h.how} on={how === h.how} off={(h.how === 'sync' && !!(syncOff || existingSyncOff)) || (h.how === 'shared' && !!sharedOff) || (h.how === 'move' && !!moveOff)} label={h.label} hint={h.how === 'sync' && (syncOff || existingSyncOff) ? (syncOff || existingSyncOff) : h.how === 'shared' && sharedOff ? sharedOff : h.how === 'move' && moveOff ? moveOff : h.hint} icon={<h.icon size={14} />} onClick={() => setHow(h.how)} />
                   ))}
                 </div>
                 {how === 'move' && (
                   <p className="mt-2 text-[12.5px] leading-snug text-warn">{tr(`It leaves ${fromName}. Its folder goes to the Trash there, and you can get it back from the Trash.`)}</p>
                 )}
               </div>
+              {how === 'sync' && <p className="text-[12.5px] leading-snug text-fg-3">{tr('Changes to project files, notes and the wiki reach the selected machines through the machine that keeps the sync.')}</p>}
               {shared ? (
                 <div>
                   <Label>{tr(`Its folder on ${target?.name ?? ''}`)}</Label>
@@ -465,7 +495,7 @@ export function SendDialog({ space, onClose }: { space: Pick<Space, 'id' | 'name
                         {tr('Documents that read folders outside its folder keep only what is inside it:')} <span translate="no">{plan.documents.leftOut.join(', ')}</span>
                       </Warn>
                     )}
-                    {plan.sync && <Warn>{tr(`It is already kept in sync with ${plan.sync.peer.name}.`)}</Warn>}
+                    {plan.sync && how !== 'sync' && <Warn>{tr(`It is already kept in sync with ${plan.sync.peer.name}.`)}</Warn>}
                   </div>
                 ) : null}
               </div>

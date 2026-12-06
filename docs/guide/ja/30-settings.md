@@ -288,7 +288,8 @@
 - [**メモを追加**](/settings?s=memory&find=Add%20a%20note)：ユーザーやプロジェクトについて、エージェントに覚えてもらうメモを書く。
 - [**削除したメモ**](/settings?s=memory&find=Deleted%20notes)：過去30日間に削除されたメモ（復元できます）。
 - [**取り込む…**](/settings?s=memory&find=Bring%20in%E2%80%A6)：他のアシスタントがあなたについて把握している内容のメモと、そこで作成したスキル：Claude Code、Codex、その他のエージェント、またはChatGPTやClaudeのエクスポート。
-- [**エクスポート**](/settings?s=memory&find=Export)：すべてのメモを、読みやすいMarkdownまたは履歴付きのJSONで。
+- [**エクスポート**](/settings?s=memory&find=Export)：有効なメモを閲覧用のMarkdownか、履歴付きのJSONで書き出す。
+- [**メモリのバックアップ**](/settings?s=memory&find=Memory%20backup)：1つまたはすべてのプロジェクトのメモとWikiをダウンロードまたは復元します。
 - [**すべて消去…**](/settings?s=memory&find=Clear%20all%E2%80%A6)：すべてのメモとその履歴を削除します。
 
 ### サブエージェント

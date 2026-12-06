@@ -486,6 +486,7 @@ async function gather(db: DB, id: string, o: CarryOptions, full: boolean): Promi
     wiki: wikiWalk ? { files: wikiWalk.totals.files, bytes: wikiWalk.totals.bytes } : null,
     total: { files: totalFiles, bytes: totalBytes },
     ...(s.sync ? { sync: s.sync } : {}),
+    ...(s.syncPeers?.length ? { syncPeers: s.syncPeers } : {}),
   };
   void folderReal;
   return { space: s, parts, media: mediaFiles, manifest, plan };

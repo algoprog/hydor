@@ -46,6 +46,8 @@ export interface Space {
   came?: { from: string; at: number; how: SendHow };
   /** It is kept in sync with its copy on another machine (shared/transfer.ts); only the sync routes set it. */
   sync?: ProjectSyncMark;
+  /** All sync peers managed by this machine. */
+  syncPeers?: ProjectSyncMark[];
   createdAt: number;
 }
 

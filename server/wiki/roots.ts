@@ -223,10 +223,11 @@ export function wikiInProject(db: DB, space: string): boolean {
 /**
  * The wiki's folder, its real path: the shared wiki (space null) or a project's. Null while wiki memory is off for
  * it, or while the folder does not exist and `create` is not given; with `create`, made with wiki/ and raw/.
- * Throws when the folder would lie outside the hub or the project.
+ * A backup may look for existing files with `includeDisabled`, even while the wiki is off. This never creates
+ * a disabled wiki. Throws when the folder would lie outside the hub or the project.
  */
-export function wikiRoot(db: DB, space: string | null, o: { create?: boolean } = {}): string | null {
-  if (!wikiMemoryOn(db, space)) return null;
+export function wikiRoot(db: DB, space: string | null, o: { create?: boolean; includeDisabled?: boolean } = {}): string | null {
+  if (!wikiMemoryOn(db, space) && (!o.includeDisabled || o.create)) return null;
   const create = !!o.create;
   if (!space) {
     const hub = hubDir(db, { create });

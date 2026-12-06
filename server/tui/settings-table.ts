@@ -700,6 +700,7 @@ row('memory', 'Notes', 'command', { command: 'hydor memory list' });
 row('memory', 'Add a note', 'command', { command: 'hydor memory add' });
 row('memory', 'Deleted notes', 'page', { note: 'Restoring a deleted note is done on the page.' });
 row('memory', 'Bring in…', 'page', { note: 'Reading other assistants’ memory and picking notes to keep is done on the page.' });
+row('memory', 'Memory backup', 'page', { note: 'Choose what to back up or where to restore it on the Memory page.' });
 row('memory', 'Export', 'action', {
   act: {
     run: async (api) => {

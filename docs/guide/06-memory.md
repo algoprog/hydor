@@ -181,7 +181,7 @@ Everything about memory is in [Settings → Capabilities → Memory](/settings?s
 - **Learning**: **Learn from conversations**, **Tidy up automatically**, and the **Last tidy-up** with **What changed** and **Tidy up now**.
 - **Wiki memory**: whether projects keep a wiki, learning from new documents, and where wikis are kept (see [Wiki memory](#wiki-memory)).
 - **What agents get**: **Search by meaning**, **Notes each agent starts with** and **Profile length**.
-- **Your data**: **Bring in…** from other assistants, **Export** (Markdown, JSON) and **Clear all…**.
+- **Your data** has **Bring in…** from other assistants, **Memory backup…** for your Hydor memory, **Export** (Markdown, JSON) and **Clear all…**.
 
 A row's name can have an **(i)** button beside it, which says more about what the row does. On a phone, Settings opens as a list: tap **Memory** to open it on its own page. There the notes take the screen's whole width, and every menu on the page opens as a sheet from the bottom of the screen.
 
@@ -370,6 +370,14 @@ The row under it, [Profile length](/settings?s=memory&find=Profile%20length), pi
 
 [Export](/settings?s=memory&find=Export), in the group **Your data**, downloads every note kept. **Markdown** ("A list to read") is a readable list grouped by place, with when each note was added and changed and its end date. **JSON** ("With histories") has each note with its history and, for topics and profiles, the notes they sum up. Deleted notes are not included.
 
+### Back up and restore memory
+
+Open [Settings → Memory → Your data](/settings?s=memory&find=Memory%20backup) and choose **Memory backup…**. Pick all projects or one project and download the backup. You can also open **Memory backup…** from a project's **More** menu to back up just that project.
+
+A backup keeps notes, archived notes, findings, topics, profiles, note history and wiki files. A backup of all projects also includes your personal notes and shared wiki. Project files, original knowledge documents and conversations are separate. For a whole project with its files, see [Send a project to another machine](/guide/projects#send-a-project-to-another-machine).
+
+To restore a backup, open **Memory backup…** on the destination machine and choose **Restore**. Pick the backup file, review what it contains, and choose the project that should receive each set of notes. Use **Create project** when the destination project is missing, or skip it. If you opened the dialog from a project, choose which project from the backup to restore into it. Restore adds missing memory and keeps your existing notes. If a destination wiki already differs, Hydor keeps it and reports the wiki it skipped.
+
 ### Bring in from other assistants
 
 [Bring in…](/settings?s=memory&find=Bring%20in%E2%80%A6), the first row of the group **Your data** ("What Claude Code, Codex, ChatGPT and others know about you, and your skills"; or the button **Bring in from other assistants** in the **Notes** group while memory holds no notes), brings what other agents on this computer know about you and your projects into memory, as notes you pick from. Nothing is added until you do.
@@ -441,5 +449,6 @@ You can search past sessions yourself with the search box (Ctrl+K, or ⌘K on a 
 - "Stop learning from conversations, but keep the tidy-up."
 - "Turn memory off for the session called Tax return."
 - "Bring in what Claude Code and Codex remember about me, and show me the notes before adding them."
+- "Where can I download a backup of the Thesis project's notes and wiki, and bring it into Hydor on my laptop?"
 - "I used another agent before: bring in what it knows about me and the skills I made, and show me the list first."
 - "Bring in my ChatGPT export and keep the conversations too." (the tick **Also keep the conversations themselves** is yours, in **Bring in…**)

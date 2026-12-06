@@ -181,7 +181,7 @@ Tudo sobre a memória está em [Configurações → Recursos → Memória](/sett
 - **Aprendizado**: **Aprender com as conversas**, **Organizar automaticamente** e a **Última organização** com **O que mudou** e **Organizar agora**.
 - **Memória wiki**: se os projetos mantêm uma wiki, o aprendizado com novos documentos e onde as wikis ficam guardadas (veja [Memória wiki](#wiki-memory)).
 - **O que os agentes recebem**: **Busca por significado**, **Notas com que cada agente começa** e **Tamanho do perfil**.
-- **Seus dados**: **Trazer…** de outros assistentes, **Exportar** (Markdown, JSON) e **Limpar tudo…**.
+- **Seus dados** contém **Trazer…** de outros assistentes, **Backup da memória…** para sua memória do Hydor, **Exportar** (Markdown, JSON) e **Limpar tudo…**.
 
 O nome de uma linha pode ter um botão **(i)** ao lado, que diz mais sobre o que a linha faz. No celular, as Configurações abrem como uma lista: toque em **Memória** para abri-la em uma página própria. Ali as notas ocupam a largura toda da tela, e todos os menus da página abrem como painéis na parte de baixo da tela.
 
@@ -370,6 +370,14 @@ A linha abaixo, [Tamanho do perfil](/settings?s=memory&find=Profile%20length), d
 
 [Exportar](/settings?s=memory&find=Export), no grupo **Seus dados**, baixa todas as notas guardadas. **Markdown** ("Uma lista para ler") é uma lista legível agrupada por local, com quando cada nota foi adicionada e alterada e a data final dela. **JSON** ("Com históricos") traz cada nota com o histórico dela e, para assuntos e perfis, as notas que eles resumem. As notas excluídas não são incluídas.
 
+### Fazer backup e restaurar a memória
+
+Abra [Configurações → Memória → Seus dados](/settings?s=memory&find=Memory%20backup) e escolha **Backup da memória…**. Escolha todos os projetos ou um único projeto e baixe o backup. Você também pode abrir **Backup da memória…** no menu **Mais** de um projeto para salvar apenas esse projeto.
+
+Um backup guarda notas, notas arquivadas, descobertas, assuntos, perfis, histórico das notas e arquivos wiki. Um backup de todos os projetos também inclui suas notas pessoais e o wiki compartilhado. Os arquivos dos projetos, os documentos originais de conhecimento e as conversas ficam separados. Para um projeto inteiro com seus arquivos, veja [Enviar um projeto para outra máquina](/guide/projects#send-a-project-to-another-machine).
+
+Para restaurar um backup, abra **Backup da memória…** na máquina de destino e escolha **Restaurar**. Escolha o arquivo de backup, confira seu conteúdo e escolha o projeto que deve receber cada conjunto de notas. Use **Criar projeto** quando o projeto de destino não existir, ou pule-o. Se você abriu o diálogo a partir de um projeto, escolha qual projeto do backup restaurar nele. A restauração adiciona a memória que falta e mantém suas notas existentes. Se um wiki de destino já for diferente, o Hydor o mantém e informa qual wiki foi ignorado.
+
 ### Trazer de outros assistentes
 
 [Trazer de outros assistentes…](/settings?s=memory&find=Bring%20in%E2%80%A6), a primeira linha do grupo **Seus dados** (“O que o Claude Code, o Codex, o ChatGPT e outros sabem sobre você, e suas habilidades”; ou o botão **Trazer de outros assistentes** no grupo **Notas** enquanto a memória não tem nenhuma nota), traz para a memória o que outros agentes neste computador sabem sobre você e seus projetos, como notas que você escolhe. Nada é adicionado até você fazer isso.
@@ -441,5 +449,6 @@ Você mesmo pode buscar em sessões anteriores com a caixa de busca (Ctrl+K, ou 
 - “Pare de aprender com as conversas, mas mantenha a organização.”
 - “Desative a memória na sessão chamada Declaração de imposto.”
 - “Traga o que o Claude Code e o Codex lembram sobre mim e me mostre as notas antes de adicionar.”
+- “Onde posso baixar um backup das notas e do wiki do projeto Tese e trazê-lo para o Hydor no meu laptop?”
 - “Eu usava outro agente antes: traga o que ele sabe sobre mim e as habilidades que criei, e me mostre a lista primeiro.”
 - "Traga minha exportação do ChatGPT e guarde as conversas também." (marcar **Guardar também as próprias conversas** cabe a você, em **Trazer…**)

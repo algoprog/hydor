@@ -147,6 +147,8 @@ Open them as described in [Open a project's details](#open-a-projects-details). 
 - **Only its sessions in the sidebar**: the session list shows only the sessions in the project, as the sidebar's own filter does (see [Show one project's sessions in the sidebar](#show-one-projects-sessions-in-the-sidebar)). Pick it again to see every session.
 - **Share with people**: invite someone (an advisor, a student) to see the project and comment on its documents at a link of their own (see [Share a project with people](#share-a-project-with-people)).
 - **Send to another machine…**: copy the project to another machine running Hydor, move it there, keep it in sync with a copy there, or link it with the project of the same folder there when both machines have that folder already (see [Send a project to another machine](#send-a-project-to-another-machine)). It shows once you have another machine in [Settings → Machines](/settings?s=machines), or, on this machine's own pages, while a machine that uses this one is connected (see [Send to a machine that uses this one](#send-to-a-machine-that-uses-this-one)), and not for a group.
+- **Memory backup…** opens the backup and restore dialog for this project.
+- **Add a sync machine…** adds another machine from the Hydor that keeps the sync. For several copies, use the sync status to manage each machine.
 - **Sync now** and **Stop syncing**: only for a project kept in sync with a copy, or linked by a shared folder. **Sync now** shows on the machine that keeps the link (**Sync anyway** instead when a round is held back), and **Stop syncing** on both (see [Keep two copies in sync](#keep-two-copies-in-sync)).
 - **Delete the project** (see [Delete a project](#delete-a-project)).
 
@@ -508,7 +510,7 @@ Once that machine lets this one open it (see [Let a machine you use open this on
 
 ### Keep two copies in sync
 
-**Keep in sync** makes the copy as above and then keeps the two projects equal: a change you make on either one reaches the other. It works while both machines are on; nothing needs to be running in between.
+**Keep in sync** makes a copy and then carries changes in both directions while the two machines are on. To include more machines, choose **Add another machine** when the copy arrives, or **Add a sync machine…** from the project's **More** menu on the machine that keeps the sync. Pick the machines you want one at a time. The same machine connects all the copies, so a change can travel from the laptop through that machine to the workstation. A copy that was offline catches up when it and the machine that keeps the sync are back.
 
 **What is kept in step:**
 
@@ -567,7 +569,7 @@ Click the line to open **Kept in sync**: the state, "Its copy: *Thesis* on *GPU 
 - **Sync now** starts a round at once (on the machine that keeps the link). When removals are held back it reads **Sync anyway**.
 - **Stop syncing** ends it. On the machine that keeps the link, it ends it for both projects; both copies stay as they are, and nothing is deleted. Done on the other machine, that project stops syncing, and the machine that keeps the link sees it and ends the link, with a notice. If you delete the project on one machine, the link ends too.
 
-The same two are in the project's menu (see [The project's menu](#the-projects-menu)). An agent can do both for you ("Keep this project in sync with the laptop").
+With several machines, the status line opens a list of copies. Each copy shows its own status and conflicts. **Sync now** and **Stop syncing** apply to that machine's copy. The project's menu also has these actions when it has a single link (see [The project's menu](#the-projects-menu)). An agent can do both for you ("Keep this project in sync with the laptop").
 
 ### Use a shared folder
 
@@ -746,7 +748,7 @@ The knowledge tools never bring up another project's documents, not even when an
 - "Answer Maria's comments on Chapter 3, then resolve the ones you dealt with."
 - "Stop sharing my Thesis project with Nikos."
 - "Copy my Thesis project to my GPU box, without node_modules, and tell me when it is there."
-- "Keep this project in sync with the laptop."
+- "Keep this project in sync with the laptop and the workstation."
 - "My NAS folder ~/nas/shop is the same folder as /volume2/dev/shop on the NAS box. Link my Shop project with the one there."
 - "Which of my projects share their folder with another machine?"
 - "My laptop lets this server open it. Send my Thesis project from here to the laptop and keep it in sync."

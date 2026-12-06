@@ -147,6 +147,8 @@ Ouvrez-les comme décrit dans [Ouvrir les détails d’un projet](#open-a-projec
 - **Seulement ses sessions dans la barre latérale** : la liste des sessions n’affiche que les sessions du projet, comme le filtre propre à la barre latérale (voir [Afficher les sessions d’un seul projet dans la barre latérale](#show-one-projects-sessions-in-the-sidebar)). Choisissez-le de nouveau pour voir toutes les sessions.
 - **Partager avec des personnes** : invitez quelqu’un (un directeur de recherche, un étudiant) à voir le projet et à commenter ses documents via un lien qui lui est propre (voir [Partager un projet avec des personnes](#share-a-project-with-people)).
 - **Envoyer vers une autre machine…** : copiez le projet vers une autre machine exécutant Hydor, déplacez-le là-bas, gardez-le synchronisé avec une copie qui s’y trouve, ou liez-le au projet du même dossier qui s’y trouve lorsque les deux machines ont déjà ce dossier (voir [Envoyer un projet vers une autre machine](#send-a-project-to-another-machine)). Cette option apparaît dès que vous avez une autre machine dans [Paramètres → Machines](/settings?s=machines) ou, sur les pages propres à cette machine, tant qu’une machine qui utilise celle-ci y est connectée (voir [Envoyer vers une machine qui utilise celle-ci](#send-to-a-machine-that-uses-this-one)), et pas pour un groupe.
+- **Sauvegarde de la mémoire…** ouvre la boîte de dialogue de sauvegarde et de restauration de ce projet.
+- **Ajouter une machine à synchroniser…** ajoute une autre machine depuis le Hydor qui assure la synchronisation. Pour plusieurs copies, utilisez l’état de synchronisation pour gérer chaque machine.
 - **Synchroniser maintenant** et **Arrêter la synchronisation** : uniquement pour un projet gardé synchronisé avec une copie, ou lié par un dossier partagé. **Synchroniser maintenant** apparaît sur la machine qui garde le lien (**Synchroniser quand même** à la place lorsqu’un tour est retenu), et **Arrêter la synchronisation** sur les deux (voir [Garder deux copies synchronisées](#keep-two-copies-in-sync)).
 - **Supprimer le projet** (voir [Supprimer un projet](#delete-a-project)).
 
@@ -508,7 +510,7 @@ Dès que cette machine autorise celle-ci à l’ouvrir (voir [Autoriser une mach
 
 ### Garder deux copies synchronisées
 
-**Garder synchronisé** fait la copie comme ci-dessus, puis maintient les deux projets identiques : une modification faite sur l’un parvient à l’autre. Cela fonctionne tant que les deux machines sont allumées ; rien n’a besoin de tourner entre les deux.
+**Garder synchronisé** crée une copie, puis transmet les modifications dans les deux sens tant que les deux machines sont allumées. Pour inclure d’autres machines, choisissez **Ajouter une autre machine** à l’arrivée de la copie, ou **Ajouter une machine à synchroniser…** dans le menu **Plus** du projet sur la machine qui assure la synchronisation. Choisissez les machines une par une. La même machine relie toutes les copies : une modification peut ainsi passer du portable à l’ordinateur de bureau par cette machine. Une copie hors ligne se met à jour lorsque cette machine et elle sont de nouveau disponibles.
 
 **Ce qui est maintenu à l’identique :**
 
@@ -567,7 +569,7 @@ Cliquez sur la ligne pour ouvrir **Gardé synchronisé** : l’état, « Its c
 - **Synchroniser maintenant** lance un tour immédiatement (sur la machine qui garde le lien). Lorsque des suppressions sont retenues, il devient **Synchroniser quand même**.
 - **Arrêter la synchronisation** y met fin. Sur la machine qui garde le lien, cela y met fin pour les deux projets ; les deux copies restent telles quelles, et rien n’est supprimé. Si vous le faites sur l’autre machine, ce projet cesse de se synchroniser, et la machine qui garde le lien le voit et met fin au lien, avec une notification. Si vous supprimez le projet sur une machine, le lien prend fin aussi.
 
-Ces deux commandes se trouvent aussi dans le menu du projet (voir [Le menu du projet](#the-projects-menu)). Un agent peut faire les deux à votre place (« Garde ce projet synchronisé avec le portable. »).
+Avec plusieurs machines, la ligne d’état ouvre une liste de copies. Chaque copie affiche son état et ses conflits. **Synchroniser maintenant** et **Arrêter la synchronisation** s’appliquent à la copie de cette machine. Le menu du projet propose aussi ces actions lorsqu’il n’a qu’un seul lien (voir [Le menu du projet](#the-projects-menu)). Un agent peut faire les deux à votre place (« Garde ce projet synchronisé avec le portable. »).
 
 ### Utiliser un dossier partagé
 
@@ -746,7 +748,7 @@ Les outils de connaissances ne font jamais apparaître les documents d’un autr
 - « Réponds aux commentaires de Maria sur le chapitre 3, puis résous ceux que tu as traités. »
 - « Arrête de partager mon projet Thèse avec Nikos. »
 - « Copie mon projet Thèse sur ma machine GPU, sans node_modules, et préviens-moi quand c’est fait. »
-- « Garde ce projet synchronisé avec le portable. »
+- « Garde ce projet synchronisé avec le portable et l’ordinateur de bureau. »
 - « Mon dossier NAS ~/nas/shop est le même dossier que /volume2/dev/shop sur le NAS. Associe mon projet Boutique à celui qui s’y trouve. »
 - « Lesquels de mes projets partagent leur dossier avec une autre machine ? »
 - « Mon portable autorise ce serveur à y accéder. Envoie mon projet Thèse d’ici vers le portable et garde-le synchronisé. »

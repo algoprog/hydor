@@ -181,7 +181,7 @@ Todo lo relativo a la memoria está en [Configuración → Capacidades → Memor
 - **Aprendizaje**: **Aprender de las conversaciones**, **Ordenar automáticamente**, y la **Última puesta a punto** con **Qué cambió** y **Ordenar ahora**.
 - **Memoria wiki**: si los proyectos mantienen una wiki, el aprendizaje a partir de documentos nuevos y dónde se guardan las wikis (consulta [Memoria wiki](#wiki-memory)).
 - **Lo que reciben los agentes**: **Búsqueda por significado**, **Notas con las que empieza cada agente** y **Longitud del perfil**.
-- **Tus datos**: **Traer…** desde otros asistentes, **Exportar** (Markdown, JSON) y **Borrar todo…**.
+- **Tus datos** incluye **Traer…** desde otros asistentes, **Copia de seguridad de la memoria…** para tu memoria de Hydor, **Exportar** (Markdown, JSON) y **Borrar todo…**.
 
 El nombre de una fila puede tener al lado un botón **(i)**, que dice más sobre lo que hace la fila. En un teléfono, Configuración se abre como una lista: toca **Memoria** para abrirla en su propia página. Allí las notas ocupan todo el ancho de la pantalla, y todos los menús de la página se abren como hojas desde la parte inferior de la pantalla.
 
@@ -370,6 +370,14 @@ La fila de debajo, [Longitud del perfil](/settings?s=memory&find=Profile%20lengt
 
 [Exportar](/settings?s=memory&find=Export), en el grupo **Tus datos**, descarga todas las notas guardadas. **Markdown** ("Una lista para leer") es una lista legible agrupada por lugar, con cuándo se añadió y cambió cada nota y su fecha de fin. **JSON** ("Con historiales") incluye cada nota con su historial y, en los temas y perfiles, las notas que resumen. Las notas eliminadas no se incluyen.
 
+### Hacer una copia de seguridad y restaurar la memoria
+
+Abre [Configuración → Memoria → Tus datos](/settings?s=memory&find=Memory%20backup) y elige **Copia de seguridad de la memoria…**. Elige todos los proyectos o uno solo y descarga la copia de seguridad. También puedes abrir **Copia de seguridad de la memoria…** desde el menú **Más** de un proyecto para guardar solo ese proyecto.
+
+Una copia de seguridad guarda las notas, las notas archivadas, los hallazgos, los temas, los perfiles, el historial de notas y los archivos wiki. Una copia de todos los proyectos también incluye tus notas personales y el wiki compartido. Los archivos de los proyectos, los documentos de conocimiento originales y las conversaciones van por separado. Para un proyecto completo con sus archivos, consulta [Enviar un proyecto a otra máquina](/guide/projects#send-a-project-to-another-machine).
+
+Para restaurar una copia de seguridad, abre **Copia de seguridad de la memoria…** en la máquina de destino y elige **Restaurar**. Elige el archivo de la copia, revisa su contenido y elige el proyecto que debe recibir cada conjunto de notas. Usa **Crear proyecto** cuando falte el proyecto de destino, o sáltalo. Si abriste el diálogo desde un proyecto, elige qué proyecto de la copia quieres restaurar en él. La restauración añade la memoria que falta y conserva tus notas existentes. Si un wiki de destino ya es diferente, Hydor lo conserva e indica qué wiki omitió.
+
 ### Traer desde otros asistentes
 
 [Traer…](/settings?s=memory&find=Bring%20in%E2%80%A6), la primera fila del grupo **Tus datos** ("Lo que Claude Code, Codex, ChatGPT y otros saben sobre ti, y tus habilidades"; o el botón **Traer desde otros asistentes** en el grupo **Notas** mientras la memoria no tiene notas), trae a la memoria lo que otros agentes de esta computadora saben sobre ti y sobre tus proyectos, en forma de notas entre las que eliges. No se añade nada hasta que lo hagas.
@@ -441,5 +449,6 @@ Tú mismo puedes buscar en sesiones pasadas con el cuadro de búsqueda (Ctrl+K, 
 - "Deja de aprender de las conversaciones, pero mantén la limpieza."
 - "Desactiva la memoria en la sesión llamada Declaración de impuestos."
 - "Trae lo que Claude Code y Codex recuerdan sobre mí y muéstrame las notas antes de añadirlas."
+- “¿Dónde puedo descargar una copia de seguridad de las notas y el wiki del proyecto Tesis y traerla a Hydor en mi laptop?”
 - "Usaba otro agente antes: trae lo que sabe sobre mí y las habilidades que creé, y muéstrame primero la lista."
 - “Trae mi exportación de ChatGPT y conserva también las conversaciones.” (la casilla **Conservar también las conversaciones** la marcas tú, en **Traer…**)

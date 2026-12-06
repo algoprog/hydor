@@ -1,17 +1,18 @@
 // Settings → Memory → What agents get (search by meaning, how many notes each agent starts with, how long the
 // profile may be) and Your data (bring in, export, clear).
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, RotateCw, TriangleAlert } from 'lucide-react';
 import type { MemoryState } from '@shared/memory';
 import { PROFILE_WORDS_CHOICES, TOP_K_CHOICES } from '@shared/memory';
 import { Button, cx, Segmented, Switch, Throbber, useConfirm } from '../../components/ui';
 import { del, put } from '../../lib/api';
 import { mu } from '../../lib/machine';
-import { toast, toastError } from '../../lib/store';
+import { toast, toastError, useApp } from '../../lib/store';
 import { Group, Row, Select } from '../settings/kit';
 import { LOCALE } from '../../i18n/locale';
 import { reloadState } from './common';
 import { useMemoryState } from './state';
+import { MemoryBackupDialog } from './MemoryBackup';
 
 const set = (p: Record<string, unknown>) => put('/api/memory', p).then(reloadState).catch(toastError);
 
@@ -106,7 +107,9 @@ export function AgentsGetGroup() {
 
 export function YourDataGroup({ onBringIn }: { onBringIn: () => void }) {
   const st = useMemoryState();
+  const owner = useApp((x) => x.authInfo?.user?.isOwner ?? true);
   const [confirm, confirmNode] = useConfirm();
+  const [backupOpen, setBackupOpen] = useState(false);
   const c = st?.counts;
   const total = c ? c.global + c.repo + c.session : 0;
   const get = (format: 'md' | 'json') => {
@@ -135,6 +138,14 @@ export function YourDataGroup({ onBringIn }: { onBringIn: () => void }) {
           </Button>
         }
       />
+      {owner && (
+        <Row
+          label="Memory backup"
+          hint="Back up or restore notes and wiki memory"
+          control={<Button size="sm" variant="secondary" onClick={() => setBackupOpen(true)}>Memory backup…</Button>}
+        />
+      )}
+      {backupOpen && <MemoryBackupDialog open onClose={() => setBackupOpen(false)} />}
       <Row
         label="Export"
         hint="Every note, to read or as data with its history"

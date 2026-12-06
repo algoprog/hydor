@@ -223,10 +223,21 @@ async function send(b: SendBody, o: { handedFrom?: { machine: string; id: string
     throw http(e);
   }
   const { src, dst, plan, place } = planned;
+  // Planning yields to other requests; check again before reserving the transfer.
+  notBusy(project, from);
   if (how === 'move') notShared(from, project, plan.sync);
   // A disk that is too small is said here: arrive() finds out mid-upload, which the sender sees as a connection reset.
   if (place.free != null && place.free < plan.total.bytes) throw new HttpError(507, `${dst.name} has ${sizeWords(place.free)} free; the project needs ${sizeWords(plan.total.bytes)}`);
-  if (how === 'sync' && plan.sync) throw new HttpError(409, `“${plan.project.name}” is kept in sync with ${plan.sync.peer.name} already: stop that first`);
+  if (how === 'sync') {
+    const owned = from === '' ? [...lives.values()].filter((l) => l.row.here === project) : [];
+    const machines = transferMachines()?.list() ?? [];
+    const identity = (ref: string) => machines.find((m) => m.id === ref)?.status.id;
+    const targetId = identity(to);
+    if (owned.some((l) => l.row.machine === to || (targetId && identity(l.row.machine) === targetId))) throw new HttpError(409, 'This project is already kept in sync with that machine');
+    if (owned.some((l) => l.row.shared)) throw new HttpError(409, 'Stop the shared-folder link first');
+    if (plan.sync && (!owned.some((l) => l.row.id === plan.sync!.link) || plan.sync.shared)) throw new HttpError(409, `“${plan.project.name}” is kept in sync with ${plan.sync.peer.name} already: stop that first`);
+    if (owned.length && !plan.sync) throw new HttpError(409, 'The existing sync link has no mark: stop it before adding another');
+  }
   const folder = typeof b.folder === 'string' && b.folder.trim() ? b.folder.trim() : place.folder;
   if (!isAbs(folder)) throw new HttpError(400, 'Where on that machine? Give the whole path of a new or empty folder');
   const r: Running = {
@@ -510,6 +521,7 @@ async function handOff(b: SendBody, o: { from: MachineRef; to: MachineRef; proje
   const space = spaceById(dep().db, o.project);
   if (!space) throw new HttpError(404, 'No such project');
   if (o.how === 'move') notShared('', o.project, space.sync);
+  if (o.how === 'sync' && space.sync) throw new HttpError(409, 'Stop its existing sync before sending it to a machine that uses this one');
   notBusy(o.project, o.from);
   const r: Running = {
     ac: new AbortController(),
@@ -887,6 +899,7 @@ interface Live {
 
 const lives = new Map<string, Live>();
 let active = 0;
+const activeProjects = new Set<string>();
 const waiting: Live[] = [];
 const MAX_ROUNDS = 2;
 /** A round starts this long after the other machine says its copy changed (a burst of changes makes one). */
@@ -917,7 +930,7 @@ const markOf = (L: LinkRow, role: 'here' | 'there'): ProjectSyncMark => {
   return {
     link: L.id,
     by,
-    peer: role === 'here' ? { name: L.machineName, project: L.there, projectName: L.thereName } : { name: by.name, project: L.here, projectName: L.hereName },
+    peer: role === 'here' ? { name: L.machineName, project: L.there, projectName: L.thereName, machine: L.machine } : { name: by.name, project: L.here, projectName: L.hereName },
     ...(L.at ? { at: L.at } : {}),
     state: L.state,
     ...(L.error ? { error: L.error } : {}),
@@ -937,7 +950,7 @@ async function writeMarks(live: Live, o: { remote: boolean; there?: Endpoint }) 
     const prev = live.lastMark[role];
     if (prev && prev.json === json && (at ?? 0) - (prev.at ?? 0) <= 60_000) continue;
     try {
-      if (role === 'here') setSyncMark(dep(), L.here, mark);
+      if (role === 'here') setSyncMark(dep(), L.here, mark, undefined, true);
       else await (o.there ?? endpointOf(L.machine)).mark(L.there, mark);
       live.lastMark[role] = { json, at };
       if (role === 'there') live.remoteMarked = true;
@@ -983,12 +996,16 @@ function want(live: Live, force = false) {
 
 function pump() {
   while (active < MAX_ROUNDS && waiting.length) {
-    const live = waiting.shift()!;
+    const index = waiting.findIndex((candidate) => candidate.dead || !activeProjects.has(candidate.row.here));
+    if (index < 0) return;
+    const live = waiting.splice(index, 1)[0];
     live.queued = false;
     if (live.dead) continue;
     active++;
+    activeProjects.add(live.row.here);
     void run(live).finally(() => {
       active--;
+      activeProjects.delete(live.row.here);
       pump();
     });
   }
@@ -1071,8 +1088,7 @@ async function endLink(live: Live, why: Why['by'], o: { clearHere: boolean; clea
   const d = dep();
   if (o.clearHere) {
     try {
-      const s = spaceById(d.db, L.here);
-      if (s?.sync?.link === L.id) setSyncMark(d, L.here, null);
+      setSyncMark(d, L.here, null, L.id, true);
     } catch {}
   }
   if (o.clearThere) {
@@ -1154,11 +1170,13 @@ async function round(live: Live, force: boolean) {
   }
 
   // Who stopped it: the mark is gone from one of the two projects.
-  if (sa.mark?.link !== L.id) return endLink(live, 'here', { clearHere: false, clearThere: sb.mark?.link === L.id, there });
+  const local = spaceById(d.db, L.here);
+  if (!(local?.syncPeers ?? (local?.sync ? [local.sync] : [])).some((mark) => mark.link === L.id)) return endLink(live, 'here', { clearHere: false, clearThere: sb.mark?.link === L.id, there });
   if (sb.mark?.link !== L.id) {
-    if (live.remoteMarked) return endLink(live, 'there', { clearHere: true, clearThere: false, there });
+    if (live.remoteMarked || sb.mark) return endLink(live, 'there', { clearHere: true, clearThere: false, there });
     // Its mark was never written (the machine went away just after it arrived): written now.
     await writeMarks(live, { remote: true, there });
+    if (!live.remoteMarked) return setState(live, 'waiting', `Waiting to mark the project on ${there.name}`);
   }
 
   if (L.hereName !== sa.details.name || L.thereName !== sb.details.name) {
@@ -1380,6 +1398,14 @@ async function round(live: Live, force: boolean) {
   if (live.dead) return;
 
   // What happened is what the next round starts from (also when it stopped half way).
+  // Changes brought into the hub must be offered to its other leaves, including notes that have no file watcher.
+  if (plan.copies.some((c, i) => c.from === 'b' && outcome.copies[i]?.ok) ||
+      plan.removes.some((r, i) => r.side === 'a' && outcome.removes[i]) ||
+      plan.renames.some((r, i) => r.side === 'a' && outcome.renames[i]?.ok) ||
+      (notesDone && !!notes && (notes.addToA.length > 0 || notes.forgetOnA.length > 0)) ||
+      (detailsDone && hasDetails(details.toA))) {
+    for (const other of lives.values()) if (other !== live && other.row.here === L.here) want(other);
+  }
   const next = settle(base2, plan, outcome);
   saveBase(d.db, L.id, base, next);
   if (detailsDone) L.baseDetails = details.base;

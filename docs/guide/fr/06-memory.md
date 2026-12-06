@@ -181,7 +181,7 @@ Tout ce qui concerne la mémoire se trouve dans [Paramètres → Capacités → 
 - **Apprentissage** : **Apprendre des conversations**, **Ranger automatiquement**, et le **Dernier rangement** avec **Ce qui a changé** et **Ranger maintenant**.
 - **Mémoire wiki** : si les projets tiennent un wiki, l’apprentissage à partir des nouveaux documents, et l’endroit où les wikis sont conservés (voir [Mémoire wiki](#wiki-memory)).
 - **Ce que reçoivent les agents** : **Recherche par le sens**, **Notes avec lesquelles chaque agent démarre** et **Longueur du profil**.
-- **Vos données** : **Importer…** depuis d’autres assistants, **Exporter** (Markdown, JSON) et **Tout effacer…**.
+- **Vos données** contient **Importer…** depuis d’autres assistants, **Sauvegarde de la mémoire…** pour votre mémoire Hydor, **Exporter** (Markdown, JSON) et **Tout effacer…**.
 
 Le nom d’une ligne peut avoir à côté un bouton **(i)**, qui explique plus en détail ce que fait la ligne. Sur un téléphone, les Paramètres s’ouvrent sous forme de liste : touchez **Mémoire** pour l’ouvrir sur sa propre page. Les notes y occupent toute la largeur de l’écran, et chaque menu de la page s’ouvre en volet depuis le bas de l’écran.
 
@@ -370,6 +370,14 @@ La ligne en dessous, [Longueur du profil](/settings?s=memory&find=Profile%20leng
 
 [Exporter](/settings?s=memory&find=Export), dans le groupe **Vos données**, télécharge toutes les notes conservées. **Markdown** (« Une liste à lire ») est une liste lisible regroupée par emplacement, avec la date d’ajout et de modification de chaque note et sa date de fin. **JSON** (« Avec historiques ») contient chaque note avec son historique et, pour les sujets et les profils, les notes qu’ils résument. Les notes supprimées ne sont pas incluses.
 
+### Sauvegarder et restaurer la mémoire
+
+Ouvrez [Paramètres → Mémoire → Vos données](/settings?s=memory&find=Memory%20backup) et choisissez **Sauvegarde de la mémoire…**. Choisissez tous les projets ou un seul projet et téléchargez la sauvegarde. Vous pouvez aussi ouvrir **Sauvegarde de la mémoire…** depuis le menu **Plus** d’un projet pour sauvegarder uniquement ce projet.
+
+Une sauvegarde conserve les notes, les notes archivées, les résultats, les sujets, les profils, l’historique des notes et les fichiers wiki. Une sauvegarde de tous les projets comprend aussi vos notes personnelles et le wiki partagé. Les fichiers des projets, les documents de connaissance d’origine et les conversations sont séparés. Pour un projet entier avec ses fichiers, voir [Envoyer un projet vers une autre machine](/guide/projects#send-a-project-to-another-machine).
+
+Pour restaurer une sauvegarde, ouvrez **Sauvegarde de la mémoire…** sur la machine de destination et choisissez **Restaurer**. Choisissez le fichier de sauvegarde, vérifiez son contenu et choisissez le projet qui doit recevoir chaque ensemble de notes. Utilisez **Créer un projet** si le projet de destination n’existe pas, ou ignorez-le. Si vous avez ouvert la boîte de dialogue depuis un projet, choisissez le projet de la sauvegarde à y restaurer. La restauration ajoute la mémoire manquante et conserve vos notes existantes. Si un wiki de destination est déjà différent, Hydor le conserve et indique quel wiki il a ignoré.
+
 ### Importer depuis d’autres assistants
 
 [Importer…](/settings?s=memory&find=Bring%20in%E2%80%A6), la première ligne du groupe **Vos données** (« Ce que Claude Code, Codex, ChatGPT et d’autres savent de vous, et vos compétences » ; ou le bouton **Importer depuis d’autres assistants** dans le groupe **Notes** tant que la mémoire ne contient aucune note), importe dans la mémoire ce que d’autres agents présents sur cet ordinateur savent de vous et de vos projets, sous forme de notes que vous choisissez. Rien n’est ajouté tant que vous n’avez pas fait ce choix.
@@ -441,5 +449,6 @@ Vous pouvez aussi rechercher vous-même dans les sessions passées avec la zone 
 - « Arrête d’apprendre à partir des conversations, mais garde le rangement. »
 - « Désactive la mémoire pour la session intitulée Déclaration d’impôts. »
 - « Importe ce que Claude Code et Codex retiennent de moi, et montre-moi les notes avant de les ajouter. »
+- « Où puis-je télécharger une sauvegarde des notes et du wiki du projet Thèse, puis l’importer dans Hydor sur mon portable ? »
 - « J’utilisais un autre agent auparavant : importe ce qu’il sait de moi et les compétences que j’ai créées, et montre-moi d’abord la liste. »
 - « Importe mon export ChatGPT et conserve aussi les conversations. » (c’est à vous de cocher **Conserver aussi les conversations elles-mêmes**, dans **Importer…**)

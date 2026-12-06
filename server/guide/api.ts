@@ -103,6 +103,7 @@ const RULES: Rule[] = [
   ['W', /^\/api\/sessions\/[^/]+\/(takeover|seen|queue)/, 'refuse', 'That is for the session’s own page.'],
   ['W', /^\/api\/sites$/, 'refuse', 'Publish with your publish_site tool: the user confirms on its card.'],
   ['PUT', /^\/api\/memory\/bring-in\/file$/, 'refuse', 'An export comes from the user’s own browser: they add it with Bring in… in Settings → Memory.'],
+  ['POST', /^\/api\/memory\/import(?:\/preview)?$/, 'refuse', 'A Hydor backup file and its destination projects are picked in Settings → Memory → Memory backup.'],
   ['W', /^\/api\/me\/language$/, 'refuse', 'The language is set on each device: PUT /device with { language }.'],
   // About you is the person's own record: an agent may change it only with their OK each time, Full access too.
   // Web apps: launching, a host's fingerprint, restoring and going back are outward-facing or hard to undo: a card each time (the webapp_* tools ask with their own, saying more).

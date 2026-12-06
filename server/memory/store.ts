@@ -57,6 +57,14 @@ export function memorySchema(db: DB) {
     create index if not exists memory_history_session on memory_history(session, at);
     -- How far each session's turns were read for memory: the last timeline item, and when.
     create table if not exists memory_cursor (key text primary key, item text, at integer not null);
+    -- Receipts survive edits and individual deletions so retrying an import does not undo them.
+    create table if not exists memory_portable_imports (
+      origin text not null, source_id integer not null, revision text not null, scope text not null, scope_key text not null, entry integer not null,
+      primary key (origin, source_id, revision, scope, scope_key)
+    ) without rowid;
+    create table if not exists memory_portable_relations (
+      kind text not null, parent integer not null, child integer not null, primary key (kind, parent, child)
+    ) without rowid;
   `);
   const cols = new Set((db.prepare('pragma table_info(memory_entries)').all() as { name: string }[]).map((c) => c.name));
   if (!cols.has('kind')) db.exec("alter table memory_entries add column kind text not null default 'note'");
@@ -675,6 +683,8 @@ export function clearAll(db: DB): number {
     db.prepare('delete from memory_given').run();
     db.prepare('delete from memory_links').run();
     db.prepare('delete from memory_blocks').run();
+    db.prepare('delete from memory_portable_imports').run();
+    db.prepare('delete from memory_portable_relations').run();
     return db.prepare('delete from memory_entries').run().changes;
   })();
   changed(db);
@@ -782,6 +792,52 @@ const toHistory = (r: any): MemoryHistoryRow => ({
 export function history(db: DB, entry: number): MemoryHistoryRow[] {
   memorySchema(db);
   return (db.prepare('select * from memory_history where entry = ? order by at desc, id desc').all(entry) as any[]).map(toHistory);
+}
+
+/** The install-independent part of a note. Its place, provenance pointers and links are handled by the backup. */
+export type PortableEntry = Omit<MemoryEntry, 'scope' | 'scopeKey' | 'status' | 'session' | 'turn' | 'anchors' | 'drift' | 'covers'> & {
+  status: 'active' | 'archived';
+  history: Omit<MemoryHistoryRow, 'id' | 'entry' | 'session' | 'turn'>[];
+};
+
+/** No UI list limit. History is read in bulk and ordered so equal timestamps retain their original order. */
+export function portableEntries(db: DB, scopeKey?: string): { scope: 'global' | 'repo'; scopeKey: string; entry: PortableEntry }[] {
+  memorySchema(db);
+  const where = `e.status in ('active', 'archived') and ${scopeKey === undefined ? "(e.scope = 'repo' or (e.scope = 'global' and e.scope_key = ''))" : "e.scope = 'repo' and e.scope_key = ?"}`;
+  const args = scopeKey === undefined ? [] : [scopeKey];
+  const histories = new Map<number, PortableEntry['history']>();
+  for (const row of db.prepare(`select h.* from memory_history h join memory_entries e on e.id = h.entry where ${where} order by h.entry, h.at, h.id`).iterate(...args)) {
+    const { id: _id, entry, session: _session, turn: _turn, ...change } = toHistory(row);
+    let list = histories.get(entry);
+    if (!list) histories.set(entry, list = []);
+    list.push(change);
+  }
+  return (db.prepare(`select e.* from memory_entries e where ${where} order by e.id`).all(...args) as Row[]).map((row) => {
+    const { scope, scopeKey, status, covers: _covers, anchors: _anchors, drift: _drift, session: _session, turn: _turn, ...entry } = toEntry(row);
+    return { scope: scope as 'global' | 'repo', scopeKey, entry: { ...entry, status: status as PortableEntry['status'], history: histories.get(entry.id) ?? [] } };
+  });
+}
+
+/** Prepares the exact inserts for a validated import. The caller owns the transaction and relationship remapping. */
+export function portableEntryWriter(db: DB) {
+  memorySchema(db);
+  const put = db.prepare(`insert into memory_entries (scope, scope_key, kind, text, title, basis, type, area, status,
+    created_at, updated_at, expires_at, used_at, uses, given_at, given, hit_at, hits, source, finding)
+    values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  const change = db.prepare('insert into memory_history (entry, at, action, before, after, why, source) values (?, ?, ?, ?, ?, ?, ?)');
+  return (e: PortableEntry, place: Place, status: PortableEntry['status']): number => {
+    const id = Number(put.run(place.scope, place.scopeKey, e.kind, e.text, e.title ?? null, e.basis ?? null, e.type ?? null, e.area ?? null, status,
+      e.createdAt, e.updatedAt, e.expiresAt ?? null, e.usedAt ?? null, e.uses, e.givenAt ?? null, e.given, e.hitAt ?? null, e.hits, e.source,
+      e.finding ? JSON.stringify(e.finding) : null).lastInsertRowid);
+    for (const h of e.history) change.run(id, h.at, h.action, h.before ?? null, h.after ?? null, h.why ?? null, h.source);
+    return id;
+  };
+}
+
+/** Invalidate memory caches after a bulk import commits. */
+export function portableEntriesChanged(db: DB) {
+  dropBlocks(db);
+  changed(db);
 }
 
 /** Changes made in a session after a time by one kind of writer (an agent's remember and forget), oldest first. */

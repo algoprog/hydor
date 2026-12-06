@@ -288,7 +288,8 @@ No hace falta saber dónde está una opción: escribe lo que buscas en el cuadro
 - [**Añadir una nota**](/settings?s=memory&find=Add%20a%20note): Escribe una nota para que los agentes la recuerden, sobre ti o sobre un proyecto.
 - [**Notas eliminadas**](/settings?s=memory&find=Deleted%20notes): Notas eliminadas en los últimos 30 días, para restaurarlas.
 - [**Traer…**](/settings?s=memory&find=Bring%20in%E2%80%A6): Notas de lo que otros asistentes saben de ti y las habilidades que creaste en ellos: Claude Code, Codex, otros agentes, o una exportación de ChatGPT o Claude.
-- [**Exportar**](/settings?s=memory&find=Export): Todas las notas en Markdown para leerlas, o en JSON con sus historiales.
+- [**Exportar**](/settings?s=memory&find=Export): Notas activas en Markdown para leer o en JSON con su historial.
+- [**Copia de seguridad de la memoria**](/settings?s=memory&find=Memory%20backup): Descarga o restaura las notas y la wiki de un proyecto o de todos los proyectos.
 - [**Borrar todo…**](/settings?s=memory&find=Clear%20all%E2%80%A6): Elimina todas las notas y su historial.
 
 ### Subagentes

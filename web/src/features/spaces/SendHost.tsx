@@ -3,21 +3,24 @@
 import { lazy, Suspense } from 'react';
 import { create } from 'zustand';
 import type { Space } from '@shared/spaces';
+import type { SendHow } from '@shared/transfer';
 
 const SendDialog = lazy(() => import('./SendDialog').then((m) => ({ default: m.SendDialog })));
 
-const useOpen = create<{ space: Pick<Space, 'id' | 'name'> | null }>(() => ({ space: null }));
+type Source = Pick<Space, 'id' | 'name' | 'sync' | 'syncPeers'>;
+const useOpen = create<{ space: Source | null; how: SendHow }>(() => ({ space: null, how: 'copy' }));
 
 /** Opens Send to another machine for a project. */
-export const openSendDialog = (s: Pick<Space, 'id' | 'name'>) => useOpen.setState({ space: s });
+export const openSendDialog = (s: Source, how: SendHow = 'copy') => useOpen.setState({ space: s, how });
 
 /** The dialog, wherever it was opened from. */
 export function SendDialogHost() {
   const s = useOpen((x) => x.space);
+  const how = useOpen((x) => x.how);
   if (!s) return null;
   return (
     <Suspense fallback={null}>
-      <SendDialog key={s.id} space={s} onClose={() => useOpen.setState({ space: null })} />
+      <SendDialog key={`${s.id}:${how}`} space={s} initialHow={how} onClose={() => useOpen.setState({ space: null })} />
     </Suspense>
   );
 }

@@ -288,7 +288,8 @@ You don’t have to know where an option lives: type what you want in the search
 - [**Add a note**](/settings?s=memory&find=Add%20a%20note): Write a note for agents to remember, about you or a project.
 - [**Deleted notes**](/settings?s=memory&find=Deleted%20notes): Notes deleted in the last 30 days, to restore.
 - [**Bring in…**](/settings?s=memory&find=Bring%20in%E2%80%A6): Notes from what other assistants know about you, and the skills you made in them: Claude Code, Codex, other agents, or a ChatGPT or Claude export.
-- [**Export**](/settings?s=memory&find=Export): Every note as Markdown to read, or as JSON with histories.
+- [**Export**](/settings?s=memory&find=Export): Active notes as Markdown to read, or as JSON with histories.
+- [**Memory backup**](/settings?s=memory&find=Memory%20backup): Download or restore the notes and wiki of one project or all projects.
 - [**Clear all…**](/settings?s=memory&find=Clear%20all%E2%80%A6): Deletes every note and its history.
 
 ### Subagents

@@ -181,7 +181,7 @@ Alles zu Memory steht unter [Einstellungen → Funktionen → Memory](/settings?
 - **Lernen**: **Aus Unterhaltungen lernen**, **Automatisch aufräumen** und **Letztes Aufräumen** mit **Änderungen ansehen** und **Jetzt aufräumen**.
 - **Wiki-Memory**: ob Projekte ein Wiki führen, das Lernen aus neuen Dokumenten und wo Wikis gespeichert werden (siehe [Wiki-Memory](#wiki-memory)).
 - **Für Agenten bereitgestellte Informationen**: **Bedeutungssuche**, **Notizen, mit denen jeder Agent beginnt** und **Profillänge**.
-- **Deine Daten**: **Importieren …** aus anderen Assistenten, **Exportieren** als Markdown oder JSON und **Alles löschen…**.
+- **Deine Daten** enthält **Importieren …** aus anderen Assistenten, **Memory-Sicherung …** für dein Hydor-Memory, **Exportieren** als Markdown oder JSON und **Alles löschen…**.
 
 Neben dem Namen einer Zeile kann eine **(i)**-Schaltfläche stehen, die mehr darüber sagt, was die Zeile bewirkt. Auf dem Smartphone öffnen sich die Einstellungen als Liste: Tippe auf **Memory**, um es auf einer eigenen Seite zu öffnen. Dort nehmen die Notizen die ganze Breite des Bildschirms ein, und jedes Menü auf der Seite öffnet sich als Blatt vom unteren Bildschirmrand.
 
@@ -370,6 +370,14 @@ Darunter legt [Profillänge](/settings?s=memory&find=Profile%20length) die maxim
 
 [Exportieren](/settings?s=memory&find=Export) unter **Deine Daten** lädt alle gespeicherten Notizen herunter. **Markdown** erzeugt eine lesbare, nach Bereichen gegliederte Liste mit Erstellungs-, Änderungs- und Enddatum. **JSON** enthält zusätzlich Verläufe und bei Themen beziehungsweise Profilen die zusammengefassten Einzelnotizen. Gelöschte Notizen sind nicht enthalten.
 
+### Memory sichern und wiederherstellen
+
+Öffne [Einstellungen → Memory → Deine Daten](/settings?s=memory&find=Memory%20backup) und wähle **Memory-Sicherung …**. Wähle alle Projekte oder ein einzelnes Projekt und lade die Sicherung herunter. Du kannst **Memory-Sicherung …** auch im Menü **Mehr** eines Projekts öffnen, um nur dieses Projekt zu sichern.
+
+Eine Sicherung enthält Notizen, archivierte Notizen, Erkenntnisse, Themen, Profile, den Notizverlauf und Wiki-Dateien. Eine Sicherung aller Projekte enthält auch deine persönlichen Notizen und das gemeinsame Wiki. Projektdateien, ursprüngliche Wissensdokumente und Unterhaltungen sind davon getrennt. Für ein ganzes Projekt mit seinen Dateien siehe [Ein Projekt an einen anderen Computer senden](/guide/projects#send-a-project-to-another-machine).
+
+Um eine Sicherung wiederherzustellen, öffne **Memory-Sicherung …** auf dem Zielcomputer und wähle **Wiederherstellen**. Wähle die Sicherungsdatei, prüfe ihren Inhalt und wähle das Projekt, das den jeweiligen Satz von Notizen erhalten soll. Verwende **Projekt erstellen**, wenn das Zielprojekt fehlt, oder überspringe es. Wenn du den Dialog von einem Projekt aus geöffnet hast, wähle, welches Projekt aus der Sicherung darin wiederhergestellt werden soll. Die Wiederherstellung ergänzt fehlendes Memory und behält deine vorhandenen Notizen. Falls ein Ziel-Wiki bereits abweicht, behält Hydor es und meldet, welches Wiki übersprungen wurde.
+
 ### Aus anderen Assistenten importieren
 
 [Importieren…](/settings?s=memory&find=Bring%20in%E2%80%A6), die erste Einstellung unter **Deine Daten**, übernimmt Wissen anderer Agenten auf diesem Computer als auswählbare Notizen. Der Hinweis nennt Claude Code, Codex, ChatGPT und andere sowie deine Skills. Bei leerem Memory gibt es auch **Von anderen Assistenten importieren** unter **Notizen**. Ohne deine Auswahl wird nichts hinzugefügt.
@@ -441,5 +449,6 @@ Du kannst selbst mit Strg+K beziehungsweise ⌘K frühere Sitzungen nach Titeln 
 - „Deaktiviere das Lernen aus Unterhaltungen, aber behalte die Bereinigung bei.“
 - „Schalte Memory für die Sitzung Steuererklärung aus.“
 - „Importiere, was Claude Code und Codex über mich wissen, und zeige mir die Vorschläge vor dem Hinzufügen.“
+- „Wo kann ich eine Sicherung der Notizen und des Wikis meines Projekts Abschlussarbeit herunterladen und in Hydor auf meinem Laptop importieren?“
 - „Ich habe vorher einen anderen Agenten verwendet. Übernimm sein Wissen über mich und meine eigenen Skills und zeige mir zuerst die Liste.“
 - „Importiere meinen ChatGPT-Export und behalte auch die Unterhaltungen.“ (den Haken **Auch die Unterhaltungen selbst behalten** setzt du selbst, in **Importieren …**)

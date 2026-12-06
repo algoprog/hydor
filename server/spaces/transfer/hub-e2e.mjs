@@ -17,16 +17,16 @@ import { execFileSync, spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
 
 const CHECKOUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const ROOT = '/tmp/hydor-hub-e2e';
-const OUT = 'dist/server'; // inside the checkout: the bundle finds node_modules and its worker files from there
-const OUT_EXISTED = fs.existsSync(path.join(CHECKOUT, OUT));
-const PORTS = { a: 18811, b: 18812 };
+const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'hydor-hub-e2e-'));
+const OUT = `${ROOT}/server`;
+const PORTS = { a: 18811, b: 18812, c: 18813 };
 const dirs = (n) => ({ home: `${ROOT}/${n}/home`, data: `${ROOT}/${n}/data`, claude: `${ROOT}/${n}/claude`, codex: `${ROOT}/${n}/codex` });
-const D = { a: dirs('a'), b: dirs('b') };
+const D = { a: dirs('a'), b: dirs('b'), c: dirs('c') };
 
 let passed = 0;
 let failed = 0;
@@ -275,15 +275,74 @@ async function liveSync(label, K, P, files, T) {
 }
 
 async function main() {
-  fs.rmSync(ROOT, { recursive: true, force: true });
-  fs.mkdirSync(ROOT, { recursive: true });
+  fs.symlinkSync(path.join(CHECKOUT, 'node_modules'), path.join(ROOT, 'node_modules'));
   makeApp();
   console.log('building the server…');
   execFileSync('node', ['scripts/build-server.mjs'], { cwd: CHECKOUT, env: { ...process.env, OUTDIR: OUT }, stdio: 'inherit' });
   await startServer('a');
   await startServer('b');
+  await startServer('c');
   const added = await api('a', 'POST', '/api/machines', { name: 'GPU box', via: 'url', url: `http://127.0.0.1:${PORTS.b}`, token: tokens.b });
   await until('GPU box online', async () => (await api('a', 'GET', '/api/machines')).machines.find((m) => m.id === added.machine.id)?.status.state === 'online');
+  const third = (await api('a', 'POST', '/api/machines', { name: 'Third machine', via: 'url', url: `http://127.0.0.1:${PORTS.c}`, token: tokens.c })).machine.id;
+  await until('third machine online', async () => (await api('a', 'GET', '/api/machines')).machines.find((m) => m.id === third)?.status.state === 'online');
+  const hubFolder = `${D.a.home}/work/hub-test`;
+  put(hubFolder, 'initial.txt', 'initial');
+  put(hubFolder, '.wiki/wiki/initial.md', '# Initial');
+  const hub = await api('a', 'POST', '/api/projects', { name: 'Hub test', folder: hubFolder, wikiMemory: true });
+  const hubFirst = await waitTransfer((await send({ project: hub.id, to: added.machine.id, how: 'sync' })).id);
+  const firstOnly = (await api('a', 'GET', `/api/projects/${hub.id}`)).space.syncPeers;
+  check('hub: single-peer state includes syncPeers', firstOnly?.some((p) => p.link === hubFirst.result.link));
+  const competing = await Promise.all([0, 1].map(() => raw('a', 'POST', '/api/machines/projects/send', { project: hub.id, to: third, how: 'sync' })));
+  check('hub: concurrent duplicate send is refused', competing.filter((r) => r.status === 200).length === 1 && competing.filter((r) => r.status === 409).length === 1, JSON.stringify(competing.map((r) => r.status)));
+  const hubSecond = await waitTransfer(competing.find((r) => r.status === 200).json.transfer.id);
+  check('hub: two leaves established', hubFirst.state === 'done' && hubSecond.state === 'done', JSON.stringify([hubFirst, hubSecond]));
+  await api('a', 'PATCH', `/api/machines/${third}`, { name: 'Third renamed' });
+  const peers = (await api('a', 'GET', `/api/projects/${hub.id}`)).space.syncPeers;
+  check('hub: both peers exposed', peers?.length === 2 && peers.some((p) => p.peer.machine === third), JSON.stringify(peers));
+  const leafMark = (await api('b', 'GET', `/api/projects/${hubFirst.result.project}`)).space.sync;
+  const foreign = await raw('b', 'PUT', `/api/projects/${hubFirst.result.project}/sync/mark`, { mark: { ...leafMark, link: 'foreign-link' } });
+  check('hub: leaf refuses a competing keeper', foreign.status === 409 && (await api('b', 'GET', `/api/projects/${hubFirst.result.project}`)).space.sync.link === hubFirst.result.link, foreign.text);
+  const alias = (await api('a', 'POST', '/api/machines', { name: 'Third alias', via: 'url', url: `http://127.0.0.1:${PORTS.c}`, token: tokens.c })).machine.id;
+  await until('alias online', async () => (await api('a', 'GET', '/api/machines')).machines.find((m) => m.id === alias)?.status.state === 'online');
+  const duplicateAlias = await raw('a', 'POST', '/api/machines/projects/send', { project: hub.id, to: alias, how: 'sync' });
+  check('hub: another reference to the same machine is refused', duplicateAlias.status === 409, duplicateAlias.text);
+  await api('a', 'DELETE', `/api/machines/${alias}`);
+  check('hub: machine rename preserves peer reference', peers.some((p) => p.peer.machine === third));
+  const duplicate = await raw('a', 'POST', '/api/machines/projects/send', { project: hub.id, to: third, how: 'sync' });
+  check('hub: duplicate machine refused', duplicate.status === 409, duplicate.text);
+  children.a.kill('SIGTERM');
+  await until('hub is down', async () => children.a.exitCode !== null, 30000);
+  await spawnServer('a', true);
+  await until('hub peers survive restart', async () => (await api('a', 'GET', '/api/machines/projects/links')).links.filter((l) => l.here.project === hub.id).length === 2, 30000);
+  check('hub: both links survive restart', true);
+  const bFolder = hubFirst.result.folder;
+  const cFolder = hubSecond.result.folder;
+  put(bFolder, 'from-b.txt', 'from b');
+  await api('a', 'POST', `/api/machines/projects/links/${hubFirst.result.link}/sync`);
+  await until('b to hub', () => fs.existsSync(`${hubFolder}/from-b.txt`), 60000);
+  check('hub: file reaches other leaf', await until('b to c', () => fs.existsSync(`${cFolder}/from-b.txt`), 60000).then(() => true, () => false));
+  const bKey = (await api('b', 'GET', `/api/projects/${hubFirst.result.project}`)).memoryKey;
+  await api('b', 'POST', '/api/memory/entries', { scope: 'repo', key: bKey, text: 'Hub note from B' });
+  put(bFolder, '.wiki/wiki/from-b.md', '# From B');
+  await api('a', 'POST', `/api/machines/projects/links/${hubFirst.result.link}/sync`);
+  await until('note from b reaches hub', async () => (await noteTexts('a', hub.id)).includes('Hub note from B'), 60000);
+  await until('wiki from b reaches hub', () => fs.existsSync(`${hubFolder}/.wiki/wiki/from-b.md`), 60000);
+  check('hub: note and wiki reach other leaf', await until('b notes and wiki to c', async () => (await noteTexts('c', hubSecond.result.project)).includes('Hub note from B') && fs.existsSync(`${cFolder}/.wiki/wiki/from-b.md`), 60000).then(() => true, () => false));
+  put(cFolder, 'from-c.txt', 'from c');
+  await api('a', 'POST', `/api/machines/projects/links/${hubSecond.result.link}/sync`);
+  await until('c to hub', () => fs.existsSync(`${hubFolder}/from-c.txt`), 60000);
+  check('hub: file travels in reverse', await until('c to b', () => fs.existsSync(`${bFolder}/from-c.txt`), 60000).then(() => true, () => false));
+  const cKey = (await api('c', 'GET', `/api/projects/${hubSecond.result.project}`)).memoryKey;
+  await api('c', 'POST', '/api/memory/entries', { scope: 'repo', key: cKey, text: 'Hub note from C' });
+  put(cFolder, '.wiki/wiki/from-c.md', '# From C');
+  await api('a', 'POST', `/api/machines/projects/links/${hubSecond.result.link}/sync`);
+  await until('note and wiki from c reach hub', async () => (await noteTexts('a', hub.id)).includes('Hub note from C') && fs.existsSync(`${hubFolder}/.wiki/wiki/from-c.md`), 60000);
+  check('hub: note and wiki travel in reverse', await until('c notes and wiki to b', async () => (await noteTexts('b', hubFirst.result.project)).includes('Hub note from C') && fs.existsSync(`${bFolder}/.wiki/wiki/from-c.md`), 60000).then(() => true, () => false));
+  await api('a', 'DELETE', `/api/machines/projects/links/${hubFirst.result.link}`);
+  check('hub: stopping one keeps the other', (await api('a', 'GET', `/api/projects/${hub.id}`)).space.sync?.link === hubSecond.result.link);
+  await api('a', 'DELETE', `/api/machines/projects/links/${hubSecond.result.link}`);
+  if (process.env.HYDOR_HUB_ONLY === '1') return;
   const gpu = added.machine.id;
   const self = (await api('a', 'GET', '/api/machines')).self;
   const selfB = await api('b', 'GET', '/api/machine');
@@ -1201,7 +1260,7 @@ try {
   await main();
 } catch (e) {
   console.log(`FAIL (script) ${e.stack ?? e}`);
-  for (const n of ['a', 'b']) {
+  for (const n of ['a', 'b', 'c']) {
     try {
       console.log(`--- ${n}.log (tail)\n${fs.readFileSync(`${ROOT}/${n}.log`, 'utf8').slice(-1500)}`);
     } catch {}
@@ -1218,7 +1277,6 @@ try {
     }
   }
   fs.rmSync(ROOT, { recursive: true, force: true });
-  if (!OUT_EXISTED) fs.rmSync(path.join(CHECKOUT, OUT), { recursive: true, force: true });
   console.log(`${passed} passed, ${failed} failed`);
   code = failed ? 1 : 0;
 }

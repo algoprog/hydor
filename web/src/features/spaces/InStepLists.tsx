@@ -30,6 +30,7 @@ export function InStepLists({ shared, className }: { shared?: boolean; className
           tr('Its agents, the agent its sessions start as, and its settings'),
           tr('Its skills, and which skills are on or off for it'),
           tr('Its notes, findings and wiki'),
+          ...(!shared ? [tr('Changes reach its other copies through the machine that connects them')] : []),
         ]}
       />
       <List

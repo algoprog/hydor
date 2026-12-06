@@ -311,6 +311,8 @@ On a Mac, the app puts the command on your PATH by itself.
 - Notes (short facts, found by meaning), **Wiki memory** (linked articles with their sources that agents keep for each
   project) and your documents, in one memory: a project's Memory tab lists all three together, with one search over them.
   Agents can look through all your projects, and a project can keep itself to itself.
+- [Memory backup and restore](docs/guide/06-memory.md#back-up-and-restore-memory) takes the notes and wiki of one project
+  or all your projects between Hydor devices.
 - A project's existing history (files, notes, conversations, commits, documents) can build its wiki in minutes, with progress and Stop.
 - A kept rule comes back when it applies: before the command it is about, or as a turn ends with what it asks left
   undone (changes not committed, no time given). A note counts as yours only with your own words, and what an agent
@@ -405,7 +407,7 @@ On a Mac, the app puts the command on your PATH by itself.
 **Everywhere**
 
 - Desktop apps for Mac, Windows and Linux, your phone's home screen with notifications, the share sheet on Android
-  and computers, and several machines from one place (a laptop can let a server open it too, asked from either one), with a project copied, moved, kept in sync or linked by a shared folder between them, a scheduled task moved, and skills, plugins and connections kept the same
+  and computers, and several machines from one place (a laptop can let a server open it too, asked from either one), with a project copied, moved, kept in sync across the machines you choose or linked by a shared folder, a scheduled task moved, and skills, plugins and connections kept the same
   ([devices](docs/guide/20-devices.md), [several machines](docs/machines.md)).
 - **Your computer too**: in the desktop apps, agents can use your screen, mouse and keyboard once you allow it.
 - **In your terminal**: the `hydor` command talks to an agent, runs one request from a script, and does everything

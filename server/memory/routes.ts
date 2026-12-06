@@ -3,17 +3,22 @@
 // needed for long, what a topic sums up, the judged sample, the tidy-up (run now, undo one of its changes), undoing a change from the
 // note under a reply, export and clearing all, and bringing in what other assistants know.
 import path from 'node:path';
+import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import type { MemoryBasis, MemoryChange, MemoryEntry, MemoryKind, MemoryListEntry, MemoryNoteData, MemoryScope, MemoryState } from '../../shared/memory.ts';
 import { isSummary, isUserProfile, PROFILE_WORDS_MAX, PROFILE_WORDS_MIN, scopeName, TOP_K_MAX, wordCount } from '../../shared/memory.ts';
 import { HttpError } from '../auth.ts';
 import type { Deps } from '../features/types.ts';
 import { getNote, updateNote } from '../notes.ts';
+import { getRequestUser } from '../users/request.ts';
+import { refreshWikiKnowledge } from '../wiki/knowledge/index.ts';
 import { meaningState, setMeaning, warmMeaning } from './embed.ts';
 import { clearQuality, qualityReport } from './quality.ts';
 import { fitProfile, helperText, profileFit, saveProfile, userProfile } from './profile.ts';
 import { agentsSuggestions, applySuggestion, conventionsFile, dismissSuggestion } from './agentsmd.ts';
 import { bringinRoutes } from './bringin/index.ts';
 import { findingWords } from './findings.ts';
+import { exportMemoryBundle, importMemoryBundle, previewMemoryImport } from './portable.ts';
+import { PORTABLE_BODY_LIMIT } from './portable-wiki.ts';
 import { findNotes } from './search.ts';
 import { secretIn } from './secrets.ts';
 import {
@@ -152,6 +157,9 @@ export function memoryRoutes(d: Deps) {
   const changed = () => d.broadcast({ t: 'feature', id: 'memory', data: { changed: true } });
   /** The user changed what agents get: sessions take it from their next start, not an hour on. */
   const edited = () => (dropBlocks(db), changed());
+  const ownerOnly = async (req: FastifyRequest) => {
+    if (!getRequestUser(req).isOwner) throw new HttpError(403, 'Only the owner can back up or restore memory');
+  };
   // Who did it says enough for your own changes; only an undo says more.
   const byUser = (why?: string): ChangeBy => ({ source: 'user', why });
   /** The user's profile is one: an earlier version brought back takes the place of the one there was. */
@@ -382,13 +390,48 @@ export function memoryRoutes(d: Deps) {
   });
 
   app.get('/api/memory/export', async (req, reply) => {
-    const md = (req.query as { format?: string }).format === 'md';
-    const list = labelled(d, entries(db));
+    const query = req.query as { format?: string; project?: string };
+    const md = query.format === 'md';
     const day = new Date().toISOString().slice(0, 10);
+    if (query.format === 'bundle') {
+      await ownerOnly(req);
+      if (query.project !== undefined && typeof query.project !== 'string') throw new HttpError(400, 'Choose one project to back up');
+      const bundle = exportMemoryBundle(db, query.project);
+      return reply.header('Cache-Control', 'no-store')
+        .header('Content-Disposition', `attachment; filename="hydor-memory-backup-${day}.json"`)
+        .type('application/json; charset=utf-8').send(bundle);
+    }
+    const list = labelled(d, entries(db));
     reply.header('Content-Disposition', `attachment; filename="hydor-memory-${day}.${md ? 'md' : 'json'}"`);
     if (md) return reply.type('text/markdown; charset=utf-8').send(exportMarkdown(list));
     const out = { exportedAt: new Date().toISOString(), entries: list.map((e) => ({ ...e, history: history(db, e.id), sumsUp: isSummary(e) ? childrenOf(db, e.id) : undefined })) };
     return reply.type('application/json; charset=utf-8').send(JSON.stringify(out, null, 2));
+  });
+
+  const importOptions = {
+    bodyLimit: PORTABLE_BODY_LIMIT,
+    onRequest: ownerOnly,
+    errorHandler: (error: FastifyError, _req: FastifyRequest, reply: FastifyReply) => {
+      if (error.code === 'FST_ERR_CTP_BODY_TOO_LARGE') return reply.code(413).send({ error: 'Memory imports are limited to 64 MiB per request' });
+      return reply.send(error);
+    },
+  };
+  app.post('/api/memory/import/preview', importOptions, async (req, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    return previewMemoryImport(req.body, db);
+  });
+  app.post('/api/memory/import', importOptions, async (req) => {
+    const outcome = importMemoryBundle(req.body, db);
+    if (outcome.memoryChanged) changed();
+    for (const { space, root } of outcome.restored) {
+      try {
+        refreshWikiKnowledge(db, root);
+      } catch (e) {
+        req.log.warn(e, 'Could not update the wiki search index after import');
+      }
+      d.broadcast({ t: 'feature', id: 'wiki', data: { space } });
+    }
+    return outcome.result;
   });
 
   /** Clears every entry and all history; the body must say { confirm: "all" }. */
