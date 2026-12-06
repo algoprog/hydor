@@ -2,7 +2,7 @@
 // medium size, Best for a session's main agent (it plans, leads subagents and checks their work) and Max for the hardest
 // problems. Settings → Models → Tiers names each tier's model (and effort) for each agent program; until one is
 // changed it is the newest model of its family the program offers (Haiku, Sonnet, Opus and Fable for Claude Code;
-// Luna, Terra, Sol and Astra for Codex; Hydrogen and Neon, each at two thinking levels, for Antigravity CLI; the newest Grok
+// Luna, Terra, Sol and Astra for Codex; Hydrogen, Neon (at two thinking levels) and Carbon for Antigravity CLI; the newest Grok
 // at four efforts for Grok Build). Custom's tiers start on the newest of its models from the user's Claude plan, then
 // its ChatGPT plan, then its Grok plan, then the models not on this computer, whichever first has a model for Best (never a small one).
 // A session started on Automatic thinks with Best (its main agent may step itself up to Max when a problem proves too
@@ -127,9 +127,9 @@ const GROK_FAMILIES: Record<Tier, string[]> = { quick: ['mini', 'grok'], standar
 /**
  * Each tier's families for a program, the one wanted first: the newest model of the first family the program offers.
  * Quick is each maker's small model (Haiku, Luna), Standard its middle one (Sonnet, Terra), Best its main one (Opus,
- * Sol), Max its strongest (Fable, Astra); a plan without one takes the nearest it has. Antigravity CLI's small model
- * (Hydrogen) does for Quick and Standard, its main one (Neon, in Google's and others' tests as strong as Carbon, for less)
- * for Best and Max, each pair told apart by thinking level; a free plan has Hydrogen alone.
+ * Sol), Max its strongest (Fable, Astra); a plan without one takes the nearest it has. For Antigravity CLI, Hydrogen
+ * does for Quick, Neon for Standard and Best (told apart by thinking level), and Carbon for Max; a plan without one
+ * falls back to the nearest it has (a free plan has Hydrogen alone).
  */
 const FAMILIES: Record<Exclude<TierProgram, 'console'>, Record<Tier, string[]>> = {
   claude: { quick: ['haiku', 'sonnet'], standard: ['sonnet', 'haiku'], best: ['opus', 'sonnet'], max: ['fable', 'opus', 'sonnet'] },
@@ -137,9 +137,9 @@ const FAMILIES: Record<Exclude<TierProgram, 'console'>, Record<Tier, string[]>> 
   grok: GROK_FAMILIES,
   antigravity: {
     quick: ['hydrogen', 'flash', 'neon', 'carbon'],
-    standard: ['hydrogen', 'flash', 'neon', 'carbon'],
+    standard: ['neon', 'carbon', 'argon', 'pro', 'hydrogen', 'flash'],
     best: ['neon', 'carbon', 'argon', 'pro', 'hydrogen', 'flash'],
-    max: ['neon', 'carbon', 'argon', 'pro', 'hydrogen', 'flash'],
+    max: ['carbon', 'neon', 'argon', 'pro', 'hydrogen', 'flash'],
   },
 };
 
@@ -186,8 +186,6 @@ function customTiers(models: KnownModel[]): TierMap['console'] {
 /** Codex's effort for a tier on a model of its own, and where tiers share a model (a plan with few), which then differ by effort alone. */
 const OWN_EFFORT: Record<Tier, string> = { quick: 'medium', standard: 'medium', best: 'high', max: 'high' };
 const SHARED_EFFORT: Record<Tier, string> = { quick: 'low', standard: 'medium', best: 'high', max: 'xhigh' };
-/** Antigravity CLI's where Standard has a smaller model than Best: what Hydrogen costs at high is still half of what Neon does. */
-const PAIRED_EFFORT: Record<Tier, string> = { quick: 'low', standard: 'high', best: 'high', max: 'xhigh' };
 
 /** The efforts, from least to most. */
 const EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra'];
@@ -223,7 +221,7 @@ const samePick = (a?: TierPick, b?: TierPick) => (a?.model ?? '') === (b?.model 
  * What each tier means until it is changed, from the models each program offers (`seen`; none yet: its own names):
  * Claude Code's Haiku, Sonnet, Opus and newest Fable; Codex's Luna, Terra, Sol and Astra, or the nearest it offers,
  * told apart by effort where tiers share a model; Grok Build's newest Grok at four efforts; Antigravity CLI's Hydrogen at
- * low and high and Neon at high and xhigh, or what its plan has; Custom's newest of its own models (see customTiers), or
+ * low, Neon at medium and high, and Carbon at high, or what its plan has; Custom's newest of its own models (see customTiers), or
  * nothing when it has no model it can make a Best of, such as only small or local ones.
  */
 export function defaultTiers(seen: Partial<Record<TierProgram, KnownModel[]>> = {}): TierMap {
@@ -245,7 +243,7 @@ export function defaultTiers(seen: Partial<Record<TierProgram, KnownModel[]>> = 
       else if (p === 'claude') out[p][t.id] = { model: m.value };
       else if (p === 'codex') out[p][t.id] = { model: m.value, effort: (TIERS.filter((x) => pick[x.id] === m).length > 1 ? SHARED_EFFORT : OWN_EFFORT)[t.id] };
       else {
-        const effort = nearestEffort(m, (pick.standard === pick.best ? SHARED_EFFORT : PAIRED_EFFORT)[t.id]);
+        const effort = nearestEffort(m, t.id === 'max' && pick.max !== pick.best ? 'high' : SHARED_EFFORT[t.id]);
         out[p][t.id] = { model: m.value, ...(effort ? { effort } : {}) };
       }
     }

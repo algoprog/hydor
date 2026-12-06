@@ -22765,7 +22765,7 @@
   "this text is not in {0}: “{1}” (copy it exactly as get_page gives it)": "このテキストは{0}にありません：「{1}」（get_pageが返したとおりにコピーしてください）",
   "those characters": "それらの文字",
   "threads ·": "スレッド ·",
-  "tiers quick standard best max cheaper cheap strong strongest model per job helpers helper sessions child sessions subagents haiku sonnet opus fable terra sol astra grok antigravity gemini hydrogen neon effort automatic": "ティア 高速 標準 最高 最大 安い 強力 モデル 補助モデル 補助セッション 子セッション サブエージェント 思考レベル 自動 tiers quick standard best max cheaper cheap strong strongest model per job helpers helper sessions child sessions subagents haiku sonnet opus fable terra sol astra grok antigravity gemini hydrogen neon effort automatic",
+  "tiers quick standard best max cheaper cheap strong strongest model per job helpers helper sessions child sessions subagents haiku sonnet opus fable terra sol astra grok antigravity gemini hydrogen neon carbon effort automatic": "ティア 高速 標準 最高 最大 安い 強力 モデル 補助モデル 補助セッション 子セッション サブエージェント 思考レベル 自動 tiers quick standard best max cheaper cheap strong strongest model per job helpers helper sessions child sessions subagents haiku sonnet opus fable terra sol astra grok antigravity gemini hydrogen neon carbon effort automatic",
   "time": "回",
   "timed out": "タイムアウトしました",
   "timed out connecting to runner": "ランナーへの接続がタイムアウトしました",

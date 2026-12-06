@@ -22762,7 +22762,7 @@
   "this text is not in {0}: “{1}” (copy it exactly as get_page gives it)": "este texto no está en {0}: “{1}” (cópialo exactamente como lo da get_page)",
   "those characters": "esos caracteres",
   "threads ·": "hilos ·",
-  "tiers quick standard best max cheaper cheap strong strongest model per job helpers helper sessions child sessions subagents haiku sonnet opus fable terra sol astra grok antigravity gemini hydrogen neon effort automatic": "niveles rápido estándar mejor máximo más barato barato potente más potente modelo por tarea auxiliares modelo auxiliar sesiones auxiliares sesiones hijas subagentes esfuerzo automático tiers quick standard best max cheaper cheap strong strongest model per job helpers helper sessions child sessions subagents haiku sonnet opus fable terra sol astra grok antigravity gemini hydrogen neon effort automatic",
+  "tiers quick standard best max cheaper cheap strong strongest model per job helpers helper sessions child sessions subagents haiku sonnet opus fable terra sol astra grok antigravity gemini hydrogen neon carbon effort automatic": "niveles rápido estándar mejor máximo más barato barato potente más potente modelo por tarea auxiliares modelo auxiliar sesiones auxiliares sesiones hijas subagentes esfuerzo automático tiers quick standard best max cheaper cheap strong strongest model per job helpers helper sessions child sessions subagents haiku sonnet opus fable terra sol astra grok antigravity gemini hydrogen neon carbon effort automatic",
   "time": "vez",
   "timed out": "tiempo agotado",
   "timed out connecting to runner": "Se agotó el tiempo de conexión con el runner",

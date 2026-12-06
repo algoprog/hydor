@@ -23597,7 +23597,7 @@
   "This session {0}, its Hydor subagents {1}": "此会话 {0}，其 Hydor 子智能体 {1}",
   "This session is confidential: its Hydor subagents cannot work as other agents.": "这个会话是保密的：它的 Hydor 子智能体不能以其他智能体的身份工作。",
   "This session's spending cap is reached (${0} of ${1}): there is nothing left for a Hydor subagent. Finish with what you have, or ask the user to raise the cap.": "此会话已达到花费上限（已用 ${0}，共 ${1}）：没有余额留给 Hydor 子智能体了。请用手头已有的结果收尾，或请用户提高上限。",
-  "tiers quick standard best max cheaper cheap strong strongest model per job helpers helper sessions child sessions subagents haiku sonnet opus fable terra sol astra grok antigravity gemini hydrogen neon effort automatic": "档位 快速 标准 最佳 最高 更便宜 便宜 强 最强 按任务选模型 助手 辅助会话 子会话 子智能体 haiku sonnet opus fable terra sol astra grok antigravity gemini hydrogen neon 投入 自动 tiers",
+  "tiers quick standard best max cheaper cheap strong strongest model per job helpers helper sessions child sessions subagents haiku sonnet opus fable terra sol astra grok antigravity gemini hydrogen neon carbon effort automatic": "档位 快速 标准 最佳 最高 更便宜 便宜 强 最强 按任务选模型 助手 辅助会话 子会话 子智能体 haiku sonnet opus fable terra sol astra grok antigravity gemini hydrogen neon carbon 投入 自动 tiers",
   "What this session and its subagents spent, at API prices. At the cap the agent stops until you raise it.": "这个会话及其子智能体花费的金额，按 API 价格计算。到达上限后智能体会停止，直到你提高上限。",
   "Working{0} · {1} subagent{2}": "工作中{0} · {1} 个子智能体{2}",
   "Working{0} · {1} subagent{2} and {3} background task{4} running": "工作中{0} · {1} 个子智能体{2}和 {3} 个后台任务{4}正在运行",

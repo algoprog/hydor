@@ -1405,7 +1405,7 @@ agents that speak ACP and take MCP servers.
   Custom, Grok Build and Antigravity CLI: Quick for small, very clear jobs, Standard for clear tasks of medium size, Best for a session's main
   agent, Max for the hardest problems. Until you change one it is the newest model of its kind the program offers
   (Haiku, Sonnet, Opus and Fable for Claude Code; Luna, Terra, Sol and Astra for Codex; the newest Grok at four efforts
-  for Grok Build; Gemini 4 Hydrogen at low and high and Gemini 4 Neon at high and xhigh for Antigravity CLI). Custom's tiers fill
+  for Grok Build; Gemini 4 Hydrogen at low, Gemini 4 Neon at medium and high, and Gemini 4 Carbon at high for Antigravity CLI). Custom's tiers fill
   themselves in the same way from the models it has: your Claude plan's (Haiku, Sonnet, Opus, the newest Fable),
   else your ChatGPT plan's (Luna, Terra, Sol, Astra), else your Grok plan's (its newest Grok, and a mini one for Quick where there is one), else the models you added that are not on this computer
   (OpenRouter, an endpoint) whose names say one of those families; a model on this computer is never picked for you

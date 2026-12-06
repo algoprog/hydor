@@ -1857,10 +1857,10 @@ test('an Antigravity CLI lead’s subagent: its own program and the tier’s mod
   assert.equal(d.label, 'Antigravity CLI · Gemini 4 Hydrogen · Quick');
   assert.equal(d.tier, 'quick');
   assert.match(quick, /Quick/);
-  // No tier in a team: Standard, which is Hydrogen thinking harder.
+  // No tier in a team: Standard, which is Neon at medium.
   await call(k, 'start_child_session', { brief: 'Add the --json flag to the export command as specified.' });
   o = sessions.created.at(-1)!;
-  assert.deepEqual([o.acpAgent, o.model, o.effort, o.mode], ['antigravity', 'gemini-4-hydrogen', 'high', 'accept-edits']);
+  assert.deepEqual([o.acpAgent, o.model, o.effort, o.mode], ['antigravity', 'gemini-4-neon', 'medium', 'accept-edits']);
   assert.equal((notesOf(db, k, 'child').at(-1)!.data as ChildNote).tier, 'standard');
   // Best: Neon at high. The lead is at high on Neon (Best): never a tier above its own.
   await call(k, 'start_child_session', { brief: 'Design the whole thing.', tier: 'max' });
@@ -1965,18 +1965,18 @@ test('what the main agent of Grok Build and Antigravity CLI is told of subagents
   assert.match(g, /one on quick or standard thinks with your own model at less effort, which costs less\./);
   assert.doesNotMatch(g, /one on quick costs/);
   assert.equal(g, teamInstructions({ costs: { quick: SAME_MODEL, standard: SAME_MODEL } }));
-  // Neon leads on Hydrogen: another model, its cost beside Neon's when the prices are known, else in words.
+  // Neon leads on Hydrogen (Quick) and Neon at less effort (Standard): Hydrogen's cost beside Neon's when known, else in words.
   const a = told({ acpAgent: 'antigravity', model: 'gemini-4-neon' })!.instructions[0];
   assert.match(a, /^# Working with subagents\n/);
   assert.match(a, /one on quick costs a small fraction of what you do, one on standard clearly less than you\./);
   setPriceOverrides(db, { 'test-model': { input: 10, output: 30 }, 'gemini-4-neon': { input: 2, output: 10 }, 'gemini-4-hydrogen': { input: 0.1, output: 0.4 } });
   try {
-    assert.match(told({ acpAgent: 'antigravity', model: 'gemini-4-neon' })!.instructions[0], /one on quick costs about 1\/25 of what you do, one on standard about 1\/25 of what you do\./);
+    assert.match(told({ acpAgent: 'antigravity', model: 'gemini-4-neon' })!.instructions[0], /one on quick costs about 1\/25 of what you do, one on standard less than you do \(your own model at less effort\)\./);
   } finally {
     setPriceOverrides(db, { 'test-model': { input: 10, output: 30 } });
   }
   // Told by a lead on Hydrogen too? No: it leads on a tier below Best.
-  assert.equal(told({ acpAgent: 'antigravity', model: 'gemini-4-hydrogen', extra: {} }), undefined, 'at no effort Hydrogen is Standard');
+  assert.equal(told({ acpAgent: 'antigravity', model: 'gemini-4-hydrogen', extra: {} }), undefined, 'at no effort Hydrogen is Quick');
   // On Automatic: told of stepping up as every program is.
   assert.match(told({ acpAgent: 'antigravity', model: 'gemini-4-neon', extra: { auto: true } })!.instructions[0], /call step_up_session/);
   assert.match(told({ acpAgent: 'grok', model: 'grok-4.7', extra: { auto: true } })!.instructions[0], /call step_up_session/);
@@ -2008,17 +2008,17 @@ test('teamInstructions: what subagents cost says one sentence when both tiers ar
   assert.equal(teamInstructions(), teamInstructions({}));
 });
 
-test('step_up_session on an Antigravity CLI lead started on Automatic: the same model at more effort, from its next turn; woken as news', async () => {
+test('step_up_session on an Antigravity CLI lead started on Automatic: Carbon at high, from its next turn; woken as news', async () => {
   const k = programLead('g', 'antigravity', { effort: 'high', auto: true });
   assert.ok(children.tools!(ctxOf(k)).some((t) => t.name === 'step_up_session'));
   const n = sessions.delivered.length;
   const out = await call(k, 'step_up_session', { why: 'the proof has a gap I cannot close' });
-  assert.deepEqual(sessions.moved.at(-1), { key: k, tier: 'max', pick: { model: 'gemini-4-neon', effort: 'xhigh' }, why: { event: 'stepUp', why: 'the proof has a gap I cannot close' } });
-  assert.match(out, /^From your next turn you think with Gemini 4 Neon · xhigh\. End this turn now/);
+  assert.deepEqual(sessions.moved.at(-1), { key: k, tier: 'max', pick: { model: 'gemini-4-carbon', effort: 'high' }, why: { event: 'stepUp', why: 'the proof has a gap I cannot close' } });
+  assert.match(out, /^From your next turn you think with Gemini 4 Carbon\. End this turn now/);
   assert.equal(sessions.delivered.length, n + 1);
   const wake = sessions.delivered.at(-1)!;
   assert.equal(wake.key, k);
-  assert.equal(wake.text, '[You now think with Gemini 4 Neon · xhigh. Carry on with the task from where you stopped.]');
+  assert.equal(wake.text, '[You now think with Gemini 4 Carbon. Carry on with the task from where you stopped.]');
   assert.equal(wake.news, true);
   // The same for Grok Build: its one model at xhigh.
   const g = programLead('h', 'grok', { effort: 'high', auto: true });
