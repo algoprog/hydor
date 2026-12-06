@@ -666,7 +666,10 @@ export class SessionManager extends EventEmitter {
         const written = mtimeOf(this.transcriptFor(k));
         if (written !== null) adapter.lastActivity = Math.min(adapter.lastActivity, written);
       }
-      this.attach({ key: k, agent: meta.agent, cwd: meta.cwd, adapter, runner, account: opts.account || undefined, apiCredit: !!opts.apiCredit || undefined });
+      // An ACP agent's id too (Antigravity CLI, Grok Build…): without it its mode is not known as its own (Bypass read as
+      // asking: the app's own cards, such as Experiments' GPU runs, asked after every restart) and its tools are not offered.
+      const acpAgent = meta.agent === 'acp' ? (opts.def?.id as string | undefined) : undefined;
+      this.attach({ key: k, agent: meta.agent, cwd: meta.cwd, adapter, runner, account: opts.account || undefined, apiCredit: !!opts.apiCredit || undefined, ...(acpAgent ? { acpAgent } : {}) });
       if (adapter instanceof AcpLive) adapter.restored();
       console.log(`[restore] reattached ${k} (${adapter.state.status})`);
       // Still at work: what agents queued for it goes out when its turn ends, as it would have without the restart.
