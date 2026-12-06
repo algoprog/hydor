@@ -489,9 +489,14 @@
       on = v;
       if (v) kick();
     });
-    new ResizeObserver(lay).observe(st);
+    // Again whenever a pill changes size (the web font arriving after the first layout, a language's wider name), so
+    // the streams always start at its edge. fitPills sets the same width the second time, so this settles at once.
+    const ro = new ResizeObserver(lay);
+    ro.observe(st);
+    all.forEach((a) => ro.observe(a));
     addEventListener('load', lay);
     document.fonts?.ready.then(lay);
+    document.fonts?.addEventListener?.('loadingdone', lay);
     document.addEventListener('visibilitychange', kick);
     motion.addEventListener?.('change', kick);
     lay();

@@ -274,6 +274,17 @@ function versionFiles() {
     });
     if (next !== text) fs.writeFileSync(page, next);
   }
+  // Then the stylesheet and the scripts, by what they hold once their own pictures carry their hashes: browsers keep
+  // them for hours (_headers), so without it a visitor got a new style.css with the old main.js for up to 4 hours.
+  const code = /(?<=(?:href|src)=")(\/)?((?:docs\/)?(?:style\.css|main\.js|search\.js))(?=")/g;
+  for (const page of pages.filter((f) => f.endsWith('.html')).map((f) => path.join(OUT, f))) {
+    const text = fs.readFileSync(page, 'utf8');
+    const next = text.replace(code, (m, root, rel) => {
+      const file = root ? path.join(OUT, rel) : path.join(path.dirname(page), rel);
+      return fs.existsSync(file) ? `${m}?v=${hashOf(file)}` : m;
+    });
+    if (next !== text) fs.writeFileSync(page, next);
+  }
   return hashes.size;
 }
 
