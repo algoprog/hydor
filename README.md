@@ -289,6 +289,8 @@ On a Mac, the app puts the command on your PATH by itself.
   Standard or Enterprise licence); it has one sign-in and runs in sessions you start, which lead subagents on it as
   Claude Code's and Codex's do, and never from a schedule, within Google's terms ([Antigravity CLI](docs/guide/16-agents-models.md#antigravity-cli)).
   When Antigravity CLI asks a single question with numbered choices, you can pick one from a card in the conversation.
+- **Switch programs mid-conversation**: continue in another program with the model, effort and permissions shown in
+  **Options**. [Continue in another agent](docs/guide/02-sessions.md#continue-in-another-agent).
 - **Several accounts of each**: sign in to Claude Code, Codex and Grok Build with your subscriptions, and add more than
   one account of each, a work and a personal one say
   ([accounts](docs/guide/16-agents-models.md#sign-claude-code-codex-and-grok-build-in)). Each session starts on

@@ -427,7 +427,7 @@ Die Unterhaltung wird in einer Kopie bis kurz vor dieser Nachricht fortgesetzt; 
 Übergib die Unterhaltung an einen anderen Agent und mache dort weiter:
 
 1. Öffne **Optionen** → **Modell** unter dem Nachrichtenfeld, wähle den Tab eines anderen Programms (oder suche über alle Programme hinweg) und picke ein Modell – oder öffne das Menü der Sitzung (⋯) → **Fortsetzen in** und wähle **Claude Code**, **Codex**, **Custom**, **Antigravity CLI**, **Grok Build** oder einen anderen hinzugefügten Agent.
-2. Ein Hinweis über dem Nachrichtenfeld sagt, dass deine nächste Nachricht dorthin geht; die Auswahl von Modell, Aufwand und Berechtigungen gilt nun für den neuen Agent. Klicke auf × („Hier bleiben“) oder wähle eines der Modelle dieser Sitzung, um abzubrechen.
+2. Ein Hinweis über dem Nachrichtenfeld sagt, dass deine nächste Nachricht dorthin geht; die Auswahl von Modell, Aufwand und Berechtigungen gilt nun für den neuen Agent. Die neue Sitzung startet mit dem Modus, der vor dem Senden unter **Optionen → Berechtigungen** angezeigt wird, einschließlich der angezeigten Voreinstellung des neuen Programms, wenn du keinen Modus gewählt hast. Eine ausdrückliche Auswahl hat Vorrang; Codex behält zum Beispiel **Voller Zugriff**, wenn die Option das anzeigt. Klicke auf × („Hier bleiben“) oder wähle eines der Modelle dieser Sitzung, um abzubrechen.
 3. Schreibe eine Nachricht oder sende einfach ab, um fortzufahren.
 
 Eine neue Sitzung öffnet sich im selben Ordner mit der bisherigen Unterhaltung: deiner ersten Anfrage, dann den neuesten Nachrichten, die in etwa 15.000 Tokens passen (auch über verkettete Übergaben hinweg), dem Git-Branch, Worktree, Commits, uncommitteten Änderungen und Pull-Request, geänderten, übergebenen, exportierten oder angehängten Dateien, gespeicherten Seiten und Dokumenten, erzeugten Medien, Plänen und Artefakten, Screenshots, Sitzungsnotizen, Hydor-Subagents sowie laufenden Runs oder Jobs – samt Projekt, Seitenleisten-Ordner, Agent, Memory-Einstellung, Richtlinien, Ausgabenlimit und geöffneter Seite. Eine lesbare Kopie der gesamten Unterhaltung sowie agenteneigener Pläne oder HTML-Seiten bleibt für den neuen Agent erhalten, sodass er alles frei lesen kann, selbst wenn die frühere Sitzung später gelöscht wird. Seine erste Nachricht zeigt „Fortgesetzt von …“ mit **Diese Sitzung öffnen** und einer Schaltfläche, die die übernommenen Nachrichten anzeigt; die alte Sitzung zeigt „Diese Unterhaltung wurde in … fortgesetzt“ mit **Öffnen**. Das funktioniert zwischen allen deinen Agents (außer vertraulichen und reinen Browser-Sitzungen).
@@ -585,6 +585,7 @@ Die Schaltfläche ⋯ oben rechts in einer Sitzung öffnet ihr Menü. Manche Ein
 - „Setze das Verkaufsdiagramm und die Kennzahlen, die du mir gerade gezeigt hast, auf mein Board Shop.“
 - „Verzweige die Sitzung mit den Release Notes und probiere eine kürzere Version aus.“
 - „Stell die Sitzung ‚Datenbereinigung‘ auf „Änderungen akzeptieren“ um und sende: Mach mit der nächsten Datei weiter.“
+- „Welche Berechtigungen verwendet Codex, wenn ich diese Unterhaltung dort fortsetze?“
 - „Sende diese Korrektur in meine laufende Custom-Sitzung; falls sie vor dem Update liegt, reihe sie ein, bis die Runde zu Ende ist.“
 - „Was bedeutet der rotierende Ring auf „Stopp“?“
 - „Stoppe alles, was diese Sitzung gestartet hat: ihre Subagenten und ihre Hintergrundaufgaben.“

@@ -38,6 +38,7 @@ import { SignInBanner } from '../accounts/SignInPrompt';
 import { useSignIn } from '../accounts/signin';
 import { FeatureComposerButtons, FeatureSessionOptions } from '../registry';
 import { SessionAccount } from './SessionAccount';
+import { handoffOptions } from './handoff-options';
 import { SessionAssistantPicker, useSessionAssistant } from '../assistants/AssistantPicker';
 import { composeAction, putText, type ComposeDetail } from '../../lib/featureEvents';
 
@@ -226,6 +227,7 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
   // "Continue in Codex" (or Claude Code, or Custom Agent) was picked: the next message continues the conversation there, in a new session.
   const [move, setMove] = useState<{ agent: Agent; acp?: string; model: string | null; effort?: string | null; mode?: string | null } | null>(null);
   const moveCat = useCatalog(move?.agent ?? s.agent, move ? move.acp : s.acpAgent);
+  const moveOptions = move && handoffOptions(move, moveCat);
   const ta = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const menu = useComposerMenu({ ta, setText, root: s.cwd, commands: (move ? moveCat : cat)?.commands });
@@ -490,12 +492,10 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
 
   /** Continues the conversation in a new session of the other agent, which opens. */
   const handOff = async (t: string) => {
-    if (!move || busy) return;
+    if (!moveOptions || busy) return;
     setBusy(true);
-    // Codex's default must be named: unnamed, Codex takes config.toml's model, which a ChatGPT sign-in may not allow.
-    const model = move.model ?? (move.agent === 'codex' ? (moveCat?.models.find((m) => m.isDefault)?.value ?? null) : null);
     try {
-      const r = await post<{ key: string }>(`/api/sessions/${enc(key)}/handoff`, { agent: move.agent, acpAgent: move.acp, model, effort: move.effort, mode: move.mode, text: t, ...attachmentPayload(atts) });
+      const r = await post<{ key: string }>(`/api/sessions/${enc(key)}/handoff`, { ...moveOptions, text: t, ...attachmentPayload(atts) });
       // The new session opens at once, before this box could empty its draft.
       clearDraft(key);
       setText('');
@@ -531,15 +531,15 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
   // The options chip: the assistant and the model, then the effort and permissions when they are not the usual.
   const moveAcpName = move?.agent === 'acp' ? (acpList?.find((a) => a.id === move.acp)?.name ?? move.acp) : undefined;
   const moveTargetName = move ? handoffName(move.agent, moveAcpName) : null;
-  const on = move ? { c: moveCat, model: move.model, effort: move.effort, mode: move.mode } : { c: cat, model, effort, mode };
+  const on = move ? { c: moveCat, model: move.model, effort: move.effort, mode: moveOptions?.mode } : { c: cat, model, effort, mode };
   const assistantOn = !move && assistant ? assistant.name : null;
   const effortOn = on.effort ? on.effort[0].toUpperCase() + on.effort.slice(1) : null;
-  const modeOn = on.c && on.mode && on.mode !== on.c.defaultMode ? (on.c.modes.find((m) => m.value === on.mode)?.label ?? null) : null;
   const modeNow = on.c?.modes.find((m) => m.value === (on.mode ?? on.c?.defaultMode))?.label;
-  const modelShown = on.c ? (on.c.models.length || on.model ? modelLabel(on.c, on.model) : (moveTargetName ?? agentName(s.agent, s.acpName))) : '…';
-  const summary = [assistantOn, modelShown, effortOn, modeOn, s.goal?.app ? 'Goal mode' : null].filter(Boolean).join(' · ');
   // Running without asking: the chip turns amber, so it is not forgotten.
   const unguarded = !!on.mode && NEVER_ASKS.has(on.mode);
+  const modeOn = on.mode && (on.mode !== on.c?.defaultMode || (move && unguarded)) ? modeNow : null;
+  const modelShown = on.c ? (on.c.models.length || on.model ? modelLabel(on.c, on.model) : (moveTargetName ?? agentName(s.agent, s.acpName))) : '…';
+  const summary = [assistantOn, modelShown, effortOn, modeOn, s.goal?.app ? 'Goal mode' : null].filter(Boolean).join(' · ');
   const optionsTitle = [
     assistantOn && `Assistant: ${assistantOn}`,
     moveTargetName && `Continues in: ${moveTargetName}`,
@@ -663,7 +663,7 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
               } else if (e.key === 'Tab' && e.shiftKey) {
                 e.preventDefault();
                 if (move) {
-                  const m = nextMode(moveCat, move.mode);
+                  const m = nextMode(moveCat, moveOptions?.mode);
                   if (m) setMove({ ...move, mode: m });
                 } else {
                   const m = nextMode(cat, mode);
@@ -741,7 +741,7 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
                       onSwitch={pickModel}
                     />
                     <EffortPicker label="Effort" agent={move.agent} acp={move.acp} model={move.model} value={move.effort} onChange={(v) => setMove({ ...move, effort: v })} />
-                    <ModePicker label="Permissions" agent={move.agent} acp={move.acp} value={move.mode} onChange={(v) => setMove({ ...move, mode: v })} />
+                    <ModePicker label="Permissions" agent={move.agent} acp={move.acp} value={moveOptions?.mode} onChange={(v) => setMove({ ...move, mode: v })} />
                   </>
                 ) : (
                   <>

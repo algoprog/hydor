@@ -427,7 +427,7 @@ La conversación continúa en una copia hasta justo antes de ese mensaje, que to
 Pasa la conversación a otro agente y sigue allí:
 
 1. Abre **Opciones** → **Modelo** debajo del cuadro de mensaje, elige la pestaña de otro programa (o busca entre todos) y selecciona un modelo; o abre el menú de la sesión (⋯) → **Continuar en** y elige **Claude Code**, **Codex**, **Custom**, **Antigravity CLI**, **Grok Build** u otro agente añadido.
-2. Una nota sobre el cuadro de mensaje indica que tu próximo mensaje irá allí; las opciones de modelo, esfuerzo y permisos ahora se aplican al nuevo agente. Pulsa × («Quedarse aquí») o elige uno de los modelos propios de esta sesión para cancelar.
+2. Una nota sobre el cuadro de mensaje indica que tu próximo mensaje irá allí; las opciones de modelo, esfuerzo y permisos ahora se aplican al nuevo agente. La nueva sesión comienza con el modo que aparece en **Opciones → Permisos** antes de enviar, incluido el valor predeterminado mostrado del nuevo programa si no has elegido un modo. Una elección explícita tiene prioridad; por ejemplo, Codex conserva **Acceso total** cuando eso es lo que muestra la opción. Pulsa × («Quedarse aquí») o elige uno de los modelos propios de esta sesión para cancelar.
 3. Escribe un mensaje, o simplemente envía para continuar.
 
 Se abre una sesión nueva en la misma carpeta, con la conversación hasta ahora: tu primera petición, luego los mensajes más recientes que quepan en unos 15.000 tokens (también a través de traspasos encadenados), la rama de Git, el worktree, los commits, los cambios sin confirmar y el pull request, los archivos modificados, entregados, exportados o adjuntados, las páginas y documentos guardados, los medios generados, los planes y artefactos, las capturas de pantalla, las notas de sesión, los subagentes de Hydor y las ejecuciones o trabajos activos, manteniendo el proyecto, la carpeta lateral, el asistente, la configuración de memoria, las pautas, el límite de gasto y la página abierta de la sesión. Se conserva una copia legible de toda la conversación y de cualquier plan propio del agente o página HTML para que el nuevo agente pueda leerlo todo sin trabas, incluso si la sesión anterior se borra después. Su primer mensaje muestra «Continuada desde …», con **Abrir esa sesión** y un botón que muestra los mensajes traspasados; la sesión antigua muestra «Esta conversación continuó en …» con **Abrir**. Esto funciona entre cualquiera de tus agentes (salvo sesiones confidenciales y de solo navegador).
@@ -585,6 +585,7 @@ El botón ⋯ de la esquina superior derecha de una sesión abre su menú. Algun
 - "Pon el gráfico de ventas y las cifras clave que me acabas de mostrar en mi tablero Tienda."
 - "Bifurca la sesión de las notas de la versión y prueba una versión más corta."
 - "Cambia la sesión “Limpieza de datos” a Accept edits y envía: continúa con el siguiente archivo."
+- "¿Qué permisos usará Codex si continúo esta conversación allí?"
 - "Envía esta corrección a mi sesión Custom en ejecución; si es anterior a la actualización, ponla en cola hasta que termine el turno."
 - "¿Qué significa el anillo giratorio en Stop?"
 - "Detén todo lo que inició esta sesión: sus subagentes y sus tareas en segundo plano."
