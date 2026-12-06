@@ -278,6 +278,10 @@ const emptyAdditions = () => ({ instructions: [] as string[], notes: [] as strin
 export const ANTIGRAVITY_NOT_BY_ITSELF =
   'Antigravity CLI runs in sessions you start and as a subagent in them, not in work that starts by itself (schedules, apps): Hydor keeps your Google AI plan to what Google’s terms name. Pick another agent for this.';
 
+/** What an Antigravity CLI session's agent is told, so it never ends a turn waiting for news that will not come (deliverOrQueue). */
+export const ANTIGRAVITY_WAKES_NOTE =
+  'Hydor starts a turn of yours only for the person’s messages, your Hydor subagents’ replies and the end of Experiments runs you started with report on. Nothing else wakes you: not a background command, a job or a file you wait for. Wait for those inside your turn (waitfor), or end it by telling the person what to send you when they are done; never end a turn saying you will carry on by yourself later.';
+
 interface Live {
   key: string;
   agent: Agent;
@@ -1996,7 +2000,7 @@ export class SessionManager extends EventEmitter {
     const add = policy?.stripOwnerContext ? emptyAdditions() : await spawnAdditions({ agent: 'acp', acpAgent: def.id, key: `acp:${id}`, cwd, runId, resume: !!opts.resume, extra: opts.extra ?? sessionExtra(this.db, `acp:${id}`), prompt: opts.prompt, model: opts.model, path: env.PATH });
     Object.assign(env, add.env, acpEnvFor(def.command, env));
     if (policy) Object.assign(env, isolationEnv(policy));
-    if (acct === 'antigravity') add.instructions.push(CALL_TOOL_NOTE);
+    if (acct === 'antigravity') add.instructions.push(CALL_TOOL_NOTE, ANTIGRAVITY_WAKES_NOTE);
     const o = { cwd, id, def, acpSession: opts.resume ? acpSessionOf(transcript) : undefined, transcript, mode: opts.mode, model: opts.model, effort: opts.effort, account, pageServer: pageServerUrl(runId), add };
     const meta: RunMeta = { runId, agent: 'acp', key: `acp:${id}`, createdAt: Date.now(), cwd, opts: o };
     const runner = await Runner.start(meta, { cmd, args: def.args, cwd, env });
@@ -4336,13 +4340,14 @@ export class SessionManager extends EventEmitter {
    * Sends now when the agent is free, or queues the message for after the running turn (which a subagent's reply joins:
    * joinNews). `person`: it carries something a person did (an answer on a card, a key saved, their voice), not the app's
    * or another agent's own news. `lead`: the agent that leads this Hydor subagent sent it. `news`: a Hydor subagent of this
-   * session replied (or its step up to Max is done): what its own agent asked for in a turn the person started. `resume`:
+   * session replied (or its step up to Max is done), or Experiments runs it started ended: what its own agent asked for in a
+   * turn the person started. `resume`:
    * the limit/sign-in recovery itself continuing the session.
    */
   async deliverOrQueue(key: string, text: string, o: { person?: boolean; lead?: boolean; news?: boolean; resume?: boolean } = {}) {
     if (!o.person && !o.lead && !o.resume && this.acpAccountAgentOf(key) === 'antigravity') {
-      // The app starts no turns of its own on Antigravity CLI but for its Hydor subagents' work and continuing a session
-      // after its plan's limit (ANTIGRAVITY_NOT_BY_ITSELF): what else it would send it by itself (an app's answer, a
+      // The app starts no turns of its own on Antigravity CLI but for its Hydor subagents' work, the end of runs it started
+      // (Experiments) and continuing a session after its plan's limit (ANTIGRAVITY_NOT_BY_ITSELF): what else it would send it by itself (an app's answer, a
       // schedule's prompt) shows in the session for the person to pass on.
       if (!o.news) return this.holdForPerson(key, text);
       // Signed out, or at its plan's limit with no resume coming, a reply would only fail as the last message did: it waits
@@ -4364,7 +4369,7 @@ export class SessionManager extends EventEmitter {
 
   /** A message the app would have sent an Antigravity CLI session by itself: a note in the session with it, never sent. */
   private holdForPerson(key: string, text: string) {
-    this.noteInSession(key, `Not sent: Hydor starts no turns of its own on your Google AI plan, so Antigravity CLI gets only the messages you send and its subagents’ replies. To pass it on, send it yourself:\n\n${text}`);
+    this.noteInSession(key, `Not sent: Hydor starts no turns of its own on your Google AI plan, so Antigravity CLI gets only the messages you send, its subagents’ replies and the end of its runs in Experiments. To pass it on, send it yourself:\n\n${text}`);
   }
 
   /** A line of the app's own in an ACP session's conversation, shown to the person and never sent to its agent, whether its program runs or not. */

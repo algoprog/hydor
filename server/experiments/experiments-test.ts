@@ -98,7 +98,9 @@ class Sessions extends EventEmitter {
   /** What waits for a session at work (one `live` says is working), as the app's queue keeps it. */
   queued = new Map<string, { id: string; text: string; at: number }[]>();
   private n = 0;
-  async deliverOrQueue(key: string, text: string) {
+  async deliverOrQueue(key: string, text: string, o: { news?: boolean } = {}) {
+    // Run reports go as news, which an Antigravity CLI session takes as it does its subagents' replies (sessions.ts).
+    if (text.startsWith('[Experiments')) assert.equal(o.news, true, 'a run report goes as news');
     if (this.live.get(key) === 'working') this.queued.set(key, [...(this.queued.get(key) ?? []), { id: `q${++this.n}`, text, at: Date.now() }]);
     else this.delivered.push({ key, text });
   }

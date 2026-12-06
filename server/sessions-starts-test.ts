@@ -216,9 +216,9 @@ test('what is held for the person says what Antigravity CLI does get, and how to
   await proto.deliverOrQueue.call(m, 'acp:n', 'Run the tests again.');
   assert.equal(
     notes[0],
-    'Not sent: Hydor starts no turns of its own on your Google AI plan, so Antigravity CLI gets only the messages you send and its subagents’ replies. To pass it on, send it yourself:\n\nRun the tests again.',
+    'Not sent: Hydor starts no turns of its own on your Google AI plan, so Antigravity CLI gets only the messages you send, its subagents’ replies and the end of its runs in Experiments. To pass it on, send it yourself:\n\nRun the tests again.',
   );
-  assert.match(notes[0], /and its subagents’ replies\. To pass it on, send it yourself:\n\n/);
+  assert.match(notes[0], /and the end of its runs in Experiments\. To pass it on, send it yourself:\n\n/);
   assert.equal(notes.length, 1);
 });
 

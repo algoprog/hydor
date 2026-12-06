@@ -227,7 +227,8 @@ async function flush(d: Deps, key: string): Promise<void> {
       const waiting = stillWaiting(d, key, box);
       if (waiting && rewrite(d, key, box, [...waiting.entries, ...fresh])) continue;
       const text = noticeText(fresh);
-      await d.sessions.deliverOrQueue(key, text).catch(() => {});
+      // News of runs its own agent started (as a subagent's reply is): it reaches an Antigravity CLI session too.
+      await d.sessions.deliverOrQueue(key, text, { news: true }).catch(() => {});
       const queued = d.sessions.summary(key)?.queue?.find((m) => m.text === text);
       if (queued) box.waiting = { id: queued.id, text, entries: fresh };
     }
