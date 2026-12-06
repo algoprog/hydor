@@ -3,6 +3,18 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.140.0 · 6 December 2026
+
+Back up and restore memory, keep a project in sync across more machines, and continue working when you hand a session to another agent.
+
+- **Back up memory for one project or all projects** from **Settings → Memory** or a project's menu. The backup includes notes, their history and wiki files. When restoring, preview what is in the backup and choose existing or new destination projects. A backup of all projects also includes personal memory and the shared wiki.
+- **Keep a project in sync across several machines**. Add machines from the one coordinating sync. Its project files, notes and wiki stay in step across the selected copies, with separate status and controls for each machine.
+- **Hand off a session with its work intact**. The receiving agent gets the conversation, files and artifacts, including local Git changes, and starts with the permission mode shown in the handoff dialog.
+- **Antigravity CLI** shows numbered questions as cards you can answer. Quota notices after a reply now schedule a resume at the reset, and reattached sessions keep their agent and permission settings after a restart. Experiment completion notices can wake the session again.
+- **See the session's jobs in its work tray**, including background commands, SLURM jobs and experiment runs. Open a job's panel from the tray.
+- **Read PDFs on a phone or tablet** in Hydor's reader, with pages fitted to the screen, a page counter and double-tap zoom.
+- **Hydor's website** has a new tour of shared memory, models, answer cards and the built-in editors.
+
 ## 0.139.2 · 6 December 2026
 
 Word suggestions on Grayling 0.1.12, the same engine as Grayling's own app.
