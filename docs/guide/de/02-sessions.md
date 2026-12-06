@@ -322,6 +322,8 @@ Wenn der Agent dir eine Frage stellt, zeigt eine Karte mit gelbem Rand die Frage
 - Die Tasten 1 bis 9 wählen eine Option der ersten noch unbeantworteten Frage.
 - **Antwort senden** sendet sie als deine nächste Nachricht. Wenn die Sitzung während der Frage angehalten hat, startet **Fortsetzen und antworten** sie mit deiner Antwort neu. Bei einer Claude-Code-Sitzung, die in VS Code oder einem Terminal wartet, beendet **Hier antworten** sie dort und setzt sie hier mit deiner Antwort fort; eine Codex-Sitzung dort muss dort beantwortet werden.
 
+Wenn Antigravity CLI eine einzelne Frage mit nummerierten Optionen stellt, wähle eine Option auf der Karte. So sendest du ihre Nummer und siehst deine Auswahl im Verlauf. Du kannst auch im Nachrichtenfeld antworten.
+
 Kommt die Frage stattdessen als Genehmigungskarte, heißen ihre Schaltflächen **Antworten senden** und, bei Claude Code, **Überspringen**.
 
 **Pläne.** Im **Plan**-Modus von Claude Code liest und plant der Agent und zeigt seinen Plan dann in einer Karte: **Änderungen genehmigen und automatisch akzeptieren** (los geht’s, Änderungen ohne Nachfrage), **Genehmigen, vor Änderungen fragen** oder **Weiter planen** (er bleibt im Plan; sag ihm, was er ändern soll). Im Plan-Modus von Codex bespricht und plant Codex zuerst und kann dir Rückfragen stellen. Der Plan-Modus von Custom endet mit einem nummerierten Plan; wechsle die Berechtigungen (Shift+Tab) und antworte, damit er ausgeführt wird.

@@ -322,6 +322,8 @@ When the agent asks you something, a card with an amber edge shows the questions
 - Keys 1 to 9 pick an option of the first question not yet answered.
 - **Send answer** sends it as your next message. If the session stopped while asking, **Resume and answer** starts it again with your answer. For a Claude Code session waiting in VS Code or a terminal, **Answer here** ends it there and continues it here with your answer; a Codex session there has to be answered there.
 
+When Antigravity CLI asks a single question with numbered choices, pick one from the card to send its number and see your choice in the history. You can also reply in the message box.
+
 When the question comes as an approval card instead, its buttons are **Send answers** and, for Claude Code, **Skip**.
 
 **Plans.** In Claude Code's **Plan** mode the agent reads and plans, then shows its plan in a card: **Approve, auto-accept edits** (go ahead, editing without asking), **Approve, ask before edits**, or **Keep planning** (it stays in Plan; tell it what to change). In Codex's Plan mode, Codex discusses and plans first and can ask you clarifying questions. Custom's Plan mode ends with a numbered plan; switch the permissions (Shift+Tab) and reply to have it carried out.

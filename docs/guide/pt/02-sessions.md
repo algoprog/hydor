@@ -322,6 +322,8 @@ Quando o agente pergunta algo, um cartão com borda âmbar mostra as perguntas e
 - As teclas de 1 a 9 escolhem uma opção da primeira pergunta ainda sem resposta.
 - **Enviar resposta** a envia como sua próxima mensagem. Se a sessão parou enquanto perguntava, **Retomar e responder** a inicia de novo com sua resposta. Para uma sessão do Claude Code esperando no VS Code ou em um terminal, **Responder aqui** a encerra lá e a continua aqui com sua resposta; uma sessão do Codex nesses lugares precisa ser respondida lá.
 
+Quando o Antigravity CLI faz uma só pergunta com opções numeradas, escolha uma no cartão para enviar o número dela e ver sua escolha no histórico. Você também pode responder na caixa de mensagem.
+
 Quando a pergunta chega como um cartão de aprovação, os botões são **Enviar respostas** e, para o Claude Code, **Pular**.
 
 **Planos.** No modo **Planejar** do Claude Code, o agente lê e planeja, depois mostra o plano em um cartão: **Aprovar, aceitar edições automaticamente** (pode seguir, editando sem perguntar), **Aprovar, perguntar antes de editar** ou **Continuar planejando** (ele continua em Planejar; diga o que mudar). No modo Planejar do Codex, o Codex conversa e planeja primeiro e pode fazer perguntas para esclarecer. O modo Planejar do Custom termina com um plano numerado; troque as permissões (Shift+Tab) e responda para que ele seja executado.

@@ -17,7 +17,7 @@
 // `_meta.hydor`, or `_meta.naget` from before the rename, the cost when it knows it). Another ACP agent may send the cost alone.
 // Grok Build and Antigravity CLI say what a turn used as it ends (`used`, server/agents/acp.ts turnUse).
 import { isChildNews } from '../../shared/children.ts';
-import type { FileChange, GoalInfo, SessionStats, TimelineItem, TodoEntry, ToolCategory, ToolInfo, ToolItem } from '../../shared/types.ts';
+import type { FileChange, GoalInfo, Question, SessionStats, TimelineItem, TodoEntry, ToolCategory, ToolInfo, ToolItem } from '../../shared/types.ts';
 import { ActivityLog, clip, emptyStats, failedAnswer, firstLine, snippetDiff, stripWrappers, wholeFileDiff, type Chunk } from './common.ts';
 import { asCalled } from '../features/registry.ts';
 import { splitHandoff } from '../handoff.ts';
@@ -59,6 +59,15 @@ const KIND: Record<string, ToolCategory> = {
 };
 
 const STATUS: Record<string, ToolInfo['status']> = { pending: 'running', in_progress: 'running', completed: 'ok', failed: 'error' };
+
+/** Antigravity CLI's native single question, answered by sending an option number as the next prompt. */
+function agyQuestion(input: Json | undefined): Question | undefined {
+  if (!Array.isArray(input?.questions) || input.questions.length !== 1) return;
+  const { question, options } = input.questions[0] ?? {};
+  if (typeof question !== 'string' || !question.trim() || !Array.isArray(options) || options.length < 2) return;
+  if (options.some((option) => typeof option !== 'string' || !option.trim()) || new Set(options).size !== options.length) return;
+  return { id: 'question', question, options: options.map((label: string) => ({ label })), allowOther: false };
+}
 
 /** What a call has answered: a failed one's as people see it. */
 const answered = (name: string, status: ToolInfo['status'], text: string): { text: string; misfit?: true } => (status === 'error' && text ? failedAnswer(name, text) : { text });
@@ -198,6 +207,8 @@ export class AcpParser {
   private turnBase: Spend | null = null;
   /** The last prompt recorded in the open turn, so a live user_message_chunk echo does not duplicate it. */
   private lastPromptText?: string;
+  private asking?: { toolId: string; question: Question };
+  private openNumberedQuestion?: string;
 
   constructor(private opts: ParserOptions) {
     this.act = opts.collectActivity ? new ActivityLog() : null;
@@ -247,6 +258,29 @@ export class AcpParser {
   private get(id: string): TimelineItem | undefined {
     const i = this.index.get(id);
     return i == null ? undefined : this.items[i];
+  }
+
+  private showNumberedQuestion() {
+    const asking = this.asking;
+    const reply = this.open?.kind === 'assistant' ? this.get(this.open.id) : undefined;
+    if (!asking || reply?.kind !== 'assistant') return;
+    const { question, options } = asking.question;
+    const fallback = [question, ...options.map(({ label }, index) => `- [${index + 1}] ${label}`)].join('\n');
+    // Match the CLI's own numbered fallback exactly. Other replies keep their text and formatting.
+    if (reply.text.replace(/\r\n/g, '\n').trim() !== fallback.replace(/\r\n/g, '\n').trim()) return;
+    this.upsert({ ...reply, numberedQuestion: asking.question });
+    this.openNumberedQuestion = reply.id;
+  }
+
+  private closeNumberedQuestion(text: string) {
+    if (!this.openNumberedQuestion) return;
+    const reply = this.get(this.openNumberedQuestion);
+    this.openNumberedQuestion = undefined;
+    if (reply?.kind !== 'assistant' || !reply.numberedQuestion) return;
+    const question = reply.numberedQuestion;
+    const pick = text.trim();
+    const answer = /^[1-9]\d*$/.test(pick) ? question.options[Number(pick) - 1]?.label : undefined;
+    this.upsert({ ...reply, numberedQuestion: { ...question, closed: true, ...(answer ? { answer } : {}) } });
   }
 
   /**
@@ -320,6 +354,8 @@ export class AcpParser {
         // A conversation carried over from another agent: the request is what follows its context.
         const ho = splitHandoff(said);
         const text = ho ? ho.request : said;
+        this.closeNumberedQuestion(text);
+        this.asking = undefined;
         const id = String(m.id ?? `u${this.seq++}`);
         this.open = null;
         this.lastPromptText = text;
@@ -356,6 +392,8 @@ export class AcpParser {
         this.onUpdate(m.u ?? {}, ts);
         break;
       case 'end': {
+        if (m.stopReason === 'end_turn') this.showNumberedQuestion();
+        this.asking = undefined;
         this.open = null;
         this.lastPromptText = undefined;
         const t = this.turn;
@@ -383,6 +421,14 @@ export class AcpParser {
 
   private onUpdate(u: Json, ts?: number) {
     const turn = this.turn?.id;
+    if (this.opts.retain && this.summary.acpAgent === 'antigravity' && (u.sessionUpdate === 'tool_call' || u.sessionUpdate === 'tool_call_update')) {
+      if (u.status === 'pending' && u.name === 'ask_question' && typeof u.toolCallId === 'string') {
+        const question = agyQuestion(u.rawInput);
+        this.asking = question && { toolId: u.toolCallId, question };
+      } else if (u.toolCallId === this.asking?.toolId && (u.status === 'completed' || u.status === 'failed')) {
+        this.asking = undefined;
+      }
+    }
     switch (u.sessionUpdate) {
       case 'agent_message_chunk':
       case 'agent_thought_chunk': {
@@ -419,6 +465,7 @@ export class AcpParser {
         // Replayed history (session/load): the user's own words. Skip a live echo of a prompt we just recorded.
         const text = stripWrappers(withoutBriefing(acpText(u.content))).text;
         if (text && !(this.turn && this.lastPromptText && text.trim() === this.lastPromptText.trim())) {
+          this.closeNumberedQuestion(text);
           this.upsert({ kind: 'user', id: `ur${this.seq++}`, seq: 0, ts, text });
         }
         this.open = null;

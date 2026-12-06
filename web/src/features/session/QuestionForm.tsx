@@ -43,7 +43,7 @@ export function answerOf(q: Question, p: Pick | undefined, sep: string): string 
 
 export const allAnswered = (qs: Question[], v: Picks) => qs.every((q) => answerOf(q, v[q.id], ', ') !== '');
 
-function Field({ q, value, onChange, onSubmit, disabled, keys }: { q: Question; value: Pick; onChange: (p: Pick) => void; onSubmit?: () => void; disabled?: boolean; keys?: boolean }) {
+function Field({ q, value, onChange, onSubmit, disabled, keys, attachments }: { q: Question; value: Pick; onChange: (p: Pick) => void; onSubmit?: () => void; disabled?: boolean; keys?: boolean; attachments: boolean }) {
   const name = useId();
   const otherRef = useRef<HTMLInputElement>(null);
   const uploads = useAnswerUploads(value, onChange);
@@ -99,6 +99,7 @@ function Field({ q, value, onChange, onSubmit, disabled, keys }: { q: Question; 
             <input
               ref={otherRef}
               onPaste={(e) => {
+                if (!attachments) return;
                 // A pasted screenshot goes with the answer as a file, not into the text.
                 const f = Array.from(e.clipboardData.files);
                 if (!f.length) return;
@@ -123,7 +124,7 @@ function Field({ q, value, onChange, onSubmit, disabled, keys }: { q: Question; 
           </label>
         )}
       </div>
-      <AnswerFiles value={value} onChange={onChange} disabled={disabled} add={uploads.add} busy={uploads.busy} />
+      {attachments && <AnswerFiles value={value} onChange={onChange} disabled={disabled} add={uploads.add} busy={uploads.busy} />}
     </fieldset>
   );
 }
@@ -192,6 +193,7 @@ export function QuestionForm({
   onChange,
   onSubmit,
   disabled,
+  attachments = true,
 }: {
   questions: Question[];
   value: Picks;
@@ -199,6 +201,7 @@ export function QuestionForm({
   /** Enter in an "Other" box. */
   onSubmit?: () => void;
   disabled?: boolean;
+  attachments?: boolean;
 }) {
   // Keys 1–9 pick an option of the first question still unanswered (while no field has the keyboard).
   const target = questions.find((q) => !(value[q.id]?.picks.length || value[q.id]?.otherOn)) ?? questions[0];
@@ -221,7 +224,7 @@ export function QuestionForm({
   return (
     <div className="space-y-3">
       {questions.map((q) => (
-        <Field key={q.id} q={q} value={value[q.id] ?? EMPTY} onChange={(p) => onChange({ ...value, [q.id]: p })} onSubmit={onSubmit} disabled={disabled} keys={!disabled && q === target} />
+        <Field key={q.id} q={q} value={value[q.id] ?? EMPTY} onChange={(p) => onChange({ ...value, [q.id]: p })} onSubmit={onSubmit} disabled={disabled} keys={!disabled && q === target} attachments={attachments} />
       ))}
     </div>
   );

@@ -322,6 +322,8 @@ Quand l’agent vous pose une question, une carte au bord orange affiche les que
 - Les touches 1 à 9 choisissent une option de la première question à laquelle vous n’avez pas encore répondu.
 - **Envoyer la réponse** l’envoie comme votre prochain message. Si la session s’est arrêtée pendant la question, **Reprendre et répondre** la relance avec votre réponse. Pour une session Claude Code en attente dans VS Code ou dans un terminal, **Répondre ici** y met fin et la poursuit ici avec votre réponse ; une session Codex dans ces environnements doit recevoir la réponse là-bas.
 
+Quand Antigravity CLI pose une seule question avec des choix numérotés, sélectionnez une option sur la carte pour envoyer son numéro et retrouver votre choix dans l’historique. Vous pouvez aussi répondre dans la zone de message.
+
 Quand la question se présente plutôt sous la forme d’une carte d’approbation, ses boutons sont **Envoyer les réponses** et, pour Claude Code, **Passer**.
 
 **Plans.** En mode **Plan** de Claude Code, l’agent lit et planifie, puis présente son plan dans une carte : **Approuver, accepter automatiquement les modifications** (c’est parti, il modifie sans demander), **Approuver, demander avant les modifications**, ou **Continuer à planifier** (il reste en mode Plan ; dites-lui ce qu’il faut changer). Dans le mode Plan de Codex, Codex discute et planifie d’abord, et peut vous poser des questions de clarification. Le mode Plan de Custom se termine par un plan numéroté ; changez les autorisations (Maj+Tab) et répondez pour le faire exécuter.

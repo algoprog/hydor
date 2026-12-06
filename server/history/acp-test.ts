@@ -52,6 +52,61 @@ assert.equal(said[0].text, 'Done and dusted.\n\nBye', 'a message starts at its f
   for (const e of errors) assert.equal(e.text, notice.slice(2));
 }
 
+// Antigravity CLI's ask_question is a numbered question in the transcript; answering it updates the original assistant item.
+{
+  const read = (lines: object[]) => {
+    const q = new AcpParser({ retain: true, collectChunks: false });
+    for (const l of lines) q.feed(JSON.stringify(l));
+    return q;
+  };
+  const question = 'Which option should I use?';
+  const options = ['First option', 'Second option'];
+  const rawInput = { questions: [{ question, options }] };
+  const start = [
+    { t: 'meta', ts: t0, agent: 'antigravity', name: 'Antigravity CLI', cwd: '/tmp' },
+    { t: 'prompt', ts: t0 + 100, id: 'p1', text: 'Choose one' },
+    update({ sessionUpdate: 'tool_call', toolCallId: 'q1', name: 'ask_question', title: 'Run ask_question', kind: 'other', status: 'in_progress', rawInput }, 2),
+    update({ sessionUpdate: 'tool_call_update', toolCallId: 'q1', name: 'ask_question', status: 'pending', rawInput }, 3),
+    update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: `${question}\n- [1] First option\n` } }, 4),
+    update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: '- [2] Second option' } }, 5),
+    { t: 'end', ts: t0 + 600, stopReason: 'end_turn' },
+  ];
+  const initial = read(start);
+  const item = () => initial.items.find((i) => i.kind === 'assistant')!;
+  assert.equal(item().text, `${question}\n- [1] First option\n- [2] Second option`, 'copy/export text stays intact');
+  assert.deepEqual(item().numberedQuestion, {
+    id: 'question', question, options: options.map((label) => ({ label })), allowOther: false,
+  }, 'open numbered question has no closed flag');
+
+  // A later answer updates the original item, including when that prompt is replayed incrementally.
+  initial.feed(JSON.stringify({ t: 'prompt', ts: t0 + 700, id: 'p2', text: '2' }));
+  assert.equal(item().text, `${question}\n- [1] First option\n- [2] Second option`);
+  assert.deepEqual(item().numberedQuestion, {
+    id: 'question', question, options: options.map((label) => ({ label })), allowOther: false, closed: true, answer: 'Second option',
+  });
+  initial.feed(JSON.stringify({ t: 'prompt', ts: t0 + 800, id: 'p2', text: '2' }));
+  assert.equal(item().numberedQuestion?.answer, 'Second option', 'incremental replay keeps the selected answer');
+
+  for (const text of ['unrelated', '3', '02']) {
+    const q = read([...start, { t: 'prompt', ts: t0 + 700, id: 'p2', text }]);
+    const result = q.items.find((i) => i.kind === 'assistant');
+    assert.equal(result?.numberedQuestion?.closed, true, `closed for ${JSON.stringify(text)}`);
+    assert.equal(result?.numberedQuestion?.answer, undefined, `no answer for ${JSON.stringify(text)}`);
+  }
+
+  // The behavior is provider-specific, requires valid tool arguments, and only claims the exact numeric Markdown fallback.
+  const plainCases = [
+    [{ t: 'meta', ts: t0, agent: 'claude', name: 'Claude', cwd: '/tmp' }, ...start.slice(1)],
+    [...start.slice(0, 3), update({ sessionUpdate: 'tool_call_update', toolCallId: 'q1', name: 'ask_question', status: 'pending', rawInput: { questions: [{ question, options: 'bad' }] } }, 3), ...start.slice(4)],
+    [...start.slice(0, 4), update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: `${question}\n1. First option\n2. Second option` } }, 4), start.at(-1)!],
+  ];
+  for (const lines of plainCases) {
+    const q = read(lines);
+    const result = q.items.find((i) => i.kind === 'assistant')!;
+    assert.equal(result.numberedQuestion, undefined);
+  }
+}
+
 // A Hydor subagent's news that joined the running turn (a prompt line with joined: true) is part of that turn.
 {
   const NEWS = '[Reply from the Hydor subagent "Count words" (claude:abc, Claude Code · sonnet)]\n42 words.';

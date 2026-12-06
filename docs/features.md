@@ -175,7 +175,8 @@ Everything Hydor does, by area. [Back to the README](../README.md).
   (an app's answer, a reminder shows in the session as a note to pass on yourself); its agent is told that nothing else wakes it,
   so it waits for other work inside its turn or asks you to message it when that is done. Its sessions have Ask, Accept edits, Auto, Plan and Bypass (Auto is its own
   where its terminal sandbox runs here, else the app's, by Custom's rules and quick check; in Bypass the app answers each request with yes, a question to you
-  still shows), shown before any session and cycled with Shift+Tab, and its subagents get the session's mode. The app's own tools run in it without asking, as in Claude Code
+  still shows), shown before any session and cycled with Shift+Tab, and its subagents get the session's mode. A single question with numbered choices appears as a card.
+  Pick a choice to send its number and see your selection in the history, or reply in the message box. The app's own tools run in it without asking, as in Claude Code
   and Codex (Grok Build too); its model is shown only part of a long list of tools, so it gets the main ones (subagents, web search,
   the browser and computer use among them) and one that calls all the others. Its models are never lent to Custom or the helper. Its Usage card shows the email, the plan and a
   meter for each limit, read when you look. Signed out, a session of it offers the sign-in (on its page when it

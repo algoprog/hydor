@@ -298,7 +298,15 @@ export interface PeerFrom {
   address?: string;
 }
 /** `entry`: the agent-specific transcript or turn identifier used as a fork boundary. */
-export type AssistantItem = BaseItem & { kind: 'assistant'; text: string; phase?: string; streaming?: boolean; entry?: string };
+export type AssistantItem = BaseItem & {
+  kind: 'assistant';
+  text: string;
+  phase?: string;
+  streaming?: boolean;
+  entry?: string;
+  /** A native question whose choice is sent as its number in the next message. */
+  numberedQuestion?: Question & { closed?: true; answer?: string };
+};
 export type ThinkingItem = BaseItem & { kind: 'thinking'; text: string; durationMs?: number; streaming?: boolean };
 export type ToolItem = BaseItem & { kind: 'tool'; tool: ToolInfo };
 export type SystemItem = BaseItem & {

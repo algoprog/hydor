@@ -577,7 +577,7 @@ function TodoCard({ t, sessionKey }: { t: ToolInfo; sessionKey: string }) {
   );
 }
 
-function QuestionCard({ t, sessionKey }: { t: ToolInfo; sessionKey: string }) {
+function QuestionCard({ t, sessionKey, numbered = false }: { t: Pick<ToolInfo, 'questions' | 'answers' | 'status' | 'title'>; sessionKey: string; numbered?: boolean }) {
   const qs = t.questions ?? [];
   const answers = t.answers ?? {};
   const answerFor = (q: Question) => answers[q.question] ?? answers[q.id];
@@ -601,7 +601,12 @@ function QuestionCard({ t, sessionKey }: { t: ToolInfo; sessionKey: string }) {
     if (takeover ? !s || !(await confirm(takeoverDialog(s))) : !here && s && !(await confirmResume(s))) return;
     setBusy(true);
     try {
-      const text = qs.map((q) => `${q.question}\n→ ${answerOf(q, picks[q.id], ', ')}`).join('\n\n');
+      const text = qs
+        .map((q) => {
+          const answer = answerOf(q, picks[q.id], ', ');
+          return numbered ? String(q.options.findIndex((option) => option.label === answer) + 1) : `${q.question}\n→ ${answer}`;
+        })
+        .join('\n\n');
       await post(`/api/sessions/${enc(sessionKey)}/${takeover ? 'takeover' : 'message'}`, { text });
     } catch (e) {
       toastError(e);
@@ -616,7 +621,7 @@ function QuestionCard({ t, sessionKey }: { t: ToolInfo; sessionKey: string }) {
     </div>
   );
 
-  if (open && here && pending > 0) {
+  if (open && here && pending > 0 && !numbered) {
     return (
       <div className="tl-item my-2 rounded-2xl border border-line bg-bg-1 px-4 py-3">
         {head('Asked you')}
@@ -634,7 +639,7 @@ function QuestionCard({ t, sessionKey }: { t: ToolInfo; sessionKey: string }) {
     return (
       <div className="tl-item my-3 rounded-2xl border border-warn/40 bg-panel px-4 py-4 shadow-[0_0_0_4px_color-mix(in_srgb,var(--warn)_8%,transparent)]">
         {head(client ? `Asked you in ${client}` : 'Asked you', 'text-fg')}
-        <QuestionForm questions={qs} value={picks} onChange={setPicks} disabled={busy || (!!client && !takeover)} onSubmit={send} />
+        <QuestionForm questions={qs} value={picks} onChange={setPicks} disabled={busy || (!!client && !takeover)} onSubmit={send} attachments={!numbered} />
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
           {client && !takeover ? (
             <span className="text-[12px] text-fg-3">Waiting in {client}: answer it there.</span>
@@ -1090,18 +1095,27 @@ export const AssistantBlock = memo(function AssistantBlock({
   const confidential = useSessions((x) => (sessionKey ? x.byKey[sessionKey]?.extra?.confidential === true : false));
   // Its answer cards pinned to a board say where they came from: this reply, in this session.
   const pinFrom = useMemo(() => (sessionKey ? { session: sessionKey, at: item.seq, ...(cwd ? { cwd } : {}) } : undefined), [sessionKey, item.seq, cwd]);
+  const question = item.numberedQuestion;
   return (
     <div data-seq={item.seq} data-text={quiet ? undefined : item.id} data-quote className="tl-item group relative">
-      <ReplyMarkdown
-        text={text}
-        streaming={revealing}
-        breaks
-        sessionKey={sessionKey}
-        cwd={cwd}
-        offline={confidential}
-        pinFrom={pinFrom}
-        className={cx(quiet ? '!text-[13.5px] !leading-[1.55] !text-fg-2' : !note && item.phase === 'commentary' && '!text-fg-2')}
-      />
+      {question && sessionKey ? (
+        <QuestionCard
+          sessionKey={sessionKey}
+          numbered
+          t={{ questions: [question], title: question.question, status: question.closed ? 'ok' : 'pending', answers: question.answer ? { [question.id]: question.answer } : undefined }}
+        />
+      ) : (
+        <ReplyMarkdown
+          text={text}
+          streaming={revealing}
+          breaks
+          sessionKey={sessionKey}
+          cwd={cwd}
+          offline={confidential}
+          pinFrom={pinFrom}
+          className={cx(quiet ? '!text-[13.5px] !leading-[1.55] !text-fg-2' : !note && item.phase === 'commentary' && '!text-fg-2')}
+        />
+      )}
       {!item.streaming && !quiet && (
         <div className="mt-1 flex items-center gap-1">
           <CopyButton text={item.text} label="Copy message" className="h-8 w-8" />
