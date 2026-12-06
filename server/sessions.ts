@@ -30,7 +30,7 @@ import { ExternalWatcher } from './external.ts';
 import { keptOfTranscript, type Indexer } from './indexer/index.ts';
 import { forget as forgetKept } from './indexer/kept.ts';
 import { Runner, type RunMeta } from './runner/client.ts';
-import { buildHandoff, splitHandoff } from './handoff.ts';
+import { buildHandoff, collectGitState, prepareHandoffBundle, removeHandoffBundle, splitHandoff, type HandoffExtras, type HandoffMediaRef, type HandoffPageRef, type HandoffSubagentRef } from './handoff.ts';
 import { ClaudeParser } from './history/claude.ts';
 import { Timeline } from './timeline.ts';
 import { removeSessionScratch } from './tasklog.ts';
@@ -72,10 +72,11 @@ import { AUTO_MODEL, tierProgram, type Tier, type TierNote, type TierPick } from
 import { opensTurn } from './opinion/turns.ts';
 import { filesOf, sessionEnd } from '../shared/ending.ts';
 import { recordEnding } from './away/index.ts';
-import { ancestorsOf, archiveCascade, isRunningStatus, queueGoesOn, runningBelow, runningChildren, subagentLinks, subagentSessionsOf, workStatus } from './children/family.ts';
+import { ancestorsOf, archiveCascade, childKeys, isRunningStatus, queueGoesOn, runningBelow, runningChildren, subagentLinks, subagentSessionsOf, workStatus } from './children/family.ts';
 import { effectiveChildMode, modeFamily } from './children/modes.ts';
 import { hubDir, wikiMemoryOn, wikiSpaceOfSession } from './wiki/roots.ts';
-import { sessionMemoryOn } from './memory/store.ts';
+import { activeSessionNotes, carrySessionMemory, sessionMemoryOn } from './memory/store.ts';
+import { carryShots, listSessionShots } from './shots/index.ts';
 import { sessionCaptureEnabled } from './wiki/session/store.ts';
 import { captureWithStatus, clearCheckpointStatus } from './wiki/session/status.ts';
 import { wikiHookToken } from './wiki/session/hook-auth.ts';
@@ -2413,7 +2414,9 @@ export class SessionManager extends EventEmitter {
   /**
    * Continues a session's conversation on another agent (Claude Code, Codex, Custom, Antigravity CLI,
    * Grok Build, or any configured ACP agent): a new session in the same folder whose first message
-   * carries the conversation so far, then `prompt`. The two sessions link to each other.
+   * carries the conversation so far, retained artifacts, git state, and produced content, then `prompt`.
+   * The two sessions link to each other and live session state (worktree, PR, session memory, screenshots,
+   * subagents, active runs/jobs) carries over.
    */
   async handoff(fromKey: string, o: Omit<CreateOpts, 'cwd' | 'title'>): Promise<string> {
     refuseSubagent(leadsOf(this), fromKey);
@@ -2425,21 +2428,277 @@ export class SessionManager extends EventEmitter {
     if (!from || !cwd) throw new HttpError(404, 'Unknown session');
     const sameAgent = o.agent === from.agent && (o.agent !== 'acp' || (o.acpAgent ?? '') === (from.acpAgent ?? ''));
     if (sameAgent) throw new HttpError(400, 'That is the same agent; pick its model instead');
-    const tl = await this.timeline(fromKey);
+
+    const hasTable = (name: string) => !!this.db.prepare("select 1 from sqlite_master where type = 'table' and name = ?").get(name);
+
+    // Walk any handoff_from chain (A -> B -> C) so repeated handoffs retain the whole history and artifacts.
+    const chainKeys: string[] = [];
+    const seen = new Set<string>();
+    for (let cur: string | null = fromKey; cur && !seen.has(cur) && chainKeys.length < 20; ) {
+      seen.add(cur);
+      chainKeys.unshift(cur);
+      const row = this.db.prepare('select handoff_from from app_sessions where key = ?').get(cur) as { handoff_from: string | null } | undefined;
+      cur = row?.handoff_from ?? null;
+    }
+
+    const combinedItems: TimelineItem[] = [];
+    const chainMeta: { agent: Agent; acpAgent?: string; transcript: string | null }[] = [];
+    let priorContext: string | undefined;
+    for (const k of chainKeys) {
+      const s = k === fromKey ? from : this.summary(k);
+      const tr = this.transcriptFor(k);
+      if (s) chainMeta.push({ agent: s.agent, acpAgent: s.acpAgent, transcript: tr });
+      try {
+        const tl = await this.timeline(k);
+        const items = tl.parser.items;
+        // If the earliest readable session still carries a handoff block from an ancestor that was deleted, keep it.
+        if (combinedItems.length === 0 && !priorContext) {
+          const firstWithHandoff = items.find((it): it is Extract<TimelineItem, { kind: 'user' }> => it.kind === 'user' && !!it.handoff?.context);
+          if (firstWithHandoff?.handoff?.context) {
+            const ancestorLoaded = firstWithHandoff.handoff.key && chainKeys.includes(firstWithHandoff.handoff.key) && chainKeys.indexOf(firstWithHandoff.handoff.key) < chainKeys.indexOf(k);
+            if (!ancestorLoaded) priorContext = firstWithHandoff.handoff.context;
+          }
+        }
+        combinedItems.push(...items);
+      } catch {
+        if (k === fromKey) throw new HttpError(500, 'Could not read that session’s conversation');
+      }
+    }
+
+    const appRow = this.db.prepare('select worktree, pr from app_sessions where key = ?').get(fromKey) as { worktree: string | null; pr: string | null } | undefined;
+    const worktree = from.worktree ?? parseJson<WorktreeInfo>(appRow?.worktree);
+    const pr = from.pr ?? parseJson<PullRequestInfo>(appRow?.pr);
+    const gitState = await collectGitState(cwd, worktree, pr).catch(() => (worktree || pr ? { ...(worktree ? { worktree } : {}), ...(pr ? { pr } : {}) } : undefined));
+
     const model = this.lives.get(fromKey)?.adapter.state.model ?? from.prefs?.model ?? from.model;
-    const context = buildHandoff(from, tl.parser.items, this.transcriptFor(fromKey), model ?? undefined);
+    const bundle = prepareHandoffBundle({
+      from,
+      items: combinedItems,
+      cwd,
+      chain: chainMeta,
+      git: gitState,
+      model: model ?? undefined,
+      priorContext,
+    });
+
+    // Collect produced Hydor content across the session chain.
+    const placeholders = chainKeys.map(() => '?').join(',');
+    const pages: HandoffPageRef[] = [];
+    if (hasTable('pages')) {
+      try {
+        const seenPages = new Set<string>();
+        const addPageRow = (r: { id: string; title: string; kind: string | null; version: number; project_file?: string | null; app?: string | null }) => {
+          if (r.app || seenPages.has(r.id)) return;
+          seenPages.add(r.id);
+          pages.push({ id: r.id, title: r.title, ...(r.kind ? { kind: r.kind } : {}), version: r.version, ...(r.project_file ? { projectFile: r.project_file } : {}) });
+        };
+        const bySession = this.db
+          .prepare(`select id, title, kind, version, project_file, app from pages where session_key in (${placeholders}) and app is null order by updated_at desc limit 30`)
+          .all(...chainKeys) as { id: string; title: string; kind: string | null; version: number; project_file: string | null; app: string | null }[];
+        for (const r of bySession) addPageRow(r);
+        if (bundle.extract.pageIds.length) {
+          const idPh = bundle.extract.pageIds.map(() => '?').join(',');
+          const byId = this.db
+            .prepare(`select id, title, kind, version, project_file, app from pages where id in (${idPh}) and app is null`)
+            .all(...bundle.extract.pageIds) as { id: string; title: string; kind: string | null; version: number; project_file: string | null; app: string | null }[];
+          for (const r of byId) addPageRow(r);
+        }
+      } catch {}
+    }
+
+    const media: HandoffMediaRef[] = [];
+    if (hasTable('media')) {
+      try {
+        const rows = this.db
+          .prepare(`select id, kind, title, file from media where session_key in (${placeholders}) order by created_at desc limit 30`)
+          .all(...chainKeys) as { id: string; kind: string; title: string; file: string }[];
+        for (const r of rows) media.push({ id: r.id, kind: r.kind, title: r.title, file: r.file });
+      } catch {}
+    }
+
+    const sites: { name: string; path: string; visibility: string }[] = [];
+    if (hasTable('sites')) {
+      try {
+        const rows = this.db
+          .prepare(`select name, slug, visibility, nonce from sites where session_key in (${placeholders}) order by created_at desc limit 10`)
+          .all(...chainKeys) as { name: string; slug: string; visibility: string; nonce: string }[];
+        for (const r of rows) sites.push({ name: r.name, path: r.visibility === 'public' ? `/site/${r.slug}` : `/site/${r.nonce}`, visibility: r.visibility });
+      } catch {}
+    }
+
+    const subagentKeys = childKeys(this.db, fromKey);
+    const subagents: HandoffSubagentRef[] = [];
+    for (const ck of subagentKeys) {
+      const cs = this.summary(ck);
+      if (!cs) continue;
+      let reply = '';
+      try {
+        const ctl = await this.timeline(ck);
+        const lastAssistant = [...ctl.parser.items].reverse().find((it): it is Extract<TimelineItem, { kind: 'assistant' }> => it.kind === 'assistant' && !!it.text.trim());
+        if (lastAssistant) reply = lastAssistant.text.replace(/\s+/g, ' ').trim().slice(0, 240);
+      } catch {}
+      subagents.push({
+        key: ck,
+        title: cs.title || 'Subagent',
+        agent: cs.acpName || (cs.agent === 'claude' ? 'Claude Code' : cs.agent === 'codex' ? 'Codex' : cs.agent),
+        ...(cs.model ? { model: cs.model } : {}),
+        status: cs.live?.status ?? 'idle',
+        ...(cs.worktree?.branch ? { branch: cs.worktree.branch } : cs.gitBranch ? { branch: cs.gitBranch } : {}),
+        ...(cs.worktree?.path ? { worktree: cs.worktree.path } : {}),
+        ...(reply ? { reply } : {}),
+      });
+    }
+
+    const shots = listSessionShots(this.db, fromKey).map((sh) => ({
+      label: sh.label,
+      phase: sh.phase,
+      viewport: sh.viewport,
+      ...(sh.theme ? { theme: sh.theme } : {}),
+      ...(sh.section ? { section: sh.section } : {}),
+    }));
+
+    const appRuns: { id: string; appName: string; status: string }[] = [];
+    if (hasTable('app_runs')) {
+      try {
+        const rows = this.db
+          .prepare('select id, app_name, status from app_runs where asked_by = ? order by created_at desc limit 15')
+          .all(fromKey) as { id: string; app_name: string; status: string }[];
+        for (const r of rows) appRuns.push({ id: r.id, appName: r.app_name, status: r.status });
+      } catch {}
+    }
+
+    const experiments: { id: string; name?: string; status: string }[] = [];
+    if (hasTable('exp_runs')) {
+      try {
+        const rows = this.db
+          .prepare('select id, info from exp_runs where instr(info, ?) > 0 order by rowid desc limit 15')
+          .all(JSON.stringify(fromKey)) as { id: string; info: string }[];
+        for (const r of rows) {
+          const info = parseJson<{ name?: string; status?: string; startedBy?: { session?: string } }>(r.info);
+          if (info?.startedBy?.session !== fromKey) continue;
+          experiments.push({ id: r.id, ...(info.name ? { name: info.name } : {}), status: info.status ?? 'unknown' });
+        }
+      } catch {}
+    }
+
+    const jobs: { id: string; name: string; state: string }[] = [];
+    if (hasTable('bg_jobs')) {
+      try {
+        const rows = this.db
+          .prepare('select id, name, state, data from bg_jobs where mine = 1 and ended_at is null order by queued_at desc limit 30')
+          .all() as { id: string; name: string; state: string; data: string }[];
+        for (const r of rows) {
+          const d = parseJson<{ session?: string }>(r.data);
+          if (d?.session === fromKey) jobs.push({ id: r.id, name: r.name, state: r.state });
+        }
+      } catch {}
+    }
+
+    const sessionNotes = activeSessionNotes(this.db, fromKey);
+
+    const extras: HandoffExtras = {
+      bundleDir: bundle.bundleDir,
+      conversationFile: bundle.conversationFile,
+      git: gitState,
+      pages,
+      media,
+      presentedFiles: bundle.extract.presented,
+      exportedFiles: bundle.extract.exported,
+      attachedFiles: bundle.extract.attachedFiles,
+      artifacts: bundle.artifacts,
+      subagents,
+      shots,
+      sites,
+      appRuns,
+      experiments,
+      jobs,
+      sessionNotes,
+      priorContext,
+      canReadSession: sessionMemoryOn(this.db, fromKey),
+    };
+
+    const context = buildHandoff(from, combinedItems, this.transcriptFor(fromKey), model ?? undefined, extras);
     const prompt = context + (o.prompt?.trim() || 'Continue where the conversation left off.');
-    // Keep the conversation's project, sidebar folder, assistant, memory switch, spending cap, guidelines and connections.
+    // Keep the conversation's project, sidebar folder, assistant, memory switch, spending cap, guidelines, connections, and open page/creation target.
     const carried: Record<string, unknown> = {};
-    for (const k of ['space', 'folder', 'assistant', 'memory', 'capUsd', 'guidelines', 'connections'] as const) {
+    for (const k of ['space', 'folder', 'assistant', 'memory', 'capUsd', 'guidelines', 'connections', 'page', 'make', 'webKind'] as const) {
       if (from.extra && from.extra[k] !== undefined) carried[k] = from.extra[k];
     }
+    if (!carried.space && worktree?.repo) {
+      try {
+        const sp = projectOfFolder(allSpaces(this.db), worktree.repo, config.home);
+        if (sp) carried.space = sp.id;
+      } catch {}
+    }
     const extra: SessionExtra | undefined = Object.keys(carried).length || o.extra ? { ...carried, ...o.extra } : undefined;
-    const key = await this.create({ ...o, cwd, prompt, title: from.title, extra });
-    this.db.prepare('update app_sessions set handoff_from = ? where key = ?').run(fromKey, key);
+    let key: string;
+    try {
+      key = await this.create({ ...o, cwd, prompt, title: from.title, extra });
+    } catch (e) {
+      removeHandoffBundle(bundle.bundleId);
+      throw e;
+    }
+    this.db
+      .prepare('update app_sessions set handoff_from = ?, worktree = coalesce(worktree, ?), pr = coalesce(pr, ?) where key = ?')
+      .run(fromKey, worktree ? JSON.stringify(worktree) : null, pr ? JSON.stringify(pr) : null, key);
     this.db
       .prepare(`insert into app_sessions (key, agent, cwd, handoff_to, created_at, updated_at) values (?, ?, ?, ?, ?, ?) on conflict(key) do update set handoff_to = excluded.handoff_to`)
       .run(fromKey, from.agent, cwd, key, Date.now(), Date.now());
+    kvSet(this.db, `handoff_bundle:${key}`, bundle.bundleId);
+
+    // Carry over live session-scoped state so the new agent seamlessly owns and reads it.
+    try {
+      carrySessionMemory(this.db, fromKey, key);
+    } catch {}
+    try {
+      carryShots(this.db, fromKey, key);
+    } catch {}
+    for (const ck of subagentKeys) {
+      try {
+        setSessionExtra(this.db, ck, { parent: key });
+        this.queueSummary(ck);
+      } catch {}
+    }
+    if (hasTable('app_runs')) {
+      try {
+        this.db.prepare('update app_runs set asked_by = ? where asked_by = ?').run(key, fromKey);
+      } catch {}
+    }
+    try {
+      const expBudget = kvGet(this.db, `experiments_budget:${fromKey}`);
+      if (expBudget) kvSet(this.db, `experiments_budget:${key}`, expBudget);
+      if (hasTable('exp_waits')) {
+        const waitRow = this.db.prepare('select started_at from exp_waits where key = ?').get(fromKey) as { started_at: number } | undefined;
+        if (waitRow) {
+          this.db.prepare('insert or ignore into exp_waits (key, started_at) values (?, ?)').run(key, waitRow.started_at);
+          this.db.prepare('delete from exp_waits where key = ?').run(fromKey);
+        }
+      }
+      if (hasTable('exp_runs')) {
+        const activeRuns = this.db
+          .prepare('select id, info from exp_runs where instr(info, ?) > 0')
+          .all(JSON.stringify(fromKey)) as { id: string; info: string }[];
+        const upd = this.db.prepare('update exp_runs set info = ? where id = ?');
+        for (const r of activeRuns) {
+          const info = parseJson<Record<string, any>>(r.info);
+          if (!info || info.startedBy?.session !== fromKey) continue;
+          if (!['queued', 'running', 'waiting', 'held'].includes(String(info.status ?? ''))) continue;
+          info.startedBy = { ...info.startedBy, session: key };
+          upd.run(JSON.stringify(info), r.id);
+        }
+      }
+    } catch {}
+    if (hasTable('bg_jobs')) {
+      try {
+        const rows = this.db.prepare('select id, data from bg_jobs where mine = 1 and ended_at is null').all() as { id: string; data: string }[];
+        const upd = this.db.prepare('update bg_jobs set data = ? where id = ?');
+        for (const r of rows) {
+          const d = parseJson<Record<string, unknown>>(r.data);
+          if (d?.session === fromKey) upd.run(JSON.stringify({ ...d, session: key }), r.id);
+        }
+      } catch {}
+    }
+
     this.queueSummary(fromKey);
     this.queueSummary(key);
     return key;
@@ -4949,8 +5208,11 @@ export class SessionManager extends EventEmitter {
     }
     this.db.prepare('delete from sessions where key = ?').run(key);
     this.db.prepare('delete from app_sessions where key = ?').run(key);
-    // Its budget of GPU hours for experiments ends with it (server/experiments/budget.ts), and what its messages asked
-    // its subagents to run on (server/children/asked.ts).
+    // Its budget of GPU hours for experiments ends with it (server/experiments/budget.ts), what its messages asked
+    // its subagents to run on (server/children/asked.ts), and any retained handoff bundle it owned.
+    const bundleId = kvGet(this.db, `handoff_bundle:${key}`);
+    if (bundleId) removeHandoffBundle(bundleId);
+    this.db.prepare('delete from kv where k = ?').run(`handoff_bundle:${key}`);
     this.db.prepare('delete from kv where k = ?').run(`experiments_budget:${key}`);
     this.db.prepare('delete from kv where k = ?').run(`asked:${key}`);
     clearCheckpointStatus(this.db, key);

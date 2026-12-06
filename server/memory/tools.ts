@@ -579,7 +579,17 @@ const READ: RunTool = {
     on(ctx, true);
     const s = typeof a.key === 'string' ? ctx.deps.sessions.summary(a.key) : null;
     if (!s) throw new Error('No session with that key. search_sessions gives the keys.');
-    if (sessionExtra(ctx.deps.db, s.key).memory === false) throw new Error('That session has memory turned off, so it cannot be read from here.');
+    // A session continued from another may always read its own handoff ancestors, even when memory was turned off there.
+    let isAncestor = false;
+    for (let cur: string | null = ctx.key, hops = 0; cur && hops < 20; hops++) {
+      const row = ctx.deps.db.prepare('select handoff_from from app_sessions where key = ?').get(cur) as { handoff_from: string | null } | undefined;
+      cur = row?.handoff_from ?? null;
+      if (cur === s.key) {
+        isAncestor = true;
+        break;
+      }
+    }
+    if (!isAncestor && sessionExtra(ctx.deps.db, s.key).memory === false) throw new Error('That session has memory turned off, so it cannot be read from here.');
     const tl = await ctx.deps.sessions.timeline(s.key);
     const lines = tl.parser.items.map(itemText).filter((x): x is string => !!x);
     const n = Math.min(Math.max(Number(a.last) || 60, 1), 300);

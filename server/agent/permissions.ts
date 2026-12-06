@@ -44,6 +44,51 @@ const APP_DATA = (() => {
 
 /** Where the app keeps the files people attach to their messages (inside its own data). */
 export const UPLOADS = path.join(APP_DATA, 'uploads');
+/** Where the app keeps retained handoff bundles (full conversation Markdown and copied artifacts). */
+export const HANDOFFS = path.join(APP_DATA, 'handoffs');
+
+const unattr = (s: string) => s.replace(/&lt;/g, '<').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+
+/**
+ * The retained handoff bundle directory and carried-over uploads named in a leading <conversation-handoff>
+ * block (after any leading <system-reminder> or <naget-instructions> wrapper): the new agent reads those
+ * without asking, while other sessions' handoffs and uploads stay out of reach.
+ */
+export function handoffReadable(text: string, handoffs = HANDOFFS, uploads = UPLOADS): string[] {
+  let s = text;
+  for (;;) {
+    const trimmed = s.trimStart();
+    const wrap = /^<(system-reminder|naget-instructions)>[\s\S]*?<\/\1>\s*/.exec(trimmed);
+    if (!wrap) {
+      s = trimmed;
+      break;
+    }
+    s = trimmed.slice(wrap[0].length);
+  }
+  const m = /^<conversation-handoff((?:\s+[a-z]+="[^"]*")*)>\n([\s\S]*?)\n<\/conversation-handoff>/.exec(s);
+  if (!m) return [];
+  const out: string[] = [];
+  const bundleMatch = /\bbundle="([^"]+)"/.exec(m[1]);
+  if (bundleMatch) {
+    const raw = unattr(bundleMatch[1]).trim();
+    if (raw && path.isAbsolute(raw)) {
+      const at = path.resolve(raw);
+      const base = path.resolve(handoffs);
+      if (at !== base && within(at, base) && fs.lstatSync(at, { throwIfNoEntry: false })?.isDirectory()) out.push(at);
+    }
+  }
+  for (const list of m[2].matchAll(/(?:^|\n)Attached files from earlier messages:\n((?:- [^\n]*(?:\n|$))+)/g)) {
+    for (const line of list[1].split('\n')) {
+      const f = line.startsWith('- ') ? line.slice(2).trim() : '';
+      if (!f || !path.isAbsolute(f)) continue;
+      const at = path.resolve(f);
+      const base = path.resolve(uploads);
+      if (at === base || !within(at, base) || !fs.lstatSync(at, { throwIfNoEntry: false })?.isFile()) continue;
+      if (!out.includes(at)) out.push(at);
+    }
+  }
+  return out;
+}
 
 /**
  * The files a person attached to a message, as the app lists them under it ("Attached files:"), that the app keeps in
@@ -140,7 +185,7 @@ export function decide(r: Ask, o: { mode: string; allow: string[]; cwd: string; 
         why ??=
           gitInternal(at) && !isSecret(at)
             ? 'it changes git’s own settings or hooks'
-            : `${p.write ? 'it changes' : 'it reads'} ${within(at, real(UPLOADS)) ? 'a file attached in another conversation' : 'a file that holds keys or passwords'}`;
+            : `${p.write ? 'it changes' : 'it reads'} ${within(at, real(UPLOADS)) ? 'a file attached in another conversation' : within(at, real(HANDOFFS)) ? 'a carried-over file from another conversation' : 'a file that holds keys or passwords'}`;
       }
       continue;
     }

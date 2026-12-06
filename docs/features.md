@@ -68,8 +68,10 @@ Everything Hydor does, by area. [Back to the README](../README.md).
 - Switch models, programs or assistants mid-session; the model menu has tabs and cross-program search to switch from
   the current session's models to another program's (Claude Code, Codex, Antigravity CLI, Grok Build, Custom, or any
   other added ACP agent — Claude Code and Codex only when you are signed in to them), staging a hand-off on your next
-  message (the same as Continue in in the session's menu, carrying the conversation, project, folder, assistant,
-  memory setting, guidelines and spending cap). Another assistant applies from your next message, the conversation
+  message (the same as Continue in in the session's menu, carrying the full conversation record and chained hand-offs,
+  git branch, worktree, pull request, changed/handed-over/attached files, agent-private plans and artifacts, saved pages,
+  media, screenshots, session memory notes, Hydor subagents, active runs and jobs, plus the project, folder, assistant,
+  memory setting, guidelines, spending cap and open page). Another assistant applies from your next message, the conversation
   carrying on.
 - Only what is signed in: a Claude Code or Codex you are not signed in to is listed greyed with Not set up and a way
   to Settings → Accounts on the start page (a place that had picked it keeps the pick, says so and starts nothing),

@@ -919,3 +919,56 @@ export function restoreLinks(db: DB, links: [number, number][]) {
   const add = db.prepare('insert or ignore into memory_links (parent, child) select ?, ? where exists (select 1 from memory_entries where id = ?) and exists (select 1 from memory_entries where id = ?)');
   db.transaction(() => links.forEach(([p, c]) => add.run(p, c, p, c)))();
 }
+
+const hasMemoryTable = (db: DB) => !!db.prepare("select 1 from sqlite_master where type = 'table' and name = 'memory_entries'").get();
+
+/** Active session-scoped memory notes for one session, oldest first (empty if memory tables are absent). */
+export function activeSessionNotes(db: DB, key: string, now = Date.now()): string[] {
+  if (!hasMemoryTable(db)) return [];
+  const rows = db
+    .prepare("select text from memory_entries where scope = 'session' and scope_key = ? and status = 'active' and (expires_at is null or expires_at > ?) order by created_at, id")
+    .all(key, now) as { text: string }[];
+  return rows.map((r) => r.text);
+}
+
+/**
+ * Copies active session-scoped memory notes (and their vectors) from `fromKey` to `toKey` on handoff,
+ * so the continued session sees them immediately and keeps them even if the source session is deleted.
+ */
+export function carrySessionMemory(db: DB, fromKey: string, toKey: string, now = Date.now()): number {
+  if (!hasMemoryTable(db) || fromKey === toKey) return 0;
+  memorySchema(db);
+  const rows = db
+    .prepare("select * from memory_entries where scope = 'session' and scope_key = ? and status = 'active' and (expires_at is null or expires_at > ?) order by created_at, id")
+    .all(fromKey, now) as {
+      id: number;
+      kind: string;
+      text: string;
+      title: string | null;
+      basis: string | null;
+      created_at: number;
+      updated_at: number;
+      expires_at: number | null;
+      source: string;
+      finding: string | null;
+      type: string | null;
+      area: string | null;
+    }[];
+  if (!rows.length) return 0;
+  const insert = db.prepare(
+    `insert into memory_entries (scope, scope_key, kind, text, title, basis, status, created_at, updated_at, expires_at, session, source, finding, type, area)
+     values ('session', ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  const getVec = db.prepare('select model, code from memory_vectors where entry = ?');
+  const putVec = db.prepare('insert or replace into memory_vectors (entry, model, code) values (?, ?, ?)');
+  db.transaction(() => {
+    for (const r of rows) {
+      const res = insert.run(toKey, r.kind, r.text, r.title, r.basis, r.created_at, r.updated_at, r.expires_at, toKey, r.source, r.finding, r.type, r.area);
+      const nextId = Number(res.lastInsertRowid);
+      const vec = getVec.get(r.id) as { model: string; code: Buffer } | undefined;
+      if (vec) putVec.run(nextId, vec.model, vec.code);
+    }
+  })();
+  changed(db, { scope: 'session', scopeKey: toKey });
+  return rows.length;
+}

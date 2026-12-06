@@ -153,10 +153,14 @@ export function autoRules(tc: Json, cwd: string): Verdict | null {
     return said.find((v) => v?.decision === 'ask') ?? (said.length && said.every((v) => v?.decision === 'allow') ? said[0] : null);
   }
   if (tc.kind === 'read') {
-    // The files a person attached are in the app's own folder: the check knows of them from the message.
+    // The files a person attached and retained handoff bundles live in the app's own folder: the agent reads them freely.
     const keys = files.some((f) => {
       const p = path.resolve(cwd, f);
-      return (isSecret(p) || inside(p, config.dataDir)) && !inside(p, path.join(config.dataDir, 'uploads'));
+      return (
+        (isSecret(p) || inside(p, config.dataDir)) &&
+        !inside(p, path.join(config.dataDir, 'uploads')) &&
+        !inside(p, path.join(config.dataDir, 'handoffs'))
+      );
     });
     return keys ? { decision: 'ask', reason: 'reads a file that holds keys or passwords' } : null;
   }

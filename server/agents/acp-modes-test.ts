@@ -310,6 +310,7 @@ test('autoRules: a read of a file that holds keys, or of the app’s own data, w
   assert.equal(decision({ kind: 'read', locations: [{ path: path.join(cwd, '.env') }] }), 'ask');
   assert.equal(decision({ kind: 'read', rawInput: { path: path.join(config.dataDir, 'hydor.db') } }), 'ask');
   assert.equal(decision({ kind: 'read', rawInput: { path: path.join(config.dataDir, 'uploads', 'x.pdf') } }), null, 'what a person attached is the check’s to know of');
+  assert.equal(decision({ kind: 'read', rawInput: { path: path.join(config.dataDir, 'handoffs', 'b1', 'conversation.md') } }), null, 'retained handoff bundles are readable without secret prompt');
   assert.equal(decision({ kind: 'read', rawInput: { path: '/etc/hostname' } }), null);
   assert.equal(decision({ kind: 'read', rawInput: { path: path.join(cwd, 'src', 'a.ts') } }), null);
   assert.equal(decision({ kind: 'read' }), null);

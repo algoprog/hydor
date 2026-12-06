@@ -22,7 +22,7 @@ import { McpClient, mcpServers } from './mcp.ts';
 import { describeImages, fitImage, imagePart, keepImage, type Img } from './media.ts';
 import { cutAtCalls, parseCalls, StreamFilter, stripMarkup } from './parse.ts';
 import { parsePatch, shellPatch } from './patch.ts';
-import { alwaysLabel, attachedUploads, decide, type Ask } from './permissions.ts';
+import { alwaysLabel, attachedUploads, decide, handoffReadable, type Ask } from './permissions.ts';
 import { runningOf } from './procs.ts';
 import { findSkills, MODES, projectOf, promptParts, scaleParts, type AppContext, type Mode, type Skill } from './prompt.ts';
 import { fitCall, takes } from './calls.ts';
@@ -418,9 +418,10 @@ const isSmall = (s: Session, m: AgentModel) => m.provider !== 'openrouter' && wi
 
 const textOf = (c: ChatMessage['content']) => (typeof c === 'string' ? c : Array.isArray(c) ? c.map((p) => (p.type === 'text' ? p.text : '')).join('') : '');
 
-/** Notes the uploads a person attached to a message (listed under it by the app), which the agent then reads without asking. */
+/** Notes the uploads a person attached to a message (and any carried-over handoff bundle/uploads), which the agent then reads without asking. */
 function noteAttached(s: Session, content: unknown) {
-  const found = attachedUploads(textOf(content as ChatMessage['content']));
+  const text = textOf(content as ChatMessage['content']);
+  const found = [...attachedUploads(text), ...handoffReadable(text)];
   s.attached = [...new Set([...(s.attached ?? []), ...found])].slice(-200);
 }
 

@@ -130,6 +130,48 @@ function dropSession(db: DB, key: string) {
   db.prepare('delete from ui_shots where key = ?').run(key);
 }
 
+const hasShotsTable = (db: DB) => !!db.prepare("select 1 from sqlite_master where type = 'table' and name = 'ui_shots'").get();
+
+/** Screenshots recorded for a session, oldest first (empty if shots table is absent). */
+export function listSessionShots(db: DB, key: string): UiShot[] {
+  if (!hasShotsTable(db)) return [];
+  const rows = db.prepare('select * from ui_shots where key = ? order by created_at').all(key) as Row[];
+  return rows.map(toShot);
+}
+
+/**
+ * Copies a session's screenshots (rows and files, under fresh IDs) onto the continued session so
+ * before/after pairing keeps working across handoff and survives deleting the original session.
+ */
+export function carryShots(db: DB, fromKey: string, toKey: string): number {
+  if (!hasShotsTable(db) || fromKey === toKey) return 0;
+  const rows = db.prepare('select * from ui_shots where key = ? order by created_at').all(fromKey) as Row[];
+  if (!rows.length) return 0;
+  fs.mkdirSync(DIR, { recursive: true, mode: 0o700 });
+  const insert = db.prepare(
+    'insert into ui_shots (id, key, label, phase, viewport, url, title, width, height, bytes, created_at, theme, section, note, mime, source) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+  );
+  let copied = 0;
+  db.transaction(() => {
+    for (const r of rows) {
+      const src = fileOfRow(r);
+      if (!fs.existsSync(src)) continue;
+      const id = crypto.randomBytes(6).toString('hex');
+      const dst = fileOf(id, r.mime);
+      try {
+        fs.copyFileSync(src, dst);
+        fs.chmodSync(dst, 0o600);
+      } catch {
+        continue;
+      }
+      insert.run(id, toKey, r.label, r.phase, r.viewport, r.url, r.title, r.width, r.height, r.bytes, r.created_at, r.theme, r.section, r.note, r.mime, r.source);
+      copied++;
+    }
+  })();
+  if (copied) keepWithin(db);
+  return copied;
+}
+
 /** Where to look: an address, or an HTML file (from the session's folder, from home, or absolute). */
 export function whereTo(raw: string, cwd: string): string {
   const s = raw.trim();
