@@ -157,7 +157,8 @@
 
   /* ---------- Ocean swells (hero, memory pool, footer) ---------- */
 
-  function waterSwell(cv, end, tops, amp) {
+  // fade: when given, the front layer turns opaque that many pixels below its crests (so what sinks into it is hidden).
+  function waterSwell(cv, end, tops, amp, fade) {
     if (!cv) return;
     const g = cv.getContext('2d');
     if (!g) return;
@@ -202,7 +203,7 @@
         if (i === 3) {
           const gr = g.createLinearGradient(0, y0 - A * 2, 0, H);
           gr.addColorStop(0, 'rgba(15,98,146,.78)');
-          gr.addColorStop(0.7, end);
+          gr.addColorStop(fade ? Math.min(0.7, fade / (H - y0 + A * 2)) : 0.7, end);
           gr.addColorStop(1, end);
           g.fillStyle = gr;
           g.globalAlpha = 1;
@@ -266,7 +267,26 @@
     let on = true;
     let raf = 0;
 
+    // A pill that cycles through names keeps the width of its longest one, so the streams drawn to its edge stay
+    // attached whichever name it shows.
+    function fitPills() {
+      for (const a of all) {
+        if (!a.dataset.alt || !a.offsetParent) continue;
+        const b = a.firstElementChild;
+        const shown = b.textContent;
+        a.style.minWidth = '';
+        let m = 0;
+        for (const n of [shown, ...a.dataset.alt.split('|')]) {
+          b.textContent = n;
+          m = Math.max(m, a.getBoundingClientRect().width);
+        }
+        b.textContent = shown;
+        a.style.minWidth = `${Math.ceil(m)}px`;
+      }
+    }
+
     function lay() {
+      fitPills();
       const q = cv.getBoundingClientRect();
       if (!q.width || !q.height) return;
       const D = Math.min(2, devicePixelRatio || 1);
@@ -471,6 +491,7 @@
     });
     new ResizeObserver(lay).observe(st);
     addEventListener('load', lay);
+    document.fonts?.ready.then(lay);
     document.addEventListener('visibilitychange', kick);
     motion.addEventListener?.('change', kick);
     lay();
@@ -562,6 +583,28 @@
     let on = false;
     watch(tabsEl, (v) => (on = v));
 
+    const panel = cardsEl.parentElement;
+    function fill(d) {
+      cardsEl.innerHTML = d.cards.map(([c, t, s]) => `<div class="hw-acard"><b style="--dot:${c}">${esc(t)}</b><span>${esc(s)}</span></div>`).join('');
+      footEl.innerHTML = d.foot.map((f) => `<span>${esc(f)}</span>`).join('');
+    }
+    // The panel keeps the height of its tallest tab (6 cards against 4), so the page below does not jump on a switch.
+    // All in one task, so no tab but the open one is ever painted.
+    let fitW = 0;
+    function fit() {
+      const w = panel.clientWidth;
+      if (!w || w === fitW) return;
+      fitW = w;
+      panel.style.minHeight = '';
+      let m = 0;
+      for (const d of DATA) {
+        fill(d);
+        m = Math.max(m, panel.offsetHeight);
+      }
+      fill(DATA[cur]);
+      panel.style.minHeight = `${m}px`;
+    }
+
     function render(idx) {
       cur = idx;
       tabs.forEach((b, i) => {
@@ -569,8 +612,7 @@
         b.setAttribute('aria-selected', String(i === idx));
       });
       const d = DATA[idx];
-      cardsEl.innerHTML = d.cards.map(([c, t, s]) => `<div class="hw-acard"><b style="--dot:${c}">${esc(t)}</b><span>${esc(s)}</span></div>`).join('');
-      footEl.innerHTML = d.foot.map((f) => `<span>${esc(f)}</span>`).join('');
+      fill(d);
       if (imgEl.getAttribute('src') !== d.img) {
         imgEl.style.opacity = '0.4';
         setTimeout(() => {
@@ -588,6 +630,12 @@
       }),
     );
     render(0);
+    fit();
+    new ResizeObserver(fit).observe(panel);
+    document.fonts?.ready.then(() => {
+      fitW = 0;
+      fit();
+    });
     setInterval(() => {
       if (!paused && on && !document.hidden && !still()) render((cur + 1) % DATA.length);
     }, 5600);
@@ -1372,6 +1420,32 @@
       de.textContent = e.desc;
     }
 
+    // The caption bar keeps the height of its longest caption (they wrap to 1–3 lines on a phone), so the page below
+    // stays put as the editors take turns.
+    const bar = ti.parentElement;
+    let fitW = 0;
+    function fit() {
+      const w = bar.clientWidth;
+      if (!w || w === fitW) return;
+      fitW = w;
+      bar.style.minHeight = '';
+      let m = 0;
+      for (const e of EDS) {
+        ti.textContent = e.title;
+        de.textContent = e.desc;
+        m = Math.max(m, bar.offsetHeight);
+      }
+      ti.textContent = EDS[cur].title;
+      de.textContent = EDS[cur].desc;
+      bar.style.minHeight = `${m}px`;
+    }
+    fit();
+    new ResizeObserver(fit).observe(bar);
+    document.fonts?.ready.then(() => {
+      fitW = 0;
+      fit();
+    });
+
     tabs.forEach((b) =>
       b.addEventListener('click', () => {
         paused = true;
@@ -1529,7 +1603,7 @@
   languages();
   header();
   heroStreams();
-  waterSwell($('#hw-cw'), '#0a4467', [0.2, 0.3, 0.4, 0.5], ph ? 6 : 10);
+  waterSwell($('#hw-cw'), '#0a4467', [0.2, 0.3, 0.4, 0.5], ph ? 6 : 10, 36);
   waterSwell($('#hw-cm'), '#06283a', [0.03, 0.06, 0.09, 0.12], 3);
   waterSwell($('#hw-cf'), '#073049', [0.2, 0.32, 0.44, 0.56], ph ? 6 : 10);
   memoryModels();

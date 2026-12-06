@@ -4892,10 +4892,14 @@ html:lang(el) .hw {
   text-wrap: balance;
 }
 
+/* The window sits in the flow, so the stage grows with it at every width; its bottom always sinks the same depth
+   (--sink above the stage's bottom) into the opaque part of the water canvas below. */
 .hw-stage {
+  --sink: 60px;
   position: relative;
-  height: 580px;
+  min-height: 420px;
   margin-top: 12px;
+  padding: 56px 0 var(--sink);
 }
 
 .hw-stage canvas {
@@ -4917,11 +4921,9 @@ html:lang(el) .hw {
 }
 
 .hw-stage .hw-win {
-  position: absolute;
-  left: 50%;
-  top: 56px;
+  position: relative;
   width: min(620px, 54%);
-  transform: translateX(-50%);
+  margin: 0 auto;
   z-index: 1;
   box-shadow: 0 0 0 1px #7dd3fc88, 0 0 90px #38bdf855, 0 40px 120px #0090ff55;
 }
@@ -4958,12 +4960,15 @@ html:lang(el) .hw {
 
 .hw-ag.sw2 {
   min-width: 136px;
+  justify-content: center;
 }
 
 /* Deep underwater memory section */
 
+/* Above the hero (z-index 3, past its window and water at 1 and 2), so the window's glow stops at the water line. */
 .hw-deep {
   position: relative;
+  z-index: 3;
   overflow: hidden;
   background: linear-gradient(#0a4467 0, #073049 20%, #051b2b 58%, #04090d 100%);
   margin-top: -1px;
@@ -4986,8 +4991,8 @@ html:lang(el) .hw {
     transparent 210px 300px
   );
   filter: blur(16px);
-  -webkit-mask-image: linear-gradient(#000, transparent);
-  mask-image: linear-gradient(#000, transparent);
+  -webkit-mask-image: linear-gradient(transparent, #000 150px, transparent);
+  mask-image: linear-gradient(transparent, #000 150px, transparent);
   animation: hw-rays 11s ease-in-out infinite alternate;
   pointer-events: none;
 }
@@ -5201,6 +5206,7 @@ html:lang(el) .hw {
 }
 
 .hw-any-panel {
+  justify-content: space-between;
   border-radius: 20px;
   background: linear-gradient(160deg, #0a1a26, #061119);
   box-shadow: inset 0 0 0 1px #38bdf838;
@@ -5210,13 +5216,17 @@ html:lang(el) .hw {
   gap: 18px;
 }
 
+/* Grows into the height the panel keeps for its tallest tab, so a tab of 4 cards shows them taller, not a gap. */
 .hw-any-cards {
+  flex: 1;
   display: grid;
   grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 1fr;
   gap: 10px;
 }
 
 .hw-acard {
+  justify-content: center;
   padding: 13px 14px;
   border-radius: 14px;
   background: #07141e;
@@ -5289,9 +5299,10 @@ html:lang(el) .hw {
   background: #090b10;
 }
 
+/* One box for both pictures (the switcher is wide, Settings nearly square), each shown whole inside it, so the
+   section keeps its height whichever tab is open. */
 .hw-any-shot .hw-win img {
-  aspect-ratio: auto;
-  max-height: 480px;
+  aspect-ratio: 4 / 3;
   object-fit: contain;
   background: #090b10;
   transition: opacity 0.22s;
@@ -6049,12 +6060,13 @@ html:lang(el) .hw {
   }
 
   .hw-stage {
-    height: 440px;
+    --sink: 25px;
+    min-height: 0;
+    padding-top: 124px;
   }
 
   .hw-stage .hw-win {
     width: calc(100% - 32px);
-    top: 124px;
   }
 
   #hw-cw {
@@ -6204,9 +6216,6 @@ html:lang(el) .hw {
     object-fit: contain;
   }
 
-  .hw-any-shot .hw-win img {
-    max-height: none;
-  }
 
   .hw-ed-thumbs {
     grid-template-columns: repeat(3, 1fr);
