@@ -30,6 +30,28 @@ const said = p.items.filter((i) => i.kind === 'assistant') as any[];
 assert.equal(said.length, 1);
 assert.equal(said[0].text, 'Done and dusted.\n\nBye', 'a message starts at its first word, and keeps its own blank lines');
 
+// Antigravity CLI's quota notice at the end of a reply shows as the limit's error, not as its words.
+{
+  const q = new AcpParser({ retain: true, collectChunks: false });
+  const notice = '⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 2h37m15s.';
+  for (const l of [
+    { t: 'meta', ts: t0, agent: 'antigravity', name: 'Antigravity CLI', cwd: '/tmp' },
+    { t: 'prompt', ts: t0 + 100, id: 'p1', text: 'Fix it' },
+    update({ sessionUpdate: 'tool_call', toolCallId: 'c1', title: 'pdflatex', kind: 'execute', status: 'completed' }, 2),
+    update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Fixed the line-breaks; waiting for the final pass.' } }, 3),
+    update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: `\n${notice}` } }, 4),
+    { t: 'prompt', ts: t0 + 500, id: 'p2', text: 'Go on' },
+    update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: notice } }, 6),
+    { t: 'end', ts: t0 + 700, stopReason: 'end_turn' },
+  ].map((x) => JSON.stringify(x)))
+    q.feed(l);
+  const said = q.items.filter((i) => i.kind === 'assistant') as any[];
+  assert.deepEqual(said.map((i) => i.text), ['Fixed the line-breaks; waiting for the final pass.'], 'the reply keeps its words, and a notice alone is no reply');
+  const errors = q.items.filter((i) => i.kind === 'system' && (i as any).level === 'error') as any[];
+  assert.equal(errors.length, 2);
+  for (const e of errors) assert.equal(e.text, notice.slice(2));
+}
+
 // A Hydor subagent's news that joined the running turn (a prompt line with joined: true) is part of that turn.
 {
   const NEWS = '[Reply from the Hydor subagent "Count words" (claude:abc, Claude Code · sonnet)]\n42 words.';

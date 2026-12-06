@@ -125,6 +125,20 @@ const BRIEF_CLOSE = '</naget-instructions>';
 export const withoutBriefing = (text: string) => (text.startsWith(BRIEF_OPEN) && text.includes(BRIEF_CLOSE) ? text.slice(text.indexOf(BRIEF_CLOSE) + BRIEF_CLOSE.length).trimStart() : text);
 
 /** The text of ACP content blocks (text, resources, links), joined. */
+/** The plan's quota as Antigravity CLI words it ("Individual quota reached", a weekly quota, AI credits too low). */
+export const AGY_LIMIT = /individual quota reached|quota (?:reached|exhausted)|\b(?:weekly|five[- ]hour|5[- ]hour) (?:quota|limit)\b[^.]{0,40}\b(?:reached|hit|exceeded|exhausted)|ai credits balance is too low/i;
+
+/**
+ * Antigravity CLI's quota notice at the end of a reply: after work it adds "⚠ Individual quota reached. Please upgrade your
+ * subscription to increase your limits. Resets in 2h37m15s." to what it was saying, as text. With its ⚠ and as the last line
+ * or sentence only, so a reply that talks about quotas is not one: the words before it, and the notice.
+ */
+export function agyLimitNotice(text: string): { before: string; notice: string } | null {
+  const m = /(?:^|\n|(?<=[.!?:])[ \t]+)(⚠\uFE0F?[ \t]*[^\n⚠]*)\s*$/.exec(text);
+  if (!m || !AGY_LIMIT.test(m[1])) return null;
+  return { before: text.slice(0, m.index).trimEnd(), notice: m[1].replace(/^⚠\uFE0F?[ \t]*/, '').trim() };
+}
+
 export function acpText(content: unknown): string {
   const list = Array.isArray(content) ? content : content ? [content] : [];
   const out: string[] = [];
@@ -233,6 +247,23 @@ export class AcpParser {
   private get(id: string): TimelineItem | undefined {
     const i = this.index.get(id);
     return i == null ? undefined : this.items[i];
+  }
+
+  /**
+   * Antigravity CLI's quota notice at the end of a reply shows as the limit's error, as an agent's limit does, not as its words:
+   * the reply keeps what came before it (a reply that was only the notice becomes the error), and what comes after starts anew.
+   */
+  private limitNotice(id: string, ts?: number) {
+    const it = this.get(id);
+    if (it?.kind !== 'assistant') return;
+    const cut = agyLimitNotice(it.text);
+    if (!cut) return;
+    const error = { kind: 'system' as const, seq: 0, ts, level: 'error' as const, text: firstLine(cut.notice, 300), detail: cut.notice };
+    if (cut.before) {
+      this.upsert({ ...it, text: cut.before });
+      this.upsert({ ...error, id: `${id}:limit` });
+    } else this.upsert({ ...error, id });
+    this.open = null;
   }
 
   private chunk(kind: Chunk['kind'], text: string | undefined, ts?: number) {
@@ -362,7 +393,10 @@ export class AcpParser {
           const it = this.get(this.open.id) as (TimelineItem & { text: string }) | undefined;
           if (it) {
             this.upsert({ ...it, text: it.text + text } as TimelineItem);
-            if (kind === 'assistant') this.chunk('assistant', text, ts);
+            if (kind === 'assistant') {
+              this.chunk('assistant', text, ts);
+              this.limitNotice(this.open.id, ts);
+            }
             return;
           }
         }
@@ -377,6 +411,7 @@ export class AcpParser {
           this.chunk('assistant', first, ts);
           // A Custom reply can be forked from: up to the end of its turn.
           this.upsert({ kind: 'assistant', id, seq: 0, ts, text: first, turn, entry: this.summary.acpAgent === 'console' ? turn : undefined });
+          this.limitNotice(id, ts);
         } else this.upsert({ kind: 'thinking', id, seq: 0, ts, text: first, turn });
         return;
       }

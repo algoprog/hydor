@@ -47,6 +47,17 @@ assert.equal(durationMs('soon'), null);
     antigravityLimit({ text: '⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 1h.' }, now),
     { label: 'Usage limit', resetsAt: now + 3_600_000 },
   );
+  // Its ⚠ notice at the end of a reply after work is the limit too, however long the reply.
+  const worked = `Tightened the layout and fixed the Overfull \\hbox line-breaks while verifying all 83 citations; waiting a few seconds for the final LaTeX pass to finish.${'.'.repeat(300)}`;
+  for (const sep of ['\n', '\n\n', ' '])
+    assert.deepEqual(
+      antigravityLimit({ text: `${worked}${sep}⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 2h37m15s.`, tools: 8 }, now),
+      { label: 'Usage limit', resetsAt: now + (2 * 3600 + 37 * 60 + 15) * 1000 },
+      JSON.stringify(sep),
+    );
+  // Not when the notice is mid-reply, or the ⚠ line is about something else.
+  assert.equal(antigravityLimit({ text: '⚠ Individual quota reached. Resets in 2h.\nI carried on anyway.', tools: 2 }, now), null);
+  assert.equal(antigravityLimit({ text: 'Done.\n⚠ The build has warnings.', tools: 2 }, now), null);
 }
 
 // Google's account check, as a turn says it: only those words, with no tool work; or an error that says so.

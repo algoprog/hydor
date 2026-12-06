@@ -21,7 +21,7 @@ import type { Verdict } from '../agent/review.ts';
 import type { StepInfo } from '../custom/review.ts';
 import type { GivenAdditions } from '../features/types.ts';
 import { PAGE_SERVER } from '../mcp.ts';
-import { acpBriefing, acpDiffs, acpText, ownToolOf } from '../history/acp.ts';
+import { acpBriefing, acpDiffs, acpText, AGY_LIMIT, agyLimitNotice, ownToolOf } from '../history/acp.ts';
 import type { Runner } from '../runner/client.ts';
 import { appMode, autoRules, DEFAULT_MODE, goAhead, modeMenu, modeName, reviewInfo, stepCard, type AcpMode, type Answers, type AppMode } from './acp-modes.ts';
 import { LiveAdapter, type ApprovalAnswer, type ImageInput, type LiveConfig, type ModelCall } from './live.ts';
@@ -286,11 +286,10 @@ export function durationMs(t: string): number | null {
 /**
  * Whether an Antigravity CLI turn stopped on the plan's quota, which limit, and when it lifts. Its error (in an API error too:
  * "RESOURCE_EXHAUSTED (code 429): Individual quota reached. Please upgrade your subscription to increase your limits. Resets
- * in 2h39m52s.") or, with none, the agent's whole short answer says so; a weekly quota error, or "Your AI credits balance is
+ * in 2h39m52s.") or, with none, the agent's whole short answer or the ⚠ notice that ends its reply says so; a weekly quota error, or "Your AI credits balance is
  * too low to continue." Short rate limits agy waits out by itself (up to four minutes) and never shows; a refusal that only
  * says RESOURCE_EXHAUSTED or 429 may be one of those, or Google turning the client away, and is not taken for the plan's.
  */
-const AGY_LIMIT = /individual quota reached|quota (?:reached|exhausted)|\b(?:weekly|five[- ]hour|5[- ]hour) (?:quota|limit)\b[^.]{0,40}\b(?:reached|hit|exceeded|exhausted)|ai credits balance is too low/i;
 export function antigravityLimit(turn: { error?: string; data?: unknown; text?: string; tools?: number }, now = Date.now()): { label: string; resetsAt: number | null } | null {
   let said = '';
   if (turn.error != null) {
@@ -301,7 +300,9 @@ export function antigravityLimit(turn: { error?: string; data?: unknown; text?: 
     said = `${turn.error} ${data}`;
   } else {
     const text = (turn.text ?? '').trim();
+    // Or its notice at the end of what it said, after work too ("… ⚠ Individual quota reached. … Resets in 2h37m15s.").
     if (!turn.tools && text.length <= 400) said = text;
+    else said = agyLimitNotice(text)?.notice ?? '';
   }
   if (!said || !AGY_LIMIT.test(said)) return null;
   const left = /\bresets? in\s+((?:\d+\s*[dhms]\s*)+)/i.exec(said);
