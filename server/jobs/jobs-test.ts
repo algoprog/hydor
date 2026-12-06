@@ -626,6 +626,14 @@ test('each job’s project: its session’s, else its folder’s; ?project= keep
     const inSearch = await ids(space.id);
     assert.ok(inSearch.includes(`job:${job.id}`) && !inSearch.includes('run:r-eval'), inSearch.join());
     assert.deepEqual(await ids('sp-none'), []);
+    // ?session= keeps the jobs one session started (its work tray).
+    const ofSession = async (key: string) => {
+      const p = (await call('GET', `/api/jobs?ended=0&session=${encodeURIComponent(key)}`)).body as JobsList;
+      return [...p.running, ...p.queued].map((x) => x.id);
+    };
+    const mineNow = await ofSession(KEY);
+    assert.ok(mineNow.includes(`job:${job.id}`) && !mineNow.includes('run:r-away'), mineNow.join());
+    assert.deepEqual(await ofSession('claude:nobody'), []);
   } finally {
     await finish(job.id);
     for (const id of ['r-eval', 'r-away']) updateRun(db, id, { status: 'done', endedAt: Date.now() });

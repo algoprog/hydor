@@ -284,7 +284,7 @@ Click any step to open it:
 - a task given to a subagent: **Task given**, and what came back;
 - anything else: what the agent sent and what came back.
 
-A step can be marked **background** (it keeps running), **Auto** (Custom's Auto mode decided, with the reason on hover), or show a red exit code. Background tasks (a command left running, a monitor, a workflow) are listed in a line above the message box, together with the session's subagents; open a task to see its output (Claude Code) and **Stop** it, which asks first; a subagent opens as a session of its own. See [Subagents](/guide/sessions#subagents).
+A step can be marked **background** (it keeps running), **Auto** (Custom's Auto mode decided, with the reason on hover), or show a red exit code. Background tasks (a command left running, a monitor, a workflow) are listed in a line above the message box, together with the session's subagents; open a task to see its output (Claude Code) and **Stop** it, which asks first; a subagent opens as a session of its own. See [Subagents](/guide/sessions#subagents). The jobs it started that wait or run (with the `job` command, SLURM jobs it submitted, runs of Experiments) are listed there too, after its tasks, since they count in its "N in background": each opens its panel, with its output and **Stop**.
 
 ## Build a project's memory before the agent starts
 

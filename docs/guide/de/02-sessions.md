@@ -284,7 +284,7 @@ Klicke auf einen beliebigen Schritt, um ihn zu öffnen:
 - eine Aufgabe, die einem Subagenten gegeben wurde: **Aufgabe erteilt** und was zurückkam;
 - alles andere: was der Agent gesendet hat und was zurückkam.
 
-Ein Schritt kann mit **Hintergrund** markiert sein (er läuft weiter), mit **Automatisch** (der Auto-Modus von Custom hat entschieden, mit dem Grund beim Darüberfahren) oder einen roten Exit-Code zeigen. Hintergrundaufgaben (ein weiterlaufender Befehl, ein Monitor, ein Workflow) werden in einer Zeile über dem Nachrichtenfeld aufgelistet, zusammen mit den Subagenten der Sitzung; öffne eine Aufgabe, um ihre Ausgabe zu sehen (Claude Code) und sie zu **Stoppen**, was vorher nachfragt; ein Subagent öffnet sich als eigene Sitzung. Siehe [Subagenten](/guide/sessions#subagents).
+Ein Schritt kann mit **Hintergrund** markiert sein (er läuft weiter), mit **Automatisch** (der Auto-Modus von Custom hat entschieden, mit dem Grund beim Darüberfahren) oder einen roten Exit-Code zeigen. Hintergrundaufgaben (ein weiterlaufender Befehl, ein Monitor, ein Workflow) werden in einer Zeile über dem Nachrichtenfeld aufgelistet, zusammen mit den Subagenten der Sitzung; öffne eine Aufgabe, um ihre Ausgabe zu sehen (Claude Code) und sie zu **Stoppen**, was vorher nachfragt; ein Subagent öffnet sich als eigene Sitzung. Siehe [Subagenten](/guide/sessions#subagents). Auch die Jobs, die sie gestartet hat und die warten oder laufen (mit dem Befehl `job`, eingereichte SLURM-Jobs, Läufe von Experimenten), stehen dort nach ihren Aufgaben, da sie in ihrem „N im Hintergrund“ mitzählen: Jeder öffnet sein Panel mit seiner Ausgabe und **Stoppen**.
 
 ## Das Memory eines Projekts erstellen, bevor der Agent startet
 

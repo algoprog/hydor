@@ -209,6 +209,8 @@ export interface JobServerSet {
 export interface JobsQuery {
   ended?: string;
   project?: string;
+  /** A session's key: only the jobs it started (the work tray above its message box). */
+  session?: string;
 }
 
 /** The counts the server sends the pages when they change: { t: 'jobs', running, queued } (the rail's badge). */

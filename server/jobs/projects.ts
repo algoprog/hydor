@@ -47,6 +47,14 @@ export function doneAt(entries: JobEntry[], now: number): number | undefined {
 }
 
 /** The list with only the jobs of these projects, and the end of everything worked out again from those. */
+/** Only the jobs one session started (a Hydor subagent's count for its lead, as the list says). */
+export function onlySession(list: JobsList, key: string): JobsList {
+  const keep = (entries: JobEntry[]) => entries.filter((e) => e.session?.key === key);
+  const running = keep(list.running);
+  const queued = keep(list.queued);
+  return { ...list, running, queued, servers: keep(list.servers), ended: keep(list.ended), allDoneAt: doneAt([...running, ...queued], list.at) };
+}
+
 export function onlyProjects(list: JobsList, ids: Set<string>): JobsList {
   const keep = (entries: JobEntry[]) => entries.filter((e) => !!e.project && ids.has(e.project.id));
   const running = keep(list.running);

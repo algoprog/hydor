@@ -13,6 +13,14 @@ import { stoppable } from '../children/ProgramCard';
 import { ChildIcon, ChildStatus, childKindLine, HYDOR_SUBAGENT_HINT, ProgramSubRow, stopEverything, TaskItem, WorkRow } from './WorkRow';
 import { agentName } from '../../components/AgentIcon';
 import { useTaskPanel } from './TaskLog';
+import { useSessionJobRows } from '../jobs/SessionJobs';
+
+/** Its jobs as words: "22 jobs (2 running, 20 waiting)". */
+function jobsLine(running: number, queued: number): string {
+  const n = running + queued;
+  const parts = [running ? `${running} running` : '', queued ? `${queued} waiting` : ''].filter(Boolean);
+  return `${n} job${n === 1 ? '' : 's'}${parts.length > 1 ? ` (${parts.join(', ')})` : running ? ' running' : ' waiting'}`;
+}
 
 function ChildItem({ item }: { item: Extract<WorkItem, { type: 'child' }> }) {
   const s = item.s;
@@ -58,13 +66,18 @@ export function WorkTray({ s }: { s: SessionSummary }) {
   const subs = useMemo(() => programSubs(s.agent, timeline ?? [], tasks, alive), [s.agent, timeline, tasks, alive]);
   const items = useMemo(() => workItems(kids, tasks, subs), [kids, tasks, subs]);
   const panel = useTaskPanel(s.key, here, tasks);
+  // Its jobs (the `job` command, SLURM jobs, runs of Experiments): they count in its "N in background" too.
+  const jobs = useSessionJobRows(s.key, (s.jobs ?? 0) > 0);
+  const jobCount = jobs.running + jobs.queued;
   const [open, setOpen] = useState(false);
   const listId = useId();
   const program = agentName(s.agent, s.acpName);
-  if (!items.length) return null;
-  const sum = workSummary(items);
-  const going = sum.children + sum.tasks > 0;
-  // Hydor subagents stop wherever the session is; its own tasks and subagents only while it runs here.
+  if (!items.length && !jobCount) return null;
+  const sum = items.length ? workSummary(items) : { text: '', needs: 0, children: 0, tasks: 0 };
+  const text = [sum.text, jobCount ? jobsLine(jobs.running, jobs.queued) : ''].filter(Boolean).join(' · ');
+  const going = sum.children + sum.tasks + jobCount > 0;
+  // Hydor subagents stop wherever the session is; its own tasks and subagents only while it runs here. Its jobs stop
+  // from their own rows (and the Jobs page), not from Stop all.
   const canStopAll = sum.children > 0 || (here && sum.tasks > 0);
   return (
     <div className="mb-2 overflow-hidden rounded-2xl border border-line bg-panel">
@@ -78,10 +91,10 @@ export function WorkTray({ s }: { s: SessionSummary }) {
         >
           <ChevronRight size={13} className={cx('shrink-0 text-fg-3 transition-transform duration-200', open && 'rotate-90')} />
           <ListTree size={15} className={cx('shrink-0', going ? 'text-busy' : 'text-fg-3')} />
-          <span className={cx('min-w-0 truncate', going ? 'text-fg' : 'text-fg-3')}>{sum.text}</span>
+          <span className={cx('min-w-0 truncate', going ? 'text-fg' : 'text-fg-3')}>{text}</span>
           {sum.needs > 0 && <span className="shrink-0 font-medium text-warn">· {needsLine(sum.needs)}</span>}
         </button>
-        {going && canStopAll && (
+        {canStopAll && sum.children + sum.tasks > 0 && (
           <button
             type="button"
             onClick={() => void stopEverything(s.key)}
@@ -102,9 +115,11 @@ export function WorkTray({ s }: { s: SessionSummary }) {
               <TaskItem key={`t:${i.id}`} t={i.t} program={program} onOpen={() => panel.open(i.t)} onStop={here && i.state === 'running' ? () => panel.stop(i.t) : undefined} />
             ),
           )}
+          {jobs.rows}
         </div>
       )}
       {panel.node}
+      {jobs.overlays}
     </div>
   );
 }

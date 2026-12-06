@@ -284,7 +284,7 @@ Haz clic en cualquier paso para abrirlo:
 - una tarea dada a un subagente: **Tarea asignada**, y lo que devolvió;
 - cualquier otra cosa: lo que envió el agente y lo que volvió.
 
-Un paso puede estar marcado como **en segundo plano** (sigue ejecutándose), **Auto** (decidió el modo Auto de Custom, con el motivo al pasar el cursor), o mostrar un código de salida en rojo. Las tareas en segundo plano (un comando que se dejó ejecutándose, un monitor, un flujo de trabajo) aparecen enumeradas en una línea sobre el cuadro de mensaje, junto con los subagentes de la sesión; abre una tarea para ver su salida (Claude Code) y **Detener**la, lo que pide confirmación antes; un subagente se abre como una sesión propia. Consulta [Subagentes](/guide/sessions#subagents).
+Un paso puede estar marcado como **en segundo plano** (sigue ejecutándose), **Auto** (decidió el modo Auto de Custom, con el motivo al pasar el cursor), o mostrar un código de salida en rojo. Las tareas en segundo plano (un comando que se dejó ejecutándose, un monitor, un flujo de trabajo) aparecen enumeradas en una línea sobre el cuadro de mensaje, junto con los subagentes de la sesión; abre una tarea para ver su salida (Claude Code) y **Detener**la, lo que pide confirmación antes; un subagente se abre como una sesión propia. Consulta [Subagentes](/guide/sessions#subagents). Los trabajos que inició y que esperan o se ejecutan (con el comando `job`, trabajos de SLURM que envió, ejecuciones de Experimentos) también aparecen ahí, después de sus tareas, ya que cuentan en su «N en segundo plano»: cada uno abre su panel, con su salida y **Detener**.
 
 ## Crear la memoria de un proyecto antes de que empiece el agente
 

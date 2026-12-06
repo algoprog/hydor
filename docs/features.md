@@ -11,7 +11,8 @@ Everything Hydor does, by area. [Back to the README](../README.md).
   stopped session shows stopped the moment Stop is pressed (here or in the header), while its agent takes a few seconds
   to finish, until the agent confirms it (or, still at work 20 seconds later, shows at work again).
 - The work tray, one line above the prompt bar, gathers what a session started: its subagents and its
-  background tasks (commands, monitors, workflows). Folded, it sums them up (“2 subagents and 1 background
+  background tasks (commands, monitors, workflows), and the jobs it started that wait or run (the `job` command,
+  SLURM jobs, runs of Experiments), which count in its “N in background” too. Folded, it sums them up (“2 subagents and 1 background
   task running”, “1 needs you”) with a **Stop all**; opened, every one is a row in the same look, with its state,
   what it cost, **Open** and a stop button (a stop sign: a square in a circle), and its kind (“Hydor subagent ·
   Claude Code · Sonnet 5.5” for a session of its own that Hydor started, “Claude Code subagent · Explore · Haiku 5.5” for one Claude Code or Codex runs inside the

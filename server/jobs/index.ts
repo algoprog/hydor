@@ -24,7 +24,7 @@ import { jobsRunOf, signedIn } from './auth.ts';
 import { detachedRoots, listProcesses, workOf, type Proc } from './detached.ts';
 import { jobsCommandEnv, marksEnv } from './env.ts';
 import { cut, Gatherer, sessionHref, sessionInfo, type Observed, type Seen } from './gather.ts';
-import { doneAt, folderProjects, onlyProjects, projectIds, withProject } from './projects.ts';
+import { doneAt, folderProjects, onlyProjects, onlySession, projectIds, withProject } from './projects.ts';
 import { adopt, adoptFound, checkRunners, logOfJob, pendingDeps, register, report, save, schedule, stopRegistered, waitingWords } from './schedule.ts';
 import { activeRegistered, countTags, endedRows, entryId, forgetItemTags, forgetSeen, getRegistered, getSeen, hideEnded, historyMs, isEnded, itemTags, jobKey, jobsSchema, prune, saveSeen, setItemTags, tagKnown, tagsInUse, withTags, type Registered } from './store.ts';
 import { SlurmJobs, type SlurmOptions } from './slurm.ts';
@@ -420,10 +420,11 @@ export function createJobs(o: JobsOptions = {}): Jobs {
   }
 
   /** The list for someone who asked for it: work with no tags is then put to the helper model, in the background. */
-  function list(limit = 100, now = Date.now(), project?: string): JobsList {
+  function list(limit = 100, now = Date.now(), project?: string, session?: string): JobsList {
     const l = gathered(limit, now);
     helperTags.ask([...l.running, ...l.queued, ...l.servers, ...l.ended], now);
-    return project ? onlyProjects(l, projectIds(project, allSpaces(d.db))) : l;
+    const p = project ? onlyProjects(l, projectIds(project, allSpaces(d.db))) : l;
+    return session ? onlySession(p, session) : p;
   }
 
   /** One job by its id, wherever it is in the list; also one cleared from the Finished list. */
@@ -648,7 +649,7 @@ export function createJobs(o: JobsOptions = {}): Jobs {
     app.post('/agent/jobs/slurm', { bodyLimit: 16 * 1024 }, async (req) => addSlurm((req.body ?? {}) as Partial<JobSlurmAdd>, who(req)));
     app.get('/agent/jobs', async (req) => {
       who(req);
-      return list(limitOf(req), Date.now(), projectOf(req));
+      return list(limitOf(req), Date.now(), projectOf(req), sessionQuery(req));
     });
     app.get('/agent/jobs/:id', async (req) => {
       who(req, idOf(req));
@@ -687,6 +688,10 @@ export function createJobs(o: JobsOptions = {}): Jobs {
     const p = (req.query as JobsQuery).project;
     return typeof p === 'string' && p.trim() ? p.trim() : undefined;
   };
+  const sessionQuery = (req: FastifyRequest) => {
+    const s = (req.query as JobsQuery).session;
+    return typeof s === 'string' && s.trim() ? s.trim() : undefined;
+  };
 
   return {
     id: 'jobs',
@@ -701,7 +706,7 @@ export function createJobs(o: JobsOptions = {}): Jobs {
       d.sessions.jobSessions = () => [...new Set([...bySession.keys(), ...slurm.lookingSessions()])];
       d.sessions.sweepDetached = () => sweepDetached(Date.now(), true);
       const idOf = (req: FastifyRequest) => (req.params as { id: string }).id;
-      d.app.get('/api/jobs', async (req) => list(limitOf(req), Date.now(), projectOf(req)));
+      d.app.get('/api/jobs', async (req) => list(limitOf(req), Date.now(), projectOf(req), sessionQuery(req)));
       d.app.get('/api/jobs/:id/log', async (req) => log(idOf(req)));
       d.app.post('/api/jobs/:id/stop', async (req) => {
         await stopJob(idOf(req));

@@ -284,7 +284,7 @@ Cliquez sur une étape pour l’ouvrir :
 - une tâche confiée à un sous-agent : **Tâche confiée**, et ce qui en est revenu ;
 - tout le reste : ce que l’agent a envoyé et ce qui en est revenu.
 
-Une étape peut être marquée **en arrière-plan** (elle continue de s’exécuter), **Automatique** (le mode Automatique de Custom a décidé, avec la raison au survol), ou afficher un code de sortie en rouge. Les tâches en arrière-plan (une commande laissée en cours, un moniteur, un workflow) sont listées sur une ligne au-dessus de la zone de saisie, avec les sous-agents de la session ; ouvrez une tâche pour voir sa sortie (Claude Code) et l’**Arrêter**, ce qui demande d’abord confirmation ; un sous-agent s’ouvre comme une session à part entière. Voir [Sous-agents](/guide/sessions#subagents).
+Une étape peut être marquée **en arrière-plan** (elle continue de s’exécuter), **Automatique** (le mode Automatique de Custom a décidé, avec la raison au survol), ou afficher un code de sortie en rouge. Les tâches en arrière-plan (une commande laissée en cours, un moniteur, un workflow) sont listées sur une ligne au-dessus de la zone de saisie, avec les sous-agents de la session ; ouvrez une tâche pour voir sa sortie (Claude Code) et l’**Arrêter**, ce qui demande d’abord confirmation ; un sous-agent s’ouvre comme une session à part entière. Voir [Sous-agents](/guide/sessions#subagents). Les tâches de fond qu’elle a lancées et qui attendent ou s’exécutent (avec la commande `job`, les jobs SLURM soumis, les exécutions d’Expériences) y figurent aussi, après ses tâches, puisqu’elles comptent dans son « N en arrière-plan » : chacune ouvre son panneau, avec sa sortie et **Arrêter**.
 
 ## Construire la mémoire d’un projet avant que l’agent ne démarre
 
