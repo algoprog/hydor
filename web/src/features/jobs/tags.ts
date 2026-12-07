@@ -1,7 +1,6 @@
-// How the Jobs page sorts its jobs by the kind of work they are: each tag's colour, which jobs the picked tag and the search
-// leave, the chips over the list, the groups of the work in hand and the days of what finished. A job is grouped and
-// filtered under its first tag (shared/jobs.ts). Plain functions, so tests need no page (tags-test.ts).
+// Jobs search and filters, tag colors and the days of what finished. The tag filter uses the job's first tag.
 import type { JobEntry, JobsList } from '@shared/jobs';
+import { endedReason, kindLabel, progressText, slurmWords, stateWords, waitingWords } from './words';
 
 /** The broad tags' own colours (shared/jobs.ts BROAD_TAGS), so the kinds of work keep theirs everywhere and no two of
  *  them share one; red is left to failures, and maintenance is quiet grey. */
@@ -40,7 +39,7 @@ export interface JobFilter {
   untagged?: boolean;
   /** Only the jobs of these projects (a project, with the projects it brings together when it is a group), or of none. */
   projects?: readonly string[] | typeof NO_PROJECT;
-  /** Words looked for in a job's name, command, session, project and tags. */
+  /** Every word must occur somewhere in the job's searchable details. */
   query?: string;
 }
 
@@ -56,9 +55,17 @@ export function matches(job: JobEntry, filter: JobFilter): boolean {
   if (!inProjects(job, filter.projects)) return false;
   if (filter.tag && firstTag(job) !== filter.tag) return false;
   if (!filter.tag && filter.untagged && firstTag(job) !== null) return false;
-  const q = filter.query?.trim().toLocaleLowerCase();
-  if (!q) return true;
-  return [job.name, job.command, job.slurm?.id, job.slurm?.host, job.session?.title, projectOf(job)?.name, ...(job.tags ?? [])].some((s) => s?.toLocaleLowerCase().includes(q));
+  const terms = filter.query?.normalize('NFKC').toLowerCase().trim().split(/\s+/).filter(Boolean) ?? [];
+  if (!terms.length) return true;
+  const fields = [
+    job.id, job.name, job.command, job.cwd, job.slurm?.id, job.slurm?.host, job.slurm?.unreachable,
+    job.session?.title, projectOf(job)?.name, ...(job.tags ?? []),
+    job.kind, kindLabel(job.kind), job.exitUnknown ? undefined : job.state, stateWords(job),
+    job.queue, job.waitingFor, waitingWords(job, job.after?.length ?? 0), slurmWords(job),
+    job.lastLine, job.reason, endedReason(job), job.exitCode == null ? undefined : ['exit', 'code', job.exitCode].join(' '),
+    progressText(job),
+  ].filter((s): s is string => typeof s === 'string').map((s) => s.normalize('NFKC').toLowerCase());
+  return terms.every((term) => fields.some((field) => field.includes(term)));
 }
 
 /** Subagents never say how long they take: the end of everything is told without them (as server/jobs does). */
@@ -149,38 +156,45 @@ export function projectCounts(list: JobsList): { projects: ProjectCount[]; none:
   return { projects, none };
 }
 
-export interface JobGroup {
-  /** null: the jobs with no tag. */
-  tag: string | null;
-  /** Oldest first, as the list has them. */
+export interface ProjectJobGroup {
+  project: JobEntry['project'];
   running: JobEntry[];
-  /** In the order they should start, as the list has them. */
   queued: JobEntry[];
-  /** When all of it should be done, when each of its jobs has an estimate. */
-  doneAt?: number;
+  servers: JobEntry[];
+  ended: JobEntry[];
 }
 
-/** The session all of a group's work comes from, when it is one: its header names it, and its rows then do not. */
-export function sharedSession(g: JobGroup): JobEntry['session'] {
-  const jobs = [...g.running, ...g.queued];
-  const first = jobs[0]?.session;
-  return first && jobs.every((j) => j.session?.key === first.key) ? first : undefined;
-}
-
-/** The work in hand by tag: the most running first, then the most queued, then by name; the untagged last. */
-export function groupAtWork(running: JobEntry[], queued: JobEntry[], now: number): JobGroup[] {
-  const by = new Map<string | null, JobGroup>();
-  const group = (j: JobEntry) => {
-    const tag = firstTag(j);
-    let g = by.get(tag);
-    if (!g) by.set(tag, (g = { tag, running: [], queued: [] }));
-    return g;
+/** Group jobs for browsing by project, keeping each source list's order. Unassigned jobs form the final group. */
+export function groupProjects(list: JobsList): ProjectJobGroup[] {
+  const by = new Map<string, ProjectJobGroup>();
+  let unassigned: ProjectJobGroup | undefined;
+  const push = (jobs: JobEntry[], bucket: 'running' | 'queued' | 'servers' | 'ended') => {
+    for (const job of jobs) {
+      const project = projectOf(job);
+      let group: ProjectJobGroup;
+      if (project) {
+        group = by.get(project.id)!;
+        if (!group) {
+          group = { project, running: [], queued: [], servers: [], ended: [] };
+          by.set(project.id, group);
+        }
+      } else {
+        group = unassigned ??= { project: undefined, running: [], queued: [], servers: [], ended: [] };
+      }
+      group[bucket].push(job);
+    }
   };
-  for (const j of running) group(j).running.push(j);
-  for (const j of queued) group(j).queued.push(j);
-  return [...by.values()]
-    .map((g) => ({ ...g, doneAt: doneBy([...g.running, ...g.queued], now) }))
-    .sort((a, b) => Number(a.tag === null) - Number(b.tag === null) || b.running.length - a.running.length || b.queued.length - a.queued.length || (a.tag ?? '').localeCompare(b.tag ?? ''));
+  push(list.running, 'running');
+  push(list.queued, 'queued');
+  push(list.servers ?? [], 'servers');
+  push(list.ended, 'ended');
+  const lastEnded = (g: ProjectJobGroup) => Math.max(0, ...g.ended.map((j) => j.endedAt ?? 0));
+  const groups = [...by.values()].sort((a, b) =>
+    b.running.length - a.running.length || b.queued.length - a.queued.length || b.servers.length - a.servers.length ||
+    lastEnded(b) - lastEnded(a) || (a.project?.name ?? '').localeCompare(b.project?.name ?? ''),
+  );
+  if (unassigned) groups.push(unassigned);
+  return groups;
 }
 
 /** Midnight at the start of the day a time is in, here. */

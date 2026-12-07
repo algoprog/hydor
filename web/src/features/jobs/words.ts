@@ -190,20 +190,6 @@ export function allDoneWords(allDoneAt: number | undefined, now: number): string
   return hm ? `in about ${hm[0]} h ${hm[1]} min` : `in about ${span(left)}`;
 }
 
-/** The same for one group of jobs: "done in about 34 min". */
-export function groupDoneWords(doneAt: number | undefined, now: number): string | null {
-  const left = doneAt ? doneAt - now : 0;
-  if (left <= 0 || left > MAX_LEFT_MS) return null;
-  if (left < 60_000) return 'done in under a minute';
-  const hm = hoursAndMinutes(left);
-  return hm ? `done in about ${hm[0]} h ${hm[1]} min` : `done in about ${span(left)}`;
-}
-
-/** How much of a group runs and waits: "3 running · 1 queued". */
-export function countWords(running: number, queued: number): string {
-  return [running ? `${running} running` : null, queued ? `${queued} queued` : null].filter(Boolean).join(' · ');
-}
-
 /** How far a job has got as a whole percent, when it is known. */
 export function percent(job: JobEntry): number | null {
   const f = job.progress?.fraction;

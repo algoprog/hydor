@@ -15,12 +15,15 @@ interface JobsState {
   /** Why the last read failed; the list read before it stays. */
   error: string | null;
   counts: JobCounts | null;
+  /** Whether this list was read with the full history limit. */
+  expanded: boolean;
 }
 
-export const useJobs = create<JobsState>(() => ({ list: null, skew: 0, error: null, counts: null }));
+export const useJobs = create<JobsState>(() => ({ list: null, skew: 0, error: null, counts: null, expanded: false }));
 
-/** How many ended jobs to read when the page asks for all of them. */
-const ALL_ENDED = 1000;
+export const LATEST_ENDED = 100;
+/** The maximum the Jobs API returns. */
+export const HISTORY_LIMIT = 500;
 
 /** Whether the page shows every ended job. */
 let wantAll = false;
@@ -29,8 +32,9 @@ let again = false;
 
 async function read() {
   try {
-    const list = await api<JobsList>(`/api/jobs${wantAll ? `?ended=${ALL_ENDED}` : ''}`);
-    useJobs.setState({ list, skew: list.at ? list.at - Date.now() : 0, error: null, counts: { running: list.running.length, queued: list.queued.length } });
+    const expanded = wantAll;
+    const list = await api<JobsList>(`/api/jobs?ended=${expanded ? HISTORY_LIMIT : LATEST_ENDED}`);
+    useJobs.setState({ list, expanded, skew: list.at ? list.at - Date.now() : 0, error: null, counts: { running: list.running.length, queued: list.queued.length } });
   } catch (e) {
     useJobs.setState({ error: (e as Error).message });
   }

@@ -146,13 +146,6 @@ const est = (left: number, source: 'progress' | 'output' | 'agent' | 'history' =
   assert.equal(W.allDoneWords(NOW + 2 * HOUR + 10 * MIN, NOW), 'in about 2 h 10 min');
   assert.equal(W.allDoneWords(NOW + 76 * HOUR, NOW), 'in about 3 days 4 h');
   assert.equal(W.allDoneWords(NOW + 2 * 365 * 24 * HOUR, NOW), null, 'more than a year away says nothing');
-  assert.equal(W.groupDoneWords(undefined, NOW), null);
-  assert.equal(W.groupDoneWords(NOW + 20_000, NOW), 'done in under a minute');
-  assert.equal(W.groupDoneWords(NOW + 34 * MIN, NOW), 'done in about 34 min');
-  assert.equal(W.groupDoneWords(NOW + HOUR - 10_000, NOW), 'done in about 1 h 00 min');
-  assert.equal(W.countWords(3, 1), '3 running · 1 queued');
-  assert.equal(W.countWords(0, 2), '2 queued');
-  assert.equal(W.countWords(1, 0), '1 running');
 }
 
 // ---- progress

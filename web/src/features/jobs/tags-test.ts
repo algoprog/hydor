@@ -1,10 +1,10 @@
 // Script tests for how the Jobs page sorts by tags (tags.ts): a tag's colour, the filter (tag, untagged, words), the
-// end of what is left, the chips and their order, the groups of the work in hand and the days of what finished. Build
+// end of what is left, the tag menu and the days of what finished. Build
 // and run:
 //   OUTDIR=dist/dev node scripts/build-server.mjs web/src/features/jobs/tags-test.ts && node dist/dev/tags-test.js
 import assert from 'node:assert/strict';
 import { BROAD_TAGS, type JobEntry, type JobsList } from '@shared/jobs';
-import { byDay, filterList, filtering, firstTag, groupAtWork, matches, NO_PROJECT, projectCounts, projectOf, sharedSession, startOfDay, tagChips, tagTone } from './tags';
+import { byDay, filterList, filtering, firstTag, groupProjects, matches, NO_PROJECT, projectCounts, projectOf, startOfDay, tagChips, tagTone } from './tags';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -15,16 +15,6 @@ const queued = (more: Partial<JobEntry> = {}) => job({ state: 'queued', ...more 
 const ended = (endedAt: number, more: Partial<JobEntry> = {}) => job({ state: 'done', endedAt, ...more });
 const est = (left: number) => ({ endsAt: NOW + left, source: 'agent' as const, confidence: 'low' as const });
 const list = (more: Partial<JobsList> = {}): JobsList => ({ running: [], queued: [], servers: [], ended: [], at: NOW, ...more });
-
-// ---- the session a group's work shares
-{
-  const a = { key: 'claude:a', title: 'Faster product search' };
-  const b = { key: 'claude:b', title: 'Apple Pay at checkout' };
-  assert.deepEqual(sharedSession({ tag: 'x', running: [job({ session: a })], queued: [queued({ session: a })] }), a, 'all of it from one session');
-  assert.equal(sharedSession({ tag: 'x', running: [job({ session: a })], queued: [queued({ session: b })] }), undefined, 'two sessions');
-  assert.equal(sharedSession({ tag: 'x', running: [job({ session: a }), job()], queued: [] }), undefined, 'one of it from none');
-  assert.equal(sharedSession({ tag: 'x', running: [], queued: [] }), undefined);
-}
 
 // ---- colours
 {
@@ -43,6 +33,8 @@ const list = (more: Partial<JobsList> = {}): JobsList => ({ running: [], queued:
   assert.equal(firstTag(job()), null);
   assert.equal(firstTag(job({ tags: [] })), null);
   assert.equal(firstTag(job({ tags: ['a', 'b'] })), 'a');
+  assert.equal(matches(job(), { query: 'failed' }), false, 'an active job is not a failed result');
+  assert.equal(matches(ended(NOW, { exitUnknown: true }), { query: 'done' }), false, 'unknown outcomes do not count as done');
 
   const j = job({ name: 'Download the Passages', command: 'python fetch.py --set msmarco', tags: ['search-index', 'data'], session: { key: 'k', title: 'Faster product search', project: { id: 'p', name: 'Shop website' } } });
   assert.ok(matches(j, {}));
@@ -52,6 +44,16 @@ const list = (more: Partial<JobsList> = {}): JobsList => ({ running: [], queued:
   assert.ok(matches(job(), { untagged: true }));
   assert.ok(!matches(job(), { tag: 'data' }));
   for (const q of ['passages', 'MSMARCO', 'product search', 'shop web', 'data', ' index ']) assert.ok(matches(j, { query: q }), q);
+  assert.ok(matches(j, { query: 'ＰＡＳＳＡＧＥＳ SHOP' }), 'NFKC normalization and case folding');
+  assert.ok(matches(j, { query: 'download shop msmarco' }), 'terms may match different fields');
+  assert.ok(!matches(j, { query: 'download absent' }), 'all terms are required');
+  assert.ok(matches(job({ id: 'job:2782748', kind: 'experiment', cwd: '/work/unity', progress: { at: NOW, text: 'attrs 10/20' } }), { query: 'unity attrs 2782748 experiment' }), 'searches cwd, progress, id, and kind');
+  assert.ok(matches(job({ state: 'failed', exitCode: 2, reason: 'GPU memory exhausted' }), { query: 'failed gpu exit code 2' }), 'searches state words, reason, and exit code wording');
+  assert.ok(matches(job({ state: 'done', exitUnknown: true, reason: 'Process disappeared' }), { query: 'ended process disappeared' }), 'unknown exit uses human end wording');
+  assert.ok(matches(job({ state: 'cancelled' }), { query: 'cancelled' }), 'the raw state is also searchable when known');
+  assert.ok(matches(queued({ queue: 'gpu', waitingFor: 'a free GPU' }), { query: 'gpu free waiting' }), 'searches queue and waiting words');
+  assert.ok(matches(job({ kind: 'job', slurm: { host: 'cluster', id: '4815200', unreachable: 'ssh timed out' } }), { query: 'slurm cluster timed out' }), 'searches SLURM details');
+  assert.ok(matches(job({ lastLine: 'Finished shard 9', reason: 'Stopped by user' }), { query: 'shard stopped' }), 'searches recent output and reason');
   assert.ok(!matches(j, { query: 'reranker' }));
   assert.ok(!matches(j, { tag: 'search-index', query: 'reranker' }), 'both must hold');
   assert.ok(matches(j, { query: '   ' }));
@@ -106,34 +108,6 @@ const list = (more: Partial<JobsList> = {}): JobsList => ({ running: [], queued:
   assert.deepEqual(tagChips(list()), { tags: [], untagged: { atWork: 0, total: 0 } });
 }
 
-// ---- the groups of the work in hand
-{
-  const first = job({ tags: ['big'], estimate: est(HOUR) });
-  const second = job({ tags: ['big'], estimate: est(30 * MIN) });
-  const waiting = queued({ tags: ['big'], estimate: est(2 * HOUR) });
-  const g = groupAtWork(
-    [job(), job(), job(), first, second, job({ tags: ['small'] }), job({ tags: ['bee'] }), job({ tags: ['ant'] }), job({ tags: ['ant'], kind: 'subagent' })],
-    [waiting, queued({ tags: ['bee'] }), queued({ tags: ['later'] })],
-    NOW,
-  );
-  assert.deepEqual(
-    g.map((x) => x.tag),
-    ['big', 'ant', 'bee', 'small', 'later', null],
-    'most running, then most queued, then name; no tag last however many it has',
-  );
-  assert.deepEqual([g[0].running, g[0].queued], [[first, second], [waiting]], 'in the order given');
-  assert.equal(g[0].doneAt, NOW + 2 * HOUR);
-  assert.equal(g[1].doneAt, undefined, 'a job without an estimate');
-  assert.equal(g[5].doneAt, undefined);
-  assert.deepEqual(groupAtWork([job({ tags: ['a'], estimate: est(HOUR) }), job({ tags: ['a'], kind: 'subagent' })], [], NOW)[0].doneAt, NOW + HOUR);
-  assert.deepEqual(
-    groupAtWork([], [queued({ tags: ['b'] }), queued({ tags: ['a'] })], NOW).map((x) => x.tag),
-    ['a', 'b'],
-    'a tie goes by name',
-  );
-  assert.deepEqual(groupAtWork([], [], NOW), []);
-}
-
 // ---- the days of what finished
 {
   const at = (day: number, hour: number) => new Date(2026, 4, day, hour).getTime();
@@ -182,6 +156,35 @@ const list = (more: Partial<JobsList> = {}): JobsList => ({ running: [], queued:
   assert.deepEqual(c.none, { atWork: 0, total: 1 });
   const only = filterList(l, { projects: ['sp2'] });
   assert.deepEqual([only.running.length, only.queued.length, only.servers.length, only.ended.length], [1, 1, 0, 1]);
+
+  const alpha = { id: 'alpha', name: 'Alpha' };
+  const beta = { id: 'beta', name: 'Beta' };
+  const alphaRun1 = job({ project: alpha });
+  const alphaRun2 = job({ project: alpha });
+  const betaQueued1 = queued({ session: { key: 'claude:c', title: 'Beta session', project: beta } });
+  const betaQueued2 = queued({ project: beta });
+  const betaServer = job({ kind: 'server', project: beta });
+  const alphaOld = ended(NOW - 2 * HOUR, { project: alpha });
+  const betaNew = ended(NOW - MIN, { project: beta });
+  const alphaNew = ended(NOW, { project: alpha });
+  const loose = job({ name: 'Unassigned' });
+  const looseQueued = queued({ name: 'Loose queued' });
+  const looseEnded = ended(NOW - MIN);
+  const grouped = groupProjects(list({
+    running: [alphaRun1, loose, alphaRun2],
+    queued: [betaQueued1, looseQueued, betaQueued2],
+    servers: [betaServer],
+    ended: [alphaOld, betaNew, alphaNew, looseEnded],
+  }));
+  assert.deepEqual(grouped.map((g) => g.project?.id ?? null), ['alpha', 'beta', null], 'running count, then queues, then servers, then newest end; no project last');
+  assert.deepEqual(grouped[0].running, [alphaRun1, alphaRun2]);
+  assert.deepEqual(grouped[0].ended, [alphaOld, alphaNew], 'finished order is preserved');
+  assert.deepEqual(grouped[1].queued, [betaQueued1, betaQueued2], 'session project fallback and queue order');
+  assert.deepEqual(grouped[1].servers, [betaServer]);
+  assert.deepEqual(grouped[2].running, [loose]);
+  assert.deepEqual(grouped[2].queued, [looseQueued]);
+  assert.deepEqual(grouped[2].ended, [looseEnded], 'unassigned jobs share one group');
+  assert.deepEqual(groupProjects(list({ running: [loose], ended: [looseEnded] })).map((g) => g.project), [undefined]);
 }
 
 console.log('ok');

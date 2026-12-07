@@ -2,7 +2,7 @@
 
 A página Jobs mostra o trabalho longo que suas sessões executam em segundo plano, tudo em um só lugar e organizado por etiquetas que dizem que tipo de trabalho é cada item, como experimentos, coleta de dados ou builds: execuções de treinamento, indexação, downloads e subagentes. De cada um você vê há quanto tempo está em execução, até onde chegou e mais ou menos quanto tempo falta, o que está esperando para começar e pelo que espera, e como terminaram os que já acabaram. Você pode ler a saída de um job e pará-lo por ali, e pode pedir a um agente que execute uma coisa depois da outra.
 
-![A página Jobs: quatro blocos que resumem tudo, um chip para cada etiqueta e os jobs em andamento agrupados por etiqueta, com o progresso e o tempo restante](images/jobs.webp)
+![A página Jobs com busca, filtros de status e grupos de projetos expansíveis](images/jobs.webp)
 
 ## O que a página Jobs mostra
 
@@ -16,23 +16,17 @@ Um job é qualquer um destes:
 - uma execução de [Experimentos](/guide/experiments) que está em andamento ou esperando na fila;
 - um subagente do Hydor, uma sessão que outra sessão iniciou para parte do seu trabalho, enquanto ele trabalha (veja [Subagentes](/guide/sessions#subagents)).
 
-Quatro blocos no topo resumem tudo:
+Digite em **Buscar trabalhos** para encontrar trabalho por nome, sessão, projeto, etiqueta, comando, ID do job ou cluster. Também dá para buscar por status, motivo da espera, progresso ou pela última linha da saída. Cada palavra pode corresponder a uma parte diferente do job. Por exemplo, `unity evaluation` pode encontrar uma avaliação pelo cluster em que ela está sendo executada.
 
-- **Executando** e **Na fila**: quantos jobs estão em execução e quantos estão esperando;
-- **Tudo concluído**: quando todo esse trabalho deve estar terminado, por exemplo “em cerca de 2 h 10 min”. Mostra um traço, a menos que todos os jobs tenham uma estimativa ainda por vir, deixando de fora os subagentes, que nunca têm uma;
-- **Concluídos hoje**: quantos terminaram hoje. Ao lado, “1 falhou” ou quantos houver leva você até eles.
-
-Abaixo dos blocos ficam um chip para cada [etiqueta](#tags), o menu de projetos (**Todos os projetos**, veja [Ver os jobs de um projeto](#see-one-projects-jobs)) e o campo **Filtrar trabalhos**. Digite no campo para ver apenas os jobs cujo nome, comando, sessão, projeto ou etiquetas contenham essas palavras; **Mostrar todos os trabalhos** traz tudo de volta quando nada corresponde. Mais abaixo estão **Em andamento**, **Servidores** e **Concluídas**, cada um presente quando tem algo para mostrar. Os blocos contam apenas o que a etiqueta, o projeto e o filtro deixam. Servidores em execução não entram na contagem dos blocos nem no número da barra de ícones. A página se atualiza sozinha.
-
-Quando nada está em execução nem esperando, você lê “Nada está em execução em segundo plano agora.”
+**Ativas** é a visualização inicial. Ela mostra os jobs em execução, os jobs na fila e os servidores. Abra o menu de status para ver apenas um desses grupos, escolha **Concluídos** ou **Com falha** para ver jobs anteriores, ou escolha **Todos**. Se você começar uma busca antes de escolher um status, ela será feita em **Todos**. Use **Todos os projetos** e **Todas as etiquetas** para filtrar qualquer visualização. A página se atualiza sozinha.
 
 ## Em andamento
 
-**Em andamento** reúne os jobs que estão em execução e os que esperam, em um cartão para cada etiqueta; os jobs sem etiqueta ficam no último, **Sem etiqueta**. O topo de um cartão mostra a etiqueta, quantos de seus jobs estão em execução e esperando (como “3 em execução · 1 na fila”) e, quando cada um tem uma estimativa, quando devem terminar (“conclusão em cerca de 34 min”). Quando todo o trabalho de um cartão vem de uma única sessão, essa sessão e seu projeto também são nomeados ali, e as linhas deixam de mostrá-los. Clique no topo de um cartão para recolhê-lo ou abri-lo de novo; o app lembra disso neste navegador. Enquanto você filtra ou tem uma etiqueta escolhida, nada fica recolhido. Enquanto nenhum job tem etiqueta, os jobs são simplesmente listados, sem cartões por etiqueta.
+Os jobs são agrupados por projeto. O título de cada projeto mostra quanto trabalho está em execução ou na fila. Clique no título para recolher ou expandir o projeto. Jobs sem projeto aparecem em **Sem projeto**. O número na barra de ícones conta os jobs em execução, exceto os servidores.
 
-Cada job é uma linha. O ícone diz de que tipo ele é (passe o mouse sobre ele para ler **Comando**, **Monitor**, **Subagente do Claude Code**, **Subagente do Hydor**, **Execução de experimento** ou **Vaga**), e o ponto no ícone indica o estado. Ao lado do nome ficam as outras etiquetas, se houver; passe o mouse sobre o nome para ver o comando. Abaixo dele aparecem a situação, a sessão que o iniciou e seu [projeto](#see-one-projects-jobs), cada um como link, e a última coisa que ele imprimiu.
+A linha de um job mostra o nome e o status e, quando disponível, a sessão. Se não houver título da sessão, uma prévia do comando pode mostrar o que ele executa. Clique na linha para abrir [o painel do job](#a-jobs-panel-and-stop), com o título completo da sessão, o comando e a saída.
 
-Clique em uma linha para abrir [o painel do job](#a-jobs-panel-and-stop). O menu **⋯** dela tem **Detalhes e saída**, **Abrir sessão** (**Abrir execução** para uma execução de Experimentos), **Editar etiquetas…**, **Mover para Servidores** (ou **Mover para Em execução**, veja [Servidores](#servers)) em um job em execução, e **Parar**.
+O menu **⋯** tem **Detalhes e saída**, **Abrir sessão** (**Abrir execução** para uma execução de Experimentos), **Editar etiquetas…**, **Mover para Servidores** ou **Mover para Em execução** (veja [Servidores](#servers)) e **Parar** quando for possível parar o job.
 
 ## Executando
 
@@ -64,15 +58,15 @@ Quando os jobs à frente têm estimativas, também aparece quando ele deve come�
 
 ## Servidores
 
-Alguns comandos nunca terminam sozinhos: um servidor de desenvolvimento, um servidor web ou de API, um notebook ou um servidor de modelo que uma sessão deixou rodando em segundo plano. A página Jobs os reconhece pelo comando e os lista em **Servidores**, com há quanto tempo cada um está em execução e sem tempo restante. Eles rodam até você pará-los, com **Parar** como em qualquer outro comando. Não entram na contagem dos jobs em execução, e a visualização **Linha do tempo** os deixa de fora. Quando um termina, vai para **Concluídas**.
+Alguns comandos nunca terminam sozinhos: um servidor de desenvolvimento, um servidor web ou de API, um notebook ou um servidor de modelo que uma sessão deixou rodando em segundo plano. Jobs os identifica pelo comando e os mostra junto com o projeto. Escolha **Servidores** no menu de status para ver apenas os servidores. Eles rodam até você pará-los, com **Parar** como qualquer outro comando. Eles não entram na contagem de jobs em execução, e a visualização **Linha do tempo** os omite. Quando um termina, vai para **Concluídos**.
 
 O trabalho que um agente [deixou rodando por conta própria](#how-agents-put-work-here) também vem para cá quando o comando dele parece o de um servidor ou de um worker: um servidor de desenvolvimento, `http.server`, um comando com `--port` ou um que tenha a palavra serve, server, worker ou daemon. Um job assim não mantém a sessão dele trabalhando: a sessão pode terminar enquanto o servidor continua rodando.
 
-Você mesmo pode mover um job entre **Em andamento** e **Servidores**. Em um job que está em execução (um que o Hydor encontrou, um que um agente adicionou com `job adopt`, um iniciado com `job` ou um job do SLURM), escolha **Mover para Servidores** no menu **⋯** dele ou no painel dele: ele continua na lista, mas deixa de manter a sessão dele trabalhando. **Mover para Em execução** o coloca de volta entre os jobs em execução, e ele volta a contar. Nada pergunta antes, porque você pode desfazer com um clique.
+Você pode mover um job entre os jobs em execução e os servidores. Em um job em execução (encontrado pelo Hydor, adicionado por um agente com `job adopt`, iniciado com `job` ou um job do SLURM), escolha **Mover para Servidores** no menu **⋯** ou no painel. Ele continua na lista, mas deixa de manter a sessão ativa. **Mover para Em execução** o coloca de volta entre os jobs em execução e volta a ser contado. Não há confirmação, pois dá para desfazer com um clique.
 
 ## Concluídas
 
-**Concluídas** guarda o que terminou nos últimos 7 dias, do mais recente para o mais antigo, sob um título para cada dia: **Hoje**, **Ontem** e depois a data. Você vê os dez mais recentes, e **Mostrar tudo** traz o restante. Cada um diz como terminou, quando e quanto tempo levou:
+**Concluídos** mostra até 500 jobs que terminaram nos últimos 7 dias, agrupados por projeto e ordenados do mais recente ao mais antigo dentro de cada projeto, sob **Hoje**, **Ontem** ou a data. **Mostrar mais trabalhos** mostra mais do histórico daquele projeto. Cada item informa como e quando terminou. Abra o job para ver quanto tempo levou:
 
 - **Concluído**: terminou bem;
 - **Falhou**, com o código de saída quando há um (o número com que um programa termina; qualquer um diferente de 0 indica que algo deu errado);
@@ -84,7 +78,7 @@ Quando algo falhou, mude de **Todos** para **Falhou** para ver apenas esses. **R
 
 ## Etiquetas
 
-Uma etiqueta diz que tipo de trabalho é um item, como `experiments` ou `data-collection`, para que você veja de relance o que está em execução e olhe um tipo de trabalho de cada vez. As etiquetas nunca nomeiam um projeto ou um assunto; suas sessões e projetos já aparecem ao lado de cada job. Um job tem até 3 etiquetas, em letras minúsculas com hifens entre as palavras: “Data collection” é guardada como `data-collection`. A primeira diz onde ele é listado.
+Uma etiqueta diz que tipo de trabalho é um item, como `experiments` ou `data-collection`, para que você veja de relance o que está em execução e olhe um tipo de trabalho de cada vez. As etiquetas nunca nomeiam um projeto ou um assunto; suas sessões e projetos já aparecem ao lado de cada job. Um job tem até 3 etiquetas, em letras minúsculas com hifens entre as palavras: “Data collection” é guardada como `data-collection`. O menu **Todas as etiquetas** filtra pela primeira.
 
 Há nove tipos amplos de trabalho, e quase tudo se encaixa em um deles:
 
@@ -114,19 +108,13 @@ Salve com a caixa vazia para remover o que você definiu. O job fica então sem 
 
 ### Ver uma etiqueta
 
-Clique no chip de uma etiqueta para ver apenas o trabalho listado sob ela: os blocos, **Em andamento**, **Servidores**, **Concluídas** e a linha do tempo acompanham. O número em um chip é quantos de seus jobs estão em execução ou esperando. Clique em **Todos** para ver tudo de novo; o chip **Sem etiqueta** mostra [o trabalho sem etiqueta](/jobs?untagged=1).
+Abra **Todas as etiquetas** e escolha uma para filtrar a lista e a linha do tempo. **Sem etiqueta** mostra [o trabalho sem etiqueta](/jobs?untagged=1). Escolha **Todas as etiquetas** para remover o filtro.
 
-A etiqueta que você escolhe faz parte do endereço da página (ele termina em `?tag=` e o nome da etiqueta), então você pode salvá-lo nos favoritos ou enviá-lo para o seu celular. Um chip considera a primeira etiqueta de cada job; para encontrar um job por outra etiqueta dele, digite essa etiqueta em **Filtrar trabalhos**.
+A etiqueta escolhida faz parte do endereço da página, então você pode salvá-la nos favoritos ou enviá-la para o celular. Para encontrar um job por qualquer uma das etiquetas, digite-a em **Buscar trabalhos**.
 
 ## Ver os jobs de um projeto
 
-O menu de projetos fica ao lado de **Filtrar trabalhos**. Ele mostra **Todos os projetos**, ou o nome do projeto que você escolheu, com a sua marca. Abra-o para escolher:
-
-- **Todos os projetos**: todos os jobs;
-- um projeto que tenha jobs aqui; o número ao lado diz quantos deles estão em execução ou esperando;
-- **Nenhum projeto**: os jobs que não pertencem a nenhum.
-
-Os blocos, **Em andamento**, **Servidores**, **Concluídas** e a linha do tempo passam então a mostrar apenas esses jobs. Escolher um projeto leva você de volta ao chip **Todos**, e os chips e seus números cobrem apenas os jobs dele; clique em um para ver essa etiqueta dentro do projeto. Enquanto um projeto está escolhido, as linhas deixam o nome dele de fora. O menu aparece quando algum job pertence a um projeto.
+Abra **Todos os projetos** para ver os projetos com jobs e quantos estão em execução ou na fila. Escolha um projeto ou **Sem projeto** para ver jobs fora de qualquer projeto. Ao escolher um projeto, o filtro de etiquetas é redefinido. Depois, você pode escolher uma etiqueta usada por aquele projeto. Clique no título do projeto para recolhê-lo ou expandi-lo.
 
 O projeto que você escolhe também faz parte do endereço da página (`?project=` e o id dele, ou `?project=none`), então você pode salvá-lo nos favoritos. Os jobs de um [grupo](/guide/projects#bring-projects-together-in-a-group) incluem os dos projetos que ele reúne. Enquanto um projeto tem jobs em execução ou esperando, ou servidores deixados rodando, a própria página dele os mostra em [Visão geral](/guide/projects#overview).
 
@@ -134,7 +122,7 @@ Um job pertence ao projeto da sua sessão. Quando não há nenhum (a sessão del
 
 ## A visualização Linha do tempo
 
-Alterne entre **Lista** e **Linha do tempo** no canto superior direito; o app lembra da sua escolha neste navegador. A linha do tempo desenha uma barra para cada job que está em execução ou esperando, ao longo do relógio, com um ponto da cor da etiqueta antes do nome. Os chips de etiquetas, o menu de projetos e **Filtrar trabalhos** a restringem como fazem com a lista:
+Alterne entre **Lista** e **Linha do tempo** no canto superior direito; o app lembra da sua escolha neste navegador. A linha do tempo desenha uma barra para cada job que está em execução ou esperando, ao longo do relógio, com um ponto da cor da etiqueta antes do nome. **Todas as etiquetas**, **Todos os projetos** e **Buscar trabalhos** também filtram a linha do tempo:
 
 - **Executado até agora** é sólido, e **Estimado** é a parte listrada além dele;
 - Jobs **Na fila** são tracejados, no ponto em que devem começar;
@@ -145,7 +133,7 @@ Um job que passou da estimativa fica âmbar. Passe o mouse sobre uma barra para 
 
 ## O painel de um trabalho e Parar
 
-O painel abre sobre o lado direito da página (a tela inteira no celular). No topo ficam o nome do trabalho, o estado, as etiquetas, **Abrir sessão** (ou **Abrir execução**) e **Parar**. Abaixo está o que se sabe sobre ele, como sua sessão, projeto e pasta, quando começou, quanto tempo ainda falta e por que essa estimativa, o que ele está esperando e como terminou. Em seguida vem o comando do trabalho, com um botão que o copia.
+O painel abre sobre o lado direito da página (a tela inteira no celular). No topo ficam o nome do trabalho, o estado, as etiquetas, **Abrir sessão** (ou **Abrir execução**) e **Parar**. Abaixo está o que se sabe sobre ele, como sua sessão, projeto e pasta, quando começou, quanto tempo ainda falta e por que essa estimativa, o que ele está esperando e como terminou. Em **Comando**, você pode copiar o comando executado.
 
 **Saída** mostra o final do que o trabalho imprimiu, atualizado a cada poucos segundos enquanto ele é executado; as linhas mais recentes ficam à vista, a menos que você role para cima. Para um subagente, lista os passos dele. Para um [job do SLURM](#slurm-jobs), é o final do arquivo de saída dele, lido no cluster. Alguns trabalhos, como os subagentes do Hydor, as tarefas em segundo plano do Codex e os jobs em array do SLURM, não têm saída aqui: use **Abrir sessão**.
 
@@ -165,9 +153,9 @@ Diga o que você quer em palavras simples, e o agente faz o resto:
 - **Que tipo de trabalho é**: "marque a coleta como coleta-de-dados". Os agentes também podem listar as etiquetas em uso e as mais amplas ainda não usadas, e mudar as etiquetas de qualquer trabalho depois;
 - **Trabalho que já está em execução**: "mostre em Trabalhos o treinamento que você iniciou antes". O agente o adiciona sem reiniciá-lo (`job adopt`); isso não está disponível no Windows. Quando ele acaba, aparece como **Terminou**, já que ninguém consegue saber como foi.
 
-O trabalho que um agente deixa rodando por conta própria não precisa de nada de você nem do agente, porque o Hydor o encontra. Cada processo que um agente inicia é marcado como o da sessão dele. Quando um deles sobrevive ao comando do agente e sai da árvore de processos dele (iniciado com `setsid`, `nohup` ou um `&` no fim, também em comandos que usam as suas chaves salvas), o Hydor adiciona o mais alto deles à página Jobs como um job dessa sessão. Ele leva o nome do comando, com a pasta e, quando escreve em um arquivo comum, a saída. Os agentes são informados disso, então sabem que esse trabalho aparece aqui sozinho. Quando termina, diz **Terminou**, porque ninguém sabe como foi, e um que termina no primeiro minuto depois de ser encontrado não deixa nenhuma linha em **Concluídas**. Isso funciona no Linux e no macOS. Não são encontrados o trabalho iniciado em outro computador por ssh (os jobs do SLURM são encontrados de outra forma, abaixo), em um contêiner ou como serviço do systemd, o trabalho iniciado antes de isso existir, nem os programas auxiliares que ficam de propósito, como gpg-agent, ssh-agent, a manutenção em segundo plano do próprio git e as conexões compartilhadas do ssh. Um servidor ou um worker encontrado assim vai para [Servidores](#servers).
+O trabalho que um agente deixa rodando por conta própria não precisa de nada de você nem do agente, porque o Hydor o encontra. Cada processo que um agente inicia é marcado como o da sessão dele. Quando um deles sobrevive ao comando do agente e sai da árvore de processos dele (iniciado com `setsid`, `nohup` ou um `&` no fim, também em comandos que usam as suas chaves salvas), o Hydor adiciona o mais alto deles à página Jobs como um job dessa sessão. Ele leva o nome do comando, com a pasta e, quando escreve em um arquivo comum, a saída. Os agentes são informados disso, então sabem que esse trabalho aparece aqui sozinho. Quando termina, diz **Terminou**, porque ninguém sabe como foi, e um que termina no primeiro minuto depois de ser encontrado não deixa nenhuma linha em **Concluídos**. Isso funciona no Linux e no macOS. Não são encontrados o trabalho iniciado em outro computador por ssh (os jobs do SLURM são encontrados de outra forma, abaixo), em um contêiner ou como serviço do systemd, o trabalho iniciado antes de isso existir, nem os programas auxiliares que ficam de propósito, como gpg-agent, ssh-agent, a manutenção em segundo plano do próprio git e as conexões compartilhadas do ssh. Um servidor ou um worker encontrado assim vai para [Servidores](#servers).
 
-Enquanto um trabalho iniciado por uma sessão ainda espera ou é executado (um que ela executou com `job`, um trabalho que ela deixou rodando por conta própria, um job do SLURM que ela enviou, ou uma execução de Experimentos que ela iniciou), essa sessão não está concluída: o ponto dela continua pulsando em azul e o status mostra "Working · 1 in background", mesmo depois de o agente ter parado, e o aviso de **Concluídas** só chega quando o trabalho termina. Os servidores em **Servidores** não a mantêm trabalhando. Um subagente do Hydor cujo job está em execução conta como subagente em execução para a sessão principal dele. O botão Parar ao lado da caixa de mensagem deixa esses trabalhos em execução: pare-os aqui.
+Enquanto um trabalho iniciado por uma sessão ainda espera ou é executado (um que ela executou com `job`, um trabalho que ela deixou rodando por conta própria, um job do SLURM que ela enviou, ou uma execução de Experimentos que ela iniciou), essa sessão não está concluída: o ponto dela continua pulsando em azul e o status mostra "Working · 1 in background", mesmo depois de o agente ter parado, e o aviso de **Concluídos** só chega quando o trabalho termina. Os servidores em **Servidores** não a mantêm trabalhando. Um subagente do Hydor cujo job está em execução conta como subagente em execução para a sessão principal dele. O botão Parar ao lado da caixa de mensagem deixa esses trabalhos em execução: pare-os aqui.
 
 Se o app não puder ser alcançado quando um agente inicia um trabalho, o comando é executado mesmo assim; ele só não aparece aqui.
 

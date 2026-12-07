@@ -2592,15 +2592,15 @@ programs shows each program's version and what is out, with Check now, Update no
 - **Jobs** (**Jobs** on the rail, `/jobs`, with a count of what runs; [guide](guide/31-jobs.md)): search and filter
   background commands, monitors, subagents, detached work, SLURM jobs and runs of Experiments in one place.
   **Search jobs** matches words across names, session and project titles, commands, IDs, tags, queue reasons, progress
-  and recent output. **Active** shows running and queued jobs and servers, **Finished** shows the most recent 500 jobs
-  from the last 7 days, **Failed** shows failures on their own, and **All** searches across them. The project and tag
+  and recent output. Jobs are grouped under expandable project headings. The status menu shows active work, running
+  or queued jobs, servers, the most recent 500 jobs from the last 7 days, or failures. The project and tag
   filters stay in the address (`/jobs?tag=…`, `/jobs?untagged=1`, `/jobs?project=<id>` or `none`).
   A group includes its projects' jobs. A job belongs to its session's project or to the innermost project containing
   its folder. The list shows each job's state, progress, time left, queue reason or result as available. Open a row to
   see its session, command, dependencies and live output. Its ⋯ menu also opens the session or run, changes tags, stops
   the job after asking, or removes a finished job from the list. **Clear history** clears all finished jobs after asking.
   **Timeline** plots running and queued jobs and their dependencies with the same search and filters.
-  Long-lived dev, API, notebook and model servers have their own section and no finish estimate. **Move to Servers**
+  Long-lived dev, API, notebook and model servers appear with their project and have no finish estimate. **Move to Servers**
   or **Move to Running** (`POST /api/jobs/:id/server`) changes whether the job keeps its session working.
   Tags name the broad kind of work (experiments, data-collection, builds…), each piece of work tagged on its own. Agents
   tag each job (`job run --tag`), reusing the tags in use (`job tags` lists them, then the broad ones not used yet;

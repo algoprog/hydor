@@ -33319,5 +33319,18 @@
   "Click or tap a place on the PDF. Press Escape to cancel.": "Clique ou toque em um ponto do PDF. Pressione Esc para cancelar.",
   "Open PDF comment": "Abrir comentário do PDF",
   "PDF page {0}": "Página {0} do PDF",
-  "This PDF comment is on an earlier version": "Este comentário do PDF é de uma versão anterior"
+  "This PDF comment is on an earlier version": "Este comentário do PDF é de uma versão anterior",
+  "All finished jobs leave this list. Their sessions and runs of Experiments stay.": "Todos os trabalhos concluídos saem desta lista. Suas sessões e execuções de Experiments permanecem.",
+  "All tags": "Todas as etiquetas",
+  "Background work from your sessions appears here as it starts.": "O trabalho em segundo plano das suas sessões aparece aqui assim que começa.",
+  "Clear history": "Limpar histórico",
+  "History shows the 500 most recent finished jobs.": "O histórico mostra os 500 trabalhos concluídos mais recentes.",
+  "Job status": "Status do trabalho",
+  "Loading finished jobs…": "Carregando trabalhos concluídos…",
+  "No active jobs.": "Não há trabalhos ativos.",
+  "No finished jobs.": "Não há trabalhos concluídos.",
+  "Search jobs": "Buscar trabalhos",
+  "Show more jobs": "Mostrar mais trabalhos",
+  "Search background work by status, project or tag. See progress, queue reasons, failures, commands and output.": "Busque trabalhos em segundo plano por status, projeto ou etiqueta. Veja o progresso, os motivos da fila, as falhas, os comandos e a saída.",
+  "jobs background tasks long work running queued queue waiting waits for after dependency one at a time progress percent time left estimate eta how long until done finished failed stopped timeline gantt output log stop commands monitors subagents servers dev server builds training runs indexing downloads job command adopt tags tag kind of work experiments data collection processing development builds tests deployment analysis maintenance filter status search project failure history job id queue reason recent output": "buscar trabalhos tarefas em segundo plano trabalho longo em execução na fila espera depois dependência progresso porcentagem tempo restante estimativa duração concluído falhou parado cronologia saída registro parar comandos monitores subagentes servidores servidor de desenvolvimento compilações treinamento indexação downloads adotar etiquetas tipo de trabalho experimentos coleta processamento de dados desenvolvimento testes implantação análise manutenção filtro status projeto falha histórico id do trabalho motivo da fila saída recente jobs background tasks long work running queued queue waiting waits for after dependency one at a time progress percent time left estimate eta how long until done finished failed stopped timeline gantt output log stop commands monitors subagents servers dev server builds training runs indexing downloads job command adopt tags tag kind of work experiments data collection processing development builds tests deployment analysis maintenance filter status search project failure history job id queue reason recent output"
 }

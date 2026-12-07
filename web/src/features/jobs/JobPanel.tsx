@@ -7,6 +7,7 @@ import type { JobEntry, JobLog } from '@shared/jobs';
 import { api, enc } from '../../lib/api';
 import { openProject, openSession } from '../../lib/nav';
 import { CopyButton } from '../../components/Markdown';
+import { Meter } from '../../components/charts';
 import { Button, cx, IconButton, Sheet, Throbber } from '../../components/ui';
 import { fullDate, JobDot, JobIcon, JobLinks, linkCls, MOVE_HINT, openJob, openWords, toneState, useKindLabel } from './JobRow';
 import { TagPills } from './TagPill';
@@ -27,13 +28,9 @@ function Detail({ label, wide, children }: { label: string; wide?: boolean; chil
 function Details({ job, now, waits, then, onShow }: { job: JobEntry; now: number; waits: JobEntry[]; then: JobEntry[]; onShow: (id: string) => void }) {
   const { session } = job;
   const project = projectOf(job);
-  const running = job.state === 'running';
   const queued = job.state === 'queued';
-  const left = timeLeft(job, now);
   // "in about 25 min", after its label; one that is due says what the row says.
   const starts = queued && job.startsAt ? (allDoneWords(job.startsAt, now) ?? startsIn(job, now)) : null;
-  const pct = running ? percent(job) : null;
-  const text = running ? progressText(job) : null;
   const queue = queuePlace(job) ?? job.queue;
   const waiting = queued ? waitingWords(job, waits.length) : null;
   const reason = endedReason(job);
@@ -42,14 +39,14 @@ function Details({ job, now, waits, then, onShow }: { job: JobEntry; now: number
     <dl className="grid gap-x-6 gap-y-1.5 text-[12.5px] sm:grid-cols-2">
       {session && (
         <Detail label="Session">
-          <button type="button" onClick={() => openSession(session.key)} className={cx(linkCls, 'block max-w-full')}>
+          <button type="button" onClick={() => openSession(session.key)} className={cx(linkCls, 'block max-w-full !whitespace-normal !overflow-visible !text-clip break-words [overflow-wrap:anywhere]')}>
             {session.title ? <span translate="no">{session.title}</span> : <span>Session</span>}
           </button>
         </Detail>
       )}
       {project && (
         <Detail label="Project">
-          <button type="button" translate="no" onClick={() => openProject(project.id)} className={cx(linkCls, 'block max-w-full')}>
+          <button type="button" translate="no" onClick={() => openProject(project.id)} className={cx(linkCls, 'block max-w-full !whitespace-normal !overflow-visible !text-clip break-words [overflow-wrap:anywhere]')}>
             {project.name}
           </button>
         </Detail>
@@ -73,40 +70,16 @@ function Details({ job, now, waits, then, onShow }: { job: JobEntry; now: number
           </span>
         </Detail>
       )}
-      {running && job.startedAt ? (
-        <Detail label="Running for">
-          <span className="tnum">{runClock(now - job.startedAt)}</span>
-        </Detail>
-      ) : job.endedAt ? (
+      {job.endedAt && (
         <Detail label="Ended">
-          <span translate="no" className="tnum">
-            {fullDate(job.endedAt)}
-          </span>
+          <span translate="no" className="tnum">{fullDate(job.endedAt)}</span>
         </Detail>
-      ) : null}
+      )}
       {job.state !== 'cancelled' && job.startedAt && job.endedAt ? (
         <Detail label="Took">
           <span className="tnum">{tookTime(job.endedAt - job.startedAt)}</span>
         </Detail>
       ) : null}
-      {left && (
-        <Detail label="Time left" wide>
-          <span className={cx('tnum', left.over ? 'text-warn' : 'text-fg')}>{left.text}</span>
-          {left.guess && <span className="ml-1 text-fg-3">(a guess)</span>}
-          <span className="block text-[12px] text-fg-3">{left.source}</span>
-        </Detail>
-      )}
-      {(pct != null || text) && (
-        <Detail label="Progress">
-          {pct != null && <span className="tnum">{pct}%</span>}
-          {pct != null && text && <span translate="no"> · </span>}
-          {text && (
-            <span translate="no" className="tnum">
-              {text}
-            </span>
-          )}
-        </Detail>
-      )}
       {queue && (
         <Detail label="Queue">
           <span translate={queuePlace(job) ? undefined : 'no'}>{queue}</span>
@@ -250,6 +223,9 @@ export function JobPanel({
   const live = job.state === 'running' || job.state === 'queued';
   const started = job.state !== 'queued' && job.state !== 'cancelled';
   const away = unreachableWords(job);
+  const pct = job.state === 'running' ? percent(job) : null;
+  const left = timeLeft(job, now);
+  const progress = job.state === 'running' ? progressText(job) : null;
   return (
     <Sheet open onClose={onClose} label="Job details" width={640}>
       <div data-i18n="jobs" className="flex min-h-0 flex-1 flex-col">
@@ -259,7 +235,7 @@ export function JobPanel({
               <JobIcon kind={job.kind} size={18} />
             </span>
             <div className="min-w-0 flex-1">
-              <div translate="no" className="line-clamp-2 text-[15px] leading-snug font-semibold tracking-tight break-words">
+              <div translate="no" className="max-h-24 overflow-y-auto text-[18px] leading-snug font-semibold tracking-tight break-words [overflow-wrap:anywhere]">
                 {job.name}
               </div>
               <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-fg-3">
@@ -275,6 +251,27 @@ export function JobPanel({
               <X size={17} />
             </IconButton>
           </div>
+          {(pct != null || left || progress) && (
+            <div className="mt-3 space-y-1 pl-[30px] text-[12px] text-fg-2">
+              {pct != null && (
+                <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1" role="progressbar" aria-label="Progress" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+                    <Meter percent={pct} height={5} color="var(--busy)" />
+                  </div>
+                  <span className="tnum">{pct}%</span>
+                </div>
+              )}
+              <div className="flex flex-wrap items-baseline gap-x-2">
+                {progress && <span translate="no">{progress}</span>}
+                {left && (
+                  <span className={cx('tnum', left.over && 'text-warn')}>
+                    {left.text}{left.guess && <span className="ml-1 text-fg-3">(a guess)</span>}
+                  </span>
+                )}
+              </div>
+              {left && <p className="text-fg-3">{left.source}</p>}
+            </div>
+          )}
           <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 pl-[30px]">
               <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                 {tags.length ? <TagPills tags={tags} /> : <span className="text-[12px] text-fg-3">No tags</span>}
@@ -317,11 +314,14 @@ export function JobPanel({
           )}
           <Details job={job} now={now} waits={waits} then={then} onShow={onShow} />
           {job.command && (
-            <div className="relative mt-3 rounded-lg border border-line bg-[var(--code-bg)]">
-              <div translate="no" className="max-h-28 overflow-auto py-2 pr-9 pl-3 font-mono text-[11.5px] leading-relaxed break-all whitespace-pre-wrap text-fg-2">
-                {job.command}
+            <div className="mt-3">
+              <h3 className="mb-1 text-[12.5px] font-semibold text-fg">Command</h3>
+              <div className="relative rounded-lg border border-line bg-[var(--code-bg)]">
+                <div translate="no" className="max-h-28 overflow-auto py-2 pr-9 pl-3 font-mono text-[11.5px] leading-relaxed break-all whitespace-pre-wrap text-fg-2">
+                  {job.command}
+                </div>
+                <CopyButton text={job.command} label="Copy the command" className="absolute top-1 right-1" />
               </div>
-              <CopyButton text={job.command} label="Copy the command" className="absolute top-1 right-1" />
             </div>
           )}
         </div>

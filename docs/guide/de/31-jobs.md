@@ -1,8 +1,8 @@
 # Jobs
 
-Unter „Jobs“ findest du an einem Ort die langen Arbeiten, die deine Sitzungen im Hintergrund ausführen, sortiert nach Tags, die angeben, um welche Art von Arbeit es sich jeweils handelt, etwa Experimente, Datensammlung oder Builds: Trainingsläufe, Indexierung, Downloads und Subagents. Zu jedem Job siehst du, wie lange er schon läuft, wie weit er ist und wie lange er ungefähr noch braucht, was auf den Start wartet und worauf, und wie die abgeschlossenen geendet haben. Du kannst die Ausgabe eines Jobs lesen und ihn von dort stoppen, und du kannst einen Agenten bitten, eine Sache nach der anderen auszuführen.
+Unter „Jobs“ findest du die lange Arbeit deiner Sitzungen im Hintergrund in einer durchsuchbaren Liste: Trainingsläufe, Indexierung, Downloads und Subagents. Für jeden Job siehst du, wie lange er schon läuft, wie weit er ist und wie lange er ungefähr noch braucht, was auf den Start wartet und worauf, und wie abgeschlossene Jobs geendet haben. Du kannst die Ausgabe lesen und den Job dort stoppen. Außerdem kannst du einen Agenten bitten, eine Sache nach der anderen auszuführen.
 
-![Die Seite „Jobs“: vier Kacheln als Zusammenfassung, ein Chip für jeden Tag und die Jobs in Arbeit, nach Tag gruppiert, mit Fortschritt und verbleibender Zeit](images/jobs.webp)
+![Die Jobs-Seite mit Suche, Statusfiltern und aufklappbaren Projektgruppen](images/jobs.webp)
 
 ## Was Jobs anzeigt
 
@@ -16,23 +16,17 @@ Ein Job ist eines der folgenden:
 - ein Durchlauf aus [Experimente](/guide/experiments), der läuft oder in seiner Warteschlange wartet;
 - ein Hydor-Subagent, eine Sitzung, die eine andere Sitzung für einen Teil ihrer Aufgabe gestartet hat, solange er arbeitet (siehe [Subagents](/guide/sessions#subagents)).
 
-Vier Kacheln oben fassen alles zusammen:
+Gib etwas in **Jobs suchen** ein, um Arbeit nach Name, Sitzung, Projekt, Tag, Befehl, Job-ID oder Cluster zu finden. Du kannst auch nach Status, Warteschlangengrund, Fortschritt oder der letzten Ausgabezeile suchen. Jedes Wort kann aus einem anderen Teil des Jobs stammen. Zum Beispiel findet `unity evaluation` eine Evaluation anhand des Clusters, auf dem sie läuft.
 
-- **Läuft** und **In der Warteschlange**: wie viele Jobs laufen und wie viele warten;
-- **Alles erledigt**: wann all diese Arbeit voraussichtlich fertig ist, etwa „in etwa 2 Std. 10 Min.“. Es erscheint ein Strich, sofern nicht für jeden Job noch eine Schätzung aussteht; Subagents, die nie eine Schätzung haben, bleiben dabei außen vor;
-- **Heute beendet**: wie viele heute geendet haben. Daneben führt dich „1 fehlgeschlagen“ oder die jeweilige Anzahl zu diesen Jobs.
-
-Unter den Kacheln stehen ein Chip für jeden [Tag](#tags), das Projektmenü (**Alle Projekte**, siehe [Jobs eines Projekts ansehen](#see-one-projects-jobs)) und das Feld **Jobs filtern**. Gib etwas in das Feld ein, um nur die Jobs zu sehen, in deren Name, Befehl, Sitzung, Projekt oder Tags diese Wörter vorkommen; mit **Alle Jobs anzeigen** kommt alles zurück, wenn nichts passt. Darunter folgen **In Arbeit**, **Server** und **Abgeschlossen**, jeweils nur dann, wenn es etwas zu zeigen gibt. Die Kacheln zählen nur das, was nach Tag, Projekt und Filter übrig bleibt. Server, die laufen, werden weder in den Kacheln noch in der Zahl in der Leiste mitgezählt. Die Seite aktualisiert sich von selbst.
-
-Wenn nichts läuft oder wartet, steht dort „Im Hintergrund läuft gerade nichts.“
+**Aktiv** ist die Startansicht. Sie zeigt laufende Jobs, wartende Jobs und Server. Öffne das Statusmenü, um nur eine dieser Gruppen zu sehen, wähle **Abgeschlossen** oder **Fehlgeschlagen** für frühere Jobs oder **Alle**. Wenn du suchst, bevor du einen Status auswählst, wird in **Alle** gesucht. Mit **Alle Projekte** und **Alle Tags** kannst du jede Ansicht eingrenzen. Die Seite aktualisiert sich von selbst.
 
 ## In Arbeit
 
-Unter **In Arbeit** stehen die Jobs, die laufen, und die, die warten, jeweils in einer Karte pro Tag; die Jobs ohne Tag stehen in der letzten Karte, **Ohne Tag**. Oben auf einer Karte stehen der Tag, wie viele ihrer Jobs laufen und warten (etwa „3 laufen · 1 in der Warteschlange“) und, wenn jeder von ihnen eine Schätzung hat, wann sie fertig sein sollten („fertig in etwa 34 Min.“). Stammt die gesamte Arbeit einer Karte aus einer Sitzung, werden auch diese Sitzung und ihr Projekt dort genannt, und die Zeilen lassen sie weg. Klicke auf den oberen Teil einer Karte, um sie einzuklappen oder wieder zu öffnen; die App merkt sich das in diesem Browser. Solange du filterst oder einen Tag ausgewählt hast, ist nichts eingeklappt. Solange kein Job einen Tag hat, werden die Jobs einfach aufgelistet, ohne Karten nach Tag.
+Jobs sind nach Projekt gruppiert. Jede Projektüberschrift zeigt, wie viel Arbeit dort läuft oder wartet. Klicke auf die Überschrift, um das Projekt ein- oder auszuklappen. Jobs ohne Projekt stehen unter **Kein Projekt**. Die Zahl in der Leiste zählt laufende Jobs ohne Server.
 
-Jeder Job ist eine Zeile. Sein Symbol zeigt, um welche Art es sich handelt (zeige darauf, um **Befehl**, **Überwachen**, **Claude Code subagent**, **Hydor-Subagent**, **Experiment-Durchlauf** oder **Job** zu lesen), und der Punkt auf dem Symbol zeigt den Zustand. Neben dem Namen stehen weitere Tags; zeige auf den Namen, um den Befehl zu sehen. Darunter stehen der Stand, die Sitzung, die ihn gestartet hat, und sein [Projekt](#see-one-projects-jobs), jeweils als Link, und das Letzte, was er ausgegeben hat.
+Eine Jobzeile zeigt Name und Status sowie, falls verfügbar, die Sitzung. Fehlt ein Sitzungstitel, kann eine Befehlsvorschau zeigen, was ausgeführt wird. Klicke auf die Zeile, um [das Panel des Jobs](#a-jobs-panel-and-stop) mit dem vollständigen Sitzungstitel, Befehl und Ausgabe zu öffnen.
 
-Klicke auf eine Zeile, um [das Fenster des Jobs](#a-jobs-panel-and-stop) zu öffnen. Sein Menü **⋯** enthält **Details und Ausgabe**, **Sitzung öffnen** (**Lauf öffnen** bei einem Durchlauf aus Experimente), **Tags bearbeiten …**, bei einem laufenden Job **Zu „Server“ verschieben** (oder **Zu „Läuft“ verschieben**, siehe [Server](#servers)) und **Stoppen**.
+Das Menü **⋯** enthält **Details und Ausgabe**, **Sitzung öffnen** (**Lauf öffnen** bei einem Durchlauf aus Experimente), **Tags bearbeiten …**, **Zu Server verschieben** oder **Zu Läuft verschieben** (siehe [Server](#servers)) sowie **Stoppen**, wenn der Job gestoppt werden kann.
 
 ## Läuft
 
@@ -53,7 +47,7 @@ Zeige auf die Zeit, um zu sehen, welcher es ist; das Fenster des Jobs nennt ihn 
 
 Ein Job in der Warteschlange ist noch nicht gestartet. Seine Zeile sagt, warum:
 
-- **Wartet auf** und die Namen anderer Jobs: Er startet, sobald alle gut beendet wurden. Klicke auf einen Namen, um dessen Zeile zu finden. Die Jobs, auf die andere warten, zeigen **Danach:** und wer als Nächstes kommt;
+- **Wartet auf** und die Namen anderer Jobs: Der Job startet, sobald alle erfolgreich beendet sind. Klicke auf einen Namen, um den Job zu öffnen. Das Panel eines Jobs, auf den andere warten, zeigt **Dann** und die nachfolgenden Jobs;
 - **Als Nächstes in der Warteschlange** und der Name der Warteschlange oder ihr Platz, etwa „3. in der Warteschlange gpu“: Eine Warteschlange führt jeweils einen Job aus, in der Reihenfolge ihres Eintreffens, über alle deine Sitzungen hinweg. Der Erste in der Reihe wartet unter Umständen noch auf einen anderen Job, und die dahinter warten ebenfalls;
 - **Wartet auf eine freie GPU** oder **Wartet auf einen freien Platz**: Ein Durchlauf aus Experimente wartet auf Platz (siehe [Wie die Warteschlange auswählt](/guide/experiments#how-the-queue-chooses));
 - ein [SLURM-Job](#slurm-jobs) sagt, warum sein Cluster ihn zurückhält, etwa „In der Warteschlange des Clusters: Andere Jobs kommen zuerst (Priority)“.
@@ -64,15 +58,15 @@ Haben die Jobs davor Schätzungen, steht dort auch, wann er starten sollte, etwa
 
 ## Server
 
-Manche Befehle enden nie von selbst: ein Entwicklungsserver, ein Web- oder API-Server, ein Notebook oder ein Modellserver, den eine Sitzung im Hintergrund laufen gelassen hat. Jobs erkennt sie an ihrem Befehl und listet sie unter **Server** auf, mit der Laufzeit jedes Servers und ohne verbleibende Zeit. Sie laufen, bis du sie stoppst, mit **Stoppen** wie bei jedem anderen Befehl. Sie zählen nicht zu den laufenden Jobs, und die Ansicht **Zeitleiste** lässt sie aus. Sobald einer endet, kommt er unter **Abgeschlossen**.
+Manche Befehle enden nie von selbst: ein Entwicklungsserver, ein Web- oder API-Server, ein Notebook oder ein Modellserver, den eine Sitzung im Hintergrund laufen gelassen hat. Jobs erkennt sie an ihrem Befehl und zeigt sie zusammen mit ihrem Projekt an. Wähle **Server** im Statusmenü, um nur Server zu sehen. Sie laufen, bis du sie stoppst, mit **Stoppen** wie bei jedem anderen Befehl. Sie zählen nicht zu den laufenden Jobs, und die Ansicht **Zeitleiste** lässt sie aus. Sobald einer endet, kommt er unter **Abgeschlossen**.
 
 Arbeit, die ein Agent [von selbst weiterlaufen ließ](#how-agents-put-work-here), steht ebenfalls hier, wenn ihr Befehl nach einem Server oder einem Worker aussieht: ein Entwicklungsserver, `http.server`, ein Befehl mit `--port` oder einer, in dem das Wort serve, server, worker oder daemon vorkommt. Ein solcher Job hält seine Sitzung nicht mehr beschäftigt: Die Sitzung kann abgeschlossen werden, während der Server weiterläuft.
 
-Du kannst einen Job selbst zwischen **In Arbeit** und **Server** verschieben. Bei einem Job, der läuft (einer, den Hydor gefunden hat, einer, den ein Agent mit `job adopt` hinzugefügt hat, einer, der mit `job` gestartet wurde, oder ein SLURM-Job), wählst du **Zu „Server“ verschieben** in seinem Menü **⋯** oder in seinem Fenster: Er bleibt hier aufgelistet, hält seine Sitzung aber nicht mehr beschäftigt. **Zu „Läuft“ verschieben** stellt ihn wieder zu den laufenden Jobs zurück, und er zählt wieder mit. Es fragt nichts vorher, denn du kannst es mit einem Klick rückgängig machen.
+Du kannst einen Job selbst zwischen laufenden Jobs und Servern verschieben. Für einen laufenden Job (einen, den Hydor gefunden hat, den ein Agent mit `job adopt` hinzugefügt hat, der mit `job` gestartet wurde oder ein SLURM-Job) wählst du **Zu „Server“ verschieben** im Menü **⋯** oder im Panel. Er bleibt hier, hält seine Sitzung aber nicht mehr beschäftigt. **Zu „Läuft“ verschieben** stellt ihn wieder zu den laufenden Jobs und er zählt wieder mit. Das geht ohne Rückfrage und lässt sich mit einem Klick rückgängig machen.
 
 ## Abgeschlossen
 
-Unter **Abgeschlossen** steht, was in den letzten 7 Tagen geendet hat, das Neueste zuerst, unter einer Überschrift für jeden Tag: **Heute**, **Gestern**, dann das Datum. Du siehst die zehn neuesten, und **Alle anzeigen** bringt den Rest. Jeder Eintrag sagt, wie er geendet hat, wann und wie lange er gedauert hat:
+**Abgeschlossen** zeigt bis zu 500 Jobs der letzten 7 Tage, nach Projekt gruppiert und innerhalb jedes Projekts vom neuesten zum ältesten sortiert, unter **Heute**, **Gestern** oder dem jeweiligen Datum. **Mehr Jobs anzeigen** zeigt mehr vom Verlauf dieses Projekts. Jeder Eintrag zeigt, wie und wann er endete. Öffne den Job, um die Laufzeit zu sehen:
 
 - **Fertig**: Er wurde gut beendet;
 - **Fehlgeschlagen**, mit seinem Exit-Code, wenn es einen gibt (die Zahl, mit der ein Programm endet; alles außer 0 bedeutet, dass etwas schiefgegangen ist);
@@ -80,11 +74,11 @@ Unter **Abgeschlossen** steht, was in den letzten 7 Tagen geendet hat, das Neues
 - **Nie gestartet** und der Grund, etwa dass ein Job, auf den er wartete, fehlgeschlagen ist;
 - **Beendet**: Arbeit, die schon lief, als sie zu Jobs hinzugefügt wurde, oder die Hydor von selbst laufend gefunden hat, ist beendet, und niemand hat gesehen, ob es gut ging.
 
-Wenn etwas fehlgeschlagen ist, wechsle von **Alle** zu **Fehlgeschlagen**, um nur diese zu sehen. **Aus dieser Liste entfernen** im Menü **⋯** einer Zeile nimmt einen Eintrag heraus, und **Leeren** nimmt nach einer Rückfrage alle heraus, auch die, die ein Tag, das Projektmenü oder der Filter ausblendet. Das räumt nur die Liste auf: Deine Sitzungen und Durchläufe aus Experimente bleiben erhalten.
+Wähle **Fehlgeschlagen**, um nur Fehler zu sehen. **Aus dieser Liste entfernen** im Menü **⋯** einer Zeile entfernt einen Job. **Verlauf leeren** fragt nach, bevor alle abgeschlossenen Jobs entfernt werden, auch wenn Filter sie ausblenden. Deine Sitzungen und Durchläufe aus Experimente bleiben erhalten.
 
 ## Tags
 
-Ein Tag sagt, um welche Art von Arbeit es sich handelt, etwa `experiments` oder `data-collection`, damit du auf einen Blick siehst, was läuft, und dir jeweils eine Art von Arbeit ansehen kannst. Tags benennen nie ein Projekt oder ein Thema; deine Sitzungen und Projekte werden neben jedem Job ohnehin angezeigt. Ein Job hat bis zu 3 Tags, in Kleinbuchstaben mit Bindestrichen zwischen den Wörtern: „Data collection“ wird als `data-collection` gespeichert. Der erste bestimmt, wo er aufgelistet wird.
+Ein Tag sagt, um welche Art von Arbeit es sich handelt, etwa `experiments` oder `data-collection`, damit du auf einen Blick siehst, was läuft, und dir jeweils eine Art von Arbeit ansehen kannst. Tags benennen nie ein Projekt oder ein Thema; deine Sitzungen und Projekte werden neben jedem Job ohnehin angezeigt. Ein Job hat bis zu 3 Tags, in Kleinbuchstaben mit Bindestrichen zwischen den Wörtern: „Data collection“ wird als `data-collection` gespeichert. Das Menü **Alle Tags** filtert nach dem ersten Tag.
 
 Es gibt neun grobe Arten von Arbeit, und fast alles passt zu einer davon:
 
@@ -114,19 +108,13 @@ Speichere ein leeres Feld, um zu entfernen, was du festgelegt hast. Der Job hat 
 
 ### Einen Tag ansehen
 
-Klicke auf den Chip eines Tags, um nur die Arbeit darunter zu sehen: Die Kacheln, **In Arbeit**, **Server**, **Abgeschlossen** und die Zeitleiste folgen alle. Die Zahl auf einem Chip gibt an, wie viele seiner Jobs laufen oder warten. Klicke auf **Alle**, um wieder alles zu sehen; der Chip **Ohne Tag** zeigt [die Arbeit ohne Tag](/jobs?untagged=1).
+Öffne **Alle Tags** und wähle ein Tag, um Liste und Zeitleiste zu filtern. **Ohne Tag** zeigt [die Arbeit ohne Tag](/jobs?untagged=1). Wähle **Alle Tags**, um den Tagfilter zu entfernen.
 
-Der gewählte Tag ist Teil der Adresse der Seite (sie endet auf `?tag=` und dem Namen des Tags), sodass du ein Lesezeichen setzen oder sie an dein Smartphone schicken kannst. Ein Chip richtet sich nach dem ersten Tag jedes Jobs; um einen Job über einen anderen seiner Tags zu finden, gib diesen Tag in **Jobs filtern** ein.
+Der gewählte Tag ist Teil der Seitenadresse, sodass du sie als Lesezeichen speichern oder an dein Smartphone senden kannst. Um einen Job anhand eines beliebigen seiner Tags zu finden, gib den Tag in **Jobs suchen** ein.
 
 ## Jobs eines Projekts ansehen
 
-Das Projektmenü steht neben **Jobs filtern**. Es zeigt **Alle Projekte** oder den Namen des gewählten Projekts mit seinem Zeichen. Öffne es zur Auswahl:
-
-- **Alle Projekte**: jeder Job;
-- ein Projekt, das hier Jobs hat; die Zahl daneben gibt an, wie viele davon laufen oder warten;
-- **Kein Projekt**: die Jobs, die zu keinem gehören.
-
-Die Kacheln, **In Arbeit**, **Server**, **Abgeschlossen** und die Zeitleiste zeigen dann nur diese Jobs. Wenn du ein Projekt wählst, kommst du zum Chip **Alle** zurück, und die Chips und ihre Zahlen beziehen sich nur auf dessen Jobs; klicke auf einen, um diesen Tag innerhalb des Projekts zu sehen. Solange ein Projekt gewählt ist, lassen die Zeilen seinen Namen weg. Das Menü erscheint, sobald ein Job zu einem Projekt gehört.
+Öffne **Alle Projekte**, um Projekte mit Jobs und die Anzahl ihrer laufenden oder wartenden Jobs zu sehen. Wähle ein Projekt oder **Kein Projekt**, um Jobs ohne Projekt zu sehen. Bei der Auswahl eines Projekts wird der Tagfilter zurückgesetzt. Danach kannst du ein Tag wählen, das in diesem Projekt verwendet wird. Klicke auf die Projektüberschrift, um das Projekt ein- oder auszuklappen.
 
 Das gewählte Projekt ist ebenfalls Teil der Adresse der Seite (`?project=` und seine ID, oder `?project=none`), sodass du ein Lesezeichen setzen kannst. Zu den Jobs einer [Gruppe](/guide/projects#bring-projects-together-in-a-group) gehören die der Projekte, die sie zusammenführt. Solange ein Projekt laufende oder wartende Jobs oder weiterlaufende Server hat, zeigt seine eigene Seite sie unter [Übersicht](/guide/projects#overview).
 
@@ -134,7 +122,7 @@ Ein Job gehört zum Projekt seiner Sitzung. Gibt es keines (seine Sitzung gehör
 
 ## Die Ansicht „Zeitleiste“
 
-Wechsle oben rechts zwischen **Liste** und **Zeitleiste**; die App merkt sich deine Wahl in diesem Browser. Die Zeitleiste zeichnet für jeden Job, der läuft oder wartet, einen Balken entlang der Uhr, mit einem Punkt in der Farbe seines Tags vor dem Namen. Die Tag-Chips, das Projektmenü und **Jobs filtern** schränken sie wie die Liste ein:
+Wechsle oben rechts zwischen **Liste** und **Zeitleiste**; die App merkt sich deine Wahl in diesem Browser. Die Zeitleiste zeichnet für jeden Job, der läuft oder wartet, einen Balken entlang der Uhr, mit einem Punkt in der Farbe seines Tags vor dem Namen. Die Menüs **Alle Tags**, **Alle Projekte** und **Jobs suchen** schränken sie wie die Liste ein:
 
 - **Bisher gelaufen** ist durchgezogen, und **Geschätzt** ist der gestreifte Teil dahinter;
 - Jobs in der Warteschlange (**In der Warteschlange**) sind gestrichelt, dort, wo sie starten sollten;

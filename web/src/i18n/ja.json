@@ -33319,5 +33319,18 @@
   "Click or tap a place on the PDF. Press Escape to cancel.": "PDF上の場所をクリックまたはタップします。Escキーでキャンセルできます。",
   "Open PDF comment": "PDFのコメントを開く",
   "PDF page {0}": "PDFの{0}ページ目",
-  "This PDF comment is on an earlier version": "このPDFコメントは以前のバージョンに付けられたものです"
+  "This PDF comment is on an earlier version": "このPDFコメントは以前のバージョンに付けられたものです",
+  "All finished jobs leave this list. Their sessions and runs of Experiments stay.": "完了したジョブはすべてこのリストから削除されます。セッションとExperimentsの実行記録は残ります。",
+  "All tags": "すべてのタグ",
+  "Background work from your sessions appears here as it starts.": "セッションのバックグラウンド作業は、開始するとここに表示されます。",
+  "Clear history": "履歴を消去",
+  "History shows the 500 most recent finished jobs.": "履歴には最近完了したジョブが最大500件表示されます。",
+  "Job status": "ジョブの状態",
+  "Loading finished jobs…": "完了したジョブを読み込み中…",
+  "No active jobs.": "実行中のジョブはありません。",
+  "No finished jobs.": "完了したジョブはありません。",
+  "Search jobs": "ジョブを検索",
+  "Show more jobs": "さらにジョブを表示",
+  "Search background work by status, project or tag. See progress, queue reasons, failures, commands and output.": "状態、プロジェクト、タグでバックグラウンド作業を検索できます。進捗、待機理由、失敗、コマンド、出力を確認できます。",
+  "jobs background tasks long work running queued queue waiting waits for after dependency one at a time progress percent time left estimate eta how long until done finished failed stopped timeline gantt output log stop commands monitors subagents servers dev server builds training runs indexing downloads job command adopt tags tag kind of work experiments data collection processing development builds tests deployment analysis maintenance filter status search project failure history job id queue reason recent output": "バックグラウンド作業 長時間作業 実行中 キュー待ち 待機 依存関係 進捗 パーセント 残り時間 見積もり 完了 失敗 停止 タイムライン 出力 ログ 停止 コマンド 監視 サブエージェント サーバー 開発サーバー ビルド 学習 実行 インデックス作成 ダウンロード タグ 作業の種類 実験 データ収集 データ処理 開発 テスト デプロイ 分析 メンテナンス フィルター 状態 検索 プロジェクト 履歴 ジョブID 待機理由 最新の出力 jobs background tasks long work running queued queue waiting waits for after dependency one at a time progress percent time left estimate eta how long until done finished failed stopped timeline gantt output log stop commands monitors subagents servers dev server builds training runs indexing downloads job command adopt tags tag kind of work experiments data collection processing development builds tests deployment analysis maintenance filter status search project failure history job id queue reason recent output"
 }

@@ -1,8 +1,8 @@
 # Jobs
 
-Jobs shows the long work that your sessions run in the background, all in one place and sorted by tags that say what kind of work each piece is, such as experiments, data collection or builds: training runs, indexing, downloads and subagents. For each one you see how long it has run, how far it has got and roughly how long it has left, what is waiting to start and what it waits for, and how the finished ones ended. You can read a job's output and stop it from there, and you can ask an agent to run one thing after another.
+Jobs shows the long work that your sessions run in the background, all in one searchable list: training runs, indexing, downloads and subagents. For each one you see how long it has run, how far it has got and roughly how long it has left, what is waiting to start and what it waits for, and how the finished ones ended. You can read a job's output and stop it from there, and you can ask an agent to run one thing after another.
 
-![The Jobs page: four tiles that sum it up, a chip for each tag, and the jobs at work grouped by tag with their progress and time left](images/jobs.webp)
+![The Jobs page with search, status filters and expandable project groups](images/jobs.webp)
 
 ## What Jobs shows
 
@@ -16,23 +16,17 @@ A job is any of these:
 - a run of [Experiments](/guide/experiments) that is running or waiting in its queue;
 - a Hydor subagent, a session that another session started for part of its job, while it works (see [Subagents](/guide/sessions#subagents)).
 
-Four tiles at the top sum it up:
+Type in **Search jobs** to find work by name, session, project, tag, command, job ID or cluster. You can also search for a status, a queue reason, progress or the latest line of output. Each word can come from a different part of the job. For example, `unity evaluation` can find an evaluation by the cluster it runs on.
 
-- **Running** and **Queued**: how many jobs run and how many wait;
-- **All done**: when all of that work should be finished, such as "in about 2 h 10 min". It shows a dash unless every job has an estimate still to come, leaving out subagents, which never have one;
-- **Finished today**: how many ended today. Beside it, "1 failed" or however many there are takes you to them.
-
-Under the tiles are a chip for each [tag](#tags), the project menu (**All projects**, see [See one project's jobs](#see-one-projects-jobs)) and the field **Filter jobs**. Type in the field to see only the jobs whose name, command, session, project or tags have those words; **Show all jobs** brings everything back when nothing matches. Below are **At work**, **Servers** and **Finished**, each there when it has something to show. The tiles count only what the tag, the project and the filter leave. Servers that run are not counted in the tiles or in the number on the rail. The page updates by itself.
-
-When nothing runs or waits, you read "Nothing runs in the background now."
+**Active** is the starting view. It shows running jobs, queued jobs and servers. Open the status menu to see one of those on its own, pick **Finished** or **Failed** for past jobs, or pick **All**. If you start a search before picking a status, it searches **All**. Use **All projects** and **All tags** to narrow any view. The page updates by itself.
 
 ## At work
 
-**At work** holds the jobs that run and the ones that wait, in a card for each tag; the jobs with no tag are in the last one, **No tag**. The top of a card shows the tag, how many of its jobs run and wait (such as "3 running · 1 queued") and, when each of them has an estimate, when they should be done ("done in about 34 min"). When all of a card's work comes from one session, that session and its project are named there too, and its rows leave them out. Click the top of a card to fold it away or open it again; the app remembers this in this browser. While you filter or have a tag picked, nothing is folded. While no job has a tag, the jobs are simply listed, with no cards by tag.
+Jobs are grouped by project. Each project heading shows how much work is running or queued there. Click the heading to collapse or expand the project. Jobs without a project appear under **No project**. The number on the rail counts running jobs other than servers.
 
-Each job is one row. Its icon says what kind it is (point at it to read **Command**, **Monitor**, **Claude Code subagent**, **Hydor subagent**, **Experiment run** or **Job**), and the dot on the icon its state. Beside the name are any further tags; point at the name to see its command. Under it are how it stands, the session that started it and its [project](#see-one-projects-jobs), each a link, and the last thing it printed.
+A job row shows its name and state and, when available, its session. For a job without a session title, a command preview can tell you what it runs. Click the row to open [the job's panel](#a-jobs-panel-and-stop), where you can read the full session title, command and output.
 
-Click a row to open [the job's panel](#a-jobs-panel-and-stop). Its **⋯** menu has **Details and output**, **Open session** (**Open run** for a run of Experiments), **Edit tags…**, **Move to Servers** (or **Move to Running**, see [Servers](#servers)) for a job that runs, and **Stop**.
+The **⋯** menu has **Details and output**, **Open session** (**Open run** for a run of Experiments), **Edit tags…**, **Move to Servers** or **Move to Running** (see [Servers](#servers)), and **Stop** when you can stop the job.
 
 ## Running
 
@@ -53,7 +47,7 @@ Point at the time to see which one it is; the job's panel says it too. **(a gues
 
 A queued job has not started yet. Its row says why:
 
-- **Waits for** and the names of other jobs: it starts once they have all finished well. Click a name to find its row. The jobs that others wait for say **Then:** and who comes next;
+- **Waits for** and the names of other jobs: it starts once they have all finished well. Click a name to open that job. The panel of a job that others wait for says **Then** and who comes next;
 - **Next in queue** and the queue's name, or its place, such as "3rd in queue gpu": a queue runs one job at a time, in the order they came, across all your sessions. The first in line may still be waiting for another job, and the ones behind it wait too;
 - **Waiting for a free GPU** or **Waiting for a free slot**: an Experiments run waits for room (see [How the queue chooses](/guide/experiments#how-the-queue-chooses));
 - a [SLURM job](#slurm-jobs) says why its cluster holds it back, such as "In the cluster’s queue: other jobs come first (Priority)".
@@ -64,15 +58,15 @@ When the jobs ahead of it have estimates, it also says when it should start, suc
 
 ## Servers
 
-Some commands never finish by themselves: a development server, a web or API server, a notebook or a model server that a session left running in the background. Jobs tells them apart by their command and lists them under **Servers**, with how long each has run and no time left. They run until you stop them, with **Stop** as on any other command. They are not counted among the jobs that run, and the **Timeline** view leaves them out. Once one ends it goes to **Finished**.
+Some commands never finish by themselves: a development server, a web or API server, a notebook or a model server that a session left running in the background. Jobs tells them apart by their command and shows them with their project. Choose **Servers** from the status menu to see just servers. They run until you stop them, with **Stop** as on any other command. They are not counted among the jobs that run, and the **Timeline** view leaves them out. Once one ends it goes to **Finished**.
 
 Work an agent [left running on its own](#how-agents-put-work-here) goes here too when its command looks like a server or a worker: a development server, `http.server`, a command with `--port`, or one with the word serve, server, worker or daemon in it. Such a job does not keep its session working: the session can finish while the server runs on.
 
-You can move a job between **At work** and **Servers** yourself. For a job that runs (one Hydor found, one an agent added with `job adopt`, one started with `job`, or a SLURM job), choose **Move to Servers** in its **⋯** menu or in its panel, and it stays listed here but no longer keeps its session working. **Move to Running** puts one back among the jobs that run, and it counts again. Nothing asks first, since you can undo it with one click.
+You can move a job between running jobs and servers yourself. For a job that runs (one Hydor found, one an agent added with `job adopt`, one started with `job`, or a SLURM job), choose **Move to Servers** in its **⋯** menu or in its panel, and it stays listed here but no longer keeps its session working. **Move to Running** puts one back among the jobs that run, and it counts again. Nothing asks first, since you can undo it with one click.
 
 ## Finished
 
-**Finished** keeps what ended in the last 7 days, newest first, under a heading for each day: **Today**, **Yesterday**, then the date. You see the ten latest, and **Show all** brings the rest. Each says how it ended, when, and how long it took:
+**Finished** shows up to 500 jobs that ended in the last 7 days, grouped by project and ordered from newest to oldest within each project, under **Today**, **Yesterday** or the date. **Show more jobs** shows more of that project’s history. Each says how it ended and when. Open the job to see how long it took:
 
 - **Done**: it finished well;
 - **Failed**, with its exit code when there is one (the number a program ends with; anything but 0 means something went wrong);
@@ -80,11 +74,11 @@ You can move a job between **At work** and **Servers** yourself. For a job that 
 - **Never started**, and the reason, such as a job it waited for having failed;
 - **Ended**: work that was already running when it was added to Jobs, or that Hydor found running on its own, has ended, and nobody saw whether it went well.
 
-When something failed, switch from **All** to **Failed** to see only those. **Remove from this list**, in a row's **⋯** menu, takes one out, and **Clear** takes them all out after asking, including those a tag, the project menu or the filter hides. This only tidies the list: your sessions and runs of Experiments stay.
+Pick **Failed** to see only failures. **Remove from this list**, in a row's **⋯** menu, takes one job out. **Clear history** asks before removing all finished jobs, including those your filters hide. Your sessions and runs of Experiments stay.
 
 ## Tags
 
-A tag says what kind of work a piece of work is, such as `experiments` or `data-collection`, so you can see at a glance what is running and look at one kind of work at a time. Tags never name a project or a topic; your sessions and projects are shown beside each job already. A job has up to 3 tags, in small letters with hyphens between words: "Data collection" is kept as `data-collection`. The first one says where it is listed.
+A tag says what kind of work a piece of work is, such as `experiments` or `data-collection`, so you can see at a glance what is running and look at one kind of work at a time. Tags never name a project or a topic; your sessions and projects are shown beside each job already. A job has up to 3 tags, in small letters with hyphens between words: "Data collection" is kept as `data-collection`. The **All tags** menu filters by the first one.
 
 There are nine broad kinds of work, and nearly everything fits one of them:
 
@@ -114,19 +108,13 @@ Save an empty box to remove what you set. The job then has no tag of its own, an
 
 ### See one tag
 
-Click a tag's chip to see only the work listed under it: the tiles, **At work**, **Servers**, **Finished** and the timeline all follow. The number on a chip is how many of its jobs run or wait. Click **All** to see everything again; the chip **No tag** shows [the work with no tag](/jobs?untagged=1).
+Open **All tags** and choose a tag to filter the list and the timeline. **No tag** shows [the work with no tag](/jobs?untagged=1). Choose **All tags** to remove the tag filter.
 
-The tag you pick is part of the page's address (it ends in `?tag=` and the tag's name), so you can bookmark it or send it to your phone. A chip goes by each job's first tag; to find a job by another of its tags, type that tag in **Filter jobs**.
+The tag you pick is part of the page's address, so you can bookmark it or send it to your phone. To find a job by any of its tags, type the tag in **Search jobs**.
 
 ## See one project's jobs
 
-The project menu stands beside **Filter jobs**. It says **All projects**, or the name of the project you picked, with its mark. Open it to pick:
-
-- **All projects**: every job;
-- a project that has jobs here; the number beside it says how many of them run or wait;
-- **No project**: the jobs that belong to none.
-
-The tiles, **At work**, **Servers**, **Finished** and the timeline then show only those jobs. Picking a project takes you back to the chip **All**, and the chips and their numbers cover only its jobs; click one to see that tag within the project. While one project is picked, the rows leave its name out. The menu shows once some job belongs to a project.
+Open **All projects** to see the projects with jobs and how many of their jobs run or wait. Pick a project or choose **No project** to see jobs outside any project. Picking a project resets the tag filter. You can then pick a tag that project uses. Expand or collapse a project by clicking its heading.
 
 The project you pick is part of the page's address too (`?project=` and its id, or `?project=none`), so you can bookmark it. A [group](/guide/projects#bring-projects-together-in-a-group)'s jobs include those of the projects it brings together. While a project has jobs running or waiting, or servers left running, its own page shows them under [Overview](/guide/projects#overview).
 
@@ -134,7 +122,7 @@ A job belongs to its session's project. When there is none (its session is in no
 
 ## The Timeline view
 
-Switch between **List** and **Timeline** at the top right; the app remembers your choice in this browser. The timeline draws one bar for each job that runs or waits, along the clock, with a dot of its tag's colour before its name. The tag chips, the project menu and **Filter jobs** narrow it as they do the list:
+Switch between **List** and **Timeline** at the top right; the app remembers your choice in this browser. The timeline draws one bar for each job that runs or waits, along the clock, with a dot of its tag's colour before its name. **All tags**, **All projects** and **Search jobs** narrow it as they do the list:
 
 - **Run so far** is solid, and **Estimated** is the striped part beyond it;
 - **Queued** jobs are dashed, where they should start;
@@ -145,7 +133,7 @@ A job over its estimate turns amber. Point at a bar to read its state and times,
 
 ## A job's panel and Stop
 
-The panel opens over the right side of the page (the whole screen on a phone). At the top are the job's name, its state, its tags, **Open session** (or **Open run**) and **Stop**. Below is what is known of it, such as its session, project and folder, when it started, how long it has left and why that estimate, what it waits for and how it ended. Then comes its command, with a button that copies it.
+The panel opens over the right side of the page (the whole screen on a phone). At the top are the job's name, its state, its tags, **Open session** (or **Open run**) and **Stop**. Below is what is known of it, such as its session, project and folder, when it started, how long it has left and why that estimate, what it waits for and how it ended. Under **Command**, you can copy the command it runs.
 
 **Output** shows the end of what the job has printed, refreshed every few seconds while it runs; the newest lines stay in view unless you scroll up. For a subagent it lists its steps. For a [SLURM job](#slurm-jobs) it is the end of its output file, read from its cluster. Some jobs, such as Hydor subagents, Codex's background tasks and SLURM array jobs, have no output here: use **Open session**.
 
@@ -192,7 +180,7 @@ Some jobs are sent out of Hydor's sight, for example by a script that prints no 
 - "Tag the crawl as data-collection."
 - "Show me only the experiments that are running."
 - "What is running in my Thesis project?"
-- "Show the training you started earlier in Jobs."
+- "Find the evaluation on unity and tell me what it is waiting for."
 - "Submit the training to the cluster and tell me when it is done."
 - "Add cluster jobs 4815162 and 4815163 on hpc to Jobs."
 - "Run these three sweeps one at a time in a queue."

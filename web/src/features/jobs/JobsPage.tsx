@@ -1,37 +1,28 @@
-// The Jobs page (/jobs): long work that sessions run in the background. Four tiles say how it stands as a whole, tag
-// chips, a project menu and a search narrow it, and under them: the work in hand grouped by tag, the servers left
-// running and what finished, by day; or the first of these as a timeline. A job's row opens its panel (details and
-// output), and its menu the way to its session, its tags and Stop. The list is read again as things change (store.ts).
-import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
-import { ChartGantt, ChevronDown, ChevronRight, Hourglass, List } from 'lucide-react';
+// Search and filter background work by status, project and kind. The timeline plots running and queued jobs.
+import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ChartGantt, ChevronDown, ChevronRight, Hourglass, List, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useSearch } from 'wouter';
-import type { JobEntry } from '@shared/jobs';
+import type { JobEntry, JobsList } from '@shared/jobs';
 import { del } from '../../lib/api';
 import { go } from '../../lib/nav';
 import { toastError } from '../../lib/store';
-import { Button, cx, Empty, Segmented, Throbber } from '../../components/ui';
+import { Button, cx, Empty, MenuItem, MenuSep, Popover, Segmented, Throbber } from '../../components/ui';
 import { LOCALE } from '../../i18n/locale';
 import { PageHeader } from '../layout/PageHeader';
+import { SpaceMark } from '../spaces/parts';
 import { useSpaces } from '../spaces/state';
 import { useJobActions } from './actions';
-import { JobRow, SessionLinks } from './JobRow';
-import { Overview } from './Overview';
-import { loadJobs, useJobs, useJobsLive, useNow } from './store';
-import { TagDot } from './TagPill';
-import { byDay, filtering, filterList, firstTag, groupAtWork, matches, NO_PROJECT, projectCounts, sharedSession, tagChips, type JobFilter, type JobGroup } from './tags';
+import { JobListRow } from './JobRow';
+import { HISTORY_LIMIT, LATEST_ENDED, loadJobs, useJobs, useJobsLive, useNow } from './store';
+import { byDay, filtering, filterList, groupProjects, NO_PROJECT, projectCounts, tagChips, type JobFilter, type ProjectJobGroup } from './tags';
 import { Timeline } from './Timeline';
-import { Toolbar } from './Toolbar';
-import { countWords, groupDoneWords, waitsFor } from './words';
+import { filterButton, Toolbar } from './Toolbar';
+import { waitsFor } from './words';
 
 type View = 'list' | 'timeline';
+type Scope = 'all' | 'active' | 'running' | 'queued' | 'servers' | 'finished' | 'failed';
 const VIEW_KEY = 'hydor.jobs.view';
-/** The groups folded away, by tag ('' for the jobs with none). */
-const FOLDED_KEY = 'hydor.jobs.folded';
-/** Finished jobs shown before "Show all". */
-const FIRST_ENDED = 10;
-/** The most finished jobs the server sends unless all are asked for. */
-const LATEST_ENDED = 100;
-
+const HISTORY_PAGE = 25;
 const dayName = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
 
 function savedView(): View {
@@ -42,191 +33,176 @@ function savedView(): View {
   }
 }
 
-function savedFolded(): string[] {
-  try {
-    const v: unknown = JSON.parse(localStorage.getItem(FOLDED_KEY) ?? '[]');
-    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
-function Section({ title, count, actions, at, children }: { title: string; count: number; actions?: ReactNode; at?: Ref<HTMLElement>; children: ReactNode }) {
+function StatusMenu({ scope, onChange, list, capped }: { scope: Scope; onChange: (scope: Scope) => void; list: JobsList; capped: boolean }) {
+  const [open, setOpen] = useState(false);
+  const anchor = useRef<HTMLButtonElement>(null);
+  const labelId = useId();
+  const valueId = useId();
+  const failed = list.ended.filter((job) => job.state === 'failed').length;
+  const options: { value: Scope; label: string; count?: number }[] = [
+    { value: 'all', label: 'All' },
+    { value: 'active', label: 'Active', count: list.running.length + list.queued.length + (list.servers?.length ?? 0) },
+    { value: 'running', label: 'Running', count: list.running.length },
+    { value: 'queued', label: 'Queued', count: list.queued.length },
+    { value: 'servers', label: 'Servers', count: list.servers?.length ?? 0 },
+    { value: 'finished', label: 'Finished' },
+    { value: 'failed', label: 'Failed', count: failed },
+  ];
   return (
-    <section ref={at} className="scroll-mt-3">
-      <div className="mb-2 flex min-h-8 flex-wrap items-center gap-2">
-        <h2 className="text-[13px] font-semibold text-fg">{title}</h2>
-        <span className="tnum text-[12px] text-fg-3">{count}</span>
-        <span className="flex-1" />
-        {actions}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-const Rows = ({ children }: { children: ReactNode }) => <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-panel">{children}</div>;
-
-/** The header of a group's card: its tag, how much of it runs and waits, the session it all comes from when it is one
- *  (its links stand beside the button that folds the group, never in it), and when it should be done. */
-function GroupHead({ group, now, open, onFold, projectShown }: { group: JobGroup; now: number; open: boolean; onFold?: () => void; projectShown?: boolean }) {
-  const done = groupDoneWords(group.doneAt, now);
-  const session = sharedSession(group);
-  const head = (
     <>
-      <span className="flex h-5 w-[17px] shrink-0 items-center justify-center text-fg-3">{onFold ? open ? <ChevronDown size={15} /> : <ChevronRight size={15} /> : <TagDot tag={group.tag} />}</span>
-      <span className="flex min-w-0 max-w-full items-center gap-1.5">
-        {onFold && <TagDot tag={group.tag} />}
-        {group.tag === null ? (
-          <span className="truncate text-[13.5px] font-medium text-fg">No tag</span>
-        ) : (
-          <span translate="no" className="truncate text-[13.5px] font-medium text-fg">
-            {group.tag}
-          </span>
-        )}
-      </span>
-      <span className="tnum shrink-0 text-[12px] text-fg-3">{countWords(group.running.length, group.queued.length)}</span>
+      <button type="button" ref={anchor} aria-labelledby={`${labelId} ${valueId}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)} className={cx(filterButton, 'border-accent/50 bg-accent-soft text-fg')}>
+        <SlidersHorizontal size={14} aria-hidden className="hidden shrink-0 text-fg-3 sm:block" />
+        <span id={labelId} className="sr-only">Job status</span>
+        <span id={valueId} className="min-w-0 truncate">{options.find((option) => option.value === scope)?.label}</span>
+        <ChevronDown size={14} aria-hidden className="shrink-0 text-fg-3" />
+      </button>
+      <Popover anchor={anchor} open={open} onClose={() => setOpen(false)} width={210} title="Job status">
+        <div className="px-2.5 pt-1.5 pb-1 text-[12px] font-medium text-fg-3">Job status</div>
+        {options.map(({ value, label, count }) => (
+          <div key={value}>
+            {value === 'finished' && <MenuSep />}
+            <MenuItem
+              checked={scope === value}
+              hint={count == null ? undefined : <span className={cx('tnum', value === 'failed' && count > 0 && 'text-err')}>{value === 'failed' && capped && count > 0 ? `${count}+` : count}</span>}
+              onClick={() => {
+                setOpen(false);
+                onChange(value);
+              }}
+            >
+              {label}
+            </MenuItem>
+          </div>
+        ))}
+      </Popover>
     </>
   );
-  const headCls = 'flex min-w-0 items-center gap-x-2.5 text-left leading-5';
+}
+
+function Rows({ children }: { children: ReactNode }) {
+  return <div className="divide-y divide-line rounded-xl border border-line bg-panel">{children}</div>;
+}
+
+function History({ jobs, now, row }: { jobs: JobEntry[]; now: number; row: (job: JobEntry) => ReactNode }) {
+  const [limit, setLimit] = useState(HISTORY_PAGE);
   return (
-    <div
-      onClick={(e) => {
-        // The rest of the header folds the group too; its links do their own thing.
-        if (onFold && !(e.target as HTMLElement).closest('button')) onFold();
-      }}
-      className={cx('flex w-full flex-wrap items-center gap-x-2.5 gap-y-0.5 px-3.5 py-2.5', open && 'border-b border-line', onFold && 'cursor-pointer transition-colors hover:bg-bg-2/50')}
-    >
-      {onFold ? (
-        <button type="button" aria-expanded={open} onClick={onFold} className={cx(headCls, 'rounded outline-none focus-visible:ring-2 focus-visible:ring-accent/60')}>
-          {head}
-        </button>
-      ) : (
-        <div className={headCls}>{head}</div>
+    <div className="space-y-3 p-3">
+      {byDay(jobs.slice(0, limit), now).map(({ day, label, jobs }) => (
+        <div key={day}>
+          <h3 className="mb-1.5 px-0.5 text-[12px] font-medium text-fg-3">
+            {label === 'today' ? <span>Today</span> : label === 'yesterday' ? <span>Yesterday</span> : <span translate="no">{dayName.format(day)}</span>}
+          </h3>
+          <Rows>{jobs.map(row)}</Rows>
+        </div>
+      ))}
+      {jobs.length > limit && (
+        <div className="flex justify-center">
+          <Button size="sm" variant="secondary" icon={<ChevronDown size={14} />} onClick={() => setLimit(limit + HISTORY_PAGE)}>
+            Show more jobs
+          </Button>
+        </div>
       )}
-      {session && (
-        <span className="flex min-w-0 items-baseline gap-1.5 text-[12px] leading-5 text-fg-3">
-          <span aria-hidden>·</span>
-          <SessionLinks session={session} noProject={projectShown} />
-        </span>
-      )}
-      {done && <span className="tnum ml-auto text-[12px] leading-5 text-fg-3">{done}</span>}
     </div>
   );
 }
 
+function ProjectGroup({ group, now, row }: { group: ProjectJobGroup; now: number; row: (job: JobEntry) => ReactNode }) {
+  const [open, setOpen] = useState(true);
+  const { project, running, queued, servers, ended } = group;
+  const active = running.length + queued.length + servers.length;
+  const spaces = useSpaces();
+  const space = spaces?.find((s) => s.id === project?.id);
+  const Chevron = open ? ChevronDown : ChevronRight;
+
+  return (
+    <section className="rounded-xl border border-line bg-panel">
+      <h2>
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-12 w-full flex-wrap items-center gap-x-3 gap-y-0.5 rounded-xl px-3 py-2 text-left outline-none hover:bg-bg-2 focus-visible:ring-2 focus-visible:ring-accent">
+          <span className="flex min-w-0 flex-[1_1_10rem] items-center gap-2">
+            <Chevron size={15} aria-hidden className="shrink-0 text-fg-3" />
+            {project && <SpaceMark s={space ?? { name: project.name, color: '' }} size={15} />}
+            {project ? <span translate="no" className="min-w-0 truncate text-[14px] font-semibold text-fg">{project.name}</span> : <span className="text-[14px] font-semibold text-fg">No project</span>}
+          </span>
+          <span className="tnum flex min-w-0 flex-wrap items-baseline gap-x-2 text-[12px] leading-5 font-normal text-fg-3">
+            {running.length > 0 && <span>{`${running.length} running`}</span>}
+            {running.length > 0 && queued.length > 0 && <span aria-hidden>·</span>}
+            {queued.length > 0 && <span>{`${queued.length} queued`}</span>}
+            {!!servers.length && <span><span>Servers</span> {servers.length}</span>}
+            {ended.length > 0 && <span>{active > 0 && <span>Finished </span>}{ended.length}</span>}
+          </span>
+        </button>
+      </h2>
+      {open && (
+        <>
+          {active > 0 && <div className="divide-y divide-line border-t border-line">{running.map(row)}{queued.map(row)}{servers.map(row)}</div>}
+          {ended.length > 0 && <div className="border-t border-line"><History jobs={ended} now={now} row={row} /></div>}
+        </>
+      )}
+    </section>
+  );
+}
+
 export function JobsPage() {
-  const [view, setView] = useState<View>(savedView);
-  const [all, setAll] = useState(false);
-  const [failedOnly, setFailedOnly] = useState(false);
+  const [view, setView] = useState(savedView);
+  const [pickedScope, setScope] = useState<Scope | null>(null);
   const [query, setQuery] = useState('');
-  const [folded, setFolded] = useState(savedFolded);
+  const scope = pickedScope ?? (query.trim() ? 'all' : 'active');
+  const timeline = view === 'timeline';
   const params = new URLSearchParams(useSearch());
   const tag = params.get('tag') || undefined;
   const untagged = !tag && params.get('untagged') === '1';
   const project = params.get('project') || undefined;
+  const scroller = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (scroller.current) scroller.current.scrollTop = 0;
+  }, [view, scope, query, tag, untagged, project]);
   const spaces = useSpaces();
-  // A group's jobs are those of the projects it brings together too.
   const members = project && project !== NO_PROJECT ? spaces?.find((s) => s.id === project)?.members : undefined;
   const projects = useMemo<JobFilter['projects']>(() => (!project ? undefined : project === NO_PROJECT ? NO_PROJECT : [project, ...(members ?? [])]), [project, members]);
-  const filter: JobFilter = { tag, untagged, projects, query };
-  // One project picked (not a group's several): its rows need not say it.
-  const oneProject = !!project && project !== NO_PROJECT && !members?.length;
+  const filter = { tag, untagged, projects, query };
   const narrowed = filtering(filter);
-  // A tag's, a project's or a search's older jobs are among all the finished ones, not only the latest.
-  useJobsLive(all || narrowed);
-  const list = useJobs((s) => s.list);
-  const error = useJobs((s) => s.error);
+  const failedOnly = !timeline && scope === 'failed';
+  const showHistory = timeline || scope === 'finished' || scope === 'all' || failedOnly;
+  const expandedRequested = narrowed || showHistory;
+  useJobsLive(expandedRequested);
+  const { list, error, expanded } = useJobs();
   const now = useNow();
-  const search = useRef<HTMLInputElement>(null);
 
-  const shownList = useMemo(() => (list ? filterList(list, { tag, untagged, projects, query }) : null), [list, tag, untagged, projects, query]);
-  // The chips count what the project picked has; the project menu, what each project has.
-  const ofProject = useMemo(() => (list && projects ? filterList(list, { projects }) : list), [list, projects]);
-  const chips = useMemo(() => (ofProject ? tagChips(ofProject) : null), [ofProject]);
+  const shown = useMemo(() => (list ? filterList(list, { tag, untagged, projects, query }) : null), [list, tag, untagged, projects, query]);
+  const tags = useMemo(() => (list ? tagChips(projects ? filterList(list, { projects }) : list) : null), [list, projects]);
   const byProject = useMemo(() => (list ? projectCounts(list) : null), [list]);
-  // A job named in another row is scrolled to on this page (show, below).
-  const { actions, byId, thenOf, overlays, confirm, closePanel } = useJobActions(list, now, { onShow: (id) => show(id) });
+  const { actions, byId, overlays, confirm } = useJobActions(list, now);
+  const groups = useMemo(() => {
+    if (!shown) return [];
+    const active = !timeline && (scope === 'active' || scope === 'all');
+    return groupProjects({
+      ...shown,
+      running: active || (!timeline && scope === 'running') ? shown.running : [],
+      queued: active || (!timeline && scope === 'queued') ? shown.queued : [],
+      servers: active || (!timeline && scope === 'servers') ? shown.servers : [],
+      ended: showHistory ? (failedOnly ? shown.ended.filter((job) => job.state === 'failed') : shown.ended) : [],
+    });
+  }, [shown, scope, timeline, showHistory, failedOnly]);
+  const chart = timeline && !!(shown?.running.length || shown?.queued.length);
+  const history = groups.some((group) => group.ended.length > 0);
+  const waitingForHistory = showHistory && !expanded && !error;
+  const capped = !!list && list.ended.length >= (expanded ? HISTORY_LIMIT : LATEST_ENDED);
 
-  const running = shownList?.running ?? [];
-  const queued = shownList?.queued ?? [];
-  const ended = shownList?.ended ?? [];
-  // Servers sessions left running: listed apart, as they run until stopped.
-  const servers = shownList?.servers ?? [];
-  const failed = ended.filter((j) => j.state === 'failed');
-  const finished = failedOnly ? failed : ended;
-  const groups = groupAtWork(running, queued, now);
-  const byTag = !tag && !untagged;
-  // With no tag anywhere, a header saying "No tag" over everything says nothing.
-  const heads = !byTag || !!chips?.tags.length;
-  const atWork = running.length + queued.length;
-  const idle = !list?.running.length && !list?.queued.length;
-  const nothing = idle && !list?.servers?.length && !list?.ended.length;
-  const noMatch = narrowed && !atWork && !servers.length && !ended.length;
-
-  const pickView = (v: View) => {
-    setView(v);
+  const pickView = (next: View) => {
+    setView(next);
     try {
-      localStorage.setItem(VIEW_KEY, v);
+      localStorage.setItem(VIEW_KEY, next);
     } catch {}
   };
 
-  const fold = (key: string, away: boolean) => {
-    const next = away ? [...folded.filter((k) => k !== key), key] : folded.filter((k) => k !== key);
-    setFolded(next);
-    try {
-      localStorage.setItem(FOLDED_KEY, JSON.stringify(next));
-    } catch {}
-  };
-
-  const showAllJobs = () => {
+  const clearFilters = () => {
     setQuery('');
-    go('/jobs');
+    if (project || tag || untagged) go('/jobs');
   };
 
-  // A job pointed at from elsewhere ("Waits for …", "Then: …"): whatever hides its row is undone, then it is scrolled to
-  // and lit for a moment.
-  const [wanted, setWanted] = useState<string | null>(null);
-  const [marked, setMarked] = useState<string | null>(null);
-  const unmark = useRef(0);
-  useEffect(() => () => window.clearTimeout(unmark.current), []);
-  const show = (id: string) => {
-    const job = byId.get(id);
-    if (!job) return;
-    closePanel();
-    if (!matches(job, filter)) showAllJobs();
-    const key = firstTag(job) ?? '';
-    if (folded.includes(key)) fold(key, false);
-    // Only what finished is under the timeline too.
-    if (job.state === 'running' || job.state === 'queued') setView('list');
-    else {
-      setAll(true);
-      setFailedOnly(false);
-    }
-    setWanted(id);
-  };
-  useEffect(() => {
-    if (!wanted) return;
-    const el = document.getElementById(`job-${wanted}`);
-    if (!el) return;
-    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    window.clearTimeout(unmark.current);
-    setMarked(wanted);
-    setWanted(null);
-    unmark.current = window.setTimeout(() => setMarked(null), 1700);
-  });
-
-  const finishedAt = useRef<HTMLElement>(null);
-  const showFailed = () => {
-    setFailedOnly(true);
-    requestAnimationFrame(() => finishedAt.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
-  };
-
-  const clear = async () => {
+  const clearHistory = async () => {
     const ok = await confirm({
       title: 'Clear the finished jobs?',
-      // Clear takes them all, whatever is shown.
-      body: narrowed || failedOnly ? 'All of them leave this list, not only those shown here. Their sessions and runs of Experiments stay.' : 'They leave this list. Their sessions and runs of Experiments stay.',
+      body: 'All finished jobs leave this list. Their sessions and runs of Experiments stay.',
       confirm: 'Clear',
       danger: true,
     });
@@ -235,30 +211,11 @@ export function JobsPage() {
     await loadJobs();
   };
 
-  const row = (job: JobEntry, grouped?: boolean, sessionShown?: boolean) => (
-    <JobRow
-      key={job.id}
-      job={job}
-      now={now}
-      waits={job.state === 'queued' ? waitsFor(job, byId) : []}
-      then={thenOf(job)}
-      marked={marked === job.id}
-      grouped={grouped}
-      sessionShown={sessionShown}
-      projectShown={oneProject}
-      actions={actions}
-    />
-  );
-
-  const emptyNow = (
-    <Empty icon={<Hourglass size={20} />} title="Nothing runs in the background now.">
-      <p>Long work your sessions run in the background: what runs, how long it has left, and what waits for what.</p>
-      <p className="mt-2">When an agent starts long work (a build, a training run, an index), it shows here with how long it has left. You can ask an agent to run something as a job after another one.</p>
-    </Empty>
+  const row = (job: JobEntry) => (
+    <JobListRow key={job.id} job={job} now={now} waits={waitsFor(job, byId)} projectShown actions={actions} />
   );
 
   return (
-    // data-i18n: words that mean something else elsewhere ("Output", "Queued") as they mean here.
     <div data-i18n="jobs" className="flex h-full min-h-0 flex-col">
       <PageHeader
         title="Jobs"
@@ -274,139 +231,58 @@ export function JobsPage() {
           />
         }
       />
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-3 pt-4 pb-[max(24px,var(--safe-bottom))] sm:px-6">
-          {list && error && <p className="-mb-2 text-[12.5px] text-warn">This list could not be read again. It shows what was there before.</p>}
-
-          {!list || !shownList || !chips ? (
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto w-full max-w-5xl px-3 pb-[max(24px,var(--safe-bottom))] sm:px-6">
+          {list && error && <p role="status" className="pt-3 text-[12.5px] text-warn">This list could not be read again. It shows what was there before.</p>}
+          {!list || !shown || !tags || !byProject ? (
             error ? (
               <Empty icon={<Hourglass size={20} />} title="The jobs could not be read">
                 <p>{error}</p>
-                <div className="mt-4 flex justify-center">
-                  <Button variant="secondary" onClick={() => void loadJobs()}>
-                    Try again
-                  </Button>
-                </div>
+                <Button className="mt-4" variant="secondary" onClick={() => void loadJobs()}>Try again</Button>
               </Empty>
             ) : (
-              <div className="flex justify-center py-14 text-fg-3">
-                <Throbber size={28} />
-              </div>
+              <div className="flex justify-center py-14 text-fg-3"><Throbber size={28} /></div>
             )
-          ) : nothing ? (
-            emptyNow
           ) : (
             <>
-              <div className="flex flex-col gap-3">
-                <Overview list={shownList} now={now} capped={list.ended.length === LATEST_ENDED} onFailed={showFailed} />
+              <div className="sticky top-0 z-30 space-y-2 border-b border-line bg-bg py-3">
                 <Toolbar
-                  chips={chips}
-                  projects={byProject!}
-                  atWork={(ofProject?.running.length ?? 0) + (ofProject?.queued.length ?? 0)}
+                  tags={tags}
+                  projects={byProject}
                   tag={tag}
                   untagged={untagged}
                   project={project}
                   query={query}
                   onQuery={setQuery}
-                  input={search}
+                  status={!timeline && <StatusMenu scope={scope} onChange={setScope} list={shown} capped={capped} />}
                 />
               </div>
-
-              {noMatch ? (
-                <div className="flex flex-col items-center gap-3 py-10 text-[13.5px] text-fg-3">
-                  <p>No jobs match.</p>
-                  <Button size="sm" variant="secondary" onClick={showAllJobs}>
-                    Show all jobs
-                  </Button>
+              <div className="space-y-3 pt-4">
+                {chart && <Timeline list={shown} now={now} onOpen={actions.onDetails} />}
+                {history && (timeline || scope !== 'all') && (
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-[14px] font-semibold text-fg">{failedOnly ? 'Failed' : 'Finished'}</h2>
+                    <Button size="sm" variant="ghost" icon={<Trash2 size={13} />} onClick={() => void clearHistory()} className="text-fg-3">Clear history</Button>
+                  </div>
+                )}
+                <div key={JSON.stringify([query, project, tag, untagged, scope, view])} className="space-y-3">
+                  {groups.map((group) => <ProjectGroup key={group.project?.id ?? NO_PROJECT} group={group} now={now} row={row} />)}
                 </div>
-              ) : (
-                idle && !narrowed && emptyNow
-              )}
-
-              {view === 'timeline' && atWork > 0 && <Timeline list={shownList} now={now} onOpen={actions.onDetails} />}
-              {view === 'list' && atWork > 0 && (
-                <Section title="At work" count={atWork}>
-                  <div className="flex flex-col gap-2.5">
-                    {groups.map((g) => {
-                      const key = g.tag ?? '';
-                      // A search opens every group it finds something in.
-                      const foldable = heads && byTag && !query.trim();
-                      const open = !foldable || !folded.includes(key);
-                      // Its header names the session it all comes from: its rows need not.
-                      const shared = heads && !!sharedSession(g);
-                      return (
-                        <div key={key} className="overflow-hidden rounded-xl border border-line bg-panel">
-                          {heads && <GroupHead group={g} now={now} open={open} onFold={foldable ? () => fold(key, open) : undefined} projectShown={oneProject} />}
-                          {open && (
-                            <div className="divide-y divide-line">
-                              {g.running.map((j) => row(j, heads, shared))}
-                              {g.queued.map((j) => row(j, heads, shared))}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </Section>
-              )}
-              {view === 'list' && servers.length > 0 && (
-                <Section title="Servers" count={servers.length}>
-                  <p className="-mt-1 mb-2 text-[12.5px] text-fg-3">Servers your sessions left running. They run until you stop them, so they have no time left.</p>
-                  <Rows>{servers.map((j) => row(j))}</Rows>
-                </Section>
-              )}
-              {ended.length > 0 && (
-                <Section
-                  at={finishedAt}
-                  title="Finished"
-                  count={ended.length}
-                  actions={
-                    <>
-                      {(failed.length > 0 || failedOnly) && (
-                        <Segmented<'all' | 'failed'>
-                          size="sm"
-                          value={failedOnly ? 'failed' : 'all'}
-                          onChange={(v) => setFailedOnly(v === 'failed')}
-                          options={[
-                            { value: 'all', label: 'All' },
-                            {
-                              value: 'failed',
-                              label: (
-                                <>
-                                  <span>Failed</span>
-                                  <span className="tnum font-normal text-fg-3">{failed.length}</span>
-                                </>
-                              ),
-                            },
-                          ]}
-                        />
-                      )}
-                      <Button size="sm" variant="ghost" onClick={() => void clear()}>
-                        Clear
-                      </Button>
-                    </>
-                  }
-                >
-                  {finished.length === 0 && <p className="text-[12.5px] text-fg-3">No failed jobs.</p>}
-                  <div className="flex flex-col gap-3">
-                    {byDay(all ? finished : finished.slice(0, FIRST_ENDED), now).map((d) => (
-                      <div key={d.day}>
-                        <h3 className="mb-1.5 px-0.5 text-[12px] font-medium text-fg-3">
-                          {d.label === 'today' ? <span>Today</span> : d.label === 'yesterday' ? <span>Yesterday</span> : <span translate="no">{dayName.format(d.day)}</span>}
-                        </h3>
-                        <Rows>{d.jobs.map((j) => row(j))}</Rows>
-                      </div>
-                    ))}
-                  </div>
-                  {finished.length > FIRST_ENDED && (
-                    <div className="mt-2 flex justify-center">
-                      <Button size="sm" variant="ghost" onClick={() => setAll((a) => !a)}>
-                        {all ? 'Show fewer' : 'Show all'}
-                      </Button>
-                    </div>
-                  )}
-                </Section>
-              )}
+                {history && expanded && capped && <p className="text-[12px] text-fg-3">History shows the 500 most recent finished jobs.</p>}
+                {waitingForHistory && (
+                  <div role="status" className="flex items-center gap-2 text-[13px] text-fg-3"><Throbber size={16} /> <span>Loading finished jobs…</span></div>
+                )}
+                {!groups.length && !chart && !waitingForHistory && (
+                  <Empty icon={<Hourglass size={20} />} title={narrowed || scope === 'running' || scope === 'queued' || scope === 'servers' ? 'No jobs match.' : failedOnly ? 'No failed jobs.' : scope === 'finished' ? 'No finished jobs.' : 'No active jobs.'}>
+                    {narrowed ? (
+                      <>
+                        {showHistory && expanded && capped && <p>History shows the 500 most recent finished jobs.</p>}
+                        <Button size="sm" variant="secondary" onClick={clearFilters}>Clear filters</Button>
+                      </>
+                    ) : !showHistory && scope === 'active' ? <p>Background work from your sessions appears here as it starts.</p> : null}
+                  </Empty>
+                )}
+              </div>
             </>
           )}
         </div>

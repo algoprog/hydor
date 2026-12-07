@@ -13,7 +13,7 @@
 // project or topic. The agent that runs a job gives it one (`job run --tag`), reusing a tag in use; a person can change
 // any job's on the page. A run of Experiments is always tagged experiments. Any other work with no tag (a session's
 // background commands, subagents, a job run without --tag) is tagged by the helper model, each piece of work by its own
-// name and command, from the same tags. The page groups and filters by the first tag.
+// name and command, from the same tags. The page filters by the first tag.
 
 /** command: a background shell command; monitor: a watch on a log or a process; subagent: a "<program> subagent"
  *  (Claude Code's, Codex's); hydor-subagent: a session another session started; experiment: a run of Experiments;
@@ -158,7 +158,7 @@ export interface JobEntry {
   stoppable?: boolean;
   /** A job in a SLURM queue that Hydor follows: where, and its id there. Its Stop cancels it (scancel). */
   slurm?: JobSlurm;
-  /** What it is part of ("intent-data"), the first the one it is grouped under; none when neither it nor its session has any. */
+  /** What it is part of ("intent-data"), the first the one the tag filter uses; none when neither it nor its session has any. */
   tags?: string[];
   /** Who tagged it: agent (`job run --tag`, `job tag`), person (on the page), helper (the helper model), kind (a run of
    *  Experiments, always experiments). */

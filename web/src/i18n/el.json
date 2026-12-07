@@ -35152,5 +35152,18 @@
   "Click or tap a place on the PDF. Press Escape to cancel.": "Κάντε κλικ ή πατήστε σε ένα σημείο του PDF. Πατήστε Esc για ακύρωση.",
   "Open PDF comment": "Άνοιγμα σχολίου του PDF",
   "PDF page {0}": "Σελίδα {0} του PDF",
-  "This PDF comment is on an earlier version": "Αυτό το σχόλιο αφορά παλαιότερη έκδοση του PDF"
+  "This PDF comment is on an earlier version": "Αυτό το σχόλιο αφορά παλαιότερη έκδοση του PDF",
+  "All finished jobs leave this list. Their sessions and runs of Experiments stay.": "Όλες οι ολοκληρωμένες εργασίες αφαιρούνται από αυτήν τη λίστα. Οι συνεδρίες και οι εκτελέσεις Experiments παραμένουν.",
+  "All tags": "Όλες οι ετικέτες",
+  "Background work from your sessions appears here as it starts.": "Οι εργασίες στο παρασκήνιο των συνεδριών σας εμφανίζονται εδώ μόλις ξεκινήσουν.",
+  "Clear history": "Εκκαθάριση ιστορικού",
+  "History shows the 500 most recent finished jobs.": "Το ιστορικό εμφανίζει τις 500 πιο πρόσφατες ολοκληρωμένες εργασίες.",
+  "Job status": "Κατάσταση εργασίας",
+  "Loading finished jobs…": "Φόρτωση ολοκληρωμένων εργασιών…",
+  "No active jobs.": "Δεν υπάρχουν ενεργές εργασίες.",
+  "No finished jobs.": "Δεν υπάρχουν ολοκληρωμένες εργασίες.",
+  "Search jobs": "Αναζήτηση εργασιών",
+  "Show more jobs": "Εμφάνιση περισσότερων εργασιών",
+  "Search background work by status, project or tag. See progress, queue reasons, failures, commands and output.": "Αναζητήστε εργασίες στο παρασκήνιο με βάση την κατάσταση, το έργο ή την ετικέτα. Δείτε την πρόοδο, τους λόγους αναμονής, τις αποτυχίες, τις εντολές και την έξοδο.",
+  "jobs background tasks long work running queued queue waiting waits for after dependency one at a time progress percent time left estimate eta how long until done finished failed stopped timeline gantt output log stop commands monitors subagents servers dev server builds training runs indexing downloads job command adopt tags tag kind of work experiments data collection processing development builds tests deployment analysis maintenance filter status search project failure history job id queue reason recent output": "αναζήτηση εργασιών παρασκήνιο εργασία μεγάλης διάρκειας εκτελείται σε αναμονή ουρά περιμένει μετά εξάρτηση πρόοδος ποσοστό χρόνος που απομένει εκτίμηση διάρκεια ολοκληρώθηκε απέτυχε διακόπηκε χρονολόγιο έξοδος αρχείο καταγραφής διακοπή εντολές παρακολούθηση υποβοηθοί διακομιστές διακομιστής ανάπτυξης δημιουργίες εκπαιδεύσεις ευρετηρίαση λήψεις ετικέτες είδος εργασίας πειράματα συλλογή επεξεργασία δεδομένων ανάπτυξη δοκιμές ανάλυση συντήρηση φίλτρο κατάσταση έργο αποτυχία ιστορικό αναγνωριστικό λόγος αναμονής jobs background tasks long work running queued queue waiting waits for after dependency one at a time progress percent time left estimate eta how long until done finished failed stopped timeline gantt output log stop commands monitors subagents servers dev server builds training runs indexing downloads job command adopt tags tag kind of work experiments data collection processing development builds tests deployment analysis maintenance filter status search project failure history job id queue reason recent output"
 }

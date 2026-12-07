@@ -2,7 +2,7 @@
 
 La page Jobs réunit au même endroit les longs traitements que vos sessions exécutent en arrière-plan, triés par des étiquettes qui disent de quel type de travail il s’agit, comme les expériences, la collecte de données ou les builds : entraînements, indexation, téléchargements et sous-agents. Pour chacun, vous voyez depuis combien de temps il tourne, où il en est et combien de temps il lui reste à peu près, ce qui attend de démarrer et ce qu’il attend, et comment les traitements terminés se sont achevés. Vous pouvez lire la sortie d’un traitement et l’arrêter depuis cette page, et vous pouvez demander à un agent d’exécuter une chose après l’autre.
 
-![La page Jobs : quatre tuiles qui résument la situation, une pastille par étiquette, et les traitements en activité regroupés par étiquette avec leur avancement et le temps restant](images/jobs.webp)
+![La page Jobs avec la recherche, les filtres d’état et les groupes de projets dépliables](images/jobs.webp)
 
 ## Ce que montre Jobs
 
@@ -16,23 +16,17 @@ Un traitement peut être l’un de ces éléments :
 - une exécution d’[Expériences](/guide/experiments) en cours ou en attente dans sa file ;
 - un sous-agent Hydor, c’est-à-dire une session qu’une autre session a démarrée pour une partie de sa tâche, pendant qu’il travaille (voir [Sous-agents](/guide/sessions#subagents)).
 
-Quatre tuiles en haut résument la situation :
+Saisissez du texte dans **Rechercher des tâches** pour trouver un travail par nom, session, projet, étiquette, commande, identifiant de job ou cluster. Vous pouvez aussi rechercher un état, un motif d’attente, une progression ou la dernière ligne de sortie. Chaque mot peut correspondre à une partie différente du travail. Par exemple, `unity evaluation` peut trouver une évaluation grâce au cluster où elle s’exécute.
 
-- **En cours d’exécution** et **En file d’attente** : combien de traitements tournent et combien attendent ;
-- **Tout est terminé** : le moment où tout ce travail devrait être fini, par exemple « dans environ 2 h 10 min ». Un tiret s’affiche tant que chaque traitement n’a pas une estimation à venir, sans compter les sous-agents, qui n’en ont jamais ;
-- **Terminés aujourd’hui** : combien se sont achevés aujourd’hui. À côté, « 1 en échec » (ou le nombre correspondant) vous y conduit.
-
-Sous les tuiles se trouvent une pastille par [étiquette](#tags), le menu des projets (**Tous les projets**, voir [Voir les traitements d’un projet](#see-one-projects-jobs)) et le champ **Filtrer les traitements**. Saisissez des mots dans ce champ pour ne voir que les traitements dont le nom, la commande, la session, le projet ou les étiquettes les contiennent ; **Afficher tous les traitements** ramène tout quand rien ne correspond. Viennent ensuite **En activité**, **Serveurs** et **Terminées**, chacune présente quand elle a quelque chose à montrer. Les tuiles ne comptent que ce que laissent l’étiquette, le projet et le filtre. Les serveurs en cours d’exécution ne sont comptés ni dans les tuiles ni dans le nombre affiché sur la barre d’icônes. La page se met à jour toute seule.
-
-Quand rien ne tourne ni n’attend, vous lisez « Rien ne tourne en arrière-plan pour le moment. »
+**Actives** est la vue initiale. Elle affiche les jobs en cours d’exécution, les jobs en attente et les serveurs. Ouvrez le menu d’état pour n’afficher qu’un de ces groupes, choisissez **Terminés** ou **Échouées** pour les jobs passés, ou choisissez **Toutes**. Si vous lancez une recherche avant de choisir un état, elle porte sur **Toutes**. Utilisez **Tous les projets** et **Toutes les étiquettes** pour filtrer chaque vue. La page s’actualise automatiquement.
 
 ## En activité
 
-**En activité** regroupe les traitements qui tournent et ceux qui attendent, dans une carte par étiquette ; les traitements sans étiquette se trouvent dans la dernière, **Sans étiquette**. Le haut d’une carte indique l’étiquette, combien de ses traitements tournent et attendent (par exemple « 3 en cours · 1 en file ») et, quand chacun a une estimation, quand ils devraient être terminés (« terminé dans environ 34 min »). Quand tout le travail d’une carte vient d’une seule session, cette session et son projet y sont aussi nommés, et ses lignes ne les répètent pas. Cliquez sur le haut d’une carte pour la replier ou la rouvrir ; l’app s’en souvient dans ce navigateur. Tant que vous filtrez ou qu’une étiquette est choisie, rien n’est replié. Tant qu’aucun traitement n’a d’étiquette, les traitements sont simplement listés, sans cartes par étiquette.
+Les jobs sont regroupés par projet. L’en-tête de chaque projet indique le volume de travail en cours ou en attente. Cliquez sur l’en-tête pour réduire ou développer le projet. Les jobs sans projet apparaissent sous **Aucun projet**. Le nombre dans la barre d’icônes compte les jobs en cours, sauf les serveurs.
 
-Chaque traitement occupe une ligne. Son icône indique de quel type il s’agit (survolez-la pour lire **Commande**, **Moniteur**, **Sous-agent Claude Code**, **Sous-agent Hydor**, **Exécution d’expérience** ou **Poste**), et le point sur l’icône indique son état. À côté du nom figurent d’éventuelles autres étiquettes ; survolez le nom pour voir sa commande. Dessous apparaissent où il en est, la session qui l’a démarré et son [projet](#see-one-projects-jobs), chacun sous forme de lien, ainsi que la dernière chose qu’il a affichée.
+Une ligne indique le nom et l’état du job, ainsi que sa session si elle est disponible. Sans titre de session, un aperçu de la commande peut indiquer ce qu’il exécute. Cliquez sur la ligne pour ouvrir [le panneau du job](#a-jobs-panel-and-stop), où figurent le titre complet de la session, la commande et la sortie.
 
-Cliquez sur une ligne pour ouvrir [le panneau du traitement](#a-jobs-panel-and-stop). Son menu **⋯** propose **Détails et sortie**, **Ouvrir la session** (**Ouvrir l’exécution** pour une exécution d’Expériences), **Modifier les étiquettes…**, **Déplacer vers Serveurs** (ou **Déplacer vers En cours d’exécution**, voir [Serveurs](#servers)) pour un traitement en cours, et **Arrêter**.
+Le menu **⋯** contient **Détails et sortie**, **Ouvrir la session** (**Ouvrir l’exécution** pour une exécution d’Expériences), **Modifier les étiquettes…**, **Déplacer vers Serveurs** ou **Déplacer vers En cours d’exécution** (voir [Serveurs](#servers)), et **Arrêter** si le job peut être arrêté.
 
 ## En cours d’exécution
 
@@ -64,15 +58,15 @@ Quand les traitements qui la précèdent ont des estimations, la ligne indique a
 
 ## Serveurs
 
-Certaines commandes ne se terminent jamais d’elles-mêmes : un serveur de développement, un serveur web ou d’API, un notebook ou un serveur de modèle qu’une session a laissé tourner en arrière-plan. Jobs les distingue grâce à leur commande et les liste sous **Serveurs**, avec la durée d’exécution de chacun et sans temps restant. Ils tournent jusqu’à ce que vous les arrêtiez, avec **Arrêter** comme pour toute autre commande. Ils ne sont pas comptés parmi les traitements en cours, et la vue **Chronologie** les laisse de côté. Quand l’un d’eux s’achève, il passe sous **Terminées**.
+Certaines commandes ne se terminent jamais d’elles-mêmes : un serveur de développement, un serveur web ou API, un notebook ou un serveur de modèle laissé en arrière-plan par une session. Jobs les distingue grâce à leur commande et les affiche avec leur projet. Choisissez **Serveurs** dans le menu d’état pour n’afficher que les serveurs. Ils tournent jusqu’à ce que vous les arrêtiez, avec **Arrêter** comme pour toute autre commande. Ils ne sont pas comptés parmi les jobs en cours, et la vue **Chronologie** les omet. Quand l’un d’eux s’achève, il passe sous **Terminés**.
 
 Le travail qu’un agent a [laissé tourner de lui-même](#how-agents-put-work-here) arrive aussi ici quand sa commande ressemble à celle d’un serveur ou d’un worker : un serveur de développement, `http.server`, une commande avec `--port`, ou une commande où figure le mot serve, server, worker ou daemon. Un tel job ne maintient pas sa session en activité : la session peut se terminer pendant que le serveur continue de tourner.
 
-Vous pouvez aussi déplacer vous-même un job entre **En activité** et **Serveurs**. Pour un job en cours (un job trouvé par Hydor, un job qu’un agent a ajouté avec `job adopt`, un job lancé avec `job`, ou un job SLURM), choisissez **Déplacer vers Serveurs** dans son menu **⋯** ou dans son panneau : il reste dans la liste, mais ne maintient plus sa session en activité. **Déplacer vers En cours d’exécution** le remet parmi les jobs en cours, et il compte de nouveau. Rien ne demande confirmation avant, puisque vous pouvez l’annuler d’un clic.
+Vous pouvez déplacer un job entre les jobs en cours et les serveurs. Pour un job en cours (repéré par Hydor, ajouté par un agent avec `job adopt`, lancé avec `job` ou job SLURM), choisissez **Déplacer vers Serveurs** dans son menu **⋯** ou dans son panneau. Il reste dans la liste, mais ne maintient plus sa session en activité. **Déplacer vers En cours d’exécution** le remet parmi les jobs en cours et il est de nouveau compté. Aucune confirmation n’est demandée, car vous pouvez annuler en un clic.
 
 ## Terminées
 
-**Terminées** conserve ce qui s’est achevé au cours des 7 derniers jours, le plus récent d’abord, sous un titre par jour : **Aujourd’hui**, **Hier**, puis la date. Vous voyez les dix derniers, et **Tout afficher** apporte le reste. Chacun indique comment il s’est achevé, quand, et combien de temps il a duré :
+**Terminés** affiche jusqu’à 500 jobs achevés au cours des 7 derniers jours, regroupés par projet et triés du plus récent au plus ancien au sein de chaque projet, sous **Aujourd’hui**, **Hier** ou la date. **Afficher plus de tâches** affiche davantage d’éléments de l’historique de ce projet. Chaque entrée indique comment et quand le job s’est terminé. Ouvrez-le pour connaître sa durée :
 
 - **Terminé** : il s’est bien déroulé ;
 - **Échec**, avec son code de sortie quand il y en a un (le nombre par lequel un programme se termine ; tout sauf 0 signifie que quelque chose s’est mal passé) ;
@@ -84,7 +78,7 @@ Quand quelque chose a échoué, passez de **Tout** à **Échec** pour ne voir qu
 
 ## Étiquettes
 
-Une étiquette indique de quel type de travail relève un travail, comme `experiments` ou `data-collection`, afin que vous voyiez d’un coup d’œil ce qui tourne et puissiez regarder un seul type de travail à la fois. Les étiquettes ne nomment jamais un projet ni un sujet ; vos sessions et vos projets figurent déjà à côté de chaque traitement. Un traitement a jusqu’à 3 étiquettes, en minuscules avec des traits d’union entre les mots : « Data collection » est conservé sous la forme `data-collection`. La première indique où il est listé.
+Une étiquette indique de quel type de travail relève un travail, comme `experiments` ou `data-collection`, afin que vous voyiez d’un coup d’œil ce qui tourne et puissiez regarder un seul type de travail à la fois. Les étiquettes ne nomment jamais un projet ni un sujet ; vos sessions et vos projets figurent déjà à côté de chaque traitement. Un traitement a jusqu’à 3 étiquettes, en minuscules avec des traits d’union entre les mots : « Data collection » est conservé sous la forme `data-collection`. Le menu **Toutes les étiquettes** filtre selon la première.
 
 Il existe neuf grands types de travail, et presque tout rentre dans l’un d’eux :
 
@@ -114,19 +108,13 @@ Enregistrez un champ vide pour retirer ce que vous aviez défini. Le traitement 
 
 ### Voir une étiquette
 
-Cliquez sur la pastille d’une étiquette pour ne voir que le travail qui y est listé : les tuiles, **En activité**, **Serveurs**, **Terminées** et la chronologie suivent toutes. Le nombre sur une pastille est le nombre de ses traitements en cours ou en attente. Cliquez sur **Tout** pour tout revoir ; la pastille **Sans étiquette** montre [le travail sans étiquette](/jobs?untagged=1).
+Ouvrez **Toutes les étiquettes** et choisissez-en une pour filtrer la liste et la chronologie. **Sans étiquette** affiche [les travaux sans étiquette](/jobs?untagged=1). Choisissez **Toutes les étiquettes** pour supprimer le filtre.
 
-L’étiquette que vous choisissez fait partie de l’adresse de la page (elle se termine par `?tag=` et le nom de l’étiquette), si bien que vous pouvez l’ajouter à vos favoris ou l’envoyer sur votre téléphone. Une pastille correspond à la première étiquette de chaque traitement ; pour trouver un traitement par une autre de ses étiquettes, saisissez-la dans **Filtrer les traitements**.
+L’étiquette choisie figure dans l’adresse de la page ; vous pouvez donc l’ajouter aux favoris ou l’envoyer sur votre téléphone. Pour trouver un job avec n’importe laquelle de ses étiquettes, saisissez-la dans **Rechercher des tâches**.
 
 ## Voir les traitements d’un projet
 
-Le menu des projets se trouve à côté de **Filtrer les traitements**. Il indique **Tous les projets**, ou le nom du projet que vous avez choisi, avec sa marque. Ouvrez-le pour choisir :
-
-- **Tous les projets** : tous les traitements ;
-- un projet qui a des traitements ici ; le nombre à côté indique combien tournent ou attendent ;
-- **Aucun projet** : les traitements qui n’appartiennent à aucun.
-
-Les tuiles, **En activité**, **Serveurs**, **Terminées** et la chronologie ne montrent alors que ces traitements. Choisir un projet vous ramène à la pastille **Tout**, et les pastilles et leurs nombres ne couvrent que ses traitements ; cliquez sur l’une d’elles pour voir cette étiquette au sein du projet. Tant qu’un projet est choisi, les lignes n’en répètent pas le nom. Le menu s’affiche dès qu’un traitement appartient à un projet.
+Ouvrez **Tous les projets** pour voir les projets qui ont des jobs et le nombre de jobs en cours ou en attente. Choisissez un projet ou **Aucun projet** pour afficher les jobs sans projet. Choisir un projet réinitialise le filtre d’étiquettes. Vous pouvez ensuite choisir une étiquette utilisée dans ce projet. Cliquez sur l’en-tête du projet pour le réduire ou le développer.
 
 Le projet que vous choisissez fait aussi partie de l’adresse de la page (`?project=` et son identifiant, ou `?project=none`), de sorte que vous pouvez l’ajouter à vos favoris. Les traitements d’un [groupe](/guide/projects#bring-projects-together-in-a-group) incluent ceux des projets qu’il réunit. Tant qu’un projet a des traitements en cours ou en attente, ou des serveurs laissés en marche, sa propre page les montre sous [Vue d’ensemble](/guide/projects#overview).
 
@@ -145,7 +133,7 @@ Un traitement qui dépasse son estimation devient ambre. Survolez une barre pour
 
 ## Le panneau d’un job et Arrêter
 
-Le panneau s’ouvre sur le côté droit de la page (sur tout l’écran d’un téléphone). En haut se trouvent le nom du job, son état, ses étiquettes, **Ouvrir la session** (ou **Ouvrir l’exécution**) et **Arrêter**. Dessous figure ce que l’on sait du job, par exemple sa session, son projet et son dossier, son heure de démarrage, le temps qu’il lui reste et la raison de cette estimation, ce qu’il attend et comment il s’est terminé. Vient ensuite sa commande, avec un bouton qui la copie.
+Le panneau s’ouvre sur le côté droit de la page (sur tout l’écran d’un téléphone). En haut se trouvent le nom du job, son état, ses étiquettes, **Ouvrir la session** (ou **Ouvrir l’exécution**) et **Arrêter**. Dessous figure ce que l’on sait du job, par exemple sa session, son projet et son dossier, son heure de démarrage, le temps qu’il lui reste et la raison de cette estimation, ce qu’il attend et comment il s’est terminé. Sous **Commande**, vous pouvez copier la commande exécutée.
 
 **Sortie** affiche la fin de ce que le job a écrit, actualisée toutes les quelques secondes pendant son exécution ; les lignes les plus récentes restent visibles, sauf si vous faites défiler vers le haut. Pour un sous-agent, elle liste ses étapes. Pour un [job SLURM](#slurm-jobs), c’est la fin de son fichier de sortie, lue sur son cluster. Certains jobs, comme les sous-agents Hydor, les tâches en arrière-plan de Codex et les jobs SLURM en tableau, n’ont pas de sortie ici : utilisez **Ouvrir la session**.
 
@@ -165,9 +153,9 @@ Dites ce que vous voulez avec vos propres mots, et l’agent s’occupe du reste
 - **Le type de travail** : « étiquette le crawl comme data-collection ». Les agents peuvent aussi lister les étiquettes utilisées et les étiquettes générales pas encore utilisées, puis modifier ensuite celles de n’importe quel job ;
 - **Un travail déjà en cours** : « affiche dans Jobs l’entraînement que tu as lancé tout à l’heure ». L’agent l’ajoute sans le relancer (`job adopt`) ; cela n’est pas disponible sous Windows. Quand il se termine, il est indiqué comme **Terminée**, puisque personne ne peut savoir comment il s’est déroulé.
 
-Le travail qu’un agent laisse tourner de lui-même ne demande rien ni à vous ni à l’agent, car Hydor le trouve. Chaque processus qu’un agent lance est marqué comme celui de sa session. Quand l’un d’eux survit à la commande de l’agent et quitte son arbre de processus (lancé avec `setsid`, `nohup` ou un `&` final, y compris dans les commandes qui utilisent vos clés enregistrées), Hydor ajoute le plus haut d’entre eux à Jobs comme un job de cette session. Il porte le nom de sa commande, avec son dossier et, quand il écrit dans un fichier ordinaire, sa sortie. On l’explique aux agents, qui savent donc qu’un tel travail apparaît ici tout seul. Quand il s’achève, il indique **Terminée**, puisque personne ne peut savoir comment cela s’est passé, et un job qui s’achève dans la minute qui suit sa découverte ne laisse aucune ligne sous **Terminées**. Cela fonctionne sous Linux et macOS. Ne sont pas trouvés : le travail lancé sur un autre ordinateur par ssh (les jobs SLURM sont trouvés autrement, voir plus bas), dans un conteneur ou comme service systemd, le travail lancé avant l’ajout de cette fonction, ni les programmes auxiliaires qui restent volontairement, comme gpg-agent, ssh-agent, l’entretien de git en arrière-plan et les connexions partagées de ssh. Un serveur ou un worker trouvé ainsi va sous [Serveurs](#servers).
+Le travail qu’un agent laisse tourner de lui-même ne demande rien ni à vous ni à l’agent, car Hydor le trouve. Chaque processus qu’un agent lance est marqué comme celui de sa session. Quand l’un d’eux survit à la commande de l’agent et quitte son arbre de processus (lancé avec `setsid`, `nohup` ou un `&` final, y compris dans les commandes qui utilisent vos clés enregistrées), Hydor ajoute le plus haut d’entre eux à Jobs comme un job de cette session. Il porte le nom de sa commande, avec son dossier et, quand il écrit dans un fichier ordinaire, sa sortie. On l’explique aux agents, qui savent donc qu’un tel travail apparaît ici tout seul. Quand il s’achève, il indique **Terminée**, puisque personne ne peut savoir comment cela s’est passé, et un job qui s’achève dans la minute qui suit sa découverte ne laisse aucune ligne sous **Terminés**. Cela fonctionne sous Linux et macOS. Ne sont pas trouvés : le travail lancé sur un autre ordinateur par ssh (les jobs SLURM sont trouvés autrement, voir plus bas), dans un conteneur ou comme service systemd, le travail lancé avant l’ajout de cette fonction, ni les programmes auxiliaires qui restent volontairement, comme gpg-agent, ssh-agent, l’entretien de git en arrière-plan et les connexions partagées de ssh. Un serveur ou un worker trouvé ainsi va sous [Serveurs](#servers).
 
-Tant qu’un job lancé par une session attend ou s’exécute (un job qu’elle a lancé avec `job`, un travail qu’elle a laissé tourner de lui-même, un job SLURM qu’elle a soumis, ou une exécution d’Expériences qu’elle a démarrée), cette session n’est pas terminée : son point continue de « respirer » en bleu et son statut indique « En cours · 1 en arrière-plan », même après l’arrêt de son agent, et sa notification **Terminées** n’arrive qu’une fois le job terminé. Les serveurs sous **Serveurs** ne la maintiennent pas en activité. Un sous-agent Hydor dont un job tourne compte comme sous-agent en cours pour son parent. Le bouton Arrêter près de sa zone de message laisse ces jobs en cours : arrêtez-les ici.
+Tant qu’un job lancé par une session attend ou s’exécute (un job qu’elle a lancé avec `job`, un travail qu’elle a laissé tourner de lui-même, un job SLURM qu’elle a soumis, ou une exécution d’Expériences qu’elle a démarrée), cette session n’est pas terminée : son point continue de « respirer » en bleu et son statut indique « En cours · 1 en arrière-plan », même après l’arrêt de son agent, et sa notification **Terminés** n’arrive qu’une fois le job terminé. Les serveurs sous **Serveurs** ne la maintiennent pas en activité. Un sous-agent Hydor dont un job tourne compte comme sous-agent en cours pour son parent. Le bouton Arrêter près de sa zone de message laisse ces jobs en cours : arrêtez-les ici.
 
 Si l’app est injoignable quand un agent lance un job, la commande s’exécute quand même ; elle n’apparaît simplement pas ici.
 

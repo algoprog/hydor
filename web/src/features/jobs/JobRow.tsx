@@ -14,7 +14,7 @@ import { useSessions } from '../../lib/store';
 import { LOCALE } from '../../i18n/locale';
 import { TagPills } from './TagPill';
 import { projectOf } from './tags';
-import { endedReason, endedWords, kindLabel, percent, progressText, queuePlace, runClock, slurmWords, startsIn, timeLeft, tookTime, unreachableWords, waitingWords, type TimeLeft } from './words';
+import { endedReason, endedWords, kindLabel, percent, progressText, queuePlace, runClock, slurmWords, startsIn, stateWords, timeLeft, tookTime, unreachableWords, waitingWords, type TimeLeft } from './words';
 
 const ICONS: Record<JobKind, LucideIcon> = { command: SquareTerminal, monitor: Activity, subagent: Bot, 'hydor-subagent': Bot, experiment: FlaskConical, job: Hourglass, server: Server, task: SquareTerminal };
 
@@ -117,20 +117,6 @@ export function sessionLinks(session: JobEntry['session'], project: JobEntry['pr
   ].filter(Boolean);
 }
 
-/** The same, as a line with a dot between them (a group's header); `noProject` when the page says the project already. */
-export function SessionLinks({ session, noProject }: { session: NonNullable<JobEntry['session']>; noProject?: boolean }) {
-  return (
-    <>
-      {sessionLinks(session, noProject ? null : session.project).map((x, i) => (
-        <span key={i} className="inline-flex min-w-0 items-baseline gap-1.5">
-          {i > 0 && <span aria-hidden>·</span>}
-          {x}
-        </span>
-      ))}
-    </>
-  );
-}
-
 export const fullDate = (t: number) => new Date(t).toLocaleString(LOCALE, { dateStyle: 'medium', timeStyle: 'short' });
 
 /** How it stands: how long it has run; what it waits for; or how it ended, when, and how long it took. */
@@ -173,9 +159,9 @@ function Left({ left }: { left: TimeLeft }) {
 }
 
 /** The right of a row at work: progress and time left, or when a waiting one should start. Nothing when neither is known. */
-function Ahead({ job, now }: { job: JobEntry; now: number }) {
+function Ahead({ job, now, layout }: { job: JobEntry; now: number; layout?: string }) {
   // Beside the text on a computer, under it on a phone.
-  const box = 'mt-1.5 text-[12px] sm:mt-0 sm:w-40 sm:shrink-0 sm:self-center sm:text-right';
+  const box = cx('text-[12px]', layout ?? 'mt-1.5 sm:mt-0 sm:w-40 sm:shrink-0 sm:self-center sm:text-right');
   if (job.state === 'queued') {
     const starts = startsIn(job, now);
     return starts ? (
@@ -190,9 +176,9 @@ function Ahead({ job, now }: { job: JobEntry; now: number }) {
   const detail = left ? null : progressText(job);
   if (pct == null && !left && !detail) return null;
   return (
-    <div className={cx(box, 'max-sm:flex max-sm:max-w-80 max-sm:items-center max-sm:gap-3')}>
+    <div className={cx(box, layout ? 'flex flex-wrap items-center gap-x-2 gap-y-0.5 md:block' : 'max-sm:flex max-sm:max-w-80 max-sm:items-center max-sm:gap-3')}>
       {pct != null && (
-        <div className="flex items-center gap-2 max-sm:min-w-0 max-sm:flex-1">
+        <div className={cx('flex items-center gap-2', layout ? 'min-w-20 flex-1' : 'max-sm:min-w-0 max-sm:flex-1')}>
           <div className="min-w-0 flex-1" role="progressbar" aria-label="Progress" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
             {/* The job's own count ("6,200/10,000") on hover, as it wrote it. */}
             <div translate="no" title={progressText(job) ?? undefined}>
@@ -203,7 +189,7 @@ function Ahead({ job, now }: { job: JobEntry; now: number }) {
         </div>
       )}
       {(left || detail) && (
-        <div className={cx('text-fg-3 max-sm:shrink-0', pct != null && 'sm:mt-1')}>
+        <div className={cx('text-fg-3 max-sm:shrink-0', pct != null && (layout ? 'md:mt-1' : 'sm:mt-1'))}>
           {left ? (
             <Left left={left} />
           ) : (
@@ -381,6 +367,50 @@ export function JobRow({
       <div className="shrink-0 self-center max-sm:self-start">
         <RowMenu job={job} actions={actions} />
       </div>
+    </div>
+  );
+}
+
+/** A compact row for the numbered sections on the Jobs page. */
+export function JobListRow({ job, now, waits, actions, projectShown }: {
+  job: JobEntry;
+  now: number;
+  waits: JobEntry[];
+  actions: RowActions;
+  projectShown?: boolean;
+}) {
+  const kind = useKindLabel(job);
+  const state = toneState(job);
+  const tone = state === 'running' ? 'text-busy' : state === 'done' ? 'text-ok' : state === 'failed' ? 'text-err' : 'text-fg-2';
+  const project = projectShown ? null : projectOf(job);
+  const session = job.session;
+  const away = unreachableWords(job);
+  const reason = endedReason(job) ?? (job.state === 'failed' ? job.lastLine : null);
+  return (
+    <div id={`job-${job.id}`} data-job={job.id} className="relative grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2.5 rounded-[inherit] px-3 py-2.5 transition-colors hover:bg-bg-2/60 md:grid-cols-[auto_minmax(0,1fr)_auto_auto] md:items-center">
+      <span className="col-start-1 row-start-1 mt-0.5 self-start text-fg-2" title={kind}><JobIcon kind={job.kind} /></span>
+      <div className="col-start-2 row-start-1 min-w-0">
+        <button type="button" translate="no" onClick={() => actions.onDetails(job)} className="block max-w-full rounded text-left text-[14px] leading-5 font-semibold after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-2 focus-visible:after:ring-accent break-words [overflow-wrap:anywhere] text-fg hover:underline focus-visible:ring-2 focus-visible:ring-accent">
+          {job.name}
+        </button>
+        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-[18px] text-fg-3">
+          <span className={cx('inline-flex items-center gap-1 rounded-full bg-bg-2 px-2 font-medium', tone)}><JobDot state={state} className="!h-1.5 !w-1.5" />{stateWords(job)}</span>
+          {job.state === 'running' && job.startedAt && <span className="tnum">{runClock(now - job.startedAt)}</span>}
+          {job.state === 'queued' && standing(job, now, waits, actions.onShow).filter(Boolean).map((item, i) => <span key={i} className="relative min-w-0">{item}</span>)}
+          {isEnded(job) && job.endedAt && <span title={fullDate(job.endedAt)}>{ago(job.endedAt, now)}</span>}
+          {project && <button type="button" translate="no" onClick={() => openProject(project.id)} className={cx(linkCls, 'relative max-w-full')}>{project.name}</button>}
+        </div>
+        {reason && <div translate="no" className="mt-0.5 line-clamp-2 text-[12px] leading-[18px] break-words text-fg-2">{reason}</div>}
+        {session?.title && (
+          <button type="button" translate="no" onClick={() => openSession(session.key)} className="relative mt-0.5 line-clamp-2 max-w-full rounded text-left text-[12px] leading-[18px] break-words text-fg-3 hover:text-fg hover:underline">
+            {session.title}
+          </button>
+        )}
+        {!session?.title && job.command && job.command.trim() !== job.name.trim() && <div translate="no" title={job.command} className="mt-0.5 truncate font-mono text-[11.5px] text-fg-3">{job.command}</div>}
+        {away && <div className="mt-1 text-[12px] leading-[18px] break-words text-warn"><span>{away.what}</span> <span>{away.why}</span></div>}
+      </div>
+      <Ahead job={job} now={now} layout="col-start-2 row-start-2 mt-1.5 max-w-80 md:col-start-3 md:row-start-1 md:mt-0 md:w-40 md:text-right" />
+      <div className="relative col-start-3 row-start-1 md:col-start-4"><RowMenu job={job} actions={actions} /></div>
     </div>
   );
 }

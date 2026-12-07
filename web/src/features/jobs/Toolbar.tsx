@@ -1,9 +1,8 @@
-// The Jobs page's tag chips, project menu and search field. The picked chip and project are in the address
+// The Jobs page's search and filters. The picked tag and project are in the address
 // (/jobs?tag=…, /jobs?untagged=1, /jobs?project=<id> or none, together); the words searched for are not.
-import { useRef, useState, type RefObject } from 'react';
-import { Boxes, ChevronDown, Search, X } from 'lucide-react';
+import { useRef, useState, type ReactNode } from 'react';
+import { Boxes, ChevronDown, Search, Tag, X } from 'lucide-react';
 import { cx, MenuItem, MenuSep, Popover } from '../../components/ui';
-import { Chip, ScrollRow } from '../spaces/memory/ui';
 import { SpaceMark } from '../spaces/parts';
 import { useSpaces } from '../spaces/state';
 import { go } from '../../lib/nav';
@@ -12,7 +11,7 @@ import { TagDot } from './TagPill';
 
 type Picked = Pick<JobFilter, 'tag' | 'untagged'> & { project?: string };
 
-/** The page's address for a tag chip, "No tag" or All (neither), and a project, no project, or all (none given). */
+/** The page's address for a tag, "No tag" or All (neither), and a project, no project, or all (none given). */
 export function jobsHref(pick: Picked): string {
   const q = new URLSearchParams();
   if (pick.project) q.set('project', pick.project);
@@ -22,8 +21,10 @@ export function jobsHref(pick: Picked): string {
   return s ? `/jobs?${s}` : '/jobs';
 }
 
-/** Which project's jobs show: all, one project's (a group's: its projects' too) or those of none. Picking one lets go of
- *  the tag, which that project's jobs may not have. */
+export const filterButton = 'inline-flex min-h-10 max-w-full min-w-0 items-center gap-1.5 rounded-lg border px-2 text-[13px] sm:px-2.5 leading-5 outline-none focus-visible:ring-2 focus-visible:ring-accent';
+const filterTone = (picked: boolean) => picked ? 'border-accent/50 bg-accent-soft text-fg' : 'border-line-2 bg-bg-1 text-fg-2 hover:bg-bg-2 hover:text-fg';
+
+/** Picking a project resets the tag so all of that project's jobs are visible. */
 function ProjectMenu({ counts, project }: { counts: ReturnType<typeof projectCounts>; project?: string }) {
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
@@ -43,16 +44,16 @@ function ProjectMenu({ counts, project }: { counts: ReturnType<typeof projectCou
       <button
         ref={btn}
         type="button"
-        aria-haspopup
+        aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         className={cx(
-          'flex h-8 max-w-48 min-w-0 shrink-0 items-center gap-1.5 rounded-[10px] border px-2.5 text-[13px] transition-colors outline-none focus-visible:ring-3 focus-visible:ring-accent/15 max-sm:h-9',
-          project ? 'border-accent/50 bg-accent-soft text-fg' : 'border-line-2 bg-bg-1 text-fg-2 hover:bg-bg-2 hover:text-fg',
+          filterButton,
+          filterTone(!!project),
           open && 'bg-bg-2',
         )}
       >
-        {picked !== undefined ? mark(project!, picked) : <Boxes size={14} aria-hidden className="shrink-0 text-fg-3" />}
+        {picked !== undefined ? mark(project!, picked) : <Boxes size={14} aria-hidden className="hidden shrink-0 text-fg-3 sm:block" />}
         {picked !== undefined ? (
           <span translate="no" className="min-w-0 truncate">
             {picked || '…'}
@@ -90,94 +91,89 @@ function ProjectMenu({ counts, project }: { counts: ReturnType<typeof projectCou
   );
 }
 
-export function Toolbar({
-  chips,
-  projects,
-  atWork,
-  tag,
-  untagged,
-  project,
-  query,
-  onQuery,
-  input,
-}: {
-  /** The tags of the project picked (of all, when none is). */
-  chips: ReturnType<typeof tagChips>;
-  /** The projects of all the jobs, whatever is picked. */
-  projects: ReturnType<typeof projectCounts>;
-  /** Running and queued in the project picked, whatever their tags. */
-  atWork: number;
-  tag?: string;
-  untagged?: boolean;
-  project?: string;
-  query: string;
-  onQuery: (q: string) => void;
-  input: RefObject<HTMLInputElement | null>;
-}) {
-  // A tag from the address that no job in the list has still shows, so it can be let go of.
-  const tags = tag && !chips.tags.some((t) => t.name === tag) ? [...chips.tags, { name: tag, atWork: 0, total: 0, lastAt: 0 }] : chips.tags;
-  const none = untagged && !tag;
-  const pickTag = (pick: Pick<JobFilter, 'tag' | 'untagged'>) => go(jobsHref({ ...pick, project }));
+function TagMenu({ tags, tag, untagged, project }: Picked & { tags: ReturnType<typeof tagChips> }) {
+  const [open, setOpen] = useState(false);
+  const btn = useRef<HTMLButtonElement>(null);
+  const listed = tag && !tags.tags.some((t) => t.name === tag) ? [...tags.tags, { name: tag, atWork: 0, total: 0, lastAt: 0 }] : tags.tags;
+  const pick = (next: Pick<JobFilter, 'tag' | 'untagged'>) => {
+    setOpen(false);
+    go(jobsHref({ ...next, project }));
+  };
   return (
-    <div className="flex min-w-0 flex-col-reverse gap-2 sm:flex-row sm:items-center sm:gap-3">
-      <div className="min-w-0 flex-1">
-        {/* With no tag anywhere there is nothing to choose between. */}
-        {(tags.length > 0 || none) && (
-          <ScrollRow show={tag ?? (none ? '·none' : '·all')}>
-            <Chip on={!tag && !none} onClick={() => pickTag({})} count={atWork}>
-              All
-            </Chip>
-            {tags.map((t) => (
-              <Chip key={t.name} on={tag === t.name} onClick={() => pickTag({ tag: t.name })} count={t.atWork}>
-                <TagDot tag={t.name} />
-                <span translate="no">{t.name}</span>
-              </Chip>
-            ))}
-            {(chips.untagged.total > 0 || none) && (
-              <Chip on={!!none} onClick={() => pickTag({ untagged: true })} count={chips.untagged.atWork}>
-                <TagDot tag={null} className={none ? '!border-bg' : undefined} />
-                <span>No tag</span>
-              </Chip>
-            )}
-          </ScrollRow>
+    <>
+      <button ref={btn} type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={cx(filterButton, filterTone(!!tag || !!untagged), open && 'bg-bg-2')}>
+        {tag ? <TagDot tag={tag} /> : <Tag size={14} aria-hidden className="hidden shrink-0 text-fg-3 sm:block" />}
+        <span className="min-w-0 truncate">
+          {tag ? <span translate="no">{tag}</span> : untagged ? <span>No tag</span> : <span>All tags</span>}
+        </span>
+        <ChevronDown size={14} aria-hidden className="shrink-0 text-fg-3" />
+      </button>
+      <Popover anchor={btn} open={open} onClose={() => setOpen(false)} align="end" width={230}>
+        <div data-i18n="jobs" className="contents">
+          <MenuItem icon={<Tag size={15} />} checked={!tag && !untagged} onClick={() => pick({})}>All tags</MenuItem>
+          {listed.length > 0 && <MenuSep />}
+          {listed.map(({ name }) => (
+            <MenuItem key={name} icon={<TagDot tag={name} />} checked={tag === name} onClick={() => pick({ tag: name })}>
+              <span translate="no">{name}</span>
+            </MenuItem>
+          ))}
+          {(tags.untagged.total > 0 || untagged) && <MenuItem icon={<TagDot tag={null} />} checked={!!untagged} onClick={() => pick({ untagged: true })}>No tag</MenuItem>}
+        </div>
+      </Popover>
+    </>
+  );
+}
+
+export function Toolbar({ tags, projects, tag, untagged, project, query, onQuery, status }: Picked & {
+  tags: ReturnType<typeof tagChips>;
+  projects: ReturnType<typeof projectCounts>;
+  query: string;
+  onQuery: (query: string) => void;
+  status?: ReactNode;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const hasProjects = projects.projects.length > 0 || !!project;
+  const hasTags = tags.tags.length > 0 || tags.untagged.total > 0 || !!tag || !!untagged;
+  return (
+    <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="relative min-w-0 flex-1">
+        <Search size={17} aria-hidden className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-3" />
+        <input
+          ref={input}
+          type="text"
+          value={query}
+          onChange={(e) => onQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Escape' || !query) return;
+            e.stopPropagation();
+            onQuery('');
+          }}
+          placeholder="Search jobs"
+          aria-label="Search jobs"
+          enterKeyHint="search"
+          className="h-11 w-full rounded-lg border border-line-2 bg-bg-1 pr-10 pl-10 text-[16px] text-fg outline-none placeholder:text-fg-3 focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/25 sm:text-[14px]"
+        />
+        {query && (
+          <button
+            type="button"
+            aria-label="Clear search"
+            onClick={() => {
+              onQuery('');
+              input.current?.focus();
+            }}
+            className="absolute inset-y-1 right-1 grid w-9 place-items-center rounded-md text-fg-3 outline-none hover:bg-bg-2 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <X size={16} aria-hidden />
+          </button>
         )}
       </div>
-      <div className="flex min-w-0 shrink-0 items-center gap-2">
-        {/* With no project anywhere there is nothing to choose between. */}
-        {(projects.projects.length > 0 || !!project) && <ProjectMenu counts={projects} project={project} />}
-        <div className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
-          <Search size={14} aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-fg-3" />
-          <input
-            ref={input}
-            type="text"
-            value={query}
-            onChange={(e) => onQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key !== 'Escape' || !query) return;
-              e.stopPropagation();
-              onQuery('');
-            }}
-            placeholder="Filter jobs"
-            aria-label="Filter jobs"
-            enterKeyHint="search"
-            className="h-8 w-full rounded-[10px] border border-line-2 bg-bg-1 pr-8 pl-8 text-[13px] text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent/60 focus:ring-3 focus:ring-accent/15 max-sm:h-9 max-sm:text-[16px]"
-          />
-          {query && (
-            <button
-              type="button"
-              aria-label="Clear the filter"
-              title="Clear the filter"
-              onClick={() => {
-                onQuery('');
-                input.current?.focus();
-              }}
-              className="absolute top-1/2 right-1 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-fg-3 hover:bg-bg-2 hover:text-fg"
-            >
-              <X size={13} />
-            </button>
-          )}
+      {(status || hasProjects || hasTags) && (
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:max-w-[56%] sm:justify-end">
+          {status}
+          {hasProjects && <ProjectMenu counts={projects} project={project} />}
+          {hasTags && <TagMenu tags={tags} tag={tag} untagged={untagged} project={project} />}
         </div>
-      </div>
+      )}
     </div>
   );
 }

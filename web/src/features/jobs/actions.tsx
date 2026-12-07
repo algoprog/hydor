@@ -20,14 +20,12 @@ export interface JobActions {
   /** The panel, the tags dialog and the question before Stop, while one is open: put them anywhere on the page. */
   overlays: ReactNode;
   confirm: ReturnType<typeof useConfirm>[0];
-  closePanel: () => void;
 }
 
 /**
- * `onShow`: where a job named in another row ("Waits for …", "Then: …") goes; by default its panel opens. `reload`: what
- * reads the list again after a change, besides the Jobs page's own list.
+ * `reload` reads the caller's list again after a change, besides the Jobs page's own list.
  */
-export function useJobActions(list: JobsList | null, now: number, o: { onShow?: (id: string) => void; reload?: () => void } = {}): JobActions {
+export function useJobActions(list: JobsList | null, now: number, o: { reload?: () => void } = {}): JobActions {
   const byId = useMemo(() => new Map([...(list?.running ?? []), ...(list?.queued ?? []), ...(list?.servers ?? []), ...(list?.ended ?? [])].map((j) => [j.id, j])), [list]);
   const [confirm, confirmNode] = useConfirm();
   // The job whose panel is open and the one whose tags are changed, as they stand now; each keeps the last seen if it
@@ -75,12 +73,10 @@ export function useJobActions(list: JobsList | null, now: number, o: { onShow?: 
   };
 
   const thenOf = (job: JobEntry) => waitedBy(job, list?.queued ?? []);
-  const show =
-    o.onShow ??
-    ((id: string) => {
-      const job = byId.get(id);
-      if (job) setShown(job);
-    });
+  const show = (id: string) => {
+    const job = byId.get(id);
+    if (job) setShown(job);
+  };
   const actions: RowActions = { onShow: show, onDetails: setShown, onTags: setTagging, onStop: (j) => void stop(j), onMove: (j, server) => void move(j, server), onRemove: (j) => void remove(j) };
 
   const overlays = (
@@ -104,5 +100,5 @@ export function useJobActions(list: JobsList | null, now: number, o: { onShow?: 
     </>
   );
 
-  return { actions, byId, thenOf, overlays, confirm, closePanel: () => setShown(null) };
+  return { actions, byId, thenOf, overlays, confirm };
 }
