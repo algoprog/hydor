@@ -851,7 +851,7 @@ export function portalRoutes(d: Deps) {
     const s = p.scope.kind === 'project' && sessionsIn(db, p.scope.space.id, 500).includes(key) ? d.sessions.summary(key) : null;
     if (!s || hidden(db, s)) throw new HttpError(404, 'This project has no such session');
     const tl = await d.sessions.timeline(key);
-    const all = tl.parser.items;
+    const all = tl.items;
     const from = Math.max(0, Math.min(Number((req.query as { from?: string }).from) || 0, all.length));
     const items: (TimelineItem & { n: number })[] = [];
     all.slice(from).forEach((it, i) => {

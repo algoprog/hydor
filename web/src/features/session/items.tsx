@@ -66,7 +66,7 @@ import { useTextareaSuggest } from '../suggest/useTextareaSuggest';
 /** `fork(at)`: start a new session from this one, up to the transcript entry `at` (Claude) or all of it. */
 export const SessionCtx = createContext<{ sessionKey?: string; cwd?: string; openChanges?: (path?: string) => void; fork?: (at?: string) => void }>({});
 
-const imageUrl = (key: string, at: number, n: number) => mu(`/api/sessions/${enc(key)}/image?at=${at}&n=${n}`);
+const imageUrl = (key: string, at: number, n: number, id: string) => mu(`/api/sessions/${enc(key)}/image?at=${at}&n=${n}&item=${enc(id)}`);
 
 /**
  * A message's images, read from its transcript line; a click opens them large. `sent`: its pictures as sent from
@@ -82,7 +82,7 @@ function MessageImages({ item, sent }: { item: Extract<TimelineItem, { kind: 'us
     let gone = false;
     const own = sent.urls.map((_, n) => {
       const img = new Image();
-      img.src = imageUrl(sessionKey, at, n);
+      img.src = imageUrl(sessionKey, at, n, item.id);
       return img.decode();
     });
     // Not there (yet): these stay.
@@ -90,9 +90,9 @@ function MessageImages({ item, sent }: { item: Extract<TimelineItem, { kind: 'us
     return () => {
       gone = true;
     };
-  }, [sent, at, sessionKey]);
+  }, [sent, at, sessionKey, item.id]);
   if (!item.images) return null;
-  const srcs = sent && !sent.done ? sent.urls : at != null && sessionKey ? Array.from({ length: item.images }, (_, n) => imageUrl(sessionKey, at, n)) : null;
+  const srcs = sent && !sent.done ? sent.urls : at != null && sessionKey ? Array.from({ length: item.images }, (_, n) => imageUrl(sessionKey, at, n, item.id)) : null;
   if (!srcs) return <div className="text-[12px] text-fg-3">{item.images} image{item.images > 1 ? 's' : ''} attached</div>;
   return (
     <div className="flex flex-wrap justify-end gap-1.5">
@@ -584,6 +584,7 @@ function QuestionCard({ t, sessionKey, numbered = false }: { t: Pick<ToolInfo, '
   const answered = qs.some((q) => answerFor(q));
   const open = !answered && qs.length > 0 && (t.status === 'running' || t.status === 'pending' || t.status === 'waiting');
   const client = useSessions((x) => (open ? x.byKey[sessionKey]?.external?.client : undefined));
+  const agent = useSessions((x) => (open ? x.byKey[sessionKey]?.agent : undefined));
   const liveStatus = useLive((x) => (open ? x.byKey[sessionKey]?.live?.status : undefined));
   const pending = useLive((x) => (open ? (x.byKey[sessionKey]?.live?.pendingApprovals ?? 0) : 0));
   const [picks, setPicks] = useState<Picks>({});
@@ -591,7 +592,7 @@ function QuestionCard({ t, sessionKey, numbered = false }: { t: Pick<ToolInfo, '
   const [confirm, confirmNode] = useConfirm();
   const here = !!liveStatus && liveStatus !== 'exited' && liveStatus !== 'error';
   // Open in another client: Claude Code can be moved here to answer; Codex can't.
-  const takeover = !!client && sessionKey.startsWith('claude:');
+  const takeover = !!client && agent === 'claude';
 
   // Nobody can answer in place any more (the agent stopped, or it waits in another client):
   // the answer goes in as the next message.
@@ -732,6 +733,8 @@ function splitIdeContext(text: string): { context: string; request: string } | n
 /** The conversation a session started with, carried over from another agent's session. */
 function HandoffCard({ h }: { h: HandoffInfo }) {
   const [open, setOpen] = useState(false);
+  const { sessionKey } = useContext(SessionCtx);
+  const inPlace = !!sessionKey && sessionKey === h.key;
   return (
     <div className="tl-item">
       <div className="rounded-2xl border border-line bg-bg-1 px-4 py-2.5">
@@ -739,17 +742,17 @@ function HandoffCard({ h }: { h: HandoffInfo }) {
           <AgentIcon agent={h.agent} name={h.acpName} size={14} />
           <span className="text-fg-2">
             Continued from {agentName(h.agent, h.acpName)}
-            {h.title && <span className="text-fg"> · {h.title}</span>}
+            {h.title && !inPlace && <span className="text-fg"> · {h.title}</span>}
           </span>
           <span className="flex-1" />
-          {h.key && (
+          {h.key && !inPlace && (
             <button onClick={() => openSession(h.key!)} className="text-accent hover:underline">
               Open that session
             </button>
           )}
         </div>
-        <button onClick={() => setOpen((o) => !o)} className="mt-1 text-[12px] text-fg-3 transition-colors hover:text-fg">
-          {open ? 'Hide' : 'Show'} the {h.messages} message{h.messages === 1 ? '' : 's'} carried over{h.omitted ? ` (${h.omitted} older left out)` : ''}
+        <button aria-expanded={open} onClick={() => setOpen((o) => !o)} className="mt-1 inline-flex items-center gap-1 text-[12px] text-fg-3 transition-colors hover:text-fg">
+          {inPlace ? <><ChevronRight size={13} className={open ? 'rotate-90' : ''} /> Context</> : <>{open ? 'Hide' : 'Show'} the {h.messages} message{h.messages === 1 ? '' : 's'} carried over{h.omitted ? ` (${h.omitted} older left out)` : ''}</>}
         </button>
         {open && <pre className="mt-2 max-h-[calc(50vh/var(--conv-zoom,1))] overflow-auto rounded-lg bg-bg px-3 py-2 font-mono text-[12px] whitespace-pre-wrap text-fg-2">{h.context}</pre>}
       </div>

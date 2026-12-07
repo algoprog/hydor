@@ -90,7 +90,7 @@ export function wire(system: string, messages: ChatMessage[], o: { m: AgentModel
       continue;
     }
     if (m.role === 'tool') {
-      if (o.textMode || !names.has(m.tool_call_id ?? '')) {
+      if (o.textMode || !names.has(m.tool_call_id ?? '') || !open.includes(id(m.tool_call_id ?? ''))) {
         push({ role: 'user', content: `<tool_response name="${names.get(m.tool_call_id ?? '') ?? 'tool'}">\n${typeof content === 'string' ? content : ''}\n</tool_response>` });
         continue;
       }

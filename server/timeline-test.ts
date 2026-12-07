@@ -13,6 +13,7 @@ import path from 'node:path';
 import { agentRoots, config } from './config.ts';
 import { ClaudeLive } from './agents/claude.ts';
 import type { ClaudeParser } from './history/claude.ts';
+import { imagesIn, readLineAt } from './retention.ts';
 import { Timeline } from './timeline.ts';
 
 if (!config.dataDir.startsWith('/tmp/') || !config.claudeProjectsDir.startsWith('/tmp/')) {
@@ -191,6 +192,150 @@ tl2.dispose();
   assert.equal(last.start, where('And the words too'));
   assert.equal((last.items[0] as { text: string }).text, 'And the words too');
   tl4.dispose();
+}
+
+// An item keeps its published ID when its transcript moves from active to closed, even after several switches.
+{
+  const old = path.join(tmp, 'old.jsonl');
+  const active = path.join(tmp, 'active.jsonl');
+  const newest = path.join(tmp, 'newest.jsonl');
+  fs.writeFileSync(old, transcript('old'));
+  fs.writeFileSync(active, transcript('active'));
+  const key = 'claude:old';
+  const first = new Timeline(key, 'claude', old);
+  await first.load(false);
+  const identities = (tl: Timeline) => tl.items.map(({ id, seq }) => ({ id, seq }));
+  const original = identities(first);
+  assert.ok(original.some(({ id }) => id === 'turn:u1'), 'the last Claude turn is closed');
+  first.dispose();
+
+  const oldPart = { key, agent: 'claude', path: old } as const;
+  const segmented = new Timeline(key, 'claude', active, [oldPart]);
+  try {
+    await segmented.load(true);
+    const items = segmented.items;
+    assert.deepEqual(identities(segmented).slice(0, original.length), original);
+    assert.deepEqual(items.map((i) => i.seq), items.map((_, i) => i));
+    assert.equal(new Set(items.map((i) => i.id)).size, items.length);
+    const before = original.length + 1;
+    assert.deepEqual(segmented.page(before, 2).items.map((i) => i.id), items.slice(before - 2, before).map((i) => i.id));
+    assert.equal(segmented.itemLocation('u1')?.path, old);
+    const activePrompt = items[original.length];
+    assert.equal(segmented.itemLocation(activePrompt.id)?.path, active);
+    assert.equal(segmented.itemLocation(activePrompt.id)?.originalId, 'u1');
+    assert.equal(segmented.activeItems, segmented.parser.items);
+    assert.deepEqual(segmented.activeItems.map(({ id, seq }) => ({ id, seq })), [{ id: 'u1', seq: 0 }, { id: 'toolu_1', seq: 1 }]);
+    assert.equal(segmented.activeItemId('u1'), activePrompt.id);
+    assert.equal(segmented.has('u1'), true);
+    assert.equal(segmented.has(activePrompt.id), false);
+
+    const changes: { seq: number; id: string }[] = [];
+    segmented.on('items', (dirty) => changes.push(...dirty));
+    fs.appendFileSync(active, JSON.stringify({ type: 'user', uuid: 'u3', message: { role: 'user', content: 'Next' } }) + '\n');
+    await segmented.readMore();
+    const nextItem = segmented.item('u3');
+    assert.ok(nextItem && nextItem.seq >= items.length, 'a unique ID stays native in a later part');
+    assert.ok(changes.some((item) => item.id === nextItem.id && item.seq === nextItem.seq));
+    segmented.finish();
+    const beforeSwitch = identities(segmented);
+    fs.writeFileSync(newest, transcript('newest'));
+    const switched = new Timeline(key, 'claude', newest, [oldPart, { key: 'claude:active', agent: 'claude', path: active }]);
+    try {
+      await switched.load(true);
+      assert.deepEqual(identities(switched).slice(0, beforeSwitch.length), beforeSwitch);
+      assert.equal(new Set(switched.items.map((i) => i.id)).size, switched.total);
+      assert.equal(switched.itemLocation(activePrompt.id)?.key, 'claude:active');
+      assert.equal(switched.itemLocation(activePrompt.id)?.originalId, 'u1');
+      assert.equal(switched.has('u3'), false, 'pruning consults only the active native parser');
+      assert.deepEqual(switched.userTexts(0), ['List the files']);
+    } finally {
+      switched.dispose();
+    }
+  } finally {
+    segmented.dispose();
+  }
+}
+
+// A relocated Claude part keeps its image byte offsets when followed by an ACP part.
+{
+  const snapshot = crypto.randomUUID();
+  const oldPath = path.join(account, '-home-u-proj', `${snapshot}.jsonl`);
+  const expectedPath = path.join(config.claudeProjectsDir, '-home-u-proj', `${snapshot}.jsonl`);
+  const activePath = path.join(tmp, 'mixed-acp.jsonl');
+  const jsonl = (...rows: object[]) => rows.map((row) => JSON.stringify(row) + '\n').join('');
+  const prior = transcript(snapshot) + jsonl({
+    type: 'user',
+    uuid: 'u0',
+    message: {
+      role: 'user',
+      content: [
+        { type: 'text', text: 'Earlier image' },
+        { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'aW1hZ2U=' } },
+      ],
+    },
+  });
+  fs.writeFileSync(oldPath, prior);
+  fs.writeFileSync(activePath, jsonl(
+    { t: 'prompt', text: 'ACP prompt' },
+    { t: 'update', u: { sessionUpdate: 'tool_call', toolCallId: 'toolu_1', kind: 'execute', status: 'pending' } },
+  ));
+  const mixed = new Timeline('acp:active', 'acp', activePath, [
+    { key: 'codex:missing', agent: 'codex', path: null },
+    { key: `claude:${snapshot}`, agent: 'claude', path: expectedPath },
+  ]);
+  try {
+    // A second request can call readMore while the older parts are loading.
+    const initial: { items: { seq: number; id: string }[]; loading: boolean }[] = [];
+    mixed.on('items', (items, loading) => initial.push({ items, loading }));
+    await Promise.all([mixed.load(true), mixed.readMore()]);
+    const image = mixed.itemLocation('u0');
+    assert.equal(image?.path, oldPath);
+    assert.equal(image.agent, 'claude');
+    assert.equal(image.active, false);
+    assert.ok(image.item.kind === 'user' && image.item.imageAt === Buffer.byteLength(transcript(snapshot)));
+    const line = await readLineAt(image.path, image.item.imageAt);
+    assert.equal(imagesIn(JSON.parse(line!))[0].data?.toString(), 'image');
+    const activePrompt = mixed.items.at(-2)!;
+    const activeTool = mixed.items.at(-1)!;
+    assert.equal(mixed.itemLocation(activePrompt.id)?.agent, 'acp');
+    assert.equal(mixed.itemLocation(activePrompt.id)?.active, true);
+    assert.equal(mixed.itemLocation(activePrompt.id)?.originalId, 'u0');
+    assert.deepEqual(initial.map(({ items, loading }) => ({ ids: items.map(({ id }) => id), loading })), [
+      { ids: [activePrompt.id, activeTool.id], loading: true },
+    ]);
+    assert.equal(fs.readFileSync(oldPath, 'utf8'), prior);
+
+    fs.appendFileSync(activePath, jsonl({ t: 'update', u: { sessionUpdate: 'tool_call_update', toolCallId: 'toolu_1', status: 'failed' } }));
+    await mixed.readMore();
+    const dirty = initial.at(-1);
+    assert.equal(dirty?.loading, false);
+    assert.deepEqual(dirty.items, [mixed.item(activeTool.id)]);
+    assert.equal(dirty.items[0].seq, activeTool.seq);
+    const activeResult = mixed.item(activeTool.id);
+    const olderResult = mixed.item('toolu_1');
+    assert.equal(activeResult?.kind === 'tool' && activeResult.tool.status, 'error');
+    assert.equal(olderResult?.kind === 'tool' && olderResult.tool.status, 'ok');
+
+    // Even a native ID that looks like a displayed alias can arrive later without displacing its owner.
+    const nextId = mixed.activeItemId(activePrompt.id);
+    assert.notEqual(nextId, activePrompt.id);
+    fs.appendFileSync(activePath, jsonl({ t: 'prompt', id: activePrompt.id, text: 'Another ACP prompt' }));
+    await mixed.readMore();
+    assert.equal(mixed.items.at(-1)?.id, nextId);
+    assert.equal(mixed.itemLocation(nextId)?.originalId, activePrompt.id);
+    assert.equal(mixed.item(activePrompt.id)?.seq, activePrompt.seq);
+
+    const closed = mixed.items.slice(0, activePrompt.seq);
+    fs.appendFileSync(oldPath, jsonl({ type: 'user', uuid: 'ignored', message: { role: 'user', content: 'Late append to old file' } }));
+    fs.truncateSync(activePath, 0);
+    await mixed.readMore();
+    assert.deepEqual(mixed.items, closed, 'rereading a truncated active file leaves the closed snapshot intact');
+    assert.equal(mixed.item(nextId), undefined);
+    assert.equal(mixed.has('u0'), false);
+    assert.equal(mixed.activeItemId('u0'), activePrompt.id);
+  } finally {
+    mixed.dispose();
+  }
 }
 
 fs.rmSync(tmp, { recursive: true, force: true });

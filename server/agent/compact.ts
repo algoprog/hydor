@@ -76,8 +76,10 @@ export function transcript(messages: ChatMessage[]): string {
 /** The request that writes the notes: from scratch, or as an update of the previous ones. */
 export function summaryRequest(head: ChatMessage[], previous: string | undefined, chars: number): ChatMessage[] {
   const t = transcript(head);
-  const cut = t.length > chars ? `[…the start is left out…]\n${t.slice(-chars)}` : t;
-  if (previous) return [{ role: 'system', content: UPDATE_PROMPT }, { role: 'user', content: `<notes>\n${previous}\n</notes>\n\n<since>\n${cut}\n</since>` }];
+  // Keep the original request as well as recent work when the source exceeds the budget.
+  const bounded = (text: string, limit: number) => text.length <= limit ? text : `${text.slice(0, Math.floor(limit / 2))}\n[…middle omitted…]\n${text.slice(-Math.ceil(limit / 2))}`;
+  const cut = bounded(t, previous ? Math.floor(chars / 2) : chars);
+  if (previous) return [{ role: 'system', content: UPDATE_PROMPT }, { role: 'user', content: `<notes>\n${bounded(previous, Math.floor(chars / 2))}\n</notes>\n\n<since>\n${cut}\n</since>` }];
   return [{ role: 'system', content: SUMMARY_PROMPT }, { role: 'user', content: cut }];
 }
 
@@ -113,4 +115,35 @@ export function checkpoint(summary: string, tail: ChatMessage[], pins: Pins): Ch
     { role: 'assistant', content: 'Got it, carrying on from the notes.' },
     ...tail,
   ];
+}
+
+/** Small, stable pointers to inherited records; never copy the handoff body into a summary. */
+export function handoffReferences(texts: string[], attached: string[]): string {
+  const refs: string[] = [];
+  for (const text of texts) {
+    for (const block of text.matchAll(/\[Inherited record pointers\]([\s\S]*?)\[\/Inherited record pointers\]/g)) {
+      for (const line of block[1].split('\n')) if (/^- (?:transcript|bundle|attachment): \//.test(line)) refs.push(line.slice(2));
+    }
+    for (const tag of text.matchAll(/<conversation-handoff\b([^>]*)>/g)) {
+      for (const attr of tag[1].matchAll(/\b(transcript|bundle)="([^"\r\n]+)"/g)) {
+        const value = attr[2].replace(/&lt;/g, '<').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+        if (value.startsWith('/')) refs.push(`${attr[1]}: ${value}`);
+      }
+    }
+  }
+  for (const file of attached) if (file.startsWith('/') && !/[\r\n]/.test(file)) refs.push(`attachment: ${file}`);
+  const unique = [...new Set(refs)];
+  const kept: string[] = [];
+  let size = 0;
+  for (const ref of unique) {
+    if (kept.length >= 12 || ref.length > 512 || size + ref.length > 2048) continue;
+    kept.push(ref);
+    size += ref.length;
+  }
+  return kept.length ? `\n\n[Inherited record pointers]\n${kept.map((ref) => `- ${ref}`).join('\n')}${kept.length < unique.length ? '\n- More attachments are retained in the session.' : ''}\n[/Inherited record pointers]` : '';
+}
+
+/** Remove an earlier pointer block before adding the current bounded one. */
+export function withoutHandoffReferences(text: string): string {
+  return text.replace(/\n*\[Inherited record pointers\][\s\S]*?\[\/Inherited record pointers\]/g, '');
 }

@@ -197,8 +197,7 @@ const summaries: Record<string, Partial<SessionSummary>> = {
 const saved: { title: string; markdown: string; sessionKey: string }[] = [];
 const fake = {
   summary: (k: string) => (summaries[k] as SessionSummary) ?? null,
-  timeline: async () => ({ parser: { items } }),
-  transcriptOf: () => transcript,
+  timeline: async () => ({ items, itemLocation: () => ({ path: transcript }) }),
 } as unknown as SessionManager;
 const deps: ExportDeps = {
   db,

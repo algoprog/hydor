@@ -1,5 +1,5 @@
 // Moving a conversation to another agent (Claude Code, Codex, Antigravity CLI, Grok Build, Custom, or any
-// other ACP agent): a new session on the other agent, in the same folder, whose first message carries a
+// other ACP agent): a new native transcript in the same Hydor session, whose first message carries a
 // budgeted selection of the conversation so far plus all retained artifacts and state from the prior
 // session (git branch/worktree/PR, files changed/presented/attached, saved Hydor pages, generated media,
 // agent-private plans/artifacts, show_html pages, subagents, screenshots, active runs/jobs, and a clean
@@ -105,6 +105,7 @@ export interface HandoffExtras {
   jobs?: { id: string; name: string; state: string }[];
   sessionNotes?: string[];
   priorContext?: string;
+  compacted?: { summary: string; items: TimelineItem[]; truncated?: boolean };
   canReadSession?: boolean;
 }
 
@@ -498,10 +499,13 @@ export function removeHandoffBundle(bundleId: string, dataDir = config.dataDir) 
 export function buildHandoff(from: SessionSummary, items: TimelineItem[], transcript: string | null, model?: string, extras?: HandoffExtras): string {
   const msgs: Msg[] = [];
   const changed = new Map<string, 'create' | 'edit' | 'delete'>();
-  for (const it of items) {
+  const compacted = extras?.compacted;
+  for (const it of compacted?.items ?? items) {
     if (it.kind === 'user' && (!it.meta || it.meta === 'queued') && it.text.trim()) msgs.push({ role: 'user', text: it.text, ts: it.ts });
     else if (it.kind === 'assistant' && it.text.trim()) msgs.push({ role: 'assistant', text: it.text, ts: it.ts });
-    else if (it.kind === 'tool' && it.tool.status !== 'error' && it.tool.status !== 'declined') {
+  }
+  for (const it of items) {
+    if (it.kind === 'tool' && it.tool.status !== 'error' && it.tool.status !== 'declined') {
       for (const f of (it.tool.files ?? []) as FileChange[]) {
         const prev = changed.get(f.path);
         if (f.op === 'delete') changed.set(f.path, 'delete');
@@ -517,7 +521,10 @@ export function buildHandoff(from: SessionSummary, items: TimelineItem[], transc
   let used = 0;
 
   let priorBlock = '';
-  if (extras?.priorContext?.trim()) {
+  if (compacted) {
+    priorBlock = `[Previous agent’s compacted context]\n${clip(compacted.summary.trim(), Math.floor(HANDOFF_BUDGET / 2))}${compacted.truncated ? '\n[Summary shortened. See the full conversation record.]' : ''}\n`;
+    used += priorBlock.length;
+  } else if (extras?.priorContext?.trim()) {
     priorBlock = `[Earlier carried-over context]\n${clip(extras.priorContext.trim(), Math.floor(HANDOFF_BUDGET / 3))}\n`;
     used += priorBlock.length;
   }
@@ -547,7 +554,7 @@ export function buildHandoff(from: SessionSummary, items: TimelineItem[], transc
   });
 
   const recordHint = extras?.conversationFile
-    ? `The full conversation record is saved at ${extras.conversationFile} (Markdown) if you need anything left out${extras.canReadSession ? `, and read_session with key "${from.key}" reads the original session` : ''}.`
+    ? `The full conversation record is saved at ${extras.conversationFile} (Markdown) if you need anything left out${extras.canReadSession ? `, and read_session with key "${from.key}" reads this session’s full conversation` : ''}.`
     : transcript
       ? `The whole conversation is in ${transcript} (JSON lines) if you need them.`
       : extras?.canReadSession
@@ -555,7 +562,7 @@ export function buildHandoff(from: SessionSummary, items: TimelineItem[], transc
         : '';
 
   const intro = [
-    `This conversation started in ${fromName(from)}${model ? ` (${model})` : ''} and continues here, in the same folder. Its messages so far, oldest first:`,
+    `The previous agent for this conversation was ${fromName(from)}${model ? ` (${model})` : ''}. It continues in the same folder. ${compacted ? 'The agent’s summary comes first, followed by messages since the compaction.' : 'Earlier messages are shown in chronological order.'}`,
     omitted ? `${omitted} messages were left out to keep this short.${recordHint ? ` ${recordHint}` : ''}` : extras?.conversationFile ? recordHint : '',
   ]
     .filter(Boolean)
@@ -690,7 +697,8 @@ export function buildHandoff(from: SessionSummary, items: TimelineItem[], transc
   const transcriptAttr = extras?.conversationFile ?? transcript;
   const bundleAttr = extras?.bundleDir ? ` bundle="${attr(extras.bundleDir)}"` : '';
   const head = `<conversation-handoff from="${from.agent}"${nameAttr} session="${attr(from.key)}" title="${attr(from.title)}" messages="${order.length}" omitted="${omitted}"${transcriptAttr ? ` transcript="${attr(transcriptAttr)}"` : ''}${bundleAttr}>`;
-  return `${head}\n${intro}\n\n${parts.join('\n')}${tail}\n</conversation-handoff>\n\n`;
+  const body = `${intro}\n\n${parts.join('\n')}${tail}`.replace(/<\/conversation-handoff>/g, '&lt;/conversation-handoff>');
+  return `${head}\n${body}\n</conversation-handoff>\n\n`;
 }
 
 /** Splits a first message into the carried-over context and the request that follows it. */

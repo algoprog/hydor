@@ -17,8 +17,12 @@ if (built.status !== 0) throw new Error(`Agent build failed: ${(built.stderr || 
 const state = path.join(root, 'state');
 fs.mkdirSync(state);
 const id = 'compacttest';
-const old = 'BEFORE-COMPACTION ' + 'context '.repeat(3000);
+const handoff = `<conversation-handoff from="claude" transcript="/tmp/full-record.md" bundle="/tmp/bundle">GOAL preserve requested details ${'large inherited history '.repeat(3000)}</conversation-handoff>`;
+const old = 'BEFORE-COMPACTION ' + handoff + ' context '.repeat(3000);
 fs.writeFileSync(path.join(state, `${id}.json`), JSON.stringify({ id, cwd: root, mode: 'ask', model: 'mock', messages: [{ role: 'user', content: old }, { role: 'assistant', content: 'Prior result.' }], allow: [], textTools: [], mcpDefs: [] }));
+let failSummary = false;
+let summaryCalls = 0;
+const requests: any[] = [];
 const events: { event: string; summary?: string; before: string }[] = [];
 const server = http.createServer(async (req, res) => {
   let body = '';
@@ -30,8 +34,12 @@ const server = http.createServer(async (req, res) => {
     res.end(JSON.stringify({ status: 'saved' }));
   } else if (req.url === '/chat/completions') {
     const request = JSON.parse(body);
+    requests.push(request);
     const prompt = String(request.messages?.[0]?.content ?? '');
-    const text = /Below (?:are notes|is the earlier part)/.test(prompt) ? 'GOAL: Complete the wiki work.\nDONE: Prior result.\nNEXT: Continue.' : 'Finished.';
+    const summarizing = /Below (?:are notes|is the earlier part)/.test(prompt);
+    if (summarizing) summaryCalls++;
+    if (summarizing && failSummary) { res.writeHead(200, { 'content-type': 'text/event-stream' }); res.end('data: [DONE]\n\n'); return; }
+    const text = summarizing ? 'GOAL: Complete the wiki work and preserve requested details.\nDONE: Prior result.\nNEXT: Continue.' : 'Finished.';
     res.writeHead(200, { 'content-type': 'text/event-stream' });
     res.end(`data: ${JSON.stringify({ choices: [{ delta: { content: text }, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`);
   } else {
@@ -86,9 +94,40 @@ try {
   assert.ok(pre && post, `Expected pre and post: ${JSON.stringify(events.map((e) => e.event))}`);
   assert.ok(events.indexOf(pre) < events.indexOf(post));
   assert.match(pre.before, /BEFORE-COMPACTION/);
-  assert.doesNotMatch(post.before, /BEFORE-COMPACTION/);
+  assert.match(post.before, /BEFORE-COMPACTION/, 'full history survives compaction');
   assert.match(pre.summary ?? '', /Complete the wiki work/);
   assert.match(post.before, /Complete the wiki work/);
+  const saved = JSON.parse(fs.readFileSync(path.join(state, `${id}.json`), 'utf8'));
+  assert.match(saved.history[0].content, /BEFORE-COMPACTION/);
+  assert.doesNotMatch(JSON.stringify(saved.messages), /BEFORE-COMPACTION/);
+  assert.match(saved.compactSummary.summary, /Complete the wiki work/);
+  assert.match(saved.compactSummary.summary, /preserve requested details/);
+  assert.match(saved.compactSummary.summary, /transcript: \/tmp\/full-record.md/);
+  assert.match(saved.compactSummary.summary, /bundle: \/tmp\/bundle/);
+  assert.ok(saved.compactSummary.summary.length < 3000, 'a long inherited handoff is not copied into the model summary');
+  assert.doesNotMatch(saved.compactSummary.summary, /large inherited history/);
+  const summaryInput = requests.find((request) => /Below (?:are notes|is the earlier part)/.test(String(request.messages?.[0]?.content ?? '')));
+  assert.match(summaryInput.messages[1].content, /GOAL preserve requested details/, 'the original request reaches the summarizer');
+  assert.ok(summaryInput.messages[1].content.length < 11000, 'the summary request is bounded');
+  const actual = requests.find((request) => !/Below (?:are notes|is the earlier part)/.test(String(request.messages?.[0]?.content ?? '')));
+  assert.doesNotMatch(JSON.stringify(actual.messages), /BEFORE-COMPACTION/);
+  // A new process reloads the saved compacted context.
+  const restarted = agent(false);
+  children.push(restarted.child);
+  await turn(restarted, id);
+  const resumed = JSON.parse(fs.readFileSync(path.join(state, `${id}.json`), 'utf8'));
+  assert.match(resumed.history[0].content, /BEFORE-COMPACTION/);
+  assert.match(resumed.compactSummary.summary, /Complete the wiki work/);
+  assert.match(resumed.compactSummary.summary, /preserve requested details/);
+  assert.match(resumed.compactSummary.summary, /transcript: \/tmp\/full-record.md/);
+  const big = await restarted.request('session/prompt', { sessionId: id, prompt: [{ type: 'text', text: 'More context '.repeat(3000) }] });
+  assert.ok(!big.error, JSON.stringify(big.error));
+  const again = await restarted.request('session/prompt', { sessionId: id, prompt: [{ type: 'text', text: 'Continue again.' }] });
+  assert.ok(!again.error, JSON.stringify(again.error));
+  const twice = JSON.parse(fs.readFileSync(path.join(state, `${id}.json`), 'utf8'));
+  assert.match(twice.compactSummary.summary, /transcript: \/tmp\/full-record.md/);
+  assert.equal((twice.compactSummary.summary.match(/\[Inherited record pointers\]/g) ?? []).length, 1);
+  assert.ok(twice.compactSummary.summary.length < 3000);
   assert.deepEqual([...new Set(events.map((e) => e.event))].sort(), ['PostCompact', 'PreCompact'], 'no start, tool-count or end-of-turn events');
   // Wiki memory off for the session (the app set nothing): the agent makes no calls at all.
   events.length = 0;
@@ -97,7 +136,34 @@ try {
   children.push(off.child);
   await turn(off, 'compactoff');
   assert.deepEqual(events, [], 'no local calls while wiki memory is off');
-  assert.doesNotMatch(fs.readFileSync(path.join(state, 'compactoff.json'), 'utf8'), /BEFORE-COMPACTION/, 'the conversation was still compacted');
+  assert.match(fs.readFileSync(path.join(state, 'compactoff.json'), 'utf8'), /BEFORE-COMPACTION/, 'full history survives without wiki');
+  // A handoff in the very first prompt also has to fit before the model's first tool step.
+  fs.writeFileSync(path.join(state, 'first.json'), JSON.stringify({ id: 'first', cwd: root, mode: 'ask', model: 'mock', messages: [], allow: [], textTools: [], mcpDefs: [] }));
+  const first = agent(false);
+  children.push(first.child);
+  assert.ok(!(await first.request('session/load', { sessionId: 'first', cwd: root, mcpServers: [] })).error);
+  const firstResult = await first.request('session/prompt', { sessionId: 'first', prompt: [{ type: 'text', text: `${handoff}\nContinue the task.` }] });
+  assert.ok(!firstResult.error, JSON.stringify(firstResult.error));
+  const firstState = JSON.parse(fs.readFileSync(path.join(state, 'first.json'), 'utf8'));
+  assert.match(firstState.history[0].content, /large inherited history/);
+  assert.doesNotMatch(JSON.stringify(firstState.messages), /large inherited history/);
+  assert.match(firstState.compactSummary.summary, /preserve requested details/);
+  assert.match(firstState.compactSummary.summary, /transcript: \/tmp\/full-record.md/);
+  // Empty summary responses are bounded and never replace the conversation with a placeholder.
+  seed('failure');
+  failSummary = true;
+  summaryCalls = 0;
+  const failing = agent(false);
+  children.push(failing.child);
+  const loaded = await failing.request('session/load', { sessionId: 'failure', cwd: root, mcpServers: [] });
+  assert.ok(!loaded.error);
+  const failed = await failing.request('session/prompt', { sessionId: 'failure', prompt: [{ type: 'text', text: 'Continue.' }] });
+  assert.ok(failed.error, 'failed compaction reports an error');
+  assert.equal(summaryCalls, 2, 'summary attempts are bounded');
+  const intact = JSON.parse(fs.readFileSync(path.join(state, 'failure.json'), 'utf8'));
+  assert.match(intact.messages[0].content, /BEFORE-COMPACTION/);
+  assert.match(intact.history[0].content, /BEFORE-COMPACTION/);
+  assert.equal(intact.compactSummary, undefined);
   process.stdout.write('Custom agent compaction order test passed\n');
 } finally {
   for (const child of children) { child.stdin!.end(); child.kill(); }

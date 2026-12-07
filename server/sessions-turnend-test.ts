@@ -37,6 +37,7 @@ function manager(file: string, state: { status: string; backgroundTasks?: unknow
     timelines: new Map(),
     lives: new Map(state ? [[KEY, { adapter: { state, exited: false, prune: () => {} } }]] : []),
     external: { get: () => null },
+    agentParts: () => [],
     transcriptFor: () => file,
     programRunning: () => null,
     dateTasks: () => false,

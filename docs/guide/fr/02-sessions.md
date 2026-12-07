@@ -427,10 +427,10 @@ La conversation continue dans une copie qui s’arrête juste avant ce message e
 Confiez la conversation à un autre agent et poursuivez avec lui :
 
 1. Ouvrez **Options** → **Modèle** sous la zone de message, choisissez l’onglet d’un autre programme (ou cherchez parmi tous) et sélectionnez un modèle — ou ouvrez le menu de la session (⋯) → **Continuer dans** et choisissez **Claude Code**, **Codex**, **Custom**, **Antigravity CLI**, **Grok Build** ou un autre agent ajouté.
-2. Une note au-dessus de la zone de message indique que votre prochain message sera envoyé là ; les choix de modèle, d’effort et d’autorisations s’appliquent désormais au nouvel agent. La nouvelle session démarre avec le mode affiché sous **Options → Autorisations** avant l’envoi, y compris la valeur par défaut affichée du nouveau programme si vous n’avez choisi aucun mode. Un choix explicite prend priorité ; par exemple, Codex conserve **Accès complet** si c’est ce qu’affiche l’option. Appuyez sur × (« Rester ici ») ou choisissez un modèle de cette session pour annuler.
+2. Une note au-dessus de la zone de message indique que votre prochain message sera envoyé là ; les choix de modèle, d’effort et d’autorisations s’appliquent désormais au nouvel agent. L’agent démarre avec le mode affiché sous **Options → Autorisations** avant l’envoi, y compris la valeur par défaut affichée du nouveau programme si vous n’avez choisi aucun mode. Un choix explicite prend priorité ; par exemple, Codex conserve **Accès complet** si c’est ce qu’affiche l’option. Appuyez sur × (« Rester ici ») ou choisissez un modèle de cette session pour annuler.
 3. Écrivez un message, ou envoyez simplement pour continuer.
 
-Une nouvelle session s’ouvre dans le même dossier, avec la conversation jusque-là : votre première demande, puis les messages les plus récents qui tiennent dans environ 15 000 tokens (y compris lors de transferts en chaîne), la branche Git, le worktree, les commits, les modifications non validées et la pull request, les fichiers modifiés, remis, exportés ou joints, les pages et documents enregistrés, les médias générés, les plans et artefacts, les captures d’écran, les notes de session, les sous-agents Hydor et les exécutions ou tâches actives, tout en conservant le projet, le dossier latéral, l’assistant, le réglage de mémoire, les consignes, le plafond de dépenses et la page ouverte de la session. Une copie lisible de toute la conversation ainsi que des plans internes de l’agent ou des pages HTML est conservée pour le nouvel agent afin qu’il puisse tout lire librement, même si la session précédente est supprimée par la suite. Son premier message affiche « Poursuivie depuis … », avec **Ouvrir cette session** et un bouton qui montre les messages repris ; l’ancienne session affiche « Cette conversation s’est poursuivie dans … » avec **Ouvrir**. Cela fonctionne entre n’importe lesquels de vos agents (sauf les sessions confidentielles et limitées au navigateur).
+La conversation reste dans la même session et à la même URL, avec les échanges précédents visibles. Le dossier, le projet, le worktree, les fichiers, les pages enregistrées et les autres artefacts sont conservés. Le nouvel agent reçoit la compaction native de l’agent précédent si elle est disponible, sinon le contexte récent, ainsi qu’une référence à la transcription complète. Cela fonctionne sauf dans les sessions confidentielles ou limitées au navigateur. Une bifurcation crée toujours une session distincte.
 
 ## Compacter la conversation
 
@@ -574,6 +574,7 @@ Le bouton ⋯ en haut à droite d’une session ouvre son menu. Certains éléme
 
 ## Demander à un agent
 
+- "Poursuivez cette conversation dans Codex au sein de la même session."
 - « Démarre une session Claude Code dans ~/code/blog dans un nouveau worktree qui ajoute un flux RSS, avec un plafond de dépenses de 5 $. »
 - « Quelles sessions se sont terminées depuis ce matin ? Règle celles qui sont terminées et archive celles de la semaine dernière. »
 - « Pourquoi cette session indique-t-elle Échec, et que dois-je envoyer pour réessayer ? »

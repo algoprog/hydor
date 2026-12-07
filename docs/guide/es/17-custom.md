@@ -149,6 +149,8 @@ Para cambiar cuántas rondas recibe un objetivo nuevo, abre [Configuración → 
 
 ## Conversaciones largas y salidas largas
 
+Custom compacta el contexto automáticamente y conserva el historial completo de la conversación.
+
 Cada modelo solo puede leer una cantidad limitada a la vez (su contexto). Custom mantiene cada conversación dentro de ese límite por sí mismo, así que no hay botón Compactar para las sesiones de Custom:
 
 1. Cuando la conversación se acerca al límite (dejando espacio para la respuesta), Custom primero borra la salida antigua de las herramientas. La sesión anota: “Cleared old tool output to keep within the model's context.”

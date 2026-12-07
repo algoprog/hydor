@@ -62,7 +62,8 @@ function onCall(d: Deps, key: string, c: ModelCall) {
     t = { turn, base: t ? Math.max(indexed, turnTotal(t)) : indexed, calls: new Map() };
     turns.set(key, t);
   }
-  t.calls.set(c.id, callCost(d.db, key.split(':')[0] as SessionSummary['agent'], c.model, c) ?? 0);
+  const agent = d.sessions.lives.get(key)?.agent ?? key.split(':')[0] as SessionSummary['agent'];
+  t.calls.set(c.id, callCost(d.db, agent, c.model, c) ?? 0);
   if (c.model?.startsWith('openrouter/') && capOf(d.db, key) == null) tell(d, budgetState(d.db, key, (x) => titleOf(d, x)));
   void checkBudget(d, key).catch(() => {});
 }

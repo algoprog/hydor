@@ -511,7 +511,7 @@ function InfoPanel({ s }: { s: SessionSummary }) {
           {(lv?.effort ?? s.prefs?.effort) && <span className="text-fg-3"> · {lv?.effort ?? s.prefs?.effort} effort</span>}
         </InfoRow>
         {ctx != null && <InfoRow label="Context">{ctx}% of {compact(lv!.contextWindow)} tokens</InfoRow>}
-        <WikiCheckpoint sessionKey={s.key} />
+        <WikiCheckpoint sessionKey={s.key} codex={s.agent === 'codex'} />
         <InfoRow label="Started">{s.createdAt ? new Date(s.createdAt).toLocaleString(LOCALE) : '—'}</InfoRow>
         <InfoRow label="Last active">{ago(s.updatedAt) || '—'}</InfoRow>
         <InfoRow label="Activity">

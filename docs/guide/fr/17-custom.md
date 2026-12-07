@@ -149,6 +149,8 @@ Pour changer le nombre de tours d’un nouvel objectif, ouvrez [Paramètres → 
 
 ## Longues conversations et longues sorties
 
+Custom compacte automatiquement le contexte et conserve tout l’historique de la conversation.
+
 Chaque modèle ne peut lire qu’une quantité limitée à la fois (son contexte). Custom garde lui-même chaque conversation dans cette limite : il n’y a donc pas de bouton Compacter pour les sessions Custom :
 
 1. Quand la conversation approche de la limite (en gardant de la place pour la réponse), Custom commence par effacer les anciennes sorties d’outils. La session note : « Cleared old tool output to keep within the model’s context. »

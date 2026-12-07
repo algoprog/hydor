@@ -85,7 +85,7 @@ const deps = {
   db,
   sessions: {
     summary: (k: string) => summaries.get(k) ?? null,
-    timeline: async (k: string) => ({ parser: { items: timelines.get(k) ?? [] } }),
+    timeline: async (k: string) => ({ items: timelines.get(k) ?? [] }),
     emit: (e: string, n: unknown) => e === 'notify' && notices.push(n),
     deliverOrQueue: async () => {},
   },

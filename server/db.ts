@@ -64,6 +64,16 @@ create index if not exists sessions_path on sessions(path);
 -- A session's program subagents (Claude Code's, Codex's own), counted and listed by their lead.
 create index if not exists sessions_parent on sessions(parent_key) where parent_key is not null;
 
+-- Native transcripts of agents that ran in one Hydor conversation, in the order they took over.
+create table if not exists session_agent_parts (
+  key text primary key,
+  session_key text not null,
+  position integer not null,
+  path text,
+  bundle text,
+  unique(session_key, position)
+);
+
 create table if not exists app_sessions (
   key text primary key,
   agent text,

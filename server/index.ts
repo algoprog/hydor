@@ -643,7 +643,7 @@ app.post('/api/sessions/:key/rewind', async (req) => {
 const K = (req: FastifyRequest) => {
   const key = decodeURIComponent((req.params as { key: string }).key);
   if (!/^(claude|codex|acp):[A-Za-z0-9._-]{4,80}$/.test(key)) throw new HttpError(400, 'Bad session key');
-  return key;
+  return sessions.conversationKey(key);
 };
 /** The signed-in account needs at least `level` on the session (admins always do); `spend`: and budget left for what costs money. */
 const access = (req: FastifyRequest, level: 'view' | 'edit' | 'manage', spend = false) => {
@@ -686,7 +686,7 @@ app.post('/api/sessions/:key/seen', async (req) => {
   return { ok: true };
 });
 
-/** Carries the conversation to a new session on another agent: Claude Code, Codex, Custom, Antigravity CLI, Grok Build, or any configured ACP agent (see server/handoff.ts). */
+/** Changes the agent of this conversation, keeping its Hydor session key. */
 app.post('/api/sessions/:key/handoff', async (req) => {
   access(req, 'manage');
   adminOnly(req, 'hand a session over to another agent');
@@ -707,7 +707,6 @@ app.post('/api/sessions/:key/handoff', async (req) => {
     mode: b.mode || undefined,
     person: !isInternal(req),
   });
-  copyAsked(db, fromKey, key);
   if (!isInternal(req)) noteAsked(db, key, b.text);
   return { key };
 });
@@ -754,7 +753,7 @@ app.get('/api/sessions/:key/find', async (req) => {
   if (q.length < 2) return { matches: [] };
   const tl = await sessions.timeline(K(req));
   const matches: { seq: number; kind: string; snippet: string }[] = [];
-  for (const it of tl.parser.items) {
+  for (const it of tl.items) {
     if ((it.kind !== 'user' && it.kind !== 'assistant') || (it.kind === 'user' && it.meta === 'note')) continue;
     const text = it.text;
     const at = text.toLowerCase().indexOf(q);
@@ -775,7 +774,8 @@ app.get('/api/sessions/:key/image', async (req, reply) => {
   const q = req.query as Record<string, string>;
   const at = Number(q.at);
   const n = Number(q.n ?? 0);
-  const file = sessions.transcriptOf(K(req));
+  const key = K(req);
+  const file = q.item ? await sessions.itemTranscript(key, q.item, at) : sessions.transcriptOf(key);
   if (!file || !Number.isInteger(at) || at < 0 || !Number.isInteger(n) || n < 0) throw new HttpError(400, 'Bad image request');
   const line = await readLineAt(file, at).catch(() => null);
   let img: FoundImage | undefined;
@@ -803,7 +803,7 @@ app.get('/api/sessions/:key/changes', async (req) => {
   access(req, 'view');
   const tl = await sessions.timeline(K(req));
   const byPath = new Map<string, { path: string; added: number; removed: number; edits: { itemId: string; ts?: number; change: FileChange }[] }>();
-  for (const it of tl.parser.items) {
+  for (const it of tl.items) {
     if (it.kind !== 'tool' || !it.tool.files || it.tool.status === 'error' || it.tool.status === 'declined') continue;
     for (const f of it.tool.files) {
       const e = byPath.get(f.path) ?? { path: f.path, added: 0, removed: 0, edits: [] };
@@ -869,7 +869,7 @@ app.get('/api/sessions/:key/commands', async (req) => {
   access(req, 'view');
   const tl = await sessions.timeline(K(req));
   const out: TimelineItem[] = [];
-  for (const it of tl.parser.items) if (it.kind === 'tool' && it.tool.category === 'command') out.push(previewItem(it) as ToolItem);
+  for (const it of tl.items) if (it.kind === 'tool' && it.tool.category === 'command') out.push(previewItem(it) as ToolItem);
   return { commands: out };
 });
 
@@ -1037,7 +1037,8 @@ app.post('/api/sessions/:key/account', async (req) => {
   const id = String((req.body as { account?: unknown } | undefined)?.account || OWN_ACCOUNT);
   const key = K(req);
   const acct = sessions.acpAccountAgentOf(key);
-  const agent = key.startsWith('codex:') ? 'codex' : key.startsWith('claude:') ? 'claude' : acct === 'grok' ? 'grok' : null;
+  const program = sessions.summary(key)?.agent;
+  const agent = program === 'codex' || program === 'claude' ? program : acct === 'grok' ? 'grok' : null;
   if (!agent) throw new HttpError(400, 'Only a Claude Code, Codex or Grok Build session runs as an account');
   if (id !== OWN_ACCOUNT && accountById(db, id)?.agent !== agent) throw new HttpError(404, `No such ${ACCOUNT_AGENT_NAMES[agent]} account`);
   await sessions.pickAccount(key, id);
@@ -2556,9 +2557,9 @@ app.get('/guest-api/:token', async (req, reply) => {
   const s = sessions.summary(key);
   if (!s) return reply.code(404).send({ error: 'The session is gone' });
   const tl = await sessions.timeline(key);
-  const from = Math.max(0, Math.min(Number(q.from) || 0, tl.parser.items.length));
+  const from = Math.max(0, Math.min(Number(q.from) || 0, tl.items.length));
   // Each with its place in the whole timeline (`pos`): the page asks again from a place, and thinking is left out here.
-  const items = tl.parser.items
+  const items = tl.items
     .slice(from)
     .map((it, i) => {
       const g = guestItem(previewItem(it));
@@ -2566,7 +2567,7 @@ app.get('/guest-api/:token', async (req, reply) => {
     })
     .filter(Boolean);
   reply.header('Cache-Control', 'no-store').header('X-Robots-Tag', 'noindex');
-  return { title: s.title, agent: s.agent, acpName: s.acpName, status: s.live?.status ?? 'idle', from, total: tl.parser.items.length, items };
+  return { title: s.title, agent: s.agent, acpName: s.acpName, status: s.live?.status ?? 'idle', from, total: tl.items.length, items };
 });
 
 // ---- MCP: other agents, and the pages sessions show -------------------------------------------

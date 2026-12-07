@@ -149,6 +149,8 @@ Um zu ändern, wie viele Runden ein neues Ziel bekommt, öffne [Einstellungen �
 
 ## Lange Unterhaltungen und lange Ausgaben
 
+Custom komprimiert den Kontext automatisch und bewahrt die vollständige Unterhaltung auf.
+
 Jedes Modell kann nur eine begrenzte Menge auf einmal lesen (seinen Kontext). Custom hält jede Unterhaltung von selbst darin, deshalb gibt es für Custom-Sitzungen keine Schaltfläche „Verdichten“:
 
 1. Wenn die Unterhaltung nahe an die Grenze kommt (mit Platz für die Antwort), löscht Custom zuerst alte Werkzeugausgaben. Die Sitzung vermerkt: „Cleared old tool output to keep within the model's context.“

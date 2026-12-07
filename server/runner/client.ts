@@ -18,8 +18,10 @@ export interface RunSpec {
 export interface RunMeta {
   runId: string;
   agent: Agent;
-  /** Session key; for a new Codex thread it is filled in once the thread id is known. */
+  /** Hydor session key; for a new Codex conversation it is filled in once the thread id is known. */
   key?: string;
+  /** Native transcript key when this process belongs to an in-place agent switch. */
+  nativeKey?: string;
   createdAt: number;
   cwd: string;
   opts: Record<string, unknown>;

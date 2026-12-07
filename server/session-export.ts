@@ -231,11 +231,12 @@ export const fileNameOf = (title: string, ext: string) =>
   }.${ext}`;
 
 /** The pictures of your messages, kept as the app's own pictures (`keep` stores one and gives its address). */
-async function messagePictures(items: TimelineItem[], transcript: string | null, keep: (data: Buffer) => string | null): Promise<Map<string, string[]>> {
+async function messagePictures(items: TimelineItem[], transcriptOf: (id: string) => string | null, keep: (data: Buffer) => string | null): Promise<Map<string, string[]>> {
   const out = new Map<string, string[]>();
-  if (!transcript) return out;
   for (const it of items) {
     if (it.kind !== 'user' || !it.images || it.imageAt === undefined) continue;
+    const transcript = transcriptOf(it.id);
+    if (!transcript) continue;
     try {
       const line = await readLineAt(transcript, it.imageAt);
       const found = line ? imagesIn(JSON.parse(line)) : [];
@@ -260,10 +261,10 @@ async function exportOf(d: ExportDeps, key: string, forDoc: boolean) {
   const s = d.sessions.summary(key);
   if (!s) throw new HttpError(404, 'Session not found');
   const tl = await d.sessions.timeline(key);
-  const items = tl.parser.items;
+  const items = tl.items;
   const closed = isConfidential(s.extra);
   const head: ExportHead = { title: s.title || s.firstPrompt || 'Conversation', agent: agentName(s.agent, s.acpAgent, s.acpName), createdAt: s.createdAt, cwd: s.cwd };
-  const pictures = forDoc ? await messagePictures(items, d.sessions.transcriptOf(key), d.keepPicture) : undefined;
+  const pictures = forDoc ? await messagePictures(items, (id) => tl.itemLocation(id)?.path ?? null, d.keepPicture) : undefined;
   const markdown = sessionMarkdown(head, items, { pictures, showFiles: forDoc, noWebPictures: forDoc && closed, timeZone: userTimezone(d.db), home: os.homedir() });
   return { s, head, markdown };
 }

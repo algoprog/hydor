@@ -12,7 +12,6 @@ import { enc, lostOnTheWay, post } from '../../lib/api';
 import { warmMemory } from '../../lib/starting';
 import { chatContext } from '../suggest/chat';
 import { useTextareaSuggest } from '../suggest/useTextareaSuggest';
-import { openSession } from '../../lib/nav';
 import { LOCALE } from '../../i18n/locale';
 import { stopOverridden, toast, toastError, useApp, useLive, useTimeline } from '../../lib/store';
 import { AgentIcon, agentName } from '../../components/AgentIcon';
@@ -224,7 +223,7 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
   const [atts, setAtts] = useState<Attachment[]>(() => draftFiles(key));
   const [busy, setBusy] = useState(false);
   const [cfg, setCfg] = useState<{ model?: string | null; effort?: string | null; mode?: string | null }>({});
-  // "Continue in Codex" (or Claude Code, or Custom Agent) was picked: the next message continues the conversation there, in a new session.
+  // The next message goes to the selected agent in this conversation.
   const [move, setMove] = useState<{ agent: Agent; acp?: string; model: string | null; effort?: string | null; mode?: string | null } | null>(null);
   const moveCat = useCatalog(move?.agent ?? s.agent, move ? move.acp : s.acpAgent);
   const moveOptions = move && handoffOptions(move, moveCat);
@@ -298,6 +297,11 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
     setMove(null);
     setAtts(draftFiles(key));
   }, [key]);
+
+  useEffect(() => {
+    setCfg({});
+    setMove((target) => target && sameProgram(target, { agent: s.agent, acp: s.acpAgent }) ? null : target);
+  }, [s.agent, s.acpAgent]);
 
   useEffect(() => {
     keepDraftText(key, text);
@@ -490,19 +494,17 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
 
   sendRef.current = send;
 
-  /** Continues the conversation in a new session of the other agent, which opens. */
+  /** Continues the conversation with the other agent. */
   const handOff = async (t: string) => {
     if (!moveOptions || busy) return;
     setBusy(true);
     try {
-      const r = await post<{ key: string }>(`/api/sessions/${enc(key)}/handoff`, { ...moveOptions, text: t, ...attachmentPayload(atts) });
-      // The new session opens at once, before this box could empty its draft.
+      await post<{ key: string }>(`/api/sessions/${enc(key)}/handoff`, { ...moveOptions, text: t, ...attachmentPayload(atts) });
       clearDraft(key);
       setText('');
       releaseAttachments(atts);
       setAtts([]);
       setMove(null);
-      openSession(r.key);
     } catch (e) {
       toastError(e);
     } finally {

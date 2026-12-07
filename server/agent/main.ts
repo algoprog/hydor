@@ -12,7 +12,7 @@ import readline from 'node:readline';
 import { toolAllowed } from '../../shared/assistants.ts';
 import { isSubscription, type AgentModel, type ContextPart } from '../../shared/types.ts';
 import { PUBLIC_RUN_ENV, publicRunOf, publicRunPrompt } from '../apps/publicRun.ts';
-import { checkpoint, estimate, NOTES_START, pinned, prune, summaryRequest, tailStart, type Pins } from './compact.ts';
+import { checkpoint, estimate, handoffReferences, NOTES_START, pinned, prune, summaryRequest, tailStart, withoutHandoffReferences, type Pins } from './compact.ts';
 import { acceptedEfforts } from '../../shared/efforts.ts';
 import { callId, familyOf, requestOptions } from './families.ts';
 import { Guard, signature, type PlanEntry } from './guard.ts';
@@ -37,6 +37,7 @@ import { confineError, isApiKeyModel, isolated } from './confine.ts';
 import { offer } from './toolsearch.ts';
 import { endTurn, track, type TurnLog } from './turns.ts';
 import { wire } from './wire.ts';
+import { archive, archiveEnd, rebaseHistory, writeState, type HistoryState } from './history.ts';
 
 const MODELS_FILE = process.env.HYDOR_MODELS ?? '';
 const STATE_DIR = process.env.HYDOR_STATE ?? '';
@@ -152,7 +153,7 @@ async function ready(s: Session): Promise<AgentModel> {
 
 // ---- sessions ------------------------------------------------------------------------------------
 
-interface Session {
+interface Session extends HistoryState {
   id: string;
   cwd: string;
   mode: Mode;
@@ -206,10 +207,11 @@ const stateFile = (id: string) => path.join(STATE_DIR, `${id.replace(/[^\w-]/g, 
 const dirOf = (s: Session) => path.join(STATE_DIR, s.id.replace(/[^\w-]/g, ''));
 
 function save(s: Session) {
+  archive(s);
   track(s);
   fs.mkdirSync(STATE_DIR, { recursive: true, mode: 0o700 });
   const { mcp: _m, abort: _a, skillDirs: _d, seen: _s, ...keep } = s;
-  fs.writeFileSync(stateFile(s.id), JSON.stringify(keep), { mode: 0o600 });
+  writeState(stateFile(s.id), keep);
 }
 
 function connectMcp(s: Session) {
@@ -446,10 +448,12 @@ async function keepInContext(s: Session, m: AgentModel, signal: AbortSignal, ski
   const imgs = imagesFor(w);
   const used = s.usage && s.usage.at <= s.messages.length ? s.usage.tokens + estimate(s.messages.slice(s.usage.at), imgs) : estimate(s.messages, imgs) + 2500;
   if (!force && used < limit) return;
+  archive(s);
   const pruned = prune(s.messages);
   if (!force && estimate(pruned, imgs) + 2500 < limit * 0.85) {
     await wikiEvent(s, 'PreCompact', s.notes);
     s.messages = pruned;
+    rebaseHistory(s);
     s.usage = undefined;
     // The conversation's start changed, so the provider's cache of it is gone anyway: memory may be read afresh.
     s.epoch = (s.epoch ?? 0) + 1;
@@ -481,10 +485,13 @@ async function keepInContext(s: Session, m: AgentModel, signal: AbortSignal, ski
     // One long turn: what comes before its last few steps becomes one message at the start (notes on the
     // turns before, the request as the user sent it, notes on this turn's steps so far). Only a start is
     // replaced, so the messages after it keep their order (turns.ts maps positions by that).
-    const from = pruned.findIndex((x, i) => i > start + 1 && i >= pruned.length - 6 && x.role === 'assistant');
+    let from = pruned.findIndex((x, i) => i > start + 1 && i >= pruned.length - 6 && x.role === 'assistant');
+    // A first message may itself carry a large handoff, before any assistant step exists.
+    if (from < 0 && pruned[start] && /<conversation-handoff\b[^>]*>[\s\S]*?<\/conversation-handoff>/.test(textOf(pruned[start].content))) from = start + 1;
     if (from < 0) {
       await wikiEvent(s, 'PreCompact', s.notes);
       s.messages = pruned;
+      rebaseHistory(s);
       save(s);
       await wikiEvent(s, 'PostCompact', s.notes);
       return;
@@ -492,12 +499,19 @@ async function keepInContext(s: Session, m: AgentModel, signal: AbortSignal, ski
     const c = s.condensed;
     const earlier = c ? [] : pruned.slice(0, start);
     const notes = c ? c.notes : earlier[0]?.note && textOf(earlier[0].content).startsWith(NOTES_START) ? s.notes : undefined;
-    const request = c ? c.request : pruned[start].content;
-    head = [...earlier.slice(notes ? 2 : 0), ...pruned.slice(start + 1, from)];
-    previous = c?.progress;
+    const rawRequest = c ? c.request : pruned[start].content;
+    const handoff = /<conversation-handoff\b[^>]*>[\s\S]*?<\/conversation-handoff>/g;
+    const replaceHandoff = (text: string) => text.replace(handoff, '[The inherited conversation is summarized in the progress below.]');
+    const hasHandoff = handoff.test(textOf(rawRequest));
+    const request: ChatMessage['content'] = typeof rawRequest === 'string' ? replaceHandoff(rawRequest) : Array.isArray(rawRequest) ? rawRequest.map((part) => part.type === 'text' ? { ...part, text: replaceHandoff(part.text) } : part) : rawRequest;
+    head = [...earlier.slice(notes ? 2 : 0), ...(hasHandoff ? [{ role: 'user' as const, content: rawRequest }] : []), ...pruned.slice(start + 1, from)];
+    // Fold earlier notes into the updated progress rather than carrying a second, potentially
+    // oversized legacy handoff beside it.
+    previous = [notes, c?.progress].filter(Boolean).join('\n\n') || undefined;
     rebuild = (summary) => {
-      s.condensed = { request, progress: summary, notes };
-      const pre = `${notes ? `${NOTES_START} (earlier turns, condensed):\n\n${notes}\n\n` : ''}The request being worked on:\n\n`;
+      s.condensed = { request, progress: summary };
+      s.notes = undefined;
+      const pre = 'The request being worked on:\n\n';
       const post = `\n\n[Progress on this request so far, summarized to save room:]\n${summary}${extra ? `\n\n${extra}` : ''}`;
       const content: ChatMessage['content'] = typeof request === 'string' || !request ? `${pre}${request ?? ''}${post}` : [{ type: 'text', text: pre }, ...request, { type: 'text', text: post }];
       return [{ role: 'user', content }, ...pruned.slice(from)];
@@ -515,9 +529,17 @@ async function keepInContext(s: Session, m: AgentModel, signal: AbortSignal, ski
       if (signal.aborted || !(e instanceof ContextOverflow)) throw e;
     }
   }
+  if (!summary) throw new Error('Could not summarize the conversation to fit the model context; the full history was kept.');
+  // Keep record paths, not an inherited handoff's potentially enormous body. The saved history
+  // remains the full record; attachment authorization is independently kept in s.attached.
+  const sources = [previous ?? '', s.notes ?? '', ...head.map((msg) => textOf(msg.content))];
+  const pointers = handoffReferences(sources, s.attached ?? []);
+  summary = withoutHandoffReferences(summary).replace(/<\/?conversation-handoff\b[^>]*>/g, '') + pointers;
   // A real pre-compaction checkpoint is written after summarizing but before replacing the context.
   await wikiEvent(s, 'PreCompact', summary || previous);
-  s.messages = rebuild(summary || previous || '(The earlier steps could not be summarized. If something seems missing, check again or ask the user.)');
+  s.messages = rebuild(summary);
+  s.compactSummary = { summary: s.condensed?.notes ? `${s.condensed.notes}\n\n${summary}` : summary, ...(s.turnId ? { tailFromPromptId: s.turnId } : {}) };
+  rebaseHistory(s);
   s.usage = undefined;
   s.epoch = (s.epoch ?? 0) + 1;
   save(s);
@@ -683,6 +705,7 @@ async function turn(s: Session, blocks: any[]): Promise<string> {
       const next = s.inbox.shift()!;
       const content = await promptContent(s, m, next.prompt, app.now, ac.signal);
       endTurn(s, s.turnId);
+      archiveEnd(s, s.turnId);
       s.turnId = next.id;
       s.messages.push({ role: 'user', content });
       received = true;
@@ -1094,6 +1117,7 @@ async function handle(m: any): Promise<unknown> {
         return { stopReason: await turn(s, p.prompt ?? []) };
       } finally {
         endTurn(s, s.turnId);
+        archiveEnd(s, s.turnId);
         s.turnId = undefined;
         s.abort = undefined;
         save(s);

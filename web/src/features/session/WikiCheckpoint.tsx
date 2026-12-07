@@ -8,7 +8,7 @@ type HookCounts = { trusted: number; needsReview: number; disabled: number };
 type Coverage = { complete: boolean; events: { preCompact: HookCounts } };
 
 /** A periodic event is never described as a pre-compaction checkpoint. */
-export function WikiCheckpoint({ sessionKey }: { sessionKey: string }) {
+export function WikiCheckpoint({ sessionKey, codex }: { sessionKey: string; codex: boolean }) {
   const [value, setValue] = useState<Status | null>(null);
   const [coverage, setCoverage] = useState<Coverage | null>(null);
   useEffect(() => {
@@ -16,14 +16,14 @@ export function WikiCheckpoint({ sessionKey }: { sessionKey: string }) {
     // A failed request cannot prove that no checkpoint has been recorded.
     const load = () => {
       void api<Status>(`/api/sessions/${enc(sessionKey)}/wiki-checkpoint`).then((next) => { if (active) setValue(next); }, () => { if (active) setValue({ status: 'error' }); });
-      if (sessionKey.startsWith('codex:')) void api<{ coverage: Coverage | null }>(`/api/sessions/${enc(sessionKey)}/wiki-codex-hooks`).then((next) => { if (active) setCoverage(next.coverage); }, () => { if (active) setCoverage(null); });
+      if (codex) void api<{ coverage: Coverage | null }>(`/api/sessions/${enc(sessionKey)}/wiki-codex-hooks`).then((next) => { if (active) setCoverage(next.coverage); }, () => { if (active) setCoverage(null); });
     };
     setValue(null);
     setCoverage(null);
     load();
     const timer = window.setInterval(load, 15_000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [sessionKey]);
+  }, [sessionKey, codex]);
   if (!value) return null;
   return <div className="flex gap-3 py-2 text-[13px]">
     <dt className="w-28 shrink-0 text-fg-3">Wiki checkpoint</dt>

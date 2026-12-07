@@ -448,7 +448,7 @@ test('J8: Edit from here checks the goal again right before its reset: a reset t
   // The goal begins a reset of its own while the conversation is read (after rewind's first look).
   h.m.timeline = async () => {
     saveGoal(db, { ...g, _: { spentAtStart: 0, restoreTo: { to: before, n: 2, by: 'undo', at: Date.now(), safety: before } } });
-    return { parser: { items: [{ kind: 'user', id: 'u1', seq: 0, ts: Date.now(), text: 'Make it faster' }] } };
+    return { items: [{ kind: 'user', id: 'u1', seq: 0, ts: Date.now(), text: 'Make it faster' }], itemLocation: () => undefined };
   };
   await assert.rejects(h.m.rewind(key, { itemId: 'u1', text: 'Try it again', restoreFiles: true }), (e: any) => e.status === 409 && /goal is putting its files back/.test(e.message));
   assert.equal(fs.readFileSync(path.join(w.path, 'a.txt'), 'utf8'), 'two\n', 'nothing put back');

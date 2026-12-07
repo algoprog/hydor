@@ -51,6 +51,7 @@ function manager() {
     // Not under any agent's own folder, so the app's kept link and the agents' temp folders are not involved.
     transcriptFor: (key: string) => path.join(tmp, 'transcripts', `${key.replace(/^\w+:/, '')}.jsonl`),
   };
+  Object.setPrototypeOf(m, proto);
   m.exists = proto.exists.bind(m);
   return {
     emitted,

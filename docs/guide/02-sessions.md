@@ -427,10 +427,10 @@ The conversation continues in a copy up to just before that message, which takes
 Hand the conversation to another agent and carry on there:
 
 1. Open **Options** → **Model** under the message box, pick another program's tab (or search across all of them) and choose a model — or open the session's menu (⋯) → **Continue in** and pick **Claude Code**, **Codex**, **Custom**, **Antigravity CLI**, **Grok Build** or another added agent.
-2. A note above the message box says your next message goes there; the model, effort and permissions choices now apply to the new agent. The new session starts with the mode shown under **Options → Permissions** before you send, including the new program’s displayed default when you have not picked a mode. An explicit pick takes precedence; for example, Codex keeps **Full access** when that is what the option shows. Press × ("Stay here") or pick one of this session's own models to cancel.
+2. A note above the message box says your next message goes there; the model, effort and permissions choices now apply to the new agent. The agent starts with the mode shown under **Options → Permissions** before you send, including the new program’s displayed default when you have not picked a mode. An explicit pick takes precedence; for example, Codex keeps **Full access** when that is what the option shows. Press × ("Stay here") or pick one of this session's own models to cancel.
 3. Write a message, or just send to continue.
 
-A new session opens in the same folder, with the conversation so far: your first request, then the most recent messages that fit in about 15,000 tokens (including across chained hand-offs), the git branch, worktree, commits, uncommitted changes and pull request, files changed, handed over, exported or attached, saved pages and documents, generated media, plans and artifacts, screenshots, session notes, Hydor subagents and active runs or jobs — keeping the session's project, sidebar folder, assistant, memory setting, guidelines, spending cap and open page. A readable copy of the full conversation and any agent-private plans or HTML pages is kept for the new agent so it can read everything freely, even if the earlier session is later deleted. Its first message shows "Continued from …", with **Open that session** and a button that shows the messages carried over; the old session shows "This conversation continued in …" with **Open**. This works between any of your agents (except confidential and browser-only sessions).
+The conversation stays in the same session and at the same URL, with the earlier chat visible. The folder, project, worktree, files, saved pages and other artifacts stay with it. The new agent gets the previous agent’s native compaction when available, otherwise recent context, and a pointer to the full transcript. This works between any of your agents (except confidential and browser-only sessions). A fork still makes a separate session.
 
 ## Compact the conversation
 
@@ -585,6 +585,7 @@ The ⋯ button at the top right of a session opens its menu. Some items show onl
 - "Put the sales chart and the key figures you just showed me on my Shop board."
 - "Fork the release-notes session and try a shorter version."
 - "Switch the session 'Data cleanup' to Accept edits and send it: carry on with the next file."
+- "Continue this conversation in Codex and keep it in the same session."
 - "Which permissions will Codex use if I continue this conversation there?"
 - "Send this correction into my running Custom session; if it predates the update, queue it until the turn ends."
 - "What does the rotating ring on Stop mean?"

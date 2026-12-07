@@ -1,27 +1,29 @@
 // Script test for cross-agent session handoff (server/handoff.ts, SessionManager.handoff, shared/programs.ts):
 // buildHandoff/splitHandoff preserve ACP agent identity and names, handoff works between any two distinct
 // agents (Claude Code, Codex, Custom, Antigravity CLI, Grok Build, other ACP agents), refuses same-agent,
-// confidential, browser-only and unknown ACP targets, carries conversation-level extra settings, links both
-// sessions, and sessionPrograms lists every usable switch target without duplicating the session's own.
+// confidential, browser-only and unknown ACP targets, keeps the conversation and its native history, and
+// sessionPrograms lists every usable switch target without duplicating the session's own.
 // Build and run with a scratch data folder:
 //   OUTDIR=dist/dev node scripts/build-server.mjs server/handoff-test.ts
 //   DATA_DIR=/tmp/hydor-test-handoff node dist/dev/handoff-test.js
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { sameProgram, sessionPrograms } from '../shared/programs.ts';
 import type { PullRequestInfo, SessionSummary, TimelineItem, WorktreeInfo } from '../shared/types.ts';
 import { ACP_PRESETS, CONSOLE_ID, saveAcpAgent } from './agents/acp.ts';
-import { childKeys } from './children/family.ts';
 import { config } from './config.ts';
+import { childKeys } from './children/family.ts';
 import { kvGet, kvSet, openDb } from './db.ts';
 import { buildHandoff, collectAntigravityArtifacts, collectGitState, prepareHandoffBundle, removeHandoffBundle, splitHandoff } from './handoff.ts';
 import { activeSessionNotes, addEntry, memorySchema } from './memory/store.ts';
 import { createPage, initPages } from './pages/store.ts';
+import { initShots, listSessionShots } from './shots/index.ts';
 import { setSessionExtra } from './sessionExtra.ts';
 import { SessionManager } from './sessions.ts';
-import { initShots, listSessionShots, pairOf } from './shots/index.ts';
+import { Timeline } from './timeline.ts';
 
 if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
   console.error('Run with DATA_DIR=/tmp/… so nothing touches real data.');
@@ -66,7 +68,7 @@ const fakeSummary = (o: Partial<SessionSummary> & Pick<SessionSummary, 'key' | '
 test('buildHandoff and splitHandoff round-trip Claude, Codex, and ACP agents with acpName', () => {
   const fromAgy = fakeSummary({ key: 'acp:agy-1', agent: 'acp', id: 'agy-1', acpAgent: 'antigravity', acpName: 'Antigravity CLI' });
   const raw = buildHandoff(fromAgy, sampleItems, '/tmp/agy-1.jsonl', 'gemini-4-neon') + 'Now write tests.';
-  assert.ok(raw.includes('This conversation started in Antigravity CLI (gemini-4-neon)'));
+  assert.ok(raw.includes('previous agent for this conversation was Antigravity CLI (gemini-4-neon)'));
   const parsed = splitHandoff(raw);
   assert.ok(parsed);
   assert.equal(parsed.handoff.agent, 'acp');
@@ -93,7 +95,6 @@ test('SessionManager.handoff works across Claude, Codex, Custom, Antigravity CLI
   const now = Date.now();
   const summaries = new Map<string, SessionSummary>();
   const created: any[] = [];
-  let seq = 0;
 
   const seed = (s: SessionSummary) => {
     summaries.set(s.key, s);
@@ -121,50 +122,39 @@ test('SessionManager.handoff works across Claude, Codex, Custom, Antigravity CLI
   seed(fakeSummary({ key: 'acp:conf-1', agent: 'acp', id: 'conf-1', cwd: tmp, acpAgent: CONSOLE_ID, acpName: 'Custom', extra: { confidential: true } }));
   seed(fakeSummary({ key: 'claude:br-1', agent: 'claude', id: 'br-1', cwd: tmp, extra: { browserOnly: true } }));
 
-  const queued: string[] = [];
   const m: any = {
-    db,
-    lives: new Map(),
+    db, lives: new Map(), agentSwitches: new Set(),
     summary: (k: string) => summaries.get(k),
     sessionCwd: (k: string) => summaries.get(k)?.cwd ?? null,
-    timeline: async () => ({ parser: { items: sampleItems } }),
+    timeline: async () => ({ items: sampleItems, parser: { items: sampleItems }, readMore: async () => {} }),
     transcriptFor: () => null,
-    queueSummary: (k: string) => queued.push(k),
-    create: async (opts: any) => {
-      const k = `${opts.agent}:new-${++seq}`;
-      created.push({ key: k, opts });
-      db.prepare('insert into app_sessions (key, agent, cwd, acp_agent, created_at, updated_at) values (?, ?, ?, ?, ?, ?)').run(
-        k,
-        opts.agent,
-        opts.cwd,
-        opts.acpAgent ?? null,
-        now,
-        now,
-      );
-      return k;
+    agentParts: () => [],
+    delivering: () => false, checkAgentSwitch: () => {}, dispatchQueued: () => {},
+    handing: async (_key: string, fn: () => Promise<string>) => fn(),
+    handoffNow: proto.handoffNow,
+    create: async (opts: any, change: any) => {
+      created.push({ opts, change });
+      return change.key;
     },
   };
 
-  // Claude -> Antigravity CLI: allowed, carries conversation-level extra but drops arena/auto.
+  const count = (db.prepare('select count(*) as n from app_sessions').get() as { n: number }).n;
   const k1 = await proto.handoff.call(m, 'claude:src-1', { agent: 'acp', acpAgent: 'antigravity', model: 'gemini-4-neon', prompt: 'Continue here', person: true });
-  assert.equal(k1, 'acp:new-1');
+  assert.equal(k1, 'claude:src-1', 'switch keeps the conversation key');
   assert.equal(created[0].opts.agent, 'acp');
   assert.equal(created[0].opts.acpAgent, 'antigravity');
   assert.equal(created[0].opts.model, 'gemini-4-neon');
   assert.equal(created[0].opts.person, true);
-  assert.deepEqual(created[0].opts.extra, { space: 'proj-1', folder: 'fold-1', assistant: 'coder', memory: false, capUsd: 5, guidelines: 'Be brief' });
-  const linkFrom = db.prepare('select handoff_to from app_sessions where key = ?').get('claude:src-1') as { handoff_to: string };
-  const linkTo = db.prepare('select handoff_from from app_sessions where key = ?').get(k1) as { handoff_from: string };
-  assert.equal(linkFrom.handoff_to, k1);
-  assert.equal(linkTo.handoff_from, 'claude:src-1');
-  assert.ok(queued.includes('claude:src-1') && queued.includes(k1));
+  assert.equal(created[0].opts.extra.space, 'proj-1');
+  assert.equal(created[0].opts.extra.auto, undefined);
+  assert.equal(created[0].change.key, k1);
+  assert.equal((db.prepare('select count(*) as n from app_sessions').get() as { n: number }).n, count, 'no new conversation row');
 
-  // ACP (Antigravity) -> ACP (Custom) and ACP -> Claude Code both work.
   const k2 = await proto.handoff.call(m, 'acp:agy-src', { agent: 'acp', acpAgent: CONSOLE_ID, model: 'openrouter/deepseek/v4' });
-  assert.equal(k2, 'acp:new-2');
-  assert.ok(created[1].opts.prompt.includes('from="acp" name="Antigravity CLI"'));
+  assert.equal(k2, 'acp:agy-src');
+  assert.ok(created[1].change.context.includes('from="acp" name="Antigravity CLI"'));
   const k3 = await proto.handoff.call(m, 'acp:agy-src', { agent: 'claude', model: 'opus' });
-  assert.equal(k3, 'claude:new-3');
+  assert.equal(k3, 'acp:agy-src');
 
   // Same-agent handoffs are refused (both claude->claude and acp:antigravity->acp:antigravity).
   await assert.rejects(() => proto.handoff.call(m, 'claude:src-1', { agent: 'claude' }), (e: any) => e.status === 400 && /same agent/.test(e.message));
@@ -178,6 +168,7 @@ test('SessionManager.handoff works across Claude, Codex, Custom, Antigravity CLI
   await assert.rejects(() => proto.handoff.call(m, 'acp:conf-1', { agent: 'codex' }), (e: any) => e.status === 400 && /confidential/i.test(e.message));
   await assert.rejects(() => proto.handoff.call(m, 'claude:br-1', { agent: 'codex' }), (e: any) => e.status === 400 && /browser tab/i.test(e.message));
 
+  for (const entry of created) removeHandoffBundle(entry.change.bundle);
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
@@ -306,7 +297,8 @@ test('prepareHandoffBundle retains conversation Markdown, Antigravity brain arti
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-test('SessionManager.handoff carries worktree, git state, PR, pages, memory, shots, subagents, runs, jobs, and chains A -> B -> C', async () => {
+
+test('handoff context keeps existing work and linked records in the same conversation', async () => {
   const tmp = fs.mkdtempSync(path.join(config.dataDir, 'ho-full-'));
   const repoDir = path.join(tmp, 'repo');
   const wtDir = path.join(tmp, 'wt-feature');
@@ -346,7 +338,6 @@ test('SessionManager.handoff carries worktree, git state, PR, pages, memory, sho
   const summaries = new Map<string, SessionSummary>();
   const timelines = new Map<string, TimelineItem[]>();
   const created: { key: string; opts: any }[] = [];
-  let seq = 0;
 
   const page = createPage(db, { title: 'Architecture Notes', html: '<!doctype html><body>Spec</body>', by: 'agent', sessionKey: 'claude:a1' });
   addEntry(db, { scope: 'session', scopeKey: 'claude:a1', text: 'Keep the two-pass tokenizer design.' }, { source: 'agent', session: 'claude:a1' });
@@ -412,96 +403,121 @@ test('SessionManager.handoff carries worktree, git state, PR, pages, memory, sho
   );
 
   const m: any = {
-    db,
-    lives: new Map(),
-    summary: (k: string) => summaries.get(k),
-    sessionCwd: (k: string) => summaries.get(k)?.cwd ?? null,
-    timeline: async (k: string) => ({ parser: { items: timelines.get(k) ?? [] } }),
-    transcriptFor: () => null,
-    queueSummary: () => {},
-    create: async (opts: any) => {
-      const k = `${opts.agent}:h-${++seq}`;
-      created.push({ key: k, opts });
-      const parsed = splitHandoff(opts.prompt);
-      const s = fakeSummary({ key: k, agent: opts.agent, id: `h-${seq}`, cwd: opts.cwd, title: opts.title, acpAgent: opts.acpAgent, extra: opts.extra });
-      summaries.set(k, s);
-      timelines.set(k, [
-        { kind: 'user', id: `u-${seq}`, seq: 1, ts: Date.now(), text: parsed?.request ?? opts.prompt, handoff: parsed?.handoff },
-        { kind: 'assistant', id: `a-${seq}`, seq: 2, ts: Date.now() + 1, text: `Reply from ${k}` },
-      ]);
-      db.prepare('insert into app_sessions (key, agent, cwd, acp_agent, created_at, updated_at) values (?, ?, ?, ?, ?, ?)').run(k, opts.agent, opts.cwd, opts.acpAgent ?? null, Date.now(), Date.now());
-      if (opts.extra) setSessionExtra(db, k, opts.extra);
-      return k;
-    },
+    db, lives: new Map(), agentSwitches: new Set(),
+    summary: (k: string) => summaries.get(k), sessionCwd: (k: string) => summaries.get(k)?.cwd ?? null,
+    timeline: async (k: string) => ({ items: timelines.get(k) ?? [], parser: { items: timelines.get(k) ?? [] }, readMore: async () => {} }),
+    transcriptFor: () => null, agentParts: () => [], delivering: () => false, checkAgentSwitch: () => {}, dispatchQueued: () => {},
+    handing: async (_key: string, fn: () => Promise<string>) => fn(), handoffNow: proto.handoffNow,
+    create: async (opts: any, change: any) => { created.push({ key: change.key, opts: { ...opts, context: change.context, bundle: change.bundle } }); return change.key; },
   };
-
-  // A (claude:a1) -> B (codex:h-1)
-  const kB = await proto.handoff.call(m, 'claude:a1', { agent: 'codex', prompt: 'Finish the edge cases.' });
-  const promptB: string = created[0].opts.prompt;
-  assert.ok(promptB.includes('agent/parser-work'), 'includes worktree branch');
-  assert.ok(promptB.includes('Add parser module'), 'includes commits ahead of base');
-  assert.ok(promptB.includes('untracked.txt'), 'includes uncommitted files');
-  assert.ok(promptB.includes('Pull request: #7 "Parser work" (open)'), 'includes PR');
-  assert.ok(promptB.includes(`- ${page.id} · "Architecture Notes"`), 'includes saved page');
-  assert.ok(promptB.includes('Generated media from that session:'), 'includes generated media');
-  assert.ok(promptB.includes('Published sites from that session:'), 'includes published sites');
-  assert.ok(promptB.includes('Hydor subagents carried over to this session'), 'includes carried subagent');
-  assert.ok(promptB.includes('Before screenshots carried over'), 'includes before screenshots');
-  assert.ok(promptB.includes('App runs carried over'), 'includes app runs');
-  assert.ok(promptB.includes('Experiment runs started in that session'), 'includes experiment runs');
-  assert.ok(promptB.includes('Active background jobs carried over'), 'includes active bg jobs');
-  assert.ok(promptB.includes('Keep the two-pass tokenizer design.'), 'includes session memory note');
-  assert.equal(created[0].opts.extra.page, page.id, 'carries extra.page');
-
-  // Verify DB state carried over to B
-  const rowB = db.prepare('select worktree, pr from app_sessions where key = ?').get(kB) as { worktree: string | null; pr: string | null };
-  assert.deepEqual(JSON.parse(rowB.worktree!), wt, 'worktree carried on app_sessions');
-  assert.deepEqual(JSON.parse(rowB.pr!), pr, 'pr carried on app_sessions');
-  assert.deepEqual(activeSessionNotes(db, kB), ['Keep the two-pass tokenizer design.'], 'session memory copied to B');
-  assert.deepEqual(childKeys(db, kB), ['claude:child-1'], 'Hydor subagent reparented to B');
-  assert.deepEqual(childKeys(db, 'claude:a1'), [], 'old session no longer owns reparented subagent');
-  const shotsB = listSessionShots(db, kB);
-  assert.equal(shotsB.length, 1, 'before screenshot copied to B');
-  assert.notEqual(shotsB[0].id, shotId, 'copied shot has its own ID');
-  const paired = pairOf(db, { ...shotsB[0], id: 'ffffffffffff', phase: 'after', createdAt: now + 5000 });
-  assert.equal(paired?.id, shotsB[0].id, 'after screenshot on B pairs with carried-over before screenshot');
-  assert.equal((db.prepare('select asked_by from app_runs where id = ?').get('run-1') as { asked_by: string }).asked_by, kB, 'app run reassigned to B');
-  assert.equal(kvGet(db, `experiments_budget:${kB}`), JSON.stringify({ hours: 4 }), 'experiment budget carried to B');
-  assert.ok(db.prepare('select 1 from exp_waits where key = ?').get(kB), 'exp_waits moved to B');
-  assert.equal(JSON.parse((db.prepare('select info from exp_runs where id = ?').get('exp-1') as { info: string }).info).startedBy.session, kB, 'running experiment wakes B');
-  assert.equal(JSON.parse((db.prepare('select data from bg_jobs where id = ?').get('job-1') as { data: string }).data).session, kB, 'active bg job reassigned to B');
-  const bundleB = kvGet(db, `handoff_bundle:${kB}`);
-  assert.ok(bundleB, 'handoff bundle id recorded in kv');
-
-  // Chained handoff: B (codex:h-1) -> C (claude:h-2), verifying A's original request, files, pages, worktree & PR survive!
-  const kC = await proto.handoff.call(m, kB, { agent: 'claude', prompt: 'Final polish.' });
-  const promptC: string = created[1].opts.prompt;
-  assert.ok(promptC.includes('Implement parser v2 on a branch'), 'chained handoff retains original request from A');
-  assert.ok(promptC.includes('Finish the edge cases.'), 'chained handoff retains B prompt');
-  assert.ok(promptC.includes('parser.ts'), 'chained handoff retains files changed in A');
-  assert.ok(promptC.includes(`- ${page.id} · "Architecture Notes"`), 'chained handoff retains saved pages from A');
-  const rowC = db.prepare('select worktree, pr from app_sessions where key = ?').get(kC) as { worktree: string | null; pr: string | null };
-  assert.deepEqual(JSON.parse(rowC.worktree!), wt, 'chained handoff retains worktree');
-  assert.deepEqual(JSON.parse(rowC.pr!), pr, 'chained handoff retains PR');
-
-  // Chained handoff when A was deleted before B -> D: falls back to priorContext from B's handoff block!
-  db.prepare('update app_sessions set handoff_from = null where key = ?').run(kB);
-  summaries.delete('claude:a1');
-  timelines.delete('claude:a1');
-  const kD = await proto.handoff.call(m, kB, { agent: 'acp', acpAgent: CONSOLE_ID, prompt: 'Keep going without A.' });
-  const promptD: string = created[2].opts.prompt;
-  assert.ok(promptD.includes('Earlier carried-over context'), 'deleted ancestor falls back to prior handoff context');
-  assert.ok(promptD.includes('Implement parser v2 on a branch'), 'deleted ancestor context still includes original request');
-
-  for (const k of [kB, kC, kD]) {
-    const bid = kvGet(db, `handoff_bundle:${k}`);
-    if (bid) removeHandoffBundle(bid);
+  try {
+    const count = (db.prepare('select count(*) as n from app_sessions').get() as { n: number }).n;
+    const key = await proto.handoff.call(m, 'claude:a1', { agent: 'codex', prompt: 'Finish the edge cases.' });
+    const context: string = created[0].opts.context;
+    assert.equal(key, 'claude:a1');
+    assert.equal((db.prepare('select count(*) as n from app_sessions').get() as { n: number }).n, count);
+    for (const text of ['agent/parser-work', 'Add parser module', 'untracked.txt', 'Pull request: #7 "Parser work" (open)', page.id, 'Generated media from that session:', 'Published sites from that session:', 'Hydor subagents carried over to this session', 'Before screenshots carried over', 'App runs carried over', 'Experiment runs started in that session', 'Active background jobs carried over', 'Keep the two-pass tokenizer design.', 'Implement parser v2 on a branch']) assert.ok(context.includes(text), `missing ${text}`);
+    assert.deepEqual(activeSessionNotes(db, key), ['Keep the two-pass tokenizer design.']);
+    assert.deepEqual(childKeys(db, key), ['claude:child-1']);
+    assert.equal(listSessionShots(db, key)[0].id, shotId);
+    assert.equal((db.prepare('select asked_by from app_runs where id = ?').get('run-1') as { asked_by: string }).asked_by, key);
+    assert.equal(kvGet(db, `experiments_budget:${key}`), JSON.stringify({ hours: 4 }));
+  } finally {
+    for (const entry of created) removeHandoffBundle(entry.opts.bundle);
+    db.close();
+    fs.rmSync(path.join(shotsDir, `${shotId}.webp`), { force: true });
+    fs.rmSync(tmp, { recursive: true, force: true });
   }
-  fs.rmSync(path.join(shotsDir, `${shotId}.webp`), { force: true });
-  for (const sh of [...listSessionShots(db, kB), ...listSessionShots(db, kC), ...listSessionShots(db, kD)]) {
-    fs.rmSync(path.join(shotsDir, `${sh.id}.webp`), { force: true });
+});
+
+test('handoff keeps native compacted context and a full record pointer', async () => {
+  const tmp = fs.mkdtempSync(path.join(config.dataDir, 'ho-compact-'));
+  const db = openDb(path.join(tmp, 'test.db'));
+  const key = 'claude:compact-source';
+  const from = fakeSummary({ key, agent: 'claude', id: 'compact-source', cwd: tmp });
+  db.prepare('insert into app_sessions (key, agent, cwd, created_at, updated_at) values (?, ?, ?, ?, ?)').run(key, 'claude', tmp, 1, 1);
+  const transcript = path.join(tmp, 'transcript.jsonl');
+  const records = [
+    { type: 'user', uuid: 'old', message: { role: 'user', content: 'Original request before compaction' } },
+    { type: 'system', subtype: 'compact_boundary', uuid: 'boundary' },
+    { type: 'user', uuid: 'summary', isCompactSummary: true, message: { role: 'user', content: 'Native compacted context' } },
+    { type: 'user', uuid: 'tail', message: { role: 'user', content: 'Post-compaction request' } },
+  ];
+  fs.writeFileSync(transcript, records.map((r) => JSON.stringify(r)).join('\n') + '\n');
+  const tl = new Timeline(key, 'claude', transcript);
+  let change: any;
+  const m: any = {
+    db, lives: new Map(), agentSwitches: new Set(), summary: () => from, sessionCwd: () => tmp,
+    delivering: () => false, checkAgentSwitch: () => {}, dispatchQueued: () => {},
+    handing: async (_key: string, fn: () => Promise<string>) => fn(), handoffNow: proto.handoffNow,
+    handoffCompaction: proto.handoffCompaction, agentParts: () => [], transcriptFor: () => transcript,
+    timeline: async () => tl,
+    create: async (_opts: any, value: any) => { change = value; return value.key; },
+  };
+  try {
+    assert.equal(await proto.handoff.call(m, key, { agent: 'codex' }), key);
+    assert.match(change.context, /Native compacted context/);
+    assert.match(change.context, /Post-compaction request/);
+    assert.doesNotMatch(change.context, /Original request before compaction/);
+    const pointer = change.context.match(/ transcript="([^"]+)"/)?.[1];
+    assert.ok(pointer, 'full conversation pointer is retained');
+    assert.match(fs.readFileSync(pointer, 'utf8'), /Original request before compaction/);
+    assert.equal((db.prepare('select count(*) as n from app_sessions').get() as { n: number }).n, 1);
+  } finally {
+    tl.dispose();
+    if (change) removeHandoffBundle(change.bundle);
+    db.close();
+    fs.rmSync(tmp, { recursive: true, force: true });
   }
-  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+test('activating the new agent keeps the conversation identity and native history', async () => {
+  const tmp = fs.mkdtempSync(path.join(config.dataDir, 'ho-activate-'));
+  const db = openDb(path.join(tmp, 'test.db'));
+  const key = 'claude:original';
+  db.prepare('insert into app_sessions (key, agent, cwd, title, created_at, updated_at) values (?, ?, ?, ?, ?, ?)').run(key, 'claude', tmp, 'Original title', 1, 1);
+  let sent = '';
+  const adapter = Object.assign(new EventEmitter(), { transcriptPath: path.join(tmp, 'codex.jsonl'), sendMessage: async (text: string) => { sent = text; }, stop() {} });
+  const runner = Object.assign(new EventEmitter(), { meta: { nativeKey: 'codex:new-native', runId: 'new-run' }, cleanup() {} });
+  const next = { adapter, runner };
+  const m: any = {
+    db, lives: new Map(), timelines: new Map(), limitHits: new Map(), signedOutHits: new Map(), verifyHits: new Map(), userStopped: new Set(),
+    saveFiles: () => [], saveImages: () => [], spawn: async () => next,
+    checkAgentSwitch: () => {}, snapshot: async () => {}, stopAndWait: async () => {},
+    transcriptFor: () => path.join(tmp, 'claude.jsonl'), agentParts: proto.agentParts,
+    timeline: async () => ({}), attach: () => {}, queueSummary: () => {}, emit: () => {}, liveSnapshot: () => ({ live: {}, overlay: [] }),
+    clearPendingHandoff: proto.clearPendingHandoff,
+  };
+  try {
+    const start = m.spawn;
+    m.spawn = async () => { throw new Error('boot failed'); };
+    await assert.rejects(() => proto.activateAgent.call(m, { agent: 'codex', cwd: tmp }, undefined, { key, bundle: 'bundle-1', context: 'context' }), /boot failed/);
+    assert.equal((db.prepare('select count(*) as n from session_agent_parts').get() as { n: number }).n, 0, 'failed boot leaves native history untouched');
+    assert.equal((db.prepare('select agent from app_sessions where key = ?').get(key) as { agent: string }).agent, 'claude');
+    m.spawn = start;
+    const result = await proto.activateAgent.call(m, { agent: 'codex', cwd: tmp, prompt: 'Continue', title: 'Original title' }, undefined, { key, bundle: 'bundle-1', context: 'Previous context\n' });
+    assert.equal(result, key);
+    assert.match(sent, /Previous context\nContinue/);
+    const rows = db.prepare('select key, session_key, position, path, bundle from session_agent_parts order by position').all() as any[];
+    assert.deepEqual(rows.map((r) => [r.key, r.session_key, r.position]), [[key, key, 0], ['codex:new-native', key, 1]]);
+    assert.equal(rows[0].path, path.join(tmp, 'claude.jsonl'));
+    assert.equal(rows[1].path, adapter.transcriptPath);
+    assert.equal(rows[1].bundle, 'bundle-1');
+    assert.equal((db.prepare('select count(*) as n from app_sessions').get() as { n: number }).n, 1);
+    assert.equal((db.prepare('select agent from app_sessions where key = ?').get(key) as { agent: string }).agent, 'codex');
+  } finally {
+    db.close();
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('switching refuses a busy session and running background tasks', () => {
+  const key = 'claude:busy';
+  const m: any = { settleBlocked: () => true, agentStarts: new Set(), gates: new Set(), switching: new Set(), lives: new Map(), external: new Map() };
+  assert.throws(() => proto.checkAgentSwitch.call(m, key), (e: any) => e.status === 409);
+  m.settleBlocked = () => false;
+  m.lives.set(key, { adapter: { state: { status: 'idle', backgroundTasks: [{ status: 'running' }] } } });
+  assert.throws(() => proto.checkAgentSwitch.call(m, key), (e: any) => e.status === 409);
 });
 
 for (const [name, fn] of tests) {

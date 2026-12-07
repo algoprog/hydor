@@ -290,7 +290,7 @@ On a Mac, the app puts the command on your PATH by itself.
   Claude Code's and Codex's do, and never from a schedule, within Google's terms ([Antigravity CLI](docs/guide/16-agents-models.md#antigravity-cli)).
   When Antigravity CLI asks a single question with numbered choices, you can pick one from a card in the conversation.
 - **Switch programs mid-conversation**: continue in another program with the model, effort and permissions shown in
-  **Options**. [Continue in another agent](docs/guide/02-sessions.md#continue-in-another-agent).
+  **Options**, keeping the conversation, workspace and URL in the same session. [Continue in another agent](docs/guide/02-sessions.md#continue-in-another-agent).
 - **Several accounts of each**: sign in to Claude Code, Codex and Grok Build with your subscriptions, and add more than
   one account of each, a work and a personal one say
   ([accounts](docs/guide/16-agents-models.md#sign-claude-code-codex-and-grok-build-in)). Each session starts on
@@ -394,9 +394,9 @@ On a Mac, the app puts the command on your PATH by itself.
 
 **For researchers and engineers**
 
-- **Jobs** shows the long work running in the background, organized by tags that name the kind of work (experiments,
-  data-collection, builds…), with its progress and time left, what is queued and what waits for what; agents can run one job after
-  another, and the SLURM jobs they submit to a cluster are followed there too ([jobs](docs/guide/31-jobs.md)).
+- **Jobs** lets you search your background work and filter by status, project or kind of work. See progress and time left,
+  what a queued job is waiting for, and why a job failed. Open any job for its command and output. Agents can run one job
+  after another, and the SLURM jobs they submit to a cluster are followed there too ([jobs](docs/guide/31-jobs.md)).
 - A paper radar and a check before you submit, experiments that wait for a free GPU, failed CI runs looked into,
   issues triaged, and large changes made by a team of agents ([researchers](docs/guide/25-researchers.md),
   [engineering](docs/guide/26-engineering.md)).

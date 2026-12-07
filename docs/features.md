@@ -67,13 +67,12 @@ Everything Hydor does, by area. [Back to the README](../README.md).
   started together with the same request share one title; a title you give it with Rename always stays.
 - Switch models, programs or assistants mid-session; the model menu has tabs and cross-program search to switch from
   the current session's models to another program's (Claude Code, Codex, Antigravity CLI, Grok Build, Custom, or any
-  other added ACP agent — Claude Code and Codex only when you are signed in to them), staging a hand-off on your next
-  message (the same as Continue in in the session's menu, carrying the full conversation record and chained hand-offs,
-  git branch, worktree, pull request, changed/handed-over/attached files, agent-private plans and artifacts, saved pages,
-  media, screenshots, session memory notes, Hydor subagents, active runs and jobs, plus the project, folder, assistant,
-  memory setting, guidelines, spending cap and open page). The new session uses the mode shown under **Options →
-  Permissions**, whether you picked it or the new program supplied its default. Another assistant applies from your next
-  message, the conversation carrying on.
+  other added ACP agent — Claude Code and Codex only when you are signed in to them). The next message switches in
+  the same session and URL, keeping the visible conversation, workspace, project and artifacts. The new agent gets the
+  previous agent's native compaction when available, otherwise recent context, and a pointer to the full transcript.
+  Continue in in the session menu does the same; a fork remains a separate session. The agent uses the mode shown under
+  **Options → Permissions**, whether you picked it or the new program supplied its default. Another assistant applies
+  from your next message, the conversation carrying on.
 - Only what is signed in: a Claude Code or Codex you are not signed in to is listed greyed with Not set up and a way
   to Settings → Accounts on the start page (a place that had picked it keeps the pick, says so and starts nothing),
   in Settings → Models → Tiers (the saved tiers stay), in an agent's program menu and in Chat apps; second opinion,
@@ -2590,36 +2589,22 @@ programs shows each program's version and what is out, with Check now, Update no
   app's tools read a call by their own description first (a list written as text, `paths` for `files`, a number as text), and a call that still does not fit
   tells the agent what the tool takes, which the conversation leaves out.
 - Every file a turn changed, with its diff, and the commits it made, each opening to its message and diff. Screenshots you attach show in the conversation and open full size.
-- **Jobs** (**Jobs** on the rail, `/jobs`, with a count of what runs; [guide](guide/31-jobs.md)): the long work running
-  in the background, all in one place and organized by tags: sessions' background commands, monitors and subagents
-  (those of sessions in VS Code or a terminal too), jobs run with the `job` command, work an agent left running on its own
-  (found by Hydor, below), SLURM jobs agents submit (below), runs of Experiments and Hydor subagents. Four tiles say what runs, what is queued, when it should all be done and how many finished today (with
-  those that failed); a chip for each tag, a project menu and a **Filter jobs** field narrow the whole page, and the
-  picked tag and project are in its address (`/jobs?tag=…`, `/jobs?untagged=1`, `/jobs?project=<id>` or `none`, together).
-  The project menu (**All projects**) lists the projects that have jobs, each with how many run or wait, and **No
-  project**; the tag chips then count only that project's jobs, and a group takes its projects' jobs too. A job is its
-  session's project's, else that of the project whose folder it runs in (the innermost; never a group, or a project whose
-  folder is the home folder or a disk's root), so a `job run` from your own terminal or a run started on the Experiments
-  page counts too (`GET /api/jobs?project=<id>`). **At work** groups what runs and waits by tag, in cards that fold, each
-  with its counts, its session when all of its work comes from one, and when it should be done. A row is compact; a
-  click opens the job's panel (details, its command with a copy button, the end of its output), and its ⋯ menu has
-  **Details and output**, **Open session** or **Open run**, **Edit tags…**, **Move to Servers** or **Move to Running**
-  (for a job that runs), and **Stop** or **Remove from this list**.
-  Each running one shows how long it has run, its progress and last line of output, and the time left, from what the
-  job prints, how fast its progress moves, the agent's estimate or how long the same command took before ("over its
-  estimate" once past it). Servers a session left running (a dev or API server, a notebook, a model server) are listed
-  apart under **Servers**, with no time left and outside the count; work an agent left running on its own goes there too
-  when its command looks like a server or a worker (`http.server`, `--port`, the words serve, server, worker, daemon),
-  and any job that runs can be moved between **At work** and **Servers** with **Move to Servers** and **Move to Running**
-  (`POST /api/jobs/:id/server`): under **Servers** it stays listed but no longer keeps its session working. Queued ones say what they wait for (other jobs,
-  their turn in a queue that runs one at a time, a free GPU) and when they should start. **Finished** keeps the last 7
-  days under a heading for each day (Done, Failed with the exit code, Stopped, Never started, Ended when nobody saw
-  how), with **All** or **Failed** and **Clear**. A **Timeline** view draws them along the clock with their
-  dependencies, narrowed the same way, and **Stop** ends a job after asking (work found running on its own ends with its
-  whole process group when it leads one, else the one process).
+- **Jobs** (**Jobs** on the rail, `/jobs`, with a count of what runs; [guide](guide/31-jobs.md)): search and filter
+  background commands, monitors, subagents, detached work, SLURM jobs and runs of Experiments in one place.
+  **Search jobs** matches words across names, session and project titles, commands, IDs, tags, queue reasons, progress
+  and recent output. **Active** shows running and queued jobs and servers, **Finished** shows the most recent 500 jobs
+  from the last 7 days, **Failed** shows failures on their own, and **All** searches across them. The project and tag
+  filters stay in the address (`/jobs?tag=…`, `/jobs?untagged=1`, `/jobs?project=<id>` or `none`).
+  A group includes its projects' jobs. A job belongs to its session's project or to the innermost project containing
+  its folder. The list shows each job's state, progress, time left, queue reason or result as available. Open a row to
+  see its session, command, dependencies and live output. Its ⋯ menu also opens the session or run, changes tags, stops
+  the job after asking, or removes a finished job from the list. **Clear history** clears all finished jobs after asking.
+  **Timeline** plots running and queued jobs and their dependencies with the same search and filters.
+  Long-lived dev, API, notebook and model servers have their own section and no finish estimate. **Move to Servers**
+  or **Move to Running** (`POST /api/jobs/:id/server`) changes whether the job keeps its session working.
   Tags name the broad kind of work (experiments, data-collection, builds…), each piece of work tagged on its own. Agents
   tag each job (`job run --tag`), reusing the tags in use (`job tags` lists them, then the broad ones not used yet;
-  `job tag` changes the tags of any work): up to 3, in lower case with hyphens, the first the one it is grouped under.
+  `job tag` changes the tags of any work): up to 3, in lower case with hyphens, with the first one used by the tag filter.
   A run of Experiments is always tagged experiments; other work with no tag gets one the helper model picks for it
   (never for work of a confidential session). Agents run long work with `job run` (`--after` another job, `--queue`,
   `--eta`), as you ask in plain words, and `job adopt` shows work that is already running without restarting it (not

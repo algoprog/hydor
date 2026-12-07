@@ -81,13 +81,16 @@ function afterSavedTotal(db: DB, lead: Row, sub: Row): number {
 
 /** A session's own spending: its transcript, and its agent's own subagents' (Claude's, Codex's sub-agent threads). */
 export function ownSpend(db: DB, key: string): { usd: number; unpriced: boolean } {
-  const rows = db.prepare('select key, agent, model, tokens_in, tokens_out, tokens_cached, cost_usd, parent_key, cost_at, calls from sessions where key = ? or parent_key = ?').all(key, key) as Row[];
-  // Claude Code's own figure covers its subagents, up to when it was saved: their calls after that are added.
-  const lead = rows.find((r) => !r.parent_key && r.cost_usd != null && r.agent === 'claude');
+  const rows = db.prepare(`with parts(key) as (select ? union select key from session_agent_parts where session_key = ?)
+    select key, agent, model, tokens_in, tokens_out, tokens_cached, cost_usd, parent_key, cost_at, calls from sessions
+    where key in (select key from parts) or parent_key in (select key from parts)`).all(key, key) as Row[];
+  const leads = new Map(rows.filter((r) => !r.parent_key && r.cost_usd != null && r.agent === 'claude').map((r) => [r.key, r]));
   let usd = 0;
   let unpriced = false;
   for (const r of rows) {
-    if (lead && r.parent_key) {
+    // Each Claude transcript's saved total covers only its own program subagents.
+    const lead = r.parent_key ? leads.get(r.parent_key) : undefined;
+    if (lead) {
       usd += afterSavedTotal(db, lead, r);
       continue;
     }

@@ -51,7 +51,9 @@ import { deletePath } from './files.ts';
 import { AcpLive, acpAgent, acpAgents, acpSessionOf, acpTranscriptPath, ACP_DIR, CONSOLE_ID, findCommand } from './agents/acp.ts';
 import { DEFAULT_MODE, modeMenu, type AcpMode } from './agents/acp-modes.ts';
 import { acpEnvFor, ensureClaude, ensureCommand } from './clients.ts';
-import { customTurnBefore, prepareCustomFork, restoreCustomFiles } from './custom/fork.ts';
+import { customTurnBefore, prepareCustomFork, restoreCustomFiles, STATE_DIR } from './custom/fork.ts';
+import { readCustomCompaction } from './agent/history.ts';
+import { nativeContext, nativeContextTail } from './native-context.ts';
 import { goalAction, goalNotSetText, goalOnCreate, goalResetRefusal, goalStartIgnored, goalStartRefusal, goalStopAll } from './goals/driver.ts';
 import { goalStartSettings } from './goals/validate.ts';
 import { goalHoldsNotices, goalInfo, hasGoal } from './goals/store.ts';
@@ -75,8 +77,8 @@ import { recordEnding } from './away/index.ts';
 import { ancestorsOf, archiveCascade, childKeys, isRunningStatus, queueGoesOn, runningBelow, runningChildren, subagentLinks, subagentSessionsOf, workStatus } from './children/family.ts';
 import { effectiveChildMode, modeFamily } from './children/modes.ts';
 import { hubDir, wikiMemoryOn, wikiSpaceOfSession } from './wiki/roots.ts';
-import { activeSessionNotes, carrySessionMemory, sessionMemoryOn } from './memory/store.ts';
-import { carryShots, listSessionShots } from './shots/index.ts';
+import { activeSessionNotes, sessionMemoryOn } from './memory/store.ts';
+import { listSessionShots } from './shots/index.ts';
 import { sessionCaptureEnabled } from './wiki/session/store.ts';
 import { captureWithStatus, clearCheckpointStatus } from './wiki/session/status.ts';
 import { wikiHookToken } from './wiki/session/hook-auth.ts';
@@ -207,6 +209,8 @@ const SELECT_APP_ONLY = `
     a.updated_at as app_updated, a.sort_order, a.handoff_from, a.handoff_to, a.done_at, a.seen_at, a.ended_at, a.fork_from, a.snooze_until, a.worktree, a.pr, a.account, a.acp_agent, a.extra
   from app_sessions a where not exists (select 1 from sessions s where s.key = a.key)`;
 
+const indexedRow = (db: DB, key: string) => db.prepare(`${SELECT} where s.key = ?`).get(key) as Row | undefined;
+
 /** A non-image attachment: saved under uploads/ and listed by path in the message. */
 export interface FileInput {
   name: string;
@@ -297,6 +301,33 @@ interface Live {
   firstNotes?: string;
   /** A Claude session billed to its account's API credit (an Anthropic API key), every account being at its limit. */
   apiCredit?: boolean;
+}
+
+interface AgentPart {
+  key: string;
+  path: string | null;
+  bundle: string | null;
+}
+
+interface ForkSource {
+  key: string;
+  agent: Agent;
+  path: string | null;
+  acpAgent?: string;
+}
+
+function activePart(db: DB, key: string): string | undefined {
+  return (db.prepare('select key from session_agent_parts where session_key = ? order by position desc limit 1').get(key) as AgentPart | undefined)?.key;
+}
+
+const nativeKeyOf = (db: DB, key: string) => activePart(db, key) ?? key;
+const agentFor = (db: DB, key: string) => agentOfKey(nativeKeyOf(db, key));
+
+/** Programs must resume their own thread even when they share one Hydor conversation. */
+interface SpawnTarget {
+  key?: string;
+  /** Boot the next program before it takes ownership of the conversation. */
+  detached?: boolean;
 }
 
 /** Lists saved attachments at the end of a message; the agent opens them by path. */
@@ -540,9 +571,10 @@ export class SessionManager extends EventEmitter {
     // (also each queued one) first has its account's spend up to date and its monthly budget checked.
     setSessionGuards({ isolated: (key) => this.isIsolated(key), beforeSend: (key) => this.guardBudget(key) });
     indexer.on('updated', ({ keys, removed }: { keys: string[]; removed: string[] }) => {
-      for (const k of keys) this.pendingSummaries.add(k);
+      const changed = new Set(keys.map((k) => this.conversationKey(k)));
+      for (const k of changed) this.pendingSummaries.add(k);
       // A subagent's transcript the page opened before the index had it is followed from where the index found it.
-      for (const k of keys) {
+      for (const k of changed) {
         const tl = this.timelines.get(k);
         if (tl && !tl.filePath) {
           const p = this.transcriptFor(k);
@@ -551,7 +583,8 @@ export class SessionManager extends EventEmitter {
       }
       this.flushSummaries();
       this.refreshSubCounts();
-      if (removed.length) this.emit('sessions', [], removed);
+      const gone = removed.filter((k) => !activePart(this.db, k) && this.conversationKey(k) === k);
+      if (gone.length) this.emit('sessions', [], gone);
     });
     setInterval(() => this.reapIdle(), 5 * 60_000).unref();
     // An account signed in again: the sessions its sign-out stopped go on. So do those its maker's account check
@@ -575,15 +608,17 @@ export class SessionManager extends EventEmitter {
     }
     setInterval(() => this.sweepTimelines(), 60_000).unref();
     this.external = new ExternalWatcher(
-      (key) => this.lives.has(key),
-      (key) => this.transcriptFor(key),
+      (key) => this.lives.has(this.conversationKey(key)),
+      (key) => this.nativeTranscript(key, this.conversationKey(key)),
     );
     this.external.on('change', (keys: string[]) => {
-      for (const k of keys) {
+      for (const native of keys) {
+        const k = this.conversationKey(native);
+        if (nativeKeyOf(this.db, k) !== native) continue;
         const tl = this.timelines.get(k);
         if (tl && !this.lives.has(k)) {
           // Running elsewhere: keep the last turn open; once it stops, close it.
-          if (this.external.get(k)) tl.reopen();
+          if (this.external.get(native)) tl.reopen();
           else tl.readMore().then(() => tl.finish()).catch(() => {});
         }
         this.queueSummary(k);
@@ -653,6 +688,11 @@ export class SessionManager extends EventEmitter {
         runner.cleanup();
         continue;
       }
+      if (meta.nativeKey !== undefined && activePart(this.db, k) !== meta.nativeKey) {
+        // The app restarted before an agent switch finished booting, or after it was superseded.
+        runner.stop(500);
+        continue;
+      }
       // Idle since the agent's last output, not since this server started (connect() replays the output, which
       // touches it): restarted more often than IDLE_STOP_HOURS (17 times on 11 November 2026), the server never
       // stopped an idle agent, and 42 of them were left running with 11 GB.
@@ -695,7 +735,10 @@ export class SessionManager extends EventEmitter {
 
   private rowToSummary(r: Row, helpers: Map<string, Set<string>> = this.runningHelpers()): SessionSummary {
     const live = this.lives.get(r.key);
-    const agent = (r.agent ?? r.app_agent) as Agent;
+    const agent = (r.app_agent ?? r.agent) as Agent;
+    const native = activePart(this.db, r.key);
+    const active = native ? indexedRow(this.db, native) : undefined;
+    const activity = native ? this.partActivity(r.key) : r;
     // A subagent of the session's own program: named as its transcript's neighbours say, and working while its lead's agent runs it.
     const lead = r.parent_key;
     const sub = lead ? subagentMeta(r.key, r.path) : null;
@@ -705,33 +748,33 @@ export class SessionManager extends EventEmitter {
     return {
       key: r.key,
       agent,
-      id: r.id,
+      id: native ? native.slice(native.indexOf(':') + 1) : r.id,
       title: titleOfRow(r, sub),
       firstPrompt: r.first_prompt ?? r.app_first_prompt ?? undefined,
-      lastPrompt: r.last_prompt ?? undefined,
+      lastPrompt: active?.last_prompt ?? r.last_prompt ?? undefined,
       cwd: r.cwd ?? r.app_cwd ?? undefined,
-      gitBranch: r.git_branch ?? undefined,
-      model: live?.adapter.state.model ?? r.model ?? undefined,
+      gitBranch: active?.git_branch ?? r.git_branch ?? undefined,
+      model: live?.adapter.state.model ?? (native ? active?.model ?? r.pref_model : r.model) ?? undefined,
       source: r.source ?? undefined,
       createdAt: r.created_at ?? r.app_created ?? undefined,
       updatedAt: Math.max(r.updated_at ?? 0, r.app_updated ?? 0, live ? live.adapter.lastActivity : 0) || undefined,
-      sizeBytes: r.size,
+      sizeBytes: activity.size,
       stats: {
-        userMessages: r.user_msgs,
-        assistantMessages: r.assistant_msgs,
-        toolCalls: r.tool_calls,
-        commands: r.commands,
-        backgroundCommands: r.bg_commands,
-        filesChanged: r.files_changed,
-        linesAdded: r.lines_added,
-        linesRemoved: r.lines_removed,
-        turns: r.turns,
-        tokensIn: r.tokens_in,
-        tokensOut: r.tokens_out,
-        tokensCached: r.tokens_cached,
-        costUsd: r.cost_usd ?? undefined,
-        genMs: r.gen_ms || undefined,
-        workMs: r.work_ms || undefined,
+        userMessages: activity.user_msgs,
+        assistantMessages: activity.assistant_msgs,
+        toolCalls: activity.tool_calls,
+        commands: activity.commands,
+        backgroundCommands: activity.bg_commands,
+        filesChanged: activity.files_changed,
+        linesAdded: activity.lines_added,
+        linesRemoved: activity.lines_removed,
+        turns: activity.turns,
+        tokensIn: activity.tokens_in,
+        tokensOut: activity.tokens_out,
+        tokensCached: activity.tokens_cached,
+        costUsd: activity.cost_usd ?? undefined,
+        genMs: activity.gen_ms || undefined,
+        workMs: activity.work_ms || undefined,
       },
       live: lead ? subagentLive(leadsOf(this), r.key, lead, r.created_at ?? 0) : this.liveState(r.key),
       subagentOf: lead ?? undefined,
@@ -740,7 +783,7 @@ export class SessionManager extends EventEmitter {
       // Set also while the session's own process is stopped between turns: its helpers' work is not over.
       helpers: helpers.get(r.key)?.size || undefined,
       jobs: this.jobsAtWork?.(r.key) || undefined,
-      external: live ? null : this.externalState(r),
+      external: live ? null : this.externalState(active ?? r),
       archived: !!r.archived,
       pinned: !!r.pinned,
       order: r.sort_order ?? undefined,
@@ -755,7 +798,7 @@ export class SessionManager extends EventEmitter {
       snoozedUntil: r.snooze_until && r.snooze_until > Date.now() ? r.snooze_until : undefined,
       worktree: parseJson<WorktreeInfo>(r.worktree),
       pr: parseJson<PullRequestInfo>(r.pr),
-      account: r.account ?? accountOfPath(this.db, r.path) ?? undefined,
+      account: r.account ?? accountOfPath(this.db, native ? active?.path : r.path) ?? undefined,
       apiCredit: live?.apiCredit || undefined,
       acpAgent: r.acp_agent ?? undefined,
       extra: r.extra ? parseExtra(r.extra) : undefined,
@@ -763,7 +806,7 @@ export class SessionManager extends EventEmitter {
       // A goal the app's own loop drives comes first (none once it is over); else the program's own (/goal in Claude Code, a
       // Codex thread's goal), which a live Codex session knows first-hand and a transcript tells otherwise. Custom's old
       // goal lines are not one any more: the loop that kept them is gone.
-      goal: goalInfo(this.db, r.key) ?? (live && r.key.startsWith('codex:') ? live.adapter.state.goal : r.key.startsWith('acp:') ? undefined : this.timelines.get(r.key)?.goal()) ?? undefined,
+      goal: goalInfo(this.db, r.key) ?? (live && agent === 'codex' ? live.adapter.state.goal : agent === 'acp' ? undefined : this.timelines.get(r.key)?.goal()) ?? undefined,
       resumeAt,
       // Waiting out a limit although an account has room: that account is kept for the sessions moved there lately.
       limitKept: resumeAt !== undefined ? this.limitKept(r.key) : undefined,
@@ -816,10 +859,10 @@ export class SessionManager extends EventEmitter {
   }
 
   list(o: { agent?: string; archived?: boolean; limit?: number; offset?: number; cwd?: string }): { sessions: SessionSummary[]; total: number } {
-    const where: string[] = ['s.hidden = 0'];
+    const where: string[] = ['s.hidden = 0', 'not exists (select 1 from session_agent_parts p where p.key = s.key and p.position > 0)'];
     const args: unknown[] = [];
     if (o.agent === 'claude' || o.agent === 'codex' || o.agent === 'acp') {
-      where.push('s.agent = ?');
+      where.push('coalesce(a.agent, s.agent) = ?');
       args.push(o.agent);
     }
     where.push(o.archived ? 'coalesce(a.archived, 0) = 1' : 'coalesce(a.archived, 0) = 0');
@@ -830,7 +873,7 @@ export class SessionManager extends EventEmitter {
     const limit = Math.min(Math.max(o.limit ?? 200, 1), 1000);
     const offset = Math.max(o.offset ?? 0, 0);
     const rows = this.db
-      .prepare(`${SELECT} where ${where.join(' and ')} order by coalesce(s.updated_at, 0) desc limit ? offset ?`)
+      .prepare(`${SELECT} where ${where.join(' and ')} order by max(coalesce(s.updated_at, 0), coalesce(a.updated_at, 0)) desc limit ? offset ?`)
       .all(...args, limit, offset) as Row[];
     const total = (this.db.prepare(`select count(*) as n from sessions s left join app_sessions a on a.key = s.key where ${where.join(' and ')}`).get(...args) as { n: number }).n;
     const helpers = this.runningHelpers();
@@ -849,7 +892,21 @@ export class SessionManager extends EventEmitter {
   }
 
   private row(key: string): Row | undefined {
-    return (this.db.prepare(`${SELECT} where s.key = ?`).get(key) as Row | undefined) ?? (this.db.prepare(`${SELECT_APP_ONLY} and a.key = ?`).get(key) as Row | undefined);
+    return indexedRow(this.db, key) ?? (this.db.prepare(`${SELECT_APP_ONLY} and a.key = ?`).get(key) as Row | undefined);
+  }
+
+  private agentParts(key: string): AgentPart[] {
+    return this.db.prepare('select key, path, bundle from session_agent_parts where session_key = ? order by position').all(key) as AgentPart[];
+  }
+
+  conversationKey(key: string): string {
+    return (this.db.prepare('select session_key from session_agent_parts where key = ?').get(key) as { session_key: string } | undefined)?.session_key ?? key;
+  }
+
+  private partActivity(key: string) {
+    const fields = ['size', 'user_msgs', 'assistant_msgs', 'tool_calls', 'commands', 'bg_commands', 'files_changed', 'lines_added', 'lines_removed', 'turns', 'tokens_in', 'tokens_out', 'tokens_cached', 'gen_ms', 'work_ms'] as const;
+    return this.db.prepare(`select ${fields.map((field) => `coalesce(sum(s.${field}), 0) as ${field}`).join(', ')}, sum(s.cost_usd) as cost_usd
+      from session_agent_parts p join sessions s on s.key = p.key where p.session_key = ?`).get(key) as Pick<Row, (typeof fields)[number] | 'cost_usd'>;
   }
 
   /** Commands agents ran in the sessions loaded now (open, live or lately viewed), for terminal suggestions. */
@@ -857,7 +914,7 @@ export class SessionManager extends EventEmitter {
     const out: { cmd: string; cwd: string; ts: number }[] = [];
     for (const [key, tl] of this.timelines) {
       const cwd = this.summary(key)?.cwd ?? '';
-      for (const it of tl.parser.items) if (it.kind === 'tool' && it.tool.category === 'command') out.push({ cmd: it.tool.title, cwd: it.tool.cwd ?? cwd, ts: it.ts ?? 0 });
+      for (const it of tl.items) if (it.kind === 'tool' && it.tool.category === 'command') out.push({ cmd: it.tool.title, cwd: it.tool.cwd ?? cwd, ts: it.ts ?? 0 });
     }
     return out;
   }
@@ -897,7 +954,7 @@ export class SessionManager extends EventEmitter {
     if (this.runningHelpers().get(key)?.size) return true;
     if (this.jobsAtWork?.(key)) return true;
     if (l) return false;
-    const r = this.row(key);
+    const r = indexedRow(this.db, nativeKeyOf(this.db, key)) ?? this.row(key);
     const ext = r ? this.externalState(r) : null;
     return !!ext && (ext.status !== 'idle' || !!ext.backgroundTasks?.length);
   }
@@ -1186,7 +1243,7 @@ export class SessionManager extends EventEmitter {
   private async continueAfterSignIn(agent: AccountAgent, account: string | undefined, keys: string[], how: 'signin' | 'verified', byPerson: boolean) {
     for (const key of keys) {
       try {
-        if (!this.exists(key) || this.accountAgentOf(key) !== agent || (this.accountOf(key) ?? '') !== (account ?? '') || this.external.get(key)) continue;
+        if (!this.exists(key) || this.accountAgentOf(key) !== agent || (this.accountOf(key) ?? '') !== (account ?? '') || this.external.get(nativeKeyOf(this.db, key))) continue;
         const st = this.lives.get(key)?.adapter.state.status;
         if (st === 'working' || st === 'waiting' || st === 'starting') continue;
         await this.stopAndWait(key);
@@ -1286,7 +1343,7 @@ export class SessionManager extends EventEmitter {
     if (!autoSwitchOn(this.db) || this.switching.has(key)) return;
     const recoveries = (this.subscriptionRecoveries ??= new Map());
     this.switching.add(key);
-    const current = () => this.lives.get(key) === l && l.adapter.state.status === 'error' && !this.userStopped.has(key) && !this.external.get(key);
+    const current = () => this.lives.get(key) === l && l.adapter.state.status === 'error' && !this.userStopped.has(key) && !this.external.get(nativeKeyOf(this.db, key));
     const after = this.inTurn('claude', async (): Promise<{ value: LimitAfter | 'none' | null; arrived?: Promise<void> }> => {
       if (!current()) return { value: null };
       const to = await this.freeAccount('claude', account, this.familyOf(key), false, true, true);
@@ -1329,7 +1386,7 @@ export class SessionManager extends EventEmitter {
    * program starts by itself and gets nowhere with does not end the wait. Null when it stays stopped.
    */
   private async waitForAccount(key: string, l: Live): Promise<LimitAfter | null> {
-    const stays = () => this.lives.get(key) !== l || this.userStopped.has(key) || !!this.external.get(key) || !this.onLimited;
+    const stays = () => this.lives.get(key) !== l || this.userStopped.has(key) || !!this.external.get(nativeKeyOf(this.db, key)) || !this.onLimited;
     if (stays()) return null;
     const credit = !!(await this.creditKey(l.account, this.familyOf(key)));
     if (stays() || (!credit && kvGet(this.db, 'auto_resume') !== '1')) return null;
@@ -1442,7 +1499,7 @@ export class SessionManager extends EventEmitter {
       this.lives.has(key) ||
       !!this.db.prepare('select 1 from app_sessions where key = ?').get(key) ||
       !!this.db.prepare('select 1 from sessions where key = ?').get(key) ||
-      !!this.external.get(key)
+      !!this.external.get(nativeKeyOf(this.db, key))
     );
   }
 
@@ -1450,7 +1507,7 @@ export class SessionManager extends EventEmitter {
   markSeen(key: string) {
     if (!this.exists(key)) return;
     const now = Date.now();
-    const agent = agentOfKey(key);
+    const agent = agentFor(this.db, key);
     this.db.prepare('insert into app_sessions (key, agent, seen_at, created_at, updated_at) values (?, ?, ?, ?, ?) on conflict(key) do update set seen_at = excluded.seen_at').run(key, agent, now, now, now);
     this.queueSummary(key);
   }
@@ -1475,16 +1532,28 @@ export class SessionManager extends EventEmitter {
     return this.transcriptFor(key);
   }
 
+  async itemTranscript(key: string, id: string, at: number): Promise<string | null> {
+    const loc = (await this.timeline(key)).itemLocation(id);
+    return loc?.item.kind === 'user' && loc.item.imageAt === at ? loc.path : null;
+  }
+
   private transcriptFor(key: string): string | null {
     const live = this.lives.get(key);
     if (live?.adapter.transcriptPath) return live.adapter.transcriptPath;
+    const native = nativeKeyOf(this.db, key);
+    return this.nativeTranscript(native, key, live);
+  }
+
+  private nativeTranscript(key: string, sessionKey: string, live?: Live): string | null {
     const row = this.db.prepare('select path from sessions where key = ?').get(key) as { path: string } | undefined;
     if (row?.path) return row.path;
+    const part = this.db.prepare('select path from session_agent_parts where key = ?').get(key) as { path: string | null } | undefined;
+    if (part?.path && fs.existsSync(part.path)) return part.path;
     // A Claude Code subagent the index has not read yet: in its lead's folder, where its lead's agent writes it.
     const pending = pendingClaudeSubagent(leadsOf(this), key);
     if (pending) return pending.file;
     if (key.startsWith('claude:')) {
-      const app = live ? undefined : (this.db.prepare('select cwd, account from app_sessions where key = ?').get(key) as { cwd: string; account: string | null } | undefined);
+      const app = live ? undefined : (this.db.prepare('select cwd, account from app_sessions where key = ?').get(sessionKey) as { cwd: string; account: string | null } | undefined);
       return claudeTranscriptOf(this.db, key.slice(7), live?.cwd ?? app?.cwd, live ? live.account : app?.account);
     }
     // ACP sessions: the app writes their transcripts itself.
@@ -1499,8 +1568,10 @@ export class SessionManager extends EventEmitter {
       if (!tl.loaded) await tl.readMore();
       return tl;
     }
-    const agent = agentOfKey(key);
-    tl = new Timeline(key, agent, this.transcriptFor(key));
+    const parts = this.agentParts(key);
+    const native = parts.at(-1)?.key ?? key;
+    const previous = parts.slice(0, -1).map((p) => ({ key: p.key, agent: agentOfKey(p.key), path: this.nativeTranscript(p.key, key) }));
+    tl = new Timeline(native, agentOfKey(native), this.transcriptFor(key), previous);
     this.timelines.set(key, tl);
     const t = tl;
     let lastGoal = 'null';
@@ -1525,7 +1596,7 @@ export class SessionManager extends EventEmitter {
     // A program subagent that runs is live too: its last turn is open until it ends. A live session resting between
     // turns has its last turn closed, or opening it later would show that turn as still going.
     const l = this.lives.get(key);
-    await t.load((!!l && !resting(l.adapter)) || !!this.external.get(key) || !!this.programRunning(key));
+    await t.load((!!l && !resting(l.adapter)) || !!this.external.get(native) || !!this.programRunning(key));
     return t;
   }
 
@@ -1574,6 +1645,14 @@ export class SessionManager extends EventEmitter {
       live = subagentLive(c, key, leadOf(c, key));
     }
     const snap = { live, overlay: l ? l.adapter.overlay() : { items: [], patches: {}, approvals: [] } };
+    const tl = this.timelines.get(key);
+    if (l && tl) {
+      snap.overlay.items = snap.overlay.items.map((item) => {
+        const id = tl.activeItemId(item.id);
+        return id === item.id ? item : { ...item, id };
+      });
+      snap.overlay.patches = Object.fromEntries(Object.entries(snap.overlay.patches).map(([id, patch]) => [tl.activeItemId(id), patch]));
+    }
     // A new session that asks to build its project's memory first: its message waits here, and the card is the question or the progress.
     const gate = this.gates.get(key);
     if (gate) snap.overlay = { ...snap.overlay, items: [...snap.overlay.items, this.heldItem(key, gate)], approvals: [...snap.overlay.approvals, cardOf(gate)] };
@@ -1809,9 +1888,10 @@ export class SessionManager extends EventEmitter {
       this.arriving.get(key)?.done();
       this.indexer.poke([adapter.transcriptPath ?? this.transcriptFor(key)]);
       setTimeout(() => {
-        if (this.lives.get(key)?.adapter === adapter) this.lives.delete(key);
         l.runner.cleanup();
         removeMcpRunFiles(l.runner.meta.runId);
+        if (this.lives.get(key)?.adapter !== adapter) return;
+        this.lives.delete(key);
         const tl = this.timelines.get(key);
         tl?.readMore()
           .then(() => tl.finish())
@@ -1885,7 +1965,7 @@ export class SessionManager extends EventEmitter {
   private async spawn(
     agent: Agent,
     cwd: string,
-    opts: { sessionId?: string; threadId?: string; resume?: boolean; forkFrom?: string; forkAt?: string; model?: string; effort?: string; mode?: string; account?: string; acpAgent?: string; extra?: SessionExtra; prompt?: string; subscriptionOnly?: boolean; isolatedUser?: IsolatedSessionPolicy },
+    opts: SpawnTarget & { sessionId?: string; threadId?: string; resume?: boolean; forkFrom?: string; forkAt?: string; model?: string; effort?: string; mode?: string; account?: string; acpAgent?: string; extra?: SessionExtra; prompt?: string; subscriptionOnly?: boolean; isolatedUser?: IsolatedSessionPolicy },
   ): Promise<Live> {
     if (!fs.existsSync(cwd) || !fs.statSync(cwd).isDirectory()) throw new HttpError(400, `Folder not found: ${cwd}`);
     // A non-admin's session never runs under another agent (a resume or a hand-off cannot take it out of the sandbox).
@@ -1911,7 +1991,8 @@ export class SessionManager extends EventEmitter {
     if (agent === 'claude') {
       const sessionId = opts.sessionId ?? crypto.randomUUID();
       // What the app's capabilities add: instructions (memory, the assistant), MCP servers, environment.
-      const add = await spawnAdditions({ agent, key: `claude:${sessionId}`, cwd, runId, resume: !!opts.resume || !!opts.forkFrom, extra: opts.extra ?? sessionExtra(this.db, `claude:${sessionId}`), prompt: opts.prompt, model: opts.model, path: env.PATH });
+      const key = opts.key ?? `claude:${sessionId}`;
+      const add = await spawnAdditions({ agent, key, cwd, runId, resume: !!opts.resume || !!opts.forkFrom, extra: opts.extra ?? sessionExtra(this.db, key), prompt: opts.prompt, model: opts.model, path: env.PATH });
       Object.assign(env, add.env);
       if (opts.subscriptionOnly) {
         // The alternate subscription is the authorization for this retry, even if the login shell sets different Claude credentials.
@@ -1920,14 +2001,14 @@ export class SessionManager extends EventEmitter {
         delete env.CLAUDE_CODE_OAUTH_TOKEN;
       }
       const o = { cwd, sessionId, resume: !!opts.resume, forkFrom: opts.forkFrom, forkAt: opts.forkAt, model: opts.model, effort: opts.effort, mode: opts.mode, pageServer: pageServerUrl(runId), add, runId };
-      const meta: RunMeta = { runId, agent, key: `claude:${sessionId}`, createdAt: Date.now(), cwd, opts: { ...o, account, apiCredit: !!credit || undefined } };
+      const meta: RunMeta = { runId, agent, key, nativeKey: opts.key ? `claude:${sessionId}` : undefined, createdAt: Date.now(), cwd, opts: { ...o, account, apiCredit: !!credit || undefined } };
       // The user's own MCP servers, which an added account's folder does not have (not kept with the run: they may hold keys).
       const ownMcp = acct.CLAUDE_CONFIG_DIR ? ownMcpServers(acct.CLAUDE_CONFIG_DIR, cwd) : undefined;
       const runner = await Runner.start(meta, claudeSpec({ ...o, ownMcp }, env));
       const adapter = new ClaudeLive(runner, o);
       await runner.connect();
       const l: Live = { key: meta.key!, agent, cwd, adapter, runner, account, firstNotes: add.notes.join('\n\n') || undefined, apiCredit: !!credit || undefined };
-      this.attach(l);
+      if (!opts.detached) this.attach(l);
       try {
         await adapter.initialize();
       } catch (e) {
@@ -1935,17 +2016,17 @@ export class SessionManager extends EventEmitter {
         adapter.stop();
         throw new HttpError(500, `Claude Code did not start: ${(e as Error).message}${tail ? ` (${tail})` : ''}`);
       }
-      adapter.emit('identity');
+      if (!opts.detached) adapter.emit('identity');
       return l;
     }
-    const known = opts.threadId ? `codex:${opts.threadId}` : undefined;
+    const known = opts.key ?? (opts.threadId ? `codex:${opts.threadId}` : undefined);
     const add = await spawnAdditions({ agent, key: known, cwd, runId, resume: !!opts.threadId, extra: opts.extra ?? (known ? sessionExtra(this.db, known) : {}), prompt: opts.prompt, model: opts.model, path: env.PATH });
     Object.assign(env, add.env);
     // Keep the bearer in the runner environment, never in the command or run metadata.
     const wikiHookCommand = env.HYDOR_WIKI_AUTO_HOOKS === '1' ? codexWikiHookCommand() : undefined;
     if (wikiHookCommand) env.HYDOR_WIKI_HOOK_TOKEN = wikiHookToken(runId);
     const o = { cwd, threadId: opts.threadId, forkFrom: opts.forkFrom, forkLastTurn: opts.forkFrom ? opts.forkAt : undefined, model: opts.model, effort: opts.effort, mode: opts.mode, pageServer: pageServerUrl(runId), add, wikiHookCommand };
-    const meta: RunMeta = { runId, agent, createdAt: Date.now(), cwd, opts: { ...o, account } };
+    const meta: RunMeta = { runId, agent, key: opts.key, nativeKey: opts.key ? '' : undefined, createdAt: Date.now(), cwd, opts: { ...o, account } };
     const booted = this.markBooting(runId);
     try {
       const runner = await Runner.start(meta, codexSpec(o, env));
@@ -1958,12 +2039,13 @@ export class SessionManager extends EventEmitter {
         runner.stop(500);
         throw new HttpError(500, `Codex did not start: ${(e as Error).message}${tail ? ` (${tail})` : ''}`);
       }
-      meta.key = `codex:${adapter.sessionId}`;
+      meta.key = opts.key ?? `codex:${adapter.sessionId}`;
+      if (opts.key) meta.nativeKey = `codex:${adapter.sessionId}`;
       meta.opts = { ...o, account, threadId: adapter.sessionId, forkFrom: undefined, forkLastTurn: undefined };
       runner.meta = meta;
       runner.saveMeta();
       const l: Live = { key: meta.key, agent, cwd, adapter, runner, account, firstNotes: add.notes.join('\n\n') || undefined };
-      this.attach(l);
+      if (!opts.detached) this.attach(l);
       return l;
     } finally {
       booted();
@@ -1981,7 +2063,7 @@ export class SessionManager extends EventEmitter {
   }
 
   /** An ACP agent (Gemini CLI, OpenCode…): its own command, driven over the Agent Client Protocol. */
-  private async spawnAcp(cwd: string, opts: { sessionId?: string; resume?: boolean; model?: string; effort?: string; mode?: string; account?: string; acpAgent?: string; extra?: SessionExtra; prompt?: string; isolatedUser?: IsolatedSessionPolicy }): Promise<Live> {
+  private async spawnAcp(cwd: string, opts: SpawnTarget & { sessionId?: string; resume?: boolean; model?: string; effort?: string; mode?: string; account?: string; acpAgent?: string; extra?: SessionExtra; prompt?: string; isolatedUser?: IsolatedSessionPolicy }): Promise<Live> {
     const def = acpAgent(this.db, opts.acpAgent);
     // A non-admin's Custom session: started so, or (after a restart) known by its owner.
     const policy = def.id === CONSOLE_ID ? (opts.isolatedUser ?? this.isolationOf(opts.sessionId ? `acp:${opts.sessionId}` : '')) : undefined;
@@ -2001,29 +2083,31 @@ export class SessionManager extends EventEmitter {
     const runId = crypto.randomBytes(6).toString('hex');
     // Console asks the app to get its model ready (start a vLLM server) at this run's own address.
     if (def.id === CONSOLE_ID) env.HYDOR_RUNTIME = `http://127.0.0.1:${config.port}/agent/run/${runToken(runId)}`;
-    const add = policy?.stripOwnerContext ? emptyAdditions() : await spawnAdditions({ agent: 'acp', acpAgent: def.id, key: `acp:${id}`, cwd, runId, resume: !!opts.resume, extra: opts.extra ?? sessionExtra(this.db, `acp:${id}`), prompt: opts.prompt, model: opts.model, path: env.PATH });
+    const key = opts.key ?? `acp:${id}`;
+    const add = policy?.stripOwnerContext ? emptyAdditions() : await spawnAdditions({ agent: 'acp', acpAgent: def.id, key, cwd, runId, resume: !!opts.resume, extra: opts.extra ?? sessionExtra(this.db, key), prompt: opts.prompt, model: opts.model, path: env.PATH });
     Object.assign(env, add.env, acpEnvFor(def.command, env));
     if (policy) Object.assign(env, isolationEnv(policy));
     if (acct === 'antigravity') add.instructions.push(CALL_TOOL_NOTE, ANTIGRAVITY_WAKES_NOTE);
     const o = { cwd, id, def, acpSession: opts.resume ? acpSessionOf(transcript) : undefined, transcript, mode: opts.mode, model: opts.model, effort: opts.effort, account, pageServer: pageServerUrl(runId), add };
-    const meta: RunMeta = { runId, agent: 'acp', key: `acp:${id}`, createdAt: Date.now(), cwd, opts: o };
+    const meta: RunMeta = { runId, agent: 'acp', key, nativeKey: opts.key ? `acp:${id}` : undefined, createdAt: Date.now(), cwd, opts: o };
     const runner = await Runner.start(meta, { cmd, args: def.args, cwd, env });
     const adapter = new AcpLive(runner, o);
     await runner.connect();
     const l: Live = { key: meta.key!, agent: 'acp', cwd, adapter, runner, account, acpAgent: def.id, firstNotes: add.notes.join('\n\n') || undefined };
-    this.attach(l);
+    if (!opts.detached) this.attach(l);
     try {
       await adapter.boot(!!opts.resume);
       this.acpOffers.set(def.id, { models: adapter.models, modes: adapter.modes.map(asMode) });
     } catch (e) {
       const tail = lastWords(runner.stderrTail());
       adapter.stop();
+      if (opts.detached && !opts.resume) fs.rmSync(transcript, { force: true });
       if (e instanceof HttpError && e.extra?.signIn && acct) {
         // Antigravity CLI is not signed in: its account shows so (Settings → Agents → Accounts signs it in).
         if (acct === 'antigravity') antigravityControl(this.db).noteSignedOut();
         // A session that was there already says so in its message box, and continues once signed in. (A new one is not
         // made: the page that started it offers the sign-in, and starts it again.)
-        if (opts.resume) needSignIn({ agent: acct, account, session: `acp:${id}` });
+        if (opts.resume) needSignIn({ agent: acct, account, session: key });
       }
       if (e instanceof HttpError) throw e;
       throw new HttpError(500, `${def.name} did not start: ${(e as Error).message}${tail ? ` (${tail})` : ''}`);
@@ -2086,7 +2170,7 @@ export class SessionManager extends EventEmitter {
     return (this.db.prepare('select key from app_sessions where start_id = ?').get(id) as { key: string } | undefined)?.key ?? null;
   }
 
-  async create(o: CreateOpts): Promise<string> {
+  async create(o: CreateOpts, agentSwitch?: { key: string; bundle: string; context: string }): Promise<string> {
     if (o.isolatedUser && !(o.agent === 'acp' && o.acpAgent === CONSOLE_ID)) throw new HttpError(403, 'Non-admin accounts can only use the sandboxed Custom agent');
     // A non-admin's session runs on an API-key model only (priced and in its budget): the one asked for, else the first there is.
     if (o.isolatedUser) o = { ...o, model: isolatedModelChoice(featureDeps().models.agentModels(), o.model) };
@@ -2126,6 +2210,7 @@ export class SessionManager extends EventEmitter {
       const dflt = models.find((m) => m.isDefault)?.value;
       if (dflt) o = { ...o, model: dflt };
     }
+    if (agentSwitch) return this.activateAgent(o, account, agentSwitch);
     // A session started with a request and no title gets one from the helper model, asked now, beside the agent's start;
     // a confidential one only from a helper model on this computer, else from its first words.
     const request = (splitHandoff(o.prompt ?? '')?.request ?? o.prompt ?? '').trim();
@@ -2324,41 +2409,47 @@ export class SessionManager extends EventEmitter {
     // Putting the files back is refused while the session's goal checks its files or puts them back itself (server/goals).
     const busy = o.restoreFiles ? goalResetRefusal(this.db, key) : null;
     if (busy) throw new HttpError(409, busy);
-    const custom = this.isCustom(key);
-    if (key.startsWith('acp:') && !custom) throw new HttpError(400, 'Not available for this agent');
     const s = this.summary(key);
     if (!s) throw new HttpError(404, 'Unknown session');
     if (!o.text.trim()) throw new HttpError(400, 'Write the new message');
     if (this.lives.get(key)?.adapter.state.status === 'working') throw new HttpError(409, 'Stop the agent first');
     const tl = await this.timeline(key);
-    const items = tl.parser.items;
+    const items = tl.items;
     const idx = items.findIndex((i) => i.id === o.itemId && i.kind === 'user');
     if (idx < 0) throw new HttpError(404, 'That message is not in this session');
     const msg = items[idx] as Extract<TimelineItem, { kind: 'user' }>;
-    if (o.restoreFiles) await this.restoreFilesBefore(key, s.agent, msg);
+    const loc = tl.itemLocation(o.itemId);
+    const source = loc && !loc.active ? loc : undefined;
+    const agent = source?.agent ?? s.agent;
+    const native = source?.key ?? nativeKeyOf(this.db, key);
+    const acp = agent === 'acp' ? (source ? source.acpAgent : s.acpAgent) : undefined;
+    const custom = acp === CONSOLE_ID;
+    if (agent === 'acp' && !custom) throw new HttpError(400, 'Not available for this agent');
+    if (source && o.restoreFiles && !s.worktree && agent !== 'acp') throw new HttpError(400, 'Restoring files from an earlier agent needs a worktree snapshot');
+    if (o.restoreFiles) await this.restoreFilesBefore(key, agent, msg, custom ? { key: native, id: loc?.originalId ?? msg.id } : undefined);
     let at: string | undefined;
-    if (s.agent === 'claude') at = this.claudeParent(key, msg.id);
-    else if (custom) at = customTurnBefore(key, msg.id);
+    if (agent === 'claude') at = this.claudeParent(loc?.path ?? this.transcriptFor(key), loc?.originalId ?? msg.id);
+    else if (custom) at = customTurnBefore(native, loc?.originalId ?? msg.id);
     else {
-      const before = items.slice(0, idx).filter((i): i is Extract<TimelineItem, { kind: 'user' }> => i.kind === 'user' && !!i.turn && i.turn !== msg.turn && !i.turn.startsWith('p:'));
+      const before = items.slice(0, idx).filter((i): i is Extract<TimelineItem, { kind: 'user' }> => i.kind === 'user' && !!i.turn && i.turn !== msg.turn && !i.turn.startsWith('p:') && tl.itemLocation(i.id)?.key === native);
       at = before[before.length - 1]?.turn;
     }
     const cwd = this.sessionCwd(key);
     if (!cwd) throw new HttpError(404, 'Unknown folder');
-    const prefs = s.prefs ?? {};
+    const prefs = source ? {} : s.prefs ?? {};
     const next = at
-      ? await this.fork(key, { prompt: o.text, at })
+      ? await this.fork(key, { prompt: o.text, at }, source)
       : await this.create({
-          agent: s.agent,
+          agent,
           cwd,
           prompt: o.text,
-          model: prefs.model ?? s.model,
+          model: source ? indexedRow(this.db, native)?.model ?? undefined : prefs.model ?? s.model,
           effort: prefs.effort ?? undefined,
           mode: prefs.mode ?? undefined,
           title: s.title,
           remember: false,
-          account: this.accountOf(key),
-          acpAgent: s.acpAgent,
+          account: source ? accountOfPath(this.db, source.path) ?? undefined : this.accountOf(key),
+          acpAgent: acp,
           // An edit of a confidential session stays confidential; one of a browser-only session stays browser-only.
           extra: carried(this.db, key),
         });
@@ -2368,7 +2459,7 @@ export class SessionManager extends EventEmitter {
     return next;
   }
 
-  private async restoreFilesBefore(key: string, agent: Agent, msg: Extract<TimelineItem, { kind: 'user' }>) {
+  private async restoreFilesBefore(key: string, agent: Agent, msg: Extract<TimelineItem, { kind: 'user' }>, custom?: { key: string; id: string }) {
     // The goal's refusal again, with nothing awaited between it and the reset: rewind checked it before reading the
     // timeline, and the goal may have begun a step or a reset of its own since.
     const goalFree = () => {
@@ -2384,9 +2475,9 @@ export class SessionManager extends EventEmitter {
       return;
     }
     // Custom kept what its own edits changed, per turn.
-    if (this.isCustom(key)) {
+    if (custom) {
       goalFree();
-      return restoreCustomFiles(key, msg.id);
+      return restoreCustomFiles(custom.key, custom.id);
     }
     if (agent !== 'claude') throw new HttpError(400, 'Putting the files back needs a worktree for Codex sessions');
     if (!this.lives.has(key)) await this.start(key);
@@ -2397,8 +2488,7 @@ export class SessionManager extends EventEmitter {
   }
 
   /** The transcript entry a Claude message follows: where a fork that leaves the message out ends. */
-  private claudeParent(key: string, uuid: string): string | undefined {
-    const file = this.transcriptFor(key);
+  private claudeParent(file: string | null, uuid: string): string | undefined {
     if (!file) return undefined;
     const needle = `"uuid":"${uuid}"`;
     for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
@@ -2411,13 +2501,9 @@ export class SessionManager extends EventEmitter {
     return undefined;
   }
 
-  /**
-   * Continues a session's conversation on another agent (Claude Code, Codex, Custom, Antigravity CLI,
-   * Grok Build, or any configured ACP agent): a new session in the same folder whose first message
-   * carries the conversation so far, retained artifacts, git state, and produced content, then `prompt`.
-   * The two sessions link to each other and live session state (worktree, PR, session memory, screenshots,
-   * subagents, active runs/jobs) carries over.
-   */
+  private agentSwitches = new Set<string>();
+
+  /** Starts the next agent in the same conversation, with its own native transcript. */
   async handoff(fromKey: string, o: Omit<CreateOpts, 'cwd' | 'title'>): Promise<string> {
     refuseSubagent(leadsOf(this), fromKey);
     checkHandoff(this.db, fromKey);
@@ -2426,6 +2512,30 @@ export class SessionManager extends EventEmitter {
     const from = this.summary(fromKey);
     const cwd = this.sessionCwd(fromKey);
     if (!from || !cwd) throw new HttpError(404, 'Unknown session');
+    if (this.agentSwitches.has(fromKey) || this.delivering(fromKey)) throw new HttpError(409, 'Wait for the message being sent, then switch agents');
+    this.checkAgentSwitch(fromKey);
+    this.agentSwitches.add(fromKey);
+    try {
+      return await this.handing(fromKey, () => this.handoffNow(from, cwd, o));
+    } finally {
+      this.agentSwitches.delete(fromKey);
+      this.dispatchQueued(fromKey);
+    }
+  }
+
+  private checkAgentSwitch(key: string) {
+    if (this.settleBlocked(key) || this.agentStarts.has(key) || this.gates.has(key) || this.switching.has(key) || this.lives.get(key)?.adapter.state.status === 'stopping') {
+      throw new HttpError(409, 'Wait for the current turn to end, or stop it, then switch agents');
+    }
+    const live = this.lives.get(key);
+    if (live?.adapter.state.backgroundTasks?.some((task) => task.status === 'running')) {
+      throw new HttpError(409, 'Wait for the agent’s background tasks to end, or stop them, then switch agents');
+    }
+    if (this.external.get(nativeKeyOf(this.db, key))) throw new HttpError(409, 'Close the session in the other program, then switch agents');
+  }
+
+  private async handoffNow(from: SessionSummary, cwd: string, o: Omit<CreateOpts, 'cwd' | 'title'>): Promise<string> {
+    const fromKey = from.key;
     const sameAgent = o.agent === from.agent && (o.agent !== 'acp' || (o.acpAgent ?? '') === (from.acpAgent ?? ''));
     if (sameAgent) throw new HttpError(400, 'That is the same agent; pick its model instead');
 
@@ -2444,20 +2554,23 @@ export class SessionManager extends EventEmitter {
     const combinedItems: TimelineItem[] = [];
     const chainMeta: { agent: Agent; acpAgent?: string; transcript: string | null }[] = [];
     let priorContext: string | undefined;
+    let compacted: HandoffExtras['compacted'];
     for (const k of chainKeys) {
-      const s = k === fromKey ? from : this.summary(k);
+      const meta = k === fromKey ? from : this.summary(k);
+      const parts = this.agentParts(k);
+      for (const part of parts.slice(0, -1)) chainMeta.push({ agent: agentOfKey(part.key), transcript: this.nativeTranscript(part.key, k) });
       const tr = this.transcriptFor(k);
-      if (s) chainMeta.push({ agent: s.agent, acpAgent: s.acpAgent, transcript: tr });
+      if (meta) chainMeta.push({ agent: meta.agent, acpAgent: meta.acpAgent, transcript: tr });
       try {
         const tl = await this.timeline(k);
-        const items = tl.parser.items;
-        // If the earliest readable session still carries a handoff block from an ancestor that was deleted, keep it.
-        if (combinedItems.length === 0 && !priorContext) {
-          const firstWithHandoff = items.find((it): it is Extract<TimelineItem, { kind: 'user' }> => it.kind === 'user' && !!it.handoff?.context);
-          if (firstWithHandoff?.handoff?.context) {
-            const ancestorLoaded = firstWithHandoff.handoff.key && chainKeys.includes(firstWithHandoff.handoff.key) && chainKeys.indexOf(firstWithHandoff.handoff.key) < chainKeys.indexOf(k);
-            if (!ancestorLoaded) priorContext = firstWithHandoff.handoff.context;
-          }
+        await tl.readMore();
+        const items = tl.items;
+        if (k === fromKey && tr) compacted = this.handoffCompaction(from, tr, tl.activeItems);
+        // A legacy handoff can outlive the session it was made from.
+        if (!combinedItems.length && !priorContext) {
+          const first = items.find((it) => it.kind === 'user' && !!it.handoff?.context);
+          const h = first?.kind === 'user' ? first.handoff : undefined;
+          if (h && h.key !== k && (!h.key || !chainKeys.includes(h.key))) priorContext = h.context;
         }
         combinedItems.push(...items);
       } catch {
@@ -2534,7 +2647,7 @@ export class SessionManager extends EventEmitter {
       let reply = '';
       try {
         const ctl = await this.timeline(ck);
-        const lastAssistant = [...ctl.parser.items].reverse().find((it): it is Extract<TimelineItem, { kind: 'assistant' }> => it.kind === 'assistant' && !!it.text.trim());
+        const lastAssistant = [...ctl.items].reverse().find((it): it is Extract<TimelineItem, { kind: 'assistant' }> => it.kind === 'assistant' && !!it.text.trim());
         if (lastAssistant) reply = lastAssistant.text.replace(/\s+/g, ' ').trim().slice(0, 240);
       } catch {}
       subagents.push({
@@ -2614,94 +2727,116 @@ export class SessionManager extends EventEmitter {
       jobs,
       sessionNotes,
       priorContext,
+      compacted,
       canReadSession: sessionMemoryOn(this.db, fromKey),
     };
 
     const context = buildHandoff(from, combinedItems, this.transcriptFor(fromKey), model ?? undefined, extras);
-    const prompt = context + (o.prompt?.trim() || 'Continue where the conversation left off.');
-    // Keep the conversation's project, sidebar folder, assistant, memory switch, spending cap, guidelines, connections, and open page/creation target.
-    const carried: Record<string, unknown> = {};
-    for (const k of ['space', 'folder', 'assistant', 'memory', 'capUsd', 'guidelines', 'connections', 'page', 'make', 'webKind'] as const) {
-      if (from.extra && from.extra[k] !== undefined) carried[k] = from.extra[k];
-    }
-    if (!carried.space && worktree?.repo) {
-      try {
-        const sp = projectOfFolder(allSpaces(this.db), worktree.repo, config.home);
-        if (sp) carried.space = sp.id;
-      } catch {}
-    }
-    const extra: SessionExtra | undefined = Object.keys(carried).length || o.extra ? { ...carried, ...o.extra } : undefined;
-    let key: string;
+    const prompt = o.prompt?.trim() || 'Continue where the conversation left off.';
     try {
-      key = await this.create({ ...o, cwd, prompt, title: from.title, extra });
+      return await this.create({
+        ...o, cwd, prompt, title: from.title, remember: false,
+        extra: { ...from.extra, auto: undefined, account: undefined, ...o.extra },
+      }, { key: fromKey, bundle: bundle.bundleId, context });
     } catch (e) {
-      removeHandoffBundle(bundle.bundleId);
+      if (!this.agentParts(fromKey).some((p) => p.bundle === bundle.bundleId)) removeHandoffBundle(bundle.bundleId);
       throw e;
     }
-    this.db
-      .prepare('update app_sessions set handoff_from = ?, worktree = coalesce(worktree, ?), pr = coalesce(pr, ?) where key = ?')
-      .run(fromKey, worktree ? JSON.stringify(worktree) : null, pr ? JSON.stringify(pr) : null, key);
-    this.db
-      .prepare(`insert into app_sessions (key, agent, cwd, handoff_to, created_at, updated_at) values (?, ?, ?, ?, ?, ?) on conflict(key) do update set handoff_to = excluded.handoff_to`)
-      .run(fromKey, from.agent, cwd, key, Date.now(), Date.now());
-    kvSet(this.db, `handoff_bundle:${key}`, bundle.bundleId);
+  }
 
-    // Carry over live session-scoped state so the new agent seamlessly owns and reads it.
+  private handoffCompaction(from: SessionSummary, transcript: string, items: TimelineItem[]): HandoffExtras['compacted'] {
     try {
-      carrySessionMemory(this.db, fromKey, key);
-    } catch {}
-    try {
-      carryShots(this.db, fromKey, key);
-    } catch {}
-    for (const ck of subagentKeys) {
-      try {
-        setSessionExtra(this.db, ck, { parent: key });
-        this.queueSummary(ck);
-      } catch {}
-    }
-    if (hasTable('app_runs')) {
-      try {
-        this.db.prepare('update app_runs set asked_by = ? where asked_by = ?').run(key, fromKey);
-      } catch {}
-    }
-    try {
-      const expBudget = kvGet(this.db, `experiments_budget:${fromKey}`);
-      if (expBudget) kvSet(this.db, `experiments_budget:${key}`, expBudget);
-      if (hasTable('exp_waits')) {
-        const waitRow = this.db.prepare('select started_at from exp_waits where key = ?').get(fromKey) as { started_at: number } | undefined;
-        if (waitRow) {
-          this.db.prepare('insert or ignore into exp_waits (key, started_at) values (?, ?)').run(key, waitRow.started_at);
-          this.db.prepare('delete from exp_waits where key = ?').run(fromKey);
-        }
-      }
-      if (hasTable('exp_runs')) {
-        const activeRuns = this.db
-          .prepare('select id, info from exp_runs where instr(info, ?) > 0')
-          .all(JSON.stringify(fromKey)) as { id: string; info: string }[];
-        const upd = this.db.prepare('update exp_runs set info = ? where id = ?');
-        for (const r of activeRuns) {
-          const info = parseJson<Record<string, any>>(r.info);
-          if (!info || info.startedBy?.session !== fromKey) continue;
-          if (!['queued', 'running', 'waiting', 'held'].includes(String(info.status ?? ''))) continue;
-          info.startedBy = { ...info.startedBy, session: key };
-          upd.run(JSON.stringify(info), r.id);
+      if (from.agent !== 'acp') {
+        const native = nativeContext(from.agent, fs.readFileSync(transcript, 'utf8'));
+        if (native) return { summary: native.summary, items: nativeContextTail(native, items) ?? items.slice(-30), truncated: native.truncated };
+      } else if (from.acpAgent === CONSOLE_ID) {
+        const id = acpSessionOf(transcript);
+        const compacted = id && readCustomCompaction(id, STATE_DIR);
+        if (compacted) {
+          const at = items.findIndex((item) => item.kind === 'user' && item.id === compacted.tailFromPromptId);
+          return { summary: compacted.summary, items: at < 0 ? items.slice(-30) : items.slice(at) };
         }
       }
     } catch {}
-    if (hasTable('bg_jobs')) {
-      try {
-        const rows = this.db.prepare('select id, data from bg_jobs where mine = 1 and ended_at is null').all() as { id: string; data: string }[];
-        const upd = this.db.prepare('update bg_jobs set data = ? where id = ?');
-        for (const r of rows) {
-          const d = parseJson<Record<string, unknown>>(r.data);
-          if (d?.session === fromKey) upd.run(JSON.stringify({ ...d, session: key }), r.id);
-        }
-      } catch {}
-    }
+    return undefined;
+  }
 
-    this.queueSummary(fromKey);
-    this.queueSummary(key);
-    return key;
+  /** Commits the new native identity after it has started, then sends the first turn with the saved context. */
+  private async activateAgent(o: CreateOpts, account: string | undefined, change: { key: string; bundle: string; context: string }) {
+    const { key, bundle, context } = change;
+    await beforeSend(key);
+    const mode = o.mode || (o.agent === 'claude' ? 'default' : o.agent === 'codex' ? 'auto' : undefined);
+    const files = this.saveFiles(o.files ?? []);
+    const images = this.saveImages(o.images ?? []);
+    const next = await this.spawn(o.agent, o.cwd, {
+      key, detached: true, model: o.model, effort: o.effort, mode, account,
+      acpAgent: o.acpAgent, extra: o.extra, prompt: o.prompt,
+    });
+    const native = next.runner.meta.nativeKey!;
+    try {
+      this.checkAgentSwitch(key);
+      await this.snapshot(key);
+      this.checkAgentSwitch(key);
+      const text = withFiles(o.prompt ?? '', files);
+      const message = await withNotes(key, context + text, null, takeFirst(next, text));
+      this.checkAgentSwitch(key);
+      const source = nativeKeyOf(this.db, key);
+      const sourcePath = this.transcriptFor(key);
+      await this.stopAndWait(key);
+      const previous = this.transcriptFor(key) ?? sourcePath;
+      const now = Date.now();
+      this.db.transaction(() => {
+        const parts = this.agentParts(key);
+        const insert = this.db.prepare('insert into session_agent_parts (key, session_key, position, path, bundle) values (?, ?, ?, ?, ?)');
+        if (!parts.length) insert.run(key, key, 0, previous, null);
+        else if (previous) this.db.prepare('update session_agent_parts set path = ? where key = ?').run(previous, source);
+        insert.run(native, key, Math.max(parts.length, 1), next.adapter.transcriptPath, bundle);
+        this.db.prepare(
+          `insert into app_sessions (key, agent, cwd, title, created_at, updated_at, account, model, effort, mode, acp_agent)
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           on conflict(key) do update set agent = excluded.agent, cwd = excluded.cwd, updated_at = excluded.updated_at,
+             title = coalesce(app_sessions.title, excluded.title), account = excluded.account, model = excluded.model,
+             effort = excluded.effort, mode = excluded.mode, acp_agent = excluded.acp_agent`,
+        ).run(key, o.agent, o.cwd, o.title ?? null, now, now, account ?? null, o.model ?? null, o.effort ?? null, mode ?? null, o.acpAgent ?? null);
+        setSessionExtra(this.db, key, { auto: o.extra?.auto ?? null, account: o.extra?.account ?? null, ...(typeof o.extra?.capUsd === 'number' ? { capUsd: o.extra.capUsd } : {}) });
+        kvSet(this.db, `handoff_pending:${key}`, context);
+      })();
+      this.limitHits.delete(key);
+      this.signedOutHits.delete(key);
+      this.verifyHits?.delete(key);
+      this.userStopped.delete(key);
+      dropSignInSession(key);
+      this.emit('resumeCancelled', key);
+      const old = this.timelines.get(key);
+      if (old) {
+        old.dispose();
+        this.timelines.delete(key);
+      }
+      this.attach(next);
+      const tl = await this.timeline(key);
+      if (old) tl.subscribers += old.subscribers;
+      if (o.agent === 'claude') next.adapter.emit('identity');
+      this.queueSummary(key);
+      this.emit('sessions', [], [native]);
+      const snap = this.liveSnapshot(key);
+      this.emit('live', key, snap.live, snap.overlay);
+      await next.adapter.sendMessage(message, images);
+      this.clearPendingHandoff(key);
+      return key;
+    } catch (error) {
+      if (activePart(this.db, key) !== native) {
+        next.adapter.stop();
+        next.runner.once('exit', () => {
+          next.runner.cleanup();
+          removeMcpRunFiles(next.runner.meta.runId);
+        });
+      }
+      throw error;
+    }
+  }
+
+  private clearPendingHandoff(key: string) {
+    this.db.prepare("delete from kv where k = ?").run(`handoff_pending:${key}`);
   }
 
   /**
@@ -2709,19 +2844,28 @@ export class SessionManager extends EventEmitter {
    * then `prompt`; this one stays as it is. Claude copies the transcript itself when the first message
    * arrives; Codex copies the thread right away.
    */
-  async fork(key: string, o: { prompt: string; images?: ImageInput[]; files?: FileInput[]; at?: string }): Promise<string> {
+  async fork(key: string, o: { prompt: string; images?: ImageInput[]; files?: FileInput[]; at?: string }, source?: ForkSource): Promise<string> {
     refuseSubagent(leadsOf(this), key);
-    if (key.startsWith('acp:') && !this.isCustom(key)) throw new HttpError(400, 'Not available for this agent');
     const from = this.summary(key);
     const cwd = this.sessionCwd(key);
     if (!from || !cwd) throw new HttpError(404, 'Unknown session');
     if (!o.prompt.trim() && !o.images?.length && !o.files?.length) throw new HttpError(400, 'Say what the fork should do');
-    if (this.external.get(key) && !this.lives.has(key)) throw new HttpError(409, 'This session is open in another app; fork it there, or close it there first');
-    const prefs = from.prefs ?? {};
+    if (this.external.get(nativeKeyOf(this.db, key)) && !this.lives.has(key)) throw new HttpError(409, 'This session is open in another app; fork it there, or close it there first');
+    if (!source && o.at && activePart(this.db, key)) {
+      const tl = await this.timeline(key);
+      const item = tl.items.find((i) => i.kind === 'assistant' && i.entry === o.at);
+      const loc = item && tl.itemLocation(item.id);
+      if (loc && !loc.active) source = loc;
+    }
+    const agent = source?.agent ?? from.agent;
+    const native = source?.key ?? nativeKeyOf(this.db, key);
+    const id = native.slice(native.indexOf(':') + 1);
+    if (agent === 'acp' && (source ? source.acpAgent !== CONSOLE_ID : !this.isCustom(key))) throw new HttpError(400, 'Not available for this agent');
+    const prefs: SessionPrefs = source ? { model: indexedRow(this.db, native)?.model ?? undefined } : from.prefs ?? {};
     // It starts where its history is. An account that is signed out or used up would turn its message away: the session it
     // comes from moves first, as it would before its own next message (not with work in the background, which that ends).
-    if (!this.stillAtWork(from)) await this.switchBeforeSend(key).catch(() => {});
-    const cfg = { model: prefs.model ?? undefined, effort: prefs.effort ?? undefined, mode: prefs.mode ?? undefined, account: this.accountOf(key) };
+    if (!source && !this.stillAtWork(from)) await this.switchBeforeSend(key).catch(() => {});
+    const cfg = { model: prefs.model ?? undefined, effort: prefs.effort ?? undefined, mode: prefs.mode ?? undefined, account: source ? accountOfPath(this.db, source.path) ?? undefined : this.accountOf(key) };
     // A fork of a confidential session stays confidential, on a model on this computer; a browser-only one stays
     // browser-only (without the tab it was given: its browser starts fresh).
     const secret = carriedExtra(this.db, key);
@@ -2730,20 +2874,20 @@ export class SessionManager extends EventEmitter {
     const picked = this.pickedAccount(key);
     const extra = kept || picked ? { ...kept, ...(picked ? { account: picked } : {}) } : undefined;
     let l: Live;
-    if (from.agent === 'claude') {
+    if (agent === 'claude') {
       if (o.at && !/^[0-9a-f-]{36}$/i.test(o.at)) throw new HttpError(400, 'Bad message id');
       // A reply from before a compaction: forked from the transcript as it was then, a copy Claude Code has
       // read by the time it has started.
-      const file = this.transcriptFor(key);
+      const file = source?.path ?? this.transcriptFor(key);
       const copy = o.at && file ? precompactCopy(file, o.at, path.join(config.dataDir, 'forks')) : null;
       try {
-        l = await this.spawn('claude', cwd, { sessionId: crypto.randomUUID(), forkFrom: copy ?? from.id, forkAt: o.at, ...cfg, extra });
+        l = await this.spawn('claude', cwd, { sessionId: crypto.randomUUID(), forkFrom: copy ?? id, forkAt: o.at, ...cfg, extra });
       } finally {
         if (copy) fs.rmSync(copy, { force: true });
       }
-    } else if (from.agent === 'acp') {
+    } else if (agent === 'acp') {
       // Custom: a copy of its transcript and state up to the end of the turn `at` (a prompt's id), then loaded.
-      const id = await prepareCustomFork(key, o.at);
+      const id = await prepareCustomFork(native, o.at);
       // A non-admin's session forks into the same sandbox, with the same owner; what was charged for it carries over, so
       // the history it copies is not charged twice.
       const isolatedUser = this.isolationOf(key);
@@ -2756,7 +2900,7 @@ export class SessionManager extends EventEmitter {
     } else {
       // The new session's own app-server copies the thread, so it is the one writing to the copy.
       // `at` is the last turn to keep (none: the whole thread).
-      l = await this.spawn('codex', cwd, { forkFrom: from.id, forkAt: o.at, ...cfg, extra });
+      l = await this.spawn('codex', cwd, { forkFrom: id, forkAt: o.at, ...cfg, extra });
     }
     const now = Date.now();
     this.db
@@ -2764,9 +2908,9 @@ export class SessionManager extends EventEmitter {
         `insert into app_sessions (key, agent, cwd, title, created_by_app, model, effort, mode, fork_from, created_at, updated_at) values (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)
          on conflict(key) do update set title = excluded.title, fork_from = excluded.fork_from`,
       )
-      .run(l.key, from.agent, cwd, `${from.title} · fork`, cfg.model ?? null, cfg.effort ?? null, cfg.mode ?? null, key, now, now);
+      .run(l.key, agent, cwd, `${from.title} · fork`, cfg.model ?? null, cfg.effort ?? null, cfg.mode ?? null, key, now, now);
     if (cfg.account) this.db.prepare('update app_sessions set account = ? where key = ?').run(cfg.account, l.key);
-    if (from.agent === 'acp') this.db.prepare('update app_sessions set acp_agent = ? where key = ?').run(CONSOLE_ID, l.key);
+    if (agent === 'acp') this.db.prepare('update app_sessions set acp_agent = ? where key = ?').run(CONSOLE_ID, l.key);
     if (extra) setSessionExtra(this.db, l.key, extra);
     await l.adapter.sendMessage(await withNotes(l.key, withFiles(o.prompt.trim(), this.saveFiles(o.files ?? [])), null, takeFirst(l, o.prompt)), this.saveImages(o.images ?? []));
     this.queueSummary(l.key);
@@ -2853,7 +2997,7 @@ export class SessionManager extends EventEmitter {
   private limitReads = new Map<string, Promise<void>>();
 
   /** Whose accounts a session runs as: Claude Code's, Codex's, Grok Build's or Antigravity CLI's (an ACP session of one), or none. */
-  private accountAgentOf(key: string, agent: Agent = agentOfKey(key)): AccountAgent | null {
+  private accountAgentOf(key: string, agent: Agent = agentFor(this.db, key)): AccountAgent | null {
     if (agent === 'claude' || agent === 'codex') return agent;
     return this.acpAccountAgentOf(key);
   }
@@ -2889,7 +3033,7 @@ export class SessionManager extends EventEmitter {
   private familyOf(key: string): string | null {
     // Read the stored model directly: a waiting session's summary asks for its family through limitKept.
     if (this.acpAccountAgentOf(key) === 'antigravity') return agyGroup(this.lives.get(key)?.adapter.state.model);
-    if (agentOfKey(key) !== 'claude') return null;
+    if (agentFor(this.db, key) !== 'claude') return null;
     return claudeFamily(this.lives.get(key)?.adapter.state.model ?? this.row(key)?.model);
   }
 
@@ -2946,7 +3090,7 @@ export class SessionManager extends EventEmitter {
   /** How many sessions are at work, or just starting, as an account: those started together are spread over the accounts with room. */
   private busyOn(agent: AccountAgent, id: string | undefined): number {
     let n = this.startingAs?.get(`${agent}:${id ?? ''}`) ?? 0;
-    const its = (key: string) => (isAcpAccountAgent(agent) ? this.acpAccountAgentOf(key) === agent : key.startsWith(`${agent}:`));
+    const its = (key: string) => (isAcpAccountAgent(agent) ? this.acpAccountAgentOf(key) === agent : agentFor(this.db, key) === agent);
     for (const [key, l] of this.lives ?? []) if (l.account === id && ['working', 'starting', 'waiting'].includes(l.adapter.state.status) && its(key)) n++;
     return n;
   }
@@ -3358,7 +3502,7 @@ export class SessionManager extends EventEmitter {
    */
   private async switchBeforeSend(key: string) {
     const agent = this.accountAgentOf(key);
-    if (!agent || !autoSwitchOn(this.db) || this.switching.has(key) || this.external.get(key)) return;
+    if (!agent || !autoSwitchOn(this.db) || this.switching.has(key) || this.external.get(nativeKeyOf(this.db, key))) return;
     const st = this.lives.get(key)?.adapter.state.status;
     if (st === 'working' || st === 'waiting' || st === 'starting') return;
     const from = this.accountOf(key);
@@ -3491,7 +3635,7 @@ export class SessionManager extends EventEmitter {
    */
   private async toCredit(key: string): Promise<boolean> {
     // Already on it: a limit now is the API's own (credit used up), and nothing changes.
-    if (this.external.get(key) || this.lives.get(key)?.apiCredit) return false;
+    if (this.external.get(nativeKeyOf(this.db, key)) || this.lives.get(key)?.apiCredit) return false;
     if (!(await this.creditKey(this.accountOf(key), this.familyOf(key)))) return false;
     await this.stopAndWait(key);
     const s = this.summary(key);
@@ -3576,7 +3720,7 @@ export class SessionManager extends EventEmitter {
 
   /** Which of the ACP agents with accounts (Grok Build, Antigravity CLI) an ACP session runs, or null for another agent. */
   acpAccountAgentOf(key: string): 'grok' | 'antigravity' | null {
-    if (!key.startsWith('acp:')) return null;
+    if (agentFor(this.db, key) !== 'acp') return null;
     const r = this.db.prepare('select acp_agent from app_sessions where key = ?').get(key) as { acp_agent: string | null } | undefined;
     const id = this.lives.get(key)?.acpAgent ?? r?.acp_agent;
     try {
@@ -3592,20 +3736,20 @@ export class SessionManager extends EventEmitter {
    */
   async moveToAccount(key: string, to: string | undefined) {
     refuseSubagent(leadsOf(this), key);
-    const agent = agentOfKey(key);
+    const agent = agentFor(this.db, key);
     // Among the ACP agents only Grok Build has more than one account (Antigravity CLI has its own sign-in only).
     if (agent === 'acp' && this.acpAccountAgentOf(key) !== 'grok') throw new HttpError(400, 'Not available for this agent');
     const from = this.accountOf(key);
     if ((from ?? '') === (to ?? '')) return;
     accountEnv(this.db, agent === 'acp' ? 'grok' : agent, to);
-    if (this.external.get(key)) throw new HttpError(409, 'This session is running in another program');
+    if (this.external.get(nativeKeyOf(this.db, key))) throw new HttpError(409, 'This session is running in another program');
     const st = this.lives.get(key)?.adapter.state.status;
     if (st === 'working' || st === 'waiting' || st === 'starting') throw new HttpError(409, 'Wait for the turn to end, or stop it');
     // Whether it can move is settled before its agent process stops: a move that cannot be made leaves the session
     // running, with the commands and subagents it runs in the background.
     if (agent === 'acp') {
       // Grok keeps its own copy of the conversation in its home, so it goes along; with none (never started, or it is gone) the next start begins afresh.
-      const grokId = acpSessionOf(acpTranscriptPath(key.slice(4)));
+      const grokId = acpSessionOf(acpTranscriptPath(nativeKeyOf(this.db, key).slice(4)));
       const move = grokId ? grokSessionMove(this.db, grokId, from, to) : null;
       await this.stopAndWait(key);
       if (move) moveAcross(...move);
@@ -3615,7 +3759,7 @@ export class SessionManager extends EventEmitter {
     }
     const history = () => {
       const file = this.transcriptFor(key);
-      return file && fs.existsSync(file) ? historyMoves(this.db, agent, key.slice(key.indexOf(':') + 1), file, from, to) : [];
+      return file && fs.existsSync(file) ? historyMoves(this.db, agent, nativeKeyOf(this.db, key).split(':')[1], file, from, to) : [];
     };
     // A copy of its history the other account has already (one an earlier move left behind) gives way to it.
     const makeRoom = async (list: [string, string][]) => {
@@ -3710,6 +3854,7 @@ export class SessionManager extends EventEmitter {
    * address". A second caller now waits for the first's start.
    */
   start(key: string, cfg: LiveConfig = {}, prompt?: string, subscriptionOnly = false): Promise<void> {
+    if (this.agentSwitches?.has(key)) return Promise.reject(new HttpError(409, 'The session is switching agents'));
     if (this.lives.has(key)) return Promise.resolve();
     const going = this.agentStarts.get(key);
     if (going) return going;
@@ -3724,12 +3869,15 @@ export class SessionManager extends EventEmitter {
     refuseSubagent(leadsOf(this), key);
     if (this.lives.has(key)) return;
     checkModelSwitch(this.db, key, cfg.model);
-    const ext = this.external.get(key);
+    const ext = this.external.get(nativeKeyOf(this.db, key));
     if (ext) {
       // Two processes appending to one transcript corrupt it.
       throw new HttpError(409, `This session is running in ${ext.client} (pid ${ext.pid}). Continue it there, or close it there to resume it here.`);
     }
-    const [agent, id] = [key.slice(0, key.indexOf(':')) as Agent, key.slice(key.indexOf(':') + 1)];
+    const native = nativeKeyOf(this.db, key);
+    const agent = agentOfKey(native);
+    const id = native.slice(native.indexOf(':') + 1);
+    const target = native === key ? {} : { key };
     const cwd = this.sessionCwd(key);
     if (!cwd) throw new HttpError(404, 'Unknown session');
     const prefs = this.summary(key)?.prefs ?? {};
@@ -3742,8 +3890,8 @@ export class SessionManager extends EventEmitter {
     const account = this.accountOf(key);
     if (agent === 'acp') {
       const r = this.db.prepare('select acp_agent from app_sessions where key = ?').get(key) as { acp_agent: string | null } | undefined;
-      await this.spawn('acp', cwd, { sessionId: id, resume: true, model, effort, mode, account, acpAgent: r?.acp_agent ?? undefined, prompt });
-    } else await this.spawn(agent, cwd, agent === 'claude' ? { sessionId: id, resume: hasTranscript, model, effort, mode, account, prompt, subscriptionOnly } : { threadId: id, model, effort, mode, account, prompt });
+      await this.spawn('acp', cwd, { ...target, sessionId: id, resume: true, model, effort, mode, account, acpAgent: r?.acp_agent ?? undefined, prompt });
+    } else await this.spawn(agent, cwd, agent === 'claude' ? { ...target, sessionId: id, resume: hasTranscript, model, effort, mode, account, prompt, subscriptionOnly } : { ...target, threadId: id, model, effort, mode, account, prompt });
     // If permissions changed while the process was starting (directly or from its parent), keep and apply the newer mode.
     const afterRow = this.db.prepare('select mode from app_sessions where key = ?').get(key) as { mode: string | null } | undefined;
     const effectiveMode = afterRow?.mode && afterRow.mode !== (prefs.mode ?? null) ? afterRow.mode : mode;
@@ -3769,7 +3917,7 @@ export class SessionManager extends EventEmitter {
 
   /** A session of Custom, the app's own agent (ACP agent "console"). */
   private isCustom(key: string): boolean {
-    if (!key.startsWith('acp:')) return false;
+    if (agentFor(this.db, key) !== 'acp') return false;
     const r = this.db.prepare('select acp_agent from app_sessions where key = ?').get(key) as { acp_agent: string | null } | undefined;
     return (this.lives.get(key)?.acpAgent ?? r?.acp_agent) === CONSOLE_ID;
   }
@@ -3812,7 +3960,7 @@ export class SessionManager extends EventEmitter {
 
   /** Summarizes the conversation so far to free up context: Claude's /compact, Codex's thread compaction. */
   async compact(key: string) {
-    if (key.startsWith('acp:')) throw new HttpError(400, 'Not available for this agent');
+    if (agentFor(this.db, key) === 'acp') throw new HttpError(400, 'Not available for this agent');
     if (!this.lives.has(key)) await this.start(key);
     const l = this.live(key);
     if (l.adapter.state.status === 'working' || l.adapter.state.status === 'waiting') throw new HttpError(409, 'Wait for the turn to end, or stop it, then compact');
@@ -3849,10 +3997,10 @@ export class SessionManager extends EventEmitter {
 
   /** Sets, pauses, resumes or clears the goal of the agent's program itself: Codex through its thread goal, Claude Code with /goal. */
   private async programGoal(key: string, action: 'set' | 'pause' | 'resume' | 'clear', objective?: string) {
-    if (key.startsWith('acp:')) throw new HttpError(409, 'This session has no goal');
+    if (agentFor(this.db, key) === 'acp') throw new HttpError(409, 'This session has no goal');
     const text = (objective ?? '').trim();
     if (action === 'set' && !text) throw new HttpError(400, 'Say what the goal is');
-    if (key.startsWith('codex:')) {
+    if (agentFor(this.db, key) === 'codex') {
       if (!this.lives.has(key)) await this.start(key);
       const l = this.live(key);
       if (l.adapter instanceof CodexLive) await l.adapter.goal(action, text);
@@ -3970,7 +4118,7 @@ export class SessionManager extends EventEmitter {
     // It needs you from the start: said here (the list may first look at it already waiting), so it is said once.
     this.statuses.set(key, { status: 'waiting', turnStart: now });
     this.gateChanged(key);
-    this.notify({ key, title: this.summary(key)?.title ?? 'New session', agent: agentOfKey(key), at: now, kind: 'waiting', body: cardOf(g).title });
+    this.notify({ key, title: this.summary(key)?.title ?? 'New session', agent: agentFor(this.db, key), at: now, kind: 'waiting', body: cardOf(g).title });
   }
 
   /** The person's choice on the card (its option ids: build, start, never, now, stop, retry). */
@@ -4314,12 +4462,15 @@ export class SessionManager extends EventEmitter {
       dropSignInSession(key);
       this.emit?.('resumeCancelled', key);
       const first = [takeFirst(l, m.text), this.takeMoveNote?.(key, m.text) ?? ''].filter(Boolean).join('\n\n');
-      await l.adapter.sendMessage(await withNotes(key, withFiles(m.text, m.files), m.text, first), images);
+      const pending = kvGet(this.db, `handoff_pending:${key}`);
+      await l.adapter.sendMessage(await withNotes(key, (pending ?? '') + withFiles(m.text, m.files), pending ? null : m.text, first), images);
+      if (pending) this.clearPendingHandoff(key);
       this.touchApp(key);
     });
   }
 
   private dispatchQueued(key: string) {
+    if (this.agentSwitches?.has(key)) return;
     const waitingLimit = !!this.switching?.has(key) || !!this.limitHits?.has(key) || this.resumeLookup?.(key) !== undefined;
     if (this.held.has(key) || this.gates.has(key) || waitingLimit || this.lives.get(key)?.adapter.state.status !== 'idle') return;
     // What was handed over for the turn that just ended and was not taken in begins the agent's next one: nothing goes beside it.
@@ -4327,6 +4478,7 @@ export class SessionManager extends EventEmitter {
     // A capability may refuse it (a spending cap reached): the queue then waits for you.
     beforeSend(key).then(
       () => {
+        if (this.agentSwitches?.has(key)) return;
         const next = this.takeNext(key);
         if (!next) return;
         this.deliver(key, next.length === 1 ? next[0] : { ...next[0], text: next.map((m) => m.text).join('\n\n') }).catch((e) => {
@@ -4638,7 +4790,7 @@ export class SessionManager extends EventEmitter {
   private noteInSession(key: string, note: string) {
     const l = this.lives.get(key);
     if (l?.adapter instanceof AcpLive) l.adapter.note(note);
-    else fs.appendFileSync(acpTranscriptPath(key.slice(4)), JSON.stringify({ t: 'note', text: note, ts: Date.now() }) + '\n');
+    else fs.appendFileSync(acpTranscriptPath(nativeKeyOf(this.db, key).slice(4)), JSON.stringify({ t: 'note', text: note, ts: Date.now() }) + '\n');
   }
 
   /** Saves attachments on their own (an answer to a question carries their paths), returning where they went. */
@@ -4657,7 +4809,7 @@ export class SessionManager extends EventEmitter {
       return 'queued' as const;
     };
     // The agent has not had its first message yet (it waits for the project's memory): this one goes after it.
-    if (this.gates.has(key)) return queued();
+    if (this.gates.has(key) || this.agentSwitches?.has(key)) return queued();
     const recovery = !subscriptionOnly && this.subscriptionRecoveries?.get(key);
     if (recovery) await recovery;
     return this.handing(key, () => this.sendNow(key, text, images, files, queued, subscriptionOnly));
@@ -4684,9 +4836,11 @@ export class SessionManager extends EventEmitter {
     this.emit('resumeCancelled', key);
     try {
       const first = [takeFirst(l, text), this.takeMoveNote(key, text)].filter(Boolean).join('\n\n');
-      const message = await withNotes(key, withFiles(text, this.saveFiles(files)), text, first);
+      const pending = kvGet(this.db, `handoff_pending:${key}`);
+      const message = await withNotes(key, (pending ?? '') + withFiles(text, this.saveFiles(files)), pending ? null : text, first);
       if (subscriptionOnly && this.userStopped.has(key)) return;
       await l.adapter.sendMessage(message, this.saveImages(images));
+      if (pending) this.clearPendingHandoff(key);
     } catch (e) {
       // A Custom process started before the update may not know _hydor/message, and Antigravity CLI
       // cannot accept a steering prompt while blocked on a permission card: keep the user's original
@@ -4706,12 +4860,12 @@ export class SessionManager extends EventEmitter {
   async takeover(key: string, text = '', images: ImageInput[] = [], files: FileInput[] = []): Promise<'queued' | undefined> {
     refuseSubagent(leadsOf(this), key);
     this.external.poll();
-    const ext = this.external.get(key);
+    const ext = this.external.get(nativeKeyOf(this.db, key));
     if (ext) {
-      if (!key.startsWith('claude:')) throw new HttpError(409, `Codex in ${ext.client} serves all its threads from one process, so it can't be closed for one session. Continue it there.`);
+      if (agentFor(this.db, key) !== 'claude') throw new HttpError(409, `Codex in ${ext.client} serves all its threads from one process, so it can't be closed for one session. Continue it there.`);
       await endProcess(ext.pid);
       this.external.poll();
-      if (this.external.get(key)) throw new HttpError(409, `The session is still running in ${ext.client}.`);
+      if (this.external.get(nativeKeyOf(this.db, key))) throw new HttpError(409, `The session is still running in ${ext.client}.`);
     }
     if (text.trim() || images.length || files.length) return this.send(key, text, images, files);
     await this.start(key);
@@ -4741,7 +4895,7 @@ export class SessionManager extends EventEmitter {
     const ad = this.live(key).adapter;
     if (ad.answerAside(approvalId, a)) return;
     await ad.answer(approvalId, a);
-    if (a.decision === 'allow_accept_edits' && key.startsWith('claude:')) {
+    if (a.decision === 'allow_accept_edits' && agentFor(this.db, key) === 'claude') {
       this.db
         .prepare(
           `insert into app_sessions (key, agent, mode, created_at, updated_at) values (?, 'claude', 'acceptEdits', ?, ?)
@@ -4754,7 +4908,7 @@ export class SessionManager extends EventEmitter {
   }
 
   private acpAgentOf(key: string): string | undefined {
-    if (!key.startsWith('acp:')) return undefined;
+    if (agentFor(this.db, key) !== 'acp') return undefined;
     const r = this.db.prepare('select acp_agent from app_sessions where key = ?').get(key) as { acp_agent: string | null } | undefined;
     return this.lives.get(key)?.acpAgent ?? r?.acp_agent ?? undefined;
   }
@@ -4771,7 +4925,7 @@ export class SessionManager extends EventEmitter {
     if (!parentMode) return undefined;
     const named = findAssistant(this.db, assistantId);
     return effectiveChildMode(
-      { family: modeFamily(agentOfKey(parentKey), this.acpAgentOf(parentKey)), mode: parentMode },
+      { family: modeFamily(agentFor(this.db, parentKey), this.acpAgentOf(parentKey)), mode: parentMode },
       { agent: childAgent, acpAgent: childAcpAgent, namedMode: named?.mode },
     );
   }
@@ -4815,7 +4969,7 @@ export class SessionManager extends EventEmitter {
     checkModelSwitch(this.db, key, cfg.model);
     const l = this.lives.get(key);
     if (l) await l.adapter.configure(cfg);
-    const agent = agentOfKey(key);
+    const agent = agentFor(this.db, key);
     this.db
       .prepare(
         `insert into app_sessions (key, agent, model, effort, mode, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?)
@@ -4843,7 +4997,7 @@ export class SessionManager extends EventEmitter {
     this.queueSummary(key);
     const s = this.summary(key);
     const model = pick.model ?? was;
-    const data = tierNote(this.db, { agent: agentOfKey(key), acpAgent: s?.acpAgent, event: why.event, tier, model, effort: model === was ? pick.effort : undefined, why: why.why });
+    const data = tierNote(this.db, { agent: agentFor(this.db, key), acpAgent: s?.acpAgent, event: why.event, tier, model, effort: model === was ? pick.effort : undefined, why: why.why });
     void this.noteAtTurn(key, 'tier', data);
   }
 
@@ -4920,13 +5074,13 @@ export class SessionManager extends EventEmitter {
   async rename(key: string, title: string) {
     if (!this.exists(key)) return;
     const t = title.trim().slice(0, 200);
-    const agent = agentOfKey(key);
+    const agent = agentFor(this.db, key);
     this.db
       .prepare(`insert into app_sessions (key, agent, title, created_at, updated_at) values (?, ?, ?, ?, ?) on conflict(key) do update set title = excluded.title`)
       .run(key, agent, t || null, Date.now(), Date.now());
     const l = this.lives.get(key);
     if (l && t) await l.adapter.rename(t);
-    else if (agent === 'codex' && t) await this.codex.setThreadName(key.slice(6), t).catch(() => {});
+    else if (agent === 'codex' && t) await this.codex.setThreadName(nativeKeyOf(this.db, key).slice(6), t).catch(() => {});
     this.queueSummary(key);
     // Its forks name it too.
     for (const f of this.db.prepare('select key from app_sessions where fork_from = ?').all(key) as { key: string }[]) this.queueSummary(f.key);
@@ -4939,7 +5093,7 @@ export class SessionManager extends EventEmitter {
     const set = this.db.prepare('update app_sessions set sort_order = ? where key = ?');
     this.db.transaction(() => {
       keys.forEach((key, i) => {
-        ensure.run(key, agentOfKey(key), Date.now(), Date.now());
+        ensure.run(key, agentFor(this.db, key), Date.now(), Date.now());
         set.run(i + 1, key);
       });
     })();
@@ -4948,7 +5102,7 @@ export class SessionManager extends EventEmitter {
 
   setFlags(key: string, flags: { archived?: boolean; pinned?: boolean; snoozedUntil?: number | null }) {
     if (!this.exists(key)) return;
-    const agent = agentOfKey(key);
+    const agent = agentFor(this.db, key);
     this.db.prepare(`insert into app_sessions (key, agent, created_at, updated_at) values (?, ?, ?, ?) on conflict(key) do nothing`).run(key, agent, Date.now(), Date.now());
     if (flags.archived !== undefined) this.db.prepare('update app_sessions set archived = ? where key = ?').run(flags.archived ? 1 : 0, key);
     if (flags.pinned !== undefined) this.db.prepare('update app_sessions set pinned = ? where key = ?').run(flags.pinned ? 1 : 0, key);
@@ -5109,7 +5263,7 @@ export class SessionManager extends EventEmitter {
   /** Links a pull request to the session, or unlinks it (it stays on its host). */
   setPr(key: string, pr: PullRequestInfo | null) {
     if (!this.exists(key)) return;
-    const agent = agentOfKey(key);
+    const agent = agentFor(this.db, key);
     this.db.prepare(`insert into app_sessions (key, agent, created_at, updated_at) values (?, ?, ?, ?) on conflict(key) do nothing`).run(key, agent, Date.now(), Date.now());
     this.db.prepare('update app_sessions set pr = ? where key = ?').run(pr ? JSON.stringify(pr) : null, key);
     this.queueSummary(key);
@@ -5147,6 +5301,7 @@ export class SessionManager extends EventEmitter {
    * inactive sessions), its numbers stay in Activity, as for a transcript deleted elsewhere.
    */
   async remove(key: string, o: { keepActivity?: boolean } = {}) {
+    if (this.agentSwitches?.has(key)) throw new HttpError(409, 'The session is switching agents');
     // Its transcript belongs to its lead: deleted with it.
     refuseSubagent(leadsOf(this), key);
     dropNotes(this.db, key);
@@ -5165,7 +5320,52 @@ export class SessionManager extends EventEmitter {
       await exited;
       this.lives.delete(key);
     }
-    const file = livePath ?? this.transcriptFor(key);
+    const parts = this.agentParts(key);
+    const nativeKeys = parts.length ? parts.map((part) => part.key) : [key];
+    const active = nativeKeys.at(-1)!;
+    for (const native of nativeKeys) {
+      const file = native === active ? livePath ?? this.transcriptFor(key) : this.nativeTranscript(native, key);
+      await this.removeNativeTranscript(native, file, native === active ? l?.account ?? this.accountOf(key) : accountOfPath(this.db, file) ?? undefined);
+    }
+    // Messages still waiting to go out, and their attachments, go with it.
+    this.loadQueues();
+    for (const m of [...(this.queues.get(key) ?? [])]) this.dropQueued(key, m.id);
+    this.db.prepare('delete from queued where key = ?').run(key);
+    for (const native of nativeKeys) {
+      this.db.prepare('delete from chunk_text where key = ?').run(native);
+      if (o.keepActivity)
+        this.db.prepare('insert or replace into retired (key, cwd, model, acp_agent) select s.key, s.cwd, s.model, a.acp_agent from sessions s left join app_sessions a on a.key = ? where s.key = ?')
+          .run(key, native);
+      else {
+        this.db.prepare('delete from activity where key = ? or root = ?').run(native, native);
+        this.db.prepare('delete from retired where key = ?').run(native);
+      }
+      this.db.prepare('delete from sessions where key = ?').run(native);
+    }
+    this.db.prepare('delete from session_agent_parts where session_key = ?').run(key);
+    this.db.prepare('delete from app_sessions where key = ?').run(key);
+    // Its budget of GPU hours for experiments ends with it (server/experiments/budget.ts), what its messages asked
+    // its subagents to run on (server/children/asked.ts), and any retained handoff bundle it owned.
+    const bundleId = kvGet(this.db, `handoff_bundle:${key}`);
+    if (bundleId) removeHandoffBundle(bundleId);
+    for (const part of parts) if (part.bundle) removeHandoffBundle(part.bundle);
+    this.clearPendingHandoff(key);
+    this.db.prepare('delete from kv where k = ?').run(`handoff_bundle:${key}`);
+    this.db.prepare('delete from kv where k = ?').run(`experiments_budget:${key}`);
+    this.db.prepare('delete from kv where k = ?').run(`asked:${key}`);
+    clearCheckpointStatus(this.db, key);
+    // Sessions it continued from, or into, no longer point at it.
+    for (const k of (this.db.prepare('select key from app_sessions where handoff_to = ? or handoff_from = ?').all(key, key) as { key: string }[]).map((r) => r.key)) {
+      this.db.prepare('update app_sessions set handoff_to = nullif(handoff_to, ?), handoff_from = nullif(handoff_from, ?) where key = ?').run(key, key, k);
+      this.queueSummary(k);
+    }
+    const tl = this.timelines.get(key);
+    tl?.dispose();
+    this.timelines.delete(key);
+    this.emit('sessions', [], [key]);
+  }
+
+  private async removeNativeTranscript(key: string, file: string | null, account?: string) {
     // The app's own link to it goes first, or the indexer would bring the transcript back.
     const kept = file ? keptOfTranscript(file) : null;
     if (kept) forgetKept(kept);
@@ -5173,7 +5373,7 @@ export class SessionManager extends EventEmitter {
       if (file) fs.rmSync(file, { force: true });
     } else if (key.startsWith('codex:')) {
       const id = key.slice(6);
-      await this.codex.deleteThread(id).catch(() => {
+      await this.controlFor('codex', account).deleteThread(id).catch(() => {
         if (file) fs.rmSync(file, { force: true });
       });
       if (file) fs.rmSync(file, { force: true });
@@ -5193,39 +5393,8 @@ export class SessionManager extends EventEmitter {
     // And once more now that the transcript is gone: the indexer, in its own thread, may have linked it again meanwhile.
     // Its rows go after the transcript, which the indexer checks for before it writes one (indexer/worker.ts).
     if (kept) forgetKept(kept);
-    // Messages still waiting to go out, and their attachments, go with it.
-    this.loadQueues();
-    for (const m of [...(this.queues.get(key) ?? [])]) this.dropQueued(key, m.id);
-    this.db.prepare('delete from queued where key = ?').run(key);
-    this.db.prepare('delete from chunk_text where key = ?').run(key);
-    if (o.keepActivity)
-      this.db
-        .prepare('insert or replace into retired (key, cwd, model, acp_agent) select s.key, s.cwd, s.model, a.acp_agent from sessions s left join app_sessions a on a.key = s.key where s.key = ?')
-        .run(key);
-    else {
-      this.db.prepare('delete from activity where key = ? or root = ?').run(key, key);
-      this.db.prepare('delete from retired where key = ?').run(key);
-    }
-    this.db.prepare('delete from sessions where key = ?').run(key);
-    this.db.prepare('delete from app_sessions where key = ?').run(key);
-    // Its budget of GPU hours for experiments ends with it (server/experiments/budget.ts), what its messages asked
-    // its subagents to run on (server/children/asked.ts), and any retained handoff bundle it owned.
-    const bundleId = kvGet(this.db, `handoff_bundle:${key}`);
-    if (bundleId) removeHandoffBundle(bundleId);
-    this.db.prepare('delete from kv where k = ?').run(`handoff_bundle:${key}`);
-    this.db.prepare('delete from kv where k = ?').run(`experiments_budget:${key}`);
-    this.db.prepare('delete from kv where k = ?').run(`asked:${key}`);
-    clearCheckpointStatus(this.db, key);
-    // Sessions it continued from, or into, no longer point at it.
-    for (const k of (this.db.prepare('select key from app_sessions where handoff_to = ? or handoff_from = ?').all(key, key) as { key: string }[]).map((r) => r.key)) {
-      this.db.prepare('update app_sessions set handoff_to = nullif(handoff_to, ?), handoff_from = nullif(handoff_from, ?) where key = ?').run(key, key, k);
-      this.queueSummary(k);
-    }
-    const tl = this.timelines.get(key);
-    tl?.dispose();
-    this.timelines.delete(key);
-    this.emit('sessions', [], [key]);
   }
+
 
   private reapIdle() {
     if (!config.idleStopMs) return;

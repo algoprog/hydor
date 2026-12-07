@@ -149,6 +149,8 @@ Para mudar quantas rodadas um novo objetivo recebe, abra [Configurações → Re
 
 ## Conversas longas e respostas longas
 
+O Custom compacta o contexto automaticamente e mantém todo o histórico da conversa.
+
 Todo modelo só consegue ler uma quantidade limitada de uma vez (o seu contexto). O Custom mantém cada conversa dentro desse limite por conta própria, então não há botão Compactar nas sessões do Custom:
 
 1. Quando a conversa chega perto do limite (deixando espaço para a resposta), o Custom primeiro apaga resultados antigos de ferramentas. A sessão registra: “Cleared old tool output to keep within the model's context.”

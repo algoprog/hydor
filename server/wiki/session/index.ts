@@ -105,7 +105,8 @@ export const wikiSession: Feature = {
     // Counts do not disclose the command or prove that a checkpoint was written.
     d.app.get('/api/sessions/:key/wiki-codex-hooks', async (req) => {
       const key = (req.params as { key: string }).key;
-      if (!key.startsWith('codex:') || !enabled(d, key, d.sessions.summary(key)?.cwd)) return { coverage: null };
+      const session = d.sessions.summary(key);
+      if (session?.agent !== 'codex' || !enabled(d, key, session.cwd)) return { coverage: null };
       try { if (!sessionCaptureEnabled(wikiSettings(d.db).hubPath)) return { coverage: null }; } catch { return { coverage: null }; }
       return { coverage: await d.sessions.codexHookCoverage(key) };
     });

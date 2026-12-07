@@ -149,7 +149,7 @@ To change how many rounds a new goal gets, open [Settings → Capabilities → G
 
 ## Long conversations and long output
 
-Every model can only read so much at once (its context). Custom keeps each conversation inside it by itself, so there is no Compact button for Custom sessions:
+Every model can only read so much at once (its context). Custom compacts the context by itself while keeping the full conversation history, so there is no Compact button for Custom sessions:
 
 1. When the conversation gets close to the limit (with room kept for the reply), Custom first clears old tool output. The session notes "Cleared old tool output to keep within the model's context."
 2. If that isn't enough, the model sums up the earlier part into notes the work continues from ("Summarizing the earlier conversation to keep within the model's context…"). The next time, it updates those notes rather than starting over. Your plan and the skills in use are kept either way.

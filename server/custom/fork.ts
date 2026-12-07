@@ -9,6 +9,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { ChatMessage } from '../agent/llm.ts';
+import { writeState } from '../agent/history.ts';
+import { attachedUploads, handoffReadable } from '../agent/permissions.ts';
 import { copySnapshots, restoreSnapshots, snapDir } from '../agent/snapshots.ts';
 import { cutAt, type TurnLog } from '../agent/turns.ts';
 import { acpSessionOf, acpTranscriptPath } from '../agents/acp.ts';
@@ -61,6 +63,9 @@ interface State {
   allow?: string[];
   textTools?: string[];
   turnLog?: TurnLog;
+  history?: ChatMessage[];
+  historyEnds?: Record<string, number>;
+  historyCursor?: number;
   [k: string]: unknown;
 }
 
@@ -135,18 +140,41 @@ export async function prepareCustomFork(fromKey: string, at?: string): Promise<s
   const acpId = crypto.randomUUID();
   // Custom's state: the conversation up to there.
   const ids = new Set(order.slice(0, k + 1));
+  const historyEnd = k < 0 ? 0 : state?.historyEnds && order.slice(0, k + 1).reverse().map((id) => state.historyEnds![id]).find((n) => typeof n === 'number');
   let next: State;
   if (state && cut !== null) {
     const log = state.turnLog!;
     next = { ...state, id: acpId, messages: state.messages.slice(0, cut), turnLog: { offset: log.offset, floor: log.floor, ends: log.ends.filter((e) => ids.has(e.id)) } };
+  } else if (state?.history && typeof historyEnd === 'number') {
+    const ends = order.slice(0, k + 1).flatMap((id) => typeof state.historyEnds?.[id] === 'number' ? [{ id, at: state.historyEnds[id] }] : []);
+    next = { ...state, id: acpId, messages: structuredClone(state.history.slice(0, historyEnd)), turnLog: { offset: 0, floor: 0, ends } };
   } else {
     const r = rebuild(kept);
     next = { ...(state ?? { cwd: String(meta.cwd ?? ''), mode: 'ask', allow: [], textTools: [] }), id: acpId, messages: r.messages, turnLog: { offset: 0, floor: 0, ends: r.ends } };
   }
+  // The archive uses turn ends independent of the compacted model view. Do not carry a future
+  // summary or future messages into a fork, including when the model view was rebuilt.
+  if (state?.history && typeof historyEnd === 'number') {
+    next.history = state.history.slice(0, historyEnd);
+    next.historyEnds = Object.fromEntries(Object.entries(state.historyEnds ?? {}).filter(([id]) => ids.has(id)));
+  } else {
+    next.history = structuredClone(next.messages);
+    next.historyEnds = {};
+  }
+  next.historyCursor = next.messages.length;
+  // A fork must not inherit permissions for attachments first mentioned in a later turn.
+  if (state?.history && typeof historyEnd === 'number') next.attached = [...new Set(next.history.flatMap((message) => {
+    if (message.role !== 'user') return [];
+    const content = typeof message.content === 'string' ? message.content : (message.content ?? []).map((part) => part.type === 'text' ? part.text : '').join('');
+    return [...attachedUploads(content), ...handoffReadable(content)];
+  }))].slice(-200);
+  // A summary may describe work after the fork point; regenerate it on demand.
+  delete next.compactSummary;
+  if (cut === null) { delete next.notes; delete next.condensed; }
   delete next.usage;
   delete next.turnId;
   fs.mkdirSync(STATE_DIR, { recursive: true, mode: 0o700 });
-  fs.writeFileSync(stateFile(acpId), JSON.stringify(next), { mode: 0o600 });
+  writeState(stateFile(acpId), next);
   // What the edits of the kept turns changed, so files can go back in the fork too.
   if (acp) copySnapshots(snapDir(STATE_DIR, acp), snapDir(STATE_DIR, acpId), ids);
   // The transcript: the same lines up to there, Custom's new session, and no goal carried over.

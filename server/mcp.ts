@@ -250,7 +250,7 @@ function sessionTools(sessions: SessionManager, publicUrl: (key: string) => stri
       run: async (a) => {
         const s = known(a.key);
         const tl = await sessions.timeline(s.key);
-        const lines = tl.parser.items.map(itemText).filter((x): x is string => !!x);
+        const lines = tl.items.map(itemText).filter((x): x is string => !!x);
         const n = Math.min(Number(a.last) || 40, 300);
         return `${line(s)}\n\n${lines.slice(-n).join('\n').slice(-60_000) || '(nothing yet)'}`;
       },
