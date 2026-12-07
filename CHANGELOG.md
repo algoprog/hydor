@@ -3,6 +3,13 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.141.0 · 10 December 2026
+
+Review and revise LaTeX projects directly from the rendered PDF.
+
+- **Comment on a LaTeX PDF**. In **Preview**, select text or pin a spot on the page. The comment stays with the project, including LaTeX projects opened from Files.
+- **Resolve with AI** sends the agent the PDF location, selected text and source location when available. When the agent saves its changes, the PDF recompiles. Threads stay in **Comments**, and text pins follow a passage with one match in the revised PDF.
+
 ## 0.140.0 · 6 December 2026
 
 Back up and restore memory, keep a project in sync across more machines, and continue working when you hand a session to another agent.
