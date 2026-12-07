@@ -3,6 +3,16 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.142.0 · 7 December 2026
+
+Browse jobs by project, switch agents in the same conversation, and open Markdown citations at the line they refer to.
+
+- **Browse jobs by project.** Filter background work by status, project or tag, or search across job details. Open a job to see its command and output. Hydor also recognizes detached servers listening on a loopback address.
+- **Switch agents in the same conversation.** Keep the session, link and workspace. The receiving agent gets the prior context and where to find the full transcript.
+- **Find current work in the session tray.** Running and waiting work appears before finished items. Scripted Codex runs stay out of the session sidebar.
+- **Open Markdown links at the cited line.** A file link with a line reference takes you directly to that line.
+- **Read the Hydor blog in your language.** Every published post is available in all eight site languages, each with its own blog index and feed.
+
 ## 0.141.0 · 10 December 2026
 
 Review and revise LaTeX projects directly from the rendered PDF.
