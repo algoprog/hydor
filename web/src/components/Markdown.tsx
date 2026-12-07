@@ -16,10 +16,10 @@ import { CiteChip, SourcesRow } from './Citations';
 import { openLightbox, type LightboxImage } from './Lightbox';
 import { cx } from './ui';
 import { ZoomOverlay } from './ZoomPan';
-import { goApp, openFile } from '../lib/nav';
+import { filePath, goApp, openFile } from '../lib/nav';
 import { joinPath } from '../lib/format';
 import { useApp } from '../lib/store';
-import { filePathsIn, fileRef, resolveFile } from './file-refs';
+import { fileLinkRef, filePathsIn, fileRef, resolveFile } from './file-refs';
 import { machineBase, mu } from '../lib/machine';
 import { tr } from '../i18n/runtime';
 import { CopyMark } from './CopyMark';
@@ -269,16 +269,16 @@ function makeLink(baseDir?: string, app?: boolean): Components['a'] {
       );
     }
     const relative = !!baseDir && !!h && !/^[a-z][a-z0-9+.-]*:/i.test(h) && !h.startsWith('/') && !h.startsWith('#');
-    if (relative || h.startsWith('/') || h.startsWith('file://')) {
-      const raw = decodeURIComponent((relative ? joinPath(baseDir!, h) : h.replace(/^file:\/\//, '')).replace(/[?#].*$/, ''));
-      const path = normalizePath(raw);
-      const line = Number(/#L(\d+)/.exec(h)?.[1]) || undefined;
+    if (relative || h.startsWith('/') || /^file:\/\//i.test(h)) {
+      const { path: raw, line } = fileLinkRef(h);
+      const path = normalizePath(relative ? joinPath(baseDir!, raw) : raw);
       const cited = title === FILE_CITATION;
       return (
         <a
-          href={`${machineBase}/file?path=${encodeURIComponent(path)}`}
+          href={machineBase + filePath(path, line)}
           title={cited ? path : (title ?? undefined)}
           onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey) return;
             e.preventDefault();
             openFile(path, line);
           }}
@@ -503,7 +503,7 @@ const plainLink = makeLink()!;
 function FileAnchor({ path, line, title, children }: { path: string; line?: number; title?: string; children: ReactNode }) {
   return (
     <a
-      href={`${machineBase}/file?path=${encodeURIComponent(path)}`}
+      href={machineBase + filePath(path, line)}
       title={title ?? path}
       className="md-file"
       onClick={(e) => {
@@ -550,12 +550,9 @@ function ReplyLink(props: { href?: string; title?: string; children?: ReactNode;
   const local = !!h && !/^[a-z][a-z0-9+.-]*:/i.test(h) && !h.startsWith('#') && !h.startsWith('/') && !h.startsWith('?');
   let file: { path: string; line?: number } | null = null;
   if (local) {
-    let raw = h.replace(/[?#].*$/, '');
-    try {
-      raw = decodeURIComponent(raw);
-    } catch {}
-    const path = resolveFile(raw, { cwd, home, known });
-    if (path) file = { path, line: Number(/#L(\d+)/.exec(h)?.[1]) || undefined };
+    const ref = fileLinkRef(h);
+    const path = resolveFile(ref.path, { cwd, home, known });
+    if (path) file = { ...ref, path };
   }
   const Link = plainLink!;
   return (

@@ -143,7 +143,7 @@ Abaixo da resposta de um agente, os documentos que ele criou ou alterou naquele 
 - Um arquivo que o agente entregou mantém o próprio cartão e a própria legenda, e não aparece duas vezes. Um arquivo que não está mais lá fica de fora. Imagens, arquivos de código e de dados não aparecem desse jeito (o agente ainda entrega as imagens).
 - Em uma tela larga, um documento também aparece ao lado da conversa: o botão de painel no cartão dele (**Abrir ao lado da conversa**) o abre ali, e o cartão do que está sendo exibido fica com contorno. Quando um turno cria ou altera um só documento, ele abre ali sozinho ([Acompanhar uma página enquanto ela é escrita](/guide/library#watch-a-page-as-it-is-written)). Um documento aberto ali, ou na janela, mostra cada alteração que o agente faz nele conforme é escrita.
 
-Nomes de arquivos e caminhos em uma resposta são links. Um nome ou caminho em código (`report.tex`, `docs/report.pdf`, `src/app.ts:42`, que abre naquela linha), um caminho absoluto ou com `~/` no texto e um link para um arquivo abrem o arquivo na janela sobre a conversa, como o **Abrir** de um cartão. Um nome sozinho abre o arquivo da conversa com esse nome; um caminho que não começa na raiz parte da pasta da sessão.
+Nomes de arquivos e caminhos em uma resposta são links. Um nome ou caminho em código (`report.tex`, `docs/report.pdf`, `src/app.ts:42`, que abre naquela linha), um caminho absoluto ou com `~/` no texto e um link para um arquivo abrem o arquivo na janela sobre a conversa, como o **Abrir** de um cartão. Um nome sozinho abre o arquivo da conversa com esse nome; um caminho que não começa na raiz parte da pasta da sessão. Um link Markdown para um arquivo cujo destino termina com um número de linha (por exemplo, `src/app.ts:42`) também abre nessa linha.
 
 ## Visualizar um documento no visualizador de arquivos
 
@@ -537,6 +537,7 @@ Ele para de escutar para dizer isso e depois escuta de novo. Sessões em suas ou
 - "Preencha o formulário ~/Downloads/visa-application.pdf com meus dados do meu perfil e me pergunte o resto."
 - "Escreva a data de hoje e meu nome nas linhas de ~/Documents/permission-slip.pdf e marque Sim."
 - "Tire as páginas 3 a 5 de ~/Documents/contract.pdf e coloque em um arquivo separado."
+- "Revise o código em `src/app.ts:42` e me diga o que ele faz."
 - "Configure as sugestões de palavras agora, antes de eu digitar, e me avise quando estiverem prontas."
 - "Faça as sugestões de palavras mostrarem só aquelas de que você tem mais certeza, e não a próxima palavra."
 - "Impeça as sugestões de palavras de aprenderem com as respostas dos agentes e faça-as aprender só quando eu pedir."

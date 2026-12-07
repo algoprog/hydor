@@ -1135,7 +1135,9 @@ agents that speak ACP and take MCP servers.
   Under every reply the documents the agent made or changed in the turn (PDF, Word, Excel, PowerPoint, OpenDocument,
   CSV and TSV, LaTeX, notebooks, EPUB, Markdown) show as cards marked New or Updated, handed over or not (the finished
   ones before their sources, four first), and file names and paths in the reply are links that open the file in the
-  window over the conversation (Full screen in its top line makes it fill the whole app, and back, and the next one opens as the last was left, kept in each browser); agents are told to hand over what they made or changed and to name each file as a link.
+  window over the conversation. File links with a line number, such as `src/app.ts:42`, open at that line.
+  **Full screen** makes the window fill the whole app, and the next file opens the same way, as kept in each browser.
+  Agents are told to hand over what they made or changed and to name each file as a link.
   What agents make stays on this computer: they are told to write it as files or keep it with the app's own save tools,
   not in an outside service (a claude.ai artifact, a ChatGPT canvas, Google Docs) and not to answer with a link to one,
   unless you ask for that or the task needs it; Claude Code's Artifact tool and its claude.ai Docs connector, and Codex's

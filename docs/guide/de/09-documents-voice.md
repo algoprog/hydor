@@ -143,7 +143,7 @@ Unter der Antwort eines Agenten erscheinen die Dokumente, die er in diesem Durch
 - Eine Datei, die der Agent übergeben hat, behält ihre eigene Karte und Beschreibung und wird nicht doppelt angezeigt. Eine Datei, die nicht mehr vorhanden ist, wird weggelassen. Bilder, Code- und Datendateien werden so nicht angezeigt (Bilder übergibt ein Agent weiterhin).
 - Auf einem breiten Bildschirm wird ein Dokument auch neben der Unterhaltung angezeigt: Die Bereichsschaltfläche auf seiner Karte (**Neben der Unterhaltung öffnen**) öffnet es dort, und die Karte des angezeigten Dokuments ist umrandet. Wenn eine Runde nur ein Dokument erstellt oder ändert, öffnet es sich dort von selbst ([Die Entstehung einer Seite verfolgen](/guide/library#watch-a-page-as-it-is-written)). Ein dort oder im Fenster geöffnetes Dokument zeigt jede Änderung, die der Agent daran vornimmt, beim Schreiben.
 
-Dateinamen und Pfade in einer Antwort sind Links. Ein Name oder Pfad in Code (`report.tex`, `docs/report.pdf`, `src/app.ts:42`, was an dieser Zeile öffnet), ein absoluter Pfad oder ein Pfad mit `~/` im Text und ein Link auf eine Datei öffnen die Datei in dem Fenster über der Unterhaltung, so wie das **Öffnen** einer Karte. Ein einzelner Name öffnet die Datei der Unterhaltung mit diesem Namen; ein Pfad, der nicht an der obersten Ebene beginnt, gilt ab dem Ordner der Sitzung.
+Dateinamen und Pfade in einer Antwort sind Links. Ein Name oder Pfad in Code (`report.tex`, `docs/report.pdf`, `src/app.ts:42`, was an dieser Zeile öffnet), ein absoluter Pfad oder ein Pfad mit `~/` im Text und ein Link auf eine Datei öffnen die Datei in dem Fenster über der Unterhaltung, so wie das **Öffnen** einer Karte. Ein einzelner Name öffnet die Datei der Unterhaltung mit diesem Namen; ein Pfad, der nicht an der obersten Ebene beginnt, gilt ab dem Ordner der Sitzung. Ein Markdown-Dateilink, dessen Ziel mit einer Zeilennummer endet (zum Beispiel `src/app.ts:42`), öffnet die Datei ebenfalls an dieser Stelle.
 
 ## Ein Dokument im Dateibetrachter ansehen
 
@@ -537,6 +537,7 @@ Sie hört dafür auf zuzuhören, um das zu sagen, und hört danach wieder zu. Si
 - „Füll das Formular ~/Downloads/visa-application.pdf mit meinen Angaben aus meinem Profil aus und frag mich nach dem Rest.“
 - „Schreib das heutige Datum und meinen Namen auf die Zeilen von ~/Documents/permission-slip.pdf und kreuz Ja an.“
 - „Nimm die Seiten 3 bis 5 aus ~/Documents/contract.pdf heraus und speichere sie in einer eigenen Datei.“
+- „Sieh dir den Code in `src/app.ts:42` an und sag mir, was er macht.“
 - „Richte die Wortvorschläge jetzt ein, bevor ich tippe, und sag mir, wenn sie bereit sind.“
 - „Lass die Wortvorschläge nur die anzeigen, bei denen du dir sicherer bist, und nicht das nächste Wort.“
 - „Sorge dafür, dass die Wortvorschläge nicht aus den Antworten von Agenten lernen, sondern nur, wenn ich es verlange.“

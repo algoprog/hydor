@@ -377,7 +377,8 @@ On a Mac, the app puts the command on your PATH by itself.
   computer if you want it (links from your mail open in a new tab), and a page you can hand to an agent, to ask about or
   to work on in your sign-in, with a stop before it sends or deletes anything ([the browser](docs/guide/07-web.md)).
 - Answer UIs open full screen and save as pictures, tables and charts can read a kept spreadsheet or a data file
-  and stay current, and a conversation exports as Markdown or a document.
+  and stay current, and a conversation exports as Markdown or a document. File links in replies can open right
+  at the line the agent cited.
 - **Boards** keep the cards you pin from replies together, each brought up to date by an agent on a schedule if you
   like, within a monthly cap ([pages, documents and pictures](docs/guide/11-library.md)).
 - Pictures, video, music and voice-overs made with AI, and edits to your own.

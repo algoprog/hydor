@@ -143,7 +143,7 @@ Under an agent's reply, the documents it made or changed in that turn show as ca
 - A file the agent handed over keeps its own card and caption, and is not shown twice. A file no longer there is left out. Pictures, code and data files are not shown this way (an agent still hands pictures over).
 - On a wide screen, a document also shows beside the conversation: the panel button on its card (**Open beside the conversation**) opens it there, and the card of the one shown is outlined. When a turn made or changed just one document, it opens there by itself ([Watch a page as it is written](/guide/library#watch-a-page-as-it-is-written)). One open there, or in the window, shows each change the agent makes to it as it is written.
 
-File names and paths in a reply are links. A name or path in code (`report.tex`, `docs/report.pdf`, `src/app.ts:42`, which opens at that line), an absolute or `~/` path in the text, and a link to a file all open the file in the window over the conversation, as a card's **Open** does. A name alone opens the conversation's file of that name; a path that does not start at the top is from the session's folder.
+File names and paths in a reply are links. A name or path in code (`report.tex`, `docs/report.pdf`, `src/app.ts:42`, which opens at that line), an absolute or `~/` path in the text, and a link to a file all open the file in the window over the conversation, as a card's **Open** does. A name alone opens the conversation's file of that name; a path that does not start at the top is from the session's folder. A Markdown file link whose destination ends in a line number (such as `src/app.ts:42`) opens there too.
 
 ## Preview a document in the file viewer
 
@@ -537,6 +537,7 @@ It stops listening to say these, then listens again. Sessions on your other mach
 - "Fill in the form ~/Downloads/visa-application.pdf with my details from my profile, and ask me for the rest."
 - "Write today's date and my name on the lines of ~/Documents/permission-slip.pdf, and tick Yes."
 - "Take pages 3 to 5 out of ~/Documents/contract.pdf into a file of their own."
+- "Review the code at `src/app.ts:42` and tell me what it does."
 - "Set up word suggestions now, before I type, and tell me when they are ready."
 - "Make word suggestions show only the ones you are surer of, and not the next word."
 - "Stop word suggestions from learning from agents' replies, and make it learn only when I ask."

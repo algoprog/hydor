@@ -143,7 +143,7 @@ Sous la réponse d’un agent, les documents qu’il a créés ou modifiés pend
 - Un fichier que l’agent a remis garde sa propre carte et sa légende, et n’est pas affiché deux fois. Un fichier qui n’existe plus est omis. Les images, le code et les fichiers de données ne sont pas affichés de cette façon (un agent remet toujours les images).
 - Sur un grand écran, un document s’affiche aussi à côté de la conversation : le bouton de panneau sur sa carte (**Ouvrir à côté de la conversation**) l’y ouvre, et la carte de celui qui est affiché est entourée. Quand un tour a créé ou modifié un seul document, il s’y ouvre tout seul ([Regarder une page pendant qu’elle s’écrit](/guide/library#watch-a-page-as-it-is-written)). Un document ouvert là, ou dans la fenêtre, affiche chaque modification que l’agent y apporte à mesure qu’elle s’écrit.
 
-Les noms de fichiers et les chemins dans une réponse sont des liens. Un nom ou un chemin en code (`report.tex`, `docs/report.pdf`, `src/app.ts:42`, qui s’ouvre à cette ligne), un chemin absolu ou en `~/` dans le texte, et un lien vers un fichier ouvrent tous le fichier dans la fenêtre au-dessus de la conversation, comme le fait **Ouvrir** sur une carte. Un nom seul ouvre le fichier de la conversation portant ce nom ; un chemin qui ne part pas de la racine est relatif au dossier de la session.
+Les noms de fichiers et les chemins dans une réponse sont des liens. Un nom ou un chemin en code (`report.tex`, `docs/report.pdf`, `src/app.ts:42`, qui s’ouvre à cette ligne), un chemin absolu ou en `~/` dans le texte, et un lien vers un fichier ouvrent tous le fichier dans la fenêtre au-dessus de la conversation, comme le fait **Ouvrir** sur une carte. Un nom seul ouvre le fichier de la conversation portant ce nom ; un chemin qui ne part pas de la racine est relatif au dossier de la session. Un lien Markdown vers un fichier dont la destination se termine par un numéro de ligne (par exemple `src/app.ts:42`) ouvre aussi le fichier à cette ligne.
 
 ## Afficher un aperçu d’un document dans la visionneuse de fichiers
 
@@ -537,6 +537,7 @@ Il cesse d’écouter pour dire ces messages, puis écoute de nouveau. Les sessi
 - « Remplis le formulaire ~/Downloads/visa-application.pdf avec mes informations de mon profil, et demande-moi le reste. »
 - « Écris la date du jour et mon nom sur les lignes de ~/Documents/permission-slip.pdf, et coche Oui. »
 - « Extrais les pages 3 à 5 de ~/Documents/contract.pdf dans un fichier à part. »
+- « Examine le code à `src/app.ts:42` et dis-moi ce qu’il fait. »
 - « Installe dès maintenant les suggestions de mots, avant que je tape, et préviens-moi quand elles sont prêtes. »
 - « Fais en sorte que les suggestions de mots n’affichent que celles dont tu es le plus sûr, et pas le mot suivant. »
 - « Empêche les suggestions de mots d’apprendre à partir des réponses des agents, et fais-les apprendre uniquement quand je le demande. »

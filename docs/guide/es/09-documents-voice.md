@@ -143,7 +143,7 @@ Debajo de la respuesta de un agente, los documentos que creó o cambió en ese t
 - Un archivo que el agente entregó conserva su propia tarjeta y su descripción, y no se muestra dos veces. Un archivo que ya no está se omite. Las imágenes, el código y los archivos de datos no se muestran de este modo (un agente sigue entregando las imágenes).
 - En una pantalla ancha, un documento también se muestra al lado de la conversación: el botón del panel en su tarjeta (**Abrir junto a la conversación**) lo abre ahí, y la tarjeta del que se muestra queda con un contorno. Cuando un turno crea o modifica un solo documento, se abre ahí solo ([Ver una página mientras se escribe](/guide/library#watch-a-page-as-it-is-written)). Uno abierto ahí, o en la ventana, muestra cada cambio que el agente le hace a medida que lo escribe.
 
-Los nombres y rutas de archivo en una respuesta son enlaces. Un nombre o ruta en código (`report.tex`, `docs/report.pdf`, `src/app.ts:42`, que se abre en esa línea), una ruta absoluta o con `~/` en el texto y un enlace a un archivo abren el archivo en la ventana sobre la conversación, igual que el botón **Abrir** de una tarjeta. Un nombre solo abre el archivo de la conversación con ese nombre; una ruta que no empieza desde la raíz se toma desde la carpeta de la sesión.
+Los nombres y rutas de archivo en una respuesta son enlaces. Un nombre o ruta en código (`report.tex`, `docs/report.pdf`, `src/app.ts:42`, que se abre en esa línea), una ruta absoluta o con `~/` en el texto y un enlace a un archivo abren el archivo en la ventana sobre la conversación, igual que el botón **Abrir** de una tarjeta. Un nombre solo abre el archivo de la conversación con ese nombre; una ruta que no empieza desde la raíz se toma desde la carpeta de la sesión. Un enlace Markdown a un archivo cuyo destino termina en un número de línea (por ejemplo, `src/app.ts:42`) también se abre allí.
 
 ## Ver una vista previa de un documento en el visor de archivos
 
@@ -537,6 +537,7 @@ Deja de escuchar para decir esto, y luego vuelve a escuchar. Las sesiones de tus
 - «Rellena el formulario ~/Downloads/visa-application.pdf con mis datos de mi perfil, y pídeme el resto.»
 - «Escribe la fecha de hoy y mi nombre en las líneas de ~/Documents/permission-slip.pdf, y marca Sí.»
 - «Saca las páginas 3 a 5 de ~/Documents/contract.pdf a un archivo aparte.»
+- "Revisa el código en `src/app.ts:42` y dime qué hace."
 - «Configura ya las sugerencias de palabras, antes de que escriba, y avísame cuando estén listas.»
 - «Haz que las sugerencias de palabras muestren solo aquellas de las que estés más seguro, y no la palabra siguiente.»
 - «Haz que las sugerencias de palabras dejen de aprender de las respuestas de los agentes, y que aprendan solo cuando yo lo pida.»

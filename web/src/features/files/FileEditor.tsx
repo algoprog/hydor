@@ -341,6 +341,12 @@ export function FileEditor({
     load(true);
   }, [path, load, isMd, isHtml, embedded, preview]);
 
+  useEffect(() => {
+    if (!line) return;
+    setMode('edit');
+    editor.current?.gotoLine(line);
+  }, [path, line]);
+
   // Mount CodeMirror once the text is loaded, and keep it while the file is open here: Preview and Changes show over it,
   // so coming back to the text finds the undo history, the cursor and the scroll as they were. Reading the file again
   // later (a change from elsewhere, a save) keeps it too.

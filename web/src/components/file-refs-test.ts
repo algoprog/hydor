@@ -1,6 +1,6 @@
 // OUTDIR=dist/dev node scripts/build-server.mjs web/src/components/file-refs-test.ts && node dist/dev/file-refs-test.js
 import assert from 'node:assert/strict';
-import { fileRef, filePathsIn, resolveFrom } from './file-refs';
+import { fileLinkRef, fileRef, filePathsIn, resolveFrom } from './file-refs';
 
 const cwd = '/home/me/proj';
 const home = '/home/me';
@@ -8,6 +8,15 @@ const known = ['/old/report.tex', '/a/b/report.tex', '/a/b/data.csv'];
 const o = { cwd, home, known };
 
 const tests: [string, () => void][] = [
+  ['Markdown file links open at the line named in the destination', () => {
+    assert.deepEqual(fileLinkRef('/docs/workstation-archives.md:82'), { path: '/docs/workstation-archives.md', line: 82 });
+    assert.deepEqual(fileLinkRef('../docs/archive%20notes.md:82:4'), { path: '../docs/archive notes.md', line: 82 });
+    assert.deepEqual(fileLinkRef('~/docs/notes.md:82-90'), { path: '~/docs/notes.md', line: 82 });
+    assert.deepEqual(fileLinkRef('file:///docs/notes.md#L82-L90'), { path: '/docs/notes.md', line: 82 });
+    assert.deepEqual(fileLinkRef('/docs/filename%3A82#L3'), { path: '/docs/filename:82', line: 3 });
+    assert.deepEqual(fileLinkRef('/docs/notes.md%3A82'), { path: '/docs/notes.md:82' });
+    assert.deepEqual(fileLinkRef('file:///docs/notes%20%23%204.md'), { path: '/docs/notes # 4.md' });
+  }],
   ['absolute paths are as they are, with or without a line', () => {
     assert.deepEqual(fileRef('/etc/hosts.conf', o), { path: '/etc/hosts.conf' });
     assert.deepEqual(fileRef('/src/app.ts:42', o), { path: '/src/app.ts', line: 42 });

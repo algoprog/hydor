@@ -45,6 +45,19 @@ function splitLine(text: string): FileRef {
   return { path: text.slice(0, m.index), line: Number(m[1] ?? m[2]) || undefined };
 }
 
+/** A Markdown link already identified as local. Split the line before decoding so %3A can name a literal colon. */
+export function fileLinkRef(href: string): FileRef {
+  const [address, fragment] = href.split('#', 2);
+  const raw = address.split('?', 1)[0].replace(/^file:\/\//i, '');
+  const line = Number(/^L(\d+)/.exec(fragment ?? '')?.[1]) || undefined;
+  const ref = line ? { path: raw, line } : splitLine(raw);
+  try {
+    return { ...ref, path: decodeURIComponent(ref.path) };
+  } catch {
+    return ref;
+  }
+}
+
 /** Whether a path (without its line) reads as a file's: its characters, and a last name that ends with an extension. */
 function fileLike(p: string): boolean {
   if (!p || !PATH_CHARS.test(p.replace(WIN_DRIVE, '/'))) return false;
