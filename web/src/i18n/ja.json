@@ -33314,5 +33314,10 @@
   "wiki memory is disabled": "Wikiメモリが無効です",
   "{0} notes skipped": "{0}件のメモをスキップしました",
   "{0} wiki files": "Wikiファイル{0}件",
-  "{0} wikis restored": "{0}件のWikiを復元しました"
+  "{0} wikis restored": "{0}件のWikiを復元しました",
+  "Add a PDF comment": "PDFにコメントを追加",
+  "Click or tap a place on the PDF. Press Escape to cancel.": "PDF上の場所をクリックまたはタップします。Escキーでキャンセルできます。",
+  "Open PDF comment": "PDFのコメントを開く",
+  "PDF page {0}": "PDFの{0}ページ目",
+  "This PDF comment is on an earlier version": "このPDFコメントは以前のバージョンに付けられたものです"
 }

@@ -895,6 +895,10 @@ Um documento LaTeX com mais de um arquivo (capítulos, uma bibliografia, imagens
 
 Um arquivo .tex aberto em Arquivos mostra os arquivos do seu documento da mesma forma, com o que o TeX pega da sua pasta como está (imagens, estilos, classes, dados) em cinza, para ver (veja [Editar arquivos Word, Excel, CSV e LaTeX](/guide/files-git#edit-word-excel-csv-and-latex-files)).
 
+## Comentar em um PDF de LaTeX
+
+Na **Prévia**, selecione texto e escolha **Adicionar um comentário ao PDF**, ou escolha **Adicionar um comentário ao PDF** na barra da prévia e depois clique ou toque em um ponto da página. No computador, o menu de contexto do PDF adiciona um comentário na posição do ponteiro ou ao texto selecionado. Escreva em **Comentários** e escolha **Resolver com IA** para pedir uma revisão. O agente vê a página e a posição no PDF e as palavras citadas, além do local no código-fonte quando o SyncTeX consegue encontrá-lo; salvar o LaTeX alterado recompila a prévia. O marcador acompanha o texto selecionado quando ele aparece uma única vez no PDF atualizado. Todas as conversas continuam em **Comentários**. Os comentários ficam com o projeto LaTeX (um .tex local usa o armazenamento de comentários existente); os marcadores não afetam o PDF exportado.
+
 ## Notebooks
 
 Um notebook mantido é um notebook Jupyter que o app guarda para você: células de texto e células de código, cada célula de código com o que a última execução mostrou (texto, tabelas, gráficos, imagens, erros). Ele abre na mesma tela de um notebook em **Arquivos** (veja [Executar um notebook Jupyter](/guide/files-git#run-a-jupyter-notebook)), com versões, uma imagem dele entre os arquivos do projeto e um endereço próprio, e pode ser salvo como arquivo .ipynb, script Python, PDF ou página da web.
@@ -1533,7 +1537,7 @@ Os agentes podem ler e alterar o que você guarda, com a sua aprovação em um c
 - "Comece uma tese em LaTeX a partir do modelo de livro, com capítulos para meus três estudos."
 - "Transforme minhas notas em LaTeX em um artigo de conferência IEEE, com os trabalhos relacionados em uma seção própria."
 - "Quantas palavras tem meu artigo em LaTeX, sem as legendas?"
-- "Responda aos comentários no meu artigo em LaTeX, altere o que eles pedem e marque-os como resolvidos."
+- "Responda aos comentários da prévia em PDF do meu artigo em LaTeX, faça as alterações pedidas e marque-os como resolvidos."
 - "Ative o Controle de alterações no meu artigo em LaTeX e deixe a introdução mais enxuta, para eu aceitar ou rejeitar cada edição."
 - "Escreva de novo a seção de método do meu artigo em LaTeX e adicione uma conclusão antes da bibliografia."
 - "Na minha tese em LaTeX, coloque cada capítulo em uma pasta chapters e mantenha as linhas \include corretas."

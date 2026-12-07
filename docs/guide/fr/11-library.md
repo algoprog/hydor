@@ -895,6 +895,10 @@ Un document LaTeX de plusieurs fichiers (chapitres, bibliographie, images) affic
 
 Un fichier .tex ouvert depuis les Fichiers affiche de la même façon les fichiers de son document, ce que TeX prend dans son dossier tel quel (images, styles, classes, données) étant grisé, en consultation seule (voir [Modifier des fichiers Word, Excel, CSV et LaTeX](/guide/files-git#edit-word-excel-csv-and-latex-files)).
 
+## Commenter un PDF LaTeX
+
+Dans l’**Aperçu**, sélectionnez du texte puis choisissez **Ajouter un commentaire au PDF**, ou choisissez **Ajouter un commentaire au PDF** dans la barre de l’aperçu puis cliquez ou appuyez à un endroit de la page. Sur ordinateur, le menu contextuel du PDF ajoute un commentaire à l’emplacement du pointeur ou au texte sélectionné. Écrivez-le dans **Commentaires**, puis choisissez **Résoudre avec l’IA** pour demander une révision. L’agent voit la page et la position dans le PDF ainsi que les mots cités, et leur emplacement dans le source si SyncTeX peut le trouver ; enregistrer le LaTeX modifié recompile l’aperçu. Le repère suit le texte sélectionné quand il apparaît une seule fois dans le PDF mis à jour. Tous les fils restent dans **Commentaires**. Les commentaires sont conservés avec le projet LaTeX (un fichier .tex local utilise le stockage de commentaires existant) ; les épingles ne modifient pas le PDF exporté.
+
 ## Notebooks
 
 Un notebook conservé est un notebook Jupyter que l’app garde pour vous : des cellules de texte et des cellules de code, chaque cellule de code affichant ce que sa dernière exécution a produit (texte, tableaux, graphiques, images, erreurs). Il s’ouvre dans la même vue qu’un notebook dans **Fichiers** (voir [Exécuter un notebook Jupyter](/guide/files-git#run-a-jupyter-notebook)), avec des versions, un aperçu parmi les fichiers du projet et une adresse bien à lui, et s’enregistre en fichier .ipynb, en script Python, en PDF ou en page web.
@@ -1533,7 +1537,7 @@ Les agents peuvent lire et modifier ce que vous conservez, avec votre accord sur
 - « Démarre-moi une thèse en LaTeX à partir du modèle de livre, avec des chapitres pour mes trois études. »
 - « Transforme mes notes LaTeX en article de conférence IEEE, avec les travaux connexes dans une section à part. »
 - « Combien de mots compte mon article LaTeX, sans les légendes ? »
-- « Réponds aux commentaires sur mon article LaTeX, modifie ce qu’ils demandent et résous-les. »
+- « Réponds aux commentaires de l’aperçu PDF de mon article LaTeX, effectue les changements demandés et résous-les. »
 - « Active le suivi des modifications dans mon article LaTeX et resserre l’introduction, pour que je puisse accepter ou rejeter chaque modification. »
 - « Réécris la section méthode de mon article LaTeX et ajoute une conclusion avant la bibliographie. »
 - « Dans ma thèse LaTeX, mets chaque chapitre dans un dossier chapters et garde les lignes \include correctes. »

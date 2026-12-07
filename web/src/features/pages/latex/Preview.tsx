@@ -7,9 +7,10 @@
 // says which page is in view and goes to the one typed; Dark pages shows them light on dark in the dark theme; the
 // pages can be presented one at a time over the whole screen (Present.tsx). Without TeX here, a note says what to
 // install; without poppler, the PDF shows in the browser's own viewer.
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Code, Copy, ExternalLink, Minus, MoveHorizontal, Plus, Presentation, Search, TriangleAlert } from 'lucide-react';
-import type { TexCompiled, TexSetup } from '@shared/latex';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Code, Copy, ExternalLink, MessageSquare, MessageSquarePlus, Minus, MoveHorizontal, Plus, Presentation, Search, TriangleAlert } from 'lucide-react';
+import type { TexComment, TexCompiled, TexPdfCommentAnchor, TexSetup } from '@shared/latex';
+import { findInPages } from '@shared/latex-pdfwords';
 import { Button, cx, IconButton, Throbber } from '../../../components/ui';
 import { toast, toastError } from '../../../lib/store';
 import { ContextMenu, type ContextMenuAt } from '../common/menus';
@@ -44,6 +45,12 @@ export function Preview({
   findAsk,
   onFound,
   onPicked,
+  onPdfComment,
+  pdfComments,
+  draftPdfComment,
+  activePdfComment,
+  onPickPdfComment,
+  pdfCommentJump,
   lead,
   className,
 }: {
@@ -53,6 +60,12 @@ export function Preview({
   onFound?: (file: string, line: number) => void;
   /** Words picked on a page: their place in the source, and the words. */
   onPicked?: (file: string, line: number, text: string) => void;
+  onPdfComment?: (anchor: TexPdfCommentAnchor) => void;
+  pdfComments?: readonly TexComment[];
+  draftPdfComment?: TexPdfCommentAnchor;
+  activePdfComment?: string | null;
+  onPickPdfComment?: (id: string) => void;
+  pdfCommentJump?: { id: string; n: number } | null;
   /** The latest typesetting (with pages or not). */
   result: TexCompiled | null;
   busy: boolean;
@@ -80,10 +93,38 @@ export function Preview({
   const [page, setPage] = useState(1);
   const [typed, setTyped] = useState<string | null>(null);
   const [presenting, setPresenting] = useState<number | null>(null);
+  const [placing, setPlacing] = useState(false);
+  const placedAt = useRef(0);
+  const jumped = useRef<string | null>(null);
   const dpr = typeof window === 'undefined' ? 1 : Math.min(3, window.devicePixelRatio || 1);
   // The pages' words: picked on a page, found with Find in the pages.
   const words = usePdfWords(shown?.key ?? null, !!setup?.words && setup.pictures !== false);
   const find = usePdfFind(words);
+  const pins = useMemo(() => {
+    if (!shown || setup?.pictures === false) return [];
+    return (pdfComments ?? []).flatMap((comment) => {
+      const anchor = comment.pdf;
+      if (!anchor || (comment.resolved && comment.id !== pdfCommentJump?.id)) return [];
+      if (anchor.key === shown.key) {
+        if (anchor.page < 1 || anchor.page > shown.pages || !Number.isFinite(anchor.x) || !Number.isFinite(anchor.y) || anchor.x < 0 || anchor.x > 1 || anchor.y < 0 || anchor.y > 1) return [];
+        return [{ id: comment.id, page: anchor.page, x: anchor.x, y: anchor.y }];
+      }
+      if (!anchor.text || !words) return [];
+      const matches = findInPages(words, anchor.text, 2);
+      if (matches.length !== 1 || !matches[0].boxes[0]) return [];
+      const match = matches[0];
+      const b = match.boxes[0];
+      const size = words[match.page - 1];
+      if (!size?.w || !size.h) return [];
+      return [{ id: comment.id, page: match.page, x: b.x / size.w, y: b.y / size.h }];
+    });
+  }, [shown, setup?.pictures, pdfComments, words, pdfCommentJump?.id]);
+  useEffect(() => {
+    if (!placing) return;
+    const cancel = (e: KeyboardEvent) => { if (e.key === 'Escape') setPlacing(false); };
+    window.addEventListener('keydown', cancel);
+    return () => window.removeEventListener('keydown', cancel);
+  }, [placing]);
   useEffect(() => {
     if (findAsk && shown && setup?.words) find.setOpen(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -163,6 +204,24 @@ export function Preview({
     for (let i = 0; i < n - 1 && i < r.pages; i++) y += heightOf(r, i) + GAP;
     return y;
   };
+  useEffect(() => {
+    if (!pdfCommentJump || !shown) return;
+    const request = `${pdfCommentJump.id}:${pdfCommentJump.n}`;
+    if (jumped.current === request) return;
+    const pin = pins.find((p) => p.id === pdfCommentJump.id);
+    const el = box.current;
+    if (!el?.clientWidth) return;
+    if (!pin) {
+      const anchor = pdfComments?.find((c) => c.id === pdfCommentJump.id)?.pdf;
+      if (anchor?.text && !words && setup?.words && setup.pictures !== false) return;
+      if (anchor) toast('This PDF comment is on an earlier version');
+      jumped.current = request;
+      return;
+    }
+    el.scrollTo({ top: Math.max(0, topOf(shown, pin.page) + pin.y * heightOf(shown, pin.page - 1) - el.clientHeight / 3) });
+    jumped.current = request;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pdfCommentJump?.id, pdfCommentJump?.n, pins, shown, pageW, pdfComments, setup, words]);
   // The page in view: the one a third of the way down the pane.
   useEffect(() => {
     const el = box.current;
@@ -227,6 +286,7 @@ export function Preview({
   }, [find.q, words]);
   /** Words picked on a page: where the first is, in the source. */
   const picked = async () => {
+    if (placing) return;
     const s = window.getSelection();
     const text = s?.toString().replace(/\s+/g, ' ').trim();
     if (!s || !s.rangeCount || !text || !shown || !onPicked || !words) return;
@@ -242,6 +302,30 @@ export function Preview({
       if (at) onPicked(at.file, at.line, text);
     } catch {}
   };
+
+  /** Capture the selection before a toolbar or menu action changes focus. */
+  const selectedAnchor = (): TexPdfCommentAnchor | null => {
+    const s = window.getSelection();
+    const text = s?.toString().replace(/\s+/g, ' ').trim().slice(0, 500);
+    if (!s?.rangeCount || !text || !shown || !words) return null;
+    const start = s.getRangeAt(0).startContainer;
+    const el = (start.nodeType === 3 ? start.parentElement : (start as Element))?.closest?.('[data-i]');
+    const layer = el?.closest('[data-pdf-text]');
+    if (!el || !layer || !box.current?.contains(layer)) return null;
+    const page = Number(layer.getAttribute('data-pdf-text'));
+    const word = words[page - 1]?.words[Number(el.getAttribute('data-i'))];
+    const size = words[page - 1];
+    if (!word || !size?.w || !size.h) return null;
+    return { key: shown.key, page, x: Math.max(0, Math.min(1, (word[1] + word[3] / 2) / size.w)), y: Math.max(0, Math.min(1, (word[2] + word[4] / 2) / size.h)), text };
+  };
+  const commentAt = (anchor: TexPdfCommentAnchor) => {
+    placedAt.current = Date.now();
+    window.getSelection()?.removeAllRanges();
+    onPdfComment?.(anchor);
+    setPlacing(false);
+  };
+  const pointAnchor = (r: TexCompiled, page: number, x: number, y: number): TexPdfCommentAnchor =>
+    ({ key: r.key, page, x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y)) });
 
   /** The source of a place on a page (a click's, in points from the page's corner): the editor goes there. */
   const sourceOf = async (r: TexCompiled, page: number, x: number, y: number) => {
@@ -260,7 +344,7 @@ export function Preview({
     void sourceOf(r, page, ((e.clientX - rect.left) / rect.width) * s.w, ((e.clientY - rect.top) / rect.height) * s.h);
   };
   // The right-click menu on a page: where it was pressed (to find its source), and the words picked or under the pointer.
-  const [pageMenu, setPageMenu] = useState<(ContextMenuAt & { r: TexCompiled; page: number; px: number; py: number; words: string }) | null>(null);
+  const [pageMenu, setPageMenu] = useState<(ContextMenuAt & { r: TexCompiled; page: number; px: number; py: number; words: string; selection: TexPdfCommentAnchor | null }) | null>(null);
   const openPageMenu = (e: React.MouseEvent<HTMLDivElement>, r: TexCompiled, page: number) => {
     // A touch screen's long press keeps the system's own menu for words.
     if (matchMedia('(pointer: coarse)').matches) return;
@@ -269,7 +353,8 @@ export function Preview({
     const s = sizeOf(r, page - 1);
     const picked = window.getSelection()?.toString().replace(/\s+/g, ' ').trim();
     const under = (e.target as HTMLElement).closest?.('[data-i]')?.textContent?.trim();
-    setPageMenu({ x: e.clientX, y: e.clientY, r, page, px: ((e.clientX - rect.left) / rect.width) * s.w, py: ((e.clientY - rect.top) / rect.height) * s.h, words: picked || under || '' });
+    const selection = selectedAnchor();
+    setPageMenu({ x: e.clientX, y: e.clientY, r, page, px: ((e.clientX - rect.left) / rect.width) * s.w, py: ((e.clientY - rect.top) / rect.height) * s.h, words: picked || under || '', selection: selection?.page === page ? selection : null });
   };
 
   const failed = result && !result.pdf && !result.missing ? result : null;
@@ -339,6 +424,21 @@ export function Preview({
           <Search size={14} />
         </IconButton>
       )}
+      {shown && setup?.pictures !== false && onPdfComment && (
+        <IconButton
+          label="Add a PDF comment"
+          size="sm"
+          active={placing}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            const anchor = selectedAnchor();
+            if (anchor) commentAt(anchor);
+            else setPlacing((v) => !v);
+          }}
+        >
+          <MessageSquarePlus size={15} />
+        </IconButton>
+      )}
       {shown && setup?.pictures !== false && (
         <IconButton label="Present the pages" size="sm" onClick={() => setPresenting(page)} className={lead ? '@max-[27rem]:hidden' : undefined}>
           <Presentation size={14} />
@@ -383,9 +483,14 @@ export function Preview({
           return (
             <div
               key={n}
-              onDoubleClick={(e) => toSource(e, shown, n)}
+              onClick={(e) => {
+                if (!placing) return;
+                const rect = e.currentTarget.getBoundingClientRect();
+                commentAt(pointAnchor(shown, n, (e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height));
+              }}
+              onDoubleClick={(e) => { if (!placing && Date.now() - placedAt.current > 600 && (!onPdfComment || !window.getSelection()?.toString().trim())) toSource(e, shown, n); }}
               onContextMenu={(e) => openPageMenu(e, shown, n)}
-              className={cx('relative shrink-0 shadow-[0_1px_3px_rgba(0,0,0,0.18),0_0_0_1px_rgba(0,0,0,0.04)]', darkPages ? 'bg-[#1b1b1d]' : 'bg-white')}
+              className={cx('relative shrink-0 shadow-[0_1px_3px_rgba(0,0,0,0.18),0_0_0_1px_rgba(0,0,0,0.04)]', darkPages ? 'bg-[#1b1b1d]' : 'bg-white', placing && 'cursor-crosshair [&_[data-pdf-text]]:pointer-events-none')}
               style={{ width: pageW, height: h }}
             >
               <img
@@ -401,6 +506,10 @@ export function Preview({
               {find.open && find.matches.length > 0 && <Marks list={find.matches.filter((x) => x.page === n)} current={find.matches[find.cur] ?? null} k={k} />}
               {/* The words, invisible, on the pages near the one in view: to pick them. */}
               {words?.[i] && Math.abs(n - page) <= 2 && <TextLayer words={words[i]} page={n} k={k} />}
+              {pins.filter((pin) => pin.page === n).map((pin) => (
+                <PdfCommentPin key={pin.id} anchor={pin} active={pin.id === activePdfComment} onPick={() => onPickPdfComment?.(pin.id)} />
+              ))}
+              {draftPdfComment?.key === shown.key && draftPdfComment.page === n && <PdfCommentPin anchor={draftPdfComment} active />}
             </div>
           );
         })}
@@ -433,6 +542,7 @@ export function Preview({
   return (
     <div data-tex-preview className={cx('flex min-h-0 min-w-0 flex-col bg-bg-2', className)}>
       {bar}
+      {placing && <div role="status" className="flex items-center gap-2 border-b border-line bg-panel px-3 py-1.5 text-[12px] text-fg-2"><span className="flex-1">Click or tap a place on the PDF. Press Escape to cancel.</span><button type="button" className="text-accent hover:underline" onClick={() => setPlacing(false)}>Cancel</button></div>}
       {failed && shown && (
         <div className="flex shrink-0 items-center gap-2 border-b border-line bg-panel px-3 py-1.5 text-[12.5px] text-fg-2">
           <TriangleAlert size={14} className="shrink-0 text-err" />
@@ -458,6 +568,12 @@ export function Preview({
         items={
           pageMenu
             ? [
+                ...(onPdfComment && setup?.pictures !== false
+                  ? [{ label: 'Add a PDF comment', icon: <MessageSquarePlus size={14} />, run: () => {
+                      const size = sizeOf(pageMenu.r, pageMenu.page - 1);
+                      commentAt(pageMenu.selection ?? pointAnchor(pageMenu.r, pageMenu.page, pageMenu.px / size.w, pageMenu.py / size.h));
+                    } }]
+                  : []),
                 { label: 'Go to this place in the source', icon: <Code size={14} />, disabled: !onSource, also: 'synctex', run: () => void sourceOf(pageMenu.r, pageMenu.page, pageMenu.px, pageMenu.py) },
                 { label: 'Copy the words', icon: <Copy size={14} />, disabled: !pageMenu.words, run: () => void navigator.clipboard?.writeText(pageMenu.words).then(() => toast('Copied', 'ok'), () => toast('Copying is not allowed here')) },
               ]
@@ -466,5 +582,28 @@ export function Preview({
       />
       {presenting !== null && shown && <Present result={shown} start={presenting} onClose={() => setPresenting(null)} />}
     </div>
+  );
+}
+
+function PdfCommentPin({ anchor, active, onPick }: { anchor: { x: number; y: number }; active?: boolean; onPick?: () => void }) {
+  const style = { left: `${anchor.x * 100}%`, top: `${anchor.y * 100}%` };
+  const className = cx('absolute z-10 flex size-7 -translate-x-full -translate-y-1/2 items-center justify-center rounded-full border border-panel bg-accent text-accent-fg shadow', active && 'ring-4 ring-accent/40');
+  if (!onPick) return <span aria-hidden className={cx(className, 'pointer-events-none')} style={style}><MessageSquarePlus size={14} /></span>;
+  return (
+    <button
+      type="button"
+      aria-label="Open PDF comment"
+      aria-pressed={active}
+      title="Open PDF comment"
+      onClick={(e) => {
+        e.stopPropagation();
+        onPick();
+      }}
+      onDoubleClick={(e) => e.stopPropagation()}
+      className={cx(className, 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent')}
+      style={style}
+    >
+      <MessageSquare size={14} />
+    </button>
   );
 }

@@ -113,7 +113,7 @@ Six reasons to move your work here:
     <td width="50%" valign="top">
       <img src="docs/media/readme-library.webp" alt="Slides an agent made, open in the app's editor" />
       <p><b><a href="docs/guide/11-library.md">Documents they write in</a></b><br />
-      Documents, slides, spreadsheets, LaTeX and diagrams you edit like Word, PowerPoint, Excel and Overleaf, kept in the files of their project.</p>
+      Documents, slides, spreadsheets, LaTeX and diagrams you edit like Word, PowerPoint, Excel and Overleaf, kept in the files of their project. Comment on text or a spot in a LaTeX PDF preview and have an agent resolve the comments.</p>
     </td>
   </tr>
 </table>

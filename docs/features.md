@@ -1860,7 +1860,7 @@ agents that speak ACP and take MCP servers.
   pictures, a symbols panel, tables made in a grid, references found by DOI, arXiv id or title, folding, spelling,
   the engine under Recompile's arrow (Typeset with) and Recompile beside the pages' zoom, giving way as that side narrows,
   quick checks before TeX runs, errors and warnings at their lines, the log, an outline, snippets, a word count,
-  comments agents answer (on .tex files opened from Files too), Track changes as in Overleaf (an agent's
+  comments agents answer (on .tex files opened from Files too): select words in Preview and choose Add a PDF comment, or choose it in the preview toolbar and then click or tap a spot on the page. On a desktop, the PDF right-click menu adds a comment at the pointer or on selected text; write it in Comments. Resolve with AI sends the page, position and quote, plus the source location when SyncTeX can map it; saving revised LaTeX recompiles the preview. If changed rendered text cannot be matched, the thread stays in Comments without a potentially wrong old pin. Comments stay with the LaTeX project (local .tex files use existing comment storage), and pins do not affect exported PDFs; Track changes as in Overleaf (an agent's
   edits too, each accepted or rejected), versions compared, dark pages, the pages presented full screen, and a jump between a place
   on a page and its line; Find in the typeset pages (the matches marked, each taking the source to its line) and words picked on
   a page going to their place in the source; right-click menus in the source and on the pages; Go to definition (Ctrl+click or F12 on a

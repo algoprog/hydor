@@ -5,6 +5,7 @@
 // it says and its last replies. The words go to agents, and show as the person's own message in the conversation:
 // they are not translated (scripts/i18n-extract.mjs leaves this file out).
 import type { Comment, CommentReply } from './comments.ts';
+import type { TexComment } from './latex.ts';
 
 /** A comment as a request names it: `where` says where it is ("In main.tex, line 12, on “…”"); left out, the words it is on. */
 export interface AskedComment {
@@ -27,8 +28,14 @@ function writer(c: Pick<Comment | CommentReply, 'by' | 'name' | 'author'>): stri
 /** Where a comment is when nothing else says: the words it is on. `what` names the thing ("document", "page"). */
 export const onWords = (c: Pick<Comment, 'quote'>, what: string) => (c.quote?.trim() ? `On “${short(c.quote, 140)}”` : `On the ${what} as a whole`);
 
-/** A LaTeX comment: its file (as the editor names it), its line, and its words. */
-export const texWhere = (file: string, line: number, c: Pick<Comment, 'quote'>) => `In ${file}, line ${line}, ${onWords(c, 'file').replace(/^On/, 'on')}`;
+/** A LaTeX comment: its source location and quote, and its original PDF location if it has one. */
+export const texWhere = (file: string, line: number, c: Pick<TexComment, 'quote' | 'pdf'>) => {
+  const source = `In ${file}, line ${line}, ${onWords(c, 'file').replace(/^On/, 'on')}`;
+  if (!c.pdf) return source;
+  const rendered = c.pdf.text?.trim() ? `, rendered “${short(c.pdf.text, 140)}”` : '';
+  const point = `PDF page ${c.pdf.page} at (${Math.round(c.pdf.x * 100)}%, ${Math.round(c.pdf.y * 100)}%)${rendered}`;
+  return c.pdf.source === false ? `At ${point}; source location unknown` : `At ${point}; ${source}`;
+};
 
 /** A spreadsheet's comment: its cell and sheet. */
 export const sheetWhere = (cell: string, sheet: string) => `On cell ${cell} of the sheet “${sheet}”`;

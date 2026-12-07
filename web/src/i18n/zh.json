@@ -35144,5 +35144,10 @@
   "wiki memory is disabled": "Wiki 记忆已禁用",
   "{0} notes skipped": "已跳过 {0} 条笔记",
   "{0} wiki files": "{0} 个 Wiki 文件",
-  "{0} wikis restored": "已恢复 {0} 个 Wiki"
+  "{0} wikis restored": "已恢复 {0} 个 Wiki",
+  "Add a PDF comment": "添加 PDF 评论",
+  "Click or tap a place on the PDF. Press Escape to cancel.": "点击或轻点 PDF 上的位置。按 Esc 取消。",
+  "Open PDF comment": "打开 PDF 评论",
+  "PDF page {0}": "PDF 第 {0} 页",
+  "This PDF comment is on an earlier version": "这条 PDF 评论位于较早的版本中"
 }

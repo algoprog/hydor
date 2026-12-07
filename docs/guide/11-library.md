@@ -895,6 +895,10 @@ A LaTeX document of more than one file (chapters, a bibliography, pictures) show
 
 A .tex file opened from Files shows its document's files the same way, with what TeX takes from its folder as it is (pictures, styles, classes, data) greyed, to look at (see [Edit Word, Excel, CSV and LaTeX files](/guide/files-git#edit-word-excel-csv-and-latex-files)).
 
+## Comment on a LaTeX PDF
+
+In **Preview**, select text and choose **Add a PDF comment**, or choose **Add a PDF comment** in the preview toolbar and then click or tap a spot on the page. On a desktop, the PDF right-click menu adds a comment at the pointer or on the selected text. Write it in **Comments**, then choose **Resolve with AI** to ask for a revision. The agent sees the PDF page, position and quoted words, and the source location when SyncTeX can map it; saving revised LaTeX recompiles the preview. A pin follows selected text when there’s exactly one match in the revised PDF. All threads stay in **Comments**. Comments are kept with the LaTeX project (a local .tex file uses its existing comment storage); pins do not affect the exported PDF.
+
 ## Notebooks
 
 A kept notebook is a Jupyter notebook the app keeps for you: text cells and code cells, each code cell with what its last run showed (text, tables, charts, pictures, errors). It opens in the same view as a notebook in Files (see [Run a Jupyter notebook](/guide/files-git#run-a-jupyter-notebook)), with versions, a picture of it among the project's files and an address of its own, and saves as an .ipynb file, a Python script, a PDF or a web page.
@@ -1533,7 +1537,7 @@ Agents can read and change what you keep for you, with your OK on a card. A few 
 - "Start me a thesis in LaTeX from the book template, with chapters for my three studies."
 - "Turn my LaTeX notes into an IEEE conference paper, with the related work as its own section."
 - "How many words does my LaTeX paper have, without the captions?"
-- "Answer the comments on my LaTeX paper, change what they ask, and resolve them."
+- "Answer the PDF preview comments on my LaTeX paper, make the changes they ask for, and resolve them."
 - "Turn on Track changes in my LaTeX paper and tighten the introduction, so I can accept or reject each edit."
 - "Write the method section of my LaTeX paper again, and add a conclusion before the bibliography."
 - "In my LaTeX thesis, put each chapter in a chapters folder, and keep the \include lines right."

@@ -26,6 +26,7 @@ import { editText, mergeTexComments, newTex, normalizeTex, parseTexText, texChan
 import { fileComments, moveFileComments } from './filecomments.ts';
 import { refQuery } from './latex-refs.ts';
 import { pages } from './index.ts';
+import { texCommentsForAgent, texKey } from './latex.ts';
 
 if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
   console.error('Run with DATA_DIR=/tmp/… so nothing touches real data.');
@@ -404,11 +405,21 @@ code words not counted
     ],
   });
   ok(d.comments?.length === 2 && d.comments[0].id === 'c1' && d.comments[0].replies?.[0].text === 'Copper.' && d.comments[1].file === 'refs.bib', 'comments are kept, checked: those on a file the document lacks or with nothing to say go');
+  const pdfComment = { id: 'pdf1', by: 'user', text: 'This label is wrong.', at: 3, file: 'deleted.tex', from: 4, to: 10, quote: 'old label', pdf: { key: 'a'.repeat(40), page: 2, x: 0.25, y: 0.75, text: 'Rendered label', source: false } };
+  const withPdf = normalizeTex({ ...d, comments: [...(d.comments ?? []), pdfComment] });
+  const keptPdf = withPdf.comments?.find((c) => c.id === 'pdf1');
+  ok(keptPdf?.file === 'main.tex' && keptPdf.pdf?.key === 'a'.repeat(40) && keptPdf.pdf.page === 2 && keptPdf.pdf.source === false && keptPdf.pdf.text === 'Rendered label', 'a PDF comment survives a deleted source file with a main.tex fallback and its rendered anchor');
+  const badPdf = normalizeTex({ ...d, comments: [{ ...pdfComment, pdf: { ...pdfComment.pdf, key: 'not-a-render-key', x: 2 } }] });
+  ok(!badPdf.comments?.some((c) => c.id === 'pdf1'), 'an invalid PDF anchor does not preserve an otherwise source-only comment on a missing file');
   const kept = texText(d);
   const back = normalizeTex(parseTexText(kept));
   ok(JSON.stringify(back) === JSON.stringify(d), 'comments keep as text and read back');
   ok(kept.includes('\n!%%%% naget-comments\n') && back.main === main, 'a line of a file that reads like the comments’ marker is kept as itself');
   ok(kept.split('\n').filter((l) => l.startsWith('{"id":"c')).length === 2 && kept.trimEnd().endsWith('}'), 'each comment is a line of its own at the end, so versions diff by comment');
+  const pdfRoundTrip = normalizeTex(parseTexText(texText(withPdf)));
+  ok(JSON.stringify(pdfRoundTrip.comments?.find((c) => c.id === 'pdf1')?.pdf) === JSON.stringify(keptPdf?.pdf), 'the PDF anchor persists through the saved LaTeX text');
+  const pdfAgentText = texCommentsForAgent(withPdf, 'save_latex comments');
+  ok(/PDF page 2 at \(25%, 75%\)/.test(pdfAgentText) && /rendered “Rendered label”/.test(pdfAgentText) && /source location unknown/.test(pdfAgentText), 'agents receive the PDF page, normalized position, rendered quote and unmapped source status');
   const moved = normalizeTex({ ...d, main: main.replace('\\section{Heat}', '\\section{Heat}\nA new first line.') });
   ok(moved.main.slice(moved.comments![0].from, moved.comments![0].to) === 'Heat flows', 'text added before a comment’s words: it is found on them again');
   ok(normalizeTex({ main: doc('x'), comments: [{ text: 'a', from: 999, to: 5 }] }).comments?.[0].from === normalizeTex({ main: doc('x') }).main.length, 'a place past the end is held to the text');
@@ -417,17 +428,25 @@ code words not counted
   const made = await run('save_latex', { title: 'Commented', source: main });
   const id = idOf(made.text);
   const v1 = (await req('GET', `/api/pages/${id}`)).json().model;
+  const renderKey = texKey(v1);
+  const rendered = { id: 'cpdf', by: 'user', text: 'Name the material in this sentence.', at: Date.now(), file: 'main.tex', from: v1.main.indexOf('Heat flows'), to: v1.main.indexOf('Heat flows') + 10, quote: 'Heat flows', pdf: { key: renderKey, page: 1, x: 0.24, y: 0.2, text: 'Heat flows' } };
   await req('POST', `/api/pages/${id}/versions`, {
-    model: { ...v1, comments: [{ id: 'cu1', by: 'user', text: 'Say which rod: copper or steel?', at: Date.now(), quote: 'Heat flows', file: 'main.tex', from: v1.main.indexOf('Heat flows'), to: v1.main.indexOf('Heat flows') + 10 }] },
+    model: { ...v1, comments: [
+      { id: 'cu1', by: 'user', text: 'Say which rod: copper or steel?', at: Date.now(), quote: 'Heat flows', file: 'main.tex', from: v1.main.indexOf('Heat flows'), to: v1.main.indexOf('Heat flows') + 10 },
+      rendered,
+    ] },
     base: 1,
   });
   const got = (await run('get_page', { id })).text ?? '';
-  ok(/Comments: 1 open/.test(got) && /- cu1 on main\.tex:4 “Heat flows”, by the user: Say which rod/.test(got), 'get_page lists the comments, where they are and who wrote them');
+  ok(/Comments: 2 open/.test(got) && /- cu1 on main\.tex:4 “Heat flows”, by the user: Say which rod/.test(got), 'get_page lists the comments, where they are and who wrote them');
+  ok(/cpdf At PDF page 1 at \(24%, 20%\), rendered “Heat flows”; In main\.tex, line 4/.test(got), 'get_page shows where a PDF comment was placed and what source it maps to');
   const answered = await run('save_latex', {
     id,
     title: 'Commented',
+    edits: [{ find: 'Heat flows', replace: 'Heat flows through copper' }],
     comments: [
       { id: 'cu1', reply: 'Copper: I said so in the text.', resolve: true },
+      { id: 'cpdf', reply: 'Named copper in the sentence.', resolve: true },
       { quote: 'The end.', text: 'Should this go?' },
       { id: 'nope', reply: 'x' },
       { quote: 'not there', text: 'y' },
@@ -436,6 +455,14 @@ code words not counted
   const v3 = (await req('GET', `/api/pages/${id}`)).json().model;
   const cu1 = v3.comments.find((c: { id: string }) => c.id === 'cu1');
   ok(cu1?.resolved && cu1.replies?.[0]?.by === 'agent' && cu1.replies[0].text.startsWith('Copper'), 'an agent answers a comment and resolves it');
+  const cpdf = v3.comments.find((c: { id: string }) => c.id === 'cpdf');
+  ok(cpdf?.resolved && cpdf.replies?.[0]?.by === 'agent' && cpdf.pdf.key === renderKey, 'an agent resolves a PDF comment in the source save and keeps its original anchor');
+  if (tex && setup.words) {
+    const revisedKey = texKey(v3);
+    const words = await req('GET', `/api/pages/tex/${revisedKey}/words`);
+    const text = words.statusCode === 200 ? words.json().pages.flatMap((p: { words: [string][] }) => p.words.map(([word]) => word)).join(' ') : '';
+    ok(revisedKey !== renderKey && text.includes('Heat flows through copper'), 'save_latex typesets the revised source into the new PDF');
+  }
   ok(
     v3.comments.some((c: { by: string; quote: string }) => c.by === 'agent' && c.quote === 'The end.'),
     'and adds its own, on the words it quotes',
@@ -489,6 +516,19 @@ code words not counted
   const s3 = await put({ path: path.join(dir, 'paper.tex'), model: { ...o2.model, comments: after.filter((c) => c.by !== 'agent') }, mtime: s2.json().mtime, tex: { ...o2.tex, files: s2.json().files, comments: after } });
   ok(!s3.json().comments.some((c: { by: string }) => c.by === 'agent'), 'a comment deleted in the editor stays deleted');
   ok(mergeTexComments([], [], [{ id: 'x', by: 'agent', text: 't', at: 1, file: 'main.tex', from: 0, to: 0 }]).length === 1, 'one added elsewhere since comes in');
+
+  const latest = await open();
+  const pdf = { key: texKey(latest.model), page: 1, x: 0.4, y: 0.6, text: 'warms up' };
+  const localPdf = { id: 'local-pdf', by: 'user', text: 'Give the temperature.', at: 3, file: 'results.tex', ...at(resultsText, 'warms up'), pdf };
+  const diskDraft = { ...latest.model, comments: [...latest.model.comments, localPdf] };
+  const diskSave = await put({ path: path.join(dir, 'paper.tex'), model: diskDraft, mtime: latest.mtime, tex: { ...latest.tex, comments: latest.model.comments } });
+  const reopened = await open();
+  ok(diskSave.statusCode === 200 && reopened.model.comments.find((c: { id: string }) => c.id === localPdf.id)?.pdf?.key === pdf.key, 'a local LaTeX project keeps the PDF anchor after it is saved and reopened');
+  const onDisk = (await run('get_page', { path: path.join(dir, 'paper.tex') })).text ?? '';
+  ok(/local-pdf At PDF page 1 at \(40%, 60%\), rendered “warms up”; In results\.tex, line 2/.test(onDisk), 'agents read the PDF anchor and source of a comment on a local LaTeX project');
+  await run('save_latex', { path: path.join(dir, 'paper.tex'), comments: [{ id: localPdf.id, reply: 'Added the temperature.', resolve: true }] });
+  const localReply = fileComments(db, path.join(dir, 'results.tex')).find((c) => c.id === localPdf.id);
+  ok(localReply?.resolved && localReply.pdf?.key === pdf.key, 'an agent reply on a local LaTeX project keeps the original PDF anchor');
 
   // Files renames the folder: the comments go with it.
   const moved = path.join(tmp, 'files', 'heat-moved');

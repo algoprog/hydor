@@ -49,6 +49,7 @@ import {
   type TexSetup,
 } from '../../shared/latex.ts';
 import { authorForAgent, newCommentId, peopleNote } from '../../shared/comments.ts';
+import { texWhere } from '../../shared/comment-asks.ts';
 import { TEX_ASKED } from '../../shared/latex-catalog.ts';
 import { diffWords } from '../../shared/latex-diff.ts';
 import { texUses } from '../../shared/latex-files.ts';
@@ -1901,10 +1902,13 @@ export function texCommentsForAgent(d: TexDoc, how: string, name: (file: string)
   const out = [
     `Comments: ${open.length} open${cs.length > open.length ? `, ${cs.length - open.length} resolved` : ''}. Answer one with ${how}: [{"id", "reply": "…"}], resolve it with {"id", "resolve": true} once done, or add one with {"file", "quote": the words it is on, "text"}.`,
   ];
-  for (const c of [...open, ...cs.filter((x) => x.resolved)].slice(0, 60))
-    out.push(
-      `- ${c.id}${c.resolved ? ' (resolved)' : ''} on ${name(c.file)}:${lineOf(c)}${c.quote ? ` “${c.quote.slice(0, 120)}”` : ''}, by ${authorForAgent(c)}: ${c.text.slice(0, 600)}${(c.replies ?? []).map((r) => `\n  - ${authorForAgent(r)}: ${r.text.slice(0, 400)}`).join('')}`,
-    );
+  if (cs.some((c) => c.pdf)) out.push('PDF comment coordinates are measured from the top-left of the original page.');
+  for (const c of [...open, ...cs.filter((x) => x.resolved)].slice(0, 60)) {
+    const where = c.pdf
+      ? `${texWhere(name(c.file), lineOf(c), c)} (original page image: /api/pages/tex/${c.pdf.key}/${c.pdf.page})`
+      : `on ${name(c.file)}:${lineOf(c)}${c.quote ? ` “${c.quote.slice(0, 120)}”` : ''}`;
+    out.push(`- ${c.id}${c.resolved ? ' (resolved)' : ''} ${where}, by ${authorForAgent(c)}: ${c.text.slice(0, 600)}${(c.replies ?? []).map((r) => `\n  - ${authorForAgent(r)}: ${r.text.slice(0, 400)}`).join('')}`);
+  }
   // People the project is shared with: their comments are requests about the document, not the user's say.
   const note = peopleNote(cs);
   if (note) out.push(note);
@@ -1970,7 +1974,7 @@ const LATEX_HELP = [
   'Make or change a LaTeX document, kept for the user: a paper, a thesis, a CV, a letter, a report, math-heavy notes, a beamer talk, anything the user wants typeset with LaTeX. It shows in the conversation and in the project’s Files as its typeset pages; there the user edits the source beside its PDF (typeset again as they type) and downloads the PDF, main.tex or the whole project as a .zip. Use it rather than writing .tex files when the user asks for LaTeX, unless they want the files in a folder of theirs.',
   'source: the whole of main.tex, from \\documentclass to \\end{document}. files: the other files it reads, by the names it gives them ({"refs.bib": "…", "chapters/intro.tex": "…"}, or [{name, text}], or {name, path} for a file of this session); names are letters, digits, - _ . and / between folders. Or folder: a LaTeX project folder of this session, taken in whole.',
   'Track changes (track: true or false): while it is on, what the user types and deletes is marked, and what you change when you save is marked as yours, word by word, for the user to accept or reject; get_page lists the changes waiting (the files read as if all were accepted), and changes: [{"id", "accept": true}] or [{"id", "reject": true}], or "accept all" / "reject all", decides them.',
-  'comments: the user’s comments on words of the document (get_page lists them, with their ids): answer with [{"id": "…", "reply": "…"}], resolve with {"id", "resolve": true} once you did what it asks, or add your own with {"file": "main.tex", "quote": the exact words it is on, "text": "…"}; what you leave out stays as it is. A LaTeX file of this computer (opened from Files) has comments too, which the app keeps beside it: get_page with its path lists them, and save_latex with path (instead of id and title) and comments answers them; change the file itself with your own tools.',
+  'comments: the user’s comments on words of the document (get_page lists them, with their ids): answer with [{"id": "…", "reply": "…"}], resolve with {"id", "resolve": true} once you did what it asks, or add your own with {"file": "main.tex", "quote": the exact words it is on, "text": "…"}; what you leave out stays as it is. A PDF comment includes its page, normalized top-left location, rendered quote, and its source file, line and quote when SyncTeX mapped it. Change the source it points to, then save_latex with the same id to recompile the PDF, and reply or resolve the thread in that save. A LaTeX file of this computer (opened from Files) has comments too, which the app keeps beside it: get_page with its path lists them, and save_latex with path (instead of id and title) and comments answers them; change the file itself with your own tools.',
   'Or, for a new document, template: article, report, book (a book or thesis: chapters, theorems, a bibliography), letter, beamer (slides), cv (moderncv), homework (problems and solutions), paper (two columns, as for a conference), ieee (IEEEtran, as IEEE conferences ask), acm (acmart, sigconf), lncs (Springer’s llncs) or poster (tikzposter): a whole project that typesets, with the title in it, to change with source and files in the same call or in later saves (get_page shows it). ieee, acm and lncs need TeX Live’s publishers’ classes (texlive-publishers): if this computer lacks one, the save says what to install.',
   'pictures: what \\includegraphics shows, each by the name it uses: [{"name": "figures/plot.png", "src": "plots/plot.png"}] with src a PNG or JPEG file of this session, a public https address, or a picture of the document already (naget-asset:…); a path alone is its own name. A PDF picture becomes a PNG of it.',
   'engine: pdflatex (the default), xelatex (Unicode text and this computer’s fonts with fontspec: Greek, Chinese and other scripts), or lualatex. Packages: those of a standard TeX Live (amsmath, graphicx, hyperref, geometry, tikz, pgfplots, booktabs, beamer, natbib…); for a bibliography, a .bib file with \\bibliography and BibTeX (biblatex and biber may be missing). Nothing that runs programs (minted, svg, shell escape): it is turned off.',
@@ -2002,7 +2006,7 @@ export const SAVE_LATEX_SCHEMA = {
     comments: {
       type: 'array',
       items: { type: 'object' },
-      description: 'Answer, resolve or add comments: [{"id", "reply"?, "resolve"?: true}] for one get_page lists, or [{"file"?, "quote": the words it is on, "text"}] for a new one.',
+      description: 'Answer or resolve comments get_page lists, including comments placed on rendered PDF pages (page, normalized location and rendered quote; mapped source file, line and quote when available), or add one with {"file"?, "quote": source words, "text"}. After changing the source, save_latex recompiles the PDF while preserving the thread.',
     },
     path: { type: 'string', description: 'Instead of id and title: a .tex file of this computer, whose comments (kept by the app) change; the file itself is not written.' },
     track: { type: 'boolean', description: 'Track changes on or off: while on, the user’s edits and yours are marked, to accept or reject.' },

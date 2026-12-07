@@ -895,6 +895,10 @@ Un documento LaTeX de más de un archivo (capítulos, una bibliografía, imágen
 
 Un archivo .tex abierto desde Archivos muestra los archivos de su documento del mismo modo, con lo que TeX toma de su carpeta tal como está (imágenes, estilos, clases, datos) en gris, para verlos (consulta [Editar archivos de Word, Excel, CSV y LaTeX](/guide/files-git#edit-word-excel-csv-and-latex-files)).
 
+## Comentar en un PDF de LaTeX
+
+En **Vista previa**, selecciona texto y elige **Añadir un comentario al PDF**, o elige **Añadir un comentario al PDF** en la barra de la vista previa y después haz clic o toca un punto de la página. En el ordenador, el menú contextual del PDF añade un comentario en la posición del puntero o al texto seleccionado. Escríbelo en **Comentarios** y elige **Resolver con IA** para pedir una revisión. El agente ve la página y posición del PDF y las palabras citadas, además de la ubicación en el código si SyncTeX puede encontrarla; al guardar el LaTeX modificado se recompila la vista previa. La marca sigue al texto seleccionado cuando aparece una sola vez en el PDF actualizado. Todos los hilos quedan en **Comentarios**. Los comentarios se guardan con el proyecto LaTeX (un .tex local usa el almacenamiento de comentarios existente); las marcas no afectan al PDF exportado.
+
 ## Cuadernos
 
 Un cuaderno guardado es un cuaderno de Jupyter que la app conserva por ti: celdas de texto y celdas de código, cada celda de código con lo que mostró su última ejecución (texto, tablas, gráficos, imágenes, errores). Se abre en la misma vista que un cuaderno en **Archivos** (consulta [Ejecutar un cuaderno de Jupyter](/guide/files-git#run-a-jupyter-notebook)), con versiones, una imagen suya entre los archivos del proyecto y una dirección propia, y se guarda como un archivo .ipynb, un script de Python, un PDF o una página web.
@@ -1533,7 +1537,7 @@ Los agentes pueden leer y modificar lo que guardas para ti, con tu visto bueno e
 - "Empieza una tesis en LaTeX con la plantilla de libro, con capítulos para mis tres estudios."
 - "Convierte mis notas de LaTeX en un artículo de congreso del IEEE, con el trabajo relacionado como sección propia."
 - "¿Cuántas palabras tiene mi artículo en LaTeX, sin contar los pies de figura?"
-- "Responde a los comentarios de mi artículo en LaTeX, cambia lo que piden y resuélvelos."
+- "Responde a los comentarios de la vista previa PDF de mi artículo en LaTeX, haz los cambios que piden y resuélvelos."
 - "Activa el control de cambios en mi artículo en LaTeX y condensa la introducción, para que pueda aceptar o rechazar cada edición."
 - "Vuelve a escribir la sección de método de mi artículo en LaTeX y añade una conclusión antes de la bibliografía."
 - "En mi tesis en LaTeX, pon cada capítulo en una carpeta chapters y mantén correctas las líneas \include."

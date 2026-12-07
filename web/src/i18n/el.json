@@ -35147,5 +35147,10 @@
   "wiki memory is disabled": "η μνήμη wiki είναι απενεργοποιημένη",
   "{0} notes skipped": "παραλείφθηκαν {0} σημειώσεις",
   "{0} wiki files": "{0} αρχεία wiki",
-  "{0} wikis restored": "επαναφέρθηκαν {0} wiki"
+  "{0} wikis restored": "επαναφέρθηκαν {0} wiki",
+  "Add a PDF comment": "Προσθήκη σχολίου στο PDF",
+  "Click or tap a place on the PDF. Press Escape to cancel.": "Κάντε κλικ ή πατήστε σε ένα σημείο του PDF. Πατήστε Esc για ακύρωση.",
+  "Open PDF comment": "Άνοιγμα σχολίου του PDF",
+  "PDF page {0}": "Σελίδα {0} του PDF",
+  "This PDF comment is on an earlier version": "Αυτό το σχόλιο αφορά παλαιότερη έκδοση του PDF"
 }

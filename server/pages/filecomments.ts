@@ -6,12 +6,12 @@
 // or moves a file or a folder. Agents read them with get_page's path and answer, resolve or add them with
 // save_latex's path; the editor hears of it and takes them in.
 import path from 'node:path';
-import { cleanComment, type Comment } from '../../shared/comments.ts';
-import { cleanTexComments, mergeTexComments, TEX_MAIN, type TexComment, type TexDoc } from '../../shared/latex.ts';
+import { cleanComment } from '../../shared/comments.ts';
+import { cleanTexComments, cleanTexPdfCommentAnchor, mergeTexComments, TEX_MAIN, type TexComment, type TexDoc } from '../../shared/latex.ts';
 import type { DB } from '../db.ts';
 
 /** A comment as the app keeps it for a file: on words of that file (its `file` is the model's name, not kept). */
-type Kept = Comment & { from: number; to: number };
+type Kept = Omit<TexComment, 'file'>;
 
 let made = false;
 function table(db: DB) {
@@ -30,8 +30,10 @@ export function fileComments(db: DB, abs: string): Kept[] {
     return Array.isArray(list)
       ? list.flatMap((x) => {
           const c = cleanComment(x);
-          const o = x as { from?: unknown; to?: unknown };
-          return c ? [{ ...c, from: Number(o.from) || 0, to: Number(o.to) || 0 }] : [];
+          if (!c) return [];
+          const o = x as { from?: unknown; to?: unknown; pdf?: unknown };
+          const pdf = cleanTexPdfCommentAnchor(o.pdf);
+          return [{ ...c, from: Number(o.from) || 0, to: Number(o.to) || 0, ...(pdf && { pdf }) }];
         })
       : [];
   } catch {

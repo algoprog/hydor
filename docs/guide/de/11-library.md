@@ -895,6 +895,10 @@ Ein LaTeX-Dokument aus mehr als einer Datei (Kapitel, ein Literaturverzeichnis, 
 
 Aus Dateien geöffnete .tex zeigt denselben Baum, wobei aus dem vorhandenen Ordner gelesene Bilder, Klassen, Stile und Daten nur lesbar ausgegraut sind. Siehe [Office- und LaTeX-Dateien bearbeiten](/guide/files-git#edit-word-excel-csv-and-latex-files).
 
+## Ein LaTeX-PDF kommentieren
+
+Wähle in der **Vorschau** Text und dann **PDF-Kommentar hinzufügen**, oder wähle **PDF-Kommentar hinzufügen** in der Vorschau-Werkzeugleiste und klicke oder tippe anschließend auf eine Stelle der Seite. Am Computer fügt das PDF-Rechtsklickmenü einen Kommentar an der Zeigerposition oder zum ausgewählten Text hinzu. Schreibe ihn in **Kommentare** und wähle **Mit KI lösen**, um den Agenten um eine Überarbeitung zu bitten. Der Agent sieht PDF-Seite, Position und zitierte Wörter sowie die Quelltextstelle, wenn SyncTeX sie zuordnen kann; beim Speichern des geänderten LaTeX wird die Vorschau neu gesetzt. Eine Markierung folgt dem ausgewählten Text, wenn er im neuen PDF genau einmal vorkommt. Alle Gespräche bleiben in **Kommentare**. Kommentare werden mit dem LaTeX-Projekt aufbewahrt (eine lokale .tex-Datei nutzt den bisherigen Kommentarspeicher); Pins verändern das exportierte PDF nicht.
+
 ## Notebooks
 
 Ein behaltenes Notebook ist ein von der App für dich aufbewahrtes Jupyter-Notebook: Textzellen und Codezellen, jede Codezelle mit dem, was ihr letzter Lauf gezeigt hat (Text, Tabellen, Diagramme, Bilder, Fehler). Es öffnet sich in derselben Ansicht wie ein Notebook in Dateien (siehe [Ein Jupyter-Notebook ausführen](/guide/files-git#run-a-jupyter-notebook)), mit Versionen, einem Bild in der Liste und einer eigenen Adresse, und lässt sich als .ipynb-Datei, als Python-Skript, als PDF oder als Webseite speichern.
@@ -1533,7 +1537,7 @@ Agenten können nach deiner Freigabe auf einer Karte lesen und ändern, was du b
 - „Beginne eine LaTeX-Abschlussarbeit aus der Buchvorlage mit Kapiteln zu drei Studien.“
 - „Überführe LaTeX-Notizen in einen IEEE-Konferenzbeitrag mit eigenem Forschungsstandsabschnitt.“
 - „Wie viele Wörter hat mein LaTeX-Artikel ohne Bildunterschriften?“
-- „Beantworte, bearbeite und erledige die Kommentare im LaTeX-Artikel.“
+- „Beantworte die Kommentare in der PDF-Vorschau meines LaTeX-Papers, nimm die gewünschten Änderungen vor und löse sie.“
 - „Schalte in meinem LaTeX-Paper die Änderungsverfolgung ein und straffe die Einleitung, damit ich jede Änderung annehmen oder ablehnen kann.“
 - „Schreib den Methodenteil meines LaTeX-Papers neu und füge vor dem Literaturverzeichnis ein Fazit hinzu.“
 - „Leg in meiner LaTeX-Abschlussarbeit jedes Kapitel in einen Ordner ‚chapters‘ und halte die \include-Zeilen richtig.“

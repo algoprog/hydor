@@ -94,6 +94,7 @@ import {
   type TexEngine,
   type TexHeading,
   type TexIssue,
+  type TexPdfCommentAnchor,
   type TexSetup,
 } from '@shared/latex';
 import { newCommentId } from '@shared/comments';
@@ -113,7 +114,7 @@ import { ShortcutsDialog, type ShortcutGroup } from '../common/Shortcuts';
 import type { AskScope, ModelEditorProps } from '../kinds';
 import { useOwnScroll } from '../live';
 import { mu } from '../../../lib/machine';
-import { addFileFromDevice, addPicture, assetUrl, chooseFiles, clearTypesetting, FILE_ACCEPT, freeName, nameVersion, pdfUrl, PICTURE_ACCEPT, placeOf, texSetup, typeset } from './api';
+import { addFileFromDevice, addPicture, assetUrl, chooseFiles, clearTypesetting, FILE_ACCEPT, freeName, nameVersion, pdfUrl, PICTURE_ACCEPT, placeOf, sourceAt, texSetup, typeset } from './api';
 import { api, enc } from '../../../lib/api';
 import { VERSION_NAME_MAX, type PageVersion } from '@shared/pages';
 import { ChangesList } from './ChangesList';
@@ -419,6 +420,7 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
   // Comments: the panel beside the source (remembered), the one picked, and a new one being written.
   const [commentsOpen, setCommentsOpen] = useState(() => localStorage.getItem(COMMENTS_KEY) === '1');
   const [activeComment, setActiveComment] = useState<string | null>(null);
+  const [pdfCommentJump, setPdfCommentJump] = useState<{ id: string; n: number } | null>(null);
   const [draft, setDraft] = useState<CommentDraft | null>(null);
   // Find and replace (Ctrl+F, Ctrl+H): the shared bar, over the file in view.
   const find = useFind();
@@ -910,16 +912,17 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
 
   // ---- typesetting ------------------------------------------------------------------------------------------------
   const typesetFor = useRef<TexDoc | null>(null);
+  const rendered = useRef<{ key: string; model: TexDoc } | null>(null);
   const running = useRef(false);
   const again = useRef(false);
   const lastGood = useRef<string | undefined>(undefined);
   const alive = useRef(true);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    alive.current = true;
+    return () => {
       alive.current = false;
-    },
-    [],
-  );
+    };
+  }, []);
   const run = async (now = false) => {
     const m = live.current;
     if (!m) return;
@@ -934,6 +937,7 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
     try {
       const r = await typeset(m, lastGood.current, onDisk?.folder, undefined, { draft: optsRef.current.draft, halt: optsRef.current.halt });
       if (!alive.current) return;
+      if (r.pdf) rendered.current = { key: r.key, model: m };
       setResult(r);
       if (r.pdf && !r.errors.length) lastGood.current = r.key;
     } catch (e) {
@@ -974,14 +978,14 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
   // As you type: a moment after you stop (at once for a document just opened or an engine just picked).
   const quick = useRef(true);
   useEffect(() => {
+    quick.current = true;
+  }, [doc?.key]);
+  useEffect(() => {
     if (!model || model === typesetFor.current || (!auto && !quick.current)) return;
     const t = setTimeout(() => void runRef.current(), quick.current ? 0 : 1100);
     quick.current = false;
     return () => clearTimeout(t);
   }, [model, auto]);
-  useEffect(() => {
-    quick.current = true;
-  }, [doc?.key]);
 
   // ---- saving -------------------------------------------------------------------------------------------------------
   const save = async (): Promise<boolean> => {
@@ -1128,12 +1132,13 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
   useEffect(() => {
     localStorage.setItem(COMMENTS_KEY, commentsOpen ? '1' : '0');
     // The comments take room from the source: it gets more of the width while they show.
-    if (commentsOpen) setSplit((x) => Math.max(x, 0.6));
+    if (commentsOpen && !draft?.pdf) setSplit((x) => Math.max(x, 0.6));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [commentsOpen]);
   // The open comments' words marked in each file's editor: again when comments come or go, or another one is picked.
   const commentsKey = `${(model?.comments ?? []).map((c) => `${c.id}:${c.file}:${c.resolved ? 1 : 0}`).join('|')}#${activeComment}#${epoch}#${doc?.key}#${made}`;
   useEffect(() => {
-    for (const [name, c] of codes.current) c.setComments((live.current?.comments ?? []).filter((x) => x.file === name && !x.resolved).map((x) => ({ id: x.id, from: x.from, to: x.to, active: x.id === activeComment })));
+    for (const [name, c] of codes.current) c.setComments((live.current?.comments ?? []).filter((x) => x.file === name && !x.resolved && x.pdf?.source !== false).map((x) => ({ id: x.id, from: x.from, to: x.to, active: x.id === activeComment })));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [commentsKey]);
   // The cursor in a comment's words picks it.
@@ -1141,7 +1146,7 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
     const c = codes.current.get(file);
     if (!c || !model?.comments?.length) return;
     const pos = c.cursor();
-    const hit = model.comments.find((x) => x.file === file && !x.resolved && pos >= x.from && pos <= x.to && x.to > x.from);
+    const hit = model.comments.find((x) => x.file === file && !x.resolved && x.pdf?.source !== false && pos >= x.from && pos <= x.to && x.to > x.from);
     if (hit && hit.id !== activeComment) setActiveComment(hit.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cursor]);
@@ -1163,6 +1168,31 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
   };
   const addCommentRef = useRef(addComment);
   addCommentRef.current = addComment;
+  const addPdfComment = (pdf: TexPdfCommentAnchor) => {
+    if (readOnly) return;
+    const initial: CommentDraft = { file: TEX_MAIN, from: 0, to: 0, quote: '', pdf: { ...pdf, source: false } };
+    setDraft(initial);
+    setCommentsOpen(true);
+    const compiled = rendered.current;
+    const size = resultRef.current?.sizes?.[pdf.page - 1];
+    if (compiled?.key !== pdf.key || !size || setup?.sync === false) return;
+    void sourceAt(pdf.key, pdf.page, pdf.x * size.w, pdf.y * size.h).then((at) => {
+      const d = live.current;
+      if (!at || !d || (at.file !== TEX_MAIN && !d.files.some((f) => f.name === at.file))) return;
+      const src = textIn(d, at.file);
+      if (src !== textIn(compiled.model, at.file)) return;
+      const lines = src.split('\n');
+      const line = lines[at.line - 1];
+      if (line === undefined) return;
+      const start = lines.slice(0, at.line - 1).reduce((n, part) => n + part.length + 1, 0);
+      const offset = line.length - line.trimStart().length;
+      const [from, to] = (pdf.text && locateText(src, at.line, pdf.text)) || [start + offset, start + Math.max(offset, line.trimEnd().length)];
+      const quote = src.slice(from, to).slice(0, 500);
+      setDraft((current) => current === initial
+        ? { file: at.file, from, to: from + quote.length, quote, pdf }
+        : current);
+    }, () => {});
+  };
   // A file's comments as the app kept them when it came (what comments coming in later are merged against).
   const keptComments = useRef<TexComment[]>(doc?.model.comments ?? []);
   useEffect(() => {
@@ -1190,13 +1220,13 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
   const draftDone = (text: string, ai = false) => {
     const dr = draft;
     if (!dr) return;
-    const c: TexComment = { id: newCommentId(), by: 'user', text, at: Date.now(), quote: dr.quote || undefined, file: dr.file, from: dr.from, to: dr.to };
+    const c: TexComment = { id: newCommentId(), by: 'user', text, at: Date.now(), quote: dr.quote || undefined, file: dr.file, from: dr.from, to: dr.to, ...(dr.pdf && { pdf: dr.pdf }) };
     setComments((cs) => [...cs, c]);
     setDraft(null);
     setActiveComment(c.id);
     // The words stay marked; the cursor goes after them (as in a document), so Comment no longer shows over them.
     const code = codes.current.get(dr.file);
-    if (code && dr.to <= code.view.state.doc.length) code.view.dispatch({ selection: { anchor: dr.to } });
+    if (!dr.pdf && code && dr.to <= code.view.state.doc.length) code.view.dispatch({ selection: { anchor: dr.to } });
     if (ai) askAi([c]);
   };
   // Resolve with AI (common/commentAi.tsx): each comment by its file, its line and its words. A file of this computer's
@@ -1224,8 +1254,21 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
       : undefined;
   const pickComment = (x: NonNullable<TexDoc['comments']>[number]) => {
     setActiveComment(x.id);
-    withCode(x.file, (c) => c.select(x.from, x.to));
+    if (!x.pdf) withCode(x.file, (c) => c.select(x.from, x.to));
   };
+  const showPdfComment = (id: string) => {
+    setActiveComment(id);
+    setPdfCommentJump((jump) => ({ id, n: (jump?.n ?? 0) + 1 }));
+    if (!wide) {
+      setPane('preview');
+      setCommentsOpen(false);
+    }
+  };
+  const openPdfThread = (id: string) => {
+    setActiveComment(id);
+    setCommentsOpen(true);
+  };
+  const reviewingPdfComment = !!draft?.pdf || !!model?.comments?.find((c) => c.id === activeComment)?.pdf;
   const commentsPanel = (className?: string) =>
     model && (
       <CommentsPanel
@@ -1235,10 +1278,11 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
         active={activeComment}
         draft={draft}
         readOnly={readOnly}
-        onAdd={addComment}
+        onAdd={isView(file) || (!wide && pane === 'preview') ? undefined : addComment}
         onDraftDone={draftDone}
         onDraftCancel={() => setDraft(null)}
         onPick={pickComment}
+        onShowPdf={showPdfComment}
         onReply={(id, text) => setComments((cs) => cs.map((c) => (c.id === id ? { ...c, replies: [...(c.replies ?? []), { id: newCommentId(), by: 'user', text, at: Date.now() }] } : c)))}
         onResolve={(id, resolved) => setComments((cs) => cs.map((c) => (c.id === id ? { ...c, resolved: resolved || undefined } : c)))}
         onEdit={(id, text) => setComments((cs) => cs.map((c) => (c.id === id ? { ...c, text } : c)))}
@@ -2230,8 +2274,7 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
         </IconButton>
       ),
     },
-    !overPages &&
-      canComment && {
+    canComment && {
         id: 'comments',
         rank: 10,
         group: 'view',
@@ -2485,8 +2528,8 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
           {canComment && !readOnly && !isView(file) && !draft && !liveOn && <CommentChip code={codes.current.get(file) ?? null} at={`${file}:${cursor.picked}:${(({ from, to }) => `${from}-${to}`)(codes.current.get(file)?.view.state.selection.main ?? { from: 0, to: 0 })}:${made}:${commentsOpen}:${split}`} onComment={addComment} />}
         </div>
         {/* Proofreading, or the comments, beside the source where there is room (a sheet on a phone, below). */}
-        {roomy && !isView(file) && ai.side()}
-        {canComment && commentsOpen && roomy && !isView(file) && !ai.proofOpen && commentsPanel('w-64 shrink-0 border-l border-line bg-panel')}
+        {roomy && !isView(file) && !(commentsOpen && reviewingPdfComment) && ai.side()}
+        {canComment && commentsOpen && roomy && (wide || pane === 'source') && (reviewingPdfComment || (!isView(file) && !ai.proofOpen)) && commentsPanel('w-64 shrink-0 border-l border-line bg-panel')}
       </div>
       <Problems
         result={result}
@@ -2520,11 +2563,17 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
       darkPages={darkPages && dark}
       presentAsk={presentAsk}
       findAsk={pdfFindAsk}
+      onPdfComment={!readOnly ? addPdfComment : undefined}
+      pdfComments={model?.comments}
+      draftPdfComment={draft?.pdf}
+      activePdfComment={activeComment}
+      pdfCommentJump={pdfCommentJump}
+      onPickPdfComment={openPdfThread}
       onFound={(f, line) => wide && goQuiet(f, line)}
-      onPicked={(f, line, text) => {
+      onPicked={wide || readOnly ? (f, line, text) => {
         if (!wide) setPane('source');
         goToText(f, line, text);
-      }}
+      } : undefined}
     />
   );
 
@@ -2866,7 +2915,7 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
         {tree('-mx-3 max-h-[70dvh]')}
       </Dialog>
       <Dialog
-        open={canComment && commentsOpen && !roomy && !isView(file)}
+        open={canComment && commentsOpen && (!roomy || (!wide && pane === 'preview')) && (!isView(file) || pane === 'preview' || reviewingPdfComment)}
         onClose={() => {
           setCommentsOpen(false);
           setDraft(null);

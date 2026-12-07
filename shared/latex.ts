@@ -79,6 +79,29 @@ export interface TexComment extends Comment {
   file: string;
   from: number;
   to: number;
+  /** Where the comment was placed in a rendered PDF; independent of its source quote and offsets. */
+  pdf?: TexPdfCommentAnchor;
+}
+
+/** A rendered-PDF point, keyed to the exact LaTeX render. Coordinates are normalized from the top-left. */
+export interface TexPdfCommentAnchor {
+  key: string;
+  page: number;
+  x: number;
+  y: number;
+  text?: string;
+  /** SyncTeX could not map this rendered point to source. */
+  source?: false;
+}
+
+/** A PDF comment's coordinates and rendered quote, as stored with a LaTeX project. */
+export function cleanTexPdfCommentAnchor(raw: unknown): TexPdfCommentAnchor | undefined {
+  if (!isObj(raw) || typeof raw.key !== 'string' || !/^[a-f0-9]{40}$/.test(raw.key)) return;
+  if (typeof raw.page !== 'number' || !Number.isSafeInteger(raw.page) || raw.page < 1) return;
+  if (typeof raw.x !== 'number' || !Number.isFinite(raw.x) || raw.x < 0 || raw.x > 1) return;
+  if (typeof raw.y !== 'number' || !Number.isFinite(raw.y) || raw.y < 0 || raw.y > 1) return;
+  const text = typeof raw.text === 'string' ? raw.text.trim().slice(0, COMMENT_LIMITS.quote) : '';
+  return { key: raw.key, page: raw.page, x: raw.x, y: raw.y, ...(text && { text }), ...(raw.source === false && { source: false }) };
 }
 
 export const TEX_MAIN = 'main.tex';
@@ -494,9 +517,16 @@ export function cleanTexComments(v: unknown, d: TexDoc): TexComment[] {
     if (!c) continue;
     if (seen.has(c.id)) c.id = newCommentId();
     seen.add(c.id);
-    // On a file the document no longer has, a comment goes with it.
-    if (typeof raw.file === 'string' && raw.file !== TEX_MAIN && !d.files.some((f) => f.name === raw.file)) continue;
-    const file = typeof raw.file === 'string' ? raw.file : TEX_MAIN;
+    const pdf = cleanTexPdfCommentAnchor(raw.pdf);
+    // Source-only comments on a deleted file go with it. A PDF comment remains addressable and falls back to main.tex.
+    const missingFile = typeof raw.file === 'string' && raw.file !== TEX_MAIN && !d.files.some((f) => f.name === raw.file);
+    if (missingFile && !pdf) continue;
+    const file = missingFile ? TEX_MAIN : typeof raw.file === 'string' ? raw.file : TEX_MAIN;
+    if (pdf && (missingFile || pdf.source === false)) {
+      delete c.quote;
+      out.push({ ...c, file, from: 0, to: 0, pdf: { ...pdf, source: false } });
+      continue;
+    }
     const text = texFileText(d, file) ?? '';
     const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(0, Math.min(text.length, Math.round(x))) : 0);
     let from = num(raw.from);
@@ -510,7 +540,7 @@ export function cleanTexComments(v: unknown, d: TexDoc): TexComment[] {
         to = best + c.quote.length;
       }
     }
-    out.push({ ...c, file, from, to });
+    out.push({ ...c, file, from, to, ...(pdf ? { pdf } : {}) });
   }
   return out;
 }

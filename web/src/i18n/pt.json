@@ -33314,5 +33314,10 @@
   "wiki memory is disabled": "a memória wiki está desativada",
   "{0} notes skipped": "{0} notas ignoradas",
   "{0} wiki files": "{0} arquivos wiki",
-  "{0} wikis restored": "{0} wikis restaurados"
+  "{0} wikis restored": "{0} wikis restaurados",
+  "Add a PDF comment": "Adicionar um comentário ao PDF",
+  "Click or tap a place on the PDF. Press Escape to cancel.": "Clique ou toque em um ponto do PDF. Pressione Esc para cancelar.",
+  "Open PDF comment": "Abrir comentário do PDF",
+  "PDF page {0}": "Página {0} do PDF",
+  "This PDF comment is on an earlier version": "Este comentário do PDF é de uma versão anterior"
 }
