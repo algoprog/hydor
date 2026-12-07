@@ -25,7 +25,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { buildBlog } from './blog.mjs';
+import { buildBlog, loadBlog } from './blog.mjs';
 import { bundleSearch, buildDocs, loadDocs } from './docs.mjs';
 import { SITE, TAGS, dataBlock, detectScript, find, formatDate, headLinks, loadDict, localHref, makeTranslator, parseHtml, pathIn, relocate, scanCalls, serializeHtml, switcher, translateTree, wordCount } from './i18n.mjs';
 
@@ -102,11 +102,11 @@ function notes(version) {
 /** One of the site's own pages (index.html, 404.html) in a language: its words translated, its references made
  * root-absolute under a prefix, and what every page says about its languages put in. `shell` is the page before its
  * language menu and its version are written in (the docs take their header and footer from it). */
-function sitePage(file, { lang, langs, tr, enPath, alternates, guideSlugs, data }) {
+function sitePage(file, { lang, langs, tr, enPath, alternates, guideSlugs, blogAlternates, data }) {
   const doc = parseHtml(fs.readFileSync(path.join(SRC, file), 'utf8'));
   const url = pathIn(lang, enPath ?? '/');
   translateTree(doc, tr, { lang, url });
-  if (lang !== 'en') relocate(doc, { prefix: `/${lang}`, localHref: (h) => localHref(h, lang, guideSlugs) });
+  if (lang !== 'en') relocate(doc, { prefix: `/${lang}`, localHref: (h) => localHref(h, lang, guideSlugs, blogAlternates) });
   const ogUrl = find(doc, (n) => n.tagName === 'meta' && n.attrs.some((a) => a.name === 'property' && a.value === 'og:url'));
   if (ogUrl) ogUrl.attrs.find((a) => a.name === 'content').value = SITE + url;
   const detect = lang === 'en' && alternates ? `<script>${detectScript(langs)}</script>` : '';
@@ -137,11 +137,14 @@ async function build({ extract = false } = {}) {
     for (const l of ONLY_LANGS) if (!langs.some((x) => x.id === l)) throw new Error(`--langs ${l}: the languages are ${langs.map((x) => x.id).join(', ')}`);
   }
   const docs = await loadDocs(ROOT);
+  const blog = loadBlog(ROOT, { langs, drafts: DRAFTS, only: ONLY_POSTS });
+  const blogWarnings = new Set();
   const texts = codeTexts();
   const record = new Set();
-  const entries = new Map(); // English address → whether it has pages in the other languages
+  const entries = new Map(); // English address → language ids, or null for English-only pages
   const stats = [];
   let blogPages = 0;
+  const ids = langs.map((l) => l.id);
 
   // The language menu and the alternates always name every language; --langs only chooses which are built.
   const built = ONLY_LANGS ? langs.filter((l) => ONLY_LANGS.includes(l.id)) : langs;
@@ -149,7 +152,6 @@ async function build({ extract = false } = {}) {
     if (extract && lang !== 'en') continue;
     const tr = makeTranslator(loadDict(I18N, lang), lang === 'en' ? record : null);
     const pre = lang === 'en' ? '' : `/${lang}`;
-    const ids = langs.map((l) => l.id);
     const forPage = (T) => (keys) => Object.fromEntries(keys.map((k) => [k, T(k)]).filter(([k, v]) => v !== k));
     const dict = forPage(tr.T);
     const data = lang === 'en' ? '' : dataBlock({ lang: TAGS[lang], prefix: pre, t: dict(texts.all) });
@@ -160,26 +162,24 @@ async function build({ extract = false } = {}) {
         .replaceAll('%RELEASE_DATE%', esc(formatDate(date, lang)))
         .replaceAll('%WHATS_NEW%', `<span lang="en">${esc(summary)}</span>`);
 
-    const home = sitePage('index.html', { lang, langs, tr, enPath: '/', alternates: ids, guideSlugs: docs.guideSlugs, data });
+    const routes = { guideSlugs: docs.guideSlugs, blogAlternates: blog.alternates };
+    const home = sitePage('index.html', { lang, langs, tr, enPath: '/', alternates: ids, ...routes, data });
     fs.mkdirSync(path.join(OUT, pre.slice(1)), { recursive: true });
     fs.writeFileSync(path.join(OUT, pre.slice(1), 'index.html'), finish(home.html));
-    entries.set('/', true);
-    const lost = sitePage('404.html', { lang, langs, tr, enPath: null, alternates: null, guideSlugs: docs.guideSlugs, data: '' });
+    entries.set('/', ids);
+    const lost = sitePage('404.html', { lang, langs, tr, enPath: null, alternates: null, ...routes, data: '' });
     fs.writeFileSync(path.join(OUT, pre.slice(1), '404.html'), lost.html);
 
-    const made = await buildDocs(docs, { out: OUT, lang, langs, tr, shellHtml: finish(home.shell), commonKeys: texts.common });
+    const shellHtml = finish(home.shell);
+    const made = await buildDocs(docs, { out: OUT, lang, langs, tr, shellHtml, commonKeys: texts.common });
+    const blogMade = buildBlog(blog, { root: ROOT, out: OUT, lang, langs, tr, shellHtml, guideSlugs: docs.guideSlugs, commonKeys: texts.common, warn: (w) => blogWarnings.add(w) });
     if (lang === 'en') for (const k of texts.all) tr.get(k); // the texts in main.js and the search's code come last
-    for (const m of made) entries.set(m.path, Boolean(m.alternates));
-    // The blog is English only, like /compare: the other languages' pages link to it.
-    if (lang === 'en' && !extract) {
-      const blog = await buildBlog({ root: ROOT, out: OUT, langs, shellHtml: finish(home.shell), drafts: DRAFTS, only: ONLY_POSTS });
-      for (const m of blog.made) entries.set(m.path, false);
-      for (const w of blog.warnings) console.log(`  blog: ${w}`);
-      if (blog.warnings.length && args.includes('--deploy')) throw new Error('the blog has pictures that are not made yet (above): not publishing');
-      blogPages = blog.made.length;
-    }
-    stats.push({ lang, tr, pages: made.length + 2 + (lang === 'en' ? blogPages : 0) });
+    for (const m of [...made, ...blogMade]) entries.set(m.path, m.alternates);
+    blogPages += blogMade.length;
+    stats.push({ lang, tr, pages: made.length + 2 + blogMade.length });
   }
+  for (const w of blogWarnings) console.log(`  blog: ${w}`);
+  if (blogWarnings.size && args.includes('--deploy')) throw new Error('the blog has pictures that are not made yet (above): not publishing');
 
   await bundleSearch(ROOT, OUT);
 
@@ -213,9 +213,9 @@ async function build({ extract = false } = {}) {
   // Every page in the sitemap, with its alternates in the other languages.
   const urls = [...entries]
     .sort(([a], [b]) => (a === '/' ? -1 : b === '/' ? 1 : a.localeCompare(b)))
-    .flatMap(([p, has]) => {
-      const ls = has ? langs.map((l) => l.id) : ['en'];
-      const alts = has ? [...ls.map((l) => `    <xhtml:link rel="alternate" hreflang="${TAGS[l]}" href="${SITE}${pathIn(l, p)}"/>`), `    <xhtml:link rel="alternate" hreflang="x-default" href="${SITE}${p}"/>`].join('\n') + '\n' : '';
+    .flatMap(([p, available]) => {
+      const ls = built.map((l) => l.id).filter((id) => (available ?? ['en']).includes(id));
+      const alts = ls.length > 1 ? [...ls.map((l) => `    <xhtml:link rel="alternate" hreflang="${TAGS[l]}" href="${SITE}${pathIn(l, p)}"/>`), `    <xhtml:link rel="alternate" hreflang="x-default" href="${SITE}${p}"/>`].join('\n') + '\n' : '';
       return ls.map((l) => `  <url>\n    <loc>${SITE}${pathIn(l, p)}</loc>\n${alts}  </url>`);
     })
     .join('\n');
@@ -229,7 +229,7 @@ async function build({ extract = false } = {}) {
   fs.writeFileSync(headers, fs.readFileSync(headers, 'utf8').replace('%SCRIPT_HASHES%', [...hashes].join(' ')));
   const pageCount = stats.reduce((a, s) => a + s.pages, 0);
   const where = path.relative(ROOT, OUT).startsWith('..') ? OUT : path.relative(ROOT, OUT);
-  console.log(`built ${where} for Hydor ${version}${date ? ` (${date})` : ''}: ${pageCount} pages in ${built.length === langs.length ? `${langs.length} languages` : `${built.map((l) => l.id).join(', ')}`}${blogPages ? ` (the blog: ${blogPages} pages and its feed)` : ''}, and ${n} pictures and films asked for by their hash`);
+  console.log(`built ${where} for Hydor ${version}${date ? ` (${date})` : ''}: ${pageCount} pages in ${built.length === langs.length ? `${langs.length} languages` : `${built.map((l) => l.id).join(', ')}`}${blogPages ? ` (the blog: ${blogPages} pages and ${built.length} feeds)` : ''}, and ${n} pictures and films asked for by their hash`);
   for (const { lang, tr } of stats) {
     if (lang === 'en') continue;
     const total = record.size || tr.asked.size;
@@ -240,7 +240,7 @@ async function build({ extract = false } = {}) {
   // Where strings.json is no longer what the site shows, the translators would work from a stale list.
   const file = path.join(I18N, 'strings.json');
   const listed = fs.existsSync(file) ? Object.keys(JSON.parse(fs.readFileSync(file, 'utf8'))) : [];
-  if (record.size && (listed.length !== record.size || listed.some((k) => !record.has(k)))) console.log('  website/i18n/strings.json is out of date: run  node website/build.mjs --extract');
+  if (!ONLY_LANGS && !ONLY_POSTS && !DRAFTS && record.size && (listed.length !== record.size || listed.some((k) => !record.has(k)))) console.log('  website/i18n/strings.json is out of date: run  node website/build.mjs --extract');
 }
 
 /** The folder of the tour film's pieces, and where it is, or null when website/film.mjs has not made them here. */

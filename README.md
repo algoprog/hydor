@@ -434,6 +434,7 @@ See [all features](docs/features.md), or the [user guide](docs/guide/), which th
 - [Memory internals](docs/memory-internals.md): the tables, search and picking, delivery for each agent, the budgets and what runs when
 - [Privacy](docs/privacy.md): what leaves your computer, host by host: no telemetry, and how to turn each connection off
 - [Compared with ChatGPT, Claude and other agents](docs/compare/README.md), with sources
+- [Hydor blog](https://hydor.app/blog/) covers how Hydor works in all eight site languages.
 - [Development](docs/development.md): building and changing the app
 - [Contributing](CONTRIBUTING.md), [security](SECURITY.md) and the [code of conduct](CODE_OF_CONDUCT.md)
 

@@ -56,14 +56,16 @@ server's installer and the cloud services follow. Reduced motion in the system's
 
 ## Blog
 
-`/blog/` is the blog: notes on how Hydor works. It is English only, like `/compare`: the other languages' pages link to
-it, its pages have no alternates and no language script, and its language menu goes to each language's home page. A post
-is `/blog/<slug>`, and `/blog/feed.xml` is an Atom feed (every post with its date, title and description; drafts are
-not in it, nor in `sitemap.xml`).
+`/blog/` is the blog: notes on how Hydor works. Each site language has a blog index and an Atom feed
+(`/blog/feed.xml`, `/de/blog/feed.xml`, and so on). A post is `/blog/<slug>` in English and `/<lang>/blog/<slug>`
+in each of its translations. The language menu goes to the same post where available and to the language's blog
+index otherwise. When a translation is missing, the index links to the English post. Feeds and the sitemap
+include published posts in the languages they are available in.
 
 | What | Where |
 |---|---|
 | The post: front matter, then Markdown | `blog/posts/<slug>.md` |
+| A translation of the post | `blog/posts/<lang>/<slug>.md` |
 | A figure: an HTML fragment | `blog/figures/<slug>/<name>.html` |
 | The post's own figure styles and code, linked from its page when they exist | `src/blog/<slug>.css`, `src/blog/<slug>.js` |
 | The post's pictures (`cover.webp` 1600×900, `og.jpg` 1200×630, anything else it shows, short `.mp4` clips too) | `src/img/blog/<slug>/` |
@@ -77,18 +79,21 @@ first is in the breadcrumb), `cover` and `coverAlt`, `og` (the social card, else
 tie-break between posts of one date: lower first). Posts are newest first; the first is the wide one on `/blog/`. A file
 name starting with `_` is a draft: built only with `--drafts` (marked noindex, with its own files in `src/blog/` left
 out of the build otherwise). `_style-guide.md` is one: every element a post can use, and a small figure. Build it and
-look.
+look. In a translation, write the `title`, `description`, `tags`, `coverAlt` and Markdown in the reader's language.
+The English post supplies the date, order and media. Keep the heading levels and figure markers in the same order
+so existing section links and figures work in every language. Translate image captions and alt text in the Markdown.
 
 **Markdown** is the docs' (GitHub-flavoured, rendered like the guide). Do not write an `#` title: the page has it. `##`
-and `###` headings get an address from their words (lower case, letters, digits and hyphens, made unique), and the `##`
-ones are the "On this page" list. A picture alone on a line, `![alt](/img/blog/<slug>/x.webp "Caption")`, becomes a
+and `###` headings get the same address in every language, from their English words (lower case, letters, digits and
+hyphens, made unique), and the `##` ones are the "On this page" list. A picture alone on a line, `![alt](/img/blog/<slug>/x.webp "Caption")`, becomes a
 figure with its caption and its size read from the file (WebP, PNG, JPEG or SVG; a missing file stops the build).
 Tables scroll on a phone, code blocks have a copy button, and links to other sites open with `rel="noopener"`. Small
 inline HTML (`<kbd>`, `<span class="chip">`, `<aside class="callout"><p>…</p></aside>`) is fine. The reading time is the
 words outside code, tags and figures over 230 a minute.
 
 **Figures**: a line `<!-- figure: name -->` on its own (blank lines around it) is replaced by
-`blog/figures/<slug>/<name>.html`, as it is: never read as Markdown. A figure is `<figure class="fig"
+`blog/figures/<slug>/<name>.html`. The figure's caption is extracted into `i18n/strings.json` with the blog's
+navigation and other shared text. The embedded demonstrations use their original language and media. A figure is `<figure class="fig"
 data-fig="<slug>-<name>">…<figcaption>…</figcaption></figure>`. The Content-Security-Policy allows no inline script and no
 outside file, so a figure's code goes in the post's `src/blog/<slug>.js` and its styles in `<slug>.css` (every rule
 under `[data-fig^="<slug>-"]`). The shared classes are `.fig` (and `.fig.wide`, up to about 1080 px), `.fig-stage`,
@@ -127,12 +132,12 @@ at once.
 The site is in the app's eight languages (`LANGS` in `shared/i18n.ts`). English is at `/`, `/docs/…` and `/blog/…`, the others
 under their id: `/de/`, `/es/`, `/fr/`, `/pt/` (Brazilian Portuguese), `/el/`, `/ja/`, `/zh/` (Simplified Chinese),
 each with the home page, a 404 page (Cloudflare Pages shows the nearest `404.html`, so `/de/nothing` shows
-`/de/404.html`) and the docs (`/de/docs/…`). The pages are static: nothing runs on the server.
+`/de/404.html`), the docs (`/de/docs/…`) and the blog (`/de/blog/…`). The pages are static.
 
 **What is translated.** The English HTML and JavaScript stay the source: write the site in English, as before.
 `node website/build.mjs --extract` reads the pages (`src/index.html`, `src/404.html`), the docs' chrome in
-`docs.mjs` and the texts in `src/main.js` and `search.ts`, and writes `i18n/strings.json`: `{ "English text": "English
-text" }`, about 370 texts and 3,200 words. A translation is `i18n/<lang>.json`, the same keys with the text in that
+`docs.mjs`, the blog's shared text and captions, and the texts in `src/main.js` and `search.ts`, and writes `i18n/strings.json`: `{ "English text": "English
+text" }`, about 375 texts and 3,800 words. A translation is `i18n/<lang>.json`, the same keys with the text in that
 language. The build uses what is there and shows English for any text without a translation, so it builds with any
 subset (it says how many texts each language has, and when `strings.json` is out of date).
 
@@ -153,8 +158,8 @@ subset (it says how many texts each language has, and when `strings.json` is out
   texts it asks for are recorded in the English build, which is what `--extract` uses.
 - A guide topic's words come from `docs/guide/<lang>/<topic>.md` when that file is in step with the English one
   (`translatedTopic` in `shared/guide.ts`), else from the English topic, in an element with `lang="en"`. Section
-  addresses are the English ones in every language. The other documents (Install, release notes…), `/compare` and
-  `/blog` are English only: the pages of other languages link to them. Each language's docs have their own search index
+  addresses are the English ones in every language. The other documents (Install, release notes…) and `/compare`
+  are published in English. Each language's docs have their own search index
   (`/de/docs/search.json`). The release summary written from `CHANGELOG.md` stays English (`lang="en"`) and its date
   is written for the page's language.
 

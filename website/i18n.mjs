@@ -334,15 +334,18 @@ export function relocate(doc, { prefix, localHref }) {
 export const parseHtml = (html) => parse(html);
 export const serializeHtml = (doc) => serialize(doc);
 
-/** A link on the English site, as it reads on a page of `lang`: the docs' hub and the guide's topics (which every
- * language has) go to its own pages, the rest of the site (the other documents, /compare) stays. */
-export function localHref(href, lang, guideSlugs) {
+/** A link on the English site goes to the same page in the reader's language when available. */
+export function localHref(href, lang, guideSlugs, blogAlternates) {
   if (lang === 'en') return href;
-  if (href === '/') return `/${lang}/`;
-  const m = /^\/docs\/?(?:([a-z0-9-]+)\/?)?(#.*)?$/.exec(href);
+  const local = href.startsWith(`${SITE}/`) ? href.slice(SITE.length) : href;
+  const [url] = local.split(/[?#]/, 1);
+  if (url === '/') return `/${lang}/${local.slice(1)}`;
+  const blogPath = url === '/blog' ? '/blog/' : url.replace(/^(\/blog\/[a-z0-9_-]+)\/$/, '$1');
+  if (blogAlternates?.get(blogPath)?.includes(lang)) return pathIn(lang, blogPath) + local.slice(url.length);
+  const m = /^\/docs\/?(?:([a-z0-9-]+)\/?)?$/.exec(url);
   if (!m) return href;
-  if (!m[1]) return `/${lang}/docs/${m[2] ?? ''}`;
-  return guideSlugs.has(m[1]) ? `/${lang}/docs/${m[1]}${m[2] ?? ''}` : href;
+  if (!m[1]) return `/${lang}/docs/${local.slice(url.length)}`;
+  return guideSlugs.has(m[1]) ? `/${lang}/docs/${m[1]}${local.slice(url.length)}` : href;
 }
 
 /* ---------- What every page says about its languages ---------- */
@@ -379,12 +382,11 @@ export const detectScript = (langs) =>
   `for(var i=0;i<a.length;i++){var b=String(a[i]||'').toLowerCase().split('-')[0];if(b==='en'||L.indexOf(b)>=0){l=b;break}}}` +
   `if(l&&l!=='en')location.replace('/'+l+location.pathname+location.search+location.hash)}catch(e){}})()`;
 
-/** The language menu: a native <details>, so it opens and closes without script (main.js adds Escape, the arrow keys
- * and saving the choice), with a link to the same page in each language (its home, where the page has no
- * counterpart: enPath null). The icons are inline: the 404 page has no sprite. */
-export function switcher({ lang, langs, enPath, T }) {
+/** The language menu opens without script (main.js adds keyboard navigation and saves the choice). Each language
+ * links to the requested page when available, or to its fallback page. The 404 page uses inline icons. */
+export function switcher({ lang, langs, enPath, T, pageLangs = langs, fallback = '/' }) {
   const cur = langs.find((l) => l.id === lang);
-  const href = (id) => (enPath == null ? (id === 'en' ? '/' : `/${id}/`) : pathIn(id, enPath));
+  const href = (id) => pathIn(id, enPath && pageLangs.some((l) => l.id === id) ? enPath : fallback);
   const items = langs
     .map((l) => `<li><a href="${href(l.id)}" lang="${TAGS[l.id]}" hreflang="${TAGS[l.id]}" data-lang="${l.id}"${l.id === lang ? ' aria-current="true"' : ''}>${esc(l.name)}</a></li>`)
     .join('');

@@ -16,7 +16,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'parse5';
-import { detectScript, makeTranslator, parseHtml, serializeHtml, translateTree } from './i18n.mjs';
+import { detectScript, localHref, makeTranslator, parseHtml, serializeHtml, translateTree } from './i18n.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = process.env.HYDOR_SITE_OUT ? path.resolve(process.env.HYDOR_SITE_OUT) : path.join(ROOT, 'dist/website');
@@ -85,6 +85,7 @@ const ok = (cond, what) => {
     [{ languages: ['es'], storage: 'blocked' }, '/es/docs/projects?x=1#plans', 'storage blocked: still detects'],
     [{ languages: [], language: 'fr' }, '/fr/docs/projects?x=1#plans', 'no languages list: the language'],
     [{ languages: ['de'], url: '/' }, '/de/', 'the home page'],
+    [{ languages: ['ja'], url: '/blog/meet-hydor?ref=home#one-home-for-many-agents' }, '/ja/blog/meet-hydor?ref=home#one-home-for-many-agents', 'a blog post, with query and hash'],
     [{ languages: undefined, language: undefined }, null, 'no browser information: stay'],
   ];
   for (const [input, expected, what] of cases) {
@@ -96,6 +97,18 @@ const ok = (cond, what) => {
     }
     ok(got === expected, `detect: ${what}: expected ${expected}, got ${got}`);
   }
+}
+
+{
+  const blog = new Map([['/blog/', ['en', 'de', 'ja']], ['/blog/meet-hydor', ['en', 'de']]]);
+  const guide = new Set(['memory']);
+  for (const [href, lang, expected] of [
+    ['/blog/', 'de', '/de/blog/'],
+    ['/blog/meet-hydor?ref=home#one-home-for-many-agents', 'de', '/de/blog/meet-hydor?ref=home#one-home-for-many-agents'],
+    ['/blog/meet-hydor', 'ja', '/blog/meet-hydor'],
+    ['/blog/blog.js', 'de', '/blog/blog.js'],
+    ['/docs/memory#notes', 'de', '/de/docs/memory#notes'],
+  ]) ok(localHref(href, lang, guide, blog) === expected, `localized ${href} in ${lang}: expected ${expected}`);
 }
 
 /* ---------- 3. The built site ---------- */
@@ -172,7 +185,11 @@ if (process.argv.includes('--build') || !fs.existsSync(path.join(OUT, 'index.htm
       ok(detects === (lang === 'en' && multi), `${f}: the language script is ${detects ? 'there' : 'missing'} (english: ${lang === 'en'}, alternates: ${multi})`);
       if (multi) {
         ok(alternates['x-default'] === `${SITE}${lang === 'en' ? url : url.replace(`/${lang}`, '') || '/'}`, `${f}: x-default is ${alternates['x-default']}`);
-        ok(Object.keys(alternates).length === 9, `${f}: ${Object.keys(alternates).length} alternates`);
+        const post = /^\/blog\/(_?[a-z0-9-]+)$/.exec(alternates['x-default']?.slice(SITE.length));
+        const translated = post
+          ? Object.keys(LANG_TAGS).filter((l) => fs.existsSync(path.join(ROOT, 'website/blog/posts', l, `${post[1]}.md`))).length
+          : Object.keys(LANG_TAGS).length;
+        ok(Object.keys(alternates).length === translated + 2, `${f}: ${Object.keys(alternates).length} alternates`);
       }
     } else {
       ok(/noindex/.test(text), `${f}: the 404 page is not noindex`);
@@ -191,7 +208,16 @@ if (process.argv.includes('--build') || !fs.existsSync(path.join(OUT, 'index.htm
   for (const l of locs) ok(exists(l), `sitemap: ${l} has no file`);
   ok(/xmlns:xhtml/.test(sitemap) && /hreflang="zh-Hans"/.test(sitemap), 'sitemap has its alternates');
   for (const d of Object.keys(LANG_TAGS)) ok(locs.includes(`/${d}/`) && locs.includes(`/${d}/docs/`), `sitemap lists /${d}/ and its docs`);
-  for (const d of Object.keys(LANG_TAGS)) ok(exists(`/${d}/404`), `/${d}/404.html is there`);
+  for (const d of Object.keys(LANG_TAGS)) {
+    ok(exists(`/${d}/404`), `/${d}/404.html is there`);
+    ok(locs.includes(`/${d}/blog/`) && exists(`/${d}/blog/feed.xml`), `${d}: localized blog index and feed`);
+    const from = path.join(ROOT, 'website/blog/posts', d);
+    for (const f of fs.existsSync(from) ? fs.readdirSync(from) : []) {
+      if (f.startsWith('_') || !f.endsWith('.md')) continue;
+      const url = `/${d}/blog/${f.slice(0, -3)}`;
+      ok(locs.includes(url) && exists(url) && Object.keys(pages.get(url) ?? {}).length > 1, `${d}: sitemap and alternates for ${url}`);
+    }
+  }
   console.log(`${files.length} pages and ${refs} references checked, ${locs.length} addresses in the sitemap`);
 }
 

@@ -319,6 +319,8 @@ emulation) when a tag `v<version>` is pushed, beside the desktop apps' release, 
 dark theme, with screenshots of the app and frames of its tour film. Its docs (`/docs`) are made when it is built
 from the same Markdown the app and GitHub show (the guide in `docs/guide`, the documents the README lists, and
 `CHANGELOG.md`), with the app's own guide parser and Help's search, so the docs are written in one place only.
+The blog uses Markdown in `website/blog/posts/` and language subfolders. Each language has an index, an Atom
+feed and a page for every post translated into that language.
 `node website/build.mjs --serve 4321` builds it into `dist/website` and shows it at http://localhost:4321;
 `--deploy` publishes it on Cloudflare Pages (project `hydor`) with `CLOUDFLARE_API_TOKEN` and
 `CLOUDFLARE_ACCOUNT_ID` set. It names the latest release and shows the docs as they were when it was built, so
