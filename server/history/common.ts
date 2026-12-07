@@ -4,9 +4,9 @@ import { isOwnTool } from '../features/registry.ts';
 
 /**
  * Raising an agent's version re-reads all of its transcripts from the start (Claude 6: background tasks; 13, Codex 8,
- * ACP 2: the time each session worked; Claude 14: one-off scripted runs left out of the list).
+ * ACP 2: the time each session worked; Claude 14 and Codex 9: one-off scripted runs left out of the list).
  */
-export const PARSE_VERSION = { claude: 14, codex: 8, acp: 2 } as const;
+export const PARSE_VERSION = { claude: 14, codex: 9, acp: 2 } as const;
 
 export function emptyCounters(): ActivityCounters {
   return {

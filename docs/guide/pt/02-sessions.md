@@ -500,7 +500,7 @@ O horário acompanha o limite: se a renovação mudar, ou o uso voltar antes, a 
 
 ## Sessões em execução no VS Code ou em um terminal
 
-Toda sessão do Claude Code e do Codex neste computador aparece na lista, inclusive as que você executa no VS Code, em um terminal ou no app desktop do Claude. Enquanto elas rodam por lá, a lista mostra “Trabalhando no VS Code”, “Precisa de você no terminal” ou “Abrir no VS Code” (um ponto cinza), e você pode acompanhar enquanto elas trabalham. Se uma estiver esperando por você lá, o app avisa apenas se ela ainda estiver esperando um minuto depois.
+As sessões interativas do Claude Code e do Codex neste computador aparecem na lista, inclusive as que você executa no VS Code, em um terminal ou no app desktop do Claude. Enquanto elas rodam por lá, a lista mostra “Trabalhando no VS Code”, “Precisa de você no terminal” ou “Abrir no VS Code” (um ponto cinza), e você pode acompanhar enquanto elas trabalham. Se uma estiver esperando por você lá, o app avisa apenas se ela ainda estiver esperando um minuto depois.
 
 - **Assumir uma sessão do Claude Code**: pressione **Continuar aqui** no cabeçalho dela, ou simplesmente envie uma mensagem (“Abrir no VS Code — enviar move a sessão para cá”). O app pergunta antes: ele encerra a sessão naquele app, interrompendo o que ela está fazendo, e a retoma aqui com todo o histórico. Aquele app a mostra como encerrada; você pode reabri-la por lá depois.
 - **As sessões do Codex** abertas em outro lugar são somente leitura aqui, porque um único processo do Codex lá atende todas as suas conversas. Continue por lá, ou feche por lá e depois retome aqui.
@@ -608,3 +608,4 @@ O botão ⋯ no canto superior direito de uma sessão abre o menu dela. Alguns i
 - "Mostre por que os pesos de atenção somam 1, com as equações e um exemplo numérico."
 - "Faça um gráfico da aba Vendas da minha planilha de números da loja por mês, uma linha por região, e mantenha-o atualizado."
 - "Por que minha nova sessão perguntou se devo criar primeiro a memória do projeto, e o que acontece se eu escolher Começar agora?"
+- "Posso acompanhar no Hydor uma sessão do Codex enquanto ela roda no VS Code?"

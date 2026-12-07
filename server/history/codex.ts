@@ -275,6 +275,7 @@ export class CodexParser {
     if (p.cli_version) this.summary.version = p.cli_version;
     const src = p.source;
     if (p.forked_from_id || (src && typeof src === 'object' && src.subagent)) this.forked = true;
+    this.summary.scripted = src === 'exec';
     if (typeof src === 'string') this.summary.source = src;
     else if (src && typeof src === 'object') {
       const spawn = src.subagent?.thread_spawn;

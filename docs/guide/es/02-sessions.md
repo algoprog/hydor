@@ -500,7 +500,7 @@ La hora sigue al límite: si el restablecimiento se mueve, o el uso vuelve antes
 
 ## Sesiones que se ejecutan en VS Code o en una terminal
 
-Todas las sesiones de Claude Code y Codex de esta computadora aparecen en la lista, también las que ejecutas en VS Code, en una terminal o en la app de escritorio de Claude. Mientras se ejecutan allí, la lista muestra “Working in VS Code”, “Needs you in terminal” u “Open in VS Code” (un punto gris), y puedes seguirlas mientras trabajan. Si una está esperándote allí, la app solo te avisa si sigue esperando un minuto después.
+Las sesiones interactivas de Claude Code y Codex de esta computadora aparecen en la lista, también las que ejecutas en VS Code, en una terminal o en la app de escritorio de Claude. Mientras se ejecutan allí, la lista muestra “Working in VS Code”, “Needs you in terminal” u “Open in VS Code” (un punto gris), y puedes seguirlas mientras trabajan. Si una está esperándote allí, la app solo te avisa si sigue esperando un minuto después.
 
 - **Tomar el control de una sesión de Claude Code**: pulsa **Continuar aquí** en su encabezado, o simplemente envía un mensaje (“Open in VS Code — sending moves it here”). La app pregunta antes: termina la sesión en esa app, deteniendo lo que esté haciendo, y la reanuda aquí con todo su historial. Esa app la muestra como terminada; puedes volver a abrirla allí más tarde.
 - **Las sesiones de Codex** abiertas en otro lugar son de solo lectura aquí, porque un único proceso de Codex allí atiende todos sus hilos. Continúala allí, o ciérrala allí y luego reanúdala aquí.
@@ -608,3 +608,4 @@ El botón ⋯ de la esquina superior derecha de una sesión abre su menú. Algun
 - "Muestra por qué los pesos de atención suman 1, con las ecuaciones y un ejemplo numérico."
 - "Haz un gráfico de la pestaña Ventas de mi hoja de cálculo Cifras de la tienda por mes, una línea por región, y mantenlo actualizado."
 - "¿Por qué mi nueva sesión preguntó si construir primero la memoria del proyecto y qué pasa si elijo Empezar ahora?"
+- “¿Puedo seguir la sesión de Codex en Hydor mientras se ejecuta en VS Code?”

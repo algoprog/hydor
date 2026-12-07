@@ -500,7 +500,7 @@ Der Zeitpunkt richtet sich nach dem Limit: Wenn sich das Zurücksetzen verschieb
 
 ## Sitzungen, die in VS Code oder einem Terminal laufen
 
-Jede Claude-Code- und Codex-Sitzung auf diesem Computer wird aufgelistet, auch die, die du in VS Code, einem Terminal oder der Desktop-App von Claude ausführst. Solange sie dort laufen, zeigt die Liste „Arbeitet in VS Code“, „Braucht dich im Terminal“ oder „In VS Code geöffnet“ (ein grauer Punkt), und du kannst mitlesen, während sie arbeiten. Wartet eine dort auf dich, benachrichtigt dich die App nur, wenn sie eine Minute später immer noch wartet.
+Interaktive Claude-Code- und Codex-Sitzungen auf diesem Computer werden aufgelistet, auch die, die du in VS Code, einem Terminal oder der Desktop-App von Claude ausführst. Solange sie dort laufen, zeigt die Liste „Arbeitet in VS Code“, „Braucht dich im Terminal“ oder „In VS Code geöffnet“ (ein grauer Punkt), und du kannst mitlesen, während sie arbeiten. Wartet eine dort auf dich, benachrichtigt dich die App nur, wenn sie eine Minute später immer noch wartet.
 
 - **Eine Claude-Code-Sitzung übernehmen**: Klicke in ihrer Kopfzeile auf **Hier fortsetzen** oder sende einfach eine Nachricht („In VS Code geöffnet – Senden verschiebt sie hierher“). Die App fragt zuerst: Sie beendet die Sitzung in jener App, wobei abgebrochen wird, was sie gerade tut, und setzt sie hier mit ihrem gesamten Verlauf fort. Jene App zeigt sie als beendet an; du kannst sie dort später wieder öffnen.
 - **Codex-Sitzungen**, die anderswo geöffnet sind, sind hier schreibgeschützt, weil ein Codex-Prozess dort alle seine Threads bedient. Setze sie dort fort oder schließe sie dort und setze sie dann hier fort.
@@ -608,3 +608,4 @@ Die Schaltfläche ⋯ oben rechts in einer Sitzung öffnet ihr Menü. Manche Ein
 - „Zeige, warum sich Attention-Gewichte zu 1 summieren, mit den Gleichungen und einem Zahlenbeispiel.“
 - „Erstelle ein Diagramm aus dem Tabellenblatt Sales meiner Tabelle Shop-Zahlen nach Monat, eine Linie pro Region, und halte es aktuell.“
 - „Warum hat meine neue Sitzung gefragt, ob zuerst das Memory des Projekts aufgebaut werden soll, und was passiert, wenn ich „Jetzt starten“ wähle?“
+- „Kann ich in Hydor mitlesen, während eine Codex-Sitzung in VS Code läuft?“

@@ -9,7 +9,7 @@
 //   DATA_DIR=/tmp/hydor-test-subagents2 CLAUDE_CONFIG_DIR=/tmp/hydor-test-subagents2/claude CUDA_VISIBLE_DEVICES= node dist/dev/subagents-test.js
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { EventEmitter } from 'node:events';
+import { EventEmitter, once } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -120,6 +120,25 @@ test('a Codex child thread: its name from the path, its kind from the role, else
 });
 
 // ---- summaries -------------------------------------------------------------------------------------------------------
+
+test('a hidden scripted run leaves the session list while a program subagent still sends updates', async () => {
+  const scripted = `codex:${crypto.randomUUID()}`;
+  const subagent = `codex:${crypto.randomUUID()}`;
+  const parent = `codex:${crypto.randomUUID()}`;
+  indexed(scripted, '/work/shop/review.jsonl', { title: 'Scripted review' });
+  indexed(subagent, '/work/shop/subagent.jsonl', { parent });
+  db.prepare("update sessions set source = 'exec', user_msgs = 1 where key = ?").run(scripted);
+  m.markSeen(scripted);
+
+  const event = once(m, 'sessions', { signal: AbortSignal.timeout(3000) });
+  indexer.emit('updated', { keys: [scripted, subagent], removed: [] });
+  const [upsert, remove] = await event;
+  assert.deepEqual(remove, [scripted]);
+  assert.deepEqual(upsert.map((s: { key: string }) => s.key), [subagent]);
+  assert.equal(upsert[0].subagentOf, parent);
+  assert.equal(m.summary(scripted).title, 'Scripted review');
+  assert.ok(!m.list({}).sessions.some((s: { key: string }) => s.key === scripted));
+});
 
 test('a program subagent’s summary: its lead, title and kind from beside its transcript, its own title when renamed', () => {
   const l = lead('claude');

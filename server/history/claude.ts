@@ -49,8 +49,7 @@ export interface SummaryData {
   version?: string;
   source?: string;
   /**
-   * Whether its first prompt came from a program (`claude -p "…"` in a script or an agent's command: turnOrigin
-   * "sdk") rather than a person or Hydor typing it (turnOrigin "human"). Such one-off runs are not listed.
+   * A non-interactive run, identified by Claude Code's first prompt (turnOrigin "sdk") or Codex's source ("exec").
    */
   scripted?: boolean;
 }

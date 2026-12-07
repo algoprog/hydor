@@ -181,7 +181,7 @@ const addActivity = db.prepare(
    on conflict(key, hour) do update set ${ACT_COLS.map((c) => `${c} = ${c} + excluded.${c}`).join(', ')}`,
 );
 const setTitle = db.prepare('update sessions set title = ? where key = ? and (title is null or title != ?)');
-const startedHere = db.prepare('select 1 from app_sessions where key = ?');
+const startedHere = db.prepare('select 1 from app_sessions where key = ? and created_by_app = 1');
 
 async function indexFile(f: FileRef): Promise<string | null> {
   const row = getRow.get(f.path) as
@@ -238,15 +238,13 @@ async function indexFile(f: FileRef): Promise<string | null> {
   const codexParent = parser instanceof CodexParser ? parser.summary.parentId : undefined;
   const parentKey = f.parent ?? (codexParent ? `codex:${codexParent}` : undefined);
   const title = f.agent === 'codex' ? codexNames.get(id) ?? parser.title() : parser.title();
-  // A one-off `claude -p "…"` run by a script or by an agent's command (a translation, a quick check), not a session
-  // anyone works in: kept for search and usage, but not listed. Hydor's own sessions are never left out.
-  const scripted = parser instanceof ClaudeParser && !!parser.summary.scripted && !startedHere.get(key);
-
   // Written under the database's write lock, and only while the transcript is still there. Deleting a session removes
   // its transcript first and its rows after (SessionManager.remove), which must wait for this lock: a transcript read
   // just before its session was deleted (often its agent's last lines as it stopped) does not bring the session back.
   const wrote = db.transaction(() => {
     if (!fs.existsSync(f.path)) return false;
+    // Keep scripted runs for usage. An external transcript can have app metadata just from being opened here.
+    const scripted = s.scripted && !startedHere.get(key);
     if (!incremental) {
       delChunks.run(key);
       delActivity.run(key);

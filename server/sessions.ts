@@ -162,6 +162,7 @@ interface Row {
   work_ms: number;
   bg_tasks: string | null;
   parent_key: string | null;
+  hidden: number;
   // app_sessions
   app_title: string | null;
   app_cwd: string | null;
@@ -193,7 +194,7 @@ interface Row {
 const SELECT = `
   select s.key, s.agent, s.id, s.path, s.size, s.cwd, s.git_branch, s.title, s.first_prompt, s.last_prompt, s.model, s.source,
     s.created_at, s.updated_at, s.user_msgs, s.assistant_msgs, s.tool_calls, s.commands, s.bg_commands, s.files_changed,
-    s.lines_added, s.lines_removed, s.turns, s.tokens_in, s.tokens_out, s.tokens_cached, s.cost_usd, s.gen_ms, s.work_ms, s.bg_tasks, s.parent_key,
+    s.lines_added, s.lines_removed, s.turns, s.tokens_in, s.tokens_out, s.tokens_cached, s.cost_usd, s.gen_ms, s.work_ms, s.bg_tasks, s.parent_key, s.hidden,
     a.title as app_title, a.cwd as app_cwd, a.agent as app_agent, a.first_prompt as app_first_prompt, a.archived, a.pinned,
     a.created_by_app, a.model as pref_model, a.effort as pref_effort, a.mode as pref_mode, a.created_at as app_created,
     a.updated_at as app_updated, a.sort_order, a.handoff_from, a.handoff_to, a.done_at, a.seen_at, a.ended_at, a.fork_from, a.snooze_until, a.worktree, a.pr, a.account, a.acp_agent, a.extra
@@ -204,7 +205,7 @@ const SELECT_APP_ONLY = `
     null as title, a.first_prompt, null as last_prompt, a.model, 'web' as source, a.created_at, a.updated_at,
     0 as user_msgs, 0 as assistant_msgs, 0 as tool_calls, 0 as commands, 0 as bg_commands, 0 as files_changed,
     0 as lines_added, 0 as lines_removed, 0 as turns, 0 as tokens_in, 0 as tokens_out, 0 as tokens_cached, null as cost_usd,
-    0 as gen_ms, 0 as work_ms, null as bg_tasks, null as parent_key, a.title as app_title, a.cwd as app_cwd, a.agent as app_agent, a.first_prompt as app_first_prompt, a.archived, a.pinned,
+    0 as gen_ms, 0 as work_ms, null as bg_tasks, null as parent_key, 0 as hidden, a.title as app_title, a.cwd as app_cwd, a.agent as app_agent, a.first_prompt as app_first_prompt, a.archived, a.pinned,
     a.created_by_app, a.model as pref_model, a.effort as pref_effort, a.mode as pref_mode, a.created_at as app_created,
     a.updated_at as app_updated, a.sort_order, a.handoff_from, a.handoff_to, a.done_at, a.seen_at, a.ended_at, a.fork_from, a.snooze_until, a.worktree, a.pr, a.account, a.acp_agent, a.extra
   from app_sessions a where not exists (select 1 from sessions s where s.key = a.key)`;
@@ -974,15 +975,20 @@ export class SessionManager extends EventEmitter {
     this.summaryTimer = setTimeout(() => {
       this.summaryTimer = null;
       const out: SessionSummary[] = [];
+      const remove: string[] = [];
       const helpers = this.runningHelpers();
       for (const k of this.pendingSummaries) {
         // Subagent transcripts and Codex child threads come too: the app keeps those out of its lists itself (subagentOf).
         const r = this.row(k);
+        if (r?.hidden && !r.parent_key && !r.created_by_app) {
+          remove.push(k);
+          continue;
+        }
         const s = r ? this.rowToSummary(r, helpers) : pendingSummary(leadsOf(this), k);
         if (s) out.push(s);
       }
       this.pendingSummaries.clear();
-      if (out.length) this.emit('sessions', out, []);
+      if (out.length || remove.length) this.emit('sessions', out, remove);
       // A subagent's turns are its lead's work: it has no notices of its own.
       this.watchStatus(out.filter((s) => !s.subagentOf));
     }, 250);

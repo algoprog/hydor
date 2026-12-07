@@ -282,8 +282,9 @@ On a Mac, the app puts the command on your PATH by itself.
 **Agents and accounts**
 
 - **Other agents run inside Hydor**: Gemini CLI, OpenCode, Qwen Code, Goose, Kimi CLI, Auggie, Grok Build and
-  Antigravity CLI run as agents of Hydor, beside Claude Code, Codex and its own agent, and sessions you start in
-  VS Code or a terminal show up too ([agents and models](docs/guide/16-agents-models.md)). Grok Build and Antigravity
+  Antigravity CLI run as agents of Hydor, beside Claude Code, Codex and its own agent. Interactive Claude Code and
+  Codex sessions started in VS Code or a terminal show up in the [session list](docs/guide/01-start.md#the-session-list),
+  which leaves out scripted `claude -p` and `codex exec` runs. Grok Build and Antigravity
   CLI link to your Grok and Google AI plans from Settings → Accounts, with one press of Sign in. Antigravity CLI is Google's
   agent for a Google AI Pro, Ultra or Plus plan (Gemini CLI now serves a Gemini API key or a Gemini Code Assist
   Standard or Enterprise licence); it has one sign-in and runs in sessions you start, which lead subagents on it as

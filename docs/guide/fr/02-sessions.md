@@ -500,7 +500,7 @@ L’heure suit la limite : si la réinitialisation change, ou si l’utilisation
 
 ## Sessions exécutées dans VS Code ou un terminal
 
-Chaque session Claude Code et Codex de cet ordinateur est listée, y compris celles que vous exécutez dans VS Code, un terminal ou l’app de bureau de Claude. Tant qu’elles s’exécutent là-bas, la liste affiche « Working in VS Code », « Needs you in terminal » ou « Open in VS Code » (un point gris), et vous pouvez suivre leur travail en lecture. Si l’une d’elles vous attend là-bas, l’app ne vous le signale que si elle attend encore une minute plus tard.
+Les sessions interactives Claude Code et Codex de cet ordinateur sont listées, y compris celles que vous exécutez dans VS Code, un terminal ou l’app de bureau de Claude. Tant qu’elles s’exécutent là-bas, la liste affiche « Working in VS Code », « Needs you in terminal » ou « Open in VS Code » (un point gris), et vous pouvez suivre leur travail en lecture. Si l’une d’elles vous attend là-bas, l’app ne vous le signale que si elle attend encore une minute plus tard.
 
 - **Reprendre une session Claude Code** : appuyez sur **Continuer ici** dans son en-tête, ou envoyez simplement un message (« Open in VS Code — sending moves it here »). L’app demande d’abord : elle met fin à la session dans cette app, en arrêtant ce qu’elle faisait, et la reprend ici avec tout son historique. Cette app la montre comme terminée ; vous pourrez la rouvrir là-bas plus tard.
 - **Les sessions Codex** ouvertes ailleurs sont en lecture seule ici, car un seul processus Codex là-bas sert tous ses fils de discussion. Continuez-la là-bas, ou fermez-la là-bas puis reprenez-la ici.
@@ -608,3 +608,4 @@ Le bouton ⋯ en haut à droite d’une session ouvre son menu. Certains éléme
 - « Montre pourquoi les poids d’attention ont une somme égale à 1, avec les équations et un exemple numérique. »
 - « Fais un graphique de l’onglet Ventes de ma feuille de calcul Chiffres boutique par mois, avec une ligne par région, et garde-le à jour. »
 - « Pourquoi ma nouvelle session m’a-t-elle demandé s’il fallait d’abord construire la mémoire du projet, et que se passe-t-il si je choisis Démarrer maintenant ? »
+- « Puis-je suivre dans Hydor une session Codex qui s’exécute dans VS Code ? »

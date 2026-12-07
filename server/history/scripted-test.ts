@@ -1,10 +1,9 @@
-// Script tests for one-off scripted runs: a transcript whose first prompt came from a program (`claude -p "…"` in a
-// script or an agent's command, turnOrigin "sdk") is marked scripted and left out of the session list; one a person or
-// Hydor typed into (turnOrigin "human") is not, nor one from before Claude Code wrote turnOrigin.
+// The metadata that distinguishes non-interactive runs from regular sessions in Claude Code and Codex.
 // Build and run:
 //   OUTDIR=dist/dev node scripts/build-server.mjs server/history/scripted-test.ts && node dist/dev/scripted-test.js
 import assert from 'node:assert/strict';
 import { ClaudeParser } from './claude.ts';
+import { CodexParser } from './codex.ts';
 
 const opts = { retain: false, collectChunks: false };
 const read = (xs: object[]) => {
@@ -23,4 +22,17 @@ assert.equal(
   false,
   'the first real prompt decides; meta lines and later prompts do not',
 );
+
+const codexMeta = (id: string, source: unknown) => JSON.stringify({ type: 'session_meta', payload: { id, source } });
+const codex = new CodexParser(opts);
+codex.feed(codexMeta('review', 'exec'));
+assert.equal(codex.summary.scripted, true, 'codex exec is scripted');
+assert.equal(CodexParser.fromState(codex.toState(), opts).summary.scripted, true, 'the classification survives incremental indexing');
+
+for (const source of ['cli', 'vscode', undefined, { subagent: { thread_spawn: { parent_thread_id: 'parent' } } }]) {
+  const session = new CodexParser(opts);
+  session.feed(codexMeta('session', source));
+  session.feed(codexMeta('review', 'exec'));
+  assert.equal(session.summary.scripted, false, 'a regular session or subagent keeps its own source, even after a fork');
+}
 console.log('scripted-test: ok');

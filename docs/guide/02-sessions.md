@@ -500,7 +500,7 @@ The time follows the limit: if the reset moves, or usage comes back early, the s
 
 ## Sessions running in VS Code or a terminal
 
-Every Claude Code and Codex session on this computer is listed, also the ones you run in VS Code, a terminal or Claude's desktop app. While they run there, the list shows "Working in VS Code", "Needs you in terminal" or "Open in VS Code" (a grey dot), and you can read along as they work. If one waits for you there, the app tells you only if it is still waiting a minute later.
+Interactive Claude Code and Codex sessions on this computer are listed, including the ones you run in VS Code, a terminal or Claude's desktop app. While they run there, the list shows "Working in VS Code", "Needs you in terminal" or "Open in VS Code" (a grey dot), and you can read along as they work. If one waits for you there, the app tells you only if it is still waiting a minute later.
 
 - **Take over a Claude Code session**: press **Continue here** in its header, or just send a message ("Open in VS Code — sending moves it here"). The app asks first: it ends the session in that app, stopping what it is doing, and resumes it here with its whole history. That app shows it as ended; you can reopen it there later.
 - **Codex sessions** open elsewhere are read-only here, because one Codex process there serves all its threads. Continue it there, or close it there and then resume it here.
@@ -608,3 +608,4 @@ The ⋯ button at the top right of a session opens its menu. Some items show onl
 - "Show why attention weights sum to 1, with the equations and a numerical example."
 - "Chart the Sales tab of my Shop numbers spreadsheet by month, one line per region, and keep it current."
 - "Why did my new session ask whether to build the project's memory first, and what happens if I choose Start now?"
+- "Can I read along in Hydor while a Codex session runs in VS Code?"
