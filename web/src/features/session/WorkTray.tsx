@@ -1,8 +1,8 @@
 // The work tray: everything this session started (its Hydor subagents, its program's own subagents, and its background
-// tasks: commands, monitors) in one place at the bottom of the session, directly above the message box. Folded to one line by default
-// (what runs, who needs you, Stop all); opened, a row for each in the one look (WorkRow). A task opens in a panel, a subagent (Hydor's or its program's) as a session.
+// tasks and jobs) above the message box. The summary opens to current work first, with finished work tucked away
+// while anything else is listed. Tasks and jobs open in panels, and subagents open as sessions.
 import { useId, useMemo, useState } from 'react';
-import { ChevronRight, ListTree } from 'lucide-react';
+import { ChevronRight, History } from 'lucide-react';
 import type { BackgroundTask, SessionSummary } from '@shared/types';
 import { modelLabel, useCatalog } from '../../components/AgentPickers';
 import { cx } from '../../components/ui';
@@ -10,33 +10,34 @@ import { openSession } from '../../lib/nav';
 import { useLive, useSessions, useTimeline } from '../../lib/store';
 import { childrenOf, needsLine, programSubs, workItems, workSummary, type WorkItem } from '../../lib/work';
 import { stoppable } from '../children/ProgramCard';
-import { ChildIcon, ChildStatus, childKindLine, HYDOR_SUBAGENT_HINT, ProgramSubRow, stopEverything, TaskItem, WorkRow } from './WorkRow';
+import { ChildIcon, ChildStatus, HYDOR_SUBAGENT_HINT, ProgramSubRow, stopEverything, TaskItem, WorkRow } from './WorkRow';
 import { agentName } from '../../components/AgentIcon';
 import { useTaskPanel } from './TaskLog';
 import { useSessionJobRows } from '../jobs/SessionJobs';
-
-/** Its jobs as words: "22 jobs (2 running, 20 waiting)". */
-function jobsLine(running: number, queued: number): string {
-  const n = running + queued;
-  const parts = [running ? `${running} running` : '', queued ? `${queued} waiting` : ''].filter(Boolean);
-  return `${n} job${n === 1 ? '' : 's'}${parts.length > 1 ? ` (${parts.join(', ')})` : running ? ' running' : ' waiting'}`;
-}
 
 function ChildItem({ item }: { item: Extract<WorkItem, { type: 'child' }> }) {
   const s = item.s;
   const live = item.state === 'running' || item.state === 'needs';
   // Its model by the name the model menu gives it ("Sonnet 5.5"), not its id.
   const cat = useCatalog(s.agent, s.acpAgent);
+  const model = s.model ? modelLabel(cat, s.model) : undefined;
+  const kind = [agentName(s.agent, s.acpName), model].filter(Boolean).join(' · ');
   return (
     <WorkRow
       icon={<ChildIcon s={s} agent={s.agent} />}
       title={s.title}
-      kind={<span title={HYDOR_SUBAGENT_HINT}>{childKindLine(s, s.model ? modelLabel(cat, s.model) : undefined)}</span>}
+      kind={
+        <span className="truncate" title={HYDOR_SUBAGENT_HINT}>
+          <span className="sr-only">Hydor subagent</span>
+          <span translate="no">{kind}</span>
+        </span>
+      }
       status={<ChildStatus s={s} state={item.state} />}
       cost={s.stats?.costUsd}
       onOpen={() => openSession(s.key)}
       onStop={live ? () => void stopEverything(s.key) : undefined}
       stopLabel="Stop this subagent"
+      compact
     />
   );
 }
@@ -64,21 +65,33 @@ export function WorkTray({ s }: { s: SessionSummary }) {
   const timeline = useTimeline((x) => x.byKey[s.key]?.items);
   const alive = (here && live?.status !== 'error') || !!s.external;
   const subs = useMemo(() => programSubs(s.agent, timeline ?? [], tasks, alive), [s.agent, timeline, tasks, alive]);
-  const items = useMemo(() => workItems(kids, tasks, subs), [kids, tasks, subs]);
+  const sum = useMemo(() => workSummary(workItems(kids, tasks, subs)), [kids, tasks, subs]);
   const panel = useTaskPanel(s.key, here, tasks);
   // Its jobs (the `job` command, SLURM jobs, runs of Experiments): they count in its "N in background" too.
   const jobs = useSessionJobRows(s.key, (s.jobs ?? 0) > 0);
-  const jobCount = jobs.running + jobs.queued;
   const [open, setOpen] = useState(false);
+  const [finishedOpen, setFinishedOpen] = useState(false);
   const listId = useId();
+  const finishedId = useId();
   const program = agentName(s.agent, s.acpName);
-  if (!items.length && !jobCount) return null;
-  const sum = items.length ? workSummary(items) : { text: '', needs: 0, children: 0, tasks: 0 };
-  const text = [sum.text, jobCount ? jobsLine(jobs.running, jobs.queued) : ''].filter(Boolean).join(' · ');
-  const going = sum.children + sum.tasks + jobCount > 0;
+  const runningCount = sum.active.length - sum.needs + jobs.running;
+  const going = runningCount + sum.needs + jobs.queued > 0;
+  const showFinishedToggle = sum.finished.length > 0 && (going || sum.failed.length > 0);
+  const showFinished = !showFinishedToggle || finishedOpen;
+  if (!going && !sum.failed.length && !sum.finished.length) return null;
   // Hydor subagents stop wherever the session is; its own tasks and subagents only while it runs here. Its jobs stop
   // from their own rows (and the Jobs page), not from Stop all.
   const canStopAll = sum.children > 0 || (here && sum.tasks > 0);
+  const row = (item: WorkItem) => {
+    switch (item.type) {
+      case 'child':
+        return <ChildItem key={`c:${item.id}`} item={item} />;
+      case 'sub':
+        return <SubItem key={`s:${item.id}`} item={item} lead={s} here={here} tasks={tasks} onStop={panel.stop} />;
+      case 'task':
+        return <TaskItem key={`t:${item.id}`} t={item.t} program={program} onOpen={() => panel.open(item.t)} onStop={here && item.state === 'running' ? () => panel.stop(item.t) : undefined} compact />;
+    }
+  };
   return (
     <div className="mb-2 overflow-hidden rounded-2xl border border-line bg-panel">
       <div className="flex items-center">
@@ -86,38 +99,53 @@ export function WorkTray({ s }: { s: SessionSummary }) {
           type="button"
           aria-expanded={open}
           aria-controls={listId}
-          onClick={() => setOpen((o) => !o)}
-          className="flex h-10 min-w-0 flex-1 items-center gap-2 px-3 text-left text-[12.5px] transition-colors hover:bg-bg-2"
+          onClick={() => {
+            if (open) setFinishedOpen(false);
+            setOpen(!open);
+          }}
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-bg-2 focus-visible:outline-offset-[-2px]"
         >
-          <ChevronRight size={13} className={cx('shrink-0 text-fg-3 transition-transform duration-200', open && 'rotate-90')} />
-          <ListTree size={15} className={cx('shrink-0', going ? 'text-busy' : 'text-fg-3')} />
-          <span className={cx('min-w-0 truncate', going ? 'text-fg' : 'text-fg-3')}>{text}</span>
-          {sum.needs > 0 && <span className="shrink-0 font-medium text-warn">· {needsLine(sum.needs)}</span>}
+          <ChevronRight size={14} aria-hidden className={cx('shrink-0 text-fg-3 transition-transform duration-200 motion-reduce:transition-none', open && 'rotate-90')} />
+          <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+            <span className="text-[13px] font-semibold text-fg">Subagents and tasks</span>
+            <span className="flex min-w-0 flex-wrap gap-x-2.5 gap-y-0.5 text-[12px]">
+              {sum.needs > 0 && <span className="font-medium text-warn">{needsLine(sum.needs)}</span>}
+              {runningCount > 0 && <span className="font-medium text-busy">{`${runningCount} running`}</span>}
+              {jobs.queued > 0 && <span className="font-medium text-fg-2">{jobs.queued === 1 ? '1 job waiting' : `${jobs.queued} jobs waiting`}</span>}
+              {sum.failed.length > 0 && <span className="font-medium text-err">{`${sum.failed.length} failed`}</span>}
+              {sum.finished.length > 0 && (!open || !showFinishedToggle) && <span className="text-fg-3">{`${sum.finished.length} finished`}</span>}
+            </span>
+          </span>
         </button>
-        {canStopAll && sum.children + sum.tasks > 0 && (
+        {canStopAll && (
           <button
             type="button"
             onClick={() => void stopEverything(s.key)}
-            className="mr-1.5 shrink-0 rounded-md px-2 py-1 text-[12.5px] font-medium text-fg-2 transition-colors hover:bg-err/10 hover:text-err"
+            className="mr-1.5 min-h-8 shrink-0 rounded-md px-2 text-[12.5px] font-medium text-fg-2 transition-colors hover:bg-err/10 hover:text-err"
           >
             Stop all
           </button>
         )}
       </div>
-      {open && (
-        <div id={listId} className="max-h-[290px] divide-y divide-line overflow-y-auto border-t border-line">
-          {items.map((i) =>
-            i.type === 'child' ? (
-              <ChildItem key={`c:${i.id}`} item={i} />
-            ) : i.type === 'sub' ? (
-              <SubItem key={`s:${i.id}`} item={i} lead={s} here={here} tasks={tasks} onStop={(t) => panel.stop(t)} />
-            ) : (
-              <TaskItem key={`t:${i.id}`} t={i.t} program={program} onOpen={() => panel.open(i.t)} onStop={here && i.state === 'running' ? () => panel.stop(i.t) : undefined} />
-            ),
-          )}
+      <div id={listId} hidden={!open} className="max-h-[min(290px,40dvh)] divide-y divide-line overflow-y-auto border-t border-line">
+        {open && <>
+          {sum.active.map(row)}
           {jobs.rows}
-        </div>
-      )}
+          {sum.failed.map(row)}
+          {showFinishedToggle && (
+            <button type="button" aria-expanded={finishedOpen} aria-controls={finishedId} onClick={() => setFinishedOpen((o) => !o)} className="flex min-h-11 w-full items-center gap-2.5 px-3.5 py-2 text-left text-[12.5px] font-medium text-fg-2 transition-colors hover:bg-bg-2 focus-visible:outline-offset-[-2px]">
+              <History size={16} aria-hidden className="shrink-0 text-fg-3" />
+              <span className="min-w-0 flex-1">{`${sum.finished.length} finished`}</span>
+              <ChevronRight size={15} aria-hidden className={cx('shrink-0 text-fg-3 transition-transform duration-200 motion-reduce:transition-none', finishedOpen && 'rotate-90')} />
+            </button>
+          )}
+          {sum.finished.length > 0 && (
+            <div id={finishedId} hidden={!showFinished} className="divide-y divide-line">
+              {showFinished && sum.finished.map(row)}
+            </div>
+          )}
+        </>}
+      </div>
       {panel.node}
       {jobs.overlays}
     </div>

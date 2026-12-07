@@ -3,7 +3,7 @@
 // with its status dot, the title (two lines at most), under it what it is, how it stands and what it cost, and on the
 // right a way in and Stop while it runs. In the conversation, the subagents a turn started are one compact group instead
 // (features/children/SubagentGroup), with the dot, status and Stop words of a row of its own.
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Activity, Bot, ChevronRight, CircleStop, SquareTerminal, Workflow, type LucideIcon } from 'lucide-react';
 import { usd } from '@shared/budget';
 import type { BackgroundTask, SessionSummary } from '@shared/types';
@@ -104,9 +104,6 @@ export function TaskWorkIcon({ t }: { t: BackgroundTask }) {
   );
 }
 
-/** "Hydor subagent · Claude Code · Sonnet 5.5": what a Hydor subagent (a child session) is (`model`: its model's name, as the model menu shows it). */
-export const childKindLine = (s: SessionSummary, model?: string) => ['Hydor subagent', agentName(s.agent, s.acpName), model].filter(Boolean).join(' · ');
-
 /** What a Hydor subagent's kind says on hover: who runs it. */
 export const HYDOR_SUBAGENT_HINT = 'Hydor started it as a session of its own: open it to watch it or talk to it';
 
@@ -160,6 +157,7 @@ export function WorkRow({
   onStop,
   stopLabel,
   className,
+  compact,
 }: {
   icon: ReactNode;
   title: string;
@@ -176,32 +174,45 @@ export function WorkRow({
   onStop?: () => void;
   stopLabel?: string;
   className?: string;
+  /** The tray fits the primary action and status into a narrow conversation. */
+  compact?: boolean;
 }) {
+  const titleId = useId();
   return (
     <div className={cx('flex items-stretch', className)}>
-      <button type="button" onClick={onOpen} disabled={!onOpen} className={cx('flex min-w-0 flex-1 items-start gap-3 px-3.5 py-2.5 text-left transition-colors', onOpen && 'hover:bg-bg-2')}>
+      <button type="button" onClick={onOpen} disabled={!onOpen} className={cx('flex min-w-0 flex-1 items-start px-3.5 text-left transition-colors', compact ? 'min-h-11 gap-2.5 py-2 focus-visible:outline-offset-[-2px]' : 'gap-3 py-2.5', onOpen && 'hover:bg-bg-2')}>
         <span className="mt-0.5 shrink-0">{icon}</span>
         <span className="min-w-0 flex-1">
-          <span translate="no" className="line-clamp-2 text-[13.5px] leading-snug font-medium text-fg">
+          <span id={titleId} translate="no" className={cx('line-clamp-2 text-[13.5px] leading-snug font-medium text-fg', compact && '[overflow-wrap:anywhere]')}>
             {title}
           </span>
-          <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-fg-3">
-            {kind}
-            <span>·</span>
-            {status}
-            {cost ? <span className="tnum">· {usd(cost)}</span> : null}
-          </span>
+          {compact ? (
+            <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] leading-4 text-fg-3">
+              {status}
+              {cost ? <span className="tnum">{usd(cost)}</span> : null}
+              <span className="inline-flex min-w-0 max-w-full items-center gap-1 truncate">{kind}</span>
+            </span>
+          ) : (
+            <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-fg-3">
+              {kind}
+              <span>·</span>
+              {status}
+              {cost ? <span className="tnum">· {usd(cost)}</span> : null}
+            </span>
+          )}
           {detail}
         </span>
-        {onOpen && (
+        {onOpen && (compact ? (
+          <ChevronRight size={16} aria-hidden className="shrink-0 self-center text-fg-3" />
+        ) : (
           <span className="flex shrink-0 items-center gap-0.5 self-center text-[12.5px] font-medium text-accent">
             Open
             <ChevronRight size={14} />
           </span>
-        )}
+        ))}
       </button>
       {onStop && (
-        <IconButton size="sm" label={stopLabel ?? 'Stop'} className="mr-1.5 self-center" onClick={onStop}>
+        <IconButton size="sm" label={stopLabel ?? 'Stop'} aria-describedby={titleId} className={cx('mr-1.5 self-center', compact && 'h-9 w-9')} onClick={onStop}>
           <CircleStop size={13} />
         </IconButton>
       )}
@@ -220,13 +231,14 @@ export function ProgramSubRow({ lead, sub, onOpen, onStop }: { lead: Pick<Sessio
       onOpen={onOpen}
       onStop={onStop}
       stopLabel="Stop this subagent"
+      compact
     />
   );
 }
 
 /** A background task as a row: it opens in its panel, and stops (asking first) while it runs. */
-export function TaskItem({ t, program, onOpen, onStop }: { t: BackgroundTask; /** The session's program ("Claude Code"): who runs a subagent task. */ program?: string; onOpen: () => void; onStop?: () => void }) {
-  return <WorkRow icon={<TaskWorkIcon t={t} />} title={t.description} kind={<TaskKindText kind={t.kind} program={program} />} status={<TaskStatus t={t} />} onOpen={onOpen} onStop={onStop} stopLabel={taskKindOf(t.kind) === 'subagent' ? 'Stop this subagent' : 'Stop this task'} />;
+export function TaskItem({ t, program, onOpen, onStop, compact }: { t: BackgroundTask; /** The session's program ("Claude Code"): who runs a subagent task. */ program?: string; onOpen: () => void; onStop?: () => void; compact?: boolean }) {
+  return <WorkRow icon={<TaskWorkIcon t={t} />} title={t.description} kind={<TaskKindText kind={t.kind} program={program} />} status={<TaskStatus t={t} />} onOpen={onOpen} onStop={onStop} stopLabel={taskKindOf(t.kind) === 'subagent' ? 'Stop this subagent' : 'Stop this task'} compact={compact} />;
 }
 
 /** Stops a session and everything it started: its turn, its background tasks, and its Hydor subagents, theirs in turn (the server's stop-all), shown stopped at once. */

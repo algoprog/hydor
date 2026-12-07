@@ -1,5 +1,5 @@
 // Script test for the work tray's list (work.ts): which Hydor subagents (child sessions) and background tasks it holds, their states, the
-// order (what needs you, what runs, what ended newest first), the line that sums them up, what Stop says it stops, and how a
+// order (what needs you, what runs, what ended newest first), which rows are shown, what Stop says it stops, and how a
 // turn's group of subagents counts its rows and orders them.
 // Build and run:
 //   OUTDIR=dist/dev node scripts/build-server.mjs web/src/lib/work-test.ts && node dist/dev/work-test.js
@@ -87,40 +87,20 @@ test('a task listed twice is one row, and nothing at all is an empty list', () =
   assert.deepEqual(workItems([], []), []);
 });
 
-test('the line that sums it up: what runs, who needs you, or that all is done', () => {
-  const kid = (state: 'working' | 'waiting' | 'idle') => ses({ live: live(state) });
-  let w = workSummary(workItems([kid('working'), kid('working'), kid('idle')], [task('a', 'running'), task('b', 'completed')]));
-  assert.deepEqual([w.text, w.needs, w.children, w.tasks], ['2 subagents and 1 background task running', 0, 2, 1]);
-  w = workSummary(workItems([kid('waiting')], []));
-  assert.deepEqual([w.text, w.needs], ['1 subagent running', 1]);
-  w = workSummary(workItems([], [task('a', 'running'), task('b', 'running')]));
-  assert.equal(w.text, '2 background tasks running');
-  w = workSummary(workItems([kid('idle'), kid('idle'), kid('idle')], [task('a', 'completed'), task('b', 'failed')]));
-  assert.equal(w.text, '3 subagents · 2 background tasks · all done');
-  assert.equal(workSummary(workItems([kid('idle')], [])).text, '1 subagent · all done');
-  assert.equal(workSummary(workItems([], [task('a', 'stopped')])).text, '1 background task · all done');
+test('the summary keeps needs-you and running items first, and failures out of folded history', () => {
+  const waiting = ses({ live: live('waiting') });
+  const working = ses({ live: live('working') });
+  const done = ses({ live: null, updatedAt: 200 });
+  const w = workSummary(workItems(
+    [working, done, waiting],
+    [task('active', 'running'), task('completed', 'completed', { endedAt: 400 }), task('failed', 'failed'), task('stopped', 'stopped')],
+  ));
+  assert.deepEqual(w.active.map((i) => i.id), [waiting.key, 'active', working.key]);
+  assert.deepEqual(w.failed.map((i) => i.id), ['failed']);
+  assert.deepEqual(w.finished.map((i) => i.id), ['completed', done.key, 'stopped']);
+  assert.deepEqual([w.needs, w.children, w.tasks], [1, 2, 1]);
   assert.equal(needsLine(1), '1 needs you');
   assert.equal(needsLine(3), '3 need you');
-});
-
-test('the program’s own subagents (tasks of kind subagent) count as subagents, not as background tasks', () => {
-  const kid = (state: 'working' | 'waiting' | 'idle') => ses({ live: live(state) });
-  const agent = (id: string, status: string) => task(id, status, { kind: 'local_agent' });
-  // One Hydor subagent and one program subagent running, and a command.
-  let w = workSummary(workItems([kid('working')], [agent('a', 'running'), task('c', 'running')]));
-  assert.equal(w.text, '2 subagents and 1 background task running');
-  // The fields Stop all uses keep their meaning: Hydor subagents, and every running task.
-  assert.deepEqual([w.children, w.tasks], [1, 2]);
-  assert.equal(workSummary(workItems([], [agent('a', 'running'), agent('b', 'running')])).text, '2 subagents running');
-  assert.equal(workSummary(workItems([], [agent('a', 'running')])).text, '1 subagent running');
-  assert.equal(workSummary(workItems([], [agent('a', 'running'), task('c', 'running'), task('d', 'running')])).text, '1 subagent and 2 background tasks running');
-  // A finished program subagent is no longer running: the command is.
-  assert.equal(workSummary(workItems([], [agent('a', 'completed'), task('c', 'running')])).text, '1 background task running');
-  // Nothing running: the same split over every item.
-  w = workSummary(workItems([kid('idle')], [agent('a', 'completed'), agent('b', 'failed'), task('c', 'completed')]));
-  assert.equal(w.text, '3 subagents · 1 background task · all done');
-  assert.equal(workSummary(workItems([], [agent('a', 'completed')])).text, '1 subagent · all done');
-  assert.equal(workSummary(workItems([], [agent('a', 'stopped'), agent('b', 'stopped')])).text, '2 subagents · all done');
 });
 
 test('the program’s subagents: one for each call that started one, one for each task no call matched', () => {
@@ -149,7 +129,7 @@ test('the program’s subagents: one for each call that started one, one for eac
   assert.deepEqual([subs[1].key, subs[1].title, subs[1].state, subs[1].toolUseId], ['claude:agent-z1', 'Search the docs', 'running', 'gone']);
 });
 
-test('the tray: a program subagent replaces the agent tasks it covers, is ordered as the rest, and counts as a subagent', () => {
+test('the tray: a program subagent replaces the agent tasks it covers and counts once toward Stop all', () => {
   const items = [call('c1', { id: 'a1' }, 100), call('c2', { id: 'a2', state: 'done', endedAt: 5000 }, 200)];
   const tasks = [task('a1', 'running', { kind: 'local_agent', startedAt: 100 }), task('a2', 'completed', { kind: 'local_agent', endedAt: 4000 }), task('cmd', 'running', { startedAt: 300 })];
   const subs = programSubs('claude', items, tasks, true);
@@ -157,17 +137,18 @@ test('the tray: a program subagent replaces the agent tasks it covers, is ordere
   // No duplicates: the two agent tasks are the two subagent rows, and the command stays a task.
   assert.deepEqual(w.map((i) => [i.type, i.id, i.state]), [['sub', 'claude:agent-a1', 'running'], ['task', 'cmd', 'running'], ['sub', 'claude:agent-a2', 'done']]);
   const sum = workSummary(w);
-  assert.equal(sum.text, '1 subagent and 1 background task running');
+  assert.equal(sum.active.length, 2);
+  assert.equal(sum.finished.length, 1);
   assert.deepEqual([sum.children, sum.tasks], [0, 2]);
-  // With a Hydor subagent too, and with everything done.
-  assert.equal(workSummary(workItems([ses({ live: live('working') })], tasks, subs)).text, '2 subagents and 1 background task running');
-  assert.equal(workSummary(workItems([], [], programSubs('codex', [call('c1', { id: 'th', state: 'done' }), call('c2', { state: 'failed' })], [], true))).text, '2 subagents · all done');
+  // A program subagent can stop only when its program allows it, separately from a Hydor child.
+  const mixed = workSummary(workItems([ses({ live: live('working') })], tasks, subs));
+  assert.deepEqual([mixed.children, mixed.tasks], [1, 2]);
   // Without the subagents given, an agent task is a task row, as before.
   assert.deepEqual(workItems([], tasks).map((i) => i.type), ['task', 'task', 'task']);
   // A subagent still running that nothing lists (its program is gone) is stopped and does not count as running.
   const dead = workItems([], [], programSubs('claude', [call('c1', { id: 'a1' })], [], false));
   assert.deepEqual(dead.map((i) => i.state), ['stopped']);
-  assert.equal(workSummary(dead).text, '1 subagent · all done');
+  assert.equal(workSummary(dead).finished.length, 1);
 });
 
 test('what Stop says it stops: the turn, the subagents and the background tasks, each case in its own words', () => {

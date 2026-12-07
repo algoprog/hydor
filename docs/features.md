@@ -10,14 +10,12 @@ Everything Hydor does, by area. [Back to the README](../README.md).
   wake its parent). Pointing at it says what it stops (“Stops this turn, 2 subagents and 1 background task”). A
   stopped session shows stopped the moment Stop is pressed (here or in the header), while its agent takes a few seconds
   to finish, until the agent confirms it (or, still at work 20 seconds later, shows at work again).
-- The work tray, one line above the prompt bar, gathers what a session started: its subagents and its
-  background tasks (commands, monitors, workflows), and the jobs it started that wait or run (the `job` command,
-  SLURM jobs, runs of Experiments), which count in its “N in background” too. Folded, it sums them up (“2 subagents and 1 background
-  task running”, “1 needs you”) with a **Stop all**; opened, every one is a row in the same look, with its state,
-  what it cost, **Open** and a stop button (a stop sign: a square in a circle), and its kind (“Hydor subagent ·
-  Claude Code · Sonnet 5.5” for a session of its own that Hydor started, “Claude Code subagent · Explore · Haiku 5.5” for one Claude Code or Codex runs inside the
-  session), with who runs it on hover. **Open** takes you to a subagent's own conversation, a Hydor one's or a
-  program's; a command, a monitor or a workflow opens in a side panel with its output, refreshed as it runs.
+- The **Subagents and tasks** tray above the prompt bar counts what needs you, what is running, queued jobs,
+  failed work and finished work. Open it to see subagents needing you first, then running subagents and tasks,
+  running and queued jobs, and failed subagents and tasks. Tap a subagent to open its session, or tap a task
+  or job to see its output. Where a row offers **Stop**, it stops that subagent or task. Jobs have their own
+  controls. Done and stopped rows fold under a count while other work is present. If only finished work
+  remains, opening the tray shows those rows directly.
 - Start a Claude Code or Codex session in any folder, optionally in a worktree of its own (a new branch in a
   separate folder, so several agents can change one repository at once). The folder menu lists your projects and the
   folders you used last under their own headings, each with where it is (a project's own folder only as the project),

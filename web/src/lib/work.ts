@@ -1,6 +1,6 @@
 // What a session started and still has going, as one list (the work tray above its message box, features/session/WorkTray):
 // its Hydor subagents (child sessions), its program's own subagents (Claude Code's, Codex's) and its background tasks
-// (commands, monitors), each in a state, in the order the tray shows them, with the words that sum them up. Plain
+// (commands, monitors), each in a state, with the order and counts for the tray. Plain
 // functions, so tests need no page (work-test.ts).
 import { leadsSwarm } from '@shared/swarm';
 import type { Agent, BackgroundTask, SessionSummary, TimelineItem } from '@shared/types';
@@ -167,8 +167,10 @@ export function workItems(children: SessionSummary[], tasks: BackgroundTask[], s
 }
 
 export interface WorkSummary {
-  /** The tray's line: "2 subagents and 1 background task running", or, with none running, "3 subagents · 2 background tasks · all done". */
-  text: string;
+  /** Needs you first, then running. Jobs go between these rows and the failed rows. */
+  active: WorkItem[];
+  failed: WorkItem[];
+  finished: WorkItem[];
   /** Hydor subagents waiting for you. */
   needs: number;
   /** What runs of Hydor subagents (those waiting for you too). */
@@ -178,27 +180,20 @@ export interface WorkSummary {
 }
 
 export function workSummary(items: WorkItem[]): WorkSummary {
-  const kids = items.filter((i) => i.type === 'child');
-  // The program's own subagents, as their rows (sub) or as tasks that no row covers.
-  const tasks = items.filter((i) => i.type !== 'child');
-  const running = tasks.filter((i) => i.state === 'running');
-  const isAgent = (i: WorkItem) => i.type === 'sub' || (i.type === 'task' && taskKindOf(i.t.kind) === 'subagent');
-  const k = kids.filter((i) => i.state === 'running' || i.state === 'needs').length;
-  const t = running.length;
-  const needs = kids.filter((i) => i.state === 'needs').length;
-  // Subagents: Hydor's and the program's own; background tasks: the other tasks.
-  const subs = k + running.filter(isAgent).length;
-  const bg = t - running.filter(isAgent).length;
-  const allSubs = kids.length + tasks.filter(isAgent).length;
-  const allBg = tasks.length - tasks.filter(isAgent).length;
-  let text: string;
-  if (subs && bg) text = `${subs} subagent${subs === 1 ? '' : 's'} and ${bg} background task${bg === 1 ? '' : 's'} running`;
-  else if (subs) text = `${subs} subagent${subs === 1 ? '' : 's'} running`;
-  else if (bg) text = `${bg} background task${bg === 1 ? '' : 's'} running`;
-  else if (allSubs && allBg) text = `${allSubs} subagent${allSubs === 1 ? '' : 's'} · ${allBg} background task${allBg === 1 ? '' : 's'} · all done`;
-  else if (allSubs) text = `${allSubs} subagent${allSubs === 1 ? '' : 's'} · all done`;
-  else text = `${allBg} background task${allBg === 1 ? '' : 's'} · all done`;
-  return { text, needs, children: k, tasks: t };
+  const summary: WorkSummary = { active: [], failed: [], finished: [], needs: 0, children: 0, tasks: 0 };
+  for (const item of items) {
+    if (isLiveState(item.state)) {
+      summary.active.push(item);
+      if (item.state === 'needs') summary.needs++;
+      if (item.type === 'child') summary.children++;
+      else if (item.state === 'running') summary.tasks++;
+    } else if (item.state === 'failed') {
+      summary.failed.push(item);
+    } else {
+      summary.finished.push(item);
+    }
+  }
+  return summary;
 }
 
 /** A state that is still going: waiting for you, or at work. */
