@@ -88,19 +88,8 @@
     const where = platform();
     const arch = where === 'mac' ? await macArch() : 'arm';
     const linux = where === 'linux' ? await linuxBuild() : null;
-    const label = {
-      mac: T('Download for Mac'),
-      windows: T('Download for Windows'),
-      linux: T('Download for Linux'),
-      phone: T('Get it for your computer'),
-      other: T('Download Hydor'),
-    }[where];
     const href = { mac: DMG[arch], windows: EXE, linux: linux && LINUX(linux.kind, linux.arch) }[where];
-    for (const a of $$('[data-get]')) {
-      const lbl = $('[data-get-label]', a);
-      if (lbl) lbl.textContent = label;
-      a.href = href || '#download';
-    }
+    for (const a of $$('[data-get]')) a.href = href || '#download';
     if (where === 'mac' && arch === 'x64') {
       const arm = $('[data-mac="arm"]');
       const x64 = $('[data-mac="x64"]');
