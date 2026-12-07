@@ -1337,6 +1337,67 @@ leftTest('one that looks like a server is listed with them and not waited for; a
   await finish(waiting.id);
 });
 
+leftTest('a process that starts listening on loopback after discovery stops keeping its session working', async () => {
+  const file = script('task-late.js', `
+    const fs = require('node:fs');
+    const http = require('node:http');
+    const retry = setInterval(() => {
+      if (!fs.existsSync(process.argv[2])) return;
+      clearInterval(retry);
+      const listener = http.createServer((_req, res) => res.end('ok'));
+      listener.listen(0, '127.0.0.1', () => process.stdout.write('READY\\n'));
+    }, 25);
+  `);
+  const log = path.join(tmp, 'task-late.log');
+  const start = path.join(tmp, 'task-late-start');
+  const pid = await leftRunning([process.execPath, file, start], undefined, log);
+  try {
+    jobs.tick();
+    const first = (await foundJob(pid))!;
+    assert.ok((await listed()).running.some((e) => e.id === first.id));
+    assert.equal(atWork(), 1);
+    fs.writeFileSync(start, '');
+    await until(() => fs.readFileSync(log, 'utf8').includes('READY'), 'the listener readiness marker');
+    jobs.tick();
+    const l = await listed();
+    assert.ok(l.servers.some((e) => e.id === first.id), 'the discovered process is now under Servers');
+    assert.ok(!l.running.some((e) => e.id === first.id));
+    assert.equal(atWork(), 0);
+  } finally {
+    process.kill(pid, 'SIGKILL');
+    await gone(pid);
+    jobs.tick();
+  }
+});
+
+leftTest('moving a loopback listener to Running sticks across later discovery sweeps', async () => {
+  const file = script('task-live.js', `
+    const http = require('node:http');
+    const listener = http.createServer((_req, res) => res.end('ok'));
+    listener.listen(0, '127.0.0.1', () => process.stdout.write('READY\\n'));
+  `);
+  const log = path.join(tmp, 'task-live.log');
+  const pid = await leftRunning([process.execPath, file], undefined, log);
+  try {
+    await until(() => fs.readFileSync(log, 'utf8').includes('READY'), 'the listener readiness marker');
+    jobs.tick();
+    const e = (await foundJob(pid))!;
+    assert.ok((await listed()).servers.some((item) => item.id === e.id), 'initial discovery recognizes the listener');
+    assert.equal((await call('POST', `/api/jobs/${encodeURIComponent(e.id)}/server`, { server: false })).status, 200);
+    for (let i = 0; i < 3; i++) {
+      jobs.tick();
+      const l = await listed();
+      assert.ok(l.running.some((item) => item.id === e.id), `sweep ${i + 1} keeps the explicit Running choice`);
+      assert.ok(!l.servers.some((item) => item.id === e.id));
+      assert.equal(atWork(), 1);
+    }
+  } finally {
+    process.kill(pid, 'SIGKILL');
+    await gone(pid);
+    jobs.tick();
+  }
+});
+
 leftTest('one gone within a minute of being found leaves no row; one that lasted longer ends as an adopted job does', async () => {
   const short = await leftRunning(['sleep', '1']);
   jobs.tick();

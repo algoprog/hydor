@@ -396,7 +396,8 @@ On a Mac, the app puts the command on your PATH by itself.
 
 - **Jobs** lets you browse your background work by project and search or filter by status and kind of work. See progress and time left,
   what a queued job is waiting for, and why a job failed. Open any job for its command and output. Agents can run one job
-  after another, and the SLURM jobs they submit to a cluster are followed there too ([jobs](docs/guide/31-jobs.md)).
+  after another, and the SLURM jobs they submit to a cluster are followed there too. On Linux, Hydor also detects servers
+  left behind by a command when they listen only on this computer ([jobs](docs/guide/31-jobs.md)).
 - A paper radar and a check before you submit, experiments that wait for a free GPU, failed CI runs looked into,
   issues triaged, and large changes made by a team of agents ([researchers](docs/guide/25-researchers.md),
   [engineering](docs/guide/26-engineering.md)).

@@ -62,6 +62,8 @@ Alguns comandos nunca terminam sozinhos: um servidor de desenvolvimento, um serv
 
 O trabalho que um agente [deixou rodando por conta própria](#how-agents-put-work-here) também vem para cá quando o comando dele parece o de um servidor ou de um worker: um servidor de desenvolvimento, `http.server`, um comando com `--port` ou um que tenha a palavra serve, server, worker ou daemon. Um job assim não mantém a sessão dele trabalhando: a sessão pode terminar enquanto o servidor continua rodando.
 
+No Linux, o Hydor também identifica servidores pelo local onde aceitam conexões. Um processo que continua após o encerramento do processo pai e aceita conexões TCP somente neste computador (loopback), como um proxy de prévia, aparece em **Servidores**.
+
 Você pode mover um job entre os jobs em execução e os servidores. Em um job em execução (encontrado pelo Hydor, adicionado por um agente com `job adopt`, iniciado com `job` ou um job do SLURM), escolha **Mover para Servidores** no menu **⋯** ou no painel. Ele continua na lista, mas deixa de manter a sessão ativa. **Mover para Em execução** o coloca de volta entre os jobs em execução e volta a ser contado. Não há confirmação, pois dá para desfazer com um clique.
 
 ## Concluídas
@@ -188,3 +190,4 @@ Alguns jobs são enviados fora da vista do Hydor, por exemplo por um script que 
 - "Pare o download e execute os testes como um trabalho."
 - "Por que a última build falhou? Veja a saída do trabalho dela."
 - "Qual das minhas sessões deixou algo rodando?"
+- "Por que esta sessão ainda aparece como ativa depois que o agente respondeu?"

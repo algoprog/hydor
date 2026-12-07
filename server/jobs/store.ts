@@ -87,7 +87,7 @@ export interface Registered {
   found?: boolean;
   /** A found one that leads its own process group, which is stopped with it. */
   leads?: boolean;
-  /** It serves until it is stopped (found to look so, or moved there on the page): listed under Servers, and its session does not wait for it. */
+  /** Under Servers, so its session does not wait for it. For found jobs, false enables automatic detection and undefined keeps it under Running. */
   server?: boolean;
   /** What its output said last, kept when it ended. */
   progress?: JobEntry['progress'];

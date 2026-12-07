@@ -62,6 +62,8 @@ Algunos comandos nunca terminan por sí solos: un servidor de desarrollo, un ser
 
 El trabajo que un agente [dejó ejecutándose por su cuenta](#how-agents-put-work-here) también aparece aquí cuando su comando parece un servidor o un worker: un servidor de desarrollo, `http.server`, un comando con `--port` o uno que lleva la palabra serve, server, worker o daemon. Un trabajo así no mantiene su sesión trabajando: la sesión puede terminar mientras el servidor sigue en marcha.
 
+En Linux, Hydor también reconoce los servidores por dónde aceptan conexiones. Un proceso que sigue en ejecución después de que termine su proceso padre y solo acepta conexiones TCP en este equipo (loopback), como un proxy de vista previa, aparece en **Servidores**.
+
 Tú mismo puedes mover un trabajo entre los trabajos en ejecución y los servidores. Para un trabajo en ejecución (uno que encontró Hydor, que un agente añadió con `job adopt`, que se inició con `job` o un trabajo de SLURM), elige **Mover a Servidores** en el menú **⋯** o en el panel. Sigue en la lista, pero ya no mantiene activa su sesión. **Mover a En ejecución** lo devuelve a los trabajos en ejecución y vuelve a contar. No se pregunta antes porque puedes deshacerlo con un clic.
 
 ## Terminadas
@@ -188,3 +190,4 @@ Algunos trabajos se envían fuera de la vista de Hydor, por ejemplo con un scrip
 - “Detén la descarga y ejecuta las pruebas como un trabajo.”
 - “¿Por qué falló la última compilación? Revisa la salida de su trabajo.”
 - “¿Cuál de mis sesiones dejó algo ejecutándose?”
+- “¿Por qué esta sesión sigue apareciendo como activa si el agente ya respondió?”

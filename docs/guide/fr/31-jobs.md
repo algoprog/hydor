@@ -62,6 +62,8 @@ Certaines commandes ne se terminent jamais d’elles-mêmes : un serveur de dé
 
 Le travail qu’un agent a [laissé tourner de lui-même](#how-agents-put-work-here) arrive aussi ici quand sa commande ressemble à celle d’un serveur ou d’un worker : un serveur de développement, `http.server`, une commande avec `--port`, ou une commande où figure le mot serve, server, worker ou daemon. Un tel job ne maintient pas sa session en activité : la session peut se terminer pendant que le serveur continue de tourner.
 
+Sous Linux, Hydor reconnaît aussi les serveurs à l’endroit où ils acceptent des connexions. Un processus qui continue après l’arrêt de son parent et n’accepte des connexions TCP que sur cet ordinateur (boucle locale), comme un proxy d’aperçu, apparaît sous **Serveurs**.
+
 Vous pouvez déplacer un job entre les jobs en cours et les serveurs. Pour un job en cours (repéré par Hydor, ajouté par un agent avec `job adopt`, lancé avec `job` ou job SLURM), choisissez **Déplacer vers Serveurs** dans son menu **⋯** ou dans son panneau. Il reste dans la liste, mais ne maintient plus sa session en activité. **Déplacer vers En cours d’exécution** le remet parmi les jobs en cours et il est de nouveau compté. Aucune confirmation n’est demandée, car vous pouvez annuler en un clic.
 
 ## Terminées
@@ -188,3 +190,4 @@ Certains jobs sont envoyés hors de la vue d’Hydor, par exemple par un script 
 - « Arrête le téléchargement et lance plutôt les tests comme un job. »
 - « Pourquoi la dernière construction a-t-elle échoué ? Regarde la sortie de son job. »
 - « Laquelle de mes sessions a laissé quelque chose tourner ? »
+- « Pourquoi cette session apparaît-elle encore comme active alors que l’agent a répondu ? »

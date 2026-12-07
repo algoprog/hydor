@@ -62,6 +62,8 @@ Some commands never finish by themselves: a development server, a web or API ser
 
 Work an agent [left running on its own](#how-agents-put-work-here) goes here too when its command looks like a server or a worker: a development server, `http.server`, a command with `--port`, or one with the word serve, server, worker or daemon in it. Such a job does not keep its session working: the session can finish while the server runs on.
 
+On Linux, Hydor also detects servers by what they listen on. A process that outlives its parent and accepts TCP connections only on this computer (loopback), such as a preview proxy, appears under **Servers**.
+
 You can move a job between running jobs and servers yourself. For a job that runs (one Hydor found, one an agent added with `job adopt`, one started with `job`, or a SLURM job), choose **Move to Servers** in its **⋯** menu or in its panel, and it stays listed here but no longer keeps its session working. **Move to Running** puts one back among the jobs that run, and it counts again. Nothing asks first, since you can undo it with one click.
 
 ## Finished
@@ -188,3 +190,4 @@ Some jobs are sent out of Hydor's sight, for example by a script that prints no 
 - "Stop the download and run the tests as a job instead."
 - "Why did the last build fail? Check its job's output."
 - "Which of my sessions left something running?"
+- "Why does this session still say Working after the agent replied?"

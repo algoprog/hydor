@@ -62,6 +62,8 @@ Manche Befehle enden nie von selbst: ein Entwicklungsserver, ein Web- oder API-S
 
 Arbeit, die ein Agent [von selbst weiterlaufen ließ](#how-agents-put-work-here), steht ebenfalls hier, wenn ihr Befehl nach einem Server oder einem Worker aussieht: ein Entwicklungsserver, `http.server`, ein Befehl mit `--port` oder einer, in dem das Wort serve, server, worker oder daemon vorkommt. Ein solcher Job hält seine Sitzung nicht mehr beschäftigt: Die Sitzung kann abgeschlossen werden, während der Server weiterläuft.
 
+Unter Linux erkennt Hydor Server auch daran, wo sie auf Verbindungen warten. Ein Prozess, der nach dem Ende seines Elternprozesses weiterläuft und TCP-Verbindungen nur auf diesem Computer (Loopback) annimmt, erscheint unter **Server**, etwa ein Vorschau-Proxy.
+
 Du kannst einen Job selbst zwischen laufenden Jobs und Servern verschieben. Für einen laufenden Job (einen, den Hydor gefunden hat, den ein Agent mit `job adopt` hinzugefügt hat, der mit `job` gestartet wurde oder ein SLURM-Job) wählst du **Zu „Server“ verschieben** im Menü **⋯** oder im Panel. Er bleibt hier, hält seine Sitzung aber nicht mehr beschäftigt. **Zu „Läuft“ verschieben** stellt ihn wieder zu den laufenden Jobs und er zählt wieder mit. Das geht ohne Rückfrage und lässt sich mit einem Klick rückgängig machen.
 
 ## Abgeschlossen
@@ -188,3 +190,4 @@ Manche Jobs werden außerhalb von Hydors Sicht abgeschickt, zum Beispiel von ein
 - „Stoppe den Download und führe stattdessen die Tests als Job aus.“
 - „Warum ist der letzte Build fehlgeschlagen? Sieh dir die Ausgabe seines Jobs an.“
 - „Welche meiner Sitzungen hat etwas laufen lassen?“
+- „Warum wird diese Unterhaltung noch als aktiv angezeigt, obwohl der Agent schon geantwortet hat?“

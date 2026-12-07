@@ -230,10 +230,10 @@ const linkOf = (file: string): string | undefined => {
 
 /**
  * A process an agent left running on its own (detached.ts), taken in as a job of its session: named by what it is doing
- * (`work`), read from the file that writes to (Linux), and a server when those words say it serves. Null when it is a
+ * (`work`), read from the file that writes to (Linux), and a server when the command or socket says it serves. Null when it is a
  * job already or gone meanwhile.
  */
-export function adoptFound(db: DB, p: Proc, work: { at: Proc; command: string }, who: { session: string; runId?: string }, now: number): Registered | null {
+export function adoptFound(db: DB, p: Proc, work: { at: Proc; command: string }, who: { session: string; runId?: string }, now: number, servesLoopback: boolean): Registered | null {
   if (!safePid(p.pid) || jobOfProcess(db, p.pid) || !processAlive(p.pid, p.start)) return null;
   const command = redact(work.command).trim();
   const [program = '', ...args] = command.split(' ');
@@ -254,7 +254,7 @@ export function adoptFound(db: DB, p: Proc, work: { at: Proc; command: string },
       runId: who.runId,
       found: true,
       leads: p.pgid === p.pid,
-      server: looksLikeServer(command) || looksLikeService(command),
+      server: servesLoopback || looksLikeServer(command) || looksLikeService(command),
     },
     now,
   );

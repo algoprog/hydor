@@ -2602,6 +2602,8 @@ programs shows each program's version and what is out, with Check now, Update no
   **Timeline** plots running and queued jobs and their dependencies with the same search and filters.
   Long-lived dev, API, notebook and model servers appear with their project and have no finish estimate. **Move to Servers**
   or **Move to Running** (`POST /api/jobs/:id/server`) changes whether the job keeps its session working.
+  On Linux, Hydor also recognizes a process left behind after its parent exits as a server if it listens for TCP
+  connections only on this computer (loopback), as some preview proxies do.
   Tags name the broad kind of work (experiments, data-collection, builds…), each piece of work tagged on its own. Agents
   tag each job (`job run --tag`), reusing the tags in use (`job tags` lists them, then the broad ones not used yet;
   `job tag` changes the tags of any work): up to 3, in lower case with hyphens, with the first one used by the tag filter.

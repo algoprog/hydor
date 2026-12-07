@@ -21,7 +21,7 @@ import type { TimelineItem } from '../../shared/types.ts';
 import { allSpaces } from '../spaces/index.ts';
 import { plain, readTail, readTaskLog, taskOutputPath } from '../tasklog.ts';
 import { jobsRunOf, signedIn } from './auth.ts';
-import { detachedRoots, listProcesses, workOf, type Proc } from './detached.ts';
+import { detachedRoots, listProcesses, servesLoopback, tcpListeners, workOf, type Proc } from './detached.ts';
 import { jobsCommandEnv, marksEnv } from './env.ts';
 import { cut, Gatherer, sessionHref, sessionInfo, type Observed, type Seen } from './gather.ts';
 import { doneAt, folderProjects, onlyProjects, onlySession, projectIds, withProject } from './projects.ts';
@@ -178,10 +178,23 @@ export function createJobs(o: JobsOptions = {}): Jobs {
       if (!procs) return;
       // The app itself and each live agent's runner: what is under them is the agent's own.
       const anchors = new Set([process.pid, ...(d.sessions.liveRuns?.() ?? []).map((r) => r.pid)]);
-      const skip = new Set(activeRegistered(d.db).flatMap((j) => (j.slurm ? [] : j.commandPid ? [j.pid, j.commandPid] : [j.pid])));
+      const registered = activeRegistered(d.db);
+      const skip = new Set(registered.flatMap((j) => (j.slurm ? [] : j.commandPid ? [j.pid, j.commandPid] : [j.pid])));
+      let listeners: ReturnType<typeof tcpListeners> | undefined;
+      const listening = (p: Proc) => servesLoopback(p, () => (listeners ??= tcpListeners()));
+      if (!force) {
+        // A process may have been found before it began to listen. The tick recomputes the session counts below.
+        for (const j of registered) {
+          if (!j.found || j.server !== false) continue;
+          const p = procs.get(j.pid);
+          if (!p || p.start !== j.pidStart || !listening(p)) continue;
+          j.server = true;
+          save(d.db, j);
+        }
+      }
       for (const p of detachedRoots(procs, anchors, skip, paths.runs + path.sep)) {
         const session = sessionOf(p);
-        const job = session ? adoptFound(d.db, p, workOf(procs, p), { session, runId: p.run }, now) : null;
+        const job = session ? adoptFound(d.db, p, workOf(procs, p), { session, runId: p.run }, now, listening(p)) : null;
         if (!session || !job) continue;
         if (!job.server) {
           bySession.set(session, (bySession.get(session) ?? 0) + 1);
@@ -498,6 +511,7 @@ export function createJobs(o: JobsOptions = {}): Jobs {
     if (typeof b?.server !== 'boolean') throw new HttpError(400, 'Under Servers or not? server: true or false');
     const j = getRegistered(d.db, mustFind(id).id);
     if (!j || j.state !== 'running') throw new HttpError(409, 'Only a job that runs can be moved');
+    // For a found job, false means there is still no automatic evidence. An explicit move back ends detection.
     j.server = b.server || undefined;
     save(d.db, j);
     safeTick();

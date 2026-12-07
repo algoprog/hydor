@@ -3,6 +3,7 @@
 // index.ts makes each a job of its session. Linux reads /proc, macOS asks `ps`; elsewhere nothing is found.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import { endianness } from 'node:os';
 import path from 'node:path';
 import { MARKS } from './env.ts';
 import { runsJob } from './gather.ts';
@@ -150,6 +151,58 @@ function linuxProcesses(): Map<number, Proc> {
     }
   }
   return out;
+}
+
+const LITTLE_ENDIAN = endianness() === 'LE';
+const LOOPBACK_V6 = LITTLE_ENDIAN ? '00000000000000000000000001000000' : '00000000000000000000000000000001';
+const MAPPED_V4 = LITTLE_ENDIAN ? '0000000000000000FFFF0000' : '00000000000000000000FFFF';
+
+/** TCP listeners in this network namespace, by socket inode. The kernel prints addresses in native-endian words. */
+export function tcpListeners(): Map<string, boolean> {
+  const listeners = new Map<string, boolean>();
+  for (const table of ['tcp', 'tcp6']) {
+    let rows: string;
+    try {
+      rows = fs.readFileSync(`/proc/net/${table}`, 'utf8');
+    } catch {
+      continue;
+    }
+    for (const row of rows.split('\n')) {
+      const fields = row.trim().split(/\s+/);
+      if (fields[3] !== '0A' || !fields[9]) continue;
+      const address = fields[1]!.split(':')[0]!;
+      const ipv4 = address.startsWith(MAPPED_V4) ? address.slice(-8) : address;
+      const loopback = address === LOOPBACK_V6 || (ipv4.length === 8 && (LITTLE_ENDIAN ? ipv4.endsWith('7F') : ipv4.startsWith('7F')));
+      listeners.set(`socket:[${fields[9]}]`, loopback);
+    }
+  }
+  return listeners;
+}
+
+/** A reparented process that owns a TCP listener and binds its TCP listeners only to this computer. */
+export function servesLoopback(p: Proc, listeners: () => Map<string, boolean>): boolean {
+  if (process.platform !== 'linux' || p.ppid !== 1) return false;
+  let hasListener = false;
+  let fds: string[];
+  const dir = `/proc/${p.pid}/fd`;
+  try {
+    fds = fs.readdirSync(dir);
+  } catch {
+    return false;
+  }
+  for (const fd of fds) {
+    let target: string;
+    try {
+      target = fs.readlinkSync(`${dir}/${fd}`);
+    } catch {
+      continue;
+    }
+    if (!target.startsWith('socket:[')) continue;
+    const local = listeners().get(target);
+    if (local === false) return false;
+    if (local === true) hasListener = true;
+  }
+  return hasListener && statOf(p.pid)?.start === p.start;
 }
 
 // ---- macOS ------------------------------------------------------------------------------------------------------------
