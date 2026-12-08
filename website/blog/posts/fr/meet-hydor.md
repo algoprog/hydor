@@ -4,7 +4,7 @@ description: Ce qu’est Hydor, à quoi ressemble une journée avec lui et comme
 date: 2026-10-30
 tags: Produit, Présentation
 cover: /img/blog/meet-hydor/cover.webp
-coverAlt: Une arche lumineuse d’eau limpide, en forme de Ω du logo Hydor, se dresse sur un sol sombre réfléchissant tandis que de fins filets de lumière corail, lavande, bleue, verte et ambrée s’y déversent.
+coverAlt: L’Ω d’Hydor sculpté dans l’eau claire au-dessus d’un bassin sombre.
 og: /img/blog/meet-hydor/og.jpg
 order: 5
 ---

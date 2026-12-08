@@ -4,7 +4,7 @@ description: What Hydor is, what a day with it looks like and how to start: Clau
 date: 2026-10-30
 tags: Product, Introduction
 cover: /img/blog/meet-hydor/cover.webp
-coverAlt: A glowing arch of clear water, shaped like the Ω of Hydor's logo, stands on a dark mirror floor while thin streams of coral, lavender, blue, green and amber light flow into it.
+coverAlt: A clear water sculpture of the Hydor Ω above a dark pool.
 og: /img/blog/meet-hydor/og.jpg
 order: 5
 ---

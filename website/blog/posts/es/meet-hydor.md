@@ -4,7 +4,7 @@ description: Qué es Hydor, cómo es un día con él y cómo empezar: Claude Cod
 date: 2026-10-30
 tags: Producto, Introducción
 cover: /img/blog/meet-hydor/cover.webp
-coverAlt: Un arco luminoso de agua transparente, con la forma de la Ω del logotipo de Hydor, se alza sobre un suelo oscuro de espejo mientras finas corrientes de luz coral, lavanda, azul, verde y ámbar fluyen hacia él.
+coverAlt: La Ω de Hydor, formada por agua transparente, sobre un estanque oscuro.
 og: /img/blog/meet-hydor/og.jpg
 order: 5
 ---

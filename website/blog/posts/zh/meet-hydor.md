@@ -4,7 +4,7 @@ description: 了解 Hydor 是什么、用它度过的一天是什么样，以及
 date: 2026-10-30
 tags: 产品, 介绍
 cover: /img/blog/meet-hydor/cover.webp
-coverAlt: 一道由清澈的水构成的发光拱门矗立在深色镜面地板上，形状如同 Hydor 标志中的 Ω，细细的珊瑚色、淡紫色、蓝色、绿色和琥珀色光流汇入其中。
+coverAlt: 清澈的水流在幽暗的水面上方勾勒出 Hydor 的 Ω 标志。
 og: /img/blog/meet-hydor/og.jpg
 order: 5
 ---

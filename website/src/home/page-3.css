@@ -1,0 +1,36 @@
+/* Workflow navigation and the compact stage. The full app previews live in the dialog. */
+#workflows { padding-block: 20px 24px; }
+#workflows > .page-width { width: min(960px, calc(100% - 40px)); }
+#workflows .workflow-heading { align-items: baseline; margin: 0 0 10px; gap: 8px 20px; }
+#workflows .workflow-heading h2 { font-size: clamp(30px, 3.2vw, 44px); line-height: 1.08; }
+#workflows .workflow-categories { gap: clamp(18px, 3vw, 42px); }
+#workflows .workflow-categories button { min-height: 37px; padding: 4px 0 7px; font-size: 15px; }
+#workflows .work-selector { padding: 5px 0; gap: 3px 8px; min-height: 42px; }
+#workflows .work-selector button { min-height: 32px; padding: 4px 10px; font-size: 13px; }
+
+#work-slot { width: min(750px, 100%); margin-inline: auto; }
+#work-slot > #work-product { min-height: 0; overflow: visible; }
+#workflows .work-actions { width: min(750px, 100%); margin-inline: auto; padding: 4px 0 0; }
+#workflows .work-actions a, #workflows .work-actions button { min-height: 36px; }
+#workflows .work-actions button[hidden] { display: none; }
+.work-fit-picker { display: none; }
+
+#workflows #work-expanded { overflow: hidden; }
+#workflows #work-expanded .expanded-content { max-height: calc(94dvh - 48px); overflow: auto; }
+#work-native-product { border-radius: 0; }
+
+@media (max-width: 600px) {
+  #workflows { padding-block: 14px 16px; }
+  #workflows > .page-width { width: calc(100% - 28px); }
+  #workflows .workflow-heading { display: flex; flex-wrap: wrap; margin-bottom: 7px; }
+  #workflows .workflow-heading h2 { font-size: clamp(27px, 7.3vw, 32px); }
+  #workflows .workflow-heading a { font-size: 12px; }
+  #workflows .workflow-categories { display: flex; justify-content: space-between; gap: 6px; }
+  #workflows .workflow-categories button { min-width: 0; min-height: 38px; font-size: 14px; white-space: normal; overflow-wrap: anywhere; }
+  #workflows .work-selector { display: none; }
+  #workflows .work-fit-picker { display: flex; align-items: center; gap: 8px; padding-block: 5px; min-height: 42px; color: #bdcbd1; font: 550 14px/1.3 var(--font); }
+  #workflows .work-fit-picker select { flex: 1; min-width: 0; min-height: 34px; border: 1px solid #415963; border-radius: 6px; padding: 4px 8px; color: #e5f5f7; background: #1c2c35; font: 500 16px/1.3 var(--font); }
+  #workflows .work-actions { gap: 4px; }
+  #workflows .work-actions > div { flex-wrap: wrap; gap: 6px; }
+  #workflows .work-actions a, #workflows .work-actions button { font-size: 12px; }
+}

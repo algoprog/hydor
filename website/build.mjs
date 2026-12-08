@@ -26,7 +26,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildBlog, loadBlog } from './blog.mjs';
+import { bundleCards } from './cards.mjs';
 import { bundleSearch, buildDocs, loadDocs } from './docs.mjs';
+import { homeRuntimeKeys } from './home-i18n.mjs';
 import { SITE, TAGS, dataBlock, detectScript, find, formatDate, headLinks, loadDict, localHref, makeTranslator, parseHtml, pathIn, relocate, scanCalls, serializeHtml, switcher, translateTree, wordCount } from './i18n.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -102,8 +104,8 @@ function notes(version) {
 /** One of the site's own pages (index.html, 404.html) in a language: its words translated, its references made
  * root-absolute under a prefix, and what every page says about its languages put in. `shell` is the page before its
  * language menu and its version are written in (the docs take their header and footer from it). */
-function sitePage(file, { lang, langs, tr, enPath, alternates, guideSlugs, blogAlternates, data }) {
-  const doc = parseHtml(fs.readFileSync(path.join(SRC, file), 'utf8'));
+function sitePage(file, { lang, langs, tr, enPath, alternates, guideSlugs, blogAlternates, data = '' }) {
+  const doc = parseHtml(fs.readFileSync(file, 'utf8'));
   const url = pathIn(lang, enPath ?? '/');
   translateTree(doc, tr, { lang, url });
   if (lang !== 'en') relocate(doc, { prefix: `/${lang}`, localHref: (h) => localHref(h, lang, guideSlugs, blogAlternates) });
@@ -163,14 +165,18 @@ async function build({ extract = false } = {}) {
         .replaceAll('%WHATS_NEW%', `<span lang="en">${esc(summary)}</span>`);
 
     const routes = { guideSlugs: docs.guideSlugs, blogAlternates: blog.alternates };
-    const home = sitePage('index.html', { lang, langs, tr, enPath: '/', alternates: ids, ...routes, data });
+    const homeStrings = Object.fromEntries(homeRuntimeKeys.map(key => [key, tr.T(key)]));
+    const homeData = lang === 'en' ? '' : '<script type="application/json" id="hydor-home-i18n">' +
+      JSON.stringify(homeStrings).replace(/</g, '\\u003c') + '</script>\n  <script defer src="/home/locale.js"></script>';
+    const home = sitePage(path.join(SRC, 'index.html'), { lang, langs, tr, enPath: '/', alternates: ids, ...routes, data: data + homeData });
     fs.mkdirSync(path.join(OUT, pre.slice(1)), { recursive: true });
     fs.writeFileSync(path.join(OUT, pre.slice(1), 'index.html'), finish(home.html));
     entries.set('/', ids);
-    const lost = sitePage('404.html', { lang, langs, tr, enPath: null, alternates: null, ...routes, data: '' });
+    const lost = sitePage(path.join(SRC, '404.html'), { lang, langs, tr, enPath: null, alternates: null, ...routes });
     fs.writeFileSync(path.join(OUT, pre.slice(1), '404.html'), lost.html);
 
-    const shellHtml = finish(home.shell);
+    const chrome = sitePage(path.join(ROOT, 'website/chrome.html'), { lang, langs, tr, enPath: '/', ...routes });
+    const shellHtml = finish(chrome.shell);
     const made = await buildDocs(docs, { out: OUT, lang, langs, tr, shellHtml, commonKeys: texts.common });
     const blogMade = buildBlog(blog, { root: ROOT, out: OUT, lang, langs, tr, shellHtml, guideSlugs: docs.guideSlugs, commonKeys: texts.common, warn: (w) => blogWarnings.add(w) });
     if (lang === 'en') for (const k of texts.all) tr.get(k); // the texts in main.js and the search's code come last
@@ -181,8 +187,6 @@ async function build({ extract = false } = {}) {
   for (const w of blogWarnings) console.log(`  blog: ${w}`);
   if (blogWarnings.size && args.includes('--deploy')) throw new Error('the blog has pictures that are not made yet (above): not publishing');
 
-  await bundleSearch(ROOT, OUT);
-
   if (extract) {
     const keys = [...record];
     fs.mkdirSync(I18N, { recursive: true });
@@ -191,6 +195,7 @@ async function build({ extract = false } = {}) {
     console.log(`website/i18n/strings.json: ${keys.length} texts, about ${wordCount(keys)} words`);
     return;
   }
+  await Promise.all([bundleSearch(ROOT, OUT), bundleCards(ROOT, OUT)]);
 
   // The tour film is the app's own (docs/media), not a copy kept here.
   fs.mkdirSync(path.join(OUT, 'media'), { recursive: true });
@@ -276,7 +281,16 @@ function versionFiles() {
   }
   // Then the stylesheet and the scripts, by what they hold once their own pictures carry their hashes: browsers keep
   // them for hours (_headers), so without it a visitor got a new style.css with the old main.js for up to 4 hours.
-  const code = /(?<=(?:href|src)=")(\/)?((?:docs\/)?(?:style\.css|main\.js|search\.js))(?=")/g;
+  // The native demos attach their sheets in shadow roots. Version those references before hashing
+  // the scripts that attach them, so a visitor switching deployments gets a matching pair.
+  for (const page of pages.filter(f => f.startsWith('home/') && f.endsWith('.js'))) {
+    const file = path.join(OUT, page);
+    const js = fs.readFileSync(file, 'utf8');
+    const next = js.replace(/(["'])(\/home\/[\w.-]+\.css)\1/g, (m, quote, url) =>
+      quote + url + '?v=' + hashOf(path.join(OUT, url)) + quote);
+    if (next !== js) fs.writeFileSync(file, next);
+  }
+  const code = /(?<=(?:href|src)=")(\/)?((?:docs\/)?(?:style\.css|main\.js|search\.js)|home\/[\w.-]+\.(?:js|css))(?=")/g;
   for (const page of pages.filter((f) => f.endsWith('.html')).map((f) => path.join(OUT, f))) {
     const text = fs.readFileSync(page, 'utf8');
     const next = text.replace(code, (m, root, rel) => {

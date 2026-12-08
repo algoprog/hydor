@@ -4,7 +4,7 @@ description: O que é o Hydor, como é usá-lo no dia a dia e por onde começar.
 date: 2026-10-30
 tags: Produto, Introdução
 cover: /img/blog/meet-hydor/cover.webp
-coverAlt: Um arco luminoso de água transparente, no formato do Ω do logotipo do Hydor, se ergue sobre um piso escuro e espelhado. Filetes de luz coral, lavanda, azul, verde e âmbar deságuam no arco.
+coverAlt: O Ω do Hydor esculpido em água cristalina sobre um espelho d’água escuro.
 og: /img/blog/meet-hydor/og.jpg
 order: 5
 ---

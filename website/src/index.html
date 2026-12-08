@@ -1,602 +1,272 @@
-<!doctype html>
+<!DOCTYPE html>
+
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <!--HEAD_TOP-->
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Hydor · Own the memory of your agents</title>
-  <meta name="description" content="Own the memory of your agents. Models are commodities. Your memory isn't. Attack problems, with one agent or a swarm. Run Claude Code, Codex, Gemini CLI or any model on your computer." />
-  <!--HEAD_LANG-->
-  <meta name="theme-color" content="#04090d" />
-  <meta name="color-scheme" content="dark" />
-  <link rel="icon" href="favicon.ico" sizes="48x48" />
-  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<meta charset="utf-8"/>
+<!--HEAD_TOP-->
+<!--HEAD_LANG-->
+<meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport"/>
+<meta content="#080c10" name="theme-color"/><meta content="Hydor brings your AI agents into one workspace with a project memory you own." name="description"/>
+<meta name="color-scheme" content="dark" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Hydor" />
   <meta property="og:url" content="https://hydor.app/" />
-  <meta property="og:title" content="Hydor · Own the memory of your agents" />
-  <meta property="og:description" content="Models are commodities. Your memory isn't. Attack problems, with one agent or a swarm — using Claude Code, Codex, Gemini CLI or any local or cloud model." />
-  <meta property="og:image" content="https://hydor.app/img/og.jpg" />
+  <meta property="og:title" content="Hydor — All your AI agents. One memory." />
+  <meta property="og:description" content="Hydor brings your AI agents into one workspace with a project memory you own." />
+  <meta property="og:image" content="https://hydor.app/img/blog/meet-hydor/og.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Hydor: own the memory of your agents" />
+  <meta property="og:image:alt" content="A clear water sculpture of the Hydor Ω above a dark pool." />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="preload" href="fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="style.css" />
-  <script>document.documentElement.classList.add('js')</script>
-  <script src="main.js" defer></script>
-  <script src="docs/search.js" defer></script>
-  <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      "name": "Hydor",
-      "description": "Own the memory of your agents. Run Claude Code, Codex, Gemini CLI or any local or cloud model on your computer with one shared memory, goals, swarms, Liquid UIs and built-in file editors.",
-      "url": "https://hydor.app/",
-      "downloadUrl": "https://github.com/algoprog/hydor/releases/latest",
-      "softwareVersion": "%VERSION%",
-      "operatingSystem": "macOS, Windows, Linux",
-      "applicationCategory": "ProductivityApplication",
-      "license": "https://www.gnu.org/licenses/agpl-3.0.html",
-      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
-    }
-  </script>
-</head>
-<body class="home">
-  <svg class="sprite" aria-hidden="true" focusable="false">
-    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.5v11.5m0 0-4.5-4.5M12 15l4.5-4.5M4 16.5v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
-    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l10-6.2a.8.8 0 0 0 0-1.4l-10-6.2a.8.8 0 0 0-1.2.7z" fill="currentColor" stroke="none"/></symbol>
-    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
-    <symbol id="i-github" viewBox="0 0 16 16"><path fill="currentColor" stroke="none" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></symbol>
-    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="m7.5 9.5 2.5 2.5-2.5 2.5M12.5 15h4"/></symbol>
-    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
-    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.2 19 6v5.2c0 4.4-3 8.2-7 9.6-4-1.4-7-5.2-7-9.6V6z"/><path d="M12 8.2v4.2m0 3v.3"/></symbol>
-    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M3.2 12h17.6M12 3.2c2.4 2.5 3.6 5.4 3.6 8.8s-1.2 6.3-3.6 8.8c-2.4-2.5-3.6-5.4-3.6-8.8S9.6 5.7 12 3.2z"/></symbol>
-    <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5.8c2.6-1 5.6-.9 9 1 3.4-1.9 6.4-2 9-1v13c-2.6-1-5.6-.9-9 1-3.4-1.9-6.4-2-9-1z"/><path d="M12 6.8v13"/></symbol>
-    <symbol id="i-sheet" viewBox="0 0 24 24"><path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14 3v5h5M9 12.5h7M9 16.5h7M12.5 10.5v8"/></symbol>
-    <symbol id="i-apps" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></symbol>
-    <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4.2 4.2 0 0 0 5.4 5.4l-8.6 8.6a2.3 2.3 0 0 1-3.3-3.3l8.6-8.6A4.2 4.2 0 0 1 14.7 6.3z" transform="translate(-1.5 -1.5)"/></symbol>
-    <symbol id="i-plane" viewBox="0 0 24 24"><path d="M21 3.5 3 10.6l7 2.8 2.8 7z"/><path d="M10 13.4 21 3.5"/></symbol>
-    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
-    <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="1.8"/><path d="M2 19.5h20"/></symbol>
-    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16v4"/></symbol>
-    <symbol id="i-window" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18M6.5 6.8h.01M9 6.8h.01"/></symbol>
-    <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3 20.5 7.5v9L12 21l-8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></symbol>
-    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.2 18.5h10.3a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1a4.75 4.75 0 0 0 .6 9.4z"/></symbol>
-    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5v-3a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/></symbol>
-    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5v-3a4 4 0 0 1 8 0v3"/></symbol>
-    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/></symbol>
-    <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.2"/><path d="M3 10h18M7 15h3"/></symbol>
-    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8.5 7.5-5 4.5 5 4.5M15.5 7.5l5 4.5-5 4.5M13.5 5l-3 14"/></symbol>
-    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.9 8.6 19 10.5l-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18.5 16.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></symbol>
-    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
-    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
-    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3.5 13.5 6 5h12l2.5 8.5V19h-17z"/><path d="M3.5 13.5H9a3 3 0 0 0 6 0h5.5"/></symbol>
-    <symbol id="i-servers" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="7" rx="1.8"/><rect x="3.5" y="13" width="17" height="7" rx="1.8"/><path d="M7 7.5h.01M7 16.5h.01"/></symbol>
-    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
-    <symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6.5" cy="5.5" r="2"/><circle cx="6.5" cy="18.5" r="2"/><circle cx="17.5" cy="8" r="2"/><path d="M6.5 7.5v9M17.5 10c0 4-5.5 3-10 6.5"/></symbol>
-    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3.5 8.5 4.5L12 12.5 3.5 8z"/><path d="m3.5 12 8.5 4.5 8.5-4.5M3.5 16l8.5 4.5 8.5-4.5"/></symbol>
-    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3.5v4M15 3.5v4M6.5 7.5h11v3a5.5 5.5 0 0 1-11 0zM12 16v4.5"/></symbol>
-    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 16.5a8 8 0 1 1 16 0"/><path d="m12 16.5 4-5"/></symbol>
-    <symbol id="i-device" viewBox="0 0 24 24"><rect x="2.5" y="5" width="13" height="10" rx="1.6"/><path d="M1.5 18h11"/><rect x="16" y="8.5" width="6" height="11" rx="1.5"/></symbol>
-    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
-    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
-    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
-    <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9.5 3.5h5M10.5 3.5v6L5 19a1.6 1.6 0 0 0 1.4 2.3h11.2A1.6 1.6 0 0 0 19 19l-5.5-9.5v-6"/><path d="M8 15h8"/></symbol>
-    <symbol id="i-board" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2.2"/><path d="M9.2 4v16M14.8 4v16M6.3 8h.01M12 8h.01M17.7 8h.01"/></symbol>
-    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12h.01"/></symbol>
-    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="5" y="7.5" width="14" height="11" rx="3"/><path d="M12 4v3.5M9 13h.01M15 13h.01M3.5 12v3M20.5 12v3"/></symbol>
-    <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 15V3.5m0 0L7.5 8M12 3.5 16.5 8M4 15.5v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
-    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4"/></symbol>
-    <symbol id="i-omega" viewBox="-6 -6 112 112"><path d="M4 95H24C24 80.6 3 65.3 3 47.3C3 23 23.2 5 48 5C72.8 5 93 23 93 47.3C93 65.3 72 80.6 72 95H92" stroke-width="10"/></symbol>
-  </svg>
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Hydor",
+  "description": "Hydor brings your AI agents into one workspace with a project memory you own.",
+  "url": "https://hydor.app/",
+  "downloadUrl": "https://github.com/algoprog/hydor/releases/latest",
+  "softwareVersion": "%VERSION%",
+  "operatingSystem": "macOS, Windows, Linux",
+  "applicationCategory": "ProductivityApplication",
+  "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}</script>
+  <title>Hydor — All your AI agents. One memory.</title><link rel="stylesheet" href="/home/page-0.css"><link rel="stylesheet" href="/home/hero.css"><link rel="stylesheet" href="/home/page-2.css"><link rel="stylesheet" href="/home/page-3.css"><link rel="stylesheet" href="/home/page-4.css"><link rel="stylesheet" href="/home/navigation.css"></head>
+<body class="hydor-home"><a class="skip-link" href="#main">Skip to content</a><header class="hc-header"><div class="page-width hc-header-inner"><a aria-label="Hydor home" class="hc-brand" href="/"><svg aria-hidden="true" class="wordmark" fill="none" stroke-width="10" viewbox="-4 -1 530 102">
+<defs><clippath id="wm-clip-nav"><rect height="100" width="542" x="-10" y="0"></rect></clippath></defs>
+<g clip-path="url(#wm-clip-nav)">
+<path d="M5 0V100M61 0V100M5 50H61" stroke="currentColor"></path>
+<path d="M-1 -6L35 52L71 -6M35 52V100" stroke="currentColor" transform="translate(104 0)"></path>
+<path d="M5 0V100M5 5H30A39 45 0 0 1 30 95H5" stroke="currentColor" transform="translate(212 0)"></path>
+<path d="M4 95H24C24 80.6 3 65.3 3 47.3C3 23 23.2 5 48 5C72.8 5 93 23 93 47.3C93 65.3 72 80.6 72 95H92" stroke="#38bdf8" transform="translate(324 0)"></path>
+<path d="M5 100V5H34A25 20 0 0 1 34 50H5M30 50L66 106" stroke="currentColor" transform="translate(458 0)"></path>
+</g>
+</svg></a><nav aria-label="Main navigation" class="hc-desktop-nav"><details class="hc-dropdown"><summary>Product <span aria-hidden="true">⌄</span></summary><div class="hc-menu"><a href="#handoff">Memory</a><a href="#any-model">Models</a><a data-tool="goals" href="#goals">Goals</a><a data-tool="swarms" href="#swarms">Swarms</a><a data-category="docs" href="#editors">Editors</a><a href="#answers">Liquid UIs</a><a href="/compare/" rel="noopener" target="_blank">Compare</a></div></details><a href="/docs/" rel="noopener" target="_blank">Docs</a><a href="/blog/" rel="noopener" target="_blank">Blog</a><a href="https://github.com/algoprog/hydor" rel="noopener" target="_blank">GitHub</a></nav><div class="hc-header-actions"><button aria-label="Search the docs" class="hc-search-icon" data-search-open="" title="Search the docs" type="button"></button><!--LANG_SWITCH--><a class="hc-button hc-button-small" href="#download">Download <span aria-hidden="true">↗</span></a><button aria-controls="hc-mobile" aria-expanded="false" aria-label="Open menu" class="hc-menu-button" type="button"><span></span><span></span></button></div></div><dialog class="hc-mobile" id="hc-mobile"><div class="hc-mobile-head"><span>Menu</span><button aria-label="Close menu" class="hc-close" type="button">×</button></div><nav aria-label="Mobile navigation"><p class="hc-mobile-label">Product</p><div class="hc-mobile-products"><a href="#handoff">Memory</a><a href="#any-model">Models</a><a data-tool="goals" href="#goals">Goals</a><a data-tool="swarms" href="#swarms">Swarms</a><a data-category="docs" href="#editors">Editors</a><a href="#answers">Liquid UIs</a><a href="/compare/" rel="noopener" target="_blank">Compare</a></div><div class="hc-mobile-main"><a href="/docs/" rel="noopener" target="_blank">Docs ↗</a><button class="hc-search-mobile" data-search-open="" type="button">Search docs</button><a href="/blog/" rel="noopener" target="_blank">Blog ↗</a><a href="https://github.com/algoprog/hydor" rel="noopener" target="_blank">GitHub ↗</a><a href="#download">Download ↓</a></div><details class="hc-mobile-languages"><summary>Language <span>⌄</span></summary><div><a data-lang="en" href="/">English</a><a data-lang="de" href="https://hydor.app/de/" rel="noopener" target="_blank">Deutsch</a><a data-lang="es" href="https://hydor.app/es/" rel="noopener" target="_blank">Español</a><a data-lang="fr" href="https://hydor.app/fr/" rel="noopener" target="_blank">Français</a><a data-lang="pt" href="https://hydor.app/pt/" rel="noopener" target="_blank">Português (Brasil)</a><a data-lang="el" href="https://hydor.app/el/" rel="noopener" target="_blank">Ελληνικά</a><a data-lang="ja" href="https://hydor.app/ja/" rel="noopener" target="_blank">日本語</a><a data-lang="zh" href="https://hydor.app/zh/" rel="noopener" target="_blank">中文（简体）</a></div></details></nav></dialog></header><main id="main"><section aria-labelledby="intro-title" class="home-intro">
+<div class="intro-layout page-width">
+<div class="intro-copy">
+<h1 id="intro-title"><span>All your AI agents.</span><em>One memory.</em></h1>
+<p>Switch agents without explaining your project again. Hydor keeps their shared memory on your computer. Bring your AI subscription, API key or local model.</p>
+<div class="intro-actions">
+<a class="intro-get" href="#download">Download Hydor <span aria-hidden="true">↓</span></a>
+<a class="intro-try" href="#handoff">Try a handoff <span aria-hidden="true">↘</span></a>
+<a class="intro-try" href="#tour">Watch the tour <span aria-hidden="true">↗</span></a>
+</div>
+<div class="intro-platforms"><strong>Free and open source</strong><span aria-hidden="true"></span>Mac, Windows, Linux</div>
+</div>
 
-  <a class="skip" href="#main">Skip to content</a>
-
-  <header class="nav" data-nav>
-    <div class="nav-in">
-      <a class="brand" href="#top" aria-label="Hydor, back to the top">
-        <svg class="wordmark" viewBox="-4 -1 530 102" fill="none" stroke-width="10" aria-hidden="true">
-          <defs><clipPath id="wm-clip-nav"><rect x="-10" y="0" width="542" height="100" /></clipPath></defs>
-          <g clip-path="url(#wm-clip-nav)">
-            <path d="M5 0V100M61 0V100M5 50H61" stroke="currentColor" />
-            <path transform="translate(104 0)" d="M-1 -6L35 52L71 -6M35 52V100" stroke="currentColor" />
-            <path transform="translate(212 0)" d="M5 0V100M5 5H30A39 45 0 0 1 30 95H5" stroke="currentColor" />
-            <path transform="translate(324 0)" d="M4 95H24C24 80.6 3 65.3 3 47.3C3 23 23.2 5 48 5C72.8 5 93 23 93 47.3C93 65.3 72 80.6 72 95H92" stroke="#38bdf8" />
-            <path transform="translate(458 0)" d="M5 100V5H34A25 20 0 0 1 34 50H5M30 50L66 106" stroke="currentColor" />
-          </g>
-        </svg>
-      </a>
-      <nav class="nav-links" aria-label="Main">
-        <a href="#memory">Memory</a>
-        <a href="#any-model">Models</a>
-        <a href="#goals">Goals</a>
-        <a href="#swarms">Swarms</a>
-        <a href="#editors">Editors</a>
-        <a href="/docs/">Docs</a>
-        <a href="/blog/">Blog</a>
-      </nav>
-      <div class="nav-end">
-        <div class="nav-lang"><!--LANG_SWITCH--></div>
-        <button class="nav-search" type="button" data-search-open aria-label="Search the docs"><svg class="ic"><use href="#i-search" /></svg><span>Search</span><kbd>Ctrl K</kbd></button>
-        <a class="nav-gh" href="https://github.com/algoprog/hydor" aria-label="Hydor on GitHub">
-          <svg class="ic"><use href="#i-github" /></svg><span class="nav-gh-label">GitHub</span>
-        </a>
-        <a class="btn btn-primary btn-sm" href="#download">Download</a>
-        <button class="nav-menu" type="button" aria-expanded="false" aria-controls="nav-sheet" aria-label="Menu" data-menu>
-          <svg class="ic"><use href="#i-menu" /></svg>
-        </button>
+</div>
+<figure class="memory-flow" id="hw-stage" aria-label="Agents share one project memory in Hydor">
+      <canvas id="hw-cs" aria-hidden="true"></canvas>
+      <div class="flow-agents">
+        <div class="hw-ag" style="--agent:#82d6f3"><b translate="no">Claude Code</b><span class="flow-note visually-hidden">prefers short answers</span></div>
+        <div class="hw-ag" style="--agent:#59d7c5"><b translate="no">Codex</b><span class="flow-note visually-hidden">tests run with pnpm</span></div>
+        <div class="hw-ag" style="--agent:#a89cf9"><b translate="no">OpenRouter</b><span class="flow-note visually-hidden">reviewer is Dana</span></div>
+        <div class="hw-ag" style="--agent:#84b5fa"><b translate="no">Gemini CLI</b><span class="flow-note visually-hidden">never deploy on Fridays</span></div>
+        <div class="hw-ag" style="--agent:#bd9de5"><b translate="no">Ollama</b><span class="flow-note visually-hidden">thesis due in March</span></div>
+        <div class="hw-ag" style="--agent:#77dac9"><b translate="no">vLLM</b><span class="flow-note visually-hidden">writes British English</span></div>
       </div>
-    </div>
-    <div class="nav-sheet" id="nav-sheet" hidden>
-      <a href="#memory">Memory</a>
-      <a href="#any-model">Models</a>
-      <a href="#goals">Goals</a>
-      <a href="#swarms">Swarms</a>
-      <a href="#editors">Editors</a>
-      <a href="#download">Download</a>
-      <a href="/compare/">Compare</a>
-      <a href="/docs/">Docs</a>
-      <a href="/blog/">Blog</a>
-      <a href="https://github.com/algoprog/hydor">GitHub</a>
-    </div>
-  </header>
-
-  <main id="main" class="hw">
-    <!-- Hero -->
-    <section class="hw-top" id="top">
-      <div class="hw-hero">
-        <h1>Own the memory<br /><span class="hw-hl">of your agents.</span></h1>
-        <p class="hw-big">
-          <span>Models are commodities. <span class="hw-hl">Your memory isn't.</span></span>
-          <span>Attack problems, with one agent or a swarm.</span>
-        </p>
-        <div class="hw-ctas">
-          <a class="hw-cta" href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-arm64-mac.dmg" data-get>
-            <svg class="ic"><use href="#i-download" /></svg><span>Download Hydor</span>
-          </a>
-          <button class="hw-cta o" type="button" data-tour>
-            <svg class="ic"><use href="#i-play" /></svg><span>Watch the tour</span>
-          </button>
-        </div>
-        <p class="hw-fine" data-get-note>
-          Open source · Mac, Windows, Linux, Docker · v%VERSION%
-        </p>
+      <div class="flow-window" id="hw-pool">
+        <img src="/img/app-session.webp" width="1600" height="1000" alt="A Hydor session at work" fetchpriority="high" />
       </div>
-
-      <div class="hw-stage" id="hw-stage">
-        <canvas id="hw-cs" aria-hidden="true"></canvas>
-        <span class="hw-ag p1" style="--k:#7dd3fc;left:4%;top:56px" data-n="prefers short answers" translate="no"><b>Claude Code</b></span>
-        <span class="hw-ag p2" style="--k:#2dd4bf;left:7%;top:186px" data-n="tests run with pnpm" translate="no"><b>Codex</b></span>
-        <span class="hw-ag sw2 mx" style="--k:#818cf8;left:3%;top:316px" data-n="reviewer is Dana" data-alt="Grok Build|Kimi CLI|OpenCode|Qwen Code|Auggie" translate="no"><b>Grok Build</b></span>
-        <span class="hw-ag sw2 mx" style="--k:#60a5fa;right:4%;top:66px" data-n="never deploy on Fridays" data-alt="Gemini CLI|Antigravity CLI" translate="no"><b>Gemini CLI</b></span>
-        <span class="hw-ag sw2 mx" style="--k:#a78bfa;right:8%;top:196px" data-n="thesis due in March" data-alt="OpenRouter · 300+|DeepSeek|Mistral|Any OpenAI API" translate="no"><b>OpenRouter · 300+</b></span>
-        <span class="hw-ag sw2 p3" style="--k:#5eead4;right:3%;top:326px" data-n="writes British English" data-alt="Ollama, on device|vLLM, on device|llama.cpp · local|Hugging Face" translate="no"><b>Ollama, on device</b></span>
-        <div class="hw-win" id="hw-pool">
-          <img src="img/app-session.webp" width="1600" height="1000" fetchpriority="high" alt="A Hydor session at work" />
-        </div>
-        <canvas id="hw-cw" aria-hidden="true"></canvas>
-      </div>
-    </section>
-
-    <!-- The Memory Layer -->
-    <section class="hw-deep" id="memory">
-      <div class="hw-row">
-        <div class="hw-tx">
-          <p class="hw-eb">The memory layer</p>
-          <h2>Models come and go.<br /><span class="hw-hl">What they learned stays with you.</span></h2>
-          <p>Every agent writes to one memory and starts from it: who you are, your projects, what was decided, what went wrong last time. It lives on your computer, not inside a model or a vendor's cloud.</p>
-          <ul>
-            <li>Plain-words notes you can read, edit and undo</li>
-            <li>Each session starts with the notes that bear on the request, found by meaning</li>
-            <li>Bring in what ChatGPT and Claude already know about you</li>
-            <li>Switch model, plan or provider and lose nothing</li>
-          </ul>
-          <a class="hw-more" href="/blog/how-hydor-remembers">How Hydor remembers</a>
-        </div>
-        <div class="hw-own">
-          <small>The model: swap it any time</small>
-          <div class="hw-models" id="hw-models">
-            <div class="on"><span translate="no">Claude Code</span><small>Claude plan or API</small></div>
-            <div><span translate="no">Codex</span><small>ChatGPT plan or API</small></div>
-            <div><span translate="no">Gemini &amp; Antigravity</span><small>Google AI or API</small></div>
-            <div><span translate="no">Grok · Kimi · OpenCode</span><small>auto-installed CLIs</small></div>
-            <div><span translate="no">OpenRouter · 300+</span><small>any cloud model</small></div>
-            <div><span translate="no">Ollama · vLLM · HF</span><small>on your computer, free</small></div>
-          </div>
-          <div class="hw-pipe" aria-hidden="true"></div>
-          <small>Your memory: stays</small>
-          <div class="hw-mem">
-            <canvas id="hw-cm" aria-hidden="true"></canvas>
-            <span class="hw-note" style="left:5%;top:34px">prefers short answers</span>
-            <span class="hw-note" style="right:5%;top:68px;animation-delay:-2s">never deploy on Fridays</span>
-            <span class="hw-note" style="left:9%;top:102px;animation-delay:-1s">tests run with pnpm</span>
-            <span class="hw-note" style="right:8%;top:136px;animation-delay:-3s">thesis due in March</span>
-            <span class="hw-note" style="left:5%;top:170px;animation-delay:-1.5s">reviewer is Dana</span>
-            <span class="hw-mem-cap">on your computer</span>
-          </div>
-        </div>
-      </div>
-      <div class="hw-win hw-mem-shot">
-        <img src="img/app-memory.webp" width="1600" height="1000" loading="lazy" alt="Hydor's memory page with notes you can read, edit and undo" />
-      </div>
-    </section>
-
-    <!-- Any Agent, Any Model -->
-    <section class="hw-blk hw-ctr" id="any-model">
-      <p class="hw-eb">Any agent, any model</p>
-      <h2>Bring the agents you pay for.<br /><span class="hw-hl">Plug in any model you want.</span></h2>
-      <p>Run Claude Code, Codex, Gemini CLI, Antigravity CLI, Grok Build, OpenCode, Qwen Code, Kimi CLI, Auggie or any ACP agent — alongside Hydor's own agent on OpenRouter, Ollama, vLLM, llama.cpp or Hugging Face. Switch mid-session, mix cheap subagents with strong leads, and never get locked in.</p>
-
-      <div class="hw-any-wrap">
-        <div class="hw-any-tabs" id="hw-any-tabs" role="tablist" aria-label="Agent and model categories">
-          <button class="on" type="button" role="tab" aria-selected="true" data-tab="0">Agent CLIs &amp; plans</button>
-          <button type="button" role="tab" aria-selected="false" data-tab="1">Cloud APIs · 300+ models</button>
-          <button type="button" role="tab" aria-selected="false" data-tab="2">Local &amp; on-device</button>
-          <button type="button" role="tab" aria-selected="false" data-tab="3">Automatic tiers</button>
-        </div>
-        <div class="hw-any-grid">
-          <div class="hw-any-panel">
-            <div class="hw-any-cards" id="hw-any-cards">
-              <div class="hw-acard"><b style="--dot:#f0a07f" translate="no">Claude Code</b><span>Your Claude Pro, Max, Team plan or API key</span></div>
-              <div class="hw-acard"><b style="--dot:#2dd4bf" translate="no">Codex</b><span>Your ChatGPT Plus, Pro plan or API key</span></div>
-              <div class="hw-acard"><b style="--dot:#60a5fa" translate="no">Gemini CLI &amp; Antigravity</b><span>Google AI CLI &amp; agentic harness</span></div>
-              <div class="hw-acard"><b style="--dot:#818cf8" translate="no">Grok Build</b><span>xAI coding agent · low to xhigh effort</span></div>
-              <div class="hw-acard"><b style="--dot:#6fd39a" translate="no">OpenCode &amp; Qwen Code</b><span>Installed &amp; updated automatically</span></div>
-              <div class="hw-acard"><b style="--dot:#5eead4" translate="no">Kimi CLI &amp; Auggie</b><span>Ready out of the box plus any ACP agent</span></div>
-            </div>
-            <div class="hw-any-foot" id="hw-any-foot">
-              <span>Auto-installed &amp; updated</span>
-              <span>Multiple accounts per provider</span>
-              <span>Switches account at a usage limit</span>
-            </div>
-          </div>
-          <div class="hw-any-shot">
-            <div class="hw-win">
-              <img id="hw-any-img" src="img/models-picker.webp" data-picker="/img/models-picker.webp" data-settings="/img/models-settings.webp" width="1520" height="914" loading="lazy" alt="Hydor's session switcher: Claude Code, Codex, and Custom with OpenRouter, Ollama and vLLM" />
-            </div>
-            <div class="hw-any-cap">
-              <b id="hw-any-title">Session switcher</b>
-              <span id="hw-any-desc">Swap agent or model mid-conversation without losing memory</span>
-            </div>
-          </div>
-        </div>
-        <div class="hw-roster" translate="no">
-          <span><i style="--dot:#f0a07f"></i>Claude Code</span>
-          <span><i style="--dot:#2dd4bf"></i>Codex</span>
-          <span><i style="--dot:#60a5fa"></i>Gemini CLI</span>
-          <span><i style="--dot:#38bdf8"></i>Antigravity CLI</span>
-          <span><i style="--dot:#818cf8"></i>Grok Build</span>
-          <span><i style="--dot:#6fd39a"></i>OpenCode</span>
-          <span><i style="--dot:#a78bfa"></i>Qwen Code</span>
-          <span><i style="--dot:#5eead4"></i>Kimi CLI</span>
-          <span><i style="--dot:#fbbf24"></i>Auggie</span>
-          <span><i style="--dot:#93c5fd"></i>OpenRouter</span>
-          <span><i style="--dot:#ece9e4"></i>Ollama</span>
-          <span><i style="--dot:#38bdf8"></i>vLLM</span>
-          <span><i style="--dot:#7dd3fc"></i>llama.cpp</span>
-          <span><i style="--dot:#fcd34d"></i>Hugging Face</span>
-          <span><i style="--dot:#c084fc"></i>Any ACP / OpenAI API</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- Attack Problems -->
-    <div class="hw-blk hw-ctr hw-attack-head">
-      <p class="hw-eb">Attack problems</p>
-      <h2 class="hw-display">One agent, <span class="hw-hl">or a swarm.</span></h2>
-    </div>
-
-    <!-- Goals -->
-    <section class="hw-row hw-row-noborder" id="goals">
-      <div class="hw-tx">
-        <p class="hw-eb">One agent, with a goal</p>
-        <h2>It does not stop when it says it is done.<br /><span class="hw-hl">It stops when it is.</span></h2>
-        <p>Agree how to check the goal: your tests, a number to reach, a reviewer, or your own yes. The agent works round after round, and after each one the app runs the checks itself.</p>
-        <ul>
-          <li>A round that breaks something is undone, in a separate copy of your code</li>
-          <li>Stops at the limits you set: rounds, money and time</li>
-        </ul>
-        <a class="hw-more" href="/blog/goals-and-swarms">How goals and swarms work</a>
-      </div>
-      <div class="hw-vis">
-        <div class="hw-win">
-          <img src="img/app-goals.webp" width="1600" height="1000" loading="lazy" alt="A goal running in rounds with automatic checks" />
-        </div>
-        <div class="hw-float hw-gw" aria-hidden="true">
-          <header>Goal: checkout tests pass<span>3 rounds</span></header>
-          <div class="r g1"><span>Round 1 · 198 of 212</span><b class="ok">kept</b></div>
-          <div class="r g2"><span>Round 2 · broke 3 tests</span><b class="no">undone</b></div>
-          <div class="r g3"><span>Round 3 · 212 of 212</span><b class="ok">kept</b></div>
-          <div class="r g4"><span>Checks hold</span><b class="ok">done ✓</b></div>
-          <div class="barr"><u></u></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Swarms -->
-    <section class="hw-row alt" id="swarms">
-      <div class="hw-tx">
-        <p class="hw-eb">A swarm</p>
-        <h2>One hard problem.<br /><span class="hw-hl">Many agents, one checked answer.</span></h2>
-        <p>A lead agent splits the problem into different angles, with a member on each. They share what they try on a board, and the lead has the answer checked before you see it.</p>
-        <ul>
-          <li>Follow every member on the board, and stop them all at once</li>
-          <li>With a goal, each round is the whole swarm's work, judged by the app's checks</li>
-          <li>Or a campaign: one big change made in parts</li>
-        </ul>
-        <a class="hw-more" href="/blog/goals-and-swarms">Why many agents need an external judge</a>
-      </div>
-      <div class="hw-vis">
-        <div class="hw-win">
-          <img src="img/app-swarm.webp" width="1600" height="1000" loading="lazy" alt="A swarm's shared board with parallel agents" />
-        </div>
-        <div class="hw-float hw-swbox" aria-hidden="true">
-          <svg class="hw-sw" viewBox="0 0 330 170">
-            <g stroke="#7dd3fc"><path class="bed" d="M38 85C80 85 80 22 130 22S270 85 292 85"/><path d="M38 85C80 85 80 22 130 22S270 85 292 85"/></g>
-            <g stroke="#2dd4bf"><path class="bed" d="M38 85C80 85 80 64 130 64S270 85 292 85"/><path d="M38 85C80 85 80 64 130 64S270 85 292 85"/></g>
-            <g stroke="#818cf8"><path class="bed" d="M38 85C80 85 80 106 130 106S270 85 292 85"/><path d="M38 85C80 85 80 106 130 106S270 85 292 85"/></g>
-            <g stroke="#60a5fa"><path class="bed" d="M38 85C80 85 80 148 130 148S270 85 292 85"/><path d="M38 85C80 85 80 148 130 148S270 85 292 85"/></g>
-            <circle cx="30" cy="85" r="13" fill="#38bdf8"/><text x="30" y="118" text-anchor="middle">lead</text>
-            <g fill="#06141d" stroke="#38bdf8"><rect x="112" y="11" width="112" height="22" rx="11"/><rect x="112" y="53" width="112" height="22" rx="11"/><rect x="112" y="95" width="112" height="22" rx="11"/><rect x="112" y="137" width="112" height="22" rx="11"/></g>
-            <text x="168" y="26" text-anchor="middle">read the logs</text>
-            <text x="168" y="68" text-anchor="middle">reproduce it</text>
-            <text x="168" y="110" text-anchor="middle">bisect changes</text>
-            <text x="168" y="152" text-anchor="middle">check the driver</text>
-            <circle cx="300" cy="85" r="13" fill="#2dd4bf"/><text x="300" y="89" text-anchor="middle" style="fill:#04202c">✓</text><text x="300" y="118" text-anchor="middle">checked</text>
-          </svg>
-        </div>
-      </div>
-    </section>
-
-    <!-- Automated Research -->
-    <section class="hw-row" id="research">
-      <div class="hw-tx">
-        <p class="hw-eb">Automated research</p>
-        <h2>Ask at night.<br /><span class="hw-hl">Read the report in the morning.</span></h2>
-        <p>Agents search and read in rounds and end with a report where every claim has its source. For experiments, they queue runs for a free GPU or the night and keep each with its code, settings and results.</p>
-        <ul>
-          <li>Findings keep what was tried and what came of it, dead ends included</li>
-          <li>"Try to break it" has another agent test a gain before you count it</li>
-        </ul>
-        <a class="hw-more" href="/blog/research-with-agents">Automated research with AI agents</a>
-      </div>
-      <div class="hw-vis">
-        <div class="hw-win">
-          <img src="img/app-research.webp" width="1600" height="1000" loading="lazy" alt="An automated research report with cited sources" />
-        </div>
-      </div>
-    </section>
-
-    <!-- Where the work lands -->
-    <section class="hw-blk hw-ctr" id="workspace">
-      <p class="hw-eb">Where the work lands</p>
-      <h2>Answers you can use,<br /><span class="hw-hl">files you can edit.</span></h2>
-
-      <div class="hw-bento">
-        <!-- Liquid UIs -->
-        <article class="hw-tile s6 h" id="liquid">
-          <div>
-            <p class="hw-eb">Liquid UIs</p>
-            <h3>Answers that <span class="hw-hl">take the shape of the question.</span></h3>
-            <p>Prices come back as a chart, places as a map, options as a comparison, a trip as a plan. 232 interactive kinds, pinned to boards that stay current.</p>
-            <a class="hw-more" href="/blog/dynamic-uis">Answers you can use, not just read</a>
-          </div>
-          <div class="hw-lq">
-            <div class="hw-ask" aria-live="polite"><span id="hw-lqq">How did prices move this year?</span><u aria-hidden="true"></u></div>
-            <div class="hw-lqs" id="hw-lqs">
-              <canvas id="hw-lq-canvas" aria-hidden="true"></canvas>
-              <div class="hw-lo on" data-lo="0">
-                <span class="tag" style="left:21%;top:11%">up 61% since January</span>
-                <span class="val" style="left:13%;top:50%">$38</span><span class="val" style="left:27.8%;top:35%">$44</span><span class="val" style="left:42.6%;top:43%">$41</span><span class="val" style="left:57.4%;top:23%">$52</span><span class="val" style="left:72.2%;top:31%">$49</span><span class="val" style="left:87%;top:10%">$61</span>
-                <span class="dim" style="left:13%;top:93%">Jan</span><span class="dim" style="left:27.8%;top:93%">Mar</span><span class="dim" style="left:42.6%;top:93%">May</span><span class="dim" style="left:57.4%;top:93%">Jul</span><span class="dim" style="left:72.2%;top:93%">Sep</span><span class="dim" style="left:87%;top:93%">Nov</span>
-              </div>
-              <div class="hw-lo" data-lo="1">
-                <span class="rw" style="top:24%">Café Lume<small>4 min · quiet</small></span>
-                <span class="rw" style="top:49%">Nook<small>6 min · sockets</small></span>
-                <span class="rw" style="top:74%">Slow Bar<small>9 min · garden</small></span>
-                <span style="left:52%;top:72%">You</span><span style="left:60%;top:29%">1</span><span style="left:73%;top:56%">2</span><span style="left:86%;top:28%">3</span><span style="left:91%;top:74%">4</span>
-              </div>
-              <div class="hw-lo" data-lo="2">
-                <span style="left:19%;top:52%">Pro 14<small>11 h battery</small><small>1.6 kg</small><small>$1,499</small></span>
-                <span style="left:50%;top:48%"><b class="pick">Best pick</b><br />Air 13<small>18 h battery</small><small>1.2 kg</small><small>$1,299</small></span>
-                <span style="left:81%;top:52%">Slim 15<small>9 h battery</small><small>1.8 kg</small><small>$999</small></span>
-              </div>
-              <div class="hw-lo" data-lo="3">
-                <span style="left:19%;top:20%">1</span><span style="left:50%;top:20%">2</span><span style="left:81%;top:20%">3</span>
-                <span style="left:19%;top:62%">Friday<small>Alfama</small><small>Tram 28</small><small>☀ 24°</small></span>
-                <span style="left:50%;top:62%">Saturday<small>Belém</small><small>Tower, 10:00</small><small>⛅ 22°</small></span>
-                <span style="left:81%;top:62%">Sunday<small>Sintra</small><small>Train, 9:10</small><small>☀ 25°</small></span>
-              </div>
-            </div>
-            <div class="hw-lqk" id="hw-lqk">
-              <button class="on" type="button" data-k="0">Chart</button>
-              <button type="button" data-k="1">Map</button>
-              <button type="button" data-k="2">Comparison</button>
-              <button type="button" data-k="3">Plan</button>
-              <small>and 228 more · click to reshape</small>
-            </div>
-          </div>
-        </article>
-
-        <!-- Made here, edited here: real editor screenshots -->
-        <article class="hw-tile s6" id="editors">
-          <div class="hw-ed-head">
-            <div>
-              <p class="hw-eb">Made here, edited here</p>
-              <h3>The agent makes it. <span class="hw-hl">You edit it in the same app.</span></h3>
-              <p>Full built-in editors for slides, video, pictures, sound, documents and code — plus spreadsheets, diagrams, LaTeX and notebooks. Export to PDF, Word, PowerPoint or Excel.</p>
-            </div>
-            <div class="hw-ed-tabs" id="hw-ed-tabs" role="tablist" aria-label="Built-in file editors">
-              <button class="on" type="button" role="tab" aria-selected="true" data-ed="0">Slides</button>
-              <button type="button" role="tab" aria-selected="false" data-ed="1">Video</button>
-              <button type="button" role="tab" aria-selected="false" data-ed="2">Pictures</button>
-              <button type="button" role="tab" aria-selected="false" data-ed="3">Sound</button>
-              <button type="button" role="tab" aria-selected="false" data-ed="4">Documents</button>
-              <button type="button" role="tab" aria-selected="false" data-ed="5">Code &amp; Git</button>
-            </div>
-          </div>
-          <div class="hw-ed-stage">
-            <div class="hw-ed-main">
-              <div class="hw-win">
-                <img id="hw-ed-img" src="img/library-slides.webp" width="1600" height="1000" loading="lazy" alt="Slides editor in Hydor" />
-                <div class="hw-ed-bar">
-                  <b id="hw-ed-title">Slides editor</b>
-                  <span id="hw-ed-desc">Slide-by-slide layout, themes, animations, speaker notes, present mode and PowerPoint/PDF export</span>
-                </div>
-              </div>
-            </div>
-            <div class="hw-ed-thumbs" id="hw-ed-thumbs">
-              <button class="hw-ed-th on" type="button" data-ed="0"><img src="img/library-slides.webp" width="1600" height="1000" loading="lazy" alt="Slides editor" /><span>Slides</span></button>
-              <button class="hw-ed-th" type="button" data-ed="1"><img src="img/editor-video.webp" width="1600" height="1000" loading="lazy" alt="Video editor" /><span>Video</span></button>
-              <button class="hw-ed-th" type="button" data-ed="2"><img src="img/editor-picture.webp" width="1600" height="1000" loading="lazy" alt="Picture editor" /><span>Pictures</span></button>
-              <button class="hw-ed-th" type="button" data-ed="3"><img src="img/editor-sound.webp" width="1600" height="777" loading="lazy" alt="Sound editor" /><span>Sound</span></button>
-              <button class="hw-ed-th" type="button" data-ed="4"><img src="img/editor-doc.webp" width="1600" height="857" loading="lazy" alt="Document editor" /><span>Documents</span></button>
-              <button class="hw-ed-th" type="button" data-ed="5"><img src="img/editor-git.webp" width="1600" height="1046" loading="lazy" alt="Code and Git editor" /><span>Code &amp; Git</span></button>
-            </div>
-            <p class="hw-ed-more"><b>Also built in:</b> Spreadsheets · Diagrams · LaTeX · Jupyter notebooks · Web apps · Project files · Export to PDF, Word, PowerPoint &amp; Excel</p>
-          </div>
-        </article>
-
-        <!-- Unattended + Live boards -->
-        <article class="hw-tile s3 h" id="mobile">
-          <div>
-            <p class="hw-eb">Unattended</p>
-            <h3>It keeps going <span class="hw-hl">when you leave.</span></h3>
-            <p>Scheduled tasks, price and page watchers. At a usage limit the session moves to your other account. Approve from your phone.</p>
-          </div>
-          <img class="hw-phoneimg" src="img/app-phone.webp" width="780" height="1688" loading="lazy" alt="Hydor running on a phone" />
-        </article>
-
-        <article class="hw-tile s3">
-          <div>
-            <p class="hw-eb">Live boards</p>
-            <h3>Pin answers that <span class="hw-hl">stay up to date.</span></h3>
-            <p>Collect charts, weather, trackers and experiment metrics on one board that refreshes on a schedule.</p>
-          </div>
-          <div class="hw-win">
-            <img src="img/app-boards.webp" width="1600" height="1000" loading="lazy" alt="Live boards in Hydor with auto-refreshing cards" />
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <!-- The Tour -->
-    <section class="hw-blk hw-ctr" id="tour">
-      <p class="hw-eb">The tour</p>
-      <button class="hw-vid" type="button" data-tour aria-label="Watch the tour">
-        <img src="img/app-start.webp" width="1600" height="1000" loading="lazy" alt="Watch a short tour of Hydor" />
-        <span class="hw-vcover"><b>▶</b><span>Watch the tour · 1:25</span></span>
+      <canvas id="hw-cw" aria-hidden="true"></canvas>
+      <button type="button" class="flow-play" aria-pressed="false" aria-controls="hw-stage" hidden>
+        <span class="flow-play-icon" aria-hidden="true"></span><span data-flow-start>Play memory flow</span><span data-flow-stop hidden>Pause memory flow</span>
       </button>
-    </section>
-
-    <!-- From the blog -->
-    <section class="hw-blk hw-ctr" id="blog">
-      <p class="hw-eb">From the blog</p>
-      <div class="hw-posts">
-        <a href="/blog/meet-hydor">Meet Hydor</a>
-        <a href="/blog/how-hydor-remembers">How Hydor remembers</a>
-        <a href="/blog/goals-and-swarms">Goals and swarms</a>
-        <a href="/blog/research-with-agents">Automated research with AI agents</a>
-        <a href="/blog/dynamic-uis">Answers you can use, not just read</a>
-        <a href="/blog/on-device-word-suggestions">Word suggestions on your device</a>
-      </div>
-    </section>
-
-    <!-- Downloads -->
-    <section class="hw-blk hw-ctr hw-last" id="download">
-      <h2 class="hw-display">Your memory. <span class="hw-hl">Any model.</span></h2>
-      <div class="hw-dls">
-        <article class="hw-dl" id="get-mac">
-          <h3>Mac</h3>
-          <div class="hw-dl-btns">
-            <a class="hw-cta" href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-arm64-mac.dmg" data-mac="arm">Apple silicon</a>
-            <a class="hw-cta o" href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-x64-mac.dmg" data-mac="x64">Intel</a>
-          </div>
-          <p class="hw-dl-sub">macOS 12 or newer · updates itself</p>
-        </article>
-        <article class="hw-dl" id="get-windows">
-          <h3>Windows</h3>
-          <div class="hw-dl-btns">
-            <a class="hw-cta" href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-x64-win.exe" data-win>Download .exe</a>
-          </div>
-          <p class="hw-dl-sub">Windows 10 or 11 · with <a href="https://git-scm.com/download/win">Git for Windows</a></p>
-        </article>
-        <article class="hw-dl" id="get-linux">
-          <h3>Linux</h3>
-          <div class="hw-dl-btns">
-            <a class="hw-cta" href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-x64-linux.deb" data-linux="deb">.deb</a>
-            <a class="hw-cta o" href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-x64-linux.AppImage" data-linux="appimage">AppImage</a>
-          </div>
-          <p class="hw-dl-sub" data-linux-note>x64 · ARM: <a href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-arm64-linux.deb">.deb</a> · <a href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-arm64-linux.AppImage">AppImage</a></p>
-        </article>
-        <article class="hw-dl" id="get-docker" data-copy-wrap>
-          <div class="hw-dl-top">
-            <h3>Docker</h3>
-            <button class="copy" type="button" data-copy aria-label="Copy the Docker commands"><svg class="ic"><use href="#i-copy" /></svg><span>Copy</span></button>
-          </div>
-          <pre class="hw-cmd"><code>docker run -d --name hydor \
+    </figure>
+    </section><section aria-labelledby="memory-title" class="memory-chapter" id="handoff">
+<div class="page-width">
+<header class="memory-head">
+<h2 id="memory-title">Try shared memory</h2>
+<div aria-label="Choose a memory example" class="memory-choices" role="group">
+<button aria-controls="memory-handoff" aria-pressed="true" data-memory-case="coding" type="button">Coding</button>
+<button aria-controls="memory-handoff" aria-pressed="false" data-memory-case="research" type="button">Research</button>
+<button aria-controls="memory-handoff" aria-pressed="false" data-memory-case="writing" type="button">Writing</button>
+<button aria-controls="memory-handoff" aria-pressed="false" data-memory-case="travel" type="button">Travel</button>
+</div>
+</header>
+<div class="memory-handoff" id="memory-handoff">
+<div class="origin-note">
+<div class="note-origin"><span aria-hidden="true" class="provider-dot"></span><span>Saved with <strong data-memory-from="">Gemini CLI</strong></span></div>
+<blockquote data-memory-rule="">“Guests can save books without an account.”</blockquote>
+<div class="note-project"><span aria-hidden="true">▤</span> Project memory <span aria-hidden="true">/</span> <b data-memory-project="">Reading list</b></div>
+</div>
+<div aria-hidden="true" class="memory-crossing"><span>→</span></div>
+<div class="destination-note">
+<div class="note-destination">
+<label for="memory-agent">New session with</label>
+<select id="memory-agent"><option selected="">Codex</option><option>Claude Code</option></select>
+</div>
+<p class="note-request" data-memory-ask="">“Add a save button to the reading list.”</p>
+<div aria-label="Example result" class="memory-output">
+<div data-proof="coding"><div class="bookmark-demo"><span aria-hidden="true" class="book-cover">The<br/>Secret<br/>Garden</span><div><small>Guest reading list</small><strong>The Secret Garden</strong><span aria-live="polite" data-save-label="">Save on this device</span></div><button aria-label="Save The Secret Garden" aria-pressed="false" data-bookmark="" type="button"><span aria-hidden="true">♡</span></button></div></div>
+<div data-proof="research" hidden=""><table class="memory-study"><caption>Correct answers out of 50 · sample results</caption><thead><tr><th>Questions</th><th>Old search</th><th>New search</th></tr></thead><tbody><tr><th>Short</th><td>28</td><td><b>36</b></td></tr><tr><th>Longer</th><td>42</td><td>42</td></tr></tbody></table></div>
+<div data-proof="writing" hidden=""><div class="note-letter"><strong>Subject <span>Friday’s school picnic</span></strong><p>Please return your permission slip by Thursday. We’ll see you at the picnic on Friday!</p><b>Ms. Rivera</b></div></div>
+<div data-proof="travel" hidden=""><ol aria-label="Lisbon day plan" class="note-itinerary"><li><time>12:30</time>Lunch in Alfama</li><li><time>14:00</time>Browse a bookshop</li><li><time>16:00</time>Walk by the river</li></ol></div>
+</div>
+<span aria-live="polite" class="visually-hidden" data-memory-announcement=""></span>
+</div>
+</div>
+<div class="memory-foot"><p>You can read, edit and undo saved notes in Hydor.</p><span class="tour-control-group"><a href="https://hydor.app/blog/how-hydor-remembers" rel="noopener" target="_blank">How memory works ↗</a></span></div>
+</div>
+</section><section aria-labelledby="work-title" class="workflow-chapter" id="workflows">
+<span id="goals"></span><span id="swarms"></span>
+<div class="page-width">
+<header class="workflow-heading"><h2 id="work-title">What do you use AI for?</h2><a href="#answers">Explore Liquid UIs <span aria-hidden="true">↘</span></a></header>
+<div aria-label="Choose a workflow" class="workflow-categories" role="tablist">
+<button aria-controls="work-examples" aria-selected="true" data-cat="code" id="work-tab-code" role="tab" type="button">Coding</button>
+<button aria-controls="work-examples" aria-selected="false" data-cat="research" id="work-tab-research" role="tab" tabindex="-1" type="button">Research</button>
+<button aria-controls="work-examples" aria-selected="false" data-cat="docs" id="work-tab-docs" role="tab" tabindex="-1" type="button">Documents</button>
+<button aria-controls="work-examples" aria-selected="false" data-cat="media" id="work-tab-media" role="tab" tabindex="-1" type="button">Media</button>
+</div>
+<div aria-labelledby="work-tab-code" id="work-examples" role="tabpanel">
+<div aria-label="Choose an example" class="work-selector" role="group"><button aria-pressed="true" data-scene="editor" type="button">Git changes</button><button aria-pressed="false" data-scene="tests" type="button">Test run</button><button aria-pressed="false" data-scene="goals" type="button">Goals</button><button aria-pressed="false" data-scene="swarms" type="button">Swarms</button></div>
+<div id="work-slot"><div aria-label="Interactive Hydor example" class="product-surface" id="work-product" role="group"></div></div>
+</div>
+<div class="work-actions"><a href="https://hydor.app/docs/files-git#see-your-repositories-on-the-git-page" id="work-guide" rel="noopener" target="_blank">Git guide ↗</a><div><button id="work-source" type="button">App screenshot</button><button aria-haspopup="dialog" id="work-enlarge" type="button">Full screen <span aria-hidden="true">⛶</span></button><button aria-label="Pause demo · Workflows" data-label="Workflows" data-tour-control="work" type="button">Pause demo</button></div></div>
+</div>
+<dialog aria-labelledby="expanded-title" class="expanded-product" id="work-expanded"><header><strong id="expanded-title">Git changes</strong><button id="work-close" type="button">Close</button></header><div class="expanded-content"><div class="product-surface" id="work-native-product" data-work-native></div></div></dialog>
+</section><section aria-labelledby="liquid-title" class="liquid-chapter liquid-showcase" id="answers">
+<div class="page-width">
+<header class="liquid-header">
+<div><h2 id="liquid-title">Liquid UIs</h2><p>Step through code, change the weights in a comparison or scale a recipe inside a reply.</p></div>
+<a href="#feature-boards">Keep a reply on a board <span aria-hidden="true">↘</span></a>
+</header>
+<div class="liquid-gallery">
+<div class="liquid-motion"><div class="hw-lq">
+<div aria-live="polite" class="hw-ask"><span id="hw-lqq">How did prices move this year?</span><u aria-hidden="true"></u></div>
+<div class="hw-lqs" id="hw-lqs">
+<canvas aria-hidden="true" id="hw-lq-canvas"></canvas>
+<div class="hw-lo on" data-lo="0">
+<span class="tag" style="left:21%;top:11%">up 61% since January</span>
+<span class="val" style="left:13%;top:50%">$38</span><span class="val" style="left:27.8%;top:35%">$44</span><span class="val" style="left:42.6%;top:43%">$41</span><span class="val" style="left:57.4%;top:23%">$52</span><span class="val" style="left:72.2%;top:31%">$49</span><span class="val" style="left:87%;top:10%">$61</span>
+<span class="dim" style="left:13%;top:93%">Jan</span><span class="dim" style="left:27.8%;top:93%">Mar</span><span class="dim" style="left:42.6%;top:93%">May</span><span class="dim" style="left:57.4%;top:93%">Jul</span><span class="dim" style="left:72.2%;top:93%">Sep</span><span class="dim" style="left:87%;top:93%">Nov</span>
+</div>
+<div class="hw-lo" data-lo="1">
+<span class="rw" style="top:24%">Café Lume<small>4 min · quiet</small></span>
+<span class="rw" style="top:49%">Nook<small>6 min · sockets</small></span>
+<span class="rw" style="top:74%">Slow Bar<small>9 min · garden</small></span>
+<span style="left:52%;top:72%">You</span><span style="left:60%;top:29%">1</span><span style="left:73%;top:56%">2</span><span style="left:86%;top:28%">3</span><span style="left:91%;top:74%">4</span>
+</div>
+<div class="hw-lo" data-lo="2">
+<span style="left:19%;top:52%">Pro 14<small>11 h battery</small><small>1.6 kg</small><small>$1,499</small></span>
+<span style="left:50%;top:48%"><b class="pick">Best pick</b><br/>Air 13<small>18 h battery</small><small>1.2 kg</small><small>$1,299</small></span>
+<span style="left:81%;top:52%">Slim 15<small>9 h battery</small><small>1.8 kg</small><small>$999</small></span>
+</div>
+<div class="hw-lo" data-lo="3">
+<span style="left:19%;top:20%">1</span><span style="left:50%;top:20%">2</span><span style="left:81%;top:20%">3</span>
+<span style="left:19%;top:62%">Friday<small>Alfama</small><small>Tram 28</small><small>☀ 24°</small></span>
+<span style="left:50%;top:62%">Saturday<small>Belém</small><small>Tower, 10:00</small><small>⛅ 22°</small></span>
+<span style="left:81%;top:62%">Sunday<small>Sintra</small><small>Train, 9:10</small><small>☀ 25°</small></span>
+</div>
+</div>
+<div aria-label="Reshape the answer" class="hw-lqk" id="hw-lqk" role="group">
+<button class="on" data-k="0" type="button">Chart</button>
+<button data-k="1" type="button">Map</button>
+<button data-k="2" type="button">Comparison</button>
+<button data-k="3" type="button">Plan</button>
+</div>
+</div></div>
+<div class="liquid-example">
+<div class="live-example-top">
+<label for="answer-example">Try a live reply</label>
+<select id="answer-example">
+<option selected="" value="chart">Chart</option><option value="trace">Code trace</option>
+<option value="decision-matrix">Decision matrix</option><option value="comparison">Comparison</option>
+<option value="recipe">Recipe</option><option value="practice">Practice</option>
+</select>
+</div>
+<div aria-label="Interactive Hydor answer" id="native-cards"></div>
+</div>
+</div>
+</div>
+</section><section aria-labelledby="ht-team-title" class="ht-chapter" id="collaboration">
+<div class="page-width">
+<header class="ht-intro">
+<div>
+<p class="ht-kicker">Collaboration</p>
+<h2 id="ht-team-title">Write together.<br/><span>Revise in place.</span></h2>
+</div>
+<p class="ht-deck">Edit the same document with a teammate. Anchor a comment to a passage and ask an agent to revise it.</p>
+</header>
+<div aria-label="Collaborative document editor" class="product-surface" id="team-product"></div>
+<nav aria-label="Collaboration guide" class="ht-links">
+<a href="https://hydor.app/docs/library#edit-together-live" rel="noopener" target="_blank">Edit together <span aria-hidden="true">↗</span></a>
+<a href="https://hydor.app/docs/projects#share-a-project-with-people" rel="noopener" target="_blank">Share a project <span aria-hidden="true">↗</span></a>
+</nav>
+</div>
+</section><section aria-labelledby="ht-companion-title" class="ht-chapter ht-companion" id="feature-boards">
+<div class="page-width">
+<header class="ht-intro">
+<h2 id="ht-companion-title">Read with agents.<br/> <span>Keep their answers.</span></h2>
+</header>
+<div class="ht-features">
+<article class="ht-feature" id="feature-browser">
+<header>
+<h3 class="ht-kicker">Browser</h3>
+<p>Ask beside the page, or switch to Do and give an agent its own tab.</p>
+</header>
+<div class="ht-feature-demo">
+<button aria-haspopup="dialog" aria-label="Enlarge Browser screenshot" class="ht-shot ht-browser-shot" data-ht-shot="browser" type="button">
+<img alt="Hydor Browser showing an e-bike review and the Ask button in the toolbar" data-ht-image="browser" height="1000" width="1600"/>
+<span aria-hidden="true" class="ht-enlarge">↗</span>
+</button>
+<div class="ht-feature-bar">
+<div aria-label="Browser mode" class="ht-choice ht-modes" role="group">
+<button aria-pressed="true" data-ht-mode="ask" type="button">Ask</button>
+<button aria-pressed="false" data-ht-mode="do" type="button">Do</button>
+</div>
+<p aria-live="polite" class="ht-mode-example" data-ht-mode-copy=""><strong>Which motor helps on steep climbs?</strong> “A mid-drive motor uses the bike’s gears to keep pulling at low speed.”</p>
+</div>
+</div>
+<div class="tour-guide-row"><a class="ht-guide" href="https://hydor.app/docs/web#ask-beside-the-page">Explore Browser <span aria-hidden="true">↗</span></a></div>
+</article>
+<article class="ht-feature">
+<header>
+<h3 class="ht-kicker">Boards</h3>
+<p>Pin charts and other answer cards to a board you can come back to.</p>
+</header>
+<div class="ht-feature-demo">
+<button aria-haspopup="dialog" aria-label="Enlarge Boards screenshot" class="ht-shot ht-board-shot" data-ht-shot="boards" type="button">
+<img alt="Hydor board with shop metrics, a daily sales chart, and a weather forecast" data-ht-image="boards" height="1000" width="1600"/>
+<span aria-hidden="true" class="ht-enlarge">↗</span>
+</button>
+<div class="ht-feature-bar ht-pin-bar">
+<p aria-live="polite" class="ht-mode-example" data-ht-pin-copy=""><strong>Stock watch</strong> 6 items are low in stock</p>
+<button class="ht-button ht-pin" data-ht-pin="" type="button">Pin to board</button>
+</div>
+<div class="tour-board-slot"><div aria-hidden="true" class="ht-pinned tour-board-empty"><span>The shop this week</span><strong>No answer pinned yet</strong></div><div class="ht-pinned" data-ht-pinned="" hidden=""><span>Pinned to The shop this week</span><strong>Stock watch · 6 low-stock items</strong></div></div>
+</div>
+<div class="tour-guide-row"><a class="ht-guide" href="https://hydor.app/docs/library#boards">Explore Boards <span aria-hidden="true">↗</span></a></div>
+</article>
+</div>
+</div>
+</section><section aria-labelledby="hc-blog-heading" class="hc-blog page-width"><div class="hc-section-head"><div><h2 id="hc-blog-heading">From the blog</h2></div><a href="https://hydor.app/blog/" rel="noopener" target="_blank">All stories ↗</a></div><div class="hc-stories"><a class="hc-story hc-lead-story" href="https://hydor.app/blog/how-hydor-remembers" rel="noopener" target="_blank"><img alt="" loading="lazy" src="/img/blog/how-hydor-remembers/cover.webp"/><span>How Hydor remembers</span><b aria-hidden="true">↗</b></a><a class="hc-story" href="https://hydor.app/blog/meet-hydor" rel="noopener" target="_blank"><img alt="" loading="lazy" src="/img/blog/meet-hydor/cover.webp"/><span>Meet Hydor</span><b aria-hidden="true">↗</b></a><a class="hc-story" href="https://hydor.app/blog/goals-and-swarms" rel="noopener" target="_blank"><img alt="" loading="lazy" src="/img/blog/goals-and-swarms/cover.webp"/><span>Goals and swarms</span><b aria-hidden="true">↗</b></a><a class="hc-story" href="https://hydor.app/blog/research-with-agents" rel="noopener" target="_blank"><img alt="" loading="lazy" src="/img/blog/research-with-agents/cover.webp"/><span>Automated research with AI agents</span><b aria-hidden="true">↗</b></a><a class="hc-story" href="https://hydor.app/blog/dynamic-uis" rel="noopener" target="_blank"><img alt="" loading="lazy" src="/img/blog/dynamic-uis/cover.webp"/><span>Answers you can use, not just read</span><b aria-hidden="true">↗</b></a><a class="hc-story" href="https://hydor.app/blog/on-device-word-suggestions" rel="noopener" target="_blank"><img alt="" loading="lazy" src="/img/blog/on-device-word-suggestions/cover.webp"/><span>Word suggestions on your device</span><b aria-hidden="true">↗</b></a></div></section><section class="hc-download" id="download"><div class="page-width hc-download-grid"><div class="hc-download-intro"><h2>Download Hydor</h2><p>Download Hydor for your computer, or run it with Docker.</p><div class="hc-download-meta">Free and open source</div></div><div class="hc-platforms"><h3>Choose your platform</h3><div aria-label="Platforms" class="hc-platform-tabs"><button aria-pressed="true" data-hc-platform="mac" type="button"><svg aria-hidden="true" class="hc-platform-icon" focusable="false" viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701" fill="currentColor"></path></svg><span>Mac</span></button><button aria-pressed="false" data-hc-platform="windows" type="button"><svg aria-hidden="true" class="hc-platform-icon" focusable="false" viewBox="0 0 24 24"><path d="M0,0H11.377V11.372H0ZM12.623,0H24V11.372H12.623ZM0,12.623H11.377V24H0Zm12.623,0H24V24H12.623" fill="currentColor"></path></svg><span>Windows</span></button><button aria-pressed="false" data-hc-platform="linux" type="button"><svg aria-hidden="true" class="hc-platform-icon" focusable="false" viewBox="0 0 24 24"><path d="M12.504 0c-.155 0-.315.008-.48.021-4.226.333-3.105 4.807-3.17 6.298-.076 1.092-.3 1.953-1.05 3.02-.885 1.051-2.127 2.75-2.716 4.521-.278.832-.41 1.684-.287 2.489a.424.424 0 00-.11.135c-.26.268-.45.6-.663.839-.199.199-.485.267-.797.4-.313.136-.658.269-.864.68-.09.189-.136.394-.132.602 0 .199.027.4.055.536.058.399.116.728.04.97-.249.68-.28 1.145-.106 1.484.174.334.535.47.94.601.81.2 1.91.135 2.774.6.926.466 1.866.67 2.616.47.526-.116.97-.464 1.208-.946.587-.003 1.23-.269 2.26-.334.699-.058 1.574.267 2.577.2.025.134.063.198.114.333l.003.003c.391.778 1.113 1.132 1.884 1.071.771-.06 1.592-.536 2.257-1.306.631-.765 1.683-1.084 2.378-1.503.348-.199.629-.469.649-.853.023-.4-.2-.811-.714-1.376v-.097l-.003-.003c-.17-.2-.25-.535-.338-.926-.085-.401-.182-.786-.492-1.046h-.003c-.059-.054-.123-.067-.188-.135a.357.357 0 00-.19-.064c.431-1.278.264-2.55-.173-3.694-.533-1.41-1.465-2.638-2.175-3.483-.796-1.005-1.576-1.957-1.56-3.368.026-2.152.236-6.133-3.544-6.139zm.529 3.405h.013c.213 0 .396.062.584.198.19.135.33.332.438.533.105.259.158.459.166.724 0-.02.006-.04.006-.06v.105a.086.086 0 01-.004-.021l-.004-.024a1.807 1.807 0 01-.15.706.953.953 0 01-.213.335.71.71 0 00-.088-.042c-.104-.045-.198-.064-.284-.133a1.312 1.312 0 00-.22-.066c.05-.06.146-.133.183-.198.053-.128.082-.264.088-.402v-.02a1.21 1.21 0 00-.061-.4c-.045-.134-.101-.2-.183-.333-.084-.066-.167-.132-.267-.132h-.016c-.093 0-.176.03-.262.132a.8.8 0 00-.205.334 1.18 1.18 0 00-.09.4v.019c.002.089.008.179.02.267-.193-.067-.438-.135-.607-.202a1.635 1.635 0 01-.018-.2v-.02a1.772 1.772 0 01.15-.768c.082-.22.232-.406.43-.533a.985.985 0 01.594-.2zm-2.962.059h.036c.142 0 .27.048.399.135.146.129.264.288.344.465.09.199.14.4.153.667v.004c.007.134.006.2-.002.266v.08c-.03.007-.056.018-.083.024-.152.055-.274.135-.393.2.012-.09.013-.18.003-.267v-.015c-.012-.133-.04-.2-.082-.333a.613.613 0 00-.166-.267.248.248 0 00-.183-.064h-.021c-.071.006-.13.04-.186.132a.552.552 0 00-.12.27.944.944 0 00-.023.33v.015c.012.135.037.2.08.334.046.134.098.2.166.268.01.009.02.018.034.024-.07.057-.117.07-.176.136a.304.304 0 01-.131.068 2.62 2.62 0 01-.275-.402 1.772 1.772 0 01-.155-.667 1.759 1.759 0 01.08-.668 1.43 1.43 0 01.283-.535c.128-.133.26-.2.418-.2zm1.37 1.706c.332 0 .733.065 1.216.399.293.2.523.269 1.052.468h.003c.255.136.405.266.478.399v-.131a.571.571 0 01.016.47c-.123.31-.516.643-1.063.842v.002c-.268.135-.501.333-.775.465-.276.135-.588.292-1.012.267a1.139 1.139 0 01-.448-.067 3.566 3.566 0 01-.322-.198c-.195-.135-.363-.332-.612-.465v-.005h-.005c-.4-.246-.616-.512-.686-.71-.07-.268-.005-.47.193-.6.224-.135.38-.271.483-.336.104-.074.143-.102.176-.131h.002v-.003c.169-.202.436-.47.839-.601.139-.036.294-.065.466-.065zm2.8 2.142c.358 1.417 1.196 3.475 1.735 4.473.286.534.855 1.659 1.102 3.024.156-.005.33.018.513.064.646-1.671-.546-3.467-1.089-3.966-.22-.2-.232-.335-.123-.335.59.534 1.365 1.572 1.646 2.757.13.535.16 1.104.021 1.67.067.028.135.06.205.067 1.032.534 1.413.938 1.23 1.537v-.043c-.06-.003-.12 0-.18 0h-.016c.151-.467-.182-.825-1.065-1.224-.915-.4-1.646-.336-1.77.465-.008.043-.013.066-.018.135-.068.023-.139.053-.209.064-.43.268-.662.669-.793 1.187-.13.533-.17 1.156-.205 1.869v.003c-.02.334-.17.838-.319 1.35-1.5 1.072-3.58 1.538-5.348.334a2.645 2.645 0 00-.402-.533 1.45 1.45 0 00-.275-.333c.182 0 .338-.03.465-.067a.615.615 0 00.314-.334c.108-.267 0-.697-.345-1.163-.345-.467-.931-.995-1.788-1.521-.63-.4-.986-.87-1.15-1.396-.165-.534-.143-1.085-.015-1.645.245-1.07.873-2.11 1.274-2.763.107-.065.037.135-.408.974-.396.751-1.14 2.497-.122 3.854a8.123 8.123 0 01.647-2.876c.564-1.278 1.743-3.504 1.836-5.268.048.036.217.135.289.202.218.133.38.333.59.465.21.201.477.335.876.335.039.003.075.006.11.006.412 0 .73-.134.997-.268.29-.134.52-.334.74-.4h.005c.467-.135.835-.402 1.044-.7zm2.185 8.958c.037.6.343 1.245.882 1.377.588.134 1.434-.333 1.791-.765l.211-.01c.315-.007.577.01.847.268l.003.003c.208.199.305.53.391.876.085.4.154.78.409 1.066.486.527.645.906.636 1.14l.003-.007v.018l-.003-.012c-.015.262-.185.396-.498.595-.63.401-1.746.712-2.457 1.57-.618.737-1.37 1.14-2.036 1.191-.664.053-1.237-.2-1.574-.898l-.005-.003c-.21-.4-.12-1.025.056-1.69.176-.668.428-1.344.463-1.897.037-.714.076-1.335.195-1.814.12-.465.308-.797.641-.984l.045-.022zm-10.814.049h.01c.053 0 .105.005.157.014.376.055.706.333 1.023.752l.91 1.664.003.003c.243.533.754 1.064 1.189 1.637.434.598.77 1.131.729 1.57v.006c-.057.744-.48 1.148-1.125 1.294-.645.135-1.52.002-2.395-.464-.968-.536-2.118-.469-2.857-.602-.369-.066-.61-.2-.723-.4-.11-.2-.113-.602.123-1.23v-.004l.002-.003c.117-.334.03-.752-.027-1.118-.055-.401-.083-.71.043-.94.16-.334.396-.4.69-.533.294-.135.64-.202.915-.47h.002v-.002c.256-.268.445-.601.668-.838.19-.201.38-.336.663-.336zm7.159-9.074c-.435.201-.945.535-1.488.535-.542 0-.97-.267-1.28-.466-.154-.134-.28-.268-.373-.335-.164-.134-.144-.333-.074-.333.109.016.129.134.199.2.096.066.215.2.36.333.292.2.68.467 1.167.467.485 0 1.053-.267 1.398-.466.195-.135.445-.334.648-.467.156-.136.149-.267.279-.267.128.016.034.134-.147.332a8.097 8.097 0 01-.69.468zm-1.082-1.583V5.64c-.006-.02.013-.042.029-.05.074-.043.18-.027.26.004.063 0 .16.067.15.135-.006.049-.085.066-.135.066-.055 0-.092-.043-.141-.068-.052-.018-.146-.008-.163-.065zm-.551 0c-.02.058-.113.049-.166.066-.047.025-.086.068-.14.068-.05 0-.13-.02-.136-.068-.01-.066.088-.133.15-.133.08-.031.184-.047.259-.005.019.009.036.03.03.05v.02h.003z" fill="currentColor"></path></svg><span>Linux</span></button><button aria-pressed="false" data-hc-platform="docker" type="button"><svg aria-hidden="true" class="hc-platform-icon" focusable="false" viewBox="0 0 24 24"><path d="M20.5 5A2.5 2.5 0 0 0 18 7.5 2.5 2.5 0 0 0 15.5 5H12v2a3 3 0 0 0 3 3h1.5v1.5H15A4.5 4.5 0 0 1 10.5 7V5H4a4 4 0 0 0-4 4v6a4 4 0 0 0 4 4h11a4 4 0 0 0 4-4v-5h2a3 3 0 0 0 3-3V5Z" fill="currentColor"></path></svg><span>Docker</span></button></div><div class="hc-panel" data-hc-panel="mac"><h4>Hydor for macOS</h4><p>macOS 12 or newer · updates itself</p><div class="hc-download-links"><a href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-arm64-mac.dmg">Apple silicon ↓</a><a href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-x64-mac.dmg">Intel ↓</a></div></div><div class="hc-panel" data-hc-panel="windows"><h4>Hydor for Windows</h4><p>Windows 10 or 11 · requires <a href="https://git-scm.com/download/win">Git for Windows</a></p><div class="hc-download-links"><a href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-x64-win.exe">Download .exe ↓</a></div></div><div class="hc-panel" data-hc-panel="linux"><h4>Hydor for Linux</h4><p>Choose the package for your architecture.</p><div class="hc-linux"><span>x64</span><a href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-x64-linux.deb">.deb ↓</a><a href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-x64-linux.AppImage">AppImage ↓</a><span>ARM64</span><a href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-arm64-linux.deb">.deb ↓</a><a href="https://github.com/algoprog/hydor/releases/latest/download/Hydor-arm64-linux.AppImage">AppImage ↓</a></div></div><div class="hc-panel" data-hc-panel="docker"><h4>Run with Docker</h4><p>Run locally with a persistent home volume.</p><pre aria-label="Docker install command" tabindex="0"><code>docker run -d --name hydor \
   -p 127.0.0.1:8790:8790 \
   -v hydor-home:/home/node \
-  algoprog/hydor</code></pre>
-        </article>
-      </div>
-      <p class="hw-fine hw-rel">
-        Latest release: <a href="https://github.com/algoprog/hydor/releases/latest">Hydor %VERSION%</a> · Open source (AGPL-3.0) · no telemetry · no account
-      </p>
-      <p class="hw-fine hw-links">
-        <a href="/docs/install">Install guide</a> · <a href="/docs/release-notes">Release notes</a> · <a href="/compare/">Comparisons</a>
-      </p>
-      <canvas id="hw-cf" aria-hidden="true"></canvas>
-    </section>
-  </main>
-
-  <footer class="footer">
-    <div class="wrap footer-in">
-      <div class="footer-brand">
-        <svg class="footer-omega" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-omega" /></svg>
-        <p>Own the memory of your agents.</p>
-      </div>
-      <nav class="footer-cols" aria-label="Footer">
-        <div>
-          <h4>Hydor</h4>
-          <a href="#memory">Memory</a>
-          <a href="#any-model">Models</a>
-          <a href="#download">Download</a>
-          <a href="/docs/release-notes">Release notes</a>
-          <a href="/blog/">Blog</a>
-          <a href="/docs/features">Everything it does</a>
-          <a href="/compare/">Compare</a>
-        </div>
-        <div>
-          <h4>Docs</h4>
-          <a href="/docs/">User guide</a>
-          <a href="/docs/install">Installation</a>
-          <a href="/docs/remote-access">Remote access</a>
-          <a href="/docs/how-it-works">How it works</a>
-        </div>
-        <div>
-          <h4>Project</h4>
-          <a href="https://github.com/algoprog/hydor">GitHub</a>
-          <a href="https://github.com/algoprog/hydor/issues">Issues</a>
-          <a href="https://hub.docker.com/r/algoprog/hydor">Docker Hub</a>
-          <a href="https://github.com/algoprog/hydor/blob/main/LICENSE">AGPL-3.0 License</a>
-        </div>
-      </nav>
-    </div>
-    <div class="wrap footer-base">
-      <p>Hydor is an independent project, not affiliated with or endorsed by Anthropic or OpenAI.</p>
-      <p>No cookies or trackers on this site.</p>
-    </div>
-  </footer>
-
-  <dialog class="tour" data-tour-dialog aria-label="A short tour of Hydor">
-    <button class="tour-close" type="button" aria-label="Close" data-tour-close><svg class="ic"><use href="#i-x" /></svg></button>
-    <video controls playsinline preload="none" poster="img/tour-poster.webp" data-tour-video>
-      <source src="media/hydor-tour.mp4" type="video/mp4" />
-    </video>
-  </dialog>
-</body>
-</html>
+  algoprog/hydor</code></pre></div><div class="hc-platform-foot"><a href="https://github.com/algoprog/hydor/releases/latest">Latest release ↗</a><a href="https://hydor.app/docs/install">Install guide ↗</a><a href="https://hydor.app/docs/release-notes">Release notes ↗</a><a href="https://hydor.app/compare/">Comparisons ↗</a></div></div></div></section></main><footer class="hc-footer page-width"><div class="hc-footer-grid"><div class="hc-footer-brand"><a aria-label="Hydor home" href="/"><svg aria-hidden="true" class="wordmark" fill="none" stroke-width="10" viewbox="-4 -1 530 102">
+<defs><clippath id="wm-clip-footer"><rect height="100" width="542" x="-10" y="0"></rect></clippath></defs>
+<g clip-path="url(#wm-clip-footer)">
+<path d="M5 0V100M61 0V100M5 50H61" stroke="currentColor"></path>
+<path d="M-1 -6L35 52L71 -6M35 52V100" stroke="currentColor" transform="translate(104 0)"></path>
+<path d="M5 0V100M5 5H30A39 45 0 0 1 30 95H5" stroke="currentColor" transform="translate(212 0)"></path>
+<path d="M4 95H24C24 80.6 3 65.3 3 47.3C3 23 23.2 5 48 5C72.8 5 93 23 93 47.3C93 65.3 72 80.6 72 95H92" stroke="#38bdf8" transform="translate(324 0)"></path>
+<path d="M5 100V5H34A25 20 0 0 1 34 50H5M30 50L66 106" stroke="currentColor" transform="translate(458 0)"></path>
+</g>
+</svg></a><p>All your AI agents.<br/>One memory.</p></div><nav aria-label="Footer" class="hc-footer-cols"><div><h3>Hydor</h3><a href="#handoff">Memory</a><a href="#any-model">Models</a><a href="#download">Download</a><a href="/docs/release-notes" rel="noopener" target="_blank">Release notes</a><a href="/blog/" rel="noopener" target="_blank">Blog</a><a href="/docs/features" rel="noopener" target="_blank">Everything it does</a><a href="/compare/" rel="noopener" target="_blank">Compare</a></div><div><h3>Docs</h3><a href="/docs/" rel="noopener" target="_blank">User guide</a><a href="/docs/install" rel="noopener" target="_blank">Installation</a><a href="/docs/remote-access" rel="noopener" target="_blank">Remote access</a><a href="/docs/how-it-works" rel="noopener" target="_blank">How it works</a></div><div><h3>Project</h3><a href="https://github.com/algoprog/hydor" rel="noopener" target="_blank">GitHub</a><a href="https://github.com/algoprog/hydor/issues" rel="noopener" target="_blank">Issues</a><a href="https://hub.docker.com/r/algoprog/hydor" rel="noopener" target="_blank">Docker Hub</a><a href="https://github.com/algoprog/hydor/blob/main/LICENSE" rel="noopener" target="_blank">AGPL-3.0 License</a></div></nav></div><div class="hc-footer-base"><span>Hydor is an independent project, not affiliated with or endorsed by Anthropic or OpenAI.</span><span>No cookies or trackers on this site.</span></div></footer><dialog aria-labelledby="product-image-title" class="hydor-image-dialog" id="product-image">
+<header><strong id="product-image-title"></strong><button data-close-image="" type="button">Close</button></header>
+<img alt=""/>
+</dialog>
+<dialog class="home-models" id="home-models" aria-labelledby="home-models-title">
+  <header><h2 id="home-models-title">Any agent, any model</h2><button type="button" data-close-models aria-label="Close">×</button></header>
+  <p>Run Claude Code, Codex, Gemini CLI, Antigravity CLI, Grok Build, OpenCode, Qwen Code, Kimi CLI, Auggie or any ACP agent.</p>
+  <p>Use Hydor’s own agent with OpenRouter, Ollama, vLLM, llama.cpp or Hugging Face. Switch agents and models mid-session while keeping your memory.</p>
+  <a href="/docs/sessions">Explore sessions and agents ↗</a>
+</dialog>
+<dialog class="home-models" id="home-tour" aria-labelledby="home-tour-title"><header><h2 id="home-tour-title">Watch the tour</h2><button type="button" data-close-tour aria-label="Close">×</button></header><video data-tour-video="" controls preload="none" playsinline style="width:100%;margin-top:20px"><source src="/media/hydor-tour.mp4" type="video/mp4"></video><p><a href="/media/hydor-tour.mp4">Open the tour film</a></p></dialog><script defer src="/home/hero-flow.js"></script><script defer src="/home/page.js"></script><script defer src="/home/navigation.js"></script><script defer src="/docs/search.js"></script><script defer src="/home/memory.js"></script><script defer src="/home/work-assets.js"></script><script defer src="/home/work-example-data.js"></script><script defer src="/home/work-renderer.js"></script><script defer src="/home/work-compact.js"></script><script defer src="/home/work.js"></script><script defer src="/home/liquid.js"></script><script defer src="/home/cards-renderer.js"></script><script defer src="/home/cards.js"></script><script defer src="/home/companion.js"></script><script defer src="/home/workflow-sizing.js"></script><script defer src="/home/tour-work.js"></script><script defer src="/home/tour-sequence.js"></script><script defer src="/home/tour-cursor.js"></script></body></html>

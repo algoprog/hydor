@@ -4,7 +4,7 @@ description: Hydorとは何か、Hydorのある一日、そして始め方をご
 date: 2026-10-30
 tags: 製品, 紹介
 cover: /img/blog/meet-hydor/cover.webp
-coverAlt: HydorのロゴのΩをかたどった透明な水の輝くアーチが、暗い鏡面の床に立ち、コーラル、ラベンダー、青、緑、琥珀色の細い光の流れがそこへ注ぎ込んでいます。
+coverAlt: 暗い水面の上に、透き通った水で形作られた Hydor の Ω。
 og: /img/blog/meet-hydor/og.jpg
 order: 5
 ---

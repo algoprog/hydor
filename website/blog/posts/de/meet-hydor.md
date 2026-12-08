@@ -4,7 +4,7 @@ description: Was Hydor ist, wie ein Tag damit aussieht und wie du loslegst: Clau
 date: 2026-10-30
 tags: Produkt, Einführung
 cover: /img/blog/meet-hydor/cover.webp
-coverAlt: Ein leuchtender Bogen aus klarem Wasser in Form des Ω aus Hydors Logo steht auf einem dunklen, spiegelnden Boden, während dünne Ströme aus korallenrotem, lavendelfarbenem, blauem, grünem und bernsteinfarbenem Licht hineinfließen.
+coverAlt: Das Hydor-Ω aus klarem Wasser über einem dunklen Becken.
 og: /img/blog/meet-hydor/og.jpg
 order: 5
 ---

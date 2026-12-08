@@ -16,6 +16,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'parse5';
+import { homeRuntimeKeys } from './home-i18n.mjs';
 import { detectScript, localHref, makeTranslator, parseHtml, serializeHtml, translateTree } from './i18n.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -147,7 +148,14 @@ if (process.argv.includes('--build') || !fs.existsSync(path.join(OUT, 'index.htm
     let canonical = null;
     let hasMenu = false;
     let htmlLang = null;
+    const homepageScripts = [];
+    let demoStrings;
     walk(doc, (n) => {
+      if (n.tagName === 'script') {
+        const src = attr(n, 'src')?.split('?')[0];
+        if (src?.startsWith('/home/')) homepageScripts.push(src);
+        if (attr(n, 'id') === 'hydor-home-i18n') demoStrings = JSON.parse(n.childNodes[0].value);
+      }
       if (n.tagName === 'html') htmlLang = attr(n, 'lang');
       if (n.tagName === 'details' && /\blang\b/.test(attr(n, 'class') ?? '')) hasMenu = true;
       if (n.tagName === 'link' && attr(n, 'rel') === 'canonical') canonical = attr(n, 'href');
@@ -176,6 +184,13 @@ if (process.argv.includes('--build') || !fs.existsSync(path.join(OUT, 'index.htm
     });
     ok(htmlLang === (LANG_TAGS[lang] ?? 'en'), `${f}: lang is ${htmlLang}`);
     ok(hasMenu, `${f}: no language menu`);
+    const localizedHome = lang !== 'en' && f === `${lang}/index.html`;
+    const localeScript = '/home/locale.js';
+    ok(homepageScripts.filter(src => src === localeScript).length === Number(localizedHome), `${f}: unexpected number of homepage translation scripts`);
+    if (localizedHome) {
+      ok(homepageScripts[0] === localeScript, `${f}: load translations before initializing the demos`);
+      ok(homeRuntimeKeys.every(key => typeof demoStrings?.[key] === 'string'), `${f}: missing runtime translation data`);
+    }
     const is404 = f.endsWith('404.html');
     if (!is404) {
       ok(canonical === `${SITE}${url}`, `${f}: canonical ${canonical}`);

@@ -1,12 +1,9 @@
 # hydor.app
 
-The website: one page that shows people what Hydor is and gets them to download it, in eight languages. Plain HTML,
-CSS and JavaScript with no framework, dark like the app's own dark theme, and nothing that tracks visitors.
+The public Hydor homepage, documentation and blog are published in eight languages. All demos run in the visitor’s browser.
 
-- `src/` is the site: `index.html` (the page), `style.css`, `main.js` (the water behind the hero, the scripted demo
-  and the small animations), `404.html`, `_headers` (security headers and caching on Cloudflare Pages),
-  `robots.txt`, `sitemap.xml`, the fonts (Inter and JetBrains Mono, under the SIL Open Font License, beside their
-  licence files) and the pictures in `img/`.
+- The homepage lives in `src/index.html` and `src/home/`. The hero shows the desktop app, and **Play memory flow** animates the connections. The workflow section plays its compact examples when visible, with full-screen views for a closer look. The memory, Liquid UI and collaboration examples respond to visitor input.
+- `cards.mjs` bundles the six Liquid UI cards from the app’s answer components and sample data. `chrome.html` provides the navigation and footer for the documentation and blog. `src/_headers` defines the security and cache headers for Cloudflare Pages.
 - `build.mjs` copies `src/` to `dist/website`, writes in the version people download (GitHub's latest release)
   with its date and the line that sums it up in `CHANGELOG.md`, makes every page in each language (below), hashes
   every inline script on every page for the Content-Security-Policy, writes `sitemap.xml` (with each page's
@@ -135,9 +132,7 @@ each with the home page, a 404 page (Cloudflare Pages shows the nearest `404.htm
 `/de/404.html`), the docs (`/de/docs/…`) and the blog (`/de/blog/…`). The pages are static.
 
 **What is translated.** The English HTML and JavaScript stay the source: write the site in English, as before.
-`node website/build.mjs --extract` reads the pages (`src/index.html`, `src/404.html`), the docs' chrome in
-`docs.mjs`, the blog's shared text and captions, and the texts in `src/main.js` and `search.ts`, and writes `i18n/strings.json`: `{ "English text": "English
-text" }`, about 375 texts and 3,800 words. A translation is `i18n/<lang>.json`, the same keys with the text in that
+`node website/build.mjs --extract` reads the pages (`src/index.html`, `src/404.html`), the shared chrome, the blog's text and captions, the demo strings in `home-i18n.mjs`, and the labels in `src/main.js` and `search.ts`. It writes the English keys to `i18n/strings.json`. A translation is `i18n/<lang>.json`, the same keys with the text in that
 language. The build uses what is there and shows English for any text without a translation, so it builds with any
 subset (it says how many texts each language has, and when `strings.json` is out of date).
 
