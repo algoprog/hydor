@@ -1505,7 +1505,10 @@ agents that speak ACP and take MCP servers.
   searches used, and opens the report once it is ready.
 - **Swarm** (Options → Swarm, or a running session's menu → Session settings → Swarm; **Campaign** is the same for one
   big change in parts, below): a lead agent splits a hard problem into different angles, starts a member for each,
-  and has the answer checked; members share a board. Like Deep research it takes effect from the next message, turning
+  and has the answer checked; members share a board. Each time it hears from them, the lead first looks for idle, stuck
+  or duplicated members, runs that are clearly losing (it stops them) and a promising result nobody builds on, and acts
+  without asking; it answers members' questions itself, and near the end of its time or budget it opens no new angles
+  and has the best result checked and finished. Like Deep research it takes effect from the next message, turning
   one on turns the other off, and neither is offered for a confidential session or one another session started. A swarm goes with a goal (each round is the whole swarm's work); a campaign does not.
   The first time someone picks Swarm, Campaign, Deep research, Arena or Goal (on the start page, in a scheduled task's
   options or in a session's dialog; a scheduled task has no Goal), a dialog says what it does, what it is worth it for and not, and what it costs;
