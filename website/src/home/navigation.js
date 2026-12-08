@@ -1,5 +1,10 @@
 /* Homepage navigation. The production docs search is provided by /docs/search.js. */
 (() => {
+  if (location.hostname === 'www.hydor.app') {
+    location.replace('https://hydor.app' + location.pathname + location.search + location.hash);
+    return;
+  }
+
   const header = document.querySelector('.hc-header');
   if (!header) return;
   const mobile = header.querySelector('#hc-mobile');
