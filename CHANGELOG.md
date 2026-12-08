@@ -3,6 +3,14 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.148.1 · 8 December 2026
+
+The wiki gives up less often on a source, and says more clearly when it does.
+
+- **Asked again before giving up.** When the helper model answers a wiki step without the structured answer it was asked for, it is asked once more before the source counts as failed.
+- **Errors name the step.** A failed source now says which step failed (its plan, the articles' new text, an area's hub, a split, a check against the code, an analysis) instead of always "a plan for the wiki".
+- **Fixed failures stop counting.** The line in a project's Memory, "The wiki could not learn from … sources lately", no longer counts a source that a later try read well.
+
 ## 0.148.0 · 8 December 2026
 
 Agents that work behind a proxy: environment variables for each account, a proxy for each endpoint, and one for the whole app.
