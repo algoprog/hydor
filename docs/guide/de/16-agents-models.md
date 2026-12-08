@@ -340,16 +340,16 @@ Die App öffnet eine Sitzung im Ordner, den du wählst, zeigt die Nachrichten un
 
 Agent-Programme werden oft aktualisiert, und ein Update kann etwas wegnehmen, worauf sich Hydor verlässt (vor dem Schreiben einer Datei nachfragen, ein Bild lesen, eine Sitzung wieder aufnehmen), oder etwas hinzufügen, das Hydor noch nicht nutzt. [Einstellungen → Agenten → Agenten prüfen](/settings?s=agentchecks) lässt jedes hier installierte Agent-Programm dieselben kurzen Prüfungen durchlaufen und markiert jede Stelle, an der eines von dem abweicht, was Hydor von ihm erwartet.
 
-Jedes Programm durchläuft diese Prüfungen in einer eigenen Scratch-Kopie von Hydor, in der keine deiner Sitzungen, Projekte oder Memory-Notizen liegen, mit seinem günstigsten Modell und dem niedrigsten Aufwand:
+Jedes Programm durchläuft diese Prüfungen in einer eigenen Scratch-Kopie von Hydor, in der keine deiner Sitzungen, Projekte oder Memory-Notizen liegen, mit seinem günstigsten Modell und dem niedrigsten Aufwand. Custom läuft auf dem Modell, das du für seine Quick-Stufe gewählt hast, wenn dieses Modell aus deinem Claude- oder Codex-Abo kommt. Seine Modelle, die einen Schlüssel brauchen, werden nicht geprüft, weil die Prüfungen deine Schlüssel nie kopieren; die Zeile sagt das:
 
 - **Startet und antwortet**: Es startet eine Sitzung und antwortet auf eine kurze Nachricht.
 - **Tool von Hydor**: Es nutzt eines von Hydors eigenen Tools und meldet, was es zurückgab.
-- **Fragt um Genehmigung**: Es fragt nach, bevor es eine Datei schreibt, und schreibt sie, sobald du erlaubst.
-- **Respektiert eine Ablehnung**: Es lässt die Datei ungeschrieben, wenn du Nein sagst, und macht weiter.
+- **Fragt um Genehmigung**: Es fragt nach, bevor es eine Datei schreibt, und schreibt sie, sobald du erlaubst. Die Sitzung wird zuerst in den Modus versetzt, der nachfragt, und die Prüfung wartet, bis die Sitzung das bestätigt; lässt sich dieser Modus nicht setzen, wird die Prüfung nicht versucht und nicht als Fehlschlag gezählt.
+- **Respektiert eine Ablehnung**: Es lässt die Datei ungeschrieben, wenn du Nein sagst, und macht weiter. Sie läuft im selben Modus.
 - **Liest ein Bild**: Es betrachtet ein kleines Bild und nennt seine Farbe.
 - **Stoppt mitten in der Runde**: Es bricht eine lange Antwort auf Wunsch ab und nimmt die nächste Nachricht an.
 - **Macht nach einem Neustart weiter**: Nach einem Neustart von Hydor und dem Programm weiß es noch, was ihm gesagt wurde.
-- **Forks**: Eine Kopie der Unterhaltung kennt das, was davor kam.
+- **Forks**: Eine Kopie der Unterhaltung kennt das, was davor kam. Nennt die Kopie das Codewort zuerst nicht, wird sie ein weiteres Mal gefragt.
 - **Meldet die Nutzung**: Es sagt, was seine Runden verbraucht haben.
 - **Wechselt das Modell** und **Wechselt den Aufwand**: Es wechselt mitten in einer Sitzung zu einem anderen Modell oder einem anderen Aufwand und antwortet weiterhin.
 
@@ -357,9 +357,9 @@ Jede Prüfung wird danach beurteilt, was geschehen ist, nie danach, was das Prog
 
 ### Sehen, was ein Lauf kostet, und ihn starten
 
-1. Öffne [Einstellungen → Agenten → Agenten prüfen](/settings?s=agentchecks). **Was dieser Lauf kostet, vor dem Start** zeigt, wie viele Modellaufrufe der Lauf macht, wie viele Tokens er liest und schreibt, was das etwa zu API-Preisen ergibt und wie lange er höchstens dauern darf (ein Lauf dauert ein paar Minuten). Claude Code, Codex, Grok Build und Antigravity CLI laufen über ihre Abos; bei ihnen sind die Dollarbeträge das, was dieselben Tokens zu API-Preisen kosten würden.
+1. Öffne [Einstellungen → Agenten → Agenten prüfen](/settings?s=agentchecks). **Was dieser Lauf kostet, vor dem Start** zeigt, wie viele Modellaufrufe der Lauf macht, wie viele Tokens er liest und schreibt, was das etwa zu API-Preisen ergibt und wie lange er höchstens dauern darf (ein Lauf dauert ein paar Minuten). Die gelesenen Tokens enthalten die zwischengespeicherten: Jeder Aufruf liest die eigenen Anweisungen des Programms und Hydors Tools erneut, deshalb ist die Zahl groß. Wurde ein Programm schon einmal geprüft, sind die Zahlen das, was sein letzter Lauf wirklich verbraucht hat. Claude Code, Codex, Grok Build und Antigravity CLI laufen über ihre Abos; bei ihnen sind die Dollarbeträge das, was dieselben Tokens zu API-Preisen kosten würden.
 2. Entferne bei einem Programm den Haken, um es aus dem Lauf zu nehmen; die Zahlen passen sich an.
-3. Klicke auf **Prüfungen ausführen**. Die Seite sagt, bei welchem Programm und welcher Prüfung sie gerade ist. **Stoppen** beendet den Lauf und alle Programme, die er gestartet hat. Nichts vom Lauf bleibt in deinen Sitzungen oder im eigenen Verlauf der Programme zurück.
+3. Klicke auf **Prüfungen ausführen**. Die Seite sagt, bei welchem Programm und welcher Prüfung sie gerade ist. **Stoppen** beendet den Lauf und alle Programme, die er gestartet hat. Nichts vom Lauf bleibt in deinen Sitzungen oder im eigenen Verlauf der Programme zurück: Hydor lässt die Sitzungen einer Prüfung aus deiner Liste heraus, solange sie läuft, und entfernt sie, wenn sie endet oder gestoppt wird (außer du behältst den Scratch-Ordner mit `--keep`).
 
 ### Das Ergebnis lesen
 
