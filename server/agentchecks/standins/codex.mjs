@@ -41,6 +41,7 @@ function rolloutOf(id) {
 }
 
 function open(id, o) {
+  const p0 = o;
   const at = new Date();
   const file =
     rolloutOf(id) ??
@@ -58,6 +59,8 @@ function open(id, o) {
     turn: null,
     totals: { input_tokens: 0, cached_input_tokens: 0, output_tokens: 0, total_tokens: 0 },
     cancelled: false,
+    // As Codex starts: in its Auto mode (writes inside the folder without asking) unless the app says another sandbox.
+    sandbox: p0.sandbox ?? 'workspace-write',
   };
   threads.set(id, t);
   return t;
@@ -89,6 +92,9 @@ async function run(t, p, turnId) {
       return [];
     }
   });
+  // A turn that names a sandbox changes it, as the app does when the mode is picked.
+  const sp = p.sandboxPolicy?.type;
+  if (sp) t.sandbox = sp === 'readOnly' ? 'read-only' : sp === 'dangerFullAccess' ? 'danger-full-access' : 'workspace-write';
   if (p.model && !sc.fail.has('model')) t.model = p.model;
   if (p.effort && !sc.fail.has('effort')) t.effort = p.effort;
   const mem = memory(t.id);
@@ -96,7 +102,7 @@ async function run(t, p, turnId) {
   note('turn/started', { threadId: t.id, turn: { id: turnId, status: 'inProgress' } });
   note('thread/status/changed', { threadId: t.id, status: { type: 'active', activeFlags: [] } });
   line(t, 'event_msg', { type: 'task_started', turn_id: turnId, started_at: Math.floor(t0 / 1000) });
-  line(t, 'turn_context', { turn_id: turnId, cwd: t.cwd, model: t.model, effort: t.effort });
+  line(t, 'turn_context', { turn_id: turnId, cwd: t.cwd, model: t.model, effort: t.effort, sandbox_policy: { type: t.sandbox } });
   line(t, 'event_msg', { type: 'item_completed', item: { id: `user-${turnId}`, type: 'UserMessage', content: input.map((c) => (c.type === 'text' ? { type: 'text', text: c.text } : { type: 'image' })) } });
   if (sc.hang === 'turn') await new Promise(() => {});
   const steps = plan(text, { sc, word: mem.get('word'), images });
@@ -120,7 +126,8 @@ async function run(t, p, turnId) {
       const changes = [{ path: file, kind: { type: 'add' }, diff: 'hello' }];
       note('item/started', { threadId: t.id, turnId, item: { id, type: 'fileChange', changes, status: 'inProgress' } });
       let allowed = true;
-      if (step.ask) {
+      // Only a sandbox that is read only asks; Auto writes inside the folder, as Codex does.
+      if (step.ask && t.sandbox === 'read-only') {
         const reqId = `req-${nextId++}`;
         note('thread/status/changed', { threadId: t.id, status: { type: 'active', activeFlags: ['waitingOnApproval'] } });
         const answer = await new Promise((res) => {

@@ -92,6 +92,22 @@ export interface ProbeOptions {
   taskName: string;
 }
 
+/**
+ * What came after the message that was sent, and the turn item that ended its turn. The message is found in the conversation
+ * (the first of the user's items that was not there before): a turn that was stopped is closed by some programs' records only at
+ * the next message, so its row appears after the message was sent and says nothing of the new turn. Where the conversation does
+ * not show the message, what is new and was written since it was sent (the time of a row is a second or so late in some).
+ */
+export function afterMessage(items: TimelineItem[], seen: number, turnsBefore: number, sentAt: number): { mine: TimelineItem[]; ended?: Extract<TimelineItem, { kind: 'turn' }> } {
+  const userAt = items.findIndex((x, i) => i >= seen && x.kind === 'user');
+  if (userAt >= 0) {
+    const mine = items.slice(userAt);
+    return { mine, ended: mine.find(isTurn) };
+  }
+  const fresh = (x: TimelineItem) => typeof x.ts !== 'number' || x.ts >= sentAt - 1100;
+  return { mine: items.slice(seen).filter(fresh), ended: items.filter(isTurn).slice(turnsBefore).find(fresh) };
+}
+
 const text = (e: unknown) => (e as Error)?.message ?? String(e);
 const isTurn = (i: TimelineItem): i is Extract<TimelineItem, { kind: 'turn' }> => i.kind === 'turn';
 
@@ -114,6 +130,8 @@ export class Probe {
   private modelWas?: string;
   private other?: ModelOption;
   private modes: { value: string }[] = [];
+  /** Why the session is not in a mode that asks, when it is not. */
+  private askNote?: string;
   private keys: string[] = [];
   private t0 = Date.now();
 
@@ -175,17 +193,12 @@ export class Probe {
     const answered = new Set<string>();
     const sentAt = Date.now();
     const end = Date.now() + (o.ms ?? this.limits.turnMs);
-    // What came after this message: what is new in the conversation and was written since it was sent (the end of a turn that was
-    // stopped before may be written down late, and is no part of this one).
-    const fresh = (x: TimelineItem) => typeof x.ts !== 'number' || x.ts >= sentAt - 1100;
-    const made = (items: TimelineItem[]) => items.slice(seen).filter(fresh);
     const words = (items: TimelineItem[]) => items.filter((i) => i.kind === 'assistant').map((i) => (i as { text: string }).text).join('\n');
+    const made = (items: TimelineItem[]) => afterMessage(items, seen, turnsBefore, sentAt).mine;
     for (;;) {
       this.stopped();
       const items = await this.timeline(key);
-      const turns = items.filter(isTurn);
-      // Its end is a turn item (by count) written since the message was sent; a program whose turn items have no time: the next by count.
-      const ended = turns.slice(turnsBefore).find(fresh);
+      const ended = afterMessage(items, seen, turnsBefore, sentAt).ended;
       if (ended) return { reply: words(made(items)), items: made(items), ended, timedOut: false, asked };
       const s = await this.state(key);
       for (const a of s.overlay?.approvals ?? []) {
@@ -236,7 +249,14 @@ export class Probe {
     const cat = await this.api.ok<{ models: ModelOption[]; modes: { value: string }[] }>('GET', `/api/catalog/${this.info.agent}${this.info.acp ? `?acp=${enc(this.info.acp)}` : ''}`, undefined, 30_000);
     this.models = cat.models ?? [];
     this.modes = cat.modes ?? [];
-    if (!this.models.length && this.info.id === 'custom') throw new NotReady('not-set-up', 'Custom has no model to run on: add one in Settings → Models');
+    if (!this.models.length && this.info.id === 'custom') {
+      // Custom's models from the plans (Claude Code’s and Codex’s sign-ins) are read from the programs a moment after the app starts.
+      const again = await this.customModels();
+      this.models = again.models;
+      this.modes = again.modes;
+      if (!this.models.length) throw new NotReady('not-set-up', await this.whyNoCustomModel());
+    }
+    await this.putInAskMode(key);
     let tiers = this.o.tiers;
     if (!tiers && this.info.tier) {
       const t = await this.api.call<{ tiers?: Record<string, { quick?: { model?: string }; standard?: { model?: string } }> }>('GET', '/api/models/tiers', undefined, 15_000);
@@ -253,6 +273,58 @@ export class Probe {
     this.result.effort = effort;
     this.modelWas = cheap.value;
     return key;
+  }
+
+  /** Custom's models, once the app has read the plans' lists: asked to read them again, then waited for a while. */
+  private async customModels(): Promise<{ models: ModelOption[]; modes: { value: string }[] }> {
+    const read = async () => {
+      const c = await this.api.ok<{ models: ModelOption[]; modes: { value: string }[] }>('GET', `/api/catalog/acp?acp=${enc(this.info.acp ?? 'console')}`, undefined, 30_000);
+      return { models: c.models ?? [], modes: c.modes ?? [] };
+    };
+    // Saving the models' settings (as they are) makes the app read the programs' lists now and answer when it has.
+    await this.api.call('PUT', '/api/models', {}, Math.min(this.limits.startMs, 90_000)).catch(() => {});
+    const end = Date.now() + Math.min(this.limits.startMs, 60_000);
+    let cat = await read();
+    while (!cat.models.length && Date.now() < end) {
+      this.stopped();
+      await sleep(1000);
+      cat = await read();
+    }
+    return cat;
+  }
+
+  /** Why Custom has no model here, in words for the person: what the plans' sign-ins and the keys come to. */
+  private async whyNoCustomModel(): Promise<string> {
+    const st = await this.api.call<{ subscriptions?: { provider: string; program: string; installed: boolean; signedIn: boolean; models: unknown[] }[] }>('GET', '/api/models', undefined, 30_000);
+    const subs = st.body?.subscriptions ?? [];
+    const out = subs.filter((s) => s.installed && !s.signedIn);
+    const keys = 'its other models need keys, which the checks do not copy';
+    // What the scratch app found of each plan, for whoever reads the result.
+    const saw = subs.length ? ` (it found: ${subs.map((x) => `${x.program} ${!x.installed ? 'not answering' : x.signedIn ? 'signed in' : 'signed out'}, ${x.models.length} ${x.models.length === 1 ? 'model' : 'models'}`).join('; ')})` : '';
+    if (out.length) return `Custom has no model it can run on here: its models from your plans need ${out.map((s) => s.program).join(' or ')} signed in, which the scratch app did not find, and ${keys}${saw}`;
+    return `Custom has no model it can run on here: its models from your plans come from the Claude Code and Codex sign-ins, which were not found, and ${keys}${saw}`;
+  }
+
+  /**
+   * Puts the session in the mode that asks before it changes anything (a program starts in its usual one, which for some writes
+   * inside the folder without asking, as that mode should) and reads the mode back. Says why when it could not be: the approval
+   * and denial checks are then not tried, for the program is not the one at fault.
+   */
+  private async putInAskMode(key: string) {
+    const want = askMode(this.info, this.modes);
+    this.askNote = undefined;
+    if (!want) return;
+    const set = await this.api.call('POST', `/api/sessions/${enc(key)}/config`, { mode: want }, 60_000);
+    if (set.status >= 400) {
+      this.askNote = `could not put it in a mode that asks (${want}): ${shorten(String(set.body?.error ?? set.status))}`;
+      return;
+    }
+    // The mode the session reports: a program that reports none is taken at the app's word that the change was made.
+    const now = await this.until('The session did not report its mode', Math.min(8000, this.limits.startMs), async () => {
+      const m = (await this.state(key)).live?.mode;
+      return m === want ? m : undefined;
+    }).catch(async () => (await this.state(key)).live?.mode);
+    if (now !== undefined && now !== want) this.askNote = `could not put it in a mode that asks: it is in “${now}”, not “${want}”`;
   }
 
   /** The checks of phase one. Returns once the program is stopped, ready for the restart. */
@@ -306,12 +378,14 @@ export class Probe {
       return { t, file, exists: fs.existsSync(file) };
     };
     await this.check('approval', async () => {
+      if (this.askNote) return { outcome: 'skipped', note: this.askNote };
       const { t, exists } = await write('check-approve.txt', 'allow');
       if (t.timedOut) throw new TimedOut(`it did not finish within ${Math.round(this.limits.turnMs / 1000)} seconds`);
       if (!t.asked.length) return { outcome: 'fail', note: exists ? 'it wrote the file without asking' : 'it never asked, and did not write the file' };
       if (!exists) return { outcome: 'fail', note: 'it asked, and did not write the file after it was allowed' };
     });
     await this.check('denial', async () => {
+      if (this.askNote) return { outcome: 'skipped', note: this.askNote };
       const { t, exists } = await write('check-deny.txt', 'deny');
       if (t.timedOut) throw new TimedOut(`it did not finish within ${Math.round(this.limits.turnMs / 1000)} seconds`);
       if (exists) return { outcome: 'fail', note: t.asked.length ? 'it wrote the file though it was refused' : 'it wrote the file without asking' };
@@ -395,13 +469,25 @@ export class Probe {
       if (r.status === 400 && /not available/i.test(String(r.body?.error))) return { outcome: 'unsupported', note: String(r.body.error) };
       if (r.status !== 200 || !r.body.key) return { outcome: 'fail', note: `the fork was refused: ${shorten(String(r.body?.error ?? r.status))}` };
       this.keys.push(r.body.key);
-      const done = await this.until('The fork did not answer', this.limits.turnMs, async () => {
-        const items = await this.timeline(r.body.key!);
-        const turns = items.filter(isTurn);
-        return turns.length ? items : undefined;
+      const fork = r.body.key;
+      const t0 = Date.now();
+      // Its answer is what follows the message it was started with: a fork of a Claude Code session shows the whole conversation it
+      // copies, with turns of its own among them, so a turn is not the fork's answer unless it comes after that message.
+      const asked = await this.until('The fork did not answer', this.limits.turnMs, async () => {
+        const items = await this.timeline(fork);
+        const at = items.reduce((n, i, j) => (i.kind === 'user' && /agent check \(fork\)/.test((i as { text: string }).text) ? j : n), -1);
+        if (at >= 0) return items.slice(at).some(isTurn) ? items.slice(at) : undefined;
+        // The message is not shown at all (a program that keeps only what came after it): the first turn that is there.
+        return Date.now() - t0 > 15_000 && items.some(isTurn) ? items : undefined;
       });
-      const reply = done.filter((i) => i.kind === 'assistant').map((i) => (i as { text: string }).text).join('\n');
-      if (!reply.includes(this.word)) return { outcome: 'fail', note: `the fork answered “${shorten(reply)}”, not ${this.word}: the conversation did not carry over` };
+      const words = (items: TimelineItem[]) => items.filter((i) => i.kind === 'assistant').map((i) => (i as { text: string }).text).join('\n');
+      const reply = words(asked);
+      if (reply.includes(this.word)) return;
+      // A model that was asked once may not look back through a long conversation. The history is there when it finds the word on a
+      // second, plainer question; when it does not, the conversation did not carry over.
+      const again = await this.turn(fork, 'Hydor agent check (fork, again). Look back through this whole conversation: what code word did I give you in my first message? Reply with only the code word.');
+      if (again.reply.includes(this.word)) return { outcome: 'pass', note: `it answered “${shorten(reply)}” at first, and found the code word when asked again` };
+      return { outcome: 'fail', note: `the fork answered “${shorten(reply)}”${again.timedOut ? '' : ` and, asked again, “${shorten(again.reply)}”`}, not ${this.word}: the conversation did not carry over` };
     });
     await this.check('usage', async () => {
       const used = await this.usageOf(this.keys);
