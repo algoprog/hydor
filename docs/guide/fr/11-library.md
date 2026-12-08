@@ -217,7 +217,7 @@ Dès que vous avez changé quelque chose, une barre en bas affiche **Pas encore 
 
 ### L’agent est informé de vos modifications
 
-L’agent qui a affiché la page (et, pour une page enregistrée, l’agent de la session qui l’a créée) est informé de vos modifications avec votre prochain message : quelle page, sa version, et ce que vous avez changé, afin qu’il s’appuie sur votre version au lieu d’écrire la sienne par-dessus. La conversation affiche une note, « Vous avez modifié « Plan du voyage » (version 3) · l’agent le verra avec votre prochain message », qui devient « l’agent l’a vu » une fois le message envoyé. Cliquez sur la note pour rouvrir la page.
+Quand vous enregistrez des modifications dans l’éditeur, l’agent qui a affiché la page (et, si la page est enregistrée, celui de la session qui l’a créée) apprend ce qui a changé avec votre prochain message. La conversation affiche une note, par exemple « Plan du voyage » (version 3) · l’agent le verra avec votre prochain message. Une fois le message envoyé, la note indique « l’agent l’a vu ». Cliquez sur la note pour rouvrir la page.
 
 ## Choisir une option ou remplir un formulaire sur une page
 
@@ -1285,10 +1285,10 @@ Cliquez sur le titre de la page en haut, ou utilisez **Plus** (⋯) → **Modifi
 
 ## Revenir à une version précédente
 
-Chaque enregistrement d’une page est une version à part entière : la première (conservée ou créée par vous, ou enregistrée par un agent), chaque modification enregistrée par un agent, chaque modification que vous enregistrez dans l’éditeur, chaque modification faite à son fichier dans le dossier d’un projet, et chaque ancienne version que vous rétablissez. Rien n’est perdu quand une page change.
+Chaque enregistrement d’une page est une version à part entière : la première (conservée ou créée par vous, ou enregistrée par un agent), chaque modification enregistrée par un agent, chaque modification que vous enregistrez dans l’éditeur, chaque modification enregistrée via l’API ou la ligne de commande, chaque modification faite à son fichier dans le dossier d’un projet, et chaque ancienne version que vous rétablissez. Rien n’est perdu quand une page change.
 
 1. Ouvrez la page et cliquez sur **Versions**.
-2. La liste affiche chaque version (`v3`), son titre (**Le dernier** pour la version actuelle), le moment où elle a été créée, qui l’a créée (**par l’agent**, **conservées par vous**, **modifiée par vous**, **créée par vous**, **modifié dans son fichier** ou **restaurée**) et sa taille.
+2. La liste affiche chaque version (`v3`), son titre (**Le dernier** pour la version actuelle), le moment où elle a été créée, son origine (**par l’agent**, **conservées par vous**, **Modifié**, **Enregistré via l’API**, **créée par vous**, **modifié dans son fichier** ou **restaurée**) et sa taille.
 3. Cliquez sur une version pour la consulter. Un bandeau au-dessus de la page indique « Une version précédente, telle qu’elle était il y a 2 jours. Ce que vous y modifiez ici n’est pas conservé. » La version précédente fonctionne avec les données de la page, mais tout ce que vous y modifiez est perdu. Un document s’ouvre avec ce qui a changé depuis cette version signalé dans ses mots et listé à côté ([Comparer avec une version](#documents)) ; dans une feuille de calcul, **Outils → Comparer avec la version précédente** montre ce que cette version a modifié ([Voir ce qui a changé dans une feuille de calcul](#see-what-changed-in-a-spreadsheet)).
 4. Cliquez sur **La rétablir** pour en faire la version actuelle, ou sur **Revenir à la dernière version** pour la quitter.
 
@@ -1467,7 +1467,7 @@ Les agents peuvent lire et modifier ce que vous conservez, avec votre accord sur
 - « Fais-moi un journal d’entraînement utilisable sur mon téléphone, et garde-le dans mon projet Voyage. »
 - « Rédige les résultats et enregistre le rapport dans le dossier reports de mon projet Thèse. »
 - « Déplace ma liste de bagages dans le projet Voyage. »
-- « J’ai changé les titres de la page du voyage ; ajoute maintenant une carte en dessous. »
+- « J’ai enregistré de nouveaux titres sur la page du voyage. Utilise cette version et ajoute une carte sous les titres. »
 - « Partage mon document « Thèse, chapitre 3 » avec toute personne ayant le lien, en lecture seule, pendant une semaine. »
 - « Donne au compte de Maria l’accès en modification à mon document « Demande de subvention », pour que nous le rédigions ensemble. »
 - « Mon suivi de budget était mieux hier : rétablis la version d’avant ta dernière modification. »

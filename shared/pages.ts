@@ -138,8 +138,8 @@ export interface PageVersion {
   title: string;
   bytes: number;
   createdAt: number;
-  /** agent: save_page; user: Keep; restore: an older version brought back; edit: changed by the user in the editor; made: a page the user made. */
-  by: 'agent' | 'user' | 'restore' | 'edit' | 'made' | 'file';
+  /** agent: save_page; user: Keep; restore: an older version brought back; edit: editor save (older versions can also be API saves); api: saved through the API; made: a page the user made. */
+  by: 'agent' | 'user' | 'restore' | 'edit' | 'made' | 'file' | 'api';
   /** Changed (or commented on) by someone the project is shared with, through their link: their name. */
   who?: string;
   /** An agent's saves in a row kept as this one version (left out for one). */
@@ -250,7 +250,7 @@ export type PagesEvent =
   /** An agent answered, resolved or added comments of these files of this computer (LaTeX files opened from Files). */
   | { what: 'file-comments'; paths: string[] };
 
-/** What a page-edit note in the conversation holds: the user changed a page, and whether the agent heard of it yet. */
+/** What a page-edit note in the conversation holds: a page changed, and whether the agent heard of it yet. */
 export interface PageEditNote {
   /** A saved page, at `version`… */
   pageId?: string;

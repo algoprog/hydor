@@ -428,7 +428,7 @@ export function BoardEditor({ doc, pageId, layout, readOnly, lead, tail, band }:
     queue.current = queue.current.then(async () => {
       const save = async (over: Board, base: number | undefined) => {
         const model = op(over);
-        const r = await post<{ page: PageInfo }>(`/api/pages/${enc(pageId)}/versions`, { model, ...(base ? { base } : {}) });
+        const r = await post<{ page: PageInfo }>(`/api/pages/${enc(pageId)}/versions`, { model, ...(base ? { base } : {}), source: 'editor' });
         kept.current = { board: model, version: r.page.version };
       };
       try {

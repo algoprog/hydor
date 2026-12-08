@@ -99,9 +99,9 @@ export function takeEdits(db: DB, key: string): string | null {
     const diff = !d.diff
       ? ' Its text did not change.'
       : d.diff.length > MAX_DIFF
-        ? ` Their changes are too long to show here (${d.added} lines added, ${d.removed} removed): read the file.`
-        : ` Their changes:\n\`\`\`diff\n${d.diff}\n\`\`\``;
-    parts.push(`- The file ${f.path}: the user changed it in the page editor.${diff}`);
+        ? ` The changes are too long to show here (${d.added} lines added, ${d.removed} removed): read the file.`
+        : ` Changes:\n\`\`\`diff\n${d.diff}\n\`\`\``;
+    parts.push(`- The file ${f.path}: its contents changed.${diff}`);
   }
   for (const r of rows) {
     const page = pageInfo(db, r.page_id);
@@ -115,8 +115,8 @@ export function takeEdits(db: DB, key: string): string | null {
     const k = kindOf(page.kind);
     const noun = k?.noun ?? 'page';
     const what = r.kept_from_item
-      ? `- "${page.title}", a page you showed with show_html: the user kept it in their Pages as saved page ${page.id} and changed it (version ${r.to_version} is theirs; version 1 is yours as you showed it).`
-      : `- "${page.title}" (saved ${noun} ${page.id}): the user changed it, from version ${r.from_version} to version ${r.to_version}.`;
+      ? `- "${page.title}", a page you showed with show_html: it was kept in Pages as saved page ${page.id} and edited (version ${r.to_version}; version 1 is the page as you showed it).`
+      : `- "${page.title}" (saved ${noun} ${page.id}): changed from version ${r.from_version} to version ${r.to_version}.`;
     const base = r.kept_from_item ? pageSource(db, r.page_id, 1) : before;
     let diff = '';
     if (base && after) {
@@ -124,15 +124,15 @@ export function takeEdits(db: DB, key: string): string | null {
       diff = !d.diff
         ? ` It did not change.`
         : d.diff.length > MAX_DIFF
-          ? ` Their changes are too long to show here (${d.added} lines added, ${d.removed} removed): get_page gives the ${noun} as it is now.`
-          : ` Their changes, as a diff of the ${k ? `${noun} as it is kept (a line per part)` : 'page\'s HTML'}:\n\`\`\`diff\n${d.diff}\n\`\`\``;
+          ? ` The changes are too long to show here (${d.added} lines added, ${d.removed} removed): get_page gives the ${noun} as it is now.`
+          : ` Changes, as a diff of the ${k ? `${noun} as it is kept (a line per part)` : 'page\'s HTML'}:\n\`\`\`diff\n${d.diff}\n\`\`\``;
     } else diff = ` get_page gives the ${noun} as it is now.`;
     if (page.version !== r.to_version) diff += ` (The page is at version ${page.version} now.)`;
     parts.push(what + diff);
   }
   if (!parts.length) return null;
   return [
-    'The user changed a page in Hydor’s page editor since your last turn. Keep their changes when you change it again: for a saved page start from it as it is now (get_page) and save with its id (save_page, or its kind’s own: save_slides, save_doc, save_sheet, save_latex, save_notebook, save_diagram or save_board), which adds a version; a file, read it first.',
+    'A page changed since your last turn. Preserve the changes when editing it again: for a saved page start from it as it is now (get_page) and save with its id (save_page, or its kind’s own: save_slides, save_doc, save_sheet, save_latex, save_notebook, save_diagram or save_board), which adds a version; a file, read it first.',
     ...parts,
   ].join('\n');
 }

@@ -16,6 +16,7 @@ import path from 'node:path';
 import Fastify from 'fastify';
 import { openDb } from '../db.ts';
 import type { Deps, RunCtx } from '../features/types.ts';
+import { internalHeaders } from '../internal.ts';
 import { notesOf } from '../notes.ts';
 import { extractText } from '../documents/extract.ts';
 import { canCapture } from '../capture/index.ts';
@@ -357,7 +358,7 @@ let privPath = '';
   ok((await run('save_doc', { id: doc, title: 'Plan', markdown: 'x', edits: [{ append: 'y' }] })).error?.includes('not both'), 'edits or the whole document, not both');
   ok((await run('save_doc', { title: 'Plan', edits: [{ append: 'y' }] })).error?.includes('give its id'), 'edits need the document they change');
   // The user's own version in between: the agent's next save is a version of its own.
-  await req('POST', `/api/pages/${doc}/versions`, { model: got.model, base: got.page.version, sessionKey: 'claude:s1' });
+  await req('POST', `/api/pages/${doc}/versions`, { source: 'editor', model: got.model, base: got.page.version, sessionKey: 'claude:s1' });
   r = await run('save_doc', { id: doc, title: 'Plan', edits: [{ append: 'Later.' }] });
   got = (await req('GET', `/api/pages/${doc}`)).json();
   ok(got.versions.length === 3 && !/took the place/.test(r.text ?? ''), 'a version the user saved is never folded into');
@@ -409,13 +410,46 @@ let privPath = '';
   ok(!r.error && end.includes('New end.') && !end.includes('Old end.') && end.includes('\\bibliography{refs}') && end.indexOf('Last words.') < end.indexOf('\\bibliographystyle'), 'the last section ends where the bibliography starts: written again or added to, the references stay');
 }
 
+// The CLI and in-process tools can save a version through the same route as the editor.
+{
+  const id = idOf((await run('save_doc', { title: 'API saves', markdown: 'Draft' })).text);
+  const model = (await req('GET', `/api/pages/${id}`)).json().model;
+  const key = 'claude:api-view';
+  const route = `/api/pages/${id}/versions`;
+  model.blocks[0].runs = [{ t: 'Revised via API' }];
+  const saved = (await req('POST', route, { model, base: 1 })).json().page;
+  ok(saved.version === 2 && saved.by === 'api', 'a CLI save records its API origin');
+  const internal = (await req('POST', route, { model, base: 2, source: 'editor', sessionKey: key }, internalHeaders())).json().page;
+  ok(internal.by === 'api', 'an in-process tool call stays an API save');
+  ok((await run('get_page', { id })).text?.includes('saved through the API'), 'get_page identifies the API save');
+  const kept = await req('POST', '/api/pages', { title: 'API copy', html: page(1), edited: page(2), sessionKey: key, item: 'api-item' });
+  ok(kept.json().page.by === 'api' && takeEdits(db, key) === null, 'a page kept and updated via the API queues no editor note');
+  const fileEdit = { sessionKey: key, path: path.join(tmp, 'draft.html'), before: 'first', after: 'second' };
+  await req('POST', '/api/pages/file-edit', fileEdit);
+  ok(takeEdits(db, key) === null, 'a file-edit request without editor origin queues no user attribution');
+  await req('POST', '/api/pages/file-edit', { ...fileEdit, source: 'editor' });
+  ok(takeEdits(db, key)?.includes(fileEdit.path), 'a file changed in the editor reaches its session');
+  for (const session of [key, ctx.key]) {
+    ok(!notesOf(db, session, 'page-edit').some((n) => (n.data as { pageId: string }).pageId === id), 'an API save makes no editor note in either session');
+    ok(!takeEdits(db, session)?.includes(id), 'an API save queues no user attribution for the agent');
+  }
+
+  model.blocks[0].runs = [{ t: 'Edited in the browser' }];
+  await req('POST', route, { model, base: 3, source: 'editor', sessionKey: key });
+  model.blocks[0].runs = [{ t: 'Later API save' }];
+  await req('POST', route, { model, base: 4 });
+  const pending = takeEdits(db, ctx.key) ?? '';
+  ok(pending.includes('Edited in the browser') && pending.includes('at version 5 now') && !pending.includes('Later API save'), 'a later API save preserves the pending editor diff');
+  ok(!pending.includes('the user changed') && !pending.includes('their changes'), 'the diff identifies the version without guessing its author');
+}
+
 // ---- the user changes a page; the agent hears of it -------------------------------------------------------
 {
   const id = idOf((await run('save_page', { title: 'Habits', html: '<!doctype html>\n<h1>Habits</h1>\n<p>Walk</p>\n' })).text);
-  let r = await req('POST', `/api/pages/${id}/versions`, { html: '<!doctype html>\n<h1>My habits</h1>\n<p>Walk</p>\n', base: 1, sessionKey: 'claude:s2' });
+  let r = await req('POST', `/api/pages/${id}/versions`, { html: '<!doctype html>\n<h1>My habits</h1>\n<p>Walk</p>\n', base: 1, source: 'editor', sessionKey: 'claude:s2' });
   ok(r.json().page.version === 2 && r.json().page.by === 'edit', 'a changed page is saved as a version by the user');
   ok((await req('POST', `/api/pages/${id}/versions`, { html: '<p>stale</p>', base: 1 })).statusCode === 409, 'a change made to an older version is refused…');
-  ok((await req('POST', `/api/pages/${id}/versions`, { html: '<!doctype html>\n<h1>My habits</h1>\n<p>Walk</p>\n<p>Read</p>\n', base: 1, force: true, sessionKey: 'claude:s2' })).json().page.version === 3, '…unless the user says to save it anyway');
+  ok((await req('POST', `/api/pages/${id}/versions`, { html: '<!doctype html>\n<h1>My habits</h1>\n<p>Walk</p>\n<p>Read</p>\n', base: 1, force: true, source: 'editor', sessionKey: 'claude:s2' })).json().page.version === 3, '…unless the user says to save it anyway');
   const notes = notesOf(db, 'claude:s2', 'page-edit');
   ok(notes.length === 1 && (notes[0].data as { version: number; told: boolean }).version === 3 && !(notes[0].data as { told: boolean }).told, 'one note in the conversation says the agent will see it');
   const told = takeEdits(db, 'claude:s2') ?? '';
@@ -423,7 +457,7 @@ let privPath = '';
   ok(takeEdits(db, 'claude:s1')?.includes('Habits'), 'the session that made the page hears of it too');
   ok(takeEdits(db, 'claude:s2') === null, 'and only once');
   ok((notesOf(db, 'claude:s2', 'page-edit')[0].data as { told: boolean }).told, 'the note then says the agent saw it');
-  ok((await run('get_page', { id })).text?.includes('changed by the user'), 'get_page says the user changed it last');
+  ok((await run('get_page', { id })).text?.includes('Keep the changes in this version'), 'get_page preserves edits without naming an unverified author');
   // Versions kept by live editing's rooms meanwhile (a LaTeX document's files as people type) are no conflict: the
   // editor saving is in those rooms.
   addVersion(db, id, { html: '<!doctype html>\n<h1>My habits</h1>\n<p>Walk, typed</p>\n<p>Read</p>\n', by: 'edit', turn: `live:${id}:b1` });
@@ -453,7 +487,7 @@ let privPath = '';
     on.close?.forEach((f) => f(undefined));
   }
   // A page shown in the conversation, kept with the user's changes.
-  r = await req('POST', '/api/pages', { title: 'Options', html: '<!doctype html>\n<h1>A or B</h1>\n', sessionKey: 'claude:s3', item: 'toolu_1', edited: '<!doctype html>\n<h1>A or C</h1>\n' });
+  r = await req('POST', '/api/pages', { title: 'Options', html: '<!doctype html>\n<h1>A or B</h1>\n', sessionKey: 'claude:s3', item: 'toolu_1', source: 'editor', edited: '<!doctype html>\n<h1>A or C</h1>\n' });
   const kept = r.json().page;
   ok(kept.version === 2 && kept.by === 'edit', 'a shown page kept with changes has the agent’s version and the user’s');
   const k = takeEdits(db, 'claude:s3') ?? '';
@@ -517,7 +551,7 @@ let privPath = '';
   ok((await run('get_page', {})).text?.includes(`${id} · Launch · slide deck`), 'the list says which are decks');
   // The user's version, from the editor; the agent hears of it.
   const changed = { ...deck, slides: deck.slides.map((x: { id: string; notes?: string }, i: number) => (i === 0 ? { ...x, notes: 'Say hello, slowly.' } : x)) };
-  let r = await req('POST', `/api/pages/${id}/versions`, { model: changed, base: 1, sessionKey: 'claude:s5' });
+  let r = await req('POST', `/api/pages/${id}/versions`, { source: 'editor', model: changed, base: 1, sessionKey: 'claude:s5' });
   ok(r.json().page.version === 2 && r.json().page.by === 'edit', 'a changed deck is saved as a version');
   ok((await req('POST', `/api/pages/${id}/versions`, { html: page(1), base: 2 })).statusCode === 400, 'a deck takes slides, not HTML');
   const heard = takeEdits(db, 'claude:s5') ?? '';
@@ -583,7 +617,7 @@ let privPath = '';
   ok(v2.model.blocks[0].id === blocks[0].id, 'unchanged blocks keep their ids');
   // The user's version, from the editor; the agent hears of it.
   const changed = { ...v2.model, blocks: [...v2.model.blocks, { type: 'p', runs: [{ t: 'Planting day in April.' }] }] };
-  const r = await req('POST', `/api/pages/${id}/versions`, { model: changed, base: 2, sessionKey: 'claude:s6' });
+  const r = await req('POST', `/api/pages/${id}/versions`, { source: 'editor', model: changed, base: 2, sessionKey: 'claude:s6' });
   ok(r.json().page?.version === 3 && r.json().page.by === 'edit', 'a changed document is saved as a version');
   ok((takeEdits(db, 'claude:s6') ?? '').includes('Planting day in April.'), 'the agent hears what changed');
   ok((await req('POST', `/api/pages/${id}/versions`, { html: page(1), base: 3 })).statusCode === 400, 'a document takes its blocks, not HTML');
@@ -646,7 +680,7 @@ let privPath = '';
   ok((await run('save_doc', { id, title: 'x', markdown: 'Hi' })).error?.includes('not a document'), 'save_doc refuses a spreadsheet');
   // The user's version, from the editor; the agent hears of it.
   const changed = { ...info.model, sheets: info.model.sheets.map((sh: { cells: Record<string, unknown> }, i: number) => (i === 0 ? { ...sh, cells: { ...sh.cells, B3: { v: 150 } } } : sh)) };
-  const r = await req('POST', `/api/pages/${id}/versions`, { model: changed, base: 1, sessionKey: 'claude:s8' });
+  const r = await req('POST', `/api/pages/${id}/versions`, { source: 'editor', model: changed, base: 1, sessionKey: 'claude:s8' });
   ok(r.json().page?.version === 2 && r.json().page.by === 'edit', 'a changed spreadsheet is saved as a version');
   ok((takeEdits(db, 'claude:s8') ?? '').includes('150'), 'the agent hears what changed');
   ok((await req('POST', `/api/pages/${id}/versions`, { html: page(1), base: 2 })).statusCode === 400, 'a spreadsheet takes its cells, not HTML');
@@ -696,7 +730,7 @@ let privPath = '';
   await run('save_latex', { id, title: 'Heat', source: doc('\\section{Heat}\nIt flows.') });
   const v2 = (await req('GET', `/api/pages/${id}`)).json();
   ok(v2.page.version === 2 && v2.model.files?.[0]?.name === 'refs.bib' && v2.model.main.includes('It flows.'), 'what the agent leaves out stays');
-  const r = await req('POST', `/api/pages/${id}/versions`, { model: { ...v2.model, main: v2.model.main.replace('It flows.', 'It flows from hot to cold.') }, base: 2, sessionKey: 'claude:s7' });
+  const r = await req('POST', `/api/pages/${id}/versions`, { source: 'editor', model: { ...v2.model, main: v2.model.main.replace('It flows.', 'It flows from hot to cold.') }, base: 2, sessionKey: 'claude:s7' });
   ok(r.json().page?.version === 3 && r.json().page.by === 'edit', 'a changed LaTeX document is saved as a version');
   ok((takeEdits(db, 'claude:s7') ?? '').includes('from hot to cold'), 'the agent hears what changed');
   // The exports that need no TeX, and files opened in Pages.
@@ -786,7 +820,7 @@ let privPath = '';
   ok(v2.text?.includes('version 2') && m2.model.cells.length === 3 && new Set(m2.model.cells.map((c: { id: string }) => c.id)).size === 3, 'with its id it is a new version, every cell with an id of its own');
   ok((await run('save_notebook', { title: 'Old', notebook: { cells: [], nbformat: 3 } })).error?.includes('only format 4'), 'an nbformat 3 notebook is refused, with how to convert it');
   // The editor's save, a file opened in the Library, and a new one.
-  const r = await req('POST', `/api/pages/${id}/versions`, { model: { ...m2.model, cells: m2.model.cells.slice(0, 2) }, base: 2 });
+  const r = await req('POST', `/api/pages/${id}/versions`, { source: 'editor', model: { ...m2.model, cells: m2.model.cells.slice(0, 2) }, base: 2 });
   ok(r.json().page?.version === 3 && r.json().page.by === 'edit', 'a changed notebook is saved as a version');
   const imp = await req('POST', '/api/pages/import', { name: 'squares.ipynb', data: fs.readFileSync(file).toString('base64') });
   ok(imp.statusCode === 200 && imp.json().page?.kind === 'notebook' && imp.json().page.title === 'squares', 'an .ipynb file opens as a notebook');

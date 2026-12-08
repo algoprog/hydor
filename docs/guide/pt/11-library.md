@@ -217,7 +217,7 @@ Depois que você mudar algo, uma barra na parte de baixo diz **Ainda não salvo*
 
 ### O agente fica sabendo das suas alterações
 
-O agente que mostrou a página (e, para uma página salva, o agente da sessão que a fez) fica sabendo das suas alterações com a sua próxima mensagem a ele: qual página, sua versão e o que você mudou, para que ele continue a partir da sua versão em vez de escrever a dele por cima. A conversa mostra uma nota, "Você alterou “Plano da viagem” (versão 3) · o agente verá isso com a sua próxima mensagem", que muda para "o agente viu" quando a mensagem é enviada. Clique na nota para abrir a página de novo.
+Quando você salva alterações no editor, o agente que mostrou a página (e, se ela estiver salva, o agente da sessão que a criou) fica sabendo o que mudou com sua próxima mensagem. A conversa mostra uma nota, por exemplo “Plano da viagem” (versão 3) · o agente verá com sua próxima mensagem. Depois do envio, a nota passa a dizer “o agente viu”. Clique na nota para abrir a página de novo.
 
 ## Escolher uma opção ou preencher um formulário em uma página
 
@@ -1285,10 +1285,10 @@ Clique no título da página no topo, ou use **Mais** (⋯) → **Editar o títu
 
 ## Voltar a uma versão anterior
 
-Cada salvamento de uma página é uma versão própria: a primeira (guardada ou feita por você, ou salva por um agente), cada alteração que um agente salva, cada alteração que você salva no editor, cada alteração feita no arquivo dela na pasta de um projeto e cada versão antiga que você restaura. Nada se perde quando uma página muda.
+Cada salvamento de uma página é uma versão própria: a primeira (guardada ou feita por você, ou salva por um agente), cada alteração que um agente salva, cada alteração que você salva no editor, cada alteração salva pela API ou pela linha de comando, cada alteração feita no arquivo dela na pasta de um projeto e cada versão antiga que você restaura. Nada se perde quando uma página muda.
 
 1. Abra a página e clique em **Versões**.
-2. A lista mostra cada versão (`v3`), o título dela (**A mais recente** para a atual), quando foi feita, quem a fez (**pelo agente**, **guardado por você**, **alterada por você**, **feita por você**, **alterado no arquivo** ou **restaurada**) e o tamanho.
+2. A lista mostra cada versão (`v3`), o título dela (**A mais recente** para a atual), quando foi feita, a origem (**pelo agente**, **guardado por você**, **Editado**, **Salvo pela API**, **feita por você**, **alterado no arquivo** ou **restaurada**) e o tamanho.
 3. Clique em uma versão para vê-la. Uma faixa acima da página diz “Uma versão anterior, como era há 2 dias. O que você alterar aqui não é guardado.” A versão anterior funciona com os dados da página, mas tudo o que você alterar nela é descartado. Um documento abre com o que mudou desde essa versão marcado nas palavras e listado ao lado ([Comparar com uma versão](#documents)); em uma planilha, **Ferramentas → Comparar com a versão anterior** mostra o que essa versão mudou ([Ver o que mudou em uma planilha](#see-what-changed-in-a-spreadsheet)).
 4. Clique em **Restaurar** para torná-la a atual, ou em **Voltar à mais recente** para sair.
 
@@ -1467,7 +1467,7 @@ Os agentes podem ler e alterar o que você guarda, com a sua aprovação em um c
 - "Faça um registro de treinos que eu possa usar no celular e guarde no meu projeto Viagem."
 - "Escreva os resultados e salve o relatório na pasta reports do meu projeto Tese."
 - "Mova minha lista de bagagem para o projeto Viagem."
-- "Mudei os títulos da página da viagem; agora adicione um mapa embaixo deles."
+- "Salvei títulos novos na página da viagem. Use essa versão e adicione um mapa abaixo dos títulos."
 - "Compartilhe meu documento “Tese, capítulo 3” com qualquer pessoa que tenha o link, somente visualização, por uma semana."
 - "Dê à conta da Maria acesso de edição ao meu documento “Proposta de financiamento”, para escrevermos juntas."
 - "Meu controle de orçamento estava melhor ontem: restaure a versão de antes da sua última alteração."

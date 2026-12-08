@@ -217,7 +217,7 @@ Sobald du etwas geändert hast, steht unten in einer Leiste **Noch nicht gespeic
 
 ### Der Agent erfährt von deinen Änderungen
 
-Der anzeigende Agent und bei gespeicherten Seiten der Agent der Ursprungssitzung erhalten mit deiner nächsten Nachricht Seitenname, Version und Änderungsbeschreibung. So bauen sie auf deiner Fassung auf. In der Unterhaltung steht etwa „Du hast ‚Reiseplan‘ geändert, Version 3 · Der Agent sieht das mit deiner nächsten Nachricht“. Nach dem Senden heißt es „Der Agent hat es gesehen“. Der Hinweis öffnet die Seite erneut.
+Wenn du Änderungen im Editor speicherst, erfahren der Agent, der die Seite angezeigt hat, und bei gespeicherten Seiten der Agent der Ursprungssitzung mit deiner nächsten Nachricht, was sich geändert hat. In der Unterhaltung steht dann etwa „Reiseplan“ (Version 3) · der Agent sieht es mit deiner nächsten Nachricht. Nach dem Senden steht dort „Der Agent hat es gesehen“. Klicke auf den Hinweis, um die Seite erneut zu öffnen.
 
 ## Auf einer Seite auswählen oder Formulare ausfüllen
 
@@ -1285,10 +1285,10 @@ Klicke oben auf den Titel der Seite oder nutze **Mehr** (⋯) → **Titel und Be
 
 ## Frühere Versionen wiederherstellen
 
-Jedes Speichern einer Seite ist eine eigene Version: die erste (von dir aufbewahrt oder erstellt oder von einem Agenten gespeichert), jede Änderung, die ein Agent speichert, jede Änderung, die du im Editor speicherst, jede Änderung an ihrer Datei im Ordner eines Projekts und jede ältere Version, die du wiederherstellst. Nichts geht verloren, wenn sich eine Seite ändert.
+Jedes Speichern einer Seite ist eine eigene Version: die erste (von dir aufbewahrt oder erstellt oder von einem Agenten gespeichert), jede Änderung, die ein Agent speichert, jede Änderung, die du im Editor speicherst, jede über die API oder die Befehlszeile gespeicherte Änderung, jede Änderung an ihrer Datei im Ordner eines Projekts und jede ältere Version, die du wiederherstellst. Nichts geht verloren, wenn sich eine Seite ändert.
 
 1. Öffne die Seite und klicke auf **Versionen**.
-2. Die Liste zeigt jede Version (`v3`), ihren Titel (**Der neueste Durchlauf** für die aktuelle), wann sie erstellt wurde, wer sie erstellt hat (**durch den Agenten**, **von dir aufbewahrt**, **von dir geändert**, **von dir erstellt**, **in der Datei geändert** oder **wiederhergestellt**) und ihre Größe.
+2. Die Liste zeigt jede Version (`v3`), ihren Titel (**Der neueste Durchlauf** für die aktuelle), wann sie erstellt wurde, woher sie stammt (**durch den Agenten**, **von dir aufbewahrt**, **Bearbeitet**, **Über die API gespeichert**, **von dir erstellt**, **in der Datei geändert** oder **wiederhergestellt**) und ihre Größe.
 3. Klicke auf eine Version, um sie anzusehen. Ein Band über der Seite sagt: „Eine ältere Version im Zustand von vor 2 Tagen. Änderungen hier werden nicht gespeichert.“ Die ältere Version arbeitet mit den Daten der Seite, aber alles, was du darin änderst, wird verworfen. Ein Dokument öffnet sich mit dem, was sich seit dieser Version geändert hat, in seinen Wörtern markiert und daneben aufgelistet ([Mit einer Version vergleichen](#documents)); in einer Tabelle zeigt **Werkzeuge → Mit der vorherigen Version vergleichen**, was diese Version geändert hat ([Tabellenänderungen ansehen](#see-what-changed-in-a-spreadsheet)).
 4. Klicke auf **Wiederherstellen**, um sie zur aktuellen zu machen, oder auf **Zurück zur neuesten Version**, um sie zu verlassen.
 
@@ -1467,7 +1467,7 @@ Agenten können nach deiner Freigabe auf einer Karte lesen und ändern, was du b
 - „Erstelle ein Trainingsprotokoll fürs Smartphone und behalte es in meinem Reiseprojekt.“
 - „Fasse die Ergebnisse zusammen und speichere den Bericht im Ordner reports meines Projekts Abschlussarbeit.“
 - „Verschiebe meine Packliste ins Projekt Reise.“
-- „Ich habe die Überschriften der Reiseseite geändert. Ergänze darunter eine Karte.“
+- „Ich habe neue Überschriften auf der Reiseseite gespeichert. Verwende diese Version und füge unter den Überschriften eine Karte ein.“
 - „Teile mein Dokument ‚Abschlussarbeit, Kapitel 3‘ mit allen, die den Link haben, nur zum Ansehen, für eine Woche.“
 - „Gib Marias Konto Bearbeitungszugriff auf mein Dokument ‚Förderantrag‘, damit wir es gemeinsam schreiben können.“
 - „Mein Budgettracker sah gestern besser aus. Stelle die Fassung vor deiner letzten Änderung wieder her.“

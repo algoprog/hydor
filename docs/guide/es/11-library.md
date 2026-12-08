@@ -217,7 +217,7 @@ Cuando cambias algo, una barra en la parte inferior dice **Aún sin guardar**, c
 
 ### El agente se entera de tus cambios
 
-El agente que mostró la página (y, en una página guardada, el agente de la sesión que la creó) se entera de tus cambios con tu siguiente mensaje: qué página, su versión y qué cambiaste, de modo que construya sobre tu versión en lugar de escribir la suya encima. La conversación muestra una nota, "Cambiaste “Plan del viaje” (versión 3) · el agente lo verá con tu siguiente mensaje", que pasa a "el agente lo vio" cuando el mensaje se envió. Haz clic en la nota para abrir la página de nuevo.
+Cuando guardas cambios en el editor, el agente que mostró la página (y, si la página está guardada, el agente de la sesión que la creó) se entera de qué cambió con tu próximo mensaje. En la conversación aparece un aviso, por ejemplo «Plan del viaje» (versión 3) · el agente lo verá con tu próximo mensaje. Al enviar el mensaje, el aviso pasa a decir «el agente lo vio». Haz clic en el aviso para volver a abrir la página.
 
 ## Elegir una opción o rellenar un formulario en una página
 
@@ -1285,10 +1285,10 @@ Haz clic en el título de la página en la parte superior, o usa **Más** (⋯) 
 
 ## Volver a una versión anterior
 
-Cada guardado de una página es una versión propia: la primera (guardada o hecha por ti, o guardada por un agente), cada cambio que guarda un agente, cada cambio que guardas tú en el editor, cada cambio hecho en su archivo en la carpeta de un proyecto y cada versión anterior que recuperas. No se pierde nada cuando una página cambia.
+Cada guardado de una página es una versión propia: la primera (guardada o hecha por ti, o guardada por un agente), cada cambio que guarda un agente, cada cambio que guardas tú en el editor, cada cambio guardado mediante la API o la línea de comandos, cada cambio hecho en su archivo en la carpeta de un proyecto y cada versión anterior que recuperas. No se pierde nada cuando una página cambia.
 
 1. Abre la página y haz clic en **Versiones**.
-2. La lista muestra cada versión (`v3`), su título (**El último** para la actual), cuándo se hizo, quién la hizo (**por el agente**, **guardado por ti**, **cambiada por ti**, **hecha por ti**, **cambiado en su archivo** o **recuperada**) y su tamaño.
+2. La lista muestra cada versión (`v3`), su título (**El último** para la actual), cuándo se hizo, de dónde viene (**por el agente**, **guardado por ti**, **Editado**, **Guardado mediante la API**, **hecha por ti**, **cambiado en su archivo** o **recuperada**) y su tamaño.
 3. Haz clic en una versión para verla. Una franja sobre la página dice “Una versión anterior, tal como estaba hace 2 días. Lo que cambies aquí no se guarda”. La versión anterior funciona con los datos de la página, pero todo lo que cambies en ella se descarta. Un documento se abre con lo que cambió desde esa versión marcado en sus palabras y listado a un lado ([Comparar con una versión](#documents)); en una hoja de cálculo, **Herramientas → Comparar con la versión anterior** muestra lo que cambió esa versión ([Ver qué cambió en una hoja de cálculo](#see-what-changed-in-a-spreadsheet)).
 4. Haz clic en **Recuperar** para convertirla en la actual, o en **Volver a la más reciente** para salir.
 
@@ -1467,7 +1467,7 @@ Los agentes pueden leer y modificar lo que guardas para ti, con tu visto bueno e
 - "Hazme un registro de entrenamientos que pueda usar en el teléfono y guárdalo en mi proyecto Viaje."
 - "Redacta los resultados y guarda el informe en la carpeta reports de mi proyecto Tesis."
 - "Mueve mi lista de equipaje al proyecto Viaje."
-- "Cambié los encabezados de la página del viaje; ahora añade un mapa debajo."
+- "Guardé nuevos encabezados en la página del viaje. Usa esa versión y añade un mapa debajo de los encabezados."
 - “Comparte mi documento ‘Tesis, capítulo 3’ con cualquiera que tenga el enlace, solo lectura, durante una semana.”
 - “Dale a la cuenta de María acceso de edición a mi documento ‘Propuesta de subvención’, para que lo escribamos juntos.”
 - "Mi control de presupuesto se veía mejor ayer: recupera la versión de antes de tu último cambio."

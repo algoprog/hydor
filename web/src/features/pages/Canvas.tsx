@@ -590,7 +590,7 @@ function useLoaded(
               kind: page.info.kind,
               model: { key: `page:${id}:${page.info.version}`, title: page.info.title, model: page.model, version: page.info.version },
               saveModel: async (model: unknown, force?: boolean) => {
-                await post(`/api/pages/${enc(id)}/versions`, { model, base: page.info.version, sessionKey: key, force: !!force });
+                await post(`/api/pages/${enc(id)}/versions`, { model, base: page.info.version, sessionKey: key, force: !!force, source: 'editor' });
                 toast('Saved. The agent sees your changes with your next message.', 'ok');
                 loadPage();
                 return true;
@@ -599,7 +599,7 @@ function useLoaded(
           : {}),
         sub: `${keptWhere(page.info.space)} · version ${page.info.version}`,
         save: async (html, force) => {
-          await post(`/api/pages/${enc(id)}/versions`, { html, base: page.info.version, sessionKey: key, force: !!force });
+          await post(`/api/pages/${enc(id)}/versions`, { html, base: page.info.version, sessionKey: key, force: !!force, source: 'editor' });
           toast('Saved. The agent sees your changes with your next message.', 'ok');
           loadPage();
           return true;
@@ -615,7 +615,7 @@ function useLoaded(
         doc: { key: `item:${item.id}`, title: titleOf(item, kind), html, store },
         sub: 'Shown in the conversation',
         save: async (edited) => {
-          const r = await post<{ page: PageInfo }>('/api/pages', { title: titleOf(item, kind), html, sessionKey: key, item: item.id, data: shownStore(item.id).dump(), edited });
+          const r = await post<{ page: PageInfo }>('/api/pages', { title: titleOf(item, kind), html, sessionKey: key, item: item.id, data: shownStore(item.id).dump(), edited, source: 'editor' });
           usePagesStore.getState().setKept(key, item.id, r.page.id);
           toast('Saved with your changes. The agent sees them with your next message.', 'ok');
           return true;
@@ -629,7 +629,7 @@ function useLoaded(
         sub: tildify(path, home),
         save: async (html) => {
           const r = await put<{ mtime: number }>('/api/fs/write', { path, content: html, expectedMtime: file.mtime });
-          await post('/api/pages/file-edit', { sessionKey: key, path, before: file.content, after: html }).catch(() => {});
+          await post('/api/pages/file-edit', { sessionKey: key, path, before: file.content, after: html, source: 'editor' }).catch(() => {});
           setFile({ ...file, content: html, mtime: r.mtime, readAt: Date.now() });
           toast('Saved. The agent sees your changes with your next message.', 'ok');
           return true;

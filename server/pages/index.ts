@@ -59,6 +59,7 @@ import { allSpaces } from '../spaces/index.ts';
 import { carryComments } from '../spaces/share.ts';
 import { draftsOf, draftsOfPage, endDrafts, feedDraft, settleDraft, type ToolStream } from './drafts.ts';
 import { agentNotebook, dropWorkFolder, SAVE_NOTEBOOK_DESCRIPTION, SAVE_NOTEBOOK_SCHEMA, workFile, writeWorkFile } from './notebooks.ts';
+import { isInternal } from '../internal.ts';
 import { dropEdits, initEdits, noteEdit, noteFileEdit, takeEdits } from './edits.ts';
 import { getAsset, MAX_ASSET, putAsset, sweepAssets, takeIn } from './assets.ts';
 import { pageFilesRoutes, sweepPageFiles } from './page-files.ts';
@@ -426,9 +427,14 @@ const GET_PAGE: RunTool = {
     if (outOfReach(ctx, p)) throw new HttpError(404, 'No saved page with that id');
     const k = kindOf(p.kind);
     const about = `${p.description ? ` Its description: ${p.description}` : ' It has no description yet.'}${p.projectFile ? ` Its file in the project’s folder: ${p.projectFile} (change it with the save tool, not the file).` : ''}`;
-    const outside = ' It was last changed in its file in the project’s folder, outside the app: keep those changes.';
+    const origin: Partial<Record<NonNullable<PageInfo['by']>, string>> = {
+      edit: ' Keep the changes in this version when saving again.',
+      made: ' It was created in Hydor. Keep its contents when saving again.',
+      api: ' It was last saved through the API. Keep those changes.',
+      file: ' It was last changed in its file in the project’s folder, outside the app: keep those changes.',
+    };
+    const by = p.who ? ` It was last changed by ${p.who}, someone the user shared it with: keep their changes.` : (p.by && origin[p.by]) || '';
     if (k) {
-      const by = p.who ? ` It was last changed by ${p.who}, someone the user shared it with: keep their changes.` : p.by === 'edit' || p.by === 'made' ? ` It was last changed by the user in its editor: keep their changes.` : p.by === 'file' ? outside : '';
       // A board says how its cards refresh as well: when, what it costs, how the last went (board-refresh.ts).
       let refreshes = '';
       try {
@@ -438,7 +444,6 @@ const GET_PAGE: RunTool = {
     }
     const html = (await pageHtml(db, id))!.html;
     const data = storageText(db, id);
-    const by = p.who ? ` It was last changed by ${p.who}, someone the user shared it with: keep their changes.` : p.by === 'edit' || p.by === 'made' ? ' It was last changed by the user in the page editor: keep their changes.' : p.by === 'file' ? outside : '';
     // Agents' tool output is cut further on anyway: say so here rather than lose the end unnoticed.
     const cut = html.length > 100_000 ? `${html.slice(0, 100_000)}\n… (cut: the page is ${Math.round(html.length / 1024)} KB; write the whole page anew to change it)` : html;
     const notes = commentsForAgent(pageComments(db, id));
@@ -1004,6 +1009,7 @@ function routes(d: Deps) {
   designRoutes(app, db);
   const P = (req: FastifyRequest) => req.params as Record<string, string>;
   const B = (req: FastifyRequest) => (req.body ?? {}) as Record<string, unknown>;
+  const saveOrigin = (req: FastifyRequest) => B(req).source === 'editor' && !isInternal(req) ? 'edit' : 'api';
   const key = (v: unknown) => (typeof v === 'string' && v ? v.slice(0, 300) : undefined);
   // A page's live room kept a version (server/collab): the browsers with it open load its header and Versions again
   // (only the page's: the lists of pages need not follow each autosave).
@@ -1143,8 +1149,8 @@ function routes(d: Deps) {
     }
     if (edited) {
       const from = page.version;
-      page = addVersion(db, page.id, { title: b.title, html: edited, by: 'edit' });
-      noteEdit(db, [sessionKey], page.id, from, page.version, fresh && !!item);
+      page = addVersion(db, page.id, { title: b.title, html: edited, by: saveOrigin(req) });
+      if (page.by === 'edit') noteEdit(db, [sessionKey], page.id, from, page.version, fresh && !!item);
     }
     changed(page.id);
     // A page kept from a conversation says what it is (one made empty, to fill in, waits for its maker).
@@ -1288,9 +1294,9 @@ function routes(d: Deps) {
     return { ok: true };
   });
   /**
-   * The user's changed page, as a new version. `base`: the version they changed; when a newer one was
+   * Save a page as a new version. `base`: the version that changed; when a newer one was
    * saved meanwhile it is refused (409) unless `force`. The agents of `sessionKey` and of the session that
-   * made the page hear of it with the user's next message.
+   * made the page hear of edits saved from the editor with the user's next message.
    */
   app.post('/api/pages/:id/versions', { bodyLimit: 12 * 1024 * 1024 }, async (req) => {
     const user = getRequestUser(req);
@@ -1307,8 +1313,8 @@ function routes(d: Deps) {
       model = carried.model;
       if (!carried.onlyComments && b.force !== true) throw new HttpError(409, `Version ${cur.version} was saved after the one you changed (${base}).`);
     }
-    const page = addVersion(db, id, { title: b.title, html: b.html, model, by: 'edit' });
-    noteEdit(db, [key(b.sessionKey), cur.sessionKey], id, Number.isInteger(base) && base > 0 ? base : cur.version, page.version);
+    const page = addVersion(db, id, { title: b.title, html: b.html, model, by: saveOrigin(req) });
+    if (page.by === 'edit') noteEdit(db, [key(b.sessionKey), cur.sessionKey], id, Number.isInteger(base) && base > 0 ? base : cur.version, page.version);
     changed(id);
     return { page };
   });
@@ -1364,7 +1370,7 @@ function routes(d: Deps) {
       requirePathLevel(db, editor, b.path, 'edit');
       if (!hasLevel(sessionPermission(db, editor, sessionKey), 'edit')) throw new HttpError(403, 'Permission denied');
     }
-    if (b.before !== b.after) noteFileEdit(db, sessionKey, b.path.slice(0, 4096), b.before, b.after);
+    if (b.before !== b.after && saveOrigin(req) === 'edit') noteFileEdit(db, sessionKey, b.path.slice(0, 4096), b.before, b.after);
     return { ok: true };
   });
   /** A copy of the page as it is now, without its data. */

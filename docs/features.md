@@ -1497,7 +1497,10 @@ agents that speak ACP and take MCP servers.
   page gets an icon and a cover; click or tap a part to rewrite its words (bold, italic, code, links, colours), restyle it (this part, every part of its kind or class, on hover, or for tablets and
   phones only), move, size, copy, wrap or delete it, pick it from its layers, add parts and ready-made sections,
   set the whole page's colours, fonts, width and the look of its headings, links and buttons, ask the agent about
-  a part, or edit its HTML with the page beside it; the agent hears of your changes with your next message.
+  a part, or edit its HTML with the page beside it. When you save changes to a page linked to a conversation,
+  the editor leaves a note with the page title and version, and the agent hears what changed with your next message.
+  **Versions** shows **Edited** for editor saves, **Saved via API** for direct API or CLI saves, and
+  **by the agent** for saves made with the agent's page save tools.
   HTML files an agent writes open the same way. Pictures go into a page made with AI (Make with AI, A drawing (SVG)),
   as free photos with their credit under them, or as a cover made with AI; a picked picture is changed with AI or
   edited in the picture editor; Add has Add a block made with AI (a pricing table, questions and answers…); and

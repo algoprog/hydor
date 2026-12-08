@@ -248,7 +248,7 @@ interface Loaded {
   link: string;
 }
 
-const BY: Record<PageVersion['by'], string> = { agent: 'by the agent', user: 'kept by you', restore: 'brought back', edit: 'changed by you', made: 'made by you', file: 'changed in its file' };
+const BY: Record<PageVersion['by'], string> = { agent: 'by the agent', user: 'kept by you', restore: 'brought back', edit: 'Edited', api: 'Saved via API', made: 'made by you', file: 'changed in its file' };
 
 /**
  * Where a request to an agent is for: what the open editor offers (this slide, the section the caret is in, the
@@ -438,13 +438,13 @@ function PageView({ id }: { id: string }) {
   const saveBody = async (body: { html: string } | { model: unknown }) => {
     if (!data) return false;
     try {
-      await post(`/api/pages/${enc(id)}/versions`, { ...body, base: data.page.version });
+      await post(`/api/pages/${enc(id)}/versions`, { ...body, base: data.page.version, source: 'editor' });
     } catch (e) {
       if ((e as { status?: number }).status !== 409) throw e;
       // Left already: nobody to ask, and the newer version stays among the versions anyway.
       if (!leaving.current && !(await confirm({ title: 'A newer version is there', body: 'It was saved again while you changed it (by an agent, say). Save yours on top? The other stays among its versions.', confirm: 'Save on top' })))
         return false;
-      await post(`/api/pages/${enc(id)}/versions`, { ...body, base: data.page.version, force: true });
+      await post(`/api/pages/${enc(id)}/versions`, { ...body, base: data.page.version, force: true, source: 'editor' });
     }
     toast(leaving.current ? `Saved your changes to “${data.page.title}”` : data.page.sessionKey ? 'Saved. The agent that made it sees your changes with your next message to it.' : 'Saved', 'ok');
     void load();

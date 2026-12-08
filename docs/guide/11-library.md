@@ -217,7 +217,7 @@ Once you changed something, a bar at the bottom says **Not saved yet**, with **D
 
 ### The agent hears of your changes
 
-The agent that showed the page (and, for a saved page, the agent of the session that made it) hears of your changes with your next message to it: which page, its version, and what you changed, so it builds on your version instead of writing its own over it. The conversation shows a note, "You changed “Trip plan” (version 3) · the agent sees it with your next message", which turns to "the agent saw it" once the message went. Click the note to open the page again.
+When you save changes in the editor, the agent that showed the page (and, for a saved page, the agent of the session that made it) hears what changed with your next message. The conversation shows a note, “Trip plan” (version 3) · the agent sees it with your next message. Once the message goes, the note says “the agent saw it”. Click the note to open the page again.
 
 ## Pick an option or fill in a form on a page
 
@@ -1285,10 +1285,10 @@ Click the page's title at the top, or use **More** (⋯) → **Edit the title an
 
 ## Go back to an earlier version
 
-Every save of a page is a version of its own: the first one (kept or made by you, or saved by an agent), each change an agent saves, each change you save in the editor, each change made to its file in a project's folder, and each older version you bring back. Nothing is lost when a page changes.
+Every save of a page is a version of its own: the first one (kept or made by you, or saved by an agent), each change an agent saves, each change you save in the editor, each change saved through the API or CLI, each change made to its file in a project's folder, and each older version you bring back. Nothing is lost when a page changes.
 
 1. Open the page and click **Versions**.
-2. The list shows each version (`v3`), its title (**The latest** for the current one), when it was made, who made it (**by the agent**, **kept by you**, **changed by you**, **made by you**, **changed in its file** or **brought back**) and its size.
+2. The list shows each version (`v3`), its title (**The latest** for the current one), when it was made, where it came from (**by the agent**, **kept by you**, **Edited**, **Saved via API**, **made by you**, **changed in its file** or **brought back**) and its size.
 3. Click a version to look at it. A band above the page says "An older version, as it was 2 days ago. What it changes here is not kept." The older version works with the page's data, but anything you change in it is thrown away. A document opens with what changed since that version marked in its words and listed beside it ([Compare with a version](#documents)); in a spreadsheet, **Tools → Compare with the version before** shows what that version changed ([See what changed in a spreadsheet](#see-what-changed-in-a-spreadsheet)).
 4. Click **Bring it back** to make it current, or **Back to the latest** to leave it.
 
@@ -1467,7 +1467,7 @@ Agents can read and change what you keep for you, with your OK on a card. A few 
 - "Make me a workout log I can use on my phone, and keep it in my Trip project."
 - "Write up the results and save the report in my Thesis project's reports folder."
 - "Move my packing list into the Trip project."
-- "I changed the headings on the trip page; now add a map under them."
+- "I saved new headings on the trip page. Use that version and add a map under them."
 - "Share my 'Thesis, chapter 3' document with anyone who has the link, view only, for a week."
 - "Give Maria's account edit access to my 'Grant proposal' document, so we can write it together."
 - "My budget tracker looked better yesterday: bring back the version from before your last change."
