@@ -33,7 +33,7 @@ import { agentChecks, engine, lastSlot, newsOf, nextSlot } from './index.ts';
 import { afterMessage, Probe } from './checks.ts';
 import { ClaudeParser } from '../history/claude.ts';
 import { estimateRun, measuredBy } from './estimate.ts';
-import { tidyHistory } from './run.ts';
+import { sweepHistory, tidyHistory } from './run.ts';
 import { chooseModels, cheapestFirst, lowestEffort, nameRank, otherEffort } from './models.ts';
 import { renderCost, renderDifferences, renderEstimate, renderTable } from './report.ts';
 import { addRun, KEEP_RUNS, lastRun, runsOf, setSettings, settingsOf } from './store.ts';
@@ -352,6 +352,39 @@ test('a run takes away what the programs kept of it, and only that: Claude Codeâ
   assert.deepEqual(fs.readdirSync(claude).sort(), [`${enc(other)}-work-claude`, '-home-chris-project'].sort());
   assert.deepEqual(fs.readdirSync(path.join(tmp, 'claude-config', 'sessions')), ['222.json']);
   assert.deepEqual(fs.readdirSync(codex).sort(), ['rollout-b.jsonl', 'rollout-c.jsonl']);
+});
+
+test('the leftovers of earlier runs are swept: those whose scratch folder is gone, never those of a folder that is still there', () => {
+  const base = path.join(tmp, 'sweep');
+  const live = path.join(base, 'hydor-agent-checks-Live01'); // a run under way
+  const dead = path.join(base, 'hydor-agent-checks-Dead02'); // a run that ended, or was killed
+  fs.mkdirSync(path.join(live, 'work'), { recursive: true });
+  const claude = path.join(base, 'claude-config', 'projects');
+  const codex = path.join(base, 'codex-home', 'sessions', '2026', '12', '08');
+  const enc = (p: string) => p.replace(/[^a-zA-Z0-9]/g, '-');
+  for (const d of [`${enc(live)}-work-claude`, `${enc(dead)}-work-claude`, `${enc(dead)}-work-codex`, '-home-chris-project']) {
+    fs.mkdirSync(path.join(claude, d), { recursive: true });
+    fs.writeFileSync(path.join(claude, d, 'a.jsonl'), '{}\n');
+  }
+  fs.mkdirSync(path.join(base, 'claude-config', 'sessions'), { recursive: true });
+  fs.writeFileSync(path.join(base, 'claude-config', 'sessions', '1.json'), JSON.stringify({ cwd: path.join(dead, 'work', 'claude') }));
+  fs.writeFileSync(path.join(base, 'claude-config', 'sessions', '2.json'), JSON.stringify({ cwd: path.join(live, 'work', 'claude') }));
+  fs.mkdirSync(codex, { recursive: true });
+  const rollout = (name: string, cwd: string) => fs.writeFileSync(path.join(codex, name), JSON.stringify({ timestamp: 't', type: 'session_meta', payload: { id: name, cwd } }) + '\n');
+  rollout('rollout-dead.jsonl', path.join(dead, 'work', 'codex'));
+  rollout('rollout-live.jsonl', path.join(live, 'work', 'codex'));
+  rollout('rollout-mine.jsonl', '/home/chris/project');
+  const gone = sweepHistory({ claude, codex: path.join(base, 'codex-home', 'sessions') });
+  assert.equal(gone.length, 4, gone.join(' '));
+  assert.deepEqual(fs.readdirSync(claude).sort(), [`${enc(live)}-work-claude`, '-home-chris-project'].sort());
+  assert.deepEqual(fs.readdirSync(path.join(base, 'claude-config', 'sessions')), ['2.json']);
+  assert.deepEqual(fs.readdirSync(codex).sort(), ['rollout-live.jsonl', 'rollout-mine.jsonl']);
+  // A folder that is there under a link is the same folder: the run names it by either path, and both are taken away.
+  const link = path.join(base, 'link');
+  fs.symlinkSync(live, link);
+  fs.mkdirSync(path.join(claude, `${enc(link)}-work-claude`));
+  // (the folder's own project, the one named by the link, and the open-session file of the folder)
+  assert.equal(tidyHistory([live, link], Date.now() - 60_000, { claude, codex: [] }).length, 3);
 });
 
 // ---- the routes and the Inbox, with the programs and the run replaced ----------------------------------------------------
