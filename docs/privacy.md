@@ -85,7 +85,7 @@ By default the helper model is Automatic: Claude Haiku through Claude Code (or C
 
 ![Settings, Models, Helper model: the Model menu, set to Automatic](guide/images/agents-models-helper.webp)
 
-## Only when you turn something on
+## Only when you turn something on or use it
 
 None of these happens until you do the thing in the first column.
 
