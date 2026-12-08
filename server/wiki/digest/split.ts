@@ -119,7 +119,7 @@ export async function splitArticle(
   const oldBody = front.body.trim();
   let answer: unknown;
   try {
-    answer = await ask({ system: SPLIT_SYSTEM, prompt: splitPrompt({ path: o.path, title: o.title, body: oldBody, incoming: o.incoming }), maxTokens: 16_000 });
+    answer = await ask({ what: 'the article split in parts', system: SPLIT_SYSTEM, prompt: splitPrompt({ path: o.path, title: o.title, body: oldBody, incoming: o.incoming }), maxTokens: 16_000 });
   } catch (e) {
     return { ok: false, error: (e as Error).message.slice(0, 200) };
   }

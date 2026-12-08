@@ -439,7 +439,7 @@ When there is something to say, a line shows:
 
 - a wiki job (a build, a rebuild or an update) with its progress, the time left, **Stop**, **Continue** or **Try again**, and **Details**;
 - the offer to build the wiki from history, with **Build from history…**;
-- "The wiki could not learn from 2 sources lately: …" with **See**, which opens **Wiki updates…**;
+- "The wiki could not learn from 2 sources lately: …" with **See**, which opens **Wiki updates…** (a source read well on a later try no longer counts);
 - a note while search by meaning is setting itself up.
 
 ### Wiki updates

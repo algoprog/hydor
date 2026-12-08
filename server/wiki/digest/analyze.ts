@@ -132,7 +132,7 @@ export async function analyzeDataFile(o: { file: string; title: string; ask: Dig
       const stop = stopped();
       if (stop) return stop;
       const last = forced || runs.length >= rounds ? 'findings' : 'more';
-      const reply = objectOf(await o.ask({ system, prompt: promptOf(first, runs, last), maxTokens: 4000 }));
+      const reply = objectOf(await o.ask({ what: 'the data’s analysis', system, prompt: promptOf(first, runs, last), maxTokens: 4000 }));
       const stop2 = stopped();
       if (stop2) return stop2;
       if (reply && typeof reply.findings === 'string') {

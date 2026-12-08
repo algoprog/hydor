@@ -280,7 +280,8 @@ export function ProjectMemory({ s, memory, part, onPart, onTab, view, open }: { 
   })();
 
   // ---- the strips ----
-  const failed = updates.filter((u) => !notAFailure(u) && Date.now() - u.at < WEEK);
+  // A failure a later try of the same source made good (the next pass read it) is no longer one to show.
+  const failed = updates.filter((u) => !notAFailure(u) && Date.now() - u.at < WEEK && !updates.some((v) => v.path === u.path && v.at > u.at && notAFailure(v)));
   const members = (s.members ?? []).map((id) => spaces?.find((x) => x.id === id)).filter((x): x is SpaceView => !!x);
   const folders = (bases ?? []).flatMap((b) => b.sources.filter((x) => x.kind === 'folder').map((x) => ({ b, x })));
 

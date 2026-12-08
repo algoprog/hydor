@@ -197,7 +197,7 @@ export async function digestText(db: DB, ask: DigestAsk, i: DigestTextInput): Pr
     const registry = loadRegistry(root);
     const areas = hasAreas(registry) ? registry.areas.filter((a) => a.id !== OTHER).map((a) => ({ id: a.id, name: a.name, about: a.about })) : undefined;
     const plan = checkPlan(
-      await ask({ system: planSystem(kind), prompt: planPrompt({ project: project ? { name: project.name, description: project.description } : null, document: { title, text: docText, cut, kind, continued: i.continued }, articles: listing.lines, more: listing.more, noteTitles, areas }), maxTokens: 2000 }),
+      await ask({ what: 'a plan for the wiki', system: planSystem(kind), prompt: planPrompt({ project: project ? { name: project.name, description: project.description } : null, document: { title, text: docText, cut, kind, continued: i.continued }, articles: listing.lines, more: listing.more, noteTitles, areas }), maxTokens: 2000 }),
       listing.all,
       areas ? new Set([...areas.map((a) => a.id), OTHER]) : undefined,
     );
@@ -255,7 +255,7 @@ export async function digestText(db: DB, ask: DigestAsk, i: DigestTextInput): Pr
         }
 
         if (targets.length) {
-          const answer = (await ask({ system: writeSystem(kind), prompt: writePrompt({ today: new Date(at).toISOString().slice(0, 10), document: { title, text: docText, cut, kind, continued: i.continued }, targets, others: [...listing.titles].filter(([p]) => !targets.some((t) => t.path === p)).slice(0, 60).map(([path, title]) => ({ path, title })) }), maxTokens: 8000 })) as { articles?: { path?: unknown; content?: unknown; summary?: unknown; removed?: unknown }[] };
+          const answer = (await ask({ what: 'the articles’ new text', system: writeSystem(kind), prompt: writePrompt({ today: new Date(at).toISOString().slice(0, 10), document: { title, text: docText, cut, kind, continued: i.continued }, targets, others: [...listing.titles].filter(([p]) => !targets.some((t) => t.path === p)).slice(0, 60).map(([path, title]) => ({ path, title })) }), maxTokens: 8000 })) as { articles?: { path?: unknown; content?: unknown; summary?: unknown; removed?: unknown }[] };
           const accepted: { target: (typeof targets)[number]; body: string; summary?: string; removed: { items: Removed[]; valid: boolean } }[] = [];
           for (const a of Array.isArray(answer?.articles) ? answer.articles : []) {
             const target = targets.find((t) => t.path === a.path);

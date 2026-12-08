@@ -205,7 +205,7 @@ async function writeOne(db: DB, ask: DigestAsk, space: string | null, g: Group, 
     if (!root) throw new Error('The wiki folder is not available');
     const project = space ? allSpaces(db).find((s) => s.id === space) : undefined;
     const input = overviewInput(db, g);
-    const answer = (await ask({ system: OVERVIEW_SYSTEM, prompt: overviewPrompt(project ? { name: project.name, description: project.description } : null, input), maxTokens: 2500 })) as { body?: unknown };
+    const answer = (await ask({ what: 'the area’s hub', system: OVERVIEW_SYSTEM, prompt: overviewPrompt(project ? { name: project.name, description: project.description } : null, input), maxTokens: 2500 })) as { body?: unknown };
     let body = typeof answer?.body === 'string' ? bodyOf(answer.body) : '';
     if (body.length < 40) throw new Error('The helper wrote no overview');
     if (secretIn(body)) throw new Error('left out, it held a secret');

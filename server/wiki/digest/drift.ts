@@ -108,7 +108,7 @@ async function checkOne(db: DB, space: string, o: Required<Pick<DriftOptions, 'n
       if (!cur) continue;
       const diff = await git(repo, ['diff', '--no-color', '-U2', s.commit, 'HEAD', '--', ...s.paths.slice(0, 5)]);
       if (!diff?.trim()) continue;
-      const answer = (await ask({ system: DRIFT_SYSTEM, prompt: driftPrompt({ path: s.path, title: s.title, text: cur.content, paths: s.paths, diff: redactSecrets(diff).slice(0, DIFF_CHARS), today: day(now), commit: s.commit }), maxTokens: 8000 })) as { status?: unknown; content?: unknown; summary?: unknown; removed?: unknown };
+      const answer = (await ask({ what: 'the article checked against the code', system: DRIFT_SYSTEM, prompt: driftPrompt({ path: s.path, title: s.title, text: cur.content, paths: s.paths, diff: redactSecrets(diff).slice(0, DIFF_CHARS), today: day(now), commit: s.commit }), maxTokens: 8000 })) as { status?: unknown; content?: unknown; summary?: unknown; removed?: unknown };
       if (answer?.status === 'keep') {
         // Still true: written against today's commit, so it is not looked at again until something else changes.
         await writeFile(root, s.path, (text) => (text != null && text === cur.content ? withCommit(text, head) : null));

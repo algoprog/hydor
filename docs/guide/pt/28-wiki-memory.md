@@ -439,7 +439,7 @@ Quando há algo a dizer, aparece uma linha com:
 
 - um trabalho da wiki (uma criação, uma recriação ou uma atualização) com seu progresso, o tempo restante, **Parar**, **Continuar** ou **Tentar de novo**, e **Detalhes**;
 - a oferta de criar a wiki a partir do histórico, com **Criar a partir do histórico…**;
-- “A wiki não conseguiu aprender com 2 fontes recentemente: …” com **Ver**, que abre **Atualizações da wiki…**;
+- “A wiki não conseguiu aprender com 2 fontes recentemente: …” com **Ver**, que abre **Atualizações da wiki…** (uma fonte lida bem em uma tentativa seguinte deixa de contar);
 - um aviso enquanto a busca por significado está sendo configurada.
 
 ### Atualizações da wiki

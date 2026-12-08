@@ -439,7 +439,7 @@ Quand il y a quelque chose à dire, une ligne s’affiche :
 
 - une tâche du wiki (une création, une reconstruction ou une mise à jour) avec sa progression, le temps restant, **Arrêter**, **Continuer** ou **Réessayer**, et **Détails** ;
 - la proposition de créer le wiki à partir de l’historique, avec **Construire à partir de l’historique…** ;
-- « Le wiki n’a pas pu apprendre de 2 sources récemment : … » avec **Voir**, qui ouvre **Mises à jour du wiki…** ;
+- « Le wiki n’a pas pu apprendre de 2 sources récemment : … » avec **Voir**, qui ouvre **Mises à jour du wiki…** (une source bien lue lors d’un essai suivant ne compte plus) ;
 - une note pendant que la recherche par le sens se met en place.
 
 ### Mises à jour du wiki

@@ -7,7 +7,7 @@ import type { DB } from '../../db.ts';
  * The helper, asked for JSON (an injectable function: the tests stub it, as memory's tidy-up does). `strong`: a rare
  * question that needs the stronger model (the wiki's reorganising pass): Sonnet when the helper is Automatic.
  */
-export type DigestAsk = (q: { system: string; prompt: string; maxTokens?: number; strong?: boolean; signal?: AbortSignal }) => Promise<unknown>;
+export type DigestAsk = (q: { system: string; prompt: string; maxTokens?: number; strong?: boolean; signal?: AbortSignal; what?: string }) => Promise<unknown>;
 
 /** The error a call ends with when its job was stopped. */
 export class StoppedError extends Error {
@@ -44,8 +44,8 @@ export const withSignal =
 
 export const helperDigestAsk =
   (db: DB): DigestAsk =>
-  (q) =>
-    helperJson(db, { ...q, maxTokens: q.maxTokens ?? 3000, timeoutMs: q.strong ? 600_000 : 240_000 }, 'a plan for the wiki');
+  ({ what, ...q }) =>
+    helperJson(db, { ...q, maxTokens: q.maxTokens ?? 3000, timeoutMs: q.strong ? 600_000 : 240_000 }, what ?? 'an answer for the wiki');
 
 /** Most articles one document updates and adds. */
 export const MAX_UPDATE = 3;

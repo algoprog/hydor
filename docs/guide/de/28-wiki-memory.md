@@ -439,7 +439,7 @@ Wenn es etwas zu sagen gibt, erscheint eine Zeile mit:
 
 - einer Wiki-Aufgabe (ein Aufbau, ein Neuaufbau oder ein Update) mit ihrem Fortschritt, der verbleibenden Zeit, **Stoppen**, **Fortfahren** oder **Erneut versuchen** und **Details**;
 - dem Angebot, das Wiki aus dem Verlauf aufzubauen, mit **Aus dem Verlauf aufbauen …**;
-- „Das Wiki konnte zuletzt aus 2 Quellen nichts lernen: …“ mit **Ansehen**, das **Wiki-Updates…** öffnet;
+- „Das Wiki konnte zuletzt aus 2 Quellen nichts lernen: …“ mit **Ansehen**, das **Wiki-Updates…** öffnet (eine Quelle, die ein späterer Versuch gut gelesen hat, zählt nicht mehr);
 - einem Hinweis, während sich die Bedeutungssuche selbst einrichtet.
 
 ### Wiki-Updates

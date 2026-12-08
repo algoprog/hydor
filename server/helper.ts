@@ -371,12 +371,28 @@ async function automatic(db: DB, q: HelperAsk, timeout: number): Promise<string>
   throw new HttpError(502, `${why} Settings → Models → Helper model can use another model.`);
 }
 
-/** The helper's answer as JSON (the first object in it); `what` names it in the error. */
-export async function helperJson<T>(db: DB, q: HelperAsk, what: string): Promise<T> {
-  const raw = await helper(db, q);
+/** The first JSON object in an answer, or undefined when there is none that parses. */
+function firstObject(raw: string): unknown {
   try {
-    return JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)) as T;
+    return JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
   } catch {
-    throw new HttpError(502, `The helper model did not answer with ${what}`);
+    return undefined;
   }
+}
+
+/**
+ * The helper's answer as JSON (the first object in it); `what` names it in the error. A small model now and then
+ * answers in prose or with broken JSON where the same question asked again answers well: it is asked once more, and
+ * what it said is logged when neither answer parses.
+ */
+export async function helperJson<T>(db: DB, q: HelperAsk, what: string): Promise<T> {
+  let raw = '';
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (q.signal?.aborted) break;
+    raw = await helper(db, q);
+    const parsed = firstObject(raw);
+    if (parsed !== undefined) return parsed as T;
+  }
+  console.warn(`[helper] no JSON in its answer (${what}): ${raw.replace(/\s+/g, ' ').trim().slice(0, 200) || '(empty)'}`);
+  throw new HttpError(502, `The helper model did not answer with ${what}`);
 }
