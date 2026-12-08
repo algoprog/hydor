@@ -260,7 +260,8 @@ before 0.45.0 gets it from `node dist/server/cli.js service install`).
 **Start when this computer starts** (Settings → General) is on by default: the service starts at boot, even
 before anyone logs in, and comes back if it stops. A copy started by hand (`npm start`) from a git clone
 sets up this service the first time it runs, with the settings it was started with; turn the switch off to
-keep it from starting at boot. With Docker, the restart policy decides instead; with a system service of your
+keep it from starting at boot. A copy being tried out never does: one in a temporary folder, with its data in one
+(`DATA_DIR=/tmp/…`), or started by an agent. With Docker, the restart policy decides instead; with a system service of your
 own, its `systemctl enable` does.
 
 If you missed the setup link, `node dist/server/cli.js setup-token` prints the token, to use as

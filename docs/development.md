@@ -57,7 +57,11 @@ sign-ins and sessions there, so they never carry on with yours, and nothing it s
 Pointed at your own Claude Code folder (`CLAUDE_CONFIG_DIR=~/.claude`, to use your sign-in), never give it a copy of
 the app's sessions (the `sessions` and `app_sessions` tables): it takes them for its own, and wakes your sessions and
 subagents to deliver their reports, in processes of its own beside the app at work. Deleting its `DATA_DIR` stops
-any agent it left running within a minute.
+any agent it left running within a minute. It never sets itself up as your service (a copy with its code or its data
+in the temporary folder, or started by an agent, skips the first-run autostart in `server/startup.ts`): one that did,
+on 2026-11-17, came back at every boot and took every `hydor run` your agents made. The `hydor` command an agent runs
+acts on the server that runs the agent, which names itself in its agents' environment (`HYDOR_SERVER_PORT`,
+`HYDOR_DATA_DIR`), not on what `~/.config/hydor.env` names; `server/service-test.ts` checks both.
 
 Word suggestions (`server/suggest/`, `web/src/features/suggest/`, what Hydor does in [the plan](plans/word-suggestions.md)) are the
 [Grayling](https://github.com/algoprog/grayling) engine's: Hydor connects to it (`grayling/node`, one connection) and draws the text boxes with

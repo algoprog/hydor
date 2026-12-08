@@ -178,6 +178,10 @@ function finish(read: Record<string, string>): Record<string, string> {
   if (!env.DBUS_SESSION_BUS_ADDRESS && fs.existsSync(`${runtime}/bus`)) env.DBUS_SESSION_BUS_ADDRESS = `unix:path=${runtime}/bus`;
   env.TERM = 'xterm-256color';
   env.COLORTERM = 'truecolor';
+  // Which Hydor runs these programs, for the `hydor` command agents use (cliEnv in server/service.ts): the service's
+  // settings file may name another copy of the app on this computer.
+  env.HYDOR_SERVER_PORT = String(config.port);
+  env.HYDOR_DATA_DIR = config.dataDir;
   return env;
 }
 

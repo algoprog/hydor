@@ -72,6 +72,10 @@ const node = which('node', env);
 assert.ok(node, `node is found on it (${env.PATH})`);
 if (WIN) assert.match(node!, /\.exe$/i, 'with its ending');
 ok(`the agents' environment has one PATH, with node at ${node}`);
+// Which Hydor runs them, so the `hydor` command they run acts on it (server/service.ts cliEnv).
+assert.equal(env.HYDOR_SERVER_PORT, String(config.port), "the app's port");
+assert.equal(env.HYDOR_DATA_DIR, config.dataDir, "the app's data folder");
+ok("the agents' environment names the app that runs them");
 
 // Claude Code stops as it starts when it can't make claude-<uid> in its temporary folder (EACCES where /tmp is closed
 // to you): then its files go in the app's data folder. A folder that works, or a CLAUDE_CODE_TMPDIR of yours, stays.

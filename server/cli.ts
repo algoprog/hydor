@@ -19,7 +19,7 @@ import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { ENV_FILE, UNIT, UNIT_PATH, unitText } from './service.ts';
+import { cliEnv, ENV_FILE, UNIT, UNIT_PATH, unitText } from './service.ts';
 import { helpText, MAINTENANCE, subCommandError } from './tui/args.ts';
 import { asciify, asciiWanted, colorWanted, makePaint } from './tui/term.ts';
 
@@ -34,13 +34,9 @@ for (const out of [process.stdout, process.stderr])
 
 const [cmd, sub] = process.argv.slice(2);
 
-// The service's settings (PORT, DATA_DIR…) apply here too, so commands act on the same data.
-try {
-  for (const l of fs.readFileSync(ENV_FILE, 'utf8').split('\n')) {
-    const m = /^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*?)\s*$/.exec(l);
-    if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
-  }
-} catch {}
+// The service's settings (PORT, DATA_DIR…) apply here too, so commands act on the same data; inside an agent's session,
+// those of the server that runs it.
+cliEnv(process.env, () => fs.readFileSync(ENV_FILE, 'utf8'));
 
 if (cmd && MAINTENANCE.includes(cmd) && process.argv.slice(3).some((a) => a === '-h' || a === '--help')) {
   const help = helpText(makePaint(colorWanted(process.stdout, process.argv.includes('--no-color'))), cmd);

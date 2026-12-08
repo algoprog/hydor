@@ -13,6 +13,43 @@ export const ENV_FILE =
   [path.join(os.homedir(), '.config/hydor.env'), path.join(os.homedir(), '.config/naget-agent.env'), path.join(os.homedir(), '.config/agent-console.env')].find((f) => fs.existsSync(f)) ??
   path.join(os.homedir(), '.config/hydor.env');
 
+/**
+ * The settings of the server the `hydor` command acts on, filled into `env` (what is set there already wins). Inside an
+ * agent's session, the server that runs the session names itself (HYDOR_SERVER_PORT and HYDOR_DATA_DIR, server/env.ts),
+ * and the service's settings file is left alone: it may describe another copy of the app on this computer (a test copy
+ * once set itself up as the service, and every agent's `hydor run` went to it). Elsewhere the service's settings apply,
+ * so commands act on the same data as the service.
+ */
+export function cliEnv(env: NodeJS.ProcessEnv, settingsFile: () => string): void {
+  if (env.HYDOR_SERVER_PORT) {
+    env.PORT ??= env.HYDOR_SERVER_PORT;
+    if (env.HYDOR_DATA_DIR) env.DATA_DIR ??= env.HYDOR_DATA_DIR;
+    return;
+  }
+  let text: string;
+  try {
+    text = settingsFile();
+  } catch {
+    return;
+  }
+  for (const l of text.split('\n')) {
+    const m = /^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*?)\s*$/.exec(l);
+    if (m && env[m[1]] === undefined) env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+  }
+}
+
+/**
+ * Whether this copy of the app is one being tried out, which never sets itself up to start with the computer: its code or
+ * its data in a temporary folder, or started by an agent of a Hydor (whose commands carry HYDOR_SESSION_RUN). Such a copy
+ * shares your home with the app you use, so as the service it would come back at every boot beside it.
+ */
+export function trialCopy(appRoot: string, dataDir: string, env: NodeJS.ProcessEnv, tmp = os.tmpdir()): boolean {
+  if (env.HYDOR_SESSION_RUN) return true;
+  const temps = [...new Set([tmp, '/tmp', '/var/tmp'])].map((d) => path.resolve(d) + path.sep);
+  const inTemp = (p: string) => temps.some((t) => (path.resolve(p) + path.sep).startsWith(t));
+  return inTemp(appRoot) || inTemp(dataDir);
+}
+
 /** The unit that runs the app in `root` with this Node. */
 export function unitText(root: string): string {
   return `[Unit]

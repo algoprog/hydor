@@ -9,10 +9,10 @@ import os from 'node:os';
 import path from 'node:path';
 import type { StartupState } from '../shared/types.ts';
 import { HttpError } from './auth.ts';
-import { APP_ROOT } from './config.ts';
+import { APP_ROOT, config } from './config.ts';
 import { kvGet, kvSet, type DB } from './db.ts';
 import { desktop } from './desktop.ts';
-import { ENV_FILE, UNIT, UNIT_DIR, UNIT_PATH, unitText } from './service.ts';
+import { ENV_FILE, trialCopy, UNIT, UNIT_DIR, UNIT_PATH, unitText } from './service.ts';
 
 const user = os.userInfo().username;
 function run(cmd: string, args: string[]) {
@@ -144,7 +144,10 @@ export function setStartup(on: boolean): StartupState {
   return startupState();
 }
 
-/** On by default: the first run of a copy started by hand from a git install sets up its service (not test copies). */
+/**
+ * On by default: the first run of a copy started by hand from a git install sets up its service; not a copy being tried
+ * out (in a temporary folder, its data in one, or started by an agent), which would otherwise come back at every boot.
+ */
 export function startupDefault(db: DB) {
   // The app may have moved since (to Applications, say): the login item opens it where it is now.
   if (desktop) {
@@ -159,7 +162,7 @@ export function startupDefault(db: DB) {
     return console.log('[hydor] It now opens when you log in; turn that off in Settings → General.');
   }
   if (st.how !== 'none' || !st.can || process.env.NODE_ENV === 'development') return;
-  if (!fs.existsSync(path.join(APP_ROOT, '.git')) || APP_ROOT.startsWith(os.tmpdir())) return;
+  if (!fs.existsSync(path.join(APP_ROOT, '.git')) || trialCopy(APP_ROOT, config.dataDir, process.env)) return;
   try {
     setStartup(true);
     console.log(`[hydor] It now starts when this computer starts (${UNIT}); turn that off in Settings → General.`);
