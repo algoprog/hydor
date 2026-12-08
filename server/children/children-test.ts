@@ -31,7 +31,8 @@ import { sessionExtra } from '../sessionExtra.ts';
 import { ACP_PRESETS, CUT_BY_RESTART, saveAcpAgent } from '../agents/acp.ts';
 import { codexSettings } from '../agents/codex.ts';
 import { initPrograms, programStatus, resetPrograms } from '../agents/programs.ts';
-import { catchUp, CHILD_INSTRUCTIONS, children, findModel, liftsAt, LONG_REPLY, OWN_SUBAGENTS_NOTE, reportTurn, resultMessage } from './index.ts';
+import { catchUp, CHILD_INSTRUCTIONS, children, commandSubagent, findModel, liftsAt, LONG_REPLY, OWN_SUBAGENTS_NOTE, reportTurn, resultMessage } from './index.ts';
+import { jobsToken } from '../jobs/auth.ts';
 import { mergeTables } from '../features/registry.ts';
 import type { SpawnAdditions } from '../features/types.ts';
 import { ancestorsOf, betweenAgents, childKeys, FROM_LEAD, parentOf, queueGoesOn, runningBelow, runningChildren, stillRunning, workStatus } from './family.ts';
@@ -176,6 +177,13 @@ class Sessions extends EventEmitter {
   picked = new Map<string, string>();
   pickedAccount(key: string) {
     return this.picked.get(key);
+  }
+  /** The session each run of a jobs token is in (a run's id to its session's key). */
+  runs = new Map<string, string>();
+  liveByRun(runId: string) {
+    const key = this.runs.get(runId);
+    if (!key) return null;
+    return { key, agent: this.all.get(key)?.agent ?? ('claude' as Agent), cwd: tmp };
   }
 }
 
@@ -336,6 +344,94 @@ test('a child gets a share of the parent’s cap; none when the cap is spent', a
   assert.equal(o.mode, 'full');
   db.prepare("update sessions set tokens_in = 600000 where key = 'codex:q'").run();
   await assert.rejects(call('codex:q', 'start_child_session', { brief: 'more', agent: 'custom', model: 'llama3' }), /spending cap is reached \(\$6\.00 of \$5\.00\)/);
+});
+
+// ---- a session `hydor run` starts from an agent's session: the lead's Hydor subagent (commandSubagent) ----------
+
+sessions.add('codex:run', { agent: 'codex', live: 'working', mode: 'full', title: 'Deploy', items: [user('Deploy the site')] });
+sessions.runs.set('run-lead', 'codex:run');
+sessions.runs.set('run-ghost', 'codex:ghost');
+sessions.add('claude:conf', { agent: 'claude', live: 'working', mode: 'acceptEdits', title: 'Private', items: [user('Keep it private')] });
+setSessionExtra(db, 'claude:conf', { confidential: true });
+sessions.runs.set('run-conf', 'claude:conf');
+
+test('commandSubagent: a run of a live session makes the new one its lead’s Hydor subagent, keeping what it was given', () => {
+  const o: CreateOpts = { agent: 'acp', acpAgent: 'console', cwd: tmp, prompt: 'hydor run deploy', extra: { memory: false }, remember: true, subagent: false } as CreateOpts;
+  assert.equal(commandSubagent(deps, jobsToken('run-lead'), o), 'codex:run');
+  assert.equal(o.extra!.parent, 'codex:run');
+  assert.equal(o.extra!.command, true);
+  assert.equal(o.extra!.memory, false, 'the extra fields given beforehand are kept');
+  assert.equal('capUsd' in o.extra!, false, 'the lead has no cap, so none is given');
+  assert.equal(o.remember, false);
+  assert.equal(o.subagent, true);
+});
+
+test('commandSubagent: a lead’s cap is shared out (a share of what is left, or the own cap when lower)', () => {
+  // A lead with no cap: a share of nothing; a cap the command gave is kept.
+  const given: CreateOpts = { agent: 'acp', acpAgent: 'console', cwd: tmp, prompt: 'x', extra: { capUsd: 2 } } as CreateOpts;
+  commandSubagent(deps, jobsToken('run-lead'), given);
+  assert.equal(given.extra!.capUsd, 2);
+  // A lead with a $5 cap and nothing spent yet: its share is $5 over (4 + 1) slots.
+  kvSet(db, 'children.maxRunning', '4');
+  sessions.add('codex:capped', { agent: 'codex', live: 'working', mode: 'full', items: [user('Plan')] });
+  sessions.runs.set('run-capped', 'codex:capped');
+  setSessionExtra(db, 'codex:capped', { capUsd: 5 });
+  const share = (own?: number) => {
+    const o = { agent: 'acp', acpAgent: 'console', cwd: tmp, prompt: 'x', extra: own === undefined ? {} : { capUsd: own } } as unknown as CreateOpts;
+    commandSubagent(deps, jobsToken('run-capped'), o);
+    return o.extra!.capUsd;
+  };
+  assert.equal(share(), 1);
+  assert.equal(share(0.5), 0.5, 'a lower own cap is kept');
+  assert.equal(share(3), 1, 'a higher own cap comes back lowered to the share');
+  // A lead whose cap is used up: $6 spent of $5, so nothing is left for a subagent, and nothing is changed.
+  sessions.add('codex:spent', { agent: 'codex', live: 'working', mode: 'full', items: [user('Plan more')] });
+  sessions.runs.set('run-spent', 'codex:spent');
+  setSessionExtra(db, 'codex:spent', { capUsd: 5 });
+  db.prepare("insert into sessions (key, agent, id, path, model, tokens_in, tokens_out) values ('codex:spent', 'codex', 'spent', '/tmp/spent', 'test-model', 600000, 0)").run();
+  const o: CreateOpts = { agent: 'acp', acpAgent: 'console', cwd: tmp, prompt: 'x', extra: {} } as CreateOpts;
+  const before = structuredClone(o);
+  assert.throws(() => commandSubagent(deps, jobsToken('run-spent'), o), /spending cap is reached/);
+  assert.deepEqual(o, before);
+});
+
+test('commandSubagent: null, and the options left as they were, for a token that is not a run here, a lead not here, or a confidential one', () => {
+  const o = (): CreateOpts => ({ agent: 'acp', acpAgent: 'console', cwd: tmp, prompt: 'x', extra: { memory: false }, remember: true }) as CreateOpts;
+  const untouched = (token: unknown, why: string) => {
+    const x = o();
+    const before = structuredClone(x);
+    assert.equal(commandSubagent(deps, token, x), null, why);
+    assert.deepEqual(x, before, `${why}: the options are left alone`);
+  };
+  untouched(undefined, 'no token');
+  untouched(42, 'a token that is not a string');
+  untouched('abc.def', 'a forged token');
+  untouched(jobsToken('run-unknown'), 'a valid token whose run is not live here');
+  untouched(jobsToken('run-ghost'), 'a lead with no summary');
+  untouched(jobsToken('run-conf'), 'a confidential lead');
+});
+
+test('reportTurn: a command child’s first reply stays with the command; its later replies go to the lead as any child’s', async () => {
+  const k = 'acp:cmd1';
+  const first = user('Deploy the site');
+  sessions.add(k, { agent: 'acp', acpAgent: 'console', live: 'idle', title: 'Deploy', items: [first, said('Deployed to staging.'), end()] });
+  setSessionExtra(db, k, { parent: 'claude:p', command: true });
+  const delivered = sessions.delivered.length;
+  const queued = sessions.queued.length;
+  await reportTurn(deps, { key: k, startedAt: Date.now() - 1000, external: false });
+  assert.equal(sessions.delivered.length, delivered, 'nothing is delivered to the lead');
+  assert.equal(sessions.queued.length, queued, 'nothing is queued for the lead');
+  assert.equal(sessionExtra(db, k).reported, first.id);
+  // A second turn, after the command: its reply goes to the lead.
+  const f = sessions.all.get(k)!;
+  const later = user('Now the logs');
+  f.items.push(later, said('The logs are clean.'), end());
+  await reportTurn(deps, { key: k, startedAt: Date.now() - 1000, external: false });
+  assert.equal(sessions.delivered.length, delivered + 1);
+  const m = sessions.delivered.at(-1)!;
+  assert.equal(m.key, 'claude:p');
+  assert.equal(m.text, '[Reply from the Hydor subagent "Deploy" (acp:cmd1, Custom)]\n\nThe logs are clean.');
+  assert.equal(sessionExtra(db, k).reported, later.id, 'the later turn is the one reported');
 });
 
 // ---- another program than the session's own: only when the person asks for it by name ------------------
