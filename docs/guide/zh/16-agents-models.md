@@ -364,6 +364,7 @@ Hydor 子智能体也使用自动，自行开始的工作（如定时任务）�
 - **上限。** 每个账户最多 50 个变量，名称由字母、数字和 `_` 组成（不能以数字开头），值最长 4,096 个字符，且不能包含换行。Hydor 自己设置的名称会被拒绝：`PATH`、`HOME`、`USER`、`SHELL`、`CODEX_HOME`、`CLAUDE_CONFIG_DIR`、`GROK_HOME`、`ANTHROPIC_API_KEY`（Hydor 用它来使用 API 额度）以及任何以 `HYDOR_` 开头的名称。
 - **使用代理时，这台电脑不会经过代理。** 当某个账户最终设置了 `http_proxy`、`https_proxy` 或 `all_proxy`（小写或大写均可）时，Hydor 会把 `localhost`、`127.0.0.1` 和 `::1` 添加到 `no_proxy` 和 `NO_PROXY` 中（排在你写的内容之后，不会重复），这样智能体仍能访问 Hydor 自己的工具。
 - **Hydor 为该账户发出的请求也会使用代理**：Custom 向你的 ChatGPT 套餐模型发出的请求、检查 Anthropic API 密钥、读取 Claude Code 的限额重置时间。它们会通过 `http://` 或 `https://` 代理发送（如果地址中包含用户名和密码，则会一并使用），并跳过 `no_proxy` 中列出的主机。`socks5://` 代理对智能体程序本身有效，它会按你写的原样获得该变量，但对这些请求无效，这些请求会直接连接。
+- **让 Hydor 自己发出的所有请求**（模型列表、OpenRouter、网页搜索、读取页面等）走代理：写入服务和桌面应用读取的 `~/.config/hydor.env`（Windows 上为 `%USERPROFILE%\.config\hydor.env`），每行一个，如 `https_proxy=http://localhost:7890`、`http_proxy=…`，需要直连的主机再加 `no_proxy=…`。之后重启 Hydor（桌面应用先退出再重新打开）。从已导出这些变量的 shell 启动 Hydor 也可以。`localhost`、`127.0.0.1` 和 `::1` 始终直连；账户或端点自己的代理对其请求优先；`socks5://` 代理不会用于这些请求。代理程序不会得到这些变量：它们使用上面所述的账户变量。
 - **你的登录 shell 是用 bash 读取的。** 你在 `.zshrc` 或 fish 配置中 `export` 的内容不会被读到，所以请把它放在这里，或放在 `~/.bashrc` 或 `~/.profile` 中。
 - **值会显示在输入框中**，任何能打开设置的人都能看到，所以代理的密码也一样。
 

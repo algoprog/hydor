@@ -1,4 +1,5 @@
 import './env-compat.ts';
+import './net/app-proxy-boot.ts';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
