@@ -1,6 +1,6 @@
 // The routes of Evolve (evolve.ts), under /api/experiments/evolutions. Agents read them; through app_api, starting
 // one, pausing, resuming, stopping and taking the best ask the person on a card each time (server/guide/api.ts), and
-// deleting one is the person's alone.
+// deleting one and counting a try the reviewer did not count are the person's alone.
 import type { FastifyRequest } from 'fastify';
 import type { Candidate, Evolution } from '../../shared/evolve.ts';
 import { HttpError } from '../auth.ts';
@@ -8,7 +8,7 @@ import { config } from '../config.ts';
 import type { Deps } from '../features/types.ts';
 import { isInternal } from '../internal.ts';
 import { getEvaluation, mustEvaluation } from './evaluations.ts';
-import { candidateDetail, candidatesOf, deleteEvolution, letEvolutionRun, listEvolutions, mustEvolution, pauseEvolution, refuseEvolutionAtCeiling, resumeEvolution, startEvolution, stopEvolution, takeBest } from './evolve.ts';
+import { candidateDetail, candidatesOf, countAnyway, deleteEvolution, letEvolutionRun, listEvolutions, mustEvolution, pauseEvolution, refuseEvolutionAtCeiling, resumeEvolution, startEvolution, stopEvolution, takeBest } from './evolve.ts';
 import { suggestEvolveFiles } from './evolve-suggest.ts';
 import { okId } from './records.ts';
 
@@ -72,6 +72,10 @@ export function evolveRoutes(d: Deps) {
   app.post('/api/experiments/evolutions/:id/let-run', async (req) => {
     if (isInternal(req)) throw new HttpError(403, 'Only the person lets a held search go: tell them it waits (its page has Let it run)');
     return { evolution: letEvolutionRun(d, param(req, 'id')) };
+  });
+  app.post('/api/experiments/evolutions/:id/candidates/:cid/count', async (req) => {
+    if (isInternal(req)) throw new HttpError(403, 'Only the person counts a try the reviewer did not count: tell them it waits on the try’s page');
+    return countAnyway(d, param(req, 'id'), param(req, 'cid'));
   });
   app.post('/api/experiments/evolutions/:id/stop', async (req) => ({ evolution: await stopEvolution(d, param(req, 'id'), isInternal(req) ? 'Stopped by an agent' : 'Stopped by you') }));
   app.post('/api/experiments/evolutions/:id/take', async (req) => {
