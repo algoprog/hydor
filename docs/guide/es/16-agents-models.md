@@ -344,7 +344,7 @@ Cada programa pasa por estas comprobaciones en una copia de prueba de Hydor prop
 
 - **Inicia y responde**: inicia una sesión y responde a un mensaje corto.
 - **Herramienta de Hydor**: usa una de las herramientas propias de Hydor e informa de lo que devolvió.
-- **Pide aprobación**: pregunta antes de escribir un archivo y lo escribe cuando lo permites. Primero se pone la sesión en el modo que pregunta, y la comprobación espera a que la sesión lo confirme; si ese modo no se puede fijar, la comprobación no se intenta y no cuenta como un fallo.
+- **Pide aprobación**: pregunta antes de escribir un archivo y lo escribe cuando lo permites. Primero se pone la sesión en el modo que pregunta, y la comprobación espera a que la sesión lo confirme; si ese modo no se puede fijar, la comprobación no se intenta y no cuenta como un fallo. El mensaje le dice que pida aprobación cuando la necesite; un programa cuyo modelo ni pregunta ni escribe (se rinde) tampoco se prueba, y eso no es una diferencia con lo que Hydor espera.
 - **Respeta un rechazo**: deja el archivo sin escribir cuando dices que no, y sigue adelante. Se ejecuta en el mismo modo.
 - **Lee una imagen**: mira una imagen pequeña y dice de qué color es.
 - **Se detiene a mitad de un turno**: detiene una respuesta larga cuando se lo pides y acepta el mensaje siguiente.
@@ -359,7 +359,7 @@ Cada una se juzga por lo que ocurrió, nunca por lo que el programa dice de sí 
 
 1. Abre [Configuración → Agentes → Comprobar agentes](/settings?s=agentchecks). **Lo que cuesta esta ejecución, antes de que empiece** muestra cuántas llamadas al modelo hace la ejecución, los tokens que lee y escribe, a cuánto equivale aproximadamente a precios de API y lo máximo que puede tardar (una ejecución dura unos minutos). Los tokens leídos incluyen los que están en caché: cada llamada vuelve a leer las instrucciones propias del programa y las herramientas de Hydor, por eso la cifra es grande. Cuando un programa ya se comprobó antes, las cifras son lo que usó de verdad su última ejecución. Claude Code, Codex, Grok Build y Antigravity CLI usan sus planes, así que para ellos los dólares son lo que costarían los mismos tokens a precios de API.
 2. Desmarca un programa para dejarlo fuera de la ejecución; las cifras se ajustan.
-3. Haz clic en **Ejecutar las comprobaciones**. La página dice en qué programa y en qué comprobación va. **Detener** termina la ejecución y todos los programas que inició. Nada de la ejecución queda en tus sesiones ni en los historiales propios de los programas: Hydor deja las sesiones de una comprobación fuera de tu lista mientras se ejecuta, y las quita cuando termina o se detiene (salvo que conserves la carpeta de prueba con `--keep`).
+3. Haz clic en **Ejecutar las comprobaciones**. La página dice en qué programa y en qué comprobación va. **Detener** termina la ejecución y todos los programas que inició. Nada de la ejecución queda en tus sesiones ni en los historiales propios de los programas: Hydor deja las sesiones de una comprobación fuera de tu lista mientras se ejecuta, y las quita cuando termina o se detiene (salvo que conserves la carpeta de prueba con `--keep`). Antes espera a que cada programa de la ejecución haya terminado de verdad, porque un programa puede escribir su historial una vez más al irse; la ejecución dice cuántos archivos y carpetas quitó. Lo que dejó una ejecución interrumpida se quita al empezar la siguiente y un poco después de que arranque la aplicación.
 
 ### Leer el resultado
 

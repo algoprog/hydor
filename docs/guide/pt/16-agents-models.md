@@ -344,7 +344,7 @@ Cada programa passa por essas verificações em uma cópia de teste do Hydor só
 
 - **Inicia e responde**: inicia uma sessão e responde a uma mensagem curta.
 - **Ferramenta do Hydor**: usa uma das ferramentas do próprio Hydor e informa o que ela devolveu.
-- **Pede aprovação**: pergunta antes de gravar um arquivo e o grava quando você permite. A sessão é colocada primeiro no modo que pergunta, e a verificação espera a sessão confirmar; se esse modo não puder ser definido, a verificação não é tentada e não conta como falha.
+- **Pede aprovação**: pergunta antes de gravar um arquivo e o grava quando você permite. A sessão é colocada primeiro no modo que pergunta, e a verificação espera a sessão confirmar; se esse modo não puder ser definido, a verificação não é tentada e não conta como falha. A mensagem diz a ele que peça aprovação quando precisar; um programa cujo modelo nem pergunta nem escreve (desiste) também não é testado, e isso não é uma diferença do que o Hydor espera.
 - **Respeita uma recusa**: deixa o arquivo sem gravar quando você diz não, e segue em frente. Ela roda no mesmo modo.
 - **Lê uma imagem**: olha uma imagem pequena e diz a cor dela.
 - **Para no meio do turno**: interrompe uma resposta longa quando pedido e aceita a mensagem seguinte.
@@ -359,7 +359,7 @@ Cada uma é julgada pelo que aconteceu, nunca pelo que o programa diz de si mesm
 
 1. Abra [Configurações → Agentes → Verificar agentes](/settings?s=agentchecks). **Quanto esta execução custa, antes de começar** mostra quantas chamadas ao modelo a execução faz, os tokens que ela lê e escreve, quanto isso dá aproximadamente a preços de API e o máximo que ela pode demorar (uma execução leva alguns minutos). Os tokens lidos incluem os do cache: cada chamada lê de novo as instruções do próprio programa e as ferramentas do Hydor, por isso o número é grande. Quando um programa já foi verificado antes, os números são o que a última execução dele realmente usou. Claude Code, Codex, Grok Build e Antigravity CLI usam os planos deles, então para eles os dólares são o que os mesmos tokens custariam a preços de API.
 2. Desmarque um programa para deixá-lo fora da execução; os números se ajustam.
-3. Clique em **Executar as verificações**. A página diz em qual programa e em qual verificação ela está. **Parar** encerra a execução e todos os programas que ela iniciou. Nada da execução fica nas suas sessões nem nos históricos próprios dos programas: o Hydor deixa as sessões de uma verificação fora da sua lista enquanto ela roda, e as remove quando ela termina ou é parada (a menos que você guarde a pasta de teste com `--keep`).
+3. Clique em **Executar as verificações**. A página diz em qual programa e em qual verificação ela está. **Parar** encerra a execução e todos os programas que ela iniciou. Nada da execução fica nas suas sessões nem nos históricos próprios dos programas: o Hydor deixa as sessões de uma verificação fora da sua lista enquanto ela roda, e as remove quando ela termina ou é parada (a menos que você guarde a pasta de teste com `--keep`). Antes, ele espera até que cada programa da execução tenha realmente terminado, pois um programa pode gravar o histórico mais uma vez ao sair; a execução diz quantos arquivos e pastas removeu. O que uma execução interrompida deixou é removido quando a próxima começa e um pouco depois de o aplicativo iniciar.
 
 ### Ler o resultado
 
