@@ -214,6 +214,7 @@ const SPEC_KEYS: (keyof JobSpec)[] = [
   'metricsFile',
   'onCall',
   'notify',
+  'stopWhen',
   'sweep',
   'project',
   'better',
