@@ -16,7 +16,6 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'parse5';
-import { homeRuntimeKeys } from './home-i18n.mjs';
 import { detectScript, localHref, makeTranslator, parseHtml, serializeHtml, translateTree } from './i18n.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -184,13 +183,8 @@ if (process.argv.includes('--build') || !fs.existsSync(path.join(OUT, 'index.htm
     });
     ok(htmlLang === (LANG_TAGS[lang] ?? 'en'), `${f}: lang is ${htmlLang}`);
     ok(hasMenu, `${f}: no language menu`);
-    const localizedHome = lang !== 'en' && f === `${lang}/index.html`;
-    const localeScript = '/home/locale.js';
-    ok(homepageScripts.filter(src => src === localeScript).length === Number(localizedHome), `${f}: unexpected number of homepage translation scripts`);
-    if (localizedHome) {
-      ok(homepageScripts[0] === localeScript, `${f}: load translations before initializing the demos`);
-      ok(homeRuntimeKeys.every(key => typeof demoStrings?.[key] === 'string'), `${f}: missing runtime translation data`);
-    }
+    // The homepage's demos are page text, translated by the build: nothing may swap in strings at run time.
+    ok(!homepageScripts.includes('/home/locale.js') && demoStrings === undefined, `${f}: the homepage loads strings at run time`);
     const is404 = f.endsWith('404.html');
     if (!is404) {
       ok(canonical === `${SITE}${url}`, `${f}: canonical ${canonical}`);

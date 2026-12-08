@@ -27,7 +27,6 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildBlog, loadBlog } from './blog.mjs';
 import { bundleSearch, buildDocs, loadDocs } from './docs.mjs';
-import { homeRuntimeKeys } from './home-i18n.mjs';
 import { SITE, TAGS, dataBlock, detectScript, find, formatDate, headLinks, loadDict, localHref, makeTranslator, parseHtml, pathIn, relocate, scanCalls, serializeHtml, switcher, translateTree, wordCount } from './i18n.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -164,10 +163,8 @@ async function build({ extract = false } = {}) {
         .replaceAll('%WHATS_NEW%', `<span lang="en">${esc(summary)}</span>`);
 
     const routes = { guideSlugs: docs.guideSlugs, blogAlternates: blog.alternates };
-    const homeStrings = Object.fromEntries(homeRuntimeKeys.map(key => [key, tr.T(key)]));
-    const homeData = lang === 'en' ? '' : '<script type="application/json" id="hydor-home-i18n">' +
-      JSON.stringify(homeStrings).replace(/</g, '\\u003c') + '</script>\n  <script defer src="/home/locale.js"></script>';
-    const home = sitePage(path.join(SRC, 'index.html'), { lang, langs, tr, enPath: '/', alternates: ids, ...routes, data: data + homeData });
+    // The homepage's demos are static HTML, translated with the rest of the page: no strings are added at run time.
+    const home = sitePage(path.join(SRC, 'index.html'), { lang, langs, tr, enPath: '/', alternates: ids, ...routes, data });
     fs.mkdirSync(path.join(OUT, pre.slice(1)), { recursive: true });
     fs.writeFileSync(path.join(OUT, pre.slice(1), 'index.html'), finish(home.html));
     entries.set('/', ids);

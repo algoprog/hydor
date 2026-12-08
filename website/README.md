@@ -2,8 +2,8 @@
 
 The public Hydor homepage, documentation and blog are published in eight languages. All demos run in the visitor’s browser.
 
-- The homepage lives in `src/index.html` and `src/home/`. The opening animation follows notes from different agents into shared project memory. As visitors scroll, they can try a memory handoff, step through workflows, edit a shared document, ask about a browser tab and pin an answer to a board.
-- `src/home/liquid.js` draws the water that forms each Liquid UI. The chart bars, map pins, fares and plan steps are HTML controls, and selecting one reveals its answer in the same frame. `chrome.html` supplies the navigation and footer for the documentation and blog. `src/_headers` sets the security and cache headers for Cloudflare Pages.
+- The homepage is `src/index.html`, styled by one sheet (`src/home/site.css`). Its demos are plain HTML in the page, so they are translated with the rest of it; `src/home/home.js` only plays them: `data-at` and `data-until` (in milliseconds) show an element for part of a demo, `data-cue` marks it, `data-stream` reveals a reply word by word, `data-type` types a line and `data-count` counts up to its number. A demo moves only while it is on screen, and visitors who ask for reduced motion see its end state. `src/home/hero.js` draws the notes that flow from the agents into the app at the top; `src/home/navigation.js` runs the menus, the platform picker and the tour, a plain video player.
+- `src/home/liquid.js` draws the water that forms each Liquid UI, with WebGL, in shapes measured from the page's own controls (without WebGL the controls are drawn by CSS). The chart bars, map pins, fares and plan steps are HTML controls, and selecting one reveals its answer in the same frame. `chrome.html` supplies the navigation and footer for the documentation and blog. `src/_headers` sets the security and cache headers for Cloudflare Pages.
 - `build.mjs` copies `src/` to `dist/website`, writes in the version people download (GitHub's latest release)
   with its date and the line that sums it up in `CHANGELOG.md`, makes every page in each language (below), hashes
   every inline script on every page for the Content-Security-Policy, writes `sitemap.xml` (with each page's
@@ -13,7 +13,7 @@ The public Hydor homepage, documentation and blog are published in eight languag
 - `film.mjs` encodes the film in pieces (`node website/film.mjs <master>.mp4`, a minute and a half). They and the single file are about
   200 MB, too much for git, so they stay in a folder outside the repository (`~/.cache/hydor-site/launch-film`, or `HYDOR_SITE_FILM`) that
   `build.mjs` copies to `media/film-<hash>/`; `--deploy` refuses to publish without them. The player is hls.js (the light
-  build, Apache-2.0, in `src/vendor/`), loaded when the dialog opens; Safari plays the pieces by itself.
+  build, Apache-2.0, in `src/vendor/`), loaded when a visitor points at or taps the tour link; Safari plays the pieces by itself.
 - `i18n.mjs` is the machinery of the languages (below); `i18n/` holds `strings.json` and the translations;
   `i18n-test.mjs` checks them.
 - `docs.mjs` makes the docs (`/docs`) from the repository's Markdown: a page for each topic of the guide
@@ -132,7 +132,7 @@ each with the home page, a 404 page (Cloudflare Pages shows the nearest `404.htm
 `/de/404.html`), the docs (`/de/docs/…`) and the blog (`/de/blog/…`). The pages are static.
 
 **What is translated.** The English HTML and JavaScript stay the source: write the site in English, as before.
-`node website/build.mjs --extract` reads the pages (`src/index.html`, `src/404.html`), the shared chrome, the blog's text and captions, the demo strings in `home-i18n.mjs`, and the labels in `src/main.js` and `search.ts`. It writes the English keys to `i18n/strings.json`. A translation is `i18n/<lang>.json`, the same keys with the text in that
+`node website/build.mjs --extract` reads the pages (`src/index.html`, `src/404.html`), the shared chrome, the blog's text and captions, and the labels in `src/main.js` and `search.ts`. It writes the English keys to `i18n/strings.json`. A translation is `i18n/<lang>.json`, the same keys with the text in that
 language. The build uses what is there and shows English for any text without a translation, so it builds with any
 subset (it says how many texts each language has, and when `strings.json` is out of date).
 
