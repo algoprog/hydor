@@ -22,18 +22,34 @@ This page lists what Hydor itself does. What the agents do on a task (run comman
 connected) is theirs to decide, and no list could cover it. What the model companies do with your conversations
 is in their own terms.
 
+### Where your data goes
+
+| Data | Where it goes |
+| --- | --- |
+| Your conversations | The model you chose: Anthropic (Claude Code), OpenAI (Codex), or the service or model on your computer you picked for Custom. |
+| Small jobs by the helper model (names, memory notes, commit messages…) | The same way a session goes, so they carry words of yours. A helper model on your computer keeps them there. |
+| Web searches and lookups your agents ask for | The search provider or public source involved: the search words, a DOI or the name of the thing, as the tables below list. |
+| Update checks, price and model lists, one-time downloads | GitHub, npm, PyPI, Hugging Face and the like. Most carry no words of yours. |
+| Search by meaning, word suggestions, speech recognition on this machine, the picture tools | Downloaded once. The models then run on your computer: what you write, say or make stays on it. |
+| A confidential session | Nowhere. |
+| Telemetry, analytics, crash reports | None exist. |
+
+```mermaid
+flowchart LR
+    You[Your computer running Hydor] -->|conversations and helper jobs| M[The model you chose]
+    You -->|search words and lookups agents ask for| S[Search providers and public sources]
+    You -->|checks and one-time downloads| U[GitHub, npm, Hugging Face, price tables]
+    You -.->|nothing| T[A Hydor server or telemetry]
+```
+
 ## What was checked
 
 Every place the server, the desktop apps, the command line, the web app, the installer and the Docker image
-make a network request: web requests, sockets, hard-coded hosts, downloads and package installs. The dependencies
-were read too for analytics or crash-reporting libraries; there are none, and nothing in the code sends an
-identifier of the install or the person. Hydor asks the programs it starts to send no usage statistics where it
-can (vLLM, for one). Claude Code and Codex are separate programs, with settings and policies of their own, and
-Hydor leaves those as they are.
+make a network request: web requests, sockets, hard-coded hosts, downloads and package installs.
 
-Every host you read below sees your IP address and the usual headers of the request, as any website would. Hydor
-adds the name of the program (`Hydor`, with its version only to the update check) and no identifier that stays the
-same from one request to the next.
+- **Dependencies** were read too for analytics or crash-reporting libraries; there are none, and nothing in the code sends an identifier of the install or the person.
+- **Programs Hydor starts** are asked to send no usage statistics where it can (vLLM, for one). Claude Code and Codex are separate programs, with settings and policies of their own, and Hydor leaves those as they are.
+- **Every host** you read below sees your IP address and the usual headers of the request, as any website would. Hydor adds the name of the program (`Hydor`, with its version only to the update check) and no identifier that stays the same from one request to the next.
 
 You can check it yourself: the code is open, and a network monitor (Little Snitch, OpenSnitch, Wireshark, or
 `ss -tp` on Linux) shows each connection as it happens.
@@ -51,21 +67,31 @@ These need nothing from you and are on from the first start, except where noted.
 | `pypi.org`, `files.pythonhosted.org`, `huggingface.co` | Once, a minute after the first start, to set up search by meaning (about 350 MB with its Python packages). | The names of three Python packages, and the model's files at a fixed version. The model then runs on your computer: your notes and searches never go anywhere. |
 | `api.anthropic.com` | While the app is open and reads your Claude plan's usage, and while a session waits for a limit to lift. With more than one account of an agent, also when the app starts, and when a session starts or gets a message, so that it runs on an account with usage left. Only for the Claude Code accounts signed in with claude.ai. | The sign-in token Claude Code already keeps for that account, to read your plan's limits and any limit resets you hold. Nothing from your conversations. |
 
-**Small jobs by the helper model.** By default the helper model is Automatic: Claude Haiku through Claude Code
-(or Codex if Claude is not signed in), on one of your accounts that is signed in; with neither signed in, one of your Custom models,
-and neither program is started. It names new sessions from your first message, and,
-with memory on (it is on by default), writes memory notes, tidies them and learns from your conversations; it
-also checks steps in Auto mode, drafts agents, reads pages for one question and, before a Naget Search, reads the
-filters the words of a web search state (a site, dates, a kind of page). In your own browser it also translates the
-words of a page when you ask it to (or for a language you set to always be translated), groups your tabs by their
-titles and addresses when you press the button, makes cards and a quiz from an article, a YouTube video’s captions or your highlights when you press **Quiz me on this page** or **Make cards**, and writes a change to a site from your words and a map of the page's
-structure when you press **Make the change**. It writes commit messages, pull request descriptions, terminal
-commands and drawings' code when you ask for them. Those go to Anthropic or OpenAI
-the way a session does (or to your Custom model's provider), so they carry words of yours.
+### Small jobs by the helper model
 
-## Only when you turn something on or use it
+By default the helper model is Automatic: Claude Haiku through Claude Code (or Codex if Claude is not signed in), on one of your accounts that is signed in; with neither signed in, one of your Custom models, and neither program is started. Those jobs go to Anthropic or OpenAI the way a session does (or to your Custom model's provider), so they carry words of yours.
+
+- **Always, on its own:**
+  - names new sessions from your first message;
+  - with memory on (it is on by default), writes memory notes, tidies them and learns from your conversations;
+  - checks steps in Auto mode, drafts agents and reads pages for one question;
+  - before a Naget Search, reads the filters the words of a web search state (a site, dates, a kind of page).
+- **In your own browser, when you ask:**
+  - translates the words of a page (or for a language you set to always be translated);
+  - groups your tabs by their titles and addresses when you press the button;
+  - makes cards and a quiz from an article, a YouTube video's captions or your highlights when you press **Quiz me on this page** or **Make cards**;
+  - writes a change to a site from your words and a map of the page's structure when you press **Make the change**.
+- **When you ask for them:** commit messages, pull request descriptions, terminal commands and drawings' code.
+
+![Settings, Models, Helper model: the Model menu, set to Automatic](guide/images/agents-models-helper.webp)
+
+## Only when you turn something on
 
 None of these happens until you do the thing in the first column.
+
+### Models and speech
+
+Keys, model services and the downloads that let models run on your computer.
 
 | You | Host | What is sent |
 | --- | --- | --- |
@@ -75,7 +101,15 @@ None of these happens until you do the thing in the first column.
 | Turn on speech recognition on the server, "On this machine" | `github.com`, `huggingface.co` | Downloads of whisper.cpp and the model, once. Your voice stays on your computer. |
 | Type in a message box or a document for the first time, with word suggestions on (they are on at first) | `github.com`, `huggingface.co`, `pypi.org`, `files.pythonhosted.org`, `download.pytorch.org` | Downloads, once, made by the Grayling engine on your computer (a program of its own, shared with the other programs that use it, which has a process of its own for downloads and never sees what you type): the engine's program itself (from GitHub), only when it did not come with the app; llama.cpp (from GitHub); the language model and the small model (from Hugging Face; after an update brings a new version of it, only the files that changed); and, the first time learning runs, the Python it learns with (from GitHub and PyPI) and PyTorch (PyTorch's own address: the processor build, about 200 MB, or the graphics card build, about 2.5 GB, the first time it learns on an NVIDIA card). Nothing you type, and nothing it learns from what you write, leaves your computer: the models run on it. |
 | Pick "A service" for speech recognition | The address you give | Your recordings, and the key you gave. |
-| Add a server of your own for a web app, and launch to it | That server, over SSH, and the app's address over https (the server itself then reaches Docker Hub, Docker's apt repository, the app's package registry and a certificate authority) | The app's saved files and the keys saved for it for that server, to your server only. Hydor makes its own SSH key for it and never reads `~/.ssh`. |
+| Set up the picture tools on this computer | `huggingface.co`, `pypi.org`, `files.pythonhosted.org` | Downloads of three models and Python packages, once. Your pictures stay on your computer. |
+| Dictate with the browser's own recognition | Whoever makes your browser (Chrome: Google; Safari: Apple) | Your voice. This is the browser, not Hydor. Choose **The server** in the Voice settings to keep it on your machine. |
+
+### The Browser page
+
+Everything here is in your own browser, and most needs a button pressed first.
+
+| You | Host | What is sent |
+| --- | --- | --- |
 | Press **Make the change** or **Write it again** under the Browser page's **Change this site…** | The helper model's provider (nowhere for a model on this computer) | Your words (with **Write it again**, your first words and the old rules) and a map of the page's structure, about 6 KB at most: element names, ids, classes, roles and test ids, how much of the screen each part covers, the shapes of its links with ids masked and no query, how many headings of each level, the labels of its main parts and of a few buttons, and the part you picked if any. Never the page's text, a field's value, what is in a text box or an address with a query. **Show what is sent** shows it. If nothing matches, it is asked once more. **Pick what to hide** and the tweaks you keep send nothing. |
 | Press **Check for breaches** in the Browser page's **Passwords** panel | `api.pwnedpasswords.com` (Have I Been Pwned) | The first five characters of each saved password's SHA-1 hash, one request per different five, asking for a padded answer. Never a password, a username or a site: the answer lists the hashes that start the same way, and the rest is compared on your computer. |
 | Press the download in the Browser settings | `googlechromelabs.github.io`, `storage.googleapis.com` | A request for Chrome for Testing, once. |
@@ -89,15 +123,28 @@ None of these happens until you do the thing in the first column.
 | Browse in the Browser page of the desktop app (the layouts it reads search results pages by: when your browsing starts and they are due, then every 4 days while the desktop app is connected, an hour later after one could not be fetched, or when you press **Update now** under Browser settings → Search results) | `raw.githubusercontent.com` | Requests for six small public files of the app's repository, one layout each for Google, Bing, DuckDuckGo, Brave, Ecosia and Startpage. Nothing of yours: no search, no address, none of your lists. |
 | Press **Fill** in **Fill this form** (the Browser page of the desktop app) | The [helper model](guide/16-agents-models.md) (Claude Haiku online on Automatic; a model on this computer keeps it here), once for a form | The form's questions (their words, headings and choices) and the parts of your profile, notes and documents picked for them, exactly as **What goes** shows, with anything kept in the vault taken out. Nothing else of the page goes: not its address, its other words or what its fields hold. The program that carries the call adds details of its own, such as the date and your account's email address. |
 | Turn on **Keep my chats** or **Add what Hydor knows** for ChatGPT, Claude or Gemini (Browser settings → AI sites; desktop app) | `raw.githubusercontent.com` | Requests for three small public files of the app's repository, one for each site, which say where its pages keep the messages and the message box: with a switch on, when the app starts and they are due, then every 4 days. Nothing of yours. Your chats are read from the page in front of you and kept on this computer; **Add what Hydor knows** matches your notes there too, and only puts words into the box, never sending anything. |
-| Set up the picture tools on this computer | `huggingface.co`, `pypi.org`, `files.pythonhosted.org` | Downloads of three models and Python packages, once. Your pictures stay on your computer. |
+
+### Accounts, chats, machines and mail
+
+Connecting something of yours sends it your requests, with the token you gave.
+
+| You | Host | What is sent |
+| --- | --- | --- |
 | Link a Telegram bot | `api.telegram.org` | Your bot's token, and what the chat carries: your messages, the agents' replies, buttons and notices. Hydor asks Telegram for new messages (long polling) while the bot is linked. |
 | Press **Notify this device** | The push service of your browser (Google, Mozilla or Apple) | An encrypted message that a session finished or needs you. The push service cannot read it; it sees that one was sent, its size, and your server's address. |
 | Connect GitHub or Gitea to open pull requests | `api.github.com`, or the address you gave | Your token, and requests for the pull requests of your sessions, every 3 minutes while one is open. |
 | Add another machine, or connect an app (MCP) | The address you give | Your requests for that machine or app, with the token you gave. |
-| Dictate with the browser's own recognition | Whoever makes your browser (Chrome: Google; Safari: Apple) | Your voice. This is the browser, not Hydor. Choose **The server** in the Voice settings to keep it on your machine. |
-| Schedule a task that watches a page | The page's own address | A plain request, as a browser would make. |
+| Add a server of your own for a web app, and launch to it | That server, over SSH, and the app's address over https (the server itself then reaches Docker Hub, Docker's apt repository, the app's package registry and a certificate authority) | The app's saved files and the keys saved for it for that server, to your server only. Hydor makes its own SSH key for it and never reads `~/.ssh`. |
 | Type an address in the Email connection's form | `autoconfig.<your domain>`, `<your domain>`, `autoconfig.thunderbird.net` (Mozilla), your DNS | Only for a provider the app does not know: your address's domain (never the whole address), to find its mail servers. |
 | Connect an email account, or let agents and watchers use it | Your mail provider's IMAP and SMTP servers | Your address and app password, to sign in; the mail agents read, search, move, draft, send or delete, and the checks of a New email watcher. |
+
+### Tasks and packages
+
+Plain requests, and package names to install.
+
+| You | Host | What is sent |
+| --- | --- | --- |
+| Schedule a task that watches a page | The page's own address | A plain request, as a browser would make. |
 | Install an app, a plugin or a skill that needs packages | `registry.npmjs.org`, `pypi.org`, `files.pythonhosted.org`, and what the plugin names | Package names, to install them (without running their install scripts for Node packages). |
 | Read or look at a PDF on a computer without poppler | `registry.npmjs.org`, once, or `cdn.jsdelivr.net` | A request for the pdf.js library. The PDF stays on your computer. |
 
@@ -116,87 +163,97 @@ Hydor gives its agents tools. The agent decides when to call one, and the call i
 | Showing a source, a picture or a video in a reply or a deck | The sites involved, `i.ytimg.com`, `vimeo.com` | The server fetches the cited site's icon and the pictures a reply or deck shows, so your browser doesn't. Those sites see your server's IP address, not your browser. |
 | Pages and slides the agent makes | `cdn.jsdelivr.net`, `unpkg.com`, `cdnjs.cloudflare.com`, `fonts.googleapis.com`, `fonts.gstatic.com`, `tiles.openfreemap.org`, YouTube and Vimeo players | A page may load a chart library, a font, map tiles or a video from these. They sit in a sandboxed frame, and **your browser** makes the requests, so they see your IP address and the page's address. |
 
-`reading_search`, which searches the AI chats you keep (**Keep my chats**, or brought in from an export) and, once you turn
-on **Remember what pages say**, the pages you read, runs on your computer and calls no host. It is offered to your agents
-once a site keeps its chats, some are kept, or pages are remembered, and they use it without asking. What it finds
-becomes part of the agent's conversation, so it goes to that session's model like anything else the agent reads. Private
-tabs, temporary chats, sites switched off, the kinds of site that are never remembered (mail, banking, health, tax,
-chat apps, password managers, sign-in pages, local addresses) and chats or pages you forgot or cleared are never in it.
+### reading_search and Naget Search
 
+`reading_search` searches the AI chats you keep (**Keep my chats**, or brought in from an export) and, once you turn
+on **Remember what pages say**, the pages you read. It runs on your computer and calls no host.
+
+- It is offered to your agents once a site keeps its chats, some are kept, or pages are remembered, and they use it without asking.
+- What it finds becomes part of the agent's conversation, so it goes to that session's model like anything else the agent reads.
+- Never in it: private tabs, temporary chats, sites switched off, the kinds of site that are never remembered (mail, banking, health, tax, chat apps, password managers, sign-in pages, local addresses) and chats or pages you forgot or cleared.
 
 **Who runs Naget Search.** Naget (`naget.com`), which by its own privacy policy is a project of the Artificial
 Intelligence Research Translation Initiative (AIX) and the Center for Intelligent Information Retrieval (CIIR) at the
-University of Massachusetts Amherst. Its policy says what it keeps and for how long, and that it does not sell personal
-information: [naget.com/privacy](https://naget.com/privacy). To keep your searches away from it, turn it off (below)
-or put your own SearXNG first.
+University of Massachusetts Amherst.
+
+- Its policy says what it keeps and for how long, and that it does not sell personal information: [naget.com/privacy](https://naget.com/privacy).
+- To keep your searches away from it, turn it off (below) or put your own SearXNG first.
 
 ## Turning each one off
 
-- **Update checks of the apps.** There is no switch that stops the look itself. **Update automatically**
-  (Settings → General) stops the download and install. To stop the look, point `HYDOR_UPDATE_FEED` at an
-  address that does not answer. For a copy from git, `git branch --unset-upstream` makes it stop asking.
-- **Agent programs' updates.** **Update automatically**, under Settings → Agents → Accounts → Agent programs,
-  stops installs: the daily run then only reads the newest versions from npm. The look has no switch. An agent
-  program that is missing and needed is installed once, and the Docker image starts with Claude Code's own
-  updates off.
-- **Naget Search.** Turn it off in Settings → Capabilities → Search: the app then sends it nothing, not even the
-  daily request for its categories. Searches go to the next provider, and DuckDuckGo is on by default too. Turn off every provider you do not want, and add your own SearXNG address to keep
-  searches on your own server. With none on, Claude Code and Codex use their own built-in search.
+### Updates, prices and downloads
+
+- **Update checks of the apps.** There is no switch that stops the look itself.
+  - **Update automatically** (Settings → General) stops the download and install.
+  - To stop the look, point `HYDOR_UPDATE_FEED` at an address that does not answer.
+  - For a copy from git, `git branch --unset-upstream` makes it stop asking.
+- **Agent programs' updates.** **Update automatically**, under Settings → Agents → Accounts → Agent programs, stops installs: the daily run then only reads the newest versions from npm.
+  - The look has no switch.
+  - An agent program that is missing and needed is installed once, and the Docker image starts with Claude Code's own updates off.
 - **Price table.** Set `PRICES_URL` to nothing (an empty value). Estimates then use only the prices you set.
-- **Search by meaning.** Turn off **Search by meaning** in Settings → Capabilities → Memory, or start with
-  `HYDOR_EMBED=off` to never set it up. `HF_ENDPOINT` sends the model download to a mirror, and
-  `HYDOR_EMBED_PYTHON` uses a Python you already prepared, which needs no Python packages from the internet. While it
-  is on, the titles and addresses (without query strings) of your own browser's history, bookmarks and downloads are
-  also made into vectors on your computer, kept apart in the app's database; nothing of them is sent anywhere, and agents
-  never see them. So are the AI chats you keep, which agents reach only through `reading_search`.
-- **AI chat sites.** **Keep my chats** and **Add what Hydor knows** are off at first, a switch for each site (Browser
-  settings → AI sites, or the site's padlock); with all of them off nothing is read and nothing is asked for.
-  **Clear browsing data → AI chats** deletes the chats kept.
-- **Remember what pages say.** Off at first (Browser settings → Pages). On, the text of the pages you read (30 seconds on
-  one, a quarter scrolled, reader view, or one you highlight, save or put on Read later) is kept in the app's database
-  on your computer, cut into passages, with a vector of each when search by meaning is on, so the address bar and the
-  search box find a page by its words; it is read from the page in front of you, nothing is fetched, no model is asked
-  and nothing is sent anywhere. Never kept: private tabs, pages with a password, card or code field, local and
-  intranet addresses, AI chat sites (kept apart), the list of sites that comes with the app (mail, banking, health,
-  tax, chat apps, password managers, sign-in pages; a site's own switch can turn one of them on, but never a local
-  address or an AI chat site) and the sites you add. A site's padlock switches it off, **Forget this page's text** and
-  **Forget all page text** delete it, and so does removing the page from your history, clearing history for a time
-  range, and the history's own trimming: the words, index entries and vectors go, and nothing of a deleted page stays
-  in the database file. Agents reach it only through `reading_search`, and every route behind its settings refuses them.
-- **You've seen this before.** Off at first (Browser settings → Pages → **Show “You’ve seen this before”**). While it is
-  on, the title, description and first words of the page you are looking at (never in a private tab, never on search
-  results or on the sites that are never remembered) are made into a vector by the model on your computer and compared
-  with the vectors of your own notes, documents, wiki and highlights. Nothing is sent anywhere, no model is called, and
-  the page's words are not kept; only counts of what the chip showed, and the matches you marked not useful, stay in
-  the app's database. Agents never see it. **Clear browsing data** forgets the marks and counts.
-- **Word suggestions.** Turn off **Word suggestions** in Settings → Capabilities → Word suggestions before you first
-  type, or start with `HYDOR_SUGGEST=off` to never set them up. `HF_ENDPOINT` sends the models' download to a mirror,
-  and `GRAYLING_MODEL_DIR`, `GRAYLING_GGUF`, `GRAYLING_LLAMA_SERVER` and `GRAYLING_BIN` (or the older `HYDOR_SUGGEST_MODEL_DIR`, `HYDOR_SUGGEST_GGUF` and `HYDOR_SUGGEST_LLAMA_SERVER`) use
-  what you already have, so nothing is downloaded.
-- **Helper model.** Pick a model on your computer under Settings → Agents → Models → Helper model. Then titles,
-  memory notes, Auto mode's checks and the rest stay on your computer. Turn **Memory** off in Settings →
-  Capabilities → Memory to send no conversation to it for notes.
 - **Claude plan usage.** Nothing is sent while no Claude Code account is signed in with claude.ai.
 - **Model lists and prices from OpenRouter.** Do not add a key, pin no models and open no OpenRouter pickers.
-- **Everything under "Only when you turn something on".** Leave it off, or take it away where you added it:
-  remove the key, the bot, the machine or the connected app; use **Off** or the browser's own switch for
-  speech recognition.
-- **Pictures, videos and sound.** The switches **Let agents make images**, **videos** and **audio** (Settings →
-  Capabilities → Images) keep agents from calling those tools.
-- **Pages and slides that load libraries.** Their requests come from your browser, so your own firewall,
-  browser settings or a blocker apply. In a confidential session they load nothing.
+
+### Search and models
+
+- **Naget Search.** Turn it off in Settings → Capabilities → Search: the app then sends it nothing, not even the daily request for its categories.
+  - Searches go to the next provider, and DuckDuckGo is on by default too.
+  - Turn off every provider you do not want, and add your own SearXNG address to keep searches on your own server.
+  - With none on, Claude Code and Codex use their own built-in search.
+- **Helper model.** Pick a model on your computer under Settings → Agents → Models → Helper model. Then titles, memory notes, Auto mode's checks and the rest stay on your computer. Turn **Memory** off in Settings → Capabilities → Memory to send no conversation to it for notes.
+- **Search by meaning.** Turn off **Search by meaning** in Settings → Capabilities → Memory, or start with `HYDOR_EMBED=off` to never set it up.
+  - `HF_ENDPOINT` sends the model download to a mirror, and `HYDOR_EMBED_PYTHON` uses a Python you already prepared, which needs no Python packages from the internet.
+  - While it is on, the titles and addresses (without query strings) of your own browser's history, bookmarks and downloads are also made into vectors on your computer, kept apart in the app's database; nothing of them is sent anywhere, and agents never see them.
+  - So are the AI chats you keep, which agents reach only through `reading_search`.
+- **Word suggestions.** Turn off **Word suggestions** in Settings → Capabilities → Word suggestions before you first type, or start with `HYDOR_SUGGEST=off` to never set them up.
+  - `HF_ENDPOINT` sends the models' download to a mirror.
+  - `GRAYLING_MODEL_DIR`, `GRAYLING_GGUF`, `GRAYLING_LLAMA_SERVER` and `GRAYLING_BIN` (or the older `HYDOR_SUGGEST_MODEL_DIR`, `HYDOR_SUGGEST_GGUF` and `HYDOR_SUGGEST_LLAMA_SERVER`) use what you already have, so nothing is downloaded.
+
+![Settings → Search: the providers in the order they are tried, each with its switch and its menu](guide/images/web-providers.webp)
+
+### What the browser reads
+
+- **AI chat sites.** **Keep my chats** and **Add what Hydor knows** are off at first, a switch for each site (Browser settings → AI sites, or the site's padlock); with all of them off nothing is read and nothing is asked for. **Clear browsing data → AI chats** deletes the chats kept.
+- **Remember what pages say.** Off at first (Browser settings → Pages).
+  - On, the text of the pages you read (30 seconds on one, a quarter scrolled, reader view, or one you highlight, save or put on Read later) is kept in the app's database on your computer, cut into passages.
+  - Each passage gets a vector when search by meaning is on, so the address bar and the search box find a page by its words.
+  - It is read from the page in front of you: nothing is fetched, no model is asked and nothing is sent anywhere.
+  - Never kept: private tabs, pages with a password, card or code field, local and intranet addresses, AI chat sites (kept apart), and the sites you add.
+  - Also never kept: the list of sites that comes with the app (mail, banking, health, tax, chat apps, password managers, sign-in pages). A site's own switch can turn one of them on, but never a local address or an AI chat site.
+  - A site's padlock switches it off, **Forget this page's text** and **Forget all page text** delete it, and so does removing the page from your history, clearing history for a time range, and the history's own trimming: the words, index entries and vectors go, and nothing of a deleted page stays in the database file.
+  - Agents reach it only through `reading_search`, and every route behind its settings refuses them.
+- **You've seen this before.** Off at first (Browser settings → Pages → **Show “You’ve seen this before”**).
+  - While it is on, the title, description and first words of the page you are looking at (never in a private tab, never on search results or on the sites that are never remembered) are made into a vector by the model on your computer and compared with the vectors of your own notes, documents, wiki and highlights.
+  - Nothing is sent anywhere, no model is called, and the page's words are not kept; only counts of what the chip showed, and the matches you marked not useful, stay in the app's database.
+  - Agents never see it. **Clear browsing data** forgets the marks and counts.
+
+### Everything else
+
+- **Everything under "Only when you turn something on".** Leave it off, or take it away where you added it: remove the key, the bot, the machine or the connected app; use **Off** or the browser's own switch for speech recognition.
+- **Pictures, videos and sound.** The switches **Let agents make images**, **videos** and **audio** (Settings → Capabilities → Images) keep agents from calling those tools.
+- **Pages and slides that load libraries.** Their requests come from your browser, so your own firewall, browser settings or a blocker apply. In a confidential session they load nothing.
 
 ## Confidential sessions
 
 For work that must not leave your computer, start a session with **Options → Confidential**. It runs on a model
-on your computer or your private network, and Hydor turns off everything that reaches the internet for it: web
-search and pages, the browser, connected apps, picture, video and sound tools, publishing and share links. Its
-title comes from a local model or your first words, its notices carry no words of it, its pages load nothing, and
-agents in other sessions cannot read it. The guide, under "Keep a session confidential", lists what stays on.
+on your computer or your private network.
+
+![The Options menu on the start page: Effort, Permissions, Confidential, Memory, Spending cap, Swarm, Goal, Research and Arena](guide/images/sessions-options.webp)
+
+- Hydor turns off everything that reaches the internet for it: web search and pages, the browser, connected apps, picture, video and sound tools, publishing and share links.
+- Its title comes from a local model or your first words.
+- Its notices carry no words of it, and its pages load nothing.
+- Agents in other sessions cannot read it.
+
+The guide, under "Keep a session confidential", lists what stays on.
 
 ## Running with no connection to the outside
 
-Hydor works with no internet at all if you use a model on your computer. Start with `HYDOR_EMBED=off`, `HYDOR_SUGGEST=off`,
-`PRICES_URL=` (empty) and `HYDOR_UPDATE_FEED` pointing nowhere; choose a helper model on your computer; use
-Ollama or vLLM for Custom; and block the host list above with your firewall. Each of the checks, lists and downloads is something the app
-can do without: a refused one fails and the app carries on.
+Hydor works with no internet at all if you use a model on your computer.
+
+1. Start with `HYDOR_EMBED=off`, `HYDOR_SUGGEST=off`, `PRICES_URL=` (empty) and `HYDOR_UPDATE_FEED` pointing nowhere.
+2. Choose a helper model on your computer.
+3. Use Ollama or vLLM for Custom.
+4. Block the host list above with your firewall.
+
+Each of the checks, lists and downloads is something the app can do without: a refused one fails and the app carries on.
