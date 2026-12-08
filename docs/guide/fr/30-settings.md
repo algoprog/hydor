@@ -307,6 +307,19 @@ Inutile de savoir où se trouve une option : tapez ce que vous voulez dans le c
 - [**Fréquence des questions posées par un objectif**](/settings?s=goals&find=How%20much%20a%20goal%20asks%20you) : Indique si un nouvel objectif travaille seul, vous demande votre avis aux tournants ou à chaque tour.
 - [**Poursuit avec son propre choix après**](/settings?s=goals&find=Goes%20on%20with%20its%20own%20pick%20after) : Durée pendant laquelle un nouvel objectif attend votre réponse à une question avant de poursuivre avec son propre choix ; 0 pour vous attendre.
 
+### Utilisation
+
+[Paramètres → Utilisation](/settings?s=usage) : budgets quotidiens et mensuels pour toutes vos sessions, et ce qui se passe à leurs limites. Pour en savoir plus : [Utilisation, limites et coûts](/guide/usage).
+
+- [**Budget quotidien**](/settings?s=usage&find=Daily%20budget) : Le maximum que toutes vos sessions réunies peuvent dépenser en un jour, aux prix de l’API ; le compteur repart à zéro à minuit.
+- [**Points de contrôle quotidiens**](/settings?s=usage&find=Daily%20checkpoints) : Quand le budget quotidien vous interroge avant sa limite : des parts du budget ou des montants.
+- [**À la limite quotidienne**](/settings?s=usage&find=At%20the%20daily%20limit) : Ce qui se passe quand le budget du jour est épuisé : les nouveaux échanges s’arrêtent, on vous demande quoi faire, ou les sessions passent à un modèle moins cher.
+- [**Modèle moins cher pour la limite quotidienne**](/settings?s=usage&find=Cheaper%20model%20for%20the%20daily%20limit) : Le niveau vers lequel les sessions passent à la limite quotidienne quand elle les fait passer à un modèle moins cher.
+- [**Budget mensuel**](/settings?s=usage&find=Monthly%20budget) : Le maximum que toutes vos sessions réunies peuvent dépenser en un mois, aux prix de l’API ; le compteur repart à zéro le 1er du mois.
+- [**Points de contrôle mensuels**](/settings?s=usage&find=Monthly%20checkpoints) : Quand le budget mensuel vous interroge avant sa limite : des parts du budget ou des montants.
+- [**À la limite mensuelle**](/settings?s=usage&find=At%20the%20monthly%20limit) : Ce qui se passe quand le budget du mois est épuisé : les nouveaux échanges s’arrêtent, on vous demande quoi faire, ou les sessions passent à un modèle moins cher.
+- [**Modèle moins cher pour la limite mensuelle**](/settings?s=usage&find=Cheaper%20model%20for%20the%20monthly%20limit) : Le niveau vers lequel les sessions passent à la limite mensuelle quand elle les fait passer à un modèle moins cher.
+
 ### Images, vidéo et audio
 
 [Paramètres → Images, vidéo et audio](/settings?s=images) : images, vidéos, musiques et voix que les agents créent pour vous via OpenRouter, et qui rédige leurs légendes. Pour en savoir plus : [Documents, images, vidéos et voix](/guide/documents-voice).

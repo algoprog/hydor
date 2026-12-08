@@ -19,6 +19,7 @@ The start page shows what waits on you too, first in **While you were away** und
 Everything an agent is waiting on you for, from every session on this machine, including the sessions that scheduled tasks and apps start, and from your other machines:
 
 - **Approvals**: a command the agent wants to run, a file it wants to change, a tool it wants to use.
+- **Spending checkpoints**: "Spent $3.00 of $5.00 on …", from a session that paused at one of its cap's checkpoints, and a card for your daily or monthly budget ("Spent $10.00 of the $20.00 daily budget", "The daily budget of $20.00 is used up"). See [Usage, limits and costs](/guide/usage#ask-me-at-checkpoints).
 - **Questions** the agent asks you, and **plans** waiting for your approval.
 - **Forms** a service asks you to fill in partway through ("Notion asks you to fill in a form"), or a page it asks you to open.
 - **A browser that needs you**: "Needs you in the browser: …" (to log in or get past a check), "Stopped before paying or ordering: …", or "Wants to open …, on this machine or its network".
@@ -37,6 +38,7 @@ Each item shows which session it waits in (with the agent's icon) and how long i
 Approvals, questions and forms show as the same card you see in the session, so you can answer them without opening it. Above each card is the session's name; click it to open the session. The card's top line says what is asked and how long it has been waiting.
 
 - **An approval** shows what the agent wants to do: the command, the change to a file (as a diff), or the tool's input. Click one of its buttons: **Allow**, an "always" choice when the agent offers one (such as **Allow all edits this session** or **Allow for this session**), or **Deny**. Clicking **Deny…** first opens a box, "Optional: tell the agent what to do instead"; write a word to the agent if you like, then click **Deny**.
+- **A spending checkpoint** shows what was spent and four buttons: **Keep going**, **Raise the cap to …**, **Switch to … (the next cheaper model)** and **Stop**. A daily or monthly budget's card has the same four, worded for the budget (**Raise today's budget to …**, **Move sessions to Quick models**, **Stop new turns**).
 - **A plan** (from Claude Code) shows the plan with **Approve, auto-accept edits**, **Approve, ask before edits** and **Keep planning**.
 - **A question** shows its choices: pick one (or several, where allowed), or type your own under **Other — type your own answer**; you can attach a file to an answer. Then click **Send answers**, or **Skip**.
 - **A form from a service** shows the service's message and its fields. Fill them in and click **Send**, or **Decline**, or **Not now**. A form with nothing to fill in asks **Allow** instead of **Send**. When the service asks you to open a page, **Open it** opens it in a new tab.
@@ -157,6 +159,7 @@ To stop them, turn **Notify this device** off on that device.
 
 When a session waits on a plain yes-or-no approval (a command, a file change or a tool; not a question, a form or a plan), its notification carries two buttons with the card's own words, such as **Allow** and **Deny**, where the browser shows buttons on notifications.
 
+- A spending checkpoint's notification carries **Keep going** and **Stop**; in a chat app you have linked, it shows all four buttons.
 - Tap one to answer without opening the app. A quiet notification confirms it, such as "Allow: Run a command".
 - If the answer can't go through (the browser was signed out, or you already answered elsewhere), the session opens so you can answer there.
 - Tap the notification itself to open the session, in a window of the app that is already open when there is one.
@@ -174,3 +177,4 @@ Agents can read what waits on you and send a test notification. They can't answe
 - "What's waiting in my Outbox? Read me the emails before I send them."
 - "Sum up what each waiting session needs from me, in a line each."
 - "Send a test notification so I can check my phone gets them."
+- "Is any session paused at a spending checkpoint?"

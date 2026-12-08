@@ -307,6 +307,19 @@ No hace falta saber dónde está una opción: escribe lo que buscas en el cuadro
 - [**Cuánto te pregunta un objetivo**](/settings?s=goals&find=How%20much%20a%20goal%20asks%20you): Si un objetivo nuevo trabaja por su cuenta, pregunta en los puntos de decisión o pregunta en cada ronda.
 - [**Sigue con su propia elección después de**](/settings?s=goals&find=Goes%20on%20with%20its%20own%20pick%20after): Cuánto espera un objetivo nuevo tu respuesta a una pregunta antes de seguir con su propia elección; con 0 espera tu respuesta.
 
+### Uso
+
+[Configuración → Uso](/settings?s=usage): presupuestos diarios y mensuales para todas tus sesiones, y qué ocurre al llegar a sus límites. Más en [Uso, límites y costos](/guide/usage).
+
+- [**Presupuesto diario**](/settings?s=usage&find=Daily%20budget): Lo máximo que todas tus sesiones juntas pueden gastar en un día, a precios de API; vuelve a empezar a medianoche.
+- [**Puntos de control diarios**](/settings?s=usage&find=Daily%20checkpoints): Cuándo te pregunta el presupuesto diario antes de llegar a su límite: porcentajes o importes.
+- [**Al llegar al límite diario**](/settings?s=usage&find=At%20the%20daily%20limit): Qué ocurre cuando se agota el presupuesto del día: los turnos nuevos se detienen, se te pregunta, o las sesiones pasan a un modelo más barato.
+- [**Modelo más barato para el límite diario**](/settings?s=usage&find=Cheaper%20model%20for%20the%20daily%20limit): El nivel al que pasan las sesiones al llegar al límite diario, cuando las pasa a un modelo más barato.
+- [**Presupuesto mensual**](/settings?s=usage&find=Monthly%20budget): Lo máximo que todas tus sesiones juntas pueden gastar en un mes, a precios de API; vuelve a empezar el día uno.
+- [**Puntos de control mensuales**](/settings?s=usage&find=Monthly%20checkpoints): Cuándo te pregunta el presupuesto mensual antes de llegar a su límite: porcentajes o importes.
+- [**Al llegar al límite mensual**](/settings?s=usage&find=At%20the%20monthly%20limit): Qué ocurre cuando se agota el presupuesto del mes: los turnos nuevos se detienen, se te pregunta, o las sesiones pasan a un modelo más barato.
+- [**Modelo más barato para el límite mensual**](/settings?s=usage&find=Cheaper%20model%20for%20the%20monthly%20limit): El nivel al que pasan las sesiones al llegar al límite mensual, cuando las pasa a un modelo más barato.
+
 ### Imágenes, video y audio
 
 [Configuración → Imágenes, video y audio](/settings?s=images): imágenes, videos, música y voces que los agentes crean para ti mediante OpenRouter, y quién escribe sus pies de imagen. Más en [Documentos, imágenes, videos y voz](/guide/documents-voice).

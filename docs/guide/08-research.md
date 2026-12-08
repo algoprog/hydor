@@ -278,6 +278,10 @@ A cap can be from $0.01 to $100,000. If it is not more than the session has alre
 
 While a session has a cap, a bar above its message box shows what it has spent of it ("$1.20 of $5.00") with a line that fills up: amber from 80%, red at the cap, where it says **Cap reached**. When Hydor subagents have spent some of it, it adds "with subagents" (on a wider screen); point at the amounts to see the split. **Change** (or **Raise**, once it is reached) opens the cap dialog.
 
+### Checkpoints: ask me on the way
+
+A session with a cap also asks you before the cap: the cap dialog's **Ask me at** lists the points (by default 50% and 80% of the cap; add your own as a share like "30%", an amount like "$2.50", or a share of your plan's usage window like "w30", then **Save checkpoints**). At a checkpoint the turn pauses, its running Hydor subagents too, and a card says "Spent $3.00 of $5.00" with **Keep going**, **Raise the cap to …**, **Switch to a cheaper model** and **Stop**. The bar above the message box shows the checkpoints as ticks, and "Paused: asking" while the card waits. Each checkpoint asks once. Sessions that run by themselves (Hydor subagents, scheduled tasks, apps) have none unless you set them. [Usage, limits and costs](/guide/usage#ask-me-at-checkpoints) has the whole of it, and the daily and monthly budgets across all sessions.
+
 ### What happens at the cap
 
 The cap is checked after each model call, so a turn stops right after the call that reaches it (the total can end a little above the cap):
@@ -306,6 +310,7 @@ Each new Hydor subagent gets a cap of its own: an equal share of what is left of
 - "In my 'EV chargers compared' session, turn on deep research with 6 researchers and a Word report, from my next message."
 - "Switch my 'Flaky tests' session to a swarm, and back to one agent when I say so."
 - "Put a $5 spending cap on this session, and tell me what it has spent so far."
+- "Ask me at $2 and $4 on this session, with a $5 cap."
 - "Let up to 6 subagents work at once per session, and make swarms 8 agents."
 - "Which of these subagents did Hydor start, and which did Claude Code?"
 - "Get a second opinion on the last turn of my 'Billing refactor' session, and tell me what it found."

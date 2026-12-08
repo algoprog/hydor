@@ -278,6 +278,10 @@ Un límite puede ir de $0.01 a $100,000. Si no es mayor que lo que la sesión ya
 
 Mientras una sesión tiene un límite, una barra sobre su cuadro de mensaje muestra lo que ha gastado de él (“$1.20 de $5.00”) con una línea que se va llenando: ámbar a partir del 80 %, roja al llegar al límite, donde dice **Límite alcanzado**. Cuando los subagentes de Hydor han gastado una parte, añade “con subagentes” (en una pantalla más ancha); apunta a las cantidades para ver el desglose. **Cambio** (o **Subir**, una vez alcanzado) abre el cuadro de diálogo del límite.
 
+### Puntos de control: preguntarte por el camino
+
+Una sesión con límite también te pregunta antes de llegar a él: **Preguntarme en**, en el diálogo del límite, lista los puntos (por defecto al 50 % y al 80 % del límite; añade los tuyos como una parte, como «30%», una cantidad, como «$2.50», o una parte de la ventana de uso de tu plan, como «w30», y pulsa **Guardar puntos de control**). En un punto de control el turno se detiene, también sus subagentes de Hydor en marcha, y una tarjeta dice «Gastado: $3.00 de $5.00» con **Seguir**, **Subir el límite a …**, **Pasar a un modelo más barato** y **Detener**. La barra sobre el cuadro de mensaje muestra los puntos de control como marcas, y «En pausa: preguntando» mientras espera la tarjeta. Cada punto de control pregunta una sola vez. Las sesiones que funcionan por sí solas (subagentes de Hydor, tareas programadas, apps) no tienen ninguno, salvo que lo fijes. [Uso, límites y costos](/guide/usage#ask-me-at-checkpoints) lo explica todo, y también los presupuestos diarios y mensuales de todas las sesiones.
+
 ### Qué pasa al llegar al límite
 
 El límite se comprueba después de cada llamada al modelo, así que un turno se detiene justo después de la llamada que lo alcanza (el total puede acabar un poco por encima del límite):
@@ -306,6 +310,7 @@ Cada nuevo subagente de Hydor recibe un límite propio: una parte igual de lo qu
 - “En mi sesión ‘Cargadores de VE comparados’, activa la investigación profunda con 6 investigadores y un informe en Word, a partir de mi próximo mensaje.”
 - “Cambia mi sesión ‘Pruebas inestables’ a un enjambre, y vuelve a un solo agente cuando te lo diga.”
 - “Pon un límite de gasto de $5 a esta sesión y dime cuánto ha gastado hasta ahora.”
+- "Pregúntame en $2 y $4 en esta sesión, con un límite de $5."
 - “Permite hasta 6 subagentes trabajando a la vez por sesión, y haz que los enjambres sean de 8 agentes.”
 - “¿Cuáles de estos subagentes inició Hydor y cuáles Claude Code?”
 - “Consigue una segunda opinión sobre el último turno de mi sesión ‘Refactorización de facturación’ y dime qué encontró.”

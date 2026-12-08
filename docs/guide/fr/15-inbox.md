@@ -19,6 +19,7 @@ La page d’accueil montre aussi ce qui attend votre réponse, en premier dans *
 Tout ce pour quoi un agent attend votre réponse, de toutes les sessions de cette machine, y compris celles que démarrent les tâches planifiées et les apps, ainsi que celles de vos autres machines :
 
 - **Les approbations** : une commande que l’agent veut exécuter, un fichier qu’il veut modifier, un outil qu’il veut utiliser.
+- **Points de contrôle des dépenses** : « Dépensé : 3,00 $ sur 5,00 $ dans … », d’une session arrêtée à l’un des points de contrôle de son plafond, et une carte pour votre budget quotidien ou mensuel (« Dépensé : 10,00 $ sur le budget quotidien de 20,00 $ », « Le budget quotidien de 20,00 $ est épuisé »). Voir [Utilisation, limites et coûts](/guide/usage#ask-me-at-checkpoints).
 - **Les questions** que l’agent vous pose, et les **plans** en attente de votre approbation.
 - **Les formulaires** qu’un service vous demande de remplir en cours de route (« Notion vous demande de remplir un formulaire »), ou une page qu’il vous demande d’ouvrir.
 - **Un navigateur qui a besoin de vous** : « A besoin de vous dans le navigateur : … » (pour se connecter ou passer une vérification), « Arrêté avant de payer ou de commander : … », ou « Veut ouvrir …, sur cette machine ou son réseau ».
@@ -37,6 +38,7 @@ Chaque élément indique dans quelle session il attend (avec l’icône de l’a
 Les approbations, les questions et les formulaires s’affichent sous la même carte que dans la session, vous pouvez donc y répondre sans l’ouvrir. Au-dessus de chaque carte figure le nom de la session ; cliquez dessus pour l’ouvrir. La première ligne de la carte indique ce qui est demandé et depuis combien de temps cela attend.
 
 - **Une approbation** montre ce que l’agent veut faire : la commande, la modification d’un fichier (sous forme de différences) ou les données d’entrée de l’outil. Cliquez sur l’un des boutons : **Autoriser**, un choix « toujours » quand l’agent en propose un (comme **Autoriser toutes les modifications pour cette session** ou **Autoriser pour cette session**), ou **Refuser**. Cliquer sur **Refuser…** ouvre d’abord une zone, « Facultatif : dites à l’agent quoi faire à la place » ; écrivez un mot à l’agent si vous le souhaitez, puis cliquez sur **Refuser**.
+- **Un point de contrôle des dépenses** montre ce qui a été dépensé et quatre boutons : **Continuer**, **Relever le plafond à …**, **Passer à …** (le modèle moins cher suivant) et **Arrêter**. La carte d’un budget quotidien ou mensuel a les mêmes quatre, formulés pour le budget (**Relever le budget du jour à …**, **Passer les sessions à des modèles moins chers**, **Arrêter les nouveaux échanges**).
 - **Un plan** (de Claude Code) montre le plan avec **Approuver, accepter automatiquement les modifications**, **Approuver, demander avant les modifications** et **Continuer à planifier**.
 - **Une question** montre ses choix : choisissez-en un (ou plusieurs, quand c’est permis), ou saisissez votre propre réponse sous **Autre — saisissez votre propre réponse** ; vous pouvez joindre un fichier à une réponse. Cliquez ensuite sur **Envoyer les réponses**, ou sur **Passer**.
 - **Un formulaire d’un service** montre le message du service et ses champs. Remplissez-les, puis cliquez sur **Envoyer**, ou sur **Décliner**, ou sur **Pas maintenant**. Un formulaire sans rien à remplir demande **Autoriser** au lieu de **Envoyer**. Quand le service vous demande d’ouvrir une page, **L’ouvrir** l’ouvre dans un nouvel onglet.
@@ -157,6 +159,7 @@ Pour les arrêter, désactivez **Notifier cet appareil** sur cet appareil.
 
 Quand une session attend une simple approbation par oui ou par non (une commande, une modification de fichier ou un outil ; pas une question, un formulaire ou un plan), sa notification comporte deux boutons avec les mots propres à la carte, par exemple **Autoriser** et **Refuser**, là où le navigateur affiche des boutons sur les notifications.
 
+- La notification d’un point de contrôle des dépenses porte **Continuer** et **Arrêter** ; dans une app de discussion que vous avez liée, elle affiche les quatre boutons.
 - Touchez-en un pour répondre sans ouvrir l’app. Une notification discrète le confirme, par exemple « Autoriser : Exécuter une commande ».
 - Si la réponse ne peut pas aboutir (le navigateur a été déconnecté, ou vous avez déjà répondu ailleurs), la session s’ouvre pour que vous y répondiez.
 - Touchez la notification elle-même pour ouvrir la session, dans une fenêtre de l’app déjà ouverte s’il y en a une.
@@ -174,3 +177,4 @@ Les agents peuvent lire ce qui vous attend et envoyer une notification de test. 
 - « Qu’y a-t-il dans ma Boîte d’envoi ? Lis-moi les e-mails avant que je les envoie. »
 - « Résume ce que chaque session en attente me demande, en une ligne chacune. »
 - « Envoie une notification de test pour que je vérifie que mon téléphone les reçoit. »
+- « Une session est-elle en pause à un point de contrôle des dépenses ? »

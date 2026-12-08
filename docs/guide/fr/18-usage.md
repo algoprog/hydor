@@ -167,6 +167,40 @@ Un plafond de dépenses arrête une session dès qu’elle a dépensé un montan
 
 Tant qu’un plafond est fixé, une barre au-dessus de la zone de message affiche « 1,20 $ sur 5,00 $ », avec **Variation**. Lorsque le plafond est atteint, l’agent s’arrête juste après l’appel au modèle qui l’a atteint, une note sous le tour indique « Arrêtée au plafond de dépenses », et les nouveaux messages attendent que vous releviez le plafond (**Relever le plafond…**) ou le retiriez. Voir [Sessions](/guide/sessions) pour en savoir plus.
 
+### Me demander à des points de contrôle
+
+Un plafond qui n’arrête qu’à la fin est un outil grossier : une session dotée d’un plafond vous interroge donc aussi en chemin. La boîte de dialogue **Plafond de dépenses** de la session a **Me demander à** : les points où le tour se met en pause et demande, par défaut à 50 % et 80 % du plafond. Cliquez sur un point pour le retirer, ou ajoutez le vôtre : une part (« 30% ») ou un montant (« $2.50 »). Vous pouvez en avoir jusqu’à huit, ou aucun si vous ne voulez pas être interrogé. **Enregistrer les points de contrôle** les conserve.
+
+Quand la session franchit un point de contrôle, elle se met en pause (ses sous-agents Hydor en cours aussi) et une carte nomme la session et dit « Dépensé : 3,00 $ sur 5,00 $ », avec quatre réponses :
+
+- **Continuer** : l’agent reprend là où il s’était arrêté.
+- **Relever le plafond à 10,00 $** : double le plafond, puis reprend.
+- **Passer à Standard (…)** : place la session sur le [niveau](/guide/agents-models#tiers-a-model-for-each-kind-of-job) moins cher suivant et reprend. Elle manque quand il n’y en a pas, ou quand l’agent garde son propre modèle.
+- **Arrêter** : la session reste arrêtée, et les nouveaux messages attendent que vous releviez le plafond ou le supprimiez.
+
+Répondez sur la carte dans la conversation, dans la [Boîte de réception](/guide/inbox), sur les boutons de la notification, ou dans une app de discussion que vous avez liée (Telegram, Discord et Slack affichent les quatre boutons ; la notification push d’un téléphone affiche **Continuer** et **Arrêter**, et le reste attend dans l’app). Un message que vous envoyez à la session à la place compte comme **Continuer**, et la carte disparaît.
+
+Chaque point de contrôle ne demande qu’une fois. Si un saut franchit deux points de contrôle, vous recevez une seule carte. Si vous changez ensuite le plafond ou les points de contrôle, ceux qui sont déjà derrière ce qui a été dépensé ne redemandent pas. La barre au-dessus de la zone de message montre les points de contrôle sous forme de repères, et « En pause : demande en cours » tant qu’une carte attend.
+
+Les sessions qui tournent seules (sous-agents Hydor, tâches planifiées, apps) n’ont pas de points de contrôle, sauf si vous en fixez, car personne ne serait là pour répondre ; elles s’arrêtent au plafond lui-même, comme avant.
+
+**Une part de la fenêtre de votre forfait.** Avec un forfait (Claude, ChatGPT, Grok ou Google), un point de contrôle peut aussi être une part de la fenêtre d’utilisation du forfait : saisissez « w30 » et la session demande dès qu’elle a utilisé 30 % de, par exemple, votre fenêtre de 5 heures. La boîte de dialogue dit combien de cette fenêtre la session a utilisé, et où en est la fenêtre entière. Hydor compte la hausse pendant que la session travaille, mais la fenêtre est un seul chiffre pour tout votre compte : les autres sessions qui tournent en même temps s’y ajoutent donc. Quand l’utilisation du forfait ne peut pas être lue, le point de contrôle s’affiche comme non mesurable et ne demande jamais.
+
+## Budgets quotidiens et mensuels
+
+Un budget est un plafond pour l’ensemble de vos sessions : [Paramètres → Utilisation → Budgets](/settings?s=usage) a un **Budget quotidien** (il repart à minuit) et un **Budget mensuel** (il repart le premier du mois), tous deux dans le fuseau horaire de votre ordinateur et aux tarifs de l’API, avec toutes les sessions et tous les sous-agents comptés. Laissez-en un vide pour ne pas avoir de budget.
+
+Chaque budget a :
+
+- **Points de contrôle** (**Points de contrôle quotidiens**, **Points de contrôle mensuels**) : des parts ou des montants du budget, par défaut 50 % et 80 %. Un point de contrôle met une carte dans la [Boîte de réception](/guide/inbox) et envoie une notification ; il n’arrête jamais un tour en cours. Les réponses de la carte sont **Continuer**, **Relever le budget du jour à …** (pour cette période seulement : il double), **Passer les sessions à des modèles moins chers** (ou au niveau que vous avez choisi) et **Arrêter les nouveaux échanges**.
+- **À la limite quotidienne** / **À la limite mensuelle** : ce qui se passe quand le budget est épuisé.
+  - **Arrêter les nouveaux échanges** : les tours en cours se terminent ; les nouveaux messages attendent la fin de la période, ou que vous releviez le budget.
+  - **Demander** : une carte dans la Boîte de réception demande quoi faire, et les nouveaux messages attendent votre réponse.
+  - **Passer à un modèle moins cher** : chaque session continue, à son prochain message, sur un niveau moins cher. **Modèle moins cher pour la limite quotidienne** (et pour la mensuelle) choisit le niveau : Rapide par défaut.
+- La page montre ce qui a été dépensé jusqu’ici dans la période, et ce qui reste.
+
+**Continuer** laisse toutes les sessions poursuivre jusqu’à la fin de la période. Quand un nouveau jour ou mois commence, les dépenses repartent de zéro et le budget est de nouveau ouvert. Changer le montant, les points de contrôle ou l’action d’un budget le rouvre aussi pour la période en cours.
+
 ## L’onglet Arène
 
 L’onglet **Arène** (`/arena`) montre quels modèles l’emportent sur vos propres tâches. Sur la page de démarrage, **Options** → **Arène** envoie aussi votre requête à un ou deux autres modèles ; vous gardez la meilleure réponse. L’onglet classe les modèles selon une cote (une cote Elo, qui démarre à 1000) calculée sur les duels que vous avez tranchés, avec la fréquence à laquelle chacun a été gardé et son taux de victoire, et liste les duels récents, tranchés ou encore ouverts. Voir [Recherche approfondie, seconds avis et plusieurs agents](/guide/research).
@@ -190,3 +224,8 @@ Il n’existe aucun bouton pour effacer Activité. Supprimer vous-même une sess
 - « Combien Custom a-t-il fait ce mois-ci, et avec quels modèles ? »
 - « Supprime les sessions après deux ans d’inactivité au lieu d’un. »
 - « Affiche mon utilisation et mes coûts OpenRouter sans saisir de prix de modèles. »
+- « Mets un plafond de dépenses de 5 $ sur cette session et demande-moi à 30 %, 60 % et 90 %. »
+- « Demande-moi quand cette session aura utilisé 30 % de ma fenêtre de 5 heures de Claude. »
+- « Fixe un budget quotidien de 20 $ pour toutes mes sessions et passe-les à Rapide quand il est épuisé. »
+- « Fixe un budget mensuel de 300 $ qui me demande à 50 % et 80 %. »
+- « Combien du budget du jour ai-je dépensé ? »

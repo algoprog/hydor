@@ -307,6 +307,19 @@
 - [**目标向你询问的频率**](/settings?s=goals&find=How%20much%20a%20goal%20asks%20you)：新目标是自行推进、在转折点询问，还是每一轮都询问。
 - [**等待多久后按它自己的选择继续**](/settings?s=goals&find=Goes%20on%20with%20its%20own%20pick%20after)：新目标在询问问题后，等待你回答多久才按它自己的选择继续；0 表示一直等你。
 
+### 用量
+
+[设置 → 用量](/settings?s=usage)：所有会话的每日和每月预算，以及达到上限时的处理方式。详见[用量、限制与费用](/guide/usage)。
+
+- [**每日预算**](/settings?s=usage&find=Daily%20budget)：你的所有会话加在一起一天最多可花费的金额，按 API 价格计算；午夜重新计算。
+- [**每日检查点**](/settings?s=usage&find=Daily%20checkpoints)：每日预算在达到上限前询问你的时机：百分比或金额。
+- [**达到每日上限时**](/settings?s=usage&find=At%20the%20daily%20limit)：当天预算用完时会发生什么：停止新的轮次、询问你，或让会话改用更便宜的模型。
+- [**每日上限的更便宜模型**](/settings?s=usage&find=Cheaper%20model%20for%20the%20daily%20limit)：达到每日上限并改用更便宜的模型时，会话切换到的档位。
+- [**每月预算**](/settings?s=usage&find=Monthly%20budget)：你的所有会话加在一起一个月最多可花费的金额，按 API 价格计算；每月 1 日重新计算。
+- [**每月检查点**](/settings?s=usage&find=Monthly%20checkpoints)：每月预算在达到上限前询问你的时机：百分比或金额。
+- [**达到每月上限时**](/settings?s=usage&find=At%20the%20monthly%20limit)：当月预算用完时会发生什么：停止新的轮次、询问你，或让会话改用更便宜的模型。
+- [**每月上限的更便宜模型**](/settings?s=usage&find=Cheaper%20model%20for%20the%20monthly%20limit)：达到每月上限并改用更便宜的模型时，会话切换到的档位。
+
 ### 图片、视频和音频
 
 [设置 → 图片、视频和音频](/settings?s=images)：智能体通过 OpenRouter 为你做的图片、视频、音乐和语音，以及由谁来写它们的说明。详见[文档、图片、视频和语音](/guide/documents-voice)。

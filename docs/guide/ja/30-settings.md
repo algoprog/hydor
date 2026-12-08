@@ -307,6 +307,19 @@
 - [**ゴールが確認する頻度**](/settings?s=goals&find=How%20much%20a%20goal%20asks%20you)：新しいゴールを、自律的に進めるか、分岐点で確認するか、毎ラウンド確認するかを選びます。
 - [**自動で進めるまでの時間**](/settings?s=goals&find=Goes%20on%20with%20its%20own%20pick%20after)：新しいゴールが質問への回答を待つ時間です。この時間を過ぎると、エージェント自身の選択で進めます。0の場合は回答を待ち続けます。
 
+### 使用量
+
+[設定 → 使用量](/settings?s=usage)：すべてのセッションにわたる日次・月次の予算と、上限に達したときの動作。詳しくは[使用量、上限、コスト](/guide/usage)。
+
+- [**日次予算**](/settings?s=usage&find=Daily%20budget)：すべてのセッションの合計で1日に使える上限額です（API料金で計算）。午前0時にリセットされます。
+- [**日次チェックポイント**](/settings?s=usage&find=Daily%20checkpoints)：日次予算の上限前に確認するタイミングです。割合または金額で指定します。
+- [**日次の上限に達したとき**](/settings?s=usage&find=At%20the%20daily%20limit)：1日の予算を使い切ったときの動作です。新しいターンを停止、確認する、または低コストのモデルに切り替えるから選べます。
+- [**日次の上限用の低コストモデル**](/settings?s=usage&find=Cheaper%20model%20for%20the%20daily%20limit)：日次の上限に達したときに、低コストのモデルへ切り替える場合の移行先ティアです。
+- [**月次予算**](/settings?s=usage&find=Monthly%20budget)：すべてのセッションの合計で1か月に使える上限額です（API料金で計算）。毎月1日にリセットされます。
+- [**月次チェックポイント**](/settings?s=usage&find=Monthly%20checkpoints)：月次予算の上限前に確認するタイミングです。割合または金額で指定します。
+- [**月次の上限に達したとき**](/settings?s=usage&find=At%20the%20monthly%20limit)：1か月の予算を使い切ったときの動作です。新しいターンを停止、確認する、または低コストのモデルに切り替えるから選べます。
+- [**月次の上限用の低コストモデル**](/settings?s=usage&find=Cheaper%20model%20for%20the%20monthly%20limit)：月次の上限に達したときに、低コストのモデルへ切り替える場合の移行先ティアです。
+
 ### 画像、動画、音声
 
 [設定 → 画像、動画、音声](/settings?s=images)：エージェントがOpenRouter経由で作る画像、動画、音楽、音声と、そのキャプションを書く担当。詳しくは[ドキュメント、画像、動画、音声](/guide/documents-voice)。

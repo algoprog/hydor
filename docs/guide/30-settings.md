@@ -307,6 +307,19 @@ You don’t have to know where an option lives: type what you want in the search
 - [**How much a goal asks you**](/settings?s=goals&find=How%20much%20a%20goal%20asks%20you): Whether a new goal works on its own, asks at turning points or asks every round.
 - [**Goes on with its own pick after**](/settings?s=goals&find=Goes%20on%20with%20its%20own%20pick%20after): How long a new goal waits for your answer to a question before it goes on with its own pick; 0 waits for you.
 
+### Usage
+
+[Settings → Usage](/settings?s=usage): daily and monthly budgets across all your sessions, and what happens at their limits. More in [Usage, limits and costs](/guide/usage).
+
+- [**Daily budget**](/settings?s=usage&find=Daily%20budget): The most all your sessions together may spend in a day, at API prices; it starts over at midnight.
+- [**Daily checkpoints**](/settings?s=usage&find=Daily%20checkpoints): Where the daily budget asks you before its limit: shares of it or amounts.
+- [**At the daily limit**](/settings?s=usage&find=At%20the%20daily%20limit): What happens when the day’s budget is used up: new turns stop, you are asked, or sessions move to a cheaper model.
+- [**Cheaper model for the daily limit**](/settings?s=usage&find=Cheaper%20model%20for%20the%20daily%20limit): The tier sessions move to at the daily limit when it moves them to a cheaper model.
+- [**Monthly budget**](/settings?s=usage&find=Monthly%20budget): The most all your sessions together may spend in a month, at API prices; it starts over on the first.
+- [**Monthly checkpoints**](/settings?s=usage&find=Monthly%20checkpoints): Where the monthly budget asks you before its limit: shares of it or amounts.
+- [**At the monthly limit**](/settings?s=usage&find=At%20the%20monthly%20limit): What happens when the month’s budget is used up: new turns stop, you are asked, or sessions move to a cheaper model.
+- [**Cheaper model for the monthly limit**](/settings?s=usage&find=Cheaper%20model%20for%20the%20monthly%20limit): The tier sessions move to at the monthly limit when it moves them to a cheaper model.
+
 ### Images, video and audio
 
 [Settings → Images, video and audio](/settings?s=images): pictures, videos, music and voices agents make for you through OpenRouter, and who writes their captions. More in [Documents, images, videos and voice](/guide/documents-voice).
