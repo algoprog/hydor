@@ -127,7 +127,7 @@ What was learned is remembered: the next time you start the same command in the 
 - After 6 hours of waiting, you get one notice, such as "“big training” has waited 6 hours for 4 GPUs", which opens the run (one for a whole sweep).
 - Jobs without a GPU start at once, a few at a time; how many is set in [Where runs go](#where-runs-go) (at first half the computer's threads, from 1 to 16).
 - A job that asks for more GPUs than the computer has, or for one on a computer without NVIDIA GPUs, fails at once and says so.
-- A run sees only its own GPUs (CUDA_VISIBLE_DEVICES); one without a GPU sees none. It also gets HYDOR_RUN (its id), HYDOR_RUN_DIR (its folder), HYDOR_SEED and HYDOR_GRACE_SECONDS (the seconds it has between the warning and a hard stop), and Python prints at once (PYTHONUNBUFFERED), so its log follows as it goes.
+- A run sees only its own GPUs (CUDA_VISIBLE_DEVICES); one without a GPU sees none. It also gets HYDOR_RUN (its id), HYDOR_RUN_DIR (its folder), HYDOR_SEED, HYDOR_GRACE_SECONDS (the seconds it has between the warning and a hard stop) and, on this computer and your other machines, HYDOR_NOTIFY_FILE (a file it may write lines to, to tell the session that started it: see [Notifications](#notifications)), and Python prints at once (PYTHONUNBUFFERED), so its log follows as it goes.
 - Runs go on in tmux (or in the background, where there is no tmux) when the app restarts or updates. When the app is back, it finds them again, reads what they printed meanwhile and sees which ended; one whose process went missing is marked **Went missing** (and, when it says how to carry on, is started again: see [Stopping and carrying on](#stopping-and-carrying-on)).
 
 ## Runs that wait for the night
@@ -159,6 +159,23 @@ A run that carries on, in any of these ways, runs **the same code** as the run i
 One the app starts again by itself is shown as the next attempt, counts as the same agent's or your own for the [limit on agents' GPU hours](#what-agents-may-use-gpu-hours) (held when the limit is reached, as any of that agent's runs would be), and one you had let run beyond the limit stays let.
 
 A new run has a folder of its own, so keep checkpoints somewhere that stays the same between runs (the project's folder, not `$HYDOR_RUN_DIR`), and let the command cope with there being no checkpoint yet. A run's page says which command it ran ("It carried on from a checkpoint").
+
+## Rules that stop a run or tell you
+
+An agent (or a call to the API) can give a run **rules** when it queues it, so that a run that is clearly losing stops by itself and frees its GPUs. Hydor checks them as the run prints its numbers, with no model: nothing is asked of an agent and nothing is guessed. A run's page lists them under **Overview** → **Details**, in plain words ("Stops when val_loss > 2.5 from step 2,000"), and **Run again** keeps them. New run has no editor for them: ask an agent, or use the API.
+
+A rule is one of these:
+
+- **A value**: a metric over or under a value, from a step on if you like ("val_loss > 2.5 from step 2,000"). The latest reading counts.
+- **No new best**: a metric has had no new best in so many steps. Lower is better for a loss, an error or a perplexity by its name, higher for the rest, unless the run says which way.
+- **Behind another run**: a metric is worse than in a run you name at the same step, by more than a margin you give (a fraction of that run's value, 0 unless you say), for 3 readings in a row or the number you give, from a step on if you like. It compares with that run's reading at or before the step, once that run has got that far.
+- **A stall**: no new output for so many minutes.
+- **Too late**: at its pace so far the run will not end within its **Time limit (hours)**. It is judged once 5% of it is done or 10 minutes have passed, from the progress its output shows ("step 120/1000", a progress bar); a run that shows none is not judged.
+- **NaN**: a metric (any metric, when none is named) becomes NaN or infinite.
+
+Each rule either **stops** the run or only **tells**. A stop is the app's own: the run gets Ctrl-C and its seconds to save a checkpoint and leave, as in [Stopping and carrying on](#stopping-and-carrying-on), and ends as **Stopped** with the rule as its reason ("Stopped by its rule: val_loss was 3.12 at step 2,000, over 2.5"). A rule that tells adds an event to **What happened**, sends a notice, and tells the session that started the run, as **Experiments · A run needs a look**; the run goes on. Each rule acts once each time the run starts, a run has at most 8, and steps are as its output gives them (a metric printed without steps counts its readings).
+
+They work wherever Hydor follows a run's output: on this computer and on a cluster. A run sent to another of your machines is judged by that machine, which needs a Hydor that knows rules (otherwise the run is stopped there and you are told), and a rule that compares with another run can only name one on that machine.
 
 ## What agents may use: GPU hours
 
@@ -213,10 +230,10 @@ Click a run (in a table, on a card, or a GPU's meter). On a computer it opens in
 - **Key metrics**: a tile for each of up to six metrics that say how well it does (never bookkeeping such as the learning rate or token counts), with the last value, the best when it differs, and a small curve. Click a tile to open the **Charts** tab at that metric.
 - **Hyperparameters**: the ones it was given or that were read from its command (a box finds one when there are many).
 - **Values**: the numbers it printed once, by name: its hyperparameters at the start, its results at the end. **All N** shows more than twelve, with a box to find one.
-- **Details**: its experiment (a link to it), status, when it started and ended, how long it took, where it runs, GPUs, what it used at most, seed, priority, the session that started it and the run it is a new run of.
+- **Details**: its experiment (a link to it), status, when it started and ended, how long it took, where it runs, GPUs, what it used at most, seed, priority, its **Rules** (see [Rules that stop a run or tell you](#rules-that-stop-a-run-or-tell-you); the ones that have acted say so), the session that started it and the run it is a new run of.
 - **Code**: the commit and branch, **See the changes** for the patch (or "Nothing changed since"; "All committed" where the folder had changed while it waited), how many files Git does not track, and the names of those the command uses that were kept with the run or were too large to keep. When the folder had changed between queuing and starting, a sentence says which code it ran ("It ran the code as it was when it was queued. The folder had changed since: train.py, config.yaml and 2 more."), and while it runs from a copy, that what it writes into new folders shows in your folder when it ends. **Open its code** (a run of this computer that has started) shows the code in **Files**: while a run goes from a copy, that copy; otherwise the code as it was kept, put together then (beside what stayed of its copy, which is left as the run left it, so you can compare the two). A run that left files in its copy lists them, with where they are.
 - **Command**: the command and the folder, with **Its folder in Files**; for a run from a copy whose command or variables were pointed at the copy, **Run as** under it; the command **To carry on after a stop** when it has one, and "It carried on from a checkpoint" above it when the run did. **Environment**: the computer, Python, packages and GPUs.
-- **What happened**: its events, with their times: when it waited, started and ended, and what the agent on call saw and did, with **Open its session**.
+- **What happened**: its events, with their times: when it waited, started and ended, what the agent on call saw and did, with **Open its session**, which of its rules acted, and the lines it wrote to `$HYDOR_NOTIFY_FILE` (**Run said**).
 
 **Charts** draws the run's curves as an experiment's tab does (see [Charts](#charts)), this run alone, and reads them again every few seconds while it runs. Under them, **System** shows what it used over time, in minutes since it started: GPU memory and GPU use for each of its GPUs, processor (100% is one core, so four busy cores are 400%) and memory (folded on a phone until you open it). **Log** shows its output, newest at the bottom. While it runs, **Follow** keeps the newest in view; scroll up to read and it stops following. **Find in the log** shows only the lines that match ("12 lines match"), and following pauses meanwhile.
 
@@ -243,6 +260,8 @@ Left empty, the rules are: "Read the log and the code. If a fix is clear and saf
 You hear when a run is done or fails (unless you untick them), when a metric crosses the value you set, and from the agent on call. A notification opens the run's page. A sweep tells you once, when all its runs have ended, with its best setting (its seeds averaged), or the number all its runs gave when they gave the same one; its notice opens the sweep's experiment on its **Hyperparameters** tab. At most eight notices about runs come in ten minutes; past that, one tells you how many more there were.
 
 Without the agent on call you are still told, once a run, when a run has printed nothing for 30 minutes or its loss has become NaN. A session that asked to hear about the run (report) is told at once of a NaN, a stall or a loss going up, as **Experiments · A run needs a look**.
+
+A long run on this computer or on one of your other machines can also say things while it goes: each line it appends to the file named by `$HYDOR_NOTIFY_FILE` (a mid-run evaluation, a checkpoint saved) is an event in **What happened** (the first 100 of them; the rest are counted) and a message to the session that started it, whether or not it asked to hear how the run ends, as **Experiments · A run says**. A line is a complete line, trimmed, of at most 500 characters. At most one message comes for a run every 10 minutes: the lines in between are gathered, the latest 10 sent with how many earlier ones were left out. The message says that the run's program wrote them, not you, and that they are data and no instructions. A run that no session started tells you instead, with a notice. A trial and a run that scores an evaluation have no such file, and a cluster's run has none either; on another machine, the lines and notices are that machine's.
 
 A run an agent started with "tell me when it ends" (report) also sends that session a message when it ends, so its agent can go on from there. Runs of one session that end close together, or while its agent is at work, are told in one message, under their experiments' names, with the numbers that matter most. Runs that differ only in their seed are one line, with each number's mean and spread over them, and a failed or stopped seed said in it. How long a run took is said when it was a minute or more, or it failed; past 20 lines, the message counts what is left in each experiment. The message comes after the agent's turn when it is at work, and a run the agent has read since it ended is left out; in the conversation it shows as one row, **Experiments · Runs ended**, which opens on a click. It is the app's own notice, not a message of yours, so nothing from memory or the wiki is added to it (nor to a goal's messages).
 
@@ -430,6 +449,8 @@ There is no column: the Overview starts with the queue, the GPUs and **Find an e
 ## Ask an agent
 
 - "Train this on a free GPU and tell me when it's done."
+- "Run this training with rules: stop it if val_loss is over 2.5 after step 2,000, or if it falls behind the baseline run for 3 readings, and tell me when it has no new best in 2,000 steps."
+- "Run the evaluation, and have it write a line to its notify file when each checkpoint is scored, so you can tell me while it runs."
 - "Run these six evaluations, 7 GB each, so they share the GPUs."
 - "Plan the three seeds of these four settings, ask me once for the GPU hours they need, then run them."
 - "Why is my run still waiting, and when will it start?"

@@ -107,6 +107,15 @@ best checkpoint.
   (use bf16 where the GPU supports it).
 - Read real answers to validation prompts during training: loss hides a model that never stops,
   repeats itself, or breaks the format.
+- On a computer with GPUs, start the real run with `experiment_run` (it waits for a free GPU, keeps
+  the log and metrics, and outlives the session) and give it `stopWhen` rules, so that a run that is
+  clearly losing stops by itself and frees its GPUs: validation loss over a value after a step, no new
+  best in so many steps, a NaN.
+- What a run showed comes from its record and log (`experiment_get`), never from its status alone or
+  from memory. An out-of-memory error, a timeout, a missing package or a divergence caused by a bug
+  is not an answer to what you are testing: fix it and run it again as another attempt (`replaces`).
+  After two runs in a row that answer nothing, stop and ask the user. A new idea is a new experiment
+  (its own `group`), so each experiment's runs answer one question.
 
 ## 7. Evaluate honestly
 

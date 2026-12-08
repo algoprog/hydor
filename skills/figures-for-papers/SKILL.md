@@ -97,7 +97,8 @@ themselves (sizes, fonts, colours) so the style decides; keep a figure's own exc
 - Keep the originals before changing anything (`plot.orig.py`, or a commit), and render each figure
   as it was (`pdftoppm -png -r 150 -singlefile fig.pdf before`) to compare.
 - Run the scripts in their own environment; when their data is not here, say so rather than
-  inventing it.
+  inventing it. Plot only numbers read from the runs' records (`experiment_get`, `experiment_table`)
+  or their files: never a remembered, rounded or made-up number.
 - After: render the new PDFs the same way and look at both side by side: nothing cut off, no text
   overlapping, legends clear of the data.
 
@@ -109,3 +110,4 @@ themselves (sizes, fonts, colours) so the style decides; keep a figure's own exc
   keeps the size and fits the labels.
 - Too many ticks and digits; units missing from the axes.
 - A legend that hides data, or a key to look up where direct labels would do.
+- A plotted number typed from memory or rounded by hand instead of read from the run's record.
