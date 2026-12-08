@@ -2317,7 +2317,12 @@ agents that speak ACP and take MCP servers.
   **Running now**, **Experiments** as cards and the **Latest runs**. Every experiment has a **title, a short
   description and a category**, written by the helper model soon after its first run (and again when it has twice
   the runs), by an agent that starts runs (experiment_describe) or by you (**Edit the title and description**), and
-  found by the search box and **Find an experiment**. A run that failed or was stopped and was started again shares
+  found by the search box and **Find an experiment**. An experiment can be **built on another** (a parent, set by an
+  agent with experiment_describe or by you in **Edit the title and description**), with the one thing it **changes**
+  and what it **learned**: it stands under its parent in the column, its page says **Built on**, **Changes:**,
+  **Learned:** and **Built on this:**, and a finished run's key metrics show how far they are over or under the
+  parent's best finished run (worked out by the app: on the run's page, in the message a session gets when its run
+  ends, and in experiment_get and experiment_list). A run that failed or was stopped and was started again shares
   one row with the later run ("4th attempt"; a tap unfolds the earlier ones), and a run's page says which attempt it is
   and links either way. Runs can be **starred** (the ones that count, first in the table and on the charts), given a
   **note** (yours or an agent's, experiment_note), and **archived**, one or many at once or a whole experiment, which
