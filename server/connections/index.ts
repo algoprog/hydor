@@ -278,7 +278,7 @@ function routes(d: Deps) {
   };
   /** The session hears per item saved, skipped or left: never a value. A card on a web app's page has no session. */
   const tell = async (key: string, id: string, why: Exclude<Told, null> | 'closed') => {
-    if (key.startsWith('webapp:')) return;
+    if (key.startsWith('webapp:') || key.startsWith('cloud:')) return;
     await d.sessions
       .deliverOrQueue(key, cardMessage(db, id, why, howToUse), { person: true })
       .catch((e) => console.warn(`[connections] could not tell ${key} about its keys card: ${(e as Error).message}`));

@@ -41,6 +41,7 @@ import { DEFAULT_TASK_ROOT, taskRoot } from './assistants/store.ts';
 import { teamOf, tiersOf } from './assistants/tiers.ts';
 import { WORK_DIR as APPS_WORK_DIR } from './apps/runs.ts';
 import { FRAME_CSP, FRAME_HTML } from './notebook/frame.ts';
+import { useCloudMachines } from './cloud/index.ts';
 import { accessOk, accessTokenOf, accessTokens, bearerOf, createAccessToken, machineId, machineInfo, Machines, revokeAccessToken } from './machines.ts';
 import { MachineClients } from './machine-clients.ts';
 import { useTransferClients, useTransferMachines } from './spaces/transfer/endpoints.ts';
@@ -168,6 +169,8 @@ const machines = new Machines(db);
 useMachines(machines);
 // Projects are sent to and kept in step with other machines' (spaces/transfer).
 useTransferMachines(machines);
+// Cloud boxes join as machines and go with them (server/cloud).
+useCloudMachines(machines);
 // The machines that use this one and are connected to it now: projects can be sent to them from its own pages.
 const machineClients = new MachineClients();
 useTransferClients(machineClients);
