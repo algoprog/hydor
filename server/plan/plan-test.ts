@@ -313,9 +313,9 @@ test('after a compaction the plan comes back with the next message, or with the 
   const next = new ClaudeParser({ retain: true, collectChunks: false });
   next.feed(JSON.stringify({ type: 'system', subtype: 'compact_boundary', uuid: 'cb2', timestamp: new Date(t0 += 1000).toISOString(), compactMetadata: { trigger: 'auto', preTokens: 100 } }));
   items(key, next.takeDirty());
-  const around = feature.aroundTool!('web_search', ctx(key))!;
+  const around = (await feature.aroundTool!('web_search', ctx(key), {}))!;
   assert.match(around.note!, /\[working\] Draft/);
-  assert.equal(feature.aroundTool!('web_search', ctx(key)), null, 'once');
+  assert.equal(await feature.aroundTool!('web_search', ctx(key), {}), null, 'once');
   assert.equal(feature.beforeMessage!(key, deps), null, 'and not again with the message');
   // A plan with nothing left to do has nothing to say after a compaction.
   const done = fresh();
