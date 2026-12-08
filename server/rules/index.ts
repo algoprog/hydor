@@ -28,6 +28,7 @@ import { spaceById } from '../spaces/index.ts';
 import { checkedByHydor, claudeCalls, codexCalls, customCalls, hydorCalls } from './calls.ts';
 import { codexHooksKnown, hookOf, programName, programOf, ruleReach, type SessionProgram } from './enforce.ts';
 import { RULES_HOLD_MS, rulesHookRunOf } from './hook.ts';
+import { syncRulesMarker } from './marker.ts';
 import { ruleLine } from './line.ts';
 import { blockedText, declinedText, deleteRule, dismissOffer, draftRule, judge, madeHere, layersOf, listRules, rulesOf, rulesTables, safeVerdict, saveRule } from './store.ts';
 import { draftFromWords, examplesFor, type Ask } from './words.ts';
@@ -364,13 +365,16 @@ export const rules: Feature = {
   aroundTool: aroundOwnTool,
   spawn(s, d) {
     const note = startNotes(d.db, s.key, s.cwd);
-    // Claude Code and Codex get the hook before every step (claude.ts, codex.ts read this).
+    // Claude Code and Codex get the hook before every step (claude.ts, codex.ts read this). It asks Hydor only while a
+    // rule blocks or asks (its marker, marker.ts), so it costs next to nothing otherwise, and a rule made mid-session counts.
     const env = s.agent === 'claude' || s.agent === 'codex' ? { HYDOR_RULES_HOOKS: '1' } : undefined;
     if (!note && !env) return undefined;
     return { ...(env ? { env } : {}), ...(note ? { notes: [note] } : {}) };
   },
   start(d) {
     rulesTables(d.db);
+    // The hook's marker as the rules are now, in case the app stopped between a change and the marker (marker.ts).
+    syncRulesMarker(d.db);
   },
 };
 

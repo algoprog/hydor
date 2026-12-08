@@ -22,14 +22,15 @@ import type { RunCtx } from '../features/types.ts';
 import { pageServerUrl, runToken } from '../mcp.ts';
 import { notesOf } from '../notes.ts';
 import { setSessionExtra } from '../sessionExtra.ts';
-import { createSpace } from '../spaces/index.ts';
+import { createSpace, deleteSpace } from '../spaces/index.ts';
 import { appTables } from '../connections/apps.ts';
 import { outboxTables } from '../outbox/index.ts';
 import { checkCommand } from '../agent/shell.ts';
 import { askRules, RULES_UNANSWERED } from '../agent/rules-client.ts';
 import { claudeCalls, codexCalls, customCalls, hydorCalls, acpCalls } from './calls.ts';
 import { ruleReach, slimCalls } from './enforce.ts';
-import { rulesHookScript, rulesHookToken, rulesHookRunOf } from './hook.ts';
+import { claudeRulesHook, codexRulesHookCommand, rulesHookScript, rulesHookToken, rulesHookRunOf } from './hook.ts';
+import { dropScopeRules, ensureRulesMarker, rulesMarker, syncRulesMarker } from './marker.ts';
 import { _setRulesModel, rules as rulesFeature, ruleCard } from './index.ts';
 import { factsOf, forgetGit, withGit } from './match.ts';
 import * as store from './store.ts';
@@ -429,9 +430,9 @@ test('Claude Code: the rules hook before every tool joins the one --settings; it
 });
 
 /** Runs the hook script as Claude Code would, against a stand-in for Hydor, and returns what it printed. */
-function runHook(script: string, url: string, input: string, env: Record<string, string> = {}): Promise<string> {
+function runHook(script: string, url: string, input: string, env: Record<string, string> = {}, more: string[] = []): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, ['-e', script, url], { env: { PATH: process.env.PATH ?? '', HYDOR_RULES_HOOK_TOKEN: 'tok', ...env }, stdio: ['pipe', 'pipe', 'inherit'] });
+    const child = spawn(process.execPath, ['-e', script, url, ...more], { env: { PATH: process.env.PATH ?? '', HYDOR_RULES_HOOK_TOKEN: 'tok', ...env }, stdio: ['pipe', 'pipe', 'inherit'] });
     let out = '';
     child.stdout.on('data', (x) => (out += x));
     child.on('error', reject);
@@ -479,6 +480,119 @@ test('the hook script sends the step, prints Hydor’s answer, waits as long as 
   assert.equal(none.hookSpecificOutput.permissionDecision, 'deny');
   // Not JSON: it denies at once.
   assert.equal(JSON.parse(await runHook(rulesHookScript(), url, 'not json')).hookSpecificOutput.permissionDecision, 'deny');
+});
+
+// ---- the hook's marker: no request at all while no rule blocks or asks ------------------------------------------------------
+
+test('the hook’s marker: with no rule that blocks or asks the hook exits at once without a request; a Block made mid-session is checked at the next step; the last gone, it asks no more', async () => {
+  const mdb = openDb(path.join(tmp, 'marker.db'));
+  const marker = rulesMarker();
+  const on = () => fs.existsSync(marker);
+  const step = JSON.stringify({ session_id: 's', hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'git push origin main' }, cwd: repo, permission_mode: 'default' });
+  const answer = { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: 'Blocked.' } };
+  let asked = 0;
+  const srv = http.createServer((req, res) => {
+    req.resume();
+    req.on('end', () => {
+      asked++;
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(answer));
+    });
+  });
+  await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${(srv.address() as { port: number }).port}/agent/rules/hook/claude`;
+  try {
+    assert.equal(path.dirname(path.dirname(marker)), path.resolve(process.env.DATA_DIR!), 'in the app’s data folder');
+    store.rulesTables(mdb);
+    syncRulesMarker(mdb);
+    assert.equal(on(), false, 'no rules: no marker');
+    // Pointed at a closed port with Hydor’s full minute of trying: had it asked, it would take a minute and deny.
+    const t0 = Date.now();
+    const quiet = await runHook(rulesHookScript(), 'http://127.0.0.1:9/agent/rules/hook/claude', step, {}, [marker]);
+    const took = Date.now() - t0;
+    assert.equal(quiet, '', 'nothing printed: the step goes on as it would without the hook');
+    assert.ok(took < 5000, `it returned at once (${took} ms)`);
+    // An Allow alone needs no marker: Claude Code’s and Codex’s own approvals are answered with it.
+    const allowTests = store.saveRule(mdb, { action: 'allow', words: 'Tests without asking', targets: [{ kind: 'command', program: 'npm', sub: ['test'] }] });
+    assert.equal(on(), false, 'an Allow alone: no marker');
+    assert.equal(await runHook(rulesHookScript(), url, step, {}, [marker]), '');
+    assert.equal(asked, 0, 'no request');
+    // A Block made mid-session: the marker is there before it counts, and the next step is checked.
+    const block = store.saveRule(mdb, { action: 'block', words: 'Never push to main', targets: [pushMain] });
+    assert.equal(on(), true, 'a Block: the marker');
+    assert.equal(fs.readdirSync(path.dirname(marker)).filter((f) => f.endsWith('.tmp')).length, 0, 'written whole, nothing left beside it');
+    assert.deepEqual(JSON.parse(await runHook(rulesHookScript(), url, step, {}, [marker])), answer);
+    assert.equal(asked, 1, 'the next step asked Hydor');
+    // Switched off, it no longer counts; on again, it does. Changed to an Allow: gone; to an Ask: back.
+    store.saveRule(mdb, { id: block.id, on: false });
+    assert.equal(on(), false, 'switched off');
+    store.saveRule(mdb, { id: block.id, on: true });
+    assert.equal(on(), true, 'switched on again');
+    store.saveRule(mdb, { id: block.id, action: 'allow' });
+    assert.equal(on(), false, 'changed to an Allow');
+    store.saveRule(mdb, { id: block.id, action: 'ask' });
+    assert.equal(on(), true, 'changed to an Ask');
+    // Two that block or ask: deleting one keeps the marker, deleting the last takes it away, and the hook asks no more.
+    const ask2 = store.saveRule(mdb, { action: 'ask', words: 'Ask before sending email', targets: [{ kind: 'tool', app: 'gmail', tools: ['send_*'] }] });
+    store.deleteRule(mdb, block.id);
+    assert.equal(on(), true, 'one still asks');
+    store.deleteRule(mdb, ask2.id);
+    assert.equal(on(), false, 'the last one gone');
+    assert.equal(await runHook(rulesHookScript(), url, step, {}, [marker]), '');
+    assert.equal(asked, 1, 'no request once the last is gone');
+    store.deleteRule(mdb, allowTests.id);
+    // Without the marker’s path (a hook written before it), it always asks: never skipped by mistake.
+    assert.deepEqual(JSON.parse(await runHook(rulesHookScript(), url, step)), answer);
+    assert.equal(asked, 2);
+  } finally {
+    srv.close();
+    mdb.close();
+  }
+});
+
+test('the hook’s marker: a session’s, a project’s or an agent’s rules go with it, the marker with the last; the app’s start sets it right; both programs’ hooks carry its path', () => {
+  const mdb = openDb(path.join(tmp, 'marker2.db'));
+  const marker = rulesMarker();
+  const on = () => fs.existsSync(marker);
+  try {
+    store.rulesTables(mdb);
+    syncRulesMarker(mdb);
+    assert.equal(on(), false);
+    // A session deleted (sessions.ts calls dropSessionRules).
+    store.saveRule(mdb, { layer: 'session', scope: 'claude:marker', action: 'block', targets: [pushMain] });
+    assert.equal(on(), true);
+    store.dropSessionRules(mdb, 'claude:marker');
+    assert.equal(on(), false, 'the session’s rule went with it');
+    // A project deleted.
+    const space = createSpace(mdb, { name: 'Marker', folder: outside });
+    store.saveRule(mdb, { layer: 'project', scope: space.id, action: 'ask', targets: [{ kind: 'file', ops: ['delete'], where: 'outside' }] });
+    assert.equal(on(), true);
+    deleteSpace(mdb, space.id);
+    assert.equal(store.listRules(mdb, { layer: 'project', scope: space.id }).length, 0, 'the project’s rules went with it');
+    assert.equal(on(), false);
+    // An agent deleted (DELETE /api/assistants/:id calls this).
+    store.saveRule(mdb, { layer: 'agent', scope: 'writer-1234', action: 'block', targets: [{ kind: 'web', domains: ['example.com'] }] });
+    assert.equal(on(), true);
+    dropScopeRules(mdb, 'agent', 'writer-1234');
+    assert.equal(store.listRules(mdb, { layer: 'agent', scope: 'writer-1234' }).length, 0);
+    assert.equal(on(), false);
+    // The app’s start: a marker left with no rule goes; one lost while a rule blocks comes back.
+    ensureRulesMarker();
+    rulesFeature.start!({ db: mdb } as never);
+    assert.equal(on(), false, 'a stale marker is removed at start');
+    const r = store.saveRule(mdb, { action: 'block', targets: [pushMain] });
+    fs.rmSync(marker);
+    rulesFeature.start!({ db: mdb } as never);
+    assert.equal(on(), true, 'a lost marker is made again at start');
+    store.deleteRule(mdb, r.id);
+    assert.equal(on(), false);
+    // Its path: Claude Code’s as an argument after the address, Codex’s written in.
+    assert.equal(claudeRulesHook().hooks[0].args[3], marker);
+    const codex = Buffer.from(/'([A-Za-z0-9+/=]+)','base64'/.exec(codexRulesHookCommand())![1], 'base64').toString();
+    assert.ok(codex.startsWith(`const M=${JSON.stringify(marker)};`), 'Codex’s script names the marker');
+  } finally {
+    mdb.close();
+  }
 });
 
 // ---- the routes: the hook's, Custom's, the API ------------------------------------------------------------------------------

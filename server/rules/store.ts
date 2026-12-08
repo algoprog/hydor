@@ -12,6 +12,7 @@ import { allSpaces, spaceById } from '../spaces/index.ts';
 import { projectOfFolder } from '../spaces/found.ts';
 import { isSecret } from '../agent/permissions.ts';
 import { keyOf } from '../agent/shell.ts';
+import { ensureRulesMarker, rulesMarker, syncRulesMarker } from './marker.ts';
 import { factsOf, idsOf, partMatch, targetMatch, where, wordMatch, type Facts, type MatchCtx, type Tri } from './match.ts';
 import {
   callText,
@@ -99,25 +100,37 @@ export function saveRule(db: DB, b: { id?: string; layer?: unknown; scope?: unkn
   if (!targets?.length) throw new HttpError(400, 'targets: what the rule covers');
   const words = (typeof b.words === 'string' ? b.words.trim() : prev?.words || ruleText({ action, targets })).slice(0, MAX_WORDS);
   const on = typeof b.on === 'boolean' ? b.on : (prev?.on ?? true);
+  // The hook's marker before a rule that blocks or asks counts (marker.ts): never such a rule that the hook would skip.
+  if (on && action !== 'allow')
+    try {
+      ensureRulesMarker();
+    } catch (e) {
+      throw new HttpError(500, `The rule was not saved: Hydor could not write ${rulesMarker()}, which tells Claude Code and Codex to check each step (${(e as Error).message}).`);
+    }
   const now = Date.now();
   const id = prev?.id ?? crypto.randomBytes(6).toString('hex');
   db.prepare(
     `insert into rules (id, layer, scope, action, words, targets, on_, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?)
      on conflict(id) do update set layer = excluded.layer, scope = excluded.scope, action = excluded.action, words = excluded.words, targets = excluded.targets, on_ = excluded.on_, updated_at = excluded.updated_at`,
   ).run(id, layer, scope, action, words || ruleText({ action, targets }), JSON.stringify(targets), on ? 1 : 0, prev?.createdAt ?? now, now);
+  // Changed to an Allow or switched off: the marker goes when it was the last that blocks or asks.
+  syncRulesMarker(db);
   return getRule(db, id)!;
 }
 
 export function deleteRule(db: DB, id: string): boolean {
   rulesTables(db);
-  return db.prepare('delete from rules where id = ?').run(id).changes > 0;
+  const gone = db.prepare('delete from rules where id = ?').run(id).changes > 0;
+  if (gone) syncRulesMarker(db);
+  return gone;
 }
 
 /** A session's rules go with it. */
 export function dropSessionRules(db: DB, key: string) {
   rulesTables(db);
-  db.prepare("delete from rules where layer = 'session' and scope = ?").run(key);
+  const gone = db.prepare("delete from rules where layer = 'session' and scope = ?").run(key).changes;
   db.prepare('delete from rule_made where key = ?').run(key);
+  if (gone) syncRulesMarker(db);
 }
 
 // ---- the layers that reach a session --------------------------------------------------------------------------
