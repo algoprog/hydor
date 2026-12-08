@@ -3,6 +3,17 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.144.0 · 8 December 2026
+
+Runs that stop themselves by rules, runs that report while they go, experiments built on one another, Hugging Face Jobs as a place to run, and number checks in written reports.
+
+- **Rules that stop a run or tell you.** An agent can give a run rules when it starts it: a metric over or under a value from some step on, no new best in so many steps, behind another run at the same step, no output for a while, too slow to finish within its time limit, or a metric gone NaN. Hydor checks them as the run prints its numbers, with no model. Each rule either stops the run (warned first, so it can save a checkpoint) or tells you and the session that started it. The run's page lists them in words and marks the one that acted, and **Run again** keeps them.
+- **A run can report while it goes.** A run gets `$HYDOR_NOTIFY_FILE`: each line it writes there (an evaluation at a checkpoint, a warning) shows in **What happened** and reaches the session that started it, at most once every ten minutes, so the agent can decide before the run ends.
+- **Experiments built on one another.** An experiment can name the one it builds on, the one thing it changes, and what it learned. Its page shows **Built on**, **Changes** and **Learned**, the column lists it under its parent, and a finished run's key number says how far it is over or under the parent's best run ("+0.012 over its parent"), on its page and in the message its session gets.
+- **Hugging Face Jobs as a place to run.** **Where runs go** can add Hugging Face Jobs with your own token: a run's code goes up to a private repository on the Hub, runs on the hardware you pick, and its log, metrics, per-example scores and stop rules work as they do here. The run's page and an agent's approval card show the price per hour and what it may cost, and **Stop** cancels the job.
+- **Reports check their numbers.** The Weekly progress report, Lab notebook, Sweep planner, Savings plan, Best time to go, Weather outlook, Chart my data, Meeting notes to actions and Cover letter check every number they write against what they read. A number that is not there is asked about once more, and one still missing is named on the run's page. Your own apps can do the same with a model step's `grounded` setting.
+- **Sharper agents for experiments and swarms.** Agents that run experiments read a result from the run's record and log rather than its status, treat a crash, an out-of-memory error or a bug as no answer and ask you after two such runs in a row, start a new experiment for a new idea, and link a run when they give its number. A swarm's lead checks each time for idle, stuck or duplicated members, losing runs and promising results nobody builds on, acts on them without asking you, and finishes rather than opening new angles near the end.
+
 ## 0.143.0 · 8 December 2026
 
 Suggestions in the Inbox, rules on what agents may do, spending checkpoints and budgets, sessions in the cloud, and a plan kept for each session.
