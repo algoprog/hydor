@@ -29,7 +29,7 @@ import { agentBaseEnv } from './env.ts';
 import { ExternalWatcher } from './external.ts';
 import { keptOfTranscript, type Indexer } from './indexer/index.ts';
 import { forget as forgetKept } from './indexer/kept.ts';
-import { Runner, type RunMeta } from './runner/client.ts';
+import { Runner, type RunMeta, type RunSpec } from './runner/client.ts';
 import { buildHandoff, collectGitState, prepareHandoffBundle, removeHandoffBundle, splitHandoff, type HandoffExtras, type HandoffMediaRef, type HandoffPageRef, type HandoffSubagentRef } from './handoff.ts';
 import { ClaudeParser } from './history/claude.ts';
 import { Timeline } from './timeline.ts';
@@ -550,6 +550,12 @@ export class SessionManager extends EventEmitter {
    * after answering: the server waits for these (liveByRunSoon), since a 404 then would leave the session without them.
    */
   private booting = new Map<string, Promise<void>>();
+  /**
+   * Runs an agent switch has started and not attached yet (spawn's `detached`), by run id. The new program asks the
+   * app's MCP servers for its tools while it starts, and the switch attaches it only after that (Claude Code's start
+   * waits for its tools), so these answer for its session meanwhile: a 404 left it without them all session.
+   */
+  private switchRuns = new Map<string, { key: string; agent: Agent; cwd: string; acpAgent?: string }>();
   private timelines = new Map<string, Timeline>();
   private liveTimers = new Map<string, NodeJS.Timeout>();
   private pendingSummaries = new Set<string>();
@@ -1705,6 +1711,7 @@ export class SessionManager extends EventEmitter {
       } catch {}
     }
     this.lives.set(l.key, l);
+    this.switchRuns?.delete(l.runner.meta.runId);
     const { adapter, key } = l;
     if (adapter instanceof AcpLive) {
       adapter.ownTools = () => new Set([CALL_TOOL, ...runTools({ runId: l.runner.meta.runId, key, agent: 'acp', acpAgent: l.acpAgent, cwd: l.cwd, deps: featureDeps() }).map((t) => t.name)]);
@@ -2010,7 +2017,7 @@ export class SessionManager extends EventEmitter {
       const meta: RunMeta = { runId, agent, key, nativeKey: opts.key ? `claude:${sessionId}` : undefined, createdAt: Date.now(), cwd, opts: { ...o, account, apiCredit: !!credit || undefined } };
       // The user's own MCP servers, which an added account's folder does not have (not kept with the run: they may hold keys).
       const ownMcp = acct.CLAUDE_CONFIG_DIR ? ownMcpServers(acct.CLAUDE_CONFIG_DIR, cwd) : undefined;
-      const runner = await Runner.start(meta, claudeSpec({ ...o, ownMcp }, env));
+      const runner = await this.startRunner(meta, claudeSpec({ ...o, ownMcp }, env), opts.detached);
       const adapter = new ClaudeLive(runner, o);
       await runner.connect();
       const l: Live = { key: meta.key!, agent, cwd, adapter, runner, account, firstNotes: add.notes.join('\n\n') || undefined, apiCredit: !!credit || undefined };
@@ -2035,7 +2042,7 @@ export class SessionManager extends EventEmitter {
     const meta: RunMeta = { runId, agent, key: opts.key, nativeKey: opts.key ? '' : undefined, createdAt: Date.now(), cwd, opts: { ...o, account } };
     const booted = this.markBooting(runId);
     try {
-      const runner = await Runner.start(meta, codexSpec(o, env));
+      const runner = await this.startRunner(meta, codexSpec(o, env), opts.detached);
       const adapter = new CodexLive(runner, o);
       await runner.connect();
       try {
@@ -2055,6 +2062,21 @@ export class SessionManager extends EventEmitter {
       return l;
     } finally {
       booted();
+    }
+  }
+
+  /** Runner.start, with a switch's run known by its address until it is attached or ends: see `switchRuns`. */
+  private async startRunner(meta: RunMeta, spec: RunSpec, detached: boolean | undefined, acpAgent?: string): Promise<Runner> {
+    if (!detached || !meta.key) return Runner.start(meta, spec);
+    const { runId } = meta;
+    this.switchRuns.set(runId, { key: meta.key, agent: meta.agent, cwd: meta.cwd, acpAgent });
+    try {
+      const runner = await Runner.start(meta, spec);
+      runner.once('exit', () => this.switchRuns.delete(runId));
+      return runner;
+    } catch (e) {
+      this.switchRuns.delete(runId);
+      throw e;
     }
   }
 
@@ -2096,7 +2118,7 @@ export class SessionManager extends EventEmitter {
     if (acct === 'antigravity') add.instructions.push(CALL_TOOL_NOTE, ANTIGRAVITY_WAKES_NOTE);
     const o = { cwd, id, def, acpSession: opts.resume ? acpSessionOf(transcript) : undefined, transcript, mode: opts.mode, model: opts.model, effort: opts.effort, account, pageServer: pageServerUrl(runId), add };
     const meta: RunMeta = { runId, agent: 'acp', key, nativeKey: opts.key ? `acp:${id}` : undefined, createdAt: Date.now(), cwd, opts: o };
-    const runner = await Runner.start(meta, { cmd, args: def.args, cwd, env });
+    const runner = await this.startRunner(meta, { cmd, args: def.args, cwd, env }, opts.detached, def.id);
     const adapter = new AcpLive(runner, o);
     await runner.connect();
     const l: Live = { key: meta.key!, agent: 'acp', cwd, adapter, runner, account, acpAgent: def.id, firstNotes: add.notes.join('\n\n') || undefined };
@@ -5249,7 +5271,7 @@ export class SessionManager extends EventEmitter {
   /** The live session an agent process belongs to, by the run id it was started with. */
   liveByRun(runId: string): { key: string; agent: Agent; cwd: string; acpAgent?: string } | null {
     for (const l of this.lives.values()) if (l.runner.meta.runId === runId) return { key: l.key, agent: l.agent, cwd: l.cwd, acpAgent: l.acpAgent };
-    return null;
+    return this.switchRuns?.get(runId) ?? null;
   }
 
   /**

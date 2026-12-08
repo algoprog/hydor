@@ -5,7 +5,8 @@
 // the mode a resumed session starts in (an ACP agent's none picked stays none, once "auto"), the one-time clean-up of that "auto"
 // in SessionManager's constructor, and the modes of Antigravity CLI and Grok Build in the agent catalog before any session.
 // Two starts 105 ms apart on 23 November 2026 left a session with two agent processes; after a restart the app followed
-// one and the other's tools answered "No session runs with that address".
+// one and the other's tools answered "No session runs with that address". A run an agent switch starts answers for its
+// session while it starts (startRunner), since the switch attaches it only after.
 // Build and run with a scratch data folder:
 //   OUTDIR=dist/dev node scripts/build-server.mjs server/sessions-starts-test.ts
 //   DATA_DIR=/tmp/hydor-test-starts node dist/dev/sessions-starts-test.js
@@ -18,6 +19,7 @@ import { AcpLive, CONSOLE_ID } from './agents/acp.ts';
 import { claudeSpec, mcpRunFiles, removeMcpRunFiles } from './agents/claude.ts';
 import { config } from './config.ts';
 import { kvGet, kvSet, openDb } from './db.ts';
+import { Runner } from './runner/client.ts';
 import { SessionManager } from './sessions.ts';
 
 if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
@@ -44,6 +46,7 @@ function manager(startNow?: () => Promise<void>) {
     queueAncestors() {},
     watchJoins() {},
     queues: new Map(),
+    switchRuns: new Map(),
   };
   m.startNow = startNow ?? (async () => {});
   return m;
@@ -250,6 +253,61 @@ test('the MCP servers reached through the app wait for a run while it starts, an
   t = Date.now();
   assert.equal(await proto.liveByRunSoon.call(m, 'r11', 60), null);
   assert.ok(Date.now() - t >= 50);
+});
+
+test('a run an agent switch starts answers for its session at once, until it is attached or ends', async () => {
+  // Switching a session to another program starts the new one apart and attaches it only once it has started, while
+  // Claude Code's start waits for its tools: the app's MCP server answered it 404 and it had none all session (seen
+  // 8 December 2026, a Codex session switched to Claude Code, whose lead then started a deploy with `hydor run`).
+  const m = manager();
+  m.booting = new Map();
+  m.liveByRun = proto.liveByRun;
+  const LEAD = 'codex:01a25288-607b-72e3-9811-6708c657bb89';
+  const start = Runner.start;
+  const runners: EventEmitter[] = [];
+  let fail = false;
+  (Runner as any).start = async (meta: any) => {
+    if (fail) throw new Error('no runner');
+    const r: any = new EventEmitter();
+    r.meta = meta;
+    runners.push(r);
+    return r;
+  };
+  const meta = (runId: string, agent = 'claude') => ({ runId, agent, key: LEAD, createdAt: 0, cwd: '/work', opts: {} });
+  try {
+    // The old program is still the session's while the new one starts: its run answers as itself.
+    m.lives.set(LEAD, { ...live(LEAD, 'old'), agent: 'codex' });
+    const next = await proto.startRunner.call(m, meta('s1'), { cmd: 'claude', args: [], cwd: '/work', env: {} }, true);
+    const t = Date.now();
+    assert.deepEqual(await proto.liveByRunSoon.call(m, 's1', 5000), { key: LEAD, agent: 'claude', cwd: '/work', acpAgent: undefined });
+    assert.ok(Date.now() - t < 1000, 'no waiting for it');
+    assert.equal(proto.liveByRun.call(m, 'old')?.agent, 'codex');
+    // Attached: the session's own process now (the old one stops), and the switch forgets it.
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+      proto.attach.call(m, { ...live(LEAD, 's1'), runner: next });
+    } finally {
+      console.warn = warn;
+    }
+    assert.equal(m.switchRuns.size, 0);
+    assert.equal(proto.liveByRun.call(m, 's1')?.key, LEAD);
+    // A switch given up on: its process ends, and its address answers no more.
+    m.lives.clear();
+    const dropped = await proto.startRunner.call(m, meta('s2', 'acp'), { cmd: 'agy', args: [], cwd: '/work', env: {} }, true, 'antigravity');
+    assert.equal(proto.liveByRun.call(m, 's2')?.acpAgent, 'antigravity');
+    dropped.emit('exit');
+    assert.equal(proto.liveByRun.call(m, 's2'), null);
+    // A start that failed is not kept, and an ordinary start (attached as it starts) is never noted here.
+    fail = true;
+    await assert.rejects(proto.startRunner.call(m, meta('s3'), { cmd: 'claude', args: [], cwd: '/work', env: {} }, true), /no runner/);
+    fail = false;
+    await proto.startRunner.call(m, meta('s4'), { cmd: 'claude', args: [], cwd: '/work', env: {} }, false);
+    assert.equal(m.switchRuns.size, 0);
+    assert.equal(proto.liveByRun.call(m, 's4'), null);
+  } finally {
+    (Runner as any).start = start;
+  }
 });
 
 test('each run of a session reads MCP servers of its own, with its own address', () => {
