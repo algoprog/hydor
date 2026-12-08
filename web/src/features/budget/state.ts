@@ -30,3 +30,21 @@ export function useBudget(key: string, on: boolean, version?: unknown): BudgetSt
   });
   return st;
 }
+
+/** How many of the daily and monthly budgets wait for your answer (the Inbox's count): asked once, then kept by the server's `budget` events. */
+export function useBudgetAsks(): number {
+  const [asking, setAsking] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    let live = true;
+    api<{ budgets: { period: string; asking?: unknown }[] }>('/api/budget/limits')
+      .then((r) => live && setAsking(Object.fromEntries(r.budgets.map((b) => [`budget:${b.period}`, !!b.asking]))))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  useFeatureEvent('budget', (e) => {
+    if (e.key?.startsWith('budget:')) setAsking((x) => ({ ...x, [e.key!]: !!(e.data as { asking?: boolean }).asking }));
+  });
+  return Object.values(asking).filter(Boolean).length;
+}

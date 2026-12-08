@@ -2,7 +2,7 @@
 // one is set ("$1.20 of $5.00"), the session menu's Spending cap, a note under a turn stopped at the
 // cap, and a cap for a new session on the start page.
 import { useRef, useState } from 'react';
-import { OctagonAlert, Wallet, X } from 'lucide-react';
+import { CirclePause, Gauge, OctagonAlert, Wallet, X } from 'lucide-react';
 import { parseCap, usd, type BudgetNote } from '@shared/budget';
 import type { SessionExtra, SessionNote } from '@shared/features';
 import type { SessionSummary } from '@shared/types';
@@ -11,6 +11,7 @@ import { openSession } from '../../lib/nav';
 import { compact } from '../../lib/format';
 import type { WebFeature } from '../registry';
 import { CapDialog } from './CapDialog';
+import { BudgetsSettingsBody } from './BudgetsSettings';
 import { useBudget, useCapDialog } from './state';
 
 const capOf = (x?: SessionExtra) => (typeof x?.capUsd === 'number' && x.capUsd > 0 ? x.capUsd : undefined);
@@ -40,10 +41,20 @@ function CapDock({ s }: { s: SessionSummary }) {
             <span className="font-medium text-fg">{st ? usd(spent) : '…'}</span>
             <span className="text-fg-3"> of {usd(cap)}</span>
           </span>
-          <span className="h-1.5 min-w-10 flex-1 overflow-hidden rounded-full bg-bg-3" aria-hidden>
-            <span className={cx('block h-full rounded-full transition-[width] duration-500', reached ? 'bg-err' : near ? 'bg-warn' : 'bg-accent')} style={{ width: `${Math.max(share * 100, spent > 0 ? 2 : 0)}%` }} />
+          <span className="relative h-1.5 min-w-10 flex-1 rounded-full bg-bg-3" aria-hidden>
+            <span className="absolute inset-0 overflow-hidden rounded-full">
+              <span className={cx('block h-full rounded-full transition-[width] duration-500', reached ? 'bg-err' : near ? 'bg-warn' : 'bg-accent')} style={{ width: `${Math.max(share * 100, spent > 0 ? 2 : 0)}%` }} />
+            </span>
+            {/* Where it asks: a tick at each checkpoint in dollars. */}
+            {st?.checkpoints.map((c) => (c.usd != null && c.usd < cap ? <span key={c.at} className={cx('absolute top-1/2 h-3 w-px -translate-y-1/2', c.passed ? 'bg-fg-3' : 'bg-fg-2/70')} style={{ left: `${(c.usd / cap) * 100}%` }} /> : null))}
           </span>
-          {reached ? <span className="shrink-0 text-err">Cap reached</span> : st?.childrenUsd ? <span className="shrink-0 text-fg-3 max-sm:hidden">with subagents</span> : null}
+          {st?.asking ? (
+            <span className="shrink-0 text-warn">Paused: asking</span>
+          ) : reached ? (
+            <span className="shrink-0 text-err">Cap reached</span>
+          ) : st?.childrenUsd ? (
+            <span className="shrink-0 text-fg-3 max-sm:hidden">with subagents</span>
+          ) : null}
           <button type="button" onClick={() => openDialog(s.key)} className="shrink-0 font-medium text-accent hover:underline">
             {reached ? 'Raise' : 'Change'}
           </button>
@@ -75,6 +86,16 @@ function CapOption({ s }: { s: SessionSummary }) {
 function CapNote({ note, sessionKey }: { note: SessionNote; sessionKey: string }) {
   const d = note.data as BudgetNote;
   const open = useCapDialog((x) => x.open);
+  if (d.event === 'checkpoint')
+    return (
+      <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-xl border border-warn/30 bg-warn/[0.07] px-3 py-2 text-[13px]">
+        <CirclePause size={15} className="shrink-0 text-warn" />
+        <span className="min-w-0 flex-1 text-fg-2">
+          Paused at a spending checkpoint{d.at ? <> ({d.at})</> : null}: <span className="tnum text-fg">{usd(d.spentUsd)}</span>
+          {d.capUsd > 0 ? <> of {usd(d.capUsd)}</> : null}.
+        </span>
+      </div>
+    );
   return (
     <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-xl border border-warn/30 bg-warn/[0.07] px-3 py-2 text-[13px]">
       <OctagonAlert size={15} className="shrink-0 text-warn" />
@@ -165,6 +186,7 @@ function StartCap({ value, onChange }: { value: SessionExtra; onChange: (patch: 
 export const budgetFeature: WebFeature = {
   id: 'budget',
   noteViews: { budget: CapNote },
+  settings: [{ id: 'usage', label: 'Usage', icon: Gauge, sub: 'Daily and monthly budgets across all your sessions, and what happens at their limits', Body: BudgetsSettingsBody }],
   SessionMenu: CapMenuItem,
   SessionOptions: CapOption,
   sessionMenuPart: 'settings',

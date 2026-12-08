@@ -17,6 +17,7 @@ import { severityColor } from '../../components/charts';
 import { features } from '../registry';
 import { filesPlace } from '../files/place';
 import { useOutbox } from '../outbox/store';
+import { useBudgetAsks } from '../budget/state';
 import { systemTabOf } from '../system/SystemHeader';
 
 /** A subscription on a free plan (Codex "free", a Claude free account); any other plan counts as paid. */
@@ -64,7 +65,9 @@ export function useInboxCount(): number {
   const there = useMachines((s) => s.list.filter((m) => m.id !== machineId && m.status.state === 'online').reduce((n, m) => n + m.status.waiting, 0));
   const held = useOutbox((s) => s.held);
   useEffect(() => void useOutbox.getState().load(), []);
-  return here + there + held;
+  // The daily and monthly budgets that wait for your answer.
+  const budgets = useBudgetAsks();
+  return here + there + held + budgets;
 }
 
 /** One of the tools: what it shows, and where it goes. */
