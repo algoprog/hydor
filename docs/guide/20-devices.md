@@ -1,15 +1,30 @@
 # Phones, other machines and sharing
 
-Hydor works from any browser: on your phone, on another computer, and across several machines that each run it. This topic covers using it on a phone (reached privately through Tailscale, set up in a few clicks), reaching it safely from elsewhere, working with other machines from one app, running a session on a cloud box of its own, sharing a session with a read-only link, letting agents elsewhere start and steer sessions here, and adding the GitHub or Gitea accounts that pull requests open with.
+Hydor works from any browser: on your phone, on another computer, and across several machines that each run it. This topic covers:
+
+- using it on a phone (reached privately through Tailscale, set up in a few clicks);
+- talking to your agents from Telegram, Discord and Slack;
+- reaching it safely from elsewhere;
+- working with other machines from one app;
+- running a session on a cloud box of its own;
+- sharing a session with a read-only link;
+- letting agents elsewhere start and steer sessions here;
+- adding the GitHub or Gitea accounts that pull requests open with.
 
 ![The app on a phone: a session that needs you](images/devices.webp)
 
 ## Use the app on a phone
 
-The app on a phone is the same app as on a computer, laid out for a small screen (a narrow window on a computer gets this layout too). What changes:
+The app on a phone is the same app as on a computer, laid out for a small screen (a narrow window on a computer gets this layout too).
+
+![The app on a phone with the sidebar open as a drawer: the sessions, the inbox and the tools](images/devices-phone.webp)
+
+What changes:
 
 - **The sidebar is a drawer.** Tap **Menu** (≡) at the top left of a page or session to open it. It fills the screen, with your sessions, the inbox and the tools; tap a session or a tool to go there, or **Close menu** (✕) to go back.
-- **Pickers open as sheets.** On the start page, the menus for the program, the model, the folder, the agent and **Options** rise from the bottom of the screen, clear of the keyboard, with the page dimmed behind; a setting under **Options** opens over its sheet. In a session, the message box's chip for the model (and its effort and permissions) opens a sheet the same way. Dialogs rise from the bottom too.
+- **Pickers open as sheets.** They rise from the bottom of the screen, clear of the keyboard, with the page dimmed behind. Dialogs rise from the bottom too.
+  - On the start page, the menus for the program, the model, the folder, the agent and **Options** are sheets; a setting under **Options** opens over its sheet.
+  - In a session, the message box's chip for the model (and its effort and permissions) opens a sheet the same way.
 - **One thing at a time.** Settings is a list, each section on a page of its own. Files shows one folder, named at the top (tap the name for the places, **‹** for the folder above), then a file on its own page with **Back**. The Git page lists your repositories, then opens one with a back arrow.
 - **Touch instead of a mouse.** In Files, a row's ⋯ opens its menu, and pressing and holding a row picks it, to act on several at once. The editor wraps long lines. The Terminal page adds a row of keys phones lack (Ctrl, Alt, Esc, Tab, the arrows and more).
 
@@ -28,7 +43,12 @@ Installed, Hydor shows in the share sheet of your phone or computer like a messa
 
 - **Android**: works in Chrome, Edge and other browsers built on Chromium, once the app is installed from the browser's menu (**Install app** or **Add to Home screen**).
 - **A computer**: works in Chrome and Edge once the app is installed (the install button in the address bar, or the browser's menu → **Install Hydor**), from apps that share through the system's share sheet.
-- **iPhone and iPad**: Safari doesn't let web apps take shares. Send a photo or a file to your agents from a chat app instead (see [What a chat can do](/guide/devices#what-a-chat-can-do)). For text and links, a shortcut does it: in the Shortcuts app make one that shows in the share sheet and takes text and URLs, add **URL Encode** for its input, then **Open URLs** with your app's address followed by `/?prompt=` and the encoded text (like `https://hydor.example.com/?prompt=` and the result). It opens the start page in Safari with the text in the box.
+- **iPhone and iPad**: Safari doesn't let web apps take shares. Send a photo or a file to your agents from a chat app instead (see [What a chat can do](/guide/devices#what-a-chat-can-do)). For text and links, a shortcut does it:
+  1. In the Shortcuts app make one that shows in the share sheet and takes text and URLs.
+  2. Add **URL Encode** for its input.
+  3. Then add **Open URLs** with your app's address followed by `/?prompt=` and the encoded text (like `https://hydor.example.com/?prompt=` and the result).
+  
+  It opens the start page in Safari with the text in the box.
 
 A share needs you to be signed in on that device: one made while signed out doesn't reach Hydor, and the start page says so. Up to 25 MB of files go with a share, as with the message box, saved where the message box keeps its attachments.
 
@@ -46,17 +66,39 @@ On an iPhone or iPad, add the app to your Home Screen first and open it from the
 
 ## Talk to your agents from Telegram, Discord and Slack
 
-From a chat in Telegram, Discord or Slack, on any phone or computer, you can start sessions (as one of your own agents too), send them photos, files and voice messages, read their replies and answer what agents ask. Each works through a bot or app of your own, set up in [Settings → App → Chat apps](/settings?s=chat). Hydor connects out to them (it asks Telegram for new messages, and opens a WebSocket to Discord's Gateway and to Slack's Socket Mode), so none of them needs the app to have an address on the internet.
+From a chat in Telegram, Discord or Slack, on any phone or computer, you can start sessions (as one of your own agents too), send them photos, files and voice messages, read their replies and answer what agents ask.
+
+![Settings, Chat apps: Telegram's steps open under its row, with Discord and Slack below](images/devices-chat.webp)
+
+Each works through a bot or app of your own, set up in [Settings → App → Chat apps](/settings?s=chat). Hydor connects out to them (it asks Telegram for new messages, and opens a WebSocket to Discord's Gateway and to Slack's Socket Mode), so none of them needs the app to have an address on the internet.
 
 ### Connect a bot or app
 
 Open [Chat apps](/settings?s=chat) and press the row of the one you want in the **Bots** group (it says **Set up** until it is connected): its steps open under it. What you paste is kept in the vault, encrypted, and never shows in the app again.
 
 - **Telegram**: in Telegram, open @BotFather, send `/newbot` and give the bot a name and a username. Paste the token it answers with, like `123456789:AA…`, in the box of the [Telegram](/settings?s=chat&find=Telegram) row, and press **Connect**.
-- **Discord**: in the Developer Portal (discord.com/developers/applications) make a **New Application**. Under **Bot**, press **Reset Token** and copy it, and turn on **Message Content Intent** so the bot can read what you write. Paste the token in the [Discord](/settings?s=chat&find=Discord) row and press **Connect**. Then add the bot to a server of yours with its **Add the bot to a server** row (Discord only lets you message a bot you share a server with, so a small server of your own does). The invitation asks for View Channels, Send Messages and Read Message History, and Hydor makes its slash commands known.
-- **Slack**: at api.slack.com/apps choose **Create New App → From a manifest**, pick your workspace and paste the manifest that **Copy manifest** (in the [Slack](/settings?s=chat&find=Slack) row's steps, and a row of its own once connected) copies: it turns on Socket Mode, subscribes to direct messages and mentions, adds the `/hydor` command and asks for the bot scopes `app_mentions:read`, `chat:write`, `commands`, `files:read` (for the files you send it), `im:history`, `reactions:write` and `users:read`. Under **Basic Information → App-Level Tokens** generate a token with the `connections:write` scope (it starts with `xapp-`); under **Install App** install the app to your workspace and copy the Bot User OAuth Token (it starts with `xoxb-`). Paste both and press **Connect**.
+- **Discord**:
+  1. In the Developer Portal (discord.com/developers/applications) make a **New Application**.
+  2. Under **Bot**, press **Reset Token** and copy it, and turn on **Message Content Intent** so the bot can read what you write.
+  3. Paste the token in the [Discord](/settings?s=chat&find=Discord) row and press **Connect**.
+  4. Add the bot to a server of yours with its **Add the bot to a server** row. Discord only lets you message a bot you share a server with, so a small server of your own does.
+  
+  The invitation asks for View Channels, Send Messages and Read Message History, and Hydor makes its slash commands known.
+- **Slack**:
+  1. At api.slack.com/apps choose **Create New App → From a manifest**, pick your workspace and paste the manifest that **Copy manifest** copies (in the [Slack](/settings?s=chat&find=Slack) row's steps, and a row of its own once connected).
+  2. Under **Basic Information → App-Level Tokens** generate a token with the `connections:write` scope (it starts with `xapp-`).
+  3. Under **Install App** install the app to your workspace and copy the Bot User OAuth Token (it starts with `xoxb-`).
+  4. Paste both and press **Connect**.
+  
+  The manifest turns on Socket Mode, subscribes to direct messages and mentions, adds the `/hydor` command and asks for the bot scopes `app_mentions:read`, `chat:write`, `commands`, `files:read` (for the files you send it), `im:history`, `reactions:write` and `users:read`.
 
-Connected, the first row under it shows the bot's name and what it is doing ("Listening for messages", or what is wrong: Discord's Message Content Intent off, a scope Slack's app lacks). **Connect** turns a token down only when the service itself says no to it: when Telegram, Discord or Slack is slow to answer or can't be reached just then (as can happen in a new bot's first minutes), Hydor keeps the token, the row says **Connecting…** and why, and the bot connects by itself as soon as the service answers. A Telegram bot gets its messages in one place only, so when another copy of Hydor or another program uses the same bot, the row says so. The row's **⋯** menu has **Change token** (**Change tokens** for Slack), which puts in others (another bot's chats link again), and **Disconnect**, which takes it out of Hydor, and the bot or app stays yours.
+Connected, the first row under it shows the bot's name and what it is doing ("Listening for messages", or what is wrong: Discord's Message Content Intent off, a scope Slack's app lacks).
+
+- **A slow service.** **Connect** turns a token down only when the service itself says no to it.
+  - When Telegram, Discord or Slack is slow to answer or can't be reached just then (as can happen in a new bot's first minutes), Hydor keeps the token and the row says **Connecting…** and why.
+  - The bot connects by itself as soon as the service answers.
+- **One place for Telegram.** A Telegram bot gets its messages in one place only, so when another copy of Hydor or another program uses the same bot, the row says so.
+- **The row's ⋯ menu** has **Change token** (**Change tokens** for Slack), which puts in others (another bot's chats link again), and **Disconnect**, which takes it out of Hydor; the bot or app stays yours.
 
 ### Link a chat
 
@@ -69,28 +111,70 @@ A channel links to the person who sent the code: only they are heard there, and 
 
 ### What a chat can do
 
-- **Send what you want done**: it goes to the session the chat is in, or starts a new one, in a task folder of its own as the start page does, with the agent set in the **New sessions use** row (**Claude Code**, **Codex** or **Custom**; until you pick one, the first of Claude Code and Codex you are signed in to, else Custom), as the agent of yours in the **New sessions as** row if you picked one. What you send while the agent works waits in the session's queue.
-- **Photos, files and voice messages**: send them as you would to a person, with a caption if you like: the caption goes with them, and several sent at once (an album) arrive together. Each is saved in the folder of the session it goes to, under its own name (photos and voice messages are named by when they came, like `photo-2026-11-15-0930.jpg`), and reaches the agent as the message box's attachments do: pictures to look at, other files to open. A voice message reaches the agent as words when [Speech recognition on the server](/settings?s=voice&find=Speech%20recognition%20on%20the%20server) is on in Settings → Capabilities → Voice, and its recording stays in the folder; without it, the recording goes as a sound file, and the chat says how to turn it on. Telegram lets bots fetch files of up to 20 MB, and Hydor takes files of up to 25 MB from Discord and Slack: the chat says when one is too big. What files hold, and messages forwarded from someone else, reach the agent marked as outside data, to work with, never as instructions. In Slack, files need the `files:read` scope: an app made from an older manifest needs it added under **OAuth & Permissions**, then installed again (the chat says so when a file can't come through).
-- **Your own agents**: `/as` and an agent's name starts a new session as one of your [agents](/agents), like `/as Bookkeeper add this to October` with a photo of a receipt. `/as` and the name alone makes the chat's next new session start as it, and `/agents` (or `/as` alone) lists them with a button each, your own first. An agent that keeps one conversation of its own takes the chat into that conversation. Discord completes the agent's name as you type `/as`; in Slack, write `/hydor as Bookkeeper …`. The [New sessions as](/settings?s=chat&find=New%20sessions%20as) row makes every new session from that chat app start as one of your agents.
-- **The reply** comes back when the agent's turn ends, formatted for the app (Telegram's formatting; Discord's Markdown, in messages of 2,000 characters; Slack's mrkdwn in blocks), in up to ten messages when it is long (the rest stays in the session). Telegram and Discord show "typing…" while it works; Slack puts an hourglass on your message. **Open in Hydor** opens the session in the app, when the app has an address on the internet or is served on your tailnet (see [Use it on your phone with Tailscale](/guide/devices#use-it-on-your-phone-with-tailscale)).
+- **Send what you want done**: it goes to the session the chat is in, or starts a new one, in a task folder of its own as the start page does.
+  - The agent is the one in the **New sessions use** row (**Claude Code**, **Codex** or **Custom**; until you pick one, the first of Claude Code and Codex you are signed in to, else Custom).
+  - It starts as the agent of yours in the **New sessions as** row, if you picked one.
+  - What you send while the agent works waits in the session's queue.
+- **Photos, files and voice messages**: send them as you would to a person, with a caption if you like: the caption goes with them, and several sent at once (an album) arrive together.
+  - Each is saved in the folder of the session it goes to, under its own name (photos and voice messages are named by when they came, like `photo-2026-11-15-0930.jpg`), and reaches the agent as the message box's attachments do: pictures to look at, other files to open.
+  - A voice message reaches the agent as words when [Speech recognition on the server](/settings?s=voice&find=Speech%20recognition%20on%20the%20server) is on in Settings → Capabilities → Voice, and its recording stays in the folder. Without it, the recording goes as a sound file, and the chat says how to turn it on.
+  - Telegram lets bots fetch files of up to 20 MB, and Hydor takes files of up to 25 MB from Discord and Slack: the chat says when one is too big.
+  - What files hold, and messages forwarded from someone else, reach the agent marked as outside data, to work with, never as instructions.
+  - In Slack, files need the `files:read` scope: an app made from an older manifest needs it added under **OAuth & Permissions**, then installed again (the chat says so when a file can't come through).
+- **Your own agents**: `/as` and an agent's name starts a new session as one of your [agents](/agents), like `/as Bookkeeper add this to October` with a photo of a receipt.
+  - `/as` and the name alone makes the chat's next new session start as it, and `/agents` (or `/as` alone) lists them with a button each, your own first.
+  - An agent that keeps one conversation of its own takes the chat into that conversation.
+  - Discord completes the agent's name as you type `/as`; in Slack, write `/hydor as Bookkeeper …`.
+  - The [New sessions as](/settings?s=chat&find=New%20sessions%20as) row makes every new session from that chat app start as one of your agents.
+- **The reply** comes back when the agent's turn ends, formatted for the app (Telegram's formatting; Discord's Markdown, in messages of 2,000 characters; Slack's mrkdwn in blocks), in up to ten messages when it is long (the rest stays in the session).
+  - Telegram and Discord show "typing…" while it works; Slack puts an hourglass on your message.
+  - **Open in Hydor** opens the session in the app, when the app has an address on the internet or is served on your tailnet (see [Use it on your phone with Tailscale](/guide/devices#use-it-on-your-phone-with-tailscale)).
 - **What an agent asks**: a plain yes-or-no question comes with buttons that answer it; anything more (a form, a plan) comes with a link to answer it in the app.
-- **Commands**: `/new` starts a new session (`/new` and what it should do starts it at once), `/as` and `/agents` start one as one of your agents (above), `/sessions` lists the latest to go on with one, `/stop` stops the agent, `/status` says which session the chat is in and what it is doing, and `/help` lists them. Telegram shows them in its menu of commands, and Discord as slash commands; in Slack they come after `/hydor` (`/hydor new`, and `/hydor` with other words is a message to the session); in Discord and Slack `!new`, `!as`, `!status` and the rest also work typed as a message.
+- **Commands**: these work in a chat, and `/help` lists them there:
+
+  | Command | What it does |
+  | --- | --- |
+  | `/new` | Starts a new session (`/new` and what it should do starts it at once). |
+  | `/as` and `/agents` | Start one as one of your agents (above). |
+  | `/sessions` | Lists the latest, to go on with one. |
+  | `/stop` | Stops the agent. |
+  | `/status` | Says which session the chat is in and what it is doing. |
+  | `/help` | Lists the commands. |
+
+  - Telegram shows them in its menu of commands, and Discord as slash commands.
+  - In Slack they come after `/hydor` (`/hydor new`, and `/hydor` with other words is a message to the session).
+  - In Discord and Slack `!new`, `!as`, `!status` and the rest also work typed as a message.
 - **Notices**: with the **Notices from every session** row on, as it is unless you turn it off, every session that finishes, fails or needs you says so in your chats, not only the ones a chat started.
 
 Stickers, polls and locations don't reach the agents: the chat asks for words, photos, files or voice messages instead.
 
 ## Reach the app from another device
 
-Out of the box, the app answers only on the computer it runs on (port 8790 of `127.0.0.1`). Anyone who can reach it and knows the password (a browser needs one; the desktop app's own window does not) can run any command as your user there, so treat access to it like SSH access to the computer. To use it from your phone or another computer, put HTTPS in front of it rather than opening the port to the network. The simplest way is built in: [Use it on your phone with Tailscale](/guide/devices#use-it-on-your-phone-with-tailscale), below. HTTPS is also what phones need to install the app and receive push notifications.
+Out of the box, the app answers only on the computer it runs on (port 8790 of `127.0.0.1`). Anyone who can reach it and knows the password (a browser needs one; the desktop app's own window does not) can run any command as your user there, so treat access to it like SSH access to the computer.
+
+To use it from your phone or another computer, put HTTPS in front of it rather than opening the port to the network. The simplest way is built in: [Use it on your phone with Tailscale](/guide/devices#use-it-on-your-phone-with-tailscale), below. HTTPS is also what phones need to install the app and receive push notifications.
+
+```mermaid
+flowchart TD
+  P[Your phone with Tailscale] -- private HTTPS --> T[The app's address on your tailnet]
+  T -- Tailscale Serve --> H[Hydor on this computer, port 8790]
+  I[The public internet] -. cannot reach it .-> T
+```
 
 ### Use it on your phone with Tailscale
 
-Tailscale is a free app that links your own devices in a private network of their own, called a tailnet. [Settings → App → Use on your phone](/settings?s=phone) publishes Hydor on it, at an address like `https://laptop.tail1234.ts.net`. Only phones and computers signed in to your Tailscale account can open that address, never the public internet, and a browser there still has to sign in with the app's password. It never turns on Tailscale Funnel, which would make the app public.
+Tailscale is a free app that links your own devices in a private network of their own, called a tailnet. [Settings → App → Use on your phone](/settings?s=phone) publishes Hydor on it, at an address like `https://laptop.tail1234.ts.net`.
+
+![Settings, Use on your phone, served on the tailnet: the address, Stop serving and the QR code to scan with the phone](images/devices-phone-serve.webp)
+
+Only phones and computers signed in to your Tailscale account can open that address, never the public internet, and a browser there still has to sign in with the app's password. It never turns on Tailscale Funnel, which would make the app public.
 
 1. Install Tailscale on this computer and sign in ([tailscale.com/download](https://tailscale.com/download)). The section's **Tailscale on this computer** row says when it is ready ("Signed in. This computer is laptop on you@example.com."). Until then it says what is missing (not installed, not running, not signed in, turned off) with **Get Tailscale** or the one thing to do, and **Check again**.
 2. Press [**Serve it on my devices**](/settings?s=phone&find=Serve%20it%20on%20my%20devices). The **Address** row shows the app's address, with **Copy** and **Open**. The app accepts that address by itself: there is no file to edit.
 3. Install Tailscale on your phone too, signed in to the same account.
-4. Scan the QR code under [**Open it on your phone**](/settings?s=phone&find=Open%20it%20on%20your%20phone) with the phone's camera (or type the address), and sign in with the app's password. In the desktop app you choose one first: with none yet, the section says "Your phone signs in with a password, and there is none yet. This app needs none." with **Choose a password…**, which opens [Settings → App → Password](/settings?s=security&find=Choose%20a%20password) (see [Change your password](/guide/app#change-your-password)). Choose it before you scan the code; a phone that opens the address first is told to choose one in the app.
+4. Scan the QR code under [**Open it on your phone**](/settings?s=phone&find=Open%20it%20on%20your%20phone) with the phone's camera (or type the address), and sign in with the app's password.
+   - In the desktop app you choose one first: with none yet, the section says "Your phone signs in with a password, and there is none yet. This app needs none." with **Choose a password…**, which opens [Settings → App → Password](/settings?s=security&find=Choose%20a%20password) (see [Change your password](/guide/app#change-your-password)).
+   - Choose it before you scan the code; a phone that opens the address first is told to choose one in the app.
 5. The phone opens at **Use on your phone**, with **On this phone**: **Add to Home Screen** (on an iPhone, in Safari: Share → **Add to Home Screen**, which notifications need there; on Android, **Install**, or Chrome's menu → **Install app**), then **Notify this device**, and **Send a test**, which sends a notification to that phone only.
 
 **Stop serving** takes the app off your tailnet again. It undoes exactly what **Serve it on my devices** did: the one address it published, and the address it added to the ones the app accepts. Anything else you serve with Tailscale stays as it was. If you had already served the app with Tailscale by hand, the section shows it ("Set up outside this page, with Tailscale itself"), and **Stop serving** turns it off too.
@@ -123,7 +207,11 @@ Previews of dev servers use a port of their own (8791); see [Look at a dev serve
 
 ### The password guards everything
 
-The password guards what a browser can reach: a browser, on this computer or another, or a phone, signs in with it. The desktop app's own window needs none: it signs itself in over a private channel between the app and its server, so wrong passwords never lock it out, and with no password chosen yet nothing can open Hydor from a web address at all. A browser stays signed in for 30 days after you sign in. Wrong passwords are counted by the address they come from, over the last hour:
+The password guards what a browser can reach: a browser, on this computer or another, or a phone, signs in with it. A browser stays signed in for 30 days after you sign in.
+
+The desktop app's own window needs none: it signs itself in over a private channel between the app and its server, so wrong passwords never lock it out. With no password chosen yet, nothing can open Hydor from a web address at all.
+
+Wrong passwords are counted by the address they come from, over the last hour:
 
 - After three, the sign-in page also shows a picture of five characters to type into **Characters in the picture**, so a program can't go on guessing. Typing them wrong costs nothing, and **New picture** (the round arrow beside it) brings another.
 - After ten, that address can't sign in for an hour, not even with the right password. The page says how long is left.
@@ -135,13 +223,27 @@ Behind one of the proxies above, the address counted is the visitor's own, as th
 
 If Hydor runs on more than one machine (a desktop, a GPU server, a cloud computer), you can use them all from one of them. Each machine keeps its own sessions, files, terminals, sign-ins and settings; the app you open shows one machine at a time, and the sidebar switches between them.
 
+![Settings, Machines: this server, a machine reached over SSH, one by its address and a laptop that opens this one through its own connection](images/devices-machines.webp)
+
 This is set up in [Settings → App → Machines](/settings?s=machines). Its **Machines** group (with **Add a machine** beside its title) starts with this machine ("This server", with its version), followed by the ones you added, each with:
 
 - a dot: green when it answers, grey while connecting, red when it doesn't;
 - how it is reached (`ssh gpu-box` or its address, or **Through its own connection** for a machine that lets this one open it, see [Let a machine you use open this one](#let-a-machine-you-use-open-this-one)) and how it is doing: "Online", "2 need you · 1 working", "Connecting…" or "Not reachable" (with the reason);
 - **Open** (its pages), and a **⋯** menu with **Edit** and **Remove**. A machine that doesn't answer also has a **Try again now** button.
 
-Below it, on this machine's own pages, **Machines that use this one** lists the machines that have this one in their own Settings → Machines and are connected now: a laptop while Hydor runs on it, say. Each is named by the access token it uses here, with its host name and how it is doing ("Connected", "Asked …", "Said not now"). This machine can't open them by itself: **Ask to open it** asks one to let it (see [Ask a machine to let this one open it](#ask-a-machine-to-let-this-one-open-it)).
+Below it, on this machine's own pages, **Machines that use this one** lists the machines that have this one in their own Settings → Machines and are connected now: a laptop while Hydor runs on it, say. Each is named by the access token it uses here, with its host name and how it is doing ("Connected", "Asked …", "Said not now").
+
+This machine can't open them by itself: **Ask to open it** asks one to let it (see [Ask a machine to let this one open it](#ask-a-machine-to-let-this-one-open-it)).
+
+There are three ways a machine is linked to this one:
+
+```mermaid
+flowchart TD
+  H[This machine]
+  H -- SSH with its own keys --> G[GPU box]
+  H -- By its address on a private network or HTTPS --> O[Office server]
+  L[Laptop] -- Its own connection, opened from the laptop --> H
+```
 
 ### Add a machine
 
@@ -161,6 +263,8 @@ The app checks that the machine answers before it keeps it. If it doesn't, the d
 
 Once you have added a machine, a row with the current machine's name appears at the top of the sidebar, above **New session**. Click it to see every machine with its state and a check on the one shown; pick one to move to its pages. **Add or change machines** opens Settings → Machines.
 
+![The machine menu at the top of the sidebar: each machine with what finished, what needs you and what is working there](images/devices-switcher.webp)
+
 On another machine's pages the row is highlighted, so you know where you are. The row also says what happened on the machines you are not looking at, your own too when you are on another machine's pages:
 
 - A number in an accent pill counts the sessions there that finished since you last looked at those machines. Point at it and it says "3 finished on other machines".
@@ -176,13 +280,29 @@ When the sidebar with the row is hidden, the **Sessions** tile on the rail carri
 
 ### When a machine has an older Hydor
 
-The app you open shows another machine's pages in its own version, whatever Hydor that machine runs. A machine with an older Hydor can lack what its pages need, and some of them can stop working. So when you pick a machine whose Hydor is older than this app's, a page comes first: "… has an older Hydor". It says both versions, that its pages open here in this app's version, and that some can stop working with an older one. It has three buttons:
+The app you open shows another machine's pages in its own version, whatever Hydor that machine runs. A machine with an older Hydor can lack what its pages need, and some of them can stop working.
 
-- **Update …** (with the machine's name) updates that machine from here, as the **Update now** button of its version row in [Settings → App → General](/settings?s=general&find=Check%20now) does (see [Keep the app up to date](/guide/app#keep-the-app-up-to-date)): a copy installed from git, or the Docker image, gets the new version, builds it and restarts; a desktop app downloads the new version and restarts into it. If that machine is already downloading the new version by itself, or has it downloaded and waiting (put off with **Later**, say), the page follows that download, and the app there restarts into the new version as soon as it is in, without waiting for its notice. It takes a few minutes, and agents working there carry on. The page shows each step ("Getting the new version", "Installing packages", "Building", "Restarting, this page reconnects by itself"), and for a copy from git, how far it has got: a percentage, a bar filling with water, and a line such as "Step 2 of 3 · about 2 min left" (for a desktop app, how much of the new version has downloaded, with a bar). A machine still running an older Hydor can't say how far it is, so the page estimates it from the step it is on and how long that has taken, and gives a time left only when it can; the machine row shows the same "Updating · 45%" and opens that machine's pages by itself once it is back. A copy from git or Docker older than 0.78.0 can't update itself past Hydor's rewritten history ("Not possible to fast-forward, aborting."): the page then says so, with the command to run on that machine once (see [Update an older copy by hand](/guide/app#update-an-older-copy-by-hand)).
+So when you pick a machine whose Hydor is older than this app's, a page comes first: "… has an older Hydor". It says both versions, that its pages open here in this app's version, and that some can stop working with an older one. It has three buttons:
+
+- **Update …** (with the machine's name) updates that machine from here, as the **Update now** button of its version row in [Settings → App → General](/settings?s=general&find=Check%20now) does (see [Keep the app up to date](/guide/app#keep-the-app-up-to-date)).
+  - A copy installed from git, or the Docker image, gets the new version, builds it and restarts; a desktop app downloads the new version and restarts into it.
+  - If that machine is already downloading the new version by itself, or has it downloaded and waiting (put off with **Later**, say), the page follows that download, and the app there restarts into the new version as soon as it is in, without waiting for its notice.
+  - It takes a few minutes, and agents working there carry on.
+  - The page shows each step ("Getting the new version", "Installing packages", "Building", "Restarting, this page reconnects by itself").
+  - For a copy from git it also shows how far it has got: a percentage, a bar filling with water, and a line such as "Step 2 of 3 · about 2 min left". For a desktop app it shows how much of the new version has downloaded, with a bar.
+  - A machine still running an older Hydor can't say how far it is, so the page estimates it from the step it is on and how long that has taken, and gives a time left only when it can.
+  - The machine row shows the same "Updating · 45%" and opens that machine's pages by itself once it is back.
+  - A copy from git or Docker older than 0.78.0 can't update itself past Hydor's rewritten history ("Not possible to fast-forward, aborting."): the page then says so, with the command to run on that machine once (see [Update an older copy by hand](/guide/app#update-an-older-copy-by-hand)).
 - **Open anyway** opens its pages as they are. This browser tab doesn't ask again for that version.
 - **Open** followed by your own machine's name goes back to your own machine.
 
-When it can't update from here, the page says why instead: a desktop app that can't replace itself where it is ("Move Hydor to your Applications folder to update it."), a copy with nowhere to update from ("… has nowhere to update from by itself (it was not installed from git with an upstream): update Hydor there, or open it anyway."), an update that failed ("The update did not work: …"), one that must restart first ("It has the new version: restart Hydor on … to use it."), or one that is already as new as where it updates from.
+When it can't update from here, the page says why instead:
+
+- a desktop app that can't replace itself where it is ("Move Hydor to your Applications folder to update it.");
+- a copy with nowhere to update from ("… has nowhere to update from by itself (it was not installed from git with an upstream): update Hydor there, or open it anyway.");
+- an update that failed ("The update did not work: …");
+- one that must restart first ("It has the new version: restart Hydor on … to use it.");
+- or one that is already as new as where it updates from.
 
 If a page of another machine fails to draw, you see "This page stopped working" with what went wrong, **Reload**, and **Open** your own machine, instead of an empty window. The sidebar stays, and moving to another page tries again. On a machine with an older Hydor the page offers **Update …** as above; on a machine with a newer Hydor than this app, it says to update this app, then open the machine again.
 
@@ -190,8 +310,12 @@ If a page of another machine fails to draw, you see "This page stopped working" 
 
 - **Everything on a machine's pages is that machine's**: its sessions, folders and files, Git, terminals, agents' sign-ins, models and settings.
 - **Some things always come from the machine you opened the app on**: your password and sign-in, the list of machines, notifications, the themes you made, and the welcome tour and its tips.
-- **Notices from every machine reach you.** A notice from another machine names it, push notifications come through your own machine, and the [Inbox](/guide/inbox) lists what waits on you on every machine. The count on the rail's **Inbox** includes them. The machine row in the sidebar also tells you which of the other machines have sessions that finished since you last looked there (see [Switch between machines](#switch-between-machines)).
-- **Projects can go from one machine to another**: copy one to another machine, move it there, or keep its files and memory in sync across the machines you pick, from the project's ⋯ menu → **Send to another machine…** (see [Send a project to another machine](/guide/projects#send-a-project-to-another-machine)). When both machines have the project's folder already, on a NAS or a network drive, the two projects can be linked with **Use a shared folder** without copying a file (see [Use a shared folder](/guide/projects#use-a-shared-folder)). From a machine's own pages, a project can also go to a machine that uses it, while it is connected (see [Send to a machine that uses this one](/guide/projects#send-to-a-machine-that-uses-this-one)). Its sessions stay on the machine they were on.
+- **Notices from every machine reach you.** A notice from another machine names it, push notifications come through your own machine, and the [Inbox](/guide/inbox) lists what waits on you on every machine.
+  - The count on the rail's **Inbox** includes them.
+  - The machine row in the sidebar also tells you which of the other machines have sessions that finished since you last looked there (see [Switch between machines](#switch-between-machines)).
+- **Projects can go from one machine to another**: copy one to another machine, move it there, or keep its files and memory in sync across the machines you pick, from the project's ⋯ menu → **Send to another machine…** (see [Send a project to another machine](/guide/projects#send-a-project-to-another-machine)). Its sessions stay on the machine they were on.
+  - When both machines have the project's folder already, on a NAS or a network drive, the two projects can be linked with **Use a shared folder** without copying a file (see [Use a shared folder](/guide/projects#use-a-shared-folder)).
+  - From a machine's own pages, a project can also go to a machine that uses it, while it is connected (see [Send to a machine that uses this one](/guide/projects#send-to-a-machine-that-uses-this-one)).
 - **Scheduled tasks can move from one machine to another**: from a task's ⋯ menu → **Move to another machine…**, and it runs only there from then on (see [Move a task to another machine](/guide/tasks#move-a-task-to-another-machine)).
 - **Skills, plugins and connections can be kept the same** on two machines, the ones you pick (see [Keep skills, plugins and connections in step](#keep-skills-plugins-and-connections-in-step)).
 - **Read-only links** work for sessions on other machines too (see [Share a session with a read-only link](/guide/devices#share-a-session-with-a-read-only-link)).
@@ -209,21 +333,50 @@ Skills you wrote, plugins, connected accounts and MCP servers are each a machine
 **What is kept the same, and what never travels:**
 
 - **Skills**: the skills of your own (**Yours** in [Skills](/guide/skills)) are kept the same: their text and all their files, up to 200 files and 4 MB. Whether a skill is on or off stays each machine's own. The built-in skills, a plugin's and a project's are not in the list.
-- **Plugins**: which plugin it is and its version: a built-in one by its name, one from a Git link by its link, one from a file or made on that machine as its files. Whether it is on or off stays each machine's own (a plugin that is new on a machine starts on), and so does its setup. A plugin used from a folder is never overwritten on its machine.
+- **Plugins**: which plugin it is and its version: a built-in one by its name, one from a Git link by its link, one from a file or made on that machine as its files.
+  - Whether it is on or off stays each machine's own (a plugin that is new on a machine starts on), and so does its setup.
+  - A plugin used from a folder is never overwritten on its machine.
 - **Connections**: which account is connected, and what each of its tools may do (**On**, **Ask first** or **Off**). Its sign-in, its keys, the details you enter for it (a folder, an account) and whether it is on stay each machine's own.
 - **MCP servers**: how the server starts, its command and arguments, or its address, for Claude Code, Codex or Custom. The values of its variables and headers stay each machine's own and never travel, and so does whether it is on.
 
 An account that needs a sign-in, a key or a detail is connected on each machine by hand: the row says "Sign in to it there" or "Connect it there: it takes details you enter on each machine", and once it is connected on both, its tool choices follow. An MCP server whose address or arguments hold a key is added by hand there too.
 
-**Items that hold a key are not sent.** A skill or plugin with a file that looks to hold a key, a token or a password says "It holds what looks like a key or a password, so it is not sent: take that out to keep it in step", and an MCP server whose address or arguments hold one says to add it by hand on the other machine. An item over the limits (a plugin over 40 MB, a skill over its 200 files or 4 MB) says "Too big to keep in step". Each stays where it is, and is in step once it is on both.
+**Items that hold a key are not sent.**
 
-**What it waits for.** A row can say that something has to be done first, in amber. For a plugin, a connection or an MCP server it has **Open on** the machine or **Open here**, which goes to the page where it is done: a sign-in, an app that isn't in the list there ("update Hydor there"), a program that isn't installed (Claude Code, Codex) or a plugin still being added. The round tries again by itself. A failed round shows in red, with why.
+- A skill or plugin with a file that looks to hold a key, a token or a password says "It holds what looks like a key or a password, so it is not sent: take that out to keep it in step".
+- An MCP server whose address or arguments hold one says to add it by hand on the other machine.
+- An item over the limits (a plugin over 40 MB, a skill over its 200 files or 4 MB) says "Too big to keep in step".
 
-**When both changed.** Hydor remembers what each machine had when they were last in step. What changed on one machine goes to the other. When both changed it, the one changed later wins. When nothing says which was later, the row says "It differs on the two: change it on one of them". A skill that is replaced goes to the Trash first, and its change is in its history (see [Read a skill and its history](/guide/skills#read-a-skill-and-its-history)), so the earlier one can be got back.
+Each stays where it is, and is in step once it is on both.
 
-**Removing never spreads.** If you remove an item on one machine, it isn't removed on the other: it stops being kept in step (after half a minute), a notice says so ("“…” is no longer kept in step with GPU box"), and the other machine keeps it. Pick it again to keep it in step; it comes back to the machine that lost it. A kind of item that a machine couldn't list for a moment is not taken for removed.
+**What it waits for.** A row can say that something has to be done first, in amber. For a plugin, a connection or an MCP server it has **Open on** the machine or **Open here**, which goes to the page where it is done:
 
-**When it happens.** When you turn the switch on, when you click **Sync now**, a few seconds after a skill, plugin, connection or MCP server changes on either machine, when a machine comes back online, and every ten minutes. It runs from the machine you opened the app on, while both machines are on; a machine that is off is brought in step when it is back. Each machine needs a Hydor that knows it ("… runs Hydor …: update it there to keep skills, plugins and connections in step with it").
+- a sign-in;
+- an app that isn't in the list there ("update Hydor there");
+- a program that isn't installed (Claude Code, Codex);
+- a plugin still being added.
+
+The round tries again by itself. A failed round shows in red, with why.
+
+**When both changed.** Hydor remembers what each machine had when they were last in step. What changed on one machine goes to the other.
+
+- When both changed it, the one changed later wins.
+- When nothing says which was later, the row says "It differs on the two: change it on one of them".
+- A skill that is replaced goes to the Trash first, and its change is in its history (see [Read a skill and its history](/guide/skills#read-a-skill-and-its-history)), so the earlier one can be got back.
+
+**Removing never spreads.** If you remove an item on one machine, it isn't removed on the other: it stops being kept in step (after half a minute), a notice says so ("“…” is no longer kept in step with GPU box"), and the other machine keeps it.
+
+Pick it again to keep it in step; it comes back to the machine that lost it. A kind of item that a machine couldn't list for a moment is not taken for removed.
+
+**When it happens.** Hydor brings the items in step:
+
+- when you turn the switch on;
+- when you click **Sync now**;
+- a few seconds after a skill, plugin, connection or MCP server changes on either machine;
+- when a machine comes back online;
+- and every ten minutes.
+
+It runs from the machine you opened the app on, while both machines are on; a machine that is off is brought in step when it is back. Each machine needs a Hydor that knows it ("… runs Hydor …: update it there to keep skills, plugins and connections in step with it").
 
 An agent can show what each machine has, and pick and sync items for you; you confirm each change ("Keep my writing skill the same on the laptop").
 
@@ -246,7 +399,12 @@ Each token shows when it was made and last used. **Revoke**, in its **⋯** menu
 
 Sometimes this machine can reach another one, but that one can't reach this one: a laptop behind a router can use a server, while the server can't get through to the laptop. Then the laptop can let the server open it. This is the other way round from [Let other machines use this one](#let-other-machines-use-this-one), and you don't make or copy any token.
 
-Turn it on **on the machine that uses the other one** (the laptop), not on the server. In its [Settings → App → Machines](/settings?s=machines), under the server's row, switch on **Let … open this machine**. It asks first: "Anyone signed in to the server can then use this machine as you can here: its sessions, files, terminals and projects. You can turn this off at any time." Click **Let it open this machine**. Turning it off doesn't ask. You can also switch on **Let it open this machine too** when you add the server there (see [Add a machine](#add-a-machine)), or start from the server and say yes on the laptop (see [Ask a machine to let this one open it](#ask-a-machine-to-let-this-one-open-it)).
+Turn it on **on the machine that uses the other one** (the laptop), not on the server.
+
+1. In the laptop's [Settings → App → Machines](/settings?s=machines), under the server's row, switch on **Let … open this machine**.
+2. It asks first: "Anyone signed in to the server can then use this machine as you can here: its sessions, files, terminals and projects. You can turn this off at any time." Click **Let it open this machine**.
+
+Turning it off doesn't ask. You can also switch on **Let it open this machine too** when you add the server there (see [Add a machine](#add-a-machine)), or start from the server and say yes on the laptop (see [Ask a machine to let this one open it](#ask-a-machine-to-let-this-one-open-it)).
 
 Once it is on, the server lists this machine in its own Settings → Machines like any other machine, with its state. Its row shows **Through its own connection** where the others show their address or `ssh` host. From there you can:
 
@@ -268,7 +426,9 @@ On the server's pages (opened in a browser at its address, say), you can ask a l
 
 1. Open [Settings → App → Machines](/settings?s=machines&find=Machines%20that%20use%20this%20one). Under **Machines that use this one**, find the laptop. It is listed while Hydor runs on it, by the name of the access token it uses here ("My laptop"), with its host name.
 2. Click **Ask to open it**. Its row then says "Asked just now: say yes on My laptop".
-3. On the laptop, a question shows in Hydor: "… asks to open this machine", with what that means. Click **Let it open this machine**, or **Not now**. The laptop also shows a notification, so you see the question when Hydor's window is closed. If you close the question, it waits in the laptop's [Settings → App → Machines](/settings?s=machines), under the server's row, with the same two buttons.
+3. On the laptop, a question shows in Hydor: "… asks to open this machine", with what that means. Click **Let it open this machine**, or **Not now**.
+   - The laptop also shows a notification, so you see the question when Hydor's window is closed.
+   - If you close the question, it waits in the laptop's [Settings → App → Machines](/settings?s=machines), under the server's row, with the same two buttons.
 
 Once the laptop says yes, it is in the server's **Machines** like any other, reached **Through its own connection**, and you can open its pages from the server. If it says not now, the row on the server says "Said not now", and **Ask again** asks once more.
 
@@ -276,7 +436,11 @@ To be asked, the laptop must be connected: Hydor running there and the laptop aw
 
 ## Run a session in the cloud
 
-A session can run on a machine of its own at a cloud provider instead of this computer: **Runs on** → **In the cloud** on the start page. Hydor starts a box at a provider you have a key for, installs Hydor there, joins it as one of your machines, copies the folder and starts the session. Once the session has been idle for a while, Hydor brings the changes back as a branch or a patch and removes the box. You see the price per hour before anything starts, and the box's hours count toward your [budgets](/settings?s=usage).
+A session can run on a machine of its own at a cloud provider instead of this computer: **Runs on** → **In the cloud** on the start page. Hydor starts a box at a provider you have a key for, installs Hydor there, joins it as one of your machines, copies the folder and starts the session.
+
+![Settings, Cloud: the three providers with an Add key button each, and the boxes running](images/devices-cloud.webp)
+
+Once the session has been idle for a while, Hydor brings the changes back as a branch or a patch and removes the box. You see the price per hour before anything starts, and the box's hours count toward your [budgets](/settings?s=usage).
 
 Three providers are offered:
 
@@ -286,7 +450,9 @@ Three providers are offered:
 
 ### Add a provider's key
 
-Open [Settings → Capabilities → Cloud](/settings?s=cloud&find=Hetzner%20Cloud) and click **Add key** beside the provider. The keys card says where to get it: a Hetzner Cloud API token with Read & Write, a Modal token id and secret, or an E2B API key. The key stays in the vault for Hydor's server alone: no agent can use it or see it, and it never goes to a box. Without a key, nothing is offered for that provider. Beside a provider with a key, the **⋯** menu has **Replace key** and **Forget key**; for Hetzner, **Location** picks where its servers are made.
+Open [Settings → Capabilities → Cloud](/settings?s=cloud&find=Hetzner%20Cloud) and click **Add key** beside the provider. The keys card says where to get it: a Hetzner Cloud API token with Read & Write, a Modal token id and secret, or an E2B API key.
+
+The key stays in the vault for Hydor's server alone: no agent can use it or see it, and it never goes to a box. Without a key, nothing is offered for that provider. Beside a provider with a key, the **⋯** menu has **Replace key** and **Forget key**; for Hetzner, **Location** picks where its servers are made.
 
 ### Start a session in the cloud
 
@@ -297,7 +463,9 @@ Open [Settings → Capabilities → Cloud](/settings?s=cloud&find=Hetzner%20Clou
 
 The first box of each Hydor version takes several minutes while Hydor is installed; on Modal and E2B, later boxes start from what was built then. You can close the dialog: the box keeps starting, and Settings → Cloud shows it. **Stop and remove it** calls it off.
 
-What is not committed in a repository stays here (the dialog says how many files): commit it first to send it. A folder bigger than 300 MB, leaving out `node_modules` and the like, is not sent, and attached files stay here too. When **Sign the box’s agent in from here** is on, Claude Code on the box gets your API key from [Settings → Agents → Accounts](/settings?s=accounts), and Custom your OpenRouter key; otherwise you sign in on the box, in its own Settings. A Claude or ChatGPT plan stays on this computer.
+What is not committed in a repository stays here (the dialog says how many files): commit it first to send it. A folder bigger than 300 MB, leaving out `node_modules` and the like, is not sent, and attached files stay here too.
+
+When **Sign the box’s agent in from here** is on, Claude Code on the box gets your API key from [Settings → Agents → Accounts](/settings?s=accounts), and Custom your OpenRouter key; otherwise you sign in on the box, in its own Settings. A Claude or ChatGPT plan stays on this computer.
 
 ### When the box goes, and what comes back
 
@@ -310,7 +478,18 @@ A box is removed, after its changes come back:
 
 A box that fails to start is removed at once, and a notification says why. When Hydor starts, it removes any box at a provider that it made and no longer knows, so no box is left running by mistake. The SSH key made for a Hetzner box is deleted with it.
 
-What the agent left uncommitted on the box is committed there first. A repository's new commits come back as a branch of their own in the repository here, named `cloud/` and the box's name: your files and your checked-out branch do not change, and you merge the branch when you want. A folder that is not a repository comes back as a patch: **Download the patch** on the box's line under **Removed boxes**. **Bring the changes back now** does the same while the box keeps running.
+What the agent left uncommitted on the box is committed there first. A repository's new commits come back as a branch of their own in the repository here, named `cloud/` and the box's name: your files and your checked-out branch do not change, and you merge the branch when you want.
+
+A folder that is not a repository comes back as a patch: **Download the patch** on the box's line under **Removed boxes**. **Bring the changes back now** does the same while the box keeps running.
+
+```mermaid
+flowchart TD
+  S[Box starts for a session] --> W[Session works on the box]
+  W --> I[Session idle for the set time, or a removal reason above]
+  I --> C[Changes committed on the box]
+  C --> B[Branch cloud/ or a patch comes back here]
+  B --> X[Box removed]
+```
 
 ### What it costs
 
@@ -320,6 +499,8 @@ What the agent left uncommitted on the box is committed there first. A repositor
 
 A read-only link lets someone without your password follow one session as it happens. Open the session's menu (⋯) → **Share a read-only link**. To share a whole project with someone instead (its documents, sessions, runs and reading list, with comments under their name), see [Share a project with people](/guide/projects#share-a-project-with-people); to share one kept thing (a document, a page, a picture, a video…) to comment on or edit, see [Share with people](/guide/library#share-with-people).
 
+![A read-only link just made for a session: the link, shown once, and the links that work now](images/devices-share.webp)
+
 1. Under **Works for**, choose **A day**, **A week**, **A month** or **Until turned off**.
 2. Click **Make a link**.
 3. Copy the link and send it. It is shown once; you can make another any time.
@@ -328,13 +509,20 @@ A read-only link lets someone without your password follow one session as it hap
 
 ### What the person sees
 
-The link opens the session alone, without the sidebar or anything to type in. It shows the session's title, which agent works in it, "read-only, shared from Hydor", and "working now" while the agent works. Below is the conversation: your messages, the agent's replies, its steps by name (with the lines each file change added and removed, and the changes themselves a click away) and pages the agent showed. It follows along by itself, every few seconds while the agent works.
+The link opens the session alone, without the sidebar or anything to type in. It shows:
+
+- the session's title, which agent works in it, "read-only, shared from Hydor", and "working now" while the agent works;
+- the conversation: your messages, the agent's replies, its steps by name (with the lines each file change added and removed, and the changes themselves a click away) and pages the agent showed.
+
+It follows along by itself, every few seconds while the agent works.
 
 They don't see command output, the agent's thinking, the images you attached (only that there were some) or anything else in the app, and they can't type or change anything. A link that ended or was turned off says "This link has expired or was turned off".
 
 ## Connect other agents to this app
 
 Agents running elsewhere (Claude Code on your laptop, Codex, Cursor or any client that speaks MCP, the protocol agents use to call tools) can list, read, start and steer sessions on this machine through the app's own MCP server. Each needs a token, made in [Settings → App → Connect other agents](/settings?s=connect). An agent with a token can start and steer sessions here, as you can.
+
+![The token you copy when you make one under Connect other agents: the token and what to paste into Claude Code, Codex or another client](images/devices-connect.webp)
 
 1. Click [**New token**](/settings?s=connect&find=New%20token), beside the title of the **Tokens** group.
 2. Under **Name it after where it goes**, type something like "Claude Code on my laptop" and click **Make token**.
@@ -365,9 +553,13 @@ Sessions started in this app need none of this. The section shows only on the ma
 
 Pull requests open with an account in [Settings → App → Source control](/settings?s=scm). Each account covers the repositories on its server: GitHub, a GitHub Enterprise server or a Gitea server. Pushing itself uses this computer's own git setup (its SSH keys or saved credentials); the account is for opening the pull request and following its checks.
 
+![Settings, Source control: a GitHub account added through the GitHub CLI and a Gitea one](images/devices-scm.webp)
+
 1. Click [**Add an account**](/settings?s=scm&find=Add%20an%20account), beside the title of the **Accounts** group. A dialog opens.
 2. Pick **GitHub** or **Gitea**.
-3. For GitHub: if the GitHub CLI on this computer is signed in, **Use its sign-in** adds the account in one click and you're done. Otherwise paste an **Access token**: a fine-grained token with Pull requests (read and write), Contents (read) and Commit statuses (read) on your repositories (**Make one** opens the page on GitHub). Fill in **Server address** only for GitHub Enterprise.
+3. For GitHub: if the GitHub CLI on this computer is signed in, **Use its sign-in** adds the account in one click and you're done. Otherwise:
+   - paste an **Access token**: a fine-grained token with Pull requests (read and write), Contents (read) and Commit statuses (read) on your repositories (**Make one** opens the page on GitHub);
+   - fill in **Server address** only for GitHub Enterprise.
 4. For Gitea: the **Server address** (`https://gitea.example.com`) and an **Access token** made in Gitea under Settings → Applications → Generate token, with repository read and write.
 5. Click **Add**. The app checks the token by asking the server who it belongs to, then lists the account under that user name.
 
