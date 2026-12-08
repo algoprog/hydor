@@ -216,6 +216,7 @@
 - [**新しいプルリクエストをレビュー**](/settings?s=tasks&find=Review%20new%20pull%20requests)：すぐ使えるスケジュールタスク。
 - [**CIドクター**](/settings?s=tasks&find=CI%20doctor)：すぐ使えるスケジュールタスク。
 - [**Issueトリアージ**](/settings?s=tasks&find=Issue%20triage)：すぐ使えるスケジュールタスク。
+- [**新しいIssueを修正**](/settings?s=tasks&find=Fix%20new%20issues)：すぐ使えるスケジュールタスク。
 - [**依存関係ガーデナー**](/settings?s=tasks&find=Dependency%20gardener)：すぐ使えるスケジュールタスク。
 - [**インシデント初動対応**](/settings?s=tasks&find=Incident%20first%20responder)：すぐ使えるスケジュールタスク。
 - [**フォルダ内の新しいファイル**](/settings?s=tasks&find=New%20files%20in%20a%20folder)：すぐ使えるスケジュールタスク。
