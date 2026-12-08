@@ -300,6 +300,13 @@ You don’t have to know where an option lives: type what you want in the search
 - [**Working at once, per session**](/settings?s=children&find=Working%20at%20once%2C%20per%20session): How many Hydor subagents one session runs at once.
 - [**Swarm size**](/settings?s=children&find=Swarm%20size): How many agents of a swarm or campaign work at once.
 
+### Rules
+
+[Settings → Rules](/settings?s=rules): what agents may do: allow, ask first or block, by command, file, app or website. More in [Sessions](/guide/sessions).
+
+- [**New rule**](/settings?s=rules&find=New%20rule): Write a rule in your own words: Hydor shows it back with examples it would and would not match before it counts.
+- [**Test a rule**](/settings?s=rules&find=Test%20a%20rule): Type a command, a file, a tool call or a web address: what your rules would do with it, and the rule behind it.
+
 ### Goals
 
 [Settings → Goals](/settings?s=goals): what a new goal starts from: its rounds, how much it asks you, and when it goes on with its own pick. More in [Goals](/guide/goals).

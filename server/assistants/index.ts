@@ -26,6 +26,7 @@ import { PAGE_SERVER, runOf } from '../mcp.ts';
 import { sessionExtra, setSessionExtra } from '../sessionExtra.ts';
 import { userTimezone } from '../userPrefs.ts';
 import { helperJson } from '../helper.ts';
+import { dropScopeRules } from '../rules/marker.ts';
 import { validSchedule } from '../scheduler.ts';
 import { allSpaces, updateSpace } from '../spaces/index.ts';
 import { makeProjectAgent } from './projectAgent.ts';
@@ -316,6 +317,8 @@ function routes(d: Deps) {
   app.delete('/api/assistants/:id', async (req) => {
     const id = idOf(req);
     removeAssistant(db, id);
+    // Its rules go with it: they can reach no session now.
+    dropScopeRules(db, 'agent', id);
     changed();
     // Projects that started their sessions as it no longer name it: they start as the default again.
     const freed = allSpaces(db).filter((s) => s.assistant === id);

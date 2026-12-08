@@ -318,6 +318,25 @@ agents that speak ACP and take MCP servers.
   Codex, Custom or an ACP agent. Three levels: every session (Settings → Agents → Agent Guidelines), a project, and
   one session (the start page's Options, or the session's menu); the more specific wins. A changed session's
   agent follows the new ones from the next message. CLAUDE.md and AGENTS.md still work, and can be edited there too.
+- **Rules: what agents may do, by target**: **Allow**, **Ask** or **Block**, written in words ("never push to main in
+  owner/repo", "ask before sending any email", "Drive: only change files the agent made") and turned into a rule by the
+  helper model, shown back in plain words with steps it would and would not match (sorted by the matcher itself, not
+  the model) before it is saved. Targets: commands (a program, its subcommand, options and arguments, the branch and
+  repository git and gh act on, hosts, files outside or inside the folder; read by the app's shell parser through
+  pipes, `&&`, quotes, subshells, `sudo`, `env` and `bash -c`, never by a pattern over the text), files (read, change,
+  delete, by path or inside or outside the folder, links followed), connected apps' tools (with conditions on their
+  inputs, and "only on what this session made"), and the web (fetching from or sending to a site). Four levels, every
+  one that reaches a session counting: every session (Settings → Capabilities → Rules), an agent (its Rules section),
+  a project (its Rules tab), one session (Options → Rules, or its menu → Session settings → Rules). The strictest wins
+  (Block over Ask over Allow); an Allow lets a step through only when all of it is covered, and a step that cannot be
+  read for sure asks rather than goes ahead. **Test a rule** gives the verdict and the rule behind it for a command, a
+  file, a tool call or a web address. Enforced before every step: Claude Code and Codex through a hook that refuses
+  when the app cannot answer, Custom before each tool, the steps ACP agents ask about, Hydor's own tools, and
+  connected apps' calls in the Outbox (a Block refuses, an Ask holds the call there). An Ask waits on a card naming
+  the rule, in every permissions mode; a Block or an Ask leaves a quiet line under the turn naming the rule; after the
+  same kind of step is allowed three times, its card offers to make it a rule. A rule a program cannot enforce in a
+  setup (hooks turned off, a Codex without hooks, an ACP agent's steps it does not ask about) says **Not enforced
+  here**, with why. Agents hear a session's Block and Ask rules when it starts.
 - **Commands in every agent's shell** (`leancheck`, which says whether a Lean file's proofs hold, is a fifth: For researchers, below): `waitfor` (wait for a long job in one call: a program, a file, a line in a
   log, a web address, a Slurm job, a systemd unit (Linux only) or a command, stopping at the first crash line, with the end of the log
   shown), `job` (long work that shows in Jobs with its progress and time left, tagged with the kind of work it is, after other jobs or in a queue, and

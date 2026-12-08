@@ -338,6 +338,11 @@ On a Mac, the app puts the command on your PATH by itself.
 - Approvals for risky steps, Auto mode that checks them, a command sandbox, or Full access. A connected account's
   tools that send, post, delete or pay can be set to **Ask first**: each call waits in your Outbox, as a draft you can
   change, until you send it.
+- **Rules** in your own words, for every session, an agent, a project or one session: "never push to main in
+  owner/repo", "ask before sending any email", "Drive: only change files the agent made". Each is shown back with steps
+  it would and would not match before it counts, then checked before every step of Claude Code, Codex, Custom and the
+  ACP agents, as **Allow**, **Ask** or **Block**, the strictest winning; where an agent cannot enforce one, the rule says
+  so ([rules](docs/guide/02-sessions.md#rules-what-agents-may-do)).
 - **Work with other people**: share a project, a document, a file or a folder by a link (view, comment or edit, for anyone
   with the link, with a password if you like), or give people accounts of their own with a role, what they may do and a
   monthly AI budget: they see only what you give them, and their agents run in a strict sandbox. Text files, LaTeX,

@@ -7,6 +7,7 @@ import type { AppTheme } from './themes.ts';
 import type { SignatureCard } from './signatures.ts';
 import type { ProgramStatus } from './programs.ts';
 import type { WebAppChoose, WebKinds } from './webapps.ts';
+import type { RuleCall, RuleOffer, RuleRef } from './rules.ts';
 
 /** Claude Code, Codex, or an agent that speaks the Agent Client Protocol (Gemini CLI, OpenCode…). */
 export type Agent = 'claude' | 'codex' | 'acp';
@@ -137,6 +138,12 @@ export interface ApprovalRequest {
    * answered, the build's progress: answered by its own options (build, start, never, now, stop, retry).
    */
   memory?: MemoryAsk;
+  /** A rule of the person's asks first about this step (Settings → Capabilities → Rules): its words and layer; `unsure`, it may apply. */
+  rule?: RuleRef & { unsure?: boolean };
+  /** What the step does as the rules read it: counted when the person allows it, for the offer to make it a rule. */
+  calls?: RuleCall[];
+  /** The person has allowed this kind of step three times: the Allow rule the card offers to make. */
+  offer?: RuleOffer;
   createdAt: number;
 }
 

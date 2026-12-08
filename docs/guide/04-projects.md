@@ -32,7 +32,7 @@ Where a project's details show depends on where you are. In the **Projects** sec
 The page and the window show the same things:
 
 - **The header**, in the project's colour: on the project's page, an arrow at the top left (**All projects**); then its mark and name, and under them what it is about (its folder when it has no description; a group says "Brings together" and the names of its projects). On the right, **New session** starts a session in the project (on a phone, the pen) and **More** (⋯) has the project's menu (see [The project's menu](#the-projects-menu)). The window also has ✕, which closes it.
-- **Its tabs**: **Overview**, **Files**, **Memory**, **Skills**, **Agents** and **Settings** (see [A project's details](#a-projects-details)).
+- **Its tabs**: **Overview**, **Files**, **Memory**, **Skills**, **Agents**, **Rules** and **Settings** (see [A project's details](#a-projects-details)).
 
 **On the project's page**, the arrow goes back to the Projects page, and so does the browser's Back; there is no ✕. The tab you are on is in the page's address (`/projects/<id>/files`, `/projects/<id>/memory`…), so a reload or a link keeps it. So is a folder you open on the **Files** tab, and Back steps out of it. A link there to another project (one that a group brings together) opens that project's page. Deleting the project takes you back to the Projects page.
 
@@ -136,7 +136,7 @@ A message says where it went, with **Undo**. To move many sessions at once, pick
 
 ## A project's details
 
-Open them as described in [Open a project's details](#open-a-projects-details). Their tabs are **Overview**, **Files**, **Memory**, **Research** (only in a project that has research in it: see below), **Skills**, **Agents** and **Settings**. **Memory** and **Skills** have a count, except on a phone, where the tabs leave their counts out. On a phone (or in a narrow window), the tabs that do not fit are under **More** at the end of the row: tap it for a menu of them. While one of them is open, its name shows there in place of **More**. Each tab shows at once.
+Open them as described in [Open a project's details](#open-a-projects-details). Their tabs are **Overview**, **Files**, **Memory**, **Research** (only in a project that has research in it: see below), **Skills**, **Agents**, **Rules** and **Settings**. **Memory** and **Skills** have a count, except on a phone, where the tabs leave their counts out. On a phone (or in a narrow window), the tabs that do not fit are under **More** at the end of the row: tap it for a menu of them. While one of them is open, its name shows there in place of **More**. Each tab shows at once.
 
 ### The project's menu
 
@@ -227,6 +227,10 @@ A project can have an agent made for it, with **An agent for it** when you make 
 - With nothing to go on, it is the default project agent.
 
 It is named after the project ("Shop engineer"), works only in the project and in its folder, and, unless the project names another agent, the project's sessions start as it. Change it like any agent of yours. When you make a project from the start page, its **Agent** chip switches to this agent once it is ready, unless you picked another agent meanwhile.
+
+### Rules
+
+What every session in the project may do: its own rules, kept with the rules for every session (the strictest wins), under **Rules**. Write a new one under **New rule** and press **Make the rule**: Hydor shows it back with steps it would and would not match before you save it. **Test a rule** shows what the rules would do with a step in this project. See [Rules: what agents may do](/guide/sessions#rules-what-agents-may-do).
 
 ### Settings
 

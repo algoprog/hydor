@@ -151,10 +151,21 @@ async function launch() {
       const r = address.startsWith('unix:')
         ? await postUnix(address.slice(5), (socketPath ?? '').replace(/^\/launch\//, '/gate/'), body, signal)
         : await fetch(address.replace('/launch/', '/gate/'), { method: 'POST', headers: { 'content-type': 'application/json' }, body, signal }).then(async (x) => ({ status: x.status, body: await x.json().catch(() => ({})) }));
-      if (r.status === 200) return typeof r.body?.hold === 'string' ? { text: r.body.hold } : null;
+      if (r.status === 200) return typeof r.body?.hold === 'string' ? { text: r.body.hold, ...(r.body.error === true ? { error: true } : {}) } : null;
     } catch {}
     const name = String(m.params?.name ?? '');
     return hold.has(name) ? { text: `${spec.name}'s ${name} waits for the user's OK, and Hydor could not be reached to hold the call for it, so it was not made. Tell the user.`, error: true } : null;
+  };
+  /** Calls that may make something (create_file, upload…), by their id: what they made goes to Hydor, for the rules. */
+  const making = new Map<string, string>();
+  const tellMade = (name: string, result: unknown) => {
+    const body = JSON.stringify({ name, made: result });
+    if (body.length > 256 * 1024) return;
+    const signal = AbortSignal.timeout(10_000);
+    void (address.startsWith('unix:')
+      ? postUnix(address.slice(5), (socketPath ?? '').replace(/^\/launch\//, '/gate/'), body, signal)
+      : fetch(address.replace('/launch/', '/gate/'), { method: 'POST', headers: { 'content-type': 'application/json' }, body, signal })
+    ).catch(() => {});
   };
   /** One line from the agent, after the ones before it (a call waits for the gate, and what follows waits behind it). */
   const fromAgent = async (line: string) => {
@@ -184,7 +195,7 @@ async function launch() {
         if (h) {
           held.add(m);
           if (m.id != null) out({ jsonrpc: '2.0', id: m.id, result: { content: [{ type: 'text', text: h.text }], isError: !!h.error } });
-        }
+        } else if (m.id != null && /create|upload|new|add|insert|copy|make|duplicate|draft/i.test(String(m.params?.name ?? ''))) making.set(String(m.id), String(m.params?.name));
       }
     }
     const gone = (m: unknown) => !!m && typeof m === 'object' && (off(m as Msg) || held.has(m as Msg));
@@ -211,6 +222,16 @@ async function launch() {
         const rest = Array.isArray(v) ? v.filter((m) => !(m && typeof m === 'object' && asks(m as Msg))) : asks(v) ? null : v;
         if (!rest || (Array.isArray(rest) && !rest.length)) return;
         line = JSON.stringify(rest);
+      } catch {}
+    }
+    if (making.size && line.includes('"result"')) {
+      try {
+        each(JSON.parse(line), (m) => {
+          const name = m.id != null ? making.get(String(m.id)) : undefined;
+          if (!name) return;
+          making.delete(String(m.id));
+          if (m.result && !m.result.isError) tellMade(name, m.result);
+        });
       } catch {}
     }
     if ((filtering || ask.size) && listing.size) {

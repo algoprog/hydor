@@ -1,4 +1,4 @@
-// Script tests for CodexLive permission mode switching (codex.ts):
+// Script tests for CodexLive permission mode switching (codex.ts), and the person's rules (server/rules) on the steps it asks about:
 //   OUTDIR=dist/dev node scripts/build-server.mjs server/agents/codex-mode-test.ts && DATA_DIR=/tmp/hydor-test-perm node dist/dev/codex-mode-test.js
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -14,7 +14,59 @@ const make = (mode = 'auto') => {
   return { written, a, emit };
 };
 
+const ruleRef = (action: string, words: string) => ({ id: `r-${action}`, words, layer: 'everyone', action });
+const BY_COMMAND: Record<string, any> = {
+  'git push origin main': { action: 'block', rule: ruleRef('block', 'never push to main') },
+  'npm publish': { action: 'ask', rule: ruleRef('ask', 'ask before npm publish') },
+  'npm test': { action: 'allow', rule: ruleRef('allow', 'npm test is fine') },
+};
+const rulesBy = (asked: any[] = []) => ({
+  check: (calls: any[], o: any) => {
+    asked.push({ calls, ...o });
+    return BY_COMMAND[calls[0]?.command] ?? { action: null };
+  },
+});
+const command = (id: number, cmd: string) => ({ id, method: 'item/commandExecution/requestApproval', params: { itemId: `c${id}`, command: cmd } });
+
 const tests: [string, () => void | Promise<void>][] = [
+  [
+    'rules without the hook: a Block declines, an Ask is a card naming its rule that Full access does not answer, an Allow accepts',
+    async () => {
+      const { written, a, emit } = make('auto');
+      const asked: any[] = [];
+      a.rules = rulesBy(asked);
+      a.rulesHook = { on: false, why: 'This Codex version does not let Hydor check each step first' };
+      emit(command(1, 'git push origin main'));
+      assert.deepEqual(written, [{ jsonrpc: '2.0', id: 1, result: { decision: 'decline' } }]);
+      assert.equal(asked[0].via, 'Codex');
+      assert.equal(asked[0].quiet, false);
+      emit(command(2, 'npm publish'));
+      assert.equal(written.length, 1);
+      assert.equal(a.approvals.get('2')!.rule?.words, 'ask before npm publish');
+      assert.equal(a.approvals.get('2')!.calls?.[0].kind, 'command');
+      emit(command(3, 'npm test'));
+      assert.deepEqual(written.at(-1), { jsonrpc: '2.0', id: 3, result: { decision: 'accept' } });
+      await a.configure({ mode: 'full' });
+      assert.ok(a.approvals.has('2'), 'switching to Full access leaves the rule’s card');
+      emit(command(4, 'npm publish'));
+      assert.ok(a.approvals.has('4'), 'and in Full access a rule’s Ask is still a card');
+    },
+  ],
+  [
+    'rules with the hook in: it checked every step already, so only an Allow counts here, quietly',
+    () => {
+      const { written, a, emit } = make('auto');
+      const asked: any[] = [];
+      a.rules = rulesBy(asked);
+      a.rulesHook = { on: true };
+      emit(command(1, 'git push origin main'));
+      assert.deepEqual(written, [], 'no second refusal: the hook said no before, or the person said yes');
+      assert.equal(a.approvals.get('1')!.rule, undefined);
+      assert.equal(asked[0].quiet, true);
+      emit(command(2, 'npm test'));
+      assert.deepEqual(written, [{ jsonrpc: '2.0', id: 2, result: { decision: 'accept' } }]);
+    },
+  ],
   [
     'switching from auto/read-only to full immediately settles command, file, permissions, and empty-form MCP approvals',
     async () => {

@@ -484,6 +484,21 @@ export interface Part {
   safe: boolean;
   /** Runs code given inline (python -c, a script on stdin) or under risky settings: no rule covers it. */
   inline: boolean;
+  /**
+   * What the rules (server/rules) read of it. `argv`: its words in full, options too, after the wrappers it runs under
+   * (`via`: sudo, env, timeout, xargs…), a word built from a variable holding \u0000. `dir`: where it runs ('' when a cd
+   * went somewhere not known). `code`: the code it runs inline (python -c's), as text. `names`: the words that may name
+   * files (absolute, after `dir`). `deletes`: the files it deletes ('' for one it cannot name). `urls`: the web
+   * addresses it fetches or sends to. `hosts`: the machines it reaches by name (ssh, scp, rsync).
+   */
+  argv?: string[];
+  via?: string[];
+  dir?: string;
+  code?: string;
+  names?: string[];
+  deletes?: string[];
+  urls?: { url: string; send: boolean }[];
+  hosts?: string[];
 }
 
 export interface ShellCheck {
@@ -825,6 +840,48 @@ function expand(pattern: string, dir: string): string[] {
   return found.filter((f) => f !== dir);
 }
 
+const HTTP_CLIENTS = new Set(['curl', 'wget', 'http', 'https', 'xh', 'xhs', 'aria2c', 'fetch', 'lynx', 'links', 'w3m']);
+const SENDING = /^(-d|--data|--data-\w+|--json|-F|--form|--form-string|-T|--upload-file|--post-data|--post-file|--body-data|--body-file)(=|$)/;
+
+/**
+ * The web addresses a command fetches or sends to (curl's, wget's, httpie's, and any address written out in full), with
+ * whether it sends something (a form, data, a file, a method other than GET or HEAD), and the machines ssh, scp and rsync
+ * reach by name.
+ */
+function reaches(name: string, args: string[]): { urls: { url: string; send: boolean }[]; hosts: string[] } {
+  const urls: { url: string; send: boolean }[] = [];
+  const hosts: string[] = [];
+  const client = HTTP_CLIENTS.has(name);
+  let send = false;
+  if (client) {
+    args.forEach((a, k) => {
+      if (SENDING.test(a)) send = true;
+      const method = /^(-X|--request|--method)$/.test(a) ? args[k + 1] : /^(--request|--method)=/.test(a) ? a.slice(a.indexOf('=') + 1) : /^-X[A-Za-z]+$/.test(a) ? a.slice(2) : '';
+      if (method && !/^(GET|HEAD|OPTIONS)$/i.test(method)) send = true;
+    });
+    // httpie: a method word before the address, or fields after it (name=value, name:=json, name@file).
+    if (/^(http|https|xh|xhs)$/.test(name)) {
+      const pos = args.filter((a) => !isFlag(a));
+      if (/^(POST|PUT|PATCH|DELETE)$/.test(pos[0] ?? '')) send = true;
+      if (pos.slice(1).some((a) => /^[\w.-]+(=|:=|@|=@|:=@)/.test(a))) send = true;
+    }
+  }
+  const valueOf = new Set(['-o', '--output', '-O', '--output-document', '-P', '--directory-prefix', '-H', '--header', '-u', '--user', '-A', '--user-agent', '-e', '--referer', '-X', '--request', '--method', '-d', '--data', '-F', '--form', '-T', '--upload-file', '-x', '--proxy', '-b', '--cookie', '-c', '--cookie-jar']);
+  args.forEach((a, k) => {
+    if (a.includes(UNKNOWN)) return;
+    if (/^(https?|ftps?|wss?):\/\//i.test(a)) urls.push({ url: a, send });
+    else if (client && !isFlag(a) && !valueOf.has(args[k - 1] ?? '') && /^[\w-]+(\.[\w-]+)+(:\d+)?(\/\S*)?$/.test(a) && !/\.(json|txt|html?|xml|csv|md|js|ts|py|sh|zip|tar|gz|png|jpe?g|pdf)$/i.test(a)) urls.push({ url: `https://${a}`, send });
+  });
+  if (/^(ssh|scp|sftp|rsync|mosh)$/.test(name)) {
+    for (const a of args) {
+      if (isFlag(a) || a.includes(UNKNOWN)) continue;
+      const m = /^(?:[^@\s/]+@)?([A-Za-z0-9][\w.-]*)(?::|$)/.exec(a);
+      if (m && (name === 'ssh' || name === 'mosh' ? !hosts.length : a.includes(':'))) hosts.push(m[1]);
+    }
+  }
+  return { urls, hosts };
+}
+
 /** Reads a command: its parts, the files it touches, and whether it is risky. */
 export function checkCommand(src: string, cwd: string): ShellCheck {
   const out: ShellCheck = { parts: [], paths: [] };
@@ -890,12 +947,14 @@ export function checkCommand(src: string, cwd: string): ShellCheck {
     }
     // Wrappers (sudo, timeout, env, xargs…) run the command after them.
     let wrapper: string | undefined;
+    const via: string[] = [];
     let plain = true;
     let assigns = [...cmd.env];
     for (let n = 0; n < 4 && known[0]; n++) {
       const u = unwrap(words, known);
       if (!u.wrapper) break;
       if (PRIVILEGED.has(u.wrapper)) risk('runs as the administrator (sudo)');
+      via.push(u.wrapper);
       wrapper ??= u.wrapper;
       plain &&= PLAIN_WRAPPERS.has(u.wrapper);
       assigns = [...assigns, ...(u.assigns ?? [])];
@@ -960,6 +1019,10 @@ export function checkCommand(src: string, cwd: string): ShellCheck {
       const r = riskyText(`${args.join(' ')}\n${cmd.stdin?.text ?? ''}`);
       if (r) risk(r);
     }
+    const runsIn = dir;
+    const names: string[] = [];
+    const deletes: string[] = [];
+    const del = (w: string) => deletes.push(w && !w.includes(UNKNOWN) ? at(w) : '');
 
     // find: -exec runs a command of its own; -delete deletes what it finds.
     let named = words;
@@ -981,7 +1044,10 @@ export function checkCommand(src: string, cwd: string): ShellCheck {
         named = ['find-delete', ...words.slice(1)];
         const expr = words.findIndex((w, k) => k > 0 && w.startsWith('-') && !/^-[HLP]$/.test(w));
         const roots = words.slice(1, expr < 0 ? undefined : expr).filter((w) => !isFlag(w));
-        for (const r of roots.length ? roots : ['.']) deletion(r, 'files');
+        for (const r of roots.length ? roots : ['.']) {
+          deletion(r, 'files');
+          del(r);
+        }
       }
     }
 
@@ -1005,6 +1071,13 @@ export function checkCommand(src: string, cwd: string): ShellCheck {
       for (const f of targets) if (f) write(f);
       if (kind === 'last') for (const f of files.slice(0, -1)) if (pathish(f)) read(f);
       if (unknownArg && kind !== 'last') write('');
+      for (const f of files) names.push(at(f));
+      if (/^(rm|rmdir|unlink|shred)$/.test(name)) {
+        for (const f of targets) if (f) del(f);
+        if (unknownArg) del('');
+      }
+      // A file moved away is gone from where it was.
+      if (name === 'mv') for (const f of t >= 0 ? files.filter((x) => x !== args[t + 1]) : files.slice(0, -1)) del(f);
       if (name === 'rm' && has(/^(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)$/)) {
         for (const f of files) deletion(f, 'a folder');
         if (unknownArg || wrapper === 'xargs') risk('deletes folders it cannot name in advance');
@@ -1038,6 +1111,7 @@ export function checkCommand(src: string, cwd: string): ShellCheck {
           return;
         }
         if (skipFirst && !seenFirst) return void (seenFirst = true);
+        if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(a)) names.push(at(a));
         // A wildcard names the files it matches: those are checked (a secret among them asks).
         if (globs[k + 1] && dir) for (const f of expand(a, dir)) if (pathish(f) || SECRETISH.test(path.basename(f))) read(f);
         if ((name === 'git' && args[k - 1] === '-C') || pathish(a)) read(a);
@@ -1046,7 +1120,29 @@ export function checkCommand(src: string, cwd: string): ShellCheck {
 
     const fixed = PATHLESS.has(name) || known.every(Boolean);
     const safe = !assigns.length && !inline && plain && fixed && looks(named) && cmd.writes.every((w) => /^\/dev\/(null|stdout|stderr)$/.test(w));
-    out.parts.push({ words: headWords(named), raw: named, key: keyOf(named), safe, inline });
+    if (name === 'git') {
+      // git rm deletes what it names; git clean what it finds.
+      const at0 = args.findIndex((a, k) => !isFlag(a) && !/^(-C|-c|--git-dir|--work-tree|--namespace)$/.test(args[k - 1] ?? ''));
+      const sub = at0 < 0 ? '' : args[at0];
+      if (sub === 'rm') for (const f of args.slice(at0 + 1).filter((a) => !isFlag(a))) del(f);
+      if (sub === 'clean' && !has(/^(-n|--dry-run)$/)) del('');
+    }
+    const { urls, hosts } = reaches(name, args);
+    out.parts.push({
+      words: headWords(named),
+      raw: named,
+      key: keyOf(named),
+      safe,
+      inline,
+      argv: words,
+      ...(via.length ? { via } : {}),
+      dir: runsIn,
+      ...(inline ? { code: `${args.join(' ')}\n${cmd.stdin?.text ?? ''}` } : {}),
+      ...(names.length ? { names: names.filter(Boolean) } : {}),
+      ...(deletes.length ? { deletes } : {}),
+      ...(urls.length ? { urls } : {}),
+      ...(hosts.length ? { hosts } : {}),
+    });
   }
   if (out.opaque) out.risk ??= riskyText(src);
   return out;

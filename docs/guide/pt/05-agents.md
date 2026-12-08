@@ -178,7 +178,7 @@ Da mesma forma, um agente pode alterar um dos seus agentes (só muda o que você
 
 **Configurar** é a segunda etapa de **Novo agente**, e é o que **Todas as configurações** abre na página de um agente para esse agente, sem a etapa **Descrever**. No celular a janela ocupa a tela toda. No topo ficam o ícone (clique nele para escolher um entre 30: um telescópio, uma caneta, um chapéu de chef, um avião, uma carteira e assim por diante) e o nome, com até 60 caracteres, como "Contador" ou "Agente de viagens". Só o nome é obrigatório.
 
-No computador, uma coluna à esquerda lista sete seções, cada uma com o que está definido agora sob o nome dela, de modo que o agente inteiro aparece num relance; clique em uma para ver as configurações ao lado. Quando uma seção é mais longa que a janela, um botão **Mais abaixo** mostra que há mais. No celular, **Configurar** lista as seções com o que cada uma tem definido; toque em uma para abri-la, e **‹ Todas as configurações** volta.
+No computador, uma coluna à esquerda lista oito seções, cada uma com o que está definido agora sob o nome dela, de modo que o agente inteiro aparece num relance; clique em uma para ver as configurações ao lado. Quando uma seção é mais longa que a janela, um botão **Mais abaixo** mostra que há mais. No celular, **Configurar** lista as seções com o que cada uma tem definido; toque em uma para abri-la, e **‹ Todas as configurações** volta.
 
 - **Sobre**:
   - **Uma linha sobre ele**: até 160 caracteres, mostrada no cartão dele e no menu da página inicial, como "Mantém as contas da casa em ordem".
@@ -209,6 +209,7 @@ No computador, uma coluna à esquerda lista sete seções, cada uma com o que es
 - **Ferramentas**: **O que ele pode usar** (sete chaves, todas ativadas em um agente novo, com **Ativar todos** quando algumas estão desativadas; veja abaixo), **Habilidades a favorecer** (veja abaixo) e **Apps conectados**, exibido quando você tem contas conectadas (veja abaixo).
 - **Equipe**: **Outros agentes podem passar trabalho para ele**, e **Ele pode passar trabalho para** com uma chave para cada outro agente (veja [Agentes que passam trabalho para outros agentes](#agents-that-hand-work-to-other-agents)).
 - **Resultados**: o que ele devolve: os campos de cada resultado e para onde cada um vai (veja [O que um agente devolve](#what-an-agent-hands-back)).
+- **Regras**: o que as sessões dele podem fazer, **Permitir**, **Perguntar** ou **Bloquear**, junto com as regras de todas as sessões (a mais rígida vence): as regras dele, **Nova regra** e **Testar uma regra**, para um agente que você já tem (veja [Regras: o que os agentes podem fazer](/guide/sessions#rules-what-agents-may-do)).
 - **Orçamento**: **Sem limite**, ou **Um limite mensal** em dólares; para um agente que você tem, mostra quanto ele gastou neste mês (veja [Um orçamento mensal](#a-monthly-budget)).
 
 **Criar agente** cria um agente novo. Para um que você já tem, **Salvar** guarda suas alterações ("*nome* foi salvo") e **Cancelar** fecha a janela sem salvar; fechá-la após uma alteração pergunta **Descartar suas alterações?**.

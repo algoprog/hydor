@@ -178,7 +178,7 @@ Auf dieselbe Weise kann ein Agent einen deiner Agenten ändern (es ändert sich 
 
 **Einrichten** ist der zweite Schritt von **Neuer Agent** und das, was **Alle Einstellungen** auf der Seite eines Agenten für diesen Agenten öffnet, ohne den Schritt **Beschreiben**. Auf dem Smartphone füllt das Fenster den Bildschirm. Oben stehen das Symbol (klicke darauf, um eines von 30 auszuwählen: ein Teleskop, ein Stift, eine Kochmütze, ein Flugzeug, eine Geldbörse und so weiter) und der Name mit bis zu 60 Zeichen, zum Beispiel „Buchhalter“ oder „Reisebüro“. Nur der Name ist erforderlich.
 
-Auf einem Computer listet eine Spalte links sieben Bereiche auf, jeweils mit der aktuellen Einstellung unter dem Namen, sodass du den ganzen Agenten auf einen Blick siehst; klicke auf einen, um seine Einstellungen daneben zu sehen. Ist ein Bereich länger als das Fenster, zeigt eine Schaltfläche **Weiter unten mehr**, dass es noch mehr gibt. Auf dem Smartphone listet **Einrichten** die Bereiche mit ihrer jeweiligen Einstellung auf; tippe auf einen, um ihn zu öffnen, und **‹ Alle Einstellungen** führt zurück.
+Auf einem Computer listet eine Spalte links acht Bereiche auf, jeweils mit der aktuellen Einstellung unter dem Namen, sodass du den ganzen Agenten auf einen Blick siehst; klicke auf einen, um seine Einstellungen daneben zu sehen. Ist ein Bereich länger als das Fenster, zeigt eine Schaltfläche **Weiter unten mehr**, dass es noch mehr gibt. Auf dem Smartphone listet **Einrichten** die Bereiche mit ihrer jeweiligen Einstellung auf; tippe auf einen, um ihn zu öffnen, und **‹ Alle Einstellungen** führt zurück.
 
 - **Über**:
   - **Eine Zeile dazu**: bis zu 160 Zeichen, angezeigt auf seiner Karte und im Menü der Startseite, zum Beispiel „Hält die Haushaltsfinanzen in Ordnung“.
@@ -209,6 +209,7 @@ Auf einem Computer listet eine Spalte links sieben Bereiche auf, jeweils mit der
 - **Werkzeuge**: **Erlaubte Werkzeuge** (sieben Schalter, bei einem neuen Agenten alle eingeschaltet, mit **Alle aktivieren**, wenn einige ausgeschaltet sind; siehe unten), **Bevorzugte Skills** (siehe unten) und **Verbundene Apps**, angezeigt, wenn du Konten verbunden hast (siehe unten).
 - **Team**: **Andere Agenten dürfen ihm Arbeit übergeben** und **Er darf Arbeit übergeben an** mit einem Schalter für jeden anderen Agenten (siehe [Agenten, die anderen Agenten Arbeit übergeben](#agents-that-hand-work-to-other-agents)).
 - **Ergebnisse**: was er zurückgibt: die Felder jedes Ergebnisses und wohin jedes geht (siehe [Was ein Agent zurückgibt](#what-an-agent-hands-back)).
+- **Regeln**: was seine Sitzungen tun dürfen, **Erlauben**, **Fragen** oder **Blockieren**, zusammen mit den Regeln für jede Sitzung (die strengste gewinnt): seine Regeln, **Neue Regel** und **Regel testen**, bei einem Agenten, den du schon hast (siehe [Regeln: was Agenten tun dürfen](/guide/sessions#rules-what-agents-may-do)).
 - **Budget**: **Keine Begrenzung** oder **Ein Monatslimit** in Dollar; bei einem vorhandenen Agenten steht dort, was er in diesem Monat ausgegeben hat (siehe [Ein Monatsbudget](#a-monthly-budget)).
 
 **Agent erstellen** erstellt einen neuen Agenten. Bei einem vorhandenen Agenten behält **Speichern** deine Änderungen („*Name* ist gespeichert“), und **Abbrechen** schließt das Fenster ohne Speichern; beim Schließen nach einer Änderung fragt es **Deine Änderungen verwerfen?**.

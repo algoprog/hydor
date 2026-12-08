@@ -38,6 +38,7 @@ import { offer } from './toolsearch.ts';
 import { endTurn, track, type TurnLog } from './turns.ts';
 import { wire } from './wire.ts';
 import { archive, archiveEnd, rebaseHistory, writeState, type HistoryState } from './history.ts';
+import { askRules, type RulesAnswer } from './rules-client.ts';
 
 const MODELS_FILE = process.env.HYDOR_MODELS ?? '';
 const STATE_DIR = process.env.HYDOR_STATE ?? '';
@@ -277,6 +278,7 @@ function mcpTools(clients: McpClient[]): Tool[] {
       return {
         name,
         kind: 'other',
+        mcp: { server: t.server, tool: t.name },
         // A tool its server marks read-only runs alongside other reads, and in Plan mode too.
         writes: !t.readOnly,
         readOnly: t.readOnly,
@@ -597,6 +599,20 @@ async function memoryTouch(s: Session, p: Prepared, w: number, lean: boolean): P
     } catch {}
   }
   return out.length ? `\n${out.join('\n\n')}` : '';
+}
+
+/** Custom's own tools that only plan or load instructions: nothing a rule is about. */
+const UNRULED = new Set(['todo_write', 'skill', 'find_tools']);
+
+/**
+ * The person's rules on a step (server/rules), from the app: `refuse`, what the model hears instead of the tool's answer;
+ * `ok`, an Allow or the person's yes to the rule's card. The app holds the request while a card asks the person, so it may
+ * take long; stopping the turn ends it. The app's own tools are checked where they run, so not here. When the app does not
+ * answer for half a minute the step is refused: a rule that cannot be checked is not skipped.
+ */
+async function rulesVerdict(s: Session, tool: Tool, args: Record<string, unknown>, signal: AbortSignal): Promise<RulesAnswer> {
+  if (!RUNTIME || UNRULED.has(tool.name) || tool.mcp?.server === OWN) return {};
+  return askRules(RUNTIME, { tool: tool.mcp ? `mcp__${tool.mcp.server}__${tool.mcp.tool}` : tool.name, args, cwd: s.cwd }, signal);
 }
 
 /**
@@ -996,6 +1012,10 @@ async function execute(s: Session, p: Prepared, guard: Guard, base: Omit<ToolCtx
   if (again) return fail(tool.title(args), again);
   const where = tool.path?.(args);
   update(s.id, { sessionUpdate: 'tool_call', toolCallId: c.id, title: tool.title(args), kind: tool.kind, status: 'in_progress', rawInput: args, locations: where ? [{ path: path.resolve(s.cwd, where) }] : undefined });
+  // The person's rules (server/rules), before the tool runs: a Block refuses it; an Ask has asked them already (a card
+  // in the session), refused when they said no. Their yes, or an Allow, lets the tool's own check pass below.
+  const ruled = await rulesVerdict(s, tool, args, base.signal);
+  if (ruled.refuse) return fail(tool.title(args), ruled.refuse);
   const conf = await confidentialSession();
   let shellMode = s.mode;
   let shell = tool.name === 'bash' ? await sandboxShell(s.cwd, shellMode, conf) : undefined;
@@ -1004,6 +1024,8 @@ async function execute(s: Session, p: Prepared, guard: Guard, base: Omit<ToolCtx
   const ctx: ToolCtx = {
     ...base,
     ask: async (r) => {
+      // Not in Plan (it only reads), nor for a confidential session's command, which asks every time.
+      if (ruled.ok && s.mode !== 'plan' && !(open && r.kind === 'execute')) return true;
       const ok = await ask(s, c.id, open && r.kind === 'execute' ? { ...r, risk: r.risk ?? 'may use the network, which this computer can’t cut commands off from in a confidential session' } : r, open && r.kind === 'execute');
       if (ok && tool.name === 'bash' && s.mode !== shellMode) {
         shellMode = s.mode;

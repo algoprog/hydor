@@ -9,7 +9,7 @@
 // leaves the project), and so is the folder its Files show; in the window they change in place. It shows at once from
 // the projects the app knows, and fills in what it fetches.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Bot, Boxes, Brain, Check, ChevronRight, FlaskConical, FolderOpen, LayoutDashboard, MessagesSquare, ScrollText, Settings, Sparkles, SquarePen, Trash2, UserRound, X } from 'lucide-react';
+import { Bot, Boxes, Brain, Check, ChevronRight, FlaskConical, FolderOpen, LayoutDashboard, MessagesSquare, ScrollText, Settings, Shield, Sparkles, SquarePen, Trash2, UserRound, X } from 'lucide-react';
 import type { SessionSummary } from '@shared/types';
 import { isGroup, MAX_SPACE_INSTRUCTIONS, SPACE_COLORS, spaceColor, type Space, type SpaceView } from '@shared/spaces';
 import { AgentIcon } from '../../components/AgentIcon';
@@ -20,6 +20,7 @@ import { closeProject, go, openProject, openSession, projectHref, type ProjectPa
 import { toastError, useApp, useCanUseAgents, useSessions } from '../../lib/store';
 import { tr, trIn } from '../../i18n/runtime';
 import { AgentsBoard } from '../assistants/AgentsBoard';
+import { RulesPanel } from '../rules/parts';
 import { AssistantIcon } from '../assistants/icons';
 import { useAssistantsState } from '../assistants/state';
 import { ProjectJobs } from '../jobs/ProjectJobs';
@@ -155,6 +156,7 @@ function Top({ s, view, tab, onTab, memory, page }: { s: Space; view?: SpaceView
             ...(view?.research || tab === 'research' ? [{ value: 'research' as const, label: trIn('research', 'Research'), icon: <FlaskConical size={15} /> }] : []),
             { value: 'skills', label: 'Skills', count: wide ? view?.skills : undefined, icon: <Sparkles size={15} /> },
             { value: 'agents', label: 'Agents', icon: <Bot size={15} /> },
+            { value: 'rules', label: 'Rules', icon: <Shield size={15} /> },
             { value: 'settings', label: 'Settings', icon: <Settings size={15} /> },
           ]}
         />
@@ -741,6 +743,8 @@ export function SpacePage({ id, tab: first, part: firstPart, share, dir, note: f
               <SpaceSkillsTab s={s} />
             ) : tab === 'agents' ? (
               <AgentsBoard space={s} />
+            ) : tab === 'rules' ? (
+              <RulesPanel layer="project" scope={s.id} cwd={s.folder} intro="Every session in this project keeps to these, with the rules for every session. The strictest wins." />
             ) : tab === 'settings' ? (
               <SettingsTab s={s} onSaved={saved} onWikiChanged={memory.reload} />
             ) : (

@@ -32,7 +32,7 @@ Wo die Details eines Projekts erscheinen, hängt davon ab, wo du gerade bist. Im
 Seite und Fenster zeigen dasselbe:
 
 - **Die Kopfzeile**, in der Farbe des Projekts: auf der Seite des Projekts oben links ein Pfeil (**Alle Projekte**); dann sein Zeichen und sein Name und darunter, worum es geht (sein Ordner, wenn es keine Beschreibung hat; bei einer Gruppe steht „Führt zusammen“ und die Namen ihrer Projekte). Rechts startet **Neue Sitzung** eine Sitzung im Projekt (auf dem Handy der Stift), und **Mehr** (⋯) enthält das Menü des Projekts (siehe [Das Menü des Projekts](#the-projects-menu)). Das Fenster hat außerdem ✕, womit du es schließt.
-- **Seine Tabs**: **Übersicht**, **Dateien**, **Memory**, **Skills**, **Agenten** und **Einstellungen** (siehe [Details eines Projekts](#a-projects-details)).
+- **Seine Tabs**: **Übersicht**, **Dateien**, **Memory**, **Skills**, **Agenten**, **Regeln** und **Einstellungen** (siehe [Details eines Projekts](#a-projects-details)).
 
 **Auf der Seite des Projekts** führt der Pfeil zurück zur Seite „Projekte“, ebenso die Zurück-Funktion des Browsers; ein ✕ gibt es nicht. Der Tab, auf dem du bist, steht in der Adresse der Seite (`/projects/<id>/files`, `/projects/<id>/memory` …), sodass er beim Neuladen oder über einen Link erhalten bleibt. Das gilt auch für einen Ordner, den du im Tab **Dateien** öffnest, und „Zurück“ führt wieder aus ihm heraus. Ein Link dort zu einem anderen Projekt (einem, das eine Gruppe zusammenführt) öffnet die Seite dieses Projekts. Wenn du das Projekt löschst, kommst du zurück zur Seite „Projekte“.
 
@@ -136,7 +136,7 @@ Eine Meldung zeigt, wohin die Sitzung verschoben wurde, mit **Rückgängig mache
 
 ## Details eines Projekts
 
-Öffne sie wie unter [Die Details eines Projekts öffnen](#open-a-projects-details) beschrieben. Ihre Tabs sind **Übersicht**, **Dateien**, **Memory**, **Forschung** (nur in einem Projekt, in dem es Forschung gibt: siehe unten), **Skills**, **Agenten** und **Einstellungen**. **Memory** und **Skills** haben eine Anzahl, außer auf dem Handy: Dort lassen die Tabs ihre Zahlen weg. Auf dem Handy (oder in einem schmalen Fenster) stehen die Tabs, die nicht mehr passen, unter **Mehr** am Ende der Reihe: Tippe darauf, um ein Menü mit ihnen zu öffnen. Ist einer davon geöffnet, steht dort sein Name anstelle von **Mehr**. Jeder Tab wird sofort angezeigt.
+Öffne sie wie unter [Die Details eines Projekts öffnen](#open-a-projects-details) beschrieben. Ihre Tabs sind **Übersicht**, **Dateien**, **Memory**, **Forschung** (nur in einem Projekt, in dem es Forschung gibt: siehe unten), **Skills**, **Agenten**, **Regeln** und **Einstellungen**. **Memory** und **Skills** haben eine Anzahl, außer auf dem Handy: Dort lassen die Tabs ihre Zahlen weg. Auf dem Handy (oder in einem schmalen Fenster) stehen die Tabs, die nicht mehr passen, unter **Mehr** am Ende der Reihe: Tippe darauf, um ein Menü mit ihnen zu öffnen. Ist einer davon geöffnet, steht dort sein Name anstelle von **Mehr**. Jeder Tab wird sofort angezeigt.
 
 ### Das Menü des Projekts
 
@@ -227,6 +227,10 @@ Ein Projekt kann bei Erstellung über **Ein Agent dafür** oder hier über **Ein
 - Ohne erkennbare Grundlage verwendet es den Standard-Projektagenten.
 
 Der Agent heißt passend zum Projekt, etwa „Shop-Entwickler“, und arbeitet nur dort und in dessen Ordner. Ohne andere Vorgabe starten Projektsitzungen mit ihm. Du kannst ihn wie andere eigene Agenten bearbeiten. Bei Erstellung von der Startseite wechselt **Agent** nach Fertigstellung auf ihn, sofern du inzwischen keinen anderen ausgewählt hast.
+
+### Regeln
+
+Was jede Sitzung im Projekt tun darf: seine eigenen Regeln, die zusammen mit den Regeln für jede Sitzung gelten (die strengste gewinnt), unter **Regeln**. Schreib unter **Neue Regel** eine neue und drücke **Regel erstellen**: Hydor zeigt sie dir mit Schritten, auf die sie passen würde und auf die nicht, bevor du sie speicherst. **Regel testen** zeigt, was die Regeln mit einem Schritt in diesem Projekt täten. Siehe [Regeln: was Agenten tun dürfen](/guide/sessions#rules-what-agents-may-do).
 
 ### Einstellungen
 

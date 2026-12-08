@@ -178,7 +178,7 @@ The same way, an agent can change one of your agents (only what you ask for chan
 
 **Set up** is the second step of **New agent**, and what **All settings** on an agent's page opens for that agent, with no **Describe** step. On a phone the window fills the screen. At the top are the icon (click it to pick one of 30: a telescope, a pen, a chef's hat, a plane, a wallet and so on) and the name, up to 60 characters, such as "Bookkeeper" or "Travel agent". Only the name is required.
 
-On a computer a column at the left lists seven sections, each with what it is set to now under its name, so the whole agent shows at a glance; click one to see its settings beside it. When a section is longer than the window, a **More below** button shows there is more. On a phone, **Set up** lists the sections with what each is set to; tap one to open it, and **‹ All settings** goes back.
+On a computer a column at the left lists eight sections, each with what it is set to now under its name, so the whole agent shows at a glance; click one to see its settings beside it. When a section is longer than the window, a **More below** button shows there is more. On a phone, **Set up** lists the sections with what each is set to; tap one to open it, and **‹ All settings** goes back.
 
 - **About**:
   - **One line about it**: up to 160 characters, shown on its card and in the start page's menu, such as "Keeps the household accounts in order".
@@ -209,6 +209,7 @@ On a computer a column at the left lists seven sections, each with what it is se
 - **Tools**: **What it may use** (seven switches, all on for a new agent, with **Turn all on** when some are off; see below), **Skills to favor** (see below) and **Connected apps**, shown when you have connected accounts (see below).
 - **Team**: **Other agents may hand it work**, and **It may hand work to** with a switch for each other agent (see [Agents that hand work to other agents](#agents-that-hand-work-to-other-agents)).
 - **Results**: what it hands back: the fields of each result and where each goes (see [What an agent hands back](#what-an-agent-hands-back)).
+- **Rules**: what its sessions may do, **Allow**, **Ask** or **Block**, kept with the rules for every session (the strictest wins): its rules, **New rule** and **Test a rule**, for an agent you have (see [Rules: what agents may do](/guide/sessions#rules-what-agents-may-do)).
 - **Budget**: **No limit**, or **A monthly limit** in dollars; for an agent you have, it says what it spent this month (see [A monthly budget](#a-monthly-budget)).
 
 **Create agent** makes a new agent. For one you have, **Save** keeps your changes ("*name* is saved") and **Cancel** closes the window without saving; closing it after a change asks **Discard your changes?**.

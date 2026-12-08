@@ -95,6 +95,10 @@ export const WAYS: Record<string, Way> = {
   'models.your-subscriptions': { how: 'GET /api/models → subscriptions. Signing in is the person’s (Settings → Accounts).' },
   'models.on-this-machine': { how: 'GET /api/models → local; POST /api/models/start { repo }, POST /api/models/stop { repo }, POST /api/models/remove { id }' },
   'models.add-a-model-from-hugging-face': { how: 'GET /api/models/picks, or GET /api/models/hf?q=; POST /api/models/install { repo } or { ollama } (its progress: GET /api/models → downloads)' },
+  'rules.new-rule': {
+    how: 'POST /api/rules/draft { words, cwd? } → the rule as Hydor reads it ({ action, targets, text, examples: { match, noMatch }, unsure? }): show it to the person in those words before saving. Then POST /api/rules { layer: "everyone"|"agent"|"project"|"session", scope (the agent’s, project’s or session’s id; "" for everyone), action, words, targets } (a card asks the person). GET /api/rules?layer=&scope= lists them; PUT /api/rules/:id { on, action, words, targets } and DELETE /api/rules/:id.',
+  },
+  'rules.test-a-rule': { how: 'POST /api/rules/test { text, key? (a session: every layer that reaches it), agent?, project?, cwd? } → { verdict: { action, rule, why, unsure }, call }' },
   'guidelines.for-a-project': { how: 'GET /api/guidelines?space=<project id>; PUT /api/guidelines { space: { id, text } }' },
   'guidelines.for-one-session': { how: 'GET /api/guidelines?key=this; PUT /api/guidelines { session: { key: "this" (or a session’s key), text } }' },
   'guidelines.instruction-files': { how: 'GET /api/setup/instructions?agent=claude|codex&cwd=<folder> lists them; read and change a file with your own file tools.' },

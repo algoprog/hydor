@@ -17,6 +17,10 @@ import { wikiHookToken } from '../wiki/session/hook-auth.ts';
 import { memoryHookToken } from '../memory/hook-auth.ts';
 import { JsonFields } from '../pages/drafts.ts';
 import { signedOutText } from '../signin.ts';
+import { claudeCalls } from '../rules/calls.ts';
+import { slimCalls } from '../rules/enforce.ts';
+import { claudeRulesHook, rulesHookToken } from '../rules/hook.ts';
+import { blockedText } from '../rules/text.ts';
 
 type Json = Record<string, any>;
 
@@ -274,6 +278,12 @@ export function claudeSpec(o: ClaudeOpts, env: Record<string, string>): RunSpec 
       hooks.Stop = [{ hooks: [end] }];
     }
   }
+  // The person's rules (server/rules): every step is checked before it runs, and an Ask is held while a card asks them.
+  // Hooks turned off in the user's settings leave Hydor only the steps Claude Code asks about (the session says so).
+  if (env.HYDOR_RULES_HOOKS === '1' && runId && !claudeHooksOff(o, env)) {
+    env = { ...env, HYDOR_RULES_HOOK_TOKEN: rulesHookToken(runId) };
+    hooks.PreToolUse = [...(hooks.PreToolUse ?? []), claudeRulesHook()];
+  }
   const extra = settingsOf(o.add?.args ?? []);
   const settings: Record<string, unknown> = { ...extra.settings };
   if (Object.keys(hooks).length) {
@@ -355,6 +365,8 @@ export class ClaudeLive extends LiveAdapter {
   private seq = 0;
   private pending = new Map<string, { resolve: (v: Json) => void; reject: (e: Error) => void; timer: NodeJS.Timeout }>();
   private raw = new Map<string, Json>();
+  /** The session's folder, where the rules read its steps' paths from. */
+  private cwd: string;
   private msgId: string | null = null;
   private genStart = 0;
   private genOut = 0;
@@ -385,6 +397,7 @@ export class ClaudeLive extends LiveAdapter {
 
   constructor(runner: Runner, opts: ClaudeOpts) {
     super(runner);
+    this.cwd = opts.cwd;
     this.sessionId = opts.sessionId;
     this.state.model = opts.model;
     this.state.effort = opts.effort;
@@ -527,18 +540,28 @@ export class ClaudeLive extends LiveAdapter {
     const r = m.request ?? {};
     const id = String(m.request_id);
     if (r.subtype === 'can_use_tool') {
+      // The person's rules (server/rules), for a step Claude Code asks about: its hook has checked every step already,
+      // so this matters where hooks are off. A Block refuses, an Allow lets it through (never in Plan), and an Ask
+      // shows the card with its rule, which Bypass does not answer by itself.
+      const tool = String(r.tool_name ?? '');
+      const calls = this.rules && !ASKS_USER.has(tool) ? claudeCalls(tool, r.input ?? {}, this.cwd) : [];
+      const v = calls.length ? this.rules!.check(calls, { via: 'Claude Code', quiet: replay }) : null;
+      const reply = (response: Json) => this.runner.writeLine({ type: 'control_response', response: { subtype: 'success', request_id: id, response } });
+      if (!replay && v?.action === 'block') return reply({ behavior: 'deny', message: blockedText(v) });
+      if (!replay && v?.action === 'allow' && this.state.mode !== 'plan') return reply({ behavior: 'allow', updatedInput: r.input ?? {} });
+      const asked = v?.action === 'ask' || v?.action === 'block';
       // Bypass never asks, yet Claude Code asks about a few steps in every mode (a removal whose target it cannot work
       // out, a command whose check did not finish…): the app allows them, as the user chose. Questions and plans still show.
-      if (!replay && this.bypasses(r)) {
-        this.runner.writeLine({ type: 'control_response', response: { subtype: 'success', request_id: id, response: { behavior: 'allow', updatedInput: r.input ?? {} } } });
-        return;
-      }
+      if (!replay && !asked && this.bypasses(r)) return reply({ behavior: 'allow', updatedInput: r.input ?? {} });
       this.raw.set(id, r);
-      this.approvals.set(id, buildApproval(id, r));
+      const card = buildApproval(id, r);
+      if (calls.length) card.calls = slimCalls(calls);
+      if (asked && v?.rule) card.rule = { ...v.rule, ...(v.unsure ? { unsure: true } : {}) };
+      this.approvals.set(id, card);
       this.state.status = 'waiting';
       // Read again after a restart, it may have been answered before: the lines after it say so (its step's result, a
       // cancel, the turn's end), and they are all read at once. One still open after them is answered then.
-      if (replay && this.bypasses(r)) {
+      if (replay && !asked && this.bypasses(r)) {
         setImmediate(() => {
           if (this.approvals.has(id) && this.bypasses(r)) this.answer(id, { decision: 'allow' }).catch(() => {});
         });
@@ -558,7 +581,9 @@ export class ClaudeLive extends LiveAdapter {
   }
 
   /** Whether an open approval card is already permitted after switching modes (Bypass, or Accept edits when Claude suggested it). */
-  private allowsOnSwitch(r: Json): boolean {
+  private allowsOnSwitch(r: Json, card?: ApprovalRequest): boolean {
+    // A card a rule of the person's asks with waits for them in every mode.
+    if (card?.rule) return false;
     if (this.bypasses(r)) return true;
     return (
       this.state.mode === 'acceptEdits' &&
@@ -572,7 +597,7 @@ export class ClaudeLive extends LiveAdapter {
   private reconsiderPending() {
     let settled = false;
     for (const [id, r] of [...this.raw.entries()]) {
-      if (!this.approvals.has(id) || !this.allowsOnSwitch(r)) continue;
+      if (!this.approvals.has(id) || !this.allowsOnSwitch(r, this.approvals.get(id))) continue;
       this.runner.writeLine({ type: 'control_response', response: { subtype: 'success', request_id: id, response: { behavior: 'allow', updatedInput: r.input ?? {} } } });
       this.approvals.delete(id);
       this.raw.delete(id);

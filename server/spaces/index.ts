@@ -26,6 +26,7 @@ import type { DB } from '../db.ts';
 import type { Deps, Feature } from '../features/types.ts';
 import { docsBySpace, releaseSpace } from '../knowledge/store.ts';
 import { repoRoot } from '../memory/store.ts';
+import { dropScopeRules } from '../rules/marker.ts';
 import { folderNewsOfSpace } from '../sidebar/folders.ts';
 import { researchProjects } from '../research/has.ts';
 import { spacesActivity } from './activity.ts';
@@ -235,6 +236,8 @@ export function deleteSpace(db: DB, id: string): string[] {
   tables(db);
   const s = spaceById(db, id);
   db.prepare('delete from spaces where id = ?').run(id);
+  // Its rules go with it: they can reach no session now.
+  dropScopeRules(db, 'project', id);
   // Its folder is not suggested again, nor made a project again when it was one found in Claude Code or Codex.
   if (s?.folder) hideSuggestion(db, s.folder);
   releaseSpace(db, id);

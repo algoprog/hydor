@@ -94,7 +94,7 @@ export function runTools(ctx: RunCtx): RunTool[] {
       for (const f of arounds) {
         let x;
         try {
-          x = f.aroundTool!(t.name, c);
+          x = await f.aroundTool!(t.name, c, a ?? {});
         } catch (e) {
           warn(f, 'aroundTool', e);
         }

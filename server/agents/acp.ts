@@ -26,6 +26,9 @@ import type { Runner } from '../runner/client.ts';
 import { appMode, autoRules, DEFAULT_MODE, goAhead, modeMenu, modeName, reviewInfo, stepCard, type AcpMode, type Answers, type AppMode } from './acp-modes.ts';
 import { LiveAdapter, type ApprovalAnswer, type ImageInput, type LiveConfig, type ModelCall } from './live.ts';
 import { RpcPeer, RpcError } from './rpc.ts';
+import { acpCalls } from '../rules/calls.ts';
+import { slimCalls } from '../rules/enforce.ts';
+import type { RuleVerdict } from '../../shared/rules.ts';
 import { which, WIN } from '../platform.ts';
 
 type Json = Record<string, any>;
@@ -950,7 +953,7 @@ export class AcpLive extends LiveAdapter {
   }
 
   /** What becomes of a step the agent asks about: the app's answer, when it has one for it, else a card for the person. */
-  private consider(id: string) {
+  private consider(id: string, again = false) {
     const p = this.permissions.get(id);
     if (!p) return;
     // An ACP agent may ask before every MCP tool (Antigravity CLI and Grok Build do). The app's own are no different
@@ -958,6 +961,15 @@ export class AcpLive extends LiveAdapter {
     const own = this.isOwnTool(p.tc) ? p.options.find((o) => o?.kind === 'allow_once' && o.optionId != null) : undefined;
     if (own) return this.allow(id, own.optionId);
     const yes = goAhead(p.tc, p.options);
+    // The person's rules (server/rules): a Block refuses the step, an Allow lets it through, and an Ask shows its card in
+    // every mode. Custom checks its steps against them itself, before it asks (server/agent/main.ts).
+    const v = this.o.def.id !== CONSOLE_ID && this.rules ? this.ruleOf(p, again) : null;
+    if (v?.action === 'block') {
+      const no = p.options.find((o) => String(o?.kind ?? '').startsWith('reject') && o.optionId != null);
+      if (no) return this.allow(id, no.optionId);
+    }
+    if (v?.action === 'allow' && yes !== undefined) return this.allow(id, yes);
+    if (v?.action === 'ask' || v?.action === 'block') return this.card(id, p, undefined, v);
     const answers = yes !== undefined ? this.answers : undefined;
     if (answers === 'bypass') this.allow(id, yes!);
     else if (answers) void this.check(id, p, answers, yes!);
@@ -976,8 +988,14 @@ export class AcpLive extends LiveAdapter {
           continue;
         }
       }
-      this.consider(id);
+      this.consider(id, true);
     }
+  }
+
+  /** The rules' verdict for a step this agent asks about. */
+  private ruleOf(p: Asked, quiet: boolean): RuleVerdict | null {
+    const calls = acpCalls(p.tc, this.o.cwd);
+    return calls.length ? this.rules!.check(calls, { via: this.o.def.name, quiet }) : null;
   }
 
   /** Auto's check of a step (or, in Accept edits, whether it is an edit in the folder): it goes ahead, or the person is asked. */
@@ -1015,14 +1033,17 @@ export class AcpLive extends LiveAdapter {
     this.changed();
   }
 
-  /** Asks the person about a step; `why`: what Auto's check said of it. */
-  private card(id: string, p: Asked, why?: string) {
+  /** Asks the person about a step; `why`: what Auto's check said of it; `ruled`: the rule that asks about it. */
+  private card(id: string, p: Asked, why?: string, ruled?: RuleVerdict) {
     if (this.approvals.has(id)) return;
     const { title, ...shown } = stepCard(p.tc, acpText(p.tc.content), acpDiffs(p.tc.content));
+    const calls = acpCalls(p.tc, this.o.cwd);
     this.approvals.set(id, {
       id,
       itemId: p.tc.toolCallId,
       ...shown,
+      ...(calls.length ? { calls: slimCalls(calls) } : {}),
+      ...(ruled?.rule ? { rule: { ...ruled.rule, ...(ruled.unsure ? { unsure: true } : {}) } } : {}),
       title: why ? `Auto: ${why} · ${title}` : title,
       options: p.options.map(
         (o): ApprovalOption => ({ id: String(o.optionId), label: String(o.name ?? o.optionId), style: String(o.kind).startsWith('reject') || /^(no|deny|decline|cancel|reject)\b/i.test(String(o.name ?? '')) ? 'danger' : o.kind === 'allow_once' ? 'primary' : 'default' }),
