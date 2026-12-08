@@ -176,7 +176,7 @@ Una regla es una de estas:
 
 Cada regla o bien **detiene** la ejecución o solo **avisa**. La parada la hace la propia app: la ejecución recibe Ctrl-C y sus segundos para guardar un checkpoint y salir, como en [Detener y continuar](#stopping-and-carrying-on), y termina en el estado **Detenidas** con la regla como motivo (“Detenida por su regla: val_loss era 3,12 en el paso 2.000, por encima de 2,5”). Una regla que avisa añade un evento a **Qué pasó**, envía una notificación y avisa a la sesión que empezó la ejecución, como **Experimentos · Una ejecución necesita revisión**; la ejecución continúa. Cada regla actúa una vez cada vez que la ejecución empieza, una ejecución tiene como máximo 8, y los pasos son los que da su salida (una métrica impresa sin pasos cuenta sus lecturas).
 
-Funcionan dondequiera que Hydor sigue la salida de una ejecución: en esta computadora y en un clúster. Una ejecución enviada a otra de tus máquinas la evalúa esa máquina, que necesita un Hydor que conozca las reglas (si no, la ejecución se detiene allí y se te avisa), y una regla que compara con otra ejecución solo puede nombrar una de esa máquina.
+Funcionan dondequiera que Hydor sigue la salida de una ejecución: en esta computadora, en un clúster y en Hugging Face Jobs (donde una parada cancela el job). Una ejecución enviada a otra de tus máquinas la evalúa esa máquina, que necesita un Hydor que conozca las reglas (si no, la ejecución se detiene allí y se te avisa), y una regla que compara con otra ejecución solo puede nombrar una de esa máquina.
 
 ## Lo que pueden usar los agentes: horas de GPU
 

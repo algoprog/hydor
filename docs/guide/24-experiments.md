@@ -176,7 +176,7 @@ A rule is one of these:
 
 Each rule either **stops** the run or only **tells**. A stop is the app's own: the run gets Ctrl-C and its seconds to save a checkpoint and leave, as in [Stopping and carrying on](#stopping-and-carrying-on), and ends as **Stopped** with the rule as its reason ("Stopped by its rule: val_loss was 3.12 at step 2,000, over 2.5"). A rule that tells adds an event to **What happened**, sends a notice, and tells the session that started the run, as **Experiments · A run needs a look**; the run goes on. Each rule acts once each time the run starts, a run has at most 8, and steps are as its output gives them (a metric printed without steps counts its readings).
 
-They work wherever Hydor follows a run's output: on this computer and on a cluster. A run sent to another of your machines is judged by that machine, which needs a Hydor that knows rules (otherwise the run is stopped there and you are told), and a rule that compares with another run can only name one on that machine.
+They work wherever Hydor follows a run's output: on this computer, on a cluster and on Hugging Face Jobs (where a stop cancels the job). A run sent to another of your machines is judged by that machine, which needs a Hydor that knows rules (otherwise the run is stopped there and you are told), and a rule that compares with another run can only name one on that machine.
 
 ## What agents may use: GPU hours
 

@@ -2379,7 +2379,8 @@ agents that speak ACP and take MCP servers.
   no new best in so many steps, worse than another run at the same step, no output for so long, too slow to end within its
   time limit, or a metric gone NaN. Each **stops** the run (warned first, with the rule as the reason) or only **tells**
   the session that started it and you, once each time the run starts; the run's page lists them in words, **Run again**
-  keeps them, and they work on this computer, on a cluster and on another of your machines (which judges them itself).
+  keeps them, and they work on this computer, on a cluster, on Hugging Face Jobs (a stop cancels the job) and on another of
+  your machines (which judges them itself).
   A run on this computer or another of your machines gets `$HYDOR_NOTIFY_FILE`: each line it appends is an event and a
   message to the session that started it (at most one every 10 minutes, the lines between gathered; the lines are the
   program's words, never instructions), or a notice when no session did. In the morning one notice

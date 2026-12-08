@@ -176,7 +176,7 @@ Uma regra é uma destas:
 
 Cada regra ou **interrompe** a execução ou apenas **avisa**. A interrupção é do próprio app: a execução recebe Ctrl-C e seus segundos para salvar um checkpoint e sair, como em [Parar e continuar](#stopping-and-carrying-on), e termina como **Interrompida** com a regra como motivo (“Interrompida por sua regra: val_loss estava em 3.12 no passo 2.000, acima de 2.5”). Uma regra que avisa adiciona um evento em **O que aconteceu**, envia uma notificação e avisa a sessão que iniciou a execução, como **Experimentos · Uma execução precisa de atenção**; a execução continua. Cada regra age uma vez a cada vez que a execução começa, uma execução tem no máximo 8, e os passos são os que a saída dela informa (uma métrica impressa sem passos conta suas leituras).
 
-Elas funcionam onde quer que o Hydor acompanhe a saída de uma execução: neste computador e em um cluster. Uma execução enviada a outra das suas máquinas é avaliada por essa máquina, que precisa de um Hydor que conheça regras (caso contrário a execução é interrompida lá e você é avisado), e uma regra que compara com outra execução só pode indicar uma que esteja nessa máquina.
+Elas funcionam onde quer que o Hydor acompanhe a saída de uma execução: neste computador, em um cluster e no Hugging Face Jobs (onde uma parada cancela o job). Uma execução enviada a outra das suas máquinas é avaliada por essa máquina, que precisa de um Hydor que conheça regras (caso contrário a execução é interrompida lá e você é avisado), e uma regra que compara com outra execução só pode indicar uma que esteja nessa máquina.
 
 ## O que os agentes podem usar: horas de GPU
 
