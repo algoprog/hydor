@@ -407,6 +407,58 @@ export function makeSessions(home, projects, now, { shop, blog }) {
     out.checkout = { key: t.key, cwd: shop, waitingOn: run, since: now - 4 * MIN, at: t.t };
   }
 
+  // A finished turn that changed files: notes between steps (its outline), an edit, a new test file, the tests passing
+  // and the reply, for the guide's picture of a turn (sessions-turn).
+  {
+    const file = path.join(shop, 'src/invoice/format.ts');
+    const test = path.join(shop, 'src/invoice/format.test.ts');
+    const BEFORE = "export function formatTotal(cents: number): string {\n  return String(cents / 100);\n}\n";
+    const AFTER = "const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });\n\nexport function formatTotal(cents: number): string {\n  return money.format(cents / 100);\n}\n";
+    const TEST = "import { expect, test } from 'vitest';\nimport { formatTotal } from './format';\n\ntest('shows two decimals and the currency', () => {\n  expect(formatTotal(1250)).toBe('$12.50');\n  expect(formatTotal(5)).toBe('$0.05');\n});\n";
+    const t = new Transcript({ cwd: shop, at: now - 65 * MIN, branch: 'main' });
+    t.user('Show the total on invoices with two decimals and the currency symbol.');
+    t.tool('Read', { file_path: file }, {
+      say: "I'll start with how invoices print the total today.",
+      text: numbered(BEFORE),
+      result: { type: 'text', file: { filePath: file, content: BEFORE, numLines: 3, startLine: 1, totalLines: 3 } },
+      ms: 300,
+    });
+    t.tool('Edit', { file_path: file, old_string: BEFORE, new_string: AFTER }, {
+      say: 'It prints the bare number, so 1250 cents shows as 12.5. I\'ll format it with `Intl.NumberFormat`, which also puts the symbol where it belongs.',
+      text: `The file ${file} has been updated.`,
+      result: {
+        filePath: file,
+        structuredPatch: [
+          {
+            oldStart: 1,
+            oldLines: 3,
+            newStart: 1,
+            newLines: 5,
+            lines: ["+const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });", '+', ' export function formatTotal(cents: number): string {', '-  return String(cents / 100);', '+  return money.format(cents / 100);', ' }'],
+          },
+        ],
+        userModified: false,
+        replaceAll: false,
+      },
+      ms: 600,
+    });
+    t.tool('Write', { file_path: test, content: TEST }, {
+      say: 'A test next, so it stays that way.',
+      text: `File created successfully at: ${test}`,
+      result: { type: 'create', filePath: test, content: TEST, structuredPatch: [], originalFile: null },
+      ms: 800,
+    });
+    t.tool('Bash', { command: 'npm test -- invoice', description: 'Run the invoice tests' }, {
+      say: 'Now the tests.',
+      text: ' ✓ src/invoice/format.test.ts (1)\n\n Tests  1 passed (1)',
+      result: { stdout: ' ✓ src/invoice/format.test.ts (1)\n\n Tests  1 passed (1)', stderr: '', interrupted: false },
+      ms: 3800,
+    });
+    t.say(['Invoice totals now show with two decimals and the currency symbol: **$12.50** instead of 12.5. I added a test for it in `src/invoice/format.test.ts`, and it passes.'], { out: 160 });
+    t.title('Invoice totals with two decimals').save(projects);
+    out.invoices = { key: t.key, cwd: shop, at: t.t };
+  }
+
   // A web search, two pages read, a comparison and a spreadsheet.
   {
     const cwd = path.join(tasks, '2026-11-01-compare-e-bikes');
@@ -2491,5 +2543,57 @@ export async function websiteSwarm({ home, db, api, sessions }) {
   const running = (since) => ({ live: { status: 'working', startedAt: at(since), turnStartedAt: at(since), pendingApprovals: 0, model: 'opus', effort: 'high', mode: 'default', contextTokens: 52_300, contextWindow: 200_000 }, overlay: { items: [], patches: {}, approvals: [] } });
   const live = { [lead.key]: running(12) };
   for (const m of members) if (m.state === 'working') live[m.t.key] = running(m.since);
+  return { key: lead.key, live };
+}
+
+// ---- a lead with Hydor subagents (the guide's picture of the subagents card) --------------------------
+
+/**
+ * A session that handed three parts of a job to Hydor subagents, for the guide's picture of their card: the lead in the
+ * shop's folder, three subagent sessions (two at work, one finished) and their card in the lead's conversation, as
+ * start_child_session leaves it. Call it once (a shot's `setup` keeps what it returns). Returns the lead's key and what
+ * the pages are to be told is running (`live`, as `overrides` gives it): no agent runs here.
+ */
+export async function guideSubagents({ home, db, api, sessions }) {
+  const cwd = sessions.checkout.cwd;
+  const projects = path.join(home, '.claude/projects');
+  const now = Date.now();
+  const at = (min) => now - min * MIN;
+  const lead = new Transcript({ cwd, at: at(9), branch: 'main' });
+  const parts = [
+    { title: 'Time the product queries', state: 'working', since: 7, brief: 'Time each product query on the 5,000-product test data and list the slowest five.', first: 'I’ll run each query with the profiler on and note how long it takes.' },
+    { title: 'Check the indexes', state: 'working', since: 6.6, brief: 'Check which columns the product queries filter and sort on, and which of them have no index.', first: 'I’ll read the schema and the queries side by side.' },
+    { title: 'Read the search code', state: 'done', since: 6.2, brief: 'Read how the search page builds its query and whether it loads more than it shows.', first: 'I’ll follow a search from the box to the database.' },
+  ].map((m) => ({ ...m, t: new Transcript({ cwd, at: at(m.since), branch: 'main' }) }));
+  const row = db.prepare(
+    `insert into app_sessions (key, agent, created_by_app, extra, created_at, updated_at) values (?, 'claude', 1, ?, ?, ?)
+     on conflict(key) do update set created_by_app = 1, extra = excluded.extra, created_at = excluded.created_at, updated_at = excluded.updated_at`,
+  );
+  row.run(lead.key, JSON.stringify({}), at(9), at(1));
+  parts.forEach((m) => row.run(m.t.key, JSON.stringify({ parent: lead.key }), at(m.since), at(1)));
+  for (const m of parts) {
+    m.t.user(m.brief);
+    m.t.wait(20_000).say([m.first], { out: 120 });
+    if (m.state === 'done') m.t.wait(3 * MIN).say(['Found it: the search loads every product with all its photos, then keeps the first twenty. It should ask the database for twenty and load the photos on demand (`src/search/query.ts`).'], { out: 120 });
+    m.t.title(m.title).save(projects);
+  }
+  const prompt = lead.entry('user', { message: { role: 'user', content: 'Product pages got slow with the new catalogue. Find out why, and don’t change anything yet.' } });
+  lead.wait(30_000);
+  lead.say(['I’ll split this into three parts that don’t overlap: time the queries, check the indexes and read the search code. I’ll put their findings together when they report back.'], { out: 200 });
+  lead.title('Why are the product pages slow?').save(projects);
+  for (let i = 0; i < 60; i++) {
+    const list = await api('GET', '/api/sessions?limit=300');
+    const have = new Set((list.sessions ?? list).map((s) => s.key));
+    if ([lead, ...parts.map((m) => m.t)].every((t) => have.has(t.key))) break;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  const note = db.prepare("insert into session_notes (id, key, kind, at, anchor, data) values (?, ?, 'child', ?, ?, ?)");
+  parts.forEach((m, i) => {
+    const data = { child: m.t.key, agent: 'claude', model: 'claude-opus-5-5', label: 'Claude Code · Opus 5.5', title: m.title, brief: m.brief, cwd, startedAt: at(m.since) };
+    note.run(`demosub${i}`, lead.key, at(m.since), prompt.uuid, JSON.stringify(data));
+  });
+  const running = (since) => ({ live: { status: 'working', startedAt: at(since), turnStartedAt: at(since), pendingApprovals: 0, model: 'opus', effort: 'high', mode: 'default', contextTokens: 38_900, contextWindow: 200_000 }, overlay: { items: [], patches: {}, approvals: [] } });
+  const live = { [lead.key]: running(8) };
+  for (const m of parts) if (m.state === 'working') live[m.t.key] = running(m.since);
   return { key: lead.key, live };
 }

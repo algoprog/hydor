@@ -166,7 +166,7 @@ const pageScript = (theme, live, jobs) => `
         if (e.t === 'usage' || e.t === 'models' || (e.t === 'jobs' && ${jobs})) return;
         if (e.t === 'live' && LIVE[e.key]) return;
         if (e.t === 'sessions' && e.upsert) {
-          e.upsert = e.upsert.map((x) => (LIVE[x.key] ? { ...x, live: LIVE[x.key].live, ...(LIVE[x.key].goal ? { goal: LIVE[x.key].goal } : {}) } : x));
+          e.upsert = e.upsert.map((x) => (LIVE[x.key] ? { ...x, live: LIVE[x.key].live, ...(LIVE[x.key].goal ? { goal: LIVE[x.key].goal } : {}), ...(LIVE[x.key].summary ?? {}) } : x));
           return fn.call(this, new MessageEvent('message', { data: JSON.stringify(e) }));
         }
         return fn.call(this, ev);
@@ -302,13 +302,13 @@ async function route(p, api, fake, sessions) {
     }
     if (u.pathname === '/api/sessions') {
       const list = await api('GET', u.pathname + u.search);
-      const patch = (x) => (fake.live[x.key] ? { ...x, live: fake.live[x.key].live, ...(fake.live[x.key].goal ? { goal: fake.live[x.key].goal } : {}) } : x);
+      const patch = (x) => (fake.live[x.key] ? { ...x, live: fake.live[x.key].live, ...(fake.live[x.key].goal ? { goal: fake.live[x.key].goal } : {}), ...(fake.live[x.key].summary ?? {}) } : x);
       return { json: Array.isArray(list) ? list.map(patch) : { ...list, sessions: list.sessions.map(patch) } };
     }
     const key = decodeURIComponent(u.pathname.slice('/api/sessions/'.length));
     if (!fake.live[key]) return null;
     const r = await api('GET', u.pathname);
-    return { json: { ...r, summary: r.summary && { ...r.summary, live: fake.live[key].live, ...(fake.live[key].goal ? { goal: fake.live[key].goal } : {}) }, live: fake.live[key].live, overlay: fake.live[key].overlay } };
+    return { json: { ...r, summary: r.summary && { ...r.summary, live: fake.live[key].live, ...(fake.live[key].goal ? { goal: fake.live[key].goal } : {}), ...(fake.live[key].summary ?? {}) }, live: fake.live[key].live, overlay: fake.live[key].overlay } };
   });
 }
 
