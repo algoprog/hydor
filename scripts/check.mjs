@@ -275,7 +275,7 @@ async function selftest() {
     ...many('server/pages', ['pages', 'sheet-editor', 'sheet-functions', 'slides-editor', 'slides-web', 'doc-editing', 'doc-files', 'boards', 'live', 'reader']),
     'server/accounts-test.ts', 'server/auth-test.ts', 'server/files-test.ts', 'server/git-test.ts', 'server/starts-test.ts', 'server/stats-test.ts', 'server/titles-test.ts', 'server/view-test.ts', 'server/platform-test.ts', 'server/env-test.ts',
     'server/guide/guide-test.ts', 'server/find/find-test.ts', 'server/releases/releases-test.ts', 'server/tui/settings-test.ts', 'server/language/language-test.ts', 'server/goals/i18n-test.ts',
-    'web/src/features/wiki/wiki-i18n-test.ts', 'server/skillpack/tests.ts', 'server/plugins/plugins-test.ts', 'server/check-test.ts', 'server/agent-tools-test.ts',
+    'web/src/features/wiki/wiki-i18n-test.ts', 'server/skillpack/tests.ts', 'server/plugins/plugins-test.ts', 'server/check-test.ts', 'server/agent-tools-test.ts', 'server/verify-env-test.ts',
     'server/wiki/session/codex-live-test.ts', 'server/browser/selftest.ts', 'server/browser/bookmarks-test.ts',
     'server/wiki/digest/a-test.ts', 'server/mail/mail-test.ts',
     ...many('shared', ['sheet-diff', 'snap', 'zoom', 'translate-names', 'translate-values', 'file-edits', 'latex-nav', 'app-pages', 'app-estimate', 'update-progress', 'mediaedit-video-captions']),

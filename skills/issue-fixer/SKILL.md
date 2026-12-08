@@ -55,8 +55,8 @@ Then, in this order of preference:
 2. **The project's own steps for checking that feature.** Look in `AGENTS.md`, `CONTRIBUTING.md`, the guide
    (`docs/`, a topic for that feature) and the README for how a person tries it by hand, and do that: start the
    program, press the button, run the command, call the route. Write down what you did and what you saw.
-3. **For Hydor itself**, `scripts/verify-env` starts an isolated scratch copy from a built tree (its own home,
-   data folder and port, never the real app's): see `scripts/verify/README.md` for how to build, start, sign
+3. **For Hydor itself**, the repository's `verify-env` script (in its scripts folder) starts an isolated scratch copy from a built tree (its own home,
+   data folder and port, never the real app's): see the README in the repository's scripts/verify folder for how to build, start, sign
    in, drive the main features and stop it. Build in your worktree, not in the live checkout.
 
 Cannot reproduce it (it needs a service, a secret, hardware, another system; or the steps do not break
@@ -119,7 +119,7 @@ cause if you found it, the files involved), and let the person decide.
 - Your reply, in a few lines: the issue, whether and how it was reproduced, the cause, the pull request and its
   checks, and anything left open.
 - Add to your task notes: the issue number, what you did, and the count for today.
-- `git worktree remove /tmp/issue-<n>`; stop any scratch app you started (`scripts/verify-env stop`), by the
+- `git worktree remove /tmp/issue-<n>`; stop any scratch app you started (`verify-env stop`), by the
   process you started and no other. Keep the branch if it holds the pushed work.
 
 ## Never

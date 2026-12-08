@@ -1290,7 +1290,7 @@ await test('Fix new issues: an opened issue starts a run with it quoted, the ski
     const r = await hit(t, c.opened);
     assert.equal(r.statusCode, 202, `${service}: an opened issue starts a run`);
     const prompt = sessions.created.at(-1).prompt as string;
-    assert.ok(prompt.includes(quoted(...c.shows)), `${service}: the issue’s address is quoted as outside data`);
+    assert.ok(prompt.includes(quoted(c.shows[0], c.shows[1])), `${service}: the issue’s address is quoted as outside data`);
     assert.ok(prompt.includes(quoted(service === 'gitlab' ? 'body.object_attributes.description' : 'body.issue.body', 'Steps: add a coupon, pay.')));
     assert.match(prompt, /the issue-fixer skill says: load it first/);
     assert.match(prompt, /Reproduce it first: a failing test, or the steps .* scripts\/verify-env/);
