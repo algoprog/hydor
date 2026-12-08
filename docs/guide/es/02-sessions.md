@@ -461,6 +461,7 @@ La mayoría de estas opciones están en el menú de la sesión (⋯) y en el men
 - **Mover al proyecto** (en la barra lateral, cuando ya tienes proyectos): coloca la sesión en otro proyecto, o en ninguno. Solo cambia su proyecto, así que desde su siguiente mensaje recibe las pautas, la memoria y los documentos de ese proyecto; sigue trabajando en su carpeta, sale de su carpeta de la barra lateral y sus sesiones de subagentes de Hydor se mueven con ella. Un mensaje indica adónde fue, con **Deshacer**. También puedes arrastrar la fila hasta el encabezado de un proyecto. Consulta [Mover una sesión a otro proyecto](/guide/start#move-a-session-to-another-project).
 - **Fijar arriba** / **Dejar de fijar**: las sesiones fijadas permanecen en el grupo **Fijadas**, en el orden en que las arrastres. También puedes arrastrar una sesión desde los grupos de abajo (el de un proyecto o una carpeta, Hoy, Ayer…) hasta Fijadas, o hasta “Suelta aquí para fijar” cuando aún no hay nada fijado.
 - **Posponer**: oculta la sesión en el grupo **Pospuestas**, al final, hasta **Durante una hora**, **Durante 3 horas**, **Esta tarde** (mientras sean antes de las 5 pm), **Mañana por la mañana**, **Semana siguiente** (el lunes por la mañana) o **Elegir fecha y hora**. Vuelve por sí sola, con un aviso, o antes si te necesita. **Dejar de posponer** la devuelve ahora mismo.
+- **Notificaciones**: qué notificaciones envía esta sesión: **Todos**, **Solo cuando me necesite** (aprobaciones, preguntas y fallos) o **Ninguno**, cada una durante una hora, hasta mañana por la mañana (9) o hasta que lo cambies. Su elección prevalece sobre la de su proyecto. Consulta [Silenciar una sesión o un proyecto](/guide/inbox#mute-a-session-or-a-project).
 - **Dar por terminada: lista por ahora**: para el trabajo que ya está acabado. El agente se detiene (no se ofrece mientras se ejecuta un turno) y la sesión cuenta como leída; su historial y cualquier worktree se conservan. Si la sesión está en un worktree, se abre el cuadro de diálogo del worktree para que puedas quitarlo.
 - **Archivar** / **Desarchivar**: saca la sesión de la lista; no se elimina nada. Sus sesiones de subagentes de Hydor, a cualquier profundidad, que aún no estén archivadas se archivan con ella. Las sesiones archivadas se encuentran con el cuadro de búsqueda (Ctrl+K), marcadas como **Archivada**; abre una y elige **Desarchivar** en su menú: las sesiones de subagentes que se archivaron con ella también vuelven, mientras que una que archivaste por separado sigue archivada.
 - **Eliminar sesión**: después de que confirmes, el historial de la sesión se borra del disco, por lo que desaparece también de la línea de comandos del propio agente y de VS Code. Sus sesiones de subagentes de Hydor se eliminan con ella, incluidas las archivadas, y la pregunta indica cuántas son (“Sus 3 sesiones de subagentes se eliminan con ella.”). Esta acción no se puede deshacer. **Eliminar** en el menú de su fila en la barra lateral hace lo mismo.
@@ -555,6 +556,7 @@ El botón ⋯ de la esquina superior derecha de una sesión abre su menú. Algun
 - **Zoom**: **−**, el nivel y **+**, para [la conversación](#zoom-in-and-full-screen) en este dispositivo; haz clic en el nivel para volver al 100%.
 - **Fijar arriba** / **Dejar de fijar**.
 - **Posponer** (un submenú con horas), o **Dejar de posponer (de vuelta a las …)** mientras está pospuesta.
+- **Notificaciones** (un submenú): **Todos**, **Solo cuando me necesite** o **Ninguno**, y luego por cuánto tiempo (consulta [Silenciar una sesión o un proyecto](/guide/inbox#mute-a-session-or-a-project)).
 - **Dar por terminada: lista por ahora**: detiene al agente y marca la sesión como leída (no mientras se ejecuta un turno).
 - **Bifurcar**: una nueva sesión a partir de esta conversación (Claude Code, Codex, Custom).
 - **Continuar en** (o **Continuar en Codex**, **Continuar en Claude Code**, …): llevan la conversación a otro agente (Claude Code, Codex, Custom, Antigravity CLI, Grok Build u otro agente añadido).
@@ -596,6 +598,7 @@ El botón ⋯ de la esquina superior derecha de una sesión abre su menú. Algun
 - "Amplía la conversación al 125 % en este dispositivo."
 - "El texto de mis sesiones se ve pequeño en mi laptop: haz más grande la conversación."
 - "¿Cuánto costó el último turno de esta sesión y qué parte fue de la caché?"
+- «Silencia esta sesión durante una hora, pero avísame si necesita una aprobación.»
 - «Nombra mis sesiones nuevas con la fecha delante.»
 - "Pospón la sesión sobre los formularios de impuestos hasta el lunes a las 9."
 - "Mueve esta sesión a mi proyecto Tesis y archiva las sesiones que empezó cuando terminen."

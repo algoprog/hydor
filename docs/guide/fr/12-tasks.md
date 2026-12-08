@@ -113,6 +113,7 @@ Dans les apps de bureau, l’ordinateur ne se met pas en veille de lui-même dep
 - **Démarre une nouvelle session** (par défaut), ou **Publie dans :** l’une de vos sessions récentes avec le même agent (les 40 plus récentes qui ne sont pas archivées). Publier dans une session garde toutes les exécutions dans une seule conversation, qui utilise son propre modèle et ses propres réglages. Quand l’agent y est occupé, le message de l’exécution attend dans sa file jusqu’à la fin du tour, et le coût de l’exécution ne compte que sa propre part.
 - **S’arrête au-delà de $** : un plafond de dépenses pour chaque exécution, aux tarifs de l’API. La session de l’exécution s’arrête dès qu’elle a dépensé ce montant (vérifié après chaque appel au modèle). Vide signifie aucun plafond. C’est le même plafond que la pastille **Plafond de dépenses** ci-dessus et, comme elle, il s’applique aux nouvelles sessions.
 - **Mettre en pause après [3] échecs de suite** : la tâche se met elle-même en pause après ce nombre d’exécutions échouées d’affilée, et vous en explique la raison. 0 signifie que les échecs ne la mettent jamais en pause ; le maximum est 50.
+- **Notifications de ses sessions** : **Tout** ou **Seulement quand il faut mon intervention** (voir [Notifications d’une tâche](#notifications-from-a-task)).
 
 La ligne en dessous résume : « Une exécution vous dit comment elle s’est passée ; celle qui n’a rien à signaler reste silencieuse, et les échecs notifient toujours. »
 
@@ -247,6 +248,7 @@ Une exécution vous dit comment elle s’est passée par la notification habitue
 - Une tâche qui se met elle-même en pause envoie un avis qui en donne la raison.
 - Une exécution qui met fin à sa tâche le dit : « Sa mission est accomplie, son calendrier a donc été supprimé. »
 - Une exécution qui publie dans l’une de vos conversations laisse inchangées les notifications de cette conversation.
+- **Notifications de ses sessions** dans le formulaire de la tâche (sous **Chaque exécution**) : **Tout** (par défaut) ou **Seulement quand il faut mon intervention**. Avec la seconde, les sessions que ses exécutions démarrent ont leurs [notifications](/guide/inbox#mute-a-session-or-a-project) sur **Seulement quand il faut mon intervention** dès le départ : une exécution qui s’est bien passée reste silencieuse, et ses approbations, questions et échecs notifient toujours. Une tâche qui exécute un modèle fait de même pour l’avis de l’exécution. Vous pouvez changer le choix d’une session depuis son menu.
 
 Un agent peut aussi vous envoyer une notification pendant qu’il travaille (son outil `notify_user`), pour quelque chose qui ne peut pas attendre la fin de l’exécution ; tout agent le peut, de même que l’étape d’une app.
 

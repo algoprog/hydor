@@ -21,6 +21,8 @@ export interface Brief {
   hidden?: boolean;
   /** Its child sessions still run: it is not done. */
   busy?: boolean;
+  /** Its notifications are on Only when it needs me or None (shared/notify-level.ts): None counts nothing, the other only what waits and what failed. */
+  notify?: 'needs' | 'none';
 }
 
 export function briefOf(s: SessionSummary): Brief {
@@ -35,6 +37,7 @@ export function briefOf(s: SessionSummary): Brief {
     failed: status === 'error' || undefined,
     hidden: !!s.archived || !!s.subagentOf || undefined,
     busy: !!s.helpers || undefined,
+    notify: s.notify?.level,
   };
 }
 
@@ -48,9 +51,12 @@ export function newsOf(sessions: Iterable<Brief>, lookedAt: number): Required<Ma
   const news: MachineNews[] = [];
   for (const s of sessions) {
     if (s.hidden) continue;
-    if (s.status === 'waiting') waiting++;
-    else if (s.status === 'working' || s.status === 'starting') working++;
+    if (s.status === 'waiting') {
+      if (s.notify !== 'none') waiting++;
+    } else if (s.status === 'working' || s.status === 'starting') working++;
     if (s.status === 'waiting' || s.status === 'working' || s.status === 'starting' || s.busy) continue;
+    // A muted session's end is news only when it failed, and only on Only when it needs me.
+    if (s.notify === 'none' || (s.notify === 'needs' && !s.failed)) continue;
     // A failed end is not a `doneAt`: its time is when the turn ended.
     const at = s.failed ? Math.max(s.doneAt ?? 0, s.endedAt ?? 0) : (s.doneAt ?? 0);
     if (at > 0 && at > Math.max(s.seenAt ?? 0, lookedAt)) news.push({ key: s.key, title: s.title, at, ...(s.failed ? { failed: true } : {}) });

@@ -124,7 +124,35 @@ El número cuenta sesiones, no elementos, así que una sesión con dos aprobacio
 
 ## El contador en la pestaña del navegador
 
-Mientras haya sesiones de la máquina que muestra la app esperando tu aprobación o respuesta, el título de la pestaña del navegador empieza con su número: "(2) Hydor". Lo ves desde otras pestañas, sin volver a esta.
+Mientras haya sesiones de la máquina que muestra la app esperando tu aprobación o respuesta, el título de la pestaña del navegador empieza con su número: "(2) Hydor". Lo ves desde otras pestañas, sin volver a esta. Una sesión con las notificaciones en **Ninguno** no se cuenta (consulta [Silenciar una sesión o un proyecto](#mute-a-session-or-a-project)).
+
+## Silenciar una sesión o un proyecto
+
+Una sesión que trabaja durante horas no tiene por qué avisarte cada vez. El menú de una sesión (⋯, o el menú de su fila en la barra lateral) y el menú de un proyecto (⋯ en su encabezado, o en su título en la barra lateral) tienen **Notificaciones**, con tres opciones:
+
+- **Todos**: todas las notificaciones, como hasta ahora.
+- **Solo cuando me necesite**: las aprobaciones, las preguntas y los fallos llegan; «Terminada», no.
+- **Ninguno**: no se envía nada. Lo que te necesita sigue esperando en la bandeja de entrada.
+
+**Solo cuando me necesite** y **Ninguno** preguntan por cuánto tiempo: **Durante una hora**, **Hasta mañana** (las próximas 9 de la mañana, como mínimo dentro de una hora) o **Hasta que yo lo cambie**. Cuando se acaba el tiempo, la sesión o el proyecto vuelve a **Todos** por sí solo. La elección de un proyecto vale para todas sus sesiones, y la elección propia de una sesión prevalece sobre la de su proyecto: **Todos** en una sesión la mantiene en Todos junto a un proyecto silenciado. La elección de un proyecto también está en su pestaña **Configuración**.
+
+Una sesión que no está en Todos muestra una campana pequeña tachada junto a su título en la barra lateral (y otra junto al nombre de un proyecto), y su menú marca la elección.
+
+Lo que una sesión silenciada sigue mostrando:
+
+- **La bandeja de entrada**: lo que espera algo de ti (aprobaciones, preguntas, formularios) sigue en la lista, y el número del botón de la bandeja de entrada lo sigue contando. Eso es lo que te deja **Ninguno**: nada te avisa, y la bandeja de entrada no olvida nada.
+- **La fila de la sesión**: su punto de estado y su marca de espera, y la sesión misma, como antes.
+- **Sus fallos, con Solo cuando me necesite**, y sus preguntas y aprobaciones.
+
+Lo que deja de mostrar o enviar:
+
+- **El punto de no leído** junto al título, en el encabezado del proyecto y en la página de Proyectos.
+- **El número en la pestaña del navegador** («(2) Hydor») y en el icono de la app de escritorio: una sesión en **Ninguno** no se cuenta (una en **Solo cuando me necesite** sí, mientras te espera).
+- **Los números del selector de máquinas** para las sesiones que terminaron y para las que esperan en **Ninguno**.
+- **Toda forma de avisarte**: la tarjeta en la app, el sonido, la notificación de tu sistema, un aviso push a tu teléfono, la notificación de la app de escritorio y los mensajes en [Telegram, Discord y Slack](/guide/devices#talk-to-your-agents-from-telegram-discord-and-slack). El chat que lleva una sesión, cuando hablas con ella allí, sigue recibiendo lo que la sesión pregunta (una aprobación), porque eso es la propia conversación.
+- **Una notificación que un agente envía con su herramienta notify_user** desde una sesión en **Ninguno**; con **Solo cuando me necesite** también se omite, porque no es un fallo ni una pregunta.
+
+Una tarea programada puede iniciar sus sesiones en **Solo cuando me necesite**: el formulario de la tarea tiene **Notificaciones de sus sesiones** (consulta [Notificaciones de una tarea](/guide/tasks#notifications-from-a-task)). Los avisos de otra máquina siguen las elecciones de esa máquina.
 
 ## Cómo te avisa la app
 
@@ -208,5 +236,7 @@ Los agentes pueden leer lo que está esperándote y enviar una notificación de 
 - “¿Qué hay esperando en mi Bandeja de salida? Léeme los correos antes de que los envíe.”
 - “Resume lo que necesita de mí cada sesión que espera, en una línea cada una.”
 - “Envía una notificación de prueba para comprobar que mi teléfono las recibe.”
+- «Silencia esta sesión durante una hora, pero avísame cuando me necesite.» o «Desactiva las notificaciones de mi proyecto Tesis hasta mañana.»
+- «¿Cuáles de mis sesiones y proyectos tienen las notificaciones reducidas?»
 - “Activa las sugerencias en mi bandeja de entrada y haz una pasada ahora.”
 - “¿Qué tipos de tarjetas de sugerencias uso de verdad? Desactiva los que nunca uso.”

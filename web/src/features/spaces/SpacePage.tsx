@@ -42,6 +42,8 @@ import { ProjectMemory } from './memory/ProjectMemory';
 import { ResearchTab } from '../research/ResearchTab';
 import { useFeatureEvent } from '../../lib/featureEvents';
 import { loadSpaces, useSpaces } from './state';
+import { projectNotify, setProjectNotify, untilText } from '../sessions/NotifyMenu';
+import { notifyUntil, type NotifyFor, type NotifyLevel, type NotifySetting } from '@shared/notify-level';
 
 export type SpaceTab = ProjectTab;
 
@@ -384,6 +386,14 @@ function SettingsTab({ s, onSaved, onWikiChanged }: { s: Space; onSaved: (next: 
   const sameMembers = (form.members ?? []).join() === (s.members ?? []).join();
   const dirty = !sameMembers || (['name', 'description', 'instructions', 'titleRules', 'assistant', 'color'] as const).some((k) => (form[k] ?? '') !== (s[k] ?? ''));
   const color = form.color ?? s.color;
+  const [howLong, setHowLong] = useState<NotifyFor>('changed');
+  const nowNotify = projectNotify(s);
+  /** Notifications for the project's sessions save at once, apart from the form. */
+  const setNotify = async (level: NotifyLevel, how: NotifyFor = howLong) => {
+    const until = level === 'all' ? undefined : notifyUntil(how);
+    const c: NotifySetting = { level, ...(until ? { until } : {}) };
+    if (await setProjectNotify(s, c)) onSaved({ ...s, ...(level === 'all' ? { notify: undefined } : { notify: c }) });
+  };
   const wikiDefault = useWikiSettings()?.enabled ?? true;
   const [knowledge] = useKnowledge();
   const sharedDocs = (knowledge?.bases ?? []).filter((b) => !b.wiki && (!b.space || (spaces && !spaces.some((x) => x.id === b.space)))).reduce((n, b) => n + b.docs, 0);
@@ -500,6 +510,34 @@ function SettingsTab({ s, onSaved, onWikiChanged }: { s: Space; onSaved: (next: 
             placeholder="e.g. Start with the ticket number, like PAY-123. Write titles in Greek."
             aria-label="Title rules"
           />
+        </Row>
+        <Row title="Notifications" sub="For every session in it, unless a session has its own choice: its menu → Notifications">
+          <Segmented<NotifyLevel>
+            size="sm"
+            value={nowNotify?.level ?? 'all'}
+            onChange={(l) => void setNotify(l)}
+            options={[
+              { value: 'all', label: 'All' },
+              { value: 'needs', label: 'Only when it needs me' },
+              { value: 'none', label: 'None' },
+            ]}
+          />
+          {nowNotify && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Segmented<NotifyFor>
+                size="sm"
+                value={howLong}
+                onChange={(h) => (setHowLong(h), void setNotify(nowNotify.level, h))}
+                options={[
+                  { value: 'hour', label: 'For an hour' },
+                  { value: 'tomorrow', label: 'Until tomorrow' },
+                  { value: 'changed', label: 'Until I change it' },
+                ]}
+              />
+              <span className="text-[12.5px] text-fg-3">{untilText(nowNotify.until)}</span>
+            </div>
+          )}
+          <p className="text-[12.5px] leading-snug text-fg-3">Only when it needs me keeps approvals, questions and failures. None sends nothing and shows no unread dot; what waits on you is still in the Inbox.</p>
         </Row>
         <Row title="How its sessions start" sub="Picking the project on the start page picks this agent too">
           <span className="mb-1.5 block text-[12.5px] text-fg-2">Its sessions start as</span>

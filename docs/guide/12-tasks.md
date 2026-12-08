@@ -113,6 +113,7 @@ In the desktop apps, the computer doesn't go to sleep by itself from a few minut
 - **Starts a new session** (the default), or **Posts into:** one of your recent sessions with the same agent (the 40 most recent that are not archived). Posting into a session keeps every run in one conversation, which uses its own model and settings. When the agent there is busy, the run's message waits in its queue until the turn ends, and the run's cost counts only its own part.
 - **Stops past $**: a spending cap for each run, at API prices. The run's session stops once it has spent that much (checked after each model call). Empty means no cap. It is the same cap as the **Spending cap** chip above, and like it, applies to new sessions.
 - **Pause after [3] failures in a row**: the task pauses itself after this many failed runs in a row, and tells you why. 0 means failures never pause it; the most is 50.
+- **Notifications of its sessions**: **All** or **Only when it needs me** (see [Notifications from a task](#notifications-from-a-task)).
 
 The line under them sums it up: "A run tells you how it went; one with nothing to report stays quiet, and failures always notify."
 
@@ -247,6 +248,7 @@ A run tells you how it went with its session's usual notification, titled with t
 - A task that pauses itself sends a notice saying why.
 - A run that ends its task says so: "Its job is done, so its schedule was deleted."
 - A run that posts into one of your conversations leaves that conversation's notices as they are.
+- **Notifications of its sessions** in the task's form (under **Each run**): **All** (the default) or **Only when it needs me**. On the second, the sessions its runs start have their [notifications](/guide/inbox#mute-a-session-or-a-project) on **Only when it needs me** from the start: a run that went well stays quiet, and its approvals, questions and failures still notify. A task that runs a template does the same for the run's notice. You can change one session's choice from its menu.
 
 An agent can also send you a notification while it works (its notify_user tool), for something that cannot wait for the run's end; so can any agent, and an app's step.
 

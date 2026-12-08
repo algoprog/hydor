@@ -124,7 +124,35 @@ The number counts sessions, not items, so a session with two approvals counts on
 
 ## The count in the browser tab
 
-While sessions on the machine the app shows wait for your approval or answer, the browser tab's title starts with their number: "(2) Hydor". You see it from other tabs, without switching back.
+While sessions on the machine the app shows wait for your approval or answer, the browser tab's title starts with their number: "(2) Hydor". You see it from other tabs, without switching back. A session whose notifications are on **None** is not counted (see [Mute a session or a project](#mute-a-session-or-a-project)).
+
+## Mute a session or a project
+
+A session that is busy for hours need not tell you every time. A session's menu (⋯, or its row's menu in the sidebar) and a project's menu (⋯ in its header, or on its heading in the sidebar) have **Notifications**, with three choices:
+
+- **All**: every notification, as before.
+- **Only when it needs me**: approvals, questions and failures come through; "Finished" does not.
+- **None**: nothing is sent. What needs you still waits in the inbox.
+
+**Only when it needs me** and **None** ask for how long: **For an hour**, **Until tomorrow** (the next 9 in the morning, at least an hour ahead) or **Until I change it**. When the time is over, the session or project goes back to **All** by itself. A project's choice covers every session in it, and a session's own choice wins over its project's: **All** on a session keeps it on All beside a muted project. A project's choice is also in its **Settings** tab.
+
+A session that is not on All shows a small bell with a line through it beside its title in the sidebar (and one beside a project's name), and its menu ticks the choice.
+
+What a muted session still shows:
+
+- **The inbox**: what waits on you (approvals, questions, forms) stays listed, and the number on the inbox button still counts it. That is what **None** leaves you: nothing tells you, and the inbox does not forget.
+- **The session's row**: its status dot and its waiting mark, and the session itself, as before.
+- **Its failures, on Only when it needs me**, and its questions and approvals.
+
+What it stops showing or sending:
+
+- **The unread dot** beside the title, on the project's heading and on the Projects page.
+- **The count in the browser tab** ("(2) Hydor") and on the desktop app's icon: a session on **None** is not counted (one on **Only when it needs me** is, while it waits for you).
+- **The machine switcher's counts** for sessions that finished, and for waiting ones on **None**.
+- **Every way of telling you**: the card in the app, the sound, your system's notification, a push to your phone, the desktop app's notification, and the messages in [Telegram, Discord and Slack](/guide/devices#talk-to-your-agents-from-telegram-discord-and-slack). The chat that runs a session, when you talk to it there, still gets what the session asks (an approval), because that is the conversation itself.
+- **A notification an agent sends with its notify_user tool** from a session on **None**; on **Only when it needs me** it too is left out, since it is not a failure or a question.
+
+A scheduled task can start its sessions on **Only when it needs me**: the task's form has **Notifications of its sessions** (see [Notifications from a task](/guide/tasks#notifications-from-a-task)). Notices from another machine follow that machine's own choices.
 
 ## How the app tells you
 
@@ -208,5 +236,7 @@ Agents can read what waits on you and send a test notification. They can't answe
 - "What's waiting in my Outbox? Read me the emails before I send them."
 - "Sum up what each waiting session needs from me, in a line each."
 - "Send a test notification so I can check my phone gets them."
+- "Mute this session for an hour but tell me when it needs me." or "Turn off notifications for my Thesis project until tomorrow."
+- "Which of my sessions and projects have their notifications turned down?"
 - "Turn on suggestions in my inbox and run a pass now."
 - "Which kinds of suggestion cards do I actually use? Turn off the ones I never do."

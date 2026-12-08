@@ -525,7 +525,7 @@ const sentLately = new Map<string, number[]>();
 const NOTIFY_USER: RunTool = {
   name: 'notify_user',
   description:
-    'Send the user a notification now, in the app and on their phone (when they turned notifications on): something they asked to hear about, or a finding that cannot wait. Not for progress or a final answer: a session or run that ends tells them by itself. At most 5 in 10 minutes.',
+    'Send the user a notification now, in the app and on their phone (when they turned notifications on): something they asked to hear about, or a finding that cannot wait. Not for progress or a final answer: a session or run that ends tells them by itself. At most 5 in 10 minutes. Nothing goes out while the user has this session or its project muted (Notifications: None, or Only when it needs me).',
   inputSchema: {
     type: 'object',
     properties: {

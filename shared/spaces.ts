@@ -5,6 +5,7 @@
 // own its sessions get with the skill library (shared/skillpack.ts), and the assistant its sessions start as.
 // What the server and the pages share.
 
+import type { NotifySetting } from './notify-level.ts';
 import type { ProjectSyncMark, SendHow } from './transfer.ts';
 
 export interface Space {
@@ -21,6 +22,8 @@ export interface Space {
   instructions?: string;
   /** The assistant its sessions start as (General, Researcher…). */
   assistant?: string;
+  /** Notifications for its sessions: Only when it needs me or None, for a time or until changed (shared/notify-level.ts); absent: All. */
+  notify?: NotifySetting;
   /** Rules in words for the titles of its sessions, added to the title prompt (a date in front, a ticket number, a language); absent: Settings → General → Title rules alone. */
   titleRules?: string;
   /** False: its sessions search only the space's own knowledge, not the shared knowledge too. */

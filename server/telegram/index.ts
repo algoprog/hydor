@@ -463,7 +463,8 @@ export async function notice(d: Deps, n: NotifyEvent) {
   if (!token || !linked.length) return;
   const own = n.machine ? undefined : chatOfSession(d.db, n.key);
   if (own !== undefined && n.kind !== 'waiting') return;
-  if (own === undefined && !notifyOn(d.db)) return;
+  // Its notifications are on Only when it needs me or None: only the chat that runs the session hears what it asks.
+  if (own === undefined && (n.quiet || !notifyOn(d.db))) return;
   const to = own !== undefined ? linked.filter((c) => c.id === own) : linked;
   const path = n.url ?? `${n.machine ? `/m/${n.machine.id}` : ''}/s/${encodeURIComponent(n.key)}`;
   const status = n.kind === 'waiting' ? n.body || NOTICE_VERB.waiting : NOTICE_VERB[n.kind];

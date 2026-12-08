@@ -124,7 +124,35 @@ Le nombre compte des sessions, pas des éléments : une session avec deux approb
 
 ## Le nombre dans l’onglet du navigateur
 
-Tant que des sessions de la machine affichée par l’app attendent votre approbation ou votre réponse, le titre de l’onglet du navigateur commence par leur nombre : « (2) Hydor ». Vous le voyez depuis d’autres onglets, sans avoir à revenir.
+Tant que des sessions de la machine affichée par l’app attendent votre approbation ou votre réponse, le titre de l’onglet du navigateur commence par leur nombre : « (2) Hydor ». Vous le voyez depuis d’autres onglets, sans avoir à revenir. Une session dont les notifications sont sur **Aucun** n’est pas comptée (voir [Mettre une session ou un projet en sourdine](#mute-a-session-or-a-project)).
+
+## Mettre une session ou un projet en sourdine
+
+Une session occupée pendant des heures n’a pas besoin de vous prévenir à chaque fois. Le menu d’une session (⋯, ou le menu de sa ligne dans la barre latérale) et le menu d’un projet (⋯ dans son en-tête, ou sur son titre dans la barre latérale) ont **Notifications**, avec trois choix :
+
+- **Tout** : toutes les notifications, comme avant.
+- **Seulement quand il faut mon intervention** : les approbations, les questions et les échecs passent ; « Terminée », non.
+- **Aucun** : rien n’est envoyé. Ce qui a besoin de vous attend toujours dans la boîte de réception.
+
+**Seulement quand il faut mon intervention** et **Aucun** demandent pour combien de temps : **Pendant une heure**, **Jusqu’à demain** (les prochaines 9 h du matin, à une heure d’ici au moins) ou **Jusqu’à ce que je le change**. Le délai écoulé, la session ou le projet revient de lui-même sur **Tout**. Le choix d’un projet vaut pour toutes ses sessions, et le choix propre à une session l’emporte sur celui de son projet : **Tout** sur une session la garde sur Tout à côté d’un projet en sourdine. Le choix d’un projet figure aussi dans son onglet **Paramètres**.
+
+Une session qui n’est pas sur Tout affiche une petite cloche barrée à côté de son titre dans la barre latérale (et une à côté du nom d’un projet), et son menu coche le choix.
+
+Ce qu’une session en sourdine affiche encore :
+
+- **La boîte de réception** : ce qui attend de vous (approbations, questions, formulaires) reste listé, et le nombre sur le bouton de la boîte de réception le compte toujours. C’est ce que **Aucun** vous laisse : rien ne vous prévient, et la boîte de réception n’oublie rien.
+- **La ligne de la session** : son point d’état et sa marque d’attente, et la session elle-même, comme avant.
+- **Ses échecs, avec Seulement quand il faut mon intervention**, ainsi que ses questions et approbations.
+
+Ce qu’elle n’affiche ou n’envoie plus :
+
+- **Le point de non-lu** à côté du titre, sur le titre du projet et sur la page Projets.
+- **Le nombre dans l’onglet du navigateur** (« (2) Hydor ») et sur l’icône de l’app de bureau : une session sur **Aucun** n’est pas comptée (une sur **Seulement quand il faut mon intervention** l’est, tant qu’elle vous attend).
+- **Les nombres du sélecteur de machine** pour les sessions terminées et pour celles qui attendent sur **Aucun**.
+- **Toute façon de vous prévenir** : la carte dans l’app, le son, la notification de votre système, une notification push sur votre téléphone, la notification de l’app de bureau et les messages dans [Telegram, Discord et Slack](/guide/devices#talk-to-your-agents-from-telegram-discord-and-slack). Le chat qui mène une session, quand vous lui parlez là-bas, reçoit toujours ce que la session demande (une approbation), car c’est la conversation elle-même.
+- **Une notification qu’un agent envoie avec son outil notify_user** depuis une session sur **Aucun** ; sur **Seulement quand il faut mon intervention** elle est aussi écartée, puisque ce n’est ni un échec ni une question.
+
+Une tâche planifiée peut démarrer ses sessions sur **Seulement quand il faut mon intervention** : le formulaire de la tâche a **Notifications de ses sessions** (voir [Notifications d’une tâche](/guide/tasks#notifications-from-a-task)). Les avis venant d’une autre machine suivent les choix de cette machine.
 
 ## Comment l’app vous prévient
 
@@ -208,5 +236,7 @@ Les agents peuvent lire ce qui vous attend et envoyer une notification de test. 
 - « Qu’y a-t-il dans ma Boîte d’envoi ? Lis-moi les e-mails avant que je les envoie. »
 - « Résume ce que chaque session en attente me demande, en une ligne chacune. »
 - « Envoie une notification de test pour que je vérifie que mon téléphone les reçoit. »
+- « Mets cette session en sourdine pendant une heure, mais préviens-moi quand elle a besoin de moi. » ou « Désactive les notifications de mon projet Thèse jusqu’à demain. »
+- « Lesquelles de mes sessions et de mes projets ont leurs notifications réduites ? »
 - « Active les suggestions dans ma Boîte de réception et lance une passe maintenant. »
 - « Quels types de cartes de suggestion est-ce que j’utilise vraiment ? Désactive ceux que je n’utilise jamais. »

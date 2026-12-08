@@ -461,6 +461,7 @@ Most of these are in the session's menu (⋯), and in its row's menu in the side
 - **Move to project** (in the sidebar, once you have projects): puts the session in another project, or in none. Only its project changes, so from its next message it gets that project's guidelines, memory and documents; it keeps working in its folder, leaves its sidebar folder, and its Hydor subagent sessions move with it. A message says where it went, with **Undo**. You can also drag the row onto a project's heading. See [Move a session to another project](/guide/start#move-a-session-to-another-project).
 - **Pin to the top** / **Unpin**: pinned sessions stay in the **Pinned** group, in the order you drag them into. You can also drag a session from the groups below it (a project's or a folder's, Today, Yesterday…) onto Pinned, or onto "Drop here to pin" when nothing is pinned yet.
 - **Snooze**: hides the session in the **Snoozed** group at the bottom until **For an hour**, **For 3 hours**, **This evening** (while it is before 5 pm), **Tomorrow morning**, **Next week** (Monday morning), or **Pick a date and time**. It comes back by itself, with a notice, or sooner if it needs you. **Unsnooze** brings it back now.
+- **Notifications**: which notifications this session sends: **All**, **Only when it needs me** (approvals, questions and failures) or **None**, each for an hour, until tomorrow morning (9) or until you change it. Its choice wins over its project's. See [Mute a session or a project](/guide/inbox#mute-a-session-or-a-project).
 - **Settle: done for now**: for finished work. The agent stops (it is not offered while a turn runs) and the session counts as read; its history and any worktree stay. For a session in a worktree, the worktree's dialog opens so you can remove it.
 - **Archive** / **Unarchive**: takes the session out of the list; nothing is deleted. Its Hydor subagent sessions, at any depth, that are not archived yet are archived with it. Archived sessions are found with the search box (Ctrl+K), marked **Archived**; open one and choose **Unarchive** in its menu: the subagent sessions that were archived with it come back too, while one you archived on its own stays archived.
 - **Delete session**: after you confirm, the session's history is removed from disk, so it disappears from the agent's own command line and VS Code too. Its Hydor subagent sessions are deleted with it, archived ones included, and the question says how many ("Its 3 subagent sessions are deleted with it."). This cannot be undone. **Delete** in its row's menu in the sidebar does the same.
@@ -555,6 +556,7 @@ The ⋯ button at the top right of a session opens its menu. Some items show onl
 - **Zoom**: **−**, the level and **+**, for [the conversation](#zoom-in-and-full-screen) on this device; click the level to go back to 100%.
 - **Pin to the top** / **Unpin**.
 - **Snooze** (a submenu of times), or **Unsnooze (back at …)** while it is snoozed.
+- **Notifications** (a submenu): **All**, **Only when it needs me** or **None**, then for how long (see [Mute a session or a project](/guide/inbox#mute-a-session-or-a-project)).
 - **Settle: done for now**: stops the agent and marks the session read (not while a turn runs).
 - **Fork**: a new session from this conversation (Claude Code, Codex, Custom).
 - **Continue in** (or **Continue in Codex**, **Continue in Claude Code**, …): carry the conversation to another agent (Claude Code, Codex, Custom, Antigravity CLI, Grok Build, or another added agent).
@@ -596,6 +598,7 @@ The ⋯ button at the top right of a session opens its menu. Some items show onl
 - "The text in my sessions is small on my laptop: make the conversation bigger."
 - "What did the last turn of this session cost, and how much of it was the cache?"
 - "Snooze the session about the tax forms until Monday at 9."
+- "Mute this session for an hour, but tell me if it needs an approval."
 - "Name my new sessions with the date in front."
 - "Move this session to my Thesis project, and archive the sessions it started once they are done."
 - "Put the sales chart and the key figures you just showed me on my Shop board."

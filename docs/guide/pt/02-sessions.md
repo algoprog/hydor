@@ -461,6 +461,7 @@ A maioria destas ações está no menu da sessão (⋯) e no menu da linha dela 
 - **Mover para o projeto** (na barra lateral, quando você já tem projetos): coloca a sessão em outro projeto, ou em nenhum. Só o projeto dela muda; assim, a partir da próxima mensagem ela passa a usar as diretrizes, a memória e os documentos desse projeto; ela continua trabalhando na própria pasta, sai da pasta dela na barra lateral, e as sessões de subagentes do Hydor dela vão junto. Uma mensagem diz para onde ela foi, com **Desfazer**. Você também pode arrastar a linha até o título de um projeto. Veja [Mover uma sessão para outro projeto](/guide/start#move-a-session-to-another-project).
 - **Fixar no topo** / **Desafixar**: as sessões fixadas ficam no grupo **Fixados**, na ordem em que você as arrastar. Você também pode arrastar uma sessão dos grupos abaixo (de um projeto ou de uma pasta, Hoje, Ontem…) até Fixados, ou até “Solte aqui para fixar” quando ainda não houver nada fixado.
 - **Adiar**: esconde a sessão no grupo **Adiadas**, no fim da lista, até **Por uma hora**, **Por 3 horas**, **Hoje à noite** (enquanto forem menos de 17h), **Amanhã de manhã**, **Próxima semana** (segunda-feira de manhã) ou **Escolher data e hora**. Ela volta sozinha, com um aviso, ou antes disso se precisar de você. **Cancelar adiamento** a traz de volta agora.
+- **Notificações**: quais notificações esta sessão envia: **Todos**, **Só quando precisar de mim** (aprovações, perguntas e falhas) ou **Nenhum**, cada uma por uma hora, até amanhã de manhã (9h) ou até você alterar. A escolha dela vale mais que a do projeto. Veja [Silenciar uma sessão ou um projeto](/guide/inbox#mute-a-session-or-a-project).
 - **Encerrar: por enquanto, concluída**: para trabalhos terminados. O agente para (a opção não aparece enquanto uma vez está em andamento) e a sessão conta como lida; o histórico e qualquer worktree continuam. Para uma sessão em um worktree, a janela do worktree se abre para você poder removê-lo.
 - **Arquivar** / **Desarquivar**: tira a sessão da lista; nada é excluído. As sessões de subagentes do Hydor dela, em qualquer nível, que ainda não estiverem arquivadas são arquivadas junto. As sessões arquivadas são encontradas na caixa de busca (Ctrl+K), marcadas como **Arquivada**; abra uma e escolha **Desarquivar** no menu dela: as sessões de subagentes que foram arquivadas junto com ela também voltam, enquanto uma que você arquivou separadamente continua arquivada.
 - **Excluir sessão**: depois que você confirmar, o histórico da sessão é removido do disco, então ela também desaparece da linha de comando do próprio agente e do VS Code. As sessões de subagentes do Hydor dela são excluídas junto, inclusive as arquivadas, e a pergunta diz quantas são (“Suas 3 sessões de subagentes são excluídas junto.”). Isso não pode ser desfeito. **Excluir** no menu da linha dela na barra lateral faz o mesmo.
@@ -555,6 +556,7 @@ O botão ⋯ no canto superior direito de uma sessão abre o menu dela. Alguns i
 - **Zoom**: **−**, o nível e **+**, para [a conversa](#zoom-in-and-full-screen) neste dispositivo; clique no nível para voltar a 100%.
 - **Fixar no topo** / **Desafixar**.
 - **Adiar** (um submenu de horários), ou **Cancelar adiamento (volta às …)** enquanto ela está adiada.
+- **Notificações** (um submenu): **Todos**, **Só quando precisar de mim** ou **Nenhum**, e depois por quanto tempo (veja [Silenciar uma sessão ou um projeto](/guide/inbox#mute-a-session-or-a-project)).
 - **Encerrar: por enquanto, concluída**: para o agente e marca a sessão como lida (não enquanto uma vez está em andamento).
 - **Bifurcar**: uma nova sessão a partir desta conversa (Claude Code, Codex, Custom).
 - **Continuar em** (ou **Continuar no Codex**, **Continuar no Claude Code**, …): levam a conversa para outro agente (Claude Code, Codex, Custom, Antigravity CLI, Grok Build ou outro agente adicionado).
@@ -596,6 +598,7 @@ O botão ⋯ no canto superior direito de uma sessão abre o menu dela. Alguns i
 - "Aumente o zoom da conversa para 125% neste dispositivo."
 - "O texto das minhas sessões está pequeno no meu notebook: deixe a conversa maior."
 - "Quanto custou o último turno desta sessão, e quanto disso foi o cache?"
+- “Silencie esta sessão por uma hora, mas me avise se ela precisar de uma aprovação.”
 - “Nomeie minhas sessões novas com a data na frente.”
 - "Adie a sessão sobre os formulários de imposto até segunda-feira às 9h."
 - "Mova esta sessão para o meu projeto Tese e arquive as sessões que ela começou quando estiverem concluídas."

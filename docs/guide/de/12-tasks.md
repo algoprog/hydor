@@ -113,6 +113,7 @@ In den Desktop-Apps geht der Computer von einigen Minuten vor einem fälligen La
 - **Startet eine neue Sitzung** (Standard) oder **Sendet an:** eine deiner letzten Sitzungen mit demselben Agenten (die 40 neuesten, die nicht archiviert sind). Wenn du in eine Sitzung sendest, bleiben alle Läufe in einer Unterhaltung, die ihr eigenes Modell und ihre eigenen Einstellungen verwendet. Wenn der Agent dort beschäftigt ist, wartet die Nachricht des Laufs in seiner Warteschlange, bis der Durchgang endet, und die Kosten des Laufs zählen nur seinen eigenen Teil.
 - **Stoppt oberhalb von $**: ein Ausgabenlimit für jeden Lauf, zu API-Preisen. Die Sitzung des Laufs stoppt, sobald sie so viel ausgegeben hat (geprüft nach jedem Modellaufruf). Leer bedeutet kein Limit. Es ist dasselbe Limit wie der Chip **Ausgabenlimit** oben und gilt wie dieser für neue Sitzungen.
 - **Nach [3] Fehlschlägen in Folge pausieren**: Die Aufgabe pausiert sich selbst nach so vielen fehlgeschlagenen Läufen in Folge und sagt dir, warum. 0 bedeutet, dass Fehlschläge sie nie pausieren; der Höchstwert ist 50.
+- **Benachrichtigungen seiner Sitzungen**: **Alle** oder **Nur wenn ich gebraucht werde** (siehe [Benachrichtigungen von einer Aufgabe](#notifications-from-a-task)).
 
 Die Zeile darunter fasst es zusammen: „Ein Lauf sagt dir, wie es gelaufen ist; ein Lauf ohne etwas zu berichten bleibt still, und Fehlschläge benachrichtigen immer.“
 
@@ -247,6 +248,7 @@ Ein Lauf sagt dir mit der üblichen Benachrichtigung seiner Sitzung, wie er verl
 - Eine Aufgabe, die sich selbst pausiert, sendet eine Meldung mit dem Grund.
 - Ein Lauf, der seine Aufgabe beendet, sagt es: „Its job is done, so its schedule was deleted.“
 - Ein Lauf, der in eine deiner Unterhaltungen postet, lässt die Benachrichtigungen dieser Unterhaltung unverändert.
+- **Benachrichtigungen seiner Sitzungen** im Formular der Aufgabe (unter **Jeder Lauf**): **Alle** (Standard) oder **Nur wenn ich gebraucht werde**. Bei der zweiten haben die Sitzungen, die ihre Läufe starten, ihre [Benachrichtigungen](/guide/inbox#mute-a-session-or-a-project) von Anfang an auf **Nur wenn ich gebraucht werde**: Ein Lauf, der gut ging, bleibt still, und seine Genehmigungen, Fragen und Fehler melden sich weiterhin. Eine Aufgabe, die eine Vorlage ausführt, verhält sich bei der Meldung des Laufs genauso. Die Wahl einer einzelnen Sitzung kannst du in ihrem Menü ändern.
 
 Ein Agent kann dir auch während der Arbeit eine Benachrichtigung senden (sein Tool notify_user), für etwas, das nicht bis zum Ende des Laufs warten kann; das kann jeder Agent, und auch der Schritt einer App.
 

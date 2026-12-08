@@ -237,6 +237,13 @@ test('what an agent asks comes with buttons; a press answers it once', async () 
   const own = sent.length;
   await notice(d, { ...n, kind: 'done', body: 'Done', approval: undefined });
   assert.equal(sent.length, own);
+  // A session whose notifications are on Only when it needs me or None (quiet): not told to the chats that follow everything,
+  // but the chat that runs it still hears what it asks.
+  const quiet = sent.length;
+  await notice(d, { ...n, key: 'codex:other', kind: 'failed', body: 'Broke', approval: undefined, quiet: true });
+  assert.equal(sent.length, quiet, 'a muted session\'s notice is not sent to the linked chats');
+  await notice(d, { ...n, kind: 'waiting', body: 'Needs your approval', quiet: true });
+  assert.equal(sent.length, quiet + 1, 'the chat that runs it hears its question');
 });
 
 test('commands: /sessions to go on with another, /status, /stop, /new', async () => {

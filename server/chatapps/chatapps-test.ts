@@ -408,6 +408,13 @@ test('Discord: what an agent asks comes with buttons; a press answers it once an
   const own = dcSent.length;
   await discordNotice(d, { ...n, kind: 'done', body: 'Done', approval: undefined });
   assert.equal(dcSent.length, own, 'its own session’s “Finished” is the reply the turn sends');
+  // A session whose notifications are on Only when it needs me or None (quiet): no notice to the chats that follow everything,
+  // but the chat that runs the session still hears what it asks, so its approvals can be answered there.
+  const quiet = dcSent.length;
+  await discordNotice(d, { ...n, key: 'codex:other', kind: 'failed', body: 'Broke', approval: undefined, quiet: true });
+  assert.equal(dcSent.length, quiet, 'a muted session\'s notice is not sent to the linked chats');
+  await discordNotice(d, { ...n, kind: 'waiting', body: 'Needs your approval', quiet: true });
+  assert.equal(dcSent.length, quiet + 1, 'the chat that runs it hears its question');
 });
 
 test('Discord: slash commands answer in the channel: /sessions to go on with another, /status, /stop, /new', async () => {

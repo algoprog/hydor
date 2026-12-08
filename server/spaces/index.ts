@@ -14,6 +14,7 @@ import { isAbsPath } from '../platform.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { MAX_WIKI_DOCUMENTS } from '../../shared/wiki.ts';
+import { parseNotifyBody, type NotifySetting } from '../../shared/notify-level.ts';
 import { isGroup, MAX_FOLDERS, MAX_GROUP, MAX_SPACE_INSTRUCTIONS, SPACE_COLORS, type FoundIn, type Space, type SpaceView } from '../../shared/spaces.ts';
 import { taskRoot } from '../assistants/store.ts';
 import { HttpError } from '../auth.ts';
@@ -221,6 +222,16 @@ export function createSpace(db: DB, b: Record<string, unknown>, own?: { found?: 
   return s;
 }
 
+/** Keeps a project's notifications (shared/notify-level.ts; null: All, nothing kept). */
+export function setSpaceNotify(db: DB, id: string, setting: NotifySetting | null): Space {
+  const prev = spaceById(db, id);
+  if (!prev) throw new HttpError(404, 'No such project');
+  const { notify: _was, ...rest } = prev;
+  const next: Space = setting && setting.level !== 'all' ? { ...rest, notify: setting } : rest;
+  db.prepare('update spaces set data = ? where id = ?').run(JSON.stringify(next), id);
+  return next;
+}
+
 export function updateSpace(db: DB, id: string, b: Record<string, unknown>): Space {
   const prev = spaceById(db, id);
   if (!prev) throw new HttpError(404, 'No such project');
@@ -416,6 +427,17 @@ export const spaces: Feature = {
       // The project's wiki memory pages refresh when its switch moves.
       if (before?.wikiMemory !== s.wikiMemory || before?.wikiDocumentLimit !== s.wikiDocumentLimit) d.broadcast({ t: 'feature', id: 'wiki', data: { space: s.id } });
       return s;
+    });
+    // A project's Notifications for all its sessions: All, Only when it needs me or None, for an hour, until tomorrow morning or until changed.
+    d.app.put('/api/projects/:id/notify', async (req) => {
+      const user = getRequestUser(req);
+      if (!hasLevel(projectPermission(d.db, user, id(req)), 'manage')) throw new HttpError(403, 'Permission denied');
+      const choice = parseNotifyBody(req.body);
+      if (!choice) throw new HttpError(400, 'level: all, needs or none; for: hour, tomorrow or changed (or until: a time ahead, in ms)');
+      const s = setSpaceNotify(d.db, id(req), choice);
+      d.sessions.resummarizeProject(s.id);
+      changed();
+      return { ok: true, notify: s.notify ?? null };
     });
     d.app.delete('/api/projects/:id', async (req) => {
       const user = getRequestUser(req);

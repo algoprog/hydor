@@ -34,6 +34,8 @@ import { noticeText } from '../shared/notice.ts';
 import { cleanTheme, isBuiltIn, MAX_THEMES, type AppTheme } from '../shared/themes.ts';
 import { priceOverrides, rateFor, refreshOpenRouterPrices, setPriceOverrides } from './prices.ts';
 import { Scheduler } from './scheduler.ts';
+import { noticeGoesOut } from './notify-level.ts';
+import { parseNotifyBody } from '../shared/notify-level.ts';
 import { MAX_TITLE_RULES } from './titles.ts';
 import { accountViews, createPr, ghToken, prDescribe, prDraft, prFromUrl, refreshPr, removeAccount, reviewChanges, saveAccount, writeGuide } from './pullrequests.ts';
 import { askCommands, commandHistory, complete, migrateTermHistory, recordCommand } from './termsuggest.ts';
@@ -1077,6 +1079,15 @@ app.post('/api/sessions/:key/flags', async (req) => {
   access(req, 'manage');
   const b = (req.body ?? {}) as any;
   return setSessionFlags(sessions, K(req), b);
+});
+/** A session's Notifications: All, Only when it needs me or None, for an hour, until tomorrow morning or until changed (shared/notify-level.ts). */
+app.put('/api/sessions/:key/notify', async (req) => {
+  access(req, 'manage');
+  const choice = parseNotifyBody(req.body);
+  if (!choice) throw new HttpError(400, 'level: all, needs or none; for: hour, tomorrow or changed (or until: a time ahead, in ms)');
+  if (!sessions.exists(K(req))) throw new HttpError(404, 'Session not found');
+  sessions.setNotify(K(req), choice);
+  return { ok: true, notify: sessions.summary(K(req))?.notify ?? null };
 });
 /** A goal the app's own loop drives towards (server/goals): set it, agree its checks, answer it, steer it, pause or stop it. */
 app.post('/api/sessions/:key/goal', async (req) => ({ goal: await sessions.goal(K(req), parseGoalAction(req.body)) }));
@@ -2210,6 +2221,8 @@ system.on('sample', (sample) => toSubscribers(SYSTEM_CHANNEL, { t: 'system', sam
 kernels.on('op', (id: string, e: KernelOp) => toSubscribers(`kernel:${id}`, { t: 'kernel', id, e }));
 sessions.on('toast', (t: { level: 'info' | 'error'; text: string }) => broadcast({ t: 'toast', ...t }));
 scheduler.on('changed', () => broadcast({ t: 'tasks' }));
+// A project's Notifications for a time ended: its page and the sidebar show it as it is now.
+sessions.on('projects', () => broadcast({ t: 'feature', id: 'spaces', data: { changed: true } }));
 /** A notice for a phone, in the language the user reads the app in: its status, and its Approve and Deny buttons. */
 function pushed(n: NotifyEvent) {
   const tr = appWords(db);
@@ -2220,6 +2233,9 @@ function pushed(n: NotifyEvent) {
 sessions.on('notify', (event: NotifyEvent) => {
   // A confidential session's notices say only that it finished, needs you or failed, without its words.
   const n = privateNotice(db, event, appWords(db));
+  // Notifications on Only when it needs me or None (the session's or its project's): nothing goes to the pages, phones or
+  // the desktop app; the chat apps hear it marked quiet and tell only the chat that runs the session.
+  if (n.quiet || !noticeGoesOut(db, n)) return void eventSent({ t: 'notify', n: { ...n, quiet: true } });
   broadcast({ t: 'notify', n });
   // A notification shows a title and a body: the session's name, then the status and the reply.
   const p = pushed(n);

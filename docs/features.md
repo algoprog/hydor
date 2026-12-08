@@ -68,6 +68,14 @@ Everything Hydor does, by area. [Back to the README](../README.md).
   a title you or the agent set is never replaced, and a confidential session is never named a second time. **Settings
   → General → Title rules** tell the helper model in words how to name sessions (a date in front, a ticket number, a
   language), and a project adds rules of its own in its Settings tab.
+- Mute a session or a project: **Notifications** in a session's menu and a project's menu, with **All**, **Only when
+  it needs me** (approvals, questions and failures) and **None**, each for an hour, until tomorrow morning or until
+  changed (then back to All by itself). A session's own choice wins over its project's. A session that is not on All
+  shows a crossed-out bell in the sidebar; a muted one has no unread dot and none of its notices go out (the card,
+  sound, system and desktop notices, push to your phone, Telegram, Discord and Slack, `notify_user`), and a session on
+  None is not counted in the browser tab, the desktop icon or the machine switcher; what waits on you still shows in
+  the Inbox. A scheduled task can start its sessions on **Only when it needs me**. Routes: `PUT
+  /api/sessions/:key/notify` and `PUT /api/projects/:id/notify`.
 - Switch models, programs or assistants mid-session; the model menu has tabs and cross-program search to switch from
   the current session's models to another program's (Claude Code, Codex, Antigravity CLI, Grok Build, Custom, or any
   other added ACP agent — Claude Code and Codex only when you are signed in to them). The next message switches in

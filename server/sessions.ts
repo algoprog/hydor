@@ -38,7 +38,7 @@ import { projectOfFolder } from './spaces/found.ts';
 import { askFor, askLater, askNever, buildApi, cardOf, loadGates, offerOf, saveGates, type Gate } from './wiki/ask.ts';
 import { jobRunning, jobState, wikiJobEvents } from './wiki/areas/jobs.ts';
 import { folderAtStart } from './sidebar/folders.ts';
-import { allSpaces, spaceById } from './spaces/index.ts';
+import { allSpaces, setSpaceNotify, spaceById } from './spaces/index.ts';
 import { checkpoint, createWorktree, removeWorktree, restoreCheckpoint, worktreeState } from './worktrees.ts';
 import { pageServerUrl, runToken } from './mcp.ts';
 import { copyPlan } from './plan/store.ts';
@@ -60,6 +60,8 @@ import { goalStartSettings } from './goals/validate.ts';
 import { goalHoldsNotices, goalInfo, hasGoal } from './goals/store.ts';
 import type { GoalAction, GoalState } from '../shared/goals.ts';
 import { retitleFor, titleFor, titleRulesOf, vagueRequest } from './titles.ts';
+import { notifyOfExtra, sessionChoice } from './notify-level.ts';
+import type { NotifySetting } from '../shared/notify-level.ts';
 import { dropSignInSession, isSignedOut, markSignedOut, needSignIn, needVerify, noteSignIn, onSignedIn, onVerified, verifyNeed } from './signin.ts';
 import { isConfidential } from '../shared/confidential.ts';
 import { browserHandoffFinish, browserHandoffStart } from './browser/browsing.ts';
@@ -606,6 +608,7 @@ export class SessionManager extends EventEmitter {
     wikiJobEvents.on('essentials', (space: string | null) => void this.buildReached(space, 'essentials'));
     wikiJobEvents.on('end', (space: string | null, state: string) => void this.buildReached(space, state));
     setInterval(() => this.wakeSnoozed(), 30_000).unref();
+    setInterval(() => this.wakeMuted(), 30_000).unref();
     db.exec('create table if not exists checkpoints (key text not null, at integer not null, commit_id text not null); create index if not exists checkpoints_key on checkpoints (key, at);');
     // Until 0.130 an ACP session in which no mode was picked was kept as in "auto" once resumed. Some agents have a mode of that name
     // (Antigravity CLI, Goose), which nobody had chosen: those sessions are in no mode picked again, once. (Custom's is left: a
@@ -804,6 +807,7 @@ export class SessionManager extends EventEmitter {
       seenAt: r.seen_at ?? undefined,
       endedAt: r.ended_at ?? undefined,
       snoozedUntil: r.snooze_until && r.snooze_until > Date.now() ? r.snooze_until : undefined,
+      notify: r.extra ? notifyOfExtra(this.db, parseExtra(r.extra)) : undefined,
       worktree: parseJson<WorktreeInfo>(r.worktree),
       pr: parseJson<PullRequestInfo>(r.pr),
       account: r.account ?? accountOfPath(this.db, native ? active?.path : r.path) ?? undefined,
@@ -5185,6 +5189,42 @@ export class SessionManager extends EventEmitter {
     if (flags.pinned !== undefined) this.db.prepare('update app_sessions set pinned = ? where key = ?').run(flags.pinned ? 1 : 0, key);
     if (flags.snoozedUntil !== undefined) this.db.prepare('update app_sessions set snooze_until = ? where key = ?').run(flags.snoozedUntil && flags.snoozedUntil > Date.now() ? Math.round(flags.snoozedUntil) : null, key);
     this.queueSummary(key);
+  }
+
+  /**
+   * Sets a session's notifications (Only when it needs me, None, for a time or until changed; null: back to its project's
+   * or All). All kept as its own choice only while its project is not on All. Returns what is kept.
+   */
+  setNotify(key: string, choice: NotifySetting | null): NotifySetting | null {
+    if (!this.exists(key)) return null;
+    const kept = choice ? sessionChoice(this.db, key, choice) : null;
+    setSessionExtra(this.db, key, { notify: kept });
+    this.queueSummary(key);
+    return kept;
+  }
+
+  /** Every session of a project is summed up again: its notifications changed, or ended. */
+  resummarizeProject(spaceId: string) {
+    const rows = this.db.prepare(`select key from app_sessions where json_extract(extra, '$.space') = ?`).all(spaceId) as { key: string }[];
+    for (const r of rows) this.queueSummary(r.key);
+  }
+
+  /** Notifications set for a time end: the session's or project's choice is dropped, and the pages hear of it. */
+  private wakeMuted() {
+    const now = Date.now();
+    const due = this.db
+      .prepare(`select key from app_sessions where json_extract(extra, '$.notify.until') is not null and json_extract(extra, '$.notify.until') <= ?`)
+      .all(now) as { key: string }[];
+    for (const { key } of due) {
+      setSessionExtra(this.db, key, { notify: null });
+      this.queueSummary(key);
+    }
+    const spaces = allSpaces(this.db).filter((x) => typeof x.notify?.until === 'number' && x.notify.until <= now);
+    for (const sp of spaces) {
+      setSpaceNotify(this.db, sp.id, null);
+      this.resummarizeProject(sp.id);
+    }
+    if (spaces.length) this.emit('projects', spaces.map((x) => x.id));
   }
 
   /**

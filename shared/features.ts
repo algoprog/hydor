@@ -3,6 +3,7 @@
 import type { ArenaStart } from './arena.ts';
 import type { MakeExtra } from './content-asks.ts';
 import type { GoalSettings } from './goals.ts';
+import type { NotifySetting } from './notify-level.ts';
 import type { ResearchSettings } from './research.ts';
 import type { WebKindPick } from './webapps.ts';
 
@@ -54,6 +55,8 @@ export interface SessionExtra {
   webKind?: WebKindPick;
   /** Started from Quick ask (the desktop's floating window): nobody watches it start, so its Finished notice goes out however short the turn is. */
   quick?: true;
+  /** Notifications for this session: Only when it needs me or None, for a time or until changed (shared/notify-level.ts). A scheduled task's runs start with the task's. Absent: its project's, else All. */
+  notify?: NotifySetting;
   /**
    * Its first message was vague (server/titles.ts vagueRequest), so it is named again once after the agent's first reply (server/titles.ts):
    * `title` is the one it got from the first message, if any. The mark goes after that, and a session whose title was changed meanwhile keeps its own.
