@@ -70,7 +70,7 @@ export function QuickAskSetting() {
             <Kbd>{shown}</Kbd>
           )}
           <Button size="sm" variant="secondary" onClick={() => setRecording((r) => !r)}>
-            {recording ? 'Cancel' : 'Change'}
+            {recording ? 'Cancel' : 'Change shortcut'}
           </Button>
           {off ? (
             <Button size="sm" variant="ghost" onClick={() => set(DEFAULT_QUICK_SHORTCUT)}>
