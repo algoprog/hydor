@@ -67,6 +67,10 @@ export function useMarkup(surface: MarkupSurface): Markup {
   marksNow.current = marks;
   const at = useRef<{ p: MarkPoint; level: number } | null>(null);
   const busy = useRef(false);
+  // A press that began on the page's layer: a click on a note or a number ends on the layer too, and must not pick what lies under it.
+  const pressed = useRef(false);
+  // The part last found, and the question it answered: only an answer to the pointer's present place may be picked by a click.
+  const found = useRef<{ for: typeof at.current; part: MarkPart | null }>({ for: null, part: null });
   const gone = useRef(false);
   useEffect(() => () => void (gone.current = true), []);
 
@@ -88,7 +92,10 @@ export function useMarkup(surface: MarkupSurface): Markup {
       while (at.current && at.current !== asked && !gone.current) {
         asked = at.current;
         const part = await s.current.pick(asked.p.x, asked.p.y, asked.level).catch(() => null);
-        if (at.current === asked && !gone.current) setHover(part);
+        if (at.current === asked && !gone.current) {
+          found.current = { for: asked, part };
+          setHover(part);
+        }
       }
     } finally {
       busy.current = false;
@@ -130,9 +137,10 @@ export function useMarkup(surface: MarkupSurface): Markup {
     },
     down(p) {
       setError(null);
+      pressed.current = true;
       if (tool === 'pick') {
         // The part is asked again at this very point, in case the pointer did not move over it first (a touch).
-        at.current = { p, level: at.current && at.current.p.x === p.x && at.current.p.y === p.y ? at.current.level : 0 };
+        if (!at.current || at.current.p.x !== p.x || at.current.p.y !== p.y) at.current = { p, level: 0 };
         return;
       }
       setDrawing(tool === 'draw' ? { tool: 'draw', points: [p] } : tool === 'box' ? { tool: 'box', from: p, to: p } : { tool: 'arrow', from: p, to: p });
@@ -148,10 +156,14 @@ export function useMarkup(surface: MarkupSurface): Markup {
       });
     },
     up(p) {
+      const began = pressed.current;
+      pressed.current = false;
       if (tool === 'pick') {
+        if (!began) return;
         void (async () => {
           const level = at.current?.level ?? 0;
-          const part = hover && at.current && Math.hypot(at.current.p.x - p.x, at.current.p.y - p.y) < 2 ? hover : await s.current.pick(p.x, p.y, level).catch(() => null);
+          const cur = at.current;
+          const part = cur && found.current.for === cur && found.current.part && Math.hypot(cur.p.x - p.x, cur.p.y - p.y) < 2 ? found.current.part : await s.current.pick(p.x, p.y, level).catch(() => null);
           if (part && !gone.current) add({ kind: 'pick', part, note: '' });
         })();
         return;
