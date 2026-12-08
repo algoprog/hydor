@@ -177,7 +177,7 @@ const RULES: Rule[] = [
   ['W', /^\/api\/(pages|media)\/[^/]+\/shares(\/|$)/, 'always', 'Whoever has the link opens it, comments on it, and with Edit changes it.'],
   // Bringing an earlier version of a picture, video or sound back: the one shown now is kept, but it shows at once.
   ['POST', /^\/api\/media\/[^/]+\/versions\/[^/]+\/restore$/, 'always'],
-  ['W', /^\/api\/(tasks|apps\/[^/]+\/(runs|batches)|apps\/runs\/[^/]+\/ask|apps\/[^/]+\/run|automations\/(test-run|runs\/[^/]+\/rerun)|opinion\/[^/]+|arena\/[^/]+\/winner)(\/|$)/, 'always', 'This starts agent work that may cost.'],
+  ['W', /^\/api\/(tasks|apps\/[^/]+\/(runs|batches)|apps\/runs\/[^/]+\/ask|apps\/[^/]+\/run|automations\/(test-run|runs\/[^/]+\/rerun)|opinion\/[^/]+|arena\/[^/]+\/(winner|debate|merge))(\/|$)/, 'always', 'This starts agent work that may cost.'],
   ['POST', /^\/api\/experiments\/(jobs|sweeps|try|runs\/[^/]+\/again)$/, 'always', 'This starts jobs on this computer (its GPUs), another machine or a cluster. Agents in sessions use experiment_run, experiment_try and experiment_sweep.'],
   ['POST', /^\/api\/experiments\/(tables\/preview|clusters\/check)$/, 'free'],
   ['POST', /^\/api\/experiments\/evaluations\/[^/]+\/scores$/, 'always', 'This starts jobs on this computer (its GPUs). Agents in sessions use evaluation_score.'],
