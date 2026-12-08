@@ -793,6 +793,7 @@ export const Markdown = memo(function Markdown({
   streaming,
   notebook,
   resolveImage,
+  renderImage,
   rehypeExtra,
   baseDir,
   breaks,
@@ -811,6 +812,8 @@ export const Markdown = memo(function Markdown({
   streaming?: boolean;
   notebook?: boolean;
   resolveImage?: (src: string) => string | null;
+  /** How a picture `resolveImage` found shows (the guide's: framed, with its words under it); a plain <img> without it. */
+  renderImage?: (url: string, alt: string) => ReactNode;
   rehypeExtra?: any[];
   baseDir?: string;
   breaks?: boolean;
@@ -857,6 +860,7 @@ export const Markdown = memo(function Markdown({
           const url = resolveImage(String(from ?? ''));
           // `align="left|right"` (old HTML that READMEs still use) floats the image beside the text.
           const float = align === 'left' || align === 'right' ? { float: align, margin: align === 'right' ? '0 0 8px 16px' : '0 16px 8px 0' } : undefined;
+          if (url && renderImage && !float) return renderImage(url, alt ?? '');
           if (url) return <img src={url} alt={alt ?? ''} width={width} height={height} style={float as React.CSSProperties | undefined} />;
           return (
             <a href={String(from ?? '')} target="_blank" rel="noopener noreferrer">
@@ -866,7 +870,7 @@ export const Markdown = memo(function Markdown({
         },
       };
     return rich ? { ...base, img: ReplyPicture as Components['img'] } : base;
-  }, [resolveImage, baseDir, app, cites, rich]);
+  }, [resolveImage, renderImage, baseDir, app, cites, rich]);
   const remark = useMemo(() => {
     const list = [...(breaks ? remarkBreaks : remarkPlugins), ...(rich ? [remarkFilePaths] : [])];
     return cites?.size ? [...list, [remarkCites, { known: new Set(cites.keys()) }]] : list;

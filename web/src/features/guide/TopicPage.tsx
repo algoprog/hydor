@@ -72,6 +72,26 @@ function Figure({ src, alt }: { src: string; alt: string }) {
   );
 }
 
+/** A picture inside a section: framed like the topic's own, its words under it, a click to see it larger. Spans, as
+ * Markdown puts it inside a paragraph. */
+function SectionPicture({ url, alt }: { url: string; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return (
+    <span className="my-5 flex flex-col items-center">
+      <button
+        onClick={() => openLightbox([{ src: url, name: alt }])}
+        className="block max-w-full cursor-zoom-in overflow-hidden rounded-2xl border border-line bg-bg-1 shadow-[var(--shadow)]"
+        aria-label={`See it larger: ${alt}`}
+      >
+        <img srcSet={`${url} 2x`} alt={alt} className="!m-0 block h-auto max-w-full !rounded-none !border-0 !shadow-none" onError={() => setFailed(true)} />
+      </button>
+      {alt && <span className="mt-2 block px-2 text-center text-[12.5px] leading-snug text-fg-3">{alt}</span>}
+    </span>
+  );
+}
+const sectionPicture = (url: string, alt: string) => <SectionPicture url={url} alt={alt} />;
+
 /** `column`: on a computer, where the page's top row and its column already name the topic. */
 export function TopicPage({ topic, topics, onOpen, column }: { topic: GuideTopic; topics: GuideTopic[]; onOpen: (t: string, s?: string) => void; column?: boolean }) {
   const look = lookOf(topic.id);
@@ -200,7 +220,7 @@ export function TopicPage({ topic, topics, onOpen, column }: { topic: GuideTopic
                     }}
                   >
                     <div className="border-t border-line px-4 pt-4 pb-6 sm:pr-8 sm:pl-11">
-                      <Markdown text={s.text} app headingIds={inner.get(s.id)} resolveImage={imageUrl} className="guide" />
+                      <Markdown text={s.text} app headingIds={inner.get(s.id)} resolveImage={imageUrl} renderImage={sectionPicture} className="guide" />
                     </div>
                   </div>
                 </div>

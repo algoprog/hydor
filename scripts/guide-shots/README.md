@@ -19,6 +19,8 @@ systemd-run --user --scope -q -p MemoryMax=4G nice node scripts/guide-shots/run.
 rm /tmp/guide-shots-app/node_modules && git worktree remove --force /tmp/guide-shots-app
 ```
 
+For a topic's pictures (the Sessions topic's `sessions-<part>` shots are the model): `shots.mjs` has `sessionPart(id, session, { prepare, clip, setup })` (open a demo session, click what the picture shows open, cut it with `clip`: `around(p, [selectors], pad)`, `main(p, height)` or a box of your own) and `startMenu(id, label, { alone })` for the start page's menus. A shot's `setup(ctx)` returns sessions to be shown at work or waiting (`live`, `overlay`, and `summary` for what the app says of the session, such as a `queue`); what it adds to the demo's database or API once for both themes it keeps in a variable of its own (`guideSubagents` in demo.mjs, the plan and rules made in the Sessions shots).
+
 `--shots <file>` takes another list of shots instead of the guide's, such as the website's whole windows of the app
 (`website/shots.mjs`, see `website/README.md`).
 
